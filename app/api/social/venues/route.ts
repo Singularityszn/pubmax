@@ -1,5 +1,6 @@
 import { publicApiError } from "@/lib/apiError";
 import { requireVerifiedSocialActor } from "@/lib/socialAccessServer";
+import { isVerifiedClosedVenue } from "@/lib/verifiedClosedPubs";
 import { getVenueIndex } from "@/lib/venueIndex";
 import { isPubVenueKind } from "@/lib/venueKindFilters";
 import { isLimited } from "@/lib/pintDrops";
@@ -15,7 +16,8 @@ export async function GET(request: Request): Promise<Response> {
   if (query.length < 2 || query.length > 80) return Response.json({ venues: [] }, { headers });
   try {
     const venues = [...(await getVenueIndex()).values()]
-      .filter((venue) => isPubVenueKind(venue.kind) && `${venue.name} ${venue.borough}`.toLocaleLowerCase("en-GB").includes(query))
+      .filter((venue) => isPubVenueKind(venue.kind) && !isVerifiedClosedVenue(venue.id)
+        && `${venue.name} ${venue.borough}`.toLocaleLowerCase("en-GB").includes(query))
       .slice(0, 8).map(({ id, name, borough }) => ({ id, name, borough }));
     return Response.json({ venues }, { headers });
   } catch { return publicApiError("Venue search is unavailable right now.", "VENUE_LOOKUP_UNAVAILABLE", 503, { retryable: true, headers }); }

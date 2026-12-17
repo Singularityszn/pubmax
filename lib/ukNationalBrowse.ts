@@ -14,7 +14,7 @@ export const UK_NATIONAL_MAP_VIEW = {
   bearing: 0,
 };
 
-export const UK_NATIONAL_MAP_HREF = `/map?${UK_NATIONAL_PARAM}=${UK_NATIONAL_PARAM_VALUE}`;
+export const UK_NATIONAL_MAP_HREF = `/map?${UK_NATIONAL_PARAM}=${UK_NATIONAL_PARAM_VALUE}` as const;
 
 /**
  * Where a reader searches for a UK town by name.

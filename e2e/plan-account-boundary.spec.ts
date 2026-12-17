@@ -80,7 +80,8 @@ async function seedDraftStorage(page: Page, accounts: BoundaryAccounts, recovery
   });
 }
 
-const signInDoor = (page: Page) => page.getByRole('heading', { level: 1, name: 'Sign in to plan a crawl' });
+const planner = (page: Page) => page.getByRole('heading', { level: 1, name: 'Plan a pub crawl' });
+const GUEST_LINE = 'Kept on this device. Sign in to save it and send it to your crew.';
 async function shot(page: Page, name: string) {
   if (EVIDENCE) await page.screenshot({ path: `${EVIDENCE}/${name}.png`, fullPage: true });
 }
@@ -239,8 +240,8 @@ test(`${departure} clears the mounted recovered Plan and host before B starts cl
     }
     else await actors.switchToB();
     await expect.poll(() => form!.evaluate(el => el.isConnected)).toBe(false);
-    // Signed out, the sign-in door stands where the planner was.
-    if (departure === 'provider sign-out') await expect(signInDoor(page)).toBeVisible();
+    // Signed out, an empty guest planner stands where the Plan was.
+    if (departure === 'provider sign-out') await expect(page.getByText(GUEST_LINE, { exact: true })).toBeVisible();
     else {
       await openPlanSuggestions(page);
       await expect(page.locator(QUERY)).toHaveValue('');
@@ -407,7 +408,8 @@ test('explicit sign-out clears the open Plan before the cookie deletion finishes
   await page.locator('.authAccountMenu').getByRole('button', { name: `Sign out of @${ACCOUNTS.A.handle}`, exact: true }).click();
   try {
     await hold.ready();
-    await expect(page.locator(QUERY)).toHaveCount(0);
+    // Signed out, the planner stays open for a guest, empty.
+    await expect(page.locator(QUERY)).toHaveValue('');
     expect(await savedQuery(page)).toBeNull();
     expect(await page.evaluate(() => localStorage.getItem('pubmax:plan-host-name:v1'))).toBeNull();
     await shot(page, 'explicit-signout-cookie-pending');
@@ -422,39 +424,75 @@ test('explicit sign-out clears the open Plan before the cookie deletion finishes
 
 // A provider redirect returns to `from` on a fresh document, so the first
 // sign-in binds on the Plan page. An in-page sign-in binds on /login and then
-// opens `from`. The sign-in door keeps the tab's guest draft through either.
-for (const door of ['provider return', 'login page'] as const) {
-test(`a guest draft survives the first sign-in from the Plan sign-in door through the ${door}`, async ({ page }) => {
-  const auth = await seed(page, null, 'guest');
-  await page.goto('/plan');
-  let creations = 0;
-  page.on('request', request => {
-    if (request.url().endsWith('/api/plans') && request.method() === 'POST') creations++;
+// opens `from`. The Save door keeps the tab's guest draft through either, and
+// the Save it was tapped for runs once on the way back.
+for (const width of [390, 1440]) {
+  test(`a guest draft survives header sign-in at ${width} without saving automatically`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    const auth = await seed(page, null);
+    let saves = 0;
+    await page.route("**/api/plans", route => {
+      if (route.request().method() !== "POST") return route.fallback();
+      saves++;
+      return route.fulfill({ status: 503, json: { code: "UNAVAILABLE" } });
+    });
+    await page.goto("/plan");
+    await generate(page);
+    const stops = page.locator(".planStop");
+    await expect(stops).toHaveCount(3);
+    const names = await stops.allTextContents();
+    await shot(page, `guest-before-header-${width}`);
+    const markerKey = "pubmax:plan-sign-in:v1";
+    await page.evaluate(key => sessionStorage.setItem(key, JSON.stringify({ at: 1, owner: null })), markerKey);
+    await page.locator(".authUserNav .authCompactTrigger:visible").click();
+    if (width !== 390) {
+      await expect(page.locator(".authMenu:visible")).toBeVisible();
+      expect(await page.evaluate(key => JSON.parse(sessionStorage.getItem(key)!).at, markerKey)).toBe(1);
+      await page.getByRole("link", { name: "Open full sign-in page" }).click();
+    }
+    await expect(page).toHaveURL(/\/login\?/);
+    await auth.signedInAs("A");
+    await page.goto("/plan");
+    await expect(page.getByText(`Shown on the invite as @${ACCOUNTS.A.handle}`, { exact: true })).toBeVisible();
+    await expect(stops).toHaveText(names);
+    await shot(page, `guest-after-header-${width}`);
+    expect(saves).toBe(0);
   });
-  await expect(signInDoor(page)).toBeVisible();
-  await page.locator('.planAccountGate').getByRole('link', { name: 'Sign in', exact: true }).click();
-  await expect(page).toHaveURL(/\/login\?from=%2Fplan$/);
-  expect(creations).toBe(0);
+}
+
+for (const door of ['provider return', 'login page'] as const) {
+test(`a guest draft survives the first sign-in from the Save door through the ${door}`, async ({ page }) => {
+  const auth = await seed(page, null);
+  // The keyless server keeps no handle for a doubled account. Count the Save and keep the draft.
+  const creations: { stops?: unknown[] }[] = [];
+  await page.route('**/api/plans', async route => {
+    if (route.request().method() !== 'POST') return route.fallback();
+    creations.push(route.request().postDataJSON());
+    await route.fulfill({ status: 503, json: { error: 'Try again.', code: 'UNAVAILABLE', retryable: true } });
+  });
+  await page.route('**/api/auth/providers**', route => route.fulfill({ json: { google: true, apple: false, microsoft: false } }));
+  await page.goto('/plan');
+  await generate(page);
+  await expect(page.getByText(GUEST_LINE, { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Lock it in', exact: true }).click();
+  const sheet = page.getByRole('dialog', { name: 'Sign in to save', exact: true });
+  await expect(sheet).toBeVisible();
+  await shot(page, `${door}-guest-save-asks-for-sign-in`);
+  await sheet.getByRole('button', { name: 'More sign-in options', exact: true }).click();
+  await expect(page).toHaveURL(/\/login\?from=%2Fplan%3FresumePlanAction%3D/);
+  const from = new URL(page.url()).searchParams.get('from')!;
+  expect(creations).toHaveLength(0);
   expect(await page.evaluate(() => sessionStorage.getItem('pubmax:plan-sign-in:v1'))).not.toBeNull();
-  // The address can change before the intercepted sheet mounts. A session
-  // that already exists at mount deliberately opens the full account page.
-  await expect(page.getByRole('dialog', { name: 'Sign in to plan a crawl' })).toBeVisible();
-  await shot(page, `${door}-signed-out-plan-asks-for-sign-in`);
   await auth.signedInAs('A');
-  if (door === 'login page') {
-    await providerEvent(page, 'A');
-    // Let the sheet return to the composer before checking the sign-in marker.
-    await expect(page).toHaveURL(/\/plan$/);
-  } else {
-    await page.goto('/plan');
-  }
+  if (door === 'login page') await providerEvent(page, 'A');
+  else await page.goto(from);
+  await expect(page).toHaveURL(/\/plan$/);
   await signedIn(page, 'A');
   expect(await page.evaluate(() => sessionStorage.getItem('pubmax:plan-sign-in:v1'))).toBeNull();
-  await page.reload();
-  await signedIn(page, 'A');
   await expect(page.locator('.planStop')).toHaveCount(3);
   await expect(page.getByText(`Shown on the invite as @${ACCOUNTS.A.handle}`, { exact: true })).toBeVisible();
-  expect(creations).toBe(0);
+  await expect.poll(() => creations.length).toBe(1);
+  expect(creations[0]?.stops).toHaveLength(3);
   await shot(page, `${door}-guest-plan-back-after-sign-in`);
 });
 }
@@ -500,35 +538,46 @@ for (const stage of ['generation', 'creation', 'metadata'] as const) {
   });
 }
 
-// The planner opens only for an account with a handle. Everyone else gets the
-// one step before it, which returns to the same planner address.
-test('a stranger gets the sign-in door, which returns to the same planner address', async ({ page }) => {
+// The planner opens for everyone. A Plan is kept on this device until its
+// Save, which asks for an account and a handle.
+test('a stranger gets the planner at the same address, with no account step', async ({ page }) => {
   await seed(page, null);
   await page.goto('/plan?occasion=birthday');
-  await expect(signInDoor(page)).toBeVisible();
-  const gate = page.locator('.planAccountGate');
-  await expect(gate.getByText('You’ll get a link for your mates. They can open it without an account.')).toBeVisible();
-  await expect(gate.getByRole('link', { name: 'Sign in', exact: true }))
-    .toHaveAttribute('href', '/login?from=%2Fplan%3Foccasion%3Dbirthday');
-  await expect(page.locator('form.planComposer')).toHaveCount(0);
+  await expect(planner(page)).toBeVisible();
+  await expect(page.locator('form.planComposer')).toHaveCount(1);
+  await expect(page.locator('.planAccountGate')).toHaveCount(0);
+  await expect(page).toHaveURL(/\/plan\?occasion=birthday$/);
 });
 
 test('a stranger still reaches the pub comparison', async ({ page }) => {
   await seed(page, null);
   await page.goto('/plan#compare-pubs');
-  await expect(signInDoor(page)).toBeVisible();
+  await expect(planner(page)).toBeVisible();
   await expect(page.locator('#compare-pubs')).toHaveAttribute('open', '');
   await expect(page.getByRole('heading', { name: 'How the comparison works' })).toBeVisible();
 });
 
-test('an account with no handle is sent to choose one, and comes back to the planner', async ({ page }) => {
-  const auth = await signInForPlanner(page);
+// The handle claim waits while a Save is owed, so the Save itself has to open it.
+test('a new account with no handle that signs in at Save is sent to choose a handle, with the planner as its return', async ({ page }) => {
+  const auth = await seed(page, null);
+  let creations = 0;
+  page.on('request', request => {
+    if (request.url().endsWith('/api/plans') && request.method() === 'POST') creations++;
+  });
+  await page.goto('/plan');
+  await generate(page);
+  await expect(page.getByText(GUEST_LINE, { exact: true })).toBeVisible();
+  await expect(page.locator('#plan-lock-hint')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Lock it in', exact: true }).click();
+  await expect(page).toHaveURL(/\/login\?from=%2Fplan%3FresumePlanAction%3D/);
+  const from = new URL(page.url()).searchParams.get('from')!;
+  await auth.signedInAs('A');
   auth.setServerHandle(null);
-  await page.goto('/plan?occasion=birthday');
-  await expect(page.getByRole('heading', { level: 1, name: 'Choose a handle to plan a crawl' })).toBeVisible();
-  await expect(page.locator('.planAccountGate').getByRole('link', { name: 'Choose a handle', exact: true }))
-    .toHaveAttribute('href', '/u/you?returnTo=%2Fplan%3Foccasion%3Dbirthday');
-  await expect(page.locator('form.planComposer')).toHaveCount(0);
+  await page.goto(from);
+  await expect(page).toHaveURL(/\/u\/you\?returnTo=%2Fplan$/);
+  await expect(page.getByRole('button', { name: 'Claim handle', exact: true })).toBeVisible();
+  expect(creations).toBe(0);
+  await shot(page, 'no-handle-save-goes-to-handle-claim');
 });
 
 test('an account with a handle gets the planner', async ({ page }) => {

@@ -5,6 +5,7 @@ const signedInActionFetch = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/authedFetch", () => ({ signedInActionFetch }));
 
 import { clearPlanCapability, parsePlanCapabilitySnapshot, PlanSessionUnavailableError, readPlanCapabilitySnapshot, restorePlanCapability, writePlanCapability } from "@/lib/planSessionCapability";
+import { setProviderIdentity } from "@/lib/authProviderRevision";
 
 function legacyWindow(planId: string, token = "legacy-secret") {
   const values = new Map<string, string>([[`pubmax-plan-member:${planId}`, token]]);
@@ -215,6 +216,48 @@ describe("plan session capabilities", () => {
     }));
     expect(fetchMock).toHaveBeenCalledOnce();
   });
+
+  it.each(["reply", "pending open", "rate limit", "new seat", "account", "clear", "expired", "other error", "other plan", "other read", "concurrent read"] as const)(
+    "only reuses a confirmed missing seat for one immediate reply (%s)", async (change) => {
+      const id = "invite-" + change;
+      legacyWindow(id, "");
+      const clock = vi.spyOn(Date, "now").mockReturnValue(10_000);
+      const cookie = vi.spyOn(globalThis, "fetch")
+        .mockResolvedValueOnce(Response.json({ active: false }))
+        .mockResolvedValueOnce(change === "rate limit" ? new Response(null, { status: 429 })
+          : Response.json(change === "new seat" ? { active: true, role: "host" } : { active: false }))
+        .mockResolvedValueOnce(Response.json({ active: false }));
+      signedInActionFetch
+        .mockResolvedValueOnce(Response.json({ code: change === "other error" ? "PLAN_NOT_FOUND" : "PLAN_ACCOUNT_MEMBERSHIP_NOT_FOUND" }, { status: 404 }))
+        .mockResolvedValueOnce(Response.json({ active: true, role: "guest" }));
+      setProviderIdentity("supabase", "first");
+      try {
+        const opening = restorePlanCapability(id, "invite-open");
+        if (change === "pending open") {
+          await expect(restorePlanCapability(id, "invite-reply")).resolves.toBeNull();
+          expect(cookie).toHaveBeenCalledOnce();
+        }
+        await expect(opening).resolves.toBeNull();
+        if (change === "account") setProviderIdentity("supabase", "other");
+        if (change === "clear") clearPlanCapability(id);
+        if (change === "expired") clock.mockReturnValue(41_000);
+        const replyId = change === "other plan" ? "another-invite" : id;
+        const pending = restorePlanCapability(replyId, change === "other read" ? undefined : "invite-reply");
+        if (change === "concurrent read") await expect(restorePlanCapability(id)).resolves.toMatchObject({ role: "guest" });
+        const result = await pending;
+        expect(cookie).toHaveBeenCalledTimes(2);
+        if (change === "reply" || change === "rate limit") {
+          expect(result).toBeNull();
+          expect(signedInActionFetch).toHaveBeenCalledOnce();
+          await expect(restorePlanCapability(id, "invite-reply")).resolves.toMatchObject({ role: "guest" });
+        } else {
+          expect(result?.role).toBe(change === "new seat" ? "host" : "guest");
+        }
+      } finally {
+        setProviderIdentity("supabase", null);
+      }
+    },
+  );
 
   it("does not spend account recovery budget for a signed-out visitor", async () => {
     const id = "45655555-5555-4666-8777-888888888888";

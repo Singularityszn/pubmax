@@ -11,6 +11,13 @@ export function mobileVenuePriceButton(page: Page): Locator {
   return mobileVenueSheet(page).getByRole("button", { name: LOG_PRICE_DOOR_LABEL, exact: true });
 }
 
+export async function openMobileVenuePriceDetails(page: Page): Promise<void> {
+  await expectMobileMapShellReady(page);
+  const fold = mobileVenueSheet(page).locator("#venueFold-price");
+  await fold.locator("summary", { hasText: "Price details" }).click();
+  await expect(fold).toHaveAttribute("open", "");
+}
+
 export async function openMobileFilterRefinements(sheet: Locator): Promise<void> {
   const disclosure = sheet.locator(".mobileFilterDisclosure");
   await expect(disclosure).toBeVisible();

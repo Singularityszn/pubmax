@@ -71,10 +71,11 @@ it("shows a timed price without claiming the pub has no prices", async () => {
   }
 });
 
-it("counts a soft drink with no ABV as a no-alcohol menu price", async () => {
+it("counts a soft drink with no ABV and totals only drinks in the no-alcohol menu", async () => {
   const cola = { id: "cola", category: "soft-drink", name: "Coca-Cola", alcoholType: "unknown", servingSize: "330ml", priceGbp: 3.5, provenance: { source: "The Test Arms menu", licence: "publisher", observedAt: new Date().toISOString(), lane: "drink-price-update" } };
+  const lager = { ...cola, id: "lager", category: "beer", name: "Example Lager", alcoholType: "alcoholic" };
   vi.stubGlobal("fetch", vi.fn(async (url: string) => new Response(JSON.stringify(url.startsWith("/api/harvest-overlay?")
-    ? { overlay: null, listedPriceStatus: "ready", drinkMenu: [cola] } : {}))));
+    ? { overlay: null, listedPriceStatus: "ready", drinkMenu: [cola, lager] } : {}))));
   const container = document.createElement("div");
   const root = createRoot(container);
   try {
@@ -83,6 +84,21 @@ it("counts a soft drink with no ABV as a no-alcohol menu price", async () => {
     expect(toggle).toBeDefined();
     expect(container.querySelector(".unverifiedPubLead")).toBeNull();
     expect(container.textContent).not.toContain("alcohol-free or soft drink price");
+    expect(container.querySelector(".menuBasket")).toBeNull();
+    await act(async () => { toggle!.click(); await vi.dynamicImportSettled(); });
+    const basket = container.querySelector(".menuBasket");
+    expect(basket?.querySelector("summary")?.textContent).toBe("Add up drinks");
+    const add = basket?.querySelector("select");
+    expect(add?.querySelector("option")?.textContent).toBe("Choose a drink");
+    expect(add?.textContent).toContain("Coca-Cola");
+    expect(add?.textContent).not.toContain("Example Lager");
+    await act(async () => {
+      add!.value = "drink:cola";
+      add!.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    expect(basket?.querySelector('[role="status"]')?.textContent).toContain("£3.50");
+    await act(async () => root.render(createElement(UnverifiedPubSheet, { pub: { ...pub, id: "venue-osm-n2" }, communityPrices })));
+    expect(container.querySelector(".menuBasket")).toBeNull();
   } finally {
     await act(async () => root.unmount());
   }
@@ -174,6 +190,33 @@ it("keeps known identity, directions and sharing available without an account or
 });
 
 
+it("shares the UK map for national pubs and opens one fresh time field", async () => {
+  vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ overlay: null, listedPriceStatus: "empty" }))));
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  try {
+    const national = { ...pub, id: "venue-uk-n1" };
+    await act(async () => root.render(createElement(UnverifiedPubSheet, { pub: national, communityPrices })));
+    const share = container.querySelector<HTMLButtonElement>(`button[aria-label="Share ${national.name}"]`)!;
+    await act(async () => share.click());
+    const { url } = shareNightObject.mock.calls.at(-1)![0] as { url: string };
+    expect(Object.fromEntries(new URL(url).searchParams)).toEqual({
+      uk: "1", sel: national.id, at: "51.5000,-0.1000",
+    });
+    const toggle = [...container.querySelectorAll("button")].find((button) => button.textContent === "Meet here")!;
+    const fields = () => container.querySelectorAll('input[type="datetime-local"]');
+    await act(async () => toggle.click());
+    await act(async () => vi.dynamicImportSettled());
+    expect(fields()).toHaveLength(1);
+    await act(async () => toggle.click());
+    expect(fields()).toHaveLength(0);
+    await act(async () => toggle.click());
+    expect(fields()).toHaveLength(1);
+  } finally {
+    await act(async () => root.unmount());
+  }
+});
+
 it.each(["empty", "failure"])("clears the previous menu and price when revisiting a pub after %s", async (result) => {
   const cola = { id: "cola", category: "soft-drink", name: "Coca-Cola", alcoholType: "unknown", servingSize: "330ml", priceGbp: 3.5 };
   const listedPrice = { priceGbp: 6.5, publisher: "Menu", sourceUrl: "https://example.com", observedAt: new Date().toISOString() };
@@ -196,6 +239,30 @@ it.each(["empty", "failure"])("clears the previous menu and price when revisitin
     expect(container.textContent).not.toContain("£6.50");
     expect(container.textContent).not.toContain("Drinks menu");
     expect(container.textContent).toContain(result === "empty" ? "No regular price yet" : "Prices unread");
+  } finally {
+    await act(async () => root.unmount());
+  }
+});
+
+it("reuses the map's confirmed absence when an estimated pub opens with no reports", async () => {
+  const { useBasePricePresence } = await import("@/components/map/pubmap/useBasePricePresence");
+  function MapRead() {
+    const presence = useBasePricePresence([pub.id], new Map());
+    return createElement("output", null, presence.get(pub.id));
+  }
+  const fetcher = vi.fn(async (url: string) => Response.json(url.includes("base-price-presence")
+    ? { presence: { [pub.id]: "absent" } }
+    : { listedPriceStatus: "empty" }));
+  vi.stubGlobal("fetch", fetcher);
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  const estimate = { basis: "locality" as const, detail: "Test Street", sampleSize: 12, priceGbp: 5.2, computedAt: "2026-12-16T12:00:00Z" };
+  try {
+    await act(async () => root.render(createElement(MapRead)));
+    expect(container.textContent).toBe("absent");
+    await act(async () => root.render(createElement(UnverifiedPubSheet, { pub: { ...pub, estimate }, communityPrices })));
+    expect(container.querySelector(".contributorPrice")?.textContent).toContain("£5.20");
+    expect(fetcher.mock.calls.filter(([url]) => url.includes("base-price-presence"))).toHaveLength(1);
   } finally {
     await act(async () => root.unmount());
   }

@@ -2,7 +2,8 @@
 
 import { applyPlacesEnrichment } from "@/lib/venuePlacesEnrichment";
 
-import { useEffect, useMemo, useState } from "react";
+import { useContext, useEffect, useMemo, useState } from "react";
+import { VenueSheetExpandContext } from "@/components/mobile/mapSheetBrowseContext";
 import { useBasePricePresence } from "@/components/map/pubmap/useBasePricePresence";
 import { priceBand, priceBandAreaForVenue, priceBandNote } from "@/lib/priceBand";
 import { ExternalLink, MapPin, Sparkles, Share2 } from "lucide-react";
@@ -39,6 +40,8 @@ import { DEFAULT_DRINK_LANE } from "@/lib/drinkLanes";
 import type { Drink, DrinkCategory } from "@/lib/drinks";
 import { parsePublicOverlay, type PublicHarvestOverlay } from "@/lib/harvestFold";
 import { discardBody } from "@/lib/responseBody";
+import { isNationalBaseVenueId } from "@/lib/cityVenueIds";
+import { isPublicRankablePub } from "@/lib/venueKindFilters";
 import type { UkBasePub } from "@/lib/ukBasePubs";
 import { formatPrice, type Venue } from "@/lib/venues";
 import { osmPubFactsFromRow, type OsmPubFacts } from "@/lib/osmPubFacts";
@@ -57,11 +60,17 @@ import {
 
 import "./unverifiedPubSheet.css";
 
+const NationalPubInvite = lazyPanel(
+  () => import("./NationalPubInvite"), "The invitation could not open.", <p role="status">Opening invitation…</p>,
+);
+
 // A drinker's first report marks the base pin. Listed pints carry their own band.
+const BaseMenuBasket = lazyPanel(() => import("@/components/food/MenuBasket"), "The drinks total could not open.");
 const BaseDrinkMenu = lazyPanel(() => import("@/components/drinks/DrinkMenu"), "The menu could not open.");
 
 type UnverifiedPubSheetProps = {
   pub: UkBasePub;
+  priceRequested?: boolean;
   communityPrices: CommunityPricesState;
   experienceLens?: MapExperienceLens;
   /** Selected-drink map lens (e.g. coffee). Never the no-alcohol experience. */
@@ -342,7 +351,8 @@ function PublishedBaseMenu({ pub, drinks, open, onToggle }: {
         {open ? "Hide drinks menu" : "Drinks menu"}
       </Button>
       <div id="base-pub-drinks">
-        {open ? <BaseDrinkMenu drinks={drinks} venueId={pub.id} venueName={pub.name} /> : null}
+        {open ? <BaseMenuBasket key={pub.id} venueId={pub.id} food={[]} drinks={drinks} /> : null}
+        {open ? <BaseDrinkMenu drinks={drinks} venueKind={pub.kind} venueId={pub.id} venueName={pub.name} /> : null}
       </div>
     </div>
   );
@@ -352,8 +362,14 @@ function canShowEstimate(pricesKnown: boolean, hasRows: boolean, hasListed: bool
   return pricesKnown && !hasRows && !hasListed && experienceLens === "all" && !drinkLensCategory && absent;
 }
 
+function supportsInvitation(pub: UkBasePub): boolean {
+  return !pub.unnamed && Boolean(pub.name.trim()) && !pub.curatedVenueId
+    && isNationalBaseVenueId(pub.id) && isPublicRankablePub(pub);
+}
+
 export default function UnverifiedPubSheet({
   pub,
+  priceRequested = false,
   communityPrices,
   experienceLens = "all",
   drinkLensCategory = null,
@@ -366,6 +382,10 @@ export default function UnverifiedPubSheet({
   const { overlay, places, osm, listed, menu } = useBaseSheetEvidence(pub.id);
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const menuOpen = openMenuId === pub.id;
+  const [inviteId, setInviteId] = useState<string | null>(null);
+  const expandVenue = useContext(VenueSheetExpandContext);
+  const canInvite = supportsInvitation(pub);
+  const inviteOpen = canInvite && inviteId === pub.id;
   const osmFacts = factsForPub(osm, pub.id);
   const detailVenue = applyPlacesEnrichment({
     ...slimVenueToPin({ id: pub.id, name: pub.name, lat: pub.lat, lng: pub.lng, borough: "", cheapestPrice: null }),
@@ -378,7 +398,7 @@ export default function UnverifiedPubSheet({
   const pricesKnown = readStatus === "ready";
   const rows = communityPrices.byVenueId.get(pub.id);
   const estimateIds = useMemo(() => pub.estimate ? [pub.id] : [], [pub.id, pub.estimate]);
-  const estimateEvidence = useMemo(() => new Map([[pub.id, JSON.stringify(rows ?? [])]]), [pub.id, rows]);
+  const estimateEvidence = useMemo(() => rows?.length ? new Map([[pub.id, JSON.stringify(rows)]]) : new Map<string, string>(), [pub.id, rows]);
   const presence = useBasePricePresence(estimateIds, estimateEvidence);
   const communityPrice = freshestCommunityPrice(lensCommunityRows(rows, experienceLens, drinkLensCategory));
   // A base pub's id names no city, so the area answers null and the band is cut
@@ -403,8 +423,23 @@ export default function UnverifiedPubSheet({
   const placeNoun = pub.kind === "bar" ? "bar" : "pub";
   const tag = sheetTag(Boolean(communityPrice), Boolean(listedPrice) || hasMenu, readStatus, Boolean(estimate));
 
+  const priceEntry = (
+    <VenueSheetPriceEntry
+      key={pub.id}
+      venueId={pub.id}
+      venueName={pub.name}
+      isPub
+      communityPrices={communityPrices}
+      canSubmitPrice={!authConfigured || Boolean(user)}
+      showSignInGate
+      authLoading={authLoading}
+      mapReach="mark"
+      laneCategory={drinkLensCategory ?? DEFAULT_DRINK_LANE}
+    />
+  );
+
   return (
-    <div className="unverifiedPub">
+    <div className={canInvite ? "unverifiedPub unverifiedPubWithInvite" : "unverifiedPub"}>
       <div className="unverifiedPubHead" aria-busy={readStatus === "loading" || readStatus === "idle"}>
         {tag ? (
           <span className="unverifiedPubTag">
@@ -421,12 +456,23 @@ export default function UnverifiedPubSheet({
         ) : null}
       </div>
 
+      {priceRequested && priceEntry}
+
       <div className="unverifiedPubActions" aria-label="Public venue actions">
         <Button variant="secondary" asChild>
           <a href={venueDirectionsUrl(pub, null)} target="_blank" rel="noopener noreferrer" aria-label={`Directions to ${pub.name}`}>
             <MapPin size={14} aria-hidden="true" /> Directions
           </a>
         </Button>
+        {canInvite ? (
+          <Button type="button" variant="secondary" aria-expanded={inviteOpen}
+            onClick={() => {
+              if (!inviteOpen) expandVenue?.();
+              setInviteId(inviteOpen ? null : pub.id);
+            }}>
+            Meet here
+          </Button>
+        ) : null}
         <Button variant="secondary" aria-label={`Share ${pub.name}`} onClick={() => { void shareVenue(); }}>
           <Share2 size={14} aria-hidden="true" /> Share
         </Button>
@@ -436,6 +482,7 @@ export default function UnverifiedPubSheet({
           </Button>
         ) : null}
       </div>
+      {inviteOpen ? <NationalPubInvite pub={{ ...pub, address: detailVenue.address }} /> : null}
       {currentShareFeedback ? <p role={currentShareFeedback.tone === "error" ? "alert" : "status"}>{currentShareFeedback.text}</p> : null}
 
       {communityPrice ? (
@@ -484,18 +531,7 @@ export default function UnverifiedPubSheet({
       <VenueOsmDetails facts={detailVenue.osmFacts} />
       {overlay ? <HarvestOverlayFields overlay={detailVenue.website ? { ...overlay, website: null } : overlay} /> : null}
 
-      <VenueSheetPriceEntry
-        key={pub.id}
-        venueId={pub.id}
-        venueName={pub.name}
-        isPub
-        communityPrices={communityPrices}
-        canSubmitPrice={!authConfigured || Boolean(user)}
-        showSignInGate
-        authLoading={authLoading}
-        mapReach="mark"
-        laneCategory={drinkLensCategory ?? DEFAULT_DRINK_LANE}
-      />
+      {!priceRequested && priceEntry}
 
       <details onToggle={(event) => setDealComposerOpen(event.currentTarget.open)}><summary>Log a timed deal</summary><DealPriceComposer venueId={pub.id} visible={dealComposerOpen} /></details>
 

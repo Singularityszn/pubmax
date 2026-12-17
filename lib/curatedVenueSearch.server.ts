@@ -19,6 +19,7 @@ import { venueSearchNames } from "@/lib/venueSearchNames.mjs";
 import { getCity } from "@/lib/cities";
 import { cityIdFromVenueId, isNationalBaseVenueId } from "@/lib/cityVenueIds";
 import { isPublicRankablePub } from "@/lib/venueKindFilters";
+import { isVerifiedClosedVenue } from "@/lib/verifiedClosedPubs";
 
 /** The shortest query worth matching. One letter matches half of London. */
 export const CURATED_VENUE_SEARCH_MIN_QUERY = 2;
@@ -59,6 +60,7 @@ export async function searchCuratedVenues(
   const words = query.split(" ").filter(Boolean);
   const scored: { tier: number; hit: CuratedVenueHit }[] = [];
   for (const [id, venue] of index) {
+    if (isVerifiedClosedVenue(id)) continue;
     if (scope === "pub-comparison" && (venue.retired || !isPublicRankablePub(venue)
       || isNationalBaseVenueId(id))) continue;
     const cityId = scope === "pub-comparison" ? cityIdFromVenueId(id) : null;

@@ -12,6 +12,17 @@
   background: var(--color-surface-panel);
 }
 
+/* Keep directions and Plan still when a failed photo gives way to a pub sign. */
+@media (min-width: 641px) {
+  .venueHero {
+    height: 220px;
+  }
+
+  .venueHero > .venueBaselinePhoto {
+    aspect-ratio: auto;
+  }
+}
+
 .venueHero > .venueBaselinePhoto {
   width: 100%;
   margin: 0;

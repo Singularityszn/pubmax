@@ -59,7 +59,10 @@ export declare function addListingSiteRows(
   },
 ): void;
 
-export declare function curatedBaselineDays(rows: ReadonlyArray<Record<string, unknown>> | null | undefined): Map<string, string>;
+export declare function curatedBaselineDays(
+  rows: ReadonlyArray<Record<string, unknown>> | null | undefined,
+  readings?: ReadonlyMap<string, readonly Record<string, unknown>[]>,
+): Map<string, string>;
 
 /** True for a site-harvest bundle row a region scrape pack produced. */
 export declare function regionHarvestBundleRowTest(): (row: {

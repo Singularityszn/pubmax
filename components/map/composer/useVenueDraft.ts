@@ -18,6 +18,7 @@ import { trackEvent } from "@/lib/analytics";
 import { markPubmaxTiming } from "@/lib/performanceMarks";
 import { safeLocalStorage, safeSessionStorage } from "@/lib/safeStorage";
 import { pintDropBeerFromSearch, pintDropServingFromSearch, type PintDropServing } from "@/lib/pintDropServing";
+import type { PintDropRating } from "@/lib/pintDropRating";
 import type { PintDropsState } from "@/components/map/usePintDrops";
 
 type UseVenueDraftArgs = {
@@ -25,6 +26,8 @@ type UseVenueDraftArgs = {
   resetComposer: PintDropsState["resetComposer"];
   setDropForm: PintDropsState["setDropForm"];
   setVisibility: PintDropsState["setVisibility"];
+  rating: PintDropRating | undefined;
+  setRating: PintDropsState["setRating"];
   setVibeTags: PintDropsState["setVibeTags"];
   dropForm: PintDropsState["dropForm"];
   visibility: PintDropsState["visibility"];
@@ -52,6 +55,8 @@ export function useVenueDraft({
   setDropForm,
   setVisibility,
   setVibeTags,
+  rating,
+  setRating,
   dropForm,
   visibility,
   vibeTags,
@@ -93,6 +98,7 @@ export function useVenueDraft({
         if (seeded) setDropForm(seeded);
         setVisibility(draft.visibility);
         setVibeTags(draft.vibeTags);
+        setRating(draft.rating ?? null);
         trackEvent("draft_recovered", { kind: "pint-drop", surface: "map" });
       } else if (seeded) {
         setDropForm(seeded);
@@ -120,12 +126,13 @@ export function useVenueDraft({
     return () => {
       active = false;
     };
-  }, [venueId, priceSeed, accountId, resetComposer, setDropForm, setVisibility, setVibeTags]);
+  }, [venueId, priceSeed, accountId, resetComposer, setDropForm, setVisibility, setVibeTags, setRating]);
 
   useEffect(() => {
     if (revision !== readDeviceAccountSessionRevision() || draftReadyVenueId !== venueId) return;
     const draft = pintDropDraftForPersistence({
       form: dropForm,
+      rating,
       visibility,
       vibeTags,
       updatedAt: new Date().toISOString(),
@@ -138,7 +145,7 @@ export function useVenueDraft({
     writePintDropDraft(safeSessionStorage(), venueId,
       uneditedSeed && isEmptyPintDropDraft(withoutSeed) ? withoutSeed : draft);
 
-  }, [revision, venueId, draftReadyVenueId, dropForm, transientVoiceNoteBaseline, visibility, vibeTags]);
+  }, [revision, venueId, draftReadyVenueId, dropForm, transientVoiceNoteBaseline, visibility, vibeTags, rating]);
 
   useEffect(() => {
     if (draftReady) markPubmaxTiming("pubmax:composer-interactive");

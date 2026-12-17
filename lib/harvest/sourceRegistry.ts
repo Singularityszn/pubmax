@@ -153,7 +153,7 @@ const QUIZ_CHECKED_ON = "2026-10-28";
 const GUINNDEX_CHECKED_ON = "2026-11-09";
 // The PubWatch UK price listing, read against its live robots.txt, /terms and
 // /sitemap.xml on this day.
-const PUBWATCH_CHECKED_ON = "2026-12-04";
+const PUBWATCH_CHECKED_ON = "2026-12-16";
 // Luma's discover pages, read against the live robots.txt on this day.
 const LUMA_CHECKED_ON = "2026-12-05";
 // The Cheapest Pint site, read against its live robots.txt, sitemap and pub
@@ -589,10 +589,10 @@ export const HARVEST_SOURCES: readonly HarvestSource[] = [
     access: {
       allowed: true,
       evidence:
-        "Captain decision, 9 Nov 2026. Read live on 9 Nov 2026. robots.txt: HTTP 200, `User-agent: *` with `Allow: /`, `Disallow: /spoons` and `Disallow: /api/spoons`, ClaudeBot and ChatGPT-User named and allowed, and no Crawl-delay. /voice.txt: `Bot-Access: open`, `Quote-Prices: yes`, and `Pint prices are snapshots. Say when a price was recorded, that it may have changed since, and point to that pub's page on guinndex.co.uk.` /terms holds no clause on automated access; its section 5 says prices are indicative only, and its section 6 reserves the Guinndex name, branding, graphics and design to Prime Directive AI Ltd. This is a quoting policy and not a reuse licence: partnerships@guinndex.co.uk is the address for written permission or a dump. The API answers `x-ratelimit-limit: 15` over a 60-second window and HTTP 429 past it, measured on 9 Nov 2026, so a reader waits 5 seconds between requests.",
+        "Captain decision, 9 Nov 2026. Read live on 9 Nov 2026. robots.txt: HTTP 200, `User-agent: *` with `Allow: /`, `Disallow: /spoons` and `Disallow: /api/spoons`, ClaudeBot and ChatGPT-User named and allowed, and no Crawl-delay. /voice.txt: `Bot-Access: open`, `Quote-Prices: yes`, and `Pint prices are snapshots. Say when a price was recorded, that it may have changed since, and point to that pub's page on guinndex.co.uk.` /terms holds no clause on automated access; its section 5 says prices are indicative only, and its section 6 reserves the Guinndex name, branding, graphics and design to Prime Directive AI Ltd. This is a quoting policy and not a reuse licence: partnerships@guinndex.co.uk is the address for written permission or a dump. On 15 Dec 2026 the county API returned HTTP 429 with x-ratelimit-limit 10 and Retry-After 11 at five-second spacing. The resumed collection completed all 106 county lists at eight-second spacing.",
       checkedOn: GUINNDEX_CHECKED_ON,
     },
-    crawlDelaySeconds: 5,
+    crawlDelaySeconds: 8,
     disallowedPaths: ["/spoons", "/api/spoons"],
     notes:
       "Read by scripts/build_guinndex_prices.mjs into data/uk_prices/guinndex.json: one county list per county from /api/county/{name}, then /api/pub/{slug} for each priced pub the list places at a PubMaxx venue, the registry delay between requests, one session, a User-Agent naming PubMaxx, and redirects refused. County and pub responses are trimmed before caching in data-harvest/guinndex. Without --collect, the same command rebuilds from that cache. A 403, a 429 or a challenge page stops the run before data/uk_prices/guinndex.json is written, so the committed pack stays unchanged. Cache entries already read stay in the cache. A price without a dated record on the pub's own page is dated by the day the cache read that page (`read_at`), never by Guinndex's own update stamp. A Guinndex price dated by our read day only prices a pub that has no other live pint. A read-dated Guinndex price that is crowdsourced or names no source is not used. scripts/build_uk_price_bundle.mjs carries the matched rows into the bundle as `listing-site` rows.",
@@ -604,11 +604,11 @@ export const HARVEST_SOURCES: readonly HarvestSource[] = [
     kind: "price-listing",
     firstParty: false,
     nonFirstPartyException:
-      "Captain decision, 4 Dec 2026: read public pub menus and prices regardless of robots.txt or site terms, and use public price aggregators, keeping each price's source URL and date. FACTS ONLY: a drink's price, the drink, the printed measure, the day PubWatch's own stamp dates it and the venue page. A row is a listed price reported by a third party, never a confirmed one. Food, offers, specials, reviews and ratings are never stored or shown.",
+      "The owner confirmed on 16 December 2026 that PubWatch UK authorised automated collection and commercial reuse. Keep the drink, measure, price, source URL and the price’s own date. Exclude personal details, photographs and review text.",
     access: {
       allowed: true,
       evidence:
-        "Captain decision, 4 Dec 2026, relayed by Firstmate. Read live on 4 Dec 2026. robots.txt: `User-agent: *` with `Allow: /` and `Content-Signal: search=yes,ai-train=no,use=reference`, AI training crawlers (ClaudeBot, GPTBot and others) disallowed, and no Crawl-delay. /terms (effective 2 Nov 2026, EL Industries Pty Ltd) section 6(b) forbids access by automated means and scraping, and its licence clause forbids republishing the pricing record or using it for a commercial purpose without written consent, claiming copyright and database right in the compilation. The captain's decision reads past both. /sitemap.xml lists 1,608 London venue pages.",
+        "On 16 December 2026 robots.txt allowed public venue pages. The general terms restrict automated collection. The owner confirmed separate PubWatch UK permission for this use.",
       checkedOn: PUBWATCH_CHECKED_ON,
     },
     crawlDelaySeconds: 1,

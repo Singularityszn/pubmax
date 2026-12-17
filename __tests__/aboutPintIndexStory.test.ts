@@ -179,8 +179,8 @@ describe("About outings story (Wave S1)", () => {
     const document = new JSDOM(await renderAbout()).window.document;
     const text = document.querySelector('section[aria-labelledby="map"]')?.textContent?.replace(/\s+/gu, " ");
     expect(text).toContain("planning crawls with friends and sharing routes");
-    expect(text).toContain("Browse and save pubs on this device without an account");
-    expect(text).toContain("Sign in to plan a crawl, send its invite link");
+    expect(text).toContain("Browse pubs, save them and plan a crawl on this device without an account");
+    expect(text).toContain("Sign in to keep the crawl, send its invite link");
     expect(text).toContain("sync saves, log prices and use Social");
   });
 

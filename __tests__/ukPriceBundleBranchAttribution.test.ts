@@ -130,3 +130,22 @@ describe("the committed UK price bundle", () => {
     ).toBe(true);
   });
 });
+
+it("keeps the Borough menu at St Thomas Street and Greene King at Brompton Road", () => {
+  const oldRead = {
+    name: "The Bunch of Grapes", venueId: "venue-1qlbipx", host: "bunchofgrapesborough.co.uk",
+    sourceUrl: "https://www.bunchofgrapesborough.co.uk/foodanddrink",
+    observedAt: "2026-10-17T14:09:04.148Z", category: "beer", priceGbp: 6.65, drinkLabel: "Young's Special",
+  };
+  const borough = { ...oldRead, venueId: "venue-9x822c", servingSize: "Pint", observedAt: "2026-12-05T17:40:00.000Z" };
+  const brompton = { ...oldRead, host: "greeneking.co.uk", sourceUrl: "https://www.greeneking.co.uk/pubs/greater-london/bunch-of-grapes/menu" };
+  const { pushed } = buildSiteHarvestLane([oldRead, borough, brompton]);
+  expect(pushed).toHaveLength(3);
+  expect(pushed[0]).toMatchObject({
+    venueId: borough.venueId, name: "Bunch of Grapes", publisher: oldRead.host,
+    sourceUrl: oldRead.sourceUrl, observedAt: oldRead.observedAt, priceGbp: 6.65, drinkLabel: oldRead.drinkLabel,
+  });
+  expect(pushed[0]).not.toHaveProperty("servingSize");
+  expect(pushed[1]).toMatchObject({ venueId: borough.venueId, servingSize: "Pint" });
+  expect(pushed[2]).toMatchObject({ venueId: brompton.venueId, sourceUrl: brompton.sourceUrl });
+});

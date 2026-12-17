@@ -439,11 +439,11 @@ describe("sanitizeEvent", () => {
   describe("loop metrics (Wave 0.5)", () => {
     it("registers every requested loop outcome with privacy-minimised props", () => {
       expect(sanitizeEvent("plan_generated", {
-        stops: 3,
-        grounded: true,
+        stops: 3, grounded: true, account: "guest",
         query: "quiet near my home",
         coordinates: "51.5,-0.1",
-      })).toEqual({ name: "plan_generated", props: { stops: 3, grounded: true } });
+      })).toEqual({ name: "plan_generated", props: { stops: 3, grounded: true, account: "guest" } });
+      expect(sanitizeEvent("plan_started", { account: "signed_in" })?.props).toEqual({ account: "signed_in" });
       expect(sanitizeEvent("plan_accepted", {
         stops: 3,
         grounded: true,
@@ -455,8 +455,8 @@ describe("sanitizeEvent", () => {
         name: "plan_accepted",
         props: { stops: 3, grounded: true, anchored: true, routeReady: true, source: "near" },
       });
-      expect(sanitizeEvent("plan_saved", { stops: 3, grounded: false, title: "Friday with Jamie" }))
-        .toEqual({ name: "plan_saved", props: { stops: 3, grounded: false } });
+      expect(sanitizeEvent("plan_saved", { stops: 3, grounded: false, resumed: true, title: "Friday with Jamie" }))
+        .toEqual({ name: "plan_saved", props: { stops: 3, grounded: false, resumed: true } });
       // Both `claim_*` steps are gone. They were known dead and kept "for
       // schema compatibility", which is a promise about events that will
       // arrive; account onboarding replaced that path years of commits ago and
@@ -489,7 +489,7 @@ describe("sanitizeEvent", () => {
     });
 
     it("enforces exact loop prop types and ranges", () => {
-      expect(sanitizeEvent("plan_generated", { stops: 51, grounded: 1 })?.props).toEqual({});
+      expect(sanitizeEvent("plan_generated", { stops: 51, grounded: 1, account: "plan" })?.props).toEqual({});
       expect(sanitizeEvent("plan_accepted", {
         stops: 0,
         grounded: "true",
@@ -497,7 +497,7 @@ describe("sanitizeEvent", () => {
         routeReady: true,
         source: "near",
       })).toBeNull();
-      expect(sanitizeEvent("plan_saved", { stops: 3, grounded: true })?.props)
+      expect(sanitizeEvent("plan_saved", { stops: 3, grounded: true, resumed: "true" })?.props)
         .toEqual({ stops: 3, grounded: true });
       expect(sanitizeEvent("plan_completed", { ending: true })?.props).toEqual({});
       // The crew answer is a boolean or it is nothing. A count would be a

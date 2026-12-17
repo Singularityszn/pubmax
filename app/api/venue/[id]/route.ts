@@ -26,7 +26,6 @@ import { ukPriceBundleRowsFor } from "@/lib/ukPriceBundle.server";
 import { curatedVenuePriceUpdatesFor } from "@/lib/curatedVenuePriceUpdates.server";
 import { VENUE_DETAIL_INCLUDE_RETIRED_PARAM } from "@/lib/prefetchVenue";
 import { lookupVenueDetail } from "@/lib/venueDetailIndex";
-import { venueMenuLookupKeys } from "@/lib/venueMenu";
 import { venueAmenityStatus, type Venue, type VenuePrice } from "@/lib/venues";
 
 export async function GET(
@@ -71,7 +70,7 @@ export async function GET(
   // for those few. The keys a row may target are the venue's own
   // (lib/venueMenu.ts), and a pack the server could not read publishes null
   // rather than an empty answer.
-  const priceUpdates = await curatedVenuePriceUpdatesFor(venueMenuLookupKeys(venue), venue.id);
+  const priceUpdates = await curatedVenuePriceUpdatesFor(venue);
 
   // THE STATUS IS THE ONLY AMENITY ANSWER ON THE WIRE. The ten amenity columns
   // carry yes-shaped values and blanks over 3,760 rows, so `Venue.amenities`

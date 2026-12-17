@@ -192,3 +192,49 @@ it.each(["overlay", "toolbar"] as const)("offers Pal after matching venues in %s
   expect(suggestions.contains(link!)).toBe(false);
   expect(suggestions.parentElement!.lastElementChild).toBe(link);
 });
+
+it("recovers an off-screen UK pub only when the map has no match and discards a stale reply", async () => {
+  loadMapSearchIndex.mockResolvedValue(COMPLETE_INDEX);
+  const first = Promise.withResolvers<Response>();
+  const request = vi.fn().mockReturnValueOnce(first.promise);
+  vi.stubGlobal("fetch", request);
+  container = document.createElement("div");
+  document.body.append(container);
+  root = createRoot(container);
+  const show = async (query: string) => {
+    await act(async () => root?.render(createElement(MapSearchSuggest, {
+      id: "map-search", mode: "overlay", cityId: "london", query, onQueryChange: vi.fn(),
+      venues: [], localities: [], userLocation: null, mapCenter: [-0.1276, 51.5072],
+      placeholder: "Search the map", onSelectVenue: vi.fn(), onFlyToArea: vi.fn(), onSelectUkBasePub: vi.fn(),
+    })));
+    await settle();
+    await act(async () => vi.advanceTimersByTimeAsync(500).then(() => undefined));
+  };
+  const reply = (id: string, name: string) => Response.json({
+    nationalStatus: "ready", nationalPubs: [{ id, name, address: "Market Place", lat: 53.91, lng: -0.17 }],
+  });
+  try {
+    vi.useFakeTimers();
+    await show("Blackfriar");
+    await show("SE1 9AA");
+    expect(request).not.toHaveBeenCalled();
+    await show("Dark Horse Croydon");
+    expect(request).toHaveBeenCalledOnce();
+    request.mockResolvedValueOnce(reply("venue-uk-n429269516", "New Inn"));
+    await show("New Inn Hornsea");
+    expect(request.mock.calls[0]?.[1].signal.aborted).toBe(true);
+    await act(async () => first.resolve(reply("venue-uk-n603263788", "Dark Horse")));
+    const rows = container.querySelectorAll('[role="option"]');
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.getAttribute("data-venue-id")).toBe("venue-uk-n429269516");
+    expect(rows[0]?.textContent).toContain("Market Place");
+    expect(container.querySelector('[data-testid="map-search-no-results"]')).toBeNull();
+    request.mockRejectedValueOnce(new Error("offline"));
+    await show("Another pub");
+    expect(container.querySelector('[data-venue-id="venue-uk-n429269516"]')).toBeNull();
+    expect(container.querySelector('[data-testid="map-search-no-results"]')).not.toBeNull();
+  } finally {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  }
+});

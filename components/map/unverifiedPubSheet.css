@@ -71,6 +71,14 @@
   display: none;
 }
 
+.mobileSharedSheet .unverifiedPubWithInvite {
+  padding: 0 0 var(--space-4);
+}
+
+.mobileSharedSheet .unverifiedPubWithInvite .unverifiedPubAddress {
+  margin-bottom: var(--space-1);
+}
+
 .unverifiedPubLead {
   margin: 14px 0 0;
   color: var(--ink-soft);

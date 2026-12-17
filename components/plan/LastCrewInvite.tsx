@@ -109,7 +109,10 @@ function CrewShare({ planId, planTitle, userId, crew }: LastCrewInviteProps & {
         text: message,
         url: absoluteUrl,
         surface: "plan",
-      }, { isCurrent });
+      }, {
+        isCurrent,
+        track: (...args) => { if (!account.aborted) trackEvent(...args); },
+      });
       if (!isCurrent() || outcome === "cancelled") return;
       if (outcome === "failed") {
         try {

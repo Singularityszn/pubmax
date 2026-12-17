@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { CaptureResult } from "posthog-js";
 
 import {
@@ -267,7 +267,7 @@ describe("PostHog browser privacy boundary", () => {
     expect(sanitizePosthogEvent(event)).toBeNull();
   });
 
-  it("removes exception messages, stack traces, URLs, person props, and arbitrary context", () => {
+  it("removes exception messages, foreign frames, URLs, person props, and arbitrary context", () => {
     const anonymousId = "$posthog_cookieless";
     const event: CaptureResult = {
       uuid: UUID,
@@ -331,6 +331,75 @@ describe("PostHog browser privacy boundary", () => {
         ],
       },
     });
+  });
+
+  it("keeps only bounded first-party frames, never a query, another origin or context", () => {
+    vi.stubGlobal("window", { location: { origin: "https://pubmaxxing.com" } });
+    try {
+      const chunk = (n: number) => ({
+        platform: "web:javascript",
+        filename: `https://pubmaxxing.com/_next/static/chunks/${n}.js?dpl=dpl_secret#hash`,
+        function: `fn${n}`,
+        lineno: n,
+        colno: 7,
+        in_app: true,
+        context_line: "const email = 'person@example.com'",
+        pre_context: ["secret"],
+        vars: { email: "person@example.com" },
+        chunk_id: "chunk",
+      });
+      const sanitized = sanitizePosthogEvent({
+        uuid: UUID,
+        event: "$exception",
+        properties: {
+          distinct_id: "$posthog_cookieless",
+          $pathname: "/map",
+          $exception_list: [{
+            type: "TypeError",
+            value: "Account person@example.com failed",
+            stacktrace: {
+              type: "raw",
+              frames: [
+                { filename: "chrome-extension://abc/content.js", function: "inject", lineno: 1, colno: 1 },
+                { filename: "https://evil.example/_next/static/chunks/x.js", function: "x", lineno: 1, colno: 1 },
+                { filename: "https://pubmaxxing.com/plan/abc-123?invite=secret", function: "inline", lineno: 1, colno: 1 },
+                ...Array.from({ length: 35 }, (_, index) => chunk(index + 1)),
+                {
+                  filename: "https://pubmaxxing.com/_next/static/chunks/last.js",
+                  function: "person@example.com",
+                  lineno: "12",
+                  colno: -1,
+                },
+              ],
+            },
+          }],
+        },
+      });
+
+      const exception = (sanitized?.properties.$exception_list as Array<Record<string, unknown>>)[0] ?? {};
+      expect(exception.value).toBe("Redacted (/map)");
+      const frames = (exception.stacktrace as { type: string; frames: Array<Record<string, unknown>> }).frames;
+      expect((exception.stacktrace as { type: string }).type).toBe("raw");
+      expect(frames).toHaveLength(30);
+      expect(frames[0]).toEqual({
+        platform: "web:javascript",
+        filename: "https://pubmaxxing.com/_next/static/chunks/7.js",
+        function: "fn7",
+        lineno: 7,
+        colno: 7,
+        in_app: true,
+      });
+      expect(frames.at(-1)).toEqual({
+        platform: "web:javascript",
+        filename: "https://pubmaxxing.com/_next/static/chunks/last.js",
+        function: "?",
+        lineno: 12,
+        in_app: true,
+      });
+      expect(JSON.stringify(sanitized)).not.toMatch(/person@example\.com|secret|dpl_|evil|extension|plan|context|vars|chunk_id/);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("separates crashes by coarse surface so one JS type is not one issue", () => {

@@ -16,6 +16,7 @@ import type { Route } from "next";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { useAuth } from "@/components/auth/AuthProvider";
+import BeermatOffer from "@/components/pubs/BeermatOffer";
 import { Button } from "@/components/ui/button";
 import EmptyState from "@/components/ui/empty-state";
 import { authedFetch } from "@/lib/authedFetch";
@@ -86,6 +87,7 @@ function PassportBeenList({
         {mapHref ? <Link<string> prefetch={false} href={mapHref}>{PASSPORT_COPY.showOnMap}</Link> : null}
       </div>
       {isOwner && handle ? <BeenCardShare handle={handle} count={been.venues.length} /> : null}
+      {isOwner ? <BeermatOffer collection={been.venues} /> : null}
       {been.venues.length === 0 ? (
         <EmptyState title={isOwner ? "No pubs yet." : PASSPORT_COPY.beenEmptyOther}>
           {isOwner ? PASSPORT_COPY.beenEmptyOwner : null}

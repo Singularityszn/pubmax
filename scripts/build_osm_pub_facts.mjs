@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Build the London OSM pub facts pack from the committed raw Overpass chunks.
 //
-// WHY: data/osm/uk/raw/ holds every tag OSM states for each London pub, and the
+// WHY: the Overpass responses hold the tags OSM states for each London pub. The
 // pub normalizer keeps only the few a pin needs. This pack keeps the facts a
 // pub sheet prints: opening hours, wheelchair access, live sport, outdoor
 // seating, beer garden, real ale, dogs, the menu link, socials, and operator,
@@ -19,7 +19,10 @@
 // `price_superseded` price row says left the pub is left out, so the sheet
 // never prints a chain the pub no longer belongs to.
 //
-// No network. Run after `npm run fetch:uk-pubs` refreshes the raw chunks:
+// A London refresh can precede the next national snapshot. Save the two
+// contact-stripped fetch:uk-pubs --chunk responses in data/osm/facts/london-raw/
+// under the same filenames. Keep the UK raw files paired with their manifest.
+// Rebuild offline after either source changes:
 //   npm run build:osm-pub-facts
 
 import { mkdir, readFile, readdir, rename, writeFile } from "node:fs/promises";
@@ -35,6 +38,7 @@ import { OSM_PUB_FACT_TAGS, readOsmPubFacts } from "./lib/osmPubNormalizer.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const RAW_DIR = path.join(ROOT, "data", "osm", "uk", "raw");
+const LONDON_RAW_DIR = path.join(ROOT, "data", "osm", "facts", "london-raw");
 const OUT_PATH = path.join(ROOT, OSM_PUB_FACTS_TRACING_INCLUDE);
 const DATASET_PATH = path.join(ROOT, "public", "data", "pint_prices_app_dataset.json");
 const BUDGET_BYTES = 768 * 1024;
@@ -139,7 +143,7 @@ export function buildOsmPubFacts(chunks, bbox = GREATER_LONDON_BBOX, formerOpera
   return {
     version: 1,
     licence: OSM_PUB_FACTS_LICENCE,
-    source: "data/osm/uk/raw (Overpass amenity=pub chunks)",
+    source: "Overpass amenity=pub chunks from data/osm/uk/raw and data/osm/facts/london-raw",
     bbox: [...bbox],
     extractedAt: coveringStamp(stamps),
     counts: { pubs: seen.size, withFacts: rows.length, fields },
@@ -151,9 +155,19 @@ async function readChunks() {
   const files = (await readdir(RAW_DIR))
     .filter((file) => file.startsWith("chunk_") && file.endsWith(".json"))
     .sort();
+  const local = new Set(await readdir(LONDON_RAW_DIR));
   const chunks = [];
   for (const file of files) {
-    const raw = JSON.parse(await readFile(path.join(RAW_DIR, file), "utf8"));
+    let raw = JSON.parse(await readFile(path.join(RAW_DIR, file), "utf8"));
+    if (local.has(file)) {
+      const london = JSON.parse(await readFile(path.join(LONDON_RAW_DIR, file), "utf8"));
+      const stamp = Date.parse(london?.osm3s?.timestamp_osm_base);
+      if (!Number.isFinite(stamp) || !Array.isArray(london?.elements) || !london.elements.length) {
+        throw new Error(`Invalid London Overpass chunk: ${file}`);
+      }
+      // Replace an entire cell so retired pubs cannot reappear from the older read.
+      if (stamp > Date.parse(raw?.osm3s?.timestamp_osm_base)) raw = london;
+    }
     if (!Array.isArray(raw?.elements)) continue;
     chunks.push({ timestamp: raw?.osm3s?.timestamp_osm_base ?? null, elements: raw.elements });
   }
