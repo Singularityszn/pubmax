@@ -3,10 +3,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const data = vi.hoisted(() => ({ base: vi.fn(), nearby: vi.fn(), lookup: vi.fn(), index: vi.fn(), prices: vi.fn(), bundle: vi.fn(), cached: vi.fn(), put: vi.fn(), key: vi.fn(), route: vi.fn(), reserve: vi.fn() }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/verifiedClosedPubs", () => ({ isVerifiedClosedVenue: (id: string) => id === "venue-closed" }));
-vi.mock("@/public/data/map-search-index.json", () => ({ default: { venues: [
+vi.mock("@/lib/mapOpeningSearch.server", () => ({ readMapSearchIndex: async () => ({ venues: [
   { id: "venue-lds-a", area: "Leeds", street: "North Street" },
   { id: "venue-lds-b", area: "Leeds", postcode: "LS1 1AA" },
-] } }));
+] }) }));
 vi.mock("@/lib/bundledVenueAliases", () => ({
   canonicalBundledVenueId: (id: string) => id === "venue-uk-n42" ? "venue-a" : id,
 }));

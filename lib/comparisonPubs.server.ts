@@ -6,6 +6,7 @@ import { enabledCityContainingPoint, getCity } from "@/lib/cities";
 import { searchCuratedVenues } from "@/lib/curatedVenueSearch.server";
 import { normaliseUkPlaceQuery } from "@/lib/ukPlaceSearch";
 import { haversineKm } from "@/lib/haversine";
+import { readMapSearchIndex } from "@/lib/mapOpeningSearch.server";
 import { formatSelectionHint } from "@/lib/mapSelectionHistory";
 import { lookupUkBasePubs } from "@/lib/ukBaseIndex";
 import { searchUkNationalPubs, ukNationalPubsNear } from "@/lib/ukNationalPubSearch.server";
@@ -24,15 +25,16 @@ export type ComparisonLookup =
 let branchAddresses: Promise<Map<string, string>> | undefined;
 
 export function loadComparisonAddresses() {
-  branchAddresses ??= import("@/public/data/map-search-index.json").then(({ default: index }) => {
+  branchAddresses ??= readMapSearchIndex().then((index) => {
     const addresses = new Map<string, string>();
     for (const { id, street, postcode, area } of index.venues) {
       if (street || postcode) addresses.set(id, [street, area, postcode].filter(Boolean).join(", "));
     }
     return addresses;
-  }).catch((error: unknown) => {
+  }).catch(() => {
+    // Keep the pub and its area available, then retry the optional labels on the next request.
     branchAddresses = undefined;
-    throw error;
+    return new Map<string, string>();
   });
   return branchAddresses;
 }
