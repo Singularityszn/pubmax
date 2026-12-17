@@ -72,5 +72,28 @@
     "sourceUrl": "https://camra.org.uk/pubs/carpenters-arms-loughton-182251",
     "observedAt": "2026-12-17",
     "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-uk-w105606092",
+    "osmRef": "w105606092",
+    "name": "The Last Post",
+    "longTerm": true,
+    "observedAt": "2026-12-17",
+    "sourceUrl": "https://camra.org.uk/pubs/last-post-loughton-182302",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-ke8bd1",
+    "name": "Bell Inn",
+    "observedAt": "2026-12-17",
+    "sourceUrl": "https://camra.org.uk/pubs/club-x-zone-enfield-157848",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-1fq4h0",
+    "name": "The Green Man",
+    "observedAt": "2026-12-17",
+    "sourceUrl": "https://www.pubology.co.uk/pubs/5336.html",
+    "sourceName": "London Pubology"
   }
 ]
