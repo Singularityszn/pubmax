@@ -286,6 +286,24 @@ describe("which rows a surface may treat as a fact", () => {
     expect(parseUkPriceBundleRows(controls)).toEqual(controls);
   });
 
+  it.each([
+    ["https://www.geordiestar.co.uk/s/sports-bar-newcastle-cocktail-menu.pdf", "2026-09-04T17:44:52.744Z", 3.5, "soft-drink", 7],
+    ["https://www.granvilleshouse.co.uk/s/Granvilles_Menu_Aug_2025.pdf", "2026-09-04T17:41:54.473Z", 8, "rum", 8],
+    ["http://www.nauticusbar.co.uk/i/pdf/Nauticus_Menu_Vol5.pdf", "2026-09-04T17:46:33.808Z", 8, "whisky", 8],
+  ] as const)("rejects only the reviewed offer and ingredient readings at %s", (sourceUrl, observedAt, priceGbp, category, amount) => {
+    const beer = { ...listed, sourceUrl, observedAt, priceGbp };
+    const ingredient = { ...beer, category, priceGbp: amount };
+    const controls = [
+      { ...beer, drinkLabel: "House Ale", servingSize: "Pint" },
+      { ...beer, observedAt: "2026-12-17T01:00:00Z" },
+      { ...ingredient, priceGbp: amount + 1 },
+      { ...ingredient, drinkLabel: "Named drink" },
+    ];
+    const rows = [beer, ingredient, ...controls];
+    expect(parseUkPriceBundleRows(rows)).toEqual(controls);
+    expect(authoritativeBundleRows(rows)).toEqual(controls);
+  });
+
   it("holds only the two Salisbury pub listings that match its alcohol-free taps", () => {
     const guinness: UkPriceBundleRow = {
       ...listed,

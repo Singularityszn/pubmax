@@ -104,6 +104,10 @@ export type UkPriceBundleRow = {
   londonBorough?: string;
 };
 
+function menuMisreads(sourceUrl: string, observedAt: string, prices: Record<string, number>) {
+  return Object.entries(prices).map(([category, priceGbp]) => ({ sourceUrl, observedAt, category, priceGbp }));
+}
+
 /**
  * These reviewed claims have a category contradiction, insufficient evidence
  * of a full pint, or a truncated price. Keep the observations
@@ -113,6 +117,19 @@ export type UkPriceBundleRow = {
 const CATEGORY_QUARANTINE: ReadonlyArray<
   Pick<UkPriceBundleRow, "sourceUrl" | "category" | "priceGbp" | "drinkLabel"> & Partial<Pick<UkPriceBundleRow, "observedAt" | "servingSize">>
 > = [
+  // Old category-only readings from cocktail menus. The Geordie Star pint
+  // list is a student deal. Granville’s Dark & Stormy uses ginger beer,
+  // and Nauticus lists beer as a cocktail ingredient. The other amounts
+  // belong to recipes, offers or a now-named 125ml glass of Merlot.
+  ...menuMisreads("https://www.geordiestar.co.uk/s/sports-bar-newcastle-cocktail-menu.pdf", "2026-09-04T17:44:52.744Z", {
+    beer: 3.5, gin: 7.5, rum: 8.5, shot: 8, "soft-drink": 7, vodka: 6.95,
+  }),
+  ...menuMisreads("https://www.granvilleshouse.co.uk/s/Granvilles_Menu_Aug_2025.pdf", "2026-09-04T17:41:54.473Z", {
+    beer: 8, cocktail: 6.5, gin: 9, rum: 8, vodka: 8.5, wine: 4.1,
+  }),
+  ...menuMisreads("http://www.nauticusbar.co.uk/i/pdf/Nauticus_Menu_Vol5.pdf", "2026-09-04T17:46:33.808Z", {
+    beer: 8, gin: 12, vodka: 12, whisky: 8, wine: 8,
+  }),
   // These five retail collections sell packaged beer. The sixth price
   // was for the August bank holiday festival at the Jolly Coopers.
   // Scope each exclusion to the original unnamed, unmeasured reading.
