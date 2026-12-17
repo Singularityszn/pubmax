@@ -197,9 +197,9 @@ export default async function AboutPage() {
           share a plan with the stops and walking route. PUBMAXX is free to use.
         </p>
         <p className="aboutBody">
-          Browse and save pubs on this device without an account. Sign in to
-          plan a crawl, send its invite link, sync saves, log prices and use
-          Social.
+          Browse pubs, save them and plan a crawl on this device without an
+          account. Sign in to keep the crawl, send its invite link, sync saves,
+          log prices and use Social.
         </p>
         <p className="aboutBody">
           You can also find coffee, food and alcohol-free choices. Food listings

@@ -302,10 +302,11 @@ export function trackEvent(
 
     const anonymousId = anonymousAnalyticsId();
     if (!anonymousId) return;
+    const path = window.location?.pathname;
     const payload = JSON.stringify({
       name: event.name,
       props: event.props,
-      path: window.location?.pathname?.startsWith("/invite/") ? null : window.location?.pathname ?? null,
+      path: event.name === "guide_pub_clicked" || path?.startsWith("/invite/") ? null : path ?? null,
       anonymousId,
       analyticsConsent: true,
       context: analyticsBrowserContext(),

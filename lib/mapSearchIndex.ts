@@ -92,6 +92,21 @@ type MapSearchVenueResult = MapSearchIndexVenue & {
 
 const DEFAULT_RESULT_LIMIT = 12;
 
+// These address searches used to reach a second unpriced pin. Keep them on
+// the priced venue even when the building is hidden or its shard is absent.
+const reviewedAddresses = new Map([
+  ["venue-25y8c7", { name: "The Counting House, EC3", local: "The Counting House", street: "Cornhill", postcode: "EC3V 3PD" }],
+  ["venue-uor2nt", { name: "The Ship EC3", local: "The Ship", street: "Hart Street", postcode: "EC3R 7NB" }],
+  ["venue-1mk5cdp", { name: "The Beehive, Wandsworth", local: "The Beehive", street: "St John's Hill", postcode: "SW11 1TH" }],
+]);
+
+function mapVenueNames(venue: MapSearchVenue): string[] {
+  const labels = venueSearchNames(venue);
+  const address = reviewedAddresses.get(venue.id);
+  if (!address || address.name !== venue.name) return labels;
+  return [...labels, address.local, `${address.local} ${address.street}`, `${address.local} ${address.postcode}`];
+}
+
 /** Lower score wins. */
 function matchScore(query: MapSearchQuery, names: readonly string[], area = "", prepared = false): number | null {
   const nameTier = prepared ? mapSearchPreparedNameTier(names, query) : mapSearchNameTierForQuery(names, query);
@@ -110,7 +125,7 @@ function matchScore(query: MapSearchQuery, names: readonly string[], area = "", 
 export function mapSearchVenueScore(venue: MapSearchVenue, rawQuery: string): number | null {
   const query = prepareMapSearchQuery(rawQuery);
   if (!query) return null;
-  return matchScore(query, venueSearchNames(venue), venue.area);
+  return matchScore(query, mapVenueNames(venue), venue.area);
 }
 
 export function mapSearchPintRank(kind: VenueKind | undefined, price: number | null | undefined, hasPintPrice = false): number {
@@ -194,7 +209,7 @@ export function prepareMapSearchIndex(index: MapSearchIndex): MapSearchIndex {
       return {
         ...base,
         ...qualifier,
-        searchNames: prepareMapSearchNames(venueSearchNames(venue)),
+        searchNames: prepareMapSearchNames(mapVenueNames(venue)),
         searchArea: normaliseMapSearchText(venue.area),
       };
     }),
@@ -220,7 +235,7 @@ export function searchMapSearchIndex(
   for (const venue of index.venues) {
     const score = venue.searchNames && venue.searchArea !== undefined
       ? matchScore(query, venue.searchNames, venue.searchArea, true)
-      : matchScore(query, venueSearchNames(venue), venue.area);
+      : matchScore(query, mapVenueNames(venue), venue.area);
     if (score !== null) {
       candidates.push({ result: { kind: "venue", ...venue }, score });
     }

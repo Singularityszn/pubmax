@@ -29,7 +29,8 @@ import { venueAreaLabel } from "@/lib/venueDisplay";
 // v7 refreshes the venue identities and locations used to join the base map.
 // v10 refreshes postcode qualifiers for names that differ only by case.
 // v11 adds street qualifiers where postcodes repeat or are missing.
-const SEARCH_INDEX_CACHE_KEY = "map-search-index:v11";
+// v12 keeps reviewed street searches when the map hides a duplicate pin.
+const SEARCH_INDEX_CACHE_KEY = "map-search-index:v12";
 const SEARCH_INDEX_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 const SEARCH_INDEX_TIMEOUT_MS = 4000;
 

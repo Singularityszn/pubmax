@@ -10,7 +10,7 @@ import { landmarks } from "@/lib/landmarks";
 import { loadPintPriceLandingVenuesOrThrow } from "@/lib/pintPriceLandingDataset.server";
 import { isLivePintPriceRow, isLivePriceRow } from "@/lib/priceRowEligibility.mjs";
 import {
-  comparisonCatalogueDrinks, comparisonDrinkKey, comparisonEvidenceEligible, comparePubOrders,
+  comparisonCatalogueDrinks, comparisonDrinkKey, comparisonEvidenceEligible, comparisonLabelKey, comparePubOrders,
   type NearbyPubComparisonRequest, type NearbyPubComparisonResult, type PubComparisonCatalogue, type PubComparisonEvidence, type PubComparisonRequest,
   type PubComparisonResponse, type PubComparisonSeed, type PubComparisonSeedResult, type PubComparisonVenueInput, type PubComparisonWalk,
 } from "@/lib/pubComparison";
@@ -113,7 +113,10 @@ export async function loadNearbyPubComparisons(input: NearbyPubComparisonRequest
 }
 
 export async function loadPubComparisonCatalogue(ids: readonly string[]): Promise<PubComparisonCatalogue> {
-  const venues = await readComparisonVenues(ids);
+  return catalogueFor(await readComparisonVenues(ids));
+}
+
+function catalogueFor(venues: readonly PubComparisonVenueInput[]): PubComparisonCatalogue {
   return { status: "ready", venues: venues.map(({ id, name, address, borough }) => ({ id, name, address, borough })),
     drinks: comparisonCatalogueDrinks(venues), meetingPoints: venues.every(({ id }) => usesLondonPriceIndex(id))
       ? landmarks.map(({ id, name }) => ({ id, name })) : [],
@@ -122,8 +125,9 @@ export async function loadPubComparisonCatalogue(ids: readonly string[]): Promis
 
 export async function loadPubComparisonSeed(seed: PubComparisonSeed): Promise<PubComparisonSeedResult> {
   const origin = (await readComparisonVenues([seed.venueId]))[0]!;
+  const label = comparisonLabelKey(seed.category, seed.drinkLabel);
   const choices = comparisonCatalogueDrinks([origin]).filter((drink) => drink.category === seed.category
-    && drink.drinkLabel.trim().toLocaleLowerCase("en-GB") === seed.drinkLabel.trim().toLocaleLowerCase("en-GB"));
+    && comparisonLabelKey(drink.category, drink.drinkLabel) === label);
   const chosen = seed.serving
     ? choices.find((drink) => comparisonDrinkKey(drink) === comparisonDrinkKey({ ...seed, serving: seed.serving! }))
     : choices.length === 1 ? choices[0] : undefined;
@@ -140,8 +144,7 @@ export async function loadPubComparisonSeed(seed: PubComparisonSeed): Promise<Pu
       if (result.venues[0]?.items[0]?.status === "matched") selected.push(venue);
     }
   }
-  return { request: { venueIds: selected.map((venue) => venue.id), order },
-    venues: selected.map(({ id, name, address, borough }) => ({ id, name, address, borough })) };
+  return { ...catalogueFor(selected), request: { venueIds: selected.map((venue) => venue.id), order } };
 }
 
 const WALK_UNAVAILABLE: PubComparisonWalk = { status: "unavailable", minutes: null, method: null, timing: null };

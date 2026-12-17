@@ -56,9 +56,12 @@ describe("nativeDeepLinkPath", () => {
     ["pubmaxx://social/leagues/join/ABCDEFGH", "/social/leagues/join/ABCDEFGH"],
     ["https://pubmaxxing.com/plan/abc", "/plan/abc"],
     ["https://pubmaxxing.com/plan#compare-pubs", "/plan#compare-pubs"],
+    ["https://pubmaxxing.com/guides#sign-safari-belfast", "/guides#sign-safari-belfast"],
     ["https://pubmaxxing.com/near?patch=soho", "/near?patch=soho"],
     ["https://pubmaxxing.com/rounds/invite?from=push", "/rounds/invite?from=push"],
     ["https://pubmaxxing.com/p/pub-1#prices", "/p/pub-1#prices"],
+    ["https://pubmaxxing.com/pubs/venue-uk-n469621095", "/pubs/venue-uk-n469621095"],
+    ["https://pubmaxxing.com/pubs/venue-lds-41my4g#ledger", "/pubs/venue-lds-41my4g#ledger"],
     // The pin a person actually shares: the pub rides the query.
     ["https://pubmaxxing.com/map?sel=venue-1", "/map?sel=venue-1"],
     // The night a push already opens.
@@ -69,6 +72,18 @@ describe("nativeDeepLinkPath", () => {
     ["https://pubmaxxing.com/r/CODE1", "/r/CODE1"],
   ])("accepts an allow-listed production link", (url, expected) => {
     expect(nativeDeepLinkPath(url)).toBe(expected);
+  });
+
+  it("opens a shared invite without taking an answer from the sender", () => {
+    const token = "a".repeat(32);
+    const path = `/invite/${token}`;
+    const url = `https://pubmaxxing.com${path}`;
+    expect(nativeDeepLinkPath(url)).toBe(path);
+    expect(nativeDeepLinkPath(`${url}?rsvp=going#crew`)).toBe(path);
+    expect(nativeDeepLinkPath(`${url}#access_token=secret`)).toBeNull();
+    expect(nativeDeepLinkPath(`${url}/extra`)).toBeNull();
+    expect(nativeDeepLinkPath(`${url}${"b".repeat(32)}`)).toBeNull();
+    expect(nativeDeepLinkPath(`pubmaxx://invite/${token}`)).toBeNull();
   });
 
   it("keeps the exact paths exact", () => {
@@ -93,6 +108,13 @@ describe("nativeDeepLinkPath", () => {
     "https://pubmaxxing.com/near/extra",
     "https://pubmaxxing.com/nearby",
     "https://pubmaxxing.com/plans",
+    "https://pubmaxxing.com/guides/extra",
+    "https://pubmaxxing.com/pubs",
+    "https://pubmaxxing.com/pubs/",
+    "https://pubmaxxing.com/pubs/venue-lds-41my4g/extra",
+    "pubmaxx://pubs/venue-lds-41my4g%2Fextra",
+    "https://pubmaxxing.com/pubs/venue-lds-41my4g#access_token=secret",
+    "https://pubmaxxing.com/invite/",
     "https://pubmaxxing.com/auth/callback/anything",
     "not a url",
   ])("rejects links outside the exact origin and route allow-list", (url) => {
@@ -103,16 +125,17 @@ describe("nativeDeepLinkPath", () => {
 describe("the pubmaxx:// scheme", () => {
   // D20, 13 Sep 2026 audit: `xcrun simctl openurl <udid> pubmaxx://...` failed
   // with LSApplicationWorkspaceErrorDomain error 115, because neither shell
-  // registered the scheme. Universal links stay the intended path; the scheme
-  // is the fallback, and it opens exactly the families the verified links do.
+  // registered the scheme.
   it.each([
+    [`${NATIVE_URL_SCHEME}://guides#sign-safari-cardiff`, "/guides#sign-safari-cardiff"],
     [`${NATIVE_URL_SCHEME}://map?sel=venue-1`, "/map?sel=venue-1"],
     [`${NATIVE_URL_SCHEME}://plan/abc#crew`, "/plan/abc#crew"],
     [`${NATIVE_URL_SCHEME}://tonight`, "/tonight"],
     [`${NATIVE_URL_SCHEME}://plan#compare-pubs`, "/plan#compare-pubs"],
+    [`${NATIVE_URL_SCHEME}://pubs/venue-uk-n469621095`, "/pubs/venue-uk-n469621095"],
     [`${NATIVE_URL_SCHEME}://near?patch=soho`, "/near?patch=soho"],
     [`${NATIVE_URL_SCHEME}://r/CODE1`, "/r/CODE1"],
-  ])("opens the same families as the verified links", (url, expected) => {
+  ])("opens public links through the fallback scheme", (url, expected) => {
     expect(nativeDeepLinkPath(url)).toBe(expected);
   });
 

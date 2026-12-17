@@ -62,14 +62,15 @@ export function resolvePlanManualArrival(input: {
 export function consumePlanManualArrivalIntent(
   intent: PlanningIntentV1 | null,
   storage: PlanningIntentStorage | null,
-): void {
-  if (!intent || !storage) return;
+): boolean {
+  if (!intent || !storage) return false;
   const current = readPlanningIntent({ storage, cleanupInvalid: false });
   if (current?.source !== "map-search"
     || current.cityId !== intent.cityId
     || current.acceptedVenueId !== intent.acceptedVenueId
-    || current.acceptedAt !== intent.acceptedAt) return;
+    || current.acceptedAt !== intent.acceptedAt) return false;
   clearPlanningIntent({ storage });
+  return true;
 }
 
 export function initialPlanManualArrivalStops<TStop extends {

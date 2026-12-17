@@ -159,32 +159,7 @@ function priceComparisonItem(value: unknown): PriceComparisonItem | null {
   return { drink: drink.trim(), measure, terms: "standard" };
 }
 
-/** Names that say what KIND of drink, never which one. Two of them are not the same pint. */
-const GENERIC_DRINK_NAMES: ReadonlySet<string> = new Set([
-  "a pint",
-  "ale",
-  "beer",
-  "bitter",
-  "cider",
-  "draught",
-  "ipa",
-  "lager",
-  "pale ale",
-  "pilsner",
-  "porter",
-  "red",
-  "white",
-  "wine",
-  "pint",
-  "stout",
-]);
-
-export function comparisonDrinkKey(drink: string): string | null {
-  const key = drink.toLowerCase().replace(/\s+/g, " ").trim();
-  // A serving or house label can describe the order without naming the product.
-  const product = key.replace(/^(?:a )?(?:pint|half|glass|bottle) of /, "").replace(/^(?:house|guest|cask|draught) /, "");
-  return !product || GENERIC_DRINK_NAMES.has(product) ? null : key;
-}
+export { namedComparisonDrinkKey as comparisonDrinkKey };
 
 /**
  * THE ONE comparison policy every then-and-now line reads, on the venue sheet

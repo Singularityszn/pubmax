@@ -53,6 +53,23 @@ it("opens the Pint Drop composer for a beer contribution", async () => {
   expect(props.openComposerForLog).toHaveBeenCalledOnce();
 });
 
+it("waits for the named UK pub and leaves its price form on the pub sheet", async () => {
+  const props: IntentProps = {
+    hasLogIntent: false, hasCategoryPriceIntent: true, loaded: true,
+    firstFilteredVenueId: "other", firstRouteId: "other", selectedVenueId: "venue-uk-n946889300",
+    selectedVenueResolvable: false, selectedVenueIsPub: false,
+    selectVenue: vi.fn(), openComposerForLog: vi.fn(), setFallbackVisible: vi.fn(),
+  };
+  await act(async () => root.render(createElement(Harness, props)));
+  expect(props.setFallbackVisible).not.toHaveBeenCalledWith(true);
+  const expand = vi.fn();
+  await act(async () => root.render(createElement(Harness, { ...props, basePubOpen: true, expandBasePrice: expand })));
+  expect(expand).toHaveBeenCalledOnce();
+  expect(props.setFallbackVisible).toHaveBeenLastCalledWith(false);
+  expect(props.selectVenue).not.toHaveBeenCalled();
+  expect(props.openComposerForLog).not.toHaveBeenCalled();
+});
+
 it("opens a restored price form once when mount effects replay", async () => {
   function RestoredArrival({ first }: { first: string }) {
     const [selectedVenueId, selectVenue] = useState("chosen");
