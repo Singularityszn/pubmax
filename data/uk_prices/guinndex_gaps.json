@@ -1,7 +1,7 @@
 {
   "source": "Guinndex UK, guinndex.co.uk",
   "sourceId": "guinndex-uk",
-  "readAt": "2026-12-17T17:58:28.176Z",
+  "readAt": "2026-12-17T18:12:18.193Z",
   "rows": [
     {
       "venueId": "venue-1463ly",
@@ -1066,6 +1066,18 @@
       "drinkLabel": "Guinness",
       "servingSize": "Pint",
       "priceSource": "ai_call"
+    },
+    {
+      "venueId": "venue-uk-n258069314",
+      "venueName": "The Red Fox",
+      "london": false,
+      "sourceUrl": "https://guinndex.co.uk/pub/the-fox-at-penllyn-cowbridge",
+      "priceGbp": 7,
+      "observedAt": "2026-12-17T18:10:53.040Z",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceSource": "ai_call",
+      "dateBasis": "read"
     },
     {
       "venueId": "venue-uk-n258579607",
@@ -2461,6 +2473,17 @@
       "priceSource": "ai_call"
     },
     {
+      "venueId": "venue-uk-w1063397174",
+      "venueName": "Ye Olde King's Head",
+      "london": false,
+      "sourceUrl": "https://guinndex.co.uk/pub/kings-head-chester-chester",
+      "priceGbp": 5.8,
+      "observedAt": "2026-04-05T07:13:06.770Z",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceSource": "ai_call"
+    },
+    {
       "venueId": "venue-uk-w1082325431",
       "venueName": "The Bell",
       "london": false,
@@ -2789,6 +2812,17 @@
       "sourceUrl": "https://guinndex.co.uk/pub/the-lapstone-public-house-in-fair-oak-eastleigh",
       "priceGbp": 6,
       "observedAt": "2026-04-05T07:25:47.997Z",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceSource": "ai_call"
+    },
+    {
+      "venueId": "venue-uk-w1337370155",
+      "venueName": "The George",
+      "london": false,
+      "sourceUrl": "https://guinndex.co.uk/pub/the-old-george-inn-cirencester",
+      "priceGbp": 6.5,
+      "observedAt": "2026-04-04T22:08:06.424Z",
       "drinkLabel": "Guinness",
       "servingSize": "Pint",
       "priceSource": "ai_call"
@@ -3855,6 +3889,18 @@
       "priceSource": "ai_call"
     },
     {
+      "venueId": "venue-uk-w320482077",
+      "venueName": "Royal Oak",
+      "london": false,
+      "sourceUrl": "https://guinndex.co.uk/pub/the-oak-at-curthwaite-and-helm-by-james-hill-wigton",
+      "priceGbp": 6.95,
+      "observedAt": "2026-12-17T18:10:21.208Z",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceSource": "ai_call",
+      "dateBasis": "read"
+    },
+    {
       "venueId": "venue-uk-w323816987",
       "venueName": "Wellington Inn",
       "london": false,
@@ -4233,6 +4279,17 @@
       "servingSize": "Pint",
       "priceSource": "worldcup_call",
       "dateBasis": "read"
+    },
+    {
+      "venueId": "venue-uk-w384236094",
+      "venueName": "Cantley Cock",
+      "london": false,
+      "sourceUrl": "https://guinndex.co.uk/pub/the-cock-tavern-norwich",
+      "priceGbp": 5.6,
+      "observedAt": "2026-04-05T07:23:43.260Z",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceSource": "ai_call"
     },
     {
       "venueId": "venue-uk-w394986582",
@@ -4865,6 +4922,17 @@
       "dateBasis": "read"
     },
     {
+      "venueId": "venue-uk-w672684991",
+      "venueName": "The County Oak",
+      "london": false,
+      "sourceUrl": "https://guinndex.co.uk/pub/the-new-oak-brighton",
+      "priceGbp": 6.8,
+      "observedAt": "2026-04-05T07:15:44.056Z",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceSource": "ai_call"
+    },
+    {
       "venueId": "venue-uk-w677012078",
       "venueName": "The Plough Inn",
       "london": false,
@@ -5468,6 +5536,17 @@
       "servingSize": "Pint",
       "priceSource": "ai_call",
       "dateBasis": "read"
+    },
+    {
+      "venueId": "venue-zx9n0s",
+      "venueName": "Prince Alfred",
+      "london": true,
+      "sourceUrl": "https://guinndex.co.uk/pub/the-alfred-london-london",
+      "priceGbp": 4.5,
+      "observedAt": "2026-04-24T16:27:07.024Z",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceSource": "crowdsourced"
     }
   ]
 }
