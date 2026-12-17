@@ -5,7 +5,8 @@ import type { ChooseAreaPick } from "./ChooseAreaSheet";
 import type { CityId } from "@/lib/cities";
 import { cityMapShareUrl } from "@/lib/cityMapHref";
 import { clearMapChosenArea, mapChosenAreaFlyTarget } from "@/lib/mapChosenArea";
-import { LOCALITY_FLY_ZOOM, type MapSearchAreaOption } from "@/lib/mapSearchSuggest";
+import { LOCALITY_FLY_ZOOM } from "@/lib/mapSearchCamera";
+import type { MapSearchAreaOption } from "@/lib/mapSearchSuggest";
 
 export function useChooseDestination({ cityId, completeRef, close, clearNote, nearMe, selectArea }: {
   cityId: CityId;
