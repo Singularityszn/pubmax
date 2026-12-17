@@ -1,7 +1,7 @@
 {
   "source": "Guinndex UK, guinndex.co.uk",
   "sourceId": "guinndex-uk",
-  "readAt": "2026-12-17T20:28:12.517Z",
+  "readAt": "2026-12-17T22:08:41.909Z",
   "rows": [
     {
       "venueId": "venue-1463ly",
@@ -3539,6 +3539,18 @@
       "dateBasis": "read"
     },
     {
+      "venueId": "venue-uk-w199260027",
+      "venueName": "Myton House",
+      "london": false,
+      "sourceUrl": "https://guinndex.co.uk/pub/myton-house-farm-stockton-on-tees",
+      "priceGbp": 6.35,
+      "observedAt": "2026-12-17T21:45:19.303Z",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceSource": "marstons_api",
+      "dateBasis": "read"
+    },
+    {
       "venueId": "venue-uk-w199698937",
       "venueName": "Ferryboat Inn",
       "london": false,
@@ -4510,6 +4522,18 @@
       "dateBasis": "read"
     },
     {
+      "venueId": "venue-uk-w402346888",
+      "venueName": "Lambton Arms Hotel",
+      "london": false,
+      "sourceUrl": "https://guinndex.co.uk/pub/the-lambton-chester-le-street",
+      "priceGbp": 5.05,
+      "observedAt": "2026-12-17T21:45:11.040Z",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceSource": "ai_call",
+      "dateBasis": "read"
+    },
+    {
       "venueId": "venue-uk-w403641676",
       "venueName": "Flower Pot Hotel",
       "london": false,
@@ -4786,6 +4810,18 @@
       "priceSource": "ai_call"
     },
     {
+      "venueId": "venue-uk-w516307059",
+      "venueName": "The Longwood",
+      "london": false,
+      "sourceUrl": "https://guinndex.co.uk/pub/longwood-tamworth-tamworth",
+      "priceGbp": 5.85,
+      "observedAt": "2026-12-17T21:45:25.886Z",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceSource": "marstons_api",
+      "dateBasis": "read"
+    },
+    {
       "venueId": "venue-uk-w525892746",
       "venueName": "The Red Lion Coaching Inn",
       "london": false,
@@ -4952,6 +4988,18 @@
       "drinkLabel": "Guinness",
       "servingSize": "Pint",
       "priceSource": "ai_call"
+    },
+    {
+      "venueId": "venue-uk-w566139261",
+      "venueName": "Yates' Wine Lodge",
+      "london": false,
+      "sourceUrl": "https://guinndex.co.uk/pub/yates-halifax-halifax",
+      "priceGbp": 4.1,
+      "observedAt": "2026-12-17T21:45:02.630Z",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceSource": "stonegate_api",
+      "dateBasis": "read"
     },
     {
       "venueId": "venue-uk-w567099393",
@@ -5560,6 +5608,18 @@
       "drinkLabel": "Guinness",
       "servingSize": "Pint",
       "priceSource": "crowdsourced"
+    },
+    {
+      "venueId": "venue-uk-w88310614",
+      "venueName": "The Crown",
+      "london": false,
+      "sourceUrl": "https://guinndex.co.uk/pub/the-crown-of-cookham-maidenhead",
+      "priceGbp": 6.6,
+      "observedAt": "2026-12-17T22:08:41.909Z",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceSource": "ai_call",
+      "dateBasis": "read"
     },
     {
       "venueId": "venue-uk-w88360211",
