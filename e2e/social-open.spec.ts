@@ -168,17 +168,21 @@ test.describe("social open dress rehearsal", () => {
     await expect(page.getByText("Handle available.")).toBeVisible();
     await page.getByRole("button", { name: "Claim handle" }).click();
 
-    await expect(page.getByRole("link", { name: "Posts", exact: true })).toBeVisible();
+    const feed = page.getByRole("link", { name: "Feed", exact: true });
+    await expect(feed).toBeVisible();
+    await expect(feed).toHaveAttribute("aria-current", "page");
     await expect(page.getByRole("button", { name: "Write a post", exact: true })).toBeEnabled();
   });
 
   test("a handle claimed from Vibes fills the header without a reload", async ({ page }) => {
     await signInPerfAccount(page, { claimHandle: false });
     await page.goto("/today");
-    await page.getByRole("link", { name: "Create handle", exact: true }).click();
-    await page.getByLabel("Your handle").fill(`night_${randomBytes(4).toString("hex")}`);
-    await expect(page.getByText("Handle available.")).toBeVisible();
-    await page.getByRole("button", { name: "Claim handle", exact: true }).click();
+    const claim = page.getByRole("dialog", { name: "Let's get you in", exact: true });
+    await expect(claim).toBeVisible();
+    await claim.getByLabel("Your handle").fill(`night_${randomBytes(4).toString("hex")}`);
+    await expect(claim.getByText("Handle available.")).toBeVisible();
+    await claim.getByRole("button", { name: "Claim handle", exact: true }).click();
+    await expect(claim).toBeHidden();
     await expect(page).toHaveURL(/\/today$/);
     const nav = page.getByRole("navigation", { name: "Site navigation" });
     await expect(nav.getByRole("link", { name: "Messages" })).toBeVisible();

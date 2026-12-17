@@ -41,7 +41,7 @@ vi.mock("@/lib/socialAlternatives.server", () => ({ loadSocialAlternatives: load
 
 import SocialAccountGate from "@/components/social/SocialAccountGate";
 import SocialPage from "@/app/social/page";
-import SocialPageClient from "@/app/social/SocialPageClient";
+import SocialClientShell from "@/app/social/SocialClientShell";
 import TodayClient from "@/app/today/TodayClient";
 import TodayPage from "@/app/today/page";
 import TonightClient from "@/app/tonight/TonightClient";
@@ -252,7 +252,7 @@ describe("the account-only pages", () => {
     expect(page.props.server).toBe("signed_out");
     expect(page.props.returnTo).toBe("/social");
     const shell = page.props.children as ReactElement<{ rivalry: unknown[]; heritageCrawls: unknown[]; publicPints: unknown[]; publicCrawls: unknown[] }>;
-    expect(shell.type).toBe(SocialPageClient);
+    expect(shell.type).toBe(SocialClientShell);
     expect(shell.props).toMatchObject({ rivalry: [], heritageCrawls: [], publicPints: [], publicCrawls: [] });
     expect(loads.rivalry).not.toHaveBeenCalled();
     expect(loads.alternatives).not.toHaveBeenCalled();
@@ -265,7 +265,7 @@ describe("the account-only pages", () => {
     const page = gate(await SocialPage({ searchParams: Promise.resolve({}) }));
     expect(page.props.server).toBe("needs_handle");
     const shell = page.props.children as ReactElement<{ publicPints: unknown[]; publicCrawls: unknown[] }>;
-    expect(shell.type).toBe(SocialPageClient);
+    expect(shell.type).toBe(SocialClientShell);
     expect(shell.props).toMatchObject({ publicPints: [], publicCrawls: [] });
     expect(loads.heritage).not.toHaveBeenCalled();
     expect(loads.pints).not.toHaveBeenCalled();
@@ -277,7 +277,7 @@ describe("the account-only pages", () => {
     const page = await SocialPage({ searchParams: Promise.resolve({ tab: "discover" }) });
 
     expect(isValidElement(page)).toBe(true);
-    expect((page as ReactElement).type).toBe(SocialPageClient);
+    expect((page as ReactElement).type).toBe(SocialClientShell);
     expect(loads.rivalry).toHaveBeenCalledOnce();
   });
 

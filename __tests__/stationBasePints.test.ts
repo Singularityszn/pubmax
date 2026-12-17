@@ -32,6 +32,24 @@ async function guide(record: UkBasePub, row: UkPriceBundleRow) {
 }
 
 describe("national map pints in a station guide", () => {
+  it("finds Venue 5 from Eastcote only when the menu agrees with its map price", async () => {
+    const eastcote = stationFromSlug("eastcote")!;
+    const venue = {
+      ...pub, id: "venue-uk-w586117496", name: "Venue 5", address: "Ruislip, HA4 9PB",
+      lat: 51.56893, lng: -0.38986, listedPint: [575, "2026-12-15"],
+    } satisfies UkBasePub;
+    const quote = { ...pint, venueId: venue.id, priceGbp: 5.75, observedAt: "2026-12-15" };
+    vi.mocked(lookupUkBasePubs).mockResolvedValue(new Map([[venue.id, { status: "ready", pub: venue }]]));
+    vi.mocked(ukPriceBundleReader).mockResolvedValue({ status: "ready", rowsFor: () => [quote] });
+    const results = await stationBasePints(eastcote);
+    expect(results).toMatchObject([{ venue: { id: venue.id }, price: 5.75, evidence: { drinkLabel: "Guinness" } }]);
+    expect(Math.round(results[0]!.distanceMetres)).toBe(975);
+    vi.mocked(ukPriceBundleReader).mockResolvedValue({
+      status: "ready", rowsFor: () => [{ ...quote, servingSize: "Bottle" }],
+    });
+    expect(await stationBasePints(eastcote)).toEqual([]);
+  });
+
   it("only shares a pair when both station pins have matching named pints at £5 or less", async () => {
     const ids = ["venue-mcr-x1ehav", "venue-mcr-1cs05bu"];
     const venues = ids.map((id) => ({ id, name: "Example", borough: "Manchester", lat: 53.477, lng: -2.23 }));

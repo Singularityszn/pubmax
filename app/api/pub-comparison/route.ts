@@ -3,7 +3,7 @@ import { jsonNoStore } from "@/lib/apiResponses";
 import { boundedJson, RequestBodyTooLargeError } from "@/lib/boundedRequest.server";
 import { isLimited } from "@/lib/pintDrops";
 import { parseComparisonVenueIds, parseNearbyPubComparisonRequest, parsePubComparisonRequest, parsePubComparisonSeed } from "@/lib/pubComparison";
-import { loadNearbyPubComparisons, loadPubComparison, loadPubComparisonCatalogue, loadPubComparisonSeed, PubComparisonReadError } from "@/lib/pubComparison.server";
+import { loadNearbyPubComparisons, loadPubComparison, loadPubComparisonCatalogue, loadPubComparisonSeed, loadThirdPub, PubComparisonReadError } from "@/lib/pubComparison.server";
 import { assertServerEnv } from "@/lib/serverEnv";
 import { clientIp, hashIp } from "@/lib/supabase";
 
@@ -57,6 +57,11 @@ export async function POST(request: Request): Promise<Response> {
       return publicApiError(error instanceof RequestBodyTooLargeError ? "The comparison is too large." : "The comparison could not be read.",
         error instanceof RequestBodyTooLargeError ? "PAYLOAD_TOO_LARGE" : "INVALID_REQUEST",
         error instanceof RequestBodyTooLargeError ? 413 : 400, { headers: PRIVATE_HEADERS });
+    }
+    if (body && typeof body === "object" && Object.keys(body).length === 1 && "third" in body) {
+      const ids = parseComparisonVenueIds(body.third);
+      if (ids?.length !== 2) return publicApiError("Select two different pubs.", "INVALID_REQUEST", 400, { headers: PRIVATE_HEADERS });
+      return jsonNoStore(await loadThirdPub(ids), { headers: PRIVATE_HEADERS });
     }
     if (body && typeof body === "object" && !Array.isArray(body) && Object.keys(body).length === 1 && "seed" in body) {
       const seed = parsePubComparisonSeed(body.seed);

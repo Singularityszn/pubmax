@@ -11,6 +11,7 @@ import { useMapSearchView } from "@/components/map/pubmap/useMapSearchView";
 import { useDrinkBudgetFilters } from "@/components/map/pubmap/useDrinkBudgetFilters";
 import { useSearchViewFilters } from "@/components/map/pubmap/useSearchViewFilters";
 
+import { shouldWarmMapIntent } from "@/lib/mapWarmup";
 import { warmMapEngine } from "@/lib/mapEngineWarm";
 import { resetMapRefinements } from "@/lib/mapFilterReset";
 import { mapDrinkCoverage } from "@/lib/drinkCoverage";
@@ -177,7 +178,8 @@ class MapCanvasBoundary extends Component<
     );
   }
 }
-const MobileMapShell = dynamic(() => import("@/components/mobile/MobileMapShell"), { ssr: false });
+const loadMobileMapShell = () => import("@/components/mobile/MobileMapShell");
+const MobileMapShell = dynamic(loadMobileMapShell, { ssr: false });
 const PintRoulette = dynamic(() => import("@/components/map/pintRoulette/PintRoulette"), { ssr: false });
 import { Sheet } from "@/components/ui/sheet";
 import { useMobileTflStatus } from "@/components/mobile/useMobileTflStatus";
@@ -497,7 +499,7 @@ import { mapAmbientBannersVisible, pickMapSurfaceToast } from "@/lib/mapSurfaceC
 import { resolveMapDisplayName } from "@/lib/mapDisplayName";
 import MapLoadingFrame from "@/components/map/MapLoadingFrame";
 import MapSearchEmptyState from "@/components/map/MapSearchEmptyState";
-import { useMapOpeningArrival, useNamedMapAreaArrival } from "@/components/map/useMapOpeningArrival";
+import { useMapQueryArrival, useMapOpeningArrival, useNamedMapAreaArrival } from "@/components/map/useMapOpeningArrival";
 import { useMapOpeningCamera } from "@/components/map/useMapOpeningCamera";
 import { usePrivateMapCamera } from "@/components/map/usePrivateMapCamera";
 import { mapAreaOpeningView } from "@/lib/mapAreaArrival";
@@ -552,7 +554,6 @@ import {
   subscribePromptBudget,
 } from "@/lib/promptBudget";
 import {
-  resolveArrivalQueryRestore,
   shouldOpenPlanningInitially,
   shouldFitQueryVenuesOnArrival,
 } from "@/lib/mapArrival";
@@ -1162,11 +1163,7 @@ export default function PubMap({
     if (mapOpeningNeedsResolution) return { ...city.mapView, bearing: 0 };
     return city.mapView;
   });
-  const mobileViewport = useSyncExternalStore(
-    subscribeMobileViewport,
-    mobileViewportSnapshot,
-    () => false,
-  );
+  const mobileViewport = useSyncExternalStore(subscribeMobileViewport, mobileViewportSnapshot, () => false);
   const locationAllowsOnboarding = useSyncExternalStore(
     subscribePromptBudget,
     locationAllowsInterruptivePrompt,
@@ -1917,7 +1914,7 @@ export default function PubMap({
       communityPrices.noAlcoholIndexStatus,
     ],
   );
-  const { retry: retryListedPrices, namedServingBudget, budgetReadStatus, listedStatus, drinkLensPrices, filterVenues: filterDrinkBudgetVenues, capActive, budgetLane, activeBudgetPence, onClear: clearBudget } = usePourBudgetMap(mapDrinkLensCategory, communityPrices.byVenueId, drinkMaxPence, { cityId, activeLane: activeMapDrinkLane, maxPrice: filters.maxPrice, experienceLensActive: experienceLens !== "all", setDrinkMaxPence, setFilters });
+  const { retry: retryListedPrices, namedServingBudget, budgetReadStatus, listedStatus, drinkLensPrices, filterVenues: filterDrinkBudgetVenues, capActive, budgetLane, activeBudgetPence, onClear: clearBudget } = usePourBudgetMap(mapDrinkLensCategory, communityPrices.byVenueId, drinkMaxPence, { cityId, drinkSubtype: filters.drinkSubtype, activeLane: activeMapDrinkLane, maxPrice: filters.maxPrice, experienceLensActive: experienceLens !== "all", setDrinkMaxPence, setFilters });
   const drinkIndexStatus = combinedDrinkIndexStatus(communityDrinkIndexStatus, listedStatus, namedServingBudget);
   // The coffee lens lists the same capped cafes its pins draw, and calls no list empty before the pilot answers.
   const coffeeRowsInView = useMemo(() => coffeePilotLensOn ? coffeePilotCafesInView(coffeePilot.listRows, mapBounds) : null, [coffeePilotLensOn, coffeePilot.listRows, mapBounds]);
@@ -2260,6 +2257,7 @@ export default function PubMap({
   });
   const handleMapCanvasConstructed = useCallback(() => {
     setMapCanvasWatchingAttempt(mapCanvasAttempt);
+    if (isMobileViewport() && shouldWarmMapIntent(navigator)) void loadMobileMapShell().catch(() => {});
   }, [mapCanvasAttempt]);
   const handleMapCanvasModuleFailed = useCallback(() => {
     setMapCanvasModuleFailed(true);
@@ -3952,53 +3950,6 @@ export default function PubMap({
     setNearbyMapResult,
   });
 
-  // A restored query frames its matches without reopening a closed sheet.
-  // Explicit sel owns sheet restoration, while typed search keeps its own
-  // select-one behavior. Wait until both the map and matching pins are ready.
-  const didRestoreQueryFlyRef = useRef(false);
-  useEffect(() => {
-    const matches = filteredVenues;
-    const restore = resolveArrivalQueryRestore({
-      arrivalSearch,
-      currentQuery: trimmedMapQuery,
-      mapReady: mapCanvasReady,
-      selectedVenueId,
-      didRestore: didRestoreQueryFlyRef.current,
-      matchCount: matches.length,
-    });
-    // A reader-owned query change or Venue selection permanently retires this
-    // mount's frozen arrival. Otherwise clearing a restored query can expand
-    // the filtered set and replay the old select/fit after its sheet closes.
-    if (restore === "retire") {
-      didRestoreQueryFlyRef.current = true;
-      // A live Venue for this query already owns the camera. Mark the query
-      // the same way an explicit search pick does, so typed-search cannot
-      // reopen the sheet after Close.
-      if (selectedVenueId && trimmedMapQuery) {
-        searchQueryCameraOwnedRef.current = trimmedMapQuery;
-      }
-      return;
-    }
-    // No matches can also mean the slim pins are still loading. Keep waiting
-    // without consuming the one-shot restore.
-    if (restore === "wait") return;
-    // Defer the state write out of the effect body (matches the typed-search
-    // effect above) and latch on the actual fire, so re-renders while the pins
-    // are still settling reschedule cleanly instead of losing the fly-to.
-    const handle = window.setTimeout(() => {
-      didRestoreQueryFlyRef.current = true;
-      searchQueryCameraOwnedRef.current = trimmedMapQuery;
-      setSearchFitToken((token) => token + 1);
-    }, 0);
-    return () => window.clearTimeout(handle);
-  }, [
-    mapCanvasReady,
-    filteredVenues,
-    arrivalSearch,
-    trimmedMapQuery,
-    selectedVenueId,
-  ]);
-
   const focusMapSearch = useCallback(() => {
     const search = (document.getElementById("mobileMapSearchInput") ?? document.getElementById("mapSearchInput")) as HTMLInputElement | null;
     if (search) search.focus();
@@ -4062,9 +4013,6 @@ export default function PubMap({
     setSheetDragY(null);
   }, [setSheetDragY, setSheetSnap]);
 
-  // Wait for the reader to choose a pub before opening either price flow.
-  // Category capture belongs to VenueInspector; legacy Pint Drop entry uses
-  // openComposerForLog so its price-step reveal stays on that path alone.
   useLogIntent({
     hasLogIntent: hasReactiveLogIntent,
     hasCategoryPriceIntent,
@@ -4076,6 +4024,8 @@ export default function PubMap({
     selectedVenueIsPub,
     selectVenue,
     openComposerForLog,
+    basePubOpen,
+    expandBasePrice: () => setSheetSnap("full"),
     setFallbackVisible: setLogIntentFallbackVisible,
   });
 
@@ -4351,6 +4301,12 @@ export default function PubMap({
     },
     [cameraOwnership, claimMapCamera, setAreaFocus],
   );
+  useMapQueryArrival({
+    arrivalSearch, currentQuery: trimmedMapQuery, mapReady: mapCanvasReady, selectedVenueId,
+    matchCount: filteredVenues.length, localities, readerActed: mapCameraTouchedRef,
+    claimQuery: useCallback((query: string) => { searchQueryCameraOwnedRef.current = query; }, []),
+    setSearchFitToken, moveMapCameraTo,
+  });
   const flyToArea = useCallback(
     (option: AreaElsewhereOption, persist = true) =>
       // Localities carry a slightly deeper zoom; areas/boroughs keep the default.
@@ -5294,6 +5250,7 @@ export default function PubMap({
       return (
         <UnverifiedPubSheet
           pub={selectedBasePub}
+          priceRequested={hasCategoryPriceIntent}
           communityPrices={communityPrices}
           experienceLens={experienceLens}
           drinkLensCategory={mapDrinkLensCategory}
@@ -6166,7 +6123,7 @@ export default function PubMap({
           : locationFirstMapView}
         resumeViewport={mapResumeViewport}
         maxBounds={UK_BOUNDS}
-        fitQueryOnArrival={shouldFitQueryVenuesOnArrival(arrivalSearch)}
+        queryArrival={shouldFitQueryVenuesOnArrival(arrivalSearch) ? arrivalSearch : ""}
         searchFitToken={searchFitToken}
         searchRecoveryToken={searchRecoveryToken}
         queryVenues={searchView.frameVenues}

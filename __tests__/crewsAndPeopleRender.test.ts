@@ -33,6 +33,7 @@ vi.mock("@/lib/useSocialFriendsLaunch", () => ({ useSocialFriendsLaunch: () => t
 
 import CrewsPanel from "@/components/social/CrewsPanel";
 import FollowButton from "@/components/profile/FollowButton";
+import { usePassportRead, type PassportOverlapRead } from "@/components/profile/PassportData";
 import ProfileHeader from "@/components/profile/ProfileHeader";
 import type { Profile, ProfileStats } from "@/lib/profiles";
 
@@ -182,6 +183,39 @@ describe("crews stay behind the Social gate", () => {
 });
 
 describe("the follow control says where the friendship stands", () => {
+  it("withdraws the shared list on confirmed unfollow and rejects a late read after following back", async () => {
+    auth.identityResolved = true;
+    auth.user = { id: "viewer" };
+    function Profile() {
+      const overlap = usePassportRead<PassportOverlapRead>("overlap", "sam");
+      return createElement("div", null,
+        createElement(FollowButton, { targetHandle: "sam", followerHandle: "alice", initialFollowing: true, followsViewer: true }),
+        createElement("output", null, overlap.body?.wantToTry[0]?.venueName),
+      );
+    }
+    const shared = (venueName: string) => Response.json({ topFive: [], wantToTry: [{ venueId: "venue-1", venueName }] });
+    let finish!: (response: Response) => void;
+    const late = new Promise<Response>((resolve) => { finish = resolve; });
+    const reads = vi.fn().mockResolvedValueOnce(shared("Ship Inn")).mockReturnValueOnce(late).mockResolvedValueOnce(shared("The Bell"));
+    transport.action.mockImplementation((url: string, init: RequestInit) => url.endsWith("/overlap") ? reads()
+      : Promise.resolve(Response.json({ following: JSON.parse(String(init.body)).action === "follow" })));
+    await mount(createElement(Profile));
+    const toggle = () => act(async () => host.querySelector("button")!.click());
+    const sharedPub = () => host.querySelector("output")!.textContent;
+    expect(sharedPub()).toBe("Ship Inn");
+    await toggle();
+    expect(sharedPub()).toBe("");
+    expect(reads).toHaveBeenCalledTimes(1);
+    await toggle();
+    expect(reads).toHaveBeenCalledTimes(2);
+    await toggle();
+    await toggle();
+    expect(sharedPub()).toBe("The Bell");
+    await act(async () => finish(shared("Ship Inn")));
+    expect(sharedPub()).toBe("The Bell");
+    expect(reads).toHaveBeenCalledTimes(3);
+  });
+
   function markup(props: {
     initialFollowing: boolean;
     followsViewer?: boolean;

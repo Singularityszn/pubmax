@@ -660,11 +660,7 @@ function markdownAsText(source: string, keepHeadingOrigins: boolean): string {
  * Strip a page to the text a reader sees. Scripts and styles go first, because
  * a price inside a JSON blob or a CSS rule is not something the page states.
  */
-export function pageText(
-  html: string,
-  preserveItemBoundaries = false,
-  sourceFormat: UkPriceSourceFormat = "text",
-): string {
+export function pageText(html: string, preserveItemBoundaries = false, sourceFormat: UkPriceSourceFormat = "text"): string {
   return readPageText(html, preserveItemBoundaries, sourceFormat);
 }
 
@@ -679,23 +675,23 @@ type PrintedPage = {
   containerBreaks: ReadonlyMap<number, PrintedContainerBreak>;
 };
 
+function printedBreaks() {
+  return {
+    servingBlocks: [] as PrintedSpan[], structural: new Set<number>(), inline: new Set<number>(),
+    headings: new Map<number, number>(), containers: new Map<number, PrintedContainerBreak>(),
+  };
+}
+
 export function printedPageText(
   html: string,
   sourceFormat: UkPriceSourceFormat = "text",
   options?: { preserveSourceLines?: boolean },
 ): PrintedPage {
-  const breaks = {
-    servingBlocks: [] as PrintedSpan[],
-    structural: new Set<number>(),
-    inline: new Set<number>(),
-    headings: new Map<number, number>(),
-    containers: new Map<number, PrintedContainerBreak>(),
-  };
+  const breaks = printedBreaks();
   const text = readPageText(html, true, sourceFormat, breaks, options?.preserveSourceLines);
   return {
     text, servingBlocks: breaks.servingBlocks, structuralBreaks: breaks.structural,
-    inlineBreaks: breaks.inline, headings: breaks.headings,
-    containerBreaks: breaks.containers,
+    inlineBreaks: breaks.inline, headings: breaks.headings, containerBreaks: breaks.containers,
   };
 }
 
@@ -736,16 +732,11 @@ function readPageText(
   html: string,
   preserveItemBoundaries: boolean,
   sourceFormat: UkPriceSourceFormat,
-  breaks?: {
-    servingBlocks: PrintedSpan[];
-    structural: Set<number>;
-    inline: Set<number>;
-    headings: Map<number, number>;
-    containers: Map<number, PrintedContainerBreak>;
-  },
+  breaks?: ReturnType<typeof printedBreaks>,
   preserveSourceLines = false,
 ): string {
-  // Keep one character per break so judged candidates keep their fallback offsets.
+  // Keep the same width per break so judged candidates keep their fallback offsets.
+  const pageBreak = "\n\n\f\n\n";
   const structuralBreak = breaks ? "\v" : "\n";
   const inlineBreak = breaks ? "\f" : "\n";
   const visibleCodePoint = (code: number) => code === 11 || code === 12 || (code >= 16 && code <= 31)
@@ -762,6 +753,7 @@ function readPageText(
       : visibleSource;
   const visibleText = source
     .replace(/\s+/g, (space) => {
+      if (space.includes("\f")) return pageBreak;
       if (!preserveItemBoundaries || !/[\r\n]/.test(space)) return " ";
       const lineEndings = space.match(/\r\n|[\r\n]/g);
       return breaks && lineEndings && lineEndings.length > 1 ? structuralBreak : "\n";
@@ -822,6 +814,13 @@ function readPageText(
       if (level !== undefined) breaks?.headings.set(0, level);
       removed += space.length;
       return "";
+    }
+    if (space.includes(pageBreak)) {
+      // Keep adjacent lines for the fractional-serving veto. Reset label and serving scopes.
+      breaks?.structural.add(index + 1);
+      breaks?.containers.set(index + 1, { sharedDepth: 0, nextDepth: 0 });
+      removed += space.length - 2;
+      return preserveItemBoundaries ? "\f\n" : "\f ";
     }
     removed += space.length - 1;
     if (breaks) {
@@ -1103,6 +1102,7 @@ function packageHeading(text: string, at: number): string {
   if (itemStart < 0) return "";
   const lines = text.slice(0, itemStart).split("\n");
   for (const line of lines.reverse()) {
+    if (line.endsWith("\f")) break;
     const heading = line.replace(/[\u200b-\u200d\ufeff]/g, "").trim();
     if (!heading || heading.includes("£")) continue;
     const section = /^(?:[A-Z][A-Z \d().%&-]*)(?:\([^)]*\))?$/.test(heading)
@@ -1534,7 +1534,7 @@ function servingQualifiersByPrice(
   const qualifiers = new Map<number, PrintedSpan>();
   let start = 0;
   const lines = text.split("\n").map((line) => {
-    const span = { start, end: start + line.length, priced: NEXT_UK_PRICE.test(line) };
+    const span = { start, end: start + line.length, priced: NEXT_UK_PRICE.test(line), pageEnd: line.endsWith("\f") };
     start = span.end + 1;
     return span;
   });
@@ -1543,15 +1543,15 @@ function servingQualifiersByPrice(
     if (!token) return;
     const at = context.start + token.index;
     for (const raw of rawPrices) {
-      if (raw.at >= block.start && raw.at < block.end) {
-        qualifiers.set(raw.at, { start: at, end: at + token[0].length });
-      }
+      if (raw.at >= block.start && raw.at < block.end) qualifiers.set(raw.at, { start: at, end: at + token[0].length });
     }
   }
   for (const [index, line] of lines.entries()) {
     if (!line.priced) continue;
     let first = Math.max(0, index - 1);
     let last = Math.min(lines.length - 1, index + 1);
+    if (lines[first]!.pageEnd && lines[first]!.priced) first = index;
+    if (line.pageEnd && lines[last]!.priced) last = index;
     while (first > 0 && !structuralBreaks.has(lines[first]!.start - 1)
       && !lines[first]!.priced && !lines[first - 1]!.priced) first -= 1;
     while (last + 1 < lines.length && !structuralBreaks.has(lines[last]!.end)

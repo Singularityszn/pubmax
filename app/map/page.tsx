@@ -1,4 +1,5 @@
 import MapOpeningLayers from "@/components/map/MapOpeningLayers";
+import { MapPageParsed } from "@/components/map/MapPagePaintHold";
 import MapOpeningSearch from "@/components/map/MapOpeningSearch";
 import PintIndexMapArrival from "@/components/pintindex/PintIndexMapArrival";
 import PubMaxingShell from "@/components/PubMaxingShell";
@@ -10,7 +11,7 @@ import { londonMapMetadata } from "@/lib/londonMapMetadata";
 import { warmPathsForMapHref } from "@/lib/mapWarmup";
 import { loadMapOpeningLayers } from "@/lib/mapOpeningPreview.server";
 import { mapPricesReadLineFor } from "@/lib/mapPricesReadLine.server";
-import { loadZonePintIndex } from "@/lib/zonePintIndex.server";
+import { loadMapBoroughBounds, loadZonePintIndex } from "@/lib/zonePintIndex.server";
 
 // /map stays London for back-compat bookmarks. Other cities live at /map/[city].
 //
@@ -45,7 +46,7 @@ const openingVenueAssets = warmPathsForMapHref("/map", { includeOverlays: false 
 export default async function MapPage() {
   // A build-time read of the same slim index /pint-index rolls up, so the map's
   // zone medians are the published ones, not whatever has loaded so far.
-  const zonePintIndex = await loadZonePintIndex();
+  const [zonePintIndex, boroughBounds] = await Promise.all([loadZonePintIndex(), loadMapBoroughBounds()]);
   const summary = mapPricesReadLineFor("london", zonePintIndex);
   const openingLayers = await loadMapOpeningLayers();
   const fairPintArea = nearestNightAreaForViewport("london", getCity("london").mapView.center)?.name;
@@ -74,6 +75,7 @@ export default async function MapPage() {
       <MapOpeningLayers layers={openingLayers} />
       <PubMaxingShell
         cityId="london"
+        boroughBounds={boroughBounds}
         fairPintPrelude={fairPintArea ? <FairPintPrelude area={fairPintArea} /> : null}
         zonePintIndex={zonePintIndex}
         pricesReadLine={summary}
@@ -81,6 +83,7 @@ export default async function MapPage() {
       {/* Records that a Pint Index arrival reached the map. Renders nothing and
           owns no map state; it only reads its own arrival marker off the URL. */}
       <PintIndexMapArrival />
+      <MapPageParsed />
     </>
   );
 }

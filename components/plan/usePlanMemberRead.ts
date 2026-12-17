@@ -15,7 +15,7 @@
 //
 // Read at mount and whenever the capability changes. Each effect setup needs
 // a live subscriber, including Strict Mode's replay after cleanup. Concurrent
-// subscribers share the request through readPlanMemberProjection below.
+// subscribers share the request through readPlanMemberResult below.
 //
 // Restoring the session is deliberately NOT this hook's job. It belongs to the
 // surfaces that own a session lane and gate it on `identityResolved`, because
@@ -24,7 +24,7 @@
 // THE REQUEST IS SHARED (F-34). Three surfaces ask this one endpoint about one
 // Plan - the route, the crew and the Night Mode card - and each one used to
 // hold its own request, so a plan page issued the same heavy GET two or three
-// times at mount and again on every capability change. `readPlanMemberProjection`
+// times at mount and again on every capability change. `readPlanMemberResult`
 // is the per-plan `inFlight` promise the invite token got in the same commit
 // (`lib/planInviteTokenClient.ts`), and it is the ONE place that fetch is
 // written down.
@@ -39,35 +39,38 @@ import {
 } from "@/lib/planSessionCapability";
 import { discardBody } from "@/lib/responseBody";
 
-const inFlight = new Map<string, Promise<unknown>>();
+type MemberResult = { state: "received"; body: unknown } | { state: "unavailable" | "refused" };
+const inFlight = new Map<string, Promise<MemberResult>>();
 
-/**
- * One capability-gated `GET /api/plans/[id]` shared by every surface asking
- * together. The answer is the parsed body, or null when the read did not RUN,
- * which each caller reads apart from a body that came back the preview.
- *
- * A body nobody reads is a request that never finishes, so the non-ok exit
- * drains (`lib/responseBody.ts`).
- */
-export function readPlanMemberProjection(planId: string): Promise<unknown> {
+async function requestMember(planId: string): Promise<MemberResult> {
+  try {
+    const response = await fetchPlanSeat(`/api/plans/${planId}`, { cache: "no-store" });
+    if (!response.ok) {
+      discardBody(response);
+      const temporary = response.status >= 500 || response.status === 408 || response.status === 429;
+      return { state: temporary ? "unavailable" : "refused" };
+    }
+    return { state: "received", body: await response.json() };
+  } catch {
+    return { state: "unavailable" };
+  }
+}
+
+/** Share the initial member read. A realtime notification needs a fresh answer. */
+export function readPlanMemberResult(planId: string, mode: "shared" | "refresh" = "shared"): Promise<MemberResult> {
+  if (mode === "refresh") return requestMember(planId);
   const pending = inFlight.get(planId);
   if (pending) return pending;
-  const request = (async () => {
-    try {
-      const response = await fetchPlanSeat(`/api/plans/${planId}`, { cache: "no-store" });
-      if (!response.ok) {
-        discardBody(response);
-        return null;
-      }
-      return await response.json().catch(() => null);
-    } catch {
-      return null;
-    }
-  })().finally(() => {
+  const request = requestMember(planId).finally(() => {
     if (inFlight.get(planId) === request) inFlight.delete(planId);
   });
   inFlight.set(planId, request);
   return request;
+}
+
+export async function readPlanMemberProjection(planId: string): Promise<unknown> {
+  const result = await readPlanMemberResult(planId);
+  return result.state === "received" ? result.body : null;
 }
 
 /** Forget one Plan's shared read, so the next caller issues a fresh one. */

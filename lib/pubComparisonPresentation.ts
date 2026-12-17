@@ -2,8 +2,19 @@ import type { PubComparisonResultVenue } from "@/lib/pubComparison";
 import { cleanPollOptions, POLL_OPTION_MAX, type MessagePollWrite } from "@/lib/messagePoll";
 import { PRODUCTION_SITE_ORIGIN } from "@/lib/siteUrlConfig.mjs";
 
+export type PubChoice = Pick<PubComparisonResultVenue, "id" | "name" | "address" | "borough">
+  & Partial<Pick<PubComparisonResultVenue, "totalPence" | "items">>;
+
 export function comparisonMoney(pence: number): string {
   return new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" }).format(pence / 100);
+}
+
+export function pubReplySummary([onlyFirst, onlySecond, either, neither]: readonly [number, number, number, number]) {
+  const count = onlyFirst + onlySecond + either + neither;
+  if (!count) return null;
+  const first = onlyFirst + either;
+  const second = onlySecond + either;
+  return { count, first, second, split: first < count && second < count };
 }
 
 /** Both rows belong to the same comparison response and therefore the same order. */
@@ -25,7 +36,7 @@ export function comparisonPubLabel(venue: Pick<PubComparisonResultVenue, "name" 
 export type StationDeadline = { by: string; minutes: Record<string, string> };
 
 export function comparisonDepartureNote(
-  venues: readonly PubComparisonResultVenue[],
+  venues: readonly PubChoice[],
   { by, minutes }: StationDeadline,
 ): string | null {
   if (!/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(by) || venues.length === 0) return null;
@@ -44,24 +55,28 @@ export function comparisonDepartureNote(
 }
 
 export function comparisonShareText(
-  venues: readonly PubComparisonResultVenue[],
+  venues: readonly PubChoice[],
   prompt: "links" | "either" = "links",
+  when = "",
 ): string {
   const either = prompt === "either" && venues.length === 2;
   const choices = venues.map((venue, index) => {
     const note = !either && venue.totalPence === null ? " (Order incomplete)" : "";
-    return `${index + 1}. ${comparisonPubLabel(venue)}${note}\n${PRODUCTION_SITE_ORIGIN}/pubs/${encodeURIComponent(venue.id)}#ledger`;
+    return `${index + 1}. ${comparisonPubLabel(venue)}${note}\n${PRODUCTION_SITE_ORIGIN}/pubs/${encodeURIComponent(venue.id)}${either ? "" : "#ledger"}`;
   });
   if (either) return [
-    "Which pub works for you? Reply 1 only, 2 only, either or neither. No need to say why.",
+    `Which pub works for you${when ? " on " + when : ""}? Reply 1 only, 2 only, either or neither. No need to say why.`,
     ...choices,
   ].join("\n\n");
   return ["Which pub works for us?", ...choices,
     "Compare your own order.", `${PRODUCTION_SITE_ORIGIN}/plan#compare-pubs`].join("\n\n");
 }
 
-export function comparisonPoll(venues: readonly PubComparisonResultVenue[]): MessagePollWrite | null {
-  const options = cleanPollOptions(venues.map((venue, index) =>
-    `${index + 1}. ${comparisonPubLabel(venue)}`.slice(0, POLL_OPTION_MAX)));
-  return options ? { question: "Which pub works for us?", options } : null;
+export function comparisonPoll(venues: readonly PubChoice[], either = false, when = ""): MessagePollWrite | null {
+  const pair = either && venues.length === 2;
+  const choices = venues.map((venue, index) =>
+    `${index + 1}${pair ? " only · " : ". "}${comparisonPubLabel(venue)}`.slice(0, POLL_OPTION_MAX));
+  const options = cleanPollOptions(pair ? [...choices, "Either pub", "Neither pub"] : choices);
+  const question = pair ? `Which pub works for you${when ? " on " + when : ""}?` : "Which pub works for us?";
+  return options ? { question, options } : null;
 }

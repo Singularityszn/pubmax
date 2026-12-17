@@ -3,6 +3,7 @@ import { signedInActionFetch } from "@/lib/authedFetch";
 import {
   providerHasAnswered,
   providerOwnsSession,
+  readProviderAccountSignal,
   readProviderAnsweredAccountSignal,
   readProviderAuthState,
 } from "@/lib/authProviderRevision";
@@ -19,6 +20,8 @@ const legacyRecovery = new Map<string, string>();
 export const PLAN_HTTP_ONLY_SESSION = "__pubmax_http_only_plan_session__";
 /** Keep invite and route surfaces from waiting forever on a stalled session read. */
 const PLAN_SESSION_RESTORE_TIMEOUT_MS = 5_000;
+const INVITE_MISS_WINDOW_MS = 30_000;
+let inviteMiss: { planId: string; account: AbortSignal; at: number } | null = null;
 
 export class PlanSessionUnavailableError extends Error {
   constructor() {
@@ -163,6 +166,7 @@ export function parsePlanCapabilitySnapshot(snapshot: string): VolatileCapabilit
 
 export function writePlanCapability(planId: string, capability: VolatileCapability): void {
   watchAccountBoundary();
+  if (inviteMiss?.planId === planId) inviteMiss = null;
   volatile.set(planId, capability);
   // Bearer capabilities are intentionally memory-only. Persisted plan
   // continuity stores role labels, never mutation authority or secrets.
@@ -171,6 +175,7 @@ export function writePlanCapability(planId: string, capability: VolatileCapabili
 
 /** Drop one Plan's volatile authority and stop any stale restore from replacing it. */
 export function clearPlanCapability(planId: string): void {
+  if (inviteMiss?.planId === planId) inviteMiss = null;
   volatile.delete(planId);
   legacyRecovery.delete(planId);
   restorationAbort.get(planId)?.abort();
@@ -194,11 +199,20 @@ function watchAccountBoundary(): void {
 }
 
 /** Recover script-inaccessible plan authority without exposing the bearer. */
-export function restorePlanCapability(planId: string): Promise<VolatileCapability | null> {
+export function restorePlanCapability(planId: string, reason?: "invite-open" | "invite-reply"): Promise<VolatileCapability | null> {
   watchAccountBoundary();
+  // Callers share the read. An ordinary caller still needs full account recovery.
+  if (reason !== "invite-reply" && inviteMiss?.planId === planId) inviteMiss = null;
   const current = volatile.get(planId);
   if (current) return Promise.resolve(current);
   const pending = restoration.get(planId);
+  if (pending && reason === "invite-reply") {
+    // This reply already used the opening read. A retry may have a new guest seat.
+    return pending.then(capability => {
+      if (inviteMiss?.planId === planId) inviteMiss = null;
+      return capability;
+    });
+  }
   if (pending) return pending;
   let legacyToken = legacyRecovery.get(planId) ?? "";
   try {
@@ -214,7 +228,8 @@ export function restorePlanCapability(planId: string): Promise<VolatileCapabilit
   }
   const controller = new AbortController();
   restorationAbort.set(planId, controller);
-  const readResponse = async (response: Response): Promise<VolatileCapability | null> => {
+  let inactiveCookie = false;
+  const readResponse = async (response: Response, step: "exchange" | "cookie" | "recovery"): Promise<VolatileCapability | null> => {
       if (controller.signal.aborted) {
         discardBody(response);
         throw new PlanSessionUnavailableError();
@@ -223,8 +238,13 @@ export function restorePlanCapability(planId: string): Promise<VolatileCapabilit
         discardBody(response);
         throw new PlanSessionUnavailableError();
       }
-      const body = await response.json().catch(() => null) as { active?: unknown; role?: unknown; collaborationAuthorized?: unknown } | null;
+      const body = await response.json().catch(() => null) as { active?: unknown; role?: unknown; collaborationAuthorized?: unknown; code?: unknown } | null;
       if (controller.signal.aborted) throw new PlanSessionUnavailableError();
+      if (step === "cookie") inactiveCookie = response.status === 200 && body?.active === false;
+      if (step === "recovery" && reason === "invite-open" && inactiveCookie
+        && response.status === 404 && body?.code === "PLAN_ACCOUNT_MEMBERSHIP_NOT_FOUND") {
+        inviteMiss = { planId, account: readProviderAccountSignal(), at: Date.now() };
+      }
       if (body?.active !== true || (body.role !== "host" && body.role !== "guest")) return null;
       const capability: VolatileCapability = {
         token: PLAN_HTTP_ONLY_SESSION,
@@ -242,7 +262,7 @@ export function restorePlanCapability(planId: string): Promise<VolatileCapabilit
           cache: "no-store",
           headers: { authorization: `Bearer ${legacyToken}` },
         }, controller.signal);
-        const exchanged = await readResponse(exchange);
+        const exchanged = await readResponse(exchange, "exchange");
         if (exchanged) {
           legacyRecovery.delete(planId);
           return exchanged;
@@ -258,8 +278,15 @@ export function restorePlanCapability(planId: string): Promise<VolatileCapabilit
         { cache: "no-store" },
         controller.signal,
       );
-      const current = await readResponse(currentResponse);
+      const current = await readResponse(currentResponse, "cookie");
       if (current || !currentResponse.ok) return current;
+      // A new cookie always wins. Only the immediate reply can reuse the
+      // account's explicit no-membership answer from opening this invitation.
+      if (reason === "invite-reply" && inactiveCookie && !legacyToken && inviteMiss?.planId === planId) {
+        const { account, at } = inviteMiss;
+        const age = Date.now() - at;
+        if (!account.aborted && age >= 0 && age < INVITE_MISS_WINDOW_MS) return null;
+      }
       // A signed-in browser that lost its cookie capability recovers it here,
       // once, under one idempotency key. A signed-out caller gets null from
       // fetchSignedInPlanSession and spends no write.
@@ -277,14 +304,16 @@ export function restorePlanCapability(planId: string): Promise<VolatileCapabilit
       if (!recoveryResponse) {
         return null;
       }
-      const recovered = await readResponse(recoveryResponse);
-      return recovered;
+      return await readResponse(recoveryResponse, "recovery");
     } catch (error) {
       if (error instanceof PlanSessionUnavailableError) throw error;
       throw new PlanSessionUnavailableError();
     }
   })().finally(() => {
-    if (restoration.get(planId) === request) restoration.delete(planId);
+    if (restoration.get(planId) === request) {
+      restoration.delete(planId);
+      if (reason === "invite-reply" && inviteMiss?.planId === planId) inviteMiss = null;
+    }
     if (restorationAbort.get(planId) === controller) restorationAbort.delete(planId);
   });
   restoration.set(planId, request);

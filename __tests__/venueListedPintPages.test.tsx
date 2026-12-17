@@ -29,6 +29,7 @@ import LedgerPage from "@/app/pubs/[id]/page";
 import PubPage, { generateMetadata as pubMetadata } from "@/app/pubs/[id]/page";
 import InvitePage, { generateMetadata as inviteMetadata } from "@/app/invite/[token]/page";
 import { lookupVenueDetail } from "@/lib/venueDetailIndex";
+import * as bundle from "@/lib/ukPriceBundle.server";
 import * as venueDetails from "@/lib/venueDetailIndex";
 import { venueListedPint } from "@/lib/venueListedPint";
 import { bundledReadDay } from "@/__tests__/helpers/pintDatasetClock";
@@ -41,6 +42,33 @@ describe("pint receipts on venue pages", () => {
     expect(root.textContent).toContain("£4.19");
     expect(root.textContent).toContain("£2.90");
     expect(root.querySelector(".pubPage__answer")?.textContent).not.toContain("Cheapest pint");
+  });
+  it("shows a pint once across serving labels and keeps other sizes and prices", async () => {
+    const id = "venue-9x822c";
+    const drink = {
+      venueId: id, name: "Bunch of Grapes", category: "beer", drinkLabel: "Asahi", priceGbp: 8.2,
+      lane: "site-harvest", standing: "listed", publisher: "bunchofgrapesborough.co.uk",
+      sourceUrl: "https://www.bunchofgrapesborough.co.uk/foodanddrink",
+      observedAt: "2026-12-05T17:40:00.000Z", basis: null, sampleSize: null,
+    } as const;
+    const read = vi.spyOn(bundle, "ukPriceBundleRowsFor").mockResolvedValue({
+      status: "ready",
+      rows: [
+        { ...drink, servingSize: "Pint" },
+        { ...drink, observedAt: "2026-10-17T14:09:04.148Z" },
+        { ...drink, servingSize: "pint" },
+        { ...drink, servingSize: "330ml" },
+        { ...drink, servingSize: "Pint", priceGbp: 8.1 },
+      ],
+    });
+    try {
+      const root = document.createElement("div");
+      root.innerHTML = renderToStaticMarkup(await PubPage({ params: Promise.resolve({ id }) }));
+      const rows = Array.from(root.querySelectorAll(".pubPage__pints li"), (item) => item.textContent);
+      expect(rows).toEqual(["AsahiPint£8.20", "Asahi330ml£8.20", "AsahiPint£8.10"]);
+    } finally {
+      read.mockRestore();
+    }
   });
   it("shows The Lexington’s unrecorded Amstel serving as a pint", async () => {
     const root = document.createElement("div");
@@ -111,6 +139,24 @@ describe("pint receipts on venue pages", () => {
     }
   });
 
+  it("offers the same branch menu and directions advertised in the search result", async () => {
+    const params = Promise.resolve({ id: "venue-dmtau6" });
+    const read = await lookupVenueDetail("venue-dmtau6");
+    if (read.status !== "found") throw new Error("Missing Goat Tavern");
+    const metadata = await pubMetadata({ params });
+    expect(metadata.title).toMatch(/Goat Tavern.*W8 5NP.*Menu & pint prices/);
+    const root = document.createElement("div");
+    root.innerHTML = renderToStaticMarkup(await PubPage({ params }));
+    expect(root.querySelector("[data-primary-action] a")?.getAttribute("href")).toBe(read.venue.menuUrl);
+    const directions = root.querySelector<HTMLAnchorElement>(".pubPage__actions a");
+    expect(directions?.textContent).toBe("Directions");
+    expect(new URL(directions!.href).searchParams.get("destination")).toBe(
+      `${read.venue.latitude},${read.venue.longitude}`,
+    );
+    expect(root.querySelectorAll('a[href*="log=1"]')).toHaveLength(1);
+    expect(root.querySelectorAll('a[href*="via=pub"]')).toHaveLength(1);
+  });
+
   it("distinguishes identically named pubs in one borough by their recorded postcodes", async () => {
     const read = await lookupVenueDetail("venue-19mn6ss");
     if (read.status !== "found") throw new Error("The Small Beer record is unavailable");
@@ -122,7 +168,8 @@ describe("pint receipts on venue pages", () => {
           venue: { ...read.venue, name: "The Crown", locality: "London", primaryBorough: "Tower Hamlets", address: postcode },
         });
         const metadata = await pubMetadata({ params: Promise.resolve({ id: read.venue.id }) });
-        expect(metadata.title).toBe(`The Crown, Tower Hamlets ${postcode}`);
+        expect(metadata.title).toBe(`The Crown, Tower Hamlets ${postcode} | Pint prices`);
+        expect(metadata.description).toContain("Listed pint £6.50 on");
       }
     } finally {
       lookup.mockRestore();

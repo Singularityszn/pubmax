@@ -84,19 +84,17 @@ export async function shareNightObject(
   const native = deps.shareNatively
     ? await deps.shareNatively(payload)
     : await shareViaNativeSheet(payload, { isCurrent });
-  if (isCurrent && !isCurrent()) return "cancelled";
   if (native === "shared") {
     record("native");
     return "shared";
   }
   // A dismissed OS sheet is the person saying no. Opening a WhatsApp tab
   // behind it would be the opposite of what they just asked for.
-  if (native === "cancelled") return "cancelled";
+  if (native === "cancelled" || (isCurrent && !isCurrent())) return "cancelled";
 
   if (typeof nav?.share === "function") {
     try {
       await nav.share(payload);
-      if (isCurrent && !isCurrent()) return "cancelled";
       record("native");
       return "shared";
     } catch (error) {

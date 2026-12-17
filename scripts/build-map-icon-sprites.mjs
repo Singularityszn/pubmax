@@ -58,9 +58,13 @@ function moduleSource(path) {
       target: ts.ScriptTarget.ES2022,
     },
   }).outputText;
-  return out.replace(/from\s+"@\/([^"]+)"/g, (_m, spec) =>
-    `from "/${spec.endsWith(".ts") ? spec : `${spec}.ts`}"`,
-  );
+  const dir = path.slice(0, path.lastIndexOf("/") + 1);
+  const withTs = (spec) => (spec.endsWith(".ts") ? spec : `${spec}.ts`);
+  return out
+    .replace(/from\s+"@\/([^"]+)"/g, (_m, spec) => `from "/${withTs(spec)}"`)
+    .replace(/from\s+"(\.{1,2}\/[^"]+)"/g, (_m, spec) =>
+      `from "${new URL(withTs(spec), `${ORIGIN}/${dir}`).pathname}"`,
+    );
 }
 
 function stylesheet() {
@@ -102,6 +106,9 @@ async function drawTheme(browser, theme) {
   const tab = await context.newPage();
   const errors = [];
   tab.on("pageerror", (error) => errors.push(error.message));
+  tab.on("console", (message) => {
+    if (message.type() === "error") errors.push(message.text());
+  });
   await tab.route(`${ORIGIN}/**`, (route) => {
     const path = new URL(route.request().url()).pathname;
     if (path === "/index.html") {

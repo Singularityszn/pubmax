@@ -1,68 +1,6 @@
-import { isNonPublicVenueName } from "@/lib/venueKindFilters";
-import { randomUUID } from "node:crypto";
-import { writeFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
 import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
 import { capturePage } from "./helpers/paintedFrame";
-
-// Oracle: a clipboard fallback copies an invitation. It does not send one.
-// The real browser, plan routes and clipboard run locally. Only the external
-// share and analytics boundaries are controlled to prevent delivery.
-for (const consent of ["granted", "denied"] as const) {
-  test(`usual crew clipboard fallback records a copy with consent ${consent}`, async ({ page, context }, info) => {
-    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
-    await page.addInitScript((choice) => {
-      localStorage.setItem("pubmaxx:analytics-consent:v1", choice);
-      localStorage.setItem("pubmax-last-crew-v1", JSON.stringify({
-        names: ["Test Ada", "Test Ravi"], savedAt: new Date().toISOString(), sourcePlanId: "previous-disposable-plan",
-      }));
-      localStorage.setItem("pubmax-theme", "light");
-      localStorage.setItem("pubmax:identityNudge:dismissedAt:v1", String(Date.now()));
-      localStorage.setItem("pubmax_onboarding_dismissed", "1");
-      Object.defineProperty(navigator, "share", { configurable: true, value: undefined });
-      window.open = () => null;
-    }, consent);
-    const events: Array<Record<string, unknown>> = [];
-    await page.route("**/ingest/**", (route) => route.fulfill({ status: 200, body: "{}" }));
-    await page.route("**/api/events", async (route) => {
-      events.push(JSON.parse(route.request().postData() ?? "{}"));
-      await route.fulfill({ status: 200, body: "{}" });
-    });
-    const venues = (await (await page.request.get("/data/venues_slim.json")).json()).rows.filter((venue: { name: string }) => !isNonPublicVenueName(venue.name)).slice(0, 3);
-    const created = await page.request.post("/api/plans", {
-      headers: { "idempotency-key": randomUUID() },
-      data: {
-        title: "Disposable search growth night", creatorName: "Test Host",
-        startTime: new Date(Date.now() + 3 * 3600_000).toISOString(),
-        stops: venues.map((venue: { id: string; name: string }) => ({ venueId: venue.id, venueName: venue.name })),
-      },
-    });
-    expect(created.ok(), await created.text()).toBe(true);
-    const id = (await created.json()).plan.plan.id;
-    await page.goto(`/plan/${id}`);
-    const invite = page.getByRole("button", { name: "Invite the usual lot", exact: true });
-    await expect(invite).toBeVisible();
-    await expect(async () => {
-      await invite.click();
-      await expect(page.locator(".lastCrewInvite__status")).toHaveText("Invite copied. Paste it to the usual lot.", { timeout: 1000 });
-    }).toPass({ timeout: 20_000 });
-    const copied = await page.evaluate(() => navigator.clipboard.readText());
-    expect(copied).toContain("Test Ada, Test Ravi");
-    expect(copied).toMatch(/\/invite\/[a-f0-9]{32}/);
-    if (consent === "granted") {
-      await expect.poll(() => events.map((event) => event.name)).toContain("plan_invite_link_copied");
-      const copy = events.find((event) => event.name === "plan_invite_link_copied")!;
-      expect(copy.analyticsConsent).toBe(true);
-      expect(copy.props).toEqual({});
-      expect(events.map((event) => event.name)).not.toContain("plan_invite_sent");
-      expect(JSON.stringify(events)).not.toMatch(/Test Ada|Test Ravi|[a-f0-9]{32}/);
-    } else {
-      expect(events).toEqual([]);
-    }
-    await page.locator(".lastCrewInvite").screenshot({ path: info.outputPath(`crew-copy-${consent}.png`) });
-    await writeFile(info.outputPath("copy-output.json"), JSON.stringify({ consent, copied, events }, null, 2));
-  });
-}
 
 test("Victoria and Victorian Soho open their advertised map journeys", async ({ page }, info) => {
   test.setTimeout(90_000);

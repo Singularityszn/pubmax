@@ -5,7 +5,7 @@ import path from "node:path";
 
 import { canonicalOsmId } from "@/lib/harvestFold";
 import { osmPubFactsFromRow, type OsmPubFacts } from "@/lib/osmPubFacts";
-import { OSM_PUB_FACTS_TRACING_INCLUDE } from "@/lib/osmPubFactsFile.mjs";
+import { addRedrawnPubKeys, OSM_PUB_FACTS_TRACING_INCLUDE } from "@/lib/osmPubFactsFile.mjs";
 
 let cachedByOsmId: Promise<ReadonlyMap<string, OsmPubFacts>> | undefined;
 
@@ -20,6 +20,7 @@ async function readByOsmId(): Promise<ReadonlyMap<string, OsmPubFacts>> {
       const facts = osmPubFactsFromRow(row);
       if (facts) byOsmId.set(facts.osmId, facts);
     }
+    addRedrawnPubKeys(byOsmId);
   } catch {
     // A failed read is not cached, so the next request asks the file again.
     cachedByOsmId = undefined;
@@ -39,9 +40,9 @@ export async function osmFactsForOsmIds(osmIds: readonly string[]): Promise<OsmP
   if (ids.length === 0) return null;
   cachedByOsmId ??= readByOsmId();
   const byOsmId = await cachedByOsmId;
-  const found = ids.flatMap((id) => {
+  const found = [...new Set(ids.flatMap((id) => {
     const facts = byOsmId.get(id);
     return facts ? [facts] : [];
-  });
+  }))];
   return found.length === 1 ? (found[0] ?? null) : null;
 }

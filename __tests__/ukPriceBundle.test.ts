@@ -266,6 +266,70 @@ describe("which rows a surface may treat as a fact", () => {
     expect(parseUkPriceBundleRows([half, pint])).toEqual([pint]);
   });
 
+  it.each([
+    ["https://www.gravitywellbrewing.co.uk/collections/beer-for-national-delivery", "2026-09-04T13:46:59.496Z", 4.1],
+    ["https://www.brinkburnbrewery.co.uk/collections/all-our-beer", "2026-09-04T14:14:45.205Z", 4.5],
+    ["https://nordbottleshop.co.uk/collections/beer", "2026-09-04T14:15:14.155Z", 4],
+    ["https://cloudwaterbrew.co/collections/cloudwater-barrel-project-programme", "2026-09-04T13:42:26.910Z", 11],
+    ["https://fullcirclebrew.co.uk/collections/all-craft-beers", "2026-09-04T14:14:40.306Z", 3.65],
+    ["http://jollycoopers.co.uk/beerfestival", "2026-09-21T18:18:09.102Z", 6],
+  ] as const)("keeps the reviewed shop or festival price at %s out of ordinary pints", (sourceUrl, observedAt, priceGbp) => {
+    const row = { ...listed, sourceUrl, observedAt, priceGbp };
+    expect(parseUkPriceBundleRows([row])).toEqual([]);
+    expect(authoritativeBundleRows([row])).toEqual([]);
+    expect(bundlePricesForCategory([row, estimate], "beer")).toMatchObject({ listed: null, estimate: { priceGbp: 6.1, sampleSize: 42, basis: estimate.basis } });
+    const controls = [
+      { ...row, observedAt: "2026-12-16T12:00:00Z" },
+      { ...row, drinkLabel: "House Bitter", servingSize: "Pint" },
+      { ...row, sourceUrl: "https://example.org/taproom" },
+    ];
+    expect(parseUkPriceBundleRows(controls)).toEqual(controls);
+  });
+
+  it.each([
+    ["https://www.geordiestar.co.uk/s/sports-bar-newcastle-cocktail-menu.pdf", "2026-09-04T17:44:52.744Z", 3.5, "soft-drink", 7],
+    ["https://www.granvilleshouse.co.uk/s/Granvilles_Menu_Aug_2025.pdf", "2026-09-04T17:41:54.473Z", 8, "rum", 8],
+    ["http://www.nauticusbar.co.uk/i/pdf/Nauticus_Menu_Vol5.pdf", "2026-09-04T17:46:33.808Z", 8, "whisky", 8],
+  ] as const)("rejects only the reviewed offer and ingredient readings at %s", (sourceUrl, observedAt, priceGbp, category, amount) => {
+    const beer = { ...listed, sourceUrl, observedAt, priceGbp };
+    const ingredient = { ...beer, category, priceGbp: amount };
+    const controls = [
+      { ...beer, drinkLabel: "House Ale", servingSize: "Pint" },
+      { ...beer, observedAt: "2026-12-17T01:00:00Z" },
+      { ...ingredient, priceGbp: amount + 1 },
+      { ...ingredient, drinkLabel: "Named drink" },
+    ];
+    const rows = [beer, ingredient, ...controls];
+    expect(parseUkPriceBundleRows(rows)).toEqual(controls);
+    expect(authoritativeBundleRows(rows)).toEqual(controls);
+  });
+
+  it("holds only the two Salisbury pub listings that match its alcohol-free taps", () => {
+    const guinness: UkPriceBundleRow = {
+      ...listed,
+      venueId: "venue-19svw63",
+      name: "The Salisbury",
+      lane: "listing-site",
+      publisher: "PubWatch UK",
+      sourceUrl: "https://pubwatchuk.co.uk/london/venue/london--the-salisbury--w223934463",
+      servingSize: "Pint",
+      observedAt: "2026-11-02",
+      drinkLabel: "Guinness",
+      priceGbp: 6.1,
+    };
+    const lager = { ...guinness, drinkLabel: "Lager", priceGbp: 5.95, observedAt: "2026-08-05" };
+    const controls: UkPriceBundleRow[] = [
+      { ...guinness, observedAt: "2026-12-16" },
+      { ...guinness, priceGbp: 6.2 },
+      { ...lager, sourceUrl: "https://example.org/drinks" },
+      { ...lager, servingSize: "Half pint" },
+      { ...lager, category: "alcohol-free", drinkLabel: "Nirvana Pils 0.5%" },
+    ];
+    expect(parseUkPriceBundleRows([guinness, lager, ...controls])).toEqual(controls);
+    expect(authoritativeBundleRows([guinness, lager])).toEqual([]);
+    expect(bundlePricesForCategory([guinness, lager], "beer").listed).toBeNull();
+  });
+
   it("withholds a price whose label opens on the pence an older reader cut from it", () => {
     const truncated: UkPriceBundleRow = {
       ...listed,

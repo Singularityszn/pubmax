@@ -48,7 +48,7 @@ describe("sourced venue feature filters", () => {
     if (!detail) throw new Error("Edinboro Castle missing from committed price rows");
     expect(detail.amenityStatus?.beerGarden).toBe("unknown");
     expect(detail.amenities.beerGarden).toBe(false);
-    expect(slim.filterHints?.beerGardenSource).toEqual([true, "OpenStreetMap", "2026-10-05"]);
+    expect(slim.filterHints?.beerGardenSource).toEqual([true, "OpenStreetMap", "2026-12-15"]);
     const filters = { ...initialFilters, requireBeerGarden: true };
     const slimPin = slimVenueToPin(slim);
     expect(filterMapVenues([slimPin], filters, () => false)).toHaveLength(1);
