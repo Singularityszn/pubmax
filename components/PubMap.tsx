@@ -1,7 +1,7 @@
 "use client";
 import { LiveMapFrame } from "@/components/map/pubmap/LiveMapFrame";
-import { useLiveMap, type LiveMapModel } from "@/components/map/pubmap/useLiveMap";
-import type { MapEntry } from "@/components/map/pubmap/useMapSession";
+import type { LiveMapModel } from "@/components/map/pubmap/useLiveMap";
+import { MapAppView } from "@/components/map/pubmap/MapAppSlot";
 import { loadMobileMapShell, readSavedVenueIds, currentSearch, isMobileViewport, type UserLocation } from "@/components/map/pubmap/mapSessionSupport";
 import { activeMapDrinkChip, isPintsChipPressed, pickMapDrinkChip } from "@/lib/mapDrinkChips";
 import { boundsForOpeningView } from "@/lib/mapOpeningBounds";
@@ -655,11 +655,7 @@ function MobileMapTonightLens({
   );
 }
 
-export default function PubMap(entry: MapEntry) {
-  return <MapApplication model={useLiveMap(entry)} />;
-}
-
-function MapApplication({ model }: { model: LiveMapModel }) {
+export default function MapApplication({ model }: { model: LiveMapModel }) {
   const { cityId } = model;
   const {
     city, ukPlaceArrival, ukNationalBrowse, cameraReset, arrivalSearch, arrival, namedAreaArrival,
@@ -4643,7 +4639,8 @@ function MapApplication({ model }: { model: LiveMapModel }) {
 
   function renderApplication() {
     return (
-      <LiveMapFrame model={model} app={{
+      <MapAppView><LiveMapFrame model={model} app={{
+        openVenue: selectVenue,
         className: mapShellClassName({
           planningOpen, detailOpen, storyOpen: storyDrawerOpen, sheetSnap, plannerSheetSnap,
           routeMappedActive, mobileViewport, showOnboarding,
@@ -4707,7 +4704,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
           {renderStoryDrawer()}
           {renderVenueDrawer()}
         </>,
-      }} />
+      }} /></MapAppView>
     );
   }
 }

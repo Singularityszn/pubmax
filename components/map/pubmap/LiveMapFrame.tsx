@@ -1,5 +1,6 @@
 "use client";
 
+import { useOpeningPick } from "./useOpeningPick";
 import dynamic from "next/dynamic";
 import { Component, type ReactNode } from "react";
 import { loadMapCanvas } from "@/components/map/loadMapCanvas";
@@ -101,7 +102,8 @@ type MapControls = Pick<CanvasProps,
   "listCount" | "onUserCameraMove"
 >;
 
-type MapAppView = {
+export type MapAppView = {
+  openVenue: (id: string) => void;
   className: string;
   walkOpen: boolean;
   navigation: ReactNode;
@@ -113,7 +115,8 @@ type MapAppView = {
   controls: MapControls;
 };
 
-export function LiveMapFrame({ model, app }: { model: LiveMapModel; app: MapAppView }) {
+export function LiveMapFrame({ model, app: application }: { model: LiveMapModel; app?: MapAppView }) {
+  const app = useOpeningPick(model, application);
   const { cityId } = model;
   const {
     city, ukNationalBrowse, handleCameraResetChange, arrivalSearch, mobileViewport,
@@ -277,7 +280,7 @@ export function LiveMapFrame({ model, app }: { model: LiveMapModel; app: MapAppV
   }
 
   return (
-    <main id="main" className={app.className}>
+    <main id="main" data-map-controls={application ? "ready" : "pending"} className={app.className}>
       {app.navigation}
       {app.list}
       <section className="mapStage" data-curated-walk-open={app.walkOpen} aria-label={`Interactive pub map of ${mapDisplayName}`}>

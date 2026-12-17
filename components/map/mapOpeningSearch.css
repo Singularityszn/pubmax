@@ -20,7 +20,7 @@
 
 @media (min-width: 641px) {
   @supports selector(:popover-open) {
-    body:has(.mapSkeleton) .mapOpeningSearch[data-ready] .mapOpeningSearchTrigger,
+    body:has(.mapSkeleton, [data-map-controls="pending"]) .mapOpeningSearch[data-ready] .mapOpeningSearchTrigger,
     .mapOpeningSearch[data-ready] .mapOpeningSearchTrigger:active {
       position: fixed;
       z-index: 25;
