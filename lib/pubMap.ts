@@ -28,7 +28,8 @@ import { applyDrinkLane, DEFAULT_DRINK_LANE } from "@/lib/drinkLanes";
 import type { CoffeePilotStatus } from "@/lib/coffeePilot";
 import type { LondonRestaurantStatus } from "@/lib/londonRestaurants";
 import { isLondonVenueId } from "@/lib/londonVenueShards";
-import { isUkBaseId } from "@/lib/ukBasePubs";
+import { isUkBaseId, ukBaseIdFor } from "@/lib/ukBasePubs";
+import reviewedLondonLinks from "./reviewedLondonLinks.json";
 import { parseSelectionHint } from "@/lib/mapSelectionHistory";
 import type { VenueAliasMaps } from "@/lib/venueAliasMap";
 import { priceStandingFigure, priceStandingFor } from "@/lib/priceTier";
@@ -839,12 +840,34 @@ export type UkBaseSelectionSuccessor =
 export function ukBaseSelectionSuccessor(
   maps: VenueAliasMaps,
   id: string,
+  reviewedOwnerId = "",
 ): UkBaseSelectionSuccessor | null {
   if (!isUkBaseId(id)) return null;
   const current = maps.aliases.get(id) ?? id;
   if (!isUkBaseId(current)) return { kind: "curated", venueId: current };
   const name = maps.retiredNames.get(current);
-  return name ? { kind: "retired", name } : null;
+  if (name) return { kind: "retired", name };
+  if (!reviewedOwnerId || !maps.read || maps.aliases.has(id)) return null;
+  return REVIEWED_LONDON_OWNERS.get(id) === reviewedOwnerId
+    ? { kind: "curated", venueId: reviewedOwnerId }
+    : null;
+}
+
+const REVIEWED_LONDON_OWNERS: ReadonlyMap<string, string> = new Map(
+  reviewedLondonLinks.map(({ osmId, id }): [string, string] => [
+    ukBaseIdFor(osmId.replace(/^([nwr])[a-z]*\//, "$1")),
+    id,
+  ]),
+);
+
+export function reviewedLondonOwnerFor(
+  selectedVenueId: string,
+  basePub: { id: string; curatedVenueId: string; listedPint?: unknown } | null,
+  loadedVenueIds: { has(id: string): boolean },
+): string {
+  const owner = REVIEWED_LONDON_OWNERS.get(selectedVenueId);
+  if (!owner || !basePub || basePub.id !== selectedVenueId || basePub.listedPint) return "";
+  return basePub.curatedVenueId === owner && loadedVenueIds.has(owner) ? owner : "";
 }
 
 /** How far a London venue-layer source has got with its read. */
