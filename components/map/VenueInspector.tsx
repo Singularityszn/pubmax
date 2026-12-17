@@ -51,8 +51,6 @@ import VenueInspectorHeader from "./inspector/VenueInspectorHeader";
 import VenueOverviewTab from "./inspector/VenueOverviewTab";
 import { useRecoveredPriceFocus } from "./inspector/PriceEditorHandoff";
 import VenuePhotosTab from "./inspector/VenuePhotosTab";
-import VenueStoryTab from "./inspector/VenueStoryTab";
-import VenueAskSection from "./inspector/VenueAskTab";
 import VenueGettingHomeSection from "./inspector/VenueGettingHomeTab";
 import VenueActionCard from "./inspector/VenueActionCard";
 import { VenueHeroPriceSlotContext } from "./inspector/venueHeroPriceSlot";
@@ -62,6 +60,11 @@ import "./venueSheet.css";
 import "./accessibilityFilters.css";
 import { scrollMotionBehavior } from "@/lib/scrollMotion";
 
+const VenueStoryTab = lazyPanel(
+  () => import("./inspector/VenueStoryTab"),
+  "Lore did not open. Check your signal.",
+  <p role="status">Loading Lore…</p>,
+);
 const VenueMenuTab = lazyPanel(
   () => import("./inspector/VenueMenuTab"),
   "The menu did not open. Check your signal.",
@@ -356,6 +359,8 @@ export default function VenueInspector({
     TABS,
     gettingHomeRequestId,
   );
+  const [storyOpened, setStoryOpened] = useState(tab === "story");
+  if (tab === "story" && !storyOpened) setStoryOpened(true);
   const [menuOpened, setMenuOpened] = useState(tab === "menu");
   if (tab === "menu" && !menuOpened) setMenuOpened(true);
   const [pintsOpened, setPintsOpened] = useState(tab === "pints");
@@ -639,20 +644,27 @@ export default function VenueInspector({
         </div>
       ) : null}
 
-      {/* Story — description / heritage note + provenance-stamped claims. */}
-      <VenueStoryTab
-        venue={venue}
-        tab={tab}
-        drops={drops}
-        cityId={cityId}
-        cityLandmarks={cityLandmarks}
-        cityStoryBands={cityStoryBands}
-        cityCuratedCrawls={cityCuratedCrawls}
-        revealRecord={revealRecord}
-        revealRecordLate={revealRecordLate}
-        // Ask - the grounded "Ask Pub Pal" heritage panel, a section of Lore.
-        ask={<VenueAskSection venue={venue} />}
-      />
+      <div
+        role="tabpanel"
+        id="venuePanel-story"
+        aria-labelledby="venueTab-story"
+        className="venueTabPanel"
+        hidden={tab !== "story"}
+      >
+        {storyOpened ? (
+          <VenueStoryTab
+            venue={venue}
+            tab={tab}
+            drops={drops}
+            cityId={cityId}
+            cityLandmarks={cityLandmarks}
+            cityStoryBands={cityStoryBands}
+            cityCuratedCrawls={cityCuratedCrawls}
+            revealRecord={revealRecord}
+            revealRecordLate={revealRecordLate}
+          />
+        ) : null}
+      </div>
 
       {presenceGateDialog}
       {priceOnboardingOpen ? (

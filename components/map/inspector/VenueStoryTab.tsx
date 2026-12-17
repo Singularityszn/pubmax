@@ -1,4 +1,5 @@
 import Link from "next/link";
+import VenueAskSection from "./VenueAskTab";
 import { useEffect, useMemo, useState } from "react";
 import { BookOpen, ExternalLink } from "lucide-react";
 import { PintPriceBadge } from "@/components/PriceBadge";
@@ -44,7 +45,6 @@ export default function VenueStoryTab({
   cityCuratedCrawls,
   revealRecord = false,
   revealRecordLate = false,
-  ask = null,
 }: {
   venue: Venue;
   tab: TabKey;
@@ -55,8 +55,6 @@ export default function VenueStoryTab({
   cityCuratedCrawls: CuratedCrawl[];
   revealRecord?: boolean;
   revealRecordLate?: boolean;
-  /** The Ask section: a question about the pub sits with its history. */
-  ask?: React.ReactNode;
 }) {
   // The distinct, provenance-stamped claim list for the inspected venue.
   // Editorial Sourced claims and contributor/anecdote drops stay separate.
@@ -137,13 +135,7 @@ export default function VenueStoryTab({
   }, [tab, venue.id, heritageFacts]);
 
   return (
-    <div
-      role="tabpanel"
-      id="venuePanel-story"
-      aria-labelledby="venueTab-story"
-      className="venueTabPanel"
-      hidden={tab !== "story"}
-    >
+    <>
       <VisitReportPanel
         venueId={venue.id}
         venueName={venue.name}
@@ -249,7 +241,7 @@ export default function VenueStoryTab({
         </div>
       ) : null}
 
-      {ask}
+      <VenueAskSection venue={venue} />
 
       {/* Place stories / Around here (Wave D) — user-facing copy uses
           "Place stories", never internal corridor jargon. */}
@@ -338,6 +330,6 @@ export default function VenueStoryTab({
           </div>
         ))}
       </div>
-    </div>
+    </>
   );
 }
