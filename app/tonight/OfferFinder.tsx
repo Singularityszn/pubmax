@@ -11,6 +11,7 @@ import { haversineKm } from "@/lib/haversine";
 import { publishedOffers } from "@/lib/publishedOffers";
 import { dayDealsForVisit, offerDays, offerDayName, slotsForVisit, type PubOffer } from "@/lib/operatorOffers";
 import { TONIGHT_NEAR_KM } from "@/lib/tonightDestination";
+import CommunityOffers from "./CommunityOffers";
 import type { TonightDestination } from "./useTonightDestinationIntent";
 
 const areas = [...new Set(publishedOffers.map((pub) => pub.area))].sort();
@@ -79,7 +80,7 @@ export default function OfferFinder({ now: base, destination }: { now: number; d
     </div>
     <p className="pubOfferNote">Check holiday hours before you go.</p>
     {invalid ? <p role="status">This selection is no longer available. Choose a new {invalidArea ? "area" : invalidDay ? "day" : "time"}.</p>
-      : !windows.length && !weekly.length ? <p role="status">No listed happy hours match. Try another day, time or area.</p> : null}
+      : area === "all" && !windows.length && !weekly.length ? <p role="status">No listed happy hours match. Try another day, time or area.</p> : null}
     <ul className="pubOfferGrid">
       {windows.map((slot) => {
         const pub = slot.pub;
@@ -89,6 +90,8 @@ export default function OfferFinder({ now: base, destination }: { now: number; d
         </li>;
       })}
     </ul>
+    {!invalid && <CommunityOffers area={area} destination={destination} date={date} time={time} now={now}
+      listed={windows.length + weekly.length > 0} />}
     {weekly.length ? <>
       <h4>Offers without confirmed hours</h4>
       <ul className="pubOfferGrid">

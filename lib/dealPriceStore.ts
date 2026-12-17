@@ -13,6 +13,7 @@ export type OwnedDealPrice = DealPrice & { hidden: boolean };
 type Stored = DealPrice & { actor: string; hidden: boolean; reviewedAt: string | null; revision: string };
 type Store = {
   submit(input: Write): Promise<{ deal: DealPrice; hidden: boolean }>;
+  recentForDay(date: string, now: number): Promise<DealPrice[]>;
   read(venueId: string): Promise<DealPrice[]>;
   listForAccount(accountId: string, limit: number): Promise<OwnedDealPrice[]>;
   report(id: string, actor: string): Promise<boolean>;
@@ -54,7 +55,21 @@ function ownedBy(venueId: string, actor: unknown, accountId: string): boolean {
   return Boolean(authority && authority === actor);
 }
 
+const reportLifetime = 30 * 86_400_000;
+
+function visitDays(date: string) {
+  const day = new Date(date).getUTCDay();
+  return [day, (day + 6) % 7];
+}
+
 const memoryDealPriceStore: Store = {
+  async recentForDay(date, now) {
+    const days = visitDays(date);
+    return [...memoryRows.values()].filter((row) => !row.hidden
+      && Date.parse(row.reportedAt) >= now - reportLifetime && Date.parse(row.reportedAt) <= now
+      && (!row.endDate || row.endDate >= date) && row.schedule.days.some((day) => days.includes(day)))
+      .map(publicDeal);
+  },
   async submit(input) {
     const keys = await submissionKeys(input);
     const matches = keys.filter((candidate) => memoryRows.has(keyOf(candidate)));
@@ -117,6 +132,22 @@ function fromRow(row: Record<string, unknown>): DealPrice {
 }
 
 const durableDealPriceStore: Store = {
+  async recentForDay(date, now) {
+    const rows: DealPrice[] = [];
+    for (let offset = 0; offset <= MAX_DEAL_ROWS; offset += PAGE_SIZE) {
+      const { data, error } = await admin().from("deal_prices")
+        .select("id,venue_id,drink_category,drink,measure,measure_label,price_pennies,days,starts_at,ends_at,end_date,conditions,submitted_at")
+        .eq("hidden", false).overlaps("days", visitDays(date))
+        .gte("submitted_at", new Date(now - reportLifetime).toISOString())
+        .lte("submitted_at", new Date(now).toISOString())
+        .or("end_date.is.null,end_date.gte." + date)
+        .order("id").range(offset, offset + PAGE_SIZE - 1);
+      if (error || !data || rows.length + data.length > MAX_DEAL_ROWS) throw new Error("Could not load local deals.");
+      rows.push(...data.map(fromRow));
+      if (data.length < PAGE_SIZE) break;
+    }
+    return rows;
+  },
   async submit(input) {
     const keys = await submissionKeys(input);
     const schedule = keys[0].schedule;
