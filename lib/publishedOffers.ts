@@ -236,7 +236,6 @@ const operatorSchedules: PubOffer[] = [
     windows: [],
     dayDeals: [{days: [1]}],
     exceptions: {
-      "2026-12-28": [],
     },
   },
   {
@@ -291,7 +290,7 @@ const operatorSchedules: PubOffer[] = [
       {days: [1], title: "A drink or pudding with a main", terms: "Mondays from 17:00. Buy a burger, main or salad. Choose a pint of Cruzcampo, 175ml house wine, a soft drink or a pudding at no extra cost."},
       {days: [2], title: "Three tapas and a drink for £13.95", terms: "Tuesdays from 17:00. Choose a glass of wine, a pint of Cruzcampo or a soft drink."},
     ],
-    exceptions: {"2026-12-25": [], "2026-12-26": [], "2026-12-31": [{days: [4], start: "17:00", end: "22:00"}], "2027-01-01": [{days: [5], start: "17:00", end: "21:00"}]},
+    exceptions: {"2026-12-31": [{days: [4], start: "17:00", end: "22:00"}], "2027-01-01": [{days: [5], start: "17:00", end: "21:00"}]},
   },
   {
     venueId: "venue-uk-w316387725",
