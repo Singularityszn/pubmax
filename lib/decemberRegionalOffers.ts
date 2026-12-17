@@ -1,6 +1,12 @@
 import { holidays } from "@/lib/decemberOffers";
 import type { PubOffer } from "@/lib/operatorOffers";
 
+const rondoCocktails = {
+  dealId: "club",
+  title: "Two of the same cocktail for £13.25",
+  terms: "Both cocktails must be the same. Every day from 5pm until closing.",
+};
+
 export const decemberRegionalOffers: PubOffer[] = [
   {
     venueId: "venue-uk-w814322029",
@@ -456,6 +462,45 @@ export const decemberRegionalOffers: PubOffer[] = [
     title: "£3.95 pints of Carling, Coors and Doom Bar",
     terms: "A pint of Thatcher’s cider also costs £3.95. A glass of house wine costs £3.75.",
     windows: [{ days: [1, 2, 3, 4, 5], start: "14:00", end: "19:00" }],
+    exceptions: holidays,
+  },
+  {
+    venueId: "venue-bhm-17k7rtw",
+    name: "The Newhall Street Tavern Shuffleboard Club",
+    address: "106-110 Edmund Street, Birmingham, B3 2ES",
+    area: "Birmingham",
+    town: "Birmingham",
+    lat: 52.4816186,
+    lng: -1.9020126,
+    checkedAt: "2026-12-16T05:37:22.875Z",
+    source: "https://newhallstreettavern.co.uk/wp-content/uploads/NHST-Main-menu-26.pdf",
+    title: "£5 pints and £6 cocktails for hospitality workers",
+    terms: "Hospitality workers only on Mondays. The offer includes free shuffleboard and 50% off selected pizzas. A discretionary 10% service charge applies to dining bills.",
+    windows: [],
+    dayDeals: [{ days: [1] }],
+    exceptions: holidays,
+  },
+  {
+    venueId: "venue-uk-w1017586328",
+    name: "Rondo Lounge",
+    address: "20 The Square Retford DN22 6DQ",
+    area: "Retford",
+    town: "Retford",
+    lat: 53.3227205,
+    lng: -0.9439376,
+    checkedAt: "2026-12-16T15:28:54.973Z",
+    source: "https://thelounges.co.uk/rondo",
+    title: "Free drink or pudding with a Monday meal",
+    terms: "Order a burger, main or salad from 5pm on Monday. Choose a 175ml glass of house wine, a pint of Cruzcampo, a soft drink or a pudding.",
+    windows: [
+      { days: [1], start: "17:00", end: "22:00", dealId: "meal" },
+      {
+        days: [2], start: "17:00", end: "22:00", dealId: "tapas", title: "Three tapas and a drink for £13.95",
+        terms: "Tuesdays from 5pm. Choose a glass of wine, a pint of Cruzcampo or a soft drink with three tapas.",
+      },
+      { days: [0, 1, 2, 3, 4], start: "17:00", end: "22:00", ...rondoCocktails },
+      { days: [5, 6], start: "17:00", end: "23:00", ...rondoCocktails },
+    ],
     exceptions: holidays,
   },
 ];
