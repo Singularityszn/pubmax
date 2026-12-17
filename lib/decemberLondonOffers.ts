@@ -193,4 +193,18 @@ export const decemberLondonOffers: PubOffer[] = [
     // 24–25 December and the special New Year's Eve and New Year's Day service.
     exceptions: holidays,
   },
+  {
+    venueId: "venue-375qff",
+    name: "The Victoria",
+    area: "Tottenham", town: "London",
+    address: "34 Scotland Green, London N17 9TT",
+    lat: 51.5967792, lng: -0.0672633,
+    checkedAt: "2026-12-17T17:37:23.255Z",
+    source: "https://www.thevictoriatottenham.com/whats-on",
+    title: "£4 selected pints and house spirits",
+    terms: "Ask which drinks qualify. The pub hosts Spurs supporters during home games.",
+    // The pub advertises weekdays but closes on Mondays and Tuesdays except for events.
+    windows: [{ days: [3, 4, 5], start: "16:00", end: "19:00" }],
+    exceptions: holidays,
+  },
 ];
