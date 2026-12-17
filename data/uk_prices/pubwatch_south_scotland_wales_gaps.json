@@ -1,12 +1,12 @@
 {
   "source": "PubWatch UK",
   "sourceId": "pubwatch-uk",
-  "readAt": "2026-12-17T04:18:12.332Z",
+  "readAt": "2026-12-17T05:50:10.303Z",
   "counts": {
-    "pagesRead": 290,
-    "pricedPages": 54,
+    "pagesRead": 292,
+    "pricedPages": 55,
     "droppedUnnamed": 0,
-    "rows": 196
+    "rows": 198
   },
   "rows": [
     {
@@ -1869,6 +1869,26 @@
       "drinkSubtype": "wine-white",
       "servingSize": "175ml",
       "priceGbp": 6.7,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w783097664",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/glasgow--the-torrance-inn--w783097664",
+      "category": "wine",
+      "drinkLabel": "Merlot (Chile)",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 3.1,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w783097664",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/glasgow--the-torrance-inn--w783097664",
+      "category": "wine",
+      "drinkLabel": "Sauvignon Blanc (Chile)",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 3.1,
       "observedAt": "2026-12-15"
     }
   ]

@@ -1,12 +1,12 @@
 {
   "source": "PubWatch UK",
   "sourceId": "pubwatch-uk",
-  "readAt": "2026-12-17T04:18:24.457Z",
+  "readAt": "2026-12-17T05:55:53.786Z",
   "counts": {
-    "pagesRead": 2094,
-    "pricedPages": 255,
+    "pagesRead": 2105,
+    "pricedPages": 262,
     "droppedUnnamed": 0,
-    "rows": 788
+    "rows": 802
   },
   "rows": [
     {
@@ -7549,6 +7549,146 @@
       "servingSize": "175ml",
       "priceGbp": 3.5,
       "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n882322400",
+      "sourceUrl": "https://pubwatchuk.co.uk/east-midlands/venue/rural-grantham--the-hare-and-hounds--n882322400",
+      "category": "wine",
+      "drinkLabel": "Balance Chenin Blanc",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 5.8,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n882322400",
+      "sourceUrl": "https://pubwatchuk.co.uk/east-midlands/venue/rural-grantham--the-hare-and-hounds--n882322400",
+      "category": "wine",
+      "drinkLabel": "Mountain Range Merlot",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 6.2,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w106552278",
+      "sourceUrl": "https://pubwatchuk.co.uk/west-midlands/venue/birmingham--the-highbury--w106552278",
+      "category": "wine",
+      "drinkLabel": "Pico Claro Merlot (Chile)",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 4.7,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w106552278",
+      "sourceUrl": "https://pubwatchuk.co.uk/west-midlands/venue/birmingham--the-highbury--w106552278",
+      "category": "wine",
+      "drinkLabel": "Pico Claro Sauvignon Blanc (Chile)",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 5.15,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w158090468",
+      "sourceUrl": "https://pubwatchuk.co.uk/yorkshire/venue/rural-yorkshire--the-bruce-arms--w158090468",
+      "category": "wine",
+      "drinkLabel": "Pouilly-Fuissé (Gilles Morat, 2021)",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 13,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w158090468",
+      "sourceUrl": "https://pubwatchuk.co.uk/yorkshire/venue/rural-yorkshire--the-bruce-arms--w158090468",
+      "category": "wine",
+      "drinkLabel": "Rioja Gran Reserva (Cerro Añon, 2018)",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 10,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w231691861",
+      "sourceUrl": "https://pubwatchuk.co.uk/north-west/venue/rural-high-peak--old-hall-inn--w231691861",
+      "category": "wine",
+      "drinkLabel": "Adobe Reserva Merlot",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 4.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w231691861",
+      "sourceUrl": "https://pubwatchuk.co.uk/north-west/venue/rural-high-peak--old-hall-inn--w231691861",
+      "category": "wine",
+      "drinkLabel": "Domaine de Vedilhan Sauvignon Blanc",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 4.4,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w286973836",
+      "sourceUrl": "https://pubwatchuk.co.uk/north-west/venue/rural-askham--the-punchbowl-inn--w286973836",
+      "category": "wine",
+      "drinkLabel": "MWC Pinot Noir",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 7.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w286973836",
+      "sourceUrl": "https://pubwatchuk.co.uk/north-west/venue/rural-askham--the-punchbowl-inn--w286973836",
+      "category": "wine",
+      "drinkLabel": "Zana Pinot Grigio",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 5.55,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w333917139",
+      "sourceUrl": "https://pubwatchuk.co.uk/yorkshire/venue/huddersfield--the-yorkshire-rose--w333917139",
+      "category": "wine",
+      "drinkLabel": "Red Wine",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 5.25,
+      "observedAt": "2026-08-05"
+    },
+    {
+      "venueId": "venue-uk-w333917139",
+      "sourceUrl": "https://pubwatchuk.co.uk/yorkshire/venue/huddersfield--the-yorkshire-rose--w333917139",
+      "category": "wine",
+      "drinkLabel": "White Wine",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 5.25,
+      "observedAt": "2026-08-05"
+    },
+    {
+      "venueId": "venue-uk-w95387086",
+      "sourceUrl": "https://pubwatchuk.co.uk/yorkshire/venue/sheffield--the-howard--w95387086",
+      "category": "wine",
+      "drinkLabel": "Red Wine",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 5.25,
+      "observedAt": "2026-08-05"
+    },
+    {
+      "venueId": "venue-uk-w95387086",
+      "sourceUrl": "https://pubwatchuk.co.uk/yorkshire/venue/sheffield--the-howard--w95387086",
+      "category": "wine",
+      "drinkLabel": "White Wine",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 5.25,
+      "observedAt": "2026-08-05"
     }
   ]
 }
