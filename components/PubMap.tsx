@@ -10,7 +10,7 @@ import { useMapPinVenues } from "@/components/map/pubmap/useMapPinVenues";
 import { useMapSearchView } from "@/components/map/pubmap/useMapSearchView";
 import { useDrinkBudgetFilters } from "@/components/map/pubmap/useDrinkBudgetFilters";
 import { useSearchViewFilters } from "@/components/map/pubmap/useSearchViewFilters";
-
+import { loadMapCanvas } from "@/components/map/loadMapCanvas";
 import { warmMapEngine } from "@/lib/mapEngineWarm";
 import { resetMapRefinements } from "@/lib/mapFilterReset";
 import { mapDrinkCoverage } from "@/lib/drinkCoverage";
@@ -121,7 +121,7 @@ const SiteNav = dynamic(() => import("@/components/nav/SiteNav"), {
 // canvas's own fallback uses, for one reason: it is the same card.
 const MAP_SHELL_FALLBACK_VENUE_COUNT = 6;
 function loadPubMapCanvas() {
-  return dynamic(() => import("@/components/map/mapCanvasEntry"), {
+  return dynamic(loadMapCanvas, {
     ssr: false,
     loading: () => (
       <div
