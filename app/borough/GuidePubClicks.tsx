@@ -8,10 +8,12 @@ export default function GuidePubClicks() {
   useEffect(() => {
     function record(event: MouseEvent) {
       if (!(event.target instanceof Element)) return;
-      const link = event.target.closest<HTMLAnchorElement>('.boroughPage a[href^="/map?"], :is(.boroughPage, .guidesNights) a[href^="/pubs/"]');
-      if (!link) return;
+      const link = event.target.closest<HTMLAnchorElement>('a[href^="/map?"], a[href^="/pubs/"]');
+      if (!link?.closest(".boroughPage, .guidesNights, [data-pub-guide]")) return;
       const url = new URL(link.href);
-      if (/^\/pubs\/[^/]+$/.test(url.pathname) || (url.pathname === "/map" && url.searchParams.get("sel"))) {
+      // Pint Drop opens the composer for a selected pub. It is a contribution.
+      const selectsPub = url.pathname === "/map" && url.searchParams.get("sel")?.trim() && !url.searchParams.has("log");
+      if (/^\/pubs\/[^/]+$/.test(url.pathname) || selectsPub) {
         trackEvent("guide_pub_clicked");
       }
     }
