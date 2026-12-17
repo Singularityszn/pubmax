@@ -1,12 +1,12 @@
 {
   "source": "PubWatch UK",
   "sourceId": "pubwatch-uk",
-  "readAt": "2026-12-16T03:56:51.897Z",
+  "readAt": "2026-12-17T04:18:12.332Z",
   "counts": {
-    "pagesRead": 248,
-    "pricedPages": 12,
+    "pagesRead": 290,
+    "pricedPages": 54,
     "droppedUnnamed": 0,
-    "rows": 54
+    "rows": 196
   },
   "rows": [
     {
@@ -517,6 +517,1358 @@
       "drinkSubtype": "wine-white",
       "servingSize": "175ml",
       "priceGbp": 6.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n11407542781",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/rural-largs--drouthy-neebors--n11407542781",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 3.59,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n12541517287",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/rural-cumbernauld--the-black-bull--n12541517287",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 4,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n12541517287",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/rural-cumbernauld--the-black-bull--n12541517287",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 4.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n12541517287",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/rural-cumbernauld--the-black-bull--n12541517287",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 4,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n12541517287",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/rural-cumbernauld--the-black-bull--n12541517287",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 4.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n12541517287",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/rural-cumbernauld--the-black-bull--n12541517287",
+      "category": "wine",
+      "drinkLabel": "El Velero Tempranillo Tinto",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 3.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n12541517287",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/rural-cumbernauld--the-black-bull--n12541517287",
+      "category": "wine",
+      "drinkLabel": "El Velero Verdejo Blanco",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 3.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n12699215396",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/edinburgh--nor-loft--n12699215396",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 6.75,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n12699215396",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/edinburgh--nor-loft--n12699215396",
+      "category": "wine",
+      "drinkLabel": "Grand Tokaj Furmint (Hungary)",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 9,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n12699215396",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/edinburgh--nor-loft--n12699215396",
+      "category": "wine",
+      "drinkLabel": "Terre Forti Sangiovese (Italy)",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 9,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n1314114332",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/rural-westhill--broadstraik-inn--n1314114332",
+      "category": "wine",
+      "drinkLabel": "Talevera Blanco (Valdepeñas, Spain)",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 6.8,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n1314114332",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/rural-westhill--broadstraik-inn--n1314114332",
+      "category": "wine",
+      "drinkLabel": "Talevera Tempranillo-Garnacha (Valdepeñas, Spain)",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 6.8,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n13625307121",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/rural-laurieston--tam-bain--n13625307121",
+      "category": "wine",
+      "drinkLabel": "Durbanville Hills Chenin Blanc",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 4.55,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n13625307121",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/rural-laurieston--tam-bain--n13625307121",
+      "category": "wine",
+      "drinkLabel": "Durbanville Hills Merlot",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 4.55,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n1543455399",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/rural-glasgow--delmonicas--n1543455399",
+      "category": "wine",
+      "drinkLabel": "Berri Estates Chardonnay",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 6.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n1543455399",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/rural-glasgow--delmonicas--n1543455399",
+      "category": "wine",
+      "drinkLabel": "Berri Estates Shiraz",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 6.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n1557683657",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/edinburgh--oz-bar--n1557683657",
+      "category": "wine",
+      "drinkLabel": "Ayrum Tempranillo Garnacha",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 6.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n1557683657",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/edinburgh--oz-bar--n1557683657",
+      "category": "wine",
+      "drinkLabel": "Ayrum Verdejo Blanco",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 6.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n1641628235",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/rural-prestonpans--seaglass-inn--n1641628235",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 4.6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n1641628235",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/rural-prestonpans--seaglass-inn--n1641628235",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 5.6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n1641628235",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/rural-prestonpans--seaglass-inn--n1641628235",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 4.35,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n1641628235",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/rural-prestonpans--seaglass-inn--n1641628235",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 5.95,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n1641628235",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/rural-prestonpans--seaglass-inn--n1641628235",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 5.25,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n1647192752",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/rural-north-berwick--the-law--n1647192752",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 5.9,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n1647192752",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/rural-north-berwick--the-law--n1647192752",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 6.2,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n1647192752",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/rural-north-berwick--the-law--n1647192752",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 5.4,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n1647192752",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/rural-north-berwick--the-law--n1647192752",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 6.85,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n1647192752",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/rural-north-berwick--the-law--n1647192752",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 5.95,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n1647192752",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/rural-north-berwick--the-law--n1647192752",
+      "category": "wine",
+      "drinkLabel": "Fonte do Nico Vinho Branco (PRT)",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 4.35,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n1647192752",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/rural-north-berwick--the-law--n1647192752",
+      "category": "wine",
+      "drinkLabel": "Fonte do Nico Vinho Tinto (PRT)",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 4.35,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n1801771243",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/rural-kinross--kirklands--n1801771243",
+      "category": "wine",
+      "drinkLabel": "Conde Villar Vinho Verde Branco",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 4,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n1801771243",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/rural-kinross--kirklands--n1801771243",
+      "category": "wine",
+      "drinkLabel": "Solarena Barrel Aged Tempranillo",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 4.2,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n192346997",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/rural-linlithgow--cafe-bar-1807--n192346997",
+      "category": "wine",
+      "drinkLabel": "Cuvee du Roy Gascogne Sec (France)",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 5.95,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n192346997",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/rural-linlithgow--cafe-bar-1807--n192346997",
+      "category": "wine",
+      "drinkLabel": "Pleno Tempranillo (Navarra, Spain)",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 5.95,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n192356258",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/rural-scotland--star-garter--n192356258",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 4.3,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n192356258",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/rural-scotland--star-garter--n192356258",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 4.9,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n192356258",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/rural-scotland--star-garter--n192356258",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 4.3,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n192356258",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/rural-scotland--star-garter--n192356258",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 4.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n192356258",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/rural-scotland--star-garter--n192356258",
+      "category": "wine",
+      "drinkLabel": "Domaine Boyar 'Deer Point' Merlot",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 3.1,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n192356258",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/rural-scotland--star-garter--n192356258",
+      "category": "wine",
+      "drinkLabel": "Lobo Loco Macabeo VDT",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 3,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n1951378276",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/edinburgh--red-squirrel--n1951378276",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 7.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n1951378276",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/edinburgh--red-squirrel--n1951378276",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 5.95,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n1951378276",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/edinburgh--red-squirrel--n1951378276",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 6.75,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n1951378276",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/edinburgh--red-squirrel--n1951378276",
+      "category": "beer",
+      "drinkLabel": "Stout",
+      "servingSize": "Pint",
+      "priceGbp": 6.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n1951378276",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/edinburgh--red-squirrel--n1951378276",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 5.95,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n1951378276",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/edinburgh--red-squirrel--n1951378276",
+      "category": "wine",
+      "drinkLabel": "Le Ruse Chardonnay",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 4.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n1951378276",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/edinburgh--red-squirrel--n1951378276",
+      "category": "wine",
+      "drinkLabel": "Velt Range Shiraz",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 4.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n1951385562",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/rural-edinburgh--the-voyage-of-buck--n1951385562",
+      "category": "wine",
+      "drinkLabel": "2024 Big Red Cabernet Sauvignon, Chile",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n1951385562",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/rural-edinburgh--the-voyage-of-buck--n1951385562",
+      "category": "wine",
+      "drinkLabel": "2024 Big White Sauvignon Blanc, Chile",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n2114384788",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/edinburgh--boston-bar--n2114384788",
+      "category": "wine",
+      "drinkLabel": "Almorano Pinot Grigio",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 6.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n2114384788",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/edinburgh--boston-bar--n2114384788",
+      "category": "wine",
+      "drinkLabel": "Señora Rosa Merlot",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 6.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n2126282232",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/edinburgh--indigo-yard--n2126282232",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 5.9,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n2126282232",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/edinburgh--indigo-yard--n2126282232",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 6.95,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n2126282232",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/edinburgh--indigo-yard--n2126282232",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 6.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n2126282232",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/edinburgh--indigo-yard--n2126282232",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 7,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n2126282232",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/edinburgh--indigo-yard--n2126282232",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 6.25,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n2126282232",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/edinburgh--indigo-yard--n2126282232",
+      "category": "wine",
+      "drinkLabel": "Villa Real Blanco Macabeo 2024",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 8,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n2126282232",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/edinburgh--indigo-yard--n2126282232",
+      "category": "wine",
+      "drinkLabel": "Villa Real Tempranillo/Syrah 2024",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 9.25,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n2338722991",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/edinburgh--maggie-dickson-s--n2338722991",
+      "category": "wine",
+      "drinkLabel": "Ayrum Tempranillo Garnacha",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 6.75,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n2338722991",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/edinburgh--maggie-dickson-s--n2338722991",
+      "category": "wine",
+      "drinkLabel": "Ayrum Verdejo Blanco",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 6.75,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n2341263251",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/edinburgh--the-boston-bar--n2341263251",
+      "category": "wine",
+      "drinkLabel": "Almorano Pinot Grigio (Old Town)",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 6.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n2341263251",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/edinburgh--the-boston-bar--n2341263251",
+      "category": "wine",
+      "drinkLabel": "Señora Rosa Merlot (Old Town)",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 6.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n245046096",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/rural-scotland--the-original-rosslyn-inn--n245046096",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 5.75,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n245046096",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/rural-scotland--the-original-rosslyn-inn--n245046096",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 6.95,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n245046096",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/rural-scotland--the-original-rosslyn-inn--n245046096",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 5.75,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n245046096",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/rural-scotland--the-original-rosslyn-inn--n245046096",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 6.85,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n245046096",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/rural-scotland--the-original-rosslyn-inn--n245046096",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 6.6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n245046096",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/rural-scotland--the-original-rosslyn-inn--n245046096",
+      "category": "wine",
+      "drinkLabel": "Pinot Grigio",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 6.35,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n245046096",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/rural-scotland--the-original-rosslyn-inn--n245046096",
+      "category": "wine",
+      "drinkLabel": "Sangiovese",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 6.35,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n280207087",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/glasgow--republic-bier-halle--n280207087",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 5.35,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n280207087",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/glasgow--republic-bier-halle--n280207087",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 6.55,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n280207087",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/glasgow--republic-bier-halle--n280207087",
+      "category": "beer",
+      "drinkLabel": "Stout",
+      "servingSize": "Pint",
+      "priceGbp": 5.85,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n280207087",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/glasgow--republic-bier-halle--n280207087",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 6.65,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n280207087",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/glasgow--republic-bier-halle--n280207087",
+      "category": "wine",
+      "drinkLabel": "Sauvignon Blanc, Chile",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 6.4,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n280207087",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/glasgow--republic-bier-halle--n280207087",
+      "category": "wine",
+      "drinkLabel": "Tempranillo, Spain",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 6.4,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n2935944225",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/edinburgh--the-canny-man-s--n2935944225",
+      "category": "wine",
+      "drinkLabel": "Castelbello Bianco (Trebbiano blend), Italy",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n2935944225",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/edinburgh--the-canny-man-s--n2935944225",
+      "category": "wine",
+      "drinkLabel": "Castelbello Rosso (Sangiovese/Merlot blend), Italy",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n366191034",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/edinburgh--56-north--n366191034",
+      "category": "wine",
+      "drinkLabel": "Corte Vigna Merlot",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 6.95,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n366191034",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/edinburgh--56-north--n366191034",
+      "category": "wine",
+      "drinkLabel": "Cullinan View Chenin Blanc",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 6.95,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n368877716",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/edinburgh--montpeliers--n368877716",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 5.9,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n368877716",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/edinburgh--montpeliers--n368877716",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 6.9,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n368877716",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/edinburgh--montpeliers--n368877716",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 6.25,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n368877716",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/edinburgh--montpeliers--n368877716",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 6.75,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n368877716",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/edinburgh--montpeliers--n368877716",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 6.25,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n368877716",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/edinburgh--montpeliers--n368877716",
+      "category": "wine",
+      "drinkLabel": "Villa Real Blanco Macabeo 2024",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 8,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n368877716",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/edinburgh--montpeliers--n368877716",
+      "category": "wine",
+      "drinkLabel": "Villa Real Tempranillo/Syrah 2024",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 9.25,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n370954188",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/rural-scotland--applecross-inn--n370954188",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n370954188",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/rural-scotland--applecross-inn--n370954188",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 6.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n370954188",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/rural-scotland--applecross-inn--n370954188",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n370954188",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/rural-scotland--applecross-inn--n370954188",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n370954188",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/rural-scotland--applecross-inn--n370954188",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 4.8,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n370954188",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/rural-scotland--applecross-inn--n370954188",
+      "category": "wine",
+      "drinkLabel": "Cabernet Sauvignon, Vignoble du Sud, France",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 4.7,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n370954188",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/rural-scotland--applecross-inn--n370954188",
+      "category": "wine",
+      "drinkLabel": "Sauvignon Blanc, Los Gansos, Chile",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 4.7,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n4151466515",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/rural-carrbridge--cairn-hotel--n4151466515",
+      "category": "wine",
+      "drinkLabel": "Chardonnay (Wildwood 2016, California)",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 3.3,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n4151466515",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/rural-carrbridge--cairn-hotel--n4151466515",
+      "category": "wine",
+      "drinkLabel": "Merlot (Berri Estates 2022, South Eastern Australia)",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 3.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n437381251",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/glasgow--brel--n437381251",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 6.6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n437381251",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/glasgow--brel--n437381251",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 6.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n437381251",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/glasgow--brel--n437381251",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 7.6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n437381251",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/glasgow--brel--n437381251",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 6.6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n437381251",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/glasgow--brel--n437381251",
+      "category": "wine",
+      "drinkLabel": "Le Ruse Merlot",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 7.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n437381251",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/glasgow--brel--n437381251",
+      "category": "wine",
+      "drinkLabel": "Perinitza Pinot Grigio",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 7.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n483045947",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/edinburgh--three-sisters--n483045947",
+      "category": "wine",
+      "drinkLabel": "Ayrum Tempranillo Garnacha (Castilla, Spain)",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 6.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n483045947",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/edinburgh--three-sisters--n483045947",
+      "category": "wine",
+      "drinkLabel": "Ayrum Verdejo Blanco (Castilla, Spain)",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 6.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n511213047",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/edinburgh--the-malt-shovel--n511213047",
+      "category": "wine",
+      "drinkLabel": "Chenin Blanc, Mount Rozier (South Africa)",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 7.1,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n511213047",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/edinburgh--the-malt-shovel--n511213047",
+      "category": "wine",
+      "drinkLabel": "Douro Tinto, Ribeira Velha (Portugal)",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 7.1,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n514064329",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/edinburgh--st-vincent-bar--n514064329",
+      "category": "wine",
+      "drinkLabel": "Hoose Juice red (Languedoc, France)",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 6.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n514064329",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/edinburgh--st-vincent-bar--n514064329",
+      "category": "wine",
+      "drinkLabel": "Hoose Juice white (Languedoc, France)",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 6.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n5284195126",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/rural-anstruther--dreel-tavern--n5284195126",
+      "category": "wine",
+      "drinkLabel": "Colombard, La Cadence",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 5.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n5284195126",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/rural-anstruther--dreel-tavern--n5284195126",
+      "category": "wine",
+      "drinkLabel": "Vin de France Rouge, Anciens Temps",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n533991869",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/rural-scotland--ballygrant-inn--n533991869",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 3.6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n533991869",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/rural-scotland--ballygrant-inn--n533991869",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 4.2,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n533991869",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/rural-scotland--ballygrant-inn--n533991869",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 3.6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n533991869",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/rural-scotland--ballygrant-inn--n533991869",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 3.95,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n533991869",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/rural-scotland--ballygrant-inn--n533991869",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 3.6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n613616272",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/rural-inverness--platform-8--n613616272",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 3.99,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n6732869203",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/rural-scotland--the-golf-tavern--n6732869203",
+      "category": "wine",
+      "drinkLabel": "Ayrum Tempranillo Garnacha",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 6.75,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n6732869203",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/rural-scotland--the-golf-tavern--n6732869203",
+      "category": "wine",
+      "drinkLabel": "Ayrum Verdejo Blanco",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 6.75,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n7232579028",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/edinburgh--house-of-gods--n7232579028",
+      "category": "wine",
+      "drinkLabel": "Merlot",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 9,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n7232579028",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/edinburgh--house-of-gods--n7232579028",
+      "category": "wine",
+      "drinkLabel": "Pinot Grigio",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 9,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1160901994",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/rural-ardler--the-ardler-tavern--w1160901994",
+      "category": "wine",
+      "drinkLabel": "Bantry Bay Chenin Blanc",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 3.4,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1160901994",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/rural-ardler--the-ardler-tavern--w1160901994",
+      "category": "wine",
+      "drinkLabel": "Languore Sangiovese",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 3.4,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1172836741",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/aberdeen--ivy-lodge--w1172836741",
+      "category": "wine",
+      "drinkLabel": "Hillville Road Merlot (Australia)",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 4.35,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1172836741",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/aberdeen--ivy-lodge--w1172836741",
+      "category": "wine",
+      "drinkLabel": "Lua Nova Vinho Verde (Portugal)",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 4.35,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1487788316",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/rural-cambus--the-inn-at-cambus--w1487788316",
+      "category": "wine",
+      "drinkLabel": "La Doutelle Merlot",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 3.45,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1487788316",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/rural-cambus--the-inn-at-cambus--w1487788316",
+      "category": "wine",
+      "drinkLabel": "Red Rock Verdelho",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 3.25,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w386036195",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/glasgow--the-corona--w386036195",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 4.6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w386036195",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/glasgow--the-corona--w386036195",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w386036195",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/glasgow--the-corona--w386036195",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 4.85,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w386036195",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/glasgow--the-corona--w386036195",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 4.75,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w386036195",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/glasgow--the-corona--w386036195",
+      "category": "beer",
+      "drinkLabel": "Stout",
+      "servingSize": "Pint",
+      "priceGbp": 5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w386036195",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/glasgow--the-corona--w386036195",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 5.6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w386036195",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/glasgow--the-corona--w386036195",
+      "category": "wine",
+      "drinkLabel": "Ozio Sangiovese (Italy)",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 4.35,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w386036195",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/glasgow--the-corona--w386036195",
+      "category": "wine",
+      "drinkLabel": "Somaro Trebbiano (Italy)",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 4.35,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w499035337",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/rural-crossford--adamson-hotel--w499035337",
+      "category": "wine",
+      "drinkLabel": "Panuelo Blanco (Spain)",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w499035337",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/rural-crossford--adamson-hotel--w499035337",
+      "category": "wine",
+      "drinkLabel": "Paunuelo Tinto (Spain)",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w522157211",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/rural-east-kilbride--gardenhall-inn--w522157211",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 3.99,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w522157211",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/rural-east-kilbride--gardenhall-inn--w522157211",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 3.99,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w522157211",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/rural-east-kilbride--gardenhall-inn--w522157211",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 4.29,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w712311200",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/rural-dunoon--the-lorne--w712311200",
+      "category": "wine",
+      "drinkLabel": "La Poderosa Sauvignon Blanc",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 4,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w712311200",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/rural-dunoon--the-lorne--w712311200",
+      "category": "wine",
+      "drinkLabel": "Run Rafa Run (Spanish red, variety not stated)",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 4,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w834212043",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/rural-glasgow--the-cricklewood--w834212043",
+      "category": "wine",
+      "drinkLabel": "Ayrum Tempranillo",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 6.7,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w834212043",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/rural-glasgow--the-cricklewood--w834212043",
+      "category": "wine",
+      "drinkLabel": "Ayrum Verdejo Blanco",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 6.7,
       "observedAt": "2026-12-15"
     }
   ]

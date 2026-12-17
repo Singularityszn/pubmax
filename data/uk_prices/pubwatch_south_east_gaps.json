@@ -1,12 +1,12 @@
 {
   "source": "PubWatch UK",
   "sourceId": "pubwatch-uk",
-  "readAt": "2026-12-16T12:26:41.914Z",
+  "readAt": "2026-12-17T04:18:18.946Z",
   "counts": {
-    "pagesRead": 78,
-    "pricedPages": 30,
+    "pagesRead": 199,
+    "pricedPages": 147,
     "droppedUnnamed": 0,
-    "rows": 132
+    "rows": 527
   },
   "rows": [
     {
@@ -1195,6 +1195,3778 @@
       "drinkLabel": "Cider",
       "servingSize": "Pint",
       "priceGbp": 6.1,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n11010375657",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/southampton--dark-arts-potion-bar--n11010375657",
+      "category": "wine",
+      "drinkLabel": "Chardonnay",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 7.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n11010375657",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/southampton--dark-arts-potion-bar--n11010375657",
+      "category": "wine",
+      "drinkLabel": "Merlot",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 7.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n1123948620",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/brighton--the-hove-kitchen--n1123948620",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 7,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n1123948620",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/brighton--the-hove-kitchen--n1123948620",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 7.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n11884830388",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--goddards-bar-kitchen--n11884830388",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 5.2,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n11884830388",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--goddards-bar-kitchen--n11884830388",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 6.2,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n11884830388",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--goddards-bar-kitchen--n11884830388",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 6.2,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n11884830388",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--goddards-bar-kitchen--n11884830388",
+      "category": "beer",
+      "drinkLabel": "Stout",
+      "servingSize": "Pint",
+      "priceGbp": 6.4,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n11884830388",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--goddards-bar-kitchen--n11884830388",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n1205836910",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/brighton--the-duke-of-wellington--n1205836910",
+      "category": "wine",
+      "drinkLabel": "Durbanville Hills Chenin Blanc",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 5.45,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n1205836910",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/brighton--the-duke-of-wellington--n1205836910",
+      "category": "wine",
+      "drinkLabel": "Durbanville Hills Merlot",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 5.45,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n12197681300",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-basingstoke--plush--n12197681300",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n12197681300",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-basingstoke--plush--n12197681300",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n12197681300",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-basingstoke--plush--n12197681300",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n12215766035",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--njord-cafe-bar--n12215766035",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 5.7,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n12215766035",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--njord-cafe-bar--n12215766035",
+      "category": "wine",
+      "drinkLabel": "Castillo de Borgia Garnacha",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 5.2,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n12215766035",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--njord-cafe-bar--n12215766035",
+      "category": "wine",
+      "drinkLabel": "Le Sentier Blanc",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 5.7,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n1290232429",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-reading--shurlock-inn--n1290232429",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 7.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n1290232429",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-reading--shurlock-inn--n1290232429",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 7.25,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n1290232429",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-reading--shurlock-inn--n1290232429",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 7.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n1290232429",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-reading--shurlock-inn--n1290232429",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 6.4,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n1290232429",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-reading--shurlock-inn--n1290232429",
+      "category": "wine",
+      "drinkLabel": "Grillo, 'Allegri' Casa Vinicole Botter (Puglia, Italy)",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 7.4,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n1290232429",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-reading--shurlock-inn--n1290232429",
+      "category": "wine",
+      "drinkLabel": "Sangiovese, 'Allegri' Casa Botter (Salento, Italy)",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 7.4,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n13674579885",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-farnham--den-97--n13674579885",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 6.25,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n13674579885",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-farnham--den-97--n13674579885",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 7.15,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n13674579885",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-farnham--den-97--n13674579885",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 5.95,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n13674579885",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-farnham--den-97--n13674579885",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 6.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n13674579885",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-farnham--den-97--n13674579885",
+      "category": "wine",
+      "drinkLabel": "Chardonnay",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 8.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n13674579885",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-farnham--den-97--n13674579885",
+      "category": "wine",
+      "drinkLabel": "Malbec",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 8.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n14144950101",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--layfield-s--n14144950101",
+      "category": "wine",
+      "drinkLabel": "Merlot",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n14144950101",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--layfield-s--n14144950101",
+      "category": "wine",
+      "drinkLabel": "Pinot Grigio",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n1478288039",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-aylesbury--the-rising-sun--n1478288039",
+      "category": "wine",
+      "drinkLabel": "Merlot",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 5.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n1478288039",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-aylesbury--the-rising-sun--n1478288039",
+      "category": "wine",
+      "drinkLabel": "Pinot Grigio",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 5.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n15209248",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/brighton--the-better-half--n15209248",
+      "category": "wine",
+      "drinkLabel": "Airen Sauvignon Blanc Castillo Del Moro, Spain",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 6.25,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n15209248",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/brighton--the-better-half--n15209248",
+      "category": "wine",
+      "drinkLabel": "Borsao Garnacha, Spain",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 6.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n15417682",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--the-crown-inn--n15417682",
+      "category": "wine",
+      "drinkLabel": "House Bordeaux Rouge",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 7,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n15417682",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--the-crown-inn--n15417682",
+      "category": "wine",
+      "drinkLabel": "Pinot Gris, Villa Wolf, Germany",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 9,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n16574758",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--the-royal-oak--n16574758",
+      "category": "wine",
+      "drinkLabel": "Tempranillo, Valdemoreda (Spain)",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 4.8,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n16574758",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--the-royal-oak--n16574758",
+      "category": "wine",
+      "drinkLabel": "Valdemoreda Macabeo (Spain)",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 4.8,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n1723009751",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--plume-of-feathers--n1723009751",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 5.85,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n1723009751",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--plume-of-feathers--n1723009751",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 7.05,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n1723009751",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--plume-of-feathers--n1723009751",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 6.55,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n1723009751",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--plume-of-feathers--n1723009751",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 7.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n1723009751",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--plume-of-feathers--n1723009751",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 7.2,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n1723009751",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--plume-of-feathers--n1723009751",
+      "category": "wine",
+      "drinkLabel": "Trebbiano (Villa Rossi Rubicone)",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 5.05,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n1723009751",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--plume-of-feathers--n1723009751",
+      "category": "wine",
+      "drinkLabel": "Valdemoreda Tempranillo",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 5.15,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n1815548851",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--den-42--n1815548851",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 6.25,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n1815548851",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--den-42--n1815548851",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 7.15,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n1815548851",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--den-42--n1815548851",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 5.95,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n1815548851",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--den-42--n1815548851",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 6.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n1815548851",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--den-42--n1815548851",
+      "category": "wine",
+      "drinkLabel": "Chardonnay",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 8.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n1815548851",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--den-42--n1815548851",
+      "category": "wine",
+      "drinkLabel": "Malbec",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 8.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n1815548852",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--the-lord-raglan--n1815548852",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n1815548852",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--the-lord-raglan--n1815548852",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 5.8,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n1815548852",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--the-lord-raglan--n1815548852",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n1815548852",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--the-lord-raglan--n1815548852",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 5.7,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n1815548852",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--the-lord-raglan--n1815548852",
+      "category": "wine",
+      "drinkLabel": "Dry White, Marcel Hubert (FR)",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 6.2,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n1815548852",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--the-lord-raglan--n1815548852",
+      "category": "wine",
+      "drinkLabel": "Rich & Fruity Red, Marcel Hubert (FR)",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 6.2,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n201355978",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-waterlooville--the-spotted-cow--n201355978",
+      "category": "wine",
+      "drinkLabel": "Reserve St Michel Cabernet/Merlot (France)",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 3.75,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n201355978",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-waterlooville--the-spotted-cow--n201355978",
+      "category": "wine",
+      "drinkLabel": "Shoreline Chenin Blanc (South Africa)",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 3.75,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n20942742",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--the-phoenix--n20942742",
+      "category": "wine",
+      "drinkLabel": "Merlot, El Dueto, Chile",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 5.9,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n20942742",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--the-phoenix--n20942742",
+      "category": "wine",
+      "drinkLabel": "Pinot Grigio, Corte Vista, Veneto, Italy",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n2169256861",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-bampton--the-market-tavern--n2169256861",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 6.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n2169256861",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-bampton--the-market-tavern--n2169256861",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 6.3,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n2169256861",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-bampton--the-market-tavern--n2169256861",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 6.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n2169256861",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-bampton--the-market-tavern--n2169256861",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 5.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n278351671",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-romsey--the-old-house-at-home--n278351671",
+      "category": "wine",
+      "drinkLabel": "Chenin Blanc (South Africa)",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 6.55,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n278351671",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-romsey--the-old-house-at-home--n278351671",
+      "category": "wine",
+      "drinkLabel": "Merlot (Cornellana, Chile)",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 7,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n292815921",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--the-waggon-horses--n292815921",
+      "category": "wine",
+      "drinkLabel": "Merlot",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 4.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n292815921",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--the-waggon-horses--n292815921",
+      "category": "wine",
+      "drinkLabel": "Pinot Grigio",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 4.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n29778463",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-chichester--the-fox-goes-free--n29778463",
+      "category": "wine",
+      "drinkLabel": "Casa Copihue Merlot",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 6.1,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n29778463",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-chichester--the-fox-goes-free--n29778463",
+      "category": "wine",
+      "drinkLabel": "Viñas Aymara Sauvignon Blanc",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 6.1,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n300613142",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-beckenham--moon--n300613142",
+      "category": "wine",
+      "drinkLabel": "Echenor Malbec (Central Valley, Chile)",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 7.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n300613142",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-beckenham--moon--n300613142",
+      "category": "wine",
+      "drinkLabel": "Santiago Sauvignon Blanc (Central Valley, Chile)",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 7,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n30584362",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-whitstable--lazy-lobster--n30584362",
+      "category": "wine",
+      "drinkLabel": "Organic + Orgasmic Blanco Xarel-lo NV, Penedès",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 7.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n30584362",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-whitstable--lazy-lobster--n30584362",
+      "category": "wine",
+      "drinkLabel": "Organic + Orgasmic Tinto Tempranillo NV, Penedès",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 7.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n314396579",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/london--the-jolly-coopers--n314396579",
+      "category": "wine",
+      "drinkLabel": "Corte Dei Mori (Vermentino)",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 6.2,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n314396579",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/london--the-jolly-coopers--n314396579",
+      "category": "wine",
+      "drinkLabel": "Monte d'Abruzzo (Montepulciano)",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 6.2,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n3237039526",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--the-black-horse--n3237039526",
+      "category": "wine",
+      "drinkLabel": "Cabernet Franc blend (Lalut Mas Petit)",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 7,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n3237039526",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--the-black-horse--n3237039526",
+      "category": "wine",
+      "drinkLabel": "Pinot Gris (La Lulut Blanc de Noir)",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 7,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n33069368",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-cheriton-alresford--the-hinton-arms--n33069368",
+      "category": "wine",
+      "drinkLabel": "Merlot, Luna Azul",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 5.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n345849941",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-bramley--the-jolly-farmer--n345849941",
+      "category": "wine",
+      "drinkLabel": "Bobal (La Traca, Valencia, Spain)",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 5.3,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n345849941",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-bramley--the-jolly-farmer--n345849941",
+      "category": "wine",
+      "drinkLabel": "Vinho Verde (Arca Nova, Sabrado, Portugal)",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 4.9,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n352847115",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-haywards-heath--coach-and-horses--n352847115",
+      "category": "wine",
+      "drinkLabel": "Pinot Grigio 2020, Italy",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 8,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n352847115",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-haywards-heath--coach-and-horses--n352847115",
+      "category": "wine",
+      "drinkLabel": "Rioja Tempranillo, Spain",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 8,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n3575545893",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/portsmouth--huis--n3575545893",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 6.6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n3575545893",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/portsmouth--huis--n3575545893",
+      "category": "wine",
+      "drinkLabel": "Merlot, La Saurine",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 7,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n3575545893",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/portsmouth--huis--n3575545893",
+      "category": "wine",
+      "drinkLabel": "Sauvignon Blanc, Millberg Cellars",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 7,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n3856118392",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-winchester--greens--n3856118392",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 7.3,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n3856118392",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-winchester--greens--n3856118392",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 6.9,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n3856118392",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-winchester--greens--n3856118392",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 7.2,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n3856118392",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-winchester--greens--n3856118392",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 6.1,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n3856118392",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-winchester--greens--n3856118392",
+      "category": "wine",
+      "drinkLabel": "Crescendo Pinot Grigio",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 7.95,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n3856118392",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-winchester--greens--n3856118392",
+      "category": "wine",
+      "drinkLabel": "Gufetto Montepulciano",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 7.95,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n40755802",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--the-white-hart--n40755802",
+      "category": "wine",
+      "drinkLabel": "Tempranillo, Molino Del Sol (Spain)",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 6.2,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n40755802",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--the-white-hart--n40755802",
+      "category": "wine",
+      "drinkLabel": "Vina Palomeras Blanco (Spain)",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 6.05,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n411613381",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-lymington--the-gun-inn--n411613381",
+      "category": "wine",
+      "drinkLabel": "Ancora Pinot Grigio",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 6.15,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n411613381",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-lymington--the-gun-inn--n411613381",
+      "category": "wine",
+      "drinkLabel": "Arena Negra Merlot",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 6.4,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n423805886",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-henley-on-thames--the-argyll--n423805886",
+      "category": "wine",
+      "drinkLabel": "Dry White (Marcel Hubert, FR)",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 6.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n423805886",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-henley-on-thames--the-argyll--n423805886",
+      "category": "wine",
+      "drinkLabel": "Rich & Fruity Red (Marcel Hubert, FR)",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 6.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n4657135221",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-newport--bargeman-s-rest--n4657135221",
+      "category": "wine",
+      "drinkLabel": "Kraal Bay Shiraz",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 6.1,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n4657135221",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-newport--bargeman-s-rest--n4657135221",
+      "category": "wine",
+      "drinkLabel": "La Riva Catarratto Pinot Grigio",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 5.95,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n4727531247",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-ryde--the-fishbourne-inn--n4727531247",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 5.1,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n4727531247",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-ryde--the-fishbourne-inn--n4727531247",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 6.6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n4727531247",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-ryde--the-fishbourne-inn--n4727531247",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 5.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n4727531247",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-ryde--the-fishbourne-inn--n4727531247",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n4727531247",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-ryde--the-fishbourne-inn--n4727531247",
+      "category": "beer",
+      "drinkLabel": "Stout",
+      "servingSize": "Pint",
+      "priceGbp": 6.1,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n4727531247",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-ryde--the-fishbourne-inn--n4727531247",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 5.2,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n4727531247",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-ryde--the-fishbourne-inn--n4727531247",
+      "category": "wine",
+      "drinkLabel": "Casa Albali Tempranillo (Spain)",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 7,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n4727531247",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-ryde--the-fishbourne-inn--n4727531247",
+      "category": "wine",
+      "drinkLabel": "Casa Albali Verdejo (Spain)",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 7,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n480759438",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-chichester--the-hole-in-the-wall--n480759438",
+      "category": "wine",
+      "drinkLabel": "Dry White, Marcel Hubert (FR)",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 6.2,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n480759438",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-chichester--the-hole-in-the-wall--n480759438",
+      "category": "wine",
+      "drinkLabel": "Rich & Fruity Red, Marcel Hubert (FR)",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 6.2,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n480759441",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-chichester--rapscallions--n480759441",
+      "category": "wine",
+      "drinkLabel": "Cabernet Sauvignon",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 5.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n480759441",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-chichester--rapscallions--n480759441",
+      "category": "wine",
+      "drinkLabel": "Chardonnay",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 5.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n482856832",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-hook--the-red-lion--n482856832",
+      "category": "wine",
+      "drinkLabel": "Merlot (Hillville Road, South East Australia)",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 5.95,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n482856832",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-hook--the-red-lion--n482856832",
+      "category": "wine",
+      "drinkLabel": "Sauvignon Blanc (Valle Antigua, Chile)",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 5.95,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n520632618",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--mason-arms--n520632618",
+      "category": "wine",
+      "drinkLabel": "Éclat de Joie Blanc, Languedoc, France",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 7.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n520632618",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--mason-arms--n520632618",
+      "category": "wine",
+      "drinkLabel": "Tinto, Colinas de Lisboa, Portugal",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 8.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n5349615442",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-woodstock--crown--n5349615442",
+      "category": "wine",
+      "drinkLabel": "Bodegas Artevin 80/20",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 7,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n5349615442",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-woodstock--crown--n5349615442",
+      "category": "wine",
+      "drinkLabel": "Trebbiano",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 6.75,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n5940531722",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-horsham--love-you-bye--n5940531722",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 7,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n5940531722",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-horsham--love-you-bye--n5940531722",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 7.2,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n5940531722",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-horsham--love-you-bye--n5940531722",
+      "category": "wine",
+      "drinkLabel": "Adega Vinho Verde, PT",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 7.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n5940531722",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-horsham--love-you-bye--n5940531722",
+      "category": "wine",
+      "drinkLabel": "Calusari Pinot Noir, RO",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 7.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n603242",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-southampton--robin-hood--n603242",
+      "category": "wine",
+      "drinkLabel": "Roos Estate Chenin Blanc",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 5.85,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n603242",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-southampton--robin-hood--n603242",
+      "category": "wine",
+      "drinkLabel": "Roos Estate Merlot",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 5.85,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n6132271698",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-newport--the-sun--n6132271698",
+      "category": "wine",
+      "drinkLabel": "Merlot (Arena Negra, Valle Central, Chile)",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 4.75,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n6132271698",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-newport--the-sun--n6132271698",
+      "category": "wine",
+      "drinkLabel": "Sauvignon Blanc (Arena Negra, Valle Central, Chile)",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 4.75,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n655436891",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-kings-langley--the-windmill--n655436891",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 5.3,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n655436891",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-kings-langley--the-windmill--n655436891",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n655436891",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-kings-langley--the-windmill--n655436891",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 5.3,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n655436891",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-kings-langley--the-windmill--n655436891",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 5.3,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n655436891",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-kings-langley--the-windmill--n655436891",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 5.8,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n655436891",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-kings-langley--the-windmill--n655436891",
+      "category": "wine",
+      "drinkLabel": "Inzolia Terre Siciliane (Sicilia, Italy)",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n655436891",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-kings-langley--the-windmill--n655436891",
+      "category": "wine",
+      "drinkLabel": "Villa Saint-Jean, Vin de Pays d'Oc (Languedoc, France)",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n73298387",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-london--leicester-arms--n73298387",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 5.8,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n73298387",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-london--leicester-arms--n73298387",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 6.75,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n73298387",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-london--leicester-arms--n73298387",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 6.75,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n73298387",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-london--leicester-arms--n73298387",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 6.75,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n73298387",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-london--leicester-arms--n73298387",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 6.2,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n73298387",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-london--leicester-arms--n73298387",
+      "category": "wine",
+      "drinkLabel": "Valdemoreda Macabeo, Rioja, Spain",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 7.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n73298387",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-london--leicester-arms--n73298387",
+      "category": "wine",
+      "drinkLabel": "Villa Rossi Sangiovese, Rubicone, Emilia-Romagna, Italy",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 7.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n733992383",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--the-fighting-cocks--n733992383",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n733992383",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--the-fighting-cocks--n733992383",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 6.45,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n733992383",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--the-fighting-cocks--n733992383",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 6.85,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n733992383",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--the-fighting-cocks--n733992383",
+      "category": "beer",
+      "drinkLabel": "Stout",
+      "servingSize": "Pint",
+      "priceGbp": 7.1,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n733992383",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--the-fighting-cocks--n733992383",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 6.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n733992383",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--the-fighting-cocks--n733992383",
+      "category": "wine",
+      "drinkLabel": "Macabeo (Valdemoreda, Spain)",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 4.8,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n733992383",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--the-fighting-cocks--n733992383",
+      "category": "wine",
+      "drinkLabel": "Tempranillo (Valdemoreda, Spain)",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 4.8,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n8414616902",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--the-swan--n8414616902",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 4.3,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n8414616902",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--the-swan--n8414616902",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 5.2,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n8414616902",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--the-swan--n8414616902",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 4.6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n8414616902",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--the-swan--n8414616902",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 4.6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n8414616902",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--the-swan--n8414616902",
+      "category": "wine",
+      "drinkLabel": "Euca Hill Chardonnay",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 4.9,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n8414616902",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--the-swan--n8414616902",
+      "category": "wine",
+      "drinkLabel": "Rio Roca Merlot",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 4.9,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n8726287493",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/southampton--seashells--n8726287493",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n8726287493",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/southampton--seashells--n8726287493",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 5.25,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n8726287493",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/southampton--seashells--n8726287493",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 7,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n8726287493",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/southampton--seashells--n8726287493",
+      "category": "beer",
+      "drinkLabel": "Stout",
+      "servingSize": "Pint",
+      "priceGbp": 7,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n8726287493",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/southampton--seashells--n8726287493",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 5.25,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n8726287493",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/southampton--seashells--n8726287493",
+      "category": "wine",
+      "drinkLabel": "Chardonnay (Bushranger, South East Australia)",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 6.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n8726287493",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/southampton--seashells--n8726287493",
+      "category": "wine",
+      "drinkLabel": "Merlot (Caracara Reserve, Valle Central, Chile)",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 6.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n8949753256",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--hidden-tap-botley-brewery-ltd--n8949753256",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w100061247",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-mickleham--the-running-horses--w100061247",
+      "category": "wine",
+      "drinkLabel": "Terre del Noce Pinot Grigio delle Dolomiti",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 7,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w100061247",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-mickleham--the-running-horses--w100061247",
+      "category": "wine",
+      "drinkLabel": "Villa Rossi Sangiovese",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 7,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1026426455",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-hastings--first-in-last-out--w1026426455",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 4.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1026426455",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-hastings--first-in-last-out--w1026426455",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 4.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1026426455",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-hastings--first-in-last-out--w1026426455",
+      "category": "beer",
+      "drinkLabel": "Stout",
+      "servingSize": "Pint",
+      "priceGbp": 4.7,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1026426455",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-hastings--first-in-last-out--w1026426455",
+      "category": "wine",
+      "drinkLabel": "Grande Reserve, Jean Didier 2024 (France)",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 4.8,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1026426455",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-hastings--first-in-last-out--w1026426455",
+      "category": "wine",
+      "drinkLabel": "Tinto, Casa Del Arco 2024 (Spain)",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 4.8,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1037783221",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-eastbourne--the-crown-anchor--w1037783221",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 4.9,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1037783221",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-eastbourne--the-crown-anchor--w1037783221",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 6.2,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1037783221",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-eastbourne--the-crown-anchor--w1037783221",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 5.7,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1037783221",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-eastbourne--the-crown-anchor--w1037783221",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1037783221",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-eastbourne--the-crown-anchor--w1037783221",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 5.8,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1053943065",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-clanfield--the-rising-sun--w1053943065",
+      "category": "wine",
+      "drinkLabel": "Bantry Bay Chenin",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 4.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1053943065",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-clanfield--the-rising-sun--w1053943065",
+      "category": "wine",
+      "drinkLabel": "Viertalo Tempranillo, Garnacha",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 4.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1073124412",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-eastbourne--the-pilot-inn--w1073124412",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 5.9,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1073124412",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-eastbourne--the-pilot-inn--w1073124412",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 7.3,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1073124412",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-eastbourne--the-pilot-inn--w1073124412",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1073124412",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-eastbourne--the-pilot-inn--w1073124412",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 7.2,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1073124412",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-eastbourne--the-pilot-inn--w1073124412",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1073124412",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-eastbourne--the-pilot-inn--w1073124412",
+      "category": "wine",
+      "drinkLabel": "Pinot Grigio",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 5.35,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1073124412",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-eastbourne--the-pilot-inn--w1073124412",
+      "category": "wine",
+      "drinkLabel": "Umbala Shiraz",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 5.35,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1088789401",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--eight-bells--w1088789401",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 5.9,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1088789401",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--eight-bells--w1088789401",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 7.2,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1088789401",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--eight-bells--w1088789401",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 6.4,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1088789401",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--eight-bells--w1088789401",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 5.8,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1088789401",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--eight-bells--w1088789401",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 5.9,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1088789401",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--eight-bells--w1088789401",
+      "category": "wine",
+      "drinkLabel": "Cuvée Jean Paul Sec (Languedoc, fresh/citrus/stone fruit)",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 7.75,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1088789401",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--eight-bells--w1088789401",
+      "category": "wine",
+      "drinkLabel": "Le Sentier Rouge (Languedoc, balanced/summer fruits/spiced)",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 7.75,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1097910243",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/london--the-albert-arms--w1097910243",
+      "category": "wine",
+      "drinkLabel": "Pinot Grigio, Ca' Maritta, Venezie",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 7.45,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1097910243",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/london--the-albert-arms--w1097910243",
+      "category": "wine",
+      "drinkLabel": "Shiraz / Mourvèdre, Sonberg, South Africa",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w112964048",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--brewery-tap--w112964048",
+      "category": "wine",
+      "drinkLabel": "Merlot (Santa Lucia, Chile)",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 5.8,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w112964048",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--brewery-tap--w112964048",
+      "category": "wine",
+      "drinkLabel": "Pinot Grigio (Lucido / Cara Amica, Sicily IGT)",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w113069367",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-winchester--the-plough--w113069367",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 5.6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w113069367",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-winchester--the-plough--w113069367",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 6.6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w113069367",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-winchester--the-plough--w113069367",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 6.2,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w113069367",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-winchester--the-plough--w113069367",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 6.9,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w113069367",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-winchester--the-plough--w113069367",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 6.3,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w113069367",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-winchester--the-plough--w113069367",
+      "category": "wine",
+      "drinkLabel": "Chardonnay (Mountbridge, Riverina, Australia)",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 7.1,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w113069367",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-winchester--the-plough--w113069367",
+      "category": "wine",
+      "drinkLabel": "Pinot Noir (Jean Balmont Premium, Languedoc, France)",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 7,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1157628608",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-dunsfold--the-sun-inn--w1157628608",
+      "category": "wine",
+      "drinkLabel": "Basking Lizards Chardonnay (Australia)",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 3.4,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1157628608",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-dunsfold--the-sun-inn--w1157628608",
+      "category": "wine",
+      "drinkLabel": "Basking Lizards Shiraz (Australia)",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 3.4,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w117953879",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-alresford--the-bush-inn--w117953879",
+      "category": "wine",
+      "drinkLabel": "Terre Forte Bianco (Emilia Romagna, Italy)",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 5.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w117953879",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-alresford--the-bush-inn--w117953879",
+      "category": "wine",
+      "drinkLabel": "Terre Forti Rosso (Emilia Romagna, Italy)",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 5.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1188155024",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-cosgrove--the-navigation-inn--w1188155024",
+      "category": "wine",
+      "drinkLabel": "Bobal, La Copa de, Bodegas Covinas",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 7,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1188155024",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-cosgrove--the-navigation-inn--w1188155024",
+      "category": "wine",
+      "drinkLabel": "Macabeo, La Copa de, Bodegas Covinas",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 7,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1190160354",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-warnham--the-greets-inn--w1190160354",
+      "category": "wine",
+      "drinkLabel": "Réserve St Marc Merlot (VdP d'Oc, France)",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 5.75,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1190160354",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-warnham--the-greets-inn--w1190160354",
+      "category": "wine",
+      "drinkLabel": "Réserve St Marc Sauvignon Blanc (VdP d'Oc, France)",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 5.75,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1208744950",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-rotherfield-peppard--the-red-lion--w1208744950",
+      "category": "wine",
+      "drinkLabel": "Bees Knees Chenin/Viognier",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 7.1,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1208744950",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-rotherfield-peppard--the-red-lion--w1208744950",
+      "category": "wine",
+      "drinkLabel": "The Black Stump Durif/Shiraz",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 7.1,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1218266302",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-eastbourne--the-bohemian--w1218266302",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1218266302",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-eastbourne--the-bohemian--w1218266302",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 7.4,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1218266302",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-eastbourne--the-bohemian--w1218266302",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 6.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1218266302",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-eastbourne--the-bohemian--w1218266302",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 7.6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1218266302",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-eastbourne--the-bohemian--w1218266302",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 6.2,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1218266302",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-eastbourne--the-bohemian--w1218266302",
+      "category": "wine",
+      "drinkLabel": "Catarratto (Ca di Ponti, Sicily)",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 7.25,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1218266302",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-eastbourne--the-bohemian--w1218266302",
+      "category": "wine",
+      "drinkLabel": "Garnacha (Campo di Borja, Spain)",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 7.25,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w122871638",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/london--the-eastbrook--w122871638",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 5.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w122871638",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/london--the-eastbrook--w122871638",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 4.8,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1272117720",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-high-wycombe--grouse-ale--w1272117720",
+      "category": "wine",
+      "drinkLabel": "Merlot, Casa Copihue, Chile",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 6.25,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1272117720",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-high-wycombe--grouse-ale--w1272117720",
+      "category": "wine",
+      "drinkLabel": "Sauvignon Blanc, Viñas Aymara, Chile",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 5.95,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1326196597",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--the-duck-on-the-pond--w1326196597",
+      "category": "wine",
+      "drinkLabel": "Columbard Vermentino, Le Petit Paul Reserve Blanc",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 7.8,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1326196597",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--the-duck-on-the-pond--w1326196597",
+      "category": "wine",
+      "drinkLabel": "Grenache, Cinsault, Merlot (Le Petit Paul Rouge)",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 7.7,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1329447571",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-petersfield--ye-olde-george-inn--w1329447571",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 5.3,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1329447571",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-petersfield--ye-olde-george-inn--w1329447571",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 6.4,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1329447571",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-petersfield--ye-olde-george-inn--w1329447571",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 6.4,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1329447571",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-petersfield--ye-olde-george-inn--w1329447571",
+      "category": "beer",
+      "drinkLabel": "Stout",
+      "servingSize": "Pint",
+      "priceGbp": 6.3,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1329447571",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-petersfield--ye-olde-george-inn--w1329447571",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1329447571",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-petersfield--ye-olde-george-inn--w1329447571",
+      "category": "wine",
+      "drinkLabel": "Merlot (Bellefontaine, Vin de Pays d'Oc, France)",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 6.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1329447571",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-petersfield--ye-olde-george-inn--w1329447571",
+      "category": "wine",
+      "drinkLabel": "Sauvignon Blanc (Sierra Grande, Chile)",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 6.4,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w134747663",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-haslemere--apple-tree--w134747663",
+      "category": "wine",
+      "drinkLabel": "Durbanville Hills Chenin Blanc",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 5.45,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w134747663",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-haslemere--apple-tree--w134747663",
+      "category": "wine",
+      "drinkLabel": "Durbanville Hills Merlot",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 5.45,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1360371224",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-shutford--the-george-dragon--w1360371224",
+      "category": "wine",
+      "drinkLabel": "Anciens Temps Blanc (Colombard, house white)",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 4.2,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1360371224",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-shutford--the-george-dragon--w1360371224",
+      "category": "wine",
+      "drinkLabel": "Anciens Temps Rouge (Carignan, house red)",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 4.2,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w136843841",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-yarmouth--the-wheatsheaf-inn--w136843841",
+      "category": "wine",
+      "drinkLabel": "House Red (Primordial Soup, Western Cape, South Africa)",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 5.65,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w136843841",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-yarmouth--the-wheatsheaf-inn--w136843841",
+      "category": "wine",
+      "drinkLabel": "House White (Primordial Soup, Western Cape, South Africa)",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 5.65,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1385812482",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--the-swan--w1385812482",
+      "category": "wine",
+      "drinkLabel": "Le Havre de Paix Cotes de Gascogne",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 6.55,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1385812482",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--the-swan--w1385812482",
+      "category": "wine",
+      "drinkLabel": "Native Old Vine Carignan",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 7.05,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w146589925",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-horley--the-fox-revived--w146589925",
+      "category": "wine",
+      "drinkLabel": "Macabeo 2025, Molinico Loco, Murcia, Spain",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 4.55,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w146589925",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-horley--the-fox-revived--w146589925",
+      "category": "wine",
+      "drinkLabel": "Merlot/Corvina, Saveroni, Veneto, Italy",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 4.55,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1476422581",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/oxford--the-flowing-well--w1476422581",
+      "category": "wine",
+      "drinkLabel": "Kleindal Chenin Blanc",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 5.4,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1476422581",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/oxford--the-flowing-well--w1476422581",
+      "category": "wine",
+      "drinkLabel": "Rio Roca Merlot",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 5.4,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w150014679",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/brighton--the-long-man--w150014679",
+      "category": "wine",
+      "drinkLabel": "Custom House Tempranillo (Spain)",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 6.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w150014679",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/brighton--the-long-man--w150014679",
+      "category": "wine",
+      "drinkLabel": "Custom House Verdejo (Spain)",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 6.3,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w161702612",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/reading--travellers-rest--w161702612",
+      "category": "wine",
+      "drinkLabel": "Cooper's Select (South Africa)",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 3.75,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w161702612",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/reading--travellers-rest--w161702612",
+      "category": "wine",
+      "drinkLabel": "Cooper's Select (South Africa)",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 3.75,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w164070596",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-tring--the-grand-junction-arms--w164070596",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 6.95,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w164070596",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-tring--the-grand-junction-arms--w164070596",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w164070596",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-tring--the-grand-junction-arms--w164070596",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 7.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w164070596",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-tring--the-grand-junction-arms--w164070596",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 6.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w164070596",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-tring--the-grand-junction-arms--w164070596",
+      "category": "wine",
+      "drinkLabel": "Le Pionnier Colombard, Ugni Blanc",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 5.1,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w169730593",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--rose-by-nicholas-james--w169730593",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 6.35,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w169730593",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--rose-by-nicholas-james--w169730593",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 7.05,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w169730593",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--rose-by-nicholas-james--w169730593",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 6.55,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w169730593",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--rose-by-nicholas-james--w169730593",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 7.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w169730593",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--rose-by-nicholas-james--w169730593",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 7.1,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w169730593",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--rose-by-nicholas-james--w169730593",
+      "category": "wine",
+      "drinkLabel": "Trebbiano (Villa Rossi Rubicone, Emilia-Romagna)",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 5.05,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w169730593",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--rose-by-nicholas-james--w169730593",
+      "category": "wine",
+      "drinkLabel": "Valdemoreda Tempranillo (Spain)",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 5.15,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w176136344",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--the-hogget--w176136344",
+      "category": "wine",
+      "drinkLabel": "Chardonnay",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 3.75,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w176136344",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--the-hogget--w176136344",
+      "category": "wine",
+      "drinkLabel": "House Red Shiraz",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 3.75,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w190653817",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--the-new-forest-inn--w190653817",
+      "category": "wine",
+      "drinkLabel": "Tempranillo, Valdemoreda",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 4.8,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w190653817",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--the-new-forest-inn--w190653817",
+      "category": "wine",
+      "drinkLabel": "Valdemoreda Macabeo",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 4.8,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w196207525",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-milton-keynes--the-carrington-arms--w196207525",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w196207525",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-milton-keynes--the-carrington-arms--w196207525",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w196207525",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-milton-keynes--the-carrington-arms--w196207525",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 6.8,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w196207525",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-milton-keynes--the-carrington-arms--w196207525",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 5.8,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w196207525",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-milton-keynes--the-carrington-arms--w196207525",
+      "category": "wine",
+      "drinkLabel": "Bordeaux, Château Julien (merlot-led blend)",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 5.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w204825506",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-hemel-hempstead--red-lion--w204825506",
+      "category": "wine",
+      "drinkLabel": "Bobal, La Copa de (Bodegas Covinas)",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 7,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w204825506",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-hemel-hempstead--red-lion--w204825506",
+      "category": "wine",
+      "drinkLabel": "Macabeo, La Copa de (Bodegas Covinas)",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 7,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w225203329",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-hurst--the-green-man--w225203329",
+      "category": "wine",
+      "drinkLabel": "Arcano Merlot",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 7.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w225203329",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-hurst--the-green-man--w225203329",
+      "category": "wine",
+      "drinkLabel": "Kleinkloof Chenin Blanc",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 7.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w231423007",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-abbots-langley--the-royal-oak--w231423007",
+      "category": "wine",
+      "drinkLabel": "Dry White (Marcel Hubert, FR)",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 6.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w231423007",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-abbots-langley--the-royal-oak--w231423007",
+      "category": "wine",
+      "drinkLabel": "Rich & Fruity Red (Marcel Hubert, FR)",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 6.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w237286958",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-addlestone--the-victoria--w237286958",
+      "category": "wine",
+      "drinkLabel": "Pecheron Shiraz Mourvedre",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 5.1,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w237286958",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-addlestone--the-victoria--w237286958",
+      "category": "wine",
+      "drinkLabel": "The Rambler Chenin Blanc",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 4.9,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w254758774",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-chiddingfold--winterton-arms--w254758774",
+      "category": "wine",
+      "drinkLabel": "Wild Iris Chenin Blanc '24",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 6.95,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w254758774",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-chiddingfold--winterton-arms--w254758774",
+      "category": "wine",
+      "drinkLabel": "Wild Iris Merlot '24",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 6.95,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w267428348",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-southampton--brushmakers-arms--w267428348",
+      "category": "wine",
+      "drinkLabel": "Mischief Maker Chenin Blanc (South Africa)",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 5.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w267428348",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-southampton--brushmakers-arms--w267428348",
+      "category": "wine",
+      "drinkLabel": "Mischief Maker Shiraz Cinsault (South Africa)",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 5.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w275289115",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-tunbridge-wells--fuggles-beer-cafe--w275289115",
+      "category": "wine",
+      "drinkLabel": "Bianco - Vinicola Serena (Pinot Bianco/Verduzzo/Garganega)",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 6.8,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w275289115",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-tunbridge-wells--fuggles-beer-cafe--w275289115",
+      "category": "wine",
+      "drinkLabel": "Rosso - Vinicola Serena (Sangiovese/Merlot)",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 6.8,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w326938923",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-fleet--esco--w326938923",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 5.1,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w326938923",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-fleet--esco--w326938923",
+      "category": "wine",
+      "drinkLabel": "Merlot",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 4.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w326938923",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-fleet--esco--w326938923",
+      "category": "wine",
+      "drinkLabel": "Pinot Grigio",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 4.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w338312139",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-ashford--the-tickled-trout--w338312139",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 6.15,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w338312139",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-ashford--the-tickled-trout--w338312139",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 6.9,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w338312139",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-ashford--the-tickled-trout--w338312139",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 6.05,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w338312139",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-ashford--the-tickled-trout--w338312139",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 6.85,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w338312139",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-ashford--the-tickled-trout--w338312139",
+      "category": "wine",
+      "drinkLabel": "Cabernet Sauvignon",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 7.95,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w338312139",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-ashford--the-tickled-trout--w338312139",
+      "category": "wine",
+      "drinkLabel": "Chenin Blanc",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 7.95,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w350798216",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-liphook--the-deers-hut--w350798216",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 5.9,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w350798216",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-liphook--the-deers-hut--w350798216",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 7.3,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w350798216",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-liphook--the-deers-hut--w350798216",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 6.4,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w350798216",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-liphook--the-deers-hut--w350798216",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 6.3,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w350798216",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-liphook--the-deers-hut--w350798216",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 6.3,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w350798216",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-liphook--the-deers-hut--w350798216",
+      "category": "wine",
+      "drinkLabel": "Sanvigilio Pinot Grigio",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 5.25,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w350798216",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-liphook--the-deers-hut--w350798216",
+      "category": "wine",
+      "drinkLabel": "The Last Stand Shiraz",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 5.25,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w369856196",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-maidenhead--the-hinds-head--w369856196",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 8,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w369856196",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-maidenhead--the-hinds-head--w369856196",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 8,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w369856196",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-maidenhead--the-hinds-head--w369856196",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 6.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w369856196",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-maidenhead--the-hinds-head--w369856196",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 6.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w369856196",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-maidenhead--the-hinds-head--w369856196",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 6.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w369856196",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-maidenhead--the-hinds-head--w369856196",
+      "category": "wine",
+      "drinkLabel": "Mencía, Salterio, Adegas Galegas, Spain",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 8.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w369856196",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-maidenhead--the-hinds-head--w369856196",
+      "category": "wine",
+      "drinkLabel": "Torrontés, Bodega Colomé Estate, Argentina",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 8,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w373336404",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-pirbright--the-cricketers--w373336404",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 5.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w373336404",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-pirbright--the-cricketers--w373336404",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 6.6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w373336404",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-pirbright--the-cricketers--w373336404",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 6.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w373336404",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-pirbright--the-cricketers--w373336404",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 7.7,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w373336404",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-pirbright--the-cricketers--w373336404",
+      "category": "beer",
+      "drinkLabel": "Stout",
+      "servingSize": "Pint",
+      "priceGbp": 6.4,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w373336404",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-pirbright--the-cricketers--w373336404",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 6.05,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w373336404",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-pirbright--the-cricketers--w373336404",
+      "category": "wine",
+      "drinkLabel": "Macabeo, Familia Castaño, Murcia, Spain (Organic, 2025)",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 7.25,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w373336404",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-pirbright--the-cricketers--w373336404",
+      "category": "wine",
+      "drinkLabel": "Monastrell, Familia Castaño, Murcia, Spain (Organic, 2024)",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 7.75,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w455328743",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-burcot--the-chequers--w455328743",
+      "category": "wine",
+      "drinkLabel": "Pinot Grigio (Mad Mads)",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 8,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w455328743",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-burcot--the-chequers--w455328743",
+      "category": "wine",
+      "drinkLabel": "Pinot Noir (Paparuda)",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 8,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w459581076",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-horsham--the-green-man--w459581076",
+      "category": "wine",
+      "drinkLabel": "Blanc, Les Boules (Vin de France, fruity blend)",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 4.9,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w459581076",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-horsham--the-green-man--w459581076",
+      "category": "wine",
+      "drinkLabel": "Un Petit Rouge, Campuget (Fruity)",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w468144405",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-berkhamsted--the-bull--w468144405",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w468144405",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-berkhamsted--the-bull--w468144405",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 6.4,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w468144405",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-berkhamsted--the-bull--w468144405",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 6.6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w468144405",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-berkhamsted--the-bull--w468144405",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 7,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w468144405",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-berkhamsted--the-bull--w468144405",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 6.1,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w468144405",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-berkhamsted--the-bull--w468144405",
+      "category": "wine",
+      "drinkLabel": "Fonte do Nico Vinho Branco (Portugal)",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 5.4,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w468144405",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-berkhamsted--the-bull--w468144405",
+      "category": "wine",
+      "drinkLabel": "Fonte do Nico Vinho Tinto (Portugal)",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 5.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w482564137",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--inn-for-all-seasons--w482564137",
+      "category": "wine",
+      "drinkLabel": "La Delfina Pinot Grigio",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 5.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w482564137",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--inn-for-all-seasons--w482564137",
+      "category": "wine",
+      "drinkLabel": "Pais de Poetas Merlot",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 5.7,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w489647661",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--the-windmill--w489647661",
+      "category": "wine",
+      "drinkLabel": "Merlot (Berri Estates, South Eastern Australia)",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 6.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w489647661",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--the-windmill--w489647661",
+      "category": "wine",
+      "drinkLabel": "Pinot Grigio (Wicked Lady, California)",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 6.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w490395811",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-uckfield--the-white-hart--w490395811",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w490395811",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-uckfield--the-white-hart--w490395811",
+      "category": "beer",
+      "drinkLabel": "Stout",
+      "servingSize": "Pint",
+      "priceGbp": 5.3,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w490395811",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-uckfield--the-white-hart--w490395811",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 5.2,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w490395811",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-uckfield--the-white-hart--w490395811",
+      "category": "wine",
+      "drinkLabel": "Les Mobiles Voiturette Merlot 2018",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 5.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w490395811",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-uckfield--the-white-hart--w490395811",
+      "category": "wine",
+      "drinkLabel": "Lyngrove Estate Sauvignon Blanc 2018",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 5.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w523401631",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-gomshall--gomshall-mill--w523401631",
+      "category": "wine",
+      "drinkLabel": "Hillville Road Merlot",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 5.95,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w523401631",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-gomshall--gomshall-mill--w523401631",
+      "category": "wine",
+      "drinkLabel": "Valle Antigua Sauvignon Blanc",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 5.95,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w525169089",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-ewhurst-cranleigh--bulls-head--w525169089",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 5.7,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w525169089",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-ewhurst-cranleigh--bulls-head--w525169089",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 6.7,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w525169089",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-ewhurst-cranleigh--bulls-head--w525169089",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w525169089",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-ewhurst-cranleigh--bulls-head--w525169089",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 6.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w525169089",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-ewhurst-cranleigh--bulls-head--w525169089",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 6.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w525169089",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-ewhurst-cranleigh--bulls-head--w525169089",
+      "category": "wine",
+      "drinkLabel": "Montepulciano d'Abruzzo (La Musa)",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w525169089",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-ewhurst-cranleigh--bulls-head--w525169089",
+      "category": "wine",
+      "drinkLabel": "Pinot Grigio (Bello Tramonto, IGT Terre d'Abruzzo)",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w556866307",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-windsor--the-corner-house--w556866307",
+      "category": "wine",
+      "drinkLabel": "Dry White, Marcel Hubert (France)",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 6.2,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w556866307",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-windsor--the-corner-house--w556866307",
+      "category": "wine",
+      "drinkLabel": "Rich & Fruity Red, Marcel Hubert (France)",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 6.2,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w58079818",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--ypres-tavern--w58079818",
+      "category": "wine",
+      "drinkLabel": "Mcpherson Bella's Pinot Grigio",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 3.8,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w58079818",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--ypres-tavern--w58079818",
+      "category": "wine",
+      "drinkLabel": "Mcpherson The Angus Merlot",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 3.8,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w615637025",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-haywards-heath--the-talbot--w615637025",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 5.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w615637025",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-haywards-heath--the-talbot--w615637025",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 5.8,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w615637025",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-haywards-heath--the-talbot--w615637025",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 5.2,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w615637025",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-haywards-heath--the-talbot--w615637025",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 5.8,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w615637025",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-haywards-heath--the-talbot--w615637025",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 5.2,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w615637025",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-haywards-heath--the-talbot--w615637025",
+      "category": "wine",
+      "drinkLabel": "Cette Nuit Merlot",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 6.75,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w615637025",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-haywards-heath--the-talbot--w615637025",
+      "category": "wine",
+      "drinkLabel": "Cette Nuit Sauvignon Blanc",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 6.75,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w649578364",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/london--brouge--w649578364",
+      "category": "wine",
+      "drinkLabel": "Tiempo et Lugar Tinto",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 5.85,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w649578364",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/london--brouge--w649578364",
+      "category": "wine",
+      "drinkLabel": "Tiempo et Lugar Viura",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 5.85,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w677658891",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/london--the-globe--w677658891",
+      "category": "wine",
+      "drinkLabel": "Montepulciano d'Abruzzo, Rubino Principe, Italy",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 7.8,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w677658891",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/london--the-globe--w677658891",
+      "category": "wine",
+      "drinkLabel": "Sauvignon Blanc, St Marc, France",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 7.45,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w726955703",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--the-greyhound-on-the-test--w726955703",
+      "category": "wine",
+      "drinkLabel": "Comte Tolosan Le Pionnier Blanc",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 7.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w726955703",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--the-greyhound-on-the-test--w726955703",
+      "category": "wine",
+      "drinkLabel": "Le Pionnier Rouge (Vin de France)",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 7.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w80638113",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/oxford--the-anchor--w80638113",
+      "category": "wine",
+      "drinkLabel": "Colombard, Anciens Temp 2023",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 6.6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w80638113",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/oxford--the-anchor--w80638113",
+      "category": "wine",
+      "drinkLabel": "Sangiovese Merlot, Rubicone Fonte della Vigna 2023",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 6.6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w807222873",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-broxbourne--the-bull--w807222873",
+      "category": "wine",
+      "drinkLabel": "El Ninot de Paper Blanco (Spanish blanco)",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 5.25,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w807222873",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-broxbourne--the-bull--w807222873",
+      "category": "wine",
+      "drinkLabel": "Il Traliccio Sangiovese (Italian)",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 5.25,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w813133873",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/london--the-adelaide--w813133873",
+      "category": "wine",
+      "drinkLabel": "Parée Merlot Vin de Pays d'Oc",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 5.7,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w813133873",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/london--the-adelaide--w813133873",
+      "category": "wine",
+      "drinkLabel": "Parée Sauvignon Vin de Pays des Côtes de Gascogne",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 5.7,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w891842066",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/london--the-rabbits--w891842066",
+      "category": "wine",
+      "drinkLabel": "Gufetto Pinot Grigio",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 6.25,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w891842066",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/london--the-rabbits--w891842066",
+      "category": "wine",
+      "drinkLabel": "Hillville Road Shiraz",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 6.45,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w931220752",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-windsor--the-two-brewers--w931220752",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 5.8,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w931220752",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-windsor--the-two-brewers--w931220752",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 7,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w931220752",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-windsor--the-two-brewers--w931220752",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 5.8,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w931220752",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-windsor--the-two-brewers--w931220752",
+      "category": "wine",
+      "drinkLabel": "Carignan Roche de Belanne",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 7.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w931220752",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-windsor--the-two-brewers--w931220752",
+      "category": "wine",
+      "drinkLabel": "Chardonnay Moulin d'Argent",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 7.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w958660482",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--eyston-arms--w958660482",
+      "category": "wine",
+      "drinkLabel": "Sangiovese IGT Rubicone, Rometta, Italy",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 5.2,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w958660482",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-south-east--eyston-arms--w958660482",
+      "category": "wine",
+      "drinkLabel": "Trebbiano IGT Rometta, Italy",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 5.2,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w978073756",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-margate--the-george-heart--w978073756",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 6.8,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w978073756",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-margate--the-george-heart--w978073756",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 6.8,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w978073756",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-margate--the-george-heart--w978073756",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 6.8,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w978073756",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-margate--the-george-heart--w978073756",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 6.8,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w978073756",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-margate--the-george-heart--w978073756",
+      "category": "wine",
+      "drinkLabel": "Escapada Vinho Branco",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 5.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w978073756",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-margate--the-george-heart--w978073756",
+      "category": "wine",
+      "drinkLabel": "Tinamou Carmenere",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 5.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w99618938",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-chinnor--the-crown--w99618938",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 4.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w99618938",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-chinnor--the-crown--w99618938",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 5.2,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w99618938",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-chinnor--the-crown--w99618938",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 4.7,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w99618938",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-chinnor--the-crown--w99618938",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 4.1,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w99618938",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-chinnor--the-crown--w99618938",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w99618938",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-chinnor--the-crown--w99618938",
+      "category": "wine",
+      "drinkLabel": "Merlot (Chile)",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 4.35,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w99618938",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-chinnor--the-crown--w99618938",
+      "category": "wine",
+      "drinkLabel": "Pinot Grigio (Italy)",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 4.25,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w99698844",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/oxford--the-perch--w99698844",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 5.95,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w99698844",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/oxford--the-perch--w99698844",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 7.25,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w99698844",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/oxford--the-perch--w99698844",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 7.25,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w99698844",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/oxford--the-perch--w99698844",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 7.25,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w99698844",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/oxford--the-perch--w99698844",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 6.45,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w99698844",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/oxford--the-perch--w99698844",
+      "category": "wine",
+      "drinkLabel": "Merlot, Perch House, Central Valley Chile",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 7.25,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w99698844",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/oxford--the-perch--w99698844",
+      "category": "wine",
+      "drinkLabel": "Sauvignon Blanc, Perch House, Central Valley Chile",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 7.25,
       "observedAt": "2026-12-15"
     }
   ]
