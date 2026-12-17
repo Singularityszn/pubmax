@@ -35,7 +35,7 @@ export function CompletedPlanNextLink() {
   const [venueId, name] = [...pubs][0]!;
   const cityId = cityIdFromVenueId(venueId);
   if (!name.trim() || isNationalBaseVenueId(venueId) || (!cityId && venueCityPrefix(venueId))) return fallback;
-  const href = planPubReturnPath(`${PLAN_MANUAL_ENTRY_HREF}&via=pub`, {
+  const href = planPubReturnPath(`${PLAN_MANUAL_ENTRY_HREF}&via=repeat`, {
     acceptedVenueId: venueId, cityId: cityId ?? DEFAULT_CITY_ID,
   }) as Route;
   return <Link<string> prefetch={false} href={href}>Plan a night at {name}</Link>;

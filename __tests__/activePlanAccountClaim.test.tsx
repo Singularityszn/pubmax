@@ -661,9 +661,9 @@ describe("the claim lifecycle across retries, interruptions and resume", () => {
 
 
 it.each([
-  { ids: ["venue-lds-1igp0ra", "venue-lds-1igp0ra"], href: "/plan?build=1&via=pub&add=venue-lds-1igp0ra&addCity=leeds" },
+  { ids: ["venue-lds-1igp0ra", "venue-lds-1igp0ra"], href: "/plan?build=1&via=repeat&add=venue-lds-1igp0ra&addCity=leeds" },
   { ids: ["venue-uk-w788175806"], href: null },
-  { ids: ["venue-xjf3n0"], href: "/plan?build=1&via=pub&add=venue-xjf3n0&addCity=london" },
+  { ids: ["venue-xjf3n0"], href: "/plan?build=1&via=repeat&add=venue-xjf3n0&addCity=london" },
   { ids: ["venue-lds-abc", "venue-lds-def", "venue-lds-abc"], href: "/plan?shortlist=1&comparison=venue-lds-abc%2Cvenue-lds-def" },
 ])("lets a signed-in member repeat a single pub and a guest start a vote after a completed member read ($ids)", async ({ ids, href }) => {
   const planId = "previous-private-id";
