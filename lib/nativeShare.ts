@@ -65,6 +65,8 @@ type NativeSharePlugin = {
 };
 
 export type NativeShareDeps = {
+  /** An invite can be withdrawn while the native plugin loads. */
+  isCurrent?: () => boolean;
   /** Defaults to the canonical shell probe. */
   isNative?: () => boolean;
   /** Defaults to the dynamic @capacitor/share import. */
@@ -102,7 +104,7 @@ export async function shareViaNativeSheet(
     text: input.text,
     url: input.url,
     dialogTitle: input.title,
-  }, deps.loadPlugin);
+  }, deps.loadPlugin, deps.isCurrent);
 }
 
 type PostcardPlugin = {
@@ -126,9 +128,11 @@ export async function shareNativePostcard(png: string, title: string): Promise<N
 async function showSheet(
   options: Parameters<NativeSharePlugin["share"]>[0],
   loadPlugin = loadSharePlugin,
+  isCurrent?: () => boolean,
 ): Promise<NativeShareOutcome> {
   try {
     const plugin = await loadPlugin();
+    if (isCurrent && !isCurrent()) return "cancelled";
     await plugin.share(options);
     return "shared";
   } catch (error) {

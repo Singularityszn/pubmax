@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { PubComparisonResultVenue } from "@/lib/pubComparison";
-import { comparisonDepartureNote, comparisonDetour, comparisonShareText, comparisonPoll } from "@/lib/pubComparisonPresentation";
+import { comparisonDepartureNote, comparisonDetour, comparisonShareText, comparisonPoll, pubReplySummary } from "@/lib/pubComparisonPresentation";
 
 function venue(overrides: Partial<PubComparisonResultVenue> = {}): PubComparisonResultVenue {
   return {
@@ -12,6 +12,14 @@ function venue(overrides: Partial<PubComparisonResultVenue> = {}): PubComparison
 }
 
 describe("pub comparison decisions", () => {
+  it("counts each flexible reply at either pub without turning silence into agreement", () => {
+    expect(pubReplySummary([0, 0, 0, 0])).toBeNull();
+    expect(pubReplySummary([3, 0, 2, 0])).toEqual({ count: 5, first: 5, second: 2, split: false });
+    expect(pubReplySummary([0, 0, 5, 0])).toEqual({ count: 5, first: 5, second: 5, split: false });
+    expect(pubReplySummary([3, 2, 0, 0])).toEqual({ count: 5, first: 3, second: 2, split: true });
+    expect(pubReplySummary([0, 0, 4, 1])).toEqual({ count: 5, first: 4, second: 4, split: true });
+  });
+
   it("compares the same complete order and keeps pounds separate from minutes", () => {
     expect(comparisonDetour(venue(), venue({ id: "venue-b", totalPence: 800,
       walk: { status: "routed", minutes: 12, method: "ors", timing: "shared-walking-pace" },

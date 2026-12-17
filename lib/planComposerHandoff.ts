@@ -23,7 +23,7 @@ import {
   writePlanRouteDraftEnvelope,
   type ParsedPlanRouteDraft,
 } from "@/lib/planRouteDraft";
-import { parsePlanningIntent, settlePlanningIntent, type PlanningIntentArea, type PlanningIntentSource, type PlanningIntentStorage, type PlanningIntentV1 } from "@/lib/planningIntent";
+import { parsePlanningIntent, settlePlanningIntent, writePlanningIntent, type PlanningIntentInput, type PlanningIntentArea, type PlanningIntentSource, type PlanningIntentStorage, type PlanningIntentV1 } from "@/lib/planningIntent";
 import { PLANNING_INTENT_STORAGE_KEY } from "@/lib/planStorageKeys";
 import type { CityId } from "@/lib/cities";
 import type { PlanTemplate } from "@/lib/planTemplates";
@@ -517,4 +517,21 @@ export function replaceConflictingComposerRecords(owner: ComposerRequestOwner | 
     }
     return ownsAcceptance(owner);
   } catch { return false; }
+}
+
+export function startRepeatNight(intent: PlanningIntentInput, confirmReplace: () => boolean) {
+  const owner = { ...readComposerAcceptanceRecords(), identity: null };
+  const session = composerAcceptanceStorage(safeSessionStorage(), owner, "session");
+  const local = composerAcceptanceStorage(safeLocalStorage(), owner, "local");
+  const records = [...Object.values(owner.session ?? {}), ...Object.values(owner.local ?? {})];
+  if (!session || records.includes(undefined)) throw new Error("Cannot read the saved plan");
+  if (records.some(Boolean) && !confirmReplace()) return false;
+  if (!writePlanningIntent(intent, { storage: session })) throw new Error("Cannot save pub");
+  for (const key of [PLAN_DRAFT_KEY, PLAN_DRAFT_V2_KEY]) {
+    if (owner.session?.[key]) session.removeItem(key);
+  }
+  for (const key of [PLAN_ROUTE_DRAFT_KEY, PLAN_ROUTE_DRAFT_V2_KEY, PLAN_INTAKE_STORAGE_KEY]) {
+    if (owner.local?.[key]) local?.removeItem(key);
+  }
+  return true;
 }

@@ -61,7 +61,7 @@ vi.mock("@/lib/planSessionCapability", async (importOriginal) => ({
 
 import ActivePlanMarker from "@/components/plan/ActivePlanMarker";
 import PlanCrew from "@/components/plan/PlanCrew";
-import CompletedPlanUsualLot from "@/components/plan/CompletedPlanUsualLot";
+import CompletedPlanUsualLot, { CompletedPlanNextLink } from "@/components/plan/CompletedPlanUsualLot";
 import PlanMemberNight from "@/components/plan/PlanMemberNight";
 import { MemberPlanProvider } from "@/components/plan/useMemberPlanForShare";
 import { setProviderIdentity } from "@/lib/authProviderRevision";
@@ -660,30 +660,47 @@ describe("the claim lifecycle across retries, interruptions and resume", () => {
 });
 
 
-it("offers a fresh vote only to a signed-in guest with a completed member read", async () => {
+it.each([
+  { ids: ["venue-lds-1igp0ra", "venue-lds-1igp0ra"], href: "/plan?build=1&via=repeat&add=venue-lds-1igp0ra&addCity=leeds" },
+  { ids: ["venue-uk-w788175806"], href: null },
+  { ids: ["venue-xjf3n0"], href: "/plan?build=1&via=repeat&add=venue-xjf3n0&addCity=london" },
+  { ids: ["venue-lds-abc", "venue-lds-def", "venue-lds-abc"], href: "/plan?shortlist=1&comparison=venue-lds-abc%2Cvenue-lds-def" },
+])("lets a signed-in member repeat a single pub and a guest start a vote after a completed member read ($ids)", async ({ ids, href }) => {
   const planId = "previous-private-id";
   planSession.role = "guest";
   planSession.token = "private-token";
   const plan = { id: planId, title: "Private party", status: "completed", note: "Private note" };
-  const stops = ["venue-lds-abc", "venue-lds-def", "venue-lds-abc"].map((venueId, position) =>
+  const stops = ids.map((venueId, position) =>
     ({ venueId, position, venueName: `Public pub ${position}` }));
   planSession.memberRead.mockResolvedValueOnce(Response.json({ plan, stops }));
   const show = async () => { await act(async () => {
-    root.render(createElement(MemberPlanProvider, { planId }, createElement(CompletedPlanUsualLot)));
+    root.render(createElement(MemberPlanProvider, { planId },
+      createElement(CompletedPlanNextLink), createElement(CompletedPlanUsualLot)));
   }); };
   await show();
-  expect(container.textContent).toContain("Your turn?");
-  expect(container.textContent).toContain("Public pub 0 and Public pub 1");
+  if (href === null) {
+    expect(container.querySelector("a")?.getAttribute("href")).toBe("/plan");
+    expect(container.textContent).not.toContain("Public pub");
+    return;
+  }
+  expect(container.textContent).toContain(new Set(ids).size === 1 ? "Plan a night at Public pub 0" : "Public pub 0 and Public pub 1");
   expect(container.textContent).not.toMatch(/Private party|Private note/);
-  expect(container.querySelector("a")?.getAttribute("href")).toBe("/plan?shortlist=1&comparison=venue-lds-abc%2Cvenue-lds-def");
+  expect(container.querySelector("a[href*='?']")?.getAttribute("href")).toBe(href);
   planSession.role = "host";
   await show();
-  expect(container.textContent).not.toContain("Your turn?");
+  if (new Set(ids).size === 1) {
+    expect(container.querySelector("a[href*='?']")?.getAttribute("href")).toBe(href);
+    expect(container.textContent).toContain("Plan a night at Public pub 0");
+  } else {
+    expect(container.textContent).not.toContain("Public pub");
+    expect(container.querySelector("a[href*='shortlist']")).toBeNull();
+  }
   planSession.role = "guest";
   state.user = null;
   planSession.memberRead.mockResolvedValueOnce(Response.json({ visibility: "preview" }));
   await show();
-  expect(container.querySelector("a")).toBeNull();
+  expect(container.querySelector("a[href*='?']")).toBeNull();
+  expect(container.textContent).not.toContain("Public pub");
 });
 
 it("keeps one account claim request when the member read arrives", async () => {

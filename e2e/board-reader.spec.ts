@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { BOARD_READ_ACTION, BOARD_READ_KEYLESS_LINE } from "../lib/boardRead";
 import { stubSocialAuthProviders } from "./helpers/authDoubles";
-import { expectMobileMapShellReady } from "./helpers/mobileMapShell";
+import { openMobileVenuePriceDetails } from "./helpers/mobileMapShell";
 import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
 import {
   COMMUNITY_SHEET_FIXTURE_MAP_PATH,
@@ -61,7 +61,7 @@ async function expectKeylessBoard(page: Page): Promise<void> {
 }
 
 for (const width of WIDTHS) {
-  test(`"${BOARD_READ_ACTION}" on the venue sheet opens the keyless board page at ${width}px`, async ({
+  test(`the board photo link opens the keyless menu scanner at ${width}px`, async ({
     page,
   }) => {
     test.slow();
@@ -70,11 +70,10 @@ for (const width of WIDTHS) {
 
     const response = await page.goto(COMMUNITY_SHEET_FIXTURE_MAP_PATH, { waitUntil: "domcontentloaded" });
     expect(response?.status()).toBe(200);
-    if (width === 390) await expectMobileMapShellReady(page);
+    if (width === 390) await openMobileVenuePriceDetails(page);
 
-    const door = page.getByTestId("board-reader-door").filter({ visible: true });
+    const door = page.getByRole("link", { name: "Photo of the board", exact: true });
     await expect(door).toBeVisible({ timeout: 60_000 });
-    await expect(door).toHaveText(BOARD_READ_ACTION);
     await expect(door).toHaveAttribute("href", VENUE_BOARD_PATH);
 
     await expect(async () => {
