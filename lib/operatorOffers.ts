@@ -1,0 +1,89 @@
+import { londonDayKey, LONDON_DAY_MS } from "@/lib/londonHour";
+import { londonWallTimeToUtcMs } from "@/lib/londonWallTime";
+import type { DealSchedule } from "@/lib/dealSchedule";
+
+export type OfferWindow = DealSchedule & {
+  title?: string;
+  terms?: string;
+  source?: string;
+};
+export type PubOffer = {
+  venueId: string;
+  name: string;
+  area: string;
+  town: string;
+  address: string;
+  lat: number;
+  lng: number;
+  checkedAt: string;
+  source: string;
+  title: string;
+  terms: string;
+  windows: OfferWindow[];
+  // A dated entry replaces every regular session that day. Empty means closed or uncertain.
+  exceptions?: Record<string, OfferWindow[]>;
+  endDate?: string;
+};
+export type OfferSlot = {
+  pub: PubOffer;
+  date: string;
+  start: string;
+  end: string;
+  startsAt: number;
+  endsAt: number;
+  title: string;
+  terms: string;
+  source: string;
+};
+
+export function offerDate(now: number, offset: number): string {
+  const midnight = Date.parse(londonDayKey(now));
+  return new Date(midnight + offset * LONDON_DAY_MS).toISOString().slice(0, 10);
+}
+
+function instant(date: string, time: string, extraDay = 0): number {
+  const [year, month, day] = date.split("-").map(Number);
+  const [hour, minute] = time.split(":").map(Number);
+  return londonWallTimeToUtcMs(year!, month!, day! + extraDay, hour!) + minute! * 60_000;
+}
+
+export function offerSlots(pub: PubOffer, date: string, now: number): OfferSlot[] {
+  const checked = Date.parse(pub.checkedAt);
+  const expires = checked + 30 * LONDON_DAY_MS;
+  if (!Number.isFinite(checked) || now < checked || now >= expires || (pub.endDate && date > pub.endDate)) return [];
+  const day = new Date(date).getUTCDay();
+  const windows = pub.exceptions?.[date] ?? pub.windows.filter((slot) => slot.days.includes(day));
+  return windows.flatMap((window) => {
+    const { start, end } = window;
+    const startsAt = instant(date, start);
+    const endsAt = instant(date, end, end < start ? 1 : 0);
+    if (!(startsAt < endsAt && endsAt > now && endsAt <= expires)) return [];
+    return [{ pub, date, start, end, startsAt, endsAt, title: window.title ?? pub.title,
+      terms: window.terms ?? pub.terms, source: window.source ?? pub.source }];
+  });
+}
+
+// The visit date belongs to the customer. A session can start the night before.
+export function slotsForVisit(pub: PubOffer, date: string, time: string, now: number): OfferSlot[] {
+  const previous = offerDate(Date.parse(date), -1);
+  const midnight = instant(date, "00:00");
+  const slots = [
+    ...offerSlots(pub, previous, now).filter((slot) => slot.endsAt > midnight),
+    ...offerSlots(pub, date, now),
+  ];
+  if (!time) return slots;
+  const visit = instant(date, time);
+  if (visit < now - (now % 60_000)) return [];
+  return slots.filter((slot) => slot.startsAt <= visit && visit < slot.endsAt);
+}
+
+export function offerDays(now: number): string[] {
+  return Array.from({ length: 7 }, (_, offset) => offerDate(now, offset));
+}
+
+const dayFormat = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", weekday: "short", day: "numeric", month: "short" });
+export function offerDayName(date: string, now: number): string {
+  if (date === londonDayKey(now)) return "Today";
+  if (date === offerDate(now, 1)) return "Tomorrow";
+  return dayFormat.format(new Date(date));
+}

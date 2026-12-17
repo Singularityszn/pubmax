@@ -1,0 +1,95 @@
+.pubOffers {
+  padding-block: var(--space-3);
+  container-type: inline-size;
+}
+.pubOffers h3, .pubOfferBlock h3 {
+  margin: 0;
+  font-size: var(--text-lg);
+  color: var(--ink);
+}
+.pubOfferFilters {
+  display: grid;
+  gap: var(--space-2);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  margin-block: var(--space-3) var(--space-2);
+}
+.pubOfferFilters label {
+  display: grid;
+  min-width: 0;
+  gap: var(--space-1);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+.pubOfferFilters label:first-child { grid-column: 1 / -1; }
+.pubOfferFilters select {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding-inline: var(--space-2);
+  font-size: var(--text-base);
+  background: var(--panel-raised);
+  color: var(--ink);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+}
+.pubOfferGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: var(--space-3);
+  padding: 0;
+  list-style: none;
+}
+.pubOfferBlock {
+  display: grid;
+  align-content: start;
+  min-width: 0;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  color: var(--ink);
+  background: var(--panel-raised);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  overflow-wrap: anywhere;
+}
+.pubOfferBlock + .pubOfferBlock { margin-top: var(--space-2); }
+.pubOfferGrid > .pubOfferBlock { margin: 0; }
+.pubOfferBlock summary, .pubOfferPub, .pubOfferActions a {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 44px;
+  color: var(--ink);
+  font-weight: 600;
+  font-size: var(--text-sm);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.pubOfferBlock summary { display: list-item; padding-block: var(--space-3); }
+.pubOfferBlock details { min-width: 0; }
+.pubOfferPub svg { flex: none; }
+.pubOfferTime, .pubOfferTerms, .pubOfferNote {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+}
+.pubOfferNote { color: var(--muted); }
+.pubOfferTime { font-variant-numeric: tabular-nums; }
+.pubOfferTime strong {
+  border-radius: var(--radius-pill);
+  padding: var(--space-1) var(--space-2);
+  background: var(--ink);
+  color: var(--paper);
+}
+.pubOfferTitle { font-size: var(--text-lg); line-height: var(--leading-snug); }
+.pubOfferActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  align-items: center;
+}
+.pubOfferActions button { min-height: 44px; }
+@container (min-width: 485px) {
+  .pubOfferFilters { grid-template-columns: 1.4fr 1fr 1fr; }
+  .pubOfferFilters label:first-child { grid-column: auto; }
+}
