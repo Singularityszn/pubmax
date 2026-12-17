@@ -1,7 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { VENUE_PHOTO_SIGN_IN_LINE } from "../lib/venuePhotos";
+import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
 import { stubSocialAuthProviders } from "./helpers/authDoubles";
-import { expectMobileMapShellReady } from "./helpers/mobileMapShell";
+import { openMobileVenuePriceDetails } from "./helpers/mobileMapShell";
 import { COMMUNITY_SHEET_FIXTURE_MAP_PATH } from "./helpers/communitySheetFixture";
 
 // Mates' prices on the venue sheet (round 5 F8), signed out.
@@ -27,6 +29,7 @@ function watchPageErrors(page: Page): string[] {
 
 test.beforeEach(async ({ page }) => {
   await stubSocialAuthProviders(page);
+  await installDeterministicMapBasemap(page);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.addInitScript(() => {
     window.localStorage.setItem("pubmax-tour-v1-done", "1");
@@ -50,17 +53,10 @@ for (const width of WIDTHS) {
 
     const response = await page.goto(COMMUNITY_SHEET_FIXTURE_MAP_PATH);
     expect(response?.status()).toBe(200);
-    if (width === 390) await expectMobileMapShellReady(page);
+    if (width === 390) await openMobileVenuePriceDetails(page);
 
-    // The block mounts beside the board door in the Overview tab, so the door
-    // being up means the block has had its render.
-    await expect(page.getByTestId("board-reader-door").filter({ visible: true })).toBeVisible({
-      timeout: 60_000,
-    });
-    // The signed-out door on the sheet is settled, so the session is known.
-    await expect(
-      page.getByRole("button", { name: /Log (tonight's|a) price|Add a price/i }).filter({ visible: true }).first(),
-    ).toBeVisible();
+    await expect(page.locator("#venueFold-price[open] .venueOverviewFoldBody")).toBeVisible();
+    await expect(page.getByRole("link", { name: VENUE_PHOTO_SIGN_IN_LINE, exact: true })).toBeVisible();
 
     await expect(page.locator(".matesPrices")).toHaveCount(0);
     await expect(page.locator(".matesPricesFact")).toHaveCount(0);

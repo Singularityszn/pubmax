@@ -1,3 +1,5 @@
+import { pintObservationTime } from "@/lib/comparablePint.mjs";
+import { formatObservedDate } from "@/lib/dataFreshnessFormat";
 import PintDate from "@/components/drinks/PintDate";
 import type { Metadata, Route } from "next";
 import Link from "next/link";
@@ -69,9 +71,15 @@ const stationGuide = cache(async (slug: string) => {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const { title, answer, pubs, places } = await stationGuide(slug);
+  const first = pubs[0];
+  const read = pintObservationTime(first?.evidence?.observedAt);
+  const date = read === null ? "" : ` Listed on ${formatObservedDate(new Date(read))}.`;
+  const distance = first
+    ? ` ${stationDistance(first.distanceMetres)} ${first.street ? "estimated walk" : "in a straight line"}.`
+    : "";
   return {
     title: pubs[0] ? `${title} | Pints from ${formatPrice(pubs[0].price)}` : title,
-    description: !pubs.length && places[0] ? `${answer} Find ${places[0].venue.name} on the map.` : answer,
+    description: !first && places[0] ? `${answer} Find ${places[0].venue.name} on the map.` : `${answer}${date}${distance}`,
     alternates: { canonical: `/stations/${slug}` },
   };
 }
