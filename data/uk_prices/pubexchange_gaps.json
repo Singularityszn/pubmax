@@ -1,7 +1,7 @@
 {
   "source": "The Pub Exchange",
   "sourceId": "pubexchange-uk",
-  "readAt": "2026-12-16T17:14:42.443Z",
+  "readAt": "2026-12-17T22:23:32.444Z",
   "rows": [
     {
       "venueId": "venue-lds-1byyadw",
@@ -581,6 +581,36 @@
       "servingSize": "Pint",
       "priceGbp": 6.2,
       "observedAt": "2026-11-27",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-uk-w1194914506",
+      "sourceUrl": "https://thepubexchange.com/pubs/the-setting-sun-brighton",
+      "category": "beer",
+      "drinkLabel": "Amstel",
+      "servingSize": "Pint",
+      "priceGbp": 5.55,
+      "observedAt": "2026-11-03",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-uk-w1194914506",
+      "sourceUrl": "https://thepubexchange.com/pubs/the-setting-sun-brighton",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 5.9,
+      "observedAt": "2026-11-03",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-uk-w1283268563",
+      "sourceUrl": "https://thepubexchange.com/pubs/robert-peel-bury",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 4.0,
+      "observedAt": "2026-06-01",
       "priceSource": "The Pub Exchange"
     }
   ]
