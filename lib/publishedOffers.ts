@@ -1,6 +1,7 @@
 import { decemberDayDeals } from "@/lib/decemberDayDeals";
 import { decemberLondonOffers } from "@/lib/decemberLondonOffers";
 import { decemberOffers, holidays } from "@/lib/decemberOffers";
+import { decemberRegionalOffers } from "@/lib/decemberRegionalOffers";
 import type { PubOffer } from "@/lib/operatorOffers";
 import { decemberBranchOffers } from "@/lib/decemberBranchOffers";
 
@@ -332,6 +333,7 @@ const operatorSchedules: PubOffer[] = [
     exceptions: {"2026-12-24": [], "2026-12-25": [], "2026-12-26": [], "2026-12-31": [], "2027-01-01": []},
   },
   ...decemberOffers,
+  ...decemberRegionalOffers,
   ...decemberLondonOffers,
   ...decemberDayDeals,
 ];
