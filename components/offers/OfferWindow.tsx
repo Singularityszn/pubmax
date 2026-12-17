@@ -4,7 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { useLiveClock } from "@/lib/useLiveClock";
 import { useListingBoundaryClock } from "@/lib/useListingBoundaryClock";
 import { publishedOffers } from "@/lib/publishedOffers";
-import { weeklyDeals, offerDate, offerDays, offerDayName, offerSlotKey, offerSlots, offerTimeLabel, type OfferSlot, type PubOffer } from "@/lib/operatorOffers";
+import { weeklyDeals, offerDate, offerDays, offerDayName, offerEndKey, offerSlotKey, offerSlots, offerTimeLabel, type OfferSlot, type PubOffer } from "@/lib/operatorOffers";
 import { Button } from "@/components/ui/button";
 import "./offers.css";
 
@@ -20,7 +20,7 @@ async function save(slot: OfferSlot) {
   ]);
   const { name, address, venueId } = slot.pub;
   const event = {
-    id: venueId + "-" + slot.endsAt, title: name + " · " + slot.title,
+    id: venueId + "-" + offerEndKey(slot), title: name + " · " + slot.title,
     blurb: slot.terms + "\n" + slot.source, stops: [{ name, address }],
   };
   downloadIcs(icsFilename(event), buildCrawlIcs(event, {
