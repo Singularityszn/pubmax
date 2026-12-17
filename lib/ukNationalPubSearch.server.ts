@@ -9,7 +9,8 @@ import { join } from "node:path";
 import { haversineKm } from "@/lib/haversine";
 
 import { UK_PUB_SEARCH_INDEX_FILE } from "@/lib/ukPubSearchIndexFile.mjs";
-import { currentUkPubAddress, currentUkPubName, ukBaseIdFor } from "@/lib/ukBasePubs";
+import { currentUkPubAddress } from "@/lib/ukPubAddress";
+import { currentUkPubName, ukBaseIdFor } from "@/lib/ukBasePubs";
 import { displayVenueName } from "@/lib/venueDisplay";
 import { normaliseMapSearchText } from "@/lib/mapSearchNameMatch";
 import { normaliseUkPlaceQuery } from "@/lib/ukPlaceSearch";
