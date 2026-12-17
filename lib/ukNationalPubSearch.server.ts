@@ -95,7 +95,7 @@ function parseIndex(raw: unknown): IndexRow[] {
       name: currentName,
       search: normaliseUkPlaceQuery(currentName),
       ...(currentName !== mappedName ? { formerSearch: normaliseUkPlaceQuery(mappedName) } : {}),
-      address: currentUkPubAddress(osmRef, typeof address === "string" ? address : ""),
+      address: currentUkPubAddress(osmRef, typeof address === "string" ? address : "", mappedName),
       lat,
       lng,
     });
