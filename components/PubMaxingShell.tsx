@@ -3,6 +3,7 @@
 import FairPintMapLoader, { warmFairPintMap } from "@/components/map/fairpint/FairPintMapLoader";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 
+import { loadMapCanvas } from "@/components/map/loadMapCanvas";
 import MapLoadingSkeleton from "@/components/map/MapLoadingSkeleton";
 import { MapPricesReadContext } from "@/components/map/mapPricesReadContext";
 import { shouldWarmMapIntent, warmCityMapFirstPaint, warmMapFirstPaint } from "@/lib/mapWarmup";
@@ -37,9 +38,6 @@ function DynamicMapSkeleton() {
     />
   );
 }
-
-// The canvas import stays in this module: lib/mapWarmup.ts says why.
-import { loadMapCanvas } from "@/components/map/loadMapCanvas";
 
 // Start the map code while React hydrates. Fair Pint keeps its drag handoff.
 if (typeof window !== "undefined") {
