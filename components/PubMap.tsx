@@ -25,7 +25,7 @@ import { useSearchParams } from "next/navigation";
 import { Component, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import type { SunChaserMap } from "@/components/map/sunChaser/SunChaserLayer";
 import { useSunChaserEnabled } from "@/components/map/sunChaser/sunChaserStore";
-
+import { loadMapCanvas } from "@/components/map/loadMapCanvas";
 import { LandmarkStoryBody, LandmarkStoryHead, LogIntentFallback, MapPlannerPanel, VenuePeekPintPrice, warmIntentPanels } from "@/components/map/pubmap/intentPanels";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 const PubPalMascot = dynamic(
@@ -122,7 +122,7 @@ const SiteNav = dynamic(() => import("@/components/nav/SiteNav"), {
 // canvas's own fallback uses, for one reason: it is the same card.
 const MAP_SHELL_FALLBACK_VENUE_COUNT = 6;
 function loadPubMapCanvas() {
-  return dynamic(() => import("@/components/map/mapCanvasEntry"), {
+  return dynamic(loadMapCanvas, {
     ssr: false,
     loading: () => (
       <div
