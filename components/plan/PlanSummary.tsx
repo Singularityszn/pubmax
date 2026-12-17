@@ -7,6 +7,7 @@ import { planMemberMountFor, usePlanMapAccountKey, usePlanMapScope, useRegisterP
 import { buildCrawlMapHref } from "@/lib/crawlUrl";
 
 import type { PlanState } from "@/lib/plan";
+import { isPlanTerminal } from "@/lib/planTerminal";
 import PlanRoute from "@/components/plan/PlanRoute";
 import PlanCollaborationPanel from "@/components/plan/PlanCollaborationPanel";
 import PlanNightPresentation, { PlanMysteryControls } from "@/components/plan/PlanNightPresentation";
@@ -141,6 +142,10 @@ export function planSummaryRouteUpdateBody(input: {
   };
 }
 
+function isFinished(state: PlanState): boolean {
+  return isPlanTerminal(state.plan.status) || Boolean(state.ending);
+}
+
 /** The member PlanState inside a `/api/plans/[id]` body, or null. Shared with PlanCard. */
 export function canonicalStateFromBody(value: unknown): PlanState | null {
   if (!value || typeof value !== "object") return null;
@@ -157,18 +162,8 @@ export function canonicalStateFromBody(value: unknown): PlanState | null {
   return null;
 }
 
-/**
- * §4.10 boundary: the server never embeds the route in this component's props.
- * The page passes only the privacy-safe preview; a member's full state is
- * fetched from the capability-gated /api/plans/[id] (which returns the raw
- * PlanState only for a valid host/guest, else the preview).
- * Until — or unless — that member state arrives, only the redacted preview renders.
- *
- * The read follows the capability rather than the mount (battle test M01, M02);
- * usePlanMemberRead owns that rule. A read that comes back as the PREVIEW is an
- * answer rather than a failure, so it also takes the route back down when a
- * capability is revoked.
- */
+// Only the preview crosses the server boundary. A member route comes from
+// the seat-authorized read, and a later preview withdraws it.
 export default function PlanSummary({
   planId,
   initialPreview,
@@ -184,11 +179,8 @@ export default function PlanSummary({
   const [memberMount, setMemberMount] = useState<PlanMemberMount | null>(null);
   const readScope = `${accountKey}:${scope}`;
   const lastReadScope = useRef(readScope);
-  const { identityResolved } = useAuth();
-  // The session lane, gated the way PlanCrew gates its own: asking before
-  // identity has resolved cannot spend the recovery write, so it would be a
-  // question that could never come back a member. An account change drops the
-  // Plan's authority, so each account asks once.
+  const { identityResolved, identityUnavailable, loading, user } = useAuth();
+  // Only a resolved identity can recover its seat. Ask once per account.
   const sessionAsked = useRef<string | null>(null);
   useEffect(() => {
     if (!identityResolved || sessionAsked.current === accountKey) return;
@@ -212,14 +204,30 @@ export default function PlanSummary({
       } else if (isPlanPreviewProjection(body)) {
         setState(null);
         setMemberScope("");
+      } else {
+        setState((current) => current && isFinished(current) ? null : current);
       }
     });
   }, [planId, scope, accountKey, readScope]);
   usePlanMemberRead(planId, readPlan);
 
-  // No rail on the teaser: the rail is the ROUTE's spine, and a preview has no
-  // route to hang on it. At 390 it landed at x 66 while the preview copy starts
-  // at x 43, so it struck through the host's name and the join control.
+  const adoptFromEditor = useCallback((next: PlanState) => {
+    // A late save cannot reopen a finished route or restore a revoked member read.
+    setState((current) => current && !isFinished(current) && current.plan.id === next.plan.id ? next : current);
+  }, []);
+
+  const settling = !scope && !identityResolved && !identityUnavailable && (loading || Boolean(user));
+  const checking = Boolean(state && isFinished(state) && (settling || state.plan.id !== planId
+    || memberScope !== scope || memberMount?.accountKey !== accountKey));
+  useEffect(() => {
+    if (!checking) return;
+    const timeout = window.setTimeout(() => setState(null), 8_000);
+    return () => window.clearTimeout(timeout);
+  }, [checking, readScope]);
+
+  if (checking) return <section className="planSummary" aria-label="The route">
+    <p role="status">Checking your route…</p>
+  </section>;
   if (!state) {
     return (
       <section className="planSummary" aria-labelledby="plan-stops-title">
@@ -232,7 +240,7 @@ export default function PlanSummary({
     );
   }
 
-  return <PlanSummaryMember key={`${planId}:${memberMount?.mountKey ?? ""}`} planId={planId} state={state} scope={memberScope} onAdoptCanonical={setState} />;
+  return <PlanSummaryMember key={`${planId}:${memberMount?.mountKey ?? ""}`} planId={planId} state={state} scope={memberScope} onAdoptCanonical={adoptFromEditor} />;
 }
 
 function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId: string; state: PlanState; scope: string; onAdoptCanonical: (state: PlanState) => void }) {
@@ -240,6 +248,7 @@ function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId:
   const requireAccount = usePlanActionAccount();
   const ownerKey = `${user?.id ?? "guest"}:${accountRevision}`;
   const view = planViewModel(state);
+  const finished = isFinished(state);
   const tokenEvent = planCapabilityEvent(planId);
   const pendingEvent = `pubmax:pending-route:${planId}`;
   const capabilitySnapshot = useSyncExternalStore(
@@ -262,7 +271,7 @@ function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId:
         window.removeEventListener(pendingEvent, onChange);
       };
     },
-    () => readPendingRoute(planId),
+    () => finished ? null : readPendingRoute(planId),
     () => null,
   );
   const [savedRevision, setSavedRevision] = useState<RouteRevision | null>(routeRevisionFromPlanState(state));
@@ -279,7 +288,8 @@ function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId:
   }, [pendingRaw, pending, planId, refreshingRoute]);
   const initialStops = orderedRouteStops(cleanStops(view.stops));
   const [canonicalStops, setCanonicalStops] = useState<EditableStop[]>(initialStops);
-  useRegisterPlanMapRoute(planId, scope, buildCrawlMapHref(canonicalStops.map((stop) => stop.venueId)));
+  const displayedStops = finished ? initialStops : canonicalStops;
+  useRegisterPlanMapRoute(planId, scope, buildCrawlMapHref(displayedStops.map((stop) => stop.venueId)));
   const [localStops, setLocalStops] = useState<EditableStop[]>(initialStops);
   const [editing, setEditing] = useState(false);
   const [showSuggestions, setShowSuggestions] = useState(false);
@@ -307,6 +317,7 @@ function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId:
   const [localAuthority, setLocalAuthority] = useState<RouteGenerationAuthority | null>(null);
   const [notice, setNotice] = useState<RouteEditorNotice>(null);
   useEffect(() => {
+    if (finished) return;
     let active = true;
     let request = 0;
     function onStorage(event: StorageEvent) {
@@ -342,35 +353,16 @@ function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId:
     }
     window.addEventListener("storage", onStorage);
     return () => { active = false; window.removeEventListener("storage", onStorage); };
-  }, [planId, canonicalStops, onAdoptCanonical, memberToken]);
-  // Exactly one line under the editor at a time: a status when something
-  // landed, an error when it did not.
+  }, [planId, canonicalStops, onAdoptCanonical, memberToken, finished]);
 
-  // F-30: a member read that lands AFTER the mount is the read #1521 was
-  // written to add, and its route was dropped on the floor, because the stops
-  // are seeded from props once. A route another device saved then never reached
-  // the screen, and the editor PATCHed with a stale `expectedRouteRevision`.
-  //
-  // A revision is not ORDERABLE (`RouteRevision` is a string or a number), so
-  // "fresher" is not a comparison: what is tracked is the revision of the last
-  // `state` prop this component adopted from. A read carrying a revision it has
-  // not adopted from is adopted; a save that moved `savedRevision` past the
-  // prop can never be reverted by it, because the prop did not change.
-  //
-  // It adjusts state DURING RENDER rather than in an effect, which is React's
-  // own answer for state derived from a prop: an effect here would be a
-  // cascading render, and the rules in this repo refuse one. Nothing outside
-  // React is touched - the stale draft is cleared by the effect above, which
-  // already re-reads `livePendingRoute` against the revision this moves.
-  //
-  // The editor is the reader's own working copy, so an open editor is left
-  // alone.
+  // Route revisions are opaque. Adopt a changed prop once, without rolling
+  // back a newer local save or replacing an open editor's working copy.
   const incomingRevision = routeRevisionFromPlanState(state);
   const [adoptedFromRevision, setAdoptedFromRevision] = useState<RouteRevision | null>(incomingRevision);
   useLayoutEffect(() => {
     routeRefreshVersion.current += 1;
     routeRefreshBlocked.current = false;
-  }, [adoptedFromRevision]);
+  }, [adoptedFromRevision, finished]);
   if (
     !editing
     && incomingRevision !== null
@@ -395,7 +387,7 @@ function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId:
   const isHost = Boolean(memberToken && role === "host");
   const canEditByHand = isHost;
   const canCollaborate = Boolean(memberToken && collaborationAuthorized);
-  const canBeginEditing = canBeginPlanRouteEdit({
+  const canBeginEditing = !finished && canBeginPlanRouteEdit({
     hasMemberToken: Boolean(memberToken),
     collaborationAuthorized: canCollaborate,
     isHost,
@@ -418,7 +410,7 @@ function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId:
     && hasRouteChanged
     && routeRevision !== null
     && (!anchoredPlan || draftStops[0]?.venueId === state.plan.anchorVenueId);
-  const canonicalRouteStops = canonicalStops.map((stop, index) => ({
+  const canonicalRouteStops = displayedStops.map((stop, index) => ({
     venueId: stop.venueId,
     venueName: stop.venueName,
     position: typeof stop.position === "number" ? stop.position : index,
@@ -698,19 +690,38 @@ function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId:
       : <p className="planSummary__status planSummary__status--error" role="alert">{notice.text}</p>;
   }
 
-  return (
-    <PlanNightPresentation planId={planId} memberToken={memberToken} ownerKey={ownerKey} revision={Number(routeRevision)}>
-    <section className="planSummary" aria-labelledby="plan-stops-title">
+  const routeHeading = useRef<HTMLHeadingElement>(null);
+  const hadRouteFocus = useRef(false);
+  useLayoutEffect(() => {
+    if (finished && hadRouteFocus.current) routeHeading.current?.focus({ preventScroll: true });
+  }, [finished]);
+
+  const route = (
+    <PlanRoute
+      planId={planId}
+      startTime={state.plan.startTime}
+      stops={canonicalRouteStops}
+      visitedPositions={planVisitedRevealPositions(currentPlanState)}
+      drink={state.context}
+      cityId={planCityId(state)}
+      listedPints={listedPints}
+      receiptTitle={state.plan.title}
+    />
+  );
+  const liveLocation = <PlanLiveLocation stopOnly={finished} seat={{ planId, via: "plan", memberToken: memberToken ?? undefined }} ownerKey={ownerKey} />;
+
+  function renderRouteHeading() {
+    return (
       <div className="planSummary__heading">
         <p className="planPage__eyebrow">{state.context && !planUsesPintPrices(state.context) ? "First stop" : "First pint"} · {view.startLabel}</p>
         <div className="planSummary__headingRow">
-          <h2 id="plan-stops-title">The route</h2>
+          <h2 ref={routeHeading} tabIndex={-1} id="plan-stops-title">The route</h2>
           {canBeginEditing ? (
             <button ref={editControl} type="button" className="planSummary__edit" onClick={() => void beginEditing()} aria-expanded={editing} disabled={loadingPreview || saving || refreshingRoute}>
               {loadingPreview ? "Finding alternatives…" : editing ? "Editing" : isHost ? "Edit route" : "Propose swap"}
             </button>
           ) : null}
-          {isHost ? <PlanEditModal planId={planId} lockedFirstVenueId={state.plan.anchorVenueId} onSaved={adoptCanonical} /> : null}
+          {!finished && isHost ? <PlanEditModal planId={planId} lockedFirstVenueId={state.plan.anchorVenueId} onSaved={adoptCanonical} /> : null}
           {canSkipFirst && !editing && !pending ? (
             <button type="button" className="planSummary__edit" onClick={skipFirstStop} disabled={loadingPreview || saving || refreshingRoute}>
               First pub packed? Skip to stop 2
@@ -718,24 +729,34 @@ function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId:
           ) : null}
         </div>
       </div>
+    );
+  }
+
+  const summary = (
+    <section className="planSummary" aria-labelledby="plan-stops-title"
+      onFocusCapture={() => { hadRouteFocus.current = true; }}
+      onBlurCapture={() => { hadRouteFocus.current = false; }}>
+      {renderRouteHeading()}
+      {finished ? <>{route}{liveLocation}</> : renderLiveNight()}
+    </section>
+  );
+  return finished ? summary : (
+    <PlanNightPresentation planId={planId} memberToken={memberToken} ownerKey={ownerKey} revision={Number(routeRevision)}>
+      {summary}
+    </PlanNightPresentation>
+  );
+
+  function renderLiveNight() {
+    return <>
       {renderEditor()}
       {renderNotice()}
       {!editing && !pending ? (
         <>
-          <PlanMysteryControls />
-          <PlanRoute
-            planId={planId}
-            startTime={state.plan.startTime}
-            stops={canonicalRouteStops}
-            visitedPositions={planVisitedRevealPositions(currentPlanState)}
-            drink={state.context}
-            cityId={planCityId(state)}
-            listedPints={listedPints}
-            receiptTitle={state.plan.title}
-          />
+          {canonicalRouteStops.length > 1 ? <PlanMysteryControls /> : null}
+          {route}
           <PlanNightClues planId={planId} ownerKey={ownerKey} stops={canonicalRouteStops} />
           <PlanTableBeacon planId={planId} memberToken={memberToken} ownerKey={ownerKey} refreshKey={planNightRefreshKey(currentPlanState)} />
-          <PlanLiveLocation seat={{ planId, via: "plan", memberToken: memberToken ?? undefined }} ownerKey={ownerKey} />
+          {liveLocation}
           {memberToken ? (
             /* Round has no Plan-constraint fields, so this bridge carries only title and ordered venue identity. */
             <RoundStarter
@@ -770,7 +791,6 @@ function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId:
           }}
         />
       ) : null}
-    </section>
-    </PlanNightPresentation>
-  );
+    </>;
+  }
 }

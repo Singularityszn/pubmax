@@ -38,6 +38,7 @@ import { PLAN_ACTION_RETURN_KEY, PLAN_SIGN_IN_KEY, PUB_IMPORT_REVIEW_KEY, takeGu
 
 /** Which account the device-cached identity artifacts below belong to. */
 export const DEVICE_ACCOUNT_OWNER_KEY = "pubmax_account_owner";
+export const LAST_CREW_STORAGE_KEY = "pubmax-last-crew-v1";
 export const NEAR_DRINK_FILTERS_KEY = "pubmax:near-drink:v1";
 const TAB_ACCOUNT_OWNER_KEY = "pubmax:tab-account-owner:v1";
 
@@ -176,6 +177,7 @@ export function clearDeviceAccountArtifacts(
   session: SweepableStorage | null = null,
 ): void {
   for (const key of DEVICE_IDENTITY_LOCAL_KEYS) removeKey(local, key);
+  removeKey(local, LAST_CREW_STORAGE_KEY);
   removePrefixed(local, [INVITE_RSVP_DEVICE_PREFIX, COMMENT_DRAFT_PREFIX]);
   forgetOutingSteps();
   clearDeviceAccountSessionArtifacts(session);

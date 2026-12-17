@@ -8,7 +8,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import ClaimMomentWelcome from "@/components/profile/ClaimMomentWelcome";
 import ContributionLanesCard from "@/components/profile/ContributionLanesCard";
 import FirstActionsRow from "@/components/profile/FirstActionsRow";
-import FollowButton from "@/components/profile/FollowButton";
+import FollowButton, { type FollowUpdate } from "@/components/profile/FollowButton";
 import ProfileMessageButton from "@/components/messages/ProfileMessageButton";
 import ProfileMuteBlock from "@/components/social/ProfileMuteBlock";
 import ReportPerson from "@/components/social/ReportPerson";
@@ -40,7 +40,7 @@ import { useViewerSession } from "@/components/auth/useViewerSession";
 import ReadUnavailable from "@/components/ui/read-unavailable";
 import EmptyState from "@/components/ui/empty-state";
 import { Button } from "@/components/ui/button";
-import { ACCOUNT_VISIBILITY_COPY } from "@/lib/accountVisibility";
+import { accountIsPrivate, ACCOUNT_VISIBILITY_COPY } from "@/lib/accountVisibility";
 import { getAccessToken } from "@/lib/authClient";
 import { authedFetch } from "@/lib/authedFetch";
 import { readProviderIdentityRevision } from "@/lib/authProviderRevision";
@@ -64,7 +64,7 @@ import { buildPassport, hasPassportAreas } from "@/lib/passport";
 import { buildProfileBadgeEventOptions } from "@/lib/profileBadgeEventGate";
 import { discardBody } from "@/lib/responseBody";
 import { revealWhenMounted } from "@/lib/revealWhenMounted";
-import { loadSurfaceJson } from "@/lib/surfaceDataCache";
+import { forgetSurfaceSnapshot, loadSurfaceJson } from "@/lib/surfaceDataCache";
 import { useSocialFriendsLaunch } from "@/lib/useSocialFriendsLaunch";
 import {
   deriveProfileFromDrops,
@@ -294,6 +294,7 @@ export function ProfileFollowBoundary({
   viewerHandle,
   following,
   followsViewer,
+  retryUnfollow,
   onCountsChange,
 }: {
   friendsLaunchEnabled: boolean;
@@ -302,7 +303,8 @@ export function ProfileFollowBoundary({
   viewerHandle: string;
   following: boolean;
   followsViewer: boolean;
-  onCountsChange: (counts: FollowCounts) => void;
+  retryUnfollow?: boolean;
+  onCountsChange: (update: FollowUpdate) => void;
 }): React.JSX.Element | null {
   if (!friendsLaunchEnabled) return null;
   if (isAnonymous) {
@@ -330,6 +332,7 @@ export function ProfileFollowBoundary({
       followerHandle={viewerHandle}
       initialFollowing={following}
       followsViewer={followsViewer}
+      retryUnfollow={retryUnfollow}
       onCountsChange={onCountsChange}
     />
   );
@@ -421,6 +424,25 @@ function EmptyProfileTimeline() {
 }
 
 export default function ProfilePageClient({ handle }: { handle: string }) {
+  const [access, setAccess] = useState({ revision: 0, retryFor: "" });
+  return <ProfileView
+    key={access.revision}
+    handle={handle}
+    retryFor={access.retryFor}
+    resetAccess={(retryFor = "") => setAccess(value => ({ revision: value.revision + 1, retryFor }))}
+  />;
+}
+
+function profileCardUrl(handle: string, viewer: string) {
+  const query = viewer ? `?viewer=${encodeURIComponent(viewer)}` : "";
+  return `/api/profiles/${encodeURIComponent(handle)}${query}`;
+}
+
+function ProfileView({ handle, retryFor, resetAccess }: {
+  handle: string;
+  retryFor: string;
+  resetAccess: (retryFor?: string) => void;
+}) {
   const routeHandle = normalizeHandle(handle);
   const isYouRoute = routeHandle === YOU_SENTINEL;
   const router = useRouter();
@@ -851,9 +873,6 @@ export default function ProfilePageClient({ handle }: { handle: string }) {
         return "current";
       }).catch(() => "failed");
       let profileFound = false;
-      const qs = viewerHandle
-        ? `?viewer=${encodeURIComponent(viewerHandle)}`
-        : "";
       // The viewer rides in the key, so one account never reads another's
       // follow edge; the whole store is dropped at an account boundary anyway
       // (lib/surfaceDataCache.ts).
@@ -878,7 +897,7 @@ export default function ProfilePageClient({ handle }: { handle: string }) {
         viewerFollowing?: boolean;
         followsViewer?: boolean;
       }>(
-        `/api/profiles/${encodeURIComponent(routeHandle)}${qs}`,
+        profileCardUrl(routeHandle, viewerHandle),
         {
           signal: controller.signal,
           fresh: true,
@@ -959,6 +978,7 @@ export default function ProfilePageClient({ handle }: { handle: string }) {
   });
   const stats = profileStats(drops as ProfileDrop[]);
   const isOwnProfile = viewerHandle !== "" && viewerHandle === routeHandle;
+  const currentCard = profileCardUrl(routeHandle, viewerHandle);
   const identityReadyForSurface = identityResolved && !viewerSession.unresolved;
   const { savedPlans, count: profileCrawlCount } = useProfileCrawlCount({
     viewer: {
@@ -1186,7 +1206,22 @@ export default function ProfilePageClient({ handle }: { handle: string }) {
         viewerHandle={viewerHandle}
         following={visibleSocialData.following}
         followsViewer={visibleSocialData.followsViewer}
-        onCountsChange={setCounts}
+        retryUnfollow={retryFor === currentCard}
+        onCountsChange={(update) => {
+          forgetSurfaceSnapshot(currentCard);
+          if (update === "uncertain") {
+            resetAccess(currentCard);
+            return;
+          }
+          if (update === "recheck" || !update.counts || !update.following || retryFor ||
+            projection === "limited" || accountIsPrivate(stored?.visibility)) {
+            // Even a public card can include friends-only posts.
+            resetAccess();
+            return;
+          }
+          setFollowing(update.following);
+          setCounts(update.counts);
+        }}
       />
       {/* E4: additive 1:1 messaging control. Only renders when the viewer has a
           handle distinct from this profile (the button self-guards). */}

@@ -15,7 +15,7 @@ import {
 } from "@/lib/pubComparison";
 import { fetchPubComparison, usePubComparisonCatalogue } from "@/lib/usePubComparisonCatalogue";
 import PubComparisonResults from "./PubComparisonResults";
-import { ComparisonVoteLink } from "./PubComparisonShare";
+import PubComparisonShare, { ComparisonPollSession, ComparisonVoteLink, useComparisonSending } from "./PubComparisonShare";
 import { comparisonMoney } from "@/lib/pubComparisonPresentation";
 
 type SearchHit = { id: string; name: string; area: string };
@@ -78,14 +78,17 @@ function NearbyResults({ result, budget, busy, compare }: {
 
 export default function PubComparisonForm() {
   const { user, accountRevision, identityResolved } = useAuth();
-  return <ComparisonSession key={`${accountRevision}:${user?.id ?? "guest"}`} owner={identityResolved ? user?.id ?? "guest" : null} />;
+  return <ComparisonPollSession key={`${accountRevision}:${user?.id ?? "guest"}`}>
+    <ComparisonSession owner={identityResolved ? user?.id ?? "guest" : null} />
+  </ComparisonPollSession>;
 }
 
 function ComparisonDetails({ catalogue, selected, onChange }: {
   catalogue?: PubComparisonCatalogue; selected: string; onChange: (id: string) => void;
 }) {
   const points = catalogue?.meetingPoints ?? [];
-  return <fieldset>
+  const sending = useComparisonSending();
+  return <fieldset disabled={sending}>
     <legend>{points.length ? "Compare the walk" : "Your comparison"}</legend>
     {points.length ? <>
       <label htmlFor="comparison-meeting-point">Public meeting point, optional</label>
@@ -148,10 +151,91 @@ function ComparisonStartStatus({ starting, startFailure, onRetry }: {
   </>;
 }
 
-function ComparisonSession({ owner }: { owner: string | null }) {
+function PubChooser({ selected, catalogue, request, noListedDrinks, onAdd, onRemove }: {
+  selected: SearchHit[];
+  catalogue?: PubComparisonCatalogue;
+  request: PubComparisonRequest;
+  noListedDrinks: boolean;
+  onAdd: (hit: SearchHit) => void;
+  onRemove: (id: string) => void;
+}) {
   const [query, setQuery] = useState("");
   const [search, setSearch] = useState<SearchState>({ query: "", hits: [], message: "" });
   const [searchCache, setSearchCache] = useState(() => new Map<string, SearchState>());
+  const { signedOut } = useViewerSession();
+  const sending = useComparisonSending();
+  const visibleSearch = searchCache.get(query.trim()) ?? search;
+
+  useEffect(() => {
+    const trimmed = query.trim();
+    if (trimmed.length < 2) return;
+    if (searchCache.has(trimmed)) return;
+    const controller = new AbortController();
+    const timer = setTimeout(() => {
+      void fetch(`/api/venue-search?q=${encodeURIComponent(trimmed)}&scope=pub-comparison`, { signal: controller.signal })
+        .then(async (response) => {
+          const body = await response.json();
+          if (!response.ok) throw new Error(errorMessageFrom(body, "Could not search pubs."));
+          const hits: SearchHit[] = Array.isArray(body.venues) ? body.venues.filter((hit: SearchHit) =>
+            typeof hit.id === "string" && typeof hit.name === "string" && typeof hit.area === "string") : [];
+          if (!controller.signal.aborted) {
+            const next = { query: trimmed, hits, message: "" };
+            setSearchCache((previous) => {
+              const cache = new Map(previous);
+              if (cache.size >= 20) cache.delete(cache.keys().next().value!);
+              cache.set(trimmed, next);
+              return cache;
+            });
+            setSearch(next);
+          }
+        }).catch(() => {
+          if (!controller.signal.aborted) setSearch({ query: trimmed, hits: [], message: offlineOrMessage("Could not search pubs. Try another search.") });
+        });
+    }, 100);
+    return () => { clearTimeout(timer); controller.abort(); };
+  }, [query, searchCache]);
+
+  return <fieldset disabled={sending}>
+    <legend>Choose two or three pubs</legend>
+    <p>Search UK pubs by name. Add a town to find the right branch.</p>
+    <label htmlFor="comparison-pub-search">Pub name</label>
+    <input id="comparison-pub-search" type="search" maxLength={80} value={query} autoComplete="off"
+      onChange={(event) => setQuery(event.target.value)} />
+    {query.trim().length >= 2 ? <div aria-live="polite">
+      {visibleSearch.query !== query.trim() ? <p>Searching pubs…</p> : visibleSearch.message ? <p role="alert">{visibleSearch.message}</p>
+        : visibleSearch.hits.length === 0 ? <p>No pubs matched that name. Try the pub name on its own.</p> : <ul className="pubComparisonChoices" aria-label="Pub search results">
+          {visibleSearch.hits.map((hit) => <li key={hit.id}><Button variant="secondary" type="button"
+            disabled={selected.length >= PUB_COMPARISON_MAX_VENUES || selected.some((row) => row.id === hit.id)}
+            onClick={() => { onAdd(hit); setQuery(""); }}>
+            Add {hit.name}{hit.area ? `, ${hit.area}` : ""}
+          </Button></li>)}
+        </ul>}
+    </div> : null}
+    <ul className="pubComparisonSelected" aria-label="Selected pubs">
+      {selected.map((hit) => {
+        const venue = catalogue?.venues.find((row) => row.id === hit.id);
+        return <li key={hit.id}><span>{venue?.name ?? hit.name}{venue?.address ? `, ${venue.address}` : hit.area ? `, ${hit.area}` : ""}</span>
+          <Button variant="ghost" type="button" aria-label={`Remove ${venue?.name ?? hit.name}${venue?.address ? `, ${venue.address}` : ""}`}
+            onClick={() => onRemove(hit.id)}>Remove</Button>
+        </li>;
+      })}
+    </ul>
+    {noListedDrinks ? <p role="status">{catalogue?.coverage === "partial"
+      ? "We couldn’t check all the drink prices here."
+      : "We have no listed drinks to compare here."}</p> : null}
+    {catalogue && selected.length >= 2 && !request.order.length ? <>
+      {catalogue.venues.length === 2 ? <details key={request.venueIds.join(",")} className="pubPairQuick">
+        <summary><span aria-hidden="true">💬 </span>{signedOut ? "Ask without signing in" : "Ask your group"}</summary>
+        <PubComparisonShare venues={catalogue.venues} quick />
+      </details> : null}
+      {signedOut && <p>Sign in to let your mates vote here.</p>}
+      <ComparisonVoteLink ids={request.venueIds}>Start a pub vote</ComparisonVoteLink>
+    </> : null}
+  </fieldset>;
+}
+
+function ComparisonSession({ owner }: { owner: string | null }) {
+  const sending = useComparisonSending();
   const [selected, setSelected] = useState<SearchHit[]>([]);
   const [order, setOrder] = useState<PubComparisonOrderLine[]>([]);
   const [meetingPointId, setMeetingPointId] = useState("");
@@ -171,7 +255,6 @@ function ComparisonSession({ owner }: { owner: string | null }) {
   const viewedRef = useRef(false);
   const restoredOwnerRef = useRef<string | null>(null);
   const inputsChangedRef = useRef(false);
-  const { signedOut } = useViewerSession();
   const venueKey = selected.map((venue) => venue.id).join(",");
   // The initial comparison already has the menu for the selected pubs.
   const { catalogue, error: currentCatalogueError, retry: retryCatalogue } = usePubComparisonCatalogue(
@@ -188,7 +271,6 @@ function ComparisonSession({ owner }: { owner: string | null }) {
   const visibleResult = result?.key === requestKey ? result.value : null;
   const nearbyKey = JSON.stringify({ requestKey, budget });
   const visibleNearby = nearby?.key === nearbyKey ? nearby.value : null;
-  const visibleSearch = searchCache.get(query.trim()) ?? search;
 
   useEffect(() => {
     if (!viewedRef.current) { viewedRef.current = true; trackEvent("pub_comparison_viewed"); }
@@ -249,35 +331,6 @@ function ComparisonSession({ owner }: { owner: string | null }) {
     });
     return () => { active = false; };
   }, [owner, retrySeed]);
-
-  useEffect(() => {
-    const trimmed = query.trim();
-    if (trimmed.length < 2) return;
-    if (searchCache.has(trimmed)) return;
-    const controller = new AbortController();
-    const timer = setTimeout(() => {
-      void fetch(`/api/venue-search?q=${encodeURIComponent(trimmed)}&scope=pub-comparison`, { signal: controller.signal })
-        .then(async (response) => {
-          const body = await response.json();
-          if (!response.ok) throw new Error(errorMessageFrom(body, "Could not search pubs."));
-          const hits: SearchHit[] = Array.isArray(body.venues) ? body.venues.filter((hit: SearchHit) =>
-            typeof hit.id === "string" && typeof hit.name === "string" && typeof hit.area === "string") : [];
-          if (!controller.signal.aborted) {
-            const next = { query: trimmed, hits, message: "" };
-            setSearchCache((previous) => {
-              const cache = new Map(previous);
-              if (cache.size >= 20) cache.delete(cache.keys().next().value!);
-              cache.set(trimmed, next);
-              return cache;
-            });
-            setSearch(next);
-          }
-        }).catch(() => {
-          if (!controller.signal.aborted) setSearch({ query: trimmed, hits: [], message: offlineOrMessage("Could not search pubs. Try another search.") });
-        });
-    }, 100);
-    return () => { clearTimeout(timer); controller.abort(); };
-  }, [query, searchCache]);
 
   function changeInputs(work: () => void) {
     inputsChangedRef.current = true;
@@ -342,7 +395,7 @@ function ComparisonSession({ owner }: { owner: string | null }) {
 
   async function compare(event: FormEvent) {
     event.preventDefault();
-    if (selected.length < 2 || !order.length || busy || submitRef.current) return;
+    if (selected.length < 2 || !order.length || busy || sending || submitRef.current) return;
     const controller = new AbortController();
     submitRef.current = controller;
     setBusy(true);
@@ -365,42 +418,12 @@ function ComparisonSession({ owner }: { owner: string | null }) {
   return <>
     <ComparisonStartStatus starting={starting} startFailure={startFailure} onRetry={setRetrySeed} />
     <form className="pubComparisonForm" onSubmit={(event) => void compare(event)}>
-      <fieldset>
-        <legend>Choose two or three pubs</legend>
-        <p>Search UK pubs by name. Add a town to find the right branch.</p>
-        <label htmlFor="comparison-pub-search">Pub name</label>
-        <input id="comparison-pub-search" type="search" maxLength={80} value={query} autoComplete="off"
-          onChange={(event) => setQuery(event.target.value)} />
-        {query.trim().length >= 2 ? <div aria-live="polite">
-          {visibleSearch.query !== query.trim() ? <p>Searching pubs…</p> : visibleSearch.message ? <p role="alert">{visibleSearch.message}</p>
-            : visibleSearch.hits.length === 0 ? <p>No pubs matched that name. Try the pub name on its own.</p> : <ul className="pubComparisonChoices" aria-label="Pub search results">
-              {visibleSearch.hits.map((hit) => <li key={hit.id}><Button variant="secondary" type="button"
-                disabled={selected.length >= PUB_COMPARISON_MAX_VENUES || selected.some((row) => row.id === hit.id)}
-                onClick={() => changeInputs(() => { setInitialMenu(null); setSelected((rows) => [...rows, hit]); setQuery(""); })}>
-                Add {hit.name}{hit.area ? `, ${hit.area}` : ""}
-              </Button></li>)}
-            </ul>}
-        </div> : null}
-        <ul className="pubComparisonSelected" aria-label="Selected pubs">
-          {selected.map((hit) => {
-            const venue = currentCatalogue?.venues.find((row) => row.id === hit.id);
-            return <li key={hit.id}><span>{venue?.name ?? hit.name}{venue?.address ? `, ${venue.address}` : hit.area ? `, ${hit.area}` : ""}</span>
-              <Button variant="ghost" type="button" aria-label={`Remove ${venue?.name ?? hit.name}${venue?.address ? `, ${venue.address}` : ""}`}
-                onClick={() => changeInputs(() => { setInitialMenu(null); setSelected((rows) => rows.filter((row) => row.id !== hit.id)); })}>Remove</Button>
-            </li>;
-          })}
-        </ul>
-        {noListedDrinks ? <p role="status">{currentCatalogue.coverage === "partial"
-          ? "We couldn’t check all the drink prices here."
-          : "We have no listed drinks to compare here."}</p> : null}
-        {currentCatalogue && selected.length >= 2 && !order.length ? <>
-          <p>{signedOut ? "Sign in to let your mates pick the pub." : "Let your mates pick the pub."} No order needed.</p>
-          <ComparisonVoteLink ids={request.venueIds}>Start a pub vote</ComparisonVoteLink>
-        </> : null}
-      </fieldset>
+      <PubChooser selected={selected} catalogue={currentCatalogue} request={request} noListedDrinks={noListedDrinks}
+        onAdd={(hit) => changeInputs(() => { setInitialMenu(null); setSelected((rows) => [...rows, hit]); })}
+        onRemove={(id) => changeInputs(() => { setInitialMenu(null); setSelected((rows) => rows.filter((row) => row.id !== id)); })} />
 
       {currentCatalogueError ? <div role="alert"><p>{currentCatalogueError}</p><p>Remove an unavailable pub or retry the read.</p><Button variant="secondary" type="button" onClick={retryCatalogue}>Retry listed drinks</Button></div> : null}
-      {selected.length > 0 && !noListedDrinks ? <fieldset>
+      {selected.length > 0 && !noListedDrinks ? <fieldset disabled={sending}>
         <legend>Compare your order</legend>
         <p>Choose exact drinks and servings. Alcohol-free drinks, soft drinks and coffee appear when a menu records them.</p>
         <DrinkChooser currentCatalogue={currentCatalogue} currentCatalogueError={currentCatalogueError} order={order}
@@ -427,7 +450,7 @@ function ComparisonSession({ owner }: { owner: string | null }) {
       {!noListedDrinks ? <>
         <ComparisonDetails catalogue={currentCatalogue} selected={meetingPointId}
           onChange={(value) => changeInputs(() => setMeetingPointId(value))} />
-        <Button type="submit" data-primary-action="" disabled={selected.length < 2 || order.length === 0 || busy}>{busy ? "Comparing…" : "Compare these pubs"}</Button>
+        <Button type="submit" data-primary-action="" disabled={selected.length < 2 || order.length === 0 || busy || sending}>{busy ? "Comparing…" : "Compare these pubs"}</Button>
       </> : null}
       {error ? <p role="alert">{error}</p> : null}
     </form>

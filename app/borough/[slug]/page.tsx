@@ -1,3 +1,4 @@
+import { formatObservedDate } from "@/lib/dataFreshnessFormat";
 import BoroughRound from "./BoroughRound";
 import PintDate from "@/components/drinks/PintDate";
 import type { Route } from "next";
@@ -133,13 +134,12 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const title = `The cheapest pints and best pubs in ${name}`;
   const cardTitle = appPageTitle(title);
   const pubs = pubsInBorough(venues, slug);
-  const cheapest = pintFactStats(pubs, name, slug).minGbp;
-  const description =
-    typeof cheapest === "number"
-      ? `${pubs.length} pubs in ${name}, ranked cheapest-first. Pints from ${formatPrice(
-          cheapest,
-        )}. Plan a crawl through the area on PUBMAXX.`
-      : `${pubs.length} pubs in ${name} on the map. Plan a crawl through the area on PUBMAXX.`;
+  const { minGbp, minPubName, minObservedAt } = pintFactStats(pubs, name, slug);
+  const recorded = minObservedAt ? ` Listed on ${formatObservedDate(new Date(minObservedAt))}.` : "";
+  const count = `${pubs.length} ${pubs.length === 1 ? "pub" : "pubs"} in ${name}`;
+  const description = minGbp !== null && minPubName
+    ? `Pints from ${formatPrice(minGbp)} at ${minPubName}.${recorded} Compare ${count} and plan a pub crawl.`
+    : `${count} on the map. Plan a crawl through the area on PUBMAXX.`;
 
   return {
     title,
