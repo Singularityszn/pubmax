@@ -28,6 +28,24 @@ const packs: MapSearchPack[] = [
   { cityId: "london", venues: [] },
 ];
 
+it.each([
+  ["venue-25y8c7", "The Counting House, EC3", "The Counting House Cornhill"],
+  ["venue-uor2nt", "The Ship EC3", "The Ship Hart Street"],
+  ["venue-1mk5cdp", "The Beehive, Wandsworth", "The Beehive SW11"],
+])("finds the priced venue for %s by street after the base pin is hidden", (id, name, query) => {
+  const index = buildMapSearchIndex(cities, [{ cityId: "london", venues: [
+    { id, name, area: "London", hasPintPrice: true },
+    { id: "another-pub", name, area: "London" },
+  ] }]);
+  for (const view of [index, prepareMapSearchIndex(index)]) {
+    expect(searchMapSearchIndex(view, query).map((hit) => hit.id)).toEqual([id]);
+  }
+  const changed = buildMapSearchIndex(cities, [{ cityId: "london", venues: [
+    { id, name: "Another tenant", area: "London" },
+  ] }]);
+  expect(searchMapSearchIndex(changed, query)).toEqual([]);
+});
+
 describe("map search index", () => {
   it("shows each postcode when matching venue names differ only in case", () => {
     const cities = [{ id: "london" as const, name: "London" }, { id: "manchester" as const, name: "Manchester" }];

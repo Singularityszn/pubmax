@@ -192,9 +192,13 @@ export function osmPubFactsView(facts: OsmPubFacts | null | undefined): OsmPubFa
     const href = socialHref(field, facts[field]);
     if (href) links.push({ label: SOCIAL_HOSTS[field].label, href });
   }
+  // The Two Brewers at 221 Gloucester Road was sold before reopening
+  // as the independent Dark Horse in July 2025 (FHRS 2018010).
+  const currentOwner = (value?: string) =>
+    facts.osmId === "node/603263788" && value === "Shepherd Neame" ? undefined : value;
   const ownership = ([
-    ["Operator", facts.operator],
-    ["Brand", facts.brand],
+    ["Operator", currentOwner(facts.operator)],
+    ["Brand", currentOwner(facts.brand)],
     ["Brewery", breweryNames(facts.brewery)],
   ] as const).flatMap(([label, value]) => (value ? [{ label, value }] : []));
   if (!hours && !hoursRaw && chips.length === 0 && links.length === 0 && ownership.length === 0) return null;

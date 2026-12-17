@@ -24,6 +24,7 @@
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { addRedrawnPubKeys } from "../lib/osmPubFactsFile.mjs";
 import { comparablePint } from "../lib/comparablePint.mjs";
 import { currentClosure } from "../lib/closureEvidence.mjs";
 
@@ -83,16 +84,18 @@ export function buildLastOrdersPacks({ facts, pubs, slimRows, closed, venueAlias
     if (typeof row.openingHours === "string" && row.openingHours.trim()) hoursByOsmId.set(row.osmId, row);
   }
 
+  addRedrawnPubKeys(hoursByOsmId);
+  const present = new Set(pubs.map((pub) => pub.osmId));
   const rows = [];
   const prices = {};
   const seen = new Set();
   for (const pub of pubs) {
     const fact = hoursByOsmId.get(pub.osmId);
-    if (!fact || seen.has(pub.osmId)) continue;
+    if (!fact || seen.has(fact.osmId) || (fact.osmId !== pub.osmId && present.has(fact.osmId))) continue;
     if (typeof pub.name !== "string" || !pub.name.trim()) continue;
     if (!Number.isFinite(pub.lat) || !Number.isFinite(pub.lng)) continue;
     const ref = compactOsmRef(pub.osmId);
-    if (!ref || closedRefs.has(ref)) continue;
+    if (!ref || closedRefs.has(ref) || closedRefs.has(compactOsmRef(fact.osmId))) continue;
     const ownerId = pub.curatedRef?.id;
     const resolvedId = venueAliases[ownerId] ?? ownerId;
     const curatedId = pub.curatedRef?.source === "curated-london-slim" && typeof resolvedId === "string"
@@ -102,7 +105,7 @@ export function buildLastOrdersPacks({ facts, pubs, slimRows, closed, venueAlias
     if (curatedId && closedIds.has(curatedId)) continue;
     const id = curatedId ?? `venue-osm-${ref}`;
     if (seen.has(id)) continue;
-    seen.add(pub.osmId);
+    seen.add(fact.osmId);
     seen.add(id);
     rows.push([id, pub.name.trim(), round5(pub.lat), round5(pub.lng), fact.openingHours.trim(), fact.hoursCheckDate ?? ""]);
     const slim = curatedId ? slimById.get(curatedId) : null;

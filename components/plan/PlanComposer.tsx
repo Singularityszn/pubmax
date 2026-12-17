@@ -21,11 +21,13 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 
 import { useAuth } from "@/components/auth/AuthProvider";
+import { useViewerSession } from "@/components/auth/useViewerSession";
 import { explicitPlanCity, matchingPlanArea, planBuilderCity, planCityHasAreas, planIntentForCity, planRecoveryConflicts, planComposerVenueIndexPath, venueNightArea, replacePlanCityInLocation, planIntakePatchCity } from "@/lib/planDestinationCity";
 import { planRouteHasDetails } from "@/components/plan/planRouteHasDetails";
 import { usePlanDestinationPrefill } from "@/components/plan/usePlanDestinationPrefill";
 import { ResumePlanAction, usePlanActionSignIn } from "@/components/plan/PlanActionSignIn";
 import { bindPlanActionToSavedPlan } from "@/lib/planSignIn";
+import { planHandleClaimBeforeSave } from "@/lib/planAccountGate";
 import { deviceAccountOwner } from "@/lib/deviceAccountIdentity";
 import { useLiveAccountGeneration } from "@/components/auth/useLiveAccountGeneration";
 import { useViewerHandle } from "@/components/auth/useViewerHandle";
@@ -2095,6 +2097,7 @@ function PlanComposerForm({
     && deviceAccountOwner(safeLocalStorage()) === lastOwner.current;
   const accessToken = user?.id === session?.user.id ? session?.access_token : undefined;
   const viewerHandle = useViewerHandle();
+  const { signedOut } = useViewerSession();
   const areaPickerNow = new Date();
   const areaGroups = nightAreaSelectorGroups(areaPickerNow);
   const readyAreas = areaGroups[0]?.areas ?? [];
@@ -2512,7 +2515,7 @@ function PlanComposerForm({
     : title;
   const lockValidation = planLockValidationError({
     title: effectiveTitle,
-    creatorName: recoveringOwner ? "owner" : creatorName,
+    creatorName: recoveringOwner || signedOut || (user && identityResolved && !viewerHandle) ? "owner" : creatorName,
     startTime,
     completeStopCount: completeStops.length,
     visibleStopCount: stops.length,
@@ -2698,7 +2701,7 @@ function PlanComposerForm({
     }
     if (manualArrival.intent && sessionDraft.stops.some((stop) => stop.venueId === manualArrival.acceptedVenueId)
       && (writtenSession.v1 || writtenSession.v2)) {
-      consumePlanManualArrivalIntent(manualArrival.intent, session);
+      if (consumePlanManualArrivalIntent(manualArrival.intent, session)) trackEvent("plan_pub_added");
     }
     const releaseReference = releasedComposerRouteReference(release, previousSession, writtenSession, {
       routeChanged, routeSaved, savedAt: routeCopy.current.savedAt,
@@ -3533,6 +3536,7 @@ function PlanComposerForm({
     const signal = compositeActionSignal([lifetimeSignal, readProviderAccountSignal()]);
     if (signal.aborted || activityRef.current !== "idle") return;
     if (!user && !requireAccount()) return;
+    if (user && identityResolved && !viewerHandle) return router.push<string>(planHandleClaimBeforeSave(user.id, `${location.pathname}${location.search}`));
     if (!validatePlanSubmission()) return;
     if (!requireAccount()) return;
     beginActivity("locking");
@@ -3884,8 +3888,8 @@ function PlanComposerForm({
       <div className="planComposer__field planComposer__field--wide">
         <label htmlFor="plan-title">{building ? "Name the crawl" : "Name the night"}</label>
         <input id="plan-title" type="text" maxLength={80} placeholder={building ? "Name the crawl" : undefined} disabled={submitting} readOnly={showPlanEntry && !canPersist} value={showPlanEntry ? "" : title} onChange={(event) => { if (activityRef.current === "locking") return; pendingDraftSave.current = true; if (showPlanEntry) setOwnCrawl(true); setTitle(event.target.value); }} />
+        {creatorName ? <p>Shown on the invite as {creatorName}</p> : signedOut ? <p>Kept on this device. Sign in to save it and send it to your crew.</p> : null}
       </div>
-      {creatorName ? <p>Shown on the invite as {creatorName}</p> : null}
       {building ? <PlanWhen startInput={startTime} live={canPersist} stopCount={stops.length} walkMinutes={routeWalkMinutes(stops, (stop) => venueById.get(stop.venueId), measured)} disabled={submitting} invalid={lockHint === PLAN_START_TIME_HINT} onChange={pickStart}>{timeField}</PlanWhen> : timeField}
     </>
   );

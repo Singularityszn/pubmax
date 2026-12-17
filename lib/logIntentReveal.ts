@@ -85,7 +85,10 @@ export function takeLogIntentReveal(step: HTMLElement | null): boolean {
   if (step.getClientRects().length === 0) return false;
   pendingReveal = null;
   step.querySelector?.<HTMLInputElement>("input")?.focus({ preventScroll: true });
-  step.scrollIntoView({
+  // The mobile sheet already reserves its measured header height. Reveal the
+  // whole card so the pub name above the field clears that header too.
+  const target = step.closest?.(".mobileSharedSheet .spillComposer") ?? step;
+  target.scrollIntoView({
     behavior: logIntentRevealBehavior(request.reducedMotion),
     block: "start",
   });

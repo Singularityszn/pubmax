@@ -687,13 +687,19 @@ export function useCommunityPrices(beerCityAfterPaint: CityId | null = null): Co
             venueId,
             prices.reduce(upsertPrice, loadedRows.current.get(venueId) ?? []),
           );
+          // React can replay this read while a city index transition is pending.
+          // Rebuilding the same map makes the canvas publish its viewport again.
+          const mergedByInput = new WeakMap<typeof byVenueId, typeof byVenueId>();
           setByVenueId((current) => {
             if (prices.length === 0 && current.has(venueId)) return current;
+            const replay = mergedByInput.get(current);
+            if (replay) return replay;
             const next = new Map(current);
             // Server rows are the record; a locally-optimistic entry for a
             // category the server hasn't seen yet is kept rather than dropped.
             const merged = prices.reduce(upsertPrice, next.get(venueId) ?? []);
             next.set(venueId, merged);
+            mergedByInput.set(current, next);
             return next;
           });
           loadedSignalRows.current.set(
@@ -800,23 +806,16 @@ export function useCommunityPrices(beerCityAfterPaint: CityId | null = null): Co
             mark("degraded");
             return;
           }
-          for (const row of result.prices) {
-            loadedRows.current.set(
-              row.venueId,
-              upsertPrice(loadedRows.current.get(row.venueId) ?? [], row),
-            );
+          if (result.prices.length > 0) {
+            const mergeInto = (target: typeof byVenueId) => {
+              for (const row of result.prices) {
+                target.set(row.venueId, upsertPrice(target.get(row.venueId) ?? [], row));
+              }
+              return target;
+            };
+            mergeInto(loadedRows.current);
+            startTransition(() => setByVenueId((current) => mergeInto(new Map(current))));
           }
-          startTransition(() => setByVenueId((current) => {
-            if (result.prices.length === 0) return current;
-            const next = new Map(current);
-            for (const row of result.prices) {
-              next.set(
-                row.venueId,
-                upsertPrice(next.get(row.venueId) ?? [], row),
-              );
-            }
-            return next;
-          }));
           if (result.status === "degraded") {
             drinkCategoryIndexesLoaded.current.delete(key);
           }

@@ -465,9 +465,12 @@ export function AuthProvider({
       settled = true;
       window.clearTimeout(timeout);
     };
+    // Offer Retry and free other readers after eight seconds. The original
+    // answer can still arrive until a retry, handle or session change.
+    let offeredRetry = false;
     const unavailable = () => {
-      if (!current()) return;
-      finish();
+      if (!current() || offeredRetry) return;
+      offeredRetry = true;
       forgetCurrentIdentityRead();
       setCanonicalIdentityState({ status: "unavailable" });
     };
@@ -499,6 +502,7 @@ export function AuthProvider({
       if (!current()) return;
       if (!resolution?.ok) {
         unavailable();
+        finish();
         return;
       }
       finish();

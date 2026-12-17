@@ -85,6 +85,18 @@ function recent(at: number): boolean {
   return Number.isFinite(at) && at <= Date.now() && Date.now() - at <= MAX_AGE;
 }
 
+/** A pending Save owns the return, but an abandoned or expired marker must
+ * not block a new login from the header. */
+export function hasPendingGuestSave(session: Pick<Storage, "getItem">): boolean {
+  try {
+    const raw = session.getItem(PLAN_SIGN_IN_KEY);
+    const marker = raw ? JSON.parse(raw) : null;
+    return Boolean(marker?.action && marker.owner == null && recent(marker.at));
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Reads the guest Plan as it stands at sign-in, not as it stood at the tap.
  * A mounted composer may have saved it since, and it must get its own bytes back.
@@ -176,6 +188,11 @@ export function ownedPlanActionReturn(session: DraftStorage | null, userId: stri
 /** Only the tab that asked to save/send can spend its return ticket, once. */
 export function consumePlanActionReturn(session: DraftStorage | null, userId: string, path: string, id: string): boolean {
   return advanceContinuation(session, userId, { type: "returned", userId, path, id });
+}
+
+/** A save that needs a handle first lets the handle claim show. The draft stays, so the planner can save it after. */
+export function releasePlanActionForHandleClaim(session: DraftStorage | null, userId: string): void {
+  advanceContinuation(session, userId, { type: "claiming_handle", userId });
 }
 
 export function bindPlanActionToSavedPlan(session: DraftStorage | null, userId: string | undefined, planId: string): void {

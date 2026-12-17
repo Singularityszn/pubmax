@@ -54,6 +54,15 @@ export const ANALYTICS_EVENTS = {
   lane_to_plan: ["source", "stops"],
   night_mode_active: [],
   booking_click: ["tier"],
+  // The daily landing template supplies context. Keep destinations and pub IDs out.
+  guide_pub_clicked: [],
+  pub_menu_clicked: [],
+  pub_directions_clicked: [],
+  pub_plan_clicked: [],
+  plan_sign_in_shown: [],
+  plan_pub_loaded: [],
+  plan_pub_added: [],
+  plan_pub_load_failed: [],
   table_request_sent: ["source", "outcome"],
   whats_on_filter: [],
   // Wave F · F3 — concierge-as-map-home
@@ -786,9 +795,8 @@ function isAllowedLoopEventProp(name: AnalyticsEventName, key: string, value: st
     if (key === "stops") return typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= 10;
     if (key === "grounded") return typeof value === "boolean";
   }
-  if (key === "account" && ["plan_started", "plan_generated"].includes(name)) {
+  if (key === "account" && (name === "plan_started" || name === "plan_generated"))
     return value === "guest" || value === "signed_in";
-  }
   if (name === "plan_saved" && key === "resumed") return typeof value === "boolean";
   if (name === "plan_completed") {
     if (key === "ending") {

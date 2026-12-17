@@ -73,62 +73,31 @@ it("keeps an open draft during recovery only for its owner", async () => {
   host.remove();
 });
 
-it("keeps the canonical pub for a crawl and out of a separate comparison vote", async () => {
-  const { writePlanningIntent, readPlanningIntent } = await import("@/lib/planningIntent");
-  history.replaceState(null, "", "/plan?build=1");
+it("sends a stranger from a shortlist or a vote to sign in and back to the same address", async () => {
+  const { writePlanningIntent } = await import("@/lib/planningIntent");
   auth.user = null;
   auth.handle = null;
   auth.identityUnavailable = false;
   auth.providerAuthState = "signed-out";
   writePlanningIntent({ source: "near", cityId: "london", acceptedVenueId: "venue-old", acceptedArea: null, startsAt: null, displayEvidence: { kind: "directory", observedAt: null } });
-  vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, json: async () => ({ venue: { id: "venue-canonical", name: "The Test Arms" } }) }));
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false, json: async () => ({}) }));
   const host = document.createElement("div");
   document.body.append(host);
   const root = createRoot(host);
-  await act(async () => { root.render(createElement(PlanAccountGate, null, "Plan")); });
-  expect(host.textContent).toContain("Sign in to add The Test Arms");
-  expect(readPlanningIntent()).toMatchObject({ acceptedVenueId: "venue-canonical", source: "near" });
-  const href = host.querySelector("a")?.getAttribute("href") ?? "";
-  expect(new URL(href, location.origin).searchParams.get("from")).toContain("add=venue-canonical");
-
-  const pubPage = "/plan?build=1&via=pub&add=venue-new&addCity=london";
-  history.replaceState(null, "", pubPage);
-  vi.mocked(fetch).mockResolvedValueOnce(Response.json({ venue: { id: "venue-new", name: "The New Arms" } }));
-  await act(async () => { root.render(createElement(PlanAccountGate, null, "Plan")); });
-  expect(host.textContent).toContain("Sign in to add The New Arms");
-  const pubHref = host.querySelector("a")?.getAttribute("href") ?? "";
-  expect(new URL(pubHref, location.origin).searchParams.get("from")).toBe(pubPage);
-  expect(readPlanningIntent()?.acceptedVenueId).toBe("venue-canonical");
-
-  const vote = "/plan?shortlist=1&comparison=venue-a%2Cvenue-b";
-  history.replaceState(null, "", vote);
-  await act(async () => { root.render(createElement(PlanAccountGate, null, "Plan")); });
-  const voteHref = host.querySelector("a")?.getAttribute("href") ?? "";
-  expect(new URL(voteHref, location.origin).searchParams.get("from")).toBe(vote);
-  expect(readPlanningIntent()?.acceptedVenueId).toBe("venue-canonical");
+  for (const [address, title] of [
+    ["/plan?shortlist=1&area=soho", "Sign in to make a shortlist"],
+    ["/plan?shortlist=1&comparison=venue-a%2Cvenue-b", "Sign in to host the vote"],
+  ] as const) {
+    history.replaceState(null, "", address);
+    await act(async () => { root.render(<PlanAccountGate key={address}>Plan</PlanAccountGate>); });
+    expect(host.textContent).toContain(title);
+    const href = host.querySelector("a")?.getAttribute("href") ?? "";
+    expect(new URL(href, location.origin).searchParams.get("from")).toBe(address);
+  }
   await act(async () => { root.unmount(); });
   host.remove();
   vi.unstubAllGlobals();
-});
-
-it("offers sign-in when the selected pub lookup fails", async () => {
-  const { writePlanningIntent } = await import("@/lib/planningIntent");
-  history.replaceState(null, "", "/plan?build=1");
-  auth.user = null;
-  auth.handle = null;
-  auth.identityUnavailable = false;
-  auth.providerAuthState = "signed-out";
-  writePlanningIntent({ source: "map-search", cityId: "london", acceptedVenueId: "venue-old", acceptedArea: null, startsAt: null, displayEvidence: { kind: "directory", observedAt: null } });
-  vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("offline")));
-  const host = document.createElement("div");
-  document.body.append(host);
-  const root = createRoot(host);
-  await act(async () => { root.render(createElement(PlanAccountGate, null, "Plan")); });
-  expect(host.textContent).toContain("Sign in to plan a crawl");
-  expect(host.querySelector("a")?.textContent).toBe("Sign in");
-  await act(async () => { root.unmount(); });
-  host.remove();
-  vi.unstubAllGlobals();
+  history.replaceState(null, "", "/plan");
 });
 
 it("records a vote sign-in request only when a guest selects the vote gate", async () => {

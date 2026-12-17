@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  boroughQueryCenter,
   isBoroughBrowseArrival,
   isCuratedCrawlArrival,
   isDrinkShapeArrival,
@@ -96,6 +97,17 @@ describe("resolveQueryRestoreFit", () => {
     expect(resolveQueryRestoreFit(0)).toBe("none");
     expect(resolveQueryRestoreFit(-1)).toBe("none");
   });
+});
+
+it("locates a whole borough before any of its pins are in view", () => {
+  const places = [
+    { name: "Richmond", borough: "Richmond upon Thames", lng: -0.3, lat: 51.46 },
+    { name: "Twickenham", borough: "Richmond upon Thames", lng: -0.34, lat: 51.44 },
+    { name: "Euston", borough: "Camden", lng: -0.13, lat: 51.53 },
+  ];
+  expect(boroughQueryCenter("richmond upon thames", places)).toEqual([-0.32, 51.45]);
+  expect(boroughQueryCenter("Richmond", places)).toBeNull();
+  expect(boroughQueryCenter("Camden", [])).toBeNull();
 });
 
 describe("resolveArrivalQueryRestore", () => {

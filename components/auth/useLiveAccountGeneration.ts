@@ -8,13 +8,18 @@
 import { useState } from "react";
 
 import { useAuth } from "@/components/auth/AuthProvider";
+import { useViewerSession } from "@/components/auth/useViewerSession";
 import { liveAccountDeparted } from "@/lib/deviceAccountIdentity";
 
 type LiveAccountBoundary = Readonly<{ accountId: string | null; generation: number }>;
 
 /** Changes when the live account leaves for another account or for nobody. */
 export function useLiveAccountGeneration(retainedAccountId?: string | null): number {
-  const accountId = useAuth().user?.id ?? retainedAccountId ?? null;
+  const liveAccountId = useAuth().user?.id;
+  // A retained account stands in only until the session answers. A provider
+  // sign-out keeps the device stamp for recovery, so "nobody" must still count.
+  const { signedOut } = useViewerSession();
+  const accountId = liveAccountId ?? (signedOut ? null : retainedAccountId ?? null);
   const [boundary, setBoundary] = useState<LiveAccountBoundary>({ accountId, generation: 0 });
   if (boundary.accountId === accountId) return boundary.generation;
   // Adjusting state during render: React re-runs this render with the new

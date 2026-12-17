@@ -13,6 +13,11 @@ describe("inferNightContext", () => {
     ["Cheap pints in Soho for 3", "piccadilly-soho", "soho"],
     ["Cheap pints in Piccadilly for 3", "piccadilly-soho", "piccadilly"],
     ["Cheap pints in Piccadilly and Soho for 3", "piccadilly-soho", undefined],
+    ["Pints in the City of London", "bermondsey-london-bridge", "city-of-london"],
+    ["Drinks around the Square Mile", "bermondsey-london-bridge", "city-of-london"],
+    ["Pints at London Bridge", "bermondsey-london-bridge", undefined],
+    ["Pints in London", null, undefined],
+    ["Pints in the city of Londonderry", null, undefined],
     ["Cheap pints in Camden for 3", "camden", undefined],
     ["Cheap pints for 3", null, undefined],
   ])("infers the area and its optional focus from %s", (query, nightArea, areaFocus) => {

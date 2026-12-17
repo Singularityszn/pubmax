@@ -14,7 +14,6 @@ import { isPublicRankablePub } from "@/lib/venueKindFilters";
 import { venueMapUrl, venueShareMapUrl } from "@/lib/venueMapUrl";
 import { isVerifiedClosedVenue } from "@/lib/verifiedClosedPubs";
 import type { LngLat } from "@/lib/walkRoute";
-import mapSearch from "@/public/data/map-search-index.json";
 
 type FoundPub = { status: "found"; canonicalId: string; venue: VenueRef; address?: string };
 export type ComparisonLookup =
@@ -22,13 +21,20 @@ export type ComparisonLookup =
   | { status: "unknown" | "unavailable"; canonicalId: string };
 
 // Map search already resolves streets and postcodes for otherwise identical labels.
-const branches = new Map<string, string>();
-for (const { id, street, postcode, area } of mapSearch.venues) {
-  if (street || postcode) branches.set(id, [street, area, postcode].filter(Boolean).join(", "));
-}
+let branchAddresses: Promise<Map<string, string>> | undefined;
 
-export function comparisonAddress(lookup: FoundPub) {
-  return lookup.address || branches.get(lookup.canonicalId) || null;
+export function loadComparisonAddresses() {
+  branchAddresses ??= import("@/public/data/map-search-index.json").then(({ default: index }) => {
+    const addresses = new Map<string, string>();
+    for (const { id, street, postcode, area } of index.venues) {
+      if (street || postcode) addresses.set(id, [street, area, postcode].filter(Boolean).join(", "));
+    }
+    return addresses;
+  }).catch((error: unknown) => {
+    branchAddresses = undefined;
+    throw error;
+  });
+  return branchAddresses;
 }
 
 function isCurrentPubId(id: string) {
@@ -46,6 +52,16 @@ export function comparisonMapHref({ id, lat, lng }: VenueRef) {
     : venueMapUrl(id);
 }
 
+// The canonical index also serves historical references. Resolve aliases
+// before deciding if a pub can participate in a new comparison.
+async function lookupComparisonVenue(id: string): Promise<ComparisonLookup> {
+  const lookup = await lookupCanonicalVenue(id);
+  if (lookup.status === "found" && isVerifiedClosedVenue(lookup.canonicalId)) {
+    return { status: "unknown", canonicalId: lookup.canonicalId };
+  }
+  return lookup;
+}
+
 export async function comparisonPubs(ids: readonly string[]): Promise<ComparisonLookup[]> {
   const canonical = ids.map(canonicalBundledVenueId);
   const national = canonical.filter(isNationalBaseVenueId);
@@ -55,14 +71,14 @@ export async function comparisonPubs(ids: readonly string[]): Promise<Comparison
     if (isVerifiedClosedVenue(original) || (original !== id && isVerifiedClosedVenue(id))) {
       return { status: "unknown", canonicalId: id };
     }
-    if (!isNationalBaseVenueId(id)) return lookupCanonicalVenue(id);
+    if (!isNationalBaseVenueId(id)) return lookupComparisonVenue(id);
     const found = base?.get(id);
     if (found?.status !== "ready") {
       return { status: found?.status === "unavailable" ? "unavailable" : "unknown", canonicalId: id };
     }
     const pub = found.pub;
     if (pub.id !== id) return { status: "unknown", canonicalId: id };
-    if (pub.curatedVenueId) return lookupCanonicalVenue(pub.curatedVenueId);
+    if (pub.curatedVenueId) return lookupComparisonVenue(pub.curatedVenueId);
     if (pub.unnamed) return { status: "unknown", canonicalId: pub.id };
     return { status: "found", canonicalId: pub.id, address: pub.address,
       venue: { id: pub.id, name: pub.name, lat: pub.lat, lng: pub.lng, kind: pub.kind, borough: "" } };
@@ -70,7 +86,10 @@ export async function comparisonPubs(ids: readonly string[]): Promise<Comparison
 }
 
 export async function searchComparisonPubs(query: string, limit: number) {
-  const curated = (await searchCuratedVenues(query, limit * 3, "pub-comparison"))
+  const [hits, branches] = await Promise.all([
+    searchCuratedVenues(query, limit * 3, "pub-comparison"), loadComparisonAddresses(),
+  ]);
+  const curated = hits
     .filter(({ id }) => isCurrentPubId(id))
     .map((hit) => ({ ...hit, area: branches.get(hit.id) || hit.area }));
   const national = searchUkNationalPubs(query, limit * 3, undefined, true);
@@ -80,7 +99,7 @@ export async function searchComparisonPubs(query: string, limit: number) {
   const extra = lookups.flatMap((lookup) => {
     if (!isComparisonPub(lookup) || seen.has(lookup.canonicalId)) return [];
     seen.add(lookup.canonicalId);
-    return [{ id: lookup.canonicalId, name: lookup.venue.name, area: comparisonAddress(lookup) || lookup.venue.borough }];
+    return [{ id: lookup.canonicalId, name: lookup.venue.name, area: lookup.address || branches.get(lookup.canonicalId) || lookup.venue.borough }];
   });
   const name = normaliseUkPlaceQuery(query);
   return [...curated, ...extra].sort((a, b) =>

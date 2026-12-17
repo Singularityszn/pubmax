@@ -124,3 +124,26 @@ it("retains a named publisher when its link is unavailable", async () => {
   expect(h.querySelector("a")).toBeNull();
   expect(h.textContent).not.toContain("Publisher not recorded");
 });
+
+it("adds only the chosen measure when a pint and a half share a rating", async () => {
+  const saint: Drink = {
+    ...drink, id: "lucky-saint", name: "Lucky Saint", category: "alcohol-free",
+    provenance: { ...drink.provenance, lane: "drink-price-update" },
+  };
+  const h = await mount([], [
+    { ...saint, servingSize: "Pint", priceGbp: 6.90 },
+    { ...saint, servingSize: "Half pint", priceGbp: 3.45 },
+  ]);
+  const [pint, half] = h.querySelectorAll<HTMLOptionElement>("optgroup option");
+  await addItem(pint!.value);
+  const subtotal = () => h.querySelector('[role="status"] strong')?.textContent;
+  expect(subtotal()).toBe("£6.90");
+  expect(h.querySelectorAll("input")).toHaveLength(1);
+  await addItem(half!.value);
+  expect(subtotal()).toBe("£10.35");
+  await quantity("Lucky Saint (Half pint)", "2");
+  expect(subtotal()).toBe("£13.80");
+  await quantity("Lucky Saint (Pint)", "0");
+  expect(subtotal()).toBe("£6.90");
+  expect(h.querySelectorAll("input")).toHaveLength(1);
+});

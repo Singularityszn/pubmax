@@ -432,7 +432,7 @@ describe("legacy bar pint map semantics", () => {
 
   it("never lets Tattoo Bar's cider stand as its pint", () => {
     expect(defined(slim.find((row) => row.id === "venue-8rf7pi"))).toMatchObject({
-      cheapestPint: "Guinness Microdraught Pint", cheapestPrice: 6.8, priceSource: "tattoo-bar.co.uk",
+      cheapestPint: "Guinness", cheapestPrice: 6.8, priceSource: "PubWatch UK", priceObservedAt: "2026-12-15", bundlePint: true,
     });
     expect(defined(fullVenuesById.get("venue-8rf7pi")).cheapestPrice).toBeNull();
   });

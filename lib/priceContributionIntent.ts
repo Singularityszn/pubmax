@@ -10,14 +10,18 @@ type PriceContributionActions = {
   abandon?: () => void;
 };
 
-/** Accept only the non-beer price door that the map can reopen. */
+/** Accept only map price forms that can reopen after sign-in. */
 export function safePriceContributionReturnTo(raw: string | null | undefined): string | null {
   const match = /^(\/map(?:\/([a-z]+))?)\?([^#\\]*)$/.exec(raw ?? "");
   if (!match || (match[2] && !parseCityId(match[2]))) return null;
   const params = new URLSearchParams(match[3]);
   const keys = [...params.keys()];
-  if (keys.length !== 3 || new Set(keys).size !== 3 || keys.some((key) => !["sel", "drink", "contribute"].includes(key))) return null;
   const venueId = params.get("sel");
+  if (match[1] === "/map" && keys.length === 2 && params.get("contribute") === "price" &&
+      venueId && /^venue-uk-[nwr][1-9]\d{0,18}$/.test(venueId)) {
+    return `/map?sel=${venueId}&contribute=price`;
+  }
+  if (keys.length !== 3 || new Set(keys).size !== 3 || keys.some((key) => !["sel", "drink", "contribute"].includes(key))) return null;
   const drink = params.get("drink");
   if (!venueId || !/^[\w:-]{1,200}$/.test(venueId) || !isMapLensDrinkCategory(drink) || drink === "beer" || params.get("contribute") !== "price") return null;
   return `${match[1]}?${new URLSearchParams({ sel: venueId, drink, contribute: "price" })}`;
@@ -26,8 +30,13 @@ export function safePriceContributionReturnTo(raw: string | null | undefined): s
 /** Build the return from the selected venue, never from arbitrary query keys. */
 export function priceContributionSignInReturnTo(currentUrl: string, venueId: string): string | null {
   const url = parseUrl(currentUrl);
-  if (!url || url.searchParams.getAll("drink").length !== 1) return null;
-  const params = new URLSearchParams({ sel: venueId, drink: url.searchParams.get("drink") ?? "", contribute: "price" });
+  if (!url || url.searchParams.getAll("drink").length > 1) return null;
+  const drink = url.searchParams.get("drink");
+  if (drink === null || drink === "beer") {
+    const params = new URLSearchParams({ sel: venueId, contribute: "price" });
+    return safePriceContributionReturnTo(`${url.pathname}?${params}`);
+  }
+  const params = new URLSearchParams({ sel: venueId, drink, contribute: "price" });
   return safePriceContributionReturnTo(`${url.pathname}?${params}`);
 }
 
