@@ -4476,7 +4476,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
     fitQueryVenues();
   }, [mapReady, queryArrival, boroughFramed, queryVenues.length, selectedVenueId, fitQueryVenues]);
 
-  // A borough already opened on its full extent. Only a new search can move it.
+  // This token restores the opening query. A typed search uses searchRecoveryToken below.
   useEffect(() => {
     if (!mapReady || searchFitToken <= 0 || boroughFramed) return;
     fitQueryVenues();

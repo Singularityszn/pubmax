@@ -238,9 +238,10 @@ describe("venue pin interactions", () => {
 describe("cluster rim interactions", () => {
   // The casing and the count on the rim overhang the `clusters` circle, so the
   // outer part of the visible disc must still open the cluster.
-  function clickWith(layerId: string) {
+  function clickWith(layerId: string, zoom = 14) {
+    const cinematic = vi.fn();
     let clickHandler: ((event: { point: { x: number; y: number } }) => void) | undefined;
-    const expansion = vi.fn(() => Promise.resolve(14));
+    const expansion = vi.fn(() => Promise.resolve(zoom));
     const map = {
       on: vi.fn((event: string, handler: typeof clickHandler) => {
         if (event === "click") clickHandler = handler;
@@ -264,11 +265,17 @@ describe("cluster rim interactions", () => {
       onTonightOpportunityClickRef: { current: vi.fn() },
       cityLandmarksRef: { current: [] },
       tonightOpportunitiesRef: { current: [] },
-      cinematic: vi.fn(),
+      cinematic,
     });
     clickHandler?.({ point: { x: 1, y: 1 } });
-    return { expansion, map };
+    return { expansion, map, cinematic };
   }
+
+  it.each([[7, 13], [18, 13], [14, 14]])("keeps an opening cluster tap local when the source returns zoom %i", async (zoom, expected) => {
+    const { cinematic } = clickWith("clusters", zoom);
+    await Promise.resolve();
+    expect(cinematic.mock.calls[0]?.[0]).toMatchObject({ center: [-0.12, 51.5], zoom: expected });
+  });
 
   it.each(["clusters", "cluster-count-badge", "clusters-casing"])(
     "a tap that lands only on %s expands the cluster",

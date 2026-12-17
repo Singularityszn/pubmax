@@ -458,6 +458,7 @@ describe("query camera with contextual price pins", () => {
       wireClickRouting({
         on: (_event: string, handler: typeof click) => { click = handler; },
         getLayer: () => ({}),
+        getZoom: () => 10,
         getSource: () => ({ getClusterExpansionZoom: () => zoomResponse, getClusterLeaves }),
         queryRenderedFeatures: () => [{
           layer: { id: layer }, properties: { cluster_id: 7 },
