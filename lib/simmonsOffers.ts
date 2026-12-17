@@ -12,7 +12,7 @@ const lager = {
 type Branch = Pick<PubOffer, "venueId" | "name" | "area" | "address" | "lat" | "lng" | "source" | "checkedAt"> & {
   start: string;
   end: string;
-  mondayAndTuesdayClose: string;
+  tuesdayClose: string;
   sunday: boolean;
   lagerConfirmed: boolean;
 };
@@ -29,7 +29,7 @@ const branches: Branch[] = [
     checkedAt: "2026-12-17T19:38:41.360Z",
     start: "15:00",
     end: "20:00",
-    mondayAndTuesdayClose: "00:00",
+    tuesdayClose: "00:00",
     sunday: false,
     lagerConfirmed: false,
   },
@@ -44,7 +44,7 @@ const branches: Branch[] = [
     checkedAt: "2026-12-17T19:38:42.850Z",
     start: "15:00",
     end: "20:00",
-    mondayAndTuesdayClose: "23:30",
+    tuesdayClose: "23:30",
     sunday: true,
     lagerConfirmed: true,
   },
@@ -59,7 +59,7 @@ const branches: Branch[] = [
     checkedAt: "2026-12-17T19:38:44.351Z",
     start: "16:00",
     end: "21:00",
-    mondayAndTuesdayClose: "02:00",
+    tuesdayClose: "02:00",
     sunday: false,
     lagerConfirmed: true,
   },
@@ -74,7 +74,7 @@ const branches: Branch[] = [
     checkedAt: "2026-12-17T19:38:45.857Z",
     start: "16:00",
     end: "21:00",
-    mondayAndTuesdayClose: "00:00",
+    tuesdayClose: "00:00",
     sunday: true,
     lagerConfirmed: true,
   },
@@ -89,7 +89,7 @@ const branches: Branch[] = [
     checkedAt: "2026-12-17T19:38:47.355Z",
     start: "15:00",
     end: "20:00",
-    mondayAndTuesdayClose: "03:00",
+    tuesdayClose: "03:00",
     sunday: true,
     lagerConfirmed: true,
   },
@@ -104,7 +104,7 @@ const branches: Branch[] = [
     checkedAt: "2026-12-17T19:38:48.856Z",
     start: "16:00",
     end: "21:00",
-    mondayAndTuesdayClose: "23:00",
+    tuesdayClose: "23:00",
     sunday: true,
     lagerConfirmed: true,
   },
@@ -119,7 +119,7 @@ const branches: Branch[] = [
     checkedAt: "2026-12-17T19:38:50.353Z",
     start: "15:00",
     end: "20:00",
-    mondayAndTuesdayClose: "02:00",
+    tuesdayClose: "02:00",
     sunday: true,
     lagerConfirmed: true,
   },
@@ -134,7 +134,7 @@ const branches: Branch[] = [
     checkedAt: "2026-12-17T19:38:51.857Z",
     start: "15:00",
     end: "20:00",
-    mondayAndTuesdayClose: "02:00",
+    tuesdayClose: "02:00",
     sunday: true,
     lagerConfirmed: true,
   },
@@ -149,7 +149,7 @@ const branches: Branch[] = [
     checkedAt: "2026-12-17T19:38:53.361Z",
     start: "15:00",
     end: "20:00",
-    mondayAndTuesdayClose: "00:00",
+    tuesdayClose: "00:00",
     sunday: true,
     lagerConfirmed: true,
   },
@@ -164,7 +164,7 @@ const branches: Branch[] = [
     checkedAt: "2026-12-17T19:38:54.851Z",
     start: "16:00",
     end: "21:00",
-    mondayAndTuesdayClose: "01:00",
+    tuesdayClose: "01:00",
     sunday: true,
     lagerConfirmed: true,
   },
@@ -179,7 +179,7 @@ const branches: Branch[] = [
     checkedAt: "2026-12-17T19:38:56.351Z",
     start: "15:00",
     end: "20:00",
-    mondayAndTuesdayClose: "23:30",
+    tuesdayClose: "23:30",
     sunday: true,
     lagerConfirmed: true,
   },
@@ -194,14 +194,14 @@ const branches: Branch[] = [
     checkedAt: "2026-12-17T19:38:57.854Z",
     start: "15:00",
     end: "20:00",
-    mondayAndTuesdayClose: "03:00",
+    tuesdayClose: "03:00",
     sunday: true,
     lagerConfirmed: true,
   },
 ];
 
 // Saturday excludes lager. Bank also has conflicting weekday pint hours.
-function branchOffers({ start, end, mondayAndTuesdayClose, sunday, lagerConfirmed, ...branch }: Branch): PubOffer {
+function branchOffers({ start, end, tuesdayClose, sunday, lagerConfirmed, ...branch }: Branch): PubOffer {
   return {
     ...branch,
     town: "London",
@@ -210,17 +210,9 @@ function branchOffers({ start, end, mondayAndTuesdayClose, sunday, lagerConfirme
       { days: sunday ? [1, 2, 3, 4, 5, 0] : [1, 2, 3, 4, 5], start, end },
       { days: [6], start, end, ...cocktails },
       {
-        days: [1],
-        start: "16:00",
-        end: mondayAndTuesdayClose,
-        title: "2-for-1 margaritas",
-        terms: "Classic, Tommy’s and Spicy Margaritas until close.",
-        source: "https://www.simmonsbar.co.uk/event/margarita-monday/",
-      },
-      {
         days: [2],
         start: "16:00",
-        end: mondayAndTuesdayClose,
+        end: tuesdayClose,
         title: "£18 cocktail teapots",
         terms: "Choose any cocktail teapot until close. The price covers the whole teapot.",
         source: "https://www.simmonsbar.co.uk/event/teapot-tuesdays/",
