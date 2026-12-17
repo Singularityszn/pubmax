@@ -312,7 +312,7 @@ export const decemberDayDeals: PubOffer[] = [
     source: "https://www.thegeorgelangworth.com/",
     title: "A free pint with any pie",
     terms: "Wednesdays. Other drinks available. Card or contactless payments only.",
-    // The menu says all day but the website says pie and pint night.
+    // The menu says all day and the homepage says night. Show Wednesday without a timed slot.
     windows: [],
     dayDeals: [{ days: [3] }],
   },
