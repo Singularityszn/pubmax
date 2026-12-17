@@ -69,7 +69,7 @@ import { AuthProvider, useAuth } from "@/components/auth/AuthProvider";
 import SocialPageClient from "@/app/social/SocialPageClient";
 import SocialAccountGate from "@/components/social/SocialAccountGate";
 import ProfilePageClient from "@/app/u/[handle]/ProfilePageClient";
-import { forgetCurrentIdentityRead } from "@/lib/currentIdentityRead";
+import { forgetCurrentIdentityRead, readCurrentIdentity } from "@/lib/currentIdentityRead";
 import { setProviderAuthState, setProviderIdentity } from "@/lib/authProviderRevision";
 
 const account = (id: string) => ({ user: { id }, access_token: `token-${id}`, refresh_token: `refresh-${id}` }) as Session;
@@ -252,7 +252,7 @@ describe("account identity recovery", () => {
     expect(h.navigate).toHaveBeenCalledWith("/u/alice");
   });
 
-  it("retries a stalled identity read and ignores its late answer", async () => {
+  it.each(["original", "retry"] as const)("recovers a stalled Social identity read from the %s request", async (winner) => {
     vi.useFakeTimers();
     let release!: (response: Response) => void;
     identityResponse = () => new Promise((resolve) => { release = resolve; });
@@ -263,11 +263,20 @@ describe("account identity recovery", () => {
     expect(host.querySelector(".sampleSkeleton.socialFeed")).toBeNull();
     expect(host.querySelector('section[aria-label="Social posts"]')).toBeNull();
     expect(actions.identityResolved).toBe(false);
-    identityResponse = async () => json({ handle: "alice" });
-    await act(async () => retry());
-    expect(actions.handle).toBe("alice");
-    expectVerifiedSocialControls();
-    await act(async () => release(json({ handle: "obsolete" })));
+    expect(host.textContent).toContain("Retry");
+    if (winner === "original") {
+      const freshRead = vi.fn(async () => json({ handle: "alice" }));
+      const next = readCurrentIdentity("alice", freshRead);
+      expect(freshRead).toHaveBeenCalledOnce();
+      await next;
+      await act(async () => release(json({ handle: "alice" })));
+    } else {
+      identityResponse = async () => json({ handle: "alice" });
+      await act(async () => retry());
+      expect(actions.handle).toBe("alice");
+      expectVerifiedSocialControls();
+      await act(async () => release(json({ handle: "obsolete" })));
+    }
     expect(actions.handle).toBe("alice");
     expect(localStorage.getItem("pubmax_handle")).toBe("alice");
     expectVerifiedSocialControls();
