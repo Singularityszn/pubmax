@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { cache } from "react";
 
+import GuidePubClicks from "@/app/borough/GuidePubClicks";
 import GuideShare from "@/components/GuideShare";
 import SiteNav from "@/components/nav/SiteNav";
 import { RowList, RowListItem } from "@/components/ui/row-list";
@@ -27,31 +29,38 @@ import { loadHistoricPubs, type HistoricPub } from "@/lib/historic";
 import { citationLabel, listedBadge } from "@/lib/historicFilter";
 
 import { signTrails } from "@/lib/signTrails.server";
+import LondonNights, { londonNights } from "./LondonNights";
 import SignSafari from "./SignSafari";
 import "./guides.css";
 
-const DESCRIPTION =
-  "A London pub of the week from our cited history list, pub challenges with a challenge of the month, short crawl guides you can walk tonight, and the city's oldest pubs.";
+const getNights = cache(londonNights);
 
-export const metadata: Metadata = {
-  title: GUIDES_TITLE,
-  description: DESCRIPTION,
-  alternates: { canonical: GUIDES_PATH },
-  openGraph: {
+export async function generateMetadata(): Promise<Metadata> {
+  const nights = await getNights();
+  const topics = nights.map(({ title }) => title.toLowerCase());
+  const description = topics.length
+    ? `Find London pubs for ${new Intl.ListFormat("en-GB").format(topics)}. Explore historic pubs and short pub walks.`
+    : "Explore historic London pubs, short pub walks and the pub of the week.";
+  return {
     title: GUIDES_TITLE,
-    description: DESCRIPTION,
-    type: "website",
-    url: GUIDES_PATH,
-    siteName: metadataSiteName(),
-    images: ["/og.png"],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: GUIDES_TITLE,
-    description: DESCRIPTION,
-    images: ["/og.png"],
-  },
-};
+    description,
+    alternates: { canonical: GUIDES_PATH },
+    openGraph: {
+      title: GUIDES_TITLE,
+      description,
+      type: "website",
+      url: GUIDES_PATH,
+      siteName: metadataSiteName(),
+      images: ["/og.png"],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: GUIDES_TITLE,
+      description,
+      images: ["/og.png"],
+    },
+  };
+}
 
 function pubMeta(pub: Pick<HistoricPub, "dateLabel" | "borough" | "listed">): string | null {
   const parts = [pub.dateLabel, pub.borough, listedBadge(pub.listed)].filter(
@@ -61,8 +70,8 @@ function pubMeta(pub: Pick<HistoricPub, "dateLabel" | "borough" | "listed">): st
 }
 
 export default async function GuidesPage() {
-  const [pubs, drinks, swaps, regions, trails] = await Promise.all([
-    loadHistoricPubs(), loadDrinkBrandLandings(), pubSwaps(), loadRegionalPubPints({ days: 90 }), signTrails(),
+  const [pubs, drinks, swaps, regions, trails, nights] = await Promise.all([
+    loadHistoricPubs(), loadDrinkBrandLandings(), pubSwaps(), loadRegionalPubPints({ days: 90 }), signTrails(), getNights(),
   ]);
   const now = new Date();
   const pick = pickPubOfTheWeek(pubs, now);
@@ -125,6 +134,8 @@ export default async function GuidesPage() {
             ) : undefined
           }
         >
+          <GuidePubClicks />
+          <LondonNights sections={nights} />
           {swaps.length > 0 && (
             <section className="guidesSection" aria-labelledby="pub-swap">
               <h2 id="pub-swap" className="guidesSectionTitle">The Pub Swap</h2>

@@ -119,3 +119,20 @@
   color: inherit;
   text-underline-offset: 0.15em;
 }
+
+.guidesNights details {
+  border-bottom: 1px solid var(--line);
+}
+
+.guidesNightPub {
+  padding-top: var(--space-2);
+}
+
+.guidesNightPub h3 {
+  margin: 0 0 var(--space-1);
+  font-size: var(--text-md);
+}
+
+.guidesNightPub .guidesLinks a {
+  text-underline-offset: 0.15em;
+}
