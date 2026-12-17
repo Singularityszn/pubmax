@@ -300,4 +300,20 @@ export const decemberDayDeals: PubOffer[] = [
     windows: [],
     dayDeals: [{ days: [0] }],
   },
+  {
+    venueId: "venue-uk-w206352536",
+    name: "The George at Langworth",
+    area: "Langworth",
+    town: "Lincoln",
+    address: "15 Main Road, Langworth, Lincoln LN3 5BJ",
+    lat: 53.2756389,
+    lng: -0.4058024,
+    checkedAt: "2026-12-17T17:18:55.206Z",
+    source: "https://www.thegeorgelangworth.com/",
+    title: "A free pint with any pie",
+    terms: "Wednesdays. Other drinks available. Card or contactless payments only.",
+    // The menu says all day but the website says pie and pint night.
+    windows: [],
+    dayDeals: [{ days: [3] }],
+  },
 ];
