@@ -1,3 +1,4 @@
+import { decemberOffers } from "@/lib/decemberOffers";
 import type { PubOffer } from "@/lib/operatorOffers";
 
 // Operator schedules. Never include these amounts in ordinary prices or area estimates.
@@ -790,4 +791,5 @@ export const publishedOffers: PubOffer[] = [
     ],
     exceptions: {"2026-12-24": [], "2026-12-25": [], "2026-12-26": [], "2026-12-31": [], "2027-01-01": []},
   },
+  ...decemberOffers,
 ];
