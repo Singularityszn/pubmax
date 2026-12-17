@@ -511,10 +511,7 @@ describe("the fare-zone estimate", () => {
 
   it("withholds a nearby estimate already on a pin when a recorded pint is waiting for detail", () => {
     const estimate = { priceGbp: 6.5, basis: "nearby:0.8", sampleSize: 13, computedAt: PUBLISHED.computedAt };
-    const pin = slimVenueToPin({
-      id: "venue-1krsw1m", name: "The Northcote Saviour", lat: 51.45743, lng: -0.16597,
-      borough: "Wandsworth", zone: 2, cheapestPrice: null, hasRecordedPrice: true, estimate,
-    });
+    const pin = { ...makeVenue({ zone: 2, hasRecordedPrice: true }), bundlePrices: { estimate } };
     expect(zoneEstimatePinStandings([pin], new Map(), PUBLISHED)?.has(pin.id)).toBe(false);
     expect(buildMapVenueListModel([pin], null, 1, null, "this view", "ready", "nearest", null, PUBLISHED).rows[0]?.priceLabel).toBe("Price TBD");
     const listed = { priceGbp: 6, sourceUrl: "https://example.org/menu", observedAt: "2026-09-04" };
