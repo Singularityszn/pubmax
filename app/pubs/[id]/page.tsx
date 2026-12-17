@@ -1,4 +1,5 @@
 import { runtimeBundlePricesForCategory } from "@/lib/runtimeBundlePrices";
+import { listedZeroDrink } from "@/lib/listedZeroDrink";
 import { formatObservedDate } from "@/lib/dataFreshnessFormat";
 import { effectiveBeerServing } from "@/lib/beerPintServing";
 import type { Metadata, Route } from "next";
@@ -92,7 +93,7 @@ const AMENITIES: ReadonlyArray<{ key: keyof Venue["amenities"]; label: string }>
   { key: "liveMusic", label: "Live music" },
   { key: "pubQuiz", label: "Pub quiz" },
   { key: "cocktails", label: "Cocktails" },
-  { key: "nonAlcoholic", label: "Alcohol-free options" },
+  { key: "nonAlcoholic", label: "Low or no alcohol" },
   { key: "darts", label: "Darts" },
   { key: "pool", label: "Pool" },
   { key: "karaoke", label: "Karaoke" },
@@ -140,7 +141,8 @@ const resolvePublishedPrice = cache(async (venue: Venue) => {
   const publishedPrice = ledgerPublishedPrice(priceVenue, bundle ?? {});
   const pints = pubPintRows(venue.prices);
   const shownPints = pints.slice(0, SHOWN_PINTS);
-  return { priceVenue, bundle, publishedPrice, prices: bundleRead, shownPints, more: pints.length - shownPints.length };
+  const zero = bundleRead.status === "ready" ? listedZeroDrink(bundleRead.rows) : null;
+  return { priceVenue, bundle, publishedPrice, zero, prices: bundleRead, shownPints, more: pints.length - shownPints.length };
 });
 
 const lookupPubPage = cache(async (id: string): Promise<VenueDetailLookupResult | { status: "base"; pub: UkBasePub }> => {
@@ -248,6 +250,7 @@ function BasePubPage({ pub, prices }: {
   pub: UkBasePub;
   prices: Awaited<ReturnType<typeof ukPriceBundleRowsFor>>;
 }) {
+  const zero = prices.status === "ready" ? listedZeroDrink(prices.rows) : null;
   const mapHref = venueShareMapUrl(pub.id, formatSelectionHint(pub.lat, pub.lng));
   return (
     <main id="main" className="pubPage">
@@ -263,6 +266,7 @@ function BasePubPage({ pub, prices }: {
           answer={pub.address ? <p>{pub.address}</p> : undefined}
           primary={<Link<string> href={mapHref} prefetch={false}>Open on the map</Link>}
         />
+        {zero && <p className="pubPage__note">Alcohol-free option · {zero.name}</p>}
         <DrinkPricesSection prices={prices} />
         <p className="pubPage__note">
           Location from OpenStreetMap contributors. <DataCreditsLink className="pubPage__more" />
@@ -274,7 +278,7 @@ function BasePubPage({ pub, prices }: {
 
 async function pubSearchDetails(venue: Venue, area: string) {
   const details: string[] = [];
-  const { shownPints, publishedPrice, prices } = await resolvePublishedPrice(venue);
+  const { shownPints, publishedPrice, prices, zero } = await resolvePublishedPrice(venue);
   const pint = publishedPrice.publishedPint;
   const day = formatRecordedPriceDay(pint?.observedOn ?? null, true);
   const listed = pint && day ? ` Listed pint ${formatPrice(pint.priceGbp)} on ${day}.` : "";
@@ -291,9 +295,10 @@ async function pubSearchDetails(venue: Venue, area: string) {
     details.push("drink prices");
   }
   if (venue.openingHours && WEEK_ORDER.some((day) => venue.openingHours?.[day]?.length)) details.push("opening hours");
+  const alcoholFree = zero ? ` Alcohol-free options include ${zero.name}.` : "";
   const answer = details.length ? ` See ${new Intl.ListFormat("en-GB").format(details)}.` : "";
   return {
-    description: listed ? `${venue.name} in ${area}.${listed}${answer}` : `Find ${venue.name} in ${area} on the map.${answer}`,
+    description: listed || zero ? `${venue.name} in ${area}.${listed}${alcoholFree}${answer}` : `Find ${venue.name} in ${area} on the map.${answer}`,
     hasPints: shownPints.length > 0 || Boolean(pint),
   };
 }
@@ -390,12 +395,18 @@ export default async function PubPage({ params, searchParams }: PageProps) {
   const { venue } = read;
   redirectLegacyVenuePage(venue.id, await searchParams);
   redirectMergedVenueId("/pubs", id, venue.id);
+  return renderPub(venue);
+}
+
+async function renderPub(venue: Venue) {
   const pageUrl = `/pubs/${encodeURIComponent(venue.id)}`;
   const listed = await getListedBuilding(venue.id);
   const shortlistArea = shortlistAreaForVenue(venue);
   const status = venueAmenityStatus(venue);
-  const amenities = AMENITIES.filter(({ key }) => status[key] === "known-true");
   const record = await resolvePublishedPrice(venue);
+  const amenities = AMENITIES.filter(({ key }) =>
+    status[key] === "known-true" || (key === "nonAlcoholic" && record.zero),
+  );
   const { priceVenue, bundle, publishedPrice } = record;
   const listedPint = publishedPrice.publishedPint;
   const recordedPriceDay = formatRecordedPriceDay(listedPint?.observedOn ?? null);
@@ -527,7 +538,9 @@ export default async function PubPage({ params, searchParams }: PageProps) {
           <section className="pubPage__section" aria-labelledby="pub-here-title">
             <h2 id="pub-here-title">What&rsquo;s here</h2>
             <ul className="pubPage__chips">
-              {amenities.map(({ key, label }) => <li key={key}>{label}</li>)}
+              {amenities.map(({ key, label }) => (
+                <li key={key}>{key === "nonAlcoholic" && record.zero ? `Alcohol-free option · ${record.zero.name}` : label}</li>
+              ))}
             </ul>
           </section>
         ) : null}

@@ -21,6 +21,7 @@ import { publicApiError } from "@/lib/apiError";
 import { canGroupGetIn, estimateBusyness, resolveBookingOption } from "@/lib/busyness";
 import { isLimited } from "@/lib/pintDrops";
 import { clientIp, hashIp } from "@/lib/supabase";
+import { listedZeroDrink } from "@/lib/listedZeroDrink";
 import { BUNDLE_DEFAULT_CATEGORY } from "@/lib/ukPriceBundle";
 import { ukPriceBundleRowsFor } from "@/lib/ukPriceBundle.server";
 import { curatedVenuePriceUpdatesFor } from "@/lib/curatedVenuePriceUpdates.server";
@@ -80,7 +81,10 @@ export async function GET(
   // is why the record keeps its booleans; an API caller has no such rule and
   // reads an invented negative. So the map is stripped here, and
   // `venueAmenityStatus` prefers the stamped status.
-  const amenityStatus = venueAmenityStatus(venue);
+  const status = venueAmenityStatus(venue);
+  const amenityStatus = bundle.status === "ready" && listedZeroDrink(bundle.rows)
+    ? { ...status, nonAlcoholic: "known-true" as const }
+    : status;
   const publishedVenue = withoutAmenityBooleans(venue);
   const prices = venue.prices.map((row) => withoutRawLinks(row));
 
