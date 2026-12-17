@@ -1,3 +1,4 @@
+import { currentUkPubAddress } from "@/lib/ukPubAddress";
 import { fairPintDrawPending, waitForFairPintDraw } from "@/lib/mapFirstVisitArrivalGate";
 // The UK BASE layer: every `amenity=pub` in the UK, streamed to the map one
 // grid cell at a time.
@@ -94,7 +95,7 @@ export type UkBasePub = {
    * a named pub's record and its map feature are byte-for-byte what they were.
    */
   unnamed?: true;
-  /** OSM address, or "" when the pack had none. Never invented. */
+  /** Mapped address, a reviewed operator address or an empty string. */
   address: string;
   lat: number;
   lng: number;
@@ -118,12 +119,6 @@ const reviewedNames = new Map<string, readonly [string, string]>([
 export function currentUkPubName(osmRef: string, mappedName: string): string {
   const match = reviewedNames.get(osmRef);
   return match && match[0] === mappedName ? match[1] : mappedName;
-}
-
-// The New Inn operator and company 10769303 confirm this Market Place
-// address. An address supplied by a later map refresh takes precedence.
-export function currentUkPubAddress(osmRef: string, address: string): string {
-  return osmRef === "n429269516" && !address.trim() ? "21 Market Place, Hornsea, HU18 1AN" : address;
 }
 
 export function ukBaseIdFor(osmRef: string): string {
@@ -209,7 +204,7 @@ export function parseUkBaseShard(
       id: ukBaseIdFor(row[0]),
       name,
       ...(unnamed ? { unnamed: true as const } : venueSourceNameField(row[1], name)),
-      address: currentUkPubAddress(row[0], row[2]),
+      address: currentUkPubAddress(row[0], row[2], row[1]),
       lat: row[3],
       lng: row[4],
       curatedVenueId: row[5],
