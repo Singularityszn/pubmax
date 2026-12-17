@@ -22,9 +22,10 @@ import {
   type CategoryPriceIndexStatus,
   type MapLensPrice,
 } from "@/lib/mapExperienceLens";
-import type {
-  LondonRestaurantListModel,
-  UkBasePubListModel,
+import {
+  pendingPintLabel,
+  type LondonRestaurantListModel,
+  type UkBasePubListModel,
 } from "@/lib/mapVenueList";
 import { dropLaneInputsFor, type PintTrustState } from "@/lib/pintTrust";
 import { hasDrinkListPrice } from "@/lib/mapDrinkList";
@@ -201,7 +202,10 @@ export function mapSplitListPrice(
     return fallback === null ? NO_PRICE : { ...NO_PRICE, figure: formatPrice(fallback), bandGbp: fallback, observed: true, caption: "", rankGbp: fallback };
   }
   const chip = peekPriceChip(lane, bundle, signal?.pintTrust ?? null);
-  if (!lane || !chip) return NO_PRICE;
+  if (!lane || !chip) {
+    const caption = !lane && lens.uncappedPints !== false && pendingPintLabel(venue, zoneIndex);
+    return caption ? { ...NO_PRICE, caption } : NO_PRICE;
+  }
 
   return {
     ...(lane.lane === "anchor" ? { anchor: anchorPresentation(venue, lane.anchorLabel) } : {}),

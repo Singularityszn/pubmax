@@ -490,7 +490,7 @@ describe("the fare-zone estimate", () => {
     });
     expect(zoneEstimatePinStandings([pin], new Map(), PUBLISHED)?.size).toBe(0);
     expect(venueBundlePrices(pin, PUBLISHED)).toEqual({});
-    expect(buildMapVenueListModel([pin], null, 1, null, "this view", "ready", "nearest", null, PUBLISHED).rows[0]?.priceLabel).toBe("Price TBD");
+    expect(buildMapVenueListModel([pin], null, 1, null, "this view", "ready", "nearest", null, PUBLISHED).rows[0]?.priceLabel).toBe(hasRecordedPrice ? "See price" : "Price TBD");
     expect(mapSplitListPrice(pin, undefined, undefined, PUBLISHED).figure).toBeNull();
     expect(pinsToSlimVenues([pin])[0]?.hasRecordedPrice).toBe(hasRecordedPrice);
   });
@@ -513,7 +513,8 @@ describe("the fare-zone estimate", () => {
     const estimate = { priceGbp: 6.5, basis: "nearby:0.8", sampleSize: 13, computedAt: PUBLISHED.computedAt };
     const pin = { ...makeVenue({ zone: 2, hasRecordedPrice: true }), bundlePrices: { estimate } };
     expect(zoneEstimatePinStandings([pin], new Map(), PUBLISHED)?.has(pin.id)).toBe(false);
-    expect(buildMapVenueListModel([pin], null, 1, null, "this view", "ready", "nearest", null, PUBLISHED).rows[0]?.priceLabel).toBe("Price TBD");
+    expect(buildMapVenueListModel([pin], null, 1, null, "this view", "ready", "nearest", null, PUBLISHED).rows[0]?.priceLabel).toBe("See price");
+    expect(mapSplitListPrice(pin, undefined, undefined, PUBLISHED)).toMatchObject({ caption: "See price", figure: null, rankGbp: null });
     const listed = { priceGbp: 6, sourceUrl: "https://example.org/menu", observedAt: "2026-09-04" };
     const detail = { ...pin, bundlePrices: { listed, estimate } };
     expect(venueBundlePrices(detail, PUBLISHED).listed).toEqual(listed);
@@ -539,7 +540,7 @@ describe("the fare-zone estimate", () => {
     expect(standings?.get("empty")?.priceGbp).toBe(5.45);
     expect(venueBundlePrices(listed, published)).toEqual({});
     expect(buildMapVenueListModel([listed, empty], null, 2, null, "this view", "ready", "nearest", null, published)
-      .rows.map((row) => row.priceLabel)).toEqual(["Price TBD", "£5.45"]);
+      .rows.map((row) => row.priceLabel)).toEqual(["See price", "£5.45"]);
     expect(mapSplitListPrice(listed, undefined, undefined, published).figure).toBeNull();
     expect(mapSplitListPrice(empty, undefined, undefined, published).figure).toContain("5.45");
     expect(venueBundlePrices({ ...empty, hasRecordedPrice: true }, published)).toEqual({});
