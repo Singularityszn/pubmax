@@ -1,6 +1,7 @@
 import { decemberDayDeals } from "@/lib/decemberDayDeals";
 import { decemberLondonOffers } from "@/lib/decemberLondonOffers";
 import { decemberOffers, holidays } from "@/lib/decemberOffers";
+import { decemberRegionalOffers } from "@/lib/decemberRegionalOffers";
 import type { PubOffer } from "@/lib/operatorOffers";
 
 // Operator schedules. Never include these amounts in ordinary prices or area estimates.
@@ -783,6 +784,7 @@ const schedules: PubOffer[] = [
     ],
   },
   ...decemberOffers,
+  ...decemberRegionalOffers,
   ...decemberLondonOffers,
   ...decemberDayDeals,
 ];
