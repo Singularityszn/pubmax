@@ -10,7 +10,7 @@ import { useMapPinVenues } from "@/components/map/pubmap/useMapPinVenues";
 import { useMapSearchView } from "@/components/map/pubmap/useMapSearchView";
 import { useDrinkBudgetFilters } from "@/components/map/pubmap/useDrinkBudgetFilters";
 import { useSearchViewFilters } from "@/components/map/pubmap/useSearchViewFilters";
-import { loadMapCanvas } from "@/components/map/loadMapCanvas";
+
 import { warmMapEngine } from "@/lib/mapEngineWarm";
 import { resetMapRefinements } from "@/lib/mapFilterReset";
 import { mapDrinkCoverage } from "@/lib/drinkCoverage";
@@ -24,7 +24,7 @@ import { useSearchParams } from "next/navigation";
 import { Component, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import type { SunChaserMap } from "@/components/map/sunChaser/SunChaserLayer";
 import { useSunChaserEnabled } from "@/components/map/sunChaser/sunChaserStore";
-
+import { loadMapCanvas } from "@/components/map/loadMapCanvas";
 import { LandmarkStoryBody, LandmarkStoryHead, LogIntentFallback, MapPlannerPanel, VenuePeekPintPrice, warmIntentPanels } from "@/components/map/pubmap/intentPanels";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 const PubPalMascot = dynamic(
