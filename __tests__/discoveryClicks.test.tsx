@@ -36,12 +36,12 @@ it("counts a mounted prompt and deliberate taps once, without sending destinatio
         <main data-pub-guide="">
           <Link prefetch={false} href="/pubs/venue-test#ledger"><span>Guinness</span></Link>
           <Link prefetch={false} href="/map?sel=venue-test&brand=guinness">See this pint</Link>
-          <a href="/map?sel=venue-test&brand=guinness&log=1">Log a price</a>
-          <a href="/map?brand=guinness">Browse Guinness</a>
-          <a href="/map?sel=">Browse pubs</a>
+          <Link prefetch={false} href="/map?sel=venue-test&brand=guinness&log=1">Log a price</Link>
+          <Link prefetch={false} href="/map?brand=guinness">Browse Guinness</Link>
+          <Link prefetch={false} href="/map?sel=">Browse pubs</Link>
           <a href="https://example.org/pubs/test">External</a>
         </main>
-        <a href="/pubs/venue-test">Outside the guide</a>
+        <Link prefetch={false} href="/pubs/venue-test">Outside the guide</Link>
         <a data-pub-action="menu">Menu</a>
         <a data-pub-action="directions">Directions</a>
         <a data-pub-action="plan">Plan</a>
