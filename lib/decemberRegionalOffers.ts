@@ -34,27 +34,4 @@ export const decemberRegionalOffers: PubOffer[] = [
     dayDeals: [{ days: [4] }],
     exceptions: holidays,
   },
-  {
-    venueId: "venue-uk-n1338053738",
-    name: "The Sussex Brewery",
-    area: "Emsworth",
-    town: "Emsworth",
-    address: "36 Main Road, Emsworth PO10 8AU",
-    lat: 50.8462291,
-    lng: -0.9293103,
-    checkedAt: "2026-12-17T18:35:20.611Z",
-    source: "https://www.sussexbrewery.co.uk/offers",
-    title: "£5 selected house drinks",
-    terms: "Check the selection and any extra conditions with the pub before you go.",
-    windows: [
-      { days: [1, 2, 3, 4], start: "12:00", end: "17:00" },
-      {
-        days: [0, 1, 2, 3, 4, 5, 6], start: "16:00", end: "20:00",
-        title: "Two matching classic cocktails for £10",
-        terms: "Choose two of the same classic cocktail. Premium cocktails are excluded. Check any extra conditions with the pub.",
-      },
-    ],
-    // Leave out the ticketed evenings. Both prices have a footnote marker on the offers page.
-    exceptions: { ...holidays, "2026-12-17": [], "2026-12-20": [] },
-  },
 ];
