@@ -14,5 +14,86 @@
     "observedAt": "2026-12-14",
     "sourceUrl": "https://camra.org.uk/pubs/old-spotted-dog-forest-gate-156020",
     "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-sg2al9",
+    "name": "Brewers Fayre (Winsor House)",
+    "longTerm": true,
+    "observedAt": "2026-12-16",
+    "sourceUrl": "https://camra.org.uk/pubs/winsor-house-east-ham-155976",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-5b95o2",
+    "osmRef": "w243983813",
+    "name": "Fizz Sports Bar",
+    "observedAt": "2026-12-16",
+    "sourceUrl": "https://camra.org.uk/pubs/fizz-sports-bar-kenton-164029",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-1ye0ic4",
+    "name": "Railway Hotel",
+    "longTerm": true,
+    "observedAt": "2026-12-16",
+    "sourceUrl": "https://camra.org.uk/pubs/railway-hotel-edgware-157911",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-uk-w494927024",
+    "osmRef": "w494927024",
+    "name": "Nautical William",
+    "longTerm": true,
+    "observedAt": "2026-12-16",
+    "sourceUrl": "https://www.oadby-wigston.gov.uk/news/2026/09/11/affordable_housing_development_at_former_nautical_william_site_approved",
+    "sourceName": "Oadby & Wigston Borough Council"
+  },
+  {
+    "venueId": "venue-1dzgxpa",
+    "osmRef": "n33077565",
+    "name": "Duke of York",
+    "sourceUrl": "https://camra.org.uk/pubs/duke-of-york-hounslow-121779",
+    "observedAt": "2026-12-17",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-uk-w477026692",
+    "osmRef": "w477026692",
+    "name": "Ye Olde King's Head",
+    "sourceUrl": "https://camra.org.uk/pubs/olde-kings-head-ye-chigwell-163854",
+    "observedAt": "2026-12-17",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-uk-w105606091",
+    "osmRef": "w105606091",
+    "name": "Carpenters Arms",
+    "longTerm": true,
+    "sourceUrl": "https://camra.org.uk/pubs/carpenters-arms-loughton-182251",
+    "observedAt": "2026-12-17",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-uk-w105606092",
+    "osmRef": "w105606092",
+    "name": "The Last Post",
+    "longTerm": true,
+    "observedAt": "2026-12-17",
+    "sourceUrl": "https://camra.org.uk/pubs/last-post-loughton-182302",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-ke8bd1",
+    "name": "Bell Inn",
+    "observedAt": "2026-12-17",
+    "sourceUrl": "https://camra.org.uk/pubs/club-x-zone-enfield-157848",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-1fq4h0",
+    "name": "The Green Man",
+    "observedAt": "2026-12-17",
+    "sourceUrl": "https://www.pubology.co.uk/pubs/5336.html",
+    "sourceName": "London Pubology"
   }
 ]

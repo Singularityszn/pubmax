@@ -1,5 +1,7 @@
 /** Bounded, source-policy-checked fetch for sitemap and menu-PDF resources. */
 
+import { setTimeout as sleep } from "node:timers/promises";
+
 export class BoundedHarvestResourceError extends Error {
   constructor(code, message) {
     super(message);
@@ -71,6 +73,7 @@ export async function fetchBoundedHarvestResource({
   fetchImpl = fetch,
   isAllowedUrl,
   robotsChecker,
+  requestDelayMs,
   expectedContentTypes,
   maxBytes,
   timeoutMs = 20_000,
@@ -102,11 +105,14 @@ export async function fetchBoundedHarvestResource({
 
   const controller = new AbortController();
   let timeoutId;
+  let deadline = Date.now() + timeoutMs;
+  let expire;
   const timeout = new Promise((_, reject) => {
-    timeoutId = setTimeout(() => {
+    expire = () => {
       controller.abort();
       reject(new BoundedHarvestResourceError("timeout", `resource timed out after ${timeoutMs}ms`));
-    }, timeoutMs);
+    };
+    timeoutId = setTimeout(expire, timeoutMs);
   });
 
   const work = (async () => {
@@ -132,6 +138,23 @@ export async function fetchBoundedHarvestResource({
             "robots-refused",
             `robots.txt refused ${current}: ${robots?.evidence ?? "no readable decision"}`,
           );
+        }
+      }
+
+      // Only a reserved crawl interval can extend the deadline. Redirects share
+      // the original network budget, including time spent reading robots.txt.
+      controller.signal.throwIfAborted();
+      if (requestDelayMs) {
+        const delay = requestDelayMs(current);
+        if (!Number.isSafeInteger(delay) || delay < 0 || delay > 60_000) {
+          throw new BoundedHarvestResourceError("invalid-request", "invalid request interval");
+        }
+        if (delay > 0) {
+          deadline += delay;
+          clearTimeout(timeoutId);
+          timeoutId = setTimeout(expire, Math.max(0, deadline - Date.now()));
+          await sleep(delay);
+          controller.signal.throwIfAborted();
         }
       }
 

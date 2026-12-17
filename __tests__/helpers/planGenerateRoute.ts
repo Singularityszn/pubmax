@@ -259,3 +259,29 @@ export function installPlanGenerateRouteHooks(): void {
     delete process.env.RATE_LIMIT_SALT;
   });
 }
+
+export async function westEndVenues() {
+  const actual = await vi.importActual<typeof import("@/lib/concierge/venues.server")>("@/lib/concierge/venues.server");
+  const venues = await actual.loadConciergeVenues("london");
+  const named = (name: string) => {
+    const venue = venues.find((row) => row.name === name);
+    if (!venue) throw new Error(`missing ${name}`);
+    return venue;
+  };
+  return {
+    soho: ["The Dog & Duck", "Coach & Horses", "The Crown & Two Chairmen", "The Nellie Dean", "Shakespeares Head (Soho)"].map(named),
+    hercules: named("Hercules Pillars"),
+    threeCrowns: named("Three Crowns (Piccadilly)"),
+  };
+}
+
+export async function generate(input: unknown) {
+  const response = await POST(new Request("http://localhost/api/plans/generate", { method: "POST", body: JSON.stringify(input) }));
+  return { status: response.status, body: await response.json() };
+}
+
+export function offeredVenueIds(body: { stops: { venueId: string; alternatives: { venueId: string }[] }[]; endingRecommendations: { kind: string; options: { id: string }[] }[] }) {
+  const extensions = body.endingRecommendations.find((ending) => ending.kind === "keep_going")?.options ?? [];
+  return [...body.stops, ...body.stops.flatMap((stop) => stop.alternatives)].map(({ venueId }) => venueId)
+    .concat(extensions.map(({ id }) => id));
+}

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { NOISE_LABELS, NOISE_NOTE_MINUTES, NOISE_NOTE_PREFIX, readNoiseNote, noiseNotePath } from "@/lib/noiseNote";
-import { shareNightObject } from "@/lib/shareSheet";
+import { recordShare, shareNightObject } from "@/lib/shareSheet";
 import { PRODUCTION_SITE_ORIGIN } from "@/lib/siteUrlConfig.mjs";
 import { NOISE_VALUES, type Noise } from "@/lib/visitReports";
 
@@ -50,11 +50,12 @@ export default function NoiseNote({ venueId, venueName }: { venueId: string; ven
     setFeedback("");
     const url = PRODUCTION_SITE_ORIGIN + noiseNotePath(venueId, noise, reported);
     const outcome = await shareNightObject({
-      title: venueName, text: `Can we hear each other at ${venueName}? My note shows for ${NOISE_NOTE_MINUTES} minutes.`, url,
+      title: venueName, text: `Can we hear each other at ${venueName}? My note shows for ${NOISE_NOTE_MINUTES} minutes.`, url, surface: "noise",
     });
     if (outcome !== "failed") return;
     try {
       await navigator.clipboard.writeText(url);
+      recordShare("noise", "copy");
       setFeedback("Copied the link.");
     } catch {
       setFeedback("Couldn’t share the note. Try again.");

@@ -14,7 +14,7 @@
 // ---------------------------------------------------------------------------
 // THE SHELL'S ENTRY DECISION, FIRST, BEFORE ANY OF THE THEME WORK BELOW.
 //
-// New native binaries open /app-entry. Older binaries and installed PWAs
+// Native binaries and installed PWAs open /app-entry. Earlier versions
 // open the root. Both documents pass the enabled cities on this script tag,
 // so the initial map can use the stored city without loading React first.
 // __tests__/nativeShellEntry.test.ts executes this decision before React loads.
@@ -53,11 +53,11 @@
     if (suffix) return;
     var capacitor = window.Capacitor;
     var native = capacitor?.isNativePlatform?.() === true;
-    if (appEntry && !native) return;
     var standalone = !native && (
       window.navigator?.standalone === true || window.matchMedia?.("(display-mode: standalone)")?.matches
     );
     if (!native && !standalone) {
+      if (appEntry) return;
       var isMobileViewport = window.matchMedia?.("(pointer: coarse)")?.matches === true &&
         Math.min(window.innerWidth, window.innerHeight) < 768;
       if (isMobileViewport) {

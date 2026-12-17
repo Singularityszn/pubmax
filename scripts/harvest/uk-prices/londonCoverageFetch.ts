@@ -20,20 +20,32 @@ export function coverageFetcher() {
   const delays = new Map<string, number>();
   const nextRequest = new Map<string, number>();
   const stopped = new Set<string>();
-  const throttledFetch: typeof fetch = async (input, init) => {
-    const url = new URL(input instanceof Request ? input.url : input);
-    const host = url.hostname.replace(/^www\./, "");
+  const requestHost = (input: RequestInfo | URL) =>
+    new URL(input instanceof Request ? input.url : input).hostname.replace(/^www\./, "");
+  const reserve = (host: string) => {
     const spacing = delays.get(host) ?? MIN_DELAY_MS;
     if (stopped.has(host) || spacing > MAX_DELAY_MS) throw new CoverageRefusal("Host declined or exceeded the pilot's request interval.");
-    const start = Math.max(Date.now(), nextRequest.get(host) ?? 0);
+    const now = Date.now();
+    const start = Math.max(now, nextRequest.get(host) ?? 0);
+    if (start - now > MAX_DELAY_MS) throw new CoverageRefusal("Host request queue exceeds the maximum request interval.");
     nextRequest.set(host, start + spacing);
-    if (start > Date.now()) await sleep(start - Date.now());
+    return start - now;
+  };
+  const checkedFetch: typeof fetch = async (input, init) => {
+    const host = requestHost(input);
     if (stopped.has(host)) throw new CoverageRefusal("The host declined an earlier request.");
     const response = await fetch(input, init);
     if ([401, 403, 429].includes(response.status) || response.headers.has("retry-after")) stopped.add(host);
     return response;
   };
-  const checkRobots = createRobotsChecker({ fetchImpl: throttledFetch });
+  const checkRobots = createRobotsChecker({
+    fetchImpl: async (input, init) => {
+      const host = requestHost(input);
+      const delay = reserve(host);
+      if (delay) await sleep(delay);
+      return checkedFetch(input, init);
+    },
+  });
   const robotsChecker: typeof checkRobots = async (url) => {
     const decision = await checkRobots(url);
     const host = new URL(url).hostname.replace(/^www\./, "");
@@ -50,12 +62,13 @@ export function coverageFetcher() {
       isAllowedUrl: (candidate) => isHarvestableOperatorUrl(candidate) &&
         new URL(candidate).hostname.replace(/^www\./, "") === target.host,
       robotsChecker,
-      fetchImpl: throttledFetch,
+      requestDelayMs: () => reserve(target.host),
+      fetchImpl: checkedFetch,
       expectedContentTypes: CONTENT_TYPES,
       maxBytes: 4 * 1024 * 1024,
       timeoutMs: 18_000,
     });
-    const document = await fetchDocument(url).catch((error: unknown) => {
+    const document = await fetchDocument(url).catch(async (error: unknown) => {
       if (!(error instanceof BoundedHarvestResourceError) || error.code !== "redirect-refused") throw error;
       const redirect = /^cross-origin or unlisted redirect refused: (https?:\/\/\S+)$/.exec(error.message)?.[1];
       if (!redirect || !isHarvestableOperatorUrl(redirect)) throw error;
@@ -63,6 +76,9 @@ export function coverageFetcher() {
       if (canonical.protocol !== "https:" || canonical.port || canonical.hostname.replace(/^www\./, "") !== target.host) throw error;
       // A bare domain and its www spelling can publish different robots rules.
       // The new HTTPS origin must pass its own check before it gets a request.
+      // Wait for the shared host slot before starting the new robots timeout.
+      const wait = (nextRequest.get(target.host) ?? 0) - Date.now();
+      if (wait > 0) await sleep(wait);
       return fetchDocument(canonical.href);
     });
     const { bytes, finalUrl, contentType } = document;
@@ -82,11 +98,19 @@ export function isMissingPage(error: unknown): boolean {
 }
 
 export function termsRestrictCollection(body: string, format: "text" | "html"): boolean {
-  const text = pageText(body, false, format).replace(/\s+/g, " ");
+  const text = pageText(body, false, format).replace(/\s+/g, " ").trim();
+  // An empty response or a script shell cannot establish the linked terms.
+  if (!text) return true;
   const restricted = /\b(?:scrap(?:e|es|ing|ers?)|data mining|automated (?:access|means|collection|tools?|methods?)|robots?|spiders?)\b/i;
-  const prohibited = /\b(?:must not|may not|shall not|not to|never|cannot|can not|prohibit(?:ed|s)?|not permitted|not allowed|not authori[sz]ed|do not|without (?:our |prior )?permission)\b/i;
+  const prohibited = /\b(?:must not|may not|shall not|not to|never|cannot|can not|prohibit(?:ed|s)?|not permitted|not allowed|not authori[sz]ed|do not|without (?:our )?(?:prior )?(?:(?:express|explicit) )?(?:written )?(?:permission|consent))\b/i;
   const commercialRestriction = /\b(?:non-commercial use only|for personal use only|not for commercial use)\b/i;
+  const siteCopyingBan = /\ball copying(?: of (?:the )?(?:web)?site content)? is prohibited[.!?]?$/i;
+  const personalCopies = /\bpersonal,? non-commercial use\b/i;
+  const otherCopiesBanned = /\ball other copying is prohibited\b/i;
   return text.split(/(?<=[.!?])\s+/).some((sentence) =>
-    commercialRestriction.test(sentence) || (restricted.test(sentence) && prohibited.test(sentence)),
+    commercialRestriction.test(sentence) ||
+    siteCopyingBan.test(sentence) ||
+    (personalCopies.test(sentence) && otherCopiesBanned.test(sentence)) ||
+    (restricted.test(sentence) && prohibited.test(sentence)),
   );
 }

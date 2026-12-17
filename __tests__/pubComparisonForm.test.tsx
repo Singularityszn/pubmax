@@ -5,7 +5,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { PubComparisonCatalogue, PubComparisonResponse } from "@/lib/pubComparison";
 import { readComparisonDraft, saveComparisonDraft } from "@/lib/pubComparisonDraft";
-import { saveComparisonSeed } from "@/lib/pubComparisonSeed";
+import { readComparisonSeed, saveComparisonSeed } from "@/lib/pubComparisonSeed";
 
 const session = vi.hoisted(() => ({ accountRevision: 0, signedIn: false, resolving: false, messages: vi.fn() }));
 vi.mock("@/components/auth/authContext", () => ({
@@ -182,6 +182,55 @@ describe("comparison request lifecycle", () => {
     await reply(obsolete, { origin: result(700).venues[0], venues: [{ ...result(600).venues[1], name: "Stale pub", distanceKm: 0.1 }] });
     expect(container.textContent).not.toContain("Stale pub");
   });
+  it("restores the exact drink in one request and refreshes the menu when the pubs change", async () => {
+    pending.length = 0;
+    saveComparisonSeed({ venueId: "venue-a", category: "beer", drinkLabel: "Guinness", serving: "pint" });
+    session.accountRevision++;
+    await render();
+    await reply(latest("POST"), { ...catalogue("Guinness"), request: { venueIds: pubs.map(pub => pub.id), order } });
+
+    expect(pending).toHaveLength(1);
+    expect(container.querySelector("#comparison-drink")?.textContent).toContain("Guinness");
+    expect(container.querySelector('ul[aria-label="Your order"]')?.textContent).toContain("1 × Guinness, pint");
+    await click("Remove");
+    expect(latest().url).toContain("venues=venue-b");
+    expect(container.querySelector("#comparison-drink")).toBeNull();
+  });
+
+  it("lets the reader retry the same serving after a temporary failure without saving it for another account", async () => {
+    const seed = { venueId: "venue-a", category: "beer" as const, drinkLabel: "Guinness", serving: "pint" };
+    saveComparisonSeed(seed);
+    session.accountRevision++;
+    await render();
+    await reply(latest("POST"), { error: "Too many comparisons. Try again shortly." }, 429);
+    expect(readComparisonSeed()).toBeNull();
+    expect(container.textContent).toContain("Guinness");
+    expect(container.textContent).not.toContain("Selected pub");
+    const first = latest("POST");
+    await click("Try this drink again");
+    const retry = latest("POST");
+    expect(retry).not.toBe(first);
+    expect(JSON.parse(String(retry.init.body))).toEqual({ seed });
+    await reply(retry, { ...catalogue("Guinness"), request: { venueIds: ["venue-a", "venue-b"], order } });
+    expect(container.textContent).not.toContain("Try this drink again");
+    expect(container.querySelector('ul[aria-label="Your order"]')?.textContent).toContain("1 × Guinness, pint");
+  });
+
+  it("drops a failed drink when the reader switches account", async () => {
+    saveComparisonSeed({ venueId: "venue-a", category: "beer", drinkLabel: "Old ale", serving: "pint" });
+    session.accountRevision++;
+    await render();
+    await reply(latest("POST"), { error: "Try again shortly." }, 503);
+    expect(container.textContent).toContain("Try this drink again");
+    session.signedIn = true;
+    session.accountRevision++;
+    await render();
+    expect(container.textContent).not.toContain("Try this drink again");
+    expect(container.textContent).not.toContain("Old ale");
+    expect(pending.filter(({ init }) => init.method === "POST")).toHaveLength(1);
+  });
+
+
   it("replaces an old draft with the chosen pub and drink, and lets the guest edit them", async () => {
     saveComparisonSeed({ venueId: "venue-c", category: "beer", drinkLabel: "Guinness", serving: "pint" });
     session.accountRevision = 1;

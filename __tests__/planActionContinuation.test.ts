@@ -26,6 +26,7 @@ describe("transitionPlanContinuation", () => {
     ["saving a ready composer action awaits the share", ready("/plan"), { type: "saved", userId: "a", planId: "p1" }, awaitingShare],
     ["sharing the saved Plan completes it", awaitingShare, { type: "shared", userId: "a", planId: "p1" }, IDLE_PLAN_CONTINUATION],
     ["sharing a ready Send completes it", ready("/plan/p1"), { type: "shared", userId: "a", planId: "p1" }, IDLE_PLAN_CONTINUATION],
+    ["a save that needs a handle lets the handle claim show", awaitingSave, { type: "claiming_handle", userId: "a" }, IDLE_PLAN_CONTINUATION],
   ])("%s", (_name, state, event, next) => {
     expect(transitionPlanContinuation(state, event)).toEqual(next);
   });
@@ -41,6 +42,7 @@ describe("transitionPlanContinuation", () => {
     ["an unsaved Plan cannot be shared", awaitingSave, { type: "shared", userId: "a", planId: "p1" }],
     ["signing in twice changes nothing", ready("/plan"), { type: "signed_in", userId: "b" }],
     ["nothing tapped stays idle", IDLE_PLAN_CONTINUATION, { type: "saved", userId: "a", planId: "p1" }],
+    ["another account cannot drop the save", awaitingSave, { type: "claiming_handle", userId: "b" }],
   ])("%s", (_name, state, event) => {
     expect(transitionPlanContinuation(state, event)).toBe(state);
   });

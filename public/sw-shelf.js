@@ -13,6 +13,8 @@
  * the first return visit in that window shows the previous deploy's document
  * and its build-time prices, and its network answer refreshes the shelf.
  *
+ *  - The static /app-entry document needs no other files. Reuse it for at
+ *    most an hour. Its inline script reads the current city on every launch.
  *  - The plain /map shell answers at once, and only while Cache Storage holds
  *    every build file its own tags load, and it names at least one. Chunks the
  *    page loads later at run time are not checked: after a deploy, one the
@@ -31,9 +33,7 @@
   // after this long, while the live answer keeps loading. Healthy CDN-held
   // shells answer in well under a second.
   const NAVIGATION_NETWORK_TIMEOUT_MS = 4000;
-  // Each is that page's own `revalidate` (app/page.tsx, app/map/page.tsx).
-  // A shell with no readable Date header never
-  // answers early.
+  // Use the map's revalidation window for its static entry document too.
   const SHELL_FRESH_FOR_MS = {
     "/": 60 * 60 * 1000,
     "/map": 60 * 60 * 1000,
@@ -108,6 +108,13 @@
       // The shelved shell that may answer this navigation now, or undefined
       // when it must wait for the network.
       async earlyAnswer(url, network) {
+        if (url.origin === scope.location.origin && url.pathname === "/app-entry" && !url.search) {
+          const entry = await deps.matchShelf(url.href).catch(() => undefined);
+          const age = Date.now() - Number(entry?.headers.get("x-pubmax-entry-saved"));
+          if (entry?.ok && age >= 0 && age <= SHELL_FRESH_FOR_MS["/map"]) return entry;
+          if (await afterStall(network)) return Response.redirect(new URL("/", url).href, 302);
+          return undefined;
+        }
         if (url.pathname === "/map") {
           const shelved = await freshShelf(url);
           const named = shelved ? shellAssetUrls(await shelved.clone().text()) : new Set();

@@ -16,6 +16,17 @@ export function thread(body: string, conversationId = "conversation-a"): Respons
   });
 }
 
+export async function threadBallot() {
+  const message = (await thread("").json()).messages[0];
+  const ballot = (first: number, mine: number) => ({
+    question: "Where?", totalVotes: 2, viewerOptionIndex: mine,
+    options: ["Ship", "Crown"].map((label, index) => ({ label, index, votes: index ? 2 - first : first })),
+  });
+  const history = (first: number, mine = 0) =>
+    Response.json({ messages: [{ ...message, attachment: { kind: "poll", poll: ballot(first, mine) } }] });
+  return { history, ballot };
+}
+
 export function outage(): Response {
   return Response.json(
     { error: "Messages are unavailable right now.", code: "UNAVAILABLE", retryable: true },

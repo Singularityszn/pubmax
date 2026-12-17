@@ -29,7 +29,7 @@ import {
   readPlanCapabilitySnapshot,
   restorePlanCapability,
 } from "@/lib/planSessionCapability";
-import { shareNightObject } from "@/lib/shareSheet";
+import { recordShare, shareNightObject } from "@/lib/shareSheet";
 
 type LastCrewInviteProps = {
   planId: string;
@@ -97,6 +97,7 @@ export default function LastCrewInvite({
       title: planTitle,
       text: message,
       url: absoluteUrl,
+      surface: "plan",
     });
     if (outcome === "shared" || outcome === "whatsapp") {
       finishPlanActionShare(safeSessionStorage(), user?.id, planId);
@@ -106,6 +107,7 @@ export default function LastCrewInvite({
     } else if (outcome === "failed") {
       try {
         await navigator.clipboard.writeText(message);
+        recordShare("plan", "copy");
         finishPlanActionShare(safeSessionStorage(), user?.id, planId);
         trackEvent("plan_invite_link_copied");
         trackEvent("next_night_committed", nextNightCommittedProps("crew-reinvite", crew));

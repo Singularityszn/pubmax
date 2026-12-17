@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { headers } from "next/headers";
 
 import MapOpeningLayers from "@/components/map/MapOpeningLayers";
+import { MapPageParsed } from "@/components/map/MapPagePaintHold";
 import PubMaxingShell from "@/components/PubMaxingShell";
 import { getCity, parseCityId } from "@/lib/cities";
 import { nearestNightAreaForViewport } from "@/lib/nightAreas";
@@ -74,6 +75,7 @@ export default async function CityMapPage({ params }: CityMapPageProps) {
       ) : null}
       {openingLayers ? <MapOpeningLayers layers={openingLayers} /> : null}
       <PubMaxingShell cityId={cityId} fairPintPrelude={supportsFairPint(cityId) && fairPintArea ? <FairPintPrelude area={fairPintArea} nonce={nonce} /> : null} zonePintIndex={zonePintIndex} pricesReadLine={mapPricesReadLineFor(cityId, zonePintIndex)} />
+      <MapPageParsed />
     </>
   );
 }

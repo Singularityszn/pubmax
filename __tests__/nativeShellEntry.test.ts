@@ -255,6 +255,8 @@ describe("the native shell's pre-render entry decision", () => {
 describe("the installed PWA's pre-render entry decision", () => {
   it.each([
     { standalone: true }, { navigatorStandalone: true },
+    { pathname: "/app-entry", standalone: true },
+    { pathname: "/app-entry", navigatorStandalone: true },
   ])("opens the stored city before React when %o", (display) => {
     const launch = runEntryInit({
       native: false, phone: true, ...display, local: { [PREFERRED_CITY_KEY]: "glasgow" },

@@ -11,13 +11,13 @@ import ReadUnavailable from "@/components/ui/read-unavailable";
 // No score, no percentage, no streak (ADR 0017). The ranked list shows the
 // place and the name and nothing else. No analytics events.
 
-import dynamic from "next/dynamic";
 import Link from "next/link";
 import type { Route } from "next";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import PassportMutualVote from "./PassportMutualVote";
 import { useAuth } from "@/components/auth/AuthProvider";
+import BeermatOffer from "@/components/pubs/BeermatOffer";
 import { Button } from "@/components/ui/button";
 import EmptyState from "@/components/ui/empty-state";
 import { authedFetch } from "@/lib/authedFetch";
@@ -60,9 +60,6 @@ import "./passportBook.css";
 /** The crawl map takes at most seven stops, so the link carries the latest seven. */
 const MAP_STOPS = 7;
 const BEEN_SHOWN = 20;
-const PassportBeermats = dynamic(() => import("./PassportBeermats"), {
-  loading: () => <p role="status">Opening your beermats…</p>,
-});
 
 function mapHrefFor(venues: readonly BeenVenue[]): Route | null {
   const ids = venues.slice(0, MAP_STOPS).map((venue) => venue.venueId);
@@ -79,7 +76,6 @@ function PassportBeenList({
   isOwner: boolean;
   handle?: string;
 }): React.JSX.Element {
-  const [showMats, setShowMats] = useState(false);
   const [showAll, setShowAll] = useState(false);
   const shown = showAll ? been.venues : been.venues.slice(0, BEEN_SHOWN);
   const mapHref = mapHrefFor(been.venues);
@@ -92,14 +88,7 @@ function PassportBeenList({
         {mapHref ? <Link<string> prefetch={false} href={mapHref}>{PASSPORT_COPY.showOnMap}</Link> : null}
       </div>
       {isOwner && handle ? <BeenCardShare handle={handle} count={been.venues.length} /> : null}
-      {isOwner && been.venues.length > 0 ? (
-        <div>
-          <Button type="button" variant="secondary" aria-expanded={showMats} onClick={() => setShowMats(!showMats)}>
-            {showMats ? "Close beermats" : "Your beermats"}
-          </Button>
-          {showMats ? <PassportBeermats venues={been.venues} /> : null}
-        </div>
-      ) : null}
+      {isOwner ? <BeermatOffer collection={been.venues} /> : null}
       {been.venues.length === 0 ? (
         <EmptyState title={isOwner ? "No pubs yet." : PASSPORT_COPY.beenEmptyOther}>
           {isOwner ? PASSPORT_COPY.beenEmptyOwner : null}

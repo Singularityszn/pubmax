@@ -12,6 +12,7 @@
 // somebody cannot open is an advert for a room they are not in. A reader who is
 // not a founding member sees no trace of this at all.
 
+import "./foundersDiscordLink.css";
 import {
   FOUNDERS_DISCORD_CTA,
   foundersDiscordInviteUrl,

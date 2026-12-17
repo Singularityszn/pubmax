@@ -9,6 +9,7 @@ export function fetchBoundedHarvestResource(input: {
   fetchImpl?: (url: string, init: RequestInit) => Promise<Response>;
   isAllowedUrl: (url: string) => boolean;
   robotsChecker?: RobotsChecker;
+  requestDelayMs?: (url: string) => number;
   expectedContentTypes: readonly string[];
   maxBytes: number;
   timeoutMs?: number;

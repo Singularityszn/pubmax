@@ -37,4 +37,4 @@ Project: PostHog EU (pubmaxxing.com).
 
 ## Source maps
 
-- Production builds ship no browser source maps. Browser exceptions carry only a safe error type and a redacted value, so a map would deobfuscate nothing.
+- Production builds ship no browser source maps. Browser exceptions carry first-party frames (`lib/posthog/exceptionFrames.ts`), so those frames stay minified until source maps are uploaded.

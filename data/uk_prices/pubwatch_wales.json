@@ -1,0 +1,3105 @@
+{
+  "source": "PubWatch UK",
+  "sourceId": "pubwatch-uk",
+  "readAt": "2026-12-16T04:05:44.451Z",
+  "counts": {
+    "pagesRead": 298,
+    "pricedPages": 99,
+    "droppedUnnamed": 0,
+    "rows": 324
+  },
+  "rows": [
+    {
+      "venueId": "venue-uk-n10093556262",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/cardiff--the-discovery--n10093556262",
+      "category": "wine",
+      "drinkLabel": "Icalma Merlot",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 5.95,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n10093556262",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/cardiff--the-discovery--n10093556262",
+      "category": "wine",
+      "drinkLabel": "Los Picos Sauvignon Blanc",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 5.95,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n10095691221",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/cardiff--black-lion--n10095691221",
+      "category": "wine",
+      "drinkLabel": "Fraser Bay Chenin/Colombard",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 6.4,
+      "observedAt": "2026-08-05"
+    },
+    {
+      "venueId": "venue-uk-n10095691221",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/cardiff--black-lion--n10095691221",
+      "category": "wine",
+      "drinkLabel": "Gran Astro Tinto",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 6.4,
+      "observedAt": "2026-08-05"
+    },
+    {
+      "venueId": "venue-uk-n10994555916",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/swansea--village-pub-and-grill--n10994555916",
+      "category": "wine",
+      "drinkLabel": "Sangiovese, Il Tralicchio",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 5.75,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n10994555916",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/swansea--village-pub-and-grill--n10994555916",
+      "category": "wine",
+      "drinkLabel": "Trebbiano, Il Tralicchio",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 5.75,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n11003047705",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/cardiff--blue-bell--n11003047705",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 4.3,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n11003047705",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/cardiff--blue-bell--n11003047705",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 5.95,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n11003047705",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/cardiff--blue-bell--n11003047705",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 4.9,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n11003047705",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/cardiff--blue-bell--n11003047705",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 5.1,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n11003047705",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/cardiff--blue-bell--n11003047705",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 4.8,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n1102606982",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/cardiff--the-slug-and-lettuce--n1102606982",
+      "category": "wine",
+      "drinkLabel": "Calaveras Verdejo Viura Blanco",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 5.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n1102606982",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/cardiff--the-slug-and-lettuce--n1102606982",
+      "category": "wine",
+      "drinkLabel": "Las Calles Tempranillo",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 5.4,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n11648652966",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-newport--the-golden-lion--n11648652966",
+      "category": "wine",
+      "drinkLabel": "El Picador Merlot, Chile",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n11648652966",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-newport--the-golden-lion--n11648652966",
+      "category": "wine",
+      "drinkLabel": "El Picador Sauvignon Blanc, Chile",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n11926035885",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/cardiff--slug-and-lettuce--n11926035885",
+      "category": "wine",
+      "drinkLabel": "Calaveras Verdejo Viura Blanco",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 5.2,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n11926035885",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/cardiff--slug-and-lettuce--n11926035885",
+      "category": "wine",
+      "drinkLabel": "Las Calles Tempranillo",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 5.1,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n11927102129",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/cardiff--flight-club--n11927102129",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 6,
+      "observedAt": "2026-10-19"
+    },
+    {
+      "venueId": "venue-uk-n11927102129",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/cardiff--flight-club--n11927102129",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 6.95,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n11927102129",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/cardiff--flight-club--n11927102129",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 5.9,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n11927102129",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/cardiff--flight-club--n11927102129",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 6.95,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n11927102129",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/cardiff--flight-club--n11927102129",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 6.3,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n11927102129",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/cardiff--flight-club--n11927102129",
+      "category": "wine",
+      "drinkLabel": "Macabeo (Molino Loco, Yecla, Spain, 2025)",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 6.2,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n11927102129",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/cardiff--flight-club--n11927102129",
+      "category": "wine",
+      "drinkLabel": "Monastrell (Molino Loco, Yecla, Spain, 2025)",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 6.2,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n12067646619",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-newport--cellar-bar--n12067646619",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 7.75,
+      "observedAt": "2026-11-05"
+    },
+    {
+      "venueId": "venue-uk-n12067646619",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-newport--cellar-bar--n12067646619",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 7.75,
+      "observedAt": "2026-11-05"
+    },
+    {
+      "venueId": "venue-uk-n12067646619",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-newport--cellar-bar--n12067646619",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 7.75,
+      "observedAt": "2026-11-05"
+    },
+    {
+      "venueId": "venue-uk-n12067646619",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-newport--cellar-bar--n12067646619",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 7.5,
+      "observedAt": "2026-11-05"
+    },
+    {
+      "venueId": "venue-uk-n12067646619",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-newport--cellar-bar--n12067646619",
+      "category": "wine",
+      "drinkLabel": "Pico Alto Cabernet",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 10,
+      "observedAt": "2026-11-05"
+    },
+    {
+      "venueId": "venue-uk-n12067646619",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-newport--cellar-bar--n12067646619",
+      "category": "wine",
+      "drinkLabel": "Pico Alto Sauvignon",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 10,
+      "observedAt": "2026-11-05"
+    },
+    {
+      "venueId": "venue-uk-n12115208071",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/swansea--bar--n12115208071",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n12115208071",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/swansea--bar--n12115208071",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n12115208071",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/swansea--bar--n12115208071",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 5.95,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n12115222168",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/cardiff--prego--n12115222168",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 6.5,
+      "observedAt": "2026-08-05"
+    },
+    {
+      "venueId": "venue-uk-n12207628195",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-wales--murray-s--n12207628195",
+      "category": "wine",
+      "drinkLabel": "Cataratto Capriano Pinot Grigio",
+      "drinkSubtype": "wine-white",
+      "servingSize": "150ml",
+      "priceGbp": 5.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n12207628195",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-wales--murray-s--n12207628195",
+      "category": "wine",
+      "drinkLabel": "Granfort Merlot",
+      "drinkSubtype": "wine-red",
+      "servingSize": "150ml",
+      "priceGbp": 5.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n12633589283",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-abergavenny--the-angel--n12633589283",
+      "category": "wine",
+      "drinkLabel": "Chardonnay Sotherton NV",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 7.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n12633589283",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-abergavenny--the-angel--n12633589283",
+      "category": "wine",
+      "drinkLabel": "Shiraz Sotherton NV",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 7.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n13016344214",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/cardiff--the-dock-feeder--n13016344214",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 5.5,
+      "observedAt": "2026-08-05"
+    },
+    {
+      "venueId": "venue-uk-n13016344214",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/cardiff--the-dock-feeder--n13016344214",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 6,
+      "observedAt": "2026-08-05"
+    },
+    {
+      "venueId": "venue-uk-n13016344214",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/cardiff--the-dock-feeder--n13016344214",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 6,
+      "observedAt": "2026-08-05"
+    },
+    {
+      "venueId": "venue-uk-n13031735609",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/cardiff--bonnie-rogues--n13031735609",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 5.7,
+      "observedAt": "2026-10-19"
+    },
+    {
+      "venueId": "venue-uk-n13031735609",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/cardiff--bonnie-rogues--n13031735609",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 6.2,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n13031735609",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/cardiff--bonnie-rogues--n13031735609",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 6.4,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n13031735609",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/cardiff--bonnie-rogues--n13031735609",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 6.1,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n13031735609",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/cardiff--bonnie-rogues--n13031735609",
+      "category": "wine",
+      "drinkLabel": "Castelbello Bianco",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 6.2,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n13031735609",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/cardiff--bonnie-rogues--n13031735609",
+      "category": "wine",
+      "drinkLabel": "Castelbello Rosso",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 6.2,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n13032524360",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/cardiff--tonight-josephine--n13032524360",
+      "category": "wine",
+      "drinkLabel": "Boa Noite Red Blend",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 7,
+      "observedAt": "2026-10-19"
+    },
+    {
+      "venueId": "venue-uk-n13032524360",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/cardiff--tonight-josephine--n13032524360",
+      "category": "wine",
+      "drinkLabel": "Ca Del Lago Soave DOC",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 7,
+      "observedAt": "2026-10-19"
+    },
+    {
+      "venueId": "venue-uk-n13273615205",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-narberth--bocs-music-bar--n13273615205",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 5.95,
+      "observedAt": "2026-09-16"
+    },
+    {
+      "venueId": "venue-uk-n13273615205",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-narberth--bocs-music-bar--n13273615205",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 5.6,
+      "observedAt": "2026-09-16"
+    },
+    {
+      "venueId": "venue-uk-n13273615205",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-narberth--bocs-music-bar--n13273615205",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 5.8,
+      "observedAt": "2026-09-16"
+    },
+    {
+      "venueId": "venue-uk-n13273615205",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-narberth--bocs-music-bar--n13273615205",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 5,
+      "observedAt": "2026-09-16"
+    },
+    {
+      "venueId": "venue-uk-n13273615205",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-narberth--bocs-music-bar--n13273615205",
+      "category": "wine",
+      "drinkLabel": "Mountain Range Merlot (Chilean)",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 5.4,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n13273615205",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-narberth--bocs-music-bar--n13273615205",
+      "category": "wine",
+      "drinkLabel": "Pier 42 Pinot Grigio (Italian)",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 4.9,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n13798318726",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/cardiff--barry-island-bierkeller--n13798318726",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 4.5,
+      "observedAt": "2026-08-04"
+    },
+    {
+      "venueId": "venue-uk-n13798318726",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/cardiff--barry-island-bierkeller--n13798318726",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n13798318726",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/cardiff--barry-island-bierkeller--n13798318726",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 4.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n13798318726",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/cardiff--barry-island-bierkeller--n13798318726",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 4.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n1767826310",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/cardiff--barker-rum-fizz--n1767826310",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 7.1,
+      "observedAt": "2026-10-19"
+    },
+    {
+      "venueId": "venue-uk-n1767826310",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/cardiff--barker-rum-fizz--n1767826310",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 7.1,
+      "observedAt": "2026-10-19"
+    },
+    {
+      "venueId": "venue-uk-n1767826310",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/cardiff--barker-rum-fizz--n1767826310",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 7.1,
+      "observedAt": "2026-10-19"
+    },
+    {
+      "venueId": "venue-uk-n1767826310",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/cardiff--barker-rum-fizz--n1767826310",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 7.1,
+      "observedAt": "2026-10-19"
+    },
+    {
+      "venueId": "venue-uk-n1767826310",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/cardiff--barker-rum-fizz--n1767826310",
+      "category": "wine",
+      "drinkLabel": "Anciens Temps Blanc",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 7.2,
+      "observedAt": "2026-10-19"
+    },
+    {
+      "venueId": "venue-uk-n1767826310",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/cardiff--barker-rum-fizz--n1767826310",
+      "category": "wine",
+      "drinkLabel": "Anciens Temps Rouge",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 7.2,
+      "observedAt": "2026-10-19"
+    },
+    {
+      "venueId": "venue-uk-n206199258",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-wales--the-royal-oak--n206199258",
+      "category": "wine",
+      "drinkLabel": "Santiano Merlot",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 4.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n206199258",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-wales--the-royal-oak--n206199258",
+      "category": "wine",
+      "drinkLabel": "Santiano Sauvignon Blanc",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 4.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n2175929229",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/cardiff--merrie-harrier--n2175929229",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 4,
+      "observedAt": "2026-08-05"
+    },
+    {
+      "venueId": "venue-uk-n224355800",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-wales--depot--n224355800",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 5.7,
+      "observedAt": "2026-09-16"
+    },
+    {
+      "venueId": "venue-uk-n224355800",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-wales--depot--n224355800",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 6.9,
+      "observedAt": "2026-09-16"
+    },
+    {
+      "venueId": "venue-uk-n224355800",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-wales--depot--n224355800",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 5.5,
+      "observedAt": "2026-09-16"
+    },
+    {
+      "venueId": "venue-uk-n224355800",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-wales--depot--n224355800",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 5.9,
+      "observedAt": "2026-09-16"
+    },
+    {
+      "venueId": "venue-uk-n224355800",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-wales--depot--n224355800",
+      "category": "wine",
+      "drinkLabel": "Barbacoa",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 6.45,
+      "observedAt": "2026-09-16"
+    },
+    {
+      "venueId": "venue-uk-n224355800",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-wales--depot--n224355800",
+      "category": "wine",
+      "drinkLabel": "Whistleblower",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 6.25,
+      "observedAt": "2026-09-16"
+    },
+    {
+      "venueId": "venue-uk-n224733834",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-wales--the-jube--n224733834",
+      "category": "wine",
+      "drinkLabel": "Belvino Pinot Grigio",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 7,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n224733834",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-wales--the-jube--n224733834",
+      "category": "wine",
+      "drinkLabel": "Granfort Merlot",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 7,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n2314699403",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/cardiff--the-cricketers--n2314699403",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 4,
+      "observedAt": "2026-08-05"
+    },
+    {
+      "venueId": "venue-uk-n2314699403",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/cardiff--the-cricketers--n2314699403",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 4.2,
+      "observedAt": "2026-08-05"
+    },
+    {
+      "venueId": "venue-uk-n2314699403",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/cardiff--the-cricketers--n2314699403",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 4.1,
+      "observedAt": "2026-08-05"
+    },
+    {
+      "venueId": "venue-uk-n2314699403",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/cardiff--the-cricketers--n2314699403",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 4.3,
+      "observedAt": "2026-08-05"
+    },
+    {
+      "venueId": "venue-uk-n2314699403",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/cardiff--the-cricketers--n2314699403",
+      "category": "beer",
+      "drinkLabel": "Stout",
+      "servingSize": "Pint",
+      "priceGbp": 4,
+      "observedAt": "2026-08-05"
+    },
+    {
+      "venueId": "venue-uk-n2314699403",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/cardiff--the-cricketers--n2314699403",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 4.5,
+      "observedAt": "2026-08-05"
+    },
+    {
+      "venueId": "venue-uk-n2314699403",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/cardiff--the-cricketers--n2314699403",
+      "category": "wine",
+      "drinkLabel": "Cabernet Sauvignon (Los Picos Cabernet Sauvignon)",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 5.95,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n2314699403",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/cardiff--the-cricketers--n2314699403",
+      "category": "wine",
+      "drinkLabel": "Sauvignon Blanc (Los Picos Sauvignon Blanc Reserva)",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 5.95,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n2330474927",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-wales--the-jolly-sailor--n2330474927",
+      "category": "wine",
+      "drinkLabel": "Mariquita Merlot",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 4.25,
+      "observedAt": "2026-10-19"
+    },
+    {
+      "venueId": "venue-uk-n2330474927",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-wales--the-jolly-sailor--n2330474927",
+      "category": "wine",
+      "drinkLabel": "Riviera Sauvignon Blanc",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 4.25,
+      "observedAt": "2026-10-19"
+    },
+    {
+      "venueId": "venue-uk-n2419957038",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-y-felinheli--garddfon-inn--n2419957038",
+      "category": "wine",
+      "drinkLabel": "Merlot, Santa Rita Gran Hacienda",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 6.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n2419957038",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-y-felinheli--garddfon-inn--n2419957038",
+      "category": "wine",
+      "drinkLabel": "Pinot Grigio delle Venezie (Paulone)",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 6.25,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n251573591",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-wales--the-crown-hotel--n251573591",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 4.5,
+      "observedAt": "2026-10-19"
+    },
+    {
+      "venueId": "venue-uk-n251573591",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-wales--the-crown-hotel--n251573591",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 7,
+      "observedAt": "2026-10-19"
+    },
+    {
+      "venueId": "venue-uk-n251573591",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-wales--the-crown-hotel--n251573591",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 5.5,
+      "observedAt": "2026-10-19"
+    },
+    {
+      "venueId": "venue-uk-n251573591",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-wales--the-crown-hotel--n251573591",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 6.9,
+      "observedAt": "2026-10-19"
+    },
+    {
+      "venueId": "venue-uk-n251573591",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-wales--the-crown-hotel--n251573591",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 5.9,
+      "observedAt": "2026-10-19"
+    },
+    {
+      "venueId": "venue-uk-n251573591",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-wales--the-crown-hotel--n251573591",
+      "category": "wine",
+      "drinkLabel": "Ca' Di Ponti Grillo",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 6.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n251573591",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-wales--the-crown-hotel--n251573591",
+      "category": "wine",
+      "drinkLabel": "Vita Sangiovese",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 6.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n292827001",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-haverfordwest--sloop-inn--n292827001",
+      "category": "wine",
+      "drinkLabel": "Santiano Merlot",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 4.4,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n292827001",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-haverfordwest--sloop-inn--n292827001",
+      "category": "wine",
+      "drinkLabel": "Santiano Sauvignon Blanc",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 4.4,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n296251785",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/cardiff--fox-and-hounds--n296251785",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 4,
+      "observedAt": "2026-08-05"
+    },
+    {
+      "venueId": "venue-uk-n3578244641",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-wales--gower-hotel--n3578244641",
+      "category": "wine",
+      "drinkLabel": "Merlot (Roos Estate, South Africa)",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 3.95,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n3578244641",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-wales--gower-hotel--n3578244641",
+      "category": "wine",
+      "drinkLabel": "Sauvignon Blanc (Roos Estate, South Africa)",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 3.95,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n384790007",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-wales--wright-s-emporium--n384790007",
+      "category": "wine",
+      "drinkLabel": "Tempranillo (house red, Gran Cerdo)",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 7,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n384790007",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-wales--wright-s-emporium--n384790007",
+      "category": "wine",
+      "drinkLabel": "Viura (house white)",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 7,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n4407286930",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-usk--kings-head-hotel--n4407286930",
+      "category": "wine",
+      "drinkLabel": "Merlot, Los Picos, Chile",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 5.1,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n4407286930",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-usk--kings-head-hotel--n4407286930",
+      "category": "wine",
+      "drinkLabel": "Sauvignon Blanc, Los Picos, Chile",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 5.1,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n4454771205",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-wales--usk-railway-inn--n4454771205",
+      "category": "wine",
+      "drinkLabel": "Jack Rabbit Pinot Grigio (house white)",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 3.75,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n4454771205",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-wales--usk-railway-inn--n4454771205",
+      "category": "wine",
+      "drinkLabel": "Jack Rabbit Shiraz (house red)",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 3.75,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n4704020189",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-wales--the-old-castle--n4704020189",
+      "category": "wine",
+      "drinkLabel": "Durbanville Hills Chenin Blanc",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 4.3,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n4704020189",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-wales--the-old-castle--n4704020189",
+      "category": "wine",
+      "drinkLabel": "Durbanville Hills Merlot",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 4.3,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n531918990",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-wales--stackpole-inn--n531918990",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 5.3,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n531918990",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-wales--stackpole-inn--n531918990",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 6.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n531918990",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-wales--stackpole-inn--n531918990",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 5.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n531918990",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-wales--stackpole-inn--n531918990",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n531918990",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-wales--stackpole-inn--n531918990",
+      "category": "beer",
+      "drinkLabel": "Stout",
+      "servingSize": "Pint",
+      "priceGbp": 6.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n531918990",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-wales--stackpole-inn--n531918990",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n531918990",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-wales--stackpole-inn--n531918990",
+      "category": "wine",
+      "drinkLabel": "1884 The President's Blend (Mendoza, Argentina)",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 13.8,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n531918990",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-wales--stackpole-inn--n531918990",
+      "category": "wine",
+      "drinkLabel": "Bacchus Dry White (Llanerch, Wales)",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 8.6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n582954685",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-wales--griffin-inn--n582954685",
+      "category": "wine",
+      "drinkLabel": "Domaine Peiriere Chardonnay",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 7.2,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n582954685",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-wales--griffin-inn--n582954685",
+      "category": "wine",
+      "drinkLabel": "Preciso Appassimento Primitivo",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 7.8,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n5939158322",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-llandudno-junction--serenity--n5939158322",
+      "category": "wine",
+      "drinkLabel": "Merlot (Domaine Astruc, Pays d'Oc, France)",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 3.6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n5939158322",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-llandudno-junction--serenity--n5939158322",
+      "category": "wine",
+      "drinkLabel": "Vermentino (Uno di Uno, Lupo Meraviglia, Italy)",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 3,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n5986758632",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-colwyn-bay--sheldons-bar--n5986758632",
+      "category": "wine",
+      "drinkLabel": "Pleno Blanco",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 4.1,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n5986758632",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-colwyn-bay--sheldons-bar--n5986758632",
+      "category": "wine",
+      "drinkLabel": "Pleno Tempranillo",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 4.1,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n6871293501",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-newport--carpenter-s-arms--n6871293501",
+      "category": "wine",
+      "drinkLabel": "Los Picos Merlot Reserva",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 4.99,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n6871293501",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-newport--carpenter-s-arms--n6871293501",
+      "category": "wine",
+      "drinkLabel": "Los Picos Sauvignon Blanc Reserva",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 4.99,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n6898027889",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/cardiff--the-dead-canary--n6898027889",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 6,
+      "observedAt": "2026-10-19"
+    },
+    {
+      "venueId": "venue-uk-n6898027889",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/cardiff--the-dead-canary--n6898027889",
+      "category": "wine",
+      "drinkLabel": "Friendly Red",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 6.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n6898027889",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/cardiff--the-dead-canary--n6898027889",
+      "category": "wine",
+      "drinkLabel": "Quaffable White",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 6.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n6981716646",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-newport--barcode--n6981716646",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n6981716646",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-newport--barcode--n6981716646",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 6.2,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n6981716646",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-newport--barcode--n6981716646",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 5.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n6981716646",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-newport--barcode--n6981716646",
+      "category": "wine",
+      "drinkLabel": "Balauri Pinot Noir",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n6981716646",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-newport--barcode--n6981716646",
+      "category": "wine",
+      "drinkLabel": "Il Molo Pinot Grigio",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 4,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n701673422",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/swansea--the-champion-brewers--n701673422",
+      "category": "wine",
+      "drinkLabel": "Vistamar Matinal, Merlot",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 4.59,
+      "observedAt": "2026-08-05"
+    },
+    {
+      "venueId": "venue-uk-n701673422",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/swansea--the-champion-brewers--n701673422",
+      "category": "wine",
+      "drinkLabel": "Vistamar Matinal, Sauvignon Blanc",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 4.59,
+      "observedAt": "2026-08-05"
+    },
+    {
+      "venueId": "venue-uk-n7106966901",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-conwy--castle-hotel-bar--n7106966901",
+      "category": "wine",
+      "drinkLabel": "Tempranillo, Ayrum, La Mancha, Spain",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 5.75,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n7106966901",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-conwy--castle-hotel-bar--n7106966901",
+      "category": "wine",
+      "drinkLabel": "Verdejo, Ayrum, La Mancha, Spain",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 5.95,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n7415563356",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/cardiff--awen-bar--n7415563356",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 5.5,
+      "observedAt": "2026-10-19"
+    },
+    {
+      "venueId": "venue-uk-n7415563356",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/cardiff--awen-bar--n7415563356",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 5.5,
+      "observedAt": "2026-10-19"
+    },
+    {
+      "venueId": "venue-uk-n7415563356",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/cardiff--awen-bar--n7415563356",
+      "category": "beer",
+      "drinkLabel": "Stout",
+      "servingSize": "Pint",
+      "priceGbp": 6,
+      "observedAt": "2026-10-19"
+    },
+    {
+      "venueId": "venue-uk-n7415563356",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/cardiff--awen-bar--n7415563356",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 5.5,
+      "observedAt": "2026-10-19"
+    },
+    {
+      "venueId": "venue-uk-n7415563356",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/cardiff--awen-bar--n7415563356",
+      "category": "wine",
+      "drinkLabel": "Merlot – Paso Ancho Reserva",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 4,
+      "observedAt": "2026-10-19"
+    },
+    {
+      "venueId": "venue-uk-n7415563356",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/cardiff--awen-bar--n7415563356",
+      "category": "wine",
+      "drinkLabel": "Sauvignon Blanc – Paso Ancho Reserva",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 4,
+      "observedAt": "2026-10-19"
+    },
+    {
+      "venueId": "venue-uk-n760758515",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-st-davids--the-bishops--n760758515",
+      "category": "wine",
+      "drinkLabel": "Santiano Merlot",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 4.6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n760758515",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-st-davids--the-bishops--n760758515",
+      "category": "wine",
+      "drinkLabel": "Santiano Sauvignon Blanc",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 4.6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n765274377",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-wales--the-sun-inn--n765274377",
+      "category": "wine",
+      "drinkLabel": "Pinot Grigio delle Venezie (Paulone)",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 5.25,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n765274377",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-wales--the-sun-inn--n765274377",
+      "category": "wine",
+      "drinkLabel": "Pinot Noir (Santa Rita Gran Hacienda)",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 5.25,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n7874013283",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/cardiff--mocka-lounge--n7874013283",
+      "category": "wine",
+      "drinkLabel": "Almorano Pinot Grigio IGT",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 4.8,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n7874013283",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/cardiff--mocka-lounge--n7874013283",
+      "category": "wine",
+      "drinkLabel": "Primitivo Rosso IGT Caleo",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 4.8,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n8018318738",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-narberth--angel-inn--n8018318738",
+      "category": "wine",
+      "drinkLabel": "Cabernet Sauvignon (Monte Verde, Chile)",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 5.8,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n8018318738",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-narberth--angel-inn--n8018318738",
+      "category": "wine",
+      "drinkLabel": "Pinot Grigio (Sanvigilio, Italy)",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 5.8,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n8917527810",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/cardiff--the-philharmonic--n8917527810",
+      "category": "wine",
+      "drinkLabel": "Los Picos Merlot Reserva",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 5.1,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n8917527810",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/cardiff--the-philharmonic--n8917527810",
+      "category": "wine",
+      "drinkLabel": "Los Picos Sauvignon Blanc",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 5.1,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n8917527812",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/cardiff--the-piano-works--n8917527812",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 7.7,
+      "observedAt": "2026-10-19"
+    },
+    {
+      "venueId": "venue-uk-n8917527812",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/cardiff--the-piano-works--n8917527812",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 6.5,
+      "observedAt": "2026-10-19"
+    },
+    {
+      "venueId": "venue-uk-n8917527812",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/cardiff--the-piano-works--n8917527812",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 7,
+      "observedAt": "2026-10-19"
+    },
+    {
+      "venueId": "venue-uk-n8917527812",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/cardiff--the-piano-works--n8917527812",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 7.2,
+      "observedAt": "2026-10-19"
+    },
+    {
+      "venueId": "venue-uk-n8917527812",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/cardiff--the-piano-works--n8917527812",
+      "category": "wine",
+      "drinkLabel": "Boa Noite Red Blend",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 7,
+      "observedAt": "2026-10-19"
+    },
+    {
+      "venueId": "venue-uk-n8917527812",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/cardiff--the-piano-works--n8917527812",
+      "category": "wine",
+      "drinkLabel": "Ca' Del Lago Soave DOC",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 7,
+      "observedAt": "2026-10-19"
+    },
+    {
+      "venueId": "venue-uk-n9248414048",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/cardiff--curado-bar--n9248414048",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n9248414048",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/cardiff--curado-bar--n9248414048",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n9248414048",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/cardiff--curado-bar--n9248414048",
+      "category": "wine",
+      "drinkLabel": "Garnacha (Molleda)",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 4.7,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n9248414048",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/cardiff--curado-bar--n9248414048",
+      "category": "wine",
+      "drinkLabel": "Verdejo (Green & Social); also Albarín and Txakoli at same p",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 4.7,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n9248560330",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/cardiff--brewhouse--n9248560330",
+      "category": "wine",
+      "drinkLabel": "Los Picos Cabernet Sauvignon",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n9248560330",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/cardiff--brewhouse--n9248560330",
+      "category": "wine",
+      "drinkLabel": "Los Picos Chardonnay Reserva",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n9248560331",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-cardiff--boom-battle-bar--n9248560331",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 5,
+      "observedAt": "2026-09-09"
+    },
+    {
+      "venueId": "venue-uk-n945920409",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-y-fenni--the-vaults--n945920409",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n945920409",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-y-fenni--the-vaults--n945920409",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 5.1,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n945920409",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-y-fenni--the-vaults--n945920409",
+      "category": "beer",
+      "drinkLabel": "Stout",
+      "servingSize": "Pint",
+      "priceGbp": 5.8,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n945920409",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-y-fenni--the-vaults--n945920409",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 5.15,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n945920409",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-y-fenni--the-vaults--n945920409",
+      "category": "wine",
+      "drinkLabel": "Chardonnay",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 7.95,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n945920409",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-y-fenni--the-vaults--n945920409",
+      "category": "wine",
+      "drinkLabel": "Shiraz",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 7.75,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n953096107",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-newport--the-bell-inn--n953096107",
+      "category": "wine",
+      "drinkLabel": "The Old Gum Tree Chardonnay",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 4.25,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n953096107",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-newport--the-bell-inn--n953096107",
+      "category": "wine",
+      "drinkLabel": "Viña Carrasco Merlot",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 4.75,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n984263602",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-newport--rock-fountain--n984263602",
+      "category": "wine",
+      "drinkLabel": "Chardonnay (The Old Gum Tree)",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 4.6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n984263602",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-newport--rock-fountain--n984263602",
+      "category": "wine",
+      "drinkLabel": "Shiraz (Hillville Road)",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 4.6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1052091547",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-wales--the-ship--w1052091547",
+      "category": "wine",
+      "drinkLabel": "Conviviale Pinot Grigio",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 4.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1052091547",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-wales--the-ship--w1052091547",
+      "category": "wine",
+      "drinkLabel": "Rio Roco Merlot",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 4.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w105212340",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/cardiff--clive-arms--w105212340",
+      "category": "wine",
+      "drinkLabel": "Hawk Ridge Red",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 4.75,
+      "observedAt": "2026-08-05"
+    },
+    {
+      "venueId": "venue-uk-w105212340",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/cardiff--clive-arms--w105212340",
+      "category": "wine",
+      "drinkLabel": "Hawk Ridge White",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 4.75,
+      "observedAt": "2026-08-05"
+    },
+    {
+      "venueId": "venue-uk-w1059869797",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/cardiff--courts--w1059869797",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 5.5,
+      "observedAt": "2026-08-08"
+    },
+    {
+      "venueId": "venue-uk-w1059869797",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/cardiff--courts--w1059869797",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 6,
+      "observedAt": "2026-08-08"
+    },
+    {
+      "venueId": "venue-uk-w1059869797",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/cardiff--courts--w1059869797",
+      "category": "wine",
+      "drinkLabel": "Cal y Canto Tinto (Castilla, Spain)",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 6.6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1059869797",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/cardiff--courts--w1059869797",
+      "category": "wine",
+      "drinkLabel": "Le Cinq (sweet Bordeaux, 5% ABV)",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 5.1,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1084322437",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/swansea--the-pilot--w1084322437",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 4,
+      "observedAt": "2026-08-05"
+    },
+    {
+      "venueId": "venue-uk-w1084322437",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/swansea--the-pilot--w1084322437",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 4,
+      "observedAt": "2026-08-05"
+    },
+    {
+      "venueId": "venue-uk-w1084322437",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/swansea--the-pilot--w1084322437",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 4,
+      "observedAt": "2026-08-05"
+    },
+    {
+      "venueId": "venue-uk-w1103021263",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-llanelli--the-half-moon--w1103021263",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 4,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1103021263",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-llanelli--the-half-moon--w1103021263",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 4.85,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1103021263",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-llanelli--the-half-moon--w1103021263",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 4.4,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1103021263",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-llanelli--the-half-moon--w1103021263",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 5.6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1103021263",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-llanelli--the-half-moon--w1103021263",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 4.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1103021263",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-llanelli--the-half-moon--w1103021263",
+      "category": "wine",
+      "drinkLabel": "Solander Chardonnay (AUS)",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 3.35,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1103021263",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-llanelli--the-half-moon--w1103021263",
+      "category": "wine",
+      "drinkLabel": "Solander Shiraz (AUS)",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 3.35,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w122388035",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/swansea--the-miner-s-rest--w122388035",
+      "category": "wine",
+      "drinkLabel": "El Mazo Red, Spain",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 4.9,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w122388035",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/swansea--the-miner-s-rest--w122388035",
+      "category": "wine",
+      "drinkLabel": "El Mazo White, Spain",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 4.9,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1262621964",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-rhigos--the-new-inn--w1262621964",
+      "category": "wine",
+      "drinkLabel": "Flying Zebra Dry Red (South Africa)",
+      "drinkSubtype": "wine-red",
+      "servingSize": "250ml",
+      "priceGbp": 4,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1262621964",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-rhigos--the-new-inn--w1262621964",
+      "category": "wine",
+      "drinkLabel": "Flying Zebra Dry White (South Africa)",
+      "drinkSubtype": "wine-white",
+      "servingSize": "250ml",
+      "priceGbp": 4,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1263537403",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-corwen--berwyn-arms--w1263537403",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 3.8,
+      "observedAt": "2026-09-16"
+    },
+    {
+      "venueId": "venue-uk-w1263537403",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-corwen--berwyn-arms--w1263537403",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 4.5,
+      "observedAt": "2026-09-16"
+    },
+    {
+      "venueId": "venue-uk-w1263537403",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-corwen--berwyn-arms--w1263537403",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 3.8,
+      "observedAt": "2026-09-16"
+    },
+    {
+      "venueId": "venue-uk-w1263537403",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-corwen--berwyn-arms--w1263537403",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 4.2,
+      "observedAt": "2026-09-16"
+    },
+    {
+      "venueId": "venue-uk-w1263537403",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-corwen--berwyn-arms--w1263537403",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 3.8,
+      "observedAt": "2026-09-16"
+    },
+    {
+      "venueId": "venue-uk-w1263537403",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-corwen--berwyn-arms--w1263537403",
+      "category": "wine",
+      "drinkLabel": "Los Pastos Merlot",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 4.6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1263537403",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-corwen--berwyn-arms--w1263537403",
+      "category": "wine",
+      "drinkLabel": "Los Pastos Sauvignon Blanc",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 4.6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1265011917",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-llanelli--halfway-hotel--w1265011917",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 4.85,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1265011917",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-llanelli--halfway-hotel--w1265011917",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 6.1,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1265011917",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-llanelli--halfway-hotel--w1265011917",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 5.35,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1265011917",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-llanelli--halfway-hotel--w1265011917",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 6.45,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1265011917",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-llanelli--halfway-hotel--w1265011917",
+      "category": "beer",
+      "drinkLabel": "Stout",
+      "servingSize": "Pint",
+      "priceGbp": 5.2,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1265011917",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-llanelli--halfway-hotel--w1265011917",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 5.45,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1265011917",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-llanelli--halfway-hotel--w1265011917",
+      "category": "wine",
+      "drinkLabel": "Crescendo Merlot",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 6.15,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1265011917",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-llanelli--halfway-hotel--w1265011917",
+      "category": "wine",
+      "drinkLabel": "Ombrellino Pinot Grigio",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 6.15,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1329403361",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-benllech--the-benllech--w1329403361",
+      "category": "wine",
+      "drinkLabel": "Chardonnay, Odyssey (South Africa, Western Cape)",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 6.3,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1329403361",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-benllech--the-benllech--w1329403361",
+      "category": "wine",
+      "drinkLabel": "Shiraz, Odyssey (South Africa, Western Cape)",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 6.3,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w137210173",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-wales--spooner-s-cafe-bar--w137210173",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 4,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w137210173",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-wales--spooner-s-cafe-bar--w137210173",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 5.1,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w137210173",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-wales--spooner-s-cafe-bar--w137210173",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 4.2,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w137210173",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-wales--spooner-s-cafe-bar--w137210173",
+      "category": "beer",
+      "drinkLabel": "Stout",
+      "servingSize": "Pint",
+      "priceGbp": 4.1,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w137210173",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-wales--spooner-s-cafe-bar--w137210173",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 4.1,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1475008527",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/cardiff--the-dock--w1475008527",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 6.2,
+      "observedAt": "2026-08-08"
+    },
+    {
+      "venueId": "venue-uk-w1475008527",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/cardiff--the-dock--w1475008527",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 5.5,
+      "observedAt": "2026-08-08"
+    },
+    {
+      "venueId": "venue-uk-w1475008527",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/cardiff--the-dock--w1475008527",
+      "category": "wine",
+      "drinkLabel": "Los Picos Merlot Reserva",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 7.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1475008527",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/cardiff--the-dock--w1475008527",
+      "category": "wine",
+      "drinkLabel": "Los Picos Sauvignon Blanc Reserva",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 7.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1481918005",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-wales--the-whitehall-tavern--w1481918005",
+      "category": "wine",
+      "drinkLabel": "Los Picos Merlot Reserva",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 5.15,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1481918005",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-wales--the-whitehall-tavern--w1481918005",
+      "category": "wine",
+      "drinkLabel": "Los Picos Sauvignon Blanc Reserva",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 5.15,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w151549292",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-colwyn-bay--pen-y-bryn--w151549292",
+      "category": "wine",
+      "drinkLabel": "Macabeo, Molinico Loco, Yecla, Spain",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 4.75,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w151549292",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-colwyn-bay--pen-y-bryn--w151549292",
+      "category": "wine",
+      "drinkLabel": "Tempranillo, Montefrio, La Mancha, Spain",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 4.75,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w157265675",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/swansea--brewers-fayre--w157265675",
+      "category": "wine",
+      "drinkLabel": "Vistamar Matinal, Merlot",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 4.59,
+      "observedAt": "2026-08-05"
+    },
+    {
+      "venueId": "venue-uk-w157265675",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/swansea--brewers-fayre--w157265675",
+      "category": "wine",
+      "drinkLabel": "Vistamar Matinal, Sauvignon Blanc",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 4.59,
+      "observedAt": "2026-08-05"
+    },
+    {
+      "venueId": "venue-uk-w165863437",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-conwy--the-mulberry--w165863437",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 5.1,
+      "observedAt": "2026-11-02"
+    },
+    {
+      "venueId": "venue-uk-w165863437",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-conwy--the-mulberry--w165863437",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 5.2,
+      "observedAt": "2026-11-02"
+    },
+    {
+      "venueId": "venue-uk-w165863437",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-conwy--the-mulberry--w165863437",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 6,
+      "observedAt": "2026-11-02"
+    },
+    {
+      "venueId": "venue-uk-w165863437",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-conwy--the-mulberry--w165863437",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 5.9,
+      "observedAt": "2026-11-02"
+    },
+    {
+      "venueId": "venue-uk-w165863437",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-conwy--the-mulberry--w165863437",
+      "category": "wine",
+      "drinkLabel": "Campo Nuevo Tempranillo Tinto",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w165863437",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-conwy--the-mulberry--w165863437",
+      "category": "wine",
+      "drinkLabel": "Campo Nuevo Viura Blanco",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w171952540",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-llanbedrog--glyn-y-weddw--w171952540",
+      "category": "wine",
+      "drinkLabel": "Tempranillo Tinto Campo Nuevo",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 5.95,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w171952540",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-llanbedrog--glyn-y-weddw--w171952540",
+      "category": "wine",
+      "drinkLabel": "Viura Blanco Campo Nuevo (Rioja-region white, dry)",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 5.95,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w179070091",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-pontyclun--the-talbot-arms--w179070091",
+      "category": "wine",
+      "drinkLabel": "Durbanville Hills Chenin Blanc",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 3.65,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w179070091",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-pontyclun--the-talbot-arms--w179070091",
+      "category": "wine",
+      "drinkLabel": "Durbanville Hills Merlot",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 3.65,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w202395669",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-monmouth--the-cripple-creek-inn--w202395669",
+      "category": "wine",
+      "drinkLabel": "Invenio Pinot Grigio",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 6.95,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w202395669",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-monmouth--the-cripple-creek-inn--w202395669",
+      "category": "wine",
+      "drinkLabel": "Plate 95 Merlot",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 6.95,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w223815676",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-wales--the-brynffynon--w223815676",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 4.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w223815676",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-wales--the-brynffynon--w223815676",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 5.3,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w223815676",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-wales--the-brynffynon--w223815676",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 4.9,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w223815676",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-wales--the-brynffynon--w223815676",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 4.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w240694436",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-wales--fox-and-hounds--w240694436",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 5.2,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w240694436",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-wales--fox-and-hounds--w240694436",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 6.45,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w240694436",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-wales--fox-and-hounds--w240694436",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 5.85,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w240694436",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-wales--fox-and-hounds--w240694436",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 6.1,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w240694436",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-wales--fox-and-hounds--w240694436",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 5.9,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w240694436",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-wales--fox-and-hounds--w240694436",
+      "category": "wine",
+      "drinkLabel": "Cintila, Fernão Pires",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 6.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w240694436",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-wales--fox-and-hounds--w240694436",
+      "category": "wine",
+      "drinkLabel": "Tierra Antica, Cabernet Sauvignon",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 6.75,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w27661894",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/cardiff--ocean-park-brewers-fayre--w27661894",
+      "category": "wine",
+      "drinkLabel": "Vistamar Matinal, Merlot",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 4.59,
+      "observedAt": "2026-08-05"
+    },
+    {
+      "venueId": "venue-uk-w27661894",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/cardiff--ocean-park-brewers-fayre--w27661894",
+      "category": "wine",
+      "drinkLabel": "Vistamar Matinal, Sauvignon Blanc",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 4.59,
+      "observedAt": "2026-08-05"
+    },
+    {
+      "venueId": "venue-uk-w303677823",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/bangor--the-george-and-dragon--w303677823",
+      "category": "wine",
+      "drinkLabel": "Chardonnay (Les Sardines, Lafage)",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 6.1,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w303677823",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/bangor--the-george-and-dragon--w303677823",
+      "category": "wine",
+      "drinkLabel": "Merlot (Santa Rita Gran Hacienda)",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 6.4,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w356604548",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-wales--lion-hotel--w356604548",
+      "category": "wine",
+      "drinkLabel": "Paparuda Merlot",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 4.75,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w356604548",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-wales--lion-hotel--w356604548",
+      "category": "wine",
+      "drinkLabel": "Paparuda Pinot Grigio",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 4.75,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w366836909",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-wales--the-farmers-arms--w366836909",
+      "category": "wine",
+      "drinkLabel": "Santiano Merlot",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 4.6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w366836909",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-wales--the-farmers-arms--w366836909",
+      "category": "wine",
+      "drinkLabel": "Santiano Sauvignon Blanc",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 4.6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w367594079",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-haverfordwest--the-cambrian-inn--w367594079",
+      "category": "wine",
+      "drinkLabel": "Euca Hill Chardonnay, Australia",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 4.95,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w367594079",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-haverfordwest--the-cambrian-inn--w367594079",
+      "category": "wine",
+      "drinkLabel": "Peregrino Merlot, Valle Central, Chile",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 4.95,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w374748811",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-prestatyn--cookhouse-pub-and-tavern--w374748811",
+      "category": "wine",
+      "drinkLabel": "Chardonnay (Central Monte)",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 4.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w374748811",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-prestatyn--cookhouse-pub-and-tavern--w374748811",
+      "category": "wine",
+      "drinkLabel": "Merlot (Healy & Gray)",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 4.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w403875018",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-colwyn-bay--the-white-lion--w403875018",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w403875018",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-colwyn-bay--the-white-lion--w403875018",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 6.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w403875018",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-colwyn-bay--the-white-lion--w403875018",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 5.1,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w403875018",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-colwyn-bay--the-white-lion--w403875018",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 6.2,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w403875018",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-colwyn-bay--the-white-lion--w403875018",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 5.2,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w403875018",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-colwyn-bay--the-white-lion--w403875018",
+      "category": "wine",
+      "drinkLabel": "Michel Servin Blanc",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 6.45,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w403875018",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-colwyn-bay--the-white-lion--w403875018",
+      "category": "wine",
+      "drinkLabel": "Michel Servin Rouge",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 6.7,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w419590720",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-north-west--pant-yr-ochain--w419590720",
+      "category": "wine",
+      "drinkLabel": "Carmenere, San Elias, Central Valley, Chile",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 4.55,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w419590720",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-north-west--pant-yr-ochain--w419590720",
+      "category": "wine",
+      "drinkLabel": "Sauvignon Blanc, Crusan, France",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 4.55,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w453257395",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-wales--blue-ball-inn--w453257395",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 5.15,
+      "observedAt": "2026-10-19"
+    },
+    {
+      "venueId": "venue-uk-w453257395",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-wales--blue-ball-inn--w453257395",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 6.6,
+      "observedAt": "2026-10-19"
+    },
+    {
+      "venueId": "venue-uk-w453257395",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-wales--blue-ball-inn--w453257395",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 5.8,
+      "observedAt": "2026-10-19"
+    },
+    {
+      "venueId": "venue-uk-w453257395",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-wales--blue-ball-inn--w453257395",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 5.35,
+      "observedAt": "2026-10-19"
+    },
+    {
+      "venueId": "venue-uk-w453257395",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-wales--blue-ball-inn--w453257395",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 5.7,
+      "observedAt": "2026-10-19"
+    },
+    {
+      "venueId": "venue-uk-w453257395",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-wales--blue-ball-inn--w453257395",
+      "category": "wine",
+      "drinkLabel": "Ca' Di Ponti Grillo 2022 Sicily",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 6.8,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w453257395",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-wales--blue-ball-inn--w453257395",
+      "category": "wine",
+      "drinkLabel": "The Vita 2023 Sangiovese, Italy",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 6.8,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w481647119",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-conwy--the-bridge--w481647119",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 4.95,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w481647119",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-conwy--the-bridge--w481647119",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 4.95,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w481647119",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-conwy--the-bridge--w481647119",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 4.95,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w481647119",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-conwy--the-bridge--w481647119",
+      "category": "wine",
+      "drinkLabel": "House, 16 Stops",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 4.75,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w481647119",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-conwy--the-bridge--w481647119",
+      "category": "wine",
+      "drinkLabel": "Pinot Grigio, Alpha Zeta",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 4.75,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w535179275",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-wales--the-stagg--w535179275",
+      "category": "wine",
+      "drinkLabel": "Friuli Pinot Grigio DOC (Italy, 2022)",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 7,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w535179275",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-wales--the-stagg--w535179275",
+      "category": "wine",
+      "drinkLabel": "L'Opera, Duc di Saragnano, Toscana (Italy, 2022)",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 7,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w552920635",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-denbigh--dinorben-arms--w552920635",
+      "category": "wine",
+      "drinkLabel": "Colombard-Sauvignon Blanc, Crusan, Côtes de Gascogne",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 4.75,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w552920635",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-denbigh--dinorben-arms--w552920635",
+      "category": "wine",
+      "drinkLabel": "Sangiovese, Fico Grande, Italy",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 4.75,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w557489327",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/bangor--four-crosses--w557489327",
+      "category": "wine",
+      "drinkLabel": "Merlot (Santa Rita Gran Hacienda)",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 6.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w557489327",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/bangor--four-crosses--w557489327",
+      "category": "wine",
+      "drinkLabel": "Pinot Grigio (Paulone, delle Venezie)",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 6.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w601313370",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-cerrigydrudion--white-lion-hotel--w601313370",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 4.8,
+      "observedAt": "2026-09-16"
+    },
+    {
+      "venueId": "venue-uk-w601313370",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-cerrigydrudion--white-lion-hotel--w601313370",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 5.3,
+      "observedAt": "2026-09-16"
+    },
+    {
+      "venueId": "venue-uk-w601313370",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-cerrigydrudion--white-lion-hotel--w601313370",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 4.8,
+      "observedAt": "2026-09-16"
+    },
+    {
+      "venueId": "venue-uk-w601313370",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-cerrigydrudion--white-lion-hotel--w601313370",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 5.3,
+      "observedAt": "2026-09-16"
+    },
+    {
+      "venueId": "venue-uk-w601313370",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-cerrigydrudion--white-lion-hotel--w601313370",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 4.8,
+      "observedAt": "2026-09-16"
+    },
+    {
+      "venueId": "venue-uk-w601313370",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-cerrigydrudion--white-lion-hotel--w601313370",
+      "category": "wine",
+      "drinkLabel": "Il Caggio Pinot Grigio",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 4,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w601313370",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-cerrigydrudion--white-lion-hotel--w601313370",
+      "category": "wine",
+      "drinkLabel": "Oyster Catcher Merlot",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 4.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w681487119",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/cardiff--the-4-e--w681487119",
+      "category": "wine",
+      "drinkLabel": "Los Picos Merlot Reserva",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w681487119",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/cardiff--the-4-e--w681487119",
+      "category": "wine",
+      "drinkLabel": "Los Picos Sauvignon Blanc Reserva",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w835360584",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/swansea--bonnie-rogues--w835360584",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w835360584",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/swansea--bonnie-rogues--w835360584",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 6.2,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w835360584",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/swansea--bonnie-rogues--w835360584",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 5.9,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w835360584",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/swansea--bonnie-rogues--w835360584",
+      "category": "wine",
+      "drinkLabel": "Castelbello Bianco",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 6.2,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w835360584",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/swansea--bonnie-rogues--w835360584",
+      "category": "wine",
+      "drinkLabel": "Castelbello Rosso",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 6.2,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w863267017",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-wales--the-swan-inn--w863267017",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 4.9,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w863267017",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-wales--the-swan-inn--w863267017",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 4.8,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w863267017",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-wales--the-swan-inn--w863267017",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 5.6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w863267017",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-wales--the-swan-inn--w863267017",
+      "category": "beer",
+      "drinkLabel": "Stout",
+      "servingSize": "Pint",
+      "priceGbp": 5.6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w863267017",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-wales--the-swan-inn--w863267017",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 4.9,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w863267017",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-wales--the-swan-inn--w863267017",
+      "category": "wine",
+      "drinkLabel": "Dreamweaver Chardonnay",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 6.3,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w863267017",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-wales--the-swan-inn--w863267017",
+      "category": "wine",
+      "drinkLabel": "Dreamweaver Shiraz",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 6.4,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w95037872",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/cardiff--zero-degrees--w95037872",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 5.75,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w95037872",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/cardiff--zero-degrees--w95037872",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 5.95,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w95037872",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/cardiff--zero-degrees--w95037872",
+      "category": "wine",
+      "drinkLabel": "Circa Shiraz",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 6.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w95037872",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/cardiff--zero-degrees--w95037872",
+      "category": "wine",
+      "drinkLabel": "El Muro Macabeo, Spain",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 6.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w95037922",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/cardiff--queens-vaults--w95037922",
+      "category": "wine",
+      "drinkLabel": "Los Picos Merlot Reserva",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 5.25,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w95037922",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/cardiff--queens-vaults--w95037922",
+      "category": "wine",
+      "drinkLabel": "Los Picos Sauvignon Blanc Reserva",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 5.25,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w966548999",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/swansea--uplands-tavern--w966548999",
+      "category": "wine",
+      "drinkLabel": "Blanco, Hawk Ridge",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 5.4,
+      "observedAt": "2026-11-02"
+    },
+    {
+      "venueId": "venue-uk-w966548999",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/swansea--uplands-tavern--w966548999",
+      "category": "wine",
+      "drinkLabel": "Tinto, Hawk Ridge",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 5.4,
+      "observedAt": "2026-11-02"
+    },
+    {
+      "venueId": "venue-uk-w975727379",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-wales--the-tal-y-cafn--w975727379",
+      "category": "wine",
+      "drinkLabel": "Quirky Bird Sauvignon Blanc",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 5.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w975727379",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-wales--the-tal-y-cafn--w975727379",
+      "category": "wine",
+      "drinkLabel": "Quirky Bird Shiraz",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 5.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w987919704",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/bangor--gazelle-hotel--w987919704",
+      "category": "wine",
+      "drinkLabel": "Blanc, La Picoutine (Languedoc-Roussillon)",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 5.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w987919704",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/bangor--gazelle-hotel--w987919704",
+      "category": "wine",
+      "drinkLabel": "Rouge, La Picoutine (Languedoc-Roussillon)",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 5.5,
+      "observedAt": "2026-12-15"
+    }
+  ]
+}

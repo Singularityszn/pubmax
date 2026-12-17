@@ -15,7 +15,7 @@ export default function GuideShare({ label, title, path, text }: {
   const url = PRODUCTION_SITE_ORIGIN + path;
   return <>
     <Button type="button" variant="secondary" onClick={async () => {
-      const outcome = await shareNightObject({ title, text, url });
+      const outcome = await shareNightObject({ title, text, url, surface: "guide" });
       setFailed(outcome === "failed");
     }}>{label}</Button>
     {failed ? <p role="status">Copy this instead<br />{text}<br />{url}</p> : null}

@@ -57,7 +57,7 @@ async function prepare(venueId: string, signal: AbortSignal) {
 
 type Mat = NonNullable<Awaited<ReturnType<typeof prepare>>> & { url: string };
 
-function SelectedMat({ venueId }: { venueId: string }) {
+function SelectedMat({ venueId, compact }: { venueId: string; compact: boolean }) {
   const [mat, setMat] = useState<Mat | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [failure, setFailure] = useState<"missing" | "retry" | null>(null);
@@ -109,8 +109,12 @@ function SelectedMat({ venueId }: { venueId: string }) {
     <>
       <Image unoptimized src={mat.url} width={1280} height={1280} alt={`Illustrated beermat for ${mat.name}`} />
       <div className="passportMatActions">
-        <strong aria-live="polite">{[mat.name, mat.area].filter(Boolean).join(" · ")}</strong>
-        <p className="passportQuiet">The image shows just this pub, without your name or list.</p>
+        {compact ? null : (
+          <>
+            <strong aria-live="polite">{[mat.name, mat.area].filter(Boolean).join(" · ")}</strong>
+            <p className="passportQuiet">The image shows just this pub, without your name or list.</p>
+          </>
+        )}
         <Button type="button" variant="secondary" onClick={() => void share(mat)}>Save or share</Button>
         {mat.plan ? (
           <Button asChild variant="ghost"><Link<string> prefetch={false} href={mat.plan}>Start a plan here</Link></Button>
@@ -121,21 +125,23 @@ function SelectedMat({ venueId }: { venueId: string }) {
   );
 }
 
-export default function PassportBeermats({ venues }: { venues: readonly PassportVenue[] }) {
+export default function PassportBeermats({ venues, compact }: { venues: readonly PassportVenue[]; compact: boolean }) {
   const [selected, setSelected] = useState("");
   const current = venues.find((venue) => venue.venueId === selected) ?? venues[0];
   if (!current) return null;
   return (
-    <div className="passportMats">
-      <label>
-        Pub
-        <select value={current.venueId} onChange={(event) => setSelected(event.target.value)}>
-          {venues.map(({ venueId, venueName }, index) => (
-            <option key={venueId} value={venueId}>{index + 1}. {venueName || "Unnamed pub"}</option>
-          ))}
-        </select>
-      </label>
-      <SelectedMat key={current.venueId} venueId={current.venueId} />
+    <div className="passportMats" data-compact={compact || undefined}>
+      {venues.length > 1 ? (
+        <label>
+          Pub
+          <select value={current.venueId} onChange={(event) => setSelected(event.target.value)}>
+            {venues.map(({ venueId, venueName }, index) => (
+              <option key={venueId} value={venueId}>{index + 1}. {venueName || "Unnamed pub"}</option>
+            ))}
+          </select>
+        </label>
+      ) : null}
+      <SelectedMat key={current.venueId} venueId={current.venueId} compact={compact} />
     </div>
   );
 }

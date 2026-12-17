@@ -13,9 +13,21 @@
       inset-block-start: var(--mobile-map-top);
       inset-inline: 12px 176px;
       min-height: var(--mobile-map-bar-h);
-      border-radius: var(--radius-pill);
       display: inline-flex;
-      justify-content: start;
+    }
+  }
+}
+
+@media (min-width: 641px) {
+  @supports selector(:popover-open) {
+    body:has(.mapSkeleton) .mapOpeningSearch[data-ready] .mapOpeningSearchTrigger,
+    .mapOpeningSearch[data-ready] .mapOpeningSearchTrigger:active {
+      position: fixed;
+      z-index: 25;
+      inset-block-start: var(--space-4);
+      inset-inline-start: var(--space-4);
+      display: inline-flex;
+      min-width: 12rem;
     }
   }
 }
@@ -34,6 +46,10 @@
   background: var(--panel-raised);
   color: var(--color-text);
   box-shadow: var(--topbar-shadow);
+}
+
+body:has(.mapOpeningSearchPanel:popover-open) .mapSkeletonCopy {
+  visibility: hidden;
 }
 
 .mapOpeningSearchPanel:popover-open {
@@ -64,12 +80,14 @@
   display: none;
 }
 
+.mapOpeningPints,
 .mapOpeningSearchResults {
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
+.mapOpeningPints a,
 .mapOpeningSearchResults a {
   display: flex;
   min-height: var(--control-height);
@@ -80,6 +98,12 @@
   border-top: 1px solid var(--hairline);
   color: inherit;
   text-decoration: none;
+}
+
+.mapOpeningPints small {
+  display: block;
+  color: var(--color-text-soft);
+  font-size: var(--text-xs);
 }
 
 .mapOpeningSearchResults a span {
