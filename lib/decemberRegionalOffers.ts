@@ -1,17 +1,6 @@
 import { holidays } from "@/lib/decemberOffers";
 import type { PubOffer } from "@/lib/operatorOffers";
 
-const fourLeaf = {
-  venueId: "venue-uk-w105507156",
-  name: "The Four Leaf",
-  address: "53-59 West Street, Sheffield S1 4EQ",
-  town: "Sheffield",
-  area: "Sheffield",
-  lat: 53.3813239,
-  lng: -1.4734833,
-  exceptions: holidays,
-};
-
 export const decemberRegionalOffers: PubOffer[] = [
   {
     venueId: "venue-uk-w814322029",
@@ -63,22 +52,28 @@ export const decemberRegionalOffers: PubOffer[] = [
     exceptions: { ...holidays, "2026-12-27": [] },
   },
   {
-    ...fourLeaf,
+    venueId: "venue-uk-w105507156",
+    name: "The Four Leaf",
+    address: "53-59 West Street, Sheffield S1 4EQ",
+    town: "Sheffield",
+    area: "Sheffield",
+    lat: 53.3813239,
+    lng: -1.4734833,
+    // Use the earlier check for both offers so neither outlives its source.
     checkedAt: "2026-12-17T19:09:54.323Z",
-    source: "https://thefourleaf.co.uk/",
-    title: "Any pint and an hour of pool for £10",
-    terms: "Friday only. Ask at the bar about pool table availability and serving times.",
-    windows: [],
-    dayDeals: [{ days: [5] }],
-  },
-  {
-    ...fourLeaf,
-    checkedAt: "2026-12-17T19:10:09.354Z",
     source: "https://thefourleaf.co.uk/wp-content/uploads/2026/07/TFL-Drink-Menu.pdf",
     title: "Two cocktails for the price of one",
     terms: "Choose two of the same cocktail. Terms apply. The pub opens to the public on Fridays and Saturdays.",
-    // The menu says all day. The pub lists the other days for private hire.
     windows: [{ days: [5, 6], start: "12:00", end: "04:00" }],
+    dayDeals: [
+      {
+        days: [5],
+        source: "https://thefourleaf.co.uk/",
+        title: "Any pint and an hour of pool for £10",
+        terms: "Friday only. Ask at the bar about pool table availability and serving times.",
+      },
+    ],
+    exceptions: holidays,
   },
   {
     venueId: "venue-uk-w166182924",
