@@ -55,7 +55,8 @@ export function DayDeal({ deal, now }: { deal: ReturnType<typeof weeklyDeals>[nu
   </>;
 }
 
-export function PubHappyHour({ venueId }: { venueId: string }) {
+export function PubHappyHour({ venueId, enabled = true }: { venueId: string; enabled?: boolean }) {
+  if (!enabled) return null;
   const pub = publishedOffers.find((offer) => offer.venueId === venueId);
   return pub ? <PubSchedule key={venueId} pub={pub} /> : null;
 }
