@@ -87,7 +87,7 @@ describe("Tonight's server listing composition", () => {
   });
 
   it("opens Offers on the first tap before JavaScript loads and keeps the destination", () => {
-    const renderedAt = Date.parse("2026-12-17T12:30Z");
+    const renderedAt = Date.parse("2026-12-20T12:30Z");
     const page = (offers: boolean) => {
       const host = document.createElement("div");
       host.innerHTML = renderToStaticMarkup(createElement(TonightClient, {
@@ -107,6 +107,8 @@ describe("Tonight's server listing composition", () => {
     expect(fields.get("view")).toBe("offers");
     expect(fields.get("city")).toBe("glasgow");
     const opened = page(true);
+    const cards = opened.querySelectorAll(".pubOfferPub");
+    expect(Array.from(cards, (card) => card.textContent)).toEqual(["The Scallion · Glasgow"]);
     expect(opened.querySelector("#pub-offers-title")?.textContent).toBe("Happy hours and deals");
     expect(opened.querySelector('button[value="offers"]')?.getAttribute("aria-pressed")).toBe("true");
   });
