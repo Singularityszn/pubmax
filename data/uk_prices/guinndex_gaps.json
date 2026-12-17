@@ -1,7 +1,7 @@
 {
   "source": "Guinndex UK, guinndex.co.uk",
   "sourceId": "guinndex-uk",
-  "readAt": "2026-12-17T19:41:27.672Z",
+  "readAt": "2026-12-17T20:28:12.517Z",
   "rows": [
     {
       "venueId": "venue-1463ly",
@@ -235,6 +235,18 @@
       "priceSource": "crowdsourced"
     },
     {
+      "venueId": "venue-glw-3bvgs8",
+      "venueName": "The Merchant",
+      "london": false,
+      "sourceUrl": "https://guinndex.co.uk/pub/merchant-glasgow-glasgow",
+      "priceGbp": 5.3,
+      "observedAt": "2026-12-17T20:27:25.291Z",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceSource": "stonegate_api",
+      "dateBasis": "read"
+    },
+    {
       "venueId": "venue-glw-3qg999",
       "venueName": "The Ark",
       "london": false,
@@ -290,6 +302,18 @@
       "drinkLabel": "Guinness",
       "servingSize": "Pint",
       "priceSource": "crowdsourced"
+    },
+    {
+      "venueId": "venue-liv-9wnuos",
+      "venueName": "Yates",
+      "london": false,
+      "sourceUrl": "https://guinndex.co.uk/pub/yates-liverpool-liverpool",
+      "priceGbp": 5.35,
+      "observedAt": "2026-12-17T20:27:57.121Z",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceSource": "stonegate_api",
+      "dateBasis": "read"
     },
     {
       "venueId": "venue-lla-1fztorx",
@@ -753,6 +777,18 @@
       "sourceUrl": "https://guinndex.co.uk/pub/yates-york-york",
       "priceGbp": 5.55,
       "observedAt": "2026-12-17T15:32:09.746Z",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceSource": "stonegate_api",
+      "dateBasis": "read"
+    },
+    {
+      "venueId": "venue-uk-n1644349435",
+      "venueName": "Bar Home",
+      "london": false,
+      "sourceUrl": "https://guinndex.co.uk/pub/bar-home-lichfield-lichfield",
+      "priceGbp": 5.5,
+      "observedAt": "2026-12-17T20:28:12.517Z",
       "drinkLabel": "Guinness",
       "servingSize": "Pint",
       "priceSource": "stonegate_api",
@@ -2586,6 +2622,18 @@
       "priceSource": "ai_call"
     },
     {
+      "venueId": "venue-uk-w107069641",
+      "venueName": "The Chequers",
+      "london": false,
+      "sourceUrl": "https://guinndex.co.uk/pub/chequers-inn-hanham-bristol",
+      "priceGbp": 6.7,
+      "observedAt": "2026-12-17T20:27:33.377Z",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceSource": "youngs_api",
+      "dateBasis": "read"
+    },
+    {
       "venueId": "venue-uk-w1082325431",
       "venueName": "The Bell",
       "london": false,
@@ -3558,6 +3606,17 @@
       "priceSource": "ai_call"
     },
     {
+      "venueId": "venue-uk-w211035075",
+      "venueName": "The Crown Inn",
+      "london": false,
+      "sourceUrl": "https://guinndex.co.uk/pub/the-crown-inn-at-finglesham-deal",
+      "priceGbp": 6,
+      "observedAt": "2026-04-05T07:22:52.025Z",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceSource": "ai_call"
+    },
+    {
       "venueId": "venue-uk-w212832193",
       "venueName": "Fox Cover",
       "london": false,
@@ -4045,6 +4104,18 @@
       "drinkLabel": "Guinness",
       "servingSize": "Pint",
       "priceSource": "ai_call"
+    },
+    {
+      "venueId": "venue-uk-w326909934",
+      "venueName": "The Boars Head Hotel",
+      "london": false,
+      "sourceUrl": "https://guinndex.co.uk/pub/the-boars-head-middlewich-middlewich",
+      "priceGbp": 6,
+      "observedAt": "2026-12-17T20:27:16.849Z",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceSource": "ai_call",
+      "dateBasis": "read"
     },
     {
       "venueId": "venue-uk-w327217877",
@@ -4895,6 +4966,18 @@
       "dateBasis": "read"
     },
     {
+      "venueId": "venue-uk-w57746044",
+      "venueName": "The Vineyard",
+      "london": false,
+      "sourceUrl": "https://guinndex.co.uk/pub/the-vineyard-sittingbourne-sittingbourne",
+      "priceGbp": 4.2,
+      "observedAt": "2026-12-17T20:27:40.930Z",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceSource": "stonegate_api",
+      "dateBasis": "read"
+    },
+    {
       "venueId": "venue-uk-w589043962",
       "venueName": "Round Hill Inn",
       "london": false,
@@ -5633,6 +5716,18 @@
       "sourceUrl": "https://guinndex.co.uk/pub/the-blue-bell-fulwell-sunderland",
       "priceGbp": 5.1,
       "observedAt": "2026-12-17T15:17:23.263Z",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceSource": "stonegate_api",
+      "dateBasis": "read"
+    },
+    {
+      "venueId": "venue-uk-w957085344",
+      "venueName": "The Station Inn",
+      "london": false,
+      "sourceUrl": "https://guinndex.co.uk/pub/station-inn-whitby-whitby",
+      "priceGbp": 5.25,
+      "observedAt": "2026-12-17T20:28:05.400Z",
       "drinkLabel": "Guinness",
       "servingSize": "Pint",
       "priceSource": "stonegate_api",
