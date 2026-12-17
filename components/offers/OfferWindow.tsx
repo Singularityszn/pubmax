@@ -1,9 +1,10 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
 import { useLiveClock } from "@/lib/useLiveClock";
 import { useListingBoundaryClock } from "@/lib/useListingBoundaryClock";
 import { publishedOffers } from "@/lib/publishedOffers";
-import { offerDate, offerDays, offerDayName, offerSlots, type OfferSlot } from "@/lib/operatorOffers";
+import { offerDate, offerDays, offerDayName, offerSlots, type OfferSlot, type PubOffer } from "@/lib/operatorOffers";
 import { Button } from "@/components/ui/button";
 import "./offers.css";
 
@@ -45,19 +46,30 @@ export function OfferWindow({ slot, now }: { slot: OfferSlot; now: number }) {
 
 export function PubHappyHour({ venueId }: { venueId: string }) {
   const pub = publishedOffers.find((offer) => offer.venueId === venueId);
-  const time = useLiveClock(60_000, Boolean(pub));
+  return pub ? <PubSchedule key={venueId} pub={pub} /> : null;
+}
+
+function PubSchedule({ pub }: { pub: PubOffer }) {
+  const params = useSearchParams();
+  const chosen = params?.get("sel") === pub.venueId ? params.get("offer") : null;
+  const time = useLiveClock(60_000);
   const now = useOfferMinute(time?.getTime() ?? 0);
-  if (!pub || !time) return null;
+  if (!time) return null;
   const dates = [offerDate(now, -1), ...offerDays(now)];
   const slots = dates.flatMap((date) => offerSlots(pub, date, now));
-  if (!slots.length) return null;
+  const selected = slots.find((slot) => String(slot.startsAt) === chosen);
+  const first = selected ?? slots[0];
+  if (!first && !chosen) return null;
   return <section className="pubOfferBlock" aria-label="Happy hours">
     <h3>Happy hours</h3>
-    <p className="pubOfferNote">UK time · Check holiday hours before you go.</p>
-    <OfferWindow slot={slots[0]!} now={now} />
+    {chosen && !selected ? <p className="pubOfferNote">That time is no longer listed.</p> : null}
+    {first ? <>
+      <p className="pubOfferNote">UK time · Check holiday hours before you go.</p>
+      <OfferWindow slot={first} now={now} />
+    </> : null}
     {slots.length > 1 ? <details>
       <summary>More times over the next 7 days</summary>
-      {slots.slice(1).map((slot) => <div className="pubOfferBlock" key={slot.startsAt}>
+      {slots.filter((slot) => slot !== first).map((slot) => <div className="pubOfferBlock" key={slot.startsAt}>
         <OfferWindow slot={slot} now={now} />
       </div>)}
     </details> : null}

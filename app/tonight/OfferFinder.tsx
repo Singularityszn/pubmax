@@ -54,7 +54,7 @@ export default function OfferFinder({ now: base, destination }: { now: number; d
       {windows.map((slot) => {
         const pub = slot.pub;
         return <li className="pubOfferBlock" key={pub.venueId + slot.startsAt}>
-          <Link<string> href={{ pathname: "/map", query: { sel: pub.venueId, at: pub.lat + "," + pub.lng } }} prefetch={false} className="pubOfferPub">
+          <Link<string> href={{ pathname: "/map", query: { sel: pub.venueId, offer: slot.startsAt, at: pub.lat + "," + pub.lng } }} prefetch={false} className="pubOfferPub">
             <MapPin size={16} aria-hidden="true" />{pub.name} · {pub.area}
           </Link>
           <OfferWindow slot={slot} now={now} />
