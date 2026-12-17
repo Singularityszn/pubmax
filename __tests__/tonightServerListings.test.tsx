@@ -127,7 +127,7 @@ describe("Tonight's server listing composition", () => {
     }
     try {
       const overnight = open("offerArea=Nottingham&offerDay=2026-12-19&offerTime=00:30");
-      expect(overnight.querySelector(".pubOfferTime")?.textContent).toBe("Fri 18 Dec 11:00 – Sat 19 Dec 01:00");
+      expect(overnight.querySelector(".pubOfferTime")?.textContent).toBe("Fri 18 Dec 11:00 to Sat 19 Dec 01:00");
       expect(open("offerArea=Nottingham&offerDay=2026-12-19&offerTime=01:00").textContent).not.toContain("Faradays");
       const visit = open("offerArea=Peckham&offerDay=2026-12-17&offerTime=18:00");
       const whiteHorse = visit.querySelectorAll('a[href*="sel=venue-uk-w71299826"]');
