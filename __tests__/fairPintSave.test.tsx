@@ -230,11 +230,12 @@ it.each([null, "hosthandle"])("keeps the organiser through a time change and dro
   });
   const viewer = vi.spyOn(await import("@/components/auth/useViewerHandle"), "useViewerHandle").mockReturnValue(handle);
   const diagram = vi.spyOn(await import("@/components/wild/PintLine"), "default").mockImplementation(() => createElement(Fragment));
-  const fetcher = vi.spyOn(globalThis, "fetch").mockImplementation(async (input, options) => {
+  let draws = 0;
+  const fetcher = vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
     if (input === "/api/plans/generate") {
-      const { planStartIso } = JSON.parse(String(options?.body));
+      draws++;
       return Response.json({
-        operationKey: `operation-${planStartIso}`, groundingProof: `proof-${planStartIso}`,
+        operationKey: `operation-${draws}`, groundingProof: `proof-${draws}`,
         inferredContext: inferNightContext("three stops in Soho").context,
         planningConfidence: { level: "low", warnings: [], missingEvidence: [], provenance: [], score: 0, routeReady: false },
         stops: rows.map((row) => ({ venueId: row.id, venueName: row.name })),
@@ -265,6 +266,7 @@ it.each([null, "hosthandle"])("keeps the organiser through a time change and dro
       await act(async () => [...host.querySelectorAll("button")].find((button) => button.textContent?.startsWith("Draw my night"))!.click());
       await act(async () => { await vi.dynamicImportSettled(); });
     };
+    if (!handle) account.id = null;
     await renderGate();
     await draw();
     const name = () => host.querySelector<HTMLInputElement>("#fair-pint-name")!;
@@ -277,6 +279,12 @@ it.each([null, "hosthandle"])("keeps the organiser through a time change and dro
     await act(async () => start.dispatchEvent(new FocusEvent("focusout", { bubbles: true })));
     expect(name().value).toBe("Alex");
     expect(host.querySelector<HTMLInputElement>("#fair-pint-start")?.value).toBe(later);
+    if (!handle) {
+      account.id = session.user.id;
+      await renderGate();
+      expect(name().value).toBe("Alex");
+      expect(draws).toBe(2);
+    }
     const lock = async () => {
       const button = [...host.querySelectorAll("button")].find((button) => button.textContent === "Lock it in")!;
       expect(button.disabled).toBe(false);
@@ -285,8 +293,8 @@ it.each([null, "hosthandle"])("keeps the organiser through a time change and dro
     await lock();
     const saved = fetcher.mock.calls.find(([input]) => input === "/api/plans")!;
     const startIso = new Date(`${later}:00Z`).toISOString();
-    expect(JSON.parse(String(saved[1]?.body))).toMatchObject({ creatorName: "Alex", startTime: startIso, groundingProof: `proof-${startIso}` });
-    expect(new Headers(saved[1]?.headers).get("idempotency-key")).toBe(`operation-${startIso}`);
+    expect(JSON.parse(String(saved[1]?.body))).toMatchObject({ creatorName: "Alex", startTime: startIso, groundingProof: "proof-2" });
+    expect(new Headers(saved[1]?.headers).get("idempotency-key")).toBe("operation-2");
     expect(host.textContent).toContain("Locked in.");
     account.id = "next-account";
     account.session = { access_token: "next-token", user: { id: account.id } };
@@ -303,9 +311,8 @@ it.each([null, "hosthandle"])("keeps the organiser through a time change and dro
     const next = new Headers(creates[1]![1]?.headers);
     expect(next.get("authorization")).toBe("Bearer next-token");
     const nextPayload = JSON.parse(String(creates[1]![1]?.body));
-    expect(nextPayload.creatorName).toBe("Jo");
-    expect(next.get("idempotency-key")).toBe(`operation-${nextPayload.startTime}`);
-    expect(next.get("idempotency-key")).not.toBe(`operation-${startIso}`);
+    expect(nextPayload).toMatchObject({ creatorName: "Jo", groundingProof: "proof-3" });
+    expect(next.get("idempotency-key")).toBe("operation-3");
     expect(host.textContent).toContain("Locked in.");
   } finally {
     account.session = session;
