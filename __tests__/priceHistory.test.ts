@@ -429,6 +429,7 @@ describe("price archaeology: the venue sheet", () => {
       history,
     );
     expect(view.textContent).not.toContain("Negroni");
+    expect(view.querySelector(".venueOverviewFoldHint")?.textContent).toBe("Menu prices");
     expect(view.textContent).toContain("£11.00");
     expect(view.querySelector(".venuePriceThen .vptThen")?.textContent).toBe("£2.89");
   });

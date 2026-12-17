@@ -1,3 +1,4 @@
+import { isPubVenueKind } from "@/lib/venueKindFilters";
 import type { VenueKind } from "@/lib/venueKinds";
 
 // THE OVERVIEW IS FIVE FOLDS (launch UX V1, 30 Oct 2026). The pub Overview
@@ -56,9 +57,9 @@ export const OVERVIEW_FOLDS: readonly OverviewFold[] = [
 export function overviewFold(key: OverviewFoldKey, kind?: VenueKind): OverviewFold {
   const fold = OVERVIEW_FOLDS.find((entry) => entry.key === key);
   if (!fold) throw new Error(`Unknown Overview fold: ${key}`);
-  if (kind === "restaurant") {
-    if (key === "pub") return { ...fold, label: "The restaurant" };
-    if (key === "price") return { ...fold, hint: "Menu prices" };
+  if (key === "price" && !isPubVenueKind(kind)) {
+    return { ...fold, hint: "Menu prices" };
   }
+  if (kind === "restaurant" && key === "pub") return { ...fold, label: "The restaurant" };
   return fold;
 }
