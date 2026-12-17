@@ -5,6 +5,7 @@ vi.mock("@/lib/offlineCache", () => ({
   offlineCache: { get: async () => null, set: async () => true },
 }));
 
+import { bundlePricesForCategory, bundleRowsByVenue, parseUkPriceBundleRows } from "@/lib/ukPriceBundle";
 import { loadSlimVenuesFromPathResult } from "@/lib/venuesSlim";
 import { isBirminghamMembersClub } from "@/scripts/build_city_slim_index.mjs";
 
@@ -12,7 +13,10 @@ afterEach(() => vi.unstubAllGlobals());
 
 const discoveredCities = readdirSync("data/cities").filter((city) => existsSync(`data/cities/${city}/parallel_venues.json`));
 
-describe("unpriced Parallel venues in runtime city packs", () => {
+// Discovery supplies identity only. The separate UK price bundle can later supply a pint.
+const prices = bundleRowsByVenue(parseUkPriceBundleRows(JSON.parse(readFileSync("public/data/uk_prices/rows.json", "utf8"))));
+
+describe("Parallel venues in runtime city packs", () => {
   it("ships a discovery pack for exactly the cities the run reports accepted venues in", () => {
     const summary = JSON.parse(readFileSync("data/parallel-discovery/summary.json", "utf8"));
     const reported = summary.cities.filter((city: { totalAccepted: number }) => city.totalAccepted > 0).map((city: { city: string }) => city.city);
@@ -39,7 +43,17 @@ describe("unpriced Parallel venues in runtime city packs", () => {
       if (city === "birmingham" && isBirminghamMembersClub(venue)) {
         expect(match).toBeUndefined();
       } else {
-        expect(match).toMatchObject({ name: venue.name, kind: venue.kind, cheapestPrice: null });
+        expect(venue).not.toHaveProperty("cheapestPrice");
+        expect(match).toMatchObject({ name: venue.name, kind: venue.kind });
+        const pint = venue.kind === "pub" ? bundlePricesForCategory(prices.get(venue.id) ?? [], "beer").listed : null;
+        if (!pint) {
+          expect(match?.cheapestPrice).toBeNull();
+        } else {
+          expect(match).toMatchObject({
+            cheapestPrice: pint.priceGbp, cheapestPint: pint.drinkLabel, measure: "pint",
+            priceSource: pint.publisher, priceObservedAt: pint.observedAt.slice(0, 10),
+          });
+        }
       }
     }
   });
