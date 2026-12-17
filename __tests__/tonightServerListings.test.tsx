@@ -18,7 +18,7 @@ vi.mock("@/lib/whatsOnListingStore", () => ({
 vi.mock("@/lib/citymcp/client", () => ({ fetchThingsToDo: vi.fn() }));
 vi.mock("@/lib/out/venueMatch.server", () => ({ loadOutVenueMatchIndex: vi.fn() }));
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }), useSearchParams: () => new URLSearchParams() }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }), useSearchParams: () => new URLSearchParams(window.location.search) }));
 vi.mock("@/components/nav/SiteNav", () => ({ default: () => null }));
 vi.mock("@/components/nav/NowSegment", () => ({ default: () => null }));
 
@@ -111,6 +111,31 @@ describe("Tonight's server listing composition", () => {
     expect(Array.from(cards, (card) => card.textContent)).toEqual(["The Scallion · Glasgow"]);
     expect(opened.querySelector("#pub-offers-title")?.textContent).toBe("Happy hours and deals");
     expect(opened.querySelector('button[value="offers"]')?.getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("keeps the visit in an Offers link and never substitutes another night or area", () => {
+    const initial = window.location.href;
+    function open(query: string) {
+      window.history.replaceState(null, "", "/tonight?view=offers&" + query);
+      const host = document.createElement("div");
+      host.innerHTML = renderToStaticMarkup(createElement(TonightClient, {
+        initialOffers: true,
+        initialListings: { whatsOn, out, renderedAt: Date.parse("2026-12-17T12:30Z") },
+      }));
+      return host.querySelector(".pubOffers")!;
+    }
+    try {
+      const visit = open("offerArea=Peckham&offerDay=2026-12-17&offerTime=18:00");
+      expect(visit.querySelector(".pubOfferTitle")?.textContent).toBe("£5 Negronis");
+      expect(visit.querySelectorAll(".pubOfferPub")).toHaveLength(1);
+      for (const invalid of ["offerDay=2026-12-16", "offerArea=Nowhere", "offerTime=25:00"]) {
+        const result = open(invalid);
+        expect(result.querySelector(".pubOfferPub")).toBeNull();
+        expect(result.querySelector('[role="status"]')?.textContent).toMatch(/choose/i);
+      }
+    } finally {
+      window.history.replaceState(null, "", initial);
+    }
   });
 
   it("server-renders an eligible pub quiz and excludes a non-pub before the limit", async () => {

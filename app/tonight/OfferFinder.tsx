@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { MapPin } from "lucide-react";
 import { DayDeal, OfferWindow, useOfferMinute } from "@/components/offers/OfferWindow";
 import { cityMapShareUrl } from "@/lib/cityMapHref";
@@ -33,11 +33,27 @@ function OfferMapLink({ pub, offer }: { pub: PubOffer; offer: number | string })
 export default function OfferFinder({ now: base, destination }: { now: number; destination: TonightDestination | null }) {
   const now = useOfferMinute(base);
   const days = offerDays(now);
-  const [area, setArea] = useState(destination ? "near" : "");
-  const [day, setDay] = useState("");
-  const [time, setTime] = useState("");
-  const date = days.includes(day) ? day : days[0]!;
-  const pubs = publishedOffers.filter((pub) => area === "near" ? near(pub, destination) : !area || pub.area === area);
+  const search = useSearchParams();
+  const area = search.get("offerArea") ?? (destination ? "near" : "all");
+  const date = search.get("offerDay") ?? days[0]!;
+  const time = search.get("offerTime") ?? "";
+  const invalidArea = area === "near" ? !destination : area !== "all" && !areas.includes(area);
+  const invalidDay = !days.includes(date);
+  const invalidTime = time !== "" && !byTime.includes(time);
+  const invalid = invalidArea || invalidDay || invalidTime;
+
+  function choose(field: "offerArea" | "offerDay" | "offerTime", value: string) {
+    const url = new URL(window.location.href);
+    url.searchParams.set("view", "offers");
+    url.searchParams.set("offerDay", date);
+    url.searchParams.set("offerArea", area);
+    if (value) url.searchParams.set(field, value);
+    else url.searchParams.delete(field);
+    window.history.replaceState(null, "", url.pathname + url.search + "#pub-offers-title");
+  }
+
+  const pubs = invalid ? [] : publishedOffers.filter((pub) =>
+    area === "near" ? near(pub, destination) : area === "all" || pub.area === area);
   const weekly = time ? [] : pubs.flatMap((pub) => dayDealsForVisit(pub, date, now));
   const windows = pubs.flatMap((pub) => slotsForVisit(pub, date, time, now))
     .sort((a, b) => a.startsAt - b.startsAt || a.endsAt - b.endsAt || a.pub.name.localeCompare(b.pub.name));
@@ -45,21 +61,25 @@ export default function OfferFinder({ now: base, destination }: { now: number; d
   return <section className="pubOffers" aria-labelledby="pub-offers-title">
     <h3 id="pub-offers-title">Happy hours and deals</h3>
     <div className="pubOfferFilters">
-      <label>Area<select value={area} onChange={(event) => setArea(event.target.value)}>
+      <label>Area<select value={area} onChange={(event) => choose("offerArea", event.target.value)}>
+        {invalidArea && <option value={area} disabled>Choose area</option>}
         {destination && <option value="near">{typeof destination === "string" ? CITIES[destination].displayName : "Within 3 km"}</option>}
-        <option value="">All areas</option>
+        <option value="all">All areas</option>
         {areas.map((name) => <option key={name}>{name}</option>)}
       </select></label>
-      <label>Day<select value={date} onChange={(event) => setDay(event.target.value)}>
+      <label>Day<select value={date} onChange={(event) => choose("offerDay", event.target.value)}>
+        {invalidDay && <option value={date} disabled>Choose day</option>}
         {days.map((key) => <option key={key} value={key}>{offerDayName(key, now)}</option>)}
       </select></label>
-      <label>UK time<select value={time} onChange={(event) => setTime(event.target.value)}>
+      <label>UK time<select value={time} onChange={(event) => choose("offerTime", event.target.value)}>
+        {invalidTime && <option value={time} disabled>Choose time</option>}
         <option value="">Any time</option>
         {byTime.map((value) => <option key={value}>{value}</option>)}
       </select></label>
     </div>
     <p className="pubOfferNote">Check holiday hours before you go.</p>
-    {!windows.length && !weekly.length ? <p role="status">No listed happy hours match. Try another day, time or area.</p> : null}
+    {invalid ? <p role="status">This selection is no longer available. Choose a new {invalidArea ? "area" : invalidDay ? "day" : "time"}.</p>
+      : !windows.length && !weekly.length ? <p role="status">No listed happy hours match. Try another day, time or area.</p> : null}
     <ul className="pubOfferGrid">
       {windows.map((slot) => {
         const pub = slot.pub;
