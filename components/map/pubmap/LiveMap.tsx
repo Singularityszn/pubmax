@@ -16,6 +16,7 @@ type App = typeof import("@/components/PubMap").default;
 
 function LoadControls({ model, ready }: { model: LiveMapModel; ready: boolean }) {
   const [Application, setApplication] = useState<App | null>(null);
+  const { setControlsSettled } = model;
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
@@ -25,9 +26,13 @@ function LoadControls({ model, ready }: { model: LiveMapModel; ready: boolean })
       if (cancelled) return;
       await waitForFairPintRelease();
       if (!cancelled) setApplication(() => module.default);
-    }).catch(() => { if (!cancelled) setFailed(true); });
+    }).catch(() => {
+      if (!cancelled) setFailed(true);
+    }).finally(() => {
+      if (!cancelled) setControlsSettled(true);
+    });
     return () => { cancelled = true; };
-  }, [Application, ready, attempt]);
+  }, [Application, ready, attempt, setControlsSettled]);
 
   if (Application) return <Application model={model} />;
   if (!failed) return null;
@@ -40,10 +45,8 @@ export default function LiveMap(entry: MapEntry) {
   const model = useLiveMap(entry);
   const { session, viewport } = model;
   const prices = useContext(MapPricesReadContext);
-  const independent = session.isLondon && !session.arrivalSearch && !session.ukPlaceArrival &&
-    !session.ukNationalBrowse && !session.restoredMobileSession && !session.mapResumeSeed &&
-    !session.explicitArrivalIntent;
-  const ready = !independent || !session.mobileViewport || session.pinsRevealed ||
+  const { independent, deferApp } = model;
+  const ready = !deferApp || session.pinsRevealed ||
     session.mapCanvasErrored || viewport.mapCanvasUnavailable || viewport.mapRecoverySlow ||
     session.venueIndexFailed || session.mapCameraTouched;
   return (
