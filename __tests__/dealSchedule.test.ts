@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { dealIsOn, parseDealSchedule } from "@/lib/dealSchedule";
 
-import { dayDealsForVisit, weeklyDeals, offerSlots, slotsForVisit, type PubOffer } from "@/lib/operatorOffers";
+import { dayDealsForVisit, weeklyDeals, offerSlotKey, offerSlots, slotsForVisit, type PubOffer } from "@/lib/operatorOffers";
 
 describe("deal schedules", () => {
   it("uses London time and excludes the end boundary", () => {
@@ -84,6 +84,19 @@ describe("operator offers", () => {
     expect(slotsForVisit(dalston, "2026-12-20", "18:00", now)).toHaveLength(1);
     expect(slotsForVisit(dalston, "2026-12-20", "19:00", now)).toEqual([]);
     expect(offerSlots(dalston, "2026-12-20", Date.parse("2026-12-20T19:00Z"))).toHaveLength(1);
+  });
+
+  it("keys same-period deals by authored id under reorder and keeps untagged keys", () => {
+    const meal = { days: [0], start: "18:00", end: "19:00", dealId: "Meal" };
+    const club = { days: [0], start: "18:00", end: "19:00", dealId: "club" };
+    const keys = (windows: PubOffer["windows"]) => Object.fromEntries(
+      offerSlots({ ...dalston, windows }, "2026-12-20", now).map((slot) => [slot.dealId, offerSlotKey(slot)]));
+    const [plain] = offerSlots(dalston, "2026-12-20", now);
+    const period = plain!.startsAt + "-" + plain!.endsAt;
+    expect(keys([meal, club])).toEqual({ meal: period + "-meal", club: period + "-club" });
+    expect(keys([club, meal])).toEqual(keys([meal, club]));
+    expect(offerSlotKey(plain!)).toBe(period);
+    expect(plain).not.toHaveProperty("dealId");
   });
 
   it("excludes closures, conflicting dates, future evidence and expired listings", () => {
