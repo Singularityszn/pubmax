@@ -16,6 +16,7 @@
 // for you" and "we could not read" are three different things to a reader, and
 // merging them is how a surface promises a link it cannot produce.
 
+import { isClassicPlanInviteToken } from "@/lib/planCrewInviteUrl";
 import { discardBody } from "@/lib/responseBody";
 import { fetchPlanSeat } from "@/lib/planSessionCapability";
 
@@ -72,6 +73,96 @@ export function clearPlanInviteToken(planId: string): void {
   inFlight.delete(planId);
   if (typeof window === "undefined") return;
   window.dispatchEvent(new Event(planInviteTokenEvent(planId)));
+}
+
+type Rotation =
+  | { state: "rotated"; token: string }
+  | { state: "refused"; response: Response; body: unknown }
+  | { state: "unconfirmed" };
+
+async function requestRotation(planId: string, memberToken?: string): Promise<Rotation> {
+  try {
+    const response = await fetchPlanSeat(`/api/plans/${planId}/invite-rotate`, {
+      method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ memberToken }), signal: AbortSignal.timeout(15_000),
+    });
+    const body = await response.json().catch(() => null) as { inviteToken?: unknown } | null;
+    if (response.ok && isClassicPlanInviteToken(body?.inviteToken)) {
+      return { state: "rotated", token: body.inviteToken };
+    }
+    if (response.status >= 400 && response.status < 500 && response.status !== 408) {
+      return { state: "refused", response, body };
+    }
+  } catch {
+    // The server may already have retired the old link. Never repeat the write.
+  }
+  return { state: "unconfirmed" };
+}
+
+/** Other tabs get a signal, never the invite. Each asks under its own seat. */
+export function watchInviteRotations(planId: string, onChange: () => void) {
+  const name = planInviteTokenEvent(planId);
+  const localChange = name + ":replaced";
+  let channel: BroadcastChannel | undefined;
+  let version = 0;
+  let closed = false;
+  function invalidate() {
+    if (closed) return;
+    version++;
+    clearPlanInviteToken(planId);
+    onChange();
+  }
+  const storageChanged = (event: StorageEvent) => {
+    if (event.key === name && event.newValue === "rotated") invalidate();
+  };
+  const resumed = (event: PageTransitionEvent) => {
+    if (event.persisted) invalidate();
+  };
+  window.addEventListener("storage", storageChanged);
+  window.addEventListener(localChange, invalidate);
+  window.addEventListener("pageshow", resumed);
+  try {
+    channel = new window.BroadcastChannel(name);
+    channel.onmessage = (event) => {
+      if (event.data === "rotated") invalidate();
+    };
+  } catch {
+    // Some webviews only support storage events.
+  }
+  return {
+    capture() {
+      const started = version;
+      return () => !closed && started === version;
+    },
+    async rotate(memberToken?: string) {
+      const result = await requestRotation(planId, memberToken);
+      if (result.state === "refused") return result;
+      if (closed || result.state === "unconfirmed") {
+        // The issuing tab also needs a fresh read when it missed the response.
+        clearPlanInviteToken(planId);
+        window.dispatchEvent(new Event(localChange));
+      }
+      try {
+        if (channel) {
+          channel.postMessage("rotated");
+        } else {
+          localStorage.setItem(name, "rotated");
+          localStorage.removeItem(name);
+        }
+      } catch {
+        // A browser can disable both channels. This tab's rotation still stands.
+      }
+      return result;
+    },
+    close() {
+      closed = true;
+      window.removeEventListener("pageshow", resumed);
+      window.removeEventListener(localChange, invalidate);
+      window.removeEventListener("storage", storageChanged);
+      channel?.close();
+      channel = undefined;
+    },
+  };
 }
 
 async function readInvite(planId: string): Promise<PlanInviteTokenSnapshot> {
