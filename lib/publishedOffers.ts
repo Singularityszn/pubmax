@@ -13,7 +13,7 @@ export const publishedOffers: PubOffer[] = [
     checkedAt: "2026-12-17T05:51:53.705Z",
     source: "https://www.3compasses.com/drinks-menu",
     title: "£4.90 selected pints",
-    terms: "Lost and Grounded Helles or Wanna Go To The Sun. Also £5.50 house wine, £4 single house spirit with mixer or two selected cocktails for £14.",
+    terms: "Lost and Grounded Helles or Wanna Go To The Sun. Also £5.50 for 175ml house wine, £4 single house spirit with mixer or two selected cocktails for £14.",
     windows: [{days: [1, 2, 3, 4, 5, 6, 0], start: "18:00", end: "19:00"}, {days: [1, 2, 3, 4, 5, 6], start: "22:00", end: "23:00"}, {days: [0], start: "22:00", end: "22:30"}],
     exceptions: {
       "2026-12-24": [],

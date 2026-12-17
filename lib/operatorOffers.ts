@@ -2,7 +2,7 @@ import { londonDayKey, LONDON_DAY_MS } from "@/lib/londonHour";
 import { londonWallTimeToUtcMs } from "@/lib/londonWallTime";
 import type { DealSchedule } from "@/lib/dealSchedule";
 
-export type OfferWindow = DealSchedule & {
+type OfferWindow = DealSchedule & {
   title?: string;
   terms?: string;
   source?: string;
