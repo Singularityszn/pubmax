@@ -65,7 +65,7 @@ type PreparedName = { name: string; compact: string; whole: string; words: strin
 const preparedByPlace = new WeakMap<NamedPlace, NamedPlace & { labels: PreparedName[] }>();
 
 /** Names stay with the loaded row. Neither queries nor unloaded shards are retained. */
-export function placeNameTier(place: NamedPlace, query: MapSearchQuery): NameTier {
+export function placeNameTier(place: NamedPlace, query: MapSearchQuery, address?: string): NameTier {
   let saved = preparedByPlace.get(place);
   const { id, name, sourceName } = place;
   if (!saved || saved.id !== id || saved.name !== name || saved.sourceName !== sourceName) {
@@ -75,7 +75,16 @@ export function placeNameTier(place: NamedPlace, query: MapSearchQuery): NameTie
     saved = { id, name, sourceName, labels };
     preparedByPlace.set(place, saved);
   }
-  return mapSearchPreparedNameTier(saved.labels, query);
+  const tier = mapSearchPreparedNameTier(saved.labels, query);
+  if (tier !== null || !address || query.wordPrefix) return tier;
+  // A complete current or former name plus a town can distinguish two pubs.
+  // Read the address only when the query starts with that name.
+  const text = query.text.replace(/^the /, "");
+  for (const label of saved.labels) {
+    const prefix = label.name.replace(/^the /, "") + " ";
+    if (text.startsWith(prefix) && ` ${normaliseMapSearchText(address)} `.includes(` ${text.slice(prefix.length)} `)) return 3;
+  }
+  return null;
 }
 
 export function mapSearchPreparedNameTier(names: readonly (string | PreparedName)[], query: MapSearchQuery): NameTier {

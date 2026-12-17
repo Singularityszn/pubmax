@@ -34,8 +34,8 @@ const MAX_RETENTION_MS = MAX_RETENTION_WEEKS * 7 * 24 * 60 * 60 * 1000;
 // sign-in, storage object rows, the migration ledger, and pubmax_private: the
 // RLS helper functions every policy calls and two private tables. Without it a
 // restore loses about 31 policies and the auth.users trigger (restore proof,
-// 18 October 2026).
-export const DUMP_SCHEMAS = ["public", "auth", "storage", "supabase_migrations", "pubmax_private"];
+// 18 October 2026). analytics_export holds the PostHog warehouse views.
+export const DUMP_SCHEMAS = ["public", "auth", "storage", "supabase_migrations", "pubmax_private", "analytics_export"];
 
 /** Connection settings as PG* variables, so the password never rides in an argument list. */
 export function pgEnvFromUrl(connectionString) {

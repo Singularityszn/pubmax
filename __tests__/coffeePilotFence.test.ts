@@ -21,6 +21,7 @@ import {
 import { drinkCategoryFromText } from "@/lib/drinkCategoryFromText";
 import { cheapestPerCategory, readVenueDrinkPrices } from "@/lib/harvest/ukPriceCrawl";
 import { readVenueDrinkPricesJudged } from "@/lib/harvest/ukPriceJudgment.server";
+import { regionHarvestBundleRowTest } from "../scripts/build_uk_price_bundle.mjs";
 
 const BUNDLE_ROWS = join(process.cwd(), "public/data/uk_prices/rows.json");
 const ESPRESSO_GBP = 2.65;
@@ -271,7 +272,7 @@ describe("coffee pilot judged harvest fence", () => {
 });
 
 describe("coffee pilot bundle regression fixture", () => {
-  type EvidenceRow = { category: string; sourceUrl: string | null; observedAt: string; drinkLabel?: string | null; priceGbp: number };
+  type EvidenceRow = { lane: string; category: string; sourceUrl: string | null; observedAt: string; drinkLabel?: string | null; priceGbp: number };
   const rows = JSON.parse(readFileSync(BUNDLE_ROWS, "utf8")) as EvidenceRow[];
   const reconciliation = JSON.parse(readFileSync(
     join(process.cwd(), "data/uk_prices/site_harvest_reconciliation.json"), "utf8",
@@ -284,11 +285,17 @@ describe("coffee pilot bundle regression fixture", () => {
 
   it("keeps 85 coffee evidence rows from the recorded 23 October cohort", () => {
     // The recorded Small Beer publication closes this historical cohort.
-    // Later publications may add coffee without changing its evidence count.
+    // Region packs are recorded separately from ledger publications.
+    const cutoff = "2026-10-23T16:15:47.970Z";
+    const fromRegionPack = regionHarvestBundleRowTest();
     const laterSources = new Set(reconciliation.laterPublications
-      .filter((publication) => publication.sourceObservedAt > "2026-10-23T16:15:47.970Z")
+      .filter((publication) => publication.sourceObservedAt > cutoff)
       .map((publication) => `${publication.sourceUrl}|${publication.sourceObservedAt}`));
-    expect(coffeeEvidence.filter((row) => !laterSources.has(`${row.sourceUrl}|${row.observedAt}`))).toHaveLength(85);
+    const cohort = coffeeEvidence.filter((row) =>
+      !(row.observedAt > cutoff && fromRegionPack(row)) &&
+      !laterSources.has(`${row.sourceUrl}|${row.observedAt}`),
+    );
+    expect(cohort).toHaveLength(85);
   });
 
   it("flags every tea, water and affogato label the bundle already misfiled", () => {

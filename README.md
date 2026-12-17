@@ -36,7 +36,7 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 - **Appearance** - open **More** in the shared header and choose **Switch to light theme** or **Switch to dark theme**. The menu works on desktop, mobile web and native layouts, with or without sign-in. You can also use **Appearance** on the You page or the theme control in the map's Layers sheet. The command palette's **Toggle theme** uses the same choice.
 
   Each control keeps your choice through in-app navigation, even when the browser cannot save it. The night clock does not override your choice. When the browser can save your choice, it survives reloads and updates other open tabs for this site in the same browser. Otherwise, a reload can reset it. Without a choice, the theme follows the [automatic night-theme rule](docs/DESIGN_SYSTEM.md#daynight-coherence). Day and Tonight select content independently of the visual theme.
-- **Landing** - the home page opens with **Plan the night. See the pint prices.** Its main content is the hero and a FAQ section. The phone hero does not choose a pub or pint price for the visitor. The homepage has no city-winner list. **Plan a night** opens `/plan` for everyone. [Sign in and claim a handle](#plan-sign-in) to open the crawl planner. **Open the map** opens `/map` without starting a price contribution. **Cheapest pints near me** opens `/near?locate=1` and asks for location there. The homepage never checks or requests your location, even with permission already granted.
+- **Landing** - the home page opens with **Plan the night. See the pint prices.** Its main content is the hero and a FAQ section. The phone hero does not choose a pub or pint price for the visitor. The homepage has no city-winner list. **Plan a night** opens `/plan` for everyone, and the planner works without an account. [Sign in and claim a handle](#plan-sign-in) to save the crawl or send it to your crew. **Open the map** opens `/map` without starting a price contribution. **Cheapest pints near me** opens `/near?locate=1` and asks for location there. The homepage never checks or requests your location, even with permission already granted.
 
   Price discovery remains on the map, `/near` and the existing city pages. The desktop Pour still lets visitors choose a drink and budget.
 
@@ -54,7 +54,7 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 
   <a id="handle-setup"></a>
 
-  Account setup asks a new account for an available public handle. [Plan sign-in](#plan-sign-in) requires this step before the planner opens. Select **Claim handle** or use the keyboard submit action. You can add private details later under **Private account details** in your profile. Your date of birth is optional. You can add, change or clear it. It stays private and never changes access.
+  Account setup asks a new account for an available public handle. [Plan sign-in](#plan-sign-in) asks for this step before a Plan is saved. Select **Claim handle** or use the keyboard submit action. You can add private details later under **Private account details** in your profile. Your date of birth is optional. You can add, change or clear it. It stays private and never changes access.
 
   When email sign-in is available, you can select its button before you enter an address. An empty or invalid submission shows an error without sending a link.
 
@@ -362,7 +362,7 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 
   <a id="plan-sign-in"></a>
 
-  Sign in and claim a handle before opening the planner. If the account check fails, select **Try again**. After sign-in and handle setup, return to the planner to build your Plan.
+  You can build a Plan without an account. It stays on this device. Sign in and claim a handle when you save the Plan or send it to your crew. A new account chooses its handle first, then returns to the planner with the Plan.
 
   If your session expires while you plan, sign in again at **Save crawl** or **Send on WhatsApp**. Your Plan stays available for the same account during recovery. Switching accounts clears the retained draft.
 

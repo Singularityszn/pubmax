@@ -103,6 +103,7 @@ export function CrawlBingoCard({
       title: crawlBingoShareLine(title),
       text: crawlBingoShareLine(title),
       url: new URL("/", siteOrigin(window.location.href) ?? window.location.origin).toString(),
+      surface: "bingo",
     });
     if (outcome === "failed") setShareStatus("Could not open a share sheet here.");
   };

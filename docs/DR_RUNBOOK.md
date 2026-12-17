@@ -47,7 +47,7 @@ every Sunday at 03:30 UTC and on demand (Actions, Database backup, Run
 workflow). The run:
 
 1. Requests a temporary read-only database login through the Supabase Management API, as the `cli-read-only` mode below describes.
-2. Runs `pg_dump` 17 in custom format with the same five schemas as the local copy, and checks that `pg_restore --list` finds table data.
+2. Runs `pg_dump` 17 in custom format with the same six schemas as the local copy, and checks that `pg_restore --list` finds table data.
 3. Encrypts the dump with [age](https://age-encryption.org) to every public key in `scripts/backup-recipients.txt`, then deletes the plaintext. The plaintext exists only in the runner's temporary directory.
 4. Splits the encrypted file into parts under 100 MB and writes `SHA256SUMS`.
 5. Pushes one commit to the `db-backups` branch of `Singularityszn/pubmaxx-recovery`, under `backups/db/<UTC timestamp>/`. The commit holds this backup and all backups up to 56 days old, including manual runs. Each push replaces the branch, so its history is always one commit. The push uses a lease, so it never overwrites a branch that moved during the run.
@@ -131,7 +131,7 @@ the management token to PostgreSQL clients.
 
 The dump uses `--role=supabase_read_only_user` and a read-only session.
 Missing role membership, authentication, or table access fails the dump.
-This mode retains all five schemas and their table data. Storage still needs
+This mode retains all six schemas and their table data. Storage still needs
 the existing service role key. A dry run makes no login request.
 The script never resets the database password or deletes the managed login role.
 
@@ -141,7 +141,7 @@ node --env-file="$HOME/.config/pubmax/backup.env" scripts/backup-offplatform.mjs
 ```
 
 It writes `pubmax-<UTC stamp>.dump` (custom format, mode 0600) with the `public`,
-`auth`, `storage`, `supabase_migrations` and `pubmax_private` schemas, and syncs the bucket into
+`auth`, `storage`, `supabase_migrations`, `pubmax_private` and `analytics_export` schemas, and syncs the bucket into
 `bucket/pint-drops/`. A dump becomes visible only after `pg_restore --list` finds
 table data and the bucket sync completes. Changed photos download into
 `bucket/pint-drops.staging/` and replace the kept copies only after every object

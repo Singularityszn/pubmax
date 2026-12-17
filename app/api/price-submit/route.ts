@@ -126,6 +126,7 @@ import { readString } from "@/lib/textClean";
  */
 const PROVISIONAL_BASE_READ_LIMIT = 120;
 const PROVISIONAL_BASE_READ_WINDOW_MS = 60_000;
+const PRESENCE_WINDOW_MS = 60_000;
 
 function resolvePubVenueId(venueId: string): Promise<VenueWriteTarget> {
   return resolveWritableVenueId(venueId, { pubsOnly: true });
@@ -607,8 +608,10 @@ export async function GET(request: Request): Promise<Response> {
       }
       const actor = deriveCommunityPriceActor(request);
       const key = `public-price-presence:${actor ?? "anon"}`;
-      if (await isLimited(key, key, 60, 60_000, { read: true })) {
-        return publicApiError("Too many map reads, slow down.", "RATE_LIMITED", 429, { retryable: true });
+      if (await isLimited(key, key, 60, PRESENCE_WINDOW_MS, { read: true })) {
+        return publicApiError("Too many map reads, slow down.", "RATE_LIMITED", 429, {
+          retryable: true, headers: { "Retry-After": String(PRESENCE_WINDOW_MS / 1_000) },
+        });
       }
       const { readPublicBasePricePresence } = await import("@/lib/publicBasePricePresence.server");
       return jsonNoStore({ presence: await readPublicBasePricePresence(venueIds) });
@@ -620,8 +623,10 @@ export async function GET(request: Request): Promise<Response> {
       }
       const actor = deriveCommunityPriceActor(request);
       const key = `public-price-presence:${actor ?? "anon"}`;
-      if (await isLimited(key, key, 60, 60_000, { read: true })) {
-        return publicApiError("Too many map reads, slow down.", "RATE_LIMITED", 429, { retryable: true });
+      if (await isLimited(key, key, 60, PRESENCE_WINDOW_MS, { read: true })) {
+        return publicApiError("Too many map reads, slow down.", "RATE_LIMITED", 429, {
+          retryable: true, headers: { "Retry-After": String(PRESENCE_WINDOW_MS / 1_000) },
+        });
       }
       return jsonNoStore({ presence: await readPublicPricePresence(venueIds) });
     }

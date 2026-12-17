@@ -9,8 +9,9 @@ import { join } from "node:path";
 import { haversineKm } from "@/lib/haversine";
 
 import { UK_PUB_SEARCH_INDEX_FILE } from "@/lib/ukPubSearchIndexFile.mjs";
-import { ukBaseIdFor } from "@/lib/ukBasePubs";
+import { currentUkPubAddress, currentUkPubName, ukBaseIdFor } from "@/lib/ukBasePubs";
 import { displayVenueName } from "@/lib/venueDisplay";
+import { normaliseMapSearchText } from "@/lib/mapSearchNameMatch";
 import { normaliseUkPlaceQuery } from "@/lib/ukPlaceSearch";
 import { verifiedClosedOsmRefs } from "@/lib/verifiedClosedPubs";
 
@@ -31,6 +32,7 @@ type IndexRow = {
   osmRef: string;
   name: string;
   search: string;
+  formerSearch?: string;
   address: string;
   lat: number;
   lng: number;
@@ -39,13 +41,38 @@ type IndexRow = {
 let rows: IndexRow[] | null = null;
 let reported = false;
 
-function matchTier(hay: string, query: string, wordPrefix: string | null): number | null {
+type BranchQuery = { firstWord: string; splits: { name: string; place: string }[] };
+
+function branchQuery(query: string): BranchQuery | null {
+  const words = normaliseMapSearchText(query).split(" ");
+  const firstWord = words[0];
+  if (!firstWord || words.length < 2) return null;
+  const splits: BranchQuery["splits"] = [];
+  for (let i = 1; i < words.length; i++) {
+    const name = words.slice(0, i).join(" ");
+    if (name !== "the") splits.push({ name, place: words.slice(i).join(" ") });
+  }
+  return splits.length ? { firstWord, splits } : null;
+}
+
+function matchTier(
+  hay: string, query: string, wordPrefix: string | null, branch: BranchQuery | null, address: string,
+): number | null {
   if (!hay) return null;
   if (hay === query) return 0;
   if (hay.startsWith(query) || (wordPrefix !== null && hay.includes(wordPrefix))) {
     return 1;
   }
   if (query.length >= 2 && hay.includes(query)) return 2;
+  // Match the pub first, then a whole place or street. A search for
+  // "New Inn Hull" must not match Terrace Inn on Penkhull New Road.
+  if (address && branch && hay.includes(branch.firstWord)) {
+    const label = ` ${normaliseMapSearchText(hay)} `;
+    for (const { name, place } of branch.splits) {
+      if (!label.includes(` ${name} `)) continue;
+      if (` ${normaliseMapSearchText(address)} `.includes(` ${place} `)) return 3;
+    }
+  }
   return null;
 }
 
@@ -61,11 +88,14 @@ function parseIndex(raw: unknown): IndexRow[] {
     if (typeof name !== "string" || !name.trim()) continue;
     if (typeof lat !== "number" || !Number.isFinite(lat)) continue;
     if (typeof lng !== "number" || !Number.isFinite(lng)) continue;
+    const mappedName = name.trim();
+    const currentName = currentUkPubName(osmRef, mappedName);
     parsed.push({
       osmRef,
-      name: name.trim(),
-      search: normaliseUkPlaceQuery(name),
-      address: typeof address === "string" ? address : "",
+      name: currentName,
+      search: normaliseUkPlaceQuery(currentName),
+      ...(currentName !== mappedName ? { formerSearch: normaliseUkPlaceQuery(mappedName) } : {}),
+      address: currentUkPubAddress(osmRef, typeof address === "string" ? address : ""),
       lat,
       lng,
     });
@@ -149,14 +179,13 @@ export function searchUkNationalPubs(
   if (!index) return { status: "degraded", hits: [] };
 
   const wordPrefix = query.includes(" ") ? null : ` ${query}`;
-  const words = includeAddress ? query.split(" ").filter(Boolean) : [];
+  const branch = includeAddress ? branchQuery(query) : null;
   const scored: { tier: number; row: IndexRow }[] = [];
   for (const row of index) {
     if (closedOsmRefs.has(row.osmRef)) continue;
-    let tier = matchTier(row.search, query, wordPrefix);
-    if (tier === null && words.length > 1 && words.some((word) => row.search.includes(word))) {
-      const branch = normaliseUkPlaceQuery(row.address);
-      if (words.every((word) => row.search.includes(word) || branch.includes(word))) tier = 3;
+    let tier = matchTier(row.search, query, wordPrefix, branch, row.address);
+    if (tier === null && row.formerSearch) {
+      tier = matchTier(row.formerSearch, query, wordPrefix, branch, row.address);
     }
     if (tier === null) continue;
     scored.push({ tier, row });

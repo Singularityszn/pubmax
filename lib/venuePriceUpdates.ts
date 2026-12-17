@@ -1,3 +1,4 @@
+import { sharesRatingAcrossServings } from "@/lib/drinkMenuIdentity";
 import { alcoholTypeForDrink, isDrinkCategory } from "@/lib/drinks";
 import { isNonAlcoholicDrink } from "@/lib/nonAlcoholicDrinks";
 import { isNonDrinkMenuItem } from "@/lib/nonDrinkMenuItem.mjs";
@@ -50,9 +51,10 @@ export function namedBundleMenuUpdates(rows: readonly UkPriceBundleRow[], now = 
     if (row.priceColumn !== undefined) return [];
     // The legacy reader can mistake a coffee liqueur or its neighbour for coffee.
     // Only plain named coffee servings cross this display adapter.
-    if (row.category === "coffee" && !/^(?:(?:single|double|iced|filter|decaf|oat)\s+){0,2}(?:espresso|americano|cappuccino|latte|flat white|mocha|matcha(?: latte)?|macchiato|cortado|coffee)$/i.test(row.drinkLabel.trim())) return [];
+    if (row.category === "coffee" && !plainCoffeeLabel(row.drinkLabel)) return [];
     const label = row.drinkLabel.trim();
-    if (/^[^\p{L}\p{N}]|^\p{Ll}/u.test(label) || isNonDrinkMenuItem(label)) return [];
+    const quotedInitial = row.category === "wine" && /^'[A-Z]' [A-Z][a-z]/.test(label);
+    if ((!quotedInitial && /^[^\p{L}\p{N}]|^\p{Ll}/u.test(label)) || isNonDrinkMenuItem(label)) return [];
     if (row.category === "alcohol-free") {
       // A large pack in a label does not establish the serving sold at this price.
       if (!row.servingSize && /\b(?:[7-9]\d\s*cl|[7-9]\d{2}\s*ml)\b/i.test(label)) return [];
@@ -65,9 +67,20 @@ export function namedBundleMenuUpdates(rows: readonly UkPriceBundleRow[], now = 
     const update: DrinkPriceUpdate = { venueKey: row.venueId, drinkName: row.drinkLabel, category: row.category, priceGbp: row.priceGbp, source: { label: row.publisher, url: row.sourceUrl, licence: "Published menu price facts" }, observedAt: row.observedAt ?? "", lane: "publisher", ...(row.servingSize ? { servingSize: row.servingSize } : {}) };
     // A glass and a bottle of one drink need their own rating ref. Coffee and
     // alcohol-free rows keep the legacy refs their ratings already use.
-    const menuUpdate = update.servingSize && row.category !== "coffee" && row.category !== "alcohol-free"
+    const menuUpdate = update.servingSize && !sharesRatingAcrossServings(row.category)
       ? { ...update, itemId: reviewedDrinkItemId(update) }
       : update;
     return isValidDrinkPriceUpdate(menuUpdate, now, true) ? [menuUpdate] : [];
   });
+}
+
+function plainCoffeeLabel(label: string): boolean {
+  const name = label.trim();
+  if (/^(?:latte macchiato|double espresso macchiato|café americano|caff[eé] latte)$/i.test(name)) return true;
+  if (/^(?:hazelnut|toffee nut) latte$/i.test(name)) return true;
+  if (/^(?:iced )?(?:caramel|vanilla) latte$/i.test(name)) return true;
+  if (/^(?:mochaccino|black coffee|instant coffee|taylor['’]s coffee|cafeti[èe]re for (?:one|two))$/i.test(name)) return true;
+  if (/^(?:coffee \(cafeti[èe]re\)|selections of coffees)$/i.test(name)) return true;
+  if (/^(?:fresh filter coffee|caf[ée] (?:latte|mocha))$/i.test(name)) return true;
+  return /^(?:(?:single|double|iced|filter|decaf|oat)\s+){0,2}(?:espresso|americano|cappuccino|latte|flat white|mocha|matcha(?: latte)?|macchiato|cortado|coffee)$/i.test(name);
 }

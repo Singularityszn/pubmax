@@ -10,7 +10,7 @@ import {
 import { isCiderLabel } from "@/lib/beerPintServing";
 import { measureIsPint, type DrinkMeasure } from "@/lib/drinkMeasure";
 import { formatGbp } from "@/lib/formatGbp";
-import { normalizeHandle as normalizeHandleCore } from "@/lib/handleNormalize";
+import { normalizeHandle } from "@/lib/profileHandle";
 
 // A profile drop is the public Pint Drop DTO shape, kept loose so this module
 // never depends on the store's internal types. Only the fields the profile
@@ -291,25 +291,7 @@ export type Badge = {
 
 export { HANDLE_MAX } from "@/lib/handleNormalize";
 
-/**
- * The public identity normaliser. The leaf is runtime-total (`unknown`), while
- * this re-export keeps the narrower argument type every caller was written
- * against, so a wrong value is still a compile error here.
- */
-export const normalizeHandle: (raw: string | null | undefined) => string =
-  normalizeHandleCore;
-
-/**
- * Initials for a handle-backed surface. Never leaks withheld handles.
- *
- * It lives in this leaf module, not beside the avatar URL resolver, because
- * client avatars call it: `lib/avatarResolve.ts` reaches the profile store and
- * therefore `node:crypto`, which a browser bundle cannot build.
- */
-export function avatarInitialFromHandle(handle: string, displayName?: string): string {
-  const source = (displayName?.trim() || normalizeHandle(handle)).trim();
-  return (source.charAt(0) || "?").toUpperCase();
-}
+export { avatarInitialFromHandle, normalizeHandle } from "@/lib/profileHandle";
 
 // Turn a normalized handle into a friendly display name for the demo. We split
 // on underscores and title-case the words: "cheap_pint_ken" → "Cheap Pint Ken".

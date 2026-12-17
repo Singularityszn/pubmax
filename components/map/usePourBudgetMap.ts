@@ -45,6 +45,7 @@ export function mergeListedDrinkLensPrices(
 export function usePourBudgetMap(category: DrinkCategory | null, rows: ReadonlyMap<string, readonly CommunityPrice[]>, maxPence: number | null, options: {
   cityId: string;
   activeLane: DrinkCategory;
+  drinkSubtype?: string;
   maxPrice: Filters["maxPrice"];
   experienceLensActive: boolean;
   setDrinkMaxPence: (value: number | null) => void;
@@ -53,11 +54,13 @@ export function usePourBudgetMap(category: DrinkCategory | null, rows: ReadonlyM
   const { cityId, activeLane, maxPrice, experienceLensActive, setDrinkMaxPence, setFilters } = options;
   const hasBudgetLane = cityId === "london" && nonBeerPourLane(category) !== null;
   const namedServingBudget = cityId === "london" && hasBudgetLane && maxPence !== null;
-  const { prices: listed, status: listedStatus, retry } = useNonBeerListedPrices(category, cityId);
+  const { prices: listed, status: listedStatus, retry, subtypeOnly } = useNonBeerListedPrices(category, cityId, options.drinkSubtype);
   const drinkLensPrices = useMemo(() => {
     if (!category) return null;
-    return mergeListedDrinkLensPrices(trustedDrinkLensPrices(rows, category), listed, category, namedServingBudget);
-  }, [category, listed, rows, namedServingBudget]);
+    // Community reports identify a category only. They cannot answer a named subtype.
+    const community = subtypeOnly ? new Map() : trustedDrinkLensPrices(rows, category);
+    return mergeListedDrinkLensPrices(community, listed, category, namedServingBudget);
+  }, [category, listed, rows, namedServingBudget, subtypeOnly]);
   const pricePence = useMemo(() => new Map([...(drinkLensPrices ?? [])].map(([id, price]) => [id, Math.round(price.priceGbp * 100)])), [drinkLensPrices]);
   const filterVenues = useCallback(<T extends { id: string }>(venues: T[]) =>
     filterVenuesByDrinkMax(venues, pricePence, hasBudgetLane ? maxPence : null), [hasBudgetLane, maxPence, pricePence]);

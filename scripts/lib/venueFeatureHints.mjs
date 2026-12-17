@@ -1,3 +1,4 @@
+import { addRedrawnPubKeys } from "../../lib/osmPubFactsFile.mjs";
 import { canonicalOsmId } from "../../lib/harvestFold.ts";
 import { outerLondonOwnerForPub } from "../../lib/outerLondonOwnership.mjs";
 import { flattenVenueAliasChains } from "../../lib/venueAliasesFile.mjs";
@@ -22,6 +23,7 @@ export function buildVenueFeatureHints(venues, pubs, facts, places, siteFacts = 
     osmIdsByVenue.set(id, keys);
   }
   const factsById = new Map(facts.map((row) => [canonicalOsmId(row.osmId ?? ""), row]));
+  addRedrawnPubKeys(factsById);
   const placesById = new Map();
   for (const row of places) {
     const key = canonicalOsmId(row.venueId ?? "");
@@ -33,7 +35,7 @@ export function buildVenueFeatureHints(venues, pubs, facts, places, siteFacts = 
   const result = new Map();
   for (const [id, keys] of osmIdsByVenue) {
     const feature = {};
-    const stated = [...keys].flatMap((key) => factsById.get(key) ?? []);
+    const stated = [...new Set([...keys].flatMap((key) => factsById.get(key) ?? []))];
     if (stated.length === 1) {
       const row = stated[0];
       const observedAt = validDate(row.checkDate) ? row.checkDate : row.readOn;

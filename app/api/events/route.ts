@@ -10,8 +10,9 @@ import { analyticsSurfaceFromPath } from "@/lib/analyticsSurface";
 import { isAnonymousAnalyticsId } from "@/lib/analyticsIdentity";
 import { boundedText } from "@/lib/boundedRequest.server";
 import { isEventsRateLimited } from "@/lib/eventsRateLimit";
+import { appPlatformFromUserAgent, isAppPlatform } from "@/lib/nativePlatform";
 import { capturePosthogEvent, isPosthogConfigured } from "@/lib/posthogServer";
-import { posthogUserAgent } from "@/lib/posthogVisitor.server";
+import { posthogDropsUserAgent, posthogUserAgent } from "@/lib/posthogVisitor.server";
 import { clientIp } from "@/lib/supabase";
 import { analyticsReceiptStore } from "@/lib/analyticsReceiptStore";
 import { analyticsDeliveryTokenDigest, verifyAnalyticsDeliveryToken } from "@/lib/verifiedAnalytics.server";
@@ -67,6 +68,7 @@ export async function POST(req: Request): Promise<Response> {
     // a script, a replay) bypasses a client-only check. Honor the header
     // itself so DNT is enforced at the trust boundary, not just in the UI.
     if (req.headers.get("dnt") === "1") return noContent();
+    if (posthogDropsUserAgent(req.headers.get("user-agent"))) return noContent();
 
     // Every bad-input path below returns 204, never 4xx/429 — same fail-soft
     // convention as the rest of this route. A 429 would (a) hand an attacker
@@ -92,7 +94,7 @@ export async function POST(req: Request): Promise<Response> {
     }
     if (!body || typeof body !== "object") return noContent();
 
-    const { name, props, path, anonymousId, analyticsConsent, deliveryToken, context } = body as {
+    const { name, props, path, anonymousId, analyticsConsent, deliveryToken, context, platform } = body as {
       name?: unknown;
       props?: unknown;
       path?: unknown;
@@ -100,6 +102,7 @@ export async function POST(req: Request): Promise<Response> {
       analyticsConsent?: unknown;
       deliveryToken?: unknown;
       context?: unknown;
+      platform?: unknown;
     };
     if (typeof name !== "string") return noContent();
 
@@ -168,6 +171,9 @@ export async function POST(req: Request): Promise<Response> {
       origin: new URL(req.url).origin,
       clientIp: safeClientIp(req),
       userAgent: posthogUserAgent(req.headers.get("user-agent")),
+      // A missing value, or one outside the closed set, is replaced by the
+      // platform the shell's user-agent marker shows.
+      platform: isAppPlatform(platform) ? platform : appPlatformFromUserAgent(req.headers.get("user-agent")),
       referrer: safeReferrer(browserContext.referrer, req.url),
       screenWidth: safeDimension(browserContext.screenWidth),
       screenHeight: safeDimension(browserContext.screenHeight),

@@ -8,23 +8,30 @@
 import { describe, expect, it } from "vitest";
 
 import { MAX_PDF_BYTES, pdfIsWorthReading, readPdfText } from "@/lib/harvest/pdfText";
-import { cheapestPerCategory, pageStatesADrinksList, readVenueDrinkPrices } from "@/lib/harvest/ukPriceCrawl";
+import {
+  cheapestPerCategory, findUkPriceCandidates, pageStatesADrinksList, pageText, printedPageText, readVenueDrinkPrices,
+} from "@/lib/harvest/ukPriceCrawl";
 
 /**
  * The smallest valid PDF that carries a text layer, built here rather than
  * committed as a binary so the fixture's own contents are readable in the diff.
  */
-function pdfStating(lines: readonly string[]): Uint8Array {
-  const stream = `BT /F1 12 Tf 40 760 Td 14 TL\n${lines
-    .map((line) => `(${line.replace(/([()\\])/g, "\\$1")}) Tj T*`)
-    .join("\n")}\nET`;
+function pdfStating(...pages: (readonly string[])[]): Uint8Array {
+  const kids = pages.map((_, index) => `${4 + index * 2} 0 R`).join(" ");
   const objects = [
     "<< /Type /Catalog /Pages 2 0 R >>",
-    "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
-    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>",
-    `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`,
+    `<< /Type /Pages /Kids [${kids}] /Count ${pages.length} >>`,
     "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
   ];
+  pages.forEach((lines, index) => {
+    const stream = `BT /F1 12 Tf 40 760 Td 14 TL\n${lines
+      .map((line) => `(${line.replace(/([()\\])/g, "\\$1")}) Tj T*`)
+      .join("\n")}\nET`;
+    objects.push(
+      `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents ${5 + index * 2} 0 R >>`,
+      `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`,
+    );
+  });
   let pdf = "%PDF-1.4\n";
   const offsets: number[] = [];
   objects.forEach((body, index) => {
@@ -52,6 +59,49 @@ describe("reading the words a PDF menu states", () => {
     );
     expect(text).toContain("Neck Oil Session IPA");
     expect(text).toContain("6.20");
+  });
+
+  it("reaches the draught list on page 38 of a 42-page wine list", async () => {
+    const pages = Array.from({ length: 42 }, () => ["Wines"]);
+    pages[37] = ["Draught Beer", "Guinness pint £7.30"];
+    const text = await readPdfText(pdfStating(...pages));
+    expect(readVenueDrinkPrices(text ?? "", "text").kept).toMatchObject([
+      { drinkLabel: "Guinness pint", priceGbp: 7.3, servingSize: "pint" },
+    ]);
+  });
+
+  it("keeps a printed name, pint column and bottle heading on their own PDF pages", async () => {
+    const text = await readPdfText(pdfStating(
+      ["Pints", "Guinness £6.40"],
+      ["Madri £3.20", "House Merlot"],
+      ["175ml £7.50", "Bottles", "Peroni £4.00"],
+      ["Neck Oil pint £6.80"],
+      ["Guinness 2/3 pint £4.50"],
+    ));
+    const source = text ?? "";
+    const printed = printedPageText(source);
+    const offsets = (body: string) => findUkPriceCandidates(body).map((row) => row.at);
+    expect(offsets(pageText(source))).toEqual(offsets(printed.text));
+    expect(pageText(source, true)).toBe(printed.text);
+    expect(readVenueDrinkPrices(source, "text").kept).toMatchObject([
+      { priceGbp: 6.4, servingSize: "pint" },
+      { priceGbp: 3.2, servingSize: "unknown" },
+      { priceGbp: 4, servingSize: "bottle" },
+      { priceGbp: 6.8, servingSize: "pint" },
+    ]);
+  });
+
+  it("withholds a price beside a fraction wrapped across the old page limit", async () => {
+    const pages = Array.from({ length: 11 }, () => ["Wines"]);
+    const text = await readPdfText(pdfStating(...pages, ["Guinness pint £4.50"], ["(2/3 pint)"]));
+    expect(readVenueDrinkPrices(text ?? "").drops).toEqual(["fractional-measure-not-a-pint"]);
+  });
+
+  it("refuses an over-budget document instead of keeping a price without its qualifier", async () => {
+    const pages = Array.from({ length: 47 }, () => ["Wines"]);
+    expect(await readPdfText(pdfStating(...pages, ["Guinness pint £4.50"], ["(2/3 pint)"]))).toBeNull();
+    const dense = Array.from({ length: 45 }, () => "Wine ".repeat(16));
+    expect(await readPdfText(pdfStating(["Guinness pint £4.50"], ...Array.from({ length: 40 }, () => dense)))).toBeNull();
   });
 
   // THE POINT OF THE LANE: what comes out goes through the ordinary rules, so a

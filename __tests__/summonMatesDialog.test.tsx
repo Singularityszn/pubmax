@@ -22,6 +22,7 @@ const state = vi.hoisted(() => ({
   shared: [] as Array<{ title: string; text: string; url: string }>,
   shareOutcome: "shared" as "shared" | "cancelled" | "whatsapp" | "failed",
   copied: [] as string[],
+  recorded: [] as string[][],
 }));
 
 vi.mock("@/components/auth/authContext", () => ({
@@ -52,6 +53,7 @@ vi.mock("@/lib/shareSheet", () => ({
     state.shared.push(payload);
     return state.shareOutcome;
   },
+  recordShare: (...args: string[]) => { state.recorded.push(args); },
 }));
 vi.mock("@/lib/authedFetch", () => ({
   signedInActionFetch: async () => {
@@ -136,6 +138,7 @@ beforeEach(() => {
   state.shared = [];
   state.shareOutcome = "shared";
   state.copied = [];
+  state.recorded = [];
   Object.defineProperty(navigator, "clipboard", {
     configurable: true,
     value: { writeText: async (text: string) => { state.copied.push(text); } },
@@ -261,6 +264,7 @@ describe("SummonMatesDialog", () => {
     await until(() => document.querySelector('[data-summon-outcome="sent"]'));
 
     expect(state.posted).toEqual([{ venueId: "pub-lamb", time: time.value, mates: ["ann", "cy"] }]);
+    expect(state.recorded).toEqual([["summon", "message"]]);
     expect(document.querySelector('[role="status"]')?.textContent).toBe("Sent to @ann. They'll find it in Messages.");
     expect(document.querySelector('[role="alert"]')?.textContent).toContain("@cy");
   });
@@ -302,6 +306,7 @@ describe("SummonMatesDialog", () => {
       title: "The Lamb",
       text: expect.stringContaining(PRICE_SENTENCE),
       url: expect.stringMatching(/\/map\?sel=pub-lamb&meet=/),
+      surface: "summon",
     });
     expect(shared.text).toMatch(/^Come to The Lamb at \S+\? It's on the PUBMAXX map: /);
     expect(shared.text.indexOf(shared.url)).toBeGreaterThan(-1);
@@ -363,12 +368,14 @@ describe("SummonMatesDialog", () => {
 
     await act(async () => button(/^Share a link$/).click());
     expect(state.copied).toEqual([]);
+    expect(state.recorded).toEqual([]);
     expect(document.querySelector('[role="status"]')).toBeNull();
 
     state.shareOutcome = "failed";
     await act(async () => button(/^Share a link$/).click());
     const shared = state.shared.at(-1)!;
     expect(state.copied).toEqual([shared.text]);
+    expect(state.recorded).toEqual([["summon", "copy"]]);
     expect(state.copied[0]).toContain(PRICE_SENTENCE);
     expect(state.copied[0]).toContain(shared.url);
     expect(state.copied[0]).not.toContain(SOURCE);

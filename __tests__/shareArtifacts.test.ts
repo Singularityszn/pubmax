@@ -247,12 +247,30 @@ describe("friend link sharing", () => {
   });
   it("uses the native sheet first and leaves unavailable Instagram sharing for Copy link", async () => {
     const { shareLinkViaSheet } = await import("@/lib/shareSheet");
-    const input = { title: "Add me", text: "Add me on PUBMAXX.", url: "https://pubmaxxing.com/add/mate" };
+    const input = { title: "Add me", text: "Add me on PUBMAXX.", url: "https://pubmaxxing.com/add/mate", surface: "add_link" as const };
     expect(await shareLinkViaSheet(input, { shareNatively: async () => "shared", nav: {} })).toBe("shared");
     expect(await shareLinkViaSheet(input, { shareNatively: async () => "cancelled", nav: {} })).toBe("cancelled");
     expect(await shareLinkViaSheet(input, { shareNatively: async () => "unavailable", nav: {} })).toBe("failed");
     let sharedUrl = "";
     expect(await shareLinkViaSheet(input, { shareNatively: async () => "unavailable", nav: { share: async (payload) => { sharedUrl = payload.url ?? ""; } } })).toBe("shared");
     expect(sharedUrl).toBe(input.url);
+  });
+  it("records one content_shared for each share that left, and none for a cancel or a failure", async () => {
+    const { shareNightObject } = await import("@/lib/shareSheet");
+    const input = { title: "The Lamb", text: "Come to The Lamb.", url: "https://pubmaxxing.com/map?sel=pub-lamb", surface: "summon" as const };
+    const events: unknown[][] = [];
+    const track = (...args: unknown[]) => { events.push(args); };
+    let sheetPayload: unknown;
+    await shareNightObject(input, { track, shareNatively: async () => "shared" });
+    await shareNightObject(input, { track, shareNatively: async () => "unavailable", nav: { share: async (payload) => { sheetPayload = payload; } } });
+    await shareNightObject(input, { track, shareNatively: async () => "unavailable", nav: {}, openWindow: () => ({}) });
+    await shareNightObject(input, { track, shareNatively: async () => "cancelled" });
+    await shareNightObject(input, { track, shareNatively: async () => "unavailable", nav: {}, openWindow: () => null });
+    expect(events).toEqual([
+      ["content_shared", { channel: "native", surface: "summon" }],
+      ["content_shared", { channel: "native", surface: "summon" }],
+      ["content_shared", { channel: "whatsapp", surface: "summon" }],
+    ]);
+    expect(sheetPayload).not.toHaveProperty("surface");
   });
 });
