@@ -4,7 +4,8 @@ import { act, createElement, Fragment, StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
 
-import { useMapOpeningArrival, useNamedMapAreaArrival } from "@/components/map/useMapOpeningArrival";
+import { BoroughBoundsContext } from "@/components/map/boroughBoundsContext";
+import { useMapOpeningArrival, useMapQueryArrival, useNamedMapAreaArrival } from "@/components/map/useMapOpeningArrival";
 import { getCity } from "@/lib/cities";
 import { mapAreaOpeningView, parseMapAreaArrival } from "@/lib/mapAreaArrival";
 import { openingViewportFrom } from "@/lib/pubMap";
@@ -222,5 +223,34 @@ it("applies an untouched named arrival once when its venues become ready", async
     expect(onSelect).toHaveBeenCalledOnce();
   } finally {
     act(() => root.unmount());
+  }
+});
+
+it.each([true, false])("uses a borough centre only without a published frame (framed=%s)", (framed) => {
+  const root = createRoot(document.createElement("div"));
+  const moveMapCameraTo = vi.fn();
+  const setSearchFitToken = vi.fn();
+  const locality = { name: "Bromley", borough: "Bromley", lng: 0.02, lat: 51.4 };
+  function Opening({ matchCount }: { matchCount: number }) {
+    useMapQueryArrival({
+      arrivalSearch: "?q=Bromley", currentQuery: "Bromley", mapReady: true, selectedVenueId: "",
+      matchCount, localities: [locality], readerActed: { current: false },
+      claimQuery: vi.fn(), setSearchFitToken, moveMapCameraTo,
+    });
+    return null;
+  }
+  vi.useFakeTimers();
+  try {
+    for (const matchCount of [0, 3]) {
+      act(() => root.render(createElement(BoroughBoundsContext.Provider, {
+        value: framed ? [["Bromley", -0.05, 51.28, 0.18, 51.44]] : [],
+      }, createElement(Opening, { matchCount }))));
+      act(() => { vi.runOnlyPendingTimers(); });
+    }
+    expect(moveMapCameraTo).toHaveBeenCalledTimes(framed ? 0 : 1);
+    expect(setSearchFitToken).not.toHaveBeenCalled();
+  } finally {
+    act(() => root.unmount());
+    vi.useRealTimers();
   }
 });
