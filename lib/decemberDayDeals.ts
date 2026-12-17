@@ -316,4 +316,23 @@ export const decemberDayDeals: PubOffer[] = [
     windows: [],
     dayDeals: [{ days: [3] }],
   },
+  {
+    venueId: "venue-uk-w354074632",
+    name: "The Waterman's Arms",
+    address: "1 Glenaffric Avenue, London E14 3BW",
+    area: "Isle of Dogs",
+    town: "London",
+    lat: 51.4886285,
+    lng: -0.0058691,
+    checkedAt: "2026-12-17T21:45:04.021Z",
+    source: "https://thewatermansarms.co.uk/whats-on/",
+    title: "Free pint with a burger",
+    terms: "Order any burger on Wednesday. Ask at the bar which pints qualify.",
+    windows: [],
+    dayDeals: [
+      { days: [1], title: "2-for-1 on selected drinks", terms: "All day Monday. Ask which drinks qualify." },
+      { days: [3] },
+      { days: [5], title: "Free glass of bubbles with fish and chips", terms: "Order the beer-battered fish and chips on Friday." },
+    ],
+  },
 ];
