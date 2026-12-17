@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { shouldWarmMapIntent } from "@/lib/mapWarmup";
+import { loadMobileMapShell } from "./mapSessionSupport";
 import { loadVenueInspector } from "../loadVenueInspector";
 import { DEFAULT_CITY_ID } from "@/lib/cities";
 import { useMapSession, type MapEntry } from "./useMapSession";
@@ -39,12 +40,21 @@ export function useLiveMap(entry: MapEntry) {
 
   const viewport = useMapViewportData(cityId, session, filters, waiting);
   const pins = useLiveMapPins(cityId, zonePintIndex, session, filters, viewport);
+  // The toolbar request starts at canvas construction. Share that import so
+  // the panel can get ahead of the controls without racing the map engine.
+  const warmAfterToolbar = deferApp && !!map && !session.pinsRevealed;
   useEffect(() => {
-    if (!session.pinsRevealed || panelSettled) return;
-    const panel = shouldWarmMapIntent(navigator) ? loadVenueInspector() : Promise.resolve();
-    const release = () => setPanelSettled(true);
-    void panel.then(release, release);
-  }, [session.pinsRevealed, panelSettled]);
+    if (panelSettled || (!warmAfterToolbar && !session.pinsRevealed)) return;
+    let active = true;
+    async function warmPanel() {
+      if (!shouldWarmMapIntent(navigator)) return;
+      if (warmAfterToolbar) await loadMobileMapShell();
+      if (active) await loadVenueInspector();
+    }
+    const release = () => { if (active) setPanelSettled(true); };
+    void warmPanel().then(release, release);
+    return () => { active = false; };
+  }, [warmAfterToolbar, session.pinsRevealed, panelSettled]);
 
   return { cityId, session, filters, viewport, pins, independent, deferApp, setControlsSettled };
 }
