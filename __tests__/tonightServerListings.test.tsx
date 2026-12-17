@@ -127,8 +127,15 @@ describe("Tonight's server listing composition", () => {
     }
     try {
       const visit = open("offerArea=Peckham&offerDay=2026-12-17&offerTime=18:00");
-      expect(visit.querySelector(".pubOfferTitle")?.textContent).toBe("£5 Negronis");
-      expect(visit.querySelectorAll(".pubOfferPub")).toHaveLength(1);
+      const whiteHorse = visit.querySelectorAll('a[href*="sel=venue-uk-w71299826"]');
+      expect(whiteHorse).toHaveLength(1);
+      expect(whiteHorse[0]?.closest("li")?.querySelector(".pubOfferTitle")?.textContent).toBe("£5 Negronis");
+      const greyhound = Array.from(visit.querySelectorAll('a[href*="sel=venue-uk-w291700402"]'));
+      expect(greyhound).toHaveLength(2);
+      expect(new Set(greyhound.map((link) => link.getAttribute("href"))).size).toBe(2);
+      const later = open("offerArea=Peckham&offerDay=2026-12-17&offerTime=19:00");
+      expect(later.textContent).not.toContain("£4 pints until 7pm");
+      expect(later.textContent).toContain("£6 margaritas");
       for (const invalid of ["offerDay=2026-12-16", "offerArea=Nowhere", "offerTime=25:00"]) {
         const result = open(invalid);
         expect(result.querySelector(".pubOfferPub")).toBeNull();
