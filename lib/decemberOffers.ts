@@ -515,7 +515,8 @@ export const decemberOffers: PubOffer[] = [
     title: "Two matching cocktails for £15",
     terms: "Both drinks must be the same cocktail from the limited menu.",
     windows: [{ days: [3, 4], start: "19:00", end: "22:00" }],
-    exceptions: holidays,
+    // The pub closes to the public at 18:30 for a private party.
+    exceptions: { ...holidays, "2026-12-17": [] },
   },
   {
     venueId: "venue-uk-n12744706764",
