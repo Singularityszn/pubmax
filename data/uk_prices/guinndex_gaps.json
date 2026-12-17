@@ -1,7 +1,7 @@
 {
   "source": "Guinndex UK, guinndex.co.uk",
   "sourceId": "guinndex-uk",
-  "readAt": "2026-12-17T19:11:51.537Z",
+  "readAt": "2026-12-17T19:27:09.682Z",
   "rows": [
     {
       "venueId": "venue-1463ly",
@@ -2154,6 +2154,17 @@
       "dateBasis": "read"
     },
     {
+      "venueId": "venue-uk-n7155040325",
+      "venueName": "The Tower Gastro Pub",
+      "london": false,
+      "sourceUrl": "https://guinndex.co.uk/pub/the-tower-crieff",
+      "priceGbp": 6.1,
+      "observedAt": "2026-04-23T17:10:08.598Z",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceSource": "crowdsourced"
+    },
+    {
       "venueId": "venue-uk-n7182733008",
       "venueName": "Phoenix Public House",
       "london": false,
@@ -3332,6 +3343,17 @@
       "drinkLabel": "Guinness",
       "servingSize": "Pint",
       "priceSource": "ai_call"
+    },
+    {
+      "venueId": "venue-uk-w179645407",
+      "venueName": "Winton Arms",
+      "london": false,
+      "sourceUrl": "https://guinndex.co.uk/pub/the-winton-tranent",
+      "priceGbp": 6.5,
+      "observedAt": "2026-04-24T12:15:08.394Z",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceSource": "crowdsourced"
     },
     {
       "venueId": "venue-uk-w180690262",
@@ -5488,6 +5510,17 @@
       "sourceUrl": "https://guinndex.co.uk/pub/steampacket-inn-knottingley",
       "priceGbp": 6.2,
       "observedAt": "2026-04-11T20:21:41.843Z",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceSource": "ai_call"
+    },
+    {
+      "venueId": "venue-uk-w917346598",
+      "venueName": "The Slipway",
+      "london": false,
+      "sourceUrl": "https://guinndex.co.uk/pub/the-slipway-bar-restaurant-ormskirk",
+      "priceGbp": 5.2,
+      "observedAt": "2026-04-12T18:33:21.000Z",
       "drinkLabel": "Guinness",
       "servingSize": "Pint",
       "priceSource": "ai_call"
