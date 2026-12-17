@@ -22,7 +22,9 @@ export async function zoomIntoPubCluster(
   }
   if (map.getSource("pubs") !== source) return;
 
-  const zoom = pubClusterExpansionZoom(current, expansion, source.getClusterOptions().clusterMaxZoom);
-  if (zoom === null || zoom <= map.getZoom()) return;
+  const target = pubClusterExpansionZoom(current, expansion, source.getClusterOptions().clusterMaxZoom);
+  if (target === null) return;
+  // The previous move can reach this zoom while the latest tap waits for the worker.
+  const zoom = Math.max(target, map.getZoom());
   cinematic({ center, zoom, duration: 700 }, "cluster", "user", token);
 }

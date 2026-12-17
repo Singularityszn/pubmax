@@ -288,6 +288,16 @@ describe("cluster rim interactions", () => {
     },
   );
 
+  it("keeps the newest cluster target when the previous move reaches its zoom first", async () => {
+    const { cinematic, map, reply } = clickWith("clusters", 13);
+    map.getZoom.mockReturnValue(13);
+    await reply;
+    expect(cinematic).toHaveBeenCalledWith(
+      expect.objectContaining({ center: [-0.12, 51.5], zoom: 13 }),
+      "cluster", "user", expect.any(Number),
+    );
+  });
+
   it.each(["clusters", "cluster-count-badge", "clusters-casing"])(
     "a tap that lands only on %s expands the cluster",
     (layerId) => {
