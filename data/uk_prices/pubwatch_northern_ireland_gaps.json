@@ -1,12 +1,12 @@
 {
   "source": "PubWatch UK",
   "sourceId": "pubwatch-uk",
-  "readAt": "2026-12-16T12:28:48.112Z",
+  "readAt": "2026-12-17T04:16:32.672Z",
   "counts": {
-    "pagesRead": 6,
-    "pricedPages": 1,
+    "pagesRead": 8,
+    "pricedPages": 2,
     "droppedUnnamed": 0,
-    "rows": 5
+    "rows": 7
   },
   "rows": [
     {
@@ -52,6 +52,26 @@
       "drinkLabel": "Cider",
       "servingSize": "Pint",
       "priceGbp": 5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n2624736218",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/belfast--the-northern-whig--n2624736218",
+      "category": "wine",
+      "drinkLabel": "Lucky Pom Pom Merlot",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 6.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n2624736218",
+      "sourceUrl": "https://pubwatchuk.co.uk/northern-ireland/venue/belfast--the-northern-whig--n2624736218",
+      "category": "wine",
+      "drinkLabel": "Stello Pinot Grigio",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 6.5,
       "observedAt": "2026-12-15"
     }
   ]

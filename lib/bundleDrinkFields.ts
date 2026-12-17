@@ -65,13 +65,16 @@ export function isValidBundleDrinkSubtypeForRow(
   return hit !== null && hit.category === category;
 }
 
-/** The printed name's fields, filed under the subtype the listing states when the name states none. */
+/** Keep specific styles such as rosé, but trust the wine column over a colour guessed from a name. */
 export function listingBundleDrinkFields(
   row: { drinkLabel?: string | null; drinkSubtype?: unknown },
   category: string,
   subtypeCache?: Map<string, string | null>,
 ): { drinkLabel?: string; drinkSubtype?: string } {
   const fields = bundleDrinkFieldsFromPrintedName(row.drinkLabel ?? null, category, subtypeCache);
-  const stated = typeof row.drinkSubtype === "string" && isValidBundleDrinkSubtypeForRow(category, row.drinkSubtype);
-  return fields.drinkLabel && !fields.drinkSubtype && stated ? { ...fields, drinkSubtype: row.drinkSubtype as string } : fields;
+  const stated = row.drinkSubtype;
+  if (!fields.drinkLabel || typeof stated !== "string" || !isValidBundleDrinkSubtypeForRow(category, stated)) return fields;
+  const wineColour = (stated === "wine-red" || stated === "wine-white") &&
+    (fields.drinkSubtype === "wine-red" || fields.drinkSubtype === "wine-white");
+  return !fields.drinkSubtype || wineColour ? { ...fields, drinkSubtype: stated } : fields;
 }

@@ -1,12 +1,12 @@
 {
   "source": "PubWatch UK",
   "sourceId": "pubwatch-uk",
-  "readAt": "2026-12-16T16:12:16.182Z",
+  "readAt": "2026-12-17T04:18:26.673Z",
   "counts": {
-    "pagesRead": 11,
-    "pricedPages": 7,
+    "pagesRead": 24,
+    "pricedPages": 20,
     "droppedUnnamed": 0,
-    "rows": 29
+    "rows": 69
   },
   "rows": [
     {
@@ -268,6 +268,392 @@
       "drinkLabel": "Lager",
       "servingSize": "Pint",
       "priceGbp": 4.4,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n1202111864",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-aberaeron--harbourmaster-hotel--n1202111864",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n1202111864",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-aberaeron--harbourmaster-hotel--n1202111864",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 6.2,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n1202111864",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-aberaeron--harbourmaster-hotel--n1202111864",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 5.8,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n1202111864",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-aberaeron--harbourmaster-hotel--n1202111864",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 6.7,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n1202111864",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-aberaeron--harbourmaster-hotel--n1202111864",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 5.2,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n1202111864",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-aberaeron--harbourmaster-hotel--n1202111864",
+      "category": "wine",
+      "drinkLabel": "Cal y Canto Red (Vino de la Tierra de Castilla, Spain)",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 7.4,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n1202111864",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-aberaeron--harbourmaster-hotel--n1202111864",
+      "category": "wine",
+      "drinkLabel": "Chenin Blanc (Hutton Ridge, South Africa)",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 7.4,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n13669029688",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/cardiff--ty-r-winch--n13669029688",
+      "category": "wine",
+      "drinkLabel": "Bel Canto Pinot Grigio",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 5.35,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n13669029688",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/cardiff--ty-r-winch--n13669029688",
+      "category": "wine",
+      "drinkLabel": "The Old Gum Tree Shiraz",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 5.45,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n1775766474",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-llandudno-junction--queens-head--n1775766474",
+      "category": "wine",
+      "drinkLabel": "Merlot, Ladera Verde, Valle Central, Chile",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 6.3,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n1775766474",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-llandudno-junction--queens-head--n1775766474",
+      "category": "wine",
+      "drinkLabel": "Principato Pinot Grigio, Lombardia, Italy",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 6.3,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n3035147986",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-llandudno--snowdon--n3035147986",
+      "category": "wine",
+      "drinkLabel": "Pacamaya Merlot",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 6.45,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n3035147986",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-llandudno--snowdon--n3035147986",
+      "category": "wine",
+      "drinkLabel": "Principato Pinot Grigio",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 5.85,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n5945051534",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-llandudno-junction--castle-view--n5945051534",
+      "category": "wine",
+      "drinkLabel": "Chenin Blanc, Hutton Ridge, Riebeek Valley",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 4.25,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n5945051534",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-llandudno-junction--castle-view--n5945051534",
+      "category": "wine",
+      "drinkLabel": "Shiraz-Cinsaut, Hutton Ridge, Riebeek Valley",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 4.25,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w116934467",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-abergavenny--the-victoria--w116934467",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 5.95,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w116934467",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-abergavenny--the-victoria--w116934467",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 4.85,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w116934467",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-abergavenny--the-victoria--w116934467",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 4.95,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w116934467",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-abergavenny--the-victoria--w116934467",
+      "category": "wine",
+      "drinkLabel": "I Castelli Pinot Grigio",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 4.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w116934467",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-abergavenny--the-victoria--w116934467",
+      "category": "wine",
+      "drinkLabel": "Lou Magret Grenache Merlot",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 4.4,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1331395699",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-rhostrehwfa--tafarn-y-rhos--w1331395699",
+      "category": "wine",
+      "drinkLabel": "Malbec Bonarda, Molina Grande",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 6.75,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1331395699",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-rhostrehwfa--tafarn-y-rhos--w1331395699",
+      "category": "wine",
+      "drinkLabel": "Pinot Grigio, delle Venezie Paulone",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 6.35,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w167654936",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-conwy--the-erskine-arms--w167654936",
+      "category": "wine",
+      "drinkLabel": "Merlot, Ladera Verde, Valle Central, Chile",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 6.3,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w167654936",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-conwy--the-erskine-arms--w167654936",
+      "category": "wine",
+      "drinkLabel": "Principato Pinot Grigio, Lombardia, Italy",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 6.1,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w260502628",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-llandudno--the-cottage-loaf--w260502628",
+      "category": "wine",
+      "drinkLabel": "Paparuda Pinot Noir, Estate Selection Romania",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w260502628",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-llandudno--the-cottage-loaf--w260502628",
+      "category": "wine",
+      "drinkLabel": "Principato Pinot Grigio, Lombardia, Italy",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w42679715",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-reynoldston--the-king-arthur-hotel--w42679715",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 6,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w42679715",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-reynoldston--the-king-arthur-hotel--w42679715",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 4.95,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w42679715",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-reynoldston--the-king-arthur-hotel--w42679715",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 6.25,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w42679715",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-reynoldston--the-king-arthur-hotel--w42679715",
+      "category": "beer",
+      "drinkLabel": "Stout",
+      "servingSize": "Pint",
+      "priceGbp": 5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w42679715",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-reynoldston--the-king-arthur-hotel--w42679715",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 5.95,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w42679715",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-reynoldston--the-king-arthur-hotel--w42679715",
+      "category": "wine",
+      "drinkLabel": "Villarrica Merlot, Chile",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 4.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w42679715",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-reynoldston--the-king-arthur-hotel--w42679715",
+      "category": "wine",
+      "drinkLabel": "Villarrica Sauvignon Blanc, Chile",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 4.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w446626844",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-llangollen--the-hand-hotel--w446626844",
+      "category": "wine",
+      "drinkLabel": "Chardonnay (The Old Gum Tree)",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 7,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w446626844",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-llangollen--the-hand-hotel--w446626844",
+      "category": "wine",
+      "drinkLabel": "Malbec (Beauté du Sud)",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 7,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w518347526",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-moelfre--kinmel-arms--w518347526",
+      "category": "wine",
+      "drinkLabel": "Chardonnay \"Les Sardines\" Lafage",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 6.1,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w518347526",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-moelfre--kinmel-arms--w518347526",
+      "category": "wine",
+      "drinkLabel": "Shiraz, Odyssey",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 5.8,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w839941597",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-cowbridge--the-penny-farthing--w839941597",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 6.25,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w839941597",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-cowbridge--the-penny-farthing--w839941597",
+      "category": "wine",
+      "drinkLabel": "Loc Picos Merlot",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 6.65,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w839941597",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-cowbridge--the-penny-farthing--w839941597",
+      "category": "wine",
+      "drinkLabel": "Los Picos Sauvignon Blanc",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 6.65,
       "observedAt": "2026-12-15"
     }
   ]

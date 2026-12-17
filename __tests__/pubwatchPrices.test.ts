@@ -275,15 +275,27 @@ describe("addListingSiteRows for PubWatch UK", () => {
     expect(report.droppedUnnamed).toBe(1);
   });
 
-  it("files a wine under the colour PubWatch states when its name states none", () => {
+  it("uses the listed wine colour over name guesses and keeps explicit wine styles", () => {
     const wine = (drinkLabel: string, drinkSubtype: string) => ({
       venueId: "venue-uk-n9", sourceUrl: "https://pubwatchuk.co.uk/london/venue/london--the-pub--n9",
       category: "wine", drinkLabel, drinkSubtype, servingSize: "125ml", priceGbp: 6.75, observedAt: "2026-10-19",
     });
-    const { pushed } = run([wine("Ruelas", "wine-red"), wine("Picpoul de Pinet Rosé", "wine-white"), wine("House", "beer-lager")]);
+    const { pushed } = run([
+      wine("Ruelas", "wine-red"),
+      wine("Red Rock Verdelho", "wine-white"),
+      wine("The White Hart House Red", "wine-red"),
+      wine("Alegro Rioja Blanco", "wine-white"),
+      wine("Picpoul de Pinet Rosé", "wine-white"),
+      wine("Prosecco", "wine-white"),
+      wine("House", "beer-lager"),
+    ]);
     expect(pushed.map((row) => [row.drinkLabel, row.drinkSubtype])).toEqual([
       ["Ruelas", "wine-red"],
+      ["Red Rock Verdelho", "wine-white"],
+      ["The White Hart House Red", "wine-red"],
+      ["Alegro Rioja Blanco", "wine-white"],
       ["Picpoul de Pinet Rosé", "wine-rose"],
+      ["Prosecco", "wine-sparkling"],
       ["House", undefined],
     ]);
   });
