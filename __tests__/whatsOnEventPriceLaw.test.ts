@@ -29,7 +29,7 @@ vi.mock("@/components/map/useWhatsOnTonight", () => ({
 vi.mock("@/components/out/useOutListings", () => ({
   useOutListings: () => ({ body: null, failed: false, pending: false, retry: () => {} }),
 }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }), useSearchParams: () => new URLSearchParams() }));
 vi.mock("@/app/tonight/TonightConditionsStrip", () => ({ default: () => null }));
 vi.mock("@/components/desktop/AreaNewsRail", () => ({ default: () => null }));
 vi.mock("@/components/discovery/DealsTonightLane", () => ({ default: () => null }));

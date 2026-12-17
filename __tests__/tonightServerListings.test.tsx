@@ -89,12 +89,14 @@ describe("Tonight's server listing composition", () => {
   it("opens Offers on the first tap before JavaScript loads and keeps the destination", () => {
     const renderedAt = Date.parse("2026-12-20T12:30Z");
     const page = (offers: boolean) => {
+      const initial = window.location.href;
+      window.history.replaceState(null, "", offers ? "/tonight?view=offers" : "/tonight");
       const host = document.createElement("div");
       host.innerHTML = renderToStaticMarkup(createElement(TonightClient, {
         initialListings: { whatsOn, out, renderedAt },
-        initialOffers: offers,
         city: "glasgow",
       }));
+      window.history.replaceState(null, "", initial);
       return host;
     };
     const home = page(false);
@@ -119,7 +121,6 @@ describe("Tonight's server listing composition", () => {
       window.history.replaceState(null, "", "/tonight?view=offers&" + query);
       const host = document.createElement("div");
       host.innerHTML = renderToStaticMarkup(createElement(TonightClient, {
-        initialOffers: true,
         initialListings: { whatsOn, out, renderedAt: Date.parse("2026-12-17T12:30Z") },
       }));
       return host.querySelector(".pubOffers")!;
