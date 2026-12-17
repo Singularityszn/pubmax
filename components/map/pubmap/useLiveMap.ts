@@ -25,6 +25,18 @@ export function useLiveMap(entry: MapEntry) {
   // overlay reads. A pan, failure or the original ceiling ends the hold.
   const waiting = deferApp && !changedView && !session.venueIndexFailed &&
     (!controlsSettled || !panelSettled);
+  const map = session.liveMap;
+  useEffect(() => {
+    if (!waiting || !map) return;
+    // Tapping a pin interrupts the arrival turn and starts a selection flight.
+    // Only a reader-driven move needs the next area before the panel opens.
+    const move = (event: { originalEvent?: unknown }) => {
+      if (event.originalEvent) setChangedView(true);
+    };
+    map.on("movestart", move);
+    return () => { map.off("movestart", move); };
+  }, [map, waiting]);
+
   const viewport = useMapViewportData(cityId, session, filters, waiting);
   const pins = useLiveMapPins(cityId, zonePintIndex, session, filters, viewport);
   useEffect(() => {
@@ -34,7 +46,7 @@ export function useLiveMap(entry: MapEntry) {
     void panel.then(release, release);
   }, [session.pinsRevealed, panelSettled]);
 
-  return { cityId, session, filters, viewport, pins, independent, deferApp, setControlsSettled, setChangedView };
+  return { cityId, session, filters, viewport, pins, independent, deferApp, setControlsSettled };
 }
 
 export type LiveMapModel = ReturnType<typeof useLiveMap>;
