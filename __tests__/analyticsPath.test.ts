@@ -29,7 +29,13 @@ describe("analytics referrer boundary", () => {
     expect(analyticsReferrerFromUrl(referrer, "https://pubmaxxing.com/map")).toBe(expected);
   });
 
+  it("groups station visits without disclosing the station or widening product events", () => {
+    expect(analyticsPageviewSurfaceFromPath("/stations?from=private")).toBe("/stations");
+    expect(analyticsSurfaceFromPath("/stations/southwark")).toBeNull();
+  });
+
   it.each([
+    ["/stations/southwark", "/stations/[slug]"],
     ["/pubs/venue-lds-102of38", "/pubs/[id]"],
     ["/drink/guinness", "/drink/[slug]"],
     ["/area/soho", "/area/[slug]"],
