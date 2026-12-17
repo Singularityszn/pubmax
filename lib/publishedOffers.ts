@@ -1,9 +1,9 @@
 import { decemberLondonOffers } from "@/lib/decemberLondonOffers";
-import { decemberOffers } from "@/lib/decemberOffers";
+import { decemberOffers, holidays } from "@/lib/decemberOffers";
 import type { PubOffer } from "@/lib/operatorOffers";
 
 // Operator schedules. Never include these amounts in ordinary prices or area estimates.
-export const publishedOffers: PubOffer[] = [
+const schedules: PubOffer[] = [
   {
     venueId: "venue-uk-w863500628",
     name: "The Three Compasses",
@@ -795,3 +795,9 @@ export const publishedOffers: PubOffer[] = [
   ...decemberOffers,
   ...decemberLondonOffers,
 ];
+
+// A regular weekday is not evidence of festive service. Keep any dated hours the pub supplied.
+export const publishedOffers: PubOffer[] = schedules.map((pub) => ({
+  ...pub,
+  exceptions: { ...holidays, ...pub.exceptions },
+}));
