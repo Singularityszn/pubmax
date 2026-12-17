@@ -1,5 +1,6 @@
 import "server-only";
 
+import guinndex from "@/data/uk_prices/guinndex_gaps.json";
 import owners from "@/data/uk_prices/curated_listing_owners.json";
 import exchange from "@/data/uk_prices/pubexchange_gaps.json";
 import east from "@/data/uk_prices/pubwatch_east_of_england_gaps.json";
@@ -12,6 +13,7 @@ import wales from "@/data/uk_prices/pubwatch_wales_gaps.json";
 import revisits from "@/data/uk_prices/pubwatch_revisits.json";
 import { listingBundleDrinkFields } from "@/lib/bundleDrinkFields";
 import { drinkSelectionKey } from "@/lib/drinkPriceUpdates";
+import { GUINNDEX_DRINK_LABEL, GUINNDEX_PUBLISHER, GUINNDEX_SERVING, GUINNDEX_SOURCE_ID } from "@/lib/harvest/guinndex";
 import { harvestSource, isHarvestableDrinkUpdateUrl } from "@/lib/harvest/sourcePolicy";
 import { observationOrderOf } from "@/lib/priceObservationDate";
 import { isValidObservedAt } from "@/lib/priceUpdateRowShape";
@@ -28,8 +30,27 @@ const watchPacks = [revisits, london, east, northMidlands, scotland, southEast, 
 const watchRefs = new Map(Object.entries(owners["pubwatch-uk"]));
 const exchangePages = new Map(Object.entries(owners["pubexchange-uk"]));
 
+// Only these individually reviewed pub pages can supply a Guinness menu entry.
+// A match in the nationwide pack alone does not establish menu ownership.
+const reviewedGuinness = new Map(guinndex.rows.map((fact) => [fact.venueId, fact]));
+
+function reviewedGuinnessPint(row: UkPriceBundleRow): boolean {
+  const fact = reviewedGuinness.get(row.venueId);
+  const source = harvestSource(GUINNDEX_SOURCE_ID);
+  if (!fact || !source?.access.allowed || guinndex.sourceId !== source.id ||
+      !row.sourceUrl || !isHarvestableDrinkUpdateUrl(row.sourceUrl)) return false;
+  const url = new URL(row.sourceUrl);
+  return url.origin === new URL(source.url).origin && /^\/pub\/[a-z0-9-]+$/.test(url.pathname) && !url.hash && !url.search &&
+    fact.sourceUrl === row.sourceUrl && fact.priceGbp === row.priceGbp && fact.observedAt === row.observedAt &&
+    isValidObservedAt(row.observedAt, Date.parse(guinndex.readAt)) &&
+    row.category === "beer" && row.drinkLabel === GUINNDEX_DRINK_LABEL && fact.drinkLabel === row.drinkLabel &&
+    row.servingSize === GUINNDEX_SERVING && fact.servingSize === row.servingSize &&
+    listingBundleDrinkFields(fact, "beer").drinkSubtype === row.drinkSubtype;
+}
+
 function reviewedListing(venueId: string, row: UkPriceBundleRow): boolean {
   if (row.venueId !== venueId || row.lane !== "listing-site" || row.standing !== "listed") return false;
+  if (row.publisher === GUINNDEX_PUBLISHER) return reviewedGuinnessPint(row);
   const ref = watchRefs.get(venueId);
   const packs = ref ? watchPacks : [exchange];
   const source = harvestSource(ref ? "pubwatch-uk" : "pubexchange-uk");
@@ -61,7 +82,7 @@ export async function curatedVenuePriceUpdatesFor(venue: VenueMenuVenue) {
   const updates = await venuePriceUpdatesFor(keys);
   if (!updates || !keys[0]) return updates;
   const rowKeys: readonly string[] = (reviewedKeys as Record<string, string[]>)[venue.id] ?? [];
-  const reviewed = watchRefs.has(venue.id) || exchangePages.has(venue.id);
+  const reviewed = watchRefs.has(venue.id) || exchangePages.has(venue.id) || reviewedGuinness.has(venue.id);
   if (!rowKeys.length && !reviewed) return updates;
   const bundle = await ukPriceBundleRowsByVenue();
   if (bundle.status === "unavailable") return null;
@@ -83,6 +104,8 @@ export async function curatedVenuePriceUpdatesFor(venue: VenueMenuVenue) {
   for (const update of namedBundleMenuUpdates(listings)) {
     const key = drinkSelectionKey(venue.id, update.drinkName, update.category, update.servingSize);
     const prior = occupied.get(key);
+    // A page read does not establish a newer observation than an existing quote.
+    if (prior !== undefined && update.source.label === GUINNDEX_PUBLISHER && reviewedGuinness.get(venue.id)?.dateBasis === "read") continue;
     if (prior !== undefined && observationOrderOf(update.observedAt) <= prior) continue;
     occupied.set(key, Infinity);
     updates.drink.push({ ...update, source: { ...update.source, licence: "Published listing price facts" } });

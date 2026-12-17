@@ -43,6 +43,7 @@ const reviewed: Readonly<Record<string, readonly string[]>> = {
   "Upminster Bridge": ["venue-uk-w406074332", "venue-uk-n269203844"],
   "Watford High Street": ["venue-uk-w1019811174", "venue-uk-n1586998347", "venue-uk-n270603553", "venue-uk-w626872287"],
   "West Drayton": ["venue-uk-w900831933"],
+  "West Harrow": ["venue-uk-n896383686"],
 };
 
 export async function stationBasePints(station: Station) {
