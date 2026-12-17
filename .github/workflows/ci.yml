@@ -88,7 +88,7 @@ jobs:
       # CHANGE SCOPE (docs/CI_RUNBOOK.md, "What a pull request runs"). A pull
       # request is checked out as its merge commit, whose first parent is the
       # base, so one diff names every file the merge would change. Only every
-      # changed file being docs (docs/**, *.md) or data (data/**/*.json,
+      # changed file being docs (docs/**, *.md) or data (data/**/*.json(l),
       # public/data/**) makes it "docs" or "data"; anything else, an empty diff
       # and every event other than a pull request is "code" and runs in full.
       # The job always runs and reports, so a required check never waits on a
@@ -104,7 +104,7 @@ jobs:
             scope="$(git diff --no-renames --name-only HEAD^1 HEAD | awk '
               NF == 0 { next }
               /^docs\// || /\.md$/ { docs++; next }
-              /^data\/.*\.json$/ || /^public\/data\// { data++; next }
+              /^data\/.*\.jsonl?$/ || /^public\/data\// { data++; next }
               { code++ }
               END { if (code || !(docs + data)) print "code"; else if (data) print "data"; else print "docs" }')"
           fi
@@ -215,7 +215,7 @@ jobs:
       # CHANGE SCOPE (docs/CI_RUNBOOK.md, "What a pull request runs"). A pull
       # request is checked out as its merge commit, whose first parent is the
       # base, so one diff names every file the merge would change. Only every
-      # changed file being docs (docs/**, *.md) or data (data/**/*.json,
+      # changed file being docs (docs/**, *.md) or data (data/**/*.json(l),
       # public/data/**) makes it "docs" or "data"; anything else, an empty diff
       # and every event other than a pull request is "code" and runs in full.
       # The job always runs and reports, so a required check never waits on a
@@ -231,7 +231,7 @@ jobs:
             scope="$(git diff --no-renames --name-only HEAD^1 HEAD | awk '
               NF == 0 { next }
               /^docs\// || /\.md$/ { docs++; next }
-              /^data\/.*\.json$/ || /^public\/data\// { data++; next }
+              /^data\/.*\.jsonl?$/ || /^public\/data\// { data++; next }
               { code++ }
               END { if (code || !(docs + data)) print "code"; else if (data) print "data"; else print "docs" }')"
           fi
@@ -372,7 +372,7 @@ jobs:
       # CHANGE SCOPE (docs/CI_RUNBOOK.md, "What a pull request runs"). A pull
       # request is checked out as its merge commit, whose first parent is the
       # base, so one diff names every file the merge would change. Only every
-      # changed file being docs (docs/**, *.md) or data (data/**/*.json,
+      # changed file being docs (docs/**, *.md) or data (data/**/*.json(l),
       # public/data/**) makes it "docs" or "data"; anything else, an empty diff
       # and every event other than a pull request is "code" and runs in full.
       # The job always runs and reports, so a required check never waits on a
@@ -388,7 +388,7 @@ jobs:
             scope="$(git diff --no-renames --name-only HEAD^1 HEAD | awk '
               NF == 0 { next }
               /^docs\// || /\.md$/ { docs++; next }
-              /^data\/.*\.json$/ || /^public\/data\// { data++; next }
+              /^data\/.*\.jsonl?$/ || /^public\/data\// { data++; next }
               { code++ }
               END { if (code || !(docs + data)) print "code"; else if (data) print "data"; else print "docs" }')"
           fi
@@ -496,7 +496,7 @@ jobs:
       # CHANGE SCOPE (docs/CI_RUNBOOK.md, "What a pull request runs"). A pull
       # request is checked out as its merge commit, whose first parent is the
       # base, so one diff names every file the merge would change. Only every
-      # changed file being docs (docs/**, *.md) or data (data/**/*.json,
+      # changed file being docs (docs/**, *.md) or data (data/**/*.json(l),
       # public/data/**) makes it "docs" or "data"; anything else, an empty diff
       # and every event other than a pull request is "code" and runs in full.
       # The job always runs and reports, so a required check never waits on a
@@ -512,7 +512,7 @@ jobs:
             scope="$(git diff --no-renames --name-only HEAD^1 HEAD | awk '
               NF == 0 { next }
               /^docs\// || /\.md$/ { docs++; next }
-              /^data\/.*\.json$/ || /^public\/data\// { data++; next }
+              /^data\/.*\.jsonl?$/ || /^public\/data\// { data++; next }
               { code++ }
               END { if (code || !(docs + data)) print "code"; else if (data) print "data"; else print "docs" }')"
           fi
@@ -569,7 +569,7 @@ jobs:
       # CHANGE SCOPE (docs/CI_RUNBOOK.md, "What a pull request runs"). A pull
       # request is checked out as its merge commit, whose first parent is the
       # base, so one diff names every file the merge would change. Only every
-      # changed file being docs (docs/**, *.md) or data (data/**/*.json,
+      # changed file being docs (docs/**, *.md) or data (data/**/*.json(l),
       # public/data/**) makes it "docs" or "data"; anything else, an empty diff
       # and every event other than a pull request is "code" and runs in full.
       # The job always runs and reports, so a required check never waits on a
@@ -585,7 +585,7 @@ jobs:
             scope="$(git diff --no-renames --name-only HEAD^1 HEAD | awk '
               NF == 0 { next }
               /^docs\// || /\.md$/ { docs++; next }
-              /^data\/.*\.json$/ || /^public\/data\// { data++; next }
+              /^data\/.*\.jsonl?$/ || /^public\/data\// { data++; next }
               { code++ }
               END { if (code || !(docs + data)) print "code"; else if (data) print "data"; else print "docs" }')"
           fi
@@ -790,7 +790,7 @@ jobs:
       # CHANGE SCOPE (docs/CI_RUNBOOK.md, "What a pull request runs"). A pull
       # request is checked out as its merge commit, whose first parent is the
       # base, so one diff names every file the merge would change. Only every
-      # changed file being docs (docs/**, *.md) or data (data/**/*.json,
+      # changed file being docs (docs/**, *.md) or data (data/**/*.json(l),
       # public/data/**) makes it "docs" or "data"; anything else, an empty diff
       # and every event other than a pull request is "code" and runs in full.
       # The job always runs and reports, so a required check never waits on a
@@ -807,7 +807,7 @@ jobs:
             scope="$(git diff --no-renames --name-only HEAD^1 HEAD | awk '
               NF == 0 { next }
               /^docs\// || /\.md$/ { docs++; next }
-              /^data\/.*\.json$/ || /^public\/data\// { data++; next }
+              /^data\/.*\.jsonl?$/ || /^public\/data\// { data++; next }
               { code++ }
               END { if (code || !(docs + data)) print "code"; else if (data) print "data"; else print "docs" }')"
           fi
@@ -1225,7 +1225,7 @@ jobs:
       # CHANGE SCOPE (docs/CI_RUNBOOK.md, "What a pull request runs"). A pull
       # request is checked out as its merge commit, whose first parent is the
       # base, so one diff names every file the merge would change. Only every
-      # changed file being docs (docs/**, *.md) or data (data/**/*.json,
+      # changed file being docs (docs/**, *.md) or data (data/**/*.json(l),
       # public/data/**) makes it "docs" or "data"; anything else, an empty diff
       # and every event other than a pull request is "code" and runs in full.
       # The job always runs and reports, so a required check never waits on a
@@ -1242,7 +1242,7 @@ jobs:
             scope="$(git diff --no-renames --name-only HEAD^1 HEAD | awk '
               NF == 0 { next }
               /^docs\// || /\.md$/ { docs++; next }
-              /^data\/.*\.json$/ || /^public\/data\// { data++; next }
+              /^data\/.*\.jsonl?$/ || /^public\/data\// { data++; next }
               { code++ }
               END { if (code || !(docs + data)) print "code"; else if (data) print "data"; else print "docs" }')"
           fi
