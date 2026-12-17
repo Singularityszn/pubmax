@@ -702,8 +702,8 @@ jobs:
         if: steps.area.outputs.run == 'true'
         uses: ./.github/actions/pubmax-playwright-port
 
-      # One worker. Four killed the single production server on this rig, and
-      # on 3-4 Oct 2026 this cap is what passed once the machine was quiet.
+      # Two workers share the one production server on the 4 vCPU runner.
+      # Four workers killed that server, so do not raise this cap.
       - name: Run law-pinning journeys
         if: steps.area.outputs.run == 'true'
         env:
@@ -736,7 +736,7 @@ jobs:
           e2e/one-good-night-recovery.spec.ts
           e2e/log-intent-doors.spec.ts
           --project=chromium
-          --workers=1
+          --workers=2
 
       # A skipped browser test is a lane nobody proved, so the law pins are held
       # to zero UNARGUED skips. scripts/assert-no-conditional-e2e-skips.mjs
