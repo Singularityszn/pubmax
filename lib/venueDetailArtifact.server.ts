@@ -296,9 +296,16 @@ export async function readVenueDetailBase(
   id: string,
   slimVenue: SlimVenue,
 ): Promise<{ venue: Venue; priceDatasetDigest?: string } | null> {
+  // A direct map link can open the detail before its map cell arrives. Use
+  // the same fare zone as the pin so its arrival cannot change the estimate.
+  const withPinZone = (venue: Venue): Venue =>
+    venue.zone === undefined && slimVenue.zone !== undefined
+      ? { ...venue, zone: slimVenue.zone }
+      : venue;
   const artifactResult = await readVenueFromArtifact(id);
   if (artifactResult.status === "found") {
-    const { venue, priceDatasetDigest } = artifactResult;
+    const { priceDatasetDigest } = artifactResult;
+    const venue = withPinZone(artifactResult.venue);
     return priceDatasetDigest ? { venue, priceDatasetDigest } : { venue };
   }
   if (
@@ -307,7 +314,7 @@ export async function readVenueDetailBase(
     process.env.NODE_ENV !== "production"
   ) {
     const venue = (await getFallbackIndex()).get(id);
-    if (venue) return { venue };
+    if (venue) return { venue: withPinZone(venue) };
   }
   return cityIdFromVenueId(id) ? { venue: slimVenueToPin(slimVenue) } : null;
 }
