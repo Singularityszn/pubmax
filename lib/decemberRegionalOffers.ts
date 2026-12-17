@@ -278,4 +278,28 @@ export const decemberRegionalOffers: PubOffer[] = [
     dayDeals: [{ days: [1, 2, 3, 4] }],
     exceptions: holidays,
   },
+  {
+    venueId: "venue-uk-w73045981",
+    name: "The Montpelier",
+    address: "43 Choumert Road, London SE15 4AR",
+    area: "Peckham",
+    town: "London",
+    lat: 51.4676094,
+    lng: -0.0702911,
+    checkedAt: "2026-12-17T11:33:54.101Z",
+    source: "https://themontpelier.net/drinks/",
+    title: "2-for-1 Negronis",
+    terms: "Every Thursday from 5pm to 8pm. Under-18s can stay until 7.30pm.",
+    windows: [
+      { days: [4], start: "17:00", end: "20:00" },
+      {
+        days: [1, 2, 3, 4, 5],
+        start: "12:00",
+        end: "17:00",
+        title: "£5 unlimited tea and coffee",
+        terms: "Available on weekdays from noon to 5pm.",
+      },
+    ],
+    exceptions: holidays,
+  },
 ];
