@@ -13,8 +13,8 @@
       "sampleSize": 67
     },
     "bristol": {
-      "cheapMaxGbp": 5.55,
-      "averageMaxGbp": 6.5,
+      "cheapMaxGbp": 5.5,
+      "averageMaxGbp": 6.45,
       "sampleSize": 55
     },
     "cambridge": {
@@ -38,7 +38,7 @@
       "sampleSize": 64
     },
     "london": {
-      "cheapMaxGbp": 5.7,
+      "cheapMaxGbp": 5.65,
       "averageMaxGbp": 6.5,
       "sampleSize": 1227
     },
@@ -48,7 +48,7 @@
       "sampleSize": 86
     },
     "oxford": {
-      "cheapMaxGbp": 5.4,
+      "cheapMaxGbp": 5.5,
       "averageMaxGbp": 6.5,
       "sampleSize": 32
     }

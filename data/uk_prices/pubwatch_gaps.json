@@ -1,12 +1,12 @@
 {
   "source": "PubWatch UK",
   "sourceId": "pubwatch-uk",
-  "readAt": "2026-12-17T04:17:20.368Z",
+  "readAt": "2026-12-17T05:49:59.335Z",
   "counts": {
-    "pagesRead": 437,
-    "pricedPages": 108,
+    "pagesRead": 457,
+    "pricedPages": 121,
     "droppedUnnamed": 0,
-    "rows": 317
+    "rows": 346
   },
   "rows": [
     {
@@ -3051,6 +3051,293 @@
       "drinkSubtype": "wine-white",
       "servingSize": "175ml",
       "priceGbp": 7.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n12309766057",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--tattoo-bar--n12309766057",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 6.8,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n12309766057",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--tattoo-bar--n12309766057",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 6.8,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n12309766057",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--tattoo-bar--n12309766057",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 6.8,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n12309766057",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--tattoo-bar--n12309766057",
+      "category": "wine",
+      "drinkLabel": "Finca de Oro Rioja",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 7.7,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n12309766057",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--tattoo-bar--n12309766057",
+      "category": "wine",
+      "drinkLabel": "Invenio Colombard Chardonnay",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 8,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n1973954225",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-open-page--n1973954225",
+      "category": "wine",
+      "drinkLabel": "I'talja Bianco, Veneto, Italy 2024",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 7.55,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n1973954225",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-open-page--n1973954225",
+      "category": "wine",
+      "drinkLabel": "Les Bêtes Rousses, Pays d'Oc, France 2023",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 7.55,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n252418892",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/rural-london--carpenters-arms--n252418892",
+      "category": "wine",
+      "drinkLabel": "Bonfaro Tinto DFJ Vinhos 2022/23 (Portugal)",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 7.2,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n252418892",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/rural-london--carpenters-arms--n252418892",
+      "category": "wine",
+      "drinkLabel": "El Zafiro Blanco 2022 (Extremadura, Spain)",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 6.9,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n271949863",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-adam-eve--n271949863",
+      "category": "wine",
+      "drinkLabel": "Angelo Catarratto (Sicily)",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 7.25,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n271949863",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-adam-eve--n271949863",
+      "category": "wine",
+      "drinkLabel": "Roccalanna Negroamaro (Italy)",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 7.25,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n273533110",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-brunel--n273533110",
+      "category": "wine",
+      "drinkLabel": "Durbanville Hills Chenin Blanc",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 5.8,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n273533110",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-brunel--n273533110",
+      "category": "wine",
+      "drinkLabel": "Durbanville Hills Merlot",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 5.8,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1019982948",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-telegraph-at-the-earl-of-derby--w1019982948",
+      "category": "wine",
+      "drinkLabel": "Malbec, Here & There, South Africa",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 5.9,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1019982948",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-telegraph-at-the-earl-of-derby--w1019982948",
+      "category": "wine",
+      "drinkLabel": "Picpoul Roussanne, Languedoc, France",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 5.9,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w107035580",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-lemon-tree--w107035580",
+      "category": "wine",
+      "drinkLabel": "Anciens Temps Blanc (Vin de France)",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 5.9,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w107035580",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-lemon-tree--w107035580",
+      "category": "wine",
+      "drinkLabel": "Sangiovese IGT Rubicone",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 5.9,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w365268265",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--ye-olde-red-lion--w365268265",
+      "category": "wine",
+      "drinkLabel": "Dry White - Marcel Hubert, FR",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 6.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w365268265",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--ye-olde-red-lion--w365268265",
+      "category": "wine",
+      "drinkLabel": "Rich & Fruity Red - Marcel Hubert, FR",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 6.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w371579475",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/rural-london--plough--w371579475",
+      "category": "wine",
+      "drinkLabel": "Montepulciano d'Abruzzo San Antini (Abruzzo, Italy)",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 4.9,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w371579475",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/rural-london--plough--w371579475",
+      "category": "wine",
+      "drinkLabel": "Pinot Grigio Ca' Luca (Veneto, Italy)",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "priceGbp": 4.9,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w554355793",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/rural-london--the-royal-oak--w554355793",
+      "category": "wine",
+      "drinkLabel": "Le Sanglier Blanc (France, fresh and light)",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 5.25,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w554355793",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/rural-london--the-royal-oak--w554355793",
+      "category": "wine",
+      "drinkLabel": "Le Sanglier Rouge (France, fruity and fresh)",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 5.25,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w93710844",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--dean-swift--w93710844",
+      "category": "wine",
+      "drinkLabel": "Merlot (Vinas Aymara, Chile)",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 7.2,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w93710844",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--dean-swift--w93710844",
+      "category": "wine",
+      "drinkLabel": "Sauvignon Blanc (Vinas Aymara, Chile)",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 7.2,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w961153760",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-stonhouse--w961153760",
+      "category": "wine",
+      "drinkLabel": "El Ninot de Paper Blanco, DO Valencia",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 6.4,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w961153760",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-stonhouse--w961153760",
+      "category": "wine",
+      "drinkLabel": "El Ninot de Paper Tinto, DO Valencia",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 6.4,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w99929008",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-gladstone-arms--w99929008",
+      "category": "wine",
+      "drinkLabel": "Le Pionnier Blanc (Comte Tolosan, France)",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 7.25,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w99929008",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-gladstone-arms--w99929008",
+      "category": "wine",
+      "drinkLabel": "Sangiovese Allegri (Rubicone, Italy)",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 7.25,
       "observedAt": "2026-12-15"
     }
   ]
