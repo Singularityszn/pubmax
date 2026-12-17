@@ -103,7 +103,12 @@ for (const selection of ["typed search", "venue suggestion", "base pub suggestio
     }), { timeout: 30_000 }).toBeLessThan(-0.2);
     await page.getByRole("button", { name: "Clear search", exact: true }).click();
     await page.getByRole("button", { name: /^Map area:/ }).click();
-    await context.setGeolocation({ latitude: 51.5074, longitude: -0.1278, accuracy: 10 });
+    // The base group searches the current map cells. Chelsea shares a cell
+    // with the Ram, even after Near me has finished replacing the old cells.
+    const location = base
+      ? { latitude: 51.489, longitude: -0.163 }
+      : { latitude: 51.5074, longitude: -0.1278 };
+    await context.setGeolocation({ ...location, accuracy: 10 });
     // A granted permission can start the banner's read immediately.
     // Supply coordinates first so that read never starts without a position.
     await context.grantPermissions(["geolocation"]);
@@ -113,13 +118,13 @@ for (const selection of ["typed search", "venue suggestion", "base pub suggestio
       await expect(page.getByRole("button", { name: "Map area: Near me. Change city", exact: true }))
         .toBeVisible({ timeout: 2_000 });
     }).toPass({ timeout: 30_000 });
-    await expect.poll(async () => page.evaluate(() => {
+    await expect.poll(async () => page.evaluate((longitude) => {
       const camera = (window as Window & {
         __pubmaxMapCamera?: { read(): { center: number[]; zoom: number; moving: boolean; settling: boolean } };
       }).__pubmaxMapCamera?.read();
       return Boolean(camera && !camera.moving && !camera.settling &&
-        Math.abs(camera.center[0]! - (-0.1278)) < 0.001 && camera.zoom >= 13.5);
-    })).toBe(true);
+        Math.abs(camera.center[0]! - longitude) < 0.001 && camera.zoom >= 13.5);
+    }, location.longitude)).toBe(true);
 
     const search = page.getByRole("combobox", { name: "Search pubs", exact: true });
     await search.fill(query);
@@ -142,7 +147,7 @@ for (const selection of ["typed search", "venue suggestion", "base pub suggestio
       expect(selectedId).not.toBeNull();
     }
 
-    // Both areas' matches are west of the reader's Trafalgar Square fix.
+    // Both areas are west of the reader's location.
     await expect.poll(async () => page.evaluate(() => {
       const camera = (window as Window & {
         __pubmaxMapCamera?: { read(): { center: number[]; zoom: number; moving: boolean; settling: boolean } };

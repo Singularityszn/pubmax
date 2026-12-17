@@ -93,7 +93,7 @@ test.describe("map / venue sheet tabs", () => {
     const asahi = menu.locator(".drinkRow").filter({ hasText: /Asahi/i }).filter({ hasText: "£7.25" });
     await expect(asahi.first()).toBeVisible();
     await expect(menu).not.toContainText("Pint Prices");
-    await expect(menu.locator(".drinkMenuFootnote")).not.toContainText(
+    await expect(menu).not.toContainText(
       "Every drink carries its source",
     );
   });
