@@ -220,6 +220,7 @@ export default function PubsGallery({
                   {menuUrl ? (
                     <a
                       className="pubsMenuLink"
+                      data-pub-action="menu"
                       href={menuUrl}
                       target="_blank"
                       rel="noopener noreferrer"

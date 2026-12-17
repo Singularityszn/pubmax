@@ -294,7 +294,7 @@ the previous seven complete UTC days. Split them by the first recorded page
 template and its referring origin. A tie for the first pageview drops the day.
 The query filters production schema 3 at every step and excludes flagged bots.
 
-1. Count a first pageview from a listed search or answer engine to a public discovery page.
+1. Count a first pageview to a public discovery page from a listed engine or the separate ChatGPT campaign group.
 2. Count a pub route view, including a direct landing, or a later `venue_sheet_opened`.
 3. Require a later `plan_created` on the same day.
 4. Require a later `plan_invite_sent` through `native`, `whatsapp` or `x`. Divide these visitor-days by step 1.
@@ -304,6 +304,20 @@ and referral campaign media. Untagged paid clicks can still enter. Blocked SDKs,
 missing origins and unlisted engines leave gaps. Pub routes include closure notices
 and failed lookups. The daily estimate cannot prove
 that the same person or Plan reached both steps. A share action cannot prove delivery.
+
+The [search action report](https://eu.posthog.com/project/219466/insights/geTxi8yK)
+and tile 8 count Ecosia as search. A recognised referrer takes precedence.
+Only a missing, empty or direct referrer with an exact `chatgpt.com` campaign
+source qualifies for `ChatGPT tag only`. The same medium filter applies.
+Keep this group separate from answer engine referrals.
+
+The [saved action query](search-actions.sql) uses the PostHog `{filters}`
+placeholder with the last seven days and the project test account filter.
+It excludes today. For each entry template and source, divide visitor-days with
+a guide pub, menu, directions or Plan tap or a venue acceptance by arrivals.
+The 60-second column counts the subset with a first such action within
+60 seconds of landing. A booking click counts separately and cannot confirm
+a reservation. Check that each emitter is live before interpreting zeros.
 
 Measure answer citations separately. Generate a blank sheet with
 `npm run --silent report:answer-citations -- --template`. Use `--help` for the

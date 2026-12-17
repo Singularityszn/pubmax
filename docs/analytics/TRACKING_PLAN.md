@@ -87,8 +87,11 @@ Four facts that decide how every query below is written.
 
 Station directory and station guide pageviews use `/stations` and
 `/stations/[slug]`. The `guide_pub_clicked` event counts a tap on a pub page
-link or a map link that selects a venue. It carries no properties. A general
-map link, an arrival on a pub page and an automatic sheet open do not count.
+link or a map link that selects a venue. Borough, station, occasion, area,
+drink, landmark and historic guides and the pub directory use this event.
+It carries no properties. Map browsing, price logging, pub page arrivals
+and automatic sheet opens do not count. Directory menu links use
+`pub_menu_clicked` separately.
 
 The acquisition funnel has these live emitters: map open is `$pageview` on
 `/map` from `PosthogPageviews`, pub open is `venue_sheet_opened` from
