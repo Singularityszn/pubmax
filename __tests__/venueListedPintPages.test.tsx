@@ -29,6 +29,7 @@ import LedgerPage from "@/app/pubs/[id]/page";
 import PubPage, { generateMetadata as pubMetadata } from "@/app/pubs/[id]/page";
 import InvitePage, { generateMetadata as inviteMetadata } from "@/app/invite/[token]/page";
 import { lookupVenueDetail } from "@/lib/venueDetailIndex";
+import * as bundle from "@/lib/ukPriceBundle.server";
 import * as venueDetails from "@/lib/venueDetailIndex";
 import { venueListedPint } from "@/lib/venueListedPint";
 import { bundledReadDay } from "@/__tests__/helpers/pintDatasetClock";
@@ -41,6 +42,33 @@ describe("pint receipts on venue pages", () => {
     expect(root.textContent).toContain("£4.19");
     expect(root.textContent).toContain("£2.90");
     expect(root.querySelector(".pubPage__answer")?.textContent).not.toContain("Cheapest pint");
+  });
+  it("shows a pint once across serving labels and keeps other sizes and prices", async () => {
+    const id = "venue-9x822c";
+    const drink = {
+      venueId: id, name: "Bunch of Grapes", category: "beer", drinkLabel: "Asahi", priceGbp: 8.2,
+      lane: "site-harvest", standing: "listed", publisher: "bunchofgrapesborough.co.uk",
+      sourceUrl: "https://www.bunchofgrapesborough.co.uk/foodanddrink",
+      observedAt: "2026-12-05T17:40:00.000Z", basis: null, sampleSize: null,
+    } as const;
+    const read = vi.spyOn(bundle, "ukPriceBundleRowsFor").mockResolvedValue({
+      status: "ready",
+      rows: [
+        { ...drink, servingSize: "Pint" },
+        { ...drink, observedAt: "2026-10-17T14:09:04.148Z" },
+        { ...drink, servingSize: "pint" },
+        { ...drink, servingSize: "330ml" },
+        { ...drink, servingSize: "Pint", priceGbp: 8.1 },
+      ],
+    });
+    try {
+      const root = document.createElement("div");
+      root.innerHTML = renderToStaticMarkup(await PubPage({ params: Promise.resolve({ id }) }));
+      const rows = Array.from(root.querySelectorAll(".pubPage__pints li"), (item) => item.textContent);
+      expect(rows).toEqual(["AsahiPint£8.20", "Asahi330ml£8.20", "AsahiPint£8.10"]);
+    } finally {
+      read.mockRestore();
+    }
   });
   it("shows The Lexington’s unrecorded Amstel serving as a pint", async () => {
     const root = document.createElement("div");
