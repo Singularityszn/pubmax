@@ -95,6 +95,22 @@ describe("operator offers", () => {
     expect(dayDealsForVisit(pub, dates[0]!, Date.parse("2026-12-21T21:00Z"))).toEqual([]);
   });
 
+  it("stops overnight offers at UK midnight before expiry or a replacement day", () => {
+    const friday = { ...dalston, checkedAt: "2026-07-01T08:00:00Z",
+      windows: [{ days: [5], start: "22:00", end: "02:00" }] };
+    const early = Date.parse("2026-07-02T10:00Z");
+    const replacement = { days: [6], start: "12:00", end: "14:00" };
+    for (const change of [{ endDate: "2026-07-03" }, { exceptions: { "2026-07-04": [] } },
+      { exceptions: { "2026-07-04": [replacement] } }]) {
+      const pub = { ...friday, ...change };
+      expect(slotsForVisit(pub, "2026-07-03", "23:30", early)[0]).toMatchObject({
+        end: "00:00", endsAt: Date.parse("2026-07-03T23:00Z"),
+      });
+      expect(slotsForVisit(pub, "2026-07-04", "00:00", early)).toEqual([]);
+      expect(offerSlots(pub, "2026-07-03", Date.parse("2026-07-03T23:00Z"))).toEqual([]);
+    }
+  });
+
   it("uses UK summer time, including the end of an overnight offer", () => {
     const friday: PubOffer = { ...dalston, checkedAt: "2026-07-01T08:00:00Z",
       windows: [{ days: [5], start: "22:00", end: "01:00" }] };
