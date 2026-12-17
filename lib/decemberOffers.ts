@@ -660,4 +660,28 @@ export const decemberOffers: PubOffer[] = [
     dayDeals: [{ days: [0, 1, 2, 3, 4, 5, 6] }],
     exceptions: holidays,
   },
+  {
+    venueId: "venue-uk-w151524248",
+    name: "Famous 3 Kings",
+    area: "West Kensington", town: "London",
+    address: "171 North End Road, London W14 9NL",
+    lat: 51.4907224, lng: -0.2064449,
+    checkedAt: "2026-12-17T11:54:17.558Z",
+    source: "https://famousthreekings.co.uk/offers/",
+    title: "£5.50 pints of Amstel, Inch’s or Murphy’s",
+    terms: "Also £5.50 for 175ml house wine or a single house spirit and mixer. Two spritzes or margaritas for £15.",
+    windows: [
+      { days: [1, 2, 3, 4, 5], start: "15:00", end: "19:00" },
+      { days: [1, 2, 3, 4, 5], start: "12:00", end: "15:00", title: "£12 lunch with a soft drink",
+        terms: "Choose a burger, mac and cheese or classic nachos. Pay £15 total with wine or a pint of Amstel, Inch’s or Murphy’s." },
+      { days: [1], start: "12:00", end: "23:00", title: "£7 margaritas",
+        terms: "Any margarita on Monday. A separate offer gives two cocktails for £15 with a valid student card." },
+      { days: [2, 3, 4], start: "12:00", end: "23:00", title: "Student deal · Two cocktails for £15",
+        terms: "Show a valid student card." },
+      // Friday trading continues after midnight. The student deal specifies weekdays only.
+      { days: [5], start: "12:00", end: "00:00", title: "Student deal · Two cocktails for £15",
+        terms: "Show a valid student card." },
+    ],
+    exceptions: holidays,
+  },
 ];
