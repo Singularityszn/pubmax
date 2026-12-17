@@ -109,7 +109,9 @@ describe("area root pages", () => {
     const answer = "From £4.20 for Cask Ale at Hercules Pillars, near Piccadilly & Soho";
     expect(document.querySelector(".drinkBrandDirectory__from")?.textContent).toBe(answer);
     const metadata = await generateMetadata({ params: Promise.resolve({ slug: "piccadilly-soho" }) });
-    expect(metadata.description).toContain(answer);
+    const day = document.querySelector(".drinkBrandDirectory__summary time")?.textContent;
+    expect(day).toBeTruthy();
+    expect(metadata.description).toContain(`${answer}. Listed on ${day}.`);
     const rows = [...document.querySelectorAll(".drinkBrandDirectory__row")];
     const hercules = rows.find((row) => row.querySelector("a")?.textContent === "Hercules Pillars");
     const location = hercules?.querySelector(".drinkBrandDirectory__borough");
