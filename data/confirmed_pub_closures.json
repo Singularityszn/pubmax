@@ -47,5 +47,30 @@
     "observedAt": "2026-12-16",
     "sourceUrl": "https://www.oadby-wigston.gov.uk/news/2026/09/11/affordable_housing_development_at_former_nautical_william_site_approved",
     "sourceName": "Oadby & Wigston Borough Council"
+  },
+  {
+    "venueId": "venue-1dzgxpa",
+    "osmRef": "n33077565",
+    "name": "Duke of York",
+    "sourceUrl": "https://camra.org.uk/pubs/duke-of-york-hounslow-121779",
+    "observedAt": "2026-12-17",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-uk-w477026692",
+    "osmRef": "w477026692",
+    "name": "Ye Olde King's Head",
+    "sourceUrl": "https://camra.org.uk/pubs/olde-kings-head-ye-chigwell-163854",
+    "observedAt": "2026-12-17",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-uk-w105606091",
+    "osmRef": "w105606091",
+    "name": "Carpenters Arms",
+    "longTerm": true,
+    "sourceUrl": "https://camra.org.uk/pubs/carpenters-arms-loughton-182251",
+    "observedAt": "2026-12-17",
+    "sourceName": "CAMRA"
   }
 ]
