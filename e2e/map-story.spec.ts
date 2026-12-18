@@ -1,5 +1,6 @@
-import { test, expect, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
 
+import { test, expect } from "./helpers/ownClientIp";
 import { openOverviewFold } from "./helpers/overviewFolds";
 import { installVenuePhotoRead } from "./helpers/venuePhotoRead";
 
@@ -69,6 +70,7 @@ const DOVE_PRICE_SOURCE =
 test.describe("map / venue sheet tabs", () => {
   test("keeps The Dove price source in the data and shows the price on the map", async ({
     page,
+    request,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(`/map?sel=${DOVE_ID}`);
@@ -76,7 +78,7 @@ test.describe("map / venue sheet tabs", () => {
     const overview = page.locator("#venuePanel-overview");
     await expect(overview).toBeVisible();
     await expect(overview).toContainText("£7.25");
-    const data = await page.request.get(`/api/venue/${DOVE_ID}`);
+    const data = await request.get(`/api/venue/${DOVE_ID}`);
     expect(data.ok()).toBe(true);
     expect((await data.json()).venue.prices).toContainEqual(expect.objectContaining({
       pint_name: "ASAHI",
