@@ -12,7 +12,9 @@ import { CHALLENGE_COPY, CHALLENGE_IDS, challengeOfTheMonthAt } from "@/lib/chal
 import { listEnabledCities } from "@/lib/cities";
 import { cityMapShareUrl } from "@/lib/cityMapHref";
 import { loadDrinkBrandLandings } from "@/lib/drinkBrandLanding.server";
-import { loadRegionalPubPints } from "@/lib/regionalPubPints.server";
+import { loadRegionalPubPints, REGIONAL_PRICE_WINDOW_DAYS } from "@/lib/regionalPubPints.server";
+import { cityLandingRoute } from "@/lib/cityPintLanding";
+import { loadCityPages } from "@/lib/cityPintLanding.server";
 import { pubSwaps } from "@/lib/pubSwaps.server";
 import { curatedCrawls } from "@/lib/curatedCrawls";
 import {
@@ -70,8 +72,9 @@ function pubMeta(pub: Pick<HistoricPub, "dateLabel" | "borough" | "listed">): st
 }
 
 export default async function GuidesPage() {
-  const [pubs, drinks, swaps, regions, trails, nights] = await Promise.all([
-    loadHistoricPubs(), loadDrinkBrandLandings(), pubSwaps(), loadRegionalPubPints({ days: 90 }), signTrails(), getNights(),
+  const [pubs, drinks, swaps, regions, trails, nights, cityPages] = await Promise.all([
+    loadHistoricPubs(), loadDrinkBrandLandings(), pubSwaps(), loadRegionalPubPints({ days: REGIONAL_PRICE_WINDOW_DAYS }), signTrails(), getNights(),
+    loadCityPages().catch(() => null),
   ]);
   const now = new Date();
   const pick = pickPubOfTheWeek(pubs, now);
@@ -265,6 +268,9 @@ export default async function GuidesPage() {
                   <div key={city} className="guidesMore">
                     <strong>{displayName}</strong>
                     <div className="guidesLinks">
+                      {cityPages?.has(city) ? (
+                        <Link<string> prefetch={false} href={cityLandingRoute(city)}>Cheapest pints in {displayName}</Link>
+                      ) : null}
                       {pubs.slice(0, 3).map(({ id, name }) => (
                         <Link key={id} prefetch={false} href={`/pubs/${encodeURIComponent(id)}`}>{name}</Link>
                       ))}

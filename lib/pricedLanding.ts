@@ -70,6 +70,11 @@ export const PRICED_LANDING_PUBLICATION_FLOORS = {
   // One beer in one borough or near one station. Three priced pubs make a
   // comparison rather than a single listing.
   "drink-brand-place": 3,
+  // A UK city outside London, any pint: the brand-by-area floor, so a smaller
+  // city with ten priced pubs still answers for itself.
+  city: 10,
+  // One beer in one UK city, on the place floor.
+  "city-drink": 3,
 } as const;
 
 export type PricedLandingFamily = keyof typeof PRICED_LANDING_PUBLICATION_FLOORS;

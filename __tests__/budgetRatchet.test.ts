@@ -221,7 +221,8 @@ describe("the shipped budget file", () => {
     // 59: plus /tools, the pub comparison form.
     // 60: plus /guides, pub of the week and short guides.
     // 64: plus the photo wall, which the retired dog page redirects to.
-    expect(PERFORMANCE_BUDGETS.routes).toHaveLength(64);
+    // 66: plus /places/manchester and /places/leeds/drink/guinness, the UK city pages.
+    expect(PERFORMANCE_BUDGETS.routes).toHaveLength(66);
   });
 
   it("gives every route a readiness selector and a reason", () => {

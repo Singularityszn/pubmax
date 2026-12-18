@@ -20,6 +20,8 @@ import { EXPLAINER_REVIEWED_ON } from "@/lib/pricePulseExplainer";
 import { PUBLIC_UPDATES } from "@/lib/publicUpdates";
 import priceHistory from "@/public/data/price_history/london.json";
 import { drinkBrandPlaceRoute, listDrinkBrandPlaceLandings } from "@/lib/drinkBrandPlaceLanding";
+import { cityDrinkLandingRoute, cityLandingRoute } from "@/lib/cityPintLanding";
+import { loadCityPages } from "@/lib/cityPintLanding.server";
 import {
   drinkBrandAreaLandingRoute,
   loadDrinkBrandAreaLandings,
@@ -100,6 +102,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     drinkBrandAreaLandings,
     spoonsValueRead,
     regions,
+    cityPages,
   ] = await Promise.all([
     loadPintPriceLandingVenuesOrThrow(),
     loadHistoricPubs(),
@@ -110,6 +113,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     loadDrinkBrandAreaLandings(),
     readSpoonsValue(),
     loadRegionalPubPints(),
+    loadCityPages(),
   ]);
   const spoonsValueModified = spoonsValueRead.pack
     ? new Date(spoonsValueRead.pack.provenance.retrievedAt)
@@ -303,6 +307,23 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "weekly",
       priority: 0.6,
     });
+  }
+
+  // UK city pages and their beer pages, from the loader the routes prerender
+  // from, each dated by its newest listed price.
+  for (const { city, drinks } of cityPages.values()) {
+    const pages = [
+      { path: cityLandingRoute(city.citySlug), newestAt: city.newestAt, priority: 0.7 },
+      ...drinks.map((drink) => ({ path: cityDrinkLandingRoute(drink), newestAt: drink.newestAt, priority: 0.6 })),
+    ];
+    for (const page of pages) {
+      entries.push({
+        url: `${SITE_URL}${page.path}`,
+        lastModified: page.newestAt ? new Date(page.newestAt) : undefined,
+        changeFrequency: "weekly",
+        priority: page.priority,
+      });
+    }
   }
 
   // Dated Pint Index editions. Frozen by contract, so they never change again

@@ -13,6 +13,7 @@ import { listEnabledCities } from "@/lib/cities";
 import { listBoroughs } from "@/lib/boroughs";
 import { areaCanonicalRoute, areaLandingRoute } from "@/lib/areaLanding";
 import { listDrinkBrandPlaceLandings } from "@/lib/drinkBrandPlaceLanding";
+import { loadCityPages } from "@/lib/cityPintLanding.server";
 import { stations } from "@/lib/stationPages";
 import { landmarks } from "@/lib/landmarks";
 import { loadHistoricPubs } from "@/lib/historic";
@@ -89,6 +90,7 @@ type ExpectedCounts = {
   drinkBrands: number;
   drinkBrandAreas: number;
   drinkBrandPlaces: number;
+  cityPages: number;
   areas: number;
   namedRoutes: number;
   total: number;
@@ -126,6 +128,7 @@ async function expectedCounts(): Promise<ExpectedCounts> {
     drinkBrands,
     drinkBrandAreas,
     drinkBrandPlaces: listDrinkBrandPlaceLandings("borough", venues).length + listDrinkBrandPlaceLandings("station", venues).length,
+    cityPages: [...(await loadCityPages()).values()].reduce((total, { drinks }) => total + 1 + drinks.length, 0),
     areas: (await loadAreaLandings()).filter((landing) => areaCanonicalRoute(landing) === areaLandingRoute(landing.areaSlug)).length,
     namedRoutes: NAMED_ROUTES.length,
   };
@@ -143,6 +146,7 @@ async function expectedCounts(): Promise<ExpectedCounts> {
       counts.drinkBrands +
       counts.drinkBrandAreas +
       counts.drinkBrandPlaces +
+      counts.cityPages +
       counts.areas +
       counts.namedRoutes,
   };
@@ -287,6 +291,8 @@ describe("sitemap()", () => {
     expect(urls.filter((u) => /\/borough\/[^/]+$/.test(u))).toHaveLength(expected.boroughs);
     expect(urls.filter((u) => /\/(borough|stations)\/[^/]+\/drink\/[^/]+$/.test(u))).toHaveLength(expected.drinkBrandPlaces);
     expect(expected.drinkBrandPlaces).toBeGreaterThan(0);
+    expect(urls.filter((u) => /\/places\/[^/]+(\/drink\/[^/]+)?$/.test(u))).toHaveLength(expected.cityPages);
+    expect(expected.cityPages).toBeGreaterThan(0);
     expect(familyCount("/landmark/")).toBe(expected.landmarks);
     expect(familyCount("/historic/")).toBe(expected.historic);
     expect(familyCount("/pubs/")).toBe(expected.venues);
@@ -517,7 +523,11 @@ describe("sitemap() is generated at build, not per request", () => {
 
   it("refuses to publish a partial sitemap when a regional pack cannot be read", async () => {
     vi.resetModules();
-    vi.doMock("@/lib/regionalPubPints.server", () => ({ loadRegionalPubPints: async () => null }));
+    vi.doMock("@/lib/regionalPubPints.server", async (importOriginal) => ({
+      ...(await importOriginal<Record<string, unknown>>()),
+      loadRegionalPubPints: async () => null,
+      readRegionalPubs: async () => null,
+    }));
     try {
       const withoutRegions = (await import("@/app/sitemap")).default;
       await expect(withoutRegions()).rejects.toThrow(/regional pub data unavailable/);
