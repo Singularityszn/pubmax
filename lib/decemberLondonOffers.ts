@@ -340,4 +340,21 @@ export const decemberLondonOffers: PubOffer[] = [
     ],
     exceptions: holidays,
   },
+  {
+    venueId: "venue-uk-w157452542",
+    name: "The Cambria",
+    area: "Camberwell",
+    town: "London",
+    address: "40 Kemerton Road, London SE5 9AR",
+    lat: 51.464479,
+    lng: -0.0981144,
+    checkedAt: "2026-12-18T10:11:36.237Z",
+    source: "https://thecambrialondon.co.uk/wp-content/uploads/2026/09/NOMAD-Drinks-2026-v1.pdf",
+    title: "Half-price cocktails and spritzes",
+    terms: "Fake Marg and Phony Negroni cost £4. Real Hugo, Limoncello Spritz, Summer Bonanto, Khoosh & Ginger and Bonanto Bubbles cost £5. The other ten listed drinks cost £6.",
+    windows: [
+      { days: [1, 2, 3, 4, 5], start: "16:00", end: "19:00" },
+    ],
+    exceptions: holidays,
+  },
 ];
