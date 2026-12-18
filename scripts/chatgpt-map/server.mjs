@@ -1,3 +1,4 @@
+import { MAPLIBRE_VERSION } from "../../lib/maplibreVendor.mjs";
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
@@ -21,9 +22,9 @@ function createMcpServer(widget, loadVenues) {
     contents: [{
       uri: RESOURCE_URI, mimeType: RESOURCE_MIME_TYPE, text: widget,
       _meta: { ui: { prefersBorder: true, csp: {
-        connectDomains: ["https://tiles.openfreemap.org", "https://unpkg.com"],
+        connectDomains: ["https://pubmaxxing.com"],
         // MapLibre creates its pinned module worker through a local blob URL.
-        resourceDomains: ["https://unpkg.com", "https://tiles.openfreemap.org", "blob:"],
+        resourceDomains: ["https://pubmaxxing.com", "blob:"],
       } } },
     }],
   }));
@@ -52,7 +53,7 @@ export async function createPublicMapHttpServer({ loadVenues = loadPublicVenues 
     readFile(new URL("../../app/globals.css", import.meta.url), "utf8"),
     readFile(new URL("../../app/theme.css", import.meta.url), "utf8"),
   ]);
-  const widget = template.replace("/* PUBMAXX_SHARED_STYLES */", sharedWidgetStyles(lightCss, darkCss))
+  const widget = template.replaceAll("MAPLIBRE_VERSION", MAPLIBRE_VERSION).replace("/* PUBMAXX_SHARED_STYLES */", sharedWidgetStyles(lightCss, darkCss))
     .replace("PUBMAXX_MCP_APPS_SDK", () => JSON.stringify(sdk).replaceAll("<", "\\u003c"));
   return createServer(async (req, res) => {
     res.setHeader("Cache-Control", "no-store");

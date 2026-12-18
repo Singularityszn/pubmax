@@ -1,12 +1,12 @@
 {
   "source": "PubWatch UK",
   "sourceId": "pubwatch-uk",
-  "readAt": "2026-12-17T05:55:48.950Z",
+  "readAt": "2026-12-18T04:22:47.313Z",
   "counts": {
-    "pagesRead": 165,
-    "pricedPages": 135,
+    "pagesRead": 166,
+    "pricedPages": 136,
     "droppedUnnamed": 0,
-    "rows": 453
+    "rows": 456
   },
   "rows": [
     {
@@ -4287,6 +4287,35 @@
       "category": "wine",
       "drinkLabel": "Shiraz (house red)",
       "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 5.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n7046989586",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-west/venue/rural-south-west--prince-william--n7046989586",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 5.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n7046989586",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-west/venue/rural-south-west--prince-william--n7046989586",
+      "category": "wine",
+      "drinkLabel": "Merlot",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "priceGbp": 5.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n7046989586",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-west/venue/rural-south-west--prince-william--n7046989586",
+      "category": "wine",
+      "drinkLabel": "Sauvignon Blanc",
+      "drinkSubtype": "wine-white",
       "servingSize": "125ml",
       "priceGbp": 5.5,
       "observedAt": "2026-12-15"

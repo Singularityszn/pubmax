@@ -28,7 +28,7 @@ import {
   withoutContactTags,
 } from "./lib/osmPubNormalizer.mjs";
 import { buildGrid, chunkFileName } from "./lib/ukOsmSeed.mjs";
-import { recordCityVenueIdAliases } from "./lib/cityVenueIdAliases.mjs";
+import { isReviewedRedundantCityPub, recordCityVenueIdAliases } from "./lib/cityVenueIdAliases.mjs";
 import { CITY_VENUE_ALIASES_FILE } from "../lib/venueAliasesFile.mjs";
 import {
   haversineMeters,
@@ -271,6 +271,8 @@ export function normalizeOverpass(raw, city) {
     if (pub) pubs.push(pub);
   }
   sortOsmPubs(pubs);
+  // The Regal's reviewed redundant node leaves only while its pair is exactly as reviewed.
+  const kept = pubs.filter((pub) => !isReviewedRedundantCityPub(city.id, pub, pubs));
   return {
     city: city.id,
     source: "OpenStreetMap Overpass",
@@ -278,8 +280,8 @@ export function normalizeOverpass(raw, city) {
     attribution: "© OpenStreetMap contributors",
     fetchedAt: new Date().toISOString(),
     bbox: city.bbox,
-    count: pubs.length,
-    pubs,
+    count: kept.length,
+    pubs: kept,
   };
 }
 

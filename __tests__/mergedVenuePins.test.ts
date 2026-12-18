@@ -19,6 +19,7 @@ describe("merged venue pins", () => {
     ["venue-1h7w6h3", "venue-1sv40c8"],
     ["venue-1nxu3kq", "venue-ef5fl6"],
     ["venue-mbs1zh", "venue-cze06l"],
+    ["venue-17r9lzv", "venue-44kfjo"],
   ])("emits only the canonical pin for %s", (former, canonical) => {
     const aliases = read("venue_id_aliases.json").aliases;
     const rows = read("venues_slim.json").rows as { id: string }[];
