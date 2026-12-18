@@ -6,10 +6,6 @@ import { resolveOpeningGround, type MapOpeningSnapshotMeta } from "@/lib/mapOpen
 const ID = "opening-streets";
 const active = new WeakMap<LiveMap, () => void>();
 
-export function hasOpeningStreets(map: LiveMap): boolean {
-  return active.has(map);
-}
-
 function corners(rect: typeof snapshot.ground): [[number, number], [number, number], [number, number], [number, number]] {
   const { center, zoom } = MAP_OPENING_PREVIEW_CAMERA;
   const origin = MercatorCoordinate.fromLngLat([center[0], center[1]]);
