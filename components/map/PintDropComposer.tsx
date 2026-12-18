@@ -300,16 +300,13 @@ function AccountPintDropComposer({
         setTransientVoiceNote(null);
       }}
     >
-      <div className={mobile && signedOutGate ? "visuallyHidden" : "spillComposerIntro"}>
-        <span className="spillComposerEyebrow">Drop a pint here</span>
+      <div className="spillComposerIntro">
+        {signedOutGate ? null : <span className="spillComposerEyebrow">Drop a pint here</span>}
         <strong>{venueName ?? "This pub"}</strong>
+        {signedOutGate ? (
+          <p className="spillSignedOutNote">{SPILL_SIGNED_OUT_DOOR_LINE}</p>
+        ) : null}
       </div>
-
-      {/* Signed out, the door stays the same: price first, and the gate is the
-          sign-in link where submit would be. This line says so up front. */}
-      {signedOutGate ? (
-        <p className="spillSignedOutNote">{SPILL_SIGNED_OUT_DOOR_LINE}</p>
-      ) : null}
 
       {/* ── The price step: the first thing the composer shows ──────────── */}
       <ComposerPriceStep
