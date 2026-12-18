@@ -162,7 +162,7 @@ export function pintIndexObservationsByMonth(
 /**
  * Admit a validated snapshot when one borough meets the floor within any single UTC month.
  * Group before counting unique pubs so later observations cannot erase an earlier qualifying month.
- * This controls hub indexing and its sitemap row, not the displayed league or dated editions.
+ * The crawl calculator uses this floor for its price suggestion.
  */
 export function pintIndexMeetsAdmissionFloor(snapshot: PintIndexSnapshot): boolean {
   return [...pintIndexObservationsByMonth(snapshot.observations).values()].some((observations) =>

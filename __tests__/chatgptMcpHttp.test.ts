@@ -61,7 +61,8 @@ it("searches a real district and returns only public sourced venue fields", asyn
   expect(body.result.isError).not.toBe(true);
   expect(body.result.structuredContent.venues).toHaveLength(3);
   for (const pub of body.result.structuredContent.venues) {
-    expect(pub.href).toMatch(/^https:\/\/pubmaxxing.com\/map\?sel=/);
+    expect(pub.href).toBe(`https://pubmaxxing.com/pubs/${pub.id}`);
+    expect(JSON.stringify(body.result)).not.toMatch(/publisher|pint-prices\.com|cheapestpint\.uk/);
     expect(pub.latitude).toBeGreaterThan(51);
     for (const price of pub.prices) expect(price).toMatchObject({ observedAt: expect.toBeOneOf([null, expect.any(String)]), status: expect.toBeOneOf(["recorded", "estimate"]) });
   }

@@ -9,7 +9,7 @@ import PricedLandingRows from "@/components/drinks/PricedLandingRows";
 import SiteNav from "@/components/nav/SiteNav";
 import Screen from "@/components/ui/screen";
 import JsonLd from "@/components/seo/JsonLd";
-import { areaLandingRoute } from "@/lib/areaLanding";
+import { areaCanonicalRoute, areaLandingRoute } from "@/lib/areaLanding";
 import { areaLandingJsonLd, loadAreaLanding, loadAreaLandings } from "@/lib/areaLanding.server";
 import { loadDrinkBrandAreaLandings } from "@/lib/drinkBrandAreaLanding.server";
 import { mapAreaHref } from "@/lib/mapAreaArrival";
@@ -66,7 +66,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
   const title = checkedTitle(`Cheapest pints in ${landing.areaName}`, landing.rows.map((row) => row.observedAt));
   const description = areaPintDescription(landing);
-  const canonical = areaLandingRoute(landing.areaSlug);
+  const canonical = areaCanonicalRoute(landing);
   return {
     title,
     description,
