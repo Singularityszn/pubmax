@@ -12,7 +12,7 @@ import { pintIndexMeetsAdmissionFloor } from "@/lib/pintIndexArchive";
 import { loadPintIndexArchive, loadPublicPintIndexSnapshotOrThrow } from "@/lib/pintIndexSnapshot.server";
 import { loadDrinkBrandLandings } from "@/lib/drinkBrandLanding.server";
 import { NAMED_ROUTES, namedRoutePath } from "@/lib/namedRoutes";
-import { areaLandingRoute, listAreaLandings } from "@/lib/areaLanding";
+import { areaCanonicalRoute, areaLandingRoute, listAreaLandings } from "@/lib/areaLanding";
 import { readSpoonsValue } from "@/lib/spoonsValue.server";
 import { pricePulseLastModified, publishedEditions } from "@/lib/pricePulse";
 import { PRICE_PULSE_EDITION_FILES } from "@/lib/pricePulseEditions";
@@ -280,6 +280,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // pubs (lib/areaLanding.ts, captain 30 Oct 2026). Same dataset read as the
   // rows above, so the route and this list cannot disagree.
   for (const landing of listAreaLandings(venues)) {
+    // An area that points its ranking at a borough page is not advertised itself.
+    if (areaCanonicalRoute(landing) !== areaLandingRoute(landing.areaSlug)) continue;
     entries.push({
       url: `${SITE_URL}${areaLandingRoute(landing.areaSlug)}`,
       lastModified: pricesModified,

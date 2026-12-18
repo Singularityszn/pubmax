@@ -11,6 +11,7 @@ import sitemap from "@/app/sitemap";
 import { loadRegionalPubPints } from "@/lib/regionalPubPints.server";
 import { listEnabledCities } from "@/lib/cities";
 import { listBoroughs } from "@/lib/boroughs";
+import { areaCanonicalRoute, areaLandingRoute } from "@/lib/areaLanding";
 import { stations } from "@/lib/stationPages";
 import { landmarks } from "@/lib/landmarks";
 import { loadHistoricPubs } from "@/lib/historic";
@@ -131,7 +132,7 @@ async function expectedCounts(): Promise<ExpectedCounts> {
     editions,
     drinkBrands,
     drinkBrandAreas,
-    areas: (await loadAreaLandings()).length,
+    areas: (await loadAreaLandings()).filter((landing) => areaCanonicalRoute(landing) === areaLandingRoute(landing.areaSlug)).length,
     namedRoutes: NAMED_ROUTES.length,
   };
   return {
