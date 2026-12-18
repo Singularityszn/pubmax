@@ -1,7 +1,7 @@
 {
   "source": "Guinndex UK, guinndex.co.uk",
   "sourceId": "guinndex-uk",
-  "readAt": "2026-12-18T01:20:07.178Z",
+  "readAt": "2026-12-18T01:33:22.284Z",
   "rows": [
     {
       "venueId": "venue-1463ly",
@@ -73,6 +73,18 @@
       "drinkLabel": "Guinness",
       "servingSize": "Pint",
       "priceSource": "stonegate_api",
+      "dateBasis": "read"
+    },
+    {
+      "venueId": "venue-1t7f83y",
+      "venueName": "The Swan Inn",
+      "london": true,
+      "sourceUrl": "https://guinndex.co.uk/pub/the-thai-swan-isleworth-isleworth",
+      "priceGbp": 7.4,
+      "observedAt": "2026-12-18T01:33:22.284Z",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceSource": "ai_call",
       "dateBasis": "read"
     },
     {
@@ -244,6 +256,18 @@
       "drinkLabel": "Guinness",
       "servingSize": "Pint",
       "priceSource": "youngs_api",
+      "dateBasis": "read"
+    },
+    {
+      "venueId": "venue-fzjt9v",
+      "venueName": "The Star",
+      "london": false,
+      "sourceUrl": "https://guinndex.co.uk/pub/the-star-malden-rushett-leatherhead",
+      "priceGbp": 6.85,
+      "observedAt": "2026-12-18T01:33:15.186Z",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceSource": "ai_call",
       "dateBasis": "read"
     },
     {
