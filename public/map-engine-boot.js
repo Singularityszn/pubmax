@@ -20,6 +20,11 @@
   var picture = new Image();
   picture.fetchPriority = "high";
   picture.src = config.streets[dark ? "dark" : "light"];
+  // Let the worker follow the streets, before the rest of the app scripts.
+  var worker = document.createElement("link");
+  worker.rel = "modulepreload";
+  worker.href = config.worker;
+  document.head.append(worker);
   var controller = new AbortController();
   var pubs = Promise.all([
     import(config.pubs),
