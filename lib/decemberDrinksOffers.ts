@@ -266,7 +266,7 @@ export const decemberDrinksOffers: PubOffer[] = [
     checkedAt: "2026-12-18T13:17:01.245Z",
     source: "https://kilderkingroup.co.uk/bennets/",
     title: "20% off tea and coffee",
-    terms: "During opening hours. On Sunday the bar opens at 12:30.",
+    terms: "Tea and coffee only, from noon to 2pm. On Sunday the bar opens at 12:30.",
     windows: [
       {days: [3, 4, 5, 6], start: "12:00", end: "14:00"},
       {days: [0], start: "12:30", end: "14:00"},
