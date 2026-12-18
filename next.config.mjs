@@ -23,6 +23,8 @@ import { writeMapLibreWorkerModules } from "./scripts/lib/maplibreWorkerModules.
 
 const projectRoot = path.dirname(fileURLToPath(import.meta.url));
 const distDir = process.env.NEXT_DIST_DIR ?? ".next";
+// Every response names the plain-text guides an AI agent should read first.
+const SERVICE_DOCS = `</llms.txt>; rel="service-doc", </llms-full.txt>; rel="service-doc"`;
 
 // `next dev` serves public/ as it finds it, and a bare `next dev` skips the npm
 // step that writes the MapLibre worker there. Without the worker no map draws.
@@ -438,11 +440,13 @@ const nextConfig = {
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },
+      { source: "/:path*", headers: [{ key: "Link", value: SERVICE_DOCS }] },
       // The map document names the engine in its response headers, so the
       // browser asks for it before it has read a byte of the document.
       {
         source: "/map",
-        headers: [{ key: "Link", value: `</vendor/maplibre/${MAPLIBRE_VERSION}/maplibre-gl.mjs>; rel=modulepreload` }],
+        // A later Link rule replaces an earlier one, so the service docs are repeated here.
+        headers: [{ key: "Link", value: `</vendor/maplibre/${MAPLIBRE_VERSION}/maplibre-gl.mjs>; rel=modulepreload, ${SERVICE_DOCS}` }],
       },
       // Invite capabilities can pass through each account door in the query.
       ...["/add/:path*", "/login", "/u/you", "/auth/callback"].map((source) => ({
