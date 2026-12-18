@@ -615,7 +615,7 @@ export const decemberRegionalOffers: PubOffer[] = [
       {
         days: [2, 3, 4],
         title: "Pizza and a pint for £12",
-        terms: "Tuesday to Thursday. Ask which pizzas and pints qualify.",
+        terms: "Tuesday to Thursday. The kitchen opens from 5pm to 9pm. Check which pizzas and pints qualify and when to order.",
       },
       {
         days: [5],
