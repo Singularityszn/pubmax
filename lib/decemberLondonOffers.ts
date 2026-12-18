@@ -312,4 +312,18 @@ export const decemberLondonOffers: PubOffer[] = [
     ],
     exceptions: holidays,
   },
+  {
+    venueId: "venue-uk-n347412853",
+    name: "Belushi's London Bridge",
+    area: "London Bridge", town: "London",
+    address: "161-165 Borough High Street, London SE1 1HR",
+    lat: 51.5028201, lng: -0.0918016,
+    checkedAt: "2026-12-16T09:07:49.314Z",
+    source: "https://belushis.com/london-bridge/",
+    title: "£5 Monday cocktails",
+    terms: "Cocktails are £5 all day on Mondays.",
+    dayDeals: [{ days: [1] }],
+    windows: [{ days: [1, 2, 3, 4, 5], start: "16:00", end: "19:00", title: "£5 happy hour drinks", terms: "Selected drinks cost £5. Ask at the bar which drinks qualify." }],
+    exceptions: holidays,
+  },
 ];
