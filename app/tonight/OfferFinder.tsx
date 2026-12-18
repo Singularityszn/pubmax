@@ -9,7 +9,7 @@ import { cityIdFromVenueId } from "@/lib/cityVenueIds";
 import { CITIES } from "@/lib/cities";
 import { haversineKm } from "@/lib/haversine";
 import { publishedOffers } from "@/lib/publishedOffers";
-import { dayDealsForVisit, offerDays, offerDayName, offerSlotKey, slotsForVisit, type PubOffer } from "@/lib/operatorOffers";
+import { dayDealKey, dayDealsForVisit, offerDays, offerDayName, offerSlotKey, slotsForVisit, type PubOffer } from "@/lib/operatorOffers";
 import { TONIGHT_NEAR_KM } from "@/lib/tonightDestination";
 import CommunityOffers from "./CommunityOffers";
 import type { TonightDestination } from "./useTonightDestinationIntent";
@@ -96,7 +96,7 @@ export default function OfferFinder({ now: base, destination }: { now: number; d
       <h4>Offers without confirmed hours</h4>
       <ul className="pubOfferGrid">
         {weekly.map((deal) => <li className="pubOfferBlock" key={deal.pub.venueId + deal.title}>
-          <OfferMapLink pub={deal.pub} offer={deal.date} />
+          <OfferMapLink pub={deal.pub} offer={dayDealKey(deal)} />
           <DayDeal deal={deal} now={now} />
         </li>)}
       </ul>

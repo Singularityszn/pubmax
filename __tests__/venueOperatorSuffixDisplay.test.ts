@@ -4,7 +4,7 @@
 // canonicalizer and the display share.
 import { describe, expect, it } from "vitest";
 
-import { cleanVenueName, curatedVenueNameErrors } from "@/lib/curatedVenueName.mjs";
+import { cleanVenueName, curatedVenueNameErrors, reviewedVenueAddress } from "@/lib/curatedVenueName.mjs";
 import { buildMapSearchIndex, searchMapSearchIndex } from "@/lib/mapSearchIndex";
 import { slimVenueToPin } from "@/lib/slimPins";
 import { displayVenueName, venueSourceNameField } from "@/lib/venueDisplay";
@@ -334,6 +334,54 @@ describe("cleanVenueName", () => {
   it("never empties a name", () => {
     expect(cleanVenueName("| Kentish Town")).toBe("| Kentish Town");
   });
+
+  it("shows a reviewed rename only for its own curated id and former label", () => {
+    expect(cleanVenueName("Kings Arms (Mayfair)", "venue-64ymvx")).toBe("Three Jolly Butchers");
+    expect(cleanVenueName("Colonies (Victoria)", "venue-ra82d1")).toBe("The Pineapple");
+    expect(cleanVenueName("Three Jolly Butchers", "venue-64ymvx")).toBe("Three Jolly Butchers");
+    expect(cleanVenueName("The Pineapple", "venue-ra82d1")).toBe("The Pineapple");
+    expect(cleanVenueName("Kings Arms (Mayfair)")).toBe("Kings Arms (Mayfair)");
+    expect(cleanVenueName("Kings Arms (Mayfair)", "venue-ra82d1")).toBe("Kings Arms (Mayfair)");
+    expect(cleanVenueName("Colonies (Victoria)", "venue-other")).toBe("Colonies (Victoria)");
+    expect(cleanVenueName("Kings Arms", "venue-64ymvx")).toBe("Kings Arms");
+    expect(cleanVenueName("The Kings Arms (Mayfair)", "venue-64ymvx")).toBe("The Kings Arms (Mayfair)");
+    expect(cleanVenueName("Colonies", "venue-ra82d1")).toBe("Colonies");
+  });
+});
+
+describe("reviewedVenueAddress", () => {
+  it("shows the reviewed OSM address for its own curated id, source name and source address", () => {
+    expect(reviewedVenueAddress("2 Shepherd MArket, W1J 7QA", "venue-64ymvx", "Kings Arms (Mayfair)")).toBe(
+      "2 Shepherd Market, W1J 7QA",
+    );
+    expect(reviewedVenueAddress("25 Wilfred Street, SWE1 6PR", "venue-ra82d1", "Colonies (Victoria)")).toBe(
+      "25 Wilfred Street, SW1E 6PR",
+    );
+  });
+
+  it("leaves every other combination as it was", () => {
+    expect(reviewedVenueAddress("2 Shepherd MArket, W1J 7QA", "venue-ra82d1", "Kings Arms (Mayfair)")).toBe(
+      "2 Shepherd MArket, W1J 7QA",
+    );
+    expect(reviewedVenueAddress("2 Shepherd MArket, W1J 7QA", undefined, "Kings Arms (Mayfair)")).toBe(
+      "2 Shepherd MArket, W1J 7QA",
+    );
+    expect(reviewedVenueAddress("2 Shepherd MArket, W1J 7QA", "venue-64ymvx", "Three Jolly Butchers")).toBe(
+      "2 Shepherd MArket, W1J 7QA",
+    );
+    expect(reviewedVenueAddress("25 Wilfred Street, SWE1 6PR", "venue-ra82d1", "Kings Arms (Mayfair)")).toBe(
+      "25 Wilfred Street, SWE1 6PR",
+    );
+    expect(reviewedVenueAddress("3 Shepherd Market, W1J 7QA", "venue-64ymvx", "Kings Arms (Mayfair)")).toBe(
+      "3 Shepherd Market, W1J 7QA",
+    );
+    expect(reviewedVenueAddress("25 Wilfred Street, SW1E 6PR", "venue-ra82d1", "Colonies (Victoria)")).toBe(
+      "25 Wilfred Street, SW1E 6PR",
+    );
+    expect(reviewedVenueAddress("504, Holloway Road, London, N7 6JA", "venue-1g1ttqf", "Tommy Flynns")).toBe(
+      "504, Holloway Road, London, N7 6JA",
+    );
+  });
 });
 
 describe("curatedVenueNameErrors", () => {
@@ -342,6 +390,21 @@ describe("curatedVenueNameErrors", () => {
       'name "The Abbey Tavern Pub | Kentish Town" reads like a page title; the pipeline shows "The Abbey Tavern"',
     ]);
     expect(curatedVenueNameErrors({ name: "Rusty Bike - Chingford" })).toHaveLength(1);
+  });
+
+  it("passes a reviewed rename only beside its own curated id", () => {
+    expect(
+      curatedVenueNameErrors({ id: "venue-64ymvx", name: "Three Jolly Butchers", sourceName: "Kings Arms (Mayfair)" }),
+    ).toEqual([]);
+    expect(
+      curatedVenueNameErrors({ id: "venue-ra82d1", name: "The Pineapple", sourceName: "Colonies (Victoria)" }),
+    ).toEqual([]);
+    expect(
+      curatedVenueNameErrors({ id: "venue-other", name: "The Pineapple", sourceName: "Colonies (Victoria)" }),
+    ).toEqual([
+      'sourceName "Colonies (Victoria)" cleans to "Colonies (Victoria)", not the shown name "The Pineapple"',
+    ]);
+    expect(curatedVenueNameErrors({ id: "venue-64ymvx", name: "Kings Arms (Mayfair)" })).toHaveLength(1);
   });
 
   it("passes a clean name with or without the dataset's own name beside it", () => {
