@@ -14236,8 +14236,7 @@
       "observedAt": "2026-11-30T14:14:33.250Z",
       "drinkLabel": "Guinness",
       "servingSize": "Pint",
-      "priceSource": "crowdsourced",
-      "dateBasis": "read"
+      "priceSource": "crowdsourced"
     },
     {
       "venueId": "venue-uk-n183364959",
@@ -58788,8 +58787,7 @@
       "observedAt": "2026-11-30T14:14:59.129Z",
       "drinkLabel": "Guinness",
       "servingSize": "Pint",
-      "priceSource": "crowdsourced",
-      "dateBasis": "read"
+      "priceSource": "crowdsourced"
     },
     {
       "venueId": "venue-uk-w702103498",

@@ -104,5 +104,32 @@
     "sourceUrl": "https://camra.org.uk/pubs/clarence-bury-152638",
     "observedAt": "2026-12-17",
     "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-uk-n3276789406",
+    "osmRef": "n3276789406",
+    "name": "Walkabout",
+    "longTerm": true,
+    "sourceUrl": "https://camra.org.uk/pubs/walkabout-leicester-173930",
+    "observedAt": "2026-12-18",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-uk-n130231836",
+    "osmRef": "n130231836",
+    "name": "The Distillery",
+    "longTerm": true,
+    "sourceUrl": "https://camra.org.uk/pubs/distillery-leicester-173871",
+    "observedAt": "2026-12-18",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-uk-n13645448462",
+    "osmRef": "n13645448462",
+    "name": "The Distillery",
+    "longTerm": true,
+    "sourceUrl": "https://camra.org.uk/pubs/distillery-leicester-173871",
+    "observedAt": "2026-12-18",
+    "sourceName": "CAMRA"
   }
 ]

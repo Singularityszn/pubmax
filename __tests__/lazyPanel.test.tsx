@@ -109,6 +109,13 @@ describe("lazyPanel", () => {
     expect(load).toHaveBeenCalledTimes(1);
   });
 
+  it("opens a preloaded panel in its opening commit, with no wait", async () => {
+    const Panel = lazyPanel<{ word: string }>(() => Promise.resolve({ default: Ready }), "Panel did not open.", "waiting");
+    await Panel.preload();
+    const el = mount(createElement(Panel, { word: "first" }));
+    expect(el.textContent).toBe("first");
+  });
+
   it("asks for the import again when a panel that failed is opened again", async () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
     const load = vi
