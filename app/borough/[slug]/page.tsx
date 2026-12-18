@@ -36,6 +36,8 @@ import { boroughPubRowData } from "./boroughPubRows.server";
 import BoroughPassportSlice from "@/components/borough/BoroughPassportSlice";
 import BoroughPintPriceCard from "@/components/borough/BoroughPintPriceCard";
 import AreaNewsList from "@/components/areanews/AreaNewsList";
+import PlaceBeerLinks from "@/components/drinks/PlaceBeerLinks";
+import { listDrinkBrandPlaceLandings } from "@/lib/drinkBrandPlaceLanding";
 import { entriesForBorough, freshAreaNews, NEW_ROUND_HERE_CAP } from "@/lib/areaNews";
 import { loadAreaNews } from "@/lib/areaNews.server";
 
@@ -296,6 +298,8 @@ export default async function BoroughPage({ params }: PageProps) {
             <BoroughPubList pubs={pubs.map(boroughPubRowData)} name={name} />
           </section>
         )}
+
+        <PlaceBeerLinks className="boroughSection" landings={listDrinkBrandPlaceLandings("borough", venues, slug)} />
 
         {storyPubs.length > 0 ? (
           <section className="boroughSection" aria-labelledby="boroughStoryHeading">

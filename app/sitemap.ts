@@ -19,6 +19,7 @@ import { PRICE_PULSE_EDITION_FILES } from "@/lib/pricePulseEditions";
 import { EXPLAINER_REVIEWED_ON } from "@/lib/pricePulseExplainer";
 import { PUBLIC_UPDATES } from "@/lib/publicUpdates";
 import priceHistory from "@/public/data/price_history/london.json";
+import { drinkBrandPlaceRoute, listDrinkBrandPlaceLandings } from "@/lib/drinkBrandPlaceLanding";
 import {
   drinkBrandAreaLandingRoute,
   loadDrinkBrandAreaLandings,
@@ -290,6 +291,17 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       lastModified: newestReadDate(landing.rows.map(({ observedAt }) => observedAt)),
       changeFrequency: "weekly",
       priority: 0.75,
+    });
+  }
+
+  // One beer in one borough, or near one station, above the place floor. The
+  // same builder the routes prerender from, so the lists cannot disagree.
+  for (const landing of [...listDrinkBrandPlaceLandings("borough", venues), ...listDrinkBrandPlaceLandings("station", venues)]) {
+    entries.push({
+      url: `${SITE_URL}${drinkBrandPlaceRoute(landing)}`,
+      lastModified: newestReadDate(landing.rows.map(({ observedAt }) => observedAt)),
+      changeFrequency: "weekly",
+      priority: 0.6,
     });
   }
 

@@ -26,6 +26,8 @@ import { isPubVenueKind } from "@/lib/venueKindFilters";
 import { venuePriceContributionUrl } from "@/lib/venueMapUrl";
 import { formatPrice } from "@/lib/venues";
 import { walkMinutesFromKm } from "@/lib/walkMinutes";
+import PlaceBeerLinks from "@/components/drinks/PlaceBeerLinks";
+import { listDrinkBrandPlaceLandings } from "@/lib/drinkBrandPlaceLanding";
 import "@/components/listing/listing.css";
 import "@/app/borough/[slug]/borough.css";
 
@@ -83,7 +85,8 @@ const stationGuide = cache(async (slug: string) => {
   } else if (target && selectable?.has(target.id)) {
     mapHref = venueMapUrl(target.id);
   }
-  return { station, pubs, places, title, answer, cheapest, stale, faq, mapHref, alternative };
+  const beers = listDrinkBrandPlaceLandings("station", details, slug);
+  return { station, pubs, places, beers, title, answer, cheapest, stale, faq, mapHref, alternative };
 });
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -110,7 +113,7 @@ function stationDistance(metres: number) {
 
 export default async function StationPage({ params }: Props) {
   const { slug } = await params;
-  const { station, pubs, places, title, answer, cheapest, stale, faq, mapHref, alternative } = await stationGuide(slug);
+  const { station, pubs, places, beers, title, answer, cheapest, stale, faq, mapHref, alternative } = await stationGuide(slug);
   const placeHeading = pubs.length ? "Nearby bars" : "Nearby on the map";
   return <main id="main" className="boroughPage listingShell">
     {pubs.length > 0 && <JsonLd data={pricedLandingJsonLd({
@@ -166,6 +169,7 @@ export default async function StationPage({ params }: Props) {
             ) : undefined} />)}
         </RowList>
       </section>}
+      <PlaceBeerLinks landings={beers} />
       {alternative && <p>
         <Link prefetch={false} href={`/stations/${alternative.slug}`} className="listingLink">
           Pint prices near {alternative.name} station

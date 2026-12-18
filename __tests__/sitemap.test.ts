@@ -12,6 +12,7 @@ import { loadRegionalPubPints } from "@/lib/regionalPubPints.server";
 import { listEnabledCities } from "@/lib/cities";
 import { listBoroughs } from "@/lib/boroughs";
 import { areaCanonicalRoute, areaLandingRoute } from "@/lib/areaLanding";
+import { listDrinkBrandPlaceLandings } from "@/lib/drinkBrandPlaceLanding";
 import { stations } from "@/lib/stationPages";
 import { landmarks } from "@/lib/landmarks";
 import { loadHistoricPubs } from "@/lib/historic";
@@ -87,6 +88,7 @@ type ExpectedCounts = {
   editions: number;
   drinkBrands: number;
   drinkBrandAreas: number;
+  drinkBrandPlaces: number;
   areas: number;
   namedRoutes: number;
   total: number;
@@ -123,6 +125,7 @@ async function expectedCounts(): Promise<ExpectedCounts> {
     editions,
     drinkBrands,
     drinkBrandAreas,
+    drinkBrandPlaces: listDrinkBrandPlaceLandings("borough", venues).length + listDrinkBrandPlaceLandings("station", venues).length,
     areas: (await loadAreaLandings()).filter((landing) => areaCanonicalRoute(landing) === areaLandingRoute(landing.areaSlug)).length,
     namedRoutes: NAMED_ROUTES.length,
   };
@@ -139,6 +142,7 @@ async function expectedCounts(): Promise<ExpectedCounts> {
       counts.editions +
       counts.drinkBrands +
       counts.drinkBrandAreas +
+      counts.drinkBrandPlaces +
       counts.areas +
       counts.namedRoutes,
   };
@@ -280,7 +284,9 @@ describe("sitemap()", () => {
 
   it("emits the promised count for every dynamic family", () => {
     expect(familyCount("/map/")).toBe(expected.cities);
-    expect(familyCount("/borough/")).toBe(expected.boroughs);
+    expect(urls.filter((u) => /\/borough\/[^/]+$/.test(u))).toHaveLength(expected.boroughs);
+    expect(urls.filter((u) => /\/(borough|stations)\/[^/]+\/drink\/[^/]+$/.test(u))).toHaveLength(expected.drinkBrandPlaces);
+    expect(expected.drinkBrandPlaces).toBeGreaterThan(0);
     expect(familyCount("/landmark/")).toBe(expected.landmarks);
     expect(familyCount("/historic/")).toBe(expected.historic);
     expect(familyCount("/pubs/")).toBe(expected.venues);
