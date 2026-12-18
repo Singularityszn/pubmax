@@ -1,6 +1,6 @@
 "use client";
 
-import { createElement, type ComponentProps } from "react";
+import { createElement, useEffect, useState, type ComponentProps } from "react";
 
 import { lazyPanel } from "@/components/map/lazyPanel";
 import { PRICE_PENDING_LINE } from "@/lib/venuePriceLane";
@@ -38,7 +38,32 @@ export const LogIntentFallback = lazyPanel<ComponentProps<typeof LogFallback>>(
 
 /** Fetch every intent panel so a first tap does not wait on the network. */
 export function warmIntentPanels(): void {
-  for (const load of [plannerPanel, peekPintPrice, landmarkStory, logIntentFallback]) {
+  for (const load of [plannerPanel, peekPintPrice, landmarkStory, LogIntentFallback.preload]) {
     void load().catch(() => {});
   }
+}
+
+let logIntentFallbackSettled = false;
+
+/**
+ * The phone sheet for a log request opens once the pub picker's code has
+ * arrived, so it opens at the picker's height. A blank wait shorter than the
+ * picker grew the sheet under the reader when the code landed. A failed load
+ * still opens the sheet, and the picker then offers its own retry.
+ */
+export function useLogIntentFallbackReady(wanted: boolean): boolean {
+  const [settled, setSettled] = useState(logIntentFallbackSettled);
+  useEffect(() => {
+    if (!wanted || settled) return;
+    let live = true;
+    const settle = () => {
+      logIntentFallbackSettled = true;
+      if (live) setSettled(true);
+    };
+    LogIntentFallback.preload().then(settle, settle);
+    return () => {
+      live = false;
+    };
+  }, [settled, wanted]);
+  return wanted && settled;
 }
