@@ -17,6 +17,7 @@ import {
 } from "@/lib/posthogClient";
 import { analyticsReferrerFromUrl } from "@/lib/analyticsPath";
 import { discardBody } from "@/lib/responseBody";
+import { analyticsEntryDomain } from "@/lib/analyticsEntryDomain";
 import { appPlatform } from "@/lib/nativePlatform";
 
 const ENDPOINT = "/api/events";
@@ -33,6 +34,7 @@ let legacyCleanupWindow: Window | null = null;
 
 type TrackEventOptions = { deliveryToken?: string };
 type AnalyticsBrowserContext = {
+  entryDomain?: string;
   screenWidth?: number;
   screenHeight?: number;
   viewportWidth?: number;
@@ -269,7 +271,7 @@ export function analyticsCollectionAllowed(): boolean {
 }
 
 function analyticsBrowserContext(): AnalyticsBrowserContext {
-  const context: AnalyticsBrowserContext = {};
+  const context: AnalyticsBrowserContext = { entryDomain: analyticsEntryDomain() };
   const screenWidth = window.screen?.width;
   const screenHeight = window.screen?.height;
   const viewportWidth = window.innerWidth;

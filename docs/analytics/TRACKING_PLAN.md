@@ -59,6 +59,13 @@ Two reader transports, one consent gate, plus server telemetry that no reader is
 | Browser SDK events | The allowed browser events in [PostHog browser SDK features](POSTHOG_SAMPLING.md) | `posthog-js` (`lib/posthogClient.ts`) through the first-party `/ingest` proxy (`app/ingest/[...path]/route.ts`) |
 | Server telemetry | `$ai_generation` per direct model call, redacted server `$exception` | `capturePosthogServerEvent` (`lib/posthogServer.ts`) under a fixed server `distinct_id` with no person profile, so it is never a reader and never enters a reader rate |
 
+Both visitor transports attach `entry_domain` to existing events. The two UK hosts redirect to the same path on
+`pubmaxxing.com` with `pm_entry=uk`. This label leaves campaign tags and the actual `$host` separate.
+The browser reads the document's navigation URL, so a route change keeps the label. A new document starts again.
+An unlabelled canonical URL counts as `pubmaxxing.com`. An unknown or repeated label supplies no value.
+A copied link can carry the label. A cached redirect can omit it. Treat the split as an estimate.
+Historical events have no value. Filter them out of domain comparisons.
+
 Four facts that decide how every query below is written.
 
 1. **One off switch gates all visitor transports.** Collection is on by default.

@@ -176,6 +176,7 @@ describe("POST /api/events", () => {
         anonymousId: "$posthog_cookieless",
         analyticsConsent: true,
         context: {
+          entryDomain: "pubmaxxing.co.uk",
           screenWidth: 1512,
           screenHeight: 982,
           viewportWidth: 1280,
@@ -213,6 +214,7 @@ describe("POST /api/events", () => {
       $ip: "203.0.113.24",
       $raw_user_agent: "Mozilla/5.0 PubmaxxBrowser/18.0",
       $referrer: "http://localhost/u/[handle]",
+      entry_domain: "pubmaxxing.co.uk",
       $screen_width: 1512,
       $screen_height: 982,
       $viewport_width: 1280,
@@ -236,7 +238,7 @@ describe("POST /api/events", () => {
       await POST(post(JSON.stringify({
         name: "plan_created", props: { count: 3 }, path: "/plan?token=secret",
         anonymousId: "$posthog_cookieless", analyticsConsent: true,
-        context: { sessionId: "old-session" }, ts: 123,
+        context: { sessionId: "old-session", entryDomain: "private.example" }, ts: 123,
       }), { "x-vercel-forwarded-for": address, "x-forwarded-for": "203.0.113.99" }));
     }
     const payloads = outgoing.mock.calls.map(([, init]) => JSON.parse(String(init.body)));
@@ -245,6 +247,7 @@ describe("POST /api/events", () => {
     expect(headers.map((entry) => entry.get("user-agent"))).toEqual(payloads.map(({ properties }) => properties.$raw_user_agent));
     expect(payloads.map((payload) => payload.properties.$ip)).toEqual(["198.51.100.71", "198.51.100.72"]);
     for (const payload of payloads) {
+      expect(payload.properties).not.toHaveProperty("entry_domain");
       expect(payload.properties).toMatchObject({
         distinct_id: "$posthog_cookieless", $cookieless_mode: true,
         $process_person_profile: false, $host: "localhost",

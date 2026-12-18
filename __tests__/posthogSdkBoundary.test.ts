@@ -95,6 +95,12 @@ beforeAll(async () => {
     _POSTHOG_REMOTE_CONFIG: { [TOKEN]: { config: PERMISSIVE_REMOTE_CONFIG, siteApps: [] } },
   });
   window.history.replaceState(null, "", LANDING);
+  Object.defineProperty(window.performance, "getEntriesByType", {
+    configurable: true,
+    value: (type: string) => type === "navigation"
+      ? [{ name: "https://pubmaxxing.com" + LANDING.replace("?", "?pm_entry=uk&") }]
+      : [],
+  });
   window.localStorage.setItem("pubmaxx:analytics-consent:v1", "granted");
   window.localStorage.setItem("pubmaxx:analytics-id:v1", ANON);
   window.localStorage.setItem("pubmaxx:pint-index-seen:v1", "seen");
@@ -178,6 +184,7 @@ describe("PostHog SDK boundary (real posthog-js, stubbed fetch)", () => {
       $process_person_profile: false, $host: "localhost:3000",
       $raw_user_agent: expect.any(String),
       $lib_version: expect.any(String),
+      entry_domain: "pubmaxxing.co.uk",
       utm_source: "poster", utm_medium: "qr", utm_campaign: "winter", utm_content: "beer-mat", utm_term: "cheap-pints",
     });
     expect(Object.keys(localStorage).filter((key) => /^ph_|analytics-id|outbox/.test(key))).toEqual([]);
