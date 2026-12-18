@@ -66,7 +66,7 @@ describe("a shard row with no name", () => {
     const named = ["n13069601460", "The Black Lion", address, 51.3145531, 0.7863808, ""];
     const drifted = ["n13069601460", "The Black Lion", "Lynsted", 51.3145531, 0.7863808, ""];
     const bounds = { west: 0.78, south: 51.31, east: 0.79, north: 51.32 };
-    onTestFinished(() => vi.unstubAllGlobals());
+    onTestFinished(() => { vi.unstubAllGlobals(); });
     const serve = (pubs: unknown[]) => {
       const responses: Record<string, unknown> = {
         [UK_BASE_MANIFEST_PATH]: {
