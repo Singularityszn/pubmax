@@ -1,25 +1,25 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-18T08:36:42.000Z",
-  "sourceDateEpoch": 1797583002,
+  "generatedAt": "2026-12-18T08:48:48.000Z",
+  "sourceDateEpoch": 1797583728,
   "rowsPath": "/data/uk_prices/rows.json",
   "counts": {
-    "rows": 173575,
+    "rows": 173703,
     "venues": 39811,
     "byStanding": {
-      "listed": 135048,
+      "listed": 135176,
       "estimate": 38527
     },
     "byLane": {
-      "site-harvest": 112612,
-      "listing-site": 21270,
+      "site-harvest": 112742,
+      "listing-site": 21268,
       "estimate": 38527,
       "drink-price-update": 1166
     }
   },
   "notes": [
     "site-harvest: 16985 row(s) read from data/uk_prices/site_harvest.jsonl",
-    "site-harvest: 96774 region scrape row(s) read",
+    "site-harvest: 96904 region scrape row(s) read",
     "drink-price-update: 1169 row(s) considered",
     "listing-site: 6242 Guinndex row(s) considered",
     "listing-site: 3437 PubWatch UK row(s) considered",
@@ -34,6 +34,6 @@
     "listing-site: 1034 Cheapest Pint row(s) considered",
     "listing-site: 32 Pint Prices row(s) considered",
     "estimate: 38537 UK pub(s) offered to the engine, 0 with no basis",
-    "dropped: 0 on a host refused on permission, 12 read off another branch's page, 0 PubWatch row(s) held without an OSM name, 3 demo fixture(s), 111 with no resolvable venue, 0 failing the row shape, 1112 evidenced category contradiction(s), 1389 listing(s) older than the price on record, 2 listing(s) from before an operator change, 915 read-dated listing(s) on a pub already priced, 5 read-dated listing(s) with a crowdsourced or unnamed price source"
+    "dropped: 0 on a host refused on permission, 12 read off another branch's page, 0 PubWatch row(s) held without an OSM name, 3 demo fixture(s), 111 with no resolvable venue, 0 failing the row shape, 1112 evidenced category contradiction(s), 1391 listing(s) older than the price on record, 2 listing(s) from before an operator change, 915 read-dated listing(s) on a pub already priced, 5 read-dated listing(s) with a crowdsourced or unnamed price source"
   ]
 }
