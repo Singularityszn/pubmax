@@ -35,8 +35,6 @@ import type { Route } from "next";
 import { rankTonightPicks, tonightPickGroup, tonightDistanceLine, TONIGHT_NEAR_KM, type TonightPick as Pick, type LocatedTonightPick } from "@/lib/tonightDestination";
 import { useVibesSocial } from "./useVibesSocial";
 import { useTonightPlaces } from "./useTonightPlaces";
-import { dayDealsForVisit, offerDays, slotsForVisit } from "@/lib/operatorOffers";
-import { publishedOffers } from "@/lib/publishedOffers";
 import OfferFinder from "./OfferFinder";
 import TonightDestinationPicker from "./TonightDestinationPicker";
 import { useVibesNights } from "./useVibesNights";
@@ -55,15 +53,13 @@ function category(row: Pick, selected: Category): boolean {
   return selected === "crawls" ? Boolean(row.crawl) : row.listing?.kind === selected;
 }
 
-function filterPicks(ranked: LocatedTonightPick[], selected: Category | null, tag: OpenCrawlTag | null, joinable: boolean, now: number) {
-  const days = offerDays(now);
-  const hasOffers = publishedOffers.some((pub) => days.some((date) =>
-    slotsForVisit(pub, date, "", now).length > 0 || dayDealsForVisit(pub, date, now).length > 0));
+function filterPicks(ranked: LocatedTonightPick[], selected: Category | null, tag: OpenCrawlTag | null, joinable: boolean) {
+  // Community reports can be available even when all operator schedules expire.
   const categories = (Object.keys(LABELS) as Category[]).filter((kind) =>
-    (kind === "deal" && hasOffers) || ranked.some((pick) => category(pick, kind)));
+    kind === "deal" || ranked.some((pick) => category(pick, kind)));
   const active = selected && categories.includes(selected) ? selected : null;
   const filtered = ranked.filter((row) => (!active || category(row, active)) && (!joinable || Boolean(row.crawl)) && (!tag || Boolean(row.crawl && matchesOpenCrawlTag(row.crawl, tag))));
-  return { active, categories, filtered, showFilters: ranked.length > 0 || hasOffers };
+  return { active, categories, filtered, showFilters: categories.length > 0 };
 }
 
 function publicListingState({ whatsOn, out }: ReturnType<typeof usePublicTonightListings>, held?: InitialVibesListings) {
@@ -349,7 +345,7 @@ export default function TonightClient({ city, to, initialListings, zoneIndex = n
   const placesState = useTonightPlaces(venueIds, Boolean(destination), typeof destination === "string" ? destination : null);
   const places = placesState.rows;
   const { city: destinationCityId, ranked, all } = destinationRanks(picks, destination, places, now);
-  const { active, categories, filtered, showFilters } = filterPicks(ranked, selected, tag, joinable, now);
+  const { active, categories, filtered, showFilters } = filterPicks(ranked, selected, tag, joinable);
   const groups = groupPicks(filtered, destination, now);
   const localCrawls = hasLocalCrawls(destination ? ranked : all, typeof destination === "string");
   const matesStatus = viewer.signedOut ? "signed-out"
