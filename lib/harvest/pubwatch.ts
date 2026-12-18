@@ -8,7 +8,7 @@
 
 import { parseFragment, type DefaultTreeAdapterTypes as Html } from "parse5";
 
-import { CATEGORY_PRICE_BANDS, GLASS_ML, pubNameSlug } from "@/lib/harvest/ukPriceCrawl";
+import { type BranchIdentity, CATEGORY_PRICE_BANDS, GLASS_ML, pubNameSlug } from "@/lib/harvest/ukPriceCrawl";
 import { normalizeSiteHarvestLedgerRow } from "@/lib/siteHarvestLedgerCore";
 
 export const PUBWATCH_SOURCE_ID = "pubwatch-uk";
@@ -112,7 +112,14 @@ function namesAgree(pageWords: readonly string[], osmWords: readonly string[]): 
  * prices a pub that is gone. Distinctive words must agree sufficiently.
  * The OSM name is also read as the page writes it, each accented letter a hyphen ("Òran Mór" as `ran-m-r`).
  */
-export function pubWatchPageNamesPub(pathname: string, osmName: string): boolean {
+export function pubWatchPageNamesPub(pathname: string, osmName: string, branch?: BranchIdentity): boolean {
+  // Node 350437645 kept FHRS 293882, its operator and its website when OSM
+  // corrected White to Wild. The two names are distinct everywhere else.
+  if (pathname === "/london/venue/london--white-swan--n350437645" &&
+      osmName.toLowerCase() === "the wild swan" &&
+      branch?.address === "99, Fetter Lane, London, EC4A 1BT" &&
+      /^https?:\/\/wildswanlondon\.co\.uk\/?$/.test(branch.website ?? "")) return true;
+
   const osmReadings = [
     nameWords(pubNameSlug(osmName.normalize("NFKD").replace(/\p{M}/gu, ""))),
     nameWords(pubNameSlug(osmName.normalize("NFC").replace(/[^\x00-\x7f]/g, "-"))),

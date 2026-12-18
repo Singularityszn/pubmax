@@ -85,6 +85,75 @@ afterEach(() => {
 });
 
 describe("GET /api/venue/[id] carries this pub's own price updates", () => {
+  it("adds the seven reviewed Tim Bobbin servings, keeps its prior menu and rejects altered price or source", async () => {
+    const id = "venue-1vj21fw";
+    type Fact = { venueId: string; sourceUrl: string; category: string; drinkLabel: string; servingSize: string; priceGbp: number; observedAt: string };
+    const pack = JSON.parse(readFileSync(path.join(ROOT, "data", "uk_prices", "pubwatch.json"), "utf8")) as { rows: Fact[] };
+    const facts = pack.rows.filter((fact) => fact.venueId === "venue-uk-w481010121");
+    expect(facts).toHaveLength(7);
+    const { byVenue } = await bundles.ukPriceBundleRowsByVenue();
+    const listed = byVenue.get(id)!.filter((row) => row.publisher === "PubWatch UK");
+    expect(listed).toHaveLength(7);
+
+    const real = (await detail(id)).body.venue;
+    const shown = real.priceUpdates!.drink;
+    expect(shown.filter((drink) => drink.source.label === "PubWatch UK")
+      .map((drink) => [drink.drinkName, drink.category, drink.servingSize, drink.priceGbp, drink.observedAt]).sort())
+      .toEqual(facts.map((fact) => [fact.drinkLabel, fact.category, fact.servingSize, fact.priceGbp, fact.observedAt]).sort());
+
+    const altered = listed.flatMap((row) => [
+      { ...row, priceGbp: 1 },
+      { ...row, sourceUrl: `${row.sourceUrl}-x` },
+      { ...row, publisher: "Cheapest Pint" },
+    ]);
+    const kept = byVenue.get(id)!.filter((row) => row.publisher !== "PubWatch UK");
+    vi.spyOn(bundles, "ukPriceBundleRowsByVenue").mockResolvedValue({
+      status: "ready", byVenue: new Map([...byVenue, [id, [...kept, ...altered]]]),
+    });
+    const prior = (await detail(id)).body.venue;
+    expect(prior.priceUpdates!.drink).toEqual(shown.filter((drink) => drink.source.label !== "PubWatch UK"));
+
+    const priorVenue = venueFromDetailPayload(prior);
+    const realVenue = venueFromDetailPayload(real);
+    const before = venueMenuForInspector(priorVenue, venuePriceUpdatesOf(priorVenue).drink);
+    const after = venueMenuForInspector(realVenue, venuePriceUpdatesOf(realVenue).drink);
+    for (const item of before) {
+      expect(after.some((drink) => drink.name === item.name && drink.servingSize === item.servingSize)).toBe(true);
+    }
+  });
+
+  it("adds only the reviewed Gatehouse Cheapest Pint Guinness and rejects altered price, date or source", async () => {
+    const id = "venue-pl5dbu";
+    const page = "https://www.cheapestpint.uk/pub/the-gatehouse,-london,-england-n6-6db,-uk";
+    type Fact = { venueId: string; sourceUrl: string; drinkLabel: string; servingSize: string; priceGbp: number; observedAt: string };
+    const pack = JSON.parse(readFileSync(path.join(ROOT, "data", "uk_prices", "cheapestpint.json"), "utf8")) as { rows: Fact[] };
+    const fact = pack.rows.find((row) => row.venueId === "venue-uk-w416068944" && row.sourceUrl === page &&
+      row.drinkLabel === "Guinness" && row.servingSize === "Pint")!;
+    expect(fact).toBeDefined();
+    const { byVenue } = await bundles.ukPriceBundleRowsByVenue();
+    const pint = byVenue.get(id)!.find((row) => row.publisher === "Cheapest Pint")!;
+    expect(pint).toMatchObject({ sourceUrl: page, drinkLabel: "Guinness", servingSize: "Pint", priceGbp: fact.priceGbp, observedAt: fact.observedAt });
+
+    const shown = (await detail(id)).body.venue.priceUpdates!.drink;
+    expect(shown.filter((drink) => drink.source.label === "Cheapest Pint")).toMatchObject([{
+      drinkName: "Guinness", category: "beer", servingSize: "Pint", priceGbp: fact.priceGbp, observedAt: fact.observedAt,
+    }]);
+
+    const altered = [
+      { ...pint, priceGbp: 1 },
+      { ...pint, observedAt: "2024-02-29" },
+      { ...pint, sourceUrl: "https://www.cheapestpint.uk/pub/another-pub,-london,-uk" },
+      { ...pint, sourceUrl: `${page}?ref=1` },
+      { ...pint, sourceUrl: page.replace("https://www.cheapestpint.uk", "https://cheapestpint.example") },
+      { ...pint, publisher: "PubWatch UK" },
+    ];
+    const kept = byVenue.get(id)!.filter((row) => row.publisher !== "Cheapest Pint");
+    vi.spyOn(bundles, "ukPriceBundleRowsByVenue").mockResolvedValue({
+      status: "ready", byVenue: new Map([...byVenue, [id, [...kept, ...altered]]]),
+    });
+    expect((await detail(id)).body.venue.priceUpdates!.drink).toEqual(shown.filter((drink) => drink.source.label !== "Cheapest Pint"));
+  });
+
   it.each([
     ["venue-1ekoksv", "w110753811", "Guinness", 7.5],
     ["venue-1ezx1ur", "w224178092", "Ale & Bitter", 5.6],

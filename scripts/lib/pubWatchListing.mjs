@@ -28,7 +28,7 @@ export function resolvePubWatchListing(pathname, ref, { servedRefs, owners, pubI
 
   const name = original ? original.name : prior?.name;
   if (typeof name !== "string" || !name.trim()) return { refusal: "droppedUnnamed" };
-  if (!pubWatchPageNamesPub(pathname, name)) return { refusal: "droppedOtherBranch" };
+  if (!pubWatchPageNamesPub(pathname, name, original)) return { refusal: "droppedOtherBranch" };
   if (!prior) return { ref };
 
   const current = pubIdentities.get(osmId(prior.successor));

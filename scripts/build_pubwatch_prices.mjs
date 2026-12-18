@@ -139,7 +139,7 @@ async function collect(log) {
 }
 
 /** The price pack the cached pages support. */
-export function buildPubWatchPack(cached, origin, pack = "london", osmNames = new Map()) {
+export function buildPubWatchPack(cached, origin, pack = "london", osmPubs = new Map()) {
   const rows = [];
   let readAt = "";
   let pagesRead = 0;
@@ -151,12 +151,13 @@ export function buildPubWatchPack(cached, origin, pack = "london", osmNames = ne
     if (pageRef === null) continue;
     pagesRead += 1;
     if (pageRef !== ref) continue;
-    const osmName = osmNames.get(ref);
+    const pub = osmPubs.get(ref);
+    const osmName = typeof pub === "string" ? pub : pub?.name;
     if (typeof osmName !== "string" || !osmName.trim()) {
       droppedUnnamed += 1;
       continue;
     }
-    if (!pubWatchPageNamesPub(facts.path, osmName)) continue;
+    if (!pubWatchPageNamesPub(facts.path, osmName, typeof pub === "string" ? undefined : pub)) continue;
     if (facts.readAt > readAt) readAt = facts.readAt;
     const observations = readPubWatchVenue(facts.rows, facts.readAt);
     if (observations.length > 0) pricedPages += 1;
@@ -210,13 +211,13 @@ async function main() {
   const cached = readdirSync(CACHE_DIR)
     .filter((file) => file.endsWith(".json") && file !== "progress.json")
     .map((file) => ({ ref: file.slice(0, -".json".length), facts: JSON.parse(readFileSync(path.join(CACHE_DIR, file), "utf8")) }));
-  const osmNames = new Map(
-    JSON.parse(readFileSync(OSM_DRINK_VENUES, "utf8")).venues.map(({ osmId, name }) => {
+  const osmPubs = new Map(
+    JSON.parse(readFileSync(OSM_DRINK_VENUES, "utf8")).venues.map(({ osmId, name, address, website }) => {
       const [type, id] = osmId.split("/");
-      return [`${OSM_TYPE_PREFIX[type]}${id}`, name];
+      return [`${OSM_TYPE_PREFIX[type]}${id}`, { name, address, website }];
     }),
   );
-  const pack = buildPubWatchPack(cached, openDataSourceUrl(PUBWATCH_SOURCE_ID, "/").origin, PACK, osmNames);
+  const pack = buildPubWatchPack(cached, openDataSourceUrl(PUBWATCH_SOURCE_ID, "/").origin, PACK, osmPubs);
   if (pack.rows.length === 0) throw new Error("The cache supports no dated price: the price pack was left unchanged");
   writeFileSync(OUT_FILE, `${JSON.stringify(pack, null, 2)}\n`);
   log(`${pack.rows.length} row(s) from ${pack.counts.pricedPages} priced page(s), ${pack.counts.droppedUnnamed} held without an OSM name, written to ${path.relative(ROOT, OUT_FILE)}`);
