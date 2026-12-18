@@ -197,7 +197,7 @@ describe("sitemap()", () => {
       "/price-pulse",
       "/pub-crawl-cost",
     ]) {
-      expect(urls).toContain(`${SITE}${hub}`);
+      expect(urls).toContain(hub === "/" ? SITE : `${SITE}${hub}`);
     }
   });
 
@@ -208,7 +208,7 @@ describe("sitemap()", () => {
 
   it("lists the brand-relevant discovery routes a stranger can be sent to", () => {
     for (const hub of ["/", "/map", "/social?tab=discover", "/about", "/how-we-estimate", "/feedback", "/updates"]) {
-      expect(urls).toContain(`${SITE}${hub}`);
+      expect(urls).toContain(hub === "/" ? SITE : `${SITE}${hub}`);
     }
   });
 
@@ -379,7 +379,7 @@ describe("sitemap()", () => {
 
   it("emits absolute canonical URLs without unexpected query parameters", () => {
     for (const url of urls) {
-      expect(url.startsWith(`${SITE}/`)).toBe(true);
+      expect(url === SITE || url.startsWith(`${SITE}/`)).toBe(true);
       if (url !== `${SITE}/social?tab=discover`) expect(url).not.toContain("?");
       expect(url).not.toContain("#");
     }
