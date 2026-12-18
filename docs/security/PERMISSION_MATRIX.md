@@ -167,6 +167,7 @@ the honest refusal for that route (401, 403, 400 or 409) and no change.
 | Published public or unlisted Story through the application reader | redacted public fields | redacted public fields for non-members | host retains source text | private drafts stay private |
 | A's upload object (`storage.objects` and the bucket paths) | invisible | invisible | invisible; only a server-minted signed URL serves it | n/a |
 | Read latest logged drink (`GET /api/pint-drops?ownLatestDrink=1`) | 401 | own drink only | own drink only | n/a |
+| Find local offers (`GET /api/vibes/offers`) | public, visible reports for one named area or city and one day in the next week | same | same | n/a |
 | Read timed deals (`GET /api/deal-prices?venueId=…`) | visible, unexpired deals only | same | same | n/a |
 | Submit or correct a timed deal (`POST /api/deal-prices`) | 401 | verified contributor, own actor only | verified contributor, own actor only | a Plan token is 401 |
 | Report a timed deal (`POST /api/deal-prices`, `action: report`) | allowed | same | same | no account authority required |

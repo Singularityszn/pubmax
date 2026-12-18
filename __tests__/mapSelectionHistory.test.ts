@@ -66,8 +66,8 @@ describe("searchHasSelection", () => {
 });
 
 describe("cleanMapUrl", () => {
-  it("does not carry pub A's table ask through Back and selection of pub B", () => {
-    const back = new URL(cleanMapUrl("/map", "?sel=pub-a&table=8&food=1"), "https://pubmaxxing.com");
+  it("does not carry pub A's table ask or offer through Back and selection of pub B", () => {
+    const back = new URL(cleanMapUrl("/map", "?sel=pub-a&table=8&offer=1797804000000&food=1"), "https://pubmaxxing.com");
     expect(back.pathname + back.search).toBe("/map?food=1");
     expect(browseSelectionUrl(back.pathname, back.search, "pub-b")).toBe("/map?food=1&sel=pub-b");
   });
@@ -112,8 +112,8 @@ describe("browseSelectionUrl", () => {
     expect(cleanMapUrl("/map", search)).toBe("/map?brand=guinness");
   });
 
-  it("drops the previous pub's table ask on a direct selection change", () => {
-    expect(browseSelectionUrl("/map", "?sel=pub-a&table=8&food=1", "pub-b"))
+  it("drops the previous pub's table ask or offer on a direct selection change", () => {
+    expect(browseSelectionUrl("/map", "?sel=pub-a&table=8&offer=1797804000000&food=1", "pub-b"))
       .toBe("/map?sel=pub-b&food=1");
   });
 

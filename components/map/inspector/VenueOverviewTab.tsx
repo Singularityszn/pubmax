@@ -51,6 +51,7 @@ import {
 } from "@/lib/firstDropNudge";
 import type { VenueDropReadStatus } from "@/components/map/usePintDrops";
 import VenueDrinkPrices, { VenueDrinkAbsence } from "@/components/map/VenueDrinkPrices";
+import { PubHappyHour } from "@/components/offers/OfferWindow";
 import { VenueDealPricesView } from "@/components/map/VenueDealPrices";
 import { useDealPrices } from "@/components/map/useDealPrices";
 import VenuePriceEntryPanel from "./VenuePriceEntryPanel";
@@ -1082,7 +1083,8 @@ export default function VenueOverviewTab({
       {part === "others" ? <VenueListedDrinks venue={venue} communityRows={drinkPriceRows} resting={restingPintView} /> : null}
       </>
     );
-  const areaCompare = restingPintView && isPubVenue(venue) ? (
+  const pubPintView = restingPintView && pub;
+  const areaCompare = pubPintView ? (
     <VenueAreaPriceCompare
       priceGbp={comparedPintGbp}
       primaryBorough={venue.primaryBorough}
@@ -1120,6 +1122,7 @@ export default function VenueOverviewTab({
       {phonePrice ? areaCompare : null}
       {phonePrice ? drinkPrices("others") : null}
       {cheaperNearby}
+      <PubHappyHour venueId={venue.id} enabled={pubPintView} />
       {/* The phone already shows a price in the footer. Keep the
           breakdown closed on arrival and open the form above it. */}
       <OverviewFold
@@ -1209,7 +1212,7 @@ export default function VenueOverviewTab({
             city's three price bands, read through lib/priceBand.ts like the
             pin, so the two can never disagree. Renders nothing without a pint. */}
         {phonePrice ? null : areaCompare}
-        {restingPintView && isPubVenue(venue) ? <VenuePintNeedle venueId={venue.id} priceGbp={comparedPintGbp} /> : null}
+        {pubPintView ? <VenuePintNeedle venueId={venue.id} priceGbp={comparedPintGbp} /> : null}
       </OverviewFold>
       {/* No plan action here at any width: the action card's ONE plan door
           (components/map/inspector/VenueActionCard.tsx, lib/venuePlanDoor.ts)

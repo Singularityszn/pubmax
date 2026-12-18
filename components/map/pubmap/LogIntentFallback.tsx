@@ -2,8 +2,10 @@ import "@/components/map/logIntentFallback.css";
 import { X } from "lucide-react";
 import { useState } from "react";
 
+import SampleSkeleton from "@/components/ui/sample-skeleton";
 import {
   formatLogNearbyDistance,
+  LOG_NEARBY_PICKER_LIMIT,
   type LogNearbyCandidate,
   type LogNearbyOriginSource,
 } from "@/lib/mapLogIntent";
@@ -62,7 +64,11 @@ export function LogIntentFallback({
     );
   };
   const listed = !locating && candidates.length > 0 && origin !== null;
+  // The rows that will answer hold their space while the answer loads, so the
+  // phone sheet does not grow under the reader when the pubs arrive.
+  const sampling = !listed && (loading || locating) && origin !== null;
   const destination = categoryPriceIntent ? "price form" : "Pint Drop composer";
+  const choose = `Choose one, search, or tap the map. Then we’ll open the ${destination}.`;
   return (
     <div className="logIntentFallback" role="status" aria-live="polite">
       <div>
@@ -83,16 +89,33 @@ export function LogIntentFallback({
         </div>
         <p className="description">
           {locating
-            ? "Finding your location and nearby pubs…"
-            : loading && !listed
-            ? "Finding nearby pubs…"
-            : !listed
-            ? `We won’t guess which pub you’re in. Search for it, or tap it on the map. Then we’ll open the ${destination}.`
+            ? sampling ? `Finding your location and nearby pubs. ${choose}` : "Finding your location and nearby pubs…"
+            : !listed && !sampling
+            ? loading
+              ? "Finding nearby pubs…"
+              : `We won’t guess which pub you’re in. Search for it, or tap it on the map. Then we’ll open the ${destination}.`
             : origin === "user"
-              ? `Nearest pubs to you first. Choose one, search, or tap the map. Then we’ll open the ${destination}.`
-              : `Your location is unavailable. Nearest pubs to the map centre. Choose one, search, or tap the map. Then we’ll open the ${destination}.`}
+              ? `Nearest pubs to you first. ${choose}`
+              : `Your location is unavailable. Nearest pubs to the map centre. ${choose}`}
         </p>
       </div>
+      {sampling ? (
+        <SampleSkeleton label={locating ? "Finding your location and nearby pubs" : "Finding nearby pubs"}>
+          <ul className="logIntentNearbyList">
+            {Array.from({ length: LOG_NEARBY_PICKER_LIMIT }, (_, row) => (
+              <li key={row}>
+                <button type="button" className="logIntentNearbyBtn">
+                  <span>A nearby pub</span>
+                  <span className="logIntentNearbyMeta">
+                    <span className="logIntentNearbyDist">100 m</span>
+                    <span>Price</span>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </SampleSkeleton>
+      ) : null}
       {listed ? (
         /* U6e — only claim "nearby" when we actually have a location fix;
            the map-centre order names the map instead. */
