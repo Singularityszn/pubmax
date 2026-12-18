@@ -41,10 +41,13 @@ import { SocialFriendsLaunchProvider } from "@/lib/useSocialFriendsLaunch";
 import OptionalClerkProvider from "@/components/auth/OptionalClerkProvider";
 import { BROWSER_BAR_THEME_COLORS } from "@/lib/browserBarColor";
 import { listEnabledCityIds } from "@/lib/cities";
+import { loadMapOpeningGround } from "@/lib/mapOpeningGround.server";
 import { readThemeInitSource } from "@/lib/themeInit.server";
 
 const themeInitSource = readThemeInitSource();
 const themeEntryCityIds = listEnabledCityIds().join(" ");
+const openingGround = loadMapOpeningGround();
+const themeMapStreets = openingGround ? `${openingGround.light} ${openingGround.dark}` : undefined;
 
 // Clerk is optional. Keep its provider, revision bridge, and client auth graph
 // out of every keyless route, which is the normal map build, by loading one
@@ -329,6 +332,7 @@ export default async function RootLayout({
         <script
           nonce={nonce}
           data-entry-cities={themeEntryCityIds}
+          data-map-streets={themeMapStreets}
           dangerouslySetInnerHTML={{ __html: themeInitSource }}
         />
         {/* IDEAS B5 — Speculation Rules: declaratively prerender the LIKELY next

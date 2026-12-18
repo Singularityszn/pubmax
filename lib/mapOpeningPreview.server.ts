@@ -3,14 +3,9 @@ import "server-only";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
-import { MAP_OPENING_PREVIEW_CAMERA } from "@/lib/mapOpeningPreview";
 import { openingPreviewDiscs, type OpeningPreviewDisc } from "@/lib/mapOpeningPreviewDiscs";
-import mapOpeningSnapshot from "@/lib/mapOpeningSnapshot.json";
-import {
-  resolveOpeningGround,
-  type MapOpeningSnapshotMeta,
-  type OpeningGround,
-} from "@/lib/mapOpeningSnapshot";
+import { loadMapOpeningGround } from "@/lib/mapOpeningGround.server";
+import type { OpeningGround } from "@/lib/mapOpeningSnapshot";
 import type { SlimVenue } from "@/lib/venuesSlim";
 import { rowsFromSlimPayload } from "@/lib/slimPayload";
 import { openingPricedVenues, type OpeningPricedVenue } from "@/lib/mapOpeningPricedVenues";
@@ -63,21 +58,6 @@ async function loadOpeningPricedVenues(): Promise<(OpeningPricedVenue & NonNulla
   } catch {
     return [];
   }
-}
-
-/**
- * The basemap picture to lay under those discs (lib/mapOpeningSnapshot.ts), or
- * null when the committed snapshot was drawn for another camera than the one a
- * cold first visit opens on. Read from the committed metadata at build, like
- * the discs, so the document names only the picture for its own theme's rule.
- */
-function loadMapOpeningGround(): OpeningGround | null {
-  // JSON widens the centre to number[]; __tests__/mapOpeningSnapshot.test.ts
-  // holds the file to the shape.
-  return resolveOpeningGround(
-    mapOpeningSnapshot as unknown as MapOpeningSnapshotMeta,
-    MAP_OPENING_PREVIEW_CAMERA,
-  );
 }
 
 export type MapOpeningLayers = {

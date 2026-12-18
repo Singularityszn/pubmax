@@ -224,6 +224,21 @@
     // named breakpoints.
     if (window.innerWidth <= 440 && window.innerHeight <= 960) {
       document.documentElement.dataset.mapGround = "on";
+      // That picture is the map's first frame, and a phone's link serves what
+      // was asked for first. Asked for from the body, it waits behind the
+      // app's scripts. So it is asked for here, where the stylesheet will
+      // draw it (components/map/mapOpeningPreview.css).
+      var streets = document.currentScript?.dataset.mapStreets?.split(" ");
+      if (
+        streets &&
+        matchMedia("(orientation: portrait)").matches &&
+        CSS.supports("container-type: size") &&
+        CSS.supports("selector(:has(a))")
+      ) {
+        var picture = new Image();
+        picture.fetchPriority = "high";
+        picture.src = streets[document.documentElement.dataset.theme === "dark" ? 1 : 0];
+      }
     }
   } catch {}
 })();
