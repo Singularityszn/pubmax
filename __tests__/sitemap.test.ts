@@ -48,7 +48,6 @@ const DAY_AFTER_NEWEST_UPDATE = new Date(Date.parse(`${NEWEST_UPDATE}T00:00:00Z`
 // The public /feedback, /updates and /pal pages also belong in this list.
 // /pub-crawl-cost is the public calculator. /guides carries pub of the week,
 // short crawl guides and the oldest cited pubs.
-//
 const STATIC_HUB_COUNT = 25;
 
 // Wave S1.2 — sitemap sanity. Runs the real generator against the bundled
