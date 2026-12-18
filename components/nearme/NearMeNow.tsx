@@ -1,5 +1,6 @@
 "use client";
 
+import { requestCurrentPosition } from "@/lib/mapLocationExposure";
 import { ReadyButton } from "@/components/ui/ready-button";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -664,7 +665,7 @@ export default function NearMeNow({
     const generation = beginAnswer();
     retryTargetRef.current = null;
     setState("requesting");
-    navigator.geolocation.getCurrentPosition(
+    requestCurrentPosition(
       (position) => {
         if (!ownsAnswer(generation)) return;
         answerLocation(position.coords.latitude, position.coords.longitude);

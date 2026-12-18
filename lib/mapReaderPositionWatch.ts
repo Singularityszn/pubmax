@@ -1,3 +1,4 @@
+import { watchCurrentPosition } from "@/lib/mapLocationExposure";
 import {
   MAP_READER_LOCATION_LATCH_EVENT,
   MAP_READER_POSITION_WATCH_OPTIONS,
@@ -54,8 +55,7 @@ export function attachMapReaderPositionWatch(
 
   const startWatch = () => {
     if (detached || watchId !== null) return;
-    onLocationExposure();
-    watchId = navigator.geolocation.watchPosition(
+    watchId = watchCurrentPosition(
       onPosition,
       onWatchError,
       MAP_READER_POSITION_WATCH_OPTIONS,

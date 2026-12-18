@@ -278,7 +278,7 @@ import {
 } from "@/lib/mapOpeningPreview";
 import { removeOpeningStreets } from "@/components/map/canvas/openingStreets";
 import { adoptBootMap } from "@/components/map/canvas/bootMap";
-import { holdOpeningFrame } from "@/components/map/canvas/openingFrame";
+import { currentMapView, holdOpeningFrame } from "@/components/map/canvas/openingFrame";
 
 startMapWorkersOnMapRoute();
 
@@ -551,7 +551,7 @@ type PubMapCanvasProps = {
    * opening turn waits for it (lib/mapCameraFocus.ts openingCameraSettled).
    */
   openingCameraSettled: boolean;
-  onViewportChange?: (viewport: MapViewportSnapshot) => void;
+  onViewportChange?: (viewport: MapViewportSnapshot, gesture: boolean) => void;
   /**
    * Fired once the reader moves the camera themselves — a drag, a pinch, a
    * wheel zoom. Programmatic flights carry no originalEvent, so they never
@@ -1703,6 +1703,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
       const adopted = adoptBootMap(options);
       map = adopted?.map ?? new maplibregl.Map({ ...options, pixelRatio: mapPixelRatio(), });
       if (adopted?.moved) {
+        gestureCameraRef.current.movementSerial = 1;
         userCameraInteractionRef.current = true;
         arrivalBearingSpentRef.current = true;
         onUserCameraMoveRef.current?.();
@@ -1897,14 +1898,11 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
         north: b.getNorth(),
       });
     };
+    let publishedGesture = 0;
     const publishCurrentViewport = () => {
-      const center = map.getCenter();
-      onViewportChangeRef.current?.({
-        center: [center.lng, center.lat],
-        zoom: map.getZoom(),
-        pitch: map.getPitch(),
-        bearing: map.getBearing(),
-      });
+      const serial = gestureCameraRef.current.movementSerial ?? 0;
+      onViewportChangeRef.current?.(currentMapView(map), serial !== publishedGesture);
+      publishedGesture = serial;
       emitBounds();
     };
     publishCurrentViewportRef.current = publishCurrentViewport;

@@ -1,3 +1,4 @@
+import { requestCurrentPosition } from "@/lib/mapLocationExposure";
 import "@/components/map/logIntentFallback.css";
 import { X } from "lucide-react";
 import { useState } from "react";
@@ -54,7 +55,7 @@ export function LogIntentFallback({
       return;
     }
     setLocationStatus("requesting");
-    navigator.geolocation.getCurrentPosition(
+    requestCurrentPosition(
       (position) => {
         onLocation({ lat: position.coords.latitude, lng: position.coords.longitude });
         setLocationStatus("idle");

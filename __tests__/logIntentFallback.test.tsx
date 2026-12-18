@@ -156,7 +156,7 @@ describe("picker location lifetime", () => {
       await locate();
       await resolve(3, b);
       expect(pickerLocation).toEqual(b);
-      expect(storageWrite).not.toHaveBeenCalled();
+      expect(storageWrite.mock.calls.every(([key, value]) => key === "pubmax:tab-location-asked:v1" && value === "1")).toBe(true);
       expect(fetcher).not.toHaveBeenCalled();
     } finally {
       await act(async () => root.unmount());

@@ -81,6 +81,14 @@ const PRICE_SOURCE_HREF_SYNTAX = [
   },
 ];
 
+// A location request erases the tab's map view first. lib/mapLocationExposure.ts owns both calls.
+const LOCATION_REQUEST_SYNTAX = [
+  {
+    selector: "CallExpression[callee.property.name=/^(getCurrentPosition|watchPosition)$/]",
+    message: "Ask for location with requestCurrentPosition or watchCurrentPosition from lib/mapLocationExposure.ts.",
+  },
+];
+
 // A typed-route call given a Route value names its type argument, so tsc
 // skips inferring it against every route. The inference cost about 2 s a call
 // and ran the full typecheck out of memory. A literal href keeps inference.
@@ -194,13 +202,19 @@ const eslintConfig = [
       "proxy.ts",
     ],
     rules: {
+      "no-restricted-syntax": ["error", ...RETIRED_FLAG_SYNTAX, ...TYPED_ROUTE_SYNTAX, ...LOCATION_REQUEST_SYNTAX],
+    },
+  },
+  {
+    files: ["lib/mapLocationExposure.ts"],
+    rules: {
       "no-restricted-syntax": ["error", ...RETIRED_FLAG_SYNTAX, ...TYPED_ROUTE_SYNTAX],
     },
   },
   {
     files: ["app/**/*.{jsx,tsx}", "components/**/*.{jsx,tsx}"],
     rules: {
-      "no-restricted-syntax": ["error", ...RETIRED_FLAG_SYNTAX, ...TYPED_ROUTE_SYNTAX, ...PRICE_SOURCE_HREF_SYNTAX],
+      "no-restricted-syntax": ["error", ...RETIRED_FLAG_SYNTAX, ...TYPED_ROUTE_SYNTAX, ...LOCATION_REQUEST_SYNTAX, ...PRICE_SOURCE_HREF_SYNTAX],
     },
   },
   {
@@ -213,6 +227,7 @@ const eslintConfig = [
         "error",
         ...RETIRED_FLAG_SYNTAX,
         ...TYPED_ROUTE_SYNTAX,
+        ...LOCATION_REQUEST_SYNTAX,
         {
           selector:
             "CallExpression:matches([callee.name='join'], [callee.property.name='join'])[arguments.0.callee.property.name='cwd'] > .arguments:not(:first-child):not(Literal)",

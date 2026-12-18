@@ -383,6 +383,12 @@ export default function PrivacyPage() {
 
         <h3 className="legalH3">Location</h3>
         <p className="legalBody">
+          The map remembers the last view you moved to in this tab. Asking to use your
+          location clears that view and stops it for the rest of the tab. If you mark a spot, its name and exact map centre
+          stay in this browser for your account, or in this tab when signed out.
+          You can remove spots in Choose an area. We do not sync them to your profile.
+        </p>
+        <p className="legalBody">
           &ldquo;Find my pint&rdquo; asks your browser for your location and
           ranks nearby pubs there, so those coordinates never leave your
           device. Viewer coordinates never leave your device at full precision,

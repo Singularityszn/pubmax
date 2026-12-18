@@ -1,4 +1,5 @@
 "use client";
+import { requestCurrentPosition } from "@/lib/mapLocationExposure";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type Dispatch, type SetStateAction } from "react";
 import type { useFairPintPlan } from "./useFairPintPlan";
 import type { FairPintGenerated } from "@/lib/fairPint";
@@ -302,7 +303,7 @@ export default function FairPintFlow({
             setLocationOff(true);
             return;
           }
-          navigator.geolocation.getCurrentPosition(
+          requestCurrentPosition(
             (value) => {
               const position = mapReaderPositionFromGeolocation(value);
               // A coarse answer shows its ring on the map and counts nothing.

@@ -18,6 +18,7 @@ import { readMapResumeSync } from "@/lib/mapResume";
 import { readOpeningMapLocation, resolveMapOpeningView, type MapOpeningLocation } from "@/lib/mapOpeningLocation";
 import { latchMapReaderLocationWatch } from "@/lib/mapReaderPosition";
 import { resolveMapDisplayName } from "@/lib/mapDisplayName";
+import { useMapHistoryCamera } from "./useMapHistoryCamera";
 import { useMapOpeningArrival } from "@/components/map/useMapOpeningArrival";
 import { useMapOpeningCamera } from "@/components/map/useMapOpeningCamera";
 import { usePrivateMapCamera } from "@/components/map/usePrivateMapCamera";
@@ -80,7 +81,8 @@ export function useMapSession(
     () => mapAreaOpeningView(namedAreaArrival, city.mapView),
     [city.mapView, namedAreaArrival],
   );
-  const mapOpeningNeedsResolution = arrival.needsOpeningResolution;
+  const historyCamera = useMapHistoryCamera(cityId, !arrivalSearch, !ukPlaceArrival && !ukNationalBrowse);
+  const mapOpeningNeedsResolution = arrival.needsOpeningResolution && !historyCamera.initial;
   const [initialMapView] = useState<MapViewportSnapshot>(() => {
     if (namedAreaViewport) return namedAreaViewport;
     if (ukPlaceArrival) return ukPlaceMapView(ukPlaceArrival, city.mapView);
@@ -156,7 +158,7 @@ export function useMapSession(
     cityId,
     mapResumeSeed,
     restoredMobileSession,
-    needsOpeningResolution: arrival.needsOpeningResolution,
+    needsOpeningResolution: mapOpeningNeedsResolution,
   });
   const [grantedOpeningLocation, setGrantedOpeningLocation] =
     useState<MapOpeningLocation | null>(null);
@@ -309,7 +311,7 @@ export function useMapSession(
   );
   const [mapResumeUpdating, setMapResumeUpdating] = useState(Boolean(mapResumeSeed));
   const [mapResumeViewport, setMapResumeViewport] =
-    useState<MapViewportSnapshot | null>(restoredSession.resumeViewport);
+    useState<MapViewportSnapshot | null>(historyCamera.initial ?? restoredSession.resumeViewport);
   const openingViewport = openingViewportFrom(mapResumeViewport, restoredMobileSession, namedAreaViewport);
   const fallbackOpeningMapView = useMemo(() => {
     return city.mapView;
@@ -343,8 +345,8 @@ export function useMapSession(
     cancelOpeningLocation,
   });
   const openingLoadViewport = useMemo(
-    () => mapResumeSeed?.viewport ?? restoredMobileSession?.viewport ?? locationFirstMapView,
-    [locationFirstMapView, mapResumeSeed, restoredMobileSession],
+    () => historyCamera.initial ?? mapResumeSeed?.viewport ?? restoredMobileSession?.viewport ?? locationFirstMapView,
+    [historyCamera.initial, locationFirstMapView, mapResumeSeed, restoredMobileSession],
   );
   useEffect(() => {
     if (!mapResumeSeed) return;
@@ -365,7 +367,7 @@ export function useMapSession(
 
   return {
     city, ukPlaceArrival, ukNationalBrowse, cameraReset, handleCameraResetChange, arrivalSearch, arrival,
-    namedAreaArrival, mapOpeningNeedsResolution, initialMapView, mobileViewport,
+    historyCamera, namedAreaArrival, mapOpeningNeedsResolution, initialMapView, mobileViewport,
     openingLocationCancelledRef, openingLocationCancelledBeforeResolution, railViewport, isLondon,
     mapDisplayName, searchParams, seed, restoredMobileSession, explicitArrivalIntent, mapResumeSeed,
     cameraOwnership, invalidatePrivateCamera, shouldResolveOpeningLocation, openingLocationPromptActive,

@@ -6,6 +6,7 @@ import {
   nearMeLocationFailure,
   type NearMeLocationFailure,
 } from "@/lib/nearMeLocation";
+import { watchCurrentPosition } from "@/lib/mapLocationExposure";
 import { headingFromOrientation, smoothHeading, type CompassPoint } from "@/lib/pintCompass";
 
 // The two sensors behind /compass, started from ONE tap and stopped when the
@@ -175,7 +176,7 @@ export function useCompassSensors(): {
       return;
     }
     setLocation({ kind: "locating" });
-    const watchId = geo.watchPosition(
+    const watchId = watchCurrentPosition(
       (position) => {
         const { latitude, longitude, accuracy } = position.coords;
         if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return;
@@ -194,6 +195,7 @@ export function useCompassSensors(): {
         );
       },
       COMPASS_WATCH_OPTIONS,
+      geo,
     );
     stops.push(() => geo.clearWatch(watchId));
   }, []);

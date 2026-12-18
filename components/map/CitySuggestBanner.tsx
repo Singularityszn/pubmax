@@ -1,5 +1,6 @@
 "use client";
 
+import { requestCurrentPosition } from "@/lib/mapLocationExposure";
 import "./citySuggestBanner.css";
 import Link from "next/link";
 import { useCallback, useRef, useState, useSyncExternalStore } from "react";
@@ -90,7 +91,7 @@ export default function CitySuggestBanner({
     setSuggested(null);
     setSuggestedPlace(null);
 
-    navigator.geolocation.getCurrentPosition(
+    requestCurrentPosition(
       (pos) => {
         if (gen !== checkGen.current) return;
         const location = {

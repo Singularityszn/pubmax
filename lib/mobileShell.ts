@@ -70,6 +70,8 @@ export type MapViewportSnapshot = {
   zoom: number;
   pitch: number;
   bearing: number;
+  /** A phone map still padded to its opening frame drew this centre. */
+  openingPadding?: true;
 };
 
 export type NearbyMapResult = {

@@ -1,5 +1,6 @@
 "use client";
 
+import { requestCurrentPosition } from "@/lib/mapLocationExposure";
 import { useEffect, useRef, useState } from "react";
 
 import RankAfterVisitCard from "@/components/pubs/RankAfterVisitCard";
@@ -35,7 +36,7 @@ export default function NearbyVisitCheckIn({ venueId, pubName, handle, disabled,
     try {
       if (!navigator.geolocation) throw new Error("This browser can't check your location. You can still save Been here.");
       const position = await new Promise<GeolocationPosition>((resolve, reject) => {
-        navigator.geolocation.getCurrentPosition(resolve, reject, { enableHighAccuracy: true, maximumAge: 0, timeout: 10_000 });
+        requestCurrentPosition(resolve, reject, { enableHighAccuracy: true, maximumAge: 0, timeout: 10_000 });
       });
       controller.signal.throwIfAborted();
       finish.current = null;

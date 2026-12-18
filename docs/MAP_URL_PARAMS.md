@@ -126,19 +126,26 @@ owns query framing, surrounding price pins, and sheet behavior after reload.
 
 ## Saved map views and location privacy
 
-A saved viewport contains the map's centre, zoom, pitch and bearing.
-Only an explicit public-place selection can authorise its settled viewport for storage.
+The tab remembers one settled view from a deliberate pan, zoom or place selection.
+Back, Explore and reload can reuse it for a clean arrival in the same city.
+A shared link takes precedence. The tab stores no trail and writes no coordinates into the URL or browser history.
+Every location request goes through `requestCurrentPosition` or `watchCurrentPosition` in `lib/mapLocationExposure.ts`.
+It clears the tab view before the answer, so a grant, a refusal and a failure end it alike.
+The tab then keeps a boolean marker, never coordinates, and stores or restores no view until it closes.
+
+Mark this spot opens Choose an area. Only Save spot stores a name and an exact view.
+Guest marks stay in the tab. Signed-in marks stay in this browser under the account and city.
+They never become public destinations or analytics properties. Choose an area lists and removes them.
+
+The persistent resume and mobile session stores still require an explicit public-place selection.
 A gesture or a later automatic move invalidates that authorisation.
 The opening-location check, Near me, travel-location requests and automatic log-picker lookup clear the camera before a location answer arrives.
 A location watch or a location received from another map control also clears it.
 These events cancel pending camera saves and restores.
-Camera storage stays disabled for that map mount after location exposure, including after later public-place selections.
-A document exposure marker also disables camera storage on later map mounts.
-The exposure marker contains no coordinates and does not survive a document reload.
 
 The app deletes the old exact-coordinate opening-location cache instead of using it as a fallback.
 Without a current location answer or an explicit destination, the opening map uses the city's default view.
-Stored cameras without valid public-place provenance are discarded.
+The resume and mobile stores discard cameras without valid public-place provenance.
 Public venue rows, filters and chosen areas remain available independently of the camera.
 Public venue rows can restore even when a location update cancels an outstanding camera restore.
 

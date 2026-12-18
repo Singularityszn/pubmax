@@ -260,7 +260,8 @@ export function LiveMapFrame({ model, app }: { model: LiveMapModel; app: MapAppV
           touched: mapCameraTouched,
           focus: openingLocationFocus,
         })}
-        onViewportChange={(viewport) => {
+        onViewportChange={(viewport, gesture) => {
+          model.session.historyCamera.settled(viewport, gesture);
           cameraOwnership.settle(viewport);
           setMapViewport(viewport);
         }}

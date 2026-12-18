@@ -6,6 +6,7 @@
 import { authedFetch, compositeActionSignal } from "@/lib/authedFetch";
 import { readProviderAccountSignal } from "@/lib/authProviderRevision";
 import { haversineKm } from "@/lib/haversine";
+import { requestCurrentPosition, watchCurrentPosition } from "@/lib/mapLocationExposure";
 import { forgetLiveLocationNight } from "@/lib/liveLocationNight";
 import { LIVE_LOCATION_HEARTBEAT_MS, LIVE_LOCATION_SEND_MS, parsePlanLiveLocationView, type PlanLiveLocationFix, type PlanLiveLocationView } from "@/lib/planLiveLocation";
 import { fetchPlanSeat, PLAN_HTTP_ONLY_SESSION } from "@/lib/planSessionCapability";
@@ -322,11 +323,11 @@ export function startLiveLocationShare(seat: LiveLocationSeat, deps: Deps = {}):
   setExpiry(seat.planId, current, deps.endsAt ? Date.parse(deps.endsAt) : null, now());
   if (session !== current) return;
   publish(seat.planId, "asking", seat);
-  current.watchId = geolocation.watchPosition((position) => onFix(current, position), (error) => onError(current, error), WATCH_OPTIONS);
+  current.watchId = watchCurrentPosition((position) => onFix(current, position), (error) => onError(current, error), WATCH_OPTIONS, geolocation);
   // A phone standing still may report nothing. Ask again so the crew sees a fresh dot.
   current.heartbeat = setInterval(() => {
     if (session !== current || document.visibilityState !== "visible" || (current.sent && current.now() - current.sent.at < LIVE_LOCATION_HEARTBEAT_MS)) return;
-    geolocation.getCurrentPosition((position) => onFix(current, position), (error) => onError(current, error), WATCH_OPTIONS);
+    requestCurrentPosition((position) => onFix(current, position), (error) => onError(current, error), WATCH_OPTIONS, geolocation);
   }, LIVE_LOCATION_HEARTBEAT_MS);
 }
 

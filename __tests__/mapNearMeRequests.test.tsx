@@ -6,6 +6,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { useNearMeRequests, type PendingNearMeRequest } from "@/components/map/pubmap/useNearMeRequests";
 import { currentCameraRequestToken, nextCameraRequestToken } from "@/lib/cameraIntent";
+import { lastMapView, rememberMapView } from "@/lib/mapHistoryCamera";
 import { readMapChosenArea, writeMapChosenArea } from "@/lib/mapChosenArea";
 
 vi.mock("@/lib/mapReaderPosition", () => ({ latchMapReaderLocationWatch: vi.fn() }));
@@ -58,6 +59,8 @@ afterEach(() => {
   act(() => root.unmount());
   host.remove();
   localStorage.clear();
+  sessionStorage.clear();
+  delete (window as Window & { __pubmaxMapLocationExposed?: boolean }).__pubmaxMapLocationExposed;
   vi.unstubAllGlobals();
 });
 
@@ -153,4 +156,15 @@ it.each(["tap", "arrival", "resume", "crawl"] as const)("reports current %s loca
     expect(state.picker).toBe(mode === "arrival" ? message : null);
     expect(readMapChosenArea()).toEqual(area);
   }
+});
+
+it("clears a pan before Near me asks and keeps it cleared after a refusal", () => {
+  const view = { center: area.center, zoom: 14, pitch: 38, bearing: 0 };
+  rememberMapView("london", view);
+  expect(lastMapView("london")).toEqual(view);
+  act(() => actions.runNearMe("tap"));
+  expect(lastMapView("london")).toBeNull();
+  act(() => callbacks[0]!.error?.(error));
+  rememberMapView("london", view);
+  expect(lastMapView("london")).toBeNull();
 });

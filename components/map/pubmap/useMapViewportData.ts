@@ -39,6 +39,7 @@ export function useMapViewportData(
     setMapCanvasWatchingAttempt, mapCanvasAttempt, setMapCanvasAttempt, slimPins, setSlimPins,
     setMapResumeUpdating, setMapResumeViewport, mapCameraTouchedRef, openingLoadViewport,
   } = session;
+  const { initial: historyView } = session.historyCamera;
   const {
     mapViewport, areaFocus, mapBounds, setMapBounds, settledMapBoundsCityId, setSettledMapBoundsCityId,
     nearbyMapResult, nearbyLoadedPoint, setNearbyLoadedPoint, setVisibleVenueState,
@@ -261,7 +262,7 @@ export function useMapViewportData(
         setLoaded(false);
         setLoadedCityId(null);
         setSlimPins([]);
-        setMapResumeViewport(null);
+        setMapResumeViewport(historyView);
         setMapResumeUpdating(false);
       }
     });
@@ -330,7 +331,7 @@ export function useMapViewportData(
           });
       };
 
-      const cameraReadIsCurrent = cameraOwnership.checkpoint();
+      const cameraReadIsCurrent = historyView ? () => false : cameraOwnership.checkpoint();
       if (mapResumeSeed) {
         void readMapResume(cityId).then((snapshot) => {
           if (
@@ -431,7 +432,7 @@ export function useMapViewportData(
       liveShardRowsCommittedRef.current = false;
       targetViewportLoadStartedRef.current = false;
     };
-  }, [mapResumeSeedConsumedRef, setLoaded, setLoadedCityId, setMapResumeUpdating, setMapResumeViewport, setNearbyLoadedPoint, setSlimPins, setVenueIndexFailed, arrivalSearch, awaitViewShards, cameraOwnership, city.mapView, cityId, deferInitialSpatialLoad, initialShardReady, initialShardViewport, mapCameraTouchedRef, mapResumeSeed, mergeSlimVenues, readInitialShardStart, refreshCountCoverage, scheduleRingLoad, settleViewShards, ukNationalBrowse, ukPlaceArrival, venueIndexAttempt]);
+  }, [mapResumeSeedConsumedRef, setLoaded, setLoadedCityId, setMapResumeUpdating, setMapResumeViewport, setNearbyLoadedPoint, setSlimPins, setVenueIndexFailed, arrivalSearch, awaitViewShards, cameraOwnership, city.mapView, cityId, deferInitialSpatialLoad, historyView, initialShardReady, initialShardViewport, mapCameraTouchedRef, mapResumeSeed, mergeSlimVenues, readInitialShardStart, refreshCountCoverage, scheduleRingLoad, settleViewShards, ukNationalBrowse, ukPlaceArrival, venueIndexAttempt]);
 
   const mapRecoverySlow = useCanvaslessShardBounds(handleMapBoundsChangeRef, {
     canvasUnavailable: mapCanvasUnavailable, canvasErrored: mapCanvasErrored,

@@ -11,10 +11,23 @@ import {
 } from "@/lib/mapOpeningPreview";
 import { opensOnCityCamera, PHONE_MAP_QUERY, PHONE_OPENING_PADDING } from "@/lib/phoneOpeningFrame";
 
-type View = { center: readonly [number, number]; zoom: number; pitch?: number };
+import type { MapViewportSnapshot } from "@/lib/mobileShell";
+
+type View = { center: readonly [number, number]; zoom: number; pitch?: number; openingPadding?: true };
 
 /** The maps that still hold their opening frame's padding. */
 const heldOpeningFrames = new WeakSet<maplibregl.Map>();
+
+export function currentMapView(map: maplibregl.Map): MapViewportSnapshot {
+  const { lng, lat } = map.getCenter();
+  return {
+    center: [lng, lat],
+    zoom: map.getZoom(),
+    pitch: map.getPitch(),
+    bearing: map.getBearing(),
+    ...(heldOpeningFrames.has(map) ? { openingPadding: true as const } : {}),
+  };
+}
 
 export function restorePhoneOpeningPadding(map: maplibregl.Map): void {
   map.setPadding({ ...PHONE_OPENING_PADDING });
@@ -42,7 +55,7 @@ export function restorePhoneOpeningPadding(map: maplibregl.Map): void {
  */
 export function holdOpeningFrame(map: maplibregl.Map, view: View, cityView: View): void {
   const phone = window.matchMedia(PHONE_MAP_QUERY);
-  if (phone.matches && opensOnCityCamera(view, cityView)) {
+  if (phone.matches && (view.openingPadding || opensOnCityCamera(view, cityView))) {
     restorePhoneOpeningPadding(map);
   }
   const poseOf = (): OpeningCameraPose => {

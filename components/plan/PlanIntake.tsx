@@ -1,5 +1,6 @@
 "use client";
 
+import { requestCurrentPosition } from "@/lib/mapLocationExposure";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { Check, LocateFixed, MapPin, RotateCcw } from "lucide-react";
@@ -145,7 +146,7 @@ export default function PlanIntake({
     }
 
     setLocationState({ kind: "locating", message: "Finding your nearest night-out area…" });
-    navigator.geolocation.getCurrentPosition(
+    requestCurrentPosition(
       ({ coords }) => {
         if (locationRequestRef.current !== requestId || draftRef.current.currentStep !== "area") return;
         const patch = nearestNightPatch(coords.latitude, coords.longitude);
