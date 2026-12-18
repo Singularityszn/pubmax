@@ -1,7 +1,7 @@
 import type { PubOffer } from "@/lib/operatorOffers";
 
 // These branches have no confirmed holiday schedule.
-const holidays = { "2026-12-24": [], "2026-12-25": [], "2026-12-26": [], "2026-12-28": [], "2026-12-31": [], "2027-01-01": [] };
+export const holidays = { "2026-12-24": [], "2026-12-25": [], "2026-12-26": [], "2026-12-28": [], "2026-12-31": [], "2027-01-01": [] };
 
 export const decemberOffers: PubOffer[] = [
   {
