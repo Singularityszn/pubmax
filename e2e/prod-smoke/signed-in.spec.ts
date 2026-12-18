@@ -278,7 +278,11 @@ test.describe("signed-in journeys", () => {
       await target.goto(`/map?sel=${SAVE_VENUE.id}`);
     }
     const sheet = target.getByRole("dialog", { name: "Pub detail" });
-    const heading = sheet.getByRole("heading", { name: SAVE_VENUE.name, exact: true });
+    // While the detail chunk loads, a pending summary shows the same heading and
+    // is then replaced, so wait for the full panel's heading.
+    const heading = sheet
+      .locator(`section.venueInspector[data-venue-id="${SAVE_VENUE.id}"]`)
+      .getByRole("heading", { name: SAVE_VENUE.name, exact: true });
     await heading.scrollIntoViewIfNeeded();
     await expect(heading).toBeInViewport();
     await openOverviewFold(sheet, "record");
