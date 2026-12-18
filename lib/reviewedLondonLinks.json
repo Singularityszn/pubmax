@@ -60,5 +60,37 @@
     "sourceName": "Colonies (Victoria)",
     "sourceAddress": "25 Wilfred Street, SWE1 6PR",
     "displayAddress": "25 Wilfred Street, SW1E 6PR"
+  },
+  {
+    "osmId": "way/298834141",
+    "name": "The Park Café-Bar-Restaurant",
+    "address": "Park Road, Teddington, TW11 0AB",
+    "id": "venue-y9ad5n",
+    "ownerName": "park hotel",
+    "metres": 10
+  },
+  {
+    "osmId": "way/481010121",
+    "name": "The Tim Bobbin",
+    "address": "London, SW4 0LN",
+    "id": "venue-1vj21fw",
+    "ownerName": "bobbin",
+    "metres": 10
+  },
+  {
+    "osmId": "way/416068944",
+    "name": "The Gatehouse",
+    "address": "1, North Road, London, N6 4BD",
+    "id": "venue-pl5dbu",
+    "ownerName": "gatehouse highgate",
+    "metres": 10
+  },
+  {
+    "osmId": "way/667230136",
+    "name": "Beechwood",
+    "address": "1A Principle Place, Worship Street, London, EC2A 2BA",
+    "id": "venue-wtaou3",
+    "ownerName": "beechwood sport pub and kitchen",
+    "metres": 30
   }
 ]

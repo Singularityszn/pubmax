@@ -1,7 +1,7 @@
 {
   "source": "The Pub Exchange",
   "sourceId": "pubexchange-uk",
-  "readAt": "2026-12-18T07:28:23.515Z",
+  "readAt": "2026-12-18T07:58:40.097Z",
   "rows": [
     {
       "venueId": "venue-lds-1byyadw",
@@ -791,6 +791,106 @@
       "servingSize": "Pint",
       "priceGbp": 4.8,
       "observedAt": "2026-06-01",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-uk-n13196100504",
+      "sourceUrl": "https://thepubexchange.com/pubs/old-fire-station-ashton",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 3.8,
+      "observedAt": "2026-06-01",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-1t0b09e",
+      "sourceUrl": "https://thepubexchange.com/pubs/the-dog-partridge",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 4.2,
+      "observedAt": "2026-06-01",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-1t0b09e",
+      "sourceUrl": "https://thepubexchange.com/pubs/the-dog-partridge",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 4.8,
+      "observedAt": "2026-06-01",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-j1edw0",
+      "sourceUrl": "https://thepubexchange.com/pubs/arden-arms",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 4,
+      "observedAt": "2026-06-01",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-j1edw0",
+      "sourceUrl": "https://thepubexchange.com/pubs/arden-arms",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 6.4,
+      "observedAt": "2026-06-01",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-2uzscy",
+      "sourceUrl": "https://thepubexchange.com/pubs/fox-and-pine",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 3.8,
+      "observedAt": "2026-06-01",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-2o6k5l",
+      "sourceUrl": "https://thepubexchange.com/pubs/sandbar",
+      "category": "beer",
+      "drinkLabel": "House Lager",
+      "servingSize": "Pint",
+      "priceGbp": 4.5,
+      "observedAt": "2024-12-01",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-2o6k5l",
+      "sourceUrl": "https://thepubexchange.com/pubs/sandbar",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 5.2,
+      "observedAt": "2024-12-01",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-2o6k5l",
+      "sourceUrl": "https://thepubexchange.com/pubs/sandbar",
+      "category": "beer",
+      "drinkLabel": "Guest Cask",
+      "servingSize": "Pint",
+      "priceGbp": 4.8,
+      "observedAt": "2024-12-01",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-2o6k5l",
+      "sourceUrl": "https://thepubexchange.com/pubs/sandbar",
+      "category": "beer",
+      "drinkLabel": "Rotating IPA",
+      "servingSize": "Pint",
+      "priceGbp": 5.5,
+      "observedAt": "2024-12-01",
       "priceSource": "The Pub Exchange"
     }
   ]

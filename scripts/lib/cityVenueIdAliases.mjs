@@ -67,6 +67,92 @@ export function isReviewedRedundantCityPub(cityId, pub, pubs) {
   return isExactly(cityId, pub, REGAL.node) && pubs.some((other) => isExactly(cityId, other, REGAL.way));
 }
 
+// The Plough, Harborne, reviewed by hand: the parallel discovery of 21 High
+// Street, B17 9NT (CAMRA, at its postcode centroid) is the pub OSM maps as
+// way/338763651, whose operator contact page gives that address. The discovery
+// hides, and its id names the OSM pub, only while every reviewed id matches.
+const PLOUGH_HARBORNE = Object.freeze({
+  cityId: "birmingham",
+  discoveryId: "venue-bhm-lt0ydp",
+  owner: { osmId: "way/338763651", venueId: "venue-bhm-m922xj" },
+});
+
+/**
+ * The reviewed duplicate discoveries a city build serves, each with the id of
+ * the OSM pub it duplicates. A pair binds only in its city, with the discovery
+ * record under its reviewed id and hash, the OSM object under its reviewed id
+ * and hash, and both ids among `servedIds`, the ids the build serves after its
+ * normal filtering.
+ *
+ * @param {string} cityId
+ * @param {Array<Record<string, any>>} osmPubs
+ * @param {Array<Record<string, any>>} discoveries
+ * @param {Set<string>} servedIds
+ * @returns {Map<string, string>}
+ */
+export function reviewedDuplicateCityVenueIds(cityId, osmPubs, discoveries, servedIds) {
+  const { discoveryId, owner } = PLOUGH_HARBORNE;
+  if (cityId !== PLOUGH_HARBORNE.cityId || !servedIds.has(discoveryId) || !servedIds.has(owner.venueId)) {
+    return new Map();
+  }
+  const discovered = discoveries.some(
+    (venue) => String(venue.id) === discoveryId && venueIdOf(cityId, venue) === discoveryId,
+  );
+  const mapped = osmPubs.some(
+    (pub) => String(pub.osmId) === owner.osmId && venueIdOf(cityId, pub) === owner.venueId,
+  );
+  return discovered && mapped ? new Map([[discoveryId, owner.venueId]]) : new Map();
+}
+
+// Whether two alias maps hold the same pairs, whatever their key order.
+function sameAliases(held, next) {
+  const keys = Object.keys(held);
+  return (
+    keys.length === Object.keys(next).length &&
+    keys.every((from) => Object.hasOwn(next, from) && next[from] === held[from])
+  );
+}
+
+/**
+ * Keep the reviewed duplicate's alias in the committed alias file. A bound
+ * pair records it, and any alias that named the discovery is re-pointed at the
+ * OSM pub, so no reader follows a chain. A discovery served again without a
+ * bound pair drops it, even while its OSM pub id is served too, so the alias
+ * never hides a live pub. Otherwise the alias stays, so ids saved before the
+ * discovery disappeared still resolve, and a pack refresh re-points it along
+ * any later succession. Every other alias is kept, and the file is rewritten
+ * only when its aliases change.
+ *
+ * @param {string} root repo root
+ * @param {string} cityId
+ * @param {Map<string, string>} routed from reviewedDuplicateCityVenueIds
+ * @param {Set<string>} servedIds the ids the build serves
+ * @returns {Promise<boolean>} whether the file was rewritten
+ */
+export async function recordReviewedDuplicateCityVenueIdAliases(root, cityId, routed, servedIds) {
+  const { discoveryId, owner } = PLOUGH_HARBORNE;
+  if (cityId !== PLOUGH_HARBORNE.cityId) return false;
+  const bound = routed.get(discoveryId) === owner.venueId;
+  if (!bound && !servedIds.has(discoveryId)) return false;
+  const file = path.join(root, CITY_VENUE_ALIASES_FILE);
+  const doc = JSON.parse(await readFile(file, "utf8"));
+  const held = doc.aliases ?? {};
+  let aliases;
+  if (bound) {
+    aliases = mergeCityVenueIdAliases(held, [{ from: discoveryId, to: owner.venueId }]);
+  } else {
+    aliases = { ...held };
+    delete aliases[discoveryId];
+  }
+  if (sameAliases(held, aliases)) return false;
+  const sorted = Object.fromEntries(Object.entries(aliases).sort(([a], [b]) => a.localeCompare(b)));
+  await writeFile(
+    file,
+    `${JSON.stringify({ ...doc, aliasCount: Object.keys(sorted).length, aliases: sorted }, null, 2)}\n`,
+  );
+  return true;
+}
+
 function sameName(a, b) {
   const left = normalizeVenueIdentityName(a);
   const right = normalizeVenueIdentityName(b);

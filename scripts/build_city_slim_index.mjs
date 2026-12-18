@@ -35,6 +35,10 @@ import {
 } from "./lib/slimShards.mjs";
 import { cityVenueIdForPub as sharedCityVenueIdForPub } from "../lib/cityVenueId.mjs";
 import { mergeCityVenueSources } from "./lib/parallelVenueDiscovery.mjs";
+import {
+  recordReviewedDuplicateCityVenueIdAliases,
+  reviewedDuplicateCityVenueIds,
+} from "./lib/cityVenueIdAliases.mjs";
 import { indexUkBeerEstimates } from "./lib/ukEstimateProjection.mjs";
 import { isBirminghamMembersClub } from "./lib/birminghamMemberClubs.mjs";
 import { bundleSlimHints, slimBundlePriceCoverage } from "./build_slim_index.mjs";
@@ -188,16 +192,29 @@ async function buildCity(city) {
     throw new Error(`Missing OSM pack: ${path.relative(ROOT, packPath)} — run fetch:city-pubs first`);
   }
 
-  let pack = JSON.parse(await readFile(packPath, "utf8"));
+  const osmPack = JSON.parse(await readFile(packPath, "utf8"));
+  let pack = osmPack;
+  let discoveredVenues = [];
   const discoveryPath = path.join(ROOT, "data", "cities", city.id, "parallel_venues.json");
   try {
     const discoveries = JSON.parse(await readFile(discoveryPath, "utf8"));
     pack = mergeCityVenueSources(pack, discoveries, city);
+    discoveredVenues = Array.isArray(discoveries.venues) ? discoveries.venues : [];
   } catch (error) {
     if (error.code !== "ENOENT") throw error;
   }
   const bundleRows = JSON.parse(await readFile(path.join(ROOT, "public/data/uk_prices/rows.json"), "utf8"));
-  const { slim, droppedOob, droppedDup } = buildCitySlim(city, pack, bundleRows);
+  const built = buildCitySlim(city, pack, bundleRows);
+  const { droppedOob, droppedDup } = built;
+  // A reviewed duplicate discovery is dropped only while it and the OSM pub it
+  // duplicates are both served exactly as reviewed. Its old id names that pub.
+  const routed = reviewedDuplicateCityVenueIds(
+    city.id,
+    Array.isArray(osmPack.pubs) ? osmPack.pubs : [],
+    discoveredVenues,
+    new Set(built.slim.map((venue) => venue.id)),
+  );
+  const slim = built.slim.filter((venue) => !routed.has(venue.id));
   const coverage = slimBundlePriceCoverage(slim, bundleSlimHints(bundleRows).recordedPintVenueIds);
 
   await mkdir(outDir, { recursive: true });
@@ -221,11 +238,13 @@ async function buildCity(city) {
     }),
   );
 
+  await recordReviewedDuplicateCityVenueIdAliases(ROOT, city.id, routed, new Set(slim.map((venue) => venue.id)));
+
   const kb = (Buffer.byteLength(text) / 1024).toFixed(1);
   console.log(
     `${city.id}: ${slim.length} venues → ${path.relative(ROOT, outPath)} (${kb} KB)` +
-      (droppedOob || droppedDup
-        ? `  [dropped oob=${droppedOob} dup=${droppedDup}]`
+      (droppedOob || droppedDup || routed.size
+        ? `  [dropped oob=${droppedOob} dup=${droppedDup} reviewed=${routed.size}]`
         : ""),
   );
   return slim.length;
