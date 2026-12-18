@@ -321,4 +321,23 @@ export const decemberLondonOffers: PubOffer[] = [
     windows: [{ days: [1, 2, 3, 4, 5], start: "16:00", end: "19:00", title: "£5 happy hour drinks", terms: "Selected drinks cost £5. Ask at the bar which drinks qualify." }],
     exceptions: holidays,
   },
+  {
+    venueId: "venue-1l88ur9",
+    name: "The Tavern On The Hill",
+    town: "London",
+    area: "Walthamstow",
+    address: "318 Higham Hill Rd, Walthamstow E17 5RG",
+    lat: 51.5967541,
+    lng: -0.0349075,
+    checkedAt: "2026-12-16T07:29:51.235Z",
+    source: "https://www.tavernonthehill.co.uk/",
+    title: "£5 East London Brewing pints",
+    terms: "Any East London Brewing pint on Mondays and Tuesdays.",
+    windows: [
+      { days: [1, 2], start: "16:00", end: "23:00" },
+      { days: [4, 5], start: "16:00", end: "20:00",
+        title: "£6 Tommy’s margaritas", terms: "Tommy’s margaritas only." },
+    ],
+    exceptions: holidays,
+  },
 ];
