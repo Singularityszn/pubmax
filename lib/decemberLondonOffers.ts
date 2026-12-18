@@ -110,4 +110,18 @@ export const decemberLondonOffers: PubOffer[] = [
     dayDeals: [{ days: [0, 1, 2, 3, 4, 5, 6] }],
     exceptions: holidays,
   },
+  {
+    venueId: "venue-uk-w395695853",
+    name: "The Peacock",
+    area: "Stepney Green", town: "London",
+    address: "145 Aylward Street, London E1 0QW",
+    lat: 51.516045, lng: -0.0467376,
+    checkedAt: "2026-12-17T12:57:21.111Z",
+    source: "https://www.thepeacocke1.co.uk/",
+    title: "Monday pints from £4",
+    terms: "Ask which pints qualify and when the offer runs.",
+    windows: [],
+    dayDeals: [{ days: [1] }],
+    exceptions: holidays,
+  },
 ];
