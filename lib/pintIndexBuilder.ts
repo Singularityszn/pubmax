@@ -1,9 +1,12 @@
+import { normalizeVenueIdentityName } from "../scripts/lib/venueCanonicalization.mjs";
+import { postcodesMatch } from "@/lib/foodHygiene";
+import { haversineMeters } from "@/lib/greatCircle.mjs";
 import { isBeerPintBundleRow, isBeerPintPriceRow } from "@/lib/beerPintServing";
 import { legacyPintPriceObservedAt, namedLegacyPintPriceSource } from "@/lib/legacyPriceEvidence.mjs";
 import { authoritativeBundleRows, type UkPriceBundleRow } from "@/lib/ukPriceBundle";
 import { stableVenueIdFromKey, venueGroupingKey, type VenuePrice } from "@/lib/venues";
 import { pintObservationTime } from "@/lib/comparablePint.mjs";
-import { pintIndexObservationsByMonth } from "@/lib/pintIndexArchive";
+import { pintIndexMonthWindow, pintIndexObservationsByMonth } from "@/lib/pintIndexArchive";
 import { measureIsPint, type DrinkMeasure } from "@/lib/drinkMeasure";
 import {
   confirmationIsLive,
@@ -39,6 +42,7 @@ export type IndexDropRow = {
 /** What the Index needs to know about a pub: its name and where it stands. */
 export type IndexVenueFact = {
   name: string;
+  address?: string;
   lat: number;
   lng: number;
 };
@@ -91,6 +95,57 @@ function pricePenceOf(priceGbp: number | null): number | null {
   if (typeof priceGbp !== "number" || !Number.isFinite(priceGbp) || priceGbp <= 0) return null;
   const pence = Math.round(priceGbp * 100);
   return pence > 0 ? pence : null;
+}
+
+const NUMBER_WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
+
+function pubNameKey(name: string): string {
+  return normalizeVenueIdentityName(name)
+    .replace(/\b(?:[0-9]|10)\b/g, n => NUMBER_WORDS[Number(n)]!)
+    .replaceAll(" ", "");
+}
+
+function streetKey(address = ""): string {
+  return address.toLowerCase().replace(/[,\s]+/g, " ").trim();
+}
+
+function sameLocation(a: IndexVenueFact, b: IndexVenueFact): boolean {
+  const distance = haversineMeters(a.lat, a.lng, b.lat, b.lng);
+  if (distance <= 25) return true;
+  // A postcode can be copied to a different branch kilometres away.
+  if (distance > 300) return false;
+  if (postcodesMatch(a.address ?? null, b.address ?? null)) return true;
+  const street = streetKey(a.address);
+  return /^\d+\w?\s+[a-z]/.test(street) && street === streetKey(b.address);
+}
+
+// Group only priced London venues. Compare each candidate directly to the
+// newest record, so a chain of nearby names cannot join two distant pubs.
+function mergeDuplicatePubs(observations: PintIndexObservation[], venues: PintIndexBuildInput["venues"]) {
+  const byName = new Map<string, PintIndexObservation[]>();
+  const duplicates = new Map<string, PintIndexObservation>();
+  const latest = latestPintIndexObservations(observations).sort((a, b) =>
+    b.observedAt.localeCompare(a.observedAt) || a.pricePence - b.pricePence || a.venueId.localeCompare(b.venueId));
+  for (const row of latest) {
+    const name = pubNameKey(row.pubName);
+    if (!name) continue;
+    const candidates = byName.get(name) ?? [];
+    const match = candidates.find(other => sameLocation(venues.get(row.venueId)!, venues.get(other.venueId)!));
+    if (match) duplicates.set(row.venueId, match);
+    else {
+      candidates.push(row);
+      byName.set(name, candidates);
+    }
+  }
+  for (const row of observations) {
+    const match = duplicates.get(row.venueId);
+    if (!match) continue;
+    row.venueId = match.venueId;
+    row.pubName = match.pubName;
+    row.boroughCode = match.boroughCode;
+    row.boroughName = match.boroughName;
+  }
+  return duplicates.size;
 }
 
 export function buildPintIndexSnapshot(input: PintIndexBuildInput) {
@@ -155,6 +210,7 @@ export function buildPintIndexSnapshot(input: PintIndexBuildInput) {
     });
   }
 
+  const duplicateVenueCount = mergeDuplicatePubs(observations, input.venues);
   // Keep the latest price per pub in each UTC month for the archive.
   const monthly = [...pintIndexObservationsByMonth(observations).values()].flatMap(latestPintIndexObservations);
   const used = new Set(monthly.map(row => row.sourceId));
@@ -175,6 +231,8 @@ export function buildPintIndexSnapshot(input: PintIndexBuildInput) {
       note: EXCLUSION_NOTE[reason],
     }));
   const generatedAt = observationWindow?.end ?? input.generatedAt;
+  const month = new Date(now).toISOString().slice(0, 7);
+  const assessedThrough = new Date(Date.parse(pintIndexMonthWindow(month).start) - 1).toISOString();
 
   return {
     snapshot: {
@@ -182,12 +240,15 @@ export function buildPintIndexSnapshot(input: PintIndexBuildInput) {
       snapshotId: input.snapshotId ?? `london-pint-index-public-${generatedAt.slice(0, 10).replace(/-/g, "")}-v1`,
       status: observations.length > 0 ? "published" : "empty",
       generatedAt,
+      // A closed month can be published even if no new pint has arrived since.
+      assessedThrough,
       observationWindow,
       classification: input.classification,
       sources: sources.filter(source => used.has(source.id)),
       observations: monthly,
       excluded,
     } satisfies PintIndexSnapshot,
+    duplicateVenueCount,
     examined: observations.length + [...excludedCounts.values()].reduce((sum, n) => sum + n, 0),
     published: monthly.length,
   };

@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 // npm run build:pint-index-snapshot [-- --dry-run]
-// The public snapshot is dated to the latest saved reading, so the same
-// inputs publish identical bytes. Frozen editions keep their own dates.
+// The observation window and the last closed UTC month are separate.
+// SOURCE_DATE_EPOCH pins the assessment clock for a reproducible build.
 
+import { buildClock } from "./lib/buildClock.mjs";
 import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
@@ -58,6 +59,12 @@ async function main() {
     if (!pub.closed && isPublicRankablePub(pub) && !isVerifiedClosedVenue(pub.id)) venues.set(pub.id, pub);
   }
 
+  // Slim rows omit street addresses. Join the full records by venue ID.
+  for (const { id, address } of prices.venues) {
+    const venue = venues.get(id);
+    if (venue && address) venues.set(id, { ...venue, address });
+  }
+
   const boundaries = JSON.parse(await readFile(BOUNDARIES_PATH, "utf8"));
   const allowedNames = new Set(LONDON_BOROUGH_NAMES);
   const classify = (lat, lng) => boroughNameForPoint(lat, lng, boundaries, allowedNames);
@@ -69,7 +76,7 @@ async function main() {
     canonical: aliases.canonical,
     venues,
     classify,
-    generatedAt: new Date().toISOString(),
+    generatedAt: buildClock().toISOString(),
     classification: {
       version: LONDON_BOROUGH_CLASSIFIER_VERSION,
       method: "point_in_polygon",
@@ -87,6 +94,7 @@ async function main() {
     die(`the built snapshot fails its own contract:\n  ${validation.errors.join("\n  ")}`);
   }
 
+  console.log(`merged ${built.duplicateVenueCount} duplicate venue IDs`);
   const dropped = built.examined - built.published;
   console.log(
     `read ${built.examined} prices, published ${built.published}, dropped ${dropped}, status ${built.snapshot.status}`,

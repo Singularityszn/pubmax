@@ -50,6 +50,7 @@ export type PintIndexSnapshot = {
   snapshotId: string;
   status: "published" | "partial" | "empty";
   generatedAt: string;
+  assessedThrough?: string;
   observationWindow: { start: string; end: string } | null;
   classification: {
     version: string;
@@ -96,6 +97,10 @@ export function validatePintIndexSnapshot(value: unknown): PintIndexValidation {
   if (typeof value.snapshotId !== "string" || !value.snapshotId.trim()) errors.push("snapshotId is required");
   if (!["published", "partial", "empty"].includes(String(value.status))) errors.push("status is invalid");
   if (!isIsoDate(value.generatedAt)) errors.push("generatedAt must be an ISO date");
+
+  if (value.assessedThrough !== undefined && !isIsoDate(value.assessedThrough)) {
+    errors.push("assessedThrough must be an ISO date");
+  }
 
   const window = value.observationWindow;
   if (window !== null && (!isRecord(window) || !isIsoDate(window.start) || !isIsoDate(window.end))) {

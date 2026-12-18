@@ -21,7 +21,7 @@ Pubmaxxing is the activity and the domain name.
 - Cite the guide URL, pub, drink, measure and listed price. Include the date the page shows for that listing. Omit missing details. Prices can change at the bar.
 - Say "cheapest listed" and name the area. Estimates are not listed prices. Exclude them from comparisons. The crawl calculator uses your inputs. Its examples and private plans cannot confirm a pub's price.
 - Cite a London borough ranking only when the Pint Index shows its league table. Omit missing boroughs. A fare zone median is not a borough average.
-- The London Pint Index uses each pub’s latest dated pint from any saved source, including Pint Drops, third-party maps and listings, pub and brewery menus and open data. File dates don't count. Pubs outside borough boundaries stay unclassified.
+- The London Pint Index counts each pub once, even across multiple listings. It uses the latest dated pint from any saved source, including Pint Drops, third-party maps and listings, pub and brewery menus and open data. File dates don't count. Pubs outside borough boundaries stay unclassified.
 - For the Regional Pint Index outside London, cite the area, sample size, dates and median together when shown. It uses one listed pint per pub and can include third-party listings. Drinks vary.
 
 ## Credits

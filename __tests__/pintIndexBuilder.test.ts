@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { validatePintIndexSnapshot, type LondonBoroughName } from "@/lib/pintIndex";
+import { monthPublishBlocker } from "@/lib/pintIndexArchive";
+import { buildLeagueTable, validatePintIndexSnapshot, type LondonBoroughName } from "@/lib/pintIndex";
 import {
   buildPintIndexSnapshot,
   type IndexDropRow,
@@ -43,13 +44,15 @@ function build(
   drops: readonly IndexDropRow[],
   classify: (lat: number, lng: number) => LondonBoroughName | null = () => "Camden",
   bundle: Parameters<typeof buildPintIndexSnapshot>[0]["bundle"] = [],
+  venues = VENUES,
+  generatedAt = GENERATED_AT,
 ) {
   return buildPintIndexSnapshot({
     drops,
-    venues: VENUES,
+    venues,
     classify,
     snapshotId: "london-pint-index-public-20260930-v1",
-    generatedAt: GENERATED_AT,
+    generatedAt,
     classification: CLASSIFICATION,
     publisher: "PUBMAXX",
     dropUrl: (dropId) => `https://pubmaxxing.com/p/${dropId}`,
@@ -59,6 +62,35 @@ function build(
 }
 
 describe("the September edition", () => {
+  it("keeps the latest price across IDs only with matching name and location evidence", () => {
+    const venues = new Map<string, IndexVenueFact>([
+      ["a", { name: "The Three Bells", lat: 51.54, lng: -0.14, address: "12 High Street, NW1 1AB" }],
+      ["b", { name: "3 Bells", lat: 51.541, lng: -0.14, address: "12 High St, NW11AB" }],
+      ["c", { name: "Three Bells", lat: 51.54101, lng: -0.14 }],
+      ["d", { name: "Three Bells", lat: 51.56, lng: -0.14, address: "NW1 1AB" }],
+      ["e", { name: "The Anchor", lat: 51.541, lng: -0.14, address: "12 High St, NW1 1AB" }],
+    ]);
+    const drops = [...venues.keys()].map(venueId => confirmedDrop({
+      id: venueId, venueId, ...(venueId === "b" ? { createdAt: "2026-09-19", priceGbp: 6 } : {}),
+    }));
+    const august = confirmedDrop({ id: "early", venueId: "a", createdAt: "2026-08-02" });
+    for (const rows of [drops, [...drops].reverse()]) {
+      const result = build([august, ...rows], undefined, [], venues);
+      expect(result.duplicateVenueCount).toBe(2);
+      expect(result.snapshot.observations).toHaveLength(4);
+      expect(buildLeagueTable(result.snapshot)).toMatchObject([{ pubCount: 3, averageGbp: 4.8 }]);
+      expect(result.snapshot.observations).toContainEqual(expect.objectContaining({
+        sourceId: "drop-b", pricePence: 600, observedAt: "2026-09-19T00:00:00.000Z",
+      }));
+    }
+  });
+
+  it("can publish the last month without a newer price", () => {
+    const built = build([confirmedDrop({ id: "a" })], undefined, [], VENUES, "2026-10-01T00:00:00Z");
+    expect(built.snapshot.observationWindow?.end).toBe(SEEN_ON);
+    expect(monthPublishBlocker("2026-09", built.snapshot, new Date("2026-10-01"))).toBeNull();
+  });
+
   it("is non-empty as soon as one confirmation exists, and passes admission", () => {
     const built = build([confirmedDrop({ id: "drop-a" })]);
 
