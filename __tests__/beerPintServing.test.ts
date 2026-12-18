@@ -19,3 +19,15 @@ it("recognises the Twisted Barrel pale ale without admitting juice or smaller po
     expect(listedBeerPintRow({ ...row, drinkLabel })).toBe(false);
   }
 });
+
+it("counts a beer whose serving names only how it is poured as a pint, and keeps named measures out", () => {
+  const row = { category: "beer", drinkLabel: "Tim Taylors", servingSize: "Draught" };
+  for (const servingSize of ["Draught", "draft", "On tap", "Cask", "Keg", "House Cask", "Draught & Craft"]) {
+    expect(listedBeerPintRow({ ...row, servingSize })).toBe(true);
+  }
+  for (const servingSize of ["Draught half", "Half pint draught", "2/3 Draught", "Schooner", "Draught 330ml", "Keg & Bottle", "33cl", "Can", "Fridge"]) {
+    expect(listedBeerPintRow({ ...row, servingSize })).toBe(false);
+  }
+  expect(listedBeerPintRow({ ...row, drinkLabel: "Half of Tim Taylors" })).toBe(false);
+  expect(listedBeerPintRow({ ...row, drinkLabel: "Inches cider" })).toBe(false);
+});
