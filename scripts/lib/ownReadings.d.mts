@@ -1,6 +1,7 @@
 import type { UkPriceBundleRow } from "../../lib/ukPriceBundle.ts";
 
 export declare function ownReadingKey(venueId: string, category: string): string;
+export declare function listingReadingKey(row: UkPriceBundleRow): string;
 
 export declare function ownReadingDays(
   heldRows: Iterable<UkPriceBundleRow>,
