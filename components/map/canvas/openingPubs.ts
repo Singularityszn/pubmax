@@ -1,5 +1,6 @@
 import type { GeoJSONSource, Map as LiveMap, MapMouseEvent } from "maplibre-gl";
 
+import { lngLatOf } from "@/lib/geo";
 import { pubsToGeoJSON } from "@/lib/mapGeoJson";
 import { MAP_PIN_READY_CEILING_MS, MAP_PIN_REVEAL_EVENT } from "@/lib/mapPinRevealEvent";
 import { markPubmaxTiming, PINS_VISIBLE_EVENT } from "@/lib/performanceMarks";
@@ -71,8 +72,9 @@ function holdPrices(map: LiveMap, clusters: Map<number, GeoJSON.GeoJsonPropertie
     const props = feature.properties;
     const pub = props.cluster ? clusters.get(props.cluster_id) : props;
     if (!pub?.id || !pub.priceLabel) continue;
-    const [lng, lat] = feature.geometry.coordinates;
-    const { x, y } = map.project([lng, lat]);
+    const location = lngLatOf(feature.geometry.coordinates);
+    if (!location) continue;
+    const { x, y } = map.project(location);
     const button = document.createElement("button");
     button.type = "button";
     button.setAttribute("aria-label", `${pub.name} ${pub.priceLabel}`);
