@@ -30,7 +30,23 @@ export async function london() {
   return venues.filter(pub => isPublicRankablePub(pub) && !isVerifiedClosedVenue(pub.id));
 }
 
-export async function locate({place,lat,lng}: Location): Promise<Origin> {
+const requestWords = /\b(?:where|what|which|can|could|i|we|get|find|show|me|is|are|the|a|an|some|best|good|top|cheap|cheapest|cheaper|budget|pubs?|bars?|pints?|beers?|drinks?|lagers?|prices?|price|crawl|for|under|below|around|near|nearby|in|at|by|of|to|on|tonight|today)\b/gi;
+
+function placeInRequest(place: string) {
+  return place.replace(/[£$]\s*\d+(?:\.\d+)?/g, " ").replace(/[?!.]/g, " ").replace(requestWords, " ").replace(/\s+/g, " ").trim();
+}
+
+export async function locate(input: Location): Promise<Origin> {
+  try {
+    return await locateExact(input);
+  } catch (error) {
+    const place = input.place && placeInRequest(input.place);
+    if (!(error instanceof NightArchitectError) || !place || place === input.place) throw error;
+    return locateExact({ place });
+  }
+}
+
+async function locateExact({place,lat,lng}: Location): Promise<Origin> {
   if (!place && lat !== undefined && lng !== undefined) return { lat, lng, radiusKm: 1 };
   if (!place || lat !== undefined || lng !== undefined) throw new NightArchitectError("Give one UK place or both coordinates.");
   const borough = canonicalBorough({ primaryBorough: place.replace(/&/g, "and") });
