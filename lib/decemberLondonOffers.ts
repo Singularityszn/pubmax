@@ -1,3 +1,4 @@
+import { belushisHappyHour, belushisStudentPints } from "@/lib/decemberBranchOffers";
 import { holidays } from "@/lib/decemberOffers";
 import type { PubOffer } from "@/lib/operatorOffers";
 
@@ -319,8 +320,8 @@ export const decemberLondonOffers: PubOffer[] = [
     source: "https://belushis.com/london-bridge/",
     title: "£5 Monday cocktails",
     terms: "Cocktails are £5 all day on Mondays.",
-    dayDeals: [{ days: [1] }],
-    windows: [{ days: [1, 2, 3, 4, 5], start: "16:00", end: "19:00", title: "£5 happy hour drinks", terms: "Selected drinks cost £5. Ask at the bar which drinks qualify." }],
+    dayDeals: [{ days: [1] }, belushisStudentPints],
+    windows: [{ ...belushisHappyHour, source: "https://belushis.com/london-bridge/happy-hour/" }],
     exceptions: holidays,
   },
   {

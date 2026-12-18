@@ -5,6 +5,18 @@
   "regions": ["lhr1"],
   "redirects": [
     {
+      "source": "/:path(.*)",
+      "has": [{ "type": "host", "value": "pubmaxxing.co.uk" }],
+      "destination": "https://pubmaxxing.com/:path?pm_entry=uk",
+      "permanent": true
+    },
+    {
+      "source": "/:path(.*)",
+      "has": [{ "type": "host", "value": "www.pubmaxxing.co.uk" }],
+      "destination": "https://pubmaxxing.com/:path?pm_entry=uk",
+      "permanent": true
+    },
+    {
       "source": "/:path*",
       "has": [{ "type": "host", "value": "www.pubmaxxing.com" }],
       "destination": "https://pubmaxxing.com/:path*",

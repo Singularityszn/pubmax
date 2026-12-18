@@ -6,7 +6,7 @@ import { infoPageMetadata } from "@/lib/infoPageMetadata";
 import "../about/about.css";
 import "./connect.css";
 
-const title = "Use PubMaxx in Claude and ChatGPT";
+const title = "Use PUBMAXX in Claude and ChatGPT";
 const endpoint = "https://pubmaxxing.com/api/mcp";
 export const metadata = infoPageMetadata("/connect", title, "Compare UK drink prices and plan a crawl from your chat.");
 

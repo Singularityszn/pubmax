@@ -3,6 +3,8 @@ import "server-only";
 import { loadAreaLandings } from "@/lib/areaLanding.server";
 import { getBoroughSummaries } from "@/lib/boroughIndex.server";
 import { getCity } from "@/lib/cities";
+import { cityDrinkLandingRoute, cityLandingRoute } from "@/lib/cityPintLanding";
+import { loadCityPages } from "@/lib/cityPintLanding.server";
 import { loadDrinkBrandLandings } from "@/lib/drinkBrandLanding.server";
 import { formatDrinkTagName } from "@/lib/drinkTagName";
 import { answerSheetText, type AnswerSheetInput, type SheetPint } from "@/lib/llmsAnswerSheet";
@@ -11,7 +13,7 @@ import { listedPriceCohortPrices } from "@/lib/pricedPubCount";
 import { loadPricedPubCount } from "@/lib/pricedPubCount.server";
 import { averagePriceGbp } from "@/lib/pintSavings";
 import { loadPintPriceLandingVenuesOrThrow } from "@/lib/pintPriceLandingDataset.server";
-import { loadRegionalPubPints } from "@/lib/regionalPubPints.server";
+import { loadRegionalPubPints, REGIONAL_PRICE_WINDOW_DAYS } from "@/lib/regionalPubPints.server";
 import { stationListedPints } from "@/lib/stationListedPints.server";
 import { stationFromSlug, stationSlug } from "@/lib/stationPages";
 import { readCityVenueIndex } from "@/lib/venueIndex";
@@ -54,7 +56,7 @@ function rowPint(row: PricedLandingRow): SheetPint {
 
 /** The answer sheet, read from the shipped data. Throws on an empty dataset so a cache keeps its last good copy. */
 export async function loadLlmsAnswerSheet(now: Date = new Date()): Promise<string> {
-  const [venues, index, boroughs, areas, drinks, zones, priced, regions] = await Promise.all([
+  const [venues, index, boroughs, areas, drinks, zones, priced, regions, cityPages] = await Promise.all([
     loadPintPriceLandingVenuesOrThrow(),
     readCityVenueIndex(getCity("london")),
     getBoroughSummaries(),
@@ -62,7 +64,8 @@ export async function loadLlmsAnswerSheet(now: Date = new Date()): Promise<strin
     loadDrinkBrandLandings(),
     loadZonePintIndex(),
     loadPricedPubCount().catch(() => null),
-    loadRegionalPubPints({ now: now.getTime() }),
+    loadRegionalPubPints({ now: now.getTime(), days: REGIONAL_PRICE_WINDOW_DAYS }),
+    loadCityPages(now.getTime()).catch(() => null),
   ]);
 
   const stations = (
@@ -146,8 +149,18 @@ export async function loadLlmsAnswerSheet(now: Date = new Date()): Promise<strin
           priceGbp: first.priceGbp,
           observedAt: first.observedOn,
         },
+        page: cityPages?.has(region.city) ? cityLandingRoute(region.city) : null,
       }];
     }),
+    cityBeers: [...(cityPages?.values() ?? [])].flatMap(({ drinks: beers }) =>
+      beers.map((beer) => ({
+        city: beer.areaName,
+        label: beer.brandLabel,
+        path: cityDrinkLandingRoute(beer),
+        pricedPubs: beer.totalPricedVenues,
+        cheapest: rowPint(beer.rows[0]),
+      })),
+    ),
   };
   return answerSheetText(input);
 }

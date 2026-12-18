@@ -29,7 +29,9 @@ export type AnswerSheetInput = {
   areas: ReadonlyArray<{ name: string; slug: string; pricedPubs: number; cheapest: SheetPint }>;
   drinks: ReadonlyArray<{ label: string; slug: string; pricedPubs: number; cheapest: SheetPint }>;
   /** UK cities outside London with a map page, each from its own listed pints. */
-  cities: ReadonlyArray<{ id: string; name: string; pricedPubs: number; averageGbp: number | null; cheapest: SheetPint }>;
+  cities: ReadonlyArray<{ id: string; name: string; pricedPubs: number; averageGbp: number | null; cheapest: SheetPint; page: string | null }>;
+  /** One beer in one of those cities, where three pubs list it as a pint. */
+  cityBeers: ReadonlyArray<{ city: string; label: string; path: string; pricedPubs: number; cheapest: SheetPint }>;
 };
 
 const url = (path: string) => `${PRODUCTION_SITE_ORIGIN}${path}`;
@@ -55,6 +57,7 @@ function newestRead(input: AnswerSheetInput): string | null {
     ...input.areas.map((row) => row.cheapest),
     ...input.drinks.map((row) => row.cheapest),
     ...input.cities.map((row) => row.cheapest),
+    ...input.cityBeers.map((row) => row.cheapest),
   ];
   let newest: number | null = null;
   for (const pint of pints) {
@@ -135,8 +138,13 @@ export function answerSheetText(input: AnswerSheetInput): string {
     .sort((a, b) => a.name.localeCompare(b.name))
     .map((row) => {
       const average = row.averageGbp === null ? "" : ` Average ${formatPrice(row.averageGbp)} across ${row.pricedPubs} priced pubs.`;
-      return `- ${row.name}: ${pintPhrase(row.cheapest)}.${average} Pub: ${pubUrl(row.cheapest.venueId)} Map: ${url(`/map/${encodeURIComponent(row.id)}`)}`;
+      const page = row.page ? ` City guide: ${url(row.page)}` : "";
+      return `- ${row.name}: ${pintPhrase(row.cheapest)}.${average} Pub: ${pubUrl(row.cheapest.venueId)}${page} Map: ${url(`/map/${encodeURIComponent(row.id)}`)}`;
     });
+
+  const cityBeers = input.cityBeers.map(
+    (row) => `- ${row.label} in ${row.city}: ${pintPhrase(row.cheapest)}. ${row.pricedPubs} pubs list it. ${url(row.path)}`,
+  );
 
   const answers = [
     london.averageGbp !== null
@@ -165,7 +173,8 @@ export function answerSheetText(input: AnswerSheetInput): string {
     ...section("Cheapest pint near major stations (within 1 km in a straight line)", stations),
     ...section("Cheapest pint in popular areas", areas),
     ...section("Cheapest pint of each beer in London", drinks),
-    ...section("Cheapest pint in other UK cities", cities),
+    ...section("Cheapest pint in other UK cities (prices checked in the last 90 days)", cities),
+    ...section("Cheapest pint of each beer in other UK cities (prices checked in the last 90 days)", cityBeers),
     "## More",
     "",
     `- All boroughs: ${url("/borough")}`,

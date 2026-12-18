@@ -630,6 +630,26 @@
       "lcpMs": 480
     },
     {
+      "path": "/places/manchester",
+      "readySelector": "main.drinkBrandAreaLanding",
+      "expectedStatus": 200,
+      "why": "The UK city price page family (/places/{city}), prerendered and CDN-held like the area pages. Manchester is the instance because it has the most priced pubs of any city (96), so it prints the full 20 rows. Measured 18 December 2026 on a local production build with e2e/helpers/perfMeasurement.ts (one warm-up, three samples, installed Chrome): 75 ms server render, 924 KB decoded JS and 20 requests on every sample, LCP 224/176/200 ms. Ceilings use this file's margins: bytes and requests p75 plus 15%, server render the 150 ms floor, LCP the worst sample plus 25%. CI's sweep is the oracle.",
+      "serverRenderMs": 150,
+      "jsDecodedKB": 1063,
+      "requests": 23,
+      "lcpMs": 280
+    },
+    {
+      "path": "/places/leeds/drink/guinness",
+      "readySelector": "main.drinkBrandAreaLanding",
+      "expectedStatus": 200,
+      "why": "One beer in one UK city (/places/{city}/drink/{brand}), published when three pubs list it as a pint. Leeds Guinness prints the full 20 rows of 45 pubs. Measured 18 December 2026 on the same build and method as /places/manchester: 75 ms server render, 924 KB decoded JS and 20 requests on every sample, LCP 192/188/176 ms. Same margins as that row.",
+      "serverRenderMs": 150,
+      "jsDecodedKB": 1063,
+      "requests": 23,
+      "lcpMs": 240
+    },
+    {
       "path": "/area/clapham/drink/guinness",
       "readySelector": "main.drinkBrandAreaLanding",
       "expectedStatus": 200,

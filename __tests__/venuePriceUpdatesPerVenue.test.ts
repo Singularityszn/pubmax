@@ -122,6 +122,50 @@ describe("GET /api/venue/[id] carries this pub's own price updates", () => {
     }
   });
 
+  it("shows the reviewed Great Harry pint in Drinks without making it the pub’s headline price", async () => {
+    const { body } = await detail("venue-1mgvg3y");
+    expect(body.venue).toMatchObject({ bundlePrices: { listed: null } });
+    const venue = venueFromDetailPayload(body.venue);
+    const menu = venueMenuForInspector(venue, venuePriceUpdatesOf(venue).drink);
+    expect(menu.filter((drink) => drink.provenance.source === "Cheapest Pint")).toMatchObject([{
+      name: "Ruddles County", category: "beer", servingSize: "Pint", priceGbp: 1.79,
+      provenance: {
+        sourceUrl: "https://www.cheapestpint.uk/pub/the-great-harry-(wetherspoon),-7-9-wellington-st,-london,-england-se18-6hl,-uk",
+        observedAt: "2024-09-14",
+      },
+    }]);
+  });
+
+  it("keeps the dated Old Bar pint on its own menu and rejects changed or estimated listings", async () => {
+    const id = "venue-lds-khovpd";
+    const { byVenue } = await bundles.ukPriceBundleRowsByVenue();
+    const pint = byVenue.get(id)!.find((row) => row.publisher === "Cheapest Pint")!;
+    const venue = venueFromDetailPayload((await detail(id)).body.venue);
+    const menu = venueMenuForInspector(venue, venuePriceUpdatesOf(venue).drink);
+    expect(menu.filter((drink) => drink.provenance.source === "Cheapest Pint")).toMatchObject([{
+      name: "Cruzcampo", servingSize: "Pint", priceGbp: 4.5,
+      provenance: { sourceUrl: "https://www.cheapestpint.uk/pub/old-bar,-lifton-place,-leeds,-ls2-9jz", observedAt: "2026-12-10" },
+    }]);
+
+    const altered = [
+      { ...pint, priceGbp: 4 }, { ...pint, observedAt: "2026-12-11" }, { ...pint, servingSize: "Half" },
+      { ...pint, sourceUrl: "https://www.cheapestpint.uk/pub/old-bar,-another-town" },
+      { ...pint, drinkLabel: "Guinness" }, { ...pint, category: "wine" as const },
+      { ...pint, standing: "estimate" as const },
+    ];
+    const other = "venue-kvt1gy";
+    vi.spyOn(bundles, "ukPriceBundleRowsByVenue").mockResolvedValue({
+      status: "ready", byVenue: new Map([
+        [id, altered],
+        [other, [{ ...pint, venueId: other }]],
+      ]),
+    });
+    for (const branch of [id, other]) {
+      const updates = (await detail(branch)).body.venue.priceUpdates;
+      expect(updates?.drink.filter((drink) => drink.source.label === "Cheapest Pint")).toEqual([]);
+    }
+  });
+
   it("adds only the reviewed Gatehouse Cheapest Pint Guinness and rejects altered price, date or source", async () => {
     const id = "venue-pl5dbu";
     const page = "https://www.cheapestpint.uk/pub/the-gatehouse,-london,-england-n6-6db,-uk";

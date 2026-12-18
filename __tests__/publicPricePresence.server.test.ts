@@ -52,6 +52,19 @@ describe("complete public-price presence", () => {
     sources.detail.mockResolvedValue({ status: "unavailable" });
     expect(await readPublicPricePresence(["empty"])).toEqual({ empty: "unknown" });
   });
+  it.each([[1.79, "absent"], [2, "present"], [12, "present"], [12.01, "absent"]] as const)(
+    "checks the headline band for listed and publisher pints at £%s",
+    async (priceGbp, expected) => {
+      const row = { standing: "listed", category: "beer", drinkLabel: "Ruddles County", servingSize: "Pint", priceGbp };
+      sources.bundle.mockResolvedValue({ status: "ready", byVenue: new Map([["pub", [row]]]) });
+      expect(await readPublicPricePresence(["pub"])).toEqual({ pub: expected });
+      sources.updates.mockResolvedValue({
+        drink: [{ lane: "publisher", category: "beer", drinkName: "Ruddles County", servingSize: "Pint", priceGbp }],
+        food: [],
+      });
+      expect(await readPublicPricePresence(["menu"])).toEqual({ menu: expected });
+    },
+  );
   it("recognises a listed zero price and a menu pint", async () => {
     sources.detail.mockResolvedValueOnce({ status: "found", venue: { cheapestPrice: 0, prices: [] } });
     expect(await readPublicPricePresence(["free"])).toEqual({ free: "present" });

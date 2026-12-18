@@ -2,229 +2,418 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>PUBMAXX public pub map</title>
-<link rel="stylesheet" href="https://pubmaxxing.com/vendor/maplibre/MAPLIBRE_VERSION/maplibre-gl.css">
+<title>PUBMAXX pubs and pint prices</title>
 <style>
-  :root{color-scheme:light dark;font-family:Inter,system-ui,sans-serif;color:var(--ink);background:var(--paper)}
-  *{box-sizing:border-box}body{margin:0}header{padding:20px 20px 12px}h1{font-family:"Space Grotesk",system-ui,sans-serif;font-size:24px;line-height:1.2;margin:0 0 8px}p{font-size:14px;line-height:1.5;margin:0 0 8px;color:var(--muted)}
-  main{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);min-width:0}#map{--map-height:420px;height:var(--map-height);min-width:0;background:var(--line)}#venues{min-width:0;max-height:420px;overflow:auto;padding:0 16px;margin:0;list-style:none}#status{overflow-wrap:anywhere}
-  li{padding:16px 0;border-bottom:1px solid var(--line)}h2{font-size:17px;margin:0 0 7px;overflow-wrap:anywhere}a{color:inherit;text-underline-offset:3px}button{font:inherit;padding:10px 14px;border:1px solid var(--line);border-radius:6px;background:var(--paper);color:var(--ink);cursor:pointer;min-height:44px}button:focus-visible,a:focus-visible{outline:3px solid var(--brass);outline-offset:3px}.pin{border-radius:50%;background:var(--brass);color:var(--color-on-accent);border:2px solid var(--panel-overlay);width:44px;height:44px;padding:0;font-weight:700;box-shadow:0 2px 8px #0003}.maplibregl-popup-content{background:var(--paper);color:var(--ink)}.price{font-variant-numeric:tabular-nums;margin-bottom:4px}footer{padding:14px 20px}#status{padding:0 20px}
-  #map{background-color:var(--paper);background-image:radial-gradient(var(--hairline-strong) 1px,transparent 1px);background-size:18px 18px;border:1px solid var(--line);border-radius:12px}
-  #map::before{content:"↑  NORTH";position:absolute;top:16px;left:16px;color:var(--muted);font-size:11px;letter-spacing:.12em;font-weight:700}
-  #venues{counter-reset:pub}#venues li{counter-increment:pub}#venues h2:before{content:counter(pub) "  /  ";color:var(--muted)}#venues[data-evening=true] h2:before{content:none}
-  .venue-actions{display:flex;flex-direction:column;align-items:flex-start;gap:12px;margin-top:12px}
-  .popup-card{max-height:calc(var(--map-height) - 110px);overflow:auto;overflow-wrap:anywhere}
-  @media(max-width:600px){main{grid-template-columns:minmax(0,1fr)}#map{--map-height:320px}#venues{max-height:none}}
+  :root { color-scheme: light dark; font-family: Inter, system-ui, sans-serif; color: var(--ink); background: var(--paper); }
+  * { box-sizing: border-box; }
+  body { margin: 0; }
+  header { padding: 20px 20px 12px; }
+  h1 { font-family: "Space Grotesk", system-ui, sans-serif; font-size: 24px; line-height: 1.2; margin: 0 0 8px; }
+  p { font-size: 14px; line-height: 1.5; margin: 0 0 8px; color: var(--muted); }
+  #evening { padding: 0 20px 12px; }
+  #status { padding: 0 20px; overflow-wrap: anywhere; }
+  main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 16px; padding: 0 20px; min-width: 0; }
+  #sketch { width: 100%; height: auto; max-height: 360px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
+  #sketch .route { fill: none; stroke: var(--brass); stroke-width: 3; stroke-dasharray: 6 6; }
+  #sketch .stop { fill: var(--brass); stroke: var(--paper); stroke-width: 2; }
+  #sketch .label { fill: var(--color-on-accent); font: 700 12px Inter, system-ui, sans-serif; }
+  #venues { min-width: 0; padding: 0; margin: 0; list-style: none; }
+  li { padding: 16px 0; border-bottom: 1px solid var(--line); }
+  h2 { font-size: 17px; margin: 0 0 7px; overflow-wrap: anywhere; }
+  a { color: inherit; text-underline-offset: 3px; }
+  button { font: inherit; padding: 10px 14px; border: 1px solid var(--line); border-radius: 6px; background: var(--paper); color: var(--ink); cursor: pointer; min-height: 44px; }
+  button:focus-visible, a:focus-visible { outline: 3px solid var(--brass); outline-offset: 3px; }
+  .price { font-variant-numeric: tabular-nums; margin-bottom: 4px; }
+  .venue-actions { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; margin-top: 12px; }
+  footer { padding: 14px 20px; }
+  @media (max-width: 600px) { main { grid-template-columns: minmax(0, 1fr); } }
   /* PUBMAXX_SHARED_STYLES */
 </style>
-<header><h1 id="heading">Pubs near you</h1><p id="notice">Choose an area in the conversation to see listed pint prices.</p></header>
-<section id="evening" hidden style="padding:0 20px 12px" aria-label="Evening estimate"></section>
+<header>
+  <h1 id="heading">Pubs near you</h1>
+  <p id="notice">Choose an area in the conversation to see listed pint prices.</p>
+</header>
+<section id="evening" hidden aria-label="Evening estimate"></section>
 <p id="status" role="status">Waiting for public venues.</p>
-<main><div id="map" data-state="loading" role="region" aria-label="Pub locations and straight-line route"></div><ol id="venues" aria-label="Listed pubs"></ol></main>
-<footer><p>Pins show relative positions. Open PUBMAXX for streets and directions.</p><a href="https://pubmaxxing.com/map" target="_blank" rel="noopener noreferrer">Open PUBMAXX</a></footer>
-<script type="application/json" id="mcp-apps-sdk">PUBMAXX_MCP_APPS_SDK</script>
+<main>
+  <svg id="sketch" hidden viewBox="0 0 320 200" role="img" aria-label="Relative positions of the listed pubs"></svg>
+  <ol id="venues" aria-label="Listed pubs"></ol>
+</main>
+<footer>
+  <p>The sketch shows relative positions only. Open PUBMAXX for streets and directions. Pub data © OpenStreetMap contributors (ODbL).</p>
+  <a href="https://pubmaxxing.com/map" target="_blank" rel="noopener noreferrer">Open PUBMAXX</a>
+</footer>
 <script type="module">
-  let sdk;
-  let app;
-  let map;
-  let mapLoaded = false;
-  let markers = [];
+  // This page talks to its host with the MCP Apps postMessage protocol (JSON-RPC 2.0).
+  // It loads no remote code and makes no network requests.
+  const PROTOCOL_VERSION = "2026-01-26";
+  const REQUEST_TIMEOUT_MS = 10000;
+  const MAX_URL_LENGTH = 2048;
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  const priceDay = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", day: "numeric", month: "long", year: "numeric" });
+  const money = new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" });
+  const element = (id) => document.getElementById(id);
+
+  let hostCapabilities = {};
   let latestVenues = [];
   let isEvening = false;
-  let resultStatus = "Waiting for public venues.";
-  let mapFailure = "";
   let tornDown = false;
-  const lifetime = new AbortController();
-  let workerUrl;
-  const MAX_URL_LENGTH = 2048;
-  let stopSizeNotifications = () => {};
-  const element = (id) => document.getElementById(id);
-  const priceDay = new Intl.DateTimeFormat("en-GB", {timeZone:"Europe/London",day:"numeric",month:"long",year:"numeric"});
-  const money = new Intl.NumberFormat("en-GB", {style:"currency",currency:"GBP"});
-  const MAPLIBRE_URL = "https://pubmaxxing.com/vendor/maplibre/MAPLIBRE_VERSION/";
-  let maplibre;
+  let nextRequestId = 1;
+  const pending = new Map();
 
-  function updateStatus(message = resultStatus) {
-    if (tornDown) return;
-    resultStatus = message;
-    element("status").textContent = [resultStatus, mapFailure].filter(Boolean).join(" ");
+  // ---- Host bridge ----
+
+  function post(message) {
+    window.parent.postMessage({ jsonrpc: "2.0", ...message }, "*");
   }
-  function mapFailed(message) {if(tornDown)return;mapFailure = message;element("map").dataset.state="degraded";updateStatus();}
-  function mapLoading() {element("map").dataset.state="loading";}
-  async function openLink(event) {
-    const link=event.target instanceof Element?event.target.closest("a[href]"):null;
-    if(tornDown||!link||window.parent===window)return;
-    event.preventDefault();
-    const url=safeHttpsUrl(safeLink(link.getAttribute("href")));
-    if(!url){updateStatus("Link could not open.");return;}
-    const fallback=()=>updateStatus(`Link could not open. Copy this address: ${url.href}`);
-    if(!app?.getHostCapabilities()?.openLinks){fallback();return;}
-    try{const result=await app.openLink({url:url.href},{signal:lifetime.signal,timeout:10000});if(!tornDown&&result?.isError)fallback();}
-    catch{if(!tornDown)fallback();}
-  }
-  document.addEventListener("click",openLink);
-  function text(tag, value, parent) {const node=document.createElement(tag);node.textContent=value;parent.append(node);return node;}
-  function safeHttpsUrl(raw) {
-    if(typeof raw!=="string"||raw.length>MAX_URL_LENGTH)return null;
-    try {
-      const url=new URL(raw);
-      return url.protocol==="https:"&&!url.username&&!url.password&&url.href.length<=MAX_URL_LENGTH?url:null;
-    } catch {return null;}
-  }
-  function safeLink(raw) {
-    const url=safeHttpsUrl(raw);
-    return url&&url.origin==="https://pubmaxxing.com"&&(url.pathname==="/map"||/^\/pubs\/venue-[a-z0-9-]+$/.test(url.pathname))?url.href:null;
-  }
-  function safeVenues(input) {
-    if (!Array.isArray(input)) return [];
-    return input.slice(0,30).filter(v=>v&&typeof v.name==="string"&&v.name.length<=160&&typeof v.id==="string"&&Number.isFinite(v.latitude)&&Math.abs(v.latitude)<=90&&Number.isFinite(v.longitude)&&Math.abs(v.longitude)<=180)
-      .map(v=>({priceUnavailable:v.priceReads?.bundle==="unavailable"||v.priceReads?.updates==="unavailable",name:v.name,latitude:v.latitude,longitude:v.longitude,href:safeLink(v.href),history:Array.isArray(v.history)?v.history.slice(0,6).filter(f=>f&&typeof f.fact==="string"&&f.fact.length<=1000&&safeLink(f.sourceRef)).map(f=>({fact:f.fact,sourceRef:safeLink(f.sourceRef)})):[],prices:Array.isArray(v.prices)?v.prices.slice(0,3).filter(p=>p&&typeof p.drink==="string"&&p.drink.length<=160&&Number.isFinite(p.priceGbp)&&p.priceGbp>0).map(p=>({drink:p.drink,priceGbp:p.priceGbp,observedAt:typeof p.observedAt==="string"&&p.observedAt.length<=40?p.observedAt:null,computedAt:typeof p.computedAt==="string"&&p.computedAt.length<=40?p.computedAt:null,status:p.status==="estimate"?"estimate":null,band:["cheap","average","expensive"].includes(p.band)?p.band:null,measure:typeof p.measure==="string"?p.measure.slice(0,60):null,basis:typeof p.basis==="string"?p.basis.slice(0,300):null})):[]}));
-  }
-  function card(venue, parent, position) {
-    text("h2",isEvening&&Number.isInteger(position)?`${position+1}. ${venue.name}`:venue.name,parent);
-    if(venue.priceUnavailable)text("p","Some price records could not be read. Available figures may be incomplete.",parent);
-    else if (!venue.prices.length) text("p","No listed price here yet.",parent);
-    for (const price of venue.prices) {
-      text("p",`${price.status==="estimate"?"Estimate · ":""}${money.format(price.priceGbp)} · ${price.drink}${price.measure?" · "+price.measure:""}`,parent).className=price.band?`price priceBand-${price.band}`:"price";
-      const dated=text("p",`${price.status==="estimate"?"Estimate":"On record"} · `,parent);
-      const date=price.basis?price.computedAt:price.observedAt;
-      if(date&&Number.isFinite(Date.parse(date))){
-        const stamp=text("time",`${price.basis?"Modelled":"Read"} ${priceDay.format(new Date(date))}`,dated);
-        stamp.dateTime=date;stamp.title=date;
-      }else dated.append(price.basis?"Calculation date not recorded":"Price date not recorded");
-      if(price.basis)text("p",`Estimate basis: ${price.basis}`,parent);
-    }
-    for (const fact of venue.history) {
-      text("p",fact.fact,parent);
-      const citation=text("a","Read the history source",parent);citation.href=fact.sourceRef;citation.target="_blank";citation.rel="noopener noreferrer";
-    }
-    const actions=document.createElement("div");actions.className="venue-actions";parent.append(actions);
-    if (isEvening && Number.isInteger(position)) {
-      const button=text("button",`Find another pub for stop ${position+1}`,actions);
-      button.type="button";
-      button.addEventListener("click",async()=>{
-        if(tornDown)return;
-        button.disabled=true;
-        try {
-          const result=await app?.sendMessage({role:"user",content:[{type:"text",text:`Find an alternative for stop ${position+1} in this evening and replace it. Keep my budget, time and walking preferences. Explain any evidence gaps.`}]},{signal:lifetime.signal,timeout:10000});
-          if(!result||result.isError)throw new Error("Message unavailable");
-          if(!tornDown)updateStatus("Alternative requested in the conversation.");
-        } catch {if(!tornDown)updateStatus(`Ask in the conversation to replace stop ${position+1}.`);}
-        finally {if(!tornDown)button.disabled=false;}
-      });
-    }
-    if (venue.href) {const link=text("a","Open pub in PUBMAXX",actions);link.href=venue.href;link.target="_blank";link.rel="noopener noreferrer";}
-  }
-  function drawRoute() {
-    if(tornDown||!map)return;
-    mapLoading();
-    const data={type:"Feature",properties:{},geometry:{type:"LineString",coordinates:isEvening?latestVenues.map(v=>[v.longitude,v.latitude]):[]}};
-    const source=map.getSource("evening-route");
-    if(source)source.setData(data);
-    else if(isEvening){map.addSource("evening-route",{type:"geojson",data});map.addLayer({id:"evening-route",type:"line",source:"evening-route",paint:{"line-color":getComputedStyle(document.documentElement).getPropertyValue("--brass").trim()||"#d2634a","line-width":3,"line-dasharray":[2,2]}});}
-  }
-  function showMarkers() {
-    if (!map || !maplibre) return;
-    markers.forEach(marker=>marker.remove());markers=[];
-    latestVenues.forEach((venue,index)=>{
-      const button=document.createElement("button");button.className="pin";button.textContent=String(index+1);button.setAttribute("aria-label",venue.name);
-      const popupContent=document.createElement("div");popupContent.className="popup-card";card(venue,popupContent);
-      const popup=new maplibre.Popup({offset:22,anchor:"bottom"}).setDOMContent(popupContent);
-      popup.on("open",()=>{
-        const bounds=element("map").getBoundingClientRect();
-        const box=popup.getElement().getBoundingClientRect();
-        const shiftX=Math.max(bounds.left+10-box.left,0)-Math.max(box.right-bounds.right+50,0);
-        const shiftY=Math.max(bounds.top+10-box.top,0)-Math.max(box.bottom-bounds.bottom+60,0);
-        if (shiftX||shiftY) {mapLoading();map.panBy([-shiftX,-shiftY],{duration:0});}
-      });
-      const marker=new maplibre.Marker({element:button}).setLngLat([venue.longitude,venue.latitude]).setPopup(popup).addTo(map);
-      // Own keyboard activation so popup focus cannot trigger a second native click.
-      button.addEventListener("keydown",event=>{
-        if(event.code==="Space"||event.code==="Enter"){
-          event.preventDefault();event.stopPropagation();
-          if(!event.repeat)marker.togglePopup();
-        }
-      });
-      markers.push(marker);
+
+  function request(method, params) {
+    const id = nextRequestId++;
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => {
+        pending.delete(id);
+        reject(new Error(`${method} timed out`));
+      }, REQUEST_TIMEOUT_MS);
+      pending.set(id, { resolve, reject, timer });
+      post({ id, method, params });
     });
-    mapLoading();
-    if(mapLoaded)drawRoute();
-    if (latestVenues.length) {
-      const bounds=new maplibre.LngLatBounds();latestVenues.forEach(v=>bounds.extend([v.longitude,v.latitude]));
-      map.fitBounds(bounds,{padding:{top:45,right:80,bottom:85,left:45},maxZoom:17,duration:0});
-    }
-    map.triggerRepaint();
   }
-  function render(result) {
+
+  function notify(method, params) {
+    post({ method, params });
+  }
+
+  function settle(message) {
+    const entry = pending.get(message.id);
+    if (!entry) return;
+    pending.delete(message.id);
+    clearTimeout(entry.timer);
+    if (message.error) entry.reject(new Error(message.error.message || "Host error"));
+    else entry.resolve(message.result);
+  }
+
+  function onHostMessage(event) {
+    if (event.source !== window.parent) return;
+    const message = event.data;
+    if (!message || message.jsonrpc !== "2.0") return;
+    if (message.method === undefined && "id" in message) {
+      settle(message);
+      return;
+    }
+    switch (message.method) {
+      case "ui/notifications/tool-result":
+        render(message.params);
+        break;
+      case "ui/notifications/host-context-changed":
+        applyHostContext(message.params);
+        break;
+      case "ping":
+        post({ id: message.id, result: {} });
+        break;
+      case "ui/resource-teardown":
+        teardown();
+        post({ id: message.id, result: {} });
+        break;
+      default:
+        if ("id" in message) post({ id: message.id, error: { code: -32601, message: "Method not found" } });
+    }
+  }
+
+  let resizeObserver;
+  // Measure the body, not the root: the root never gets shorter than the frame, so it could not shrink.
+  function reportSize() {
+    const box = document.body.getBoundingClientRect();
+    notify("ui/notifications/size-changed", { width: Math.ceil(box.width), height: Math.ceil(box.height) });
+  }
+
+  async function connectHost() {
+    window.addEventListener("message", onHostMessage);
+    const result = await request("ui/initialize", {
+      protocolVersion: PROTOCOL_VERSION,
+      appInfo: { name: "pubmaxx-public-map", version: "0.2.0" },
+      appCapabilities: { availableDisplayModes: ["inline"] },
+    });
     if (tornDown) return;
-    if (result?.isError) {isEvening=false;element("evening").hidden=true;element("evening").replaceChildren();latestVenues=[];element("venues").replaceChildren();showMarkers();updateStatus("Could not read pubs. Ask to retry.");return;}
-    const data=result?.structuredContent;
-    if (!data || typeof data.area!=="string" || data.area.length>80) return;
-    latestVenues=safeVenues(data.venues);
-    isEvening=Array.isArray(data.venueIds)&&data.venueIds.length===3;
-    element("heading").textContent=isEvening?"Your pub evening":latestVenues.length===1?latestVenues[0].name:`Pubs in ${data.area||"the area"}`;
-    const summary=element("evening");summary.replaceChildren();summary.hidden=!isEvening;
-    if(isEvening){
-      if(Number.isSafeInteger(data.budget?.knownPence)&&data.budget.knownPence>=0)text("p",`Known drink costs: ${money.format(data.budget.knownPence/100)} per person. This is an estimate, not a guaranteed bill.`,summary);
-      if(Number.isFinite(data.walking?.minutes)&&data.walking.minutes>=0)text("p",`${data.walking.minutes} minutes walking (${["street","routed"].includes(data.walking?.basis)?data.walking.basis:"straight-line"} estimate).`,summary);
-      if(typeof data.startsAt==="string"&&data.startsAt.length<=40)text("p",`Start: ${data.startsAt}`,summary);
-      if(Array.isArray(data.warnings)){
-        const disclosure=text("details","",summary);text("summary","What needs checking",disclosure);
-        for(const warning of data.warnings.slice(0,24))if(typeof warning==="string"&&warning!==data.priceNotice)text("p",warning.slice(0,500),disclosure);
-      }
-    }
-    element("notice").textContent=typeof data.priceNotice==="string"?data.priceNotice.slice(0,500):"Listed pint prices. Check the pub before ordering.";
-    element("venues").dataset.evening=String(isEvening);element("venues").replaceChildren();latestVenues.forEach((v,index)=>card(v,text("li","",element("venues")),index));
-    updateStatus(latestVenues.length===1?"1 listed pub.":latestVenues.length?`${latestVenues.length} listed pubs.`:"No pubs listed for that area.");
-    showMarkers();
+    hostCapabilities = result?.hostCapabilities ?? {};
+    applyHostContext(result?.hostContext);
+    notify("ui/notifications/initialized", {});
+    resizeObserver = new ResizeObserver(reportSize);
+    resizeObserver.observe(document.body);
   }
+
   function applyHostContext(context) {
     if (tornDown) return;
-    if (context?.theme==="light"||context?.theme==="dark") sdk.applyDocumentTheme(context.theme);
+    const theme = context?.theme;
+    if (theme !== "light" && theme !== "dark") return;
+    document.documentElement.setAttribute("data-theme", theme);
+    document.documentElement.style.colorScheme = theme;
   }
+
   function teardown() {
-    tornDown=true;
-    lifetime.abort();
-    app.removeEventListener("toolresult",render);
-    app.removeEventListener("hostcontextchanged",applyHostContext);
-    document.removeEventListener("click",openLink);
-    stopSizeNotifications();
-    try {map?.remove();}
-    finally {
-      map=undefined;markers=[];latestVenues=[];
-      if(workerUrl){URL.revokeObjectURL(workerUrl);workerUrl=undefined;}
+    tornDown = true;
+    resizeObserver?.disconnect();
+    document.removeEventListener("click", openLink);
+    for (const entry of pending.values()) {
+      clearTimeout(entry.timer);
+      entry.reject(new Error("Torn down"));
     }
-    return {};
+    pending.clear();
+    latestVenues = [];
   }
-  async function connectHost() {
-    const sdkUrl=URL.createObjectURL(new Blob([JSON.parse(element("mcp-apps-sdk").textContent)],{type:"text/javascript"}));
-    try {sdk=await import(sdkUrl);} finally {URL.revokeObjectURL(sdkUrl);}
-    app=new sdk.App({name:"pubmaxx-public-map",version:"0.1.0"},{availableDisplayModes:["inline"]},{autoResize:false});
-    app.addEventListener("toolresult",render);
-    app.addEventListener("hostcontextchanged",applyHostContext);
-    app.onteardown=teardown;
-    await app.connect(undefined,{timeout:10000});
+
+  // ---- Input checks ----
+
+  function safeHttpsUrl(raw) {
+    if (typeof raw !== "string" || raw.length > MAX_URL_LENGTH) return null;
+    try {
+      const url = new URL(raw);
+      return url.protocol === "https:" && !url.username && !url.password && url.href.length <= MAX_URL_LENGTH ? url : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function safeLink(raw) {
+    const url = safeHttpsUrl(raw);
+    const pubmaxxPath = url && url.origin === "https://pubmaxxing.com"
+      && (url.pathname === "/map" || /^\/pubs\/venue-[a-z0-9-]+$/.test(url.pathname));
+    return pubmaxxPath ? url.href : null;
+  }
+
+  function shortText(value, max) {
+    return typeof value === "string" ? value.slice(0, max) : null;
+  }
+
+  function safePrice(p) {
+    if (!p || typeof p.drink !== "string" || p.drink.length > 160 || !Number.isFinite(p.priceGbp) || p.priceGbp <= 0) return null;
+    return {
+      drink: p.drink,
+      priceGbp: p.priceGbp,
+      observedAt: typeof p.observedAt === "string" && p.observedAt.length <= 40 ? p.observedAt : null,
+      computedAt: typeof p.computedAt === "string" && p.computedAt.length <= 40 ? p.computedAt : null,
+      status: p.status === "estimate" ? "estimate" : null,
+      band: ["cheap", "average", "expensive"].includes(p.band) ? p.band : null,
+      measure: shortText(p.measure, 60),
+      basis: shortText(p.basis, 300),
+    };
+  }
+
+  function safeVenues(input) {
+    if (!Array.isArray(input)) return [];
+    return input.slice(0, 30)
+      .filter((v) => v && typeof v.name === "string" && v.name.length <= 160 && typeof v.id === "string"
+        && Number.isFinite(v.latitude) && Math.abs(v.latitude) <= 90
+        && Number.isFinite(v.longitude) && Math.abs(v.longitude) <= 180)
+      .map((v) => ({
+        priceUnavailable: v.priceReads?.bundle === "unavailable" || v.priceReads?.updates === "unavailable",
+        name: v.name,
+        latitude: v.latitude,
+        longitude: v.longitude,
+        href: safeLink(v.href),
+        history: Array.isArray(v.history)
+          ? v.history.slice(0, 6)
+            .filter((f) => f && typeof f.fact === "string" && f.fact.length <= 1000 && safeLink(f.sourceRef))
+            .map((f) => ({ fact: f.fact, sourceRef: safeLink(f.sourceRef) }))
+          : [],
+        prices: Array.isArray(v.prices) ? v.prices.slice(0, 3).map(safePrice).filter(Boolean) : [],
+      }));
+  }
+
+  // ---- Rendering ----
+
+  function text(tag, value, parent) {
+    const node = document.createElement(tag);
+    node.textContent = value;
+    parent.append(node);
+    return node;
+  }
+
+  function updateStatus(message) {
+    if (!tornDown) element("status").textContent = message;
+  }
+
+  function priceLines(price, parent) {
+    const estimate = price.status === "estimate";
+    const line = text("p", `${estimate ? "Estimate · " : ""}${money.format(price.priceGbp)} · ${price.drink}${price.measure ? " · " + price.measure : ""}`, parent);
+    line.className = price.band ? `price priceBand-${price.band}` : "price";
+    const dated = text("p", `${estimate ? "Estimate" : "On record"} · `, parent);
+    const date = price.basis ? price.computedAt : price.observedAt;
+    if (date && Number.isFinite(Date.parse(date))) {
+      const stamp = text("time", `${price.basis ? "Modelled" : "Read"} ${priceDay.format(new Date(date))}`, dated);
+      stamp.dateTime = date;
+      stamp.title = date;
+    } else {
+      dated.append(price.basis ? "Calculation date not recorded" : "Price date not recorded");
+    }
+    if (price.basis) text("p", `Estimate basis: ${price.basis}`, parent);
+  }
+
+  function externalLink(label, href, parent) {
+    const link = text("a", label, parent);
+    link.href = href;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+  }
+
+  function card(venue, parent, position) {
+    text("h2", `${position + 1}. ${venue.name}`, parent);
+    if (venue.priceUnavailable) text("p", "Some price records could not be read. Available figures may be incomplete.", parent);
+    else if (!venue.prices.length) text("p", "No listed price here yet.", parent);
+    for (const price of venue.prices) priceLines(price, parent);
+    for (const fact of venue.history) {
+      text("p", fact.fact, parent);
+      externalLink("Read the history source", fact.sourceRef, parent);
+    }
+    const actions = document.createElement("div");
+    actions.className = "venue-actions";
+    parent.append(actions);
+    if (isEvening) actions.append(replaceButton(position));
+    if (venue.href) externalLink("Open pub in PUBMAXX", venue.href, actions);
+  }
+
+  function replaceButton(position) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = `Find another pub for stop ${position + 1}`;
+    button.addEventListener("click", async () => {
+      if (tornDown) return;
+      button.disabled = true;
+      try {
+        const result = await request("ui/message", {
+          role: "user",
+          content: [{ type: "text", text: `Find an alternative for stop ${position + 1} in this evening and replace it. Keep my budget, time and walking preferences. Explain any evidence gaps.` }],
+        });
+        if (result?.isError) throw new Error("Message refused");
+        updateStatus("Alternative requested in the conversation.");
+      } catch {
+        updateStatus(`Ask in the conversation to replace stop ${position + 1}.`);
+      } finally {
+        if (!tornDown) button.disabled = false;
+      }
+    });
+    return button;
+  }
+
+  // Draw pubs at their relative positions. Not a street map.
+  function drawSketch() {
+    const svg = element("sketch");
+    svg.replaceChildren();
+    svg.hidden = latestVenues.length === 0;
+    if (svg.hidden) return;
+    const width = 320, height = 200, pad = 24;
+    const midLat = latestVenues.reduce((sum, v) => sum + v.latitude, 0) / latestVenues.length;
+    const xScale = Math.cos((midLat * Math.PI) / 180);
+    const xs = latestVenues.map((v) => v.longitude * xScale);
+    const ys = latestVenues.map((v) => -v.latitude);
+    const minX = Math.min(...xs), minY = Math.min(...ys);
+    const span = Math.max(Math.max(...xs) - minX, Math.max(...ys) - minY, 1e-6);
+    const scale = Math.min(width - 2 * pad, height - 2 * pad) / span;
+    const offsetX = (width - (Math.max(...xs) - minX) * scale) / 2;
+    const offsetY = (height - (Math.max(...ys) - minY) * scale) / 2;
+    const points = xs.map((x, i) => [offsetX + (x - minX) * scale, offsetY + (ys[i] - minY) * scale]);
+    if (isEvening) {
+      const route = document.createElementNS(SVG_NS, "polyline");
+      route.setAttribute("class", "route");
+      route.setAttribute("points", points.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" "));
+      svg.append(route);
+    }
+    points.forEach(([x, y], i) => {
+      const dot = document.createElementNS(SVG_NS, "circle");
+      dot.setAttribute("class", "stop");
+      dot.setAttribute("cx", x.toFixed(1));
+      dot.setAttribute("cy", y.toFixed(1));
+      dot.setAttribute("r", "11");
+      const label = document.createElementNS(SVG_NS, "text");
+      label.setAttribute("class", "label");
+      label.setAttribute("x", x.toFixed(1));
+      label.setAttribute("y", (y + 4).toFixed(1));
+      label.setAttribute("text-anchor", "middle");
+      label.textContent = String(i + 1);
+      svg.append(dot, label);
+    });
+  }
+
+  function renderEvening(data) {
+    const summary = element("evening");
+    summary.replaceChildren();
+    summary.hidden = !isEvening;
+    if (!isEvening) return;
+    if (Number.isSafeInteger(data.budget?.knownPence) && data.budget.knownPence >= 0) {
+      text("p", `Known drink costs: ${money.format(data.budget.knownPence / 100)} per person. This is an estimate, not a guaranteed bill.`, summary);
+    }
+    if (Number.isFinite(data.walking?.minutes) && data.walking.minutes >= 0) {
+      const basis = ["street", "routed"].includes(data.walking?.basis) ? data.walking.basis : "straight-line";
+      text("p", `${data.walking.minutes} minutes walking (${basis} estimate).`, summary);
+    }
+    if (typeof data.startsAt === "string" && data.startsAt.length <= 40) text("p", `Start: ${data.startsAt}`, summary);
+    if (Array.isArray(data.warnings)) {
+      const disclosure = text("details", "", summary);
+      text("summary", "What needs checking", disclosure);
+      for (const warning of data.warnings.slice(0, 24)) {
+        if (typeof warning === "string" && warning !== data.priceNotice) text("p", warning.slice(0, 500), disclosure);
+      }
+    }
+  }
+
+  function render(result) {
     if (tornDown) return;
-    applyHostContext(app.getHostContext());
-    stopSizeNotifications=app.setupSizeChangedNotifications();
+    if (result?.isError) {
+      isEvening = false;
+      latestVenues = [];
+      element("evening").hidden = true;
+      element("evening").replaceChildren();
+      element("venues").replaceChildren();
+      drawSketch();
+      updateStatus("Could not read pubs. Ask to retry.");
+      return;
+    }
+    const data = result?.structuredContent;
+    if (!data || typeof data.area !== "string" || data.area.length > 80) return;
+    latestVenues = safeVenues(data.venues);
+    isEvening = Array.isArray(data.venueIds) && data.venueIds.length === 3;
+    element("heading").textContent = isEvening ? "Your pub evening"
+      : latestVenues.length === 1 ? latestVenues[0].name
+      : `Pubs in ${data.area || "the area"}`;
+    renderEvening(data);
+    element("notice").textContent = typeof data.priceNotice === "string"
+      ? data.priceNotice.slice(0, 500)
+      : "Listed pint prices. Check the pub before ordering.";
+    const list = element("venues");
+    list.replaceChildren();
+    latestVenues.forEach((venue, index) => card(venue, text("li", "", list), index));
+    drawSketch();
+    updateStatus(latestVenues.length === 1 ? "1 listed pub."
+      : latestVenues.length ? `${latestVenues.length} listed pubs.` : "No pubs listed for that area.");
   }
-  async function loadMap() {
-    maplibre=await import(`${MAPLIBRE_URL}maplibre-gl.mjs`);
-    if (tornDown) return;
-    workerUrl=URL.createObjectURL(new Blob([`import "${MAPLIBRE_URL}maplibre-gl-worker.mjs";`],{type:"text/javascript"}));
-    maplibre.setWorkerUrl(workerUrl);
-    map=new maplibre.Map({container:"map",style:{version:8,sources:{},layers:[]},center:[-0.12,51.52],zoom:10,dragRotate:false,touchPitch:false,attributionControl:false});
-    map.touchZoomRotate?.disableRotation();map.keyboard?.disableRotation();
-    map.addControl(new maplibre.ScaleControl());
-    map.addControl(new maplibre.NavigationControl({showCompass:false}));
-    map.once("load",()=>{mapLoaded=true;drawRoute();});
-    map.on("movestart",mapLoading);
-    map.on("dataloading",mapLoading);
-    map.on("idle",()=>{if(!tornDown)element("map").dataset.state=mapFailure?"degraded":"ready";});
-    map.on("error",()=>{mapFailed("Streets could not load. Listed pubs remain below.");});
-    showMarkers();
+
+  // ---- Links ----
+
+  // Hosts block navigation inside the frame, so ask the host to open links.
+  async function openLink(event) {
+    const link = event.target instanceof Element ? event.target.closest("a[href]") : null;
+    if (tornDown || !link || window.parent === window) return;
+    event.preventDefault();
+    const url = safeHttpsUrl(safeLink(link.getAttribute("href")));
+    if (!url) {
+      updateStatus("Link could not open.");
+      return;
+    }
+    const fallback = () => updateStatus(`Link could not open. Copy this address: ${url.href}`);
+    if (!hostCapabilities.openLinks) {
+      fallback();
+      return;
+    }
+    try {
+      const result = await request("ui/open-link", { url: url.href });
+      if (result?.isError) fallback();
+    } catch {
+      if (!tornDown) fallback();
+    }
   }
-  if (window.parent!==window) connectHost().catch(()=>{if(!tornDown)updateStatus("Map bridge unavailable. Open PUBMAXX below.");});
-  loadMap().catch(()=>{if(!tornDown)mapFailed("Map could not load. Listed pubs remain below.");});
+
+  document.addEventListener("click", openLink);
+  if (window.parent !== window) {
+    connectHost().catch(() => updateStatus("Host connection unavailable. Open PUBMAXX below."));
+  }
 </script>
 </html>
