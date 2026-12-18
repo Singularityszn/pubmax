@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { parseCityId } from "@/lib/cities";
+import { isNightAreaSlug } from "@/lib/nightAreaSlugs";
 import { loadTodayOutAnswer, loadTodayWhatsOnAnswer } from "@/lib/todayListings.server";
 import { loadZonePintIndex } from "@/lib/zonePintIndex.server";
 import TonightClient from "./TonightClient";
@@ -21,5 +23,8 @@ export default async function TonightPage(props: { searchParams?: Promise<Record
   const [whatsOn, out, zoneIndex] = await Promise.all([
     loadTodayWhatsOnAnswer(now, { pubOnly: true, limit: 60 }), loadTodayOutAnswer(now), loadZonePintIndex(),
   ]);
-  return <TonightClient initialListings={{ whatsOn, out: initialTonightOutAnswer(out, now), renderedAt: now }} zoneIndex={zoneIndex} full={search?.nights === "all"} past={search?.period === "past"} />;
+  return <TonightClient
+    city={typeof search?.city === "string" ? parseCityId(search.city) : null}
+    to={search && isNightAreaSlug(search.to) ? search.to : null}
+    initialListings={{ whatsOn, out: initialTonightOutAnswer(out, now), renderedAt: now }} zoneIndex={zoneIndex} full={search?.nights === "all"} past={search?.period === "past"} />;
 }

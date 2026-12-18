@@ -1373,6 +1373,10 @@ commit.
 - **Storage:** Migration `0254` adds `deal_prices`, `deal_price_reports` and their report and moderation functions. Browser roles have no table grants or function execution rights. The service-role path handles reads and writes. Missing storage fails rather than selecting memory in production.
 - **Export:** `lib/accountExport.ts` owns the `deals` lane. `listForAccount` verifies ownership using the stored venue ID and the requesting account ID. It exposes no private actor key.
 
+### `app/api/vibes/offers` - local timed deals
+
+The public GET requires one known area, destination or city and a UK date in the next seven days. It returns up to 100 recent visible reports with matching hours and public venue details. It accepts no device coordinates. The response excludes owner, actor, moderation and report identifiers. It uses no-store and allows 60 reads per minute per derived reader. This route has no write method.
+
 ### `app/api/admin/deal-prices` - timed deal moderation
 
 - **Authority:** Both `GET` and `POST` require `isModerator` and allow 60 requests per hashed IP per minute. The queue includes hidden deals and reports newer than their last review.
