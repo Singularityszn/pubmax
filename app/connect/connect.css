@@ -1,0 +1,23 @@
+.connectCode {
+  display: block;
+  max-width: 100%;
+  margin-top: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  color: var(--ink);
+  font: var(--text-sm) / var(--leading-normal) var(--font-mono);
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.connectSteps {
+  padding-left: var(--space-5);
+  margin: 0 0 var(--space-4);
+  font-size: var(--text-base);
+  line-height: var(--leading-normal);
+}
+
+.connectSteps li + li {
+  margin-top: var(--space-2);
+}
