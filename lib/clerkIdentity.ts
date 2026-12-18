@@ -23,6 +23,7 @@ import {
   CLERK_BOT_PROTECTION_ORIGIN,
   CLERK_IMAGE_ORIGIN,
   clerkCspSourcesFromKey,
+  clerkDevelopmentKeyBlocked,
   clerkFrontendApiOriginFromKey,
   type ClerkCspSources,
 } from "@/lib/contentSecurityPolicy.mjs";
@@ -63,11 +64,11 @@ export function isClerkDevelopmentPublishableKey(
 export function clerkDevelopmentKeyBlockedInProduction(
   publishableKey: string | undefined = readClerkPublishableKey(),
 ): boolean {
-  if (!isClerkDevelopmentPublishableKey(publishableKey)) return false;
-  if (process.env.NODE_ENV !== "production") return false;
-  const vercelEnv = process.env.VERCEL_ENV;
-  if (vercelEnv === "preview" || vercelEnv === "development") return false;
-  return true;
+  return clerkDevelopmentKeyBlocked(
+    publishableKey,
+    process.env.NODE_ENV,
+    process.env.VERCEL_ENV,
+  );
 }
 
 /**
@@ -127,5 +128,5 @@ export function clerkFrontendApiOrigin(
 export function clerkCspSources(
   publishableKey: string | undefined = readClerkPublishableKey(),
 ): ClerkCspSources {
-  return clerkCspSourcesFromKey(publishableKey);
+  return clerkCspSourcesFromKey(isClerkConfigured(publishableKey) ? publishableKey : undefined);
 }
