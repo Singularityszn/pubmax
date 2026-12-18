@@ -41,6 +41,16 @@ vi.mock("@/lib/planSessionCapability", () => ({
   restorePlanCapability: vi.fn().mockResolvedValue(null),
   writePlanCapability: vi.fn(),
 }));
+// PlanMapNavigation reads the same snapshot through its leaf module.
+vi.mock("@/lib/planCapabilitySnapshot", async () => {
+  const capabilities = await import("@/lib/planSessionCapability");
+  return {
+    parsePlanCapabilitySnapshot: capabilities.parsePlanCapabilitySnapshot,
+    planCapabilityEvent: capabilities.planCapabilityEvent,
+    readPlanCapabilitySnapshot: capabilities.readPlanCapabilitySnapshot,
+    volatilePlanCapabilities: new Map(),
+  };
+});
 // The children are not what these two rules are about; the route list is.
 vi.mock("@/components/plan/PlanRoute", () => ({
   default: ({ stops }: { stops: ReadonlyArray<{ venueId: string; venueName: string; selectedDrinkPriceEvidence?: { category: string; pence: number } }> }) =>

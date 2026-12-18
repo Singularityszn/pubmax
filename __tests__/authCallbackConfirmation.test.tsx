@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, createElement, StrictMode } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { accessTokenWithMethod } from "./helpers/authTokens";
 
@@ -110,6 +110,9 @@ function ViewerProbe() {
 
 let root: Root | null = null;
 let container: HTMLDivElement | null = null;
+
+// The engine is a lazy chunk. Load it once so each render resolves it at once.
+beforeAll(() => import("@/components/auth/AuthEngine"));
 
 beforeEach(() => {
   window.history.replaceState(null, "", "/login");

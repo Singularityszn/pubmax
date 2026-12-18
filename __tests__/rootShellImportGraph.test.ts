@@ -50,10 +50,10 @@ function staticImports(file: string): string[] {
 }
 
 /** Every module `entry` reaches eagerly, with the edge that reached it. */
-function staticGraph(entry: string): Map<string, string | null> {
-  const start = join(REPO_ROOT, entry);
-  const reachedFrom = new Map<string, string | null>([[start, null]]);
-  const queue = [start];
+function staticGraph(...entries: string[]): Map<string, string | null> {
+  const starts = entries.map((entry) => join(REPO_ROOT, entry));
+  const reachedFrom = new Map<string, string | null>(starts.map((start) => [start, null]));
+  const queue = [...starts];
   while (queue.length > 0) {
     const file = queue.shift()!;
     if (!/\.(?:ts|tsx|mjs|js)$/.test(file)) continue;
@@ -99,8 +99,10 @@ const KEPT_OUT_OF_THE_SHELL = [
   "components/ui/sample-skeleton.tsx",
 ];
 
+// The auth engine is a lazy chunk, but every route loads it soon after the
+// first paint, so what it reaches counts as part of the shell here.
 describe("the root shell's eager import graph", () => {
-  const graph = staticGraph("app/layout.tsx");
+  const graph = staticGraph("app/layout.tsx", "components/auth/AuthEngine.tsx");
 
   it("walks a real graph rather than an empty one", () => {
     // The shell's own pieces must be found, or a broken walk would pass.
@@ -118,6 +120,18 @@ describe("the root shell's eager import graph", () => {
   it("still reads the consent gate and the slug vocabulary through their leaves", () => {
     expect(graph.has(join(REPO_ROOT, "lib/mapFirstVisitArrivalGate.ts"))).toBe(true);
     expect(graph.has(join(REPO_ROOT, "lib/nightAreaSlugs.ts"))).toBe(true);
+  });
+});
+
+// A cold /map phone spends its first seconds on the link; the auth engine and
+// the Supabase client wait for the first pins or the reader's first gesture.
+describe("the first-pin shell", () => {
+  const graph = staticGraph("app/layout.tsx");
+
+  it.each(["components/auth/AuthEngine.tsx", "lib/authClient.ts"])("does not reach %s", (file) => {
+    const target = join(REPO_ROOT, file);
+    expect(existsSync(target), `${file} no longer exists; drop it from the list`).toBe(true);
+    expect(graph.has(target), chainTo(graph, target)).toBe(false);
   });
 });
 

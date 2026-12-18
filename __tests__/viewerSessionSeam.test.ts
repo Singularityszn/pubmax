@@ -208,8 +208,8 @@ describe("a load we could not run is not an answer about the viewer", () => {
  */
 function skewCheckWaitsForCallbackCleanup(): boolean {
   const source = ts.createSourceFile(
-    "AuthProvider.tsx",
-    readFileSync(join(REPO_ROOT, "components/auth/AuthProvider.tsx"), "utf8"),
+    "AuthEngine.tsx",
+    readFileSync(join(REPO_ROOT, "components/auth/AuthEngine.tsx"), "utf8"),
     ts.ScriptTarget.Latest,
     true,
     ts.ScriptKind.TSX,
@@ -293,7 +293,7 @@ function skewCheckWaitsForCallbackCleanup(): boolean {
 
 describe("AuthProvider never publishes a sign-out it did not read", () => {
   const provider = readFileSync(
-    join(REPO_ROOT, "components/auth/AuthProvider.tsx"),
+    join(REPO_ROOT, "components/auth/AuthEngine.tsx"),
     "utf8",
   );
 

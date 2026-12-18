@@ -2,7 +2,7 @@
 import { act, createElement, useEffect } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import type { Session } from "@supabase/supabase-js";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AuthContextValue } from "@/components/auth/authContext";
 
 const h = vi.hoisted(() => ({
@@ -104,6 +104,9 @@ function Probe() {
 }
 let root: Root;
 let container: HTMLDivElement;
+// The engine is a lazy chunk. Load it once so each render resolves it at once.
+beforeAll(() => import("@/components/auth/AuthEngine"));
+
 beforeEach(async () => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   localStorage.clear(); sessionStorage.clear(); vi.clearAllMocks();

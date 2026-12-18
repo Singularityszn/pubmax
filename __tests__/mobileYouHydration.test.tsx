@@ -3,7 +3,7 @@ import { act, createElement, Suspense, useLayoutEffect, useSyncExternalStore, ty
 import { hydrateRoot, type Root } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import type { Session } from "@supabase/supabase-js";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
 
 const h = vi.hoisted(() => ({
   session: null as Session | null,
@@ -81,6 +81,9 @@ function App() {
 function account(id: string): Session {
   return { user: { id }, access_token: `token-${id}`, refresh_token: `refresh-${id}` } as Session;
 }
+// The engine is a lazy chunk. Load it once so each render resolves it at once.
+beforeAll(() => import("@/components/auth/AuthEngine"));
+
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   localStorage.clear(); sessionStorage.clear();

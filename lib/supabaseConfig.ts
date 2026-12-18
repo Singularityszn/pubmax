@@ -63,3 +63,15 @@ export function resolveSupabaseConfig(
 
   return { url: cleanUrl, key: cleanKey };
 }
+
+/** True when the public Supabase env is present (browser sign-in can be shown). */
+export function isAuthConfigured(): boolean {
+  return resolveSupabaseConfig(
+    process.env.NEXT_PUBLIC_SUPABASE_URL,
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
+    {
+      expectedKeyRole: "publishable",
+      allowUnknownKeyRole: process.env.NODE_ENV !== "production",
+    },
+  ) !== null;
+}

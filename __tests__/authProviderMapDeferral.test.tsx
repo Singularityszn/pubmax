@@ -4,7 +4,7 @@
 import { act, createElement } from "react";
 import { performance as timing } from "node:perf_hooks";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 const h = vi.hoisted(() => ({
   loads: 0,
@@ -16,8 +16,20 @@ const h = vi.hoisted(() => ({
   emitInitial: true,
   storedSession: false,
   signInWithOtp: vi.fn(async () => ({ error: null })),
+  pathListeners: new Set<() => void>(),
 }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }), usePathname: () => window.location.pathname }));
+// Next re-renders usePathname readers on navigation; this store does the same.
+vi.mock("next/navigation", async () => {
+  const { useSyncExternalStore } = await import("react");
+  const subscribe = (listener: () => void) => {
+    h.pathListeners.add(listener);
+    return () => h.pathListeners.delete(listener);
+  };
+  return {
+    useRouter: () => ({ push: vi.fn() }),
+    usePathname: () => useSyncExternalStore(subscribe, () => window.location.pathname),
+  };
+});
 vi.mock("@/components/auth/ArrivalWelcome", () => ({ default: () => null }));
 vi.mock("@/components/identity/AccountOnboarding", () => ({ default: () => null }));
 vi.mock("@/components/identity/IdentityNudge", () => ({ default: () => null }));
@@ -63,6 +75,9 @@ function Probe() {
 }
 
 let root: Root;
+
+// The engine is a lazy chunk. Load it once so each render resolves it at once.
+beforeAll(() => import("@/components/auth/AuthEngine"));
 let container: HTMLDivElement;
 
 beforeEach(async () => {
@@ -95,7 +110,10 @@ afterEach(async () => {
 });
 
 async function mount() {
-  await act(async () => { root.render(createElement(AuthProvider, { clerkIntegrationConfigured: false }, createElement(Probe))); });
+  await act(async () => {
+    for (const listener of h.pathListeners) listener();
+    root.render(createElement(AuthProvider, { clerkIntegrationConfigured: false }, createElement(Probe)));
+  });
 }
 
 describe("a signed-out reader opening the map", () => {

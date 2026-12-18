@@ -33,7 +33,7 @@ const SERVER_IO_EXEMPTIONS = {
     capabilities: ["supabase-client"],
     kind: "browser",
     consumers: [
-      "components/auth/AuthProvider.tsx",
+      "components/auth/AuthEngine.tsx",
       "components/auth/HandlePasswordSignIn.tsx",
       "components/auth/SetAccountPassword.tsx",
       "lib/authedFetch.ts",

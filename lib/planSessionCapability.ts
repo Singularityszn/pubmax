@@ -1,4 +1,3 @@
-import type { PlanMemberRole } from "@/lib/plan";
 import { signedInActionFetch } from "@/lib/authedFetch";
 import {
   providerHasAnswered,
@@ -10,10 +9,16 @@ import {
 import { browserResumePersistence } from "@/lib/authResumePersistence";
 import { readResumePersistedAccount } from "@/lib/authSessionResumeClient";
 import { discardBody } from "@/lib/responseBody";
+import {
+  parsePlanCapabilitySnapshot,
+  planCapabilityEvent,
+  readPlanCapabilitySnapshot,
+  volatilePlanCapabilities as volatile,
+  type VolatileCapability,
+} from "@/lib/planCapabilitySnapshot";
 
-type VolatileCapability = { token: string; collaborationAuthorized: boolean; role: PlanMemberRole | null };
+export { parsePlanCapabilitySnapshot, planCapabilityEvent, readPlanCapabilitySnapshot };
 
-const volatile = new Map<string, VolatileCapability>();
 const restoration = new Map<string, Promise<VolatileCapability | null>>();
 const restorationAbort = new Map<string, AbortController>();
 const legacyRecovery = new Map<string, string>();
@@ -142,26 +147,8 @@ async function fetchSignedInPlanSession(
   }
 }
 
-export function planCapabilityEvent(planId: string): string {
-  return `pubmax-plan-member-change:${planId}`;
-}
-
 export function planAccountClaimEvent(planId: string): string {
   return `pubmax-plan-account-claim:${planId}`;
-}
-
-export function readPlanCapabilitySnapshot(planId: string): string {
-  const fallback = volatile.get(planId);
-  return fallback ? `${fallback.token}|${fallback.collaborationAuthorized ? "1" : "0"}|${fallback.role ?? ""}` : "|0|";
-}
-
-export function parsePlanCapabilitySnapshot(snapshot: string): VolatileCapability {
-  const [token = "", authorized = "0", rawRole = ""] = snapshot.split("|");
-  return {
-    token,
-    collaborationAuthorized: authorized === "1",
-    role: rawRole === "host" || rawRole === "guest" ? rawRole : null,
-  };
 }
 
 export function writePlanCapability(planId: string, capability: VolatileCapability): void {
