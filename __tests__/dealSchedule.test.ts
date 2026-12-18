@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import { dealIsOn, parseDealSchedule } from "@/lib/dealSchedule";
 
+import { dayDealsForVisit, weeklyDeals, offerSlots, slotsForVisit, type PubOffer } from "@/lib/operatorOffers";
+
 describe("deal schedules", () => {
   it("uses London time and excludes the end boundary", () => {
     const schedule = parseDealSchedule({ days: [1], start: "16:00", end: "19:00" });
@@ -50,4 +52,60 @@ it("finds London midnight across clock changes", async () => {
   const { nextLondonMidnight } = await import("@/lib/dealSchedule");
   expect(new Date(nextLondonMidnight(Date.parse("2026-03-29T12:00:00Z"))).toISOString()).toBe("2026-03-29T23:00:00.000Z");
   expect(new Date(nextLondonMidnight(Date.parse("2026-10-25T12:00:00Z"))).toISOString()).toBe("2026-10-26T00:00:00.000Z");
+});
+
+const now = Date.parse("2026-12-17T12:00:00Z");
+const dalston: PubOffer = {
+  venueId: "test", name: "The Test", area: "Dalston", town: "London", address: "Test Road",
+  lat: 51.5, lng: -0.1, checkedAt: "2026-12-17T05:51:00Z", source: "https://example.org",
+  title: "Selected pints", terms: "While stocks last",
+  windows: [{ days: [0], start: "18:00", end: "19:00" }, { days: [0], start: "22:00", end: "22:30" }],
+  exceptions: { "2026-12-27": [] },
+};
+
+describe("operator offers", () => {
+  it("keeps both daily windows and stops at closing time", () => {
+    const slots = offerSlots(dalston, "2026-12-20", now);
+    expect(slots.map(({ start, end }) => [start, end])).toEqual([["18:00", "19:00"], ["22:00", "22:30"]]);
+    expect(slotsForVisit(dalston, "2026-12-20", "18:00", now)).toHaveLength(1);
+    expect(slotsForVisit(dalston, "2026-12-20", "19:00", now)).toEqual([]);
+    expect(offerSlots(dalston, "2026-12-20", Date.parse("2026-12-20T19:00Z"))).toHaveLength(1);
+  });
+
+  it("excludes closures, conflicting dates, future evidence and expired listings", () => {
+    expect(offerSlots(dalston, "2026-12-27", now)).toEqual([]);
+    expect(offerSlots({ ...dalston, endDate: "2026-12-19" }, "2026-12-20", now)).toEqual([]);
+    expect(offerSlots(dalston, "2026-12-20", now - 86400000)).toEqual([]);
+    expect(offerSlots(dalston, "2027-01-17", now)).toEqual([]);
+  });
+
+  it("keeps a day-only deal out of timed results and respects exceptions", () => {
+    const pub = { ...dalston, windows: [], dayDeals: [{ days: [0] }] };
+    expect(slotsForVisit(pub, "2026-12-20", "18:00", now)).toEqual([]);
+    expect(dayDealsForVisit(pub, "2026-12-20", now)).toHaveLength(1);
+    expect(dayDealsForVisit(pub, "2026-12-21", now)).toEqual([]);
+    expect(dayDealsForVisit(pub, "2026-12-27", now)).toEqual([]);
+    expect(dayDealsForVisit(pub, "2027-01-17", now)).toEqual([]);
+  });
+
+  it("keeps a chosen weekday and honours a known cutoff without inferring a start", () => {
+    const pub = { ...dalston, windows: [], dayDeals: [{ days: [1, 2, 3], until: "21:00" }] };
+    const dates = ["2026-12-21", "2026-12-22", "2026-12-23"];
+    expect(weeklyDeals(pub, dates, now, "2026-12-23").map((deal) => deal.date)).toEqual(["2026-12-23"]);
+    expect(dayDealsForVisit(pub, dates[0]!, Date.parse("2026-12-21T21:00Z"))).toEqual([]);
+  });
+
+  it("uses UK summer time, including the end of an overnight offer", () => {
+    const friday: PubOffer = { ...dalston, checkedAt: "2026-07-01T08:00:00Z",
+      windows: [{ days: [5], start: "22:00", end: "01:00" }] };
+    const [slot] = offerSlots(friday, "2026-07-03", Date.parse("2026-07-03T22:20Z"));
+    const early = Date.parse("2026-07-02T10:00Z");
+    expect(slotsForVisit(friday, "2026-07-03", "00:30", early)).toEqual([]);
+    expect(slotsForVisit(friday, "2026-07-04", "00:30", early)).toEqual([slot]);
+    expect(slotsForVisit(friday, "2026-07-04", "01:00", early)).toEqual([]);
+    expect(slotsForVisit(friday, "2026-07-03", "22:00", slot!.startsAt + 60_000)).toEqual([]);
+    expect(slot?.startsAt).toBe(Date.parse("2026-07-03T21:00Z"));
+    expect(slot?.endsAt).toBe(Date.parse("2026-07-04T00:00Z"));
+    expect(offerSlots(friday, "2026-07-03", slot!.endsAt)).toEqual([]);
+  });
 });
