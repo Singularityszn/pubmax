@@ -12,6 +12,8 @@ import { parseUkBaseRestoreResponse } from "@/components/map/pubmap/useUkBaseStr
 import { buildUkBasePubListModel } from "@/lib/mapVenueList";
 import {
   UNNAMED_PUB_LABEL,
+  UK_BASE_MANIFEST_PATH,
+  createUkBaseLoader,
   parseUkBaseShard,
   parseUkBaseShardForEntry,
   ukBasePubFromFeature,
@@ -58,6 +60,44 @@ function unnamedPub(overrides: Partial<UkBasePub> = {}): UkBasePub {
 }
 
 describe("a shard row with no name", () => {
+  it("resolves the reviewed Lynsted building to its named pub only for the confirmed pair", async ({ onTestFinished }) => {
+    const address = "The Street, Lynsted, ME9 0RJ";
+    const building = ["w68665631", "", address, 51.31453, 0.7863617, ""];
+    const named = ["n13069601460", "The Black Lion", address, 51.3145531, 0.7863808, ""];
+    const drifted = ["n13069601460", "The Black Lion", "Lynsted", 51.3145531, 0.7863808, ""];
+    const bounds = { west: 0.78, south: 51.31, east: 0.79, north: 51.32 };
+    onTestFinished(() => vi.unstubAllGlobals());
+    const serve = (pubs: unknown[]) => {
+      const responses: Record<string, unknown> = {
+        [UK_BASE_MANIFEST_PATH]: {
+          version: 1, urlPrefix: "/data/uk_base/",
+          shards: [{ id: "lyn", core: false, count: pubs.length, bbox: [0.7, 51.3, 0.8, 51.4] }],
+        },
+        "/data/uk_base/lyn.json": { version: 1, cell: "lyn", pubs },
+      };
+      vi.stubGlobal("fetch", async (input: RequestInfo | URL) => Response.json(responses[String(input)]));
+    };
+    const read = async (loader: ReturnType<typeof createUkBaseLoader>) =>
+      (await loader.pubsForBounds(bounds)).pubs.map((pub) => pub.id);
+    for (const rows of [[building], [building, drifted]]) {
+      serve(rows);
+      const loader = createUkBaseLoader();
+      expect(await read(loader)).toContain("venue-uk-w68665631");
+      expect(loader.find("venue-uk-w68665631")?.unnamed).toBe(true);
+    }
+    serve([building, named]);
+    const loader = createUkBaseLoader();
+    expect(await read(loader)).toEqual(["venue-uk-n13069601460"]);
+    expect(loader.find("venue-uk-w68665631")).toEqual(loader.find("venue-uk-n13069601460"));
+    expect(loader.find("venue-uk-w68665631")?.name).toBe("The Black Lion");
+    const restored = await createUkBaseLoader().restorePub("venue-uk-w68665631", { lat: 51.31453, lng: 0.7863617 });
+    expect(restored?.id).toBe("venue-uk-n13069601460");
+    expect(restored?.unnamed).toBeUndefined();
+    const closed = createUkBaseLoader({ closedOsmRefs: new Set(["n13069601460"]) });
+    expect(await read(closed)).toEqual([]);
+    expect(closed.find("venue-uk-w68665631")).toBeNull();
+  });
+
   it("parses as an unnamed pub called Pub, with its stable id", () => {
     const pubs = parseUkBaseShard(SHARD);
     expect(pubs.map((pub) => pub.id)).toEqual(["venue-uk-n1", "venue-uk-w2", "venue-uk-n3"]);
