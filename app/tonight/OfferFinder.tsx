@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useState } from "react";
 import { MapPin } from "lucide-react";
 import { DayDeal, OfferWindow, useOfferMinute } from "@/components/offers/OfferWindow";
+import { cityMapShareUrl } from "@/lib/cityMapHref";
+import { cityIdFromVenueId } from "@/lib/cityVenueIds";
 import { CITIES } from "@/lib/cities";
 import { haversineKm } from "@/lib/haversine";
 import { publishedOffers } from "@/lib/publishedOffers";
@@ -23,7 +25,7 @@ function near(pub: PubOffer, destination: TonightDestination | null) {
 
 function OfferMapLink({ pub, offer }: { pub: PubOffer; offer: number | string }) {
   const query = { sel: pub.venueId, at: pub.lat + "," + pub.lng, offer };
-  return <Link<string> href={{ pathname: "/map", query }} prefetch={false} className="pubOfferPub">
+  return <Link<string> href={{ pathname: cityMapShareUrl(cityIdFromVenueId(pub.venueId)), query }} prefetch={false} className="pubOfferPub">
     <MapPin size={16} aria-hidden="true" />{pub.name} · {pub.area}
   </Link>;
 }

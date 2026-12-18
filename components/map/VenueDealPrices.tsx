@@ -22,17 +22,13 @@ type DealPriceLens = {
 
 export default function VenueDealPrices({ venueId, ...lens }: { venueId: string } & DealPriceLens) {
   const result = useDealPrices(venueId);
-  return <VenueDealPricesView result={result} {...lens} />;
-}
-
-export function VenueDealPricesView({ result, ...lens }: { result: DealPriceRead } & DealPriceLens) {
   return <>
     {lens.experienceLens === "all" && !lens.drinkLensCategory ? <PubHappyHour venueId={result.venueId} /> : null}
-    <CommunityDeals result={result} {...lens} />
+    <VenueDealPricesView result={result} {...lens} />
   </>;
 }
 
-function CommunityDeals({ result: { deals, status }, experienceLens, drinkLensCategory }: { result: DealPriceRead } & DealPriceLens) {
+export function VenueDealPricesView({ result: { deals, status }, experienceLens, drinkLensCategory }: { result: DealPriceRead } & DealPriceLens) {
   const [report, setReport] = useState<{ id: string; state: "sending" | "sent" | "failed" } | null>(null);
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
