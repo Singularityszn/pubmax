@@ -577,6 +577,9 @@ const nextConfig = {
         UNHASHED_PUBLIC_ASSET_CACHE_CONTROL,
       ),
       cacheRule("/llms.txt", SHORT_EDGE_PUBLIC_ASSET_CACHE_CONTROL),
+      // IndexNow ownership key (scripts/indexnow.ts). A rotated key must reach
+      // search engines in minutes, like the other crawler metadata.
+      cacheRule("/1cda7c088acd4a15a1da076ea463e46c.txt", SHORT_EDGE_PUBLIC_ASSET_CACHE_CONTROL),
       // RFC 9116 security contact. Its Expires and Contact can change between
       // deploys, so it revalidates like the other crawler metadata.
       cacheRule("/.well-known/security.txt", SHORT_EDGE_PUBLIC_ASSET_CACHE_CONTROL),

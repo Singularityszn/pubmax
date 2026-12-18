@@ -123,6 +123,8 @@ const EDITED_IN_PLACE_ASSETS = filesOutsideData.filter(
 
 const REVALIDATING_METADATA = [
   "/llms.txt",
+  // IndexNow ownership key that scripts/indexnow.ts names in every submission.
+  "/1cda7c088acd4a15a1da076ea463e46c.txt",
   // RFC 9116 security contact. A renewed Expires or Contact must reach
   // scanners in minutes rather than after a year of edge cache.
   "/.well-known/security.txt",
