@@ -60,5 +60,13 @@
     "sourceName": "Colonies (Victoria)",
     "sourceAddress": "25 Wilfred Street, SWE1 6PR",
     "displayAddress": "25 Wilfred Street, SW1E 6PR"
+  },
+  {
+    "osmId": "way/298834141",
+    "name": "The Park Café-Bar-Restaurant",
+    "address": "Park Road, Teddington, TW11 0AB",
+    "id": "venue-y9ad5n",
+    "ownerName": "park hotel",
+    "metres": 10
   }
 ]
