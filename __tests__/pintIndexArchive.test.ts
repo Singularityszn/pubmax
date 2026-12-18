@@ -149,7 +149,7 @@ describe("monthly Pint Index editions", () => {
   });
 
   it("refuses a month that predates the public Index, with or without a coverage window", () => {
-    // The shipped snapshot carries no observationWindow until something
+    // An empty snapshot carries no observationWindow until something
     // qualifies, so the coverage check cannot be the floor. Without a declared
     // start, a long-past month would freeze into a zero-observation edition
     // that reads as a finding about a window nobody ever looked at.
