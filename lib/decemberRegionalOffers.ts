@@ -763,7 +763,7 @@ export const decemberRegionalOffers: PubOffer[] = [
     checkedAt: "2026-12-18T10:09:28.973Z",
     source: "https://croesopubsltd.co.uk/wp-content/uploads/2026/11/TP-Drinks-Menu-AW26.pdf",
     title: "£4 Amstel or Inch’s pints and £5 Guinness pints",
-    terms: "Also £5 for a 25ml spirit and mixer. Two for one on selected cocktails, bottled beers, house wine and prosecco. Check event dates, festive dates and bank holidays with the pub.",
+    terms: "Also £5 for a 25ml spirit and mixer. Two for one on selected cocktails, bottled beers, house wine and prosecco. Offers may be unavailable on major event days, festive dates and bank holidays. Check with the pub.",
     windows: [
       { days: [0, 1, 2, 3, 4, 5], start: "16:00", end: "21:00" },
       { days: [6], start: "16:00", end: "19:00" },
@@ -772,7 +772,8 @@ export const decemberRegionalOffers: PubOffer[] = [
       { days: [0, 1, 2, 3, 4, 5], title: "Four VK bottles for £10 or two VK Venom cocktails for £12", terms: "Sunday to Friday. VK bottles are 275ml. Offers may be unavailable on major event days, bank holidays or during the festive period." },
       { days: [1], title: "£5 Margaritas on Mondays", terms: "Classic Margarita and Spicy Margarita. Offers may be unavailable on major event days, bank holidays or during the festive period." },
     ],
-    exceptions: holidays,
+    // The venue warns that festive dates can be excluded. Keep 24 December through 1 January clear.
+    exceptions: { ...holidays, "2026-12-27": [], "2026-12-29": [], "2026-12-30": [] },
   },
   {
     venueId: "venue-bhm-1vs79vn",
@@ -784,7 +785,7 @@ export const decemberRegionalOffers: PubOffer[] = [
     lng: -1.9007238,
     checkedAt: "2026-12-18T10:12:03.552Z",
     source: "https://www.thevictoriabirmingham.co.uk/wp-content/uploads/2026/10/Victoria_2026_SEPT_8-HR.pdf",
-    title: "Two cocktails for £14 or two Old Fashioneds for £16",
+    title: "Two matching cocktails for £14 or two matching Old Fashioneds for £16",
     terms: "Choose two of the same drink. The £14 offer covers the cocktails on pages 2 and 3 of the menu. Old Fashioneds are on page 4.",
     windows: [
       { days: [1, 2, 3, 4, 5], start: "16:00", end: "19:30" },
