@@ -12,12 +12,11 @@ import {
   readMinPriceBand,
   type DonutCounts,
 } from "@/lib/donutClusterGeometry";
-import { CLUSTER_COUNT_BADGE_FILTER } from "./filters";
+import { CLUSTER_COUNT_BADGE_FILTER, CLUSTER_FILTER } from "@/lib/mapClusterSource";
 import { CLUSTER_MAX_ZOOM, CLUSTER_PRICE_NONE } from "@/lib/mapClusterSource";
 import { formatPinPriceLabel } from "@/lib/mapGeoJson";
 import { subscribeTwentyBuys, twentyBuysOn } from "@/lib/twentyBuys";
 import { readTokens } from "./tokens";
-import { CLUSTER_FILTER } from "./buildScene";
 import type { useMapCamera } from "./useMapCamera";
 
 // M5 — DOM cluster discs for the desktop. Once segmented by price band, now

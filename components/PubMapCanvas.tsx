@@ -142,8 +142,6 @@ import {
   applySelectionState,
   buildLandmarks,
   buildTransitLines,
-  CLUSTER_FILL_OPACITY,
-  CLUSTER_STROKE_OPACITY,
   PIN_MIN_ZOOM as UK_BASE_MIN_ZOOM,
   ukBaseUnnamedBadgeFilter,
   ukBaseUnnamedFilter,
@@ -170,6 +168,7 @@ import {
   type PinRevealNoticeKind,
 } from "@/components/map/canvas/pinRevealCoordinator";
 import { applyMapFocusMute, guardBasemapShieldFilters, replaceBasemapStyle } from "@/lib/mapBasemapTaste";
+import { CLUSTER_FILL_OPACITY, CLUSTER_STROKE_OPACITY } from "@/lib/mapClusterSource";
 import { followRouteStopsCamera, showRouteStopsAtCamera } from "@/components/map/canvas/routeStopsAtCamera";
 import { MAP_PIN_READY_CEILING_MS, MAP_PIN_REVEAL_EVENT } from "@/lib/mapPinRevealEvent";
 import {
@@ -285,6 +284,7 @@ import {
   tryAdoptEarlyMap,
   type AdoptedEarlyMap,
 } from "@/components/map/canvas/adoptEarlyMap";
+import { hasEarlyMapRevealed } from "@/lib/earlyMapState";
 import { MAP_OPENING_PREVIEW_CAMERA, sameCameraPose } from "@/lib/mapOpeningPreview";
 import { holdOpeningFrame } from "@/components/map/canvas/openingFrame";
 
@@ -1696,9 +1696,39 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
         !lowPower &&
         cityId === "london" &&
         sameCameraPose(mapViewRef.current, MAP_OPENING_PREVIEW_CAMERA);
+      // One options object for both paths: an adopted boot map gets the same
+      // style, sprite hold and bounds a fresh map gets.
+      const mapOptions: maplibregl.MapOptions = {
+        container,
+        style: MAP_STYLES[themeRef.current],
+        transformStyle: basemapSpriteHold.transformStyle(guardBasemapShieldFilters),
+        ...mapViewRef.current,
+        maxBounds: maxBoundsRef.current,
+        // Place new price symbols on the first tile frame to avoid a gap on zoom.
+        fadeDuration: 0,
+        pixelRatio: mapPixelRatio(),
+        // ODbL credit for the pub layers we draw ourselves. Set on the map, not
+        // on a source, so it survives every style swap (theme toggle, fallback
+        // styles) and shows in every city - the rail-lines source's own
+        // attribution only exists in London (buildScene).
+        attributionControl: {
+          compact: true,
+          customAttribution: OSM_ATTRIBUTION,
+        },
+        // Attempt 2 drops to low-power: some drivers refuse a
+        // high-performance context under load but grant the integrated GPU.
+        ...(lowPower ? { canvasContextAttributes: { powerPreference: "low-power" } } : {}),
+        // The opening keeps its in-flight basemap tiles while the arrival
+        // flight zooms, so the pins can arrive during it. The first idle hands
+        // every later zoom back to MapLibre's default.
+        cancelPendingTileRequestsWhileZooming: openingCancelsPendingTiles(
+          reducedRef.current,
+        ),
+      };
       adopted = tryAdoptEarlyMap(container, {
         eligible: earlyEligible,
         theme: themeRef.current,
+        options: mapOptions,
       });
       if (!adopted) disposeEarlyMap();
       if (adopted) {
@@ -1706,32 +1736,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
         if (adopted.takenSprite) basemapSpriteHold.adoptTaken(adopted.takenSprite);
         if (adopted.openingStreetsClear) adoptOpeningStreets(map, adopted.openingStreetsClear);
       } else {
-        map = new maplibregl.Map({
-          container,
-          style: MAP_STYLES[themeRef.current], transformStyle: basemapSpriteHold.transformStyle(guardBasemapShieldFilters),
-          ...mapViewRef.current,
-          maxBounds: maxBoundsRef.current,
-          // Place new price symbols on the first tile frame to avoid a gap on zoom.
-          fadeDuration: 0,
-          pixelRatio: mapPixelRatio(),
-          // ODbL credit for the pub layers we draw ourselves. Set on the map, not
-          // on a source, so it survives every style swap (theme toggle, fallback
-          // styles) and shows in every city - the rail-lines source's own
-          // attribution only exists in London (buildScene).
-          attributionControl: {
-            compact: true,
-            customAttribution: OSM_ATTRIBUTION,
-          },
-          // Attempt 2 drops to low-power: some drivers refuse a
-          // high-performance context under load but grant the integrated GPU.
-          ...(lowPower ? { canvasContextAttributes: { powerPreference: "low-power" } } : {}),
-          // The opening keeps its in-flight basemap tiles while the arrival
-          // flight zooms, so the pins can arrive during it. The first idle hands
-          // every later zoom back to MapLibre's default.
-          cancelPendingTileRequestsWhileZooming: openingCancelsPendingTiles(
-            reducedRef.current,
-          ),
-        });
+        map = new maplibregl.Map(mapOptions);
       }
       if (!map.cancelPendingTileRequestsWhileZooming) {
         const settledMap = map;
@@ -2363,7 +2368,13 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
       compositeConfirmFrames: confirmLocalFrame ? PIN_VISIBLE_COMPOSITE_CONFIRM_FRAMES : 0,
       scheduleFrame: (callback) => window.requestAnimationFrame(callback),
       cancelFrame: (handle) => window.cancelAnimationFrame(handle),
-      pinsCovered: () => Boolean(adopted?.revealed) || canvasUnderOpeningPicture(map),
+      pinsCovered: () =>
+        // The live latch, not the adoption-time snapshot: an early map that
+        // reveals a frame after adoption has already painted, so its pins
+        // must not be hidden and re-faded by the app's own gate.
+        Boolean(adopted?.revealed) ||
+        hasEarlyMapRevealed() ||
+        canvasUnderOpeningPicture(map),
       setPinsVisible: (visible) => {
         if (visible) markPubmaxTiming("pubmax:pins-visible");
         setPinLayersVisible(map, PUB_PIN_LAYERS, visible);
@@ -2424,7 +2435,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
         window.dispatchEvent(new CustomEvent(MAP_PIN_REVEAL_EVENT, {
           detail: { reason, generation },
         }));
-        if (!adopted?.revealed) startPinEntrance();
+        if (!adopted?.revealed && !hasEarlyMapRevealed()) startPinEntrance();
         // Audit F5: MapLibre renders on demand and can park on the pre-tile
         // black backbuffer after a programmatic arrival (nothing in the custom
         // RAF loop dirties the scene without a route or selection). Force one

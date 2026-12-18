@@ -9,7 +9,7 @@
 import { useLayoutEffect } from "react";
 import type * as maplibregl from "maplibre-gl";
 
-import { CLUSTER_FIGURE_EXPR } from "@/components/map/canvas/filters";
+import { CLUSTER_FIGURE_EXPR } from "@/lib/mapClusterSource";
 import type { DrinkCategory } from "@/lib/drinks";
 import { TWENTY_BUYS_BUDGET_PENCE, takeTwentyBuysCountUp, twentyBuysUnits } from "@/lib/twentyBuys";
 

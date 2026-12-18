@@ -143,7 +143,11 @@ function isBasemapPubPoiLabel(id: string): boolean {
   return tokens.some((token) => PUB_POI_LABEL_TOKENS.has(token));
 }
 
-const NUMERIC_SHIELD_FILTER_LAYERS = [
+// The basemap layers whose filter OpenFreeMap writes against an unguarded
+// `get`. Exported for app/map/page.tsx, which serializes the list into the
+// pre-hydration early boot's config (public/map-early-boot.js) so both apply
+// the same guard.
+export const NUMERIC_SHIELD_FILTER_LAYERS = [
   "highway-shield-non-us",
   "highway-shield-us-interstate",
   "road_shield_us",
