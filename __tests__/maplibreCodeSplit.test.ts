@@ -73,12 +73,12 @@ describe("maplibre cold-open code split", () => {
     expect(packageJson.scripts.build).toMatch(/^npm run prepare:maplibre-worker && /);
   });
 
-  it("copies both worker modules unchanged to the installed-version public URL", () => {
+  it("copies the engine and both worker modules unchanged to the installed-version public URL", () => {
     const root = process.cwd();
     const fixture = mkdtempSync(join(root, ".maplibre-worker-test-"));
     const installedPackage = join(root, "node_modules/maplibre-gl");
     const { version } = JSON.parse(readFileSync(join(installedPackage, "package.json"), "utf8"));
-    const modules = ["maplibre-gl-worker.mjs", "maplibre-gl-shared.mjs"];
+    const modules = ["maplibre-gl.mjs", "maplibre-gl-worker.mjs", "maplibre-gl-shared.mjs"];
 
     try {
       for (const directory of ["scripts/lib", "lib", "node_modules/maplibre-gl/dist"]) {
