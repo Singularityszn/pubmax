@@ -113,6 +113,10 @@
   border-top: 1px solid var(--line-soft);
 }
 
+.pintIndexTable th[scope="row"] {
+  text-align: left;
+}
+
 .pintIndexTable td,
 .pintIndexTable th[scope="row"] {
   padding: var(--space-3);
@@ -297,8 +301,7 @@
   }
 
   .pintIndexTableWrap th[scope="row"] {
-    text-align: left;
-    min-width: 9rem;
+    min-width: min(10.25rem, 216px);
     overflow-wrap: anywhere;
   }
 
