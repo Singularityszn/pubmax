@@ -389,10 +389,10 @@ export const decemberRegionalOffers: PubOffer[] = [
     checkedAt: "2026-12-17T22:08:56.253Z",
     source: "https://www.dukesleith.co.uk/menus",
     title: "£5 classic cocktails",
-    terms: "Sunday to Tuesday. Classics include Tequila Sunrise, Old Fashioned, French Martini and Espresso Martini. They cost £9 from Wednesday to Saturday.",
+    terms: "Sundays and Tuesdays. The bar is closed on Mondays. Classics include Tequila Sunrise, Old Fashioned, French Martini and Espresso Martini. They cost £9 from Wednesday to Saturday.",
     windows: [],
-    dayDeals: [{ days: [0, 1, 2] }],
+    dayDeals: [{ days: [0, 2] }],
     // The pub has no confirmed hours for the Scottish New Year holidays.
-    exceptions: { ...holidays, "2027-01-02": [], "2027-01-04": [] },
+    exceptions: { ...holidays, "2027-01-02": [] },
   },
 ];
