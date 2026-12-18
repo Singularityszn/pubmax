@@ -19,7 +19,9 @@ export default function TonightDestinationPicker({ destination }: { destination:
     const mapArea = readMapChosenArea();
     if (!intent && explicitCity && mapArea && mapArea.cityId !== explicitCity) clearMapChosenArea();
     replacePlanCityInLocation(null);
-    window.history.replaceState(null, "", `${window.location.pathname}${destinationIntentSearch(window.location.search, intent)}${window.location.hash}`);
+    const url = new URL(window.location.href);
+    url.searchParams.delete("offerArea");
+    window.history.replaceState(null, "", url.pathname + destinationIntentSearch(url.search, intent) + url.hash);
     if (intent?.kind === "area" && isNightAreaSlug(intent.slug)) {
       const area = getNightArea(intent.slug);
       writeMapChosenArea({ cityId: area.cityId, kind: "night-area", slug: area.slug, label: area.name, center: intent.center });

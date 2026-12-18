@@ -3,6 +3,7 @@ import { ImageResponse } from "next/og";
 import { HISTORIC_PUB_COUNT } from "@/lib/historicPubCount";
 import { homeProductDescription } from "@/lib/siteProductCopy";
 import { loadAboutStats, type AboutStats } from "@/lib/aboutStats";
+import { loadPricedPubCount } from "@/lib/pricedPubCount.server";
 import {
   OG,
   OG_CACHE_HEADERS,
@@ -20,8 +21,8 @@ import {
 // (/r/<code>) lands on /#referral=…, whose head is the homepage's, so an invite
 // preview IS this image. Two rules follow from that.
 //
-// FIRST, the numbers are read from lib/aboutStats, the SAME derived figures the
-// landing hero and /about print. Not a copy of the read: this card used to
+// FIRST, the numbers are read from lib/aboutStats and lib/pricedPubCount.server,
+// the SAME derived figures /about prints. Not a copy of the read: this card used to
 // group the price dataset itself, and because that count did not drop the rows
 // carrying no price it claimed 1,908 pubs tracked beside a chip promising
 // listed prices, while the site's own pages said 953. One claim, one source. A
@@ -39,11 +40,13 @@ import {
 // the same guard the landing footer applies (components/landing/LandingPage
 // footerFacts). London is the flagship, so the cities figure is stated as the
 // capital plus the rest. With no stats (a failed read) the line is empty.
-export function homeCardCoverage(stats: AboutStats | null): string[] {
+// The pub count is the ONE priced-pub count /about leads with
+// (lib/pricedPubCount.ts), never the narrower cohort an average is taken over.
+export function homeCardCoverage(stats: AboutStats | null, pricedPubs: number | null = null): string[] {
   const bits: string[] = [];
   if (!stats) return bits;
-  if (stats.pubsTracked > 0) {
-    bits.push(`${stats.pubsTracked.toLocaleString("en-GB")} pubs with a listed price`);
+  if (pricedPubs !== null && pricedPubs > 0) {
+    bits.push(`${pricedPubs.toLocaleString("en-GB")} pubs with a pint price`);
   }
   if (stats.pintPricesObserved > 0) {
     bits.push(
@@ -74,8 +77,8 @@ const HOME_PALETTE = {
   coral: OG.coral,
 } as const;
 
-export function HomeOgCard({ stats }: { stats: AboutStats | null }) {
-  const coverageBits = homeCardCoverage(stats);
+export function HomeOgCard({ stats, pricedPubs = null }: { stats: AboutStats | null; pricedPubs?: number | null }) {
+  const coverageBits = homeCardCoverage(stats, pricedPubs);
 
   return (
     <div
@@ -229,13 +232,17 @@ export function HomeOgCard({ stats }: { stats: AboutStats | null }) {
 }
 
 export async function renderHomeOgCard() {
-  const stats = await loadAboutStats().catch(() => null);
+  const [stats, priced] = await Promise.all([
+    loadAboutStats().catch(() => null),
+    loadPricedPubCount().catch(() => null),
+  ]);
+  const pricedPubs = priced && priced.status !== "degraded" ? priced.count.pricedPubs : null;
 
   // A card drawn without its counts must not be held by a CDN or a crawler,
-  // or the preview stays countless after the read recovers.
-  return new ImageResponse(<HomeOgCard stats={stats} />, {
+  // or the preview stays countless or short after the read recovers.
+  return new ImageResponse(<HomeOgCard stats={stats} pricedPubs={pricedPubs} />, {
     ...OG_SIZE,
     fonts: loadOgFonts(),
-    headers: stats ? OG_CACHE_HEADERS : { "cache-control": "no-store" },
+    headers: stats && priced?.status === "ready" ? OG_CACHE_HEADERS : { "cache-control": "no-store" },
   });
 }
