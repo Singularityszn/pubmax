@@ -269,9 +269,8 @@ describe("launch routes (group c) carry one primary action", () => {
     expect(rendered).toMatch(
       /class="screenPrimary" data-primary-action=""><a[^>]*href="\/map"[^>]*>Open the map<\/a>/,
     );
-    // The checked-in snapshot has no rows yet, so there is no CSV door to offer.
-    // `__tests__/pintIndexDownloadDoor.test.tsx` holds the populated side.
-    expect(rendered).not.toContain("Download the CSV");
+    expect(rendered).toContain("Download the CSV");
+    expect(rendered).toContain("Borough league table");
   });
 
   it("/pint-index/[month] carries one primary action (2026-06)", async () => {
