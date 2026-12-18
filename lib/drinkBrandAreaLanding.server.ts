@@ -7,7 +7,7 @@ import {
   type DrinkBrandAreaLanding,
 } from "@/lib/drinkBrandAreaLanding";
 import { loadPintPriceLandingVenues } from "@/lib/pintPriceLandingDataset.server";
-import { pricedLandingJsonLd, type PricedLandingJsonLdNode } from "@/lib/pricedLanding";
+import { pricedLandingJsonLd, type PricedLandingJsonLd } from "@/lib/pricedLanding";
 
 export function drinkBrandAreaLandingRoute(landing: DrinkBrandAreaLanding): string {
   return `/area/${encodeURIComponent(landing.areaSlug)}/drink/${encodeURIComponent(landing.brandSlug)}`;
@@ -42,7 +42,8 @@ export async function loadDrinkBrandAreaLanding(
 // not a crumb every pair could rely on.
 export function drinkBrandAreaLandingJsonLd(
   landing: DrinkBrandAreaLanding,
-): PricedLandingJsonLdNode[] {
+  faq?: ReadonlyArray<{ question: string; answer: string }>,
+): PricedLandingJsonLd {
   return pricedLandingJsonLd({
     breadcrumb: [
       { name: "Map", path: "/map" },
@@ -54,5 +55,6 @@ export function drinkBrandAreaLandingJsonLd(
     ],
     listName: `Cheapest ${landing.brandLabel} pints in ${landing.areaName}`,
     rows: landing.rows,
+    faq,
   });
 }

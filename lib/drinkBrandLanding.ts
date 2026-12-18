@@ -91,6 +91,8 @@ export function drinkBrandCandidateForVenue(
     priceGbp: selected.price_gbp,
     publisher: namedLegacyPintPriceSource(selected),
     observedAt: legacyPintPriceObservedAt(selected),
+    latitude: venue.latitude,
+    longitude: venue.longitude,
   };
 }
 

@@ -56,8 +56,8 @@ describe("a price is dated by its own row's read", () => {
       createElement(DrinkBrandLandingContent, { landing: landing!, mapSelectableVenueIds: null }),
     );
     expect(html).toContain("£5.00");
-    expect(html).toContain(`Listed on <time dateTime="${OCTOBER}">2 October 2026</time>`);
-    expect(html).not.toContain(`Listed on <time dateTime="${JULY}">`);
+    expect(html).toContain(`checked <time dateTime="${OCTOBER}">2 October 2026</time>`);
+    expect(html).not.toContain(`checked <time dateTime="${JULY}">`);
     expect(html).toContain("Prices recorded from 3 July 2026 to 2 October 2026.");
     // A missing date outside the visible top twenty still rules out a sample window.
     const partial = buildDrinkBrandLanding("guinness", [...venues, venue("undated", 9, undefined)]);

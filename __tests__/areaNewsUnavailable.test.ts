@@ -24,7 +24,7 @@ afterEach(() => {
 });
 
 describe("area-news unavailable state", () => {
-  it("keeps an overdue desktop source distinct from a current empty check", async () => {
+  it("shows nothing for an overdue desktop source", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn().mockResolvedValue(
@@ -36,8 +36,7 @@ describe("area-news unavailable state", () => {
       root.render(createElement(AreaNewsRail, { area: "soho" }));
     });
 
-    expect(container.textContent).toContain("Area updates are out of date.");
-    expect(container.textContent).not.toContain("No current updates here.");
+    expect(container.textContent).toBe("");
   });
 
   it("credits each desktop item's publisher as a link, with no date", async () => {

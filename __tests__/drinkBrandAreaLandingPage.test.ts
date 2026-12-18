@@ -101,7 +101,7 @@ describe("governed drink brand by Night Area landing page", () => {
     });
 
     expect(html).toContain(`>Cheapest ${landing!.brandLabel} pints in ${landing!.areaName}</h1>`);
-    expect(html).toContain(`From £${firstRow.priceGbp.toFixed(2)}`);
+    expect(html).toContain(`is <strong>£${firstRow.priceGbp.toFixed(2)}</strong> at `);
     expect(html).not.toContain(formatPricedLandingPublisherStatus(firstRow.publisher));
     expect(landing!.collectedAt).not.toBeNull();
     expect(html).not.toContain(`Collected ${formatObservedDate(new Date(landing!.collectedAt!))}.`);
@@ -334,7 +334,7 @@ describe("governed drink brand by Night Area landing page", () => {
 
   it("qualifies a nearby pub in both the visible answer and the search description", async () => {
     const params = Promise.resolve({ slug: "clapham", brand: "amstel" });
-    const answer = "for Amstel at The Nott, Vauxhall, near Clapham";
+    const answer = "pint around Clapham is £4.00 at The Nott, Vauxhall, near Clapham (Amstel, checked";
     expect((await generateMetadata({ params })).description).toContain(answer);
     const html = renderToStaticMarkup(await DrinkBrandAreaLandingPage({ params }));
     expect(html).toContain(answer);
@@ -343,14 +343,14 @@ describe("governed drink brand by Night Area landing page", () => {
   it("binds canonical and Open Graph metadata to the exact area-brand route", async () => {
     const landing = (await loadDrinkBrandAreaLanding("clapham", "guinness"))!;
     const firstRow = landing.rows[0]!;
-    const description = `From £${firstRow.priceGbp.toFixed(2)} for Guinness at ${firstRow.venueName}. Listed on ${formatObservedDate(new Date(firstRow.observedAt!))}. Showing 20 of ${landing.totalPricedVenues} pubs with listed prices around ${landing.areaName}.`;
+    const description = `The cheapest listed Guinness pint in ${landing.areaName} is £${firstRow.priceGbp.toFixed(2)} at ${firstRow.venueName} (Guinness, checked ${formatObservedDate(new Date(firstRow.observedAt!))}). Showing 20 of ${landing.totalPricedVenues} pubs with listed prices around ${landing.areaName}.`;
 
     await expect(
       generateMetadata({
         params: Promise.resolve({ slug: landing.areaSlug, brand: landing.brandSlug }),
       }),
     ).resolves.toMatchObject({
-      title: `Cheapest ${landing.brandLabel} pints in ${landing.areaName}`,
+      title: expect.stringMatching(new RegExp(`^Cheapest ${landing.brandLabel} pints in ${landing.areaName} - prices checked [A-Z][a-z]{2} \\d{4}$`)),
       description,
       alternates: { canonical: `/area/${landing.areaSlug}/drink/${landing.brandSlug}` },
       openGraph: {

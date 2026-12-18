@@ -133,7 +133,7 @@ describe("discovery claims use complete same-row pint evidence", () => {
     routeData.venues = [full(slim("half", { anchorLabel: "Half pint", cheapestPrice: 3.4 })), full(slim("pint"))];
     const { generateMetadata } = await import("@/app/borough/[slug]/page");
     const metadata = await generateMetadata({ params: Promise.resolve({ slug: "havering" }) });
-    expect(metadata.description).toContain("Pints from £5.00 at pint. Listed on 1 October 2026.");
+    expect(metadata.description).toContain("The cheapest listed pint in Havering is £5.00 at pint (Lager, checked 1 October 2026).");
     const { default: image } = await import("@/app/borough/[slug]/opengraph-image");
     const response = await image({ params: Promise.resolve({ slug: "havering" }) });
     const html = await response.text();

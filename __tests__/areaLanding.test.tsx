@@ -85,8 +85,8 @@ describe("area root pages", () => {
 
   it("carry one canonical and noindex an area without a page", async () => {
     const metadata = await generateMetadata({ params: Promise.resolve({ slug: "shoreditch" }) });
-    expect(metadata.title).toBe("Cheapest pints in Shoreditch");
-    expect(metadata.description).toMatch(/From £|from £/);
+    expect(metadata.title).toMatch(/^Cheapest pints in Shoreditch - prices checked [A-Z][a-z]{2} \d{4}$/);
+    expect(metadata.description).toMatch(/^The cheapest listed pint (in|around) Shoreditch is £\d+\.\d{2} at /);
     expect(metadata.description).not.toMatch(/Source read \d{1,2} \w+ \d{4}/);
     expect(metadata.alternates?.canonical).toBe("/area/shoreditch");
     const held = await generateMetadata({ params: Promise.resolve({ slug: "barnes" }) });
@@ -96,7 +96,7 @@ describe("area root pages", () => {
   it("render the answer, stations and map arrival without price attribution", async () => {
     const html = renderToStaticMarkup(await AreaPage({ params: Promise.resolve({ slug: "piccadilly-soho" }) }));
     expect(html).toContain("Cheapest pints in Piccadilly &amp; Soho");
-    expect(html).toMatch(/From £\d+\.\d{2}/);
+    expect(html).toMatch(/The cheapest listed pint (in|around) Piccadilly &amp; Soho is <strong>£\d+\.\d{2}<\/strong>/);
     expect(html).not.toMatch(/Source read \d{1,2} \w+ \d{4}/);
     expect(html).toContain("Piccadilly Circus");
     expect(html).toContain('href="/map?area=piccadilly-soho"');
@@ -106,12 +106,12 @@ describe("area root pages", () => {
   it("keeps Hercules Pillars in Camden and explains its nearby Soho listing", async () => {
     const html = renderToStaticMarkup(await AreaPage({ params: Promise.resolve({ slug: "piccadilly-soho" }) }));
     const document = new JSDOM(html).window.document;
-    const answer = "From £4.20 for Cask Ale at Hercules Pillars, near Piccadilly & Soho";
+    const day = document.querySelector(".drinkBrandDirectory__from time")?.textContent;
+    expect(day).toBeTruthy();
+    const answer = `The cheapest listed pint around Piccadilly & Soho is £4.20 at Hercules Pillars, near Piccadilly & Soho (Cask Ale, checked ${day}).`;
     expect(document.querySelector(".drinkBrandDirectory__from")?.textContent).toBe(answer);
     const metadata = await generateMetadata({ params: Promise.resolve({ slug: "piccadilly-soho" }) });
-    const day = document.querySelector(".drinkBrandDirectory__summary time")?.textContent;
-    expect(day).toBeTruthy();
-    expect(metadata.description).toContain(`${answer}. Listed on ${day}.`);
+    expect(metadata.description).toContain(answer);
     const rows = [...document.querySelectorAll(".drinkBrandDirectory__row")];
     const hercules = rows.find((row) => row.querySelector("a")?.textContent === "Hercules Pillars");
     const location = hercules?.querySelector(".drinkBrandDirectory__borough");
