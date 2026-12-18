@@ -22,10 +22,11 @@ export function isReviewedGapRead(row: object): boolean {
 
 const READ_STAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/;
 
-/** A crowdsourced Guinness pint the pub page leaves undated, read off that one
- * page after the full snapshot and no later than the partial read. */
+/** A Guinness pint from an individual pub page read after the full snapshot.
+ * The publisher may leave the contributor null. Keep the page and read date. */
 function isGapRead(row: Listing, after: number, until: number): boolean {
-  if (row.priceSource !== "crowdsourced" || row.dateBasis !== "read" || row.drinkLabel !== "Guinness" ||
+  if ((row.priceSource !== "crowdsourced" && row.priceSource !== null) ||
+      row.dateBasis !== "read" || row.drinkLabel !== "Guinness" ||
       row.servingSize !== "Pint" || (row.category !== undefined && row.category !== "beer")) return false;
   const day = row.observedAt;
   if (typeof day !== "string" || !READ_STAMP.test(day)) return false;

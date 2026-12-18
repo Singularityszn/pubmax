@@ -6651,6 +6651,18 @@
       "priceSource": "crowdsourced"
     },
     {
+      "venueId": "venue-uk-w736600487",
+      "venueName": "The Poet",
+      "london": false,
+      "sourceUrl": "https://guinndex.co.uk/pub/the-poet-belfast",
+      "priceGbp": 7.08,
+      "observedAt": "2026-12-18T11:53:35.657Z",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceSource": null,
+      "dateBasis": "read"
+    },
+    {
       "venueId": "venue-uk-w749243882",
       "venueName": "The Phoenix",
       "london": false,

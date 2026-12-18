@@ -591,8 +591,8 @@ describe("addListingSiteRows", () => {
         { sourceId: "guinndex-uk", readAt, rows },
       )];
 
-      it("prices an otherwise unpriced pub as a last choice, keeping the crowd source and read date", () => {
-        const { pushed, report } = run(gapRows([hackney]), { now: READ_NOW });
+      it.each(["crowdsourced", null])("keeps the pub page and read date when the contributor is %s", (priceSource) => {
+        const { pushed, report } = run(gapRows([{ ...hackney, priceSource }]), { now: READ_NOW });
         const priced = pushed.filter(onHackney);
         expect(priced).toHaveLength(1);
         expect(priced[0]).toMatchObject({
@@ -608,14 +608,14 @@ describe("addListingSiteRows", () => {
       const gapReadPushed = (pushed: UkPriceBundleRow[]) =>
         pushed.filter((pushedRow) => onHackney(pushedRow) && pushedRow.priceGbp === 6.5 && pushedRow.observedAt === hackney.observedAt);
 
-      it("yields to a pint held, dated or read from a named source", () => {
+      it.each(["crowdsourced", null])("yields to a held or named pint when the contributor is %s", (priceSource) => {
         for (const held of [
           onRecord([ownBeer("Pint")]),
           { pinnedKeys: new Set([ownReadingKey(hackney.venueId, "beer")]), now: READ_NOW },
           { before: [{ listing: guinndex, rows: [{ ...hackney, dateBasis: undefined, observedAt: "2026-11-20T18:00:00.000Z" }] }], now: READ_NOW },
           { after: [{ listing: guinndex, rows: [{ ...hackney, priceSource: "wetherspoon_api", priceGbp: 5.2 }] }], now: READ_NOW },
         ]) {
-          const { pushed, report } = run(gapRows([hackney]), held);
+          const { pushed, report } = run(gapRows([{ ...hackney, priceSource }]), held);
           expect(gapReadPushed(pushed)).toEqual([]);
           expect(report.droppedReadDatedOnPriced).toBe(1);
         }
@@ -630,13 +630,13 @@ describe("addListingSiteRows", () => {
         }
       });
 
-      it("never trusts a crowd read that is bulk, copied, unsourced, malformed or reused by another pack", () => {
+      it("rejects bulk, copied, incomplete, malformed and reused pub page reads", () => {
         const noSource: GapRow = { ...hackney };
         delete noSource.priceSource;
         const cases: Record<string, unknown>[][] = [
           [hackney],
           gapRows([hackney]).map((reviewed) => ({ ...reviewed })),
-          gapRows([{ ...hackney, priceSource: null }]),
+          gapRows([{ ...hackney, priceSource: null, servingSize: "Half" }]),
           gapRows([noSource]),
           ...[
             { sourceUrl: "https://guinndex.co.uk/county/greater-london" },
