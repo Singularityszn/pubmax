@@ -557,4 +557,22 @@ export const decemberOffers: PubOffer[] = [
     windows: [{ days: [1, 2, 3, 4, 5], start: "15:00", end: "16:00" }],
     exceptions: holidays,
   },
+  {
+    venueId: "venue-18gipm9",
+    name: "The Bulstrode Pub",
+    area: "Hounslow", town: "London",
+    address: "55 Lampton Road, Hounslow TW3 1JG",
+    lat: 51.4707517, lng: -0.3669356,
+    checkedAt: "2026-12-17T11:18:49.613Z",
+    source: "https://bulstrodepub.com/offers/",
+    title: "£3.80 Foster’s pint",
+    terms: "Kopparberg pint £4.50, house wine 250ml £5.90 or any two cocktails £13.50. Selected soft drinks £2.70 and alcohol-free beers £2.80 (330ml). Terms apply, subject to availability.",
+    windows: [
+      // The bar opens at noon on Mondays. The poster gives the earlier start for every day.
+      { days: [1], start: "12:00", end: "14:00" },
+      { days: [0, 2, 3, 4, 5, 6], start: "11:00", end: "14:00" },
+      { days: [0, 1, 2, 3, 4, 5, 6], start: "17:00", end: "19:00" },
+    ],
+    exceptions: holidays,
+  },
 ];
