@@ -625,7 +625,7 @@ export const decemberBranchOffers: PubOffer[] = [
     checkedAt: "2026-12-18T08:42:57.803Z",
     source: "https://www.winkingman.co.uk/wp-content/uploads/2026/03/Evening-Menu-June-26-main.pdf",
     title: "Burger and a drink for £13",
-    terms: "Wednesday evenings. Choose a pint or half of Carling, Madri, Aspalls cider or Worthingtons Creamflow, a soft drink or 125ml draught wine. Guinness, Peroni, Rattler or Neck Oil cost £1 extra. Terms apply.",
+    terms: "Wednesday evenings. Choose a pint or half of Carling, Madri, Aspalls press cider or Worthingtons Creamflow, a soft drink or 125ml draught wine. Guinness, Peroni, Rattler or Neck Oil cost £1 extra. Terms apply.",
     windows: [],
     dayDeals: [{ days: [3] }],
     exceptions: holidays,
