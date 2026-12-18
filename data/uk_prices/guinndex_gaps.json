@@ -1,7 +1,7 @@
 {
   "source": "Guinndex UK, guinndex.co.uk",
   "sourceId": "guinndex-uk",
-  "readAt": "2026-12-18T05:01:53.272Z",
+  "readAt": "2026-12-18T06:37:05.598Z",
   "rows": [
     {
       "venueId": "venue-1463ly",
@@ -280,6 +280,17 @@
       "servingSize": "Pint",
       "priceSource": "ai_call",
       "dateBasis": "read"
+    },
+    {
+      "venueId": "venue-glw-1r1d0zo",
+      "venueName": "The Drum",
+      "london": false,
+      "sourceUrl": "https://guinndex.co.uk/pub/the-drum-glasgow-glasgow",
+      "priceGbp": 4.8,
+      "observedAt": "2026-04-11T15:42:18.536Z",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceSource": "ai_call"
     },
     {
       "venueId": "venue-glw-1t31a5j",
@@ -841,6 +852,17 @@
       "priceSource": "ai_call"
     },
     {
+      "venueId": "venue-uk-n1312420301",
+      "venueName": "Crown Taven",
+      "london": false,
+      "sourceUrl": "https://guinndex.co.uk/pub/the-crown-inn-at-sydenham-chinnor",
+      "priceGbp": 6,
+      "observedAt": "2026-04-05T07:25:55.879Z",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceSource": "ai_call"
+    },
+    {
       "venueId": "venue-uk-n1314114253",
       "venueName": "Foundry",
       "london": false,
@@ -936,6 +958,18 @@
       "sourceUrl": "https://guinndex.co.uk/pub/the-ship-inn-bawtry-doncaster",
       "priceGbp": 6.05,
       "observedAt": "2026-12-17T15:16:35.659Z",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceSource": "ai_call",
+      "dateBasis": "read"
+    },
+    {
+      "venueId": "venue-uk-n14733279",
+      "venueName": "The Lion at Wendlebury",
+      "london": false,
+      "sourceUrl": "https://guinndex.co.uk/pub/the-lion-bicester-bicester",
+      "priceGbp": 6.6,
+      "observedAt": "2026-12-18T06:37:05.598Z",
       "drinkLabel": "Guinness",
       "servingSize": "Pint",
       "priceSource": "ai_call",
@@ -1069,6 +1103,17 @@
       "priceSource": "ai_call"
     },
     {
+      "venueId": "venue-uk-n1709855980",
+      "venueName": "New Inn",
+      "london": false,
+      "sourceUrl": "https://guinndex.co.uk/pub/the-new-inn-horning-norwich",
+      "priceGbp": 5.8,
+      "observedAt": "2026-04-05T07:26:09.732Z",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceSource": "ai_call"
+    },
+    {
       "venueId": "venue-uk-n173327822",
       "venueName": "Pelican Inn",
       "london": false,
@@ -1183,6 +1228,17 @@
       "drinkLabel": "Guinness",
       "servingSize": "Pint",
       "priceSource": "crowdsourced"
+    },
+    {
+      "venueId": "venue-uk-n1975024236",
+      "venueName": "George Hogg",
+      "london": false,
+      "sourceUrl": "https://guinndex.co.uk/pub/the-george-inn-scunthorpe",
+      "priceGbp": 5.3,
+      "observedAt": "2026-04-05T07:22:41.332Z",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceSource": "ai_call"
     },
     {
       "venueId": "venue-uk-n1975884522",
@@ -4681,6 +4737,17 @@
       "priceSource": "crowdsourced"
     },
     {
+      "venueId": "venue-uk-w261596654",
+      "venueName": "The Castle",
+      "london": false,
+      "sourceUrl": "https://guinndex.co.uk/pub/the-castle-inn-pub-dining-chertsey",
+      "priceGbp": 6.65,
+      "observedAt": "2026-04-11T20:23:53.867Z",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceSource": "ai_call"
+    },
+    {
       "venueId": "venue-uk-w269061979",
       "venueName": "The Crown",
       "london": false,
@@ -5632,6 +5699,17 @@
       "priceSource": "ai_call"
     },
     {
+      "venueId": "venue-uk-w46831330",
+      "venueName": "Jessica O'Marley's",
+      "london": false,
+      "sourceUrl": "https://guinndex.co.uk/pub/omarleys-irish-pub-dundee",
+      "priceGbp": 5.5,
+      "observedAt": "2026-04-11T19:12:15.177Z",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceSource": "ai_call"
+    },
+    {
       "venueId": "venue-uk-w475958627",
       "venueName": "McConnells",
       "london": false,
@@ -6262,6 +6340,18 @@
       "drinkLabel": "Guinness",
       "servingSize": "Pint",
       "priceSource": "ai_call"
+    },
+    {
+      "venueId": "venue-uk-w700273122",
+      "venueName": "The Hasting",
+      "london": false,
+      "sourceUrl": "https://guinndex.co.uk/pub/the-hastings-arms-whitley-bay",
+      "priceGbp": 6,
+      "observedAt": "2026-12-18T06:36:26.278Z",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceSource": "ai_call",
+      "dateBasis": "read"
     },
     {
       "venueId": "venue-uk-w702378113",
