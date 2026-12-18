@@ -30,5 +30,13 @@
     "id": "venue-xn9vmg",
     "ownerName": "chesterfield arms",
     "metres": 10
+  },
+  {
+    "osmId": "way/660792782",
+    "name": "The Lion",
+    "address": "132, Stoke Newington Church Street, London, N16 0JX",
+    "id": "venue-98o8lf",
+    "ownerName": "red lion",
+    "metres": 10
   }
 ]
