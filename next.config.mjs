@@ -114,8 +114,9 @@ function buildTracingIncludes() {
     ...runtimeDataPackIncludes,
     "/": withRuntimeDataPacks("/", ["./public/data/venues_slim.json", "./public/data/pint_prices_app_dataset.json", "./public/data/uk_prices/rows.json"]),
     "/api/diary": withRuntimeDataPacks("/api/diary", ["./public/data/pint_index/*.json", "./public/fonts/SpaceGrotesk*.ttf"]),
-    // Every root-layout document executes the canonical pre-paint script.
-    "/*": ["./public/theme-init.js"],
+    // Every root-layout document executes the canonical pre-paint script, and
+    // the map document its engine boot (components/map/MapEngineBoot.tsx).
+    "/*": ["./public/theme-init.js", "./public/map-engine-boot.js"],
     // Both freshness readers need every registered artifact (see above).
     "/api/freshness": withRuntimeDataPacks("/api/freshness", freshnessArtifacts),
     "/api/cron/freshness-audit": withRuntimeDataPacks(
@@ -563,7 +564,7 @@ const nextConfig = {
       cacheRule("/:icon(favicon.*)", UNHASHED_PUBLIC_ASSET_CACHE_CONTROL),
       cacheRule("/brand/:path*", UNHASHED_PUBLIC_ASSET_CACHE_CONTROL),
       cacheRule(
-        "/:boot(theme-init\\.js|map-first-paint-init\\.js|map-opening-search\\.js)",
+        "/:boot(theme-init\\.js|map-first-paint-init\\.js|map-opening-search\\.js|map-engine-boot\\.js)",
         UNHASHED_PUBLIC_ASSET_CACHE_CONTROL,
       ),
       cacheRule("/manifest.webmanifest", UNHASHED_PUBLIC_ASSET_CACHE_CONTROL),

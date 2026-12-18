@@ -1,4 +1,4 @@
-import type { GeoJSONSource, Map as LiveMap, MapMouseEvent } from "maplibre-gl";
+import type { GeoJSONSource, Map as LiveMap, MapGeoJSONFeature, MapMouseEvent } from "maplibre-gl";
 
 import { lngLatOf } from "@/lib/geo";
 import { pubsToGeoJSON } from "@/lib/mapGeoJson";
@@ -85,12 +85,21 @@ function holdPrices(map: LiveMap, clusters: Map<number, GeoJSON.GeoJsonPropertie
   map.getContainer().append(layer);
   const drop = () => {
     window.clearTimeout(timer);
-    window.removeEventListener(MAP_PIN_REVEAL_EVENT, drop);
+    observer.disconnect();
+    window.removeEventListener(MAP_PIN_REVEAL_EVENT, onReveal);
     map.off("remove", drop);
     layer.remove();
   };
   const timer = window.setTimeout(drop, MAP_PIN_READY_CEILING_MS);
-  window.addEventListener(MAP_PIN_REVEAL_EVENT, drop);
+  // React can lift the loading frame after the pins paint. Until it does,
+  // the app canvas cannot take taps, so keep the last frame's buttons.
+  const observer = new MutationObserver(drop);
+  const onReveal = () => {
+    const root = document.documentElement;
+    if (root.dataset.mapBoot !== "held") return drop();
+    observer.observe(root, { attributeFilter: ["data-map-boot"] });
+  };
+  window.addEventListener(MAP_PIN_REVEAL_EVENT, onReveal);
   map.on("remove", drop);
   return true;
 }
@@ -128,15 +137,23 @@ export function drawOpeningPubs(
     map.off("render", onDraw);
     // The app can take over on this very frame. Resolve the tap targets
     // before publishing the handoff, while the worker still owns this source.
-    void Promise.allSettled(prices.map(async ({ properties }) => {
-      if (!properties.cluster) return;
+    void cacheClusters(prices).then(ready);
+  }
+  function cacheClusters(prices: MapGeoJSONFeature[]) {
+    return Promise.allSettled(prices.map(async ({ properties }) => {
+      if (!properties.cluster || clusters.has(properties.cluster_id)) return;
       const pub = await cheapestPub(map, properties);
       if (pub) clusters.set(properties.cluster_id, pub);
-    })).then(ready);
+    }));
+  }
+  // A gesture can bring different clusters into the frame the app will hold.
+  function onIdle() {
+    void cacheClusters(map.queryRenderedFeatures({ layers: PRICE_LAYERS }));
   }
   function ready() {
     if (signal.aborted) return;
     map.on("click", onClick);
+    map.on("idle", onIdle);
     const removeProbe = installPaintedPinProbe(map);
     const cancel = watchPaintedPrice(MAP_PIN_READY_CEILING_MS, performance.now());
     stop = () => { cancel(); removeProbe(); };
@@ -147,6 +164,7 @@ export function drawOpeningPubs(
     map.setMissingStyleImageResolver(null);
     map.off("render", onDraw);
     map.off("click", onClick);
+    map.off("idle", onIdle);
     stop();
   }, { once: true });
   map.setMissingStyleImageResolver((id) => {
