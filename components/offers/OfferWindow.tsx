@@ -4,7 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { useLiveClock } from "@/lib/useLiveClock";
 import { useListingBoundaryClock } from "@/lib/useListingBoundaryClock";
 import { publishedOffers } from "@/lib/publishedOffers";
-import { weeklyDeals, offerDate, offerDays, offerDayName, offerSlotKey, offerSlots, offerTimeLabel, type OfferSlot, type PubOffer } from "@/lib/operatorOffers";
+import { weeklyDeals, dayDealChosen, offerDate, offerDays, offerDayName, offerEndKey, offerSlotKey, offerSlots, offerTimeLabel, type OfferSlot, type PubOffer } from "@/lib/operatorOffers";
 import { Button } from "@/components/ui/button";
 import "./offers.css";
 
@@ -20,7 +20,7 @@ async function save(slot: OfferSlot) {
   ]);
   const { name, address, venueId } = slot.pub;
   const event = {
-    id: venueId + "-" + slot.endsAt, title: name + " · " + slot.title,
+    id: venueId + "-" + offerEndKey(slot), title: name + " · " + slot.title,
     blurb: slot.terms + "\n" + slot.source, stops: [{ name, address }],
   };
   downloadIcs(icsFilename(event), buildCrawlIcs(event, {
@@ -78,7 +78,7 @@ function PubSchedule({ pub }: { pub: PubOffer }) {
   const selected = slots.find((slot) => offerSlotKey(slot) === chosen || String(slot.startsAt) === chosen);
   const first = selected ?? slots[0];
   const weekly = weeklyDeals(pub, dates, now, chosen);
-  const selectedDay = weekly.filter((deal) => deal.date === chosen);
+  const selectedDay = weekly.filter((deal) => dayDealChosen(deal, chosen));
   const showDeal = (deal: (typeof weekly)[number]) => <div key={deal.title} className="pubOfferDay">
     <DayDeal deal={deal} now={now} />
   </div>;
@@ -97,6 +97,6 @@ function PubSchedule({ pub }: { pub: PubOffer }) {
         <OfferWindow slot={slot} now={now} />
       </div>)}
     </details> : null}
-    {weekly.filter((deal) => deal.date !== chosen).map(showDeal)}
+    {weekly.filter((deal) => !selectedDay.includes(deal)).map(showDeal)}
   </section>;
 }
