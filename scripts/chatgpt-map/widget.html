@@ -371,7 +371,9 @@
     if (!data || typeof data.area !== "string" || data.area.length > 80) return;
     latestVenues = safeVenues(data.venues);
     isEvening = Array.isArray(data.venueIds) && data.venueIds.length === 3;
-    element("heading").textContent = isEvening ? "Your pub evening" : `Pubs in ${data.area}`;
+    element("heading").textContent = isEvening ? "Your pub evening"
+      : latestVenues.length === 1 ? latestVenues[0].name
+      : `Pubs in ${data.area || "the area"}`;
     renderEvening(data);
     element("notice").textContent = typeof data.priceNotice === "string"
       ? data.priceNotice.slice(0, 500)
@@ -380,7 +382,8 @@
     list.replaceChildren();
     latestVenues.forEach((venue, index) => card(venue, text("li", "", list), index));
     drawSketch();
-    updateStatus(latestVenues.length ? `${latestVenues.length} listed pubs.` : "No pubs listed for that area.");
+    updateStatus(latestVenues.length === 1 ? "1 listed pub."
+      : latestVenues.length ? `${latestVenues.length} listed pubs.` : "No pubs listed for that area.");
   }
 
   // ---- Links ----

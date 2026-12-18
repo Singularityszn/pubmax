@@ -7,6 +7,7 @@ Pubmaxxing is the activity and the domain name.
 
 ## Common questions
 
+- Where is a dated answer to a London pint-price question? Start with the [answer sheet](https://pubmaxxing.com/llms-full.txt). It lists the cheapest pint in each borough, near major stations, in popular areas and for each beer, with the pub, drink, price, check date and page link. It also gives the London average and the fare zone medians. It refreshes every hour.
 - Where are the cheapest pubs in London? Compare [the cheapest listed pint in each borough](https://pubmaxxing.com/borough). Open a borough for pubs in price order.
 - Where can I get a pint for under £5 in London? Use the [£5 map filter](https://pubmaxxing.com/map?max=5.00). It includes £5, so pick listings below the limit.
 - Where's the cheapest pint near me? Check [Shoreditch](https://pubmaxxing.com/area/shoreditch), [Piccadilly and Soho](https://pubmaxxing.com/area/piccadilly-soho), [Camden](https://pubmaxxing.com/borough/camden), [Islington](https://pubmaxxing.com/area/islington) or [Hackney](https://pubmaxxing.com/borough/hackney).

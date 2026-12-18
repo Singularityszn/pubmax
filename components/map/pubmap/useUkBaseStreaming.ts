@@ -17,6 +17,7 @@ import {
   type UkBasePub,
   type UkBaseStreamStatus,
 } from "@/lib/ukBasePubs";
+import { isUkBaseListedPint } from "@/lib/ukBaseListedPrice.mjs";
 import { discardBody } from "@/lib/responseBody";
 import { useUkBaseOverview } from "./useUkBaseOverview";
 import { useBasePricePresence } from "./useBasePricePresence";
@@ -197,11 +198,12 @@ export function parseUkBaseRestoreResponse(
     // The route answers what OSM states. Anything else reads as a pub, the
     // kind this layer held before bars joined it.
     kind: row.kind === "bar" ? "bar" : "pub",
+    ...(isUkBaseListedPint(row.listedPint) ? { listedPint: row.listedPint } : {}),
     ...(estimate ? { estimate } : {}),
   };
 }
 
-async function fetchUkBasePubById(id: string): Promise<{
+export async function fetchUkBasePubById(id: string): Promise<{
   pub: UkBasePub | null;
   failure: UkBaseRestoreFailure | null;
 }> {

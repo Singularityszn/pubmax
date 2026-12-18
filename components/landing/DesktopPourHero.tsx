@@ -188,11 +188,12 @@ export default function DesktopPourHero({
       <div className="dpGrid">
         <div className="dpLeft">
           <p className="dpEyebrow">Not just the cheapest pint. The cheapest drink.</p>
-          <h1 id="dp-hero-title" className="dpTitle">
+          {/* The page's one h1 is the phone hero's, which names what the page is for. */}
+          <h2 id="dp-hero-title" className="dpTitle">
             Pour your budget.
             <br />
             See what it buys.
-          </h1>
+          </h2>
           <p className="dpLead">
             Choose a drink, then adjust your budget to find pubs across London.
           </p>

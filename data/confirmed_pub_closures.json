@@ -131,5 +131,21 @@
     "sourceUrl": "https://camra.org.uk/pubs/distillery-leicester-173871",
     "observedAt": "2026-12-18",
     "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-uk-n2470415682",
+    "osmRef": "n2470415682",
+    "name": "Leila Lily's",
+    "sourceUrl": "https://leilalilys.co.uk/",
+    "observedAt": "2026-12-18",
+    "sourceName": "Leila Lily's"
+  },
+  {
+    "venueId": "venue-uk-n607013395",
+    "osmRef": "n607013395",
+    "name": "Rat Race Ale House",
+    "sourceUrl": "https://www.ratracealehouse.co.uk/",
+    "observedAt": "2026-12-18",
+    "sourceName": "Rat Race Ale House"
   }
 ]

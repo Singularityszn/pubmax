@@ -1,4 +1,5 @@
 import "server-only";
+import { listEnabledCities } from "@/lib/cities";
 import { PLAN_TIME_WINDOWS, londonDateTimeInputFromIso } from "@/lib/planIntake";
 import { PLATFORM_CLIENT_IP_HEADERS, FORWARDED_FOR_HEADER } from "@/lib/clientIpTrust";
 import { NightArchitectError, type EveningInput } from "@/lib/chatgpt/server";
@@ -13,7 +14,8 @@ export async function generatePublicEvening(
     if (value) headers.set(key, value);
   }
   const body: Record<string, unknown> = {
-    query: input.request, cityId: "london",
+    query: input.request, cityId: listEnabledCities().find(city =>
+      input.request.toLowerCase().split(/[^a-z]+/).includes(city.id))?.id ?? "london",
     context: { stopCount: 3, ...(input.budgetPence !== undefined ? { budgetLimitPence: input.budgetPence } : {}) },
   };
   if (input.startsAt) {

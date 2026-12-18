@@ -110,10 +110,10 @@ export async function searchComparisonPubs(query: string, limit: number) {
 
 const RADIUS_KM = 2;
 
-export async function nearbyComparisonPubs(origin: { id: string; point: LngLat }, excluded: Set<string>) {
+export async function nearbyComparisonPubs(origin: { id?: string; point: LngLat }, excluded: Set<string>) {
   const [lng, lat] = origin.point;
   if (!Number.isFinite(lng) || !Number.isFinite(lat)) return null;
-  const city = isNationalBaseVenueId(origin.id) ? enabledCityContainingPoint(lat, lng) : getCity(cityIdFromVenueId(origin.id));
+  const city = !origin.id || isNationalBaseVenueId(origin.id) ? enabledCityContainingPoint(lat, lng) : getCity(cityIdFromVenueId(origin.id));
   const index = city ? await readCityVenueIndex(city) : new Map<string, { venue: VenueRef }>();
   const nationalIds = ukNationalPubsNear(origin.point, RADIUS_KM);
   if (!index || !nationalIds) return null;
