@@ -19,6 +19,16 @@ const css = `
     html[data-map-preview="on"][data-map-ground="on"]:not([data-map-preview-discs="off"]):has(.mapEarly) .fairPintCard { max-height:calc(50dvh - 148px - env(safe-area-inset-bottom, 0px)); }
   }
 }
+@media (min-width:641px) {
+  .mapEarlyNote { display:none; }
+  @supports selector(:popover-open) {
+    html[data-map-preview="on"]:has(.mapEarly) .mapOpeningPreview { visibility:hidden; }
+    html[data-map-preview="on"] .mapEarly { display:block; --offset-y:0px !important; }
+  }
+}
+@media (min-width:1024px) {
+  .mapEarly { left:var(--desktop-split-list-width); }
+}
 html[data-map-preview-discs="off"] .mapEarly { display:none !important; }
 .mapEarlyCamera { position:absolute; inset:0; perspective:150cqh; perspective-origin:50% calc(50% + var(--offset-y)); }
 .mapEarlyPlane { position:absolute; left:50%; top:calc(50% + var(--offset-y)); width:0; height:0; transform:rotateX(var(--pitch)) rotateZ(calc(-1 * var(--map-preview-bearing, 0deg))); transform-style:preserve-3d; }
