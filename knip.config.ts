@@ -111,12 +111,13 @@ const config: KnipConfig = {
     "scripts/report_uk_venue_extract.mjs",
 
     // Runtime-loaded browser files: service workers registered through
-    // navigator.serviceWorker.register() and the theme script inlined by a
-    // <script> tag. Loaded by the browser, never imported.
+    // navigator.serviceWorker.register() and the theme and map engine scripts
+    // inlined by a <script> tag. Loaded by the browser, never imported.
     "public/sw.js",
     "public/sw-plan-cache.js",
     "public/sw-shelf.js",
     "public/theme-init.js",
+    "public/map-engine-boot.js",
 
     // `npx cap sync android` copies this generated WebView bundle. Capacitor
     // loads its Cordova compatibility scripts outside the app import graph.

@@ -278,6 +278,7 @@ import {
   streetsInViewDrawn,
 } from "@/lib/mapOpeningPreview";
 import { hasOpeningStreets, removeOpeningStreets } from "@/components/map/canvas/openingStreets";
+import { adoptBootMap } from "@/components/map/canvas/bootMap";
 import { holdOpeningFrame } from "@/components/map/canvas/openingFrame";
 
 startMapWorkersOnMapRoute();
@@ -1683,7 +1684,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
     try {
       // A returning reader's main icon atlas decodes while the style loads (canvas/iconSprite.ts).
       preloadMapIconSprite(themeRef.current);
-      map = new maplibregl.Map({
+      const options: maplibregl.MapOptions = {
         container,
         style: MAP_STYLES[themeRef.current], transformStyle: basemapSpriteHold.transformStyle(guardBasemapShieldFilters),
         ...mapViewRef.current,
@@ -1695,10 +1696,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
         // on a source, so it survives every style swap (theme toggle, fallback
         // styles) and shows in every city - the rail-lines source's own
         // attribution only exists in London (buildScene).
-        attributionControl: {
-          compact: true,
-          customAttribution: OSM_ATTRIBUTION,
-        },
+        attributionControl: { compact: true, customAttribution: OSM_ATTRIBUTION },
         // Attempt 2 drops to low-power: some drivers refuse a
         // high-performance context under load but grant the integrated GPU.
         ...(lowPower ? { canvasContextAttributes: { powerPreference: "low-power" } } : {}),
@@ -1708,7 +1706,8 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
         cancelPendingTileRequestsWhileZooming: openingCancelsPendingTiles(
           reducedRef.current,
         ),
-      });
+      };
+      map = adoptBootMap(options) ?? new maplibregl.Map(options);
       if (!map.cancelPendingTileRequestsWhileZooming) {
         const settledMap = map;
         settledMap.once("idle", () => {
@@ -2287,7 +2286,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
       // A timing mark is diagnostic as well; a locked-down browser keeps going.
     }
     const markBasemapDrawn = () => {
-      if (performance.getEntriesByName(MAP_OPENING_PREVIEW_DONE_MARK).length > 0 && !hasOpeningStreets(map)) {
+      if (performance.getEntriesByName(MAP_OPENING_PREVIEW_DONE_MARK).length > 0 && !hasOpeningStreets(map) && !document.documentElement.dataset.mapBoot) {
         map.off("render", markBasemapDrawn);
         return;
       }

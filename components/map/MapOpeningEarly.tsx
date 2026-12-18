@@ -26,6 +26,18 @@ html[data-map-preview-discs="off"] .mapEarly { display:none !important; }
 .mapEarlyFigure { display:grid; place-items:center; width:fit-content; min-width:44px; aspect-ratio:1; margin:auto; padding:4px; border:2px solid; border-radius:50%; background:var(--paper); font-size:12px; font-weight:700; }
 .mapEarlyButton:focus-visible { outline:3px solid var(--coral); outline-offset:0; }
 .mapEarlyNote { position:absolute; left:12px; top:12px; padding:6px 10px; border-radius:8px; background:var(--paper); color:var(--ink); font-size:12px; }
+.mapBoot { overflow:hidden; }
+.mapBoot .maplibregl-control-container { display:none; }
+.mapEarlyButton.mapEarlyOnMap { left:0; top:0; }
+html[data-map-boot="shown"] .mapEarly { display:block; }
+html[data-map-boot="shown"] .mapEarlyCamera { display:none; }
+html[data-map-boot="shown"] .mapStage { z-index:auto; }
+html[data-map-boot="shown"] .mapCanvasWrap { pointer-events:none; }
+html[data-map-boot="shown"] .mapSoftRetry { pointer-events:auto; }
+html[data-map-boot] .mapOpeningGround { display:block; }
+html[data-map-boot] :is(.mapCanvasSkeleton, .mapCanvasWrap .maplibreMap) { background:transparent !important; }
+html[data-map-boot] .mapLoading { align-content:end; padding-bottom:calc(env(safe-area-inset-bottom, 0px) + 112px); background:transparent; }
+html[data-map-boot] .mapLoading :is(.pintLoaderFill, .pintLoaderBubble) { animation:none; }
 .mapEarlyDetail { position:fixed; inset:auto 12px 90px; width:auto; max-width:440px; max-height:65vh; overflow:auto; margin:0 auto; box-sizing:border-box; padding:18px; border:1px solid var(--line); border-radius:14px; background:var(--paper); color:var(--ink); }
 .mapEarlyDetail h2 { margin:0 0 8px; font-size:1.2rem; }
 .mapEarlyDetail p { margin:8px 0; }
@@ -46,6 +58,8 @@ export default function MapOpeningEarly({ venues }: { venues: readonly EarlyVenu
               type="button"
               className="mapEarlyButton"
               data-venue-id={venue.id}
+              data-lng={venue.lng}
+              data-lat={venue.lat}
               popoverTarget={`early-venue-${index}`}
               aria-label={`${venue.name}, ${venue.figure}. Show price details`}
               style={{ "--x": `${venue.x}px`, "--y": `${venue.y}px` } as CSSProperties}

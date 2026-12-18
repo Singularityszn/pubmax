@@ -71,6 +71,8 @@ const MAP_SHOWS_BACKSTOP_MS = 10_000;
 
 function standDown(): void {
   const root = document.documentElement;
+  // A map the document built (public/map-engine-boot.js) ends its own hold here.
+  delete root.dataset.mapBoot;
   if (root.dataset.mapPreview !== "on") return;
   root.dataset.mapPreview = "done";
   try {
@@ -175,7 +177,8 @@ export default function MapOpeningPreview({
   }, []);
 
   useEffect(() => {
-    if (document.documentElement.dataset.mapPreview !== "on") return;
+    const { mapPreview, mapBoot } = document.documentElement.dataset;
+    if (mapPreview !== "on" && !mapBoot) return;
     // The map may already have revealed, or published, before this hydrated.
     if (performance.getEntriesByName(PINS_VISIBLE_EVENT).length > 0) {
       return standDownWhenTheMapShows();
