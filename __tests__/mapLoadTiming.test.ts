@@ -303,6 +303,37 @@ describe("map_load_timing exits before the SDK has loaded", () => {
   });
 });
 
+it("does not attribute the previous city's paint to a map switch", async () => {
+  const { startMapLoadTiming } = await import("@/lib/mapLoadTiming");
+  const { startMapEntryTransition } = await import("@/lib/mapEntryTiming");
+  const now = vi.spyOn(performance, "now").mockReturnValue(100);
+  const previous = vi.fn();
+  const stopPrevious = startMapLoadTiming({ mountMs: 100, venueCount: () => 1, collectionAllowed: () => true, capture: previous });
+  now.mockReturnValue(200);
+  startMapEntryTransition("/manchester/map");
+  performance.mark("pubmax:priced-pin-painted", { startTime: 250 });
+  window.dispatchEvent(new Event("pubmax:priced-pin-painted"));
+  stopPrevious();
+  expect(previous).toHaveBeenCalledOnce();
+
+  now.mockReturnValue(300);
+  const capture = vi.fn();
+  const stop = startMapLoadTiming({ mountMs: 300, venueCount: () => 1, collectionAllowed: () => true, capture });
+  try {
+    expect(capture).not.toHaveBeenCalled();
+    now.mockReturnValue(400);
+    performance.mark("pubmax:priced-pin-painted", { startTime: 400 });
+    window.dispatchEvent(new Event("pubmax:priced-pin-painted"));
+    expect(capture).toHaveBeenCalledOnce();
+    expect(capture.mock.calls[0]?.[0]).toMatchObject({
+      outcome: "painted", entry_type: "route", entry_start_ms: 200,
+      mount_ms: 100, priced_pin_painted_ms: 200,
+    });
+  } finally {
+    stop();
+  }
+});
+
 it("retains the layer milestone until a priced map mark paints", async () => {
   const { startMapLoadTiming } = await import("@/lib/mapLoadTiming");
   const capture = vi.fn();
