@@ -1,7 +1,7 @@
 {
   "source": "The Pub Exchange",
   "sourceId": "pubexchange-uk",
-  "readAt": "2026-12-17T22:23:32.444Z",
+  "readAt": "2026-12-18T07:28:23.515Z",
   "rows": [
     {
       "venueId": "venue-lds-1byyadw",
@@ -610,6 +610,186 @@
       "drinkLabel": "Guinness",
       "servingSize": "Pint",
       "priceGbp": 4.0,
+      "observedAt": "2026-06-01",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-uk-w343984191",
+      "sourceUrl": "https://thepubexchange.com/pubs/the-grapes-rochdale",
+      "category": "beer",
+      "drinkLabel": "Helles Lager",
+      "servingSize": "Pint",
+      "priceGbp": 5.2,
+      "observedAt": "2026-09-16",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-uk-w1208622462",
+      "sourceUrl": "https://thepubexchange.com/pubs/boars-head-leigh",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 3.6,
+      "observedAt": "2026-06-01",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-uk-w1208622462",
+      "sourceUrl": "https://thepubexchange.com/pubs/boars-head-leigh",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 4.2,
+      "observedAt": "2026-06-01",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-uk-n483045947",
+      "sourceUrl": "https://thepubexchange.com/pubs/the-three-sisters-edinburgh",
+      "category": "beer",
+      "drinkLabel": "Tennent's",
+      "servingSize": "Pint",
+      "priceGbp": 6.63,
+      "observedAt": "2026-10-02",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-1yx1urw",
+      "sourceUrl": "https://thepubexchange.com/pubs/oconnells-manchester",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 6.7,
+      "observedAt": "2026-08-21",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-10u0rgx",
+      "sourceUrl": "https://thepubexchange.com/pubs/red-bull-stockport",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 4,
+      "observedAt": "2026-06-01",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-10u0rgx",
+      "sourceUrl": "https://thepubexchange.com/pubs/red-bull-stockport",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 6.2,
+      "observedAt": "2026-06-01",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-s7kwz0",
+      "sourceUrl": "https://thepubexchange.com/pubs/the-woodstock-arms",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 4.8,
+      "observedAt": "2026-06-01",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-s7kwz0",
+      "sourceUrl": "https://thepubexchange.com/pubs/the-woodstock-arms",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 5.2,
+      "observedAt": "2026-06-01",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-ib873t",
+      "sourceUrl": "https://thepubexchange.com/pubs/ye-olde-cock-inn",
+      "category": "beer",
+      "drinkLabel": "House Lager",
+      "servingSize": "Pint",
+      "priceGbp": 5.65,
+      "observedAt": "2026-08-29",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-ib873t",
+      "sourceUrl": "https://thepubexchange.com/pubs/ye-olde-cock-inn",
+      "category": "beer",
+      "drinkLabel": "Cruzcampo",
+      "servingSize": "Pint",
+      "priceGbp": 5.8,
+      "observedAt": "2026-08-29",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-ib873t",
+      "sourceUrl": "https://thepubexchange.com/pubs/ye-olde-cock-inn",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 4.6,
+      "observedAt": "2026-08-29",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-2l6xqq",
+      "sourceUrl": "https://thepubexchange.com/pubs/fletcher-moss",
+      "category": "beer",
+      "drinkLabel": "Hydes Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 3.6,
+      "observedAt": "2026-08-15",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-2l6xqq",
+      "sourceUrl": "https://thepubexchange.com/pubs/fletcher-moss",
+      "category": "beer",
+      "drinkLabel": "Cruzcampo",
+      "servingSize": "Pint",
+      "priceGbp": 5.75,
+      "observedAt": "2026-08-15",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-2l6xqq",
+      "sourceUrl": "https://thepubexchange.com/pubs/fletcher-moss",
+      "category": "beer",
+      "drinkLabel": "Hydes IPA",
+      "servingSize": "Pint",
+      "priceGbp": 4.2,
+      "observedAt": "2026-08-15",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-2l6xqq",
+      "sourceUrl": "https://thepubexchange.com/pubs/fletcher-moss",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 4.8,
+      "observedAt": "2026-08-15",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-2l6xqq",
+      "sourceUrl": "https://thepubexchange.com/pubs/fletcher-moss",
+      "category": "beer",
+      "drinkLabel": "Neck Oil",
+      "servingSize": "Pint",
+      "priceGbp": 5.85,
+      "observedAt": "2026-08-15",
+      "priceSource": "The Pub Exchange"
+    },
+    {
+      "venueId": "venue-mcr-18xnyx9",
+      "sourceUrl": "https://thepubexchange.com/pubs/petersgate-tap",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 4.8,
       "observedAt": "2026-06-01",
       "priceSource": "The Pub Exchange"
     }
