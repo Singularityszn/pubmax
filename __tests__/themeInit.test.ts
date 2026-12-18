@@ -47,6 +47,6 @@ describe("canonical inline theme initializer", () => {
     ], { cwd: process.cwd(), encoding: "utf8" });
     const includes = JSON.parse(output) as Record<string, string[]>;
     // Next's global route glob covers root and nested dynamic documents.
-    expect(includes["/*"]).toEqual(["./public/theme-init.js"]);
+    expect(includes["/*"]).toEqual(["./public/theme-init.js", "./public/map-engine-boot.js"]);
   });
 });

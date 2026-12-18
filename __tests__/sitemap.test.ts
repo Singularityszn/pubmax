@@ -196,6 +196,7 @@ describe("sitemap()", () => {
     for (const hub of [
       "/",
       "/map",
+      "/pint-index",
       "/borough",
       "/pint-index",
       "/historic",

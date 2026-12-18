@@ -7,7 +7,7 @@ import { join } from "node:path";
 // A tester flagged `Access-Control-Allow-Origin: *` on the site. It's Vercel's CDN
 // default on PUBLIC static assets only and is safe: the content is world-readable and
 // there is no `Access-Control-Allow-Credentials` anywhere, so no cross-origin
-// credentialed read is possible. Our dynamic /api/* routes emit NO CORS headers.
+// credentialed read is possible. Only the anonymous MCP endpoint allows the two connector origins.
 //
 // The genuinely dangerous combination is `Access-Control-Allow-Origin` (esp. `*`) +
 // `Access-Control-Allow-Credentials: true` on a route that returns per-user data. This
@@ -40,9 +40,9 @@ describe("CORS policy guardrail", () => {
     expect(apiFiles.length).toBeGreaterThan(5);
   });
 
-  it("no /api route declares Access-Control-Allow-Origin", () => {
+  it("only the public MCP endpoint declares Access-Control-Allow-Origin", () => {
     const offenders = apiFiles.filter((f) => SET_ACAO.test(readFileSync(f, "utf8")));
-    expect(offenders, `scope or remove CORS in: ${offenders.join(", ")}`).toEqual([]);
+    expect(offenders, `scope or remove CORS in: ${offenders.join(", ")}`).toEqual([join(repoRoot, "app/api/mcp/route.ts")]);
   });
 
   it("no /api route declares Access-Control-Allow-Credentials", () => {

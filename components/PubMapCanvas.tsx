@@ -277,6 +277,7 @@ import {
   streetsInViewDrawn,
 } from "@/lib/mapOpeningPreview";
 import { removeOpeningStreets } from "@/components/map/canvas/openingStreets";
+import { adoptBootMap } from "@/components/map/canvas/bootMap";
 import { holdOpeningFrame } from "@/components/map/canvas/openingFrame";
 
 startMapWorkersOnMapRoute();
@@ -1682,32 +1683,30 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
     try {
       // A returning reader's main icon atlas decodes while the style loads (canvas/iconSprite.ts).
       preloadMapIconSprite(themeRef.current);
-      map = new maplibregl.Map({
+      const options: maplibregl.MapOptions = {
         container,
         style: MAP_STYLES[themeRef.current], transformStyle: basemapSpriteHold.transformStyle(guardBasemapShieldFilters),
         ...mapViewRef.current,
         maxBounds: maxBoundsRef.current,
         // Place new price symbols on the first tile frame to avoid a gap on zoom.
         fadeDuration: 0,
-        pixelRatio: mapPixelRatio(),
-        // ODbL credit for the pub layers we draw ourselves. Set on the map, not
-        // on a source, so it survives every style swap (theme toggle, fallback
-        // styles) and shows in every city - the rail-lines source's own
-        // attribution only exists in London (buildScene).
+        // Map-level ODbL credit survives style changes in every city.
         attributionControl: {
           compact: true,
           customAttribution: OSM_ATTRIBUTION,
         },
-        // Attempt 2 drops to low-power: some drivers refuse a
-        // high-performance context under load but grant the integrated GPU.
+        // Some drivers grant only a low-power context under load.
         ...(lowPower ? { canvasContextAttributes: { powerPreference: "low-power" } } : {}),
-        // The opening keeps its in-flight basemap tiles while the arrival
-        // flight zooms, so the pins can arrive during it. The first idle hands
-        // every later zoom back to MapLibre's default.
-        cancelPendingTileRequestsWhileZooming: openingCancelsPendingTiles(
-          reducedRef.current,
-        ),
-      });
+        // Keep the opening tiles through the arrival flight until the first idle.
+        cancelPendingTileRequestsWhileZooming: openingCancelsPendingTiles(reducedRef.current),
+      };
+      const adopted = adoptBootMap(options);
+      map = adopted?.map ?? new maplibregl.Map({ ...options, pixelRatio: mapPixelRatio(), });
+      if (adopted?.moved) {
+        userCameraInteractionRef.current = true;
+        arrivalBearingSpentRef.current = true;
+        onUserCameraMoveRef.current?.();
+      }
       if (!map.cancelPendingTileRequestsWhileZooming) {
         const settledMap = map;
         settledMap.once("idle", () => {

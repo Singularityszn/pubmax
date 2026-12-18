@@ -1,6 +1,7 @@
 import { MercatorCoordinate, type ImageSource, type Map as LiveMap, type MapSourceDataEvent } from "maplibre-gl";
 import { MAP_OPENING_PREVIEW_CAMERA, sameCameraPose, type OpeningCameraPose } from "@/lib/mapOpeningPreview";
 import snapshot from "@/lib/mapOpeningSnapshot.json";
+import { bootPicture } from "./bootMap";
 import { resolveOpeningGround, type MapOpeningSnapshotMeta } from "@/lib/mapOpeningSnapshot";
 
 const ID = "opening-streets";
@@ -16,21 +17,32 @@ function corners(rect: typeof snapshot.ground): [[number, number], [number, numb
   return [corner(x, y), corner(x + width, y), corner(x + width, y + height), corner(x, y + height)];
 }
 
+function pictureUp(root: HTMLElement): boolean {
+  return root.dataset.mapPreview === "on" || Boolean(root.dataset.mapBoot);
+}
+
 // Carry the phone's existing picture through the handoff. It contains only
 // streets. Prices, gestures and hit testing all belong to the live map.
 export function prepareOpeningStreets(map: LiveMap, pose: OpeningCameraPose): void {
   const root = document.documentElement;
-  if (root.dataset.mapPreview !== "on" || root.dataset.mapGround !== "on" ||
-      !sameCameraPose(pose, MAP_OPENING_PREVIEW_CAMERA)) return;
+  if (!pictureUp(root) || root.dataset.mapGround !== "on") return;
+  let image = bootPicture(map);
+  // An adopted map already drew this image at its geographic corners.
+  // A pan changes the viewport, not the source coordinates.
+  const sourcePose = image ? MAP_OPENING_PREVIEW_CAMERA : pose;
+  if (!sameCameraPose(sourcePose, MAP_OPENING_PREVIEW_CAMERA) || Math.abs(pose.zoom - sourcePose.zoom) > 1.01) return;
   const element = document.querySelector<HTMLElement>(".mapOpeningGround");
   if (!element?.getClientRects().length) return;
-  const ground = resolveOpeningGround(snapshot as unknown as MapOpeningSnapshotMeta, pose);
+  const ground = resolveOpeningGround(snapshot as unknown as MapOpeningSnapshotMeta, sourcePose);
   if (!ground) return;
   const theme = root.dataset.theme === "dark" ? "dark" : "light";
-  const image = new Image();
-  image.src = ground[theme];
+  const url = new URL(ground[theme], location.href).href;
+  if (image?.src !== url) {
+    image = new Image();
+    image.src = url;
+  }
   map.once("style.load", () => {
-    if (!image.complete || !image.naturalWidth || root.dataset.mapPreview !== "on" ||
+    if (!image.complete || !image.naturalWidth || !pictureUp(root) ||
         root.dataset.theme !== theme || !element.getClientRects().length) return;
     const container = map.getContainer();
     const clear = () => {
@@ -45,7 +57,7 @@ export function prepareOpeningStreets(map: LiveMap, pose: OpeningCameraPose): vo
     function onZoom() {
       // A first cluster tap zooms one level. Keep its streets until the
       // tiles arrive, but never stretch a city picture to street detail.
-      if (Math.abs(map.getZoom() - pose.zoom) > 1.01) removeOpeningStreets(map);
+      if (Math.abs(map.getZoom() - sourcePose.zoom) > 1.01) removeOpeningStreets(map);
     }
     function onDraw() {
       map.off("render", onDraw);

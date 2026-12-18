@@ -167,7 +167,7 @@ export default async function PintIndexPage({ searchParams }: PageProps) {
             <div className="pintIndexStat"><dt>Average pint</dt><dd>{formatPrice(summary.averageGbp)}</dd></div>
             <div className="pintIndexStat"><dt>Cheapest borough</dt><dd>{formatPrice(summary.cheapestBorough?.averageGbp ?? null)}<small>{summary.cheapestBorough?.name}</small></dd></div>
             <div className="pintIndexStat"><dt>Dearest borough</dt><dd>{formatPrice(summary.dearestBorough?.averageGbp ?? null)}<small>{summary.dearestBorough?.name}</small></dd></div>
-            <div className="pintIndexStat"><dt>Eligible pubs</dt><dd>{summary.pubCount}<small>across {summary.boroughCount} boroughs</small></dd></div>
+            <div className="pintIndexStat"><dt>Pubs in the league</dt><dd>{summary.pubCount}<small>across {summary.boroughCount} boroughs</small></dd></div>
           </dl>
         ) : null}
 
@@ -201,7 +201,7 @@ export default async function PintIndexPage({ searchParams }: PageProps) {
             <h2 id="leagueHeading" className="listingSectionTitle">Borough league table</h2>
             <PintIndexLeagueTable
               rows={rows}
-              caption="London boroughs ranked by average eligible pint price"
+              caption="London boroughs ranked by average pint price"
             />
             <a className="pintIndexDownload" href="/pint-index/data.csv" download>Download current data (CSV)</a>
           </section>
@@ -219,7 +219,7 @@ export default async function PintIndexPage({ searchParams }: PageProps) {
             </p>
             <PintIndexLeagueTable
               rows={dearestFirst(rows)}
-              caption="London boroughs ranked by their dearest eligible pint price"
+              caption="London boroughs ranked by their dearest pint price"
               highlight="dearest"
             />
           </section>
@@ -245,7 +245,8 @@ export default async function PintIndexPage({ searchParams }: PageProps) {
 
         <section className="pintIndexSection" aria-labelledby="methodHeading">
           <h2 id="methodHeading" className="listingSectionTitle">How the rankings work</h2>
-          <p className="listingSectionDek">Each pub belongs to the London borough that contains its location.</p>
+          <p className="listingSectionDek">Each pub counts once in the borough where it stands. We use its latest dated pint price from any source.
+            If several pints share that date and time, we use the cheapest. We leave out estimates.</p>
         </section>
 
         <p className="pintIndexFootnote">

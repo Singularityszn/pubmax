@@ -1,4 +1,5 @@
 import { decemberDayDeals } from "@/lib/decemberDayDeals";
+import { decemberDrinksOffers } from "@/lib/decemberDrinksOffers";
 import { decemberLondonOffers } from "@/lib/decemberLondonOffers";
 import { decemberOffers, holidays } from "@/lib/decemberOffers";
 import { decemberRegionalOffers } from "@/lib/decemberRegionalOffers";
@@ -6,8 +7,8 @@ import { simmonsOffers } from "@/lib/simmonsOffers";
 import type { PubOffer } from "@/lib/operatorOffers";
 import { decemberBranchOffers } from "@/lib/decemberBranchOffers";
 
-// Operator schedules. Never include these amounts in ordinary prices or area estimates.
-const operatorSchedules: PubOffer[] = [
+// Published offers. Never include these amounts in ordinary prices or area estimates.
+const publishedSchedules: PubOffer[] = [
   {
     venueId: "venue-uk-w863500628",
     name: "The Three Compasses",
@@ -337,12 +338,13 @@ const operatorSchedules: PubOffer[] = [
   ...decemberRegionalOffers,
   ...decemberLondonOffers,
   ...decemberDayDeals,
+  ...decemberDrinksOffers,
   ...simmonsOffers,
 ];
 
 // A schedule checked before Christmas with no holiday dates was checked only to 23 December.
 // A regular weekday is not evidence of festive service. Keep any dated hours the pub supplied.
-export const publishedOffers: PubOffer[] = operatorSchedules.map((pub) => {
+export const publishedOffers: PubOffer[] = publishedSchedules.map((pub) => {
   const checked = pub.exceptions || pub.endDate || pub.checkedAt >= "2026-12-24" ? pub : { ...pub, endDate: "2026-12-23" };
   return { ...checked, exceptions: { ...holidays, ...checked.exceptions } };
 });

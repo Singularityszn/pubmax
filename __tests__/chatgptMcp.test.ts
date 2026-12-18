@@ -33,6 +33,8 @@ describe("Night Architect MCP public tools", () => {
     const { tools } = await client.listTools();
     expect(tools.map((tool) => tool.name)).toEqual([
       "pubmaxx_search_venues", "pubmaxx_venue_details", "pubmaxx_plan_evening", "pubmaxx_replace_stop",
+      "find_cheap_pints", "find_cheap_drinks", "pub_prices", "pub_details", "plan_crawl",
+      "crawl_cost", "crawl_routes", "pint_index", "drink_index", "nearby_stations", "search", "fetch",
     ]);
     const result = await client.callTool({ name: "pubmaxx_search_venues", arguments: { query: "Camden" } });
     expect(result.isError).not.toBe(true);
@@ -316,4 +318,67 @@ it.each([
   } });
   expect(result.isError === true).toBe(!accepted);
   if (accepted) expect(result.structuredContent).toMatchObject({ budget: { knownPence: 2400, limitPence: expected, guaranteed: false } });
+});
+
+it("requires a location and keeps price sources out of both MCP representations", async () => {
+  const client = await connect();
+  const name = "pub_prices";
+  expect((await client.callTool({ name, arguments: { name: "Black Cap" } })).isError).toBe(true);
+  const found = await client.callTool({ name, arguments: { name: "Black Cap", area: "Camden Town" } });
+  expect(found.structuredContent).toMatchObject({ pubs: [{ name: expect.stringContaining("Black Cap"), prices: expect.arrayContaining([expect.objectContaining({ priceGbp: 6.5 })]) }] });
+  expect(JSON.stringify(found)).not.toMatch(/blackcapcamden.co.uk|publisher|sourceUrl/);
+  const wrong = await client.callTool({ name, arguments: { name: "Black Cap", area: "Greenwich" } });
+  expect(wrong.structuredContent).toMatchObject({ pubs: [] });
+});
+
+it("rejects partial locations, unaffordable crawls and foreign fetch IDs", async () => {
+  const client = await connect();
+  for (const [name, args] of [
+    ["find_cheap_pints", { lat: 51.5 }],
+    ["find_cheap_drinks", { place: "Soho", lat: 51.5, lng: -0.1, drink: "wine" }],
+    ["plan_crawl", { area: "Soho", stops: 3, budgetGbp: 1 }],
+    ["fetch", { id: "https://example.com/" }],
+  ] as const) {
+    expect((await client.callTool({ name, arguments: args })).isError).toBe(true);
+  }
+  const bill = await client.callTool({ name: "crawl_cost", arguments: { stops: 3, rounds: 2, people: 4, pricePence: 585 } });
+  expect(bill.structuredContent).toMatchObject({ totalPence: 14040, perPersonPence: 3510 });
+});
+
+it("compares pints for Guinness and keeps the drink and price ceiling together", async () => {
+  const client = await connect();
+  const { structuredContent } = await client.callTool({ name: "find_cheap_drinks", arguments: {
+    place: "London Bridge", drink: "Guinness", maxPriceGbp: 8, limit: 3,
+  } });
+  const pubs = (structuredContent as {pubs: unknown}).pubs as Array<{ drink: string; measure: string; priceGbp: number }>;
+  expect(pubs.length).toBeGreaterThan(0);
+  for (const pub of pubs) {
+    expect(pub.drink).toMatch(/guinness/i);
+    expect(pub.measure ?? "").not.toMatch(/half|1\/2|bottle/i);
+    expect(pub.priceGbp).toBeLessThanOrEqual(8);
+  }
+});
+
+it("uses the national catalogue, refuses invented prices and returns a UK crawl in budget", async () => {
+  const client = await connect();
+  const result = await client.callTool({ name: "find_cheap_pints", arguments: { place: "York" } });
+  expect((result.structuredContent as {pubs: unknown}).pubs).toEqual(expect.arrayContaining([expect.objectContaining({
+    url: expect.stringMatching(/^https:\/\/pubmaxxing.com\/pubs\/venue-uk-/),
+  })]));
+  const empty = await client.callTool({ name: "find_cheap_pints", arguments: { lat: 57, lng: -4, maxPriceGbp: 0.01 } });
+  expect(empty.structuredContent).toMatchObject({ pubs: [], message: expect.stringContaining("No matching") });
+  const crawl = await client.callTool({ name: "plan_crawl", arguments: { area: "Manchester", stops: 3, budgetGbp: 40 } });
+  expect((crawl.structuredContent as {stops: unknown}).stops).toHaveLength(3);
+  expect((crawl.structuredContent as {totalPence: number}).totalPence).toBeLessThanOrEqual(4000);
+});
+
+it("keeps coffee and large packs behind the menu checks and recognises cider pints", async () => {
+  const client = await connect();
+  const menu = await client.callTool({ name: "pub_prices", arguments: { name: "Black Cap", area: "Camden Town" } });
+  expect(menu.isError).not.toBe(true);
+  expect(JSON.stringify(menu)).not.toMatch(/Limoncello Luxardo|Tanqueray Alcohol Free 70cl/i);
+  const cider = await client.callTool({ name: "find_cheap_drinks", arguments: { drink: "cider", place: "Soho", serving: "pint", limit: 10 } });
+  expect(cider.structuredContent).toMatchObject({ pubs: expect.arrayContaining([
+    expect.objectContaining({drink: expect.stringMatching(/magners cider/i), measure: expect.stringMatching(/^pint$/i)}),
+  ]) });
 });

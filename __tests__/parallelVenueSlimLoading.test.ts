@@ -16,6 +16,10 @@ const discoveredCities = readdirSync("data/cities").filter((city) => existsSync(
 // Discovery supplies identity only. The separate UK price bundle can later supply a pint.
 const prices = bundleRowsByVenue(parseUkPriceBundleRows(JSON.parse(readFileSync("public/data/uk_prices/rows.json", "utf8"))));
 
+// The reviewed duplicate: the Plough discovery whose old id names the priced OSM pub.
+const PLOUGH = { discovery: "venue-bhm-lt0ydp", owner: "venue-bhm-m922xj" };
+const cityAliases: Record<string, string> = JSON.parse(readFileSync("public/data/cities/venue_id_aliases.json", "utf8")).aliases;
+
 describe("Parallel venues in runtime city packs", () => {
   it("ships a discovery pack for exactly the cities the run reports accepted venues in", () => {
     const summary = JSON.parse(readFileSync("data/parallel-discovery/summary.json", "utf8"));
@@ -42,6 +46,16 @@ describe("Parallel venues in runtime city packs", () => {
       const match = loaded.rows.find((row) => row.id === venue.id);
       if (city === "birmingham" && isBirminghamMembersClub(venue)) {
         expect(match).toBeUndefined();
+      } else if (city === "birmingham" && venue.id === PLOUGH.discovery) {
+        expect(match).toBeUndefined();
+        expect(cityAliases[venue.id]).toBe(PLOUGH.owner);
+        const owner = loaded.rows.find((row) => row.id === PLOUGH.owner);
+        const pint = bundlePricesForCategory(prices.get(PLOUGH.owner) ?? [], "beer").listed;
+        expect(pint).toBeTruthy();
+        expect(owner).toMatchObject({
+          name: "The Plough Harborne", cheapestPrice: pint?.priceGbp, cheapestPint: pint?.drinkLabel, measure: "pint",
+          priceSource: pint?.publisher, priceObservedAt: pint?.observedAt.slice(0, 10),
+        });
       } else {
         expect(venue).not.toHaveProperty("cheapestPrice");
         expect(match).toMatchObject({ name: venue.name, kind: venue.kind });
@@ -56,6 +70,16 @@ describe("Parallel venues in runtime city packs", () => {
         }
       }
     }
+  });
+
+  it("keeps the reviewed Plough discovery in its artifact and routes its id to the OSM pub", () => {
+    const discoveries = JSON.parse(readFileSync("data/cities/birmingham/parallel_venues.json", "utf8"));
+    expect(discoveries.venues.map((venue: { id: string }) => venue.id)).toContain(PLOUGH.discovery);
+    const pack = JSON.parse(readFileSync("public/data/cities/birmingham/venues_slim.core.json", "utf8"));
+    const ids = pack.rows.map((row: { id: string }) => row.id);
+    expect(ids).not.toContain(PLOUGH.discovery);
+    expect(ids).toContain(PLOUGH.owner);
+    expect(cityAliases[PLOUGH.discovery]).toBe(PLOUGH.owner);
   });
 
   it.each([

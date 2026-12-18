@@ -42,10 +42,7 @@ export type VenueMissionRows = {
   /** Current categories this contributor already observed, including hidden rows. */
   actorCoveredCategories?: readonly DrinkCategory[];
   /**
-   * True when the public Pint Index cannot DATE this pub: no Pint Drop here
-   * holds a live confirmation. It changes the ORDER and never the reason, so no
-   * reading surface has to learn a new word, and the count of undated pubs is
-   * not something a client is told.
+   * True when this pub lacks a confirmed Pint Drop. Used only to break ties.
    */
   undated?: boolean;
 };
@@ -158,10 +155,7 @@ function candidateForVenue(
  *
  * The REASON still decides, exactly as before: a provisional price one report
  * away from trust beats a stale one, which beats a pub with nothing logged.
- * Within a reason, a pub the public Pint Index cannot DATE comes first, because
- * that is the pub where one more price turns a figure nobody can cite into one
- * anybody can. It is a tie-break and never a promotion: an undated pub with
- * nothing logged still ranks behind a dated pub whose price is one check away.
+ * Within a reason, a pub without a confirmed Pint Drop comes first.
  */
 export function rankPriceEvidenceMission(
   venues: readonly VenueMissionRows[],

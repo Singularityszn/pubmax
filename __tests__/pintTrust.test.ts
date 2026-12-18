@@ -20,7 +20,7 @@ import type { VenueSignal } from "@/lib/venueSignal";
 import type { CommunityPricesState } from "@/components/map/useCommunityPrices";
 import { firstDropNudgeCopy } from "@/lib/firstDropNudge";
 import { drinkLensEmptyVenueNote, drinkLensUnknownRowLabel } from "@/lib/mapExperienceLens";
-import { buildPintIndexSnapshotFromConfirmations } from "@/lib/pintIndexFromConfirmations";
+import { buildPintIndexSnapshot } from "@/lib/pintIndexBuilder";
 import {
   PINT_TRUST_PIN_PAINT,
   PINT_TRUST_STATES,
@@ -567,9 +567,9 @@ describe("the phone peek chip", () => {
   });
 });
 
-describe("the Pint Index cites the same confirmations this module calls confirmed", () => {
+describe("the Pint Index includes prices at every trust level", () => {
   function snapshotFor(drops: SummaryDrop[]) {
-    return buildPintIndexSnapshotFromConfirmations({
+    return buildPintIndexSnapshot({
       drops: drops.map((row, index) => ({
         id: `drop-${index + 1}`,
         venueId: VENUE_ID,
@@ -585,7 +585,7 @@ describe("the Pint Index cites the same confirmations this module calls confirme
       publisher: "PUBMAXX",
       dropUrl: (id: string) => `https://pubmaxxing.com/drops/${id}`,
       licence: null,
-    } as unknown as Parameters<typeof buildPintIndexSnapshotFromConfirmations>[0]);
+    } as unknown as Parameters<typeof buildPintIndexSnapshot>[0]);
   }
 
   it("a confirmation is cited however old it is", () => {
@@ -595,8 +595,8 @@ describe("the Pint Index cites the same confirmations this module calls confirme
     }
   });
 
-  it("an unchecked price alone is never cited; once a second drinker's confirmation is minted, it is", () => {
-    expect(snapshotFor([uncheckedDrop()]).published).toBe(0);
+  it("counts an unchecked price with or without confirmation", () => {
+    expect(snapshotFor([uncheckedDrop()]).published).toBe(1);
     const confirmed = confirmedPair(3).map((row) => ({ ...row, priceEvidence: "unchecked" as const }));
     expect(snapshotFor(confirmed).published).toBeGreaterThan(0);
   });

@@ -180,7 +180,7 @@ real neglect.
 - **night_signals** (540h, human-gated publish, no machine schedule): the
   budget is already correctly null and documented as episodic. No change is
   required. An optional neglect ceiling is included below for completeness.
-- **pint_index_snapshot** (540h, event-sourced from confirmed observations):
+- **pint_index_snapshot** (540h, dated to the latest saved pint):
   correctly user-cadence. An optional light-touch ceiling is included below.
 - **late_food_evidence** (264h, hand-curated per Night Area): needs a
   neglect ceiling.

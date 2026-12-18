@@ -18,11 +18,8 @@
 //
 // THE LONDON REGION ROWS ARE MODELLED FROM A SCRAPE, AND SAY SO. The bundled
 // London dataset carries its own per-borough average in
-// `estimated_average_price_text`. That figure is competitor-derived and is
-// quarantined from the citable Pint Index, and it stays quarantined: it feeds
-// an ESTIMATE, which `standingCarriesAuthority` already bars from every
-// authority lane. Its provenance is written into the row so a reader can weigh
-// it rather than having to trust it.
+// `estimated_average_price_text`. The Index counts individual pub prices.
+// This aggregate supplies estimates only.
 //
 // A REGION WITH NO SAMPLE GETS NO ROW. Outside London no permitted chain menu
 // has been read yet, so most of the country has no regional baseline and those
@@ -224,7 +221,7 @@ function buildLondonRegions(report) {
       medianGbp: median(bucket.prices),
       sampleSize: bucket.prices.length,
       provenance:
-        "Borough averages published by the bundled London pint dataset. Competitor-derived, quarantined from the Pint Index, and used here only to model an estimate.",
+        "Borough averages published by the bundled London pint dataset. This aggregate supplies estimates only.",
     });
   }
   return regions.sort((a, b) => a.code.localeCompare(b.code));

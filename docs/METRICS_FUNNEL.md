@@ -482,7 +482,7 @@ A server-minted `PintDropConfirmation` stays out of the rail. It is written by
 `lib/pintDropConfirm.server.ts` for a second reporter or a moderator, and
 neither has a consenting browser we may speak for, so it may not become a
 PostHog event under ADR 0009. The durable count stays in `GET /api/freshness`
-(`communityPrices.corroboratedCategories`) and the Pint Index snapshot.
+(`communityPrices.corroboratedCategories`). The Pint Index counts dated pints from every source.
 
 ## Wave 0.5 loop metrics
 

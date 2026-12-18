@@ -192,7 +192,7 @@ test.describe("completed public discovery documents without JavaScript", () => {
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://pubmaxxing.com/crawls");
   });
 
-  test("Pint Index is indexable and serves its empty public state without the retired June edition", async ({ page }) => {
+  test("Pint Index is indexable and publishes the borough league without the retired June edition", async ({ page }) => {
     const response = await page.goto("/pint-index");
     expect(response?.status()).toBe(200);
     await expect(page).toHaveTitle("London pint prices by borough and fare zone | PUBMAXX");
@@ -201,7 +201,8 @@ test.describe("completed public discovery documents without JavaScript", () => {
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "index, follow");
     await expect(page.locator('link[rel="canonical"]')).toHaveCount(1);
     await expect(page.locator('a[href="/pint-index/2026-06"]')).toHaveCount(0);
-    await expect(page.locator('a[href="/pint-index/data.csv"]')).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: "Borough league table" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Download the CSV" })).toHaveAttribute("href", "/pint-index/data.csv");
   });
 
   test("Tonight renders curated Vibes for visitors and stays out of search", async ({ page, request }) => {

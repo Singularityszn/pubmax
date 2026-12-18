@@ -35,11 +35,16 @@ describe("public MCP HTTP boundary", () => {
     expect(init.status).toBe(200);
     expect(init.headers.get("mcp-session-id")).toBeNull();
     expect(init.headers.get("cache-control")).toBe("no-store");
-    expect(await init.json()).toMatchObject({ result: { serverInfo: { name: "pubmaxx-night-architect" } } });
+    expect(await init.json()).toMatchObject({ result: { serverInfo: { name: "pubmaxx-night-architect", title: "PUBMAXX" } } });
     const response = await POST(request({ jsonrpc: "2.0", id: 2, method: "tools/list", params: {} }));
     expect(response.status).toBe(200);
     const body = await response.json();
-    expect(body.result.tools).toHaveLength(4);
+    expect(body.result.tools).toHaveLength(16);
+    for (const tool of body.result.tools) {
+      expect(tool.title).toBeTruthy();
+      expect(tool.annotations.title).toBe(tool.title);
+      expect(tool.annotations).toMatchObject({ readOnlyHint: true, destructiveHint: false });
+    }
   });
   it("refuses foreign origins, malformed JSON, excessive bodies and unsupported methods", async () => {
     expect((await POST(request({}, { origin: "https://attacker.example" }))).status).toBe(403);
@@ -65,5 +70,13 @@ it("searches a real district and returns only public sourced venue fields", asyn
     expect(JSON.stringify(body.result)).not.toMatch(/publisher|pint-prices\.com|cheapestpint\.uk/);
     expect(pub.latitude).toBeGreaterThan(51);
     for (const price of pub.prices) expect(price).toMatchObject({ observedAt: expect.toBeOneOf([null, expect.any(String)]), status: expect.toBeOneOf(["recorded", "estimate"]) });
+  }
+});
+
+it.each(["https://claude.ai", "https://chatgpt.com"])("allows anonymous MCP reads from %s", async origin => {
+  const input = request({ jsonrpc: "2.0", id: 4, method: "tools/list" }, { origin });
+  for (const response of [await OPTIONS(input), await POST(input)]) {
+    expect(response.headers.get("Access-Control-Allow-Origin")).toBe(origin);
+    expect(response.headers.has("Access-Control-Allow-Credentials")).toBe(false);
   }
 });

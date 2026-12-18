@@ -1,7 +1,84 @@
 import { holidays } from "@/lib/decemberOffers";
 import type { PubOffer } from "@/lib/operatorOffers";
 
+export const belushisStudentPints = {
+  title: "£4 student pints",
+  terms: "Sign up with a student email and use your code during opening hours.",
+  source: "https://belushis.com/loyalty/student-deals/",
+  days: [0, 1, 2, 3, 4, 5, 6],
+};
+
+export const belushisHappyHour = {
+  title: "Any pint for £5",
+  terms: "Ask which bottles, cocktails and single spirits with a mixer also qualify.",
+  days: [1, 2, 3, 4, 5], start: "16:00", end: "19:00",
+};
+
+const scottishHolidays = { ...holidays, "2027-01-02": [], "2027-01-04": [] };
+
+const bucksCocktails = {
+  checkedAt: "2026-12-18T12:37:30.764Z",
+  source: "https://bucksbar.co.uk/cocktails.html",
+  title: "40% off all cocktails",
+  terms: "Monday to Wednesday. Check serving times with the bar.",
+  windows: [],
+  dayDeals: [{ days: [1, 2, 3] }],
+  exceptions: scottishHolidays,
+};
+
 export const decemberBranchOffers: PubOffer[] = [
+  {
+    venueId: "venue-uk-n1951646416",
+    name: "Buck's Bar Grindlay Street",
+    area: "Edinburgh", town: "Edinburgh",
+    address: "32–34 Grindlay Street, Edinburgh EH3 9AP",
+    lat: 55.9467103, lng: -3.2047503,
+    ...bucksCocktails,
+  },
+  {
+    venueId: "venue-uk-n2100296096",
+    name: "Buck's Bar Hanover Street",
+    area: "Edinburgh", town: "Edinburgh",
+    address: "90 Hanover Street, Edinburgh EH2 1EL",
+    lat: 55.9541197, lng: -3.1979101,
+    ...bucksCocktails,
+  },
+  {
+    venueId: "venue-glw-1o3ep8v",
+    name: "Buck's Bar Trongate",
+    area: "Glasgow", town: "Glasgow",
+    address: "96 Trongate, Glasgow G1 5EP",
+    lat: 55.8571988, lng: -4.2459398,
+    ...bucksCocktails,
+  },
+  {
+    venueId: "venue-uk-n1671959352",
+    name: "Belushi's Newquay",
+    area: "Newquay", town: "Newquay",
+    address: "35 Fore Street, Newquay TR7 1HD",
+    lat: 50.4153089, lng: -5.0863308,
+    checkedAt: "2026-12-18T12:37:55.397Z",
+    source: "https://belushis.com/newquay/happy-hour/",
+    title: belushisHappyHour.title,
+    terms: belushisHappyHour.terms,
+    windows: [belushisHappyHour],
+    dayDeals: [belushisStudentPints],
+    exceptions: holidays,
+  },
+  {
+    venueId: "venue-uk-n2136096059",
+    name: "Belushi's Edinburgh",
+    area: "Edinburgh", town: "Edinburgh",
+    address: "32–34 Market Street, Edinburgh EH1 1DF",
+    lat: 55.9511646, lng: -3.1902701,
+    checkedAt: "2026-12-18T12:37:55.397Z",
+    source: belushisStudentPints.source,
+    title: belushisStudentPints.title,
+    terms: belushisStudentPints.terms,
+    windows: [],
+    dayDeals: [belushisStudentPints],
+    exceptions: scottishHolidays,
+  },
   {
     venueId: "venue-uk-w428817487",
     name: "Pack Horse Inn",
