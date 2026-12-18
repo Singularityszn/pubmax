@@ -380,7 +380,7 @@ describe("map key inventory", () => {
     // cheapest listed price, in that price's own band colour, with the venue
     // count under it. The key says what the map paints and nothing else.
     expect(legend.cluster?.note).toBe(
-      "A cluster is a plain disc. When a pub in it lists a pint price, it reads from the cheapest one, in that price's own band colour, with how many venues it holds underneath. Otherwise it shows the venue count.",
+      "A cluster is a plain disc. When a pub in it lists a pint price, it shows the cheapest one, in that price's own band colour, with how many venues it holds underneath. Otherwise it shows the venue count.",
     );
     expect(legend.cluster?.samplePriced).toBe(true);
     // No ring reading survives: a ring that carried a band could contradict the figure.

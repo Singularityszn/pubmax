@@ -74,11 +74,8 @@ describe("a cluster's figure wears its own band", () => {
       { clusterPrice: 7.9, bucket: 2 },
       { bucket: 3 },
     ]);
-    expect(sections.map((section) => section.text).join("")).toBe("from\n£2.49");
+    expect(sections.map((section) => section.text).join("")).toBe("£2.49");
     expect(figureSection(sections).textColor?.toString()).toBe(colour(BAND_INK[0]));
-    // "from" is ink, and smaller than the figure.
-    expect(sections[0]!.textColor?.toString()).toBe(colour(INK));
-    expect(sections[0]!.scale).toBeLessThan(1);
   });
 
   it.each([
@@ -142,30 +139,29 @@ describe("the desktop disc says the same thing", () => {
     expect(markup).toContain('stroke="#dddddd"');
   });
 
-  it("reads from £x · n pubs, with the count under the disc", () => {
+  it("prints the price alone, with the bare count under the disc", () => {
     const markup = svg("£2.49");
-    expect(markup).toContain('aria-label="from £2.49 · 4 pubs"');
-    expect(markup).toContain('data-role="from">from<');
-    expect(markup).toContain('data-role="count">4 pubs<');
+    expect(markup).toContain('aria-label="4 pubs, cheapest £2.49"');
+    expect(markup).not.toContain(">from<");
+    expect(markup).toContain('data-role="count">4<');
   });
 
   it("prints the count in ink, with nothing under it, where no pub says a price", () => {
     const markup = svg(null);
     expect(markup).toContain('aria-label="4 pubs"');
-    expect(markup).not.toContain('data-role="from"');
     expect(markup).not.toContain('data-role="count"');
     expect(markup).not.toContain(BAND_INK[0]);
   });
 
   it("words the label the one way", () => {
-    expect(clusterLabelText("£4.85", 12)).toBe("from £4.85 · 12 pubs");
+    expect(clusterLabelText("£4.85", 12)).toBe("12 pubs, cheapest £4.85");
     expect(clusterLabelText(null, 1500)).toBe("1.5k pubs");
   });
 });
 
 describe("a desktop disc's count gives way, as the GL caption does", () => {
   const R = 22;
-  it("hangs n pubs under a disc with room below it", () => {
+  it("hangs the count under a disc with room below it", () => {
     const shown = placeClusterCaptions([{ id: 1, x: 100, y: 100, total: 12, priced: true }], R);
     expect([...shown]).toEqual([1]);
   });
@@ -189,8 +185,8 @@ describe("a desktop disc's count gives way, as the GL caption does", () => {
   it("drops the later of two captions that would collide", () => {
     const shown = placeClusterCaptions(
       [
-        { id: 1, x: 100, y: 100, total: 12, priced: true },
-        { id: 2, x: 146, y: 100, total: 30, priced: true },
+        { id: 1, x: 100, y: 100, total: 1200, priced: true },
+        { id: 2, x: 126, y: 100, total: 3400, priced: true },
       ],
       R,
     );
@@ -211,6 +207,6 @@ describe("a desktop disc's count gives way, as the GL caption does", () => {
     });
     expect(markup).not.toContain('data-role="count"');
     // The spoken label still says the count.
-    expect(markup).toContain('aria-label="from £4.10 · 3 pubs"');
+    expect(markup).toContain('aria-label="3 pubs, cheapest £4.10"');
   });
 });

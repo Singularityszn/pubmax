@@ -21,8 +21,8 @@ import { CLUSTER_FILTER } from "./buildScene";
 import type { useMapCamera } from "./useMapCamera";
 
 // M5 — DOM cluster discs for the desktop. Once segmented by price band, now
-// (owner decision 16 Oct 2026) a NEUTRAL disc: "from" over the cheapest figure
-// in that figure's own band ink and "n pubs" under it, the design the GL
+// (owner decision 16 Oct 2026) a NEUTRAL disc: the cheapest figure in that
+// figure's own band ink and the bare count under it, the design the GL
 // `clusters` / `cluster-count` / `cluster-count-badge` layers draw too.
 // `clusterProperties` (wired in buildPubs, buildScene.ts) accumulate the counts
 // and `minPrice` / `minPriceKey` directly on the supercluster tree, so no extra
