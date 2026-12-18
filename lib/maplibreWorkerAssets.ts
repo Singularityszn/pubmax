@@ -8,8 +8,8 @@
 // build, and components/map/canvas/mapWorkers.ts tells MapLibre to spawn the worker from here. The
 // version in the path makes the URL immutable (next.config.mjs).
 //
-// The document never names the worker. On a map route the pool starts when the
-// canvas module runs (`startMapWorkersOnMapRoute`), elsewhere at the first map.
+// The /map document preloads this URL. The pool still starts when the canvas
+// module runs (`startMapWorkersOnMapRoute`), and elsewhere at the first map.
 
 /** The worker module MapLibre is told to spawn. */
 export const MAPLIBRE_WORKER_URL =

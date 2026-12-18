@@ -1,7 +1,12 @@
-import { markPubmaxTiming, PINS_VISIBLE_EVENT, PRICED_PIN_PAINTED_EVENT } from "@/lib/performanceMarks";
+import { MAP_PIN_REVEAL_EVENT } from "@/lib/mapPinRevealEvent";
+import { BASEMAP_DRAWN_EVENT, markPubmaxTiming, PINS_VISIBLE_EVENT, PRICED_PIN_PAINTED_EVENT } from "@/lib/performanceMarks";
 
 type PriceProbeWindow = Window & { __pubmaxPaintedMapTapPoints?: { priced?: () => unknown[] } };
-const SAMPLE_INTERVAL_MS = 500;
+
+// Frames to keep checking after the cover is gone. The pin entrance can hold
+// opacity at 0 for a few frames, and nothing else announces that it finished.
+const FRAME_FOLLOW = 30;
+const WAKE_EVENTS = [PINS_VISIBLE_EVENT, MAP_PIN_REVEAL_EVENT, BASEMAP_DRAWN_EVENT];
 
 function isVisible(element: HTMLElement): boolean {
   if (typeof element.checkVisibility === "function") return element.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true });
@@ -24,51 +29,71 @@ function visiblePricedDonut(): boolean {
   });
 }
 
-function visiblePrice(): boolean {
+function canvasReady(): HTMLCanvasElement | null {
   const canvas = document.querySelector<HTMLCanvasElement>(".maplibregl-canvas");
   if (document.visibilityState !== "visible" || document.querySelector(".mapLoading") ||
       document.documentElement.dataset.mapPreview === "on" ||
-      !canvas || !isVisible(canvas)) return false;
+      !canvas || !isVisible(canvas)) return null;
+  return canvas;
+}
+
+function visiblePrice(): boolean {
+  if (!canvasReady()) return false;
   return visiblePricedDonut() || Boolean((window as PriceProbeWindow).__pubmaxPaintedMapTapPoints?.priced?.().length);
 }
 
-/** Sample the existing map probe at most twice a second, until this visit ends. */
+/** Mark the first frame a priced pin is actually visible. Wake on the reveal, not a timer. */
 export function watchPaintedPrice(timeoutMs: number, mountMs: number): () => void {
-  let timer: number | undefined;
   let frame: number | undefined;
+  let follow = 0;
   let stopped = false;
   const deadline = performance.now() + timeoutMs;
   const stop = () => {
     stopped = true;
-    window.clearTimeout(timer);
     if (frame !== undefined) window.cancelAnimationFrame(frame);
-    window.removeEventListener(PINS_VISIBLE_EVENT, start);
+    for (const name of WAKE_EVENTS) window.removeEventListener(name, schedule);
+    observer?.disconnect();
   };
-  const check = () => {
+  const confirm = () => {
+    frame = undefined;
     if (stopped || performance.now() > deadline) return;
     try {
       if (visiblePrice()) {
-        frame = window.requestAnimationFrame(() => {
-          frame = undefined;
-          try {
-            if (!stopped && performance.now() <= deadline && visiblePrice()) {
-              stop();
-              markPubmaxTiming(PRICED_PIN_PAINTED_EVENT);
-              return;
-            }
-          } catch { /* The map can be replaced between samples. */ }
-          if (!stopped) timer = window.setTimeout(check, SAMPLE_INTERVAL_MS);
-        });
+        stop();
+        markPubmaxTiming(PRICED_PIN_PAINTED_EVENT);
         return;
       }
     } catch { /* The map can be replaced between samples. */ }
-    timer = window.setTimeout(check, SAMPLE_INTERVAL_MS);
+    followUp();
   };
-  function start() {
-    window.removeEventListener(PINS_VISIBLE_EVENT, start);
-    check();
+  const check = () => {
+    frame = undefined;
+    if (stopped || performance.now() > deadline) return;
+    try {
+      if (visiblePrice()) {
+        frame = window.requestAnimationFrame(confirm);
+        return;
+      }
+    } catch { /* The map can be replaced between samples. */ }
+    followUp();
+  };
+  function followUp() {
+    if (follow <= 0 || !canvasReady()) return;
+    follow -= 1;
+    frame = window.requestAnimationFrame(check);
   }
-  if (performance.getEntriesByName(PINS_VISIBLE_EVENT).some((entry) => entry.startTime >= mountMs)) start();
-  else window.addEventListener(PINS_VISIBLE_EVENT, start, { once: true });
+  function schedule() {
+    if (stopped) return;
+    follow = FRAME_FOLLOW;
+    if (frame !== undefined) return;
+    frame = window.requestAnimationFrame(check);
+  }
+  const observer = typeof MutationObserver === "function"
+    ? new MutationObserver(schedule)
+    : null;
+  observer?.observe(document.documentElement, { attributes: true, attributeFilter: ["data-map-preview"] });
+  if (document.body) observer?.observe(document.body, { childList: true, subtree: true });
+  for (const name of WAKE_EVENTS) window.addEventListener(name, schedule);
+  if (performance.getEntriesByName(PINS_VISIBLE_EVENT).some((entry) => entry.startTime >= mountMs)) schedule();
   return stop;
 }

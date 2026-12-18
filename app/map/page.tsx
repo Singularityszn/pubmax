@@ -11,6 +11,8 @@ import { londonMapMetadata } from "@/lib/londonMapMetadata";
 import { warmPathsForMapHref } from "@/lib/mapWarmup";
 import { loadMapOpeningLayers } from "@/lib/mapOpeningPreview.server";
 import { mapPricesReadLineFor } from "@/lib/mapPricesReadLine.server";
+import { mapEngineScriptHrefs } from "@/lib/mapEnginePreload.server";
+import { MAPLIBRE_WORKER_URL } from "@/lib/maplibreWorkerAssets";
 import { loadMapBoroughBounds, loadZonePintIndex } from "@/lib/zonePintIndex.server";
 
 // /map stays London for back-compat bookmarks. Other cities live at /map/[city].
@@ -50,8 +52,13 @@ export default async function MapPage() {
   const summary = mapPricesReadLineFor("london", zonePintIndex);
   const openingLayers = await loadMapOpeningLayers();
   const fairPintArea = nearestNightAreaForViewport("london", getCity("london").mapView.center)?.name;
+  const engineScripts = mapEngineScriptHrefs();
   return (
     <>
+      {engineScripts.map((href) => (
+        <link key={href} rel="preload" as="script" href={href} fetchPriority="low" />
+      ))}
+      <link rel="preload" as="script" href={MAPLIBRE_WORKER_URL} crossOrigin="anonymous" fetchPriority="low" />
       {openingVenueAssets.map((href) => (
         <link
           key={href}
