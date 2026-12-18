@@ -2,7 +2,8 @@ import GuidePubClicks from "@/app/borough/GuidePubClicks";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
-import { areaPintDescription } from "@/components/drinks/AreaPintAnswer";
+import { areaPintDescription, areaPintFaq } from "@/components/drinks/AreaPintAnswer";
+import { checkedTitle } from "@/lib/answerFirst";
 import DrinkBrandAreaLandingContent from "@/components/drinks/DrinkBrandAreaLandingContent";
 import SiteNav from "@/components/nav/SiteNav";
 import JsonLd from "@/components/seo/JsonLd";
@@ -49,7 +50,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     };
   }
 
-  const title = `Cheapest ${landing.brandLabel} pints in ${landing.areaName}`;
+  const title = checkedTitle(`Cheapest ${landing.brandLabel} pints in ${landing.areaName}`, landing.rows.map((row) => row.observedAt));
   const description = areaPintDescription(landing);
   const canonical = drinkBrandAreaLandingRoute(landing);
 
@@ -83,7 +84,7 @@ export default async function DrinkBrandAreaLandingPage({
   return (
     <main id="main" className="drinkBrandAreaLanding listingShell" data-pub-guide="">
       <GuidePubClicks />
-      <JsonLd data={drinkBrandAreaLandingJsonLd(landing)} />
+      <JsonLd data={drinkBrandAreaLandingJsonLd(landing, areaPintFaq(landing))} />
       <SiteNav />
       <DrinkBrandAreaLandingContent
         landing={landing}

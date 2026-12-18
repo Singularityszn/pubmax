@@ -19,6 +19,7 @@ import {
   type PricedLandingRow,
 } from "@/lib/pricedLanding";
 import { isPublicRankablePub } from "@/lib/venueKindFilters";
+import { median } from "@/lib/zones";
 import type { Venue, VenuePrice } from "@/lib/venues";
 
 export type AreaLanding = {
@@ -28,6 +29,8 @@ export type AreaLanding = {
   /** The oldest read among the rows the page prints; null when any of them records none. */
   collectedAt: string | null;
   totalPricedVenues: number;
+  /** The median cheapest pint across every priced pub in the area, not only the printed rows. */
+  medianGbp: number | null;
   rows: [PricedLandingRow, ...PricedLandingRow[]];
 };
 
@@ -53,6 +56,8 @@ export function areaCandidateForVenue(venue: Venue): PricedLandingCandidate | nu
     priceGbp: row.price_gbp,
     publisher: namedLegacyPintPriceSource(row),
     observedAt: legacyPintPriceObservedAt(row),
+    latitude: venue.latitude,
+    longitude: venue.longitude,
   };
 }
 
@@ -70,6 +75,7 @@ function landingFor(area: NightArea, venues: readonly Venue[]): AreaLanding | nu
     transportAnchors: area.transportAnchors,
     collectedAt: oldestPintRead(published.rows.map((row) => row.observedAt)),
     totalPricedVenues: published.totalPricedVenues,
+    medianGbp: median(published.ranked.map((row) => row.priceGbp)),
     rows: published.rows,
   };
 }

@@ -67,11 +67,15 @@ export default function AreaNewsRail({ area }: { area: string | null }) {
 
   if (!area || loadedArea !== area || status === "loading") return null;
 
-  if (status === "unavailable" || status === "stale") {
+  // An overdue feed shows nothing: a notice that our own news is old tells a
+  // reader nothing about the pubs.
+  if (status === "stale") return null;
+
+  if (status === "unavailable") {
     return (
       <section className="areaNewsRail" aria-label="New round here">
         <h2 className="areaNewsRailTitle">New round here</h2>
-        <p className="areaNewsRailEmpty">{status === "stale" ? "Area updates are out of date." : "Area updates are unavailable right now."}</p>
+        <p className="areaNewsRailEmpty">Area updates are unavailable right now.</p>
       </section>
     );
   }

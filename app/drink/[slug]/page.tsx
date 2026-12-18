@@ -3,7 +3,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import DrinkBrandLandingContent from "@/components/drinks/DrinkBrandLandingContent";
+import DrinkBrandLandingContent, { drinkBrandAnswer, drinkBrandFaq } from "@/components/drinks/DrinkBrandLandingContent";
+import { checkedTitle } from "@/lib/answerFirst";
 import RegionalDrinkPrices from "@/components/drinks/RegionalDrinkPrices";
 import { loadRegionalPubPints } from "@/lib/regionalPubPints.server";
 import SiteNav from "@/components/nav/SiteNav";
@@ -18,7 +19,6 @@ import { loadMapSelectableVenueIds } from "@/lib/mapEagerVenueIndex.server";
 import {
   pricedLandingBrandAreaLinks,
 } from "@/lib/pricedLanding";
-import { formatPrice } from "@/lib/venues";
 
 import "@/components/drinks/drinkBrandDirectory.css";
 
@@ -52,9 +52,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     };
   }
 
-  const title = `Cheapest ${landing.brandLabel} pints in London`;
-  const firstRow = landing.rows[0];
-  const description = `${landing.totalPricedVenues} London pubs with listed ${landing.brandLabel} pints from ${formatPrice(firstRow.priceGbp)}.`;
+  const title = checkedTitle(`Cheapest ${landing.brandLabel} pints in London`, landing.rows.map((row) => row.observedAt));
+  const description = `${drinkBrandAnswer(landing).text} ${landing.totalPricedVenues} London pubs list a ${landing.brandLabel} pint.`;
   const canonical = `/drink/${encodeURIComponent(landing.slug)}`;
 
   return {
@@ -89,7 +88,7 @@ export default async function DrinkBrandLandingPage({ params }: PageProps) {
   return (
     <main id="main" className="drinkBrandLanding" data-pub-guide="">
       <GuidePubClicks />
-      <JsonLd data={drinkBrandLandingJsonLd(landing)} />
+      <JsonLd data={drinkBrandLandingJsonLd(landing, drinkBrandFaq(landing))} />
       <SiteNav />
       <DrinkBrandLandingContent
         landing={landing}
