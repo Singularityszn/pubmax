@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { PubHappyHour } from "@/components/offers/OfferWindow";
 import { Button } from "@/components/ui/button";
 import { useDealPrices, type DealPriceRead } from "@/components/map/useDealPrices";
 import { drinkMeasureName } from "@/lib/drinkMeasure";
@@ -24,7 +25,14 @@ export default function VenueDealPrices({ venueId, ...lens }: { venueId: string 
   return <VenueDealPricesView result={result} {...lens} />;
 }
 
-export function VenueDealPricesView({ result: { deals, status }, experienceLens, drinkLensCategory }: { result: DealPriceRead } & DealPriceLens) {
+export function VenueDealPricesView({ result, ...lens }: { result: DealPriceRead } & DealPriceLens) {
+  return <>
+    {lens.experienceLens === "all" && !lens.drinkLensCategory ? <PubHappyHour venueId={result.venueId} /> : null}
+    <CommunityDeals result={result} {...lens} />
+  </>;
+}
+
+function CommunityDeals({ result: { deals, status }, experienceLens, drinkLensCategory }: { result: DealPriceRead } & DealPriceLens) {
   const [report, setReport] = useState<{ id: string; state: "sending" | "sent" | "failed" } | null>(null);
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
