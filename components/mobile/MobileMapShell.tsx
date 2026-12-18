@@ -21,6 +21,7 @@ import { MobileWildNightPreviewGate } from "@/components/wild/WildNightPreviewGa
 import { useWildMode } from "@/lib/useWildMode";
 
 import { lazyPanel, MAP_CONTROLS_CHUNK_RELOAD_KEY, SEARCH_CHUNK_RELOAD_KEY } from "@/components/map/lazyPanel";
+import { useLogIntentFallbackReady } from "@/components/map/pubmap/intentPanels";
 import type { MapSearchSuggestProps } from "@/components/map/MapSearchSuggest";
 
 const MapSearchSuggest = lazyPanel(
@@ -58,6 +59,11 @@ function contextualSheetKind(
   return CONTEXTUAL_SHEETS.includes(overlay as MapSheetKind)
     ? (overlay as MapSheetKind)
     : null;
+}
+
+/** The log picker's sheet waits for the picker's code, so it opens at the picker's height. */
+function openableSheetKind(kind: MapSheetKind | null, pickerReady: boolean): MapSheetKind | null {
+  return kind === "moment" && !pickerReady ? null : kind;
 }
 
 /**
@@ -249,7 +255,9 @@ export default function MobileMapShell({
     beerGardenActive,
     outdoorSeatingActive,
   });
-  const sheetKind = contextualSheetKind(overlay, sheetsEnabled, cityId);
+  const requestedSheet = contextualSheetKind(overlay, sheetsEnabled, cityId);
+  const pickerReady = useLogIntentFallbackReady(requestedSheet === "moment");
+  const sheetKind = openableSheetKind(requestedSheet, pickerReady);
   const sheetContent = sheetBodyFor(sheetKind, {
     filters: filtersContent,
     drink: drinkContent,

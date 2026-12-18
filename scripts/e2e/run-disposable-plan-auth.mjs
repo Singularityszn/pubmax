@@ -13,11 +13,16 @@ import { removeSupabaseProjectLeftovers } from "./supabase-project-cleanup.mjs";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const mode = process.argv[2] ?? "plan";
-const modes = new Set(["plan", "--shortlist", "--perf-budget", "--perf-ux", "--perf-gate-z", "--perf-setup-check", "--cwv-record", "--cwv-sweep", "--social-open", "--reliability"]);
+// CI splits the two Plan phases over its two Supabase jobs so neither is the
+// long pole: "--plan-production" is the production phase alone and
+// "--reliability-onboarding" adds the next dev onboarding phase to the smoke.
+const modes = new Set(["plan", "--plan-production", "--reliability-onboarding", "--shortlist", "--perf-budget", "--perf-ux", "--perf-gate-z", "--perf-setup-check", "--cwv-record", "--cwv-sweep", "--social-open", "--reliability"]);
 if (process.argv.length > 3 || !modes.has(mode)) {
   throw new Error("Unknown disposable browser run mode.");
 }
 const shortlistOnly = mode === "--shortlist";
+const planJourneys = mode === "plan" || mode === "--plan-production";
+const onboardingJourneys = mode === "plan" || mode === "--reliability-onboarding";
 const dockerHost = process.env.DOCKER_HOST;
 if (!dockerHost?.startsWith("unix://") || !isAbsolute(dockerHost.slice(7)) || !existsSync(dockerHost.slice(7))
   || ["DOCKER_CONTEXT", "DOCKER_TLS", "DOCKER_TLS_VERIFY", "DOCKER_CERT_PATH"].some((key) => process.env[key]?.trim())) {
@@ -141,7 +146,7 @@ async function copyCommittedMigrations(workdir) {
 
 async function runDisposableProject(shortlistProject) {
   const projectId = `pubmax-auth-${randomBytes(6).toString("hex")}`;
-  const outsideRepo = /^--(?:perf-|cwv-|reliability$)/.test(mode);
+  const outsideRepo = /^--(?:perf-|cwv-|reliability(?:-onboarding)?$)/.test(mode);
   const workdir = mkdtempSync(join(outsideRepo ? tmpdir() : ROOT, ".plan-auth-"));
   const dist = `.next-${projectId}`;
   // A production build starts email sign-in on pubmaxxing.com and its CSP keeps
@@ -186,7 +191,7 @@ async function runDisposableProject(shortlistProject) {
     url.hostname = "127.0.0.1";
     const env = isolatedPlaywrightEnv();
     Object.assign(env, {
-      NODE_OPTIONS: mode === "plan" || shortlistOnly ? "--max-old-space-size=4096" : (process.env.NODE_OPTIONS ?? "--max-old-space-size=6144"),
+      NODE_OPTIONS: planJourneys || shortlistOnly ? "--max-old-space-size=4096" : (process.env.NODE_OPTIONS ?? "--max-old-space-size=6144"),
       ANTHROPIC_API_KEY: "", ELEVENLABS_API_KEY: "", AI_GATEWAY_API_KEY: "", VERCEL_OIDC_TOKEN: "",
       PW_DISPOSABLE_PLAN_DB: "1", PW_DISPOSABLE_PLAN_AUTH: "1",
       PW_DISPOSABLE_PLAN_SIGNING_SECRET: randomBytes(32).toString("base64url"),
@@ -202,9 +207,9 @@ async function runDisposableProject(shortlistProject) {
     const playwright = (specs, grep, overrides) => command(process.execPath, [
       join(ROOT, "node_modules/@playwright/test/cli.js"),
       "test", ...specs, "--grep", grep,
-      "--project=chromium", "--workers=1", mode === "plan" ? "--trace=retain-on-failure" : "--trace=off",
+      "--project=chromium", "--workers=1", planJourneys || onboardingJourneys ? "--trace=retain-on-failure" : "--trace=off",
     ], { env: { ...env, ...overrides } });
-    if (mode === "--reliability") {
+    if (mode === "--reliability" || mode === "--reliability-onboarding") {
       await command(process.execPath, [
         join(ROOT, "node_modules/@playwright/test/cli.js"), "test", "--config=playwright.reliability.config.ts",
       ], { env });
@@ -246,7 +251,7 @@ async function runDisposableProject(shortlistProject) {
       await command(process.execPath, [join(ROOT, "node_modules/@playwright/test/cli.js"), "test", "e2e/cwv-baseline.spec.ts", "--project=chromium-cwv", "--workers=1", "--trace=off"], {
         env: { ...env, ...(mode === "--cwv-record" ? { PUBMAX_CWV_RECORD: "1" } : { PUBMAX_CWV_SWEEP: "1" }) },
       });
-    } else {
+    } else if (planJourneys) {
       await playwright([
         "e2e/plan-capability-recovery.spec.ts",
         "e2e/plan-invite-disposable.spec.ts",
@@ -267,6 +272,8 @@ async function runDisposableProject(shortlistProject) {
         "e2e/plan-route-editor-integrity.spec.ts",
         "--output=test-results/plan-auth/production",
       ], "Plan capability recovery|invite loop|axe: a shared Plan|@disposable-plan-auth|Night Receipt|completed Plan recap|share and join:|M01:|M02:|anonymous plan surfaces|host and joined guest|anonymous anchored Plan|the worker refuses legacy Plan HTML", {});
+    }
+    if (onboardingJourneys) {
       await playwright(["e2e/log-intent-composer.spec.ts", "e2e/plan-account-boundary.spec.ts", "--output=test-results/plan-auth/onboarding"], "new phone account|@disposable-plan-auth", {
         PW_PORT: String(devPort), PW_NEXT_DIST_DIR: devDist, PW_DEV_SERVER: "1",
         PW_DISPOSABLE_MAIL_URL: `http://127.0.0.1:${mailPort}`,

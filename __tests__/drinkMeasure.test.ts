@@ -59,9 +59,9 @@ import {
   type Venue,
 } from "@/lib/venues";
 import {
-  buildPintIndexSnapshotFromConfirmations,
+  buildPintIndexSnapshot,
   PINT_INDEX_EXCLUSION_REASONS,
-} from "@/lib/pintIndexFromConfirmations";
+} from "@/lib/pintIndexBuilder";
 import { readSecondReporter } from "@/lib/pintDropConfirmation";
 import { defined } from "@/__tests__/helpers/defined";
 
@@ -389,7 +389,7 @@ describe("the Pint Index", () => {
   const generatedAt = new Date(NOW).toISOString();
 
   function build(measure: DrinkMeasure) {
-    return buildPintIndexSnapshotFromConfirmations({
+    return buildPintIndexSnapshot({
       drops: [
         {
           id: "d1",
@@ -448,7 +448,7 @@ describe("nothing in the tree scales one measure into another", () => {
     "lib/drinkMeasure.ts",
     "lib/venues.ts",
     "lib/pintDropConfirmation.ts",
-    "lib/pintIndexFromConfirmations.ts",
+    "lib/pintIndexBuilder.ts",
     "lib/pintTrust.ts",
   ];
 

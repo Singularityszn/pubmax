@@ -58,7 +58,7 @@ export async function GET(request: Request): Promise<Response> {
     readCurrentCommunityPriceActorCoverage(parsed.venueIds, contributor.actor, contributor.accountId, now),
   ]);
   if (coverage.degraded) return jsonNoStore({ status: "degraded", mission: null });
-  // Which of these pubs the public Pint Index can already DATE. ONE read for
+  // Which pubs already have a confirmed Pint Drop. ONE read for
   // the whole page. A failed read answers no dated pubs, which only removes a
   // tie-break: the mission on offer is still a real one, never an invented one.
   let dated = new Set<string>();

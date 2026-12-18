@@ -68,7 +68,7 @@ export function diagnosePintIndex(value: unknown): PintIndexDiagnostic {
   const errors = validation.ok ? [] : validation.errors;
   const records: PintIndexDiagnosticRecord[] = observations.map((entry, index) => {
     const observation = record(entry);
-    const sourceIndexes = sources.flatMap((source, sourceIndex) =>
+    const sourceIndexes = validation.ok ? [] : sources.flatMap((source, sourceIndex) =>
       record(source)?.id === observation?.sourceId ? [sourceIndex] : []);
     const reasons = errors.filter((error) => error.startsWith(`observation ${index} `)
       || sourceIndexes.some((sourceIndex) => error.startsWith(`source ${sourceIndex} `)));

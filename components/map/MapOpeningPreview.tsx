@@ -71,7 +71,9 @@ const MAP_SHOWS_BACKSTOP_MS = 10_000;
 
 function standDown(): void {
   const root = document.documentElement;
-  if (root.dataset.mapPreview !== "on") return;
+  // A map the document built (public/map-engine-boot.js) ends its own hold here.
+  delete root.dataset.mapBoot;
+  if (root.dataset.mapPreview !== "on" && root.dataset.mapPreview !== "markers") return;
   root.dataset.mapPreview = "done";
   try {
     performance.mark(MAP_OPENING_PREVIEW_DONE_MARK);
@@ -102,10 +104,12 @@ function standDown(): void {
  */
 function standDownWhenTheMapShows(): () => void {
   const frameLifted = () => !document.querySelector(MAP_LOADING_FRAME_SELECTOR);
-  // A picture whose prices have gone holds streets and nothing else, and the
-  // map has its prices ready: it waits for no street tile.
+  // With no street picture, waiting for tiles puts the document buttons
+  // on top of the live prices. Retire them as soon as the loading frame lifts.
+  const buttonsOnly = Boolean(document.querySelector(".mapEarly")?.getClientRects().length) &&
+    !document.querySelector(".mapOpeningGround")?.getClientRects().length;
   const streetsDrawn = () =>
-    document.documentElement.dataset.mapPreviewDiscs === "off" ||
+    buttonsOnly || document.documentElement.dataset.mapPreviewDiscs === "off" ||
     document.querySelector('[data-opening-streets="drawn"]') !== null ||
     performance.getEntriesByName(BASEMAP_DRAWN_EVENT).length > 0;
   if (frameLifted() && streetsDrawn()) {
@@ -175,7 +179,8 @@ export default function MapOpeningPreview({
   }, []);
 
   useEffect(() => {
-    if (document.documentElement.dataset.mapPreview !== "on") return;
+    const { mapPreview, mapBoot } = document.documentElement.dataset;
+    if (mapPreview !== "on" && !mapBoot) return;
     // The map may already have revealed, or published, before this hydrated.
     if (performance.getEntriesByName(PINS_VISIBLE_EVENT).length > 0) {
       return standDownWhenTheMapShows();

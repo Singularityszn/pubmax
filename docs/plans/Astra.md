@@ -379,7 +379,7 @@ Two of these are product calls and are held for the captain (section 10.1): what
 1. Deploy word for each future release (one a day, after a preview verification).
 2. Performance gate stability lane (`perf-gate-stability`, brief ready): symmetric resample, more samples and a warm-up on the four noisy routes, noise measured before and after, no ceiling moved. Two false reds today; every PR is a coin flip on those routes until this lands.
 3. The one-off re-run of #1611's performance job, then merge the AGENTS.md split.
-4. PlanAstra decisions D1, D2, D4 to D10 (D3 answered: London pictures). Recommended: D1 (b) one question first screen; D2 (a) five social primitives; D4 (a) the sixty-second flow; D5 (a) Friday 17:00 push; D6 (a) firewall challenge on documents only; D7 (a) closed snapshots off the map; D8 (a) fold Rounds into Plans; D9 one city picker; D10 hold the Pint Index.
+4. PlanAstra decisions D1, D2, D4 to D10 (D3 answered: London pictures). Recommended: D1 (b) one question first screen; D2 (a) five social primitives; D4 (a) the sixty-second flow; D5 (a) Friday 17:00 push; D6 (a) firewall challenge on documents only; D7 (a) closed snapshots off the map; D8 (a) fold Rounds into Plans; D9 one city picker; D10 see the [Pint Index decision](PlanAstra.md#82-pint-index-and-prices).
 5. Performance review calls: map tiles on our own CDN (`perf-review-tile-cdn`); landing primary keeps "Still £6.50?" or becomes "Cheapest pint near me" (`perf-review-landing-primary`).
 6. Store accounts: Apple Developer enrolment (Team ID into the association file, APNs key), Google Play (SHA-256 fingerprint into assetlinks, closed test with 12 testers for 14 days), the `support@pubmaxxing.com` mailbox (docs and store copy already point at it).
 7. Supabase dashboard: enable leaked-password protection (password paths named in the #1586 PR body). Vercel: delete `PUBMAX_FRIEND_MEMBER_REHYDRATION_V2` from both environments; point the Preview environment at an isolated Supabase project; set the firewall challenge to documents only.
@@ -422,7 +422,7 @@ iOS and Android submission through the owner-only steps in `docs/STORE_READINESS
 - The P2 lists: `lib/` is 871 flat modules (fold by domain); ten test files are half the suite's cost; 209 exported lib symbols exist only for tests; four runtime import cycles in the auth provider; the design law lives in four places (one door now, the rest to fold); one-area geometry and location-ask fences; the dataset should have one reader.
 - The vendored `skills/` dump (call `vendored-skills-in-repo`) is no longer in this tree. Project skills live under `.agents/skills/`, recorded in `.agents/skills/SOURCES.md`.
 - 279 venue-pack files on main carry `revision: local` (harmless in production, restore on a future commit).
-- Pint Index: empty since 16 July; hold or seed (D10).
+- The [Pint Index decision](PlanAstra.md#82-pint-index-and-prices) covers indexing with an empty snapshot (D10).
 - `/drink/pravha` 404; test handles on the founders wall; `/rounds` stub; `/we-are-out` dark. The two city pickers are now one: `/places` is the picker, and `/choose-city` 308s to it (`app/AGENTS.md`).
 
 ### 10.9 Measurement

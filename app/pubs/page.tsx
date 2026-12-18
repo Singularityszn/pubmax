@@ -1,3 +1,4 @@
+import GuidePubClicks from "@/app/borough/GuidePubClicks";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -75,7 +76,8 @@ export default async function PubsPage({
   const pageResult = paginateIndexRows(matchingPubs, filters.page);
 
   return (
-    <main id="main" className="pubsShell listingShell">
+    <main id="main" className="pubsShell listingShell" data-pub-guide="">
+      <GuidePubClicks />
       <SiteNav active="pubs" />
       {/* The route's head is the launch Screen (docs/design/LAUNCH_SCREENS.md).
           The heading says what the page is, the pub chains whose menus we

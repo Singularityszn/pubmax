@@ -441,7 +441,7 @@ describe("this is not a price lane, and the tree is held to it", () => {
     "lib/communityPrice.ts",
     "lib/venuePriceLane.ts",
     "lib/pintIndex.ts",
-    "lib/pintIndexFromConfirmations.ts",
+    "lib/pintIndexBuilder.ts",
     "lib/priceBand.ts",
     "lib/ukPriceBundle.ts",
     "lib/pintDropConfirmation.ts",

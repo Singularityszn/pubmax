@@ -1360,7 +1360,7 @@ function validateSlimVenues() {
       .filter((p) => typeof p === "number" && Number.isFinite(p));
     const id = stableVenueIdFromKey(key);
     const sourceName = String(first.pub_name);
-    const name = cleanVenueName(sourceName);
+    const name = cleanVenueName(sourceName, id);
     expected.set(id, {
       id,
       name,
@@ -3744,95 +3744,7 @@ function validateWeatherSnapshotData() {
   return { ok, count: data.observations.length };
 }
 
-// The snapshot's own top-level shape: status/generatedAt, classification
-// provenance, and the three required arrays. Kept as one small gate so
-// validatePintIndexSnapshot reads as "shape, then sources, then observations,
-// then counts" rather than one long branch chain.
-function validatePintIndexSnapshotShape(data, errs, iso) {
-  if (
-    data?.schemaVersion !== 1 ||
-    !["published", "partial", "empty"].includes(data?.status) ||
-    !iso(data?.generatedAt)
-  )
-    errs.add("expected a v1 snapshot with valid status and generatedAt");
-  if (
-    data?.classification?.version !== "london-borough-point-v1" ||
-    data?.classification?.method !== "point_in_polygon" ||
-    typeof data?.classification?.licence !== "string"
-  )
-    errs.add("invalid classification provenance");
-  if (
-    !Array.isArray(data?.sources) ||
-    !Array.isArray(data?.observations) ||
-    !Array.isArray(data?.excluded)
-  )
-    errs.add("sources, observations and excluded must be arrays");
-}
-
-// One source's eligibility: id/dup, kind, public URL, then the kind-specific
-// evidence each pint-index source type must carry. Mutates `ids` exactly as
-// the original inline loop did, so later observations can check membership.
-function validatePintIndexSource(source, index, ids, errs, publicUrl, hostname) {
-  if (!source?.id || ids.has(source.id))
-    errs.add(`source ${index}: missing or duplicate id`);
-  ids.add(source?.id);
-  if (
-    !["confirmed_pint_drop", "official_publisher", "open_data"].includes(
-      source?.kind,
-    )
-  )
-    errs.add(`source ${index}: ineligible kind`);
-  if (!publicUrl(source?.sourceUrl))
-    errs.add(`source ${index}: invalid public URL`);
-  if (
-    source?.kind === "confirmed_pint_drop" &&
-    (source?.reviewState !== "confirmed" || !source?.confirmationId)
-  ) {
-    errs.add(`source ${index}: Pint Drop requires confirmed review evidence`);
-  }
-  if (source?.kind === "official_publisher") {
-    const domain =
-      typeof source?.officialDomain === "string"
-        ? source.officialDomain.toLowerCase().replace(/^www\./, "")
-        : "";
-    const sourceHost = hostname(source?.sourceUrl);
-    if (
-      !["pub", "brewery"].includes(source?.publisherType) ||
-      !domain ||
-      !sourceHost ||
-      (sourceHost !== domain && !sourceHost.endsWith(`.${domain}`))
-    ) {
-      errs.add(
-        `source ${index}: official pub/brewery domain must match source URL`,
-      );
-    }
-  }
-  if (
-    source?.kind === "open_data" &&
-    (!source?.licence || !source?.datasetName)
-  )
-    errs.add(`source ${index}: open data requires a named, licensed dataset`);
-}
-
-// One observation's borough, price, timestamp, and source-id checks.
-function validatePintIndexObservation(row, index, ids, errs, boroughs, code, iso) {
-  if (
-    !boroughs.has(row?.boroughName) ||
-    code(row.boroughName ?? "") !== row?.boroughCode
-  )
-    errs.add(`observation ${index}: non-canonical borough`);
-  if (!Number.isInteger(row?.pricePence) || row.pricePence <= 0)
-    errs.add(`observation ${index}: invalid pricePence`);
-  if (!iso(row?.observedAt)) errs.add(`observation ${index}: invalid observedAt`);
-  if (!ids.has(row?.sourceId)) errs.add(`observation ${index}: unknown source`);
-}
-
-function validatePintIndexObservationCounts(data, errs) {
-  if (data?.status === "empty" && (data?.observations?.length ?? 0) !== 0)
-    errs.add("empty snapshot contains observations");
-  if (data?.status !== "empty" && (data?.observations?.length ?? 0) === 0)
-    errs.add("non-empty snapshot has no observations");
-}
+const { validatePintIndexSnapshot: checkPintIndex } = await tsImport("../lib/pintIndex.ts", import.meta.url);
 
 function validatePintIndexSnapshot() {
   const name = "public/data/pint_index_snapshot.json";
@@ -3844,77 +3756,10 @@ function validatePintIndexSnapshot() {
     console.log(`FAIL ${name}: could not read/parse (${e.message})`);
     return { ok: false, count: 0 };
   }
-  const iso = (value) =>
-    typeof value === "string" && Number.isFinite(Date.parse(value));
-  const publicUrl = (value) => {
-    try {
-      const url = new URL(value);
-      return (
-        ["http:", "https:"].includes(url.protocol) &&
-        !url.username &&
-        !url.password
-      );
-    } catch {
-      return false;
-    }
-  };
-  const hostname = (value) => {
-    try {
-      return new URL(value).hostname.toLowerCase().replace(/^www\./, "");
-    } catch {
-      return null;
-    }
-  };
-  const boroughs = new Set([
-    "Barking and Dagenham",
-    "Barnet",
-    "Bexley",
-    "Brent",
-    "Bromley",
-    "Camden",
-    "City of London",
-    "Croydon",
-    "Ealing",
-    "Enfield",
-    "Greenwich",
-    "Hackney",
-    "Hammersmith and Fulham",
-    "Haringey",
-    "Harrow",
-    "Havering",
-    "Hillingdon",
-    "Hounslow",
-    "Islington",
-    "Kensington and Chelsea",
-    "Kingston upon Thames",
-    "Lambeth",
-    "Lewisham",
-    "Merton",
-    "Newham",
-    "Redbridge",
-    "Richmond upon Thames",
-    "Southwark",
-    "Sutton",
-    "Tower Hamlets",
-    "Waltham Forest",
-    "Wandsworth",
-    "Westminster",
-  ]);
-  const code = (value) =>
-    value
-      .toLowerCase()
-      .replace(/&/g, " and ")
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-|-$/g, "");
-  validatePintIndexSnapshotShape(data, errs, iso);
-  const ids = new Set();
-  for (const [index, source] of (data?.sources ?? []).entries()) {
-    validatePintIndexSource(source, index, ids, errs, publicUrl, hostname);
+  const result = checkPintIndex(data);
+  if (!result.ok) {
+    for (const error of result.errors) errs.add(error);
   }
-  for (const [index, row] of (data?.observations ?? []).entries()) {
-    validatePintIndexObservation(row, index, ids, errs, boroughs, code, iso);
-  }
-  validatePintIndexObservationCounts(data, errs);
   const ok = errs.count === 0;
   console.log(
     `${ok ? "PASS" : "FAIL"} ${name}: ${data?.observations?.length ?? 0} public observations, ${errs.count} error(s)`,

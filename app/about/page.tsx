@@ -13,6 +13,7 @@ import { averageBasePhrase, pricedPubsSentence } from "@/lib/pricedPubCount";
 import { loadPricedPubCount } from "@/lib/pricedPubCount.server";
 import { priceBand } from "@/lib/priceBand";
 import { loadPublicPintIndexSnapshot } from "@/lib/publicPintIndexSnapshot.server";
+import { loadPintIndexArchive } from "@/lib/pintIndexSnapshot.server";
 import { HELLO_EMAIL, HELLO_MAILTO } from "@/lib/siteContact";
 import { SITE_ORGANIZATION_ID, SITE_WEBSITE_ID } from "@/lib/siteJsonLd";
 import { SITE_PRODUCT_DESCRIPTION } from "@/lib/siteProductCopy";
@@ -39,7 +40,7 @@ import "./about.css";
 // Its one figure, the round of four, is arithmetic on the average listed pint
 // loadAboutStats already returns; nothing in it is typed in. It names no
 // cheapest pint. The traction section takes that minimum from loadAboutStats,
-// which uses the hunt's shared London reader (lib/cheapestHunt.server.ts).
+// which reads the map card's recent London ranking (lib/cheapestHunt.server.ts).
 // Its Pub Pal lines say only what the Pal code does: a memory exists only once the
 // person confirms its card (lib/palMemoryProposal.server.ts), a food need is a
 // kind of its own (food_preference, lib/palMemoryKinds.mjs), and a new fact
@@ -92,15 +93,17 @@ function roundOfFour(averagePint: number | null): number | null {
 }
 
 export default async function AboutPage() {
-  const [stats, pintIndexSnapshot, pricedPubs] = await Promise.all([
+  const [stats, pintIndexSnapshot, pricedPubs, editions] = await Promise.all([
     // A failed price read prints an unavailable line, never zeros.
     loadAboutStats().catch(() => null),
     loadPublicPintIndexSnapshot(),
     // The ONE priced-pub count (lib/pricedPubCount.ts), the same read
     // /pint-index makes, so the two pages print one number on one base.
     loadPricedPubCount(),
+    loadPintIndexArchive().catch(() => []),
   ]);
   const leagueReady = pintIndexLeagueReady(pintIndexSnapshot);
+  const editionReady = editions.some((edition) => edition.observations.length > 0);
   const pintIndexRows = pintIndexSnapshot
     ? buildLeagueTable(pintIndexSnapshot)
     : [];
@@ -281,12 +284,11 @@ export default async function AboutPage() {
             </p>
             <p className="aboutPriceLine">
               Across <Figure>{fmtInt(stats.boroughsCovered)}</Figure> London
-              boroughs and neighbourhoods, {stats.cheapestPint === null ? "the dearest is " : <>the cheapest listed pint in our London records, including older listings, is{" "}
-              <Pint gbp={stats.cheapestPint} />. The dearest is{" "}</>}
+              boroughs and neighbourhoods, {stats.cheapestPint === null ? "the dearest pint in our London records is " : <>the cheapest London pint listed in the past 12 months is{" "}
+              <Pint gbp={stats.cheapestPint} />. The dearest pint in our London records is{" "}</>}
               <Pint gbp={stats.dearestPint} />. The average listed pint across{" "}
               {averageBasePhrase(stats.pubsTracked)} is{" "}
-              <Pint gbp={stats.averagePint} />, the same figure the homepage gives,
-              taken from each pub&rsquo;s cheapest pint.
+              <Pint gbp={stats.averagePint} />, taken from each pub&rsquo;s cheapest pint.
             </p>
           </>
         ) : (
@@ -391,10 +393,14 @@ export default async function AboutPage() {
                   prices across{" "}
                   <strong>{fmtInt(pintIndexSummary.pubCount)}</strong> pubs.
                 </li>
-                <li>
-                  <strong>Follow prices over time.</strong> Closed months keep
-                  their own frozen edition.
-                </li>
+                {editionReady ? (
+                  <li>
+                    <strong>Follow prices over time.</strong> Closed months keep
+                    their own frozen edition.
+                  </li>
+                ) : (
+                  <li>{PINT_INDEX_NOT_READY_LINE}</li>
+                )}
               </>
             ) : (
               <li>{PINT_INDEX_NOT_READY_LINE}</li>
@@ -419,6 +425,10 @@ export default async function AboutPage() {
         <p className="aboutBody aboutCtaRow">
           <Link prefetch={false} href="/map" className="aboutLink">
             Open the map
+          </Link>
+          {" · "}
+          <Link prefetch={false} href="/connect" className="aboutLink">
+            Connect Claude or ChatGPT
           </Link>
           {" · "}
           <a href={HELLO_MAILTO} className="aboutLink">

@@ -274,18 +274,19 @@
     animation: none;
   }
 
-  /* Once the photo has scrolled away, the head takes its surface back. */
+  /* The name starts 158px below the sheet top. Finish the solid 66px
+     header before the name passes under the close button. */
   @supports (animation-timeline: scroll()) {
     .mobileSharedSheet.right:not(.sheet-peek):has(.venueHero) > .mobileSharedSheetHeader {
       animation: venueHeroHeadFill linear both;
       animation-timeline: --sheet-body;
-      animation-range: 120px 176px;
+      animation-range: 68px 92px;
     }
 
     .mobileSharedSheet.right:not(.sheet-peek):has(.venueHero) > .mobileSharedSheetHeader h2 {
       animation: venueHeroTitleFade linear both;
       animation-timeline: --sheet-body;
-      animation-range: 145px 190px;
+      animation-range: 92px 116px;
     }
   }
 

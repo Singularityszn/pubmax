@@ -161,7 +161,7 @@ describe("a modelled figure and the Pint Index", () => {
 
     expect(result.ok).toBe(false);
     expect(result.ok === false && result.errors).toEqual(
-      expect.arrayContaining([expect.stringContaining("kind is not public-index eligible")]),
+      expect.arrayContaining([expect.stringContaining("has an unknown source kind")]),
     );
   });
 });

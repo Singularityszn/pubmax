@@ -4,14 +4,15 @@ import { listEnabledCities, type CityId } from "@/lib/cities";
 import { cityIdFromVenueId } from "@/lib/cityVenueIds";
 import { ledgerPublishedPrice } from "@/lib/ledgerPublishedPrice";
 import { londonDayKey } from "@/lib/londonHour";
-import { runtimeBundlePricesForCategory } from "@/lib/runtimeBundlePrices";
+import { runtimeBundlePricesForCategory, runtimePintBundleRows } from "@/lib/runtimeBundlePrices";
 import { slimVenueToPin } from "@/lib/slimPins";
-import { BUNDLE_DEFAULT_CATEGORY } from "@/lib/ukPriceBundle";
+import { BUNDLE_DEFAULT_CATEGORY, type UkPriceBundleRow } from "@/lib/ukPriceBundle";
 import { ukPriceBundleReader } from "@/lib/ukPriceBundle.server";
 import { loadVenueAliasResolver } from "@/lib/venueAliases";
 import { readCityVenueIndex } from "@/lib/venueIndex";
 import { isPublicRankablePub } from "@/lib/venueKindFilters";
 import type { VenueListedPint } from "@/lib/venueListedPint";
+import type { Venue } from "@/lib/venues";
 import { confirmedPubClosure, isVerifiedClosedVenue } from "@/lib/verifiedClosedPubs";
 
 type RegionalPubPint = VenueListedPint & {
@@ -26,12 +27,29 @@ export type RegionalPints = {
   pubs: RegionalPubPint[];
 };
 
+/** One priced regional pub: its published pint, its pin and its listed beer rows at a pint serving. */
+type RegionalPub = {
+  pint: RegionalPubPint;
+  venue: Venue;
+  pintRows: UkPriceBundleRow[];
+};
+
+export type RegionalPubs = { city: CityId; displayName: string; pubs: RegionalPub[] };
+
+/** The window every regional cheapest, average and median outside London reads. The Pint Index keeps its own 30 days. */
+export const REGIONAL_PRICE_WINDOW_DAYS = 90;
+
+/** The first London day inside a window of `days` that ends today, today included across clock changes. */
+export function regionalWindowFirstDay(now: number, days: number): string {
+  return new Date(Date.parse(londonDayKey(now)) - (days - 1) * 86_400_000).toISOString().slice(0, 10);
+}
+
 // Regional detail pages use the slim pin and the UK bundle. A map estimate
 // cannot supply a published pint. An unreadable pack is not an empty city.
-export async function loadRegionalPubPints({
+export async function readRegionalPubs({
   now = Date.now(),
   days,
-}: { now?: number; days?: number } = {}): Promise<RegionalPints[] | null> {
+}: { now?: number; days?: number } = {}): Promise<RegionalPubs[] | null> {
   const cities = listEnabledCities().filter(({ id }) => id !== "london");
   const [reader, aliases, indexes] = await Promise.all([
     ukPriceBundleReader(),
@@ -41,14 +59,12 @@ export async function loadRegionalPubPints({
   if (reader.status === "unavailable" || aliases.status !== "ready") return null;
 
   const today = londonDayKey(now);
-  // Subtract calendar days from the London day key, including today even across clock changes.
-  const firstDay = days === undefined ? null
-    : new Date(Date.parse(today) - (days - 1) * 86_400_000).toISOString().slice(0, 10);
-  const regions: RegionalPints[] = [];
+  const firstDay = days === undefined ? null : regionalWindowFirstDay(now, days);
+  const regions: RegionalPubs[] = [];
   for (const [i, city] of cities.entries()) {
     const index = indexes[i];
     if (!index?.size) return null;
-    const pubs: RegionalPubPint[] = [];
+    const pubs: RegionalPub[] = [];
     for (const [id, { slimVenue }] of index) {
       if (cityIdFromVenueId(id) !== city.id || aliases.canonical(id) !== id || aliases.retired(id)) continue;
       const rows = reader.rowsFor(id);
@@ -59,14 +75,22 @@ export async function loadRegionalPubPints({
       const { publishedPint: pint } = ledgerPublishedPrice({ ...venue, sourcedPrice: null }, bundle);
       if (!pint?.observedOn || pint.observedOn > today || !pint.publisher?.url) continue;
       if (firstDay && pint.observedOn < firstDay) continue;
-      pubs.push({ ...pint, id, name: venue.name, observedOn: pint.observedOn });
+      const pintRows = runtimePintBundleRows(rows).filter((row) =>
+        row.category === BUNDLE_DEFAULT_CATEGORY && row.standing === "listed" && Boolean(row.drinkLabel?.trim()),
+      );
+      pubs.push({ pint: { ...pint, id, name: venue.name, observedOn: pint.observedOn }, venue, pintRows });
     }
     if (pubs.length) {
-      pubs.sort((a, b) =>
+      pubs.sort(({ pint: a }, { pint: b }) =>
         b.observedOn.localeCompare(a.observedOn) || a.name.localeCompare(b.name, "en-GB") || a.id.localeCompare(b.id),
       );
       regions.push({ city: city.id, displayName: city.displayName, pubs });
     }
   }
   return regions;
+}
+
+export async function loadRegionalPubPints(options: { now?: number; days?: number } = {}): Promise<RegionalPints[] | null> {
+  const regions = await readRegionalPubs(options);
+  return regions?.map(({ city, displayName, pubs }) => ({ city, displayName, pubs: pubs.map(({ pint }) => pint) })) ?? null;
 }

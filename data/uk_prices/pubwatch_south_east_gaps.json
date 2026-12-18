@@ -1,12 +1,12 @@
 {
   "source": "PubWatch UK",
   "sourceId": "pubwatch-uk",
-  "readAt": "2026-12-17T05:54:05.667Z",
+  "readAt": "2026-12-18T13:18:35.116Z",
   "counts": {
-    "pagesRead": 390,
-    "pricedPages": 331,
+    "pagesRead": 393,
+    "pricedPages": 334,
     "droppedUnnamed": 0,
-    "rows": 1005
+    "rows": 1012
   },
   "rows": [
     {
@@ -9589,6 +9589,71 @@
       "drinkSubtype": "wine-white",
       "servingSize": "175ml",
       "priceGbp": 6.3,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w925106065",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-bicester--the-acorn--w925106065",
+      "category": "wine",
+      "drinkLabel": "House white wine",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 4,
+      "observedAt": "2026-11-02"
+    },
+    {
+      "venueId": "venue-uk-w925106065",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-bicester--the-acorn--w925106065",
+      "category": "wine",
+      "drinkLabel": "House red wine",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 4,
+      "observedAt": "2026-11-02"
+    },
+    {
+      "venueId": "venue-uk-w159919247",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/southampton--brewhouse-kitchen-southampton--w159919247",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 3.5,
+      "observedAt": "2026-11-02"
+    },
+    {
+      "venueId": "venue-uk-w159919247",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/southampton--brewhouse-kitchen-southampton--w159919247",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 3.5,
+      "observedAt": "2026-08-04"
+    },
+    {
+      "venueId": "venue-uk-w1282979387",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-lancing--the-empire-club--w1282979387",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 3.5,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1282979387",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-lancing--the-empire-club--w1282979387",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 4,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w1282979387",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-lancing--the-empire-club--w1282979387",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 4.2,
       "observedAt": "2026-12-15"
     }
   ]

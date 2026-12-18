@@ -20,7 +20,7 @@ import ZonePintIndexStrip from "@/components/zones/ZonePintIndexStrip";
 import { loadSeedBoroughCoverage } from "@/lib/boroughCoverageStatus.server";
 import { citableNationalBenchmarks, NATIONAL_PINT_BENCHMARKS } from "@/lib/nationalPintBenchmarks";
 import { buildLeagueTable, dearestFirst, formatPintIndexDate, indexSummary, PINT_INDEX_NOT_READY_LINE, pintIndexLeagueReady, type PintIndexSnapshot } from "@/lib/pintIndex";
-import { londonMonthOf, pintIndexMeetsAdmissionFloor, pintIndexMonthCloseDay, pintIndexMonthLabel } from "@/lib/pintIndexArchive";
+import { londonMonthOf, pintIndexMonthCloseDay, pintIndexMonthLabel } from "@/lib/pintIndexArchive";
 import { arrivalAreas } from "@/lib/pintIndexArrival";
 import { loadLondonHuntPints } from "@/lib/cheapestHunt.server";
 import { loadPintIndexArchive, loadPublicPintIndexSnapshotOrThrow } from "@/lib/pintIndexSnapshot.server";
@@ -39,14 +39,6 @@ const PAGE_TITLE = "London pint prices by borough and fare zone";
 const PAGE_DESCRIPTION =
   "Compare London pint prices by borough and fare zone.";
 
-// LIVE IS NOT THE SAME AS INDEXED (captain decision D10). This route always
-// serves a validated snapshot, including its valid empty state. The borough, About
-// and method pages keep linking here. What follows the admission floor is the
-// INDEX directive: a sitemap row is an invitation rather than an instruction, so
-// dropping that row leaves a crawler free to arrive through any of those links
-// and index a month with nothing behind it. `pintIndexMeetsAdmissionFloor`
-// (lib/pintIndexArchive.ts) is the one rule, read here over the live snapshot, and
-// `follow` stays on so the dated editions - real citations - are still reached.
 type PageProps = { searchParams?: Promise<{ duty?: string | string[] }> };
 
 async function sharedDutyPair(key: string | string[]) {
@@ -66,13 +58,13 @@ export async function generateMetadata({ searchParams }: PageProps): Promise<Met
       twitter: { card: "summary", title, description, images: [] },
     };
   }
-  const snapshot = await loadPublicPintIndexSnapshotOrThrow();
-  const promoted = pintIndexMeetsAdmissionFloor(snapshot);
+  // A valid empty snapshot is indexable. A failed read must still reject publication.
+  await loadPublicPintIndexSnapshotOrThrow();
   return {
     title: PAGE_TITLE,
     description: PAGE_DESCRIPTION,
     alternates: { canonical: "/pint-index" },
-    robots: { index: promoted, follow: true },
+    robots: { index: true, follow: true },
     openGraph: {
       title: PAGE_TITLE,
       description: PAGE_DESCRIPTION,
@@ -175,7 +167,7 @@ export default async function PintIndexPage({ searchParams }: PageProps) {
             <div className="pintIndexStat"><dt>Average pint</dt><dd>{formatPrice(summary.averageGbp)}</dd></div>
             <div className="pintIndexStat"><dt>Cheapest borough</dt><dd>{formatPrice(summary.cheapestBorough?.averageGbp ?? null)}<small>{summary.cheapestBorough?.name}</small></dd></div>
             <div className="pintIndexStat"><dt>Dearest borough</dt><dd>{formatPrice(summary.dearestBorough?.averageGbp ?? null)}<small>{summary.dearestBorough?.name}</small></dd></div>
-            <div className="pintIndexStat"><dt>Eligible pubs</dt><dd>{summary.pubCount}<small>across {summary.boroughCount} boroughs</small></dd></div>
+            <div className="pintIndexStat"><dt>Pubs in the league</dt><dd>{summary.pubCount}<small>across {summary.boroughCount} boroughs</small></dd></div>
           </dl>
         ) : null}
 
@@ -209,7 +201,7 @@ export default async function PintIndexPage({ searchParams }: PageProps) {
             <h2 id="leagueHeading" className="listingSectionTitle">Borough league table</h2>
             <PintIndexLeagueTable
               rows={rows}
-              caption="London boroughs ranked by average eligible pint price"
+              caption="London boroughs ranked by average pint price"
             />
             <a className="pintIndexDownload" href="/pint-index/data.csv" download>Download current data (CSV)</a>
           </section>
@@ -227,7 +219,7 @@ export default async function PintIndexPage({ searchParams }: PageProps) {
             </p>
             <PintIndexLeagueTable
               rows={dearestFirst(rows)}
-              caption="London boroughs ranked by their dearest eligible pint price"
+              caption="London boroughs ranked by their dearest pint price"
               highlight="dearest"
             />
           </section>
@@ -253,7 +245,8 @@ export default async function PintIndexPage({ searchParams }: PageProps) {
 
         <section className="pintIndexSection" aria-labelledby="methodHeading">
           <h2 id="methodHeading" className="listingSectionTitle">How the rankings work</h2>
-          <p className="listingSectionDek">Each pub belongs to the London borough that contains its location.</p>
+          <p className="listingSectionDek">Each pub counts once in the borough where it stands. We use its latest dated pint price from any source.
+            If several pints share that date and time, we use the cheapest. We leave out estimates.</p>
         </section>
 
         <p className="pintIndexFootnote">

@@ -1,5 +1,7 @@
 import "server-only";
 
+import cheapestPint from "@/data/uk_prices/cheapestpint.json";
+import cheapestPintGaps from "@/data/uk_prices/cheapestpint_gaps.json";
 import guinndex from "@/data/uk_prices/guinndex_gaps.json";
 import owners from "@/data/uk_prices/curated_listing_owners.json";
 import exchange from "@/data/uk_prices/pubexchange_gaps.json";
@@ -29,6 +31,34 @@ import reviewedKeys from "@/public/data/uk_base/curated-reviewed-keys.json";
 const watchPacks = [revisits, london, east, northMidlands, scotland, southEast, southWest, wales];
 const watchRefs = new Map(Object.entries(owners["pubwatch-uk"]));
 const exchangePages = new Map(Object.entries(owners["pubexchange-uk"]));
+const cheapestRefs = new Map(Object.entries(owners["cheapestpint-uk"]));
+
+// Load a full regional pack only for the reviewed owner and original OSM
+// reference. All other menus continue to use the smaller supplements.
+async function watchPacksFor(venueId: string) {
+  const ref = watchRefs.get(venueId);
+  if (venueId === "venue-1vj21fw" && ref === "venue-uk-w481010121") {
+    return [...watchPacks, (await import("@/data/uk_prices/pubwatch.json")).default];
+  }
+  if (venueId === "venue-bhm-11i61bd" && ref === "venue-uk-w77169922") {
+    return [...watchPacks, (await import("@/data/uk_prices/pubwatch_north_midlands.json")).default];
+  }
+  return watchPacks;
+}
+
+// One reviewed Cheapest Pint page per pub. Nothing else in that catalogue is approved.
+// The full pack uses an OSM reference. The supplement names the curated venue directly.
+const cheapestPintPages = new Map<string, { ref?: string; pathname: string }>([
+  ["venue-1mgvg3y", { pathname: "/pub/the-great-harry-(wetherspoon),-7-9-wellington-st,-london,-england-se18-6hl,-uk" }],
+  ["venue-lds-khovpd", { pathname: "/pub/old-bar,-lifton-place,-leeds,-ls2-9jz" }],
+  ["venue-1belpvq", { pathname: "/pub/the-bodhran,-3-vivian-ave.,-london,-england-nw4-3xe,-uk" }],
+  ["venue-kvt1gy", { pathname: "/pub/signature-brew,-unit-15,-blackhorse-ln,-london-e17-5qj,-walthamstow,-e17-5qj,-uk" }],
+  ["venue-168ndjw", { pathname: "/pub/crown-&-horseshoes,-15-horseshoe-ln,-enfield,-en2-6pz,-uk" }],
+  ["venue-1woz9g0", { pathname: "/pub/crown-&-spectre,-junction-rd,-croydon,-cr2-6rb,-uk" }],
+  ["venue-1fc93op", { pathname: "/pub/brewdog-canary-wharf,-unit-17,-2-churchill-pl,-london,-uk" }],
+  ["venue-1bzpmdx", { pathname: "/pub/epsom-downs-racecourse,-epsom,-uk" }],
+  ["venue-pl5dbu", { ref: "venue-uk-w416068944", pathname: "/pub/the-gatehouse,-london,-england-n6-6db,-uk" }],
+]);
 
 // Only these individually reviewed pub pages can supply a Guinness menu entry.
 // A match in the nationwide pack alone does not establish menu ownership.
@@ -48,11 +78,34 @@ function reviewedGuinnessPint(row: UkPriceBundleRow): boolean {
     listingBundleDrinkFields(fact, "beer").drinkSubtype === row.drinkSubtype;
 }
 
-function reviewedListing(venueId: string, row: UkPriceBundleRow): boolean {
+// A Cheapest Pint row is a crowdsourced pint the pub page dates. Only the
+// reviewed page, reference and every printed fact together establish it.
+function reviewedCheapestPint(venueId: string, row: UkPriceBundleRow): boolean {
+  const page = cheapestPintPages.get(venueId);
+  if (!page || cheapestRefs.get(venueId) !== page.ref) return false;
+  const ref = page.ref ?? venueId;
+  const pack = page.ref ? cheapestPint : cheapestPintGaps;
+  if (!page.ref && !(Date.parse(pack.readAt) > Date.parse(cheapestPint.readAt))) return false;
+  const source = harvestSource("cheapestpint-uk");
+  if (!source?.access.allowed || pack.sourceId !== source.id ||
+      pack.source !== source.label || row.publisher !== source.label ||
+      !row.sourceUrl || !isHarvestableDrinkUpdateUrl(row.sourceUrl)) return false;
+  const url = new URL(row.sourceUrl);
+  if (url.origin !== new URL(source.url).origin || url.pathname !== page.pathname || url.search || url.hash ||
+      !isValidObservedAt(row.observedAt, Date.parse(pack.readAt))) return false;
+  return pack.rows.some((fact) => fact.venueId === ref && fact.sourceUrl === row.sourceUrl &&
+    fact.category === "beer" && row.category === fact.category &&
+    fact.servingSize === "Pint" && row.servingSize === fact.servingSize &&
+    fact.drinkLabel === row.drinkLabel && fact.priceGbp === row.priceGbp && fact.observedAt === row.observedAt &&
+    listingBundleDrinkFields(fact, "beer").drinkSubtype === row.drinkSubtype);
+}
+
+function reviewedListing(venueId: string, row: UkPriceBundleRow, watch: Awaited<ReturnType<typeof watchPacksFor>>): boolean {
   if (row.venueId !== venueId || row.lane !== "listing-site" || row.standing !== "listed") return false;
   if (row.publisher === GUINNDEX_PUBLISHER) return reviewedGuinnessPint(row);
+  if (cheapestPintPages.has(venueId) && row.publisher === cheapestPint.source) return reviewedCheapestPint(venueId, row);
   const ref = watchRefs.get(venueId);
-  const packs = ref ? watchPacks : [exchange];
+  const packs = ref ? watch : [exchange];
   const source = harvestSource(ref ? "pubwatch-uk" : "pubexchange-uk");
   if (!source?.access.allowed || row.publisher !== source.label) return false;
   if (!row.sourceUrl || !isHarvestableDrinkUpdateUrl(row.sourceUrl)) return false;
@@ -82,7 +135,8 @@ export async function curatedVenuePriceUpdatesFor(venue: VenueMenuVenue) {
   const updates = await venuePriceUpdatesFor(keys);
   if (!updates || !keys[0]) return updates;
   const rowKeys: readonly string[] = (reviewedKeys as Record<string, string[]>)[venue.id] ?? [];
-  const reviewed = watchRefs.has(venue.id) || exchangePages.has(venue.id) || reviewedGuinness.has(venue.id);
+  const reviewed = watchRefs.has(venue.id) || exchangePages.has(venue.id) || reviewedGuinness.has(venue.id) ||
+    cheapestPintPages.has(venue.id);
   if (!rowKeys.length && !reviewed) return updates;
   const bundle = await ukPriceBundleRowsByVenue();
   if (bundle.status === "unavailable") return null;
@@ -90,7 +144,8 @@ export async function curatedVenuePriceUpdatesFor(venue: VenueMenuVenue) {
   updates.drink.push(...namedBundleMenuUpdates(rows.filter((row) => row.lane === "drink-price-update").map((row) => ({ ...row, venueId: keys[0]! }))));
   if (!reviewed) return updates;
 
-  const listings = (bundle.byVenue.get(venue.id) ?? []).filter((row) => reviewedListing(venue.id, row));
+  const watch = await watchPacksFor(venue.id);
+  const listings = (bundle.byVenue.get(venue.id) ?? []).filter((row) => reviewedListing(venue.id, row, watch));
   if (!listings.length) return updates;
   // Only a newer reviewed listing may replace a legacy Pint Prices quote.
   // The pub's own menu and community reports keep their existing priority.

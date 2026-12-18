@@ -158,7 +158,7 @@ is the machine definition. Seven numbers in nine insights. Tiles 2 and 7 have co
 
 | # | Tile | Reads |
 |---|---|---|
-| 1 | Weekly active visitors | Unique `distinct_id` over all events |
+| 1 | Weekly active visitors | Daily `distinct_id` estimates with a `$pageview`, added up over the week |
 | 2 | First action within 60 seconds | The release metric, plus its funnel companion |
 | 3 | Landing to Map to venue sheet | `discovery_viewed`, `$pageview` on `/map`, `venue_sheet_opened` |
 | 4 | Price contributions and corroboration | Quick pub prices, full Pint Drop prices, corroboration and refusals. Food-place prices and note-only Moments are excluded. |

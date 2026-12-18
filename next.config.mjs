@@ -23,6 +23,9 @@ import { writeMapLibreWorkerModules } from "./scripts/lib/maplibreWorkerModules.
 
 const projectRoot = path.dirname(fileURLToPath(import.meta.url));
 const distDir = process.env.NEXT_DIST_DIR ?? ".next";
+// Every response names the plain-text guides an AI agent should read first.
+const SERVICE_DOCS = `</llms.txt>; rel="service-doc", </llms-full.txt>; rel="service-doc"`;
+const MAP_ENGINE_PRELOAD = `</vendor/maplibre/${MAPLIBRE_VERSION}/maplibre-gl.mjs>; rel=modulepreload`;
 
 // `next dev` serves public/ as it finds it, and a bare `next dev` skips the npm
 // step that writes the MapLibre worker there. Without the worker no map draws.
@@ -113,8 +116,9 @@ function buildTracingIncludes() {
     ...runtimeDataPackIncludes,
     "/": withRuntimeDataPacks("/", ["./public/data/venues_slim.json", "./public/data/pint_prices_app_dataset.json", "./public/data/uk_prices/rows.json"]),
     "/api/diary": withRuntimeDataPacks("/api/diary", ["./public/data/pint_index/*.json", "./public/fonts/SpaceGrotesk*.ttf"]),
-    // Every root-layout document executes the canonical pre-paint script.
-    "/*": ["./public/theme-init.js"],
+    // Every root-layout document executes the canonical pre-paint script, and
+    // the map document its engine boot (components/map/MapEngineBoot.tsx).
+    "/*": ["./public/theme-init.js", "./public/map-engine-boot.js"],
     // Both freshness readers need every registered artifact (see above).
     "/api/freshness": withRuntimeDataPacks("/api/freshness", freshnessArtifacts),
     "/api/cron/freshness-audit": withRuntimeDataPacks(
@@ -277,8 +281,19 @@ const nextConfig = {
     // (components/landing/LandingPhoto.tsx says why).
     formats: ["image/avif", "image/webp"],
   },
+  // The browser's MapLibre is one native module that the map document can
+  // start first (lib/maplibreEngine.ts). The server keeps the package.
   turbopack: {
     root: projectRoot,
+    resolveAlias: { "maplibre-gl": { browser: "./lib/maplibreEngine.ts" } },
+  },
+  webpack(config, { isServer }) {
+    if (!isServer) {
+      config.resolve.alias["maplibre-gl$"] = path.join(projectRoot, "lib/maplibreEngine.ts");
+      // Every browser that can import the engine module has async functions.
+      (config.ignoreWarnings ??= []).push({ module: /lib\/maplibreEngine\.ts$/, message: /topLevelAwait/ });
+    }
+    return config;
   },
   experimental: {
     // Build CSS rides in the document, so the first paint does not wait for a
@@ -427,6 +442,32 @@ const nextConfig = {
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },
+      { source: "/:path*", headers: [{ key: "Link", value: SERVICE_DOCS }] },
+      // The map document names the engine in its response headers, so the
+      // browser asks for it before it has read a byte of the document.
+      {
+        source: "/map",
+        // A later Link rule replaces an earlier one, so the service docs are repeated here.
+        headers: [{ key: "Link", value: `${MAP_ENGINE_PRELOAD}, ${SERVICE_DOCS}` }],
+      },
+      // A pub link into the map (/map?sel=<venue>) still opens the pub's sheet
+      // for a person, but a crawler indexes the pub's own page instead. A later
+      // Link rule replaces an earlier one, so the preload and service docs are repeated here.
+      ...["/map", "/map/:city"].map((source) => ({
+        source,
+        has: [{ type: "query", key: "sel", value: "(?<venue>venue-[A-Za-z0-9_-]+)" }],
+        headers: [
+          { key: "X-Robots-Tag", value: "noindex, follow" },
+          {
+            key: "Link",
+            value: [
+              ...(source === "/map" ? [MAP_ENGINE_PRELOAD] : []),
+              `<https://pubmaxxing.com/pubs/:venue>; rel="canonical"`,
+              SERVICE_DOCS,
+            ].join(", "),
+          },
+        ],
+      })),
       // Invite capabilities can pass through each account door in the query.
       ...["/add/:path*", "/login", "/u/you", "/auth/callback"].map((source) => ({
         source,
@@ -528,7 +569,7 @@ const nextConfig = {
       cacheRule("/:icon(favicon.*)", UNHASHED_PUBLIC_ASSET_CACHE_CONTROL),
       cacheRule("/brand/:path*", UNHASHED_PUBLIC_ASSET_CACHE_CONTROL),
       cacheRule(
-        "/:boot(theme-init\\.js|map-first-paint-init\\.js|map-opening-search\\.js)",
+        "/:boot(theme-init\\.js|map-first-paint-init\\.js|map-opening-search\\.js|map-engine-boot\\.js)",
         UNHASHED_PUBLIC_ASSET_CACHE_CONTROL,
       ),
       cacheRule("/manifest.webmanifest", UNHASHED_PUBLIC_ASSET_CACHE_CONTROL),
@@ -560,6 +601,12 @@ const nextConfig = {
         UNHASHED_PUBLIC_ASSET_CACHE_CONTROL,
       ),
       cacheRule("/llms.txt", SHORT_EDGE_PUBLIC_ASSET_CACHE_CONTROL),
+      // IndexNow ownership key (scripts/indexnow.ts). A rotated key must reach
+      // search engines in minutes, like the other crawler metadata.
+      cacheRule("/1cda7c088acd4a15a1da076ea463e46c.txt", SHORT_EDGE_PUBLIC_ASSET_CACHE_CONTROL),
+      // RFC 9116 security contact. Its Expires and Contact can change between
+      // deploys, so it revalidates like the other crawler metadata.
+      cacheRule("/.well-known/security.txt", SHORT_EDGE_PUBLIC_ASSET_CACHE_CONTROL),
       // Declared AFTER the asset rules on purpose: a later matching rule wins,
       // so a worker can never inherit the year-long edge window above.
       cacheRule("/:worker(sw\\.js|sw-plan-cache\\.js|sw-shelf\\.js)", WORKER_CACHE_CONTROL),

@@ -14,3 +14,7 @@
 /** The worker module MapLibre is told to spawn. */
 export const MAPLIBRE_WORKER_URL =
   `/vendor/maplibre/${process.env.NEXT_PUBLIC_MAPLIBRE_VERSION}/maplibre-gl-worker.mjs`;
+
+/** The engine module itself, at the same versioned path as its worker. */
+export const MAPLIBRE_ENGINE_URL =
+  `/vendor/maplibre/${process.env.NEXT_PUBLIC_MAPLIBRE_VERSION}/maplibre-gl.mjs`;

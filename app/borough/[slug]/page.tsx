@@ -1,6 +1,4 @@
-import { formatObservedDate } from "@/lib/dataFreshnessFormat";
 import BoroughRound from "./BoroughRound";
-import PintDate from "@/components/drinks/PintDate";
 import type { Route } from "next";
 import type { Metadata } from "next";
 import { appPageTitle } from "@/lib/brandNaming";
@@ -10,15 +8,18 @@ import { notFound } from "next/navigation";
 import EmbedPintBadge from "@/components/EmbedPintBadge";
 import { readBadge } from "@/lib/embedBadge.server";
 import JsonLd from "@/components/seo/JsonLd";
+import CheapestAnswerText from "@/components/seo/CheapestAnswerText";
 import FactBlock from "@/components/seo/FactBlock";
 import FaqBlock from "@/components/seo/FaqBlock";
 import { venueMapUrl } from "@/lib/venueIndex";
-import { pintFactStats, faqItems, faqPageJsonLd } from "@/lib/pintFacts";
+import { pintFactStats, faqItems } from "@/lib/pintFacts";
+import { cheapestAnswer, checkedTitle } from "@/lib/answerFirst";
+import { pricedLandingJsonLd } from "@/lib/pricedLanding";
 import {
   formatMonthYear,
   PINT_DATASET_OBSERVED_AT,
 } from "@/lib/dataFreshness";
-import { formatPrice, type Venue } from "@/lib/venues";
+import type { Venue } from "@/lib/venues";
 import { loadPintPriceLandingVenues } from "@/lib/pintPriceLandingDataset.server";
 import { boroughFromSlug, listBoroughs, pubsInBorough, slugifyBorough } from "@/lib/boroughs";
 import { boroughPlacePhoto, londonPlacePhoto } from "@/components/listing/placePhotoRules";
@@ -35,6 +36,8 @@ import { boroughPubRowData } from "./boroughPubRows.server";
 import BoroughPassportSlice from "@/components/borough/BoroughPassportSlice";
 import BoroughPintPriceCard from "@/components/borough/BoroughPintPriceCard";
 import AreaNewsList from "@/components/areanews/AreaNewsList";
+import PlaceBeerLinks from "@/components/drinks/PlaceBeerLinks";
+import { listDrinkBrandPlaceLandings } from "@/lib/drinkBrandPlaceLanding";
 import { entriesForBorough, freshAreaNews, NEW_ROUND_HERE_CAP } from "@/lib/areaNews";
 import { loadAreaNews } from "@/lib/areaNews.server";
 
@@ -131,14 +134,14 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
   // The layout's template adds the brand to the document title; the share
   // card is not templated, so it carries the brand itself.
-  const title = `The cheapest pints and best pubs in ${name}`;
-  const cardTitle = appPageTitle(title);
   const pubs = pubsInBorough(venues, slug);
-  const { minGbp, minPubName, minObservedAt } = pintFactStats(pubs, name, slug);
-  const recorded = minObservedAt ? ` Listed on ${formatObservedDate(new Date(minObservedAt))}.` : "";
+  const stats = pintFactStats(pubs, name, slug);
+  const title = checkedTitle(`Cheapest pints in ${name}`, [stats.newestObservedAt]);
+  const cardTitle = appPageTitle(title);
+  const cheapest = listBoroughs(pubs)[0]?.cheapestPint ?? null;
   const count = `${pubs.length} ${pubs.length === 1 ? "pub" : "pubs"} in ${name}`;
-  const description = minGbp !== null && minPubName
-    ? `Pints from ${formatPrice(minGbp)} at ${minPubName}.${recorded} Compare ${count} and plan a pub crawl.`
+  const description = cheapest
+    ? `${boroughAnswer(name, cheapest).text} Compare ${count} and plan a pub crawl.`
     : `${count} on the map. Plan a crawl through the area on PUBMAXX.`;
 
   return {
@@ -158,33 +161,15 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   };
 }
 
-const SITE_URL = "https://pubmaxxing.com";
+type BoroughCheapest = NonNullable<ReturnType<typeof listBoroughs>[number]["cheapestPint"]>;
 
-// The ItemList includes pubs beyond the initially visible page.
-// Each entry uses its canonical venue URL (/pubs/{id}).
-function boroughJsonLd(name: string, slug: string, pubs: Venue[]) {
-  const breadcrumb = {
-    "@context": "https://schema.org",
-    "@type": "BreadcrumbList",
-    itemListElement: [
-      { "@type": "ListItem", position: 1, name: "Boroughs", item: `${SITE_URL}/borough` },
-      { "@type": "ListItem", position: 2, name, item: `${SITE_URL}/borough/${slug}` },
-    ],
-  };
-  const itemList = {
-    "@context": "https://schema.org",
-    "@type": "ItemList",
-    name: `Pubs in ${name}`,
-    numberOfItems: pubs.length,
-    itemListOrder: "https://schema.org/ItemListOrderAscending",
-    itemListElement: pubs.map((pub, index) => ({
-      "@type": "ListItem",
-      position: index + 1,
-      name: pub.name,
-      url: `${SITE_URL}/pubs/${encodeURIComponent(pub.id)}`,
-    })),
-  };
-  return [breadcrumb, itemList];
+function boroughAnswer(name: string, cheapest: BoroughCheapest) {
+  return cheapestAnswer(`pint in ${name}`, {
+    priceGbp: cheapest.evidence.priceGbp,
+    venueName: cheapest.venueName,
+    drink: cheapest.evidence.drinkLabel,
+    observedAt: cheapest.evidence.observedAt,
+  });
 }
 
 export default async function BoroughPage({ params }: PageProps) {
@@ -228,11 +213,25 @@ export default async function BoroughPage({ params }: PageProps) {
     monthYear: formatMonthYear(observedAt),
     year: String(observedAt.getFullYear()),
   });
-  const faqLd = faqPageJsonLd(faq);
-  const jsonLdGraph = [
-    ...boroughJsonLd(name, boroughSlug, pubs),
-    ...(faqLd ? [faqLd] : []),
-  ];
+  // Every pub, cheapest first. Each entry uses its canonical venue URL (/pubs/{id}).
+  const jsonLdGraph = pricedLandingJsonLd({
+    breadcrumb: [
+      { name: "Boroughs", path: "/borough" },
+      { name, path: `/borough/${boroughSlug}` },
+    ],
+    listName: `Pubs in ${name}`,
+    rows: pubs.map((pub, index) => ({
+      rank: index + 1,
+      venueId: pub.id,
+      venueName: pub.name,
+      branchAddress: pub.address?.trim() || undefined,
+      latitude: pub.latitude,
+      longitude: pub.longitude,
+    })),
+    faq,
+    dateModified: factStats.newestObservedAt,
+  });
+  const answer = ourCheapestPint ? boroughAnswer(name, ourCheapestPint) : null;
 
   return (
     <main id="main" className="boroughPage listingShell">
@@ -241,20 +240,15 @@ export default async function BoroughPage({ params }: PageProps) {
 
       <BoroughScreen
         kicker={name}
-        title={`Pubs in ${name}.`}
+        title={answer ? `Cheapest pints in ${name}` : `Pubs in ${name}.`}
         titleId="boroughHeading"
         lede={
           pubs.length > 0 ? (
             <>
-              {pubs.length} {pubs.length === 1 ? "pub" : "pubs"} in {name}.
-              {ourCheapestPint && <>
-                {" "}The lowest listed pint is{" "}
-                <Link<string> prefetch={false} href={venueMapUrl(ourCheapestPint.venueId)}>
-                  {formatPrice(ourCheapestPint.evidence.priceGbp)}
-                  {ourCheapestPint.evidence.drinkLabel ? ` for ${ourCheapestPint.evidence.drinkLabel}` : ""}
-                  {" "}at {ourCheapestPint.venueName}
-                </Link>.<PintDate value={ourCheapestPint.evidence.observedAt} />
+              {answer && ourCheapestPint && <>
+                <CheapestAnswerText answer={answer} venueHref={venueMapUrl(ourCheapestPint.venueId)} />{" "}
               </>}
+              {pubs.length} {pubs.length === 1 ? "pub" : "pubs"} in {name}.
             </>
           ) : undefined
         }
@@ -272,12 +266,11 @@ export default async function BoroughPage({ params }: PageProps) {
           </p>
         ) : null}
 
-        {/* Hide a current, empty section. Keep an overdue source's notice visible. */}
-        {areaNewsRead.status === "stale" || (areaNewsRead.status === "ready" && areaNews.length > 0) ? (
+        {/* Only current news shows. An overdue or empty feed hides the section. */}
+        {areaNewsRead.status === "ready" && areaNews.length > 0 ? (
           <AreaNewsList
             areaLabel={name}
             entries={areaNews}
-            status={areaNewsRead.status}
             headingId="boroughAreaNewsHeading"
           />
         ) : null}
@@ -305,6 +298,8 @@ export default async function BoroughPage({ params }: PageProps) {
             <BoroughPubList pubs={pubs.map(boroughPubRowData)} name={name} />
           </section>
         )}
+
+        <PlaceBeerLinks className="boroughSection" landings={listDrinkBrandPlaceLandings("borough", venues, slug)} />
 
         {storyPubs.length > 0 ? (
           <section className="boroughSection" aria-labelledby="boroughStoryHeading">

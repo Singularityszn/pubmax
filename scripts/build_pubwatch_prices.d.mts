@@ -1,3 +1,4 @@
+import type { BranchIdentity } from "@/lib/harvest/ukPriceCrawl";
 import type { PubWatchObservation, PubWatchPackName, PubWatchPriceRow } from "@/lib/harvest/pubwatch";
 
 export type PubWatchCachedPage = {
@@ -13,7 +14,7 @@ export declare function buildPubWatchPack(
   cached: ReadonlyArray<PubWatchCachedPage>,
   origin: string,
   pack?: PubWatchPackName,
-  osmNames?: ReadonlyMap<string, string>,
+  osmPubs?: ReadonlyMap<string, string | BranchIdentity>,
 ): {
   source: string;
   sourceId: string;
