@@ -360,6 +360,25 @@ describe("addListingSiteRows for PubWatch UK", () => {
     expect(report.droppedOlderThanOnRecord).toBe(2);
   });
 
+  it("keeps a cider pint beside newer aperitifs without overriding a pub's own cider", () => {
+    const listing = {
+      venueId: "venue-uk-n9", sourceUrl: "https://pubwatchuk.co.uk/london/venue/london--the-pub--n9",
+      category: "other", drinkLabel: "Cider", servingSize: "Pint", priceGbp: 6.9, observedAt: "2026-11-02",
+    };
+    const own = (drinkLabel: string, servingSize: string) => ({
+      ...listing, venueId: "venue-curated-nine", name: "The Pub", category: "other", drinkLabel, servingSize, lane: "site-harvest", standing: "listed",
+      observedAt: "2026-12-17T12:57:25.098Z", publisher: "pub.example", sourceUrl: "https://pub.example/drinks",
+      basis: null, sampleSize: null,
+    } satisfies UkPriceBundleRow);
+    const aperitif = own("Mancino Vermouth Bianco", "50ml");
+    const read = (...rows: UkPriceBundleRow[]) => run([listing], ownReadingDays(rows, new Map())).pushed;
+    expect(read(aperitif)).toMatchObject([{ drinkLabel: "Cider", category: "other", priceGbp: 6.9 }]);
+    expect(read(aperitif, own("Orchard View Cider", "Pint"))).toEqual([]);
+    expect(read(aperitif, own("Cornish Orchard", "568ml"))).toEqual([]);
+    expect(read(aperitif, own("Aspall Cider", "unknown"))).toEqual([]);
+    expect(run([{ ...listing, servingSize: "Bottle" }], ownReadingDays([aperitif], new Map())).pushed).toEqual([]);
+  });
+
   it("dates the pub's own beer reading only by a row that states a live pint", () => {
     const ownBeer = (venueId: string, fields: Partial<UkPriceBundleRow>) => ({
       venueId, category: "beer", priceGbp: 6, lane: "site-harvest", standing: "listed",

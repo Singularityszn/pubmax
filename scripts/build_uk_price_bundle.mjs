@@ -32,7 +32,7 @@ import { loadUkEstimateModel } from "./lib/loadUkEstimateModel.mjs";
 import { newestVenuePints } from "@/lib/newestBeerPrice";
 import { buildSlimPriceEvidence } from "./lib/slimPriceEvidence.mjs";
 import { buildClock } from "./lib/buildClock.mjs";
-import { ownReadingDays, ownReadingKey, pinnedReadingKeys, pricesAPin } from "./lib/ownReadings.mjs";
+import { listingReadingKey, ownReadingDays, ownReadingKey, pinnedReadingKeys, pricesAPin } from "./lib/ownReadings.mjs";
 import { allowedListingUrl, listingPredatesOperator } from "./lib/listingEligibility.mjs";
 import { CITIES } from "./fetch_city_osm_pubs.mjs";
 import {
@@ -595,14 +595,13 @@ export function addListingSiteRows(
         readDated.push({ bundleRow, row, sourceId: listing.sourceId });
         continue;
       }
-      const key = ownReadingKey(venueId, category);
-      const baselineDay = baselineDays.get(key);
+      const baselineDay = baselineDays.get(listingReadingKey(bundleRow));
       if (baselineDay && typeof row.observedAt === "string" && baselineDay > row.observedAt.slice(0, 10)) {
         report.droppedOlderThanOnRecord += 1;
         continue;
       }
       push(bundleRow);
-      if (pricesAPin(bundleRow)) priced.add(key);
+      if (pricesAPin(bundleRow)) priced.add(ownReadingKey(venueId, category));
     }
   }
   fillUnpricedGaps(readDated, priced, push, report);
