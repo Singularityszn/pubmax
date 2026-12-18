@@ -1,5 +1,8 @@
+import { decemberDayDeals } from "@/lib/decemberDayDeals";
 import { decemberLondonOffers } from "@/lib/decemberLondonOffers";
 import { decemberOffers, holidays } from "@/lib/decemberOffers";
+import { decemberRegionalOffers } from "@/lib/decemberRegionalOffers";
+import { simmonsOffers } from "@/lib/simmonsOffers";
 import type { PubOffer } from "@/lib/operatorOffers";
 import { decemberBranchOffers } from "@/lib/decemberBranchOffers";
 
@@ -55,7 +58,7 @@ const operatorSchedules: PubOffer[] = [
     lat: 51.52044,
     lng: -0.08499,
     checkedAt: "2026-12-17T07:10:21.343Z",
-    source: "https://www.flyinghorsepub.co.uk/",
+    source: "https://www.flyinghorsepub.co.uk/wp-content/uploads/2026/10/Flying_Horse_Drinks_web.pdf#page=2",
     title: "2-for-1 cocktails, G&Ts and Coronas",
     terms: "Also £3.80 real ale (size unspecified) and £24 Prosecco bottles.",
     windows: [{days: [1, 2, 3, 4, 5], start: "16:00", end: "19:00"}],
@@ -331,7 +334,10 @@ const operatorSchedules: PubOffer[] = [
     exceptions: {"2026-12-24": [], "2026-12-25": [], "2026-12-26": [], "2026-12-31": [], "2027-01-01": []},
   },
   ...decemberOffers,
+  ...decemberRegionalOffers,
   ...decemberLondonOffers,
+  ...decemberDayDeals,
+  ...simmonsOffers,
 ];
 
 // A schedule checked before Christmas with no holiday dates was checked only to 23 December.
