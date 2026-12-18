@@ -384,7 +384,10 @@ export const decemberLondonOffers: PubOffer[] = [
         terms: "Choose house lager or cider. The kitchen starts serving pizza at 5pm.",
       },
     ],
-    exceptions: holidays,
+    // The venue is closed 21 to 26 December, 30 December and 1 January.
+    exceptions: {
+      ...holidays, "2026-12-21": [], "2026-12-22": [], "2026-12-23": [], "2026-12-30": [],
+    },
   },
   {
     venueId: "venue-uk-n6102556339",
