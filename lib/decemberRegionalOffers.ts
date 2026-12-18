@@ -530,7 +530,8 @@ export const decemberRegionalOffers: PubOffer[] = [
         terms: "Saturdays. Includes one pint of real ale and one medium glass of house wine. Under-21s must come with a parent or legal guardian. Check times before visiting.",
       },
     ],
-    exceptions: holidays,
+    // The pub has not published its December and January hours.
+    exceptions: { ...holidays, "2026-12-29": [], "2027-01-02": [] },
   },
   {
     venueId: "venue-uk-n14063952675",
@@ -556,9 +557,9 @@ export const decemberRegionalOffers: PubOffer[] = [
     ],
     // The food deals publish a start time only.
     dayDeals: [
-      { days: [1] },
+      { days: [1], until: "23:00" },
       {
-        days: [2], title: "Three tapas and a drink for £13.95",
+        days: [2], until: "23:00", title: "Three tapas and a drink for £13.95",
         terms: "Tuesdays from 5pm. Choose a glass of wine, a pint of Cruzcampo or a soft drink with three tapas.",
       },
     ],
