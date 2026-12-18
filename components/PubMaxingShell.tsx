@@ -118,6 +118,11 @@ export default function PubMaxingShell({
   // Next's development style runtime while this component is still rendering.
   useEffect(() => {
     warmCityMapFirstPaint(cityId, loadMapCanvas);
+    // The phone's opening map can already have a pub open before hydration.
+    // Fetch its panel before the next scene starts downloading tiles.
+    if (document.documentElement.dataset.mapBoot === "pubs" && document.querySelector(".mapEarlyDetail:popover-open")) {
+      void import("@/components/map/VenueInspector").catch(() => {});
+    }
   }, [cityId]);
   // Defer the check after clicks and key presses so PubMap can write its
   // dismissal before the shell persists it.
