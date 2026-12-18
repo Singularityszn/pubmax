@@ -55,8 +55,8 @@ test.describe("completed public discovery documents without JavaScript", () => {
     expect(response.headers().location).toBe("/");
   });
 
-  test("an unknown venue or city answers 404 in the status line, not only in its words", async ({ request }) => {
-    for (const path of ["/ledger/venue-nope", "/bar-tab/venue-nope", "/board/venue-nope", "/pubs/venue-nope", "/map/atlantis"]) {
+  test("an unknown venue, city or Pint Index edition answers 404 in the status line, not only in its words", async ({ request }) => {
+    for (const path of ["/ledger/venue-nope", "/bar-tab/venue-nope", "/board/venue-nope", "/pubs/venue-nope", "/map/atlantis", "/pint-index/2099-12", "/pint-index/garbage"]) {
       expect((await request.get(path, { maxRedirects: 0 })).status(), path).toBe(404);
     }
     expect((await request.get("/map/manchester", { maxRedirects: 0 })).status()).toBe(200);

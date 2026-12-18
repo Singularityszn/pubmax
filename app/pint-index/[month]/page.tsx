@@ -14,11 +14,7 @@ import {
   pintIndexMonthTemporalCoverage,
   type ArchivedPintIndexSnapshot,
 } from "@/lib/pintIndexArchive";
-import {
-  listPintIndexArchiveMonths,
-  loadArchivedPintIndexMonth,
-  loadPintIndexArchive,
-} from "@/lib/pintIndexSnapshot.server";
+import { loadArchivedPintIndexMonth, loadPintIndexArchive } from "@/lib/pintIndexSnapshot.server";
 import { formatPrice } from "@/lib/venues";
 import PintIndexScreen from "../PintIndexScreen";
 
@@ -38,9 +34,9 @@ const SITE_URL = "https://pubmaxxing.com";
 
 type EditionPageProps = { params: Promise<{ month: string }> };
 
-export async function generateStaticParams(): Promise<{ month: string }[]> {
-  return (await listPintIndexArchiveMonths()).map((month) => ({ month }));
-}
+// No generateStaticParams. The root layout reads headers() for the CSP nonce, so
+// this page renders per request. An empty params list marks the route static,
+// and then every month fails its render with a 500 instead of a 404.
 
 export async function generateMetadata({ params }: EditionPageProps): Promise<Metadata> {
   const { month } = await params;

@@ -22,7 +22,7 @@ function sha256Hex(input: string): string {
 }
 
 /** Every published month id, newest first. Missing directory reads as none. */
-export async function listPintIndexArchiveMonths(): Promise<string[]> {
+async function listPintIndexArchiveMonths(): Promise<string[]> {
   try {
     const names = await fs.readdir(path.join(process.cwd(), PINT_INDEX_ARCHIVE_DIR));
     return names
