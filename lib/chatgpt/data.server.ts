@@ -8,7 +8,6 @@ import { venuePriceUpdatesFor } from "@/lib/priceUpdates.server";
 import { ukPriceBundleRowsFor } from "@/lib/ukPriceBundle.server";
 import { bundlePricesForCategory } from "@/lib/ukPriceBundle";
 import { currentBaseListedPint } from "@/lib/ukBasePublishedPrices";
-import { venueMapUrl } from "@/lib/venueMapUrl";
 import { retrieveHeritageWithStatus } from "@/lib/heritage";
 import { nightAreaForMapQuery } from "@/lib/nightAreas";
 import { haversineKm } from "@/lib/haversine";
@@ -39,7 +38,7 @@ export async function publicPubDetails(id: string, includeHistory: boolean): Pro
     .filter((drink) => beerPintServing(drink.category, drink.servingSize, drink.name)
       && !isDemoDrinkProvenance(drink.provenance) && Number.isFinite(drink.priceGbp) && drink.priceGbp > 0)
     .map((drink) => ({
-      drink: drink.name.slice(0, 160), priceGbp: drink.priceGbp,
+      drink: drink.name.slice(0, 160), measure: drink.servingSize ?? null, priceGbp: drink.priceGbp,
       observedAt: drink.provenance.observedAt ?? null, status: "recorded",
       publisher: drink.provenance.source === "app-dataset" ? null
         : { label: drink.provenance.source.slice(0, 160), url: httpsUrl(drink.provenance.sourceUrl) },
@@ -50,7 +49,7 @@ export async function publicPubDetails(id: string, includeHistory: boolean): Pro
     && price.priceGbp === listed.priceGbp && price.observedAt === listed.observedAt
     && price.publisher?.url === httpsUrl(listed.sourceUrl))) {
     prices.push({
-      drink: (listed.drinkLabel || "Pint").slice(0, 160), priceGbp: listed.priceGbp,
+      drink: (listed.drinkLabel || "Pint").slice(0, 160), measure: listed.servingSize ?? null, priceGbp: listed.priceGbp,
       observedAt: listed.observedAt, status: "recorded",
       publisher: { label: (listed.publisher || "Published menu").slice(0, 160), url: httpsUrl(listed.sourceUrl) },
     });
@@ -75,7 +74,7 @@ export async function publicPubDetails(id: string, includeHistory: boolean): Pro
   return {
     id: pub.id, name: pub.name.slice(0, 160), area: pub.primaryBorough,
     latitude: pub.latitude, longitude: pub.longitude,
-    href: new URL(venueMapUrl(pub.id), "https://pubmaxxing.com").href,
+    href: `https://pubmaxxing.com/pubs/${encodeURIComponent(pub.id)}`,
     prices: prices.slice(0, 3), history,
     priceReads: { bundle: bundle.status, updates: updates === null ? "unavailable" : "ready" },
   };
