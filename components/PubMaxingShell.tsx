@@ -3,6 +3,7 @@
 import FairPintMapLoader, { warmFairPintMap } from "@/components/map/fairpint/FairPintMapLoader";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 
+import { getOpenEarlyDetail } from "@/components/map/getOpenEarlyDetail";
 import { loadMapCanvas } from "@/components/map/loadMapCanvas";
 import MapLoadingSkeleton from "@/components/map/MapLoadingSkeleton";
 import { MapPricesReadContext } from "@/components/map/mapPricesReadContext";
@@ -118,6 +119,16 @@ export default function PubMaxingShell({
   // Next's development style runtime while this component is still rendering.
   useEffect(() => {
     warmCityMapFirstPaint(cityId, loadMapCanvas);
+    if (typeof document === "undefined" || document.documentElement.dataset.mapGround !== "on") return;
+    // A phone price card can open before hydration or while the app map loads.
+    const warmPanel = () => {
+      if (!getOpenEarlyDetail()) return;
+      document.removeEventListener("toggle", warmPanel, true);
+      void import("@/components/map/VenueInspector").catch(() => {});
+    };
+    document.addEventListener("toggle", warmPanel, true);
+    warmPanel();
+    return () => document.removeEventListener("toggle", warmPanel, true);
   }, [cityId]);
   // Defer the check after clicks and key presses so PubMap can write its
   // dismissal before the shell persists it.

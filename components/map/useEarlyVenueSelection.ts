@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
+import { getOpenEarlyDetail } from "./getOpenEarlyDetail";
 
 export function useEarlyVenueSelection(selectVenue: (id: string) => void, cancelAutomaticCamera: () => void): void {
   const actions = useRef({ selectVenue, cancelAutomaticCamera });
@@ -9,10 +10,6 @@ export function useEarlyVenueSelection(selectVenue: (id: string) => void, cancel
     if (!document.querySelector(".mapEarly")) return;
     let focusObserver: MutationObserver | undefined;
     let activeId = "";
-    const openDetail = (): HTMLElement | null => {
-      try { return document.querySelector<HTMLElement>(".mapEarlyDetail:popover-open"); }
-      catch { return null; }
-    };
     const focusVenue = (id: string) => {
       const sheet = Array.from(document.querySelectorAll<HTMLElement>(".venueInspector")).find((node) => node.dataset.venueId === id);
       const mobile = sheet?.closest<HTMLElement>(".mobileSharedSheet");
@@ -23,7 +20,7 @@ export function useEarlyVenueSelection(selectVenue: (id: string) => void, cancel
       if (document.activeElement === heading) focusObserver?.disconnect();
     };
     const reconcile = () => {
-      const detail = openDetail();
+      const detail = getOpenEarlyDetail();
       const id = detail?.dataset.venueId ?? "";
       if (!detail || !id) { activeId = ""; return; }
       if (id !== activeId) {
