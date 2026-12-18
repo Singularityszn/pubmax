@@ -357,4 +357,31 @@ export const decemberLondonOffers: PubOffer[] = [
     ],
     exceptions: holidays,
   },
+  {
+    venueId: "venue-1137z1c",
+    name: "The Lexington",
+    area: "Islington",
+    town: "London",
+    address: "96-98 Pentonville Road, London N1 9JB",
+    lat: 51.5318,
+    lng: -0.111461,
+    checkedAt: "2026-12-18T11:55:15.323Z",
+    source: "https://thelexington.co.uk/",
+    title: "House pints from £4",
+    terms: "Choose house lager or cider. Prices start at £4.",
+    windows: [
+      { days: [1, 2, 3, 4, 5], start: "16:00", end: "19:00" },
+      {
+        days: [1, 2, 3, 4, 5], start: "16:00", end: "19:00", dealId: "spritz",
+        title: "Two spritzes for £13",
+        terms: "The pub does not specify which spritzes qualify.",
+      },
+      {
+        days: [1, 2, 3, 4, 5], start: "17:00", end: "19:00", dealId: "pizza",
+        title: "Pizza and a pint for £12",
+        terms: "Choose house lager or cider. The kitchen starts serving pizza at 5pm.",
+      },
+    ],
+    exceptions: holidays,
+  },
 ];

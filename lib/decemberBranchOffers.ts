@@ -630,4 +630,21 @@ export const decemberBranchOffers: PubOffer[] = [
     dayDeals: [{ days: [3] }],
     exceptions: holidays,
   },
+  {
+    venueId: "venue-mcr-1in9rh",
+    name: "The Black Lion Pub",
+    area: "Salford",
+    town: "Salford",
+    address: "65 Chapel Street, Salford, M3 5BZ",
+    lat: 53.4846729,
+    lng: -2.249412,
+    checkedAt: "2026-12-18T10:12:01.102Z",
+    source: "https://theblacklionmanchester.co.uk/",
+    title: "Any sandwich and a drink for £14",
+    terms: "Choose Carling, Coors, house wine or a soft drink. The pub does not state the drink size.",
+    windows: [
+      { days: [1, 2, 3, 4, 5], start: "12:00", end: "15:00" },
+    ],
+    exceptions: holidays,
+  },
 ];
