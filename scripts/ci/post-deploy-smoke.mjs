@@ -3,13 +3,30 @@ import { resolve } from "node:path";
 import { PRODUCTION_SITE_ORIGIN } from "../../lib/siteUrlConfig.mjs";
 
 const PAGES = ["/map", "/plan", "/social", "/messages", "/activity"];
+const ALIASES = ["pubmaxxing.co.uk", "www.pubmaxxing.co.uk", "www.pubmaxxing.com"];
+const SHARED_MAP = "/map?sel=venue-1t2cfa2&utm_source=smoke&utm_medium=qr&utm_campaign=release";
+
+function checkRedirect(response, host, path) {
+  const location = response.headers.get("location");
+  if (!location) return "missing redirect location";
+  const target = new URL(location);
+  const expected = new URL(path, PRODUCTION_SITE_ORIGIN);
+  // The UK domain can move from Vercel's plain redirect to the tagged rule
+  // independently of the release. Only the UK hosts can add this one label.
+  if (host.endsWith(".co.uk") && target.searchParams.getAll("pm_entry").length === 1
+      && target.searchParams.get("pm_entry") === "uk") target.searchParams.delete("pm_entry");
+  target.searchParams.sort();
+  expected.searchParams.sort();
+  return target.href === expected.href ? null : "incorrect redirect destination";
+}
+
 const VERSION = "/api/version";
 const DEPLOYMENT_ID = /^[A-Za-z0-9_-]{1,64}$/;
 
 export async function runPostDeploySmoke({ fetchImpl = globalThis.fetch, deploymentId } = {}) {
   const checks = [];
   let boundDeployment = deploymentId;
-  async function check(path, judge) {
+  async function check(path, judge, expectedStatus = 200) {
     const started = performance.now();
     let status = null;
     let problem = "request failed";
@@ -22,7 +39,7 @@ export async function runPostDeploySmoke({ fetchImpl = globalThis.fetch, deploym
         signal: AbortSignal.timeout(15_000),
       });
       status = response.status;
-      if (status === 200) problem = await judge(response);
+      if (status === expectedStatus) problem = await judge(response);
       else {
         problem = "unexpected HTTP status";
         await response.body?.cancel();
@@ -41,6 +58,12 @@ export async function runPostDeploySmoke({ fetchImpl = globalThis.fetch, deploym
     return body.deploymentId === boundDeployment ? null : "production deployment changed";
   });
   if (!await version()) return { ok: false, checks };
+  await Promise.all(ALIASES.flatMap(host => ["/", SHARED_MAP].map(path =>
+    check(`https://${host}${path}`, async response => {
+      await response.body?.cancel();
+      return checkRedirect(response, host, path);
+    }, 308),
+  )));
   await check("/api/health", async response => {
     const body = await response.json();
     return body?.ok === true && body.database === "ok" ? null : "database health failed";

@@ -340,11 +340,15 @@ describe("the prerendered documents drop the nonce, and only they do", () => {
         "/area/[slug]",
         "/area/[slug]/drink/[brand]",
         "/borough/[slug]",
+        "/borough/[slug]/drink/[brand]",
         "/drink/[slug]",
         "/historic/[slug]",
         "/landmark/[id]",
         "/ledger/[id]",
+        "/places/[city]",
+        "/places/[city]/drink/[brand]",
         "/routes/[slug]",
+        "/stations/[slug]/drink/[brand]",
       ],
     );
   });

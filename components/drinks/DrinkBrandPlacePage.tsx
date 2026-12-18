@@ -1,0 +1,53 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+
+import GuidePubClicks from "@/app/borough/GuidePubClicks";
+import { areaPintDescription, areaPintFaq } from "@/components/drinks/AreaPintAnswer";
+import DrinkBrandPlaceLandingContent from "@/components/drinks/DrinkBrandPlaceLandingContent";
+import SiteNav from "@/components/nav/SiteNav";
+import JsonLd from "@/components/seo/JsonLd";
+import { checkedTitle } from "@/lib/answerFirst";
+import { drinkBrandPlaceRoute, drinkBrandPlaceTitle, type DrinkBrandPlaceKind } from "@/lib/drinkBrandPlaceLanding";
+import { drinkBrandPlaceJsonLd, loadDrinkBrandPlaceLanding, loadDrinkBrandPlaceLandings } from "@/lib/drinkBrandPlaceLanding.server";
+import { loadMapSelectableVenueIds } from "@/lib/mapEagerVenueIndex.server";
+
+import "@/components/drinks/drinkBrandDirectory.css";
+import "@/components/listing/listing.css";
+
+export type DrinkBrandPlaceParams = { params: Promise<{ slug: string; brand: string }> };
+
+export async function drinkBrandPlaceStaticParams(kind: DrinkBrandPlaceKind) {
+  return (await loadDrinkBrandPlaceLandings(kind)).map(({ placeSlug, brandSlug }) => ({ slug: placeSlug, brand: brandSlug }));
+}
+
+export async function drinkBrandPlaceMetadata(kind: DrinkBrandPlaceKind, { params }: DrinkBrandPlaceParams): Promise<Metadata> {
+  const { slug, brand } = await params;
+  const landing = await loadDrinkBrandPlaceLanding(kind, slug, brand);
+  if (!landing) return { title: "Drink", robots: { index: false, follow: false } };
+  const title = checkedTitle(drinkBrandPlaceTitle(landing), landing.rows.map((row) => row.observedAt));
+  const description = areaPintDescription(landing);
+  const canonical = drinkBrandPlaceRoute(landing);
+  return {
+    title,
+    description,
+    alternates: { canonical },
+    openGraph: { title, description, type: "website", url: canonical },
+    twitter: { card: "summary", title, description },
+  };
+}
+
+/** The borough-by-beer and station-by-beer page: prerendered, one copy for every visitor. */
+export default async function DrinkBrandPlacePage({ kind, params }: DrinkBrandPlaceParams & { kind: DrinkBrandPlaceKind }) {
+  const { slug, brand } = await params;
+  const landing = await loadDrinkBrandPlaceLanding(kind, slug, brand);
+  if (!landing) notFound();
+  const mapSelectableVenueIds = await loadMapSelectableVenueIds();
+  return (
+    <main id="main" className="drinkBrandAreaLanding listingShell" data-pub-guide="">
+      <GuidePubClicks />
+      <JsonLd data={drinkBrandPlaceJsonLd(landing, areaPintFaq(landing))} />
+      <SiteNav />
+      <DrinkBrandPlaceLandingContent landing={landing} mapSelectableVenueIds={mapSelectableVenueIds} />
+    </main>
+  );
+}

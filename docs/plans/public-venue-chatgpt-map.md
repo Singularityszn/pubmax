@@ -4,7 +4,7 @@ Recorded check results are in the [historical evidence record](https://github.co
 
 ## Outcome
 
-A person names a London borough in a conversation. One read-only MCP tool returns listed PUBMAXX pubs and pint prices. Its associated MCP Apps resource shows those pubs on PUBMAXX's own MapLibre map, with a list and links into the selected venue in PUBMAXX.
+A person names a London borough in a conversation. One read-only MCP tool returns listed PUBMAXX pubs and pint prices. Its associated MCP Apps resource shows those pubs as a readable list with an SVG sketch of their relative positions and links into the selected venue in PUBMAXX.
 
 The official documentation establishes MCP Apps resources and the UI bridge. It does not establish an external embed contract for the native `chatgpt.com/maps` product. Keep this implementation on the documented MCP path.
 

@@ -6,7 +6,9 @@ import { notFound } from "next/navigation";
 import DrinkBrandLandingContent, { drinkBrandAnswer, drinkBrandFaq } from "@/components/drinks/DrinkBrandLandingContent";
 import { checkedTitle } from "@/lib/answerFirst";
 import RegionalDrinkPrices from "@/components/drinks/RegionalDrinkPrices";
-import { loadRegionalPubPints } from "@/lib/regionalPubPints.server";
+import { loadRegionalPubPints, REGIONAL_PRICE_WINDOW_DAYS } from "@/lib/regionalPubPints.server";
+import { cityDrinkLandingRoute } from "@/lib/cityPintLanding";
+import { loadCityPages } from "@/lib/cityPintLanding.server";
 import SiteNav from "@/components/nav/SiteNav";
 import JsonLd from "@/components/seo/JsonLd";
 import {
@@ -79,11 +81,15 @@ export default async function DrinkBrandLandingPage({ params }: PageProps) {
   const landing = await loadDrinkBrandLanding(slug);
   if (!landing) notFound();
 
-  const [mapSelectableVenueIds, areaLandings, regions] = await Promise.all([
+  const [mapSelectableVenueIds, areaLandings, regions, cityPages] = await Promise.all([
     loadMapSelectableVenueIds(),
     loadDrinkBrandAreaLandingsForBrand(landing.slug),
-    loadRegionalPubPints({ days: 90 }),
+    loadRegionalPubPints({ days: REGIONAL_PRICE_WINDOW_DAYS }),
+    loadCityPages().catch(() => null),
   ]);
+  const cityBeerPages = [...(cityPages?.values() ?? [])].flatMap(({ drinks }) =>
+    drinks.filter((page) => page.brandSlug === landing.slug).map((page) => ({ href: cityDrinkLandingRoute(page), city: page.areaName })),
+  );
 
   return (
     <main id="main" className="drinkBrandLanding" data-pub-guide="">
@@ -95,7 +101,7 @@ export default async function DrinkBrandLandingPage({ params }: PageProps) {
         mapSelectableVenueIds={mapSelectableVenueIds}
         areaPages={pricedLandingBrandAreaLinks(landing.slug, areaLandings)}
       />
-      {regions && <RegionalDrinkPrices regions={regions} brand={landing.brandLabel} slug={landing.slug} />}
+      {regions && <RegionalDrinkPrices regions={regions} brand={landing.brandLabel} slug={landing.slug} cityPages={cityBeerPages} />}
       <p className="drinkBrandDirectory__context">
         Choosing with friends? <Link href="/plan#compare-pubs" prefetch={false}>Compare the same order at up to three pubs</Link>.
       </p>
