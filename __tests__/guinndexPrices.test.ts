@@ -569,6 +569,97 @@ describe("addListingSiteRows", () => {
       });
     });
 
+    describe("from a reviewed Guinndex gap read", () => {
+      type GapRow = {
+        venueId: string; venueName: string; sourceUrl: string; priceGbp: number; observedAt?: string;
+        drinkLabel?: string; servingSize?: string; priceSource?: string | null; dateBasis?: string; category?: string;
+      };
+      const hackney: GapRow = {
+        venueId: "venue-hackney-carriage-sidcup",
+        venueName: "The Hackney Carriage",
+        sourceUrl: "https://guinndex.co.uk/pub/the-hackney-carriage-sidcup",
+        priceGbp: 6.5,
+        observedAt: "2026-12-05T09:58:12.000Z",
+        drinkLabel: "Guinness",
+        servingSize: "Pint",
+        priceSource: "crowdsourced",
+        dateBasis: "read",
+      };
+      const onHackney = (candidate: { venueId?: unknown }) => candidate.venueId === hackney.venueId;
+      const gapRows = (rows: GapRow[], readAt = "2026-12-05T10:00:00.000Z"): GapRow[] => [...listingPackRows<GapRow>(
+        { sourceId: "guinndex-uk", readAt: "2026-12-01T00:00:00.000Z", rows: [crownTavern] },
+        { sourceId: "guinndex-uk", readAt, rows },
+      )];
+
+      it("prices an otherwise unpriced pub as a last choice, keeping the crowd source and read date", () => {
+        const { pushed, report } = run(gapRows([hackney]), { now: READ_NOW });
+        const priced = pushed.filter(onHackney);
+        expect(priced).toHaveLength(1);
+        expect(priced[0]).toMatchObject({
+          venueId: hackney.venueId, priceGbp: 6.5, lane: "listing-site", standing: "listed", publisher: "Guinndex",
+          sourceUrl: hackney.sourceUrl, observedAt: hackney.observedAt, drinkLabel: "Guinness", servingSize: "Pint",
+        });
+        expect(priced[0]).not.toHaveProperty("dateBasis");
+        expect(report.droppedReadDatedUnsourced).toBe(0);
+      });
+
+      const ownBeer = (servingSize: string, drinkLabel?: string) =>
+        ({ ...ownMenuBeer("2026-11-20T19:00:00.000Z", servingSize, drinkLabel), venueId: hackney.venueId });
+      const gapReadPushed = (pushed: UkPriceBundleRow[]) =>
+        pushed.filter((pushedRow) => onHackney(pushedRow) && pushedRow.priceGbp === 6.5 && pushedRow.observedAt === hackney.observedAt);
+
+      it("yields to a pint held, dated or read from a named source", () => {
+        for (const held of [
+          onRecord([ownBeer("Pint")]),
+          { pinnedKeys: new Set([ownReadingKey(hackney.venueId, "beer")]), now: READ_NOW },
+          { before: [{ listing: guinndex, rows: [{ ...hackney, dateBasis: undefined, observedAt: "2026-11-20T18:00:00.000Z" }] }], now: READ_NOW },
+          { after: [{ listing: guinndex, rows: [{ ...hackney, priceSource: "wetherspoon_api", priceGbp: 5.2 }] }], now: READ_NOW },
+        ]) {
+          const { pushed, report } = run(gapRows([hackney]), held);
+          expect(gapReadPushed(pushed)).toEqual([]);
+          expect(report.droppedReadDatedOnPriced).toBe(1);
+        }
+      });
+
+      it("still fills the pint when the pub's only other beer price is a bottle", () => {
+        const datedBottle = { ...hackney, dateBasis: undefined, servingSize: "Bottle", priceGbp: 4.8, observedAt: "2026-11-20T18:00:00.000Z" };
+        for (const held of [onRecord([ownBeer("Bottle", "Peroni")]), { before: [{ listing: guinndex, rows: [datedBottle] }], now: READ_NOW }]) {
+          const { pushed, report } = run(gapRows([hackney]), held);
+          expect(gapReadPushed(pushed)).toHaveLength(1);
+          expect(report.droppedReadDatedOnPriced).toBe(0);
+        }
+      });
+
+      it("never trusts a crowd read that is bulk, copied, unsourced, malformed or reused by another pack", () => {
+        const noSource: GapRow = { ...hackney };
+        delete noSource.priceSource;
+        const cases: Record<string, unknown>[][] = [
+          [hackney],
+          gapRows([hackney]).map((reviewed) => ({ ...reviewed })),
+          gapRows([{ ...hackney, priceSource: null }]),
+          gapRows([noSource]),
+          ...[
+            { sourceUrl: "https://guinndex.co.uk/county/greater-london" },
+            { sourceUrl: "https://guinndex.co.uk/pub/the-hackney-carriage-sidcup?ref=map" },
+            { sourceUrl: "not a url" },
+            { observedAt: "2026-12-05" },
+            { observedAt: "2026-12-05T10:00:01.000Z" },
+            { observedAt: "2026-11-30T23:59:59.000Z" },
+            { observedAt: "2026-12-32T09:00:00.000Z" },
+            { drinkLabel: "Stout" },
+            { servingSize: "Half" },
+            { servingSize: undefined },
+            { category: "wine" },
+          ].map((change) => gapRows([{ ...hackney, ...change }])),
+        ];
+        for (const rows of cases) {
+          expect(run(rows, { now: READ_NOW }).pushed.filter(onHackney)).toEqual([]);
+        }
+        const reused = run([], { before: [{ listing: pubwatch, rows: gapRows([hackney]) }], now: READ_NOW });
+        expect(reused.pushed.filter(onHackney)).toEqual([]);
+      });
+    });
+
     it("leaves a dated Guinndex price newer than the price on record as it was", () => {
       const { pushed } = run(
         [{ ...crownTavern, dateBasis: undefined, priceGbp: 7.5 }],
