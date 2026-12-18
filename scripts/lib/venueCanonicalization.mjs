@@ -254,6 +254,8 @@ const VERIFIED_VENUE_ALIASES = {
   "venue-1h7w6h3": "venue-1sv40c8",
   // The Winchester, Highgate -> 206 Archway Rd, OSM way/475410870 tags its article
   "venue-1nxu3kq": "venue-ef5fl6",
+  // The Spread Eagle, Croydon, 39-41 Katharine St CR0 1NX (OSM way/200340694).
+  "venue-17r9lzv": "venue-44kfjo",
 };
 // Verified 2026-10-17 like the pairs above, but 50-66 m apart, past the fuzzy
 // radius those may bypass. Each is joined by id alone, within
