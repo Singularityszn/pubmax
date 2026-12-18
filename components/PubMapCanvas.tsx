@@ -278,7 +278,7 @@ import {
 } from "@/lib/mapOpeningPreview";
 import { removeOpeningStreets } from "@/components/map/canvas/openingStreets";
 import { adoptBootMap } from "@/components/map/canvas/bootMap";
-import { holdOpeningFrame } from "@/components/map/canvas/openingFrame";
+import { holdOpeningFrame, holdsOpeningFrame } from "@/components/map/canvas/openingFrame";
 
 startMapWorkersOnMapRoute();
 
@@ -1904,6 +1904,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
         zoom: map.getZoom(),
         pitch: map.getPitch(),
         bearing: map.getBearing(),
+        ...(holdsOpeningFrame(map) ? { openingPadding: true as const } : {}),
       });
       emitBounds();
     };

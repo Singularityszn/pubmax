@@ -484,6 +484,7 @@ import { latchMapReaderLocationWatch } from "@/lib/mapReaderPosition";
 import { FairPintMapBridge, OpenFairPint } from "@/components/map/fairpint/FairPintBridge";
 import { supportsFairPint } from "@/lib/fairPint";
 import { useMapArrivalCard } from "@/components/map/useMapArrivalCard";
+import { initialMapHistoryCamera, useMapHistoryCamera } from "@/components/map/pubmap/useMapHistoryCamera";
 import { mapLoadingHeld, mapLoadingProgressPercent } from "@/lib/mapLoadingCopy";
 import {
   MAP_CANVAS_READINESS_CEILING_MS,
@@ -1150,7 +1151,8 @@ export default function PubMap({
     () => mapAreaOpeningView(namedAreaArrival, city.mapView),
     [city.mapView, namedAreaArrival],
   );
-  const mapOpeningNeedsResolution = arrival.needsOpeningResolution;
+  const [historyCamera] = useState(() => initialMapHistoryCamera(arrivalSearch));
+  const mapOpeningNeedsResolution = arrival.needsOpeningResolution && !historyCamera;
   const [initialMapView] = useState<MapViewportSnapshot>(() => {
     if (namedAreaViewport) return namedAreaViewport;
     if (ukPlaceArrival) return ukPlaceMapView(ukPlaceArrival, city.mapView);
@@ -1238,7 +1240,7 @@ export default function PubMap({
     cityId,
     mapResumeSeed,
     restoredMobileSession,
-    needsOpeningResolution: arrival.needsOpeningResolution,
+    needsOpeningResolution: mapOpeningNeedsResolution,
   });
   const [grantedOpeningLocation, setGrantedOpeningLocation] =
     useState<MapOpeningLocation | null>(null);
@@ -1397,7 +1399,7 @@ export default function PubMap({
   );
   const [mapResumeUpdating, setMapResumeUpdating] = useState(Boolean(mapResumeSeed));
   const [mapResumeViewport, setMapResumeViewport] =
-    useState<MapViewportSnapshot | null>(restoredSession.resumeViewport);
+    useState<MapViewportSnapshot | null>(historyCamera ?? restoredSession.resumeViewport);
   const openingViewport = openingViewportFrom(mapResumeViewport, restoredMobileSession, namedAreaViewport);
   const fallbackOpeningMapView = useMemo(() => {
     return city.mapView;
@@ -4932,6 +4934,7 @@ export default function PubMap({
     });
   }, [activeNightAreaSlug, areaFocus, cameraOwnership, cityId, detailOpen, storedFilters, mapOverlay, mapViewport, planningOpen, poiHidden, selectedVenueId, ukPlaceArrival]);
 
+  useMapHistoryCamera(mapViewport, !ukPlaceArrival);
   const [writeMapResume] = useState(() => createMapResumeWriter());
   useEffect(() => {
     if (
