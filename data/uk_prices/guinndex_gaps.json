@@ -1,7 +1,7 @@
 {
   "source": "Guinndex UK, guinndex.co.uk",
   "sourceId": "guinndex-uk",
-  "readAt": "2026-12-17T23:36:51.986Z",
+  "readAt": "2026-12-18T00:46:38.945Z",
   "rows": [
     {
       "venueId": "venue-1463ly",
@@ -270,6 +270,17 @@
       "dateBasis": "read"
     },
     {
+      "venueId": "venue-glw-4whm0e",
+      "venueName": "The Clockwork Bar",
+      "london": false,
+      "sourceUrl": "https://guinndex.co.uk/pub/clockwork-bar-and-restaurant-glasgow",
+      "priceGbp": 5.5,
+      "observedAt": "2026-04-12T18:33:15.512Z",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceSource": "ai_call"
+    },
+    {
       "venueId": "venue-glw-9ae8x4",
       "venueName": "McChuills",
       "london": false,
@@ -392,6 +403,17 @@
       "drinkLabel": "Guinness",
       "servingSize": "Pint",
       "priceSource": "crowdsourced"
+    },
+    {
+      "venueId": "venue-mcr-ijtcz8",
+      "venueName": "Street Bridge Inn",
+      "london": false,
+      "sourceUrl": "https://guinndex.co.uk/pub/streetbridge-inn-oldham",
+      "priceGbp": 4.9,
+      "observedAt": "2026-04-05T07:12:03.325Z",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceSource": "ai_call"
     },
     {
       "venueId": "venue-mcr-lamvfp",
@@ -1312,6 +1334,17 @@
       "dateBasis": "read"
     },
     {
+      "venueId": "venue-uk-n29011452",
+      "venueName": "The Village",
+      "london": false,
+      "sourceUrl": "https://guinndex.co.uk/pub/the-village-bar-cafe-swansea",
+      "priceGbp": 5.6,
+      "observedAt": "2026-04-12T18:28:19.604Z",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceSource": "ai_call"
+    },
+    {
       "venueId": "venue-uk-n29046164",
       "venueName": "The Swan",
       "london": false,
@@ -1493,6 +1526,17 @@
       "servingSize": "Pint",
       "priceSource": "ai_call",
       "dateBasis": "read"
+    },
+    {
+      "venueId": "venue-uk-n340254859",
+      "venueName": "The Cleveland",
+      "london": false,
+      "sourceUrl": "https://guinndex.co.uk/pub/the-cleveland-arms-brighton",
+      "priceGbp": 7,
+      "observedAt": "2026-04-04T22:07:59.154Z",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceSource": "ai_call"
     },
     {
       "venueId": "venue-uk-n344785261",
@@ -2089,6 +2133,17 @@
       "priceSource": "ai_call"
     },
     {
+      "venueId": "venue-uk-n5859334385",
+      "venueName": "The Bay Horse Inn",
+      "london": false,
+      "sourceUrl": "https://guinndex.co.uk/pub/the-bay-horse-winton-kirkby-stephen",
+      "priceGbp": 6.4,
+      "observedAt": "2026-04-04T22:07:47.023Z",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceSource": "ai_call"
+    },
+    {
       "venueId": "venue-uk-n59848904",
       "venueName": "The John o' Gaunt Inn",
       "london": false,
@@ -2448,6 +2503,18 @@
       "drinkLabel": "Guinness",
       "servingSize": "Pint",
       "priceSource": "crowdsourced"
+    },
+    {
+      "venueId": "venue-uk-n894753687",
+      "venueName": "Sky Lark",
+      "london": false,
+      "sourceUrl": "https://guinndex.co.uk/pub/the-skylark-inn-yelverton",
+      "priceGbp": 6.4,
+      "observedAt": "2026-12-18T00:45:58.752Z",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceSource": "ai_call",
+      "dateBasis": "read"
     },
     {
       "venueId": "venue-uk-n896383686",
@@ -3310,6 +3377,18 @@
       "drinkLabel": "Guinness",
       "servingSize": "Pint",
       "priceSource": "ai_call",
+      "dateBasis": "read"
+    },
+    {
+      "venueId": "venue-uk-w161603166",
+      "venueName": "White Buck Inn",
+      "london": false,
+      "sourceUrl": "https://guinndex.co.uk/pub/the-white-buck-burley-ringwood",
+      "priceGbp": 6.8,
+      "observedAt": "2026-12-18T00:46:30.417Z",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceSource": "zonal_api",
       "dateBasis": "read"
     },
     {
@@ -5892,6 +5971,18 @@
       "drinkLabel": "Guinness",
       "servingSize": "Pint",
       "priceSource": "crowdsourced"
+    },
+    {
+      "venueId": "venue-uk-w97150908",
+      "venueName": "The Ship Inn",
+      "london": false,
+      "sourceUrl": "https://guinndex.co.uk/pub/the-ship-inn-langstone-havant",
+      "priceGbp": 7.05,
+      "observedAt": "2026-12-18T00:46:38.945Z",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceSource": "zonal_api",
+      "dateBasis": "read"
     },
     {
       "venueId": "venue-y0sl1h",
