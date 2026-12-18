@@ -162,7 +162,7 @@
     if (!data || typeof data.area!=="string" || data.area.length>80) return;
     latestVenues=safeVenues(data.venues);
     isEvening=Array.isArray(data.venueIds)&&data.venueIds.length===3;
-    element("heading").textContent=isEvening?"Your pub evening":`Pubs in ${data.area}`;
+    element("heading").textContent=isEvening?"Your pub evening":latestVenues.length===1?latestVenues[0].name:`Pubs in ${data.area||"the area"}`;
     const summary=element("evening");summary.replaceChildren();summary.hidden=!isEvening;
     if(isEvening){
       if(Number.isSafeInteger(data.budget?.knownPence)&&data.budget.knownPence>=0)text("p",`Known drink costs: ${money.format(data.budget.knownPence/100)} per person. This is an estimate, not a guaranteed bill.`,summary);
@@ -175,7 +175,7 @@
     }
     element("notice").textContent=typeof data.priceNotice==="string"?data.priceNotice.slice(0,500):"Listed pint prices. Check the pub before ordering.";
     element("venues").dataset.evening=String(isEvening);element("venues").replaceChildren();latestVenues.forEach((v,index)=>card(v,text("li","",element("venues")),index));
-    updateStatus(latestVenues.length?`${latestVenues.length} listed pubs.`:"No pubs listed for that area.");
+    updateStatus(latestVenues.length===1?"1 listed pub.":latestVenues.length?`${latestVenues.length} listed pubs.`:"No pubs listed for that area.");
     showMarkers();
   }
   function applyHostContext(context) {

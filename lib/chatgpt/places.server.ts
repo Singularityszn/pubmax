@@ -14,6 +14,8 @@ import { slimVenueToPin } from "@/lib/slimPins";
 import { stationLabels, stationQuery } from "@/lib/stationSearch";
 import { getUkNationalPubCatalog } from "@/lib/ukNationalPubSearch.server";
 import { ukPlacesNamed } from "@/lib/ukPlaceIndex.server";
+import { lookupCanonicalVenue } from "@/lib/venueIndex";
+import { isNationalBaseVenueId } from "@/lib/cityVenueIds";
 import { isPublicRankablePub } from "@/lib/venueKindFilters";
 import { isVerifiedClosedVenue } from "@/lib/verifiedClosedPubs";
 import { NightArchitectError } from "./error";
@@ -79,12 +81,13 @@ type Found = Extract<Awaited<ReturnType<typeof comparisonPubs>>[number], {status
 async function toVenues(matches: Found[]) {
   const [venues, addresses] = await Promise.all([london(), loadComparisonAddresses()]);
   const byId = new Map(venues.map(p => [p.id,p]));
-  return matches.map(({venue, address}) => {
+  return Promise.all(matches.map(async ({venue, address}) => {
     const local = byId.get(venue.id);
     if (local) return local;
-    const pin = slimVenueToPin({...venue, cheapestPrice: null});
-    return {...pin, address: address || addresses.get(venue.id) || ""};
-  });
+    const indexed = isNationalBaseVenueId(venue.id) ? null : await lookupCanonicalVenue(venue.id);
+    const pin = slimVenueToPin(indexed?.status === "found" ? indexed.slimVenue : {...venue, cheapestPrice: null});
+    return {...pin, address: address || pin.address || addresses.get(venue.id) || ""};
+  }));
 }
 
 export async function resolvePubs(ids: string[]) {

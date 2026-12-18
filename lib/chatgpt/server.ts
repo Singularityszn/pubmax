@@ -176,7 +176,7 @@ export function createNightArchitectServer(data: NightArchitectData, widget: str
     annotations, _meta: meta,
   }, ({ query, limit }: { query: string; limit: number }) => safely(async () => {
     const venues = (await data.search(query, limit)).map(publicVenue);
-    const area = venues[0]?.area || "your search";
+    const area = venues.find(pub => pub.area)?.area || "the area";
     return result({ area, venues, priceNotice: NOTICE, contentTrust: "untrusted_external_evidence" });
   }));
   registerAppTool(server, "pubmaxx_venue_details", {
@@ -195,7 +195,7 @@ export function createNightArchitectServer(data: NightArchitectData, widget: str
     const stops = Array.isArray(generated.stops) ? generated.stops.map(record) : [];
     const ids = stops.map((stop) => stop?.venueId);
     if (generated.grounded !== true || ids.length !== 3 || !ids.every((id): id is string => typeof id === "string" && venueId.safeParse(id).success)) {
-      throw new NightArchitectError("There is not enough supported information for this three-stop route. Try another London area.");
+      throw new NightArchitectError("There is not enough supported information for this three-stop route. Try another area.");
     }
     return routeResult(data, ids, input, generated);
   }));
