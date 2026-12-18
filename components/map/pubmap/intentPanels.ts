@@ -36,14 +36,17 @@ export const LogIntentFallback = lazyPanel<ComponentProps<typeof LogFallback>>(
   panelWait,
 );
 
+let logIntentFallbackSettled = false;
+const preloadLogIntentFallback = () => LogIntentFallback.preload().finally(() => {
+  logIntentFallbackSettled = true;
+});
+
 /** Fetch every intent panel so a first tap does not wait on the network. */
 export function warmIntentPanels(): void {
-  for (const load of [plannerPanel, peekPintPrice, landmarkStory, LogIntentFallback.preload]) {
+  for (const load of [plannerPanel, peekPintPrice, landmarkStory, preloadLogIntentFallback]) {
     void load().catch(() => {});
   }
 }
-
-let logIntentFallbackSettled = false;
 
 /**
  * The phone sheet for a log request opens once the pub picker's code has
@@ -57,10 +60,9 @@ export function useLogIntentFallbackReady(wanted: boolean): boolean {
     if (!wanted || settled) return;
     let live = true;
     const settle = () => {
-      logIntentFallbackSettled = true;
       if (live) setSettled(true);
     };
-    LogIntentFallback.preload().then(settle, settle);
+    preloadLogIntentFallback().then(settle, settle);
     return () => {
       live = false;
     };
