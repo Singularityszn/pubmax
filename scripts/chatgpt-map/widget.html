@@ -14,7 +14,7 @@
   @media(max-width:600px){main{grid-template-columns:minmax(0,1fr)}#map{--map-height:320px}#venues{max-height:none}}
   /* PUBMAXX_SHARED_STYLES */
 </style>
-<header><h1 id="heading">Pubs in your borough</h1><p id="notice">Choose a London borough in the conversation to see listed pint prices.</p></header>
+<header><h1 id="heading">Pubs near you</h1><p id="notice">Choose an area in the conversation to see listed pint prices.</p></header>
 <section id="evening" hidden style="padding:0 20px 12px" aria-label="Evening estimate"></section>
 <p id="status" role="status">Waiting for public venues.</p>
 <main><div id="map" data-state="loading" role="region" aria-label="Pub locations and straight-line route"></div><ol id="venues" aria-label="Listed pubs"></ol></main>
@@ -172,7 +172,7 @@
     }
     element("notice").textContent=typeof data.priceNotice==="string"?data.priceNotice.slice(0,500):"Listed pint prices. Check the pub before ordering.";
     element("venues").replaceChildren();latestVenues.forEach((v,index)=>card(v,text("li","",element("venues")),index));
-    updateStatus(latestVenues.length?`${latestVenues.length} listed pubs.`:"No pubs listed for that borough.");
+    updateStatus(latestVenues.length?`${latestVenues.length} listed pubs.`:"No pubs listed for that area.");
     showMarkers();
   }
   function applyHostContext(context) {
