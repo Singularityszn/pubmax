@@ -3,132 +3,94 @@ import { expect } from "@playwright/test";
 import { chromium } from "playwright";
 import { nightArchitectWidget } from "@/lib/chatgpt/widget.server";
 
-const mapModule = `
-export function setWorkerUrl() {}
-export class Map {
-  constructor() { this.events={}; this.sources={}; this.styleLoaded=true; window.testMap=this; window.mutations=[]; }
-  on(name, handler) { (this.events[name]??=[]).push(handler); }
-  once(name, handler) { const once=()=>{this.events[name]=this.events[name].filter(h=>h!==once);handler();};this.on(name,once); }
-  emit(name) { for(const handler of [...(this.events[name]??[])])handler(); }
-  change(kind) { window.mutations.push({kind,state:document.getElementById('map').dataset.state}); }
-  addControl() {}
-  isStyleLoaded() { return this.styleLoaded; }
-  getSource(id) { return this.sources[id]; }
-  addSource(id, options) { this.change('source');this.sources[id]={data:options.data,setData:data=>{this.sources[id].data=data;this.change('source');}}; }
-  addLayer() {}
-  fitBounds() { this.change('bounds'); }
-  panBy() { this.change('pan'); }
-  triggerRepaint() {}
-  remove() {}
-}
-export class ScaleControl {}
-export class NavigationControl {}
-export class LngLatBounds { extend() {} }
-export class Popup {
-  setDOMContent(node) { this.node=node;return this; }
-  on(name,handler) { if(name==='open')this.open=handler; }
-  getElement() { return this.node; }
-}
-export class Marker {
-  constructor({element}) { this.element=element; }
-  setLngLat() { return this; }
-  setPopup(popup) { this.popup=popup;return this; }
-  addTo() { document.getElementById('map').append(this.element);this.element.onclick=()=>this.togglePopup();return this; }
-  togglePopup() {
-    this.popup.node.style.cssText='position:fixed;top:-200px;left:-200px;width:200px;height:300px';
-    document.body.append(this.popup.node);this.popup.open();
-  }
-  remove() { this.element.remove();this.popup.node.remove(); }
-}
-`;
-
-const host = `<!doctype html><meta charset="utf-8"><iframe title="Night Architect" src="/widget"></iframe><script>
+// A controlled MCP Apps host. It answers the handshake, records every view message and
+// enforces a CSP with no remote origins, as a strict host would.
+const host = `<!doctype html><meta charset="utf-8"><style>body{margin:0}iframe{display:block;width:100%;border:0}</style><iframe title="Night Architect" src="/widget"></iframe><script>
 const frame=document.querySelector('iframe');
+window.received=[];
 const send=m=>frame.contentWindow.postMessage({jsonrpc:'2.0',...m},location.origin);
 window.sendResult=result=>send({method:'ui/notifications/tool-result',params:result});
+window.sendRequest=(id,method,params)=>send({id,method,params});
+window.sendTheme=theme=>send({method:'ui/notifications/host-context-changed',params:{theme}});
 addEventListener('message',event=>{
   if(event.source!==frame.contentWindow||event.data?.jsonrpc!=='2.0')return;
-  const m=event.data;
-  if(m.method==='ui/initialize')send({id:m.id,result:{protocolVersion:'2026-01-26',hostInfo:{name:'controlled-test-host',version:'1'},hostCapabilities:{},hostContext:{theme:'light',displayMode:'inline'}}});
-  if(m.method==='ui/notifications/initialized')window.initialized=true;
+  const m=event.data;window.received.push(m);
+  if(m.method==='ui/notifications/size-changed')frame.style.height=m.params.height+'px';
+  if(m.method==='ui/initialize')send({id:m.id,result:{protocolVersion:'2026-01-26',hostInfo:{name:'controlled-test-host',version:'1'},hostCapabilities:{openLinks:{}},hostContext:{theme:'dark',displayMode:'inline'}}});
+  if(m.method==='ui/open-link'||m.method==='ui/message')send({id:m.id,result:{}});
 });</script>`;
 
 function evening(name: string) {
   return { structuredContent: {
     area: "Camden", venueIds: ["venue-one", "venue-two", "venue-three"],
-    budget: { knownPence: 2000 },
-    venues: [{
-      id: "venue-one", name, latitude: 51.54, longitude: name === "Deferred route" ? -0.15 : -0.14,
-      href: "https://pubmaxxing.com/pubs/venue-one", history: [],
-      prices: [
-        { drink: "Model pint", priceGbp: 6.73, status: "estimate", observedAt: null, computedAt: "2026-10-05T23:53:08.357Z", basis: "regional model", publisher: null },
-        { drink: "Listed pint", priceGbp: 6.5, status: "recorded", observedAt: "2026-10-18T21:37:55.150Z", publisher: { label: "Menu", url: "https://pub.example/menu" } },
-      ],
-    }],
+    budget: { knownPence: 2000 }, walking: { minutes: 12, basis: "straight-line" }, warnings: ["Check opening hours."],
+    venues: [
+      { id: "venue-one", name, latitude: 51.54, longitude: -0.14, href: "https://pubmaxxing.com/pubs/venue-one", history: [],
+        prices: [
+          { drink: "Model pint", priceGbp: 6.73, status: "estimate", observedAt: null, computedAt: "2026-10-05T23:53:08.357Z", basis: "regional model" },
+          { drink: "Listed pint", priceGbp: 6.5, status: "recorded", observedAt: "2026-10-18T21:37:55.150Z" },
+        ] },
+      { id: "venue-two", name: "Second", latitude: 51.545, longitude: -0.145, href: "https://evil.example/pubs/venue-two", prices: [] },
+      { id: "venue-three", name: "Third", latitude: 51.55, longitude: -0.13, prices: [] },
+    ],
   } };
 }
 
-for (const width of [390, 1440]) test(`updates the executable widget after idle at width ${width}`, async () => {
+for (const width of [390, 1440]) test(`readable widget renders and talks to its host at width ${width}`, async () => {
   const widget = await nightArchitectWidget();
+  expect(Buffer.byteLength(widget)).toBeLessThan(100 * 1024);
   const browser = await chromium.launch({ channel: process.env.PUBMAX_BROWSER_CHANNEL || undefined, headless: true });
   try {
     const page = await browser.newPage({ viewport: { width, height: 900 } });
     const errors: string[] = [];
+    const remote: string[] = [];
     page.on("pageerror", (error) => errors.push(error.message));
-    await page.route("https://pubmaxxing.com/vendor/maplibre/**", (route) => route.fulfill({
-      contentType: route.request().url().endsWith(".css") ? "text/css" : "text/javascript",
-      headers: { "access-control-allow-origin": "*" }, body: route.request().url().endsWith(".css") ? "" : mapModule,
-    }));
+    page.on("request", (request) => { if (!request.url().startsWith("http://pubmaxx.test/")) remote.push(request.url()); });
     await page.route("http://pubmaxx.test/**", (route) => route.fulfill({
-      contentType: "text/html; charset=utf-8", body: route.request().url().endsWith("/widget") ? widget : host,
+      contentType: "text/html; charset=utf-8",
+      headers: route.request().url().endsWith("/widget") ? { "content-security-policy": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'" } : {},
+      body: route.request().url().endsWith("/widget") ? widget : host,
     }));
     await page.goto("http://pubmaxx.test/");
-    await page.waitForFunction(() => (window as unknown as { initialized: boolean }).initialized);
+    const received = () => page.evaluate(() => (window as unknown as { received: Array<{ method?: string; id?: number; params?: unknown; result?: unknown }> }).received);
+    await expect.poll(async () => (await received()).map((m) => m.method)).toContain("ui/notifications/initialized");
     const frame = page.frames().find((entry) => entry.url().endsWith("/widget"))!;
-    await frame.waitForFunction(() => Boolean((window as unknown as { testMap: unknown }).testMap));
-    const emit = (event: string) => frame.evaluate((name) => {
-      (window as unknown as { testMap: { emit(name: string): void } }).testMap.emit(name);
-    }, event);
-    const send = async (name: string) => {
-      await page.evaluate((result) => (window as unknown as { sendResult(result: unknown): void }).sendResult(result), evening(name));
-      await frame.getByRole("heading", { name: `1. ${name}`, exact: true }).waitFor();
-    };
-    await emit("load");
-    await emit("idle");
-    expect(await frame.locator("#map").getAttribute("data-state")).toBe("ready");
-    await send("First evening");
-    expect(await frame.locator("#venues a").allTextContents()).toEqual(["Open pub in PUBMAXX"]);
-    expect(await frame.locator("#venues a").getAttribute("href")).toBe("https://pubmaxxing.com/pubs/venue-one");
-    expect(await frame.locator("#map").getAttribute("data-state")).toBe("loading");
-    await emit("idle");
-    expect(await frame.locator("#map").getAttribute("data-state")).toBe("ready");
-    await send("Changed evening");
-    expect(await frame.locator("#map").getAttribute("data-state")).toBe("loading");
+    expect(await frame.evaluate(() => document.documentElement.dataset.theme)).toBe("dark");
+
+    await page.evaluate((result) => (window as unknown as { sendResult(r: unknown): void }).sendResult(result), evening("First stop"));
+    await frame.getByRole("heading", { name: "1. First stop", exact: true }).waitFor();
     expect(await frame.locator("#venues time").allTextContents()).toEqual(["Modelled 6 October 2026", "Read 18 October 2026"]);
-    expect(await frame.locator("#venues time").evaluateAll((nodes) => nodes.map((node) => node.getAttribute("datetime"))))
-      .toEqual(["2026-10-05T23:53:08.357Z", "2026-10-18T21:37:55.150Z"]);
-    await emit("idle");
-    await frame.getByRole("button", { name: "Changed evening", exact: true }).click();
-    expect(await frame.locator("#map").getAttribute("data-state")).toBe("loading");
-    expect(await frame.locator(".popup-card time").allTextContents()).toEqual(["Modelled 6 October 2026", "Read 18 October 2026"]);
-    await emit("idle");
-    expect(await frame.locator("#map").getAttribute("data-state")).toBe("ready");
-    await frame.evaluate(() => { (window as unknown as { testMap: { styleLoaded: boolean } }).testMap.styleLoaded = false; });
-    await send("Superseded route");
-    await send("Deferred route");
-    expect(await frame.locator("#map").getAttribute("data-state")).toBe("loading");
-    expect(await frame.evaluate(() => (window as unknown as { testMap: { sources: Record<string, { data: { geometry: { coordinates: number[][] } } }> } }).testMap.sources["evening-route"]!.data.geometry.coordinates)).toEqual([[-0.15, 51.54]]);
-    expect(await frame.locator("#map").getAttribute("data-state")).toBe("loading");
-    await emit("idle");
-    expect(await frame.locator("#map").getAttribute("data-state")).toBe("ready");
-    await send("Failed tiles");
-    await emit("error");
-    expect(await frame.locator("#map").getAttribute("data-state")).toBe("degraded");
-    await emit("idle");
-    expect(await frame.locator("#map").getAttribute("data-state")).toBe("degraded");
-    const mutations = await frame.evaluate(() => (window as unknown as { mutations: Array<{ kind: string; state: string }> }).mutations);
-    expect(mutations.map((entry) => entry.kind)).toEqual(expect.arrayContaining(["source", "bounds", "pan"]));
-    expect(mutations.every((entry) => entry.state === "loading")).toBe(true);
+    expect(await frame.locator("#evening").textContent()).toContain("£20.00 per person");
+    expect(await frame.locator("#sketch circle").count()).toBe(3);
+    expect(await frame.locator("#sketch polyline").count()).toBe(1);
+    expect(await frame.locator("#venues a").evaluateAll((nodes) => nodes.map((node) => node.getAttribute("href"))))
+      .toEqual(["https://pubmaxxing.com/pubs/venue-one"]);
+
+    await expect.poll(() => page.locator("iframe").evaluate((node) => node.getBoundingClientRect().height)).toBeGreaterThan(600);
+    await page.screenshot({ path: `artifacts/chatgpt-map/night-widget-${width}-dark.png`, fullPage: true });
+
+    await frame.getByRole("link", { name: "Open pub in PUBMAXX" }).click();
+    await expect.poll(async () => (await received()).find((m) => m.method === "ui/open-link")?.params)
+      .toEqual({ url: "https://pubmaxxing.com/pubs/venue-one" });
+    await frame.getByRole("button", { name: "Find another pub for stop 2" }).click();
+    await frame.getByText("Alternative requested in the conversation.").waitFor();
+
+    await page.evaluate(() => (window as unknown as { sendTheme(t: string): void }).sendTheme("light"));
+    await expect.poll(() => frame.evaluate(() => document.documentElement.dataset.theme)).toBe("light");
+    await page.screenshot({ path: `artifacts/chatgpt-map/night-widget-${width}-light.png`, fullPage: true });
+    await page.evaluate(() => (window as unknown as { sendRequest(id: number, m: string): void }).sendRequest(901, "ping"));
+    await expect.poll(async () => (await received()).find((m) => m.id === 901 && !m.method)?.result).toEqual({});
+    await expect.poll(async () => (await received()).some((m) => m.method === "ui/notifications/size-changed")).toBe(true);
+
+    await page.evaluate(() => (window as unknown as { sendRequest(id: number, m: string): void }).sendRequest(902, "ui/resource-teardown"));
+    await expect.poll(async () => (await received()).find((m) => m.id === 902 && !m.method)?.result).toEqual({});
+    await page.evaluate((result) => (window as unknown as { sendResult(r: unknown): void }).sendResult(result), evening("After teardown"));
+    // Messages arrive in order, so a ping reply proves the result was handled.
+    await page.evaluate(() => (window as unknown as { sendRequest(id: number, m: string): void }).sendRequest(903, "ping"));
+    await expect.poll(async () => (await received()).some((m) => m.id === 903 && !m.method)).toBe(true);
+    expect(await frame.getByRole("heading", { name: "1. After teardown" }).count()).toBe(0);
+
+    expect(remote).toEqual([]);
     expect(errors).toEqual([]);
   } finally { await browser.close(); }
 });

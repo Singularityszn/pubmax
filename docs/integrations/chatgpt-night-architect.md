@@ -81,7 +81,7 @@ Follow the [connection guide](https://developers.openai.com/plugins/deploy/conne
 
 1. Install root dependencies with `npm ci`.
 2. Run `npx vitest run __tests__/chatgptMcp.test.ts __tests__/chatgptMcpHttp.test.ts __tests__/chatgptMcpData.test.ts __tests__/chatgptGeneration.test.ts`.
-3. Run `npm run test:chatgpt-map` for the existing local map protocol tests.
+3. Run `npm run test:chatgpt-map` for the local protocol tests.
 4. Run `npm run verify:no-mistakes:changed` for the repository checks.
 5. Build and serve a private production server with the commands below.
 6. Run the browser proof in another terminal.
@@ -94,7 +94,7 @@ PUBMAX_E2E_KEYLESS=1 NEXT_DIST_DIR=.next-night-architect npm run build
 PUBMAX_E2E_KEYLESS=1 NEXT_DIST_DIR=.next-night-architect npm run start -- --hostname 127.0.0.1 --port 38761
 ```
 
-The standalone map proofs also accept `PUBMAX_BROWSER_CHANNEL=chrome` when the installed Chrome browser is needed. This does not download or replace the shared Playwright cache.
+The browser proofs also accept `PUBMAX_BROWSER_CHANNEL=chrome` when the installed Chrome browser is needed. This does not download or replace the shared Playwright cache.
 
 ```sh
 PUBMAX_MCP_BASE_URL=http://127.0.0.1:38761 PUBMAX_BROWSER_CHANNEL=chrome npm --prefix scripts/chatgpt-map run proof:night

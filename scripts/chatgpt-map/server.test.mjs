@@ -44,10 +44,8 @@ test("real MCP client initializes, lists the UI, reads venues and rejects privat
     assert.equal(calls.length, 2);
     const resource = await client.readResource({ uri: tools.tools[0]._meta.ui.resourceUri });
     assert.equal(resource.contents[0].mimeType, "text/html;profile=mcp-app");
-    assert.deepEqual(resource.contents[0]._meta.ui.csp, {
-      connectDomains: ["https://pubmaxxing.com"],
-      resourceDomains: ["https://pubmaxxing.com", "blob:"],
-    });
+    assert.equal(resource.contents[0]._meta.ui.csp, undefined);
+    assert.doesNotMatch(resource.contents[0].text, /<script[^>]+src=|<link[^>]+href=|import\(|new Blob/);
     assert.equal((await fetch(`${base}/mcp`, { method: "POST", headers: { Origin: "https://foreign.test" }, body: "{}" })).status, 403);
     assert.equal((await fetch(`${base}/mcp`, { method: "POST", body: "{" })).status, 400);
   } finally {

@@ -154,10 +154,7 @@ export function createNightArchitectServer(data: NightArchitectData, widget: str
   const server = new McpServer({ name: "pubmaxx-night-architect", version: "1.0.0" }, { instructions: INSTRUCTIONS });
   registerAppResource(server, "pubmaxx-night-architect", RESOURCE, {}, async () => ({ contents: [{
     uri: RESOURCE, mimeType: RESOURCE_MIME_TYPE, text: widget,
-    _meta: { ui: { prefersBorder: true, csp: {
-      connectDomains: ["https://pubmaxxing.com"],
-      resourceDomains: ["https://pubmaxxing.com", "blob:"],
-    } } },
+    _meta: { ui: { prefersBorder: true } },
   }] }));
   const meta = { ui: { resourceUri: RESOURCE } };
   const annotations = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
