@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { dealIsOn, parseDealSchedule } from "@/lib/dealSchedule";
 
-import { dayDealsForVisit, weeklyDeals, offerSlotKey, offerSlots, slotsForVisit, type PubOffer } from "@/lib/operatorOffers";
+import { dayDealChosen, dayDealKey, dayDealsForVisit, weeklyDeals, offerSlotKey, offerSlots, slotsForVisit, type PubOffer } from "@/lib/operatorOffers";
 
 describe("deal schedules", () => {
   it("uses London time and excludes the end boundary", () => {
@@ -120,6 +120,22 @@ describe("operator offers", () => {
     const dates = ["2026-12-21", "2026-12-22", "2026-12-23"];
     expect(weeklyDeals(pub, dates, now, "2026-12-23").map((deal) => deal.date)).toEqual(["2026-12-23"]);
     expect(dayDealsForVisit(pub, dates[0]!, Date.parse("2026-12-21T21:00Z"))).toEqual([]);
+  });
+
+  it("links each day-only deal on its own day and keeps legacy date links", () => {
+    const pub = { ...dalston, windows: [], dayDeals: [
+      { days: [1, 3], title: "Cocktails" }, { days: [3], title: "Pizza and pint" },
+    ] };
+    const dates = ["2026-12-21", "2026-12-22", "2026-12-23"];
+    const keys = dayDealsForVisit(pub, "2026-12-23", now).map(dayDealKey);
+    expect(keys).toEqual(["2026-12-23:Cocktails", "2026-12-23:Pizza and pint"]);
+    const pick = (chosen: string) => weeklyDeals(pub, dates, now, chosen)
+      .filter((deal) => dayDealChosen(deal, chosen)).map((deal) => [deal.date, deal.title]);
+    expect(pick(keys[1]!)).toEqual([["2026-12-23", "Pizza and pint"]]);
+    expect(pick(keys[0]!)).toEqual([["2026-12-23", "Cocktails"]]);
+    expect(weeklyDeals(pub, dates, now, keys[0]!).map((deal) => deal.title)).toEqual(["Cocktails", "Pizza and pint"]);
+    expect(pick("2026-12-23")).toEqual([["2026-12-23", "Cocktails"], ["2026-12-23", "Pizza and pint"]]);
+    expect(pick("2026-12-22:Cocktails")).toEqual([]);
   });
 
   it("stops overnight offers at UK midnight before expiry or a replacement day", () => {
