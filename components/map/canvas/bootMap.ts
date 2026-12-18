@@ -1,6 +1,7 @@
 import type * as maplibregl from "maplibre-gl";
 
 import { sameCameraPose } from "@/lib/mapOpeningPreview";
+import { PHONE_MAP_QUERY } from "@/lib/phoneOpeningFrame";
 
 /** The map public/map-engine-boot.js built before the app's JavaScript arrived. */
 type MapBoot = { host: HTMLElement; map: maplibregl.Map | null; loaded: boolean; picture: HTMLImageElement; controller: AbortController; hold?: () => boolean };
@@ -32,7 +33,7 @@ export function adoptBootMap(options: maplibregl.MapOptions): maplibregl.Map | n
   const centre = map?.getCenter();
   const fits =
     map && centre && container instanceof HTMLElement && Array.isArray(options.center) &&
-    !options.canvasContextAttributes &&
+    !options.canvasContextAttributes && window.matchMedia(PHONE_MAP_QUERY).matches &&
     sameCameraPose(
       { center: [centre.lng, centre.lat], zoom: map.getZoom(), pitch: map.getPitch(), bearing: map.getBearing() },
       {

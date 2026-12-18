@@ -49,6 +49,7 @@ html[data-map-boot] .mapOpeningGround { display:block; }
 html[data-map-boot] :is(.mapCanvasSkeleton, .mapCanvasWrap .maplibreMap) { background:transparent !important; }
 html[data-map-boot] .mapLoading { align-content:end; padding-bottom:calc(env(safe-area-inset-bottom, 0px) + 112px); background:transparent; }
 html[data-map-boot] .mapLoading :is(.pintLoaderFill, .pintLoaderBubble) { animation:none; }
+html:is([data-map-boot="pubs"],[data-map-boot="held"]) .mapLoading:not(:has(.mapLoadingSlow)) { opacity:0; }
 .mapEarlyDetail { position:fixed; inset:auto 12px 90px; width:auto; max-width:440px; max-height:65vh; overflow:auto; margin:0 auto; box-sizing:border-box; padding:18px; border:1px solid var(--line); border-radius:14px; background:var(--paper); color:var(--ink); }
 .mapEarlyDetail h2 { margin:0 0 8px; font-size:1.2rem; }
 .mapEarlyDetail p { margin:8px 0; }
