@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useSavedChoiceOwner } from "@/components/auth/useSavedChoiceOwner";
 import { Button } from "@/components/ui/button";
 import type { CityId } from "@/lib/cities";
-import { mapLocationWasExposed } from "@/lib/mapLocationExposure";
+import { tabLocationWasAsked } from "@/lib/mapLocationExposure";
 import { readMapSpots, saveMapSpots, type MapSpot } from "@/lib/mapSpots";
 import type { MapViewportSnapshot } from "@/lib/mobileShell";
 
@@ -46,7 +46,7 @@ function SpotList({ owner, cityId, candidate, onReturn, onSaved, isCurrent }: Ma
         <form className="chooseAreaSearch" onSubmit={(event) => {
           event.preventDefault();
           const label = name.trim();
-          if (!label || !isCurrent() || mapLocationWasExposed()) return;
+          if (!label || !isCurrent() || tabLocationWasAsked()) return;
           const current = readMapSpots(owner, cityId);
           if (current.some((spot) => spot.name.toLowerCase() === label.toLowerCase())) {
             setMessage("That name is taken. Choose another.");

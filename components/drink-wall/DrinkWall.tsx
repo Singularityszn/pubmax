@@ -1,5 +1,6 @@
 "use client";
 
+import { requestCurrentPosition } from "@/lib/mapLocationExposure";
 import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -99,7 +100,7 @@ export default function DrinkWall() {
       });
       return;
     }
-    navigator.geolocation.getCurrentPosition(
+    requestCurrentPosition(
       async (pos) => {
         try {
           const venues = (await loadSlimVenues()).map((venue) => ({

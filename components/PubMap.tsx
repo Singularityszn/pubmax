@@ -485,7 +485,7 @@ import { FairPintMapBridge, OpenFairPint } from "@/components/map/fairpint/FairP
 import { supportsFairPint } from "@/lib/fairPint";
 import { useMapArrivalCard } from "@/components/map/useMapArrivalCard";
 import { MarkSpotPrompt, SelectionNotice } from "@/components/map/MapNotices";
-import { markMapLocationExposure } from "@/lib/mapLocationExposure";
+import { requestCurrentPosition } from "@/lib/mapLocationExposure";
 import { useMapHistoryCamera } from "@/components/map/pubmap/useMapHistoryCamera";
 import { mapLoadingHeld, mapLoadingProgressPercent } from "@/lib/mapLoadingCopy";
 import {
@@ -4168,9 +4168,8 @@ export default function PubMap({
       return;
     }
 
-    markMapLocationExposure();
     setLocationRequestStatus("requesting");
-    navigator.geolocation.getCurrentPosition(
+    requestCurrentPosition(
       (position) => {
         setVenueJourneyLocation({
           lat: position.coords.latitude,

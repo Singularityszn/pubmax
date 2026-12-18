@@ -1,5 +1,6 @@
 "use client";
 
+import { requestCurrentPosition } from "@/lib/mapLocationExposure";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Dices, Footprints, MapPin, RotateCw } from "lucide-react";
@@ -186,7 +187,7 @@ export default function NearPintRoulette({
       spinFrom(central, tap);
       return;
     }
-    navigator.geolocation.getCurrentPosition(
+    requestCurrentPosition(
       (position) => spinFrom({ lat: position.coords.latitude, lng: position.coords.longitude, fromReader: true }, tap),
       () => spinFrom(central, tap),
       NEAR_ME_LOCATION_OPTIONS,

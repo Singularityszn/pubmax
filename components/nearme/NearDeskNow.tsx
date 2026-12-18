@@ -1,5 +1,6 @@
 "use client";
 
+import { requestCurrentPosition } from "@/lib/mapLocationExposure";
 import { ReadyButton } from "@/components/ui/ready-button";
 import { Chip } from "@/components/ui/chip";
 
@@ -326,7 +327,7 @@ export default function NearDeskNow({
     }
     const generation = beginAnswer();
     setState("requesting");
-    navigator.geolocation.getCurrentPosition(
+    requestCurrentPosition(
       (position) => {
         if (!ownsAnswer(generation)) return;
         void loadPack().then((loaded) => {

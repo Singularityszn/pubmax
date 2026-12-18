@@ -59,6 +59,7 @@ afterEach(() => {
   act(() => root.unmount());
   host.remove();
   localStorage.clear();
+  sessionStorage.clear();
   delete (window as Window & { __pubmaxMapLocationExposed?: boolean }).__pubmaxMapLocationExposed;
   vi.unstubAllGlobals();
 });

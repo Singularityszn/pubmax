@@ -1,4 +1,4 @@
-import { markMapLocationExposure } from "@/lib/mapLocationExposure";
+import { requestCurrentPosition } from "@/lib/mapLocationExposure";
 import { safeLocalStorage } from "@/lib/safeStorage";
 
 const STORAGE_KEY = "pubmax:map-opening-location:v1";
@@ -82,8 +82,7 @@ export async function readOpeningMapLocation(
   const readCurrentLocation = () => new Promise<MapOpeningLocation | null>((resolve) => {
     const settle = (value: MapOpeningLocation | null) => resolve(value);
     try {
-      if (typeof navigator !== "undefined" && environment === navigator) markMapLocationExposure();
-      geolocation.getCurrentPosition(
+      requestCurrentPosition(
         (position) => {
           try {
             const location = {
@@ -97,6 +96,7 @@ export async function readOpeningMapLocation(
         },
         () => settle(null),
         { enableHighAccuracy: false, timeout: 2_000, maximumAge: 60_000 },
+        geolocation,
       );
     } catch {
       settle(null);

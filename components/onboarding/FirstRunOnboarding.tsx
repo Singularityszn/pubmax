@@ -1,5 +1,6 @@
 "use client";
 
+import { requestCurrentPosition } from "@/lib/mapLocationExposure";
 import type { Route } from "next";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
@@ -318,7 +319,7 @@ export default function FirstRunOnboarding({
     }
     const generation = beginAnswer();
     setLocateState("requesting");
-    navigator.geolocation.getCurrentPosition(
+    requestCurrentPosition(
       (position) => {
         if (generation !== answerGeneration.current) return;
         setLocateState("idle");

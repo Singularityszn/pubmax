@@ -8,7 +8,7 @@ import { readMapSpots, saveMapSpots } from "@/lib/mapSpots";
 import { useMapReaderPosition } from "@/components/map/useMapReaderPosition";
 import { useLogPickerLocation } from "@/components/map/pubmap/useLogPickerLocation";
 import { createMapCameraOwnership } from "@/lib/mapCameraProvenance";
-import { mapLocationWasExposed, markMapLocationExposure } from "@/lib/mapLocationExposure";
+import { mapLocationWasExposed, markMapLocationExposure, requestCurrentPosition } from "@/lib/mapLocationExposure";
 import { latchMapReaderLocationWatch } from "@/lib/mapReaderPosition";
 
 let root: Root;
@@ -35,6 +35,7 @@ beforeEach(() => {
 afterEach(async () => {
   await act(async () => root.unmount());
   host.remove();
+  sessionStorage.clear();
   vi.unstubAllGlobals();
   delete (window as Window & { __pubmaxMapLocationExposed?: boolean }).__pubmaxMapLocationExposed;
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = false;
@@ -160,6 +161,22 @@ it("keeps only the latest view in this tab and forgets it before a location answ
   rememberMapView("london", { ...camera, zoom: 16 });
   expect(lastMapView("london")).toBeNull();
   delete (window as Window & { __pubmaxMapLocationExposed?: boolean }).__pubmaxMapLocationExposed;
+  expect(lastMapView("london")).toBeNull();
+});
+
+it.each([
+  ["granted", (success: PositionCallback) => success({ coords: { latitude: 51.5, longitude: -0.1 } } as GeolocationPosition)],
+  ["refused", (_: PositionCallback, error?: PositionErrorCallback | null) => error?.({ code: 1 } as GeolocationPositionError)],
+  ["failed", (_: PositionCallback, error?: PositionErrorCallback | null) => error?.({ code: 3 } as GeolocationPositionError)],
+])("erases the tab view for a %s location request and stores nothing after it, even after a reload", (_, answer) => {
+  rememberMapView("london", camera);
+  let viewAtRequest: unknown = "unread";
+  requestCurrentPosition(() => {}, () => {}, undefined, {
+    getCurrentPosition: (success, error) => { viewAtRequest = lastMapView("london"); answer(success, error); },
+  });
+  expect(viewAtRequest).toBeNull();
+  delete (window as Window & { __pubmaxMapLocationExposed?: boolean }).__pubmaxMapLocationExposed;
+  rememberMapView("london", camera);
   expect(lastMapView("london")).toBeNull();
 });
 

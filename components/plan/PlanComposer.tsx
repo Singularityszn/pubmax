@@ -1,5 +1,6 @@
 "use client";
 
+import { requestCurrentPosition } from "@/lib/mapLocationExposure";
 import "./planAreaSelect.css";
 import { PlanMapRecoveryLink } from "@/components/plan/PlanMapRecoveryLink";
 import PlanComposerErrorNotice from "@/components/plan/PlanComposerErrorNotice";
@@ -2764,7 +2765,7 @@ function PlanComposerForm({
       seedRememberedSoon();
       return () => { cancelled = true; };
     }
-    navigator.geolocation.getCurrentPosition(
+    requestCurrentPosition(
       ({ coords }) => {
         if (cancelled) return;
         const patch = nearestNightPatch(coords.latitude, coords.longitude);
@@ -2775,8 +2776,7 @@ function PlanComposerForm({
     );
     return () => { cancelled = true; };
   }, [
-    destinationIntent, hasDurableIntakeDraft,
-    ownCrawl,
+    destinationIntent, hasDurableIntakeDraft, ownCrawl,
     showPlanEntry,
     hydratedHandoff,
     heldVenueId,

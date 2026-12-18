@@ -1,5 +1,6 @@
 "use client";
 
+import { requestCurrentPosition } from "@/lib/mapLocationExposure";
 import { ChevronDown, LocateFixed, MapPin } from "lucide-react";
 import { KeyboardEvent, type ReactNode, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 
@@ -230,7 +231,7 @@ export default function PlanDescribeFirst({
       return;
     }
     setLocating(true);
-    navigator.geolocation.getCurrentPosition(
+    requestCurrentPosition(
       ({ coords }) => {
         setLocating(false);
         const area = locatedOneTapArea(coords.latitude, coords.longitude);

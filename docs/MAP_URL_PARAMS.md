@@ -129,8 +129,9 @@ owns query framing, surrounding price pins, and sheet behavior after reload.
 The tab remembers one settled view from a deliberate pan, zoom or place selection.
 Back, Explore and reload can reuse it for a clean arrival in the same city.
 A shared link takes precedence. The tab stores no trail and writes no coordinates into the URL or browser history.
-A location request clears the tab view before the answer, including a refusal.
-The document then blocks further automatic saves and restores until reload.
+Every location request goes through `requestCurrentPosition` or `watchCurrentPosition` in `lib/mapLocationExposure.ts`.
+It clears the tab view before the answer, so a grant, a refusal and a failure end it alike.
+The tab then keeps a boolean marker, never coordinates, and stores or restores no view until it closes.
 
 Mark this spot opens Choose an area. Only Save spot stores a name and an exact view.
 Guest marks stay in the tab. Signed-in marks stay in this browser under the account and city.

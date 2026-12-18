@@ -1,5 +1,6 @@
 "use client";
 
+import { requestCurrentPosition } from "@/lib/mapLocationExposure";
 import { ReadyButton } from "@/components/ui/ready-button";
 
 // Today get-there strip (card 3) — "how you'll get home tonight".
@@ -82,7 +83,7 @@ export default function TodayGetThereStrip() {
       return;
     }
     setLocationStatus("requesting");
-    navigator.geolocation.getCurrentPosition(
+    requestCurrentPosition(
       (pos) => {
         setOrigin({
           kind: "viewer",

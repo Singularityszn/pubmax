@@ -2,7 +2,7 @@ import { useCallback, useRef, type RefObject } from "react";
 
 import { currentCameraRequestToken, isLatestCameraRequest, nextCameraRequestToken } from "@/lib/cameraIntent";
 import type { CityId } from "@/lib/cities";
-import { markMapLocationExposure } from "@/lib/mapLocationExposure";
+import { requestCurrentPosition } from "@/lib/mapLocationExposure";
 import { writeMapChosenArea } from "@/lib/mapChosenArea";
 import { latchMapReaderLocationWatch } from "@/lib/mapReaderPosition";
 import { NEAR_ME_LOCATION_OPTIONS, nearMeLocationFailure, nearMeLocationMessage } from "@/lib/nearMeLocation";
@@ -60,8 +60,7 @@ export function useNearMeRequests({
       setNearbyError(nearMeLocationMessage("unsupported"));
       return;
     }
-    markMapLocationExposure();
-    navigator.geolocation.getCurrentPosition((position) => {
+    requestCurrentPosition((position) => {
       if (!request.isCurrent()) return;
       const location = { lat: position.coords.latitude, lng: position.coords.longitude };
       setUserLocation(location);
@@ -90,8 +89,7 @@ export function useNearMeRequests({
       refuse(nearMeLocationMessage("unsupported"));
       return;
     }
-    markMapLocationExposure();
-    navigator.geolocation.getCurrentPosition((position) => {
+    requestCurrentPosition((position) => {
       if (!request.isCurrent()) return;
       const location = { lat: position.coords.latitude, lng: position.coords.longitude };
       setUserLocation(location);

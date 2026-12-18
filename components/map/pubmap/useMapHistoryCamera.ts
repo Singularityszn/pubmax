@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { CityId } from "@/lib/cities";
 import { lastMapView, rememberMapView } from "@/lib/mapHistoryCamera";
-import { MAP_LOCATION_EXPOSURE_EVENT, mapLocationWasExposed } from "@/lib/mapLocationExposure";
+import { MAP_LOCATION_EXPOSURE_EVENT, tabLocationWasAsked } from "@/lib/mapLocationExposure";
 import type { MapViewportSnapshot } from "@/lib/mobileShell";
 import { subscribeDeviceAccountSession } from "@/lib/deviceAccountIdentity";
 
@@ -31,7 +31,7 @@ export function useMapHistoryCamera(cityId: CityId, cleanArrival: boolean, enabl
   }, [beginPlace]);
 
   function settled(view: MapViewportSnapshot, gesture: boolean) {
-    if (!enabled || mapLocationWasExposed()) return;
+    if (!enabled || tabLocationWasAsked()) return;
     const place = target.current;
     if (!gesture && (!place || !sameCentre(place, view.center))) {
       setCandidate((held) => held && sameCentre(held.center, view.center) ? held : null);

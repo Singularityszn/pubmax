@@ -1,3 +1,4 @@
+import { requestCurrentPosition } from "@/lib/mapLocationExposure";
 import { budgetCeiling, readBudgetChoice } from "@/lib/budgetChoice";
 import { suppressMapFirstVisitPrompts } from "@/lib/mapFirstVisitArrivalGate";
 import { safeLocalStorage } from "@/lib/safeStorage";
@@ -255,7 +256,7 @@ export function bootFairPintCard(
           resolve(null);
           return;
         }
-        navigator.geolocation.getCurrentPosition(
+        requestCurrentPosition(
           (fix) => resolve(fix),
           () => resolve(null),
         );
