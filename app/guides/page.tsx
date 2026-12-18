@@ -12,7 +12,7 @@ import { CHALLENGE_COPY, CHALLENGE_IDS, challengeOfTheMonthAt } from "@/lib/chal
 import { listEnabledCities } from "@/lib/cities";
 import { cityMapShareUrl } from "@/lib/cityMapHref";
 import { loadDrinkBrandLandings } from "@/lib/drinkBrandLanding.server";
-import { loadRegionalPubPints } from "@/lib/regionalPubPints.server";
+import { loadRegionalPubPints, REGIONAL_PRICE_WINDOW_DAYS } from "@/lib/regionalPubPints.server";
 import { cityLandingRoute } from "@/lib/cityPintLanding";
 import { loadCityPages } from "@/lib/cityPintLanding.server";
 import { pubSwaps } from "@/lib/pubSwaps.server";
@@ -73,7 +73,7 @@ function pubMeta(pub: Pick<HistoricPub, "dateLabel" | "borough" | "listed">): st
 
 export default async function GuidesPage() {
   const [pubs, drinks, swaps, regions, trails, nights, cityPages] = await Promise.all([
-    loadHistoricPubs(), loadDrinkBrandLandings(), pubSwaps(), loadRegionalPubPints({ days: 90 }), signTrails(), getNights(),
+    loadHistoricPubs(), loadDrinkBrandLandings(), pubSwaps(), loadRegionalPubPints({ days: REGIONAL_PRICE_WINDOW_DAYS }), signTrails(), getNights(),
     loadCityPages().catch(() => null),
   ]);
   const now = new Date();

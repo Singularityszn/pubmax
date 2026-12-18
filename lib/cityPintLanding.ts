@@ -103,29 +103,34 @@ export function buildCityPintLanding(city: CityPricedPubs): CityPintLanding | nu
 }
 
 /** One pub's price for one beer: its cheapest pint of that beer at the newest reading, or null. */
-function brandCandidate(pub: CityPricedPub, brand: DrinkBrand, now: number): PricedLandingCandidate | null {
+function brandCandidate(pub: CityPricedPub, brand: DrinkBrand, now: number, firstDay: string | null): PricedLandingCandidate | null {
   const matching = pub.pintRows.filter((row) => row.drinkLabel && haystackMatchesBrand(row.drinkLabel, brand));
   if (matching.length === 0) return null;
   const { listed } = bundlePricesForCategory(matching, BUNDLE_DEFAULT_CATEGORY, now);
   if (!listed?.drinkLabel || !beerPintServing(BUNDLE_DEFAULT_CATEGORY, listed.servingSize, listed.drinkLabel)) return null;
   const read = Date.parse(listed.observedAt);
   if (!Number.isFinite(read) || londonDayKey(read) > londonDayKey(now)) return null;
+  if (firstDay && londonDayKey(read) < firstDay) return null;
   return { ...baseCandidate(pub), pintName: listed.drinkLabel, priceGbp: listed.priceGbp, observedAt: listed.observedAt };
 }
 
-function drinkLanding(city: CityPricedPubs, brand: DrinkBrand, now: number): CityDrinkLanding | null {
+function drinkLanding(city: CityPricedPubs, brand: DrinkBrand, now: number, firstDay: string | null): CityDrinkLanding | null {
   const candidates = city.pubs.flatMap((pub) => {
-    const candidate = brandCandidate(pub, brand, now);
+    const candidate = brandCandidate(pub, brand, now, firstDay);
     return candidate ? [candidate] : [];
   });
   const page = landing("city-drink", city, candidates);
   return page ? { ...page, brandSlug: brand.id, brandLabel: brand.label } : null;
 }
 
-/** Every beer page that publishes in one city, in catalogue order. */
-export function listCityDrinkLandings(city: CityPricedPubs, now: number = Date.now()): CityDrinkLanding[] {
+/** Every beer page that publishes in one city, in catalogue order. A beer row read before `firstDay` is left out. */
+export function listCityDrinkLandings(
+  city: CityPricedPubs,
+  now: number = Date.now(),
+  firstDay: string | null = null,
+): CityDrinkLanding[] {
   return DRINK_BRAND_LANDING_CATALOG.flatMap((brand) => {
-    const page = drinkLanding(city, brand, now);
+    const page = drinkLanding(city, brand, now, firstDay);
     return page ? [page] : [];
   });
 }

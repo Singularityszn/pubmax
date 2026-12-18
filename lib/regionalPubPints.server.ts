@@ -36,6 +36,14 @@ type RegionalPub = {
 
 export type RegionalPubs = { city: CityId; displayName: string; pubs: RegionalPub[] };
 
+/** The window every regional cheapest, average and median outside London reads. The Pint Index keeps its own 30 days. */
+export const REGIONAL_PRICE_WINDOW_DAYS = 90;
+
+/** The first London day inside a window of `days` that ends today, today included across clock changes. */
+export function regionalWindowFirstDay(now: number, days: number): string {
+  return new Date(Date.parse(londonDayKey(now)) - (days - 1) * 86_400_000).toISOString().slice(0, 10);
+}
+
 // Regional detail pages use the slim pin and the UK bundle. A map estimate
 // cannot supply a published pint. An unreadable pack is not an empty city.
 export async function readRegionalPubs({
@@ -51,9 +59,7 @@ export async function readRegionalPubs({
   if (reader.status === "unavailable" || aliases.status !== "ready") return null;
 
   const today = londonDayKey(now);
-  // Subtract calendar days from the London day key, including today even across clock changes.
-  const firstDay = days === undefined ? null
-    : new Date(Date.parse(today) - (days - 1) * 86_400_000).toISOString().slice(0, 10);
+  const firstDay = days === undefined ? null : regionalWindowFirstDay(now, days);
   const regions: RegionalPubs[] = [];
   for (const [i, city] of cities.entries()) {
     const index = indexes[i];

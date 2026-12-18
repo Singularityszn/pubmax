@@ -13,7 +13,7 @@ import { listedPriceCohortPrices } from "@/lib/pricedPubCount";
 import { loadPricedPubCount } from "@/lib/pricedPubCount.server";
 import { averagePriceGbp } from "@/lib/pintSavings";
 import { loadPintPriceLandingVenuesOrThrow } from "@/lib/pintPriceLandingDataset.server";
-import { loadRegionalPubPints } from "@/lib/regionalPubPints.server";
+import { loadRegionalPubPints, REGIONAL_PRICE_WINDOW_DAYS } from "@/lib/regionalPubPints.server";
 import { stationListedPints } from "@/lib/stationListedPints.server";
 import { stationFromSlug, stationSlug } from "@/lib/stationPages";
 import { readCityVenueIndex } from "@/lib/venueIndex";
@@ -64,7 +64,7 @@ export async function loadLlmsAnswerSheet(now: Date = new Date()): Promise<strin
     loadDrinkBrandLandings(),
     loadZonePintIndex(),
     loadPricedPubCount().catch(() => null),
-    loadRegionalPubPints({ now: now.getTime() }),
+    loadRegionalPubPints({ now: now.getTime(), days: REGIONAL_PRICE_WINDOW_DAYS }),
     loadCityPages(now.getTime()).catch(() => null),
   ]);
 

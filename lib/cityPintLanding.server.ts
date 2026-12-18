@@ -13,7 +13,12 @@ import {
 } from "@/lib/cityPintLanding";
 import { londonDayKey } from "@/lib/londonHour";
 import { pricedLandingJsonLd, type PricedLandingJsonLd } from "@/lib/pricedLanding";
-import { readRegionalPubs, type RegionalPubs } from "@/lib/regionalPubPints.server";
+import {
+  readRegionalPubs,
+  REGIONAL_PRICE_WINDOW_DAYS,
+  regionalWindowFirstDay,
+  type RegionalPubs,
+} from "@/lib/regionalPubPints.server";
 import { venueDetailAddress } from "@/lib/venueDetailIndex";
 import { readableVenueAddress } from "@/lib/venueDisplay";
 
@@ -49,13 +54,14 @@ async function cityPricedPubs({ city, displayName, pubs }: RegionalPubs): Promis
 let held: { day: string; pages: Promise<ReadonlyMap<CityId, CityPages>> } | null = null;
 
 async function buildCityPages(now: number): Promise<ReadonlyMap<CityId, CityPages>> {
-  const regions = await readRegionalPubs({ now });
+  const regions = await readRegionalPubs({ now, days: REGIONAL_PRICE_WINDOW_DAYS });
+  const firstDay = regionalWindowFirstDay(now, REGIONAL_PRICE_WINDOW_DAYS);
   if (!regions) throw new Error("city pint pages: regional pub data unavailable");
   const pages = new Map<CityId, CityPages>();
   for (const region of regions) {
     const pubs = await cityPricedPubs(region);
     const city = buildCityPintLanding(pubs);
-    if (city) pages.set(region.city, { city, drinks: listCityDrinkLandings(pubs, now) });
+    if (city) pages.set(region.city, { city, drinks: listCityDrinkLandings(pubs, now, firstDay) });
   }
   return pages;
 }

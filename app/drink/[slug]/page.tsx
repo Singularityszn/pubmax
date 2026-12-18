@@ -6,7 +6,7 @@ import { notFound } from "next/navigation";
 import DrinkBrandLandingContent, { drinkBrandAnswer, drinkBrandFaq } from "@/components/drinks/DrinkBrandLandingContent";
 import { checkedTitle } from "@/lib/answerFirst";
 import RegionalDrinkPrices from "@/components/drinks/RegionalDrinkPrices";
-import { loadRegionalPubPints } from "@/lib/regionalPubPints.server";
+import { loadRegionalPubPints, REGIONAL_PRICE_WINDOW_DAYS } from "@/lib/regionalPubPints.server";
 import { cityDrinkLandingRoute } from "@/lib/cityPintLanding";
 import { loadCityPages } from "@/lib/cityPintLanding.server";
 import SiteNav from "@/components/nav/SiteNav";
@@ -84,7 +84,7 @@ export default async function DrinkBrandLandingPage({ params }: PageProps) {
   const [mapSelectableVenueIds, areaLandings, regions, cityPages] = await Promise.all([
     loadMapSelectableVenueIds(),
     loadDrinkBrandAreaLandingsForBrand(landing.slug),
-    loadRegionalPubPints({ days: 90 }),
+    loadRegionalPubPints({ days: REGIONAL_PRICE_WINDOW_DAYS }),
     loadCityPages().catch(() => null),
   ]);
   const cityBeerPages = [...(cityPages?.values() ?? [])].flatMap(({ drinks }) =>
