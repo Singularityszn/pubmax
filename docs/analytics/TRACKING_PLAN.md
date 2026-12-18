@@ -93,6 +93,11 @@ It carries no properties. Map browsing, price logging, pub page arrivals
 and automatic sheet opens do not count. Directory menu links use
 `pub_menu_clicked` separately.
 
+`pub_map_clicked` records a pub page map-link tap through
+`BookingClickAnalytics`. Curated and UK base pub pages share this event.
+It has no properties and proves intent, not map arrival. Use the subsequent
+`$pageview` on `/map` and `venue_sheet_opened` for arrival.
+
 The acquisition funnel has these live emitters: map open is `$pageview` on
 `/map` from `PosthogPageviews`, pub open is `venue_sheet_opened` from
 `useVenueSheetOpened`, sign-in start is `sign_in_initiated` from the sign-in

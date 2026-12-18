@@ -13,6 +13,7 @@ export default function BookingClickAnalytics(): null {
       const link = target.closest<HTMLAnchorElement>("a[data-booking-link], a[data-pub-action]");
       if (!link) return;
       switch (link.dataset.pubAction) {
+        case "map": return trackEvent("pub_map_clicked");
         case "menu": return trackEvent("pub_menu_clicked");
         case "directions": return trackEvent("pub_directions_clicked");
         case "plan": return trackEvent("pub_plan_clicked");

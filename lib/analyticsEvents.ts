@@ -46,9 +46,6 @@ export const ANALYTICS_EVENTS = {
   pub_comparison_links_copied: [],
   pub_comparison_poll_requested: [],
   pub_comparison_poll_sent: [],
-  // R3 cycle metrics rail (carried over from the original Vercel-backed
-  // trackEvent; ported onto this self-owned registry so the same closed set
-  // of ~10 named events keeps working under the D0 beacon).
   badge_tap: [],
   lane_card_tap: [],
   lane_to_plan: ["source", "stops"],
@@ -56,6 +53,7 @@ export const ANALYTICS_EVENTS = {
   booking_click: ["tier"],
   // The daily landing template supplies context. Keep destinations and pub IDs out.
   guide_pub_clicked: [],
+  pub_map_clicked: [],
   pub_menu_clicked: [],
   pub_directions_clicked: [],
   pub_plan_clicked: [],

@@ -147,7 +147,8 @@ describe("pint receipts on venue pages", () => {
     expect(metadata.title).toMatch(/Goat Tavern.*W8 5NP.*Menu & pint prices/);
     const root = document.createElement("div");
     root.innerHTML = renderToStaticMarkup(await PubPage({ params }));
-    expect(root.querySelector("[data-primary-action] a")?.getAttribute("href")).toBe(read.venue.menuUrl);
+    expect(root.querySelector("[data-primary-action] a")?.getAttribute("href")).toBe("/map?sel=venue-dmtau6");
+    expect(root.querySelector('a[data-pub-action="menu"]')?.getAttribute("href")).toBe(read.venue.menuUrl);
     const directions = root.querySelector<HTMLAnchorElement>(".pubPage__actions a");
     expect(directions?.textContent).toBe("Directions");
     expect(new URL(directions!.href).searchParams.get("destination")).toBe(
