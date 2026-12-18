@@ -424,8 +424,8 @@ export const decemberRegionalOffers: PubOffer[] = [
     terms: "Two steaks with chips, onion rings, rocket salad and peppercorn sauce, plus a bottle of Berri Estates Shiraz or Chardonnay. Tuesdays only.",
     windows: [],
     dayDeals: [{ days: [2] }],
-    // The pub has no confirmed hours for the Scottish New Year holidays.
-    exceptions: { ...holidays, "2027-01-02": [], "2027-01-04": [] },
+    // No confirmed Scottish New Year hours. The festive menu (1 to 24 December) may pause the Tuesday deal.
+    exceptions: { ...holidays, "2026-12-22": [], "2027-01-02": [], "2027-01-04": [] },
   },
   {
     venueId: "venue-uk-w96697444",
