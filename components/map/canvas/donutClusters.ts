@@ -17,7 +17,7 @@ import { CLUSTER_MAX_ZOOM, CLUSTER_PRICE_NONE } from "@/lib/mapClusterSource";
 import { formatPinPriceLabel } from "@/lib/mapGeoJson";
 import { subscribeTwentyBuys, twentyBuysOn } from "@/lib/twentyBuys";
 import { readTokens } from "./tokens";
-import { CLUSTER_FILTER } from "./buildScene";
+import { CLUSTER_FILTER } from "./clusterLayers";
 import type { useMapCamera } from "./useMapCamera";
 
 // M5 — DOM cluster discs for the desktop. Once segmented by price band, now

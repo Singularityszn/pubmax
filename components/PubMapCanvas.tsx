@@ -142,8 +142,6 @@ import {
   applySelectionState,
   buildLandmarks,
   buildTransitLines,
-  CLUSTER_FILL_OPACITY,
-  CLUSTER_STROKE_OPACITY,
   PIN_MIN_ZOOM as UK_BASE_MIN_ZOOM,
   ukBaseUnnamedBadgeFilter,
   ukBaseUnnamedFilter,
@@ -279,6 +277,7 @@ import {
 } from "@/lib/mapOpeningPreview";
 import { hasOpeningStreets, removeOpeningStreets } from "@/components/map/canvas/openingStreets";
 import { adoptBootMap } from "@/components/map/canvas/bootMap";
+import { CLUSTER_FILL_OPACITY, CLUSTER_STROKE_OPACITY } from "@/components/map/canvas/clusterLayers";
 import { holdOpeningFrame } from "@/components/map/canvas/openingFrame";
 
 startMapWorkersOnMapRoute();
