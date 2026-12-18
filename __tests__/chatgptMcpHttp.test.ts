@@ -92,3 +92,12 @@ it.each([
   const found = body.result.structuredContent ?? JSON.parse(body.result.content[0].text);
   expect((found.results ?? found.venues ?? found.pubs).length).toBeGreaterThan(0);
 });
+
+it("finds a named pub before reading its name as a place", async () => {
+  const response = await POST(request({ jsonrpc: "2.0", id: 5, method: "tools/call", params: {
+    name: "pubmaxx_search_venues", arguments: { query: "The Victoria", limit: 3 },
+  } }));
+  const { venues } = (await response.json()).result.structuredContent;
+  expect(venues.length).toBeGreaterThan(0);
+  for (const pub of venues) expect(pub.name).toMatch(/victoria/i);
+});

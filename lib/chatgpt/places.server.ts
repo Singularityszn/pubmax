@@ -36,7 +36,8 @@ function placeInRequest(place: string) {
   return place.replace(/[£$]\s*\d+(?:\.\d+)?/g, " ").replace(/[?!.]/g, " ").replace(requestWords, " ").replace(/\s+/g, " ").trim();
 }
 
-export async function locate(input: Location): Promise<Origin> {
+export async function locate(input: Location, inferPlace = true): Promise<Origin> {
+  if (!inferPlace) return locateExact(input);
   try {
     return await locateExact(input);
   } catch (error) {
@@ -112,8 +113,8 @@ export async function resolvePubs(ids: string[]) {
   return toVenues(matches.filter(isComparisonPub));
 }
 
-export async function nearby(input: Location) {
-  const origin = await locate(input);
+export async function nearby(input: Location, inferPlace = true) {
+  const origin = await locate(input, inferPlace);
   if (origin.borough) return (await london()).filter(pub => canonicalBorough(pub) === origin.borough)
     .map(pub => ({pub, distanceMetres: Math.round(1000*haversineKm([origin.lng,origin.lat],[pub.longitude,pub.latitude]))}));
   const hits = await nearbyComparisonPubs({point: [origin.lng, origin.lat]}, new Set());
