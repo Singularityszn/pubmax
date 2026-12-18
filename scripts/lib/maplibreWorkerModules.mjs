@@ -5,12 +5,12 @@ import { dirname, join } from "node:path";
 import { MAPLIBRE_VERSION } from "../../lib/maplibreVendor.mjs";
 
 const require = createRequire(import.meta.url);
-const WORKER_MODULES = ["maplibre-gl-worker.mjs", "maplibre-gl-shared.mjs"];
+const WORKER_MODULES = ["maplibre-gl.mjs", "maplibre-gl-worker.mjs", "maplibre-gl-shared.mjs"];
 
 /**
- * Write the installed worker modules to <vendorDir>/<version> and remove other
- * versions. Idempotent. A file is replaced by rename, so a second process or a
- * server reading it never sees half a file.
+ * Write the installed MapLibre ESM and worker modules to <vendorDir>/<version>
+ * and remove other versions. Idempotent. A file is replaced by rename, so a
+ * second process or a server reading it never sees half a file.
  */
 export function writeMapLibreWorkerModules(vendorDir) {
   const sourceDir = join(dirname(require.resolve("maplibre-gl/package.json")), "dist");

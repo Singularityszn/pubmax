@@ -2,7 +2,7 @@ export type PinRevealReason = "tiles" | "pins" | "idle" | "timeout";
 export type BasemapNoticeOwner = "none" | "timeout" | "errors";
 
 // The visible render can lead the compositor. Two frames confirm its paint.
-export const PIN_VISIBLE_COMPOSITE_CONFIRM_FRAMES = 2;
+export const PIN_VISIBLE_COMPOSITE_CONFIRM_FRAMES = 1;
 
 /**
  * A NOTICE MAY NOT NAME THE READER'S HANDS. UI review 17 Sep 2026, finding 7:

@@ -28,6 +28,7 @@ import {
 } from "@/lib/mapLoadTimingEvent";
 import { FIRST_PINS_SEEN_KEY, PRICED_PIN_PAINTED_EVENT } from "@/lib/performanceMarks";
 import { capturePosthogMapLoadTiming } from "@/lib/posthogClient";
+import { earlyMapPaintedAt } from "@/lib/earlyMapState";
 import { watchPaintedPrice } from "@/lib/watchPaintedPrice";
 
 type NavigatorWithHints = Navigator & {
@@ -170,8 +171,9 @@ export function startMapLoadTiming(options: MapLoadTimingOptions): () => void {
         effective_type: effectiveType(nav),
         venue_count: Math.max(0, Math.round(venueCount())),
       };
+      const markFloor = earlyMapPaintedAt() !== null && landedOnMap(entry) ? 0 : mountMs;
       for (const [key, mark] of Object.entries(MAP_LOAD_MILESTONES) as [MapLoadMilestone, string][]) {
-        const at = firstMarkSince(mark, mountMs);
+        const at = firstMarkSince(mark, markFloor);
         if (at !== null) props[key] = Math.round(at);
       }
       if (outcome === "painted") {
@@ -199,7 +201,8 @@ export function startMapLoadTiming(options: MapLoadTimingOptions): () => void {
     report("abandoned", true);
   }
 
-  if (firstMarkSince(MAP_LOAD_MILESTONES.priced_pin_painted_ms, mountMs) !== null) {
+  const initialMarkFloor = earlyMapPaintedAt() !== null && landedOnMap(entry) ? 0 : mountMs;
+  if (firstMarkSince(MAP_LOAD_MILESTONES.priced_pin_painted_ms, initialMarkFloor) !== null) {
     report("painted");
     return () => {};
   }

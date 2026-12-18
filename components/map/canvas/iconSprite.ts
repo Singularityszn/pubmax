@@ -294,10 +294,11 @@ export function registerSceneIconImages(
   map: maplibregl.Map,
   theme: MapIconTheme,
   live: IconTokens,
+  options?: { deferMissingMain?: boolean },
 ): MapIconSource {
   preloadMapIconSprite(theme);
   const mainReady = registerMapIconsFromSprite(map, theme, live, SHEET_SPECS.main);
-  if (!mainReady) {
+  if (!mainReady && !options?.deferMissingMain) {
     for (const spec of SHEET_SPECS.main) addDrawnMapIcon(map, spec, live);
   }
   registerMapIconsFromSprite(map, theme, live, SHEET_SPECS.landmarks);
@@ -320,7 +321,7 @@ export function resolveMissingMapIcon(
   const key = spriteKeyFor(theme, spec);
   const status = sprites.get(key)?.status;
   if (image) map.addImage(id, image, mapIconImageOptions(spec));
-  else if (status === "waiting" || status === "loading") holdForSheet(map, id, spec, theme, key);
+  else if (spec.ns === "lm" && (status === "waiting" || status === "loading")) holdForSheet(map, id, spec, theme, key);
   else addDrawnMapIcon(map, spec, live);
   return true;
 }

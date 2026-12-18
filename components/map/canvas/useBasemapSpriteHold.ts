@@ -17,6 +17,8 @@ export type BasemapSpriteHold = {
    * at full size. The tile still records the icon, and reloads when it lands.
    */
   holding: () => boolean;
+  /** Records a sprite stripped during early pre-hydration boot before adoption. */
+  adoptTaken: (sprite: string) => void;
   /** Ends the hold and gives the taken sprite back to the map. */
   release: (map: SpriteHoldMap | null) => void;
 };
@@ -56,6 +58,9 @@ export function createBasemapSpriteHold(held: boolean): BasemapSpriteHold {
       const rest = { ...style };
       delete rest.sprite;
       return rest;
+    },
+    adoptTaken: (sprite: string) => {
+      if (!released && sprite) taken = sprite;
     },
     holding: () => taken !== null,
     release,

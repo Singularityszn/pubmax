@@ -78,7 +78,7 @@ describe("maplibre cold-open code split", () => {
     const fixture = mkdtempSync(join(root, ".maplibre-worker-test-"));
     const installedPackage = join(root, "node_modules/maplibre-gl");
     const { version } = JSON.parse(readFileSync(join(installedPackage, "package.json"), "utf8"));
-    const modules = ["maplibre-gl-worker.mjs", "maplibre-gl-shared.mjs"];
+    const modules = ["maplibre-gl.mjs", "maplibre-gl-worker.mjs", "maplibre-gl-shared.mjs"];
 
     try {
       for (const directory of ["scripts/lib", "lib", "node_modules/maplibre-gl/dist"]) {

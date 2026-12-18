@@ -483,7 +483,6 @@ describe("pin reveal coordinator", () => {
     expect(h.visibility).toEqual([false, true]);
     expect(h.reveals).toEqual([]);
     h.fireRender();
-    h.fireFrame();
     expect(h.reveals).toEqual([]);
     h.fireFrame();
     expect(h.reveals).toEqual([{ reason: "pins", generation: 1 }]);

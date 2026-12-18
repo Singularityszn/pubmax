@@ -23,6 +23,8 @@ export type MapLoadingStage = {
   slimPinCount: number;
   /** `/map?uk=1` below the pub zoom gate, including after that reveal. */
   pubsDeferredUntilZoom?: boolean;
+  /** Pre-hydration map already painted and revealed real priced pins. */
+  earlyRevealed?: boolean;
 };
 
 /**
@@ -34,6 +36,7 @@ export type MapLoadingStage = {
  * in, so once that basemap reveal lands the frame leaves without an index.
  */
 export function mapLoadingHeld(stage: MapLoadingStage): boolean {
+  if (stage.earlyRevealed && stage.pinsRevealed) return false;
   if (stage.pubsDeferredUntilZoom) return !stage.pinsRevealed;
   if (!stage.pinsRevealed) return true;
   return !stage.slimLoaded && stage.slimPinCount === 0;
