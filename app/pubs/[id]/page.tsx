@@ -430,13 +430,6 @@ async function renderPub(venue: Venue) {
 
   const logHref = `${mapHref}&log=1` as Route;
   const directions = venueDirectionsUrl({ lat: venue.latitude, lng: venue.longitude }, null, { mode: "walking" });
-  const visitLink = (className?: string) => venue.bookingLink ? (
-    <a className={className} href={venue.bookingLink} target="_blank" rel="noopener noreferrer" data-booking-link="true" data-tier="direct" data-venue-id={venue.id}>
-      Book a table
-    </a>
-  ) : (
-    <Link<string> data-pub-action="map" className={className} href={mapHref} prefetch={false}>Open on the map</Link>
-  );
 
   return (
     <LedgerLiveProvider venueId={venue.id}><main id="main" className="pubPage">
@@ -496,7 +489,11 @@ async function renderPub(venue: Venue) {
             <a className="pubPage__action pubPage__action--visit" data-pub-action="directions" href={directions} target="_blank" rel="noopener noreferrer">Directions</a>
           ) : null}
           <PubPlanLink venue={venue} />
-          {venue.bookingLink ? visitLink("pubPage__action pubPage__action--visit") : null}
+          {venue.bookingLink ? (
+            <a className="pubPage__action pubPage__action--visit" href={venue.bookingLink} target="_blank" rel="noopener noreferrer" data-booking-link="true" data-tier="direct" data-venue-id={venue.id}>
+              Book a table
+            </a>
+          ) : null}
           {isPub ? (
             <PubPriceAction secondary>
               <Link<string> className="pubPage__action pubPage__action--visit" href={logHref} prefetch={false}>
