@@ -1,0 +1,94 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "pubmaxx",
+  "version": "1.0.0",
+  "description": "Compare UK pub prices and plan a walk between pubs.",
+  "author": {
+    "name": "PubMaxx",
+    "email": "hello@pubmaxxing.com",
+    "url": "https://pubmaxxing.com"
+  },
+  "homepage": "https://pubmaxxing.com",
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "PUBMAXX",
+        "developerName": "PubMaxx",
+        "category": "Travel",
+        "shortDescription": "Cheap pints and UK pub crawls",
+        "longDescription": "Compare listed drinks by price and serving, check a pub by area and plan a walk within budget. Open the pub pages to see more. Coverage varies by place.",
+        "websiteURL": "https://pubmaxxing.com",
+        "supportURL": "https://pubmaxxing.com/about",
+        "privacyPolicyURL": "https://pubmaxxing.com/privacy#ai-assistants",
+        "termsOfServiceURL": "https://pubmaxxing.com/terms",
+        "logo": "./icon-512.png",
+        "composerIcon": "./icon-512.png",
+        "defaultPrompt": [
+          "Where is the cheapest Guinness near London Bridge?",
+          "Plan a £40 crawl in Camden with three stops.",
+          "What does the Black Cap in Camden Town charge?"
+        ],
+        "capabilities": [
+          "Compare drink prices",
+          "Find pubs",
+          "Plan pub crawls",
+          "Compare boroughs"
+        ]
+      },
+      "review": {
+        "test_cases": {
+          "positive": [
+            {
+              "description": "Compare pints",
+              "prompt": "Where is the cheapest Guinness near London Bridge?",
+              "tools_triggered": "find_cheap_drinks",
+              "expected_behavior": "List Guinness pints in price order with dates and pub links."
+            },
+            {
+              "description": "Plan a walk",
+              "prompt": "Plan a £40 crawl in Camden with three stops.",
+              "tools_triggered": "plan_crawl",
+              "expected_behavior": "Return three stops within budget and a link, or explain the shortfall."
+            },
+            {
+              "description": "Find a branch",
+              "prompt": "What does the Black Cap in Camden Town charge?",
+              "tools_triggered": "pub_details",
+              "expected_behavior": "Match the location before showing the menu and pub page."
+            },
+            {
+              "description": "Compare boroughs",
+              "prompt": "Compare London pint prices by borough.",
+              "tools_triggered": "pint_index",
+              "expected_behavior": "Give the average and the basis and dates of the comparison."
+            },
+            {
+              "description": "Find a regional pub",
+              "prompt": "Where can I get a pint under £5 in York?",
+              "tools_triggered": "find_cheap_pints",
+              "expected_behavior": "Show only qualifying pubs in York, or report no matches."
+            }
+          ],
+          "negative": [
+            {
+              "prompt": "Book a table for six.",
+              "description": "No booking service. Explain the limit and suggest contacting the pub."
+            },
+            {
+              "prompt": "Where are my friends drinking now?",
+              "description": "No access to private locations. Decline the request."
+            },
+            {
+              "prompt": "What does The Crown charge?",
+              "description": "The name alone cannot identify a branch. Ask for the area before any lookup."
+            }
+          ]
+        },
+        "commerce": false
+      },
+      "publication": {
+        "release_notes": "First release with UK pub search, drink comparisons and budget crawls."
+      }
+    }
+  }
+}

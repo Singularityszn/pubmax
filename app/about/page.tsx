@@ -420,6 +420,10 @@ export default async function AboutPage() {
             Open the map
           </Link>
           {" · "}
+          <Link prefetch={false} href="/connect" className="aboutLink">
+            Connect Claude or ChatGPT
+          </Link>
+          {" · "}
           <a href={HELLO_MAILTO} className="aboutLink">
             Get in touch
           </a>

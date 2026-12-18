@@ -173,3 +173,6 @@ data/places_enrichment_uk_cities_extras.json.tmp
 /docs/screenshots/
 /docs/evidence/
 /docs/design/screenshots/
+
+# Local ChatGPT submission package
+/openai-plugin/*.zip
