@@ -169,10 +169,19 @@ test.describe("a blocked map library keeps the pubs reachable", () => {
 
     await page.goto("/map");
     await expect(fallback(page)).toBeVisible({ timeout: 45_000 });
-    const pub = fallback(page).locator(".mapFallbackVenue").first();
-    const name = await pub.locator(".mapFallbackVenueName").innerText();
-    expect(name.trim()).not.toBe("");
-    await pub.click();
+    // Nearby prices can reorder while Playwright waits for the first button to settle.
+    const clicked = await page.evaluateHandle(() => {
+      const row = { name: "" };
+      document.addEventListener("click", (event) => {
+        if (!(event.target instanceof Element)) return;
+        const button = event.target.closest(".mapFallbackVenue");
+        row.name = button?.querySelector(".mapFallbackVenueName")?.textContent?.trim() ?? "";
+      }, { capture: true, once: true });
+      return row;
+    });
+    await fallback(page).locator(".mapFallbackVenue").first().click();
+    const name = await clicked.evaluate((row) => row.name);
+    expect(name).not.toBe("");
     const sheet = page.locator('.mobileSheetPortal[data-sheet-kind="venue"]');
     await expect(sheet.getByRole("heading", { name, exact: true })).toBeVisible();
     await shot(page, "after-library-blocked-venue-sheet-390");
