@@ -67,6 +67,9 @@ export const PRICED_LANDING_PUBLICATION_FLOORS = {
   "drink-brand-area": 10,
   // The area root, any pint (captain, 30 Oct 2026, SEO audit #2126 finding 17).
   area: 15,
+  // One beer in one borough or near one station. Three priced pubs make a
+  // comparison rather than a single listing.
+  "drink-brand-place": 3,
 } as const;
 
 export type PricedLandingFamily = keyof typeof PRICED_LANDING_PUBLICATION_FLOORS;

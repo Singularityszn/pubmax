@@ -2,17 +2,24 @@ import CheapestAnswerText from "@/components/seo/CheapestAnswerText";
 import { cheapestAnswer, type CheapestAnswer } from "@/lib/answerFirst";
 import type { AreaLanding } from "@/lib/areaLanding";
 import type { DrinkBrandAreaLanding } from "@/lib/drinkBrandAreaLanding";
+import type { DrinkBrandPlaceLanding } from "@/lib/drinkBrandPlaceLanding";
 import { formatDrinkTagName } from "@/lib/drinkTagName";
 import { nearbyAreaSuffix, pricedLandingCountLabel } from "@/lib/pricedLanding";
 import { formatPrice } from "@/lib/venues";
 
-type Landing = AreaLanding | DrinkBrandAreaLanding;
+type Landing = AreaLanding | DrinkBrandAreaLanding | DrinkBrandPlaceLanding;
+
+/** Where the pubs are: a borough or station page names its own place, an area its neighbourhood. */
+function placeWords(landing: Landing, nearby: boolean): string {
+  if ("placePhrase" in landing) return landing.placePhrase;
+  return nearby ? `around ${landing.areaName}` : `in ${landing.areaName}`;
+}
 
 // The map can open a different selection. Only the first ranked row owns this price.
 // A first pub listed near the area, rather than in it, is said to be near it.
 function areaPintAnswer(landing: Landing): CheapestAnswer {
   const row = landing.rows[0];
-  const place = row.nearbyArea ? `around ${landing.areaName}` : `in ${landing.areaName}`;
+  const place = placeWords(landing, Boolean(row.nearbyArea));
   const subject = "brandLabel" in landing ? `${landing.brandLabel} pint ${place}` : `pint ${place}`;
   return cheapestAnswer(subject, {
     priceGbp: row.priceGbp,
@@ -25,7 +32,7 @@ function areaPintAnswer(landing: Landing): CheapestAnswer {
 
 export function areaPintDescription(landing: Landing) {
   const count = pricedLandingCountLabel(landing.totalPricedVenues, landing.rows.length);
-  return `${areaPintAnswer(landing).text} ${count} with listed prices around ${landing.areaName}.`;
+  return `${areaPintAnswer(landing).text} ${count} with listed prices ${placeWords(landing, true)}.`;
 }
 
 export default function AreaPintAnswer({ landing }: { landing: Landing }) {
@@ -45,18 +52,18 @@ export default function AreaPintAnswer({ landing }: { landing: Landing }) {
 /** The questions the page answers in its copy, for its FAQPage block. */
 export function areaPintFaq(landing: Landing): { question: string; answer: string }[] {
   const drink = "brandLabel" in landing ? `${landing.brandLabel} pint` : "pint";
-  const area = landing.areaName;
+  const place = placeWords(landing, false);
   const median = "medianGbp" in landing ? landing.medianGbp : null;
   return [
-    { question: `What is the cheapest ${drink} in ${area}?`, answer: areaPintAnswer(landing).text },
+    { question: `What is the cheapest ${drink} ${place}?`, answer: areaPintAnswer(landing).text },
     {
-      question: `How many pubs in ${area} list a ${drink} price?`,
-      answer: `${landing.totalPricedVenues} pubs in and around ${area} have a listed ${drink} price on PUBMAXX.`,
+      question: `How many pubs ${place} list a ${drink} price?`,
+      answer: `${landing.totalPricedVenues} pubs ${placeWords(landing, true)} have a listed ${drink} price on PUBMAXX.`,
     },
     ...(median === null
       ? []
       : [{
-          question: `How much is a ${drink} in ${area}?`,
+          question: `How much is a ${drink} ${place}?`,
           answer: `The middle price is ${formatPrice(median)}, from the cheapest listed ${drink} at each of ${landing.totalPricedVenues} pubs.`,
         }]),
   ];
