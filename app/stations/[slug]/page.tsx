@@ -7,7 +7,7 @@ import { cache } from "react";
 import DataCreditsLink from "@/components/legal/DataCreditsLink";
 import JsonLd from "@/components/seo/JsonLd";
 import { formatSelectionHint } from "@/lib/mapSelectionHistory";
-import { stationBasePints } from "@/lib/stationBasePints.server";
+import { stationListedPints } from "@/lib/stationListedPints.server";
 import { priceConfidence } from "@/lib/priceConfidence";
 import { getCity } from "@/lib/cities";
 import { loadMapSelectableVenueIds } from "@/lib/mapEagerVenueIndex.server";
@@ -20,11 +20,10 @@ import { RowList, RowListItem } from "@/components/ui/row-list";
 import BoroughScreen from "@/app/borough/BoroughScreen";
 import { formatDistance } from "@/lib/formatDistance";
 import { loadPintPriceLandingVenuesOrThrow } from "@/lib/pintPriceLandingDataset.server";
-import { nearbyPricedStation, nearbyStationPlaces, nearbyStationPubs, stationFromSlug, stationPintVenues } from "@/lib/stationPages";
+import { nearbyPricedStation, nearbyStationPlaces, stationFromSlug, stationPintVenues } from "@/lib/stationPages";
 import { LOG_PRICE_DOOR_LABEL } from "@/lib/logPriceDoorLabel";
 import { isPubVenueKind } from "@/lib/venueKindFilters";
 import { venuePriceContributionUrl } from "@/lib/venueMapUrl";
-import { venuePriceEvidence } from "@/lib/venuePriceEvidence";
 import { formatPrice } from "@/lib/venues";
 import { walkMinutesFromKm } from "@/lib/walkMinutes";
 import "@/components/listing/listing.css";
@@ -41,10 +40,7 @@ const stationGuide = cache(async (slug: string) => {
     loadMapSelectableVenueIds(),
   ]);
   const venues = stationPintVenues(details, index);
-  const local = nearbyStationPubs(station, venues);
-  const pubs = local.length
-    ? local.map((row) => ({ ...row, evidence: venuePriceEvidence(row.venue, row.price, true) }))
-    : await stationBasePints(station);
+  const pubs = await stationListedPints(station, details, index);
   const places = nearbyStationPlaces(station, Array.from(index?.values() ?? [], ({ venue }) => venue), selectable, pubs);
   const first = pubs[0];
   const hasBars = places.some(({ venue }) => venue.kind === "bar");
