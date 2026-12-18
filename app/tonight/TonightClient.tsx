@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowRight, ChevronDown, ChevronRight, Plus } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import OpenCrawlTagFilter from "@/components/social/OpenCrawlTagFilter";
@@ -236,7 +236,8 @@ function YourNights({ nights, full, past, now, mates, destination }: {
   );
 }
 
-function PickedForYou({ picks, showFilters, groups, active, categories, onSelect, zoneIndex, loading, listingError, socialFailed, retry, destination, destinationCity, joinable, onJoinable, localCrawls, now, tag, onTag }: {
+function PickedForYou({ retainedFields, picks, showFilters, groups, active, categories, onSelect, zoneIndex, loading, listingError, socialFailed, retry, destination, destinationCity, joinable, onJoinable, localCrawls, now, tag, onTag }: {
+  retainedFields: React.ReactNode;
   picks: Pick[];
   showFilters: boolean;
   groups: Map<string, LocatedTonightPick[]>;
@@ -269,7 +270,20 @@ function PickedForYou({ picks, showFilters, groups, active, categories, onSelect
   return (<section className="vibesPicks" aria-labelledby="vibes-picks-title">
           <header className="vibesSectionHead"><h2 id="vibes-picks-title">{destination || picks.some((pick) => pick.mate) ? "Picked for you" : "What’s on"}</h2>{active !== "deal" && destinationCity ? <p className="vibesCity">{destinationCity}</p> : null}</header>
           <TonightDestinationPicker destination={destination} />
-          {showFilters ? <div className="vibesCategories" aria-label="Filter nights"><Chip variant="category" aria-pressed={active === null} onClick={() => onSelect(null)}>All</Chip><Chip variant="category" popoverTarget="vibes-filter" aria-label={tag ? `Vibe: ${OPEN_CRAWL_TAG_LABELS[tag]}` : "Vibe"}>{tag ? "Vibe (1)" : "Vibe"} <ChevronDown size={14} aria-hidden="true" /></Chip><Chip variant="category" aria-pressed={joinable} onClick={onJoinable}>Joinable</Chip>{categories.map((kind) => <Chip variant="category" key={kind} aria-pressed={active === kind} onClick={() => onSelect(kind)}>{LABELS[kind]}</Chip>)}</div> : null}
+          {showFilters ? <form className="vibesCategories" aria-label="Filter nights" action="/tonight#vibes-picks-title" method="get"
+            onSubmit={(event) => {
+              event.preventDefault();
+              const button = (event.nativeEvent as SubmitEvent).submitter;
+              onSelect(button?.getAttribute("value") === "offers" ? "deal" : null);
+            }}>
+            {retainedFields}
+            <Chip type="submit" variant="category" aria-pressed={active === null}>All</Chip>
+            <Chip variant="category" popoverTarget="vibes-filter" aria-label={tag ? `Vibe: ${OPEN_CRAWL_TAG_LABELS[tag]}` : "Vibe"}>{tag ? "Vibe (1)" : "Vibe"} <ChevronDown size={14} aria-hidden="true" /></Chip>
+            <Chip variant="category" aria-pressed={joinable} onClick={onJoinable}>Joinable</Chip>
+            {categories.map((kind) => kind === "deal"
+              ? <Chip variant="category" key={kind} type="submit" name="view" value="offers" aria-pressed={active === kind}>{LABELS[kind]}</Chip>
+              : <Chip variant="category" key={kind} aria-pressed={active === kind} onClick={() => onSelect(kind)}>{LABELS[kind]}</Chip>)}
+          </form> : null}
           <div id="vibes-filter" className="vibesFilterPopover" popover="auto" role="dialog" aria-label="Vibe"><div className="vibesFilterHead"><h3>Vibe</h3><Button variant="ghost" popoverTarget="vibes-filter" popoverTargetAction="hide">Close</Button></div><OpenCrawlTagFilter value={tag} onChange={(value) => { onTag(value); document.getElementById("vibes-filter")?.hidePopover(); }} /></div>
           {active === "deal" ? <>
             <OfferFinder key={JSON.stringify(destination)} now={now} destination={destination} />
@@ -285,9 +299,12 @@ function PickedForYou({ picks, showFilters, groups, active, categories, onSelect
         </section>);
 }
 
-export default function TonightClient({ initialListings, zoneIndex = null, full = false, past = false }: { initialListings?: InitialVibesListings; zoneIndex?: ZonePintIndex | null; full?: boolean; past?: boolean }) {
+export default function TonightClient({ city, to, initialListings, zoneIndex = null, full = false, past = false }: {
+  city?: string | null;
+  to?: string | null;
+  initialListings?: InitialVibesListings; zoneIndex?: ZonePintIndex | null; full?: boolean; past?: boolean }) {
   const auth = useAuth();
-  const destination = useTonightDestinationIntent();
+  const destination = useTonightDestinationIntent({ city, to });
   const [tag, setTag] = useState<OpenCrawlTag | null>(null);
   const [joinable, setJoinable] = useState(false);
   const viewer = useViewerSession();
@@ -298,7 +315,19 @@ export default function TonightClient({ initialListings, zoneIndex = null, full 
   // A clock tick redraws labels without repeatedly reading an account's nights.
   const nightsRead = useVibesNights(userId, auth.handle, past, mountedAt);
   const nights = viewerNights(nightsRead, viewer.signedOut, userId);
-  const [selected, setSelected] = useState<Category | null>(null);
+  const [categoryFilter, setCategory] = useState<Exclude<Category, "deal"> | null>(null);
+  const selected = useSearchParams()?.get("view") === "offers" ? "deal" : categoryFilter;
+  function setSelected(next: Category | null) {
+    setCategory(next === "deal" ? null : next);
+    if (selected !== "deal" && next !== "deal") return;
+    const url = new URL(window.location.href);
+    if (next === "deal") url.searchParams.set("view", "offers");
+    else {
+      for (const key of ["view", "offerArea", "offerDay", "offerTime"]) url.searchParams.delete(key);
+      if (url.hash === "#pub-offers-title") url.hash = "";
+    }
+    window.history.replaceState(null, "", url.pathname + url.search + url.hash);
+  }
   const { social, socialPending, retrySocial } = useVibesSocial(userId);
   const publicListings = usePublicTonightListings();
   const { whatsOn, out } = publicListings;
@@ -334,7 +363,12 @@ export default function TonightClient({ initialListings, zoneIndex = null, full 
     <h1 className="sr-only">Vibes</h1>
     <div className="vibesLayout">
       <YourNights nights={nights} full={full} past={past} now={now} mates={mates} destination={destination} />
-      <PickedForYou destinationCity={destinationCityId ? CITIES[destinationCityId].displayName : destination ? null : "London"} tag={tag} onTag={(value) => { if (active === "deal") setSelected(null); setTag(value); }} now={now} destination={destination} joinable={joinable} onJoinable={() => { if (active === "deal") setSelected(null); setJoinable(!joinable); }} localCrawls={localCrawls} picks={filtered} showFilters={showFilters} groups={groups} active={active} categories={categories} onSelect={(kind) => {
+      <PickedForYou retainedFields={<>
+        {city && <input type="hidden" name="city" value={city} />}
+        {to && <input type="hidden" name="to" value={to} />}
+        {full && <input type="hidden" name="nights" value="all" />}
+        {past && <input type="hidden" name="period" value="past" />}
+      </>} destinationCity={destinationCityId ? CITIES[destinationCityId].displayName : destination ? null : "London"} tag={tag} onTag={(value) => { if (active === "deal") setSelected(null); setTag(value); }} now={now} destination={destination} joinable={joinable} onJoinable={() => { if (active === "deal") setSelected(null); setJoinable(!joinable); }} localCrawls={localCrawls} picks={filtered} showFilters={showFilters} groups={groups} active={active} categories={categories} onSelect={(kind) => {
         if (kind === "deal") { setTag(null); setJoinable(false); }
         setSelected(kind);
       }} zoneIndex={zoneIndex} loading={loading || socialPending || placesState.loading} listingError={listingError} socialFailed={social?.userId === userId && Boolean(social.failed)} retry={() => { whatsOn.retry(); out.retry(); retrySocial(); }} />
