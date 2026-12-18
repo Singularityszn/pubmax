@@ -491,7 +491,7 @@ export function useMapCamera(refs: CameraRefs) {
         ? `${options.center.lng},${options.center.lat}`
         : "current";
     scheduleCamera(owner, kind, `${kind}:${center}:${options.zoom ?? "current"}:${options.pitch ?? "current"}`, (map) => {
-      if (restorePadding) restorePhoneOpeningPadding(map);
+      if (restorePadding && window.matchMedia(PHONE_MAP_QUERY).matches) restorePhoneOpeningPadding(map);
       map.easeTo({ ...options, duration });
     }, requestToken);
   }, [reducedRef, scheduleCamera]);
