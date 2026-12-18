@@ -188,7 +188,10 @@ export function latestPintIndexObservations(
   const latest = new Map<string, PintIndexObservation>();
   for (const observation of observations) {
     const prior = latest.get(observation.venueId);
-    if (!prior || Date.parse(observation.observedAt) > Date.parse(prior.observedAt)) latest.set(observation.venueId, observation);
+    const newerBy = prior ? Date.parse(observation.observedAt) - Date.parse(prior.observedAt) : 0;
+    if (!prior || newerBy > 0 || (newerBy === 0 && observation.pricePence < prior.pricePence)) {
+      latest.set(observation.venueId, observation);
+    }
   }
   return [...latest.values()];
 }

@@ -83,7 +83,6 @@
 
 .pintIndexTableWrap {
   overflow-x: auto;
-  touch-action: pan-y;
 }
 
 .pintIndexTable {
@@ -289,6 +288,20 @@
 }
 
 @media (max-width: 640px) {
+  .pintIndexTableWrap .pintIndexTable {
+    min-width: 0;
+  }
+
+  .pintIndexTableWrap .pintIndexTable :is(td, th) {
+    padding-inline: var(--space-2);
+  }
+
+  .pintIndexTableWrap th[scope="row"] {
+    text-align: left;
+    min-width: 9rem;
+    overflow-wrap: anywhere;
+  }
+
   .pintIndexStats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

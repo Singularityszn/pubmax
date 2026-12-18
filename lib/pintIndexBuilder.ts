@@ -1,9 +1,8 @@
-import { isBeerPintBundleRow, isSavedBeerPint } from "@/lib/beerPintServing";
+import { isBeerPintBundleRow, isBeerPintPriceRow } from "@/lib/beerPintServing";
 import { legacyPintPriceObservedAt, namedLegacyPintPriceSource } from "@/lib/legacyPriceEvidence.mjs";
 import { authoritativeBundleRows, type UkPriceBundleRow } from "@/lib/ukPriceBundle";
 import { stableVenueIdFromKey, venueGroupingKey, type VenuePrice } from "@/lib/venues";
 import { pintObservationTime } from "@/lib/comparablePint.mjs";
-import { latestPintIndexObservations } from "@/lib/pintIndex";
 import { pintIndexObservationsByMonth } from "@/lib/pintIndexArchive";
 import { measureIsPint, type DrinkMeasure } from "@/lib/drinkMeasure";
 import {
@@ -13,6 +12,7 @@ import {
 import { confirmationPairPresent, confirmationPartnerIndex } from "@/lib/pintDropConfirmationRecord";
 import {
   boroughCode,
+  latestPintIndexObservations,
   LONDON_BOROUGH_NAMES,
   type LondonBoroughName,
   type PintIndexObservation,
@@ -58,7 +58,7 @@ const EXCLUSION_NOTE: Record<PintIndexExclusionReason, string> = {
   measure_not_pint:
     "The price is for another measure, so it says nothing about what a pint costs. It is never scaled into one.",
   price_not_recorded: "A record without a price says nothing about what a pint costs.",
-  venue_not_in_index: "The pub is not in the curated venue index, so the Index cannot name it.",
+  venue_not_in_index: "The venue is missing, closed or not a public pub.",
   venue_outside_london_boroughs:
     "The pub's point falls outside every London borough boundary, so this Index does not cover it.",
 };
@@ -82,6 +82,10 @@ export type PintIndexBuildInput = {
 };
 
 const BOROUGH_NAME_SET: ReadonlySet<string> = new Set(LONDON_BOROUGH_NAMES);
+
+function isAddOn(label: string | undefined): boolean {
+  return /^\s*(?:\+|add(?:[- ]on)?\b|upgrade\b|supplement\b)/i.test(label ?? "");
+}
 
 function pricePenceOf(priceGbp: number | null): number | null {
   if (typeof priceGbp !== "number" || !Number.isFinite(priceGbp) || priceGbp <= 0) return null;
@@ -116,7 +120,10 @@ export function buildPintIndexSnapshot(input: PintIndexBuildInput) {
   }
 
   for (const row of input.prices ?? []) {
-    if (!isSavedBeerPint(row)) continue;
+    // Only pass drink, measure and price evidence. Map visibility flags do
+    // not decide whether this is a recorded pint.
+    const { price_gbp, price_superseded, pint_name, measure } = row;
+    if (isAddOn(pint_name) || !isBeerPintPriceRow({ price_gbp, price_superseded, pint_name, measure })) continue;
     const source = namedLegacyPintPriceSource(row);
     if (!source || row.price_gbp === null) continue;
     add(stableVenueIdFromKey(venueGroupingKey(row)), row.price_gbp, legacyPintPriceObservedAt(row, now), {
@@ -125,7 +132,7 @@ export function buildPintIndexSnapshot(input: PintIndexBuildInput) {
   }
 
   for (const [index, row] of authoritativeBundleRows(input.bundle ?? []).entries()) {
-    if (!isBeerPintBundleRow(row) || !row.publisher || !row.sourceUrl) continue;
+    if (isAddOn(row.drinkLabel) || !isBeerPintBundleRow(row) || !row.publisher || !row.sourceUrl) continue;
     add(row.venueId, row.priceGbp, row.observedAt, {
       id: `bundle-${index}`, kind: "listed", publisher: row.publisher, sourceUrl: row.sourceUrl, licence: null,
     });
@@ -133,7 +140,7 @@ export function buildPintIndexSnapshot(input: PintIndexBuildInput) {
 
   const partners = confirmationPartnerIndex(input.drops);
   for (const drop of input.drops) {
-    if (!measureIsPint(drop.measure) || !isSavedBeerPint({ pint_name: drop.drink })) {
+    if (!measureIsPint(drop.measure) || isAddOn(drop.drink) || !isBeerPintPriceRow({ pint_name: drop.drink })) {
       count("measure_not_pint");
       continue;
     }
@@ -148,9 +155,7 @@ export function buildPintIndexSnapshot(input: PintIndexBuildInput) {
     });
   }
 
-  // Keep each month's latest price per pub for the archive. If one menu
-  // lists several pints together, use its cheapest for that instant.
-  observations.sort((a, b) => a.pricePence - b.pricePence || a.sourceId.localeCompare(b.sourceId));
+  // Keep the latest price per pub in each UTC month for the archive.
   const monthly = [...pintIndexObservationsByMonth(observations).values()].flatMap(latestPintIndexObservations);
   const used = new Set(monthly.map(row => row.sourceId));
   const times = monthly.map((observation) => Date.parse(observation.observedAt));
@@ -162,22 +167,21 @@ export function buildPintIndexSnapshot(input: PintIndexBuildInput) {
         }
       : null;
 
-  const excluded = [
-    ...PINT_INDEX_EXCLUSION_REASONS.filter((reason) => (excludedCounts.get(reason) ?? 0) > 0).map(
-      (reason) => ({
-        reason,
-        observationCount: excludedCounts.get(reason) ?? 0,
-        note: EXCLUSION_NOTE[reason],
-      }),
-    ),
-  ];
+  const excluded = PINT_INDEX_EXCLUSION_REASONS
+    .filter(reason => excludedCounts.has(reason))
+    .map(reason => ({
+      reason,
+      observationCount: excludedCounts.get(reason) ?? 0,
+      note: EXCLUSION_NOTE[reason],
+    }));
+  const generatedAt = observationWindow?.end ?? input.generatedAt;
 
   return {
     snapshot: {
       schemaVersion: 1,
-      snapshotId: input.snapshotId ?? `london-pint-index-public-${(observationWindow?.end ?? input.generatedAt).slice(0, 10).replace(/-/g, "")}-v1`,
+      snapshotId: input.snapshotId ?? `london-pint-index-public-${generatedAt.slice(0, 10).replace(/-/g, "")}-v1`,
       status: observations.length > 0 ? "published" : "empty",
-      generatedAt: observationWindow?.end ?? input.generatedAt,
+      generatedAt,
       observationWindow,
       classification: input.classification,
       sources: sources.filter(source => used.has(source.id)),

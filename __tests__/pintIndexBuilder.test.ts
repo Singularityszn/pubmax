@@ -152,6 +152,7 @@ describe("what the Index refuses, and counts", () => {
     } as const;
     const built = build([confirmedDrop({ id: "a", priceGbp: 4 })], () => "Camden", [
       row, { ...row, priceGbp: 5 }, { ...row, priceGbp: 3, servingSize: "Bottle" },
+      { ...row, priceGbp: 2, drinkLabel: "Add a pint with a meal" },
       { ...row, priceGbp: 2, lane: "estimate", standing: "estimate" },
     ]);
     expect(built.snapshot.observations).toMatchObject([{ pricePence: 500, observedAt: "2026-09-10T00:00:00.000Z" }]);

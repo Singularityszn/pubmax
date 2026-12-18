@@ -10,9 +10,9 @@ import process from "node:process";
 import { boroughNameForPoint, LONDON_BOROUGH_CLASSIFIER_VERSION } from "../lib/londonBoroughPoint.mjs";
 import { LONDON_BOROUGH_NAMES, validatePintIndexSnapshot } from "../lib/pintIndex.ts";
 import { buildPintIndexSnapshot } from "../lib/pintIndexBuilder.ts";
-import { pintDropsStore } from "../lib/pintDropsStore.ts";
+import { publicPricedDropsByVenue } from "../lib/publicPintDropPrices.server.ts";
 import { isSupabaseConfigured } from "../lib/supabase.ts";
-import { getVenueIndex } from "../lib/venueIndex.ts";
+import { getVenueIndexSnapshot } from "../lib/venueIndex.ts";
 import { getVenuePriceDataset } from "../lib/venuePriceIndex.ts";
 import { ukPriceBundleRowsByVenue } from "../lib/ukPriceBundle.server.ts";
 import { getUkNationalPubCatalog } from "../lib/ukNationalPubSearch.server.ts";
@@ -39,20 +39,19 @@ function die(message) {
 async function main() {
   const dryRun = process.argv.includes("--dry-run");
 
-  const connected = isSupabaseConfigured();
-  if (!connected) {
+  const drops = [...(await publicPricedDropsByVenue("all")).values()].flat();
+  if (!isSupabaseConfigured() && !drops.length) {
     const prior = JSON.parse(await readFile(SNAPSHOT_PATH, "utf8"));
     if (prior.sources.some(source => source.kind.endsWith("pint_drop"))) {
       die("a durable store is required to refresh the published Pint Drops");
     }
     console.log("No durable store configured. Reading repository prices only.");
   }
-  const [drops, prices, bundle, index, aliases] = await Promise.all([
-    connected ? pintDropsStore().listIndexPrices() : [],
-    getVenuePriceDataset(), ukPriceBundleRowsByVenue(), getVenueIndex(), loadVenueAliasResolver(),
+  const [prices, bundle, { index, loadedCities }, aliases] = await Promise.all([
+    getVenuePriceDataset(), ukPriceBundleRowsByVenue(), getVenueIndexSnapshot(), loadVenueAliasResolver(),
   ]);
   const catalog = getUkNationalPubCatalog();
-  if (catalog.status !== "ready" || aliases.status !== "ready" || !index.size ||
+  if (catalog.status !== "ready" || aliases.status !== "ready" || !loadedCities.has("london") ||
       bundle.status !== "ready" || !prices.rows.length) die("incomplete price or venue inputs");
   const venues = new Map();
   for (const pub of [...catalog.pubs, ...index.values()]) {
@@ -82,8 +81,7 @@ async function main() {
     licence: LICENCE,
   });
 
-  const end = built.snapshot.observationWindow?.end;
-  if (!end) die("no dated London pints found");
+  if (!built.snapshot.observationWindow) die("no dated London pints found");
   const validation = validatePintIndexSnapshot(built.snapshot);
   if (!validation.ok) {
     die(`the built snapshot fails its own contract:\n  ${validation.errors.join("\n  ")}`);
