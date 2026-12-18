@@ -13,6 +13,7 @@ import { LedgerLiveProvider } from "@/components/ledger/LedgerLive";
 import VenueImage from "@/components/media/VenueImage";
 import SiteNav from "@/components/nav/SiteNav";
 import JsonLd from "@/components/seo/JsonLd";
+import PubMapClickScript from "@/components/pubs/PubMapClickScript";
 import BookingClickAnalytics from "@/components/pubs/BookingClickAnalytics";
 import PubLotReviews from "@/components/pubs/PubLotReviews";
 import PubSocialPosts from "@/components/pubs/PubSocialPosts";
@@ -255,6 +256,7 @@ function BasePubPage({ pub, prices }: {
   return (
     <main id="main" className="pubPage">
       <SiteNav active="pubs" />
+      <PubMapClickScript />
       <BookingClickAnalytics />
       <div className="pubPage__inner">
         {!pub.unnamed ? (
@@ -440,6 +442,7 @@ async function renderPub(venue: Venue) {
     <LedgerLiveProvider venueId={venue.id}><main id="main" className="pubPage">
       <SiteNav active="pubs" />
       {isPubVenueKind(venue.kind) || venue.kind === "bar" ? <JsonLd data={venueJsonLd(venue, listed)} /> : null}
+      <PubMapClickScript />
       <BookingClickAnalytics />
       <div className="pubPage__inner">
         <VenueImage
