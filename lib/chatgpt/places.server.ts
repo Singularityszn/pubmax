@@ -1,0 +1,105 @@
+import "server-only";
+import glasgow from "@/public/data/cities/glasgow/subway_stations.json";
+import liverpool from "@/public/data/cities/liverpool/merseyrail_stations.json";
+import manchester from "@/public/data/cities/manchester/metrolink_stations.json";
+import stationData from "@/data/tfl_station_zones.json";
+import { canonicalBorough } from "@/lib/boroughs";
+import { listEnabledCities } from "@/lib/cities";
+import { comparisonPubs, isComparisonPub, nearbyComparisonPubs, loadComparisonAddresses } from "@/lib/comparisonPubs.server";
+import { haversineKm } from "@/lib/haversine";
+import { landmarks } from "@/lib/landmarks";
+import { nightAreaForMapQuery, nightAreaOverBorough } from "@/lib/nightAreas";
+import { loadPintPriceLandingVenuesOrThrow } from "@/lib/pintPriceLandingDataset.server";
+import { slimVenueToPin } from "@/lib/slimPins";
+import { stationLabels, stationQuery } from "@/lib/stationSearch";
+import { getUkNationalPubCatalog } from "@/lib/ukNationalPubSearch.server";
+import { ukPlacesNamed } from "@/lib/ukPlaceIndex.server";
+import { isPublicRankablePub } from "@/lib/venueKindFilters";
+import { isVerifiedClosedVenue } from "@/lib/verifiedClosedPubs";
+import { NightArchitectError } from "./error";
+
+export const regionalStations = Object.entries({ glasgow, liverpool, manchester })
+  .flatMap(([city, data]) => data.stations.map(s => ({ ...s, city, name: s.name.replace(/ \(underground\)$/i, "") })));
+
+export type Location = { place?: string; lat?: number; lng?: number };
+type Origin = { lat: number; lng: number; radiusKm: number; borough?: string };
+export async function london() {
+  const venues = await loadPintPriceLandingVenuesOrThrow();
+  return venues.filter(pub => isPublicRankablePub(pub) && !isVerifiedClosedVenue(pub.id));
+}
+
+export async function locate({place,lat,lng}: Location): Promise<Origin> {
+  if (!place && lat !== undefined && lng !== undefined) return { lat, lng, radiusKm: 1 };
+  if (!place || lat !== undefined || lng !== undefined) throw new NightArchitectError("Give one UK place or both coordinates.");
+  const borough = canonicalBorough({ primaryBorough: place.replace(/&/g, "and") });
+  if (borough && !nightAreaOverBorough("london", place)) {
+    const members = (await london()).filter(pub => canonicalBorough(pub) === borough);
+    if (members.length) return {
+      borough, radiusKm: 0, lat: members.reduce((n,p) => n + p.latitude, 0) / members.length,
+      lng: members.reduce((n,p) => n + p.longitude, 0) / members.length,
+    };
+  }
+  const { needle } = stationQuery(place);
+  const city = listEnabledCities().find(c => c.displayName.toLowerCase() === place.toLowerCase());
+  if (city) return { lat: city.mapView.center[1], lng: city.mapView.center[0], radiusKm: 2 };
+  const regional = regionalStations.filter(s =>
+    [s.name, s.city + " " + s.name, s.name + " " + s.city].some(label => stationQuery(label).needle === needle));
+  if (regional.length === 1 && (needle.includes(regional[0]!.city) || /station$/i.test(place))) {
+    return { lat: regional[0]!.lat, lng: regional[0]!.lng, radiusKm: 1 };
+  }
+  const station = stationData.stations.find(s => stationLabels(s.name).includes(needle));
+  if (station) return { lat: station.lat, lng: station.lng, radiusKm: 1 };
+  for (const c of listEnabledCities()) {
+    const area = nightAreaForMapQuery(c.id, place.replaceAll("’", "'"));
+    if (area) return { ...area.centre, radiusKm: Math.min(2,area.radiusKm) };
+  }
+  const landmark = landmarks.find(l => l.name.toLowerCase() === place.toLowerCase());
+  if (landmark) return { lat: landmark.coordinates[1], lng: landmark.coordinates[0], radiusKm: 1 };
+  if (regional.length === 1) return { lat: regional[0]!.lat, lng: regional[0]!.lng, radiusKm: 1 };
+  const [town, context] = place.split(/,\s*/);
+  const matches = ukPlacesNamed(town!).filter(m => !context || m.context.toLowerCase() === context.toLowerCase());
+  if (matches.length === 1) return { lat: matches[0]!.lat, lng: matches[0]!.lng, radiusKm: 2 };
+  if (/^[a-z]{1,2}\d[\da-z]?\s*(?:\d[a-z]{2})?$/i.test(place)) {
+    const postcode = place.toLowerCase().replaceAll(" ", "");
+    const catalog = getUkNationalPubCatalog();
+    const local = (await london()).map(p => ({lat:p.latitude, lng:p.longitude, address:p.address}));
+    const entries = [...local,...catalog.pubs].filter(p => {
+      const code = p.address.toLowerCase().match(/\b[a-z]{1,2}\d[\da-z]?\s*\d[a-z]{2}\b/)?.[0]?.replaceAll(" ", "");
+      return code === postcode || code?.slice(0,-3) === postcode;
+    });
+    if (entries.length) return {
+      lat: entries.reduce((sum,p) => sum+p.lat,0)/entries.length,
+      lng: entries.reduce((sum,p) => sum+p.lng,0)/entries.length, radiusKm: 1,
+    };
+  }
+  throw new NightArchitectError("We could not identify one place. Give a UK postcode or coordinates.");
+}
+
+type Found = Extract<Awaited<ReturnType<typeof comparisonPubs>>[number], {status:"found"}>;
+async function toVenues(matches: Found[]) {
+  const [venues, addresses] = await Promise.all([london(), loadComparisonAddresses()]);
+  const byId = new Map(venues.map(p => [p.id,p]));
+  return matches.map(({venue, address}) => {
+    const local = byId.get(venue.id);
+    if (local) return local;
+    const pin = slimVenueToPin({...venue, cheapestPrice: null});
+    return {...pin, address: address || addresses.get(venue.id) || ""};
+  });
+}
+
+export async function resolvePubs(ids: string[]) {
+  const matches = await comparisonPubs(ids);
+  if (matches.some(m => m.status === "unavailable")) throw new Error("Pub index unavailable");
+  return toVenues(matches.filter(isComparisonPub));
+}
+
+export async function nearby(input: Location) {
+  const origin = await locate(input);
+  if (origin.borough) return (await london()).filter(pub => canonicalBorough(pub) === origin.borough)
+    .map(pub => ({pub, distanceMetres: Math.round(1000*haversineKm([origin.lng,origin.lat],[pub.longitude,pub.latitude]))}));
+  const hits = await nearbyComparisonPubs({point: [origin.lng, origin.lat]}, new Set());
+  if (!hits) throw new Error("Pub index unavailable");
+  const local = hits.filter(h => h.distance <= origin.radiusKm).sort((a,b) => a.distance - b.distance);
+  const pubs = await toVenues(local.map(h => h.lookup));
+  return pubs.map((pub,i) => ({pub,distanceMetres:Math.round(local[i]!.distance*1000)}));
+}

@@ -1,0 +1,130 @@
+import "server-only";
+import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { ToolAnnotations } from "@modelcontextprotocol/sdk/types.js";
+import { z } from "zod";
+import { buildCrawlMapHref } from "@/lib/crawlUrl";
+import { calculateCrawlCost } from "@/lib/crawlCostCalculator";
+import { curatedCrawls, curatedCrawlMapHref, discoveredCuratedCrawls } from "@/lib/curatedCrawls";
+import { haversineKm } from "@/lib/haversine";
+import { loadHistoricPubs } from "@/lib/historic";
+import { namedRoutePathForCrawl } from "@/lib/namedRoutes";
+import { stations } from "@/lib/stationPageStations";
+import { stationSlug } from "@/lib/stationSearch";
+import { getVenueDetail } from "@/lib/venueDetailIndex";
+import { buildCrawlRoute, initialFilters, type Venue } from "@/lib/venues";
+import { publicPubDetails } from "./data.server";
+import { locate, nearby, resolvePubs, regionalStations } from "./places.server";
+import { searchComparisonPubs } from "@/lib/comparisonPubs.server";
+import { loadCityCrawlGroups } from "@/lib/cityCrawlDirectory.server";
+import { byName, identity, offers, pricedOffers, pricesFor, site } from "./drinks.server";
+import { NightArchitectError } from "./error";
+import { drinkIndex, pintIndex } from "./indices.server";
+
+const text = z.string().trim().min(1).max(120);
+const location = { place: text.optional(), lat: z.number().min(-90).max(90).optional(), lng: z.number().min(-180).max(180).optional() };
+const limit = z.int().min(1).max(10).default(5);
+const filters = { ...location, maxPriceGbp: z.number().positive().optional(), limit };
+const lookup = { name: text, area: text };
+const map = site + "/map";
+
+async function details(pub: Venue, full: boolean) {
+  const prices = await pricesFor(pub);
+  const basic = { ...identity(pub), prices, ...(!prices.length && { message: "No listed prices here yet." }) };
+  if (!full) return basic;
+  const [record, data, history] = await Promise.all([getVenueDetail(pub.id), publicPubDetails(pub.id, true), loadHistoricPubs()]);
+  const historic = history.find(h => h.venueId === pub.id && !h.venueStatus);
+  return { ...basic, openingHoursSundayZero: record?.openingHours ?? null, history: data?.history.map(f => ({fact:f.fact, url:basic.url})) ?? [],
+    heritage: historic ? { listed: historic.listed, date: historic.dateLabel, url: site + "/historic/" + historic.slug } : null };
+}
+
+async function lookupPub(input: { name: string; area: string }, full: boolean) {
+  const candidates = (await nearby({place: input.area})).map(p => p.pub);
+  const matches = byName(input.name, candidates);
+  if (matches.length > 1) return { url: map, chooseByAddress: matches.map(identity) };
+  if (!matches.length) return { url: map, pubs: [], message: "No matching pub in this area." };
+  return { url: identity(matches[0]!).url, pubs: await Promise.all(matches.map(p => details(p, full))) };
+}
+
+async function plan({area, stops, budgetGbp}: {area: string; stops: number; budgetGbp: number}) {
+  const places = await nearby({place: area});
+  const pubs = places.map(p => p.pub);
+  const prices = await pricedOffers(places);
+  if (!prices.length) throw new NightArchitectError("No listed pint prices here yet.");
+  const budget = Math.round(budgetGbp * 100);
+  // Try the cheapest set first, then a local cluster when those pubs are too far apart.
+  for (const count of new Set([stops, prices.length])) {
+    const selected = prices.slice(0, count);
+    const candidates = pubs.filter(pub => selected.some(price => price.id === pub.id));
+    const route = buildCrawlRoute(candidates, { ...initialFilters, crawlStyle: "balanced", stopCount: stops });
+    const href = buildCrawlMapHref(route.map(p => p.id));
+    if (!href || route.length !== stops) continue;
+    const ordered = route.map(pub => selected.find(p => p.id === pub.id)!);
+    const totalPence = ordered.reduce((sum,p) => sum + Math.round(p.priceGbp * 100), 0);
+    if (totalPence <= budget) return { url: site + href, stops: ordered, totalPence, basis: "One listed pint per stop per person" };
+  }
+  throw new NightArchitectError("No complete route found. Try fewer stops, another area or a higher budget.");
+}
+
+type Result = { structuredContent: Record<string, unknown>; content: { type: "text"; text: string }[] };
+export function registerPubTools(server: McpServer, annotations: ToolAnnotations,
+  safely: (fn: () => Promise<Result>) => Promise<Result | (Result & { isError: boolean })>,
+  result: (data: Record<string, unknown>) => Result) {
+  function add<S extends z.ZodRawShape>(name: string, description: string, shape: S,
+    call: (input: z.output<z.ZodObject<S>>) => Promise<Record<string, unknown>>) {
+    const inputSchema = z.strictObject(shape);
+    const title = name.replaceAll("_", " ").replace(/^./, s => s.toUpperCase());
+    server.registerTool<z.ZodRawShape, typeof inputSchema>(name, { title, description, inputSchema, annotations, _meta: { securitySchemes: [{ type: "noauth" }] } },
+      args => safely(async () => result(await call(inputSchema.parse(args)))));
+  }
+  const priced = (pubs: Awaited<ReturnType<typeof offers>>) =>
+    pubs.length ? { url: map, pubs } : { url: map, pubs, message: "No matching listed prices here yet." };
+  const near = "Give a UK place, postcode, station or both lat and lng. Distances are straight lines from the search centre.";
+  add("find_cheap_pints", "Find the cheapest listed beer pints. " + near, { ...filters, drink: text.optional() }, async input =>
+    priced((await offers({...input, serving: "pint"})).slice(0,input.limit)));
+  add("find_cheap_drinks", "Compare listed drinks by name or type. Beer defaults to pints. Select any for other measures. Compare like servings. " + near,
+    { ...filters, drink: text, serving: z.enum(["any","pint"]).optional() }, async input => priced((await offers(input)).slice(0,input.limit)));
+  add("pub_prices", "Look up all recorded drinks by exact pub name and UK area.", lookup, input => lookupPub(input, false));
+  add("pub_details", "Look up a UK pub by exact name and area. Return its menu, recorded hours and history.", lookup, input => lookupPub(input, true));
+  add("plan_crawl", "Build a walking route within a per-person budget for one pint per stop.", {
+    area: text, stops: z.int().min(2).max(8), budgetGbp: z.number().positive(),
+  }, plan);
+  add("crawl_cost", "Estimate costs in pence. Rounds are per stop. Supply a known price or use the London average.", {
+    stops: z.int(), rounds: z.int(), people: z.int().default(1), pricePence: z.int().optional(),
+  }, async ({stops, rounds, people, pricePence}) => {
+    const average = pricePence === undefined ? (await pintIndex()).averageGbp : null;
+    const unit = pricePence ?? Math.round((average ?? 0) * 100);
+    const bill = calculateCrawlCost({stops, people, drinksPerStop: rounds, pricePence: unit});
+    if (!bill.ok) throw new NightArchitectError(bill.message);
+    return { url: site + "/pub-crawl-cost", ...bill, pricePence: unit, basis: pricePence === undefined ? "London average" : "Supplied price" };
+  });
+  add("crawl_routes", "List curated crawls and named routes. Filter by title or description.", {query: text.optional()}, async ({query}) => ({
+    url: site + "/crawls", routes: [...discoveredCuratedCrawls(curatedCrawls)
+      .filter(r => !query || (r.name + " " + r.blurb).toLowerCase().includes(query.toLowerCase()))
+      .map(r => ({ name: r.name, url: site + (namedRoutePathForCrawl(r.id) ?? curatedCrawlMapHref(r)), stops: r.venueIds.length })),
+      ...(await loadCityCrawlGroups()).flatMap(group => group.crawls
+        .filter(c => !query || (group.cityName + " " + c.name).toLowerCase().includes(query.toLowerCase()))
+        .map(c => ({name:c.name, stops:c.stops, url:site+c.href})))],
+  }));
+  add("pint_index", "Compare London average pint prices, boroughs and fare zone medians.", {}, pintIndex);
+  add("drink_index", "Compare pints, Guinness, regional pints or Wetherspoon value per £10.", {
+    index: z.enum(["pint","guinness","spoons","regional"]),
+  }, ({index}) => drinkIndex(index));
+  add("nearby_stations", "Find station pages with nearby pubs. " + near, {...location, limit}, async input => {
+    const centre = await locate(input);
+    const pages = stations.map(s => ({ ...s, url: site + "/stations/" + stationSlug(s.name) }));
+    const regional = regionalStations.map(s => ({ ...s, zone: null, url: site + "/map/" + s.city }));
+    const results = [...pages,...regional].map(s => ({ name: s.name, zone: s.zone, url: s.url,
+      distanceMetres: Math.round(1000 * haversineKm([centre.lng, centre.lat],[s.lng,s.lat])) }));
+    return { url: site + "/stations", stations: results.filter(s => s.distanceMetres <= 5000).sort((a,b) => a.distanceMetres-b.distanceMetres).slice(0,input.limit) };
+  });
+  add("search", "Search UK pub pages by name, area or station for research.", {query: text}, async ({query}) => {
+    const found = await searchComparisonPubs(query, 10);
+    const hits = found.length ? await resolvePubs(found.map(p => p.id)) : (await nearby({place: query})).map(p => p.pub);
+    return { results: hits.slice(0,10).map(p => ({ id: p.id, title: [p.name,p.address].filter(Boolean).join(", "), url: identity(p).url })) };
+  });
+  add("fetch", "Read a public pub page by the exact ID returned by search.", {id: text}, async ({id}) => {
+    const [pub] = await resolvePubs([id]);
+    if (!pub) throw new NightArchitectError("Unknown pub ID. Use search first.");
+    return { id, title: pub.name, url: identity(pub).url, text: JSON.stringify(await details(pub,true)) };
+  });
+}
