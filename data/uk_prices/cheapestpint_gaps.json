@@ -44,6 +44,16 @@
       "observedAt": "2024-09-14"
     },
     {
+      "venueId": "venue-1mgvg3y",
+      "venueName": "The Great Harry",
+      "sourceUrl": "https://www.cheapestpint.uk/pub/the-great-harry-(wetherspoon),-7-9-wellington-st,-london,-england-se18-6hl,-uk",
+      "category": "beer",
+      "drinkLabel": "Ruddles County",
+      "servingSize": "Pint",
+      "priceGbp": 1.79,
+      "observedAt": "2024-09-14"
+    },
+    {
       "venueId": "venue-1woz9g0",
       "venueName": "The Crown & Sceptre",
       "sourceUrl": "https://www.cheapestpint.uk/pub/crown-&-spectre,-junction-rd,-croydon,-cr2-6rb,-uk",
@@ -104,6 +114,16 @@
       "observedAt": "2026-12-15"
     },
     {
+      "venueId": "venue-uk-n285197198",
+      "venueName": "Wates House",
+      "sourceUrl": "https://www.cheapestpint.uk/pub/the-sir-ronald-wates,-wates-house,-guildford,-gu2-7xh,-uk",
+      "category": "beer",
+      "drinkLabel": "Bud Light",
+      "servingSize": "Pint",
+      "priceGbp": 1.99,
+      "observedAt": "2026-06-15"
+    },
+    {
       "venueId": "venue-uk-n288026530",
       "venueName": "St James Tavern",
       "sourceUrl": "https://www.cheapestpint.uk/pub/st-james-bermondsey,-72-st-james's-rd,-london,-se16-4qw,-uk",
@@ -152,6 +172,16 @@
       "servingSize": "Pint",
       "priceGbp": 6.9,
       "observedAt": "2025-03-13"
+    },
+    {
+      "venueId": "venue-uk-n4459229605",
+      "venueName": "The Boathouse",
+      "sourceUrl": "https://www.cheapestpint.uk/pub/boathouse-falmouth,-beacon-street,-falmouth,-tr11-2aq",
+      "category": "other",
+      "drinkLabel": "Cold River",
+      "servingSize": "Pint",
+      "priceGbp": 5.5,
+      "observedAt": "2026-11-20"
     },
     {
       "venueId": "venue-uk-n4465391587",
@@ -292,6 +322,26 @@
       "servingSize": "Pint",
       "priceGbp": 9.5,
       "observedAt": "2024-09-14"
+    },
+    {
+      "venueId": "venue-uk-w42226803",
+      "venueName": "The Royal",
+      "sourceUrl": "https://www.cheapestpint.uk/pub/the-royal,-1-high-st,-runcorn,-wa7-1au,-uk",
+      "category": "beer",
+      "drinkLabel": "Foster's",
+      "servingSize": "Pint",
+      "priceGbp": 1.95,
+      "observedAt": "2024-12-16"
+    },
+    {
+      "venueId": "venue-uk-w440733148",
+      "venueName": "Holts Arms",
+      "sourceUrl": "https://www.cheapestpint.uk/pub/holt-arms,-wigan,-uk",
+      "category": "other",
+      "drinkLabel": "Thatchers",
+      "servingSize": "Pint",
+      "priceGbp": 5.5,
+      "observedAt": "2024-03-12"
     },
     {
       "venueId": "venue-uk-w466475732",

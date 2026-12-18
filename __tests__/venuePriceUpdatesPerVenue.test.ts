@@ -122,6 +122,20 @@ describe("GET /api/venue/[id] carries this pub's own price updates", () => {
     }
   });
 
+  it("shows the reviewed Great Harry pint in Drinks without making it the pub’s headline price", async () => {
+    const { body } = await detail("venue-1mgvg3y");
+    expect(body.venue).toMatchObject({ bundlePrices: { listed: null } });
+    const venue = venueFromDetailPayload(body.venue);
+    const menu = venueMenuForInspector(venue, venuePriceUpdatesOf(venue).drink);
+    expect(menu.filter((drink) => drink.provenance.source === "Cheapest Pint")).toMatchObject([{
+      name: "Ruddles County", category: "beer", servingSize: "Pint", priceGbp: 1.79,
+      provenance: {
+        sourceUrl: "https://www.cheapestpint.uk/pub/the-great-harry-(wetherspoon),-7-9-wellington-st,-london,-england-se18-6hl,-uk",
+        observedAt: "2024-09-14",
+      },
+    }]);
+  });
+
   it("keeps the dated Old Bar pint on its own menu and rejects changed or estimated listings", async () => {
     const id = "venue-lds-khovpd";
     const { byVenue } = await bundles.ukPriceBundleRowsByVenue();

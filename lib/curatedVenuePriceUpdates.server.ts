@@ -49,6 +49,7 @@ async function watchPacksFor(venueId: string) {
 // One reviewed Cheapest Pint page per pub. Nothing else in that catalogue is approved.
 // The full pack uses an OSM reference. The supplement names the curated venue directly.
 const cheapestPintPages = new Map<string, { ref?: string; pathname: string }>([
+  ["venue-1mgvg3y", { pathname: "/pub/the-great-harry-(wetherspoon),-7-9-wellington-st,-london,-england-se18-6hl,-uk" }],
   ["venue-lds-khovpd", { pathname: "/pub/old-bar,-lifton-place,-leeds,-ls2-9jz" }],
   ["venue-1belpvq", { pathname: "/pub/the-bodhran,-3-vivian-ave.,-london,-england-nw4-3xe,-uk" }],
   ["venue-kvt1gy", { pathname: "/pub/signature-brew,-unit-15,-blackhorse-ln,-london-e17-5qj,-walthamstow,-e17-5qj,-uk" }],
