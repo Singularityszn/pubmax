@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef } from "react";
 import { formatPence } from "@/lib/formatGbp";
+import { clamp } from "@/lib/mathClamp";
 import type { PourLaneId } from "@/lib/landingPourData";
 type Rgb = [number, number, number];
 const EM: Rgb = [7, 134, 115];
@@ -43,9 +44,6 @@ export const ICE_SPECS = [
   { ox: 52, an: 22 },
 ];
 export const BUBBLE_COUNT = 20;
-export function clamp(v: number, min: number, max: number): number {
-  return Math.max(min, Math.min(max, v));
-}
 function springStep(s: { x: number; v: number }, target: number, k: number, c: number, dt: number) {
   const n = Math.max(1, Math.ceil(dt / 0.008));
   const h = dt / n;
