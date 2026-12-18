@@ -2,9 +2,9 @@
 // PostHog browser SDK. It is a leaf with no imports so the SDK's before_send
 // (lib/posthogClient.ts) and the reporter (lib/mapLoadTiming.ts) read one rule.
 //
-// Every milestone is milliseconds from navigation start (the performance
-// timeline's time origin), so a p99 across real visitors reads the same clock
-// the local `pubmax:*` marks use. No value here can carry free text, a URL, a
+// Version 2 milestones are milliseconds from this map entry intent.
+// Document entry starts at navigation zero. Route entry starts at transition.
+// No value here can carry free text, a URL, a
 // handle or a location: enums are closed, numbers are clamped integers.
 
 export const MAP_LOAD_TIMING_EVENT = "map_load_timing";
@@ -48,10 +48,7 @@ export const MAP_LOAD_MILESTONES = {
 } as const;
 export type MapLoadMilestone = keyof typeof MAP_LOAD_MILESTONES;
 
-/**
- * Every value is a point on the document's clock, not a duration, so a map
- * opened late in a long-lived tab still reports. A day is the stuck-clock cap.
- */
+/** A day is the stuck-clock cap for entry durations and document timestamps. */
 const MAX_TIMING_MS = 86_400_000;
 const MAX_VIEWPORT_PX = 10_000;
 const MAX_VENUE_COUNT = 200_000;
@@ -59,6 +56,10 @@ const MAX_HARDWARE_CONCURRENCY = 256;
 const MAX_SURFACE_LENGTH = 64;
 
 export type MapLoadTimingProps = {
+  timing_version?: 2;
+  entry_type?: "document" | "route";
+  entry_start_ms?: number;
+  document_first_mount_ms?: number;
   outcome: MapLoadOutcome;
   surface: string;
   landed_on_map: boolean;
@@ -169,6 +170,16 @@ export function sanitizeMapLoadTimingProps(raw: unknown): MapLoadTimingProps | n
     effective_type: effectiveType,
     venue_count: venueCount,
   };
+  if (input.timing_version !== undefined) {
+    const entryType = oneOf(["document", "route"] as const, input.entry_type);
+    const entryStart = boundedInt(input.entry_start_ms, MAX_TIMING_MS);
+    const firstMount = boundedInt(input.document_first_mount_ms, MAX_TIMING_MS);
+    if (input.timing_version !== 2 || entryType === null || entryStart === null || firstMount === null) return null;
+    props.timing_version = 2;
+    props.entry_type = entryType;
+    props.entry_start_ms = entryStart;
+    props.document_first_mount_ms = firstMount;
+  }
   for (const key of Object.keys(MAP_LOAD_MILESTONES) as MapLoadMilestone[]) {
     const value = boundedInt(input[key], MAX_TIMING_MS);
     if (value !== null) props[key] = value;
