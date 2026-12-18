@@ -1,8 +1,8 @@
 import "server-only";
 
-// The map card and Tonight share the recent ranking from the hunt.
+// The map card and /about share the recent ranking from the hunt.
 
-import { loadCheapestHunt, loadCityHuntPintsOrNull } from "@/lib/cheapestHunt.server";
+import { loadCheapestHunt, loadCityHuntPintsOrNull, loadRecentCityPintsOrNull } from "@/lib/cheapestHunt.server";
 import {
   topCheapestPintRows,
   type CheapestPintPack,
@@ -11,7 +11,6 @@ import {
 } from "@/lib/cheapestPintScope";
 import { getCity, type CityId } from "@/lib/cities";
 import { loadConciergeVenues } from "@/lib/concierge/venues.server";
-import { tonightCheapPintCandidates, tonightCheapPintRows } from "@/lib/tonightCheapPints";
 import { ukPriceBundleRowsByVenue } from "@/lib/ukPriceBundle.server";
 import { getUkNationalPubCatalog } from "@/lib/ukNationalPubSearch.server";
 import { getPricedVenues } from "@/lib/venuePriceIndex";
@@ -21,14 +20,15 @@ const roundDegrees = (value: number) => Math.round(value * 1e4) / 1e4;
 
 /** One city's pack, or null when the hunt could not be read. A failed read makes no claim. */
 export async function loadCheapestPintPack(cityId: CityId, scope: CheapestPintPackScope): Promise<CheapestPintPack | null> {
-  const [pints, hunt, venues, bundle, cityVenues] = await Promise.all([
+  const [pints, ranked, hunt, venues, bundle, cityVenues] = await Promise.all([
     loadCityHuntPintsOrNull(cityId),
+    loadRecentCityPintsOrNull(cityId),
     loadCheapestHunt(),
     getPricedVenues(),
     ukPriceBundleRowsByVenue(),
     loadConciergeVenues(cityId),
   ]);
-  if (!pints) return null;
+  if (!pints || !ranked) return null;
   const catalog = getUkNationalPubCatalog();
   // A pub's own point: the city's venue index, then our London price list, its bundle row and the national catalogue.
   const points = new Map<string, { lat: number; lng: number }>();
@@ -41,9 +41,6 @@ export async function loadCheapestPintPack(cityId: CityId, scope: CheapestPintPa
   }
   for (const venue of venues) points.set(venue.id, { lat: venue.latitude, lng: venue.longitude });
   for (const venue of cityVenues) points.set(venue.id, { lat: venue.lat, lng: venue.lng });
-  const ranked = tonightCheapPintRows(
-    tonightCheapPintCandidates(pints, new Map(venues.map((venue) => [venue.id, venue])), new Set()),
-  );
   const rows = ranked.map((row): CheapestPintRow => {
     const point = points.get(row.venueId);
     return {

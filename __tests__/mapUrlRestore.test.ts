@@ -25,6 +25,8 @@ describe("Clean-URL hold — what a restored session may write", () => {
   const hold = { encodedAtMount: restored };
 
   it("keeps a table ask until the selected sheet consumes it", () => {
+    expect(mergeCrawlUrlSearch("sel=pub", "?sel=pub&offer=1797804000000")).toBe("sel=pub&offer=1797804000000");
+    expect(mergeCrawlUrlSearch("sel=pub", "?sel=other&offer=1797804000000")).toBe("sel=pub");
     expect(mergeCrawlUrlSearch("sel=pub", "?sel=pub&table=8")).toBe("sel=pub&table=8");
     expect(mergeCrawlUrlSearch("sel=pub", "?sel=pub")).toBe("sel=pub");
   });
