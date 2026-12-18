@@ -2,7 +2,12 @@ import "server-only";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { ToolAnnotations } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
-import { buildCrawlMapHref } from "@/lib/crawlUrl";
+import { buildCrawlMapHref, encodeCrawl } from "@/lib/crawlUrl";
+import { enabledCityContainingPoint } from "@/lib/cities";
+import { isNationalBaseVenueId } from "@/lib/cityVenueIds";
+import { cityAwareMapPath } from "@/lib/cityMapHref";
+import { formatSelectionHint } from "@/lib/mapSelectionHistory";
+import { venueShareMapUrl } from "@/lib/venueMapUrl";
 import { calculateCrawlCost } from "@/lib/crawlCostCalculator";
 import { curatedCrawls, curatedCrawlMapHref, discoveredCuratedCrawls } from "@/lib/curatedCrawls";
 import { haversineKm } from "@/lib/haversine";
@@ -45,6 +50,18 @@ async function lookupPub(input: { name: string; area: string }, full: boolean) {
   return { url: identity(matches[0]!).url, pubs: await Promise.all(matches.map(p => details(p, full))) };
 }
 
+function openCrawl(route: Venue[]) {
+  const builtIds = route.map(p => p.id);
+  if (!builtIds.some(isNationalBaseVenueId)) return buildCrawlMapHref(builtIds);
+  const first = route[0]!;
+  const city = enabledCityContainingPoint(first.latitude, first.longitude);
+  const search = encodeCrawl({ mode: "build", filters: initialFilters, builtIds, selectedVenueId: "" });
+  if (city) return cityAwareMapPath(city.id, search);
+  const url = new URL(venueShareMapUrl(first.id, formatSelectionHint(first.latitude, first.longitude)), site);
+  new URLSearchParams(search).forEach((value, key) => url.searchParams.set(key,value));
+  return url.pathname + url.search;
+}
+
 async function plan({area, stops, budgetGbp}: {area: string; stops: number; budgetGbp: number}) {
   const places = await nearby({place: area});
   const pubs = places.map(p => p.pub);
@@ -56,7 +73,7 @@ async function plan({area, stops, budgetGbp}: {area: string; stops: number; budg
     const selected = prices.slice(0, count);
     const candidates = pubs.filter(pub => selected.some(price => price.id === pub.id));
     const route = buildCrawlRoute(candidates, { ...initialFilters, crawlStyle: "balanced", stopCount: stops });
-    const href = buildCrawlMapHref(route.map(p => p.id));
+    const href = openCrawl(route);
     if (!href || route.length !== stops) continue;
     const ordered = route.map(pub => selected.find(p => p.id === pub.id)!);
     const totalPence = ordered.reduce((sum,p) => sum + Math.round(p.priceGbp * 100), 0);
@@ -73,7 +90,7 @@ export function registerPubTools(server: McpServer, annotations: ToolAnnotations
     call: (input: z.output<z.ZodObject<S>>) => Promise<Record<string, unknown>>) {
     const inputSchema = z.strictObject(shape);
     const title = name.replaceAll("_", " ").replace(/^./, s => s.toUpperCase());
-    server.registerTool<z.ZodRawShape, typeof inputSchema>(name, { title, description, inputSchema, annotations, _meta: { securitySchemes: [{ type: "noauth" }] } },
+    server.registerTool<z.ZodRawShape, typeof inputSchema>(name, { title, description, inputSchema, annotations: { ...annotations, title }, _meta: { securitySchemes: [{ type: "noauth" }] } },
       args => safely(async () => result(await call(inputSchema.parse(args)))));
   }
   const priced = (pubs: Awaited<ReturnType<typeof offers>>) =>

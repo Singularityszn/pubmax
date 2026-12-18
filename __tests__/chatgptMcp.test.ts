@@ -371,3 +371,14 @@ it("uses the national catalogue, refuses invented prices and returns a UK crawl 
   expect((crawl.structuredContent as {stops: unknown}).stops).toHaveLength(3);
   expect((crawl.structuredContent as {totalPence: number}).totalPence).toBeLessThanOrEqual(4000);
 });
+
+it("keeps coffee and large packs behind the menu checks and recognises cider pints", async () => {
+  const client = await connect();
+  const menu = await client.callTool({ name: "pub_prices", arguments: { name: "Black Cap", area: "Camden Town" } });
+  expect(menu.isError).not.toBe(true);
+  expect(JSON.stringify(menu)).not.toMatch(/Limoncello Luxardo|Tanqueray Alcohol Free 70cl/i);
+  const cider = await client.callTool({ name: "find_cheap_drinks", arguments: { drink: "cider", place: "Soho", serving: "pint", limit: 10 } });
+  expect(cider.structuredContent).toMatchObject({ pubs: expect.arrayContaining([
+    expect.objectContaining({drink: expect.stringMatching(/magners cider/i), measure: expect.stringMatching(/^pint$/i)}),
+  ]) });
+});

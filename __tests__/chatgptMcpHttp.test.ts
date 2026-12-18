@@ -41,7 +41,8 @@ describe("public MCP HTTP boundary", () => {
     const body = await response.json();
     expect(body.result.tools).toHaveLength(16);
     for (const tool of body.result.tools) {
-      expect(tool.title ?? tool.annotations.title).toBeTruthy();
+      expect(tool.title).toBeTruthy();
+      expect(tool.annotations.title).toBe(tool.title);
       expect(tool.annotations).toMatchObject({ readOnlyHint: true, destructiveHint: false });
     }
   });

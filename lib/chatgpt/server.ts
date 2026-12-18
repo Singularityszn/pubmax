@@ -173,7 +173,7 @@ export function createNightArchitectServer(data: NightArchitectData, widget: str
   registerAppTool(server, "pubmaxx_search_venues", {
     title: "Find pubs and cheap drinks", description: "Search public UK pubs by name, borough or supported district. No personal data is available.",
     inputSchema: z.object({ query: z.string().trim().min(2).max(80), limit: z.number().int().min(1).max(8).default(6) }).strict(),
-    annotations, _meta: meta,
+    annotations: { ...annotations, title: "Find pubs and cheap drinks" }, _meta: meta,
   }, ({ query, limit }: { query: string; limit: number }) => safely(async () => {
     const venues = (await data.search(query, limit)).map(publicVenue);
     const area = venues.find(pub => pub.area)?.area || "the area";
@@ -181,7 +181,7 @@ export function createNightArchitectServer(data: NightArchitectData, widget: str
   }));
   registerAppTool(server, "pubmaxx_venue_details", {
     title: "Read a pub record", description: "Read one public UK pub, listed pint prices and optional cited historic facts. Missing evidence stays unavailable.",
-    inputSchema: z.object({ venueId, includeHistory: z.boolean().default(false) }).strict(), annotations, _meta: meta,
+    inputSchema: z.object({ venueId, includeHistory: z.boolean().default(false) }).strict(), annotations: { ...annotations, title: "Read a pub record" }, _meta: meta,
   }, ({ venueId: id, includeHistory }: { venueId: string; includeHistory: boolean }) => safely(async () => {
     const pub = await data.detail(id, includeHistory);
     if (!pub) throw new NightArchitectError("That pub record is unavailable. Search for another pub.");
@@ -189,7 +189,7 @@ export function createNightArchitectServer(data: NightArchitectData, widget: str
   }));
   registerAppTool(server, "pubmaxx_plan_evening", {
     title: "Plan a pub crawl", description: "Generate three pub stops. Use plan_crawl for a UK place or budget. Ask for an area and clarify that a budget means one pint per stop per person. Preserve requests for access and opening evidence. Missing facts must be disclosed. This consumes the existing generation budget. A walking limit cannot be confirmed from straight-line estimates.",
-    inputSchema: draftSchema, annotations: { ...annotations, idempotentHint: false, openWorldHint: true }, _meta: meta,
+    inputSchema: draftSchema, annotations: { ...annotations, title: "Plan a pub crawl", idempotentHint: false, openWorldHint: true }, _meta: meta,
   }, (input: z.infer<typeof draftSchema>) => safely(async () => {
     const generated = await data.generate(input);
     const stops = Array.isArray(generated.stops) ? generated.stops.map(record) : [];
@@ -201,7 +201,7 @@ export function createNightArchitectServer(data: NightArchitectData, widget: str
   }));
   registerAppTool(server, "pubmaxx_replace_stop", {
     title: "Replace an evening stop", description: "Replace one of three public pub IDs with a pub found by search. Supply the current drink category, alcohol-free preference, budget, walking limit and time again. Recalculates reference pint costs and walking estimates. Opening hours, access and other preferences must be checked again. No saved plan is changed.",
-    inputSchema: replacementSchema, annotations, _meta: meta,
+    inputSchema: replacementSchema, annotations: { ...annotations, title: "Replace an evening stop" }, _meta: meta,
   }, (input: z.infer<typeof replacementSchema>) => safely(async () => {
     const ids = [...input.venueIds];
     ids[input.position - 1] = input.replacementVenueId;
