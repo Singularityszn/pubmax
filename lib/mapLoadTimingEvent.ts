@@ -15,6 +15,9 @@ export const MAP_LOAD_TIMEOUT_MS = 30_000;
 const MAP_LOAD_OUTCOMES = ["painted", "timeout", "abandoned"] as const;
 export type MapLoadOutcome = (typeof MAP_LOAD_OUTCOMES)[number];
 
+const MAP_ENTRY_TYPES = ["document", "route"] as const;
+export type MapEntryType = (typeof MAP_ENTRY_TYPES)[number];
+
 export const MAP_LOAD_NAV_TYPES = [
   "navigate",
   "reload",
@@ -57,7 +60,7 @@ const MAX_SURFACE_LENGTH = 64;
 
 export type MapLoadTimingProps = {
   timing_version?: 2;
-  entry_type?: "document" | "route";
+  entry_type?: MapEntryType;
   entry_start_ms?: number;
   document_first_mount_ms?: number;
   outcome: MapLoadOutcome;
@@ -171,7 +174,7 @@ export function sanitizeMapLoadTimingProps(raw: unknown): MapLoadTimingProps | n
     venue_count: venueCount,
   };
   if (input.timing_version !== undefined) {
-    const entryType = oneOf(["document", "route"] as const, input.entry_type);
+    const entryType = oneOf(MAP_ENTRY_TYPES, input.entry_type);
     const entryStart = boundedInt(input.entry_start_ms, MAX_TIMING_MS);
     const firstMount = boundedInt(input.document_first_mount_ms, MAX_TIMING_MS);
     if (input.timing_version !== 2 || entryType === null || entryStart === null || firstMount === null) return null;

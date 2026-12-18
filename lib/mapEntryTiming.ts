@@ -1,6 +1,8 @@
+import type { MapEntryType } from "@/lib/mapLoadTimingEvent";
+
 export type MapEntryTiming = {
   startMs: number;
-  type: "document" | "route";
+  type: MapEntryType;
   reported: boolean;
   hidden: boolean;
 };
