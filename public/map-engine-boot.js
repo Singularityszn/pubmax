@@ -15,9 +15,16 @@
   } catch {
     return;
   }
-  if (root.dataset.mapPreview !== "on" || root.dataset.mapGround !== "on") return;
+  if (root.dataset.mapPreview !== "on" || root.dataset.mapGround !== "on" || location.search) return;
+  var dark = root.dataset.theme === "dark";
   var picture = new Image();
-  picture.src = config.streets[root.dataset.theme === "dark" ? "dark" : "light"];
+  picture.fetchPriority = "high";
+  picture.src = config.streets[dark ? "dark" : "light"];
+  var controller = new AbortController();
+  var pubs = Promise.all([
+    import(config.pubs),
+    fetch(config.core, { priority: "high", signal: controller.signal }).then((res) => res.ok ? res.json() : null),
+  ]).catch(() => null);
   // A direct child of <body>, which hydration leaves alone. Layer 21 is over
   // the loading paper and under the price buttons and the toolbar
   // (components/map/mapOpeningPreview.css).
@@ -25,10 +32,11 @@
   host.className = "mapBoot";
   host.style.cssText = "position:fixed;inset:0;z-index:21;visibility:hidden;pointer-events:none";
   document.body.append(host);
-  var boot = { host: host, map: null, loaded: false, picture: picture };
+  var boot = { host: host, map: null, loaded: false, picture: picture, controller: controller };
   window.__pubmaxMapBoot = boot;
 
   function abandon() {
+    controller.abort();
     var map = boot.map;
     boot.map = null;
     if (window.__pubmaxMapBoot === boot) delete window.__pubmaxMapBoot;
@@ -58,6 +66,7 @@
       return new engine.MercatorCoordinate(origin.x + x / world, origin.y + y / world).toLngLat().toArray();
     }
     engine.setWorkerUrl(config.worker);
+    engine.setWorkerCount(1);
     var map = new engine.Map({
       container: host,
       style: {
@@ -104,10 +113,14 @@
         return [{ kind: "pin", id: pin.dataset.venueId, x: x, y: y, lng: at.lng, lat: at.lat }];
       });
     }
+    function removeMarkers() {
+      markers.forEach((marker) => marker.remove());
+      markers = [];
+    }
     function show() {
       boot.loaded = true;
       // Adopted before its first frame: the canvas opens it as it opens its own.
-      if (window.__pubmaxMapBoot !== boot) return;
+      if (window.__pubmaxMapBoot !== boot || !picture.naturalWidth) return;
       if (root.dataset.mapPreview !== "on") return void setTimeout(abandon);
       early.querySelectorAll(".mapEarlyButton").forEach(function (button) {
         var pin = button.cloneNode(true);
@@ -122,9 +135,10 @@
       });
       host.style.visibility = "";
       root.dataset.mapBoot = "shown";
-      root.dataset.mapPreview = "done";
+      // The picture and its buttons are now real MapLibre markers. The
+      // handoff to the complete pin set still waits for the source to draw.
+      root.dataset.mapPreview = "markers";
       try {
-        performance.mark(config.doneMark);
         performance.mark("pubmax:map-boot-shown");
       } catch {}
       // The app ends the hold when the reader leaves the map before the canvas
@@ -136,21 +150,23 @@
       }).observe(root, { attributes: true, attributeFilter: ["data-map-boot"] });
       // The answer the canvas gives once its own pins are painted
       // (components/map/canvas/paintedPinProbe.ts), given here for these.
-      var probe = Object.assign(pricedPoints, { priced: pricedPoints });
+      var probe = Object.assign(pricedPoints, { priced: pricedPoints, frame: pricedPoints });
       window.__pubmaxPaintedMapTapPoints = probe;
-      // The canvas's own pins take over in the frame they are revealed.
-      window.addEventListener(
-        config.revealEvent,
-        function () {
-          markers.forEach(function (marker) {
-            marker.remove();
-          });
-          markers = [];
-          if (window.__pubmaxPaintedMapTapPoints === probe) delete window.__pubmaxPaintedMapTapPoints;
-          if (root.dataset.mapBoot) root.dataset.mapBoot = "adopted";
-        },
-        { once: true },
-      );
+      controller.signal.addEventListener("abort", function () {
+        removeMarkers();
+        if (window.__pubmaxPaintedMapTapPoints === probe) delete window.__pubmaxPaintedMapTapPoints;
+      }, { once: true });
+      // Only the complete scene can start the app's painted-price watcher.
+      pubs.then(function (result) {
+        if (!result || !result[1] || (config.revision && result[1].revision !== config.revision)) return;
+        result[0].drawOpeningPubs(map, result[1], dark, controller.signal, function () {
+          removeMarkers();
+          host.style.pointerEvents = "auto";
+          root.dataset.mapBoot = "pubs";
+          root.dataset.mapPreview = "done";
+          performance.mark(config.doneMark);
+        });
+      }).catch(() => { /* Keep the buttons until the app takes over. */ });
     }
     // The first frame that has drawn the streets.
     map.once("load", show);

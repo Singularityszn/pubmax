@@ -2,7 +2,8 @@ import { OSM_ATTRIBUTION } from "@/components/map/canvas/tokens";
 import { MAX_MAP_PIXEL_RATIO } from "@/components/map/canvas/webgl";
 import { MAP_OPENING_PREVIEW_CAMERA, MAP_OPENING_PREVIEW_DONE_MARK } from "@/lib/mapOpeningPreview";
 import type { OpeningGround } from "@/lib/mapOpeningSnapshot";
-import { MAP_PIN_REVEAL_EVENT } from "@/lib/mapPinRevealEvent";
+import { EXPECTED_MAP_DATA_REVISION, MAP_DATA_REVISION } from "@/lib/mapDataRevision";
+import { warmPathsForMapHref } from "@/lib/mapWarmup";
 import { MAPLIBRE_ENGINE_URL, MAPLIBRE_WORKER_URL } from "@/lib/maplibreWorkerAssets";
 import { readMapEngineBootSource } from "@/lib/themeInit.server";
 import { PHONE_OPENING_PADDING } from "@/lib/phoneOpeningFrame";
@@ -27,7 +28,9 @@ export default function MapEngineBoot({ ground }: { ground: OpeningGround }) {
     attribution: OSM_ATTRIBUTION,
     streets: ground,
     doneMark: MAP_OPENING_PREVIEW_DONE_MARK,
-    revealEvent: MAP_PIN_REVEAL_EVENT,
+    core: warmPathsForMapHref("/map", { includeOverlays: false }).find((url) => url.includes("venues_slim.core.json")),
+    revision: EXPECTED_MAP_DATA_REVISION,
+    pubs: `/vendor/maplibre/${process.env.NEXT_PUBLIC_MAPLIBRE_VERSION}/opening-pubs.mjs?v=${encodeURIComponent(MAP_DATA_REVISION)}`,
   };
   return <script data-config={JSON.stringify(config)} dangerouslySetInnerHTML={{ __html: source }} />;
 }

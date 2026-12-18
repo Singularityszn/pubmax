@@ -73,7 +73,7 @@ function standDown(): void {
   const root = document.documentElement;
   // A map the document built (public/map-engine-boot.js) ends its own hold here.
   delete root.dataset.mapBoot;
-  if (root.dataset.mapPreview !== "on") return;
+  if (root.dataset.mapPreview !== "on" && root.dataset.mapPreview !== "markers") return;
   root.dataset.mapPreview = "done";
   try {
     performance.mark(MAP_OPENING_PREVIEW_DONE_MARK);

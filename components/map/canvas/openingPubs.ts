@@ -1,0 +1,95 @@
+import type { GeoJSONSource, Map as LiveMap, MapMouseEvent } from "maplibre-gl";
+
+import { pubsToGeoJSON } from "@/lib/mapGeoJson";
+import { MAP_PIN_READY_CEILING_MS } from "@/lib/mapPinRevealEvent";
+import { markPubmaxTiming, PINS_VISIBLE_EVENT } from "@/lib/performanceMarks";
+import { rowsFromSlimPayload } from "@/lib/slimPayload";
+import { slimVenuesToPins } from "@/lib/slimPins";
+import { defaultVenueKindVisibility, filterVenuesByKind } from "@/lib/venueKindFilters";
+import { venueMapUrl } from "@/lib/venueMapUrl";
+import type { SlimVenue } from "@/lib/venuesSlim";
+import { watchPaintedPrice } from "@/lib/watchPaintedPrice";
+import { buildPubs } from "./buildScene";
+import { PUB_FIRST_LAYERS, resolveClickHit } from "./clickHitPriority";
+import { resolveMissingMapIcon } from "./iconSprite";
+import { installPaintedPinProbe } from "./paintedPinProbe";
+import { MAP_LABEL_FONT, readTokens } from "./tokens";
+
+// The existing popover handoff (useEarlyVenueSelection) takes this pub to
+// the full inspector as soon as the app can answer.
+function showPrice(properties: GeoJSON.GeoJsonProperties) {
+  if (!properties?.id || !properties.name) return;
+  const detail = document.createElement("div");
+  detail.className = "mapEarlyDetail";
+  detail.popover = "auto";
+  detail.role = "dialog";
+  detail.dataset.venueId = properties.id;
+  detail.setAttribute("aria-label", properties.name);
+  const title = document.createElement("h2");
+  title.textContent = properties.name;
+  const price = document.createElement("p");
+  price.textContent = properties.priceLabel ?? "";
+  const link = document.createElement("a");
+  link.href = venueMapUrl(properties.id);
+  link.textContent = "Open full details";
+  detail.append(title, price, link);
+  document.body.append(detail);
+  detail.addEventListener("toggle", () => {
+    if (!detail.matches(":popover-open")) detail.remove();
+  });
+  detail.showPopover();
+}
+
+// A cluster opens on the pub whose price the disc actually says.
+async function openHit(map: LiveMap, { point }: MapMouseEvent, signal: AbortSignal) {
+  const layers = PUB_FIRST_LAYERS.filter((id) => map.getLayer(id));
+  const hit = resolveClickHit(map.queryRenderedFeatures(point, { layers }));
+  if (hit?.kind === "pub") return showPrice(hit.feature.properties);
+  if (hit?.kind !== "cluster") return;
+  const { cluster_id, point_count, minPrice } = hit.feature.properties;
+  const source = map.getSource<GeoJSONSource>("pubs");
+  const leaves = await source?.getClusterLeaves(cluster_id, point_count, 0);
+  if (signal.aborted || !leaves?.length) return;
+  const pub = leaves.find((leaf) => leaf.properties?.clusterPrice === minPrice) ?? leaves[0];
+  if (pub) showPrice(pub.properties);
+}
+
+// This entry is bundled separately. The document and the app run the same
+// default venue filter, price stack, icon renderer and buildPubs layers.
+export function drawOpeningPubs(
+  map: LiveMap, payload: unknown, dark: boolean, signal: AbortSignal, show: () => void,
+) {
+  const rows = rowsFromSlimPayload(payload) as SlimVenue[] | null;
+  if (!rows?.length || signal.aborted) return;
+  const venues = filterVenuesByKind(slimVenuesToPins(rows), defaultVenueKindVisibility());
+  const pubsData = pubsToGeoJSON(venues, new Map(), null);
+  const tokens = readTokens();
+  const onClick = (event: MapMouseEvent) => {
+    void openHit(map, event, signal).catch(() => { /* The app may already own the style. */ });
+  };
+  let stop = () => {};
+  function onDraw() {
+    if (!map.isSourceLoaded("pubs") || !map.queryRenderedFeatures({ layers: ["cluster-count", "pubs-price-pill"] }).length) return;
+    map.off("render", onDraw);
+    map.on("click", onClick);
+    const removeProbe = installPaintedPinProbe(map);
+    const cancel = watchPaintedPrice(MAP_PIN_READY_CEILING_MS, performance.now());
+    stop = () => { cancel(); removeProbe(); };
+    markPubmaxTiming(PINS_VISIBLE_EVENT);
+    show();
+  }
+  signal.addEventListener("abort", () => {
+    map.setMissingStyleImageResolver(null);
+    map.off("render", onDraw);
+    map.off("click", onClick);
+    stop();
+  }, { once: true });
+  map.setMissingStyleImageResolver((id) => {
+    if (!map.hasImage(id)) resolveMissingMapIcon(map, id, dark ? "dark" : "light");
+  });
+  buildPubs({
+    map, tokens, dark, pubsData, addLayerOnce: (layer) => map.addLayer(layer),
+    textFont: [MAP_LABEL_FONT], bandMemberIds: [], bandColor: tokens.ink, selectedId: "",
+  });
+  map.on("render", onDraw);
+}

@@ -126,6 +126,9 @@ export function startMapLoadTiming(options: MapLoadTimingOptions): () => void {
   const entry = navigationEntry();
   // Read before this visit's own first pins write the key.
   const returning = returningVisit();
+  // The document map belongs to this first visit only. Later visits in
+  // the same tab must ignore its marks even when the route matches.
+  const markFloor = landedOnMap(entry) && document.documentElement.dataset.mapBoot ? 0 : mountMs;
   const swControlled = Boolean(nav.serviceWorker?.controller);
   let hiddenBeforePins = document.visibilityState === "hidden";
   let done = false;
@@ -171,7 +174,7 @@ export function startMapLoadTiming(options: MapLoadTimingOptions): () => void {
         venue_count: Math.max(0, Math.round(venueCount())),
       };
       for (const [key, mark] of Object.entries(MAP_LOAD_MILESTONES) as [MapLoadMilestone, string][]) {
-        const at = firstMarkSince(mark, mountMs);
+        const at = firstMarkSince(mark, markFloor);
         if (at !== null) props[key] = Math.round(at);
       }
       if (outcome === "painted") {
@@ -199,7 +202,7 @@ export function startMapLoadTiming(options: MapLoadTimingOptions): () => void {
     report("abandoned", true);
   }
 
-  if (firstMarkSince(MAP_LOAD_MILESTONES.priced_pin_painted_ms, mountMs) !== null) {
+  if (firstMarkSince(MAP_LOAD_MILESTONES.priced_pin_painted_ms, markFloor) !== null) {
     report("painted");
     return () => {};
   }

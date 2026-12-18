@@ -118,6 +118,8 @@ const config: KnipConfig = {
     "public/sw-shelf.js",
     "public/theme-init.js",
     "public/map-engine-boot.js",
+    // Bundled by scripts/build_map_opening_pubs.mjs for the document map.
+    "components/map/canvas/openingPubs.ts",
 
     // `npx cap sync android` copies this generated WebView bundle. Capacitor
     // loads its Cordova compatibility scripts outside the app import graph.

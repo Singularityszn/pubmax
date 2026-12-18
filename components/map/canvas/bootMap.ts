@@ -3,7 +3,7 @@ import type * as maplibregl from "maplibre-gl";
 import { sameCameraPose } from "@/lib/mapOpeningPreview";
 
 /** The map public/map-engine-boot.js built before the app's JavaScript arrived. */
-type MapBoot = { host: HTMLElement; map: maplibregl.Map | null; loaded: boolean; picture: HTMLImageElement };
+type MapBoot = { host: HTMLElement; map: maplibregl.Map | null; loaded: boolean; picture: HTMLImageElement; controller: AbortController };
 type BootWindow = Window & { __pubmaxMapBoot?: MapBoot };
 
 const pictures = new WeakMap<maplibregl.Map, HTMLImageElement>();
@@ -26,6 +26,7 @@ export function adoptBootMap(options: maplibregl.MapOptions): maplibregl.Map | n
   const boot = holder.__pubmaxMapBoot;
   if (!boot) return null;
   delete holder.__pubmaxMapBoot;
+  boot.controller.abort();
   const { host, map, loaded, picture } = boot;
   const container = options.container;
   const centre = map?.getCenter();
@@ -46,6 +47,9 @@ export function adoptBootMap(options: maplibregl.MapOptions): maplibregl.Map | n
     else host.remove();
     return null;
   }
+  const state = document.documentElement.dataset;
+  if (state.mapPreview === "markers") state.mapPreview = "on";
+  if (state.mapBoot) state.mapBoot = "adopted";
   pictures.set(map, picture);
   host.className = host.className.replace("mapBoot", "").trim();
   host.style.cssText = "position:absolute;inset:0";
