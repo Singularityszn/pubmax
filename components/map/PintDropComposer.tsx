@@ -300,7 +300,7 @@ function AccountPintDropComposer({
         setTransientVoiceNote(null);
       }}
     >
-      <div className="spillComposerIntro">
+      <div className={mobile && signedOutGate ? "visuallyHidden" : "spillComposerIntro"}>
         <span className="spillComposerEyebrow">Drop a pint here</span>
         <strong>{venueName ?? "This pub"}</strong>
       </div>
