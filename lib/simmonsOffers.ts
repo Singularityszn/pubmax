@@ -15,6 +15,8 @@ type Branch = Pick<PubOffer, "venueId" | "name" | "area" | "address" | "lat" | "
   tuesdayClose: string;
   sunday: boolean;
   lagerConfirmed: boolean;
+  // Branch-only closures from its "Special opening hours".
+  closed?: string[];
 };
 
 const branches: Branch[] = [
@@ -32,6 +34,7 @@ const branches: Branch[] = [
     tuesdayClose: "00:00",
     sunday: false,
     lagerConfirmed: false,
+    closed: ["2026-12-24", "2026-12-26"],
   },
   {
     venueId: "venue-uk-w279088481",
@@ -62,6 +65,7 @@ const branches: Branch[] = [
     tuesdayClose: "02:00",
     sunday: false,
     lagerConfirmed: true,
+    closed: ["2026-12-24"],
   },
   {
     venueId: "venue-uk-n3247084435",
@@ -204,8 +208,10 @@ const branches: Branch[] = [
 const happyHourPrices =
   "£3.50 each for a selected bottled beer, a 175ml house wine or a house spirit with mixer. Wine bottles £14. Prosecco bottles £20.";
 const guinnessHatchVenueId = "venue-uk-w279088481";
+// Every branch closes on Christmas Day. New Year's Eve after 8pm is ticketed.
+const allBranchesClosed = ["2026-12-25", "2026-12-31"];
 
-function branchOffers({ start, end, tuesdayClose, sunday, lagerConfirmed, ...branch }: Branch): PubOffer {
+function branchOffers({ start, end, tuesdayClose, sunday, lagerConfirmed, closed = [], ...branch }: Branch): PubOffer {
   const regular = lagerConfirmed ? lager : cocktails;
   return {
     ...branch,
@@ -229,11 +235,12 @@ function branchOffers({ start, end, tuesdayClose, sunday, lagerConfirmed, ...bra
             {
               days: [0, 1, 2, 3, 4, 5, 6],
               title: "£4 Guinness pints",
-              terms: "Only at the Guinness Hatch, during trading hours.",
+              terms: "Only at the Guinness Hatch, during trading hours. Excludes Guinness 0.0.",
             },
           ],
         }
       : {}),
+    exceptions: Object.fromEntries([...allBranchesClosed, ...closed].map((date) => [date, []])),
   };
 }
 
