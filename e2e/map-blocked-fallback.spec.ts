@@ -85,9 +85,7 @@ test.describe("a blocked map library keeps the pubs reachable", () => {
     ["768", TABLET],
     ["1440", DESKTOP],
   ] as const) {
-    test(`/map falls back to the venue view at ${label}`, async ({
-      page,
-      }, testInfo) => {
+    test(`/map falls back to the venue view at ${label}`, async ({ page }, testInfo) => {
       await page.setViewportSize(viewport);
       await page.emulateMedia({ reducedMotion: "reduce" });
       await quietFirstRun(page);
@@ -96,7 +94,7 @@ test.describe("a blocked map library keeps the pubs reachable", () => {
       await page.goto("/map");
 
       await expect(fallback(page)).toBeVisible({ timeout: 45_000 });
-      expect(aborted(), "the map chunk was never actually blocked").toBeGreaterThan(0);
+      expect(aborted(), "the map engine was never actually blocked").toBeGreaterThan(0);
       // Opening prices must leave when the map cannot load, so the fallback
       // pub names and directory link stay readable.
       await expect(page.locator(".mapOpeningPreview")).toBeHidden();
@@ -163,9 +161,7 @@ test.describe("a blocked map library keeps the pubs reachable", () => {
     });
   }
 
-  test("a fallback row opens the pub's own sheet at 390", async ({
-    page,
-  }) => {
+  test("a fallback row opens the pub's own sheet at 390", async ({ page }) => {
     await page.setViewportSize(PHONE);
     await page.emulateMedia({ reducedMotion: "reduce" });
     await quietFirstRun(page);
@@ -182,9 +178,7 @@ test.describe("a blocked map library keeps the pubs reachable", () => {
     await shot(page, "after-library-blocked-venue-sheet-390");
   });
 
-  test("a deep-linked pub still opens its sheet with no map at all", async ({
-    page,
-  }) => {
+  test("a deep-linked pub still opens its sheet with no map at all", async ({ page }) => {
     await page.setViewportSize(PHONE);
     await page.emulateMedia({ reducedMotion: "reduce" });
     await quietFirstRun(page);
@@ -199,9 +193,7 @@ test.describe("a blocked map library keeps the pubs reachable", () => {
     await shot(page, "after-library-blocked-sel-390");
   });
 
-  test("the log intent still opens the composer with no map at all", async ({
-    page,
-  }) => {
+  test("the log intent still opens the composer with no map at all", async ({ page }) => {
     await page.setViewportSize(PHONE);
     await page.emulateMedia({ reducedMotion: "reduce" });
     await quietFirstRun(page);
@@ -218,7 +210,7 @@ test.describe("a blocked map library keeps the pubs reachable", () => {
     await shot(page, "after-library-blocked-log-390");
   });
 
-  test("a silent chunk times out within thirty seconds and Retry recovers the map", async ({ page }) => {
+  test("a silent engine request times out within thirty seconds and Retry recovers the map", async ({ page }) => {
     await page.setViewportSize(DESKTOP);
     await quietFirstRun(page);
     let release!: () => void;
@@ -245,9 +237,7 @@ test.describe("a blocked map library keeps the pubs reachable", () => {
     }
   });
 
-  test("Retry re-asks for the chunk rather than replaying the rejection", async ({
-    page,
-  }) => {
+  test("Retry requests the engine again after a failed download", async ({ page }) => {
     await page.setViewportSize(DESKTOP);
     await page.emulateMedia({ reducedMotion: "reduce" });
     await quietFirstRun(page);
@@ -284,9 +274,7 @@ test.describe("a blocked map library keeps the pubs reachable", () => {
 });
 
 test.describe("a bad venue id lands somewhere a reader can act", () => {
-  test("an unknown ?sel= reads as a legible note over a live map at 390", async ({
-    page,
-  }) => {
+  test("an unknown ?sel= reads as a legible note over a live map at 390", async ({ page }) => {
     await page.setViewportSize(PHONE);
     await page.emulateMedia({ reducedMotion: "reduce" });
     await quietFirstRun(page);
@@ -311,9 +299,7 @@ test.describe("a bad venue id lands somewhere a reader can act", () => {
     await shot(page, "after-bad-id-390");
   });
 
-  test("an unknown ?sel= recovers with no map at all", async ({
-    page,
-  }) => {
+  test("an unknown ?sel= recovers with no map at all", async ({ page }) => {
     await page.setViewportSize(PHONE);
     await page.emulateMedia({ reducedMotion: "reduce" });
     await quietFirstRun(page);

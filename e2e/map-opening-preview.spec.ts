@@ -52,7 +52,10 @@ async function coldFirstVisit(page: Page) {
         const moved = performance.getEntriesByName("pubmax:camera-intent:arrival").length > 0;
         target.__reveal = { discs, painted, donuts, moved };
         target.__handoff = {
-          loadingFrameUp: Boolean(document.querySelector(".mapLoading")),
+          // Early MapLibre prices can hide the frame before React unmounts it.
+          loadingFrameUp: document.querySelector(".mapLoading")?.checkVisibility({
+            opacityProperty: true, visibilityProperty: true,
+          }) ?? false,
           ground: target.__groundSeen ?? null,
         };
       }

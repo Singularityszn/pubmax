@@ -42,6 +42,13 @@ async function waitForPins(page: Page): Promise<void> {
     .toBeGreaterThan(0);
 }
 
+async function closeAreaResults(page: Page, area: string): Promise<void> {
+  const results = page.getByRole("dialog", { name: "This area", exact: true });
+  await expect(results.getByRole("heading", { name: `Top pints around ${area}` })).toBeVisible();
+  await results.getByRole("button", { name: "Close This area", exact: true }).click();
+  await expect(results).toBeHidden();
+}
+
 /** A granted fix at a fixed City of London point, so Near me is deterministic. */
 const GRANTED_FIX = { latitude: 51.515, longitude: -0.09 };
 
@@ -165,6 +172,7 @@ test.describe("map first-visit arrival", () => {
     await expect(sheet).toBeVisible({ timeout: 15_000 });
     await sheet.getByRole("button", { name: /^Manchester city centre/ }).click();
     await expect(sheet).toBeHidden({ timeout: 15_000 });
+    await closeAreaResults(page, "Manchester city centre");
 
     const area = await mobileMapShellControl(page, "area");
     await expect(area).toHaveAccessibleName(/^Map area: Manchester city centre\./);
@@ -214,6 +222,7 @@ test.describe("map first-visit arrival", () => {
     await expect(sheet.getByRole("heading", { name: "Choose an area" })).toBeVisible();
     await sheet.getByRole("button", { name: /^Camden/ }).click();
     await expect(sheet).toBeHidden({ timeout: 15_000 });
+    await closeAreaResults(page, "Camden");
 
     await expect(await mobileMapShellControl(page, "area")).toHaveAccessibleName(/^Map area: Camden\./);
     // Camden is about four kilometres from the granted fix, so a surviving
