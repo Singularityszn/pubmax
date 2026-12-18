@@ -66,20 +66,20 @@ export type DonutMarkerSvgParams = {
   /** The price the disc prints, already written the pin's way ("£5.40"), or
    *  null to print the count instead. */
   figure: string | null;
-  /** Whether "n pubs" fits under this disc. A caller that knows where the
+  /** Whether the count fits under this disc. A caller that knows where the
    *  neighbours stand passes false where it would cover one
    *  ({@link placeClusterCaptions}); absent means it fits. */
   countCaption?: boolean;
 };
 
-/** The "n pubs" caption's box under a disc centred at `x, y`, in screen px. */
+/** The count caption's box under a disc centred at `x, y`, in screen px. */
 function clusterCaptionBox(
   x: number,
   y: number,
   outerRadius: number,
   total: number,
 ): [number, number, number, number] {
-  const text = `${formatDonutCount(total)} pubs`;
+  const text = formatDonutCount(total);
   const width = text.length * 6.2 + 4;
   const top = y + outerRadius + 1;
   return [x - width / 2, top, x + width / 2, top + 14];
@@ -90,7 +90,7 @@ function overlaps(a: readonly number[], b: readonly number[]): boolean {
 }
 
 /**
- * Which discs may hang "n pubs" under them. A DOM disc joins no collision
+ * Which discs may hang their count under them. A DOM disc joins no collision
  * index, so this is the GL caption's `text-allow-overlap: false` done by hand:
  * a caption that would cover another disc, or a caption already placed, is
  * dropped. The figure is the claim and the count gives way to it. Discs are
@@ -140,9 +140,8 @@ function formatDonutCount(total: number): string {
  *  CLUSTER_CASING_PX) and the width of the band ring inside it (CLUSTER_RING_PX). */
 export const DONUT_CASING_PX = 1.25;
 export const DONUT_RING_PX = 3;
-/** The "from" over the figure and the "n pubs" under the disc, as a share of
- *  the figure's own size. Small enough that the figure stays the claim. */
-export const DONUT_CAPTION_SCALE = 0.62;
+/** The count under the disc, as a share of the figure's own size. Small enough that the figure stays the claim. */
+const DONUT_CAPTION_SCALE = 0.62;
 /** The figure is set in --font-data (JetBrains Mono) on the donut, where every
  *  glyph advances 600/1000 of an em, and in Noto Sans Bold or Montserrat Medium
  *  on the GL disc, whose glyphs advance no further on average. It keeps this
@@ -163,17 +162,17 @@ export function donutFigureFontSize(labelLength: number, outerRadius: number): n
   return Math.min(base, Math.floor(fit * 10) / 10);
 }
 
-/** A cluster's spoken label: "from £4.85 · 12 pubs", or "12 pubs" with no price.
- *  The disc draws the same words: "from" over the figure, the count beneath. */
+/** A cluster's spoken label: "12 pubs, cheapest £4.85", or "12 pubs" with no
+ *  price. The disc draws only the figure, with the bare count beneath. */
 export function clusterLabelText(figure: string | null, total: number): string {
   const pubs = `${formatDonutCount(total)} ${total === 1 ? "pub" : "pubs"}`;
-  return figure === null ? pubs : `from ${figure} · ${pubs}`;
+  return figure === null ? pubs : `${pubs}, cheapest ${figure}`;
 }
 
 /** Builds the full marker SVG markup (string in, string out - pure) for a
  *  cluster (owner decision 16 Oct 2026): a NEUTRAL paper disc with an ink
- *  casing and a plain ring that carries no band, "from" over the cheapest price
- *  in that price's own band ink, and "n pubs" under the disc. Where no pub in it
+ *  casing and a plain ring that carries no band, the cheapest price in that
+ *  price's own band ink, and the bare count under the disc. Where no pub in it
  *  says a price the disc prints its count, in ink, and nothing under it. The
  *  colour on the disc is the figure's band and nothing else, so a cheap figure
  *  can never stand in a dear ring. */
@@ -186,18 +185,8 @@ export function buildDonutMarkerSvg(params: DonutMarkerSvgParams): string {
   const label = params.figure ?? formatDonutCount(total);
   const fontSize = donutFigureFontSize(label.length, outerRadius);
   const captionSize = Math.round(fontSize * DONUT_CAPTION_SCALE * 10) / 10;
-  // "from" and the figure are set as one block centred on the disc.
-  const block = captionSize + 1 + fontSize;
-  const figureY = params.figure === null ? outerRadius : outerRadius + block / 2 - fontSize / 2;
-  const fromY = outerRadius - block / 2 + captionSize / 2;
   const halo =
     `stroke="${params.discColor}" stroke-width="2" paint-order="stroke" stroke-linejoin="round"`;
-  const fromMarkup =
-    params.figure === null
-      ? ""
-      : `<text x="${outerRadius}" y="${fromY.toFixed(2)}" text-anchor="middle" ` +
-        `dominant-baseline="central" fill="${params.textColor}" font-size="${captionSize}" ` +
-        `font-weight="600" font-family="sans-serif" data-role="from">from</text>`;
   // The count, under the disc in a paper halo so it reads over the map.
   const countMarkup =
     params.figure === null || params.countCaption === false
@@ -205,7 +194,7 @@ export function buildDonutMarkerSvg(params: DonutMarkerSvgParams): string {
       : `<text x="${outerRadius}" y="${(size + captionSize * 0.9).toFixed(2)}" text-anchor="middle" ` +
         `dominant-baseline="central" fill="${params.textColor}" font-size="${captionSize + 1}" ` +
         `font-weight="700" ${halo} font-family="sans-serif" data-role="count">` +
-        `${formatDonutCount(total)} pubs</text>`;
+        `${formatDonutCount(total)}</text>`;
   return (
     `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" style="overflow:visible" ` +
     `xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${clusterLabelText(params.figure, total)}">` +
@@ -213,8 +202,7 @@ export function buildDonutMarkerSvg(params: DonutMarkerSvgParams): string {
     `<circle cx="${outerRadius}" cy="${outerRadius}" r="${discRadius}" fill="${params.discColor}" />` +
     `<circle cx="${outerRadius}" cy="${outerRadius}" r="${ringRadius}" fill="none" ` +
     `stroke="${params.trackColor}" stroke-width="${DONUT_RING_PX}" data-role="ring" />` +
-    fromMarkup +
-    `<text x="${outerRadius}" y="${figureY.toFixed(2)}" text-anchor="middle" dominant-baseline="central" ` +
+    `<text x="${outerRadius}" y="${outerRadius}" text-anchor="middle" dominant-baseline="central" ` +
     `fill="${params.figure === null ? params.textColor : params.figureColor}" font-size="${fontSize}" font-weight="700" ` +
     `style="font-family: var(--font-data, ui-monospace, monospace); font-variant-numeric: tabular-nums" ` +
     `data-role="figure">${label}</text>` +

@@ -86,10 +86,10 @@ export type MapPriceLegendContext = (
 
 // A cluster is a NEUTRAL disc (owner decision 16 Oct 2026): its ring carries
 // no band, and the one colour on it is its figure's own band. A priced disc
-// reads "from £x" with the cheapest price in that price's band colour and its
-// venue count under it; a disc with no listed pint prints its count.
+// shows the cheapest price in that price's band colour and its venue count
+// under it; a disc with no listed pint prints its count.
 const PRICE_CLUSTER_NOTE =
-  "A cluster is a plain disc. When a pub in it lists a pint price, it reads from the cheapest one, in that price's own band colour, with how many venues it holds underneath. Otherwise it shows the venue count.";
+  "A cluster is a plain disc. When a pub in it lists a pint price, it shows the cheapest one, in that price's own band colour, with how many venues it holds underneath. Otherwise it shows the venue count.";
 
 // Where no pub lists a PINT price on a disc (a drink view, or a map of non-pub
 // venues only), the disc says its count.

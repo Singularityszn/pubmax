@@ -23,7 +23,6 @@ import { USER_LOCATION_ACCURACY_RADIUS_PX } from "@/lib/mapReaderPosition";
 import {
   DONUT_CASING_PX,
   DONUT_FIGURE_MAX_LENGTH,
-  DONUT_CAPTION_SCALE,
   donutFigureFontSize,
   DONUT_OUTER_RADIUS_LARGE,
   DONUT_OUTER_RADIUS_SMALL,
@@ -243,10 +242,10 @@ export const CLUSTER_STROKE_OPACITY = 1;
 // names, basemap POIs) happily land on top of it. Padding the figure's box out
 // from its half-height to the widest disc's outer radius makes the whole
 // marker reserve its space, even when the longest figure has stepped down.
-// A priced disc's label is two lines ("from" over the figure), so the half
-// height it is padded from is that block's, at MapLibre's 1.2em line height.
-export const CLUSTER_LABEL_HALF_HEIGHT_EM = ((1 + DONUT_CAPTION_SCALE) * 1.2) / 2;
-/** How far below a disc's centre its "n pubs" caption starts: just past the
+// Every disc's label is one line, so the half height it is padded from is one
+// line's, at MapLibre's 1.2em line height.
+export const CLUSTER_LABEL_HALF_HEIGHT_EM = 1.2 / 2;
+/** How far below a disc's centre its count caption starts: just past the
  *  box its own figure reserves, so the caption collides with its neighbours
  *  and never with its own disc. */
 export function clusterCaptionTopPx(outer: number): number {
@@ -1886,10 +1885,10 @@ export function buildPubs(ctx: Pick<SceneCtx,
   // Added BEFORE the figure layer on purpose: MapLibre places the higher
   // layer first, so with this one under it every figure is already in the
   // collision index when a caption asks for room, and the caption gives way.
-  // The count, as "n pubs" just under the disc, once the disc is wearing a
-  // price: the figure stays the claim and the count reads after it, the way
-  // the desktop disc's label says "from £4.85 · 12 pubs". A disc with no price
-  // prints its count in the middle instead and wears nothing here.
+  // The count, as a bare number just under the disc, once the disc is wearing
+  // a price: the figure stays the claim and the count reads after it, as on the
+  // desktop disc. A disc with no price prints its count in the middle instead
+  // and wears nothing here.
   // Just clear of the disc's own reserved box (the figure pads out to the
   // rim), so the caption collides with its NEIGHBOURS and never its own disc.
   const captionOffset = (outer: number): [number, number] => [
