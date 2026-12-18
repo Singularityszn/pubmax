@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { PubHappyHour } from "@/components/offers/OfferWindow";
 import { Button } from "@/components/ui/button";
 import { useDealPrices, type DealPriceRead } from "@/components/map/useDealPrices";
 import { drinkMeasureName } from "@/lib/drinkMeasure";
@@ -21,7 +22,10 @@ type DealPriceLens = {
 
 export default function VenueDealPrices({ venueId, ...lens }: { venueId: string } & DealPriceLens) {
   const result = useDealPrices(venueId);
-  return <VenueDealPricesView result={result} {...lens} />;
+  return <>
+    {lens.experienceLens === "all" && !lens.drinkLensCategory ? <PubHappyHour venueId={result.venueId} /> : null}
+    <VenueDealPricesView result={result} {...lens} />
+  </>;
 }
 
 export function VenueDealPricesView({ result: { deals, status }, experienceLens, drinkLensCategory }: { result: DealPriceRead } & DealPriceLens) {

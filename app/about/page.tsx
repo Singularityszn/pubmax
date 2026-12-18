@@ -39,7 +39,7 @@ import "./about.css";
 // Its one figure, the round of four, is arithmetic on the average listed pint
 // loadAboutStats already returns; nothing in it is typed in. It names no
 // cheapest pint. The traction section takes that minimum from loadAboutStats,
-// which uses the hunt's shared London reader (lib/cheapestHunt.server.ts).
+// which reads the map card's recent London ranking (lib/cheapestHunt.server.ts).
 // Its Pub Pal lines say only what the Pal code does: a memory exists only once the
 // person confirms its card (lib/palMemoryProposal.server.ts), a food need is a
 // kind of its own (food_preference, lib/palMemoryKinds.mjs), and a new fact
@@ -281,12 +281,11 @@ export default async function AboutPage() {
             </p>
             <p className="aboutPriceLine">
               Across <Figure>{fmtInt(stats.boroughsCovered)}</Figure> London
-              boroughs and neighbourhoods, {stats.cheapestPint === null ? "the dearest is " : <>the cheapest listed pint in our London records, including older listings, is{" "}
-              <Pint gbp={stats.cheapestPint} />. The dearest is{" "}</>}
+              boroughs and neighbourhoods, {stats.cheapestPint === null ? "the dearest pint in our London records is " : <>the cheapest London pint listed in the past 12 months is{" "}
+              <Pint gbp={stats.cheapestPint} />. The dearest pint in our London records is{" "}</>}
               <Pint gbp={stats.dearestPint} />. The average listed pint across{" "}
               {averageBasePhrase(stats.pubsTracked)} is{" "}
-              <Pint gbp={stats.averagePint} />, the same figure the homepage gives,
-              taken from each pub&rsquo;s cheapest pint.
+              <Pint gbp={stats.averagePint} />, taken from each pub&rsquo;s cheapest pint.
             </p>
           </>
         ) : (
