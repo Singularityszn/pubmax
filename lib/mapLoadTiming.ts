@@ -127,6 +127,9 @@ export function startMapLoadTiming(options: MapLoadTimingOptions): () => void {
   // Read before this visit's own first pins write the key.
   const returning = returningVisit();
   const swControlled = Boolean(nav.serviceWorker?.controller);
+  // A cold phone visit paints its first prices from the document, before this
+  // visit's first render (public/map-engine-boot.js). That frame is the one timed.
+  const paintedSinceMs = landedOnMap(entry) && document.documentElement.dataset.mapBoot ? 0 : mountMs;
   let hiddenBeforePins = document.visibilityState === "hidden";
   let done = false;
   let timer: ReturnType<typeof setTimeout> | null = null;
@@ -171,7 +174,7 @@ export function startMapLoadTiming(options: MapLoadTimingOptions): () => void {
         venue_count: Math.max(0, Math.round(venueCount())),
       };
       for (const [key, mark] of Object.entries(MAP_LOAD_MILESTONES) as [MapLoadMilestone, string][]) {
-        const at = firstMarkSince(mark, mountMs);
+        const at = firstMarkSince(mark, key === "priced_pin_painted_ms" ? paintedSinceMs : mountMs);
         if (at !== null) props[key] = Math.round(at);
       }
       if (outcome === "painted") {
