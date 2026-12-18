@@ -1,3 +1,4 @@
+import CopyConnector from "./CopyConnector";
 import Link from "next/link";
 import SiteNav from "@/components/nav/SiteNav";
 import Screen from "@/components/ui/screen";
@@ -18,6 +19,7 @@ export default function ConnectPage() {
         kicker="Connect"
         lede="Ask “Where’s the cheapest Guinness near London Bridge?” or “Plan a £40 crawl in Camden.”"
         answer={<><strong>Connector URL</strong><code className="connectCode">{endpoint}</code></>}
+        primary={<CopyConnector url={endpoint} />}
         secondary={<Link href="/privacy#ai-assistants" prefetch={false}>What your assistant sends us</Link>}
       >
         <section className="aboutSection">

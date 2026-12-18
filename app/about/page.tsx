@@ -323,11 +323,7 @@ export default async function AboutPage() {
           <div className="aboutPressRow">
             <dt>Contact</dt>
             <dd>
-              <Link prefetch={false} href="/connect" className="aboutLink">
-            Connect Claude or ChatGPT
-          </Link>
-          {" · "}
-          <a href={HELLO_MAILTO} className="aboutLink">
+              <a href={HELLO_MAILTO} className="aboutLink">
                 {HELLO_EMAIL}
               </a>
             </dd>
