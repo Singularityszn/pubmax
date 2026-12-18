@@ -53,7 +53,9 @@ describe("fact prices keep their own evidence and population", () => {
     // Only closures in the London source can reduce its population.
     const rows = JSON.parse(await readFile("public/data/pint_prices_app_dataset.json", "utf8")) as VenuePrice[];
     const source = groupVenuePrices(rows);
-    expect(source).toHaveLength(2160);
+    expect(source).toHaveLength(2159);
+    expect(source.filter((venue) => venue.id === "venue-44kfjo" || venue.id === "venue-17r9lzv").map((venue) => venue.id))
+      .toEqual(["venue-44kfjo"]);
     const expected = source.filter((venue) => !closed.has(venue.id)).map((venue) => venue.id);
     const expectedCount = expected.length;
     expect(pubs.map((pub) => pub.id).sort()).toEqual(expected.sort());

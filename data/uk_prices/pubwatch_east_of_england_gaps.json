@@ -1,12 +1,12 @@
 {
   "source": "PubWatch UK",
   "sourceId": "pubwatch-uk",
-  "readAt": "2026-12-17T05:57:07.738Z",
+  "readAt": "2026-12-18T04:22:48.429Z",
   "counts": {
-    "pagesRead": 139,
-    "pricedPages": 115,
+    "pagesRead": 142,
+    "pricedPages": 118,
     "droppedUnnamed": 0,
-    "rows": 344
+    "rows": 349
   },
   "rows": [
     {
@@ -3265,6 +3265,55 @@
       "servingSize": "125ml",
       "priceGbp": 5.5,
       "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w71297151",
+      "sourceUrl": "https://pubwatchuk.co.uk/east-of-england/venue/norwich--the-cellar-house--w71297151",
+      "category": "wine",
+      "drinkLabel": "White Wine - Lela del Mar, Spain",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 6.2,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w71297151",
+      "sourceUrl": "https://pubwatchuk.co.uk/east-of-england/venue/norwich--the-cellar-house--w71297151",
+      "category": "wine",
+      "drinkLabel": "Red Wine - Lela del Mar, Spain",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 6.2,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w872984114",
+      "sourceUrl": "https://pubwatchuk.co.uk/east-of-england/venue/rural-norwich--king-s-head--w872984114",
+      "category": "wine",
+      "drinkLabel": "White Wine - Lela del Mar (Spain)",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 5.2,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w872984114",
+      "sourceUrl": "https://pubwatchuk.co.uk/east-of-england/venue/rural-norwich--king-s-head--w872984114",
+      "category": "wine",
+      "drinkLabel": "Red Wine - Lela del Mar (Spain)",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 5.2,
+      "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n2263231630",
+      "sourceUrl": "https://pubwatchuk.co.uk/east-of-england/venue/rural-stowmarket--the-royal-william--n2263231630",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 4.6,
+      "observedAt": "2026-10-19"
     }
   ]
 }
