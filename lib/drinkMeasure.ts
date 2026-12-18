@@ -192,7 +192,7 @@ export function measureFromServingSize(value: unknown): DrinkMeasure | null {
 
 /**
  * True when a menu drink is a pint: its name names no other serving, and its
- * serving field is empty, "pint" or 568 ml. Only a pint wears a pint band.
+ * serving field is empty, "pint", 568 ml or only a pour such as "Draught". Only a pint wears a pint band.
  */
 export function isPintDrinkServing(name: string | undefined, serving: string | undefined): boolean {
   return isComparablePintServing({ cheapestPint: name }) && (serving === undefined || isPintServingField(serving));
