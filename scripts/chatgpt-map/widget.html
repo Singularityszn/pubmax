@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>PUBMAXX public pub map</title>
-<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@6.13.0/dist/maplibre-gl.css">
+<link rel="stylesheet" href="https://pubmaxxing.com/vendor/maplibre/MAPLIBRE_VERSION/maplibre-gl.css">
 <style>
   :root{color-scheme:light dark;font-family:Inter,system-ui,sans-serif;color:var(--ink);background:var(--paper)}
   *{box-sizing:border-box}body{margin:0}header{padding:20px 20px 12px}h1{font-family:"Space Grotesk",system-ui,sans-serif;font-size:24px;line-height:1.2;margin:0 0 8px}p{font-size:14px;line-height:1.5;margin:0 0 8px;color:var(--muted)}
@@ -14,11 +14,11 @@
   @media(max-width:600px){main{grid-template-columns:minmax(0,1fr)}#map{--map-height:320px}#venues{max-height:none}}
   /* PUBMAXX_SHARED_STYLES */
 </style>
-<header><h1 id="heading">Pubs in your borough</h1><p id="notice">Choose a London borough in the conversation to see listed pint prices.</p></header>
+<header><h1 id="heading">Pubs near you</h1><p id="notice">Choose an area in the conversation to see listed pint prices.</p></header>
 <section id="evening" hidden style="padding:0 20px 12px" aria-label="Evening estimate"></section>
 <p id="status" role="status">Waiting for public venues.</p>
-<main><div id="map" data-state="loading" role="region" aria-label="Public pub map"></div><ol id="venues" aria-label="Listed pubs"></ol></main>
-<footer><p>Listed prices can change. Friend locations stay inside PUBMAXX.</p><a href="https://pubmaxxing.com/map" target="_blank" rel="noopener noreferrer">Open PUBMAXX</a></footer>
+<main><div id="map" data-state="loading" role="region" aria-label="Pub locations and straight-line route"></div><ol id="venues" aria-label="Listed pubs"></ol></main>
+<footer><p>Pins show relative positions. Open PUBMAXX for streets and directions.</p><a href="https://pubmaxxing.com/map" target="_blank" rel="noopener noreferrer">Open PUBMAXX</a></footer>
 <script type="application/json" id="mcp-apps-sdk">PUBMAXX_MCP_APPS_SDK</script>
 <script type="module">
   let sdk;
@@ -38,7 +38,7 @@
   const element = (id) => document.getElementById(id);
   const priceDay = new Intl.DateTimeFormat("en-GB", {timeZone:"Europe/London",day:"numeric",month:"long",year:"numeric"});
   const money = new Intl.NumberFormat("en-GB", {style:"currency",currency:"GBP"});
-  const MAPLIBRE_URL = "https://unpkg.com/maplibre-gl@6.13.0/dist/";
+  const MAPLIBRE_URL = "https://pubmaxxing.com/vendor/maplibre/MAPLIBRE_VERSION/";
   let maplibre;
 
   function updateStatus(message = resultStatus) {
@@ -52,7 +52,7 @@
     const link=event.target instanceof Element?event.target.closest("a[href]"):null;
     if(tornDown||!link||window.parent===window)return;
     event.preventDefault();
-    const url=safeHttpsUrl(link.getAttribute("href"));
+    const url=safeHttpsUrl(safeLink(link.getAttribute("href")));
     if(!url){updateStatus("Link could not open.");return;}
     const fallback=()=>updateStatus(`Link could not open. Copy this address: ${url.href}`);
     if(!app?.getHostCapabilities()?.openLinks){fallback();return;}
@@ -70,24 +70,19 @@
   }
   function safeLink(raw) {
     const url=safeHttpsUrl(raw);
-    return url&&url.origin==="https://pubmaxxing.com"&&url.pathname==="/map"?url.href:null;
-  }
-  function safePublisher(value) {
-    if (!value || typeof value.label!=="string" || value.label.length>160 || !value.label.trim()) return null;
-    const url=safeHttpsUrl(value.url);
-    return {label:value.label.trim(),url:url?.href??null};
+    return url&&url.origin==="https://pubmaxxing.com"&&(url.pathname==="/map"||/^\/pubs\/venue-[a-z0-9-]+$/.test(url.pathname))?url.href:null;
   }
   function safeVenues(input) {
     if (!Array.isArray(input)) return [];
     return input.slice(0,30).filter(v=>v&&typeof v.name==="string"&&v.name.length<=160&&typeof v.id==="string"&&Number.isFinite(v.latitude)&&Math.abs(v.latitude)<=90&&Number.isFinite(v.longitude)&&Math.abs(v.longitude)<=180)
-      .map(v=>({priceUnavailable:v.priceReads?.bundle==="unavailable"||v.priceReads?.updates==="unavailable",name:v.name,latitude:v.latitude,longitude:v.longitude,href:safeLink(v.href),history:Array.isArray(v.history)?v.history.slice(0,6).filter(f=>f&&typeof f.fact==="string"&&f.fact.length<=1000&&safeHttpsUrl(f.sourceRef)).map(f=>({fact:f.fact,sourceRef:safeHttpsUrl(f.sourceRef).href})):[],prices:Array.isArray(v.prices)?v.prices.slice(0,3).filter(p=>p&&typeof p.drink==="string"&&p.drink.length<=160&&Number.isFinite(p.priceGbp)&&p.priceGbp>0).map(p=>({drink:p.drink,priceGbp:p.priceGbp,observedAt:typeof p.observedAt==="string"&&p.observedAt.length<=40?p.observedAt:null,computedAt:typeof p.computedAt==="string"&&p.computedAt.length<=40?p.computedAt:null,status:p.status==="estimate"?"estimate":null,band:["cheap","average","expensive"].includes(p.band)?p.band:null,publisher:safePublisher(p.publisher),basis:typeof p.basis==="string"?p.basis.slice(0,300):null})):[]}));
+      .map(v=>({priceUnavailable:v.priceReads?.bundle==="unavailable"||v.priceReads?.updates==="unavailable",name:v.name,latitude:v.latitude,longitude:v.longitude,href:safeLink(v.href),history:Array.isArray(v.history)?v.history.slice(0,6).filter(f=>f&&typeof f.fact==="string"&&f.fact.length<=1000&&safeLink(f.sourceRef)).map(f=>({fact:f.fact,sourceRef:safeLink(f.sourceRef)})):[],prices:Array.isArray(v.prices)?v.prices.slice(0,3).filter(p=>p&&typeof p.drink==="string"&&p.drink.length<=160&&Number.isFinite(p.priceGbp)&&p.priceGbp>0).map(p=>({drink:p.drink,priceGbp:p.priceGbp,observedAt:typeof p.observedAt==="string"&&p.observedAt.length<=40?p.observedAt:null,computedAt:typeof p.computedAt==="string"&&p.computedAt.length<=40?p.computedAt:null,status:p.status==="estimate"?"estimate":null,band:["cheap","average","expensive"].includes(p.band)?p.band:null,measure:typeof p.measure==="string"?p.measure.slice(0,60):null,basis:typeof p.basis==="string"?p.basis.slice(0,300):null})):[]}));
   }
   function card(venue, parent, position) {
     text("h2",isEvening&&Number.isInteger(position)?`${position+1}. ${venue.name}`:venue.name,parent);
     if(venue.priceUnavailable)text("p","Some price records could not be read. Available figures may be incomplete.",parent);
     else if (!venue.prices.length) text("p","No listed price here yet.",parent);
     for (const price of venue.prices) {
-      text("p",`${price.status==="estimate"?"Estimate · ":""}${money.format(price.priceGbp)} · ${price.drink}`,parent).className=price.band?`price priceBand-${price.band}`:"price";
+      text("p",`${price.status==="estimate"?"Estimate · ":""}${money.format(price.priceGbp)} · ${price.drink}${price.measure?" · "+price.measure:""}`,parent).className=price.band?`price priceBand-${price.band}`:"price";
       const dated=text("p",`${price.status==="estimate"?"Estimate":"On record"} · `,parent);
       const date=price.basis?price.computedAt:price.observedAt;
       if(date&&Number.isFinite(Date.parse(date))){
@@ -95,10 +90,6 @@
         stamp.dateTime=date;stamp.title=date;
       }else dated.append(price.basis?"Calculation date not recorded":"Price date not recorded");
       if(price.basis)text("p",`Estimate basis: ${price.basis}`,parent);
-      const source = text("p","",parent);
-      if (price.publisher?.url) {const a=text("a",`Publisher: ${price.publisher.label}`,source);a.href=price.publisher.url;a.target="_blank";a.rel="noopener noreferrer";}
-      else if (price.publisher) source.textContent=`Publisher: ${price.publisher.label}. Link unavailable.`;
-      else source.textContent="Publisher not recorded";
     }
     for (const fact of venue.history) {
       text("p",fact.fact,parent);
@@ -181,7 +172,7 @@
     }
     element("notice").textContent=typeof data.priceNotice==="string"?data.priceNotice.slice(0,500):"Listed pint prices. Check the pub before ordering.";
     element("venues").replaceChildren();latestVenues.forEach((v,index)=>card(v,text("li","",element("venues")),index));
-    updateStatus(latestVenues.length?`${latestVenues.length} listed pubs.`:"No pubs listed for that borough.");
+    updateStatus(latestVenues.length?`${latestVenues.length} listed pubs.`:"No pubs listed for that area.");
     showMarkers();
   }
   function applyHostContext(context) {
@@ -219,7 +210,8 @@
     if (tornDown) return;
     workerUrl=URL.createObjectURL(new Blob([`import "${MAPLIBRE_URL}maplibre-gl-worker.mjs";`],{type:"text/javascript"}));
     maplibre.setWorkerUrl(workerUrl);
-    map=new maplibre.Map({container:"map",style:"https://tiles.openfreemap.org/styles/positron",center:[-0.12,51.52],zoom:10,attributionControl:{compact:true,customAttribution:"Pub data © OpenStreetMap contributors (ODbL)"}});
+    map=new maplibre.Map({container:"map",style:{version:8,sources:{},layers:[{id:"paper",type:"background",paint:{"background-color":getComputedStyle(document.documentElement).getPropertyValue("--paper").trim()}}]},center:[-0.12,51.52],zoom:10,attributionControl:false});
+    map.addControl(new maplibre.ScaleControl());
     map.addControl(new maplibre.NavigationControl({showCompass:false}));
     map.once("load",()=>{mapLoaded=true;drawRoute();});
     map.on("movestart",mapLoading);

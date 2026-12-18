@@ -24,7 +24,6 @@ vi.mock("@/lib/pintIndexSnapshot.server", () => ({
   loadPublicPintIndexSnapshotOrThrow: async () => state.snapshot,
   loadPintIndexArchive: async () => [],
   loadArchivedPintIndexMonth: async () => state.edition,
-  listPintIndexArchiveMonths: async () => ["2026-06"],
 }));
 
 import PintIndexPage from "@/app/pint-index/page";

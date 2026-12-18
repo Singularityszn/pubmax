@@ -1,2 +1,3 @@
-export function cleanVenueName(name: unknown): string;
-export function curatedVenueNameErrors(row: { name?: unknown; sourceName?: unknown }): string[];
+export function cleanVenueName(name: unknown, id?: string): string;
+export function reviewedVenueAddress<T>(address: T, id?: string, sourceName?: unknown): T | string;
+export function curatedVenueNameErrors(row: { id?: string; name?: unknown; sourceName?: unknown }): string[];

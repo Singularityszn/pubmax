@@ -7,6 +7,7 @@
 // price row that owns them, one pub counts once at its cheapest row, and an
 // area below the floor has no page.
 
+import { LONDON_BOROUGHS, slugifyBorough } from "@/lib/boroughs";
 import { comparePriceRows } from "@/lib/drinkBrandLanding";
 import { legacyPintPriceObservedAt, namedLegacyPintPriceSource, oldestPintRead } from "@/lib/drinks";
 import { newestVenuePints } from "@/lib/newestBeerPrice";
@@ -96,4 +97,13 @@ export function listAreaLandings(venues: readonly Venue[]): AreaLanding[] {
 
 export function areaLandingRoute(slug: string): `/area/${string}` {
   return `/area/${encodeURIComponent(slug)}`;
+}
+
+/**
+ * The page an area's search ranking belongs to. An area named after a borough
+ * competes with that borough's page for the same query, so it points there.
+ */
+export function areaCanonicalRoute(area: { areaSlug: string; areaName: string }): `/area/${string}` | `/borough/${string}` {
+  const borough = LONDON_BOROUGHS.find((name) => slugifyBorough(name) === slugifyBorough(area.areaName));
+  return borough ? `/borough/${slugifyBorough(borough)}` : areaLandingRoute(area.areaSlug);
 }

@@ -11,7 +11,7 @@ import { PRICE_ASK_WINDOW_MS } from "@/lib/priceAskWindow";
 import { observationOrderOf } from "@/lib/priceObservationDate";
 import { newestVenuePints } from "@/lib/newestBeerPrice";
 import { getVenueCuration, type Provenance, type VenueCuration } from "@/lib/curation";
-import { cleanVenueName } from "@/lib/curatedVenueName.mjs";
+import { cleanVenueName, reviewedVenueAddress } from "@/lib/curatedVenueName.mjs";
 import { verifiedVenuePoint } from "@/lib/verifiedVenuePoint.mjs";
 import { displayVenueAddress, venueSourceNameField } from "@/lib/venueDisplay";
 import { venueSearchNames } from "@/lib/venueSearchNames.mjs";
@@ -651,6 +651,7 @@ export function groupVenuePrices(rows: VenuePrice[], now: number = Date.now()): 
     const priceObservedAt = kind ? legacyCheapestPriceReadDay(pintPrices, cheapestPrice) : null;
     const id = stableVenueIdFromKey(key);
     const point = verifiedVenuePoint(id);
+    const displayName = cleanVenueName(first.pub_name, id);
     const amenities: Venue["amenities"] = {
       food: prices.some((price) => truthyFlag(price.food)),
       cocktails: prices.some((price) => truthyFlag(price.cocktails)),
@@ -674,9 +675,9 @@ export function groupVenuePrices(rows: VenuePrice[], now: number = Date.now()): 
         ...(priceSource ? { priceSource } : {}),
         ...(priceObservedAt ? { priceObservedAt } : {}),
       } : {}),
-      name: cleanVenueName(first.pub_name),
-      ...venueSourceNameField(first.pub_name, cleanVenueName(first.pub_name)),
-      address: displayVenueAddress(first.address),
+      name: displayName,
+      ...venueSourceNameField(first.pub_name, displayName),
+      address: displayVenueAddress(reviewedVenueAddress(first.address, id, first.pub_name)),
       latitude: point?.lat ?? first.latitude,
       longitude: point?.lng ?? first.longitude,
       primaryBorough: first.primary_borough,
