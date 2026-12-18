@@ -8,6 +8,28 @@
     return;
   }
   if (root.dataset.mapPreview !== "on" || root.dataset.mapGround !== "on" || location.search) return;
+  // When an initial app script fails offline, React cannot offer its retry.
+  // Only restart an untouched opening screen when the connection comes back.
+  var recovery = new AbortController();
+  var originalUrl = location.href;
+  function stopRecovery() { recovery.abort(); }
+  var listen = { signal: recovery.signal, capture: true };
+  window.addEventListener("pointerdown", stopRecovery, listen);
+  window.addEventListener("keydown", stopRecovery, listen);
+  window.addEventListener("input", stopRecovery, listen);
+  window.addEventListener("pagehide", stopRecovery, listen);
+  window.addEventListener("error", function onError(event) {
+    if (navigator.onLine || !(event.target instanceof HTMLScriptElement)) return;
+    if (!event.target.src.startsWith(location.origin + "/_next/static/chunks/")) return;
+    window.removeEventListener("error", onError, true);
+    window.removeEventListener("load", stopRecovery);
+    window.addEventListener("online", function () {
+      stopRecovery();
+      if (location.href === originalUrl && document.querySelector("main.mapSkeleton")) location.reload();
+    }, listen);
+  }, listen);
+  window.addEventListener("load", stopRecovery, { signal: recovery.signal, once: true });
+
   var dark = root.dataset.theme === "dark";
   var picture = new Image();
   picture.fetchPriority = "high";
