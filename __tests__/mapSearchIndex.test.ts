@@ -32,7 +32,8 @@ it.each([
   ["venue-25y8c7", "The Counting House, EC3", "The Counting House Cornhill"],
   ["venue-uor2nt", "The Ship EC3", "The Ship Hart Street"],
   ["venue-1mk5cdp", "The Beehive, Wandsworth", "The Beehive SW11"],
-])("finds the priced venue for %s by street after the base pin is hidden", (id, name, query) => {
+  ["venue-44kfjo", "The Spreadeagle", "The Spread Eagle, Croydon"],
+])("finds the priced venue for %s by street or former label after the base pin is hidden", (id, name, query) => {
   const index = buildMapSearchIndex(cities, [{ cityId: "london", venues: [
     { id, name, area: "London", hasPintPrice: true },
     { id: "another-pub", name, area: "London" },

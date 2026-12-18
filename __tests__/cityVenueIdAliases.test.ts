@@ -142,6 +142,55 @@ describe("recordCityVenueIdAliases", () => {
     await recordCityVenueIdAliases(root, BIRMINGHAM, [crown], [duck, crown]);
     expect(retiredIn(root)).toEqual({});
   });
+
+  it("routes The Regal's reviewed redundant node to its retained way, and binds nothing else", async () => {
+    const CAMBRIDGE = { id: "cambridge", displayName: "Cambridge" };
+    const node = {
+      osmId: "node/13142721772",
+      name: "The Regal - JD Wetherspoon",
+      address: "Cambridge",
+      lat: 52.2028241,
+      lng: 0.1235286,
+    };
+    const way = {
+      osmId: "way/1204234283",
+      name: "The Regal",
+      address: "38-39, St Andrew's Street, Cambridge, CB2 3AR",
+      lat: 52.2028556,
+      lng: 0.1235352,
+    };
+    expect([cityVenueIdForPub("cambridge", node), cityVenueIdForPub("cambridge", way)]).toEqual([
+      "venue-cam-6exznj",
+      "venue-cam-hhzz51",
+    ]);
+    const aliasesIn = (root: string): Record<string, string> =>
+      JSON.parse(readFileSync(path.join(root, "public", "data", "cities", "venue_id_aliases.json"), "utf8"))
+        .aliases;
+
+    const root = aliasRoot();
+    await recordCityVenueIdAliases(root, CAMBRIDGE, [node, way], [way]);
+    await recordCityVenueIdAliases(root, CAMBRIDGE, [way], [way]);
+    expect(aliasesIn(root)).toEqual({ "venue-cam-6exznj": "venue-cam-hhzz51" });
+    expect(retiredIn(root)).toEqual({});
+    const note = JSON.parse(
+      readFileSync(path.join(root, "public", "data", "cities", "venue_id_aliases.json"), "utf8"),
+    ).note;
+    expect(note).toContain("exact reviewed duplicate");
+    await recordCityVenueIdAliases(root, CAMBRIDGE, [way], [node, way]);
+    expect(aliasesIn(root)).toEqual({});
+
+    const renamed = { ...way, name: "The Regal Cinema" };
+    const unbound: Array<[Array<Record<string, unknown>>, Array<Record<string, unknown>>]> = [
+      [[node, renamed], [renamed]],
+      [[node], []],
+    ];
+    for (const [previous, next] of unbound) {
+      const elsewhere = aliasRoot();
+      await recordCityVenueIdAliases(elsewhere, CAMBRIDGE, previous, next);
+      expect(aliasesIn(elsewhere)).toEqual({});
+      expect(Object.keys(retiredIn(elsewhere))).toEqual(["venue-cam-6exznj"]);
+    }
+  });
 });
 
 describe("mergeCityVenueIdAliases", () => {

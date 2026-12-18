@@ -14,8 +14,6 @@ import { listBoroughs } from "@/lib/boroughs";
 import { stations } from "@/lib/stationPages";
 import { landmarks } from "@/lib/landmarks";
 import { loadHistoricPubs } from "@/lib/historic";
-import { SEED_BOROUGH_MONTHLY_TARGET } from "@/lib/boroughCoverageStatus";
-import { validatePintIndexSnapshot, type PintIndexSnapshot } from "@/lib/pintIndex";
 import { loadPintIndexArchive } from "@/lib/pintIndexSnapshot.server";
 import {
   DRINK_BRAND_LANDING_CATALOG,
@@ -107,7 +105,7 @@ async function expectedCounts(): Promise<ExpectedCounts> {
   const boroughs = listBoroughs(venues).length;
   const historic = (await loadHistoricPubs()).length;
   // One URL per dated Pint Index edition actually published. A frozen month is
-  // a real citation whatever the live month holds, so D10 never touches these.
+  // a real citation whatever the live month holds.
   const editions = (await loadPintIndexArchive()).length;
   // Governed landing pages come from the SAME loaders the routes render, so a
   // page the sitemap advertises is a page that exists.
@@ -191,6 +189,7 @@ describe("sitemap()", () => {
       "/map",
       "/pint-index",
       "/borough",
+      "/pint-index",
       "/historic",
       "/guides",
       "/crawls",
@@ -473,87 +472,6 @@ describe("every sitemap-listed family carries a performance budget", () => {
     ]) {
       expect(paths.has(path), `${path} has no row in perf/route-budgets.json`).toBe(true);
     }
-  });
-});
-
-// D10, the restore path. A month that reaches the admission floor puts the hub
-// back with NO code change, so the proof is a fixture snapshot rather than an
-// edit to the published file: nothing about this run touches
-// public/data/pint_index_snapshot.json.
-describe("sitemap Pint Index admission gate", () => {
-  const observationsFor = (boroughs: readonly [string, string, number][]) =>
-    boroughs.flatMap(([code, name, pubCount]) =>
-      Array.from({ length: pubCount }, (_, offset) => ({
-        venueId: `${code}-${offset}`,
-        pubName: `${name} pub ${offset}`,
-        boroughCode: code,
-        boroughName: name as PintIndexSnapshot["observations"][number]["boroughName"],
-        pricePence: 500 + offset,
-        observedAt: "2026-07-10T12:00:00.000Z",
-        sourceId: "community-1",
-      })),
-    );
-
-  async function sitemapWithSnapshot(observations: PintIndexSnapshot["observations"]): Promise<string[]> {
-    vi.resetModules();
-    const snapshot: PintIndexSnapshot = {
-      schemaVersion: 1,
-      snapshotId: "admission-floor-fixture",
-      status: observations.length === 0 ? "empty" : "published",
-      generatedAt: "2026-07-16T00:00:00.000Z",
-      observationWindow: observations.length === 0
-        ? null
-        : { start: "2026-07-01T00:00:00.000Z", end: "2026-07-31T23:59:59.999Z" },
-      classification: {
-        version: "london-borough-point-v1",
-        method: "point_in_polygon",
-        sourceArtifact: "data/london_boroughs_simplified.json",
-        licence: "Open Government Licence v3.0",
-      },
-      sources: [{
-        id: "community-1",
-        kind: "confirmed_pint_drop",
-        publisher: "PUBMAXX contributor",
-        sourceUrl: "https://pubmaxxing.com/evidence/1",
-        licence: null,
-        confirmationId: "drop-confirmation-1",
-        reviewState: "confirmed",
-      }],
-      observations,
-      excluded: [],
-    };
-    expect(validatePintIndexSnapshot(snapshot)).toMatchObject({ ok: true });
-    vi.doMock("@/lib/pintIndexSnapshot.server", async (importOriginal) => ({
-      ...(await importOriginal<Record<string, unknown>>()),
-      loadPublicPintIndexSnapshotOrThrow: async () => snapshot,
-    }));
-    const { default: gated } = await import("@/app/sitemap");
-    const listed = (await gated()).map((entry) => entry.url);
-    vi.doUnmock("@/lib/pintIndexSnapshot.server");
-    vi.resetModules();
-    return listed;
-  }
-
-  it("holds the hub while every named borough sits below the floor", async () => {
-    const thin = observationsFor([
-      ["hackney", "Hackney", SEED_BOROUGH_MONTHLY_TARGET - 1],
-      ["westminster", "Westminster", 1],
-    ]);
-    expect(await sitemapWithSnapshot(thin)).not.toContain(`${SITE}/pint-index`);
-  });
-
-  it("holds the hub for an empty month", async () => {
-    expect(await sitemapWithSnapshot([])).not.toContain(`${SITE}/pint-index`);
-  });
-
-  // Coverage growing may never hide the Index: a thin borough beside a mature
-  // one is partial coverage, not a reason to stop advertising the hub.
-  it("advertises the hub once one borough reaches the floor, thin rows beside it", async () => {
-    const atFloor = observationsFor([
-      ["hackney", "Hackney", SEED_BOROUGH_MONTHLY_TARGET],
-      ["westminster", "Westminster", 1],
-    ]);
-    expect(await sitemapWithSnapshot(atFloor)).toContain(`${SITE}/pint-index`);
   });
 });
 

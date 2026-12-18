@@ -127,35 +127,27 @@ describe("the Pint Index admission floor", () => {
   });
 });
 
-describe("/pint-index indexing while the Index is held", () => {
+describe("/pint-index discovery", () => {
   afterEach(() => {
     vi.doUnmock("@/lib/pintIndexSnapshot.server");
     vi.resetModules();
   });
 
-  async function robotsFor(snapshot: PintIndexSnapshot) {
+  it.each([
+    ["empty", EMPTY_MONTH],
+    ["below the floor", EVERY_BOROUGH_THIN],
+    ["at the floor", ONE_BOROUGH_AT_FLOOR],
+  ] as const)("indexes and lists the hub when the snapshot is %s", async (_, snapshot) => {
     vi.resetModules();
     vi.doMock("@/lib/pintIndexSnapshot.server", async (importOriginal) => ({
       ...(await importOriginal<Record<string, unknown>>()),
       loadPublicPintIndexSnapshotOrThrow: async () => snapshot,
     }));
     const { generateMetadata } = await import("@/app/pint-index/page");
-    return (await generateMetadata({})).robots;
-  }
-
-  it("tells a crawler not to index an empty month, while still following its links", async () => {
-    expect(await robotsFor(EMPTY_MONTH)).toEqual({ index: false, follow: true });
-  });
-
-  it("indexes the hub again once a borough reaches the floor, with no code change", async () => {
-    expect(await robotsFor(ONE_BOROUGH_AT_FLOOR)).toEqual({ index: true, follow: true });
-  });
-
-  it.each(MONTH_CASES)("metadata and sitemap: $name", async ({ snapshot, promoted }) => {
-    expect(await robotsFor(snapshot)).toEqual({ index: promoted, follow: true });
+    expect((await generateMetadata({})).robots).toEqual({ index: true, follow: true });
     const { default: sitemap } = await import("@/app/sitemap");
     const urls = (await sitemap()).map((entry) => entry.url);
-    expect(urls.includes("https://pubmaxxing.com/pint-index")).toBe(promoted);
+    expect(urls).toContain("https://pubmaxxing.com/pint-index");
   });
 });
 

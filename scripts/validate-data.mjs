@@ -1360,7 +1360,7 @@ function validateSlimVenues() {
       .filter((p) => typeof p === "number" && Number.isFinite(p));
     const id = stableVenueIdFromKey(key);
     const sourceName = String(first.pub_name);
-    const name = cleanVenueName(sourceName);
+    const name = cleanVenueName(sourceName, id);
     expected.set(id, {
       id,
       name,

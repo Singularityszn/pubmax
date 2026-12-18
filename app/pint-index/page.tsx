@@ -20,7 +20,7 @@ import ZonePintIndexStrip from "@/components/zones/ZonePintIndexStrip";
 import { loadSeedBoroughCoverage } from "@/lib/boroughCoverageStatus.server";
 import { citableNationalBenchmarks, NATIONAL_PINT_BENCHMARKS } from "@/lib/nationalPintBenchmarks";
 import { buildLeagueTable, dearestFirst, formatPintIndexDate, indexSummary, PINT_INDEX_NOT_READY_LINE, pintIndexLeagueReady, type PintIndexSnapshot } from "@/lib/pintIndex";
-import { londonMonthOf, pintIndexMeetsAdmissionFloor, pintIndexMonthCloseDay, pintIndexMonthLabel } from "@/lib/pintIndexArchive";
+import { londonMonthOf, pintIndexMonthCloseDay, pintIndexMonthLabel } from "@/lib/pintIndexArchive";
 import { arrivalAreas } from "@/lib/pintIndexArrival";
 import { loadLondonHuntPints } from "@/lib/cheapestHunt.server";
 import { loadPintIndexArchive, loadPublicPintIndexSnapshotOrThrow } from "@/lib/pintIndexSnapshot.server";
@@ -58,13 +58,13 @@ export async function generateMetadata({ searchParams }: PageProps): Promise<Met
       twitter: { card: "summary", title, description, images: [] },
     };
   }
-  const snapshot = await loadPublicPintIndexSnapshotOrThrow();
-  const promoted = pintIndexMeetsAdmissionFloor(snapshot);
+  // A valid empty snapshot is indexable. A failed read must still reject publication.
+  await loadPublicPintIndexSnapshotOrThrow();
   return {
     title: PAGE_TITLE,
     description: PAGE_DESCRIPTION,
     alternates: { canonical: "/pint-index" },
-    robots: { index: promoted, follow: true },
+    robots: { index: true, follow: true },
     openGraph: {
       title: PAGE_TITLE,
       description: PAGE_DESCRIPTION,

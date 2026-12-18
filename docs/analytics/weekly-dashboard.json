@@ -15,7 +15,7 @@
   "insights": [
     {
       "name": "1. Weekly active visitors",
-      "description": "Distinct consented pseudonymous identities with at least one event in the week. Never a person: no account identity joins this id.",
+      "description": "Daily visitor estimates with at least one page view, added up over the week. A visitor with relayed events and no page view does not count. Never a person: no account identity joins this id.",
       "query": {
         "kind": "InsightVizNode",
         "source": {
@@ -23,7 +23,7 @@
           "dateRange": { "date_from": "-12w" },
           "interval": "week",
           "series": [
-            { "kind": "EventsNode", "event": null, "name": "All events", "math": "dau" }
+            { "kind": "EventsNode", "event": "$pageview", "name": "Visitors with a page view", "math": "dau" }
           ],
           "trendsFilter": { "display": "ActionsLineGraph" }
         }
