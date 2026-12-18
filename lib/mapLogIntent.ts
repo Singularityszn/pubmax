@@ -43,7 +43,7 @@ export type LogNearbyCandidate = {
 };
 
 // Cap the nearby-picker list so the log-intent fallback stays thumb-scannable.
-const LOG_NEARBY_PICKER_LIMIT = 5;
+export const LOG_NEARBY_PICKER_LIMIT = 5;
 
 // D1 — how far a pub may sit from the picker's origin and still be offered as
 // one the reader might be standing in. Past this the list is guessing: the

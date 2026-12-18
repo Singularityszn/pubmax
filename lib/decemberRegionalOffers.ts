@@ -530,7 +530,8 @@ export const decemberRegionalOffers: PubOffer[] = [
         terms: "Saturdays. Includes one pint of real ale and one medium glass of house wine. Under-21s must come with a parent or legal guardian. Check times before visiting.",
       },
     ],
-    exceptions: holidays,
+    // The pub has not published its December and January hours.
+    exceptions: { ...holidays, "2026-12-29": [], "2027-01-02": [] },
   },
   {
     venueId: "venue-uk-n14063952675",
@@ -556,9 +557,9 @@ export const decemberRegionalOffers: PubOffer[] = [
     ],
     // The food deals publish a start time only.
     dayDeals: [
-      { days: [1] },
+      { days: [1], until: "23:00" },
       {
-        days: [2], title: "Three tapas and a drink for £13.95",
+        days: [2], until: "23:00", title: "Three tapas and a drink for £13.95",
         terms: "Tuesdays from 5pm. Choose a glass of wine, a pint of Cruzcampo or a soft drink with three tapas.",
       },
     ],
@@ -613,6 +614,7 @@ export const decemberRegionalOffers: PubOffer[] = [
       },
       {
         days: [2, 3, 4],
+        until: "21:00",
         title: "Pizza and a pint for £12",
         terms: "Tuesday to Thursday. The kitchen opens from 5pm to 9pm. Check which pizzas and pints qualify and when to order.",
       },
@@ -633,21 +635,13 @@ export const decemberRegionalOffers: PubOffer[] = [
     lng: -1.6352783,
     checkedAt: "2026-12-17T01:41:37.581Z",
     source: "https://static1.squarespace.com/static/60ffe82ad197cb54dd7dee28/t/689b6439c5ff94074b002705/1755014201257/Granvilles_Menu_Aug_2025.pdf",
-    title: "£3 cask pints on Wednesdays",
-    terms: "Pints of cask ale cost £3 on Wednesdays. Ask when the offer runs.",
+    title: "Two gin and tonics for £10",
+    terms: "Thursday only. Ask which gins and tonics qualify.",
     windows: [],
     exceptions: holidays,
+    // The venue's current graphics disagree on the Wednesday cask price.
     dayDeals: [
-      {
-        days: [3],
-        title: "£3 cask pints",
-        terms: "Wednesday only. Ask when the offer runs.",
-      },
-      {
-        days: [4],
-        title: "Two gin and tonics for £10",
-        terms: "Thursday only. Ask which gins and tonics qualify.",
-      },
+      { days: [4] },
       {
         days: [5],
         title: "A bottle of fizz for £20",
@@ -665,7 +659,7 @@ export const decemberRegionalOffers: PubOffer[] = [
     lng: -2.341939,
     checkedAt: "2026-12-18T03:31:40.851Z",
     source: "https://elksheadwhitfield.co.uk/eat-drink/",
-    title: "Sunday roast and a drink from £26.95",
+    title: "Sunday roast and a drink for £26.95",
     terms: "Two courses for £26.95 or three for £31.95. Includes a pint of any draught or 175ml of house wine. Trio of Meats costs £2 extra. Turkey has a separate menu.",
     windows: [
       { days: [0], start: "12:00", end: "18:00" },
