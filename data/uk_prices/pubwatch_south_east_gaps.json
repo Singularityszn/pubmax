@@ -1,12 +1,12 @@
 {
   "source": "PubWatch UK",
   "sourceId": "pubwatch-uk",
-  "readAt": "2026-12-17T05:54:05.667Z",
+  "readAt": "2026-12-18T04:22:14.465Z",
   "counts": {
-    "pagesRead": 390,
-    "pricedPages": 331,
+    "pagesRead": 391,
+    "pricedPages": 332,
     "droppedUnnamed": 0,
-    "rows": 1005
+    "rows": 1007
   },
   "rows": [
     {
@@ -9590,6 +9590,26 @@
       "servingSize": "175ml",
       "priceGbp": 6.3,
       "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-w925106065",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-bicester--the-acorn--w925106065",
+      "category": "wine",
+      "drinkLabel": "House white wine",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "priceGbp": 4,
+      "observedAt": "2026-11-02"
+    },
+    {
+      "venueId": "venue-uk-w925106065",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-bicester--the-acorn--w925106065",
+      "category": "wine",
+      "drinkLabel": "House red wine",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "priceGbp": 4,
+      "observedAt": "2026-11-02"
     }
   ]
 }
