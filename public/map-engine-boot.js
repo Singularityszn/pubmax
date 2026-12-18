@@ -15,18 +15,31 @@
   function stopRecovery() { recovery.abort(); }
   var listen = { signal: recovery.signal, capture: true };
   window.addEventListener("pointerdown", stopRecovery, listen);
+  window.addEventListener("click", stopRecovery, listen);
   window.addEventListener("keydown", stopRecovery, listen);
   window.addEventListener("input", stopRecovery, listen);
   window.addEventListener("pagehide", stopRecovery, listen);
   window.addEventListener("error", function onError(event) {
-    if (navigator.onLine || !(event.target instanceof HTMLScriptElement)) return;
+    if (navigator.onLine || history.state?.pubmaxMapRetried || !(event.target instanceof HTMLScriptElement)) return;
     if (!event.target.src.startsWith(location.origin + "/_next/static/chunks/")) return;
     window.removeEventListener("error", onError, true);
     window.removeEventListener("load", stopRecovery);
-    window.addEventListener("online", function () {
-      stopRecovery();
-      if (location.href === originalUrl && document.querySelector("main.mapSkeleton")) location.reload();
-    }, listen);
+    window.addEventListener("online", async function () {
+      // A network interface can be online before the map is reachable.
+      try {
+        var response = await fetch(originalUrl, {
+          method: "HEAD", cache: "no-store", redirect: "error", signal: recovery.signal,
+        });
+        if (!response.ok || recovery.signal.aborted || !navigator.onLine ||
+            location.href !== originalUrl || !document.querySelector("main.mapSkeleton")) return;
+        history.replaceState({ ...history.state, pubmaxMapRetried: true }, "");
+        location.reload();
+      } catch {
+        // Keep the opening prices if the server is unreachable or the reader interacted.
+      } finally {
+        stopRecovery();
+      }
+    }, { ...listen, once: true });
   }, listen);
   window.addEventListener("load", stopRecovery, { signal: recovery.signal, once: true });
 
