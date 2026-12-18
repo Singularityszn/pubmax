@@ -4600,8 +4600,11 @@ export default function PubMap({
         showOpeningProgress={chooseAreaOpening}
         onPick={handleChooseAreaPick}
         spots={{ candidate, onSaved: () => { dismiss(); beginPlace(null); }, onReturn: (view) => {
+          surfaceCompleteRef.current("choose-area");
           changeMapOverlay("none");
+          dismiss();
           moveMapCameraTo({ ...view, padded: !!view.openingPadding }, false);
+          beginPlace(view.center);
         } }}
         drinkLane={activeMapDrinkLane}
         noAlcoholView={experienceLens === "no-alcohol"}
@@ -5948,8 +5951,8 @@ export default function PubMap({
         <UkPlaceArrivalBanner arrival={ukPlaceArrival} />
       ) : ukNationalBrowse ? (
         <UkNationalBrowseBanner variant="national" />
-      ) : offer && !detailOpen && !planningOpen && mapOverlay === "none" && !showMapArrivalCard ? (
-        <MarkSpotPrompt onMark={() => { dismiss(); openChooseArea(); }} onDismiss={dismiss} />
+      ) : offer && liveMap && !detailOpen && !planningOpen && mapOverlay === "none" && !showMapArrivalCard ? (
+        <MarkSpotPrompt map={liveMap} onMark={() => { dismiss(); openChooseArea(); }} onDismiss={dismiss} />
       ) : outsideCuratedBounds ? (
         <UkNationalBrowseBanner variant="outside" />
       ) : null

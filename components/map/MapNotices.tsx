@@ -1,4 +1,6 @@
-import { MapPinned, X } from "lucide-react";
+import { createPortal } from "react-dom";
+import type { Map as LiveMap } from "maplibre-gl";
+import { MapPin, MapPinned, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { mapSelectionNoticeCopy, type MapSelectionNotice } from "@/lib/pubMap";
 
@@ -17,9 +19,19 @@ export function SelectionNotice({ notice, retiredName, onDismiss }: {
   );
 }
 
-export function MarkSpotPrompt({ onMark, onDismiss }: { onMark: () => void; onDismiss: () => void }) {
+export function MarkSpotPrompt({ map, onMark, onDismiss }: {
+  map: LiveMap; onMark: () => void; onDismiss: () => void;
+}) {
+  const { top = 0, bottom = 0, left = 0, right = 0 } = map.getPadding();
   return (
     <aside className="ukPlaceArrival" aria-label="Save the map centre">
+      {createPortal(
+        <MapPin className="mapSpotTarget" size={28} aria-hidden="true" style={{
+          top: `calc(50% + ${(top - bottom) / 2}px)`,
+          left: `calc(50% + ${(left - right) / 2}px)`,
+        }} />,
+        map.getContainer(),
+      )}
       <MapPinned className="ukPlaceArrivalIcon" size={18} aria-hidden="true" />
       <Button type="button" variant="secondary" onClick={onMark}>Mark this spot</Button>
       <button type="button" className="ukPlaceArrivalDismiss" onClick={onDismiss} aria-label="Dismiss spot suggestion">

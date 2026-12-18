@@ -90,3 +90,12 @@
     right: 12px;
   }
 }
+
+.mapSpotTarget {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  fill: var(--coral);
+  color: var(--ink);
+  pointer-events: none;
+  filter: drop-shadow(0 1px 2px var(--paper));
+}
