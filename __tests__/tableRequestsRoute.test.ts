@@ -792,6 +792,9 @@ describe("GET /api/table-requests: the operator panel's read", () => {
     const body = (await response.json()) as { status: string; requests: Array<Record<string, unknown>> };
     expect(body.status).toBe("ready");
     expect(body.requests).toHaveLength(1);
+    expect(body).toMatchObject({
+      brief: { days: expect.arrayContaining([{ date: TOMORROW, requests: 1, seats: 8 }]) },
+    });
     expect(body.requests[0]).toMatchObject({ name: "Sam", partySize: 8, contactKind: "email", contactValue: SAM_CONTACT });
     expect(JSON.stringify(body)).not.toContain(ALICE);
     expect(body.requests[0]).not.toHaveProperty("requesterUserId");

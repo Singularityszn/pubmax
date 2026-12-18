@@ -57,7 +57,13 @@ const TYPE_LABELS: Record<OperatorProposalType, string> = {
 
 type Feedback = { kind: "ok" | "error"; text: string } | null;
 
-export default function OperatorRailPanel({ venueId, venueName }: OperatorRailPanelProps) {
+export default function OperatorRailPanel(props: OperatorRailPanelProps) {
+  const { accountRevision, session } = useAuth();
+  // Discard the previous operator's claim and private inbox on a venue or account change.
+  return <VenuePanel key={`${props.venueId}:${session?.user.id}:${accountRevision}`} {...props} />;
+}
+
+function VenuePanel({ venueId, venueName }: OperatorRailPanelProps) {
   const { session, loading, configured } = useAuth();
   const signedIn = Boolean(session);
 
