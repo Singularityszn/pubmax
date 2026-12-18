@@ -1,12 +1,12 @@
 {
   "source": "PubWatch UK",
   "sourceId": "pubwatch-uk",
-  "readAt": "2026-12-17T05:56:09.326Z",
+  "readAt": "2026-12-18T13:18:30.956Z",
   "counts": {
-    "pagesRead": 37,
-    "pricedPages": 32,
+    "pagesRead": 38,
+    "pricedPages": 33,
     "droppedUnnamed": 0,
-    "rows": 98
+    "rows": 99
   },
   "rows": [
     {
@@ -933,6 +933,15 @@
       "drinkLabel": "Cider",
       "servingSize": "Pint",
       "priceGbp": 5.85,
+      "observedAt": "2026-08-05"
+    },
+    {
+      "venueId": "venue-uk-w221064382",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/cardiff--brewhouse-kitchen--w221064382",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 3.65,
       "observedAt": "2026-08-05"
     }
   ]

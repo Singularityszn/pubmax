@@ -1,12 +1,12 @@
 {
   "source": "PubWatch UK",
   "sourceId": "pubwatch-uk",
-  "readAt": "2026-12-16T12:23:58.492Z",
+  "readAt": "2026-12-18T13:18:32.384Z",
   "counts": {
-    "pagesRead": 233,
-    "pricedPages": 233,
+    "pagesRead": 235,
+    "pricedPages": 235,
     "droppedUnnamed": 0,
-    "rows": 775
+    "rows": 783
   },
   "rows": [
     {
@@ -7064,6 +7064,78 @@
       "servingSize": "Pint",
       "priceGbp": 6.25,
       "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n6902107846",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/portsmouth--village-hotel-club--n6902107846",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 4.5,
+      "observedAt": "2026-08-05"
+    },
+    {
+      "venueId": "venue-uk-n6902107846",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/portsmouth--village-hotel-club--n6902107846",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 4,
+      "observedAt": "2026-08-05"
+    },
+    {
+      "venueId": "venue-uk-n6902107846",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/portsmouth--village-hotel-club--n6902107846",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 4.1,
+      "observedAt": "2026-08-05"
+    },
+    {
+      "venueId": "venue-uk-n6902107846",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/portsmouth--village-hotel-club--n6902107846",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 4,
+      "observedAt": "2026-08-05"
+    },
+    {
+      "venueId": "venue-uk-n10994555916",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/swansea--village-pub-and-grill--n10994555916",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint",
+      "priceGbp": 4.5,
+      "observedAt": "2026-08-05"
+    },
+    {
+      "venueId": "venue-uk-n10994555916",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/swansea--village-pub-and-grill--n10994555916",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint",
+      "priceGbp": 4,
+      "observedAt": "2026-08-05"
+    },
+    {
+      "venueId": "venue-uk-n10994555916",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/swansea--village-pub-and-grill--n10994555916",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 4.1,
+      "observedAt": "2026-08-05"
+    },
+    {
+      "venueId": "venue-uk-n10994555916",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/swansea--village-pub-and-grill--n10994555916",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint",
+      "priceGbp": 4,
+      "observedAt": "2026-08-05"
     }
   ]
 }
