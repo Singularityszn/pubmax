@@ -38,6 +38,11 @@ export type OfferSlot = {
   source: string;
 };
 
+// Two deals can start together and finish at different times at the same pub.
+export function offerSlotKey(slot: OfferSlot): string {
+  return slot.startsAt + "-" + slot.endsAt;
+}
+
 export function offerDate(now: number, offset: number): string {
   const midnight = Date.parse(londonDayKey(now));
   return new Date(midnight + offset * LONDON_DAY_MS).toISOString().slice(0, 10);

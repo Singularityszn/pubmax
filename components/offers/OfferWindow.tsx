@@ -4,7 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { useLiveClock } from "@/lib/useLiveClock";
 import { useListingBoundaryClock } from "@/lib/useListingBoundaryClock";
 import { publishedOffers } from "@/lib/publishedOffers";
-import { weeklyDeals, offerDate, offerDays, offerDayName, offerSlots, type OfferSlot, type PubOffer } from "@/lib/operatorOffers";
+import { weeklyDeals, offerDate, offerDays, offerDayName, offerSlotKey, offerSlots, type OfferSlot, type PubOffer } from "@/lib/operatorOffers";
 import { Button } from "@/components/ui/button";
 import "./offers.css";
 
@@ -20,7 +20,7 @@ async function save(slot: OfferSlot) {
   ]);
   const { name, address, venueId } = slot.pub;
   const event = {
-    id: venueId, title: name + " · " + slot.title,
+    id: venueId + "-" + slot.endsAt, title: name + " · " + slot.title,
     blurb: slot.terms + "\n" + slot.source, stops: [{ name, address }],
   };
   downloadIcs(icsFilename(event), buildCrawlIcs(event, {
@@ -69,7 +69,7 @@ function PubSchedule({ pub }: { pub: PubOffer }) {
   if (!time) return null;
   const dates = [offerDate(now, -1), ...offerDays(now)];
   const slots = dates.flatMap((date) => offerSlots(pub, date, now));
-  const selected = slots.find((slot) => String(slot.startsAt) === chosen);
+  const selected = slots.find((slot) => offerSlotKey(slot) === chosen || String(slot.startsAt) === chosen);
   const first = selected ?? slots[0];
   const weekly = weeklyDeals(pub, dates, now, chosen);
   const selectedDay = weekly.filter((deal) => deal.date === chosen);
@@ -87,7 +87,7 @@ function PubSchedule({ pub }: { pub: PubOffer }) {
     </> : null}
     {slots.length > 1 ? <details>
       <summary>More times over the next 7 days</summary>
-      {slots.filter((slot) => slot !== first).map((slot) => <div className="pubOfferBlock" key={slot.startsAt}>
+      {slots.filter((slot) => slot !== first).map((slot) => <div className="pubOfferBlock" key={offerSlotKey(slot)}>
         <OfferWindow slot={slot} now={now} />
       </div>)}
     </details> : null}
