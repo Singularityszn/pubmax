@@ -349,19 +349,56 @@ describe("visible price sampling", () => {
     const { watchPaintedPrice } = await import("@/lib/watchPaintedPrice");
     const stop = watchPaintedPrice(30_000, performance.now());
     window.dispatchEvent(new Event("pubmax:pins-visible"));
+    await Promise.resolve();
+    vi.advanceTimersByTime(50);
     expect(probe).not.toHaveBeenCalled();
+    expect(listener).not.toHaveBeenCalled();
     cover.remove();
     canvas.checkVisibility = () => false;
-    vi.advanceTimersByTime(500);
+    await Promise.resolve();
+    vi.advanceTimersByTime(50);
     expect(listener).not.toHaveBeenCalled();
     canvas.checkVisibility = () => true;
-    vi.advanceTimersByTime(600);
+    window.dispatchEvent(new Event("pubmax:pin-reveal"));
+    await Promise.resolve();
+    vi.advanceTimersByTime(50);
     expect(listener).toHaveBeenCalledOnce();
     vi.advanceTimersByTime(2_000);
     expect(listener).toHaveBeenCalledOnce();
     stop();
     canvas.remove();
     window.removeEventListener("pubmax:priced-pin-painted", listener);
+    delete (window as Window & { __pubmaxPaintedMapTapPoints?: unknown }).__pubmaxPaintedMapTapPoints;
+    Reflect.deleteProperty(document, "visibilityState");
+  });
+
+  it("bounds the pin probe on a busy map that never shows a priced pin", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "requestAnimationFrame", "cancelAnimationFrame"] });
+    Object.defineProperty(document, "visibilityState", { configurable: true, value: "visible" });
+    const canvas = document.createElement("canvas");
+    canvas.className = "maplibregl-canvas";
+    canvas.checkVisibility = () => true;
+    document.body.append(canvas);
+    const probe = vi.fn(() => []);
+    Object.assign(window, { __pubmaxPaintedMapTapPoints: { priced: probe } });
+    const { watchPaintedPrice } = await import("@/lib/watchPaintedPrice");
+    const stop = watchPaintedPrice(30_000, performance.now());
+    window.dispatchEvent(new Event("pubmax:pins-visible"));
+    const churn = document.createElement("div");
+    document.body.append(churn);
+    for (let step = 0; step < 300; step += 1) {
+      churn.append(document.createElement("span"));
+      await Promise.resolve();
+      vi.advanceTimersByTime(100);
+    }
+    // 120 frame checks, then one sample each 500 ms for the rest of the 30 s window.
+    expect(probe.mock.calls.length).toBeLessThanOrEqual(185);
+    const calls = probe.mock.calls.length;
+    vi.advanceTimersByTime(5_000);
+    expect(probe.mock.calls.length).toBe(calls);
+    stop();
+    canvas.remove();
+    churn.remove();
     delete (window as Window & { __pubmaxPaintedMapTapPoints?: unknown }).__pubmaxPaintedMapTapPoints;
     Reflect.deleteProperty(document, "visibilityState");
   });
