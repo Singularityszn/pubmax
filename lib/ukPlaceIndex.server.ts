@@ -69,6 +69,12 @@ function placeIndex(): Map<string, UkPlace[]> | null {
   }
 }
 
+export function ukPlacesNamed(name: string): readonly UkPlace[] {
+  const index = placeIndex();
+  if (!index) throw new Error("UK place index unavailable");
+  return index.get(normaliseUkPlaceQuery(name)) ?? [];
+}
+
 /** The map viewport can sit between towns. A walk starts at the named place. */
 export function indexedCityCentre(city: CityConfig) {
   const matches = placeIndex()?.get(normaliseUkPlaceQuery(city.displayName))

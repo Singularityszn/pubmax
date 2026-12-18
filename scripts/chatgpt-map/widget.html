@@ -9,6 +9,9 @@
   *{box-sizing:border-box}body{margin:0}header{padding:20px 20px 12px}h1{font-family:"Space Grotesk",system-ui,sans-serif;font-size:24px;line-height:1.2;margin:0 0 8px}p{font-size:14px;line-height:1.5;margin:0 0 8px;color:var(--muted)}
   main{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);min-width:0}#map{--map-height:420px;height:var(--map-height);min-width:0;background:var(--line)}#venues{min-width:0;max-height:420px;overflow:auto;padding:0 16px;margin:0;list-style:none}#status{overflow-wrap:anywhere}
   li{padding:16px 0;border-bottom:1px solid var(--line)}h2{font-size:17px;margin:0 0 7px;overflow-wrap:anywhere}a{color:inherit;text-underline-offset:3px}button{font:inherit;padding:10px 14px;border:1px solid var(--line);border-radius:6px;background:var(--paper);color:var(--ink);cursor:pointer;min-height:44px}button:focus-visible,a:focus-visible{outline:3px solid var(--brass);outline-offset:3px}.pin{border-radius:50%;background:var(--brass);color:var(--color-on-accent);border:2px solid var(--panel-overlay);width:44px;height:44px;padding:0;font-weight:700;box-shadow:0 2px 8px #0003}.maplibregl-popup-content{background:var(--paper);color:var(--ink)}.price{font-variant-numeric:tabular-nums;margin-bottom:4px}footer{padding:14px 20px}#status{padding:0 20px}
+  #map{background-color:var(--paper);background-image:radial-gradient(var(--hairline-strong) 1px,transparent 1px);background-size:18px 18px;border:1px solid var(--line);border-radius:12px}
+  #map::before{content:"↑  NORTH";position:absolute;top:16px;left:16px;color:var(--muted);font-size:11px;letter-spacing:.12em;font-weight:700}
+  #venues{counter-reset:pub}#venues li{counter-increment:pub}#venues h2:before{content:counter(pub) "  /  ";color:var(--muted)}#venues[data-evening=true] h2:before{content:none}
   .venue-actions{display:flex;flex-direction:column;align-items:flex-start;gap:12px;margin-top:12px}
   .popup-card{max-height:calc(var(--map-height) - 110px);overflow:auto;overflow-wrap:anywhere}
   @media(max-width:600px){main{grid-template-columns:minmax(0,1fr)}#map{--map-height:320px}#venues{max-height:none}}
@@ -159,7 +162,7 @@
     if (!data || typeof data.area!=="string" || data.area.length>80) return;
     latestVenues=safeVenues(data.venues);
     isEvening=Array.isArray(data.venueIds)&&data.venueIds.length===3;
-    element("heading").textContent=isEvening?"Your pub evening":`Pubs in ${data.area}`;
+    element("heading").textContent=isEvening?"Your pub evening":latestVenues.length===1?latestVenues[0].name:`Pubs in ${data.area||"the area"}`;
     const summary=element("evening");summary.replaceChildren();summary.hidden=!isEvening;
     if(isEvening){
       if(Number.isSafeInteger(data.budget?.knownPence)&&data.budget.knownPence>=0)text("p",`Known drink costs: ${money.format(data.budget.knownPence/100)} per person. This is an estimate, not a guaranteed bill.`,summary);
@@ -171,8 +174,8 @@
       }
     }
     element("notice").textContent=typeof data.priceNotice==="string"?data.priceNotice.slice(0,500):"Listed pint prices. Check the pub before ordering.";
-    element("venues").replaceChildren();latestVenues.forEach((v,index)=>card(v,text("li","",element("venues")),index));
-    updateStatus(latestVenues.length?`${latestVenues.length} listed pubs.`:"No pubs listed for that area.");
+    element("venues").dataset.evening=String(isEvening);element("venues").replaceChildren();latestVenues.forEach((v,index)=>card(v,text("li","",element("venues")),index));
+    updateStatus(latestVenues.length===1?"1 listed pub.":latestVenues.length?`${latestVenues.length} listed pubs.`:"No pubs listed for that area.");
     showMarkers();
   }
   function applyHostContext(context) {
@@ -210,7 +213,8 @@
     if (tornDown) return;
     workerUrl=URL.createObjectURL(new Blob([`import "${MAPLIBRE_URL}maplibre-gl-worker.mjs";`],{type:"text/javascript"}));
     maplibre.setWorkerUrl(workerUrl);
-    map=new maplibre.Map({container:"map",style:{version:8,sources:{},layers:[{id:"paper",type:"background",paint:{"background-color":getComputedStyle(document.documentElement).getPropertyValue("--paper").trim()}}]},center:[-0.12,51.52],zoom:10,attributionControl:false});
+    map=new maplibre.Map({container:"map",style:{version:8,sources:{},layers:[]},center:[-0.12,51.52],zoom:10,dragRotate:false,touchPitch:false,attributionControl:false});
+    map.touchZoomRotate?.disableRotation();map.keyboard?.disableRotation();
     map.addControl(new maplibre.ScaleControl());
     map.addControl(new maplibre.NavigationControl({showCompass:false}));
     map.once("load",()=>{mapLoaded=true;drawRoute();});

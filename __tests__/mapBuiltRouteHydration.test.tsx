@@ -95,3 +95,17 @@ it("names the restored pub plan after the Christmas walk is hidden", () => {
   act(() => root.render(createElement(Presentation, { mapped: true })));
   expect(JSON.parse(host.textContent!).label).toBe("View active 13-stop walk");
 });
+
+it("opens a national crawl in order without sending base pubs to city detail", async () => {
+  const requestedIds = ["venue-uk-w127612101", "venue-uk-n1807313262", "venue-uk-n27402368"];
+  vi.stubGlobal("fetch", async (url: string) => {
+    const id = url.split("/").at(-1);
+    if (!url.startsWith("/api/uk-base/") || !id || !requestedIds.includes(id)) return new Response(null, { status: 404 });
+    return Response.json({ pub: { id, name: "York pub", lat: 53.95, lng: -1.07, kind: "pub", listedPint: [390,"2026-12-16"] } });
+  });
+  try {
+    await act(async () => root.render(createElement(Probe, { requestedIds })));
+    expect(JSON.parse(host.textContent!)).toEqual({ pending: false, ids: requestedIds });
+    expect(warmVenueDetail).not.toHaveBeenCalled();
+  } finally { vi.unstubAllGlobals(); }
+});
