@@ -387,6 +387,6 @@ export const decemberDrinksOffers: PubOffer[] = [
     windows: [
       {days: [0, 2, 3, 4, 5, 6], start: "17:00", end: "19:00"},
     ],
-    exceptions: { ...holidays, "2026-12-27": [], "2026-12-29": [], "2027-01-02": [] },
+    exceptions: { ...holidays, "2026-12-27": [], "2026-12-29": [], "2027-01-02": [], "2027-01-05": [] },
   },
 ];
