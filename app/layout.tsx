@@ -41,6 +41,7 @@ import { SocialFriendsLaunchProvider } from "@/lib/useSocialFriendsLaunch";
 import OptionalClerkProvider from "@/components/auth/OptionalClerkProvider";
 import { BROWSER_BAR_THEME_COLORS } from "@/lib/browserBarColor";
 import { listEnabledCityIds } from "@/lib/cities";
+import { openingGround } from "@/lib/mapOpeningGround";
 import { readThemeInitSource } from "@/lib/themeInit.server";
 
 const themeInitSource = readThemeInitSource();
@@ -329,6 +330,8 @@ export default async function RootLayout({
         <script
           nonce={nonce}
           data-entry-cities={themeEntryCityIds}
+          data-streets-light={openingGround?.light}
+          data-streets-dark={openingGround?.dark}
           dangerouslySetInnerHTML={{ __html: themeInitSource }}
         />
         {/* IDEAS B5 — Speculation Rules: declaratively prerender the LIKELY next

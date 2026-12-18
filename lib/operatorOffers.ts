@@ -8,7 +8,8 @@ type OfferWindow = DealSchedule & {
   source?: string;
 };
 // A seasonal deal can run alongside a pub's regular offer on the same night.
-type TimedOffer = OfferWindow & { fromDate?: string; throughDate?: string };
+// dealId is authored data that tells apart deals sharing one interval at the same pub.
+type TimedOffer = OfferWindow & { fromDate?: string; throughDate?: string; dealId?: string };
 
 export type PubOffer = {
   venueId: string;
@@ -39,11 +40,23 @@ export type OfferSlot = {
   title: string;
   terms: string;
   source: string;
+  dealId?: string;
 };
 
-// Two deals can start together and finish at different times at the same pub.
+// Lower-case slug of an authored id, safe for query strings and calendar UIDs.
+function dealSlug(id?: string): string | undefined {
+  const slug = id?.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+  return slug || undefined;
+}
+
+// The calendar already encodes the start time in its UID. Keep the existing
+// end-time suffix for old calendars and links when the deal has no id.
+export function offerEndKey(slot: OfferSlot): string {
+  return slot.dealId ? slot.endsAt + "-" + slot.dealId : String(slot.endsAt);
+}
+
 export function offerSlotKey(slot: OfferSlot): string {
-  return slot.startsAt + "-" + slot.endsAt;
+  return slot.startsAt + "-" + offerEndKey(slot);
 }
 
 export function offerDate(now: number, offset: number): string {
@@ -74,10 +87,22 @@ export function dayDealsForVisit(pub: PubOffer, date: string, now: number) {
   }));
 }
 
+// Titles are unique per pub, so date and literal title identify one day-only deal.
+// Link encodes the query string, so the title needs no lossy slug.
+export function dayDealKey(deal: { date: string; title: string }): string {
+  return deal.date + ":" + deal.title;
+}
+
+// A bare date is an older link that selects every day-only deal on that date.
+export function dayDealChosen(deal: { date: string; title: string }, chosen: string | null): boolean {
+  return chosen === deal.date || chosen === dayDealKey(deal);
+}
+
 // Keep the chosen date when one special repeats on several days this week.
 export function weeklyDeals(pub: PubOffer, dates: string[], now: number, chosen: string | null) {
   const deals = dates.flatMap((date) => dayDealsForVisit(pub, date, now));
-  deals.sort((a, b) => Number(b.date === chosen) - Number(a.date === chosen));
+  const day = chosen?.split(":", 1)[0];
+  deals.sort((a, b) => Number(b.date === day) - Number(a.date === day));
   return deals.filter((deal, index) => deals.findIndex((row) => row.title === deal.title) === index);
 }
 
@@ -96,8 +121,9 @@ export function offerSlots(pub: PubOffer, date: string, now: number): OfferSlot[
     const startsAt = offerInstant(date, start);
     const endsAt = offerInstant(date, end, end < start ? 1 : 0);
     if (!(startsAt < endsAt && endsAt > now && endsAt <= expires)) return [];
+    const dealId = dealSlug(window.dealId);
     return [{ pub, date, start, end, startsAt, endsAt, title: window.title ?? pub.title,
-      terms: window.terms ?? pub.terms, source: window.source ?? pub.source }];
+      terms: window.terms ?? pub.terms, source: window.source ?? pub.source, ...(dealId ? { dealId } : {}) }];
   });
 }
 
