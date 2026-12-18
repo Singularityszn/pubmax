@@ -102,6 +102,7 @@ describe("trackEvent", () => {
 
   it("adds bounded screen, viewport, and original referrer context to a known event", async () => {
     setWindow();
+    Object.assign(window.location, { href: "https://pubmaxxing.com/map?utm_source=poster" });
     setAnalyticsConsent(true);
 
     trackEvent("booking_click", { venueId: "venue-1", tier: "direct" });
@@ -113,6 +114,7 @@ describe("trackEvent", () => {
     expect(payload).toMatchObject({
       name: "booking_click",
       context: {
+        entryDomain: "pubmaxxing.com",
         screenWidth: 1512,
         screenHeight: 982,
         viewportWidth: 1280,

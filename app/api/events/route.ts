@@ -4,6 +4,7 @@
 
 import { isIP } from "node:net";
 import { currentAnalyticsAttribution } from "@/lib/analyticsAttribution.mjs";
+import { safeEntryDomain } from "@/lib/analyticsEntryDomain";
 import { sanitizeEvent } from "@/lib/analyticsEvents";
 import { analyticsReferrerFromUrl } from "@/lib/analyticsPath";
 import { analyticsSurfaceFromPath } from "@/lib/analyticsSurface";
@@ -174,6 +175,7 @@ export async function POST(req: Request): Promise<Response> {
       // A missing value, or one outside the closed set, is replaced by the
       // platform the shell's user-agent marker shows.
       platform: isAppPlatform(platform) ? platform : appPlatformFromUserAgent(req.headers.get("user-agent")),
+      entryDomain: safeEntryDomain(browserContext.entryDomain),
       referrer: safeReferrer(browserContext.referrer, req.url),
       screenWidth: safeDimension(browserContext.screenWidth),
       screenHeight: safeDimension(browserContext.screenHeight),
