@@ -6,7 +6,7 @@ only from the local rig in `docs/PERFORMANCE_BUDGETS.md`.
 
 - **Shape and sanitizer:** `lib/mapLoadTimingEvent.ts`. `before_send`
   (`sanitizePosthogEvent` in `lib/posthogClient.ts`) rebuilds it from that closed shape.
-- **Reporter:** `lib/mapLoadTiming.ts`, started once per `PubMap` mount by
+- **Reporter:** `lib/mapLoadTiming.ts`, started per map route entry by
   `components/map/useMapLoadTiming.ts`.
 - **Transport:** the PostHog browser SDK through the first-party `/ingest` proxy. It
   needs no new vendor and adds no request before the pins paint.
@@ -20,15 +20,20 @@ Each visit ends in exactly one outcome.
 
 | `outcome` | When |
 | --- | --- |
-| `painted` | The pin layers first became visible (`pubmax:pins-visible`). |
+| `painted` | A priced pin first painted (`pubmax:priced-pin-painted`). |
 | `timeout` | The pins had not painted 30 s (`MAP_LOAD_TIMEOUT_MS`) after the map's first render. |
 | `abandoned` | The page was hidden for good (`pagehide`, sent by beacon) or the map unmounted before the pins painted or timed out. An exit before the SDK loads waits in memory only and is lost if the page leaves first. |
 
 ## Properties
 
-Every `*_ms` value is milliseconds from navigation start, the same clock as the local
-`pubmax:*` marks. A milestone is the first mark at or after this visit's first render,
-so an in-app return to the map does not reuse an earlier visit's marks.
+New rows carry `timing_version = 2`. Milestones, `mount_ms` and `elapsed_ms`
+measure milliseconds from map entry intent. A cold entry starts at navigation
+zero. An in-app entry starts at Next.js `onRouterTransitionStart`. Query-only
+changes and component remounts on that entry do not create another load.
+`entry_type` is `document` or `route`. `entry_start_ms` keeps the entry's point
+on the document clock. `document_first_mount_ms` keeps the first map mount on
+that document clock. Existing `pubmax:*` performance marks stay unchanged.
+Legacy rows without `timing_version` use the document clock. Do not combine them.
 
 Milestone fields are optional. A missing field means no matching mark exists for
 this visit when the outcome occurs. It does not mean zero milliseconds.
@@ -43,9 +48,9 @@ to integers. It drops negative, oversized, non-finite, and non-number values.
 | `map_icons_ready_ms` | `pubmax:map-icons-ready`: the scene registered its map icon images. |
 | `pubs_source_loaded_ms` | `pubmax:pubs-source-loaded`: the `pubs` source reported loaded after venue data became ready. |
 | `map_constructed_ms`, `scene_built_ms`, `first_pins_ms`, `pins_visible_ms` | The milestones. `pins_visible_ms` is present only on `painted`. |
-| `mount_ms` | When the map first rendered. It is about 0 after a cold landing and larger after an in-app navigation. |
+| `mount_ms` | Time from entry intent until the map first rendered. |
 | `elapsed_ms` | When the outcome was recorded. |
-| `landed_on_map` | The document's own navigation was to this page. Filter on it for cold time-to-pins. |
+| `landed_on_map` | This entry is the initial document entry. Soft returns remain false. |
 | `nav_type` | `navigate`, `reload`, `back_forward`, `prerender` or `unknown`. |
 | `sw_controlled` | A service worker controlled the page when the map rendered. |
 | `returning_visit` | This browser had painted first pins before. |
@@ -60,8 +65,8 @@ to integers. It drops negative, oversized, non-finite, and non-number values.
 
 ## Use the stages to locate delays
 
-All milestones use the document clock. For an in-app return, subtract `mount_ms`
-to compare the time since that map visit began. Compare production visits with
+Version 2 milestones use the entry clock. Do not subtract `mount_ms` to measure
+the whole arrival wait. Compare production visits with
 the same device class and visibility conditions.
 
 - A late `map_chunk_ready_ms` points to work before the map component mounts,
@@ -100,12 +105,13 @@ FROM (
     SELECT
         properties,
         if(properties.outcome = 'painted',
-           toFloat(properties.pins_visible_ms),
+           toFloat(properties.priced_pin_painted_ms),
            toFloat(properties.elapsed_ms)) AS ttp_ms
     FROM events
     WHERE event = 'map_load_timing'
       AND timestamp >= now() - INTERVAL 7 DAY
       AND properties.environment = 'production'
+      AND properties.timing_version = 2
       AND toString(properties.landed_on_map) = 'true'
       AND toString(properties.hidden_before_pins) = 'false'
 )
@@ -127,6 +133,6 @@ Four things about the query that are easy to get wrong.
   cannot send that exit later. The pending row stays in memory only. No
   stored event can join a later day's visitor estimate, so the rate is a floor.
 - **Cold landings only.** `landed_on_map` keeps visits whose document opened on the
-  map. For in-app returns, drop that filter and read `ttp_ms - mount_ms`.
+  map. For in-app arrivals, use `entry_type = 'route'` and read `ttp_ms` directly.
   Split further by `nav_type`, `sw_controlled` or `effective_type` with the same
   `GROUP BY`.
