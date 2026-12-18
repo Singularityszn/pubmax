@@ -71,6 +71,23 @@ describe("a base pub whose curated twin spells its name another way", () => {
     expect(nearNameOwnerIndex([{ ...venue, id: "venue-other" }])(pub)).toBeNull();
   });
 
+  it.each([
+    ["node/289996602", "Three Jolly Butchers", "2, Shepherd Market, London, W1J 7QA", "venue-64ymvx", "Kings Arms (Mayfair)"],
+    ["node/169384510", "The Pineapple", "25, Wilfred Street, London, SW1E 6PR", "venue-ra82d1", "Colonies (Victoria)"],
+  ])("joins the renamed curated venue only to reviewed %s", (osmId, name, address, id, label) => {
+    const pub = { osmId, name, address, lat: 51.5, lng: -0.1 };
+    const venue = { id, name, lat: pub.lat + 9 * METRE, lng: pub.lng };
+    const resolve = nearNameOwnerIndex([venue]);
+    expect(resolve(pub)).toBe(id);
+    expect(resolve({ ...pub, osmId: "node/1" })).toBeNull();
+    expect(resolve({ ...pub, address: "Another street" })).toBeNull();
+    expect(resolve({ ...pub, name: "Another tenant" })).toBeNull();
+    expect(resolve({ ...pub, lat: pub.lat - 2 * METRE })).toBeNull();
+    expect(nearNameOwnerIndex([{ ...venue, name: label }])(pub)).toBeNull();
+    // Another pub of the same name keeps the ordinary near-name match.
+    expect(nearNameOwnerIndex([{ ...venue, id: "venue-other" }])(pub)).toBe("venue-other");
+  });
+
   it("goes to the nearest of two venues it could be", () => {
     const venues = [
       ...curated("Rose & Crown", 51.5 + 20 * METRE, "venue-far"),
@@ -103,6 +120,8 @@ describe("a base pub whose curated twin spells its name another way", () => {
       w107803104: "venue-1k9qmvp",
       n489826802: "venue-xn9vmg",
       w660792782: "venue-98o8lf",
+      n289996602: "venue-64ymvx",
+      n169384510: "venue-ra82d1",
     };
     const manifest = readJson("public/data/uk_base/manifest.json") as {
       urlPrefix?: string;
