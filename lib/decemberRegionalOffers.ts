@@ -705,6 +705,7 @@ export const decemberRegionalOffers: PubOffer[] = [
     dayDeals: [
       {
         days: [2],
+        until: "22:00",
         title: "Pie and a pint for £20",
         terms: "Every Tuesday on Pie and Pint Night. The price is per person. Ask which drinks qualify.",
       },
@@ -728,12 +729,14 @@ export const decemberRegionalOffers: PubOffer[] = [
       {
         days: [4],
         source: "https://www.thesussexox.co.uk/burger-and-a-pint-2/",
+        until: "20:30",
         title: "Burger and a pint for £20",
         terms: "Thursdays from 6pm. A vegetarian option is available. Ask which pints qualify.",
       },
       {
         days: [5],
         source: "https://www.thesussexox.co.uk/friday-steak-night/",
+        until: "20:30",
         title: "Steak and wine for two for £60",
         terms: "Friday evenings. Includes a sharing steak, sides and a bottle of wine. The pub recommends booking.",
       },
