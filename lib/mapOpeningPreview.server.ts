@@ -3,14 +3,9 @@ import "server-only";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
-import { MAP_OPENING_PREVIEW_CAMERA } from "@/lib/mapOpeningPreview";
+import { openingGround } from "@/lib/mapOpeningGround";
 import { openingPreviewDiscs, type OpeningPreviewDisc } from "@/lib/mapOpeningPreviewDiscs";
-import mapOpeningSnapshot from "@/lib/mapOpeningSnapshot.json";
-import {
-  resolveOpeningGround,
-  type MapOpeningSnapshotMeta,
-  type OpeningGround,
-} from "@/lib/mapOpeningSnapshot";
+import type { OpeningGround } from "@/lib/mapOpeningSnapshot";
 import type { SlimVenue } from "@/lib/venuesSlim";
 import { rowsFromSlimPayload } from "@/lib/slimPayload";
 import { openingPricedVenues, type OpeningPricedVenue } from "@/lib/mapOpeningPricedVenues";
@@ -65,21 +60,6 @@ async function loadOpeningPricedVenues(): Promise<(OpeningPricedVenue & NonNulla
   }
 }
 
-/**
- * The basemap picture to lay under those discs (lib/mapOpeningSnapshot.ts), or
- * null when the committed snapshot was drawn for another camera than the one a
- * cold first visit opens on. Read from the committed metadata at build, like
- * the discs, so the document names only the picture for its own theme's rule.
- */
-function loadMapOpeningGround(): OpeningGround | null {
-  // JSON widens the centre to number[]; __tests__/mapOpeningSnapshot.test.ts
-  // holds the file to the shape.
-  return resolveOpeningGround(
-    mapOpeningSnapshot as unknown as MapOpeningSnapshotMeta,
-    MAP_OPENING_PREVIEW_CAMERA,
-  );
-}
-
 export type MapOpeningLayers = {
   discs: OpeningPreviewDisc[];
   ground: OpeningGround | null;
@@ -89,7 +69,7 @@ export type MapOpeningLayers = {
 let openingLayers: Promise<MapOpeningLayers> | null = null;
 
 async function readMapOpeningLayers(): Promise<{ layers: MapOpeningLayers; complete: boolean }> {
-  const ground = loadMapOpeningGround();
+  const ground = openingGround;
   const wantsEarly = process.env.PUBMAX_EARLY_MAP_ENABLED?.trim() !== "0" && ground !== null;
   const [discs, earlyVenues] = await Promise.all([
     loadMapOpeningPreview(),
