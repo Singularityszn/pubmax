@@ -5,6 +5,9 @@ type PriceProbeWindow = Window & { __pubmaxPaintedMapTapPoints?: { priced?: () =
 // The canvas places and fades pins without a DOM change, so a wake keeps
 // checking for this many frames. The slow sample only catches what no wake saw.
 const FRAME_FOLLOW = 30;
+// Each frame check can query every rendered pin. A map with no priced pin wakes
+// on every gesture, so frame checks stop after this many; the sample remains.
+const FRAME_BUDGET = 120;
 const SAMPLE_INTERVAL_MS = 500;
 const WAKE_EVENTS = [MAP_PIN_REVEAL_EVENT, BASEMAP_DRAWN_EVENT];
 
@@ -48,6 +51,7 @@ export function watchPaintedPrice(timeoutMs: number, mountMs: number): () => voi
   let frame: number | undefined;
   let timer: number | undefined;
   let follow = 0;
+  let frameBudget = FRAME_BUDGET;
   let stopped = false;
   let observer: MutationObserver | undefined;
   const expiry = window.setTimeout(() => stop(), timeoutMs);
@@ -62,8 +66,9 @@ export function watchPaintedPrice(timeoutMs: number, mountMs: number): () => voi
     observer?.disconnect();
   };
   const next = () => {
-    if (follow > 0 && canvasReady()) {
+    if (follow > 0 && frameBudget > 0 && canvasReady()) {
       follow -= 1;
+      frameBudget -= 1;
       frame = window.requestAnimationFrame(check);
     } else {
       timer = window.setTimeout(check, SAMPLE_INTERVAL_MS);
@@ -96,7 +101,8 @@ export function watchPaintedPrice(timeoutMs: number, mountMs: number): () => voi
   function wake() {
     if (stopped) return;
     follow = FRAME_FOLLOW;
-    if (frame !== undefined) return;
+    if (frame !== undefined || frameBudget <= 0) return;
+    frameBudget -= 1;
     window.clearTimeout(timer);
     timer = undefined;
     frame = window.requestAnimationFrame(check);
