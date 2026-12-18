@@ -201,13 +201,18 @@ const branches: Branch[] = [
 ];
 
 // Saturday excludes lager. Bank and Monument also have conflicting weekday pint hours.
+const happyHourPrices =
+  "£3.50 each for a selected bottled beer, a 175ml house wine or a house spirit with mixer. Wine bottles £14. Prosecco bottles £20.";
+const guinnessHatchVenueId = "venue-uk-w279088481";
+
 function branchOffers({ start, end, tuesdayClose, sunday, lagerConfirmed, ...branch }: Branch): PubOffer {
+  const regular = lagerConfirmed ? lager : cocktails;
   return {
     ...branch,
     town: "London",
-    ...(lagerConfirmed ? lager : cocktails),
+    ...regular,
     windows: [
-      { days: sunday ? [1, 2, 3, 4, 5, 0] : [1, 2, 3, 4, 5], start, end },
+      { days: sunday ? [1, 2, 3, 4, 5, 0] : [1, 2, 3, 4, 5], start, end, terms: `${regular.terms} ${happyHourPrices}` },
       { days: [6], start, end, ...cocktails },
       {
         days: [2],
@@ -218,6 +223,17 @@ function branchOffers({ start, end, tuesdayClose, sunday, lagerConfirmed, ...bra
         source: "https://www.simmonsbar.co.uk/event/teapot-tuesdays/",
       },
     ],
+    ...(branch.venueId === guinnessHatchVenueId
+      ? {
+          dayDeals: [
+            {
+              days: [0, 1, 2, 3, 4, 5, 6],
+              title: "£4 Guinness pints",
+              terms: "Only at the Guinness Hatch, during trading hours.",
+            },
+          ],
+        }
+      : {}),
   };
 }
 
