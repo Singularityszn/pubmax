@@ -13,6 +13,8 @@ export type SheetPint = {
   drink: string | null;
   priceGbp: number;
   observedAt: string | null;
+  /** Set when the pub is near the named area rather than inside it. */
+  nearArea?: string;
 };
 
 export type AnswerSheetInput = {
@@ -40,11 +42,12 @@ function day(observedAt: string | null): string | null {
   return Number.isFinite(read) ? formatObservedDate(new Date(read)) : null;
 }
 
-/** "£3.40 at The Pub (Guinness, checked 12 December 2026)" */
+/** "£3.40 at The Pub, near Soho (Guinness, checked 12 December 2026)" */
 function pintPhrase(pint: SheetPint): string {
   const checked = day(pint.observedAt);
   const detail = [pint.drink, checked ? `checked ${checked}` : null].filter(Boolean).join(", ");
-  return `${formatPrice(pint.priceGbp)} at ${pint.venueName}${detail ? ` (${detail})` : ""}`;
+  const near = pint.nearArea ? `, near ${pint.nearArea}` : "";
+  return `${formatPrice(pint.priceGbp)} at ${pint.venueName}${near}${detail ? ` (${detail})` : ""}`;
 }
 
 function newestRead(input: AnswerSheetInput): string | null {

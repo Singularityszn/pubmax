@@ -50,6 +50,7 @@ function rowPint(row: PricedLandingRow): SheetPint {
     drink: row.pintName ? formatDrinkTagName(row.pintName) : null,
     priceGbp: row.priceGbp,
     observedAt: row.observedAt ?? null,
+    ...(row.nearbyArea ? { nearArea: row.nearbyArea } : {}),
   };
 }
 
