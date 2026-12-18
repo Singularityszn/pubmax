@@ -38,5 +38,27 @@
     "id": "venue-98o8lf",
     "ownerName": "red lion",
     "metres": 10
+  },
+  {
+    "osmId": "node/289996602",
+    "name": "Three Jolly Butchers",
+    "address": "2, Shepherd Market, London, W1J 7QA",
+    "id": "venue-64ymvx",
+    "ownerName": "three jolly butchers",
+    "metres": 10,
+    "sourceName": "Kings Arms (Mayfair)",
+    "sourceAddress": "2 Shepherd MArket, W1J 7QA",
+    "displayAddress": "2 Shepherd Market, W1J 7QA"
+  },
+  {
+    "osmId": "node/169384510",
+    "name": "The Pineapple",
+    "address": "25, Wilfred Street, London, SW1E 6PR",
+    "id": "venue-ra82d1",
+    "ownerName": "pineapple",
+    "metres": 10,
+    "sourceName": "Colonies (Victoria)",
+    "sourceAddress": "25 Wilfred Street, SWE1 6PR",
+    "displayAddress": "25 Wilfred Street, SW1E 6PR"
   }
 ]

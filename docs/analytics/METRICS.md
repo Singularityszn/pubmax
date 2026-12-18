@@ -49,6 +49,7 @@ never as `web`.
 ### 1.1b Daily unique visitor estimates
 
 Exclude fixed server telemetry with `properties.$lib != 'pubmaxx-server'` from all visitor counts.
+Count a visitor only from a `$pageview`. A visitor with relayed product events and no page view is not a visitor.
 A daily unique is an estimate. People who share a network and browser merge.
 One person who changes network counts twice. Adding days counts a person once
 per day visited. A weekly total is visitor-days, not weekly unique people.

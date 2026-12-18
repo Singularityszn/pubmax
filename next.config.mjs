@@ -23,6 +23,7 @@ import { writeMapLibreWorkerModules } from "./scripts/lib/maplibreWorkerModules.
 
 const projectRoot = path.dirname(fileURLToPath(import.meta.url));
 const distDir = process.env.NEXT_DIST_DIR ?? ".next";
+const MAP_ENGINE_PRELOAD = `</vendor/maplibre/${MAPLIBRE_VERSION}/maplibre-gl.mjs>; rel=modulepreload`;
 
 // `next dev` serves public/ as it finds it, and a bare `next dev` skips the npm
 // step that writes the MapLibre worker there. Without the worker no map draws.
@@ -443,8 +444,25 @@ const nextConfig = {
       // browser asks for it before it has read a byte of the document.
       {
         source: "/map",
-        headers: [{ key: "Link", value: `</vendor/maplibre/${MAPLIBRE_VERSION}/maplibre-gl.mjs>; rel=modulepreload` }],
+        headers: [{ key: "Link", value: MAP_ENGINE_PRELOAD }],
       },
+      // A pub link into the map (/map?sel=<venue>) still opens the pub's sheet
+      // for a person, but a crawler indexes the pub's own page instead. A later
+      // Link rule replaces an earlier one, so the map's preload is repeated here.
+      ...["/map", "/map/:city"].map((source) => ({
+        source,
+        has: [{ type: "query", key: "sel", value: "(?<venue>venue-[A-Za-z0-9_-]+)" }],
+        headers: [
+          { key: "X-Robots-Tag", value: "noindex, follow" },
+          {
+            key: "Link",
+            value: [
+              ...(source === "/map" ? [MAP_ENGINE_PRELOAD] : []),
+              `<https://pubmaxxing.com/pubs/:venue>; rel="canonical"`,
+            ].join(", "),
+          },
+        ],
+      })),
       // Invite capabilities can pass through each account door in the query.
       ...["/add/:path*", "/login", "/u/you", "/auth/callback"].map((source) => ({
         source,
