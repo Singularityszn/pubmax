@@ -1,8 +1,98 @@
 {
   "source": "Cheapest Pint",
   "sourceId": "cheapestpint-uk",
-  "readAt": "2026-12-16T09:11:53.467Z",
+  "readAt": "2026-12-18T13:25:39.376Z",
   "rows": [
+    {
+      "venueId": "venue-168ndjw",
+      "venueName": "Crown & Horseshoe",
+      "sourceUrl": "https://www.cheapestpint.uk/pub/crown-&-horseshoes,-15-horseshoe-ln,-enfield,-en2-6pz,-uk",
+      "category": "beer",
+      "drinkLabel": "Beavertown - Neck Oil",
+      "servingSize": "Pint",
+      "priceGbp": 6.25,
+      "observedAt": "2024-09-14"
+    },
+    {
+      "venueId": "venue-1belpvq",
+      "venueName": "The Bodhran",
+      "sourceUrl": "https://www.cheapestpint.uk/pub/the-bodhran,-3-vivian-ave.,-london,-england-nw4-3xe,-uk",
+      "category": "beer",
+      "drinkLabel": "Stella Artois",
+      "servingSize": "Pint",
+      "priceGbp": 4.9,
+      "observedAt": "2024-09-14"
+    },
+    {
+      "venueId": "venue-1bzpmdx",
+      "venueName": "Epsom Downs Racecourse",
+      "sourceUrl": "https://www.cheapestpint.uk/pub/epsom-downs-racecourse,-epsom,-uk",
+      "category": "beer",
+      "drinkLabel": "Madri",
+      "servingSize": "Pint",
+      "priceGbp": 7.95,
+      "observedAt": "2024-03-12"
+    },
+    {
+      "venueId": "venue-1fc93op",
+      "venueName": "BrewDog",
+      "sourceUrl": "https://www.cheapestpint.uk/pub/brewdog-canary-wharf,-unit-17,-2-churchill-pl,-london,-uk",
+      "category": "beer",
+      "drinkLabel": "BrewDog Punk IPA",
+      "servingSize": "Pint",
+      "priceGbp": 7.2,
+      "observedAt": "2024-09-14"
+    },
+    {
+      "venueId": "venue-1woz9g0",
+      "venueName": "The Crown & Sceptre",
+      "sourceUrl": "https://www.cheapestpint.uk/pub/crown-&-spectre,-junction-rd,-croydon,-cr2-6rb,-uk",
+      "category": "beer",
+      "drinkLabel": "Cruzcampo",
+      "servingSize": "Pint",
+      "priceGbp": 6.55,
+      "observedAt": "2026-04-14"
+    },
+    {
+      "venueId": "venue-kvt1gy",
+      "venueName": "Signature Brew Taproom",
+      "sourceUrl": "https://www.cheapestpint.uk/pub/signature-brew,-unit-15,-blackhorse-ln,-london-e17-5qj,-walthamstow,-e17-5qj,-uk",
+      "category": "beer",
+      "drinkLabel": "Signature Brew - Backstage IPA",
+      "servingSize": "Pint",
+      "priceGbp": 7.5,
+      "observedAt": "2026-06-15"
+    },
+    {
+      "venueId": "venue-lds-khovpd",
+      "venueName": "Old Bar",
+      "sourceUrl": "https://www.cheapestpint.uk/pub/old-bar,-lifton-place,-leeds,-ls2-9jz",
+      "category": "beer",
+      "drinkLabel": "Cruzcampo",
+      "servingSize": "Pint",
+      "priceGbp": 4.5,
+      "observedAt": "2026-12-10"
+    },
+    {
+      "venueId": "venue-uk-n1152814411",
+      "venueName": "The Albert and The Lion",
+      "sourceUrl": "https://www.cheapestpint.uk/pub/the-albert-and-the-lion,-bank-hey-street,-blackpool,-fy1-4ru,-uk",
+      "category": "beer",
+      "drinkLabel": "Bud Light",
+      "servingSize": "Pint",
+      "priceGbp": 2.49,
+      "observedAt": "2026-07-16"
+    },
+    {
+      "venueId": "venue-uk-n12231843057",
+      "venueName": "Wetherspoons - The Lion & The Unicorn",
+      "sourceUrl": "https://www.cheapestpint.uk/pub/the-lion-&-the-unicorn,-upper-ground-floor,-the-sidings-(under-platforms-20%E2%80%9324),-waterloo,-se1-7bh,-uk",
+      "category": "beer",
+      "drinkLabel": "San Miguel",
+      "servingSize": "Pint",
+      "priceGbp": 6.69,
+      "observedAt": "2026-07-16"
+    },
     {
       "venueId": "venue-uk-n153279192",
       "venueName": "The Wine Vaults",
@@ -14,6 +104,16 @@
       "observedAt": "2026-12-15"
     },
     {
+      "venueId": "venue-uk-n288026530",
+      "venueName": "St James Tavern",
+      "sourceUrl": "https://www.cheapestpint.uk/pub/st-james-bermondsey,-72-st-james's-rd,-london,-se16-4qw,-uk",
+      "category": "beer",
+      "drinkLabel": "Cruzcampo",
+      "servingSize": "Pint",
+      "priceGbp": 6.3,
+      "observedAt": "2024-12-16"
+    },
+    {
       "venueId": "venue-uk-n316955930",
       "venueName": "Harrow",
       "sourceUrl": "https://www.cheapestpint.uk/pub/harrow,-harrow-road,-tn14-7jt",
@@ -22,6 +122,46 @@
       "servingSize": "Pint",
       "priceGbp": 5.6,
       "observedAt": "2026-12-10"
+    },
+    {
+      "venueId": "venue-uk-n3619311717",
+      "venueName": "Green Tree",
+      "sourceUrl": "https://www.cheapestpint.uk/pub/green-tree-tavern,-main-street,-bathgate,-eh48-4hp,-uk",
+      "category": "beer",
+      "drinkLabel": "Tennent's",
+      "servingSize": "Pint",
+      "priceGbp": 4.2,
+      "observedAt": "2026-10-17"
+    },
+    {
+      "venueId": "venue-uk-n3619322511",
+      "venueName": "The Balbairdie",
+      "sourceUrl": "https://www.cheapestpint.uk/pub/balbardie-hotel,-3-bloomfield-place,-bathgate,-eh48-1pb,-uk",
+      "category": "beer",
+      "drinkLabel": "Tennent's",
+      "servingSize": "Pint",
+      "priceGbp": 3.9,
+      "observedAt": "2026-10-17"
+    },
+    {
+      "venueId": "venue-uk-n3772107898",
+      "venueName": "The Pot Kiln",
+      "sourceUrl": "https://www.cheapestpint.uk/pub/pot-kiln,-chapel-ln,-thatcham,-rg18-0xx,-uk",
+      "category": "beer",
+      "drinkLabel": "Cruzcampo",
+      "servingSize": "Pint",
+      "priceGbp": 6.9,
+      "observedAt": "2025-03-13"
+    },
+    {
+      "venueId": "venue-uk-n4465391587",
+      "venueName": "Airport Wetherspoons",
+      "sourceUrl": "https://www.cheapestpint.uk/pub/wetherspoon,-birmingham-airport,-birmingham-airport-(after-security),-birmingham,-b26-3qj,-uk",
+      "category": "beer",
+      "drinkLabel": "Stella Artois",
+      "servingSize": "Pint",
+      "priceGbp": 6.6,
+      "observedAt": "2026-07-16"
     },
     {
       "venueId": "venue-uk-n651003948",
@@ -62,6 +202,136 @@
       "servingSize": "Pint",
       "priceGbp": 8.4,
       "observedAt": "2026-12-14"
+    },
+    {
+      "venueId": "venue-uk-w118577063",
+      "venueName": "The Lovat Arms",
+      "sourceUrl": "https://www.cheapestpint.uk/pub/the-lovat,-2560-2562-dumbarton-rd,-glasgow,-g14-0pt,-uk",
+      "category": "beer",
+      "drinkLabel": "Tennent's",
+      "servingSize": "Pint",
+      "priceGbp": 4.05,
+      "observedAt": "2025-03-13"
+    },
+    {
+      "venueId": "venue-uk-w1214048781",
+      "venueName": "The Doghouse",
+      "sourceUrl": "https://www.cheapestpint.uk/pub/the-doghouse-micro-pub,-2-great-george-street,-weymouth,-england-dt4-8nn,-uk",
+      "category": "beer",
+      "drinkLabel": "Golden Ale",
+      "servingSize": "Pint",
+      "priceGbp": 4,
+      "observedAt": "2024-09-14"
+    },
+    {
+      "venueId": "venue-uk-w1442988161",
+      "venueName": "Hampden Arms",
+      "sourceUrl": "https://www.cheapestpint.uk/pub/hampden-arms,-heighton-road,-newhaven,-bn9-0jj,-uk",
+      "category": "beer",
+      "drinkLabel": "Madri",
+      "servingSize": "Pint",
+      "priceGbp": 5.75,
+      "observedAt": "2024-09-14"
+    },
+    {
+      "venueId": "venue-uk-w199398431",
+      "venueName": "King William IV",
+      "sourceUrl": "https://www.cheapestpint.uk/pub/king-william-%E2%85%B3-pub-77-hampstead-high-st,,-77-hampstead-high-st,,-hampstead,-nw3-1re,-uk",
+      "category": "beer",
+      "drinkLabel": "Amstel",
+      "servingSize": "Pint",
+      "priceGbp": 6.1,
+      "observedAt": "2025-03-13"
+    },
+    {
+      "venueId": "venue-uk-w244772129",
+      "venueName": "The Phoenix Public House",
+      "sourceUrl": "https://www.cheapestpint.uk/pub/the-phoenix,-37-cavendish-sq.,-london,-england-w1g-0pw,-uk",
+      "category": "beer",
+      "drinkLabel": "Beavertown - Neck Oil",
+      "servingSize": "Pint",
+      "priceGbp": 7,
+      "observedAt": "2024-09-14"
+    },
+    {
+      "venueId": "venue-uk-w273602168",
+      "venueName": "Hootananny Brixton",
+      "sourceUrl": "https://www.cheapestpint.uk/pub/hootananny,-95-effra-rd.,-london,-england-sw2-1df,-uk",
+      "category": "beer",
+      "drinkLabel": "San Miguel",
+      "servingSize": "Pint",
+      "priceGbp": 6.5,
+      "observedAt": "2024-09-14"
+    },
+    {
+      "venueId": "venue-uk-w277929211",
+      "venueName": "Philomena's Irish Bar & Kitchen",
+      "sourceUrl": "https://www.cheapestpint.uk/pub/philomena's,-40-great-queens-st,-london,-england-wc2b-5aa,-uk",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceGbp": 6.8,
+      "observedAt": "2024-09-14"
+    },
+    {
+      "venueId": "venue-uk-w300531795",
+      "venueName": "Bisley House",
+      "sourceUrl": "https://www.cheapestpint.uk/pub/bisley-house-bar-grill,-middle-st,-stroud,-gl5-1dz,-uk",
+      "category": "beer",
+      "drinkLabel": "Bohemia",
+      "servingSize": "Pint",
+      "priceGbp": 5.5,
+      "observedAt": "2024-12-16"
+    },
+    {
+      "venueId": "venue-uk-w335209260",
+      "venueName": "Harveys",
+      "sourceUrl": "https://www.cheapestpint.uk/pub/harvey's-bar-kitchen,-1-towngate,-holmfirth,-england-hd9-1ha,-uk",
+      "category": "beer",
+      "drinkLabel": "Carling",
+      "servingSize": "Pint",
+      "priceGbp": 9.5,
+      "observedAt": "2024-09-14"
+    },
+    {
+      "venueId": "venue-uk-w466475732",
+      "venueName": "The Counting House",
+      "sourceUrl": "https://www.cheapestpint.uk/pub/the-counting-house,-67%E2%80%9371-reform-street,-dundee,-dd1-1sp,-uk",
+      "category": "beer",
+      "drinkLabel": "Tennent's",
+      "servingSize": "Pint",
+      "priceGbp": 3.92,
+      "observedAt": "2026-09-16"
+    },
+    {
+      "venueId": "venue-uk-w475491527",
+      "venueName": "The Globe",
+      "sourceUrl": "https://www.cheapestpint.uk/pub/the-globe-hackney,-morning-lane,-london,-e9-6na,-uk",
+      "category": "beer",
+      "drinkLabel": "Camden Hells",
+      "servingSize": "Pint",
+      "priceGbp": 3,
+      "observedAt": "2026-04-14"
+    },
+    {
+      "venueId": "venue-uk-w703312978",
+      "venueName": "The Commie",
+      "sourceUrl": "https://www.cheapestpint.uk/pub/the-commercial,-90-high-street,-oldham,-uk",
+      "category": "beer",
+      "drinkLabel": "Budweiser",
+      "servingSize": "Pint",
+      "priceGbp": 4.8,
+      "observedAt": "2024-03-12"
+    },
+    {
+      "venueId": "venue-uk-w996506223",
+      "venueName": "Harrild and Sons",
+      "sourceUrl": "https://www.cheapestpint.uk/pub/harrild-&-sons,-26-farringdon-st,-london,-england-ec4a-4bd,-uk",
+      "category": "beer",
+      "drinkLabel": "Asahi",
+      "servingSize": "Pint",
+      "priceGbp": 7.3,
+      "observedAt": "2024-09-14"
     }
   ]
 }
