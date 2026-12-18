@@ -10,7 +10,7 @@ import { drinkMeasureName } from "@/lib/drinkMeasure";
 import { formatGbp } from "@/lib/formatGbp";
 import { localSlots, type LocalOffer } from "@/lib/localOffers";
 import { isNightAreaSlug } from "@/lib/nightAreaSlugs";
-import { offerDayName } from "@/lib/operatorOffers";
+import { OfferTime } from "@/components/offers/OfferWindow";
 import { discardBody } from "@/lib/responseBody";
 import type { TonightDestination } from "./useTonightDestinationIntent";
 
@@ -78,15 +78,15 @@ function CommunityResults({ query, date, time, now, city, listed }: {
     {slots.length > 0 && <section aria-label="Community deals">
       <h4>{city ? "Community deals" : "Community deals within 3 km"}</h4>
       <ul className="pubOfferGrid">
-        {slots.map(({ report, date: day, start, end, startsAt }) => {
+        {slots.map((slot) => {
+          const { report, date: day } = slot;
           const { venueId, name, lat, lng, priceGbp, drink, measure, measureLabel, conditions, reportedAt } = report;
           const query = { sel: venueId, at: lat + "," + lng };
           return <li className="pubOfferBlock" key={JSON.stringify([report, day])}>
             <Link<string> href={{ pathname: cityMapShareUrl(cityIdFromVenueId(venueId)), query }} prefetch={false} className="pubOfferPub">
               <MapPin size={16} aria-hidden="true" />{name}
             </Link>
-            <p className="pubOfferTime">{startsAt <= now ? "On now" : offerDayName(day, now)}
-              {" · "}{start}–{end}{end < start ? " next day" : ""}</p>
+            <OfferTime slot={slot} now={now} />
             <strong className="pubOfferTitle">{formatGbp(priceGbp)} · {drink} · {drinkMeasureName(measure, measureLabel)}</strong>
             {conditions && <p className="pubOfferTerms">{conditions}</p>}
             <p className="pubOfferNote">Reported {reportDate.format(new Date(reportedAt))} · Check with the pub</p>

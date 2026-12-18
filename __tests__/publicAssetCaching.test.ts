@@ -124,6 +124,9 @@ const EDITED_IN_PLACE_ASSETS = filesOutsideData.filter(
 
 const REVALIDATING_METADATA = [
   "/llms.txt",
+  // RFC 9116 security contact. A renewed Expires or Contact must reach
+  // scanners in minutes rather than after a year of edge cache.
+  "/.well-known/security.txt",
   // Both native link manifests, for the same reason: a store account's real
   // Team ID or signing fingerprint has to reach the verifier in minutes
   // rather than after a year of edge cache.

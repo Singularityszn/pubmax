@@ -578,6 +578,9 @@ const nextConfig = {
         UNHASHED_PUBLIC_ASSET_CACHE_CONTROL,
       ),
       cacheRule("/llms.txt", SHORT_EDGE_PUBLIC_ASSET_CACHE_CONTROL),
+      // RFC 9116 security contact. Its Expires and Contact can change between
+      // deploys, so it revalidates like the other crawler metadata.
+      cacheRule("/.well-known/security.txt", SHORT_EDGE_PUBLIC_ASSET_CACHE_CONTROL),
       // Declared AFTER the asset rules on purpose: a later matching rule wins,
       // so a worker can never inherit the year-long edge window above.
       cacheRule("/:worker(sw\\.js|sw-plan-cache\\.js|sw-shelf\\.js)", WORKER_CACHE_CONTROL),

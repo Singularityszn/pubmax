@@ -64,6 +64,20 @@ const dalston: PubOffer = {
 };
 
 describe("operator offers", () => {
+  it("keeps a limited offer inside its UK dates without hiding a regular offer", () => {
+    const pub = { ...dalston, exceptions: {}, windows: [
+      { days: [0], start: "12:00", end: "22:00", fromDate: "2026-12-27", throughDate: "2027-01-03" },
+      { days: [0], start: "17:00", end: "21:00" },
+    ] };
+    for (const date of ["2026-12-20", "2027-01-10"]) {
+      expect(slotsForVisit(pub, date, "18:00", now).map((s) => s.start)).toEqual(["17:00"]);
+    }
+    for (const date of ["2026-12-27", "2027-01-03"]) {
+      expect(slotsForVisit(pub, date, "18:00", now)).toHaveLength(2);
+      expect(slotsForVisit(pub, date, "22:00", now)).toEqual([]);
+    }
+  });
+
   it("keeps both daily windows and stops at closing time", () => {
     const slots = offerSlots(dalston, "2026-12-20", now);
     expect(slots.map(({ start, end }) => [start, end])).toEqual([["18:00", "19:00"], ["22:00", "22:30"]]);
@@ -93,6 +107,22 @@ describe("operator offers", () => {
     const dates = ["2026-12-21", "2026-12-22", "2026-12-23"];
     expect(weeklyDeals(pub, dates, now, "2026-12-23").map((deal) => deal.date)).toEqual(["2026-12-23"]);
     expect(dayDealsForVisit(pub, dates[0]!, Date.parse("2026-12-21T21:00Z"))).toEqual([]);
+  });
+
+  it("stops overnight offers at UK midnight before expiry or a replacement day", () => {
+    const friday = { ...dalston, checkedAt: "2026-07-01T08:00:00Z",
+      windows: [{ days: [5], start: "22:00", end: "02:00" }] };
+    const early = Date.parse("2026-07-02T10:00Z");
+    const replacement = { days: [6], start: "12:00", end: "14:00" };
+    for (const change of [{ endDate: "2026-07-03" }, { exceptions: { "2026-07-04": [] } },
+      { exceptions: { "2026-07-04": [replacement] } }]) {
+      const pub = { ...friday, ...change };
+      expect(slotsForVisit(pub, "2026-07-03", "23:30", early)[0]).toMatchObject({
+        end: "00:00", endsAt: Date.parse("2026-07-03T23:00Z"),
+      });
+      expect(slotsForVisit(pub, "2026-07-04", "00:00", early)).toEqual([]);
+      expect(offerSlots(pub, "2026-07-03", Date.parse("2026-07-03T23:00Z"))).toEqual([]);
+    }
   });
 
   it("uses UK summer time, including the end of an overnight offer", () => {

@@ -1,7 +1,7 @@
 import type { PubOffer } from "@/lib/operatorOffers";
 
 // These branches have no confirmed holiday schedule.
-const holidays = { "2026-12-24": [], "2026-12-25": [], "2026-12-26": [], "2026-12-28": [], "2026-12-31": [], "2027-01-01": [] };
+export const holidays = { "2026-12-24": [], "2026-12-25": [], "2026-12-26": [], "2026-12-28": [], "2026-12-31": [], "2027-01-01": [] };
 
 export const decemberOffers: PubOffer[] = [
   {
@@ -716,5 +716,83 @@ export const decemberOffers: PubOffer[] = [
     terms: "Two Aperol Spritz for £14 or two seasonal spritzes for £16. Get 30% off a bottle of Prosecco. The pub has a dress code.",
     windows: [{ days: [5], start: "20:00", end: "23:00" }],
     exceptions: holidays,
+  },
+  {
+    venueId: "venue-uk-n1597508208",
+    name: "Pearson's Arms",
+    area: "Whitstable", town: "Whitstable",
+    address: "Horsebridge Road, Whitstable CT5 1BT",
+    lat: 51.36074, lng: 1.0233,
+    checkedAt: "2026-12-17T13:53:28.718Z",
+    source: "https://www.pearsonsarmswhitstable.co.uk/",
+    title: "Two-for-one selected cocktails",
+    terms: "Ask at the bar which cocktails qualify.",
+    windows: [{ days: [1, 2, 3, 4, 5], start: "17:00", end: "19:00" }],
+  },
+  {
+    venueId: "venue-uk-n346997716",
+    name: "Faradays",
+    area: "Nottingham", town: "Nottingham",
+    address: "23–27 Victoria Street, Nottingham NG1 2EW",
+    lat: 52.9535128, lng: -1.1455621,
+    checkedAt: "2026-12-17T13:53:51.819Z",
+    source: "https://www.faradaysnottingham.com/",
+    title: "Two-for-one cocktails",
+    terms: "Available during opening hours. Outdoor service ends at 23:00. Challenge 25 applies. Under-18s must be accompanied and leave by 19:00.",
+    windows: [
+      { days: [1, 2, 3, 4], start: "11:00", end: "00:00" },
+      { days: [5, 6], start: "11:00", end: "01:00" },
+      { days: [0], start: "11:00", end: "23:00" },
+    ],
+  },
+  {
+    venueId: "venue-bri-1o203s4",
+    name: "The Gallimaufry",
+    area: "Bristol",
+    town: "Bristol",
+    address: "26-28 Gloucester Road, Bristol BS7 8AL",
+    lat: 51.4716714,
+    lng: -2.5926632,
+    checkedAt: "2026-12-17T15:03:25.193Z",
+    source: "https://www.thegallimaufry.co.uk/food-drink/",
+    title: "£8 cocktails",
+    terms: "Choose any cocktail from the drinks list.",
+    windows: [{ days: [1, 2, 3, 4], start: "16:00", end: "20:00" }],
+    exceptions: holidays,
+  },
+  {
+    venueId: "venue-uk-w668375540",
+    name: "George Vaults",
+    area: "Rochester",
+    town: "Rochester",
+    address: "35 High Street, Rochester ME1 1LN",
+    lat: 51.390423,
+    lng: 0.5034664,
+    checkedAt: "2026-12-17T15:03:26.711Z",
+    source: "https://www.georgevaults.com/drinks/",
+    title: "Two winter cocktails for £15",
+    terms: "Choose any two winter specials. Table service carries a discretionary 12.5% charge.",
+    windows: [{ days: [1, 2, 3, 4, 5], start: "12:00", end: "20:00" }],
+    exceptions: holidays,
+  },
+  {
+    venueId: "venue-uk-w225665760",
+    name: "Durant Arms",
+    area: "Ashprington",
+    town: "Ashprington",
+    address: "Ashprington, Totnes TQ9 7UP",
+    lat: 50.4017008,
+    lng: -3.6632891,
+    checkedAt: "2026-12-17T15:03:20.761Z",
+    source: "https://durantarms.co.uk/",
+    title: "25% off all drinks",
+    terms: "All drinks are included. Check with the pub before visiting on Thursdays, when its listed bar hours differ.",
+    windows: [{ days: [2, 3, 5], start: "17:00", end: "18:00" }],
+    // The pub lists a Christmas party on 18 December and special hours from 21 December.
+    exceptions: {
+      ...holidays,
+      "2026-12-18": [], "2026-12-21": [], "2026-12-22": [], "2026-12-23": [],
+      "2026-12-27": [], "2026-12-29": [], "2026-12-30": [],
+    },
   },
 ];
