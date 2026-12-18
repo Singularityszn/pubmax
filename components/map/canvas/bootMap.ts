@@ -14,14 +14,7 @@ export function bootPicture(map: maplibregl.Map): HTMLImageElement | undefined {
   return pictures.get(map);
 }
 
-/**
- * The document's map, taken over as the map these options would build, or
- * null when there is none to take. It keeps its engine, worker, GL context and
- * the frame on screen. Everything else is set as a new map has it: the
- * container, the bounds, the pixel ratio and the style, whose `style.load` and
- * `load` reach the caller's listeners as a new map's do. A map built for
- * another camera is dropped, and the caller builds its own.
- */
+// Reuse the GL context only if this viewport still needs the opening camera.
 export function adoptBootMap(options: maplibregl.MapOptions): maplibregl.Map | null {
   const holder = window as BootWindow;
   const boot = holder.__pubmaxMapBoot;

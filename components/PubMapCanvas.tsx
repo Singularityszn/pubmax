@@ -273,11 +273,10 @@ import {
 import { BASEMAP_DRAWN_EVENT, markPubmaxTiming, PINS_VISIBLE_EVENT } from "@/lib/performanceMarks";
 import { MAP_CANVAS_READINESS_CEILING_MS } from "@/lib/mapCanvasAvailability";
 import {
-  MAP_OPENING_PREVIEW_DONE_MARK,
   publishMapOpeningFrame,
   streetsInViewDrawn,
 } from "@/lib/mapOpeningPreview";
-import { hasOpeningStreets, removeOpeningStreets } from "@/components/map/canvas/openingStreets";
+import { removeOpeningStreets } from "@/components/map/canvas/openingStreets";
 import { adoptBootMap } from "@/components/map/canvas/bootMap";
 import { holdOpeningFrame } from "@/components/map/canvas/openingFrame";
 
@@ -2286,10 +2285,6 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
       // A timing mark is diagnostic as well; a locked-down browser keeps going.
     }
     const markBasemapDrawn = () => {
-      if (performance.getEntriesByName(MAP_OPENING_PREVIEW_DONE_MARK).length > 0 && !hasOpeningStreets(map) && !document.documentElement.dataset.mapBoot) {
-        map.off("render", markBasemapDrawn);
-        return;
-      }
       if (
         !streetsInViewDrawn({
           primaryTilePainted: !initialBasemapPending,

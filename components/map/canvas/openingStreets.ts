@@ -7,10 +7,6 @@ import { resolveOpeningGround, type MapOpeningSnapshotMeta } from "@/lib/mapOpen
 const ID = "opening-streets";
 const active = new WeakMap<LiveMap, () => void>();
 
-export function hasOpeningStreets(map: LiveMap): boolean {
-  return active.has(map);
-}
-
 function corners(rect: typeof snapshot.ground): [[number, number], [number, number], [number, number], [number, number]] {
   const { center, zoom } = MAP_OPENING_PREVIEW_CAMERA;
   const origin = MercatorCoordinate.fromLngLat([center[0], center[1]]);
@@ -21,8 +17,6 @@ function corners(rect: typeof snapshot.ground): [[number, number], [number, numb
   return [corner(x, y), corner(x + width, y), corner(x + width, y + height), corner(x, y + height)];
 }
 
-// The picture is up while the preview shows, and while a map the document
-// built (public/map-engine-boot.js) changes to the basemap style.
 function pictureUp(root: HTMLElement): boolean {
   return root.dataset.mapPreview === "on" || Boolean(root.dataset.mapBoot);
 }

@@ -22,9 +22,7 @@
     import(config.pubs),
     fetch(config.core, { priority: "high", signal: controller.signal }).then((res) => res.ok ? res.json() : null),
   ]).catch(() => null);
-  // A direct child of <body>, which hydration leaves alone. Layer 21 is over
-  // the loading paper and under the price buttons and the toolbar
-  // (components/map/mapOpeningPreview.css).
+  // Keep the host outside the React tree until the app adopts it.
   var host = document.createElement("div");
   host.className = "mapBoot";
   host.style.cssText = "position:fixed;inset:0;z-index:21;visibility:hidden;pointer-events:none";
@@ -43,9 +41,6 @@
   }
 
   function start(engine) {
-    // The price buttons are in the document by now, though React may not have
-    // moved them into place yet. No buttons for this screen, a canvas that got
-    // there first or a preview that has stood down: no map.
     var early = document.querySelector(".mapEarly");
     if (
       !early ||
@@ -145,8 +140,6 @@
         observer.disconnect();
         if (window.__pubmaxMapBoot === boot) abandon();
       }).observe(root, { attributes: true, attributeFilter: ["data-map-boot"] });
-      // The answer the canvas gives once its own pins are painted
-      // (components/map/canvas/paintedPinProbe.ts), given here for these.
       var probe = Object.assign(pricedPoints, { priced: pricedPoints, frame: pricedPoints });
       window.__pubmaxPaintedMapTapPoints = probe;
       controller.signal.addEventListener("abort", function () {
@@ -166,11 +159,9 @@
         });
       }).catch(() => { /* Keep the buttons until the app takes over. */ });
     }
-    // The first frame that has drawn the streets.
     map.once("load", show);
   }
 
-  // This runs while the document is still arriving, and the buttons with it.
   function whenParsed(engine) {
     if (document.readyState !== "loading") return start(engine);
     document.addEventListener(
