@@ -116,6 +116,7 @@ export function startMapLoadTiming(options: MapLoadTimingOptions): () => void {
   const visit = mapEntryTiming(mountMs);
   if (visit.entry.reported) return () => {};
   const startMs = visit.entry.startMs;
+  const markSinceMs = visit.entry.type === "document" ? 0 : mountMs;
   const surface = analyticsPageviewSurfaceFromPath(window.location.pathname) ?? MAP_LOAD_OTHER_SURFACE;
   const nav = (typeof navigator === "undefined" ? {} : navigator) as NavigatorWithHints;
   const entry = navigationEntry();
@@ -171,7 +172,7 @@ export function startMapLoadTiming(options: MapLoadTimingOptions): () => void {
         venue_count: Math.max(0, Math.round(venueCount())),
       };
       for (const [key, mark] of Object.entries(MAP_LOAD_MILESTONES) as [MapLoadMilestone, string][]) {
-        const at = firstMarkSince(mark, startMs);
+        const at = firstMarkSince(mark, markSinceMs);
         if (at !== null) props[key] = Math.round(at - startMs);
       }
       if (outcome === "painted") {
@@ -199,14 +200,14 @@ export function startMapLoadTiming(options: MapLoadTimingOptions): () => void {
     report("abandoned", true);
   }
 
-  if (firstMarkSince(MAP_LOAD_MILESTONES.priced_pin_painted_ms, startMs) !== null) {
+  if (firstMarkSince(MAP_LOAD_MILESTONES.priced_pin_painted_ms, markSinceMs) !== null) {
     report("painted");
     return () => {};
   }
   window.addEventListener(PRICED_PIN_PAINTED_EVENT, onPinsVisible);
   window.addEventListener("pagehide", onPageHide);
   document.addEventListener("visibilitychange", onVisibility);
-  stopPaintWatcher = watchPaintedPrice(Math.max(0, mountMs + timeoutMs - performance.now()), startMs);
+  stopPaintWatcher = watchPaintedPrice(Math.max(0, mountMs + timeoutMs - performance.now()), markSinceMs);
   if (done) return () => {};
   // The clock runs from the visit's first render, not from this effect.
   timer = setTimeout(
