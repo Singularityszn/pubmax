@@ -87,10 +87,22 @@ export function dayDealsForVisit(pub: PubOffer, date: string, now: number) {
   }));
 }
 
+// Titles are unique per pub, so date and literal title identify one day-only deal.
+// Link encodes the query string, so the title needs no lossy slug.
+export function dayDealKey(deal: { date: string; title: string }): string {
+  return deal.date + ":" + deal.title;
+}
+
+// A bare date is an older link that selects every day-only deal on that date.
+export function dayDealChosen(deal: { date: string; title: string }, chosen: string | null): boolean {
+  return chosen === deal.date || chosen === dayDealKey(deal);
+}
+
 // Keep the chosen date when one special repeats on several days this week.
 export function weeklyDeals(pub: PubOffer, dates: string[], now: number, chosen: string | null) {
   const deals = dates.flatMap((date) => dayDealsForVisit(pub, date, now));
-  deals.sort((a, b) => Number(b.date === chosen) - Number(a.date === chosen));
+  const day = chosen?.split(":", 1)[0];
+  deals.sort((a, b) => Number(b.date === day) - Number(a.date === day));
   return deals.filter((deal, index) => deals.findIndex((row) => row.title === deal.title) === index);
 }
 
