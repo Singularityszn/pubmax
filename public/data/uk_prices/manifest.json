@@ -1,18 +1,18 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-18T07:33:33.000Z",
-  "sourceDateEpoch": 1797579213,
+  "generatedAt": "2026-12-18T08:02:01.000Z",
+  "sourceDateEpoch": 1797580921,
   "rowsPath": "/data/uk_prices/rows.json",
   "counts": {
-    "rows": 172603,
+    "rows": 172613,
     "venues": 39804,
     "byStanding": {
-      "listed": 134076,
+      "listed": 134086,
       "estimate": 38527
     },
     "byLane": {
       "site-harvest": 111650,
-      "listing-site": 21260,
+      "listing-site": 21270,
       "estimate": 38527,
       "drink-price-update": 1166
     }
@@ -30,7 +30,7 @@
     "listing-site: 150 PubWatch UK row(s) considered",
     "listing-site: 1788 PubWatch UK row(s) considered",
     "listing-site: 5004 PubWatch UK row(s) considered",
-    "listing-site: 518 The Pub Exchange row(s) considered",
+    "listing-site: 528 The Pub Exchange row(s) considered",
     "listing-site: 1034 Cheapest Pint row(s) considered",
     "listing-site: 32 Pint Prices row(s) considered",
     "estimate: 38537 UK pub(s) offered to the engine, 0 with no basis",
