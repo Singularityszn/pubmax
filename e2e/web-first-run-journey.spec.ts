@@ -22,8 +22,9 @@ import { installAuthDoubles } from "./helpers/authDoubles";
 // at the edge (__tests__/onboardingWebDocument.test.ts). The native shell's own
 // arrival is covered in e2e/mobile-first-run-onboarding.spec.ts.
 
-// The width at or under which public/theme-init.js opens "/" on the map.
-const PHONE_MAP_ENTRY_MAX_WIDTH = 640;
+// Under 768px the landing shows its phone hero, which carries the quiet /near
+// door. Wider, the pour hero replaces it (components/landing/desktopPourHero.css).
+const PHONE_HERO_MAX_WIDTH = 767;
 
 const SIZES = [
   { name: "phone-390x844", width: 390, height: 844 },
@@ -108,16 +109,11 @@ async function signInOnThePlanner(page: Page, auth: Awaited<ReturnType<typeof in
 }
 
 async function openJourneyFromTheApp(page: Page): Promise<void> {
-  const phone = (page.viewportSize()?.width ?? 1280) <= PHONE_MAP_ENTRY_MAX_WIDTH;
-  // A bare root opens the map in every browser. Any query keeps the landing.
-  await page.goto(phone ? "/" : "/?home=1");
+  const phone = (page.viewportSize()?.width ?? 1280) <= PHONE_HERO_MAX_WIDTH;
   const chip = page.getByRole("link", { name: NEAR_FIRST_RUN_CHIP_NAME, exact: true });
   if (phone) {
-    // A signed-out phone reader cannot tap through to /near?locate=1, because the dock's Vibes door renders SocialAccountGate in place of Day and Find my pint unless sendsSocialPage(account) is "ready" (app/tonight/page.tsx, app/today/page.tsx).
-    await expect(page).toHaveURL(/\/map#explore$/);
-    await page.goto(LANDING_PRIMARY_HREF);
-    await expect(chip).toHaveAttribute("href", LANDING_FIRST_RUN_HREF, { timeout: 30_000 });
-  } else {
+    // A query keeps the landing on a touch phone too.
+    await page.goto("/?home=1");
     const primary = heroPrimary(page);
     await expect(primary).toHaveAttribute("href", LANDING_PRIMARY_HREF, { timeout: 30_000 });
     // Retry a dropped tap until the client-rendered chip is ready.
@@ -126,6 +122,9 @@ async function openJourneyFromTheApp(page: Page): Promise<void> {
       await expect(page).toHaveURL(/\/near\?locate=1/, { timeout: 1_000 });
       await expect(chip).toHaveAttribute("href", LANDING_FIRST_RUN_HREF, { timeout: 1_000 });
     }).toPass({ timeout: 30_000 });
+  } else {
+    await page.goto(LANDING_PRIMARY_HREF);
+    await expect(chip).toHaveAttribute("href", LANDING_FIRST_RUN_HREF, { timeout: 30_000 });
   }
   // The nearby answer can still replace its patch URL. Retry the chip tap
   // until the onboarding gate opens, without tapping after the chip leaves.
@@ -411,9 +410,7 @@ test("Skip records the mark and lands where the hero was going, which a returnin
   await expect(page.getByRole("link", { name: NEAR_FIRST_RUN_CHIP_NAME, exact: true })).toHaveCount(0);
 
   // Back on the landing, the mark sends the same tap straight to /near. The
-  // hydrated door is pinned in __tests__/landingPrimaryDoor.test.tsx. A bare
-  // root opens the map, so the returning visit asks for the landing by query.
-  await page.setViewportSize({ width: 1440, height: 900 });
+  // hydrated door is pinned in __tests__/landingPrimaryDoor.test.tsx.
   await page.goto("/?home=1");
   await expect(heroPrimary(page)).toHaveAttribute("href", LANDING_PRIMARY_HREF);
   await heroPrimary(page).click();
