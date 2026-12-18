@@ -13,6 +13,7 @@ import { averageBasePhrase, pricedPubsSentence } from "@/lib/pricedPubCount";
 import { loadPricedPubCount } from "@/lib/pricedPubCount.server";
 import { priceBand } from "@/lib/priceBand";
 import { loadPublicPintIndexSnapshot } from "@/lib/publicPintIndexSnapshot.server";
+import { loadPintIndexArchive } from "@/lib/pintIndexSnapshot.server";
 import { HELLO_EMAIL, HELLO_MAILTO } from "@/lib/siteContact";
 import { SITE_ORGANIZATION_ID, SITE_WEBSITE_ID } from "@/lib/siteJsonLd";
 import { SITE_PRODUCT_DESCRIPTION } from "@/lib/siteProductCopy";
@@ -92,15 +93,17 @@ function roundOfFour(averagePint: number | null): number | null {
 }
 
 export default async function AboutPage() {
-  const [stats, pintIndexSnapshot, pricedPubs] = await Promise.all([
+  const [stats, pintIndexSnapshot, pricedPubs, editions] = await Promise.all([
     // A failed price read prints an unavailable line, never zeros.
     loadAboutStats().catch(() => null),
     loadPublicPintIndexSnapshot(),
     // The ONE priced-pub count (lib/pricedPubCount.ts), the same read
     // /pint-index makes, so the two pages print one number on one base.
     loadPricedPubCount(),
+    loadPintIndexArchive().catch(() => []),
   ]);
   const leagueReady = pintIndexLeagueReady(pintIndexSnapshot);
+  const editionReady = editions.some((edition) => edition.observations.length > 0);
   const pintIndexRows = pintIndexSnapshot
     ? buildLeagueTable(pintIndexSnapshot)
     : [];
@@ -390,10 +393,14 @@ export default async function AboutPage() {
                   prices across{" "}
                   <strong>{fmtInt(pintIndexSummary.pubCount)}</strong> pubs.
                 </li>
-                <li>
-                  <strong>Follow prices over time.</strong> Closed months keep
-                  their own frozen edition.
-                </li>
+                {editionReady ? (
+                  <li>
+                    <strong>Follow prices over time.</strong> Closed months keep
+                    their own frozen edition.
+                  </li>
+                ) : (
+                  <li>{PINT_INDEX_NOT_READY_LINE}</li>
+                )}
               </>
             ) : (
               <li>{PINT_INDEX_NOT_READY_LINE}</li>
