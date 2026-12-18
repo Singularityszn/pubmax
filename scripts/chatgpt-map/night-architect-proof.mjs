@@ -1,3 +1,4 @@
+import { MAPLIBRE_VERSION } from "../../lib/maplibreVendor.mjs";
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { mkdir, writeFile, readFile } from "node:fs/promises";
@@ -64,7 +65,12 @@ try {
   const checks = [];
   for (const viewport of [{ width: 390, height: 844 }, { width: 1440, height: 1000 }]) {
     const page = await browser.newPage({ viewport });
-    const moduleUrl = "https://unpkg.com/maplibre-gl@6.13.0/dist/maplibre-gl.mjs";
+    const moduleUrl = `https://pubmaxxing.com/vendor/maplibre/${MAPLIBRE_VERSION}/maplibre-gl.mjs`;
+    await page.route("https://pubmaxxing.com/vendor/maplibre/**", async route => {
+      const url = new URL(route.request().url());
+      const body = await readFile(new URL("../../public" + url.pathname, import.meta.url));
+      await route.fulfill({ body, contentType: url.pathname.endsWith(".css") ? "text/css" : "text/javascript", headers: { "access-control-allow-origin": "*" } });
+    });
     const actualModule = `${moduleUrl}?night-proof=1`;
     await page.route((url) => url.href === moduleUrl, (route) => route.fulfill({
       contentType: "text/javascript", headers: { "access-control-allow-origin": "*" },

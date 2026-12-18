@@ -21,6 +21,7 @@ export class Map {
   triggerRepaint() {}
   remove() {}
 }
+export class ScaleControl {}
 export class NavigationControl {}
 export class LngLatBounds { extend() {} }
 export class Popup {
@@ -58,7 +59,7 @@ function evening(name: string) {
     budget: { knownPence: 2000 },
     venues: [{
       id: "venue-one", name, latitude: 51.54, longitude: name === "Deferred route" ? -0.15 : -0.14,
-      href: "https://pubmaxxing.com/map?venue=venue-one", history: [],
+      href: "https://pubmaxxing.com/pubs/venue-one", history: [],
       prices: [
         { drink: "Model pint", priceGbp: 6.73, status: "estimate", observedAt: null, computedAt: "2026-10-05T23:53:08.357Z", basis: "regional model", publisher: null },
         { drink: "Listed pint", priceGbp: 6.5, status: "recorded", observedAt: "2026-10-18T21:37:55.150Z", publisher: { label: "Menu", url: "https://pub.example/menu" } },
@@ -74,7 +75,7 @@ for (const width of [390, 1440]) test(`updates the executable widget after idle 
     const page = await browser.newPage({ viewport: { width, height: 900 } });
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(error.message));
-    await page.route("https://unpkg.com/**", (route) => route.fulfill({
+    await page.route("https://pubmaxxing.com/vendor/maplibre/**", (route) => route.fulfill({
       contentType: route.request().url().endsWith(".css") ? "text/css" : "text/javascript",
       headers: { "access-control-allow-origin": "*" }, body: route.request().url().endsWith(".css") ? "" : mapModule,
     }));
@@ -96,6 +97,8 @@ for (const width of [390, 1440]) test(`updates the executable widget after idle 
     await emit("idle");
     expect(await frame.locator("#map").getAttribute("data-state")).toBe("ready");
     await send("First evening");
+    expect(await frame.locator("#venues a").allTextContents()).toEqual(["Open pub in PUBMAXX"]);
+    expect(await frame.locator("#venues a").getAttribute("href")).toBe("https://pubmaxxing.com/pubs/venue-one");
     expect(await frame.locator("#map").getAttribute("data-state")).toBe("loading");
     await emit("idle");
     expect(await frame.locator("#map").getAttribute("data-state")).toBe("ready");

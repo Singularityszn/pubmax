@@ -7,7 +7,7 @@ import { publicPubDetails } from "@/lib/chatgpt/data.server";
 const venue = {
   id: "venue-test", name: "The Test Arms", area: "Camden",
   latitude: 51.54, longitude: -0.14,
-  href: "https://pubmaxxing.com/map?venue=venue-test", prices: [], history: [],
+  href: "https://pubmaxxing.com/pubs/venue-test", prices: [], history: [],
 };
 const connections: Array<{ close(): Promise<void> }> = [];
 afterEach(async () => { await Promise.all(connections.splice(0).map((connection) => connection.close())); });
@@ -198,11 +198,12 @@ it("includes the Black Cap public listing when the generator lacks a slim pint p
     generate: async () => ({ grounded: true, stops: ids.map((venueId) => ({ venueId, estimatedPintPricePence: null })) }),
   });
   const result = await client.callTool({ name: "pubmaxx_plan_evening", arguments: { request: "Camden pubs" } });
+  expect(JSON.stringify(result)).not.toContain("blackcapcamden.co.uk");
   expect(result.isError).not.toBe(true);
   expect(result.structuredContent).toMatchObject({
     budget: { knownPence: 650, missingPrices: 2 },
     stopEvidence: [
-      { pintPrice: cap!.prices[0], priceEvidence: { pence: 650, source: { label: "blackcapcamden.co.uk", url: "https://blackcapcamden.co.uk/" } } },
+      { pintPrice: { priceGbp: 6.5 }, priceEvidence: { pence: 650 } },
       { pintPrice: null }, { pintPrice: null },
     ],
   });
@@ -226,7 +227,7 @@ it.each([0, 1, 2])("uses public evidence for generated stop %i and the ceiling",
   expect(result.structuredContent).toMatchObject({
     budget: { knownPence: 1650, missingPrices: 0 },
     stopEvidence: ids.map((_, index) => ({
-      priceEvidence: { pence: index === position ? 650 : 500, source: { label: "Pub menu", url: "https://pub.example/menu", observedAt } },
+      priceEvidence: { pence: index === position ? 650 : 500, observedAt },
       pintPrice: { priceGbp: index === position ? 6.5 : 5, observedAt },
     })),
   });
