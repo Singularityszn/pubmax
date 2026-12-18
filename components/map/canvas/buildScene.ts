@@ -1388,7 +1388,9 @@ function buildUserLocation(ctx: SceneCtx) {
   });
 }
 
-export function buildPubs(ctx: SceneCtx) {
+export function buildPubs(ctx: Pick<SceneCtx,
+  "map" | "tokens" | "dark" | "textFont" | "addLayerOnce" | "pubsData" | "bandMemberIds" | "bandColor" | "selectedId"
+>) {
   const { map, tokens, dark, textFont, addLayerOnce, pubsData, bandMemberIds, bandColor, selectedId } = ctx;
   const pillLabel = viewportPricePillLabel(map);
   // --- Pubs: clustered GeoJSON source + designed data-driven layers.
