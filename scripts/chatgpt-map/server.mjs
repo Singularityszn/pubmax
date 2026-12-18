@@ -11,7 +11,6 @@ import { sharedWidgetStyles } from "./shared-styles.mjs";
 
 const RESOURCE_URI = "ui://pubmaxx/public-map/v1.html";
 const WIDGET = new URL("./widget.html", import.meta.url);
-const MCP_APPS_SDK = new URL(import.meta.resolve("@modelcontextprotocol/ext-apps/app-with-deps"));
 const ALLOWED_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
 const MAX_BODY_BYTES = 32 * 1024;
 
@@ -20,11 +19,7 @@ function createMcpServer(widget, loadVenues) {
   registerAppResource(server, "public-venue-map", RESOURCE_URI, {}, async () => ({
     contents: [{
       uri: RESOURCE_URI, mimeType: RESOURCE_MIME_TYPE, text: widget,
-      _meta: { ui: { prefersBorder: true, csp: {
-        connectDomains: ["https://tiles.openfreemap.org", "https://unpkg.com"],
-        // MapLibre creates its pinned module worker through a local blob URL.
-        resourceDomains: ["https://unpkg.com", "https://tiles.openfreemap.org", "blob:"],
-      } } },
+      _meta: { ui: { prefersBorder: true } },
     }],
   }));
   registerAppTool(server, "pubmaxx_venues_in_area", {
@@ -46,14 +41,12 @@ function createMcpServer(widget, loadVenues) {
 
 /** Local preview only. Published hosting requires a separate release decision. */
 export async function createPublicMapHttpServer({ loadVenues = loadPublicVenues } = {}) {
-  const [template, sdk, lightCss, darkCss] = await Promise.all([
+  const [template, lightCss, darkCss] = await Promise.all([
     readFile(WIDGET, "utf8"),
-    readFile(MCP_APPS_SDK, "utf8"),
     readFile(new URL("../../app/globals.css", import.meta.url), "utf8"),
     readFile(new URL("../../app/theme.css", import.meta.url), "utf8"),
   ]);
-  const widget = template.replace("/* PUBMAXX_SHARED_STYLES */", sharedWidgetStyles(lightCss, darkCss))
-    .replace("PUBMAXX_MCP_APPS_SDK", () => JSON.stringify(sdk).replaceAll("<", "\\u003c"));
+  const widget = template.replace("/* PUBMAXX_SHARED_STYLES */", sharedWidgetStyles(lightCss, darkCss));
   return createServer(async (req, res) => {
     res.setHeader("Cache-Control", "no-store");
     const host = req.headers.host;

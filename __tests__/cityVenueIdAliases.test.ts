@@ -21,7 +21,9 @@ import {
   mergeCityVenueIdAliases,
   mergeRetiredCityVenues,
   recordCityVenueIdAliases,
+  recordReviewedDuplicateCityVenueIdAliases,
   retiredCityVenues,
+  reviewedDuplicateCityVenueIds,
   supersededCityVenueIds,
 } from "../scripts/lib/cityVenueIdAliases.mjs";
 
@@ -141,6 +143,174 @@ describe("recordCityVenueIdAliases", () => {
 
     await recordCityVenueIdAliases(root, BIRMINGHAM, [crown], [duck, crown]);
     expect(retiredIn(root)).toEqual({});
+  });
+
+  it("routes The Regal's reviewed redundant node to its retained way, and binds nothing else", async () => {
+    const CAMBRIDGE = { id: "cambridge", displayName: "Cambridge" };
+    const node = {
+      osmId: "node/13142721772",
+      name: "The Regal - JD Wetherspoon",
+      address: "Cambridge",
+      lat: 52.2028241,
+      lng: 0.1235286,
+    };
+    const way = {
+      osmId: "way/1204234283",
+      name: "The Regal",
+      address: "38-39, St Andrew's Street, Cambridge, CB2 3AR",
+      lat: 52.2028556,
+      lng: 0.1235352,
+    };
+    expect([cityVenueIdForPub("cambridge", node), cityVenueIdForPub("cambridge", way)]).toEqual([
+      "venue-cam-6exznj",
+      "venue-cam-hhzz51",
+    ]);
+    const aliasesIn = (root: string): Record<string, string> =>
+      JSON.parse(readFileSync(path.join(root, "public", "data", "cities", "venue_id_aliases.json"), "utf8"))
+        .aliases;
+
+    const root = aliasRoot();
+    await recordCityVenueIdAliases(root, CAMBRIDGE, [node, way], [way]);
+    await recordCityVenueIdAliases(root, CAMBRIDGE, [way], [way]);
+    expect(aliasesIn(root)).toEqual({ "venue-cam-6exznj": "venue-cam-hhzz51" });
+    expect(retiredIn(root)).toEqual({});
+    const note = JSON.parse(
+      readFileSync(path.join(root, "public", "data", "cities", "venue_id_aliases.json"), "utf8"),
+    ).note;
+    expect(note).toContain("exact reviewed duplicate");
+    await recordCityVenueIdAliases(root, CAMBRIDGE, [way], [node, way]);
+    expect(aliasesIn(root)).toEqual({});
+
+    const renamed = { ...way, name: "The Regal Cinema" };
+    const unbound: Array<[Array<Record<string, unknown>>, Array<Record<string, unknown>>]> = [
+      [[node, renamed], [renamed]],
+      [[node], []],
+    ];
+    for (const [previous, next] of unbound) {
+      const elsewhere = aliasRoot();
+      await recordCityVenueIdAliases(elsewhere, CAMBRIDGE, previous, next);
+      expect(aliasesIn(elsewhere)).toEqual({});
+      expect(Object.keys(retiredIn(elsewhere))).toEqual(["venue-cam-6exznj"]);
+    }
+  });
+});
+
+describe("the reviewed Plough Harborne duplicate", () => {
+  const OLD = "venue-bhm-lt0ydp";
+  const OWNER = "venue-bhm-m922xj";
+  const REGAL_ALIAS = { "venue-cam-6exznj": "venue-cam-hhzz51" };
+  const discovery = {
+    id: OLD,
+    name: "Plough",
+    kind: "pub",
+    address: "21 High Street, Harborne, Birmingham B17 9NT",
+    lat: 52.460977,
+    lng: -1.943847,
+  };
+  const owner = { osmId: "way/338763651", name: "The Plough Harborne", lat: 52.4610814, lng: -1.943741 };
+  const both = new Set([OLD, OWNER]);
+
+  it("binds the exact reviewed pair when both are served", () => {
+    expect([cityVenueIdForPub("birmingham", discovery), cityVenueIdForPub("birmingham", owner)]).toEqual([OLD, OWNER]);
+    expect(reviewedDuplicateCityVenueIds("birmingham", [owner], [discovery], both)).toEqual(new Map([[OLD, OWNER]]));
+  });
+
+  it("binds nothing once either side drifts, leaves or is not served", () => {
+    const drifted: Array<[string, Array<Record<string, unknown>>, Array<Record<string, unknown>>, Set<string>]> = [
+      ["cambridge", [owner], [discovery], both],
+      ["birmingham", [{ ...owner, lat: 52.4612 }], [discovery], both],
+      ["birmingham", [{ ...owner, osmId: "node/338763651" }], [discovery], both],
+      ["birmingham", [], [discovery], both],
+      ["birmingham", [owner], [{ ...discovery, id: "venue-bhm-other" }], both],
+      ["birmingham", [owner], [{ ...discovery, address: "23 High Street, Harborne, Birmingham B17 9NT" }], both],
+      ["birmingham", [owner], [], both],
+      ["birmingham", [owner], [discovery], new Set([OLD])],
+      ["birmingham", [owner], [discovery], new Set([OWNER])],
+    ];
+    for (const [cityId, osmPubs, discoveries, served] of drifted) {
+      expect(reviewedDuplicateCityVenueIds(cityId, osmPubs, discoveries, served).size).toBe(0);
+    }
+  });
+
+  const UNRELATED = { "venue-bhm-aaaaaa": "venue-bhm-bbbbbb" };
+
+  function aliasFile(aliases: Record<string, string>) {
+    const root = mkdtempSync(path.join(tmpdir(), "plough-aliases-"));
+    const dir = path.join(root, "public", "data", "cities");
+    mkdirSync(dir, { recursive: true });
+    const file = path.join(dir, "venue_id_aliases.json");
+    writeFileSync(file, JSON.stringify({ version: 1, aliases }));
+    return {
+      record: (cityId: string, routed: Map<string, string>, served: Set<string>) =>
+        recordReviewedDuplicateCityVenueIdAliases(root, cityId, routed, served),
+      aliasesIn: (): Record<string, string> => JSON.parse(readFileSync(file, "utf8")).aliases,
+      text: () => readFileSync(file, "utf8"),
+    };
+  }
+
+  it("keeps its alias in the alias file, writing only when it changes", async () => {
+    const { record, aliasesIn, text } = aliasFile(REGAL_ALIAS);
+    const untouched = text();
+
+    // No alias held and no pair bound: a live or withdrawn discovery leaves the file as it is.
+    for (const served of [new Set([OLD]), both, new Set([OWNER]), new Set<string>()]) {
+      expect(await record("birmingham", new Map(), served)).toBe(false);
+    }
+    expect(text()).toBe(untouched);
+
+    expect(await record("birmingham", new Map([[OLD, OWNER]]), new Set([OWNER]))).toBe(true);
+    expect(aliasesIn()).toEqual({ ...REGAL_ALIAS, [OLD]: OWNER });
+    const written = text();
+
+    // Rebuilt unchanged, or withdrawn from discovery: the alias stays and nothing is written.
+    expect(await record("birmingham", new Map([[OLD, OWNER]]), new Set([OWNER]))).toBe(false);
+    for (const served of [new Set([OWNER]), new Set<string>()]) {
+      expect(await record("birmingham", new Map(), served)).toBe(false);
+    }
+    expect(await record("cambridge", new Map(), new Set([OLD]))).toBe(false);
+    expect(text()).toBe(written);
+
+    // The discovery served again while its OSM pub is not: the alias would hide a live pub.
+    expect(await record("birmingham", new Map(), new Set([OLD]))).toBe(true);
+    expect(aliasesIn()).toEqual(REGAL_ALIAS);
+  });
+
+  it("drops its alias when the discovery is served again beside an OSM pub it no longer binds to", async () => {
+    const { record, aliasesIn, text } = aliasFile({ ...REGAL_ALIAS, ...UNRELATED, [OLD]: OWNER });
+    // The owner id is still served, but under another OSM id, so no pair binds.
+    const unbound = reviewedDuplicateCityVenueIds(
+      "birmingham",
+      [{ ...owner, osmId: "node/338763651" }],
+      [discovery],
+      both,
+    );
+    expect(unbound.size).toBe(0);
+    expect(await record("birmingham", unbound, both)).toBe(true);
+    expect(aliasesIn()).toEqual({ ...REGAL_ALIAS, ...UNRELATED });
+    const written = text();
+
+    expect(await record("birmingham", new Map(), both)).toBe(false);
+    expect(text()).toBe(written);
+  });
+
+  it("re-points an alias that named the discovery at its OSM pub, keeping every other alias", async () => {
+    const EARLIER = "venue-bhm-earlier";
+    const { record, aliasesIn, text } = aliasFile({ ...REGAL_ALIAS, ...UNRELATED, [EARLIER]: OLD });
+    expect(await record("birmingham", new Map([[OLD, OWNER]]), both)).toBe(true);
+    expect(aliasesIn()).toEqual({ ...REGAL_ALIAS, ...UNRELATED, [EARLIER]: OWNER, [OLD]: OWNER });
+    const written = text();
+
+    expect(await record("birmingham", new Map([[OLD, OWNER]]), both)).toBe(false);
+    expect(text()).toBe(written);
+  });
+
+  it("leaves a file already holding the bound pair untouched, whatever its key order", async () => {
+    const { record, aliasesIn, text } = aliasFile({ ...REGAL_ALIAS, ...UNRELATED, [OLD]: OWNER });
+    const untouched = text();
+    expect(await record("birmingham", new Map([[OLD, OWNER]]), both)).toBe(false);
+    expect(await record("birmingham", new Map([[OLD, OWNER]]), new Set([OWNER]))).toBe(false);
+    expect(text()).toBe(untouched);
+    expect(aliasesIn()).toEqual({ ...REGAL_ALIAS, ...UNRELATED, [OLD]: OWNER });
   });
 });
 

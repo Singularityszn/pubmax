@@ -2,9 +2,10 @@
   "version": 1,
   "generatedBy": "scripts/canonicalize_venue_dataset.mjs",
   "note": "Each former venue ID maps to its canonical venue ID. A duplicate merge collapses records of the same physical pub across dataset lineages into one venue. An address correction uses a verified sourced address that changes a venue's identity hash, so the old ID maps to the new ID. A stored reference to a former ID resolves to its canonical ID through lib/venueAliases.ts. No ID is ever deleted silently.",
-  "aliasCount": 152,
+  "aliasCount": 153,
   "aliases": {
     "food-duck-waffle": "restaurant-duck-and-waffle",
+    "venue-17r9lzv": "venue-44kfjo",
     "venue-1h7w6h3": "venue-1sv40c8",
     "venue-1nxu3kq": "venue-ef5fl6",
     "venue-mbs1zh": "venue-cze06l",
@@ -159,34 +160,12 @@
   },
   "clusters": [
     {
-      "canonicalId": "venue-1sv40c8",
-      "canonicalName": "Bell Bush Lane EC4",
+      "canonicalId": "venue-44kfjo",
+      "canonicalName": "The Spreadeagle",
       "mergedFrom": [
         {
-          "id": "venue-1h7w6h3",
-          "name": "The Bell",
-          "rows": 1
-        }
-      ]
-    },
-    {
-      "canonicalId": "venue-ef5fl6",
-      "canonicalName": "The Winchester",
-      "mergedFrom": [
-        {
-          "id": "venue-1nxu3kq",
-          "name": "The Winchester, Highgate",
-          "rows": 1
-        }
-      ]
-    },
-    {
-      "canonicalId": "venue-cze06l",
-      "canonicalName": "Piano Restaurant",
-      "mergedFrom": [
-        {
-          "id": "venue-mbs1zh",
-          "name": "Piano",
+          "id": "venue-17r9lzv",
+          "name": "The Spread Eagle, Croydon",
           "rows": 1
         }
       ]

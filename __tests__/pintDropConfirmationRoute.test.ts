@@ -1,9 +1,7 @@
 // The two doors a confirmation may come through, at the route (#1354).
 //
-// A confirmation is what turns a Pint Drop into something the public Index may
-// cite, so who is allowed to mint one matters as much as when. A drinker's own
-// report can complete a pair and never mint one on demand; the moderator door
-// is a moderator door.
+// A public Drop can count in the Index on its own. Only a second reporter
+// or a moderator can give it confirmed standing.
 //
 // FORCE the memory path: clear Supabase env so the store uses the in-memory
 // backend deterministically offline (repo convention, see dropVisibility.test.ts).

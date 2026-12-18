@@ -369,7 +369,7 @@ describe("Price Pulse: nothing feeds a price surface", () => {
       "lib/communityPrice.ts",
       "lib/mapPriceLegend.ts",
       "lib/pintIndex.ts",
-      "lib/pintIndexFromConfirmations.ts",
+      "lib/pintIndexBuilder.ts",
       "lib/ukPriceBundle.ts",
       "lib/freshness.ts",
     ];

@@ -1,4 +1,3 @@
-import PintDate from "@/components/drinks/PintDate";
 import { formatPence } from "@/lib/formatGbp";
 import { formatObservedDate } from "@/lib/dataFreshnessFormat";
 import Link from "next/link";
@@ -14,7 +13,38 @@ import {
   type MapSelectableVenueIds,
   type PricedLandingBrandAreaLink,
 } from "@/lib/pricedLanding";
-import { formatPrice } from "@/lib/venues";
+import CheapestAnswerText from "@/components/seo/CheapestAnswerText";
+import { cheapestAnswer } from "@/lib/answerFirst";
+
+/** "The cheapest listed Guinness pint in London is £3.09 at J.J. Moon's, Brent (checked 9 November 2026)." */
+export function drinkBrandAnswer(landing: DrinkBrandLanding) {
+  const row = landing.rows[0];
+  return cheapestAnswer(`${landing.brandLabel} pint in London`, {
+    priceGbp: row.priceGbp,
+    venueName: row.venueName,
+    venueSuffix: row.borough ? `, ${row.borough}` : "",
+    observedAt: row.observedAt,
+  });
+}
+
+/** The questions the page answers in its copy, for its FAQPage block. */
+export function drinkBrandFaq(landing: DrinkBrandLanding): { question: string; answer: string }[] {
+  const drink = `${landing.brandLabel} pint`;
+  const { sample } = landing;
+  return [
+    { question: `What is the cheapest ${drink} in London?`, answer: drinkBrandAnswer(landing).text },
+    {
+      question: `How many London pubs list a ${drink} price?`,
+      answer: `${landing.totalPricedVenues} London pubs have a listed ${drink} price on PUBMAXX.`,
+    },
+    ...(sample
+      ? [{
+          question: `How much is a ${drink} in London?`,
+          answer: `The middle price is ${formatPence(sample.medianPence)}, from the cheapest listed ${drink} at each of ${landing.totalPricedVenues} pubs.`,
+        }]
+      : []),
+  ];
+}
 
 export default function DrinkBrandLandingContent({
   landing,
@@ -25,11 +55,10 @@ export default function DrinkBrandLandingContent({
   mapSelectableVenueIds: MapSelectableVenueIds;
   areaPages?: readonly PricedLandingBrandAreaLink[];
 }) {
-  const firstRow = landing.rows[0];
   const { sample } = landing;
   const start = sample?.oldest && formatObservedDate(new Date(sample.oldest));
   const end = sample?.newest && formatObservedDate(new Date(sample.newest));
-  const lowestPrice = formatPrice(firstRow.priceGbp);
+  const answer = drinkBrandAnswer(landing);
   // `log=1` arms the composer for the RESOLVED venue, so the pub it names must
   // be one the map can open: the cheapest row inside the eager slim shard,
   // which is not always rank 1. With none, the link carries the brand alone and
@@ -61,10 +90,8 @@ export default function DrinkBrandLandingContent({
         titleId="drink-brand-heading"
         lede={
           <span className="drinkBrandDirectory__from">
-            <strong>From {lowestPrice}</strong>
-            {sample && sample.tiedLowest > 1 ? ` at ${sample.tiedLowest} pubs, including ` : " at "}
-            {firstRow.venueName}, {firstRow.borough}.
-            {(!start || start !== end) && <PintDate value={firstRow.observedAt} />}
+            <CheapestAnswerText answer={answer} />
+            {sample && sample.tiedLowest > 1 ? ` ${sample.tiedLowest} pubs list it at that price.` : null}
           </span>
         }
         primary={<Link<string> prefetch={false} href={mapHref}>Open the map</Link>}

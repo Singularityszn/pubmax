@@ -100,6 +100,7 @@ export const REGENERATED_LANES = [
       /^data\/osm\/outer_london_osm_pubs\.json$/,
       /^data\/cities\/[^/]+\/osm_pubs\.json$/,
       /^lib\/outerLondonOwnership\.mjs$/,
+      /^lib\/reviewedLondonLinks\.json$/,
       /^lib\/cityVenueId\.mjs$/,
       /^scripts\/build_city_slim_index\.mjs$/,
       /^scripts\/fetch_city_osm_pubs\.mjs$/,
@@ -141,6 +142,7 @@ export const REGENERATED_LANES = [
       /^scripts\/lib\/parallelVenueDiscovery\.mjs$/,
       /^public\/data\/uk_prices\/rows\.json$/,
       /^lib\/cityVenueId\.mjs$/,
+      /^lib\/comparablePint\.mjs$/,
       /^data\/cities\/[^/]+\/osm_pubs\.json$/,
       /^data\/cities\/[^/]+\/parallel_venues\.json$/,
       // The builder reads bundle pints through the slim builder's hints and the bundle parser.

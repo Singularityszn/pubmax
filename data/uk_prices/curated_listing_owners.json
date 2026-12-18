@@ -40,6 +40,7 @@
     "venue-1qmp5c7": "venue-uk-n27512718",
     "venue-1qvpjts": "venue-uk-n12437701305",
     "venue-1tmmi9v": "venue-uk-w360905405",
+    "venue-1vj21fw": "venue-uk-w481010121",
     "venue-1w4h1bz": "venue-uk-n327426281",
     "venue-1x16vuy": "venue-uk-w97392534",
     "venue-1yh0wre": "venue-uk-n36685542",
@@ -57,6 +58,7 @@
     "venue-bat-1bnh66m": "venue-uk-w122112232",
     "venue-bat-1rkdlwj": "venue-uk-w94821391",
     "venue-bat-1sv0x01": "venue-uk-w123072490",
+    "venue-bhm-11i61bd": "venue-uk-w77169922",
     "venue-bhm-15bkc3w": "venue-uk-n13440736753",
     "venue-bhm-1k4pmvf": "venue-uk-w95816787",
     "venue-bhm-1mr0dun": "venue-uk-w63940499",
@@ -143,9 +145,22 @@
     "venue-1bj3l6q": "/pubs/connollys-chiswick",
     "venue-dur-1l514ng": "/pubs/angel-inn-durham",
     "venue-glw-1chkiea": "/pubs/the-grove-glasgow",
+    "venue-mcr-10u0rgx": "/pubs/red-bull-stockport",
+    "venue-mcr-18xnyx9": "/pubs/petersgate-tap",
+    "venue-mcr-1t0b09e": "/pubs/the-dog-partridge",
     "venue-mcr-1wmswqk": "/pubs/the-magnet-stockport",
     "venue-mcr-1xf9t8z": "/pubs/mary-ds-manchester",
+    "venue-mcr-1yx1urw": "/pubs/oconnells-manchester",
     "venue-mcr-2hfahy": "/pubs/gullivers",
+    "venue-mcr-2l6xqq": "/pubs/fletcher-moss",
+    "venue-mcr-2o6k5l": "/pubs/sandbar",
+    "venue-mcr-2uzscy": "/pubs/fox-and-pine",
+    "venue-mcr-ib873t": "/pubs/ye-olde-cock-inn",
+    "venue-mcr-j1edw0": "/pubs/arden-arms",
+    "venue-mcr-s7kwz0": "/pubs/the-woodstock-arms",
     "venue-mcr-u2w601": "/pubs/via-manchester"
+  },
+  "cheapestpint-uk": {
+    "venue-pl5dbu": "venue-uk-w416068944"
   }
 }

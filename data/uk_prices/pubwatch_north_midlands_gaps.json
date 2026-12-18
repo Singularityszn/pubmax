@@ -1,12 +1,12 @@
 {
   "source": "PubWatch UK",
   "sourceId": "pubwatch-uk",
-  "readAt": "2026-12-17T05:55:53.786Z",
+  "readAt": "2026-12-18T13:18:33.932Z",
   "counts": {
-    "pagesRead": 2105,
+    "pagesRead": 2106,
     "pricedPages": 262,
     "droppedUnnamed": 0,
-    "rows": 802
+    "rows": 803
   },
   "rows": [
     {
@@ -7689,6 +7689,15 @@
       "servingSize": "125ml",
       "priceGbp": 5.25,
       "observedAt": "2026-08-05"
+    },
+    {
+      "venueId": "venue-uk-w1354504297",
+      "sourceUrl": "https://pubwatchuk.co.uk/yorkshire/venue/bradford--the-great-northern-brewhouse--w1354504297",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint",
+      "priceGbp": 4,
+      "observedAt": "2026-12-15"
     }
   ]
 }

@@ -95,5 +95,57 @@
     "observedAt": "2026-12-17",
     "sourceUrl": "https://www.pubology.co.uk/pubs/5336.html",
     "sourceName": "London Pubology"
+  },
+  {
+    "venueId": "venue-uk-n4318025243",
+    "osmRef": "n4318025243",
+    "name": "The Clarence",
+    "longTerm": true,
+    "sourceUrl": "https://camra.org.uk/pubs/clarence-bury-152638",
+    "observedAt": "2026-12-17",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-uk-n3276789406",
+    "osmRef": "n3276789406",
+    "name": "Walkabout",
+    "longTerm": true,
+    "sourceUrl": "https://camra.org.uk/pubs/walkabout-leicester-173930",
+    "observedAt": "2026-12-18",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-uk-n130231836",
+    "osmRef": "n130231836",
+    "name": "The Distillery",
+    "longTerm": true,
+    "sourceUrl": "https://camra.org.uk/pubs/distillery-leicester-173871",
+    "observedAt": "2026-12-18",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-uk-n13645448462",
+    "osmRef": "n13645448462",
+    "name": "The Distillery",
+    "longTerm": true,
+    "sourceUrl": "https://camra.org.uk/pubs/distillery-leicester-173871",
+    "observedAt": "2026-12-18",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-uk-n2470415682",
+    "osmRef": "n2470415682",
+    "name": "Leila Lily's",
+    "sourceUrl": "https://leilalilys.co.uk/",
+    "observedAt": "2026-12-18",
+    "sourceName": "Leila Lily's"
+  },
+  {
+    "venueId": "venue-uk-n607013395",
+    "osmRef": "n607013395",
+    "name": "Rat Race Ale House",
+    "sourceUrl": "https://www.ratracealehouse.co.uk/",
+    "observedAt": "2026-12-18",
+    "sourceName": "Rat Race Ale House"
   }
 ]

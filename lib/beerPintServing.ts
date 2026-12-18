@@ -1,5 +1,5 @@
 import { isComparablePintServing, isPintServingField } from "@/lib/comparablePint.mjs";
-import { isLivePintBundleRow, isLivePintPriceRow } from "@/lib/priceRowEligibility.mjs";
+import { isLivePintBundleRow, isLivePintPriceRow, isOutOfBandPriceRow } from "@/lib/priceRowEligibility.mjs";
 import { isNonAlcoholicDrink } from "@/lib/nonAlcoholicDrinks";
 import { headlineDrink } from "@/lib/headlineDrink";
 import { drinkCategoriesInText } from "@/lib/drinkCategoryFromText";
@@ -99,9 +99,18 @@ export function listedBeerPintRow(row: { category: string; servingSize?: string 
 
 /**
  * A recorded price for a pint of beer. Wine, other drinks, a bottle or an estimate leave a pub on its area estimate.
+ * A listed amount outside the headline band stays on the menu and leaves the estimate available.
  * An old beer row with no label and no serving is a pint, as `runtimePintBundleRows` reads it.
  */
-export function isRecordedPintPrice(row: { category: string; servingSize?: string | null; drinkLabel?: string | null; standing?: string }): boolean {
+export function isRecordedPintPrice(row: {
+  category: string;
+  servingSize?: string | null;
+  drinkLabel?: string | null;
+  standing?: string;
+  lane?: string;
+  priceGbp?: number;
+}): boolean {
   if (row.standing === "estimate" || row.category !== "beer") return false;
+  if ((row.standing === "listed" || row.lane === "publisher") && isOutOfBandPriceRow({ price_gbp: row.priceGbp })) return false;
   return (!row.drinkLabel?.trim() && row.servingSize == null) || listedBeerPintRow(row);
 }

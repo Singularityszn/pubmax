@@ -1,8 +1,6 @@
 // Public London Pint Index contracts and pure derivations.
 //
-// This is intentionally separate from the legacy map-price dataset. A public
-// Index observation is publishable only when its source and observed-at date
-// survive this validator. File mtimes are never evidence of observation time.
+// A dated pint from any saved source counts. A file timestamp is never evidence.
 
 import { LONDON_BOROUGH_CLASSIFIER_VERSION } from "@/lib/londonBoroughPoint.mjs";
 import { boroughCode } from "@/lib/londonBoroughCode";
@@ -31,6 +29,7 @@ type PintIndexSourceBase = {
 };
 
 export type PintIndexSource = PintIndexSourceBase & (
+  | { kind: "listed" | "pint_drop" }
   | { kind: "confirmed_pint_drop"; confirmationId: string; reviewState: "confirmed" }
   | { kind: "official_publisher"; publisherType: "pub" | "brewery"; officialDomain: string }
   | { kind: "open_data"; datasetName: string; licence: string }
@@ -51,6 +50,7 @@ export type PintIndexSnapshot = {
   snapshotId: string;
   status: "published" | "partial" | "empty";
   generatedAt: string;
+  assessedThrough?: string;
   observationWindow: { start: string; end: string } | null;
   classification: {
     version: string;
@@ -98,6 +98,10 @@ export function validatePintIndexSnapshot(value: unknown): PintIndexValidation {
   if (!["published", "partial", "empty"].includes(String(value.status))) errors.push("status is invalid");
   if (!isIsoDate(value.generatedAt)) errors.push("generatedAt must be an ISO date");
 
+  if (value.assessedThrough !== undefined && !isIsoDate(value.assessedThrough)) {
+    errors.push("assessedThrough must be an ISO date");
+  }
+
   const window = value.observationWindow;
   if (window !== null && (!isRecord(window) || !isIsoDate(window.start) || !isIsoDate(window.end))) {
     errors.push("observationWindow must be null or contain ISO start/end dates");
@@ -120,8 +124,8 @@ export function validatePintIndexSnapshot(value: unknown): PintIndexValidation {
     const id = typeof source.id === "string" ? source.id : "";
     if (!id || sourceIds.has(id)) errors.push(`source ${index} has a missing or duplicate id`);
     sourceIds.add(id);
-    if (!["confirmed_pint_drop", "official_publisher", "open_data"].includes(String(source.kind))) {
-      errors.push(`source ${index} kind is not public-index eligible`);
+    if (!["listed", "pint_drop", "confirmed_pint_drop", "official_publisher", "open_data"].includes(String(source.kind))) {
+      errors.push(`source ${index} has an unknown source kind`);
     }
     if (typeof source.publisher !== "string" || !source.publisher.trim()) errors.push(`source ${index} publisher is required`);
     if (!isPublicHttpUrl(source.sourceUrl)) errors.push(`source ${index} sourceUrl must be public HTTP(S)`);
@@ -189,7 +193,10 @@ export function latestPintIndexObservations(
   const latest = new Map<string, PintIndexObservation>();
   for (const observation of observations) {
     const prior = latest.get(observation.venueId);
-    if (!prior || Date.parse(observation.observedAt) > Date.parse(prior.observedAt)) latest.set(observation.venueId, observation);
+    const newerBy = prior ? Date.parse(observation.observedAt) - Date.parse(prior.observedAt) : 0;
+    if (!prior || newerBy > 0 || (newerBy === 0 && observation.pricePence < prior.pricePence)) {
+      latest.set(observation.venueId, observation);
+    }
   }
   return [...latest.values()];
 }

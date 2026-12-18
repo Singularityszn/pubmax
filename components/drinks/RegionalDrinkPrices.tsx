@@ -1,4 +1,6 @@
+import type { Route } from "next";
 import Link from "next/link";
+import { Fragment } from "react";
 
 import { formatObservedDate } from "@/lib/dataFreshnessFormat";
 import { formatPence } from "@/lib/formatGbp";
@@ -10,10 +12,12 @@ function day(value: string) {
   return <time dateTime={value}>{formatObservedDate(new Date(value))}</time>;
 }
 
-export default function RegionalDrinkPrices({ regions, brand, slug }: {
+export default function RegionalDrinkPrices({ regions, brand, slug, cityPages = [] }: {
   regions: RegionalPints[];
   brand: string;
   slug: string;
+  /** The published /places/{city}/drink/{brand} pages for this beer. */
+  cityPages?: ReadonlyArray<{ href: Route; city: string }>;
 }) {
   const samples = regions.flatMap(({ city, displayName, pubs }) => {
     // A substring or a brand alias can include a different pour, such as Guinness 0.0.
@@ -29,12 +33,23 @@ export default function RegionalDrinkPrices({ regions, brand, slug }: {
       low: Math.min(...prices), high: Math.max(...prices), midpoint: Math.round(middle),
     }];
   });
-  if (!samples.length) return null;
+  if (!samples.length && !cityPages.length) return null;
 
   return (
     <section id="regional-pints" className="drinkBrandDirectory__context regionalDrink" aria-labelledby="regional-drink-heading">
       <h2 id="regional-drink-heading">{brand} outside London</h2>
-      <p>We count each pub once, where its featured pint was {brand} in the last 90 days. Prices can change.</p>
+      {cityPages.length ? (
+        <p>
+          Cheapest {brand} pints in{" "}
+          {cityPages.map(({ href, city }, index) => (
+            <Fragment key={href}>
+              {index > 0 ? " · " : null}
+              <Link<string> prefetch={false} href={href}>{city}</Link>
+            </Fragment>
+          ))}
+        </p>
+      ) : null}
+      {samples.length ? <p>We count each pub once, where its featured pint was {brand} in the last 90 days. Prices can change.</p> : null}
       {samples.map(({ city, displayName, count, latest, start, low, high, midpoint }) => (
         <article key={city} id={`${slug}-${city}`}>
           <h3>How much is a pint of {brand} in and around {displayName}?</h3>

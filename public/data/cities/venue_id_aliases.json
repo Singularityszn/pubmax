@@ -1,8 +1,8 @@
 {
   "version": 1,
   "generatedBy": "scripts/fetch_city_osm_pubs.mjs",
-  "note": "supersededVenueId -> currentVenueId. A city venue id is derived from the pub's name, address and point, so an OpenStreetMap edit to any of them gives the same pub a new id. Every pack refresh records the id it superseded here, keyed by the same OSM object or, when OSM redrew the pub as a new object, the same name within 30 m. A pub that left OpenStreetMap with no successor is kept under `retired` with its name, area and last point, so a stored reference to it still names that pub, noted as possibly closed, while it stays off the map. A stored reference resolves via lib/venueAliases.ts; no id is ever deleted silently.",
-  "aliasCount": 29,
+  "note": "A city venue id hashes the pub's name, address and point, so an OSM edit can give the same pub a new id. Each refresh maps a superseded id to the pub's current id via the same OSM object, the same name within 30 m, or an exact reviewed duplicate. A pub under `retired` left OSM with no successor, and saved references still name it.",
+  "aliasCount": 31,
   "aliases": {
     "venue-bhm-15qgr2h": "venue-bhm-14c7pn",
     "venue-bhm-16cn0hu": "venue-bhm-1nz8z23",
@@ -26,11 +26,13 @@
     "venue-bhm-h2s4qa": "venue-bhm-16z2lco",
     "venue-bhm-j0ow0r": "venue-bhm-sxd3co",
     "venue-bhm-kxunff": "venue-bhm-1rflr6e",
+    "venue-bhm-lt0ydp": "venue-bhm-m922xj",
     "venue-bhm-nbpf4m": "venue-bhm-1bpxhpv",
     "venue-bhm-patwgk": "venue-bhm-1kdlna2",
     "venue-bhm-vfngfb": "venue-bhm-5uirrm",
     "venue-bhm-wd9lbo": "venue-bhm-z9eytm",
     "venue-bhm-xatdod": "venue-bhm-l9vmy5",
+    "venue-cam-6exznj": "venue-cam-hhzz51",
     "venue-lds-2cikxm": "venue-lds-lujzy1",
     "venue-lds-rpafnw": "venue-lds-tn7nip"
   },

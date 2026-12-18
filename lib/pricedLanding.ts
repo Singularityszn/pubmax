@@ -1,4 +1,5 @@
 import type { Route } from "next";
+import { newestRead } from "@/lib/answerFirst";
 import { namedLegacyPintPriceSource } from "@/lib/drinks";
 import { NIGHT_AREAS, type NightArea } from "@/lib/nightAreas";
 import { PRODUCTION_SITE_ORIGIN } from "@/lib/siteUrlConfig.mjs";
@@ -29,6 +30,9 @@ export type PricedLandingRow = {
   publisher: PricedLandingPublisher | null;
   /** The instant this row's price was last read at its source. Absent or null when it records none. */
   observedAt?: string | null;
+  /** The pub's map position, for structured data. */
+  latitude?: number;
+  longitude?: number;
 };
 
 /** A candidate row before ranking. Rank is assigned by this module alone. */
@@ -63,6 +67,14 @@ export const PRICED_LANDING_PUBLICATION_FLOORS = {
   "drink-brand-area": 10,
   // The area root, any pint (captain, 30 Oct 2026, SEO audit #2126 finding 17).
   area: 15,
+  // One beer in one borough or near one station. Three priced pubs make a
+  // comparison rather than a single listing.
+  "drink-brand-place": 3,
+  // A UK city outside London, any pint: the brand-by-area floor, so a smaller
+  // city with ten priced pubs still answers for itself.
+  city: 10,
+  // One beer in one UK city, on the place floor.
+  "city-drink": 3,
 } as const;
 
 export type PricedLandingFamily = keyof typeof PRICED_LANDING_PUBLICATION_FLOORS;
@@ -311,28 +323,64 @@ export function nightAreaForPoint(
   return claim.area === null ? null : (claim.area as NightArea);
 }
 
-export type PricedLandingJsonLdNode = {
+type PricedLandingListNode = {
   "@context": "https://schema.org";
   "@type": "BreadcrumbList" | "ItemList";
   name?: string;
   numberOfItems?: number;
   itemListOrder?: string;
+  dateModified?: string;
   itemListElement: Array<{
     "@type": "ListItem";
     position: number;
     name: string;
-    item?: string;
+    item?: string | ReturnType<typeof pubItem>;
     url?: string;
   }>;
 };
 
-/** One JSON-LD shape for every priced landing page. */
+type PricedLandingFaqNode = {
+  "@context": "https://schema.org";
+  "@type": "FAQPage";
+  mainEntity: Array<{ "@type": "Question"; name: string; acceptedAnswer: { "@type": "Answer"; text: string } }>;
+};
+
+/** The breadcrumb, the ranked list, then an FAQ when the page has one. */
+export type PricedLandingJsonLd = [PricedLandingListNode, PricedLandingListNode, ...PricedLandingFaqNode[]];
+
+type JsonLdRow = Pick<PricedLandingRow, "rank" | "venueName" | "venueId"> &
+  Partial<Pick<PricedLandingRow, "branchAddress" | "latitude" | "longitude" | "observedAt">>;
+
+function pubItem(row: JsonLdRow) {
+  const url = `${PRODUCTION_SITE_ORIGIN}/pubs/${encodeURIComponent(row.venueId)}`;
+  const geo = Number.isFinite(row.latitude) && Number.isFinite(row.longitude)
+    ? { geo: { "@type": "GeoCoordinates" as const, latitude: row.latitude as number, longitude: row.longitude as number } }
+    : {};
+  return {
+    "@type": "BarOrPub" as const,
+    "@id": url,
+    name: row.venueName,
+    url,
+    ...(row.branchAddress ? { address: row.branchAddress } : {}),
+    ...geo,
+  };
+}
+
+/**
+ * One JSON-LD shape for every priced landing page: the breadcrumb, the ranked
+ * pubs as BarOrPub items dated by their newest listed price, and an FAQ when
+ * the page answers questions in its copy.
+ */
 export function pricedLandingJsonLd(input: {
   breadcrumb: ReadonlyArray<{ name: string; path: string }>;
   listName: string;
-  rows: readonly Pick<PricedLandingRow, "rank" | "venueName" | "venueId">[];
-}): PricedLandingJsonLdNode[] {
-  return [
+  rows: readonly JsonLdRow[];
+  faq?: ReadonlyArray<{ question: string; answer: string }>;
+  /** The page's newest listed price, when the rows do not carry their own dates. */
+  dateModified?: string | null;
+}): PricedLandingJsonLd {
+  const dateModified = input.dateModified ?? newestRead(input.rows.map((row) => row.observedAt));
+  const nodes: PricedLandingJsonLd = [
     {
       "@context": "https://schema.org",
       "@type": "BreadcrumbList",
@@ -349,12 +397,23 @@ export function pricedLandingJsonLd(input: {
       name: input.listName,
       numberOfItems: input.rows.length,
       itemListOrder: "https://schema.org/ItemListOrderAscending",
-      itemListElement: input.rows.map((row) => ({
-        "@type": "ListItem" as const,
-        position: row.rank,
-        name: row.venueName,
-        url: `${PRODUCTION_SITE_ORIGIN}/pubs/${encodeURIComponent(row.venueId)}`,
-      })),
+      ...(dateModified ? { dateModified } : {}),
+      itemListElement: input.rows.map((row) => {
+        const item = pubItem(row);
+        return { "@type": "ListItem" as const, position: row.rank, name: row.venueName, url: item.url, item };
+      }),
     },
   ];
+  if (input.faq?.length) {
+    nodes.push({
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      mainEntity: input.faq.map((item) => ({
+        "@type": "Question" as const,
+        name: item.question,
+        acceptedAnswer: { "@type": "Answer" as const, text: item.answer },
+      })),
+    });
+  }
+  return nodes;
 }

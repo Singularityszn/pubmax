@@ -15,7 +15,7 @@ import { addReviewedTwinOwners, baseRefForPrice, ukBaseVenueId } from "./lib/ukB
 import { comparablePint } from "@/lib/comparablePint.mjs";
 import { isDemoDrinkProvenance } from "@/lib/drinks";
 import { archiveListings, isArchivedPint, PINT_PRICE_ARCHIVE } from "@/lib/harvest/pintPriceArchive";
-import { listingPackRows, pubWatchPageAdditions } from "@/lib/harvest/listingPackRows";
+import { isReviewedGapRead, listingPackRows, pubWatchPageAdditions } from "@/lib/harvest/listingPackRows";
 import { GUINNDEX_PUBLISHER, GUINNDEX_SOURCE_ID } from "@/lib/harvest/guinndex";
 import { PUBWATCH_PACKS, PUBWATCH_PUBLISHER, PUBWATCH_SOURCE_ID, publishablePubWatchRows } from "@/lib/harvest/pubwatch";
 import { CHEAPEST_PINT_PUBLISHER } from "../lib/areaEstimateSamples.mjs";
@@ -32,7 +32,7 @@ import { loadUkEstimateModel } from "./lib/loadUkEstimateModel.mjs";
 import { newestVenuePints } from "@/lib/newestBeerPrice";
 import { buildSlimPriceEvidence } from "./lib/slimPriceEvidence.mjs";
 import { buildClock } from "./lib/buildClock.mjs";
-import { ownReadingDays, ownReadingKey, pinnedReadingKeys, pricesAPin } from "./lib/ownReadings.mjs";
+import { listingReadingKey, ownReadingDays, ownReadingKey, pinnedReadingKeys, pricesAPin } from "./lib/ownReadings.mjs";
 import { allowedListingUrl, listingPredatesOperator } from "./lib/listingEligibility.mjs";
 import { CITIES } from "./fetch_city_osm_pubs.mjs";
 import {
@@ -526,9 +526,10 @@ const UNSOURCED_READ_DATED = new Set(["crowdsourced", null]);
  * (`dateBasis: "read"`) waits until every pack is in, and prices the pub only
  * when no price on record (`pinnedKeys`) or dated pack row could already price
  * its map pin: a live pint. A bottle or an unserved line never blocks it.
- * A read-dated row whose
- * `priceSource` is crowdsourced or names none has no dated evidence on the
- * page at all, so it is dropped (`droppedReadDatedUnsourced`).
+ * A read-dated row whose `priceSource` is crowdsourced or names none has no
+ * dated evidence on the page, so it is dropped (`droppedReadDatedUnsourced`),
+ * unless it is a reviewed Guinndex gap read (`isReviewedGapRead`), which comes
+ * last and fills only a pint that nothing else prices.
  */
 export function addListingSiteRows(
   packs,
@@ -591,35 +592,40 @@ export function addListingSiteRows(
         ...listingBundleDrinkFields(row, category, subtypeCache),
       };
       if (row.dateBasis === "read") {
-        readDated.push({ bundleRow, priceSource: row.priceSource });
+        readDated.push({ bundleRow, row, sourceId: listing.sourceId });
         continue;
       }
-      const key = ownReadingKey(venueId, category);
-      const baselineDay = baselineDays.get(key);
+      const baselineDay = baselineDays.get(listingReadingKey(bundleRow));
       if (baselineDay && typeof row.observedAt === "string" && baselineDay > row.observedAt.slice(0, 10)) {
         report.droppedOlderThanOnRecord += 1;
         continue;
       }
       push(bundleRow);
-      if (pricesAPin(bundleRow)) priced.add(key);
+      if (pricesAPin(bundleRow)) priced.add(ownReadingKey(venueId, category));
     }
   }
   fillUnpricedGaps(readDated, priced, push, report);
 }
 
-/** Push each named-source read-dated row whose pub and drink category no price on record could pin. */
+/** Fill each unpinned pub and category from named-source read-dated rows, then from reviewed Guinndex gap reads. */
 function fillUnpricedGaps(readDated, priced, push, report) {
-  for (const { bundleRow, priceSource } of readDated) {
-    if (UNSOURCED_READ_DATED.has(priceSource ?? null)) {
-      report.droppedReadDatedUnsourced = (report.droppedReadDatedUnsourced ?? 0) + 1;
-      continue;
-    }
-    if (priced.has(ownReadingKey(bundleRow.venueId, bundleRow.category))) {
+  const gapReads = [];
+  const readPins = new Set();
+  const fill = (bundleRow, isPinned) => {
+    const key = ownReadingKey(bundleRow.venueId, bundleRow.category);
+    if (isPinned(key)) {
       report.droppedReadDatedOnPriced = (report.droppedReadDatedOnPriced ?? 0) + 1;
-      continue;
+      return;
     }
     push(bundleRow);
+    if (pricesAPin(bundleRow)) readPins.add(key);
+  };
+  for (const { bundleRow, row, sourceId } of readDated) {
+    if (sourceId === GUINNDEX_SOURCE_ID && isReviewedGapRead(row)) gapReads.push(bundleRow);
+    else if (UNSOURCED_READ_DATED.has(row.priceSource ?? null)) report.droppedReadDatedUnsourced = (report.droppedReadDatedUnsourced ?? 0) + 1;
+    else fill(bundleRow, (key) => priced.has(key));
   }
+  for (const bundleRow of gapReads) fill(bundleRow, (key) => priced.has(key) || readPins.has(key));
 }
 
 /** Lane two: the reviewed drink-price publish. */

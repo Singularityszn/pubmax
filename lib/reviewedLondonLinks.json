@@ -1,0 +1,96 @@
+[
+  {
+    "osmId": "node/30793153",
+    "name": "Tommy Flynns",
+    "address": "504, Holloway Road, London, N7 6JA",
+    "id": "venue-1g1ttqf",
+    "ownerName": "hercules",
+    "metres": 10
+  },
+  {
+    "osmId": "node/248921525",
+    "name": "The Calf",
+    "address": "87, Rectory Grove, London, SW4 0DR",
+    "id": "venue-1ye2id6",
+    "ownerName": "pigs head",
+    "metres": 10
+  },
+  {
+    "osmId": "way/107803104",
+    "name": "The Glassblower",
+    "address": "London, W1B 5DW",
+    "id": "venue-1k9qmvp",
+    "ownerName": "glass blower",
+    "metres": 10
+  },
+  {
+    "osmId": "node/489826802",
+    "name": "Shepherds Tavern",
+    "address": "50, Hertford Street, London",
+    "id": "venue-xn9vmg",
+    "ownerName": "chesterfield arms",
+    "metres": 10
+  },
+  {
+    "osmId": "way/660792782",
+    "name": "The Lion",
+    "address": "132, Stoke Newington Church Street, London, N16 0JX",
+    "id": "venue-98o8lf",
+    "ownerName": "red lion",
+    "metres": 10
+  },
+  {
+    "osmId": "node/289996602",
+    "name": "Three Jolly Butchers",
+    "address": "2, Shepherd Market, London, W1J 7QA",
+    "id": "venue-64ymvx",
+    "ownerName": "three jolly butchers",
+    "metres": 10,
+    "sourceName": "Kings Arms (Mayfair)",
+    "sourceAddress": "2 Shepherd MArket, W1J 7QA",
+    "displayAddress": "2 Shepherd Market, W1J 7QA"
+  },
+  {
+    "osmId": "node/169384510",
+    "name": "The Pineapple",
+    "address": "25, Wilfred Street, London, SW1E 6PR",
+    "id": "venue-ra82d1",
+    "ownerName": "pineapple",
+    "metres": 10,
+    "sourceName": "Colonies (Victoria)",
+    "sourceAddress": "25 Wilfred Street, SWE1 6PR",
+    "displayAddress": "25 Wilfred Street, SW1E 6PR"
+  },
+  {
+    "osmId": "way/298834141",
+    "name": "The Park Café-Bar-Restaurant",
+    "address": "Park Road, Teddington, TW11 0AB",
+    "id": "venue-y9ad5n",
+    "ownerName": "park hotel",
+    "metres": 10
+  },
+  {
+    "osmId": "way/481010121",
+    "name": "The Tim Bobbin",
+    "address": "London, SW4 0LN",
+    "id": "venue-1vj21fw",
+    "ownerName": "bobbin",
+    "metres": 10
+  },
+  {
+    "osmId": "way/416068944",
+    "name": "The Gatehouse",
+    "address": "1, North Road, London, N6 4BD",
+    "id": "venue-pl5dbu",
+    "ownerName": "gatehouse highgate",
+    "metres": 10
+  },
+  {
+    "osmId": "way/667230136",
+    "name": "Beechwood",
+    "address": "1A Principle Place, Worship Street, London, EC2A 2BA",
+    "id": "venue-wtaou3",
+    "ownerName": "beechwood sport pub and kitchen",
+    "metres": 30
+  }
+]

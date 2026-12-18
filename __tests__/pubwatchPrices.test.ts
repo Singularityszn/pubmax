@@ -192,6 +192,37 @@ describe("addListingSiteRows for PubWatch UK", () => {
     return { pushed, report };
   }
 
+  it("keeps the reviewed White Swan listing only at the same Fetter Lane pub", () => {
+    const ref = "n350437645";
+    const path = "/london/venue/london--white-swan--n350437645";
+    const pub = {
+      name: "The WIld Swan", address: "99, Fetter Lane, London, EC4A 1BT",
+      website: "http://wildswanlondon.co.uk/",
+    };
+    const page = { ref, facts: { path, readAt: "2026-12-04T10:00:00.000Z", rows: pubWatchPriceRows(PAGE) } };
+    const pack = buildPubWatchPack([page], "https://pubwatchuk.co.uk", "london", new Map([[ref, pub]]));
+    expect(pack.rows).toHaveLength(3);
+    const read = (identity = pub, url = path) => {
+      const pushed: UkPriceBundleRow[] = [];
+      const row = {
+        venueId: "venue-uk-" + ref, sourceUrl: "https://pubwatchuk.co.uk" + url,
+        category: "beer", drinkLabel: "Ale & Bitter", servingSize: "Pint", priceGbp: 5, observedAt: "2026-11-02",
+      };
+      addListingSiteRows([{ listing: { sourceId: "pubwatch-uk", publisher: "PubWatch UK" }, rows: [row] }], {
+        owners: new Map(), servedRefs: new Set([ref]), pubIdentities: new Map([["node/350437645", identity]]),
+        push: (item) => pushed.push(item),
+        report: { droppedRefusedHost: 0, droppedUnresolvedVenue: 0, droppedOlderThanOnRecord: 0 },
+      });
+      return pushed;
+    };
+    expect(read()).toMatchObject([{ venueId: "venue-uk-n350437645", priceGbp: 5, servingSize: "Pint" }]);
+    expect(read({ ...pub, address: "1, Fetter Lane, London, EC4A 1BT" })).toEqual([]);
+    expect(read({ ...pub, website: "https://other.example/" })).toEqual([]);
+    expect(read({ ...pub, name: "The Green Swan" })).toEqual([]);
+    expect(read(pub, path.replace("white-swan", "black-swan"))).toEqual([]);
+    expect(read(pub, path.replace(ref, "n123"))).toEqual([]);
+  });
+
   it("keeps a PubWatch page on its original ref and follows only the reviewed pub at the same address", () => {
     const sourceUrl = "https://pubwatchuk.co.uk/london/venue/london--the-furzedown--n194249790";
     const row = {
@@ -327,6 +358,25 @@ describe("addListingSiteRows for PubWatch UK", () => {
     );
     expect(pushed.map((row) => [row.category, row.drinkLabel])).toEqual([["beer", "Lager"]]);
     expect(report.droppedOlderThanOnRecord).toBe(2);
+  });
+
+  it("keeps a cider pint beside newer aperitifs without overriding a pub's own cider", () => {
+    const listing = {
+      venueId: "venue-uk-n9", sourceUrl: "https://pubwatchuk.co.uk/london/venue/london--the-pub--n9",
+      category: "other", drinkLabel: "Cider", servingSize: "Pint", priceGbp: 6.9, observedAt: "2026-11-02",
+    };
+    const own = (drinkLabel: string, servingSize: string) => ({
+      ...listing, venueId: "venue-curated-nine", name: "The Pub", category: "other", drinkLabel, servingSize, lane: "site-harvest", standing: "listed",
+      observedAt: "2026-12-17T12:57:25.098Z", publisher: "pub.example", sourceUrl: "https://pub.example/drinks",
+      basis: null, sampleSize: null,
+    } satisfies UkPriceBundleRow);
+    const aperitif = own("Mancino Vermouth Bianco", "50ml");
+    const read = (...rows: UkPriceBundleRow[]) => run([listing], ownReadingDays(rows, new Map())).pushed;
+    expect(read(aperitif)).toMatchObject([{ drinkLabel: "Cider", category: "other", priceGbp: 6.9 }]);
+    expect(read(aperitif, own("Orchard View Cider", "Pint"))).toEqual([]);
+    expect(read(aperitif, own("Cornish Orchard", "568ml"))).toEqual([]);
+    expect(read(aperitif, own("Aspall Cider", "unknown"))).toEqual([]);
+    expect(run([{ ...listing, servingSize: "Bottle" }], ownReadingDays([aperitif], new Map())).pushed).toEqual([]);
   });
 
   it("dates the pub's own beer reading only by a row that states a live pint", () => {

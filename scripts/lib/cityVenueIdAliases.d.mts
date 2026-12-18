@@ -2,6 +2,26 @@ export type CityVenueIdSuccession = { from: string; to: string };
 
 export type RetiredCityVenue = { id: string; name: string; area: string; lat: number; lng: number };
 
+export function isReviewedRedundantCityPub(
+  cityId: string,
+  pub: Record<string, unknown>,
+  pubs: ReadonlyArray<Record<string, unknown>>,
+): boolean;
+
+export function reviewedDuplicateCityVenueIds(
+  cityId: string,
+  osmPubs: ReadonlyArray<Record<string, unknown>>,
+  discoveries: ReadonlyArray<Record<string, unknown>>,
+  servedIds: ReadonlySet<string>,
+): Map<string, string>;
+
+export function recordReviewedDuplicateCityVenueIdAliases(
+  root: string,
+  cityId: string,
+  routed: ReadonlyMap<string, string>,
+  servedIds: ReadonlySet<string>,
+): Promise<boolean>;
+
 export function venueIdDepartures<T extends Record<string, unknown>>(
   idOf: (pub: T) => string,
   previousPubs: ReadonlyArray<T>,

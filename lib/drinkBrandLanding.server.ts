@@ -6,7 +6,7 @@ import {
   type DrinkBrandLanding,
 } from "@/lib/drinkBrandLanding";
 import { loadPintPriceLandingVenues } from "@/lib/pintPriceLandingDataset.server";
-import { pricedLandingJsonLd, type PricedLandingJsonLdNode } from "@/lib/pricedLanding";
+import { pricedLandingJsonLd, type PricedLandingJsonLd } from "@/lib/pricedLanding";
 
 export async function loadDrinkBrandLandings(): Promise<DrinkBrandLanding[]> {
   return listDrinkBrandLandings(await loadPintPriceLandingVenues());
@@ -20,7 +20,8 @@ export async function loadDrinkBrandLanding(
 
 export function drinkBrandLandingJsonLd(
   landing: DrinkBrandLanding,
-): PricedLandingJsonLdNode[] {
+  faq?: ReadonlyArray<{ question: string; answer: string }>,
+): PricedLandingJsonLd {
   return pricedLandingJsonLd({
     breadcrumb: [
       { name: "Map", path: "/map" },
@@ -28,5 +29,6 @@ export function drinkBrandLandingJsonLd(
     ],
     listName: `Cheapest ${landing.brandLabel} pints in London`,
     rows: landing.rows,
+    faq,
   });
 }

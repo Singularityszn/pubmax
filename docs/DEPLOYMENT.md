@@ -399,6 +399,17 @@ Never promote a Preview build. It keeps `VERCEL_ENV=preview` and its Preview env
 
 `docs/SOFT_LAUNCH_RUNBOOK.md` section 1.2 owns the launch-day checks after a release.
 
+### Notify IndexNow after a release
+
+Use this step only after the approved production release passes its smoke checks. A submission tells search engines which public pages changed. It does not guarantee indexing.
+
+1. Check that the root key file on pubmaxxing.com matches the file under `public/`.
+2. Preview the changed pages with `npm run indexnow -- https://pubmaxxing.com/pint-index https://pubmaxxing.com/crawls`.
+3. With permission to submit, append `--send` to the same command.
+4. For a site-wide change, use `npm run indexnow -- --sitemap` to preview the production sitemap. Append `--send` only when all those pages changed.
+
+The script reads only the fixed sitemap URL and posts to the [IndexNow endpoint](https://www.indexnow.org/documentation). It does not follow redirects. HTTP 200 means receipt. HTTP 202 means that key verification is pending. On failure, check the key and the reported batch before resubmitting the remaining URLs.
+
 ### Gated API deploy
 
 A Vercel API deploy does not run the release checks itself. Migrations must apply before the deploy that needs them. Use this sequence:

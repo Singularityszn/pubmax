@@ -353,7 +353,7 @@ drinkIndexStatusFor,
 firstIdOf,
 crawlJourneysWanted,
 londonVenueSelection, isRecordlessMapSelection,
-ukBaseRestoreFailureNotice, ukBaseSelectionSuccessor,
+ukBaseRestoreFailureNotice, reviewedLondonOwnerFor, ukBaseSelectionSuccessor,
 mapSelectionFrame,
 mapPlaceContext,
 mapShellClassName,
@@ -3072,13 +3072,14 @@ function MapApplication({ model }: { model: LiveMapModel }) {
   const storyDrawerOpen = storyOpen && !planningOpen && !detailOpen;
 
   const ukBaseRestoreMissing = selectedDetailStatus === "missing";
+  const reviewedOwnerId = reviewedLondonOwnerFor(selectedVenueId, selectedBasePub, venueById);
   useEffect(() => {
     if (!selectedVenueId || !isUkBaseId(selectedVenueId)) return;
     const requestedVenueId = selectedVenueId;
     let cancelled = false;
     void loadVenueAliasMaps().then((maps) => {
       if (cancelled) return;
-      const successor = ukBaseSelectionSuccessor(maps, requestedVenueId);
+      const successor = ukBaseSelectionSuccessor(maps, requestedVenueId, reviewedOwnerId);
       if (!successor) {
         if (!ukBaseRestoreMissing) return;
         if (!maps.read) {
@@ -3093,9 +3094,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
       }
       if (successor.kind === "curated") {
         resolveMapSelection(requestedVenueId, successor.venueId);
-        setSelectedVenueId((current) =>
-          current === requestedVenueId ? successor.venueId : current,
-        );
+        setSelectedVenueId((id) => (id === requestedVenueId ? successor.venueId : id));
         return;
       }
       setRetiredSelectionName(successor.name);
@@ -3103,14 +3102,13 @@ function MapApplication({ model }: { model: LiveMapModel }) {
       rejectMapSelection(requestedVenueId);
       setSelectedVenueId((current) => (current === requestedVenueId ? "" : current));
     });
-    return () => {
-      cancelled = true;
-    };
+    return () => { cancelled = true; };
   }, [
        setSelectedVenueId,
     handleUkBaseRestoreFailed,
     rejectMapSelection,
     resolveMapSelection,
+    reviewedOwnerId,
     selectedVenueId,
     ukBaseRestoreMissing,
   ]);

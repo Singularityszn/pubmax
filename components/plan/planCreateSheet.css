@@ -13,9 +13,10 @@
 .planQuickAsk label { font-family: var(--font-display); font-weight: 700; }
 .planQuickAsk__row { display: flex; gap: var(--space-2); min-width: 0; }
 .planQuickAsk__row input { flex: 1; }
+:where(.planCreateOverlay, .planCreateSheet__columns) { --plan-create-cover-column: minmax(260px, 310px); }
 @media (min-width: 1024px) {
   .planPage--composer .planComposer.planOwnCrawl { max-width: 960px; }
-  .planCreateSheet__columns { grid-template-columns: minmax(260px, 310px) minmax(0, 1fr); grid-template-areas: "cover essentials" "cover save"; gap: var(--space-8); }
+  .planCreateSheet__columns { grid-template-columns: var(--plan-create-cover-column) minmax(0, 1fr); grid-template-areas: "cover essentials" "cover save"; gap: var(--space-8); }
   .planCreateSheet__left { align-self: start; }
   .planCreateSheet__columns > .planCreateSheet__save { grid-column: 2; grid-row: 2; }
 }
@@ -34,6 +35,10 @@
 @media (min-width: 1024px) {
   .planCreateOverlay .planComposer { padding-bottom: 0; }
   .planCreateOverlay { inset: var(--space-3) 0; width: min(960px, calc(100% - 48px)); margin: auto; border: 1px solid var(--sheet-material-border); border-radius: var(--radius-lg); box-shadow: var(--sheet-material-shadow); }
+  /* More sits outside the form, so the overlay repeats the sheet's columns to put it under Create. */
+  .planCreateOverlay { display: grid; grid-template-columns: var(--plan-create-cover-column) minmax(0, 1fr); column-gap: var(--space-8); align-content: start; }
+  .planCreateOverlay > * { grid-column: 1 / -1; }
+  .planCreateOverlay > .planMore { grid-column: 2; max-width: none; margin: var(--space-6) 0 0; }
 }
 
 .planPage--composer:has(> .siteNavBar) .planCreateOverlay {

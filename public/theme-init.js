@@ -224,6 +224,14 @@
     // named breakpoints.
     if (window.innerWidth <= 440 && window.innerHeight <= 960) {
       document.documentElement.dataset.mapGround = "on";
+      // Request just this theme's picture before the app scripts take the link.
+      var urls = document.currentScript?.dataset;
+      var streetUrl = document.documentElement.dataset.theme === "dark" ? urls?.streetsDark : urls?.streetsLight;
+      if (streetUrl && window.matchMedia("(orientation: portrait)").matches) {
+        var picture = new Image();
+        picture.fetchPriority = "high";
+        picture.src = streetUrl;
+      }
     }
   } catch {}
 })();

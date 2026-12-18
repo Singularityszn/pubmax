@@ -30,7 +30,7 @@ import { __resetMemorySavedPubs, memorySavedPubsStore } from "@/lib/savedPubsSto
 import { lookupUkBasePub, resetUkBaseIndexForTests } from "@/lib/ukBaseIndex";
 import { resetVenueAliasesForTests } from "@/lib/venueAliases";
 import { resolveStoredVenue } from "@/lib/venueIndex";
-import { ukBaseSelectionSuccessor } from "@/lib/pubMap";
+import { reviewedLondonOwnerFor, ukBaseSelectionSuccessor } from "@/lib/pubMap";
 import { loadVenueAliasMaps } from "@/lib/venueAliasMap";
 import { resolveWritableVenueId } from "@/lib/venueWriteTarget.server";
 import {
@@ -609,6 +609,47 @@ describe("a shared /map?sel= link to a dropped base id", () => {
     expect(ukBaseSelectionSuccessor(maps, THE_BELL.old)).toBeNull();
     expect(ukBaseSelectionSuccessor(maps, THE_BELL.current)).toBeNull();
     expect(ukBaseSelectionSuccessor(maps, THE_SPORTSMAN.curated)).toBeNull();
+  });
+
+  it("opens a reviewed London owner only for its exact base pub once both have loaded", async () => {
+    vi.stubGlobal(
+      "fetch",
+      async (url: string) =>
+        new Response(readFileSync(path.join(process.cwd(), "public", url), "utf8"), { status: 200 }),
+    );
+    const maps = await loadVenueAliasMaps();
+    const base = "venue-uk-n30793153";
+    const owner = "venue-1g1ttqf";
+    const calf = { id: "venue-uk-n248921525", curatedVenueId: "venue-1ye2id6" };
+    const pub = { id: base, curatedVenueId: owner };
+    const loaded = new Set([owner, calf.curatedVenueId]);
+
+    expect(reviewedLondonOwnerFor(base, pub, loaded)).toBe(owner);
+    expect(reviewedLondonOwnerFor(calf.id, calf, loaded)).toBe(calf.curatedVenueId);
+    expect(ukBaseSelectionSuccessor(maps, base, owner)).toEqual({ kind: "curated", venueId: owner });
+
+    expect(reviewedLondonOwnerFor(base, null, loaded)).toBe("");
+    expect(reviewedLondonOwnerFor(base, pub, new Set<string>())).toBe("");
+    expect(reviewedLondonOwnerFor(calf.id, pub, loaded)).toBe("");
+    expect(reviewedLondonOwnerFor(base, { id: base, curatedVenueId: calf.curatedVenueId }, loaded)).toBe("");
+    expect(reviewedLondonOwnerFor(base, { ...pub, listedPint: [650, "2026-12-01"] }, loaded)).toBe("");
+    expect(
+      reviewedLondonOwnerFor("venue-uk-n1", { id: "venue-uk-n1", curatedVenueId: owner }, loaded),
+    ).toBe("");
+
+    expect(ukBaseSelectionSuccessor(maps, base)).toBeNull();
+    expect(ukBaseSelectionSuccessor(maps, base, calf.curatedVenueId)).toBeNull();
+    expect(ukBaseSelectionSuccessor(maps, calf.id, owner)).toBeNull();
+    expect(ukBaseSelectionSuccessor({ ...maps, read: false }, base, owner)).toBeNull();
+    expect(ukBaseSelectionSuccessor(maps, THE_SPORTSMAN.base, owner)).toEqual({
+      kind: "curated",
+      venueId: THE_SPORTSMAN.curated,
+    });
+    expect(ukBaseSelectionSuccessor(maps, CROSS_KEYS, owner)).toEqual({
+      kind: "retired",
+      name: "Cross Keys",
+    });
+    expect(ukBaseSelectionSuccessor(maps, THE_BELL.old, owner)).toBeNull();
   });
 
   it("says when the aliases could not be read, so empty maps are never taken as no successor", async () => {

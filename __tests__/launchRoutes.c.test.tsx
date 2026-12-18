@@ -162,7 +162,7 @@ describe("launch routes (group c) carry one primary action", () => {
       await BoroughPage({ params: Promise.resolve({ slug: "richmond-upon-thames" }) }),
     );
     const introduction = html.split('class="screenPrimary"')[0];
-    expect(introduction).toMatch(/<a[^>]*href="\/map\?sel=venue-[^"]+"[^>]*>[^<]*£[0-9.]+[^<]* at [^<]+<\/a>/);
+    expect(introduction).toMatch(/is <strong>£[0-9.]+<\/strong> at <a[^>]*href="\/map\?sel=venue-[^"]+"[^>]*>[^<]+<\/a>/);
   });
 
   it("/borough/[slug] carries one primary action (camden)", async () => {
@@ -173,7 +173,7 @@ describe("launch routes (group c) carry one primary action", () => {
     expect(rendered).toMatch(
       /class="screenPrimary" data-primary-action=""><a[^>]*href="\/map\?q=Camden"[^>]*>Open the map here<\/a>/,
     );
-    expect(rendered).toMatch(/<h1[^>]*>Pubs in Camden\.<\/h1>/);
+    expect(rendered).toMatch(/<h1[^>]*>Cheapest pints in Camden<\/h1>/);
     // The head's two doors are the only actions above the list: the old
     // "Start a crawl from cheapest pubs" link was a third (taste plan,
     // 18 Oct 2026), and the pubs follow the head as one row list.
@@ -269,9 +269,8 @@ describe("launch routes (group c) carry one primary action", () => {
     expect(rendered).toMatch(
       /class="screenPrimary" data-primary-action=""><a[^>]*href="\/map"[^>]*>Open the map<\/a>/,
     );
-    // The checked-in snapshot has no rows yet, so there is no CSV door to offer.
-    // `__tests__/pintIndexDownloadDoor.test.tsx` holds the populated side.
-    expect(rendered).not.toContain("Download the CSV");
+    expect(rendered).toContain("Download the CSV");
+    expect(rendered).toContain("Borough league table");
   });
 
   it("/pint-index/[month] carries one primary action (2026-06)", async () => {

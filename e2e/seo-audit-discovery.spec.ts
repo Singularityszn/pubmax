@@ -55,8 +55,8 @@ test.describe("completed public discovery documents without JavaScript", () => {
     expect(response.headers().location).toBe("/");
   });
 
-  test("an unknown venue or city answers 404 in the status line, not only in its words", async ({ request }) => {
-    for (const path of ["/ledger/venue-nope", "/bar-tab/venue-nope", "/board/venue-nope", "/pubs/venue-nope", "/map/atlantis"]) {
+  test("an unknown venue, city or Pint Index edition answers 404 in the status line, not only in its words", async ({ request }) => {
+    for (const path of ["/ledger/venue-nope", "/bar-tab/venue-nope", "/board/venue-nope", "/pubs/venue-nope", "/map/atlantis", "/pint-index/2099-12", "/pint-index/garbage"]) {
       expect((await request.get(path, { maxRedirects: 0 })).status(), path).toBe(404);
     }
     expect((await request.get("/map/manchester", { maxRedirects: 0 })).status()).toBe(200);
@@ -161,10 +161,12 @@ test.describe("completed public discovery documents without JavaScript", () => {
     const sitemap = await (await request.get("/sitemap.xml")).text();
 
     expect((await page.goto("/area/victoria"))?.status()).toBe(200);
-    await expect(page).toHaveTitle("Cheapest pints in Victoria | PUBMAXX");
+    await expect(page).toHaveTitle(/^Cheapest pints in Victoria - prices checked [A-Z][a-z]{2} \d{4} \| PUBMAXX$/);
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://pubmaxxing.com/area/victoria");
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /^index, follow/);
-    await expect(page.locator(".drinkBrandDirectory__from")).toHaveText("From £4.39 for Bud Light at The Willow Walk");
+    await expect(page.locator(".drinkBrandDirectory__from")).toHaveText(
+      /^The cheapest listed pint in Victoria is £4\.39 at The Willow Walk \(Bud Light, checked \d{1,2} [A-Z][a-z]+ \d{4}\)\.$/,
+    );
     await expect(page.getByRole("link", { name: "Open Victoria on the map" })).toHaveAttribute("href", "/map?area=victoria");
     expect(sitemap).toContain("<loc>https://pubmaxxing.com/area/victoria</loc>");
 
@@ -190,16 +192,17 @@ test.describe("completed public discovery documents without JavaScript", () => {
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://pubmaxxing.com/crawls");
   });
 
-  test("Pint Index serves its empty public state without the retired June edition", async ({ page }) => {
+  test("Pint Index is indexable and publishes the borough league without the retired June edition", async ({ page }) => {
     const response = await page.goto("/pint-index");
     expect(response?.status()).toBe(200);
     await expect(page).toHaveTitle("London pint prices by borough and fare zone | PUBMAXX");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("London pint prices by borough and fare zone");
     await expect(page.getByRole("heading", { name: "By fare zone", exact: true })).toBeVisible();
-    await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex, follow");
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "index, follow");
     await expect(page.locator('link[rel="canonical"]')).toHaveCount(1);
     await expect(page.locator('a[href="/pint-index/2026-06"]')).toHaveCount(0);
-    await expect(page.locator('a[href="/pint-index/data.csv"]')).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: "Borough league table" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Download the CSV" })).toHaveAttribute("href", "/pint-index/data.csv");
   });
 
   test("Tonight renders curated Vibes for visitors and stays out of search", async ({ page, request }) => {

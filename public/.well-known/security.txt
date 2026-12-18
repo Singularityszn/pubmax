@@ -1,0 +1,5 @@
+# Security contact for pubmaxxing.com. Report a vulnerability here.
+Contact: mailto:karan@pubmaxxing.com
+Expires: 2027-12-16T00:00:00.000Z
+Preferred-Languages: en
+Canonical: https://pubmaxxing.com/.well-known/security.txt

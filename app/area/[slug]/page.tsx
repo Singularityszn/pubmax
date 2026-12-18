@@ -1,13 +1,15 @@
+import GuidePubClicks from "@/app/borough/GuidePubClicks";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 
-import AreaPintAnswer, { areaPintDescription } from "@/components/drinks/AreaPintAnswer";
+import AreaPintAnswer, { areaPintDescription, areaPintFaq } from "@/components/drinks/AreaPintAnswer";
+import { checkedTitle } from "@/lib/answerFirst";
 import PricedLandingRows from "@/components/drinks/PricedLandingRows";
 import SiteNav from "@/components/nav/SiteNav";
 import Screen from "@/components/ui/screen";
 import JsonLd from "@/components/seo/JsonLd";
-import { areaLandingRoute } from "@/lib/areaLanding";
+import { areaCanonicalRoute, areaLandingRoute } from "@/lib/areaLanding";
 import { areaLandingJsonLd, loadAreaLanding, loadAreaLandings } from "@/lib/areaLanding.server";
 import { loadDrinkBrandAreaLandings } from "@/lib/drinkBrandAreaLanding.server";
 import { mapAreaHref } from "@/lib/mapAreaArrival";
@@ -62,9 +64,9 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const landing = await loadAreaLanding(slug);
   if (!landing) return { title: "Area", robots: { index: false, follow: false } };
 
-  const title = `Cheapest pints in ${landing.areaName}`;
+  const title = checkedTitle(`Cheapest pints in ${landing.areaName}`, landing.rows.map((row) => row.observedAt));
   const description = areaPintDescription(landing);
-  const canonical = areaLandingRoute(landing.areaSlug);
+  const canonical = areaCanonicalRoute(landing);
   return {
     title,
     description,
@@ -94,8 +96,9 @@ export default async function AreaPage({ params }: PageProps) {
   );
 
   return (
-    <main id="main" className="drinkBrandAreaLanding areaLanding listingShell">
-      <JsonLd data={areaLandingJsonLd(landing)} />
+    <main id="main" className="drinkBrandAreaLanding areaLanding listingShell" data-pub-guide="">
+      <GuidePubClicks />
+      <JsonLd data={areaLandingJsonLd(landing, areaPintFaq(landing))} />
       <SiteNav />
       <Screen
         kicker={<><Link prefetch={false} href="/map">London map</Link> · {landing.areaName}</>}

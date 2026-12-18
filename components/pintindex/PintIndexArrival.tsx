@@ -54,8 +54,8 @@ export default function PintIndexArrival({ areas, surface }: PintIndexArrivalPro
     <section className="pintArrival" aria-labelledby="pintArrivalHeading">
       <h2 id="pintArrivalHeading" className="pintArrivalTitle">Right, what about your patch?</h2>
       <p className="pintArrivalDek">
-        London&rsquo;s figures are one thing. What you pay on your own road is
-        another. Pick an area and the map opens on a listed pint from the area. No sign-up, and we won&rsquo;t ask where you are.
+        Pick an area to open a pub on the map. These prices match the map.
+        The borough league includes more listings, so you may see a cheaper pint there.
       </p>
       <ul className="rowList pintArrivalAreas" aria-label="Open an area on the map">
         {areas.map((area) => (
@@ -77,7 +77,7 @@ export default function PintIndexArrival({ areas, surface }: PintIndexArrivalPro
                 {area.name}
               </a>
               <span className="rowListMeta">
-                Cheapest of {area.pricedCount} eligible priced pubs
+                Lowest of {area.pricedCount} map prices
               </span>
             </span>
             <span className="rowListTrailing">

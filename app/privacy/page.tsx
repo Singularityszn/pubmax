@@ -94,6 +94,22 @@ export default function PrivacyPage() {
           website you visit does.
         </p>
 
+        <h3 id="ai-assistants" className="legalH3">If you use Claude or ChatGPT</h3>
+        <p className="legalBody">
+          Your assistant sends the request text and tool arguments it chooses to
+          our MCP server at <code>/api/mcp</code>. These can include a pub, a
+          budget, a postcode or coordinates. We return public pub information,
+          prices and route estimates. The tools have no access to private profiles
+          or saved plans. They don&rsquo;t create an account or save your chat or plan.
+        </p>
+        <p className="legalBody">
+          We use a salted hash of the caller&rsquo;s IP address to limit requests.
+          The MCP counter expires after one minute. The planner has separate limits.
+          The rate-limit records below explain when we delete expired counters.
+          Vercel keeps short-lived request logs, including IP addresses. Your
+          assistant provider has its own rules for keeping chats.
+        </p>
+
         <h3 className="legalH3">If you ask for a new area</h3>
         <p className="legalBody">
           We store the area name you send. You can add an email address if you

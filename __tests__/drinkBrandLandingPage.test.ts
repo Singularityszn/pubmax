@@ -89,7 +89,7 @@ describe("governed drink brand landing page", () => {
     const html = renderToStaticMarkup(page);
 
     expect(html).toContain("Cheapest Guinness pints in London");
-    expect(html).toContain("From £3.09");
+    expect(html).toContain("The cheapest listed Guinness pint in London is <strong>£3.09</strong> at ");
     // ?brand= alone: decodeDrinkLens already fills the category from the brand,
     // and PubMap excludes beer from the selected lens, so ?drink=beer would
     // not select a lens. The log destination names the venue the composer opens
@@ -203,7 +203,7 @@ describe("governed drink brand landing page", () => {
       }),
     );
 
-    expect(html).toContain("From £3.09");
+    expect(html).toContain("<strong>£3.09</strong>");
     expect(html).not.toMatch(
       /class="[^"]*\bdrinkBrandDirectory__fromPublisher\b[^"]*"/,
     );
@@ -373,19 +373,16 @@ describe("governed drink brand landing page", () => {
     await expect(
       generateMetadata({ params: Promise.resolve({ slug: "guinness" }) }),
     ).resolves.toMatchObject({
-      title: "Cheapest Guinness pints in London",
-      description:
-        "275 London pubs with listed Guinness pints from £3.09.",
+      title: expect.stringMatching(/^Cheapest Guinness pints in London - prices checked [A-Z][a-z]{2} \d{4}$/),
+      description: expect.stringMatching(/^The cheapest listed Guinness pint in London is £3\.09 at .+ \(checked \d{1,2} [A-Z][a-z]+ \d{4}\)\. 275 London pubs list a Guinness pint\.$/),
       alternates: { canonical: "/drink/guinness" },
       openGraph: {
         type: "website",
         url: "/drink/guinness",
-        description:
-          "275 London pubs with listed Guinness pints from £3.09.",
+        description: expect.stringMatching(/^The cheapest listed Guinness pint in London is £3\.09 at .+ \(checked \d{1,2} [A-Z][a-z]+ \d{4}\)\. 275 London pubs list a Guinness pint\.$/),
       },
       twitter: {
-        description:
-          "275 London pubs with listed Guinness pints from £3.09.",
+        description: expect.stringMatching(/^The cheapest listed Guinness pint in London is £3\.09 at .+ \(checked \d{1,2} [A-Z][a-z]+ \d{4}\)\. 275 London pubs list a Guinness pint\.$/),
       },
     });
 

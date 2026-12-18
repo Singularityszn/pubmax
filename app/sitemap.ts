@@ -3,22 +3,25 @@ import type { MetadataRoute } from "next";
 
 import { loadRegionalPubPints } from "@/lib/regionalPubPints.server";
 import { listEnabledCities } from "@/lib/cities";
-import { listBoroughs } from "@/lib/boroughs";
-import { stations, stationSlug } from "@/lib/stationPages";
+import { canonicalBorough, listBoroughs, slugifyBorough } from "@/lib/boroughs";
+import { nearbyStationPubs, stations, stationSlug } from "@/lib/stationPages";
+import { newestReadDate, venueReadTime } from "@/lib/sitemapLastModified";
 import { landmarks } from "@/lib/landmarks";
 import { loadHistoricPubs } from "@/lib/historic";
 import { loadPintPriceLandingVenuesOrThrow } from "@/lib/pintPriceLandingDataset.server";
-import { pintIndexMeetsAdmissionFloor } from "@/lib/pintIndexArchive";
 import { loadPintIndexArchive, loadPublicPintIndexSnapshotOrThrow } from "@/lib/pintIndexSnapshot.server";
 import { loadDrinkBrandLandings } from "@/lib/drinkBrandLanding.server";
 import { NAMED_ROUTES, namedRoutePath } from "@/lib/namedRoutes";
-import { areaLandingRoute, listAreaLandings } from "@/lib/areaLanding";
+import { areaCanonicalRoute, areaLandingRoute, listAreaLandings } from "@/lib/areaLanding";
 import { readSpoonsValue } from "@/lib/spoonsValue.server";
 import { pricePulseLastModified, publishedEditions } from "@/lib/pricePulse";
 import { PRICE_PULSE_EDITION_FILES } from "@/lib/pricePulseEditions";
 import { EXPLAINER_REVIEWED_ON } from "@/lib/pricePulseExplainer";
 import { PUBLIC_UPDATES } from "@/lib/publicUpdates";
 import priceHistory from "@/public/data/price_history/london.json";
+import { drinkBrandPlaceRoute, listDrinkBrandPlaceLandings } from "@/lib/drinkBrandPlaceLanding";
+import { cityDrinkLandingRoute, cityLandingRoute } from "@/lib/cityPintLanding";
+import { loadCityPages } from "@/lib/cityPintLanding.server";
 import {
   drinkBrandAreaLandingRoute,
   loadDrinkBrandAreaLandings,
@@ -51,8 +54,9 @@ import {
 //     and user Crawl Stories (/crawls/[slug]) are draft-gated UGC. So no
 //     per-crawl sitemap URL exists to include (the /crawls index is listed).
 //
-// lastModified: legacy map/borough and historic pages retain their underlying
-// artifact mtimes. The citable Pint Index uses its validated snapshot's
+// lastModified: price pages carry the newest price read they print, so a
+// crawler sees the day the prices last moved, not the build. Historic pages
+// retain their artifact mtime. The citable Pint Index uses its validated snapshot's
 // generatedAt; that value describes publication, never when a price was seen.
 // Legal pages share editorial dates from lib/legalRevisionDates.ts. Omit an
 // unknown revision date rather than substituting the build clock.
@@ -91,7 +95,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const [
     venues,
     historicPubs,
-    pricesModified,
     historicModified,
     pintIndexSnapshot,
     pintIndexEditions,
@@ -99,10 +102,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     drinkBrandAreaLandings,
     spoonsValueRead,
     regions,
+    cityPages,
   ] = await Promise.all([
     loadPintPriceLandingVenuesOrThrow(),
     loadHistoricPubs(),
-    dataFileModified("pint_prices_app_dataset.json"),
     dataFileModified("historic_pubs.json"),
     loadPublicPintIndexSnapshotOrThrow(),
     loadPintIndexArchive(),
@@ -110,23 +113,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     loadDrinkBrandAreaLandings(),
     readSpoonsValue(),
     loadRegionalPubPints(),
+    loadCityPages(),
   ]);
   const spoonsValueModified = spoonsValueRead.pack
     ? new Date(spoonsValueRead.pack.provenance.retrievedAt)
     : undefined;
   const pintIndexPublished = new Date(pintIndexSnapshot.generatedAt);
-  // Captain decision D10: the live Index is not ADVERTISED until a month carries
-  // the admission floor in at least one borough. lib/pintIndexArchive.ts owns that rule
-  // and the figure behind it.
-  //
-  // WHAT IS HELD IS THIS ROW AND INDEXING, never the route and never the links
-  // to it. /pint-index still answers 200 with its honest empty, and the borough,
-  // About and method pages still link there, because a reader who follows one
-  // gets a truthful page. A crawler that arrives through those links is turned
-  // away by the hub's own robots directive (app/pint-index/page.tsx), which
-  // reads this same rule: dropping a sitemap row deindexes nothing on its own.
-  // The dated editions below are real citations, frozen, and are never held.
-  const pintIndexPromoted = pintIndexMeetsAdmissionFloor(pintIndexSnapshot);
 
   // loadHistoricPubs() swallows read errors to [] (shared lib contract), and the
   // historic index is never empty in practice (346 cited pubs), so an empty read
@@ -141,6 +133,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }
 
   const entries: MetadataRoute.Sitemap = [];
+  const readTimes = new Map(venues.map((venue) => [venue.id, venueReadTime(venue)]));
+  const pricesModified = newestReadDate(readTimes.values());
+  const boroughReads = new Map<string, (number | null)[]>();
+  for (const venue of venues) {
+    const name = canonicalBorough(venue);
+    if (!name) continue;
+    const slug = slugifyBorough(name);
+    boroughReads.set(slug, [...(boroughReads.get(slug) ?? []), readTimes.get(venue.id) ?? null]);
+  }
 
   // Static hubs.
   const staticRoutes: {
@@ -153,14 +154,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { path: "/map", priority: 0.9, changeFrequency: "weekly", lastModified: pricesModified },
     { path: "/borough", priority: 0.8, changeFrequency: "weekly", lastModified: pricesModified },
     { path: "/stations", priority: 0.8, changeFrequency: "weekly", lastModified: pricesModified },
-    ...(pintIndexPromoted
-      ? [{
-          path: "/pint-index",
-          priority: 0.8,
-          changeFrequency: "monthly" as const,
-          lastModified: pintIndexPublished,
-        }]
-      : []),
+    { path: "/pint-index", priority: 0.8, changeFrequency: "monthly", lastModified: pintIndexPublished },
     { path: "/historic", priority: 0.8, changeFrequency: "weekly", lastModified: historicModified },
     // Pub of the week turns each Monday through the same cited history list.
     { path: "/guides", priority: 0.6, changeFrequency: "weekly", lastModified: historicModified },
@@ -232,7 +226,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   ];
   for (const r of staticRoutes) {
     entries.push({
-      url: `${SITE_URL}${r.path}`,
+      // The home page's canonical has no trailing slash, so its sitemap row has none.
+      url: r.path === "/" ? SITE_URL : `${SITE_URL}${r.path}`,
       lastModified: r.lastModified,
       changeFrequency: r.changeFrequency,
       priority: r.priority,
@@ -240,11 +235,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }
 
   // City maps: /map is London; every other enabled city is /map/{id}.
+  if (!regions) throw new Error("sitemap: regional pub data unavailable, refusing to publish a partial sitemap");
+  const cityReads = new Map(regions.map(({ city, pubs }) => [city, newestReadDate(pubs.map(({ observedOn }) => observedOn))]));
   for (const city of listEnabledCities()) {
     if (city.id === "london") continue; // already covered by /map
     entries.push({
       url: `${SITE_URL}/map/${city.id}`,
-      lastModified: pricesModified,
+      lastModified: cityReads.get(city.id),
       changeFrequency: "weekly",
       priority: 0.7,
     });
@@ -254,14 +251,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   for (const borough of listBoroughs(venues)) {
     entries.push({
       url: `${SITE_URL}/borough/${borough.slug}`,
-      lastModified: pricesModified,
+      lastModified: newestReadDate(boroughReads.get(borough.slug) ?? []),
       changeFrequency: "weekly",
       priority: 0.7,
     });
   }
 
   for (const station of stations) {
-    entries.push({ url: `${SITE_URL}/stations/${stationSlug(station.name)}`, lastModified: pricesModified, changeFrequency: "weekly", priority: 0.7 });
+    const lastModified = newestReadDate(nearbyStationPubs(station, venues).map(({ venue }) => readTimes.get(venue.id)));
+    entries.push({ url: `${SITE_URL}/stations/${stationSlug(station.name)}`, lastModified, changeFrequency: "weekly", priority: 0.7 });
   }
 
   // Governed drink brand pages. Eligibility and route order come from the same
@@ -270,7 +268,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   for (const landing of drinkBrandLandings) {
     entries.push({
       url: `${SITE_URL}/drink/${encodeURIComponent(landing.slug)}`,
-      lastModified: pricesModified,
+      lastModified: newestReadDate(landing.rows.map(({ observedAt }) => observedAt)),
       changeFrequency: "weekly",
       priority: 0.75,
     });
@@ -280,9 +278,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // pubs (lib/areaLanding.ts, captain 30 Oct 2026). Same dataset read as the
   // rows above, so the route and this list cannot disagree.
   for (const landing of listAreaLandings(venues)) {
+    // An area that points its ranking at a borough page is not advertised itself.
+    if (areaCanonicalRoute(landing) !== areaLandingRoute(landing.areaSlug)) continue;
     entries.push({
       url: `${SITE_URL}${areaLandingRoute(landing.areaSlug)}`,
-      lastModified: pricesModified,
+      lastModified: newestReadDate(landing.rows.map(({ observedAt }) => observedAt)),
       changeFrequency: "weekly",
       priority: 0.7,
     });
@@ -292,10 +292,38 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   for (const landing of drinkBrandAreaLandings) {
     entries.push({
       url: `${SITE_URL}${drinkBrandAreaLandingRoute(landing)}`,
-      lastModified: pricesModified,
+      lastModified: newestReadDate(landing.rows.map(({ observedAt }) => observedAt)),
       changeFrequency: "weekly",
       priority: 0.75,
     });
+  }
+
+  // One beer in one borough, or near one station, above the place floor. The
+  // same builder the routes prerender from, so the lists cannot disagree.
+  for (const landing of [...listDrinkBrandPlaceLandings("borough", venues), ...listDrinkBrandPlaceLandings("station", venues)]) {
+    entries.push({
+      url: `${SITE_URL}${drinkBrandPlaceRoute(landing)}`,
+      lastModified: newestReadDate(landing.rows.map(({ observedAt }) => observedAt)),
+      changeFrequency: "weekly",
+      priority: 0.6,
+    });
+  }
+
+  // UK city pages and their beer pages, from the loader the routes prerender
+  // from, each dated by its newest listed price.
+  for (const { city, drinks } of cityPages.values()) {
+    const pages = [
+      { path: cityLandingRoute(city.citySlug), newestAt: city.newestAt, priority: 0.7 },
+      ...drinks.map((drink) => ({ path: cityDrinkLandingRoute(drink), newestAt: drink.newestAt, priority: 0.6 })),
+    ];
+    for (const page of pages) {
+      entries.push({
+        url: `${SITE_URL}${page.path}`,
+        lastModified: page.newestAt ? new Date(page.newestAt) : undefined,
+        changeFrequency: "weekly",
+        priority: page.priority,
+      });
+    }
   }
 
   // Dated Pint Index editions. Frozen by contract, so they never change again
@@ -342,13 +370,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   for (const venue of venues) {
     entries.push({
       url: `${SITE_URL}/pubs/${encodeURIComponent(venue.id)}`,
-      lastModified: pricesModified,
+      lastModified: newestReadDate([readTimes.get(venue.id)]),
       changeFrequency: "weekly",
       priority: 0.5,
     });
   }
 
-  if (!regions) throw new Error("sitemap: regional pub data unavailable, refusing to publish a partial sitemap");
   for (const { pubs } of regions) {
     for (const { id, observedOn } of pubs) {
       entries.push({
