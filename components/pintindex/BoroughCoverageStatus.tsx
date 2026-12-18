@@ -30,10 +30,10 @@ export default function BoroughCoverageStatus({
   return (
     <section className="boroughCoverage" aria-labelledby="boroughCoverageHeading">
       <h2 id="boroughCoverageHeading" className="boroughCoverageTitle">
-        Borough coverage
+        Community price checks
       </h2>
       <p className="boroughCoverageDek">
-        See pint price coverage across London boroughs.
+        These targets count pint prices that drinkers confirmed together.
       </p>
       {summary.kind === "shared" ? (
         <>
