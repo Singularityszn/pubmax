@@ -39,6 +39,7 @@ export default function VenuePriceSignInGate({
             bring you back to {venueName}.
           </p>
           <SignInButton
+            onSignInStart={() => trackEvent("pub_price_sign_in_started")}
             next={typeof window === "undefined" ? "/map" : priceContributionSignInReturnTo(window.location.href, venueId) ?? "/map"}
           />
         </>

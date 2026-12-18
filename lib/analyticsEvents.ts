@@ -224,7 +224,14 @@ export const ANALYTICS_EVENTS = {
   // the corroboration rate is a ratio and mission_submitted gives it a
   // denominator of missions rather than of submissions.
   price_submit_outcome: ["category", "outcome", "source"],
+  pub_price_sign_in_started: [],
+  pub_price_selected: [],
+  pub_price_attempted: [],
   pint_drop_price_opened: [],
+  pint_drop_price_selected: [],
+  pint_drop_price_sign_in_clicked: [],
+  pint_drop_price_restored: [],
+  pint_drop_price_attempted: [],
   // A successful full Pint Drop that includes a stored price. Note-only
   // Moments use night_moment_saved and do not enter the price contribution count.
   pint_drop_price_submitted: [],
@@ -871,11 +878,7 @@ function isAllowedSoftDrinksWaterProp(
   return typeof value === "string" && /^soft-drink-[a-z0-9-]+$/.test(value);
 }
 
-function isAllowedPriceFunnelProp(
-  name: AnalyticsEventName,
-  key: string,
-  value: string | number | boolean,
-): boolean {
+function isAllowedPriceFunnelProp(name: AnalyticsEventName, key: string, value: string | number | boolean): boolean {
   if (!name.startsWith("price_submit")) return true;
   if (name === "price_submit_opened" && key === "step") return includesValue(PRICE_ENTRY_STEPS, value);
   if (name === "price_submit_opened" && key === "source") return value === "pub";
@@ -902,11 +905,7 @@ function isAllowedVenueSheetProp(
   return includesValue(VENUE_SHEET_LAYERS, value);
 }
 
-function isAllowedMissionProp(
-  name: AnalyticsEventName,
-  key: string,
-  value: string | number | boolean,
-): boolean {
+function isAllowedMissionProp(name: AnalyticsEventName, key: string, value: string | number | boolean): boolean {
   if (!name.startsWith("mission_")) return true;
   if (key === "surface") return includesValue(MISSION_SURFACES, value);
   if (key === "reason") return includesValue(MISSION_REASONS, value);
@@ -915,11 +914,7 @@ function isAllowedMissionProp(
   return true;
 }
 
-function isAllowedContributionGateProp(
-  name: AnalyticsEventName,
-  key: string,
-  value: string | number | boolean,
-): boolean {
+function isAllowedContributionGateProp(name: AnalyticsEventName, key: string, value: string | number | boolean): boolean {
   if (name !== "contribution_gate" || key !== "step") return true;
   return includesValue(CONTRIBUTION_GATE_STEPS, value);
 }

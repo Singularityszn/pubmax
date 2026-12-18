@@ -44,6 +44,13 @@ Authoritative registry and sanitization: `lib/analyticsEvents.ts`. This file is 
 | `price_submit_failed` | `category`, `reason`, `source` (`pub`, `food_place`) |
 | `price_submit_outcome` | `category`, `outcome`, `source` (`pub`, `food_place`) |
 | `pint_drop_price_opened` | _(none)_ |
+| `pub_price_selected` | _(none)_ |
+| `pub_price_sign_in_started` | _(none)_ |
+| `pub_price_attempted` | _(none)_ |
+| `pint_drop_price_selected` | _(none)_ |
+| `pint_drop_price_sign_in_clicked` | _(none)_ |
+| `pint_drop_price_restored` | _(none)_ |
+| `pint_drop_price_attempted` | _(none)_ |
 | `pint_drop_price_submitted` | _(none)_ |
 
 ## Pub and Pal

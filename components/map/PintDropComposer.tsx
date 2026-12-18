@@ -19,7 +19,8 @@ import {
   resolveDestination,
   type SpillDestination,
 } from "@/lib/spillPreview";
-import { isPricedWrite } from "@/lib/pintDropReceipt";
+import { trackEvent } from "@/lib/analytics";
+import { hasPositivePrice, isPricedWrite } from "@/lib/pintDropReceipt";
 import { markPubmaxTiming } from "@/lib/performanceMarks";
 import type { LastPintDecision } from "@/lib/tfl";
 import type { PintDropsState } from "@/components/map/usePintDrops";
@@ -364,10 +365,13 @@ function AccountPintDropComposer({
           <Link
             href={`/login?mode=signin&from=${encodeURIComponent(`${signedOutReturnDoor}&${PINT_DROP_SIGN_IN_RETURN_PARAM}=${handoffToken}`)}`}
             className="spillSubmitLink"
-            onClick={() => writePintDropSignInHandoff(safeLocalStorage(), venueId, pintDropDraftForPersistence({
-              rating: draftRating,
-              form: dropForm, visibility, vibeTags, updatedAt: new Date().toISOString(),
-            }, transientVoiceNoteBaseline), handoffToken)}
+            onClick={() => {
+              writePintDropSignInHandoff(safeLocalStorage(), venueId, pintDropDraftForPersistence({
+                rating: draftRating,
+                form: dropForm, visibility, vibeTags, updatedAt: new Date().toISOString(),
+              }, transientVoiceNoteBaseline), handoffToken);
+              if (hasPositivePrice(dropForm.price)) trackEvent("pint_drop_price_sign_in_clicked");
+            }}
           >
             Sign in to post
           </Link>
