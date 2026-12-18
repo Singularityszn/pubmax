@@ -1,11 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useState } from "react";
 
-import {
-  hasEarlyMapRevealed,
-  subscribeEarlyMapRevealed,
-} from "@/lib/earlyMapState";
 import { MAP_PIN_REVEAL_EVENT } from "@/lib/mapPinRevealEvent";
 
 /**
@@ -17,30 +13,17 @@ import { MAP_PIN_REVEAL_EVENT } from "@/lib/mapPinRevealEvent";
  */
 export function useMapPinsRevealed(): {
   pinsRevealed: boolean;
-  earlyRevealed: boolean;
   resetPinReveal: () => void;
 } {
-  const earlyStoreRevealed = useSyncExternalStore(
-    subscribeEarlyMapRevealed,
-    hasEarlyMapRevealed,
-    () => false,
-  );
-  const [resetEarly, setResetEarly] = useState(false);
-  const [pinsRevealedState, setPinsRevealedState] = useState(false);
-
-  const earlyRevealed = earlyStoreRevealed && !resetEarly;
-  const pinsRevealed = pinsRevealedState || earlyRevealed;
+  const [pinsRevealed, setPinsRevealed] = useState(false);
 
   useEffect(() => {
-    const onReveal = () => setPinsRevealedState(true);
+    const onReveal = () => setPinsRevealed(true);
     window.addEventListener(MAP_PIN_REVEAL_EVENT, onReveal);
     return () => window.removeEventListener(MAP_PIN_REVEAL_EVENT, onReveal);
   }, []);
 
-  const resetPinReveal = useCallback(() => {
-    setPinsRevealedState(false);
-    setResetEarly(true);
-  }, []);
+  const resetPinReveal = useCallback(() => setPinsRevealed(false), []);
 
-  return { pinsRevealed, earlyRevealed, resetPinReveal };
+  return { pinsRevealed, resetPinReveal };
 }

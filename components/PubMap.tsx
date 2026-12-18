@@ -1359,7 +1359,7 @@ export default function PubMap({
   const sunChaserOn = useSunChaserEnabled();
   // Pin-reveal is the loading shell's exit: it fires when painted pubs are
   // tappable, not merely when the basemap or slim rows exist.
-  const { pinsRevealed, earlyRevealed, resetPinReveal } = useMapPinsRevealed();
+  const { pinsRevealed, resetPinReveal } = useMapPinsRevealed();
   // A recovery toast on the canvas owns the surface: the map keeps search plus
   // ONE toast, so the arrival card stands down while a failure is on screen.
   const [mapSoftRetryActive, setMapSoftRetryActive] = useState(false);
@@ -2192,7 +2192,6 @@ export default function PubMap({
   const mapLoadingStage = useMemo(
     () => ({
       pinsRevealed,
-      earlyRevealed,
       canvasReady: mapCanvasReady,
       slimLoaded: loaded,
       slimPinCount: slimPins.length,
@@ -2200,7 +2199,7 @@ export default function PubMap({
       // basemap reveal alone.
       pubsDeferredUntilZoom: ukNationalBrowse,
     }),
-    [pinsRevealed, earlyRevealed, mapCanvasReady, loaded, slimPins.length, ukNationalBrowse],
+    [pinsRevealed, mapCanvasReady, loaded, slimPins.length, ukNationalBrowse],
   );
   const mapLoadingProgress = mapLoadingProgressPercent(mapLoadingStage);
   const mapCanvasAvailabilityState = mapCanvasAvailability({

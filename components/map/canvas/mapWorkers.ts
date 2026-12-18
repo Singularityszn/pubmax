@@ -6,14 +6,6 @@ import { MAPLIBRE_WORKER_URL } from "@/lib/maplibreWorkerAssets";
 // Next's asset URL transform does not emit beside the worker. The copy step
 // `npm run dev` and `npm run build` start with preserves that pair under one same-origin public path.
 maplibregl.setWorkerUrl(MAPLIBRE_WORKER_URL);
-if (
-  typeof window !== "undefined" &&
-  typeof window.matchMedia === "function" &&
-  window.matchMedia("(max-width: 640px), (pointer: coarse)").matches &&
-  typeof maplibregl.setWorkerCount === "function"
-) {
-  maplibregl.setWorkerCount(1);
-}
 
 let prewarmed = false;
 

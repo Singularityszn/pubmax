@@ -726,7 +726,7 @@ function registerSceneIcons(ctx: SceneCtx) {
   const { map, tokens, dark } = ctx;
   // setStyle wipes the images. iconSprite.ts owns per-sheet registration and
   // the missing-image resolver supplies landmarks whose sheet is not ready.
-  registerSceneIconImages(map, dark ? "dark" : "light", iconTokensFor(tokens, dark), { deferMissingMain: true });
+  registerSceneIconImages(map, dark ? "dark" : "light", iconTokensFor(tokens, dark));
   markPubmaxTiming("pubmax:map-icons-ready");
 }
 
@@ -1960,9 +1960,6 @@ export function buildPubs(ctx: SceneCtx) {
       "text-opacity-transition": { duration: 0, delay: 0 },
     },
   });
-  for (const id of ["clusters-casing", "clusters", "cluster-count-badge", "cluster-count"]) {
-    if (map.getLayer(id)) map.moveLayer(id);
-  }
 }
 
 export function buildRouteStops(ctx: SceneCtx) {

@@ -10,10 +10,6 @@ export function hasOpeningStreets(map: LiveMap): boolean {
   return active.has(map);
 }
 
-export function adoptOpeningStreets(map: LiveMap, clear: () => void): void {
-  active.set(map, clear);
-}
-
 function corners(rect: typeof snapshot.ground): [[number, number], [number, number], [number, number], [number, number]] {
   const { center, zoom } = MAP_OPENING_PREVIEW_CAMERA;
   const origin = MercatorCoordinate.fromLngLat([center[0], center[1]]);

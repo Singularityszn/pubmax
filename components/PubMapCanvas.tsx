@@ -277,15 +277,7 @@ import {
   publishMapOpeningFrame,
   streetsInViewDrawn,
 } from "@/lib/mapOpeningPreview";
-import { adoptOpeningStreets, hasOpeningStreets, removeOpeningStreets } from "@/components/map/canvas/openingStreets";
-import {
-  clearEarlyPubsSource,
-  disposeEarlyMap,
-  hasEarlyPubsSource,
-  tryAdoptEarlyMap,
-  type AdoptedEarlyMap,
-} from "@/components/map/canvas/adoptEarlyMap";
-import { MAP_OPENING_PREVIEW_CAMERA, sameCameraPose } from "@/lib/mapOpeningPreview";
+import { hasOpeningStreets, removeOpeningStreets } from "@/components/map/canvas/openingStreets";
 import { holdOpeningFrame } from "@/components/map/canvas/openingFrame";
 
 startMapWorkersOnMapRoute();
@@ -1688,51 +1680,35 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
 
     const lowPower = initAttempt >= 1;
     let map: maplibregl.Map;
-    let adopted: AdoptedEarlyMap | null = null;
     try {
       // A returning reader's main icon atlas decodes while the style loads (canvas/iconSprite.ts).
       preloadMapIconSprite(themeRef.current);
-      const earlyEligible =
-        !lowPower &&
-        cityId === "london" &&
-        sameCameraPose(mapViewRef.current, MAP_OPENING_PREVIEW_CAMERA);
-      adopted = tryAdoptEarlyMap(container, {
-        eligible: earlyEligible,
-        theme: themeRef.current,
+      map = new maplibregl.Map({
+        container,
+        style: MAP_STYLES[themeRef.current], transformStyle: basemapSpriteHold.transformStyle(guardBasemapShieldFilters),
+        ...mapViewRef.current,
+        maxBounds: maxBoundsRef.current,
+        // Place new price symbols on the first tile frame to avoid a gap on zoom.
+        fadeDuration: 0,
+        pixelRatio: mapPixelRatio(),
+        // ODbL credit for the pub layers we draw ourselves. Set on the map, not
+        // on a source, so it survives every style swap (theme toggle, fallback
+        // styles) and shows in every city - the rail-lines source's own
+        // attribution only exists in London (buildScene).
+        attributionControl: {
+          compact: true,
+          customAttribution: OSM_ATTRIBUTION,
+        },
+        // Attempt 2 drops to low-power: some drivers refuse a
+        // high-performance context under load but grant the integrated GPU.
+        ...(lowPower ? { canvasContextAttributes: { powerPreference: "low-power" } } : {}),
+        // The opening keeps its in-flight basemap tiles while the arrival
+        // flight zooms, so the pins can arrive during it. The first idle hands
+        // every later zoom back to MapLibre's default.
+        cancelPendingTileRequestsWhileZooming: openingCancelsPendingTiles(
+          reducedRef.current,
+        ),
       });
-      if (!adopted) disposeEarlyMap();
-      if (adopted) {
-        map = adopted.map;
-        if (adopted.takenSprite) basemapSpriteHold.adoptTaken(adopted.takenSprite);
-        if (adopted.openingStreetsClear) adoptOpeningStreets(map, adopted.openingStreetsClear);
-      } else {
-        map = new maplibregl.Map({
-          container,
-          style: MAP_STYLES[themeRef.current], transformStyle: basemapSpriteHold.transformStyle(guardBasemapShieldFilters),
-          ...mapViewRef.current,
-          maxBounds: maxBoundsRef.current,
-          // Place new price symbols on the first tile frame to avoid a gap on zoom.
-          fadeDuration: 0,
-          pixelRatio: mapPixelRatio(),
-          // ODbL credit for the pub layers we draw ourselves. Set on the map, not
-          // on a source, so it survives every style swap (theme toggle, fallback
-          // styles) and shows in every city - the rail-lines source's own
-          // attribution only exists in London (buildScene).
-          attributionControl: {
-            compact: true,
-            customAttribution: OSM_ATTRIBUTION,
-          },
-          // Attempt 2 drops to low-power: some drivers refuse a
-          // high-performance context under load but grant the integrated GPU.
-          ...(lowPower ? { canvasContextAttributes: { powerPreference: "low-power" } } : {}),
-          // The opening keeps its in-flight basemap tiles while the arrival
-          // flight zooms, so the pins can arrive during it. The first idle hands
-          // every later zoom back to MapLibre's default.
-          cancelPendingTileRequestsWhileZooming: openingCancelsPendingTiles(
-            reducedRef.current,
-          ),
-        });
-      }
       if (!map.cancelPendingTileRequestsWhileZooming) {
         const settledMap = map;
         settledMap.once("idle", () => {
@@ -1741,7 +1717,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
       }
       markPubmaxTiming("pubmax:map-constructed");
       stopFollowingPixelRatio = followMapPixelRatio(map);
-      if (!adopted) holdOpeningFrame(map, mapViewRef.current, cityViewRef.current);
+      holdOpeningFrame(map, mapViewRef.current, cityViewRef.current);
       onBasemapProviderChangeRef.current?.(null);
       onMapConstructedRef.current?.();
       // MapLibre creates a forced-compact attribution control in its expanded
@@ -2124,7 +2100,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
       }
     };
     const hasPinsPaintable = () => {
-      if ((!venueDataReadyRef.current && !hasEarlyPubsSource(map)) || !map.getSource("pubs")) return false;
+      if (!venueDataReadyRef.current || !map.getSource("pubs")) return false;
       return map.isSourceLoaded("pubs");
     };
     // Country overview: nothing is owed until the reader zooms in. The phone
@@ -2305,12 +2281,10 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
     map.on("sourcedata", onBasemapTileLoaded);
     // The current map's live tiles replace the phone's street picture.
     // A map previously mounted in this document has its own marks.
-    if (!adopted?.basemapPainted) {
-      try {
-        performance.clearMarks(BASEMAP_DRAWN_EVENT);
-      } catch {
-        // A timing mark is diagnostic as well; a locked-down browser keeps going.
-      }
+    try {
+      performance.clearMarks(BASEMAP_DRAWN_EVENT);
+    } catch {
+      // A timing mark is diagnostic as well; a locked-down browser keeps going.
     }
     const markBasemapDrawn = () => {
       if (performance.getEntriesByName(MAP_OPENING_PREVIEW_DONE_MARK).length > 0 && !hasOpeningStreets(map)) {
@@ -2363,7 +2337,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
       compositeConfirmFrames: confirmLocalFrame ? PIN_VISIBLE_COMPOSITE_CONFIRM_FRAMES : 0,
       scheduleFrame: (callback) => window.requestAnimationFrame(callback),
       cancelFrame: (handle) => window.cancelAnimationFrame(handle),
-      pinsCovered: () => Boolean(adopted?.revealed) || canvasUnderOpeningPicture(map),
+      pinsCovered: () => canvasUnderOpeningPicture(map),
       setPinsVisible: (visible) => {
         if (visible) markPubmaxTiming("pubmax:pins-visible");
         setPinLayersVisible(map, PUB_PIN_LAYERS, visible);
@@ -2424,7 +2398,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
         window.dispatchEvent(new CustomEvent(MAP_PIN_REVEAL_EVENT, {
           detail: { reason, generation },
         }));
-        if (!adopted?.revealed) startPinEntrance();
+        startPinEntrance();
         // Audit F5: MapLibre renders on demand and can park on the pre-tile
         // black backbuffer after a programmatic arrival (nothing in the custom
         // RAF loop dirties the scene without a route or selection). Force one
@@ -2478,10 +2452,6 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
             });
           }
         };
-        if (adopted || canvasUnderOpeningPicture(map)) {
-          execute();
-          return;
-        }
         let scheduled = false;
         const scheduleExecute = () => {
           if (scheduled) return;
@@ -3036,7 +3006,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
     // with a fresh UNLOADED style — every remaining addLayer in buildScene then
     // throws "Style is not done loading". With the flag set first, the error
     // handler knows the style did load and never swaps mid-build.
-    const onStyleLoadFlags = () => {
+    map.on("style.load", () => {
       onBasemapProviderChangeRef.current?.(usingFallback ? "carto" : "openfreemap");
       styleGeneration += 1;
       cancelDeferredWork();
@@ -3057,20 +3027,9 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
           }
         });
       }
-    };
-    map.on("style.load", onStyleLoadFlags);
+    });
     map.on("style.load", buildScene);
     armStyleLoadProtection();
-    if (adopted?.styleLoaded) {
-      onStyleLoadFlags();
-      if (adopted.basemapPainted) {
-        initialBasemapPending = false;
-        basemapTileReadyForPaint = true;
-        basemapPaintStyleGeneration = styleGeneration;
-        silentRetryAwaitingPaint = false;
-      }
-      buildScene();
-    }
     // ONE recovery budget per mount, shared by both recovery nets (the tile
     // classifier here and the paint watchdog below), so the two can never
     // compound into more than PAINT_WATCHDOG_MAX_RETRIES total actions.
@@ -4008,8 +3967,6 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
     // queued forever, leaving the initial empty pubs source marked as loaded.
     const map = mapRef.current;
     if (!map || !styleStructureReadyRef.current) return;
-    if (!venueDataReadyRef.current && pubsDataRef.current.features.length === 0 && hasEarlyPubsSource(map)) return;
-    if (venueDataReadyRef.current) clearEarlyPubsSource(map);
     writeSourceData(map, "pubs", pubsDataRef.current, { settled: true });
   }, [
     venues, venueSignals, favoritePint, drinkCategory, whatsOnByVenue, provisionalVenueIds,

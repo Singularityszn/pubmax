@@ -117,7 +117,6 @@ const EDITED_IN_PLACE_ASSETS = filesOutsideData.filter(
       "/theme-init.js",
       "/map-first-paint-init.js",
       "/map-opening-search.js",
-      "/map-early-boot.js",
       "/manifest.webmanifest",
     ].includes(file)),
 );

@@ -1,4 +1,3 @@
-import "@/components/map/mapEarlyBoot.css";
 import MapOpeningLayers from "@/components/map/MapOpeningLayers";
 import { MapPageParsed } from "@/components/map/MapPagePaintHold";
 import MapOpeningSearch from "@/components/map/MapOpeningSearch";
@@ -6,12 +5,6 @@ import PintIndexMapArrival from "@/components/pintindex/PintIndexMapArrival";
 import PubMaxingShell from "@/components/PubMaxingShell";
 import FairPintPrelude from "@/components/map/fairpint/FairPintPrelude";
 import { getCity } from "@/lib/cities";
-import { MAP_STYLES } from "@/lib/mapBasemapStyles";
-import {
-  MAPLIBRE_ESM_URL,
-  MAPLIBRE_SHARED_URL,
-  MAPLIBRE_WORKER_URL,
-} from "@/lib/maplibreWorkerAssets";
 import { nearestNightAreaForViewport } from "@/lib/nightAreas";
 import Script from "next/script";
 import { londonMapMetadata } from "@/lib/londonMapMetadata";
@@ -19,7 +12,6 @@ import { warmPathsForMapHref } from "@/lib/mapWarmup";
 import { loadMapOpeningLayers } from "@/lib/mapOpeningPreview.server";
 import { mapPricesReadLineFor } from "@/lib/mapPricesReadLine.server";
 import { loadMapBoroughBounds, loadZonePintIndex } from "@/lib/zonePintIndex.server";
-import priceBandThresholds from "@/public/data/price_bands/thresholds.json";
 
 // /map stays London for back-compat bookmarks. Other cities live at /map/[city].
 //
@@ -50,8 +42,6 @@ export const revalidate = 3600;
 export const metadata = londonMapMetadata();
 const mapWarmVersion = process.env.NEXT_PUBLIC_SW_VERSION?.trim() || "local";
 const openingVenueAssets = warmPathsForMapHref("/map", { includeOverlays: false });
-const earlyBootUrl = `/map-early-boot.js?v=${encodeURIComponent(mapWarmVersion)}`;
-const londonThresholds = priceBandThresholds.cities.london;
 
 export default async function MapPage() {
   // A build-time read of the same slim index /pint-index rolls up, so the map's
@@ -60,16 +50,8 @@ export default async function MapPage() {
   const summary = mapPricesReadLineFor("london", zonePintIndex);
   const openingLayers = await loadMapOpeningLayers();
   const fairPintArea = nearestNightAreaForViewport("london", getCity("london").mapView.center)?.name;
-  const coreVenueHref =
-    openingVenueAssets.find((href) => href.includes("venues_slim.core.json")) ??
-    `/data/venues_slim.core.json?v=${encodeURIComponent(mapWarmVersion)}`;
-
   return (
     <>
-      <link rel="modulepreload" href={earlyBootUrl} />
-      <link rel="modulepreload" href={MAPLIBRE_ESM_URL} />
-      <link rel="modulepreload" href={MAPLIBRE_WORKER_URL} />
-      <link rel="modulepreload" href={MAPLIBRE_SHARED_URL} />
       {openingVenueAssets.map((href) => (
         <link
           key={href}
@@ -77,25 +59,9 @@ export default async function MapPage() {
           as="fetch"
           href={href}
           crossOrigin="anonymous"
-          fetchPriority={href.includes("venues_slim.core.json") ? "high" : "low"}
+          fetchPriority="low"
         />
       ))}
-      <div
-        id="pubmax-early-map-host"
-        suppressHydrationWarning
-        dangerouslySetInnerHTML={{ __html: "" }}
-        data-maplibre-url={MAPLIBRE_ESM_URL}
-        data-worker-url={MAPLIBRE_WORKER_URL}
-        data-core-url={coreVenueHref}
-        data-cheap-max={String(londonThresholds.cheapMaxGbp)}
-        data-avg-max={String(londonThresholds.averageMaxGbp)}
-        data-light-style={MAP_STYLES.light}
-        data-dark-style={MAP_STYLES.dark}
-        data-ground-light={openingLayers.ground?.light}
-        data-ground-dark={openingLayers.ground?.dark}
-        data-ground-rect={openingLayers.ground ? JSON.stringify(openingLayers.ground.rect) : undefined}
-      />
-      <script type="module" async src={earlyBootUrl} fetchPriority="high" />
       {/* This page-only warm starts after hydration, so it cannot block the
           document's first paint. It also checks the first-pins flag when it
           loads, so it can start after a client navigation. */}

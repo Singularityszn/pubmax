@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, realpathSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { PHASE_DEVELOPMENT_SERVER, PHASE_PRODUCTION_BUILD } from "next/constants.js";
@@ -22,22 +22,6 @@ import { VENUE_ALIAS_FILES, flattenVenueAliasChains } from "./lib/venueAliasesFi
 import { writeMapLibreWorkerModules } from "./scripts/lib/maplibreWorkerModules.mjs";
 
 const projectRoot = path.dirname(fileURLToPath(import.meta.url));
-// Worktrees may symlink node_modules to a sibling checkout. Turbopack refuses
-// to follow symlinks outside turbopack.root, so widen root to the shared parent
-// only when node_modules resolves outside projectRoot.
-const turbopackRoot = (() => {
-  const nm = path.join(projectRoot, "node_modules");
-  if (!existsSync(nm)) return projectRoot;
-  const realNm = realpathSync(nm);
-  if (realNm.startsWith(projectRoot + path.sep) || realNm === projectRoot) return projectRoot;
-  const a = projectRoot.split(path.sep);
-  const b = realNm.split(path.sep);
-  let i = 0;
-  while (i < a.length && i < b.length && a[i] === b[i]) i += 1;
-  return a.slice(0, i).join(path.sep) || projectRoot;
-})();
-const maplibreShimAlias = "./" + path.relative(projectRoot, path.join(projectRoot, "lib/maplibreBrowserShim.ts"));
-const maplibreCssAlias = "./" + path.relative(projectRoot, path.join(projectRoot, "node_modules/maplibre-gl/dist/maplibre-gl.css"));
 const distDir = process.env.NEXT_DIST_DIR ?? ".next";
 
 // `next dev` serves public/ as it finds it, and a bare `next dev` skips the npm
@@ -294,13 +278,7 @@ const nextConfig = {
     formats: ["image/avif", "image/webp"],
   },
   turbopack: {
-    root: turbopackRoot,
-    resolveAlias: {
-      "maplibre-gl/dist/maplibre-gl.css": maplibreCssAlias,
-      "maplibre-gl": {
-        browser: maplibreShimAlias,
-      },
-    },
+    root: projectRoot,
   },
   experimental: {
     // Build CSS rides in the document, so the first paint does not wait for a
@@ -463,23 +441,6 @@ const nextConfig = {
       // its policy from exactly one place. `__tests__/cdnDocumentEdge.test.ts`
       // holds this header equal to securityProxy's answer for the same path.
       ...cdnEdgeHeaderRules(cdnDocumentContentSecurityPolicy(process.env)),
-      // Preload bare /map's early MapLibre boot graph in the HTTP response
-      // headers so Chromium schedules it before Next.js's async hydration chunks.
-      {
-        source: "/map",
-        headers: [
-          {
-            key: "Link",
-            value: [
-              `</map-early-boot.js?v=${encodeURIComponent(swVersion)}>; rel=modulepreload; fetchpriority=high`,
-              `</vendor/maplibre/${MAPLIBRE_VERSION}/maplibre-gl.mjs>; rel=modulepreload; fetchpriority=high`,
-              `</vendor/maplibre/${MAPLIBRE_VERSION}/maplibre-gl-worker.mjs>; rel=modulepreload; fetchpriority=high`,
-              `</vendor/maplibre/${MAPLIBRE_VERSION}/maplibre-gl-shared.mjs>; rel=modulepreload; fetchpriority=high`,
-              `</data/venues_slim.core.json${swVersion === "local" ? "" : `?v=${encodeURIComponent(swVersion)}`}>; rel=preload; as=fetch; crossorigin=anonymous; fetchpriority=high`,
-            ].join(", "),
-          },
-        ],
-      },
       // Next's response writer retains configured headers before route headers.
       // Override the baseline only for the two fixed native callback modes.
       {
@@ -567,7 +528,7 @@ const nextConfig = {
       cacheRule("/:icon(favicon.*)", UNHASHED_PUBLIC_ASSET_CACHE_CONTROL),
       cacheRule("/brand/:path*", UNHASHED_PUBLIC_ASSET_CACHE_CONTROL),
       cacheRule(
-        "/:boot(theme-init\\.js|map-first-paint-init\\.js|map-opening-search\\.js|map-early-boot\\.js)",
+        "/:boot(theme-init\\.js|map-first-paint-init\\.js|map-opening-search\\.js)",
         UNHASHED_PUBLIC_ASSET_CACHE_CONTROL,
       ),
       cacheRule("/manifest.webmanifest", UNHASHED_PUBLIC_ASSET_CACHE_CONTROL),

@@ -46,8 +46,7 @@
   // the cell response to overlap React and MapLibre startup.
   var manifestPath = "/data/venues_slim.manifest.json";
   var manifestRequestPath = manifestPath + "?v=" + encodeURIComponent(manifestRevision);
-  var existingWarm = window.__pubmaxMapWarm;
-  var json = existingWarm && existingWarm.json instanceof Map ? existingWarm.json : new Map();
+  var json = new Map();
   window.__pubmaxMapWarm = { json: json };
   var manifestWarm = fetch(manifestRequestPath, { cache: "force-cache" }).then(function (response) {
     if (!response.ok) throw new Error("HTTP " + response.status);
