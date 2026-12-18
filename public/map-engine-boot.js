@@ -7,7 +7,39 @@
   } catch {
     return;
   }
-  if (root.dataset.mapPreview !== "on" || root.dataset.mapGround !== "on" || location.search) return;
+
+  function openEngine() {
+    var pending = window.__pubmaxMapEngine ??= import(config.engine).catch(function (error) {
+      if (window.__pubmaxMapEngine === pending) delete window.__pubmaxMapEngine;
+      throw error;
+    });
+    return pending;
+  }
+  function warmEngine() {
+    openEngine().catch(function () {});
+  }
+  // The opening prices wait for the rest of their streamed HTML, so the map's
+  // files start once the prices show, with the engine first: the pins wait on it.
+  function afterPrices(fetchMap) {
+    var started = false;
+    function begin() {
+      if (started) return;
+      started = true;
+      fetchMap();
+    }
+    (function whenPricesShow() {
+      if (started) return;
+      if (document.querySelector(".mapEarly")?.getClientRects().length) begin();
+      else requestAnimationFrame(whenPricesShow);
+    })();
+    document.addEventListener("DOMContentLoaded", begin, { once: true });
+  }
+
+  // Without a map built here, the app's own map reuses this engine. A return
+  // visit shows no opening prices, and its engine is usually in the cache.
+  if (root.dataset.mapPreview !== "on") return warmEngine();
+  if (root.dataset.mapGround !== "on" || location.search) return afterPrices(warmEngine);
+
   // When an initial app script fails offline, React cannot offer its retry.
   // Only restart an untouched opening screen when the connection comes back.
   var recovery = new AbortController();
@@ -76,16 +108,8 @@
   var picture = new Image();
   picture.fetchPriority = "high";
   picture.src = config.streets[dark ? "dark" : "light"];
-  // Let the worker follow the streets, before the rest of the app scripts.
-  var worker = document.createElement("link");
-  worker.rel = "modulepreload";
-  worker.href = config.worker;
-  document.head.append(worker);
   var controller = new AbortController();
-  var pubs = Promise.all([
-    import(config.pubs),
-    fetch(config.core, { priority: "high", signal: controller.signal }).then((res) => res.ok ? res.json() : null),
-  ]).catch(() => null);
+  var pubs;
   // Keep the host outside the React tree until the app adopts it.
   var host = document.createElement("div");
   host.className = "mapBoot";
@@ -240,9 +264,17 @@
     );
   }
 
-  var pending = window.__pubmaxMapEngine ??= import(config.engine).catch(function (error) {
-    if (window.__pubmaxMapEngine === pending) delete window.__pubmaxMapEngine;
-    throw error;
+  afterPrices(function () {
+    if (window.__pubmaxMapBoot !== boot) return;
+    var pending = openEngine();
+    var worker = document.createElement("link");
+    worker.rel = "modulepreload";
+    worker.href = config.worker;
+    document.head.append(worker);
+    pubs = Promise.all([
+      import(config.pubs),
+      fetch(config.core, { priority: "high", signal: controller.signal }).then((res) => res.ok ? res.json() : null),
+    ]).catch(() => null);
+    pending.then(whenParsed).catch(abandon);
   });
-  pending.then(whenParsed).catch(abandon);
 })();

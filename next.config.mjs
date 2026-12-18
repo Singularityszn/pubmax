@@ -25,7 +25,6 @@ const projectRoot = path.dirname(fileURLToPath(import.meta.url));
 const distDir = process.env.NEXT_DIST_DIR ?? ".next";
 // Every response names the plain-text guides an AI agent should read first.
 const SERVICE_DOCS = `</llms.txt>; rel="service-doc", </llms-full.txt>; rel="service-doc"`;
-const MAP_ENGINE_PRELOAD = `</vendor/maplibre/${MAPLIBRE_VERSION}/maplibre-gl.mjs>; rel=modulepreload`;
 
 // `next dev` serves public/ as it finds it, and a bare `next dev` skips the npm
 // step that writes the MapLibre worker there. Without the worker no map draws.
@@ -443,16 +442,9 @@ const nextConfig = {
     return [
       { source: "/:path*", headers: securityHeaders },
       { source: "/:path*", headers: [{ key: "Link", value: SERVICE_DOCS }] },
-      // The map document names the engine in its response headers, so the
-      // browser asks for it before it has read a byte of the document.
-      {
-        source: "/map",
-        // A later Link rule replaces an earlier one, so the service docs are repeated here.
-        headers: [{ key: "Link", value: `${MAP_ENGINE_PRELOAD}, ${SERVICE_DOCS}` }],
-      },
       // A pub link into the map (/map?sel=<venue>) still opens the pub's sheet
       // for a person, but a crawler indexes the pub's own page instead. A later
-      // Link rule replaces an earlier one, so the preload and service docs are repeated here.
+      // Link rule replaces an earlier one, so the service docs are repeated here.
       ...["/map", "/map/:city"].map((source) => ({
         source,
         has: [{ type: "query", key: "sel", value: "(?<venue>venue-[A-Za-z0-9_-]+)" }],
@@ -461,7 +453,6 @@ const nextConfig = {
           {
             key: "Link",
             value: [
-              ...(source === "/map" ? [MAP_ENGINE_PRELOAD] : []),
               `<https://pubmaxxing.com/pubs/:venue>; rel="canonical"`,
               SERVICE_DOCS,
             ].join(", "),
