@@ -1,3 +1,4 @@
+import MapEngineBoot from "@/components/map/MapEngineBoot";
 import MapOpeningLayers from "@/components/map/MapOpeningLayers";
 import { MapPageParsed } from "@/components/map/MapPagePaintHold";
 import MapOpeningSearch from "@/components/map/MapOpeningSearch";
@@ -73,6 +74,9 @@ export default async function MapPage() {
       {/* The prices a cold first visit's first frame will draw, drawn by this
           document so they show before the map engine is ready (lib/mapOpeningPreview.ts). */}
       <MapOpeningLayers layers={openingLayers} />
+      {openingLayers.ground && openingLayers.earlyVenues.length > 0 ? (
+        <MapEngineBoot ground={openingLayers.ground} core={openingVenueAssets.find((url) => url.includes("venues_slim.core.json"))} />
+      ) : null}
       <PubMaxingShell
         cityId="london"
         boroughBounds={boroughBounds}

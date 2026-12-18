@@ -86,6 +86,8 @@ Moved from [`components/AGENTS.md`](../../components/AGENTS.md). Authoritative p
 
   Each button opens a lightweight detail with the pub, drink and price before MapLibre is ready. **Open full details** links to the selected pub on the full map. While the early controls show, the canvas does not take pointer input. `components/map/useEarlyVenueSelection.ts` cancels the automatic camera when it detects an open detail. At preview handoff, it closes that detail, selects the same pub, and moves focus to the venue-sheet heading.
 
+  On eligible phones, a plain `/map` visit starts MapLibre on that picture before hydration. The buttons become markers until `openingPubs.ts` draws the opening London cell with the same `buildPubs` layers as the app. A cluster tap selects a pub that matches its minimum price. When React adopts the same camera, the last complete frame and its tap targets stay until the app reveals its pins. A different camera starts a new map.
+
   <a id="opening-map-search"></a>
 
   On bare `/map` visits, browsers with native popovers offer **Search London pubs** before React hydrates. The opening button stays until the phone toolbar appears or the larger screen finishes showing its loading screen. The panel offers priced central London pubs when available. Typing replaces them with matches by name or area. Selecting a result opens its full map details.
