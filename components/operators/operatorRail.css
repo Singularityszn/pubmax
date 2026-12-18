@@ -154,6 +154,8 @@
 
 .operatorRailRequest {
   display: grid;
+  overflow-wrap: anywhere;
+  min-width: 0;
   gap: 0.25rem;
 }
 
@@ -171,4 +173,51 @@
   text-decoration: underline;
   text-underline-offset: 3px;
   overflow-wrap: anywhere;
+}
+
+.operatorDemand {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-radius: var(--radius);
+  background: var(--surface-tint);
+}
+
+.operatorDemandTotal {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.operatorDayChoices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.operatorFeedback {
+  display: grid;
+  gap: var(--space-2);
+  border-top: 1px solid var(--hairline);
+  padding-top: var(--space-3);
+}
+
+.operatorFeedbackRows {
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+.operatorFeedbackRows > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding-block: var(--space-2);
+}
+
+.operatorFeedbackRows dd {
+  margin: 0;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
 }

@@ -4,7 +4,7 @@
 //   docs/rules/lib-shared-seams-stores-http-freshness-brand.md
 //   #a-table-request-is-a-message-to-a-pub-and-only-a-send-counts-as-sent
 //   GET  ?venueId=<id>
-//        -> 200 { status, requests }      the pub's verified operator alone
+//        -> 200 { status, requests, brief }      the pub's verified operator alone
 //
 // WHO MAY ASK: a signed-in account with a claimed handle, through the shared
 // contribution gate (resolveContributionIdentity), exactly as every other social write asks. The
@@ -28,6 +28,8 @@ import {
   resolveContributionIdentity,
   type ContributionIdentityResolution,
 } from "@/lib/contributionIdentity.server";
+import { operatorBrief } from "@/lib/operatorBrief";
+import { visitReportsStore } from "@/lib/visitReportsStore";
 import { log } from "@/lib/log";
 import { isLimited } from "@/lib/pintDrops";
 import { assertServerEnv } from "@/lib/serverEnv";
@@ -197,9 +199,15 @@ export async function GET(request: Request): Promise<Response> {
     );
   }
 
-  const read = await tableRequestsStore().listEmailedForVenue(pub.venueId);
-  return jsonNoStore(
-    { status: read.status, requests: read.requests.map(toOperatorTableRequest) },
-    { status: 200 },
+  const [read, visits] = await Promise.all([
+    tableRequestsStore().listEmailedForVenue(pub.venueId),
+    visitReportsStore().readForVenue(pub.venueId).catch(() => null),
+  ]);
+  const requests = read.status === "ready" ? read.requests.map(toOperatorTableRequest) : [];
+  const brief = operatorBrief(
+    read.status === "ready" ? requests : null,
+    visits?.status === "ready" ? visits.reports : null,
+    Date.now(),
   );
+  return jsonNoStore({ status: read.status, requests, brief });
 }
