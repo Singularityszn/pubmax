@@ -120,7 +120,8 @@ export default function PubMaxingShell({
     warmCityMapFirstPaint(cityId, loadMapCanvas);
     // The phone's opening map can already have a pub open before hydration.
     // Fetch its panel before the next scene starts downloading tiles.
-    if (document.documentElement.dataset.mapBoot === "pubs" && document.querySelector(".mapEarlyDetail:popover-open")) {
+    if (typeof document !== "undefined" && document.documentElement.dataset.mapBoot === "pubs" &&
+      document.querySelector(".mapEarlyDetail:popover-open")) {
       void import("@/components/map/VenueInspector").catch(() => {});
     }
   }, [cityId]);
