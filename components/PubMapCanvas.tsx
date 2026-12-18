@@ -1690,23 +1690,23 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
         maxBounds: maxBoundsRef.current,
         // Place new price symbols on the first tile frame to avoid a gap on zoom.
         fadeDuration: 0,
-        pixelRatio: mapPixelRatio(),
         // Map-level ODbL credit survives style changes in every city.
         attributionControl: {
           compact: true,
           customAttribution: OSM_ATTRIBUTION,
         },
-        // Attempt 2 drops to low-power: some drivers refuse a
-        // high-performance context under load but grant the integrated GPU.
+        // Some drivers grant only a low-power context under load.
         ...(lowPower ? { canvasContextAttributes: { powerPreference: "low-power" } } : {}),
-        // The opening keeps its in-flight basemap tiles while the arrival
-        // flight zooms, so the pins can arrive during it. The first idle hands
-        // every later zoom back to MapLibre's default.
-        cancelPendingTileRequestsWhileZooming: openingCancelsPendingTiles(
-          reducedRef.current,
-        ),
+        // Keep the opening tiles through the arrival flight until the first idle.
+        cancelPendingTileRequestsWhileZooming: openingCancelsPendingTiles(reducedRef.current),
       };
-      map = adoptBootMap(options) ?? new maplibregl.Map(options);
+      const adopted = adoptBootMap(options);
+      map = adopted?.map ?? new maplibregl.Map({ ...options, pixelRatio: mapPixelRatio(), });
+      if (adopted?.moved) {
+        userCameraInteractionRef.current = true;
+        arrivalBearingSpentRef.current = true;
+        onUserCameraMoveRef.current?.();
+      }
       if (!map.cancelPendingTileRequestsWhileZooming) {
         const settledMap = map;
         settledMap.once("idle", () => {

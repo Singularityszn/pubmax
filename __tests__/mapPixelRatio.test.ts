@@ -30,7 +30,7 @@ describe("mapPixelRatio", () => {
     "components/map/canvas/PlanCrawlRouteMapCanvas.tsx",
   ])("%s builds its map at the capped ratio", (file) => {
     const source = readFileSync(join(process.cwd(), file), "utf8");
-    expect(source).toMatch(/(?:new maplibregl\.Map\(|maplibregl\.MapOptions = )\{[\s\S]*?pixelRatio: mapPixelRatio\(\),/);
+    expect(source).toMatch(/new maplibregl\.Map\(\{[\s\S]*?pixelRatio: mapPixelRatio\(\),/);
   });
 });
 

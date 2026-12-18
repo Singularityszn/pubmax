@@ -58,7 +58,6 @@
       return new engine.MercatorCoordinate(origin.x + x / world, origin.y + y / world).toLngLat().toArray();
     }
     engine.setWorkerUrl(config.worker);
-    engine.setWorkerCount(1);
     var map = new engine.Map({
       container: host,
       style: {
@@ -177,5 +176,9 @@
     );
   }
 
-  (window.__pubmaxMapEngine ??= import(config.engine)).then(whenParsed).catch(abandon);
+  var pending = window.__pubmaxMapEngine ??= import(config.engine).catch(function (error) {
+    if (window.__pubmaxMapEngine === pending) delete window.__pubmaxMapEngine;
+    throw error;
+  });
+  pending.then(whenParsed).catch(abandon);
 })();
