@@ -5,7 +5,13 @@ function server(overrides: Record<string, () => Response> = {}) {
   const calls: { url: string; init: RequestInit }[] = [];
   const fetchImpl: typeof fetch = async (url, init = {}) => {
     calls.push({ url: String(url), init });
-    const path = new URL(String(url)).pathname;
+    const { hostname, pathname: path, search } = new URL(String(url));
+    if (hostname !== "pubmaxxing.com") {
+      if (overrides[hostname]) return overrides[hostname]();
+      const target = new URL(path + search, "https://pubmaxxing.com");
+      if (hostname === "www.pubmaxxing.co.uk") target.searchParams.set("pm_entry", "uk");
+      return Response.redirect(target, 308);
+    }
     if (overrides[path]) return overrides[path]();
     if (path === "/api/version") return Response.json({ ok: true, deploymentId: "dpl_smoke" });
     if (path === "/api/health") return Response.json({ ok: true, database: "ok" });
@@ -20,11 +26,14 @@ describe("read-only post-deploy smoke", () => {
     const { calls, fetchImpl } = server();
     const result = await runPostDeploySmoke({ fetchImpl, deploymentId: "dpl_smoke" });
     expect(result.ok).toBe(true);
-    expect(calls.map(call => new URL(call.url).pathname)).toEqual([
+    expect(calls.filter(call => new URL(call.url).hostname === "pubmaxxing.com").map(call => new URL(call.url).pathname)).toEqual([
       "/api/version", "/api/health", "/map", "/plan", "/social", "/messages", "/activity", "/data/venues_slim.json", "/api/version",
     ]);
-    for (const { url, init } of calls) {
-      expect(new URL(url).origin).toBe("https://pubmaxxing.com");
+    for (const host of ["pubmaxxing.co.uk", "www.pubmaxxing.co.uk", "www.pubmaxxing.com"]) {
+      expect(calls.some(call => call.url === "https://" + host + "/")).toBe(true);
+      expect(calls.some(call => call.url.startsWith("https://" + host + "/map?sel="))).toBe(true);
+    }
+    for (const { init } of calls) {
       expect(init.method).toBe("GET");
       expect(init.redirect).toBe("manual");
       expect(init.credentials).toBe("omit");
@@ -46,6 +55,21 @@ describe("read-only post-deploy smoke", () => {
     expect(result.ok).toBe(false);
     expect(result.checks.find(check => check.path === path)?.ok).toBe(false);
     expect(JSON.stringify(result)).not.toContain("secret network error");
+  });
+
+  it.each([
+    [200, "https://pubmaxxing.com/"],
+    [307, "https://pubmaxxing.com/"],
+    [308, "https://pubmaxxing.com/"],
+    [308, "https://example.test/?secret=private"],
+  ] as const)("refuses a mirror, temporary redirect or lost shared link (%i, %s)", async (status, location) => {
+    const { fetchImpl, calls } = server({
+      "pubmaxxing.co.uk": () => new Response(null, { status, headers: { location } }),
+    });
+    const result = await runPostDeploySmoke({ fetchImpl });
+    expect(result.ok).toBe(false);
+    expect(JSON.stringify(result)).not.toContain("private");
+    expect(calls.some(call => call.url.includes("example.test"))).toBe(false);
   });
 
   it("refuses a replaced deployment before checking its pages", async () => {
