@@ -40,7 +40,7 @@ describe("OpenStreetMap attribution", () => {
     // cannot drop a map-level attribution the way it drops a style-level one.
     const canvas = read("components/PubMapCanvas.tsx");
     expect(canvas).toMatch(
-      /attributionControl:\s*\{\s*compact:\s*true,\s*customAttribution:\s*OSM_ATTRIBUTION,\s*\}/,
+      /attributionControl:\s*\{\s*compact:\s*true,\s*customAttribution:\s*OSM_ATTRIBUTION,?\s*\}/,
     );
   });
 
