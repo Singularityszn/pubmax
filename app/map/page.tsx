@@ -74,7 +74,7 @@ export default async function MapPage() {
       {/* The prices a cold first visit's first frame will draw, drawn by this
           document so they show before the map engine is ready (lib/mapOpeningPreview.ts). */}
       <MapOpeningLayers layers={openingLayers} />
-      {openingLayers.ground && openingLayers.earlyVenues.length > 0 ? <MapEngineBoot ground={openingLayers.ground} /> : null}
+      {openingLayers.earlyVenues.length > 0 ? <MapEngineBoot layers={openingLayers} /> : null}
       <PubMaxingShell
         cityId="london"
         boroughBounds={boroughBounds}

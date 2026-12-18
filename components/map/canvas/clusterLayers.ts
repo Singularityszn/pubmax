@@ -160,6 +160,9 @@ export function clusterInk(tokens: ClusterTokens, dark: boolean, fade = withAlph
   };
 }
 
+/** The layer that prints a disc's figure: the one a painted price is read from. */
+export const CLUSTER_FIGURE_LAYER = "cluster-count";
+
 /** The four cluster layers, in the order the scene adds them. */
 export function clusterLayers(ink: ClusterInk, textFont: string[]): maplibregl.LayerSpecification[] {
   // A cluster is a neutral paper disc that reads "from" its cheapest price, in
@@ -252,7 +255,7 @@ export function clusterLayers(ink: ClusterInk, textFont: string[]): maplibregl.L
       },
     },
     {
-      id: "cluster-count",
+      id: CLUSTER_FIGURE_LAYER,
       type: "symbol",
       source: "pubs",
       filter: CLUSTER_FILTER,

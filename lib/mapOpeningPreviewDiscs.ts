@@ -47,14 +47,22 @@ export type OpeningPreviewDisc = {
 };
 
 /**
+ * The features the map's `pubs` source holds on a cold first visit, in its
+ * order, for these eager-cell rows: the default view, as the discs below read it.
+ */
+export function openingPubFeatures(rows: readonly SlimVenue[]): GeoJSON.Feature[] {
+  const venues = filterVenuesByKind(slimVenuesToPins([...rows]), defaultVenueKindVisibility());
+  return pubsToGeoJSON(venues, new Map(), null).features;
+}
+
+/**
  * The priced discs the map's first frame draws for these eager-cell rows, at
  * the opening camera, under the default view of a cold first visit: every
  * kind the map shows by default, no drops, no lens, no favourite pint. A disc
  * with no price prints its count, which is not a price, so it is left out.
  */
 export function openingPreviewDiscs(rows: readonly SlimVenue[]): OpeningPreviewDisc[] {
-  const venues = filterVenuesByKind(slimVenuesToPins([...rows]), defaultVenueKindVisibility());
-  const features = pubsToGeoJSON(venues, new Map(), null).features;
+  const features = openingPubFeatures(rows);
   const camera = MAP_OPENING_PREVIEW_CAMERA;
   const clusters = clusterAtZoom<Record<string, unknown>, DiscProps>(
     features.map((feature) => {

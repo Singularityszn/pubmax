@@ -3,7 +3,7 @@ import "server-only";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
-import { openingPreviewDiscs, type OpeningPreviewDisc } from "@/lib/mapOpeningPreviewDiscs";
+import { openingPreviewDiscs, openingPubFeatures, type OpeningPreviewDisc } from "@/lib/mapOpeningPreviewDiscs";
 import { loadMapOpeningGround } from "@/lib/mapOpeningGround.server";
 import type { OpeningGround } from "@/lib/mapOpeningSnapshot";
 import type { SlimVenue } from "@/lib/venuesSlim";
@@ -23,14 +23,16 @@ import { openingPriceEvidence } from "@/lib/mapOpeningPriceEvidence";
  * this preview existed, which is never wrong, only slower.
  */
 export async function loadMapOpeningPreview(): Promise<OpeningPreviewDisc[]> {
+  return openingPreviewDiscs(await readOpeningRows());
+}
+
+async function readOpeningRows(): Promise<SlimVenue[]> {
   try {
     const raw = await readFile(
       join(process.cwd(), "public", "data", "venues_slim.core.json"),
       "utf8",
     );
-    const rows = rowsFromSlimPayload(JSON.parse(raw));
-    if (!rows) return [];
-    return openingPreviewDiscs(rows as SlimVenue[]);
+    return (rowsFromSlimPayload(JSON.parse(raw)) as SlimVenue[] | null) ?? [];
   } catch {
     return [];
   }
@@ -62,6 +64,8 @@ async function loadOpeningPricedVenues(): Promise<(OpeningPricedVenue & NonNulla
 
 export type MapOpeningLayers = {
   discs: OpeningPreviewDisc[];
+  /** The pubs those discs gather, for a document that builds the map itself. */
+  pubs: GeoJSON.Feature[];
   ground: OpeningGround | null;
   earlyVenues: Awaited<ReturnType<typeof loadOpeningPricedVenues>>;
 };
@@ -71,12 +75,13 @@ let openingLayers: Promise<MapOpeningLayers> | null = null;
 async function readMapOpeningLayers(): Promise<{ layers: MapOpeningLayers; complete: boolean }> {
   const ground = loadMapOpeningGround();
   const wantsEarly = process.env.PUBMAX_EARLY_MAP_ENABLED?.trim() !== "0" && ground !== null;
-  const [discs, earlyVenues] = await Promise.all([
-    loadMapOpeningPreview(),
+  const [rows, earlyVenues] = await Promise.all([
+    readOpeningRows(),
     wantsEarly ? loadOpeningPricedVenues() : [],
   ]);
+  const discs = openingPreviewDiscs(rows);
   return {
-    layers: { discs, ground, earlyVenues },
+    layers: { discs, pubs: wantsEarly ? openingPubFeatures(rows) : [], ground, earlyVenues },
     complete: discs.length > 0 && (!wantsEarly || earlyVenues.length > 0),
   };
 }

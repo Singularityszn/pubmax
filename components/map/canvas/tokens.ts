@@ -234,6 +234,25 @@ const MAP_THEME_TOKEN_PROPERTIES = {
   parkTint: "--map-park-tint",
 } as const satisfies Record<MapThemeToken, `--${string}`>;
 
+const BAND_INK_PROPERTIES = [
+  "--price-band-cheap-ink",
+  "--price-band-average-ink",
+  "--price-band-expensive-ink",
+] as const;
+
+/**
+ * The cluster disc's tokens written as CSS, for the map document, which paints
+ * before this module can read a theme (components/map/MapEngineBoot.tsx). The
+ * browser resolves them there, so no colour is typed twice.
+ */
+export const CLUSTER_TOKENS_AS_CSS = {
+  ink: `var(${MAP_THEME_TOKEN_PROPERTIES.ink})`,
+  inkDeep: `var(${MAP_THEME_TOKEN_PROPERTIES.inkDeep})`,
+  panelRaised: `var(${MAP_THEME_TOKEN_PROPERTIES.panelRaised})`,
+  line: `var(${MAP_THEME_TOKEN_PROPERTIES.line})`,
+  bandInk: [`var(${BAND_INK_PROPERTIES[0]})`, `var(${BAND_INK_PROPERTIES[1]})`, `var(${BAND_INK_PROPERTIES[2]})`],
+} as const satisfies Pick<Tokens, "ink" | "inkDeep" | "panelRaised" | "line" | "bandInk">;
+
 let heldTokens: { key: string; tokens: Tokens } | null = null;
 
 // Everything a theme token can follow, read without a style recalc: the
@@ -287,9 +306,9 @@ function readTokensFromStyles(): { tokens: Tokens; themed: boolean } {
   const pricePlaqueSurface = resolvedColour("--price-plaque-surface", "#f4ead5");
   const userLocation = resolvedColour("--color-info-strong", "#29b6f6");
   const bandInk = [
-    resolvedColour("--price-band-cheap-ink", "#2c6b47"),
-    resolvedColour("--price-band-average-ink", "#7a5a21"),
-    resolvedColour("--price-band-expensive-ink", "#a8463a"),
+    resolvedColour(BAND_INK_PROPERTIES[0], "#2c6b47"),
+    resolvedColour(BAND_INK_PROPERTIES[1], "#7a5a21"),
+    resolvedColour(BAND_INK_PROPERTIES[2], "#a8463a"),
   ] as const;
   colourProbe.remove();
   // Additive `--cat-*` read: one entry per drink family, resolved from the live

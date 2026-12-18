@@ -1,6 +1,7 @@
 import type * as maplibregl from "maplibre-gl";
 
 import { sameCameraPose } from "@/lib/mapOpeningPreview";
+import { MAP_PIN_REVEAL_EVENT } from "@/lib/mapPinRevealEvent";
 
 /** The map public/map-engine-boot.js built before the app's JavaScript arrived. */
 type MapBoot = { host: HTMLElement; map: maplibregl.Map | null; loaded: boolean; picture: HTMLImageElement };
@@ -11,6 +12,29 @@ const pictures = new WeakMap<maplibregl.Map, HTMLImageElement>();
 /** The street picture an adopted map drew, already loaded. A new image of it can lose the race with the style on a slow link. */
 export function bootPicture(map: maplibregl.Map): HTMLImageElement | undefined {
   return pictures.get(map);
+}
+
+/**
+ * The frame on screen, kept over the canvas until the scene's own pins are
+ * revealed. A new style empties the canvas at once, and the discs the document
+ * drew would be gone until then.
+ */
+function holdFrame(map: maplibregl.Map): void {
+  const canvas = map.getCanvas();
+  const still = document.createElement("canvas");
+  still.width = canvas.width;
+  still.height = canvas.height;
+  still.style.cssText = "position:absolute;inset:0;width:100%;height:100%;pointer-events:none";
+  // The drawing buffer holds a frame only in the task that drew it.
+  map.redraw();
+  still.getContext("2d")?.drawImage(canvas, 0, 0);
+  canvas.after(still);
+  const drop = () => {
+    window.removeEventListener(MAP_PIN_REVEAL_EVENT, drop);
+    still.remove();
+  };
+  window.addEventListener(MAP_PIN_REVEAL_EVENT, drop);
+  map.once("remove", drop);
 }
 
 /**
@@ -47,6 +71,7 @@ export function adoptBootMap(options: maplibregl.MapOptions): maplibregl.Map | n
     return null;
   }
   pictures.set(map, picture);
+  if (loaded) holdFrame(map);
   host.className = host.className.replace("mapBoot", "").trim();
   host.style.cssText = "position:absolute;inset:0";
   container.append(host);

@@ -4,9 +4,11 @@
 // and the first prices as buttons (components/map/MapOpeningEarly.tsx). This
 // builds the real map under them while the app's JavaScript is still arriving:
 // the engine and its worker start, the engine draws that same picture from the
-// same camera, and the prices become markers on it. The canvas then adopts this
-// map instead of building a second one (components/map/canvas/bootMap.ts) and
-// gives it the basemap style. Every other visit opens as it did before.
+// same camera, and the prices become markers on it. Then it draws the discs the
+// app's own first frame draws, from the pubs and the layers the document hands
+// it, and they take the markers' place. The canvas then adopts this map instead
+// of building a second one (components/map/canvas/bootMap.ts) and gives it the
+// basemap style. Every other visit opens as it did before.
 (function () {
   var root = document.documentElement;
   var config;
@@ -16,8 +18,19 @@
     return;
   }
   if (root.dataset.mapPreview !== "on" || root.dataset.mapGround !== "on") return;
+  var pins = config.pins;
+  var theme = root.dataset.theme === "dark" ? "dark" : "light";
+  // The head has asked for this picture already (public/theme-init.js).
   var picture = new Image();
-  picture.src = config.streets[root.dataset.theme === "dark" ? "dark" : "light"];
+  picture.src = config.streets[theme];
+  // A phone's link serves what was asked for first, and the app's scripts are
+  // about to ask for all of it. The discs need the worker, so it is asked for
+  // now. The engine then reads it from the cache.
+  fetch(config.worker)
+    .then(function (response) {
+      return response.arrayBuffer();
+    })
+    .catch(function () {});
   // A direct child of <body>, which hydration leaves alone. Layer 21 is over
   // the loading paper and under the price buttons and the toolbar
   // (components/map/mapOpeningPreview.css).
@@ -92,7 +105,70 @@
     });
 
     var markers = [];
+    // The discs on this frame that say a price, as the canvas answers for its own.
+    function pricedDiscs() {
+      if (window.__pubmaxMapBoot !== boot || !map.getLayer(pins.figures)) return [];
+      var box = host.getBoundingClientRect();
+      return map.queryRenderedFeatures({ layers: [pins.figures], filter: pins.priced }).map(function (disc) {
+        var at = disc.geometry.coordinates;
+        var point = map.project(at);
+        return { kind: "cluster", id: String(disc.properties.cluster_id), x: box.left + point.x, y: box.top + point.y, lng: at[0], lat: at[1] };
+      });
+    }
+    // The pubs and the layers are the scene's own (components/map/MapEngineBoot.tsx).
+    // Their colours arrive as CSS, with a strength after a slash where one is
+    // see-through, and this theme's sheet says what they are. This style names
+    // no glyph server, so the engine draws the figures with a font the phone has.
+    function addDiscs() {
+      var probe = document.createElement("span");
+      host.append(probe);
+      var pixel = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+      function colour(css) {
+        var parts = css.split(" / ");
+        probe.style.color = parts[0];
+        pixel.clearRect(0, 0, 1, 1);
+        pixel.fillStyle = getComputedStyle(probe).color;
+        pixel.fillRect(0, 0, 1, 1);
+        var rgb = pixel.getImageData(0, 0, 1, 1).data;
+        return "rgba(" + rgb[0] + "," + rgb[1] + "," + rgb[2] + "," + (parts[1] || 1) + ")";
+      }
+      function resolved(value) {
+        if (typeof value === "string") return value.indexOf("var(") === 0 ? colour(value) : value;
+        if (Array.isArray(value)) return value.map(resolved);
+        if (!value || typeof value !== "object") return value;
+        var copy = {};
+        for (var key in value) copy[key] = resolved(value[key]);
+        return copy;
+      }
+      map.addSource("pubs", pins.source);
+      pins.layers[theme].forEach(function (layer) {
+        map.addLayer(resolved(layer));
+      });
+      probe.remove();
+      // The frame that has drawn a priced disc: the discs take over from the
+      // three markers, and that frame is the map's first painted price.
+      map.on("render", function drawn() {
+        if (window.__pubmaxMapBoot !== boot) return void map.off("render", drawn);
+        if (!map.isSourceLoaded("pubs") || !pricedDiscs().length) return;
+        map.off("render", drawn);
+        clearMarkers();
+        requestAnimationFrame(function () {
+          if (window.__pubmaxMapBoot !== boot || document.visibilityState !== "visible" || !pricedDiscs().length) return;
+          try {
+            performance.mark(pins.paintedMark);
+          } catch {}
+          window.dispatchEvent(new Event(pins.paintedMark));
+        });
+      });
+    }
+    function clearMarkers() {
+      markers.forEach(function (marker) {
+        marker.remove();
+      });
+      markers = [];
+    }
     function pricedPoints() {
+      if (!markers.length) return pricedDiscs();
       return markers.flatMap(function (marker) {
         var pin = marker.getElement();
         var box = pin.getBoundingClientRect();
@@ -142,15 +218,15 @@
       window.addEventListener(
         config.revealEvent,
         function () {
-          markers.forEach(function (marker) {
-            marker.remove();
-          });
-          markers = [];
+          clearMarkers();
           if (window.__pubmaxPaintedMapTapPoints === probe) delete window.__pubmaxPaintedMapTapPoints;
           if (root.dataset.mapBoot) root.dataset.mapBoot = "adopted";
         },
         { once: true },
       );
+      try {
+        if (pins.source.data.features.length) addDiscs();
+      } catch {}
     }
     // The first frame that has drawn the streets.
     map.once("load", show);
