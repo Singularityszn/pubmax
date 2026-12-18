@@ -6,6 +6,11 @@ const PHOTO_ACCEPT_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
 /** The `accept` attribute both composers hand their file input. */
 export const PHOTO_ACCEPT = PHOTO_ACCEPT_TYPES.join(",");
 
+export function hasPositivePrice(price: string | number): boolean {
+  const amount = Number(price);
+  return Number.isFinite(amount) && amount > 0;
+}
+
 export function readAwardedPricePoints(value: unknown): number | undefined {
   return typeof value === "number" && Number.isInteger(value) && value > 0 ? value : undefined;
 }

@@ -354,6 +354,13 @@ vocabularies. The column here is the question the event exists to answer.
 | `price_submit_opened` | The first visible price entry step on a mounted pub panel. Separate the editor, automatic mission and sign-in gate. A view alone cannot prove intent. |
 | `price_submitted` | A pub or food-place price landed, separated by its closed `source` value. |
 | `pint_drop_price_opened` | The price step in the full Pint Drop composer became visible. Count separately from the quick form. |
+| `pub_price_sign_in_started` | Someone chooses a provider or submits a valid email in the inline price prompt. |
+| `pub_price_selected` | The first valid price edit in a quick pub price form. |
+| `pub_price_attempted` | The quick form passes validation, confirmation and the contribution gate and calls submit. |
+| `pint_drop_price_selected` | The first positive price edit in the Pint Drop form. Prefills do not count. |
+| `pint_drop_price_sign_in_clicked` | A guest chooses Sign in to post with a positive price. |
+| `pint_drop_price_restored` | A signed-in reader recovers the priced draft through the matching one-use handoff. |
+| `pint_drop_price_attempted` | A Pint Drop with a positive price reaches its first send. An in-place retry does not count again. |
 | `pint_drop_price_submitted` | A full Pint Drop saved a positive price. A note-only Moment does not emit it. |
 | `price_submit_outcome` | What a pub price turned out to be worth: trusted, still one voice, or kept on the page. |
 | `price_submit_failed` | Why a pub or food-place price did not land, separated by source. |
