@@ -71,7 +71,7 @@ async function loadOpeningPricedVenues(): Promise<(OpeningPricedVenue & NonNulla
  * cold first visit opens on. Read from the committed metadata at build, like
  * the discs, so the document names only the picture for its own theme's rule.
  */
-function loadMapOpeningGround(): OpeningGround | null {
+export function loadMapOpeningGround(): OpeningGround | null {
   // JSON widens the centre to number[]; __tests__/mapOpeningSnapshot.test.ts
   // holds the file to the shape.
   return resolveOpeningGround(
