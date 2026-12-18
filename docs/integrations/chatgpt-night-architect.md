@@ -69,7 +69,7 @@ Submit the remote MCP App through the [Claude directory portal](https://claude.c
 
 ## Prepare the ChatGPT submission
 
-1. Run `node scripts/build-pubmax-plugin.mjs` with Node and `zip` available.
+1. Run `npm run build:chatgpt-plugin` with Node and `zip` available.
 2. Inspect `artifacts/pubmaxx.zip`. It contains the two manifests, review cases and the icon.
 3. When OpenAI issues a challenge, set `OPENAI_APPS_CHALLENGE_TOKEN` in the approved deployment environment. Keep the token out of Git.
 4. After an authorised release, check the plain text at `https://pubmaxxing.com/.well-known/openai-apps-challenge`. The route returns 404 when unset.
