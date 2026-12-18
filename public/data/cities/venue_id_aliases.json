@@ -2,7 +2,7 @@
   "version": 1,
   "generatedBy": "scripts/fetch_city_osm_pubs.mjs",
   "note": "A city venue id hashes the pub's name, address and point, so an OSM edit can give the same pub a new id. Each refresh maps a superseded id to the pub's current id via the same OSM object, the same name within 30 m, or an exact reviewed duplicate. A pub under `retired` left OSM with no successor, and saved references still name it.",
-  "aliasCount": 30,
+  "aliasCount": 31,
   "aliases": {
     "venue-bhm-15qgr2h": "venue-bhm-14c7pn",
     "venue-bhm-16cn0hu": "venue-bhm-1nz8z23",
@@ -26,6 +26,7 @@
     "venue-bhm-h2s4qa": "venue-bhm-16z2lco",
     "venue-bhm-j0ow0r": "venue-bhm-sxd3co",
     "venue-bhm-kxunff": "venue-bhm-1rflr6e",
+    "venue-bhm-lt0ydp": "venue-bhm-m922xj",
     "venue-bhm-nbpf4m": "venue-bhm-1bpxhpv",
     "venue-bhm-patwgk": "venue-bhm-1kdlna2",
     "venue-bhm-vfngfb": "venue-bhm-5uirrm",
