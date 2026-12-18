@@ -48,6 +48,7 @@ import { formatPence } from "@/lib/formatGbp";
 import { isUkBaseListedPint } from "@/lib/ukBaseListedPrice.mjs";
 import type { PublicPricePresence } from "@/lib/publicPricePresence";
 import { MAP_DATA_REVISION } from "@/lib/mapDataRevision";
+import { resolveReviewedPin, withoutReviewedDuplicates } from "@/lib/ukBaseReviewedPins";
 
 export const UK_BASE_MANIFEST_PATH = "/data/uk_base/manifest.json";
 export const UK_BASE_SHARD_VERSION = 1;
@@ -559,7 +560,7 @@ export function createUkBaseLoader(options?: {
     if (!isUkBaseId(id) || isVerifiedClosedPub(id, options?.closedOsmRefs)) return null;
     for (const pubs of resident.values()) {
       const hit = pubs.find((pub) => pub.id === id);
-      if (hit) return hit;
+      if (hit) return resolveReviewedPin(hit, pubs, options?.closedOsmRefs);
     }
     return null;
   }
@@ -596,7 +597,7 @@ export function createUkBaseLoader(options?: {
         status: drawn.some((result) => result.status === "unavailable")
           ? "unavailable"
           : "ready",
-        pubs: omitVerifiedClosedPubs(drawn.flatMap((result) => result.pubs), options?.closedOsmRefs),
+        pubs: omitVerifiedClosedPubs(drawn.flatMap((result) => withoutReviewedDuplicates(result.pubs)), options?.closedOsmRefs),
       };
     },
 

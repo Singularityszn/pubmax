@@ -51,8 +51,10 @@ export function lazyPanel<P extends object>(
   failedLabel: string,
   loading: ReactNode = null,
   reloadKey?: string,
-): ComponentType<P> {
+): ComponentType<P> & { preload: () => Promise<unknown> } {
+  let loaded: ComponentType<P> | null = null;
   const loadPanel: Loader<P> = () => load().then((panel) => {
+    loaded = panel.default;
     if (reloadKey) {
       try { sessionStorage.removeItem(reloadKey); } catch { /* Storage may be unavailable. */ }
     }
@@ -62,12 +64,18 @@ export function lazyPanel<P extends object>(
   const reload = () => {
     current = lazy(loadPanel);
   };
+  // Code that already arrived draws in the opening commit, with no wait. The
+  // choice holds for one attempt, so a mounted panel never remounts when its
+  // code lands.
+  function PanelSlot({ panelProps }: { panelProps: P }) {
+    const [Panel] = useState(() => loaded ?? current);
+    return <Panel {...panelProps} />;
+  }
   function LazyPanel(props: P) {
     // Each attempt owns its own boundary (the key), so a retry starts from a
     // clean error state and renders the lazy component the failure swapped in.
     const [attempt, setAttempt] = useState(0);
     const retry = useCallback(() => setAttempt((count) => count + 1), []);
-    const Panel = current;
     return (
       <PanelBoundary
         key={attempt}
@@ -89,11 +97,11 @@ export function lazyPanel<P extends object>(
         }
       >
         <Suspense fallback={loading}>
-          <Panel {...(props as P & object)} />
+          <PanelSlot panelProps={props} />
         </Suspense>
       </PanelBoundary>
     );
   }
   LazyPanel.displayName = "LazyPanel";
-  return LazyPanel;
+  return Object.assign(LazyPanel, { preload: loadPanel });
 }
