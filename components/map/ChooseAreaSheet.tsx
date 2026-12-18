@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
+import MapSpotChoices, { type MapSpotChoicesProps } from "./MapSpotChoices";
 import { LocateFixed } from "lucide-react";
 
 import { clearMapChosenArea } from "@/lib/mapChosenArea";
@@ -41,6 +42,7 @@ export type ChooseAreaPick =
   | { kind: "city"; cityId: CityId; name: string };
 
 type ChooseAreaSheetProps = {
+  spots?: Omit<MapSpotChoicesProps, "cityId">;
   cityId: CityId;
   venues: readonly Venue[];
   localities?: readonly Locality[];
@@ -66,6 +68,7 @@ export default function ChooseAreaSheet({
   venues,
   localities = [],
   completeCountSlugs = null,
+  spots,
   locationNote,
   locationBusy = false,
   showOpeningProgress = false,
@@ -93,6 +96,7 @@ export default function ChooseAreaSheet({
       {showOpeningProgress ? (
         <SheetStepProgress steps={OPENING_STEPS} label="Opening progress" variant="map" />
       ) : null}
+      {spots ? <MapSpotChoices cityId={cityId} {...spots} /> : null}
       {destination ? <button type="button" className="chooseAreaRow" onClick={() => clearMapChosenArea()}>Clear destination</button> : null}
       <SavedMapChoices cityId={cityId} drinkLane={drinkLane} noAlcoholView={noAlcoholView} onShowDrink={onShowDrink} onPick={onPick} />
       <div className="chooseAreaSearch">

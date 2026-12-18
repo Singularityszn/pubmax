@@ -3,6 +3,8 @@ import { act, createElement, useEffect } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
+import { lastMapView, rememberMapView } from "@/lib/mapHistoryCamera";
+import { readMapSpots, saveMapSpots } from "@/lib/mapSpots";
 import { useMapReaderPosition } from "@/components/map/useMapReaderPosition";
 import { useLogPickerLocation } from "@/components/map/pubmap/useLogPickerLocation";
 import { createMapCameraOwnership } from "@/lib/mapCameraProvenance";
@@ -146,4 +148,28 @@ it.each(["absent", "rejected", "granted"] as const)("disables camera storage bef
   owner.beginPublicPlace(camera.center, camera.zoom);
   owner.settle(camera);
   expect(owner.capture(camera)).toBeNull();
+});
+
+it("keeps only the latest view in this tab and forgets it before a location answer", () => {
+  rememberMapView("london", { ...camera, zoom: 16 });
+  rememberMapView("london", camera);
+  expect(lastMapView("london")).toEqual(camera);
+  expect(lastMapView("manchester")).toBeNull();
+  markMapLocationExposure();
+  expect(lastMapView("london")).toBeNull();
+  rememberMapView("london", { ...camera, zoom: 16 });
+  expect(lastMapView("london")).toBeNull();
+  delete (window as Window & { __pubmaxMapLocationExposed?: boolean }).__pubmaxMapLocationExposed;
+  expect(lastMapView("london")).toBeNull();
+});
+
+it("isolates named spots by account and city and removes them on request", () => {
+  const spot = { name: "Meeting point", view: camera };
+  expect(saveMapSpots("a", "london", [spot])).toBe(true);
+  expect(readMapSpots("a", "london")).toEqual([spot]);
+  expect(readMapSpots("b", "london")).toEqual([]);
+  expect(readMapSpots(null, "london")).toEqual([]);
+  expect(readMapSpots("a", "manchester")).toEqual([]);
+  expect(saveMapSpots("a", "london", [])).toBe(true);
+  expect(readMapSpots("a", "london")).toEqual([]);
 });

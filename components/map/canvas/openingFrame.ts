@@ -11,6 +11,8 @@ import {
 } from "@/lib/mapOpeningPreview";
 import { opensOnCityCamera, PHONE_MAP_QUERY, PHONE_OPENING_PADDING } from "@/lib/phoneOpeningFrame";
 
+import type { MapViewportSnapshot } from "@/lib/mobileShell";
+
 type View = { center: readonly [number, number]; zoom: number; pitch?: number; openingPadding?: true };
 
 /** The maps that still hold their opening frame's padding. */
@@ -18,6 +20,17 @@ const heldOpeningFrames = new WeakSet<maplibregl.Map>();
 
 export function holdsOpeningFrame(map: maplibregl.Map): boolean {
   return heldOpeningFrames.has(map);
+}
+
+export function currentMapView(map: maplibregl.Map): MapViewportSnapshot {
+  const { lng, lat } = map.getCenter();
+  return {
+    center: [lng, lat],
+    zoom: map.getZoom(),
+    pitch: map.getPitch(),
+    bearing: map.getBearing(),
+    ...(holdsOpeningFrame(map) ? { openingPadding: true as const } : {}),
+  };
 }
 
 export function restorePhoneOpeningPadding(map: maplibregl.Map): void {

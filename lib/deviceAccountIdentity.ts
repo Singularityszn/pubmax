@@ -1,3 +1,4 @@
+import { TAB_VIEW_KEY } from "@/lib/mapLocationExposure";
 import { ADD_LINK_DOOR_PREFIX } from "@/lib/addLinkToken";
 import { DESTINATION_INTENT_KEY, DESTINATION_LEGACY_AREA_KEY } from "@/lib/destinationIntent";
 // The signed-in account is the only identity authority on a device.
@@ -90,6 +91,7 @@ export const DEVICE_IDENTITY_LOCAL_KEYS = [
 
 /** The sessionStorage half of the same set. */
 export const DEVICE_IDENTITY_SESSION_KEYS = [
+  TAB_VIEW_KEY,
   PLANNING_INTENT_STORAGE_KEY,
   PLAN_SIGN_IN_KEY,
   PLAN_ACTION_RETURN_KEY,
@@ -107,7 +109,7 @@ export const DEVICE_IDENTITY_SESSION_KEYS = [
   "pubmax:ask-plan-draft:v1",
 ] as const;
 
-const DEVICE_IDENTITY_SESSION_PREFIXES = ["pubmax_pint_drop_draft:", COMMENT_DRAFT_PREFIX] as const;
+const DEVICE_IDENTITY_SESSION_PREFIXES = ["pubmax:map-spots:v1:guest:", "pubmax_pint_drop_draft:", COMMENT_DRAFT_PREFIX] as const;
 
 let sessionRevision = 0;
 const sessionListeners = new Set<() => void>();

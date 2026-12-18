@@ -154,3 +154,10 @@
   border: 0;
   background: color-mix(in srgb, var(--ink) 28%, transparent);
 }
+
+.mapSpotRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  overflow-wrap: anywhere;
+}

@@ -1,41 +1,28 @@
+import type { CityId } from "@/lib/cities";
+import { mapLocationWasExposed, TAB_VIEW_KEY } from "@/lib/mapLocationExposure";
 import { validateMapViewport, type MapViewportSnapshot } from "@/lib/mobileShell";
+import { safeSessionStorage, safeStorageGet } from "@/lib/safeStorage";
 
-/**
- * The camera of one browser history entry of the map.
- *
- * It lives only in `history.state`, so it belongs to this tab and this entry:
- * Back, Forward and a reload of the entry find it, and a new visit or a shared
- * link never does. It is never written after a location request
- * (`mapLocationWasExposed`), so it cannot hold the reader's position.
- */
-const MAP_HISTORY_CAMERA_KEY = "pubmaxMapCamera";
-
-export function readMapHistoryCamera(state: unknown): MapViewportSnapshot | null {
-  if (!state || typeof state !== "object") return null;
-  const raw = (state as Record<string, unknown>)[MAP_HISTORY_CAMERA_KEY];
-  const viewport = validateMapViewport(raw);
-  if (!viewport) return null;
-  return (raw as { openingPadding?: unknown }).openingPadding === true ? { ...viewport, openingPadding: true } : viewport;
+export function readMapView(raw: unknown): MapViewportSnapshot | null {
+  const view = validateMapViewport(raw);
+  if (view && (raw as MapViewportSnapshot).openingPadding === true) view.openingPadding = true;
+  return view;
 }
 
-export function withMapHistoryCamera(
-  state: unknown,
-  viewport: MapViewportSnapshot,
-): Record<string, unknown> {
-  const base = state && typeof state === "object" ? { ...(state as Record<string, unknown>) } : {};
-  base[MAP_HISTORY_CAMERA_KEY] = {
-    center: [viewport.center[0], viewport.center[1]],
-    zoom: viewport.zoom,
-    pitch: viewport.pitch,
-    bearing: viewport.bearing,
-    ...(viewport.openingPadding ? { openingPadding: true } : {}),
-  };
-  return base;
+// One replaceable view per tab. An older history entry cannot revive a cleared view.
+export function lastMapView(cityId: CityId): MapViewportSnapshot | null {
+  if (mapLocationWasExposed()) return null;
+  try {
+    const saved = JSON.parse(safeStorageGet(safeSessionStorage(), TAB_VIEW_KEY) ?? "null");
+    return saved?.cityId === cityId ? readMapView(saved.view) : null;
+  } catch { return null; }
 }
 
-export function withoutMapHistoryCamera(state: unknown): unknown {
-  if (!state || typeof state !== "object" || !(MAP_HISTORY_CAMERA_KEY in state)) return state;
-  const base = { ...(state as Record<string, unknown>) };
-  delete base[MAP_HISTORY_CAMERA_KEY];
-  return base;
+export function rememberMapView(cityId: CityId, view: MapViewportSnapshot): void {
+  if (mapLocationWasExposed()) return;
+  try {
+    safeSessionStorage()?.setItem(TAB_VIEW_KEY, JSON.stringify({ cityId, view }));
+  } catch {
+    // A blocked storage write must never interrupt the map.
+  }
 }

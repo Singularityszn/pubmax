@@ -1,36 +1,43 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-
-import { readMapHistoryCamera, withMapHistoryCamera, withoutMapHistoryCamera } from "@/lib/mapHistoryCamera";
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { CityId } from "@/lib/cities";
+import { lastMapView, rememberMapView } from "@/lib/mapHistoryCamera";
 import { MAP_LOCATION_EXPOSURE_EVENT, mapLocationWasExposed } from "@/lib/mapLocationExposure";
 import type { MapViewportSnapshot } from "@/lib/mobileShell";
+import { subscribeDeviceAccountSession } from "@/lib/deviceAccountIdentity";
 
-/** The camera this history entry held when the reader left it, for a clean arrival only. */
-export function initialMapHistoryCamera(arrivalSearch: string): MapViewportSnapshot | null {
-  if (arrivalSearch || typeof window === "undefined" || mapLocationWasExposed()) return null;
-  return readMapHistoryCamera(window.history.state);
-}
-
-/**
- * Keep the settled camera on the map's own history entry, so Back, Forward and
- * a reload return to the view the reader left. A location request erases it.
- */
-export function useMapHistoryCamera(viewport: MapViewportSnapshot, enabled: boolean): void {
-  const pathRef = useRef<string | null>(null);
-
-  useEffect(() => {
-    pathRef.current = window.location.pathname;
-    const erase = () => {
-      window.history.replaceState(withoutMapHistoryCamera(window.history.state), "", window.location.href);
-    };
-    window.addEventListener(MAP_LOCATION_EXPOSURE_EVENT, erase);
-    return () => window.removeEventListener(MAP_LOCATION_EXPOSURE_EVENT, erase);
+export function useMapHistoryCamera(cityId: CityId, cleanArrival: boolean, enabled: boolean) {
+  const [initial] = useState(() => cleanArrival && enabled ? lastMapView(cityId) : null);
+  const [candidate, setCandidate] = useState<MapViewportSnapshot | null>(null);
+  const [dismissed, setDismissed] = useState(false);
+  const target = useRef<[number, number] | null>(null);
+  const beginPlace = useCallback((center: [number, number] | null) => {
+    target.current = center;
+    setCandidate(null);
   }, []);
-
   useEffect(() => {
+    const clear = () => beginPlace(null);
+    const detach = subscribeDeviceAccountSession(clear);
+    window.addEventListener(MAP_LOCATION_EXPOSURE_EVENT, clear);
+    return () => {
+      detach();
+      window.removeEventListener(MAP_LOCATION_EXPOSURE_EVENT, clear);
+    };
+  }, [beginPlace]);
+
+  function settled(view: MapViewportSnapshot, gesture: boolean) {
     if (!enabled || mapLocationWasExposed()) return;
-    if (window.location.pathname !== pathRef.current) return;
-    window.history.replaceState(withMapHistoryCamera(window.history.state, viewport), "", window.location.href);
-  }, [enabled, viewport]);
+    const place = target.current;
+    if (!gesture && (!place || place.some((n, i) => Math.abs(n - view.center[i]) > 1e-6))) {
+      setCandidate((held) => held && held.center.every((n, i) => n === view.center[i]) ? held : null);
+      return;
+    }
+    target.current = null;
+    rememberMapView(cityId, view);
+    setCandidate(view);
+  }
+
+  const dismiss = useCallback(() => setDismissed(true), []);
+  return { initial, candidate, beginPlace, settled, offer: !!candidate && !dismissed, dismiss };
 }

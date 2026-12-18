@@ -17,7 +17,7 @@ import { resetMapRefinements } from "@/lib/mapFilterReset";
 import { mapDrinkCoverage } from "@/lib/drinkCoverage";
 import { WALKABLE_RADIUS_KM } from "@/lib/nearMeAnswer";
 
-import { CalendarClock, ChevronRight, Compass, List, MapPinned, Navigation2, ShieldCheck, X } from "lucide-react";
+import { CalendarClock, ChevronRight, Compass, List, MapPinned, Navigation2, ShieldCheck } from "lucide-react";
 import { favoriteBeerForMapPrice } from "@/lib/beers";
 import dynamic from "next/dynamic";
 import Link from "next/link";
@@ -484,7 +484,9 @@ import { latchMapReaderLocationWatch } from "@/lib/mapReaderPosition";
 import { FairPintMapBridge, OpenFairPint } from "@/components/map/fairpint/FairPintBridge";
 import { supportsFairPint } from "@/lib/fairPint";
 import { useMapArrivalCard } from "@/components/map/useMapArrivalCard";
-import { initialMapHistoryCamera, useMapHistoryCamera } from "@/components/map/pubmap/useMapHistoryCamera";
+import { MarkSpotPrompt, SelectionNotice } from "@/components/map/MapNotices";
+import { markMapLocationExposure } from "@/lib/mapLocationExposure";
+import { useMapHistoryCamera } from "@/components/map/pubmap/useMapHistoryCamera";
 import { mapLoadingHeld, mapLoadingProgressPercent } from "@/lib/mapLoadingCopy";
 import {
   MAP_CANVAS_READINESS_CEILING_MS,
@@ -629,7 +631,6 @@ import {
   cityStatusAreaFor,
   detailStatusFor,
   mapSelectionNotice,
-  mapSelectionNoticeCopy,
   mapSelectionNoticeFromSearch,
   retiredSelectionNameFor,
   MAP_SELECTION_NOTICE_PARAM,
@@ -1151,7 +1152,8 @@ export default function PubMap({
     () => mapAreaOpeningView(namedAreaArrival, city.mapView),
     [city.mapView, namedAreaArrival],
   );
-  const [historyCamera] = useState(() => initialMapHistoryCamera(arrivalSearch));
+  const { initial: historyCamera, beginPlace, candidate, dismiss, offer, settled } =
+    useMapHistoryCamera(cityId, !arrivalSearch, !ukPlaceArrival && !ukNationalBrowse);
   const mapOpeningNeedsResolution = arrival.needsOpeningResolution && !historyCamera;
   const [initialMapView] = useState<MapViewportSnapshot>(() => {
     if (namedAreaViewport) return namedAreaViewport;
@@ -1442,8 +1444,8 @@ export default function PubMap({
     claimMapCamera();
   }, [cameraOwnership, claimMapCamera]);
   const openingLoadViewport = useMemo(
-    () => mapResumeSeed?.viewport ?? restoredMobileSession?.viewport ?? locationFirstMapView,
-    [locationFirstMapView, mapResumeSeed, restoredMobileSession],
+    () => historyCamera ?? mapResumeSeed?.viewport ?? restoredMobileSession?.viewport ?? locationFirstMapView,
+    [historyCamera, locationFirstMapView, mapResumeSeed, restoredMobileSession],
   );
   useEffect(() => {
     if (!mapResumeSeed) return;
@@ -2328,7 +2330,7 @@ export default function PubMap({
         setLoaded(false);
         setLoadedCityId(null);
         setSlimPins([]);
-        setMapResumeViewport(null);
+        setMapResumeViewport(historyCamera);
         setMapResumeUpdating(false);
       }
     });
@@ -2397,7 +2399,7 @@ export default function PubMap({
           });
       };
 
-      const cameraReadIsCurrent = cameraOwnership.checkpoint();
+      const cameraReadIsCurrent = historyCamera ? () => false : cameraOwnership.checkpoint();
       if (mapResumeSeed) {
         void readMapResume(cityId).then((snapshot) => {
           if (
@@ -2498,7 +2500,7 @@ export default function PubMap({
       liveShardRowsCommittedRef.current = false;
       targetViewportLoadStartedRef.current = false;
     };
-  }, [arrivalSearch, awaitViewShards, cameraOwnership, city.mapView, cityId, deferInitialSpatialLoad, initialShardReady, initialShardViewport, mapCameraTouchedRef, mapResumeSeed, mergeSlimVenues, readInitialShardStart, refreshCountCoverage, scheduleRingLoad, settleViewShards, ukNationalBrowse, ukPlaceArrival, venueIndexAttempt]);
+  }, [arrivalSearch, awaitViewShards, cameraOwnership, city.mapView, cityId, deferInitialSpatialLoad, historyCamera, initialShardReady, initialShardViewport, mapCameraTouchedRef, mapResumeSeed, mergeSlimVenues, readInitialShardStart, refreshCountCoverage, scheduleRingLoad, settleViewShards, ukNationalBrowse, ukPlaceArrival, venueIndexAttempt]);
 
   const mapRecoverySlow = useCanvaslessShardBounds(handleMapBoundsChangeRef, {
     canvasUnavailable: mapCanvasUnavailable, canvasErrored: mapCanvasErrored,
@@ -4166,7 +4168,7 @@ export default function PubMap({
       return;
     }
 
-    invalidatePrivateCamera();
+    markMapLocationExposure();
     setLocationRequestStatus("requesting");
     navigator.geolocation.getCurrentPosition(
       (position) => {
@@ -4182,7 +4184,7 @@ export default function PubMap({
       },
       { enableHighAccuracy: false, timeout: 5000, maximumAge: 60_000 },
     );
-  }, [invalidatePrivateCamera]);
+  }, []);
 
   const clearVenueLocation = useCallback(() => {
     setVenueJourneyLocation(null);
@@ -4286,6 +4288,7 @@ export default function PubMap({
    */
   const moveMapCameraTo = useCallback(
     (camera: Parameters<typeof nextAreaCameraFocus>[0], persist = true) => {
+      beginPlace(persist ? camera.center : null);
       if (persist) cameraOwnership.beginPublicPlace(camera.center, camera.zoom);
       else cameraOwnership.invalidate();
       setNearbyMapResult(null);
@@ -4302,7 +4305,7 @@ export default function PubMap({
       claimMapCamera();
       setAreaFocus(nextAreaCameraFocus(camera));
     },
-    [cameraOwnership, claimMapCamera, setAreaFocus],
+    [beginPlace, cameraOwnership, claimMapCamera, setAreaFocus],
   );
   useMapQueryArrival({
     arrivalSearch, currentQuery: trimmedMapQuery, mapReady: mapCanvasReady, selectedVenueId,
@@ -4596,6 +4599,10 @@ export default function PubMap({
         locationBusy={nearbyLoading}
         showOpeningProgress={chooseAreaOpening}
         onPick={handleChooseAreaPick}
+        spots={{ candidate, onSaved: () => { dismiss(); beginPlace(null); }, onReturn: (view) => {
+          changeMapOverlay("none");
+          moveMapCameraTo({ ...view, padded: !!view.openingPadding }, false);
+        } }}
         drinkLane={activeMapDrinkLane}
         noAlcoholView={experienceLens === "no-alcohol"}
         onShowDrink={(saved) => {
@@ -4612,7 +4619,7 @@ export default function PubMap({
       chooseAreaOpening,
       cityId,
       completeCountSlugs,
-      handleChooseAreaPick,
+      handleChooseAreaPick, candidate, dismiss, beginPlace, changeMapOverlay, moveMapCameraTo,
       localities,
       nearbyLoading,
       pubVenues,
@@ -4934,7 +4941,6 @@ export default function PubMap({
     });
   }, [activeNightAreaSlug, areaFocus, cameraOwnership, cityId, detailOpen, storedFilters, mapOverlay, mapViewport, planningOpen, poiHidden, selectedVenueId, ukPlaceArrival]);
 
-  useMapHistoryCamera(mapViewport, !ukPlaceArrival);
   const [writeMapResume] = useState(() => createMapResumeWriter());
   useEffect(() => {
     if (
@@ -5936,38 +5942,14 @@ export default function PubMap({
         softRetry: mapSoftRetryActive,
         canvasUnavailable: mapCanvasUnavailable,
       }) === "soft-retry" ? null : selectionNotice ? (
-        <aside
-          className="ukPlaceArrival"
-          role="status"
-          aria-live="polite"
-          data-testid={
-            selectionNotice === "unknown"
-              ? "unknown-map-selection"
-              : selectionNotice === "retired"
-                ? "retired-map-selection"
-                : "map-selection-lookup-failed"
-          }
-        >
-          <MapPinned className="ukPlaceArrivalIcon" size={16} aria-hidden="true" />
-          <span className="ukPlaceArrivalCopy">
-            <strong>{mapSelectionNoticeCopy(selectionNotice, retiredSelectionName)}</strong>
-          </span>
-          <button
-            type="button"
-            className="ukPlaceArrivalDismiss"
-            onClick={() => {
-              setArrivalSelectionNotice(null);
-              setSelectionNotice(null);
-            }}
-            aria-label="Dismiss pub lookup note"
-          >
-            <X size={20} aria-hidden="true" />
-          </button>
-        </aside>
+        <SelectionNotice notice={selectionNotice} retiredName={retiredSelectionName}
+          onDismiss={() => { setArrivalSelectionNotice(null); setSelectionNotice(null); }} />
       ) : (pintDrops.cityDropStatus === "unavailable" || pintDrops.cityDropStatus === "retrying") ? <MapPintDropsUnavailable retrying={pintDrops.cityDropStatus === "retrying"} onRetry={pintDrops.retryCityDrops} /> : !mapAmbientBannersVisible({ canvasUnavailable: mapCanvasUnavailable }) ? null : ukPlaceArrival ? (
         <UkPlaceArrivalBanner arrival={ukPlaceArrival} />
       ) : ukNationalBrowse ? (
         <UkNationalBrowseBanner variant="national" />
+      ) : offer && !detailOpen && !planningOpen && mapOverlay === "none" && !showMapArrivalCard ? (
+        <MarkSpotPrompt onMark={() => { dismiss(); openChooseArea(); }} onDismiss={dismiss} />
       ) : outsideCuratedBounds ? (
         <UkNationalBrowseBanner variant="outside" />
       ) : null
@@ -6166,7 +6148,8 @@ export default function PubMap({
           touched: mapCameraTouched,
           focus: openingLocationFocus,
         })}
-        onViewportChange={(viewport) => {
+        onViewportChange={(viewport, gesture) => {
+          settled(viewport, gesture);
           cameraOwnership.settle(viewport);
           setMapViewport(viewport);
         }}
