@@ -59,6 +59,13 @@ Two reader transports, one consent gate, plus server telemetry that no reader is
 | Browser SDK events | The allowed browser events in [PostHog browser SDK features](POSTHOG_SAMPLING.md) | `posthog-js` (`lib/posthogClient.ts`) through the first-party `/ingest` proxy (`app/ingest/[...path]/route.ts`) |
 | Server telemetry | `$ai_generation` per direct model call, redacted server `$exception` | `capturePosthogServerEvent` (`lib/posthogServer.ts`) under a fixed server `distinct_id` with no person profile, so it is never a reader and never enters a reader rate |
 
+Both visitor transports attach `entry_domain` to existing events. The two UK hosts redirect to the same path on
+`pubmaxxing.com` with `pm_entry=uk`. This label leaves campaign tags and the actual `$host` separate.
+The browser reads the document's navigation URL, so a route change keeps the label. A new document starts again.
+An unlabelled canonical URL counts as `pubmaxxing.com`. An unknown or repeated label supplies no value.
+A copied link can carry the label. A cached redirect can omit it. Treat the split as an estimate.
+Historical events have no value. Filter them out of domain comparisons.
+
 Four facts that decide how every query below is written.
 
 1. **One off switch gates all visitor transports.** Collection is on by default.
@@ -92,6 +99,11 @@ drink, landmark and historic guides and the pub directory use this event.
 It carries no properties. Map browsing, price logging, pub page arrivals
 and automatic sheet opens do not count. Directory menu links use
 `pub_menu_clicked` separately.
+
+`pub_map_clicked` records a pub page map-link tap through
+`BookingClickAnalytics`. Curated and UK base pub pages share this event.
+It has no properties and proves intent, not map arrival. Use the subsequent
+`$pageview` on `/map` and `venue_sheet_opened` for arrival.
 
 The acquisition funnel has these live emitters: map open is `$pageview` on
 `/map` from `PosthogPageviews`, pub open is `venue_sheet_opened` from

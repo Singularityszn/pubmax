@@ -92,11 +92,11 @@ describe("the closed set of held lanes", () => {
 });
 
 describe("one owner", () => {
-  it("derives the answer in PubMap alone and hands the canvas a prop", () => {
-    const owner = read("components/PubMap.tsx");
+  it("derives the answer in the viewport owner and hands the canvas a prop", () => {
+    const owner = read("components/map/pubmap/useMapViewportData.ts");
     const canvas = read("components/PubMapCanvas.tsx");
     expect(owner).toContain("useMapSecondaryStreamHold({");
-    expect(owner).toContain("secondaryStreamsHeld={secondaryStreamsHeld}");
+    expect(read("components/map/pubmap/LiveMapFrame.tsx")).toContain("secondaryStreamsHeld={secondaryStreamsHeld}");
     // The canvas must not keep a second copy of the rule.
     expect(canvas).not.toContain("useMapSecondaryStreamHold");
     expect(canvas).not.toContain("mapSecondaryStreamsHeld");

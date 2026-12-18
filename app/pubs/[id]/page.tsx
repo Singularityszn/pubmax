@@ -13,6 +13,7 @@ import { LedgerLiveProvider } from "@/components/ledger/LedgerLive";
 import VenueImage from "@/components/media/VenueImage";
 import SiteNav from "@/components/nav/SiteNav";
 import JsonLd from "@/components/seo/JsonLd";
+import PubMapClickScript from "@/components/pubs/PubMapClickScript";
 import BookingClickAnalytics from "@/components/pubs/BookingClickAnalytics";
 import PubLotReviews from "@/components/pubs/PubLotReviews";
 import PubSocialPosts from "@/components/pubs/PubSocialPosts";
@@ -255,6 +256,8 @@ function BasePubPage({ pub, prices }: {
   return (
     <main id="main" className="pubPage">
       <SiteNav active="pubs" />
+      <PubMapClickScript />
+      <BookingClickAnalytics />
       <div className="pubPage__inner">
         {!pub.unnamed ? (
           <VenueImage className="pubPage__hero venueImage--cover" sources={[]} alt="" venueName={pub.name} />
@@ -264,7 +267,7 @@ function BasePubPage({ pub, prices }: {
           title={pub.name}
           titleId="pub-title"
           answer={pub.address ? <p>{pub.address}</p> : undefined}
-          primary={<Link<string> href={mapHref} prefetch={false}>Open on the map</Link>}
+          primary={<Link<string> data-pub-action="map" href={mapHref} prefetch={false}>Open on the map</Link>}
         />
         {zero && <p className="pubPage__note">Alcohol-free option · {zero.name}</p>}
         <DrinkPricesSection prices={prices} />
@@ -426,20 +429,20 @@ async function renderPub(venue: Venue) {
   const mapHref = venueMapUrl(venue.id);
 
   const logHref = `${mapHref}&log=1` as Route;
-  const primaryMenu = isPub && venue.menuUrl;
   const directions = venueDirectionsUrl({ lat: venue.latitude, lng: venue.longitude }, null, { mode: "walking" });
   const visitLink = (className?: string) => venue.bookingLink ? (
     <a className={className} href={venue.bookingLink} target="_blank" rel="noopener noreferrer" data-booking-link="true" data-tier="direct" data-venue-id={venue.id}>
       Book a table
     </a>
   ) : (
-    <Link<string> className={className} href={mapHref} prefetch={false}>Open on the map</Link>
+    <Link<string> data-pub-action="map" className={className} href={mapHref} prefetch={false}>Open on the map</Link>
   );
 
   return (
     <LedgerLiveProvider venueId={venue.id}><main id="main" className="pubPage">
       <SiteNav active="pubs" />
       {isPubVenueKind(venue.kind) || venue.kind === "bar" ? <JsonLd data={venueJsonLd(venue, listed)} /> : null}
+      <PubMapClickScript />
       <BookingClickAnalytics />
       <div className="pubPage__inner">
         <VenueImage
@@ -483,9 +486,7 @@ async function renderPub(venue: Venue) {
               ) : null}
             </div>
           }
-          primary={primaryMenu ? (
-            <a data-pub-action="menu" href={primaryMenu} target="_blank" rel="noopener noreferrer">Menu</a>
-          ) : isPub ? <PubPriceAction logHref={logHref}>{visitLink()}</PubPriceAction> : visitLink()}
+          primary={<Link<string> data-pub-action="map" href={mapHref} prefetch={false}>Open on the map</Link>}
         />
 
         <LastOrdersBellSlot venueId={venue.id} venueName={venue.name} lat={venue.latitude} lng={venue.longitude} />
@@ -495,18 +496,13 @@ async function renderPub(venue: Venue) {
             <a className="pubPage__action pubPage__action--visit" data-pub-action="directions" href={directions} target="_blank" rel="noopener noreferrer">Directions</a>
           ) : null}
           <PubPlanLink venue={venue} />
-          {primaryMenu ? (
-            <>
-              {visitLink("pubPage__action pubPage__action--visit")}
-              <PubPriceAction secondary>
-                <Link<string> className="pubPage__action pubPage__action--visit" href={logHref} prefetch={false}>
-                  {LOG_WHAT_YOU_PAID_LABEL}
-                </Link>
-              </PubPriceAction>
-            </>
-          ) : isPub ? <PubPriceAction secondary>{visitLink("pubPage__action pubPage__action--visit")}</PubPriceAction> : null}
-          {venue.bookingLink ? (
-            <Link<string> className="pubPage__action pubPage__action--visit" href={mapHref} prefetch={false}>Open on the map</Link>
+          {venue.bookingLink ? visitLink("pubPage__action pubPage__action--visit") : null}
+          {isPub ? (
+            <PubPriceAction secondary>
+              <Link<string> className="pubPage__action pubPage__action--visit" href={logHref} prefetch={false}>
+                {LOG_WHAT_YOU_PAID_LABEL}
+              </Link>
+            </PubPriceAction>
           ) : null}
           <RankThisPub venueId={venue.id} venueName={venue.name} returnTo={pageUrl} />
           {shortlistArea ? (
@@ -517,7 +513,7 @@ async function renderPub(venue: Venue) {
           {venue.website ? (
             <a className="pubPage__action" href={venue.website} target="_blank" rel="noopener noreferrer">Website</a>
           ) : null}
-          {venue.menuUrl && !primaryMenu ? (
+          {venue.menuUrl ? (
             <a className="pubPage__action" data-pub-action="menu" href={venue.menuUrl} target="_blank" rel="noopener noreferrer">Menu</a>
           ) : null}
           <SaveToListControl key={venue.id} venueId={venue.id} venueKind={venue.kind} />

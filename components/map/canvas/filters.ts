@@ -1,5 +1,4 @@
 import type * as maplibregl from "maplibre-gl";
-import { DONUT_CAPTION_SCALE } from "@/lib/donutClusterGeometry";
 import { iconId } from "@/lib/mapIcons";
 import { offsetIndexForLine } from "@/lib/tubeOffsets";
 import { TRANSPORT_CATEGORIES, type PoiCategory } from "@/lib/pois";
@@ -304,12 +303,10 @@ const clusterHasFigure: maplibregl.ExpressionSpecification = [
 ];
 
 /**
- * A cluster disc's words (owner decision 16 Oct 2026): "from" over the
- * cheapest figure, the figure in its OWN band's ink, on a neutral disc. Where
- * no pub inside says a price the disc prints its count, in ink. The count of a
- * priced disc rides under it on `cluster-count-badge`, so the whole reads
- * "from £4.85 · 12 pubs" the way the desktop donut's label says it
- * (`clusterLabelText`, lib/donutClusterGeometry.ts).
+ * A cluster disc's words: the cheapest figure alone, in its OWN band's ink, on
+ * a neutral disc. Where no pub inside says a price the disc prints its count,
+ * in ink. The count of a priced disc rides under it on `cluster-count-badge`
+ * as a bare number, the way the desktop donut draws it.
  */
 export function clusterLabelExpr(
   ink: string,
@@ -320,10 +317,6 @@ export function clusterLabelExpr(
     clusterHasFigure,
     [
       "format",
-      "from",
-      { "font-scale": DONUT_CAPTION_SCALE, "text-color": ink },
-      "\n",
-      {},
       CLUSTER_FIGURE_EXPR,
       {
         "text-color": [
@@ -343,11 +336,10 @@ export function clusterLabelExpr(
   ] as unknown as maplibregl.ExpressionSpecification;
 }
 
-/** The words under a priced disc: its pub count. */
+/** The number under a priced disc: its pub count. */
 export const CLUSTER_COUNT_CAPTION_EXPR: maplibregl.ExpressionSpecification = [
-  "concat",
-  ["to-string", ["get", "point_count_abbreviated"]],
-  " pubs",
+  "to-string",
+  ["get", "point_count_abbreviated"],
 ];
 
 /**

@@ -1,7 +1,8 @@
 import { expect, test, type Page } from "./helpers/routeTeardown";
 
-import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
+import { ACCOUNTS, installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
 import { getLateFoodForArea } from "../lib/lateFood";
+import lateFoodEvidence from "../public/data/late_food_evidence.json";
 
 const CONSENT_KEY = "pubmaxx:analytics-consent:v1";
 
@@ -13,19 +14,21 @@ for (const width of [390, 1440]) {
     const id = "11111111-1111-4111-8111-111111111111";
     const startTime = new Date().toISOString();
     const plan = { plan: { id, title: "Tonight", startTime, createdAt: startTime, routeRevision: 1, status: "active" }, stops: [{ venueId: "venue-1jbkio1", venueName: "The Landor", position: 1 }], context: { nightArea: "clapham" }, crew: [], actions: [] };
-    const food = getLateFoodForArea("clapham", [], { now: Date.parse("2026-07-16T23:00:00.000Z") })[0]!;
+    // The evidence is valid only from when it was observed, so read it at that moment.
+    const observedAt = Date.parse(lateFoodEvidence.areas.clapham.options[0]!.source.observedAt);
+    const food = getLateFoodForArea("clapham", [], { now: observedAt })[0]!;
     await prepare(page, { width, height: 900 });
     // Vibes needs a claimed account. The consent card stays up, as prepare set it.
     await installAuthDoubles(page, { analyticsConsent: "pending" });
     await seedSignedIn(page, "A");
-    await page.addInitScript(({ id, startTime }) => {
-      localStorage.setItem("pubmax_active_plan", JSON.stringify({ version: 1, id, startTime, stopIndex: 0, role: "host" }));
+    await page.addInitScript(({ id, startTime, ownerId }) => {
+      localStorage.setItem("pubmax_active_plan", JSON.stringify({ version: 1, id, ownerId, startTime, stopIndex: 0, role: "host" }));
       sessionStorage.setItem(`pubmaxx:night-mode-ending-ready:${id}`, "1");
-    }, { id, startTime });
+    }, { id, startTime, ownerId: ACCOUNTS.A.id });
     const completions: unknown[] = [];
     await page.route(`**/api/plans/${id}/**`, async (route) => {
       const path = new URL(route.request().url()).pathname;
-      if (path.endsWith("/complete")) {
+      if (path.endsWith("/complete") && route.request().method() === "POST") {
         completions.push(route.request().postDataJSON());
         await route.fulfill({ json: { ...plan, plan: { ...plan.plan, status: "completed" }, ending } });
       } else {

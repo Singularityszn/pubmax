@@ -165,7 +165,7 @@ describe("the viewport loads on this turn, the ring on idle", () => {
   });
 
   it("reads the opening bounds through the placeholder guard", () => {
-    const source = readFileSync(join(process.cwd(), "components/PubMap.tsx"), "utf8");
+    const source = readFileSync(join(process.cwd(), "components/map/pubmap/useMapViewportData.ts"), "utf8");
     expect(source).toContain("openingLoadViewportFor(initialShardStart.viewport");
     expect(source).not.toContain(
       "boundsForOpeningView(initialShardStart.viewport)",

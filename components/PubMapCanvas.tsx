@@ -4918,6 +4918,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
     </>
   );
 
+  const isMapButton = (target: EventTarget) => target instanceof Element && target.closest(".maplibregl-ctrl button");
   return (
     <div
       className="mapCanvasWrap"
@@ -4927,14 +4928,13 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
       data-london-restaurant-count={londonRestaurants.length}
       data-uk-base-status={ukBase.status}
     >
-      {/* A finger or a cursor on the map, whatever it lands on. `pointerdown`
-          rather than a click, because a drag is the same answer as a tap and it
-          never produces one. Capture, so a MapLibre handler that stops the
-          event cannot take it. */}
+      {/* Dismissing the prompt can move a button out from under the pointer.
+          Let the click land first. Drags still count from pointer down. */}
       <div
         ref={containerRef}
         className="maplibreMap"
-        onPointerDownCapture={onReaderTouchedMap}
+        onPointerDownCapture={({ target }) => { if (!isMapButton(target)) onReaderTouchedMap?.(); }}
+        onClickCapture={({ target }) => { if (isMapButton(target)) onReaderTouchedMap?.(); }}
       />
       {/* The reader's dot is painted on the canvas, which says nothing to a
           screen reader. This carries the same accessible name the old DOM

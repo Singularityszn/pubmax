@@ -49,7 +49,7 @@ function effectContaining(source: string, marker: string): string {
 }
 
 describe("the Wetherspoon directory is the Open now filter's own read", () => {
-  const source = read("components/PubMap.tsx");
+  const source = read("components/map/pubmap/useMapPriceInputs.ts");
   const effect = effectContaining(source, "loadWetherspoonsDirectory()");
 
   it("refuses to fetch 2.1 MB of national hours unless Open now is on", () => {

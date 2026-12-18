@@ -2,6 +2,7 @@ import { after } from "next/server";
 import { posthogVisitorHeaders } from "@/lib/posthogVisitor.server";
 
 import { currentAnalyticsAttributionProps } from "@/lib/analyticsAttribution.mjs";
+import type { EntryDomain } from "@/lib/analyticsEntryDomain";
 import type { AnalyticsEvent } from "@/lib/analyticsEvents";
 import { isAnonymousAnalyticsId } from "@/lib/analyticsIdentity";
 import type { AppPlatform } from "@/lib/nativePlatform";
@@ -43,6 +44,7 @@ export async function capturePosthogEvent(input: {
   clientIp?: string;
   userAgent?: string;
   platform?: AppPlatform;
+  entryDomain?: EntryDomain;
   referrer?: string;
   screenWidth?: number;
   screenHeight?: number;
@@ -71,6 +73,7 @@ export async function capturePosthogEvent(input: {
           $lib: POSTHOG_EVENTS_RELAY_LIB,
           // After the event props, so no prop can claim another platform.
           ...(input.platform ? { platform: input.platform } : {}),
+          ...(input.entryDomain ? { entry_domain: input.entryDomain } : {}),
           $cookieless_mode: true,
           $process_person_profile: false,
           $host: new URL(input.origin).host,

@@ -53,7 +53,6 @@ import {
   SELECTED_PIN_PRICE_LABEL_EXPR,
 } from "@/components/map/canvas/filters";
 import { landmarksToGeoJSON } from "@/lib/mapGeoJson";
-import { DONUT_CAPTION_SCALE } from "@/lib/donutClusterGeometry";
 import type { Landmark } from "@/lib/landmarks";
 import {
   GLOW_BASE_STROKE_OPACITY,
@@ -542,24 +541,15 @@ describe("symbol collision policy", () => {
         const feature = { type: 1, properties } as never;
         const label = String(field.evaluate({ zoom } as never, feature));
         const px = Number(size.evaluate({ zoom } as never, feature));
-        // A priced disc is two lines: a small "from" over the figure. Each line
-        // fits across the paper, and the two together fit down it.
-        const lines = label.split("\n");
-        for (const line of lines) {
-          const scale = line === "from" ? DONUT_CAPTION_SCALE : 1;
-          expect(line.length * ADVANCE_EM * px * scale, `${line} at z${zoom}`).toBeLessThan(paper);
-        }
-        const LINE_HEIGHT_EM = 1.2;
-        const tall = lines.reduce((sum, line) => sum + px * (line === "from" ? DONUT_CAPTION_SCALE : 1), 0);
-        expect(tall * LINE_HEIGHT_EM, `${label} height at z${zoom}`).toBeLessThan(paper);
-        // A priced disc's padded two-line block reaches the disc's edge, so no
-        // label can land on the top or bottom of it.
-        if (lines.length === 2) {
-          expect(CLUSTER_LABEL_HALF_HEIGHT_EM * px + CLUSTER_COLLISION_PADDING).toBeGreaterThanOrEqual(outer);
-          // And its own caption starts past that box, so it only ever gives
-          // way to a NEIGHBOUR, never to its own disc.
-          expect(clusterCaptionTopPx(outer)).toBeGreaterThan(CLUSTER_LABEL_HALF_HEIGHT_EM * px + CLUSTER_COLLISION_PADDING);
-        }
+        // Every disc is one line: the figure alone. It fits across the paper.
+        expect(label, `${label} at z${zoom}`).not.toContain("\n");
+        expect(label.length * ADVANCE_EM * px, `${label} at z${zoom}`).toBeLessThan(paper);
+        // The padded label reaches the disc's edge, so no label can land on
+        // the top or bottom of it.
+        expect(CLUSTER_LABEL_HALF_HEIGHT_EM * px + CLUSTER_COLLISION_PADDING).toBeGreaterThanOrEqual(outer);
+        // And its own caption starts past that box, so it only ever gives
+        // way to a NEIGHBOUR, never to its own disc.
+        expect(clusterCaptionTopPx(outer)).toBeGreaterThan(CLUSTER_LABEL_HALF_HEIGHT_EM * px + CLUSTER_COLLISION_PADDING);
       }
     }
     // A short figure (a count) keeps the full size: only a long one steps down.
@@ -998,11 +988,11 @@ describe("pubs-selected-glow is built on its rest frame", () => {
 });
 
 
-// A cluster is a NEUTRAL paper disc with "from" over the cheapest price inside
-// it, that price in its own band's ink, and "n pubs" under it (owner decision
-// 16 Oct 2026). The ring used to wear the commonest band, so "£2.49" could
+// A cluster is a NEUTRAL paper disc with the cheapest price inside it, that
+// price in its own band's ink, and the bare count under it (owner decision
+// 16 Oct 2026, "from" dropped 18 Dec 2026). The ring used to wear the commonest band, so "£2.49" could
 // stand in the red "dear" ring of the pubs round it.
-describe("cluster disc (neutral, from the cheapest price, n pubs)", () => {
+describe("cluster disc (neutral, the cheapest price, the count)", () => {
   const { layers, sources } = buildScenePieces();
   const layout = (id: string) => (layers.get(id)?.layout ?? {}) as Record<string, unknown>;
   const paint = (id: string) => (layers.get(id)?.paint ?? {}) as Record<string, unknown>;
@@ -1051,10 +1041,10 @@ describe("cluster disc (neutral, from the cheapest price, n pubs)", () => {
     }
   });
 
-  it("prints from and the cheapest price in its band's ink, or the count where no pub says one", () => {
+  it("prints the cheapest price in its band's ink, or the count where no pub says one", () => {
     const field = JSON.stringify(layout("cluster-count")["text-field"]);
     expect(field).toContain('"format"');
-    expect(field).toContain('"from"');
+    expect(field).not.toContain('"from"');
     expect(field).toContain(JSON.stringify(CLUSTER_FIGURE_EXPR));
     for (const ink of BAND_INK) expect(field).toContain(ink);
     // The cheaper disc wins a contested spot; a count is the weaker answer.
@@ -1079,7 +1069,7 @@ describe("cluster disc (neutral, from the cheapest price, n pubs)", () => {
     }
   });
 
-  it("hangs n pubs under every disc that has a price, and nothing under one that has none", () => {
+  it("hangs the count under every disc that has a price, and nothing under one that has none", () => {
     expect(layers.get("cluster-count-badge")?.filter).toEqual(CLUSTER_COUNT_BADGE_FILTER);
     const badge = layout("cluster-count-badge");
     expect(badge["text-field"]).toEqual(CLUSTER_COUNT_CAPTION_EXPR);
@@ -1101,7 +1091,7 @@ describe("cluster disc (neutral, from the cheapest price, n pubs)", () => {
     if (caption.result !== "success") throw new Error("caption did not compile");
     expect(
       caption.value.evaluate({ zoom: 12 } as never, { type: 1, properties: { point_count_abbreviated: "12" } } as never),
-    ).toBe("12 pubs");
+    ).toBe("12");
   });
 
   it("still ignores nothing: the figure reserves the disc's space", () => {

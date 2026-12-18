@@ -28,6 +28,7 @@ import {
 } from "@/lib/mapLoadTimingEvent";
 import { FIRST_PINS_SEEN_KEY, PRICED_PIN_PAINTED_EVENT } from "@/lib/performanceMarks";
 import { capturePosthogMapLoadTiming } from "@/lib/posthogClient";
+import { mapEntryTiming } from "@/lib/mapEntryTiming";
 import { watchPaintedPrice } from "@/lib/watchPaintedPrice";
 
 type NavigatorWithHints = Navigator & {
@@ -73,16 +74,6 @@ function navType(entry: PerformanceNavigationTiming | null): MapLoadNavType {
     : "unknown";
 }
 
-/** Did this document's own navigation land on the page the map is on? */
-function landedOnMap(entry: PerformanceNavigationTiming | null): boolean {
-  if (!entry?.name) return false;
-  try {
-    return new URL(entry.name).pathname === window.location.pathname;
-  } catch {
-    return false;
-  }
-}
-
 function effectiveType(nav: NavigatorWithHints): MapLoadEffectiveType {
   const value = nav.connection?.effectiveType;
   return (MAP_LOAD_EFFECTIVE_TYPES as readonly unknown[]).includes(value)
@@ -122,15 +113,16 @@ export function startMapLoadTiming(options: MapLoadTimingOptions): () => void {
     collectionAllowed = analyticsCollectionAllowed,
     capture = capturePosthogMapLoadTiming,
   } = options;
+  const visit = mapEntryTiming(mountMs);
+  if (visit.entry.reported) return () => {};
+  const startMs = visit.entry.startMs;
+  const surface = analyticsPageviewSurfaceFromPath(window.location.pathname) ?? MAP_LOAD_OTHER_SURFACE;
   const nav = (typeof navigator === "undefined" ? {} : navigator) as NavigatorWithHints;
   const entry = navigationEntry();
   // Read before this visit's own first pins write the key.
   const returning = returningVisit();
-  // The document map belongs to this first visit only. Later visits in
-  // the same tab must ignore its marks even when the route matches.
-  const markFloor = landedOnMap(entry) && document.documentElement.dataset.mapBoot ? 0 : mountMs;
   const swControlled = Boolean(nav.serviceWorker?.controller);
-  let hiddenBeforePins = document.visibilityState === "hidden";
+  let hiddenBeforePins = visit.entry.hidden || document.visibilityState === "hidden";
   let done = false;
   let timer: ReturnType<typeof setTimeout> | null = null;
   let stopPaintWatcher: () => void = () => {};
@@ -151,17 +143,22 @@ export function startMapLoadTiming(options: MapLoadTimingOptions): () => void {
     if (done) return;
     done = true;
     detach();
+    if (visit.entry.reported) return;
+    visit.entry.reported = true;
     try {
       if (!collectionAllowed()) return;
       const now = performance.now();
       const viewportWidth = window.innerWidth;
       const props: MapLoadTimingProps = {
         outcome,
-        surface: analyticsPageviewSurfaceFromPath(window.location.pathname)
-          ?? MAP_LOAD_OTHER_SURFACE,
-        landed_on_map: landedOnMap(entry),
-        mount_ms: Math.round(mountMs),
-        elapsed_ms: Math.round(now),
+        surface,
+        landed_on_map: visit.entry.type === "document",
+        timing_version: 2,
+        entry_type: visit.entry.type,
+        entry_start_ms: Math.round(startMs),
+        document_first_mount_ms: Math.round(visit.firstMountMs),
+        mount_ms: Math.round(mountMs - startMs),
+        elapsed_ms: Math.round(now - startMs),
         nav_type: navType(entry),
         sw_controlled: swControlled,
         returning_visit: returning,
@@ -174,11 +171,11 @@ export function startMapLoadTiming(options: MapLoadTimingOptions): () => void {
         venue_count: Math.max(0, Math.round(venueCount())),
       };
       for (const [key, mark] of Object.entries(MAP_LOAD_MILESTONES) as [MapLoadMilestone, string][]) {
-        const at = firstMarkSince(mark, markFloor);
-        if (at !== null) props[key] = Math.round(at);
+        const at = firstMarkSince(mark, startMs);
+        if (at !== null) props[key] = Math.round(at - startMs);
       }
       if (outcome === "painted") {
-        props.priced_pin_painted_ms ??= Math.round(now);
+        props.priced_pin_painted_ms ??= Math.round(now - startMs);
       } else {
         delete props.priced_pin_painted_ms;
       }
@@ -202,14 +199,14 @@ export function startMapLoadTiming(options: MapLoadTimingOptions): () => void {
     report("abandoned", true);
   }
 
-  if (firstMarkSince(MAP_LOAD_MILESTONES.priced_pin_painted_ms, markFloor) !== null) {
+  if (firstMarkSince(MAP_LOAD_MILESTONES.priced_pin_painted_ms, startMs) !== null) {
     report("painted");
     return () => {};
   }
   window.addEventListener(PRICED_PIN_PAINTED_EVENT, onPinsVisible);
   window.addEventListener("pagehide", onPageHide);
   document.addEventListener("visibilitychange", onVisibility);
-  stopPaintWatcher = watchPaintedPrice(Math.max(0, mountMs + timeoutMs - performance.now()), mountMs);
+  stopPaintWatcher = watchPaintedPrice(Math.max(0, mountMs + timeoutMs - performance.now()), startMs);
   if (done) return () => {};
   // The clock runs from the visit's first render, not from this effect.
   timer = setTimeout(

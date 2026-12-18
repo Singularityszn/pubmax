@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { signInForPlanner } from "./helpers/authDoubles";
 
 // DAG L16. The acceptance handoff used to sit behind PUBMAX_PAL_HANDOFF, which
 // no deployment ever set, so the "Use this pub" affordance and the locality
@@ -8,6 +9,7 @@ import { test, expect } from "@playwright/test";
 // against a stubbed `/api/pub-pal/chat` card answer, where the action sits.
 
 test("Pal chat mounts and carries the handoff way back", async ({ page }) => {
+  await signInForPlanner(page);
   const response = await page.goto("/pal/chat");
   expect(response?.status()).toBe(200);
   // The ask surface renders.
