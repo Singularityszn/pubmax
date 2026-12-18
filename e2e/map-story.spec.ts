@@ -1,5 +1,6 @@
-import { test, expect, type Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
 
+import { test, expect } from "./helpers/ownClientIp";
 import { openOverviewFold } from "./helpers/overviewFolds";
 import { installVenuePhotoRead } from "./helpers/venuePhotoRead";
 
@@ -67,8 +68,9 @@ const DOVE_PRICE_SOURCE =
 // straight to a known seed venue (mirrors smoke.spec's sel= precedent) so this
 // never depends on a canvas pin click.
 test.describe("map / venue sheet tabs", () => {
-  test("names The Dove price publisher in Overview and its Asahi row", async ({
+  test("keeps The Dove price source in the data and shows the price on the map", async ({
     page,
+    request,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(`/map?sel=${DOVE_ID}`);
@@ -76,29 +78,24 @@ test.describe("map / venue sheet tabs", () => {
     const overview = page.locator("#venuePanel-overview");
     await expect(overview).toBeVisible();
     await expect(overview).toContainText("£7.25");
-    const overviewSource = overview.getByRole("link", {
-      name: "Pint Prices",
-      exact: true,
-    });
-    await expect(overviewSource).toHaveAttribute("href", DOVE_PRICE_SOURCE);
+    const data = await request.get(`/api/venue/${DOVE_ID}`);
+    expect(data.ok()).toBe(true);
+    expect((await data.json()).venue.prices).toContainEqual(expect.objectContaining({
+      pint_name: "ASAHI",
+      price_gbp: 7.25,
+      pub_url: DOVE_PRICE_SOURCE,
+    }));
+    await expect(overview).not.toContainText("Pint Prices");
 
     const tablist = page.getByRole("tablist", { name: "Venue detail sections" });
     await tablist.getByRole("tab", { name: "Menu", exact: true }).click();
     const menu = page.locator("#venuePanel-menu");
     await menu.getByRole("button", { name: /^Drinks/ }).click();
 
-    // Since #1339 public Pint Drops join the menu as their own rows, so the
-    // keyless store's demo Asahi drops at The Dove sit beside the publisher's
-    // row. The row under test is the one Pint Prices publishes.
-    const asahi = menu
-      .locator(".drinkRow")
-      .filter({ hasText: /Asahi/i })
-      .filter({ has: page.getByRole("link", { name: "Pint Prices", exact: true }) });
-    await expect(asahi).toContainText("£7.25");
-    await expect(
-      asahi.getByRole("link", { name: "Pint Prices", exact: true }),
-    ).toHaveAttribute("href", DOVE_PRICE_SOURCE);
-    await expect(menu.locator(".drinkMenuFootnote")).not.toContainText(
+    const asahi = menu.locator(".drinkRow").filter({ hasText: /Asahi/i }).filter({ hasText: "£7.25" });
+    await expect(asahi.first()).toBeVisible();
+    await expect(menu).not.toContainText("Pint Prices");
+    await expect(menu).not.toContainText(
       "Every drink carries its source",
     );
   });
@@ -259,7 +256,7 @@ test.describe("map / venue sheet tabs", () => {
 
     // Price-first door (report D2): the visibility control is an extra, behind
     // the one disclosure.
-    await pintsPanel.getByRole("button", { name: "Add a story", exact: true }).click();
+    await pintsPanel.getByRole("button", { name: /^Add a (?:photo or )?story$/ }).click();
 
     const visibilityGroup = pintsPanel.getByRole("radiogroup", { name: "Visibility" });
     await expect(visibilityGroup).toBeVisible();

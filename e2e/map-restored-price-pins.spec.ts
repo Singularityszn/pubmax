@@ -89,7 +89,12 @@ for (const selection of ["typed search", "venue suggestion", "base pub suggestio
     });
     // Load the remote matches through a real arrival before comparing them
     // with Near me. Search suggestions alone do not load map venue shards.
-    await page.goto("/map?q=Richmond");
+    // The base group excludes pubs already shown in the venue index.
+    const base = selection === "base pub suggestion";
+    const query = base ? "Hammersmith" : "Richmond";
+    const target = base ? "The Hammersmith Ram" : "The Prince's Head, Richmond";
+    const searchPath = `/map?q=${query}`;
+    await page.goto(searchPath);
     await expect.poll(async () => page.evaluate(() => {
       const camera = (window as Window & {
         __pubmaxMapCamera?: { read(): { center: number[]; moving: boolean; settling: boolean } };
@@ -98,7 +103,12 @@ for (const selection of ["typed search", "venue suggestion", "base pub suggestio
     }), { timeout: 30_000 }).toBeLessThan(-0.2);
     await page.getByRole("button", { name: "Clear search", exact: true }).click();
     await page.getByRole("button", { name: /^Map area:/ }).click();
-    await context.setGeolocation({ latitude: 51.5074, longitude: -0.1278, accuracy: 10 });
+    // The base group searches the current map cells. Chelsea shares a cell
+    // with the Ram, even after Near me has finished replacing the old cells.
+    const location = base
+      ? { latitude: 51.489, longitude: -0.163 }
+      : { latitude: 51.5074, longitude: -0.1278 };
+    await context.setGeolocation({ ...location, accuracy: 10 });
     // A granted permission can start the banner's read immediately.
     // Supply coordinates first so that read never starts without a position.
     await context.grantPermissions(["geolocation"]);
@@ -108,37 +118,36 @@ for (const selection of ["typed search", "venue suggestion", "base pub suggestio
       await expect(page.getByRole("button", { name: "Map area: Near me. Change city", exact: true }))
         .toBeVisible({ timeout: 2_000 });
     }).toPass({ timeout: 30_000 });
-    await expect.poll(async () => page.evaluate(() => {
+    await expect.poll(async () => page.evaluate((longitude) => {
       const camera = (window as Window & {
         __pubmaxMapCamera?: { read(): { center: number[]; zoom: number; moving: boolean; settling: boolean } };
       }).__pubmaxMapCamera?.read();
       return Boolean(camera && !camera.moving && !camera.settling &&
-        Math.abs(camera.center[0]! - (-0.1278)) < 0.001 && camera.zoom >= 13.5);
-    })).toBe(true);
+        Math.abs(camera.center[0]! - longitude) < 0.001 && camera.zoom >= 13.5);
+    }, location.longitude)).toBe(true);
 
     const search = page.getByRole("combobox", { name: "Search pubs", exact: true });
-    await search.fill("Richmond");
+    await search.fill(query);
     await expect(page.getByRole("listbox", { name: "Search suggestions" })
-      .getByRole("option").filter({ hasText: "The Prince's Head, Richmond" }))
+      .getByRole("option").filter({ hasText: target }))
       .toBeVisible({ timeout: 30_000 });
     let selectedId: string | null = null;
     if (selection === "typed search") {
       await search.press("Escape");
       await page.getByRole("button", { name: "Drink: Pints", exact: true }).focus();
     } else {
-      const group = selection === "venue suggestion" ? "Venues" : "Pubs on the map";
-      const name = selection === "venue suggestion" ? "The Prince's Head, Richmond" : "The Richmond";
+      const group = base ? "Pubs on the map" : "Venues";
       const option = page.getByRole("listbox", { name: "Search suggestions" })
         .getByRole("group", { name: group, exact: true })
-        .getByRole("option").filter({ hasText: selection === "base pub suggestion" ? /^The Richmond/ : name });
+        .getByRole("option").filter({ hasText: target });
       await expect(option).toBeVisible();
       await option.click();
-      await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
+      await expect(page.getByRole("heading", { name: target, exact: true })).toBeVisible();
       selectedId = new URL(page.url()).searchParams.get("sel");
       expect(selectedId).not.toBeNull();
     }
 
-    // Richmond's matches are west of the reader's Trafalgar Square fix.
+    // Both areas are west of the reader's location.
     await expect.poll(async () => page.evaluate(() => {
       const camera = (window as Window & {
         __pubmaxMapCamera?: { read(): { center: number[]; zoom: number; moving: boolean; settling: boolean } };
@@ -149,7 +158,7 @@ for (const selection of ["typed search", "venue suggestion", "base pub suggestio
       await page.getByRole("button", { name: "Close and return to the London map", exact: true }).click();
       await expect(page.locator("#main")).not.toHaveClass(/detail-open/);
     }
-    await expect(page).toHaveURL(/\/map\?q=Richmond$/);
+    await expect(page).toHaveURL(searchPath);
     if (selection === "typed search") return;
     const response = await page.request.get("/data/venues_slim.json");
     expect(response.ok()).toBe(true);
@@ -194,7 +203,7 @@ for (const selection of ["typed search", "venue suggestion", "base pub suggestio
       }).__pubmaxMapCamera?.read();
       return camera && !camera.moving && !camera.settling ? camera.center[0] : 0;
     }), { timeout: 30_000 }).toBeLessThan(-0.2);
-    await expect(page).toHaveURL(/\/map\?q=Richmond$/);
+    await expect(page).toHaveURL(searchPath);
     await expect(page.locator("#main")).not.toHaveClass(/detail-open/);
     await expectContextualPricePin();
   });
