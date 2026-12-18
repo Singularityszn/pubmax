@@ -302,16 +302,11 @@ export const decemberLondonOffers: PubOffer[] = [
     lat: 51.5705452, lng: -0.1460627,
     checkedAt: "2026-12-18T03:36:55.016Z",
     source: "https://www.thedukesofhighgate.co.uk/wp-content/uploads/2026/07/Dukes_Menu_V2.pdf",
-    title: "Two brunch cocktails for £16",
-    terms: "Two of the same cocktail for £16, so either two Neon Sunrise or two Southern Belle Bellini. They are £9 each otherwise. Filter coffee at brunch is £4 with free refills.",
-    windows: [{ days: [6, 0], start: "12:00", end: "15:00" }],
-    dayDeals: [
-      {
-        days: [2],
-        title: "Two-for-one margaritas",
-        terms: "Two-for-one margaritas all day Tuesday, regular £12 or frozen £10.",
-      },
-    ],
+    title: "Two-for-one margaritas",
+    terms: "Two-for-one margaritas all day Tuesday, regular £12 or frozen £10. Over-21s only.",
+    windows: [],
+    // The bar opens at 4pm and closes at 11.30pm on Tuesdays.
+    dayDeals: [{ days: [2], until: "23:30" }],
     exceptions: holidays,
   },
 ];
