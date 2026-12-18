@@ -36,6 +36,8 @@ html[data-map-preview-discs="off"] .mapEarly { display:none !important; }
 .mapEarlyFigure { display:grid; place-items:center; width:fit-content; min-width:44px; aspect-ratio:1; margin:auto; padding:4px; border:2px solid; border-radius:50%; background:var(--paper); font-size:12px; font-weight:700; }
 .mapEarlyButton:focus-visible { outline:3px solid var(--coral); outline-offset:0; }
 .mapEarlyNote { position:absolute; left:12px; top:12px; padding:6px 10px; border-radius:8px; background:var(--paper); color:var(--ink); font-size:12px; }
+/* Keep pin layers laid out behind the loading frame. The canvas reveal still confirms a painted frame. */
+html:not([data-map-boot]) .mapLoading ~ .mapCanvasWrap .maplibregl-canvas-container { opacity:0; }
 .mapBoot { overflow:hidden; }
 .mapBoot .maplibregl-control-container { display:none; }
 .mapEarlyButton.mapEarlyOnMap { left:0; top:0; }

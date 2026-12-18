@@ -104,10 +104,12 @@ function standDown(): void {
  */
 function standDownWhenTheMapShows(): () => void {
   const frameLifted = () => !document.querySelector(MAP_LOADING_FRAME_SELECTOR);
-  // A picture whose prices have gone holds streets and nothing else, and the
-  // map has its prices ready: it waits for no street tile.
+  // With no street picture, waiting for tiles puts the document buttons
+  // on top of the live prices. Retire them as soon as the loading frame lifts.
+  const buttonsOnly = Boolean(document.querySelector(".mapEarly")?.getClientRects().length) &&
+    !document.querySelector(".mapOpeningGround")?.getClientRects().length;
   const streetsDrawn = () =>
-    document.documentElement.dataset.mapPreviewDiscs === "off" ||
+    buttonsOnly || document.documentElement.dataset.mapPreviewDiscs === "off" ||
     document.querySelector('[data-opening-streets="drawn"]') !== null ||
     performance.getEntriesByName(BASEMAP_DRAWN_EVENT).length > 0;
   if (frameLifted() && streetsDrawn()) {
