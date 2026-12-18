@@ -69,6 +69,13 @@ for (const width of [390, 1440]) test(`readable widget renders and talks to its 
     await expect.poll(() => page.locator("iframe").evaluate((node) => node.getBoundingClientRect().height)).toBeGreaterThan(600);
     await page.screenshot({ path: `artifacts/chatgpt-map/night-widget-${width}-dark.png`, fullPage: true });
 
+    const frameHeight = () => page.locator("iframe").evaluate((node) => node.getBoundingClientRect().height);
+    const closed = await frameHeight();
+    await frame.getByText("What needs checking").click();
+    await expect.poll(frameHeight).toBeGreaterThan(closed);
+    await frame.getByText("What needs checking").click();
+    await expect.poll(frameHeight).toBe(closed);
+
     await frame.getByRole("link", { name: "Open pub in PUBMAXX" }).click();
     await expect.poll(async () => (await received()).find((m) => m.method === "ui/open-link")?.params)
       .toEqual({ url: "https://pubmaxxing.com/pubs/venue-one" });

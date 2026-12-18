@@ -120,9 +120,10 @@
   }
 
   let resizeObserver;
+  // Measure the body, not the root: the root never gets shorter than the frame, so it could not shrink.
   function reportSize() {
-    const root = document.documentElement;
-    notify("ui/notifications/size-changed", { width: Math.ceil(root.scrollWidth), height: Math.ceil(root.scrollHeight) });
+    const box = document.body.getBoundingClientRect();
+    notify("ui/notifications/size-changed", { width: Math.ceil(box.width), height: Math.ceil(box.height) });
   }
 
   async function connectHost() {
@@ -137,7 +138,7 @@
     applyHostContext(result?.hostContext);
     notify("ui/notifications/initialized", {});
     resizeObserver = new ResizeObserver(reportSize);
-    resizeObserver.observe(document.documentElement);
+    resizeObserver.observe(document.body);
   }
 
   function applyHostContext(context) {
