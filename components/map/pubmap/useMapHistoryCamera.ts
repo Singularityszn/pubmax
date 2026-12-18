@@ -7,6 +7,10 @@ import { MAP_LOCATION_EXPOSURE_EVENT, mapLocationWasExposed } from "@/lib/mapLoc
 import type { MapViewportSnapshot } from "@/lib/mobileShell";
 import { subscribeDeviceAccountSession } from "@/lib/deviceAccountIdentity";
 
+function sameCentre(a: [number, number], b: [number, number]) {
+  return Math.abs(a[0] - b[0]) <= 1e-6 && Math.abs(a[1] - b[1]) <= 1e-6;
+}
+
 export function useMapHistoryCamera(cityId: CityId, cleanArrival: boolean, enabled: boolean) {
   const [initial] = useState(() => cleanArrival && enabled ? lastMapView(cityId) : null);
   const [candidate, setCandidate] = useState<MapViewportSnapshot | null>(null);
@@ -29,8 +33,8 @@ export function useMapHistoryCamera(cityId: CityId, cleanArrival: boolean, enabl
   function settled(view: MapViewportSnapshot, gesture: boolean) {
     if (!enabled || mapLocationWasExposed()) return;
     const place = target.current;
-    if (!gesture && (!place || place.some((n, i) => Math.abs(n - view.center[i]) > 1e-6))) {
-      setCandidate((held) => held && held.center.every((n, i) => n === view.center[i]) ? held : null);
+    if (!gesture && (!place || !sameCentre(place, view.center))) {
+      setCandidate((held) => held && sameCentre(held.center, view.center) ? held : null);
       return;
     }
     target.current = null;

@@ -1,4 +1,5 @@
 "use client";
+import { markMapLocationExposure } from "@/lib/mapLocationExposure";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type Dispatch, type SetStateAction } from "react";
 import type { useFairPintPlan } from "./useFairPintPlan";
 import type { FairPintGenerated } from "@/lib/fairPint";
@@ -302,6 +303,7 @@ export default function FairPintFlow({
             setLocationOff(true);
             return;
           }
+          markMapLocationExposure();
           navigator.geolocation.getCurrentPosition(
             (value) => {
               const position = mapReaderPositionFromGeolocation(value);

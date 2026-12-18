@@ -1703,6 +1703,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
       const adopted = adoptBootMap(options);
       map = adopted?.map ?? new maplibregl.Map({ ...options, pixelRatio: mapPixelRatio(), });
       if (adopted?.moved) {
+        gestureCameraRef.current.movementSerial = 1;
         userCameraInteractionRef.current = true;
         arrivalBearingSpentRef.current = true;
         onUserCameraMoveRef.current?.();
