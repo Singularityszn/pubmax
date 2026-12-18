@@ -35,7 +35,7 @@ describe("public MCP HTTP boundary", () => {
     expect(init.status).toBe(200);
     expect(init.headers.get("mcp-session-id")).toBeNull();
     expect(init.headers.get("cache-control")).toBe("no-store");
-    expect(await init.json()).toMatchObject({ result: { serverInfo: { name: "pubmaxx-night-architect" } } });
+    expect(await init.json()).toMatchObject({ result: { serverInfo: { name: "pubmaxx-night-architect", title: "PUBMAXX" } } });
     const response = await POST(request({ jsonrpc: "2.0", id: 2, method: "tools/list", params: {} }));
     expect(response.status).toBe(200);
     const body = await response.json();

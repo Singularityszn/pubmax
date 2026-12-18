@@ -95,17 +95,17 @@ export function registerPubTools(server: McpServer, annotations: ToolAnnotations
   }
   const priced = (pubs: Awaited<ReturnType<typeof offers>>) =>
     pubs.length ? { url: map, pubs } : { url: map, pubs, message: "No matching listed prices here yet." };
-  const near = "Give a UK place, postcode, station or both lat and lng. Distances are straight lines from the search centre.";
-  add("find_cheap_pints", "Find the cheapest listed beer pints. " + near, { ...filters, drink: text.optional() }, async input =>
+  const near = "Location accepts a UK place, postcode, station or latitude and longitude. Distances are straight lines from the search centre.";
+  add("find_cheap_pints", "Ranks UK pubs by listed pint price, with optional drink and maximum price filters. " + near, { ...filters, drink: text.optional() }, async input =>
     priced((await offers({...input, serving: "pint"})).slice(0,input.limit)));
-  add("find_cheap_drinks", "Compare listed drinks by name or type. Beer defaults to pints. Select any for other measures. Compare like servings. " + near,
+  add("find_cheap_drinks", "Ranks UK pubs by the listed price of a drink or category. Beer defaults to pints. Results include serving sizes and dates where known. " + near,
     { ...filters, drink: text, serving: z.enum(["any","pint"]).optional() }, async input => priced((await offers(input)).slice(0,input.limit)));
-  add("pub_prices", "Look up all recorded drinks by exact pub name and UK area.", lookup, input => lookupPub(input, false));
-  add("pub_details", "Look up a UK pub by exact name and area. Return its menu, recorded hours and history.", lookup, input => lookupPub(input, true));
-  add("plan_crawl", "Build a walking route within a per-person budget for one pint per stop.", {
+  add("pub_prices", "Returns listed drinks for an exact UK pub name and area, or matching branches when the name is ambiguous.", lookup, input => lookupPub(input, false));
+  add("pub_details", "Returns a UK pub’s address, menu, recorded opening hours and available history by name and area.", lookup, input => lookupPub(input, true));
+  add("plan_crawl", "Builds a UK pub walk for an area, stop count and budget in pounds per person. The total covers one listed pint per stop.", {
     area: text, stops: z.int().min(2).max(8), budgetGbp: z.number().positive(),
   }, plan);
-  add("crawl_cost", "Estimate costs in pence. Rounds are per stop. Supply a known price or use the London average.", {
+  add("crawl_cost", "Estimates group and individual costs in pence from stops, rounds per stop, people and a unit price. The London average is the default.", {
     stops: z.int(), rounds: z.int(), people: z.int().default(1), pricePence: z.int().optional(),
   }, async ({stops, rounds, people, pricePence}) => {
     const average = pricePence === undefined ? (await pintIndex()).averageGbp : null;
@@ -114,7 +114,7 @@ export function registerPubTools(server: McpServer, annotations: ToolAnnotations
     if (!bill.ok) throw new NightArchitectError(bill.message);
     return { url: site + "/pub-crawl-cost", ...bill, pricePence: unit, basis: pricePence === undefined ? "London average" : "Supplied price" };
   });
-  add("crawl_routes", "List curated crawls and named routes. Filter by title or description.", {query: text.optional()}, async ({query}) => ({
+  add("crawl_routes", "Lists UK pub crawls and route links matching an optional place or description.", {query: text.optional()}, async ({query}) => ({
     url: site + "/crawls", routes: [...discoveredCuratedCrawls(curatedCrawls)
       .filter(r => !query || (r.name + " " + r.blurb).toLowerCase().includes(query.toLowerCase()))
       .map(r => ({ name: r.name, url: site + (namedRoutePathForCrawl(r.id) ?? curatedCrawlMapHref(r)), stops: r.venueIds.length })),
@@ -122,11 +122,11 @@ export function registerPubTools(server: McpServer, annotations: ToolAnnotations
         .filter(c => !query || (group.cityName + " " + c.name).toLowerCase().includes(query.toLowerCase()))
         .map(c => ({name:c.name, stops:c.stops, url:site+c.href})))],
   }));
-  add("pint_index", "Compare London average pint prices, boroughs and fare zone medians.", {}, pintIndex);
-  add("drink_index", "Compare pints, Guinness, regional pints or Wetherspoon value per £10.", {
+  add("pint_index", "Returns average listed pint prices for London and its boroughs, fare zone medians and calculation dates.", {}, pintIndex);
+  add("drink_index", "Returns the selected index for pints, Guinness, regional UK pubs or Wetherspoon value per £10.", {
     index: z.enum(["pint","guinness","spoons","regional"]),
   }, ({index}) => drinkIndex(index));
-  add("nearby_stations", "Find station pages with nearby pubs. " + near, {...location, limit}, async input => {
+  add("nearby_stations", "Returns nearby stations, distances and links for covered UK networks. " + near, {...location, limit}, async input => {
     const centre = await locate(input);
     const pages = stations.map(s => ({ ...s, url: site + "/stations/" + stationSlug(s.name) }));
     const regional = regionalStations.map(s => ({ ...s, zone: null, url: site + "/map/" + s.city }));
@@ -134,12 +134,12 @@ export function registerPubTools(server: McpServer, annotations: ToolAnnotations
       distanceMetres: Math.round(1000 * haversineKm([centre.lng, centre.lat],[s.lng,s.lat])) }));
     return { url: site + "/stations", stations: results.filter(s => s.distanceMetres <= 5000).sort((a,b) => a.distanceMetres-b.distanceMetres).slice(0,input.limit) };
   });
-  add("search", "Search UK pub pages by name, area or station for research.", {query: text}, async ({query}) => {
+  add("search", "Finds UK pub pages by name, area or station and returns IDs, titles and canonical URLs.", {query: text}, async ({query}) => {
     const found = await searchComparisonPubs(query, 10);
     const hits = found.length ? await resolvePubs(found.map(p => p.id)) : (await nearby({place: query})).map(p => p.pub);
     return { results: hits.slice(0,10).map(p => ({ id: p.id, title: [p.name,p.address].filter(Boolean).join(", "), url: identity(p).url })) };
   });
-  add("fetch", "Read a public pub page by the exact ID returned by search.", {id: text}, async ({id}) => {
+  add("fetch", "Returns the text, title and canonical URL of a UK pub page for its public venue ID.", {id: text}, async ({id}) => {
     const [pub] = await resolvePubs([id]);
     if (!pub) throw new NightArchitectError("Unknown pub ID. Use search first.");
     return { id, title: pub.name, url: identity(pub).url, text: JSON.stringify(await details(pub,true)) };
