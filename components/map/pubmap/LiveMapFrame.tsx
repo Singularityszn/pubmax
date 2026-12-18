@@ -1,5 +1,7 @@
 "use client";
 
+import { ControlRegion } from "./MapAppSlot";
+import { useOpeningPick } from "./useOpeningPick";
 import dynamic from "next/dynamic";
 import { Component, type ReactNode } from "react";
 import { loadMapCanvas } from "@/components/map/loadMapCanvas";
@@ -101,7 +103,8 @@ type MapControls = Pick<CanvasProps,
   "listCount" | "onUserCameraMove"
 >;
 
-type MapAppView = {
+export type MapAppView = {
+  openVenue: (id: string) => void;
   className: string;
   walkOpen: boolean;
   navigation: ReactNode;
@@ -113,7 +116,8 @@ type MapAppView = {
   controls: MapControls;
 };
 
-export function LiveMapFrame({ model, app }: { model: LiveMapModel; app: MapAppView }) {
+export function LiveMapFrame({ model, app: application }: { model: LiveMapModel; app?: MapAppView }) {
+  const app = useOpeningPick(model, application);
   const { cityId } = model;
   const {
     city, ukNationalBrowse, handleCameraResetChange, arrivalSearch, mobileViewport,
@@ -195,7 +199,11 @@ export function LiveMapFrame({ model, app }: { model: LiveMapModel; app: MapAppV
       >
       <PubMapCanvas
         {...app.controls}
-        onUserCameraMove={() => { setAreaFocus(null); app.controls.onUserCameraMove?.(); }}
+        onUserCameraMove={() => {
+          setAreaFocus(null);
+          model.session.dismissAmbientBanners();
+          app.controls.onUserCameraMove?.();
+        }}
         venues={canvasVenues}
         filteredVenueCount={canvasVenues.length}
         venueDataReady={venueDataReady}
@@ -271,23 +279,52 @@ export function LiveMapFrame({ model, app }: { model: LiveMapModel; app: MapAppV
         onBoundsChange={handleMapBoundsChange}
         onMapInstance={setLiveMap}
       />
-      {app.mapLayers}
+      <ControlRegion>{app.mapLayers}</ControlRegion>
       </MapCanvasBoundary>
     );
   }
 
+  const recovery = {
+    venues: kindVisibleMapVenues,
+    input: mapVenueListInput,
+    center: recoveryView.center,
+    centerLabel: recoveryView.centerLabel,
+    ready: venueDataReady,
+    initialShardReady,
+    nearbyLoading,
+    openingLocationPromptActive,
+    pending: viewShardsLanding,
+    failed: venueIndexFailed,
+    onSelect: app.controls.onVenueClick,
+    onRetry: retryMapRecoveryPrices({
+      venueFailed: venueIndexFailed,
+      namedServing: namedServingBudget,
+      listedFailed: listedStatus === "degraded",
+      category: mapDrinkLensCategory,
+      noAlcohol: experienceLens === "no-alcohol",
+      reloadVenues: reloadVenueIndex,
+      retryListed: retryListedPrices,
+      loadCategory: loadDrinkCategoryIndex,
+      loadNoAlcohol: loadNoAlcoholPriceIndex,
+    }),
+    onRetryMap: retryMapCanvas,
+  };
+
   return (
-    <main id="main" className={app.className}>
-      {app.navigation}
-      {app.list}
-      <section className="mapStage" data-curated-walk-open={app.walkOpen} aria-label={`Interactive pub map of ${mapDisplayName}`}>
-        {app.notice}
-        <MapRecoveryProvider value={{ venues: kindVisibleMapVenues, input: mapVenueListInput, center: recoveryView.center, centerLabel: recoveryView.centerLabel, ready: venueDataReady, initialShardReady, nearbyLoading, openingLocationPromptActive, pending: viewShardsLanding, failed: venueIndexFailed, onSelect: app.controls.onVenueClick, onRetry: retryMapRecoveryPrices({ venueFailed: venueIndexFailed, namedServing: namedServingBudget, listedFailed: listedStatus === "degraded", category: mapDrinkLensCategory, noAlcohol: experienceLens === "no-alcohol", reloadVenues: reloadVenueIndex, retryListed: retryListedPrices, loadCategory: loadDrinkCategoryIndex, loadNoAlcohol: loadNoAlcoholPriceIndex }), onRetryMap: retryMapCanvas }}>
-          {renderMapLoadingChrome()}{renderMapCanvas()}
-        </MapRecoveryProvider>
-        {app.overlays}
-      </section>
-      {app.panels}
-    </main>
+    <MapRecoveryProvider value={recovery}>
+      <main id="main" data-map-controls={application ? "ready" : "pending"} className={app.className}>
+        <ControlRegion key={application ? "active" : "opening"}>
+          {app.navigation}
+          {app.list}
+        </ControlRegion>
+        <section className="mapStage" data-curated-walk-open={app.walkOpen} aria-label={`Interactive pub map of ${mapDisplayName}`}>
+          <ControlRegion>{app.notice}</ControlRegion>
+          {renderMapLoadingChrome()}
+          {renderMapCanvas()}
+          <ControlRegion key={application ? "controls" : "basic"}>{app.overlays}</ControlRegion>
+        </section>
+        <ControlRegion>{app.panels}</ControlRegion>
+      </main>
+    </MapRecoveryProvider>
   );
 }

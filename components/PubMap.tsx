@@ -1,7 +1,7 @@
 "use client";
 import { LiveMapFrame } from "@/components/map/pubmap/LiveMapFrame";
-import { useLiveMap, type LiveMapModel } from "@/components/map/pubmap/useLiveMap";
-import type { MapEntry } from "@/components/map/pubmap/useMapSession";
+import type { LiveMapModel } from "@/components/map/pubmap/useLiveMap";
+import { MapAppView } from "@/components/map/pubmap/MapAppSlot";
 import { loadMobileMapShell, readSavedVenueIds, currentSearch, isMobileViewport, type UserLocation } from "@/components/map/pubmap/mapSessionSupport";
 import { activeMapDrinkChip, isPintsChipPressed, pickMapDrinkChip } from "@/lib/mapDrinkChips";
 import { boundsForOpeningView } from "@/lib/mapOpeningBounds";
@@ -655,14 +655,10 @@ function MobileMapTonightLens({
   );
 }
 
-export default function PubMap(entry: MapEntry) {
-  return <MapApplication model={useLiveMap(entry)} />;
-}
-
-function MapApplication({ model }: { model: LiveMapModel }) {
+export default function MapApplication({ model }: { model: LiveMapModel }) {
   const { cityId } = model;
   const {
-    city, ukPlaceArrival, ukNationalBrowse, cameraReset, arrivalSearch, arrival, namedAreaArrival,
+    dismissAmbientBanners, city, ukPlaceArrival, ukNationalBrowse, cameraReset, arrivalSearch, arrival, namedAreaArrival,
     mapOpeningNeedsResolution, initialMapView, mobileViewport, railViewport, isLondon, mapDisplayName,
     searchParams, seed, restoredMobileSession, explicitArrivalIntent, cameraOwnership,
     invalidatePrivateCamera, openingLocationResolved, restoredSession, setUkBaseRestore, loaded,
@@ -740,14 +736,6 @@ function MapApplication({ model }: { model: LiveMapModel }) {
     () => null,
   );
   const ambientBannerLane = !mobileViewport && !mapCameraTouched;
-  const dismissAmbientBanners = useCallback(() => {
-    // The reader's own first move on the map answers the first-visit ask. See
-    // lib/mapFirstVisitArrival.ts; this fires on a GESTURE only, never on a
-    // camera move the app made for them (PubMapCanvas emitUserCameraMove).
-    dismissMapFirstVisitArrivalOnMapUse();
-    cameraOwnership.invalidate();
-    claimMapCamera();
-  }, [cameraOwnership, claimMapCamera]);
   const [detailStatusById, setDetailStatusById] = useState<Map<string, VenueDetailStatus>>(
     () => new Map(),
   );
@@ -4641,7 +4629,8 @@ function MapApplication({ model }: { model: LiveMapModel }) {
 
   function renderApplication() {
     return (
-      <LiveMapFrame model={model} app={{
+      <MapAppView><LiveMapFrame model={model} app={{
+        openVenue: selectVenue,
         className: mapShellClassName({
           planningOpen, detailOpen, storyOpen: storyDrawerOpen, sheetSnap, plannerSheetSnap,
           routeMappedActive, mobileViewport, showOnboarding,
@@ -4679,7 +4668,6 @@ function MapApplication({ model }: { model: LiveMapModel }) {
           layersReaderPriceFilter: desktopLayersPriceFilter,
           onListOpenChange: railViewport ? focusMapSplitList : setMapListOpen,
           listCount: mapVenueListVenues.length + ukBasePubListModel.total + londonRestaurantListModel.total,
-          onUserCameraMove: dismissAmbientBanners,
         },
         mapLayers: <MapLiveOverlays map={liveMap} onCrewFocus={(camera) => moveMapCameraTo(camera, false)} sunChaserOn={sunChaserOn} venues={filteredPubVenues} drink={experienceLens === "all" ? activeMapDrinkLane : null} />,
         overlays: <>
@@ -4705,7 +4693,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
           {renderStoryDrawer()}
           {renderVenueDrawer()}
         </>,
-      }} />
+      }} /></MapAppView>
     );
   }
 }

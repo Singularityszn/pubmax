@@ -28,6 +28,7 @@ export function useMapViewportData(
   cityId: CityId,
   session: ReturnType<typeof useMapSession>,
   filters: ReturnType<typeof useMapPriceInputs>,
+  waitingForControls: boolean,
 ) {
   const {
     city, ukPlaceArrival, ukNationalBrowse, arrivalSearch, initialMapView, openingLocationCancelledRef,
@@ -169,7 +170,7 @@ export function useMapViewportData(
   // place the answer is derived, and the canvas takes it as a prop rather than
   // keeping a second copy.
   const secondaryStreamsHeld = useMapSecondaryStreamHold({
-    pinsRevealed,
+    pinsRevealed: pinsRevealed && !waitingForControls,
     canvasUnavailable: mapCanvasUnavailable, canvasErrored: mapCanvasErrored,
   });
   const { scheduleRingLoad, viewShardsLanding, awaitViewShards, settleViewShards } = useMapRingLoads({

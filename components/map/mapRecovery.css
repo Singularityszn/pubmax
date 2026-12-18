@@ -21,10 +21,10 @@
 .mapRecoveryRows { display: grid; gap: 8px; }
 .mapRecoveryActions { display: flex; flex-wrap: wrap; gap: 8px; }
 .mapRecoveryRows p { margin: 0; }
-.mapRecoveryPanel .mapFallbackVenue { color: inherit; background: var(--panel-raised); border-color: var(--line); }
-.mapRecoveryPanel .mapFallbackVenueName { min-width: 0; overflow-wrap: anywhere; }
-.mapRecoveryPanel .mapFallbackVenueMeta { color: inherit; }
-.mapRecoveryPanel .mapFallbackRetry { color: inherit; border-color: var(--line); }
+:is(.mapRecoveryPanel, .openingMapList) .mapFallbackVenue { color: inherit; background: var(--panel-raised); border-color: var(--line); }
+:is(.mapRecoveryPanel, .openingMapList) .mapFallbackVenueName { min-width: 0; overflow-wrap: anywhere; }
+:is(.mapRecoveryPanel, .openingMapList) .mapFallbackVenueMeta { color: inherit; }
+:is(.mapRecoveryPanel, .openingMapList) .mapFallbackRetry { color: inherit; border-color: var(--line); }
 
 @media (min-width: 641px) {
   .mapRecoveryPanel { inset: auto 24px 24px auto; max-height: min(60vh, 480px); width: min(360px, calc(100% - 48px)); }

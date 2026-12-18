@@ -20,10 +20,10 @@
 
 @media (min-width: 641px) {
   @supports selector(:popover-open) {
-    body:has(.mapSkeleton) .mapOpeningSearch[data-ready] .mapOpeningSearchTrigger,
+    body:has(.mapSkeleton, [data-map-controls]):not(:has(#mapSearchInput)) .mapOpeningSearch[data-ready] .mapOpeningSearchTrigger,
     .mapOpeningSearch[data-ready] .mapOpeningSearchTrigger:active {
       position: fixed;
-      z-index: 25;
+      z-index: calc(var(--z-map-panel) + 2);
       inset-block-start: var(--space-4);
       inset-inline-start: var(--space-4);
       display: inline-flex;
