@@ -85,6 +85,14 @@ Four facts that decide how every query below is written.
    sent from the server and carries the original site host for hashing. A row with no `schema_version` is
    version 1 and is unattributed, so it may not be read as production.
 
+Station directory and station guide pageviews use `/stations` and
+`/stations/[slug]`. The `guide_pub_clicked` event counts a tap on a pub page
+link or a map link that selects a venue. Borough, station, occasion, area,
+drink, landmark and historic guides and the pub directory use this event.
+It carries no properties. Map browsing, price logging, pub page arrivals
+and automatic sheet opens do not count. Directory menu links use
+`pub_menu_clicked` separately.
+
 The acquisition funnel has these live emitters: map open is `$pageview` on
 `/map` from `PosthogPageviews`, pub open is `venue_sheet_opened` from
 `useVenueSheetOpened`, sign-in start is `sign_in_initiated` from the sign-in

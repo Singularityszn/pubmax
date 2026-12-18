@@ -1,3 +1,5 @@
+import { pintObservationTime } from "@/lib/comparablePint.mjs";
+import { formatObservedDate } from "@/lib/dataFreshnessFormat";
 import PintDate from "@/components/drinks/PintDate";
 import type { Metadata, Route } from "next";
 import Link from "next/link";
@@ -19,6 +21,9 @@ import BoroughScreen from "@/app/borough/BoroughScreen";
 import { formatDistance } from "@/lib/formatDistance";
 import { loadPintPriceLandingVenuesOrThrow } from "@/lib/pintPriceLandingDataset.server";
 import { nearbyPricedStation, nearbyStationPlaces, nearbyStationPubs, stationFromSlug, stationPintVenues } from "@/lib/stationPages";
+import { LOG_PRICE_DOOR_LABEL } from "@/lib/logPriceDoorLabel";
+import { isPubVenueKind } from "@/lib/venueKindFilters";
+import { venuePriceContributionUrl } from "@/lib/venueMapUrl";
 import { venuePriceEvidence } from "@/lib/venuePriceEvidence";
 import { formatPrice } from "@/lib/venues";
 import { walkMinutesFromKm } from "@/lib/walkMinutes";
@@ -69,9 +74,15 @@ const stationGuide = cache(async (slug: string) => {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const { title, answer, pubs, places } = await stationGuide(slug);
+  const first = pubs[0];
+  const read = pintObservationTime(first?.evidence?.observedAt);
+  const date = read === null ? "" : ` Listed on ${formatObservedDate(new Date(read))}.`;
+  const distance = first
+    ? ` ${stationDistance(first.distanceMetres)} ${first.street ? "estimated walk" : "in a straight line"}.`
+    : "";
   return {
     title: pubs[0] ? `${title} | Pints from ${formatPrice(pubs[0].price)}` : title,
-    description: !pubs.length && places[0] ? `${answer} Find ${places[0].venue.name} on the map.` : answer,
+    description: !first && places[0] ? `${answer} Find ${places[0].venue.name} on the map.` : `${answer}${date}${distance}`,
     alternates: { canonical: `/stations/${slug}` },
   };
 }
@@ -126,7 +137,11 @@ export default async function StationPage({ params }: Props) {
         <h2 id="nearby-bars">{placeHeading}</h2>
         <RowList label={placeHeading} className="boroughRows listingRead">
           {places.map(({ venue, distanceMetres }) => <RowListItem key={venue.id} href={venueMapUrl(venue.id)}
-            title={venue.name} meta={`${venue.kind === "bar" ? "Bar" : "Pub"} · ${stationDistance(distanceMetres)} straight line`} />)}
+            title={venue.name} meta={`${venue.kind === "bar" ? "Bar" : "Pub"} · ${stationDistance(distanceMetres)} straight line`}
+            detail={!pubs.length && isPubVenueKind(venue.kind) ? (
+              <Link<string> prefetch={false} className="listingLink" href={venuePriceContributionUrl(venue.id)}
+                aria-label={`${LOG_PRICE_DOOR_LABEL} at ${venue.name}`}>{LOG_PRICE_DOOR_LABEL}</Link>
+            ) : undefined} />)}
         </RowList>
       </section>}
       {alternative && <p>

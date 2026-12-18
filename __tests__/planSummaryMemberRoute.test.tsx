@@ -151,6 +151,82 @@ async function mountWithMemberRead(state: unknown): Promise<void> {
   void state;
 }
 
+describe("finished Plan routes", () => {
+  it.each([
+    ["completed", ["The George"], false, false],
+    ["ready", ["The George"], true, false],
+    ["ready", ["The George", "The Swan"], true, true],
+  ] as const)("shows guest actions for %s with %j", async (status, stops, canSwap, hasMystery) => {
+    capability.role = "guest";
+    const saved = memberState(stops, 1);
+    vi.stubGlobal("fetch", vi.fn(async () => jsonResponse({ ...saved, plan: { ...saved.plan, status } })));
+
+    await mountWithMemberRead(null);
+
+    expect(renderedStops()).toEqual(stops);
+    expect(container.textContent?.includes("Propose swap")).toBe(canSwap);
+    expect(Boolean(container.querySelector('[aria-label="Mystery envelopes"]'))).toBe(hasMystery);
+    expect(Boolean(container.querySelector('[data-testid="proposal-draft"]'))).toBe(canSwap);
+  });
+
+  it.each(["member", "preview", "failed"])("keeps Join out of a finished guest's seat check until the %s answer", async (answer) => {
+    capability.role = "guest";
+    capability.token = "";
+    const saved = memberState(["The George"], 1);
+    const finished = { ...saved, plan: { ...saved.plan, status: "completed" } };
+    let resolveRead!: (value: Response) => void;
+    const pending = new Promise<Response>((resolve) => { resolveRead = resolve; });
+    vi.stubGlobal("fetch", vi.fn(async () => capability.token ? pending : jsonResponse(finished)));
+    await mountWithMemberRead(null);
+    capability.token = "recovered-seat";
+    await act(async () => { window.dispatchEvent(new Event(`pubmax:plan-capability:${PLAN}`)); });
+    const checking = { stops: renderedStops(), join: !!container.querySelector(".invitePreview__join"),
+      status: !!container.querySelector('[role="status"]') };
+    await act(async () => resolveRead(answer === "failed" ? new Response(null, { status: 503 })
+      : jsonResponse(answer === "member" ? finished : preview)));
+    expect(checking).toEqual({ stops: [], join: false, status: true });
+    expect(renderedStops()).toEqual(answer === "member" ? ["The George"] : []);
+    expect(Boolean(container.querySelector(".invitePreview__join"))).toBe(answer !== "member");
+  });
+
+  it("hides a finished route when a guest loses their seat before the next read resolves", async () => {
+    capability.role = "guest";
+    const saved = memberState(["The George", "The Swan"], 1);
+    let resolveRead!: (value: Response) => void;
+    const pending = new Promise<Response>((resolve) => { resolveRead = resolve; });
+    vi.stubGlobal("fetch", vi.fn(async () => capability.token ? jsonResponse({ ...saved, ending: "get_home" }) : pending));
+    await mountWithMemberRead(null);
+    expect(container.querySelector(".planMystery, .planSummary__edit")).toBeNull();
+
+    capability.token = "";
+    await act(async () => { window.dispatchEvent(new Event(`pubmax:plan-capability:${PLAN}`)); });
+    expect(renderedStops()).toEqual([]);
+    await act(async () => resolveRead(jsonResponse(preview)));
+    expect(renderedStops()).toEqual([]);
+  });
+
+  it.each(["completed", "abandoned"])("returns an editing host to the saved stops when a Plan becomes %s", async (status) => {
+    const saved = memberState(["The George", "The Swan", "The Crown"], 1);
+    let body: unknown = saved;
+    vi.stubGlobal("fetch", vi.fn(async () => jsonResponse(body)));
+    await mountWithMemberRead(null);
+    await act(async () => editControl().click());
+    const remove = container.querySelector<HTMLButtonElement>('button[aria-label="Remove The Swan"]')!;
+    await act(async () => remove.click());
+    expect(localStorage.getItem(`${PLAN_PENDING_ROUTE_PREFIX}${PLAN}`)).not.toBeNull();
+
+    container.querySelector<HTMLButtonElement>(".planSummary__cancel")!.focus();
+    body = { ...saved, plan: { ...saved.plan, status }, stops: [...saved.stops].reverse() };
+    capability.token = "rotated";
+    await act(async () => { window.dispatchEvent(new Event(`pubmax:plan-capability:${PLAN}`)); });
+
+    expect(renderedStops()).toEqual(["The George", "The Swan", "The Crown"]);
+    expect(document.activeElement).toBe(container.querySelector("#plan-stops-title"));
+    expect(container.querySelector(".planSummary__editor, .planSummary__edit, .planMystery")).toBeNull();
+    expect(container.querySelector('[data-testid="proposal-draft"]')).toBeNull();
+  });
+});
+
 describe("saved route start time", () => {
   it.each([
     [{ drinkCategory: "wine" }, "First stop · 18:30"],

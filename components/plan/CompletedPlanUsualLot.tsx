@@ -1,10 +1,15 @@
 "use client";
 
+import type { Route } from "next";
 import Link from "next/link";
 import { useState, useSyncExternalStore } from "react";
 import { useCompletedMemberPlan } from "@/components/plan/useMemberPlanForShare";
 import { Button } from "@/components/ui/button";
+import { DEFAULT_CITY_ID } from "@/lib/cities";
+import { cityIdFromVenueId, isNationalBaseVenueId, venueCityPrefix } from "@/lib/cityVenueIds";
+import { PLAN_MANUAL_ENTRY_HREF } from "@/lib/mapArrivalParams";
 import type { PlanStopDTO } from "@/lib/plan";
+import { planPubReturnPath } from "@/lib/planAccountGate";
 import { PLAN_SHORTLIST_MAX } from "@/lib/planShortlist";
 
 import { trackEvent } from "@/lib/analytics";
@@ -14,12 +19,31 @@ import {
   subscribeLastCrew,
 } from "@/lib/lastCrew";
 
-function GuestVote({ stops }: { stops: PlanStopDTO[] }) {
-  const [selected, setSelected] = useState<string[]>([]);
+function completedPubs(stops: PlanStopDTO[]) {
   const pubs = new Map<string, string>();
   for (const { venueId, venueName } of stops) {
     if (/^venue-[a-z0-9-]{1,120}$/.test(venueId) && !pubs.has(venueId)) pubs.set(venueId, venueName);
   }
+  return pubs;
+}
+
+export function CompletedPlanNextLink() {
+  const member = useCompletedMemberPlan();
+  const pubs = member ? completedPubs(member.state.stops) : null;
+  const fallback = <Link prefetch={false} href="/plan">Make another plan</Link>;
+  if (pubs?.size !== 1) return fallback;
+  const [venueId, name] = [...pubs][0]!;
+  const cityId = cityIdFromVenueId(venueId);
+  if (!name.trim() || isNationalBaseVenueId(venueId) || (!cityId && venueCityPrefix(venueId))) return fallback;
+  const href = planPubReturnPath(`${PLAN_MANUAL_ENTRY_HREF}&via=repeat`, {
+    acceptedVenueId: venueId, cityId: cityId ?? DEFAULT_CITY_ID,
+  }) as Route;
+  return <Link<string> prefetch={false} href={href}>Plan a night at {name}</Link>;
+}
+
+function GuestNextPlan({ stops }: { stops: PlanStopDTO[] }) {
+  const [selected, setSelected] = useState<string[]>([]);
+  const pubs = completedPubs(stops);
   if (pubs.size < 2) return null;
   const pair = pubs.size === 2;
   const ids = [...pubs.keys()].filter((id) => pair || selected.includes(id));
@@ -50,7 +74,7 @@ export default function CompletedPlanUsualLot() {
   const member = useCompletedMemberPlan();
   const crew = useSyncExternalStore(subscribeLastCrew, readLastCrew, () => null);
   if (!member) return null;
-  if (member.role === "guest") return <GuestVote key={member.state.plan.id} stops={member.state.stops} />;
+  if (member.role === "guest") return <GuestNextPlan key={member.state.plan.id} stops={member.state.stops} />;
   if (!crew || crew.sourcePlanId !== member.state.plan.id || crew.names.length < 2) return null;
 
   return (

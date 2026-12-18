@@ -4,7 +4,7 @@
   .IS_REACT_ACT_ENVIRONMENT = true;
 
 import { act, createElement } from "react";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 vi.mock("@/components/plan/usePlanActionAccount", () => ({ usePlanActionAccount: () => () => true, usePlanActionRecovery: () => false }));
@@ -43,6 +43,8 @@ vi.mock("@/lib/analytics", () => ({ trackEvent: () => undefined, trackMeaningful
 import { settlePlanComposer as settle } from "./helpers/planComposerHarness";
 import { createPlanIntakeDraft, PLAN_INTAKE_STORAGE_KEY, readPlanIntakeDraftWithMetadata, skipRemainingPlanIntake, writePlanIntakeDraft } from "@/lib/planIntake";
 import { PLAN_DRAFT_KEY, PLAN_DRAFT_V2_KEY, readPlanDraftEnvelope, writePlanDraftEnvelope } from "@/lib/planDraft";
+import { setProviderIdentity } from "@/lib/authProviderRevision";
+import { bindDeviceAccountOwner } from "@/lib/deviceAccountIdentity";
 import { rememberLastCrew } from "@/lib/lastCrew";
 import { PLAN_ROUTE_DRAFT_KEY, PLAN_ROUTE_DRAFT_V2_KEY } from "@/lib/planRouteDraft";
 import { acceptMapVenue } from "@/lib/mapAcceptance";
@@ -447,7 +449,10 @@ describe("Lock owns the composer while it runs", () => {
 
   it.each(["Plan with the usual lot", "Cheap round"])("freezes the %s title writer during Lock", async (label) => {
     pinClock();
-    rememberLastCrew(["Sam", "Alex"], "private-test-crew");
+    bindDeviceAccountOwner("private-test-account", localStorage, sessionStorage);
+    setProviderIdentity("supabase", "private-test-account");
+    onTestFinished(() => { setProviderIdentity("supabase", null); });
+    rememberLastCrew(["Sam", "Alex"], "private-test-crew", "private-test-account");
     expect(acceptMapVenue({ cityId: "london", acceptedVenueId: "venue-new" }).accepted).toBe(true);
     writePlanIntakeDraft(skipRemainingPlanIntake(createPlanIntakeDraft()), localStorage, T0);
     fetchMock.mockImplementation(async () => Response.json([{ id: "venue-new", name: "New Pub" }]));

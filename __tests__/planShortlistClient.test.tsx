@@ -3,6 +3,7 @@
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { planInviteTokenEvent } from "@/lib/planInviteTokenClient";
 
 const state = vi.hoisted(() => ({
   identityResolved: true,
@@ -247,7 +248,10 @@ describe("rejected organiser capabilities", () => {
       const perform = () => action === "confirm" ? confirmPub()
         : click(action === "rotate" ? "Make new invite link" : "Refresh votes");
       await perform();
-      await perform();
+      expect(container.querySelector("input[type=url]")).toBeNull();
+      expect(container.querySelector("form")).toBeNull();
+      await click("Try again");
+      if (action !== "refresh") await perform();
     }
     expect(recoveries).toBe(1);
     if (action === "confirm") expect(container.querySelector("time")?.dateTime).toBe("2099-01-01T19:00:00Z");
@@ -258,6 +262,51 @@ describe("rejected organiser capabilities", () => {
 });
 
 describe("superseded organiser reads", () => {
+  it.each(["lost response", "truncated link", "server error"])("checks the current invite once after a %s", async (failure) => {
+    const next = deferred<Response>();
+    let reads = 0, writes = 0;
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      if (String(input).endsWith("/session")) return session();
+      if (String(input).endsWith("/invite-rotate")) {
+        writes++;
+        if (failure === "lost response") throw new TypeError("Connection closed");
+        return failure === "server error" ? json({}, 503) : json({ inviteToken: "partial" });
+      }
+      if (String(input) === endpoint && ++reads > 1) return next.promise;
+      return json(host());
+    });
+    await mountHost();
+    await click("Make new invite link");
+    expect(container.querySelector("input[type=url]")).toBeNull();
+    expect(container.querySelector("a[href*='wa.me']")).toBeNull();
+    await act(async () => next.resolve(json({ ...host(), token: newToken })));
+    expect(container.querySelector<HTMLInputElement>("input[type=url]")?.value).toContain(newToken);
+    expect([writes, reads]).toEqual([1, 2]);
+  });
+
+  it("withdraws a replaced link while the current vote is reloaded", async () => {
+    const next = deferred<Response>();
+    let reads = 0;
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      if (String(input).endsWith("/session")) return session();
+      if (String(input) === endpoint && ++reads > 1) return next.promise;
+      return json(host());
+    });
+    await mountHost();
+    const field = () => container.querySelector<HTMLInputElement>("input[type=url]");
+    expect(field()?.value).toContain(oldToken);
+    await act(async () => {
+      window.dispatchEvent(new StorageEvent("storage", {
+        storageArea: localStorage, key: planInviteTokenEvent(id), newValue: "rotated",
+      }));
+    });
+    expect(field()).toBeNull();
+    expect(container.querySelector("a[href*='wa.me']")).toBeNull();
+    await act(async () => next.resolve(json({ ...host(), token: newToken })));
+    expect(field()?.value).toContain(newToken);
+  });
+
   it.each([
     { action: "confirm", status: 200 }, { action: "rotate", status: 200 },
     { action: "confirm", status: 503 }, { action: "rotate", status: 503 },

@@ -4,67 +4,67 @@
   "all": {
     "cheapMaxGbp": 5.4,
     "averageMaxGbp": 6.35,
-    "sampleSize": 1741
+    "sampleSize": 1782
   },
   "cities": {
     "birmingham": {
-      "cheapMaxGbp": 4.4,
-      "averageMaxGbp": 5.4,
-      "sampleSize": 67
+      "cheapMaxGbp": 4.5,
+      "averageMaxGbp": 5.65,
+      "sampleSize": 73
     },
     "bristol": {
       "cheapMaxGbp": 5.5,
       "averageMaxGbp": 6.45,
-      "sampleSize": 55
+      "sampleSize": 56
     },
     "cambridge": {
-      "cheapMaxGbp": 5.9,
+      "cheapMaxGbp": 5.8,
       "averageMaxGbp": 6.6,
-      "sampleSize": 35
+      "sampleSize": 36
     },
     "glasgow": {
-      "cheapMaxGbp": 4.55,
-      "averageMaxGbp": 5.3,
-      "sampleSize": 75
+      "cheapMaxGbp": 4.6,
+      "averageMaxGbp": 5.35,
+      "sampleSize": 79
     },
     "leeds": {
       "cheapMaxGbp": 4.89,
       "averageMaxGbp": 5.7,
-      "sampleSize": 60
+      "sampleSize": 61
     },
     "liverpool": {
-      "cheapMaxGbp": 4.19,
+      "cheapMaxGbp": 4.3,
       "averageMaxGbp": 4.99,
-      "sampleSize": 64
+      "sampleSize": 67
     },
     "london": {
       "cheapMaxGbp": 5.65,
       "averageMaxGbp": 6.5,
-      "sampleSize": 1227
+      "sampleSize": 1241
     },
     "manchester": {
       "cheapMaxGbp": 5,
-      "averageMaxGbp": 6,
-      "sampleSize": 86
+      "averageMaxGbp": 6.15,
+      "sampleSize": 93
     },
     "oxford": {
       "cheapMaxGbp": 5.5,
       "averageMaxGbp": 6.5,
-      "sampleSize": 32
+      "sampleSize": 33
     }
   },
   "sampleSizes": {
-    "bath": 20,
-    "birmingham": 67,
-    "bristol": 55,
-    "cambridge": 35,
-    "durham": 9,
-    "glasgow": 75,
-    "leeds": 60,
-    "liverpool": 64,
-    "llandudno": 11,
-    "london": 1227,
-    "manchester": 86,
-    "oxford": 32
+    "bath": 21,
+    "birmingham": 73,
+    "bristol": 56,
+    "cambridge": 36,
+    "durham": 10,
+    "glasgow": 79,
+    "leeds": 61,
+    "liverpool": 67,
+    "llandudno": 12,
+    "london": 1241,
+    "manchester": 93,
+    "oxford": 33
   }
 }

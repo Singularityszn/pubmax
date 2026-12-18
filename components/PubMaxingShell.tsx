@@ -1,10 +1,14 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import FairPintMapLoader, { warmFairPintMap } from "@/components/map/fairpint/FairPintMapLoader";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 
+import { loadMapCanvas } from "@/components/map/loadMapCanvas";
 import MapLoadingSkeleton from "@/components/map/MapLoadingSkeleton";
 import { MapPricesReadContext } from "@/components/map/mapPricesReadContext";
+import { BoroughBoundsContext } from "@/components/map/boroughBoundsContext";
+import type { BoroughBounds } from "@/lib/queryBoroughBounds";
 import { shouldWarmMapIntent, warmCityMapFirstPaint, warmMapFirstPaint } from "@/lib/mapWarmup";
 import { resolveMapDisplayName } from "@/lib/mapDisplayName";
 import type { CityId } from "@/lib/cities";
@@ -38,8 +42,16 @@ function DynamicMapSkeleton() {
   );
 }
 
-// The canvas import stays in this module: lib/mapWarmup.ts says why.
-const loadMapCanvas = () => import("@/components/map/mapCanvasEntry");
+// Let Next name the engine chunk in the map document. The canvas still owns
+// the worker lifetime, the real import and its retry UI.
+const MapEngineHint = dynamic(
+  () => import("@/components/map/canvas/mapWorkers").then(() => NoContent, () => NoContent),
+  { loading: () => null },
+);
+
+function NoContent() {
+  return null;
+}
 
 // Start the map code while React hydrates. Fair Pint keeps its drag handoff.
 if (typeof window !== "undefined") {
@@ -82,6 +94,7 @@ function persistOnboardingDismissal(): void {
 
 type PubMaxingShellProps = {
   cityId?: CityId;
+  boroughBounds?: readonly BoroughBounds[];
   fairPintPrelude?: ReactNode;
   // Server-resolved uncovered-place arrival, checked against our own place
   // index (lib/ukPlaceIndex.server). The client never reads the place name off
@@ -101,6 +114,7 @@ type PubMaxingShellProps = {
 
 export default function PubMaxingShell({
   cityId = DEFAULT_CITY_ID,
+  boroughBounds = [],
   fairPintPrelude,
   placeArrival = null,
   ukNationalBrowse = false,
@@ -143,15 +157,18 @@ export default function PubMaxingShell({
     <MapSkeletonCityContext.Provider value={mapDisplayName}>
       <MapPricesReadContext.Provider value={pricesReadLine}>
         <h1 className="sr-only">{mapDisplayName} pub map</h1>
+        <MapEngineHint />
         {fairPintPrelude}
-        <FairPintMapLoader
-          loading={<DynamicMapSkeleton />}
-          key={cityId}
-          cityId={cityId}
-          placeArrival={placeArrival}
-          nationalBrowse={ukNationalBrowse}
-          zonePintIndex={zonePintIndex}
-        />
+        <BoroughBoundsContext.Provider value={boroughBounds}>
+          <FairPintMapLoader
+            loading={<DynamicMapSkeleton />}
+            key={cityId}
+            cityId={cityId}
+            placeArrival={placeArrival}
+            nationalBrowse={ukNationalBrowse}
+            zonePintIndex={zonePintIndex}
+          />
+        </BoroughBoundsContext.Provider>
       </MapPricesReadContext.Provider>
     </MapSkeletonCityContext.Provider>
   );

@@ -10,7 +10,8 @@ import { cache } from "react";
 
 import { loadVenueMenuEnrichmentIndex } from "@/lib/venueMenuEnrichment";
 import { proxiedVenueImageUrl } from "@/lib/venueImages";
-import { firstHttp, firstHttps } from "@/lib/httpUrl";
+import { firstBookingUrl } from "@/lib/bookingUrl";
+import { firstHttps } from "@/lib/httpUrl";
 import { getPricedVenues } from "@/lib/venuePriceIndex";
 import { statedDrinkMeasure } from "@/lib/drinkMeasure";
 import { legacyCheapestPriceReadDay, namedLegacyPintPriceSource } from "@/lib/legacyPriceEvidence.mjs";
@@ -80,7 +81,7 @@ async function readScrapedPubs(): Promise<ScrapedPubsRead> {
       source,
       sourceLabel: SCRAPED_SOURCE_LABELS[source],
       menuUrl: firstHttps(record.menuUrl) || undefined,
-      bookingUrl: firstHttp(record.bookingUrl) || undefined,
+      bookingUrl: firstBookingUrl(record.bookingUrl) || undefined,
       photoUrl,
       cheapestPrice: priceGbp,
       ...(priceGbp !== null ? { priceEvidence: {

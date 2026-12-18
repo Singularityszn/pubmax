@@ -1,0 +1,34 @@
+[
+  {
+    "osmId": "node/30793153",
+    "name": "Tommy Flynns",
+    "address": "504, Holloway Road, London, N7 6JA",
+    "id": "venue-1g1ttqf",
+    "ownerName": "hercules",
+    "metres": 10
+  },
+  {
+    "osmId": "node/248921525",
+    "name": "The Calf",
+    "address": "87, Rectory Grove, London, SW4 0DR",
+    "id": "venue-1ye2id6",
+    "ownerName": "pigs head",
+    "metres": 10
+  },
+  {
+    "osmId": "way/107803104",
+    "name": "The Glassblower",
+    "address": "London, W1B 5DW",
+    "id": "venue-1k9qmvp",
+    "ownerName": "glass blower",
+    "metres": 10
+  },
+  {
+    "osmId": "node/489826802",
+    "name": "Shepherds Tavern",
+    "address": "50, Hertford Street, London",
+    "id": "venue-xn9vmg",
+    "ownerName": "chesterfield arms",
+    "metres": 10
+  }
+]

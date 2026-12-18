@@ -1,6 +1,6 @@
 import { createHmac } from "node:crypto";
 
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 import type { DeviceAccountRecord } from "../../lib/deviceAccountSessions";
 
 type RememberedAccount = Pick<DeviceAccountRecord, "userId" | "refreshToken" | "handle">;
@@ -31,13 +31,17 @@ export async function switchRememberedAccount(page: Page, from: AccountKey, to: 
   if (!(await menu.isVisible())) {
     await page.getByRole("button", { name: /Account options/ }).first().click();
   }
+  await switchAccountInCard(menu, from, to);
+}
+
+export async function switchAccountInCard(menu: Locator, from: AccountKey, to: AccountKey): Promise<void> {
   await expect(menu.getByRole("button", { name: `Sign out of @${ACCOUNTS[from].handle}`, exact: true })).toBeVisible();
   const list = menu.locator(".authSwitcherList");
   if (!(await list.isVisible())) {
     await menu.getByRole("button", { name: "Switch account", exact: true }).click();
   }
   // @karan is a prefix of @karansznx. A substring can select the departing account.
-  const target = list.locator(".authSwitcherRow").filter({ has: page.getByText(`@${ACCOUNTS[to].handle}`, { exact: true }) });
+  const target = list.locator(".authSwitcherRow").filter({ has: menu.page().getByText(`@${ACCOUNTS[to].handle}`, { exact: true }) });
   await target.click();
   await expect(menu.getByRole("button", { name: `Sign out of @${ACCOUNTS[to].handle}`, exact: true })).toBeVisible();
   await expect(target).toHaveCount(0);

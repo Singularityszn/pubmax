@@ -1,3 +1,4 @@
+import GuidePubClicks from "@/app/borough/GuidePubClicks";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -86,7 +87,8 @@ export default async function DrinkBrandLandingPage({ params }: PageProps) {
   ]);
 
   return (
-    <main id="main" className="drinkBrandLanding">
+    <main id="main" className="drinkBrandLanding" data-pub-guide="">
+      <GuidePubClicks />
       <JsonLd data={drinkBrandLandingJsonLd(landing)} />
       <SiteNav />
       <DrinkBrandLandingContent

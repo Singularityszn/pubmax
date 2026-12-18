@@ -632,7 +632,7 @@ cache. Measured locally on 5 Dec 2026: 137 s with no cache, 131 s cold and
 A pull request that changes only docs or only data skips the heavy jobs (owner decision, 16 Oct 2026). Each heavy job's second step, `Classify the change`, diffs the pull request's merge commit against its first parent and names the scope:
 
 - **docs**: every changed file is under `docs/` or ends in `.md`.
-- **data**: every changed file is docs or data, and at least one is data (`data/**/*.json` or anything under `public/data/`).
+- **data**: every changed file is docs or data, and at least one is data (`data/**/*.json`, `data/**/*.jsonl` or anything under `public/data/`). The harvest ledgers under `data/uk_prices/` are JSON Lines.
 - **code**: anything else. That includes an empty diff, any other file under `data/`, every `.github/` file that is not Markdown, and every event that is not a pull request. A push to `main` always gets the `code` scope. The [browser job schedule](#timeouts-and-job-shape) controls which browser jobs run.
 
 The diff runs with `--no-renames`, so a file moved counts under both its old and its new path. A pull request that moves `lib/` code into `docs/` reads as code, not docs.

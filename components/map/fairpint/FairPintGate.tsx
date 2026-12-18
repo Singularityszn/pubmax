@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore, type ComponentProps } from "react";
+import { useLiveAccountGeneration } from "@/components/auth/useLiveAccountGeneration";
 import FairPintFlow from "./FairPintFlow";
 import {
   fairPintActive,
@@ -18,6 +19,7 @@ export default function FairPintGate({
   requested,
   ...props
 }: ComponentProps<typeof FairPintFlow> & { requested: boolean }) {
+  const accountGeneration = useLiveAccountGeneration();
   const eligible = useSyncExternalStore(
     subscribeMapFirstVisitArrival,
     () =>
@@ -29,5 +31,5 @@ export default function FairPintGate({
     () => false,
   );
   const active = useSyncExternalStore(subscribeFairPintActive, fairPintActive, () => false);
-  return !earlyFairPintDragging() && (requested || (!props.mobile && (eligible || active))) ? <FairPintFlow {...props} /> : null;
+  return !earlyFairPintDragging() && (requested || (!props.mobile && (eligible || active))) ? <FairPintFlow key={accountGeneration} {...props} /> : null;
 }

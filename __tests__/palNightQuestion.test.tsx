@@ -23,7 +23,10 @@ const crew = vi.hoisted(() => ({
   outcome: "shared" as "shared" | "cancelled" | "whatsapp" | "failed",
   shared: [] as Array<{ title: string; text: string; url: string }>,
 }));
-vi.mock("@/lib/planInviteTokenClient", () => ({ ensurePlanInviteToken: async () => (crew.pending ? await crew.pending : crew.token) }));
+vi.mock("@/lib/planInviteTokenClient", async (original) => ({
+  ...await original<typeof import("@/lib/planInviteTokenClient")>(),
+  ensurePlanInviteToken: async () => crew.pending ? await crew.pending : crew.token,
+}));
 vi.mock("@/lib/shareSheet", () => ({
   shareNightObject: async (input: { title: string; text: string; url: string }) => {
     crew.shared.push(input);
@@ -238,6 +241,22 @@ describe("the question on /pal", () => {
       await render();
       await act(async () => whoButton()!.click());
       expect(planActionDefersHandleClaim(sessionStorage, "host")).toBe(outcome === "cancelled" || outcome === "failed");
+    });
+
+    it("replaces tonight's link when another tab changes it", async () => {
+      const { planInviteTokenEvent } = await import("@/lib/planInviteTokenClient");
+      viewer.userId = "host";
+      writePalNightAnswer(window.localStorage, "big", LONDON_LATE);
+      tonightsPlan();
+      await render();
+      crew.token = "b".repeat(32);
+      await act(async () => {
+        window.dispatchEvent(new StorageEvent("storage", {
+          storageArea: localStorage, key: planInviteTokenEvent(PLAN_ID), newValue: "rotated",
+        }));
+      });
+      await act(async () => whoButton()!.click());
+      expect(new URL(crew.shared[0]!.url).pathname).toBe("/invite/" + crew.token);
     });
 
     it("holds Who's coming? until the crew link is read, so a quick tap never takes the fallback", async () => {

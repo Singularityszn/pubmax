@@ -57,9 +57,6 @@
 # https://github.com/Singularityszn/pubmax/issues/3864 arrival-journey.spec.ts
 [chromium] › arrival-journey.spec.ts › first-timer › meets a welcome, then one step, never a form pile
 
-# https://github.com/Singularityszn/pubmax/issues/3864 board-reader.spec.ts
-[chromium] › board-reader.spec.ts › "Scan a menu" on the venue sheet opens the keyless board page at 1280px
-
 # https://github.com/Singularityszn/pubmax/issues/3864 claim-no-birth-date.spec.ts
 [chromium] › claim-no-birth-date.spec.ts › the claim card asks no date of birth and claims without one
 

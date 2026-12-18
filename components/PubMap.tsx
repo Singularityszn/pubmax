@@ -11,6 +11,7 @@ import { useMapSearchView } from "@/components/map/pubmap/useMapSearchView";
 import { useDrinkBudgetFilters } from "@/components/map/pubmap/useDrinkBudgetFilters";
 import { useSearchViewFilters } from "@/components/map/pubmap/useSearchViewFilters";
 
+import { shouldWarmMapIntent } from "@/lib/mapWarmup";
 import { warmMapEngine } from "@/lib/mapEngineWarm";
 import { resetMapRefinements } from "@/lib/mapFilterReset";
 import { mapDrinkCoverage } from "@/lib/drinkCoverage";
@@ -24,7 +25,7 @@ import { useSearchParams } from "next/navigation";
 import { Component, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import type { SunChaserMap } from "@/components/map/sunChaser/SunChaserLayer";
 import { useSunChaserEnabled } from "@/components/map/sunChaser/sunChaserStore";
-
+import { loadMapCanvas } from "@/components/map/loadMapCanvas";
 import { LandmarkStoryBody, LandmarkStoryHead, LogIntentFallback, MapPlannerPanel, VenuePeekPintPrice, warmIntentPanels } from "@/components/map/pubmap/intentPanels";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 const PubPalMascot = dynamic(
@@ -121,7 +122,7 @@ const SiteNav = dynamic(() => import("@/components/nav/SiteNav"), {
 // canvas's own fallback uses, for one reason: it is the same card.
 const MAP_SHELL_FALLBACK_VENUE_COUNT = 6;
 function loadPubMapCanvas() {
-  return dynamic(() => import("@/components/map/mapCanvasEntry"), {
+  return dynamic(loadMapCanvas, {
     ssr: false,
     loading: () => (
       <div
@@ -177,7 +178,8 @@ class MapCanvasBoundary extends Component<
     );
   }
 }
-const MobileMapShell = dynamic(() => import("@/components/mobile/MobileMapShell"), { ssr: false });
+const loadMobileMapShell = () => import("@/components/mobile/MobileMapShell");
+const MobileMapShell = dynamic(loadMobileMapShell, { ssr: false });
 const PintRoulette = dynamic(() => import("@/components/map/pintRoulette/PintRoulette"), { ssr: false });
 import { Sheet } from "@/components/ui/sheet";
 import { useMobileTflStatus } from "@/components/mobile/useMobileTflStatus";
@@ -641,6 +643,7 @@ import {
   mapDrinkLensSelection,
   isRecordlessMapSelection,
   ukBaseRestoreFailureNotice,
+  reviewedLondonOwnerFor,
   ukBaseRestoreFor,
   ukBaseSelectionSuccessor,
   mapSelectionFrame,
@@ -1161,11 +1164,7 @@ export default function PubMap({
     if (mapOpeningNeedsResolution) return { ...city.mapView, bearing: 0 };
     return city.mapView;
   });
-  const mobileViewport = useSyncExternalStore(
-    subscribeMobileViewport,
-    mobileViewportSnapshot,
-    () => false,
-  );
+  const mobileViewport = useSyncExternalStore(subscribeMobileViewport, mobileViewportSnapshot, () => false);
   const locationAllowsOnboarding = useSyncExternalStore(
     subscribePromptBudget,
     locationAllowsInterruptivePrompt,
@@ -2259,6 +2258,7 @@ export default function PubMap({
   });
   const handleMapCanvasConstructed = useCallback(() => {
     setMapCanvasWatchingAttempt(mapCanvasAttempt);
+    if (isMobileViewport() && shouldWarmMapIntent(navigator)) void loadMobileMapShell().catch(() => {});
   }, [mapCanvasAttempt]);
   const handleMapCanvasModuleFailed = useCallback(() => {
     setMapCanvasModuleFailed(true);
@@ -4830,13 +4830,14 @@ export default function PubMap({
   const storyDrawerOpen = storyOpen && !planningOpen && !detailOpen;
 
   const ukBaseRestoreMissing = selectedDetailStatus === "missing";
+  const reviewedOwnerId = reviewedLondonOwnerFor(selectedVenueId, selectedBasePub, venueById);
   useEffect(() => {
     if (!selectedVenueId || !isUkBaseId(selectedVenueId)) return;
     const requestedVenueId = selectedVenueId;
     let cancelled = false;
     void loadVenueAliasMaps().then((maps) => {
       if (cancelled) return;
-      const successor = ukBaseSelectionSuccessor(maps, requestedVenueId);
+      const successor = ukBaseSelectionSuccessor(maps, requestedVenueId, reviewedOwnerId);
       if (!successor) {
         if (!ukBaseRestoreMissing) return;
         if (!maps.read) {
@@ -4851,9 +4852,7 @@ export default function PubMap({
       }
       if (successor.kind === "curated") {
         resolveMapSelection(requestedVenueId, successor.venueId);
-        setSelectedVenueId((current) =>
-          current === requestedVenueId ? successor.venueId : current,
-        );
+        setSelectedVenueId((id) => (id === requestedVenueId ? successor.venueId : id));
         return;
       }
       setRetiredSelectionName(successor.name);
@@ -4861,13 +4860,12 @@ export default function PubMap({
       rejectMapSelection(requestedVenueId);
       setSelectedVenueId((current) => (current === requestedVenueId ? "" : current));
     });
-    return () => {
-      cancelled = true;
-    };
+    return () => { cancelled = true; };
   }, [
     handleUkBaseRestoreFailed,
     rejectMapSelection,
     resolveMapSelection,
+    reviewedOwnerId,
     selectedVenueId,
     ukBaseRestoreMissing,
   ]);
@@ -6124,7 +6122,7 @@ export default function PubMap({
           : locationFirstMapView}
         resumeViewport={mapResumeViewport}
         maxBounds={UK_BOUNDS}
-        fitQueryOnArrival={shouldFitQueryVenuesOnArrival(arrivalSearch)}
+        queryArrival={shouldFitQueryVenuesOnArrival(arrivalSearch) ? arrivalSearch : ""}
         searchFitToken={searchFitToken}
         searchRecoveryToken={searchRecoveryToken}
         queryVenues={searchView.frameVenues}

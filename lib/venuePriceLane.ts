@@ -253,9 +253,12 @@ export function venueBundlePrices(
 ): VenueBundlePrices {
   const read = (venue as VenueWithBundlePrices).bundlePrices;
   const bundle = read ?? {};
-  if (venue.publicPricePresence === "present") return bundle.estimate ? { ...bundle, estimate: null } : bundle;
   const hasRecordedPrice = venueHasRecordedPint(venue, zoneIndex);
-  if (hasRecordedPrice === true || (read == null && hasRecordedPrice !== false)) return bundle;
+  // A slim pin can already carry a nearby estimate while its listed pint is still loading.
+  if (venue.publicPricePresence === "present" || hasRecordedPrice === true) {
+    return bundle.estimate ? { ...bundle, estimate: null } : bundle;
+  }
+  if (read == null && hasRecordedPrice !== false) return bundle;
   return isPubVenueKind(venue.kind) ? withZoneEstimate(bundle, venue.zone, zoneIndex) : bundle;
 }
 

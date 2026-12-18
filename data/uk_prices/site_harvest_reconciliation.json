@@ -25282,6 +25282,823 @@
         "rowCount": 57135,
         "siteHarvestRows": 14952
       }
+    },
+    {
+      "decidedOn": "2026-12-17",
+      "rule": "isCategoryQuarantined (lib/ukPriceBundle.ts)",
+      "reason": "label-names-no-drink",
+      "note": "The older menu reader recorded a separator or the strength before a wine price pair as a drink name. The original observations remain in the ledger.",
+      "afterLaterPublications": 446,
+      "rows": [
+        {
+          "sha256": "084d0f4f9d88fc1fdb45ee27c18f327a65422d73ca90473349c2a19c1195dbe6",
+          "host": "greeneking.co.uk",
+          "venueId": "venue-uk-w90884291",
+          "category": "wine",
+          "drinkLabel": "/",
+          "priceGbp": 5.65,
+          "sourceUrl": "https://www.greeneking.co.uk/pubs/middlesex/crown-and-horseshoes/menu",
+          "observedAt": "2026-09-21T23:02:03.755Z"
+        },
+        {
+          "sha256": "e07173a7c206b53da4af3f6516ffedea0ccee33470cb738e236c0a39aa6eec49",
+          "host": "greeneking.co.uk",
+          "venueId": "venue-uk-w547475963",
+          "category": "wine",
+          "drinkLabel": "/",
+          "priceGbp": 8.1,
+          "sourceUrl": "https://www.greeneking.co.uk/pubs/middlesex/london-apprentice/menu",
+          "observedAt": "2026-09-21T22:59:19.001Z"
+        },
+        {
+          "sha256": "2d2f39e0d824d58ff8fd5ff9b2df96866a692e423d79b8bbc64fff870360957e",
+          "host": "exale.uk",
+          "venueId": "venue-uk-n7056928285",
+          "category": "wine",
+          "drinkLabel": "/",
+          "priceGbp": 5.5,
+          "sourceUrl": "https://www.exale.uk/wines",
+          "observedAt": "2026-10-18T22:46:43.301Z"
+        },
+        {
+          "sha256": "09871d4a8bc7a15d7f8f54fcaf3c607718d5cd66cc0755324b1c332627983b2b",
+          "host": "greeneking.co.uk",
+          "venueId": "venue-uk-w92228107",
+          "category": "wine",
+          "drinkLabel": "/",
+          "priceGbp": 7,
+          "sourceUrl": "https://www.greeneking.co.uk/pubs/somerset/saracens-head/menu",
+          "observedAt": "2026-09-21T22:58:33.955Z"
+        },
+        {
+          "sha256": "f9fb1fa3721cce4bba8e9e3ed6be69f56ec753014c27d6801c256f71f6e6b265",
+          "host": "greeneking.co.uk",
+          "venueId": "venue-uk-w366223634",
+          "category": "wine",
+          "drinkLabel": "/",
+          "priceGbp": 6.4,
+          "sourceUrl": "https://www.greeneking.co.uk/pubs/city-of-bristol/shakespeare/menu",
+          "observedAt": "2026-09-21T22:59:15.417Z"
+        },
+        {
+          "sha256": "6a2609086be5ecfb0270a5f629136b88f827a0203a19ff88985cbf67d3871844",
+          "host": "greeneking.co.uk",
+          "venueId": "venue-uk-w294089884",
+          "category": "wine",
+          "drinkLabel": "/",
+          "priceGbp": 5.4,
+          "sourceUrl": "https://www.greeneking.co.uk/pubs/avon/white-lion/menu",
+          "observedAt": "2026-09-21T22:59:43.962Z"
+        },
+        {
+          "sha256": "8915c04dbaf01374d26ccd47687b4283aa80fd8e16ed25b905710ccf2b0fdbf8",
+          "host": "greeneking.co.uk",
+          "venueId": "venue-uk-w143469264",
+          "category": "wine",
+          "drinkLabel": "/",
+          "priceGbp": 6.7,
+          "sourceUrl": "https://www.greeneking.co.uk/pubs/cambridgeshire/granta/menu",
+          "observedAt": "2026-09-21T23:03:03.438Z"
+        },
+        {
+          "sha256": "0f8bef41b5723dfe97be225cfaf1127fddd0b34939bdfaac391429a3c21c7598",
+          "host": "greeneking.co.uk",
+          "venueId": "venue-uk-w550447429",
+          "category": "wine",
+          "drinkLabel": "/",
+          "priceGbp": 5.4,
+          "sourceUrl": "https://www.greeneking.co.uk/pubs/greater-london/golden-fleece/menu",
+          "observedAt": "2026-09-21T23:01:48.442Z"
+        },
+        {
+          "sha256": "6bb1b443712c5e0e0f9a042f969d15ba9654e6929cf18d7391cbf39c33a0fb69",
+          "host": "greeneking.co.uk",
+          "venueId": "venue-uk-w85413004",
+          "category": "wine",
+          "drinkLabel": "/",
+          "priceGbp": 6.5,
+          "sourceUrl": "https://www.greeneking.co.uk/pubs/merseyside/pump-house/menu",
+          "observedAt": "2026-09-21T23:04:07.947Z"
+        },
+        {
+          "sha256": "dba6c26283d3bdbe752ed4797df18ad1f04412b9ba139a5ba1bc02d6d15a2275",
+          "host": "enidstreettavern.com",
+          "venueId": "venue-uk-n11007684249",
+          "category": "cocktail",
+          "drinkLabel": "/",
+          "priceGbp": 8,
+          "sourceUrl": "https://enidstreettavern.com/taplist",
+          "observedAt": "2026-10-18T20:49:30.822Z"
+        },
+        {
+          "sha256": "fb61b4d1859c50ad84461e8348b2a12d273fcb51fdcafbcb7ff064c271d1ceed",
+          "host": "enidstreettavern.com",
+          "venueId": "venue-uk-n11007684249",
+          "category": "shot",
+          "drinkLabel": "/",
+          "priceGbp": 8,
+          "sourceUrl": "https://enidstreettavern.com/taplist",
+          "observedAt": "2026-10-18T20:49:30.822Z"
+        },
+        {
+          "sha256": "7aff5bf70e1cc85f3fa9332f4e4807ce2a2045fc303da48feaef6efd4ba81b0a",
+          "host": "enidstreettavern.com",
+          "venueId": "venue-uk-n11007684249",
+          "category": "soft-drink",
+          "drinkLabel": "/",
+          "priceGbp": 3.5,
+          "sourceUrl": "https://enidstreettavern.com/taplist",
+          "observedAt": "2026-10-18T20:49:30.822Z"
+        },
+        {
+          "sha256": "b4348f95dd949573546159f6008fc3de393d59a23a2da079ad88f16d154114d1",
+          "host": "enidstreettavern.com",
+          "venueId": "venue-uk-n11007684249",
+          "category": "vodka",
+          "drinkLabel": "/",
+          "priceGbp": 8,
+          "sourceUrl": "https://enidstreettavern.com/taplist",
+          "observedAt": "2026-10-18T20:49:30.822Z"
+        },
+        {
+          "sha256": "6884434c2832e178e0025f8751002697a7da4775e31926f8c5b69a722bb166c0",
+          "host": "enidstreettavern.com",
+          "venueId": "venue-uk-n11007684249",
+          "category": "wine",
+          "drinkLabel": "11.0% (",
+          "priceGbp": 8,
+          "sourceUrl": "https://enidstreettavern.com/taplist",
+          "observedAt": "2026-10-18T20:49:30.822Z"
+        },
+        {
+          "sha256": "c55c64172b77200c9894993546eefd93b4301d73d233275aec1a14d29872e866",
+          "host": "enidstreettavern.com",
+          "venueId": "venue-uk-n11007684249",
+          "category": "wine",
+          "drinkLabel": "13.0% (",
+          "priceGbp": 6,
+          "sourceUrl": "https://enidstreettavern.com/taplist",
+          "observedAt": "2026-10-18T20:49:30.822Z"
+        },
+        {
+          "sha256": "5ea9a701e8e1f0b00f9ceb755e9965471572541997d4c94ddc4e4e3aa8c59499",
+          "host": "enidstreettavern.com",
+          "venueId": "venue-uk-n11007684249",
+          "category": "wine",
+          "drinkLabel": "13% (",
+          "priceGbp": 6,
+          "sourceUrl": "https://enidstreettavern.com/taplist",
+          "observedAt": "2026-10-18T20:49:30.822Z"
+        },
+        {
+          "sha256": "c22904cc8b7f92cfe73f0462a9e1010a3509bb36df1833913df623637500409a",
+          "host": "greeneking.co.uk",
+          "venueId": "venue-uk-n1184394343",
+          "category": "wine",
+          "drinkLabel": "/",
+          "priceGbp": 5.4,
+          "sourceUrl": "https://www.greeneking.co.uk/pubs/dorset/coach-and-horses/menu",
+          "observedAt": "2026-09-21T22:57:19.717Z"
+        },
+        {
+          "sha256": "c80603ca50f7b349e3fad5d774c6756bd52631e1de8c6f3df3993479740dbcc0",
+          "host": "greeneking.co.uk",
+          "venueId": "venue-uk-n1493527780",
+          "category": "wine",
+          "drinkLabel": "/",
+          "priceGbp": 5.65,
+          "sourceUrl": "https://www.greeneking.co.uk/pubs/buckinghamshire/old-fisherman/menu",
+          "observedAt": "2026-09-21T23:02:10.688Z"
+        },
+        {
+          "sha256": "bedca69975c91e2b72aeab7ed887452f5411d0b16c2d26853a1ef69bcc5aea4d",
+          "host": "greeneking.co.uk",
+          "venueId": "venue-uk-n1758452243",
+          "category": "wine",
+          "drinkLabel": "/",
+          "priceGbp": 5.15,
+          "sourceUrl": "https://www.greeneking.co.uk/pubs/hampshire/testwood/menu",
+          "observedAt": "2026-09-21T22:57:32.601Z"
+        },
+        {
+          "sha256": "366ef0c403a29974bf9ab443b5c3fa0338fb4eb5352e3d81306814819b9ca9ab",
+          "host": "greeneking.co.uk",
+          "venueId": "venue-uk-n2100581566",
+          "category": "wine",
+          "drinkLabel": "/",
+          "priceGbp": 5.65,
+          "sourceUrl": "https://www.greeneking.co.uk/pubs/somerset/coopers-mill/menu",
+          "observedAt": "2026-09-21T22:57:33.744Z"
+        },
+        {
+          "sha256": "ab32c20be7810c792b8ba5da6b69730b2c640d1b0cefa188c39aeaa40fa58133",
+          "host": "greeneking.co.uk",
+          "venueId": "venue-uk-n25347828",
+          "category": "wine",
+          "drinkLabel": "/",
+          "priceGbp": 5.4,
+          "sourceUrl": "https://www.greeneking.co.uk/pubs/gloucestershire/kings-head/menu",
+          "observedAt": "2026-09-21T23:02:29.738Z"
+        },
+        {
+          "sha256": "5c512ff4e817a2b511222f61e762e35edc50fcfc78e94f3ed81c930109428d02",
+          "host": "coachandhorsesbeckenham.com",
+          "venueId": "venue-uk-n300587311",
+          "category": "soft-drink",
+          "drinkLabel": "/",
+          "priceGbp": 6.2,
+          "sourceUrl": "https://www.coachandhorsesbeckenham.com/wines",
+          "observedAt": "2026-10-18T21:38:01.690Z"
+        },
+        {
+          "sha256": "1d8178ccfe8f733a1caf7be13b98c7bd98a05fccca150e0f3b6c16c5d429624a",
+          "host": "coachandhorsesbeckenham.com",
+          "venueId": "venue-uk-n300587311",
+          "category": "wine",
+          "drinkLabel": "/",
+          "priceGbp": 5.4,
+          "sourceUrl": "https://www.coachandhorsesbeckenham.com/wines",
+          "observedAt": "2026-10-18T21:38:01.690Z"
+        },
+        {
+          "sha256": "e5da430b941c2541d231a7c69a1ac3edc72aa621e522554ce1cf620037e41da9",
+          "host": "greeneking.co.uk",
+          "venueId": "venue-uk-n314063238",
+          "category": "wine",
+          "drinkLabel": "/",
+          "priceGbp": 5.95,
+          "sourceUrl": "https://www.greeneking.co.uk/pubs/essex/bull-hotel/menu",
+          "observedAt": "2026-09-21T23:02:42.556Z"
+        },
+        {
+          "sha256": "4bdf1e576dd40b4cffbd448d34a9885614cfb3b89efadba75cf98e782d47f4dd",
+          "host": "greeneking.co.uk",
+          "venueId": "venue-uk-n32565506",
+          "category": "wine",
+          "drinkLabel": "/",
+          "priceGbp": 5.65,
+          "sourceUrl": "https://www.greeneking.co.uk/pubs/hampshire/jolly-farmer/menu",
+          "observedAt": "2026-09-21T22:57:48.008Z"
+        },
+        {
+          "sha256": "ca1291ceccad0a54257f412d2a32bc14463ef1d3e1e44444a460acd209416cd0",
+          "host": "greeneking.co.uk",
+          "venueId": "venue-uk-n32654858",
+          "category": "wine",
+          "drinkLabel": "/",
+          "priceGbp": 8.1,
+          "sourceUrl": "https://www.greeneking.co.uk/pubs/surrey/ye-olde-swan/menu",
+          "observedAt": "2026-09-21T22:58:47.939Z"
+        },
+        {
+          "sha256": "12e4ca5c23162f66bffa231f12b609f9c10619962be4fd9070c5ebf5da543be4",
+          "host": "greeneking.co.uk",
+          "venueId": "venue-uk-n32734052",
+          "category": "wine",
+          "drinkLabel": "/",
+          "priceGbp": 5.95,
+          "sourceUrl": "https://www.greeneking.co.uk/pubs/bedfordshire/swan/menu",
+          "observedAt": "2026-09-21T23:02:53.915Z"
+        },
+        {
+          "sha256": "67f5aaa696b6ad880cd0d9c320133fcc5b06337c242ce550d910eeff5f5cd163",
+          "host": "greeneking.co.uk",
+          "venueId": "venue-uk-n356717130",
+          "category": "wine",
+          "drinkLabel": "/",
+          "priceGbp": 5.65,
+          "sourceUrl": "https://www.greeneking.co.uk/pubs/west-sussex/heathy-farm/menu",
+          "observedAt": "2026-09-21T22:58:03.171Z"
+        },
+        {
+          "sha256": "a79f399ed58fc11b8bb2c3379da14440f5c74f3211682095c0ea9b5a13e215fb",
+          "host": "greeneking.co.uk",
+          "venueId": "venue-uk-n35728342",
+          "category": "wine",
+          "drinkLabel": "/",
+          "priceGbp": 7,
+          "sourceUrl": "https://www.greeneking.co.uk/pubs/hampshire/spice-island/menu",
+          "observedAt": "2026-09-21T22:57:21.871Z"
+        },
+        {
+          "sha256": "7085a51367daac33bfc315a84b0f528be4235dad0232ddb9240df1011011993c",
+          "host": "greeneking.co.uk",
+          "venueId": "venue-uk-n364537443",
+          "category": "wine",
+          "drinkLabel": "/",
+          "priceGbp": 5.7,
+          "sourceUrl": "https://www.greeneking.co.uk/pubs/wiltshire/bishops-mill/menu",
+          "observedAt": "2026-09-21T22:57:47.242Z"
+        },
+        {
+          "sha256": "71999927b02ebc8586b84453f2c7c0ffc161b62965c307a41584cad3c48e7c08",
+          "host": "greeneking.co.uk",
+          "venueId": "venue-uk-n4021706655",
+          "category": "wine",
+          "drinkLabel": "/",
+          "priceGbp": 7.8,
+          "sourceUrl": "https://www.greeneking.co.uk/pubs/warwickshire/dirty-duck/menu",
+          "observedAt": "2026-09-21T23:03:03.133Z"
+        },
+        {
+          "sha256": "fff753ce9d63229a0b0ec60f06cd7ef86ab5b2c4ab464b6c94ef67e8e0d71391",
+          "host": "greeneking.co.uk",
+          "venueId": "venue-uk-n415794548",
+          "category": "wine",
+          "drinkLabel": "/",
+          "priceGbp": 5.15,
+          "sourceUrl": "https://www.greeneking.co.uk/pubs/derbyshire/castle/menu",
+          "observedAt": "2026-09-21T23:03:47.318Z"
+        },
+        {
+          "sha256": "108fdf5dcc2c7879cb9bab2d4f5f1b590d37d607c493515a8c59d1fc762b2aeb",
+          "host": "greeneking.co.uk",
+          "venueId": "venue-uk-n4281302174",
+          "category": "wine",
+          "drinkLabel": "/",
+          "priceGbp": 5.95,
+          "sourceUrl": "https://www.greeneking.co.uk/pubs/cheshire/unicorn/menu",
+          "observedAt": "2026-09-21T23:04:04.964Z"
+        },
+        {
+          "sha256": "f94713548767b9a8c7b6a74c08c110ed2b69fa9f24a9abd5fb511ba53ce656bb",
+          "host": "greeneking.co.uk",
+          "venueId": "venue-uk-n471711200",
+          "category": "wine",
+          "drinkLabel": "/",
+          "priceGbp": 5.95,
+          "sourceUrl": "https://www.greeneking.co.uk/pubs/devon/anchor-inn/menu",
+          "observedAt": "2026-09-21T22:57:09.094Z"
+        },
+        {
+          "sha256": "a0656deb1732a1c561f28448c96d4b21776d13d0edd41aa7a78b17c40788faad",
+          "host": "greeneking.co.uk",
+          "venueId": "venue-uk-n542242275",
+          "category": "wine",
+          "drinkLabel": "/",
+          "priceGbp": 5.15,
+          "sourceUrl": "https://www.greeneking.co.uk/pubs/merseyside/gravesberie-inn/menu",
+          "observedAt": "2026-09-21T23:04:06.146Z"
+        },
+        {
+          "sha256": "8811bd68f622deaa43e91f1d5ef57d10ddd7e9bc48d2e8d77c818af63f2d7841",
+          "host": "greeneking.co.uk",
+          "venueId": "venue-uk-n623719005",
+          "category": "wine",
+          "drinkLabel": "/",
+          "priceGbp": 5.7,
+          "sourceUrl": "https://www.greeneking.co.uk/pubs/merseyside/freshfield/menu",
+          "observedAt": "2026-09-21T23:04:23.394Z"
+        },
+        {
+          "sha256": "e99ba85d962dc49db34be5b3363005339a1f34ae81a631755fb00ac3850b17b8",
+          "host": "greeneking.co.uk",
+          "venueId": "venue-uk-n660821958",
+          "category": "wine",
+          "drinkLabel": "/",
+          "priceGbp": 5.95,
+          "sourceUrl": "https://www.greeneking.co.uk/pubs/northamptonshire/yeoman-of-england/menu",
+          "observedAt": "2026-09-21T23:03:18.632Z"
+        },
+        {
+          "sha256": "4b5c9008db1ffe0e8189f8b6506322f1ecfb11b5a1902a23811e33d290e79866",
+          "host": "greeneking.co.uk",
+          "venueId": "venue-uk-n667442867",
+          "category": "wine",
+          "drinkLabel": "/",
+          "priceGbp": 6.7,
+          "sourceUrl": "https://www.greeneking.co.uk/pubs/kent/compasses/menu",
+          "observedAt": "2026-09-21T22:58:03.237Z"
+        },
+        {
+          "sha256": "119bcf09259f350228eff3a46bd9638711c5bff560c228417e703b0ae6648255",
+          "host": "greeneking.co.uk",
+          "venueId": "venue-uk-n794803451",
+          "category": "wine",
+          "drinkLabel": "/",
+          "priceGbp": 5.95,
+          "sourceUrl": "https://www.greeneking.co.uk/pubs/hertfordshire/speckled-hen/menu",
+          "observedAt": "2026-09-21T23:02:07.785Z"
+        },
+        {
+          "sha256": "65783496115d15f2eb4c36ada1fe6169f07cdfd94d16ef58a9cc191f186a7250",
+          "host": "greeneking.co.uk",
+          "venueId": "venue-uk-n813856845",
+          "category": "wine",
+          "drinkLabel": "/",
+          "priceGbp": 5.4,
+          "sourceUrl": "https://www.greeneking.co.uk/pubs/hampshire/royal-oak/menu",
+          "observedAt": "2026-09-21T22:58:03.419Z"
+        },
+        {
+          "sha256": "b45bf1dac3b25fc1fe5201d41228c432b9abab926058ec1c7eef2181425bc477",
+          "host": "greeneking.co.uk",
+          "venueId": "venue-uk-n914625491",
+          "category": "wine",
+          "drinkLabel": "/",
+          "priceGbp": 6.4,
+          "sourceUrl": "https://www.greeneking.co.uk/pubs/hampshire/royal-oak-winchester/menu",
+          "observedAt": "2026-09-21T22:57:44.806Z"
+        },
+        {
+          "sha256": "071e3fcd06534fd8964af827e9492639ab030bdbbbd65ee21386e3a45525d2f6",
+          "host": "greeneking.co.uk",
+          "venueId": "venue-uk-n9400849",
+          "category": "wine",
+          "drinkLabel": "/",
+          "priceGbp": 5.95,
+          "sourceUrl": "https://www.greeneking.co.uk/pubs/isle-of-wight/folly/menu",
+          "observedAt": "2026-09-21T22:57:09.101Z"
+        },
+        {
+          "sha256": "3942b05f2a2c6c811bc087deb168325bc9d97c4cc6bd6b5021b7893b5ce01eb9",
+          "host": "greeneking.co.uk",
+          "venueId": "venue-uk-w1082325431",
+          "category": "wine",
+          "drinkLabel": "/",
+          "priceGbp": 5.95,
+          "sourceUrl": "https://www.greeneking.co.uk/pubs/oxfordshire/bell/menu",
+          "observedAt": "2026-09-21T23:01:58.736Z"
+        },
+        {
+          "sha256": "3de5f37a07fb2b1e2125c324b2bf56ffc9679472bb60a300fad252ecc47c7bc6",
+          "host": "greeneking.co.uk",
+          "venueId": "venue-uk-w120036353",
+          "category": "wine",
+          "drinkLabel": "/",
+          "priceGbp": 5.7,
+          "sourceUrl": "https://www.greeneking.co.uk/pubs/nottinghamshire/bell-inn/menu",
+          "observedAt": "2026-09-21T23:03:46.731Z"
+        },
+        {
+          "sha256": "0b64a0a0a3bf02babf8f408b608266dc596ef21ec8aa9ee9d8c6f9dcf595401d",
+          "host": "greeneking.co.uk",
+          "venueId": "venue-uk-w1239726437",
+          "category": "wine",
+          "drinkLabel": "/",
+          "priceGbp": 6.7,
+          "sourceUrl": "https://www.greeneking.co.uk/pubs/suffolk/dog-and-partridge/menu",
+          "observedAt": "2026-09-21T23:03:18.968Z"
+        },
+        {
+          "sha256": "09af42135533be13aaa8eef96079c12109683f96be5c7408ce2a28bc940d23c1",
+          "host": "greeneking.co.uk",
+          "venueId": "venue-uk-w1383793758",
+          "category": "wine",
+          "drinkLabel": "/",
+          "priceGbp": 6.7,
+          "sourceUrl": "https://www.greeneking.co.uk/pubs/berkshire/stag/menu",
+          "observedAt": "2026-09-21T22:58:47.226Z"
+        },
+        {
+          "sha256": "00465ba1194f11fb5ec84249fca9eaf10f796f24d51a0b70886611972fee965b",
+          "host": "greeneking.co.uk",
+          "venueId": "venue-uk-w141810744",
+          "category": "wine",
+          "drinkLabel": "/",
+          "priceGbp": 5.95,
+          "sourceUrl": "https://www.greeneking.co.uk/pubs/bedfordshire/globe-inn/menu",
+          "observedAt": "2026-09-21T23:02:39.316Z"
+        },
+        {
+          "sha256": "6c5dc41426a59c2aab3e88bbbaede42d1c71d818fefad2a5ed24ed2ecfb885c3",
+          "host": "greeneking.co.uk",
+          "venueId": "venue-uk-w154353325",
+          "category": "wine",
+          "drinkLabel": "/",
+          "priceGbp": 5.95,
+          "sourceUrl": "https://www.greeneking.co.uk/pubs/oxfordshire/red-lion/menu",
+          "observedAt": "2026-09-21T23:02:53.132Z"
+        },
+        {
+          "sha256": "b9aa7820d547b9297c56e525d28ff250d215bf4132f0117dfe1f208f403cbe57",
+          "host": "greeneking.co.uk",
+          "venueId": "venue-uk-w158005218",
+          "category": "wine",
+          "drinkLabel": "/",
+          "priceGbp": 7,
+          "sourceUrl": "https://www.greeneking.co.uk/pubs/warwickshire/garrick/menu",
+          "observedAt": "2026-09-21T23:03:03.272Z"
+        },
+        {
+          "sha256": "acd79b784c201ea2091bbd2c4f6855df475f8e1a3bd438001baa4b9f3f937bd9",
+          "host": "greeneking.co.uk",
+          "venueId": "venue-uk-w168972883",
+          "category": "wine",
+          "drinkLabel": "/",
+          "priceGbp": 6.4,
+          "sourceUrl": "https://www.greeneking.co.uk/pubs/nottinghamshire/ye-olde-trip-to-jerusalem/menu",
+          "observedAt": "2026-09-21T23:03:33.498Z"
+        },
+        {
+          "sha256": "b6264084f5a12ddce461bd6be94f4c9c503142c8b02fe57955649864ee755e9f",
+          "host": "greeneking.co.uk",
+          "venueId": "venue-uk-w169074425",
+          "category": "wine",
+          "drinkLabel": "/",
+          "priceGbp": 5.95,
+          "sourceUrl": "https://www.greeneking.co.uk/pubs/gloucestershire/norwood-arms/menu",
+          "observedAt": "2026-09-21T23:02:31.068Z"
+        },
+        {
+          "sha256": "14798d98503650d8e843cde380e914e613441e61b2a45d2d9b36e3bd23ca001b",
+          "host": "greeneking.co.uk",
+          "venueId": "venue-uk-w199636813",
+          "category": "wine",
+          "drinkLabel": "/",
+          "priceGbp": 5.4,
+          "sourceUrl": "https://www.greeneking.co.uk/pubs/somerset/new-inn/menu",
+          "observedAt": "2026-09-21T22:58:33.048Z"
+        },
+        {
+          "sha256": "e3226f08c78af631d594f2bdb8eb82575e9be3d05becfaf6d2fc9e91a24e899a",
+          "host": "greeneking.co.uk",
+          "venueId": "venue-uk-w221798762",
+          "category": "wine",
+          "drinkLabel": "/",
+          "priceGbp": 5.95,
+          "sourceUrl": "https://www.greeneking.co.uk/pubs/kent/bull-penenden-heath/menu",
+          "observedAt": "2026-09-21T22:58:19.016Z"
+        },
+        {
+          "sha256": "6af7e21782520aad8401d1d248ff366b90dbab96513a4f843b2d37fa18ff5dc2",
+          "host": "greeneking.co.uk",
+          "venueId": "venue-uk-w228403305",
+          "category": "wine",
+          "drinkLabel": "/",
+          "priceGbp": 5.65,
+          "sourceUrl": "https://www.greeneking.co.uk/pubs/hampshire/cricketers/menu",
+          "observedAt": "2026-09-21T22:58:33.043Z"
+        },
+        {
+          "sha256": "f3b40ddb25cb2fd57e85b155a000243cf3ba01c4d54f8af0aee834b2bcaf94b8",
+          "host": "greeneking.co.uk",
+          "venueId": "venue-uk-w278875396",
+          "category": "wine",
+          "drinkLabel": "/",
+          "priceGbp": 5.65,
+          "sourceUrl": "https://www.greeneking.co.uk/pubs/west-midlands/crabmill/menu",
+          "observedAt": "2026-09-21T23:03:28.117Z"
+        },
+        {
+          "sha256": "2290ac0a59a73a4a0c118f4db289a76f30c8a99cdc58502c236b0e8afd406c34",
+          "host": "greeneking.co.uk",
+          "venueId": "venue-uk-w284917406",
+          "category": "wine",
+          "drinkLabel": "/",
+          "priceGbp": 5.15,
+          "sourceUrl": "https://www.greeneking.co.uk/pubs/lancashire/moorings/menu",
+          "observedAt": "2026-09-21T23:04:19.693Z"
+        },
+        {
+          "sha256": "11ebe043a4c710a3bfc73cade8b07f04785795a617d5347cc581955e9ab0e1da",
+          "host": "greeneking.co.uk",
+          "venueId": "venue-uk-w287695768",
+          "category": "wine",
+          "drinkLabel": "/",
+          "priceGbp": 6.4,
+          "sourceUrl": "https://www.greeneking.co.uk/pubs/devon/ship/menu",
+          "observedAt": "2026-09-21T22:57:09.669Z"
+        },
+        {
+          "sha256": "19d94424028cd16c0bada4221a84e7caa9efdaf0197d5ce51f77ad878c6a8040",
+          "host": "greeneking.co.uk",
+          "venueId": "venue-uk-w297321613",
+          "category": "wine",
+          "drinkLabel": "/",
+          "priceGbp": 5.15,
+          "sourceUrl": "https://www.greeneking.co.uk/pubs/west-midlands/two-greens/menu",
+          "observedAt": "2026-09-21T23:03:28.039Z"
+        },
+        {
+          "sha256": "cae6858f30b45b42c294910efd2a1f26a7e908a0e8fb0e8036362e1b41d402f1",
+          "host": "greeneking.co.uk",
+          "venueId": "venue-uk-w371774296",
+          "category": "wine",
+          "drinkLabel": "/",
+          "priceGbp": 8.1,
+          "sourceUrl": "https://www.greeneking.co.uk/pubs/hertfordshire/inn-on-the-green/menu",
+          "observedAt": "2026-09-21T23:02:17.275Z"
+        },
+        {
+          "sha256": "0e6bafcc10414eefc925a6f9d2af308416415114b60b0eae37a47c8c714eb1be",
+          "host": "greeneking.co.uk",
+          "venueId": "venue-uk-w372326010",
+          "category": "wine",
+          "drinkLabel": "/",
+          "priceGbp": 5.4,
+          "sourceUrl": "https://www.greeneking.co.uk/pubs/south-yorkshire/acorn/menu",
+          "observedAt": "2026-09-21T23:04:19.697Z"
+        },
+        {
+          "sha256": "6b920cac7bf552f92a42343ddbe7c7278dfbfd0bb240ca1cde78b45ef00dd924",
+          "host": "greeneking.co.uk",
+          "venueId": "venue-uk-w465940318",
+          "category": "wine",
+          "drinkLabel": "/",
+          "priceGbp": 6.4,
+          "sourceUrl": "https://www.greeneking.co.uk/pubs/wiltshire/royal-oak/menu",
+          "observedAt": "2026-09-21T22:59:08.063Z"
+        },
+        {
+          "sha256": "400279f7cc7ace64b14c37250b7933a31e13b6fb32e4e5e7bf6f6cf8b9aaa896",
+          "host": "greeneking.co.uk",
+          "venueId": "venue-uk-w469065883",
+          "category": "wine",
+          "drinkLabel": "/",
+          "priceGbp": 5.15,
+          "sourceUrl": "https://www.greeneking.co.uk/pubs/hampshire/red-lion-stubbington/menu",
+          "observedAt": "2026-09-21T22:57:20.410Z"
+        },
+        {
+          "sha256": "eae262715c38e68eff3549ec8c91aacb8e88c7974513635056ad04554274930a",
+          "host": "greeneking.co.uk",
+          "venueId": "venue-uk-w477570437",
+          "category": "wine",
+          "drinkLabel": "/",
+          "priceGbp": 5.15,
+          "sourceUrl": "https://www.greeneking.co.uk/pubs/oxfordshire/lord-nelson/menu",
+          "observedAt": "2026-09-21T23:01:55.058Z"
+        },
+        {
+          "sha256": "1bc983dc73ad3975b06a9bede67b79f2df78189b79ea6cf29916d3a9bb362ef1",
+          "host": "greeneking.co.uk",
+          "venueId": "venue-uk-w477667819",
+          "category": "wine",
+          "drinkLabel": "/",
+          "priceGbp": 7.5,
+          "sourceUrl": "https://www.greeneking.co.uk/pubs/surrey/roebuck/menu",
+          "observedAt": "2026-09-21T22:59:19.095Z"
+        },
+        {
+          "sha256": "143a9fbb2a24b664d77819269f38268d5fc5771e30f16952e5518577d023f68a",
+          "host": "greeneking.co.uk",
+          "venueId": "venue-uk-w491159743",
+          "category": "wine",
+          "drinkLabel": "/",
+          "priceGbp": 5.95,
+          "sourceUrl": "https://www.greeneking.co.uk/pubs/suffolk/fox/menu",
+          "observedAt": "2026-09-21T23:03:18.845Z"
+        },
+        {
+          "sha256": "584eeb7813244115fdf4b4f604d669c41afeb3bffc0fbe8877273859376239bb",
+          "host": "greeneking.co.uk",
+          "venueId": "venue-uk-w492147589",
+          "category": "wine",
+          "drinkLabel": "/",
+          "priceGbp": 7,
+          "sourceUrl": "https://www.greeneking.co.uk/pubs/middlesex/tide-end-cottage/menu",
+          "observedAt": "2026-09-21T22:59:07.861Z"
+        },
+        {
+          "sha256": "4c38a27778d34cf203e659d774c52cc36f78285c4075744b6b437e136fda393f",
+          "host": "greeneking.co.uk",
+          "venueId": "venue-uk-w511361742",
+          "category": "wine",
+          "drinkLabel": "/",
+          "priceGbp": 5.4,
+          "sourceUrl": "https://www.greeneking.co.uk/pubs/somerset/albion/menu",
+          "observedAt": "2026-09-21T22:59:31.241Z"
+        },
+        {
+          "sha256": "2dc8dcac36ccb216387e4b01668b8c63d06386ac192d4a2ca37599bc5fd07ef9",
+          "host": "greeneking.co.uk",
+          "venueId": "venue-uk-w528499254",
+          "category": "wine",
+          "drinkLabel": "/",
+          "priceGbp": 6.4,
+          "sourceUrl": "https://www.greeneking.co.uk/pubs/mid-glamorgan/court-house/menu",
+          "observedAt": "2026-09-21T23:01:52.477Z"
+        },
+        {
+          "sha256": "24441087efb4a39469683013b634dc462395260d1c10410fa9c71bd56817bce8",
+          "host": "greeneking.co.uk",
+          "venueId": "venue-uk-w574196207",
+          "category": "wine",
+          "drinkLabel": "/",
+          "priceGbp": 4.85,
+          "sourceUrl": "https://www.greeneking.co.uk/pubs/herefordshire/three-elms/menu",
+          "observedAt": "2026-09-21T23:02:53.485Z"
+        },
+        {
+          "sha256": "1c1e6d17fa6decfbbcd7ef67f414ee2b9f28f858308d4afc2a85c3cca8456e0f",
+          "host": "greeneking.co.uk",
+          "venueId": "venue-uk-w60564833",
+          "category": "wine",
+          "drinkLabel": "/",
+          "priceGbp": 5.95,
+          "sourceUrl": "https://www.greeneking.co.uk/pubs/surrey/royal-oak/menu",
+          "observedAt": "2026-09-21T22:58:19.512Z"
+        },
+        {
+          "sha256": "bd250c7f231d1caf8d7792e37ef8c8043b3f5e9371ec54886cd15ed3938f0572",
+          "host": "greeneking.co.uk",
+          "venueId": "venue-uk-w758714613",
+          "category": "wine",
+          "drinkLabel": "/",
+          "priceGbp": 5.95,
+          "sourceUrl": "https://www.greeneking.co.uk/pubs/hertfordshire/plume-of-feathers/menu",
+          "observedAt": "2026-09-21T23:02:20.342Z"
+        },
+        {
+          "sha256": "b42a64aa5bb3e961969434626e1f6686ee40a4433b8509b342ecd297b437753b",
+          "host": "greeneking.co.uk",
+          "venueId": "venue-uk-w778412277",
+          "category": "wine",
+          "drinkLabel": "/",
+          "priceGbp": 5.4,
+          "sourceUrl": "https://www.greeneking.co.uk/pubs/buckinghamshire/old-five-bells/menu",
+          "observedAt": "2026-09-21T23:01:36.738Z"
+        },
+        {
+          "sha256": "f0652476123fd38f1ec03487cd69189eb5064be678f157010d7f2f1c2adf13bb",
+          "host": "greyhoundaldbury.co.uk",
+          "venueId": "venue-uk-w78605323",
+          "category": "wine",
+          "drinkLabel": "¬",
+          "priceGbp": 6.9,
+          "sourceUrl": "https://www.greyhoundaldbury.co.uk/menus/wine-list",
+          "observedAt": "2026-09-04T13:51:14.432Z"
+        },
+        {
+          "sha256": "6aba59ce691c3aadd11e288ec8c199eadabd33d16ed59ce982452f85436bf773",
+          "host": "greeneking.co.uk",
+          "venueId": "venue-uk-w828780150",
+          "category": "wine",
+          "drinkLabel": "/",
+          "priceGbp": 6.5,
+          "sourceUrl": "https://www.greeneking.co.uk/pubs/essex/ye-olde-smack/menu",
+          "observedAt": "2026-09-21T23:01:43.077Z"
+        },
+        {
+          "sha256": "b0670ab4e92edd49b453b7e3ef7a9ba36e111e44a0bdb265f755a7d31e014167",
+          "host": "greeneking.co.uk",
+          "venueId": "venue-uk-w893333752",
+          "category": "wine",
+          "drinkLabel": "/",
+          "priceGbp": 5.95,
+          "sourceUrl": "https://www.greeneking.co.uk/pubs/kent/wealden-hall/menu",
+          "observedAt": "2026-09-21T22:58:14.838Z"
+        },
+        {
+          "sha256": "fe7da3a242a92bbfb7c2d669691d37bb52cff63fc6a7f905ba3530f4c1799bf5",
+          "host": "greeneking.co.uk",
+          "venueId": "venue-uk-w914494181",
+          "category": "wine",
+          "drinkLabel": "/",
+          "priceGbp": 5.4,
+          "sourceUrl": "https://www.greeneking.co.uk/pubs/hertfordshire/red-house/menu",
+          "observedAt": "2026-09-21T23:02:01.579Z"
+        },
+        {
+          "sha256": "395cf655e4397d8337fca6d4f02cc97e5f4586c824b01a4fe86f2f67234c2a3f",
+          "host": "greeneking.co.uk",
+          "venueId": "venue-uk-w925106065",
+          "category": "wine",
+          "drinkLabel": "/",
+          "priceGbp": 5.4,
+          "sourceUrl": "https://www.greeneking.co.uk/pubs/oxfordshire/acorn/menu",
+          "observedAt": "2026-09-21T23:02:32.252Z"
+        },
+        {
+          "sha256": "177c277ad58ef01bea28f837951073280ca3b568aa5a08dc83f2154116bc243f",
+          "host": "greeneking.co.uk",
+          "venueId": "venue-uk-w950113800",
+          "category": "wine",
+          "drinkLabel": "/",
+          "priceGbp": 5.7,
+          "sourceUrl": "https://www.greeneking.co.uk/pubs/lancashire/taps/menu",
+          "observedAt": "2026-09-21T23:04:33.237Z"
+        },
+        {
+          "sha256": "5b2faa956d7140760fae3e66d06c0635e07866b0d716a838c660aa33a6cadc48",
+          "host": "greeneking.co.uk",
+          "venueId": "venue-uk-w97143047",
+          "category": "wine",
+          "drinkLabel": "/",
+          "priceGbp": 5.95,
+          "sourceUrl": "https://www.greeneking.co.uk/pubs/hampshire/royal-oak-havant/menu",
+          "observedAt": "2026-09-21T22:57:29.868Z"
+        },
+        {
+          "sha256": "24a1422bf946b35756261be7a849fbe163a327290f97da96e545d89c39492e81",
+          "host": "greeneking.co.uk",
+          "venueId": "venue-uk-w98528629",
+          "category": "wine",
+          "drinkLabel": "/",
+          "priceGbp": 5.4,
+          "sourceUrl": "https://www.greeneking.co.uk/pubs/hertfordshire/three-moorhens/menu",
+          "observedAt": "2026-09-21T23:02:39.707Z"
+        }
+      ],
+      "historicalBundle": {
+        "rowCount": 6295,
+        "siteHarvestRows": 2180
+      },
+      "currentBundle": {
+        "rowCount": 57055,
+        "siteHarvestRows": 14872
+      }
     }
   ],
   "bundleReconciliations": [
@@ -27009,6 +27826,1032 @@
         "siteHarvestRows": 15944
       },
       "bundleSha256": "0404192aff14b0a1fc99591f8df46fb59d6f5c4fc486778cd5d193326ecec653"
+    },
+    {
+      "afterLaterPublications": 446,
+      "afterBundleWithdrawals": 27,
+      "currentLedger": {
+        "sha256": "94f8d7c8dcf627e6959c8551da82a24dfa4340b6f6bd4cf3038fbd0e5e2305f5",
+        "rowCount": 16985,
+        "rowIdentitySetSha256": "c8996929041213196a88acb8e5705ecee7424c4b4792e9a98679c41f36fb11de"
+      },
+      "previousBundle": {
+        "rowCount": 160529,
+        "siteHarvestRows": 15944
+      },
+      "currentBundle": {
+        "rowCount": 161066,
+        "siteHarvestRows": 15944
+      },
+      "bundleSha256": "c8417e52126a04c4e6bfb683ed9955b810f2e0585d30d16be17ecd6c3956a49a"
+    },
+    {
+      "afterLaterPublications": 446,
+      "afterBundleWithdrawals": 27,
+      "currentLedger": {
+        "sha256": "94f8d7c8dcf627e6959c8551da82a24dfa4340b6f6bd4cf3038fbd0e5e2305f5",
+        "rowCount": 16985,
+        "rowIdentitySetSha256": "c8996929041213196a88acb8e5705ecee7424c4b4792e9a98679c41f36fb11de"
+      },
+      "previousBundle": {
+        "rowCount": 161066,
+        "siteHarvestRows": 15944
+      },
+      "currentBundle": {
+        "rowCount": 161074,
+        "siteHarvestRows": 15944
+      },
+      "bundleSha256": "d6a21c1149d0b8426e957835e4faf040dfd76b8158d7f446b1db89f229018833"
+    },
+    {
+      "afterLaterPublications": 446,
+      "afterBundleWithdrawals": 27,
+      "currentLedger": {
+        "sha256": "94f8d7c8dcf627e6959c8551da82a24dfa4340b6f6bd4cf3038fbd0e5e2305f5",
+        "rowCount": 16985,
+        "rowIdentitySetSha256": "c8996929041213196a88acb8e5705ecee7424c4b4792e9a98679c41f36fb11de"
+      },
+      "previousBundle": {
+        "rowCount": 161074,
+        "siteHarvestRows": 15944
+      },
+      "currentBundle": {
+        "rowCount": 161074,
+        "siteHarvestRows": 15944
+      },
+      "bundleSha256": "4ed63d5f1d2d22cffeae18bf0caf8f83374128c017bc9729750a9c08108e79b4"
+    },
+    {
+      "afterLaterPublications": 446,
+      "afterBundleWithdrawals": 27,
+      "currentLedger": {
+        "sha256": "94f8d7c8dcf627e6959c8551da82a24dfa4340b6f6bd4cf3038fbd0e5e2305f5",
+        "rowCount": 16985,
+        "rowIdentitySetSha256": "c8996929041213196a88acb8e5705ecee7424c4b4792e9a98679c41f36fb11de"
+      },
+      "previousBundle": {
+        "rowCount": 161074,
+        "siteHarvestRows": 15944
+      },
+      "currentBundle": {
+        "rowCount": 161160,
+        "siteHarvestRows": 15944
+      },
+      "bundleSha256": "985c5ce84f121f22d29ea1f0e73c446a648d2c762de1979e9243cc956315449f"
+    },
+    {
+      "afterLaterPublications": 446,
+      "afterBundleWithdrawals": 27,
+      "currentLedger": {
+        "sha256": "94f8d7c8dcf627e6959c8551da82a24dfa4340b6f6bd4cf3038fbd0e5e2305f5",
+        "rowCount": 16985,
+        "rowIdentitySetSha256": "c8996929041213196a88acb8e5705ecee7424c4b4792e9a98679c41f36fb11de"
+      },
+      "previousBundle": {
+        "rowCount": 161160,
+        "siteHarvestRows": 15944
+      },
+      "currentBundle": {
+        "rowCount": 161171,
+        "siteHarvestRows": 15944
+      },
+      "bundleSha256": "dc10de2f1b01c7bff21f6af1d7324520ab5e01b52c98590a21ff92436d211162"
+    },
+    {
+      "afterLaterPublications": 446,
+      "afterBundleWithdrawals": 27,
+      "currentLedger": {
+        "sha256": "94f8d7c8dcf627e6959c8551da82a24dfa4340b6f6bd4cf3038fbd0e5e2305f5",
+        "rowCount": 16985,
+        "rowIdentitySetSha256": "c8996929041213196a88acb8e5705ecee7424c4b4792e9a98679c41f36fb11de"
+      },
+      "previousBundle": {
+        "rowCount": 161171,
+        "siteHarvestRows": 15944
+      },
+      "currentBundle": {
+        "rowCount": 161558,
+        "siteHarvestRows": 15944
+      },
+      "bundleSha256": "19df0cf4aaee141b58e575b8bc19904b6e6bcaba767ec1f0b086d21168b4ec26"
+    },
+    {
+      "afterLaterPublications": 446,
+      "afterBundleWithdrawals": 27,
+      "currentLedger": {
+        "sha256": "94f8d7c8dcf627e6959c8551da82a24dfa4340b6f6bd4cf3038fbd0e5e2305f5",
+        "rowCount": 16985,
+        "rowIdentitySetSha256": "c8996929041213196a88acb8e5705ecee7424c4b4792e9a98679c41f36fb11de"
+      },
+      "previousBundle": {
+        "rowCount": 161558,
+        "siteHarvestRows": 15944
+      },
+      "currentBundle": {
+        "rowCount": 161561,
+        "siteHarvestRows": 15944
+      },
+      "bundleSha256": "4e6171558dfb915694231e2d6f4f555b8043192baa8e41dab1f252c09b733ca7"
+    },
+    {
+      "afterLaterPublications": 446,
+      "afterBundleWithdrawals": 27,
+      "currentLedger": {
+        "sha256": "94f8d7c8dcf627e6959c8551da82a24dfa4340b6f6bd4cf3038fbd0e5e2305f5",
+        "rowCount": 16985,
+        "rowIdentitySetSha256": "c8996929041213196a88acb8e5705ecee7424c4b4792e9a98679c41f36fb11de"
+      },
+      "previousBundle": {
+        "rowCount": 161561,
+        "siteHarvestRows": 15944
+      },
+      "currentBundle": {
+        "rowCount": 162166,
+        "siteHarvestRows": 15944
+      },
+      "bundleSha256": "31a7b7bb541d64292f6a2f67b8dc2088bbb7d484717d759dc648c2c3bbf184ee"
+    },
+    {
+      "afterLaterPublications": 446,
+      "afterBundleWithdrawals": 27,
+      "currentLedger": {
+        "sha256": "94f8d7c8dcf627e6959c8551da82a24dfa4340b6f6bd4cf3038fbd0e5e2305f5",
+        "rowCount": 16985,
+        "rowIdentitySetSha256": "c8996929041213196a88acb8e5705ecee7424c4b4792e9a98679c41f36fb11de"
+      },
+      "previousBundle": {
+        "rowCount": 162166,
+        "siteHarvestRows": 15944
+      },
+      "currentBundle": {
+        "rowCount": 162177,
+        "siteHarvestRows": 15944
+      },
+      "bundleSha256": "d010bc7c25ec573f7714bc640e771d40b4167da0e5abd5375e5f9ee603b76d25"
+    },
+    {
+      "afterLaterPublications": 446,
+      "afterBundleWithdrawals": 27,
+      "currentLedger": {
+        "sha256": "94f8d7c8dcf627e6959c8551da82a24dfa4340b6f6bd4cf3038fbd0e5e2305f5",
+        "rowCount": 16985,
+        "rowIdentitySetSha256": "c8996929041213196a88acb8e5705ecee7424c4b4792e9a98679c41f36fb11de"
+      },
+      "previousBundle": {
+        "rowCount": 162177,
+        "siteHarvestRows": 15944
+      },
+      "currentBundle": {
+        "rowCount": 162983,
+        "siteHarvestRows": 15944
+      },
+      "bundleSha256": "0b94b791bcf48a963afd85c8105df9345ccb155c8ce4568e36172eb0921b1ccd"
+    },
+    {
+      "afterLaterPublications": 446,
+      "afterBundleWithdrawals": 27,
+      "currentLedger": {
+        "sha256": "94f8d7c8dcf627e6959c8551da82a24dfa4340b6f6bd4cf3038fbd0e5e2305f5",
+        "rowCount": 16985,
+        "rowIdentitySetSha256": "c8996929041213196a88acb8e5705ecee7424c4b4792e9a98679c41f36fb11de"
+      },
+      "previousBundle": {
+        "rowCount": 162983,
+        "siteHarvestRows": 15944
+      },
+      "currentBundle": {
+        "rowCount": 162983,
+        "siteHarvestRows": 15944
+      },
+      "bundleSha256": "4cf9a5c279015ce719cf57af49b9bf024381c5734659085ee2b9dcabc97ed028"
+    },
+    {
+      "afterLaterPublications": 446,
+      "afterBundleWithdrawals": 27,
+      "currentLedger": {
+        "sha256": "94f8d7c8dcf627e6959c8551da82a24dfa4340b6f6bd4cf3038fbd0e5e2305f5",
+        "rowCount": 16985,
+        "rowIdentitySetSha256": "c8996929041213196a88acb8e5705ecee7424c4b4792e9a98679c41f36fb11de"
+      },
+      "previousBundle": {
+        "rowCount": 162983,
+        "siteHarvestRows": 15944
+      },
+      "currentBundle": {
+        "rowCount": 163533,
+        "siteHarvestRows": 15944
+      },
+      "bundleSha256": "19b5abed7ee9d207d7b6996b645754e765d1dfb56bd23ecda1313264d39cedc7"
+    },
+    {
+      "afterLaterPublications": 446,
+      "afterBundleWithdrawals": 27,
+      "currentLedger": {
+        "sha256": "94f8d7c8dcf627e6959c8551da82a24dfa4340b6f6bd4cf3038fbd0e5e2305f5",
+        "rowCount": 16985,
+        "rowIdentitySetSha256": "c8996929041213196a88acb8e5705ecee7424c4b4792e9a98679c41f36fb11de"
+      },
+      "previousBundle": {
+        "rowCount": 163533,
+        "siteHarvestRows": 15944
+      },
+      "currentBundle": {
+        "rowCount": 163693,
+        "siteHarvestRows": 15944
+      },
+      "bundleSha256": "431a83325133187d48daf4d43bd2b86fdab6db9fe719e63c433fe335b321f3cc"
+    },
+    {
+      "afterLaterPublications": 446,
+      "afterBundleWithdrawals": 27,
+      "currentLedger": {
+        "sha256": "94f8d7c8dcf627e6959c8551da82a24dfa4340b6f6bd4cf3038fbd0e5e2305f5",
+        "rowCount": 16985,
+        "rowIdentitySetSha256": "c8996929041213196a88acb8e5705ecee7424c4b4792e9a98679c41f36fb11de"
+      },
+      "previousBundle": {
+        "rowCount": 163693,
+        "siteHarvestRows": 15944
+      },
+      "currentBundle": {
+        "rowCount": 163756,
+        "siteHarvestRows": 15944
+      },
+      "bundleSha256": "0126bba7be881412bf2430978fd203146d25cc2a24de181b8f1a0a7e61daf0cf"
+    },
+    {
+      "afterLaterPublications": 446,
+      "afterBundleWithdrawals": 27,
+      "currentLedger": {
+        "sha256": "94f8d7c8dcf627e6959c8551da82a24dfa4340b6f6bd4cf3038fbd0e5e2305f5",
+        "rowCount": 16985,
+        "rowIdentitySetSha256": "c8996929041213196a88acb8e5705ecee7424c4b4792e9a98679c41f36fb11de"
+      },
+      "previousBundle": {
+        "rowCount": 163756,
+        "siteHarvestRows": 15944
+      },
+      "currentBundle": {
+        "rowCount": 163867,
+        "siteHarvestRows": 15944
+      },
+      "bundleSha256": "90274df827d02df9f367956a5d9fb7483a959e3089634f5104a9a94c3c079fce"
+    },
+    {
+      "afterLaterPublications": 446,
+      "afterBundleWithdrawals": 27,
+      "currentLedger": {
+        "sha256": "94f8d7c8dcf627e6959c8551da82a24dfa4340b6f6bd4cf3038fbd0e5e2305f5",
+        "rowCount": 16985,
+        "rowIdentitySetSha256": "c8996929041213196a88acb8e5705ecee7424c4b4792e9a98679c41f36fb11de"
+      },
+      "previousBundle": {
+        "rowCount": 163867,
+        "siteHarvestRows": 15944
+      },
+      "currentBundle": {
+        "rowCount": 164179,
+        "siteHarvestRows": 15944
+      },
+      "bundleSha256": "a3164524b9e697adb72f7853a4dc0a771e94b4ce17b13d92da71865e8dfce0fb"
+    },
+    {
+      "afterLaterPublications": 446,
+      "afterBundleWithdrawals": 27,
+      "currentLedger": {
+        "sha256": "94f8d7c8dcf627e6959c8551da82a24dfa4340b6f6bd4cf3038fbd0e5e2305f5",
+        "rowCount": 16985,
+        "rowIdentitySetSha256": "c8996929041213196a88acb8e5705ecee7424c4b4792e9a98679c41f36fb11de"
+      },
+      "previousBundle": {
+        "rowCount": 164179,
+        "siteHarvestRows": 15944
+      },
+      "currentBundle": {
+        "rowCount": 164221,
+        "siteHarvestRows": 15944
+      },
+      "bundleSha256": "91fca7fe45f7ef814ccd50b3dde342a31b5f6244df133b4fab7c8c631e71d023"
+    },
+    {
+      "afterLaterPublications": 446,
+      "afterBundleWithdrawals": 27,
+      "currentLedger": {
+        "sha256": "94f8d7c8dcf627e6959c8551da82a24dfa4340b6f6bd4cf3038fbd0e5e2305f5",
+        "rowCount": 16985,
+        "rowIdentitySetSha256": "c8996929041213196a88acb8e5705ecee7424c4b4792e9a98679c41f36fb11de"
+      },
+      "previousBundle": {
+        "rowCount": 164221,
+        "siteHarvestRows": 15944
+      },
+      "currentBundle": {
+        "rowCount": 164350,
+        "siteHarvestRows": 15944
+      },
+      "bundleSha256": "c60784d16e78541dc23b3d304ebe009f5791d65734452d2f52e3b6b1622fc059"
+    },
+    {
+      "afterLaterPublications": 446,
+      "afterBundleWithdrawals": 27,
+      "currentLedger": {
+        "sha256": "94f8d7c8dcf627e6959c8551da82a24dfa4340b6f6bd4cf3038fbd0e5e2305f5",
+        "rowCount": 16985,
+        "rowIdentitySetSha256": "c8996929041213196a88acb8e5705ecee7424c4b4792e9a98679c41f36fb11de"
+      },
+      "previousBundle": {
+        "rowCount": 164350,
+        "siteHarvestRows": 15944
+      },
+      "currentBundle": {
+        "rowCount": 164350,
+        "siteHarvestRows": 15944
+      },
+      "bundleSha256": "924d1725d02ff5fc992994e95b0951fb06ce89be748932c9ebc2f9b47716bf18"
+    },
+    {
+      "afterLaterPublications": 446,
+      "afterBundleWithdrawals": 27,
+      "currentLedger": {
+        "sha256": "94f8d7c8dcf627e6959c8551da82a24dfa4340b6f6bd4cf3038fbd0e5e2305f5",
+        "rowCount": 16985,
+        "rowIdentitySetSha256": "c8996929041213196a88acb8e5705ecee7424c4b4792e9a98679c41f36fb11de"
+      },
+      "previousBundle": {
+        "rowCount": 164350,
+        "siteHarvestRows": 15944
+      },
+      "currentBundle": {
+        "rowCount": 164433,
+        "siteHarvestRows": 15944
+      },
+      "bundleSha256": "7443d1a46f7583dd5a30dc43926635c7c17a79a63d8528d9c3c903f8560f7203"
+    },
+    {
+      "afterLaterPublications": 446,
+      "afterBundleWithdrawals": 28,
+      "currentLedger": {
+        "sha256": "94f8d7c8dcf627e6959c8551da82a24dfa4340b6f6bd4cf3038fbd0e5e2305f5",
+        "rowCount": 16985,
+        "rowIdentitySetSha256": "c8996929041213196a88acb8e5705ecee7424c4b4792e9a98679c41f36fb11de"
+      },
+      "previousBundle": {
+        "rowCount": 57055,
+        "siteHarvestRows": 14872
+      },
+      "currentBundle": {
+        "rowCount": 164353,
+        "siteHarvestRows": 15864
+      },
+      "bundleSha256": "0c5b8be95a010ff82812f5dbc17f5952b28c2899cfc3c415fef47e6f215feb9c"
+    },
+    {
+      "afterLaterPublications": 446,
+      "afterBundleWithdrawals": 28,
+      "currentLedger": {
+        "sha256": "94f8d7c8dcf627e6959c8551da82a24dfa4340b6f6bd4cf3038fbd0e5e2305f5",
+        "rowCount": 16985,
+        "rowIdentitySetSha256": "c8996929041213196a88acb8e5705ecee7424c4b4792e9a98679c41f36fb11de"
+      },
+      "previousBundle": {
+        "rowCount": 164353,
+        "siteHarvestRows": 15864
+      },
+      "currentBundle": {
+        "rowCount": 164444,
+        "siteHarvestRows": 15864
+      },
+      "bundleSha256": "05b01f17cd0098bcff5ea1c119912f39aaaf49d7a759fa7ffff89711bbbdb069"
+    },
+    {
+      "afterLaterPublications": 446,
+      "afterBundleWithdrawals": 28,
+      "currentLedger": {
+        "sha256": "94f8d7c8dcf627e6959c8551da82a24dfa4340b6f6bd4cf3038fbd0e5e2305f5",
+        "rowCount": 16985,
+        "rowIdentitySetSha256": "c8996929041213196a88acb8e5705ecee7424c4b4792e9a98679c41f36fb11de"
+      },
+      "previousBundle": {
+        "rowCount": 164444,
+        "siteHarvestRows": 15864
+      },
+      "currentBundle": {
+        "rowCount": 164520,
+        "siteHarvestRows": 15864
+      },
+      "bundleSha256": "46a72a9c5f427afc7907ec103db1a22d0f0ab36725ac2f9099dbb28c4eb20cf6"
+    },
+    {
+      "afterLaterPublications": 446,
+      "afterBundleWithdrawals": 28,
+      "currentLedger": {
+        "sha256": "94f8d7c8dcf627e6959c8551da82a24dfa4340b6f6bd4cf3038fbd0e5e2305f5",
+        "rowCount": 16985,
+        "rowIdentitySetSha256": "c8996929041213196a88acb8e5705ecee7424c4b4792e9a98679c41f36fb11de"
+      },
+      "previousBundle": {
+        "rowCount": 164520,
+        "siteHarvestRows": 15864
+      },
+      "currentBundle": {
+        "rowCount": 164785,
+        "siteHarvestRows": 15864
+      },
+      "bundleSha256": "9307939bd064b0faa699cbedda8a61a053023a86312650f2f856f9c1ca553f74"
+    },
+    {
+      "afterLaterPublications": 446,
+      "afterBundleWithdrawals": 28,
+      "currentLedger": {
+        "sha256": "94f8d7c8dcf627e6959c8551da82a24dfa4340b6f6bd4cf3038fbd0e5e2305f5",
+        "rowCount": 16985,
+        "rowIdentitySetSha256": "c8996929041213196a88acb8e5705ecee7424c4b4792e9a98679c41f36fb11de"
+      },
+      "previousBundle": {
+        "rowCount": 164785,
+        "siteHarvestRows": 15864
+      },
+      "currentBundle": {
+        "rowCount": 164832,
+        "siteHarvestRows": 15864
+      },
+      "bundleSha256": "4a35a72336731b71425055998f1af228dce3db385f0db5e4797ce2aa103b4e15"
+    },
+    {
+      "afterLaterPublications": 446,
+      "afterBundleWithdrawals": 28,
+      "currentLedger": {
+        "sha256": "94f8d7c8dcf627e6959c8551da82a24dfa4340b6f6bd4cf3038fbd0e5e2305f5",
+        "rowCount": 16985,
+        "rowIdentitySetSha256": "c8996929041213196a88acb8e5705ecee7424c4b4792e9a98679c41f36fb11de"
+      },
+      "previousBundle": {
+        "rowCount": 164832,
+        "siteHarvestRows": 15864
+      },
+      "currentBundle": {
+        "rowCount": 164883,
+        "siteHarvestRows": 15864
+      },
+      "bundleSha256": "bb2a118d3b809bf5e1d9e5b76fe5e1a4636a4ea4e38eb3c9f53f3fe5beefc6b8"
+    },
+    {
+      "afterLaterPublications": 446,
+      "afterBundleWithdrawals": 28,
+      "currentLedger": {
+        "sha256": "94f8d7c8dcf627e6959c8551da82a24dfa4340b6f6bd4cf3038fbd0e5e2305f5",
+        "rowCount": 16985,
+        "rowIdentitySetSha256": "c8996929041213196a88acb8e5705ecee7424c4b4792e9a98679c41f36fb11de"
+      },
+      "previousBundle": {
+        "rowCount": 164883,
+        "siteHarvestRows": 15864
+      },
+      "currentBundle": {
+        "rowCount": 164929,
+        "siteHarvestRows": 15864
+      },
+      "bundleSha256": "fe5081585bde0750dcfdc27bea0c28013f6e58e0f5a236d4a7d3ed51aa725ef0"
+    },
+    {
+      "afterLaterPublications": 446,
+      "afterBundleWithdrawals": 28,
+      "currentLedger": {
+        "sha256": "94f8d7c8dcf627e6959c8551da82a24dfa4340b6f6bd4cf3038fbd0e5e2305f5",
+        "rowCount": 16985,
+        "rowIdentitySetSha256": "c8996929041213196a88acb8e5705ecee7424c4b4792e9a98679c41f36fb11de"
+      },
+      "previousBundle": {
+        "rowCount": 164929,
+        "siteHarvestRows": 15864
+      },
+      "currentBundle": {
+        "rowCount": 165388,
+        "siteHarvestRows": 15864
+      },
+      "bundleSha256": "f7df01613be9f34f7b4ee3a794266ae9d28848686aeff886afdae37e49a08bb2"
+    },
+    {
+      "afterLaterPublications": 446,
+      "afterBundleWithdrawals": 28,
+      "currentLedger": {
+        "sha256": "94f8d7c8dcf627e6959c8551da82a24dfa4340b6f6bd4cf3038fbd0e5e2305f5",
+        "rowCount": 16985,
+        "rowIdentitySetSha256": "c8996929041213196a88acb8e5705ecee7424c4b4792e9a98679c41f36fb11de"
+      },
+      "previousBundle": {
+        "rowCount": 165388,
+        "siteHarvestRows": 15864
+      },
+      "currentBundle": {
+        "rowCount": 165650,
+        "siteHarvestRows": 15864
+      },
+      "bundleSha256": "b8ac3a12130076efb44c29d92fe23a5d52fcea258debfa673b892f6bb8739cea"
+    },
+    {
+      "afterLaterPublications": 446,
+      "afterBundleWithdrawals": 28,
+      "currentLedger": {
+        "sha256": "94f8d7c8dcf627e6959c8551da82a24dfa4340b6f6bd4cf3038fbd0e5e2305f5",
+        "rowCount": 16985,
+        "rowIdentitySetSha256": "c8996929041213196a88acb8e5705ecee7424c4b4792e9a98679c41f36fb11de"
+      },
+      "previousBundle": {
+        "rowCount": 165650,
+        "siteHarvestRows": 15864
+      },
+      "currentBundle": {
+        "rowCount": 165514,
+        "siteHarvestRows": 15864
+      },
+      "bundleSha256": "f6b6ee256266e126b8dc47f6d23d4793e3649891d77179b58453d35bf75db744"
+    },
+    {
+      "afterLaterPublications": 446,
+      "afterBundleWithdrawals": 28,
+      "currentLedger": {
+        "sha256": "94f8d7c8dcf627e6959c8551da82a24dfa4340b6f6bd4cf3038fbd0e5e2305f5",
+        "rowCount": 16985,
+        "rowIdentitySetSha256": "c8996929041213196a88acb8e5705ecee7424c4b4792e9a98679c41f36fb11de"
+      },
+      "previousBundle": {
+        "rowCount": 165514,
+        "siteHarvestRows": 15864
+      },
+      "currentBundle": {
+        "rowCount": 165706,
+        "siteHarvestRows": 15856
+      },
+      "bundleSha256": "2df901145203768ba1758dd2ac8f075d5b73bd6ef948c974d6d31de2a1e9e612"
+    },
+    {
+      "afterLaterPublications": 446,
+      "afterBundleWithdrawals": 28,
+      "currentLedger": {
+        "sha256": "94f8d7c8dcf627e6959c8551da82a24dfa4340b6f6bd4cf3038fbd0e5e2305f5",
+        "rowCount": 16985,
+        "rowIdentitySetSha256": "c8996929041213196a88acb8e5705ecee7424c4b4792e9a98679c41f36fb11de"
+      },
+      "previousBundle": {
+        "rowCount": 165706,
+        "siteHarvestRows": 15856
+      },
+      "currentBundle": {
+        "rowCount": 166063,
+        "siteHarvestRows": 15856
+      },
+      "bundleSha256": "158813b7cfece34a9f84766d6e6f69bbaf2f8068ed058f46b280968580db342a"
+    },
+    {
+      "afterLaterPublications": 446,
+      "afterBundleWithdrawals": 28,
+      "currentLedger": {
+        "sha256": "94f8d7c8dcf627e6959c8551da82a24dfa4340b6f6bd4cf3038fbd0e5e2305f5",
+        "rowCount": 16985,
+        "rowIdentitySetSha256": "c8996929041213196a88acb8e5705ecee7424c4b4792e9a98679c41f36fb11de"
+      },
+      "previousBundle": {
+        "rowCount": 166063,
+        "siteHarvestRows": 15856
+      },
+      "currentBundle": {
+        "rowCount": 166260,
+        "siteHarvestRows": 15856
+      },
+      "bundleSha256": "ae95d56f1ce1bfcee369d2ed259669a3547899d09ebaf9f864dd9ea3b5ad5a38"
+    },
+    {
+      "afterLaterPublications": 446,
+      "afterBundleWithdrawals": 28,
+      "currentLedger": {
+        "sha256": "94f8d7c8dcf627e6959c8551da82a24dfa4340b6f6bd4cf3038fbd0e5e2305f5",
+        "rowCount": 16985,
+        "rowIdentitySetSha256": "c8996929041213196a88acb8e5705ecee7424c4b4792e9a98679c41f36fb11de"
+      },
+      "previousBundle": {
+        "rowCount": 166260,
+        "siteHarvestRows": 15856
+      },
+      "currentBundle": {
+        "rowCount": 166284,
+        "siteHarvestRows": 15856
+      },
+      "bundleSha256": "00b29bbab8a7eac911dfec764a93297dd84bf2122dad3aa9457ebdc82181fd52"
+    },
+    {
+      "afterLaterPublications": 446,
+      "afterBundleWithdrawals": 28,
+      "currentLedger": {
+        "sha256": "94f8d7c8dcf627e6959c8551da82a24dfa4340b6f6bd4cf3038fbd0e5e2305f5",
+        "rowCount": 16985,
+        "rowIdentitySetSha256": "c8996929041213196a88acb8e5705ecee7424c4b4792e9a98679c41f36fb11de"
+      },
+      "previousBundle": {
+        "rowCount": 166284,
+        "siteHarvestRows": 15856
+      },
+      "currentBundle": {
+        "rowCount": 166748,
+        "siteHarvestRows": 15856
+      },
+      "bundleSha256": "de90716487bf537d7cb6bbe52410188a82ead16e2083daa0393d3389d9dd1645"
+    },
+    {
+      "afterLaterPublications": 446,
+      "afterBundleWithdrawals": 28,
+      "currentLedger": {
+        "sha256": "94f8d7c8dcf627e6959c8551da82a24dfa4340b6f6bd4cf3038fbd0e5e2305f5",
+        "rowCount": 16985,
+        "rowIdentitySetSha256": "c8996929041213196a88acb8e5705ecee7424c4b4792e9a98679c41f36fb11de"
+      },
+      "previousBundle": {
+        "rowCount": 166748,
+        "siteHarvestRows": 15856
+      },
+      "currentBundle": {
+        "rowCount": 166748,
+        "siteHarvestRows": 15856
+      },
+      "bundleSha256": "6a2f395160e7b7548e25357bde39d9ff6912708766b4a672f8c11057eabae480"
+    },
+    {
+      "afterLaterPublications": 446,
+      "afterBundleWithdrawals": 28,
+      "currentLedger": {
+        "sha256": "94f8d7c8dcf627e6959c8551da82a24dfa4340b6f6bd4cf3038fbd0e5e2305f5",
+        "rowCount": 16985,
+        "rowIdentitySetSha256": "c8996929041213196a88acb8e5705ecee7424c4b4792e9a98679c41f36fb11de"
+      },
+      "previousBundle": {
+        "rowCount": 166748,
+        "siteHarvestRows": 15856
+      },
+      "currentBundle": {
+        "rowCount": 166752,
+        "siteHarvestRows": 15856
+      },
+      "bundleSha256": "799d1ad76092ee95268c1a0a6d3b0926894ae7edaeabd1d14390c3c114fb93b2"
+    },
+    {
+      "afterLaterPublications": 446,
+      "afterBundleWithdrawals": 28,
+      "currentLedger": {
+        "sha256": "94f8d7c8dcf627e6959c8551da82a24dfa4340b6f6bd4cf3038fbd0e5e2305f5",
+        "rowCount": 16985,
+        "rowIdentitySetSha256": "c8996929041213196a88acb8e5705ecee7424c4b4792e9a98679c41f36fb11de"
+      },
+      "previousBundle": {
+        "rowCount": 166752,
+        "siteHarvestRows": 15856
+      },
+      "currentBundle": {
+        "rowCount": 166979,
+        "siteHarvestRows": 15856
+      },
+      "bundleSha256": "0b863c9739bbd259b8b9df88bd0943e3edc7083c97280f0090506a1e8affccdc"
+    },
+    {
+      "afterLaterPublications": 446,
+      "afterBundleWithdrawals": 28,
+      "currentLedger": {
+        "sha256": "94f8d7c8dcf627e6959c8551da82a24dfa4340b6f6bd4cf3038fbd0e5e2305f5",
+        "rowCount": 16985,
+        "rowIdentitySetSha256": "c8996929041213196a88acb8e5705ecee7424c4b4792e9a98679c41f36fb11de"
+      },
+      "previousBundle": {
+        "rowCount": 166979,
+        "siteHarvestRows": 15856
+      },
+      "currentBundle": {
+        "rowCount": 167184,
+        "siteHarvestRows": 15843
+      },
+      "bundleSha256": "ec729ab3182388716124bf85ecd903de7cdf8d09dc7a53d24e6837020a0de448"
+    },
+    {
+      "afterLaterPublications": 446,
+      "afterBundleWithdrawals": 28,
+      "currentLedger": {
+        "sha256": "94f8d7c8dcf627e6959c8551da82a24dfa4340b6f6bd4cf3038fbd0e5e2305f5",
+        "rowCount": 16985,
+        "rowIdentitySetSha256": "c8996929041213196a88acb8e5705ecee7424c4b4792e9a98679c41f36fb11de"
+      },
+      "previousBundle": {
+        "rowCount": 167184,
+        "siteHarvestRows": 15843
+      },
+      "currentBundle": {
+        "rowCount": 167327,
+        "siteHarvestRows": 15843
+      },
+      "bundleSha256": "c9d535a1fb3751886a0460188a7c4eae9f3f04a148e9b885e7124b43c19496df"
+    },
+    {
+      "afterLaterPublications": 446,
+      "afterBundleWithdrawals": 28,
+      "currentLedger": {
+        "sha256": "94f8d7c8dcf627e6959c8551da82a24dfa4340b6f6bd4cf3038fbd0e5e2305f5",
+        "rowCount": 16985,
+        "rowIdentitySetSha256": "c8996929041213196a88acb8e5705ecee7424c4b4792e9a98679c41f36fb11de"
+      },
+      "previousBundle": {
+        "rowCount": 167327,
+        "siteHarvestRows": 15843
+      },
+      "currentBundle": {
+        "rowCount": 167330,
+        "siteHarvestRows": 15843
+      },
+      "bundleSha256": "e17b741bd5d05833d6c6be7b09098610fe751d500941aabb65bb473085fb1fb9"
+    },
+    {
+      "afterLaterPublications": 446,
+      "afterBundleWithdrawals": 28,
+      "currentLedger": {
+        "sha256": "94f8d7c8dcf627e6959c8551da82a24dfa4340b6f6bd4cf3038fbd0e5e2305f5",
+        "rowCount": 16985,
+        "rowIdentitySetSha256": "c8996929041213196a88acb8e5705ecee7424c4b4792e9a98679c41f36fb11de"
+      },
+      "previousBundle": {
+        "rowCount": 167330,
+        "siteHarvestRows": 15843
+      },
+      "currentBundle": {
+        "rowCount": 167680,
+        "siteHarvestRows": 15843
+      },
+      "bundleSha256": "3e2afc5ea5c94175f98707b88483b9841589bd52f88c44fdd9d06294d12e5d07"
+    },
+    {
+      "afterLaterPublications": 446,
+      "afterBundleWithdrawals": 28,
+      "currentLedger": {
+        "sha256": "94f8d7c8dcf627e6959c8551da82a24dfa4340b6f6bd4cf3038fbd0e5e2305f5",
+        "rowCount": 16985,
+        "rowIdentitySetSha256": "c8996929041213196a88acb8e5705ecee7424c4b4792e9a98679c41f36fb11de"
+      },
+      "previousBundle": {
+        "rowCount": 167680,
+        "siteHarvestRows": 15843
+      },
+      "currentBundle": {
+        "rowCount": 168050,
+        "siteHarvestRows": 15843
+      },
+      "bundleSha256": "3fc2a4e63020c3cc4c990cfc851d85d9e28309a372a4a629432725fcd2a74696"
+    },
+    {
+      "afterLaterPublications": 446,
+      "afterBundleWithdrawals": 28,
+      "currentLedger": {
+        "sha256": "94f8d7c8dcf627e6959c8551da82a24dfa4340b6f6bd4cf3038fbd0e5e2305f5",
+        "rowCount": 16985,
+        "rowIdentitySetSha256": "c8996929041213196a88acb8e5705ecee7424c4b4792e9a98679c41f36fb11de"
+      },
+      "previousBundle": {
+        "rowCount": 168050,
+        "siteHarvestRows": 15843
+      },
+      "currentBundle": {
+        "rowCount": 168261,
+        "siteHarvestRows": 15843
+      },
+      "bundleSha256": "c534c3eaccd9c9c2a0ec71a82161b5dcb183a2603784a99c91e0754af80ceacd"
+    },
+    {
+      "afterLaterPublications": 446,
+      "afterBundleWithdrawals": 28,
+      "currentLedger": {
+        "sha256": "94f8d7c8dcf627e6959c8551da82a24dfa4340b6f6bd4cf3038fbd0e5e2305f5",
+        "rowCount": 16985,
+        "rowIdentitySetSha256": "c8996929041213196a88acb8e5705ecee7424c4b4792e9a98679c41f36fb11de"
+      },
+      "previousBundle": {
+        "rowCount": 168261,
+        "siteHarvestRows": 15843
+      },
+      "currentBundle": {
+        "rowCount": 168310,
+        "siteHarvestRows": 15843
+      },
+      "bundleSha256": "fc99d099f3e43806d2d467a6496a9153afee291129565c036d9f9975e945ba30"
+    },
+    {
+      "afterLaterPublications": 446,
+      "afterBundleWithdrawals": 28,
+      "currentLedger": {
+        "sha256": "94f8d7c8dcf627e6959c8551da82a24dfa4340b6f6bd4cf3038fbd0e5e2305f5",
+        "rowCount": 16985,
+        "rowIdentitySetSha256": "c8996929041213196a88acb8e5705ecee7424c4b4792e9a98679c41f36fb11de"
+      },
+      "previousBundle": {
+        "rowCount": 168310,
+        "siteHarvestRows": 15843
+      },
+      "currentBundle": {
+        "rowCount": 168314,
+        "siteHarvestRows": 15843
+      },
+      "bundleSha256": "f2a39436e05e606756a23707f7124e7791ff86a4cf2ddad19c75180bbd8de306"
+    },
+    {
+      "afterLaterPublications": 446,
+      "afterBundleWithdrawals": 28,
+      "currentLedger": {
+        "sha256": "94f8d7c8dcf627e6959c8551da82a24dfa4340b6f6bd4cf3038fbd0e5e2305f5",
+        "rowCount": 16985,
+        "rowIdentitySetSha256": "c8996929041213196a88acb8e5705ecee7424c4b4792e9a98679c41f36fb11de"
+      },
+      "previousBundle": {
+        "rowCount": 168314,
+        "siteHarvestRows": 15843
+      },
+      "currentBundle": {
+        "rowCount": 168343,
+        "siteHarvestRows": 15843
+      },
+      "bundleSha256": "6aa29a1abd1b3679e277b15c2783a1e40187736b3edf3b1df646ef516bfc55ca"
+    },
+    {
+      "afterLaterPublications": 446,
+      "afterBundleWithdrawals": 28,
+      "currentLedger": {
+        "sha256": "94f8d7c8dcf627e6959c8551da82a24dfa4340b6f6bd4cf3038fbd0e5e2305f5",
+        "rowCount": 16985,
+        "rowIdentitySetSha256": "c8996929041213196a88acb8e5705ecee7424c4b4792e9a98679c41f36fb11de"
+      },
+      "previousBundle": {
+        "rowCount": 168343,
+        "siteHarvestRows": 15843
+      },
+      "currentBundle": {
+        "rowCount": 168381,
+        "siteHarvestRows": 15843
+      },
+      "bundleSha256": "f66fcdba8cdfa7ccf2de0506ff2f6a10817a9b58ffdeb441f76c87564677be9f"
+    },
+    {
+      "afterLaterPublications": 446,
+      "afterBundleWithdrawals": 28,
+      "currentLedger": {
+        "sha256": "94f8d7c8dcf627e6959c8551da82a24dfa4340b6f6bd4cf3038fbd0e5e2305f5",
+        "rowCount": 16985,
+        "rowIdentitySetSha256": "c8996929041213196a88acb8e5705ecee7424c4b4792e9a98679c41f36fb11de"
+      },
+      "previousBundle": {
+        "rowCount": 168381,
+        "siteHarvestRows": 15843
+      },
+      "currentBundle": {
+        "rowCount": 168386,
+        "siteHarvestRows": 15843
+      },
+      "bundleSha256": "6ee5361145aa2f1d2c150f8ee483680e7c68f21140aa07781b38284a3d1fcc66"
+    },
+    {
+      "afterLaterPublications": 446,
+      "afterBundleWithdrawals": 28,
+      "currentLedger": {
+        "sha256": "94f8d7c8dcf627e6959c8551da82a24dfa4340b6f6bd4cf3038fbd0e5e2305f5",
+        "rowCount": 16985,
+        "rowIdentitySetSha256": "c8996929041213196a88acb8e5705ecee7424c4b4792e9a98679c41f36fb11de"
+      },
+      "previousBundle": {
+        "rowCount": 168386,
+        "siteHarvestRows": 15843
+      },
+      "currentBundle": {
+        "rowCount": 168670,
+        "siteHarvestRows": 15843
+      },
+      "bundleSha256": "91447afd64daf100dfff14730c416db17212d81151ecdef06fc5f6dc512c8500"
+    },
+    {
+      "afterLaterPublications": 446,
+      "afterBundleWithdrawals": 28,
+      "currentLedger": {
+        "sha256": "94f8d7c8dcf627e6959c8551da82a24dfa4340b6f6bd4cf3038fbd0e5e2305f5",
+        "rowCount": 16985,
+        "rowIdentitySetSha256": "c8996929041213196a88acb8e5705ecee7424c4b4792e9a98679c41f36fb11de"
+      },
+      "previousBundle": {
+        "rowCount": 168670,
+        "siteHarvestRows": 15843
+      },
+      "currentBundle": {
+        "rowCount": 168992,
+        "siteHarvestRows": 15843
+      },
+      "bundleSha256": "8553047d6403df25ca412a2ce652ad7b1c702ddeafeb0028d37cde30be29ecc7"
+    },
+    {
+      "afterLaterPublications": 446,
+      "afterBundleWithdrawals": 28,
+      "currentLedger": {
+        "sha256": "94f8d7c8dcf627e6959c8551da82a24dfa4340b6f6bd4cf3038fbd0e5e2305f5",
+        "rowCount": 16985,
+        "rowIdentitySetSha256": "c8996929041213196a88acb8e5705ecee7424c4b4792e9a98679c41f36fb11de"
+      },
+      "previousBundle": {
+        "rowCount": 168992,
+        "siteHarvestRows": 15843
+      },
+      "currentBundle": {
+        "rowCount": 169167,
+        "siteHarvestRows": 15843
+      },
+      "bundleSha256": "2a709fed6a1c06796857ee3d29b59f7d92d052c753c0363b3bd2905abbad8626"
+    },
+    {
+      "afterLaterPublications": 446,
+      "afterBundleWithdrawals": 28,
+      "currentLedger": {
+        "sha256": "94f8d7c8dcf627e6959c8551da82a24dfa4340b6f6bd4cf3038fbd0e5e2305f5",
+        "rowCount": 16985,
+        "rowIdentitySetSha256": "c8996929041213196a88acb8e5705ecee7424c4b4792e9a98679c41f36fb11de"
+      },
+      "previousBundle": {
+        "rowCount": 169167,
+        "siteHarvestRows": 15843
+      },
+      "currentBundle": {
+        "rowCount": 169732,
+        "siteHarvestRows": 15843
+      },
+      "bundleSha256": "e85ef3e416ea5922bfcc88261c375ac555c32d2a0c3fca00cff769235fd37e60"
+    },
+    {
+      "afterLaterPublications": 446,
+      "afterBundleWithdrawals": 28,
+      "currentLedger": {
+        "sha256": "94f8d7c8dcf627e6959c8551da82a24dfa4340b6f6bd4cf3038fbd0e5e2305f5",
+        "rowCount": 16985,
+        "rowIdentitySetSha256": "c8996929041213196a88acb8e5705ecee7424c4b4792e9a98679c41f36fb11de"
+      },
+      "previousBundle": {
+        "rowCount": 169732,
+        "siteHarvestRows": 15843
+      },
+      "currentBundle": {
+        "rowCount": 169977,
+        "siteHarvestRows": 15843
+      },
+      "bundleSha256": "ff5b45128982c32e5355b43cdfb2b911102d3c0e5865e67af2c0aff93aa0fbb4"
+    },
+    {
+      "afterLaterPublications": 446,
+      "afterBundleWithdrawals": 28,
+      "currentLedger": {
+        "sha256": "94f8d7c8dcf627e6959c8551da82a24dfa4340b6f6bd4cf3038fbd0e5e2305f5",
+        "rowCount": 16985,
+        "rowIdentitySetSha256": "c8996929041213196a88acb8e5705ecee7424c4b4792e9a98679c41f36fb11de"
+      },
+      "previousBundle": {
+        "rowCount": 169977,
+        "siteHarvestRows": 15843
+      },
+      "currentBundle": {
+        "rowCount": 170225,
+        "siteHarvestRows": 15843
+      },
+      "bundleSha256": "d5343f0c833acc796160f750ea3be8a7f6f88e22179ef1ef4343739b474f18cc"
+    },
+    {
+      "afterLaterPublications": 446,
+      "afterBundleWithdrawals": 28,
+      "currentLedger": {
+        "sha256": "94f8d7c8dcf627e6959c8551da82a24dfa4340b6f6bd4cf3038fbd0e5e2305f5",
+        "rowCount": 16985,
+        "rowIdentitySetSha256": "c8996929041213196a88acb8e5705ecee7424c4b4792e9a98679c41f36fb11de"
+      },
+      "previousBundle": {
+        "rowCount": 170225,
+        "siteHarvestRows": 15843
+      },
+      "currentBundle": {
+        "rowCount": 170633,
+        "siteHarvestRows": 15843
+      },
+      "bundleSha256": "5f9f22791618e94455b860fb9d2095e59178f8ce475f2365bcb182c2c148d8bc"
+    },
+    {
+      "afterLaterPublications": 446,
+      "afterBundleWithdrawals": 28,
+      "currentLedger": {
+        "sha256": "94f8d7c8dcf627e6959c8551da82a24dfa4340b6f6bd4cf3038fbd0e5e2305f5",
+        "rowCount": 16985,
+        "rowIdentitySetSha256": "c8996929041213196a88acb8e5705ecee7424c4b4792e9a98679c41f36fb11de"
+      },
+      "previousBundle": {
+        "rowCount": 170633,
+        "siteHarvestRows": 15843
+      },
+      "currentBundle": {
+        "rowCount": 170798,
+        "siteHarvestRows": 15843
+      },
+      "bundleSha256": "7150fde3b9934ddeac908e236eb2a73bfd3996dfe377014fc1c07b8e34512676"
     }
   ]
 }

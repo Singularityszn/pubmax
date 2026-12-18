@@ -230,5 +230,29 @@
     "osmId": "node/316501676",
     "venueName": "Red Lion",
     "postcode": "IP1 4AY"
+  },
+  {
+    "sourceUrl": "https://www.pint-prices.com/pub/171%20North%20End%20Rd,%20London%20W14%209AE,%20UK/Famous%20Three%20Kings",
+    "drinkLabel": "PERONI",
+    "priceGbp": 6.0,
+    "osmId": "way/151524248",
+    "venueName": "Famous 3 Kings",
+    "postcode": "W14 9NL"
+  },
+  {
+    "sourceUrl": "https://www.pint-prices.com/pub/DN5%207SD/Sprotbrough%20Country%20Club",
+    "drinkLabel": "CRUZCAMPO",
+    "priceGbp": 5.5,
+    "osmId": "node/4888132891",
+    "venueName": "Sprotbrough Country Club",
+    "postcode": "DN5 7SD"
+  },
+  {
+    "sourceUrl": "https://www.pint-prices.com/pub/Hallgate%20Doncaster%20/Hallcross%20",
+    "drinkLabel": "STAROPRAMEN",
+    "priceGbp": 3.0,
+    "osmId": "way/1114977940",
+    "venueName": "Hallcross",
+    "postcode": "DN1 3NL"
   }
 ]

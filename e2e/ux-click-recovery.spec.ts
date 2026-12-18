@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { expectHydrated } from "./helpers/streamedPage";
 import { openHeaderMore } from "./helpers/headerThemeControl";
 import {
   ACCOUNTS,
@@ -173,8 +174,12 @@ test("keyboard Moment activation keeps map context in a new tab", async ({ page 
   await page.setViewportSize({ width: 1440, height: 960 });
   await installDeterministicMapBasemap(page);
   await page.goto("/map?sel=venue-eltcmh");
-  // Drive the map's own state and URL writer through its visible controls.
-  await page.getByRole("button", { name: "Drink: Pints", exact: true }).click();
+  await expectMapLoadingFrameReleased(page);
+  await expect(page.getByRole("heading", { name: "The Blackfriar", exact: true }).first()).toBeVisible();
+  const drink = page.getByRole("button", { name: "Drink: Pints", exact: true });
+  await expectHydrated(drink);
+  await drink.click();
+  await expect(drink).toHaveAttribute("aria-expanded", "true");
   const wine = page.getByRole("group", { name: "Drink prices shown on the map", exact: true })
     .getByRole("button", { name: "Wine", exact: true });
   await wine.click();

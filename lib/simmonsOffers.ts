@@ -121,7 +121,7 @@ const branches: Branch[] = [
     end: "20:00",
     tuesdayClose: "02:00",
     sunday: true,
-    lagerConfirmed: true,
+    lagerConfirmed: false,
   },
   {
     venueId: "venue-uk-n691719964",
@@ -200,7 +200,7 @@ const branches: Branch[] = [
   },
 ];
 
-// Saturday excludes lager. Bank also has conflicting weekday pint hours.
+// Saturday excludes lager. Bank and Monument also have conflicting weekday pint hours.
 function branchOffers({ start, end, tuesdayClose, sunday, lagerConfirmed, ...branch }: Branch): PubOffer {
   return {
     ...branch,

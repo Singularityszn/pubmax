@@ -7,6 +7,7 @@ import "server-only";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 
+import { firstBookingUrl } from "@/lib/bookingUrl";
 import { firstHttp, firstHttps } from "@/lib/httpUrl";
 import type { Venue } from "@/lib/venues";
 import { VENUE_MENU_ENRICHMENT_FILE } from "@/lib/venueMenuEnrichmentFile.mjs";
@@ -158,9 +159,10 @@ export function applyVenueMenuEnrichment(
   venue: Venue,
   record?: VenueMenuEnrichmentRecord | null,
 ): Venue {
-  if (!record) return venue;
+  const bookingLink = firstBookingUrl(record?.bookingUrl, venue.bookingLink)
+    || (venue.bookingLink ? firstBookingUrl(...venue.prices.map((row) => row.booking_link)) : "");
+  if (!record) return bookingLink === venue.bookingLink ? venue : { ...venue, bookingLink };
 
-  const bookingLink = firstHttp(record.bookingUrl, venue.bookingLink);
   const menuUrl = firstHttps(record.menuUrl, venue.menuUrl) || undefined;
   const orderUrl = firstHttp(record.orderUrl) || undefined;
   const allergyInfoUrl = firstHttp(record.allergyInfoUrl) || undefined;
@@ -181,6 +183,8 @@ export function applyVenueMenuEnrichment(
 // Link-only editorial checks. The harvested menu index also marks pubs as scraped
 // in the slim map and seeds future crawls. A link alone establishes neither.
 const officialMenus = new Map([
+  ["venue-11lxzu", { postcode: "SE10 9PD", url: "https://www.cuttysarkse10.co.uk/food-drink" }],
+  ["venue-1sbjuy5", { postcode: "KT2 7PX", url: "https://www.thealbertkingston.co.uk/menus" }],
   ["venue-1hz0avt", { postcode: "W12 9AZ", url: "https://www.theeaglew12.co.uk/food-drink" }],
   ["venue-x8tw9t", { postcode: "SW6 1LY", url: "https://www.cocktavern.co.uk/food-and-drinks" }],
   ["venue-17qpap6", { postcode: "W5 5EX", url: "https://www.newinnealing.com/food-and-drink" }],

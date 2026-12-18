@@ -1,4 +1,6 @@
 import { runtimeBundlePricesForCategory } from "@/lib/runtimeBundlePrices";
+import { listedZeroDrink } from "@/lib/listedZeroDrink";
+import { formatObservedDate } from "@/lib/dataFreshnessFormat";
 import { effectiveBeerServing } from "@/lib/beerPintServing";
 import type { Metadata, Route } from "next";
 import Link from "next/link";
@@ -59,10 +61,11 @@ import PriceRecordSection from "./PriceRecordSection";
 import { venueDirectionsUrl } from "@/lib/venueJourney";
 import { LOG_WHAT_YOU_PAID_LABEL } from "@/lib/venuePlanDoor";
 import PubPriceAction from "./PubPriceAction";
-import { venueMapUrl } from "@/lib/venueMapUrl";
+import { venueMapUrl, venueShareMapUrl } from "@/lib/venueMapUrl";
 import { formatPrice, venueAmenityStatus, type Venue } from "@/lib/venues";
 import { confirmedPubClosure } from "@/lib/verifiedClosedPubs";
 
+import "@/components/wild/pubSign.css";
 import "./pubPage.css";
 
 // The pub's own page, laid out the way a booking app lays out a restaurant:
@@ -90,7 +93,7 @@ const AMENITIES: ReadonlyArray<{ key: keyof Venue["amenities"]; label: string }>
   { key: "liveMusic", label: "Live music" },
   { key: "pubQuiz", label: "Pub quiz" },
   { key: "cocktails", label: "Cocktails" },
-  { key: "nonAlcoholic", label: "Alcohol-free options" },
+  { key: "nonAlcoholic", label: "Low or no alcohol" },
   { key: "darts", label: "Darts" },
   { key: "pool", label: "Pool" },
   { key: "karaoke", label: "Karaoke" },
@@ -138,7 +141,8 @@ const resolvePublishedPrice = cache(async (venue: Venue) => {
   const publishedPrice = ledgerPublishedPrice(priceVenue, bundle ?? {});
   const pints = pubPintRows(venue.prices);
   const shownPints = pints.slice(0, SHOWN_PINTS);
-  return { priceVenue, bundle, publishedPrice, prices: bundleRead, shownPints, more: pints.length - shownPints.length };
+  const zero = bundleRead.status === "ready" ? listedZeroDrink(bundleRead.rows) : null;
+  return { priceVenue, bundle, publishedPrice, zero, prices: bundleRead, shownPints, more: pints.length - shownPints.length };
 });
 
 const lookupPubPage = cache(async (id: string): Promise<VenueDetailLookupResult | { status: "base"; pub: UkBasePub }> => {
@@ -231,10 +235,11 @@ function PubPriceSections({ venueId, record }: {
   );
 }
 
-function formatRecordedPriceDay(day: string | null): string | null {
+function formatRecordedPriceDay(day: string | null, full = false): string | null {
   if (!day) return null;
   const date = new Date(`${day}T12:00:00Z`);
   if (Number.isNaN(date.getTime())) return null;
+  if (full) return formatObservedDate(date);
   const year = date.getFullYear() === new Date().getFullYear() ? undefined : "numeric";
   return date.toLocaleDateString("en-GB", {
     timeZone: "Europe/London", day: "numeric", month: "short", year,
@@ -245,11 +250,15 @@ function BasePubPage({ pub, prices }: {
   pub: UkBasePub;
   prices: Awaited<ReturnType<typeof ukPriceBundleRowsFor>>;
 }) {
-  const mapHref = `${venueMapUrl(pub.id)}&at=${encodeURIComponent(formatSelectionHint(pub.lat, pub.lng))}` as Route;
+  const zero = prices.status === "ready" ? listedZeroDrink(prices.rows) : null;
+  const mapHref = venueShareMapUrl(pub.id, formatSelectionHint(pub.lat, pub.lng));
   return (
     <main id="main" className="pubPage">
       <SiteNav active="pubs" />
       <div className="pubPage__inner">
+        {!pub.unnamed ? (
+          <VenueImage className="pubPage__hero venueImage--cover" sources={[]} alt="" venueName={pub.name} />
+        ) : null}
         <Screen
           as="section"
           title={pub.name}
@@ -257,6 +266,7 @@ function BasePubPage({ pub, prices }: {
           answer={pub.address ? <p>{pub.address}</p> : undefined}
           primary={<Link<string> href={mapHref} prefetch={false}>Open on the map</Link>}
         />
+        {zero && <p className="pubPage__note">Alcohol-free option · {zero.name}</p>}
         <DrinkPricesSection prices={prices} />
         <p className="pubPage__note">
           Location from OpenStreetMap contributors. <DataCreditsLink className="pubPage__more" />
@@ -268,8 +278,11 @@ function BasePubPage({ pub, prices }: {
 
 async function pubSearchDetails(venue: Venue, area: string) {
   const details: string[] = [];
-  const { shownPints, publishedPrice, prices } = await resolvePublishedPrice(venue);
+  const { shownPints, publishedPrice, prices, zero } = await resolvePublishedPrice(venue);
   const pint = publishedPrice.publishedPint;
+  const day = formatRecordedPriceDay(pint?.observedOn ?? null, true);
+  const listed = pint && day ? ` Listed pint ${formatPrice(pint.priceGbp)} on ${day}.` : "";
+  if (venue.menuUrl) details.push("the menu link");
   const labels = shownPints.map((row) => row.name);
   if (!labels.length && pint?.pintName) labels.push(pintDisplayName(pint.pintName));
   const names = labels.filter((name) =>
@@ -281,11 +294,11 @@ async function pubSearchDetails(venue: Venue, area: string) {
   } else if (prices.status !== "unavailable" && authoritativeBundleRows(prices.rows).length) {
     details.push("drink prices");
   }
-  if (venue.menuUrl) details.push("the menu link");
   if (venue.openingHours && WEEK_ORDER.some((day) => venue.openingHours?.[day]?.length)) details.push("opening hours");
+  const alcoholFree = zero ? ` Alcohol-free options include ${zero.name}.` : "";
   const answer = details.length ? ` See ${new Intl.ListFormat("en-GB").format(details)}.` : "";
   return {
-    description: `Find ${venue.name} in ${area} on the map.${answer}`,
+    description: listed || zero ? `${venue.name} in ${area}.${listed}${alcoholFree}${answer}` : `Find ${venue.name} in ${area} on the map.${answer}`,
     hasPints: shownPints.length > 0 || Boolean(pint),
   };
 }
@@ -312,14 +325,20 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const area = venueAreaLabel(venue);
   const postcode = mapSearchPostcode(venue.address);
   const location = [area, postcode].filter(part => part && !venue.name.toLowerCase().includes(part.toLowerCase())).join(" ");
-  const { description, hasPints } = await pubSearchDetails(venue, postcode ? `${area} ${postcode}` : area);
+  const { description: summary, hasPints } = await pubSearchDetails(venue, postcode ? `${area} ${postcode}` : area);
   const branch = location ? `${venue.name}, ${location}` : venue.name;
   const menuTitle = hasPints ? "Menu & pint prices" : "Menu";
+  const listing = !postcode && !venue.menuUrl && !hasPints && isPubVenueKind(venue.kind)
+    ? await getListedBuilding(venue.id)
+    : null;
+  const description = listing ? `${summary} ${listing.fact}` : summary;
+  const fallback = listing ? `Grade ${listing.grade} listed` : "";
+  const subject = venue.menuUrl ? menuTitle : hasPints ? "Pint prices" : fallback;
   const canonical = `/pubs/${encodeURIComponent(venue.id)}`;
   const cardTitle = `${venue.name} · ${BRAND_NAME}`;
   const images = venue.imageUrl ? [{ url: venue.imageUrl, alt: venue.name }] : [];
   return {
-    title: venue.menuUrl && isPubVenueKind(venue.kind) ? `${branch} | ${menuTitle}` : branch,
+    title: subject && isPubVenueKind(venue.kind) ? `${branch} | ${subject}` : branch,
     description,
     alternates: { canonical },
     openGraph: { title: cardTitle, description, type: "website", url: canonical, images },
@@ -376,12 +395,18 @@ export default async function PubPage({ params, searchParams }: PageProps) {
   const { venue } = read;
   redirectLegacyVenuePage(venue.id, await searchParams);
   redirectMergedVenueId("/pubs", id, venue.id);
+  return renderPub(venue);
+}
+
+async function renderPub(venue: Venue) {
   const pageUrl = `/pubs/${encodeURIComponent(venue.id)}`;
   const listed = await getListedBuilding(venue.id);
   const shortlistArea = shortlistAreaForVenue(venue);
   const status = venueAmenityStatus(venue);
-  const amenities = AMENITIES.filter(({ key }) => status[key] === "known-true");
   const record = await resolvePublishedPrice(venue);
+  const amenities = AMENITIES.filter(({ key }) =>
+    status[key] === "known-true" || (key === "nonAlcoholic" && record.zero),
+  );
   const { priceVenue, bundle, publishedPrice } = record;
   const listedPint = publishedPrice.publishedPint;
   const recordedPriceDay = formatRecordedPriceDay(listedPint?.observedOn ?? null);
@@ -513,7 +538,9 @@ export default async function PubPage({ params, searchParams }: PageProps) {
           <section className="pubPage__section" aria-labelledby="pub-here-title">
             <h2 id="pub-here-title">What&rsquo;s here</h2>
             <ul className="pubPage__chips">
-              {amenities.map(({ key, label }) => <li key={key}>{label}</li>)}
+              {amenities.map(({ key, label }) => (
+                <li key={key}>{key === "nonAlcoholic" && record.zero ? `Alcohol-free option · ${record.zero.name}` : label}</li>
+              ))}
             </ul>
           </section>
         ) : null}

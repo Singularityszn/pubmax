@@ -25,6 +25,7 @@ import { loadGroupedVenues } from "@/lib/venueDataset";
 import { shareVibeSlug, VIBE_SLUGS } from "@/lib/vibeChips";
 import type { VibeTally } from "@/lib/vibeTally";
 import {
+  CompletedPlanNextLink,
   CompletedPlanUsualLot,
   PlanCard,
   PlanCrew,
@@ -235,7 +236,7 @@ export default async function PlanPage({ params }: Props) {
             <a href="#share">Send to the crew</a>
           )
         }
-        secondary={<Link prefetch={false} href="/plan">Make another plan</Link>}
+        secondary={completed ? <CompletedPlanNextLink /> : <Link prefetch={false} href="/plan">Make another plan</Link>}
       />
       {/* The plan as one card (PlanAstra 7.4): a member's cover, name, time,
           crew and three actions, before the route. Client-only, because only

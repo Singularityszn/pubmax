@@ -93,6 +93,17 @@ describe("every default plugin loader survives the real plugin's shape", () => {
     expect(share).toHaveBeenCalledOnce();
   });
 
+  it("keeps a retired invite out of a picker that was still loading", async () => {
+    let current = true;
+    const outcome = await shareViaNativeSheet({ title: "Friday", text: "Sam, join us." }, {
+      ...native,
+      isCurrent: () => current,
+      loadPlugin: async () => { current = false; return { share }; },
+    });
+    expect(share).not.toHaveBeenCalled();
+    expect(outcome).toBe("cancelled");
+  });
+
   it("shares only the cached postcard and respects a dismissed sheet", async () => {
     vi.stubGlobal("Capacitor", { isNativePlatform: () => true });
     try {

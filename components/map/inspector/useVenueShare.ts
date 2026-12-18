@@ -3,7 +3,7 @@ import { useCallback, useState } from "react";
 import { formatPriceDay } from "@/lib/communityPrice";
 import { buildVenueShareText } from "@/lib/shareArtifacts";
 import { recordShare, shareNightObject } from "@/lib/shareSheet";
-import { venueMapUrl } from "@/lib/venueMapUrl";
+import { venueShareMapUrl } from "@/lib/venueMapUrl";
 import type { ShareFeedback } from "@/lib/venueShare";
 import type { Venue } from "@/lib/venues";
 import { isPubVenue } from "@/lib/venueKindFilters";
@@ -30,9 +30,7 @@ export function useVenueShare(
 
   const shareVenue = useCallback(async () => {
     if (typeof window === "undefined") return;
-    const target = new URL(venueMapUrl(venue.id), window.location.origin);
-    if (selectionHint) target.searchParams.set("at", selectionHint);
-    const url = target.toString();
+    const url = new URL(venueShareMapUrl(venue.id, selectionHint), window.location.origin).href;
     const title = venue.name;
     const setShareStatus = (tone: ShareFeedback["tone"], text: string) => {
       setShareFeedback({ venueId: venue.id, tone, text });

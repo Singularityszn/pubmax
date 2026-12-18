@@ -61,11 +61,11 @@ export const decemberLondonOffers: PubOffer[] = [
     terms: "All pints, subject to availability. Special dates and events may be excluded.",
     windows: [
       { days: [5], start: "14:00", end: "18:00" },
-      { days: [4], start: "18:00", end: "23:00", title: "Two-for-one Guinness",
-        terms: "From 18:00 until the usual closing time. Subject to availability. Special dates and events may be excluded." },
       { days: [3, 4, 5], start: "18:00", end: "21:00", title: "Two matching cocktails for £12",
         terms: "Choose two of the same drink. Subject to availability. Special dates and events may be excluded." },
     ],
+    dayDeals: [{ days: [4], title: "Two-for-one Guinness",
+      terms: "Thursdays from 18:00. Subject to availability. Special dates and events may be excluded." }],
     exceptions: holidays,
   },
   {
