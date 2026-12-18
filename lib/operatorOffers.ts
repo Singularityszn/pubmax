@@ -84,7 +84,11 @@ export function offerSlots(pub: PubOffer, date: string, now: number): OfferSlot[
   const day = new Date(date).getUTCDay();
   const windows = pub.exceptions?.[date] ?? pub.windows.filter((slot) => slot.days.includes(day));
   return windows.flatMap((window) => {
-    const { start, end } = window;
+    const { start } = window;
+    // An overnight offer cannot extend into an excluded date or replace that day's own hours.
+    const stopAtMidnight = window.end < start
+      && (date === pub.endDate || pub.exceptions?.[offerDate(Date.parse(date), 1)] !== undefined);
+    const end = stopAtMidnight ? "00:00" : window.end;
     const startsAt = offerInstant(date, start);
     const endsAt = offerInstant(date, end, end < start ? 1 : 0);
     if (!(startsAt < endsAt && endsAt > now && endsAt <= expires)) return [];
