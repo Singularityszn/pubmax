@@ -1,7 +1,7 @@
 {
   "source": "Guinndex UK, guinndex.co.uk",
   "sourceId": "guinndex-uk",
-  "readAt": "2026-12-18T11:44:26.720Z",
+  "readAt": "2026-12-18T11:53:43.730Z",
   "rows": [
     {
       "venueId": "venue-1463ly",
@@ -384,6 +384,17 @@
       "servingSize": "Pint",
       "priceSource": "stonegate_api",
       "dateBasis": "read"
+    },
+    {
+      "venueId": "venue-liv-112dxc",
+      "venueName": "Loft",
+      "london": false,
+      "sourceUrl": "https://guinndex.co.uk/pub/the-loft-woolton-liverpool",
+      "priceGbp": 4.7,
+      "observedAt": "2026-04-11T14:24:26.824Z",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceSource": "ai_call"
     },
     {
       "venueId": "venue-liv-1247ajz",
@@ -809,6 +820,17 @@
       "priceSource": "crowdsourced"
     },
     {
+      "venueId": "venue-uk-n12115222154",
+      "venueName": "Temple Bar",
+      "london": false,
+      "sourceUrl": "https://guinndex.co.uk/pub/temple-bar-cardiff-cardiff",
+      "priceGbp": 6.4,
+      "observedAt": "2026-11-11T22:47:54.293Z",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceSource": "crowdsourced"
+    },
+    {
       "venueId": "venue-uk-n1256856860",
       "venueName": "The Wheatsheaf",
       "london": false,
@@ -1214,6 +1236,18 @@
       "sourceUrl": "https://guinndex.co.uk/pub/the-osborne-innellan-dunoon",
       "priceGbp": 6.25,
       "observedAt": "2026-12-17T13:32:36.377Z",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceSource": "ai_call",
+      "dateBasis": "read"
+    },
+    {
+      "venueId": "venue-uk-n1826922917",
+      "venueName": "Cross Inn",
+      "london": false,
+      "sourceUrl": "https://guinndex.co.uk/pub/the-cross-inn-at-kinver-stourbridge",
+      "priceGbp": 6.05,
+      "observedAt": "2026-12-18T11:53:43.730Z",
       "drinkLabel": "Guinness",
       "servingSize": "Pint",
       "priceSource": "ai_call",
@@ -1895,6 +1929,17 @@
       "priceSource": "ai_call"
     },
     {
+      "venueId": "venue-uk-n324410234",
+      "venueName": "The Farmers",
+      "london": false,
+      "sourceUrl": "https://guinndex.co.uk/pub/the-jolly-farmers-ormesby-great-yarmouth",
+      "priceGbp": 5.2,
+      "observedAt": "2026-04-11T14:24:26.315Z",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceSource": "ai_call"
+    },
+    {
       "venueId": "venue-uk-n3329829523",
       "venueName": "Commerical Arms",
       "london": false,
@@ -2029,6 +2074,18 @@
       "drinkLabel": "Guinness",
       "servingSize": "Pint",
       "priceSource": "ai_call"
+    },
+    {
+      "venueId": "venue-uk-n3605839725",
+      "venueName": "The Harbour Inn",
+      "london": false,
+      "sourceUrl": "https://guinndex.co.uk/pub/the-harbour-inn-amble-morpeth",
+      "priceGbp": 5.9,
+      "observedAt": "2026-12-18T11:53:10.856Z",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceSource": "ai_call",
+      "dateBasis": "read"
     },
     {
       "venueId": "venue-uk-n3636064254",
@@ -2382,6 +2439,18 @@
       "drinkLabel": "Guinness",
       "servingSize": "Pint",
       "priceSource": "stonegate_api",
+      "dateBasis": "read"
+    },
+    {
+      "venueId": "venue-uk-n447878280",
+      "venueName": "Montgomery's Tower",
+      "london": false,
+      "sourceUrl": "https://guinndex.co.uk/pub/montgomery-towers-shrewsbury",
+      "priceGbp": 3.8,
+      "observedAt": "2026-12-18T11:53:02.824Z",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint",
+      "priceSource": "wetherspoon_api",
       "dateBasis": "read"
     },
     {
