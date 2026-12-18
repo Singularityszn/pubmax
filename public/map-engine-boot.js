@@ -8,6 +8,70 @@
     return;
   }
   if (root.dataset.mapPreview !== "on" || root.dataset.mapGround !== "on" || location.search) return;
+  // When an initial app script fails offline, React cannot offer its retry.
+  // Only restart an untouched opening screen when the connection comes back.
+  var recovery = new AbortController();
+  var originalUrl = location.href;
+  function stopRecovery() { recovery.abort(); }
+  var listen = { signal: recovery.signal, capture: true };
+  window.addEventListener("pointerdown", stopRecovery, listen);
+  window.addEventListener("click", stopRecovery, listen);
+  window.addEventListener("keydown", stopRecovery, listen);
+  window.addEventListener("input", stopRecovery, listen);
+  window.addEventListener("pagehide", stopRecovery, listen);
+  window.addEventListener("error", function onError(event) {
+    if (navigator.onLine || history.state?.pubmaxMapRetried || !(event.target instanceof HTMLScriptElement)) return;
+    if (!event.target.src.startsWith(location.origin + "/_next/static/chunks/")) return;
+    window.removeEventListener("error", onError, true);
+    window.removeEventListener("load", stopRecovery);
+    var delay = 1000;
+    var timer;
+    recovery.signal.addEventListener("abort", function () { clearTimeout(timer); });
+    function stillWaiting() {
+      return !recovery.signal.aborted && location.href === originalUrl && document.querySelector("main.mapSkeleton");
+    }
+    async function probe() {
+      if (!stillWaiting()) return stopRecovery();
+      if (!navigator.onLine) return waitForNetwork();
+      // A network interface can be online before the map is reachable.
+      var request = new AbortController();
+      function cancel() { request.abort(); }
+      recovery.signal.addEventListener("abort", cancel);
+      var timeout = setTimeout(cancel, 5000);
+      var response;
+      try {
+        response = await fetch(originalUrl, {
+          method: "HEAD", cache: "no-store", redirect: "error", signal: request.signal,
+        });
+      } catch {
+        // Keep the opening prices through outages and sign-in redirects.
+      } finally {
+        clearTimeout(timeout);
+        recovery.signal.removeEventListener("abort", cancel);
+      }
+      if (!stillWaiting()) return stopRecovery();
+      if (!navigator.onLine || !response?.ok) {
+        if (!navigator.onLine || delay > 32000) return waitForNetwork();
+        timer = setTimeout(probe, delay);
+        delay *= 2;
+        return;
+      }
+      stopRecovery();
+      try {
+        history.replaceState({ ...history.state, pubmaxMapRetried: true }, "");
+        location.reload();
+      } catch {
+        // Do not reload if the browser cannot record the attempt.
+      }
+    }
+    function waitForNetwork() {
+      delay = 1000;
+      window.addEventListener("online", probe, { ...listen, once: true });
+    }
+    waitForNetwork();
+  }, listen);
+  window.addEventListener("load", stopRecovery, { signal: recovery.signal, once: true });
+
   var dark = root.dataset.theme === "dark";
   var picture = new Image();
   picture.fetchPriority = "high";
