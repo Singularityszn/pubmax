@@ -1,30 +1,28 @@
-// Early pre-hydration MapLibre bootstrap for bare /map, in two stages:
-//
-//   Stage 1 - the committed prices go live. A cold phone visit already shows
-//     the committed street picture and three evidence-checked prices
-//     (components/map/MapOpeningEarly.tsx). Once the engine and that picture
-//     are ready, this script builds the real map ON the picture and moves
-//     those prices onto it as tappable markers, long before React hydrates.
-//
-//   Stage 2 - the full pin set. The basemap style and venues_slim.core.json
-//     were prefetched from tick 0; the map swaps to the style (the picture
-//     stays over it until the tiles paint) and adds the pubs source and
-//     cluster layers from the shared cluster paint spec (lib/mapClusterSource.ts,
-//     serialized into this element's data-cluster-spec by app/map/page.tsx).
-//
-// PubMapCanvas then adopts the live map (components/map/canvas/adoptEarlyMap.ts).
-// Every constant shared with the app - engine URLs, camera pose, phone padding,
-// attribution, shield guard, cluster paint, label font - rides in on the host
-// element's data attributes, so nothing below is a second copy of an app rule.
+// Early pre-hydration MapLibre bootstrap for bare /map.
+// Starts MapLibre ESM, worker pool, OpenFreeMap style, glyph PBF warmup, and
+// venues_slim.core.json in parallel before React hydration finishes, then hands
+// the live map instance to PubMapCanvas via window.__pubmaxEarlyMap.
 
-// Pre-adoption net only: adoption applies the app's own city bounds.
+const OPEN_CENTER = [-0.12, 51.52];
+const OPEN_ZOOM = 12;
+const OPEN_PITCH = 38;
+const OPEN_BEARING = 0;
 const UK_MAX_BOUNDS = [[-8.7, 49.8], [1.9, 61]];
+const PHONE_PADDING = { top: 112, right: 0, bottom: 296, left: 0 };
+const OSM_ATTRIBUTION = '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap</a>';
+const NUMERIC_SHIELD_LAYERS = new Set(["highway_shield_non_us", "highway_shield_us", "highway_shield_us_interstate", "highway_shield_us_other"]);
 const CORE_WARM_KEY = "/data/venues_slim.core.json";
-// The layer/source id the app's opening-streets hold also uses
-// (components/map/canvas/openingStreets.ts): one id, one picture, both owners.
 const OPENING_STREETS_ID = "opening-streets";
-// Cache warm for the style server's glyph range the cluster labels need.
 const GLYPH_WARM_URL = "https://tiles.openfreemap.org/fonts/Noto%20Sans%20Bold/0-255.pbf";
+const CLUSTER_PRICE_NONE = 9999;
+const CLUSTER_PRICE_KEY_NONE = 99999999;
+const CLUSTER_RADIUS_PX = 88;
+const CLUSTER_MAX_ZOOM = 13;
+const CLUSTER_MAX_RADIUS_PX = 24;
+const CLUSTER_MIN_RADIUS_PX = 19;
+const CLUSTER_DISC_SMALL_FROM_ZOOM = 13;
+const CLUSTER_CASING_PX = 1.5;
+const CLUSTER_RING_PX = 1.5;
 
 function isEligiblePath() {
   const path = window.location.pathname;
@@ -33,15 +31,12 @@ function isEligiblePath() {
   return true;
 }
 
-// guardRefLengthGet in lib/mapBasemapTaste.ts, over the same layer list the
-// config carries: an unguarded `get` becomes a defaulted `number`.
-function guardRefLengthGet(value) {
-  if (!Array.isArray(value)) return value;
-  if (value[0] === "number") return value;
-  if (value[0] === "get" && value[1] === "ref_length") {
-    return ["number", value, 0];
+function guardRefLengthGet(expr) {
+  if (!Array.isArray(expr)) return expr;
+  if (expr.length === 2 && expr[0] === "get" && expr[1] === "ref_length") {
+    return ["coalesce", ["to-number", ["get", "ref_length"]], 0];
   }
-  return value.map(guardRefLengthGet);
+  return expr.map((item) => (Array.isArray(item) ? guardRefLengthGet(item) : item));
 }
 
 function formatPounds(price) {
@@ -63,7 +58,7 @@ function readEarlyTokens(dark) {
   probe.hidden = true;
   root.appendChild(probe);
   const resolveColor = (name, fallback) => {
-    probe.style.color = "var(" + name + ", " + fallback + ")";
+    probe.style.color = `var(${name}, ${fallback})`;
     const value = getComputedStyle(probe).color;
     return value && /^rgba?\(/.test(value) ? value : fallback;
   };
@@ -80,29 +75,6 @@ function readEarlyTokens(dark) {
     line: token("--map-line", token("--line", dark ? "#2e2e34" : "#e2e0e3")),
     bandInk,
   };
-}
-
-// withAlpha in components/map/canvas/tokens.ts: 6-digit hex only, else pass through.
-function withAlphaEarly(color, alpha) {
-  const digits = /^#([0-9a-f]{6})$/i.exec(String(color).trim());
-  if (!digits) return color;
-  const n = parseInt(digits[1], 16);
-  return "rgba(" + ((n >> 16) & 255) + ", " + ((n >> 8) & 255) + ", " + (n & 255) + ", " + alpha + ")";
-}
-
-// substituteColors in lib/mapClusterSource.ts, over the same "@slot" names.
-function substituteColors(node, colors) {
-  if (typeof node === "string") {
-    if (node.charCodeAt(0) !== 64) return node;
-    const value = colors[node.slice(1)];
-    return value === undefined ? node : value;
-  }
-  if (Array.isArray(node)) return node.map((item) => substituteColors(item, colors));
-  if (node !== null && typeof node === "object") {
-    for (const key of Object.keys(node)) node[key] = substituteColors(node[key], colors);
-    return node;
-  }
-  return node;
 }
 
 function toCoreGeoJson(payload, cheapMax, avgMax) {
@@ -147,7 +119,7 @@ function ensureCoreWarmPromise(coreUrl) {
     cache: "force-cache",
     priority: "high",
   }).then((res) => {
-    if (!res.ok) throw new Error("HTTP " + res.status);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
     return res.json();
   });
   json.set(CORE_WARM_KEY, promise);
@@ -185,7 +157,7 @@ function queryEarlyPricedPoints(map) {
     const f = features[i];
     const props = f.properties || {};
     const minPrice = Number(props.minPrice);
-    if (!Number.isFinite(minPrice) || minPrice <= 0 || minPrice >= 9999) continue;
+    if (!Number.isFinite(minPrice) || minPrice <= 0 || minPrice >= CLUSTER_PRICE_NONE) continue;
     const geom = f.geometry;
     if (!geom || geom.type !== "Point" || !Array.isArray(geom.coordinates)) continue;
     const projected = map.project(geom.coordinates);
@@ -256,29 +228,6 @@ async function startEarlyMap() {
   const dark = theme === "dark";
   const styleUrl = dark ? darkStyleUrl : lightStyleUrl;
 
-  let camera = null;
-  let phonePadding = null;
-  let clusterSpec = null;
-  let clusterFont = "Noto Sans Bold";
-  let osmAttribution = "";
-  let shieldLayers = [];
-  let maxPixelRatio = 2;
-  try {
-    camera = host.dataset.camera ? JSON.parse(host.dataset.camera) : null;
-    phonePadding = host.dataset.phonePadding ? JSON.parse(host.dataset.phonePadding) : null;
-    clusterSpec = host.dataset.clusterSpec ? JSON.parse(host.dataset.clusterSpec) : null;
-    if (host.dataset.clusterFont) clusterFont = host.dataset.clusterFont;
-    if (host.dataset.osmAttribution) osmAttribution = host.dataset.osmAttribution;
-    if (host.dataset.shieldLayers) shieldLayers = JSON.parse(host.dataset.shieldLayers);
-    if (host.dataset.maxPixelRatio) maxPixelRatio = Number(host.dataset.maxPixelRatio) || 2;
-  } catch {
-    camera = null;
-    phonePadding = null;
-    clusterSpec = null;
-  }
-  if (!camera || !Array.isArray(camera.center) || !Number.isFinite(camera.zoom)) return;
-  const shieldLayerSet = new Set(Array.isArray(shieldLayers) ? shieldLayers : []);
-
   let firstPinsSeen = false;
   try {
     firstPinsSeen = window.localStorage.getItem("pubmax:first-pins-seen:v1") === "1";
@@ -294,7 +243,7 @@ async function startEarlyMap() {
     .catch(() => null);
   void fetch(GLYPH_WARM_URL, { mode: "cors" }).catch(() => {});
 
-  // The committed street picture (the same image the opening preview shows).
+  // Reuse the opening street snapshot on a cold phone visit.
   let groundRect = null;
   let groundImage = null;
   const wantOpeningGround =
@@ -313,42 +262,10 @@ async function startEarlyMap() {
     }
   }
 
-  // Stage 1 needs a decodable picture and at least one priced button to move;
-  // anything else falls to the style-first path.
-  let wantPictureStage = false;
-  let pictureReady = Promise.resolve(false);
-  if (wantOpeningGround && groundRect && groundImage && camera.pitch != null) {
-    wantPictureStage = document.querySelector(".mapEarly .mapEarlyButton[data-lng]") !== null;
-  }
-  if (wantPictureStage) {
-    pictureReady = new Promise((resolve) => {
-      if (groundImage.complete && groundImage.naturalWidth > 0) return resolve(true);
-      groundImage.addEventListener("load", () => resolve(true), { once: true });
-      groundImage.addEventListener("error", () => resolve(false), { once: true });
-    });
-  }
-
-  let maplibregl;
-  try {
-    maplibregl = await maplibrePromise;
-  } catch {
-    return;
-  }
-  if (root.dataset.earlyMap === "adopted" || root.dataset.earlyMap === "off") return;
-  if (window.__pubmaxEarlyMap) return;
-
-  if (wantPictureStage && (await pictureReady)) {
+  Promise.all([maplibrePromise, stylePromise]).then(([maplibregl, fetchedStyle]) => {
     if (root.dataset.earlyMap === "adopted" || root.dataset.earlyMap === "off") return;
     if (window.__pubmaxEarlyMap) return;
-    buildBootMap(maplibregl, null, true);
-    return;
-  }
-  const fetchedStyle = await stylePromise;
-  if (root.dataset.earlyMap === "adopted" || root.dataset.earlyMap === "off") return;
-  if (window.__pubmaxEarlyMap) return;
-  buildBootMap(maplibregl, fetchedStyle, false);
 
-  function buildBootMap(maplibregl, fetchedStyle, pictureStage) {
     const isMobile = window.matchMedia("(max-width: 640px), (pointer: coarse)").matches;
     const isPhoneLayout = window.matchMedia("(max-width: 640px)").matches;
     try {
@@ -381,7 +298,7 @@ async function startEarlyMap() {
         style = {
           ...style,
           layers: style.layers.map((layer) => {
-            if (!shieldLayerSet.has(layer.id) || !layer.filter) return layer;
+            if (!NUMERIC_SHIELD_LAYERS.has(layer.id) || !layer.filter) return layer;
             return { ...layer, filter: guardRefLengthGet(layer.filter) };
           }),
         };
@@ -389,33 +306,29 @@ async function startEarlyMap() {
       return style;
     };
 
-    const initialStyle = pictureStage
-      ? pictureStyleSpec(maplibregl, camera, groundRect, groundImage.src)
-      : fetchedStyle || styleUrl;
-
     let map;
     try {
       map = new maplibregl.Map({
         container,
-        style: initialStyle,
+        style: fetchedStyle || styleUrl,
         transformStyle,
-        center: camera.center,
-        zoom: camera.zoom,
-        pitch: camera.pitch,
-        bearing: Number.isFinite(camera.bearing) ? camera.bearing : 0,
+        center: OPEN_CENTER,
+        zoom: OPEN_ZOOM,
+        pitch: OPEN_PITCH,
+        bearing: OPEN_BEARING,
         maxBounds: UK_MAX_BOUNDS,
         fadeDuration: 0,
-        pixelRatio: Math.min(window.devicePixelRatio || 1, maxPixelRatio),
-        attributionControl: { compact: true, customAttribution: osmAttribution },
+        pixelRatio: Math.min(window.devicePixelRatio || 1, 2),
+        attributionControl: { compact: true, customAttribution: OSM_ATTRIBUTION },
       });
     } catch {
       container.remove();
       return;
     }
 
-    if (isPhoneLayout && phonePadding) {
+    if (isPhoneLayout) {
       try {
-        map.setPadding(phonePadding);
+        map.setPadding(PHONE_PADDING);
       } catch {
         // Ignore padding error if viewport collapsed.
       }
@@ -423,58 +336,11 @@ async function startEarlyMap() {
 
     let disposed = false;
     let adopted = false;
-    let keepReveal = false;
     let openingStreetsInstalled = false;
     let openingStreetsDrawn = false;
     let revealScheduled = false;
-    let styleSwapQueued = false;
     let fallbackTimer = null;
     let styleLoadedAt = 0;
-    let markers = [];
-    let pricesShown = false;
-
-    // Adoption detaches this script from a map it no longer owns - unless the
-    // boot's pubs source is already on it: then the reveal machinery stays
-    // armed, so the early map finishes revealing on the adopted canvas.
-    function revealStopped() {
-      return disposed || (adopted && !keepReveal);
-    }
-
-    function removeEarlyMarkers() {
-      for (const marker of markers) {
-        try { marker.remove(); } catch {}
-      }
-      markers.length = 0;
-    }
-
-    function markerPricedPoints() {
-      const points = [];
-      for (const marker of markers) {
-        const pin = marker.getElement();
-        const box = pin.getBoundingClientRect();
-        if (box.width === 0 || box.height === 0) continue;
-        const x = Math.round(box.left + box.width / 2);
-        const y = Math.round(box.top + box.height / 2);
-        const top = document.elementFromPoint(x, y);
-        if (!top || (top !== pin && !pin.contains(top))) continue;
-        const at = marker.getLngLat();
-        points.push({ kind: "pin", id: pin.dataset.venueId, x, y, lng: at.lng, lat: at.lat });
-      }
-      return points;
-    }
-
-    function earlyPricedPoints() {
-      return markers.length > 0 ? markerPricedPoints() : queryEarlyPricedPoints(map);
-    }
-
-    function installTapProbe() {
-      window.__pubmaxPaintedMapTapPoints = {
-        all: earlyPricedPoints,
-        priced: earlyPricedPoints,
-        pin: markerPricedPoints,
-        cluster: () => queryEarlyPricedPoints(map),
-      };
-    }
 
     const handle = {
       map,
@@ -485,32 +351,28 @@ async function startEarlyMap() {
       revealed: false,
       basemapPainted: false,
       takenSprite: null,
-      fetchedStyle: pictureStage ? null : fetchedStyle,
       openingStreetsClear: null,
       pendingTapVenueId: null,
       paintedAt: null,
-      detachForAdoption(keepRevealFlag) {
+      detachForAdoption() {
         adopted = true;
-        keepReveal = Boolean(keepRevealFlag);
-        if (!keepReveal) {
-          if (fallbackTimer !== null) {
-            clearTimeout(fallbackTimer);
-            fallbackTimer = null;
-          }
-          map.off("sourcedata", onSourceData);
-          map.off("render", onRenderCheck);
+        if (fallbackTimer !== null) {
+          clearTimeout(fallbackTimer);
+          fallbackTimer = null;
         }
+        map.off("sourcedata", onSourceData);
+        map.off("render", onRenderCheck);
+        map.off("click", "clusters", onClusterClick);
         handle.takenSprite = takenSprite;
       },
       dispose() {
         if (disposed) return;
         disposed = true;
-        handle.detachForAdoption(false);
+        handle.detachForAdoption();
         if (handle.openingStreetsClear) {
           handle.openingStreetsClear();
           handle.openingStreetsClear = null;
         }
-        removeEarlyMarkers();
         try {
           map.remove();
         } catch {
@@ -521,72 +383,14 @@ async function startEarlyMap() {
     };
     window.__pubmaxEarlyMap = handle;
 
-    function showEarlyPrices() {
-      if (revealStopped() || pricesShown || !pictureStage) return;
-      pricesShown = true;
-      root.dataset.earlyMap = "shown";
-      if (root.dataset.mapPreview === "on") {
-        root.dataset.mapPreview = "done";
-        markAndDispatch("pubmax:opening-preview-done");
-      }
-      const buttons = document.querySelectorAll(".mapEarly .mapEarlyButton[data-lng]");
-      for (const button of buttons) {
-        const lng = Number(button.dataset.lng);
-        const lat = Number(button.dataset.lat);
-        if (!Number.isFinite(lng) || !Number.isFinite(lat)) continue;
-        const pin = button.cloneNode(true);
-        // The plane's 3D offsets no longer apply; the marker anchors itself.
-        pin.removeAttribute("style");
-        pin.classList.add("mapEarlyOnMap");
-        const timed = pin.querySelector("[elementtiming]");
-        if (timed) timed.removeAttribute("elementtiming");
-        try {
-          markers.push(new maplibregl.Marker({ element: pin }).setLngLat([lng, lat]).addTo(map));
-        } catch {
-          // Skip a marker that failed to mount; the map itself stays up.
-        }
-      }
-      installTapProbe();
-      window.addEventListener("pubmax:pin-reveal", removeEarlyMarkers, { once: true });
-    }
-
-    // The picture as a style: one image source, one raster layer, no glyphs.
-    function pictureStyleSpec(maplibregl, cameraPose, groundRect2, pictureUrl) {
-      const origin = maplibregl.MercatorCoordinate.fromLngLat(cameraPose.center);
-      const world = 512 * Math.pow(2, cameraPose.zoom);
-      const corner = (x, y) =>
-        new maplibregl.MercatorCoordinate(origin.x + x / world, origin.y + y / world)
-          .toLngLat()
-          .toArray();
-      const { x, y, width, height } = groundRect2;
-      return {
-        version: 8,
-        sources: {
-          [OPENING_STREETS_ID]: {
-            type: "image",
-            url: pictureUrl,
-            coordinates: [
-              corner(x, y),
-              corner(x + width, y),
-              corner(x + width, y + height),
-              corner(x, y + height),
-            ],
-          },
-        },
-        layers: [
-          { id: OPENING_STREETS_ID, type: "raster", source: OPENING_STREETS_ID, paint: { "raster-fade-duration": 0 } },
-        ],
-      };
-    }
-
     function installOpeningStreets() {
-      if (revealStopped() || openingStreetsInstalled || !handle.styleLoaded) return;
+      if (adopted || disposed || openingStreetsInstalled || !handle.styleLoaded) return;
       if (!groundImage || !groundRect || !groundImage.complete || !groundImage.naturalWidth) return;
-      if ((root.dataset.mapPreview !== "on" && root.dataset.earlyMap !== "shown") || root.dataset.theme !== theme) return;
+      if (root.dataset.mapPreview !== "on" || root.dataset.theme !== theme) return;
       openingStreetsInstalled = true;
 
-      const origin = maplibregl.MercatorCoordinate.fromLngLat(camera.center);
-      const world = 512 * Math.pow(2, camera.zoom);
+      const origin = maplibregl.MercatorCoordinate.fromLngLat(OPEN_CENTER);
+      const world = 512 * Math.pow(2, OPEN_ZOOM);
       const corner = (x, y) =>
         new maplibregl.MercatorCoordinate(origin.x + x / world, origin.y + y / world)
           .toLngLat()
@@ -612,7 +416,7 @@ async function startEarlyMap() {
         }
       };
       const onStreetsZoom = () => {
-        if (Math.abs(map.getZoom() - camera.zoom) > 1.01) removeStreets();
+        if (Math.abs(map.getZoom() - OPEN_ZOOM) > 1.01) removeStreets();
       };
       const clear = () => {
         delete container.dataset.openingStreets;
@@ -658,42 +462,190 @@ async function startEarlyMap() {
     }
 
     function addClusterLayers(geojson) {
-      if (revealStopped() || !handle.styleLoaded) return;
+      if (adopted || disposed || !handle.styleLoaded) return;
       if (map.getSource("pubs")) return;
-      if (!clusterSpec || !Array.isArray(clusterSpec.layers) || clusterSpec.layers.length === 0) return;
-      try {
-        map.addSource("pubs", {
-          type: "geojson",
-          data: geojson,
-          cluster: clusterSpec.cluster,
-          generateId: clusterSpec.generateId,
-          clusterMaxZoom: clusterSpec.clusterMaxZoom,
-          clusterRadius: clusterSpec.clusterRadius,
-          clusterProperties: clusterSpec.clusterProperties,
-        });
-      } catch {
+      const tokens = readEarlyTokens(dark);
+      const discRadius = (outer) => outer - CLUSTER_CASING_PX - CLUSTER_RING_PX;
+      const radiusExpr = (casing) => [
+        "step",
+        ["zoom"],
+        casing ? CLUSTER_MAX_RADIUS_PX : discRadius(CLUSTER_MAX_RADIUS_PX),
+        CLUSTER_DISC_SMALL_FROM_ZOOM,
+        casing ? CLUSTER_MIN_RADIUS_PX : discRadius(CLUSTER_MIN_RADIUS_PX),
+      ];
+      const minPriceExpr = ["coalesce", ["get", "minPrice"], CLUSTER_PRICE_NONE];
+      const hasFigure = ["<", minPriceExpr, CLUSTER_PRICE_NONE];
+      const figureBand = [
+        "%",
+        ["coalesce", ["get", "minPriceKey"], CLUSTER_PRICE_KEY_NONE],
+        10,
+      ];
+      const textInk = dark ? tokens.ink : tokens.inkDeep;
+      const figureExpr = [
+        "case",
+        hasFigure,
+        [
+          "concat",
+          "£",
+          [
+            "number-format",
+            ["/", ["round", ["*", minPriceExpr, 100]], 100],
+            { locale: "en-GB", "min-fraction-digits": 2, "max-fraction-digits": 2 },
+          ],
+        ],
+        ["to-string", ["get", "point_count_abbreviated"]],
+      ];
+
+      map.addSource("pubs", {
+        type: "geojson",
+        data: geojson,
+        generateId: true,
+        cluster: true,
+        clusterMaxZoom: CLUSTER_MAX_ZOOM,
+        clusterRadius: CLUSTER_RADIUS_PX,
+        clusterProperties: {
+          minFairPence: ["min", ["coalesce", ["get", "fairPence"], 2147483647]],
+          b0: ["+", ["case", ["==", ["get", "bucket"], 0], 1, 0]],
+          b1: ["+", ["case", ["==", ["get", "bucket"], 1], 1, 0]],
+          b2: ["+", ["case", ["==", ["get", "bucket"], 2], 1, 0]],
+          b3: ["+", ["case", ["==", ["get", "bucket"], 3], 1, 0]],
+          s0: ["+", ["case", ["==", ["get", "spoonsBucket"], 0], 1, 0]],
+          s1: ["+", ["case", ["==", ["get", "spoonsBucket"], 1], 1, 0]],
+          s2: ["+", ["case", ["==", ["get", "spoonsBucket"], 2], 1, 0]],
+          s3: ["+", ["case", ["==", ["get", "spoonsBucket"], 3], 1, 0]],
+          minPrice: ["min", ["coalesce", ["get", "clusterPrice"], CLUSTER_PRICE_NONE]],
+          minPriceKey: [
+            "min",
+            [
+              "case",
+              ["has", "clusterPrice"],
+              [
+                "+",
+                ["*", ["round", ["*", ["get", "clusterPrice"], 100]], 10],
+                ["min", ["coalesce", ["get", "bucket"], 3], 3],
+              ],
+              CLUSTER_PRICE_KEY_NONE,
+            ],
+          ],
+        },
+      });
+
+      map.addLayer({
+        id: "clusters-casing",
+        type: "circle",
+        source: "pubs",
+        filter: ["has", "point_count"],
+        paint: {
+          "circle-color": textInk,
+          "circle-radius": radiusExpr(true),
+          "circle-opacity": 1,
+          "circle-opacity-transition": { duration: 0, delay: 0 },
+        },
+      });
+      map.addLayer({
+        id: "clusters",
+        type: "circle",
+        source: "pubs",
+        filter: ["has", "point_count"],
+        paint: {
+          "circle-color": tokens.panelRaised,
+          "circle-stroke-color": tokens.line,
+          "circle-stroke-width": CLUSTER_RING_PX,
+          "circle-stroke-opacity": 1,
+          "circle-radius": radiusExpr(false),
+          "circle-opacity": 1,
+          "circle-opacity-transition": { duration: 0, delay: 0 },
+          "circle-stroke-opacity-transition": { duration: 0, delay: 0 },
+        },
+      });
+      map.addLayer({
+        id: "cluster-count-badge",
+        type: "symbol",
+        source: "pubs",
+        filter: ["all", ["has", "point_count"], hasFigure],
+        layout: {
+          "text-field": ["concat", ["to-string", ["get", "point_count_abbreviated"]], " pubs"],
+          "text-font": ["Noto Sans Bold"],
+          "text-size": 10.5,
+          "text-anchor": "top",
+          "text-offset": [
+            "step",
+            ["zoom"],
+            ["literal", [0, 2.571]],
+            CLUSTER_DISC_SMALL_FROM_ZOOM,
+            ["literal", [0, 2.095]],
+          ],
+          "text-allow-overlap": false,
+          "text-padding": 0,
+          "text-ignore-placement": false,
+        },
+        paint: {
+          "text-color": textInk,
+          "text-halo-color": tokens.panelRaised,
+          "text-halo-width": 2,
+          "text-opacity": 1,
+          "text-opacity-transition": { duration: 0, delay: 0 },
+        },
+      });
+      map.addLayer({
+        id: "cluster-count",
+        type: "symbol",
+        source: "pubs",
+        filter: ["has", "point_count"],
+        layout: {
+          "text-field": [
+            "case",
+            hasFigure,
+            [
+              "format",
+              "from",
+              { "font-scale": 0.72, "text-color": textInk },
+              "\n",
+              {},
+              figureExpr,
+              { "text-color": ["match", figureBand, 0, tokens.bandInk[0], 1, tokens.bandInk[1], 2, tokens.bandInk[2], textInk] },
+            ],
+            ["format", ["to-string", ["get", "point_count_abbreviated"]], { "text-color": textInk }],
+          ],
+          "text-font": ["Noto Sans Bold"],
+          "text-size": ["step", ["zoom"], 12.5, CLUSTER_DISC_SMALL_FROM_ZOOM, 10.5],
+          "text-letter-spacing": 0.01,
+          "text-allow-overlap": true,
+          "text-ignore-placement": false,
+          "text-padding": 4,
+          "symbol-sort-key": minPriceExpr,
+        },
+        paint: {
+          "text-color": textInk,
+          "text-halo-color": tokens.panelRaised,
+          "text-halo-width": 1,
+          "text-opacity": 1,
+          "text-opacity-transition": { duration: 0, delay: 0 },
+        },
+      });
+
+      window.__pubmaxPaintedMapTapPoints = {
+        all: () => queryEarlyPricedPoints(map),
+        priced: () => queryEarlyPricedPoints(map),
+        pin: () => [],
+        cluster: () => queryEarlyPricedPoints(map),
+      };
+      map.on("click", "clusters", onClusterClick);
+    }
+
+    function onClusterClick(ev) {
+      const feature = ev.features && ev.features[0];
+      if (!feature) return;
+      const clusterId = feature.properties && feature.properties.cluster_id;
+      const coords = feature.geometry && feature.geometry.coordinates;
+      const source = map.getSource("pubs");
+      if (clusterId == null || !coords || !source || typeof source.getClusterExpansionZoom !== "function") {
         return;
       }
-      const tokens = readEarlyTokens(dark);
-      const colors = {
-        textInk: dark ? tokens.ink : tokens.inkDeep,
-        panelRaised: tokens.panelRaised,
-        halo: withAlphaEarly(tokens.panelRaised, 0.75),
-        line: tokens.line,
-        bandInk0: tokens.bandInk[0],
-        bandInk1: tokens.bandInk[1],
-        bandInk2: tokens.bandInk[2],
-      };
-      for (const template of clusterSpec.layers) {
-        const layer = substituteColors(JSON.parse(JSON.stringify(template)), colors);
-        if (layer.layout) layer.layout["text-font"] = [clusterFont];
-        try {
-          map.addLayer(layer);
-        } catch {
-          // Skip a layer that failed to mount; the source still feeds the rest.
-        }
-      }
-      installTapProbe();
+      source.getClusterExpansionZoom(clusterId).then((zoom) => {
+        if (disposed || adopted) return;
+        map.easeTo({ center: coords, zoom: Math.min(zoom + 0.5, 16), duration: 420 });
+      }).catch(() => {});
     }
 
     function groundIsReady() {
@@ -708,19 +660,19 @@ async function startEarlyMap() {
       const features = map.queryRenderedFeatures(undefined, { layers: ["cluster-count"] });
       for (let i = 0; i < features.length; i += 1) {
         const minPrice = Number(features[i].properties && features[i].properties.minPrice);
-        if (Number.isFinite(minPrice) && minPrice > 0 && minPrice < 9999) return true;
+        if (Number.isFinite(minPrice) && minPrice > 0 && minPrice < CLUSTER_PRICE_NONE) return true;
       }
       return false;
     }
 
     function maybeReveal() {
-      if (revealStopped() || handle.revealed || revealScheduled) return;
+      if (adopted || disposed || handle.revealed || revealScheduled) return;
       if (!handle.styleLoaded || !groundIsReady()) return;
       if (!hasRenderedPricedCluster()) return;
       revealScheduled = true;
 
       requestAnimationFrame(() => {
-        if (revealStopped() || handle.revealed) return;
+        if (adopted || disposed || handle.revealed) return;
         if (!hasRenderedPricedCluster()) {
           revealScheduled = false;
           return;
@@ -731,8 +683,7 @@ async function startEarlyMap() {
           fallbackTimer = null;
         }
         markAndDispatch("pubmax:pubs-source-loaded");
-        // "adopted" is PubMapCanvas's state; the events carry the reveal.
-        if (!adopted) root.dataset.earlyMap = "ready";
+        root.dataset.earlyMap = "ready";
         window.dispatchEvent(new Event("pubmax:early-map-ready"));
         if (root.dataset.mapPreview === "on") {
           root.dataset.mapPreview = "done";
@@ -745,7 +696,7 @@ async function startEarlyMap() {
         requestAnimationFrame(() => {
           if (disposed) return;
           if (!visibleCanvasPresent()) return;
-          const priced = earlyPricedPoints();
+          const priced = queryEarlyPricedPoints(map);
           if (priced.length === 0) return;
           handle.paintedAt = performance.now();
           markAndDispatch("pubmax:priced-pin-painted");
@@ -754,7 +705,7 @@ async function startEarlyMap() {
     }
 
     function onSourceData(ev) {
-      if (revealStopped()) return;
+      if (adopted || disposed) return;
       if (isPrimaryBasemapSource(ev.sourceId) && ev.isSourceLoaded) {
         if (!handle.basemapPainted) {
           handle.basemapPainted = true;
@@ -773,79 +724,45 @@ async function startEarlyMap() {
         maybeReveal();
         return;
       }
-      if (ev.sourceId === OPENING_STREETS_ID && ev.sourceDataType === "idle" && pictureStage) {
-        map.once("render", onPictureDrawn);
-        return;
-      }
       if (ev.sourceId === "pubs" && ev.isSourceLoaded) {
         maybeReveal();
       }
     }
 
     function onRenderCheck() {
-      if (revealStopped() || handle.revealed) return;
+      if (adopted || disposed || handle.revealed) return;
       maybeReveal();
     }
 
-    function onPictureDrawn() {
-      if (revealStopped()) return;
-      if (map.getLayer(OPENING_STREETS_ID) && map.isSourceLoaded(OPENING_STREETS_ID)) {
-        openingStreetsDrawn = true;
-      }
-      showEarlyPrices();
-      swapToBasemap();
-    }
+    map.on("sourcedata", onSourceData);
+    map.on("render", onRenderCheck);
 
-    // Stage 2: swap the picture for the prefetched basemap style. The picture
-    // stays the visible ground through the swap, so this waits for its draw.
-    function swapToBasemap() {
-      if (revealStopped() || handle.styleLoaded || styleSwapQueued) return;
-      styleSwapQueued = true;
-      void stylePromise.then((fetched) => {
-        handle.fetchedStyle = fetched;
-        if (revealStopped() || handle.styleLoaded) return;
-        try {
-          map.setStyle(fetched || styleUrl, { diff: false, transformStyle });
-          map.once("style.load", () => onBasemapStyleLoaded(fetched));
-        } catch {
-          // Leave the picture map standing; the app owns style failure UI.
-        }
-      });
-    }
-
-    function onBasemapStyleLoaded(fetched) {
-      if (revealStopped()) return;
+    map.once("style.load", () => {
+      if (adopted || disposed) return;
       handle.styleLoaded = true;
       handle.takenSprite = takenSprite;
-      handle.fetchedStyle = fetched;
       styleLoadedAt = performance.now();
-      installOpeningStreets();
+      if (wantOpeningGround && groundImage) {
+        if (groundImage.complete && groundImage.naturalWidth > 0) {
+          installOpeningStreets();
+        } else {
+          groundImage.addEventListener("load", installOpeningStreets, { once: true });
+        }
+      }
       fallbackTimer = setTimeout(maybeReveal, 2000);
       void corePromise
         .then((payload) => {
-          if (revealStopped()) return;
+          if (adopted || disposed) return;
           addClusterLayers(toCoreGeoJson(payload, cheapMax, avgMax));
           maybeReveal();
         })
         .catch(() => {
           // React's slim loader will retry and populate pubs after hydration.
         });
-    }
-
-    map.on("sourcedata", onSourceData);
-    map.on("render", onRenderCheck);
-
-    if (pictureStage) {
-      // One render after the style load is the backstop for a cached image;
-      // the sourcedata idle branch above covers an image that arrives later.
-      map.once("style.load", () => {
-        if (revealStopped()) return;
-        map.once("render", onPictureDrawn);
-      });
-    } else {
-      map.once("style.load", () => onBasemapStyleLoaded(fetchedStyle));
-    }
-  }
+    });
+  }).catch(() => {
+    // Fall back silently to normal PubMapCanvas mount.
+  });
 }
 
 startEarlyMap();

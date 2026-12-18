@@ -25,48 +25,6 @@ html[data-early-map="ready"] .mapLoading {
   display: none;
 }
 
-/* Stage 1 (public/map-early-boot.js): the live map is built on the committed
-   street picture with the three opening prices as tappable markers, before the
-   basemap style has even loaded. The map owns the map slot; the opening
-   preview's own picture stands down (the boot flips data-map-preview to
-   "done"), and the DOM price buttons hide - their clones are markers now. The
-   note stays, and the popovers the markers open live outside the plane. */
-html[data-early-map="shown"] #pubmax-early-map-host {
-  z-index: 19;
-}
-
-html[data-early-map="shown"] .mapSkeleton,
-html[data-early-map="shown"] .mapOpeningPreview {
-  display: none;
-}
-
-html[data-early-map="shown"] .mapEarly {
-  display: block;
-}
-
-html[data-early-map="shown"] .mapEarlyCamera {
-  display: none;
-}
-
-/* Post-hydration, pre-adoption: the app's canvas wrap is still empty, so it
-   must not sit over the live map eating marker taps; its retry lane stays
-   clickable. */
-html[data-early-map="shown"] .mapCanvasWrap {
-  pointer-events: none;
-}
-
-html[data-early-map="shown"] .mapSoftRetry {
-  pointer-events: auto;
-}
-
-/* The React loading frame never covers a map that is already live with priced
-   markers (stage 1) or an adopted canvas (the reveal lifts the hold that
-   renders it; this keeps the window between adoption and reveal honest). */
-html[data-early-map="shown"] .mapLoading,
-html[data-early-map="adopted"]:has(.maplibregl-canvas) .mapLoading {
-  display: none;
-}
-
 html[data-early-map="adopted"] #pubmax-early-map-host,
 html[data-early-map="off"] #pubmax-early-map-host {
   display: none;

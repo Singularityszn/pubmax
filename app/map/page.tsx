@@ -6,13 +6,7 @@ import PintIndexMapArrival from "@/components/pintindex/PintIndexMapArrival";
 import PubMaxingShell from "@/components/PubMaxingShell";
 import FairPintPrelude from "@/components/map/fairpint/FairPintPrelude";
 import { getCity } from "@/lib/cities";
-import { NUMERIC_SHIELD_FILTER_LAYERS } from "@/lib/mapBasemapTaste";
-import { CLUSTER_BOOT_SPEC } from "@/lib/mapClusterSource";
-import { MAP_LABEL_FONT, MAP_STYLES } from "@/lib/mapBasemapStyles";
-import { MAP_OPENING_PREVIEW_CAMERA } from "@/lib/mapOpeningPreview";
-import { PHONE_OPENING_PADDING } from "@/lib/phoneOpeningFrame";
-import { OSM_ATTRIBUTION } from "@/components/map/canvas/tokens";
-import { MAX_MAP_PIXEL_RATIO } from "@/components/map/canvas/webgl";
+import { MAP_STYLES } from "@/lib/mapBasemapStyles";
 import {
   MAPLIBRE_ESM_URL,
   MAPLIBRE_SHARED_URL,
@@ -100,13 +94,6 @@ export default async function MapPage() {
         data-ground-light={openingLayers.ground?.light}
         data-ground-dark={openingLayers.ground?.dark}
         data-ground-rect={openingLayers.ground ? JSON.stringify(openingLayers.ground.rect) : undefined}
-        data-cluster-spec={JSON.stringify(CLUSTER_BOOT_SPEC)}
-        data-cluster-font={MAP_LABEL_FONT}
-        data-camera={JSON.stringify(MAP_OPENING_PREVIEW_CAMERA)}
-        data-phone-padding={JSON.stringify(PHONE_OPENING_PADDING)}
-        data-osm-attribution={OSM_ATTRIBUTION}
-        data-shield-layers={JSON.stringify(NUMERIC_SHIELD_FILTER_LAYERS)}
-        data-max-pixel-ratio={String(MAX_MAP_PIXEL_RATIO)}
       />
       <script type="module" async src={earlyBootUrl} fetchPriority="high" />
       {/* This page-only warm starts after hydration, so it cannot block the

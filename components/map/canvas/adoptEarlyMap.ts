@@ -13,12 +13,10 @@ interface EarlyMapHandle {
   revealed: boolean;
   basemapPainted: boolean;
   takenSprite: string | null;
-  /** The basemap style the boot prefetched, for the style-less adoption swap. */
-  fetchedStyle: unknown;
   openingStreetsClear: (() => void) | null;
   pendingTapVenueId: string | null;
   paintedAt: number | null;
-  detachForAdoption: (keepReveal: boolean) => void;
+  detachForAdoption: () => void;
   dispose: () => void;
 }
 
@@ -64,24 +62,14 @@ export interface AdoptedEarlyMap {
   pendingTapVenueId: string | null;
 }
 
-/** The canvas's own map options, handed to the adopted map so a style-less
- *  boot map gets the same style, sprite hold and bounds a fresh map gets. */
-export interface AdoptEarlyMapOptions {
-  style: string | maplibregl.StyleSpecification;
-  transformStyle?: maplibregl.TransformStyleFunction;
-  maxBounds?: maplibregl.LngLatBoundsLike;
-}
-
 export function tryAdoptEarlyMap(
   targetContainer: HTMLDivElement,
   {
     eligible,
     theme,
-    options,
   }: {
     eligible: boolean;
     theme: "light" | "dark";
-    options?: AdoptEarlyMapOptions;
   },
 ): AdoptedEarlyMap | null {
   if (typeof window === "undefined") return null;
@@ -101,12 +89,7 @@ export function tryAdoptEarlyMap(
   }
 
   try {
-    // A pubs source already on the map means the boot painted (or is a frame
-    // from painting) its clusters: the reveal machinery stays armed through
-    // the handoff, so the early map finishes its own reveal on the adopted
-    // canvas instead of being severed mid-flight.
-    const hasPubs = Boolean(early.map.getSource("pubs"));
-    early.detachForAdoption(hasPubs);
+    early.detachForAdoption();
     const mapContainer = early.map.getContainer();
     mapContainer.style.position = "absolute";
     mapContainer.style.inset = "0";
@@ -116,32 +99,12 @@ export function tryAdoptEarlyMap(
     document.documentElement.dataset.earlyMap = "adopted";
     early.host.style.display = "none";
     early.map.resize();
+    const hasPubs = Boolean(early.map.getSource("pubs"));
     if (hasPubs) {
       earlyPubsMaps.add(early.map);
     }
     if (early.revealed || hasPubs) {
       markEarlyMapReady();
-    }
-    if (!early.styleLoaded) {
-      // The boot built its map on the opening picture and the basemap swap
-      // never landed: give it the real style exactly as a fresh map gets it.
-      // The boot's prefetched style object is used when it has one, so the
-      // swap never refetches.
-      const style = (early.fetchedStyle ?? options?.style) as
-        | string
-        | maplibregl.StyleSpecification
-        | undefined;
-      if (style) {
-        early.map.setStyle(style, {
-          diff: false,
-          ...(options?.transformStyle ? { transformStyle: options.transformStyle } : {}),
-        });
-      }
-    }
-    if (options?.maxBounds) {
-      // The boot's bounds were a UK-wide pre-adoption net; adoption takes
-      // the city bounds a fresh map gets.
-      early.map.setMaxBounds(options.maxBounds);
     }
     return {
       map: early.map,

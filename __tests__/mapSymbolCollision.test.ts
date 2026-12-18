@@ -8,6 +8,14 @@ import {
   buildPois,
   buildPubs,
   buildUkBase,
+  CLUSTER_CASING_PX,
+  CLUSTER_COLLISION_PADDING,
+  CLUSTER_LABEL_HALF_HEIGHT_EM,
+  clusterCaptionTopPx,
+  CLUSTER_DISC_SMALL_FROM_ZOOM,
+  CLUSTER_MAX_RADIUS_PX,
+  CLUSTER_MIN_RADIUS_PX,
+  CLUSTER_RING_PX,
   LANDMARK_ICON_SIZE_PX,
   LANDMARK_INSPECTOR_ICON_SIZE_PX,
   LANDMARK_ICON_PRIORITY_ZOOM,
@@ -26,24 +34,12 @@ import {
   ukBaseUnnamedFilter,
   type SceneCtx,
 } from "@/components/map/canvas/buildScene";
+import { CLUSTER_MAX_ZOOM, CLUSTER_PRICE_NONE, CLUSTER_RADIUS_PX } from "@/lib/mapClusterSource";
 import {
-  CLUSTER_CASING_PX,
-  CLUSTER_COLLISION_PADDING,
   CLUSTER_COUNT_BADGE_FILTER,
   CLUSTER_COUNT_CAPTION_EXPR,
-  CLUSTER_DISC_SMALL_FROM_ZOOM,
   CLUSTER_FIGURE_EXPR,
-  CLUSTER_LABEL_HALF_HEIGHT_EM,
-  CLUSTER_MAX_RADIUS_PX,
-  CLUSTER_MAX_ZOOM,
-  CLUSTER_MIN_RADIUS_PX,
   CLUSTER_PRICE_KEY_PROPERTY,
-  CLUSTER_PRICE_NONE,
-  CLUSTER_RADIUS_PX,
-  CLUSTER_RING_PX,
-  clusterCaptionTopPx,
-} from "@/lib/mapClusterSource";
-import {
   clusterEntranceProgress,
   pricePillFilter,
   PRICE_PILL_MIN_ZOOM,
@@ -89,7 +85,6 @@ function buildScenePieces(selectedId = "", tokenOverrides: Partial<Record<keyof 
     getSource: (id: string) => sources.get(id),
     addSource: (id: string, spec: Record<string, unknown>) => sources.set(id, spec),
     getLayer: (id: string) => layers.get(id),
-    moveLayer: () => {},
     setPaintProperty: () => {},
     setLayoutProperty: () => {},
   } as unknown as maplibregl.Map;
