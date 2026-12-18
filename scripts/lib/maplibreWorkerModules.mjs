@@ -5,7 +5,9 @@ import { dirname, join } from "node:path";
 import { MAPLIBRE_VERSION } from "../../lib/maplibreVendor.mjs";
 
 const require = createRequire(import.meta.url);
-const WORKER_MODULES = ["maplibre-gl-worker.mjs", "maplibre-gl-shared.mjs"];
+// The engine rides beside its worker so the map document can start it before
+// the app's own JavaScript (lib/maplibreEngine.ts).
+const WORKER_MODULES = ["maplibre-gl.mjs", "maplibre-gl-worker.mjs", "maplibre-gl-shared.mjs"];
 
 /**
  * Write the installed worker modules to <vendorDir>/<version> and remove other
