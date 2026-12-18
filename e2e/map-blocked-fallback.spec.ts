@@ -1,4 +1,4 @@
-import { expect, test as base, type Locator, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { mkdir } from "node:fs/promises";
 
 import { COMMUNITY_SHEET_FIXTURE_VENUE_ID } from "./helpers/communitySheetFixture";
@@ -31,63 +31,14 @@ async function quietFirstRun(page: Page): Promise<void> {
   });
 }
 
-/**
- * The URL of the chunk that carries MapLibre, learned once per worker.
- *
- * Turbopack names chunks by content hash, so the map's chunk cannot be matched
- * by name. Learning it is one healthy visit plus a body probe, and the answer
- * is then a plain URL abort in each test: nothing else on the page is
- * intercepted, which keeps this from becoming a test of Playwright's own
- * request rewriting. The learning visit takes its OWN context and is thrown
- * away, because a page that has already loaded the chunk serves it from memory
- * on the next navigation and the abort never fires.
- */
-// public/sw.js caches /_next/static in a production build and answers from
-// outside Playwright's request interception, which would serve the very chunk
-// this spec has to see blocked. The GL projects block it for the same reason.
-base.use({ serviceWorkers: "block" });
+// Block the versioned engine and its retry, including requests made by the opening document.
+test.use({ serviceWorkers: "block" });
+const mapEngine = /\/vendor\/maplibre\/[^/]+\/maplibre-gl\.mjs(?:\?.*)?$/;
 
-const test = base.extend<object, { mapLibraryChunk: string }>({
-  mapLibraryChunk: [
-    async ({ browser }, use) => {
-      const context = await browser.newContext({ serviceWorkers: "block" });
-      const page = await context.newPage();
-      const chunks = new Set<string>();
-      page.on("response", (response) => {
-        const url = response.url();
-        if (/\/_next\/static\/chunks\/.*\.js/.test(url)) chunks.add(url);
-      });
-      await page.goto("/map");
-      await expect(page.locator(".maplibreMap")).toBeVisible({ timeout: 45_000 });
-      const probed = await Promise.all(
-        [...chunks].map(async (url) => {
-          const body = await page.request
-            .get(url)
-            .then((response) => response.text())
-            .catch(() => "");
-          return [url, body.includes("maplibregl-map") && body.includes("maplibregl-marker")] as const;
-        }),
-      );
-      const matches = probed.filter(([, carriesMapLibre]) => carriesMapLibre);
-      await context.close();
-      expect(matches, "exactly one served chunk must carry the MapLibre engine").toHaveLength(1);
-      await use(matches[0][0]);
-    },
-    { scope: "worker" },
-  ],
-});
-
-/**
- * Abort exactly that chunk, and nothing else on the page. Matching on the
- * PATHNAME keeps the abort honest across the deploy-revision query Next
- * appends, and the returned counter is asserted so a block that silently
- * stopped matching fails loudly rather than quietly testing a healthy map.
- */
-async function blockMapLibrary(page: Page, chunk: string): Promise<() => number> {
-  const { pathname } = new URL(chunk);
+async function blockMapLibrary(page: Page): Promise<() => number> {
   let aborted = 0;
   await page.route(
-    (url) => url.pathname === pathname,
+    mapEngine,
     async (route) => {
       aborted += 1;
       await route.abort("failed");
@@ -136,12 +87,11 @@ test.describe("a blocked map library keeps the pubs reachable", () => {
   ] as const) {
     test(`/map falls back to the venue view at ${label}`, async ({
       page,
-      mapLibraryChunk,
-    }, testInfo) => {
+      }, testInfo) => {
       await page.setViewportSize(viewport);
       await page.emulateMedia({ reducedMotion: "reduce" });
       await quietFirstRun(page);
-      const aborted = await blockMapLibrary(page, mapLibraryChunk);
+      const aborted = await blockMapLibrary(page);
 
       await page.goto("/map");
 
@@ -215,12 +165,11 @@ test.describe("a blocked map library keeps the pubs reachable", () => {
 
   test("a fallback row opens the pub's own sheet at 390", async ({
     page,
-    mapLibraryChunk,
   }) => {
     await page.setViewportSize(PHONE);
     await page.emulateMedia({ reducedMotion: "reduce" });
     await quietFirstRun(page);
-    await blockMapLibrary(page, mapLibraryChunk);
+    await blockMapLibrary(page);
 
     await page.goto("/map");
     await expect(fallback(page)).toBeVisible({ timeout: 45_000 });
@@ -235,12 +184,11 @@ test.describe("a blocked map library keeps the pubs reachable", () => {
 
   test("a deep-linked pub still opens its sheet with no map at all", async ({
     page,
-    mapLibraryChunk,
   }) => {
     await page.setViewportSize(PHONE);
     await page.emulateMedia({ reducedMotion: "reduce" });
     await quietFirstRun(page);
-    await blockMapLibrary(page, mapLibraryChunk);
+    await blockMapLibrary(page);
 
     await page.goto(`/map?sel=${VENUE_ID}`);
 
@@ -253,12 +201,11 @@ test.describe("a blocked map library keeps the pubs reachable", () => {
 
   test("the log intent still opens the composer with no map at all", async ({
     page,
-    mapLibraryChunk,
   }) => {
     await page.setViewportSize(PHONE);
     await page.emulateMedia({ reducedMotion: "reduce" });
     await quietFirstRun(page);
-    await blockMapLibrary(page, mapLibraryChunk);
+    await blockMapLibrary(page);
 
     await page.goto(`/map?sel=${VENUE_ID}&log=1`);
 
@@ -271,13 +218,13 @@ test.describe("a blocked map library keeps the pubs reachable", () => {
     await shot(page, "after-library-blocked-log-390");
   });
 
-  test("a silent chunk times out within thirty seconds and Retry recovers the map", async ({ page, mapLibraryChunk }) => {
+  test("a silent chunk times out within thirty seconds and Retry recovers the map", async ({ page }) => {
     await page.setViewportSize(DESKTOP);
     await quietFirstRun(page);
     let release!: () => void;
     const held = new Promise<void>((resolve) => { release = resolve; });
     let requests = 0;
-    await page.route(mapLibraryChunk, async (route) => {
+    await page.route(mapEngine, async (route) => {
       requests += 1;
       await held;
       await route.continue();
@@ -300,16 +247,14 @@ test.describe("a blocked map library keeps the pubs reachable", () => {
 
   test("Retry re-asks for the chunk rather than replaying the rejection", async ({
     page,
-    mapLibraryChunk,
   }) => {
     await page.setViewportSize(DESKTOP);
     await page.emulateMedia({ reducedMotion: "reduce" });
     await quietFirstRun(page);
 
-    const chunk = mapLibraryChunk;
     let blocking = true;
     let requests = 0;
-    await page.route(chunk, async (route) => {
+    await page.route(mapEngine, async (route) => {
       requests += 1;
       if (blocking) {
         await route.abort("failed");
@@ -368,12 +313,11 @@ test.describe("a bad venue id lands somewhere a reader can act", () => {
 
   test("an unknown ?sel= recovers with no map at all", async ({
     page,
-    mapLibraryChunk,
   }) => {
     await page.setViewportSize(PHONE);
     await page.emulateMedia({ reducedMotion: "reduce" });
     await quietFirstRun(page);
-    await blockMapLibrary(page, mapLibraryChunk);
+    await blockMapLibrary(page);
 
     await page.goto(`/map?sel=${MISSING_VENUE_ID}`);
 
