@@ -40,6 +40,7 @@
     "venue-1qmp5c7": "venue-uk-n27512718",
     "venue-1qvpjts": "venue-uk-n12437701305",
     "venue-1tmmi9v": "venue-uk-w360905405",
+    "venue-1vj21fw": "venue-uk-w481010121",
     "venue-1w4h1bz": "venue-uk-n327426281",
     "venue-1x16vuy": "venue-uk-w97392534",
     "venue-1yh0wre": "venue-uk-n36685542",
@@ -157,5 +158,8 @@
     "venue-mcr-j1edw0": "/pubs/arden-arms",
     "venue-mcr-s7kwz0": "/pubs/the-woodstock-arms",
     "venue-mcr-u2w601": "/pubs/via-manchester"
+  },
+  "cheapestpint-uk": {
+    "venue-pl5dbu": "venue-uk-w416068944"
   }
 }

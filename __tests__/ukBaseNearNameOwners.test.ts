@@ -123,6 +123,9 @@ describe("a base pub whose curated twin spells its name another way", () => {
       n289996602: "venue-64ymvx",
       n169384510: "venue-ra82d1",
       w298834141: "venue-y9ad5n",
+      w481010121: "venue-1vj21fw",
+      w416068944: "venue-pl5dbu",
+      w667230136: "venue-wtaou3",
     };
     const manifest = readJson("public/data/uk_base/manifest.json") as {
       urlPrefix?: string;
