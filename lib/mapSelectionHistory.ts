@@ -29,7 +29,7 @@ export type PubmaxSelectionHistory = {
 // Except for a named pub’s beer report, log is an independent map action.
 // Everything else (pubs, mode, plan, style, band, …) is owned passthrough
 // and is preserved on every rewrite.
-const SELECTION_PARAMS = ["sel", "accept", "src", "at", "table", "meet", "pairedPint", ...PINT_DROP_SERVING_PARAMS] as const;
+const SELECTION_PARAMS = ["sel", "accept", "src", "at", "table", "meet", "offer", "pairedPint", ...PINT_DROP_SERVING_PARAMS] as const;
 const ACCEPTANCE_PARAMS = ["accept", "src"] as const;
 
 export function isPairedPint(
@@ -156,6 +156,7 @@ export function browseSelectionUrl(
   params.delete("meet");
   if (params.get("pairedPint") !== venueId) params.delete("pairedPint");
   if (params.get("sel") !== venueId) {
+    params.delete("offer");
     clearBrandReport(params);
     for (const key of PINT_DROP_SERVING_PARAMS) params.delete(key);
   }

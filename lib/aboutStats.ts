@@ -10,12 +10,13 @@ import "server-only";
 // Split into a PURE `computeAboutStats(rows, opts)` (unit-tested against tiny
 // fixtures) and an async `loadAboutStats()` loader that wires in the real
 // datasets. The average and its pub count use lib/pricedPubCount.ts.
-// The loader takes its minimum from lib/cheapestHunt.server.ts.
+// The loader takes its minimum from the map card's recent London ranking
+// (`loadRecentCityPintsOrNull`, lib/cheapestHunt.server.ts).
 
 import { listEnabledCities } from "@/lib/cities";
 import { loadHistoricPubs } from "@/lib/historic";
 import { averagePriceGbp } from "@/lib/pintSavings";
-import { loadLondonHuntPintsOrNull } from "@/lib/cheapestHunt.server";
+import { loadRecentCityPintsOrNull } from "@/lib/cheapestHunt.server";
 import { listedPriceCohort, listedPriceCohortPrices } from "@/lib/pricedPubCount";
 import { isLivePintPriceRow } from "@/lib/priceRowEligibility.mjs";
 import { groupVenuePrices, stableVenueIdFromKey, venueGroupingKey, type Venue, type VenuePrice } from "@/lib/venues";
@@ -34,7 +35,8 @@ export type AboutStats = {
   pintPricesObserved: number;
   /**
    * Row minimum (GBP) from computeAboutStats. loadAboutStats replaces it with
-   * the London hunt minimum, or null when the hunt is unavailable or has no eligible pints.
+   * the cheapest London pint in the recent window, the map card's figure, or
+   * null when the hunt is unavailable or has no recent pints.
    */
   cheapestPint: number | null;
   /** Dearest observed pint (GBP), or null when no priced row exists. */
@@ -142,7 +144,7 @@ export function resetAboutStatsForTests(): void {
 }
 
 async function readAboutStats(): Promise<{ stats: AboutStats; huntAvailable: boolean }> {
-  const [historic, dataset, hunt] = await Promise.all([loadHistoricPubs(), getVenuePriceDataset(), loadLondonHuntPintsOrNull()]);
+  const [historic, dataset, recent] = await Promise.all([loadHistoricPubs(), getVenuePriceDataset(), loadRecentCityPintsOrNull("london")]);
 
   return {
     stats: {
@@ -150,8 +152,8 @@ async function readAboutStats(): Promise<{ stats: AboutStats; huntAvailable: boo
         historicPubsCited: historic.length,
         citiesCovered: listEnabledCities().length,
       }, dataset.venues),
-      cheapestPint: hunt?.[0]?.priceGbp ?? null,
+      cheapestPint: recent?.[0]?.priceGbp ?? null,
     },
-    huntAvailable: hunt !== null,
+    huntAvailable: recent !== null,
   };
 }

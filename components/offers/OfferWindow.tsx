@@ -1,0 +1,96 @@
+"use client";
+
+import { useSearchParams } from "next/navigation";
+import { useLiveClock } from "@/lib/useLiveClock";
+import { useListingBoundaryClock } from "@/lib/useListingBoundaryClock";
+import { publishedOffers } from "@/lib/publishedOffers";
+import { weeklyDeals, offerDate, offerDays, offerDayName, offerSlots, type OfferSlot, type PubOffer } from "@/lib/operatorOffers";
+import { Button } from "@/components/ui/button";
+import "./offers.css";
+
+// Align to the wall clock so a deal ends at the stated minute even if opened mid-minute.
+export function useOfferMinute(base: number) {
+  const endsAt = new Date(base - base % 60_000 + 60_000).toISOString();
+  return useListingBoundaryClock(base ? [{ endsAt }] : [], base);
+}
+
+async function save(slot: OfferSlot) {
+  const [{ buildCrawlIcs, icsFilename }, { downloadIcs }] = await Promise.all([
+    import("@/lib/icsExport"), import("@/lib/routePanelIcs"),
+  ]);
+  const { name, address, venueId } = slot.pub;
+  const event = {
+    id: venueId, title: name + " · " + slot.title,
+    blurb: slot.terms + "\n" + slot.source, stops: [{ name, address }],
+  };
+  downloadIcs(icsFilename(event), buildCrawlIcs(event, {
+    start: new Date(slot.startsAt), durationMinutes: (slot.endsAt - slot.startsAt) / 60_000,
+  }));
+}
+
+export function OfferWindow({ slot, now }: { slot: OfferSlot; now: number }) {
+  const live = slot.startsAt <= now && now < slot.endsAt;
+  return <>
+    <p className="pubOfferTime">
+      {live ? <strong>On now</strong> : offerDayName(slot.date, now)}
+      {" · "}{slot.start}–{slot.end}{slot.end < slot.start ? " next day" : ""}
+    </p>
+    <strong className="pubOfferTitle">{slot.title}</strong>
+    <p className="pubOfferTerms">{slot.terms}</p>
+    <div className="pubOfferActions">
+      <Button type="button" variant="secondary" onClick={() => void save(slot)}>Add to calendar</Button>
+      <a href={slot.source} target="_blank" rel="noopener noreferrer">Check offer</a>
+    </div>
+  </>;
+}
+
+export function DayDeal({ deal, now }: { deal: ReturnType<typeof weeklyDeals>[number]; now: number }) {
+  return <>
+    <p className="pubOfferTime">{offerDayName(deal.date, now)} · Check times with the pub</p>
+    <strong className="pubOfferTitle">{deal.title}</strong>
+    <p className="pubOfferTerms">{deal.terms}</p>
+    <div className="pubOfferActions">
+      <a href={deal.source} target="_blank" rel="noopener noreferrer">Check offer</a>
+    </div>
+  </>;
+}
+
+export function PubHappyHour({ venueId, enabled = true }: { venueId: string; enabled?: boolean }) {
+  if (!enabled) return null;
+  const pub = publishedOffers.find((offer) => offer.venueId === venueId);
+  return pub ? <PubSchedule key={venueId} pub={pub} /> : null;
+}
+
+function PubSchedule({ pub }: { pub: PubOffer }) {
+  const params = useSearchParams();
+  const chosen = params?.get("sel") === pub.venueId ? params.get("offer") : null;
+  const time = useLiveClock(60_000);
+  const now = useOfferMinute(time?.getTime() ?? 0);
+  if (!time) return null;
+  const dates = [offerDate(now, -1), ...offerDays(now)];
+  const slots = dates.flatMap((date) => offerSlots(pub, date, now));
+  const selected = slots.find((slot) => String(slot.startsAt) === chosen);
+  const first = selected ?? slots[0];
+  const weekly = weeklyDeals(pub, dates, now, chosen);
+  const selectedDay = weekly.filter((deal) => deal.date === chosen);
+  const showDeal = (deal: (typeof weekly)[number]) => <div key={deal.title} className="pubOfferDay">
+    <DayDeal deal={deal} now={now} />
+  </div>;
+  if (!first && !chosen && !weekly.length) return null;
+  return <section className="pubOfferBlock" aria-label="Drink deals">
+    <h3>Drink deals</h3>
+    {chosen && !selected && !selectedDay.length ? <p className="pubOfferNote">That time is no longer listed.</p> : null}
+    {selectedDay.map(showDeal)}
+    {first ? <>
+      <p className="pubOfferNote">UK time · Check holiday hours before you go.</p>
+      <OfferWindow slot={first} now={now} />
+    </> : null}
+    {slots.length > 1 ? <details>
+      <summary>More times over the next 7 days</summary>
+      {slots.filter((slot) => slot !== first).map((slot) => <div className="pubOfferBlock" key={slot.startsAt}>
+        <OfferWindow slot={slot} now={now} />
+      </div>)}
+    </details> : null}
+    {weekly.filter((deal) => deal.date !== chosen).map(showDeal)}
+  </section>;
+}
