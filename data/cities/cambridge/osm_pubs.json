@@ -10,7 +10,7 @@
     52.24,
     0.16
   ],
-  "count": 81,
+  "count": 80,
   "pubs": [
     {
       "osmId": "way/154730026",
@@ -485,20 +485,6 @@
       "brewery": null,
       "outdoorSeating": true,
       "cuisine": "burger",
-      "wikidata": null,
-      "wikipedia": null
-    },
-    {
-      "osmId": "node/13142721772",
-      "name": "The Regal - JD Wetherspoon",
-      "lat": 52.2028241,
-      "lng": 0.1235286,
-      "address": "Cambridge",
-      "website": null,
-      "openingHours": null,
-      "brewery": null,
-      "outdoorSeating": false,
-      "cuisine": null,
       "wikidata": null,
       "wikipedia": null
     },
