@@ -3,6 +3,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
+vi.mock("@/components/pubs/PubMapClickScript", () => ({ default: () => null }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/components/nav/SiteNav", () => ({ default: () => null }));
 const plan = vi.hoisted(() => ({ stops: [] as Array<{ venueId: string; venueName: string; position: number }> }));
@@ -147,7 +148,8 @@ describe("pint receipts on venue pages", () => {
     expect(metadata.title).toMatch(/Goat Tavern.*W8 5NP.*Menu & pint prices/);
     const root = document.createElement("div");
     root.innerHTML = renderToStaticMarkup(await PubPage({ params }));
-    expect(root.querySelector("[data-primary-action] a")?.getAttribute("href")).toBe(read.venue.menuUrl);
+    expect(root.querySelector("[data-primary-action] a")?.getAttribute("href")).toBe("/map?sel=venue-dmtau6");
+    expect(root.querySelector('a[data-pub-action="menu"]')?.getAttribute("href")).toBe(read.venue.menuUrl);
     const directions = root.querySelector<HTMLAnchorElement>(".pubPage__actions a");
     expect(directions?.textContent).toBe("Directions");
     expect(new URL(directions!.href).searchParams.get("destination")).toBe(
