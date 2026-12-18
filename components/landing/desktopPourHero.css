@@ -8,9 +8,27 @@
 @media (min-width: 768px) {
   .lp:has(.dpHero) > .siteNavBar,
   .lp:has(.dpHero) > header.siteNavShell,
-  .lp:has(.dpHero) > .siteNavWrap,
-  .lp:has(.dpHero) .lpMobileHeroFallback {
+  .lp:has(.dpHero) > .siteNavWrap {
     display: none;
+  }
+
+  /* The phone hero holds the page's one h1. On desktop its controls hide,
+     and its h1 stays in the accessibility tree for heading navigation. */
+  .lp:has(.dpHero) .lpMobileHeroFallback {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+    visibility: hidden;
+  }
+
+  .lp:has(.dpHero) .lpMobileHeroFallback #hero-title {
+    visibility: visible;
   }
 
   .lp:has(.dpHero),
