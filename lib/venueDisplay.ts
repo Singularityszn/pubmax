@@ -61,3 +61,33 @@ export function displayVenueAddress(address: string): string {
     .filter((part) => part.length > 0 && part.toLowerCase() !== "greater")
     .join(", ");
 }
+
+const FULL_UK_POSTCODE = /^([a-z]{1,2}\d[a-z\d]?)\s*(\d[a-z]{2})$/i;
+const LOWER_JOINING_WORDS = new Set(["on", "upon", "le", "in", "the", "of", "and", "by"]);
+
+function capitalised(word: string, first: boolean): string {
+  if (!first && LOWER_JOINING_WORDS.has(word)) return word;
+  return word.replace(/^\p{L}/u, (letter) => letter.toUpperCase());
+}
+
+/**
+ * An address as a reader writes it. Some records hold only a lower-case search
+ * string ("headingley lane, leeds, ls6 1bl"), so a wholly lower-case address
+ * gets capitalised words and an upper-case postcode. Any other address is kept
+ * as recorded.
+ */
+export function readableVenueAddress(address: string): string {
+  const shown = displayVenueAddress(address);
+  if (shown !== shown.toLowerCase()) return shown;
+  return shown
+    .split(", ")
+    .map((part) => {
+      const postcode = FULL_UK_POSTCODE.exec(part);
+      if (postcode) return `${postcode[1]} ${postcode[2]}`.toUpperCase();
+      return part
+        .split(" ")
+        .map((word, index) => word.split("-").map((piece, at) => capitalised(piece, index === 0 && at === 0)).join("-"))
+        .join(" ");
+    })
+    .join(", ");
+}

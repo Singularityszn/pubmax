@@ -15,6 +15,7 @@ import { londonDayKey } from "@/lib/londonHour";
 import { pricedLandingJsonLd, type PricedLandingJsonLd } from "@/lib/pricedLanding";
 import { readRegionalPubs, type RegionalPubs } from "@/lib/regionalPubPints.server";
 import { venueDetailAddress } from "@/lib/venueDetailIndex";
+import { readableVenueAddress } from "@/lib/venueDisplay";
 
 type CityPages = { city: CityPintLanding; drinks: CityDrinkLanding[] };
 
@@ -25,7 +26,8 @@ async function cityPricedPubs({ city, displayName, pubs }: RegionalPubs): Promis
     cityId: city,
     cityName: displayName,
     pubs: await Promise.all(pubs.map(async ({ pint, venue, pintRows }) => {
-      const branchAddress = (await venueDetailAddress(pint.id))?.trim();
+      const recorded = (await venueDetailAddress(pint.id))?.trim();
+      const branchAddress = recorded ? readableVenueAddress(recorded) : undefined;
       return {
         venueId: pint.id,
         venueName: pint.name,
