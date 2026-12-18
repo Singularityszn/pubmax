@@ -125,13 +125,17 @@ export function drawOpeningPubs(
     if (!map.isSourceLoaded("pubs")) return;
     const prices = map.queryRenderedFeatures({ layers: PRICE_LAYERS });
     if (!prices.length) return;
-    for (const { properties } of prices) {
-      if (!properties.cluster) continue;
-      void cheapestPub(map, properties).then((pub) => {
-        if (!signal.aborted && pub) clusters.set(properties.cluster_id, pub);
-      }).catch(() => { /* The source may already have gone. */ });
-    }
     map.off("render", onDraw);
+    // The app can take over on this very frame. Resolve the tap targets
+    // before publishing the handoff, while the worker still owns this source.
+    void Promise.allSettled(prices.map(async ({ properties }) => {
+      if (!properties.cluster) return;
+      const pub = await cheapestPub(map, properties);
+      if (pub) clusters.set(properties.cluster_id, pub);
+    })).then(ready);
+  }
+  function ready() {
+    if (signal.aborted) return;
     map.on("click", onClick);
     const removeProbe = installPaintedPinProbe(map);
     const cancel = watchPaintedPrice(MAP_PIN_READY_CEILING_MS, performance.now());
