@@ -97,10 +97,7 @@ owns the current estate decision.
 ### The London rows are modelled off a scrape, and say so
 
 The bundled London dataset publishes its own per-borough average in
-`estimated_average_price_text`. That figure is competitor-derived and is
-quarantined from the citable Pint Index. It stays quarantined: it feeds an
-ESTIMATE, and `standingCarriesAuthority` bars every estimate from every
-authority lane. Its provenance is written into each region row so a reader can
+`estimated_average_price_text`. That figure is an aggregate estimate. The Pint Index uses individual recorded prices. Its provenance is written into each region row so a reader can
 weigh it rather than having to trust it, and `validate-data` refuses a region row
 that will not name its provenance.
 
@@ -157,4 +154,4 @@ Two things the pin deliberately does NOT do:
 - It does not harvest. PR 2 extends the first-party lane to permitted chain
   menus UK-wide, which is what puts chain rows in the basis table.
 - It does not touch the Pint Index, which still publishes only prices with a
-  named source and a date, and still holds none.
+  named source and a date.

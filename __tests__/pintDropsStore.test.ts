@@ -219,6 +219,7 @@ describe("public confirmation reads require the pair (F13)", () => {
     expect((await memoryPintDropStore.listConfirmedDrops(now)).map((row) => row.id).sort()).toEqual(["a", "b"]);
     expect(await memoryPintDropStore.listConfirmedVenueIds(["the-crown"], now)).toEqual(new Set(["the-crown"]));
     await memoryPintDropStore.moderate(hiddenId, "hidden");
+    expect((await memoryPintDropStore.listIndexPrices()).map(drop => drop.id)).toEqual([hiddenId === "a" ? "b" : "a"]);
     expect(await memoryPintDropStore.listConfirmedDrops(now)).toEqual([]);
     expect(await memoryPintDropStore.listConfirmedVenueIds(["the-crown"], now)).toEqual(new Set());
     await memoryPintDropStore.moderate(hiddenId, "visible");
@@ -266,6 +267,8 @@ describe("public confirmation reads require the pair (F13)", () => {
     selectChain.then = (resolve, reject) => Promise.resolve({ data: rows.filter((item) => String(item.id) > cursor).slice(0, 1000), error: null }).then(resolve, reject);
     try {
       expect(await supabasePintDropStore.listConfirmedDrops(now)).toHaveLength(5001);
+      cursor = "";
+      expect(await supabasePintDropStore.listIndexPrices()).toHaveLength(5001);
     } finally {
       selectChain.gt.mockReturnValue(selectChain);
       selectChain.then = (resolve, reject) => Promise.resolve({ data: reviewRowsRef.rows, error: null }).then(resolve, reject);

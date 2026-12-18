@@ -1,16 +1,3 @@
-// AN EMPTY PINT INDEX IS NOT PROMOTED (captain decision D10, review amendment 2).
-//
-// `public/data/pint_index_snapshot.json` has carried `"status": "empty"` since
-// 2026-07-16, and the site still advertised the Index: `/pint-index` sat in the
-// sitemap at priority 0.8 and stayed indexable. The captain held both until a
-// month carries the admission floor of confirmed pints in at least one borough.
-//
-// THE ROUTE STAYS LIVE, AND SO DO THE LINKS TO IT. Holding means the sitemap row
-// and the `robots` index directive, never the route: `/pint-index` still answers
-// with its honest empty, and a reader who follows a link from a borough page
-// still gets the page. The floor itself is READ from the flywheel constant and
-// never typed onto a surface.
-
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));

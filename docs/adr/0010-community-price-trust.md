@@ -54,7 +54,7 @@ policy answers them apart.
 
 A UK base-layer pin can earn the same provisional mark through its own read
 path. Community reports do not give it a price band, a cheapest price, a pin
-label, or a place in the Pint Index. Listed prices follow the
+label. A public, dated pint counts in the Pint Index regardless of confirmation. Listed prices follow the
 [base-pub price-read contract](../rules/lib-prices-trust-and-drinks.md#base-pub-price-reads).
 
 The type `CommunityPriceMapReach` (`lib/communityPrice.ts`) names a
@@ -131,7 +131,7 @@ It supersedes attachment-only evidence from this amendment.
 
 **What an unchecked price may do alone.** It shows on the pub's sheet. It
 does not itself mark the pin, paint a band, enter a cheapest-price
-bucket or claim, enter the Pint Index, or count as a receipt.
+bucket or claim, or count as a receipt. The Pint Index includes public, dated pints at every trust level.
 The trust reading (`lib/pintTrust.ts`) calls it `unchecked`. The pin paint
 table gives it nothing. The figure on the sheet sits on the neutral plaque,
 because colour means the price band and never trust.

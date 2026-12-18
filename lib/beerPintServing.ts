@@ -1,5 +1,5 @@
 import { isComparablePintServing, isPintServingField } from "@/lib/comparablePint.mjs";
-import { isLivePintBundleRow, isLivePintPriceRow } from "@/lib/priceRowEligibility.mjs";
+import { isCurrentVenueRow, isOutOfBandPriceRow, isLivePintBundleRow, isLivePintPriceRow } from "@/lib/priceRowEligibility.mjs";
 import { isNonAlcoholicDrink } from "@/lib/nonAlcoholicDrinks";
 import { headlineDrink } from "@/lib/headlineDrink";
 import { drinkCategoriesInText } from "@/lib/drinkCategoryFromText";
@@ -58,6 +58,12 @@ function eligiblePintLabel(label: unknown): boolean {
 
 export function isBeerPintPriceRow(row: Parameters<typeof isLivePintPriceRow>[0]): boolean {
   return isLivePintPriceRow(row) && eligiblePintLabel(row.pint_name);
+}
+
+/** The Index also counts pints read from the publisher's borough map. */
+export function isSavedBeerPint(row: Parameters<typeof isLivePintPriceRow>[0]): boolean {
+  return isCurrentVenueRow(row) && !isOutOfBandPriceRow(row) &&
+    isComparablePintServing({ measure: row.measure, cheapestPint: row.pint_name }) && eligiblePintLabel(row.pint_name);
 }
 
 export function isBeerPintBundleRow(row: Parameters<typeof isLivePintBundleRow>[0]): boolean {

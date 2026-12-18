@@ -49,13 +49,7 @@ const DAY_AFTER_NEWEST_UPDATE = new Date(Date.parse(`${NEWEST_UPDATE}T00:00:00Z`
 // /pub-crawl-cost is the public calculator. /guides carries pub of the week,
 // short crawl guides and the oldest cited pubs.
 //
-// /pint-index is NOT here. Captain decision D10 holds its row until a month
-// carries the admission floor of priced pubs in at least one borough, and the
-// shipped snapshot carries none, so the generator emits no hub row today. The
-// row returning is a conscious test edit, the same as a change to the list
-// above; the gate itself is proved in both directions by the fixture-driven
-// describe at the foot of this file. The ROUTE is unaffected either way.
-const STATIC_HUB_COUNT = 24;
+const STATIC_HUB_COUNT = 25;
 
 // Wave S1.2 — sitemap sanity. Runs the real generator against the bundled
 // dataset (process.cwd() is the repo root in tests, so public/data/*.json is
@@ -192,18 +186,11 @@ describe("sitemap()", () => {
     expect(urls).not.toContain(`${SITE}/pint-index/2026-06`);
   });
 
-  // D10: the shipped snapshot is empty, so the hub row is held. The route is
-  // still SERVED and still linked; only its row and its index directive follow
-  // the floor. Both directions of the rule are proved by the fixture-driven
-  // describe at the foot of this file.
-  it("holds the live Pint Index hub while the shipped month is empty", () => {
-    expect(urls).not.toContain(`${SITE}/pint-index`);
-  });
-
   it("includes the core static hubs", () => {
     for (const hub of [
       "/",
       "/map",
+      "/pint-index",
       "/borough",
       "/historic",
       "/guides",

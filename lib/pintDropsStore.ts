@@ -321,13 +321,11 @@ export type PintDropStore = {
     confirmation: PintDropConfirmation,
     now?: number,
   ): Promise<boolean>;
-  /**
-   * Every publicly readable, priced drop carrying a LIVE confirmation, newest
-   * first, for the Pint Index producer.
-   */
+  /** All visible, public prices, without the timeline cap or any demo drops. */
+  listIndexPrices(): Promise<OwnDropContribution[]>;
   listConfirmedDrops(now?: number): Promise<PintDrop[]>;
   /**
-   * Which of these venues the Index can date: those holding a live confirmation.
+   * Which of these venues hold a live confirmation.
    * ONE read for the whole page, because the missions surface asks about up to
    * eight pubs at once and a per-pub read would be eight round trips for a
    * question that is one.
@@ -913,6 +911,12 @@ function createMemoryPairedDrop(
   return { ...toDTO(saved), created, communityPrice: result.price };
 }
 
+async function indexPrices(rows: readonly PintDrop[]) {
+  const visible = rows.filter((drop) =>
+    drop.provenance !== "demo" && isPubliclyReadableDrop(drop) && drop.priceGbp !== null);
+  return (await dropWithdrawnFromViewer(visible)).map(ownDropContribution);
+}
+
 export const memoryPintDropStore: PintDropStore = {
   async publicPricedVenueIds(storedIds) {
     const wanted = new Set(storedIds);
@@ -1064,6 +1068,9 @@ export const memoryPintDropStore: PintDropStore = {
       if (confirmPintDrop(id, confirmation, now)) wrote = true;
     }
     return wrote;
+  },
+  async listIndexPrices() {
+    return indexPrices(listAllStoredPintDrops());
   },
   async listConfirmedDrops(now = Date.now()) {
     return publicConfirmedDrops(listConfirmedPintDrops(), now)
@@ -2011,6 +2018,15 @@ export const supabasePintDropStore: PintDropStore = {
     return (data ?? []).length > 0;
   },
 
+  async listIndexPrices() {
+    const rows = await everyIdPage((cursor) => {
+      const query = admin().from(TABLE).select("*")
+        .eq("status", "visible").in("visibility", ["public", "anonymous"])
+        .not("price_gbp", "is", null).order("id", { ascending: true }).limit(KEYSET_PAGE);
+      return cursor === null ? query : query.gt("id", cursor);
+    });
+    return indexPrices(rows.map(pintDropFromRow));
+  },
   async listConfirmedDrops(now = Date.now()) {
     const rows = (await everyIdPage((cursor) => {
       const query = admin()
