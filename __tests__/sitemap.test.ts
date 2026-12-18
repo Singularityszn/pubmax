@@ -618,7 +618,11 @@ describe("sitemap() is generated at build, not per request", () => {
 
   it("refuses to publish a partial sitemap when a regional pack cannot be read", async () => {
     vi.resetModules();
-    vi.doMock("@/lib/regionalPubPints.server", () => ({ loadRegionalPubPints: async () => null, readRegionalPubs: async () => null }));
+    vi.doMock("@/lib/regionalPubPints.server", async (importOriginal) => ({
+      ...(await importOriginal<Record<string, unknown>>()),
+      loadRegionalPubPints: async () => null,
+      readRegionalPubs: async () => null,
+    }));
     try {
       const withoutRegions = (await import("@/app/sitemap")).default;
       await expect(withoutRegions()).rejects.toThrow(/regional pub data unavailable/);
