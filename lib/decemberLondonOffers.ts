@@ -147,6 +147,8 @@ export const decemberLondonOffers: PubOffer[] = [
     source: "https://starbyliverpoolstreet.co.uk/whats-on/friday-2-4-14-cocktails-5-9pm/",
     title: "Two cocktails for £14",
     terms: "Free entry. Ages 18 and over. Ask which cocktails qualify.",
+    // Both festive Fridays are closed. Normal service resumes on 5 January.
+    exceptions: holidays,
     windows: [
       { days: [5], start: "17:00", end: "21:00" },
       // The pub reopens on 5 January. Its advertised opening times exclude Mondays.
