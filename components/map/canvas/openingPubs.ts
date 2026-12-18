@@ -85,12 +85,21 @@ function holdPrices(map: LiveMap, clusters: Map<number, GeoJSON.GeoJsonPropertie
   map.getContainer().append(layer);
   const drop = () => {
     window.clearTimeout(timer);
-    window.removeEventListener(MAP_PIN_REVEAL_EVENT, drop);
+    observer.disconnect();
+    window.removeEventListener(MAP_PIN_REVEAL_EVENT, onReveal);
     map.off("remove", drop);
     layer.remove();
   };
   const timer = window.setTimeout(drop, MAP_PIN_READY_CEILING_MS);
-  window.addEventListener(MAP_PIN_REVEAL_EVENT, drop);
+  // React can lift the loading frame after the pins paint. Until it does,
+  // the app canvas cannot take taps, so keep the last frame's buttons.
+  const observer = new MutationObserver(drop);
+  const onReveal = () => {
+    const root = document.documentElement;
+    if (root.dataset.mapBoot !== "held") return drop();
+    observer.observe(root, { attributeFilter: ["data-map-boot"] });
+  };
+  window.addEventListener(MAP_PIN_REVEAL_EVENT, onReveal);
   map.on("remove", drop);
   return true;
 }

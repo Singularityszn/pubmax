@@ -25,15 +25,18 @@ function pictureUp(root: HTMLElement): boolean {
 // streets. Prices, gestures and hit testing all belong to the live map.
 export function prepareOpeningStreets(map: LiveMap, pose: OpeningCameraPose): void {
   const root = document.documentElement;
-  if (!pictureUp(root) || root.dataset.mapGround !== "on" ||
-      !sameCameraPose(pose, MAP_OPENING_PREVIEW_CAMERA)) return;
+  if (!pictureUp(root) || root.dataset.mapGround !== "on") return;
+  let image = bootPicture(map);
+  // An adopted map already drew this image at its geographic corners.
+  // A pan changes the viewport, not the source coordinates.
+  const sourcePose = image ? MAP_OPENING_PREVIEW_CAMERA : pose;
+  if (!sameCameraPose(sourcePose, MAP_OPENING_PREVIEW_CAMERA) || Math.abs(pose.zoom - sourcePose.zoom) > 1.01) return;
   const element = document.querySelector<HTMLElement>(".mapOpeningGround");
   if (!element?.getClientRects().length) return;
-  const ground = resolveOpeningGround(snapshot as unknown as MapOpeningSnapshotMeta, pose);
+  const ground = resolveOpeningGround(snapshot as unknown as MapOpeningSnapshotMeta, sourcePose);
   if (!ground) return;
   const theme = root.dataset.theme === "dark" ? "dark" : "light";
   const url = new URL(ground[theme], location.href).href;
-  let image = bootPicture(map);
   if (image?.src !== url) {
     image = new Image();
     image.src = url;
@@ -54,7 +57,7 @@ export function prepareOpeningStreets(map: LiveMap, pose: OpeningCameraPose): vo
     function onZoom() {
       // A first cluster tap zooms one level. Keep its streets until the
       // tiles arrive, but never stretch a city picture to street detail.
-      if (Math.abs(map.getZoom() - pose.zoom) > 1.01) removeOpeningStreets(map);
+      if (Math.abs(map.getZoom() - sourcePose.zoom) > 1.01) removeOpeningStreets(map);
     }
     function onDraw() {
       map.off("render", onDraw);
