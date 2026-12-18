@@ -24,22 +24,51 @@
     if (!event.target.src.startsWith(location.origin + "/_next/static/chunks/")) return;
     window.removeEventListener("error", onError, true);
     window.removeEventListener("load", stopRecovery);
-    window.addEventListener("online", async function () {
+    var delay = 1000;
+    var timer;
+    recovery.signal.addEventListener("abort", function () { clearTimeout(timer); });
+    function stillWaiting() {
+      return !recovery.signal.aborted && location.href === originalUrl && document.querySelector("main.mapSkeleton");
+    }
+    async function probe() {
+      if (!stillWaiting()) return stopRecovery();
+      if (!navigator.onLine) return waitForNetwork();
       // A network interface can be online before the map is reachable.
+      var request = new AbortController();
+      function cancel() { request.abort(); }
+      recovery.signal.addEventListener("abort", cancel);
+      var timeout = setTimeout(cancel, 5000);
+      var response;
       try {
-        var response = await fetch(originalUrl, {
-          method: "HEAD", cache: "no-store", redirect: "error", signal: recovery.signal,
+        response = await fetch(originalUrl, {
+          method: "HEAD", cache: "no-store", redirect: "error", signal: request.signal,
         });
-        if (!response.ok || recovery.signal.aborted || !navigator.onLine ||
-            location.href !== originalUrl || !document.querySelector("main.mapSkeleton")) return;
+      } catch {
+        // Keep the opening prices through outages and sign-in redirects.
+      } finally {
+        clearTimeout(timeout);
+        recovery.signal.removeEventListener("abort", cancel);
+      }
+      if (!stillWaiting()) return stopRecovery();
+      if (!navigator.onLine || !response?.ok) {
+        if (!navigator.onLine || delay > 32000) return waitForNetwork();
+        timer = setTimeout(probe, delay);
+        delay *= 2;
+        return;
+      }
+      stopRecovery();
+      try {
         history.replaceState({ ...history.state, pubmaxMapRetried: true }, "");
         location.reload();
       } catch {
-        // Keep the opening prices if the server is unreachable or the reader interacted.
-      } finally {
-        stopRecovery();
+        // Do not reload if the browser cannot record the attempt.
       }
-    }, { ...listen, once: true });
+    }
+    function waitForNetwork() {
+      delay = 1000;
+      window.addEventListener("online", probe, { ...listen, once: true });
+    }
+    waitForNetwork();
   }, listen);
   window.addEventListener("load", stopRecovery, { signal: recovery.signal, once: true });
 
