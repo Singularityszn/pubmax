@@ -25,6 +25,22 @@ import {
 // radius fetch_city_osm_pubs.mjs uses to collapse two objects of one pub.
 const SUCCESSOR_METERS = 30;
 
+// The note every written alias file carries, describing how its ids are kept.
+const CITY_VENUE_ALIASES_NOTE =
+  "A city venue id hashes the pub's name, address and point, so an OSM edit can give the same pub a new id. " +
+  "Each refresh maps a superseded id to the pub's current id via the same OSM object, the same name within 30 m, " +
+  "or an exact reviewed duplicate. A pub under `retired` left OSM with no successor, and saved references still name it.";
+
+// The Regal, Cambridge, reviewed by hand: node/13142721772 sits 3.5 m from
+// way/1204234283, which carries the street address and the operator site
+// (CAMRA and Cambridge Council list one pub). Each side binds only under its
+// exact OSM id AND venue id, so a renamed, moved or missing object leaves the
+// pack as OSM has it.
+const REGAL = Object.freeze({
+  node: { osmId: "node/13142721772", venueId: "venue-cam-6exznj" },
+  way: { osmId: "way/1204234283", venueId: "venue-cam-hhzz51" },
+});
+
 function venueIdOf(cityId, pub) {
   return cityVenueIdForPub(cityId, {
     name: String(pub.name ?? "").trim(),
@@ -32,6 +48,23 @@ function venueIdOf(cityId, pub) {
     lat: Number(pub.lat),
     lng: Number(pub.lng),
   });
+}
+
+// The city and OSM id are checked first, so no other record is hashed.
+function isExactly(cityId, pub, ref) {
+  return cityId === "cambridge" && String(pub.osmId) === ref.osmId && venueIdOf(cityId, pub) === ref.venueId;
+}
+
+/**
+ * Whether `pub` is The Regal's reviewed redundant node and `pubs` holds its
+ * retained way, both exactly as reviewed.
+ *
+ * @param {string} cityId
+ * @param {Record<string, any>} pub
+ * @param {Array<Record<string, any>>} pubs
+ */
+export function isReviewedRedundantCityPub(cityId, pub, pubs) {
+  return isExactly(cityId, pub, REGAL.node) && pubs.some((other) => isExactly(cityId, other, REGAL.way));
 }
 
 function sameName(a, b) {
@@ -82,7 +115,16 @@ export function venueIdDepartures(idOf, previousPubs, nextPubs, successorMeters)
 }
 
 function departures(cityId, previousPubs, nextPubs) {
-  return venueIdDepartures((pub) => venueIdOf(cityId, pub), previousPubs, nextPubs, SUCCESSOR_METERS);
+  const departed = venueIdDepartures((pub) => venueIdOf(cityId, pub), previousPubs, nextPubs, SUCCESSOR_METERS);
+  // The Regal's node, dropped as redundant, names the way it duplicated, even
+  // when another pub under a similar name arrived close by.
+  const routed =
+    previousPubs.some((pub) => isReviewedRedundantCityPub(cityId, pub, previousPubs)) &&
+    nextPubs.some((pub) => isExactly(cityId, pub, REGAL.way)) &&
+    !nextPubs.some((pub) => String(pub.osmId) === REGAL.node.osmId);
+  return departed.map((departure) =>
+    routed && departure.from === REGAL.node.venueId ? { ...departure, to: REGAL.way.venueId } : departure,
+  );
 }
 
 /**
@@ -176,19 +218,29 @@ export async function recordCityVenueIdAliases(root, city, previousPubs, nextPub
   const file = path.join(root, CITY_VENUE_ALIASES_FILE);
   const doc = JSON.parse(await readFile(file, "utf8"));
   const heldRetired = doc.retired ?? {};
+  // The Regal's node back in the pack serves its own id again, so its alias
+  // would hide a live pub.
+  const heldAliases = doc.aliases ?? {};
+  const revived =
+    city.id === "cambridge" &&
+    liveIds.has(REGAL.node.venueId) &&
+    Object.hasOwn(heldAliases, REGAL.node.venueId);
   if (
     superseded.length === 0 &&
+    !revived &&
     retired.length === 0 &&
     !Object.keys(heldRetired).some((id) => liveIds.has(id))
   ) {
     return { superseded, retired };
   }
-  const aliases = mergeCityVenueIdAliases(doc.aliases ?? {}, superseded);
+  const aliases = mergeCityVenueIdAliases(heldAliases, superseded);
+  if (revived) delete aliases[REGAL.node.venueId];
   await writeFile(
     file,
     `${JSON.stringify(
       {
         ...doc,
+        note: CITY_VENUE_ALIASES_NOTE,
         aliasCount: Object.keys(aliases).length,
         aliases,
         retired: mergeRetiredCityVenues(heldRetired, retired, liveIds),
