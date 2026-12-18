@@ -14,6 +14,7 @@ import {
 } from "@/lib/ukBasePubs";
 import { lookupCanonicalVenueId } from "@/lib/venueAliases";
 import { verifiedClosedOsmRefs, isVerifiedClosedPub } from "@/lib/verifiedClosedPubs";
+import { resolveReviewedPin } from "@/lib/ukBaseReviewedPins";
 
 // Server-only membership index for the UK BASE layer, the sibling of
 // lib/venueIndex.ts for `venue-uk-…` ids. Base pubs deliberately live OUTSIDE
@@ -188,7 +189,8 @@ export async function lookupUkBasePub(
   try {
     const pubs = await readShardPubs(shard, manifest.estimateComputedAt);
     if (!pubs) return { status: "unavailable" };
-    const pub = pubs.find((row) => row.id === id);
+    const hit = pubs.find((row) => row.id === id);
+    const pub = hit && resolveReviewedPin(hit, pubs, closedOsmRefs);
     return pub ? { status: "ready", pub } : { status: "missing" };
   } catch {
     return { status: "unavailable" };
@@ -218,7 +220,8 @@ export async function lookupUkBasePubs(ids: readonly string[]): Promise<Map<stri
     if (!id || !url || isVerifiedClosedPub(id, closedRefs)) { result.set(requestedId, { status: "missing" }); return; }
     const pubs = bodies.get(url);
     if (!pubs) { result.set(requestedId, { status: "unavailable" }); return; }
-    const pub = pubs.find((row) => row.id === id);
+    const hit = pubs.find((row) => row.id === id);
+    const pub = hit && resolveReviewedPin(hit, pubs, closedRefs);
     result.set(requestedId, pub ? { status: "ready", pub } : { status: "missing" });
   });
   return result;

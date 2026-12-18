@@ -29,6 +29,14 @@ export declare function clerkFrontendApiOriginFromKey(
 export declare function clerkCspSourcesFromKey(
   publishableKey: string | undefined,
 ): ClerkCspSources;
+export declare function clerkDevelopmentKeyBlocked(
+  publishableKey: string | undefined,
+  nodeEnv: string | undefined,
+  vercelEnv: string | undefined,
+): boolean;
+export declare function clerkCspSourcesForEnv(
+  env: ContentSecurityPolicyEnv,
+): ClerkCspSources;
 export declare function supabaseCspOriginsFromEnv(
   env: ContentSecurityPolicyEnv,
 ): SupabaseCspOrigins | null;

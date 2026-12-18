@@ -9,7 +9,8 @@ import { HOME_CARD_SUPPORT } from "@/lib/homeOgCard";
 import { loadPricedPubCount } from "@/lib/pricedPubCount.server";
 import { loadGroupedVenues } from "@/lib/venueDataset";
 import { listedPriceCohort } from "@/lib/pricedPubCount";
-import { loadLondonHuntPints } from "@/lib/cheapestHunt.server";
+import { loadLondonHuntPints, loadRecentCityPintsOrNull } from "@/lib/cheapestHunt.server";
+import { loadCheapestPintPack } from "@/lib/cheapestPintPack.server";
 import { arrivalAreas } from "@/lib/pintIndexArrival";
 
 // The About page and current price reads use their own active datasets.
@@ -50,10 +51,14 @@ describe("the /about average after explicit bottles leave", () => {
 
 
 describe("headline cheapest prices", () => {
-  it("uses the hunt's eligible prices for About and every borough arrival", async () => {
-    const [stats, hunt, venues] = await Promise.all([loadAboutStats(), loadLondonHuntPints(), loadGroupedVenues()]);
+  it("prints the map card's recent cheapest pint on About, and the hunt's prices on every borough arrival", async () => {
+    const [stats, recent, pack, hunt, venues] = await Promise.all([
+      loadAboutStats(), loadRecentCityPintsOrNull("london"), loadCheapestPintPack("london", "top"), loadLondonHuntPints(), loadGroupedVenues(),
+    ]);
+    expect(recent?.length).toBeGreaterThan(0);
+    expect(stats.cheapestPint).toBe(recent?.[0]?.priceGbp);
+    expect(stats.cheapestPint).toBe(pack?.rows[0]?.priceGbp);
     expect(hunt.length).toBeGreaterThan(0);
-    expect(stats.cheapestPint).toBe(hunt[0]?.priceGbp);
     const areas = arrivalAreas(venues, hunt);
     expect(areas.length).toBeGreaterThan(0);
     for (const area of areas) {
