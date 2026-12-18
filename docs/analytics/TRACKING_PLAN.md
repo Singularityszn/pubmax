@@ -229,8 +229,7 @@ Three limits apply to this table.
   event under ADR 0009. `price_submit_outcome` with `outcome = 'trusted'` is the
   nearest honest signal: the submitter's own tap corroborated the figure, so the map
   may paint it. The durable confirmation count stays where it already lives, in
-  `GET /api/freshness` (`communityPrices.corroboratedCategories`) and the Pint Index
-  snapshot.
+  `GET /api/freshness` (`communityPrices.corroboratedCategories`). The Pint Index includes every source.
 
 ### 3.1 Creating the dashboard
 

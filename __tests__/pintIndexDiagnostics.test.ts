@@ -36,15 +36,11 @@ function snapshot(observations: PintIndexObservation[]): PintIndexSnapshot {
 }
 
 describe("public Pint Index diagnostics", () => {
-  it("keeps the committed legacy baseline outside the public evidence count", () => {
-    // Update this baseline assertion with the first reviewed evidence publication.
+  it("includes the saved map prices in the published league", () => {
     const report = diagnosePintIndex(committedSnapshot);
-    expect(report).toMatchObject({
-      status: "valid", admitted: false, validObservationCount: 0, groups: [], records: [],
-    });
-    expect(report.exclusions).toEqual([expect.objectContaining({
-      reason: "source_not_eligible_for_public_index", observationCount: 2796,
-    })]);
+    expect(report).toMatchObject({ status: "valid", admitted: true });
+    expect(report.validObservationCount).toBeGreaterThan(0);
+    expect(committedSnapshot.sources.some(source => source.publisher === "Pint Prices")).toBe(true);
   });
 
   it("reports the one missing pub at 19 and admits 20 in the same borough and month", () => {
@@ -118,13 +114,13 @@ describe("public Pint Index diagnostics", () => {
     const report = diagnosePintIndex({ ...raw, sources: [{ ...raw.sources[0], kind: "directory" }] });
     expect(report.admitted).toBeNull();
     expect(report.records[0]).toMatchObject({
-      status: "rejected", reasons: ["source 0 kind is not public-index eligible"],
+      status: "rejected", reasons: ["source 0 has an unknown source kind"],
     });
   });
 
   it("retains explicit exclusions separately from an empty admitted record set", () => {
     const raw = snapshot([]);
-    raw.excluded = [{ reason: "source_not_eligible_for_public_index", observationCount: 2796, note: "Legacy baseline held." }];
+    raw.excluded = [{ reason: "measure_not_pint", observationCount: 1, note: "Bottle." }];
     const before = JSON.stringify(raw);
     const report = diagnosePintIndex(raw);
     expect(report).toMatchObject({ status: "valid", admitted: false, validObservationCount: 0, groups: [] });

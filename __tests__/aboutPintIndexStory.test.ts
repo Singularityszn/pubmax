@@ -134,6 +134,9 @@ describe("About Pint Index story", () => {
     expect(story).toContain("<strong>2</strong> prices");
     expect(story).toContain("<strong>2</strong> pubs");
     expect(story).not.toContain("2,796");
+    // A live league is not a dated edition. Until a month is frozen, say so.
+    expect(story).toContain("The dated public edition of the borough league is not ready yet.");
+    expect(story).not.toContain("Closed months keep");
   });
 });
 

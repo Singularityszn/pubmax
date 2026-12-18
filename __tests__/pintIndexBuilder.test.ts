@@ -1,18 +1,12 @@
-// The Index publishes what drinkers confirmed, and nothing else (#1354).
-//
-// Every case here ends at `validatePintIndexSnapshot`, the admission rule this
-// lane deliberately did not touch: if the producer and the validator ever
-// disagree, the build dies rather than write a snapshot the site would refuse
-// to read.
-
 import { describe, expect, it } from "vitest";
 
-import { validatePintIndexSnapshot, type LondonBoroughName } from "@/lib/pintIndex";
+import { monthPublishBlocker } from "@/lib/pintIndexArchive";
+import { buildLeagueTable, validatePintIndexSnapshot, type LondonBoroughName } from "@/lib/pintIndex";
 import {
-  buildPintIndexSnapshotFromConfirmations,
-  type ConfirmedDropRow,
+  buildPintIndexSnapshot,
+  type IndexDropRow,
   type IndexVenueFact,
-} from "@/lib/pintIndexFromConfirmations";
+} from "@/lib/pintIndexBuilder";
 import { LONDON_BOROUGH_CLASSIFIER_VERSION } from "@/lib/londonBoroughPoint.mjs";
 import { defined } from "@/__tests__/helpers/defined";
 
@@ -32,7 +26,7 @@ const VENUES = new Map<string, IndexVenueFact>([
   ["venue-anchor", { name: "The Anchor", lat: 51.5, lng: -0.09 }],
 ]);
 
-function confirmedDrop(overrides: Partial<ConfirmedDropRow> & { id: string }): ConfirmedDropRow {
+function confirmedDrop(overrides: Partial<IndexDropRow> & { id: string }): IndexDropRow {
   return {
     venueId: "venue-crown",
     priceGbp: 4.2,
@@ -47,25 +41,56 @@ function confirmedDrop(overrides: Partial<ConfirmedDropRow> & { id: string }): C
 }
 
 function build(
-  drops: readonly ConfirmedDropRow[],
+  drops: readonly IndexDropRow[],
   classify: (lat: number, lng: number) => LondonBoroughName | null = () => "Camden",
-  carriedExclusions?: Array<{ reason: string; observationCount: number; note: string }>,
+  bundle: Parameters<typeof buildPintIndexSnapshot>[0]["bundle"] = [],
+  venues = VENUES,
+  generatedAt = GENERATED_AT,
 ) {
-  return buildPintIndexSnapshotFromConfirmations({
+  return buildPintIndexSnapshot({
     drops,
-    venues: VENUES,
+    venues,
     classify,
     snapshotId: "london-pint-index-public-20260930-v1",
-    generatedAt: GENERATED_AT,
+    generatedAt,
     classification: CLASSIFICATION,
     publisher: "PUBMAXX",
     dropUrl: (dropId) => `https://pubmaxxing.com/p/${dropId}`,
     licence: null,
-    carriedExclusions,
+    bundle,
   });
 }
 
 describe("the September edition", () => {
+  it("keeps the latest price across IDs only with matching name and location evidence", () => {
+    const venues = new Map<string, IndexVenueFact>([
+      ["a", { name: "The Three Bells", lat: 51.54, lng: -0.14, address: "12 High Street, NW1 1AB" }],
+      ["b", { name: "3 Bells", lat: 51.541, lng: -0.14, address: "12 High St, NW11AB" }],
+      ["c", { name: "Three Bells", lat: 51.54101, lng: -0.14 }],
+      ["d", { name: "Three Bells", lat: 51.56, lng: -0.14, address: "NW1 1AB" }],
+      ["e", { name: "The Anchor", lat: 51.541, lng: -0.14, address: "12 High St, NW1 1AB" }],
+    ]);
+    const drops = [...venues.keys()].map(venueId => confirmedDrop({
+      id: venueId, venueId, ...(venueId === "b" ? { createdAt: "2026-09-19", priceGbp: 6 } : {}),
+    }));
+    const august = confirmedDrop({ id: "early", venueId: "a", createdAt: "2026-08-02" });
+    for (const rows of [drops, [...drops].reverse()]) {
+      const result = build([august, ...rows], undefined, [], venues);
+      expect(result.duplicateVenueCount).toBe(2);
+      expect(result.snapshot.observations).toHaveLength(4);
+      expect(buildLeagueTable(result.snapshot)).toMatchObject([{ pubCount: 3, averageGbp: 4.8 }]);
+      expect(result.snapshot.observations).toContainEqual(expect.objectContaining({
+        sourceId: "drop-b", pricePence: 600, observedAt: "2026-09-19T00:00:00.000Z",
+      }));
+    }
+  });
+
+  it("can publish the last month without a newer price", () => {
+    const built = build([confirmedDrop({ id: "a" })], undefined, [], VENUES, "2026-10-01T00:00:00Z");
+    expect(built.snapshot.observationWindow?.end).toBe(SEEN_ON);
+    expect(monthPublishBlocker("2026-09", built.snapshot, new Date("2026-10-01"))).toBeNull();
+  });
+
   it("is non-empty as soon as one confirmation exists, and passes admission", () => {
     const built = build([confirmedDrop({ id: "drop-a" })]);
 
@@ -100,7 +125,7 @@ describe("the September edition", () => {
     expect(built.snapshot.observationWindow).toEqual({ start: SEEN_ON, end: SEEN_ON });
   });
 
-  it("gives both drops of one pair their own observation under one confirmation id", () => {
+  it("counts a confirmed pair once per pub", () => {
     const confirmation = {
       confirmationId: "confirmation-1", confirmedAt: CONFIRMED_ON,
       basis: "second_reporter" as const, confirmingDropId: "drop-b",
@@ -109,21 +134,20 @@ describe("the September edition", () => {
       confirmedDrop({ id: "drop-a", confirmation }),
       confirmedDrop({ id: "drop-b", confirmation }),
     ]);
-    expect(built.published).toBe(2);
+    expect(built.published).toBe(1);
     const confirmationIds = built.snapshot.sources.map((source) =>
       source.kind === "confirmed_pint_drop" ? source.confirmationId : null,
     );
     expect(new Set(confirmationIds)).toEqual(new Set(["confirmation-1"]));
     expect(built.snapshot.sources.map((source) => source.id)).toEqual([
       "drop-drop-a",
-      "drop-drop-b",
     ]);
     expect(validatePintIndexSnapshot(built.snapshot)).toMatchObject({ ok: true });
   });
 });
 
 describe("what the Index refuses, and counts", () => {
-  it("cites only the newer of two confirmations at one pub (K13)", () => {
+  it("uses the most recent price at one pub", () => {
     const pair = (confirmationId: string, confirmedAt: string, peer: string) => ({
       confirmationId, confirmedAt, basis: "second_reporter" as const, confirmingDropId: peer,
     });
@@ -135,46 +159,36 @@ describe("what the Index refuses, and counts", () => {
       confirmedDrop({ id: "new-a", priceGbp: 5.2, createdAt: "2026-09-18T20:00:00.000Z", confirmation: newer }),
       confirmedDrop({ id: "new-b", priceGbp: 5.2, createdAt: "2026-09-20T20:00:00.000Z", confirmation: newer }),
     ]);
-    expect(built.snapshot.observations.map((observation) => observation.pricePence)).toEqual([520, 520]);
-    expect(built.snapshot.excluded).toContainEqual(
-      expect.objectContaining({ reason: "confirmation_replaced", observationCount: 2 }),
-    );
+    expect(built.snapshot.observations.map((observation) => observation.pricePence)).toEqual([520]);
+    expect(built.snapshot.sources[0]?.id).toBe("drop-new-b");
     expect(validatePintIndexSnapshot(built.snapshot)).toMatchObject({ ok: true });
   });
 
-  it.each(["drop-a", "drop-b"])("cannot publish the surviving half %s of a hidden pair", (id) => {
+  it("counts a public price without claiming a missing confirmation partner", () => {
     const built = build([confirmedDrop({
-      id,
+      id: "drop-a",
       confirmation: {
         confirmationId: "confirmation-pair", confirmedAt: CONFIRMED_ON,
         basis: "second_reporter", confirmingDropId: "drop-b",
       },
     })]);
-    expect(built.snapshot.status).toBe("empty");
-    expect(built.snapshot.observations).toEqual([]);
-    expect(built.snapshot.sources).toEqual([]);
+    expect(built.snapshot.sources).toMatchObject([{ kind: "pint_drop" }]);
     expect(validatePintIndexSnapshot(built.snapshot)).toMatchObject({ ok: true });
   });
 
-  it("drops an unconfirmed report and an expired confirmation, each under its own reason", () => {
-    const built = build([
-      confirmedDrop({ id: "drop-none", confirmation: null }),
-      confirmedDrop({
-        id: "drop-old",
-        confirmation: {
-          confirmationId: "confirmation-old",
-          confirmedAt: "2026-07-01T20:00:00.000Z",
-          basis: "second_reporter",
-        },
-      }),
+  it("chooses the cheapest pint on the latest menu across sources and ignores estimates and bottles", () => {
+    const row = {
+      venueId: "venue-crown", name: "The Crown", category: "beer", lane: "listing-site", standing: "listed",
+      observedAt: "2026-09-10", publisher: "Pint Prices", sourceUrl: "https://www.pint-prices.com/pub/crown",
+      basis: null, sampleSize: null, drinkLabel: "Lager", servingSize: "Pint", priceGbp: 6,
+    } as const;
+    const built = build([confirmedDrop({ id: "a", priceGbp: 4 })], () => "Camden", [
+      row, { ...row, priceGbp: 5 }, { ...row, priceGbp: 3, servingSize: "Bottle" },
+      { ...row, priceGbp: 2, drinkLabel: "Add a pint with a meal" },
+      { ...row, priceGbp: 2, lane: "estimate", standing: "estimate" },
     ]);
-    expect(built.snapshot.status).toBe("empty");
-    expect(built.snapshot.observations).toEqual([]);
-    expect(built.snapshot.observationWindow).toBeNull();
-    expect(
-      built.snapshot.excluded.find((row) => row.reason === "confirmation_not_live")
-        ?.observationCount,
-    ).toBe(2);
+    expect(built.snapshot.observations).toMatchObject([{ pricePence: 500, observedAt: "2026-09-10T00:00:00.000Z" }]);
+    expect(built.snapshot.sources).toMatchObject([{ publisher: row.publisher, sourceUrl: row.sourceUrl }]);
     expect(validatePintIndexSnapshot(built.snapshot)).toMatchObject({ ok: true });
   });
 
@@ -199,21 +213,18 @@ describe("what the Index refuses, and counts", () => {
     expect(built.published).toBe(0);
   });
 
-  it("keeps the exclusions that are true of the whole Index", () => {
-    const carried = [
-      {
-        reason: "source_not_eligible_for_public_index",
-        observationCount: 2796,
-        note: "Legacy competitor-derived baseline remains quarantined from this citable snapshot.",
-      },
-    ];
-    const built = build([confirmedDrop({ id: "drop-a" })], () => "Camden", carried);
-    expect(built.snapshot.excluded[0]).toEqual(carried[0]);
+  it("counts unconfirmed prices and holds out undated prices", () => {
+    const built = build([
+      confirmedDrop({ id: "public", confirmation: null }),
+      confirmedDrop({ id: "unknown", createdAt: "" }),
+    ]);
+    expect(built.snapshot.sources).toMatchObject([{ kind: "pint_drop" }]);
+    expect(built.snapshot.excluded).toMatchObject([{ reason: "date_missing", observationCount: 1 }]);
     expect(validatePintIndexSnapshot(built.snapshot)).toMatchObject({ ok: true });
   });
 });
 
-it("publishes both members of a confirmation across a large history", () => {
+it("counts one pub once across a large history", () => {
   const drops = Array.from({ length: 20_000 }, (_, index) => confirmedDrop({
     id: `drop-${index}`,
     confirmation: {
@@ -223,6 +234,6 @@ it("publishes both members of a confirmation across a large history", () => {
     },
   }));
   const built = build(drops);
-  expect(built.published).toBe(2);
-  expect(built.snapshot.sources.map((source) => source.id)).toEqual(["drop-drop-0", "drop-drop-1"]);
+  expect(built.published).toBe(1);
+  expect(built.snapshot.sources.map((source) => source.id)).toEqual(["drop-drop-0"]);
 });

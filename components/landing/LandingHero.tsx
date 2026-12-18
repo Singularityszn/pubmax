@@ -45,7 +45,7 @@ export default function LandingHero({
       <div className="lpMobileHeroFallback">
         <Screen
           className="lpHero"
-          title="Find your next pub"
+          title="Find cheap pints in London pubs"
           titleId="hero-title"
           primary={primary}
           secondary={

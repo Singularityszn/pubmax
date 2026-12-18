@@ -83,7 +83,6 @@
 
 .pintIndexTableWrap {
   overflow-x: auto;
-  touch-action: pan-y;
 }
 
 .pintIndexTable {
@@ -112,6 +111,10 @@
 
 .pintIndexTable tbody tr + tr {
   border-top: 1px solid var(--line-soft);
+}
+
+.pintIndexTable th[scope="row"] {
+  text-align: left;
 }
 
 .pintIndexTable td,
@@ -289,6 +292,19 @@
 }
 
 @media (max-width: 640px) {
+  .pintIndexTableWrap .pintIndexTable {
+    min-width: 0;
+  }
+
+  .pintIndexTableWrap .pintIndexTable :is(td, th) {
+    padding-inline: var(--space-2);
+  }
+
+  .pintIndexTableWrap th[scope="row"] {
+    min-width: min(10.25rem, 216px);
+    overflow-wrap: anywhere;
+  }
+
   .pintIndexStats {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

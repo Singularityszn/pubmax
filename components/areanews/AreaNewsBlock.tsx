@@ -52,7 +52,8 @@ export default function AreaNewsBlock({
     return () => controller.abort();
   }, [area]);
 
-  if (!area || !state || state.area !== area) return null;
+  // An overdue feed shows nothing, the same rule the borough page and the rail keep.
+  if (!area || !state || state.area !== area || state.status === "stale") return null;
 
   return (
     <AreaNewsList

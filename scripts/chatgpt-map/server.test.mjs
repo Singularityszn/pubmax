@@ -45,8 +45,8 @@ test("real MCP client initializes, lists the UI, reads venues and rejects privat
     const resource = await client.readResource({ uri: tools.tools[0]._meta.ui.resourceUri });
     assert.equal(resource.contents[0].mimeType, "text/html;profile=mcp-app");
     assert.deepEqual(resource.contents[0]._meta.ui.csp, {
-      connectDomains: ["https://tiles.openfreemap.org", "https://unpkg.com"],
-      resourceDomains: ["https://unpkg.com", "https://tiles.openfreemap.org", "blob:"],
+      connectDomains: ["https://pubmaxxing.com"],
+      resourceDomains: ["https://pubmaxxing.com", "blob:"],
     });
     assert.equal((await fetch(`${base}/mcp`, { method: "POST", headers: { Origin: "https://foreign.test" }, body: "{}" })).status, 403);
     assert.equal((await fetch(`${base}/mcp`, { method: "POST", body: "{" })).status, 400);

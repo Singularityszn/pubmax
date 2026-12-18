@@ -10,7 +10,7 @@
       "label": "Barnet",
       "medianGbp": 5.28,
       "sampleSize": 6,
-      "provenance": "Borough averages published by the bundled London pint dataset. Competitor-derived, quarantined from the Pint Index, and used here only to model an estimate."
+      "provenance": "Borough averages published by the bundled London pint dataset. This aggregate supplies estimates only."
     },
     {
       "kind": "london_borough",
@@ -18,7 +18,7 @@
       "label": "Bexley",
       "medianGbp": 4.33,
       "sampleSize": 42,
-      "provenance": "Borough averages published by the bundled London pint dataset. Competitor-derived, quarantined from the Pint Index, and used here only to model an estimate."
+      "provenance": "Borough averages published by the bundled London pint dataset. This aggregate supplies estimates only."
     },
     {
       "kind": "london_borough",
@@ -26,7 +26,7 @@
       "label": "Brent",
       "medianGbp": 3.48,
       "sampleSize": 10,
-      "provenance": "Borough averages published by the bundled London pint dataset. Competitor-derived, quarantined from the Pint Index, and used here only to model an estimate."
+      "provenance": "Borough averages published by the bundled London pint dataset. This aggregate supplies estimates only."
     },
     {
       "kind": "london_borough",
@@ -34,7 +34,7 @@
       "label": "Bromley",
       "medianGbp": 4.18,
       "sampleSize": 28,
-      "provenance": "Borough averages published by the bundled London pint dataset. Competitor-derived, quarantined from the Pint Index, and used here only to model an estimate."
+      "provenance": "Borough averages published by the bundled London pint dataset. This aggregate supplies estimates only."
     },
     {
       "kind": "london_borough",
@@ -42,7 +42,7 @@
       "label": "Camden",
       "medianGbp": 6.5,
       "sampleSize": 143,
-      "provenance": "Borough averages published by the bundled London pint dataset. Competitor-derived, quarantined from the Pint Index, and used here only to model an estimate."
+      "provenance": "Borough averages published by the bundled London pint dataset. This aggregate supplies estimates only."
     },
     {
       "kind": "london_borough",
@@ -50,7 +50,7 @@
       "label": "City of London",
       "medianGbp": 6.56,
       "sampleSize": 318,
-      "provenance": "Borough averages published by the bundled London pint dataset. Competitor-derived, quarantined from the Pint Index, and used here only to model an estimate."
+      "provenance": "Borough averages published by the bundled London pint dataset. This aggregate supplies estimates only."
     },
     {
       "kind": "london_borough",
@@ -58,7 +58,7 @@
       "label": "Croydon",
       "medianGbp": 4.54,
       "sampleSize": 43,
-      "provenance": "Borough averages published by the bundled London pint dataset. Competitor-derived, quarantined from the Pint Index, and used here only to model an estimate."
+      "provenance": "Borough averages published by the bundled London pint dataset. This aggregate supplies estimates only."
     },
     {
       "kind": "london_borough",
@@ -66,7 +66,7 @@
       "label": "Ealing",
       "medianGbp": 5.61,
       "sampleSize": 32,
-      "provenance": "Borough averages published by the bundled London pint dataset. Competitor-derived, quarantined from the Pint Index, and used here only to model an estimate."
+      "provenance": "Borough averages published by the bundled London pint dataset. This aggregate supplies estimates only."
     },
     {
       "kind": "london_borough",
@@ -74,7 +74,7 @@
       "label": "Enfield",
       "medianGbp": 4.7,
       "sampleSize": 57,
-      "provenance": "Borough averages published by the bundled London pint dataset. Competitor-derived, quarantined from the Pint Index, and used here only to model an estimate."
+      "provenance": "Borough averages published by the bundled London pint dataset. This aggregate supplies estimates only."
     },
     {
       "kind": "london_borough",
@@ -82,7 +82,7 @@
       "label": "Greenwich",
       "medianGbp": 6.19,
       "sampleSize": 6,
-      "provenance": "Borough averages published by the bundled London pint dataset. Competitor-derived, quarantined from the Pint Index, and used here only to model an estimate."
+      "provenance": "Borough averages published by the bundled London pint dataset. This aggregate supplies estimates only."
     },
     {
       "kind": "london_borough",
@@ -90,7 +90,7 @@
       "label": "Hackney",
       "medianGbp": 4.89,
       "sampleSize": 48,
-      "provenance": "Borough averages published by the bundled London pint dataset. Competitor-derived, quarantined from the Pint Index, and used here only to model an estimate."
+      "provenance": "Borough averages published by the bundled London pint dataset. This aggregate supplies estimates only."
     },
     {
       "kind": "london_borough",
@@ -98,7 +98,7 @@
       "label": "Hammersmith and Fulham",
       "medianGbp": 6.06,
       "sampleSize": 83,
-      "provenance": "Borough averages published by the bundled London pint dataset. Competitor-derived, quarantined from the Pint Index, and used here only to model an estimate."
+      "provenance": "Borough averages published by the bundled London pint dataset. This aggregate supplies estimates only."
     },
     {
       "kind": "london_borough",
@@ -106,7 +106,7 @@
       "label": "Haringey",
       "medianGbp": 4.67,
       "sampleSize": 15,
-      "provenance": "Borough averages published by the bundled London pint dataset. Competitor-derived, quarantined from the Pint Index, and used here only to model an estimate."
+      "provenance": "Borough averages published by the bundled London pint dataset. This aggregate supplies estimates only."
     },
     {
       "kind": "london_borough",
@@ -114,7 +114,7 @@
       "label": "Harrow",
       "medianGbp": 3.31,
       "sampleSize": 10,
-      "provenance": "Borough averages published by the bundled London pint dataset. Competitor-derived, quarantined from the Pint Index, and used here only to model an estimate."
+      "provenance": "Borough averages published by the bundled London pint dataset. This aggregate supplies estimates only."
     },
     {
       "kind": "london_borough",
@@ -122,7 +122,7 @@
       "label": "Hounslow",
       "medianGbp": 6.06,
       "sampleSize": 26,
-      "provenance": "Borough averages published by the bundled London pint dataset. Competitor-derived, quarantined from the Pint Index, and used here only to model an estimate."
+      "provenance": "Borough averages published by the bundled London pint dataset. This aggregate supplies estimates only."
     },
     {
       "kind": "london_borough",
@@ -130,7 +130,7 @@
       "label": "Islington",
       "medianGbp": 6.5,
       "sampleSize": 137,
-      "provenance": "Borough averages published by the bundled London pint dataset. Competitor-derived, quarantined from the Pint Index, and used here only to model an estimate."
+      "provenance": "Borough averages published by the bundled London pint dataset. This aggregate supplies estimates only."
     },
     {
       "kind": "london_borough",
@@ -138,7 +138,7 @@
       "label": "Kensington and Chelsea",
       "medianGbp": 6.73,
       "sampleSize": 102,
-      "provenance": "Borough averages published by the bundled London pint dataset. Competitor-derived, quarantined from the Pint Index, and used here only to model an estimate."
+      "provenance": "Borough averages published by the bundled London pint dataset. This aggregate supplies estimates only."
     },
     {
       "kind": "london_borough",
@@ -146,7 +146,7 @@
       "label": "Kingston upon Thames",
       "medianGbp": 4,
       "sampleSize": 20,
-      "provenance": "Borough averages published by the bundled London pint dataset. Competitor-derived, quarantined from the Pint Index, and used here only to model an estimate."
+      "provenance": "Borough averages published by the bundled London pint dataset. This aggregate supplies estimates only."
     },
     {
       "kind": "london_borough",
@@ -154,7 +154,7 @@
       "label": "Lambeth",
       "medianGbp": 5.32,
       "sampleSize": 104,
-      "provenance": "Borough averages published by the bundled London pint dataset. Competitor-derived, quarantined from the Pint Index, and used here only to model an estimate."
+      "provenance": "Borough averages published by the bundled London pint dataset. This aggregate supplies estimates only."
     },
     {
       "kind": "london_borough",
@@ -162,7 +162,7 @@
       "label": "Lewisham",
       "medianGbp": 3.82,
       "sampleSize": 26,
-      "provenance": "Borough averages published by the bundled London pint dataset. Competitor-derived, quarantined from the Pint Index, and used here only to model an estimate."
+      "provenance": "Borough averages published by the bundled London pint dataset. This aggregate supplies estimates only."
     },
     {
       "kind": "london_borough",
@@ -170,7 +170,7 @@
       "label": "Merton",
       "medianGbp": 5.12,
       "sampleSize": 31,
-      "provenance": "Borough averages published by the bundled London pint dataset. Competitor-derived, quarantined from the Pint Index, and used here only to model an estimate."
+      "provenance": "Borough averages published by the bundled London pint dataset. This aggregate supplies estimates only."
     },
     {
       "kind": "london_borough",
@@ -178,7 +178,7 @@
       "label": "Newham",
       "medianGbp": 6.19,
       "sampleSize": 5,
-      "provenance": "Borough averages published by the bundled London pint dataset. Competitor-derived, quarantined from the Pint Index, and used here only to model an estimate."
+      "provenance": "Borough averages published by the bundled London pint dataset. This aggregate supplies estimates only."
     },
     {
       "kind": "london_borough",
@@ -186,7 +186,7 @@
       "label": "Richmond upon Thames",
       "medianGbp": 5.71,
       "sampleSize": 36,
-      "provenance": "Borough averages published by the bundled London pint dataset. Competitor-derived, quarantined from the Pint Index, and used here only to model an estimate."
+      "provenance": "Borough averages published by the bundled London pint dataset. This aggregate supplies estimates only."
     },
     {
       "kind": "london_borough",
@@ -194,7 +194,7 @@
       "label": "Southwark",
       "medianGbp": 6.56,
       "sampleSize": 174,
-      "provenance": "Borough averages published by the bundled London pint dataset. Competitor-derived, quarantined from the Pint Index, and used here only to model an estimate."
+      "provenance": "Borough averages published by the bundled London pint dataset. This aggregate supplies estimates only."
     },
     {
       "kind": "london_borough",
@@ -202,7 +202,7 @@
       "label": "Sutton",
       "medianGbp": 3.83,
       "sampleSize": 11,
-      "provenance": "Borough averages published by the bundled London pint dataset. Competitor-derived, quarantined from the Pint Index, and used here only to model an estimate."
+      "provenance": "Borough averages published by the bundled London pint dataset. This aggregate supplies estimates only."
     },
     {
       "kind": "london_borough",
@@ -210,7 +210,7 @@
       "label": "Tower Hamlets",
       "medianGbp": 6.56,
       "sampleSize": 100,
-      "provenance": "Borough averages published by the bundled London pint dataset. Competitor-derived, quarantined from the Pint Index, and used here only to model an estimate."
+      "provenance": "Borough averages published by the bundled London pint dataset. This aggregate supplies estimates only."
     },
     {
       "kind": "london_borough",
@@ -218,7 +218,7 @@
       "label": "Waltham Forest",
       "medianGbp": 5.57,
       "sampleSize": 17,
-      "provenance": "Borough averages published by the bundled London pint dataset. Competitor-derived, quarantined from the Pint Index, and used here only to model an estimate."
+      "provenance": "Borough averages published by the bundled London pint dataset. This aggregate supplies estimates only."
     },
     {
       "kind": "london_borough",
@@ -226,7 +226,7 @@
       "label": "Wandsworth",
       "medianGbp": 5.65,
       "sampleSize": 115,
-      "provenance": "Borough averages published by the bundled London pint dataset. Competitor-derived, quarantined from the Pint Index, and used here only to model an estimate."
+      "provenance": "Borough averages published by the bundled London pint dataset. This aggregate supplies estimates only."
     },
     {
       "kind": "london_borough",
@@ -234,7 +234,7 @@
       "label": "Westminster",
       "medianGbp": 6.63,
       "sampleSize": 342,
-      "provenance": "Borough averages published by the bundled London pint dataset. Competitor-derived, quarantined from the Pint Index, and used here only to model an estimate."
+      "provenance": "Borough averages published by the bundled London pint dataset. This aggregate supplies estimates only."
     }
   ],
   "drinks": {

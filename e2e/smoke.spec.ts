@@ -38,7 +38,7 @@ test("landing / serves, shows the hero and a direct map link without uncaught er
   // Hero headline (stable id in components/landing/LandingPage.tsx). Assert the
   // current product promise rather than retired campaign copy.
   await expect(page.locator("#hero-title")).toContainText(
-    "Find your next pub",
+    "Find cheap pints in London pubs",
   );
 
   // Map entry is direct. City choice remains a separate, labelled route.

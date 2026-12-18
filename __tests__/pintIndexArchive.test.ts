@@ -63,7 +63,7 @@ const live = (over: Partial<PintIndexSnapshot> = {}): PintIndexSnapshot => ({
     { venueId: "b", pubName: "Also June", boroughCode: "camden", boroughName: "Camden", pricePence: 640, observedAt: "2026-06-30T23:59:00.000Z", sourceId: "drop-1" },
     { venueId: "c", pubName: "July Pub", boroughCode: "camden", boroughName: "Camden", pricePence: 700, observedAt: "2026-07-02T12:00:00.000Z", sourceId: "drop-2" },
   ],
-  excluded: [{ reason: "source_not_eligible_for_public_index", observationCount: 2796, note: "Legacy baseline quarantined." }],
+  excluded: [{ reason: "measure_not_pint", observationCount: 1, note: "Bottle." }],
   ...over,
 });
 
@@ -149,7 +149,7 @@ describe("monthly Pint Index editions", () => {
   });
 
   it("refuses a month that predates the public Index, with or without a coverage window", () => {
-    // The shipped snapshot carries no observationWindow until something
+    // An empty snapshot carries no observationWindow until something
     // qualifies, so the coverage check cannot be the floor. Without a declared
     // start, a long-past month would freeze into a zero-observation edition
     // that reads as a finding about a window nobody ever looked at.

@@ -13,11 +13,24 @@ import { POST as generate } from "@/app/api/plans/generate/route";
 export const runtime = "nodejs";
 export const maxDuration = 30;
 
+const connectorOrigins = new Set(["https://claude.ai", "https://chatgpt.com"]);
+
+function cors(request: Request) {
+  const origin = request.headers.get("origin");
+  const headers = new Headers({ Vary: "Origin" });
+  if (origin && connectorOrigins.has(origin)) {
+    headers.set("Access-Control-Allow-Origin", origin);
+    headers.set("Access-Control-Allow-Methods", "POST, OPTIONS");
+    headers.set("Access-Control-Allow-Headers", "Content-Type, MCP-Protocol-Version, MCP-Session-Id, Last-Event-ID");
+  }
+  return headers;
+}
+
 function allowedOrigin(request: Request): boolean {
   const origin = request.headers.get("origin");
   if (!origin) return true;
   const own = new URL(request.url).origin;
-  return origin === "https://chatgpt.com" || origin === "https://pubmaxxing.com" || origin === own;
+  return connectorOrigins.has(origin) || origin === "https://pubmaxxing.com" || origin === own;
 }
 function allowedHost(request: Request): boolean {
   // Next.js can replace the URL authority with the server's own address.
@@ -65,6 +78,7 @@ export async function POST(request: Request): Promise<Response> {
       await response.body?.cancel();
       return publicApiError("The MCP request could not be accepted. Check the protocol headers and message.", "INVALID_REQUEST", response.status);
     }
+    cors(request).forEach((v,k) => response.headers.set(k,v));
     response.headers.set("Cache-Control", "no-store");
     return response;
   } catch {
@@ -81,8 +95,8 @@ export async function GET(): Promise<Response> {
 }
 export async function OPTIONS(request: Request): Promise<Response> {
   if (!allowedHost(request) || !allowedOrigin(request)) return publicApiError("This request origin is not allowed.", "FORBIDDEN", 403);
-  return new Response(null, { status: 204, headers: {
-    Allow: "POST, OPTIONS",
-    "Cache-Control": "no-store", Vary: "Origin",
-  } });
+  const headers = cors(request);
+  headers.set("Allow", "POST, OPTIONS");
+  headers.set("Cache-Control", "no-store");
+  return new Response(null, { status: 204, headers });
 }

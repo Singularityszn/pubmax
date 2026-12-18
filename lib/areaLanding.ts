@@ -7,6 +7,7 @@
 // price row that owns them, one pub counts once at its cheapest row, and an
 // area below the floor has no page.
 
+import { LONDON_BOROUGHS, slugifyBorough } from "@/lib/boroughs";
 import { comparePriceRows } from "@/lib/drinkBrandLanding";
 import { legacyPintPriceObservedAt, namedLegacyPintPriceSource, oldestPintRead } from "@/lib/drinks";
 import { newestVenuePints } from "@/lib/newestBeerPrice";
@@ -19,6 +20,7 @@ import {
   type PricedLandingRow,
 } from "@/lib/pricedLanding";
 import { isPublicRankablePub } from "@/lib/venueKindFilters";
+import { median } from "@/lib/zones";
 import type { Venue, VenuePrice } from "@/lib/venues";
 
 export type AreaLanding = {
@@ -28,6 +30,8 @@ export type AreaLanding = {
   /** The oldest read among the rows the page prints; null when any of them records none. */
   collectedAt: string | null;
   totalPricedVenues: number;
+  /** The median cheapest pint across every priced pub in the area, not only the printed rows. */
+  medianGbp: number | null;
   rows: [PricedLandingRow, ...PricedLandingRow[]];
 };
 
@@ -53,6 +57,8 @@ export function areaCandidateForVenue(venue: Venue): PricedLandingCandidate | nu
     priceGbp: row.price_gbp,
     publisher: namedLegacyPintPriceSource(row),
     observedAt: legacyPintPriceObservedAt(row),
+    latitude: venue.latitude,
+    longitude: venue.longitude,
   };
 }
 
@@ -70,6 +76,7 @@ function landingFor(area: NightArea, venues: readonly Venue[]): AreaLanding | nu
     transportAnchors: area.transportAnchors,
     collectedAt: oldestPintRead(published.rows.map((row) => row.observedAt)),
     totalPricedVenues: published.totalPricedVenues,
+    medianGbp: median(published.ranked.map((row) => row.priceGbp)),
     rows: published.rows,
   };
 }
@@ -90,4 +97,13 @@ export function listAreaLandings(venues: readonly Venue[]): AreaLanding[] {
 
 export function areaLandingRoute(slug: string): `/area/${string}` {
   return `/area/${encodeURIComponent(slug)}`;
+}
+
+/**
+ * The page an area's search ranking belongs to. An area named after a borough
+ * competes with that borough's page for the same query, so it points there.
+ */
+export function areaCanonicalRoute(area: { areaSlug: string; areaName: string }): `/area/${string}` | `/borough/${string}` {
+  const borough = LONDON_BOROUGHS.find((name) => slugifyBorough(name) === slugifyBorough(area.areaName));
+  return borough ? `/borough/${slugifyBorough(borough)}` : areaLandingRoute(area.areaSlug);
 }

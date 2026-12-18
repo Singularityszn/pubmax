@@ -132,17 +132,17 @@
     },
     {
       "id": "pint_index_snapshot",
-      "label": "London Pint Index (borough medians)",
-      "class": "snapshot",
+      "label": "London Pint Index (borough averages)",
+      "class": "user-cadence",
       "artifact": "public/data/pint_index_snapshot.json",
       "stamp": {
         "kind": "field",
         "pointer": "generatedAt"
       },
-      "cadence": "empty snapshot — status is empty and observations is empty, so there is no collection to age. A published Index with observations is user-cadence again and owes a 2160h neglect budget.",
-      "stalenessBudgetHours": null,
-      "refreshWorkflow": "user-cadence once the snapshot holds observations (the growth loop is the refresh). While status is empty, restamping generatedAt would claim a collection that did not happen, and a 2160h budget would go red on 14 October 2026 with nothing new to publish. Restore class user-cadence and stalenessBudgetHours 2160 in the same change that publishes the first observation.",
-      "gate": "none; only confirmed Pint Drops + official-publisher / open-data sources are eligible. An empty snapshot carries no neglect budget."
+      "cadence": "Rebuild when saved prices change. The newest observation dates the snapshot.",
+      "stalenessBudgetHours": 2160,
+      "refreshWorkflow": "npm run build:pint-index-snapshot",
+      "gate": "One dated pint per pub from all saved sources, classified by borough boundary."
     },
     {
       "id": "late_food_evidence",

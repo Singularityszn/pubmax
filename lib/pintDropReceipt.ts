@@ -33,7 +33,7 @@ export function isPricedWrite(priceGbp: unknown): boolean {
  *              (captain decision 9, 1 Nov 2026), or a bill that is waiting to
  *              be read, could not be read or shows other prices. Shown on the
  *              pub's sheet, dated and named. ALONE it never marks the pin,
- *              paints a band, enters a cheapest claim or the Pint Index, and
+ *              paints a band, enters a cheapest map claim, and
  *              it never counts as a receipt.
  *
  * Absent on a drop that carries no price, and on every row written before

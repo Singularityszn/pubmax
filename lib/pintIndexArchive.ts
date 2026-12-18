@@ -162,7 +162,7 @@ export function pintIndexObservationsByMonth(
 /**
  * Admit a validated snapshot when one borough meets the floor within any single UTC month.
  * Group before counting unique pubs so later observations cannot erase an earlier qualifying month.
- * This controls hub indexing and its sitemap row, not the displayed league or dated editions.
+ * The crawl calculator uses this floor for its price suggestion.
  */
 export function pintIndexMeetsAdmissionFloor(snapshot: PintIndexSnapshot): boolean {
   return [...pintIndexObservationsByMonth(snapshot.observations).values()].some((observations) =>
@@ -290,8 +290,7 @@ export function monthPublishFloorBlocker(month: string, now: Date): string | nul
 /**
  * Why a month cannot be frozen for the FIRST time yet. Null means it can. The
  * floor above, plus the questions only the live snapshot can answer: it has to
- * have been generated after the month closed, and to have been looking at that
- * month while it ran.
+ * have assessed the closed month and covered it in its observation window.
  */
 export function monthPublishBlocker(
   month: string,
@@ -302,8 +301,8 @@ export function monthPublishBlocker(
   if (floor) return floor;
   const window = pintIndexMonthWindow(month);
   const closesAt = Date.parse(window.end);
-  const generatedAt = Date.parse(snapshot.generatedAt);
-  if (closesAt > generatedAt) return `${month} closes after the live index was generated`;
+  const assessedThrough = Date.parse(snapshot.assessedThrough ?? snapshot.generatedAt);
+  if (closesAt > assessedThrough) return `${month} closes after the live index was generated`;
   const coverage = snapshot.observationWindow;
   if (coverage && closesAt < Date.parse(coverage.start)) {
     return `${month} ends before the live index starts covering prices`;

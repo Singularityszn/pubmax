@@ -73,8 +73,7 @@ export type ConfirmableDrop = SummaryDrop & {
  * Is this row a first-party priced PINT observation rather than a seed, a note
  * or another measure?
  *
- * The measure clause is battle-test D04. A confirmation is what the Pint Index
- * cites and what paints a pin, so a half may neither be confirmed nor confirm
+ * The measure clause is battle-test D04. A confirmation can paint a pin, so a half may neither be confirmed nor confirm
  * anything: the production row this was found over was a "Half of lager" at
  * £2.60 that a second drinker's agreeing report turned into a confirmed £2.60
  * pint. `measureIsPint` reads an absent measure as `pint`, so every row written
@@ -120,7 +119,7 @@ export function confirmedPriceInputFor(
  *
  * `corroboratedPriceDrop` answers the first half: which priced drop
  * at this pub is backed by the most distinct authority keys, and whether that
- * count reached the threshold. This adds the second half the Index needs - WHO
+ * count reached the threshold. This adds the second half of the confirmation - WHO
  * agreed - by picking the newest drop that carries a DIFFERENT
  * authority key and reports the SAME price for the SAME drink
  * (`pintDropsAgree`, lib/pintDropAgreement.ts).

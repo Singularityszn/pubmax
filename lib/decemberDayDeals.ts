@@ -1,3 +1,4 @@
+import { holidays } from "@/lib/decemberOffers";
 import type { PubOffer } from "@/lib/operatorOffers";
 
 const classicCocktails = {
@@ -296,5 +297,21 @@ export const decemberDayDeals: PubOffer[] = [
       { days: [3] },
       { days: [5], title: "Free glass of bubbles with fish and chips", terms: "Order the beer-battered fish and chips on Friday." },
     ],
+  },
+  {
+    venueId: "venue-uk-w889592294",
+    name: "James Street Vaults",
+    area: "Plymouth",
+    town: "Plymouth",
+    address: "24 James Street, Plymouth PL4 6EQ",
+    lat: 50.3764684,
+    lng: -4.1401925,
+    checkedAt: "2026-12-18T10:43:27.425Z",
+    source: "https://www.jsvplymouth.co.uk/thirsty-thursdays",
+    title: "House spirit and mixer from £2",
+    terms: "All day Thursday. Single £2 or double £2.50. Choose house vodka, dark rum, spiced rum, gin or whisky with lemonade, cola, diet cola, slimline tonic or soda.",
+    windows: [],
+    dayDeals: [{ days: [4] }],
+    exceptions: holidays,
   },
 ];

@@ -694,7 +694,7 @@ describe("evaluateDataset - a DECLARED snapshot with no budget", () => {
 });
 
 describe("evaluateDataset - a user-cadence feed ages the same way", () => {
-  // pint_index_snapshot grows only as confirmed Pint Drops arrive, so a quiet
+  // The Pint Index grows as saved prices arrive, so a quiet
   // stretch leaves it describing the last night anybody logged. It sat 1,211
   // hours old inside this same 2,160h budget and read "fresh".
   const userCadence = (overrides: Partial<FreshnessDataset> = {}) =>
@@ -824,11 +824,7 @@ describe("data/freshness_registry.json integrity", () => {
     }
   });
 
-  it("does not age an empty Pint Index on the neglect clock", () => {
-    // The published snapshot has no observations. A 2160h budget would call
-    // that empty file stale on 14 October 2026, and restamping generatedAt
-    // would claim a collection that did not happen. The budget returns with
-    // the first observation.
+  it("applies the neglect budget when the Pint Index has prices", () => {
     const snapshot = JSON.parse(
       readFileSync(join(root, "public/data/pint_index_snapshot.json"), "utf8"),
     ) as { status?: string; observations?: unknown[]; generatedAt?: string };

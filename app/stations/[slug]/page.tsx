@@ -1,13 +1,13 @@
-import { pintObservationTime } from "@/lib/comparablePint.mjs";
-import { formatObservedDate } from "@/lib/dataFreshnessFormat";
-import PintDate from "@/components/drinks/PintDate";
+import { cheapestAnswer, checkedTitle } from "@/lib/answerFirst";
+import { median } from "@/lib/zones";
 import type { Metadata, Route } from "next";
 import Link from "next/link";
 import { cache } from "react";
 import DataCreditsLink from "@/components/legal/DataCreditsLink";
 import JsonLd from "@/components/seo/JsonLd";
+import CheapestAnswerText from "@/components/seo/CheapestAnswerText";
 import { formatSelectionHint } from "@/lib/mapSelectionHistory";
-import { stationBasePints } from "@/lib/stationBasePints.server";
+import { stationListedPints } from "@/lib/stationListedPints.server";
 import { priceConfidence } from "@/lib/priceConfidence";
 import { getCity } from "@/lib/cities";
 import { loadMapSelectableVenueIds } from "@/lib/mapEagerVenueIndex.server";
@@ -20,11 +20,10 @@ import { RowList, RowListItem } from "@/components/ui/row-list";
 import BoroughScreen from "@/app/borough/BoroughScreen";
 import { formatDistance } from "@/lib/formatDistance";
 import { loadPintPriceLandingVenuesOrThrow } from "@/lib/pintPriceLandingDataset.server";
-import { nearbyPricedStation, nearbyStationPlaces, nearbyStationPubs, stationFromSlug, stationPintVenues } from "@/lib/stationPages";
+import { nearbyPricedStation, nearbyStationPlaces, stationFromSlug, stationPintVenues } from "@/lib/stationPages";
 import { LOG_PRICE_DOOR_LABEL } from "@/lib/logPriceDoorLabel";
 import { isPubVenueKind } from "@/lib/venueKindFilters";
 import { venuePriceContributionUrl } from "@/lib/venueMapUrl";
-import { venuePriceEvidence } from "@/lib/venuePriceEvidence";
 import { formatPrice } from "@/lib/venues";
 import { walkMinutesFromKm } from "@/lib/walkMinutes";
 import "@/components/listing/listing.css";
@@ -41,24 +40,40 @@ const stationGuide = cache(async (slug: string) => {
     loadMapSelectableVenueIds(),
   ]);
   const venues = stationPintVenues(details, index);
-  const local = nearbyStationPubs(station, venues);
-  const pubs = local.length
-    ? local.map((row) => ({ ...row, evidence: venuePriceEvidence(row.venue, row.price, true) }))
-    : await stationBasePints(station);
+  const pubs = await stationListedPints(station, details, index);
   const places = nearbyStationPlaces(station, Array.from(index?.values() ?? [], ({ venue }) => venue), selectable, pubs);
   const first = pubs[0];
   const hasBars = places.some(({ venue }) => venue.kind === "bar");
   const hasPubs = first || places.some(({ venue }) => venue.kind !== "bar");
   const kind = hasBars ? (hasPubs ? "Pubs and bars" : "Bars") : "Pubs";
-  const title = `${kind} near ${station.name} station`;
+  const title = first ? `Cheapest pints near ${station.name} station` : `${kind} near ${station.name} station`;
   const evidence = first?.evidence;
-  const drink = evidence?.drinkLabel;
   const stale = evidence?.observedAt && priceConfidence({
     priceObservedAt: Date.parse(evidence.observedAt),
   }, Date.now()).state === "stale";
-  const answer = first
-    ? `The cheapest listed pint within 1 km of ${station.name} station is ${formatPrice(first.price)}${drink ? ` for ${drink}` : ""} at ${first.venue.name}.${stale ? " Check this older price at the bar." : ""}`
+  const cheapest = first
+    ? cheapestAnswer(`pint within 1 km of ${station.name} station`, {
+      priceGbp: first.price,
+      venueName: first.venue.name,
+      drink: evidence?.drinkLabel,
+      observedAt: evidence?.observedAt,
+    })
+    : null;
+  const answer = cheapest
+    ? `${cheapest.text}${stale ? " Check this older price at the bar." : ""}`
     : `We have no listed pint prices within 1 km of ${station.name} station yet.`;
+  const typical = median(pubs.map((row) => row.price));
+  const faq = cheapest ? [
+    { question: `What is the cheapest pint near ${station.name} station?`, answer: cheapest.text },
+    {
+      question: `How many pubs near ${station.name} station list a pint price?`,
+      answer: `${pubs.length} ${pubs.length === 1 ? "pub" : "pubs"} within 1 km of ${station.name} station ${pubs.length === 1 ? "has" : "have"} a listed pint price on PUBMAXX.`,
+    },
+    ...(typical === null || pubs.length < 3 ? [] : [{
+      question: `How much is a pint near ${station.name} station?`,
+      answer: `The middle price is ${formatPrice(typical)}, from the cheapest listed pint at each of ${pubs.length} pubs within 1 km.`,
+    }]),
+  ] : [];
   const alternative = !first && !places.length ? nearbyPricedStation(station, venues) : null;
   const target = first?.venue ?? places[0]?.venue;
   let mapHref: Route | null = null;
@@ -68,21 +83,19 @@ const stationGuide = cache(async (slug: string) => {
   } else if (target && selectable?.has(target.id)) {
     mapHref = venueMapUrl(target.id);
   }
-  return { station, pubs, places, title, answer, mapHref, alternative };
+  return { station, pubs, places, title, answer, cheapest, stale, faq, mapHref, alternative };
 });
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const { title, answer, pubs, places } = await stationGuide(slug);
   const first = pubs[0];
-  const read = pintObservationTime(first?.evidence?.observedAt);
-  const date = read === null ? "" : ` Listed on ${formatObservedDate(new Date(read))}.`;
   const distance = first
     ? ` ${stationDistance(first.distanceMetres)} ${first.street ? "estimated walk" : "in a straight line"}.`
     : "";
   return {
-    title: pubs[0] ? `${title} | Pints from ${formatPrice(pubs[0].price)}` : title,
-    description: !first && places[0] ? `${answer} Find ${places[0].venue.name} on the map.` : `${answer}${date}${distance}`,
+    title: checkedTitle(title, pubs.map((row) => row.evidence?.observedAt)),
+    description: !first && places[0] ? `${answer} Find ${places[0].venue.name} on the map.` : `${answer}${distance}`,
     alternates: { canonical: `/stations/${slug}` },
   };
 }
@@ -97,7 +110,7 @@ function stationDistance(metres: number) {
 
 export default async function StationPage({ params }: Props) {
   const { slug } = await params;
-  const { station, pubs, places, title, answer, mapHref, alternative } = await stationGuide(slug);
+  const { station, pubs, places, title, answer, cheapest, stale, faq, mapHref, alternative } = await stationGuide(slug);
   const placeHeading = pubs.length ? "Nearby bars" : "Nearby on the map";
   return <main id="main" className="boroughPage listingShell">
     {pubs.length > 0 && <JsonLd data={pricedLandingJsonLd({
@@ -107,14 +120,23 @@ export default async function StationPage({ params }: Props) {
         { name: title, path: `/stations/${slug}` },
       ],
       listName: `Listed pint prices near ${station.name} station`,
-      rows: pubs.map(({ venue }, index) => ({ rank: index + 1, venueId: venue.id, venueName: venue.name })),
+      rows: pubs.map(({ venue, evidence }, index) => ({
+        rank: index + 1,
+        venueId: venue.id,
+        venueName: venue.name,
+        observedAt: evidence?.observedAt,
+        ...("latitude" in venue
+          ? { latitude: venue.latitude, longitude: venue.longitude, branchAddress: venue.address?.trim() || undefined }
+          : { latitude: venue.lat, longitude: venue.lng }),
+      })),
+      faq,
     })} />}
     <SiteNav active="borough" />
     <BoroughScreen
       kicker={`London · Zone ${station.zone}`}
       title={title}
       titleId="stationHeading"
-      lede={<>{answer}<PintDate value={pubs[0]?.evidence?.observedAt} /></>}
+      lede={cheapest ? <><CheapestAnswerText answer={cheapest} />{stale ? " Check this older price at the bar." : null}</> : answer}
       mapHref={mapHref ?? "/map"}
       mapLabel={!mapHref ? "Open the map" : pubs.length ? "Show this pint on the map" : "Show the closest place"}
     >

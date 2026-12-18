@@ -306,7 +306,14 @@ async function pubSearchDetails(venue: Venue, area: string) {
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { id } = await params;
   const closure = confirmedPubClosure(id);
-  if (closure) return { title: closure.name, description: `${closure.name} is ${closure.label.toLowerCase()}.`, robots: { index: false, follow: true } };
+  if (closure) {
+    return {
+      title: closure.name,
+      description: `${closure.name} is ${closure.label.toLowerCase()}.`,
+      alternates: { canonical: `/pubs/${encodeURIComponent(id)}` },
+      robots: { index: false, follow: true },
+    };
+  }
   const read = await lookupPubPage(id);
   if (read.status === "base") {
     return {
