@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { stubSocialAuthProviders } from "./helpers/authDoubles";
+import { openOverviewFold } from "./helpers/overviewFolds";
 
 test.beforeEach(async ({ page }) => {
   await stubSocialAuthProviders(page);
@@ -15,6 +16,7 @@ for (const width of [1280, 390]) {
     await page.setViewportSize({ width, height: 900 });
     await page.route("**/api/auth/session", (route) => route.fulfill({ json: { hint: null } }));
     await page.goto("/map?sel=venue-16pnwmm");
+    await openOverviewFold(page, "record", 60_000);
     const wrap = page.locator(".wantedSaveWrap").first();
     const save = wrap.getByRole("button", { name: /for a night$/ });
     const status = wrap.getByRole("status");
@@ -42,6 +44,7 @@ test("Wanted explains an unresolved session and lets the viewer retry", async ({
   });
   await page.goto("/map?sel=venue-16pnwmm");
   await failedSession;
+  await openOverviewFold(page, "record", 60_000);
   const wrap = page.locator(".wantedSaveWrap").first();
   await wrap.getByRole("button", { name: /for a night$/ }).click();
   const status = wrap.getByRole("status");
