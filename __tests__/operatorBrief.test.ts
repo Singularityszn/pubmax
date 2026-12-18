@@ -9,8 +9,8 @@ it("counts only the seven London dates requested, across a month boundary", () =
     .map((date) => ({ date, partySize: 6 }));
   const brief = operatorBrief(rows, null, now);
   expect(brief.days).toHaveLength(7);
-  expect(brief.days[0]).toEqual({ date: "2026-03-30", requests: 2, seats: 12 });
-  expect(brief.days[6]).toEqual({ date: "2026-04-05", requests: 1, seats: 6 });
+  expect(brief.days?.[0]).toEqual({ date: "2026-03-30", requests: 2, seats: 12 });
+  expect(brief.days?.[6]).toEqual({ date: "2026-04-05", requests: 1, seats: 6 });
   expect(brief.feedback).toBeNull();
   expect(operatorBrief(null, [], now).days).toBeNull();
 });
