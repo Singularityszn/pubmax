@@ -490,7 +490,11 @@ export function useMapCamera(refs: CameraRefs) {
       : options.center && "lng" in options.center
         ? `${options.center.lng},${options.center.lat}`
         : "current";
-    scheduleCamera(owner, kind, `${kind}:${center}:${options.zoom ?? "current"}:${options.pitch ?? "current"}`, (map) => {
+    // Each area pick can restore the same spot after a pan or a change of screen size.
+    const key = kind === "area" && owner === "user"
+      ? `area:${requestToken}`
+      : `${kind}:${center}:${options.zoom ?? "current"}:${options.pitch ?? "current"}`;
+    scheduleCamera(owner, kind, key, (map) => {
       if (restorePadding && window.matchMedia(PHONE_MAP_QUERY).matches) restorePhoneOpeningPadding(map);
       map.easeTo({ ...options, duration });
     }, requestToken);

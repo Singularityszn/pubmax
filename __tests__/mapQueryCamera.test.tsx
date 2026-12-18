@@ -159,7 +159,8 @@ const flush = () => {
 
 describe("a phone's opening frame", () => {
   it("keeps the free-map padding through the opening, and releases it before any other move the app makes", () => {
-    Object.defineProperty(window, "matchMedia", { configurable: true, value: () => ({ matches: true }) });
+    const phone = { matches: true };
+    Object.defineProperty(window, "matchMedia", { configurable: true, value: () => phone });
     const city = { center: [-0.12, 51.52] as [number, number], zoom: 12, pitch: 38, bearing: 0 };
     const none = { top: 0, right: 0, bottom: 0, left: 0 };
     let padding = none;
@@ -200,6 +201,10 @@ describe("a phone's opening frame", () => {
     expect(jumpTo.mock.invocationCallOrder[0]).toBeLessThan(easeTo.mock.invocationCallOrder[2]!);
     run(() => camera.cinematic(city, "area", "user", nextCameraRequestToken(), true));
     expect(padding.bottom).toBe(296);
+    phone.matches = false;
+    run(() => camera.cinematic(city, "area", "user", nextCameraRequestToken(), true));
+    expect(padding).toEqual(none);
+    expect(easeTo).toHaveBeenCalledTimes(5);
     run(() => camera.cinematic({ center: [-0.15, 51.5], zoom: 15 }, "venue", "user"));
     expect(padding).toEqual(none);
   });
