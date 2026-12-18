@@ -227,7 +227,7 @@ it("shows the picker while pubs load without claiming filters hid them", async (
       onPickVenue: vi.fn(), onPrefetchVenue: vi.fn(), onFocusSearch: vi.fn(),
       onResetFilters: vi.fn(), onLocation: vi.fn(),
     })));
-    expect(host.textContent).toContain("Finding nearby pubs");
+    expect(host.querySelectorAll('[aria-busy="true"] .logIntentNearbyBtn')).toHaveLength(5);
     expect(host.textContent).not.toContain("Show all pubs");
   } finally {
     await act(async () => root.unmount());
