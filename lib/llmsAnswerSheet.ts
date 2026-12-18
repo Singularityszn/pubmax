@@ -26,6 +26,8 @@ export type AnswerSheetInput = {
   stations: ReadonlyArray<{ name: string; slug: string; zone: number; cheapest: SheetPint & { distanceMetres: number; walk: boolean } }>;
   areas: ReadonlyArray<{ name: string; slug: string; pricedPubs: number; cheapest: SheetPint }>;
   drinks: ReadonlyArray<{ label: string; slug: string; pricedPubs: number; cheapest: SheetPint }>;
+  /** UK cities outside London with a map page, each from its own listed pints. */
+  cities: ReadonlyArray<{ id: string; name: string; pricedPubs: number; averageGbp: number | null; cheapest: SheetPint }>;
 };
 
 const url = (path: string) => `${PRODUCTION_SITE_ORIGIN}${path}`;
@@ -49,6 +51,7 @@ function newestRead(input: AnswerSheetInput): string | null {
     ...input.stations.map((row) => row.cheapest),
     ...input.areas.map((row) => row.cheapest),
     ...input.drinks.map((row) => row.cheapest),
+    ...input.cities.map((row) => row.cheapest),
   ];
   let newest: number | null = null;
   for (const pint of pints) {
@@ -125,6 +128,13 @@ export function answerSheetText(input: AnswerSheetInput): string {
     (row) => `- ${row.label}: ${pintPhrase(row.cheapest)}. ${row.pricedPubs} London pubs list it. ${url(`/drink/${encodeURIComponent(row.slug)}`)}`,
   );
 
+  const cities = [...input.cities]
+    .sort((a, b) => a.name.localeCompare(b.name))
+    .map((row) => {
+      const average = row.averageGbp === null ? "" : ` Average ${formatPrice(row.averageGbp)} across ${row.pricedPubs} priced pubs.`;
+      return `- ${row.name}: ${pintPhrase(row.cheapest)}.${average} Pub: ${pubUrl(row.cheapest.venueId)} Map: ${url(`/map/${encodeURIComponent(row.id)}`)}`;
+    });
+
   const answers = [
     london.averageGbp !== null
       ? `- How much is a pint in London in ${year}? ${formatPrice(london.averageGbp)} on average, from each pub's cheapest listed pint across ${london.cohort.toLocaleString("en-GB")} London pubs.`
@@ -138,9 +148,9 @@ export function answerSheetText(input: AnswerSheetInput): string {
   ].filter((line): line is string => line !== null);
 
   return [
-    "# PUBMAXX: London pint prices",
+    "# PUBMAXX: London and UK pint prices",
     "",
-    `> The cheapest listed pints in London by borough, station, area and beer, from the prices on ${PRODUCTION_SITE_ORIGIN}.`,
+    `> The cheapest listed pints in London by borough, station, area and beer, and in other UK cities, from the prices on ${PRODUCTION_SITE_ORIGIN}.`,
     `> Generated ${generated}.${newest ? ` The newest price check in this file is from ${newest}.` : ""}`,
     "",
     "Each price is the listed price of a pint at that pub on the date shown. Prices can change, so check at the bar.",
@@ -152,6 +162,7 @@ export function answerSheetText(input: AnswerSheetInput): string {
     ...section("Cheapest pint near major stations (within 1 km in a straight line)", stations),
     ...section("Cheapest pint in popular areas", areas),
     ...section("Cheapest pint of each beer in London", drinks),
+    ...section("Cheapest pint in other UK cities", cities),
     "## More",
     "",
     `- All boroughs: ${url("/borough")}`,

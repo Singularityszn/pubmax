@@ -11,6 +11,7 @@ import { listedPriceCohortPrices } from "@/lib/pricedPubCount";
 import { loadPricedPubCount } from "@/lib/pricedPubCount.server";
 import { averagePriceGbp } from "@/lib/pintSavings";
 import { loadPintPriceLandingVenuesOrThrow } from "@/lib/pintPriceLandingDataset.server";
+import { loadRegionalPubPints } from "@/lib/regionalPubPints.server";
 import { stationListedPints } from "@/lib/stationListedPints.server";
 import { stationFromSlug, stationSlug } from "@/lib/stationPages";
 import { readCityVenueIndex } from "@/lib/venueIndex";
@@ -52,7 +53,7 @@ function rowPint(row: PricedLandingRow): SheetPint {
 
 /** The answer sheet, read from the shipped data. Throws on an empty dataset so a cache keeps its last good copy. */
 export async function loadLlmsAnswerSheet(now: Date = new Date()): Promise<string> {
-  const [venues, index, boroughs, areas, drinks, zones, priced] = await Promise.all([
+  const [venues, index, boroughs, areas, drinks, zones, priced, regions] = await Promise.all([
     loadPintPriceLandingVenuesOrThrow(),
     readCityVenueIndex(getCity("london")),
     getBoroughSummaries(),
@@ -60,6 +61,7 @@ export async function loadLlmsAnswerSheet(now: Date = new Date()): Promise<strin
     loadDrinkBrandLandings(),
     loadZonePintIndex(),
     loadPricedPubCount().catch(() => null),
+    loadRegionalPubPints({ now: now.getTime() }),
   ]);
 
   const stations = (
@@ -128,6 +130,23 @@ export async function loadLlmsAnswerSheet(now: Date = new Date()): Promise<strin
       pricedPubs: row.totalPricedVenues,
       cheapest: rowPint(row.rows[0]),
     })),
+    cities: (regions ?? []).flatMap((region) => {
+      const first = [...region.pubs].sort((a, b) => a.priceGbp - b.priceGbp || a.name.localeCompare(b.name, "en-GB"))[0];
+      if (!first) return [];
+      return [{
+        id: region.city,
+        name: region.displayName,
+        pricedPubs: region.pubs.length,
+        averageGbp: averagePriceGbp(region.pubs.map((pub) => pub.priceGbp)),
+        cheapest: {
+          venueId: first.id,
+          venueName: first.name,
+          drink: first.pintName ? formatDrinkTagName(first.pintName) : null,
+          priceGbp: first.priceGbp,
+          observedAt: first.observedOn,
+        },
+      }];
+    }),
   };
   return answerSheetText(input);
 }
