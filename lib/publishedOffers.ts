@@ -1,7 +1,7 @@
 import type { PubOffer } from "@/lib/operatorOffers";
 
 // Operator schedules. Never include these amounts in ordinary prices or area estimates.
-export const publishedOffers: PubOffer[] = [
+const operatorSchedules: PubOffer[] = [
   {
     venueId: "venue-uk-w863500628",
     name: "The Three Compasses",
@@ -15,13 +15,7 @@ export const publishedOffers: PubOffer[] = [
     title: "£4.90 selected pints",
     terms: "Lost and Grounded Helles or Wanna Go To The Sun. Also £5.50 for 175ml house wine, £4 single house spirit with mixer or two selected cocktails for £14.",
     windows: [{days: [1, 2, 3, 4, 5, 6, 0], start: "18:00", end: "19:00"}, {days: [1, 2, 3, 4, 5, 6], start: "22:00", end: "23:00"}, {days: [0], start: "22:00", end: "22:30"}],
-    exceptions: {
-      "2026-12-24": [],
-      "2026-12-25": [],
-      "2026-12-26": [],
-      "2026-12-27": [],
-      "2026-12-28": [],
-    },
+    exceptions: {"2026-12-24": [], "2026-12-25": [], "2026-12-26": [], "2026-12-27": [], "2026-12-28": [], "2027-01-01": []},
   },
   {
     venueId: "venue-uk-n1314592576",
@@ -46,7 +40,7 @@ export const publishedOffers: PubOffer[] = [
       "2026-12-26": [{days: [6], start: "18:00", end: "20:30", title: "2-for-1 cocktails and house spirits", terms: "21+ only. £10 entry from 20:00.", source: "https://www.whitelionsw16.co.uk/new-events"}],
       "2026-12-27": [{days: [0], start: "17:00", end: "19:30", title: "2-for-1 cocktails and house spirits", terms: "21+ only. Free before 20:00, £5 after. Early arrival recommended and entry not guaranteed.", source: "https://www.whitelionsw16.co.uk/new-events"}],
       "2026-12-25": [],
-      "2026-12-31": [],
+      "2026-12-31": [], "2027-01-01": [],
     },
   },
   {
@@ -58,11 +52,12 @@ export const publishedOffers: PubOffer[] = [
     lat: 51.52044,
     lng: -0.08499,
     checkedAt: "2026-12-17T07:10:21.343Z",
-    source: "https://www.flyinghorsepub.co.uk/happy-hour/",
+    source: "https://www.flyinghorsepub.co.uk/",
     title: "2-for-1 cocktails, G&Ts and Coronas",
-    terms: "Also £3.80 real ale (size unspecified), £18 house wine bottles and £24 Prosecco bottles.",
+    terms: "Also £3.80 real ale (size unspecified) and £24 Prosecco bottles.",
     windows: [{days: [1, 2, 3, 4, 5], start: "16:00", end: "19:00"}],
     exceptions: {
+      "2026-12-25": [], "2026-12-28": [], "2027-01-01": [],
       "2026-12-31": [{days: [4], start: "16:00", end: "21:00", title: "2-for-1 cocktails and G&Ts", terms: "New Year’s Eve extension. Free entry.", source: "https://www.flyinghorsepub.co.uk/"}],
     },
   },
@@ -791,3 +786,7 @@ export const publishedOffers: PubOffer[] = [
     exceptions: {"2026-12-24": [], "2026-12-25": [], "2026-12-26": [], "2026-12-31": [], "2027-01-01": []},
   },
 ];
+
+// A schedule checked before Christmas with no holiday dates was checked only to 23 December.
+export const publishedOffers: PubOffer[] = operatorSchedules.map((pub) =>
+  pub.exceptions || pub.endDate || pub.checkedAt >= "2026-12-24" ? pub : { ...pub, endDate: "2026-12-23" });
