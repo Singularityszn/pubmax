@@ -13,6 +13,11 @@ prices qualify for the public Index.
 
 ## Where to find a pub or price
 
+- For a dated answer to a London pint-price question, start with the
+  [answer sheet](https://pubmaxxing.com/llms-full.txt). It lists the cheapest
+  pint in each borough, near major stations, in popular areas and for each
+  beer, with the pub, drink, price, check date and page link. It also gives
+  the London average and the fare-zone medians. It refreshes every hour.
 - Compare [London boroughs](https://pubmaxxing.com/borough) or find
   [pubs near a station](https://pubmaxxing.com/stations).
 - For a specific neighbourhood, start with the area list. Examples include
