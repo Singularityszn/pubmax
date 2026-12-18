@@ -545,11 +545,6 @@ export const decemberRegionalOffers: PubOffer[] = [
     title: "Free drink or pudding with a Monday meal",
     terms: "Order a burger, main or salad from 5pm on Monday. Choose a 175ml glass of house wine, a pint of Cruzcampo, a soft drink or a pudding.",
     windows: [
-      { days: [1], start: "17:00", end: "23:00", dealId: "meal" },
-      {
-        days: [2], start: "17:00", end: "23:00", dealId: "tapas", title: "Three tapas and a drink for £13.95",
-        terms: "Tuesdays from 5pm. Choose a glass of wine, a pint of Cruzcampo or a soft drink with three tapas.",
-      },
       {
         days: [0, 1, 2, 3, 4], start: "17:00", end: "23:00", dealId: "club", title: "Two of the same cocktail for £13.25",
         terms: "Both cocktails must be the same. Every day from 5pm until closing.",
@@ -557,6 +552,14 @@ export const decemberRegionalOffers: PubOffer[] = [
       {
         days: [5, 6], start: "17:00", end: "00:00", dealId: "club", title: "Two of the same cocktail for £13.25",
         terms: "Both cocktails must be the same. Every day from 5pm until closing.",
+      },
+    ],
+    // The food deals publish a start time only.
+    dayDeals: [
+      { days: [1] },
+      {
+        days: [2], title: "Three tapas and a drink for £13.95",
+        terms: "Tuesdays from 5pm. Choose a glass of wine, a pint of Cruzcampo or a soft drink with three tapas.",
       },
     ],
     exceptions: holidays,
