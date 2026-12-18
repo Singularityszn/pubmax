@@ -286,6 +286,8 @@ function AccountPintDropComposer({
   // composer with the figure they set, through the same `log=1&price=` door
   // the landing opens (#1462), rather than to the top of the pub's sheet.
   const signedOutReturnDoor = signInReturnDoor(venueId, dropForm.price, mapLocation);
+  const needsAccount = signedOutGate || handleGate;
+  const ratingField = <SpillStarField rating={rating} setRating={setRating} />;
 
   return (
     <form
@@ -320,17 +322,12 @@ function AccountPintDropComposer({
         priceInputRef={priceInputRef}
       />
 
-      <SpillStarField rating={rating} setRating={setRating} />
+      {needsAccount ? null : ratingField}
 
       {/* THE BILL, under the price and never behind the disclosure, because it
           is evidence about this figure and nothing else. OPTIONAL since
           captain decision 9 (1 Nov 2026): Log it never waits for it, and its
           one line says what it buys rather than asking twice. */}
-      {signedOutGate || handleGate ? (
-        <p className="spillCaptureWhy">
-          {signedOutGate ? "Add a bill or photo after you sign in." : "Add a bill or photo after you choose a handle."}
-        </p>
-      ) : null}
       {canAttachPhotos && isPricedWrite(dropForm.price) ? (
         <SpillReceiptStep
           receiptPhoto={receiptPhoto}
@@ -400,6 +397,15 @@ function AccountPintDropComposer({
           <PintDropMessage msg={dropMsg} />
         ) : null}
       </div>
+
+      {needsAccount ? (
+        <>
+          <p className="spillCaptureWhy">
+            {signedOutGate ? "Add a bill or photo after you sign in." : "Add a bill or photo after you choose a handle."}
+          </p>
+          {ratingField}
+        </>
+      ) : null}
 
       {/* ── Everything else is optional, behind one disclosure ──────────── */}
       <button
