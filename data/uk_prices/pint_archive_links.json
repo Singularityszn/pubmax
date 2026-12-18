@@ -254,5 +254,45 @@
     "osmId": "way/1114977940",
     "venueName": "Hallcross",
     "postcode": "DN1 3NL"
+  },
+  {
+    "sourceUrl": "https://www.pint-prices.com/pub/NE1%201EZ/The%20Old%20George",
+    "drinkLabel": "MORETTI",
+    "priceGbp": 2.5,
+    "osmId": "node/3200310812",
+    "venueName": "The Old George",
+    "postcode": "NE1 1EZ"
+  },
+  {
+    "sourceUrl": "https://www.pint-prices.com/pub/BS23%208UY/The%20Bristol%20House%20",
+    "drinkLabel": "SAN MIGUEL",
+    "priceGbp": 3.5,
+    "osmId": "node/448407415",
+    "venueName": "The Bristol House",
+    "postcode": "BS23 2UY"
+  },
+  {
+    "sourceUrl": "https://www.pint-prices.com/pub/Bs22%208be/The%20Bristol%20House%20",
+    "drinkLabel": "GUINNESS",
+    "priceGbp": 4.25,
+    "osmId": "node/448407415",
+    "venueName": "The Bristol House",
+    "postcode": "BS23 2UY"
+  },
+  {
+    "sourceUrl": "https://www.pint-prices.com/pub/NE12%205XS/Camperdown%20pub",
+    "drinkLabel": "COORS",
+    "priceGbp": 3.2,
+    "osmId": "way/440092649",
+    "venueName": "The Camperdown",
+    "postcode": "NE12 5UT"
+  },
+  {
+    "sourceUrl": "https://www.pint-prices.com/pub/Mk45%202qq/Ossary%20Arms",
+    "drinkLabel": "MORRETTI",
+    "priceGbp": 5.1,
+    "osmId": "node/2627195714",
+    "venueName": "The Ossory Arms",
+    "postcode": "MK45 2QG"
   }
 ]
