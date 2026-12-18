@@ -14,8 +14,8 @@
       "interface": {
         "displayName": "PUBMAXX",
         "developerName": "PubMaxx",
-        "category": "Lifestyle",
-        "shortDescription": "Find a cheap pint and plan a UK pub crawl.",
+        "category": "Travel",
+        "shortDescription": "Cheap pints and UK pub crawls",
         "longDescription": "Compare listed drinks by price and serving, check a pub by area and plan a walk within budget. Open the pub pages to see more. Coverage varies by place.",
         "websiteURL": "https://pubmaxxing.com",
         "supportURL": "https://pubmaxxing.com/about",
@@ -27,6 +27,12 @@
           "Where is the cheapest Guinness near London Bridge?",
           "Plan a £40 crawl in Camden with three stops.",
           "What does the Black Cap in Camden Town charge?"
+        ],
+        "capabilities": [
+          "Compare drink prices",
+          "Find pubs",
+          "Plan pub crawls",
+          "Compare boroughs"
         ]
       },
       "review": {
