@@ -46,10 +46,7 @@
 // lib/venuePriceLane.ts's. It exists so the order and the
 // projection into a `VenueSignal` are written once.
 //
-// The Pint Index producer (lib/pintIndexFromConfirmations.ts) reads the SAME
-// `confirmationIsLive` this module reads `confirmed` through, so a pub the
-// Index cites and a pub this module calls confirmed are one set by
-// construction; __tests__/pintTrust.test.ts holds the two to each other.
+// The Index includes public prices whether or not a confirmation exists.
 
 import type { ConfirmedPriceInput, PriceStanding } from "@/lib/priceTier";
 import {

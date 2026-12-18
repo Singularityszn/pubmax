@@ -321,13 +321,10 @@ export type PintDropStore = {
     confirmation: PintDropConfirmation,
     now?: number,
   ): Promise<boolean>;
-  /**
-   * Every publicly readable, priced drop carrying a LIVE confirmation, newest
-   * first, for the Pint Index producer.
-   */
+  /** Every publicly readable, priced drop with a live confirmation, newest first. */
   listConfirmedDrops(now?: number): Promise<PintDrop[]>;
   /**
-   * Which of these venues the Index can date: those holding a live confirmation.
+   * Which of these venues hold a live confirmation.
    * ONE read for the whole page, because the missions surface asks about up to
    * eight pubs at once and a per-pub read would be eight round trips for a
    * question that is one.

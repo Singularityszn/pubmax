@@ -65,8 +65,8 @@ Absolute copy is kept only when a named code or data invariant enforces it. Othe
 | “Every current price names where it came from”; people-logged dates and dataset source date | Terms | Community rows carry their own `createdAt` and contributor attribution, and bundled rows share the freshness-registry date. A bundled row names a publisher only when its own `pub_url` carries one. The [price copy rule](VOICE.md#the-mission-said-plainly) supersedes the price-attribution examples in this record. Historical rows remain separately labelled and excluded from current-price authority. |
 | “The app comes as it is”; availability not promised | Terms | This is the legal service boundary, not a factual claim about current availability. |
 | Pint Index includes only prices with public source and date | Live and archived Pint Index pages, metadata, JSON-LD | `lib/pintIndex.ts` eligibility requires source URL and observation date before an observation enters the live snapshot, CSV, or JSON-LD. |
-| Older map-only prices stay out of the public Index | Pint Index | Live snapshot construction excludes legacy baseline rows; published editions read only frozen eligible observations. |
-| Dataset coverage counts and borough rankings | Pint Index | `pubCount`, `boroughCount`, average, and dearest rows are derived from the eligible `PintIndexSnapshot`; captions say published or eligible rather than live. |
+| The league includes older map listings | Pint Index | The builder takes dated pints from every saved source and excludes estimates. |
+| Dataset coverage counts and borough rankings | Pint Index | The league counts each pub once and uses its latest dated price. |
 | “Prices seen” observation window | Pint Index | `snapshot.observationWindow.start` and `.end` are derived from eligible observation dates. |
 | Borough assignment and unclassified points | Pint Index | The index uses versioned Greater London polygons and leaves a point outside all shapes without a borough. |
 | Zone median uses listed cheapest pints | Pint Index | Zone aggregation reads each venue’s listed cheapest pint and computes the median for the nearest-station fare-zone approximation. |

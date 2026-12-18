@@ -14,7 +14,7 @@ export default function ListedDrinkCoverage({ coverage, status }: {
     <h2 id="drinkCoverageHeading" className="listingSectionTitle">How much of our pub list has a price?</h2>
     {status === "degraded" ? <p className="listingSectionDek">We could not read the pub list just now. Coverage is unavailable.</p> : <>
       <p className="listingSectionDek"><strong>{pricedPubsSentence(pricedPubCountFromCoverage(coverage), { percent: status === "ready" })}</strong></p>
-      <p className="listingSectionDek">Each pub counts once per drink.</p>
+      <p className="listingSectionDek">Each pub counts once per drink. The borough league also includes pubs outside this list and prices from earlier listings.</p>
       {status === "partial" ? <p role="status" className="listingSectionDek">The drink counts below are incomplete.</p> : null}
       <dl className="pintIndexStats">
         {CATEGORIES.map((category) => <div className="pintIndexStat" key={category}>

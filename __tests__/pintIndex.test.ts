@@ -42,14 +42,13 @@ describe("public Pint Index snapshot", () => {
     expect(boroughCode("Kensington and Chelsea")).toBe("kensington-and-chelsea");
   });
 
-  it("rejects competitor sources and invented borough labels", () => {
-    const bad = snapshot({
-      sources: [{ id: "x", kind: "competitor", publisher: "Aggregator", sourceUrl: "https://example.com", licence: null } as unknown as PintIndexSnapshot["sources"][number]],
-      observations: [{ venueId: "x", pubName: "X", boroughCode: "soho", boroughName: "Soho" as never, pricePence: 500, observedAt: "2026-07-10", sourceId: "x" }],
+  it("accepts third-party prices and rejects invented borough labels", () => {
+    const input = snapshot({
+      sources: [{ id: "community-1", kind: "listed", publisher: "Pint Prices", sourceUrl: "https://www.pint-prices.com", licence: null }],
     });
-    const result = validatePintIndexSnapshot(bad);
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.errors.join(" ")).toMatch(/eligible|canonical/i);
+    expect(validatePintIndexSnapshot(input).ok).toBe(true);
+    const bad = { ...input, observations: input.observations.map(row => ({ ...row, boroughName: "Soho" })) };
+    expect(validatePintIndexSnapshot(bad)).toMatchObject({ ok: false, errors: expect.arrayContaining([expect.stringMatching(/canonical/)]) });
   });
 
   it("rejects community drink-lens prices as Pint Index evidence", () => {
@@ -73,7 +72,7 @@ describe("public Pint Index snapshot", () => {
     });
     const result = validatePintIndexSnapshot(nonPint);
     expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.errors.join(" ")).toMatch(/eligible/i);
+    if (!result.ok) expect(result.errors.join(" ")).toMatch(/unknown source kind/i);
 
     const whisky = snapshot({
       sources: [{
@@ -105,7 +104,7 @@ describe("public Pint Index snapshot", () => {
     })).ok).toBe(false);
   });
 
-  it("rejects unconfirmed drops and unofficial first-party labels", () => {
+  it("rejects false confirmation and official publisher claims", () => {
     const unconfirmed = snapshot({
       sources: [{
         id: "community-1",

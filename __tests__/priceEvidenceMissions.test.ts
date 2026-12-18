@@ -45,10 +45,7 @@ function venues(entries: VenueMissionRows[]): VenueMissionRows[] {
 }
 
 describe("an undated pub comes first inside its own reason", () => {
-  // The Pint Index can only date a pub that holds a live confirmation. Among
-  // two equally useful tasks, the one that turns a figure nobody can cite into
-  // one anybody can is the better task.
-  it("prefers the pub the Index cannot date over one it can", () => {
+  it("prefers the pub without a confirmed price", () => {
     const provisional = (venueId: string): CommunityPrice[] => [
       row(venueId, "beer", { corroborations: 1 }),
     ];
