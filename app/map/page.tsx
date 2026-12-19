@@ -10,9 +10,8 @@ import { nearestNightAreaForViewport } from "@/lib/nightAreas";
 import Script from "next/script";
 import { londonMapMetadata } from "@/lib/londonMapMetadata";
 import { warmPathsForMapHref } from "@/lib/mapWarmup";
-import { loadMapOpeningLayers } from "@/lib/mapOpeningPreview.server";
+import { londonMapOpening } from "@/lib/londonMapOpening.server";
 import { mapPricesReadLineFor } from "@/lib/mapPricesReadLine.server";
-import { loadMapBoroughBounds, loadZonePintIndex } from "@/lib/zonePintIndex.server";
 
 // /map stays London for back-compat bookmarks. Other cities live at /map/[city].
 //
@@ -47,9 +46,8 @@ const openingVenueAssets = warmPathsForMapHref("/map", { includeOverlays: false 
 export default async function MapPage() {
   // A build-time read of the same slim index /pint-index rolls up, so the map's
   // zone medians are the published ones, not whatever has loaded so far.
-  const [zonePintIndex, boroughBounds] = await Promise.all([loadZonePintIndex(), loadMapBoroughBounds()]);
+  const { openingLayers, zonePintIndex, boroughBounds } = await londonMapOpening();
   const summary = mapPricesReadLineFor("london", zonePintIndex);
-  const openingLayers = await loadMapOpeningLayers();
   const fairPintArea = nearestNightAreaForViewport("london", getCity("london").mapView.center)?.name;
   return (
     <>

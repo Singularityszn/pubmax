@@ -63,6 +63,7 @@ test("fixture-backed cross-tab account switch clears mounted private turn names"
 
 test("fixture-backed normal bingo keeps count, sharing and visitor privacy with preview off", async ({ page, context }) => {
   await context.grantPermissions(["clipboard-write", "clipboard-read"]);
+  await page.addInitScript(() => Object.defineProperty(navigator, "share", { value: undefined, configurable: true }));
   await installAuthDoubles(page);
   await page.route((url) => url.pathname === `/api/profiles/${ACCOUNTS.A.handle}`, (route) => route.fulfill({ json: { profile: { id: ACCOUNTS.A.id, handle: ACCOUNTS.A.handle, displayName: ACCOUNTS.A.name, createdAt: "2026-08-01T12:00:00Z", updatedAt: "2026-08-01T12:00:00Z" }, socialLinks: [], counts: { followers: 0, following: 0 }, viewerFollowing: false, followsViewer: false } }));
   await page.route("**/api/pint-drops?author=*", (route) => route.fulfill({ json: { drops: [], passportAreas: LONDON_BOROUGHS.slice(0, 11) } }));

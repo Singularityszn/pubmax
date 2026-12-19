@@ -383,7 +383,6 @@ test("submission revalidates that the exact start is still in the future", async
   await page.getByRole("button", { name: "Describe instead" }).click();
   await page.getByRole("button", { name: "Make a plan" }).click();
   await expect(page.getByText("3 stops we can stand behind, shaped by the outing you set.")).toBeVisible();
-  await page.getByLabel("Your name").fill("Karan");
 
   await page.clock.setFixedTime(new Date("2026-07-20T18:00:00.000Z"));
   await page.getByRole("button", { name: "Lock it in" }).click();

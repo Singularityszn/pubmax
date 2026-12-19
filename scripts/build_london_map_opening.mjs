@@ -1,0 +1,13 @@
+import { writeFile } from "node:fs/promises";
+import { readWorkingTreeCommitSha, requireDataRevision } from "../lib/dataRevision.mjs";
+
+process.env.NEXT_PUBLIC_SW_VERSION = requireDataRevision(process.env, { workingTreeSha: readWorkingTreeCommitSha() });
+process.env.NODE_ENV = "production";
+const { prepareLondonMapOpening } = await import("../lib/londonMapOpening.server.ts");
+const data = await prepareLondonMapOpening();
+const { earlyVenues, ground } = data.openingLayers;
+if (ground && process.env.PUBMAX_EARLY_MAP_ENABLED?.trim() !== "0" && !earlyVenues.length) {
+  throw new Error("No verified opening pins for the London map.");
+}
+await writeFile("data/generated/london_map_opening.json", JSON.stringify(data));
+console.log("Prepared %d opening pubs for the London map.", earlyVenues.length);

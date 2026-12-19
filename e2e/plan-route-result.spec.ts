@@ -80,7 +80,7 @@ test.describe("the Plan result is a route", () => {
     await expect(page.getByTestId("plan-route-summary")).toHaveText(
       /^(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d{1,2} [A-Z][a-z]{2}, \d{2}:\d{2} · 3 stops · £17\.40 a head · 9 min walk$/,
     );
-    await expect(page.getByText("One pint per person at each stop. Meal prices are not verified.", { exact: true })).toBeVisible();
+    await expect(page.getByText("One pint per person at each stop.", { exact: true })).toBeVisible();
     await expect(page.locator(".planStops input")).toHaveCount(0);
 
     const cards = page.locator(".planComposer__stop");
@@ -149,7 +149,8 @@ test.describe("the Plan result is a route", () => {
     await page.getByRole("button", { name: "Add another stop" }).click();
     const finder = page.getByLabel("Find a pub for stop 4");
     await expect(finder).toBeVisible();
-    await expect(page.locator(".planStops input")).toHaveCount(1);
+    // The open Add more pubs panel keeps its own search below the stops.
+    await expect(page.locator(".planStops__list input")).toHaveCount(1);
   });
 });
 
@@ -226,7 +227,6 @@ test.describe("the stop cards under a thumb", () => {
 
     const order = ["Arnos Arms", "The Black Heart", "The Oxford Arms"];
     await expect(page.locator(".planStop__name")).toHaveText(order);
-    await page.getByRole("textbox", { name: "Your name" }).fill("Crawl host");
     await page.reload();
 
     await expect(page.locator(".planStop__name")).toHaveText(order);

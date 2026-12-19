@@ -288,7 +288,7 @@ export default function VenueInspector({
 
   // The curated half of the release funnel's third step. The base-layer sheet
   // answers the same question through the same hook.
-  useVenueSheetOpened(venue.id, "curated");
+  useVenueSheetOpened(venue.id, "curated", venue);
 
   useEffect(() => {
     if (!revealRequest || revealRequest.venueId !== venue.id) return;

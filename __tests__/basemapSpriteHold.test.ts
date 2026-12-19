@@ -14,9 +14,19 @@ const identity = (_previous: StyleSpecification | undefined, next: StyleSpecific
 
 function fakeMap(sprites: Array<{ id: string; url: string }> = []) {
   const onStyleLoad: Array<() => void> = [];
+  const images = new Set<string>();
+  const calls: string[] = [];
   return {
+    calls,
+    images,
     getSprite: vi.fn(() => sprites),
-    setSprite: vi.fn(),
+    setSprite: vi.fn(() => calls.push("setSprite")),
+    hasImage: (id: string) => images.has(id),
+    addImage: (id: string) => images.add(id),
+    removeImage: vi.fn((id: string) => {
+      calls.push(`removeImage ${id}`);
+      images.delete(id);
+    }),
     once: vi.fn((_event: "style.load", listener: () => void) => {
       onStyleLoad.push(listener);
     }),
@@ -65,13 +75,19 @@ describe("createBasemapSpriteHold", () => {
     expect(map.setSprite).toHaveBeenCalledWith("https://tiles.openfreemap.org/sprites/ofm_f384/ofm-dark");
   });
 
-  it("holds only while a taken sprite is not yet back", () => {
+  it("takes back a stand-in pixel added during the hold before the sprite returns", () => {
     const hold = createBasemapSpriteHold(true);
-    expect(hold.holding()).toBe(false);
     hold.transformStyle(identity)(undefined, style(SPRITE));
-    expect(hold.holding()).toBe(true);
-    hold.release(fakeMap());
-    expect(hold.holding()).toBe(false);
+    const map = fakeMap();
+    hold.standIn(map, "road_4");
+    expect(map.images.has("road_4")).toBe(true);
+
+    hold.release(map);
+    expect(map.calls).toEqual(["removeImage road_4", "setSprite"]);
+
+    hold.standIn(map, "wood-pattern");
+    hold.release(map);
+    expect(map.images.has("wood-pattern")).toBe(true);
   });
 
   it("gives the sprite back to the next style when the map had none at release", () => {
