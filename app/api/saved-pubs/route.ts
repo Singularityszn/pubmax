@@ -3,6 +3,7 @@
 //   POST { handle, venueId, listType, note }      → { saved: SavedPubDTO[] }  (toggles)
 //   POST { handle, action: "carryBeenHere", venueIds }
 //        → { saved, carried, refused }  (adds to "Been here", signed in only)
+//   POST { handle, action: "wantToVisit", venueId } → { outcome } (adds once)
 //
 // A save is filed under a handle. The durable store keys saves by the profile_id
 // of a row that already exists (public.saved_pubs, see lib/savedPubsStore.ts)
@@ -21,7 +22,8 @@ import { normalizeHandle } from "@/lib/profiles";
 import { callerOwnedWithdrawnHandle, gateHandleAction, gateHasVerifiedActor } from "@/lib/profileOwnership";
 import { profileStore } from "@/lib/profileStore";
 import { isLimited } from "@/lib/pintDrops";
-import { isListTypeEligibleForVenue } from "@/lib/savedListPolicy";
+import { isListTypeEligibleForVenue, WANT_TO_VISIT_LIST } from "@/lib/savedListPolicy";
+import { isPubVenueKind } from "@/lib/venueKindFilters";
 import {
   BEEN_HERE_CARRY_ACTION,
   BEEN_HERE_CARRY_MAX,
@@ -37,7 +39,10 @@ import {
 } from "@/lib/savedPubsStore";
 import { clientIp, hashActor, hashIp, isSupabaseConfigured } from "@/lib/supabase";
 import { readString } from "@/lib/textClean";
-import { resolveVenue } from "@/lib/venueIndex";
+import { lookupCanonicalVenue, resolveVenue } from "@/lib/venueIndex";
+import { isNationalBaseVenueId } from "@/lib/cityVenueIds";
+import { lookupUkBasePub } from "@/lib/ukBaseIndex";
+import { isVerifiedClosedVenue } from "@/lib/verifiedClosedPubs";
 import { checkInBeenHere } from "@/lib/checkInBeenHere.server";
 
 assertServerEnv();
@@ -98,7 +103,9 @@ export async function POST(request: Request): Promise<Response> {
     return publicApiError("Malformed request body.", "MALFORMED_REQUEST", 400);
   }
 
-  const handle = await resolveMessageHandle(request, readString(body.handle));
+  const handle = await resolveMessageHandle(request, readString(body.handle), undefined, {
+    requireLinked: body.action === "wantToVisit",
+  });
   if (!handle) return publicApiError("Add a contributor handle.", "INVALID_REQUEST", 400);
 
   const ownership = await gateHandleAction(request, handle);
@@ -150,8 +157,8 @@ export async function POST(request: Request): Promise<Response> {
     return jsonNoStore({ lists }, { status: 200 });
   }
 
-  if (readString(body.action) === BEEN_HERE_CARRY_ACTION) {
-    return carryBeenHere(request, ownership, body.venueIds);
+  if (body.action === BEEN_HERE_CARRY_ACTION || body.action === "wantToVisit") {
+    return addToBuiltInList(request, ownership, body);
   }
 
   if (body.action === "nearbyCheckIn") {
@@ -207,23 +214,21 @@ async function savesLimited(request: Request, handle: string): Promise<boolean> 
   );
 }
 
-// carryBeenHere (lib/beenHere.ts): the first-run card's taps, moved to the
-// signed-in account in ONE request, so a dozen taps spend one save from the
-// budget above rather than meeting its per-minute cap. It ADDS and never
-// toggles (ensureSaved), so a repeat after a lost answer cannot take a pub
-// back off. Only "Been here" is reachable through it, and only for a verified
-// account: the taps belong to a person, and the demo path has no person.
-// `carried` and `refused` echo the ids as they were sent, so the device can
-// clear exactly what this answer settled.
-async function carryBeenHere(
+function invalidPub(): Response {
+  return publicApiError("Choose a pub.", "INVALID_REQUEST", 400);
+}
+
+// Both sign-in returns add to a fixed list. A lost response can safely be retried.
+async function addToBuiltInList(
   request: Request,
   ownership: { handle: string; callerUserId: string | null },
-  rawVenueIds: unknown,
+  body: Record<string, unknown>,
 ): Promise<Response> {
   if (!ownership.callerUserId?.trim()) {
     return publicApiError("Sign in to keep these on your account.", "UNAUTHENTICATED", 401);
   }
-  const venueIds = parseBeenHereVenueIds(rawVenueIds);
+  const visit = body.action === "wantToVisit";
+  const venueIds = visit ? [] : parseBeenHereVenueIds(body.venueIds);
   if (!venueIds) {
     return publicApiError(`Send between 1 and ${BEEN_HERE_CARRY_MAX} pubs.`, "INVALID_REQUEST", 400);
   }
@@ -238,6 +243,20 @@ async function carryBeenHere(
     });
   }
   if (!profileId) return publicApiError("Profile not found.", "NOT_FOUND", 404);
+
+  if (visit) {
+    const id = readString(body.venueId);
+    if (!id || id.length > MAX_VENUE_ID || isVerifiedClosedVenue(id)) return invalidPub();
+    const lookup = isNationalBaseVenueId(id) ? await lookupUkBasePub(id) : await lookupCanonicalVenue(id);
+    if (lookup.status === "unavailable") return savedListsUnavailable();
+    const pub = lookup.status === "ready" && !lookup.pub.unnamed ? lookup.pub
+      : lookup.status === "found" ? lookup.venue : null;
+    if (!pub || pub.id !== id || !isPubVenueKind(pub.kind)) return invalidPub();
+    const { outcome } = await savedPubsStore().ensureSaved({
+      profileId, handle: ownership.handle, venueId: pub.id, listType: WANT_TO_VISIT_LIST,
+    });
+    return outcome === "unavailable" ? savedListsUnavailable() : jsonNoStore({ outcome }, { status: 200 });
+  }
 
   const carried: string[] = [];
   const refused: string[] = [];

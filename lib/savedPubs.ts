@@ -10,7 +10,7 @@ import { isListTypeEligibleForVenue } from "@/lib/savedListPolicy";
 import { safeLocalStorage } from "@/lib/safeStorage";
 import { cleanText } from "@/lib/textClean";
 import type { VenueKind } from "@/lib/venues";
-import { authedFetch } from "@/lib/authedFetch";
+import { authedActionJson, authedFetch } from "@/lib/authedFetch";
 import { loadVenueAliasMap } from "@/lib/venueAliasMap";
 
 // A list is now free text (built-in suggestion OR a custom name).
@@ -30,6 +30,21 @@ const savedPubsListeners = new Set<() => void>();
 export function subscribeSavedPubs(onChange: () => void): () => void {
   savedPubsListeners.add(onChange);
   return () => { savedPubsListeners.delete(onChange); };
+}
+
+export async function saveWantToVisit(handle: string, venueId: string): Promise<"saved" | "already_saved" | null> {
+  try {
+    const { response, body } = await authedActionJson<{ outcome?: unknown }>("/api/saved-pubs", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ handle, venueId, action: "wantToVisit" }),
+    }, { requiresIdentity: true });
+    if (!response.ok || (body?.outcome !== "saved" && body?.outcome !== "already_saved")) return null;
+    for (const listener of savedPubsListeners) listener();
+    return body.outcome;
+  } catch {
+    return null;
+  }
 }
 
 // ── Pure core (no window, no storage) ────────────────────────────────────────

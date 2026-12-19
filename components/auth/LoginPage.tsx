@@ -23,6 +23,8 @@ import { hasSocialAuthProviders, type AuthStartResult } from "@/lib/authProvider
 import { useDeviceAccounts } from "@/components/auth/useDeviceAccounts";
 import { PlanLoginShown } from "@/components/plan/PlanSignInShown";
 import { usePlanActionLoginReturn } from "@/components/auth/usePlanActionLoginReturn";
+import { cancelPubVisit } from "@/lib/pubVisitReturn";
+import { safeLocalStorage } from "@/lib/safeStorage";
 import MagicLinkForm from "@/components/auth/MagicLinkForm";
 import HandlePasswordSignIn from "@/components/auth/HandlePasswordSignIn";
 import PhoneSignIn from "@/components/auth/PhoneSignIn";
@@ -422,7 +424,8 @@ function renderLoginPageHeadActions({
 function LoginPageFooter({ from, legalLead }: { from: string | null; legalLead?: string }): React.JSX.Element {
   return (
     <footer className="loginPageFoot">
-      <Link<string> href={guestBrowseHref(from)} className="loginPageQuietLink">
+      <Link<string> href={guestBrowseHref(from)} className="loginPageQuietLink"
+        onNavigate={() => cancelPubVisit(safeLocalStorage(), from)}>
         <LogIn size={14} aria-hidden="true" />
         Browse without signing in
       </Link>
@@ -690,6 +693,7 @@ export default function LoginPage({
   }, [configured, showForm, supabaseAuthState]);
 
   const head = loginPageHeadCopy({
+    from,
     sessionKnown: headSessionKnown,
     adding,
     signedIn: Boolean(user),
@@ -703,7 +707,6 @@ export default function LoginPage({
     hasAuthSurface,
     returning,
   });
-
 
   // ONE painted control for the page. A signed-in reader gets the map door and
   // a returning one the resume tap; while the FORM is on screen the head paints

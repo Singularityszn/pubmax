@@ -188,6 +188,16 @@ export function hasPendingAuthAttempt(
   }
 }
 
+/** The live attempt that already owns its return, until the exchange finishes. */
+export function claimedAuthAttemptId(storage: AuthFragmentStorage | null, now: number): string | null {
+  try {
+    const active = storage && readActiveAttempt(storage);
+    return active?.callbackClaimed && active.expiresAt > now ? active.id : null;
+  } catch {
+    return null;
+  }
+}
+
 export type CapturedAuthCallback = {
   attempt: AuthCallbackAttempt;
   cleanUrl: string;

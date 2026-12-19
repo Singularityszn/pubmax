@@ -25,6 +25,7 @@ import { clearClaimedRoundAnonymousHandle } from "@/lib/roundRequest";
 import { safePlanShortlistVoteReturnTo } from "@/lib/planShortlistVoteReturn";
 import { safePlanInviteRsvpReturnTo } from "@/lib/planInviteRsvpReturn";
 import { safePriceAlertReturnTo } from "@/lib/priceAlertIntent";
+import { safePubVisitReturnTo } from "@/lib/pubVisitReturn";
 
 import {
   IDENTITY_HANDLE_CHANGED_EVENT,
@@ -182,6 +183,7 @@ export async function handleClaimRouteAfterSignIn(
     returnTo = safePintDropDoorReturnTo(destination)
       ?? safePriceContributionReturnTo(destination)
       ?? safePriceAlertReturnTo(destination)
+      ?? safePubVisitReturnTo(destination)
       ?? safeSocialReturnTo(destination)
       ?? safePalChatReturnTo(destination)
       ?? safePlanComposerReturnTo(destination)
