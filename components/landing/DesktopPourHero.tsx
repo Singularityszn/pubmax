@@ -658,16 +658,16 @@ function PourHandoffNotes({ stops, budgetPence, mapPence }: {
           {mapPence === null ? "The map opens without a pint limit." : `The map opens with a ${formatPence(mapPence)} pint limit.`}
         </p>
       ) : null}
-      {lastStop ? (
-        <p className="dpRouteSummary" role="status">
+      <p className="dpRouteSummary" role="status">
+        {lastStop ? <>
           {stops.length === 1
             ? `Your first stop is ${lastStop.pub}.`
             : distance
               ? `Straight-line distance between stops is ${distance}.`
               : "Check the distance between stops on the map."}
           {overBudget > 0 ? <strong> {overBudget} {overBudget === 1 ? "stop is" : "stops are"} over budget.</strong> : null}
-        </p>
-      ) : null}
+        </> : null}
+      </p>
     </>
   );
 }

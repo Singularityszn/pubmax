@@ -29,6 +29,10 @@
 }
 
 @container pour (width < 64rem) {
+  .dpRouteSummary:empty {
+    min-block-size: 1lh;
+  }
+
   .dpGrid {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     align-items: start;

@@ -534,7 +534,10 @@
 
   .dpRowPrice {
     flex: 0 0 auto;
-    text-align: end;
+    display: grid;
+    justify-items: end;
+    align-content: center;
+    min-block-size: 2.75rem;
     min-width: 4rem;
   }
 
