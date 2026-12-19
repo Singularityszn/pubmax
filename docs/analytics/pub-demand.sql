@@ -16,7 +16,6 @@ WITH interest AS (
 )
 SELECT signal, people, 'https://pubmaxxing.com/map?sel=' || venue_id AS pub_map
 FROM interest
-WHERE venue_id ~ '^[a-zA-Z0-9_-]{1,96} BY people DESC, signal, venue_id
-LIMIT 100
+WHERE venue_id ~ '^[a-zA-Z0-9_-]{1,96}$'
 ORDER BY people DESC, signal, venue_id
 LIMIT 100;
