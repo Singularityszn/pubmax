@@ -5,10 +5,12 @@ import { createContext, useContext, useMemo, type ReactNode } from "react";
 import { buildMapRecoveryModel, MAP_RECOVERY_RADIUS_KM } from "@/lib/mapRecovery";
 import type { PhoneMapVenueListInput } from "@/lib/mapPhoneVenueList";
 import type { Venue } from "@/lib/venues";
+import UkMapRecoveryRows, { type UkRecovery } from "./UkMapRecoveryRows";
 import { Button } from "@/components/ui/button";
 import "./mapRecovery.css";
 
 type Recovery = {
+  uk?: UkRecovery;
   venues: Venue[];
   input: PhoneMapVenueListInput;
   center: [number, number];
@@ -64,6 +66,10 @@ export function MapRecoveryRows({ retry = true }: { retry?: boolean }) {
   }, [ready, recovery]);
   if (!recovery) return null;
   const rows = model?.rows.filter((row) => row.priceEvidence) ?? [];
+  if (recovery.uk && !rows.length) {
+    return <UkMapRecoveryRows key={recovery.center.join(",")} uk={recovery.uk} center={recovery.center}
+      label={recovery.centerLabel} failedCanvas={retry} />;
+  }
   const priceStatus = recovery.input[5];
   const failed = recoveryFailed(recovery);
   const partial = priceStatus === "partial";

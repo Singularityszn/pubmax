@@ -23,7 +23,7 @@
 .mapRecoveryRows p { margin: 0; }
 .mapRecoveryPanel .mapFallbackVenue { color: inherit; background: var(--panel-raised); border-color: var(--line); }
 .mapRecoveryPanel .mapFallbackVenueName { min-width: 0; overflow-wrap: anywhere; }
-.mapRecoveryPanel .mapFallbackVenueMeta { color: inherit; }
+.mapRecoveryPanel .mapFallbackVenueMeta, .mapRecoveryPanel .mapFallbackBrowse { color: inherit; }
 .mapRecoveryPanel .mapFallbackRetry { color: inherit; border-color: var(--line); }
 
 @media (min-width: 641px) {
