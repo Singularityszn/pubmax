@@ -67,6 +67,14 @@
         {"title": "Double up premium spirits for £2.50 extra", "terms": "The upgrade requires a premium spirit purchase."}
       ]
     },
+    "venue-uk-n11459669643": {
+      "name": "Panenka", "address": "New Era Square, Sheffield, S2 4BF",
+      "source": "https://pubwatchuk.co.uk/yorkshire/venue/sheffield--panenka--n11459669643",
+      "checkedAt": "2026-12-19T19:09:31.529Z",
+      "offers": [
+        {"title": "Beer tower and bucket offers, plus three shots for £10", "terms": "The £10 offer is for three shots or shooters, mixed as you choose. A beer tower gives eight pints for the price of seven. A bucket gives six bottles for the price of five."}
+      ]
+    },
     "venue-uk-n12857521898": {
       "name": "The Long Shot", "address": "The Long Shot Unit 3, Britannia Pavilion, Albert Dock, Liverpool, L3 4AD",
       "source": "https://thelongshot.bar/menu/drinks",
@@ -75,6 +83,22 @@
         {"title": "Six rail shots for £20", "terms": "House spirits, Jägermeister or Tequila Rose."},
         {"title": "Six 330ml drinks for £25", "terms": "Mix and match Coors, Birra Moretti and Damm Lemon in the Bucket O’ Bevs deal."},
         {"title": "Long shots at three for £10, six for £18 or twelve for £30", "terms": "Choose MMMBAPPE, Snaquiris or Lemon Drops. All shots must be the same."}
+      ]
+    },
+    "venue-uk-n13954233701": {
+      "name": "Dang’s", "address": "60, Commercial Street, London, E1 6LT",
+      "source": "https://pubwatchuk.co.uk/london/venue/london--dang-s--n13954233701",
+      "checkedAt": "2026-12-19T19:11:08.243Z",
+      "offers": [
+        {"title": "Two house cocktails for £18", "terms": "Listed from 5pm to 7pm. Confirm the day before visiting."}
+      ]
+    },
+    "venue-uk-n14022465824": {
+      "name": "Tavern at the Quays", "address": "Sheffield",
+      "source": "https://pubwatchuk.co.uk/yorkshire/venue/sheffield--tavern-at-the-quays--n14022465824",
+      "checkedAt": "2026-12-19T19:11:13.640Z",
+      "offers": [
+        {"title": "£1 off pints or two cocktails for £14", "terms": "Listed from 4pm to 6pm. Also £2 off pizza. Check which days qualify."}
       ]
     },
     "venue-uk-n14239018085": {
@@ -120,6 +144,15 @@
       "checkedAt": "2026-12-19T18:51:08.408Z",
       "offers": [
         {"title": "Hot drink shot for £2.50 extra", "terms": "Add Tia Maria, Courvoisier, cognac, Bailey’s, Bacardi, Disaronno, Jameson’s or Cointreau to a hot drink. No shot size stated."}
+      ]
+    },
+    "venue-uk-n28892511": {
+      "name": "Navigation", "address": "The Navigation Inn, 2 Canal Street, Mill Hill, BB2 4DL",
+      "source": "https://navigationblackburn.co.uk/",
+      "checkedAt": "2026-12-19T19:04:29.248Z",
+      "offers": [
+        {"title": "Four bombs for £13", "terms": "Jagerbomb, Skittlebomb, Bakewell Bomb or F-Bomb. £4 each separately. Check mixing rules."},
+        {"title": "Three selected shots for £7.50", "terms": "Baby Guinness, Baby Lager, Fireball, Tequila, Tequila Rose, Sambuca, Sourz or Licor 43. £3 each separately. Check mixing rules."}
       ]
     },
     "venue-uk-n30399974": {
@@ -247,6 +280,32 @@
       "offers": [
         {"title": "Big Fry with tea or coffee for £7.50", "terms": "Breakfast menu only. Ask about breakfast service before visiting."},
         {"title": "Alfie’s Belly Buster with tea or coffee for £10", "terms": "Breakfast menu only. Ask about breakfast service before visiting."}
+      ]
+    },
+    "venue-uk-w1063397145": {
+      "name": "The Saddle Inn", "address": "The Saddle Inn 21 Grosvenor Street Chester CH1 2DD",
+      "source": "https://saddleinn.co.uk/wp-content/uploads/2024/07/saddle-drinks-731x1024.jpeg",
+      "checkedAt": "2026-12-19T19:24:15.784Z",
+      "offers": [
+        {"title": "Two cocktails for £13", "terms": "The drink offers poster lists cocktails at £7.50 each. Check eligible choices and mixing with the bar."},
+        {"title": "Two mocktails for £6", "terms": "The poster lists mocktails at £4 each. Ask the bar about ingredients and mixing choices."}
+      ]
+    },
+    "venue-uk-w1093570258": {
+      "name": "The Catherine Wheel", "address": "38 Henley Road, Sandford-on-Thames, Oxford OX4 4YP",
+      "source": "https://thewheelox.co.uk/food",
+      "checkedAt": "2026-12-19T19:25:43.854Z",
+      "offers": [
+        {"title": "Black Card · 10% off draught, spirits and food", "terms": "For regulars. Sign up online to receive the card by email. The wings promotion excludes the card. Ask before combining offers."}
+      ]
+    },
+    "venue-uk-w113069379": {
+      "name": "The Cricketers Inn", "address": "Easton Lane, Easton Winchester, Hampshire SO21 1EJ",
+      "source": "https://www.thecricketerseaston.co.uk/bottomless-brunch",
+      "checkedAt": "2026-12-19T19:06:34.705Z",
+      "offers": [
+        {"title": "Bottomless brunch for £35 per person", "terms": "One selected dish with 90 minutes of prosecco. Add £10 per person for the cocktail selection of Aperol Spritz, Hugo Spritz, Woo Woo and Sex on the Beach. Book in advance and confirm the date and sitting. Alcohol for ages 18 and over. Subject to availability. Mention dietary needs when booking."},
+        {"title": "Pizza and pints for £35 per person", "terms": "One signature pizza and 90 minutes of Ringwood Razorback or Carlsberg. Add £10 per person for the premium selection of Birra Moretti, Guinness and Inch’s Cider. Book in advance and confirm the date and sitting. Alcohol for ages 18 and over. Subject to availability. Mention dietary needs when booking."}
       ]
     },
     "venue-uk-w1134078914": {
@@ -430,6 +489,15 @@
         {"title": "Double spirit and mixer for £4.95", "terms": "Double Smirnoff and Kick, Gordon’s and tonic or Bell’s and Coke. No volume specified."},
         {"title": "Three selected drinks for £8.50 or two WKD for £6.50", "terms": "Sol, Becks, Stella or VKs for the three-drink offer. Check mixing rules. The two-drink offer applies only to WKD."},
         {"title": "Four shots for £10 or four bombs for £12", "terms": "Mix and match within each offer."}
+      ]
+    },
+    "venue-uk-w509077682": {
+      "name": "The William Hardwicke", "address": "12 High Street Bognor Regis West Sussex PO21 1SR",
+      "source": "https://www.thewilliamhardwicke.co.uk/cocktails",
+      "checkedAt": "2026-12-19T19:03:46.951Z",
+      "offers": [
+        {"title": "Student deals · 20% off drinks and 25% off food", "terms": "Student offers. Check eligibility, Perkstar requirements and whether offers combine."},
+        {"title": "Student brunch, house doubles and table deal", "terms": "Student bottomless brunch £25, house doubles £5 or a bottle of spirit and table for £50. Check drink choices, sizes, booking and service times separately with the pub."}
       ]
     },
     "venue-uk-w518823997": {

@@ -270,3 +270,30 @@ it("keeps the Icklesham curry and steak offers on different days", () => {
   expect(slotsForVisit(venue, "2027-01-02", "19:29", read)[0]?.title).toContain("carafe of wine from £25");
   expect(slotsForVisit(venue, "2027-01-02", "19:30", read)).toEqual([]);
 });
+
+it("separates the Swan's 6pm cutoff from the two matching cocktails offer", () => {
+  const swan = pub("venue-uk-n993679598");
+  const before = Date.parse("2026-12-21T17:59:00Z");
+  const end = Date.parse("2026-12-21T18:00:00Z");
+  expect(dayDealsForVisit(swan, "2026-12-21", before).map((d) => d.title)).toContain("Early Bird · selected drinks for £5");
+  expect(dayDealsForVisit(swan, "2026-12-21", end).map((d) => d.title)).toEqual(["Two matching cocktails for £12"]);
+  expect(offerSlots(swan, "2026-12-21", before)).toEqual([]);
+});
+
+it("shows only the Christmas menu on 25 December and restores the Great Bowden breakfast in January", () => {
+  const shoulder = pub("venue-uk-n248894138");
+  const read = Date.parse("2026-12-19T20:00:00Z");
+  expect(offerSlots(shoulder, "2026-12-25", read)).toEqual([]);
+  expect(dayDealsForVisit(shoulder, "2026-12-25", read)[0]?.title).toContain("Christmas Day menu with coffee");
+  expect(offerSlots(shoulder, "2026-12-26", read)).toEqual([]);
+  expect(slotsForVisit(shoulder, "2027-01-02", "10:00", read)[0]?.title).toContain("mug of coffee or tea for £2");
+  expect(slotsForVisit(shoulder, "2027-01-02", "16:00", read)).toEqual([]);
+});
+
+it("keeps the two confirmed Clapham drinks specials off Saturday", () => {
+  const simmons = pub("venue-uk-n1986533830");
+  const read = Date.parse("2026-12-19T20:00:00Z");
+  expect(dayDealsForVisit(simmons, "2026-12-21", read)[0]?.title).toBe("Two-for-one Margaritas");
+  expect(dayDealsForVisit(simmons, "2026-12-22", read)[0]?.title).toBe("Cocktail teapots for £18");
+  expect(dayDealsForVisit(simmons, "2027-01-02", read)).toEqual([]);
+});
