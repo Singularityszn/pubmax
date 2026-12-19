@@ -234,8 +234,7 @@ html[data-text-scale="large"] .socialPage .screenHead {
 
 .socialLaneNav a:focus-visible,
 .socialAreaField select:focus-visible,
-.socialButton:focus-visible,
-.socialPostPlace a:focus-visible {
+.socialButton:focus-visible {
   outline: 3px solid var(--river);
   outline-offset: -3px;
 }
@@ -402,12 +401,11 @@ html[data-text-scale="large"] .socialPage .screenHead {
   overflow-wrap: anywhere;
 }
 
-.socialPostCard > :not(.socialPostPhoto, .socialPostVideo, .socialPostVisual) {
+.socialPostCard > :not(.socialPostVideo, .socialPostVisual) {
   margin-inline: 14px;
 }
 
 .socialPostMeta,
-.socialPostPlace,
 .socialPostTags {
   display: flex;
   flex-wrap: wrap;
@@ -533,32 +531,8 @@ span.socialPostAvatar {
   content: "· ";
 }
 
-.socialPostPhoto {
-  margin: 0;
-}
-
-/* The photo app's portrait frame: 4:5, edge to edge, cropped to fill. */
-.socialPostPhoto img {
-  display: block;
-  width: 100%;
-  aspect-ratio: 4 / 5;
-  max-height: 640px;
-  object-fit: cover;
-  background: var(--panel);
-}
-
 .socialPostPhoto--cheer {
   touch-action: manipulation;
-}
-
-.socialPostPhoto figcaption {
-  margin-inline: 14px;
-}
-
-.socialPostPhoto figcaption {
-  margin: 8px 0 0;
-  color: var(--ink-soft);
-  font-size: var(--text-sm);
 }
 
 /* Why this post: a quiet disclosure under the post, closed by default. The
@@ -608,7 +582,6 @@ span.socialPostAvatar {
   font-weight: 800;
 }
 
-.socialPostPlace,
 .socialPostTags {
   margin: 12px 0 0;
   color: var(--ink-soft);
@@ -618,14 +591,6 @@ span.socialPostAvatar {
 /* Each tag is already a 44px row, so the row brings its own air. */
 .socialPostTags {
   margin-top: 0;
-}
-
-.socialPostPlace a {
-  display: inline-flex;
-  min-height: 44px;
-  align-items: center;
-  color: var(--river);
-  font-weight: 750;
 }
 
 /* Each hashtag is a link to Across town filtered to it. */
@@ -1102,19 +1067,6 @@ span.socialPostAvatar {
   justify-content: center;
 }
 
-.socialSkeletons {
-  display: grid;
-  gap: 14px;
-}
-
-.socialSkeletons span {
-  display: block;
-  height: 150px;
-  border-radius: var(--radius-lg);
-  background: color-mix(in srgb, var(--ink) 8%, var(--panel-raised));
-  animation: social-skeleton 1.1s ease-in-out infinite alternate;
-}
-
 .socialContextRail {
   display: none;
 }
@@ -1390,9 +1342,6 @@ span.socialPostAvatar {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .socialSkeletons span {
-    animation: none;
-  }
 
   .socialButton {
     transition: none;
@@ -1604,11 +1553,6 @@ span.socialPostAvatar {
   padding: 4px 0 4px 12px;
 }
 
-.socialPostComments__meta {
-  margin-inline-start: 6px;
-  color: var(--ink-soft);
-}
-
 .socialPostShare__chat {
   display: flex;
   flex-wrap: wrap;
@@ -1682,11 +1626,11 @@ span.socialPostAvatar {
   padding-block-end: var(--space-4);
 }
 
-:is(.profilePosts, .socialSharedPost) .socialPostCard > :not(.socialPostPhoto, .socialPostVideo, .socialPostVisual) {
+:is(.profilePosts, .socialSharedPost) .socialPostCard > :not(.socialPostVideo, .socialPostVisual) {
   margin-inline: var(--space-4);
 }
 
-:is(.profilePosts, .socialSharedPost) :is(.socialPostMeta, .socialPostPlace, .socialPostTags, .socialPostActions__row) {
+:is(.profilePosts, .socialSharedPost) :is(.socialPostMeta, .socialPostTags, .socialPostActions__row) {
   gap: var(--space-3);
 }
 
@@ -1885,10 +1829,6 @@ span.socialPostAvatar {
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2) var(--space-3);
-}
-
-.socialPostCard .socialPostPhoto figcaption {
-  margin: 8px 14px 0;
 }
 
 /* A reel in the feed: portrait 4:5 like a photo, the full clip one tap away. */

@@ -567,11 +567,6 @@
   justify-self: end;
 }
 
-.firstRunTrustNote {
-  margin-top: 12px;
-  text-align: left;
-}
-
 @media (max-width: 900px) {
   .firstRunPanel h1.firstRunQuestion {
     font-size: clamp(1.85rem, 8.4vw, 2.5rem);
