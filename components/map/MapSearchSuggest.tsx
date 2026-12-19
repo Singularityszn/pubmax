@@ -50,6 +50,7 @@ import { venueKindLabel } from "@/lib/venueKindFilters";
 import { useDismissOnEscape } from "@/lib/useDismissOnEscape";
 import CompactVenuePrice from "@/components/map/CompactVenuePrice";
 import { NO_RESULTS_MESSAGE, useMapSearchMiss } from "@/components/map/useMapSearchMiss";
+import MapSearchStatus from "@/components/map/MapSearchStatus";
 
 import "./mapSearchSuggest.css";
 
@@ -70,7 +71,10 @@ type FlatItem =
   | { type: "place"; item: PlaceSuggestion }
   | { type: "ukBase"; item: UkBasePubSuggestion | NationalSuggestion };
 
-export type SearchFieldBinding = Omit<React.ComponentProps<typeof SearchField>, "id" | "value" | "placeholder">;
+export type SearchFieldBinding = {
+  input: Omit<React.ComponentProps<typeof SearchField>, "id" | "value" | "placeholder">;
+  liveAnnouncement: string;
+};
 export type MapSearchSuggestProps = {
   bindField?: React.Ref<SearchFieldBinding>;
   pendingEnter?: ReturnType<typeof usePendingMapEnter>;
@@ -579,7 +583,7 @@ export default function MapSearchSuggest({
     </div>
   ) : null;
 
-  const field: SearchFieldBinding = {
+  const field: SearchFieldBinding["input"] = {
     role: "combobox",
     "aria-expanded": showPanel,
     "aria-controls": listboxId,
@@ -593,7 +597,7 @@ export default function MapSearchSuggest({
     onClick: () => setToolbarFocused(true),
     onKeyDown: handleKeyDown,
   };
-  useImperativeHandle(bindField, () => field);
+  useImperativeHandle(bindField, () => ({ input: field, liveAnnouncement }));
 
   const results = (
     <>
@@ -755,15 +759,6 @@ export default function MapSearchSuggest({
           </div>
         </div>
       ) : null}
-      <p
-        className="mapSearchSuggestLive sr-only"
-        role="status"
-        aria-live="polite"
-        aria-atomic="true"
-        data-testid="map-search-no-results-live"
-      >
-        {liveAnnouncement}
-      </p>
     </>
   );
   if (bindField) return results;
@@ -778,6 +773,7 @@ export default function MapSearchSuggest({
       {mode === "overlay" ? <DiscoveryIntentChoices surface="explore-search" cityId={cityId} /> : null}
       <SearchField {...field} id={id} value={query} placeholder={placeholder} autoFocus={mode === "overlay"} />
       {results}
+      <MapSearchStatus message={liveAnnouncement} />
     </div>
   );
 }

@@ -5,6 +5,7 @@ import { memo, useEffect, useId, useState } from "react";
 import DiscoveryIntentChoices from "@/components/discovery/DiscoveryIntentChoices";
 import { lazyPanel, SEARCH_CHUNK_RELOAD_KEY } from "@/components/map/lazyPanel";
 import type { MapSearchSuggestProps, SearchFieldBinding } from "@/components/map/MapSearchSuggest";
+import MapSearchStatus from "@/components/map/MapSearchStatus";
 import { useMapSearchKeyboard, usePendingMapEnter } from "@/components/map/useMapSearchKeyboard";
 import { SearchField } from "@/components/ui/search-field";
 import { trackEvent } from "@/lib/analytics";
@@ -93,7 +94,7 @@ export default function MobileMapSearch(props: MapSearchSuggestProps) {
         }}
         onBlur={keys.cancelPendingEnter}
         onChange={(next) => { setChoice(null); keys.chooseActiveIndex(-1); onQueryChange(next); }}
-        {...field}
+        {...field?.input}
       />
       {rows.length > 0 ? (
         <div className="mapSearchSuggestPanel">
@@ -116,6 +117,7 @@ export default function MobileMapSearch(props: MapSearchSuggestProps) {
         </div>
       ) : null}
       {!choosing ? <Suggestions {...props} bindField={bind} pendingEnter={pendingEnter} openingMatches={london ? opening : EMPTY} /> : null}
+      <MapSearchStatus message={field?.liveAnnouncement ?? ""} />
     </div>
   );
 }
