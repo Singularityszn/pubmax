@@ -16,7 +16,7 @@ it.each([
   "Americano with pouring cream", "Flat Black", "Black Tonic", "Ristretto", "Iced Black", "Iced White", "Mocca",
   "White Coffee", "WHITE COFFEE", "Salted Caramel Iced Latte", "Espresso Single", "Espresso Double", "Three Peaks Blend Cafetière",
   "Coffee Latte", "Cup of Coffee", "Capuccino", "Decaffinated Coffee", "Cafetière",
-  "Turkish Coffee", "Espresso Macchiato", "Black/Americano Coffee", "Americano w/Milk",
+  "Turkish Coffee", "Pumpkin Spice Latte", "Espresso Macchiato", "Black/Americano Coffee", "Americano w/Milk",
 ])("retains the printed name and price for %s", (name) => {
   expect(venueDisplayMenuUpdates([coffee(name)])).toMatchObject([
     { drinkName: name, priceGbp: 3.5, category: "coffee" },
@@ -32,6 +32,7 @@ it("keeps the Anchor's two Americano measures distinct", () => {
 
 it.each(["White Coffee Liqueur", "Espresso Martini", "Turkish Coffee Liqueur", "Irish Coffee", "Baileys Calypso Coffee",
   "Flat Black Russian", "Iced White Russian", "Mocca Liqueur", "Ristretto Martini", "Gin and Black Tonic",
+  "Pumpkin Spice Latte with rum", "Vault City Boo-Berry Pumpkin Spice Latte",
   "Large latte with whisky", "Black/Americano Coffee with brandy", "Coffee and cake", "Caramel latte syrup",
 ])("keeps mixed or alcoholic %s out of plain coffee listings", (label) => {
   expect(venueDisplayMenuUpdates([coffee(label)])).toEqual([]);
