@@ -1,12 +1,12 @@
 {
   "source": "PubWatch UK",
   "sourceId": "pubwatch-uk",
-  "readAt": "2026-12-18T13:18:32.384Z",
+  "readAt": "2026-12-19T16:55:06.899Z",
   "counts": {
-    "pagesRead": 235,
-    "pricedPages": 235,
+    "pagesRead": 236,
+    "pricedPages": 236,
     "droppedUnnamed": 0,
-    "rows": 783
+    "rows": 784
   },
   "rows": [
     {
@@ -7136,6 +7136,15 @@
       "servingSize": "Pint",
       "priceGbp": 4,
       "observedAt": "2026-08-05"
+    },
+    {
+      "venueId": "venue-uk-n4155675760",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/edinburgh--jackson-the-tailor--n4155675760",
+      "priceGbp": 7.2,
+      "observedAt": "2026-12-15",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint"
     }
   ]
 }
