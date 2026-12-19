@@ -1,0 +1,36 @@
+import { expect, it } from "vitest";
+
+import { venueDisplayMenuUpdates } from "@/lib/venuePriceUpdates";
+import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
+
+function coffee(drinkLabel: string, servingSize?: string): UkPriceBundleRow {
+  return {
+    venueId: "coffee-fixture", category: "coffee", drinkLabel, name: "Coffee fixture",
+    priceGbp: 3.5, servingSize, lane: "site-harvest", standing: "listed",
+    sourceUrl: "https://example.org/drinks", publisher: "example.org",
+    observedAt: "2026-11-01T12:30:00Z", basis: null, sampleSize: null,
+  };
+}
+
+it.each([
+  "Salted Caramel Iced Latte", "Espresso Single", "Espresso Double", "Three Peaks Blend Cafetière",
+  "Coffee Latte", "Cup of Coffee", "Capuccino", "Decaffinated Coffee", "Cafetière",
+  "Turkish Coffee", "Espresso Macchiato", "Black/Americano Coffee", "Americano w/Milk",
+])("retains the printed name and price for %s", (name) => {
+  expect(venueDisplayMenuUpdates([coffee(name)])).toMatchObject([
+    { drinkName: name, priceGbp: 3.5, category: "coffee" },
+  ]);
+});
+
+it("keeps the Anchor's two Americano measures distinct", () => {
+  const rows = [coffee("Americano w/Milk", "Medium"), { ...coffee("Americano w/Milk", "Large"), priceGbp: 4.4 }];
+  expect(venueDisplayMenuUpdates(rows)).toMatchObject([
+    { servingSize: "Medium", priceGbp: 3.5 }, { servingSize: "Large", priceGbp: 4.4 },
+  ]);
+});
+
+it.each(["Espresso Martini", "Turkish Coffee Liqueur", "Irish Coffee", "Baileys Calypso Coffee",
+  "Large latte with whisky", "Black/Americano Coffee with brandy", "Coffee and cake", "Caramel latte syrup",
+])("keeps mixed or alcoholic %s out of plain coffee listings", (label) => {
+  expect(venueDisplayMenuUpdates([coffee(label)])).toEqual([]);
+});
