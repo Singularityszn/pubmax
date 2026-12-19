@@ -14,3 +14,16 @@ export declare function pinnedReadingKeys(
   heldRows: Iterable<UkPriceBundleRow>,
   curatedPinned: Iterable<string>,
 ): Set<string>;
+
+export declare function beerBoardServings(
+  heldRows: Iterable<UkPriceBundleRow>,
+  curatedDays: ReadonlyMap<string, string>,
+): Map<string, Set<string>>;
+
+export declare function datedListing(
+  row: UkPriceBundleRow,
+  sourceId: string,
+  previousSnapshot: boolean | undefined,
+  baselineDays: ReadonlyMap<string, string>,
+  beerBoards: ReadonlyMap<string, ReadonlySet<string>>,
+): UkPriceBundleRow | null;

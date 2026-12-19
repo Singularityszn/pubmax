@@ -18,6 +18,8 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, onTestFinished, vi } from "vitest";
 
+import { venueDisplayMenuUpdates } from "@/lib/venuePriceUpdates";
+import { applyDrinkPriceUpdatesToMenu } from "@/lib/drinkPriceUpdates";
 import DrinkMenu from "@/components/drinks/DrinkMenu";
 
 import type { Drink } from "@/lib/drinks";
@@ -135,4 +137,28 @@ it("keeps menu prices visible and only links drinks the pub comparison can accep
   const pub = menu("pub");
   expect(pub.match(/Compare nearby pubs/g)).toHaveLength(1);
   expect(pub.indexOf("Compare nearby pubs")).toBeLessThan(pub.indexOf("Americano"));
+});
+
+it("shows the restricted branch serving but only offers comparisons for the ordinary pint", () => {
+  const venueId = "venue-uk-w175596035";
+  const beer = {
+    venueId, name: "The Troll Cart", lane: "listing-site" as const, standing: "listed" as const,
+    category: "beer", servingSize: "Pint", drinkLabel: "Guinness", priceGbp: 3.99,
+    sourceUrl: "https://spoons.jackburgess.co.uk/", publisher: "Guinness Index",
+    observedAt: OBSERVED_AT, basis: null, sampleSize: null,
+  };
+  const updates = venueDisplayMenuUpdates([
+    { ...beer, menuOnly: true },
+    { ...beer, lane: "site-harvest", publisher: "realalefinder.com", drinkLabel: "Sharp's Doom Bar",
+      sourceUrl: "https://www.realalefinder.com/beerboard/?the-troll-cart-great-yarmouth", priceGbp: 3.15 },
+  ]);
+  const drinks = applyDrinkPriceUpdatesToMenu(venueId, [], updates);
+  expect(drinks).toHaveLength(2);
+  const line = (name: string) => renderToStaticMarkup(createElement(DrinkMenu, {
+    venueId, venueKind: "pub", venueName: beer.name, drinks: drinks.filter(drink => drink.name === name),
+  }));
+  const extra = line("Guinness");
+  expect(extra).toContain("£3.99");
+  expect(extra).not.toContain("Compare nearby pubs");
+  expect(line("Sharp's Doom Bar")).toContain("Compare nearby pubs");
 });
