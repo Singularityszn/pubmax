@@ -539,10 +539,6 @@ textarea.palChatInput {
   color: var(--muted);
 }
 
-/* The head's Send is the one filled control on this page, so the inline
-   arrow beside the field is a bordered secondary. */
-/* The page's one painted control: the composer's own submit, a circular icon
-   control (so it keeps the pill) in the action accent. */
 .palChatSend {
   flex: 0 0 auto;
   width: 3rem;
@@ -582,8 +578,6 @@ textarea.palChatInput {
   --shared-press-scale: 1;
 }
 
-
-
 /* Clear the fixed mobile tab bar AND the floating re-open pill so the composer
    never hides behind either. --night-pill-clearance is 0px unless a pill is
    actually mounted (see components/night/nightMode.css). */
@@ -602,6 +596,13 @@ textarea.palChatInput {
 
     padding: var(--space-3) clamp(var(--space-3), 4vw, var(--space-6));
     gap: var(--space-2);
+  }
+  .palChatComposer::after {
+    content: "";
+    position: absolute;
+    inset: 100% 0 auto;
+    height: var(--pal-composer-clearance);
+    background: var(--paper);
   }
   .palChatSend {
     width: var(--space-12);
