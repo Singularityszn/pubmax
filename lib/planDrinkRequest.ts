@@ -184,8 +184,8 @@ export function planDrinkRequest(query: string) {
     .toLocaleLowerCase()
     .replace(FIRST_PERSON_ON, "$1 drinking")
     .split(CLAUSE_BREAK)
-    .map(clause => clause.replace(SHARED_ORDER, "for me").replace(COMPANION_ORDER, " "));
-  const personal = clauses.map(clause => clause.replace(ORDER_FOR_COMPANION, " "));
+    .map(clause => clause.replace(SHARED_ORDER, "for me"));
+  const personal = clauses.map(clause => clause.replace(ORDER_FOR_COMPANION, " ").replace(COMPANION_ORDER, " "));
   const own = readOrders(personal);
   const hasOwnOrder = own.noAlcohol || [own.consumed, own.requested].some(choice => choice.unpriced || choice.categories.size);
   // "A sober walk for my mates" is the whole request when there is no separate order.
