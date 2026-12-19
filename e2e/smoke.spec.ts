@@ -431,7 +431,7 @@ test("mobile venue sheet reaches Train, holds no price action in the strip, and 
 
   await priceDoor.click();
   await expect(portal.getByTestId("spill-price-step")).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Sign in to add a price" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "What did you pay?" })).toHaveCount(0);
   await expect(portal.getByRole("link", { name: "Sign in to post" })).toBeVisible();
 });
 

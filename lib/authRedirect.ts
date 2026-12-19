@@ -59,6 +59,7 @@ type StoredAttemptRef = {
 
 type StoredActiveAttempt = StoredAttemptRef & {
   callbackClaimed: boolean;
+  priceDraft?: string;
 };
 
 type StoredTabAttempt = StoredAttemptRef;
@@ -73,6 +74,7 @@ type AuthCrypto = Pick<Crypto, "getRandomValues">;
 type AuthLockManager = Pick<LockManager, "request">;
 
 export type AuthAttemptOptions = {
+  priceDraft?: string;
   /** Browser-wide attempt claim. This must be localStorage in production. */
   persistentStorage?: AuthFragmentStorage | null;
   /** Initiating-tab ownership marker. This must be sessionStorage. */
@@ -269,7 +271,8 @@ function readActiveAttempt(storage: AuthFragmentStorage): StoredActiveAttempt | 
   if (!attempt) return null;
   try {
     const record = JSON.parse(raw ?? "null") as Partial<StoredActiveAttempt> | null;
-    return { ...attempt, callbackClaimed: record?.callbackClaimed === true };
+    return { ...attempt, callbackClaimed: record?.callbackClaimed === true,
+      ...(typeof record?.priceDraft === "string" && { priceDraft: record.priceDraft }) };
   } catch {
     return null;
   }
@@ -397,6 +400,7 @@ export function beginAuthAttempt(
       id,
       expiresAt,
       callbackClaimed: false,
+      ...(options.priceDraft && { priceDraft: options.priceDraft }),
     } satisfies StoredActiveAttempt);
     const storedTabAttempt = JSON.stringify({ id, expiresAt } satisfies StoredTabAttempt);
     const mutations: StorageMutation[] = [
@@ -497,12 +501,16 @@ export function releaseAuthAttempt(
   attemptId: string,
   persistentStorage?: AuthFragmentStorage | null,
   tabStorage?: AuthFragmentStorage | null,
-): void {
+): string | undefined {
   if (!isAuthAttemptId(attemptId)) return;
+  let priceDraft: string | undefined;
   try {
     if (persistentStorage) {
       const active = readActiveAttempt(persistentStorage);
-      if (active?.id === attemptId) persistentStorage.removeItem(AUTH_ACTIVE_ATTEMPT_KEY);
+      if (active?.id === attemptId) {
+        persistentStorage.removeItem(AUTH_ACTIVE_ATTEMPT_KEY);
+        if (active.callbackClaimed && active.expiresAt > Date.now()) priceDraft = active.priceDraft;
+      }
       persistentStorage.removeItem(authFragmentKey(attemptId));
     }
   } catch {
@@ -518,6 +526,7 @@ export function releaseAuthAttempt(
   } catch {
     // Best-effort cleanup; a later same-tab restart or the TTL can recover.
   }
+  return priceDraft;
 }
 
 /**
@@ -669,6 +678,7 @@ function claimAuthCallback(
       id: active.id,
       expiresAt: active.expiresAt,
       callbackClaimed: true,
+      ...(active.priceDraft && { priceDraft: active.priceDraft }),
     } satisfies StoredActiveAttempt);
     const ok = applyStorageMutations([
       { storage: persistentStorage, key: AUTH_ACTIVE_ATTEMPT_KEY, value: claimedAttempt },
