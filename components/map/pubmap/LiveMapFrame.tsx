@@ -308,8 +308,8 @@ export function LiveMapFrame({ model, app }: { model: LiveMapModel; app: MapAppV
           centerLabel: selected ? "the selected pub" : recoveryView.centerLabel,
           ready: venueDataReady, initialShardReady, nearbyLoading, openingLocationPromptActive, pending: viewShardsLanding, failed: venueIndexFailed, onSelect: app.controls.onVenueClick, onRetry: retryMapRecoveryPrices({ venueFailed: venueIndexFailed, namedServing: namedServingBudget, listedFailed: listedStatus === "degraded", category: mapDrinkLensCategory, noAlcohol: experienceLens === "no-alcohol", reloadVenues: reloadVenueIndex, retryListed: retryListedPrices, loadCategory: loadDrinkCategoryIndex, loadNoAlcohol: loadNoAlcoholPriceIndex }), onRetryMap: retryMapCanvas }}>
           {renderMapLoadingChrome()}{renderMapCanvas()}
+          {app.overlays}
         </MapRecoveryProvider>
-        {app.overlays}
       </section>
       {app.panels}
     </main>

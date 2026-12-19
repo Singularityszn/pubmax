@@ -6,7 +6,7 @@ import { buildUkBasePubListModel } from "@/lib/mapVenueList";
 import { MAP_RECOVERY_RADIUS_KM, RECOVERY_LIMIT } from "@/lib/mapRecovery";
 import { SAVED_ONLY_EMPTY_NOTE } from "@/lib/savedOnlyFilter";
 import { boundsForRadius } from "@/lib/slimShards";
-import { createUkBaseLoader, ukBasePubsForDrawableVenues, type UkBasePub, type UkBaseLoader } from "@/lib/ukBasePubs";
+import { ukBasePubsForDrawableVenues, type UkBasePub, type UkBaseLoader } from "@/lib/ukBasePubs";
 import { UK_TOWN_SEARCH_HREF } from "@/lib/ukNationalBrowse";
 
 export type UkRecovery = {
@@ -28,10 +28,11 @@ function nearby(pubs: UkBasePub[], center: [number, number], { maxPrice, savedId
 
 // A failed canvas cannot stream the UK cells. Read just the selected area,
 // and only for the permanent fallback. The slow-loading banner uses held rows.
-export default function UkMapRecoveryRows({ uk, center, label, failedCanvas }: {
+export default function UkMapRecoveryRows({ uk, center, label, loader, failedCanvas }: {
   uk: UkRecovery;
   center: [number, number];
   label: string;
+  loader: UkBaseLoader;
   failedCanvas: boolean;
 }) {
   const [lng, lat] = center;
@@ -42,10 +43,10 @@ export default function UkMapRecoveryRows({ uk, center, label, failedCanvas }: {
   useEffect(() => {
     if (!read) return;
     let active = true;
-    void createUkBaseLoader().pubsForBounds(boundsForRadius(lat, lng, MAP_RECOVERY_RADIUS_KM))
+    void loader.pubsForBounds(boundsForRadius(lat, lng, MAP_RECOVERY_RADIUS_KM))
       .then((next) => { if (active) setResult(next); });
     return () => { active = false; };
-  }, [read, lat, lng]);
+  }, [read, lat, lng, loader]);
 
   const rows = read && result ? nearby(result.pubs, center, uk) : held;
   const note = noSaved ? SAVED_ONLY_EMPTY_NOTE : !uk.local ? "Choose a town to see local pubs." : !uk.enabled ? "Search for a pub to check its menu."
