@@ -14,6 +14,7 @@ import {
 import { authedActionFetch } from "@/lib/authedFetch";
 import { readProviderAccountRevision } from "@/lib/authProviderRevision";
 import { deviceAccountOwner, readDeviceAccountSessionRevision } from "@/lib/deviceAccountIdentity";
+import { hasPositivePrice } from "@/lib/pintDropReceipt";
 import { trackEvent } from "@/lib/analytics";
 import { markPubmaxTiming } from "@/lib/performanceMarks";
 import { safeLocalStorage, safeSessionStorage } from "@/lib/safeStorage";
@@ -81,8 +82,10 @@ export function useVenueDraft({
     let active = true;
     async function hydrateVenueDraft() {
       const params = new URLSearchParams(window.location.search);
-      const draft = (accountId ? takePintDropSignInHandoff(safeLocalStorage(), venueId, params.get(PINT_DROP_SIGN_IN_RETURN_PARAM)) : null)
-        ?? readPintDropDraft(safeSessionStorage(), venueId);
+      const handoff = accountId
+        ? takePintDropSignInHandoff(safeLocalStorage(), venueId, params.get(PINT_DROP_SIGN_IN_RETURN_PARAM))
+        : null;
+      const draft = handoff ?? readPintDropDraft(safeSessionStorage(), venueId);
       if (!active) return;
       resetComposer();
       const ownedAccount = accountId && deviceAccountOwner(safeLocalStorage()) === accountId ? accountId : null;
@@ -99,6 +102,7 @@ export function useVenueDraft({
         setVisibility(draft.visibility);
         setVibeTags(draft.vibeTags);
         setRating(draft.rating ?? null);
+        if (handoff && hasPositivePrice(handoff.form.price)) trackEvent("pint_drop_price_restored");
         trackEvent("draft_recovered", { kind: "pint-drop", surface: "map" });
       } else if (seeded) {
         setDropForm(seeded);

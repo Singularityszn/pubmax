@@ -16,6 +16,8 @@ import { setProviderIdentity } from "@/lib/authProviderRevision";
 import { comparisonDrinkKey } from "@/lib/pubComparison";
 import { slimVenueToPin } from "@/lib/slimPins";
 
+const track = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/analytics", () => ({ trackEvent: track }));
 const assertion = vi.hoisted(() => vi.fn());
 const reveal = vi.fn();
 vi.mock("@/lib/authedFetch", () => ({ authedActionFetch: assertion }));
@@ -125,6 +127,7 @@ let root: Root | null = null;
 beforeEach(() => {
   vi.stubEnv("PUBMAX_SOCIAL_FRIENDS_LAUNCH", "0");
   setProviderIdentity("supabase", "composer-account");
+  track.mockClear();
   assertion.mockReset();
   assertion.mockResolvedValue(new Response("{}", { status: 200 }));
   reveal.mockReset();
@@ -320,6 +323,14 @@ describe("price-first Pint Drop door", () => {
     expect(container.textContent).toContain("Sign in to post it under your name.");
   });
 
+  it("counts one deliberate price edit and ignores the seed", async () => {
+    await render(makeState({ authConfigured: true, dropForm: { price: "5.20" } }));
+    expect(track).not.toHaveBeenCalledWith("pint_drop_price_selected");
+    const chip = container.querySelector<HTMLButtonElement>(".priceChip")!;
+    await act(async () => { chip.click(); chip.click(); });
+    expect(track.mock.calls.filter(([event]) => event === "pint_drop_price_selected")).toEqual([["pint_drop_price_selected"]]);
+  });
+
   it("keeps the entered price and drink when the reader chooses the sign-in action", async () => {
     localStorage.clear();
     await render(makeState({ authConfigured: true, dropForm: { price: "5.20", drink: "Guinness" } }));
@@ -330,6 +341,7 @@ describe("price-first Pint Drop door", () => {
     const gate = container.querySelector<HTMLAnchorElement>("a.spillSubmitLink")!;
     gate.addEventListener("click", (event) => event.preventDefault());
     await act(async () => gate.click());
+    expect(track).toHaveBeenCalledWith("pint_drop_price_sign_in_clicked");
     const destination = new URL(new URL(gate.href).searchParams.get("from")!, window.location.origin);
     const token = destination.searchParams.get("pintDropReturn");
     expect(token).toBeTruthy();

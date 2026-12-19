@@ -233,9 +233,14 @@ export default function VenuePriceSubmit({
   const [requestPending, setRequestPending] = useState(false);
   const [farAsked, setFarAsked] = useState(false);
 
+  const priceSelected = useRef(false);
   function enterPrice(next: string) {
     if (onDraftChange && logInFlight.current) return;
     onDraftChange?.();
+    if (!priceSelected.current && validateCommunityPrice({ venueId, drinkCategory: category, priceGbp: next }).ok) {
+      priceSelected.current = true;
+      trackEvent("pub_price_selected");
+    }
     setPrice(next);
     setFarAsked(false);
     setHeldCategory((held) =>
@@ -415,6 +420,7 @@ export default function VenuePriceSubmit({
     setError(null);
     try {
       await requestContribution(async (auth) => {
+        trackEvent("pub_price_attempted");
         const result = await submit({
           venueId,
           drinkCategory: category,
@@ -492,6 +498,7 @@ export default function VenuePriceSubmit({
                 },
               }),
         });
+        priceSelected.current = false;
         setPrice("");
         setHeldCategory(null);
         // The next figure starts from the default rather than inheriting the
@@ -598,6 +605,7 @@ export default function VenuePriceSubmit({
                   if (onDraftChange && option !== category) {
                     if (logInFlight.current) return;
                     onDraftChange();
+                    priceSelected.current = false;
                     setPrice("");
                     setHeldCategory(null);
                     clearPintPhoto();
