@@ -10,7 +10,6 @@ import { selectListedPourObservations } from "@/lib/landingNonBeerEligibility";
 import { runtimeBundlePricesForCategory } from "@/lib/runtimeBundlePrices";
 import { parseUkPriceBundleRows, type UkPriceBundleRow } from "@/lib/ukPriceBundle";
 import { namedBundleMenuUpdates, venueDisplayMenuUpdates } from "@/lib/venuePriceUpdates";
-
 import { addSiteHarvestRows } from "../scripts/build_uk_price_bundle.mjs";
 import { ownReadingDays } from "../scripts/lib/ownReadings.mjs";
 
@@ -50,7 +49,8 @@ it("does not infer a pint from a menu column, even when the beer name is recogni
   // The first column format predates the menu-only flag.
   expect(runtimeBundlePricesForCategory([{ ...beer, menuOnly: undefined }], "beer").listed).toBeNull();
   expect(runtimeBundlePricesForCategory([beer], "beer").listed).toBeNull();
-  expect(isRecordedPintPrice({ ...beer, servingSize: "Pint", priceColumn: undefined, menuOnly: undefined })).toBe(true);
+  const measured: UkPriceBundleRow = { ...beer, servingSize: "Pint", priceColumn: undefined, menuOnly: undefined };
+  expect(isRecordedPintPrice(measured)).toBe(true);
 });
 
 it("omits restricted prices from the drinks budget filter", () => {
@@ -73,7 +73,8 @@ it("requires a labelled and dated source, an unknown serving and a positive colu
 it("does not displace other published wine prices just because an unmeasured item was read today", () => {
   const rows: UkPriceBundleRow[] = [];
   addSiteHarvestRows([{ ...first, host: first.publisher }], {
-    owners: new Map(), servedRefs: new Set(), report: {}, push: (row: UkPriceBundleRow) => rows.push(row),
+    owners: new Map(), servedRefs: new Set(), push: (row) => rows.push(row),
+    report: { droppedRefusedHost: 0, droppedOtherBranch: 0, droppedUnresolvedVenue: 0 },
   });
   expect(rows[0]).toMatchObject({ menuOnly: true, priceColumn: 1, servingSize: "unknown" });
   expect(ownReadingDays(rows, new Map()).size).toBe(0);
