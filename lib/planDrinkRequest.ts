@@ -22,12 +22,14 @@ const COMPANION_ORDER = new RegExp(
 const FIRST_PERSON_ON = /\b(i am|i'm|im|we are|we're|will be|[a-z]+'ll be|is|are|[a-z]+'s)\s+on\b/gi;
 const FIRST_PERSON_CONSUMPTION = /\b(?:i am|i'm|im|we are|we're|i'll be|we'll be|i will be|we will be) (?:drinking|having)\b|\b(?:i|we) (?:want|fancy|drink|like|prefer|need)\b|\b(?:i'd|we'd|i would|we would) (?:like|love|prefer)\b|\b(?:i|we)(?:'ll| will) have\b/;
 const ORDER_FOR_SELF = /\bfor (?:me|myself|us)\b/;
+const BEFORE_ORDER = new RegExp(String.raw`(?:${FIRST_PERSON_CONSUMPTION.source}|\b(?:drinking|having|on))\s+(?:an?\s+)?$`);
+const AFTER_ORDER = new RegExp(`^${ORDER_FOR_SELF.source}`);
 const PERSONAL_ORDER = new RegExp(`${FIRST_PERSON_CONSUMPTION.source}|${ORDER_FOR_SELF.source}`);
 const ORDER_SUBJECT = new RegExp(`^(?:${FIRST_PERSON_CONSUMPTION.source}|${COMPANION_ORDER.source})`);
 
 function splitOrders(text: string): string[] {
   // A mixer belongs to one order, even if a companion's order follows it.
-  const clause = text.replace(/\b(lime|orange|blackcurrant|elderflower)\s*(?:and|&)\s*(soda|lemonade)\b/g, "$1 $2");
+  const clause = text.replace(/\b(?:lime|orange|blackcurrant|elderflower)\s*(?:and|&)\s*(soda|lemonade)\b/g, "$1");
   const orders: string[] = [];
   let start = 0;
   const matches = [...clause.matchAll(new RegExp(JOIN, "g"))];
@@ -75,7 +77,7 @@ const PLACE_OR_MENU = new RegExp(`\\b[\\w'&-]+(?:\\s+(?:and|&)\\s+[\\w'&-]+)?\\s
 // Market" moves on to a place, so the drink before it stays a request.
 const ON_PLACE_BREAK = `${SPAN_BREAK}|then|till|until|round|down|up|along|all|to`;
 const ON_PLACE = new RegExp(`\\bon\\s+(?:(?!(?:${ON_PLACE_BREAK})\\b)[\\w'&-]+\\s+)*?(?:${PLACE_NOUNS})\\b`, "g");
-const REFUSAL_LEAD = /^\s+(?:(?:want|like|drink|fancy|need|do|a|an|any|the|more)\s+)*/;
+const REFUSAL_LEAD = /^\s+(?:(?:want|like|drink|fancy|need|do|a|an|any|the|more|(?:glass|cup|pot|bottle|jug) of|iced?|hot|cold|tap|bottled|(?:orange|apple|cranberry|pineapple)(?= juice\b))\s+)*/;
 const COORDINATOR = /^\s+(?:or|nor)\s+/;
 // Bare words the taxonomy reads as drinks that a night-out sentence rarely
 // means as one: "a long session", "a bitter wind", and "shot" as an idiom.
@@ -160,7 +162,7 @@ function markStrengths(text: string): string {
     const after = text.slice(end).trimStart();
     const before = text.slice(0, start);
     if (/^(?:abv|alcohol|drinks?|only)\b/.test(after)
-      || (strength === "0%" && /\b(?:drinking|having|drink|want|on)\s+$/.test(before))) return "alcohol-free";
+      || (strength !== "zero" && (BEFORE_ORDER.test(before) || AFTER_ORDER.test(after)))) return "alcohol-free";
     const nextToDrink = drinks.some(drink => {
       if (drink.category === "alcohol-free" && drink.start <= start && drink.end >= end) return true;
       if (strength === "zero" && drink.category !== "beer") return false;
