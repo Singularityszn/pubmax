@@ -479,6 +479,17 @@ async function renderPub(venue: Venue) {
           <PubPlanLink venue={venue} />
         </nav>
         <PubDeals venueId={venue.id} />
+        <VenueImage
+          className="pubPage__hero venueImage--cover"
+          sources={[{ url: venue.imageUrl, provenance: "chain" }]}
+          alt={`${venue.name}, outside or in`}
+          venueName={venue.name}
+          venueArea={venueAreaLabel(venue)}
+          width={960}
+          height={540}
+          sizes="(max-width: 700px) 100vw, 360px"
+          priority
+        />
 
         <div className="pubPage__actions pubPage__actions--details">
           {isPub ? (
@@ -511,18 +522,8 @@ async function renderPub(venue: Venue) {
           <SaveToListControl key={venue.id} venueId={venue.id} venueKind={venue.kind} />
         </div>
 
-        <PubPriceSections venueId={venue.id} record={record} />
         <NearbyPubs pubs={nearby} />
-        <VenueImage
-          className="pubPage__hero venueImage--cover"
-          sources={[{ url: venue.imageUrl, provenance: "chain" }]}
-          alt={`${venue.name}, outside or in`}
-          venueName={venue.name}
-          venueArea={venueAreaLabel(venue)}
-          width={960}
-          height={540}
-          sizes="(max-width: 760px) 100vw, 760px"
-        />
+        <PubPriceSections venueId={venue.id} record={record} />
         <LastOrdersBellSlot venueId={venue.id} venueName={venue.name} lat={venue.latitude} lng={venue.longitude} />
         {priceRecord}
 

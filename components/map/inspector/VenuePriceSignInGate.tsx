@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import { validateCommunityPrice } from "@/lib/communityPrice";
-import { drinkLaneNoun } from "@/lib/drinkLanes";
+import VenuePriceField from "../VenuePriceField";
 import type { DrinkCategory } from "@/lib/drinks";
 import { keepPriceForSignIn } from "@/lib/priceSignInDraft";
 import SignInButton from "@/components/auth/SignInButton";
@@ -44,29 +44,21 @@ export default function VenuePriceSignInGate({
         <p>Checking whether you&rsquo;re signed in.</p>
       ) : (
         <>
-          <label className="vpsubField">
-            <span className="vpsubCurrency" aria-hidden="true">£</span>
-            <input
-              className="vpsubInput"
-              type="text"
-              inputMode="decimal"
-              maxLength={6}
-              autoComplete="off"
-              placeholder="4.20"
-              aria-label={`Price for ${drinkLaneNoun(category)} at ${venueName}, in pounds`}
-              value={price}
-              onChange={(event) => {
-                const value = event.target.value.replace(/[^\d.,]/g, "");
-                setPrice(value);
-                if (!selected.current && validateCommunityPrice({ venueId, drinkCategory: category, priceGbp: value }).ok) {
-                  selected.current = true;
-                  trackEvent("pub_price_selected");
-                }
-              }}
-            />
-          </label>
-          <p>Sign in to save your price at {venueName}. You can check it first.</p>
-          {price && !result.ok ? <p role="status">{result.error}</p> : (
+          <VenuePriceField
+            category={category}
+            venueName={venueName}
+            value={price}
+            errorId={price && !result.ok ? "draftPriceError" : undefined}
+            onChange={(value) => {
+              setPrice(value);
+              if (!selected.current && validateCommunityPrice({ venueId, drinkCategory: category, priceGbp: value }).ok) {
+                selected.current = true;
+                trackEvent("pub_price_selected");
+              }
+            }}
+          />
+          <p>Sign in to save your price at {venueName}. Check the amount before you post it.</p>
+          {price && !result.ok ? <p id="draftPriceError" role="status">{result.error}</p> : (
             <SignInButton
               onSignInStart={() => {
                 keepPriceForSignIn(venueId, category, next ? price : "");

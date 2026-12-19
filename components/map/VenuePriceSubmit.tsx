@@ -37,6 +37,7 @@ import { mergePriceChips } from "@/lib/spillPreview";
 import type { DrinkCategory } from "@/lib/drinks";
 import { formatPrice } from "@/lib/venues";
 import { submittedMeasureFor, submittedReachNote, stampReach } from "./venuePriceSubmitLogic";
+import VenuePriceField from "./VenuePriceField";
 import VenuePriceFarAsk, { refocusPrice } from "./VenuePriceFarAsk";
 
 import { noteCrawlBingoAction } from "@/lib/crawlBingoNightLog";
@@ -177,7 +178,7 @@ export default function VenuePriceSubmit({
   mapReach = "paint",
   focusRequest = 0,
   laneCategory = DEFAULT_SUBMIT_CATEGORY,
-  restoreSignInPrice = false,
+  restoreSignInPrice,
   mission = null,
   missionPending = false,
   onLogged,
@@ -761,50 +762,21 @@ export default function VenuePriceSubmit({
         />
       ) : null}
 
-      <div className="vpsubEntry">
-        <div className="vpsubField">
-          <span className="vpsubCurrency" aria-hidden="true">
-            £
-          </span>
-          {/* The field's accessible name takes the SENTENCE noun, not the chip
-              label: the chips are menu-section names, so lowercasing one read
-              out as "price of a cocktails". The lane table owns the singular. */}
-          <input
-            ref={priceInputRef}
-            disabled={requestPending}
-            className="vpsubInput"
-            type="text"
-            inputMode="decimal"
-            enterKeyHint="done"
-            autoComplete="off"
-            placeholder="4.20"
-            value={price}
-            maxLength={6}
-            aria-label={`Price of ${category === "alcohol-free" ? "an" : "a"} ${drinkLaneNoun(category)} at ${venueName}, in pounds`}
-            aria-invalid={visibleError !== null}
-            aria-describedby={visibleError ? "vpsubError" : undefined}
-            onChange={(event) => {
-              // Keep the field to what a price can be as you type - digits and
-              // one separator - so the keypad can't produce an unparseable value.
-              enterPrice(event.target.value.replace(/[^\d.,]/g, ""));
-            }}
-            onKeyDown={(event) => {
-              if (event.key === "Enter") {
-                event.preventDefault();
-                void logPrice();
-              }
-            }}
-          />
-        </div>
-        <button
-          type="button"
-          className="vpsubLog"
-          onClick={() => void logPrice()}
-          disabled={submitting || missionPending || !priceValidation.ok || farAskShown}
-        >
-          {missionPending ? "Checking..." : submitting ? "Logging…" : "Log it"}
-        </button>
-      </div>
+      <VenuePriceField
+        category={category}
+        venueName={venueName}
+        inputRef={priceInputRef}
+        pending={requestPending}
+        value={price}
+        errorId={visibleError ? "vpsubError" : undefined}
+        onChange={enterPrice}
+        submit={{
+          log: () => void logPrice(),
+          disabled: !priceValidation.ok || farAskShown,
+          checking: missionPending,
+          logging: submitting,
+        }}
+      />
       {farAskShown ? (
         <VenuePriceFarAsk lastPriceGbp={lastPriceGbp} priceGbp={priceValidation.value.priceGbp} onConfirm={() => void logPrice(true)} onFix={() => { setFarAsked(false); refocusPrice(priceInputRef.current); }} />
       ) : null}

@@ -36,8 +36,9 @@ export default function OverviewFold({
   const [open, setOpen] = useState(openOnMount || (!compact && fold.defaultOpen));
   // Keep closed phone details off the urgent pin tap. Open requests and
   // price entry must work immediately, even before the background render.
-  const ready = useDeferredValue(true, false);
-  if (!present || (compact && !open && foldKey !== "price" && !ready)) return null;
+  const immediate = !compact || open || foldKey === "price";
+  const ready = useDeferredValue(true, immediate);
+  if (!present || (!immediate && !ready)) return null;
   return (
     <details
       id={`venueFold-${fold.key}`}

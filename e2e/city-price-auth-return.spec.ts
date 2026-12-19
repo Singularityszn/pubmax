@@ -45,9 +45,20 @@ for (const { city, drink } of [
 
     const sheet = page.locator('.mobileSheetPortal[data-sheet-kind="venue"]');
     await expect(
-      sheet.getByRole("heading", { name: "Sign in to add a price" }),
+      sheet.getByRole("heading", { name: "What did you pay?" }),
     ).toBeVisible();
     await expect(sheet).toContainText(venueName!);
+    const price = sheet.getByRole("textbox", { name: new RegExp(`Price of a ${drink} at`) });
+    await price.fill("5.20");
+    await expect(sheet.getByRole("button", { name: "Log it" })).toHaveCount(0);
+    await page.route("https://pubmaxx-e2e.supabase.co/auth/v1/otp**", async (route) => {
+      const headers = { "access-control-allow-origin": "*", "access-control-allow-headers": "*" };
+      if (route.request().method() === "OPTIONS") return route.fulfill({ status: 204, headers });
+      await route.fulfill({ status: 200, headers, json: {} });
+    });
+    await sheet.locator('input[type="email"]').fill("drinker@example.test");
+    await sheet.getByRole("button", { name: "Email me a link" }).click();
+    await expect(sheet.getByText("Link sent", { exact: true })).toBeVisible();
     const returnUrl = new URL(page.url());
     expect(returnUrl.pathname).toBe(`/map/${city}`);
     expect(returnUrl.searchParams.get("drink")).toBe(drink);
@@ -113,6 +124,6 @@ for (const { city, drink } of [
       sheet.getByRole("textbox", {
         name: new RegExp(`Price of a ${drink} at ${venueName}`),
       }),
-    ).toBeVisible({ timeout: 30_000 });
+    ).toHaveValue("5.20", { timeout: 30_000 });
   });
 }

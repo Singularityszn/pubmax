@@ -122,7 +122,7 @@ describe("price contribution auth destination", () => {
     expect(html).toContain(">Alcohol-free<");
     expect(html).toContain("What drinkers noticed");
     expect(html).toContain("Add what you noticed");
-    expect(html).not.toContain("Sign in to add a price");
+    expect(html).not.toContain("What did you pay?");
     expect(html).not.toContain("Sign in to add what you noticed.");
   });
 
@@ -135,7 +135,7 @@ describe("price contribution auth destination", () => {
     expect(html).toContain("What drinkers noticed");
     expect(html).toContain("One drinker called it rough.");
     expect(html).not.toContain("venuePriceSubmit");
-    expect(html).not.toContain("Sign in to add a price");
+    expect(html).not.toContain("What did you pay?");
     expect(html).not.toContain("Add what you noticed");
   });
 
