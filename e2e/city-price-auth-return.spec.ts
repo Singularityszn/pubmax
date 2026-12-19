@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./helpers/routeTeardown";
 
 import {
   ACCOUNTS,
@@ -10,13 +10,14 @@ import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
 import { tapMapLogPrice } from "./helpers/mobileMapShell";
 
 test.setTimeout(90_000);
+test.use({ serviceWorkers: "block" });
 
 for (const { city, drink } of [
   { city: "manchester", drink: "wine" },
   { city: "bristol", drink: "cocktail" },
 ] as const) {
   test(`${city} ${drink} price intent survives a locally owned auth callback`, async ({
-    page,
+    page, baseURL,
   }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.emulateMedia({ reducedMotion: "reduce" });
@@ -25,9 +26,16 @@ for (const { city, drink } of [
       window.localStorage.setItem("pubmax_onboarding_dismissed", "1");
       window.sessionStorage.setItem("pubmax_onboarding_dismissed", "1");
     });
+    // A production build sends sign-in to the canonical origin. Keep that
+    // origin in the browser and serve every request from this test build.
+    await page.route("https://pubmaxxing.com/**", async (route) => {
+      const url = new URL(route.request().url());
+      const response = await route.fetch({ url: `${baseURL}${url.pathname}${url.search}` });
+      await route.fulfill({ response });
+    });
     await installAuthDoubles(page);
     await installDeterministicMapBasemap(page);
-    await page.goto(`/map/${city}?drink=${drink}`);
+    await page.goto(`https://pubmaxxing.com/map/${city}?drink=${drink}`);
 
     // "Log a price" in More map controls (it rode the floating create button
     // until the five-tab dock, 1 Nov 2026).
@@ -58,7 +66,7 @@ for (const { city, drink } of [
     });
     await sheet.locator('input[type="email"]').fill("drinker@example.test");
     await sheet.getByRole("button", { name: "Email me a link" }).click();
-    await expect(sheet.getByText("Link sent", { exact: true })).toBeVisible();
+    await expect(sheet.getByRole("button", { name: "Link sent", exact: true })).toBeVisible();
     const returnUrl = new URL(page.url());
     expect(returnUrl.pathname).toBe(`/map/${city}`);
     expect(returnUrl.searchParams.get("drink")).toBe(drink);
