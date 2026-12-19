@@ -1,11 +1,5 @@
-// A figure outside the pint band is not read as a price.
-//
-// The Pint Prices lane carried eleven £1.99 rows, all at Wetherspoons and most
-// of them Bud Light, and they led every cheapest-pint list: the map's priced
-// list, the home page's "cheapest near you" and the plan generator's stops. The
-// harvest lanes already drop a pint under £2 before it is written, so the older
-// lane now answers to the same band. The rows stay in the dataset as what the
-// source said; no reader treats one as a price.
+// Keep the normal band for legacy readings and unmarked amounts. Below £2
+// a pub pin needs a named, full pint on a matching published source page.
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -26,6 +20,8 @@ import {
   isOutOfBandPriceRow,
 } from "@/lib/priceRowEligibility.mjs";
 import { groupVenuePrices, type VenuePrice } from "@/lib/venues";
+import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
+import type { SlimVenue } from "@/lib/venuesSlim";
 import { pubPintRows } from "@/lib/pubPintRows";
 import { defined } from "@/__tests__/helpers/defined";
 
@@ -221,10 +217,10 @@ describe("the published data answers to the band", () => {
     }
   });
 
-  it("gives no pub pin a price outside the band", () => {
+  it("requires a matching published full pint for every pub pin below the band", () => {
     const slim = JSON.parse(
       readFileSync(join(ROOT, "public", "data", "venues_slim.json"), "utf8"),
-    ) as { rows: { name: string; kind?: string; cheapestPrice: number | null }[] };
+    ) as { rows: SlimVenue[] };
     // A bar, restaurant or food pin anchors on a cocktail or a dish, not a pint.
     const outside = slim.rows.filter(
       (pin) =>
@@ -233,7 +229,21 @@ describe("the published data answers to the band", () => {
         (pin.cheapestPrice < PINT_PRICE_BAND_GBP.minGbp ||
           pin.cheapestPrice > PINT_PRICE_BAND_GBP.maxGbp),
     );
-    expect(outside).toEqual([]);
+    const bundle = JSON.parse(
+      readFileSync(join(ROOT, "public", "data", "uk_prices", "rows.json"), "utf8"),
+    ) as UkPriceBundleRow[];
+    for (const pin of outside) {
+      expect(pin.cheapestPrice).toBeGreaterThan(0);
+      expect(pin.cheapestPrice).toBeLessThan(PINT_PRICE_BAND_GBP.minGbp);
+      expect(pin.bundlePint).toBe(true);
+      expect(pin.measure).toBe("pint");
+      const fact = bundle.find((row) => row.venueId === pin.id && row.category === "beer" &&
+        row.priceGbp === pin.cheapestPrice && row.drinkLabel === pin.cheapestPint &&
+        row.publisher === pin.priceSource && row.sourceUrl === pin.fairPint?.[1]);
+      expect(fact?.standing).toBe("listed");
+      expect(fact?.servingSize).toMatch(/^(?:pint|568\s*ml|(?:1\s*)?pt)$/i);
+      expect(isLivePintBundleRow(fact)).toBe(true);
+    }
   });
 
   it("gives no pin a bottle as its pint", () => {
