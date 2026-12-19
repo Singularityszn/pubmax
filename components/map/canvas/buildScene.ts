@@ -317,7 +317,7 @@ function confirmedBadgePaint(
   };
 }
 
-// The price tag: the figure a priced pin prints under its glyph from
+// The price tag: the figure a curated pin prints under its glyph from
 // PIN_PRICE_LABEL_MIN_ZOOM (see ./filters, which owns the zoom gate and the
 // text expressions). It is the one thing on a pin that is NOT free of the
 // density contract - the badge above buys its exemption by hiding inside the
@@ -1162,9 +1162,9 @@ export function buildUkBase(ctx: SceneCtx) {
       // Where the price cannot fit, the tag yields and the pin stays.
       "text-field": UK_BASE_PRICE_LABEL_EXPR,
       "text-font": textFont,
-      "text-size": PIN_PRICE_LABEL_SIZE_EXPR,
+      "text-size": PIN_PRICE_PILL_TEXT_SIZE_EXPR,
       "text-anchor": "top",
-      "text-offset": PIN_PRICE_LABEL_OFFSET_EM,
+      "text-offset": [0, 0.9],
       "text-letter-spacing": 0.01,
       "text-rotate": tokens.priceStampTiltDeg,
       "text-rotation-alignment": "viewport",
