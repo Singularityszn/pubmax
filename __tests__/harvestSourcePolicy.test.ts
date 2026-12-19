@@ -173,7 +173,16 @@ describe("every source is a decision with evidence", () => {
       access: { allowed: true, checkedOn: "2026-12-18" },
       nonFirstPartyException: expect.stringContaining("commercial reuse"),
     });
-    expect(openDataSourceUrl(id, path).href).toBe(`https://${host}${path}`);
+    const index = openDataSourceUrl(id, path);
+    expect(index.href).toBe(`https://${host}${path}`);
+    expect(hasRecordedHarvestPermission(index.href)).toBe(true);
+    expect(isHarvestableOperatorUrl(index.href)).toBe(true);
+    for (const other of ["/account", "/reviews", "/private", "/api/drinks", "/admin"]) {
+      const url = new URL(other, index).href;
+      expect(() => openDataSourceUrl(id, other), other).toThrow();
+      expect(hasRecordedHarvestPermission(url), other).toBe(false);
+      expect(harvestRedirectLanding(index.href, url).outcome, other).toBe("refused");
+    }
     for (const origin of [`http://${host}`, `https://${host}.example`, `https://${host}:8443`]) {
       expect(() => openDataSourceUrl(id, origin + path)).toThrow(/is not/);
     }
@@ -181,14 +190,18 @@ describe("every source is a decision with evidence", () => {
 
   it.each([
     ["whoozgot-uk", "/venue/the-paramount", ["/search", "/api/bars", "/%61pi/drinks", "/admin", "/dashboard", "/profile", "/saved"]],
+    ["unipints-uk", "/pints/cruzcampo", ["/api/pints", "/search"]],
     ["unipints-uk", "/pubs/the-fenton", ["/admin", "/dashboard", "/api/pints", "/%61pi/drinks", "/login", "/search"]],
   ] as const)("respects %s path restrictions on public reads", (id, pub, blocked) => {
     const page = openDataSourceUrl(id, pub);
     expect(page.pathname).toBe(pub);
     expect(hasRecordedHarvestPermission(page.href)).toBe(true);
+    expect(isHarvestableOperatorUrl(page.href)).toBe(true);
+    expect(isHarvestableOperatorUrl(page.href + "/reviews")).toBe(false);
     for (const path of blocked) {
       expect(() => openDataSourceUrl(id, path), path).toThrow(/robots\.txt disallows/);
       expect(hasRecordedHarvestPermission(new URL(path, page).href), path).toBe(false);
+      expect(isHarvestableOperatorUrl(new URL(path, page).href), path).toBe(false);
     }
   });
 
