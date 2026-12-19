@@ -93,13 +93,12 @@ export function registerPubTools(server: McpServer, annotations: ToolAnnotations
     server.registerTool<z.ZodRawShape, typeof inputSchema>(name, { title, description, inputSchema, annotations: { ...annotations, title }, _meta: { securitySchemes: [{ type: "noauth" }] } },
       args => safely(async () => result(await call(inputSchema.parse(args)))));
   }
-  const priced = (pubs: Awaited<ReturnType<typeof offers>>) =>
-    pubs.length ? { url: map, pubs } : { url: map, pubs, message: "No matching listed prices here yet." };
   const near = "Location accepts a UK place, postcode, station or latitude and longitude. Distances are straight lines from the search centre.";
-  add("find_cheap_pints", "Ranks UK pubs by listed pint price, with optional drink and maximum price filters. " + near, { ...filters, drink: text.optional() }, async input =>
-    priced((await offers({...input, serving: "pint"})).slice(0,input.limit)));
-  add("find_cheap_drinks", "Ranks UK pubs by the listed price of a drink or category. Beer defaults to pints. Results include serving sizes and dates where known. " + near,
-    { ...filters, drink: text, serving: z.enum(["any","pint"]).optional() }, async input => priced((await offers(input)).slice(0,input.limit)));
+  const compare = "City pint searches use the recent map ranking where available. Results include the search area, serving and price date where known. " + near;
+  add("find_cheap_pints", "Ranks UK pubs by listed pint price, with optional drink and maximum price filters. " + compare, { ...filters, drink: text.optional() }, input =>
+    offers({ ...input, serving: "pint" }));
+  add("find_cheap_drinks", "Ranks UK pubs by listed drink price. Beer defaults to pints. The query 'drinks' gives menu examples across categories. " + compare,
+    { ...filters, drink: text, serving: z.enum(["any","pint"]).optional() }, input => offers(input));
   add("pub_prices", "Returns listed drinks for an exact UK pub name and area, or matching branches when the name is ambiguous.", lookup, input => lookupPub(input, false));
   add("pub_details", "Returns a UK pub’s address, menu, recorded opening hours and available history by name and area.", lookup, input => lookupPub(input, true));
   add("plan_crawl", "Builds a UK pub walk for an area, stop count and budget in pounds per person. The total covers one listed pint per stop.", {

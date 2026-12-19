@@ -1,8 +1,9 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { createNightArchitectServer, type NightArchitectData, type PublicPub } from "@/lib/chatgpt/server";
 import { publicPubDetails } from "@/lib/chatgpt/data.server";
+import { loadRecentCityPintsOrNull } from "@/lib/cheapestHunt.server";
 
 const venue = {
   id: "venue-test", name: "The Test Arms", area: "Camden",
@@ -10,7 +11,14 @@ const venue = {
   href: "https://pubmaxxing.com/pubs/venue-test", prices: [], history: [],
 };
 const connections: Array<{ close(): Promise<void> }> = [];
-afterEach(async () => { await Promise.all(connections.splice(0).map((connection) => connection.close())); });
+afterEach(async () => {
+  vi.useRealTimers();
+  await Promise.all(connections.splice(0).map((connection) => connection.close()));
+});
+
+function useMenuDate() {
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-19T12:00:00Z") });
+}
 
 async function connect(overrides: Partial<NightArchitectData> = {}) {
   const server = createNightArchitectServer({
@@ -335,6 +343,8 @@ it("rejects partial locations, unaffordable crawls and foreign fetch IDs", async
   const client = await connect();
   for (const [name, args] of [
     ["find_cheap_pints", { lat: 51.5 }],
+    ["find_cheap_pints", { place: "cheap pints in London", lat: 51.5 }],
+    ["find_cheap_drinks", { place: "London", drink: "???" }],
     ["find_cheap_drinks", { place: "Soho", lat: 51.5, lng: -0.1, drink: "wine" }],
     ["plan_crawl", { area: "Soho", stops: 3, budgetGbp: 1 }],
     ["fetch", { id: "https://example.com/" }],
@@ -357,11 +367,37 @@ it("compares pints for Guinness and keeps the drink and price ceiling together",
     expect(pub.measure ?? "").not.toMatch(/half|1\/2|bottle/i);
     expect(pub.priceGbp).toBeLessThanOrEqual(8);
   }
+  const pints = await client.callTool({ name: "find_cheap_pints", arguments: { place: "London Bridge", limit: 3 } });
+  expect(pints.structuredContent).toMatchObject({ scope: { kind: "radius", radiusKm: 1 } });
+  for (const drink of ["pints", "beers"]) {
+    const local = await client.callTool({ name: "find_cheap_drinks", arguments: { place: "London Bridge", drink, limit: 3 } });
+    expect(local.structuredContent).toEqual(pints.structuredContent);
+  }
+});
+
+it("answers a city pint question from the map ranking and preserves the price ceiling", async () => {
+  useMenuDate();
+  const client = await connect();
+  const first = (await loadRecentCityPintsOrNull("london"))![0]!;
+  for (const [name, args] of [
+    ["find_cheap_pints", { place: "cheap pints in London" }],
+    ["find_cheap_drinks", { place: "London", drink: "beer" }],
+  ] as const) {
+    const answer = await client.callTool({ name, arguments: { ...args, maxPriceGbp: first.priceGbp, limit: 1 } });
+    expect(answer.structuredContent).toMatchObject({
+      scope: { kind: "city", city: "London", windowMonths: 12 },
+      pubs: [{ id: first.venueId, drink: first.drinkLabel, priceGbp: first.priceGbp, observedAt: first.observedAt?.slice(0, 10) }],
+    });
+    expect(JSON.stringify(answer)).not.toMatch(/publisher|sourceUrl|provenance/);
+  }
+  const below = await client.callTool({ name: "find_cheap_pints", arguments: { place: "London", maxPriceGbp: first.priceGbp - 0.01 } });
+  expect(below.structuredContent).toMatchObject({ pubs: [], message: expect.stringContaining("No matching") });
 });
 
 it("uses the national catalogue, refuses invented prices and returns a UK crawl in budget", async () => {
   const client = await connect();
   const result = await client.callTool({ name: "find_cheap_pints", arguments: { place: "York" } });
+  expect(result.structuredContent).toMatchObject({ scope: { kind: "radius", radiusKm: 2 } });
   expect((result.structuredContent as {pubs: unknown}).pubs).toEqual(expect.arrayContaining([expect.objectContaining({
     url: expect.stringMatching(/^https:\/\/pubmaxxing.com\/pubs\/venue-uk-/),
   })]));
@@ -381,4 +417,49 @@ it("keeps coffee and large packs behind the menu checks and recognises cider pin
   expect(cider.structuredContent).toMatchObject({ pubs: expect.arrayContaining([
     expect.objectContaining({drink: expect.stringMatching(/magners cider/i), measure: expect.stringMatching(/^pint$/i)}),
   ]) });
+});
+
+it("keeps cocktails out of tea and espresso searches but finds them by name", async () => {
+  useMenuDate();
+  const client = await connect();
+  async function drinks(drink: string, place = "London") {
+    const result = await client.callTool({ name: "find_cheap_drinks", arguments: {
+      place, drink, serving: "any", limit: 5,
+    } });
+    expect(result.isError).not.toBe(true);
+    return (result.structuredContent as { pubs: Array<{ drink: string; category: string }> }).pubs;
+  }
+  const tea = await drinks("tea", "cheapest tea in London");
+  expect(tea).toContainEqual(expect.objectContaining({ drink: "Tea", measure: "Pot" }));
+  for (const row of [...tea, ...await drinks("iced tea")]) {
+    expect(["other", "soft-drink", "alcohol-free"]).toContain(row.category);
+  }
+  const espresso = await drinks("espresso");
+  expect(espresso.length).toBeGreaterThan(0);
+  for (const row of espresso) expect(row.category).toBe("coffee");
+  expect(await drinks("Bloomsbury Iced Tea")).toContainEqual(expect.objectContaining({
+    drink: "Bloomsbury Iced Tea", category: "cocktail",
+  }));
+});
+
+it("offers separate, measured examples for cheap drinks across London", async () => {
+  useMenuDate();
+  const client = await connect();
+  const result = await client.callTool({ name: "find_cheap_drinks", arguments: {
+    place: "London", drink: "cheap drinks", maxPriceGbp: 4, limit: 10,
+  } });
+  expect(result.structuredContent).toMatchObject({
+    scope: { kind: "city", city: "London" }, guideUrl: "https://pubmaxxing.com/borough",
+  });
+  const { pubs } = result.structuredContent as {
+    pubs: Array<{ category: string; measure: string; priceGbp: number; observedAt: string }>;
+  };
+  const categories = pubs.map(row => row.category);
+  expect(categories).toEqual(expect.arrayContaining(["coffee", "beer", "wine"]));
+  expect(new Set(categories).size).toBe(categories.length);
+  for (const pub of pubs) {
+    expect(pub.priceGbp).toBeLessThanOrEqual(4);
+    expect(pub.measure).toBeTruthy();
+    expect(pub.observedAt).toBeTruthy();
+  }
 });

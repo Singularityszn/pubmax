@@ -4,7 +4,7 @@ import liverpool from "@/public/data/cities/liverpool/merseyrail_stations.json";
 import manchester from "@/public/data/cities/manchester/metrolink_stations.json";
 import stationData from "@/data/tfl_station_zones.json";
 import { canonicalBorough } from "@/lib/boroughs";
-import { listEnabledCities } from "@/lib/cities";
+import { listEnabledCities, type CityConfig } from "@/lib/cities";
 import { comparisonPubs, isComparisonPub, nearbyComparisonPubs, loadComparisonAddresses } from "@/lib/comparisonPubs.server";
 import { haversineKm } from "@/lib/haversine";
 import { landmarks } from "@/lib/landmarks";
@@ -24,20 +24,20 @@ export const regionalStations = Object.entries({ glasgow, liverpool, manchester 
   .flatMap(([city, data]) => data.stations.map(s => ({ ...s, city, name: s.name.replace(/ \(underground\)$/i, "") })));
 
 export type Location = { place?: string; lat?: number; lng?: number };
-type Origin = { lat: number; lng: number; radiusKm: number; borough?: string };
+type Origin = { lat: number; lng: number; radiusKm: number; borough?: string; city?: CityConfig };
 export async function london() {
   const venues = await loadPintPriceLandingVenuesOrThrow();
   return venues.filter(pub => isPublicRankablePub(pub) && !isVerifiedClosedVenue(pub.id));
 }
 
-const requestWords = /\b(?:where|what|which|can|could|i|we|get|find|show|me|is|are|the|a|an|some|best|good|top|cheap|cheapest|cheaper|budget|pubs?|bars?|pints?|beers?|drinks?|lagers?|prices?|price|crawl|for|under|below|around|near|nearby|in|at|by|of|to|on|tonight|today)\b/gi;
+const requestWords = /\b(?:where|what|which|can|could|i|we|get|find|show|me|is|are|the|a|an|some|best|good|top|cheap|cheapest|cheaper|budget|pubs?|bars?|pints?|beers?|drinks?|lagers?|coffees?|teas?|prices?|crawl|for|under|below|around|near|nearby|in|at|by|of|to|on|tonight|today)\b/gi;
 
 function placeInRequest(place: string) {
   return place.replace(/[£$]\s*\d+(?:\.\d+)?/g, " ").replace(/[?!.]/g, " ").replace(requestWords, " ").replace(/\s+/g, " ").trim();
 }
 
 export async function locate(input: Location, inferPlace = true): Promise<Origin> {
-  if (!inferPlace) return locateExact(input);
+  if (!inferPlace || input.lat !== undefined || input.lng !== undefined) return locateExact(input);
   try {
     return await locateExact(input);
   } catch (error) {
@@ -60,7 +60,7 @@ async function locateExact({place,lat,lng}: Location): Promise<Origin> {
   }
   const { needle } = stationQuery(place);
   const city = listEnabledCities().find(c => c.displayName.toLowerCase() === place.toLowerCase());
-  if (city) return { lat: city.mapView.center[1], lng: city.mapView.center[0], radiusKm: 2 };
+  if (city) return { city, lat: city.mapView.center[1], lng: city.mapView.center[0], radiusKm: 2 };
   const regional = regionalStations.filter(s =>
     [s.name, s.city + " " + s.name, s.name + " " + s.city].some(label => stationQuery(label).needle === needle));
   if (regional.length === 1 && (needle.includes(regional[0]!.city) || /station$/i.test(place))) {
@@ -114,9 +114,16 @@ export async function resolvePubs(ids: string[]) {
 }
 
 export async function nearby(input: Location, inferPlace = true) {
-  const origin = await locate(input, inferPlace);
-  if (origin.borough) return (await london()).filter(pub => canonicalBorough(pub) === origin.borough)
-    .map(pub => ({pub, distanceMetres: Math.round(1000*haversineKm([origin.lng,origin.lat],[pub.longitude,pub.latitude]))}));
+  return nearbyFrom(await locate(input, inferPlace));
+}
+
+export async function londonMenus(origin: Origin) {
+  return (await london()).filter(pub => origin.borough ? canonicalBorough(pub) === origin.borough : canonicalBorough(pub))
+    .map(pub => ({ pub, distanceMetres: Math.round(1000 * haversineKm([origin.lng, origin.lat], [pub.longitude, pub.latitude])) }));
+}
+
+export async function nearbyFrom(origin: Origin) {
+  if (origin.borough) return londonMenus(origin);
   const hits = await nearbyComparisonPubs({point: [origin.lng, origin.lat]}, new Set());
   if (!hits) throw new Error("Pub index unavailable");
   const local = hits.filter(h => h.distance <= origin.radiusKm).sort((a,b) => a.distance - b.distance);
