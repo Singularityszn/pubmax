@@ -7,14 +7,14 @@
 import { drinkCategoriesInText, drinkKeywordSpans } from "@/lib/drinkCategoryFromText";
 import { normalizeDrinkHaystack } from "@/lib/drinkBrands";
 import { drinkBrandAtStart } from "@/lib/drinkSubtypes";
+import { NA_BRANDS } from "@/lib/nonAlcoholicDrinks";
 import { PLAN_PRICE_AMOUNT } from "@/lib/planPriceLimits";
 import type { DrinkCategory } from "@/lib/drinks";
-
-const CLAUSE_BREAK = /\b(?:while|whilst|but|whereas|although|though)\b|[,;!?]|\.(?!\d)/;
 
 const COMPANION = "(?:mates?|friends?|partners?|girlfriends?|boyfriends?|wife|wives|husbands?|dates?|mums?|dads?|brothers?|sisters?)";
 const POSSESSIVE = "(?:my|our|her|his|their)";
 const JOIN = String.raw`(?:\b(?:and|plus)\b|&)`;
+const ITEM_BREAK = new RegExp(String.raw`${JOIN}|\bor\b`);
 const ORDER_FOR_COMPANION = new RegExp(String.raw`\bfor ${POSSESSIVE} ${COMPANION}\b`);
 const SOBRIETY = /\b(?:sober|not drinking|(?:isn|aren)'?t drinking)\b/;
 const COMPANION_ORDER = new RegExp(
@@ -27,9 +27,13 @@ const ORDER_FOR_SELF = /\bfor (?:me|myself|us)\b/;
 const BEFORE_ORDER = new RegExp(String.raw`(?:${FIRST_PERSON_CONSUMPTION.source}|\b(?:drink|want|drinking|having|on))\s+(?:an?\s+)?$`);
 const AFTER_ORDER = new RegExp(`^${ORDER_FOR_SELF.source}`);
 const PERSONAL_ORDER = new RegExp(`${FIRST_PERSON_CONSUMPTION.source}|${ORDER_FOR_SELF.source}`);
-const ORDER_SUBJECT = new RegExp(`^(?:${FIRST_PERSON_CONSUMPTION.source}|${COMPANION_ORDER.source})`);
+const SUBJECT = `(?:${FIRST_PERSON_CONSUMPTION.source}|${COMPANION_ORDER.source})`;
+const ORDER_SUBJECT = new RegExp(`^${SUBJECT}`);
+const CLAUSE_BREAK = new RegExp(
+  String.raw`\b(?:while|whilst|but|whereas|although|though|because|since|so|as(?=\s+${SUBJECT}))\b|[,;!?]|\.(?!\d)`,
+);
 
-const SPIRIT_WITH_MIXER = /\b(?:vodka|gin|rum|whisk(?:e)?y|tequila)\s*(?:&|\band\b|\bwith\b)\s*(?:(?:diet |regular )?(?:coke|cola)|lemonade|soda|tonic(?: water)?|(?:orange|cranberry|apple|pineapple)(?: juice)?)s?\b/g;
+const SPIRIT_WITH_MIXER = /\b(?:vodka|gin|rum|whisk(?:e)?y|tequila)\s*(?:&|\band\b|\bwith\b)\s*(?:(?:diet |regular )?(?:coke|cola)|ginger[ -](?:beer|ale)|lemonade|soda|tonic(?: water)?|(?:orange|cranberry|apple|pineapple)(?: juice)?)s?\b/g;
 
 function mixerSpans(text: string) {
   return Array.from(text.matchAll(SPIRIT_WITH_MIXER), match => ({ start: match.index, end: match.index + match[0].length }));
@@ -72,7 +76,7 @@ function splitOrders(text: string): string[] {
     const next = clause.slice(join.index + join[0].length, joins[i + 1]?.index);
     if (ORDER_FOR_SELF.test(left) || ORDER_FOR_COMPANION.test(left) || ORDER_SUBJECT.test(right)
       || (COMPANION_ORDER.test(left) && startsPersonalOrder(left, right, next))
-      || (FIRST_PERSON_CONSUMPTION.test(left) && ORDER_FOR_COMPANION.test(right))) {
+      || (FIRST_PERSON_CONSUMPTION.test(left) && ORDER_FOR_COMPANION.test(next))) {
       orders.push(left);
       start = join.index + join[0].length;
     }
@@ -146,10 +150,13 @@ function brandSpans(text: string) {
   return spans;
 }
 
+const MENU_NAME = new RegExp(String.raw`\b(?:${NA_BRANDS.join("|")}|bitburger (?:zero|af|0%)|virgin bloody mary(?: af)?)(?!\w)`, "g");
+const ORDER_TOKEN = new RegExp(String.raw`(${MENU_NAME.source})|\S+`, "g");
+
 function singularOrders(text: string): string {
   const brands = brandSpans(text);
-  return text.replace(/\S+/g, (word, start: number) => {
-    if (word.length <= 3 || !word.endsWith("s") || word.endsWith("ss") || PLACE_OR_VERB.test(word)
+  return text.replace(ORDER_TOKEN, (word, menuName: string | undefined, start: number) => {
+    if (menuName || word.length <= 3 || !word.endsWith("s") || word.endsWith("ss") || PLACE_OR_VERB.test(word) || word === "plus"
       || brands.some(brand => brand.start <= start && start < brand.end)) return word;
     if (word === "glasses") return "glass";
     if (word.length > 4 && word.endsWith("ies")) return `${word.slice(0, -3)}y`;
@@ -242,7 +249,6 @@ function orderWords(clause: string): string {
     .replace(/(?<![a-z0-9£.,])0\.0+\s*%/g, "alcohol-free")
     .replace(/(?<![a-z0-9£.,])(?:0\s*%|0\.0+(?![a-z0-9.,]))/g, "0%")
     .replace(/\bwithout[ -]alcohol(?![ -]free\b)\b/g, "alcohol-free")
-    .replace(/\b(?:bitburger (?:zero|af|0%)|virgin bloody mary(?: af)?)(?!\w)/g, "alcohol-free")
     .replace(DECLINES_ALCOHOL, "sober")
     .replace(/\bnot drinking\b/g, "sober")
     .replace(/\s+/g, " ");
@@ -250,6 +256,7 @@ function orderWords(clause: string): string {
     .replace(LOCATION_SPAN, " ")
     .replace(ON_PLACE, " ")
     .replace(PLACE_OR_MENU, " ")
+    .replace(MENU_NAME, "alcohol-free")
     .replace(WATER_ORDER, "drinking water")
     .replace(/\bginger[ -]ale\b/g, "ginger beer")
     .replace(/\b(?:long island|bloomsbury) iced? tea\b/g, "cocktail");
@@ -274,13 +281,13 @@ function readOrders(clauses: string[]) {
     const target = PERSONAL_ORDER.test(ownClause) ? consumed : requested;
     const order = orderWords(ownClause);
     const categories = drinkCategoriesInText(order);
+    for (const brand of brandSpans(order)) categories.add(brand.category);
     noAlcohol ||= categories.has("alcohol-free") || ALCOHOL_FREE.test(order);
     // A strength qualifier must not compete with a named drink such as lemonade.
     for (const category of categories) if (category !== "alcohol-free") target.categories.add(category);
     // Tea and hot chocolate have no price category of their own. Never cost them as pints.
-    if (!categories.size && UNPRICED_DRINK.test(order)) {
-      target.unpriced = true;
-    }
+    target.unpriced ||= order.split(ITEM_BREAK).some(item =>
+      UNPRICED_DRINK.test(item) && !(item === order ? categories : drinkCategoriesInText(item)).size);
   }
   return { noAlcohol, consumed, requested };
 }
@@ -302,8 +309,7 @@ export function planDrinkRequest(query: string): { category: DrinkCategory | nul
   const { noAlcohol, consumed, requested } =
     !hasOwnOrder && personal.length !== clauses.length ? readOrders(clauses) : own;
   const { categories, unpriced } = consumed.categories.size || consumed.unpriced ? consumed : requested;
-  // A mix without beer has no single matching price. A null category alone would select pints.
-  const mixed = categories.size > 1 && !categories.has("beer");
+  const mixed = categories.size > 1 || (unpriced && categories.size > 0);
   return {
     category: mixed ? "other" : categories.size === 1 ? [...categories][0] ?? null : null,
     zeroProof: noAlcohol || mixedSoftDrinks(categories) || (unpriced && !categories.size),

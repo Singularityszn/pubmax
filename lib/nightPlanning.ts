@@ -76,7 +76,9 @@ export type NightContext = {
 
 const DIET_ALLERGEN = "(?:gluten|nuts?|peanuts?|dairy|milk|lactose|eggs?|soy|soya|sesame|shellfish|wheat)";
 const ALLERGEN_JOIN = /\s*,\s*(?:(?:and|or)\s+)?|\s+(?:and|or|&)\s+/;
-const ALLERGEN_LIST = `${DIET_ALLERGEN}(?:(?:${ALLERGEN_JOIN.source})${DIET_ALLERGEN}\\b(?!\\s+for\\b))*`;
+const FREE_SUFFIX = /[ \u2010\u2011-]free\b/;
+const SEPARATE_NEED = String.raw`(?:${FREE_SUFFIX.source}|\s+(?:for|to drink|as a drink|allerg(?:y|ies)|intolerance)\b)`;
+const ALLERGEN_LIST = String.raw`${DIET_ALLERGEN}(?:(?:${ALLERGEN_JOIN.source})${DIET_ALLERGEN}\b(?!${SEPARATE_NEED}))*`;
 // A comma alone starts a separate need in “tea with milk, nut allergy”.
 // A list before “allergies” needs a final conjunction, as in “milk, nut and wheat”.
 const FOOD_STATEMENT = /(?:^|[,;:!?]|\b(?:and|plus|but))\s*(?:(?:i|we|they)(?:\s+(?:both|all))?\s+have\s+)?/;
@@ -85,7 +87,7 @@ const FOOD_LIST_START = `(?<=(?:${FOOD_STATEMENT.source}|${FOOD_CUE.source})(?:(
 const MILK_IN_DRINK = /(?<=\b(?:tea|coffee|chai|chocolate)\s+with\s+)milk\s*,/;
 const BEFORE_ALLERGY = `(?:${FOOD_LIST_START}(?!${MILK_IN_DRINK.source})${ALLERGEN_LIST},?\\s+(?:and|or|&)\\s+)?${DIET_ALLERGEN}`;
 const DIET_WORD = new RegExp(
-  `\\b(?:(vegan|vegetarian|pescatarian|halal|kosher)s?|(coeliac|celiac)|(${DIET_ALLERGEN})[ \u2010\u2011-]free`
+  `\\b(?:(vegan|vegetarian|pescatarian|halal|kosher)s?|(coeliac|celiac)|(${DIET_ALLERGEN})${FREE_SUFFIX.source}`
     + `|(?:without|no|avoid|free\\s+(?:of|from))\\s+(${DIET_ALLERGEN})`
     + `|(${BEFORE_ALLERGY})\\s+(?:allerg(?:y|ies|ic)|intoleran(?:t|ce))`
     + `|(allerg(?:y|ies|ic|en|ens)|intoleran(?:t|ce))(?:\\s+(?:to|of)\\s+(${ALLERGEN_LIST}))?)\\b`,

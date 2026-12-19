@@ -8,7 +8,7 @@
 // only match "Erdinger Alkoholfrei" — never the brand alone. Same idea for lager
 // names that only count when paired with a "0".
 
-const NA_BRANDS: readonly string[] = [
+export const NA_BRANDS: readonly string[] = [
   "lucky saint",
   "nanny state",
   "big drop",
