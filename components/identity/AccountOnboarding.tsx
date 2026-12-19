@@ -494,7 +494,7 @@ function AccountOnboardingForUser({
         emitIdentityHandleChanged({ ownerId: auth.userId, handle: claimed });
         const currentUrl = typeof window.location?.href === "string" ? window.location.href : "";
         const destination = accountClaimReturnToFromUrl(currentUrl) ?? currentUrl;
-        const pubVisit = pendingPubVisit(safeLocalStorage(), destination);
+        const pubVisit = pendingPubVisit(safeLocalStorage(), destination, auth.userId);
         trackEvent("account_claimed", { source: pubVisit ? "pub" : "auth" });
         // This claim landed inside the first hundred. The event carries no
         // props: the number is unique to one account, so sending it would put

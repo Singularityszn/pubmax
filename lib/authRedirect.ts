@@ -1,3 +1,4 @@
+import { bindPubVisitAttempt } from "@/lib/pubVisitReturn";
 import { canonicalAuthStartUrl, siteOrigin } from "@/lib/siteUrl";
 import { accountClaimReturnToFromUrl } from "@/lib/accountClaimReturnTo";
 import { applyStorageMutations, type AuthFragmentStorage, type StorageMutation } from "@/lib/authFragmentStorage";
@@ -450,6 +451,7 @@ export function beginAuthAttempt(
     if (!applyStorageMutations(mutations)) {
       return { ok: false, message: AUTH_STORAGE_UNAVAILABLE_MESSAGE };
     }
+    bindPubVisitAttempt(persistentStorage, destination.pathname + destination.search, id);
     return { ok: true, id, callbackUrl };
   } catch {
     return { ok: false, message: AUTH_STORAGE_UNAVAILABLE_MESSAGE };

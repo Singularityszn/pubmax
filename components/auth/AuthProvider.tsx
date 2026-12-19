@@ -89,6 +89,7 @@ import {
   liveAccountDeparted,
   releaseDeviceAccountOwner,
 } from "@/lib/deviceAccountIdentity";
+import { confirmPubVisit } from "@/lib/pubVisitReturn";
 import { PINT_DROP_SIGN_IN_HANDOFF_KEY } from "@/lib/pintDropSignInKeys";
 import { clearPersistedPlanDrafts, clearPlanIntakeDraft } from "@/lib/planDraftStorage";
 import { PLAN_HOST_NAME_KEY } from "@/lib/planHostName";
@@ -891,6 +892,7 @@ export function AuthProvider({
           });
           window.clearTimeout(loadingTimeout);
           updateSession(exchangedSession);
+          if (!exchange.failed && !exchange.banned) confirmPubVisit(browserLocalStorage(), captured.cleanUrl, exchangedSession.user.id, captured);
           const accountSignal = readProviderAccountSignal();
           const current = () => active && !accountSignal.aborted &&
             sessionTransitions.current.currentUserId() === exchangedSession.user.id;
@@ -1156,6 +1158,7 @@ export function AuthProvider({
     setSessionLoading(false);
     setAuthCallbackError(null);
     let returnUrl = result.captured.cleanUrl;
+    confirmPubVisit(browserLocalStorage(), returnUrl, result.session.user.id, result.captured);
     const referralClaimed = claimSignupReferralFromAuthCallback({
       currentUrl: new URL(returnUrl, window.location.origin).toString(),
       callback: result.captured.attempt,

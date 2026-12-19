@@ -5,7 +5,7 @@ import {
   COMMUNITY_SHEET_FIXTURE_VENUE_ID,
   COMMUNITY_SHEET_FIXTURE_VENUE_NAME,
 } from "./helpers/communitySheetFixture";
-import { ACCOUNTS, installAuthDoubles, readDeviceIdentity, seedSignedIn } from "./helpers/authDoubles";
+import { ACCOUNTS, accessJwt, installAuthDoubles, readDeviceIdentity, seedSignedIn } from "./helpers/authDoubles";
 import { runnerShotDir } from "./helpers/runnerShotDir";
 
 // An owner's saved venue survives a full load of their own profile.
@@ -95,12 +95,21 @@ test.describe("profile saved venues after a full reload", () => {
     const bookmark = page.getByRole("button", { name: "Want to visit", exact: true });
     await bookmark.click();
     await page.waitForURL(/\/login\?/);
-    const next = new URL(page.url()).searchParams.get("from")!;
+    expect(new URL(page.url()).searchParams.get("from")).toContain(`${pub}?wantToVisit=`);
     expect(rows).toHaveLength(0);
+    await page.route("**/api/auth/handle-password", (route) => route.fulfill({ json: {
+      status: "signed_in", session: { access_token: accessJwt(ACCOUNTS.A), refresh_token: ACCOUNTS.A.refreshToken },
+    } }));
+    await page.getByRole("button", { name: "Sign in with handle and password", exact: true }).click();
+    await page.getByTestId("e2e-login-handle").fill(ACCOUNTS.A.handle);
+    await page.getByTestId("e2e-login-password").fill("fixture-password-123");
+    // The double recreates the installed account on each new document.
     await auth.signedInAs("A");
-    await page.goto(next);
+    await page.getByTestId("e2e-login-submit").click();
     await expect(bookmark).toHaveAttribute("aria-pressed", "true");
     await expect(page).toHaveURL(pub);
+    const local = await page.evaluate((key) => JSON.parse(window.localStorage.getItem(key) ?? "[]"), LOCAL_SAVES_KEY);
+    expect(local).toContainEqual(expect.objectContaining({ venueId: COMMUNITY_SHEET_FIXTURE_VENUE_ID, listType: LIST }));
 
     const openLists = page.getByRole("button", { name: "Save to a list", exact: true });
     const picker = page.getByRole("region", { name: "Save this venue to a list" });

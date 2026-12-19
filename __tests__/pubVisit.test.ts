@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { addLinkAwareDestination } from "@/lib/addLink";
 import { accountClaimReturnToFromUrl } from "@/lib/accountClaimReturnTo";
 import { guestBrowseHref } from "@/lib/loginPageFraming";
-import { cancelPubVisit, preparePubVisit, takePubVisit } from "@/lib/pubVisitReturn";
+import { bindPubVisitAttempt, confirmPubVisit, cancelPubVisit, preparePubVisit, takePubVisit } from "@/lib/pubVisitReturn";
 import { transitionPubVisit, type PubVisitState } from "@/lib/pubVisit";
 
 describe("a pub bookmark", () => {
@@ -19,16 +19,27 @@ describe("a pub bookmark", () => {
     expect(addLinkAwareDestination("signin", path, "/u/you")).toBe(path);
     const claim = addLinkAwareDestination("signup", path, "/u/you");
     expect(accountClaimReturnToFromUrl(`https://pubmaxxing.com${claim}`)).toBe(path);
-    expect(takePubVisit(storage, path, "venue-other")).toBe(false);
-    expect(takePubVisit(storage, path.replace(id, "venue-other"), "venue-other")).toBe(false);
-    expect(takePubVisit(storage, path, id)).toBe(true);
-    expect(takePubVisit(storage, path, id)).toBe(false);
-    const cancelled = preparePubVisit(storage, id)!;
+    expect(takePubVisit(storage, path, id, "bob")).toBe(false);
+    bindPubVisitAttempt(storage, claim, "attempt");
+    const callback = { localAttemptOwned: true, attempt: { attemptId: "attempt", providerError: false } };
+    confirmPubVisit(storage, claim, "bob", { ...callback, localAttemptOwned: false });
+    confirmPubVisit(storage, claim, "bob", { ...callback, attempt: { attemptId: "other", providerError: false } });
+    confirmPubVisit(storage, claim, "bob", { ...callback, attempt: { attemptId: "attempt", providerError: true } });
+    expect(takePubVisit(storage, path, id, "bob")).toBe(false);
+    confirmPubVisit(storage, claim, "alice", callback);
+    expect(takePubVisit(storage, path, id, "bob")).toBe(false);
+    expect(takePubVisit(storage, path, "venue-other", "alice")).toBe(false);
+    expect(takePubVisit(storage, path.replace(id, "venue-other"), "venue-other", "alice")).toBe(false);
+    expect(takePubVisit(storage, path, id, "alice")).toBe(true);
+    expect(takePubVisit(storage, path, id, "alice")).toBe(false);
+    const direct = preparePubVisit(storage, id, "alice")!;
+    expect(takePubVisit(storage, direct, id, "alice")).toBe(true);
+    const cancelled = preparePubVisit(storage, id, "alice")!;
     cancelPubVisit(storage, cancelled);
-    expect(takePubVisit(storage, cancelled, id)).toBe(false);
-    const expired = preparePubVisit(storage, id)!;
-    for (const key of entries.keys()) entries.set(key, JSON.stringify({ at: 0 }));
-    expect(takePubVisit(storage, expired, id)).toBe(false);
+    expect(takePubVisit(storage, cancelled, id, "alice")).toBe(false);
+    const expired = preparePubVisit(storage, id, "alice")!;
+    for (const key of entries.keys()) entries.set(key, JSON.stringify({ at: 0, owner: "alice" }));
+    expect(takePubVisit(storage, expired, id, "alice")).toBe(false);
   });
 
   it("ignores late reads and writes after a press or an account switch", () => {

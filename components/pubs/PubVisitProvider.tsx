@@ -41,10 +41,10 @@ export default function PubVisitProvider({ venueId, children }: { venueId: strin
     const path = window.location.pathname + window.location.search;
     const storage = safeLocalStorage();
     if (!owner) {
-      if (pendingPubVisit(storage, path)) claimHandle(path);
+      if (pendingPubVisit(storage, path, userId)) claimHandle(path);
       return;
     }
-    if (takePubVisit(storage, path, venueId)) {
+    if (takePubVisit(storage, path, venueId, userId)) {
       window.history.replaceState(window.history.state, "", window.location.pathname);
       void add(true);
       return;
@@ -77,7 +77,7 @@ export default function PubVisitProvider({ venueId, children }: { venueId: strin
     trackEvent("pub_visit_save_requested", { account: signedOut ? "guest" : "signed_in" });
     if (owner) return add(false);
     const local = safeLocalStorage();
-    const next = preparePubVisit(local, venueId);
+    const next = preparePubVisit(local, venueId, userId);
     if (!next || (signedOut && !keepGuestPlanForSignIn(local, safeSessionStorage()))) {
       dispatch({ type: "failed", scope, message: "Enable browser storage to keep this pub through sign-in." });
       return;
