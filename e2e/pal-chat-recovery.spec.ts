@@ -54,21 +54,24 @@ test("retrying a failed question preserves a separate unsent draft", async ({ pa
   await expect.poll(() => requests).toEqual([failedQuestion, failedQuestion, nextDraft]);
 });
 
-test("a sign-in-required response offers sign-in instead of provider retry", async ({ page }) => {
+test("a session the server refuses offers sign-in again, not a provider retry", async ({ page }) => {
+  await signInForPlanner(page);
   await page.route("**/api/pub-pal/chat", async (route) => {
+    if (route.request().method() !== "POST") return route.fallback();
     await route.fulfill({ status: 401, contentType: "application/json", body: JSON.stringify({ error: "Sign in to ask Pub Pal." }) });
   });
   await page.goto("/pal/chat");
-  await page.getByRole("textbox", { name: "Where, how many, what budget", exact: true }).fill("Quiet pubs in Soho");
+  const composer = page.getByRole("textbox", { name: "Where, how many, what budget", exact: true });
+  await composer.fill("Quiet pubs in Soho");
   await page.getByRole("button", { name: "Ask", exact: true }).click();
-  await expect(page.getByText("Sign in to ask Pub Pal.", { exact: false })).toBeVisible();
+  await expect(page.getByRole("alert").filter({ hasText: "We couldn't check your sign-in" })).toBeVisible();
   await expect(page.getByRole("button", { name: /^Ask again:/ })).toHaveCount(0);
-  const signIn = page.getByRole("link", { name: "Sign in", exact: true });
-  await expect(signIn).toHaveAttribute("href", `/login?mode=signin&from=${encodeURIComponent(`/pal/chat?draft=${encodeURIComponent("Quiet pubs in Soho")}`)}`);
-  await expect(page.getByRole("textbox", { name: "Where, how many, what budget", exact: true })).toHaveValue("Quiet pubs in Soho");
-  await signIn.click();
+  await expect(page.getByRole("link", { name: "Back to the map", exact: true })).toHaveAttribute("href", "/map");
+  await expect(composer).toHaveValue("Quiet pubs in Soho");
+  await page.getByRole("button", { name: "Sign in again", exact: true }).click();
   await expect(page).toHaveURL((url) => {
     const destination = new URL(url.searchParams.get("from")!, url.origin);
     return url.pathname === "/login" && destination.pathname === "/pal/chat" && destination.searchParams.get("draft") === "Quiet pubs in Soho";
   });
+  await expect(page.getByRole("heading", { name: "Sign in or create your account", exact: true })).toBeVisible();
 });
