@@ -3,6 +3,7 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { ToolAnnotations } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
 import { buildCrawlMapHref, encodeCrawl } from "@/lib/crawlUrl";
+import { CHEAPEST_PINT_WINDOW_MONTHS } from "@/lib/cheapestPintFreshness";
 import { enabledCityContainingPoint } from "@/lib/cities";
 import { isNationalBaseVenueId } from "@/lib/cityVenueIds";
 import { cityAwareMapPath } from "@/lib/cityMapHref";
@@ -77,7 +78,7 @@ async function plan({area, stops, budgetGbp}: {area: string; stops: number; budg
   const places = await nearby({place: area});
   const pubs = places.map(p => p.pub);
   const prices = await pricedOffers(places);
-  if (!prices.length) throw new NightArchitectError("No listed pint prices here yet.");
+  if (!prices.length) throw new NightArchitectError("No recent listed pint prices here.");
   const budget = Math.round(budgetGbp * 100);
   // Try the cheapest set first, then a local cluster when those pubs are too far apart.
   for (const count of new Set([stops, prices.length])) {
@@ -88,7 +89,10 @@ async function plan({area, stops, budgetGbp}: {area: string; stops: number; budg
     if (!href || route.length !== stops) continue;
     const ordered = route.map(pub => selected.find(p => p.id === pub.id)!);
     const totalPence = ordered.reduce((sum,p) => sum + Math.round(p.priceGbp * 100), 0);
-    if (totalPence <= budget) return { url: site + href, stops: ordered, totalPence, basis: "One listed pint per stop per person" };
+    if (totalPence <= budget) return {
+      url: site + href, stops: ordered, totalPence, basis: "One listed pint per stop per person",
+      windowMonths: CHEAPEST_PINT_WINDOW_MONTHS,
+    };
   }
   throw new NightArchitectError("No complete route found. Try fewer stops, another area or a higher budget.");
 }
