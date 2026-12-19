@@ -89,6 +89,7 @@ import {
   liveAccountDeparted,
   releaseDeviceAccountOwner,
 } from "@/lib/deviceAccountIdentity";
+import { claimEmailPriceDraft, stageEmailPriceDraft } from "@/lib/priceDraftHandoff";
 import { PINT_DROP_SIGN_IN_HANDOFF_KEY } from "@/lib/pintDropSignInKeys";
 import { clearPersistedPlanDrafts, clearPlanIntakeDraft } from "@/lib/planDraftStorage";
 import { PLAN_HOST_NAME_KEY } from "@/lib/planHostName";
@@ -887,6 +888,7 @@ export function AuthProvider({
             refreshToken: callbackAttempt.tokens?.providerRefreshToken,
           });
           window.clearTimeout(loadingTimeout);
+          if (captured.localAttemptOwned) claimEmailPriceDraft(callbackAttempt.attemptId);
           updateSession(exchangedSession);
           const accountSignal = readProviderAccountSignal();
           const current = () => active && !accountSignal.aborted &&
@@ -1548,6 +1550,7 @@ export function AuthProvider({
         releaseBrowserAuthAttempt(attempt.id);
         return { status: "error", message: "Sign-in is not configured." };
       }
+      stageEmailPriceDraft(attempt.id, next);
       const result = await requestMagicLink(supabase.auth, email, attempt.callbackUrl);
       if (result.status !== "sent") {
         releaseBrowserAuthAttempt(attempt.id);

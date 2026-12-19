@@ -3,6 +3,7 @@
 import { trackEvent } from "@/lib/analytics";
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
+import { claimEmailPriceDraft, stageEmailPriceDraft } from "@/lib/priceDraftHandoff";
 import { keepPriceForSignIn, takePriceAfterSignIn } from "@/lib/priceSignInDraft";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -75,6 +76,19 @@ describe("Pint Drop sheet refresh", () => {
     await act(async () => { await new Promise(requestAnimationFrame); });
     expect(container.querySelector<HTMLInputElement>(".vpsubInput")?.value).toBe("5.20");
     expect(submit).not.toHaveBeenCalled();
+    expect(takePriceAfterSignIn("venue-1", "wine")).toBeNull();
+  });
+
+  it("restores a price when the email opens in a separate tab", () => {
+    keepPriceForSignIn("venue-1", "wine", "5.20");
+    stageEmailPriceDraft("email", "/map?sel=venue-1&drink=wine&contribute=price");
+    expect(takePriceAfterSignIn("venue-1", "wine")).toBeNull();
+    window.sessionStorage.clear();
+    claimEmailPriceDraft("unrelated");
+    expect(takePriceAfterSignIn("venue-1", "wine")).toBeNull();
+    claimEmailPriceDraft("email");
+    expect(takePriceAfterSignIn("venue-1", "wine")).toBe("5.20");
+    claimEmailPriceDraft("email");
     expect(takePriceAfterSignIn("venue-1", "wine")).toBeNull();
   });
 

@@ -1,8 +1,8 @@
 import { validateCommunityPrice } from "@/lib/communityPrice";
 import type { DrinkCategory } from "@/lib/drinks";
 import { safeSessionStorage } from "@/lib/safeStorage";
+import { PRICE_DRAFT_KEY as KEY } from "@/lib/priceDraftHandoff";
 
-const KEY = "pubmax.price-sign-in";
 const TTL = 15 * 60_000;
 
 export function keepPriceForSignIn(venueId: string, drinkCategory: DrinkCategory, priceGbp: string) {

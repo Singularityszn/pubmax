@@ -5,6 +5,7 @@ import { cityIdFromVenueId, isNationalBaseVenueId } from "@/lib/cityVenueIds";
 import { haversineKm } from "@/lib/haversine";
 import { readCityVenueIndex } from "@/lib/venueIndex";
 import { isPublicRankablePub } from "@/lib/venueKindFilters";
+import { isVerifiedClosedVenue } from "@/lib/verifiedClosedPubs";
 import type { Venue } from "@/lib/venues";
 
 export async function nearbyPubs(origin: Venue) {
@@ -16,7 +17,7 @@ export async function nearbyPubs(origin: Venue) {
     if (venue.id === origin.id || venue.retired || Math.abs(venue.lat - origin.latitude) > 0.01 ||
         Math.abs(venue.lng - origin.longitude) > 0.02 || !isPublicRankablePub(venue)) continue;
     const metres = haversineKm([origin.longitude, origin.latitude], [venue.lng, venue.lat]) * 1000;
-    if (metres > 0 && metres <= 1000) pubs.push({ id: venue.id, name: venue.name, metres });
+    if (metres > 0 && metres <= 1000 && !isVerifiedClosedVenue(venue.id)) pubs.push({ id: venue.id, name: venue.name, metres });
   }
   return pubs.sort((a, b) => a.metres - b.metres || a.id.localeCompare(b.id)).slice(0, 3);
 }
