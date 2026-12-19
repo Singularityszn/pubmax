@@ -1,14 +1,14 @@
 import "server-only";
 import boundaries from "@/data/london_boroughs_simplified.json";
 import { CITIES, pointInCityBounds } from "@/lib/cities";
-import { comparisonPubs, isComparisonPub } from "@/lib/comparisonPubs.server";
+import { isComparisonPub } from "@/lib/comparisonPubs.server";
 import { haversineKm } from "@/lib/haversine";
 import type { BoroughBoundaryCollection } from "@/lib/londonBoroughClassifier";
 import { boroughNameForPoint } from "@/lib/londonBoroughPoint.mjs";
 import { NEAR_NAME_OWNER_RADIUS_M } from "@/lib/outerLondonOwnership.mjs";
 import { loadPintPriceLandingVenuesOrThrow } from "@/lib/pintPriceLandingDataset.server";
 import { slimVenueToPin } from "@/lib/slimPins";
-import { getUkNationalPubCatalog } from "@/lib/ukNationalPubSearch.server";
+import { ukBasePubsInBounds } from "@/lib/ukBaseIndex";
 import { ukPriceBundleRowsByVenue } from "@/lib/ukPriceBundle.server";
 import { loadVenueAliasResolver } from "@/lib/venueAliases";
 import type { Venue } from "@/lib/venues";
@@ -19,37 +19,33 @@ export function menuBorough(lat: number, lng: number) {
 }
 
 async function loadNationalMenus() {
-  const [curated, bundle, aliases] = await Promise.all([
+  const { latMin: south, latMax: north, lonMin: west, lonMax: east } = CITIES.london.bounds;
+  const [curated, bundle, aliases, local] = await Promise.all([
     loadPintPriceLandingVenuesOrThrow(), ukPriceBundleRowsByVenue(), loadVenueAliasResolver(),
+    ukBasePubsInBounds({ south, north, west, east }),
   ]);
-  const catalog = getUkNationalPubCatalog();
-  if (catalog.status !== "ready" || bundle.status === "unavailable" || aliases.status !== "ready") {
-    throw new Error("London menu index unavailable");
-  }
+  if (bundle.status === "unavailable" || aliases.status !== "ready") throw new Error("London menu index unavailable");
 
-  const candidates = catalog.pubs.filter(p => !p.closed && pointInCityBounds(p.lat, p.lng, CITIES.london)
-    && bundle.byVenue.get(p.id)?.some(row => row.standing === "listed" && row.drinkLabel && row.category !== "beer")
-    && aliases.canonical(p.id) === p.id && !aliases.retired(p.id) && menuBorough(p.lat, p.lng));
-  const ids = [...new Set(candidates.map(p => p.id))];
+  const candidates = local.flatMap(pub => {
+    const { id, lat, lng, address, name, kind } = pub;
+    if (pub.unnamed || pub.curatedVenueId || aliases.canonical(id) !== id || aliases.retired(id)) return [];
+    const rows = bundle.byVenue.get(id);
+    if (!rows?.some(row => row.standing === "listed" && row.drinkLabel && row.category !== "beer")) return [];
+    const borough = menuBorough(lat, lng);
+    if (!borough || rows.some(row => row.name && row.name !== name)) return [];
+    const venue = { id, name, lat, lng, kind, borough };
+    return isComparisonPub({ status: "found", canonicalId: id, venue }) ? [{ ...venue, address }] : [];
+  });
   const pubs: Venue[] = [];
-  const batchSize = 64;
-  for (let start = 0; start < ids.length; start += batchSize) {
-    const batch = ids.slice(start, start + batchSize);
-    const matches = await comparisonPubs(batch);
-    for (const [index, match] of matches.entries()) {
-      if (match.status === "unavailable") throw new Error("Pub index unavailable");
-      if (!isComparisonPub(match) || match.canonicalId !== batch[index]) continue;
-      const { venue, address } = match;
-      const borough = menuBorough(venue.lat, venue.lng);
-      if (!borough || bundle.byVenue.get(venue.id)?.some(row => row.name && row.name !== venue.name)) continue;
-      // A second ID can be the same premises under an older name. Do not
-      // rank both or transfer a menu to the neighbouring pin.
-      const overlaps = (lat: number, lng: number) => Math.abs(lat - venue.lat) < 0.001 &&
-        haversineKm([lng, lat], [venue.lng, venue.lat]) * 1000 <= NEAR_NAME_OWNER_RADIUS_M;
-      if (curated.some(p => overlaps(p.latitude, p.longitude)) ||
-          candidates.some(p => p.id !== venue.id && overlaps(p.lat, p.lng))) continue;
-      pubs.push({ ...slimVenueToPin({ ...venue, borough, cheapestPrice: null }), address: address ?? "" });
-    }
+  for (const pub of candidates) {
+    const { id, lat, lng, address } = pub;
+    // A second ID can be the same premises under an older name. Do not
+    // rank both or transfer a menu to the neighbouring pin.
+    const overlaps = (y: number, x: number) => Math.abs(y - lat) < 0.001 &&
+      haversineKm([x, y], [lng, lat]) * 1000 <= NEAR_NAME_OWNER_RADIUS_M;
+    if (curated.some(p => overlaps(p.latitude, p.longitude)) ||
+        candidates.some(p => p !== pub && (p.id === id || overlaps(p.lat, p.lng)))) continue;
+    pubs.push({ ...slimVenueToPin({ ...pub, cheapestPrice: null }), address });
   }
   return pubs;
 }
