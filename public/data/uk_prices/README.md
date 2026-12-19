@@ -250,6 +250,11 @@ historical source pages.
 The venue-menu reader adds eligible `site-harvest` rows to `priceUpdates` on
 `GET /api/venue/[id]`. Publisher-update rows already arrive through their own
 pack. The adapter preserves printed names, source dates and recorded serving
-sizes. The menu excludes rows with price columns because their servings are unstated.
+sizes. Where a reviewed operator menu gives several amounts without naming
+the sizes, retain the order of the printed amounts in `priceColumn`. Set
+`servingSize` to `"unknown"` and `menuOnly` to `true`. The venue shows each
+amount with its position and labels the size as unstated. It groups those
+amounts by drink after the ordinary prices. A column cannot supply a pint.
+Older columns without a menu review stay out of the map menu.
 An unavailable bundle makes this read return `null`. A successful read
 with no matching rows returns `{ drink: [], food: [] }`.

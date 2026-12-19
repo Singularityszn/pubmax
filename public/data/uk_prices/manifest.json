@@ -1,18 +1,18 @@
 {
   "version": 2,
-  "generatedAt": "2026-12-19T20:28:08.000Z",
-  "sourceDateEpoch": 1797712088,
+  "generatedAt": "2026-12-19T20:43:52.000Z",
+  "sourceDateEpoch": 1797713032,
   "rowsPath": "/data/uk_prices/rows.json",
   "counts": {
-    "rows": 603646,
+    "rows": 603644,
     "venues": 39910,
     "byStanding": {
-      "listed": 565125,
+      "listed": 565123,
       "estimate": 38521
     },
     "byLane": {
       "site-harvest": 245759,
-      "listing-site": 318200,
+      "listing-site": 318198,
       "estimate": 38521,
       "drink-price-update": 1166
     }
@@ -29,7 +29,7 @@
     "listing-site: 6317 Guinndex row(s) considered",
     "listing-site: 3745 PubWatch UK row(s) considered",
     "listing-site: 3183 PubWatch UK row(s) considered",
-    "listing-site: 1656 PubWatch UK row(s) considered",
+    "listing-site: 1654 PubWatch UK row(s) considered",
     "listing-site: 1159 PubWatch UK row(s) considered",
     "listing-site: 442 PubWatch UK row(s) considered",
     "listing-site: 162 PubWatch UK row(s) considered",

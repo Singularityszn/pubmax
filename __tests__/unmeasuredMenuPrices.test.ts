@@ -80,3 +80,16 @@ it("does not displace other published wine prices just because an unmeasured ite
   expect(ownReadingDays(rows, new Map()).size).toBe(0);
   expect(ownReadingDays([{ ...first, menuOnly: undefined }], new Map()).size).toBe(1);
 });
+
+it("keeps a pub's unmeasured prices together after comparable servings in the menu", () => {
+  const rows = [
+    { ...first, priceGbp: 4 },
+    { ...first, priceGbp: 6, drinkLabel: "Rioja" },
+    { ...first, priceGbp: 19, priceColumn: 2 },
+    { ...first, priceGbp: 20, priceColumn: 2, drinkLabel: "Rioja" },
+    { ...first, priceGbp: 8, drinkLabel: "Pinot Grigio", servingSize: "175ml", priceColumn: undefined, menuOnly: undefined },
+  ];
+  const drinks = applyDrinkPriceUpdatesToMenu(venueId, [], venueDisplayMenuUpdates(rows));
+  const map = renderToStaticMarkup(createElement(DrinkMenu, { venueId, venueKind: "pub", venueName: "The Bull", drinks }));
+  expect(map.match(/£\d+\.\d\d/g)).toEqual(["£8.00", "£4.00", "£19.00", "£6.00", "£20.00"]);
+});
