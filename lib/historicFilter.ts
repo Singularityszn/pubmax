@@ -92,17 +92,38 @@ export function heritageSourceLabel(source: string): string {
   }
 }
 
-// The citation for a pub's hook. Prefer the sourceRef of the first fact whose
-// text *is* the hook (the hook is lifted verbatim from a cited fact); fall back
-// to the first wikipedia fact with a ref, then to any fact with a ref. Returns
-// null when nothing in the record carries a link — never a fabricated URL.
-export function citationHref(pub: HistoricPub): string | null {
-  const exact = pub.facts.find((f) => f.fact === pub.hook && f.sourceRef);
-  if (exact?.sourceRef) return exact.sourceRef;
-  const wiki = pub.facts.find((f) => f.source === "wikipedia" && f.sourceRef);
-  if (wiki?.sourceRef) return wiki.sourceRef;
-  const any = pub.facts.find((f) => f.sourceRef);
-  return any?.sourceRef ?? null;
+/**
+ * Who wrote a fact's words, and what its link is. A link CITES the fact only
+ * when the linked source wrote those words. Our own seed notes and a Wikidata
+ * description carry a link for further reading, never a citation, because the
+ * linked page does not say those words.
+ */
+export type FactCredit =
+  | { kind: "cited"; source: string; href: string }
+  | { kind: "attributed"; author: string; readMore: { label: string; href: string } | null };
+
+export const OUR_NOTE = "Our note";
+
+export function factCredit(fact: Pick<HeritageFact, "source" | "sourceRef">): FactCredit {
+  const author = fact.source === "seed" ? OUR_NOTE : heritageSourceLabel(fact.source);
+  const href = fact.sourceRef || null;
+  if (href && fact.source !== "seed" && citationLabel(href) === author) {
+    return { kind: "cited", source: author, href };
+  }
+  return { kind: "attributed", author, readMore: href ? { label: citationLabel(href), href } : null };
+}
+
+/** The credit of the fact a pub's intro repeats, or null when no fact is the intro. */
+export function hookCredit(pub: Pick<HistoricPub, "hook" | "facts">): FactCredit | null {
+  const hook = pub.hook?.trim();
+  const fact = hook ? pub.facts.find((f) => f.fact.trim() === hook) : undefined;
+  return fact ? factCredit(fact) : null;
+}
+
+/** The credit as plain text, for a surface that cannot hold a link. */
+export function creditText(credit: FactCredit): string {
+  if (credit.kind === "cited") return `Cited from ${credit.source}`;
+  return credit.author === OUR_NOTE ? OUR_NOTE : `From ${credit.author}`;
 }
 
 // THE RECORD SAYS EACH THING ONCE. A pub's cited facts arrive from several

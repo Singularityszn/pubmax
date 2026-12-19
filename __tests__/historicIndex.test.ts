@@ -759,6 +759,20 @@ describe("shared heritage names require one address, postcode or coordinate matc
     expect(quarantined).toEqual([expect.objectContaining({ reason: "article-describes-another-venue" })]);
   });
 
+  it("withholds a sentence filed as Wikipedia's words that nobody has checked", () => {
+    const article = "https://en.wikipedia.org/wiki/Black_Lion,_Hammersmith";
+    const { records, quarantined } = buildHistoricPublication({
+      heritageCache: { "black lion": [
+        { source: "wikipedia", fact: "A paraphrase the article never says.", sourceRef: article, unverifiedQuote: true },
+        { source: "wikidata", fact: "pub in Hammersmith, London", sourceRef: article },
+      ] },
+      dataset: [hammersmith],
+    });
+    expect(records[0]?.facts).toEqual([{ source: "wikidata", fact: "pub in Hammersmith, London", sourceRef: article }]);
+    expect(records[0]?.hook).toBe("pub in Hammersmith, London");
+    expect(quarantined).toEqual([expect.objectContaining({ reason: "unverified-quote" })]);
+  });
+
   it("retains facts from the same address-verified source", () => {
     const secondFact = { source: "seed", fact: "An old riverside public house.", sourceRef: hammerFact.sourceRef };
     const records: HistoricPub[] = buildHistoricIndex({

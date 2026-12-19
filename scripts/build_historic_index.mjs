@@ -367,6 +367,14 @@ export function buildHistoricPublication({
     const byVenue = new Map();
     for (const entry of raw) {
       const fact = normaliseFact(entry);
+      // A sentence filed as a source's own words that nobody has checked word
+      // for word against that source. It stays in the cache for a checked pass
+      // to restore, and is never published as the source's or as ours.
+      if (entry.unverifiedQuote === true) {
+        quarantined.push({ cacheKey, name: titleCase(cacheKey), reason: "unverified-quote",
+          detail: `not yet checked word for word against ${fact.sourceRef ?? "its source"}`, fact: fact.fact });
+        continue;
+      }
       const evidence = entry.sourceRef
         ? raw.filter((other) => other.sourceRef === entry.sourceRef)
         : [entry];
