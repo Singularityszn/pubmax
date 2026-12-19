@@ -870,7 +870,7 @@ span.socialPostAvatar {
   padding: 8px 12px;
   border: 1px solid transparent;
   background: transparent;
-  color: var(--river);
+  color: var(--color-accent-text);
 }
 
 .socialVenueResults {
@@ -1079,7 +1079,7 @@ span.socialPostAvatar {
   flex: 0 0 auto;
   border: 0;
   background: transparent;
-  color: var(--river);
+  color: var(--color-accent-text);
 }
 
 .socialComposerConcurrent {
@@ -1785,7 +1785,7 @@ span.socialPostAvatar {
   padding: 0 10px;
   border: 0;
   background: transparent;
-  color: var(--river);
+  color: var(--color-accent-text);
   font: inherit;
   font-size: var(--text-sm);
   font-weight: 700;

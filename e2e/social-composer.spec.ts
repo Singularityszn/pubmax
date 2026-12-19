@@ -590,6 +590,13 @@ for (const theme of ["light", "dark"] as const) {
     await expect(input).toBeFocused();
     expect((await audit()).violations).toEqual([]);
     await input.fill("Meet outside the station?");
+    const venue = dialog.getByRole("combobox", { name: "Venue, friends only" });
+    await venue.fill("Proof");
+    await expect(venue).toHaveAttribute("aria-expanded", "true");
+    await venue.press("ArrowDown");
+    await venue.press("Enter");
+    await dialog.getByRole("slider", { name: "Score The Proof Arms" }).press("ArrowRight");
+    await expect(dialog.getByRole("button", { name: "No score", exact: true })).toBeVisible();
     await expect(dialog.getByRole("button", { name: "Post", exact: true })).toBeEnabled();
     expect((await audit()).violations).toEqual([]);
     const focusableCount = await dialog.locator('button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [href], [tabindex]:not([tabindex="-1"])').count();
