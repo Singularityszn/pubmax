@@ -107,9 +107,6 @@
 # https://github.com/Singularityszn/pubmax/issues/3864 map-restored-price-pins.spec.ts
 [chromium] › map-restored-price-pins.spec.ts › a remote base pub suggestion takes the camera from Near me
 
-# https://github.com/Singularityszn/pubmax/issues/3864 map-short-walk-framing.spec.ts
-[chromium-gl] › map-short-walk-framing.spec.ts › close stops share one disc at the fitted zoom, and it opens the first stop
-
 # https://github.com/Singularityszn/pubmax/issues/3864 map-uk-base-layer.spec.ts
 [chromium-gl] › map-uk-base-layer.spec.ts › a fresh national overview loads counts without pub shards and gives the phone list zoom guidance
 
