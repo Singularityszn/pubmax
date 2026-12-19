@@ -176,6 +176,7 @@ it.each(["unattributed", "missing", "modelled", "selected-drink"])("refuses a re
     ...replacement, ...(kind === "selected-drink" ? { drinkCategory: "wine" } : {}),
   } });
   expect(result.isError).toBe(true);
+  expect(result.structuredContent).toMatchObject({ error: { code: "PRICE_EVIDENCE_MISSING", retryable: false } });
 });
 it.each(["undated", "stale", "future"])("counts a %s attributable price toward a replacement ceiling", async (kind) => {
   const client = await connect({ detail: async (id) => ({

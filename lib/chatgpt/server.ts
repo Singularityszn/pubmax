@@ -97,7 +97,10 @@ function routePricing(
   });
   if (budgetPence !== undefined && (pintCosts || !generated)
     && !priceEvidence.every(priceEvidenceUsableForCeiling)) {
-    throw new NightArchitectError("We could not calculate a total for every stop. Remove the budget limit to continue.");
+    throw new NightArchitectError(
+      "We can’t check your budget without a price for every stop. Ask for another route with listed prices for your drink.",
+      false, "PRICE_EVIDENCE_MISSING",
+    );
   }
   const selectedPrices = stops.map((stop) => {
     const selected = cleanSelectedDrinkPriceEvidence(stop?.selectedDrinkPriceEvidence);
