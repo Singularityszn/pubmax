@@ -24,7 +24,7 @@
 // nothing else, so a surface that needs to read the bundle does not pull the
 // venue index in behind it.
 
-import { isBranchBeerMenu } from "@/lib/branchPriceSource";
+import { isBranchBeerMenu, isWetherspoonPricePage } from "@/lib/branchPriceSource";
 import { cheapestDrinkOfNewestReading, priceObservationSupersedes } from "@/lib/priceObservationDate";
 import {
   UK_PRICE_BUNDLE_DRINK_LABEL_MAX,
@@ -537,6 +537,14 @@ function hasValidMenuRestriction(row: Record<string, unknown>): boolean {
   if (row.menuOnly === undefined) return true;
   if (row.menuOnly !== true || row.lane !== "listing-site" || row.standing !== "listed" ||
       !isNonEmptyString(row.drinkLabel) || !isNonEmptyString(row.observedAt) || !Number.isFinite(Date.parse(row.observedAt))) return false;
+  if (row.publisher === "Spooners") {
+    return row.category === "beer" && isNonEmptyString(row.servingSize) &&
+      typeof row.sourceUrl === "string" && isBranchBeerMenu(row.sourceUrl);
+  }
+  if (row.publisher === "Guinness Index") {
+    return row.category === "beer" && row.drinkLabel === "Guinness" && row.servingSize === "Pint" &&
+      row.sourceUrl === "https://spoons.jackburgess.co.uk/";
+  }
   if (row.publisher === "Pint Prices") {
     return row.category === "beer" && typeof row.sourceUrl === "string" &&
       /^https:\/\/www\.pint-prices\.com\/pub\/[^/?#]+\/[^/?#]+\/?$/.test(row.sourceUrl);
@@ -753,6 +761,9 @@ export function bundleRowSupersedes(
   now: number = Date.now(),
 ): boolean {
   if (!held) return true;
+  // An extra branch drink can fill a menu gap, never displace a comparable listing.
+  if (candidate.menuOnly && !held.menuOnly && isWetherspoonPricePage(candidate.sourceUrl)) return false;
+  if (held.menuOnly && !candidate.menuOnly && isWetherspoonPricePage(held.sourceUrl)) return true;
   return priceObservationSupersedes(candidate, held, now);
 }
 

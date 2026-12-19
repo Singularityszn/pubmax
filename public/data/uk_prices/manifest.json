@@ -1,18 +1,18 @@
 {
   "version": 2,
-  "generatedAt": "2026-12-19T15:53:54.000Z",
-  "sourceDateEpoch": 1797695634,
+  "generatedAt": "2026-12-19T16:27:56.000Z",
+  "sourceDateEpoch": 1797697676,
   "rowsPath": "/data/uk_prices/rows.json",
   "counts": {
-    "rows": 596730,
+    "rows": 598768,
     "venues": 39877,
     "byStanding": {
-      "listed": 558209,
+      "listed": 560247,
       "estimate": 38521
     },
     "byLane": {
       "site-harvest": 241493,
-      "listing-site": 315550,
+      "listing-site": 317588,
       "estimate": 38521,
       "drink-price-update": 1166
     }
@@ -23,7 +23,7 @@
     "drink-price-update: 1169 row(s) considered",
     "listing-site: 469 Pint Prices row(s) considered",
     "listing-site: 295295 Spooners row(s) considered",
-    "listing-site: 775 Guinness Index row(s) considered",
+    "listing-site: 776 Guinness Index row(s) considered",
     "listing-site: 483 UniPints row(s) considered",
     "listing-site: 1348 WhoozGot row(s) considered",
     "listing-site: 6317 Guinndex row(s) considered",
@@ -39,6 +39,6 @@
     "listing-site: 1066 Cheapest Pint row(s) considered",
     "listing-site: 38 Pint Prices row(s) considered",
     "estimate: 38532 UK pub(s) offered to the engine, 0 with no basis",
-    "dropped: 0 on a host refused on permission, 5 read off another branch's page, 0 PubWatch row(s) held without an OSM name, 3 demo fixture(s), 111 with no resolvable venue, 0 failing the row shape, 1112 evidenced category contradiction(s), 4266 listing(s) older than the price on record, 2 listing(s) from before an operator change, 1170 read-dated listing(s) on a pub already priced, 5 read-dated listing(s) with a crowdsourced or unnamed price source"
+    "dropped: 0 on a host refused on permission, 5 read off another branch's page, 0 PubWatch row(s) held without an OSM name, 3 demo fixture(s), 111 with no resolvable venue, 0 failing the row shape, 1112 evidenced category contradiction(s), 2204 listing(s) older than the price on record, 2 listing(s) from before an operator change, 1170 read-dated listing(s) on a pub already priced, 5 read-dated listing(s) with a crowdsourced or unnamed price source"
   ]
 }

@@ -47,6 +47,7 @@ export declare function addListingSiteRows(
     servedRefs: ReadonlySet<string>;
     venueAliases?: Record<string, string>;
     baselineDays?: ReadonlyMap<string, string>;
+    beerBoards?: ReadonlyMap<string, ReadonlySet<string>>;
     listing?: { sourceId: string; publisher: string };
     pubIdentities?: ReadonlyMap<string, BranchIdentity>;
     leftDays?: ReadonlyMap<string, string>;

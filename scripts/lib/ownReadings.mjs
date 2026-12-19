@@ -55,3 +55,47 @@ export function pinnedReadingKeys(heldRows, curatedPinned) {
   }
   return keys;
 }
+
+/** Match only a printed beer and its serving. The tap board spells $umo as Sumo. */
+function beerServingKey(row) {
+  const label = row.drinkLabel?.normalize("NFKD").toLowerCase()
+    .replace(/^mad squirrel \$umo$/, "mad squirrel sumo").replace(/[^a-z0-9]/g, "");
+  if (!label || !row.servingSize?.trim()) return null;
+  return label + "|" + row.servingSize.trim().toLowerCase();
+}
+
+/** A rotating cask board is a partial menu. A curated price, an unnamed
+ * beer or any other menu at this pub keeps the usual precedence rule. */
+export function beerBoardServings(heldRows, curatedDays) {
+  const boards = new Map();
+  const other = new Set();
+  for (const row of heldRows) {
+    if (row.standing !== "listed" || row.category !== "beer") continue;
+    const id = row.venueId;
+    if (other.has(id) || curatedDays.has(ownReadingKey(id, "beer"))) continue;
+    const key = beerServingKey(row);
+    if (!key || row.lane !== "site-harvest" || row.publisher !== "realalefinder.com" ||
+        !/^https:\/\/www\.realalefinder\.com\/beerboard\/\?[a-z0-9-]+$/.test(row.sourceUrl)) {
+      other.add(id);
+      boards.delete(id);
+      continue;
+    }
+    const servings = boards.get(id) ?? new Set();
+    servings.add(key);
+    boards.set(id, servings);
+  }
+  return boards;
+}
+
+/** Keep only the missing named branch servings. No supplemental amount can price a pin. */
+export function datedListing(row, sourceId, previousSnapshot, baselineDays, beerBoards) {
+  const baseline = baselineDays.get(listingReadingKey(row));
+  if (baseline && typeof row.observedAt === "string" && baseline > row.observedAt.slice(0, 10)) {
+    const board = beerBoards.get(row.venueId);
+    if (!board || row.category !== "beer" || (sourceId !== "spooners-uk" && sourceId !== "guinness-index-uk")) return null;
+    const serving = beerServingKey(row);
+    if (!serving || board.has(serving)) return null;
+    return { ...row, menuOnly: true };
+  }
+  return sourceId === "guinness-index-uk" && previousSnapshot ? { ...row, menuOnly: true } : row;
+}
