@@ -1,4 +1,5 @@
 import { MAP_LABEL_FONT, MAP_STYLES } from "@/lib/mapBasemapStyles";
+import { discardBody } from "@/lib/responseBody";
 
 // The map shell starts the style, TileJSON and pin glyph reads before MapLibre
 // needs them. MapLibre loads its own worker when the canvas starts.
@@ -19,7 +20,7 @@ function okResponse(request: Promise<Response>): Promise<Response | null> {
   return request.then(
     (response) => {
       if (response.ok) return response;
-      void response.body?.cancel().catch(() => {});
+      discardBody(response);
       return null;
     },
     () => null,
@@ -68,7 +69,10 @@ export function openingStyle(theme: BasemapTheme, engine: StyleEngine): { url: s
     signal.throwIfAborted();
     if (data) return { data };
     const response = await fetch(url, { signal });
-    if (!response.ok) throw new Error(`Map style unavailable (${response.status})`);
+    if (!response.ok) {
+      discardBody(response);
+      throw new Error(`Map style unavailable (${response.status})`);
+    }
     const retry = await response.json();
     signal.throwIfAborted();
     return { data: retry };
