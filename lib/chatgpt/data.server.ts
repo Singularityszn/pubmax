@@ -31,11 +31,13 @@ type PubView = "pints" | "menu" | { drink: string; maxPriceGbp?: number };
 
 // A district can extend beyond its station catchment. Require both the city
 // and the locality in the pub record before accepting a more distant branch.
-async function publishedBranches(ids: string[], place: string, origin: Awaited<ReturnType<typeof locate>>) {
+export async function publishedBranches(name: string, place: string, origin: Awaited<ReturnType<typeof locate>>, limit: number) {
+  const branches = byName(name, await searchComparisonPubs(name.replace(/^the /i, ""), limit));
+  if (!branches.length) return null;
   const city = enabledCityContainingPoint(origin.lat, origin.lng);
-  if (!city || origin.borough || !ids.length) return [];
-  const district = normaliseUkPlaceQuery(place.replace(/,\s*(?:Greater )?London$/i, ""));
-  return (await resolvePubs(ids)).filter(pub => {
+  if (!city || origin.borough) return [];
+  const district = normaliseUkPlaceQuery(place.replace(/,\s*(?:UK|United Kingdom)$/i, "").replace(/,\s*(?:Greater )?London$/i, ""));
+  return (await resolvePubs(branches.map(pub => pub.id))).filter(pub => {
     if (enabledCityContainingPoint(pub.latitude, pub.longitude)?.id !== city.id) return false;
     if (origin.city) return true;
     const localities = [pub.locality ?? "", ...pub.address.split(",").slice(1, -1)];
@@ -66,9 +68,9 @@ export async function searchMcpPubs(query: string, limit: number) {
   const candidates = await nearbyFrom(origin);
   let matches = byName(name, candidates.map(candidate => candidate.pub)).slice(0, limit);
   if (!matches.length) {
-    const branches = byName(name, await searchComparisonPubs(name.replace(/^the /i, ""), limit));
-    if (!branches.length && !byName(name, found).length) return { found };
-    matches = await publishedBranches(branches.map(pub => pub.id), branch[2]!, origin);
+    const branches = await publishedBranches(name, branch[2]!, origin, limit);
+    if (!branches && !byName(name, found).length) return { found };
+    matches = branches ?? [];
   }
   const drink = item?.[1]?.replace(/^(?:what|how much) does (.+) cost$/i, "$1")
     .replace(/^(?:the )?price of /i, "")

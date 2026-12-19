@@ -96,6 +96,10 @@ it("finds the same named pub by area and keeps a named drink tied to the cited m
   expect(cards.venues).toMatchObject([{ id: camden.results[0].id }]);
   const wimbledon = await read("search", { query: "The Hand in Hand, Wimbledon, London" });
   expect(wimbledon.results).toMatchObject([{ id: "venue-1pfypco" }]);
+  for (const tool of ["pub_details", "pub_prices"]) {
+    const lookup = await read(tool, { name: "Hand in Hand", area: "Wimbledon" });
+    expect(lookup.pubs).toMatchObject([{ id: wimbledon.results[0].id }]);
+  }
   const wrongTown = await read("search", { query: "The Salisbury in Salisbury" });
   expect(wrongTown.results).not.toContainEqual(expect.objectContaining({ id: "venue-19svw63" }));
   expect((await read("search", { query: "The Ice Wharf in Leeds" })).results).toEqual([]);

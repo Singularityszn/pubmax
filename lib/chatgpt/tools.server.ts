@@ -18,7 +18,7 @@ import { stations } from "@/lib/stationPageStations";
 import { stationSlug } from "@/lib/stationSearch";
 import { getVenueDetail } from "@/lib/venueDetailIndex";
 import { buildCrawlRoute, initialFilters, type Venue } from "@/lib/venues";
-import { publicPubDetails, searchDrinkPrices, searchMcpPubs } from "./data.server";
+import { publicPubDetails, publishedBranches, searchDrinkPrices, searchMcpPubs } from "./data.server";
 import { locate, londonMenus, nearby, nearbyFrom, resolvePubs, regionalStations } from "./places.server";
 import { loadCityCrawlGroups } from "@/lib/cityCrawlDirectory.server";
 import { byName, identity, offers, pricedOffers, pricesFor, site } from "./drinks.server";
@@ -51,7 +51,8 @@ async function lookupPub(input: { name: string; area: string }, full: boolean) {
     // The nearby pool also holds pubs with no coffee, tea or soft drink listing.
     candidates.unshift(...(await nearbyFrom(origin)).map(p => p.pub));
   }
-  const matches = [...new Map(byName(input.name, candidates).map(pub => [pub.id, pub])).values()];
+  const local = [...new Map(byName(input.name, candidates).map(pub => [pub.id, pub])).values()];
+  const matches = local.length ? local : await publishedBranches(input.name, input.area, origin, 10) ?? [];
   if (matches.length > 1) return { url: map, chooseByAddress: matches.map(identity) };
   if (!matches.length) return { url: map, pubs: [], message: "No matching pub in this area." };
   return { url: identity(matches[0]!).url, pubs: await Promise.all(matches.map(p => details(p, full))) };
