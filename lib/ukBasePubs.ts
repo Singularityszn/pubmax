@@ -115,6 +115,7 @@ const reviewedNames = new Map<string, readonly [string, string]>([
   ["n583285623", ["Number 15", "Fifteens of St Annes"]], // 42 St Annes Road West, FHRS 109694
   ["n3098361757", ["The Old Falcon", "The Butchers Dog"]], // 57 Market Place, FHRS 1254890
   ["n429269516", ["The Pike & Heron", "New Inn"]], // Market Place, Hornsea, Historic England 1249384
+  ["w156734417", ["The Craft Beer Co", "The Catherine Eddowes"]], // 29-31 Mitre Street, London CAMRA update 292133
 ]);
 
 export function currentUkPubName(osmRef: string, mappedName: string): string {

@@ -88,3 +88,32 @@ it("allows a quoted wine initial without accepting punctuation fragments", () =>
     ({ ...coffee, category: "wine", drinkLabel, servingSize: "175ml", priceGbp: 9 }));
   expect(namedBundleMenuUpdates(rows).map(r => r.drinkName)).toEqual([label]);
 });
+
+it("keeps exact no-alcohol names in the operator menu without including the gin beside them", () => {
+  const names = ["Strykk Not Gin", "Botivo", "Tanqueray Zero Gin", "Tanqueray Gin", "Botivo with gin", "Strykk Not Gin 40%"];
+  const rows = names.map((drinkLabel) => ({ ...coffee, drinkLabel, category: "alcohol-free", servingSize: "25ml" }));
+  expect(namedBundleMenuUpdates(rows).map((item) => item.drinkName)).toEqual([
+    "Strykk Not Gin", "Botivo", "Tanqueray Zero Gin",
+  ]);
+});
+
+it("keeps the distillery spelling of anCnoc without accepting lower-case menu text", () => {
+  const rows: UkPriceBundleRow[] = ["anCnoc Peated Sherry", "a peated sherry", "anCnoc Peated Sherry with food"].map(
+    (drinkLabel) => ({ ...coffee, drinkLabel, category: "whisky", servingSize: "25ml", priceGbp: 3.9 }),
+  );
+  expect(namedBundleMenuUpdates(rows)).toMatchObject([
+    { drinkName: "anCnoc Peated Sherry", category: "whisky", servingSize: "25ml", priceGbp: 3.9 },
+  ]);
+});
+
+it("keeps the Stackpole Inn coffee spelling only for the reviewed menu", () => {
+  const drink: UkPriceBundleRow = {
+    ...coffee, venueId: "venue-uk-n531918990", publisher: "stackpoleinn.co.uk",
+    sourceUrl: "https://www.stackpoleinn.co.uk/pdf/5e269ef2578c2863aae6f5e6b445ac64.pdf",
+    drinkLabel: "Late", servingSize: "Not stated", priceGbp: 4,
+  };
+  const rows = [drink, { ...drink, venueId: "other" }, { ...drink, sourceUrl: "https://example.org/drinks" }];
+  expect(namedBundleMenuUpdates(rows)).toMatchObject([
+    { venueKey: drink.venueId, drinkName: "Late", category: "coffee", priceGbp: 4 },
+  ]);
+});
