@@ -276,8 +276,8 @@ export function signRows(spec: PubSignSpec, nameSize: number = spec.nameSize): S
   for (const line of spec.lines) {
     y += nameSize * 0.78;
     const text = spec.caps ? line.toUpperCase() : line;
-    // The map can open a sign before React runs, or while its popover is hidden.
-    const textLength = Math.min(safe.width, estimateTextEm(text, spacingEm) * nameSize);
+    // Fit the first paint too. Leave two units per side for ink overhang and shadow.
+    const textLength = f(Math.min(safe.width - 4, estimateTextEm(text, spacingEm) * nameSize));
     rows.push({ kind: "name", text, y, size: nameSize, spacing, textLength });
     y += nameSize * (LINE_HEIGHT - 0.78);
   }

@@ -64,7 +64,7 @@ export default function OpeningVenueInspector({ venue, index, drink, figure, dri
   const nearby = nearestLandmarksIn([longitude, latitude], 3, 0.75, landmarks);
   const story = presentableNightOutPlaceDescription(venue.description);
   const amenities = amenityChipsFor(venue, venueAmenityStatus(venue)).filter((chip) => chip.status === "known-true");
-  const addressText = readableVenueAddress(address);
+  const addressText = readableVenueAddress(address).replace(/ (?=\d[a-z]{2}$)/i, "\u00a0");
   const addressInOverview = !amenities.length && !links.length;
   const content: Record<TabKey, ReactNode> = {
     overview: (
