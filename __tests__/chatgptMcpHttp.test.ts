@@ -75,12 +75,18 @@ it("offers a place picker for near me and keeps a named area local", async () =>
     "Where can I get lemonade near me?",
   ]) {
     expect((await callPageTool("search", { query })).results).toEqual(results);
+    const cards = await callPageTool("pubmaxx_search_venues", { query });
+    expect(cards).toMatchObject({ areaPicker: results[0], venues: [], question: expect.stringContaining("town") });
+    expect(cards.question).not.toMatch(/postcode|coordinates|£/i);
   }
   const finder = await callPageTool("fetch", { id: results[0].id });
   expect(finder).toMatchObject({ ...results[0], text: expect.stringContaining("town or area") });
   expect(finder.text).not.toMatch(/postcode|coordinates|£/i);
   const local = await callPageTool("search", { query: "pubs near me in Shoreditch" });
   expect(local.results[0].url).toMatch(/^https:\/\/pubmaxxing\.com\/pubs\//);
+  const cards = await callPageTool("pubmaxx_search_venues", { query: "pubs near me in Shoreditch" });
+  expect(cards.areaPicker).toBeUndefined();
+  expect(cards.venues.length).toBeGreaterThan(0);
 });
 
 it("returns citable city guides for the cheapest pints without assuming the user's location", async () => {

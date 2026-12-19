@@ -44,7 +44,7 @@ const filters = {
 const lookup = { name: text.describe("Pub name as listed."), area };
 const boundedInt = ({ min, max }: { min: number; max: number }) => z.int().min(min).max(max);
 const map = site + "/map";
-const areaPicker = { id: "nearby-pub-prices", title: "Nearby UK pub prices by town or area", url: site + "/near" };
+export const areaPicker = { id: "nearby-pub-prices", title: "Nearby UK pub prices by town or area", url: site + "/near" };
 
 async function details(pub: Venue, full: boolean) {
   const prices = await pricesFor(pub);
