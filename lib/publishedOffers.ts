@@ -19,6 +19,7 @@ import { winterLondonDays } from "@/lib/winterLondonDays";
 import { winterMidlandsOffers } from "@/lib/winterMidlandsOffers";
 import { winterNorthEastAndScotland } from "@/lib/winterNorthEastAndScotland";
 import { winterOperatorHours } from "@/lib/winterOperatorHours";
+import { winterChainOffers } from "@/lib/winterChainOffers";
 import { winterOperatorDeals } from "@/lib/winterOperatorDeals";
 import type { PubOffer } from "@/lib/operatorOffers";
 import { decemberBranchOffers } from "@/lib/decemberBranchOffers";
@@ -380,6 +381,7 @@ const publishedSchedules: PubOffer[] = [
   ...winterMidlandsOffers,
   ...winterNorthEastAndScotland,
   ...winterOperatorHours,
+  ...winterChainOffers,
   ...decemberDrinksOffers,
   ...simmonsOffers,
 ];
