@@ -62,7 +62,7 @@ export function displayVenueAddress(address: string): string {
     .join(", ");
 }
 
-const FULL_UK_POSTCODE = /^([a-z]{1,2}\d[a-z\d]?)\s*(\d[a-z]{2})$/i;
+const TRAILING_UK_POSTCODE = /(?:^|\s)([a-z]{1,2}\d[a-z\d]?)\s*(\d[a-z]{2})$/i;
 const LOWER_JOINING_WORDS = new Set(["on", "upon", "le", "in", "the", "of", "and", "by"]);
 
 function capitalised(word: string, first: boolean): string {
@@ -82,12 +82,14 @@ export function readableVenueAddress(address: string): string {
   return shown
     .split(", ")
     .map((part) => {
-      const postcode = FULL_UK_POSTCODE.exec(part);
-      if (postcode) return `${postcode[1]} ${postcode[2]}`.toUpperCase();
-      return part
+      const postcode = TRAILING_UK_POSTCODE.exec(part);
+      const words = (postcode ? part.slice(0, postcode.index) : part).trim();
+      const place = words
         .split(" ")
+        .filter(Boolean)
         .map((word, index) => word.split("-").map((piece, at) => capitalised(piece, index === 0 && at === 0)).join("-"))
         .join(" ");
+      return postcode ? [place, `${postcode[1]} ${postcode[2]}`.toUpperCase()].filter(Boolean).join(" ") : place;
     })
     .join(", ");
 }

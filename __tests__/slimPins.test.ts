@@ -68,6 +68,13 @@ describe("slimVenueToPin", () => {
     expect(pin.address).toBe("4 leather lane, holborn, ec1n 7ra, london");
   });
 
+  it.each([
+    ["The Admiralty", "Westminster", "the admiralty 66 trafalgar sq, st. james's, london wc2n 5ds westminster amstel", "66 trafalgar sq, st. james's, london wc2n 5ds"],
+    ["The Railway", "Camden", "the railway 111-113 camden high st, london nw1 7jn camden asahi camden hells", "111-113 camden high st, london nw1 7jn"],
+  ])("cuts %s's address at the borough, before the drinks", (name, borough, searchText, address) => {
+    expect(slimVenueToPin({ ...slim, name, borough, filterHints: { ...slim.filterHints!, searchText } }).address).toBe(address);
+  });
+
   it("preserves a null cheapestPrice (bucketed as no-price by the canvas)", () => {
     const pin = slimVenueToPin({ ...slim, cheapestPrice: null });
     expect(pin.cheapestPrice).toBeNull();

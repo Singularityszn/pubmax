@@ -12,12 +12,14 @@ import "server-only";
 // failure so the next render tries again: a failed read renders no claim
 // rather than an invented one.
 
-import type { CityId } from "@/lib/cities";
+import { CITIES, type CityId } from "@/lib/cities";
+import { cityIdFromVenueId } from "@/lib/cityVenueIds";
 import {
   buildCheapestHunt,
   bundleHuntPints,
   citiesWithUnnamedPints,
   huntCityPints,
+  huntNeedsPubName,
   huntPlaceResolver,
   londonHuntPints,
   type CheapestHunt,
@@ -26,23 +28,55 @@ import {
 import boroughBoundaries from "@/data/london_boroughs_simplified.json";
 import type { BoroughBoundaryCollection } from "@/lib/londonBoroughClassifier";
 import { boroughNameForPoint } from "@/lib/londonBoroughPoint.mjs";
+import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
 import { ukPriceBundleRowsByVenue } from "@/lib/ukPriceBundle.server";
 import { getUkNationalPubCatalog } from "@/lib/ukNationalPubSearch.server";
 import { tonightCheapPintCandidates, tonightCheapPintRows, type TonightCheapPint } from "@/lib/tonightCheapPints";
 import { getPricedVenues } from "@/lib/venuePriceIndex";
-import { isVerifiedClosedVenue } from "@/lib/verifiedClosedPubs";
+import { loadVenueAliasResolver } from "@/lib/venueAliases";
+import { readCityVenueIndex } from "@/lib/venueIndex";
+import { isPublicRankablePub } from "@/lib/venueKindFilters";
+import { confirmedPubClosure, isVerifiedClosedVenue } from "@/lib/verifiedClosedPubs";
 
 // A failed read supplies no winners or city results. It is not an empty city.
 const UNREAD: CheapestHunt = { britain: null, cities: [], londonDearest: null };
 
 /** Every pint both lanes let stand, and the cities whose prices name no pint. */
-type HuntRead = { pints: HuntPint[]; unnamedPriceCities: Set<CityId> };
+type HuntRead = { pints: HuntPint[]; unnamedPriceCities: Set<CityId>; unavailableCities: Set<CityId> };
 
 /** London is its 33 boroughs, read off the same boundaries the borough pages use. */
 const inLondon = (lat: number, lng: number) =>
   boroughNameForPoint(lat, lng, boroughBoundaries as BoroughBoundaryCollection) !== null;
 
 let cached: Promise<HuntRead | null> | null = null;
+
+async function readRegionalNames(byVenue: ReadonlyMap<string, readonly UkPriceBundleRow[]>) {
+  const needed = new Map<CityId, string[]>();
+  for (const [id, rows] of byVenue) {
+    const city = cityIdFromVenueId(id);
+    if (!city || !CITIES[city].enabled || isVerifiedClosedVenue(id) || confirmedPubClosure(id)) continue;
+    if (!huntNeedsPubName(rows)) continue;
+    if (!needed.has(city)) needed.set(city, []);
+    needed.get(city)!.push(id);
+  }
+  const regionalPubNames = new Map<string, string>();
+  const unavailableCities = new Set<CityId>();
+  if (!needed.size) return { regionalPubNames, unavailableCities };
+  const aliases = await loadVenueAliasResolver();
+  await Promise.all([...needed].map(async ([city, ids]) => {
+    const index = await readCityVenueIndex(CITIES[city]);
+    if (aliases.status !== "ready" || !index?.size) {
+      unavailableCities.add(city);
+      return;
+    }
+    for (const id of ids) {
+      if (aliases.canonical(id) !== id || aliases.retired(id)) continue;
+      const pub = index.get(id)?.venue;
+      if (pub?.id === id && !pub.retired && isPublicRankablePub(pub)) regionalPubNames.set(id, pub.name);
+    }
+  }));
+  return { regionalPubNames, unavailableCities };
+}
 
 async function readHunt(): Promise<HuntRead> {
   const [venues, bundle] = await Promise.all([getPricedVenues(), ukPriceBundleRowsByVenue()]);
@@ -55,7 +89,9 @@ async function readHunt(): Promise<HuntRead> {
       .filter((pub) => !pub.closed)
       .map((pub) => [pub.id, { name: pub.name, address: pub.address, lat: pub.lat, lng: pub.lng }] as const),
   );
+  const { regionalPubNames, unavailableCities } = await readRegionalNames(bundle.byVenue);
   const resolvePlace = huntPlaceResolver({
+    regionalPubNames,
     londonPubs: new Map(
       venues.map((venue) => [venue.id, { name: venue.name, address: venue.address, lat: venue.latitude, lng: venue.longitude }] as const),
     ),
@@ -70,12 +106,16 @@ async function readHunt(): Promise<HuntRead> {
       ...bundleHuntPints(bundle.byVenue, placeOf),
     ],
     unnamedPriceCities: citiesWithUnnamedPints(bundle.byVenue, placeOf),
+    unavailableCities,
   };
 }
 
 /** Share one read; drop a failed read so the next render tries again. */
 function loadHuntRead(): Promise<HuntRead | null> {
-  cached ??= readHunt().catch(() => {
+  cached ??= readHunt().then((read) => {
+    if (read.unavailableCities.size) cached = null;
+    return read;
+  }).catch(() => {
     cached = null;
     return null;
   });
@@ -84,7 +124,7 @@ function loadHuntRead(): Promise<HuntRead | null> {
 
 export async function loadCheapestHunt(): Promise<CheapestHunt> {
   const read = await loadHuntRead();
-  return read ? buildCheapestHunt(read.pints, read.unnamedPriceCities) : UNREAD;
+  return read && !read.unavailableCities.size ? buildCheapestHunt(read.pints, read.unnamedPriceCities) : UNREAD;
 }
 
 /**
@@ -95,7 +135,7 @@ export async function loadCheapestHunt(): Promise<CheapestHunt> {
  */
 export async function loadCityHuntPintsOrNull(cityId: CityId): Promise<HuntPint[] | null> {
   const read = await loadHuntRead();
-  return read ? huntCityPints(read.pints, cityId) : null;
+  return read && !read.unavailableCities.has(cityId) ? huntCityPints(read.pints, cityId) : null;
 }
 
 /**

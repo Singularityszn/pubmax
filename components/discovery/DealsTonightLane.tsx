@@ -8,6 +8,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { PoundSterling } from "lucide-react";
 
+import { useOfferList } from "@/components/offers/useOfferList";
 import { trackEvent } from "@/lib/analytics";
 import { isValidWhatsOnRow, type WhatsOnRow } from "@/lib/whatsOn";
 import {
@@ -104,6 +105,7 @@ export default function DealsTonightLane({
   );
   const badgeNow = now === undefined ? undefined : new Date(now);
 
+  const dealList = useOfferList("discover", rows.length > 0);
   if (rows.length === 0) return null;
 
   return (
@@ -117,7 +119,7 @@ export default function DealsTonightLane({
           {rows.length} listed deal{rows.length === 1 ? "" : "s"}
         </span>
       </div>
-      <ul className="dealsTonightList">
+      <ul ref={dealList} className="dealsTonightList">
         {rows.map((row) => {
           const mapHref: Route = row.venueId
             ? `/map?sel=${encodeURIComponent(row.venueId)}`
@@ -128,7 +130,7 @@ export default function DealsTonightLane({
               <Link<string> prefetch={false}
                 href={mapHref}
                 className="dealsTonightCard"
-                onClick={() => trackEvent("lane_card_tap")}
+                onClick={() => trackEvent("lane_card_tap", { dealLane: true })}
               >
                 <div className="dealsTonightCardHead">
                   <strong>{row.title}</strong>
