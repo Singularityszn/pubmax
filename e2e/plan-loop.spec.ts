@@ -50,7 +50,6 @@ test("concierge picks become a public Plan that a mate answers as their account"
     )
     .toBeLessThanOrEqual(1);
 
-  await page.getByLabel("Your name").fill("Karan");
   expect(await page.evaluate(() => window.localStorage.getItem("pubmax:plan-intake:v1"))).not.toBeNull();
   await page.evaluate(() => {
     const nativeRemoveItem = Storage.prototype.removeItem;
@@ -143,7 +142,6 @@ test("host sends the invite first after Lock and meets Night mode on the next vi
   await page.goto("/plan");
   await sortDescribeFirst(page, "Quiet in Clapham for 4, not pricey");
   await expect(page.getByText("3 stops we can stand behind, shaped by the outing you set.")).toBeVisible();
-  await page.getByLabel("Your name").fill("Karan");
   // The night has to actually BE on, and an inferred start is not: the
   // generator answers an evening daypart with an 18:00 London start whatever
   // the wall clock says, while lib/activePlan.ts opens the active window only

@@ -3,6 +3,7 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
+import { offerLinkType } from "@/lib/offerSignals";
 import { sanitizeEvent } from "@/lib/analyticsEvents";
 import { CREW_NIGHT_MIN_PARTICIPANTS, joinCommitsCrewNight } from "@/lib/crew";
 import {
@@ -52,6 +53,28 @@ const validEvents = {
 } as const;
 
 describe("trusted handoff analytics schemas", () => {
+  it("keeps only coarse demand bands and closed offer actions", () => {
+    const privateFields = { venueId: "pub", lat: 51.5, title: "Deal", priceGbp: 4.5 };
+    const pub = { layer: "curated", demandArea: "camden", pinBand: "cheap", offerType: "weekly" };
+    expect(sanitizeEvent("pub_viewed", { ...pub, ...privateFields })?.props).toEqual(pub);
+    expect(sanitizeEvent("pub_viewed", { layer: "curated", demandArea: "map", pinBand: 2 })?.props)
+      .toEqual({ layer: "curated" });
+    const offer = { offerType: "timed", offerAction: "calendar" };
+    expect(sanitizeEvent("offer_interaction", { ...offer, ...privateFields })?.props).toEqual(offer);
+    expect(sanitizeEvent("offer_interaction", { ...offer, offerType: "pub" })).toBeNull();
+    expect(sanitizeEvent("offer_interaction", { ...offer, offerAction: 4 })).toBeNull();
+    expect(sanitizeEvent("offer_interaction", { offerAction: "map" })).toBeNull();
+  });
+
+  it("attributes only the selected pub and discards the offer key", () => {
+    const weekly = "?sel=pub&offer=2026-12-18:Private%20wording";
+    expect(offerLinkType(weekly, "pub")).toBe("weekly");
+    expect(offerLinkType(weekly, "next")).toBeUndefined();
+    expect(offerLinkType("?sel=pub&offer=1797631200000-1797634800000-deal", "pub")).toBe("timed");
+    expect(offerLinkType("?sel=pub&offer=someone@example.com", "pub")).toBeUndefined();
+    expect(offerLinkType(weekly + "&offer=other", "pub")).toBeUndefined();
+  });
+
   it.each(Object.entries(validEvents))("accepts exact required props for %s", (name, props) => {
     expect(sanitizeEvent(name, props)).toEqual({ name, props });
   });

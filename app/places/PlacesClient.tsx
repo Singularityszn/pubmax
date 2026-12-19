@@ -240,11 +240,12 @@ function CityList({ preferredCity }: { preferredCity: CityId | null }) {
                     ? placesTownSearchUnavailableLine()
                     : placesSearchEmptyLine(query)
               }
-            >
-              <button type="button" onClick={() => setQuery("")}>
-                {PLACES_SHOW_ALL_LABEL}
-              </button>
-            </EmptyState>
+              action={townLookupPending ? undefined : (
+                <button type="button" onClick={() => setQuery("")}>
+                  {PLACES_SHOW_ALL_LABEL}
+                </button>
+              )}
+            />
           ) : null}
         </div>
 
