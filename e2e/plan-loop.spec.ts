@@ -1,13 +1,13 @@
-import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
-import { answerInviteRsvpAsAccount } from "./helpers/inviteRsvpDouble";
-import { expect, test } from "./helpers/ownClientIp";
+import { completeRealPlanHostOnboarding, seedRealPlanHost } from "./helpers/realPlanAuth";
+import { expect, test } from "./helpers/realPlanHost";
 import { sortDescribeFirst } from "./helpers/planDescribeFirst";
 import { pinLondonEvening, setFirstPintIn } from "./helpers/planFirstPint";
 
 
-test("concierge picks become a public Plan that a mate answers as their account", async ({
+test("concierge picks become a public Plan that a mate answers as their account", { tag: "@disposable-plan-auth" }, async ({
   browser,
   page,
+  planHost,
 }, testInfo) => {
   let createIdempotencyKey: string | null = null;
   page.on("request", (request) => {
@@ -16,8 +16,6 @@ test("concierge picks become a public Plan that a mate answers as their account"
     }
   });
   await page.setViewportSize({ width: 390, height: 844 });
-  await installAuthDoubles(page);
-  await seedSignedIn(page, "A");
   await page.addInitScript(() => {
     window.localStorage.setItem("pubmax-tour-v1-done", "1");
     window.localStorage.setItem("pubmax_onboarding_dismissed", "1");
@@ -65,7 +63,7 @@ test("concierge picks become a public Plan that a mate answers as their account"
   await expect.poll(() => createIdempotencyKey).toMatch(/^create-[0-9a-f-]{36}$/);
   await expect(page).toHaveURL(/\/plan\/[0-9a-f-]{36}(?:#share)?$/);
   await expect(page.getByRole("heading", { name: /Who.s in/ })).toBeVisible();
-  await expect(page.locator("#crew").getByText("Karan", { exact: true })).toBeVisible();
+  await expect(page.locator("#crew").getByText(`@${planHost.handle}`, { exact: true })).toBeVisible();
   expect(await page.evaluate(() => window.localStorage.getItem("pubmax:plan-intake:v1"))).toBeNull();
   expect(await page.evaluate(() => window.localStorage.getItem("pubmaxx:plan-route-draft:v1"))).toBeNull();
   const publicUrl = page.url();
@@ -84,51 +82,49 @@ test("concierge picks become a public Plan that a mate answers as their account"
   });
   const matePage = await mate.newPage();
   await matePage.setViewportSize({ width: 390, height: 844 });
-  // A reply is the mate's account. The keyless server cannot verify it, so the
-  // RSVP write is answered in the page (e2e/helpers/inviteRsvpDouble.ts). The
-  // seat that reply takes on the real Plan is proven in
-  // __tests__/planInviteHardening.test.ts.
-  await installAuthDoubles(matePage);
-  await seedSignedIn(matePage, "B");
-  await answerInviteRsvpAsAccount(matePage);
-  // Open the public invite path from the host's actual share message.
-  // Keep it on the isolated server rather than the canonical production host.
-  const shareHref = await page.getByRole("link", { name: "Send on WhatsApp" }).getAttribute("href");
-  const sharedPath = decodeURIComponent(new URL(shareHref ?? "").searchParams.get("text") ?? "")
-    .match(/\/invite\/[0-9a-f]{32}/)?.[0];
-  expect(sharedPath).toBeTruthy();
-  await matePage.goto(new URL(sharedPath as string, publicUrl).toString());
-  // Night mode (components/plan/NightCrawlMode.tsx) auto-opens on mobile
-  // whenever the plan is "on tonight" (lib/activePlan.ts's active window).
-  // ActivePlanMarker only marks a plan active for a viewer who holds plan
-  // capability (components/plan/ActivePlanMarker.tsx) - a pre-join visitor
-  // has none yet, so this mate must never see the overlay before they join.
-  // Give it a beat to make sure it truly never opens, not just that it isn't
-  // open at this exact instant.
-  const nightMode = matePage.getByRole("dialog", { name: "Night mode" });
-  await expect(matePage.getByText("Replying as @karansznx", { exact: true })).toBeVisible();
-  await expect(matePage.getByRole("link", { name: "Open the plan", exact: true })).toHaveCount(0);
-  await matePage.waitForTimeout(500);
-  await expect(nightMode).toBeHidden();
-  await expect
-    .poll(async () =>
-      matePage.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth),
-    )
-    .toBeLessThanOrEqual(1);
-  await expect(nightMode).toBeHidden();
-  await matePage.getByRole("button", { name: "Going", exact: true }).click();
-  await matePage.getByRole("button", { name: "RSVP", exact: true }).click();
-  const guestRow = matePage.locator(".inviteRsvp__guest", { hasText: "@karansznx" });
-  await expect(guestRow.locator(".inviteRsvp__guestStatus")).toHaveText("Going");
-  await expect(matePage.getByRole("link", { name: "Open the plan", exact: true })).toBeVisible();
-  await matePage.screenshot({ path: testInfo.outputPath("shared-invite-replied-390.png"), fullPage: true });
+  // A reply is the mate's own account, so the mate is a second genuine one.
+  const mateAccount = await seedRealPlanHost(matePage);
+  try {
+    const mateHandle = await completeRealPlanHostOnboarding(matePage);
+    // Open the public invite path from the host's actual share message.
+    // Keep it on the isolated server rather than the canonical production host.
+    const shareHref = await page.getByRole("link", { name: "Send on WhatsApp" }).getAttribute("href");
+    const sharedPath = decodeURIComponent(new URL(shareHref ?? "").searchParams.get("text") ?? "")
+      .match(/\/invite\/[0-9a-f]{32}/)?.[0];
+    expect(sharedPath).toBeTruthy();
+    await matePage.goto(new URL(sharedPath as string, publicUrl).toString());
+    // Night mode (components/plan/NightCrawlMode.tsx) auto-opens on mobile
+    // whenever the plan is "on tonight" (lib/activePlan.ts's active window).
+    // ActivePlanMarker only marks a plan active for a viewer who holds plan
+    // capability (components/plan/ActivePlanMarker.tsx) - a pre-join visitor
+    // has none yet, so this mate must never see the overlay before they join.
+    // Give it a beat to make sure it truly never opens, not just that it isn't
+    // open at this exact instant.
+    const nightMode = matePage.getByRole("dialog", { name: "Night mode" });
+    await expect(matePage.getByText(`Replying as @${mateHandle}`, { exact: true })).toBeVisible();
+    await expect(matePage.getByRole("link", { name: "Open the plan", exact: true })).toHaveCount(0);
+    await matePage.waitForTimeout(500);
+    await expect(nightMode).toBeHidden();
+    await expect
+      .poll(async () =>
+        matePage.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth),
+      )
+      .toBeLessThanOrEqual(1);
+    await expect(nightMode).toBeHidden();
+    await matePage.getByRole("button", { name: "Going", exact: true }).click();
+    await matePage.getByRole("button", { name: "RSVP", exact: true }).click();
+    const guestRow = matePage.locator(".inviteRsvp__guest", { hasText: `@${mateHandle}` });
+    await expect(guestRow.locator(".inviteRsvp__guestStatus")).toHaveText("Going");
+    await expect(matePage.getByRole("link", { name: "Open the plan", exact: true })).toBeVisible();
+    await matePage.screenshot({ path: testInfo.outputPath("shared-invite-replied-390.png"), fullPage: true });
+  } finally {
+    await mateAccount.cleanup();
+  }
   await mate.close();
 });
 
-test("host sends the invite first after Lock and meets Night mode on the next visit", async ({ page }) => {
+test("host sends the invite first after Lock and meets Night mode on the next visit", { tag: "@disposable-plan-auth" }, async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await installAuthDoubles(page);
-  await seedSignedIn(page, "A");
   await page.addInitScript(() => {
     window.localStorage.setItem("pubmax-tour-v1-done", "1");
     window.localStorage.setItem("pubmax_onboarding_dismissed", "1");
