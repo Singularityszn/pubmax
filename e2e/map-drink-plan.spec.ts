@@ -16,6 +16,28 @@ async function dismissMapOnboarding(page: Page) {
   });
 }
 
+async function expectDrinkRoute(route: Locator, drink: "beer" | "wine" | "gin") {
+  if (drink === "beer") {
+    await expect(route.getByRole("radio", { name: "Pint", exact: true })).toHaveAttribute("aria-checked", "true");
+    await expect(route.locator(".routeList > li > button p")).toHaveText(["£6.15", "£6.30"]);
+    await expect(route.locator(".routeList")).not.toContainText("AMSTEL");
+    await expect(route.locator(".routeMetrics > div").first().locator("span")).toHaveText("£12.45");
+    await expect(route.locator(".routeMetrics > div").first().locator("small")).toHaveText("round total");
+    await expect(route.locator(".routeMetrics")).not.toContainText("estimated round");
+    await expect(route.getByRole("button", { name: "Save as story", exact: true })).toHaveCount(1);
+  } else {
+    await expect(route.getByRole("heading", { name: `${drink === "wine" ? "Wine" : "Gin"} plan`, exact: true })).toBeVisible();
+    if (drink === "wine") {
+      await expect(route.locator(".routeMetrics")).toContainText("£7.30");
+      await expect(route.locator(".routeMetrics")).toContainText("known subtotal · 1 of 2 stops priced");
+    } else {
+      await expect(route.locator(".routeMetrics")).toContainText("Not recorded");
+    }
+    await expect(route.locator(".routeList")).not.toContainText("AMSTEL");
+    await expect(route.getByRole("button", { name: "Save as story", exact: true })).toHaveCount(0);
+  }
+}
+
 for (const drink of ["beer", "wine", "gin"] as const) {
   test(`${drink} plan preserves its drink when shared and reopened`, async ({ page }, testInfo) => {
     await page.clock.install();
@@ -32,25 +54,7 @@ for (const drink of ["beer", "wine", "gin"] as const) {
     await expectSoleDesktopDrawer(page, "planner");
     const route = desktopPlannerDrawer(page).locator(".routePanel");
     await expect(route.locator(".routeList > li")).toHaveCount(2);
-    if (drink === "beer") {
-      await expect(route.getByRole("radio", { name: "Pint", exact: true })).toHaveAttribute("aria-checked", "true");
-      await expect(route.locator(".routeList > li > button p").filter({ hasText: "£6.15" })).toHaveText("£6.15");
-      await expect(route.locator(".routeList")).not.toContainText("AMSTEL");
-      await expect(route.locator(".routeMetrics")).toContainText("£6.15");
-      await expect(route.locator(".routeMetrics")).toContainText("known subtotal · 1 of 2 stops priced");
-      await expect(route.locator(".routeMetrics")).not.toContainText("estimated round");
-      await expect(route.getByRole("button", { name: "Save as story", exact: true })).toHaveCount(1);
-    } else {
-      await expect(route.getByRole("heading", { name: `${drink === "wine" ? "Wine" : "Gin"} plan`, exact: true })).toBeVisible();
-      if (drink === "wine") {
-        await expect(route.locator(".routeMetrics")).toContainText("£7.30");
-        await expect(route.locator(".routeMetrics")).toContainText("known subtotal · 1 of 2 stops priced");
-      } else {
-        await expect(route.locator(".routeMetrics")).toContainText("Not recorded");
-      }
-      await expect(route.locator(".routeList")).not.toContainText("AMSTEL");
-      await expect(route.getByRole("button", { name: "Save as story", exact: true })).toHaveCount(0);
-    }
+    await expectDrinkRoute(route, drink);
     await route.locator(".routeHeader").scrollIntoViewIfNeeded();
     await route.getByRole("button", { name: "Start this crawl", exact: true }).click();
     const crawlProgress = route.getByTestId("crawl-progress");
@@ -79,25 +83,7 @@ for (const drink of ["beer", "wine", "gin"] as const) {
     await expect(route.locator(".routeList > li")).toHaveCount(2);
     await expect(route.locator(".routeList > li").nth(0)).toContainText("Duke of York");
     await expect(route.locator(".routeList > li").nth(1)).toContainText("The Sir Christopher Hatton");
-    if (drink === "beer") {
-      await expect(route.getByRole("radio", { name: "Pint", exact: true })).toHaveAttribute("aria-checked", "true");
-      await expect(route.locator(".routeList > li > button p").filter({ hasText: "£6.15" })).toHaveText("£6.15");
-      await expect(route.locator(".routeList")).not.toContainText("AMSTEL");
-      await expect(route.locator(".routeMetrics")).toContainText("£6.15");
-      await expect(route.locator(".routeMetrics")).toContainText("known subtotal · 1 of 2 stops priced");
-      await expect(route.locator(".routeMetrics")).not.toContainText("estimated round");
-      await expect(route.getByRole("button", { name: "Save as story", exact: true })).toHaveCount(1);
-    } else {
-      await expect(route.getByRole("heading", { name: `${drink === "wine" ? "Wine" : "Gin"} plan`, exact: true })).toBeVisible();
-      if (drink === "wine") {
-        await expect(route.locator(".routeMetrics")).toContainText("£7.30");
-        await expect(route.locator(".routeMetrics")).toContainText("known subtotal · 1 of 2 stops priced");
-      } else {
-        await expect(route.locator(".routeMetrics")).toContainText("Not recorded");
-      }
-      await expect(route.locator(".routeList")).not.toContainText("AMSTEL");
-      await expect(route.getByRole("button", { name: "Save as story", exact: true })).toHaveCount(0);
-    }
+    await expectDrinkRoute(route, drink);
     if (drink === "beer") {
       await expect(route.getByRole("button", { name: "Hide line", exact: true })).toHaveAttribute("aria-pressed", "true");
     }
@@ -126,7 +112,7 @@ test("ordinary Beer plans keep their default URL after synchronization and copyi
   await page.clock.install();
   await page.setViewportSize({ width: 1440, height: 900 });
   await dismissMapOnboarding(page);
-  const stops = "venue-149rmv7,venue-1vle947";
+  const stops = "venue-149rmv7,venue-mz6byd";
   const response = await page.goto(`/map?mode=build&pubs=${stops}`);
   expect(response?.status()).toBe(200);
   const toggle = page.getByRole("button", { name: /^(Plan a pub crawl|Close plan)$/ });
@@ -138,6 +124,9 @@ test("ordinary Beer plans keep their default URL after synchronization and copyi
   const route = desktopPlannerDrawer(page).locator(".routePanel");
   await expect(route.locator(".routeList > li")).toHaveCount(2);
   await expect(route.getByRole("radio", { name: "Pint", exact: true })).toHaveAttribute("aria-checked", "true");
+  await expect(route.locator(".routeList > li > button p")).toHaveText(["£6.15", "No price"]);
+  await expect(route.locator(".routeMetrics")).toContainText("£6.15");
+  await expect(route.locator(".routeMetrics")).toContainText("known subtotal · 1 of 2 stops priced");
   await advanceUrlSync(page);
   expect(new URL(page.url()).searchParams.get("drink")).toBeNull();
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);

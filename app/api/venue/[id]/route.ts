@@ -16,6 +16,7 @@
 import { NextResponse } from "next/server";
 
 import { runtimeBundlePricesForCategory } from "@/lib/runtimeBundlePrices";
+import { applyListedPint } from "@/lib/slimListedPints";
 import { publicApiError } from "@/lib/apiError";
 
 import { canGroupGetIn, estimateBusyness, resolveBookingOption } from "@/lib/busyness";
@@ -86,6 +87,7 @@ export async function GET(
     ? { ...status, nonAlcoholic: "known-true" as const }
     : status;
   const publishedVenue = withoutAmenityBooleans(venue);
+  if (lookup.status === "found" && bundlePrices) applyListedPint(publishedVenue, bundlePrices.listed);
   const prices = venue.prices.map((row) => withoutRawLinks(row));
 
   const requestedGroupSize = Number(new URL(request.url).searchParams.get("groupSize") ?? 2);
