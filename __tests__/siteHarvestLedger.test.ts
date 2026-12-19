@@ -62,10 +62,14 @@ describe("site harvest ledger", () => {
 
   it("classifies known cider brands and the printed Inches spelling", () => {
     for (const label of ["Inches", "Inch's", "Thatchers Gold", "Rekorderlig Strawberry Lime", "Henry Westons Vintage",
-      "KOPPARBERG CRISP APPLE"]) {
+      "KOPPARBERG CRISP APPLE", "Koppaberg Strawberry & Lime", "Rattler Peach", "Lilley’s Peach", "Pulpt Level",
+      "Sandford Orchards Devon Mist", "DEVON MIST 4.5% Medium cloudy and fruity Pint", "CORNISH GOLD"]) {
       expect(normalizeSiteHarvestLedgerRow({ category: "beer", drinkLabel: label }).category).toBe("other");
     }
     expect(normalizeSiteHarvestLedgerRow({ category: "beer", drinkLabel: "Strongbow cocktail" }).category).toBe("beer");
+    const gin = { category: "beer", drinkLabel: "Tanqueray Flor di Sevilla 0.0%", sourceUrl: "https://www.bedfordarms.co.uk/food-drinks/" };
+    expect(normalizeSiteHarvestLedgerRow(gin).category).toBe("alcohol-free");
+    expect(normalizeSiteHarvestLedgerRow({ ...gin, sourceUrl: "https://example.com/menu" }).category).toBe("beer");
   });
 
   it("classifies the drink rather than a mixed beer and cider heading", () => {
