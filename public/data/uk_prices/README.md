@@ -68,6 +68,7 @@ basis and sample behind it, a `drinkLabel` over 80 characters, or a
 | `estimate` | `estimate` | Existing baselines and the sampled UK model in `scripts/lib/ukEstimateModel.mjs` |
 
 The `listing-site` lane holds third-party listed prices. From Guinndex it uses the newest dated record that supports the headline Guinness price for a matched pub.
+UniPints and WhoozGot supply individual drink prices matched to the venue and its location. Each source file retains the printed age and the time of the page read. The observation day is the conservative end of the reported age range. If the same venue and age span two collection days, the earlier bound applies to the group. A newer operator menu keeps priority.
 From PubWatch UK it uses each pint and wine price that carries its own dated stamp, on the London venue page that names the pub's OSM reference.
 From Cheapest Pint it uses each pint price that the pub page prints with its own age, dated at the oldest day that age can mean. Its pub is matched by point, name and postcode district.
 Its `observedAt` dates that record, not the collection run. A listing row is dropped when it predates a price of the same drink category from the venue's curated pint, a listed site-harvest row, or a listed drink-price-update row.

@@ -2,6 +2,7 @@
 // The estimate engine is imported here deliberately, and this script is named in
 // lib/priceAuthorityLint.mjs for it: the bundle PRESENTS an
 // estimate as an estimate, which is exactly the exception that list exists for.
+import { LISTING_PACKS, readListingPacks } from "./lib/listingPacks.mjs";
 import { listedMapDrinkCoverageRows } from "@/lib/listedMapDrinkCoverage";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -15,11 +16,9 @@ import { addReviewedTwinOwners, baseRefForPrice, ukBaseVenueId } from "./lib/ukB
 import { comparablePint } from "@/lib/comparablePint.mjs";
 import { isDemoDrinkProvenance } from "@/lib/drinks";
 import { archiveListings, isArchivedPint, PINT_PRICE_ARCHIVE } from "@/lib/harvest/pintPriceArchive";
-import { isReviewedGapRead, listingPackRows, pubWatchPageAdditions } from "@/lib/harvest/listingPackRows";
-import { GUINNDEX_PUBLISHER, GUINNDEX_SOURCE_ID } from "@/lib/harvest/guinndex";
-import { PUBWATCH_PACKS, PUBWATCH_PUBLISHER, PUBWATCH_SOURCE_ID, publishablePubWatchRows } from "@/lib/harvest/pubwatch";
-import { CHEAPEST_PINT_PUBLISHER } from "../lib/areaEstimateSamples.mjs";
-import { CHEAPEST_PINT_SOURCE_ID } from "@/lib/harvest/cheapestPint";
+import { isReviewedGapRead } from "@/lib/harvest/listingPackRows";
+import { GUINNDEX_SOURCE_ID } from "@/lib/harvest/guinndex";
+import { PUBWATCH_SOURCE_ID } from "@/lib/harvest/pubwatch";
 import {
   harvestSource,
   isHarvestableDrinkUpdateUrl,
@@ -77,22 +76,6 @@ const PUBLISHED_HARVEST_ROWS = path.join(
  * name. They join lane one beside the crawl ledger and are never copied into it.
  */
 const REGION_HARVEST_FILES = ["london_scrape.jsonl", "towns_scrape.jsonl"].map((file) => path.join(ROOT, "data/uk_prices", file));
-const GUINNDEX_ROWS = path.join(ROOT, "data/uk_prices/guinndex.json");
-/** Each third party's price pack and the registry row that permits it. */
-const LISTING_PACKS = [
-  { file: GUINNDEX_ROWS, supplement: "guinndex_gaps.json", listing: { sourceId: GUINNDEX_SOURCE_ID, publisher: GUINNDEX_PUBLISHER } },
-  ...Object.values(PUBWATCH_PACKS).map(({ file }) => ({
-    file: path.join(ROOT, file),
-    supplement: path.basename(file, ".json") + "_gaps.json",
-    listing: { sourceId: PUBWATCH_SOURCE_ID, publisher: PUBWATCH_PUBLISHER },
-  })),
-  { file: path.join(ROOT, "data/uk_prices/pubexchange.json"), supplement: "pubexchange_gaps.json", listing: { sourceId: "pubexchange-uk", publisher: "The Pub Exchange" } },
-  {
-    file: path.join(ROOT, "data/uk_prices/cheapestpint.json"),
-    supplement: "cheapestpint_gaps.json",
-    listing: { sourceId: CHEAPEST_PINT_SOURCE_ID, publisher: CHEAPEST_PINT_PUBLISHER },
-  },
-];
 const OUT_DIR = path.join(ROOT, "public/data/uk_prices");
 const DRY_RUN = process.argv.includes("--dry-run");
 const isDirectRun =
@@ -283,19 +266,7 @@ export async function collectRows(report, computedAt) {
   }
 
   // --- lane 3: third parties' price listings, each under its own exception --
-  const revisits = path.join(ROOT, "data/uk_prices/pubwatch_revisits.json");
-  const watchPages = existsSync(revisits) ? read(revisits) : null;
-  const listingPacks = LISTING_PACKS.filter(({ file }) => existsSync(file)).map(({ file, listing, supplement }) => {
-    const pack = read(file);
-    const gapFile = supplement && path.join(ROOT, "data/uk_prices", supplement);
-    const rows = gapFile && existsSync(gapFile) && pack.sourceId === listing.sourceId
-      ? listingPackRows(pack, read(gapFile))
-      : Array.isArray(pack.rows) ? pack.rows : [];
-    if (listing.sourceId === PUBWATCH_SOURCE_ID && watchPages) {
-      return { listing, rows: rows.concat(publishablePubWatchRows(pubWatchPageAdditions(pack, watchPages))) };
-    }
-    return { listing, rows };
-  });
+  const listingPacks = readListingPacks();
   listingPacks.push({ listing: PINT_PRICE_ARCHIVE, rows: archiveListings(snapshotPubs) });
   const { leftDays, readings } = venueDetails();
   const curated = curatedBaseline(undefined, readings, now);

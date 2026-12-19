@@ -1,6 +1,9 @@
+import { hasRecordedHarvestPermission } from "@/lib/harvest/sourcePolicy";
+
 export function allowedListingUrl(row, source, host, isAllowed) {
   try {
     const url = new URL(row?.sourceUrl);
+    if (source?.kind === "price-listing" && !hasRecordedHarvestPermission(url.href)) return null;
     return source?.access.allowed && url.host === host && isAllowed(url.href) ? url : null;
   } catch {
     return null;
