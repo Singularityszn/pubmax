@@ -19,7 +19,7 @@ import { stationSlug } from "@/lib/stationSearch";
 import { getVenueDetail } from "@/lib/venueDetailIndex";
 import { buildCrawlRoute, initialFilters, type Venue } from "@/lib/venues";
 import { publicPubDetails } from "./data.server";
-import { locate, nearby, resolvePubs, regionalStations } from "./places.server";
+import { locate, londonMenus, nearby, nearbyFrom, resolvePubs, regionalStations } from "./places.server";
 import { searchComparisonPubs } from "@/lib/comparisonPubs.server";
 import { loadCityCrawlGroups } from "@/lib/cityCrawlDirectory.server";
 import { byName, identity, offers, pricedOffers, pricesFor, site } from "./drinks.server";
@@ -45,7 +45,9 @@ async function details(pub: Venue, full: boolean) {
 }
 
 async function lookupPub(input: { name: string; area: string }, full: boolean) {
-  const candidates = (await nearby({place: input.area})).map(p => p.pub);
+  const origin = await locate({ place: input.area });
+  const candidates = (origin.borough || origin.city?.id === "london"
+    ? await londonMenus(origin, true) : await nearbyFrom(origin)).map(p => p.pub);
   const matches = byName(input.name, candidates);
   if (matches.length > 1) return { url: map, chooseByAddress: matches.map(identity) };
   if (!matches.length) return { url: map, pubs: [], message: "No matching pub in this area." };

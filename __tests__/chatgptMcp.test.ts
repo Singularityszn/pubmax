@@ -471,6 +471,23 @@ it("keeps cocktails out of tea and espresso searches but finds them by name", as
   }));
 });
 
+it("opens the same national pub menu from London and borough drink comparisons", async () => {
+  useMenuDate();
+  const client = await connect({ detail: publicPubDetails });
+  const id = "venue-uk-n12979925719";
+  const coffee = { drink: "Flat White", priceGbp: 3, measure: null };
+  for (const place of ["London", "Lambeth"]) {
+    const result = await client.callTool({ name: "find_cheap_drinks", arguments: { place, drink: "flat white" } });
+    expect(result.structuredContent).toMatchObject({
+      pubs: expect.arrayContaining([expect.objectContaining({ id, borough: "Lambeth", ...coffee })]),
+    });
+  }
+  const detail = await client.callTool({ name: "pubmaxx_venue_details", arguments: { venueId: id } });
+  expect(detail.structuredContent).toMatchObject({
+    area: "Lambeth", venues: [{ id, prices: expect.arrayContaining([expect.objectContaining(coffee)]) }],
+  });
+});
+
 it("keeps the selected coffee when Codex opens its venue by ID", async () => {
   useMenuDate();
   const client = await connect({ detail: publicPubDetails });
