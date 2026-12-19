@@ -29,7 +29,7 @@
    700 off the head's Send (measured 6 Sep 2026 at 390 and 1440: 16px/400
    on the one painted control of the page). */
 .palChat button,
-.palChat input,
+.palChat :is(input, textarea),
 .palChat a {
   font-family: inherit;
   font-size: inherit;
@@ -42,7 +42,7 @@
 
 .palChat button:focus-visible,
 .palChat a:focus-visible,
-.palChat input:focus-visible {
+.palChat :is(input, textarea):focus-visible {
   outline: 3px solid var(--brass);
   outline-offset: 2px;
 }
@@ -522,6 +522,17 @@
   background: var(--panel-raised);
   color: var(--ink);
   font-size: var(--text-base);
+}
+
+textarea.palChatInput {
+  padding-block: var(--space-3);
+  line-height: var(--leading-normal);
+  border: 0;
+  border-radius: var(--radius-lg);
+  box-shadow: inset 0 0 0 1px var(--line);
+  max-height: min(8rem, 30dvh);
+  overflow-wrap: anywhere;
+  resize: none;
 }
 
 .palChatInput::placeholder {
