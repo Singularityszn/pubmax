@@ -173,7 +173,7 @@ function readOrders(clauses: string[]) {
       target.unpriced = true;
     }
   }
-  return { noAlcohol, ...(consumed.categories.size || consumed.unpriced ? consumed : requested) };
+  return { noAlcohol, consumed, requested };
 }
 
 export function planDrinkRequest(query: string) {
@@ -187,11 +187,11 @@ export function planDrinkRequest(query: string) {
     .map(clause => clause.replace(SHARED_ORDER, "for me").replace(COMPANION_ORDER, " "));
   const personal = clauses.map(clause => clause.replace(ORDER_FOR_COMPANION, " "));
   const own = readOrders(personal);
+  const hasOwnOrder = own.noAlcohol || [own.consumed, own.requested].some(choice => choice.unpriced || choice.categories.size);
   // "A sober walk for my mates" is the whole request when there is no separate order.
-  const { categories, unpriced, noAlcohol } =
-    !own.noAlcohol && !own.unpriced && !own.categories.size && personal.some((part, i) => part !== clauses[i])
-      ? readOrders(clauses)
-      : own;
+  const { noAlcohol, consumed, requested } =
+    !hasOwnOrder && personal.some((part, i) => part !== clauses[i]) ? readOrders(clauses) : own;
+  const { categories, unpriced } = consumed.categories.size || consumed.unpriced ? consumed : requested;
   return {
     category: categories.size === 1 ? [...categories][0] ?? null : null,
     zeroProof: noAlcohol || (unpriced && !categories.size),
