@@ -12,6 +12,12 @@
   min-width: 0;
 }
 
+/* A slot that has nothing to say renders null, which the host cannot see, so an
+   empty rail leaves the page and the landmark list. */
+.desktopRail:empty {
+  display: none;
+}
+
 @media (min-width: 1024px) {
   .desktopRail {
     position: sticky;

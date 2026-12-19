@@ -176,7 +176,10 @@ export default async function StationPage({ params }: Props) {
         </Link>
         <br />The station is {stationDistance(alternative.distanceMetres)} away in a straight line.
       </p>}
-      <Link href="/stations" className="listingLink">All stations</Link>
+      <nav className="boroughRoundLinks" aria-label="More London pub guides">
+        <Link href="/stations" className="listingLink">All stations</Link>
+        <Link prefetch={false} href="/borough" className="listingLink">Compare pint prices across London</Link>
+      </nav>
       <p><DataCreditsLink className="listingLink" /></p>
       <p>Station data: Powered by TfL Open Data. Contains OS data © Crown copyright and database rights.</p>
     </BoroughScreen>
