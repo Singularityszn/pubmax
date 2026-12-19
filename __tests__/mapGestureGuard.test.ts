@@ -97,6 +97,10 @@ describe("map contact ownership", () => {
     guard.begin("drag")({ originalEvent: new Event("pointermove") });
     guard.end("drag")();
     expect(state.current.movementSerial).toBe(1);
+    // A mouse-wheel zoom starts from MapLibre's timer with no originalEvent.
+    container.dispatchEvent(new Event("wheel"));
+    guard.begin("zoom")({});
+    expect(state.current.movementSerial).toBe(2);
     guard.dispose();
   });
   describe.each([1, 2])("touches on %s detached targets", (targetCount) => {

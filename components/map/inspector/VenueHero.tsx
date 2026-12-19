@@ -14,8 +14,13 @@ import "./venueHero.css";
 export default function VenueHero({
   onGrabDragStart, onGrabDragMove, onGrabDragEnd,
   venue, actions, communityPhotoUrl, sheetNotices, priceSlotRef, priceFall, onLogPrice, reserveLogSpace, revealBloom,
+  titleId, price, logLink, photoFallback,
 }: {
-  venue: Venue;
+  venue: Pick<Venue, "name" | "kind" | "primaryBorough" | "locality" | "latitude" | "longitude" | "address" | "imageUrl">;
+  titleId?: string;
+  price?: ReactNode;
+  logLink?: ReactNode;
+  photoFallback?: ReactNode;
   onGrabDragStart?: (event: React.PointerEvent<HTMLElement>) => void;
   onGrabDragMove?: (event: React.PointerEvent<HTMLElement>) => void;
   onGrabDragEnd?: (event: React.PointerEvent<HTMLElement>) => void;
@@ -53,8 +58,9 @@ export default function VenueHero({
           alt={`${venue.name} exterior or ${venueKindNoun(venue.kind)} interior photo`}
           venueName={venue.name}
           venueArea={venueAreaLabel(venue)}
-          width={720}
-          height={420}
+          {...(photoFallback ? {
+            fill: true, frame: "cover", fit: "cover", unavailableFallback: photoFallback,
+          } : { width: 720, height: 420 })}
         />
         {actions}
       </div>
@@ -65,13 +71,14 @@ export default function VenueHero({
           kicker is brand, never a label for the panel itself. */}
       <div className="venueHeroHead">
         <div className="venueHeroName">
-          <h3 tabIndex={-1}>{venue.name}</h3>
+          <h3 id={titleId} tabIndex={-1}>{venue.name}</h3>
           <p className="venueHeroMeta">{`${venueKindLabel(venue.kind)} · ${venueAreaLabel(venue)}`}</p>
           <VenueDirectionsButton venue={venue} />
         </div>
         <div className="venueHeroPriceActions">
-          <div className="venueHeroPrice" ref={priceSlotRef} data-venue-hero-price="" />
+          <div className="venueHeroPrice" ref={priceSlotRef} data-venue-hero-price="">{price}</div>
           {priceFall}
+          {logLink}
           {onLogPrice || reserveLogSpace ? (
             <Button type="button" variant="secondary" className="venueHeroLog" disabled={!onLogPrice}
               aria-hidden={reserveLogSpace} onClick={onLogPrice}>

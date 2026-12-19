@@ -29324,6 +29324,24 @@
     },
     {
       "afterLaterPublications": 446,
+      "afterBundleWithdrawals": 28,
+      "currentLedger": {
+        "sha256": "94f8d7c8dcf627e6959c8551da82a24dfa4340b6f6bd4cf3038fbd0e5e2305f5",
+        "rowCount": 16985,
+        "rowIdentitySetSha256": "c8996929041213196a88acb8e5705ecee7424c4b4792e9a98679c41f36fb11de"
+      },
+      "previousBundle": {
+        "rowCount": 176920,
+        "siteHarvestRows": 15461
+      },
+      "currentBundle": {
+        "rowCount": 176919,
+        "siteHarvestRows": 15461
+      },
+      "bundleSha256": "f7473ca0ef4eeff6349df62de78e1a79d03e7822400ef2640522af11766574b9"
+    },
+    {
+      "afterLaterPublications": 446,
       "afterBundleWithdrawals": 29,
       "currentLedger": {
         "sha256": "94f8d7c8dcf627e6959c8551da82a24dfa4340b6f6bd4cf3038fbd0e5e2305f5",
@@ -29335,10 +29353,10 @@
         "siteHarvestRows": 14870
       },
       "currentBundle": {
-        "rowCount": 176918,
+        "rowCount": 176917,
         "siteHarvestRows": 15459
       },
-      "bundleSha256": "da3cca1d7915b1c3852f4b5fe09deb3a3ea89c8600b644a0c947eeee8c6ec2b0"
+      "bundleSha256": "95bdef339111086d17983cf61a1541397a6f77bfaf73dfb4792f4bc49f2a59f5"
     }
   ]
 }

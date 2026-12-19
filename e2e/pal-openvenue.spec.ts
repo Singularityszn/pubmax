@@ -1,6 +1,7 @@
 import { mkdir, writeFile } from "node:fs/promises";
 
-import { expect, test } from "@playwright/test";
+import { signInForPlanner } from "./helpers/authDoubles";
+import { expect, test } from "./helpers/ownClientIp";
 
 const PHONE = { width: 390, height: 844 };
 const SHOTS_DIR = process.env.PAL_OPENVENUE_SHOTS_DIR ?? "";
@@ -27,6 +28,8 @@ test.describe("Pub Pal venue card opens the map sheet", () => {
       window.localStorage.setItem("pubmaxx:analytics-consent:v1", "denied");
       window.localStorage.setItem("pubmax:e2e-defer-shell:v1", "now");
     });
+    // Pal needs an account: signed out, the composer stays disabled.
+    await signInForPlanner(page);
   });
 
   test("tapping a venue card lands on the map with that pub selected", async ({
