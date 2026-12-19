@@ -6,6 +6,19 @@ already owns.
 
 Issue: [#1361](https://github.com/Singularityszn/pubmax/issues/1361).
 
+## Pub demand and offers
+
+A curated pub open can carry the pub’s London borough and its default catalogue pin band.
+These describe the destination and its relative price. They do not measure the visitor’s location,
+the exact price on screen, or a visit. Other places keep their open count without a borough.
+Use one of `pub_viewed` and `venue_sheet_opened` per measure. They describe the same selection.
+
+Discover deal card taps use the existing lane event. Additional offer events default to off.
+Set `NEXT_PUBLIC_OFFER_ANALYTICS=1` at build time only after checking usage and spend limits.
+A populated list entering the viewport counts once per type per mount. Tonight records map,
+source and calendar taps. Compare visitor-days within each type. A tap proves neither a
+calendar save nor redemption. Never report an absent exposure denominator as zero conversion.
+
 ## Pub comparisons
 
 These events use the shared off switch and carry no custom properties.

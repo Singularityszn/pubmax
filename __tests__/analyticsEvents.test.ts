@@ -33,6 +33,19 @@ describe("isKnownEvent", () => {
 });
 
 describe("sanitizeEvent", () => {
+  it("keeps only coarse demand bands and closed offer actions", () => {
+    const privateFields = { venueId: "pub", lat: 51.5, title: "Deal", priceGbp: 4.5 };
+    const pub = { layer: "curated", demandArea: "camden", pinBand: "cheap" };
+    expect(sanitizeEvent("pub_viewed", { ...pub, ...privateFields })?.props).toEqual(pub);
+    expect(sanitizeEvent("pub_viewed", { layer: "curated", demandArea: "map", pinBand: 2 })?.props)
+      .toEqual({ layer: "curated" });
+    const offer = { offerType: "timed", offerAction: "calendar" };
+    expect(sanitizeEvent("offer_interaction", { ...offer, ...privateFields })?.props).toEqual(offer);
+    expect(sanitizeEvent("offer_interaction", { ...offer, offerType: "pub" })).toBeNull();
+    expect(sanitizeEvent("offer_interaction", { ...offer, offerAction: 4 })).toBeNull();
+    expect(sanitizeEvent("offer_interaction", { offerAction: "map" })).toBeNull();
+  });
+
   it.each(["pal", "sheet"])("counts completed table requests from %s without personal data", (source) => {
     for (const outcome of ["sent", "not_sent"]) {
       expect(sanitizeEvent("table_request_sent", {

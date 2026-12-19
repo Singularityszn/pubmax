@@ -2,6 +2,10 @@
 
 import { useEffect, useRef } from "react";
 
+import { boroughCode } from "@/lib/londonBoroughCode";
+import { pintPinBucket } from "@/lib/mapPinPrice";
+import { priceBandFromBucket } from "@/lib/priceBand";
+import { hasPintPriceSemantics, type Venue } from "@/lib/venues";
 import { trackEvent } from "@/lib/analytics";
 import type { VenueSheetLayer } from "@/lib/analyticsEvents";
 
@@ -20,12 +24,17 @@ import type { VenueSheetLayer } from "@/lib/analyticsEvents";
  * the browser preference and Do Not Track apply to each event.
  *
  */
-export function useVenueSheetOpened(venueId: string, layer: VenueSheetLayer): void {
+export function useVenueSheetOpened(venueId: string, layer: VenueSheetLayer, venue?: Venue): void {
   const reportedVenueId = useRef<string | null>(null);
   useEffect(() => {
     if (!venueId || reportedVenueId.current === venueId) return;
     reportedVenueId.current = venueId;
     trackEvent("venue_sheet_opened", { layer });
-    trackEvent("pub_viewed", { layer });
-  }, [layer, venueId]);
+    const pub = venue && hasPintPriceSemantics(venue) ? venue : null;
+    trackEvent("pub_viewed", pub ? {
+      layer,
+      demandArea: boroughCode(pub.primaryBorough ?? ""),
+      pinBand: priceBandFromBucket(pintPinBucket(pub, undefined)) ?? "unknown",
+    } : { layer });
+  }, [layer, venueId, venue]);
 }
