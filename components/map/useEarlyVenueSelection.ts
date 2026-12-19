@@ -1,8 +1,9 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
+import { resolveVenueTab, type TabKey } from "@/lib/venueInspectorTabs";
 import { warmVenueDetail } from "@/lib/warmVenueDetail";
 import { getOpenEarlyDetail } from "./getOpenEarlyDetail";
 
-export function useEarlyVenueSelection(selectVenue: (id: string) => void, cancelAutomaticCamera: () => void): void {
+export function useEarlyVenueSelection(selectVenue: (id: string, tab: TabKey) => void, cancelAutomaticCamera: () => void): void {
   const actions = useRef({ selectVenue, cancelAutomaticCamera });
   useLayoutEffect(() => {
     actions.current = { selectVenue, cancelAutomaticCamera };
@@ -12,16 +13,17 @@ export function useEarlyVenueSelection(selectVenue: (id: string) => void, cancel
     let focusObserver: MutationObserver | undefined;
     let activeId = "";
     let disposed = false;
-    let loading = false;
-    let ready = false;
-    const focusVenue = (id: string) => {
+    let loading = "";
+    let ready = "";
+    const focusVenue = (id: string, onTab: boolean) => {
       const sheet = Array.from(document.querySelectorAll<HTMLElement>(".venueInspector")).find((node) => node.dataset.venueId === id);
       const mobile = sheet?.closest<HTMLElement>(".mobileSharedSheet");
       const titleId = mobile?.getAttribute("aria-labelledby");
-      const heading = titleId ? document.getElementById(titleId) : sheet?.querySelector<HTMLElement>(":scope > h3");
-      if (!heading) return;
-      heading.focus({ preventScroll: true });
-      if (document.activeElement === heading) focusObserver?.disconnect();
+      const target = onTab ? sheet?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]')
+        : titleId ? document.getElementById(titleId) : sheet?.querySelector<HTMLElement>(".venueHeroName h3");
+      if (!target) return;
+      target.focus({ preventScroll: true });
+      if (document.activeElement === target) focusObserver?.disconnect();
     };
     const reconcile = () => {
       const detail = getOpenEarlyDetail();
@@ -31,28 +33,35 @@ export function useEarlyVenueSelection(selectVenue: (id: string) => void, cancel
         activeId = id;
         actions.current.cancelAutomaticCamera();
       }
-      if (document.documentElement.dataset.mapPreview !== "done") return;
-      // Keep the usable document sheet until the live panel can replace it.
-      // Re-read the open popover on completion in case the visitor closed or switched pubs.
-      if (!ready && detail.querySelector(".mapEarlyActions")) {
-        void warmVenueDetail(id);
-        if (!loading) {
-          loading = true;
-          void import("@/components/map/VenueInspector").then(() => {
-            if (disposed) return;
-            ready = true;
-            reconcile();
-          }).catch(() => { loading = false; });
-        }
+      const section = detail.querySelector<HTMLElement>('[role="tabpanel"]:not([hidden])')?.dataset.section;
+      const tab = resolveVenueTab(section ?? "", undefined);
+      const key = id + "/" + tab;
+      // The reader can close, switch pubs or change tabs while a chunk is in flight.
+      if (ready !== key && detail.querySelector(".mapEarlyActions")) {
+        if (loading === key) return;
+        loading = key;
+        void Promise.all([
+          warmVenueDetail(id),
+          import("@/components/map/VenueInspector"),
+          tab === "menu" ? import("./inspector/VenueMenuTab") : null,
+          tab === "pints" ? import("./inspector/VenuePintsTab") : null,
+        ]).then(() => {
+          if (disposed || loading !== key) return;
+          ready = key;
+          loading = "";
+          reconcile();
+        }).catch(() => { if (loading === key) loading = ""; });
         return;
       }
+      if (document.documentElement.dataset.mapPreview !== "done") return;
       activeId = "";
-      if (typeof detail.hidePopover === "function") detail.hidePopover();
+      const onTab = detail.contains(document.activeElement) && document.activeElement?.getAttribute("role") === "tab";
+      detail.hidePopover();
       focusObserver?.disconnect();
-      focusObserver = new MutationObserver(() => focusVenue(id));
+      focusObserver = new MutationObserver(() => focusVenue(id, onTab));
       focusObserver.observe(document.body, { childList: true, subtree: true });
-      actions.current.selectVenue(id);
-      focusVenue(id);
+      actions.current.selectVenue(id, tab);
+      focusVenue(id, onTab);
     };
     document.addEventListener("toggle", reconcile, true);
     const previewObserver = new MutationObserver(reconcile);
