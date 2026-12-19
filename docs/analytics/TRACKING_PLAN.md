@@ -13,7 +13,11 @@ These describe the destination and its relative price. They do not measure the v
 the exact price on screen, or a visit. Other places keep their open count without a borough.
 Use one of `pub_viewed` and `venue_sheet_opened` per measure. They describe the same selection.
 
-Discover deal card taps use the existing lane event. Additional offer events default to off.
+The [private pub ranking](pub-demand.sql) counts saves and Plan owners separately.
+It omits small groups and stays outside PostHog.
+
+A timed or weekly link that matches the selected pub tags the existing open.
+Shared links also count. Discover deal card taps use the existing lane event. Additional offer events default to off.
 Set `NEXT_PUBLIC_OFFER_ANALYTICS=1` at build time only after checking usage and spend limits.
 A populated list entering the viewport counts once per type per mount. Tonight records map,
 source and calendar taps. Compare visitor-days within each type. A tap proves neither a

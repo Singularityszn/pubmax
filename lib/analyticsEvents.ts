@@ -125,7 +125,7 @@ export const ANALYTICS_EVENTS = {
   stop_added: ["surface"],
   crawl_locked: ["stops"],
   route_opened: ["surface"],
-  pub_viewed: ["layer", "demandArea", "pinBand"],
+  pub_viewed: ["layer", "demandArea", "pinBand", "offerType"],
   voice_ended: ["reason"],
   content_shared: ["channel", "surface"],
   error_shown: ["surface", "kind"],

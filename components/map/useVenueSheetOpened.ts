@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 
 import { boroughCode } from "@/lib/londonBoroughCode";
+import { offerLinkType } from "@/lib/offerSignals";
 import { pintPinBucket } from "@/lib/mapPinPrice";
 import { priceBandFromBucket } from "@/lib/priceBand";
 import { hasPintPriceSemantics, type Venue } from "@/lib/venues";
@@ -31,10 +32,14 @@ export function useVenueSheetOpened(venueId: string, layer: VenueSheetLayer, ven
     reportedVenueId.current = venueId;
     trackEvent("venue_sheet_opened", { layer });
     const pub = venue && hasPintPriceSemantics(venue) ? venue : null;
-    trackEvent("pub_viewed", pub ? {
+    const offerType = offerLinkType(window.location.search, venueId);
+    trackEvent("pub_viewed", {
       layer,
-      demandArea: boroughCode(pub.primaryBorough ?? ""),
-      pinBand: priceBandFromBucket(pintPinBucket(pub, undefined)) ?? "unknown",
-    } : { layer });
+      ...(offerType ? { offerType } : {}),
+      ...(pub ? {
+        demandArea: boroughCode(pub.primaryBorough ?? ""),
+        pinBand: priceBandFromBucket(pintPinBucket(pub, undefined)) ?? "unknown",
+      } : {}),
+    });
   }, [layer, venueId, venue]);
 }

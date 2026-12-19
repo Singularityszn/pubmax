@@ -57,7 +57,7 @@ Authoritative registry and sanitization: `lib/analyticsEvents.ts`. This file is 
 
 | Event | Properties |
 | --- | --- |
-| `pub_viewed` | `layer` (`curated`, `uk_base`), optional London borough `demandArea` and catalogue `pinBand` |
+| `pub_viewed` | `layer` (`curated`, `uk_base`), optional London borough `demandArea`, catalogue `pinBand` and link `offerType` |
 | `lane_card_tap` | `dealLane` is true for a Discover deal card. |
 | `offer_interaction` | `offerType` and `offerAction` from [offerSignals](../../lib/offerSignals.ts) |
 | `voice_started` | _(none)_ |
