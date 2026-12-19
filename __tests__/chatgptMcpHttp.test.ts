@@ -57,20 +57,37 @@ describe("public MCP HTTP boundary", () => {
   });
 });
 
-it("returns a citable London pint comparison with separate pint and borough highs", async () => {
-  async function call(name: string, args: Record<string, string> = {}) {
-    const response = await POST(request({ jsonrpc: "2.0", id: 7, method: "tools/call", params: { name, arguments: args } }));
-    const { result } = await response.json();
-    expect(result.isError).not.toBe(true);
-    return result.structuredContent;
+async function callPageTool(name: string, args: Record<string, string> = {}) {
+  const response = await POST(request({ jsonrpc: "2.0", id: 7, method: "tools/call", params: { name, arguments: args } }));
+  const { result } = await response.json();
+  expect(result.isError, result.content[0]?.text).not.toBe(true);
+  expect(JSON.parse(result.content[0].text)).toEqual(result.structuredContent);
+  return result.structuredContent;
+}
+
+it("returns citable city guides for the cheapest pints without assuming the user's location", async () => {
+  const { results } = await callPageTool("search", { query: "the cheapest pints" });
+  expect(results.length).toBeGreaterThan(0);
+  expect(await callPageTool("search", { query: "Where are the cheapest pints in the UK?" })).toEqual({ results });
+  for (const page of results) {
+    expect(page.url).toMatch(/^https:\/\/pubmaxxing\.com\/(?:borough|places\/[a-z-]+)$/);
+    const document = await callPageTool("fetch", { id: page.id });
+    expect(document).toMatchObject(page);
+    const guide = JSON.parse(document.text);
+    expect(guide.pints[0]).toMatchObject({
+      pub: expect.any(String), priceGbp: expect.any(Number), url: expect.stringMatching(/^https:\/\/pubmaxxing\.com\/pubs\//),
+    });
   }
-  const { results } = await call("search", { query: "Where is the most expensive pint in London?" });
+});
+
+it("returns a citable London pint comparison with separate pint and borough highs", async () => {
+  const { results } = await callPageTool("search", { query: "Where is the most expensive pint in London?" });
   expect(results).toHaveLength(1);
   expect(results[0].url).toBe("https://pubmaxxing.com/pint-index");
-  const document = await call("fetch", { id: results[0].id });
+  const document = await callPageTool("fetch", { id: results[0].id });
   expect(document).toMatchObject(results[0]);
   const report = JSON.parse(document.text);
-  const index = await call("pint_index");
+  const index = await callPageTool("pint_index");
   expect(report.highestRecordedPint).toEqual(index.highestRecordedPint);
   expect(report.highestRecordedPint).toMatchObject({
     name: expect.any(String), priceGbp: expect.any(Number), observedAt: expect.stringMatching(/^\d{4}-\d\d-\d\d/),
