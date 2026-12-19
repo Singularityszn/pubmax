@@ -17,10 +17,12 @@ import type { SlimVenue } from "@/lib/venuesSlim";
 import { omitClosedCuratedVenues, omitVerifiedClosedPubs } from "@/lib/verifiedClosedPubs";
 
 /**
- * City slim packs embed the OSM address inside filterHints.searchText as
- *   "{name lower} {address lower} {borough lower}"
- * Recover it so drink/food price updates keyed by name|address|lat|lng attach
- * to city venues that have no VenuePrice rows.
+ * Slim packs embed the address inside filterHints.searchText as
+ *   "{name} {address} {borough} {more search words}"
+ * where the tail holds visible boroughs, pint names or cuisines. Recover it so
+ * drink/food price updates keyed by name|address|lat|lng attach to city venues
+ * that have no VenuePrice rows, and so a sheet shows an address while the
+ * detail loads.
  */
 export function addressFromSlimSearchText(slim: {
   name: string;
@@ -47,13 +49,27 @@ export function addressFromSlimSearchText(slim: {
       break;
     }
   }
-  if (borough && rest.endsWith(borough)) {
-    rest = rest.slice(0, rest.length - borough.length).trim();
-  }
+  if (borough) rest = rest.slice(0, addressEnd(rest, borough)).trim();
   // If we couldn't strip the name (London fixtures often use a short searchText),
   // don't invent an address from the whole search blob.
   if (rest === search) return "";
   return rest;
+}
+
+const ENDS_WITH_POSTCODE = /\b[a-z]{1,2}\d[a-z\d]? ?\d[a-z]{2}(?:,? (?:uk|england|united kingdom|london))?,?$/;
+
+// The borough word can also sit inside the street or a pint name ("camden
+// high st", "camden hells"), so the address ends at the borough that follows
+// a postcode. Without a postcode it ends at the last whole borough word.
+function addressEnd(rest: string, borough: string): number {
+  const text = ` ${rest}`;
+  const ends: number[] = [];
+  for (let at = text.indexOf(` ${borough}`); at >= 0; at = text.indexOf(` ${borough}`, at + 1)) {
+    const next = text[at + borough.length + 1];
+    if (next === undefined || next === " ") ends.push(at);
+  }
+  const end = ends.find((at) => ENDS_WITH_POSTCODE.test(text.slice(0, at))) ?? ends.at(-1);
+  return end === undefined ? rest.length : Math.max(0, end - 1);
 }
 
 // A slim pin is a real Venue value (so the canvas prop type is satisfied) built
