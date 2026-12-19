@@ -241,6 +241,14 @@ async function openPhonePlanner(page: Page, search = "drink=wine") {
   return intent;
 }
 
+async function generatePhonePlan(page: Page, intent: Locator) {
+  const response = page.waitForResponse((candidate) =>
+    new URL(candidate.url()).pathname === "/api/plans/generate" && candidate.request().method() === "POST",
+  );
+  await intent.getByRole("button", { name: "Make a plan", exact: true }).click();
+  return response;
+}
+
 const phoneRequests = [
   { name: "the Wine map default", query: "Soho", category: "wine", zeroProof: false, alcoholFree: false },
   { name: "an explicit Gin request", query: "Gin in Soho", category: "gin", zeroProof: false, alcoholFree: false },
@@ -257,12 +265,7 @@ for (const scenario of phoneRequests) {
       await control.click();
       await expect(control).toHaveAttribute("aria-pressed", "true");
     }
-    const generatedResponse = page.waitForResponse((response) =>
-      new URL(response.url()).pathname === "/api/plans/generate" &&
-      response.request().method() === "POST",
-    );
-    await intent.getByRole("button", { name: "Make a plan", exact: true }).click();
-    const response = await generatedResponse;
+    const response = await generatePhonePlan(page, intent);
     const sent = response.request().postDataJSON() as { query: string; context: Record<string, unknown> };
     expect(sent.query).toBe(scenario.query);
     if (scenario.name === "the Wine map default") {
@@ -314,11 +317,7 @@ test("phone planner refuses an unsupported Gin brand before requesting a generic
 test("generated Gin replaces the previous Wine map context", async ({ page }, testInfo) => {
   const intent = await openPhonePlanner(page);
   await intent.getByRole("textbox", { name: "Where, how many, what budget", exact: true }).fill("Gin in Soho");
-  const generatedResponse = page.waitForResponse((response) =>
-    new URL(response.url()).pathname === "/api/plans/generate" && response.request().method() === "POST",
-  );
-  await intent.getByRole("button", { name: "Make a plan", exact: true }).click();
-  const response = await generatedResponse;
+  const response = await generatePhonePlan(page, intent);
   expect(response.status()).toBe(200);
   const body = await response.json() as { inferredContext: { drinkCategory: string | null }; stops: Array<{ venueId: string }> };
   expect(body.inferredContext.drinkCategory).toBe("gin");
@@ -376,11 +375,7 @@ for (const scenario of [
       await control.click();
       await expect(control).toHaveAttribute("aria-pressed", "true");
     }
-    const generatedResponse = page.waitForResponse((response) =>
-      new URL(response.url()).pathname === "/api/plans/generate" && response.request().method() === "POST",
-    );
-    await intent.getByRole("button", { name: "Make a plan", exact: true }).click();
-    const response = await generatedResponse;
+    const response = await generatePhonePlan(page, intent);
     expect(response.status()).toBe(200);
     const body = await response.json() as {
       inferredContext: { drinkCategory: string | null; zeroProof: boolean };
@@ -418,11 +413,7 @@ for (const scenario of [
 test("generated Soft drinks shares ordered stops and exports its drink", async ({ page }, testInfo) => {
   const intent = await openPhonePlanner(page);
   await intent.getByRole("textbox", { name: "Where, how many, what budget", exact: true }).fill("Soft drinks in Soho");
-  const generatedResponse = page.waitForResponse((response) =>
-    new URL(response.url()).pathname === "/api/plans/generate" && response.request().method() === "POST",
-  );
-  await intent.getByRole("button", { name: "Make a plan", exact: true }).click();
-  const response = await generatedResponse;
+  const response = await generatePhonePlan(page, intent);
   expect(response.status()).toBe(200);
   const body = await response.json() as {
     inferredContext: { drinkCategory: string | null; zeroProof: boolean };
@@ -485,11 +476,7 @@ test("generated Soft drinks shares ordered stops and exports its drink", async (
 test("generated Alcohol-free replaces the previous Gin refinement", async ({ page }, testInfo) => {
   const intent = await openPhonePlanner(page, "drink=gin&brand=sipsmith");
   await intent.getByRole("textbox", { name: "Where, how many, what budget", exact: true }).fill("Alcohol-free in Soho");
-  const generatedResponse = page.waitForResponse((response) =>
-    new URL(response.url()).pathname === "/api/plans/generate" && response.request().method() === "POST",
-  );
-  await intent.getByRole("button", { name: "Make a plan", exact: true }).click();
-  const response = await generatedResponse;
+  const response = await generatePhonePlan(page, intent);
   expect(response.status()).toBe(200);
   const body = await response.json() as { inferredContext: { zeroProof: boolean }; stops: Array<{ venueId: string }> };
   expect(body.inferredContext.zeroProof).toBe(true);
@@ -522,11 +509,7 @@ test("generated Alcohol-free replaces the previous Gin refinement", async ({ pag
 test("generated Beer clears the previous Gin brand and style", async ({ page }, testInfo) => {
   const intent = await openPhonePlanner(page, "drink=gin&brand=sipsmith&sub=gin-london-dry&alt=mocktail");
   await intent.getByRole("textbox", { name: "Where, how many, what budget", exact: true }).fill("Beer in Soho");
-  const generatedResponse = page.waitForResponse((response) =>
-    new URL(response.url()).pathname === "/api/plans/generate" && response.request().method() === "POST",
-  );
-  await intent.getByRole("button", { name: "Make a plan", exact: true }).click();
-  const response = await generatedResponse;
+  const response = await generatePhonePlan(page, intent);
   expect(response.status()).toBe(200);
   const body = await response.json() as { inferredContext: { drinkCategory: string }; stops: Array<{ venueId: string }> };
   expect(body.inferredContext.drinkCategory).toBe("beer");
@@ -552,11 +535,7 @@ test("generated Beer clears the previous Gin brand and style", async ({ page }, 
 test("generated Cocktail uses the map's Cocktail filter policy", async ({ page }) => {
   const intent = await openPhonePlanner(page);
   await intent.getByRole("textbox", { name: "Where, how many, what budget", exact: true }).fill("Cocktails in Soho");
-  const generatedResponse = page.waitForResponse((response) =>
-    new URL(response.url()).pathname === "/api/plans/generate" && response.request().method() === "POST",
-  );
-  await intent.getByRole("button", { name: "Make a plan", exact: true }).click();
-  const response = await generatedResponse;
+  const response = await generatePhonePlan(page, intent);
   expect(response.status()).toBe(200);
   const body = await response.json() as { inferredContext: { drinkCategory: string } };
   expect(body.inferredContext.drinkCategory).toBe("cocktail");
@@ -653,11 +632,7 @@ test("phone planner refuses a Top shelf Beer default before requesting a generic
 test("phone generation from the No-alcohol view stays zero-proof", async ({ page }) => {
   const intent = await openPhonePlanner(page, "experience=no-alcohol");
   await intent.getByRole("textbox", { name: "Where, how many, what budget", exact: true }).fill("Soho");
-  const generatedResponse = page.waitForResponse((response) =>
-    new URL(response.url()).pathname === "/api/plans/generate" && response.request().method() === "POST",
-  );
-  await intent.getByRole("button", { name: "Make a plan", exact: true }).click();
-  const response = await generatedResponse;
+  const response = await generatePhonePlan(page, intent);
   const sent = response.request().postDataJSON() as { context: Record<string, unknown> };
   expect(sent.context.zeroProof).toBe(true);
   expect(sent.context).not.toHaveProperty("drinkCategory");
@@ -680,11 +655,7 @@ for (const generated of [
     await page.addInitScript(() => localStorage.setItem("pubmax:favoritePint:v1", "estrella"));
     const intent = await openPhonePlanner(page);
     await intent.getByRole("textbox", { name: "Where, how many, what budget", exact: true }).fill(generated.query);
-    const generatedResponse = page.waitForResponse((response) =>
-      new URL(response.url()).pathname === "/api/plans/generate" && response.request().method() === "POST",
-    );
-    await intent.getByRole("button", { name: "Make a plan", exact: true }).click();
-    const response = await generatedResponse;
+    const response = await generatePhonePlan(page, intent);
     expect(response.status()).toBe(200);
     const body = await response.json() as { inferredContext: { drinkCategory: string } };
     expect(body.inferredContext.drinkCategory).toBe(generated.category);
@@ -746,11 +717,7 @@ for (const scenario of [
     );
     const intent = await openPhonePlanner(page);
     await intent.getByRole("textbox", { name: "Where, how many, what budget", exact: true }).fill(scenario.query);
-    const generatedResponse = page.waitForResponse((response) =>
-      new URL(response.url()).pathname === "/api/plans/generate" && response.request().method() === "POST",
-    );
-    await intent.getByRole("button", { name: "Make a plan", exact: true }).click();
-    const response = await generatedResponse;
+    const response = await generatePhonePlan(page, intent);
     expect(response.status()).toBe(200);
     const body = await response.json() as { stops: Array<{ venueId: string }> };
     expect(body.stops).toHaveLength(2);

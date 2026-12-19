@@ -330,7 +330,7 @@ describe("the route preview next step", () => {
     const preview = container.querySelector(".mobilePlannerResult")!;
     const links = preview.querySelectorAll('a[href="/plan?src=mobile-route-preview"]');
     expect(links).toHaveLength(1);
-    expect(links[0].textContent).toBe("Open in Plan");
+    expect(links[0]?.textContent).toBe("Open in Plan");
     expect(preview.textContent).toContain("Only on this device.");
     const endings = preview.querySelector("details")!;
     expect(endings.open).toBe(false);
