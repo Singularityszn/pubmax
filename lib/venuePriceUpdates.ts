@@ -64,7 +64,10 @@ export function venueDisplayMenuUpdates(rows: readonly UkPriceBundleRow[], now =
       // A large pack in a label does not establish the serving sold at this price.
       if (!row.servingSize && /\b(?:[7-9]\d\s*cl|[7-9]\d{2}\s*ml)\b/i.test(label)) return [];
       if (/^(?:non[- ]alcoholic|alcohol[- ]free)(?:\s+(?:bottles?|beers?|wines?|drinks?))*$/i.test(label) || /\b(?:price range|beer and cider|sparkling wines|mocktails)\b/i.test(label)) return [];
-      if (!isNonAlcoholicDrink(label) && (!/\s/.test(label) || /\b(?:sherry|liqueur|tequila|vodka|gin|rum|whisk[ey]+)\b/i.test(label))) return [];
+      // The Ship lists No-Jito under mocktails. Accept only the exact name in this category.
+      const namedMocktail = /^no-jito$/i.test(label);
+      if (!namedMocktail && !isNonAlcoholicDrink(label) &&
+          (!/\s/.test(label) || /\b(?:sherry|liqueur|tequila|vodka|gin|rum|whisk[ey]+)\b/i.test(label))) return [];
       for (const match of label.matchAll(/(?:^|[^\d.])(\d+(?:[.,]\d+)?)\s*%/g)) {
         if (alcoholTypeForDrink({ name: label, abv: Number(match[1]!.replace(",", ".")) }) !== "low-no") return [];
       }
@@ -93,7 +96,7 @@ function plainCoffeeLabel(label: string): boolean {
   if (/^(?:latte macchiato|double espresso macchiato|café americano|caff[eé] latte)$/i.test(name)) return true;
   if (/^(?:hazelnut|toffee nut) latte$/i.test(name)) return true;
   if (/^(?:iced )?(?:caramel|vanilla) latte$/i.test(name)) return true;
-  if (/^(?:mochaccino|black coffee|instant coffee|taylor['’]s coffee|cafeti[èe]re for (?:one|two))$/i.test(name)) return true;
+  if (/^(?:mochaccino|(?:black|white) coffee|instant coffee|taylor['’]s coffee|cafeti[èe]re for (?:one|two))$/i.test(name)) return true;
   if (/^(?:coffee \(cafeti[èe]re\)|selections of coffees)$/i.test(name)) return true;
   if (/^(?:fresh filter coffee|caf[ée] (?:latte|mocha))$/i.test(name)) return true;
   return /^(?:(?:single|double|iced|filter|decaf|oat)\s+){0,2}(?:espresso|americano|cappuccino|latte|flat white|mocha|matcha(?: latte)?|macchiato|cortado|coffee)$/i.test(name);
