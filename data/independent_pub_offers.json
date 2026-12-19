@@ -107,6 +107,14 @@
         {"title": "Beer tower and bucket offers, plus three shots for £10", "terms": "The £10 offer is for three shots or shooters, mixed as you choose. A beer tower gives eight pints for the price of seven. A bucket gives six bottles for the price of five."}
       ]
     },
+    "venue-uk-n11658441": {
+      "name": "The Bull", "address": "Sheep Street Charlbury, OX7 3RR",
+      "source": "https://thebullcharlbury.com/",
+      "checkedAt": "2026-12-19T19:53:09.035Z",
+      "offers": [
+        {"title": "Breakfast juices for £4 each", "terms": "Green juice or orange juice from the breakfast section. Confirm serving times and sizes. The site also displays a sample food menu."}
+      ]
+    },
     "venue-uk-n12857521898": {
       "name": "The Long Shot", "address": "The Long Shot Unit 3, Britannia Pavilion, Albert Dock, Liverpool, L3 4AD",
       "source": "https://thelongshot.bar/menu/drinks",
@@ -211,6 +219,22 @@
         {"title": "Two matching cocktails for £12", "terms": "Choose two of the same from the happy hour list. Confirm days and times."}
       ]
     },
+    "venue-uk-n3214915659": {
+      "name": "The Stag and Hounds", "address": "4 Main Street, Burrough on the Hill, LE14 2JQ",
+      "source": "https://stagnhounds.co.uk/",
+      "checkedAt": "2026-12-19T19:39:58.978Z",
+      "offers": [
+        {"title": "Loyalty Club · £10 credit for 100 points", "terms": "Join for 50 welcome points and collect one point per £1 spent. Redeem 100 points for £10 towards food or drinks on a future visit. No cash value, transfers or cash withdrawals."}
+      ]
+    },
+    "venue-uk-n333290727": {
+      "name": "The Chequers Inn", "address": "The Chequers High Street Swinford Lutterworth Leicestershire LE17 6BL",
+      "source": "https://www.chequersswinford.co.uk/wp-content/uploads/2025/05/The-Chequers-Menu.pdf",
+      "checkedAt": "2026-12-19T19:48:03.725Z",
+      "offers": [
+        {"title": "Children’s meal with a fruit drink and Freddo for £6", "terms": "Ham and egg, five scampi, four chicken nuggets, three fish fingers, two sausages or Margherita pizza. Choose chips or mash and beans or peas. Eat in or take away. Confirm the current price on the linked 2025 menu."}
+      ]
+    },
     "venue-uk-n344994205": {
       "name": "The Red Lion", "address": "60 London Rd, Stockton Heath, Warrington, WA4 6HN",
       "source": "https://redlionstocktonheath.co.uk/menus/01-Drinks%20Menu.pdf",
@@ -299,6 +323,14 @@
         {"title": "Cheese and meat board with house wine for £27", "terms": "Small board and a bottle of house wine, subject to availability. Upgrade to Prosecco for £4 extra or pink Prosecco for £5 extra. Check the kitchen cutoff before ordering and tell staff about allergies."}
       ]
     },
+    "venue-uk-n8010469260": {
+      "name": "The Angel", "address": "Theatre Street Woodbridge Suffolk IP12 4NE",
+      "source": "https://www.theangelwoodbridge.co.uk/",
+      "checkedAt": "2026-12-19T19:55:54.769Z",
+      "offers": [
+        {"title": "Private gin tasting · £5 per person plus drinks", "terms": "Each gin costs £5 extra, including mixers. Book ahead through the enquiry form to check staff availability."}
+      ]
+    },
     "venue-uk-n884431399": {
       "name": "Olde Victoria", "address": "The Olde Victoria Bakehouse Ln, Burton Latimer, Kettering NN15 5NJ",
       "source": "https://theoldevic.co.uk/wp-content/uploads/2026/11/OV-DRINKS-WEB.pdf",
@@ -378,6 +410,18 @@
       "checkedAt": "2026-12-19T18:50:13.968Z",
       "offers": [
         {"title": "Pie Night with a drink for £14.95 per person", "terms": "Every other Tuesday. Choose a pie and a 175ml glass of wine or pint of Dandy Pilsner. Confirm the quiz date before visiting."}
+      ]
+    },
+    "venue-uk-w120946674": {
+      "name": "Spanish Bar", "address": "74-76 South Street, Ilkeston, UK",
+      "source": "https://www.spanishbar.co.uk/menu",
+      "checkedAt": "2026-12-19T19:43:26.130Z",
+      "offers": [
+        {"title": "Breakfast cob and hot drink for £5", "terms": "Bacon or sausage cob. Book and pay for specials in advance. Give 48 hours’ cancellation notice and declare dietary needs ahead of time. Confirm service hours."},
+        {"title": "Champagne breakfast for £29.95", "terms": "A glass of champagne with a breakfast choice. Options include pastries, granola or porridge, avocado or poached egg on toast, eggs Benedict or full English. Book and pay for specials in advance. Give 48 hours’ cancellation notice and declare dietary needs ahead of time. Confirm service hours."},
+        {"title": "Tray bake and hot drink for £4.50", "terms": "A piece of cake and a hot drink. Book and pay for specials in advance. Give 48 hours’ cancellation notice and declare dietary needs ahead of time. Confirm service hours."},
+        {"title": "Afternoon tea for £13.95 per person", "terms": "Sandwiches, cakes, crisps and a hot drink. Book and pay for specials in advance. Give 48 hours’ cancellation notice and declare dietary needs ahead of time. Confirm service hours."},
+        {"title": "Flavoured syrup for 50p extra", "terms": "Caramel, hazelnut or vanilla. Ask which drinks qualify."}
       ]
     },
     "venue-uk-w1225095966": {
@@ -588,6 +632,14 @@
         {"title": "Christmas takeaway · three bottles of ale for £15", "terms": "Teignworthy Brewery’s 4.3% light bronze ale. Collect at The Candlelight Inn. Closed Monday and Tuesday. Bottle sizes and a final date are unspecified. Check stock before visiting."}
       ]
     },
+    "venue-uk-w572485494": {
+      "name": "Limehouse", "address": "59 Hill Road Clevedon BS21 7PD",
+      "source": "https://thelimehouse.co.uk/",
+      "checkedAt": "2026-12-19T19:59:56.273Z",
+      "offers": [
+        {"title": "Two cocktails for £12", "terms": "The pub lists 5–6 and 9–10 daily without am or pm. It closes on Monday and at 6pm on Sunday. Confirm the session before visiting."}
+      ]
+    },
     "venue-uk-w57869026": {
       "name": "Wick Lodge", "address": "145 Jaywick Lane, Clacton-on-Sea CO16 8BG",
       "source": "https://mppubgroup.co.uk/",
@@ -602,6 +654,14 @@
       "checkedAt": "2026-12-19T18:02:29.031Z",
       "offers": [
         {"title": "Mojito flavour upgrade for 75p", "terms": "Add black cherry or passionfruit to a Mojito. The charge is in addition to the drink price."}
+      ]
+    },
+    "venue-uk-w617202029": {
+      "name": "The Royal Oak", "address": "Station Road, Brandon Coventry, CV8 3HR",
+      "source": "https://www.theroyaloakbrandon.co.uk/",
+      "checkedAt": "2026-12-19T19:44:19.287Z",
+      "offers": [
+        {"title": "CAMRA members save 50p on a pint", "terms": "Show your CAMRA membership card. Confirm eligible pints at the bar."}
       ]
     },
     "venue-uk-w710612387": {
@@ -644,6 +704,14 @@
       "checkedAt": "2026-12-19T18:52:46.735Z",
       "offers": [
         {"title": "Free drink after ten purchases", "terms": "Pick up a loyalty card at the bar. Collect one stamp for each drink purchased. Redeem ten stamps for a free drink of your choice."}
+      ]
+    },
+    "venue-uk-w992410263": {
+      "name": "The Woolpack", "address": "14 Riverhead Rd, Louth LN11 0DA",
+      "source": "https://woolpacklouth.com/menu/",
+      "checkedAt": "2026-12-19T19:54:42.029Z",
+      "offers": [
+        {"title": "Children’s meal, soft drink and ice lolly for £10.95", "terms": "Choose a children’s main of chicken goujons, spaghetti bolognese, sausages, chicken burger or beef burger. Soft drink size unspecified."}
       ]
     }
   }

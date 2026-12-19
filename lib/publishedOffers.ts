@@ -78,7 +78,15 @@ const publishedSchedules: PubOffer[] = [
     source: "https://www.flyinghorsepub.co.uk/wp-content/uploads/2026/10/Flying_Horse_Drinks_web.pdf#page=2",
     title: "2-for-1 cocktails, G&Ts and Coronas",
     terms: "Also £3.80 real ale (size unspecified) and £24 Prosecco bottles.",
-    windows: [{days: [1, 2, 3, 4, 5], start: "16:00", end: "19:00"}],
+    windows: [
+      {days: [1, 2, 3, 4, 5], start: "16:00", end: "19:00"},
+      { days: [1, 2, 3, 4, 5], start: "16:00", end: "19:00", dealId: "house-wine",
+        title: "House wine for £18 a bottle",
+        terms: "Weekday happy hour. Confirm qualifying house wine.",
+        source: "https://pubwatchuk.co.uk/london/venue/london--the-flying-horse--w159052524",
+        checkedAt: "2026-12-19T19:07:57.349Z",
+      },
+    ],
     exceptions: {
       "2026-12-25": [], "2026-12-28": [], "2027-01-01": [],
       "2026-12-31": [{days: [4], start: "16:00", end: "21:00", title: "2-for-1 cocktails and G&Ts", terms: "New Year’s Eve extension. Free entry.", source: "https://www.flyinghorsepub.co.uk/"}],
