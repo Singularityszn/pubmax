@@ -61,3 +61,42 @@ it("keeps Shoreditch Monday specials separate from two-for-one hours", () => {
   expect(slotsForVisit(venue, "2027-01-09", "17:59", now)).toHaveLength(1);
   expect(slotsForVisit(venue, "2027-01-09", "18:00", now)).toEqual([]);
 });
+
+it("keeps The Weavers' two New Year's Eve sittings separate, including at 6pm", () => {
+  const venue = pub("venue-uk-w1220567429");
+  const date = "2026-12-31";
+  const starts = (time: string) => slotsForVisit(venue, date, time, now).map(slot => slot.start);
+  expect(starts("15:59")).toEqual([]);
+  expect(starts("16:00")).toEqual(["16:00"]);
+  expect(starts("17:59")).toEqual(["16:00"]);
+  expect(starts("18:00")).toEqual(["18:00"]);
+  expect(starts("19:59")).toEqual(["18:00"]);
+  expect(starts("20:00")).toEqual([]);
+  expect(offerSlots(venue, date, Date.parse("2026-12-31T18:00:00Z"))).toHaveLength(1);
+  expect(offerSlots(venue, "2026-12-24", now)).toEqual([]);
+  expect(offerSlots(venue, "2027-01-07", now)).toEqual([]);
+});
+
+it("limits Chester's cask and cider price to its three stated days", () => {
+  const venue = pub("venue-uk-n5196239993");
+  const afterCheck = Date.parse("2026-12-19T16:00:00Z");
+  for (const date of ["2026-12-20", "2026-12-21", "2026-12-22"]) {
+    expect(dayDealsForVisit(venue, date, afterCheck)[0]?.title).toBe("£4 pints of cask ale or keg cider");
+    expect(offerSlots(venue, date, afterCheck)).toEqual([]);
+  }
+  expect(dayDealsForVisit(venue, "2026-12-23", afterCheck)).toEqual([]);
+  expect(dayDealsForVisit(venue, "2026-12-28", afterCheck)).toEqual([]);
+  expect(dayDealsForVisit(venue, "2027-01-19", afterCheck)).toEqual([]);
+});
+
+it("keeps games night and the steak deal out of calendar slots without closing times", () => {
+  const afterCheck = Date.parse("2026-12-19T16:00:00Z");
+  const wick = pub("venue-uk-w57869026");
+  expect(dayDealsForVisit(wick, "2026-12-21", afterCheck)[0]?.terms).toContain("Mondays from 6pm");
+  expect(dayDealsForVisit(wick, "2026-12-28", afterCheck)).toEqual([]);
+  expect(offerSlots(wick, "2026-12-21", afterCheck)).toEqual([]);
+  const harvest = pub("venue-uk-w423307393");
+  expect(dayDealsForVisit(harvest, "2026-12-23", afterCheck)[0]?.title).toContain("£20");
+  expect(offerSlots(harvest, "2026-12-23", afterCheck)).toEqual([]);
+  expect(dayDealsForVisit(harvest, "2026-12-22", afterCheck)).toEqual([]);
+});

@@ -7,7 +7,7 @@ import { isVerifiedClosedVenue } from "@/lib/verifiedClosedPubs";
 it("keeps the unconfirmed offers separate from scheduled venues and tied to a single branch", () => {
   const timed = new Set(publishedOffers.map((pub) => pub.venueId));
   const entries = Object.entries(data.branches);
-  expect(entries).toHaveLength(312);
+  expect(entries).toHaveLength(360);
   expect(new Set(entries.map(([, branch]) => branch.slug)).size).toBe(entries.length);
   let count = 0;
   for (const [id, branch] of entries) {
@@ -20,7 +20,7 @@ it("keeps the unconfirmed offers separate from scheduled venues and tied to a si
     for (const pattern of patterns) expect(pattern).toMatch(/^[a-z0-9-]+$/);
     count += patterns.length;
   }
-  expect(count).toBe(1088);
+  expect(count).toBe(1255);
   for (const offer of data.variants) {
     expect(offer.title).toContain("£");
     expect(offer.title + offer.terms).not.toMatch(/\b(?:pint|all day|today|on now|tonight)\b/i);
