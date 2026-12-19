@@ -195,6 +195,7 @@
 .spoonsTableScroll {
   overflow-x: auto;
   min-width: 0;
+  scroll-margin-top: var(--space-6);
 }
 
 .spoonsTable {
