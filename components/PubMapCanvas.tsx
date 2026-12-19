@@ -173,7 +173,7 @@ import { applyMapFocusMute, guardBasemapShieldFilters, replaceBasemapStyle } fro
 import { followRouteStopsCamera, showRouteStopsAtCamera } from "@/components/map/canvas/routeStopsAtCamera";
 import { MAP_PIN_READY_CEILING_MS, MAP_PIN_REVEAL_EVENT } from "@/lib/mapPinRevealEvent";
 import {
-  wireClickRouting, wireHoverPrefetch, wirePubHover, wireCursor,
+  wireClickRouting, wireHoverPrefetch, wirePubHover, wireCursor, type UkBasePubClick,
 } from "@/components/map/canvas/interactions";
 import { installMapCameraProbe, mapCameraSettling } from "@/components/map/canvas/cameraProbe";
 import {
@@ -326,7 +326,7 @@ type PubMapCanvasProps = {
    * Handed up whole (it exists nowhere else in the app) so PubMap can open the
    * unverified sheet without a lookup. Absent = base taps do nothing.
    */
-  onUkBasePubClick?: (pub: UkBasePub, fromPin?: boolean) => void;
+  onUkBasePubClick?: UkBasePubClick;
   onUkBasePubsChange?: (pubs: UkBasePub[]) => void;
   onUkBaseStatusChange?: (status: UkBaseStreamStatus) => void;
   /**
@@ -1129,7 +1129,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
   const [activePoi, setActivePoi] = useState<{ name: string; category: PoiCategory } | null>(null);
 
   const onVenueClickRef = useRef(onVenueClick);
-  const onUkBasePubClickRef = useRef<((pub: UkBasePub, fromPin?: boolean) => void) | undefined>(undefined);
+  const onUkBasePubClickRef = useRef<UkBasePubClick | undefined>(undefined);
   const onUkBaseRestoreFailedRef = useRef(onUkBaseRestoreFailed);
   // The last base pub a tap resolved, so the selection camera has coordinates
   // for a pin that exists in no venue list. Keyed by id: a stale entry can
@@ -1167,9 +1167,9 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
   useEffect(() => {
     onVenueClickRef.current = onVenueClick;
     onUkBasePubClickRef.current = onUkBasePubClick
-      ? (pub, fromPin) => {
+      ? (pub, pinPrice) => {
           ukBaseSelectionRef.current = { id: pub.id, center: [pub.lng, pub.lat] };
-          onUkBasePubClick(pub, fromPin);
+          onUkBasePubClick(pub, pinPrice);
         }
       : undefined;
     onUkBaseRestoreFailedRef.current = onUkBaseRestoreFailed;

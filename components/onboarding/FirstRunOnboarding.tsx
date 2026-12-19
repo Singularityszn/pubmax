@@ -6,6 +6,13 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowRight, Check, LocateFixed, MapPinned, ShieldCheck } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import LandingPhoto from "@/components/landing/LandingPhoto";
+import VenueImage from "@/components/media/VenueImage";
+import { PubSignFallbackSlot } from "@/components/wild/PubSignSlot";
+import { useVisibleVenuePhoto } from "@/components/media/useVisibleVenuePhoto";
+import { PubPalMascot } from "@/components/pal/PubPalMascot";
+import { LANDING_PHOTOS } from "@/lib/landingImagery";
+import { usePhoneLayout } from "@/lib/usePhoneLayout";
 
 import {
   BudgetPanel,
@@ -141,6 +148,31 @@ function primaryActionDisabled(
     || (step === "result" && answer.status === "loading");
 }
 
+function FirstPubPhoto({ pub }: { pub: NearMeCard }) {
+  const frame = useRef<HTMLDivElement>(null);
+  const url = useVisibleVenuePhoto(frame, pub.id);
+  return (
+    <div className="firstRunPubPhoto" ref={frame}>
+      <VenueImage sources={url ? [{ url, provenance: "chain" }] : []}
+        venueName={pub.name} venueArea={pub.borough} alt={pub.name} fill frame="cover"
+        fit="cover" sizes="100vw" maxWidth={640}
+        unavailableFallback={
+          <PubSignFallbackSlot name={pub.name} area={pub.borough}><MapPinned aria-hidden="true" /></PubSignFallbackSlot>
+        } />
+    </div>
+  );
+}
+
+function phonePhoto(phone: boolean, step: OnboardingStep, best?: NearMeCard | null) {
+  if (!phone) return null;
+  const pub = LANDING_PHOTOS["angel-islington"];
+  if (step === "london" && pub) {
+    return <LandingPhoto resolved={{ photo: pub, scope: "london" }} sizes="100vw" layout="cover" priority />;
+  }
+  if (step === "result" && best) return <FirstPubPhoto pub={best} />;
+  return null;
+}
+
 export default function FirstRunOnboarding({
   reviewedAreas,
   skipHref,
@@ -153,6 +185,7 @@ export default function FirstRunOnboarding({
   openPlanner?: (handoff: PlannerHandoff) => void;
 }) {
   const router = useRouter();
+  const phone = usePhoneLayout();
   // A reload lands on the step the reader was on. The answer screen is rebuilt
   // from a read that is gone, so a reload there goes back to the question.
   const [step, setStep] = useState<OnboardingStep>(() => {
@@ -192,12 +225,21 @@ export default function FirstRunOnboarding({
     };
   }, []);
 
-  // Each step is a new screen, so it opens at the top. Otherwise a short phone
-  // carries the last step's scroll and the progress bar and Skip start hidden.
+  const panel = useRef<HTMLDivElement>(null);
+  const previousStep = useRef(step);
   useEffect(() => {
     window.scrollTo(0, 0);
     rememberNativeFirstRunStep(step);
-  }, [step]);
+    // The same footer button becomes Use my location on the next step.
+    if (previousStep.current === step) return;
+    previousStep.current = step;
+    if (!phone) return;
+    const heading = panel.current?.querySelector("h1");
+    if (heading) {
+      heading.tabIndex = -1;
+      heading.focus({ preventScroll: true });
+    }
+  }, [step, phone]);
 
   const selectedCompanion = useMemo(
     () => FIRST_RUN_COMPANIONS.find((choice) => choice.id === companion) ?? null,
@@ -433,6 +475,7 @@ export default function FirstRunOnboarding({
   const primaryLabel = primaryActionLabel(step, locateState, answer, Boolean(result?.best));
   const primaryDisabled = primaryActionDisabled(step, locateState, answer, budget !== null, Boolean(companion));
   const hasBack = step !== "london" && step !== "result";
+  const photo = phonePhoto(phone, step, result?.best);
 
   return (
     <main
@@ -441,7 +484,7 @@ export default function FirstRunOnboarding({
       data-stage={step}
     >
       <header className="firstRunTopbar">
-        <div className="firstRunBrand" aria-label="PUBMAXX">
+        <div className="firstRunBrand" role="img" aria-label="PUBMAXX">
           <Image src="/brand/icon.svg" alt="" width={30} height={30} priority />
           <span>PUBMAXX</span>
         </div>
@@ -470,7 +513,7 @@ export default function FirstRunOnboarding({
 
       <div className="firstRunStage" key={step}>
         <section className="firstRunVisual" aria-label={visualLabel(step)}>
-          {step === "companion" ? (
+          {photo ?? (step === "companion" ? (
             <div className="firstRunCompanionHero">
               <PalPortrait
                 appearance={appearance}
@@ -513,17 +556,17 @@ export default function FirstRunOnboarding({
                   : "London, and your way home from it."}
               </figcaption>
             </figure>
-          )}
+          ))}
         </section>
 
         <section className="firstRunPanel" aria-live="polite">
-          <div className="firstRunPanelInner">
+          <div className="firstRunPanelInner" ref={panel}>
             {step === "london" ? (
               <>
                 <p className="firstRunEyebrow">Your city</p>
                 <h1>London is ready.</h1>
                 <p className="firstRunLead">
-                  Start with listed pint prices and a way home.
+                  {phone ? "Set a pint budget, then pick an area or use your location to find your first pub." : "Start with listed pint prices and a way home."}
                 </p>
 
                 <div className="firstRunAreaList" aria-label="Reviewed London route areas">
@@ -580,7 +623,7 @@ export default function FirstRunOnboarding({
                 <p className="firstRunEyebrow">Your companion</p>
                 <h1>Pick your Pub Pal.</h1>
                 <p className="firstRunLead">
-                  Every Pal reads the same real prices and routes. Pick the one you want in your corner tonight.
+                  {phone ? "Same prices and routes, different personalities." : "Every Pal reads the same real prices and routes. Pick the one you want in your corner tonight."}
                 </p>
 
                 <div className="firstRunCompanionGrid" role="group" aria-label="Choose your Pub Pal">
@@ -594,6 +637,7 @@ export default function FirstRunOnboarding({
                         aria-pressed={selected}
                         onClick={() => chooseCompanion(choice.id)}
                       >
+                        {phone ? <PubPalMascot species={choice.id} size={36} lazy decorative /> : null}
                         <span>{choice.label}</span>
                         <small>{choice.note}</small>
                         {selected ? <Check size={16} aria-hidden="true" /> : null}

@@ -2,6 +2,7 @@
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { MOBILE_MEDIA_QUERY } from "@/lib/breakpoints";
 import type { AuthContextValue } from "@/components/auth/authContext";
 
 vi.mock("next/navigation", () => ({
@@ -358,6 +359,39 @@ it.each([
   expect(destination.pathname).toBe("/pal/chat");
   expect(destination.searchParams.get("draft")).toBe(draft);
   expect(destination.searchParams.get("ask")).toBeNull();
+  expect(posts).toEqual([]);
+  window.history.replaceState({}, "", "/pal/chat");
+});
+
+it("carries an optional draft from the phone sheet without sending or replacing an existing question", async () => {
+  const matchMedia = window.matchMedia;
+  let phone = true;
+  vi.stubGlobal("matchMedia", (media: string) => ({ ...matchMedia(media), matches: phone && media === MOBILE_MEDIA_QUERY }));
+  const { default: PalSignInGate } = await import("@/components/pal/PalSignInGate");
+  const render = (path: string) => act(async () => {
+    window.history.replaceState({}, "", path);
+    root.render(createElement(PalSignInGate, { onDismiss: vi.fn() }));
+  });
+  const destination = () => {
+    const login = new URL(container.querySelector("a")!.href);
+    return new URL(login.searchParams.get("from")!, login.origin);
+  };
+  await render("/pal");
+  const pick = container.querySelector<HTMLButtonElement>(".palSignInPreview button");
+  expect(pick?.getAttribute("aria-pressed")).toBe("false");
+  expect(destination().search).toBe("");
+  await act(async () => { pick!.click(); });
+  expect(destination().searchParams.get("draft")).toContain("Soho");
+  expect(destination().searchParams.has("ask")).toBe(false);
+  phone = false;
+  await render("/pal");
+  expect(destination().searchParams.get("draft")).toContain("Soho");
+  await act(async () => { pick!.click(); });
+  phone = true;
+  expect(destination().search).toBe("");
+  await render("/pal?ask=somewhere+quiet");
+  expect(container.querySelector(".palSignInPreview button")).toBeNull();
+  expect(destination().searchParams.get("draft")).toBe("somewhere quiet");
   expect(posts).toEqual([]);
   window.history.replaceState({}, "", "/pal/chat");
 });

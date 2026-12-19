@@ -6,7 +6,9 @@
 // screen, sits in FirstRunOnboarding's pinned action bar. State lives there too;
 // these only paint and report taps.
 
+import { useEffect, useRef } from "react";
 import { Check, ShieldCheck } from "lucide-react";
+import { isMobileViewport } from "@/lib/usePhoneLayout";
 
 import PixelMascot from "@/components/brand/PixelMascot";
 import { PintPriceBadge } from "@/components/PriceBadge";
@@ -86,6 +88,13 @@ export function LocationPanel({
   onShowPatches: () => void;
   onPickPatch: (id: string) => void;
 }) {
+  const firstArea = useRef<HTMLButtonElement>(null);
+  const wasOpen = useRef(showPatches);
+  useEffect(() => {
+    if (showPatches && !wasOpen.current && state === "idle" && isMobileViewport()) firstArea.current?.focus();
+    wasOpen.current = showPatches;
+  }, [showPatches, state]);
+
   return (
     <>
       <p className="firstRunEyebrow">Near you</p>
@@ -109,8 +118,9 @@ export function LocationPanel({
             role="group"
             aria-labelledby="firstRunPatchLabel"
           >
-            {NIGHT_PATCHES.map((patch) => (
+            {NIGHT_PATCHES.map((patch, index) => (
               <button
+                ref={index === 0 ? firstArea : undefined}
                 key={patch.id}
                 type="button"
                 className="firstRunChoice pressable"
@@ -168,12 +178,14 @@ export function ResultPanel({
 }) {
   if (status === "loading") {
     return (
-      <div aria-busy="true">
-        <PixelMascot pose="tunes" motion="nod" flush className="firstRunWaitMascot" />
-        <p className="firstRunEyebrow">Your answer</p>
+      <>
+        <p className="firstRunEyebrow">
+          <PixelMascot pose="tunes" motion="nod" flush className="firstRunWaitMascot" />
+          Your answer
+        </p>
         <h1 className="firstRunQuestion">Working out your nearest pints.</h1>
-        <p className="firstRunLead">Loading prices {areaLabel}.</p>
-      </div>
+        <p className="firstRunLead" aria-busy="true">Loading prices {areaLabel}.</p>
+      </>
     );
   }
 

@@ -1,4 +1,4 @@
-/* Photo bands on drink brand-area pages. */
+/* Credited photos on area pages and the welcome screen. */
 
 .landingPhoto {
   position: absolute;
@@ -22,6 +22,11 @@
 .landingPhoto__scrim {
   position: absolute;
   inset: 0;
+  background: linear-gradient(
+    to top,
+    rgb(12 10 9 / 0.5) 0%,
+    rgb(12 10 9 / 0) 40%
+  );
 }
 
 /* The credit sits over the photo band. */
@@ -31,14 +36,14 @@
   font-size: var(--text-2xs);
   line-height: 1.35;
   text-wrap: pretty;
-}
-
-.landingPhoto--band .landingPhotoCredit {
   position: absolute;
   right: 0.75rem;
   bottom: 0.5rem;
   max-width: calc(100% - 1.5rem);
   text-align: right;
+  background: rgb(12 10 9 / 0.72);
+  padding: 0.2rem 0.45rem;
+  border-radius: var(--radius-sm);
 }
 
 .landingPhotoCredit a {
@@ -64,17 +69,12 @@
   border: 1px solid var(--line-soft);
 }
 
-/* The credit carries its own surface, so the gradient need not dim the band. */
-.landingPhoto--band .landingPhoto__scrim {
-  background: linear-gradient(
-    to top,
-    rgb(12 10 9 / 0.5) 0%,
-    rgb(12 10 9 / 0) 40%
-  );
-}
-
-.landingPhoto--band .landingPhotoCredit {
-  background: rgb(12 10 9 / 0.72);
-  padding: 0.2rem 0.45rem;
-  border-radius: var(--radius-sm);
+.landingPhoto--cover .landingPhotoCredit {
+  text-align: left;
+  left: clamp(1rem, 3vw, 3.5rem);
+  right: auto;
+  bottom: clamp(1rem, 3vw, 3.5rem);
+  max-width: min(36rem, calc(100% - 6vw));
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
 }
