@@ -69,8 +69,8 @@ export function buildPlanEndingRecommendations({
       kind: "food",
       label: "Find food",
       reason: foodOptions.length > 0
-        ? `${foodOptions.length} checked option${foodOptions.length === 1 ? "" : "s"} near this patch.`
-        : "No late food worth pointing you to round here yet.",
+        ? `${foodOptions.length} nearby. Check kitchen hours.`
+        : "No late food listed.",
       preselected: preferred === "food",
       requiresConfirmation: true,
       confidence: foodOptions.some((option) => option.closingConfidence !== "unknown") ? "medium" : "low",
@@ -83,8 +83,8 @@ export function buildPlanEndingRecommendations({
       kind: "get_home",
       label: "Get home",
       reason: urgentHome
-        ? `Use ${transportAnchor} as the first transport anchor and check the live last-service signal.`
-        : `Keep ${transportAnchor} visible as the route's transport anchor.`,
+        ? `Check the last service from ${transportAnchor}.`
+        : `Via ${transportAnchor}. Check times.`,
       preselected: preferred === "get_home",
       requiresConfirmation: true,
       confidence: "low",
@@ -101,8 +101,8 @@ export function buildPlanEndingRecommendations({
       kind: "keep_going",
       label: "Keep going",
       reason: extensionOptions.length > 0
-        ? `${extensionOptions.length} more pub${extensionOptions.length === 1 ? "" : "s"} close by. Check prices and hours before you go.`
-        : "This route has no extra pub to suggest.",
+        ? `${extensionOptions.length} more pub${extensionOptions.length === 1 ? "" : "s"}. Check prices and hours.`
+        : "No other pubs listed.",
       preselected: false,
       requiresConfirmation: true,
       confidence: "low",

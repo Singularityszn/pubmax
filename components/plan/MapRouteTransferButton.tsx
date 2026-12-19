@@ -5,16 +5,8 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { transferMapRouteToDraft, type MapGeneratedRouteResponse } from "@/lib/mapRouteTransfer";
 
-/** Where a map route preview locks in: Plan, which hydrates the carried draft. */
-export const MAP_ROUTE_PLAN_HREF = "/plan?src=mobile-route-preview";
-const PLAN_HREF = MAP_ROUTE_PLAN_HREF;
-const PLAN_LABEL = "Open Plan to lock it in";
+const PLAN_HREF = "/plan?src=mobile-route-preview";
 
-/**
- * Write a captured Map Route into the Plan draft as a link to Plan is followed,
- * so Plan hydrates the same Stops without a second generation. Every link that
- * says "lock it in on Plan" spends this, the sentence and the button alike.
- */
 export function carryRouteToPlan(response: MapGeneratedRouteResponse | null): void {
   if (!response) return;
   try {
@@ -37,17 +29,9 @@ export function MapRouteTransferButton({
 }: {
   response: MapGeneratedRouteResponse | null;
 }) {
-  if (!response) {
-    return (
-      <Button asChild size="large" variant="secondary" className="w-full">
-        <Link<string> href={PLAN_HREF}>{PLAN_LABEL}</Link>
-      </Button>
-    );
-  }
-
   return (
     <Button asChild size="large" variant="secondary" className="w-full">
-      <Link<string> href={PLAN_HREF} onClick={() => carryRouteToPlan(response)}>{PLAN_LABEL}</Link>
+      <Link<string> href={PLAN_HREF} onClick={() => carryRouteToPlan(response)}>Open in Plan</Link>
     </Button>
   );
 }

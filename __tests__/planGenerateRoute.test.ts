@@ -861,6 +861,8 @@ describe("POST /api/plans/generate", () => {
     expect(body.contextEffects).toEqual(expect.arrayContaining(["budget", "daypart", "groupSize", "atmosphere"]));
     expect(body.contextEffects).not.toContain("drinkCategory");
     expect(body.missingContextEvidence).toEqual([]);
+    expect(body.planningConfidence.missingEvidence).toContain("opening_hours");
+    expect(body.planningConfidence.warnings).toEqual([expect.stringContaining("opening times")]);
     expect(body.explanations).toEqual(expect.arrayContaining([expect.objectContaining({ field: "nightArea" })]));
     expect(body).not.toHaveProperty("planId");
   });

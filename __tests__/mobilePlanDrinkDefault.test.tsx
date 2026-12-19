@@ -88,7 +88,7 @@ describe("map drink default in the phone planner", () => {
     await render();
     await generate();
     expect(container.querySelector(".mobilePlannerConfidence strong")).toBeNull();
-    expect(container.querySelector(".mobilePlannerConfidence")?.textContent).toContain("We don't have prices for the drink you picked.");
+    expect(container.querySelector(".mobilePlannerConfidence")?.textContent).toContain("No total for this drink.");
   });
   it("keeps an onboarding pint cap separate from the night budget", async () => {
     writePlannerHandoff({ patch: null, budget: "six" });
@@ -324,15 +324,18 @@ describe("phone planner with no crawl-ready area", () => {
 });
 
 describe("the route preview next step", () => {
-  it("says Lock it in on Plan as a link to Plan, the same door the transfer button opens", async () => {
+  it("offers one Plan transfer and keeps all three endings available on request", async () => {
     await render(wine, "Quiet in Soho");
     await generate();
-    const sentence = container.querySelector(".mobilePlannerNextStep")!;
-    expect(sentence.textContent).toBe("Route preview stays on this device. Lock it in on Plan when you want a shareable crew link.");
-    const link = sentence.querySelector("a")!;
-    expect(link.textContent).toBe("Lock it in on Plan");
-    expect(link.getAttribute("href")).toBe("/plan?src=mobile-route-preview");
-    const transfer = [...container.querySelectorAll("a")].find((item) => item.textContent === "Open Plan to lock it in")!;
-    expect(transfer.getAttribute("href")).toBe(link.getAttribute("href"));
+    const preview = container.querySelector(".mobilePlannerResult")!;
+    const links = preview.querySelectorAll('a[href="/plan?src=mobile-route-preview"]');
+    expect(links).toHaveLength(1);
+    expect(links[0].textContent).toBe("Open in Plan");
+    expect(preview.textContent).toContain("Only on this device.");
+    const endings = preview.querySelector("details")!;
+    expect(endings.open).toBe(false);
+    await act(async () => endings.querySelector("summary")!.click());
+    expect(endings.open).toBe(true);
+    expect(endings.querySelectorAll(".mobilePlannerEndings > div")).toHaveLength(3);
   });
 });

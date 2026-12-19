@@ -2,10 +2,9 @@
 
 import { PlanMapRecoveryLink } from "@/components/plan/PlanMapRecoveryLink";
 import { Mic, MicOff, ShieldCheck, Sparkles } from "lucide-react";
-import Link from "next/link";
 import { startTransition, useEffect, useRef, useState } from "react";
 
-import { MAP_ROUTE_PLAN_HREF, MapRouteTransferButton, carryRouteToPlan } from "@/components/plan/MapRouteTransferButton";
+import { MapRouteTransferButton } from "@/components/plan/MapRouteTransferButton";
 
 import PubmaxxLoadingEmber from "@/components/brand/PubmaxxLoadingEmber";
 import { Button } from "@/components/ui/button";
@@ -300,22 +299,32 @@ export function MobilePlanActivation({
       <Button type="submit" size="large" className="w-full" disabled={loading} aria-busy={loading}>{loading ? <span className="mobilePlannerIntentPending"><PubmaxxLoadingEmber size={15} />Planning…</span> : "Make a plan"}</Button>
       {error ? <><p className="mobilePlannerIntentError" role="alert">{error}</p><PlanMapRecoveryLink /></> : null}
       {result ? (
-        <div className="mobilePlannerResult" role="status">
-          <div className="mobilePlannerConfidence" data-level={result.confidence.level}>
+        <div className="mobilePlannerResult">
+          <div className="mobilePlannerConfidence" data-level={result.confidence.level} role="status">
             <ShieldCheck size={16} aria-hidden="true" />
-            <div><span>{result.budget.basis === "selected-drink-price-unavailable" ? "We don't have prices for the drink you picked." : result.budget.estimatedPerPersonPence === null ? "Some prices are missing." : `£${(result.budget.estimatedPerPersonPence / 100).toFixed(2)} each for one pint per stop.`}</span>{result.confidence.warnings.length ? <ul aria-label="Route warnings">{result.confidence.warnings.map((warning) => <li key={warning}><small>{warning}</small></li>)}</ul> : null}</div>
+            <div>
+              <span>{result.budget.basis === "selected-drink-price-unavailable"
+                ? "No total for this drink."
+                : result.budget.estimatedPerPersonPence === null
+                  ? "Some prices are missing."
+                  : `£${(result.budget.estimatedPerPersonPence / 100).toFixed(2)} each · one pint per stop`}</span>
+              {result.confidence.warnings.map((warning) => <small key={warning}>{warning}</small>)}
+            </div>
           </div>
           <p className="mobilePlannerRouteTotal">{result.routeTotalLabel}</p>
-          <p className="mobilePlannerNextStep">Route preview stays on this device. <Link<string> className="[color:inherit] underline underline-offset-2" href={MAP_ROUTE_PLAN_HREF} onClick={() => carryRouteToPlan(result.mapRoute)}>Lock it in on Plan</Link> when you want a shareable crew link.</p>
           <MapRouteTransferButton response={result.mapRoute} />
-          <div className="mobilePlannerEndings" aria-label="Ending recommendations">
-            {result.endings.map((ending) => (
-              <div key={ending.kind} data-recommended={ending.preselected ? "true" : undefined}>
-                <span><strong>{ending.label}</strong>{ending.preselected ? <small>Recommended</small> : null}</span>
-                <p>{ending.reason}</p>
-              </div>
-            ))}
-          </div>
+          <p className="mobilePlannerNextStep">Only on this device.</p>
+          <details>
+            <summary>After the last stop</summary>
+            <div className="mobilePlannerEndings">
+              {result.endings.map((ending) => (
+                <div key={ending.kind}>
+                  <span><strong>{ending.label}</strong>{ending.preselected ? <small>Recommended</small> : null}</span>
+                  <p>{ending.reason}</p>
+                </div>
+              ))}
+            </div>
+          </details>
         </div>
       ) : null}
     </form>

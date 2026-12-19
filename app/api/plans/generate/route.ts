@@ -22,7 +22,7 @@ import {
 } from "@/lib/planGeneration.server";
 import {
 	planDietaryMenuWarning,
-	planEvidenceWarning,
+	planEvidenceWarnings,
 	planGenerationEvidenceGaps,
 	planScoringDrinkCategory,
 } from "@/lib/planGenerationRanking";
@@ -213,7 +213,7 @@ export async function POST(request: Request): Promise<Response> {
 		routeReady,
 		missingEvidence,
 		warnings: [
-			...missingEvidence.filter((gap) => !["selected_drink_price_index", "price_coverage", "price_evidence"].includes(gap)).map(planEvidenceWarning),
+			...planEvidenceWarnings(missingEvidence),
 			...(drinkPriceCoverageNote ? [drinkPriceCoverageNote] : []),
 			...planDietaryMenuWarning(dietaryMenu, chosen.map(({ venue }) => venue.id)),
 		],
