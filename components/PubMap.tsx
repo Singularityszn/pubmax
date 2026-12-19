@@ -4623,10 +4623,10 @@ function MapApplication({ model }: { model: LiveMapModel }) {
   }
 
   return renderApplication();
-
   function renderApplication() {
     return (
       <LiveMapFrame model={model} app={{
+        selectedBasePub: basePubOpen ? selectedBasePub : null,
         className: mapShellClassName({
           planningOpen, detailOpen, storyOpen: storyDrawerOpen, sheetSnap, plannerSheetSnap,
           routeMappedActive, mobileViewport, showOnboarding,

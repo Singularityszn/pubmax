@@ -5,9 +5,10 @@ import { Sheet } from "@/components/ui/sheet";
 
 import "./mapPhoneVenueSheet.css";
 
-export default function MapPhoneVenueSheet({ open, status, onClose, backLabel, onBack, onHome, homeTitle, children }: {
+export default function MapPhoneVenueSheet({ open, status, mapUnavailable, onClose, backLabel, onBack, onHome, homeTitle, children }: {
   open: boolean;
   status: string;
+  mapUnavailable: boolean;
   onClose: () => void;
   backLabel: string | null;
   onBack?: () => void;
@@ -30,7 +31,7 @@ export default function MapPhoneVenueSheet({ open, status, onClose, backLabel, o
       <div className="mapPhoneVenueList">
         <div className="mapPhoneVenueSummary">
           <span role="status">{status}</span>
-          <span>Distances from the map centre.</span>
+          {mapUnavailable ? null : <span>Distances from the map centre.</span>}
         </div>
         {children}
       </div>
