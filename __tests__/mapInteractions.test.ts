@@ -5,6 +5,7 @@ import {
   wireClickRouting,
 } from "@/components/map/canvas/interactions";
 import { pubsToGeoJSON } from "@/lib/mapGeoJson";
+import { ukBasePubsToGeoJSON } from "@/lib/ukBasePubs";
 import type { Landmark } from "@/lib/landmarks";
 import type { Venue } from "@/lib/venues";
 
@@ -232,6 +233,42 @@ describe("venue pin interactions", () => {
     clickHandler?.({ point: { x: 10, y: 100 } });
 
     expect(onVenueClick).toHaveBeenCalledWith("venue-wine", "£6.50");
+  });
+
+  it("hands an OpenStreetMap pin its listed price, and no price when it has none", () => {
+    const pubs = [
+      { id: "venue-uk-w1", name: "The Prince Arthur", address: "Eversholt Street", lat: 51.53, lng: -0.133, curatedVenueId: "", kind: "pub" as const, listedPint: [700, "2026-04-12"] as [number, string] },
+      { id: "venue-uk-w2", name: "The Bare Pub", address: "", lat: 51.53, lng: -0.134, curatedVenueId: "", kind: "pub" as const },
+    ];
+    const onUkBasePubClick = vi.fn();
+    for (const feature of ukBasePubsToGeoJSON(pubs).features) {
+      let clickHandler: ((event: { point: { x: number; y: number } }) => void) | undefined;
+      const map = {
+        on: vi.fn((event: string, handler: typeof clickHandler) => {
+          if (event === "click") clickHandler = handler;
+        }),
+        getLayer: vi.fn(() => ({})),
+        queryRenderedFeatures: vi.fn(() => [{ ...feature, layer: { id: "uk-base-point" } }]),
+      };
+      wireClickRouting(map as never, {
+        selectLandmark: vi.fn(),
+        setHoveredVenue: vi.fn(),
+        setActivePoi: vi.fn(),
+        onVenueClickRef: { current: vi.fn() },
+        onUkBasePubClickRef: { current: onUkBasePubClick },
+        onRouteStopClickRef: { current: vi.fn() },
+        onTonightOpportunityClickRef: { current: vi.fn() },
+        cityLandmarksRef: { current: [] },
+        tonightOpportunitiesRef: { current: [] },
+        cinematic: vi.fn(),
+      });
+      clickHandler?.({ point: { x: 10, y: 100 } });
+    }
+
+    expect(onUkBasePubClick.mock.calls.map(([pub, price]) => [pub.id, price])).toEqual([
+      ["venue-uk-w1", "£7.00"],
+      ["venue-uk-w2", null],
+    ]);
   });
 });
 
