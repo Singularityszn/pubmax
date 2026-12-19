@@ -1,6 +1,14 @@
 {
   "notice": "Check eligibility, days and times with the pub",
   "branches": {
+    "venue-bhm-1awwbm8": {
+      "name": "Missing Bar", "address": "48 Bromsgrove Street Birmingham West Midlands B5 6NU",
+      "source": "https://www.missingbar.co.uk/menu",
+      "checkedAt": "2026-12-19T17:57:53.952Z",
+      "offers": [
+        {"title": "Three shots for £11", "terms": "Winter shot menu. Antica Sambuca (original, black, raspberry or banana), Tequila Rose, Jose Cuervo Especial Gold, Jagerbomb, Skittlebomb, Sourz (apple, cherry, watermelon or raspberry), Aftershock Cool Citrus, Fireball, Baby Guinness or peanut butter whiskey. Check mixing with the bar."}
+      ]
+    },
     "venue-cam-6s79sd": {
       "name": "The Old Spring", "address": "1 Ferry Path, Cambridge, Cambridgeshire, CB4 1HB",
       "source": "https://theoldspring.co.uk/events/",
@@ -103,6 +111,14 @@
         {"title": "Four Sourz for £8", "terms": "Buy four together. Ask which flavours qualify."}
       ]
     },
+    "venue-uk-n3152235109": {
+      "name": "The Castle Inn", "address": "The Castle Inn, Church Hill, Hurst, Reading, RG10 0SJ",
+      "source": "https://www.castlehurst.co.uk/menu",
+      "checkedAt": "2026-12-19T18:04:47.512Z",
+      "offers": [
+        {"title": "Mini pudding and coffee for £8.50", "terms": "Choose a mini chocolate brownie or sticky toffee pudding with espresso or macchiato. Kitchen closed Monday. Tuesday to Saturday noon to 2.30pm and 5.30pm to 9pm. Sunday noon to 4pm. Confirm dessert availability."}
+      ]
+    },
     "venue-uk-n344994205": {
       "name": "The Red Lion", "address": "60 London Rd, Stockton Heath, Warrington, WA4 6HN",
       "source": "https://redlionstocktonheath.co.uk/menus/01-Drinks%20Menu.pdf",
@@ -125,6 +141,14 @@
         {"title": "Union Mezcal – four shots for £16", "terms": "Four shots of the same spirit."},
         {"title": "50p off hot drinks", "terms": "Bring a reusable cup."},
         {"title": "Get your eleventh hot drink free", "terms": "Buy ten hot drinks. Ask the pub how to redeem the offer."}
+      ]
+    },
+    "venue-uk-n3835145": {
+      "name": "Ring o' Bells", "address": "Village Rd, Christleton, Chester, CH3 7AS",
+      "source": "https://www.ringobellschester.co.uk/wp-content/uploads/2026/12/WEBSITE-Dec-Menu-.pdf",
+      "checkedAt": "2026-12-19T18:31:50.575Z",
+      "offers": [
+        {"title": "Hot drink extras for £1", "terms": "December menu only. Cream or marshmallows £1. Syrup £1. Confirm eligible drinks. Optional 7.5% service charge. No split bills."}
       ]
     },
     "venue-uk-n4519617182": {
@@ -206,6 +230,17 @@
         {"title": "Wine and cheese for £20 per person", "terms": "Minimum two people. Sold in pairs. Terms apply. Book through the pub’s contact form."}
       ]
     },
+    "venue-uk-w1225095966": {
+      "name": "The Stanley", "address": "The Stanley Showbar, 7 Chapel St, Blackpool. FY1 5AW",
+      "source": "https://thestanleyshowbar.co.uk/",
+      "checkedAt": "2026-12-19T18:30:07.402Z",
+      "offers": [
+        {"title": "Three bottles or ready-to-drink drinks for £8.50, or two WKD for £6.50", "terms": "Choose from Sol, Becks, Stella or VKs for the three-drink offer. Check before mixing. The separate two-drink offer applies to WKD only."},
+        {"title": "Four shots for £10 or four bombs for £12", "terms": "Mix and match within each offer."},
+        {"title": "Wine packages from £17.50 per person", "terms": "Ploughman’s and wine £17.50 or wine and cheese £20 per person. Minimum two people. Request a booking. The venue will contact you for payment and confirmation. Check your spam folder. A request alone does not secure a booking."},
+        {"title": "Selected doubles with mixers for £4.95 each", "terms": "Double Smirnoff and Kick, double Gordon’s and tonic or double Bells and Coke. No volume specified."}
+      ]
+    },
     "venue-uk-w1289374542": {
       "name": "The White Lion", "address": "10 Church Street, Upholland, Wigan, WN8 0ND",
       "source": "https://whitelionupholland.co.uk/menus/05-Drinks%20Menu.pdf",
@@ -248,6 +283,16 @@
         {"title": "Tasting menu wine pairing for £100 per person", "terms": "Includes a glass of Fordwich Arms Reserve. The tasting menu costs £110 per person separately. A discretionary 12.5% service charge applies."}
       ]
     },
+    "venue-uk-w206151282": {
+      "name": "The Dove and Rainbow", "address": "2 Hartshead, Sheffield, S1 2FD",
+      "source": "https://doveandrainbow.com/",
+      "checkedAt": "2026-12-19T18:24:25.932Z",
+      "offers": [
+        {"title": "Two Specials for £10", "terms": "Purple Rain, Lynchburg Lemonade, Sex on The Beach or Cheeky Vimto. £6 each when ordered separately."},
+        {"title": "Two Rocktails for £12", "terms": "Skid Rum, Sipknot, (She’s My) Cherry Rum Pie, Margarita On A Cross, Motley Brue, Ginny Hendrix, Rum To The Hills or (Old Fashioned) Whiskey In The Jar. £8 each separately."},
+        {"title": "Four shooters or four bombs for £10", "terms": "Shooters include Cherry Bakewell, Thunderstruck, Velvet Guns Tequila Roses, Chocolate Orange, B52 and Baby Guinness. Bombs include Jagerbomb, Firebomb, Sherbetbomb and Cherrybomb. £3 each separately. Check before mixing selections."}
+      ]
+    },
     "venue-uk-w237515853": {
       "name": "The Shark", "address": "The Shark Hobtoe Road Harlow, CM20 1TH",
       "source": "https://thesharkharlow.co.uk/prices",
@@ -286,12 +331,36 @@
         {"title": "5% off all drinks", "terms": "Show a Strawberry Gardens loyalty card. Ask the pub before combining discounts."}
       ]
     },
+    "venue-uk-w276414188": {
+      "name": "The Babbling Brook", "address": "The Babbling Brook Inn Shurton Bridgwater Somerset TA5 1QE",
+      "source": "https://www.thebabblingbrookinn.co.uk/steaknight-1",
+      "checkedAt": "2026-12-19T13:42:58.928Z",
+      "offers": [
+        {"title": "Two selected cocktails for £14", "terms": "Classic Margarita, Mojito, Strawberry Daiquiri, Piña Colada, Passionfruit Martini or Espresso Martini. £8 each unless otherwise stated. Confirm choices at the bar. Excludes separately priced specials."}
+      ]
+    },
     "venue-uk-w307069986": {
       "name": "Cholmeley Arms", "address": "The Cholmeley Arms Burton-le-Coggles Grantham Lincolnshire NG33 4JS",
       "source": "https://cholmeleyarmspub.co.uk/wp-content/uploads/2026/11/desserts-dec-26-ca.pdf",
       "checkedAt": "2026-12-19T16:45:03.246Z",
       "offers": [
         {"title": "Add a glass of port for £3.50", "terms": "Add to the cheese course. The menu lists the cheese course at £10.50."}
+      ]
+    },
+    "venue-uk-w328764736": {
+      "name": "The Railway Inn", "address": "The Railway Inn, Westerfield Road, Ipswich, Suffolk IP6 9AA",
+      "source": "https://www.therailwaywesterfield.co.uk/winter-cocktails-menu/",
+      "checkedAt": "2026-12-19T18:07:02.506Z",
+      "offers": [
+        {"title": "Christmas drinks menu from £5", "terms": "Seasonal only. Mulled Wine £5. Winter Spritz, Mistletoe Kisses, Spiced Bakewell and Sloe Christmas Spritz £9 each. Apple Pie Martini, The Naughty Snowman and The Boozy Gingerbread Man £9.50 each. Confirm availability as no dates are printed."}
+      ]
+    },
+    "venue-uk-w338331341": {
+      "name": "The Cross Keys", "address": "Kinnerley, Oswestry, Shropshire, SY10 8DB",
+      "source": "https://www.thecrosskeysinn.co.uk/dining/menus/main-menu",
+      "checkedAt": "2026-12-19T18:26:03.900Z",
+      "offers": [
+        {"title": "Sample menu only · pre-dinner cocktails", "terms": "Illustrative prices only. Espresso Martini £8, Passionfruit Martini £9, Classic Negroni and Raspberry Daiquiri £8.50 each. Main menu Thursday to Saturday, 5.30pm to 8.30pm. Call ahead to confirm choices and prices."}
       ]
     },
     "venue-uk-w407592629": {
@@ -316,6 +385,23 @@
       "checkedAt": "2026-12-19T15:17:28.936Z",
       "offers": [
         {"title": "Two pints of Foster’s for £7", "terms": "Only during football matches, from kick-off to the final whistle. The earliest start is 11am. Check the match with Wick Lodge."}
+      ]
+    },
+    "venue-uk-w579764103": {
+      "name": "Victoria Inn", "address": "26 Markland Hill, Heaton, Bolton, Lancashire, BL1 5AG",
+      "source": "https://www.victoria-inn.co.uk/drink/cocktails/",
+      "checkedAt": "2026-12-19T18:02:29.031Z",
+      "offers": [
+        {"title": "Mojito flavour upgrade for 75p", "terms": "Add black cherry or passionfruit to a Mojito. The charge is in addition to the drink price."}
+      ]
+    },
+    "venue-uk-w710612387": {
+      "name": "Cramptons", "address": "139 High St, Broadstairs CT10 1NG",
+      "source": "https://cramptons.co.uk/wp-content/uploads/2026/08/36782-Cramptons-Cocktail-Table-Talker-Amends-June-2026-v2.pdf",
+      "checkedAt": "2026-12-19T17:57:20.931Z",
+      "offers": [
+        {"title": "Four selected shots for £10", "terms": "Apple Sourz, black, white or raspberry Sambuca, Tequila Gold, Tequila Rose or Jägermeister. Check mixing with the bar."},
+        {"title": "Three selected shots for £12", "terms": "Jägerbomb or Baby Guinness. Check mixing with the bar."}
       ]
     },
     "venue-uk-w727886800": {
