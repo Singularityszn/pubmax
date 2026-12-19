@@ -171,15 +171,6 @@
   display: none;
 }
 
-/* The price beside the name is the sheet's display figure, set at the badge's
-   own display size (PriceBadge.module.css). */
-.venueHeroPrice .priceBadge {
-  min-block-size: 3.25rem;
-  padding-inline: var(--space-3);
-  font-size: var(--text-2xl);
-  letter-spacing: var(--tracking-tight);
-}
-
 /* An estimate keeps no badge, but it is the same display figure. */
 .venueHeroPrice [data-price-estimate] {
   font-size: var(--text-2xl);
@@ -259,7 +250,7 @@
     }
   }
 
-  .mobileSharedSheet .venueHeroPrice :is(.priceBadge, [data-price-estimate]) {
+  .mobileSharedSheet .venueHeroPrice [data-price-estimate] {
     font-size: var(--text-xl);
     min-block-size: 2.5rem;
   }

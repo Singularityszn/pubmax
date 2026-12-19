@@ -40,13 +40,6 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-.palChat button:focus-visible,
-.palChat a:focus-visible,
-.palChat :is(input, textarea):focus-visible {
-  outline: 3px solid var(--brass);
-  outline-offset: 2px;
-}
-
 .palChatSr {
   position: absolute;
   width: 1px;

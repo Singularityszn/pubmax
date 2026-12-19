@@ -228,6 +228,11 @@
     font-variant-numeric: tabular-nums;
   }
 
+  .planCreateSheet__save:has(.planCreateSheet__cost) {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+    align-items: center;
+  }
+
   .planCreateOverlay:has(.planStop) {
     scroll-padding-block-end: calc(8rem + env(safe-area-inset-bottom, 0px));
   }
