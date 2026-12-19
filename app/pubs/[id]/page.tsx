@@ -28,6 +28,7 @@ import { BRAND_NAME } from "@/lib/brandNaming";
 import { categoryLabel, isDrinkCategory } from "@/lib/drinks";
 import { PLAN_MANUAL_ENTRY_HREF } from "@/lib/mapArrivalParams";
 import { planPubReturnPath } from "@/lib/planAccountGate";
+import { pubDrinkAnchor } from "@/lib/pubDrinkAnchor.server";
 import { cityIdFromVenueId, isNationalBaseVenueId } from "@/lib/cityVenueIds";
 import { canonicalOsmId } from "@/lib/harvestFold";
 import { ledgerPublishedPrice } from "@/lib/ledgerPublishedPrice";
@@ -171,6 +172,7 @@ function DrinkPricesSection({ prices, hasPriceRecord = false }: {
   hasPriceRecord?: boolean;
 }) {
   const seen = new Set<string>();
+  const anchors = new Set<string>();
   const rows = authoritativeBundleRows(prices.rows).flatMap((row) => {
     const name = row.drinkLabel ?? (isDrinkCategory(row.category) ? categoryLabel(row.category) : row.category);
     const size = effectiveBeerServing(row.category, row.servingSize ?? null, row.drinkLabel);
@@ -179,7 +181,10 @@ function DrinkPricesSection({ prices, hasPriceRecord = false }: {
     const key = JSON.stringify([name, serving?.toLowerCase(), price]);
     if (seen.has(key)) return [];
     seen.add(key);
-    return [{ name, serving, price }];
+    const anchor = pubDrinkAnchor(name, serving, price);
+    const id = anchors.has(anchor) ? undefined : anchor;
+    anchors.add(anchor);
+    return [{ id, name, serving, price }];
   });
   if (prices.status !== "unavailable" && rows.length === 0 && hasPriceRecord) return null;
   return (
@@ -191,8 +196,8 @@ function DrinkPricesSection({ prices, hasPriceRecord = false }: {
         <p>No drink prices here yet.</p>
       ) : (
         <ul className="pubPage__pints">
-          {rows.map(({ name, serving, price }, index) => (
-            <li key={index}>
+          {rows.map(({ id, name, serving, price }, index) => (
+            <li key={index} id={id}>
               <div>
                 <span>{name}</span>
                 {serving ? <p>{serving}</p> : null}
