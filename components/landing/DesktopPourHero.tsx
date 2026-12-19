@@ -14,8 +14,10 @@ import { trackEvent } from "@/lib/analytics";
 import {
   countPourPubs,
   snapPourBudget,
+  straightLineForStops,
   POUR_LANES,
   POUR_MIN_PENCE,
+  POUR_PREVIEW_SIZE,
   type PourDrinkRow,
   type PourLane,
   type PourLaneId,
@@ -82,7 +84,7 @@ export default function DesktopPourHero({
     [lane.boroughMinPence],
   );
   const displayRows = useMemo(
-    () => matchingRows.slice(0, 4),
+    () => matchingRows.slice(0, POUR_PREVIEW_SIZE),
     [matchingRows],
   );
   const rulerTicks = useMemo(() => {
@@ -175,6 +177,9 @@ export default function DesktopPourHero({
     );
   };
   const crawlTotalPence = crawlStops.reduce((sum, s) => sum + s.pricePence, 0);
+  const lastStop = crawlStops.at(-1);
+  const distance = straightLineForStops(crawlStops);
+  const overBudget = crawlStops.filter((stop) => stop.pricePence > budgetPence).length;
   const mapHref = buildPourMapHref(lane.id, budgetPence, matchingRows[0]?.venueId);
   const planHref = buildPourPlanHref(crawlStops, lane.id, budgetPence);
   const activeSpec = VESSEL_SPECS[laneIndex] ?? VESSEL_SPECS[0]!;
@@ -299,9 +304,19 @@ export default function DesktopPourHero({
               className="dpCtaSecondary pressable"
               onClick={() => trackEvent("landing_cta_clicked", { target: "plan" })}
             >
-              Plan a crawl
+              {lastStop ? `Open Plan (${crawlStops.length})` : "Plan a crawl"}
             </Link>
           </div>
+          {lastStop ? (
+            <p className="dpRouteSummary" role="status">
+              {crawlStops.length === 1
+                ? `Your first stop is ${lastStop.pub}.`
+                : distance
+                  ? `${distance} between stops, measured in straight lines.`
+                  : "Check the distance between stops on the map."}
+              {overBudget > 0 ? <strong> {overBudget} {overBudget === 1 ? "stop is" : "stops are"} over budget.</strong> : null}
+            </p>
+          ) : null}
         </div>
         <div className="dpCenter">
           <svg
@@ -527,19 +542,28 @@ export default function DesktopPourHero({
           />
           <div className="dpPanelSection dpDrinksListWrap">
             <div className="dpPanelHead">
-              <span className="dpPanelKicker">What {formatPence(budgetPence)} gets you</span>
+              <span className="dpPanelKicker">
+                {lastStop?.point && displayRows.length
+                  ? `Straight line from stop ${crawlStops.length}`
+                  : `What ${formatPence(budgetPence)} gets you`}
+              </span>
               <span className="dpPanelSub">{lane.label}</span>
             </div>
             <ul className="dpRowList">
               {displayRows.map((item) => {
-                const added = crawlStops.some((s) => s.id === item.id);
+                const stopIndex = crawlStops.findIndex((s) => s.id === item.id);
+                const added = stopIndex !== -1;
+                const context = added ? `Stop ${stopIndex + 1}` : lastStop ? straightLineForStops([lastStop, item]) : null;
                 return (
                   <li key={item.id} className="dpPubRow">
                     <div className="dpRowCopy">
                       <strong><Link<string> href={lane.id === "beer" ? venueMapUrl(item.venueId) : buildPourMapHref(lane.id, budgetPence, item.venueId)} prefetch={false}>{item.pub}</Link></strong>
                       <span>{item.drink} · {item.borough}</span>
                     </div>
-                    <span className="dpRowPrice">{formatPence(item.pricePence)}</span>
+                    <span className="dpRowPrice">
+                      {formatPence(item.pricePence)}
+                      {context ? <small>{context}</small> : null}
+                    </span>
                     <button
                       type="button"
                       className={added ? "dpAddBtn isAdded" : "dpAddBtn"}
@@ -587,7 +611,7 @@ export default function DesktopPourHero({
                   </Link>
                 </div>
                 <div className="dpCrawlChips">
-                  {crawlStops.map((stop) => (
+                  {crawlStops.map((stop, index) => (
                     <button
                       key={stop.id}
                       type="button"
@@ -596,7 +620,7 @@ export default function DesktopPourHero({
                       aria-label={`Remove ${stop.pub}`}
                       title={`Remove ${stop.pub} from your plan`}
                     >
-                      <span>{stop.pub}</span>
+                      <span>{index + 1}. {stop.pub}</span>
                       <X size={12} aria-hidden="true" />
                     </button>
                   ))}

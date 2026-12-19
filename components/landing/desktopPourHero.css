@@ -539,6 +539,25 @@
     font-weight: 700;
     color: var(--dp-bottle);
     flex: 0 0 auto;
+    text-align: end;
+  }
+
+  .dpPubRow .dpRowPrice {
+    min-width: 7ch;
+  }
+
+  .dpRowPrice small {
+    display: block;
+    margin-top: 2px;
+    color: var(--dp-muted);
+    font: 600 var(--text-xs)/var(--leading-snug) var(--font-body);
+  }
+
+  .dpRouteSummary {
+    margin: 0;
+    font-size: var(--text-sm);
+    line-height: var(--leading-normal);
+    overflow-wrap: anywhere;
   }
 
   .dpAddBtn {
