@@ -63,7 +63,7 @@ describe("site harvest ledger", () => {
   it("classifies known cider brands and the printed Inches spelling", () => {
     for (const label of ["Inches", "Inch's", "Thatchers Gold", "Rekorderlig Strawberry Lime", "Henry Westons Vintage",
       "KOPPARBERG CRISP APPLE", "Koppaberg Strawberry & Lime", "Rattler Peach", "Lilley’s Peach", "Pulpt Level",
-      "Sandford Orchards Devon Mist", "DEVON MIST 4.5% Medium cloudy and fruity Pint", "CORNISH GOLD"]) {
+      "Sandford Orchards Devon Mist", "DEVON MIST 4.5% Medium cloudy and fruity Pint"]) {
       expect(normalizeSiteHarvestLedgerRow({ category: "beer", drinkLabel: label }).category).toBe("other");
     }
     expect(normalizeSiteHarvestLedgerRow({ category: "beer", drinkLabel: "Strongbow cocktail" }).category).toBe("beer");

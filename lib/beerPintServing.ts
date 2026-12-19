@@ -35,7 +35,6 @@ const CIDER_LABELS = new Set([
   "old mout berries & cherries", "old mout strawberry apple",
   "old mout kiwi & lime", "old mout mango & passion fruit",
   "bulmers", "bulmers original", "magners 568ml", "stowford press",
-  "cornish gold",
 ]);
 
 // Cider makers whose menus print the maker or the drink, not the word cider.
