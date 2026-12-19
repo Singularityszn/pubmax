@@ -96,6 +96,7 @@ function plainCoffeeLabel(label: string): boolean {
   if (/^(?:salted caramel iced latte|espresso (?:single|double|macchiato)|coffee latte)$/i.test(name)) return true;
   if (/^(?:(?:three peaks blend )?cafeti[èe]re|cup of coffee|capuccino|decaffinated coffee|turkish coffee)$/i.test(name)) return true;
   if (/^(?:black\/americano coffee|americano w\/milk)$/i.test(name)) return true;
+  if (/^(?:americano|floater) coffee$/i.test(name)) return true;
   if (/^pumpkin spice latte$/i.test(name)) return true;
   if (/^(?:iced )?caramel macchiato$/i.test(name)) return true;
   if (/^(?:decaf )?iced (?:black|white|milky|oat drink) coffee$/i.test(name)) return true;
