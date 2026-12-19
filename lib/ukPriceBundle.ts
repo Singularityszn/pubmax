@@ -188,6 +188,7 @@ const CATEGORY_QUARANTINE: ReadonlyArray<
   { sourceUrl: "https://blackcapcamden.co.uk", category: "coffee", priceGbp: 5, drinkLabel: "Kahlúa Coffee Liqueur 16%" },
   { sourceUrl: "https://blackcapcamden.co.uk", category: "coffee", priceGbp: 6.5, drinkLabel: "Malibu 18%" },
   { sourceUrl: "https://blackcapcamden.co.uk", category: "soft-drink", priceGbp: 7, drinkLabel: "Queer Flowers Belgian Witbier 4%" },
+  { sourceUrl: "https://www.thehandinhandwimbledon.co.uk/food-drink/", observedAt: "2026-09-21T18:22:05.247Z", category: "soft-drink", priceGbp: 5.65, drinkLabel: "Corona 4.5% Mexico" },
   // The October Watermans extract priced alcohol-free Peroni as beer,
   // picked up oyster prices and headings, and classified cocktails by a
   // single ingredient. Keep the other drinks and all later observations.
