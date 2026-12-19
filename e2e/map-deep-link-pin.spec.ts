@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { projectOnMap, readCamera } from "./helpers/mapCameraProbe";
+import { expectLayoutSettled } from "./helpers/layoutSettled";
 
 // A DEEP LINK MUST SHOW THE PIN IT NAMED.
 //
@@ -111,19 +112,11 @@ async function expectVisiblePin(page: Page, viewport: typeof PHONE, selector: st
     }, { timeout: ARRIVAL_TIMEOUT_MS })
     .toBe(true);
 
-  // The sheet SLIDES in from below the fold on a transform (its box is already
-  // at its resting height, which is what keeps the arrival off the CLS score),
-  // so its first frames report an edge at the bottom of the screen. Wait for
-  // the edge it settles at - that is the one the reader is left looking past.
-  await expect
-    .poll(async () => (await sheet.boundingBox())?.y ?? viewport.height, {
-      timeout: ARRIVAL_TIMEOUT_MS,
-    })
-    .toBeLessThan(viewport.height);
-
+  await expectLayoutSettled(sheet);
   const sheetBox = await sheet.boundingBox();
   expect(sheetBox, "the venue sheet has a rendered box").not.toBeNull();
   const sheetTop = sheetBox!.y;
+  expect(sheetTop).toBeLessThan(viewport.height);
 
   const pin = await projectOnMap(page, [ARNOS_ARMS.lng, ARNOS_ARMS.lat]);
 
@@ -139,4 +132,8 @@ async function expectVisiblePin(page: Page, viewport: typeof PHONE, selector: st
   const toolbar = await page.locator(".mobileMapChrome:visible, .mapToolbar:visible").first().boundingBox();
   expect(toolbar).not.toBeNull();
   expect(pin.y).toBeGreaterThan(toolbar!.y + toolbar!.height);
+  const banner = await page.locator(".cityStatusBanner:visible").first().evaluateAll(
+    ([node]) => node?.getBoundingClientRect().toJSON(),
+  );
+  if (banner) expect(pin.y < banner.top || pin.y > banner.bottom).toBe(true);
 }

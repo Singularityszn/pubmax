@@ -4605,21 +4605,17 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
     });
     arrivalSelectedVenueIdRef.current = arrival.arrivalVenueId;
 
-    if (!bottomDrawer || !arrival.measureSheet) {
+    if (!bottomDrawer || (isPhone && !arrival.measureSheet)) {
       moveToSelectedVenue(
         bottomDrawer
-          ? measureBottomSheetTop(map.getContainer().getBoundingClientRect().top, surfaceSelector)
+          ? measureBottomSheetTop(map.getContainer().getBoundingClientRect().top)
           : null,
       );
       return;
     }
 
-    // A cold `?sel=` arrival can paint the canvas before the dynamic sheet
-    // portal has mounted. Measuring then returns no sheet and the fallback
-    // offset is applied to a camera whose projected centre is still moving,
-    // parking the named pin above the visible map. Wait for the actual sheet
-    // edge to settle, then make the one selection move; no correction move. A
-    // tap the reader makes later has a painted map already, so it moves at once.
+    // A tablet drawer slides up above the bottom bar. Even a search pick
+    // needs its resting edge. A phone needs that wait only on a cold link.
     return whenBottomSheetSettles(
       map.getContainer().getBoundingClientRect().top,
       moveToSelectedVenue,
