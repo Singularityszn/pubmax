@@ -5,6 +5,7 @@ import { decemberLondonOffers } from "@/lib/decemberLondonOffers";
 import { decemberOffers, holidays } from "@/lib/decemberOffers";
 import { decemberRegionalOffers } from "@/lib/decemberRegionalOffers";
 import { simmonsOffers } from "@/lib/simmonsOffers";
+import { winterBranchOffers } from "@/lib/winterBranchOffers";
 import { winterOperatorDeals } from "@/lib/winterOperatorDeals";
 import type { PubOffer } from "@/lib/operatorOffers";
 import { decemberBranchOffers } from "@/lib/decemberBranchOffers";
@@ -344,6 +345,7 @@ const publishedSchedules: PubOffer[] = [
   ...decemberDayDeals,
   ...decemberSpecials,
   ...winterOperatorDeals,
+  ...winterBranchOffers,
   ...decemberDrinksOffers,
   ...simmonsOffers,
 ];
