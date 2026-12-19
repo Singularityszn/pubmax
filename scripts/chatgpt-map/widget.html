@@ -14,6 +14,7 @@
   #status { padding: 0 20px; overflow-wrap: anywhere; }
   main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 16px; padding: 0 20px; min-width: 0; }
   #sketch { width: 100%; height: auto; max-height: 360px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
+  #sketch[hidden] { display: none; }
   #sketch .route { fill: none; stroke: var(--brass); stroke-width: 3; stroke-dasharray: 6 6; }
   #sketch .stop { fill: var(--brass); stroke: var(--paper); stroke-width: 2; }
   #sketch .label { fill: var(--color-on-accent); font: 700 12px Inter, system-ui, sans-serif; }
@@ -40,7 +41,7 @@
   <ol id="venues" aria-label="Listed pubs"></ol>
 </main>
 <footer>
-  <p>The sketch shows relative positions only. Open PUBMAXX for streets and directions. Pub data © OpenStreetMap contributors (ODbL).</p>
+  <p id="sketch-note" hidden>The sketch shows relative positions only. Open PUBMAXX for streets and directions. Pub data © OpenStreetMap contributors (ODbL).</p>
   <a href="https://pubmaxxing.com/map" target="_blank" rel="noopener noreferrer">Open PUBMAXX</a>
 </footer>
 <script type="module">
@@ -323,8 +324,10 @@
   function drawSketch() {
     const svg = element("sketch");
     svg.replaceChildren();
-    svg.hidden = latestVenues.length === 0;
-    if (svg.hidden) return;
+    const empty = latestVenues.length === 0;
+    svg.toggleAttribute("hidden", empty);
+    element("sketch-note").hidden = empty;
+    if (empty) return;
     const width = 320, height = 200, pad = 24;
     const midLat = latestVenues.reduce((sum, v) => sum + v.latitude, 0) / latestVenues.length;
     const xScale = Math.cos((midLat * Math.PI) / 180);
@@ -390,7 +393,17 @@
       element("evening").replaceChildren();
       element("venues").replaceChildren();
       drawSketch();
-      updateStatus("Could not read pubs. Ask to retry.");
+      const error = result.structuredContent?.error;
+      const missingPrice = error?.code === "PRICE_EVIDENCE_MISSING";
+      element("heading").textContent = missingPrice ? "Your pub evening" : "PUBMAXX";
+      element("notice").textContent = "";
+      if (missingPrice) {
+        updateStatus("We can’t check your budget without a price for every stop. Ask for another route with listed prices for your drink.");
+      } else if (error?.retryable === false) {
+        updateStatus("We couldn’t complete that request. Ask for a different pub or route.");
+      } else {
+        updateStatus("Could not read pubs. Ask to retry.");
+      }
       return;
     }
     const data = result?.structuredContent;
