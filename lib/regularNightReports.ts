@@ -70,10 +70,6 @@ export const REGULAR_NIGHT_REPORT_WEEKDAY_CHOICES: ReadonlyArray<{ weekday: Regu
 export const REGULAR_NIGHT_REPORT_INVITE = "Know a regular night here? Add it";
 export const REGULAR_NIGHT_REPORT_RECEIPT = "Thanks. It shows with your handle until a person confirms it.";
 export const REGULAR_NIGHT_REPORT_SIGN_IN_LINE = "Sign in to contribute.";
-/** The quiet button under a drinker's row, for a signed-in reader who is not the reporter. */
-export const REGULAR_NIGHT_STILL_ON_LABEL = "Still on";
-/** What a "Still on" that landed says. */
-export const REGULAR_NIGHT_STILL_ON_RECEIPT = "Thanks, kept for 90 days";
 
 export type RegularNightReport = {
   id: string;
