@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
+import { warmVenueDetail } from "@/lib/warmVenueDetail";
 import { getOpenEarlyDetail } from "./getOpenEarlyDetail";
 
 export function useEarlyVenueSelection(selectVenue: (id: string) => void, cancelAutomaticCamera: () => void): void {
@@ -10,6 +11,9 @@ export function useEarlyVenueSelection(selectVenue: (id: string) => void, cancel
     if (!document.querySelector(".mapEarly")) return;
     let focusObserver: MutationObserver | undefined;
     let activeId = "";
+    let disposed = false;
+    let loading = false;
+    let ready = false;
     const focusVenue = (id: string) => {
       const sheet = Array.from(document.querySelectorAll<HTMLElement>(".venueInspector")).find((node) => node.dataset.venueId === id);
       const mobile = sheet?.closest<HTMLElement>(".mobileSharedSheet");
@@ -28,6 +32,20 @@ export function useEarlyVenueSelection(selectVenue: (id: string) => void, cancel
         actions.current.cancelAutomaticCamera();
       }
       if (document.documentElement.dataset.mapPreview !== "done") return;
+      // Keep the usable document sheet until the live panel can replace it.
+      // Re-read the open popover on completion in case the visitor closed or switched pubs.
+      if (!ready && detail.querySelector(".mapEarlyActions")) {
+        void warmVenueDetail(id);
+        if (!loading) {
+          loading = true;
+          void import("@/components/map/VenueInspector").then(() => {
+            if (disposed) return;
+            ready = true;
+            reconcile();
+          }).catch(() => { loading = false; });
+        }
+        return;
+      }
       activeId = "";
       if (typeof detail.hidePopover === "function") detail.hidePopover();
       focusObserver?.disconnect();
@@ -42,6 +60,7 @@ export function useEarlyVenueSelection(selectVenue: (id: string) => void, cancel
     document.documentElement.dataset.earlyMapHandler = "ready";
     reconcile();
     return () => {
+      disposed = true;
       focusObserver?.disconnect();
       previewObserver.disconnect();
       document.removeEventListener("toggle", reconcile, true);

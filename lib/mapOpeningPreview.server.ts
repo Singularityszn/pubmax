@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { openingGround } from "@/lib/mapOpeningGround";
 import { openingPreviewDiscs, type OpeningPreviewDisc } from "@/lib/mapOpeningPreviewDiscs";
 import type { OpeningGround } from "@/lib/mapOpeningSnapshot";
+import type { Venue } from "@/lib/venues";
 import type { SlimVenue } from "@/lib/venuesSlim";
 import { rowsFromSlimPayload } from "@/lib/slimPayload";
 import { openingPricedVenues, type OpeningPricedVenue } from "@/lib/mapOpeningPricedVenues";
@@ -36,20 +37,22 @@ export async function loadMapOpeningPreview(): Promise<OpeningPreviewDisc[]> {
   }
 }
 
-async function loadOpeningPricedVenues(): Promise<(OpeningPricedVenue & NonNullable<ReturnType<typeof openingPriceEvidence>>)[]> {
+type OpeningDetail = NonNullable<ReturnType<typeof openingPriceEvidence>> & { detail: Venue };
+
+async function loadOpeningPricedVenues(): Promise<(OpeningPricedVenue & OpeningDetail)[]> {
   try {
     const payload = JSON.parse(await readFile(join(process.cwd(), "public", "data", "venues_slim.core.json"), "utf8"));
     if (EXPECTED_MAP_DATA_REVISION && payload.revision !== EXPECTED_MAP_DATA_REVISION) return [];
     const rows = rowsFromSlimPayload(payload) as SlimVenue[] | null;
     if (!rows || typeof payload.d !== "string" || !payload.d) return [];
-    const evidence = new Map<string, NonNullable<ReturnType<typeof openingPriceEvidence>>>();
+    const evidence = new Map<string, OpeningDetail>();
     await Promise.all(rows.map(async (row) => {
       if (typeof row.id !== "string" || typeof row.cheapestPrice !== "number") return;
       const detail = await readVenueDetailBase(row.id, row);
       if (!detail || detail.venue.id !== row.id || detail.venue.cheapestPrice !== row.cheapestPrice) return;
       const priced = openingPriceEvidence(row.cheapestPrice, detail.venue.prices, payload.d, detail.priceDatasetDigest ?? "");
       if (priced && ((row.priceSource && row.priceSource !== priced.source) || (row.priceObservedAt && row.priceObservedAt !== priced.date))) return;
-      if (priced) evidence.set(row.id, priced);
+      if (priced) evidence.set(row.id, { ...priced, detail: detail.venue });
     }));
     return openingPricedVenues(rows.filter((row) => evidence.has(row.id))).flatMap((pin) => {
       const priced = evidence.get(pin.id);
