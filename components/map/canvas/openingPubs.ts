@@ -58,7 +58,7 @@ async function cheapestPub(map: LiveMap, properties: GeoJSON.GeoJsonProperties) 
 }
 
 // Replacing a MapLibre style clears the canvas and its hit targets together.
-// Keep the last painted frame and its prices until the scene takes over.
+// The old frame can cover the new scene only while the camera stays still.
 function holdPrices(map: LiveMap, clusters: Map<number, GeoJSON.GeoJsonProperties>): boolean {
   const canvas = map.getCanvas();
   const still = document.createElement("canvas");
@@ -73,6 +73,7 @@ function holdPrices(map: LiveMap, clusters: Map<number, GeoJSON.GeoJsonPropertie
   layer.style.cssText = "position:absolute;inset:0;pointer-events:none";
   still.style.cssText = "width:100%;height:100%";
   layer.append(still);
+  const targets: { button: HTMLButtonElement; location: [number, number]; price: string }[] = [];
   for (const feature of map.queryRenderedFeatures({ layers: PRICE_LAYERS })) {
     if (feature.geometry.type !== "Point") continue;
     const props = feature.properties;
@@ -85,14 +86,40 @@ function holdPrices(map: LiveMap, clusters: Map<number, GeoJSON.GeoJsonPropertie
     button.type = "button";
     button.setAttribute("aria-label", `${pub.name} ${pub.priceLabel}`);
     button.style.cssText = `position:absolute;left:${x}px;top:${y}px;transform:translate(-50%,-50%);width:44px;height:44px;background:transparent;border:0;pointer-events:auto`;
-    button.onclick = () => showPrice(pub);
+    button.onclick = (event) => {
+      event.stopPropagation();
+      showPrice(pub);
+    };
     layer.append(button);
+    targets.push({ button, location, price: pub.priceLabel });
   }
-  map.getContainer().append(layer);
+  // Drags starting on a price must reach the same MapLibre handlers as the ground.
+  map.getCanvasContainer().append(layer);
+  let following = map.isMoving();
+  const follow = (event: { originalEvent?: unknown }) => {
+    if (!following && !event.originalEvent) return;
+    if (still.parentNode) {
+      following = true;
+      still.remove();
+      for (const { button, price } of targets) {
+        const figure = document.createElement("span");
+        figure.className = "mapEarlyFigure";
+        figure.textContent = price;
+        button.append(figure);
+      }
+    }
+    for (const { button, location } of targets) {
+      const { x, y } = map.project(location);
+      button.style.left = `${x}px`;
+      button.style.top = `${y}px`;
+    }
+  };
+  map.on("move", follow);
   const drop = () => {
     window.clearTimeout(timer);
     observer.disconnect();
     window.removeEventListener(MAP_PIN_REVEAL_EVENT, onReveal);
+    map.off("move", follow);
     map.off("remove", drop);
     layer.remove();
   };
