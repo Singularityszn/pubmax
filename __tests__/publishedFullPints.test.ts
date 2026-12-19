@@ -47,6 +47,8 @@ it("never promotes an inferred measure, conflicting label, conditional offer or 
     { drinkLabel: "Lager 5-7pm" }, { drinkLabel: "Lager 16:00–18:00" }, { drinkLabel: "Pint with burger" },
     { drinkLabel: "Monday special lager" }, { drinkLabel: "Carling (members only)" },
     { drinkLabel: "Bud Light happy hour" }, { drinkLabel: "Members only lager" },
+    { drinkLabel: "Lager 2-for-1" }, { drinkLabel: "Lager (with any main course)" },
+    { drinkLabel: "Lager (Mon-Fri)" }, { drinkLabel: "Lager (with voucher)" },
     { standing: "estimate" as const }, { drinkLabel: "" }, { drinkLabel: "Beer 2 for £3" },
     { sourceUrl: null }, { sourceUrl: "not a URL" }, { publisher: null },
     { priceGbp: 0 }, { priceGbp: -1 }, { priceGbp: 1.999 }, { priceGbp: 12.01 },
