@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { isHarvestableChainMenuUrl } from "@/lib/harvest/sourcePolicy";
+import { isHarvestableChainMenuUrl, isHarvestableOperatorUrl } from "@/lib/harvest/sourcePolicy";
 import { coverageFetcher, linkedStonegatePdf } from "../scripts/harvest/uk-prices/londonCoverageFetch";
 
 const branch = "https://www.slugandlettuce.co.uk/bars/bristol-harbourside";
@@ -25,11 +25,16 @@ describe("links from a verified Stonegate branch", () => {
 
   it("accepts a linked menu on the publisher's asset host only with an official branch page", () => {
     expect(isHarvestableChainMenuUrl(pdf, "stonegate-menu-prices")).toBe(false);
-    expect(linkedStonegatePdf(pdf, host, referral)).toBe(true);
-    expect(linkedStonegatePdf(pdf, host, { ...referral, body: "No menu here" })).toBe(false);
-    expect(linkedStonegatePdf(pdf, host, { ...referral, finalUrl: "https://example.com/bar" })).toBe(false);
-    expect(linkedStonegatePdf(pdf, "craftunionpubs.com", referral)).toBe(false);
-    expect(linkedStonegatePdf(pdf.replace("18667", "18666"), host, referral)).toBe(false);
+    expect(isHarvestableOperatorUrl(pdf)).toBe(false);
+    expect(isHarvestableOperatorUrl(pdf.replace("24-social.com", "www.24-social.com"))).toBe(false);
+    expect(linkedStonegatePdf(pdf, target, referral)).toBe(true);
+    for (const path of ["/", "/sitemap.xml", "/order-now", "/orders", "/sign-up", "/terms-conditions", "/home"]) {
+      expect(linkedStonegatePdf(pdf, target, { ...referral, finalUrl: new URL(path, branch).href })).toBe(false);
+    }
+    expect(linkedStonegatePdf(pdf, target, { ...referral, body: "No menu here" })).toBe(false);
+    expect(linkedStonegatePdf(pdf, target, { ...referral, finalUrl: "https://example.com/bar" })).toBe(false);
+    expect(linkedStonegatePdf(pdf, { ...target, host: "craftunionpubs.com" }, referral)).toBe(false);
+    expect(linkedStonegatePdf(pdf.replace("18667", "18666"), target, referral)).toBe(false);
   });
 
   it.each([
@@ -39,7 +44,7 @@ describe("links from a verified Stonegate branch", () => {
     pdf.replace(".pdf", ".html"),
     pdf + "?checkout=1",
   ])("keeps other assets out of the menu reader", url => {
-    expect(linkedStonegatePdf(url, host, { ...referral, body: '<a href="' + url + '">Link</a>' })).toBe(false);
+    expect(linkedStonegatePdf(url, target, { ...referral, body: '<a href="' + url + '">Link</a>' })).toBe(false);
   });
 });
 
@@ -83,8 +88,24 @@ it("does not request an unlinked menu or a linked one a host declines", async ()
   vi.stubGlobal("fetch", fetch);
   const read = coverageFetcher("stonegate-menu-prices");
   await expect(read(pdf, target, { ...referral, body: "" })).rejects.toThrow(/did not link/);
+  const otherBranch = { ...referral, finalUrl: "https://www.slugandlettuce.co.uk/bars/glasgow/menus" };
+  await expect(read(pdf, target, otherBranch)).rejects.toThrow(/did not link/);
   expect(fetch).not.toHaveBeenCalled();
   await expect(read(pdf, target, referral)).rejects.toThrow();
   expect(fetch).toHaveBeenCalledTimes(1);
   expect(fetch).toHaveBeenCalledWith("https://24-social.com/robots.txt", expect.anything());
+});
+
+it("refuses a redirect even to another PDF on the same branch page", async () => {
+  const other = pdf.replace("18667", "18666");
+  const calls: string[] = [];
+  vi.stubGlobal("fetch", async (input: RequestInfo | URL) => {
+    const url = input instanceof Request ? input.url : String(input);
+    calls.push(url);
+    if (url.endsWith("/robots.txt")) return new Response("User-agent: *\nAllow: /");
+    return new Response(null, { status: 302, headers: { Location: other } });
+  });
+  const read = coverageFetcher("stonegate-menu-prices");
+  await expect(read(pdf, target, { ...referral, body: referral.body + '<a href="' + other + '">Other</a>' })).rejects.toThrow();
+  expect(calls).toEqual(["https://24-social.com/robots.txt", pdf]);
 });
