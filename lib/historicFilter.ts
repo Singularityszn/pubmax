@@ -104,8 +104,12 @@ export type FactCredit =
 
 export const OUR_NOTE = "Our note";
 
+export function isOurNote(fact: Pick<HeritageFact, "source" | "paraphrase">): boolean {
+  return fact.source === "seed" || fact.paraphrase === true;
+}
+
 export function factCredit(fact: Pick<HeritageFact, "source" | "sourceRef" | "paraphrase">): FactCredit {
-  const ours = fact.source === "seed" || fact.paraphrase === true;
+  const ours = isOurNote(fact);
   const author = ours ? OUR_NOTE : heritageSourceLabel(fact.source);
   const href = fact.sourceRef || null;
   if (href && !ours && citationLabel(href) === author) {
@@ -238,10 +242,13 @@ function citationLabel(href: string): string {
   } catch {
     return "Source";
   }
-  if (host.includes("wikipedia.org")) return "Wikipedia";
-  if (host.includes("wikidata.org")) return "Wikidata";
-  if (host.includes("camra.org.uk")) return "CAMRA";
-  if (host.includes("whatpub.com")) return "WhatPub";
+  const matches = (domain: string) => host === domain || host.endsWith(`.${domain}`);
+  if (matches("wikipedia.org")) return "Wikipedia";
+  if (matches("wikidata.org")) return "Wikidata";
+  if (matches("historicengland.org.uk")) return "Historic England";
+  if (matches("openstreetmap.org")) return "OpenStreetMap";
+  if (matches("camra.org.uk")) return "CAMRA";
+  if (matches("whatpub.com")) return "WhatPub";
   return host;
 }
 

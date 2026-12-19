@@ -54,7 +54,7 @@ function post(body: unknown): Promise<Response> {
 const SOURCED_SOURCES = new Set(["osm", "wikidata", "wikipedia", "seed"]);
 
 describe("retrieveHeritage — trust boundary", () => {
-  it("reads a repeated fact once while keeping both source citations", async () => {
+  it("reads a repeated fact once and keeps separate credits for a quote and our note on the same page", async () => {
     const cacheFact = "The Black Friar was built about 1875.";
     const [record] = await historic.loadHistoricPubs();
     if (!record) throw new Error("The heritage fixture is missing.");
@@ -63,6 +63,7 @@ describe("retrieveHeritage — trust boundary", () => {
       venueId: "venue-eltcmh",
       facts: [
         { source: "wikipedia", fact: cacheFact, sourceRef: "https://example.org/history" },
+        { source: "wikipedia", fact: "Our note on the same page.", sourceRef: "https://example.org/history", paraphrase: true },
         { source: "seed", fact: ` ${cacheFact} `, sourceRef: "https://example.org/archive" },
       ],
     }] });
@@ -71,6 +72,7 @@ describe("retrieveHeritage — trust boundary", () => {
       expect(result.answer.match(/built about 1875/g)).toHaveLength(1);
       expect(result.citations).toEqual([
         { source: "wikipedia", ref: "https://example.org/history" },
+        { source: "wikipedia", ref: "https://example.org/history", paraphrase: true },
         { source: "seed", ref: "https://example.org/archive" },
       ]);
     } finally {
