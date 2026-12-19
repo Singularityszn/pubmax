@@ -1,4 +1,3 @@
-import { runtimeBundlePricesForCategory } from "@/lib/runtimeBundlePrices";
 import { listedZeroDrink } from "@/lib/listedZeroDrink";
 import { formatObservedDate } from "@/lib/dataFreshnessFormat";
 import { effectiveBeerServing } from "@/lib/beerPintServing";
@@ -31,17 +30,12 @@ import { planPubReturnPath } from "@/lib/planAccountGate";
 import { pubDrinkAnchor } from "@/lib/pubDrinkAnchor.server";
 import { cityIdFromVenueId, isNationalBaseVenueId } from "@/lib/cityVenueIds";
 import { canonicalOsmId } from "@/lib/harvestFold";
-import { ledgerPublishedPrice } from "@/lib/ledgerPublishedPrice";
+import { readPublishedPubPrice } from "@/lib/publishedPubPrice.server";
 
 import { isLondonVenueId, LONDON_VENUE_ID_PREFIX } from "@/lib/londonVenueShards";
 import { formatSelectionHint } from "@/lib/mapSelectionHistory";
-import { mergePriceUpdates, parsePriceUpdates } from "@/lib/priceUpdates";
-import { venueUpdateKey } from "@/lib/pubMap";
-import { authoritativeBundleRows, BUNDLE_DEFAULT_CATEGORY } from "@/lib/ukPriceBundle";
+import { authoritativeBundleRows } from "@/lib/ukPriceBundle";
 import { ukPriceBundleRowsFor } from "@/lib/ukPriceBundle.server";
-import { withZoneEstimate } from "@/lib/zonePriceEstimate";
-import { loadVenueZone, loadZonePintIndex } from "@/lib/zonePintIndex.server";
-import rawPriceUpdates from "@/public/data/price_updates/latest.json";
 import { getListedBuilding } from "@/lib/heritageListings";
 import { priceBandLabel, type PriceBand } from "@/lib/priceBand";
 import { pintDisplayName, pubPintRows } from "@/lib/pubPintRows";
@@ -129,22 +123,11 @@ function shortlistAreaForVenue(venue: Venue) {
 
 // Metadata and the visible drink list must use the same read within a request.
 const resolvePublishedPrice = cache(async (venue: Venue) => {
-  const priceVenue = mergePriceUpdates(
-    [venue],
-    cityIdFromVenueId(venue.id) || isNationalBaseVenueId(venue.id) ? [] : parsePriceUpdates(rawPriceUpdates),
-    venueUpdateKey,
-  )[0]!;
-  const bundleRead = await ukPriceBundleRowsFor(venue.id);
-  let bundle = bundleRead.status === "unavailable" ? null : runtimeBundlePricesForCategory(bundleRead.rows, BUNDLE_DEFAULT_CATEGORY);
-  if (bundle && isPubVenueKind(venue.kind)) {
-    const [zone, zoneIndex] = await Promise.all([loadVenueZone(venue.id), loadZonePintIndex()]);
-    bundle = withZoneEstimate(bundle, zone, zoneIndex);
-  }
-  const publishedPrice = ledgerPublishedPrice(priceVenue, bundle ?? {});
+  const record = await readPublishedPubPrice(venue);
   const pints = pubPintRows(venue.prices);
   const shownPints = pints.slice(0, SHOWN_PINTS);
-  const zero = bundleRead.status === "ready" ? listedZeroDrink(bundleRead.rows) : null;
-  return { priceVenue, bundle, publishedPrice, zero, prices: bundleRead, shownPints, more: pints.length - shownPints.length };
+  const zero = record.prices.status === "ready" ? listedZeroDrink(record.prices.rows) : null;
+  return { ...record, zero, shownPints, more: pints.length - shownPints.length };
 });
 
 const lookupPubPage = cache(async (id: string): Promise<VenueDetailLookupResult | { status: "base"; pub: UkBasePub }> => {
