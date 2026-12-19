@@ -75,9 +75,14 @@ export function offerInstant(date: string, time: string, extraDay = 0): number {
   return londonWallTimeToUtcMs(year!, month!, day! + extraDay, hour!) + minute! * 60_000;
 }
 
+/** Discard a deal after 30 days without a new operator check. */
+export function offerReviewEndsAt(checkedAt: number): number {
+  return checkedAt + 30 * LONDON_DAY_MS;
+}
+
 function validUntil(pub: PubOffer, date: string, now: number): number {
   const checked = Date.parse(pub.checkedAt);
-  const expires = checked + 30 * LONDON_DAY_MS;
+  const expires = offerReviewEndsAt(checked);
   if (!Number.isFinite(checked) || now < checked || now >= expires || (pub.endDate && date > pub.endDate)) return 0;
   return expires;
 }
