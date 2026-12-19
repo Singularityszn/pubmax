@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { openNearbyListFromMobileMap } from "./helpers/mobileMapShell";
+import { mobileMapShellControl, openNearbyListFromMobileMap } from "./helpers/mobileMapShell";
 import { capturePage } from "./helpers/paintedFrame";
 
 // The city picker at /places: pick a city, set it, and prove the surfaces that
@@ -144,7 +144,8 @@ test.describe("places tab @390", () => {
     // The root map is not rewritten to the chosen city: a bookmark keeps meaning
     // what it meant when somebody saved it.
     await expect(page).not.toHaveURL(/\/map\/manchester/);
-    await expect(page.getByRole("button", { name: /^Map area: London\./ }).first()).toBeVisible({ timeout: 45_000 });
+    const area = await mobileMapShellControl(page, "area", 45_000);
+    await expect(area).toHaveAttribute("aria-label", /^Map area: London\./);
   });
 });
 
