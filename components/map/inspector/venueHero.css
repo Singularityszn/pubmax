@@ -418,10 +418,14 @@
     opacity: 0;
     visibility: hidden;
     pointer-events: none;
-    white-space: nowrap;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow-wrap: anywhere;
     overflow: hidden;
-    text-overflow: ellipsis;
-    font-size: var(--text-base);
+    /* This repeat of the full title gets two lines inside the 66px bar. */
+    font-size: min(var(--text-base), 24px);
   }
 
   .mobileSharedSheet.right:not(.sheet-peek):has(.venueHero, .venueSheetSkeleton) > .mobileSharedSheetHeader:has(.surfaceNavBack + .surfaceNavHome) h2 {

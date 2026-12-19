@@ -195,7 +195,7 @@
     display: none;
   }
 
-  .planCreateOverlay .planCreateSheet__right:has(.planCreateSheet__cost) .planStops:has(.planStop:only-child) .planOwnCrawl__summary {
+  .planCreateOverlay .planCreateSheet__columns:has(.planCreateSheet__cost) .planStops:has(.planStop:only-child) .planOwnCrawl__summary {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -213,8 +213,23 @@
   .planCreateOverlay .planArea__card small { opacity: 1; }
   .planCreateOverlay .planArea__card strong { overflow-wrap: anywhere; }
 
+  .planCreateSheet__save .planCreateSheet__cost {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--space-1) var(--space-2);
+    padding: 0;
+    background: transparent;
+  }
+
+  .planCreateSheet__save .planCreateSheet__cost p:first-child {
+    font-size: var(--text-base);
+    font-variant-numeric: tabular-nums;
+  }
+
   .planCreateOverlay:has(.planStop) {
-    scroll-padding-block-end: calc(5rem + env(safe-area-inset-bottom, 0px));
+    scroll-padding-block-end: calc(8rem + env(safe-area-inset-bottom, 0px));
   }
 
   :where(html:not([data-text-scale="large"])) .planCreateOverlay:has(.planStop):not(:has(input:focus, textarea:focus, :focus-visible:not([tabindex="-1"]))) .planCreateSheet__save {
