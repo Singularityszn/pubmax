@@ -1,5 +1,8 @@
 import "server-only";
 
+import unipints from "@/data/uk_prices/unipints.json";
+import whoozgot from "@/data/uk_prices/whoozgot.json";
+import { directoryMenuIndex } from "@/lib/harvest/directoryListings";
 import cheapestPint from "@/data/uk_prices/cheapestpint.json";
 import cheapestPintGaps from "@/data/uk_prices/cheapestpint_gaps.json";
 import guinndex from "@/data/uk_prices/guinndex_gaps.json";
@@ -28,6 +31,7 @@ import reviewedKeys from "@/public/data/uk_base/curated-reviewed-keys.json";
 
 // The bundle replaces the original OSM id with its curated owner. Keep the
 // reviewed joins here so opening one menu never loads the UK map shards.
+const directories = directoryMenuIndex([unipints, whoozgot]);
 const watchPacks = [revisits, london, east, northMidlands, scotland, southEast, southWest, wales];
 const watchRefs = new Map(Object.entries(owners["pubwatch-uk"]));
 const exchangePages = new Map(Object.entries(owners["pubexchange-uk"]));
@@ -102,6 +106,7 @@ function reviewedCheapestPint(venueId: string, row: UkPriceBundleRow): boolean {
 
 function reviewedListing(venueId: string, row: UkPriceBundleRow, watch: Awaited<ReturnType<typeof watchPacksFor>>): boolean {
   if (row.venueId !== venueId || row.lane !== "listing-site" || row.standing !== "listed") return false;
+  if (directories.matches(row)) return true;
   if (row.publisher === GUINNDEX_PUBLISHER) return reviewedGuinnessPint(row);
   if (cheapestPintPages.has(venueId) && row.publisher === cheapestPint.source) return reviewedCheapestPint(venueId, row);
   const ref = watchRefs.get(venueId);
@@ -135,7 +140,7 @@ export async function curatedVenuePriceUpdatesFor(venue: VenueMenuVenue) {
   const updates = await venuePriceUpdatesFor(keys);
   if (!updates || !keys[0]) return updates;
   const rowKeys: readonly string[] = (reviewedKeys as Record<string, string[]>)[venue.id] ?? [];
-  const reviewed = watchRefs.has(venue.id) || exchangePages.has(venue.id) || reviewedGuinness.has(venue.id) ||
+  const reviewed = directories.has(venue.id) || watchRefs.has(venue.id) || exchangePages.has(venue.id) || reviewedGuinness.has(venue.id) ||
     cheapestPintPages.has(venue.id);
   if (!rowKeys.length && !reviewed) return updates;
   const bundle = await ukPriceBundleRowsByVenue();

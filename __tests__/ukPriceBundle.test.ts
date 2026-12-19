@@ -571,7 +571,13 @@ describe("which price a reader is handed for one pub and one drink", () => {
     const beer = (venueId: string) => published.filter((row) => row.venueId === venueId && row.category === "beer" && row.standing === "listed");
     // The Bull's Head printed a £12 Negroni, and The Bell Inn a £2.20 Baby Guinness shot.
     expect(beer("venue-ege2qq")).toEqual([]);
-    expect(beer("venue-uk-w343053676")).toEqual([]);
+    // The same pub now has separately listed, explicitly measured beers.
+    const bell = beer("venue-uk-w343053676");
+    expect(bell.some((row) => row.priceGbp === 2.2 || /baby guinness/i.test(row.drinkLabel ?? ""))).toBe(false);
+    expect(bell).toContainEqual(expect.objectContaining({
+      publisher: "WhoozGot", sourceUrl: "https://whoozgot.com/venue/the-bell-inn",
+      drinkLabel: "Budweiser", servingSize: "Pint", priceGbp: 3,
+    }));
   });
 
   it("takes the cheapest DIFFERENT drink of one reading, and the dearer line of one drink", () => {
