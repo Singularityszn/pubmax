@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useRef, useState } from "react";
+import { PubVisitContext } from "@/components/savedpubs/PubVisitContext";
 
 import { useAuth } from "@/components/auth/authContext";
 import { useViewerHandle } from "@/components/auth/useViewerHandle";
@@ -16,6 +17,7 @@ import { afterPress, listsHolding } from "@/components/savedpubs/venueListMember
 import {
   eligibleBuiltInListTypes,
   isListTypeEligibleForVenue,
+  WANT_TO_VISIT_LIST,
 } from "@/lib/savedListPolicy";
 import type { VenueKind } from "@/lib/venues";
 import { isPubVenueKind } from "@/lib/venueKindFilters";
@@ -63,6 +65,7 @@ export default function SaveToListControl({
 }): React.JSX.Element {
   const { user, identityResolved, retryIdentity } = useAuth();
   const requireAccount = usePlanActionAccount();
+  const visit = useContext(PubVisitContext);
   const handle = useViewerHandle() ?? "";
   const [openState, setOpenState] = useState(false);
   const open = openProp ?? openState;
@@ -301,18 +304,21 @@ export default function SaveToListControl({
   return (
     <section className="saveToList" aria-label="Save this venue to a list">
       <div className="saveToListChips">
-        {allLists.map((name) => (
-          <button
-            key={name}
-            type="button"
-            className="saveToListChip"
-            aria-pressed={savedIn.includes(name)}
-            onClick={() => void save(name)}
-            disabled={busy || !ready}
-          >
-            {name}
-          </button>
-        ))}
+        {allLists.map((name) => {
+          const bookmark = name === WANT_TO_VISIT_LIST ? visit : null;
+          return (
+            <button
+              key={name}
+              type="button"
+              className="saveToListChip"
+              aria-pressed={bookmark?.saved ?? savedIn.includes(name)}
+              onClick={bookmark?.press ?? (() => void save(name))}
+              disabled={busy || (bookmark ? bookmark.busy : !ready)}
+            >
+              {name}
+            </button>
+          );
+        })}
       </div>
 
       {user && handle && allLists.includes(BEEN_HERE_LIST) ? (
@@ -349,6 +355,8 @@ export default function SaveToListControl({
         <IdentityPendingLine onRetry={user ? retryIdentity : null} />
       ) : readFailed ? (
         <ReadUnavailable subject="your lists" onRetry={retryRead} />
+      ) : visit?.message ? (
+        <p className="saveToListToast" role="status">{visit.message}</p>
       ) : toast ? (
         <p className="saveToListToast" role="status">
           {toast}

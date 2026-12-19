@@ -1,0 +1,85 @@
+import type { Route } from "next";
+import { markDoorTaken, type DoorMarkerStorage } from "@/lib/doorMarker";
+
+export const PUB_VISIT_DOOR_PREFIX = "pubmax:visit-door:v1:";
+const TTL = 30 * 60_000;
+const RETURN = /^\/pubs\/venue-[\w-]{1,58}\?wantToVisit=[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
+
+export function safePubVisitReturnTo(raw: string | null | undefined): Route | null {
+  return raw && RETURN.test(raw) ? raw as Route : null;
+}
+
+type Visit = { at: number; attempt?: string; owner?: string };
+
+function read(storage: DoorMarkerStorage | null, path: string): Visit | null {
+  if (!storage || !safePubVisitReturnTo(path)) return null;
+  try {
+    const key = PUB_VISIT_DOOR_PREFIX + path;
+    const value = JSON.parse(storage.getItem(key) ?? "null") as Visit | null;
+    const now = Date.now();
+    if (value && Number.isSafeInteger(value.at) && value.at <= now && now - value.at < TTL) return value;
+    storage.removeItem(key);
+  } catch { /* Missing proof cannot authorise a write. */ }
+  return null;
+}
+
+function visitTarget(next: string | null | undefined) {
+  if (!next) return null;
+  const claim = "/u/you?returnTo=";
+  try {
+    return safePubVisitReturnTo(next.startsWith(claim) ? decodeURIComponent(next.slice(claim.length)) : next);
+  } catch { return null; }
+}
+
+/** A guest tap is pending until its own login succeeds. Sign-up may take a handle detour. */
+export function preparePubVisit(storage: DoorMarkerStorage | null, venueId: string, userId?: string): Route | null {
+  const next = safePubVisitReturnTo(`/pubs/${venueId}?wantToVisit=${globalThis.crypto?.randomUUID?.()}`);
+  if (!next) return null;
+  markDoorTaken(storage, PUB_VISIT_DOOR_PREFIX + next, Date.now());
+  if (userId) confirmPubVisit(storage, next, userId);
+  return read(storage, next) ? next : null;
+}
+
+export function bindPubVisitAttempt(storage: DoorMarkerStorage, next: string, attempt: string) {
+  const path = visitTarget(next);
+  if (!path) return;
+  const marker = read(storage, path);
+  if (!marker || marker.owner) return;
+  try {
+    storage.setItem(PUB_VISIT_DOOR_PREFIX + path, JSON.stringify({ at: marker.at, attempt }));
+  } catch { /* The sign-in can still proceed. */ }
+}
+
+// Providers and email return through an owned attempt. Password and phone
+// install the verified session directly on the login page.
+export function confirmPubVisit(
+  storage: DoorMarkerStorage | null, next: string | null | undefined, userId: string | undefined,
+  callback?: { localAttemptOwned: boolean; attempt: { attemptId: string | null; providerError: boolean } },
+) {
+  const path = visitTarget(next);
+  if (!path || !storage || !userId) return;
+  const marker = read(storage, path);
+  if (!marker || marker.owner) return;
+  if (callback && (!callback.localAttemptOwned || callback.attempt.providerError ||
+      !callback.attempt.attemptId || callback.attempt.attemptId !== marker.attempt)) return;
+  try {
+    storage.setItem(PUB_VISIT_DOOR_PREFIX + path, JSON.stringify({ at: marker.at, owner: userId }));
+  } catch { /* A failed handoff must never interrupt sign-in. */ }
+}
+
+export function pendingPubVisit(storage: DoorMarkerStorage | null, path: string, userId: string): boolean {
+  return !!userId && read(storage, path)?.owner === userId;
+}
+
+export function cancelPubVisit(storage: DoorMarkerStorage | null, path: string | null): void {
+  if (!safePubVisitReturnTo(path)) return;
+  try { storage?.removeItem(PUB_VISIT_DOOR_PREFIX + path); } catch { /* Best effort. */ }
+}
+
+export function takePubVisit(storage: DoorMarkerStorage | null, path: string, venueId: string, userId: string): boolean {
+  if (!storage || !path.startsWith(`/pubs/${venueId}?`) || !pendingPubVisit(storage, path, userId)) return false;
+  try {
+    storage.removeItem(PUB_VISIT_DOOR_PREFIX + path);
+    return storage.getItem(PUB_VISIT_DOOR_PREFIX + path) === null;
+  } catch { return false; }
+}

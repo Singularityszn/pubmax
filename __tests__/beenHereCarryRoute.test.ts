@@ -90,6 +90,38 @@ async function listFor(handle: string): Promise<Array<{ venueId: string; listTyp
   return ((await res.json()) as { saved: Array<{ venueId: string; listType: string }> }).saved;
 }
 
+describe("wantToVisit", () => {
+  function save(venueId = lamb) {
+    return POST(new Request(URL_BASE, {
+      method: "POST",
+      body: JSON.stringify({ handle: "mia", action: "wantToVisit", venueId, listType: BEEN_HERE_LIST }),
+    }));
+  }
+
+  it("adds only to Want to Visit, even if the sign-in return retries a lost response", async () => {
+    caller.id = "user-mia";
+    expect(await (await save()).json()).toEqual({ outcome: "saved" });
+    expect(await (await save()).json()).toEqual({ outcome: "already_saved" });
+    expect(await listFor("mia")).toEqual([expect.objectContaining({ venueId: lamb, listType: "Want to Visit" })]);
+  });
+
+  it("rejects a guest and an unknown pub without changing the list", async () => {
+    expect((await save()).ok).toBe(false);
+    caller.id = "user-mia";
+    expect((await save("venue-missing")).ok).toBe(false);
+    expect(await listFor("mia")).toEqual([]);
+  });
+
+  it("keeps a national pub's own name and map position outside the city index", async () => {
+    caller.id = "user-mia";
+    const venueId = "venue-uk-n13069601460";
+    expect((await save(venueId)).ok).toBe(true);
+    expect(await listFor("mia")).toEqual([expect.objectContaining({
+      venueId, venueName: "The Black Lion", venueMapUrl: expect.stringContaining(`sel=${venueId}&at=`),
+    })]);
+  });
+});
+
 describe("carryBeenHere", () => {
   it.each([0, 20])("does not award points or league visits for fabricated coordinates with accuracy %s", async (accuracy) => {
     caller.id = "user-mia";
