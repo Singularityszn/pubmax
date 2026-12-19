@@ -23,7 +23,7 @@ it("waits for the pins, then fetches the chunk", async () => {
     callback();
     return 0;
   });
-  await import("@/components/map/LazyVenueInspector");
+  await import("@/components/PubMaxingShell");
   expect(inspectorLoads.count).toBe(0);
   window.dispatchEvent(new Event("pubmax:pins-visible"));
   await vi.waitFor(() => expect(inspectorLoads.count).toBe(1));
