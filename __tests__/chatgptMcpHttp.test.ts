@@ -65,6 +65,16 @@ async function callPageTool(name: string, args: Record<string, string> = {}) {
   return result.structuredContent;
 }
 
+it("offers a place picker for near me and keeps a named area local", async () => {
+  const { results } = await callPageTool("search", { query: "pubs near me" });
+  expect(results).toMatchObject([{ url: "https://pubmaxxing.com/near" }]);
+  const finder = await callPageTool("fetch", { id: results[0].id });
+  expect(finder).toMatchObject({ ...results[0], text: expect.stringContaining("town or area") });
+  expect(finder.text).not.toMatch(/postcode|coordinates|£/i);
+  const local = await callPageTool("search", { query: "pubs near me in Shoreditch" });
+  expect(local.results[0].url).toMatch(/^https:\/\/pubmaxxing\.com\/pubs\//);
+});
+
 it("returns citable city guides for the cheapest pints without assuming the user's location", async () => {
   const { results } = await callPageTool("search", { query: "the cheapest pints" });
   expect(results.length).toBeGreaterThan(0);
