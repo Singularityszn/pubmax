@@ -35,10 +35,10 @@ export function useOfflineAreas() {
         setSaved(await savedAreaSlugs());
         setMessage(`${name} saved on this device.`);
       } else {
-        setMessage("Could not save this area. Check your connection and try again.");
+        setMessage("Couldn't save. Check your connection.");
       }
     } catch {
-      setMessage("Could not save this area. Check your connection and device storage.");
+      setMessage("Couldn't save. Check your connection and storage.");
     } finally {
       setPending("");
     }
@@ -59,7 +59,7 @@ export function useOfflineAreas() {
 
   const status = saved ? (
     <div className="chooseAreaSaved">
-      <p className="chooseAreaNote" role="status">{message || "Save up to 10 pubs per area on this device."}</p>
+      <p className="chooseAreaNote" role="status">{message || "Save up to 10 pubs per area."}</p>
       {saved.length ? <Button asChild variant="secondary"><a href="/offline.html?areas=1">View saved pubs</a></Button> : null}
     </div>
   ) : null;

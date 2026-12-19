@@ -115,8 +115,8 @@ export default function ChooseAreaSheet({
       {query.trim() && filtered.length === 0 ? (
         <div className="chooseAreaNote" role="status">
           <p>{isMapPostcodeQuery(query)
-            ? "Postcode lookup is not available here. Search for a nearby named area, or choose an area below."
-            : "No matching area in this list. Try a nearby area or choose from all areas."}</p>
+            ? "Postcode search unavailable. Try an area name."
+            : "No match. Try a nearby area."}</p>
           <button type="button" className="chooseAreaRow" onClick={() => setQuery("")}>Show all areas</button>
         </div>
       ) : null}

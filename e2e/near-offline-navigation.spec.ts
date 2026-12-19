@@ -77,10 +77,8 @@ for (const path of ["/near", "/near?patch=soho&drink=guinness&locate=1"]) {
       expect(response?.fromServiceWorker()).toBe(true);
       expect(new URL(page.url()).pathname).toBe("/near");
       expect(new URL(page.url()).search).toBe(new URL(path, "https://example.test").search);
-      await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-        "You're offline. The map remembers what it can.",
-      );
-      await expect(page.getByText("live prices and last-train times need a connection", { exact: false })).toBeVisible();
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText("You're offline.");
+      await expect(page.getByText("Reconnect for live prices and last-train times.")).toBeVisible();
       await page.screenshot({ path: info.outputPath("near-offline.png"), fullPage: true });
       await info.attach("offline-nearby", { path: info.outputPath("near-offline.png"), contentType: "image/png" });
       await page.getByRole("link", { name: "Back to the map" }).click();

@@ -59,7 +59,7 @@
       section.append(element("h2", area.area + " · " + area.city));
       if (attempt !== generation) return;
       if (revision && revision !== area.revision) {
-        section.append(element("p", "The pub list has changed. Save this area again on the map."));
+        section.append(element("p", "The list changed. Save this area again."));
         const held = await cache.match(key);
         if (held && (await held.json()).savedAt === area.savedAt) await cache.delete(key);
       } else {
@@ -86,8 +86,8 @@
     back.href = navigator.onLine ? "/map" : "/map?from=offline";
     main.className = "saved";
     main.replaceChildren(element("p", "PUBMAXX", "mark"), heading, element("p", sections.length
-      ? "These are saved prices. Walking directions open in Maps and may need a signal."
-      : "No saved areas. Choose an area on the map to save its pubs."), back, ...sections);
+      ? "Saved prices. Directions in Maps may need a signal."
+      : "No saved areas. Save one on the map."), back, ...sections);
   }
 
   const refresh = () => { void show().catch(() => {}); };
