@@ -4,7 +4,7 @@ import { searchComparisonPubs } from "@/lib/comparisonPubs.server";
 import { menuBorough } from "./londonMenuPubs.server";
 import { enabledCityContainingPoint } from "@/lib/cities";
 import { normaliseUkPlaceQuery } from "@/lib/ukPlaceSearch";
-import { locate, nearby, nearbyFrom, resolvePubs } from "./places.server";
+import { locate, londonMenus, nearby, nearbyFrom, resolvePubs } from "./places.server";
 import { byName, drinkSearchTerms, identity, listedMenu, namedMenuPrices, searchOffers } from "./drinks.server";
 import { isNationalBaseVenueId } from "@/lib/cityVenueIds";
 import { lookupVenueDetail } from "@/lib/venueDetailIndex";
@@ -29,17 +29,29 @@ function httpsUrl(value: unknown): string | null {
 
 type PubView = "pints" | "menu" | { drink: string; maxPriceGbp?: number };
 
-// A district can extend beyond its station catchment. Require both the city
-// and the locality in the pub record before accepting a more distant branch.
-export async function publishedBranches(name: string, place: string, origin: Awaited<ReturnType<typeof locate>>, limit: number) {
-  const branches = byName(name, await searchComparisonPubs(name.replace(/^the /i, ""), limit));
-  if (!branches.length) return null;
+export async function namedBranches(name: string, place: string, origin: Awaited<ReturnType<typeof locate>>,
+  found: Awaited<ReturnType<typeof searchComparisonPubs>> = []) {
+  const candidates = (origin.borough || origin.city?.id === "london"
+    ? await londonMenus(origin, true) : await nearbyFrom(origin)).map(p => p.pub);
+  if (origin.city?.id === "london") {
+    candidates.unshift(...(await nearbyFrom(origin)).map(p => p.pub));
+  }
+  const local = byName(name, candidates);
+  if (local.length) return [...new Map(local.map(pub => [pub.id, pub])).values()];
+
+  // Keep hits from the full address query. A national name search can truncate
+  // common names before it reaches the right branch.
+  const namesakes = await searchComparisonPubs(name.replace(/^the /i, ""), 10);
+  const ids = new Set(byName(name, [...found, ...namesakes]).map(pub => pub.id));
+  if (!ids.size) return null;
   const city = enabledCityContainingPoint(origin.lat, origin.lng);
-  if (!city || origin.borough) return [];
+  if (!city) return [];
   const district = normaliseUkPlaceQuery(place.replace(/,\s*(?:UK|United Kingdom)$/i, "").replace(/,\s*(?:Greater )?London$/i, ""));
-  return (await resolvePubs(branches.map(pub => pub.id))).filter(pub => {
+  return (await resolvePubs([...ids])).filter(pub => {
+    if (origin.borough) return menuBorough(pub.latitude, pub.longitude) === origin.borough;
     if (enabledCityContainingPoint(pub.latitude, pub.longitude)?.id !== city.id) return false;
     if (origin.city) return true;
+    // A district can extend beyond its station catchment.
     const localities = [pub.locality ?? "", ...pub.address.split(",").slice(1, -1)];
     return localities.some(value => {
       const area = normaliseUkPlaceQuery(value);
@@ -65,13 +77,9 @@ export async function searchMcpPubs(query: string, limit: number) {
     if (!(error instanceof NightArchitectError)) throw error;
     return { found };
   }
-  const candidates = await nearbyFrom(origin);
-  let matches = byName(name, candidates.map(candidate => candidate.pub)).slice(0, limit);
-  if (!matches.length) {
-    const branches = await publishedBranches(name, branch[2]!, origin, limit);
-    if (!branches && !byName(name, found).length) return { found };
-    matches = branches ?? [];
-  }
+  const branches = await namedBranches(name, branch[2]!, origin, found);
+  if (!branches) return { found };
+  const matches = branches.slice(0, limit);
   const drink = item?.[1]?.replace(/^(?:what|how much) does (.+) cost$/i, "$1")
     .replace(/^(?:the )?price of /i, "")
     .replace(/^(?:a|an|the) /i, "").replace(/^(?:menu|prices?)$/i, "");
@@ -139,7 +147,7 @@ export async function publicPubDetails(id: string, includeHistory: boolean, requ
   const menuPrices = filtered ? namedMenuPrices(menu, request) : menu;
   return {
     id: pub.id, name: pub.name.slice(0, 160),
-    area: view === "menu" && isNationalBaseVenueId(id)
+    area: isNationalBaseVenueId(id)
       ? menuBorough(pub.latitude, pub.longitude) ?? pub.primaryBorough : pub.primaryBorough,
     latitude: pub.latitude, longitude: pub.longitude,
     href: `https://pubmaxxing.com/pubs/${encodeURIComponent(pub.id)}`,

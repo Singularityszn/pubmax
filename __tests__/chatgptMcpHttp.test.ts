@@ -94,6 +94,10 @@ it("finds the same named pub by area and keeps a named drink tied to the cited m
   expect(camden.results).toMatchObject([{ id: "venue-17u2i1w" }]);
   const cards = await read("pubmaxx_search_venues", { query: "The Ice Wharf, Camden" });
   expect(cards.venues).toMatchObject([{ id: camden.results[0].id }]);
+  const national = { query: "The Roundhouse, Wandsworth" };
+  expect((await read("search", national)).results).toMatchObject([{ id: "venue-uk-w99420375" }]);
+  expect((await read("pubmaxx_search_venues", national)).venues).toMatchObject([{ id: "venue-uk-w99420375", area: "Wandsworth" }]);
+  expect((await read("search", { query: "The Roundhouse, Haringey" })).results).toEqual([]);
   const wimbledon = await read("search", { query: "The Hand in Hand, Wimbledon, London" });
   expect(wimbledon.results).toMatchObject([{ id: "venue-1pfypco" }]);
   for (const tool of ["pub_details", "pub_prices"]) {
