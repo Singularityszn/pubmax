@@ -8,6 +8,8 @@ import { cityMapShareUrl } from "@/lib/cityMapHref";
 import { cityIdFromVenueId } from "@/lib/cityVenueIds";
 import { CITIES } from "@/lib/cities";
 import { haversineKm } from "@/lib/haversine";
+import { trackOffer } from "@/lib/offerAnalytics";
+import { useOfferList } from "@/components/offers/useOfferList";
 import { publishedOffers } from "@/lib/publishedOffers";
 import { dayDealKey, dayDealsForVisit, offerDays, offerDayName, offerSlotKey, slotsForVisit, type PubOffer } from "@/lib/operatorOffers";
 import { TONIGHT_NEAR_KM } from "@/lib/tonightDestination";
@@ -24,9 +26,9 @@ function near(pub: PubOffer, destination: TonightDestination | null) {
   return haversineKm(destination.center, [pub.lng, pub.lat]) <= TONIGHT_NEAR_KM;
 }
 
-function OfferMapLink({ pub, offer }: { pub: PubOffer; offer: number | string }) {
+function OfferMapLink({ pub, offer, type }: { type: "timed" | "weekly"; pub: PubOffer; offer: number | string }) {
   const query = { sel: pub.venueId, at: pub.lat + "," + pub.lng, offer };
-  return <Link<string> href={{ pathname: cityMapShareUrl(cityIdFromVenueId(pub.venueId)), query }} prefetch={false} className="pubOfferPub">
+  return <Link<string> onClick={() => trackOffer(type, "map")} href={{ pathname: cityMapShareUrl(cityIdFromVenueId(pub.venueId)), query }} prefetch={false} className="pubOfferPub">
     <MapPin size={16} aria-hidden="true" />{pub.name} · {pub.area}
   </Link>;
 }
@@ -59,6 +61,9 @@ export default function OfferFinder({ now: base, destination }: { now: number; d
   const windows = pubs.flatMap((pub) => slotsForVisit(pub, date, time, now))
     .sort((a, b) => a.startsAt - b.startsAt || a.endsAt - b.endsAt || a.pub.name.localeCompare(b.pub.name));
 
+  const timedList = useOfferList("timed", windows.length > 0);
+  const weeklyList = useOfferList("weekly", weekly.length > 0);
+
   return <section className="pubOffers" aria-labelledby="pub-offers-title">
     <h3 id="pub-offers-title">Happy hours and deals</h3>
     <div className="pubOfferFilters">
@@ -81,12 +86,12 @@ export default function OfferFinder({ now: base, destination }: { now: number; d
     <p className="pubOfferNote">Check holiday hours before you go.</p>
     {invalid ? <p role="status">This selection is no longer available. Choose a new {invalidArea ? "area" : invalidDay ? "day" : "time"}.</p>
       : area === "all" && !windows.length && !weekly.length ? <p role="status">No listed happy hours match. Try another day, time or area.</p> : null}
-    <ul className="pubOfferGrid">
+    <ul ref={timedList} className="pubOfferGrid">
       {windows.map((slot) => {
         const pub = slot.pub;
         return <li className="pubOfferBlock" key={pub.venueId + offerSlotKey(slot)}>
-          <OfferMapLink pub={pub} offer={offerSlotKey(slot)} />
-          <OfferWindow slot={slot} now={now} />
+          <OfferMapLink type="timed" pub={pub} offer={offerSlotKey(slot)} />
+          <OfferWindow inFinder slot={slot} now={now} />
         </li>;
       })}
     </ul>
@@ -94,10 +99,10 @@ export default function OfferFinder({ now: base, destination }: { now: number; d
       listed={windows.length + weekly.length > 0} />}
     {weekly.length ? <>
       <h4>Offers without confirmed hours</h4>
-      <ul className="pubOfferGrid">
+      <ul ref={weeklyList} className="pubOfferGrid">
         {weekly.map((deal) => <li className="pubOfferBlock" key={deal.pub.venueId + deal.title}>
-          <OfferMapLink pub={deal.pub} offer={dayDealKey(deal)} />
-          <DayDeal deal={deal} now={now} />
+          <OfferMapLink type="weekly" pub={deal.pub} offer={dayDealKey(deal)} />
+          <DayDeal inFinder deal={deal} now={now} />
         </li>)}
       </ul>
     </> : null}
