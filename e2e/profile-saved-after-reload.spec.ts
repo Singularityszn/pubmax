@@ -105,6 +105,7 @@ test.describe("profile saved venues after a full reload", () => {
       .locator(".savedItem", { hasText: COMMUNITY_SHEET_FIXTURE_VENUE_NAME });
     await expect(row).toBeVisible({ timeout: 20_000 });
     await expect(row).toBeInViewport();
+    await expect(page.locator("#saved-pubs")).not.toContainText("We couldn't check followed lists.");
     expect(store.signedReads(), "the profile read went out with the session").toBeGreaterThan(beforeProfile);
     expect(
       await page.evaluate(() => (window as unknown as Record<string, boolean>).__pubmaxSawEmptySaved),

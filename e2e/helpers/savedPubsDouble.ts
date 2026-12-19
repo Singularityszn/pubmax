@@ -23,6 +23,7 @@ export async function installSavedPubsDouble(
   await page.route("**/api/saved-pubs**", async (route) => {
     const request = route.request();
     const url = new URL(request.url());
+    if (url.pathname === "/api/saved-pubs/list-follows") return route.fulfill({ json: { followedLists: [] } });
     if (request.method() === "POST") {
       const body = request.postDataJSON() as { handle?: string; action?: string; venueId?: string; listType?: string };
       if (body.handle !== ACCOUNTS.A.handle || accountForBearer(request.headers().authorization)?.id !== ACCOUNTS.A.id) {
