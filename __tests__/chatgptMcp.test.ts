@@ -360,6 +360,7 @@ it("rejects partial locations, unaffordable crawls and foreign fetch IDs", async
 });
 
 it("compares pints for Guinness and keeps the drink and price ceiling together", async () => {
+  useMenuDate();
   const client = await connect();
   const { structuredContent } = await client.callTool({ name: "find_cheap_drinks", arguments: {
     place: "London Bridge", drink: "Guinness", maxPriceGbp: 8, limit: 3,
@@ -376,6 +377,28 @@ it("compares pints for Guinness and keeps the drink and price ceiling together",
   for (const drink of ["pints", "beers"]) {
     const local = await client.callTool({ name: "find_cheap_drinks", arguments: { place: "London Bridge", drink, limit: 3 } });
     expect(local.structuredContent).toEqual(pints.structuredContent);
+  }
+});
+
+it("excludes historical listings from local rankings and walk budgets", async () => {
+  useMenuDate();
+  const client = await connect();
+  for (const [name, args] of [
+    ["find_cheap_pints", { place: "Holborn" }],
+    ["find_cheap_drinks", { place: "Haringey", drink: "drinks" }],
+    ["plan_crawl", { area: "Holborn", stops: 3, budgetGbp: 40 }],
+  ] as const) {
+    const response = await client.callTool({ name, arguments: args });
+    expect(response.isError).not.toBe(true);
+    expect(response.structuredContent).toMatchObject(name === "plan_crawl"
+      ? { windowMonths: 12 } : { scope: { windowMonths: 12 } });
+    const result = response.structuredContent as Partial<Record<"pubs" | "stops", Array<{ observedAt: string }>>>;
+    const prices = (name === "plan_crawl" ? result.stops : result.pubs) ?? [];
+    expect(prices.length).toBeGreaterThan(0);
+    for (const price of prices) {
+      expect(Date.parse(price.observedAt)).toBeGreaterThanOrEqual(Date.parse("2025-12-19"));
+      expect(Date.parse(price.observedAt)).toBeLessThan(Date.parse("2026-12-20"));
+    }
   }
 });
 
@@ -399,6 +422,7 @@ it("answers a city pint question from the map ranking and preserves the price ce
 });
 
 it("uses the national catalogue, refuses invented prices and returns a UK crawl in budget", async () => {
+  useMenuDate();
   const client = await connect();
   const result = await client.callTool({ name: "find_cheap_pints", arguments: { place: "York" } });
   expect(result.structuredContent).toMatchObject({ scope: { kind: "radius", radiusKm: 2 } });
@@ -413,6 +437,7 @@ it("uses the national catalogue, refuses invented prices and returns a UK crawl 
 });
 
 it("keeps coffee and large packs behind the menu checks and recognises cider pints", async () => {
+  useMenuDate();
   const client = await connect();
   const menu = await client.callTool({ name: "pub_prices", arguments: { name: "Black Cap", area: "Camden Town" } });
   expect(menu.isError).not.toBe(true);
