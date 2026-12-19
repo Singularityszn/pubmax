@@ -1,4 +1,4 @@
-import { PLAN_PRICE_AMOUNT, planPriceLimits } from "@/lib/planPriceLimits";
+import { planPriceLimits } from "@/lib/planPriceLimits";
 import { formatGbp } from "@/lib/formatGbp";
 import { isDrinkCategory, type DrinkCategory } from "@/lib/drinks";
 import { londonHour } from "@/lib/londonHour";
@@ -6,9 +6,8 @@ import { NIGHT_SERVICE_END_HOUR, NIGHT_SERVICE_START_HOUR } from "@/lib/nightSer
 import { NIGHT_AREAS, type NightAreaSlug } from "@/lib/nightAreas";
 import { isNightAreaSlug } from "@/lib/nightAreaSlugs";
 import { areaFromNamedFocus, focusForArea, isNightAreaFocus, nightAreaFocusFromQuery, nightAreaFocusLabel, type NightAreaFocus } from "@/lib/nightAreaFocus";
-import { planRequestedDrinkCategory } from "@/lib/planDrinkRequest";
+import { planDrinkRequest } from "@/lib/planDrinkRequest";
 import { tubeIsARouteRule } from "@/lib/planGetHome";
-import { drinkKeywordSpans } from "@/lib/drinkCategoryFromText";
 import { cleanText } from "@/lib/textClean";
 import {
   DEFAULT_PLAN_STOP_COUNT,
@@ -78,7 +77,7 @@ export type NightContext = {
 const DIET_ALLERGENS = "(gluten|nuts?|peanuts?|dairy|milk|lactose|eggs?|soy|soya|sesame|shellfish|wheat)";
 const DIET_WORD = new RegExp(
   `\\b(?:(vegan|vegetarian|pescatarian|halal|kosher)s?|(coeliac|celiac)|${DIET_ALLERGENS}[ -]free`
-    + `|(?:without|no|avoid|free\\s+(?:of|from))\\s+${DIET_ALLERGENS}`
+    + `|(?:without|no|avoid|free\\s+(?:of|from)|allerg(?:ic|y)\\s+to|intoleran(?:t|ce)\\s+(?:to|of))\\s+${DIET_ALLERGENS}`
     + `|${DIET_ALLERGENS}\\s+(?:allerg(?:y|ies|ic)|intoleran(?:t|ce))`
     + `|(allerg(?:y|ies|ic|en|ens)|intoleran(?:t|ce)))\\b`,
   "gi",
@@ -146,29 +145,13 @@ const NUMBER_WORDS: Record<string, number> = { one: 1, two: 2, three: 3, four: 4
 /** Names the chain in free text (Wetherspoon / Wetherspoons / Spoons). */
 const WETHERSPOONS_QUERY_PATTERN = /\bwetherspoons?\b|\bspoons\b/i;
 
-function requestedDrinkCategory(query: string, zeroProof: boolean, reasons: ContextReason[]): DrinkCategory | null {
-  const category = planRequestedDrinkCategory(query);
+function requestedDrinkCategory(category: DrinkCategory | null, zeroProof: boolean, reasons: ContextReason[]): DrinkCategory | null {
   // Zero-proof intent hides alcoholic lanes, but an explicit Soft drinks request stays a specific choice.
   if (zeroProof && category !== "soft-drink") return null;
   if (category) {
     reasons.push({ field: "drinkCategory", evidence: category, explanation: "Matched the requested drink category." });
   }
   return category;
-}
-
-function hasZeroAlcoholStrength(query: string): boolean {
-  const text = query.replace(new RegExp(PLAN_PRICE_AMOUNT, "gi"), " ");
-  const strengths = [...text.matchAll(/(?:^|[^a-z0-9£.,])0\.0(?![a-z0-9.,])/g)];
-  if (!strengths.length) return false;
-  const drinks = drinkKeywordSpans(text);
-  return strengths.some((match) => {
-    const end = match.index + match[0].length;
-    const start = end - 3;
-    return /^\s*(?:%|abv\b)/.test(text.slice(end)) || drinks.some((drink) =>
-      (drink.start <= start && drink.end >= end && /[a-z]/.test(text.slice(drink.start, drink.end)))
-      || (drink.start >= end && /^\s*$/.test(text.slice(end, drink.start)))
-      || (drink.end <= start && /^\s*$/.test(text.slice(drink.end, start))));
-  });
 }
 
 function inferNightArea(query: string, lower: string, reasons: ContextReason[]): Pick<NightContext, "nightArea" | "areaFocus"> {
@@ -251,9 +234,8 @@ export function inferNightContext(rawQuery: unknown, now = new Date()): Inferred
   // no transport at all, and only a tube named as the WAY HOME is dropped from
   // the route rules, which lib/planGetHome.ts decides.
   const transportConstraints = transportPreferences(lower);
-  const zeroProof = /zero[ -]?proof|alcohol[ -]?free|\bno[ -]alcohol\b|soft[ -]?drinks?|not drinking|sober/.test(lower)
-    || hasZeroAlcoholStrength(lower);
-  const drinkCategory = requestedDrinkCategory(query, zeroProof, reasons);
+  const { category, zeroProof } = planDrinkRequest(query.replace(DIET_WORD, "dietary"));
+  const drinkCategory = requestedDrinkCategory(category, zeroProof, reasons);
   const wetherspoonsPreferred = spoonsMentioned;
   if (wetherspoonsPreferred) {
     reasons.push({
