@@ -974,7 +974,9 @@ function SocialPageAccountState({
         {doorMode ? (
           <div className="socialDoor">
             {identityRecovery}
-            {publicAlternatives && viewerPhase !== "unresolved" ? <SocialLondonEmpty alternatives={publicAlternatives} openTable={featuredOpenTable} /> : null}
+            {publicAlternatives && (identityUnavailable || viewerPhase !== "unresolved") ? (
+              <SocialLondonEmpty alternatives={publicAlternatives} openTable={featuredOpenTable} />
+            ) : null}
             {!identityUnavailable ? (
             <section className="socialDoorSlot" aria-label={`${surfaceName} posts`} aria-busy={viewerPhase === "unresolved"}>
               {viewerPhase === "unresolved" ? (
