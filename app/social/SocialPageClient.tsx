@@ -760,13 +760,14 @@ function SocialPageAccountState({
     };
   }, [access, feedHref, feedSnapshotKey, initialState, newPostsWaiting, denyFeed]);
 
+  const feedAnswered = !feedHref || feedStatus === "ready" || feedStatus === "error";
   useEffect(() => {
     const requestId = ++activityRequestId.current;
     void Promise.resolve().then(() => {
       if (activityRequestId.current !== requestId) return;
       setActivityRevision(accountRevision);
     });
-    if (access !== "verified" || initialState.tab !== "posts") {
+    if (access !== "verified" || initialState.tab !== "posts" || !feedAnswered) {
       void Promise.resolve().then(() => {
         if (activityRequestId.current !== requestId) return;
         setActivityStatus("idle");
@@ -802,7 +803,7 @@ function SocialPageAccountState({
         }
       });
     return () => controller.abort();
-  }, [accountRevision, access, initialState.tab]);
+  }, [accountRevision, access, initialState.tab, feedAnswered]);
 
   const refreshAfterSave = useCallback(() => {
     feedRequestId.current += 1;
@@ -887,9 +888,7 @@ function SocialPageAccountState({
     isPosts &&
     viewerPhase === "resolved" &&
     access === "verified";
-  const showViewerCards =
-    showPostsControls &&
-    (!feedHref || feedStatus === "ready" || feedStatus === "error");
+  const showViewerCards = showPostsControls && feedAnswered;
   const checkingPosts = friendsLaunchEnabled && isPosts && viewerPhase === "resolved" && access === "checking";
   const showPublicSocialHub = isPosts && !checkingPosts && (
     viewerPhase === "signed-out" ||
@@ -916,7 +915,7 @@ function SocialPageAccountState({
   const checkingTools = checkingPosts || (showPostsControls && !showViewerCards);
   // The head stays short on a phone: reels ride in the stories row and Refresh
   // is an icon on the lanes row, so the first post shows above the dock.
-  const storiesShown = Boolean(showPostsControls && viewerHandle);
+  const storiesShown = Boolean(showViewerCards && viewerHandle);
   const reelsEntry = reelPosts.length > 0 ? (
     <button type="button" className="socialReelsEntry" onClick={(event) => openReel(reelPosts[0]!.id, event.currentTarget)}>
       <span className="socialReelsEntry__ring" aria-hidden="true"><Play size={20} /></span>
@@ -1007,7 +1006,7 @@ function SocialPageAccountState({
         {doorMode ? (
           <div className="socialDoor">
             {identityRecovery}
-            {publicAlternatives ? <SocialLondonEmpty alternatives={publicAlternatives} openTable={featuredOpenTable} /> : null}
+            {publicAlternatives && viewerPhase !== "unresolved" ? <SocialLondonEmpty alternatives={publicAlternatives} openTable={featuredOpenTable} /> : null}
             {!identityUnavailable ? (
             <section className="socialDoorSlot" aria-label={`${surfaceName} posts`} aria-busy={viewerPhase === "unresolved"}>
               {viewerPhase === "unresolved" ? (
@@ -1130,7 +1129,7 @@ function SocialPageAccountState({
                   <Button type="button" variant="secondary" aria-disabled={refreshing || loadingMore} aria-busy={refreshing} onClick={requestExplicitFeedRefresh}>Retry</Button>
                 </p>
               ) : null}
-              {feedStatus === "loading" && posts.length === 0 ? (
+              {!feedAnswered && posts.length === 0 ? (
                 <SocialFeedLoading />
               ) : feedStatus === "error" && posts.length === 0 ? (
                 <div className="socialFeedError" role="alert">
@@ -1182,7 +1181,7 @@ function SocialPageAccountState({
                 </Button>
               ) : null}
             </section> : null}
-            {initialState.feed === "following" ? <MatesActivity /> : null}
+            {showViewerCards && initialState.feed === "following" ? <MatesActivity /> : null}
             </>
           )}
 
@@ -1205,7 +1204,7 @@ function SocialPageAccountState({
                 posts={feedStatus === "ready" && !refreshing && !quietFeedFailure ? posts : undefined}
               />
             ) : null}
-            {isPosts ? <SocialTonight loadMates={showPostsControls} /> : null}
+            {isPosts ? <SocialTonight loadMates={showViewerCards} /> : null}
             {showViewerCards ? <SocialTagInbox /> : null}
 
             {/* Crews render their own neutral identity state before the
@@ -1223,7 +1222,7 @@ function SocialPageAccountState({
             {/* ONE live copy of the packs on this page. Signed-in cards keep
                 their follow results; stranger cards are read-only, and the
                 two render paths must never appear together. */}
-            {friendsLaunchEnabled && isPosts ? <StarterPacks compact /> : null}
+            {friendsLaunchEnabled && (showViewerCards || showPublicSocialHub) ? <StarterPacks compact /> : null}
             {/* The founders wall. Public, already sitemapped, and until now
                 reachable from nowhere inside the app. One quiet link, no
                 count, and no branch on whether this reader holds a number:
@@ -1236,8 +1235,8 @@ function SocialPageAccountState({
                 same invite button twice at 1440 and stacked at 390 - and both
                 copies carried `id="find-lot-title"`, which left every
                 `aria-labelledby` on the page pointing at the first. */}
-            {friendsLaunchEnabled && isPosts ? <FindYourLot myHandle={viewerHandle} compact query={findLotQuery} onQueryChange={setFindLotQuery} /> : null}
-            {showPostsControls ? (
+            {friendsLaunchEnabled && isPosts && (showViewerCards || showPublicSocialHub || findLotQuery) ? <FindYourLot myHandle={viewerHandle} compact query={findLotQuery} onQueryChange={setFindLotQuery} /> : null}
+            {showViewerCards ? (
               <SocialContextRail status={visibleActivityStatus} items={visibleActivityItems} />
             ) : null}
           </aside>

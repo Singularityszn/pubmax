@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 import MessageThread from "@/components/messages/MessageThread";
 import SiteNav from "@/components/nav/SiteNav";
-import MessageAuthWarmup from "@/components/messages/MessageAuthWarmup";
+import BrowserAuthWarmup from "@/components/auth/BrowserAuthWarmup";
 import { gatedSocialPage } from "@/components/social/gatedSocialPage";
 
 import MessagesInboxClient from "../MessagesInboxClient";
@@ -35,7 +35,7 @@ export default async function MessageThreadPage({
   return gatedSocialPage(
     `/messages/${encodeURIComponent(id)}`,
     <div className="lp messagesPage">
-      <MessageAuthWarmup />
+      <BrowserAuthWarmup />
       <SiteNav />
       <main id="main" className="container messagesMain messagesMainThread">
         <div className="messagesSplit">

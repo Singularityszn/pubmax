@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 import SiteNav from "@/components/nav/SiteNav";
 import MessagePhotoRecoveryNotice from "@/components/messages/MessagePhotoRecoveryNotice";
-import MessageAuthWarmup from "@/components/messages/MessageAuthWarmup";
+import BrowserAuthWarmup from "@/components/auth/BrowserAuthWarmup";
 import { gatedSocialPage } from "@/components/social/gatedSocialPage";
 
 import MessagesInboxClient, { MessagesThreadEmptyCopy } from "./MessagesInboxClient";
@@ -23,7 +23,7 @@ export default function MessagesInboxPage(): Promise<React.JSX.Element> {
   return gatedSocialPage(
     "/messages",
     <div className="lp messagesPage">
-      <MessageAuthWarmup />
+      <BrowserAuthWarmup />
       <SiteNav />
       <main id="main" className="container messagesMain messagesMainInbox">
         <div className="messagesSplit">

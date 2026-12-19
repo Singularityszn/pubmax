@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
+import BrowserAuthWarmup from "@/components/auth/BrowserAuthWarmup";
 import SiteNav from "@/components/nav/SiteNav";
 import SharedSocialPost from "@/components/social/SharedSocialPost";
 import SocialAccountGate from "@/components/social/SocialAccountGate";
@@ -145,6 +146,8 @@ export default async function SocialPage({
     />
   );
   return state.tab === "posts"
-    ? <SocialAccountGate returnTo={socialShellHref(state)} server={account} clientShell={canSendClientShell(account)}>{page}</SocialAccountGate>
+    ? <SocialAccountGate returnTo={socialShellHref(state)} server={account} clientShell={canSendClientShell(account)}>
+        {sendsSocialPage(account) ? <><BrowserAuthWarmup />{page}</> : page}
+      </SocialAccountGate>
     : page;
 }
