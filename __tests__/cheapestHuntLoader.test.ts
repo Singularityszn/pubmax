@@ -8,7 +8,11 @@ const reads = vi.hoisted(() => ({
   venues: vi.fn(),
   bundle: vi.fn(),
   catalog: vi.fn(),
+  cityIndex: vi.fn(),
+  aliases: vi.fn(),
 }));
+vi.mock("@/lib/venueIndex", () => ({ readCityVenueIndex: reads.cityIndex }));
+vi.mock("@/lib/venueAliases", () => ({ loadVenueAliasResolver: reads.aliases }));
 vi.mock("@/lib/venuePriceIndex", async (original) => ({
   ...await original<typeof import("@/lib/venuePriceIndex")>(),
   getPricedVenues: reads.venues,
@@ -61,9 +65,62 @@ beforeEach(() => {
   vi.useFakeTimers();
   vi.setSystemTime(new Date("2026-11-01T12:00:00.000Z"));
   reads.venues.mockResolvedValue([londonVenue("venue-london", 4)]);
+  reads.cityIndex.mockReset().mockResolvedValue(null);
+  reads.aliases.mockReset().mockResolvedValue({
+    status: "ready", canonical: (id: string) => id, retired: () => null,
+  });
   setBundle([]);
 });
 afterEach(() => vi.useRealTimers());
+
+describe("Regional pint rankings", () => {
+  it("fills only the missing pub name from the exact current public pin, keeping pint evidence intact", async () => {
+    const id = "venue-dur-1qeutjf";
+    const venue = { id, name: "The Water House", kind: "pub" };
+    reads.cityIndex.mockResolvedValue(new Map([
+      [id, { venue }],
+      ["venue-dur-old", { venue: { ...venue, id: "venue-dur-old" } }],
+      ["venue-dur-club", { venue: { ...venue, id: "venue-dur-club", kind: "club" } }],
+    ]));
+    reads.aliases.mockResolvedValue({
+      status: "ready", canonical: (key: string) => key === "venue-dur-old" ? id : key, retired: () => null,
+    });
+    setBundle([
+      row({ venueId: id, name: null }),
+      row({ venueId: id, name: "Wrong pub", priceGbp: 1.5, servingSize: "half" }),
+      ...["venue-dur-old", "venue-dur-club", "venue-dur-absent"].map((venueId) =>
+        row({ venueId, name: null, priceGbp: 1 })),
+    ]);
+    const { loadRecentCityPintsOrNull } = await import("@/lib/cheapestHunt.server");
+    expect(await loadRecentCityPintsOrNull("durham")).toMatchObject([{
+      venueId: id, name: venue.name, priceGbp: 3, drinkLabel: "Selected lager", servingSize: "568ml",
+      observedAt: "2026-10-02T12:00:00.000Z", publisher: { url: "https://winner.example/menu" },
+    }]);
+  });
+
+  it("keeps a named pint available when only a half or an estimate lacks a pub name", async () => {
+    const venueId = "venue-dur-another";
+    setBundle([
+      row({ venueId }),
+      row({ venueId, name: null, servingSize: "half", priceGbp: 1 }),
+      row({ venueId, name: null, standing: "estimate", lane: "estimate", priceGbp: 2 }),
+    ]);
+    const { loadRecentCityPintsOrNull } = await import("@/lib/cheapestHunt.server");
+    expect((await loadRecentCityPintsOrNull("durham"))?.[0]?.priceGbp).toBe(3);
+    expect(reads.cityIndex).not.toHaveBeenCalled();
+  });
+
+  it("withholds an incomplete ranking, keeps London available and retries the missing directory", async () => {
+    const id = "venue-dur-1qeutjf";
+    setBundle([row({ venueId: id, name: null }), row({ venueId: "venue-dur-another", priceGbp: 5 })]);
+    const { loadCheapestHunt, loadRecentCityPintsOrNull } = await import("@/lib/cheapestHunt.server");
+    expect(await loadRecentCityPintsOrNull("durham")).toBeNull();
+    expect((await loadCheapestHunt()).britain).toBeNull();
+    expect((await loadRecentCityPintsOrNull("london"))?.[0]?.priceGbp).toBe(4);
+    reads.cityIndex.mockResolvedValue(new Map([[id, { venue: { id, name: "The Water House" } }]]));
+    expect((await loadRecentCityPintsOrNull("durham"))?.[0]?.priceGbp).toBe(3);
+  });
+});
 
 describe("Tonight's public London hunt loader", () => {
   it("does not let a closed curated pub return through the bundle", async () => {

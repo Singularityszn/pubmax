@@ -45,7 +45,6 @@ test.describe("locked plan route map", () => {
     await describeFirstQuery(page).fill("Quiet in Clapham for 4, not pricey");
     await describeFirstSubmit(page).click();
     await expect(page.getByText("Route ready. Review the preview")).toBeVisible();
-    await page.getByLabel("Your name").fill("Keyboard route tester");
     await page.getByLabel("First pint").fill(futureLondonFirstPint());
     await page.getByRole("button", { name: "Regenerate route", exact: true }).click();
     await page.getByRole("button", { name: "Lock it in", exact: true }).click();
@@ -150,7 +149,6 @@ test.describe("locked plan route map", () => {
     await describeFirstQuery(page).fill("Quiet in Clapham for 4, not pricey");
     await describeFirstSubmit(page).click();
     await expect(page.getByText("Route ready. Review the preview")).toBeVisible();
-    await page.getByLabel("Your name").fill("Route map tester");
     await page.getByLabel("First pint").fill(futureLondonFirstPint());
     await page.getByRole("button", { name: "Regenerate route" }).click();
     await expect(page.getByRole("button", { name: "Lock it in" })).toBeEnabled();
