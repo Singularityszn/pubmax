@@ -25,6 +25,8 @@ import type { Venue } from "@/lib/venues";
 export const site = "https://pubmaxxing.com";
 const key = (s: string) => normal(s.replace(/['’]/g, "").replaceAll("&", " and "));
 
+const coffeeName = (label: string) => label.replace(/^americano (black|white)$/, "$1 americano");
+
 export function identity(pub: Venue) {
   return { id: pub.id, name: pub.name, address: pub.address || null, borough: pub.primaryBorough, url: site + "/pubs/" + encodeURIComponent(pub.id) };
 }
@@ -56,12 +58,8 @@ export function pricesFor(pub: Venue) {
 
 type Price = Awaited<ReturnType<typeof menu>>[number];
 
-function drinkKey(label: string) {
-  return key(label).replace(/^americano (black|white)$/, "$1 americano");
-}
-
 function matches(query: string, serving: "any" | "pint" | undefined) {
-  const q = drinkKey(query);
+  const q = key(query);
   const category = DRINK_CATEGORIES.find(c => q === normal(c) || q === normal(c) + "s");
   const subtype = DRINK_SUBTYPES.find(s => key(s.label) === q);
   const tea = /^(?:(?:green|black|iced|herbal|mint|english breakfast) )?teas?$/.test(q);
@@ -78,7 +76,9 @@ function matches(query: string, serving: "any" | "pint" | undefined) {
     if (tea) return ["other", "soft-drink", "alcohol-free"].includes(p.category)
       && (" " + key(p.drink)).endsWith(" " + q.replace(/teas$/, "tea"));
     if (subtype) return p.category === subtype.category && haystackMatchesSubtype(p.drink, subtype);
-    return !!q && (" " + drinkKey(p.drink) + " ").includes(" " + q + " ");
+    const name = key(p.drink);
+    if (q && p.category === "coffee" && coffeeName(name) === coffeeName(q)) return true;
+    return !!q && (" " + name + " ").includes(" " + q + " ");
   };
 }
 
