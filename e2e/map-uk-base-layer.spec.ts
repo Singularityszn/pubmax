@@ -158,6 +158,16 @@ test("normal London entry paints UK base pubs and takes a price", async ({
   const priceField = sheet.locator("input.vpsubInput");
   const TYPED_PRICE = "9.90";
   const name = sheet.locator(".unverifiedPubName");
+  const title = page.locator('.mobileSheetPortal[data-sheet-kind="venue"] .mobileSharedSheetHeader h2');
+
+  async function displayedName() {
+    await expect(name).toHaveText(/\S/);
+    const pub = (await name.innerText()).trim();
+    await expect(title).toBeVisible();
+    await expect(title).toHaveText(pub);
+    return pub;
+  }
+
   async function tapBasePin(exclude?: string) {
     let pins: PaintedPoint[] = [];
     await expect.poll(async () => {
@@ -184,14 +194,14 @@ test("normal London entry paints UK base pubs and takes a price", async ({
   }
 
   const firstPinId = await tapBasePin();
-  const firstName = (await name.innerText()).trim();
-  expect(firstName).toBeTruthy();
+  const firstName = await displayedName();
   await priceField.fill(TYPED_PRICE);
   await expect(priceField).toHaveValue(TYPED_PRICE);
   await priceField.blur();
 
-  await tapBasePin(firstPinId);
+  const secondPinId = await tapBasePin(firstPinId);
   await expect(name).not.toHaveText(firstName);
+  const secondName = await displayedName();
 
   // Pub B inherits no draft price, receipt or error. Its own sourced price may still appear.
   await expect(priceField).toHaveValue("");
@@ -216,14 +226,13 @@ test("normal London entry paints UK base pubs and takes a price", async ({
   // (3) RESTORE. The tap wrote ?sel= plus its `at=` location hint; reloading
   // that URL must stream the pub's cell, fly the camera and reopen the SAME
   // unverified sheet - a shared base-pub link behaves like a curated one.
-  const pubName = ((await sheet.locator(".unverifiedPubName").textContent()) ?? "").trim();
-  expect(pubName.length).toBeGreaterThan(0);
-  await expect.poll(() => page.url(), { timeout: 10_000 }).toContain("sel=venue-uk-");
+  await expect(page).toHaveURL((url) => url.searchParams.get("sel") === secondPinId);
   expect(page.url()).toContain("at=");
   await page.goto(page.url());
   const restoredSheet = page.locator(".unverifiedPub");
   await expect(restoredSheet).toBeVisible({ timeout: 45_000 });
-  await expect(restoredSheet.locator(".unverifiedPubName")).toHaveText(pubName);
+  await expect(restoredSheet.locator(".unverifiedPubName")).toHaveText(secondName);
+  expect(await displayedName()).toBe(secondName);
 });
 
 // The desktop drawer names a base pub's sheet for its own OSM kind. It used to
