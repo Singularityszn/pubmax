@@ -6,9 +6,10 @@ import { NIGHT_SERVICE_END_HOUR, NIGHT_SERVICE_START_HOUR } from "@/lib/nightSer
 import { NIGHT_AREAS, type NightAreaSlug } from "@/lib/nightAreas";
 import { isNightAreaSlug } from "@/lib/nightAreaSlugs";
 import { areaFromNamedFocus, focusForArea, isNightAreaFocus, nightAreaFocusFromQuery, nightAreaFocusLabel, type NightAreaFocus } from "@/lib/nightAreaFocus";
-import { planRequestedDrinkCategory } from "@/lib/planDrinkRequest";
+import { planDrinkRequest } from "@/lib/planDrinkRequest";
 import { tubeIsARouteRule } from "@/lib/planGetHome";
 import { drinkKeywordSpans } from "@/lib/drinkCategoryFromText";
+import { drinkBrandCategoryAtStart } from "@/lib/drinkSubtypes";
 import { cleanText } from "@/lib/textClean";
 import {
   DEFAULT_PLAN_STOP_COUNT,
@@ -146,8 +147,7 @@ const NUMBER_WORDS: Record<string, number> = { one: 1, two: 2, three: 3, four: 4
 /** Names the chain in free text (Wetherspoon / Wetherspoons / Spoons). */
 const WETHERSPOONS_QUERY_PATTERN = /\bwetherspoons?\b|\bspoons\b/i;
 
-function requestedDrinkCategory(query: string, zeroProof: boolean, reasons: ContextReason[]): DrinkCategory | null {
-  const category = planRequestedDrinkCategory(query);
+function requestedDrinkCategory(category: DrinkCategory | null, zeroProof: boolean, reasons: ContextReason[]): DrinkCategory | null {
   // Zero-proof intent hides alcoholic lanes, but an explicit Soft drinks request stays a specific choice.
   if (zeroProof && category !== "soft-drink") return null;
   if (category) {
@@ -158,16 +158,22 @@ function requestedDrinkCategory(query: string, zeroProof: boolean, reasons: Cont
 
 function hasZeroAlcoholStrength(query: string): boolean {
   const text = query.replace(new RegExp(PLAN_PRICE_AMOUNT, "gi"), " ");
-  const strengths = [...text.matchAll(/(?:^|[^a-z0-9£.,])0\.0(?![a-z0-9.,])/g)];
+  const strengths = [...text.matchAll(/(?<![a-z0-9£.,])(?:0[.,]0+(?![a-z0-9.,])|0\s*%|zero\b)/g)];
   if (!strengths.length) return false;
   const drinks = drinkKeywordSpans(text);
   return strengths.some((match) => {
-    const end = match.index + match[0].length;
-    const start = end - 3;
-    return /^\s*(?:%|abv\b)/.test(text.slice(end)) || drinks.some((drink) =>
-      (drink.start <= start && drink.end >= end && /[a-z]/.test(text.slice(drink.start, drink.end)))
-      || (drink.start >= end && /^\s*$/.test(text.slice(end, drink.start)))
-      || (drink.end <= start && /^\s*$/.test(text.slice(drink.end, start))));
+    const start = match.index;
+    const end = start + match[0].length;
+    const before = text.slice(0, start).match(/\b[a-z]+\s*$/)?.[0]?.trim();
+    const after = text.slice(end).trimStart();
+    if (/^(?:%|(?:abv|alcohol|drinks?)\b)/.test(after)) return true;
+    if (drinkBrandCategoryAtStart(before ?? "") === "beer" || drinkBrandCategoryAtStart(after) === "beer") return true;
+    return drinks.some((drink) => {
+      if (match[0] === "zero" && drink.category !== "beer") return false;
+      return (drink.start <= start && drink.end >= end && /[a-z]/.test(text.slice(drink.start, drink.end)))
+        || (drink.start >= end && /^\s*$/.test(text.slice(end, drink.start)))
+        || (drink.end <= start && /^\s*$/.test(text.slice(drink.end, start)));
+    });
   });
 }
 
@@ -251,9 +257,11 @@ export function inferNightContext(rawQuery: unknown, now = new Date()): Inferred
   // no transport at all, and only a tube named as the WAY HOME is dropped from
   // the route rules, which lib/planGetHome.ts decides.
   const transportConstraints = transportPreferences(lower);
-  const zeroProof = /zero[ -]?proof|alcohol[ -]?free|\bno[ -]alcohol\b|soft[ -]?drinks?|not drinking|sober/.test(lower)
+  const drink = planDrinkRequest(query);
+  const zeroProof = drink.zeroProof
+    || /\b(?:zero[ -]?(?:proof|alcohol)|non[ -]?alcoholic|alcohol[ -]?free|no[ -]alcohol|soft[ -]?drinks?|not drinking|sober)\b/.test(lower.replace(/[‐‑]/g, "-"))
     || hasZeroAlcoholStrength(lower);
-  const drinkCategory = requestedDrinkCategory(query, zeroProof, reasons);
+  const drinkCategory = requestedDrinkCategory(drink.category, zeroProof, reasons);
   const wetherspoonsPreferred = spoonsMentioned;
   if (wetherspoonsPreferred) {
     reasons.push({

@@ -48,6 +48,9 @@ describe("inferNightContext", () => {
     ["I am drinking wine and my mate wants pints in Soho", "wine"],
     ["pints for my mate, I'm on the wine in Soho", "wine"],
     ["root beer in Soho under £30 each", "soft-drink"],
+    ["ginger ale in Camden", "soft-drink"],
+    ["a Long Island iced tea in Camden", "cocktail"],
+    ["a pint by Tea House Yard in Soho", "beer"],
     ["a glass of red in Soho under £30 each", "wine"],
     ["cheap rosé in Soho under £12 each", "wine"],
     ["martinis in Soho", "gin"],
@@ -203,6 +206,22 @@ describe("inferNightContext", () => {
     "No alcohol tonight",
     "no-alcohol in Soho",
     "NO ALCOHOL tonight, near the Wine Bar",
+    "A pot of tea in Camden",
+    "A three-stop walk for hot chocolate in Camden",
+    "Hot drinks near the Wine Bar",
+    "Non-alcoholic drinks in Camden",
+    "Non alcoholic cider in Soho",
+    "Zero alcohol lager in Camden",
+    "0% beer in Camden",
+    "0% drinks in Camden",
+    "Zero beer in Camden",
+    "Guinness Zero in Camden",
+    "Heineken Zero in Camden",
+    "A non‑alcoholic cider in Camden",
+    "A milkshake in Camden",
+    "A glass of milk in Camden",
+    "Guinness 0% in Soho",
+    "Mocktails in Soho",
   ])("keeps the explicit alcohol-free request in %s", (query) => {
     expect(inferNightContext(query, EVENING).context).toMatchObject({
       zeroProof: true,
@@ -213,6 +232,15 @@ describe("inferNightContext", () => {
   it.each([
     "Piano alcohol tasting in Soho",
     "No alcoholometers needed for wine in Soho",
+    "A pint near Tea House Yard",
+    "A Long Island iced tea in Camden",
+    "No tea, just pints in Camden",
+    "Pints in Camden, 10% off",
+    "Pints in Camden, 0% chance of rain",
+    "Guinness 0.5% in Camden",
+    "Coke Zero in Camden",
+    "A milk stout in Camden",
+    "A Black Cow milk vodka in Soho",
   ])("requires complete no-alcohol tokens in %s", (query) => {
     expect(inferNightContext(query, EVENING).context.zeroProof).toBe(false);
   });

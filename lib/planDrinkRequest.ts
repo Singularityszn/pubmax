@@ -98,35 +98,44 @@ function withoutRefusals(text: string): string {
   return request;
 }
 
-function requestedCategories(clause: string): Set<DrinkCategory> {
+function orderWords(clause: string): string {
   const request = clause
-    .replace(ORDER_FOR_COMPANION, " ")
-    .replace(COMPANION_ORDER, " ")
     .replace(LOCATION_SPAN, " ")
     .replace(ON_PLACE, " ")
     .replace(PLACE_OR_MENU, " ")
     .split(/\s+/)
     .map(singular)
-    .join(" ");
-  return drinkCategoriesInText(withoutRefusals(request).replace(AMBIGUOUS_BARE_WORD, " "));
+    .join(" ")
+    .replace(/\bginger[ -]ale\b/g, "soft drink")
+    .replace(/\b(?:long island|bloomsbury) iced? tea\b/g, "cocktail");
+  return withoutRefusals(request).replace(AMBIGUOUS_BARE_WORD, " ");
 }
 
-function singleCategory(categories: Set<DrinkCategory>): DrinkCategory | null {
-  return categories.size === 1 ? ([...categories][0] ?? null) : null;
+function drinkChoices() {
+  return { categories: new Set<DrinkCategory>(), zeroProof: false };
 }
 
-/** The single drink lane a Plan query requests, or null when it names none or several. */
-export function planRequestedDrinkCategory(query: string): DrinkCategory | null {
+export function planDrinkRequest(query: string) {
   const text = query
     .replace(/[‘’]/g, "'")
     .toLocaleLowerCase()
     .replace(FIRST_PERSON_ON, "$1 drinking");
-  const consumed = new Set<DrinkCategory>();
-  const requested = new Set<DrinkCategory>();
+  const consumed = drinkChoices();
+  const requested = drinkChoices();
   for (const clause of text.split(CLAUSE_BREAK)) {
     const ownClause = clause.replace(ORDER_FOR_COMPANION, " ").replace(COMPANION_ORDER, " ");
     const target = FIRST_PERSON_CONSUMPTION.test(ownClause) ? consumed : requested;
-    for (const category of requestedCategories(clause)) target.add(category);
+    const order = orderWords(ownClause);
+    const categories = drinkCategoriesInText(order);
+    for (const category of categories) target.categories.add(category);
+    // Tea and hot chocolate have no price category of their own. Never cost them as pints.
+    if (!categories.size && /\b(?:tea|chai|hot chocolate|hot drink|milk|milkshake|mocktail)\b/.test(order)) {
+      target.zeroProof = true;
+    }
   }
-  return consumed.size > 0 ? singleCategory(consumed) : singleCategory(requested);
+  const { categories, zeroProof } = consumed.categories.size || consumed.zeroProof ? consumed : requested;
+  return {
+    category: categories.size === 1 ? [...categories][0] ?? null : null,
+    zeroProof: zeroProof && !categories.size,
+  };
 }
