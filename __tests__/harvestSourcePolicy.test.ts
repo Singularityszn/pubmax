@@ -10,6 +10,7 @@ import {
   HARVEST_SKIP_REASONS,
   HARVEST_SOURCES,
   harvestSource,
+  hasRecordedHarvestPermission,
   harvestRedirectLanding,
   harvestSourcesOfKind,
   isHarvestableChainMenuUrl,
@@ -159,6 +160,36 @@ describe("every source is a decision with evidence", () => {
       expect(() => openDataSourceUrl("guinndex-uk", path), path).toThrow(/robots\.txt disallows/);
     }
     expect(() => openDataSourceUrl("guinndex-uk", "https://guinndex.ai/api/pub/x")).toThrow(/is not guinndex-uk/);
+  });
+
+  it.each([
+    ["pints-lol-uk", "www.pints.lol", "/"],
+    ["whoozgot-uk", "whoozgot.com", "/bars"],
+    ["unipints-uk", "www.unipints.com", "/pints"],
+  ])("binds the authorised %s listing to its publisher", (id, host, path) => {
+    expect(harvestSource(id)).toMatchObject({
+      kind: "price-listing",
+      firstParty: false,
+      access: { allowed: true, checkedOn: "2026-12-18" },
+      nonFirstPartyException: expect.stringContaining("commercial reuse"),
+    });
+    expect(openDataSourceUrl(id, path).href).toBe(`https://${host}${path}`);
+    for (const origin of [`http://${host}`, `https://${host}.example`, `https://${host}:8443`]) {
+      expect(() => openDataSourceUrl(id, origin + path)).toThrow(/is not/);
+    }
+  });
+
+  it.each([
+    ["whoozgot-uk", "/venue/the-paramount", ["/search", "/api/bars", "/%61pi/drinks", "/admin", "/dashboard", "/profile", "/saved"]],
+    ["unipints-uk", "/pubs/the-fenton", ["/admin", "/dashboard", "/api/pints", "/%61pi/drinks", "/login", "/search"]],
+  ] as const)("respects %s path restrictions on public reads", (id, pub, blocked) => {
+    const page = openDataSourceUrl(id, pub);
+    expect(page.pathname).toBe(pub);
+    expect(hasRecordedHarvestPermission(page.href)).toBe(true);
+    for (const path of blocked) {
+      expect(() => openDataSourceUrl(id, path), path).toThrow(/robots\.txt disallows/);
+      expect(hasRecordedHarvestPermission(new URL(path, page).href), path).toBe(false);
+    }
   });
 
   it("keeps Context.dev on FIRST-PARTY venue-events pages only", () => {

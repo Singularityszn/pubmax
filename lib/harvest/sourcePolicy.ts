@@ -458,11 +458,13 @@ export function isHarvestableOperatorUrl(value: unknown): value is string {
  * for `publishes-no-web-price` alike fall to the live check rather than
  * inheriting a permission the table never granted them.
  */
-const PERMITTED_SOURCE_HOSTS: ReadonlySet<string> = new Set(
+// Directory permissions belong to their public pages. A generic fetch must
+// respect the same host and path checks as a listing builder.
+const PERMITTED_SOURCE_HOSTS = new Map(
   HARVEST_SOURCES.filter(isHarvestSourceAllowed).flatMap((source) => {
     try {
       const host = normalizeHarvestHostname(new URL(source.url).hostname)?.replace(/^www\./, "");
-      return host ? [host] : [];
+      return host ? [[host, source] as const] : [];
     } catch {
       return [];
     }
@@ -488,5 +490,13 @@ export function hasRecordedHarvestPermission(value: unknown): boolean {
   if (url.protocol !== "http:" && url.protocol !== "https:") return false;
   const host = normalizeHarvestHostname(url.hostname);
   if (!host) return false;
-  return PERMITTED_SOURCE_HOSTS.has(host.replace(/^www\./, ""));
+  const source = PERMITTED_SOURCE_HOSTS.get(host.replace(/^www\./, ""));
+  if (!source) return false;
+  if (source.kind !== "price-listing") return true;
+  try {
+    openDataSourceUrl(source.id, url.href);
+    return true;
+  } catch {
+    return false;
+  }
 }
