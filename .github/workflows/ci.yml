@@ -249,14 +249,14 @@ jobs:
 
       # REVIEW SCOPE. A merged commit on main cannot be rewritten, so only a
       # pull request reads its CI-step fix commits. The merge queue does not
-      # run it. It reads the full history and the target branch, so it
-      # fetches every branch here, as `fetch-depth: 0` did.
+      # run it. Keep every branch, commit and tree for ancestry and path checks.
+      # The PR checkout has both tips. Git can fetch older file contents on demand.
       - name: Fetch the full history for the review scope
         if: github.event_name == 'pull_request' || github.event_name == 'push'
         timeout-minutes: 6
         env:
           GH_TOKEN: ${{ github.token }}
-        run: scripts/ci/with-git-token.sh git fetch --no-tags --quiet --unshallow origin '+refs/heads/*:refs/remotes/origin/*'
+        run: scripts/ci/with-git-token.sh git fetch --no-tags --quiet --unshallow --filter=blob:none origin '+refs/heads/*:refs/remotes/origin/*'
 
       - name: Check changed-file scope
         if: github.event_name == 'pull_request' || github.event_name == 'push'
