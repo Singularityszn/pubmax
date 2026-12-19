@@ -54,6 +54,11 @@ describe("inferNightContext", () => {
     ["No Guinness Zero for me, I want pints in Camden", "beer"],
     ["root beer in Soho under £30 each", "soft-drink"],
     ["ginger ale in Camden", "soft-drink"],
+    ["a pint of orange juice in Camden", "soft-drink"],
+    ["a pint of ginger beer in Camden", "soft-drink"],
+    ["a pint of lemonade in Camden", "soft-drink"],
+    ["a pint of lime and soda in Camden", "soft-drink"],
+    ["I want pints instead of Guinness Zero", "beer"],
     ["a Long Island iced tea in Camden", "cocktail"],
     ["a pint by Tea House Yard in Soho", "beer"],
     ["a glass of red in Soho under £30 each", "wine"],
@@ -212,6 +217,8 @@ describe("inferNightContext", () => {
     "no-alcohol in Soho",
     "NO ALCOHOL tonight, near the Wine Bar",
     "A pot of tea in Camden",
+    "A pint of iced tea in Camden",
+    "A pint of tea in Camden",
     "A three-stop walk for hot chocolate in Camden",
     "Hot drinks near the Wine Bar",
     "Non-alcoholic drinks in Camden",
@@ -242,6 +249,9 @@ describe("inferNightContext", () => {
   });
 
   it.each([
+    "A lager zero miles from Camden",
+    "Guinness 0% discount",
+    "Pints 0% chance of rain",
     "Piano alcohol tasting in Soho",
     "No alcoholometers needed for wine in Soho",
     "A pint near Tea House Yard",

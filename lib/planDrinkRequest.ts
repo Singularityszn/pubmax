@@ -56,6 +56,8 @@ const COORDINATOR = /^\s+(?:or|nor)\s+/;
 // means as one: "a long session", "a bitter wind", and "shot" as an idiom.
 const AMBIGUOUS_BARE_WORD = /\b(?:ryes?|roses?|ports?|punch(?:es)?|sours?|bitters?|sessions?|pales?|drafts?)(?![\wé])|\b(?:worth a|give (?:it|this|that) a|long|big) shot\b|\bshot at\b/g;
 
+const UNPRICED_DRINK = /\b(?:tea|chai|hot chocolate|hot drink|milk|milkshake|mocktail)\b/;
+
 function singular(word: string): string {
   if (word.length > 4 && word.endsWith("ies")) return `${word.slice(0, -3)}y`;
   if (word.length > 3 && word.endsWith("s") && !word.endsWith("ss")) return word.slice(0, -1);
@@ -95,6 +97,8 @@ function withoutRefusals(text: string): string {
         : headAt + word.length;
     }
     for (let next = coordinatedPhrase(end); next; next = coordinatedPhrase(end)) end = next.end;
+    // A refused brand includes its strength. An orphaned Zero can relabel the preceding pint.
+    if (phraseAt(headAt)) end += /^\s+(?:zero\b|0(?:\.0+)?\s*%|0\.0+\b)/.exec(text.slice(end))?.[0].length ?? 0;
     request = request.slice(0, marker.index) + " ".repeat(end - marker.index) + request.slice(end);
   }
   return request;
@@ -110,7 +114,11 @@ function orderWords(clause: string): string {
     .join(" ")
     .replace(/\bginger[ -]ale\b/g, "soft drink")
     .replace(/\b(?:long island|bloomsbury) iced? tea\b/g, "cocktail");
-  return withoutRefusals(request).replace(AMBIGUOUS_BARE_WORD, " ");
+  const order = withoutRefusals(request).replace(AMBIGUOUS_BARE_WORD, " ");
+  if (order.includes("pint of ") && (UNPRICED_DRINK.test(order) || drinkCategoriesInText(order).has("soft-drink"))) {
+    return order.replace(/\bpint of /g, "");
+  }
+  return order;
 }
 
 function alcoholFreeOrder(clause: string): boolean {
@@ -125,6 +133,7 @@ function alcoholFreeOrder(clause: string): boolean {
     const end = start + match[0].length;
     const before = text.slice(0, start).match(/\b[a-z]+\s*$/)?.[0]?.trim();
     const after = text.slice(end).trimStart();
+    if (/^(?:miles?|metres?|km|walking|chance|discount|off)\b/.test(after)) return false;
     if (/^(?:%|(?:abv|alcohol|drinks?)\b)/.test(after)) return true;
     if (drinkBrandCategoryAtStart(before ?? "") === "beer" || drinkBrandCategoryAtStart(after) === "beer") return true;
     return drinks.some((drink) => {
@@ -158,7 +167,7 @@ export function planDrinkRequest(query: string) {
     const categories = drinkCategoriesInText(order);
     for (const category of categories) target.categories.add(category);
     // Tea and hot chocolate have no price category of their own. Never cost them as pints.
-    if (!categories.size && /\b(?:tea|chai|hot chocolate|hot drink|milk|milkshake|mocktail)\b/.test(order)) {
+    if (!categories.size && UNPRICED_DRINK.test(order)) {
       target.unpriced = true;
     }
   }
