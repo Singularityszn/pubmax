@@ -1673,9 +1673,12 @@
   ],
   "the black cap": [
     {
-      "source": "wikidata",
-      "fact": "defunct gay bar in Camden, London",
-      "sourceRef": "https://en.wikipedia.org/wiki/The_Black_Cap"
+      "source": "seed",
+      "fact": "The Black Cap, Camden’s LGBTQ+ cabaret pub, reopened in March 2026.",
+      "sourceRef": "https://camra.org.uk/pubs/black-cap-london-125198",
+      "address": "171 Camden High Street",
+      "latitude": 51.5384321,
+      "longitude": -0.1424429
     }
   ],
   "the black friar, blackfriars": [
