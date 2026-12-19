@@ -56,7 +56,7 @@ const COORDINATOR = /^\s+(?:or|nor)\s+/;
 // means as one: "a long session", "a bitter wind", and "shot" as an idiom.
 const AMBIGUOUS_BARE_WORD = /\b(?:ryes?|roses?|ports?|punch(?:es)?|sours?|bitters?|sessions?|pales?|drafts?)(?![\wé])|\b(?:worth a|give (?:it|this|that) a|long|big) shot\b|\bshot at\b/g;
 
-const UNPRICED_DRINK = /\b(?:tea|chai|hot chocolate|hot drink|milk|milkshake|mocktail)\b/;
+const UNPRICED_DRINK = /\b(?:tea|chai|hot chocolate|hot drink|milk|milkshake|mocktail|cold brew|(?:elderflower|lime|orange|blackcurrant) cordial|(?:tap|drinking) water)\b/;
 
 function singular(word: string): string {
   if (word.length > 4 && word.endsWith("ies")) return `${word.slice(0, -3)}y`;
@@ -112,13 +112,14 @@ function orderWords(clause: string): string {
     .split(/\s+/)
     .map(singular)
     .join(" ")
-    .replace(/\bginger[ -]ale\b/g, "soft drink")
+    .replace(/\b(?:ginger[ -]ale|lime and soda)\b/g, "soft drink")
+    .replace(/\b(?:glass|jug|pint) of water\b/g, "drinking water")
     .replace(/\b(?:long island|bloomsbury) iced? tea\b/g, "cocktail");
   const order = withoutRefusals(request).replace(AMBIGUOUS_BARE_WORD, " ");
-  if (order.includes("pint of ") && (UNPRICED_DRINK.test(order) || drinkCategoriesInText(order).has("soft-drink"))) {
-    return order.replace(/\bpint of /g, "");
-  }
-  return order;
+  return order.replace(/\bpint of (.+?)(?= (?:and|or|with|plus|then)\b|$)/g, (phrase, drink: string) => {
+    const categories = drinkCategoriesInText(drink);
+    return UNPRICED_DRINK.test(drink) || categories.has("soft-drink") || categories.has("coffee") ? drink : phrase;
+  });
 }
 
 function alcoholFreeOrder(clause: string): boolean {
@@ -166,14 +167,17 @@ export function planDrinkRequest(query: string) {
     const order = orderWords(ownClause);
     const categories = drinkCategoriesInText(order);
     for (const category of categories) target.categories.add(category);
-    // Tea and hot chocolate have no price category of their own. Never cost them as pints.
     if (!categories.size && UNPRICED_DRINK.test(order)) {
       target.unpriced = true;
     }
   }
   const { categories, unpriced } = consumed.categories.size || consumed.unpriced ? consumed : requested;
+  // A null category normally allows pint prices. Mixed non-alcoholic orders must still exclude them.
+  const mixedSoftDrinks = categories.size > 1 && [...categories].every(
+    (category) => category === "coffee" || category === "soft-drink" || category === "alcohol-free",
+  );
   return {
     category: categories.size === 1 ? [...categories][0] ?? null : null,
-    zeroProof: noAlcohol || (unpriced && !categories.size),
+    zeroProof: noAlcohol || mixedSoftDrinks || (unpriced && !categories.size),
   };
 }
