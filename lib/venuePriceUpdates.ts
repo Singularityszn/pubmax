@@ -73,6 +73,7 @@ export function venueDisplayMenuUpdates(rows: readonly UkPriceBundleRow[], now =
       }
     }
     const update: DrinkPriceUpdate = { venueKey: row.venueId, drinkName: row.drinkLabel, category: row.category, priceGbp: row.priceGbp, source: { label: row.publisher, url: row.sourceUrl, licence: "Published menu price facts" }, observedAt: row.observedAt ?? "", lane: "publisher", ...(row.servingSize ? { servingSize: row.servingSize } : {}) };
+    if (row.menuOnly) update.menuOnly = true;
     // A glass and a bottle of one drink need their own rating ref. Coffee and
     // alcohol-free rows keep the legacy refs their ratings already use.
     const menuUpdate = update.servingSize && !sharesRatingAcrossServings(row.category)

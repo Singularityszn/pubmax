@@ -56,6 +56,8 @@ export type DrinkProvenance = {
   // ISO-8601 timestamp the fact was observed/seeded. Null when the record
   // states no read, so no day may be printed for it.
   observedAt: string | null;
+  /** A menu-only listing cannot seed an order or price a comparison. */
+  menuOnly?: true;
   /** Explicit where a publisher label alone cannot identify the price lane. */
   lane?: "dataset" | "drink-price-update" | "demo";
 };

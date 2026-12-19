@@ -50,6 +50,7 @@ export type DrinkPriceUpdate = {
   style?: string;
   region?: string;
   servingSize?: string;
+  menuOnly?: true;
   /** Reviewed menu-row identity. Legacy rows retain their existing rating IDs. */
   itemId?: string;
   source: { label: string; url: string; licence: string };
@@ -112,6 +113,7 @@ export function isValidDrinkPriceUpdate(value: unknown, now: number = Date.now()
   if (!isValidOptionalString(row.style)) return false;
   if (!isValidOptionalString(row.region)) return false;
   if (!isValidOptionalString(row.servingSize)) return false;
+  if (row.menuOnly !== undefined && row.menuOnly !== true) return false;
   if (row.itemId !== undefined) {
     const identityText = [
       [row.venueKey as string, 300],
@@ -179,6 +181,7 @@ function updateProvenance(update: DrinkPriceUpdate): DrinkProvenance {
     licence: update.source.licence,
     observedAt: update.observedAt,
     lane: update.lane === "demo" ? "demo" : "drink-price-update",
+    ...(update.menuOnly ? { menuOnly: true } : {}),
   };
 }
 
