@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { projectOnMap, readCamera } from "./helpers/mapCameraProbe";
 
 // A DEEP LINK MUST SHOW THE PIN IT NAMED.
 //
@@ -50,38 +51,6 @@ const ARNOS_ARMS_ID = stableVenueIdFromKey(
 // shares its box, so a slow arrival is a fact about the machine.
 const ARRIVAL_TIMEOUT_MS = 90_000;
 
-type CameraReading = {
-  bearing: number;
-  pitch: number;
-  zoom: number;
-  center: [number, number];
-  moving: boolean;
-};
-
-async function readCamera(page: Page): Promise<CameraReading> {
-  return page.evaluate(() => {
-    const probe = (window as unknown as {
-      __pubmaxMapCamera?: { read: () => CameraReading };
-    }).__pubmaxMapCamera;
-    if (!probe) throw new Error("camera probe absent");
-    return probe.read();
-  }) as Promise<CameraReading>;
-}
-
-/** Where the map is drawing one coordinate right now, in viewport pixels. */
-async function projectOnMap(
-  page: Page,
-  lngLat: [number, number],
-): Promise<{ x: number; y: number }> {
-  return page.evaluate((coordinate) => {
-    const probe = (window as unknown as {
-      __pubmaxMapCamera?: { project: (value: [number, number]) => { x: number; y: number } };
-    }).__pubmaxMapCamera;
-    if (!probe) throw new Error("camera probe absent");
-    return probe.project(coordinate);
-  }, lngLat);
-}
-
 test.use({ hasTouch: true, viewport: PHONE });
 
 test.beforeEach(async ({ page }) => {
@@ -99,7 +68,16 @@ test("a deep-linked pin lands in the map strip above the phone sheet", async ({
   page,
 }) => {
   test.setTimeout(120_000);
+  await expectVisiblePin(page, PHONE, '.mobileSheetPortal[data-sheet-kind="venue"] .mobileSharedSheet.open');
+});
 
+test("a shared pub stays between the tablet toolbar and the bottom drawer", async ({ page }) => {
+  const tablet = { width: 768, height: 940 };
+  await page.setViewportSize(tablet);
+  await expectVisiblePin(page, tablet, ".mapDrawer.right.open");
+});
+
+async function expectVisiblePin(page: Page, viewport: typeof PHONE, selector: string) {
   const response = await page.goto(`/map?sel=${ARNOS_ARMS_ID}`);
   expect(response?.status()).toBe(200);
 
@@ -117,7 +95,7 @@ test("a deep-linked pin lands in the map strip above the phone sheet", async ({
 
   // The sheet the deep link opened. Its rendered top edge is the whole of what
   // "visible strip" means, so it is measured rather than assumed.
-  const sheet = page.locator('.mobileSheetPortal[data-sheet-kind="venue"] .mobileSharedSheet.open');
+  const sheet = page.locator(selector);
   await expect(sheet).toBeVisible({ timeout: ARRIVAL_TIMEOUT_MS });
 
   // The selection move has to have landed before the pin is projected, or this
@@ -126,7 +104,7 @@ test("a deep-linked pin lands in the map strip above the phone sheet", async ({
   await expect
     .poll(async () => {
       const camera = await readCamera(page);
-      return !camera.moving &&
+      return !camera.moving && !camera.settling &&
         camera.zoom >= 13.5 &&
         Math.abs(camera.center[0] - ARNOS_ARMS.lng) < 0.02 &&
         Math.abs(camera.center[1] - ARNOS_ARMS.lat) < 0.02;
@@ -138,13 +116,13 @@ test("a deep-linked pin lands in the map strip above the phone sheet", async ({
   // so its first frames report an edge at the bottom of the screen. Wait for
   // the edge it settles at - that is the one the reader is left looking past.
   await expect
-    .poll(async () => (await sheet.boundingBox())?.y ?? PHONE.height, {
+    .poll(async () => (await sheet.boundingBox())?.y ?? viewport.height, {
       timeout: ARRIVAL_TIMEOUT_MS,
     })
-    .toBeLessThan(PHONE.height);
+    .toBeLessThan(viewport.height);
 
   const sheetBox = await sheet.boundingBox();
-  expect(sheetBox, "the phone venue sheet has a rendered box").not.toBeNull();
+  expect(sheetBox, "the venue sheet has a rendered box").not.toBeNull();
   const sheetTop = sheetBox!.y;
 
   const pin = await projectOnMap(page, [ARNOS_ARMS.lng, ARNOS_ARMS.lat]);
@@ -157,5 +135,8 @@ test("a deep-linked pin lands in the map strip above the phone sheet", async ({
   ).toBeLessThan(sheetTop);
   expect(pin.y, "the pin is on screen, not above the top of it").toBeGreaterThan(0);
   expect(pin.x).toBeGreaterThan(0);
-  expect(pin.x).toBeLessThan(PHONE.width);
-});
+  expect(pin.x).toBeLessThan(viewport.width);
+  const toolbar = await page.locator(".mobileMapChrome:visible, .mapToolbar:visible").first().boundingBox();
+  expect(toolbar).not.toBeNull();
+  expect(pin.y).toBeGreaterThan(toolbar!.y + toolbar!.height);
+}
