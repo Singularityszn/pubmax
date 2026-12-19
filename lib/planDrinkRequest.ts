@@ -112,7 +112,7 @@ function orderWords(clause: string): string {
     .split(/\s+/)
     .map(singular)
     .join(" ")
-    .replace(/\b(?:ginger[ -]ale|lime and soda)\b/g, "soft drink")
+    .replace(/\b(?:ginger[ -]ale|(?:lime|orange|blackcurrant|elderflower) and (?:soda|lemonade))\b/g, "soft drink")
     .replace(/\b(?:glass|jug|pint) of water\b/g, "drinking water")
     .replace(/\b(?:long island|bloomsbury) iced? tea\b/g, "cocktail");
   const order = withoutRefusals(request).replace(AMBIGUOUS_BARE_WORD, " ");
