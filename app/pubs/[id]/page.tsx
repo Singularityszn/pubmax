@@ -166,7 +166,9 @@ const lookupPubPage = cache(async (id: string): Promise<VenueDetailLookupResult 
   return { status: "base", pub };
 });
 
-function DrinkPricesSection({ prices, hasPriceRecord = false }: {
+function DrinkPricesSection({ prices, venueName, mapHref, hasPriceRecord = false }: {
+  venueName: string;
+  mapHref: Route;
   prices: Awaited<ReturnType<typeof ukPriceBundleRowsFor>>;
   /** The page's Price record says whether the pub has a price, so this section never repeats that it has none. */
   hasPriceRecord?: boolean;
@@ -190,6 +192,11 @@ function DrinkPricesSection({ prices, hasPriceRecord = false }: {
   return (
     <section className="pubPage__section pubPage__drinks" aria-labelledby="pub-drinks-title">
       <h2 id="pub-drinks-title">Drink prices</h2>
+      {rows.length > 0 && (
+        <Link<string> className="pubPage__action pubPage__drinkMap" data-pub-action="map" href={mapHref} prefetch={false}>
+          See {venueName} on the map
+        </Link>
+      )}
       {prices.status === "unavailable" ? (
         <p role="status">The price record did not answer just now.</p>
       ) : rows.length === 0 ? (
@@ -211,14 +218,15 @@ function DrinkPricesSection({ prices, hasPriceRecord = false }: {
   );
 }
 
-function PubPriceSections({ venueId, record }: {
+function PubPriceSections({ venueId, venueName, record }: {
+  venueName: string;
   venueId: string;
   record: Awaited<ReturnType<typeof resolvePublishedPrice>>;
 }) {
   const { prices, shownPints, more } = record;
   return (
     <>
-      <DrinkPricesSection prices={prices} hasPriceRecord />
+      <DrinkPricesSection prices={prices} venueName={venueName} mapHref={venueMapUrl(venueId)} hasPriceRecord />
       {shownPints.length > 0 ? (
         <section className="pubPage__section" aria-labelledby="pub-pints-title">
           <h2 id="pub-pints-title">Pints and prices</h2>
@@ -275,7 +283,7 @@ function BasePubPage({ pub, prices }: {
           primary={<Link<string> data-pub-action="map" href={mapHref} prefetch={false}>Open on the map</Link>}
         />
         {zero && <p className="pubPage__note">Alcohol-free option · {zero.name}</p>}
-        <DrinkPricesSection prices={prices} />
+        <DrinkPricesSection prices={prices} venueName={pub.name} mapHref={mapHref} />
         <p className="pubPage__note">
           Location from OpenStreetMap contributors. <DataCreditsLink className="pubPage__more" />
         </p>
@@ -524,7 +532,7 @@ async function renderPub(venue: Venue) {
 
         {priceRecord}
 
-        <PubPriceSections venueId={venue.id} record={record} />
+        <PubPriceSections venueId={venue.id} venueName={venue.name} record={record} />
 
         {hours ? (
           <section className="pubPage__section" aria-labelledby="pub-hours-title">
