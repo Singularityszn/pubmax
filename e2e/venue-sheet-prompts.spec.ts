@@ -1,6 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { openOverviewFold } from "./helpers/overviewFolds";
+import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
+import { installAuthDoubles } from "./helpers/authDoubles";
 
 // Signed out, the venue sheet used to stack its prompts: the list picker stayed
 // open under a "Saving..." button and a "Claim a handle" line. One prompt now
@@ -16,6 +18,8 @@ async function openPromptFolds(page: Page): Promise<void> {
 }
 
 test.beforeEach(async ({ page }) => {
+  await installDeterministicMapBasemap(page);
+  await installAuthDoubles(page);
   await page.addInitScript(() => {
     window.localStorage.setItem("pubmax-tour-v1-done", "1");
     window.sessionStorage.setItem("pubmax_onboarding_dismissed", "1");

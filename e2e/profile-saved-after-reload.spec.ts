@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 
 import {
   COMMUNITY_SHEET_FIXTURE_MAP_PATH,
@@ -6,6 +6,7 @@ import {
   COMMUNITY_SHEET_FIXTURE_VENUE_NAME,
 } from "./helpers/communitySheetFixture";
 import { ACCOUNTS, installAuthDoubles, readDeviceIdentity, seedSignedIn } from "./helpers/authDoubles";
+import { installSavedPubsDouble } from "./helpers/savedPubsDouble";
 import { runnerShotDir } from "./helpers/runnerShotDir";
 
 // An owner's saved venue survives a full load of their own profile.
@@ -24,59 +25,6 @@ const SHOTS = runnerShotDir("pubmax-profile-saved-after-reload");
 const LIST = "Want to Visit";
 const LOCAL_SAVES_KEY = "pubmax:savedPubs:v1";
 const EMPTY_TITLE = "No saved venues yet.";
-
-type SavedRow = {
-  venueId: string;
-  venueName: string;
-  venueMapUrl: string;
-  listType: string;
-  savedAt: string;
-};
-
-/**
- * The durable store, answering only for the owner's handle. A GET is counted
- * per bearer so the test can say the profile read went out signed in.
- */
-async function installSavedPubsDouble(
-  page: Page,
-  rows: SavedRow[] = [],
-): Promise<{ signedReads: () => number }> {
-  let signedReads = 0;
-  await page.route("**/api/saved-pubs**", async (route) => {
-    const request = route.request();
-    const url = new URL(request.url());
-    if (request.method() === "POST") {
-      const body = (request.postDataJSON() ?? {}) as { venueId?: string; listType?: string };
-      const at = rows.findIndex(
-        (row) => row.venueId === body.venueId && row.listType === body.listType,
-      );
-      if (at >= 0) rows.splice(at, 1);
-      else if (body.venueId && body.listType) {
-        rows.push({
-          venueId: body.venueId,
-          venueName: COMMUNITY_SHEET_FIXTURE_VENUE_NAME,
-          venueMapUrl: `/map?sel=${body.venueId}`,
-          listType: body.listType,
-          savedAt: new Date().toISOString(),
-        });
-      }
-      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ saved: rows }) });
-      return;
-    }
-    if (url.searchParams.get("lists")) {
-      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ lists: [] }) });
-      return;
-    }
-    const owner = url.searchParams.get("handle") === ACCOUNTS.A.handle;
-    if (owner && request.headers().authorization) signedReads += 1;
-    await route.fulfill({
-      status: 200,
-      contentType: "application/json",
-      body: JSON.stringify({ saved: owner ? rows : [] }),
-    });
-  });
-  return { signedReads: () => signedReads };
-}
 
 test.describe("profile saved venues after a full reload", () => {
   test("a pub saved from its own page can be removed after a reload", async ({ page }) => {
