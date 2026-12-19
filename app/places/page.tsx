@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 
 import { appPageTitle, metadataSiteName } from "@/lib/brandNaming";
-import { PLACES_PATH, parsePlacesCityParam } from "@/lib/places";
+import { cityLandingRoute } from "@/lib/cityPintLanding";
+import { loadCityPages } from "@/lib/cityPintLanding.server";
+import { PLACES_PATH, parsePlacesCityParam, type PlacesCityGuide } from "@/lib/places";
 
 import PlacesClient from "./PlacesClient";
 
@@ -40,5 +42,13 @@ export default async function PlacesPage({
 }) {
   const params = searchParams ? await searchParams : {};
   const raw = Array.isArray(params.city) ? params.city[0] : params.city;
-  return <PlacesClient cityId={parsePlacesCityParam(raw)} />;
+  const cityId = parsePlacesCityParam(raw);
+  return <PlacesClient cityId={cityId} cityGuides={cityId ? [] : await cityGuides()} />;
+}
+
+async function cityGuides(): Promise<PlacesCityGuide[]> {
+  const pages = await loadCityPages().catch(() => null);
+  return [...(pages?.values() ?? [])]
+    .map(({ city }) => ({ href: cityLandingRoute(city.citySlug), name: city.areaName, pricedPubs: city.totalPricedVenues }))
+    .sort((a, b) => a.name.localeCompare(b.name));
 }

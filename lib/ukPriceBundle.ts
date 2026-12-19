@@ -40,6 +40,7 @@ import {
 } from "@/lib/priceTier";
 import { isBeerPintBundleRow } from "@/lib/beerPintServing";
 import { isCocktailRecipe, isNonDrinkMenuItem } from "@/lib/nonDrinkMenuItem.mjs";
+import { UNNAMED_BEER_LINES } from "@/lib/unnamedBeerLines";
 
 export const UK_PRICE_BUNDLE_VERSION = 1;
 
@@ -494,6 +495,10 @@ export function isCategoryQuarantined(row: UkPriceBundleRow): boolean {
       row.sourceUrl === "https://pubwatchuk.co.uk/london/venue/london--the-salisbury--w223934463") {
     return (row.observedAt === "2026-11-02" && row.drinkLabel === "Guinness" && row.priceGbp === 6.1) ||
       (row.observedAt === "2026-08-05" && row.drinkLabel === "Lager" && row.priceGbp === 5.95);
+  }
+  if (row.lane === "site-harvest" && row.category === "beer" && !row.drinkLabel && !row.servingSize &&
+      row.priceGbp === UNNAMED_BEER_LINES.get(`${row.sourceUrl} ${row.observedAt}`)) {
+    return true;
   }
   return row.lane === "site-harvest" && row.standing === "listed" &&
     (isNonDrinkMenuItem(row.drinkLabel) || (row.category === "beer" && isCocktailRecipe(row.drinkLabel)) || (row.category === "cocktail" && /^0(?:\.0+)?\s*%\s/.test(row.drinkLabel ?? "")) ||

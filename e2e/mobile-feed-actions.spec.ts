@@ -29,7 +29,8 @@ for (const { path } of socialRoutes) {
     await page.route("**/api/social/crews/**", (route) => route.fulfill({ status: 404 }));
     await page.goto(path);
     const main = page.getByRole("main");
-    await expect(main.getByRole("heading", { name: "Your mates, their pints" })).toBeVisible();
+    const gateTitle = path === "/messages" ? "Messages" : "Your mates, their pints";
+    await expect(main.getByRole("heading", { name: gateTitle, exact: true })).toBeVisible();
     const signIn = main.getByRole("link", { name: "Sign in", exact: true });
     await expect(signIn).toHaveAttribute("href", `/login?mode=signin&from=${encodeURIComponent(path)}`);
     expect((await signIn.boundingBox())?.height).toBeGreaterThanOrEqual(44);
