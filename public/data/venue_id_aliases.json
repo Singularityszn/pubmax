@@ -2,7 +2,7 @@
   "version": 1,
   "generatedBy": "scripts/canonicalize_venue_dataset.mjs",
   "note": "Each former venue ID maps to its canonical venue ID. A duplicate merge collapses records of the same physical pub across dataset lineages into one venue. An address correction uses a verified sourced address that changes a venue's identity hash, so the old ID maps to the new ID. A stored reference to a former ID resolves to its canonical ID through lib/venueAliases.ts. No ID is ever deleted silently.",
-  "aliasCount": 153,
+  "aliasCount": 154,
   "aliases": {
     "food-duck-waffle": "restaurant-duck-and-waffle",
     "venue-17r9lzv": "venue-44kfjo",
@@ -156,7 +156,8 @@
     "venue-x2i8ai": "venue-jfkv2h",
     "venue-xg4k2j": "venue-yl1a48",
     "venue-z8dc3b": "venue-ekvkuv",
-    "venue-7c6oel": "venue-1dohqsq"
+    "venue-7c6oel": "venue-1dohqsq",
+    "venue-1xkardq": "venue-1451bh7"
   },
   "clusters": [
     {
