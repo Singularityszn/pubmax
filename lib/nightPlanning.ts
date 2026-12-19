@@ -89,10 +89,9 @@ function allergenFree(word: string): string {
 }
 
 /**
- * The dietary words a reader named, as foodNeeds tokens in the order named:
- * "vegan", "halal", "gluten-free", "nut-free", and "allergy" for an allergy or
- * intolerance with no named food. The planner cannot check a menu against any
- * of them, so they only shape scoring and a warning, never a refusal.
+ * Keep dietary needs in the order the reader names them. The menu warning
+ * uses the first need. Use "allergy" when the parser recognises an allergy
+ * or intolerance but cannot identify the allergen.
  */
 export function planDietaryNeeds(...texts: readonly string[]): string[] {
   const needs: string[] = [];

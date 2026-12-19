@@ -370,7 +370,9 @@ Unanchored generation with a per-person ceiling requires usable budget evidence.
 
 An ask that names a dry round ([`lib/dryRound.ts`](../lib/dryRound.ts), the planner's "Dry round" option adds "an alcohol-free dry round") is a zero-proof night whatever the context says, and [`preparePlanGeneration`](../lib/planGeneration.server.ts) keeps only candidates with a listed alcohol-free price from the /near alcohol-free lane. Fewer such pubs in the area than stops returns `422 DRY_ROUND_TOO_FEW`, naming them, with `details.listedVenueCount` and `details.requestedStopCount`; nothing is padded. A lane that could not be read returns a retryable `503 DRY_ROUND_PRICES_UNAVAILABLE`. A kept pub with no listed price is an `anchor-conflict` with reason `DRY_ROUND_ANCHOR_UNLISTED`. A dry round response adds `dryRound.venues[]` for every stop and alternative: `{ venueId, alcoholFree: { priceGbp, drinkLabel, measure, publisher, observedOn }, pint: { pence, publisher, observedAt } | null }`, the pint only where its canonical evidence names a publisher and a day, and `contextEffects` names `dryRound`. Stops keep the zero-proof price rules above.
 
-The route planner has no menu-item or nutrition evidence. [`preparePlanGeneration`](../lib/planGeneration.server.ts) checks the query and reconciled `foodNeeds` before route selection. Detected meal-price, dietary, or calorie constraints return `422 MEAL_CONSTRAINTS_UNSUPPORTED` with an explicit limitation. A food-serving venue preference alone remains supported.
+[`preparePlanGeneration`](../lib/planGeneration.server.ts) checks the query and reconciled `foodNeeds` before route selection. You can request pubs that serve food. Plan treats "milk-free food" as a dietary need and leaves the drink order unchanged. For dietary needs, Plan favours pubs with menu links and warns in `planningConfidence.warnings` that it cannot verify menus or allergens.
+
+The route planner has no menu-item or nutrition evidence. See [Errors](#errors) for meal price and calorie limits.
 
 Drink-owned prices in the query and each `foodNeeds` field share one recognition boundary in [`planPriceAmounts`](../lib/planPriceLimits.ts). Pint, beer, and unspecified drink limits constrain recorded beer pint prices. Both price directions retain the strictest pint ceiling separately from route totals. The strictest recognised route budget also tightens any reconciled context ceiling. Candidates and alternatives require attributable, non-stale canonical evidence at or below the pint ceiling. When a pint ceiling applies, each returned stop and alternative retains that canonical `priceEvidence`, including its amount, source, and observation date. The response also identifies `priceCategory: "beer"` and `priceServing: "pint"`, even without a route-total budget. Explicit other servings, quantities, non-beer selections, and zero-proof selections return `422 DRINK_PRICE_CONSTRAINTS_UNSUPPORTED` when they request these drink limits. The planner does not convert bottle, cocktail, or half-pint prices into pints.
 
@@ -389,7 +391,7 @@ This policy applies to ordinary routes and anchored companions. The affordable s
 | `400` | malformed JSON | `MALFORMED_REQUEST` |
 | `400` | neither `query` nor `context` | `NIGHT_CONTEXT_REQUIRED` |
 | `400` | invalid `cityId` | `CITY_INVALID` |
-| `422` | detected meal-price, dietary, or calorie constraint | `MEAL_CONSTRAINTS_UNSUPPORTED` |
+| `422` | detected meal price or calorie constraint | `MEAL_CONSTRAINTS_UNSUPPORTED` |
 | `422` | drink price limit requires an unsupported drink or serving | `DRINK_PRICE_CONSTRAINTS_UNSUPPORTED` |
 | `422` | no `nightArea` resolved | `NIGHT_AREA_REQUIRED` |
 | `422` | area not in requested city | `NIGHT_AREA_CITY_MISMATCH` |
