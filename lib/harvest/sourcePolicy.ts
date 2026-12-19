@@ -134,20 +134,27 @@ export function isHarvestableDrinkUpdateUrl(value: unknown): boolean {
   return isHarvestableOperatorUrl(url.href) || isHarvestableChainMenuUrl(url.href, "stonegate-menu-prices");
 }
 
+const STONEGATE_PRICE_OFFERS = new Set([
+  "beer-and-wine-offers", "2-for-1-cocktails", "bottled-cider-offer", "bombs-bundle",
+  "wkd-offer", "pub-offers-near-me", "shots-offer", "bottomless-brunch", "lunch-and-a-drink",
+  "midweek-eats", "prosecco", "sharing-picky-bits", "double-up", "bottled-lager-offer",
+  "newcastle-brown-ale-offer", "shots-and-bombs",
+]);
+
 // This agreement is specific to menu prices. An unrelated caller cannot add
 // new domains through associatedHosts or inherit permission for general pages.
 function stonegateMenuUrl(url: URL): boolean {
   if (url.protocol !== "https:" || url.port || url.search) return false;
   const host = url.hostname.replace(/^www\./, "");
   if (host === "stonegategroup.co.uk" || !STONEGATE_ESTATE_HOSTS.includes(host)) return false;
-  const path = url.pathname.toLowerCase().replace(/^\/(?:bars|pubs)\//, "/");
+  const path = url.pathname.toLowerCase().replace(/^\/(?:bars|pubs|clubs)\//, "/");
   if (path === "/" || path === "/sitemap.xml") return true;
   if (/^\/(account|admin|api|app|auth|book(?:ing)?s?|cart|checkout|dashboard|login|order|pay|profile|register|reservations|sign-in|whats-on)(?:\/|$)/.test(path)) return false;
   // The branch landing page establishes identity. Follow its public menu,
   // price and offer links, never an interactive ordering or booking route.
   const route = /^\/[a-z0-9][a-z0-9-]*(?:\/(?:menus?|food-and-drink|food-drink|drinks?|drink-menus?|deals|offers|food-and-drink-offers|opening-times|happy-hour))?\/?$/;
-  const special = /^\/[a-z0-9][a-z0-9-]*\/offers\/(?:beer-and-wine-offers|2-for-1-cocktails|bottled-cider-offer|bombs-bundle|wkd-offer|pub-offers-near-me|shots-offer|bottomless-brunch|lunch-and-a-drink|midweek-eats|prosecco|sharing-picky-bits)\/?$/;
-  return route.test(path) || special.test(path);
+  const special = /^\/[a-z0-9][a-z0-9-]*\/offers\/([a-z0-9-]+)\/?$/.exec(path);
+  return route.test(path) || STONEGATE_PRICE_OFFERS.has(special?.[1] ?? "");
 }
 
 /**
