@@ -75,7 +75,7 @@ export default async function CityMapPage({ params }: CityMapPageProps) {
         // still runs after a client navigation, where a plain tag never runs.
         <script async src={`/map-first-paint-init.js?v=${encodeURIComponent(mapWarmVersion)}`} />
       ) : null}
-      {openingLayers ? <MapOpeningLayers layers={openingLayers} /> : null}
+      {openingLayers ? <MapOpeningLayers layers={openingLayers} nonce={nonce} /> : null}
       <PubMaxingShell
         cityId={cityId}
         fairPintPrelude={supportsFairPint(cityId) && fairPintArea ? <FairPintPrelude area={fairPintArea} nonce={nonce} /> : null}

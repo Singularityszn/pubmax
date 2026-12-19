@@ -181,11 +181,32 @@ test.describe("the document's opening prices", () => {
     expect(await page.locator("html").getAttribute("data-map-preview")).toBeNull();
   });
 
-  test("show the early prices on /map/london as on /map", async ({ page }) => {
+  test("opens a London pub before the app loads and keeps its Prices tab when the app takes over", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await installDeterministicMapBasemap(page);
-    await page.goto("/map/london");
-    await expect(page.locator(".mapEarlyButton").first()).toBeVisible();
+    const app = Promise.withResolvers<void>();
+    await page.route("**/_next/static/chunks/**", async (route) => {
+      if (route.request().resourceType() === "script") await app.promise;
+      await route.continue();
+    });
+    const pin = page.locator(".mapEarlyButton").first();
+    const panel = page.locator(".mapEarlyDetail:popover-open");
+    let id: string | null = null;
+    try {
+      await page.goto("/map/london", { waitUntil: "commit" });
+      await expect(pin).toBeVisible();
+      id = await pin.getAttribute("data-venue-id");
+      const figure = await pin.locator(".mapEarlyFigure").innerText();
+      await pin.click();
+      await expect(panel.getByRole("tab")).toHaveCount(4);
+      await panel.getByRole("tab", { name: "Prices" }).click();
+      await expect(panel.getByRole("tabpanel", { name: "Prices" })).toContainText(figure);
+    } finally {
+      app.resolve();
+    }
+    await expect(page.locator(`.venueInspector[data-venue-id="${id}"]`).filter({ visible: true }))
+      .toHaveAttribute("data-venue-tab", "pints");
+    await expect(panel).toHaveCount(0);
   });
 
   test("show the early prices on a shared pub link, then give that pub its sheet", async ({ page, request }) => {

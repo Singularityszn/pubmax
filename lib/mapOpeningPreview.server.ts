@@ -3,6 +3,7 @@ import "server-only";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
+import { applyOfficialMenu, enrichVenueForDetail } from "@/lib/venueMenuEnrichment";
 import { openingGround } from "@/lib/mapOpeningGround";
 import { openingPreviewDiscs, type OpeningPreviewDisc } from "@/lib/mapOpeningPreviewDiscs";
 import type { OpeningGround } from "@/lib/mapOpeningSnapshot";
@@ -54,10 +55,13 @@ async function loadOpeningPricedVenues(): Promise<(OpeningPricedVenue & OpeningD
       if (priced && ((row.priceSource && row.priceSource !== priced.source) || (row.priceObservedAt && row.priceObservedAt !== priced.date))) return;
       if (priced) evidence.set(row.id, { ...priced, detail: detail.venue });
     }));
-    return openingPricedVenues(rows.filter((row) => evidence.has(row.id))).flatMap((pin) => {
+    const visible = openingPricedVenues(rows.filter((row) => evidence.has(row.id))).flatMap((pin) => {
       const priced = evidence.get(pin.id);
       return priced ? [{ ...pin, ...priced }] : [];
     });
+    return Promise.all(visible.map(async (pin) => ({
+      ...pin, detail: applyOfficialMenu(await enrichVenueForDetail(pin.detail)),
+    })));
   } catch {
     return [];
   }

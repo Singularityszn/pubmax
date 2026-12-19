@@ -4,18 +4,8 @@ import { MAP_OPENING_PREVIEW_CAMERA } from "@/lib/mapOpeningPreview";
 import { PHONE_OPENING_OFFSET_Y } from "@/lib/phoneOpeningFrame";
 import type { OpeningPricedVenue } from "@/lib/mapOpeningPricedVenues";
 import type { openingPriceEvidence } from "@/lib/mapOpeningPriceEvidence";
-import { X } from "lucide-react";
-import { buttonVariants } from "@/components/ui/buttonVariants";
-import { cityIdFromVenueId, isNationalBaseVenueId } from "@/lib/cityVenueIds";
-import { formatGbp } from "@/lib/formatGbp";
-import { PLAN_MANUAL_ENTRY_HREF } from "@/lib/mapArrivalParams";
-import { planPubReturnPath } from "@/lib/planAccountGate";
-import { pintDisplayName, pubPintRows } from "@/lib/pubPintRows";
-import { readableVenueAddress, venueAreaLabel } from "@/lib/venueDisplay";
-import { venueExternalActions } from "@/lib/venueExternalActions";
-import { venueDirectionsUrl } from "@/lib/venueJourney";
-import { isPublicRankablePub } from "@/lib/venueKindFilters";
-import { venueMapUrl, venuePriceContributionUrl } from "@/lib/venueMapUrl";
+import OpeningVenueInspector from "./OpeningVenueInspector";
+import { venueMapUrl } from "@/lib/venueMapUrl";
 import type { Venue } from "@/lib/venues";
 
 type EarlyVenue = OpeningPricedVenue & NonNullable<ReturnType<typeof openingPriceEvidence>> & { detail?: Venue };
@@ -67,64 +57,12 @@ html[data-map-boot] :is(.mapCanvasSkeleton, .mapCanvasWrap .maplibreMap) { backg
 html[data-map-boot] .mapLoading { align-content:end; padding-bottom:calc(env(safe-area-inset-bottom, 0px) + 112px); background:transparent; }
 html[data-map-boot] .mapLoading :is(.pintLoaderFill, .pintLoaderBubble) { animation:none; }
 html:is([data-map-boot="pubs"],[data-map-boot="held"]) .mapLoading:not(:has(.mapLoadingSlow)) { opacity:0; }
-.mapEarlyDetail { position:fixed; inset:auto 12px 90px; width:auto; max-width:440px; max-height:65vh; overflow:auto; margin:0 auto; box-sizing:border-box; padding:18px; border:1px solid var(--line); border-radius:14px; background:var(--paper); color:var(--ink); }
-.mapEarlyDetail h2 { margin:0 0 8px; font-size:1.2rem; }
-.mapEarlyDetail p { margin:8px 0; }
-.mapEarlyDetail a:not(.uiButton) { display:inline-flex; min-height:44px; align-items:center; color:var(--color-text); font-weight:600; text-decoration:underline; text-underline-offset:0.18em; }
+.mapEarlyDetail:not(.openingPub) { position:fixed; inset:auto 12px 90px; width:auto; max-width:440px; max-height:65vh; overflow:auto; margin:0 auto; box-sizing:border-box; padding:18px; border:1px solid var(--line); border-radius:14px; background:var(--paper); color:var(--ink); }
+.mapEarlyDetail:not(.openingPub) h2 { margin:0 0 8px; font-size:1.2rem; }
+.mapEarlyDetail:not(.openingPub) p { margin:8px 0; }
+.mapEarlyDetail:not(.openingPub) a { display:inline-flex; min-height:44px; align-items:center; color:var(--color-text); font-weight:600; text-decoration:underline; text-underline-offset:0.18em; }
 .mapEarlyDetail { overflow-wrap:anywhere; overscroll-behavior:contain; }
-.mapEarlyDetail header, .mapEarlyPint { display:flex; align-items:center; justify-content:space-between; gap:12px; }
-.mapEarlyDetail header h2 { margin:0; font-size:1.4rem; line-height:1.18; }
-.mapEarlyDetail header button { flex:none; }
-.mapEarlyDetail address { font-style:normal; color:var(--ink-soft); }
-.mapEarlyPint { border-top:1px solid var(--line); padding-block:12px; font-weight:600; }
-.mapEarlyDetail address + .mapEarlyPint { margin-top:16px; }
-.mapEarlyActions { display:flex; flex-wrap:wrap; gap:8px; margin-top:6px; }
-.mapEarlyActions a { flex:1 0 auto; }
-.mapEarlyLinks { display:flex; flex-wrap:wrap; gap:0 18px; margin-top:6px; font-size:0.875rem; }
-.mapEarlyDetail summary { cursor:pointer; min-height:44px; padding-block:10px; }
 `;
-
-function OpeningPub({ venue, index }: { venue: EarlyVenue; index: number }) {
-  const { detail, id, drink } = venue;
-  const title = <h2 id={`early-venue-title-${index}`}>{venue.name}</h2>;
-  if (!detail) return (
-    <>
-      {title}
-      <p><PriceBadge>{venue.figure}</PriceBadge> · {drink}</p>
-      <a href={venueMapUrl(id)}>Open full details</a>
-    </>
-  );
-  const more = pubPintRows(detail.prices).filter((row) => row.name.toLowerCase() !== drink.toLowerCase());
-  const links = venueExternalActions(detail).filter((link) => link.kind !== "book" || link.tier === "direct");
-  const plan = isPublicRankablePub(detail) && !isNationalBaseVenueId(id)
-    ? planPubReturnPath(`${PLAN_MANUAL_ENTRY_HREF}&via=pub`, { acceptedVenueId: id, cityId: cityIdFromVenueId(id) ?? "london" })
-    : null;
-  return (
-    <>
-      <header>
-        {title}
-        <button type="button" aria-label="Close pub details" className={buttonVariants({ variant: "secondary", size: "icon", shape: "pill" })}
-          popoverTarget={`early-venue-${index}`} popoverTargetAction="hide"><X size={20} aria-hidden="true" /></button>
-      </header>
-      <address>{readableVenueAddress(detail.address) || venueAreaLabel(detail)}</address>
-      <div className="mapEarlyPint"><span>{pintDisplayName(drink)} · Pint</span><PriceBadge>{venue.figure}</PriceBadge></div>
-      {more.length > 0 ? (
-        <details>
-          <summary>More pint prices</summary>
-          {more.map(({ name, price }) => <div key={name} className="mapEarlyPint">{name}<PriceBadge>{formatGbp(price)}</PriceBadge></div>)}
-        </details>
-      ) : null}
-      <div className="mapEarlyActions">
-        <a className={buttonVariants({ variant: "secondary" })} href={venueDirectionsUrl(venue, null, { mode: "walking" })} target="_blank" rel="noopener noreferrer">Directions</a>
-        {plan ? <a className={buttonVariants()} href={plan}>Add to plan</a> : null}
-      </div>
-      <div className="mapEarlyLinks">
-        <a href={venuePriceContributionUrl(id)}>Log what you paid</a>
-        {links.map(({ kind, href, label }) => <a key={kind} href={href} target="_blank" rel="noopener noreferrer">{label}</a>)}
-      </div>
-    </>
-  );
-}
 
 export default function MapOpeningEarly({ venues }: { venues: readonly EarlyVenue[] }) {
   if (!venues.length) return null;
@@ -151,9 +89,13 @@ export default function MapOpeningEarly({ venues }: { venues: readonly EarlyVenu
           ))}
         </div></div>
       </div>
-      {venues.map((venue, index) => (
+      {venues.map((venue, index) => venue.detail ? (
+        <OpeningVenueInspector key={venue.id} venue={venue.detail} index={index} drink={venue.drink} figure={venue.figure} />
+      ) : (
         <div key={venue.id} id={`early-venue-${index}`} className="mapEarlyDetail" data-venue-id={venue.id} data-figure={venue.figure} popover="auto" role="dialog" aria-labelledby={`early-venue-title-${index}`}>
-          <OpeningPub venue={venue} index={index} />
+          <h2 id={`early-venue-title-${index}`}>{venue.name}</h2>
+          <p><PriceBadge>{venue.figure}</PriceBadge> · {venue.drink}</p>
+          <a href={venueMapUrl(venue.id)}>Open full details</a>
         </div>
       ))}
     </>
