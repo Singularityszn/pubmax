@@ -1,0 +1,155 @@
+{
+  "notice": "Check eligibility, days and times with the pub",
+  "branches": {
+    "venue-cam-6s79sd": {
+      "name": "The Old Spring", "address": "1 Ferry Path, Cambridge, Cambridgeshire, CB4 1HB",
+      "source": "https://theoldspring.co.uk/events/",
+      "checkedAt": "2026-12-19T13:27:03.109Z",
+      "offers": [
+        {"title": "10% off a meal and drinks for Cambridge United ticket holders", "terms": "Show your ticket for an upcoming Cambridge United game to a member of staff."}
+      ]
+    },
+    "venue-liv-1anksm9": {
+      "name": "Ranelagh's Tavern", "address": "15-17 Ranelagh Street Liverpool L1 1JW",
+      "source": "https://ranelaghs.co.uk/",
+      "checkedAt": "2026-12-19T11:26:54.848Z",
+      "offers": [
+        {"title": "Pints from £2.30 with a discount card", "terms": "A discount card is required. Ask which pints qualify for the starting price."}
+      ]
+    },
+    "venue-mcr-11cjhjw": {
+      "name": "The Garratt", "address": "The Garratt Granby Row, Princess Street, Manchester, Greater Manchester, M1 7AG",
+      "source": "https://www.thegarrattmanchester.co.uk/index",
+      "checkedAt": "2026-12-19T15:22:20.329Z",
+      "offers": [
+        {"title": "Two Twisted cocktails for £5", "terms": "Mix and match from the Twisted cocktails list. Frozen cocktails have a separate price."},
+        {"title": "Two frozen cocktails for £6", "terms": "Flavours rotate. Ask the team about the selection."},
+        {"title": "Two house doubles for £5", "terms": "House doubles only. The pub does not specify a mixer."},
+        {"title": "Six Sourz for £5", "terms": "Buy six together."},
+        {"title": "Two bombs for £6", "terms": "Ask which bombs qualify."},
+        {"title": "Double up premium spirits for £2.50 extra", "terms": "The upgrade requires a premium spirit purchase."}
+      ]
+    },
+    "venue-uk-n12857521898": {
+      "name": "The Long Shot", "address": "The Long Shot Unit 3, Britannia Pavilion, Albert Dock, Liverpool, L3 4AD",
+      "source": "https://thelongshot.bar/menu/drinks",
+      "checkedAt": "2026-12-19T12:24:58.620Z",
+      "offers": [
+        {"title": "Six rail shots for £20", "terms": "House spirits, Jägermeister or Tequila Rose."},
+        {"title": "Six 330ml drinks for £25", "terms": "Mix and match Coors, Birra Moretti and Damm Lemon in the Bucket O’ Bevs deal."},
+        {"title": "Long shots at three for £10, six for £18 or twelve for £30", "terms": "Choose MMMBAPPE, Snaquiris or Lemon Drops. All shots must be the same."}
+      ]
+    },
+    "venue-uk-n14239018085": {
+      "name": "Filthy McNasty’s", "address": "93–94 St Mary Street Cardiff CF10 1DX",
+      "source": "https://www.filthymcnastyscardiff.com/drinks-and-deals",
+      "checkedAt": "2026-12-19T13:13:46.287Z",
+      "offers": [
+        {"title": "Three Filthy Bombs for £8", "terms": "Buy three together. Over 18s only. ID required. Deals cannot be combined. Prices may change on major event nights."},
+        {"title": "Three Jäger Bombs for £10", "terms": "Buy three together. Over 18s only. ID required. Deals cannot be combined. Prices may change on major event nights."},
+        {"title": "Three AU Bombs for £10", "terms": "Buy three together. Over 18s only. ID required. Deals cannot be combined. Prices may change on major event nights."},
+        {"title": "Four house shots for £10", "terms": "House selection includes Corkys, sambuca and tequila. Over 18s only. ID required. Deals cannot be combined. Prices may change on major event nights."},
+        {"title": "30% off for industry workers and students", "terms": "Show valid proof of eligibility. Over 18s only. ID required. Deals cannot be combined. Prices may change on major event nights."}
+      ]
+    },
+    "venue-uk-n1815548857": {
+      "name": "The Redan", "address": "The Redan 24 Peach Street Wokingham RG40 1XG",
+      "source": "https://www.theredan.bar/",
+      "checkedAt": "2026-12-19T14:08:58.410Z",
+      "offers": [
+        {"title": "Two identical cocktails for £15", "terms": "Both cocktails must be the same."}
+      ]
+    },
+    "venue-uk-n30399974": {
+      "name": "Yew Tree", "address": "The Yew Tree 100 Victoria Road, Walton Le Dale, Preston, PR5 4AU",
+      "source": "https://yewtreepreston.co.uk/wp-content/uploads/2026/02/268x252mm-3col-Yew-Tree-Cocktails-tier-5-Menu-V2.pdf",
+      "checkedAt": "2026-12-19T12:25:00.853Z",
+      "offers": [
+        {"title": "Four Sourz for £8", "terms": "Buy four together. Ask which flavours qualify."}
+      ]
+    },
+    "venue-uk-n4519617182": {
+      "name": "The New Queen Victoria", "address": "42 Church Street, Wolverton, Milton Keynes MK12 5JN",
+      "source": "https://thenewqueenvictoria.com/",
+      "checkedAt": "2026-12-19T12:56:11.306Z",
+      "offers": [
+        {"title": "Two cocktails for £12", "terms": "Ask the bar about the current selection and availability."},
+        {"title": "Double up for £1.50 extra", "terms": "Selected spirits and mixer only. Ask the bar about the current selection and availability."},
+        {"title": "Three Jäger shots for £9", "terms": "Ask the bar about the current selection and availability."},
+        {"title": "Four Sours for £8", "terms": "Ask the bar about the current selection and availability."},
+        {"title": "Three Springbokkies for £10", "terms": "Ask the bar about the current selection and availability."},
+        {"title": "Three Baby Guinness shots for £9", "terms": "Ask the bar about the current selection and availability."}
+      ]
+    },
+    "venue-uk-n666378176": {
+      "name": "Mariners Court", "address": "125-127 Broadway, Leigh On Sea, Essex SS9 1PG",
+      "source": "https://www.marinerscourt.co.uk/uploads/MCT%202026%20DRINKS%20MENU.pdf",
+      "checkedAt": "2026-12-19T12:23:19.772Z",
+      "offers": [
+        {"title": "Six shot-tails for £24", "terms": "Choose from the shot-tails list. Check the current selection with the bar."},
+        {"title": "Six shots for £20", "terms": "From the shots list. The separate shot-tails deal has a different price."}
+      ]
+    },
+    "venue-uk-n902635463": {
+      "name": "Pembroke Arms", "address": "29 Hitchin Street, Biggleswade, United Kingdom, SG18 8BE",
+      "source": "https://thepembrokearms.co.uk/",
+      "checkedAt": "2026-12-19T12:40:35.498Z",
+      "offers": [
+        {"title": "Two cocktails for £8", "terms": "All cocktails qualify."},
+        {"title": "Four flavoured shots for £6", "terms": "Buy the listed drinks together. Ask the bar about the selection."},
+        {"title": "Two Baby Guinness or Jammy Dodger shots for £4.50", "terms": "Buy the listed drinks together. Ask the bar about the selection."},
+        {"title": "Two sambucas for £4.50", "terms": "Buy the listed drinks together. Ask the bar about the selection."},
+        {"title": "Two tequilas for £6", "terms": "Buy the listed drinks together. Ask the bar about the selection."},
+        {"title": "Two bombs for £6", "terms": "Buy the listed drinks together. Ask the bar about the selection."},
+        {"title": "Two bottled ciders for £7", "terms": "Buy the listed drinks together. Ask the bar about the selection."}
+      ]
+    },
+    "venue-uk-w237515853": {
+      "name": "The Shark", "address": "The Shark Hobtoe Road Harlow, CM20 1TH",
+      "source": "https://thesharkharlow.co.uk/prices",
+      "checkedAt": "2026-12-19T13:43:39.844Z",
+      "offers": [
+        {"title": "Four Corky’s shots for £6", "terms": "Mix and match Corky’s shots."},
+        {"title": "Two premium shots for £4.50", "terms": "José Cuervo, Antica, Jägermeister, Tequila Rose, Fireball, Baby Guinness or Lady Guinness."},
+        {"title": "Two bombs for £6", "terms": "Mix and match Jäger, Fire, Soco or Skittle bombs."},
+        {"title": "Two cocktails for £6.50", "terms": "Mix and match Cheeky Vimto, Sex on the Beach or Woo Woo."},
+        {"title": "Two spritzes for £8", "terms": "Raspberry, lemon or Aperol."},
+        {"title": "Two bottles for £6 or four for £11", "terms": "Mix and match selected bottles including Sol, Bud, Peroni, Desperados, Heineken, Bulmers and VK."},
+        {"title": "Two BuzzBallz for £10", "terms": "Lime ’Rita or Strawberry ’Rita."}
+      ]
+    },
+    "venue-uk-w407592629": {
+      "name": "The Wheatsheaf", "address": "14 Long Acre, Bingham, Nottingham, NG13 8BG",
+      "source": "https://thewheatsheafbingham.co.uk/uploads/media/full/majestic-14682-the-wheatsheaf-bingham-a5-20pp-v3-010525-1-1782496158.pdf",
+      "checkedAt": "2026-12-19T12:10:25.600Z",
+      "offers": [
+        {"title": "Two identical cocktails or spritzes for £15", "terms": "Choose two of the same drink from the cocktail or spritz list. Check availability with the pub."}
+      ]
+    },
+    "venue-uk-w409066474": {
+      "name": "The Rat's Castle", "address": "80, Sydenham Road Guildford GU1 3SA",
+      "source": "https://www.theratscastle.com/menu/",
+      "checkedAt": "2026-12-19T13:14:38.176Z",
+      "offers": [
+        {"title": "Pizza and a pint for £10", "terms": "Choose any regular-size pizza from the menu with a pint of draught beer, cider or soft drink."}
+      ]
+    },
+    "venue-uk-w57869026": {
+      "name": "Wick Lodge", "address": "145 Jaywick Lane, Clacton-on-Sea CO16 8BG",
+      "source": "https://mppubgroup.co.uk/",
+      "checkedAt": "2026-12-19T15:17:28.936Z",
+      "offers": [
+        {"title": "Two pints of Foster’s for £7", "terms": "Only during football matches, from kick-off to the final whistle. The earliest start is 11am. Check the match with Wick Lodge."}
+      ]
+    },
+    "venue-uk-w727886800": {
+      "name": "Red Five Bar", "address": "16 Guildhall St, Lincoln LN1 1TT",
+      "source": "https://redfivebar.co.uk/menu/",
+      "checkedAt": "2026-12-19T15:25:19.128Z",
+      "offers": [
+        {"title": "Three cocktails for £12 or three R5 bombs for £5", "terms": "On Tuesdays and Thursdays only, a qualifying trio also gets one extra house drink free. Red Five chooses the house cocktail and bomb each week."},
+        {"title": "Two jugs for £14", "terms": "Choose from the drinks menu jug selection."}
+      ]
+    }
+  }
+}

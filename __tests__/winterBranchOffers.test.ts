@@ -100,3 +100,30 @@ it("keeps games night and the steak deal out of calendar slots without closing t
   expect(offerSlots(harvest, "2026-12-23", afterCheck)).toEqual([]);
   expect(dayDealsForVisit(harvest, "2026-12-22", afterCheck)).toEqual([]);
 });
+
+it("offers only the last confirmed King Arthur session and ends it at 7pm", () => {
+  const walsall = pub("venue-uk-w206714296");
+  const read = Date.parse("2026-12-19T16:00:00Z");
+  const date = "2026-12-20";
+  expect(slotsForVisit(walsall, date, "11:59", read)).toEqual([]);
+  expect(slotsForVisit(walsall, date, "12:00", read)[0]?.title).toContain("£3.50");
+  expect(slotsForVisit(walsall, date, "18:59", read)[0]?.terms).toContain("Challenge 25");
+  expect(slotsForVisit(walsall, date, "19:00", read)).toEqual([]);
+  expect(offerSlots(walsall, "2026-12-21", read)).toEqual([]);
+  expect(offerSlots(walsall, "2026-12-27", read)).toEqual([]);
+});
+
+it("keeps the pie and steak conditions on Thursdays and the Water Rat deal on Fridays and Saturdays", () => {
+  const read = Date.parse("2026-12-19T16:00:00Z");
+  const william = pub("venue-uk-w728206445");
+  const lock = pub("venue-uk-n14038952358");
+  const water = pub("venue-uk-w1241766108");
+  expect(dayDealsForVisit(william, "2027-01-07", read)[0]?.title).toContain("with any pie");
+  expect(dayDealsForVisit(lock, "2027-01-07", read)[0]?.terms).toContain("Thursday evenings");
+  expect(dayDealsForVisit(william, "2026-12-24", read)).toEqual([]);
+  expect(dayDealsForVisit(lock, "2027-01-08", read)).toEqual([]);
+  expect(dayDealsForVisit(water, "2026-12-19", read)[0]?.title).toContain("£5");
+  expect(dayDealsForVisit(water, "2027-01-08", read)).toHaveLength(1);
+  expect(dayDealsForVisit(water, "2027-01-10", read)).toEqual([]);
+  expect(offerSlots(water, "2027-01-08", read)).toEqual([]);
+});
