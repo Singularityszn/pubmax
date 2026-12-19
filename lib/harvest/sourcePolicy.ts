@@ -447,7 +447,7 @@ export function isPublicHttpUrl(value: unknown): value is string {
 
 export function isHarvestableOperatorUrl(value: unknown): value is string {
   if (!isPublicHttpUrl(value)) return false;
-  const url = new URL(value);
+  const url = new URL(value.trim());
   if (underRefusedHost(url.hostname)) return false;
   const source = recordedSource(url);
   return !source || permitsPage(source, url);
@@ -505,7 +505,7 @@ function permitsPage(source: HarvestSource, url: URL): boolean {
  */
 export function hasRecordedHarvestPermission(value: unknown): boolean {
   if (!isPublicHttpUrl(value)) return false;
-  const url = new URL(value);
+  const url = new URL(value.trim());
   const source = recordedSource(url);
   return !!source && permitsPage(source, url);
 }
