@@ -124,13 +124,19 @@ describe("GET /api/venue/[id] carries this pub's own price updates", () => {
 
   it("shows the same published full pint on the Great Harry card and its drinks menu", async () => {
     const { body } = await detail("venue-1mgvg3y");
+    const sourceUrl = "https://chneau.github.io/spooners/?venue=1139";
+    const observedAt = "2026-11-19T22:09:03.125+00:00";
     expect(body.venue).toMatchObject({ bundlePrices: { listed: {
-      drinkLabel: "Ruddles County", servingSize: "Pint", priceGbp: 1.79,
-      publisher: "Cheapest Pint", observedAt: "2024-09-14",
-      sourceUrl: "https://www.cheapestpint.uk/pub/the-great-harry-(wetherspoon),-7-9-wellington-st,-london,-england-se18-6hl,-uk",
+      drinkLabel: "Bud Light", servingSize: "Pint", priceGbp: 1.99, publisher: "Spooners", observedAt, sourceUrl,
     } } });
     const venue = venueFromDetailPayload(body.venue);
     const menu = venueMenuForInspector(venue, venuePriceUpdatesOf(venue).drink);
+    const bud = menu.filter(drink => drink.name.toLowerCase() === "bud light");
+    expect(bud.find(drink => drink.servingSize === "Pint")).toMatchObject({
+      category: "beer", priceGbp: 1.99, provenance: { source: "Spooners", sourceUrl, observedAt },
+    });
+    expect(bud.find(drink => drink.servingSize === "Half pint")?.priceGbp).toBe(1);
+    // The older Ruddles quote remains available under its own name and date.
     expect(menu.filter((drink) => drink.provenance.source === "Cheapest Pint")).toMatchObject([{
       name: "Ruddles County", category: "beer", servingSize: "Pint", priceGbp: 1.79,
       provenance: {

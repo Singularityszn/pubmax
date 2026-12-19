@@ -1,0 +1,118 @@
+import PriceBadge from "@/components/PriceBadge";
+import { normalizeBeer } from "@/lib/beers";
+import { isBranchBeerMenu } from "@/lib/branchPriceSource";
+import { londonDayKey } from "@/lib/londonHour";
+import type { PubPintRow } from "@/lib/pubPintRows";
+import { effectiveBeerServing, isBeerPintBundleRow } from "@/lib/beerPintServing";
+import { categoryLabel, DRINK_CATEGORIES, isDrinkCategory, type DrinkCategory } from "@/lib/drinks";
+import { isListedMenuRow, type UkPriceBundleRow } from "@/lib/ukPriceBundle";
+import type { ukPriceBundleRowsFor } from "@/lib/ukPriceBundle.server";
+import { formatPrice } from "@/lib/venues";
+
+type Line = {
+  name: string;
+  serving: string | null;
+  price: string;
+  category: DrinkCategory;
+  pintPrice: number | null;
+};
+type Rows = Line[];
+
+function menuRows(prices: readonly UkPriceBundleRow[]): Rows {
+  const seen = new Set<string>();
+  return prices.filter(isListedMenuRow).flatMap((row) => {
+    const category = isDrinkCategory(row.category) ? row.category : "other";
+    const name = row.drinkLabel ?? (isDrinkCategory(row.category) ? categoryLabel(row.category) : row.category);
+    const size = effectiveBeerServing(row.category, row.servingSize ?? null, row.drinkLabel);
+    const serving = size && size.toLowerCase() !== "unknown" && size.toLowerCase() !== name.trim().toLowerCase() ? size : null;
+    const price = formatPrice(row.priceGbp);
+    const key = JSON.stringify([name, serving?.toLowerCase(), price]);
+    if (seen.has(key)) return [];
+    seen.add(key);
+    const pint = !row.menuOnly && isBeerPintBundleRow(row);
+    return [{ name, serving, price, category, pintPrice: pint ? row.priceGbp : null }];
+  });
+}
+
+// The older London price list and the new branch menu can name the same
+// pint. Only a matching pint replaces it. A half pint never hides a full one.
+export function branchMenuWithPints(prices: readonly UkPriceBundleRow[], pints: readonly PubPintRow[]): Rows | null {
+  if (!prices.some((row) => row.lane === "listing-site" && isBranchBeerMenu(row.sourceUrl)
+    && isBeerPintBundleRow(row) && isListedMenuRow(row))) return null;
+  const rows = menuRows(prices);
+  if (!pints.length) return rows;
+  const key = (name: string) => normalizeBeer(name) ?? name.trim().toLowerCase();
+  const listed = prices.filter((row) => row.drinkLabel && !row.menuOnly && isBeerPintBundleRow(row) && isListedMenuRow(row));
+  for (const pint of pints) {
+    const name = key(pint.name);
+    const held = listed.some((row) => key(row.drinkLabel!) === name && (
+      row.priceGbp === pint.price || (pint.receipt.observedOn && londonDayKey(Date.parse(row.observedAt)) >= pint.receipt.observedOn)
+    ));
+    if (!held) rows.push({ name: pint.name, serving: null, price: formatPrice(pint.price), category: "beer", pintPrice: null });
+  }
+  return rows;
+}
+
+function DrinkList({ rows }: { rows: Rows }) {
+  return (
+    <ul className="pubPage__pints">
+      {rows.map(({ name, serving, price }, index) => (
+        <li key={index}>
+          <div>
+            <span>{name}</span>
+            {serving ? <p>{serving}</p> : null}
+          </div>
+          <PriceBadge>{price}</PriceBadge>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function DrinkMenu({ rows }: { rows: Rows }) {
+  if (rows.length <= 24) return <DrinkList rows={rows} />;
+  const firstPints = rows.filter((row) => row.pintPrice !== null)
+    .sort((a, b) => a.pintPrice! - b.pintPrice!).slice(0, 6);
+  const groups = new Map<DrinkCategory, Rows>();
+  for (const row of rows) {
+    if (firstPints.includes(row)) continue;
+    const group = groups.get(row.category) ?? [];
+    group.push(row);
+    groups.set(row.category, group);
+  }
+  return (
+    <>
+      {firstPints.length > 0 && <DrinkList rows={firstPints} />}
+      {DRINK_CATEGORIES.map((category) => {
+        const group = groups.get(category);
+        if (!group) return null;
+        return (
+          <details key={category} className="pubPage__drinkGroup">
+            <summary>
+              {category === "beer" && firstPints.length ? "More beer" : categoryLabel(category)} ({group.length})
+            </summary>
+            <DrinkList rows={group} />
+          </details>
+        );
+      })}
+    </>
+  );
+}
+
+export function DrinkPricesSection({ prices, branchMenu, hasPriceRecord = false }: {
+  branchMenu?: Rows;
+  prices: Awaited<ReturnType<typeof ukPriceBundleRowsFor>>;
+  /** The page's price record already explains an empty read. */
+  hasPriceRecord?: boolean;
+}) {
+  const rows = branchMenu ?? menuRows(prices.rows);
+  if (prices.status !== "unavailable" && rows.length === 0 && hasPriceRecord) return null;
+  return (
+    <section className="pubPage__section pubPage__drinks" aria-labelledby="pub-drinks-title">
+      <h2 id="pub-drinks-title">Drink prices</h2>
+      {prices.status === "unavailable" ? (
+        <p role="status">The price record did not answer just now.</p>
+      ) : rows.length ? <DrinkMenu rows={rows} /> : <p>No drink prices here yet.</p>}
+    </section>
+  );
+}

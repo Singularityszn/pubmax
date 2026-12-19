@@ -13,6 +13,7 @@ import { listEnabledCities } from "@/lib/cities";
 import { listBoroughs } from "@/lib/boroughs";
 import { areaCanonicalRoute, areaLandingRoute } from "@/lib/areaLanding";
 import { listDrinkBrandPlaceLandings } from "@/lib/drinkBrandPlaceLanding";
+import { cityDrinkLandingRoute } from "@/lib/cityPintLanding";
 import { loadCityPages } from "@/lib/cityPintLanding.server";
 import { stations } from "@/lib/stationPages";
 import { landmarks } from "@/lib/landmarks";
@@ -323,6 +324,7 @@ describe("sitemap()", () => {
       ) as VenuePrice[],
     );
     let below = 0;
+    const cityDrinks = [...(await loadCityPages()).values()].flatMap(city => city.drinks);
 
     for (const brand of DRINK_BRAND_LANDING_CATALOG) {
       const url = `${SITE}/drink/${encodeURIComponent(brand.id)}`;
@@ -332,11 +334,12 @@ describe("sitemap()", () => {
       }
       below += 1;
       expect(urls, `${brand.id} is below the floor but advertised`).not.toContain(url);
-      // A brand with no London page has no area children either, so its crumb
-      // can never point at a 404 under dynamicParams = false.
-      expect(
-        urls.filter((candidate) => candidate.endsWith(`/drink/${brand.id}`)),
-      ).toEqual([]);
+      // London children require the London parent. Other cities publish
+      // independently and must match their own route loader exactly.
+      const cities = cityDrinks.filter(drink => drink.brandSlug === brand.id)
+        .map(drink => SITE + cityDrinkLandingRoute(drink));
+      const children = urls.filter(candidate => candidate.endsWith(`/drink/${brand.id}`));
+      expect(children.sort()).toEqual(cities.sort());
     }
 
     // A catalogue that published everything would make the two halves above

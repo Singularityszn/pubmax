@@ -1,14 +1,13 @@
 import { runtimeBundlePricesForCategory } from "@/lib/runtimeBundlePrices";
 import { listedZeroDrink } from "@/lib/listedZeroDrink";
 import { formatObservedDate } from "@/lib/dataFreshnessFormat";
-import { effectiveBeerServing } from "@/lib/beerPintServing";
 import type { Metadata, Route } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 
 import DataCreditsLink from "@/components/legal/DataCreditsLink";
-import PriceBadge, { PintPriceBadge } from "@/components/PriceBadge";
+import { PintPriceBadge } from "@/components/PriceBadge";
 import { LedgerLiveProvider } from "@/components/ledger/LedgerLive";
 import VenueImage from "@/components/media/VenueImage";
 import SiteNav from "@/components/nav/SiteNav";
@@ -25,7 +24,7 @@ import VenueReadUnavailable from "@/components/venue/VenueReadUnavailable";
 
 import LastOrdersBellSlot from "@/components/wild/LastOrdersBellSlot";
 import { BRAND_NAME } from "@/lib/brandNaming";
-import { categoryLabel, isDrinkCategory } from "@/lib/drinks";
+import { branchMenuWithPints, DrinkPricesSection } from "./DrinkPricesSection";
 import { PLAN_MANUAL_ENTRY_HREF } from "@/lib/mapArrivalParams";
 import { planPubReturnPath } from "@/lib/planAccountGate";
 import { cityIdFromVenueId, isNationalBaseVenueId } from "@/lib/cityVenueIds";
@@ -141,9 +140,10 @@ const resolvePublishedPrice = cache(async (venue: Venue) => {
   }
   const publishedPrice = ledgerPublishedPrice(priceVenue, bundle ?? {});
   const pints = pubPintRows(venue.prices);
+  const branchMenu = branchMenuWithPints(bundleRead.rows, pints);
   const shownPints = pints.slice(0, SHOWN_PINTS);
   const zero = bundleRead.status === "ready" ? listedZeroDrink(bundleRead.rows) : null;
-  return { priceVenue, bundle, publishedPrice, zero, prices: bundleRead, shownPints, more: pints.length - shownPints.length };
+  return { priceVenue, bundle, publishedPrice, zero, prices: bundleRead, branchMenu, shownPints, more: pints.length - shownPints.length };
 });
 
 const lookupPubPage = cache(async (id: string): Promise<VenueDetailLookupResult | { status: "base"; pub: UkBasePub }> => {
@@ -165,52 +165,12 @@ const lookupPubPage = cache(async (id: string): Promise<VenueDetailLookupResult 
   return { status: "base", pub };
 });
 
-function DrinkPricesSection({ prices, hasPriceRecord = false }: {
-  prices: Awaited<ReturnType<typeof ukPriceBundleRowsFor>>;
-  /** The page's Price record says whether the pub has a price, so this section never repeats that it has none. */
-  hasPriceRecord?: boolean;
-}) {
-  const seen = new Set<string>();
-  const rows = prices.rows.filter(isListedMenuRow).flatMap((row) => {
-    const name = row.drinkLabel ?? (isDrinkCategory(row.category) ? categoryLabel(row.category) : row.category);
-    const size = effectiveBeerServing(row.category, row.servingSize ?? null, row.drinkLabel);
-    const serving = size && size.toLowerCase() !== "unknown" && size.toLowerCase() !== name.trim().toLowerCase() ? size : null;
-    const price = formatPrice(row.priceGbp);
-    const key = JSON.stringify([name, serving?.toLowerCase(), price]);
-    if (seen.has(key)) return [];
-    seen.add(key);
-    return [{ name, serving, price }];
-  });
-  if (prices.status !== "unavailable" && rows.length === 0 && hasPriceRecord) return null;
-  return (
-    <section className="pubPage__section pubPage__drinks" aria-labelledby="pub-drinks-title">
-      <h2 id="pub-drinks-title">Drink prices</h2>
-      {prices.status === "unavailable" ? (
-        <p role="status">The price record did not answer just now.</p>
-      ) : rows.length === 0 ? (
-        <p>No drink prices here yet.</p>
-      ) : (
-        <ul className="pubPage__pints">
-          {rows.map(({ name, serving, price }, index) => (
-            <li key={index}>
-              <div>
-                <span>{name}</span>
-                {serving ? <p>{serving}</p> : null}
-              </div>
-              <PriceBadge>{price}</PriceBadge>
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
-  );
-}
-
 function PubPriceSections({ venueId, record }: {
   venueId: string;
   record: Awaited<ReturnType<typeof resolvePublishedPrice>>;
 }) {
-  const { prices, shownPints, more } = record;
+  const { prices, shownPints, more, branchMenu } = record;
+  if (branchMenu) return <DrinkPricesSection prices={prices} branchMenu={branchMenu} hasPriceRecord />;
   return (
     <>
       <DrinkPricesSection prices={prices} hasPriceRecord />
@@ -281,12 +241,12 @@ function BasePubPage({ pub, prices }: {
 
 async function pubSearchDetails(venue: Venue, area: string) {
   const details: string[] = [];
-  const { shownPints, publishedPrice, prices, zero } = await resolvePublishedPrice(venue);
+  const { shownPints, publishedPrice, prices, zero, branchMenu } = await resolvePublishedPrice(venue);
   const pint = publishedPrice.publishedPint;
   const day = formatRecordedPriceDay(pint?.observedOn ?? null, true);
   const listed = pint && day ? ` Listed pint ${formatPrice(pint.priceGbp)} on ${day}.` : "";
   if (venue.menuUrl) details.push("the menu link");
-  const labels = shownPints.map((row) => row.name);
+  const labels = branchMenu ? [] : shownPints.map((row) => row.name);
   if (!labels.length && pint?.pintName) labels.push(pintDisplayName(pint.pintName));
   const names = labels.filter((name) =>
     name.length <= 30 && !/[!\u2014]/.test(name) && headlineDrink(name)

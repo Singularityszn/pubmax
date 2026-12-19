@@ -78,7 +78,46 @@ describe("pint receipts on venue pages", () => {
     expect(row?.textContent).toContain("pint");
     expect(row?.textContent).toContain("£6.00");
   });
-  it("shows one price list and the same recorded pint date without a false empty state", async () => {
+  it("shows the updated branch price once, keeps half pints, and groups the full menu by drink", async () => {
+    const id = "venue-o98nz5";
+    const root = document.createElement("div");
+    root.innerHTML = renderToStaticMarkup(await PubPage({ params: Promise.resolve({ id }) }));
+    expect(root.querySelectorAll("#pub-drinks-title, #pub-pints-title")).toHaveLength(1);
+    expect(root.querySelector("[data-price-day]")?.textContent).toBe("19 Nov");
+    expect(root.querySelector(".pubPage__answer")?.textContent).toContain("£1.99");
+    const rows = Array.from(root.querySelectorAll(".pubPage__pints li"), (item) => item.textContent);
+    expect(rows.filter((row) => row?.includes("Bud Light"))).toEqual(["Bud LightPint£1.99", "Bud LightHalf pint£1.00"]);
+    expect(rows).toHaveLength(378);
+    expect(root.querySelector(".pubPage__drinks > ul li:first-child")?.textContent).toBe("Bud LightPint£1.99");
+    expect(root.querySelector(".pubPage__drinks details summary")?.textContent).toContain("More beer");
+    expect(root.textContent).not.toContain("No drink prices here yet.");
+  });
+
+  it("keeps an older different beer alongside the menu without reviving its superseded price", async () => {
+    const id = "venue-o98nz5";
+    const read = await lookupVenueDetail(id);
+    if (read.status !== "found") throw new Error("Missing London baseline");
+    const example = read.venue.prices[0]!;
+    const detail = vi.spyOn(venueDetails, "lookupVenueDetail").mockResolvedValue({
+      status: "found", venue: {
+        ...read.venue,
+        prices: [example, { ...example, pint_name: "Original house pale", price_gbp: 4.89 }],
+      },
+    });
+    try {
+      const root = document.createElement("div");
+      root.innerHTML = renderToStaticMarkup(await PubPage({ params: Promise.resolve({ id }) }));
+      expect(root.querySelectorAll("#pub-drinks-title, #pub-pints-title")).toHaveLength(1);
+      const menu = root.querySelector(".pubPage__drinks");
+      expect(menu?.textContent).toContain("Original house pale");
+      expect(menu?.textContent).toContain("£4.89");
+      expect(menu?.textContent).not.toContain("Bud Light£2.43");
+    } finally {
+      detail.mockRestore();
+    }
+  });
+
+  it("retains one dated, independently listed pint section when no branch menu is available", async () => {
     const id = "venue-o98nz5";
     const read = await lookupVenueDetail(id);
     if (read.status !== "found") throw new Error("J.J. Moon's record is unavailable");
@@ -86,7 +125,14 @@ describe("pint receipts on venue pages", () => {
     if (!listedPint?.observedOn) throw new Error("J.J. Moon's pint date is unavailable");
 
     const root = document.createElement("div");
-    root.innerHTML = renderToStaticMarkup(await PubPage({ params: Promise.resolve({ id }) }));
+    const prices = vi.spyOn(bundle, "ukPriceBundleRowsFor").mockResolvedValue({ status: "ready", rows: [] });
+    try {
+      root.innerHTML = renderToStaticMarkup(await PubPage({ params: Promise.resolve({ id }) }));
+    } finally {
+      prices.mockRestore();
+    }
+    expect(root.querySelector("#pub-pints-title")).not.toBeNull();
+    expect(root.querySelector(".pubPage__answer")?.textContent).toContain("£2.43");
     const date = new Date(`${listedPint.observedOn}T12:00:00Z`).toLocaleDateString("en-GB", {
       timeZone: "Europe/London", day: "numeric", month: "short",
     });

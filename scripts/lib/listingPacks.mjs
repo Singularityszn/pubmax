@@ -3,6 +3,7 @@ import path from "node:path";
 
 import { CHEAPEST_PINT_PUBLISHER } from "../../lib/areaEstimateSamples.mjs";
 import { CHEAPEST_PINT_SOURCE_ID } from "@/lib/harvest/cheapestPint";
+import { BRANCH_LISTINGS, branchMenuRows } from "@/lib/harvest/branchMenuListings";
 import { DIRECTORY_LISTINGS, directoryPriceRows } from "@/lib/harvest/directoryListings";
 import { GUINNDEX_PUBLISHER, GUINNDEX_SOURCE_ID } from "@/lib/harvest/guinndex";
 import { pubWatchListingRows } from "./pubWatchListing.mjs";
@@ -14,6 +15,9 @@ const read = (file) => JSON.parse(readFileSync(file, "utf8"));
 const GUINNDEX_ROWS = path.join(ROOT, "data/uk_prices/guinndex.json");
 /** Each third party's price pack and the registry row that permits it. */
 export const LISTING_PACKS = [
+  ...BRANCH_LISTINGS.map(({ file, ...listing }) => ({
+    file: path.join(ROOT, "data/uk_prices", file), listing, branchMenu: true,
+  })),
   ...DIRECTORY_LISTINGS.map(({ file, ...listing }) => ({
     file: path.join(ROOT, "data/uk_prices", file), listing, directory: true,
   })),
@@ -34,8 +38,9 @@ export const LISTING_PACKS = [
 export function readListingPacks() {
   const revisits = path.join(ROOT, "data/uk_prices/pubwatch_revisits.json");
   const watchPages = existsSync(revisits) ? read(revisits) : null;
-  return LISTING_PACKS.filter(({ file }) => existsSync(file)).map(({ file, listing, supplement, directory }) => {
+  return LISTING_PACKS.filter(({ file }) => existsSync(file)).map(({ file, listing, supplement, directory, branchMenu }) => {
     const pack = read(file);
+    if (branchMenu) return { listing, rows: branchMenuRows(pack, listing.sourceId) };
     if (directory) return { listing, rows: directoryPriceRows(pack, listing.sourceId) };
     const gapFile = supplement && path.join(ROOT, "data/uk_prices", supplement);
     const rows = gapFile && existsSync(gapFile) && pack.sourceId === listing.sourceId

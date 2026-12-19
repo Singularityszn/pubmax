@@ -24,6 +24,7 @@
 // nothing else, so a surface that needs to read the bundle does not pull the
 // venue index in behind it.
 
+import { isBranchBeerMenu } from "@/lib/branchPriceSource";
 import { cheapestDrinkOfNewestReading, priceObservationSupersedes } from "@/lib/priceObservationDate";
 import {
   UK_PRICE_BUNDLE_DRINK_LABEL_MAX,
@@ -682,6 +683,7 @@ function bundlePriceInputs(rows: readonly UkPriceBundleRow[], now: number): {
   const kept = rows.filter((row) => !row.menuOnly && !isCategoryQuarantined(row));
   const listed = cheapestDrinkOfNewestReading(
     kept.filter((row) => row.standing === "listed" && row.sourceUrl), bundleRowDrinkKey, (row) => row, now,
+    (row) => row.category === "beer" && row.lane === "listing-site" && isBranchBeerMenu(row.sourceUrl),
   );
   const estimate = cheapestDrinkOfNewestReading(
     kept.filter((row) => row.standing === "estimate" && row.basis && row.sampleSize), bundleRowDrinkKey, (row) => row, now,
