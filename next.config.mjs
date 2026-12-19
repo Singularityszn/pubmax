@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { PHASE_DEVELOPMENT_SERVER, PHASE_PRODUCTION_BUILD } from "next/constants.js";
+import { HTML_LIMITED_BOT_UA_RE } from "next/dist/shared/lib/router/utils/html-bots.js";
 
 import { analyticsBuildEnv } from "./lib/analyticsAttribution.mjs";
 import { LEGACY_VENUE_ROUTES, LEGACY_VENUE_SECTION_PARAM } from "./lib/legacyVenueRoutes.mjs";
@@ -245,6 +246,12 @@ const cacheRule = (source, value) => ({
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   deploymentId,
+  // A cold menu read can stream the canonical link after </head>. Next replaces
+  // its built-in bot list when this option is set, so keep those defaults.
+  htmlLimitedBots: new RegExp(
+    `${HTML_LIMITED_BOT_UA_RE.source}|Googlebot|OAI-SearchBot|ChatGPT-User|Claude-(?:SearchBot|User)|Perplexity(?:Bot|-User)`,
+    "i",
+  ),
   typescript: {
     tsconfigPath: "./tsconfig.build.json",
     // CI only (docs/CI_RUNBOOK.md, "Build cache and type check"). The CI
