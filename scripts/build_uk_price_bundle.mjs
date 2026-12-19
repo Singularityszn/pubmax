@@ -613,7 +613,7 @@ function fillUnpricedGaps(readDated, priced, push, report) {
     // A named extra drink from a public pub page can appear on the menu
     // without replacing the dated pint or contributing to estimates.
     if (sourceId === PINT_PAGES.sourceId && row.priceSource === PINT_PAGES.publisher &&
-        bundleRow.category === "beer" && (row.additional || priced.has(ownReadingKey(bundleRow.venueId, "beer")))) {
+        (row.additional || (bundleRow.category === "beer" && priced.has(ownReadingKey(bundleRow.venueId, "beer"))))) {
       push({ ...bundleRow, menuOnly: true });
     } else if (sourceId === GUINNDEX_SOURCE_ID && isReviewedGapRead(row)) gapReads.push(bundleRow);
     else if (UNSOURCED_READ_DATED.has(row.priceSource ?? null)) report.droppedReadDatedUnsourced = (report.droppedReadDatedUnsourced ?? 0) + 1;
