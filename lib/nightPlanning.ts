@@ -76,7 +76,7 @@ export type NightContext = {
 
 const DIET_ALLERGENS = "(gluten|nuts?|peanuts?|dairy|milk|lactose|eggs?|soy|soya|sesame|shellfish|wheat)";
 const DIET_WORD = new RegExp(
-  `\\b(?:(vegan|vegetarian|pescatarian|halal|kosher)s?|(coeliac|celiac)|${DIET_ALLERGENS}[ -]free`
+  `\\b(?:(vegan|vegetarian|pescatarian|halal|kosher)s?|(coeliac|celiac)|${DIET_ALLERGENS}[ \u2010\u2011-]free`
     + `|(?:without|no|avoid|free\\s+(?:of|from)|allerg(?:ic|y)\\s+to|intoleran(?:t|ce)\\s+(?:to|of))\\s+${DIET_ALLERGENS}`
     + `|${DIET_ALLERGENS}\\s+(?:allerg(?:y|ies|ic)|intoleran(?:t|ce))`
     + `|(allerg(?:y|ies|ic|en|ens)|intoleran(?:t|ce)))\\b`,

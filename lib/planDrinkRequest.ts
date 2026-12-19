@@ -22,16 +22,38 @@ const CLAUSE_BREAK = /\b(?:while|whilst|but|whereas|although|though)\b|[,;!?]|\.
 const COMPANION = "(?:mates?|friends?|partners?|girlfriends?|boyfriends?|wife|wives|husbands?|dates?|mums?|dads?|brothers?|sisters?)";
 const POSSESSIVE = "(?:my|our|her|his|their)";
 const JOIN = String.raw`(?:\b(?:and|plus)\b|&)`;
-// "Pints for my mate": the order before the marker is the companion's.
-const ORDER_FOR_COMPANION = new RegExp(String.raw`(?:^|${JOIN})(?:(?!${JOIN})[^])*?\bfor ${POSSESSIVE} ${COMPANION}\b`, "g");
-// "My mate wants pints": the order after the marker is the companion's.
+const ORDER_FOR_COMPANION = new RegExp(String.raw`\bfor ${POSSESSIVE} ${COMPANION}\b`);
 const COMPANION_ORDER = new RegExp(
-  String.raw`\b(?:${POSSESSIVE} ${COMPANION}(?:'s)?|she|he)(?:'s| is| are)? (?:wants?|likes?|loves?|drinks?|prefers?|fancy|fancies|drinking|having)\b[^]*?(?=${JOIN}|$)`,
-  "g",
+  String.raw`\b(?:${POSSESSIVE} ${COMPANION}|she|he)(?:'s|'ll| is| are| will| will be)? (?:wants?|likes?|loves?|drinks?|prefers?|fancy|fancies|drinking|having|have|has)\b`,
 );
 
 const FIRST_PERSON_ON = /\b(i am|i'm|im|we are|we're|i'll be|we'll be|is|are|[a-z]+'s)\s+on\b/gi;
-const FIRST_PERSON_CONSUMPTION = /\b(?:i am|i'm|im|we are|we're|i'll be|we'll be) (?:drinking|having)\b|\b(?:i|we) (?:want|fancy|drink|like|prefer|need)\b|\b(?:i'd|we'd|i would|we would) (?:like|love|prefer)\b|\bfor (?:me|us)\b/;
+const FIRST_PERSON_CONSUMPTION = /\b(?:i am|i'm|im|we are|we're|i'll be|we'll be|i will be|we will be) (?:drinking|having)\b|\b(?:i|we) (?:want|fancy|drink|like|prefer|need)\b|\b(?:i'd|we'd|i would|we would) (?:like|love|prefer)\b|\b(?:i|we)(?:'ll| will) have\b/;
+const ORDER_FOR_SELF = /\bfor (?:me|myself|us)\b/;
+const PERSONAL_ORDER = new RegExp(`${FIRST_PERSON_CONSUMPTION.source}|${ORDER_FOR_SELF.source}`);
+const ORDER_SUBJECT = new RegExp(`^(?:${FIRST_PERSON_CONSUMPTION.source}|${COMPANION_ORDER.source})`);
+
+function splitOrders(clause: string): string[] {
+  const orders: string[] = [];
+  let start = 0;
+  const matches = [...clause.matchAll(new RegExp(JOIN, "g"))];
+  if (!matches.length) return [clause];
+  const drinks = drinkKeywordSpans(clause);
+  const joins = matches.filter(join => !drinks.some(drink => drink.start < join.index && join.index < drink.end));
+  for (const [i, join] of joins.entries()) {
+    const left = clause.slice(start, join.index);
+    const right = clause.slice(join.index + join[0].length).trimStart();
+    const next = clause.slice(join.index + join[0].length, joins[i + 1]?.index);
+    if (ORDER_FOR_SELF.test(left) || ORDER_FOR_COMPANION.test(left) || ORDER_SUBJECT.test(right)
+      || (COMPANION_ORDER.test(left) && ORDER_FOR_SELF.test(next))
+      || (FIRST_PERSON_CONSUMPTION.test(left) && ORDER_FOR_COMPANION.test(right))) {
+      orders.push(left);
+      start = join.index + join[0].length;
+    }
+  }
+  orders.push(clause.slice(start));
+  return orders;
+}
 
 // "In Soho serving wine", "a night in Soho drinking cocktails": the drink a
 // place serves or a crew drinks there is a request, never part of the place.
@@ -42,8 +64,11 @@ const SHARED_ORDER = new RegExp(
   String.raw`\bfor\s+(?:${POSSESSIVE}\s+${COMPANION}\s*${JOIN}\s*)+(?:me|myself|us|i(?=\s*(?:$|\b(?:${LOCATION_WORDS}|tonight|today|tomorrow)\b)))\b`,
   "g",
 );
+const REFUSAL = /\b(?:no|not|don't|dont|never|without|avoid|avoiding|except|hate|skip|instead of|rather than)\b/g;
 const SPAN_BREAK = `${LOCATION_WORDS}|${SERVING}|under|over|below|max|for|with`;
-const SPAN_END = `(?=\\b(?:${SPAN_BREAK})\\b|${FIRST_PERSON_CONSUMPTION.source}|$)`;
+const ALCOHOL_FREE = /\b(?:sober|zero[ -]?(?:proof|alcohol)|non[ -]?alcoholic|alcohol[ -]?free|soft[ -]?drinks?)\b/;
+const STRENGTH = /(?<![a-z0-9£.,])(?:0%|zero\b)/g;
+const SPAN_END = `(?=\\b(?:${SPAN_BREAK})\\b|${FIRST_PERSON_CONSUMPTION.source}|${REFUSAL.source}|${ALCOHOL_FREE.source}|${STRENGTH.source}|\\baf\\b|$)`;
 // "near The Wine Bar", "on Rye Lane", "at Gin and Juice": a place, never an order.
 const LOCATION_SPAN = new RegExp(`\\b(?:${LOCATION_WORDS})\\b[^]*?${SPAN_END}`, "g");
 const PLACE_NOUNS = "lane|street|st|road|rd|avenue|ave|way|alley|bowl|palace|crown|arms|inn|tavern|house|hall|yard|market|square|place|court|row|hill|rooms|tree|terrace|garden|gardens|menu|menus|list|lists";
@@ -55,19 +80,37 @@ const PLACE_OR_MENU = new RegExp(`\\b[\\w'&-]+(?:\\s+(?:and|&)\\s+[\\w'&-]+)?\\s
 // Market" moves on to a place, so the drink before it stays a request.
 const ON_PLACE_BREAK = `${SPAN_BREAK}|then|till|until|round|down|up|along|all|to`;
 const ON_PLACE = new RegExp(`\\bon\\s+(?:(?!(?:${ON_PLACE_BREAK})\\b)[\\w'&-]+\\s+)*?(?:${PLACE_NOUNS})\\b`, "g");
-const REFUSAL = /\b(?:no|not|don't|dont|never|without|avoid|avoiding|except|hate|skip|instead of|rather than)\b/g;
 const REFUSAL_LEAD = /^\s+(?:(?:want|like|drink|fancy|need|do|a|an|any|the|more)\s+)*/;
 const COORDINATOR = /^\s+(?:or|nor)\s+/;
 // Bare words the taxonomy reads as drinks that a night-out sentence rarely
 // means as one: "a long session", "a bitter wind", and "shot" as an idiom.
 const AMBIGUOUS_BARE_WORD = /\b(?:ryes?|roses?|ports?|punch(?:es)?|sours?|bitters?|sessions?|pales?|drafts?)(?![\wé])|\b(?:worth a|give (?:it|this|that) a|long|big) shot\b|\bshot at\b/g;
 
-const UNPRICED_DRINK = /\b(?:tea|chai|hot chocolate|hot drink|milk|milkshake|mocktail)\b/;
+const UNPRICED_DRINK = /\b(?:tea|chai|hot chocolate|hot drink|milk|milkshake|mocktail|water)\b/;
 
 function singular(word: string): string {
   if (word.length > 4 && word.endsWith("ies")) return `${word.slice(0, -3)}y`;
   if (word.length > 3 && word.endsWith("s") && !word.endsWith("ss")) return word.slice(0, -1);
   return word;
+}
+
+function orderDrinkSpans(text: string) {
+  const spans = drinkKeywordSpans(text);
+  for (const word of text.matchAll(/\S+/g)) {
+    const start = word.index;
+    if (spans.some(span => span.start <= start && start < span.end)) continue;
+    const rest = text.slice(start);
+    const category = drinkBrandCategoryAtStart(rest);
+    if (!category) continue;
+    for (const part of rest.matchAll(/\S+/g)) {
+      const end = start + part.index + part[0].length;
+      if (drinkBrandCategoryAtStart(text.slice(start, end)) === category) {
+        spans.push({ start, end, category });
+        break;
+      }
+    }
+  }
+  return spans.sort((a, b) => a.start - b.start);
 }
 
 /**
@@ -78,19 +121,28 @@ function singular(word: string): string {
  * not a drink ("no frills or fuss wine night") refuses nothing after it.
  */
 function withoutRefusals(text: string): string {
+  const refusals = [...text.matchAll(REFUSAL)];
+  if (!refusals.length) return text;
   const phrases: { start: number; end: number }[] = [];
-  for (const span of drinkKeywordSpans(text)) {
+  for (const span of orderDrinkSpans(text)) {
     const last = phrases.at(-1);
     if (last && /^\s+$/.test(text.slice(last.end, span.start))) last.end = span.end;
     else phrases.push({ start: span.start, end: span.end });
   }
-  const phraseAt = (at: number) => phrases.find((phrase) => phrase.start === at);
+  const phraseAt = (at: number) => {
+    const lead = /^(?:zero|0%)\s+/.exec(text.slice(at))?.[0].length ?? 0;
+    const start = at + lead;
+    let end = phrases.find((phrase) => phrase.start === start)?.end;
+    if (end === undefined) return undefined;
+    end += /^\s+(?:zero\b|0%)/.exec(text.slice(end))?.[0].length ?? 0;
+    return { start: at, end };
+  };
   const coordinatedPhrase = (at: number) => {
     const coordinator = COORDINATOR.exec(text.slice(at));
     return coordinator ? phraseAt(at + coordinator[0].length) : undefined;
   };
   let request = text;
-  for (const marker of text.matchAll(REFUSAL)) {
+  for (const marker of refusals) {
     const headAt = marker.index + marker[0].length + (REFUSAL_LEAD.exec(text.slice(marker.index + marker[0].length))?.[0].length ?? 0);
     let end = phraseAt(headAt)?.end;
     if (end === undefined) {
@@ -103,8 +155,6 @@ function withoutRefusals(text: string): string {
         : headAt + word.length;
     }
     for (let next = coordinatedPhrase(end); next; next = coordinatedPhrase(end)) end = next.end;
-    // A refused brand includes its strength. An orphaned Zero can relabel the preceding pint.
-    if (phraseAt(headAt)) end += /^\s+(?:zero\b|0(?:\.0+)?\s*%|0\.0+\b)/.exec(text.slice(end))?.[0].length ?? 0;
     request = request.slice(0, marker.index) + " ".repeat(end - marker.index) + request.slice(end);
   }
   return request;
@@ -112,44 +162,37 @@ function withoutRefusals(text: string): string {
 
 function orderWords(clause: string): string {
   const request = clause
+    .replace(new RegExp(PLAN_PRICE_AMOUNT, "gi"), " ")
+    .replace(/\b(?:zero|0)[ -]per ?cent\b/g, "0%")
+    .replace(/(?<![a-z0-9£.,])(?:0(?:\.0+)?\s*%|0\.0+(?![a-z0-9.,]))/g, "0%")
+    .replace(/\b(?:zero\b|0%)\s*(?=(?:miles?|metres?|km|walking|chance|discounts?|off)\b)/g, " ")
+    .replace(/\b(?:(?:no|without|avoid|avoiding)[ -]alcohol(?![ -]free\b)|not drinking)\b/g, "sober")
     .replace(LOCATION_SPAN, " ")
     .replace(ON_PLACE, " ")
     .replace(PLACE_OR_MENU, " ")
     .split(/\s+/)
     .map(singular)
     .join(" ")
-    .replace(/\bginger[ -]ale\b/g, "soft drink")
+    .replace(/\bpint of /g, "")
+    .replace(/\bginger[ -]ale\b/g, "ginger beer")
     .replace(/\b(?:long island|bloomsbury) iced? tea\b/g, "cocktail");
-  const order = withoutRefusals(request).replace(AMBIGUOUS_BARE_WORD, " ");
-  if (order.includes("pint of ") && (UNPRICED_DRINK.test(order) || drinkCategoriesInText(order).has("soft-drink"))) {
-    return order.replace(/\bpint of /g, "");
-  }
-  return order;
+  return withoutRefusals(request).replace(AMBIGUOUS_BARE_WORD, " ");
 }
 
-function alcoholFreeOrder(clause: string): boolean {
-  if (/\b(?:no[ -]alcohol(?![ -]free\b)|not drinking|sober)\b/.test(clause)) return true;
-  const text = withoutRefusals(clause
-    .replace(new RegExp(PLAN_PRICE_AMOUNT, "gi"), " ")
-    .replace(/\b(?:zero|0)[ -]per ?cent\b/g, "0%"));
-  if (/\b(?:zero[ -]?(?:proof|alcohol)|non[ -]?alcoholic|alcohol[ -]?free|soft[ -]?drinks?)\b/.test(text)) return true;
-  const strengths = [...text.matchAll(/(?<![a-z0-9£.,])(?:0[.,]0+(?![a-z0-9.,])|0\s*%|zero\b)/g)];
+function alcoholFreeOrder(text: string): boolean {
+  if (ALCOHOL_FREE.test(text)) return true;
+  const strengths = [...text.matchAll(STRENGTH)];
   if (!strengths.length) return false;
-  const drinks = drinkKeywordSpans(text);
+  const drinks = orderDrinkSpans(text);
   return strengths.some((match) => {
     const start = match.index;
     const end = start + match[0].length;
-    const prefix = text.slice(0, start).replace(/\bat\s+$/, "");
-    const before = prefix.match(/\b[a-z]+\s*$/)?.[0]?.trim();
     const after = text.slice(end).trimStart();
-    if (/^(?:miles?|metres?|km|walking|chance|discount|off)\b/.test(after)) return false;
-    if (/^(?:%|(?:abv|alcohol|drinks?)\b)/.test(after)) return true;
-    if (drinkBrandCategoryAtStart(before ?? "") === "beer" || drinkBrandCategoryAtStart(after) === "beer") return true;
+    if (/^(?:abv|alcohol|drink)\b/.test(after)) return true;
     return drinks.some((drink) => {
       if (match[0] === "zero" && drink.category !== "beer") return false;
-      return (drink.start <= start && drink.end >= end && /[a-z]/.test(text.slice(drink.start, drink.end)))
-        || (drink.start >= end && /^\s*$/.test(text.slice(end, drink.start)))
-        || (drink.end <= prefix.length && /^\s*$/.test(prefix.slice(drink.end)));
+      return (drink.start >= end && !text.slice(end, drink.start).trim())
+        || (drink.end <= start && !text.slice(drink.end, start).trim());
     });
   });
 }
@@ -163,10 +206,10 @@ function readOrders(clauses: string[]) {
   const requested = drinkChoices();
   let noAlcohol = false;
   for (const ownClause of clauses) {
-    noAlcohol ||= alcoholFreeOrder(ownClause);
-    const target = FIRST_PERSON_CONSUMPTION.test(ownClause) ? consumed : requested;
+    const target = PERSONAL_ORDER.test(ownClause) ? consumed : requested;
     const order = orderWords(ownClause);
     const categories = drinkCategoriesInText(order);
+    noAlcohol ||= categories.has("alcohol-free") || alcoholFreeOrder(order);
     for (const category of categories) target.categories.add(category);
     // Tea and hot chocolate have no price category of their own. Never cost them as pints.
     if (!categories.size && UNPRICED_DRINK.test(order)) {
@@ -184,13 +227,14 @@ export function planDrinkRequest(query: string) {
     .toLocaleLowerCase()
     .replace(FIRST_PERSON_ON, "$1 drinking")
     .split(CLAUSE_BREAK)
-    .map(clause => clause.replace(SHARED_ORDER, "for me"));
-  const personal = clauses.map(clause => clause.replace(ORDER_FOR_COMPANION, " ").replace(COMPANION_ORDER, " "));
+    .flatMap(clause => splitOrders(clause.replace(SHARED_ORDER, "for me")));
+  const personal = clauses.filter(clause => !ORDER_FOR_COMPANION.test(clause) && !COMPANION_ORDER.test(clause));
   const own = readOrders(personal);
-  const hasOwnOrder = own.noAlcohol || [own.consumed, own.requested].some(choice => choice.unpriced || choice.categories.size);
+  const hasOwnOrder = personal.some(clause => PERSONAL_ORDER.test(clause))
+    || own.noAlcohol || [own.consumed, own.requested].some(choice => choice.unpriced || choice.categories.size);
   // "A sober walk for my mates" is the whole request when there is no separate order.
   const { noAlcohol, consumed, requested } =
-    !hasOwnOrder && personal.some((part, i) => part !== clauses[i]) ? readOrders(clauses) : own;
+    !hasOwnOrder && personal.length !== clauses.length ? readOrders(clauses) : own;
   const { categories, unpriced } = consumed.categories.size || consumed.unpriced ? consumed : requested;
   return {
     category: categories.size === 1 ? [...categories][0] ?? null : null,
