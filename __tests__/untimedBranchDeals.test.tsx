@@ -3,6 +3,9 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
 import { PubHappyHour } from "@/components/offers/OfferWindow";
+import craftUnion from "@/data/craft_union_offers.json";
+import independent from "@/data/independent_pub_offers.json";
+import { isVerifiedClosedVenue } from "@/lib/verifiedClosedPubs";
 import { publishedOffers } from "@/lib/publishedOffers";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -67,4 +70,60 @@ it("keeps unconfirmed times out of Tonight and expires a panel at the 30-day rev
     await act(async () => root.unmount());
     vi.useRealTimers();
   }
+});
+
+it("shows the football condition at Wick Lodge alongside its separate Monday deal", async () => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date("2026-12-21T18:30:00Z"));
+  const host = document.createElement("div");
+  const root = createRoot(host);
+  async function visit(venueId: string) {
+    await act(async () => root.render(<PubHappyHour venueId={venueId} />));
+    await act(async () => { vi.advanceTimersByTime(1); });
+  }
+  try {
+    await visit("venue-uk-w57869026");
+    const region = () => host.querySelector('section[aria-label="Special offers"]');
+    expect(host.querySelector('section[aria-label="Drink deals"]')?.textContent).toContain("games night");
+    expect(region()?.textContent).toContain("Two pints of Foster’s for £7");
+    expect(region()?.textContent).toContain("kick-off to the final whistle");
+    expect(region()?.querySelector("details, button")).toBeNull();
+    expect(region()?.querySelector("a")?.href).toBe("https://mppubgroup.co.uk/");
+    expect(region()?.textContent).not.toMatch(/on now|today|calendar|£3\.50/i);
+    await visit("venue-mcr-11cjhjw");
+    expect(region()?.querySelector("summary")?.textContent).toContain("5 more");
+    expect(region()?.textContent).toContain("Two frozen cocktails for £6");
+    expect(region()?.textContent).not.toContain("Foster");
+    vi.setSystemTime(new Date("2027-01-21T18:30:00Z"));
+    await act(async () => { window.dispatchEvent(new Event("focus")); });
+    expect(region()).toBeNull();
+  } finally {
+    await act(async () => root.unmount());
+    vi.useRealTimers();
+  }
+});
+
+it("keeps each conditional card on its operator page, with no independent price or scheduled copy", () => {
+  const branches = Object.entries(independent.branches);
+  expect(branches).toHaveLength(15);
+  const keys = new Set<string>();
+  for (const [id, branch] of branches) {
+    expect(Object.hasOwn(craftUnion.branches, id)).toBe(false);
+    expect(isVerifiedClosedVenue(id)).toBe(false);
+    const source = new URL(branch.source);
+    expect(source.protocol).toBe("https:");
+    expect(source.username + source.password).toBe("");
+    expect(Number.isFinite(Date.parse(branch.checkedAt))).toBe(true);
+    expect(branch.offers.length).toBeGreaterThan(0);
+    for (const offer of branch.offers) {
+      expect(Object.keys(offer).sort()).toEqual(["terms", "title"]);
+      expect(offer.terms.trim()).not.toBe("");
+      expect(offer.title.trim()).not.toBe("");
+      expect(keys.has(id + "|" + offer.title)).toBe(false);
+      keys.add(id + "|" + offer.title);
+      const schedule = publishedOffers.find(pub => pub.venueId === id);
+      if (schedule) expect(JSON.stringify(schedule)).not.toContain(JSON.stringify(offer.title));
+    }
+  }
+  expect(keys.size).toBe(45);
 });

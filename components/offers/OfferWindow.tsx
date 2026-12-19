@@ -66,7 +66,10 @@ export function DayDeal({ deal, now, inFinder }: { inFinder?: boolean; deal: Ret
 export function PubHappyHour({ venueId, enabled = true }: { venueId: string; enabled?: boolean }) {
   if (!enabled) return null;
   const pub = publishedOffers.find((offer) => offer.venueId === venueId);
-  return pub ? <PubSchedule key={venueId} pub={pub} /> : <UntimedBranchDeals venueId={venueId} />;
+  return <>
+    {pub && <PubSchedule key={venueId} pub={pub} />}
+    <UntimedBranchDeals venueId={venueId} />
+  </>;
 }
 
 function PubSchedule({ pub }: { pub: PubOffer }) {
