@@ -173,6 +173,9 @@ async function runDisposableProject(shortlistProject) {
       ["local_smtp", "port", mailPort],
       ["auth", "site_url", JSON.stringify(devOrigin)],
       ["auth", "additional_redirect_urls", JSON.stringify([`${devOrigin}/**`])],
+      // Plan journeys pin the page clock up to a day ahead to the next London
+      // evening. A one-hour token would read as expired there and sign them out.
+      ["auth", "jwt_expiry", 172_800],
       ["realtime", "enabled", true],
       ["storage", "enabled", false],
       ["edge_runtime", "enabled", false],
@@ -270,6 +273,12 @@ async function runDisposableProject(shortlistProject) {
         "e2e/plan-privacy-member.spec.ts",
         "e2e/plan-public-preview-cache.spec.ts",
         "e2e/plan-route-editor-integrity.spec.ts",
+        "e2e/mobile-plan-flow.spec.ts",
+        "e2e/pal-plan-send.spec.ts",
+        "e2e/plan-loop.spec.ts",
+        "e2e/plan-route-map.spec.ts",
+        "e2e/plan-selected-drink-journey.spec.ts",
+        "e2e/plan-route-result.spec.ts",
         "--output=test-results/plan-auth/production",
       ], "Plan capability recovery|invite loop|axe: a shared Plan|@disposable-plan-auth|Night Receipt|completed Plan recap|share and join:|M01:|M02:|anonymous plan surfaces|host and joined guest|anonymous anchored Plan|the worker refuses legacy Plan HTML", {});
     }

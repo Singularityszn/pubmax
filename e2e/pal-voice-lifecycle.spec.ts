@@ -563,12 +563,13 @@ test("background while the first microphone request is pending cancels without a
 
 // Playwright forces focus and visibility on its managed pages. A disposable
 // Chrome process with noDefaults keeps the browser's real tab visibility.
+// On macOS, a Chrome without --use-mock-keychain waits on the login Keychain and never loads a page.
 async function inRealTab(name: string, port: number, run: (page: Page, context: BrowserContext) => Promise<void>) {
   const launcher = await chromium.launchServer({ channel: "chromium", headless: true });
   const executable = launcher.process().spawnfile;
   await launcher.close();
   const profile = `${process.cwd()}/artifacts/pal-lifecycle-chrome-profile-${name}`;
-  const child = spawn(executable, ["--headless=new", `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, "--no-first-run", "--no-default-browser-check", "--use-fake-device-for-media-stream", "about:blank"], { stdio: ["ignore", "ignore", "pipe"] });
+  const child = spawn(executable, ["--headless=new", `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, "--no-first-run", "--no-default-browser-check", "--use-mock-keychain", "--use-fake-device-for-media-stream", "about:blank"], { stdio: ["ignore", "ignore", "pipe"] });
   let browser: Awaited<ReturnType<typeof chromium.connectOverCDP>> | undefined;
   try {
     await new Promise<void>((resolve, reject) => {
