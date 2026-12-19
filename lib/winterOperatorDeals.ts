@@ -312,4 +312,30 @@ export const winterOperatorDeals: PubOffer[] = [
     dayDeals: [{ days: [0, 1, 2, 3, 4, 5, 6], title: "Two cocktails for £8.90", terms: "Any two cocktails from the menu. All day, every day." }],
     exceptions: holidays,
   },
+  {
+    venueId: "venue-uk-n1293191731", name: "The Old Sugar Loaf",
+    area: "Dunstable", town: "Dunstable",
+    address: "46 High Street North, Dunstable, LU6 1LA",
+    lat: 51.8873, lng: -0.52239,
+    source: "https://loafdunstable.co.uk/",
+    checkedAt: "2026-12-19T11:40:25.613Z",
+    title: "Selected loyalty pints for £4.30",
+    terms: "Loyalty offer. Includes Carling, Coors, Caffrey’s Black, Stella, Strongbow, Worthingtons, Budweiser and Rekorderlig flavours. Also includes a bottle of Corona and Newcastle Brown Ale. Check eligibility at the bar.",
+    windows: [
+      { days: [1, 2, 3], start: "10:00", end: "23:00" },
+      { days: [4], start: "10:00", end: "20:00" },
+      { days: [4, 5, 6], start: "18:00", end: "23:00", title: "Two cocktails for £6.50", terms: "Buy one cocktail and get the second free during happy hour." },
+    ],
+    dayDeals: [
+      {
+        days: [0, 1, 2, 3, 4, 5, 6], title: "Unlimited self-service tea and coffee for £2",
+        terms: "Breakfast from opening every day. Ask when breakfast service ends.",
+        source: "https://loafdunstable.co.uk/menu",
+      },
+      { days: [1, 2, 3, 4, 5], until: "16:00", title: "Free drink with lunch", terms: "Order from the weekday lunch menu before 16:00. Ask which drinks qualify." },
+      { days: [2], until: "19:00", title: "Free drink with a Bike Night meal", terms: "Selected meals only. Bike Night starts at 18:00 on Tuesday. Food service ends at 19:00." },
+      { days: [5], until: "21:00", title: "Tea with Friday fish and chips", terms: "Friday fish and chips includes bread and butter and a cup of tea. Food service ends at 21:00." },
+    ],
+    exceptions: holidays,
+  },
 ];
