@@ -392,8 +392,8 @@ it("excludes historical listings from local rankings and walk budgets", async ()
     expect(response.isError).not.toBe(true);
     expect(response.structuredContent).toMatchObject(name === "plan_crawl"
       ? { windowMonths: 12 } : { scope: { windowMonths: 12 } });
-    const field = name === "plan_crawl" ? "stops" : "pubs";
-    const prices = response.structuredContent?.[field] as Array<{ observedAt: string }>;
+    const result = response.structuredContent as Partial<Record<"pubs" | "stops", Array<{ observedAt: string }>>>;
+    const prices = (name === "plan_crawl" ? result.stops : result.pubs) ?? [];
     expect(prices.length).toBeGreaterThan(0);
     for (const price of prices) {
       expect(Date.parse(price.observedAt)).toBeGreaterThanOrEqual(Date.parse("2025-12-19"));
