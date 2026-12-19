@@ -1,5 +1,6 @@
 import { type Page } from "@playwright/test";
 
+import { createReadyPlan } from "./helpers/realPlanAuth";
 import { expect, test } from "./helpers/realPlanHost";
 import { chooseDescribeFirstStopCount, describeFirstQuery, describeFirstSubmit } from "./helpers/planDescribeFirst";
 import { expectLayoutSettled } from "./helpers/layoutSettled";
@@ -24,6 +25,13 @@ function futureLondonFirstPint(): string {
   return `${lookup("year")}-${lookup("month")}-${lookup("day")}T${lookup("hour")}:${lookup("minute")}`;
 }
 
+const SAVED_STOPS = [
+  { venueId: "venue-yhodj6", venueName: "The Alexandra" },
+  { venueId: "venue-11e0hkh", venueName: "The Belle Vue" },
+  { venueId: "venue-e7wfn7", venueName: "The Coach & Horses" },
+  { venueId: "venue-l5qye7", venueName: "The Bread & Roses" },
+];
+
 async function lockedPlanMap(page: Page) {
   const mapCard = page.locator(".planRouteMiniMap--clickable");
   await expect(mapCard).toBeVisible();
@@ -44,9 +52,10 @@ async function lockedPlanMap(page: Page) {
   const stopIds = await stopLinks.evaluateAll((links) =>
     links.map((link) => new URL(link.getAttribute("href") ?? "", location.href).searchParams.get("sel")),
   );
+  expect(stopIds).toEqual(SAVED_STOPS.map(stop => stop.venueId));
   expect(route.searchParams.get("pubs")?.split(",")).toEqual(stopIds);
   await expect(mapCard).toHaveAttribute("href", routeHref);
-  return { mapCard, planUrl: page.url(), routeHref };
+  return { mapCard, routeHref };
 }
 
 async function expectWalkingRoute(page: Page, routeHref: string) {
@@ -64,6 +73,9 @@ test.describe("locked plan route map", { tag: "@disposable-plan-auth" }, () => {
       window.localStorage.setItem("pubmax:identityNudge:dismissedAt:v1", String(Date.now()));
     });
     await installDeterministicMapBasemap(page);
+  });
+
+  test("keyboard route save returns focus after the edit control is enabled", async ({ page }) => {
     await page.goto("/plan");
     await chooseDescribeFirstStopCount(page, 4);
     await describeFirstQuery(page).fill("Quiet in Clapham for 4, not pricey");
@@ -75,9 +87,6 @@ test.describe("locked plan route map", { tag: "@disposable-plan-auth" }, () => {
     await expect(lock).toBeEnabled();
     await lock.click();
     await expect(page).toHaveURL(/\/plan\/[0-9a-f-]{36}(?:#share)?$/);
-  });
-
-  test("keyboard route save returns focus after the edit control is enabled", async ({ page }) => {
     const walkingLink = page.getByRole("link", { name: "See the walking route", exact: true });
     const originalHref = await walkingLink.getAttribute("href");
     const edit = page.getByRole("button", { name: "Edit route", exact: true });
@@ -172,37 +181,46 @@ test.describe("locked plan route map", { tag: "@disposable-plan-auth" }, () => {
     }
   });
 
-  test("desktop Explore and the map preview open the same walking route", async ({ page }) => {
-    const { mapCard, planUrl, routeHref } = await lockedPlanMap(page);
-    const navigation = page.getByRole("navigation", { name: "Site navigation" });
-    const explore = navigation.getByRole("link", { name: "Explore", exact: true });
-    await expect(explore).toHaveAttribute("href", routeHref);
-    await explore.click();
-    await expectWalkingRoute(page, routeHref);
+  test.describe("saved route", () => {
+    test.beforeEach(async ({ page, ownClientIp, planHost }) => {
+      const { planId } = await createReadyPlan(
+        page.context().request, ownClientIp, planHost.accessToken, "Clapham walk", SAVED_STOPS,
+      );
+      await page.goto(`/plan/${planId}`, { waitUntil: "domcontentloaded" });
+    });
 
-    await page.goto(planUrl, { waitUntil: "domcontentloaded" });
-    await expect(mapCard).toHaveAttribute("href", routeHref);
-    await mapCard.click();
-    await expectWalkingRoute(page, routeHref);
-  });
-
-  test.describe("phone", () => {
-    test.use({ viewport: { width: 390, height: 844 } });
-
-    test("Explore leads to Nearby and the map preview opens the walking route", async ({ page }) => {
-      const { mapCard, planUrl, routeHref } = await lockedPlanMap(page);
-      const navigation = page.getByRole("navigation", { name: "Primary", exact: true });
-      const explore = navigation.getByRole("link", { name: "Explore", exact: true });
-      await expect(explore).toHaveAttribute("href", "/map#explore");
-      await explore.click();
-      await openNearbyListFromMobileMap(page);
-      await expect(page).toHaveURL(/\/nearby$/);
-      await expect(page.getByRole("heading", { name: "Cheapest nearby", exact: true })).toBeVisible();
-
-      await page.goto(planUrl, { waitUntil: "domcontentloaded" });
-      await expect(mapCard).toHaveAttribute("href", routeHref);
+    async function openMapPreview({ page }: { page: Page }) {
+      const { mapCard, routeHref } = await lockedPlanMap(page);
       await mapCard.click();
       await expectWalkingRoute(page, routeHref);
+    }
+
+    test("desktop map preview opens the walking route", openMapPreview);
+
+    test("desktop Explore opens the walking route", async ({ page }) => {
+      const { routeHref } = await lockedPlanMap(page);
+      const navigation = page.getByRole("navigation", { name: "Site navigation" });
+      const explore = navigation.getByRole("link", { name: "Explore", exact: true });
+      await expect(explore).toHaveAttribute("href", routeHref);
+      await explore.click();
+      await expectWalkingRoute(page, routeHref);
+    });
+
+    test.describe("phone", () => {
+      test.use({ viewport: { width: 390, height: 844 } });
+
+      test("map preview opens the walking route", openMapPreview);
+
+      test("Explore leads to Nearby", async ({ page }) => {
+        await lockedPlanMap(page);
+        const navigation = page.getByRole("navigation", { name: "Primary", exact: true });
+        const explore = navigation.getByRole("link", { name: "Explore", exact: true });
+        await expect(explore).toHaveAttribute("href", "/map#explore");
+        await explore.click();
+        await openNearbyListFromMobileMap(page);
+        await expect(page).toHaveURL(/\/nearby$/);
+        await expect(page.getByRole("heading", { name: "Cheapest nearby", exact: true })).toBeVisible();
+      });
     });
   });
 });

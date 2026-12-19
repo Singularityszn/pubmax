@@ -1,9 +1,7 @@
-import { randomUUID } from "node:crypto";
-
 import { type APIRequestContext, type Page } from "@playwright/test";
 import { expect, test as base } from "./helpers/ownClientIp";
 
-import { completeRealPlanHostOnboarding, seedRealPlanHost } from "./helpers/realPlanAuth";
+import { completeRealPlanHostOnboarding, createReadyPlan, seedRealPlanHost } from "./helpers/realPlanAuth";
 
 const test = base.extend<{ planHost: Awaited<ReturnType<typeof seedRealPlanHost>> }>({
   planHost: async ({ page }, provide) => {
@@ -44,40 +42,8 @@ const GENERATED = {
 
 const PENDING_KEY_PREFIX = "pubmaxx:plan-pending-route:v1:";
 
-// The context request skips the page route that adds the test's own client
-// address, so the limited calls send it here.
-async function createPlan(api: APIRequestContext, ownClientIp: string, accessToken: string): Promise<{ planId: string; memberToken: string }> {
-  const created = await api.post("/api/plans", {
-    headers: { authorization: `Bearer ${accessToken}`, "idempotency-key": randomUUID(), "x-real-ip": ownClientIp },
-    data: {
-      title: "Route editor integrity",
-      startTime: new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString(),
-      creatorName: "Host",
-      stops: STORED,
-    },
-  });
-  expect(created.status()).toBe(201);
-  const body = (await created.json()) as { memberToken: string; plan: { plan: { id: string } } };
-  const planId = body.plan.plan.id;
-  const ready = await api.patch(`/api/plans/${planId}`, {
-    headers: { "x-real-ip": ownClientIp },
-    data: {
-      memberToken: body.memberToken,
-      status: "ready",
-      context: {
-        nightArea: "clapham",
-        daypart: "evening",
-        partyType: "friends",
-        groupSize: 3,
-        budget: "value",
-      },
-    },
-  });
-  expect(ready.ok()).toBeTruthy();
-  const session = await api.get(`/api/plans/${planId}/session`);
-  expect(session.status()).toBe(200);
-  expect(await session.json()).toMatchObject({ active: true, role: "host" });
-  return { planId, memberToken: body.memberToken };
+function createPlan(api: APIRequestContext, ownClientIp: string, accessToken: string) {
+  return createReadyPlan(api, ownClientIp, accessToken, "Route editor integrity", STORED);
 }
 
 async function storedStops(api: APIRequestContext, planId: string): Promise<{ names: string[]; revision: number }> {

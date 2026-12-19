@@ -1,6 +1,6 @@
-import { randomBytes } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
-import { expect, type BrowserContext, type Page, type Request } from "@playwright/test";
+import { expect, type APIRequestContext, type BrowserContext, type Page, type Request } from "@playwright/test";
 
 export async function expectRealPlanAccountReadCookie(context: BrowserContext): Promise<void> {
   await expect.poll(async () => (await context.cookies())
@@ -78,6 +78,48 @@ export async function completeRealPlanHostOnboarding(page: Page): Promise<string
   expect(claimed.ok(), "the genuine account claims its public handle").toBe(true);
   await expect(dialog).toBeHidden();
   return handle;
+}
+
+// The context request skips the page route that adds the test's own client
+// address, so the limited calls send it here.
+export async function createReadyPlan(
+  api: APIRequestContext,
+  ownClientIp: string,
+  accessToken: string,
+  title: string,
+  stops: readonly { venueId: string; venueName: string }[],
+) {
+  const created = await api.post("/api/plans", {
+    headers: { authorization: `Bearer ${accessToken}`, "idempotency-key": randomUUID(), "x-real-ip": ownClientIp },
+    data: {
+      title,
+      startTime: new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString(),
+      creatorName: "Host",
+      stops,
+    },
+  });
+  expect(created.status()).toBe(201);
+  const body = (await created.json()) as { memberToken: string; plan: { plan: { id: string } } };
+  const planId = body.plan.plan.id;
+  const ready = await api.patch(`/api/plans/${planId}`, {
+    headers: { "x-real-ip": ownClientIp },
+    data: {
+      memberToken: body.memberToken,
+      status: "ready",
+      context: {
+        nightArea: "clapham",
+        daypart: "evening",
+        partyType: "friends",
+        groupSize: 3,
+        budget: "value",
+      },
+    },
+  });
+  expect(ready.ok()).toBeTruthy();
+  const session = await api.get(`/api/plans/${planId}/session`);
+  expect(session.status()).toBe(200);
+  expect(await session.json()).toMatchObject({ active: true, role: "host" });
+  return { planId, memberToken: body.memberToken };
 }
 
 // Resume persistence uses keepalive. Await the server acknowledgement before closing its page.
