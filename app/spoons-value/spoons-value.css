@@ -22,6 +22,10 @@
 
 /* --- the shape of the whole -------------------------------------------------- */
 
+.spoonsTablePages {
+  margin-bottom: var(--space-8);
+}
+
 .spoonsHistogram {
   margin: 0 0 var(--space-8);
   max-width: var(--content-max);
