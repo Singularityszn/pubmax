@@ -11,6 +11,7 @@
 // honest and PII-free even as new events are added.
 
 import { CONTRIBUTION_GATE_STATUSES } from "@/lib/contributionGateStatus";
+import { OFFER_ACTIONS, OFFER_TYPES } from "@/lib/offerSignals";
 import { findPosterCode } from "@/lib/posterCodes";
 import { isPosterMedium } from "@/lib/posterLanding";
 import { NIGHT_AREA_SLUGS } from "@/lib/nightAreaSlugs";
@@ -47,7 +48,7 @@ export const ANALYTICS_EVENTS = {
   pub_comparison_poll_requested: [],
   pub_comparison_poll_sent: [],
   badge_tap: [],
-  lane_card_tap: [],
+  lane_card_tap: ["dealLane"],
   lane_to_plan: ["source", "stops"],
   night_mode_active: [],
   booking_click: ["tier"],
@@ -62,6 +63,7 @@ export const ANALYTICS_EVENTS = {
   plan_pub_added: [],
   plan_pub_load_failed: [],
   table_request_sent: ["source", "outcome"],
+  offer_interaction: ["offerType", "offerAction"],
   whats_on_filter: [],
   // Wave F · F3 — concierge-as-map-home
   concierge_ask: [],
@@ -123,7 +125,7 @@ export const ANALYTICS_EVENTS = {
   stop_added: ["surface"],
   crawl_locked: ["stops"],
   route_opened: ["surface"],
-  pub_viewed: ["layer"],
+  pub_viewed: ["layer", "demandArea", "pinBand", "offerType"],
   voice_ended: ["reason"],
   content_shared: ["channel", "surface"],
   error_shown: ["surface", "kind"],
@@ -651,6 +653,7 @@ const SAFE_STRING_VALUES = new Set([
 
 const TRUSTED_HANDOFF_REQUIRED_KEYS = {
   table_request_sent: ["source", "outcome"],
+  offer_interaction: ["offerType", "offerAction"],
   pub_list_import_started: ["input_kind"],
   pub_list_import_matched: ["count_matched", "count_ambiguous", "count_unmatched"],
   pub_list_import_routed: ["stops"],
@@ -838,8 +841,11 @@ function isUuidLike(value: unknown): value is string {
 /** Per-prop-key validators that replace the generic enum check for that key. */
 const CUSTOM_PROP_VALIDATORS: Partial<Record<string, (value: unknown) => value is string | number | boolean>> = {
   inviteId: isUuidLike,
-  // `target` is landing_cta_clicked's closed CTA enum; isAllowedLandingCtaProp
-  // below owns that check.
+  demandArea: (v): v is string => typeof v === "string" && PINT_INDEX_AREA_CODES.includes(v),
+  pinBand: (v): v is string => typeof v === "string" && ["cheap", "average", "expensive", "unknown"].includes(v),
+  dealLane: (v): v is true => v === true,
+  offerType: (v): v is string => typeof v === "string" && includesValue(OFFER_TYPES, v),
+  offerAction: (v): v is string => typeof v === "string" && includesValue(OFFER_ACTIONS, v),
 };
 
 /** poster_landing's props are checked against the medium list and the minted codes. */

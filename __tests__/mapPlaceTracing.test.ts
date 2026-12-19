@@ -28,6 +28,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { UK_PLACE_INDEX_TRACING_INCLUDE } from "@/lib/ukPlaceIndexFile.mjs";
 import { enabledVenuePackIncludes, venuePackIncludesFor } from "@/lib/cityVenuePacks.mjs";
 import { MAP_DOCUMENT_TWIN_PATH } from "@/lib/mapDocumentTwin";
+import { VENUE_MENU_ENRICHMENT_TRACING_INCLUDE } from "@/lib/venueMenuEnrichmentFile.mjs";
 import { VENUE_ALIASES_TRACING_INCLUDES } from "@/lib/venueAliasesFile.mjs";
 
 const MAP_ROUTE = MAP_DOCUMENT_TWIN_PATH;
@@ -70,13 +71,17 @@ describe("map place-index tracing", () => {
     expect(includes[MAP_ROUTE]).toContain(UK_PLACE_INDEX_TRACING_INCLUDE);
   });
 
-  it("gives the prerendered /map its zone and opening price evidence without the place index", () => {
+  it("gives the prerendered /map its zone, opening prices and menus without the place index", () => {
     expect(new Set(includes?.[PRERENDERED_MAP_ROUTE])).toEqual(new Set([
       ...ZONE_PINT_INDEX_INCLUDES,
       ...enabledVenuePackIncludes(),
       "./data/generated/venue_detail_index.json",
       "./data/generated/venue_details.jsonl",
       ...VENUE_ALIASES_TRACING_INCLUDES,
+      VENUE_MENU_ENRICHMENT_TRACING_INCLUDE,
+      "./public/data/drink_price_updates/latest.json",
+      "./public/data/food_price_updates/latest.json",
+      "./public/data/uk_prices/rows.json",
     ]));
   });
 

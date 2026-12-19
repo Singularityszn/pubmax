@@ -37,12 +37,15 @@ const CIDER_LABELS = new Set([
   "bulmers", "bulmers original", "magners 568ml", "stowford press",
 ]);
 
+// Cider makers whose menus print the maker or the drink, not the word cider.
+const CIDER_MAKER = /\b(?:kopp?aberg|rattler|lilley['’]s|pulpt|sandford orchards|devon mist)\b/i;
+
 // A "Draught Beer and Cider" heading names the menu section, not the drink.
 const BEER_AND_CIDER_HEADING = /^.*?\b(?:beer\s*(?:and|&)\s*cider|cider\s*(?:and|&)\s*beer)\b\s*/i;
 
 const ciderLabel = cachedLabelRead((label) => {
   const drink = label.replace(BEER_AND_CIDER_HEADING, "").trim();
-  return CIDER_LABELS.has(drink.toLowerCase()) ||
+  return CIDER_LABELS.has(drink.toLowerCase()) || CIDER_MAKER.test(drink) ||
     (!/\b(?:cocktail|shandy)\b/i.test(drink) && drinkSubtypeFromText(drink, "beer")?.id === "beer-cider");
 });
 

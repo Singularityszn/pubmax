@@ -10,6 +10,8 @@ import { drinkMeasureName } from "@/lib/drinkMeasure";
 import { formatGbp } from "@/lib/formatGbp";
 import { localSlots, type LocalOffer } from "@/lib/localOffers";
 import { isNightAreaSlug } from "@/lib/nightAreaSlugs";
+import { trackOffer } from "@/lib/offerAnalytics";
+import { useOfferList } from "@/components/offers/useOfferList";
 import { OfferTime } from "@/components/offers/OfferWindow";
 import { discardBody } from "@/lib/responseBody";
 import type { TonightDestination } from "./useTonightDestinationIntent";
@@ -66,6 +68,7 @@ function CommunityResults({ query, date, time, now, city, listed }: {
     };
   }, [query, attempt]);
 
+  const communityList = useOfferList("community", true);
   if (data === undefined) return <p role="status">Checking community deals…</p>;
   if (!data) return <p role="status">Couldn’t check community deals. <Button type="button" variant="secondary"
     onClick={() => { setData(undefined); setAttempt((value) => value + 1); }}>Retry</Button></p>;
@@ -77,13 +80,13 @@ function CommunityResults({ query, date, time, now, city, listed }: {
     {!slots.length && !listed && !data.partial && <p role="status">No matching deals. Try another day, time or area.</p>}
     {slots.length > 0 && <section aria-label="Community deals">
       <h4>{city ? "Community deals" : "Community deals within 3 km"}</h4>
-      <ul className="pubOfferGrid">
+      <ul ref={communityList} className="pubOfferGrid">
         {slots.map((slot) => {
           const { report, date: day } = slot;
           const { venueId, name, lat, lng, priceGbp, drink, measure, measureLabel, conditions, reportedAt } = report;
           const query = { sel: venueId, at: lat + "," + lng };
           return <li className="pubOfferBlock" key={JSON.stringify([report, day])}>
-            <Link<string> href={{ pathname: cityMapShareUrl(cityIdFromVenueId(venueId)), query }} prefetch={false} className="pubOfferPub">
+            <Link<string> onClick={() => trackOffer("community", "map")} href={{ pathname: cityMapShareUrl(cityIdFromVenueId(venueId)), query }} prefetch={false} className="pubOfferPub">
               <MapPin size={16} aria-hidden="true" />{name}
             </Link>
             <OfferTime slot={slot} now={now} />
