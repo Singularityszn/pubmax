@@ -64,7 +64,7 @@ test("a session the server refuses offers sign-in again, not a provider retry", 
   const composer = page.getByRole("textbox", { name: "Where, how many, what budget", exact: true });
   await composer.fill("Quiet pubs in Soho");
   await page.getByRole("button", { name: "Ask", exact: true }).click();
-  await expect(page.getByRole("alert").filter({ hasText: "We couldn't check your sign-in" })).toBeVisible();
+  await expect(page.getByRole("alert").filter({ hasText: "Your sign-in has ended. Sign in again" })).toBeVisible();
   await expect(page.getByRole("button", { name: /^Ask again:/ })).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Back to the map", exact: true })).toHaveAttribute("href", "/map");
   await expect(composer).toHaveValue("Quiet pubs in Soho");

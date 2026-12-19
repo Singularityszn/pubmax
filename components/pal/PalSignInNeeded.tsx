@@ -8,7 +8,7 @@ import { useAuth } from "@/components/auth/AuthProvider";
 import { useViewerSession } from "@/components/auth/useViewerSession";
 import { Button } from "@/components/ui/button";
 
-const PAL_SIGN_IN_AGAIN_LINE = "We couldn't check your sign-in, so Pal can't answer yet. Your question's still in the box.";
+const PAL_SIGN_IN_AGAIN_LINE = "Your sign-in has ended. Sign in again so Pal can answer. Your question's still in the box.";
 
 function palSignInHref(retryQuery?: string): Route {
   const from = retryQuery ? `/pal/chat?draft=${encodeURIComponent(retryQuery)}` : "/pal/chat";
