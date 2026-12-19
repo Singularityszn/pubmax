@@ -3,15 +3,11 @@ import { type Page } from "@playwright/test";
 import { expect, test } from "./helpers/realPlanHost";
 import { chooseDescribeFirstStopCount, describeFirstQuery, describeFirstSubmit } from "./helpers/planDescribeFirst";
 import { expectLayoutSettled } from "./helpers/layoutSettled";
-import { openNearbyListFromMobileMap } from "./helpers/mobileMapShell";
+import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
+import { expectMapLoadingFrameReleased, openNearbyListFromMobileMap } from "./helpers/mobileMapShell";
 import { UI_UX_CHROMIUM_ARGS } from "../scripts/lib/uiUxBattleTestBrowser.mjs";
 
 test.use({ serviceWorkers: "block", launchOptions: { args: [...UI_UX_CHROMIUM_ARGS] } });
-
-async function openHydratedPlanComposer(page: Page): Promise<void> {
-  await page.goto("/plan");
-  await chooseDescribeFirstStopCount(page, 4);
-}
 
 function futureLondonFirstPint(): string {
   const when = new Date(Date.now() + 6 * 60 * 60 * 1000);
@@ -28,6 +24,37 @@ function futureLondonFirstPint(): string {
   return `${lookup("year")}-${lookup("month")}-${lookup("day")}T${lookup("hour")}:${lookup("minute")}`;
 }
 
+async function lockedPlanMap(page: Page) {
+  const mapCard = page.locator(".planRouteMiniMap--clickable");
+  await expect(mapCard).toBeVisible();
+  await expect(page.locator(".planRouteMiniMap__canvas.maplibreMap")).toBeVisible();
+  await expect(page.locator(".planRouteMiniMap__canvas .maplibregl-canvas")).toBeVisible();
+  // An open credit panel covers the last stop.
+  await expect(page.locator(".planRouteMiniMap__attrib .maplibregl-ctrl-attrib-button")).toBeVisible();
+  await expect(page.locator(".planRouteMiniMap__attrib .maplibregl-ctrl-attrib-inner")).toBeHidden();
+
+  const walkingLink = page.getByRole("link", { name: "See the walking route", exact: true });
+  const routeHref = await walkingLink.getAttribute("href");
+  if (!routeHref) throw new Error("The locked Plan has no walking route.");
+  const route = new URL(routeHref, page.url());
+  expect(route.pathname).toBe("/map");
+  expect(route.searchParams.get("mode")).toBe("build");
+  const stopLinks = page.getByRole("link", { name: "Open on the map", exact: true });
+  await expect(stopLinks).toHaveCount(4);
+  const stopIds = await stopLinks.evaluateAll((links) =>
+    links.map((link) => new URL(link.getAttribute("href") ?? "", location.href).searchParams.get("sel")),
+  );
+  expect(route.searchParams.get("pubs")?.split(",")).toEqual(stopIds);
+  await expect(mapCard).toHaveAttribute("href", routeHref);
+  return { mapCard, planUrl: page.url(), routeHref };
+}
+
+async function expectWalkingRoute(page: Page, routeHref: string) {
+  await expect(page).toHaveURL(routeHref);
+  await expectMapLoadingFrameReleased(page);
+  await expect(page.locator(".mapCanvasWrap")).toHaveAttribute("data-route-stops", "4");
+}
+
 test.describe("locked plan route map", { tag: "@disposable-plan-auth" }, () => {
   test.beforeEach(async ({ page }) => {
     // The identity nudge (lib/identityNudge.ts) fires after the plan locks and
@@ -36,18 +63,21 @@ test.describe("locked plan route map", { tag: "@disposable-plan-auth" }, () => {
     await page.addInitScript(() => {
       window.localStorage.setItem("pubmax:identityNudge:dismissedAt:v1", String(Date.now()));
     });
-  });
-
-  test("keyboard route save returns focus after the edit control is enabled", async ({ page }) => {
-    await openHydratedPlanComposer(page);
+    await installDeterministicMapBasemap(page);
+    await page.goto("/plan");
+    await chooseDescribeFirstStopCount(page, 4);
     await describeFirstQuery(page).fill("Quiet in Clapham for 4, not pricey");
     await describeFirstSubmit(page).click();
     await expect(page.getByText("Route ready. Review the preview")).toBeVisible();
     await page.getByLabel("First pint").fill(futureLondonFirstPint());
     await page.getByRole("button", { name: "Regenerate route", exact: true }).click();
-    await page.getByRole("button", { name: "Lock it in", exact: true }).click();
+    const lock = page.getByRole("button", { name: "Lock it in", exact: true });
+    await expect(lock).toBeEnabled();
+    await lock.click();
     await expect(page).toHaveURL(/\/plan\/[0-9a-f-]{36}(?:#share)?$/);
+  });
 
+  test("keyboard route save returns focus after the edit control is enabled", async ({ page }) => {
     const walkingLink = page.getByRole("link", { name: "See the walking route", exact: true });
     const originalHref = await walkingLink.getAttribute("href");
     const edit = page.getByRole("button", { name: "Edit route", exact: true });
@@ -142,60 +172,37 @@ test.describe("locked plan route map", { tag: "@disposable-plan-auth" }, () => {
     }
   });
 
-  test("shows a real map preview and deep-links to the crawl on the main map", async ({
-    page,
-  }) => {
-    await openHydratedPlanComposer(page);
-    await describeFirstQuery(page).fill("Quiet in Clapham for 4, not pricey");
-    await describeFirstSubmit(page).click();
-    await expect(page.getByText("Route ready. Review the preview")).toBeVisible();
-    await page.getByLabel("First pint").fill(futureLondonFirstPint());
-    await page.getByRole("button", { name: "Regenerate route" }).click();
-    await expect(page.getByRole("button", { name: "Lock it in" })).toBeEnabled();
-    await page.getByRole("button", { name: "Lock it in" }).click();
-    await expect(page).toHaveURL(/\/plan\/[0-9a-f-]{36}(?:#share)?$/);
-
-    const mapPreview = page.locator(".planRouteMiniMap__canvas.maplibreMap");
-    await expect(mapPreview).toBeVisible({ timeout: 60_000 });
-    await expect(page.locator(".planRouteMiniMap__canvas .maplibregl-canvas")).toBeVisible();
-    // The credit starts at its (i) button: an open panel covers the last stop.
-    // The credit sits beside the link, not inside the aria-hidden canvas.
-    await expect(page.locator(".planRouteMiniMap__attrib .maplibregl-ctrl-attrib-button")).toBeVisible();
-    await expect(page.locator(".planRouteMiniMap__attrib .maplibregl-ctrl-attrib-inner")).toBeHidden();
-
-    const mapCard = page.locator(".planRouteMiniMap--clickable");
-    await expect(mapCard).toBeVisible();
-    const routeHref = await mapCard.getAttribute("href");
-    expect(routeHref).toBeTruthy();
-    const routeStops = new URL(routeHref!, "http://localhost").searchParams.get("pubs")!.split(",");
-    const planUrl = page.url();
-
+  test("desktop Explore and the map preview open the same walking route", async ({ page }) => {
+    const { mapCard, planUrl, routeHref } = await lockedPlanMap(page);
     const navigation = page.getByRole("navigation", { name: "Site navigation" });
-    await expect(navigation.getByRole("link", { name: "Explore", exact: true })).toHaveAttribute("href", routeHref!);
-    await navigation.getByRole("link", { name: "Explore", exact: true }).click();
-    await expect(page.locator(".mapLoading")).toHaveCount(0, { timeout: 60_000 });
-    await expect(page.locator(".mapCanvasWrap[data-route-stops]")).toHaveAttribute("data-route-stops", String(routeStops.length), { timeout: 60_000 });
+    const explore = navigation.getByRole("link", { name: "Explore", exact: true });
+    await expect(explore).toHaveAttribute("href", routeHref);
+    await explore.click();
+    await expectWalkingRoute(page, routeHref);
 
-    await page.goto(planUrl);
-    await expect(mapCard).toBeVisible();
-
+    await page.goto(planUrl, { waitUntil: "domcontentloaded" });
+    await expect(mapCard).toHaveAttribute("href", routeHref);
     await mapCard.click();
-    await expect(page).toHaveURL(/\/map\?mode=build&pubs=/);
-    await expect(page.locator(".mapCanvasWrap[data-route-stops]")).toHaveAttribute("data-route-stops", String(routeStops.length), { timeout: 60_000 });
+    await expectWalkingRoute(page, routeHref);
+  });
 
-    await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto(planUrl);
-    const mobileNearby = page.getByRole("navigation", { name: "Primary", exact: true }).getByRole("link", { name: "Explore", exact: true });
-    await expect(mobileNearby).toHaveAttribute("href", "/map#explore");
-    await mobileNearby.click();
-    await openNearbyListFromMobileMap(page);
-    await expect(page).toHaveURL(/\/nearby$/);
-    await expect(page.getByRole("heading", { name: "Cheapest nearby", exact: true })).toBeVisible();
+  test.describe("phone", () => {
+    test.use({ viewport: { width: 390, height: 844 } });
 
-    await page.goto(planUrl);
-    await expect(mapCard).toBeVisible();
-    await mapCard.click();
-    await expect(page).toHaveURL(/\/map\?mode=build&pubs=/);
-    await expect(page.locator(".mapCanvasWrap[data-route-stops]")).toHaveAttribute("data-route-stops", String(routeStops.length), { timeout: 60_000 });
+    test("Explore leads to Nearby and the map preview opens the walking route", async ({ page }) => {
+      const { mapCard, planUrl, routeHref } = await lockedPlanMap(page);
+      const navigation = page.getByRole("navigation", { name: "Primary", exact: true });
+      const explore = navigation.getByRole("link", { name: "Explore", exact: true });
+      await expect(explore).toHaveAttribute("href", "/map#explore");
+      await explore.click();
+      await openNearbyListFromMobileMap(page);
+      await expect(page).toHaveURL(/\/nearby$/);
+      await expect(page.getByRole("heading", { name: "Cheapest nearby", exact: true })).toBeVisible();
+
+      await page.goto(planUrl, { waitUntil: "domcontentloaded" });
+      await expect(mapCard).toHaveAttribute("href", routeHref);
+      await mapCard.click();
+      await expectWalkingRoute(page, routeHref);
+    });
   });
 });
