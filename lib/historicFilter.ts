@@ -230,7 +230,7 @@ export function historicRecord(pub: Pick<HistoricPub, "hook" | "facts">): Histor
 // A short, honest label for a citation link, derived from its host rather than
 // assumed — most refs are Wikipedia, but some point at Wikidata/CAMRA/WhatPub,
 // and we name what we actually link to.
-export function citationLabel(href: string): string {
+function citationLabel(href: string): string {
   let host = "";
   try {
     host = new URL(href).host.replace(/^www\./, "");

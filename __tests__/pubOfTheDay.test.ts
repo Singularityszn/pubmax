@@ -311,14 +311,19 @@ describe("the shipped historic index", () => {
     }
   });
 
-  it("keeps a fortnight of distinct picks, so the card is not one stuck pub", () => {
+  it("rotates through every eligible pub before one repeats", () => {
+    // Sentences filed as Wikipedia's words wait for a word-for-word check, so
+    // the shipped pool is small until that pass lands. The rotation must still
+    // reach every eligible pub, up to a fortnight of distinct picks.
+    const eligible = rows.filter((row) => judgePubOfTheDay(row).ok).length;
+    expect(eligible).toBeGreaterThan(0);
     const seen = new Set<string>();
     for (let day = 0; day < 14; day += 1) {
       const card = pickPubOfTheDay(rows, new Date(NOW.getTime() + day * DAY_MS));
       expect(card).not.toBeNull();
       if (card) seen.add(card.venueId);
     }
-    expect(seen.size).toBe(14);
+    expect(seen.size).toBe(Math.min(14, eligible));
   });
 
   it("names a reason for every refusal, so a person can fix the record", () => {

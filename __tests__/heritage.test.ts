@@ -105,9 +105,9 @@ describe("retrieveHeritage — trust boundary", () => {
     const facts = await retrieveHeritage({ venueName: "Prospect of Whitby" });
     const sourced = facts.filter((f) => SOURCED_SOURCES.has(f.source));
     expect(sourced.length).toBeGreaterThanOrEqual(2);
-    // The shipped seed/wikipedia cache facts are present and trusted.
+    // The shipped seed/wikidata cache facts are present and trusted.
     expect(sourced.some((f) => f.source === "seed")).toBe(true);
-    expect(facts.some((f) => f.fact.includes("Grade II* listed"))).toBe(true);
+    expect(facts.some((f) => f.fact.includes("on the banks of the Thames at Wapping"))).toBe(true);
   });
 
   it("does not combine caller name facts with an OSM-specific request", async () => {
