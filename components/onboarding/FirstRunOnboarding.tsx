@@ -5,7 +5,7 @@ import type { Route } from "next";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowRight, Check, LocateFixed, MapPinned, ShieldCheck } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 
 import {
   BudgetPanel,
@@ -13,6 +13,9 @@ import {
   ResultPanel,
   type LocateState,
 } from "@/components/onboarding/OnboardingPanels";
+import LandingPhoto from "@/components/landing/LandingPhoto";
+import { LANDING_PHOTOS } from "@/lib/landingImagery";
+import { matchesMedia, subscribeMedia } from "@/lib/mediaQuery";
 import PixelMascot from "@/components/brand/PixelMascot";
 import PalPortrait from "@/components/pal/PalPortrait";
 import { trackEvent } from "@/lib/analytics";
@@ -74,6 +77,39 @@ import { acceptNearVenue, VENUE_ACCEPTANCE_STORAGE_ERROR } from "@/lib/venueAcce
 // Wider phone layouts and the desktop column keep their real width at any DPR.
 const ONBOARDING_PHOTO_SIZES =
   "(max-width: 440px) min(100vw, 400px), (max-width: 760px) 100vw, min(51.5vw, calc(100vw - 420px))";
+
+const WIDE_WELCOME = "(min-width: 901px)";
+
+function watchWelcomeWidth(change: () => void) {
+  return subscribeMedia(WIDE_WELCOME, change);
+}
+
+function LondonPhoto({ welcome }: { welcome: boolean }) {
+  const wide = useSyncExternalStore(watchWelcomeWidth, () => matchesMedia(WIDE_WELCOME), () => false);
+  const pub = LANDING_PHOTOS["the-black-friar"];
+  if (welcome && wide && !isNativeApp() && pub) {
+    return (
+      <LandingPhoto
+        resolved={{ photo: pub, scope: "london" }}
+        sizes={ONBOARDING_PHOTO_SIZES}
+        layout="cover"
+        priority
+      />
+    );
+  }
+  return (
+    <figure className="firstRunLondonPhoto">
+      <Image
+        src="/landing/hero-thames.jpg"
+        alt="London and the Thames viewed from above"
+        fill
+        priority
+        sizes={ONBOARDING_PHOTO_SIZES}
+      />
+      <figcaption>{welcome ? "London, along the Thames." : "Nearby pubs, cheapest pint first."}</figcaption>
+    </figure>
+  );
+}
 
 type ReviewedArea = {
   name: string;
@@ -512,20 +548,7 @@ export default function FirstRunOnboarding({
               <p>{result.best.name}</p>
             </div>
           ) : (
-            <figure className="firstRunLondonPhoto">
-              <Image
-                src="/landing/hero-thames.jpg"
-                alt="London and the Thames viewed from above"
-                fill
-                priority
-                sizes={ONBOARDING_PHOTO_SIZES}
-              />
-              <figcaption>
-                {step === "location"
-                  ? "Nearby pubs, cheapest pint first."
-                  : "London, along the Thames."}
-              </figcaption>
-            </figure>
+            <LondonPhoto welcome={step === "london"} />
           )}
         </section>
 
