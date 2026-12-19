@@ -29,6 +29,9 @@ import type { Venue } from "@/lib/venues";
 // label it "straight-line" rather than pretend otherwise).
 export const WALK_KMH = 4.8;
 
+/** A leg longer than this many minutes is a long walk: the plan says to check transport. */
+export const LONG_WALK_MINUTES = 30;
+
 /** The transport basis a generated stop carries when its walk in was routed on foot. */
 export const ROUTED_WALK_TRANSPORT_BASIS = "openrouteservice foot-walking route duration";
 

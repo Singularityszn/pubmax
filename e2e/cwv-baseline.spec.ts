@@ -207,7 +207,7 @@ async function timeAcknowledgedSave(page: Page): Promise<number> {
   await search.fill("Masque Haunt");
   await page.getByRole("button", { name: "Add The Masque Haunt", exact: true }).click();
   await page.getByRole("textbox", { name: "Name the crawl" }).fill("Performance baseline");
-  const lockIn = page.getByRole("button", { name: "Save crawl", exact: true });
+  const lockIn = page.getByRole("button", { name: "Create & get invite link", exact: true });
   await expect(lockIn).toBeEnabled({ timeout: PRODUCT_TIMING_CEILING_MS });
   const startedAt = Date.now();
   await expect(async () => {

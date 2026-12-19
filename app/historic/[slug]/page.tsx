@@ -21,7 +21,7 @@ import { legacyPintPriceObservedAt, namedLegacyPintPriceSource } from "@/lib/leg
 import { londonDayKey } from "@/lib/londonHour";
 import { isCurrentVenueRow } from "@/lib/priceRowEligibility.mjs";
 import { stableVenueIdFromKey, venueGroupingKey } from "@/lib/venues";
-import { venueListedPint, type VenueListedPint } from "@/lib/venueListedPint";
+import { readPublishedPubPrice } from "@/lib/publishedPubPrice.server";
 import { signFoundingYear } from "@/lib/wildPubSign";
 import HistoricPubDetail from "./HistoricPubDetail";
 
@@ -154,14 +154,14 @@ function historicPubJsonLd(pub: HistoricPub) {
   };
 }
 
-// The pint the app lists for this pub, read from the same priced index the map
-// pin and Tonight read, so the figure here is the figure everywhere. Null when
-// the pub resolves to no venue or the venue holds no listed price: the page
-// then says so and offers the way to log one.
-async function historicListedPint(pub: HistoricPub): Promise<VenueListedPint | null> {
-  if (!pub.venueId) return null;
+// Only a successful read can say that no price has been logged.
+async function historicListedPint(pub: HistoricPub) {
+  if (!pub.venueId || pub.venueStatus) return undefined;
   const venue = (await getPricedVenues().catch(() => [])).find((row) => row.id === pub.venueId);
-  return venue ? venueListedPint(venue) : null;
+  if (!venue || venue.retired) return undefined;
+  const { prices, publishedPrice } = await readPublishedPubPrice(venue);
+  if (prices.status === "unavailable") return undefined;
+  return publishedPrice.publishedPint;
 }
 
 async function historicMeetupPub(site: HistoricPub) {
