@@ -13,6 +13,7 @@ function coffee(drinkLabel: string, servingSize?: string): UkPriceBundleRow {
 }
 
 it.each([
+  "Decaffeinated coffee", "Café Mocha (No cream)", "Cappucino",
   "Americano with pouring cream", "Flat Black", "Black Tonic", "Ristretto", "Iced Black", "Iced White", "Mocca",
   "White Coffee", "WHITE COFFEE", "Salted Caramel Iced Latte", "Espresso Single", "Espresso Double", "Three Peaks Blend Cafetière",
   "Coffee Latte", "Cup of Coffee", "Capuccino", "Decaffinated Coffee", "Cafetière",
@@ -32,6 +33,7 @@ it("keeps the Anchor's two Americano measures distinct", () => {
 
 it.each(["White Coffee Liqueur", "Espresso Martini", "Turkish Coffee Liqueur", "Irish Coffee", "Baileys Calypso Coffee",
   "Flat Black Russian", "Iced White Russian", "Mocca Liqueur", "Ristretto Martini", "Gin and Black Tonic",
+  "Decaffeinated coffee liqueur", "Café Mocha (No cream) with rum",
   "Liqueur Floater Coffee", "Floater Coffee with rum", "Americano Coffee with whisky",
   "Pumpkin Spice Latte with rum", "Vault City Boo-Berry Pumpkin Spice Latte",
   "Large latte with whisky", "Black/Americano Coffee with brandy", "Coffee and cake", "Caramel latte syrup",
@@ -51,4 +53,12 @@ it("shows Element's named alcohol-free drinks without including cocktails made w
   const drinks = ["Nozeco", "Marg-No-Rita", "Margarita", "Nozeco with gin", "Marg-No-Rita with tequila", "Prosecco"]
     .map((label) => ({ ...coffee(label), category: "alcohol-free" }));
   expect(venueDisplayMenuUpdates(drinks).map((drink) => drink.drinkName)).toEqual(["Nozeco", "Marg-No-Rita"]);
+});
+
+it("retains the named Clean Co spirit from the Four Winds no-alcohol section", () => {
+  const names = ["Clean Co Clean T Tequila", "Tequila", "Clean Co Clean T Tequila with rum", "Clean T Tequila"];
+  const rows = names.map((drinkLabel) => ({ ...coffee(drinkLabel), category: "alcohol-free", priceGbp: 4.5 }));
+  expect(venueDisplayMenuUpdates(rows).map((item) => [item.drinkName, item.priceGbp])).toEqual([
+    ["Clean Co Clean T Tequila", 4.5],
+  ]);
 });

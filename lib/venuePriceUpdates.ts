@@ -86,8 +86,8 @@ function isEligibleNoLowLabel(label: string, servingSize: string | undefined): b
   // A large pack in a label does not establish the serving sold at this price.
   if (!servingSize && /\b(?:[7-9]\d\s*cl|[7-9]\d{2}\s*ml)\b/i.test(label)) return false;
   if (/^(?:non[- ]alcoholic|alcohol[- ]free)(?:\s+(?:bottles?|beers?|wines?|drinks?))*$/i.test(label) || /\b(?:price range|beer and cider|sparkling wines|mocktails)\b/i.test(label)) return false;
-  // The Ship and Element list these single-word names under their no/low sections.
-  const namedNoLow = /^(?:no-jito|marg-no-rita|nozeco)$/i.test(label);
+  // These exact names appear under no-alcohol headings on the operator menus.
+  const namedNoLow = /^(?:no-jito|marg-no-rita|nozeco|clean co clean t tequila)$/i.test(label);
   if (!namedNoLow && !isNonAlcoholicDrink(label) &&
       (!/\s/.test(label) || /\b(?:sherry|liqueur|tequila|vodka|gin|rum|whisk[ey]+)\b/i.test(label))) return false;
   for (const match of label.matchAll(/(?:^|[^\d.])(\d+(?:[.,]\d+)?)\s*%/g)) {
@@ -101,7 +101,7 @@ function plainCoffeeLabel(label: string): boolean {
   if (/^(?:americano with pouring cream|flat black|black tonic|ristretto|iced (?:black|white)|mocca)$/i.test(name)) return true;
   // Keep the operator's spelling. A coffee section can also contain liqueurs.
   if (/^(?:salted caramel iced latte|espresso (?:single|double|macchiato)|coffee latte)$/i.test(name)) return true;
-  if (/^(?:(?:three peaks blend )?cafeti[èe]re|cup of coffee|capuccino|decaffinated coffee|turkish coffee)$/i.test(name)) return true;
+  if (/^(?:(?:three peaks blend )?cafeti[èe]re|cup of coffee|capuccino|cappucino|decaff(?:e)?inated coffee|turkish coffee)$/i.test(name)) return true;
   if (/^(?:black\/americano coffee|americano w\/milk)$/i.test(name)) return true;
   if (/^(?:americano|floater) coffee$/i.test(name)) return true;
   if (/^pumpkin spice latte$/i.test(name)) return true;
@@ -115,6 +115,6 @@ function plainCoffeeLabel(label: string): boolean {
   if (/^(?:iced )?(?:caramel|vanilla) latte$/i.test(name)) return true;
   if (/^(?:mochaccino|(?:black|white) coffee|instant coffee|taylor['’]s coffee|cafeti[èe]re for (?:one|two))$/i.test(name)) return true;
   if (/^(?:coffee \(cafeti[èe]re\)|selections of coffees)$/i.test(name)) return true;
-  if (/^(?:fresh filter coffee|caf[ée] (?:latte|mocha))$/i.test(name)) return true;
+  if (/^(?:fresh filter coffee|caf[ée] (?:latte|mocha(?: \(no cream\))?))$/i.test(name)) return true;
   return /^(?:(?:single|double|iced|filter|decaf|oat)\s+){0,2}(?:espresso|americano|cappuccino|latte|flat white|mocha|matcha(?: latte)?|macchiato|cortado|coffee)$/i.test(name);
 }

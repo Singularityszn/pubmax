@@ -42,6 +42,7 @@ import {
 } from "@/lib/priceTier";
 import { isBeerPintBundleRow } from "@/lib/beerPintServing";
 import { isCocktailRecipe, isNonDrinkMenuItem } from "@/lib/nonDrinkMenuItem.mjs";
+import { isExcludedOperatorReading } from "@/lib/excludedOperatorReadings";
 import { expandUkPriceBundleRows } from "@/lib/ukPriceBundleStorage";
 
 export { UK_PRICE_BUNDLE_VERSION } from "@/lib/ukPriceBundleStorage";
@@ -436,40 +437,6 @@ const CATEGORY_QUARANTINE: ReadonlyArray<
 ];
 
 /**
- * The 2026-12-02 read of each of these menus states none of the lines the
- * 2026-09-21 read wrote, so that older reading no longer publishes.
- */
-const GREENE_KING_SUPERSEDED_READ_DAY = "2026-09-21";
-const GREENE_KING_REREAD_MENUS = new Set([
-  "https://www.greeneking.co.uk/pubs/greater-london/anchor-bankside/menu",
-  "https://www.greeneking.co.uk/pubs/greater-london/bag-o-nails/menu",
-  "https://www.greeneking.co.uk/pubs/greater-london/blue-posts/menu",
-  "https://www.greeneking.co.uk/pubs/greater-london/crown/menu",
-  "https://www.greeneking.co.uk/pubs/greater-london/goat-tavern/menu",
-  "https://www.greeneking.co.uk/pubs/greater-london/golden-lion-st-james-s/menu",
-  "https://www.greeneking.co.uk/pubs/greater-london/kings-head/menu",
-  "https://www.greeneking.co.uk/pubs/greater-london/lamb-and-flag/menu",
-  "https://www.greeneking.co.uk/pubs/greater-london/leicester-arms/menu",
-  "https://www.greeneking.co.uk/pubs/greater-london/museum-tavern/menu",
-  "https://www.greeneking.co.uk/pubs/greater-london/plumbers-arms/menu",
-  "https://www.greeneking.co.uk/pubs/greater-london/prospect-of-whitby/menu",
-  "https://www.greeneking.co.uk/pubs/greater-london/punch-and-judy/menu",
-  "https://www.greeneking.co.uk/pubs/greater-london/rising-sun/menu",
-  "https://www.greeneking.co.uk/pubs/greater-london/rutland-arms/menu",
-  "https://www.greeneking.co.uk/pubs/greater-london/salisbury/menu",
-  "https://www.greeneking.co.uk/pubs/greater-london/sawyers-arms/menu",
-  "https://www.greeneking.co.uk/pubs/greater-london/shakespeares-head/menu",
-  "https://www.greeneking.co.uk/pubs/greater-london/ship/menu",
-  "https://www.greeneking.co.uk/pubs/greater-london/swan/menu",
-  "https://www.greeneking.co.uk/pubs/greater-london/tabard/menu",
-  "https://www.greeneking.co.uk/pubs/greater-london/three-tuns/menu",
-  "https://www.greeneking.co.uk/pubs/greater-london/two-chairmen/menu",
-  "https://www.greeneking.co.uk/pubs/greater-london/yacht/menu",
-  "https://www.greeneking.co.uk/pubs/greater-london/ye-olde-cock-tavern/menu",
-  "https://www.greeneking.co.uk/pubs/surrey/druids-head/menu",
-]);
-
-/**
  * A leading decimal fragment can come from a legacy price split that also
  * misassigns the drink. Preserve the ledger evidence rather than infer a price
  * or drink from the fragment.
@@ -500,7 +467,7 @@ export function isCategoryQuarantined(row: UkPriceBundleRow): boolean {
   return row.lane === "site-harvest" && row.standing === "listed" &&
     (isNonDrinkMenuItem(row.drinkLabel) || (row.category === "beer" && isCocktailRecipe(row.drinkLabel)) || (row.category === "cocktail" && /^0(?:\.0+)?\s*%\s/.test(row.drinkLabel ?? "")) ||
     TRUNCATED_PRICE_LABEL.test(row.drinkLabel ?? "") || MENU_FRAGMENT.test(row.drinkLabel ?? "") ||
-    (GREENE_KING_REREAD_MENUS.has(row.sourceUrl ?? "") && row.observedAt?.startsWith(GREENE_KING_SUPERSEDED_READ_DAY)) ||
+    isExcludedOperatorReading(row) ||
     CATEGORY_QUARANTINE.some((item) =>
       item.sourceUrl === row.sourceUrl && item.category === row.category &&
       item.priceGbp === row.priceGbp && item.drinkLabel === row.drinkLabel &&
