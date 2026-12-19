@@ -104,6 +104,7 @@ test.describe("profile saved venues after a full reload", () => {
       .filter({ has: page.locator(".savedListName", { hasText: LIST }) })
       .locator(".savedItem", { hasText: COMMUNITY_SHEET_FIXTURE_VENUE_NAME });
     await expect(row).toBeVisible({ timeout: 20_000 });
+    await expect(row).toBeInViewport();
     expect(store.signedReads(), "the profile read went out with the session").toBeGreaterThan(beforeProfile);
     expect(
       await page.evaluate(() => (window as unknown as Record<string, boolean>).__pubmaxSawEmptySaved),
