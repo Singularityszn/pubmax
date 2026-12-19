@@ -100,7 +100,7 @@ export default async function BoroughIndexPage() {
             ) : "Choose a borough to see its pubs on the map."}
             {ties > 1 ? ` ${ties} boroughs share that price.` : null}
             {stale ? " Check this older price at the bar." : null}
-            {drinks.length ? <> <a href="#cheap-drinks">See other drinks</a></> : null}
+            {drinks.length ? <> <Link prefetch={false} href="#cheap-drinks">See other drinks</Link></> : null}
           </>
         }
         mapHref="/map"
