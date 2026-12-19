@@ -24,6 +24,7 @@
 // nothing else, so a surface that needs to read the bundle does not pull the
 // venue index in behind it.
 
+import { isBranchBeerMenu } from "@/lib/branchPriceSource";
 import { cheapestDrinkOfNewestReading, priceObservationSupersedes } from "@/lib/priceObservationDate";
 import {
   UK_PRICE_BUNDLE_DRINK_LABEL_MAX,
@@ -44,12 +45,6 @@ import { isCocktailRecipe, isNonDrinkMenuItem } from "@/lib/nonDrinkMenuItem.mjs
 import { expandUkPriceBundleRows } from "@/lib/ukPriceBundleStorage";
 
 export { UK_PRICE_BUNDLE_VERSION } from "@/lib/ukPriceBundleStorage";
-
-/** Spooners publishes the outlet's complete menu. A later single-brand price
- * updates that beer without retiring the other drinks in the same reading. */
-export function isBranchBeerMenu(url: string | null): boolean {
-  return !!url && /^https:\/\/chneau\.github\.io\/spooners\/\?venue=[1-9]\d*$/.test(url);
-}
 
 /**
  * Which lane a row came down. This is PROVENANCE, not authority: the standing
