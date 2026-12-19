@@ -415,13 +415,12 @@ export async function fetchFollowedListsForHandle(
 }
 
 /**
- * Durable toggle: POST to the API when a handle exists, mirroring the change into
+ * Set membership through the API when a handle exists, mirroring the change into
  * localStorage so a later signed-out read still reflects it, and returning the
  * fresh DTO list. With no handle (or on any failure) it updates the local store
  * only and returns null. With no handle the caller reads the local view; with a
  * handle, null means the press is unconfirmed. Never throws.
- * The local store applies `wanted` (default true), preserving an existing save's
- * note and timestamp when Save is requested again. The API still toggles.
+ * Send the same choice to both stores. A second tab can still show a removed pub.
  */
 export async function toggleSaveDurable(
   handle: string,
@@ -446,7 +445,7 @@ export async function toggleSaveDurable(
     const res = await authedFetch("/api/saved-pubs", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ handle: h, venueId, listType: cleanedListType, note }),
+      body: JSON.stringify({ handle: h, venueId, listType: cleanedListType, note, wanted }),
     }, { requiresIdentity: true });
     if (!res.ok) {
       discardBody(res);

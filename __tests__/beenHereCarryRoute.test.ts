@@ -48,7 +48,10 @@ vi.mock("@/lib/diaryStore", async (importOriginal) => {
 });
 
 import { GET, POST } from "@/app/api/saved-pubs/route";
+import * as transport from "@/lib/authedFetch";
 import { BEEN_HERE_CARRY_ACTION, BEEN_HERE_LIST } from "@/lib/beenHere";
+import { WANT_TO_VISIT_LIST } from "@/lib/savedListPolicy";
+import { toggleSaveDurable } from "@/lib/savedPubs";
 import { __resetMemoryProfiles, memoryProfileStore } from "@/lib/profileStore";
 import { __resetMemorySavedPubs } from "@/lib/savedPubsStore";
 import { getVenueIndex, resolveVenue } from "@/lib/venueIndex";
@@ -119,6 +122,25 @@ describe("wantToVisit", () => {
     expect(await listFor("sam")).toEqual([]);
     expect(await listFor("mia")).toEqual([]);
     expect(response.status).toBe(409);
+  });
+
+  it("keeps a public bookmark removed when a second tab repeats the removal", async () => {
+    caller.id = "user-mia";
+    expect((await save()).status).toBe(200);
+    const http = vi.spyOn(transport, "authedFetch").mockImplementation((_url, init) =>
+      POST(new Request(URL_BASE, init)),
+    );
+    try {
+      const setBookmark = (wanted: boolean) =>
+        toggleSaveDurable("mia", lamb, WANT_TO_VISIT_LIST, undefined, "pub", wanted);
+      expect(await setBookmark(false)).toEqual([]);
+      expect(await setBookmark(false)).toEqual([]);
+      expect(await listFor("mia")).toEqual([]);
+      expect(await setBookmark(true)).toHaveLength(1);
+      expect(await setBookmark(true)).toHaveLength(1);
+    } finally {
+      http.mockRestore();
+    }
   });
 
   it("keeps a national pub's own name and map position outside the city index", async () => {

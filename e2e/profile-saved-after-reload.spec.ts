@@ -46,7 +46,7 @@ async function installSavedPubsDouble(
     const request = route.request();
     const url = new URL(request.url());
     if (request.method() === "POST") {
-      const body = (request.postDataJSON() ?? {}) as { action?: string; venueId?: string; listType?: string };
+      const body = (request.postDataJSON() ?? {}) as { action?: string; venueId?: string; listType?: string; wanted?: boolean };
       const ensureVisit = body.action === "wantToVisit";
       if (ensureVisit) {
         if (!request.headers().authorization) return route.fulfill({ status: 401 });
@@ -56,8 +56,8 @@ async function installSavedPubsDouble(
         (row) => row.venueId === body.venueId && row.listType === body.listType,
       );
       if (at >= 0) {
-        if (!ensureVisit) rows.splice(at, 1);
-      } else if (body.venueId && body.listType) {
+        if (!ensureVisit && body.wanted !== true) rows.splice(at, 1);
+      } else if (body.wanted !== false && body.venueId && body.listType) {
         rows.push({
           venueId: body.venueId,
           venueName: COMMUNITY_SHEET_FIXTURE_VENUE_NAME,

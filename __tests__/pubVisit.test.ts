@@ -55,6 +55,8 @@ describe("a pub bookmark", () => {
     const saved = transitionPubVisit(adding, { type: "confirmed", scope: "a" });
     expect(saved).toMatchObject({ phase: "ready", saved: true });
     const removing = transitionPubVisit(saved, { type: "change", scope: "a", wanted: false });
+    const lost = transitionPubVisit(removing, { type: "failed", scope: "a", message: "Offline" });
+    expect(lost).toMatchObject({ phase: "failed", saved: true });
     expect(transitionPubVisit(removing, { type: "confirmed", scope: "a" })).toMatchObject({ saved: false });
     const next = transitionPubVisit(removing, { type: "reset", scope: "b" });
     expect(transitionPubVisit(next, { type: "confirmed", scope: "a" })).toBe(next);
