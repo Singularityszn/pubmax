@@ -39,6 +39,8 @@ import { ukPriceBundleRowsFor } from "@/lib/ukPriceBundle.server";
 import { getListedBuilding } from "@/lib/heritageListings";
 import { priceBandLabel, type PriceBand } from "@/lib/priceBand";
 import { pintDisplayName, pubPintRows } from "@/lib/pubPintRows";
+import { pintShareCardVenue, pintShareMetadata, PINT_SHARE_CARD_PARAM } from "@/lib/pintShare";
+import { venuePintShare } from "@/lib/venuePintShare";
 import { lookupUkBasePub } from "@/lib/ukBaseIndex";
 import { ukBaseIdFor, type UkBasePub } from "@/lib/ukBasePubs";
 import { lookupCanonicalVenueId } from "@/lib/venueAliases";
@@ -294,7 +296,12 @@ async function pubSearchDetails(venue: Venue, area: string) {
   };
 }
 
-export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+function requestsPintCard(query: Awaited<PageProps["searchParams"]>, id: string) {
+  const card = query?.[PINT_SHARE_CARD_PARAM];
+  return !!pintShareCardVenue(typeof card === "string" ? card : null, id);
+}
+
+export async function generateMetadata({ params, searchParams }: PageProps): Promise<Metadata> {
   const { id } = await params;
   const closure = confirmedPubClosure(id);
   if (closure) {
@@ -320,6 +327,10 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     };
   }
   const { venue } = read;
+  const canonical = `/pubs/${encodeURIComponent(venue.id)}`;
+  if (requestsPintCard(await searchParams, venue.id)) {
+    return { ...pintShareMetadata(venue.id, venue), alternates: { canonical } };
+  }
   const area = venueAreaLabel(venue);
   const postcode = mapSearchPostcode(venue.address);
   const location = [area, postcode].filter(part => part && !venue.name.toLowerCase().includes(part.toLowerCase())).join(" ");
@@ -332,7 +343,6 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const description = listing ? `${summary} ${listing.fact}` : summary;
   const fallback = listing ? `Grade ${listing.grade} listed` : "";
   const subject = venue.menuUrl ? menuTitle : hasPints ? "Pint prices" : fallback;
-  const canonical = `/pubs/${encodeURIComponent(venue.id)}`;
   const cardTitle = `${venue.name} · ${BRAND_NAME}`;
   const images = venue.imageUrl ? [{ url: venue.imageUrl, alt: venue.name }] : [];
   return {
@@ -392,12 +402,13 @@ export default async function PubPage({ params, searchParams }: PageProps) {
   }
   if (read.status !== "found") notFound();
   const { venue } = read;
-  redirectLegacyVenuePage(venue.id, await searchParams);
+  const query = await searchParams;
+  redirectLegacyVenuePage(venue.id, query);
   redirectMergedVenueId("/pubs", id, venue.id);
-  return renderPub(venue);
+  return renderPub(venue, requestsPintCard(query, venue.id));
 }
 
-async function renderPub(venue: Venue) {
+async function renderPub(venue: Venue, pintCard: boolean) {
   const pageUrl = `/pubs/${encodeURIComponent(venue.id)}`;
   const listed = await getListedBuilding(venue.id);
   const shortlistArea = shortlistAreaForVenue(venue);
@@ -408,6 +419,7 @@ async function renderPub(venue: Venue) {
   );
   const { priceVenue, bundle, publishedPrice } = record;
   const listedPint = publishedPrice.publishedPint;
+  const sharedPint = pintCard ? venuePintShare(venue) : null;
   const recordedPriceDay = formatRecordedPriceDay(listedPint?.observedOn ?? null);
   const band = venue.priceBand === undefined ? null : BANDS[venue.priceBand];
   const hours = venue.openingHours;
@@ -445,6 +457,12 @@ async function renderPub(venue: Venue) {
           titleId="pub-title"
           answer={
             <div className="pubPage__answer">
+              {sharedPint && sharedPint.priceGbp !== listedPint?.priceGbp ? (
+                <div className="pubPage__price">
+                  <PintPriceBadge size="display" priceGbp={sharedPint.priceGbp} venueId={venue.id} />
+                  <p className="pubPage__priceLabel">Shared pint</p>
+                </div>
+              ) : null}
               {listedPint ? (
                 <div className="pubPage__price">
                   <PintPriceBadge size="display" priceGbp={listedPint.priceGbp} venueId={venue.id} />
