@@ -188,7 +188,7 @@ export default function PourRightFlipCard({
             tabIndex={flipped ? -1 : 0}
             onClick={() => selectFace(false)}
           >
-            Where in London
+            By borough
           </button>
           <button
             ref={whatButtonRef}
@@ -201,7 +201,7 @@ export default function PourRightFlipCard({
             tabIndex={flipped ? 0 : -1}
             onClick={() => selectFace(true)}
           >
-            What in London
+            Compare drinks
           </button>
         </div>
 
@@ -222,7 +222,7 @@ export default function PourRightFlipCard({
         <button
           type="button"
           className="prfcFlipBtn"
-          aria-label={flipped ? "Show Where in London" : "Show What in London"}
+          aria-label={flipped ? "Show boroughs" : "Compare drinks"}
           onClick={() => setFlipped((current) => !current)}
         >
           <RotateCw size={14} strokeWidth={2.4} aria-hidden="true" />

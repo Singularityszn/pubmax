@@ -1,12 +1,9 @@
-/* Unanimous Hybrid Desktop Homepage:
-   Fable 5.2 Pink + Cream Arch Stage x Opus 5.5 Multi-Drink + 33-Borough Engine */
-
 .dpHero {
   display: none;
 }
 
 @media (min-width: 768px) {
-  .lp:has(.dpHero) > .siteNavBar,
+  :root .lp:has(.dpHero) > .siteNavBar,
   .lp:has(.dpHero) > header.siteNavShell,
   .lp:has(.dpHero) > .siteNavWrap {
     display: none;
@@ -48,9 +45,9 @@
 
     display: grid;
     grid-template-rows: auto 1fr auto;
+    container: pour / inline-size;
     width: 100%;
-    min-height: min(860px, 100svh);
-    background: var(--dp-pink);
+    background: color-mix(in srgb, var(--dp-pink) 82%, var(--dp-cream));
     color: var(--dp-ink);
     overflow-x: clip;
   }
@@ -73,7 +70,7 @@
     font-weight: 700;
     letter-spacing: -0.045em;
     line-height: 0.9;
-    color: var(--dp-white);
+    color: var(--dp-ink);
     text-decoration: none;
   }
 
@@ -116,10 +113,13 @@
   }
 
   .dpNavPill a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
     padding: 8px 12px;
     border-radius: 999px;
     color: var(--dp-ink);
-    font-size: 13px;
+    font-size: var(--text-sm);
     font-weight: 700;
     text-decoration: none;
     transition: background-color var(--duration-base) var(--ease-out);
@@ -129,7 +129,6 @@
     background: var(--glass-selected);
   }
 
-  /* Responsive 3-surface layout (Astra 6.2 blueprint) */
   .dpGrid {
     width: min(1400px, 100%);
     margin: 0 auto;
@@ -137,54 +136,32 @@
     display: grid;
     grid-template-columns: minmax(270px, 0.95fr) minmax(320px, 1.08fr) minmax(310px, 1fr);
     gap: clamp(16px, 2.2vw, 32px);
-    align-items: stretch;
+    align-items: start;
   }
 
-  @media (max-width: 1023px) {
-    .dpGrid {
-      grid-template-columns: 1fr 1fr;
-    }
-    .dpRightPanel {
-      grid-column: 1 / -1;
-    }
-  }
-
-  /* Left column on Hot Pink — AA dark ink (#141A18 = 5.18:1 on #EC5677) */
   .dpLeft {
     display: flex;
     flex-direction: column;
-    justify-content: center;
-    gap: 16px;
-    padding: 8px 0;
-  }
-
-  .dpEyebrow {
-    margin: 0;
-    font-size: 12px;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--dp-ink);
-  }
-
-  /* Each sentence keeps its words together, so a wrap falls between them. */
-  .dpEyebrowLine {
-    display: inline-block;
+    gap: var(--space-4);
+    min-width: 0;
+    padding-block: clamp(8px, 40svh - 288px, 80px) 8px;
   }
 
   .dpTitle {
     margin: 0;
     font-family: var(--font-display);
-    font-size: clamp(2.1rem, 3.5vw, 3.1rem);
+    font-size: clamp(2.75rem, 4.75vw, 4.75rem);
     font-weight: 700;
-    line-height: 0.98;
-    letter-spacing: -0.035em;
+    line-height: 0.99;
+    letter-spacing: -0.045em;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
     color: var(--dp-ink);
   }
 
   .dpLead {
     margin: 0;
-    font-size: 14.5px;
+    font-size: var(--text-base);
     line-height: 1.45;
     font-weight: 600;
     color: var(--dp-ink);
@@ -192,60 +169,72 @@
   }
 
   .dpDrinkTabs {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: var(--space-2);
   }
 
   .dpDrinkTab {
     display: grid;
-    gap: 1px;
+    grid-column: span 2;
+    align-content: center;
+    gap: 3px;
     text-align: left;
-    padding: 8px 12px;
-    border-radius: 14px;
-    border: 1px solid rgb(20 26 24 / 0.14);
-    background: rgb(255 255 255 / 0.86);
+    padding: 10px clamp(8px, 0.85vw, 14px);
+    border-radius: var(--control-radius);
+    border: 1px solid color-mix(in srgb, currentColor 32%, transparent);
+    background: color-mix(in srgb, var(--dp-white) 22%, transparent);
     color: var(--dp-ink);
     cursor: pointer;
-    transition: transform var(--duration-base) var(--ease-out), background-color var(--duration-base) var(--ease-out), color var(--duration-base) var(--ease-out);
+    overflow-wrap: anywhere;
   }
 
-  .dpDrinkTab:hover {
-    transform: translateY(-1px);
-    background: var(--dp-white);
+  .dpDrinkTab:nth-child(n+4) {
+    grid-column: span 3;
   }
 
   .dpDrinkTab.isSelected {
     background: var(--dp-bottle);
     border-color: var(--dp-bottle);
     color: var(--dp-white);
-    box-shadow: 0 10px 22px -12px rgb(11 46 40 / 0.55);
   }
 
   .dpDrinkTabLabel {
-    font-size: 13px;
+    font-size: var(--text-sm);
     font-weight: 700;
     line-height: 1.15;
   }
 
   .dpDrinkTabSub {
-    font-family: var(--font-data);
-    font-size: 11px;
+    font-family: var(--font-body);
+    font-size: var(--text-xs);
     font-weight: 600;
-    opacity: 0.78;
+    font-variant-numeric: tabular-nums;
   }
 
   .dpBudgetBlock {
     display: grid;
-    gap: 4px;
-    margin-top: 2px;
+    gap: var(--space-2);
+  }
+
+  .dpBudgetControls,
+  .dpBudgetSteps {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .dpBudgetControls {
+    justify-content: space-between;
   }
 
   .dpBudgetFigure {
     display: inline-flex;
     align-items: baseline;
     font-family: var(--font-display);
-    font-size: clamp(3rem, 5vw, 4.4rem);
+    font-size: clamp(2.5rem, 4.3vw, 4rem);
+    max-width: 100%;
     font-weight: 700;
     line-height: 1.05;
     letter-spacing: -0.04em;
@@ -261,14 +250,23 @@
   }
 
   .dpBudgetFigure input {
-    width: 4.4em;
+    width: 2.75em;
+    min-width: 0;
     border: 0;
+    border-bottom: 2px dotted currentColor;
+    border-radius: 0;
     padding: 0;
     background: transparent;
     color: inherit;
     font: inherit;
     font-variant-numeric: tabular-nums;
     appearance: textfield;
+  }
+
+  .dpBudgetFigure input:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+    border-color: transparent;
   }
 
   .dpBudgetFigure input::-webkit-inner-spin-button,
@@ -279,9 +277,18 @@
 
   .dpBudgetAnswer {
     margin: 0;
-    font-size: 14.5px;
+    min-block-size: calc(1.25 * var(--text-md) + 2.8em + var(--space-1));
+    font-size: var(--text-sm);
     line-height: 1.4;
     color: var(--dp-ink);
+  }
+
+  .dpBudgetAnswer strong {
+    display: block;
+    margin-bottom: var(--space-1);
+    font-size: var(--text-md);
+    line-height: 1.25;
+    text-wrap: balance;
   }
 
   .dpCtas {
@@ -291,46 +298,30 @@
     margin-top: 4px;
   }
 
-  .dpCtaPrimary {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    padding: 13px 22px;
-    border-radius: 999px;
-    background: var(--dp-bottle);
-    color: var(--dp-white);
-    font-size: 14px;
-    font-weight: 700;
-    text-decoration: none;
-    box-shadow: 0 14px 28px -12px rgb(11 46 40 / 0.45);
-    transition: transform var(--duration-base) var(--ease-out), background-color var(--duration-base) var(--ease-out);
-  }
-
-  .dpCtaPrimary:hover {
-    background: var(--dp-emerald);
-    transform: translateY(-1px);
-  }
-
+  .dpCtaPrimary,
   .dpCtaSecondary {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    padding: 13px 20px;
-    border-radius: 999px;
-    background: rgb(255 255 255 / 0.86);
+    gap: var(--space-2);
+    min-height: 48px;
+    padding: 10px clamp(12px, 1.2vw, 20px);
+    border-radius: var(--radius-pill);
+    font-weight: 700;
+    font-size: var(--text-sm);
+    text-decoration: none;
+  }
+
+  .dpCtaPrimary {
+    background: var(--dp-bottle);
+    color: var(--dp-white);
+  }
+
+  .dpCtaSecondary {
     color: var(--dp-ink);
     border: 1.5px solid var(--dp-ink);
-    font-size: 14px;
-    font-weight: 700;
-    text-decoration: none;
-    transition: background-color var(--duration-base) var(--ease-out);
   }
 
-  .dpCtaSecondary:hover {
-    background: var(--dp-white);
-  }
-
-  /* Center column: Fable's Victorian Cream Arch SVG + Opus Vertical Knob */
   .dpCenter {
     display: flex;
     align-items: center;
@@ -340,12 +331,11 @@
   .dpArchSvg {
     width: min(460px, 100%);
     height: auto;
-    max-height: 740px;
+    max-height: min(740px, 82svh);
     display: block;
     cursor: ns-resize;
     user-select: none;
     touch-action: none;
-    filter: drop-shadow(0 24px 36px rgb(20 26 24 / 0.24));
   }
 
   .dpArchSvg.isPouring {
@@ -354,20 +344,21 @@
 
   .dpPlinthCaption {
     font-family: var(--font-data);
-    font-size: 11px;
+    font-size: 14px;
     font-weight: 700;
-    letter-spacing: 0.14em;
+    letter-spacing: 0.08em;
   }
 
   .dpTickText {
     font-family: var(--font-data);
     font-size: 13px;
     font-weight: 700;
-    fill: rgb(11 46 40 / 0.45);
+    fill: var(--dp-bottle);
+    fill-opacity: 0.73;
   }
 
   .dpTickText.isLit {
-    fill: var(--dp-bottle);
+    fill-opacity: 1;
   }
 
   .dpKnobPriceText {
@@ -383,12 +374,12 @@
 
   .dpSliderKnob:focus-visible circle:first-child {
     fill-opacity: 0.55;
-    stroke: var(--dp-white);
+    stroke: var(--dp-bottle);
     stroke-width: 3;
   }
 
-  /* Right column: Crisp White Results Panel */
   .dpRightPanel {
+    align-self: stretch;
     background: var(--dp-white);
     color: var(--dp-ink);
     border-radius: 26px;
@@ -397,8 +388,7 @@
     box-shadow: 0 24px 48px -22px rgb(20 26 24 / 0.26);
     display: flex;
     flex-direction: column;
-    justify-content: space-between;
-    gap: 14px;
+    gap: var(--space-3);
   }
 
   .dpPanelSection {
@@ -416,12 +406,10 @@
   .dpPanelKicker {
     font-size: 12px;
     font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
+    text-wrap: balance;
     color: var(--dp-ink);
   }
 
-  .dpPanelCount,
   .dpPanelSub {
     font-family: var(--font-data);
     font-size: 12px;
@@ -429,89 +417,69 @@
     color: var(--dp-emerald);
   }
 
-  .dpBubbleDot {
-    animation: dpBubbleRise calc(var(--duration-ambient) * 1.75) var(--ease-standard) infinite;
-  }
-
-  .dpSteamLine {
-    animation: dpSteamRise calc(var(--duration-ambient) * 2) var(--ease-standard) infinite;
-  }
-
-  .dpSteamLine--b {
-    animation-delay: var(--duration-slow);
-  }
-
-  .dpGarnishPop {
-    transform-origin: center;
-    animation: dpTilePop var(--duration-slow) var(--ease-spring) both;
-  }
-
-  @keyframes dpTilePop {
-    from {
-      transform: scale(0.86);
+  @media (hover: hover) and (pointer: fine) {
+    .dpCtaPrimary:hover,
+    .dpCrawlGo:hover {
+      background: var(--dp-ink);
     }
-    to {
-      transform: scale(1);
+
+    .dpDrinkTab:not(.isSelected):hover,
+    .dpCtaSecondary:hover {
+      background: color-mix(in srgb, currentColor 12%, var(--dp-white));
+      border-color: currentColor;
+    }
+
+    .dpAddBtn:not(.isAdded):hover,
+    .dpCrawlChip:hover {
+      border-color: currentColor;
     }
   }
 
-  @keyframes dpBubbleRise {
-    0% {
-      transform: translateY(0);
-      opacity: 0;
+  @media (prefers-reduced-motion: no-preference) {
+    .dpCtaPrimary,
+    .dpCtaSecondary,
+    .dpDrinkTab,
+    .dpAddBtn,
+    .dpCrawlChip,
+    .dpCrawlGo {
+      transition: scale var(--duration-press) var(--ease-out-strong),
+        background-color var(--duration-fast) var(--ease-out),
+        border-color var(--duration-fast) var(--ease-out);
     }
-    20% {
-      opacity: 0.7;
+
+    .dpCtaPrimary svg {
+      transition: translate var(--duration-lift) var(--ease-out-strong);
     }
-    100% {
-      transform: translateY(-195px);
-      opacity: 0;
+
+    .dpCtaPrimary:is(:hover, :focus-visible) svg {
+      translate: 3px;
+    }
+
+    .dpAddBtn.isAdded svg {
+      animation: dpConfirm var(--duration-lift) var(--ease-spring);
     }
   }
 
-  @keyframes dpSteamRise {
-    0% {
-      transform: translateY(8px);
-      opacity: 0;
-    }
-    45% {
-      opacity: 0.55;
-    }
-    100% {
-      transform: translateY(-14px);
-      opacity: 0;
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .dpPubRow,
-    .dpBubbleDot,
-    .dpSteamLine,
-    .dpGarnishPop {
-      animation: none;
-    }
+  @keyframes dpConfirm {
+    from { scale: 0.65; }
+    to { scale: 1; }
   }
 
   /* Drink rows: Pub name FIRST, drink + borough second, tabular price third */
   .dpNextRow {
     display: flex;
     align-items: center;
-    gap: 10px;
-    padding: 8px 10px;
-    border-radius: 12px;
-    border: 1.5px dashed rgb(20 26 24 / 0.22);
-    background: #faf6f1;
+    gap: var(--space-2);
+    padding-block: var(--space-2);
+    border-top: 1px dashed color-mix(in srgb, currentColor 30%, transparent);
   }
 
   .dpNextTag {
-    padding: 2px 6px;
-    border-radius: 6px;
-    background: var(--dp-pink);
-    color: var(--dp-ink);
-    font-family: var(--font-data);
-    font-size: 11px;
+    max-width: 8ch;
+    font-size: var(--text-xs);
+    color: var(--dp-muted);
+    line-height: 1.2;
     font-weight: 700;
-    flex: 0 0 auto;
   }
 
   .dpRowList {
@@ -519,12 +487,12 @@
     margin: 0;
     padding: 0;
     display: grid;
-    gap: 6px;
   }
 
   .dpMoreMap {
     display: inline-block;
-    margin-top: 10px;
+    width: fit-content;
+    text-underline-offset: 3px;
     color: var(--dp-bottle);
     font-size: 13px;
     font-weight: 700;
@@ -533,27 +501,26 @@
   .dpPubRow {
     display: flex;
     align-items: center;
-    gap: 10px;
-    padding: 8px 10px;
-    border-radius: 12px;
-    background: #f8f5f1;
-    border: 1px solid rgb(20 26 24 / 0.06);
+    gap: var(--space-2);
+    padding-block: 6px;
+  }
+
+  .dpPubRow + .dpPubRow {
+    border-top: 1px solid color-mix(in srgb, currentColor 13%, transparent);
   }
 
   .dpRowCopy {
     flex: 1;
     min-width: 0;
     display: grid;
-    gap: 1px;
+    gap: 2px;
+    overflow-wrap: anywhere;
+    line-height: 1.25;
   }
 
   .dpRowCopy strong {
-    font-size: 13px;
+    font-size: var(--text-sm);
     font-weight: 700;
-    color: var(--dp-ink);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
   }
 
   .dpRowCopy strong a { color: inherit; text-decoration: none; }
@@ -561,11 +528,8 @@
   .dpRowCopy strong a:focus-visible { text-decoration: underline; }
 
   .dpRowCopy span {
-    font-size: 11.5px;
+    font-size: var(--text-xs);
     color: var(--dp-muted);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
   }
 
   .dpRowPrice {
@@ -578,8 +542,8 @@
   }
 
   .dpAddBtn {
-    width: 28px;
-    height: 28px;
+    width: 36px;
+    height: 36px;
     border-radius: 999px;
     border: 1px solid rgb(20 26 24 / 0.16);
     background: var(--dp-white);
@@ -588,7 +552,6 @@
     place-items: center;
     cursor: pointer;
     flex: 0 0 auto;
-    transition: background-color var(--duration-base) var(--ease-out), color var(--duration-base) var(--ease-out);
   }
 
   .dpAddBtn.isAdded {
@@ -599,13 +562,14 @@
 
   /* Live Crawl Tray */
   .dpCrawlTray {
-    padding: 12px 14px;
+    padding: var(--space-3);
+    margin-block-start: auto;
     border-radius: 16px;
     background: #faf6f1;
     border: 1px solid rgb(20 26 24 / 0.08);
     display: grid;
     gap: 8px;
-    min-height: 60px;
+    min-height: var(--control-height);
     align-content: center;
   }
 
@@ -624,6 +588,9 @@
   }
 
   .dpCrawlGo {
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
     padding: 5px 11px;
     border-radius: 999px;
     background: var(--dp-bottle);
@@ -644,6 +611,9 @@
     display: inline-flex;
     align-items: center;
     gap: 5px;
+    min-height: 36px;
+    min-width: 0;
+    overflow-wrap: anywhere;
     padding: 4px 9px;
     border-radius: 999px;
     border: 1px solid rgb(20 26 24 / 0.12);
@@ -656,7 +626,7 @@
 
   .dpAwning {
     width: 100%;
-    height: 18px;
+    height: 12px;
     background: repeating-linear-gradient(
       90deg,
       var(--dp-bottle) 0 44px,
@@ -671,11 +641,8 @@
   :root[data-theme="dark"] .dpHero { --dp-pink: #b63e5b; --dp-white: #e9f3ee; --dp-ink: #edf5f0; --dp-muted: #c4d3ca; background: #713044; }
   :root[data-theme="dark"] .dpBudgetFigure { color: #f0dccb; }
   :root[data-theme="dark"] .dpRightPanel { background: #182e29; }
-  :root[data-theme="dark"] .dpPubRow,
-  :root[data-theme="dark"] .dpNextRow,
   :root[data-theme="dark"] .dpCrawlTray { background: #263c36; }
   :root[data-theme="dark"] .dpRowPrice,
-  :root[data-theme="dark"] .dpPanelCount,
   :root[data-theme="dark"] .dpPanelSub,
   :root[data-theme="dark"] .dpMoreMap { color: #bce8d8; }
   :root[data-theme="dark"] .dpAddBtn:not(.isAdded),
@@ -685,4 +652,8 @@
   :root[data-theme="dark"] .dpDrinkTab.isSelected,
   :root[data-theme="dark"] .dpCtaPrimary { background: var(--dp-cream); color: var(--dp-bottle); border-color: var(--dp-cream); }
   :root[data-theme="dark"] .dpCtaPrimary:hover { background: var(--dp-white); }
+  :root[data-theme="dark"] .dpCrawlChip,
+  :root[data-theme="dark"] .dpCrawlGo { background: var(--dp-bottle); color: var(--dp-white); border-color: var(--dp-muted); }
+  :root[data-theme="dark"] .dpDrinkTab:not(.isSelected):hover,
+  :root[data-theme="dark"] .dpCtaSecondary:hover { background: var(--dp-bottle); border-color: currentColor; }
 }

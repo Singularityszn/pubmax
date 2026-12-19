@@ -68,7 +68,6 @@ function mirrorPath(pts: Float32Array, count: number, close: boolean): string {
   return parts.join(" ");
 }
 export function usePourVesselEngine(laneIndex: number, budgetPence: number, rulerMaxPence: number, targetFrac: number) {
-  /* Uncontrolled SVG DOM refs driven by Fable+Opus 60fps physics engine */
   const svgRef = useRef<SVGSVGElement>(null);
   const tmpPathRef = useRef<SVGPathElement>(null);
   const ggRef = useRef<SVGGElement>(null);
@@ -178,7 +177,8 @@ export function usePourVesselEngine(laneIndex: number, budgetPence: number, rule
       E.samplesI = VESSEL_SPECS.map((sp) => samplePath(sp.i, K_PTS));
       E.sampled = true;
     }
-    const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ?? false;
+    const motion = window.matchMedia?.("(prefers-reduced-motion: reduce)");
+    let reduced = motion?.matches ?? false;
     if (reduced) {
       E.lvl.x = E.targetFrac;
       E.streamBoost = 0;
@@ -201,6 +201,11 @@ export function usePourVesselEngine(laneIndex: number, budgetPence: number, rule
       rafId = requestAnimationFrame(frame);
     };
     wakeRef.current = wake;
+    const onMotionChange = (event: MediaQueryListEvent) => {
+      reduced = event.matches;
+      wake();
+    };
+    motion?.addEventListener?.("change", onMotionChange);
     const observer = new IntersectionObserver(([entry]) => {
       visible = entry?.isIntersecting ?? false;
       if (visible) wake();
@@ -267,8 +272,9 @@ export function usePourVesselEngine(laneIndex: number, budgetPence: number, rule
       if (reduced) {
         E.lvl.x = E.targetFrac;
         E.lvl.v = 0;
-        E.rot.x = 0;
-        E.tilt.x = 0;
+        E.rot.x = E.rot.v = E.rotT = 0;
+        E.tilt.x = E.tilt.v = 0;
+        E.streamW = E.streamBoost = 0;
       } else {
         springStep(E.lvl, E.targetFrac, 110, 15, dt);
         springStep(E.rot, E.rotT, 120, 14, dt);
@@ -434,6 +440,7 @@ export function usePourVesselEngine(laneIndex: number, budgetPence: number, rule
     wake();
     return () => {
       observer.disconnect();
+      motion?.removeEventListener?.("change", onMotionChange);
       document.removeEventListener("visibilitychange", onVisibility);
       cancelAnimationFrame(rafId);
       wakeRef.current = () => {};
