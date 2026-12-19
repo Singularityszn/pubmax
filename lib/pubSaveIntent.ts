@@ -14,7 +14,8 @@ type StoragePort = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 export type PubSave = {
   venueId: string;
   venueName: string;
-  listType: string;
+  /** Only a private Save for a night has no public list name. */
+  listType: string | null;
   token: string;
   at: number;
   owner: string | null;
@@ -39,7 +40,7 @@ export function preparePubSave(
   choice: Omit<PubSave, "token" | "at">,
 ): string | null {
   const { venueId, listType } = choice;
-  if (!storage || !VENUE.test(venueId) || !listType) return null;
+  if (!storage || !VENUE.test(venueId) || (listType === null ? !choice.venueName : !listType)) return null;
   try {
     const token = crypto.randomUUID();
     const direct = current.pathname === "/pubs/" + venueId;
@@ -68,7 +69,8 @@ export function readPubSave(storage: StoragePort | null): PubSave | null {
     if (typeof value.at === "number" && age >= 0 && age <= MAX_AGE &&
         typeof value.token === "string" && TOKEN.test(value.token) &&
         typeof value.venueId === "string" && VENUE.test(value.venueId) &&
-        typeof value.venueName === "string" && value.listType && cleanText(value.listType, 60) === value.listType &&
+        typeof value.venueName === "string" &&
+        (value.listType === null ? value.venueName : value.listType && cleanText(value.listType, 60) === value.listType) &&
         (value.owner === null || typeof value.owner === "string")) {
       return value;
     }
@@ -80,13 +82,13 @@ export function clearPubSave(storage: StoragePort | null, token: string): void {
   if (readPubSave(storage)?.token === token) safeStorageRemove(storage, PUB_SAVE_KEY);
 }
 
-export type SaveReturn =
+type SaveReturn =
   | { phase: "idle" }
   | { phase: "missing"; choice: Pick<PubSave, "owner" | "venueId"> }
   | { phase: "saving" | "failed"; choice: PubSave }
-  | { phase: "saved"; choice: PubSave; lists: string[] };
-export type SaveEvent = { start: PubSave } | { missing: Pick<PubSave, "owner" | "venueId"> }
-  | { result: string[] | null; token: string } | "dismiss";
+  | { phase: "saved"; choice: PubSave; lists: string[] | null };
+type SaveEvent = { start: PubSave } | { missing: Pick<PubSave, "owner" | "venueId"> }
+  | { result: string[] | "private" | null; token: string } | "dismiss";
 
 export function saveTransition(state: SaveReturn, event: SaveEvent): SaveReturn {
   if (event === "dismiss") return { phase: "idle" };
@@ -94,6 +96,6 @@ export function saveTransition(state: SaveReturn, event: SaveEvent): SaveReturn 
   if ("start" in event) return { phase: "saving", choice: event.start };
   if (state.phase !== "saving" || event.token !== state.choice.token) return state;
   return event.result
-    ? { phase: "saved", choice: state.choice, lists: event.result }
+    ? { phase: "saved", choice: state.choice, lists: event.result === "private" ? null : event.result }
     : { phase: "failed", choice: state.choice };
 }

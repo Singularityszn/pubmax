@@ -6,6 +6,7 @@ import { useAuth } from "@/components/auth/AuthProvider";
 import SignInButton from "@/components/auth/SignInButton";
 import { useViewerHandle } from "@/components/auth/useViewerHandle";
 import { useViewerSession } from "@/components/auth/useViewerSession";
+import { guestPubSaveReturn, usePubSaveAccount } from "@/components/savedpubs/usePubSaveAccount";
 import ContributionGateDoor from "@/components/identity/ContributionGateDoor";
 import { trackEvent } from "@/lib/analytics";
 import { haptic } from "@/lib/nativeHaptics";
@@ -39,16 +40,22 @@ export default function SaveForNightButton({
   const [toast, setToast] = useState<string | null>(null);
   const [door, setDoor] = useState<ContributionDoorStatus | null>(null);
   const [canRetry, setCanRetry] = useState(false);
+  const [next, setNext] = useState<string>();
+  const requireAccount = usePubSaveAccount(venueId, venueName, setToast);
 
   function tap() {
     onActivate?.();
     setCanRetry(false);
     if (viewerSession.signedOut) {
+      trackEvent("pub_save_requested");
+      const from = guestPubSaveReturn(venueId, venueName, null);
+      setNext(from ?? undefined);
       setDoor(null);
-      setToast("Sign in to save for a night.");
+      setToast(from ? "Sign in to save for a night." : "Sign in first, then choose the pub again.");
       return;
     }
     if (viewerSession.signedIn && identityResolved && !handle) {
+      if (!requireAccount(null)) return;
       setToast(null);
       setDoor("onboarding_required");
       return;
@@ -120,7 +127,7 @@ export default function SaveForNightButton({
           {toast}
         </p>
       ) : null}
-      {toast && active && viewerSession.signedOut ? <SignInButton /> : null}
+      {toast && active && viewerSession.signedOut ? <SignInButton next={next} /> : null}
       {canRetry && active ? (
         <button type="button" className="wantedCapture__secondary" onClick={tap} disabled={busy}>
           Try again

@@ -1325,6 +1325,7 @@ export default function VenueOverviewTab({
           onOpenChange={(open) => promptSlot.claim(open ? "list" : null)}
         />
         <SaveForNightButton
+          key={venue.id}
           venueId={venue.id}
           venueName={venue.name}
           active={promptSlot.allows("night")}

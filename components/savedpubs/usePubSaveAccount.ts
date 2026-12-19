@@ -10,15 +10,22 @@ import { openPlanSignIn } from "@/lib/planSignIn";
 import { preparePubSave } from "@/lib/pubSaveIntent";
 import { safeLocalStorage } from "@/lib/safeStorage";
 
+export function guestPubSaveReturn(venueId: string, venueName: string, listType: string | null) {
+  const from = preparePubSave(safeLocalStorage(), window.location, { venueId, venueName, listType, owner: null });
+  if (from) trackEvent("pub_save_sign_in_required");
+  else trackEvent("pub_save_failed");
+  return from;
+}
+
 export function usePubSaveAccount(venueId: string, name: string | undefined, onBlocked: (message: string) => void) {
   const requireAccount = usePlanActionAccount(onBlocked);
   const { configured, user, identityResolved, handle } = useAuth();
-  return useCallback((list: string, adding = true) => {
+  return useCallback((list: string | null, adding = true) => {
     if (!adding) return requireAccount();
     trackEvent("pub_save_requested");
-    const storage = safeLocalStorage();
-    const choice = { venueId, venueName: name ?? "", listType: list, owner: user?.id ?? null };
     if (user && configured && identityResolved && !handle) {
+      const storage = safeLocalStorage();
+      const choice = { venueId, venueName: name ?? "", listType: list, owner: user.id };
       const from = deviceAccountOwner(storage) === user.id && preparePubSave(storage, window.location, choice);
       if (from) openPlanSignIn(`${HANDLE_CLAIM_NEXT}?returnTo=${encodeURIComponent(from)}`);
       else {
@@ -27,12 +34,7 @@ export function usePubSaveAccount(venueId: string, name: string | undefined, onB
       }
       return false;
     }
-    return requireAccount(() => {
-      const from = preparePubSave(storage, window.location, choice);
-      if (from) trackEvent("pub_save_sign_in_required");
-      else trackEvent("pub_save_failed");
-      return from;
-    });
+    return requireAccount(() => guestPubSaveReturn(venueId, name ?? "", list));
   }, [configured, handle, identityResolved, name, onBlocked, requireAccount, user, venueId]);
 }
 

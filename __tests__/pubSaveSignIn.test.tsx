@@ -6,6 +6,10 @@ const viewer = vi.hoisted(() => ({ signedIn: true, push: vi.fn() }));
 vi.mock("@/lib/planSignIn", async (original) => ({ ...await original<typeof import("@/lib/planSignIn")>(), openPlanSignIn: viewer.push }));
 
 import SaveToListControl from "@/components/savedpubs/SaveToListControl";
+import SaveForNightButton from "@/components/wanted/SaveForNightButton";
+vi.mock("@/components/auth/SignInButton", () => ({
+  default: ({ next }: { next?: string }) => createElement("a", { href: next }, "Sign in"),
+}));
 import PubPageSaveReturn from "@/components/savedpubs/PubSaveReturn";
 import { addLinkAwareDestination } from "@/lib/addLink";
 import { accountClaimReturnToFromUrl } from "@/lib/accountClaimReturnTo";
@@ -64,6 +68,21 @@ function chip(name: string): HTMLButtonElement {
 }
 
 describe("a pub save through sign-up", () => {
+  it("resumes Save for a night only on the owner's private list", async () => {
+    viewer.signedIn = false;
+    history.replaceState(null, "", "/map?sel=venue-1");
+    await act(async () => root.render(createElement(SaveForNightButton, { venueId: "venue-1", venueName: "The Lamb" })));
+    await act(async () => { container.querySelector("button")!.click(); });
+    const from = container.querySelector("a")?.getAttribute("href") ?? "";
+    expect(from).toContain("/map?sel=venue-1&savePub=");
+    authedActionJson.mockResolvedValue({ response: new Response(), body: { wanted: { venueId: "venue-1", status: "open" } } });
+    await arrive(from);
+    expect(authedActionJson).toHaveBeenCalledOnce();
+    expect(authedActionJson.mock.calls[0]![0]).toBe("/api/wanted");
+    expect(container.querySelector("a")?.getAttribute("href")).toBe("/u/mia#wanted");
+    expect(getSaved()).toEqual([]);
+  });
+
   async function guestTap() {
     viewer.signedIn = false;
     history.replaceState(null, "", "/map/manchester?sel=venue-1&drink=wine");

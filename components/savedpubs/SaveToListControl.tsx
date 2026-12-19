@@ -106,6 +106,7 @@ export default function SaveToListControl({
   const [membershipVenueId, setMembershipVenueId] = useState(venueId);
   if (membershipVenueId !== venueId) {
     setMembershipVenueId(venueId);
+    setNewName("");
     setSavedIn(listsHolding(venueId, null));
     setServerVenueId(null);
     setReadFailed(false);
@@ -120,6 +121,7 @@ export default function SaveToListControl({
   const [membershipAccountKey, setMembershipAccountKey] = useState(accountKey);
   if (membershipAccountKey !== accountKey) {
     setMembershipAccountKey(accountKey);
+    setNewName("");
     setSavedIn(listsHolding(venueId, null));
     setCustomLists([]);
     setServerVenueId(null);
