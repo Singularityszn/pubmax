@@ -406,7 +406,11 @@ async function renderPub(venue: Venue) {
   const amenities = AMENITIES.filter(({ key }) =>
     status[key] === "known-true" || (key === "nonAlcoholic" && record.zero),
   );
-  const { priceVenue, bundle, publishedPrice } = record;
+  const { priceVenue, bundle, publishedPrice, prices, shownPints } = record;
+  const hasDrinks = prices.status === "ready" && authoritativeBundleRows(prices.rows).length > 0;
+  const priceLink = hasDrinks
+    ? <a href="#pub-drinks-title">Drink prices</a>
+    : shownPints.length > 0 ? <a href="#pub-pints-title">Pint prices</a> : null;
   const listedPint = publishedPrice.publishedPint;
   const recordedPriceDay = formatRecordedPriceDay(listedPint?.observedOn ?? null);
   const band = venue.priceBand === undefined ? null : BANDS[venue.priceBand];
@@ -455,8 +459,14 @@ async function renderPub(venue: Venue) {
                   </p>
                 </div>
               ) : null}
-              {band || listed || venue.address ? (
+              {priceLink || venue.menuUrl || band || listed || venue.address ? (
                 <ul className="pubPage__facts" aria-label="At a glance">
+                  {priceLink ? <li>{priceLink}</li> : null}
+                  {venue.menuUrl ? (
+                    <li>
+                      <a data-pub-action="menu" href={venue.menuUrl} target="_blank" rel="noopener noreferrer">Pub menu</a>
+                    </li>
+                  ) : null}
                   {band ? <li>{priceBandLabel(band)} for the area</li> : null}
                   {listed ? (
                     <li>
@@ -498,9 +508,6 @@ async function renderPub(venue: Venue) {
           ) : null}
           {venue.website ? (
             <a className="pubPage__action" href={venue.website} target="_blank" rel="noopener noreferrer">Website</a>
-          ) : null}
-          {venue.menuUrl ? (
-            <a className="pubPage__action" data-pub-action="menu" href={venue.menuUrl} target="_blank" rel="noopener noreferrer">Menu</a>
           ) : null}
           <SaveToListControl key={venue.id} venueId={venue.id} venueKind={venue.kind} />
         </div>
