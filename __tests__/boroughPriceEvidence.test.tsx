@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { groupVenuePrices, type Venue, type VenuePrice } from "@/lib/venues";
+import * as venueDetails from "@/lib/venueDetailIndex";
 
 const dataset = vi.hoisted(() => ({ venues: [] as Venue[] }));
 vi.mock("server-only", () => ({}));
@@ -45,6 +46,25 @@ beforeEach(() => {
 });
 
 describe("borough price evidence", () => {
+  it("links every venue by name in server HTML without changing the 24 ranked rows", async () => {
+    dataset.venues = Array.from({ length: 26 }, (_, i) => ({
+      ...dataset.venues[0]!, id: `pub-${i}`, address: `${i} High Street, London SW1A 1AA`,
+      name: i === 25 ? "The Albert" : `Venue ${i}`,
+    }));
+    const detail = vi.spyOn(venueDetails, "venueDetailAddress").mockImplementation(async (id) =>
+      id === "pub-25" ? "1 Albert Street, London SW1V 1AA" : undefined);
+    const page = await BoroughPage({ params: Promise.resolve({ slug: "westminster" }) }).finally(() => detail.mockRestore());
+    const document = new JSDOM(renderToStaticMarkup(page)).window.document;
+    const directory = document.querySelector(".boroughPubs details");
+    const links = Array.from(directory?.querySelectorAll("a") ?? []);
+    expect(document.querySelectorAll(".boroughPubRows > li")).toHaveLength(24);
+    expect(links.map(a => a.getAttribute("href")).sort()).toEqual(dataset.venues.map(v => `/pubs/${v.id}`).sort());
+    expect(links.at(0)?.textContent).toContain("The Albert");
+    expect(links.at(0)?.textContent).toContain("SW1V 1AA");
+    expect(document.querySelector('script[type="application/ld+json"]')?.textContent).toContain("1 Albert Street, London SW1V 1AA");
+    expect(directory?.textContent).not.toContain("£");
+  });
+
   it("serializes only the borough row display contract, including selected evidence", () => {
     const pub = dataset.venues[0]!;
     const projected = JSON.parse(JSON.stringify(boroughPubRowData(pub)));
