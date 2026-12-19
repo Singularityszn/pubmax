@@ -311,7 +311,7 @@ export default function PalChat() {
   const { user, providerAuthState, retryIdentity } = useAuth();
   const viewer = useViewerSession();
   const clientReady = useClientReady();
-  if (clientReady && viewer.signedOut && !user) return <><SiteNav /><PalSignInGate /></>;
+  if (clientReady && viewer.signedOut && !user) return <><SiteNav showSignIn={false} /><PalSignInGate /></>;
   if (!user) return <><SiteNav /><PalCheckingGate unavailable={providerAuthState === "unavailable"} retry={retryIdentity} /></>;
   return <PalChatBody key={user.id} owner={user.id} />;
 }

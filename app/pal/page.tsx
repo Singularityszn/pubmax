@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import SiteNav from "@/components/nav/SiteNav";
 import PalExperience from "@/components/pal/PalExperience";
 import "./pal.css";
 
@@ -38,14 +37,7 @@ export const metadata: Metadata = {
 };
 
 export default function PalPage() {
-  // The shared top nav, like every other route: /pal at 1440 had none, so the
-  // Pal read as a microsite outside the app. The nav reads the session in the
-  // browser, so this document stays the same for every stranger. Every
-  // signed-out Pal screen carries its own Sign in, so the nav leaves it out.
-  return (
-    <>
-      <SiteNav showSignIn={false} />
-      <PalExperience />
-    </>
-  );
+  // PalExperience draws the shared top nav, because only it knows whether the
+  // current screen carries its own Sign in.
+  return <PalExperience />;
 }
