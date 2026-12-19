@@ -2,9 +2,14 @@ import { drinkLensUnknownRowLabel } from "@/lib/mapExperienceLens";
 import { readFile } from "node:fs/promises";
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "./helpers/ownClientIp";
+import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
 import { desktopPlannerDrawer, expectSoleDesktopDrawer } from "./helpers/mapSurfaceDrawers";
 import { advanceUrlSync } from "./helpers/crawlUrlSync";
 import { openMobileFilterRefinements, openMobileMapLayers } from "./helpers/mobileMapShell";
+
+test.beforeEach(async ({ page }) => {
+  await installDeterministicMapBasemap(page);
+});
 
 async function dismissMapOnboarding(page: Page) {
   await page.addInitScript(() => {
