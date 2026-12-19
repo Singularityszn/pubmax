@@ -2,7 +2,9 @@ import "server-only";
 import { beerPintServing } from "@/lib/beerPintServing";
 import { searchComparisonPubs } from "@/lib/comparisonPubs.server";
 import { menuBorough } from "./londonMenuPubs.server";
-import { nearby, resolvePubs } from "./places.server";
+import { enabledCityContainingPoint } from "@/lib/cities";
+import { normaliseUkPlaceQuery } from "@/lib/ukPlaceSearch";
+import { locate, nearby, nearbyFrom, resolvePubs } from "./places.server";
 import { byName, drinkSearchTerms, identity, listedMenu, namedMenuPrices, searchOffers } from "./drinks.server";
 import { isNationalBaseVenueId } from "@/lib/cityVenueIds";
 import { lookupVenueDetail } from "@/lib/venueDetailIndex";
@@ -27,6 +29,23 @@ function httpsUrl(value: unknown): string | null {
 
 type PubView = "pints" | "menu" | { drink: string; maxPriceGbp?: number };
 
+// A district can extend beyond its station catchment. Require both the city
+// and the locality in the pub record before accepting a more distant branch.
+async function publishedBranches(ids: string[], place: string, origin: Awaited<ReturnType<typeof locate>>) {
+  const city = enabledCityContainingPoint(origin.lat, origin.lng);
+  if (!city || origin.borough || !ids.length) return [];
+  const district = normaliseUkPlaceQuery(place.replace(/,\s*(?:Greater )?London$/i, ""));
+  return (await resolvePubs(ids)).filter(pub => {
+    if (enabledCityContainingPoint(pub.latitude, pub.longitude)?.id !== city.id) return false;
+    if (origin.city) return true;
+    const localities = [pub.locality ?? "", ...pub.address.split(",").slice(1, -1)];
+    return localities.some(value => {
+      const area = normaliseUkPlaceQuery(value);
+      return area === district || area.startsWith(district + " ");
+    });
+  });
+}
+
 export async function searchMcpPubs(query: string, limit: number) {
   const found = await searchComparisonPubs(query, limit);
   const { comparison, maxPriceGbp } = drinkSearchTerms(query);
@@ -37,16 +56,19 @@ export async function searchMcpPubs(query: string, limit: number) {
   const item = /^(.+) at (.+)$/i.exec(branch[1]!);
   const name = item?.[2] ?? branch[1]!;
   // A pub's name can contain the whole location, as in "The Salisbury in Salisbury".
-  let candidates;
+  let origin;
   try {
-    candidates = await nearby({ place: branch[2] }, false);
+    origin = await locate({ place: branch[2] }, false);
   } catch (error) {
     if (!(error instanceof NightArchitectError)) throw error;
     return { found };
   }
-  const matches = byName(name, candidates.map(candidate => candidate.pub)).slice(0, limit);
-  if (!matches.length && !byName(name, found).length && !byName(name, await searchComparisonPubs(name, limit)).length) {
-    return { found };
+  const candidates = await nearbyFrom(origin);
+  let matches = byName(name, candidates.map(candidate => candidate.pub)).slice(0, limit);
+  if (!matches.length) {
+    const branches = byName(name, await searchComparisonPubs(name.replace(/^the /i, ""), limit));
+    if (!branches.length && !byName(name, found).length) return { found };
+    matches = await publishedBranches(branches.map(pub => pub.id), branch[2]!, origin);
   }
   const drink = item?.[1]?.replace(/^(?:what|how much) does (.+) cost$/i, "$1")
     .replace(/^(?:the )?price of /i, "")
