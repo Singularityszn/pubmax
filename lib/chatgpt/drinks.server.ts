@@ -148,7 +148,7 @@ function drinkRequest({ drink, serving }: OfferQuery) {
   }
   const pint = /^pints? of (.+)$/.exec(query);
   const item = (pint?.[1] ?? query).replace(/^(coffee|tea|juice) drinks?$/, "$1");
-  return { kind: "menu", match: matches(item, pint ? "pint" : serving) };
+  return { kind: "menu", namedPint: !!pint, match: matches(item, pint ? "pint" : serving) };
 }
 
 async function cityPints(city: CityConfig, { limit, maxPriceGbp = Infinity }: OfferQuery) {
@@ -176,7 +176,7 @@ async function cityPints(city: CityConfig, { limit, maxPriceGbp = Infinity }: Of
 }
 
 export async function offers(input: OfferQuery) {
-  const { kind, match } = drinkRequest(input);
+  const { kind, match, namedPint } = drinkRequest(input);
   const origin = await locatePriceSearch(input);
   const city = kind === "pints" || origin.city?.id === "london" ? origin.city : undefined;
   const now = Date.now();
@@ -189,9 +189,10 @@ export async function offers(input: OfferQuery) {
         basis: "The exact postcode was unavailable. Distances use the centre of listed venues in the postcode district.",
       }),
     };
+  const includeNational = kind !== "pints" && input.serving !== "pint" && !namedPint;
   const ranked = city && kind === "pints"
     ? await cityPints(city, input)
-    : await pricedOffers(city ? await londonMenus(origin) : await nearbyFrom(origin),
+    : await pricedOffers(city || origin.borough ? await londonMenus(origin, includeNational) : await nearbyFrom(origin),
       match, input.maxPriceGbp, kind === "groups");
   const pubs = [];
   for (const pub of ranked) {
