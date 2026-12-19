@@ -49,11 +49,18 @@ async function publicFile(path: string, kind: string) {
   return response;
 }
 
+async function checkCapacity(slug: string) {
+  const saved = await savedAreaSlugs();
+  if (!saved || !navigator.serviceWorker.controller) return "unavailable";
+  if (saved.length >= LIMIT && !saved.some((area) => area === slug)) return "full";
+  return null;
+}
+
 export async function saveOfflineArea(slug: string) {
   const area = tryGetNightArea(slug);
-  const saved = await savedAreaSlugs();
-  if (!area || !saved || !navigator.serviceWorker.controller) return "unavailable";
-  if (saved.length >= LIMIT && !saved.includes(area.slug)) return "full";
+  if (!area) return "unavailable";
+  const blocked = await checkCapacity(slug);
+  if (blocked) return blocked;
   const path = getCity(area.cityId).slimVenuesPath;
   if (!path.startsWith("/data/")) return "unavailable";
   const revision = MAP_DATA_REVISION;
@@ -64,9 +71,15 @@ export async function saveOfflineArea(slug: string) {
   ]);
   const pack = offlineArea(slug, data, revision);
   if (!pack) return "unavailable";
-  const cache = await caches.open(OFFLINE_AREA_CACHE);
-  await Promise.all([cache.put(PAGE, page), cache.put(SCRIPT, script)]);
-  // Publish last so a failed save never replaces an earlier list with a partial one.
-  await cache.put(ENTRY + encodeURIComponent(slug), Response.json(pack));
-  return "saved";
+  // A second tab can take the last place while the first one downloads.
+  const publish = async () => {
+    const reason = await checkCapacity(slug);
+    if (reason) return reason;
+    const cache = await caches.open(OFFLINE_AREA_CACHE);
+    await Promise.all([cache.put(PAGE, page), cache.put(SCRIPT, script)]);
+    // Publish last so a failed save never replaces an earlier list with a partial one.
+    await cache.put(ENTRY + encodeURIComponent(slug), Response.json(pack));
+    return "saved";
+  };
+  return navigator.locks ? navigator.locks.request(OFFLINE_AREA_CACHE, publish) : publish();
 }
