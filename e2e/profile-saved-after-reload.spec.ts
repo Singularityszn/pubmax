@@ -97,13 +97,14 @@ test.describe("profile saved venues after a full reload", () => {
     // durable read can put the venue on the profile.
     await page.evaluate((key) => window.localStorage.removeItem(key), LOCAL_SAVES_KEY);
 
+    const beforeProfile = store.signedReads();
     await page.goto(`/u/${ACCOUNTS.A.handle}#saved-pubs`);
     const row = page
       .locator("#saved-pubs .savedList")
       .filter({ has: page.locator(".savedListName", { hasText: LIST }) })
       .locator(".savedItem", { hasText: COMMUNITY_SHEET_FIXTURE_VENUE_NAME });
     await expect(row).toBeVisible({ timeout: 20_000 });
-    expect(store.signedReads(), "the profile read went out with the session").toBeGreaterThan(0);
+    expect(store.signedReads(), "the profile read went out with the session").toBeGreaterThan(beforeProfile);
     expect(
       await page.evaluate(() => (window as unknown as Record<string, boolean>).__pubmaxSawEmptySaved),
       "the empty state never painted before the saves arrived",
@@ -135,6 +136,7 @@ test.describe("profile saved venues after a full reload", () => {
     );
     await seedSignedIn(page, "A");
 
+    const beforeProfile = store.signedReads();
     await page.goto(`/u/${ACCOUNTS.A.handle}#saved-pubs`);
     const unavailable = page.getByRole("status", { name: "Your profile is unavailable" });
     await expect(unavailable).toBeVisible({ timeout: 20_000 });
@@ -146,6 +148,6 @@ test.describe("profile saved venues after a full reload", () => {
       .locator(".savedItem", { hasText: COMMUNITY_SHEET_FIXTURE_VENUE_NAME });
     await expect(row).toBeVisible({ timeout: 20_000 });
     await expect(page.locator("#saved-pubs .savedSection")).not.toHaveAttribute("aria-busy", "true");
-    expect(store.signedReads(), "the profile read went out with the session").toBeGreaterThan(0);
+    expect(store.signedReads(), "the profile read went out with the session").toBeGreaterThan(beforeProfile);
   });
 });

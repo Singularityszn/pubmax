@@ -152,6 +152,7 @@ export function loginPageHeadCopy({
   signedIn,
   returning,
   intent,
+  saveVenueName,
   door,
 }: {
   sessionKnown: boolean;
@@ -159,6 +160,7 @@ export function loginPageHeadCopy({
   signedIn: boolean;
   returning: boolean;
   intent: ArrivalIntent;
+  saveVenueName?: string | null;
   door: { title: string; lead?: string };
 }): { title: string; lead?: string } {
   if (adding) {
@@ -169,6 +171,11 @@ export function loginPageHeadCopy({
   }
   if (!sessionKnown) {
     return { title: LOGIN_FIRST_TIME_TITLE };
+  }
+  if (saveVenueName) {
+    return intent === "signup"
+      ? { title: door.title, lead: `We’ll add ${saveVenueName} to your list once you pick a handle.` }
+      : { title: `Save ${saveVenueName}`, lead: "Sign in or join free to keep this place on your profile." };
   }
   if (returning || intent === "signup") {
     return door;

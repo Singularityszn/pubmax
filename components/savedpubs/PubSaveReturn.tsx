@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useReducer, useState } from "react";
+import type { Route } from "next";
+import { createContext, useCallback, useContext, useEffect, useReducer, useState, type ReactNode } from "react";
 import { useAuth } from "@/components/auth/authContext";
 import { Button } from "@/components/ui/button";
 import { trackEvent } from "@/lib/analytics";
@@ -9,12 +10,12 @@ import { profilePath } from "@/lib/appLink";
 import { authedActionJson } from "@/lib/authedFetch";
 import { readProviderAccountSignal } from "@/lib/authProviderRevision";
 import { deviceAccountOwner } from "@/lib/deviceAccountIdentity";
-import { clearPubSave, PUB_SAVE_PARAM, readPubSave, saveTransition, type PubSave } from "@/lib/pubSaveIntent";
+import { clearPubSave, PUB_SAVE_PARAM, readPubSave, type PubSave } from "@/lib/pubSaveIntent";
 import { safeLocalStorage } from "@/lib/safeStorage";
-import { savedListPath } from "@/lib/savedListUrl";
+import { saveTransition } from "@/lib/pubSaveReturn";
 import { ensurePubSaved, subscribeSavedPubs } from "@/lib/savedPubs";
 import type { VenueKind } from "@/lib/venues";
-import { isUkBaseVenueId, type WantedDTO } from "@/lib/wanted";
+import { nightSaveInput, type WantedDTO } from "@/lib/wanted";
 import { reportPubSave } from "./usePubSaveAccount";
 import "./saveToList.css";
 
@@ -26,22 +27,29 @@ function clearReturn(token: string) {
 }
 
 async function saveForNight(handle: string, { venueId, venueName, token }: PubSave) {
-  const venueKind = isUkBaseVenueId(venueId) ? "uk_base" : "curated";
+  const input = nightSaveInput(venueId, venueName);
   try {
     const { response, body } = await authedActionJson<{ wanted?: WantedDTO }>("/api/wanted", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        action: "saveForNight", handle, clientRequestId: token, venueId, venueName, venueKind, rawPaste: venueName,
+        action: "saveForNight", handle, clientRequestId: token, ...input,
       }),
     }, { requiresIdentity: true });
     if (!response.ok || body.wanted?.venueId !== venueId || body.wanted.status !== "open") return null;
-    trackEvent("wanted_created", { venueKind, hasSourceUrl: false });
+    trackEvent("wanted_created", { venueKind: input.venueKind, hasSourceUrl: false });
     return "private" as const;
   } catch { return null; }
 }
 
-export function usePubSaveReturn(venueId: string, kind?: VenueKind) {
+type SaveFeedback = { saving: boolean; notice: ReactNode; lists?: string[] | null };
+const SaveContext = createContext<SaveFeedback>({ saving: false, notice: null });
+
+export function usePubSaveFeedback() {
+  return useContext(SaveContext);
+}
+
+function usePubSaveReturn(venueId: string, kind?: VenueKind): SaveFeedback {
   const { user, handle, identityResolved } = useAuth();
   const userId = user?.id;
   const [state, dispatch] = useReducer(saveTransition, { phase: "idle" });
@@ -71,7 +79,10 @@ export function usePubSaveReturn(venueId: string, kind?: VenueKind) {
       const result = choice.listType === null
         ? await saveForNight(handle, choice)
         : await ensurePubSaved({ handle, venueId, listType: choice.listType, kind }, signal, currentAccount);
-      if (!currentAccount()) return;
+      if (!currentAccount()) {
+        if (active) dispatch("dismiss");
+        return;
+      }
       if (result) clearPubSave(storage, token);
       reportPubSave(Boolean(result));
       if (!active) return;
@@ -105,6 +116,7 @@ export function usePubSaveReturn(venueId: string, kind?: VenueKind) {
     };
   }
   const { listType } = state.choice;
+  const href = (profilePath(handle) + (listType === null ? "#wanted" : "#saved-pubs")) as Route;
   const saving = state.phase === "saving";
   return {
     saving,
@@ -115,7 +127,7 @@ export function usePubSaveReturn(venueId: string, kind?: VenueKind) {
           <>
             <span>{listType === null ? "Saved for a night." : `Saved to ${listType}`}</span>
             <Button asChild variant="secondary" size="sm">
-              <Link<string> href={listType === null ? `${profilePath(handle)}#wanted` : savedListPath(handle, listType)} prefetch={false}>View list</Link>
+              <Link<string> href={href} prefetch={false}>View list</Link>
             </Button>
           </>
         ) : (
@@ -130,6 +142,17 @@ export function usePubSaveReturn(venueId: string, kind?: VenueKind) {
   };
 }
 
-export default function PubPageSaveReturn({ venueId, kind }: { venueId: string; kind?: VenueKind }) {
-  return usePubSaveReturn(venueId, kind).notice;
+export default function PubSaveReturn({ venueId, kind, children, noticeInHeader }: {
+  venueId: string;
+  kind?: VenueKind;
+  children?: ReactNode;
+  noticeInHeader?: boolean;
+}) {
+  const feedback = usePubSaveReturn(venueId, kind);
+  return (
+    <SaveContext.Provider value={feedback}>
+      {children}
+      {noticeInHeader ? null : feedback.notice}
+    </SaveContext.Provider>
+  );
 }

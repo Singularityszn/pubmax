@@ -486,39 +486,40 @@ async function renderPub(venue: Venue) {
 
         <LastOrdersBellSlot venueId={venue.id} venueName={venue.name} lat={venue.latitude} lng={venue.longitude} />
 
-        <div className="pubPage__actions pubPage__actions--details">
-          {isPub ? (
-            <a className="pubPage__action pubPage__action--visit" data-pub-action="directions" href={directions} target="_blank" rel="noopener noreferrer">Directions</a>
-          ) : null}
-          <PubPlanLink venue={venue} />
-          {venue.bookingLink ? (
-            <a className="pubPage__action pubPage__action--visit" href={venue.bookingLink} target="_blank" rel="noopener noreferrer" data-booking-link="true" data-tier="direct" data-venue-id={venue.id}>
-              Book a table
-            </a>
-          ) : null}
-          {isPub ? (
-            <PubPriceAction secondary>
-              <Link<string> className="pubPage__action pubPage__action--visit" href={logHref} prefetch={false}>
-                {LOG_WHAT_YOU_PAID_LABEL}
+        <PubPageSaveReturn venueId={venue.id} kind={venue.kind}>
+          <div className="pubPage__actions pubPage__actions--details">
+            {isPub ? (
+              <a className="pubPage__action pubPage__action--visit" data-pub-action="directions" href={directions} target="_blank" rel="noopener noreferrer">Directions</a>
+            ) : null}
+            <PubPlanLink venue={venue} />
+            {venue.bookingLink ? (
+              <a className="pubPage__action pubPage__action--visit" href={venue.bookingLink} target="_blank" rel="noopener noreferrer" data-booking-link="true" data-tier="direct" data-venue-id={venue.id}>
+                Book a table
+              </a>
+            ) : null}
+            {isPub ? (
+              <PubPriceAction secondary>
+                <Link<string> className="pubPage__action pubPage__action--visit" href={logHref} prefetch={false}>
+                  {LOG_WHAT_YOU_PAID_LABEL}
+                </Link>
+              </PubPriceAction>
+            ) : null}
+            <RankThisPub venueId={venue.id} venueName={venue.name} returnTo={pageUrl} />
+            {shortlistArea ? (
+              <Link className="pubPage__action" href={`/plan?shortlist&pub=${encodeURIComponent(venue.id)}&area=${shortlistArea.slug}`} prefetch={false} aria-label="Shortlist this pub">
+                Shortlist
               </Link>
-            </PubPriceAction>
-          ) : null}
-          <RankThisPub venueId={venue.id} venueName={venue.name} returnTo={pageUrl} />
-          {shortlistArea ? (
-            <Link className="pubPage__action" href={`/plan?shortlist&pub=${encodeURIComponent(venue.id)}&area=${shortlistArea.slug}`} prefetch={false} aria-label="Shortlist this pub">
-              Shortlist
-            </Link>
-          ) : null}
-          {venue.website ? (
-            <a className="pubPage__action" href={venue.website} target="_blank" rel="noopener noreferrer">Website</a>
-          ) : null}
-          {venue.menuUrl ? (
-            <a className="pubPage__action" data-pub-action="menu" href={venue.menuUrl} target="_blank" rel="noopener noreferrer">Menu</a>
-          ) : null}
-          <SaveToListControl key={venue.id} venueId={venue.id} venueName={venue.name} venueKind={venue.kind} compact />
-        </div>
+            ) : null}
+            {venue.website ? (
+              <a className="pubPage__action" href={venue.website} target="_blank" rel="noopener noreferrer">Website</a>
+            ) : null}
+            {venue.menuUrl ? (
+              <a className="pubPage__action" data-pub-action="menu" href={venue.menuUrl} target="_blank" rel="noopener noreferrer">Menu</a>
+            ) : null}
+            <SaveToListControl key={venue.id} venueId={venue.id} venueName={venue.name} venueKind={venue.kind} compact />
+          </div>
+        </PubPageSaveReturn>
 
-        <PubPageSaveReturn venueId={venue.id} kind={venue.kind} />
         {priceRecord}
 
         <PubPriceSections venueId={venue.id} record={record} />

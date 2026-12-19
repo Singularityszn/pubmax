@@ -241,6 +241,9 @@ export function bindDeviceAccountOwner(
   const previousOwner = readKey(local, DEVICE_ACCOUNT_OWNER_KEY);
   const tabOwner = readKey(session, TAB_ACCOUNT_OWNER_KEY);
   if (previousOwner === userId) {
+    // A provider expiry retains the owner stamp while the new tap is a guest's.
+    const bookmark = readPubSave(local);
+    if (bookmark?.owner === null) writeKey(local, PUB_SAVE_KEY, JSON.stringify({ ...bookmark, owner: userId }));
     const tabOwnerChanged = tabOwner !== null && tabOwner !== userId;
     if (tabOwnerChanged) clearDepartedTabSession(session);
     writeKey(session, TAB_ACCOUNT_OWNER_KEY, userId);

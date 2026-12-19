@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { useAuth } from "@/components/auth/authContext";
 import { useViewerHandle } from "@/components/auth/useViewerHandle";
+import { usePubSaveFeedback } from "./PubSaveReturn";
 import { reportPubSave, usePubSaveAccount } from "./usePubSaveAccount";
 import { discardBody } from "@/lib/responseBody";
 import {
@@ -92,13 +93,15 @@ export default function SaveToListControl({
   // WHICH LISTS HOLD THIS PUB. A chip is a switch, so it has to say which way it
   // is set: pressing it a second time removes the save, and a chip that looked
   // the same either way took the pub off a list with no sign it had.
-  const [savedIn, setSavedIn] = useState<string[]>(() => listsHolding(venueId, null));
+  const resumed = usePubSaveFeedback();
+  const [membership, setSavedIn] = useState<string[]>(() => listsHolding(venueId, null));
+  const savedIn = resumed.lists ?? membership;
   // For a handle, a press is judged against what the SERVER held before it, so
   // the chips wait until the server's membership for this pub has landed. This
   // device's copy may be missing a save made elsewhere, and a press judged
   // against it would report a removal that worked as a failure.
   const [serverVenueId, setServerVenueId] = useState<string | null>(null);
-  const ready = identityResolved && serverVenueId === venueId;
+  const ready = !resumed.saving && identityResolved && serverVenueId === venueId;
   // The inspector reuses this control as it moves from pub to pub, so the
   // membership it holds belongs to ONE venue. A new venue starts from this
   // device's own answer for it (adjust-state-during-render, the repo idiom),
@@ -175,8 +178,8 @@ export default function SaveToListControl({
   useEffect(() => {
     // Defer through a promise callback so setState never runs synchronously in
     // the effect body (react-hooks/set-state-in-effect).
-    if (open) void Promise.resolve().then(() => loadLists());
-  }, [open, loadLists, accountKey, membershipRefresh]);
+    if (open && !resumed.saving) void Promise.resolve().then(() => loadLists());
+  }, [open, resumed.saving, loadLists, accountKey, membershipRefresh]);
 
   const announce = useCallback((listType: string, held: string[] | null) => {
     if (held) setSavedIn(held);
@@ -296,7 +299,7 @@ export default function SaveToListControl({
 
   if (!open) {
     return (
-      <button type="button" className="saveToListToggle" onClick={() => setOpen(true)}>
+      <button type="button" className="saveToListToggle" disabled={resumed.saving} onClick={() => setOpen(true)}>
         Save{!compact && venueName ? ` ${venueName}` : ""} to a list
       </button>
     );

@@ -50,7 +50,7 @@ export async function installSavedPubsDouble(
       return;
     }
     const owner = url.searchParams.get("handle") === ACCOUNTS.A.handle;
-    if (owner && request.headers().authorization) signedReads += 1;
+    if (owner && accountForBearer(request.headers().authorization)?.id === ACCOUNTS.A.id) signedReads += 1;
     await route.fulfill({
       status: 200,
       contentType: "application/json",

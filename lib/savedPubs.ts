@@ -7,6 +7,8 @@ import { savedListPath } from "@/lib/savedListUrl";
 import { discardBody } from "@/lib/responseBody";
 import { normalizeHandle } from "@/lib/profiles";
 import { isListTypeEligibleForVenue } from "@/lib/savedListPolicy";
+import { readProviderAccountSignal } from "@/lib/authProviderRevision";
+import { deviceAccountOwner } from "@/lib/deviceAccountIdentity";
 import { safeLocalStorage } from "@/lib/safeStorage";
 import { cleanText } from "@/lib/textClean";
 import type { VenueKind } from "@/lib/venues";
@@ -452,14 +454,18 @@ export async function toggleSaveDurable(
   ) {
     return null;
   }
-  // Always keep the local store in sync so a signed-out reload still shows saves.
-  await setSaved(venueId, cleanedListType, wanted, note, venueKind);
+  const signal = readProviderAccountSignal();
+  const storage = safeLocalStorage();
+  const owner = deviceAccountOwner(storage);
+  const currentAccount = () => !signal.aborted && deviceAccountOwner(storage) === owner;
+  await setSaved(venueId, cleanedListType, wanted, note, venueKind, currentAccount);
   const h = handle.trim();
-  if (!h) return null;
+  if (!h || !currentAccount()) return null;
   try {
     const res = await authedFetch("/api/saved-pubs", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
+      signal,
       body: JSON.stringify({ handle: h, venueId, listType: cleanedListType, note }),
     }, { requiresIdentity: true });
     if (!res.ok) {
@@ -468,7 +474,7 @@ export async function toggleSaveDurable(
     }
     const body = await res.json();
     if (body?.status === "unavailable" || !Array.isArray(body?.saved)) return null;
-    // The account now holds the change, so a reader of it can read again.
+    if (!currentAccount()) return null;
     for (const listener of savedPubsListeners) listener();
     return parseDTOs(body);
   } catch {

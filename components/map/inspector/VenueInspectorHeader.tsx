@@ -8,7 +8,7 @@ import VenueTonightChips from "@/components/map/VenueTonightChips";
 import VenueSectionTabs from "./VenueSectionTabs";
 
 import { useVenueQuickLists } from "@/components/savedpubs/useVenueQuickLists";
-import { usePubSaveReturn } from "@/components/savedpubs/PubSaveReturn";
+import { usePubSaveFeedback } from "@/components/savedpubs/PubSaveReturn";
 import { Button } from "@/components/ui/button";
 import VenueHeroActions from "./VenueHeroActions";
 import VenueHero from "./VenueHero";
@@ -61,7 +61,7 @@ export default function VenueInspectorHeader({
   revealRecord = false,
   revealRecordLate = false,
 }: VenueInspectorHeaderProps) {
-  const resumed = usePubSaveReturn(venue.id, venue.kind);
+  const resumed = usePubSaveFeedback();
   const lists = useVenueQuickLists(venue.id, venue.kind, venue.name, resumed.lists);
   return (
     <>

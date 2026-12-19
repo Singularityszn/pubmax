@@ -112,6 +112,11 @@ describe("save after sign-in", () => {
     expect((await resume("Historic")).ok).toBe(false);
     caller.id = "user-mia";
     expect((await resume("Historic", "sam")).ok).toBe(false);
+    const stalePress = await POST(new Request(URL_BASE, {
+      method: "POST",
+      body: JSON.stringify({ handle: "sam", venueId: lamb, listType: "Historic" }),
+    }));
+    expect(stalePress.status).toBe(409);
     expect(await listFor("mia")).toEqual([]);
   });
 });

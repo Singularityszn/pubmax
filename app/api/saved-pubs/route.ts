@@ -20,6 +20,7 @@ import { boundedJson, RequestBodyTooLargeError, requireJsonObject } from "@/lib/
 import { resolveMessageHandle } from "@/lib/messageAuth";
 import { normalizeHandle } from "@/lib/profiles";
 import { callerOwnedWithdrawnHandle, gateHandleAction, gateHasVerifiedActor } from "@/lib/profileOwnership";
+import { ensureOwnedPubSave } from "@/lib/ensureOwnedPubSave.server";
 import { profileStore } from "@/lib/profileStore";
 import { isLimited } from "@/lib/pintDrops";
 import { isBuiltInListType, isListTypeEligibleForVenue } from "@/lib/savedListPolicy";
@@ -103,7 +104,8 @@ export async function POST(request: Request): Promise<Response> {
   if (!handle) return publicApiError("Add a contributor handle.", "INVALID_REQUEST", 400);
 
   const adding = body.action === "ensureSaved";
-  if (adding && normalizeHandle(readString(body.handle) ?? "") !== handle) {
+  const checkHandle = adding || (body.handle !== undefined && (!body.action || body.action === "createList"));
+  if (checkHandle && normalizeHandle(readString(body.handle) ?? "") !== handle) {
     return publicApiError("Your account changed. Choose the list again.", "INVALID_REQUEST", 409);
   }
   const ownership = await gateHandleAction(request, handle, undefined, { requireAccountOwner: adding });
@@ -133,8 +135,9 @@ export async function POST(request: Request): Promise<Response> {
   if (readString(body.action) === "createList") {
     const name = cleanListType(body.name ?? body.listType);
     if (!name) return publicApiError("Add a list name.", "INVALID_REQUEST", 400);
-    const lists = await registerList(request, ownership.handle, name);
-    if (lists instanceof Response) return lists;
+    if (await listsLimited(request, ownership.handle)) return tooManyLists();
+    const lists = await savedListsStore().createList(ownership.handle, name);
+    if (!lists) return savedListsUnavailable();
     return jsonNoStore({ lists }, { status: 200 });
   }
 
@@ -153,6 +156,14 @@ export async function POST(request: Request): Promise<Response> {
     }
   }
 
+  return saveSelection(request, ownership, body);
+}
+
+async function saveSelection(
+  request: Request,
+  ownership: { handle: string; callerUserId: string | null },
+  body: Record<string, unknown>,
+): Promise<Response> {
   const venueId = (readString(body.venueId) ?? "").slice(0, MAX_VENUE_ID);
   if (!venueId) return publicApiError("Choose a venue.", "INVALID_REQUEST", 400);
 
@@ -170,9 +181,11 @@ export async function POST(request: Request): Promise<Response> {
 
   if (await savesLimited(request, ownership.handle)) return tooManySaves();
 
-  if (adding) {
+  if (body.action === "ensureSaved") {
     if (!venue || venueId !== body.venueId) return publicApiError("Choose a venue.", "INVALID_REQUEST", 400);
-    return ensureSaved(request, ownership, venue.id, listType);
+    if (!isBuiltInListType(listType) && await listsLimited(request, ownership.handle)) return tooManyLists();
+    const saved = await ensureOwnedPubSave(ownership, venue.id, listType);
+    return saved ? jsonNoStore({ saved }) : savedListsUnavailable();
   }
 
   const toggled = await savedPubsStore().toggleSaved({
@@ -185,34 +198,14 @@ export async function POST(request: Request): Promise<Response> {
   return jsonNoStore({ saved: toggled.rows }, { status: 200 });
 }
 
-async function registerList(request: Request, handle: string, name: string) {
+async function listsLimited(request: Request, handle: string) {
   const actor = hashIp(clientIp(request));
-  if (await isLimited(`lists:${handle}`, `lists:${handle}`, LIST_HANDLE_LIMIT, LIST_RATE_WINDOW_MS) ||
-      await isLimited(`lists:${actor}`, `lists:${actor}`, LIST_ACTOR_LIMIT, LIST_RATE_WINDOW_MS)) {
-    return publicApiError("Too many lists, slow down.", "RATE_LIMITED", 429, { retryable: true });
-  }
-  return (await savedListsStore().createList(handle, name)) ?? savedListsUnavailable();
+  return await isLimited(`lists:${handle}`, `lists:${handle}`, LIST_HANDLE_LIMIT, LIST_RATE_WINDOW_MS) ||
+    await isLimited(`lists:${actor}`, `lists:${actor}`, LIST_ACTOR_LIMIT, LIST_RATE_WINDOW_MS);
 }
 
-async function ensureSaved(
-  request: Request,
-  { handle, callerUserId }: { handle: string; callerUserId: string | null },
-  venueId: string,
-  listType: string,
-): Promise<Response> {
-  const profile = await profileStore().getByHandle(handle).catch(() => null);
-  if (!callerUserId || profile?.userId !== callerUserId) return savedListsUnavailable();
-  if (!isBuiltInListType(listType)) {
-    const lists = await registerList(request, handle, listType);
-    if (lists instanceof Response) return lists;
-    if (!lists.includes(listType)) return savedListsUnavailable();
-  }
-  // Opening an email twice or retrying a lost response must never undo a bookmark.
-  const store = savedPubsStore(handle);
-  const { outcome } = await store.ensureSaved({ profileId: profile.id, handle, venueId, listType });
-  if (outcome === "unavailable") return savedListsUnavailable();
-  const read = await store.readSaved({ handle });
-  return read.status === "ready" ? jsonNoStore({ saved: read.rows }) : savedListsUnavailable();
+function tooManyLists(): Response {
+  return publicApiError("Too many lists, slow down.", "RATE_LIMITED", 429, { retryable: true });
 }
 
 function tooManySaves(): Response {

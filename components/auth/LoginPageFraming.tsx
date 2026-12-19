@@ -18,10 +18,7 @@ export function useLoginHead(from: string | null, options: Parameters<typeof log
     const choice = token ? readPubSave(safeLocalStorage()) : null;
     return choice && choice.token === token && choice.owner === null ? choice.venueName || "this pub" : null;
   }, () => null);
-  if (!name || options.signedIn || options.adding) return loginPageHeadCopy(options);
-  return options.intent === "signup"
-    ? { title: "Make an account", lead: `We’ll add ${name} to your list once you pick a handle.` }
-    : { title: `Save ${name}`, lead: "Sign in or join free to keep this place on your profile." };
+  return loginPageHeadCopy({ ...options, saveVenueName: name });
 }
 
 function pubSaveToken(from: string | null): string | null {
