@@ -85,6 +85,60 @@ afterEach(() => {
 });
 
 describe("GET /api/venue/[id] carries this pub's own price updates", () => {
+  it("shows The Court's two reviewed pints with their individual pages and amounts", async () => {
+    const id = "venue-fxo0mh";
+    const { byVenue } = await bundles.ukPriceBundleRowsByVenue();
+    const drinks = (await detail(id)).body.venue.priceUpdates!.drink;
+    expect(drinks.filter((row) => row.category === "beer")).toHaveLength(2);
+    expect(drinks).toEqual(expect.arrayContaining([
+      expect.objectContaining({
+        drinkName: "Jubel", servingSize: "Pint", priceGbp: 6.48, observedAt: "2026-11-09",
+        source: expect.objectContaining({ label: "Cheapest Pint", url: "https://www.cheapestpint.uk/pub/the-court,-tottenham-court-road,-london,-w1t-5aa" }),
+      }),
+      expect.objectContaining({
+        drinkName: "Guinness", servingSize: "Pint", priceGbp: 5.5, observedAt: "2026-11-17T19:47:54.498Z",
+        source: expect.objectContaining({ label: "Guinndex", url: "https://guinndex.co.uk/pub/the-court-london" }),
+      }),
+    ]));
+
+    const rows = byVenue.get(id)!.filter((row) => row.publisher === "Cheapest Pint" || row.publisher === "Guinndex");
+    expect(rows).toHaveLength(2);
+    const changed = rows.flatMap((row) => [
+      { ...row, sourceUrl: row.sourceUrl + "-other" },
+      { ...row, priceGbp: 4.7 },
+      { ...row, observedAt: "2025-01-01" },
+      { ...row, servingSize: "Half pint" },
+    ]);
+    vi.spyOn(bundles, "ukPriceBundleRowsByVenue").mockResolvedValue({ status: "ready", byVenue: new Map([[id, changed]]) });
+    expect((await detail(id)).body.venue.priceUpdates!.drink).toEqual([]);
+  });
+
+  it("shows the complete drinks at Redmond's and holds back the wine that ends mid-word", async () => {
+    const menu = (await detail("venue-glw-rizw6c")).body.venue.priceUpdates!.drink;
+    expect(menu.map((row) => row.drinkName).sort()).toEqual([
+      "Guinness", "Lager", "Pale Ale & IPA", "Sollazzo Rosso d'Italia (Sangiovese/Cab Sauv/Barbera)", "Stout",
+    ]);
+  });
+
+  it("keeps the original page read at The Constitution for an otherwise absent Guinness", async () => {
+    const menu = (await detail("venue-fejqqd")).body.venue.priceUpdates!.drink;
+    expect(menu).toMatchObject([{
+      drinkName: "Guinness", servingSize: "Pint", priceGbp: 7.6, observedAt: "2026-12-01T03:19:47.851Z",
+      source: { label: "Guinndex", url: "https://guinndex.co.uk/pub/the-constitution-london" },
+    }]);
+  });
+
+  it("shows each original Pub Exchange pint at the Oxnoble", async () => {
+    const menu = (await detail("venue-mcr-nth3d8")).body.venue.priceUpdates!.drink;
+    expect(menu.map((row) => [row.drinkName, row.priceGbp]).sort()).toEqual([
+      ["Guinness", 6.5], ["Peroni", 6.2], ["San Miguel", 6], ["Timothy Taylor Landlord", 5.2],
+    ]);
+    for (const row of menu) {
+      expect(row.servingSize).toBe("Pint");
+      expect(row.source).toMatchObject({ label: "The Pub Exchange", url: "https://thepubexchange.com/pubs/the-oxnoble" });
+    }
+  });
+
   it("matches the Oxford Porterhouse to its own full pack and keeps both printed wine labels", async () => {
     const id = "venue-oxf-1lzyo20";
     const updates = (await detail(id)).body.venue.priceUpdates!.drink;
