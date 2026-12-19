@@ -149,8 +149,19 @@ const lookupPubPage = cache(async (id: string): Promise<VenueDetailLookupResult 
   return { status: "base", pub };
 });
 
+type PubDrinkPrices = Awaited<ReturnType<typeof ukPriceBundleRowsFor>>;
+
+function hasDrinkPrices(prices: PubDrinkPrices) {
+  return prices.status === "ready" && authoritativeBundleRows(prices.rows).length > 0;
+}
+
+function pubPriceLink(prices: PubDrinkPrices, hasPints = false) {
+  if (hasDrinkPrices(prices)) return <a href="#pub-drinks-title">Drink prices</a>;
+  return hasPints ? <a href="#pub-pints-title">Pint prices</a> : null;
+}
+
 function DrinkPricesSection({ prices, hasPriceRecord = false }: {
-  prices: Awaited<ReturnType<typeof ukPriceBundleRowsFor>>;
+  prices: PubDrinkPrices;
   /** The page's Price record says whether the pub has a price, so this section never repeats that it has none. */
   hasPriceRecord?: boolean;
 }) {
@@ -237,9 +248,10 @@ function formatRecordedPriceDay(day: string | null, full = false): string | null
 
 function BasePubPage({ pub, prices }: {
   pub: UkBasePub;
-  prices: Awaited<ReturnType<typeof ukPriceBundleRowsFor>>;
+  prices: PubDrinkPrices;
 }) {
   const zero = prices.status === "ready" ? listedZeroDrink(prices.rows) : null;
+  const priceLink = pubPriceLink(prices);
   const mapHref = venueShareMapUrl(pub.id, formatSelectionHint(pub.lat, pub.lng));
   return (
     <main id="main" className="pubPage">
@@ -254,7 +266,14 @@ function BasePubPage({ pub, prices }: {
           as="section"
           title={pub.name}
           titleId="pub-title"
-          answer={pub.address ? <p>{pub.address}</p> : undefined}
+          answer={priceLink ? (
+            <div className="pubPage__answer">
+              <ul className="pubPage__facts" aria-label="At a glance">
+                <li>{priceLink}</li>
+                {pub.address ? <li>{pub.address}</li> : null}
+              </ul>
+            </div>
+          ) : pub.address ? <p>{pub.address}</p> : undefined}
           primary={<Link<string> data-pub-action="map" href={mapHref} prefetch={false}>Open on the map</Link>}
         />
         {zero && <p className="pubPage__note">Alcohol-free option · {zero.name}</p>}
@@ -282,7 +301,7 @@ async function pubSearchDetails(venue: Venue, area: string) {
   ).slice(0, 2);
   if (shownPints.length || pint) {
     details.push(names.length ? `pint prices for ${names.join(" and ")}` : "pint prices");
-  } else if (prices.status !== "unavailable" && authoritativeBundleRows(prices.rows).length) {
+  } else if (hasDrinkPrices(prices)) {
     details.push("drink prices");
   }
   if (venue.openingHours && WEEK_ORDER.some((day) => venue.openingHours?.[day]?.length)) details.push("opening hours");
@@ -407,10 +426,7 @@ async function renderPub(venue: Venue) {
     status[key] === "known-true" || (key === "nonAlcoholic" && record.zero),
   );
   const { priceVenue, bundle, publishedPrice, prices, shownPints } = record;
-  const hasDrinks = prices.status === "ready" && authoritativeBundleRows(prices.rows).length > 0;
-  const priceLink = hasDrinks
-    ? <a href="#pub-drinks-title">Drink prices</a>
-    : shownPints.length > 0 ? <a href="#pub-pints-title">Pint prices</a> : null;
+  const priceLink = pubPriceLink(prices, shownPints.length > 0);
   const listedPint = publishedPrice.publishedPint;
   const recordedPriceDay = formatRecordedPriceDay(listedPint?.observedOn ?? null);
   const band = venue.priceBand === undefined ? null : BANDS[venue.priceBand];

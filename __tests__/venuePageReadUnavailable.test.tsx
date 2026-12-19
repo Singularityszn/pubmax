@@ -372,11 +372,13 @@ describe.each([
     bundleRead.fail = true;
     const failed = await render(page, id);
     expect(failed).toContain("The price record did not answer just now");
+    expect(failed).not.toContain('href="#pub-drinks-title"');
     expect(failed).not.toContain("No drink prices here yet");
     bundleRead.fail = false;
     bundleRead.rows = [];
     const recovered = await render(page, id);
     expect(recovered.includes("No drink prices here yet")).toBe(emptyLine);
+    expect(recovered).not.toContain('href="#pub-drinks-title"');
     expect(recovered).not.toContain("No published drink prices recorded here yet");
     expect(recovered).not.toContain("The price record did not answer just now");
   });
