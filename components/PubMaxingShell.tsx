@@ -47,7 +47,9 @@ function DynamicMapSkeleton() {
 if (typeof window !== "undefined") {
   // The opening canvas can show its pins before LazyVenueInspector loads.
   afterPinsVisible(() => {
-    if (shouldWarmMapIntent(navigator)) void import("@/components/map/VenueInspector").catch(() => {});
+    if (!shouldWarmMapIntent(navigator)) return;
+    void import("@/components/map/VenuePeekPintPrice").catch(() => {});
+    void import("@/components/map/VenueInspector").catch(() => {});
   });
   const path = window.location.pathname;
   if (path === "/map" || path === "/map/") {

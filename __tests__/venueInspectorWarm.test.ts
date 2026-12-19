@@ -8,9 +8,14 @@
 
 import { afterEach, expect, it, vi } from "vitest";
 
-const inspectorLoads = vi.hoisted(() => ({ count: 0 }));
+const inspectorLoads = vi.hoisted(() => ({ count: 0, price: 0 }));
 vi.mock("@/components/map/VenueInspector", () => {
   inspectorLoads.count += 1;
+  return new Promise(() => {});
+});
+
+vi.mock("@/components/map/VenuePeekPintPrice", () => {
+  inspectorLoads.price += 1;
   return new Promise(() => {});
 });
 
@@ -18,13 +23,13 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it("waits for the pins, then fetches the chunk", async () => {
+it("waits for the pins, then fetches the panel and its pint price together", async () => {
   vi.stubGlobal("requestIdleCallback", (callback: () => void) => {
     callback();
     return 0;
   });
   await import("@/components/PubMaxingShell");
-  expect(inspectorLoads.count).toBe(0);
+  expect(inspectorLoads).toEqual({ count: 0, price: 0 });
   window.dispatchEvent(new Event("pubmax:pins-visible"));
-  await vi.waitFor(() => expect(inspectorLoads.count).toBe(1));
+  await vi.waitFor(() => expect(inspectorLoads).toEqual({ count: 1, price: 1 }));
 });
