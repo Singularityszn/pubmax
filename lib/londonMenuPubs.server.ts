@@ -2,6 +2,7 @@ import "server-only";
 import boundaries from "@/data/london_boroughs_simplified.json";
 import { CITIES, pointInCityBounds } from "@/lib/cities";
 import { isComparisonPub } from "@/lib/comparisonPubs.server";
+import type { DrinkPriceUpdate } from "@/lib/drinkPriceUpdates";
 import { haversineKm } from "@/lib/haversine";
 import type { BoroughBoundaryCollection } from "@/lib/londonBoroughClassifier";
 import { boroughNameForPoint } from "@/lib/londonBoroughPoint.mjs";
@@ -17,6 +18,14 @@ import type { Venue } from "@/lib/venues";
 export function menuBorough(lat: number, lng: number) {
   return pointInCityBounds(lat, lng, CITIES.london)
     ? boroughNameForPoint(lat, lng, boundaries as BoroughBoundaryCollection) : null;
+}
+
+export function londonMenuDrinkType({ category, drinkName }: DrinkPriceUpdate) {
+  if (category === "coffee") return "coffee";
+  if (category === "soft-drink") return "soft drinks";
+  if (category === "other" && /\btea$/i.test(drinkName)) return "tea";
+  if (category === "other" && /^hot chocolate$/i.test(drinkName)) return "hot chocolate";
+  return null;
 }
 
 async function loadNationalMenus() {
@@ -47,8 +56,7 @@ async function loadNationalMenus() {
     if (curated.some(p => overlaps(p.latitude, p.longitude)) ||
         candidates.some(p => p !== pub && (p.id === id || overlaps(p.lat, p.lng)))) continue;
     const drinks = namedBundleMenuUpdates(bundle.byVenue.get(id) ?? []);
-    if (drinks.some(row => row.category === "coffee" || row.category === "soft-drink" ||
-        (row.category === "other" && /(?:\btea|^hot chocolate)$/i.test(row.drinkName)))) {
+    if (drinks.some(londonMenuDrinkType)) {
       pubs.push({ ...slimVenueToPin({ ...pub, cheapestPrice: null }), address });
     }
   }
