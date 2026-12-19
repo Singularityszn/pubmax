@@ -2,6 +2,7 @@ import { listingBundleDrinkFields } from "@/lib/bundleDrinkFields";
 import { harvestSource, isHarvestableDrinkUpdateUrl, openDataSourceUrl } from "@/lib/harvest/sourcePolicy";
 import { isValidObservedAt } from "@/lib/priceUpdateRowShape";
 import { branchMenuRows, type BranchMenuPack } from "@/lib/harvest/branchMenuListings";
+import { pintPageListings, type PintPagePack } from "@/lib/harvest/pintPageListings";
 import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
 
 export const DIRECTORY_LISTINGS = [
@@ -46,7 +47,7 @@ export function directoryPriceRows(pack: DirectoryPack, sourceId: string): Direc
   });
 }
 
-type MenuFact = Omit<DirectoryPrice, "readAt" | "checkedAge">;
+type MenuFact = Omit<DirectoryPrice, "readAt" | "checkedAge" | "servingSize"> & { servingSize?: string };
 
 type Quote = Pick<UkPriceBundleRow, "sourceUrl" | "drinkLabel" | "category" | "servingSize" | "priceGbp" | "observedAt">;
 
@@ -56,7 +57,7 @@ function quoteKey(publisher: string, fact: Quote, subtype?: string): string {
 }
 
 /** Index the reviewed facts once, then match a venue's bundle rows in linear time. */
-export function directoryMenuIndex(packs: DirectoryPack[], menus: BranchMenuPack[] = []) {
+export function directoryMenuIndex(packs: DirectoryPack[], menus: BranchMenuPack[] = [], pages?: PintPagePack) {
   const byVenue = new Map<string, Set<string>>();
   const subtypeCache = new Map<string, string | null>();
   function add(publisher: string, rows: MenuFact[]) {
@@ -69,12 +70,13 @@ export function directoryMenuIndex(packs: DirectoryPack[], menus: BranchMenuPack
     }
   }
   for (const pack of packs) add(pack.source, directoryPriceRows(pack, pack.sourceId));
+  if (pages) add(pages.source, pintPageListings(pages));
   for (const pack of menus) add(pack.source, branchMenuRows(pack, pack.sourceId, true));
   return {
     has: (venueId: string) => byVenue.has(venueId),
     matches: (row: UkPriceBundleRow) => {
       if (row.lane !== "listing-site" || row.standing !== "listed" || !row.publisher ||
-          !row.sourceUrl || !row.drinkLabel || !row.servingSize) return false;
+          !row.sourceUrl || !row.drinkLabel) return false;
       return byVenue.get(row.venueId)?.has(quoteKey(row.publisher, row, row.drinkSubtype)) ?? false;
     },
   };

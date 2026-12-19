@@ -5,6 +5,7 @@ import { bundlePricesForCategory, type UkPriceBundleRow } from "@/lib/ukPriceBun
 export function runtimePintBundleRows(rows: readonly UkPriceBundleRow[]): UkPriceBundleRow[] {
   return rows.flatMap((row) => {
     if (row.category !== "beer" || row.standing !== "listed") return [row];
+    if (row.menuOnly) return [];
     if (!meetsPublishedPintBand(row)) return [];
     if (!row.drinkLabel?.trim() && row.servingSize == null) return [row];
     if (!beerPintServing(row.category, row.servingSize, row.drinkLabel)) return [];

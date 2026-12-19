@@ -1,5 +1,6 @@
 import "server-only";
 
+import pintPages from "@/data/uk_prices/pint_pages.json";
 import spooners from "@/data/uk_prices/spooners.json";
 import guinnessIndex from "@/data/uk_prices/guinness_index.json";
 import unipints from "@/data/uk_prices/unipints.json";
@@ -34,7 +35,7 @@ import reviewedKeys from "@/public/data/uk_base/curated-reviewed-keys.json";
 
 // The bundle replaces the original OSM id with its curated owner. Keep the
 // reviewed joins here so opening one menu never loads the UK map shards.
-const directories = directoryMenuIndex([unipints, whoozgot], [spooners, guinnessIndex]);
+const directories = directoryMenuIndex([unipints, whoozgot], [spooners, guinnessIndex], pintPages);
 const watchPacks = [menuWines, revisits, london, east, northMidlands, scotland, southEast, southWest, wales];
 const watchRefs = new Map(Object.entries(owners["pubwatch-uk"]));
 const exchangePages = new Map(Object.entries(owners["pubexchange-uk"]));
@@ -168,6 +169,7 @@ export async function curatedVenuePriceUpdatesFor(venue: VenueMenuVenue) {
     const key = drinkSelectionKey(venue.id, update.drinkName, update.category, update.servingSize);
     const prior = occupied.get(key);
     // A page read does not establish a newer observation than an existing quote.
+    if (prior !== undefined && update.source.label === "Pint Prices") continue;
     if (prior !== undefined && update.source.label === GUINNDEX_PUBLISHER && reviewedGuinness.get(venue.id)?.dateBasis === "read") continue;
     if (prior !== undefined && observationOrderOf(update.observedAt) <= prior) continue;
     occupied.set(key, Infinity);
