@@ -149,19 +149,8 @@ const lookupPubPage = cache(async (id: string): Promise<VenueDetailLookupResult 
   return { status: "base", pub };
 });
 
-type PubDrinkPrices = Awaited<ReturnType<typeof ukPriceBundleRowsFor>>;
-
-function hasDrinkPrices(prices: PubDrinkPrices) {
-  return prices.status === "ready" && authoritativeBundleRows(prices.rows).length > 0;
-}
-
-function pubPriceLink(prices: PubDrinkPrices, hasPints = false) {
-  if (hasDrinkPrices(prices)) return <a href="#pub-drinks-title">Drink prices</a>;
-  return hasPints ? <a href="#pub-pints-title">Pint prices</a> : null;
-}
-
 function DrinkPricesSection({ prices, hasPriceRecord = false }: {
-  prices: PubDrinkPrices;
+  prices: Awaited<ReturnType<typeof ukPriceBundleRowsFor>>;
   /** The page's Price record says whether the pub has a price, so this section never repeats that it has none. */
   hasPriceRecord?: boolean;
 }) {
@@ -246,9 +235,16 @@ function formatRecordedPriceDay(day: string | null, full = false): string | null
   });
 }
 
+function pubPriceLink(prices: Awaited<ReturnType<typeof ukPriceBundleRowsFor>>, hasPints = false) {
+  if (prices.status === "ready" && authoritativeBundleRows(prices.rows).length > 0) {
+    return <a href="#pub-drinks-title">Drink prices</a>;
+  }
+  return hasPints ? <a href="#pub-pints-title">Pint prices</a> : null;
+}
+
 function BasePubPage({ pub, prices }: {
   pub: UkBasePub;
-  prices: PubDrinkPrices;
+  prices: Awaited<ReturnType<typeof ukPriceBundleRowsFor>>;
 }) {
   const zero = prices.status === "ready" ? listedZeroDrink(prices.rows) : null;
   const priceLink = pubPriceLink(prices);
@@ -301,7 +297,7 @@ async function pubSearchDetails(venue: Venue, area: string) {
   ).slice(0, 2);
   if (shownPints.length || pint) {
     details.push(names.length ? `pint prices for ${names.join(" and ")}` : "pint prices");
-  } else if (hasDrinkPrices(prices)) {
+  } else if (prices.status !== "unavailable" && authoritativeBundleRows(prices.rows).length) {
     details.push("drink prices");
   }
   if (venue.openingHours && WEEK_ORDER.some((day) => venue.openingHours?.[day]?.length)) details.push("opening hours");
