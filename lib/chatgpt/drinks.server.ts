@@ -9,6 +9,7 @@ import { londonDayKey } from "@/lib/londonHour";
 import { priceConfidence } from "@/lib/priceConfidence";
 import { normalizeDrinkHaystack as normal } from "@/lib/drinkBrands";
 import { drinkCategoryFromText, drinkKeywordSpans } from "@/lib/drinkCategoryFromText";
+import { measureFromServingSize } from "@/lib/drinkMeasure";
 import type { DrinkPriceUpdate } from "@/lib/drinkPriceUpdates";
 import { DRINK_SUBTYPES, haystackMatchesSubtype } from "@/lib/drinkSubtypes";
 import { DRINK_CATEGORIES, isDemoDrinkProvenance } from "@/lib/drinks";
@@ -109,6 +110,8 @@ function groupedRequest(query: string) {
   }
 }
 
+const wineByTheGlass = /^glass(?:es)? of wine$/;
+
 function drinkRequest({ drink, serving }: OfferQuery) {
   const query = key((drink ?? "").trim().replace(/^an?\s+/i, "")).replace(/^(?:the )?cheap(?:est)? /, "");
   if (drink && !query) throw new NightArchitectError("Give a drink name or category.");
@@ -118,6 +121,10 @@ function drinkRequest({ drink, serving }: OfferQuery) {
   const group = groupedRequest(query);
   if (group) return { kind: "groups", match: (p: Price) =>
     !!p.observedAt && (serving !== "pint" || isPintServingField(p.measure)) && group(p) };
+  if (wineByTheGlass.test(query)) {
+    return { kind: "menu", match: (p: Price) => serving !== "pint" && p.category === "wine"
+      && measureFromServingSize(p.measure)?.endsWith("ml") === true };
+  }
   const cup = /^cups? of (.+)$/.exec(query)?.[1];
   if (cup || /^(?:pot of tea|tea pot)$/.test(query)) {
     const measure = cup ? "cup" : "pot";
@@ -224,12 +231,15 @@ export async function pricedOffers(candidates: Awaited<ReturnType<typeof nearbyF
 
 export function searchOffers(query: string, limit: number) {
   const request = query.trim().replace(/\s+/g, " ").replace(/[?!.]+$/, "")
-    .replace(/^(?:where can (?:i|we) (?:get|find)|(?:show|find)(?: me)?|(?:what|where|which)(?: is| are|['’]s)) /i, "");
-  const ceiling = / (?:for )?(?:under|below) £\s*(\d{1,5}(?:\.\d{1,2})?)(?= |$)/i;
+    .replace(/^(?:where can (?:i|we) (?:get|find)|(?:show|find)(?: me)?) /i, "")
+    .replace(/^(?:(?:what|where|which)(?: is| are|['’]s)|how much (?:is|are)) /i, "");
+  const ceiling = / (?:(?:for|costs?|are|is) )?(?:under|below) £\s*(\d{1,5}(?:\.\d{1,2})?)(?= |$)/i;
   const amount = ceiling.exec(request)?.[1];
+  const comparison = amount ? request.replace(ceiling, "").replace(/^which /i, "") : request;
   // A cheap pub request uses the same menu comparison as cheap drinks, across drink groups.
-  const subject = request.replace(ceiling, "")
+  const subject = comparison
     .replace(/ (?:at|in) (?:a )?pubs? (?=(?:in|near|around|by) )/i, " ")
+    .replace(/^(?:pubs?|drinks?) prices? (?:(?:in|near|around|by) )?/i, "drinks in ")
     .replace(/^((?:the )?cheap(?:est|er)? )pubs? (?!with )(?:(?:in|near|around|by) )?/i, "$1drinks in ");
   const parts = /^(?:(?:the|an?) )?(cheap(?:est|er)? )?(.+?) (?:in|near|around|by) (.+)$/i.exec(subject);
   if (!parts) return null;
@@ -238,11 +248,11 @@ export function searchOffers(query: string, limit: number) {
   const noAlcohol = / without alcohol$/i;
   const nonAlcoholic = (noAlcohol.test(itemName) || noAlcohol.test(location))
     && /^(?:drinks?|beverages?)$/i.test(itemName.replace(noAlcohol, ""));
-  const drink = nonAlcoholic ? "non-alcoholic drinks" : itemName;
+  const drink = nonAlcoholic ? "non-alcoholic drinks" : itemName.replace(/ prices?$/i, "");
   const place = nonAlcoholic ? location.replace(noAlcohol, "") : location;
   if (!cheap && !amount) {
     const item = key(drink).replace(/^(?:cups?|pot|pints?) of /, "");
-    const known = groupedRequest(item) || /^(?:teas?|hot chocolate|water)$/.test(item)
+    const known = groupedRequest(item) || wineByTheGlass.test(item) || /^(?:teas?|hot chocolate|water)$/.test(item)
       || drinkKeywordSpans(item).some(span => span.start === 0 && span.end === item.length);
     if (!known) return null;
   }

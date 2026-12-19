@@ -113,6 +113,8 @@ it.each([
   ["Where are the cheapest pubs in London?", "drinks", "London"],
   ["What is the cheapest drink at a pub in London?", "drinks", "London"],
   ["cheap pubs Camden", "drinks", "Camden"],
+  ["pub prices in Glasgow", "drinks", "Glasgow"],
+  ["coffee prices in Haringey", "coffee", "Haringey"],
   ["cheap drinks in London without alcohol", "non-alcoholic drinks", "London"],
   ["drinks without alcohol near King's Cross station", "non-alcoholic drinks", "King's Cross station"],
 ])("compares the requested drink groups for %s", async (query, drink, place) => {
@@ -128,6 +130,17 @@ it.each([
   }
   const { results } = await call("search", { query });
   expect(results[0].id).toBe(pubs[0].id);
+});
+
+it("keeps bottles and unrecorded servings out of a glass of wine search", async () => {
+  const query = "How much is a glass of wine in London pubs?";
+  const { venues } = await call("pubmaxx_search_venues", { query });
+  expect(venues.length).toBeGreaterThan(0);
+  for (const { prices } of venues) {
+    expect(prices).toMatchObject([{
+      category: "wine", measure: expect.stringMatching(/^(?:125|175|250)\s?ml$/i), status: "recorded",
+    }]);
+  }
 });
 
 it("keeps the drink and the price order when search opens a pub page or a venue card", async () => {
@@ -148,4 +161,11 @@ it("keeps the drink and the price order when search opens a pub page or a venue 
   const bare = "tea in London";
   expect((await call("search", { query: bare })).results[0].id).toBe(pubs[0].id);
   expect((await call("pubmaxx_search_venues", { query: bare, limit: 1 })).venues[0].id).toBe(pubs[0].id);
+  const soft = "Which soft drinks cost under £3 in London?";
+  const { venues: choices } = await call("pubmaxx_search_venues", { query: soft });
+  expect(choices.length).toBeGreaterThan(0);
+  for (const { prices } of choices) {
+    expect(prices[0]).toMatchObject({ category: "soft-drink", status: "recorded" });
+    expect(prices[0].priceGbp).toBeLessThan(3);
+  }
 });
