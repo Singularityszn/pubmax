@@ -4,7 +4,7 @@ import { isBranchBeerMenu } from "@/lib/branchPriceSource";
 import { londonDayKey } from "@/lib/londonHour";
 import type { PubPintRow } from "@/lib/pubPintRows";
 import { isBeerPintBundleRow } from "@/lib/beerPintServing";
-import { menuServingLabel } from "@/lib/menuServingLabel";
+import { columnPriceLabel, menuServingLabel } from "@/lib/menuServingLabel";
 import { categoryLabel, DRINK_CATEGORIES, isDrinkCategory, type DrinkCategory } from "@/lib/drinks";
 import { isListedMenuRow, type UkPriceBundleRow } from "@/lib/ukPriceBundle";
 import type { ukPriceBundleRowsFor } from "@/lib/ukPriceBundle.server";
@@ -24,7 +24,9 @@ function menuRows(prices: readonly UkPriceBundleRow[]): Rows {
   return prices.filter(isListedMenuRow).flatMap((row) => {
     const category = isDrinkCategory(row.category) ? row.category : "other";
     const name = row.drinkLabel ?? (isDrinkCategory(row.category) ? categoryLabel(row.category) : row.category);
-    const size = menuServingLabel(row.category, row.servingSize ?? null, row.drinkLabel, row.publisher);
+    const size = row.priceColumn === undefined
+      ? menuServingLabel(row.category, row.servingSize ?? null, row.drinkLabel, row.publisher)
+      : columnPriceLabel(row.priceColumn);
     const serving = size && size.toLowerCase() !== "unknown" && size.toLowerCase() !== name.trim().toLowerCase() ? size : null;
     const price = formatPrice(row.priceGbp);
     const key = JSON.stringify([name, serving?.toLowerCase(), price]);

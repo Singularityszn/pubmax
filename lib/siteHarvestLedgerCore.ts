@@ -24,6 +24,7 @@ export type SiteHarvestLedgerRow = {
   drinkName?: string;
   servingSize?: string;
   priceColumn?: number;
+  menuOnly?: true;
   robotsDisallowed?: boolean;
 };
 
@@ -174,6 +175,7 @@ function ledgerRowAsBundleRow(
       : {}),
     ...(row.servingSize !== undefined ? { servingSize: row.servingSize } : {}),
     ...(row.priceColumn !== undefined ? { priceColumn: row.priceColumn } : {}),
+    ...(row.menuOnly !== undefined ? { menuOnly: row.menuOnly } : {}),
   };
 }
 

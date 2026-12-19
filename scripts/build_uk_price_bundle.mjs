@@ -441,6 +441,7 @@ export function addSiteHarvestRows(
       sampleSize: null,
       ...(row.servingSize !== undefined ? { servingSize: row.servingSize } : {}),
       ...(row.priceColumn !== undefined ? { priceColumn: row.priceColumn } : {}),
+      ...(row.menuOnly !== undefined ? { menuOnly: row.menuOnly } : {}),
       ...drinkFields,
       ...londonBasePlace(venueId, row, drinkFields, findBorough),
     });

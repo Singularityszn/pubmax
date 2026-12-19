@@ -1,0 +1,81 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { expect, it } from "vitest";
+
+import { DrinkPricesSection } from "@/app/pubs/[id]/DrinkPricesSection";
+import DrinkMenu from "@/components/drinks/DrinkMenu";
+import { isBeerPintBundleRow, isRecordedPintPrice, listedBeerPintRow } from "@/lib/beerPintServing";
+import { applyDrinkPriceUpdatesToMenu } from "@/lib/drinkPriceUpdates";
+import { selectListedPourObservations } from "@/lib/landingNonBeerEligibility";
+import { runtimeBundlePricesForCategory } from "@/lib/runtimeBundlePrices";
+import { parseUkPriceBundleRows, type UkPriceBundleRow } from "@/lib/ukPriceBundle";
+import { namedBundleMenuUpdates, venueDisplayMenuUpdates } from "@/lib/venuePriceUpdates";
+
+import { addSiteHarvestRows } from "../scripts/build_uk_price_bundle.mjs";
+import { ownReadingDays } from "../scripts/lib/ownReadings.mjs";
+
+const venueId = "venue-uk-n11658441";
+const first: UkPriceBundleRow = {
+  venueId, name: "The Bull", sourceUrl: "https://thebullcharlbury.com/", publisher: "thebullcharlbury.com",
+  standing: "listed", lane: "site-harvest", observedAt: "2026-12-19T07:00:00Z", basis: null, sampleSize: null,
+  category: "wine", drinkLabel: "Azumbre Verdejo", servingSize: "unknown", priceGbp: 8, priceColumn: 1, menuOnly: true,
+};
+
+it("keeps separate prices with no stated size at the pub without creating a comparison", () => {
+  const rows = parseUkPriceBundleRows([first, { ...first, priceGbp: 36, priceColumn: 2 }]);
+  expect(rows).toHaveLength(2);
+  expect(namedBundleMenuUpdates(rows)).toEqual([]);
+  expect(runtimeBundlePricesForCategory(rows, "wine").listed).toBeNull();
+  const updates = venueDisplayMenuUpdates(rows);
+  expect(updates.map((update) => update.priceGbp)).toEqual([8, 36]);
+  const drinks = applyDrinkPriceUpdatesToMenu(venueId, [], updates);
+  expect(new Set(drinks.map((drink) => drink.id)).size).toBe(2);
+  expect(drinks.every((drink) => drink.provenance.menuOnly && drink.provenance.sourceUrl === first.sourceUrl)).toBe(true);
+  const map = renderToStaticMarkup(createElement(DrinkMenu, { venueId, venueKind: "pub", venueName: "The Bull", drinks }));
+  const page = renderToStaticMarkup(createElement(DrinkPricesSection, { prices: { status: "ready", rows } }));
+  for (const html of [page, map]) {
+    expect(html).toContain("£8.00");
+    expect(html).toContain("£36.00");
+    expect(html).toContain("Price 1 · size not stated");
+    expect(html).toContain("Price 2 · size not stated");
+    expect(html).not.toMatch(/>pint<|>glass<|>bottle<|>compare</i);
+  }
+});
+
+it("does not infer a pint from a menu column, even when the beer name is recognised", () => {
+  const beer = { ...first, drinkLabel: "Modelo", category: "beer", priceGbp: 3.25 };
+  expect(isRecordedPintPrice(beer)).toBe(false);
+  expect(listedBeerPintRow(beer)).toBe(false);
+  expect(isBeerPintBundleRow(beer)).toBe(false);
+  // The first column format predates the menu-only flag.
+  expect(runtimeBundlePricesForCategory([{ ...beer, menuOnly: undefined }], "beer").listed).toBeNull();
+  expect(runtimeBundlePricesForCategory([beer], "beer").listed).toBeNull();
+  expect(isRecordedPintPrice({ ...beer, servingSize: "Pint", priceColumn: undefined, menuOnly: undefined })).toBe(true);
+});
+
+it("omits restricted prices from the drinks budget filter", () => {
+  const rows = [{ ...first, drinkLabel: "Negroni", category: "cocktail", priceGbp: 7.5 }];
+  const pick = (menu: typeof rows) => selectListedPourObservations(menu, new Map([[venueId, { borough: "Camden" }]]), () => true);
+  expect(pick(rows).cocktail[venueId]).toBeUndefined();
+  expect(pick(rows.map((row) => ({ ...row, menuOnly: undefined }))).cocktail[venueId]?.pricePence).toBe(750);
+});
+
+it("requires a labelled and dated source, an unknown serving and a positive column number", () => {
+  const invalid = [
+    { servingSize: "175ml" }, { priceColumn: undefined }, { priceColumn: 1.1 }, { priceColumn: 0 },
+    { lane: "drink-price-update" }, { observedAt: "invalid" }, { sourceUrl: null }, { publisher: null }, { drinkLabel: "" },
+  ].map((mutation) => ({ ...first, ...mutation }));
+  expect(parseUkPriceBundleRows(invalid)).toEqual([]);
+  expect(venueDisplayMenuUpdates([{ ...first, menuOnly: undefined }])).toEqual([]);
+});
+
+
+it("does not displace other published wine prices just because an unmeasured item was read today", () => {
+  const rows: UkPriceBundleRow[] = [];
+  addSiteHarvestRows([{ ...first, host: first.publisher }], {
+    owners: new Map(), servedRefs: new Set(), report: {}, push: (row: UkPriceBundleRow) => rows.push(row),
+  });
+  expect(rows[0]).toMatchObject({ menuOnly: true, priceColumn: 1, servingSize: "unknown" });
+  expect(ownReadingDays(rows, new Map()).size).toBe(0);
+  expect(ownReadingDays([{ ...first, menuOnly: undefined }], new Map()).size).toBe(1);
+});

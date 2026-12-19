@@ -535,8 +535,13 @@ function hasValidEstimateArgument(row: Record<string, unknown>): boolean {
 
 function hasValidMenuRestriction(row: Record<string, unknown>): boolean {
   if (row.menuOnly === undefined) return true;
-  if (row.menuOnly !== true || row.lane !== "listing-site" || row.standing !== "listed" ||
+  if (row.menuOnly !== true || row.standing !== "listed" ||
       !isNonEmptyString(row.drinkLabel) || !isNonEmptyString(row.observedAt) || !Number.isFinite(Date.parse(row.observedAt))) return false;
+  // A reviewed menu can print several prices without naming their sizes.
+  // Preserve their positions, but never use them as measured pours.
+  if (row.lane === "site-harvest") return isNonEmptyString(row.publisher) &&
+    row.priceColumn !== undefined && hasValidPriceColumn(row);
+  if (row.lane !== "listing-site") return false;
   if (row.publisher === "Spooners") {
     return row.category === "beer" && isNonEmptyString(row.servingSize) &&
       typeof row.sourceUrl === "string" && isBranchBeerMenu(row.sourceUrl);

@@ -1,3 +1,4 @@
+import { columnPriceLabel } from "@/lib/menuServingLabel";
 import { sharesRatingAcrossServings } from "@/lib/drinkMenuIdentity";
 import { alcoholTypeForDrink, isDrinkCategory } from "@/lib/drinks";
 import { isNonAlcoholicDrink } from "@/lib/nonAlcoholicDrinks";
@@ -52,8 +53,9 @@ export function namedBundleMenuUpdates(rows: readonly UkPriceBundleRow[], now = 
 export function venueDisplayMenuUpdates(rows: readonly UkPriceBundleRow[], now = Date.now()): DrinkPriceUpdate[] {
   return rows.flatMap((row) => {
     if (!isDrinkCategory(row.category) || !row.drinkLabel || !row.sourceUrl || !row.publisher || !isListedMenuRow(row)) return [];
-    // A column row never states its serving, so the menu cannot tell its prices apart.
-    if (row.priceColumn !== undefined) return [];
+    // Only explicitly reviewed menu columns have a display identity. Keep
+    // unreviewed columns out of the shared price and rating adapters.
+    if (row.priceColumn !== undefined && (!row.menuOnly || row.lane !== "site-harvest")) return [];
     // The legacy reader can mistake a coffee liqueur or its neighbour for coffee.
     // Only plain named coffee servings cross this display adapter.
     if (row.category === "coffee" && !plainCoffeeLabel(row.drinkLabel)) return [];
@@ -66,19 +68,9 @@ export function venueDisplayMenuUpdates(rows: readonly UkPriceBundleRow[], now =
     const wineName = row.lane === "site-harvest" && row.category === "wine" && /^d['’]\p{Lu}\p{Ll}/u.test(label) && !hasFoodWords(label);
     if ((!quotedInitial && /^[^\p{L}\p{N}]/u.test(label)) || (!listedWine && !wineName && /^\p{Ll}/u.test(label)) ||
         isNonDrinkMenuItem(label)) return [];
-    if (row.category === "alcohol-free") {
-      // A large pack in a label does not establish the serving sold at this price.
-      if (!row.servingSize && /\b(?:[7-9]\d\s*cl|[7-9]\d{2}\s*ml)\b/i.test(label)) return [];
-      if (/^(?:non[- ]alcoholic|alcohol[- ]free)(?:\s+(?:bottles?|beers?|wines?|drinks?))*$/i.test(label) || /\b(?:price range|beer and cider|sparkling wines|mocktails)\b/i.test(label)) return [];
-      // The Ship and Element list these single-word names under their no/low sections.
-      const namedNoLow = /^(?:no-jito|marg-no-rita|nozeco)$/i.test(label);
-      if (!namedNoLow && !isNonAlcoholicDrink(label) &&
-          (!/\s/.test(label) || /\b(?:sherry|liqueur|tequila|vodka|gin|rum|whisk[ey]+)\b/i.test(label))) return [];
-      for (const match of label.matchAll(/(?:^|[^\d.])(\d+(?:[.,]\d+)?)\s*%/g)) {
-        if (alcoholTypeForDrink({ name: label, abv: Number(match[1]!.replace(",", ".")) }) !== "low-no") return [];
-      }
-    }
-    const update: DrinkPriceUpdate = { venueKey: row.venueId, drinkName: row.drinkLabel, category: row.category, priceGbp: row.priceGbp, source: { label: row.publisher, url: row.sourceUrl, licence: "Published menu price facts" }, observedAt: row.observedAt ?? "", lane: "publisher", ...(row.servingSize ? { servingSize: row.servingSize } : {}) };
+    if (row.category === "alcohol-free" && !isEligibleNoLowLabel(label, row.servingSize)) return [];
+    const servingSize = row.priceColumn === undefined ? row.servingSize : columnPriceLabel(row.priceColumn);
+    const update: DrinkPriceUpdate = { venueKey: row.venueId, drinkName: row.drinkLabel, category: row.category, priceGbp: row.priceGbp, source: { label: row.publisher, url: row.sourceUrl, licence: "Published menu price facts" }, observedAt: row.observedAt ?? "", lane: "publisher", ...(servingSize ? { servingSize } : {}) };
     if (row.menuOnly) update.menuOnly = true;
     // A glass and a bottle of one drink need their own rating ref. Coffee and
     // alcohol-free rows keep the legacy refs their ratings already use.
@@ -87,6 +79,20 @@ export function venueDisplayMenuUpdates(rows: readonly UkPriceBundleRow[], now =
       : update;
     return isValidDrinkPriceUpdate(menuUpdate, now, true) ? [menuUpdate] : [];
   });
+}
+
+function isEligibleNoLowLabel(label: string, servingSize: string | undefined): boolean {
+  // A large pack in a label does not establish the serving sold at this price.
+  if (!servingSize && /\b(?:[7-9]\d\s*cl|[7-9]\d{2}\s*ml)\b/i.test(label)) return false;
+  if (/^(?:non[- ]alcoholic|alcohol[- ]free)(?:\s+(?:bottles?|beers?|wines?|drinks?))*$/i.test(label) || /\b(?:price range|beer and cider|sparkling wines|mocktails)\b/i.test(label)) return false;
+  // The Ship and Element list these single-word names under their no/low sections.
+  const namedNoLow = /^(?:no-jito|marg-no-rita|nozeco)$/i.test(label);
+  if (!namedNoLow && !isNonAlcoholicDrink(label) &&
+      (!/\s/.test(label) || /\b(?:sherry|liqueur|tequila|vodka|gin|rum|whisk[ey]+)\b/i.test(label))) return false;
+  for (const match of label.matchAll(/(?:^|[^\d.])(\d+(?:[.,]\d+)?)\s*%/g)) {
+    if (alcoholTypeForDrink({ name: label, abv: Number(match[1]!.replace(",", ".")) }) !== "low-no") return false;
+  }
+  return true;
 }
 
 function plainCoffeeLabel(label: string): boolean {

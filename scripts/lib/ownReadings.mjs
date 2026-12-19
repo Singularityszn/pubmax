@@ -25,7 +25,7 @@ export function ownReadingDays(heldRows, curatedDays) {
     if (day && !(days.get(key) >= day)) days.set(key, day);
   }
   for (const row of heldRows) {
-    if (row.standing !== "listed" || (row.lane !== "site-harvest" && row.lane !== "drink-price-update")) continue;
+    if (row.menuOnly || row.standing !== "listed" || (row.lane !== "site-harvest" && row.lane !== "drink-price-update")) continue;
     if (row.category === "beer" && !pricesAPin(row)) continue;
     const day = typeof row.observedAt === "string" ? row.observedAt.slice(0, 10) : "";
     record(ownReadingKey(row.venueId, row.category), day);
