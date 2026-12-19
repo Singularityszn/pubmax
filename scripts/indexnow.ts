@@ -7,6 +7,7 @@ const endpoint = "https://api.indexnow.org/indexnow";
 const key = "1cda7c088acd4a15a1da076ea463e46c";
 
 function page(raw: string) {
+  if (raw === origin) return origin + "/";
   const url = new URL(raw);
   if (url.origin !== origin || url.username || url.password || url.hash ||
     (url.search && url.href !== origin + "/social?tab=discover") ||
