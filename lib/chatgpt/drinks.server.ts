@@ -112,7 +112,7 @@ function groupedRequest(query: string) {
 
 const wineByTheGlass = /^glass(?:es)? of wine$/;
 
-function drinkRequest({ drink, serving }: OfferQuery) {
+export function drinkRequest({ drink, serving }: Pick<OfferQuery, "drink" | "serving">) {
   const query = key((drink ?? "").trim().replace(/^an?\s+/i, "")).replace(/^(?:the )?cheap(?:est)? /, "");
   if (drink && !query) throw new NightArchitectError("Give a drink name or category.");
   if (!drink || /^pints?$/.test(query) || (/^beers?$/.test(query) && serving !== "any")) {
@@ -267,7 +267,7 @@ export function searchOffers(query: string, limit: number) {
   const parts = priceSearchParts(subject, Boolean(amount));
   if (!parts) return null;
   const { cheap, itemName, location } = parts;
-  if (!itemName || !location || /\b(?:pubs?|bars?|crawl|walk)\b/i.test(itemName)) return null;
+  if (!itemName || !location || /\b(?:pubs?|bars?|crawl|walk|at)\b/i.test(itemName)) return null;
   const noAlcohol = / without alcohol$/i;
   const nonAlcoholic = (noAlcohol.test(itemName) || noAlcohol.test(location))
     && /^(?:drinks?|beverages?)$/i.test(itemName.replace(noAlcohol, ""));
@@ -278,7 +278,7 @@ export function searchOffers(query: string, limit: number) {
   return offers({ place, drink, maxPriceGbp, limit });
 }
 
-export function byName(name: string, pubs: Venue[]) {
+export function byName<T extends Pick<Venue, "name">>(name: string, pubs: T[]) {
   const clean = (s: string) => key(s).replace(/^the /, "");
   return pubs.filter(p => clean(p.name) === clean(name));
 }

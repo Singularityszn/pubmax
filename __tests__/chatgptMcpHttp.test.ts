@@ -81,6 +81,33 @@ it.each(["https://claude.ai", "https://chatgpt.com"])("allows anonymous MCP read
   }
 });
 
+it("finds the same named pub by area and keeps a named drink tied to the cited menu", async () => {
+  async function read(name: string, args: Record<string, string>) {
+    const response = await POST(request({ jsonrpc: "2.0", id: 7, method: "tools/call", params: { name, arguments: args } }));
+    const { result } = await response.json();
+    expect(result.isError, result.content[0].text).not.toBe(true);
+    return result.structuredContent;
+  }
+  const camden = await read("search", { query: "The Ice Wharf in Camden" });
+  expect(camden.results).toMatchObject([{ id: "venue-17u2i1w" }]);
+  const cards = await read("pubmaxx_search_venues", { query: "The Ice Wharf, Camden" });
+  expect(cards.venues).toMatchObject([{ id: camden.results[0].id }]);
+  const wrongTown = await read("search", { query: "The Salisbury in Salisbury" });
+  expect(wrongTown.results).not.toContainEqual(expect.objectContaining({ id: "venue-19svw63" }));
+
+  const query = "What is the price of English breakfast tea at The Salisbury in Haringey, London?";
+  const { results } = await read("search", { query });
+  expect(results).toMatchObject([{ id: "venue-19svw63", url: "https://pubmaxxing.com/pubs/venue-19svw63" }]);
+  const { venues } = await read("pubmaxx_search_venues", { query });
+  expect(venues).toMatchObject([{ id: results[0].id, prices: [{
+    drink: expect.stringMatching(/^english breakfast tea$/i), measure: "Cup", status: "recorded",
+  }] }]);
+  const menu = await read("fetch", { id: results[0].id });
+  expect(menu.url).toBe(results[0].url);
+  const { drink, measure, priceGbp, observedAt } = venues[0].prices[0];
+  expect(JSON.parse(menu.text).prices).toContainEqual(expect.objectContaining({ drink, measure, priceGbp, observedAt }));
+});
+
 it.each([
   ["search", "cheapest pint in Camden"], ["search", "Where can I get a pint for under £5 in London?"],
   ["pubmaxx_search_venues", "cheap pubs in Shoreditch"], ["find_cheap_pints", "cheap pints near King's Cross"],

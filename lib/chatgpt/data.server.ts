@@ -3,7 +3,7 @@ import { beerPintServing } from "@/lib/beerPintServing";
 import { searchComparisonPubs } from "@/lib/comparisonPubs.server";
 import { menuBorough } from "./londonMenuPubs.server";
 import { nearby, resolvePubs } from "./places.server";
-import { identity, listedMenu, searchOffers } from "./drinks.server";
+import { byName, drinkRequest, identity, listedMenu, searchOffers } from "./drinks.server";
 import { isNationalBaseVenueId } from "@/lib/cityVenueIds";
 import { lookupVenueDetail } from "@/lib/venueDetailIndex";
 import { isDemoDrinkProvenance } from "@/lib/drinks";
@@ -25,7 +25,34 @@ function httpsUrl(value: unknown): string | null {
   } catch { return null; }
 }
 
-export async function publicPubDetails(id: string, includeHistory: boolean, view: "pints" | "menu" = "pints"): Promise<PublicPub | null> {
+type PubView = "pints" | "menu" | { drink: string };
+
+export async function searchMcpPubs(query: string, limit: number) {
+  const found = await searchComparisonPubs(query, limit);
+  const text = query.replace(/\s+/g, " ").replace(/[?!.]+$/, "").replace(/, ?(?:UK|United Kingdom)$/i, "");
+  const branch = /^(.+)(?: in |, ?)([^,]+, ?(?:Greater )?London)$/i.exec(text)
+    ?? /^(.+)(?: in |, ?)(.+)$/i.exec(text);
+  if (!branch || byName(text, found).length) return { found };
+  const item = /^(.+) at (.+)$/i.exec(branch[1]!);
+  const name = item?.[2] ?? branch[1]!;
+  // A pub's name can contain the whole location, as in "The Salisbury in Salisbury".
+  let candidates;
+  try {
+    candidates = await nearby({ place: branch[2] }, false);
+  } catch (error) {
+    if (!(error instanceof NightArchitectError)) throw error;
+    return { found };
+  }
+  const matches = byName(name, candidates.map(candidate => candidate.pub));
+  if (!matches.length && !byName(name, found).length) return { found };
+  const drink = item?.[1]?.replace(/^(?:what|how much) does (.+) cost$/i, "$1")
+    .replace(/^(?:how much (?:is|are) |what(?: is|'s|’s) (?:the )?price of )/i, "")
+    .replace(/^(?:a|an|the) /i, "").replace(/^(?:menu|prices?)$/i, "");
+  const view: PubView = drink ? { drink } : item ? "menu" : "pints";
+  return { found: matches.slice(0, limit), view, qualified: true };
+}
+
+export async function publicPubDetails(id: string, includeHistory: boolean, request: PubView = "pints"): Promise<PublicPub | null> {
   const [matched] = await resolvePubs([id]);
   if (!matched || id !== matched.id) return null;
   const detail = isNationalBaseVenueId(id) ? null : await lookupVenueDetail(id);
@@ -72,15 +99,18 @@ export async function publicPubDetails(id: string, includeHistory: boolean, view
       }).slice(0, 6);
     } catch { /* An unavailable story must retain the pub and its price evidence. */ }
   }
+  const filtered = typeof request === "object";
+  const view = filtered ? "menu" : request;
   const menu = view === "menu" && updates && bundle.status !== "unavailable"
     ? listedMenu(matched, updates.drink, bundle.rows) : [];
+  const menuPrices = filtered ? menu.filter(drinkRequest(request).match) : menu;
   return {
     id: pub.id, name: pub.name.slice(0, 160),
     area: view === "menu" && isNationalBaseVenueId(id)
       ? menuBorough(pub.latitude, pub.longitude) ?? pub.primaryBorough : pub.primaryBorough,
     latitude: pub.latitude, longitude: pub.longitude,
     href: `https://pubmaxxing.com/pubs/${encodeURIComponent(pub.id)}`,
-    prices: menu.length ? menu.map(price => ({ ...price, status: "recorded", publisher: null })) : prices.slice(0, 3),
+    prices: filtered || menuPrices.length ? menuPrices.map(price => ({ ...price, status: "recorded", publisher: null })) : prices.slice(0, 3),
     history,
     priceReads: { bundle: bundle.status, updates: updates === null ? "unavailable" : "ready" },
   };
@@ -119,8 +149,14 @@ export async function searchPublicPubs(query: string, limit: number): Promise<Pu
     }
   };
   let ids = await placed(false);
-  if (!ids.length) ids = (await searchComparisonPubs(query,limit * 2)).map(p => p.id);
+  let view: PubView = "pints";
+  if (!ids.length) {
+    const search = await searchMcpPubs(query, limit * 2);
+    if (search.qualified && !search.found.length) return [];
+    ids = search.found.map(p => p.id);
+    view = search.view ?? "pints";
+  }
   if (!ids.length) ids = await placed(true);
-  const pubs = await Promise.all(ids.slice(0, limit * 2).map(id => publicPubDetails(id, false)));
+  const pubs = await Promise.all(ids.slice(0, limit * 2).map(id => publicPubDetails(id, false, view)));
   return pubs.filter((pub): pub is PublicPub => pub !== null).slice(0,limit);
 }

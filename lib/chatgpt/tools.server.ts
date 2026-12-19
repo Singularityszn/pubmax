@@ -18,9 +18,8 @@ import { stations } from "@/lib/stationPageStations";
 import { stationSlug } from "@/lib/stationSearch";
 import { getVenueDetail } from "@/lib/venueDetailIndex";
 import { buildCrawlRoute, initialFilters, type Venue } from "@/lib/venues";
-import { publicPubDetails, searchDrinkPrices } from "./data.server";
+import { publicPubDetails, searchDrinkPrices, searchMcpPubs } from "./data.server";
 import { locate, londonMenus, nearby, nearbyFrom, resolvePubs, regionalStations } from "./places.server";
-import { searchComparisonPubs } from "@/lib/comparisonPubs.server";
 import { loadCityCrawlGroups } from "@/lib/cityCrawlDirectory.server";
 import { byName, identity, offers, pricedOffers, pricesFor, site } from "./drinks.server";
 import { NightArchitectError } from "./error";
@@ -145,12 +144,13 @@ export function registerPubTools(server: McpServer, annotations: ToolAnnotations
     return { url: site + "/stations", stations: results.filter(s => s.distanceMetres <= 5000).sort((a,b) => a.distanceMetres-b.distanceMetres).slice(0,input.limit) };
   });
   add("search", "Finds UK pub pages by name, area or station and returns IDs, titles and canonical URLs.", {query: text}, async ({query}) => {
-    const found = await searchComparisonPubs(query, 10);
     const priced = await searchDrinkPrices(query, 10);
     const page = (pub: Venue, area?: string) => ({
       id: pub.id, title: [pub.name, pub.address || area].filter(Boolean).join(", "), url: identity(pub).url,
     });
     if (priced) return { results: priced.map(({ pub, area }) => page(pub, area)) };
+    const { found, qualified } = await searchMcpPubs(query, 10);
+    if (qualified && !found.length) return { results: [] };
     const hits = found.length ? await resolvePubs(found.map(p => p.id)) : (await nearby({place: query})).map(p => p.pub);
     return { results: hits.slice(0,10).map(pub => page(pub)) };
   });
