@@ -7,6 +7,7 @@ import { publishedOffers } from "@/lib/publishedOffers";
 import { weeklyDeals, dayDealChosen, offerDate, offerDays, offerDayName, offerEndKey, offerSlotKey, offerSlots, offerTimeLabel, type OfferSlot, type PubOffer } from "@/lib/operatorOffers";
 import { trackOffer } from "@/lib/offerAnalytics";
 import { Button } from "@/components/ui/button";
+import { UntimedBranchDeals } from "./UntimedBranchDeals";
 import "./offers.css";
 
 // Align to the wall clock so a deal ends at the stated minute even if opened mid-minute.
@@ -65,7 +66,7 @@ export function DayDeal({ deal, now, inFinder }: { inFinder?: boolean; deal: Ret
 export function PubHappyHour({ venueId, enabled = true }: { venueId: string; enabled?: boolean }) {
   if (!enabled) return null;
   const pub = publishedOffers.find((offer) => offer.venueId === venueId);
-  return pub ? <PubSchedule key={venueId} pub={pub} /> : null;
+  return pub ? <PubSchedule key={venueId} pub={pub} /> : <UntimedBranchDeals venueId={venueId} />;
 }
 
 function PubSchedule({ pub }: { pub: PubOffer }) {

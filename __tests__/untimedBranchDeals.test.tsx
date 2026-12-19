@@ -1,0 +1,70 @@
+// @vitest-environment jsdom
+import { act } from "react";
+import { createRoot } from "react-dom/client";
+import { expect, it, vi } from "vitest";
+import { PubHappyHour } from "@/components/offers/OfferWindow";
+import { publishedOffers } from "@/lib/publishedOffers";
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+it("shows only branch-specific terms and never promises a time or a calendar event", async () => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date("2026-12-19T16:00:00Z"));
+  const host = document.createElement("div");
+  const root = createRoot(host);
+  async function view(venueId: string, enabled = true) {
+    await act(async () => root.render(<PubHappyHour venueId={venueId} enabled={enabled} />));
+    await act(async () => { vi.advanceTimersByTime(1); });
+  }
+  try {
+    await view("venue-lds-4hm7zo");
+    expect(host.textContent).toContain("Two bottled lagers for £7");
+    expect(host.textContent).toContain("Check days and times with the pub");
+    expect(host.textContent).not.toMatch(/on now|today|all day|pint|add to calendar/i);
+    expect(host.querySelector("button")).toBeNull();
+    expect(host.querySelector("details summary")?.textContent).toContain("5 more");
+    expect(host.querySelector('a[href="https://www.craftunionpubs.com/pubs/thomas-osborne-roundhay/offers/bottled-lager-offer"]')).not.toBeNull();
+    await view("venue-uk-w645071908");
+    expect(host.textContent).toContain("Two bottled lagers for £6.50");
+    expect(host.textContent).not.toContain("Two bottled lagers for £7");
+    expect(host.textContent).toContain("£1.75 extra");
+    expect(host.querySelector('a[href*="thomas-osborne"]')).toBeNull();
+    await view("venue-12rqlci");
+    expect(host.textContent).not.toContain("bottled cider");
+    await view("venue-mcr-1v8tw6a");
+    expect(host.textContent).toContain("Two bottled ciders for £7");
+    expect(host.textContent).not.toContain("more");
+    await view("venue-lds-4hm7zo", false);
+    expect(host.textContent).toBe("");
+    await view("The Crown");
+    expect(host.textContent).toBe("");
+  } finally {
+    await act(async () => root.unmount());
+    vi.useRealTimers();
+  }
+});
+
+it("keeps unconfirmed times out of Tonight and expires a panel at the 30-day review boundary", async () => {
+  const id = "venue-lds-4hm7zo";
+  expect(publishedOffers.some((offer) => offer.venueId === id)).toBe(false);
+  vi.useFakeTimers();
+  const read = Date.parse("2026-12-19T12:39:13.988Z");
+  const host = document.createElement("div");
+  const root = createRoot(host);
+  try {
+    vi.setSystemTime(read - 1000);
+    await act(async () => root.render(<PubHappyHour venueId={id} />));
+    await act(async () => { vi.advanceTimersByTime(1); });
+    expect(host.textContent).toBe("");
+    await act(async () => { vi.advanceTimersByTime(999); });
+    expect(host.textContent).toContain("Two bottled lagers for £7");
+    vi.setSystemTime(read + 30 * 86400000 - 1000);
+    await act(async () => { window.dispatchEvent(new Event("focus")); });
+    expect(host.textContent).toContain("Two bottled lagers for £7");
+    await act(async () => { vi.advanceTimersByTime(1000); });
+    expect(host.textContent).toBe("");
+  } finally {
+    await act(async () => root.unmount());
+    vi.useRealTimers();
+  }
+});
