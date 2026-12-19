@@ -273,7 +273,8 @@ export async function collectRows(report, computedAt) {
 
   // --- lane 3: third parties' price listings, each under its own exception --
   const listingPacks = readListingPacks();
-  listingPacks.push({ listing: PINT_PRICE_ARCHIVE, rows: archiveListings(snapshotPubs) });
+  const drinkVenues = read(OSM_DRINK_VENUES).venues ?? [];
+  listingPacks.push({ listing: PINT_PRICE_ARCHIVE, rows: archiveListings(snapshotPubs, drinkVenues) });
   const { leftDays, readings } = venueDetails();
   const curated = curatedBaseline(undefined, readings, now);
   addListingSiteRows(listingPacks, {
@@ -283,7 +284,7 @@ export async function collectRows(report, computedAt) {
     baselineDays: ownReadingDays(held.values(), curated.days),
     pinnedKeys: pinnedReadingKeys(held.values(), curated.pinned),
     leftDays,
-    pubIdentities: osmPubIdentities(read(OSM_DRINK_VENUES).venues ?? []),
+    pubIdentities: osmPubIdentities(drinkVenues),
     push,
     report,
   });
