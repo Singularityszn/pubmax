@@ -13,7 +13,7 @@ function coffee(drinkLabel: string, servingSize?: string): UkPriceBundleRow {
 }
 
 it.each([
-  "Salted Caramel Iced Latte", "Espresso Single", "Espresso Double", "Three Peaks Blend Cafetière",
+  "White Coffee", "WHITE COFFEE", "Salted Caramel Iced Latte", "Espresso Single", "Espresso Double", "Three Peaks Blend Cafetière",
   "Coffee Latte", "Cup of Coffee", "Capuccino", "Decaffinated Coffee", "Cafetière",
   "Turkish Coffee", "Espresso Macchiato", "Black/Americano Coffee", "Americano w/Milk",
 ])("retains the printed name and price for %s", (name) => {
@@ -29,8 +29,16 @@ it("keeps the Anchor's two Americano measures distinct", () => {
   ]);
 });
 
-it.each(["Espresso Martini", "Turkish Coffee Liqueur", "Irish Coffee", "Baileys Calypso Coffee",
+it.each(["White Coffee Liqueur", "Espresso Martini", "Turkish Coffee Liqueur", "Irish Coffee", "Baileys Calypso Coffee",
   "Large latte with whisky", "Black/Americano Coffee with brandy", "Coffee and cake", "Caramel latte syrup",
 ])("keeps mixed or alcoholic %s out of plain coffee listings", (label) => {
   expect(venueDisplayMenuUpdates([coffee(label)])).toEqual([]);
+});
+
+it("shows the named No-Jito mocktail without treating a Mojito or a rum variant as alcohol-free", () => {
+  const mocktail = { ...coffee("No-Jito"), category: "alcohol-free", priceGbp: 4 };
+  const rows = [mocktail, { ...mocktail, drinkLabel: "Mojito" }, { ...mocktail, drinkLabel: "No-Jito with rum" }];
+  expect(venueDisplayMenuUpdates(rows)).toMatchObject([
+    { drinkName: "No-Jito", priceGbp: 4, category: "alcohol-free" },
+  ]);
 });
