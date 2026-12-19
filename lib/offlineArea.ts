@@ -53,7 +53,7 @@ export async function saveOfflineArea(slug: string) {
   const area = tryGetNightArea(slug);
   const saved = await savedAreaSlugs();
   if (!area || !saved || !navigator.serviceWorker.controller) return "unavailable";
-  if (saved.length >= LIMIT && !saved.includes(slug)) return "full";
+  if (saved.length >= LIMIT && !saved.includes(area.slug)) return "full";
   const path = getCity(area.cityId).slimVenuesPath;
   if (!path.startsWith("/data/")) return "unavailable";
   const revision = MAP_DATA_REVISION;
