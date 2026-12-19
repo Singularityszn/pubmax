@@ -23,6 +23,12 @@ it("shows harvested beer, wine and soft drinks in the venue sheet menu with thei
 it("carries a named coffee observation and its source date to the published menu lane", () => {
   expect(namedBundleMenuUpdates([coffee], Date.parse("2026-10-25T12:00:00Z"))).toEqual([{ venueKey: "pub-1", drinkName: "Single Espresso", category: "coffee", priceGbp: 2.5, source: { label: "example.com", url: "https://example.com/menu", licence: "Published menu price facts" }, observedAt: coffee.observedAt, lane: "publisher" }]);
 });
+it("keeps listed macchiatos and named Americanos separate from coffee liqueurs", () => {
+  const coffees = ["Caramel Macchiato", "Iced Caramel Macchiato", "Decaf White Americano", "Oat Drink Americano",
+    "Large Black Americano", "Large Cafe Latte", "Lavazza Decaf Coffee", "Decaf Cappucino"];
+  const rows = [...coffees, "Caramel Macchiato Liqueur", "Irish Coffee", "Cazcabel Coffee"].map((drinkLabel) => ({ ...coffee, drinkLabel }));
+  expect(namedBundleMenuUpdates(rows).map((row) => row.drinkName)).toEqual(coffees);
+});
 it("keeps liqueurs, neighbouring spirits and unlabelled rows out of the menu adapter, and keeps old rows", () => {
   expect(namedBundleMenuUpdates([{ ...coffee, drinkLabel: "Cazcabel Coffee" }, { ...coffee, drinkLabel: "Patrón Silver" }, { ...coffee, drinkLabel: undefined }, { ...coffee, category: "alcohol-free", drinkLabel: "Espolon Reposado 40%" }], Date.parse("2026-10-25T12:00:00Z"))).toEqual([]);
   expect(namedBundleMenuUpdates([{ ...coffee, observedAt: "2024-01-01" }], Date.parse("2026-10-25T12:00:00Z"))).toHaveLength(1);
