@@ -9,28 +9,30 @@
 [extend]
 useDefault = true
 
-# Late-food evidence card keys identify test records, not credentials.
+# Check exceptions after the built-in filters for the rules that reported them.
+# Rescanning a whole price bundle line for every candidate stalls the scan.
 [[allowlists]]
 description = "Late-food evidence card keys are record identifiers."
-condition = "AND"
-regexTarget = "line"
-regexes = ['''key:\s*"late-food-evidence-[a-z0-9-]+"''']
+targetRules = ["generic-api-key"]
+regexTarget = "match"
+regexes = ['''^key:\s*"late-food-evidence-[a-z0-9-]+"$''']
 
 [[allowlists]]
-description = "Source-freeze manifests under docs/proof list each file with its sha256, and the menu-discovery benchmark manifest names each selection by its sha256. The generic rule reads both as a key. Only a quoted file name or selectionKey followed by a 64-character hex digest matches."
+description = "Source-freeze files, token fingerprints and benchmark selections each have one SHA256 field per line."
+targetRules = ["generic-api-key", "discord-api-token"]
 regexTarget = "line"
 regexes = [
-  '''"[^"\s]+\.[A-Za-z0-9]{1,6}":\s*"[0-9a-f]{64}"''',
-  '''"tokenSHA256":\s*"[0-9a-f]{64}"''',
-  '''"selectionKey":\s*"[0-9a-f]{64}"''',
+  '''^\s*"[^"\s]+\.[A-Za-z0-9]{1,6}":\s*"[0-9a-f]{64}",?\s*$''',
+  '''^\s*"(?:tokenSHA256|selectionKey)":\s*"[0-9a-f]{64}",?\s*$''',
 ]
 
 [[allowlists]]
-description = "Checksums and doc prose that the generic rule reads as a key."
-regexTarget = "line"
+description = "The public OpenAPI checksum and the mention of Plan completion in the metrics guide."
+targetRules = ["generic-api-key"]
+regexTarget = "match"
 regexes = [
-  '''OpenAPI SHA256:''',
-  '''token, Plan/''',
+  '''^OpenAPI SHA256: [0-9a-f]{64}\s*$''',
+  '''^token, Plan/completion\s*$''',
 ]
 
 [[allowlists]]

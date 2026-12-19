@@ -159,8 +159,7 @@ function redrawnBasePub(row, pubs) {
  * that left the base layer, whatever serves the pub it was redrawn as, so a
  * price read before the redraw stays on the pub it was read for.
  */
-export function siteHarvestOwners(harvestRows, pubs, owners) {
-  const served = new Set(pubs.map((pub) => pub.ref));
+export function siteHarvestOwners(harvestRows, pubs, owners, served = new Set(pubs.map((pub) => pub.ref))) {
   const resolved = new Map(owners);
   for (const ledgerRow of harvestRows) {
     const ref =
@@ -170,6 +169,14 @@ export function siteHarvestOwners(harvestRows, pubs, owners) {
     if (successor) resolved.set(ref, owners.get(successor.ref) ?? `venue-uk-${successor.ref}`);
   }
   return resolved;
+}
+
+// The builder and publication replay must match a building to the same pub.
+export function siteHarvestContext(harvestRows, pubs, owners, snapshotPubs) {
+  const pubIdentities = osmPubIdentities(snapshotPubs);
+  const servedRefs = new Set(pubs.map((pub) => pub.ref));
+  addReviewedTwinOwners(owners, servedRefs, snapshotPubs, pubIdentities);
+  return { owners: siteHarvestOwners(harvestRows, pubs, owners, servedRefs), servedRefs, pubIdentities };
 }
 
 /** The site-harvest rows, preferring the live ledger and falling back to the published copy. */
@@ -241,16 +248,14 @@ export async function collectRows(report, computedAt) {
   const pubs = basePubs();
   const owners = curatedOwners(pubs);
   const snapshotPubs = osmSnapshotPubs();
-  const servedRefs = new Set(pubs.map((pub) => pub.ref));
-  addReviewedTwinOwners(owners, servedRefs, snapshotPubs);
+  const context = siteHarvestContext(laneOneRows, pubs, owners, snapshotPubs);
+  const { servedRefs } = context;
   addSiteHarvestRows(laneOneRows, {
-    owners: siteHarvestOwners(laneOneRows, pubs, owners),
-    servedRefs,
+    ...context,
     push,
     report,
     boundaries: existsSync(BOUNDARIES) ? read(BOUNDARIES) : null,
     venueAliases: existsSync(VENUE_ALIASES) ? read(VENUE_ALIASES).aliases ?? {} : {},
-    pubIdentities: osmPubIdentities(snapshotPubs),
   });
   notes.push(
     harvest.from
@@ -360,7 +365,11 @@ export function osmPubIdentities(snapshotPubs) {
  */
 function rowNamesAnotherBranch(row, pubIdentities) {
   const snapshot = pubIdentities.get(row.osmId) ?? {};
-  const identities = [{ ...snapshot, name: row.name ?? null }];
+  // A merged building can use the surviving pub’s exact URL, never a
+  // sibling URL or a branch name inferred from the town.
+  const identity = snapshot.twinWebsite === row.sourceUrl && row.venueId === ukBaseVenueId(row.osmId)
+    ? { ...snapshot, website: snapshot.twinWebsite } : snapshot;
+  const identities = [{ ...identity, name: row.name ?? null }];
   if (typeof snapshot.name === "string" && snapshot.name !== row.name) identities.push(snapshot);
   return identities.every((identity) => pageNamesAnotherBranch(row.sourceUrl, identity));
 }
