@@ -162,3 +162,39 @@ it("respects the Christmas closure and both £1-off boundaries at the Cholmeley 
   expect(slotsForVisit(pubDeal, "2026-12-22", "17:00", reviewed)[0]?.title).toBe("£1 off a pint");
   expect(slotsForVisit(pubDeal, "2026-12-22", "19:00", reviewed)).toEqual([]);
 });
+
+it("keeps the Silver Oyster breakfast and three individual drinks inside weekend service", () => {
+  const venue = pub("venue-uk-w230647600");
+  const checked = Date.parse("2026-12-19T18:00:00Z");
+  const date = "2026-12-20";
+  expect(slotsForVisit(venue, date, "08:59", checked)).toEqual([]);
+  const atBreakfast = slotsForVisit(venue, date, "09:00", checked);
+  expect(atBreakfast.map(slot => slot.title)).toEqual([
+    "Breakfast with tea or coffee from £8.95", "Tea for £1.85", "Coffee for £1.85", "Fruit juice for £1.50",
+  ]);
+  expect(new Set(atBreakfast.map(offerSlotKey)).size).toBe(4);
+  expect(slotsForVisit(venue, date, "11:00", checked)).toEqual([]);
+  expect(slotsForVisit(venue, "2026-12-21", "10:00", checked)).toEqual([]);
+  expect(slotsForVisit(venue, "2026-12-26", "10:00", checked)).toEqual([]);
+});
+
+it("flags conflicting hours at The Crown without assigning a calendar time", () => {
+  const venue = pub("venue-uk-w168978531");
+  const before = Date.parse("2026-12-21T11:44:00Z");
+  expect(offerSlots(venue, "2026-12-21", before)).toEqual([]);
+  const breakfast = dayDealsForVisit(venue, "2026-12-21", before);
+  expect(breakfast).toHaveLength(1);
+  expect(breakfast[0]?.terms).toContain("Call ahead");
+  expect(dayDealsForVisit(venue, "2026-12-21", before + 60_000)).toEqual([]);
+});
+
+it("limits the Duke of Wellington welcome drink to the preordered New Year's Eve dinner", () => {
+  const venue = pub("venue-uk-w326804532");
+  const checked = Date.parse("2026-12-19T18:00:00Z");
+  expect(offerSlots(venue, "2026-12-24", checked)).toEqual([]);
+  expect(offerSlots(venue, "2026-12-31", checked)).toMatchObject([
+    { title: "Three courses and a welcome drink for £50", start: "18:00", end: "21:00", terms: expect.stringContaining("Pre-order only") },
+  ]);
+  expect(slotsForVisit(venue, "2026-12-31", "21:00", checked)).toEqual([]);
+  expect(offerSlots(venue, "2027-01-07", checked)).toEqual([]);
+});

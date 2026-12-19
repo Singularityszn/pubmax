@@ -26,6 +26,15 @@
         {"title": "Two cocktails for £12", "terms": "During happy hour only. Check the cocktail selection and hours at the bar."}
       ]
     },
+    "venue-liv-i2xvpb": {
+      "name": "Lanigans", "address": "33-35 Ranelagh St, Liverpool L1 1JP",
+      "source": "https://www.lanigansbarliverpool.com/wp-content/uploads/2022/04/Lanigans-Cocktail-Menu.pdf",
+      "checkedAt": "2026-12-19T17:27:15.380Z",
+      "offers": [
+        {"title": "Two cocktails for £12", "terms": "Cocktails on the two-for-£12 menu only. Excludes jugs. Check choices with the bar as the linked menu dates from 2022."},
+        {"title": "Four shots for £12", "terms": "Choose from the shots page. Check choices with the bar as the linked menu dates from 2022."}
+      ]
+    },
     "venue-mcr-11cjhjw": {
       "name": "The Garratt", "address": "The Garratt Granby Row, Princess Street, Manchester, Greater Manchester, M1 7AG",
       "source": "https://www.thegarrattmanchester.co.uk/index",
@@ -69,6 +78,15 @@
         {"title": "10% off all ales at Real Ale Club", "terms": "Only during the Real Ale Club promotion. Check times and eligibility with the pub."}
       ]
     },
+    "venue-uk-n1716987731": {
+      "name": "Hare and Hounds", "address": "Hounds Inn, Skipton Old Rd, Foulridge, Colne BB8 7PD",
+      "source": "https://hareandhoundsfoulridge.com/",
+      "checkedAt": "2026-12-19T17:32:11.454Z",
+      "offers": [
+        {"title": "Two cocktails for £13", "terms": "Cocktail menu only. Check whether you can mix choices."},
+        {"title": "Swap coffee for an Espresso Martini for £5 extra", "terms": "Only with the £10 Café Gourmand dessert trio. The supplement replaces the included coffee."}
+      ]
+    },
     "venue-uk-n1815548857": {
       "name": "The Redan", "address": "The Redan 24 Peach Street Wokingham RG40 1XG",
       "source": "https://www.theredan.bar/",
@@ -83,6 +101,17 @@
       "checkedAt": "2026-12-19T12:25:00.853Z",
       "offers": [
         {"title": "Four Sourz for £8", "terms": "Buy four together. Ask which flavours qualify."}
+      ]
+    },
+    "venue-uk-n344994205": {
+      "name": "The Red Lion", "address": "60 London Rd, Stockton Heath, Warrington, WA4 6HN",
+      "source": "https://redlionstocktonheath.co.uk/menus/01-Drinks%20Menu.pdf",
+      "checkedAt": "2026-12-19T17:47:46.296Z",
+      "offers": [
+        {"title": "Two Spritz cocktails for £12", "terms": "Aperol, Hugo, Limoncello, Bakewell Berry, Bellini, Southern or Citrus Spritz. Check whether you can mix choices."},
+        {"title": "Four selected shots for £13", "terms": "Tequila, Licor 43, Fireball, Jägermeister, Sambuca or Dead Man’s Fingers cream liqueurs. Check whether you can mix choices."},
+        {"title": "Four Baby Guinness or Baby Lager shots for £12", "terms": "Baby Guinness and Baby Lager only. Check whether you can mix choices."},
+        {"title": "Four bombs for £15", "terms": "Jäger Bomb, Skittle Bomb or F Bomb. Check whether you can mix choices."}
       ]
     },
     "venue-uk-n3799113615": {
@@ -109,6 +138,16 @@
         {"title": "Four Sours for £8", "terms": "Ask the bar about the current selection and availability."},
         {"title": "Three Springbokkies for £10", "terms": "Ask the bar about the current selection and availability."},
         {"title": "Three Baby Guinness shots for £9", "terms": "Ask the bar about the current selection and availability."}
+      ]
+    },
+    "venue-uk-n6362465886": {
+      "name": "Icons Sports Bar", "address": "Gate 12 Departure Lounge Edinburgh Airport EH12 0AL",
+      "source": "https://icons-sportsbar.co.uk/menus/",
+      "checkedAt": "2026-12-19T17:33:12.862Z",
+      "offers": [
+        {"title": "Breakfast coffee from £3.25", "terms": "Airside at Gate 12, Edinburgh Airport. Breakfast ends at 11am. Espresso £3.25, Americano £3.50, double espresso £3.75. Cappuccino, latte and flat white £3.95 each."},
+        {"title": "Breakfast tea £3.25 or hot chocolate £4.95", "terms": "Airside at Gate 12, Edinburgh Airport. Breakfast ends at 11am. The menu gives no start time or serving sizes."},
+        {"title": "Breakfast smoothies for £7.50 each", "terms": "Airside at Gate 12, Edinburgh Airport. Breakfast ends at 11am. Choose Green Machine, Berry Burst or Mellow Yellow."}
       ]
     },
     "venue-uk-n666378176": {
@@ -142,6 +181,15 @@
         {"title": "Two bottled ciders for £7", "terms": "Buy the listed drinks together. Ask the bar about the selection."}
       ]
     },
+    "venue-uk-n980735619": {
+      "name": "Waggon & Horses", "address": "Bedford Road Barton-Le-Clay Bedfordshire MK45 4LP",
+      "source": "https://www.waggonandhorsesbarton-le-clay.co.uk/food",
+      "checkedAt": "2026-12-19T17:43:10.700Z",
+      "offers": [
+        {"title": "Big Fry with tea or coffee for £7.50", "terms": "Breakfast menu only. Ask about breakfast service before visiting."},
+        {"title": "Alfie’s Belly Buster with tea or coffee for £10", "terms": "Breakfast menu only. Ask about breakfast service before visiting."}
+      ]
+    },
     "venue-uk-w1134078914": {
       "name": "Garlands", "address": "Garlands, 69-71 Talbot Rd, Blackpool FY1 1LL",
       "source": "https://garlandsblackpool.co.uk/",
@@ -156,6 +204,40 @@
         {"title": "Ploughman’s and wine for £17.50 per person", "terms": "Minimum two people. Sold in pairs. Terms apply. Book through the pub’s contact form."},
         {"title": "Reserved table and Prosecco for £50", "terms": "Two bottles of Romeo Prosecco for up to six people. Limited availability. Terms apply. Book through the pub’s contact form."},
         {"title": "Wine and cheese for £20 per person", "terms": "Minimum two people. Sold in pairs. Terms apply. Book through the pub’s contact form."}
+      ]
+    },
+    "venue-uk-w1289374542": {
+      "name": "The White Lion", "address": "10 Church Street, Upholland, Wigan, WN8 0ND",
+      "source": "https://whitelionupholland.co.uk/menus/05-Drinks%20Menu.pdf",
+      "checkedAt": "2026-12-19T17:06:46.129Z",
+      "offers": [
+        {"title": "Two Spritz cocktails for £12", "terms": "Choose from the Spritz menu. Check whether you can mix choices."},
+        {"title": "Four bombs for £10", "terms": "Jager Bomb, Skittle Bomb or Fire Bomb. Other shots are excluded. Check whether you can mix choices."}
+      ]
+    },
+    "venue-uk-w151415612": {
+      "name": "The Fox & Hounds", "address": "Wytheford Rd, Shawbury, Shropshire SY4 4JG",
+      "source": "https://www.foxandhoundsshawbury.co.uk/assets/Uploads/Buffet-menu-may-26.pdf",
+      "checkedAt": "2026-12-19T17:48:39.732Z",
+      "offers": [
+        {"title": "Finger buffet with tea and coffee for £15.50 per person", "terms": "Buffet packages only. Salad bowls cost £8 extra per bowl. Online bookings are limited to eight people. Call the pub to arrange buffet service."},
+        {"title": "Hot buffet with tea and coffee for £18.50 per person", "terms": "Buffet packages only. Salad bowls cost £8 extra per bowl. Online bookings are limited to eight people. Call the pub to arrange buffet service."}
+      ]
+    },
+    "venue-uk-w1544538902": {
+      "name": "The Bridge", "address": "87 Teme Street, Tenbury Wells, Worcestershire, WR15 8AE",
+      "source": "https://www.thebridgetenburywells.com/menu",
+      "checkedAt": "2026-12-19T17:26:26.054Z",
+      "offers": [
+        {"title": "Takeaway meal and drink for £13.75", "terms": "Takeaway only. Kitchen hours are 5pm to 9pm Monday to Saturday and 5pm to 8pm Sunday, plus noon to 2pm Saturday and 12.30pm to 2pm Sunday. Choose a burger or hotdog, standard fries or onion rings and Fanta, Coke, Diet Coke, Budweiser or Stowford Press. Confirm kitchen hours when ordering."}
+      ]
+    },
+    "venue-uk-w168978531": {
+      "name": "The Crown", "address": "71-73 Ermin Street Stratton St Margaret Swindon SN3 4NL",
+      "source": "https://thecrownatstratton.co.uk/wp-content/uploads/2026/09/NEW-BUFFET-MENU.pdf",
+      "checkedAt": "2026-12-19T17:44:09.624Z",
+      "offers": [
+        {"title": "Bronze buffet with tea and coffee for £8.50 per person", "terms": "Buffet bookings. Silver costs £1.50 extra per person and Gold costs £3 extra per person. Both upgrades include tea and coffee."}
       ]
     },
     "venue-uk-w188821488": {
@@ -178,6 +260,30 @@
         {"title": "Two spritzes for £8", "terms": "Raspberry, lemon or Aperol."},
         {"title": "Two bottles for £6 or four for £11", "terms": "Mix and match selected bottles including Sol, Bud, Peroni, Desperados, Heineken, Bulmers and VK."},
         {"title": "Two BuzzBallz for £10", "terms": "Lime ’Rita or Strawberry ’Rita."}
+      ]
+    },
+    "venue-uk-w250279753": {
+      "name": "The White House", "address": "The White House Blackstone Edge Littleborough Lancashire OL15 0LG",
+      "source": "https://thewhitehousepub.co.uk/menu-2/",
+      "checkedAt": "2026-12-19T17:29:53.008Z",
+      "offers": [
+        {"title": "Two rump steaks and a bottle of house wine for £48", "terms": "Chargrill steak deal for two. The menu lists sauces separately."}
+      ]
+    },
+    "venue-uk-w257241961": {
+      "name": "The Black Boy", "address": "The Black Boy Thorpe Road Weeley Essex CO16 9JJ",
+      "source": "https://theblackboyweeleypub.co.uk/media/e4lcts5a/2026-buffet-menu-option1.pdf",
+      "checkedAt": "2026-12-19T17:46:08.444Z",
+      "offers": [
+        {"title": "Buffet with tea and coffee for £13.95 per person", "terms": "Buffet option one only. An additional £60 room hire charge secures the booking for up to three hours. Contact the pub to book and mention dietary requirements."}
+      ]
+    },
+    "venue-uk-w275474294": {
+      "name": "Strawberry Gardens", "address": "Strawberry Gardens Pub and Bistro Poulton Road, Fleetwood, Lancs, FY7 6TF",
+      "source": "https://www.strawberrygardensfleetwood.co.uk/",
+      "checkedAt": "2026-12-19T17:21:00.585Z",
+      "offers": [
+        {"title": "5% off all drinks", "terms": "Show a Strawberry Gardens loyalty card. Ask the pub before combining discounts."}
       ]
     },
     "venue-uk-w307069986": {
