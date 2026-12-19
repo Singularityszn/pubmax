@@ -60,6 +60,7 @@ import {
 } from "../lib/heritageLanguageGate.mjs";
 import { heritagePlaceConflict } from "../lib/heritagePlaceConflict.mjs";
 import { HERITAGE_DATE_TYPES, heritageDateIsAgeEvidence } from "../lib/heritageDate.mjs";
+import { WITHDRAWN_HISTORIC_PAGES } from "../lib/historicWithdrawnRedirects.mjs";
 import { tsImport } from "tsx/esm/api";
 const { applySlimListingPrices } = await tsImport("../lib/slimListedPints.ts", import.meta.url);
 const { parseUkPriceBundleRows } = await tsImport("../lib/ukPriceBundle.ts", import.meta.url);
@@ -4027,6 +4028,12 @@ function validateHistoricPubs() {
       ...historicPubDateProblems(row),
     ]) {
       errs.push(`${where} ${problem}`);
+    }
+  }
+  const published = new Set(rows.map((row) => row?.slug));
+  for (const { slug } of WITHDRAWN_HISTORIC_PAGES) {
+    if (published.has(slug)) {
+      errs.push(`record ${slug} is published, but lib/historicWithdrawnRedirects.mjs still redirects /historic/${slug} away from it; remove that entry`);
     }
   }
 

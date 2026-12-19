@@ -17,6 +17,7 @@ import { cdnEdgeHeaderRules, ISR_EXPIRE_SECONDS } from "./lib/cdnDocumentEdge.mj
 import { cdnDocumentContentSecurityPolicy } from "./lib/contentSecurityPolicy.mjs";
 import { MAPLIBRE_VERSION } from "./lib/maplibreVendor.mjs";
 import { staticAssetHeaderSources } from "./lib/staticAssetPrefixes.mjs";
+import { withdrawnHistoricRedirects } from "./lib/historicWithdrawnRedirects.mjs";
 import { runtimeDataPackRouteIncludes } from "./lib/venueIndexTracing.mjs";
 import { VENUE_ALIAS_FILES, flattenVenueAliasChains } from "./lib/venueAliasesFile.mjs";
 import { writeMapLibreWorkerModules } from "./scripts/lib/maplibreWorkerModules.mjs";
@@ -418,10 +419,7 @@ const nextConfig = {
       // lives at /pal; without these the vanity link 404'd (site review,
       // 18 Oct 2026).
       { source: "/pub-pal", destination: "/pal", permanent: true },
-      // Historic records withdrawn because no confirmed fact is left. Remove a
-      // line when its record publishes again, or it hides the page.
-      { source: "/historic/the-coach-horses", destination: "/pubs/venue-phqazo", permanent: true },
-      { source: "/historic/the-bulls-head", destination: "/pubs/venue-16twk4e", permanent: true },
+      ...withdrawnHistoricRedirects(),
       { source: "/pub-pal/:path*", destination: "/pal/:path*", permanent: true },
       { source: "/pubpal", destination: "/pal", permanent: true },
       // Names people type for pages that live elsewhere (live walk F21,

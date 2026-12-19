@@ -313,10 +313,11 @@ describe("the shipped historic index", () => {
 
   it("rotates through every eligible pub before one repeats", () => {
     // Only a sentence its source supports may headline, and the shipped pool
-    // is smaller than a fortnight. The rotation must still reach every
-    // eligible pub, up to a fortnight of distinct picks.
+    // is smaller than a fortnight. The floor is the shipped pool: raise it when
+    // the pool grows. The rotation must reach every eligible pub, up to a
+    // fortnight of distinct picks.
     const eligible = rows.filter((row) => judgePubOfTheDay(row).ok).length;
-    expect(eligible).toBeGreaterThan(0);
+    expect(eligible).toBeGreaterThanOrEqual(9);
     const seen = new Set<string>();
     for (let day = 0; day < 14; day += 1) {
       const card = pickPubOfTheDay(rows, new Date(NOW.getTime() + day * DAY_MS));

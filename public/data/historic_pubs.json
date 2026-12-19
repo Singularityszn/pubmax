@@ -28,40 +28,6 @@
     "sourced": true
   },
   {
-    "venueId": "venue-ekvkuv",
-    "name": "The Grapes",
-    "slug": "the-grapes",
-    "borough": "Tower Hamlets",
-    "lat": 51.5088,
-    "lng": -0.0339919,
-    "hook": "The Grapes is a Grade II listed public house at 76 Narrow Street, Limehouse, on the north bank of the Thames; a pub has stood on the site since 1583.",
-    "facts": [
-      {
-        "source": "seed",
-        "fact": "Limehouse pub on Narrow Street with a long river-facing history and a visible place in Hilton's pub print shop.",
-        "sourceRef": "https://www.alastairhiltonphotographer.com/product-page/the-grapes"
-      },
-      {
-        "source": "wikipedia",
-        "fact": "The Grapes is a Grade II listed public house at 76 Narrow Street, Limehouse, on the north bank of the Thames; a pub has stood on the site since 1583.",
-        "sourceRef": "https://en.wikipedia.org/wiki/The_Grapes,_Limehouse",
-        "paraphrase": true
-      },
-      {
-        "source": "wikidata",
-        "fact": "pub in Limehouse, London",
-        "sourceRef": "https://en.wikipedia.org/wiki/The_Grapes,_Limehouse"
-      }
-    ],
-    "era": "1583",
-    "dateValue": "1583",
-    "datePrecision": "year",
-    "dateType": "founding",
-    "dateLabel": "Founded 1583",
-    "listed": "II",
-    "sourced": true
-  },
-  {
     "venueId": "venue-xvusrx",
     "name": "The Dickens Inn",
     "slug": "the-dickens-inn",
@@ -82,6 +48,40 @@
     "dateType": "construction",
     "dateLabel": "Built 18th century",
     "listed": null,
+    "sourced": true
+  },
+  {
+    "venueId": "venue-ekvkuv",
+    "name": "The Grapes",
+    "slug": "the-grapes",
+    "borough": "Tower Hamlets",
+    "lat": 51.5088,
+    "lng": -0.0339919,
+    "hook": "The Grapes is a Grade II listed public house at 76 Narrow Street, Limehouse, on the north bank of the Thames; its present building dates from the 18th century and stands on the site of an earlier pub of 1583.",
+    "facts": [
+      {
+        "source": "seed",
+        "fact": "Limehouse pub on Narrow Street with a long river-facing history and a visible place in Hilton's pub print shop.",
+        "sourceRef": "https://www.alastairhiltonphotographer.com/product-page/the-grapes"
+      },
+      {
+        "source": "wikipedia",
+        "fact": "The Grapes is a Grade II listed public house at 76 Narrow Street, Limehouse, on the north bank of the Thames; its present building dates from the 18th century and stands on the site of an earlier pub of 1583.",
+        "sourceRef": "https://en.wikipedia.org/wiki/The_Grapes,_Limehouse",
+        "paraphrase": true
+      },
+      {
+        "source": "wikidata",
+        "fact": "pub in Limehouse, London",
+        "sourceRef": "https://en.wikipedia.org/wiki/The_Grapes,_Limehouse"
+      }
+    ],
+    "era": "18th century",
+    "dateValue": "18th century",
+    "datePrecision": "century",
+    "dateType": "construction",
+    "dateLabel": "Built 18th century",
+    "listed": "II",
     "sourced": true
   },
   {
@@ -4244,6 +4244,30 @@
     "sourced": true
   },
   {
+    "venueId": "venue-phqazo",
+    "name": "The Coach & Horses",
+    "slug": "the-coach-horses",
+    "borough": "Westminster",
+    "lat": 51.5133,
+    "lng": -0.130129,
+    "hook": "The Coach and Horses at 29 Greek Street, Soho, is a Grade II listed pub long associated with Private Eye magazine and with journalist Jeffrey Bernard, whose 'Low Life' column and the play 'Jeffrey Bernard Is Unwell' immortalised it.",
+    "facts": [
+      {
+        "source": "wikipedia",
+        "fact": "The Coach and Horses at 29 Greek Street, Soho, is a Grade II listed pub long associated with Private Eye magazine and with journalist Jeffrey Bernard, whose 'Low Life' column and the play 'Jeffrey Bernard Is Unwell' immortalised it.",
+        "sourceRef": "https://en.wikipedia.org/wiki/Coach_and_Horses,_Soho",
+        "paraphrase": true
+      }
+    ],
+    "era": null,
+    "dateValue": null,
+    "datePrecision": null,
+    "dateType": null,
+    "dateLabel": null,
+    "listed": "II",
+    "sourced": true
+  },
+  {
     "venueId": "venue-x8tw9t",
     "name": "The Cock, Fulham",
     "slug": "the-cock-fulham",
@@ -6589,8 +6613,14 @@
     "borough": "City of London",
     "lat": 51.5137,
     "lng": -0.110492,
-    "hook": "public house on London's Fleet Street",
+    "hook": "Ye Olde Cock Tavern is a Grade II listed pub at 22 Fleet Street, listed in 1977; the tavern was moved across the street and rebuilt in the 1880s, and is traditionally said to have been frequented by Samuel Pepys, Charles Dickens and Alfred Tennyson.",
     "facts": [
+      {
+        "source": "wikipedia",
+        "fact": "Ye Olde Cock Tavern is a Grade II listed pub at 22 Fleet Street, listed in 1977; the tavern was moved across the street and rebuilt in the 1880s, and is traditionally said to have been frequented by Samuel Pepys, Charles Dickens and Alfred Tennyson.",
+        "sourceRef": "https://en.wikipedia.org/wiki/Ye_Olde_Cock_Tavern",
+        "paraphrase": true
+      },
       {
         "source": "wikidata",
         "fact": "public house on London's Fleet Street",
@@ -6598,11 +6628,11 @@
       }
     ],
     "era": null,
-    "dateValue": null,
-    "datePrecision": null,
-    "dateType": null,
-    "dateLabel": null,
-    "listed": null,
+    "dateValue": "1977",
+    "datePrecision": "year",
+    "dateType": "associated_event",
+    "dateLabel": "Listed 1977",
+    "listed": "II",
     "sourced": true
   },
   {

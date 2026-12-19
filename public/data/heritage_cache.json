@@ -28,7 +28,7 @@
     },
     {
       "source": "wikipedia",
-      "fact": "The Grapes is a Grade II listed public house at 76 Narrow Street, Limehouse, on the north bank of the Thames; a pub has stood on the site since 1583.",
+      "fact": "The Grapes is a Grade II listed public house at 76 Narrow Street, Limehouse, on the north bank of the Thames; its present building dates from the 18th century and stands on the site of an earlier pub of 1583.",
       "sourceRef": "https://en.wikipedia.org/wiki/The_Grapes,_Limehouse",
       "paraphrase": true
     },
@@ -147,7 +147,7 @@
       "source": "wikipedia",
       "fact": "The Coach and Horses at 29 Greek Street, Soho, is a Grade II listed pub long associated with Private Eye magazine and with journalist Jeffrey Bernard, whose 'Low Life' column and the play 'Jeffrey Bernard Is Unwell' immortalised it.",
       "sourceRef": "https://en.wikipedia.org/wiki/Coach_and_Horses,_Soho",
-      "unverifiedQuote": true
+      "paraphrase": true
     }
   ],
   "the crown & two chairmen": [
@@ -195,7 +195,7 @@
       "source": "wikipedia",
       "fact": "Ye Olde Cock Tavern is a Grade II listed pub at 22 Fleet Street, listed in 1977; the tavern was moved across the street and rebuilt in the 1880s, and is traditionally said to have been frequented by Samuel Pepys, Charles Dickens and Alfred Tennyson.",
       "sourceRef": "https://en.wikipedia.org/wiki/Ye_Olde_Cock_Tavern",
-      "unverifiedQuote": true
+      "paraphrase": true
     },
     {
       "source": "wikidata",
