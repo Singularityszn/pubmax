@@ -13,16 +13,20 @@ import { defined } from "./helpers/defined";
 describe("UK estimate model", () => {
   it("ships a sampled estimate on every unpriced curated-city pub, including pubs absent from the UK snapshot", () => {
     const missing: string[] = [];
-    let dogAndPartridge: { estimate?: { sampleSize: number } } | undefined;
+    const { generatedAt } = JSON.parse(readFileSync("public/data/uk_prices/manifest.json", "utf8"));
+    let dogAndPartridge: { estimate?: { sampleSize: number; computedAt: string } } | undefined;
     for (const city of Object.values(CITIES).filter((entry) => entry.enabled)) {
       const pack = JSON.parse(readFileSync(`public/data/cities/${city.id}/venues_slim.json`, "utf8"));
       for (const pub of pack.rows) {
-        if ((!pub.kind || pub.kind === "pub") && pub.cheapestPrice === null && !pub.estimate) missing.push(pub.id);
+        if ((!pub.kind || pub.kind === "pub") && pub.cheapestPrice === null && !isSampledPintEstimate(pub.estimate)) {
+          missing.push(pub.id);
+        }
         if (pub.id === "venue-mcr-1ugo1eh") dogAndPartridge = pub;
       }
     }
     // The coverage contract requires averages for unpriced pubs, including Dog & Partridge.
     expect(missing).toEqual([]);
+    expect(dogAndPartridge?.estimate?.computedAt).toBe(generatedAt);
     expect(dogAndPartridge?.estimate?.sampleSize).toBeGreaterThanOrEqual(3);
   });
   const samples = [

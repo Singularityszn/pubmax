@@ -44,7 +44,9 @@ export function ledgerSiteHarvestRows<Row extends BundleRow>(rows: readonly Row[
 
 export async function expectRegionHarvestRows(rows: readonly BundleRow[]): Promise<void> {
   const fromRegionPack = regionHarvestBundleRowTest();
-  const selected = await collectRows({}, new Date().toISOString());
+  const report = { droppedInvalidRow: 0 };
+  const selected = await collectRows(report, new Date().toISOString());
+  expect(report.droppedInvalidRow).toBe(0);
   const identities = (items: readonly BundleRow[]) => items.filter(fromRegionPack)
     .map((row) => JSON.stringify(Object.fromEntries(Object.entries(row).sort(([a], [b]) => a.localeCompare(b)))))
     .sort();
