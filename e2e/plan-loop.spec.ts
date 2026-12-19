@@ -92,18 +92,18 @@ test("concierge picks become a public Plan that a mate answers as their account"
     const sharedPath = decodeURIComponent(new URL(shareHref ?? "").searchParams.get("text") ?? "")
       .match(/\/invite\/[0-9a-f]{32}/)?.[0];
     expect(sharedPath).toBeTruthy();
-    await matePage.goto(new URL(sharedPath as string, publicUrl).toString());
     // Night mode (components/plan/NightCrawlMode.tsx) auto-opens on mobile
-    // whenever the plan is "on tonight" (lib/activePlan.ts's active window).
-    // ActivePlanMarker only marks a plan active for a viewer who holds plan
-    // capability (components/plan/ActivePlanMarker.tsx) - a pre-join visitor
-    // has none yet, so this mate must never see the overlay before they join.
-    // Give it a beat to make sure it truly never opens, not just that it isn't
-    // open at this exact instant.
+    // only for a viewer who holds plan capability. The invite's own membership
+    // check (PlanInviteRsvp, "invite-open") ends with the account recovery
+    // PATCH. Its answer is the decision, so a pre-join mate is checked after it.
+    const membershipCheck = matePage.waitForResponse((response) =>
+      /\/api\/plans\/[^/]+\/session$/.test(new URL(response.url()).pathname)
+      && response.request().method() === "PATCH");
+    await matePage.goto(new URL(sharedPath as string, publicUrl).toString());
     const nightMode = matePage.getByRole("dialog", { name: "Night mode" });
     await expect(matePage.getByText(`Replying as @${mateHandle}`, { exact: true })).toBeVisible();
     await expect(matePage.getByRole("link", { name: "Open the plan", exact: true })).toHaveCount(0);
-    await matePage.waitForTimeout(500);
+    expect((await membershipCheck).status()).toBe(404);
     await expect(nightMode).toBeHidden();
     await expect
       .poll(async () =>
