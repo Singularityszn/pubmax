@@ -4,14 +4,14 @@ import { registerPubTools } from "./tools.server";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { registerAppResource, registerAppTool, RESOURCE_MIME_TYPE } from "@modelcontextprotocol/ext-apps/server";
 import { z } from "zod";
-import { DRINK_CATEGORIES } from "@/lib/drinks";
+import { categoryLabel, DRINK_CATEGORIES } from "@/lib/drinks";
 import { buildPriceEvidence, priceEvidenceUsableForCeiling } from "@/lib/planRouteEvidence";
 import { cleanSelectedDrinkPriceEvidence } from "@/lib/planSelectedDrinkPriceEvidence";
 import { estimateStraightLinePlanWalking } from "@/lib/walkRouteLegs";
 
 export type PublicPub = {
   id: string; name: string; area: string; latitude: number; longitude: number; href: string;
-  prices: Array<{ drink: string; measure?: string | null; priceGbp: number; observedAt: string | null; computedAt?: string; status: "recorded" | "estimate"; basis?: string; publisher: { label: string; url: string | null } | null }>;
+  prices: Array<{ drink: string; category?: string; measure?: string | null; priceGbp: number; observedAt: string | null; computedAt?: string; status: "recorded" | "estimate"; basis?: string; publisher: { label: string; url: string | null } | null }>;
   priceReads?: { bundle: "ready" | "empty" | "unavailable"; updates: "ready" | "unavailable" };
   history: Array<{ fact: string; sourceRef: string; observedAt?: string }>;
 };
@@ -20,7 +20,7 @@ export type EveningInput = {
 };
 export type NightArchitectData = {
   search(query: string, limit: number): Promise<PublicPub[]>;
-  detail(id: string, history: boolean): Promise<PublicPub | null>;
+  detail(id: string, history: boolean, view?: "pints" | "menu"): Promise<PublicPub | null>;
   generate(input: EveningInput): Promise<Record<string, unknown>>;
 };
 const RESOURCE = "ui://pubmaxx/night-architect/v1.html";
@@ -48,8 +48,8 @@ function result(data: Record<string, unknown>) {
 }
 function publicPrice(price: PublicPub["prices"][number] | null | undefined) {
   if (!price) return null;
-  const { drink, priceGbp, observedAt, status, computedAt, basis } = price;
-  return { drink, measure: price.measure ?? null, priceGbp, observedAt, status, computedAt, basis };
+  const { drink, category, priceGbp, observedAt, status, computedAt, basis } = price;
+  return { drink, category, measure: price.measure ?? null, priceGbp, observedAt, status, computedAt, basis };
 }
 function publicVenue(pub: PublicPub) {
   const href = "https://pubmaxxing.com/pubs/" + encodeURIComponent(pub.id);
@@ -131,8 +131,16 @@ async function routeResult(
   if (budgetPence !== undefined && knownPence > budgetPence) throw new NightArchitectError("The known prices exceed your budget. Try another route.");
   const confidence = record(generated?.planningConfidence);
   if (Array.isArray(confidence?.warnings)) warnings.push(...confidence.warnings.filter((item): item is string => typeof item === "string").slice(0, 24));
+  const cards = venues.map((pub, index) => {
+    if (pintCosts) return publicVenue(pub);
+    const selected = selectedPrices[index];
+    return publicVenue({ ...pub, prices: selected ? [{
+      drink: categoryLabel(selected.category), category: selected.category, priceGbp: selected.pence / 100,
+      observedAt: selected.reportedAt, status: "recorded", publisher: null,
+    }] : [] });
+  });
   return result({
-    area: "your evening", venues: venues.map(publicVenue), venueIds: ids, priceNotice: NOTICE,
+    area: "your evening", venues: cards, venueIds: ids, priceNotice: NOTICE,
     budget: { knownPence, missingPrices, limitPence: budgetPence ?? null, guaranteed: false, priceBasis: pintCosts ? "pint" : "selected-drink" },
     drinkCategory: category, zeroProof,
     walking: { minutes: walkingMinutes, basis: walkingBasis, limitMinutes: input.maxWalkingMinutes ?? null, withinLimitConfirmed: walkingBasis !== "straight-line" && input.maxWalkingMinutes !== undefined },
@@ -177,10 +185,10 @@ export function createNightArchitectServer(data: NightArchitectData, widget: str
     return result({ area, venues, priceNotice: NOTICE, contentTrust: "untrusted_external_evidence" });
   }));
   registerAppTool(server, "pubmaxx_venue_details", {
-    title: "Read a pub record", description: "Returns a UK pub’s recorded prices and optional history for a public venue ID.",
+    title: "Read a pub record", description: "Returns the listed drinks menu, prices and optional history for a UK pub by venue ID. Covers coffee, tea, soft drinks and alcohol where listed.",
     inputSchema: z.object({ venueId, includeHistory: z.boolean().default(false) }).strict(), annotations: { ...annotations, title: "Read a pub record" }, _meta: meta,
   }, ({ venueId: id, includeHistory }: { venueId: string; includeHistory: boolean }) => safely(async () => {
-    const pub = await data.detail(id, includeHistory);
+    const pub = await data.detail(id, includeHistory, "menu");
     if (!pub) throw new NightArchitectError("That pub record is unavailable. Search for another pub.");
     return result({ area: pub.area, venues: [publicVenue(pub)], priceNotice: NOTICE, contentTrust: "untrusted_external_evidence" });
   }));

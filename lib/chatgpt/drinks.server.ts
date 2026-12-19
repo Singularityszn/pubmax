@@ -9,12 +9,14 @@ import { londonDayKey } from "@/lib/londonHour";
 import { priceConfidence } from "@/lib/priceConfidence";
 import { normalizeDrinkHaystack as normal } from "@/lib/drinkBrands";
 import { drinkCategoryFromText } from "@/lib/drinkCategoryFromText";
+import type { DrinkPriceUpdate } from "@/lib/drinkPriceUpdates";
 import { DRINK_SUBTYPES, haystackMatchesSubtype } from "@/lib/drinkSubtypes";
 import { DRINK_CATEGORIES, isDemoDrinkProvenance } from "@/lib/drinks";
 import { venuePriceUpdatesFor } from "@/lib/priceUpdates.server";
 import { namedBundleMenuUpdates } from "@/lib/venuePriceUpdates";
 import { isPintServingField, pintObservationTime } from "@/lib/comparablePint.mjs";
 import { ukPriceBundleRowsFor } from "@/lib/ukPriceBundle.server";
+import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
 import { venueMenuForInspector, venueMenuLookupKeys } from "@/lib/venueMenu";
 import { NightArchitectError } from "./error";
 import { locatePriceSearch, londonMenus, nearbyFrom, resolvePubs, type Location } from "./places.server";
@@ -30,8 +32,12 @@ export function identity(pub: Venue) {
 async function menu(pub: Venue) {
   const [updates, bundle] = await Promise.all([venuePriceUpdatesFor(venueMenuLookupKeys(pub)), ukPriceBundleRowsFor(pub.id)]);
   if (!updates || bundle.status === "unavailable") throw new Error("Missing price data");
-  const additional = namedBundleMenuUpdates(bundle.rows.filter(row => row.lane !== "site-harvest"));
-  const prices = venueMenuForInspector(pub, [...updates.drink, ...additional])
+  return listedMenu(pub, updates.drink, bundle.rows);
+}
+
+export function listedMenu(pub: Venue, updates: readonly DrinkPriceUpdate[], rows: readonly UkPriceBundleRow[]) {
+  const additional = namedBundleMenuUpdates(rows.filter(row => row.lane !== "site-harvest"));
+  const prices = venueMenuForInspector(pub, [...updates, ...additional])
     .filter(d => !isDemoDrinkProvenance(d.provenance) && Number.isFinite(d.priceGbp) && d.priceGbp > 0)
     .map(d => ({ drink: d.name, category: String(d.category), priceGbp: d.priceGbp,
       measure: d.servingSize || null, observedAt: d.provenance.observedAt || null }));

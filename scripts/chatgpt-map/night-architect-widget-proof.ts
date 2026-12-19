@@ -85,6 +85,21 @@ for (const width of [390, 1440]) test(`readable widget renders and talks to its 
     await page.evaluate(() => (window as unknown as { sendTheme(t: string): void }).sendTheme("light"));
     await expect.poll(() => frame.evaluate(() => document.documentElement.dataset.theme)).toBe("light");
     await page.screenshot({ path: `artifacts/chatgpt-map/night-widget-${width}-light.png`, fullPage: true });
+    const show = (structuredContent: unknown) => page.evaluate((data) =>
+      (window as unknown as { sendResult(r: unknown): void }).sendResult({ structuredContent: data }), structuredContent);
+    const walk = evening("No drink prices").structuredContent;
+    await show({ ...walk, venues: walk.venues.map(pub => ({ ...pub, prices: [] })), budget: { knownPence: 0, missingPrices: 3 } });
+    await frame.getByRole("heading", { name: "1. No drink prices" }).waitFor();
+    expect(await frame.locator("#evening").textContent()).not.toContain("£0.00");
+    const prices = ["Soda water", "Tea", "Apple juice", "Flat white"].map(drink => ({ drink, priceGbp: 3 }));
+    await show({ area: "Camden", venues: [{ ...walk.venues[0], name: "Menu", prices }] });
+    await frame.getByRole("heading", { name: "Menu", exact: true }).waitFor();
+    const search = frame.getByRole("searchbox", { name: "Search drinks" });
+    await search.fill("flat white");
+    expect(await frame.locator(".price").allTextContents()).toEqual(["£3.00 · Flat white"]);
+    await search.fill("");
+    await frame.getByRole("button", { name: "Show 1 more" }).click();
+    expect(await frame.locator(".price").count()).toBe(4);
     await page.evaluate(() => (window as unknown as { sendRequest(id: number, m: string): void }).sendRequest(901, "ping"));
     await expect.poll(async () => (await received()).find((m) => m.id === 901 && !m.method)?.result).toEqual({});
     await expect.poll(async () => (await received()).some((m) => m.method === "ui/notifications/size-changed")).toBe(true);

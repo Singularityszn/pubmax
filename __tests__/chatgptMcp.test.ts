@@ -142,7 +142,10 @@ it("does not replace alcohol-free route costs with beer prices", async () => {
     drinkCategory: "soft-drink", zeroProof: true,
   } });
   expect(result.isError).not.toBe(true);
-  expect(result.structuredContent).toMatchObject({ budget: { knownPence: 0, missingPrices: 3 }, zeroProof: true });
+  expect(result.structuredContent).toMatchObject({
+    budget: { knownPence: 0, missingPrices: 3 }, zeroProof: true,
+    venues: [1, 2, 3].map(() => ({ prices: [] })),
+  });
 });
 
 const replacement = {
@@ -301,6 +304,7 @@ it.each([
   expect(result.isError).not.toBe(true);
   expect(result.structuredContent).toMatchObject({
     budget: { knownPence: expected, missingPrices: expected ? 0 : 3, priceBasis: "selected-drink" },
+    venues: ids.map(() => ({ prices: expected ? [{ drink: "Wine", priceGbp: 8, observedAt: "2026-10-01T12:00:00.000Z" }] : [] })),
     stopEvidence: ids.map(() => ({ pintPrice: null, priceEvidence: null, selectedDrinkPriceEvidence: expected ? { category, pence: 800 } : null })),
   });
 });
@@ -440,6 +444,22 @@ it("keeps cocktails out of tea and espresso searches but finds them by name", as
   expect(await drinks("Bloomsbury Iced Tea")).toContainEqual(expect.objectContaining({
     drink: "Bloomsbury Iced Tea", category: "cocktail",
   }));
+});
+
+it("keeps the selected coffee when Codex opens its venue by ID", async () => {
+  useMenuDate();
+  const client = await connect({ detail: publicPubDetails });
+  const compare = await client.callTool({ name: "find_cheap_drinks", arguments: {
+    place: "Haringey, London", drink: "flat white", serving: "any", limit: 1,
+  } });
+  const [offer] = (compare.structuredContent as { pubs: Array<{ id: string; category: string }> }).pubs;
+  expect(offer?.category).toBe("coffee");
+  const detail = await client.callTool({ name: "pubmaxx_venue_details", arguments: { venueId: offer!.id } });
+  const menu = await client.callTool({ name: "pub_prices", arguments: { name: "The Salisbury", area: "Haringey" } });
+  const [pub] = (menu.structuredContent as { pubs: Array<{ id: string; prices: unknown[] }> }).pubs;
+  expect(pub?.id).toBe(offer!.id);
+  expect(detail.structuredContent).toMatchObject({ venues: [{ id: offer!.id, prices: pub!.prices }] });
+  expect(JSON.stringify(detail)).not.toMatch(/publisher|sourceUrl|provenance/);
 });
 
 it("keeps the lowest menu price per drink group even if another item at that pub costs less", async () => {
