@@ -91,6 +91,7 @@ type SaveInput = {
   venueId: string;
   listType: ListType;
   note?: string;
+  wanted?: boolean;
 };
 
 type EnsureSavedInput = {
@@ -135,8 +136,7 @@ export type SavedPubsStore = {
    * treat an unavailable read as an empty list.
    */
   readSaved(input: { handle?: string; actorHash?: string }): Promise<SavedPubsRead>;
-  /** Toggle a save (insert-or-delete on (owner, venue, list)); returns the fresh
-   *  full list. Never throws. A failed write or read is unavailable, never the old list. */
+  /** Set membership, or toggle for older clients that omit wanted. Return the fresh list. */
   toggleSaved(input: SaveInput): Promise<SavedPubsRead>;
   /** Atomically add a public save without toggle semantics. */
   ensureSaved(input: EnsureSavedInput): Promise<EnsureSavedResult>;
@@ -319,8 +319,6 @@ export const supabaseSavedPubsStore: SavedPubsStore = {
       const venueIds = (await loadVenueAliasResolver()).storedIds(input.venueId);
       const venueId = venueIds[0];
 
-      // Is (profile, venue, list) already saved, under any id the venue may be
-      // stored under? A select decides insert vs delete.
       const { data: existing, error: readError } = await admin()
         .from(TABLE)
         .select("id")
@@ -330,7 +328,9 @@ export const supabaseSavedPubsStore: SavedPubsStore = {
         .limit(1);
       if (readError) throw new Error(readError.message);
 
-      if ((existing ?? []).length > 0) {
+      const saved = (existing ?? []).length > 0;
+      if (input.wanted === saved) return this.readSaved({ handle: input.handle });
+      if (saved) {
         const { error } = await admin()
           .from(TABLE)
           .delete()
@@ -346,7 +346,8 @@ export const supabaseSavedPubsStore: SavedPubsStore = {
           list_type: listType,
           note: note || null,
         });
-        if (error) throw new Error(error.message);
+        // A concurrent add may have won the unique key. Read back the owner's row.
+        if (error && !(input.wanted && uniqueViolation(error))) throw new Error(error.message);
       }
 
       return this.readSaved({ handle: input.handle });
@@ -455,7 +456,9 @@ export const memorySavedPubsStore: SavedPubsStore = {
     const venueIds = (await loadVenueAliasResolver()).storedIds(input.venueId);
     const partition = memoryRows.get(owner) ?? new Map<string, SavedRow>();
     const savedKeys = venueIds.map((id) => rowKey(id, listType)).filter((key) => partition.has(key));
-    if (savedKeys.length > 0) {
+    const saved = savedKeys.length > 0;
+    if (input.wanted === saved) return this.readSaved(input);
+    if (saved) {
       for (const key of savedKeys) partition.delete(key);
     } else if (venueIds[0] !== undefined) {
       const note = cleanNote(input.note);

@@ -25,7 +25,7 @@ export async function installSavedPubsDouble(
     const url = new URL(request.url());
     if (url.pathname === "/api/saved-pubs/list-follows") return route.fulfill({ json: { followedLists: [] } });
     if (request.method() === "POST") {
-      const body = request.postDataJSON() as { handle?: string; action?: string; venueId?: string; listType?: string };
+      const body = request.postDataJSON() as { handle?: string; action?: string; venueId?: string; listType?: string; wanted?: boolean };
       if (body.handle !== ACCOUNTS.A.handle || accountForBearer(request.headers().authorization)?.id !== ACCOUNTS.A.id) {
         return route.fulfill({ status: 403, json: { error: "Account does not own this list." } });
       }
@@ -35,8 +35,9 @@ export async function installSavedPubsDouble(
       const at = rows.findIndex(
         (row) => row.venueId === body.venueId && row.listType === body.listType,
       );
-      if (at >= 0 && !visit && body.action !== "ensureSaved") rows.splice(at, 1);
-      else if (at < 0 && body.venueId && body.listType) {
+      const wanted = visit || body.action === "ensureSaved" || (body.wanted ?? (at < 0));
+      if (at >= 0 && !wanted) rows.splice(at, 1);
+      else if (at < 0 && wanted && body.venueId && body.listType) {
         rows.push({
           venueId: body.venueId,
           venueName,

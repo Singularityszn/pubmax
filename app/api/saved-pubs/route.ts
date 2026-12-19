@@ -1,6 +1,6 @@
 // Durable saved-pub LISTS for a handle (cc_plan2 §5).
 //   GET  ?handle=<handle>  (or ?actor=<anonId>)  → { saved: SavedPubDTO[] }
-//   POST { handle, venueId, listType, note }      → { saved: SavedPubDTO[] }  (toggles)
+//   POST { handle, venueId, listType, note, wanted } → { saved: SavedPubDTO[] } (older clients omit wanted to toggle)
 //   POST { handle, action: "ensureSaved", venueId, listType } (signed-in, add only)
 //   POST { handle, action: "carryBeenHere", venueIds }
 //        → { saved, carried, refused }  (adds to "Been here", signed in only)
@@ -106,12 +106,18 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   const visit = body.action === "wantToVisit";
-  const handle = await resolveMessageHandle(request, readString(body.handle), undefined, { requireLinked: visit });
+  const requestedHandle = readString(body.handle);
+  const handle = await resolveMessageHandle(request, requestedHandle, undefined, { requireLinked: visit });
   if (!handle) return publicApiError("Add a contributor handle.", "INVALID_REQUEST", 400);
 
+  const wanted = body.wanted;
+  if (wanted !== undefined && (typeof wanted !== "boolean" || body.action !== undefined)) {
+    return publicApiError("Choose whether to save the venue.", "INVALID_REQUEST", 400);
+  }
   const adding = body.action === "ensureSaved";
-  const checkHandle = adding || (body.handle !== undefined && (!body.action || body.action === "createList" || visit));
-  if (checkHandle && normalizeHandle(readString(body.handle) ?? "") !== handle) {
+  const checkHandle = adding || wanted !== undefined ||
+    (body.handle !== undefined && (!body.action || body.action === "createList" || visit));
+  if (checkHandle && normalizeHandle(requestedHandle ?? "") !== handle) {
     return publicApiError("Your account changed. Choose the list again.", "INVALID_REQUEST", 409);
   }
   const ownership = await gateHandleAction(request, handle, undefined, { requireAccountOwner: adding });
@@ -162,13 +168,14 @@ export async function POST(request: Request): Promise<Response> {
     }
   }
 
-  return saveSelection(request, ownership, body);
+  return saveSelection(request, ownership, body, wanted);
 }
 
 async function saveSelection(
   request: Request,
   ownership: { handle: string; callerUserId: string | null },
   body: Record<string, unknown>,
+  wanted: boolean | undefined,
 ): Promise<Response> {
   const venueId = (readString(body.venueId) ?? "").slice(0, MAX_VENUE_ID);
   if (!venueId) return publicApiError("Choose a venue.", "INVALID_REQUEST", 400);
@@ -198,6 +205,7 @@ async function saveSelection(
     handle: ownership.handle,
     venueId,
     listType,
+    wanted,
     ...(note ? { note } : {}),
   });
   if (toggled.status === "unavailable") return savedListsUnavailable();
