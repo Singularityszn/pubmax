@@ -241,3 +241,32 @@ it("shows the Salmon Leap’s separate breakfast drinks without promising a disp
   expect(slotsForVisit(branch, "2026-12-20", "11:00", checked)).toEqual([]);
   expect(slotsForVisit(branch, "2027-01-02", "08:30", checked)).toHaveLength(1);
 });
+
+it("ends the Renegade Urban Winery pint price at 7pm and respects holiday closures", () => {
+  const venue = pub("venue-1t06ral");
+  const read = Date.parse("2026-12-19T20:00:00Z");
+  expect(slotsForVisit(venue, "2026-12-22", "16:59", read)).toEqual([]);
+  expect(slotsForVisit(venue, "2026-12-22", "17:00", read)[0]?.title).toBe("Pints for £5 and selected wines for £7");
+  expect(slotsForVisit(venue, "2026-12-22", "19:00", read)).toEqual([]);
+  expect(offerSlots(venue, "2026-12-25", read)).toEqual([]);
+});
+
+it("shows the Duke's daily tap prices after the cocktail discount ends without assuming pints", () => {
+  const venue = pub("venue-uk-w460017808");
+  const before = dayDealsForVisit(venue, "2026-12-21", Date.parse("2026-12-21T16:59:00Z"));
+  const after = dayDealsForVisit(venue, "2026-12-21", Date.parse("2026-12-21T17:00:00Z"));
+  expect(before.map((item) => item.title)).toContain("Half-price cocktails");
+  expect(after).toMatchObject([{
+    title: "Carlsberg or Thwaites Smooth for £2.50",
+    terms: expect.stringContaining("does not specify the serving size"),
+  }]);
+  expect(offerSlots(venue, "2026-12-21", Date.parse("2026-12-21T09:00:00Z"))).toEqual([]);
+});
+
+it("keeps the Icklesham curry and steak offers on different days", () => {
+  const venue = pub("venue-uk-w1202496302");
+  const read = Date.parse("2026-12-19T20:00:00Z");
+  expect(slotsForVisit(venue, "2026-12-23", "12:00", read)[0]?.title).toContain("curry and a drink for £15");
+  expect(slotsForVisit(venue, "2027-01-02", "19:29", read)[0]?.title).toContain("carafe of wine from £25");
+  expect(slotsForVisit(venue, "2027-01-02", "19:30", read)).toEqual([]);
+});

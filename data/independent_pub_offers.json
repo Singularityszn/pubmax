@@ -43,6 +43,17 @@
         {"title": "Four shots for £12", "terms": "Choose from the shots page. Check choices with the bar as the linked menu dates from 2022."}
       ]
     },
+    "venue-liv-pvq7qt": {
+      "name": "Scruffy Murphy's", "address": "Scruffy Murphys | Irish American Bar | 25 Harrington Street",
+      "source": "https://scruffymurphysliverpool.co.uk/wp-content/uploads/2025/05/Scruffy-Murphys_Drinks-May25.pdf",
+      "checkedAt": "2026-12-19T19:00:49.589Z",
+      "offers": [
+        {"title": "Two selected cocktails for £10", "terms": "Available at all times on the linked May 2025 menu. Confirm eligible cocktails and current prices with the bar."},
+        {"title": "Two sharing jugs for £25", "terms": "Cheeky Vimto, White Sangria, Sex on the Beach or Nasty Gal. £15 each separately. Confirm choices and prices on the linked May 2025 menu."},
+        {"title": "Three selected shots or bombs for £10", "terms": "£4 each separately. Includes El Jimador tequila, Dead Man’s Strawberry Tequila, Sambuca, Jungfrau, Jungfrau Bomb, Skittle Bomb, Slippery Nipple, Baby Guinness and After Eight. Confirm current choices from the May 2025 menu."},
+        {"title": "Five Apple or Cherry Corkys for £10", "terms": "£2.50 each separately. Check mixing and current prices on the May 2025 menu."}
+      ]
+    },
     "venue-mcr-11cjhjw": {
       "name": "The Garratt", "address": "The Garratt Granby Row, Princess Street, Manchester, Greater Manchester, M1 7AG",
       "source": "https://www.thegarrattmanchester.co.uk/index",
@@ -103,6 +114,14 @@
         {"title": "Two identical cocktails for £15", "terms": "Both cocktails must be the same."}
       ]
     },
+    "venue-uk-n2144584977": {
+      "name": "The Six Bells Inn", "address": "The Six Bells Inn, Penmark, Vale of Glamorgan, CF62 3BP",
+      "source": "https://thesixbells.pub/media/menu/2026MainMenu.pdf",
+      "checkedAt": "2026-12-19T18:51:08.408Z",
+      "offers": [
+        {"title": "Hot drink shot for £2.50 extra", "terms": "Add Tia Maria, Courvoisier, cognac, Bailey’s, Bacardi, Disaronno, Jameson’s or Cointreau to a hot drink. No shot size stated."}
+      ]
+    },
     "venue-uk-n30399974": {
       "name": "Yew Tree", "address": "The Yew Tree 100 Victoria Road, Walton Le Dale, Preston, PR5 4AU",
       "source": "https://yewtreepreston.co.uk/wp-content/uploads/2026/02/268x252mm-3col-Yew-Tree-Cocktails-tier-5-Menu-V2.pdf",
@@ -151,6 +170,14 @@
         {"title": "Hot drink extras for £1", "terms": "December menu only. Cream or marshmallows £1. Syrup £1. Confirm eligible drinks. Optional 7.5% service charge. No split bills."}
       ]
     },
+    "venue-uk-n4103921025": {
+      "name": "The Portcullis", "address": "6 Conon Terrace, Arbroath, DD11 5AP",
+      "source": "https://portcullis-arbroath.co.uk/",
+      "checkedAt": "2026-12-19T17:39:23.682Z",
+      "offers": [
+        {"title": "Children’s menu with a drink for £5.95", "terms": "Under 12s only. Ask which drinks qualify. The separate Wednesday offer requires an adult main. Check whether it includes the drink."}
+      ]
+    },
     "venue-uk-n4519617182": {
       "name": "The New Queen Victoria", "address": "42 Church Street, Wolverton, Milton Keynes MK12 5JN",
       "source": "https://thenewqueenvictoria.com/",
@@ -189,6 +216,14 @@
       "checkedAt": "2026-12-19T16:07:03.447Z",
       "offers": [
         {"title": "Cheese and meat board with house wine for £27", "terms": "Small board and a bottle of house wine, subject to availability. Upgrade to Prosecco for £4 extra or pink Prosecco for £5 extra. Check the kitchen cutoff before ordering and tell staff about allergies."}
+      ]
+    },
+    "venue-uk-n884431399": {
+      "name": "Olde Victoria", "address": "The Olde Victoria Bakehouse Ln, Burton Latimer, Kettering NN15 5NJ",
+      "source": "https://theoldevic.co.uk/wp-content/uploads/2026/11/OV-DRINKS-WEB.pdf",
+      "checkedAt": "2026-12-19T18:37:47.570Z",
+      "offers": [
+        {"title": "Three spritzes for £21", "terms": "Aperol, Sarti, Hugo, Passion Fruit or Limoncello. £8 each separately. Substitutions may apply. Check mixing rules."}
       ]
     },
     "venue-uk-n902635463": {
@@ -239,6 +274,14 @@
         {"title": "Four shots for £10 or four bombs for £12", "terms": "Mix and match within each offer."},
         {"title": "Wine packages from £17.50 per person", "terms": "Ploughman’s and wine £17.50 or wine and cheese £20 per person. Minimum two people. Request a booking. The venue will contact you for payment and confirmation. Check your spam folder. A request alone does not secure a booking."},
         {"title": "Selected doubles with mixers for £4.95 each", "terms": "Double Smirnoff and Kick, double Gordon’s and tonic or double Bells and Coke. No volume specified."}
+      ]
+    },
+    "venue-uk-w1262604349": {
+      "name": "Lower Bell Inn", "address": "201 Old Chatham Road Bluebell Hill Aylesford Kent ME20 7EF",
+      "source": "https://lowerbell.com/wp-content/uploads/2026/11/Curry-Night-Menu.pdf",
+      "checkedAt": "2026-12-19T18:35:59.853Z",
+      "offers": [
+        {"title": "Curry Night menu · Kingfisher beer", "terms": "£5.95 per pint, £2.95 per half pint or £25 for a three-litre sharing tower. Check dates, times and food requirements with the pub. The pub gives ME20 7EF."}
       ]
     },
     "venue-uk-w1289374542": {
@@ -379,6 +422,32 @@
         {"title": "Pizza and a pint for £10", "terms": "Choose any regular-size pizza from the menu with a pint of draught beer, cider or soft drink."}
       ]
     },
+    "venue-uk-w460017808": {
+      "name": "The Duke", "address": "The Duke, 60 Dickson Rd, Blackpool FY1 2AW",
+      "source": "https://dukeblackpool.co.uk/",
+      "checkedAt": "2026-12-19T18:54:48.988Z",
+      "offers": [
+        {"title": "Double spirit and mixer for £4.95", "terms": "Double Smirnoff and Kick, Gordon’s and tonic or Bell’s and Coke. No volume specified."},
+        {"title": "Three selected drinks for £8.50 or two WKD for £6.50", "terms": "Sol, Becks, Stella or VKs for the three-drink offer. Check mixing rules. The two-drink offer applies only to WKD."},
+        {"title": "Four shots for £10 or four bombs for £12", "terms": "Mix and match within each offer."}
+      ]
+    },
+    "venue-uk-w518823997": {
+      "name": "The Ship", "address": "Old Redbridge Road Old Redbridge, Southampton Hampshire SO15 0NN",
+      "source": "https://theshipinnredbridge.com/menus/",
+      "checkedAt": "2026-12-19T18:42:20.539Z",
+      "offers": [
+        {"title": "Lemon drizzle cake with tea or coffee for £10", "terms": "Includes cream and a choice of tea or coffee. Food service runs daily from noon to 9pm. Tell staff about allergies before ordering."}
+      ]
+    },
+    "venue-uk-w555487261": {
+      "name": "Candlelight Inn", "address": "Bishopswood, Chard TA20 3RS",
+      "source": "https://www.candlelightinn.co.uk/",
+      "checkedAt": "2026-12-19T18:43:59.522Z",
+      "offers": [
+        {"title": "Christmas takeaway · three bottles of ale for £15", "terms": "Teignworthy Brewery’s 4.3% light bronze ale. Collect at The Candlelight Inn. Closed Monday and Tuesday. Bottle sizes and a final date are unspecified. Check stock before visiting."}
+      ]
+    },
     "venue-uk-w57869026": {
       "name": "Wick Lodge", "address": "145 Jaywick Lane, Clacton-on-Sea CO16 8BG",
       "source": "https://mppubgroup.co.uk/",
@@ -411,6 +480,14 @@
       "offers": [
         {"title": "Three cocktails for £12 or three R5 bombs for £5", "terms": "On Tuesdays and Thursdays only, a qualifying trio also gets one extra house drink free. Red Five chooses the house cocktail and bomb each week."},
         {"title": "Two jugs for £14", "terms": "Choose from the drinks menu jug selection."}
+      ]
+    },
+    "venue-uk-w87186988": {
+      "name": "The Snooty Fox", "address": "Frating Rd, Great Bromley, Colchester CO7 7JW",
+      "source": "https://snootyfoxpub.com/",
+      "checkedAt": "2026-12-19T18:52:46.735Z",
+      "offers": [
+        {"title": "Free drink after ten purchases", "terms": "Pick up a loyalty card at the bar. Collect one stamp for each drink purchased. Redeem ten stamps for a free drink of your choice."}
       ]
     }
   }
