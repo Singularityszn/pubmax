@@ -32,7 +32,6 @@ test("a reused plain map adopts the saved walking route without reloading", asyn
   await describeFirstQuery(page).fill("Quiet in Clapham for 4, not pricey");
   await describeFirstSubmit(page).click();
   await expect(page.getByText("Route ready. Review the preview")).toBeVisible();
-  await page.getByLabel("Your name").fill("Route handoff tester");
   const tomorrow = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
   await page.getByLabel("First pint").fill(`${tomorrow}T18:00`);
   await page.getByRole("button", { name: "Regenerate route" }).click();
