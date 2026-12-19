@@ -44,3 +44,9 @@ it("shows the named No-Jito mocktail without treating a Mojito or a rum variant 
     { drinkName: "No-Jito", priceGbp: 4, category: "alcohol-free" },
   ]);
 });
+
+it("shows Element's named alcohol-free drinks without including cocktails made with spirits", () => {
+  const drinks = ["Nozeco", "Marg-No-Rita", "Margarita", "Nozeco with gin", "Marg-No-Rita with tequila", "Prosecco"]
+    .map((label) => ({ ...coffee(label), category: "alcohol-free" }));
+  expect(venueDisplayMenuUpdates(drinks).map((drink) => drink.drinkName)).toEqual(["Nozeco", "Marg-No-Rita"]);
+});

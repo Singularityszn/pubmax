@@ -1,25 +1,25 @@
 {
   "version": 2,
-  "generatedAt": "2026-12-19T16:58:00.000Z",
-  "sourceDateEpoch": 1797699480,
+  "generatedAt": "2026-12-19T17:40:25.000Z",
+  "sourceDateEpoch": 1797702025,
   "rowsPath": "/data/uk_prices/rows.json",
   "counts": {
-    "rows": 600189,
+    "rows": 601197,
     "venues": 39910,
     "byStanding": {
-      "listed": 561668,
+      "listed": 562676,
       "estimate": 38521
     },
     "byLane": {
-      "site-harvest": 242677,
-      "listing-site": 317825,
+      "site-harvest": 243712,
+      "listing-site": 317798,
       "estimate": 38521,
       "drink-price-update": 1166
     }
   },
   "notes": [
     "site-harvest: 16985 row(s) read from data/uk_prices/site_harvest.jsonl",
-    "site-harvest: 226839 region scrape row(s) read",
+    "site-harvest: 227874 region scrape row(s) read",
     "drink-price-update: 1169 row(s) considered",
     "listing-site: 469 Pint Prices row(s) considered",
     "listing-site: 295295 Spooners row(s) considered",
@@ -39,6 +39,6 @@
     "listing-site: 1066 Cheapest Pint row(s) considered",
     "listing-site: 38 Pint Prices row(s) considered",
     "estimate: 38532 UK pub(s) offered to the engine, 0 with no basis",
-    "dropped: 0 on a host refused on permission, 5 read off another branch's page, 0 PubWatch row(s) held without an OSM name, 3 demo fixture(s), 111 with no resolvable venue, 0 failing the row shape, 1112 evidenced category contradiction(s), 2237 listing(s) older than the price on record, 2 listing(s) from before an operator change, 1170 read-dated listing(s) on a pub already priced, 5 read-dated listing(s) with a crowdsourced or unnamed price source"
+    "dropped: 0 on a host refused on permission, 5 read off another branch's page, 0 PubWatch row(s) held without an OSM name, 3 demo fixture(s), 111 with no resolvable venue, 0 failing the row shape, 1112 evidenced category contradiction(s), 2275 listing(s) older than the price on record, 2 listing(s) from before an operator change, 1170 read-dated listing(s) on a pub already priced, 5 read-dated listing(s) with a crowdsourced or unnamed price source"
   ]
 }
