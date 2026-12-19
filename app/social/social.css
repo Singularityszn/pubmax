@@ -727,7 +727,7 @@ span.socialPostAvatar {
 .socialComposer header button {
   border: 0;
   background: transparent;
-  color: var(--river);
+  color: var(--color-accent-text);
 }
 
 .socialComposer header button:disabled {
@@ -1014,7 +1014,7 @@ span.socialPostAvatar {
   border: 1px solid var(--social-control-border);
   border-radius: var(--radius);
   background: color-mix(in srgb, var(--river) 11%, var(--panel-raised));
-  color: color-mix(in srgb, var(--river) 85%, var(--ink));
+  color: var(--color-accent-text);
   cursor: pointer;
 }
 

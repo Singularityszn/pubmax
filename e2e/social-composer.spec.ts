@@ -2,6 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test, type Page, type Route } from "@playwright/test";
+import { storeThemeChoice } from "./helpers/themeClock";
 
 const POST_ID = "11111111-1111-4111-8111-111111111111";
 const E2E_AUTH_STORAGE_KEY = "sb-pubmaxx-e2e-auth-token";
@@ -571,19 +572,31 @@ test("immediate tag lanes recover failed reads and preserve removal controls", a
   ]);
 });
 
-test("the composer passes keyboard and axe at 390px", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 }); await page.emulateMedia({ reducedMotion: "reduce" }); await mockVerified(page);
-  await page.route("**/api/social/tags**", (route) => route.fulfill({ contentType: "application/json", body: JSON.stringify({ proposals: [] }) }));
-  await page.route("**/api/social/posts?**", (route) => route.fulfill({ contentType: "application/json", body: JSON.stringify({ posts: [basePost], nextCursor: null }) }));
-  await page.goto("/social");
-  const trigger = page.getByRole("button", { name: "Write a post", exact: true, disabled: false });
-  await trigger.click();
-  const dialog = page.getByRole("dialog");
-  const results = await new AxeBuilder({ page }).include(".socialComposer").analyze(); expect(results.violations).toEqual([]);
-  const focusableCount = await dialog.locator('button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [href], [tabindex]:not([tabindex="-1"])').count();
-  for (let index = 0; index < focusableCount + 2; index += 1) await page.keyboard.press("Tab");
-  expect(await dialog.evaluate((element) => element.contains(document.activeElement))).toBe(true);
-  await page.keyboard.press("Escape");
-  await expect(dialog).toHaveCount(0);
-  await expect(trigger).toBeFocused();
-});
+for (const theme of ["light", "dark"] as const) {
+  test(`the composer passes keyboard and axe at 390px in ${theme} mode`, async ({ page }) => {
+    await storeThemeChoice(page, theme);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await mockVerified(page);
+    await page.route("**/api/social/tags**", (route) => route.fulfill({ json: { proposals: [] } }));
+    await page.route("**/api/social/posts?**", (route) => route.fulfill({ json: { posts: [basePost], nextCursor: null } }));
+    await page.goto("/social");
+    await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+    const trigger = page.getByRole("button", { name: "Write a post", exact: true, disabled: false });
+    await trigger.click();
+    const dialog = page.getByRole("dialog");
+    const audit = () => new AxeBuilder({ page }).include(".socialComposer").analyze();
+    const input = dialog.getByRole("textbox", { name: "Write post", exact: true });
+    await expect(input).toBeFocused();
+    expect((await audit()).violations).toEqual([]);
+    await input.fill("Meet outside the station?");
+    await expect(dialog.getByRole("button", { name: "Post", exact: true })).toBeEnabled();
+    expect((await audit()).violations).toEqual([]);
+    const focusableCount = await dialog.locator('button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [href], [tabindex]:not([tabindex="-1"])').count();
+    for (let index = 0; index < focusableCount + 2; index += 1) await page.keyboard.press("Tab");
+    expect(await dialog.evaluate((element) => element.contains(document.activeElement))).toBe(true);
+    await page.keyboard.press("Escape");
+    await expect(dialog).toHaveCount(0);
+    await expect(trigger).toBeFocused();
+  });
+}
