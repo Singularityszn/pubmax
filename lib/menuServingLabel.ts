@@ -10,5 +10,7 @@ export function menuServingLabel(
   category: string, serving: string | null, name: string | null | undefined, publisher: string | null,
 ): string | null {
   const size = effectiveBeerServing(category, serving, name);
+  // Some operator menus state draught without stating a measure.
+  if (size === "pint" && serving?.trim().toLowerCase() === "unknown") return "pint (assumed)";
   return publisher === "Pint Prices" && serving === null && size === "pint" ? "Pint (assumed)" : size;
 }

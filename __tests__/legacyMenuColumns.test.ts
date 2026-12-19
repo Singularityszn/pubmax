@@ -1,7 +1,9 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { DrinkPricesSection } from "@/app/pubs/[id]/DrinkPricesSection";
+import { DrinkPricesSection, pintsOutsideMenu } from "@/app/pubs/[id]/DrinkPricesSection";
+import DrinkMenu from "@/components/drinks/DrinkMenu";
+import type { PubPintRow } from "@/lib/pubPintRows";
 import { drinkFromPriceUpdate } from "@/lib/drinkPriceUpdates";
 import { curatedVenuePriceUpdatesFor } from "@/lib/curatedVenuePriceUpdates.server";
 import { combineVenueMenuUpdates, withoutEarlierMenuCopies } from "@/lib/menuPriceColumns";
@@ -63,6 +65,26 @@ describe("operator menus recorded before the menu-only flag", () => {
     const first = combineVenueMenuUpdates([previous, ...columns]);
     expect(first[0]?.venueKey).toBe(previous.venueKey);
     expect(combineVenueMenuUpdates([...first, { ...previous, venueKey: "pub-one" }])).toEqual(first);
+  });
+
+  it("distinguishes a default pint from another price reported for the same beer", () => {
+    const beer = { ...base, category: "beer", drinkLabel: "Cruzcampo", priceColumn: undefined, priceGbp: 6.5 };
+    const drinks = venueDisplayMenuUpdates([beer]).map((update) => drinkFromPriceUpdate(update));
+    const menu = renderToStaticMarkup(createElement(DrinkMenu, {
+      venueId: beer.venueId, venueName: "The Example", venueKind: "pub", drinks,
+    }));
+    const page = renderToStaticMarkup(createElement(DrinkPricesSection, { prices: { status: "ready", rows: [beer] } }));
+    for (const html of [page, menu]) {
+      expect(html).toContain("£6.50");
+      expect(html).toContain(">pint (assumed)<");
+    }
+    const reported: PubPintRow = { name: "CRUZCAMPO", price: 6.2, receipt: { observedOn: "2026-11-01", publisher: null } };
+    expect(pintsOutsideMenu([beer], [reported])).toEqual([reported]);
+    expect(pintsOutsideMenu([beer], [{ ...reported, price: 6.5 }])).toEqual([]);
+    expect(pintsOutsideMenu([{ ...beer, servingSize: "Pint" }], [reported])).toEqual([]);
+    for (const change of [{ priceColumn: 1 }, { servingSize: "Bottle or can" }, { servingSize: "half pint" }]) {
+      expect(pintsOutsideMenu([{ ...beer, ...change }], [{ ...reported, price: 6.5 }])).toHaveLength(1);
+    }
   });
 
   it("keeps the Punch and Judy bottle and the original rating key with three amounts and no guessed glass sizes", async () => {
