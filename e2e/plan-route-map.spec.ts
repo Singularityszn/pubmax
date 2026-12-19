@@ -66,7 +66,7 @@ async function lockedPlanMap(page: Page) {
   expect(stopIds).toEqual(SAVED_STOPS.map(stop => stop.venueId));
   expect(route.searchParams.get("pubs")?.split(",")).toEqual(stopIds);
   await expect(mapCard).toHaveAttribute("href", routeHref);
-  return { mapCard, routeHref, planUrl: page.url() };
+  return { mapCard, walkingLink, routeHref, planUrl: page.url() };
 }
 
 async function expectWalkingRoute(page: Page, routeHref: string) {
@@ -85,10 +85,10 @@ test.describe("locked plan route map", { tag: "@disposable-plan-auth" }, () => {
     await page.addInitScript(() => {
       window.localStorage.setItem("pubmax:identityNudge:dismissedAt:v1", String(Date.now()));
     });
-    await installDeterministicMapBasemap(page);
+    await installDeterministicMapBasemap(page, { singleRasterTile: true });
   });
 
-  test("keyboard route save returns focus after the edit control is enabled", async ({ page }) => {
+  test("the host can generate and lock a four-stop walking route", async ({ page }) => {
     await page.goto("/plan");
     await chooseDescribeFirstStopCount(page, 4);
     await describeFirstQuery(page).fill("Quiet in Clapham for 4, not pricey");
@@ -101,8 +101,14 @@ test.describe("locked plan route map", { tag: "@disposable-plan-auth" }, () => {
     await lock.click();
     await expect(page).toHaveURL(/\/plan\/[0-9a-f-]{36}(?:#share)?$/);
     const walkingLink = page.getByRole("link", { name: "See the walking route", exact: true });
-    const originalHref = await walkingLink.getAttribute("href");
-    await expect(page.locator(".planRouteMiniMap--clickable")).toHaveAttribute("href", originalHref!);
+    await expect(walkingLink).toHaveAttribute("href", /^\/map\?mode=build&pubs=/);
+    await expect(page.locator(".planRouteMiniMap--clickable")).toHaveAttribute("href", (await walkingLink.getAttribute("href"))!);
+    await expect(page.getByRole("link", { name: "Open on the map", exact: true })).toHaveCount(4);
+    await expect(page.getByRole("button", { name: "Edit route", exact: true })).toBeEnabled();
+  });
+
+  async function editByKeyboard({ page }: { page: Page }) {
+    const { walkingLink, routeHref: originalHref } = await lockedPlanMap(page);
     const edit = page.getByRole("button", { name: "Edit route", exact: true });
     await edit.focus();
     await page.keyboard.press("Enter");
@@ -118,7 +124,7 @@ test.describe("locked plan route map", { tag: "@disposable-plan-auth" }, () => {
     await page.keyboard.press("Alt+ArrowDown");
     const mapLink = page.getByRole("navigation", { name: "Site navigation" })
       .getByRole("link", { name: "Explore", exact: true });
-    await expect(mapLink).toHaveAttribute("href", originalHref!);
+    await expect(mapLink).toHaveAttribute("href", originalHref);
 
     let releaseResponse = () => {};
     let markResponseReady = () => {};
@@ -145,7 +151,7 @@ test.describe("locked plan route map", { tag: "@disposable-plan-auth" }, () => {
     await expect(page.getByText("Route saved. The new order is the plan's route now.", { exact: true })).toBeVisible();
     await expect(edit).toBeEnabled();
     await expect(edit).toBeFocused();
-    await expect(walkingLink).not.toHaveAttribute("href", originalHref!);
+    await expect(walkingLink).not.toHaveAttribute("href", originalHref);
     await expect(mapLink).toHaveAttribute("href", (await walkingLink.getAttribute("href"))!);
 
     // Root text-size emulation, not browser zoom or native Dynamic Type.
@@ -179,6 +185,8 @@ test.describe("locked plan route map", { tag: "@disposable-plan-auth" }, () => {
     const stopNames = page.locator(".planRoute__stopsTrack .planRoute__body > strong");
     const stopLinks = page.getByRole("link", { name: "Open on the map", exact: true });
     const savedIds = new URL((await walkingLink.getAttribute("href"))!, page.url()).searchParams.get("pubs")!.split(",");
+    const [first, second, ...rest] = SAVED_STOPS.map(stop => stop.venueId);
+    expect(savedIds).toEqual([second, first, ...rest]);
     await expect(stopNames).toHaveCount(savedIds.length);
     await expect(stopLinks).toHaveCount(savedIds.length);
     for (let index = 0; index < savedIds.length; index += 1) {
@@ -193,7 +201,7 @@ test.describe("locked plan route map", { tag: "@disposable-plan-auth" }, () => {
       await stopLinks.nth(index).focus();
       await expect(stopLinks.nth(index)).toBeFocused();
     }
-  });
+  }
 
   test.describe("saved route", () => {
     test.beforeEach(async ({ page, ownClientIp, planHost }) => {
@@ -209,6 +217,7 @@ test.describe("locked plan route map", { tag: "@disposable-plan-auth" }, () => {
       await expectWalkingRoute(page, routeHref);
     }
 
+    test("keyboard route save returns focus after the edit control is enabled", editByKeyboard);
     test("desktop map preview opens the walking route", openMapPreview);
 
     test("desktop Explore opens the walking route", async ({ page }) => {
