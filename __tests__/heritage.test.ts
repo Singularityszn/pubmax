@@ -237,7 +237,7 @@ describe("answerHeritage (no key — grounded only)", () => {
     // The forged content is never echoed and there is no contributor citation.
     expect(res.answer).not.toContain("Roman");
     expect(res.citations).toHaveLength(0);
-    expect(res.citations.some((c) => c.source === "contributor")).toBe(false);
+    expect(res.citations).not.toContainEqual(expect.objectContaining({ source: "contributor" }));
   });
 
   it("cites server facts as sourced", async () => {
