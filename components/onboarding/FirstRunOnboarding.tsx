@@ -484,7 +484,7 @@ export default function FirstRunOnboarding({
       data-stage={step}
     >
       <header className="firstRunTopbar">
-        <div className="firstRunBrand" aria-label="PUBMAXX">
+        <div className="firstRunBrand" role="img" aria-label="PUBMAXX">
           <Image src="/brand/icon.svg" alt="" width={30} height={30} priority />
           <span>PUBMAXX</span>
         </div>

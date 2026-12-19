@@ -193,6 +193,7 @@
 }
 
 .tourClose:focus-visible,
+.tourCard > [aria-live]:focus-visible,
 .tourDot:focus-visible,
 .tourSkip:focus-visible,
 .tourNext:focus-visible {

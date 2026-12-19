@@ -304,7 +304,7 @@ export default function FirstRunTour(): React.JSX.Element | null {
 
         {/* The live region stays mounted so a screen reader hears each new
             step; the keyed child remounts to replay the step slide. */}
-        <div aria-live="polite">
+        <div aria-live="polite" role="group" aria-labelledby={titleId} tabIndex={phone ? 0 : undefined}>
           <div className="tourStep" key={step} data-dir={dir}>
             <p className="tourEyebrow">{current.eyebrow}</p>
             <h2 id={titleId} className="tourTitle">
