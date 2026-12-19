@@ -80,13 +80,17 @@ export async function publicPubDetails(id: string, includeHistory: boolean): Pro
 }
 
 export async function searchPublicPubs(query: string, limit: number): Promise<PublicPub[]> {
-  let ids: string[];
-  try {
-    ids = (await nearby({place:query})).map(p => p.pub.id);
-  } catch (error) {
-    if (!(error instanceof NightArchitectError)) throw error;
-    ids = (await searchComparisonPubs(query,limit * 2)).map(p => p.id);
-  }
+  const placed = async (inferPlace: boolean) => {
+    try {
+      return (await nearby({place:query}, inferPlace)).map(p => p.pub.id);
+    } catch (error) {
+      if (!(error instanceof NightArchitectError)) throw error;
+      return [];
+    }
+  };
+  let ids = await placed(false);
+  if (!ids.length) ids = (await searchComparisonPubs(query,limit * 2)).map(p => p.id);
+  if (!ids.length) ids = await placed(true);
   const pubs = await Promise.all(ids.slice(0, limit * 2).map(id => publicPubDetails(id, false)));
   return pubs.filter((pub): pub is PublicPub => pub !== null).slice(0,limit);
 }
