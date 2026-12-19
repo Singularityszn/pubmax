@@ -110,6 +110,7 @@ import { drinkLaneNoun, venueDrinkPriceView } from "@/lib/drinkLanes";
 import { type DrinkCategory } from "@/lib/drinks";
 import { mapPaintedPint } from "@/lib/overviewDisplayablePint";
 import { confirmPintActionName } from "@/lib/pintDropSecondDrinker";
+import { readableVenueAddress } from "@/lib/venueDisplay";
 import type { ZonePintIndex } from "@/lib/zones";
 import SunChaserVenueLine from "@/components/map/sunChaser/SunChaserVenueLine";
 
@@ -1232,7 +1233,7 @@ export default function VenueOverviewTab({
         {gettingHome}
       </OverviewFold>
       <OverviewFold foldKey="pub" venueKind={venue.kind} compact={phonePrice}>
-        <p className="venueAddress">{venue.address}</p>
+        <p className="venueAddress">{readableVenueAddress(venue.address)}</p>
         {/* The pub's own page: prices, hours, what's there and what your lot
             said, laid out on one screen (app/pubs/[id]). */}
         <PubPageLink venue={venue} />
