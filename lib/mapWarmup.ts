@@ -93,6 +93,12 @@ export function shouldWarmMapIntent(nav: unknown): boolean {
   );
 }
 
+export function mapPanelWarmup(nav: Navigator): "off" | "serial" | "parallel" {
+  if (!nav.onLine || !shouldWarmMapIntent(nav)) return "off";
+  const { connection } = nav as Navigator & { connection?: MapWarmConnection };
+  return connection?.effectiveType === "3g" ? "serial" : "parallel";
+}
+
 export function warmMapIntentData({
   fetch: doFetch,
   navigator: nav,

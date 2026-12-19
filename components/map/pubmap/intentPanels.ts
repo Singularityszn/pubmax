@@ -3,6 +3,8 @@
 import { createElement, useEffect, useState, type ComponentProps } from "react";
 
 import { lazyPanel } from "@/components/map/lazyPanel";
+import { mapPanelWarmup } from "@/lib/mapWarmup";
+import { afterPinsVisible } from "@/lib/performanceMarks";
 import { PRICE_PENDING_LINE } from "@/lib/venuePriceLane";
 import type { LandmarkStoryHead as StoryHead } from "@/components/map/LandmarkStoryBody";
 import type { LogIntentFallback as LogFallback } from "@/components/map/pubmap/LogIntentFallback";
@@ -41,11 +43,22 @@ const preloadLogIntentFallback = () => LogIntentFallback.preload().finally(() =>
   logIntentFallbackSettled = true;
 });
 
-/** Fetch every intent panel so a first tap does not wait on the network. */
-export function warmIntentPanels(): void {
-  for (const load of [plannerPanel, peekPintPrice, landmarkStory, preloadLogIntentFallback]) {
-    void load().catch(() => {});
-  }
+/** An explicit tap always imports its panel directly, even during a slow warmup. */
+export function warmIntentPanels(): () => void {
+  let cancelled = false;
+  const warm = async () => {
+    const serial = mapPanelWarmup(navigator) === "serial";
+    const panels = serial
+      ? [peekPintPrice, () => import("@/components/map/VenueInspector"), plannerPanel, preloadLogIntentFallback, landmarkStory]
+      : [plannerPanel, peekPintPrice, landmarkStory, preloadLogIntentFallback];
+    for (const load of panels) {
+      if (cancelled || document.hidden || mapPanelWarmup(navigator) === "off") return;
+      const pending = load().catch(() => {});
+      if (serial) await pending;
+    }
+  };
+  const cancel = afterPinsVisible(() => { void warm(); });
+  return () => { cancelled = true; cancel(); };
 }
 
 /**

@@ -10,7 +10,7 @@ import MapLoadingSkeleton from "@/components/map/MapLoadingSkeleton";
 import { MapPricesReadContext } from "@/components/map/mapPricesReadContext";
 import { BoroughBoundsContext } from "@/components/map/boroughBoundsContext";
 import type { BoroughBounds } from "@/lib/queryBoroughBounds";
-import { shouldWarmMapIntent, warmCityMapFirstPaint, warmMapFirstPaint } from "@/lib/mapWarmup";
+import { mapPanelWarmup, shouldWarmMapIntent, warmCityMapFirstPaint, warmMapFirstPaint } from "@/lib/mapWarmup";
 import { resolveMapDisplayName } from "@/lib/mapDisplayName";
 import type { CityId } from "@/lib/cities";
 import { DEFAULT_CITY_ID, getCity } from "@/lib/cities";
@@ -47,7 +47,7 @@ function DynamicMapSkeleton() {
 if (typeof window !== "undefined") {
   // The opening canvas can show its pins before LazyVenueInspector loads.
   afterPinsVisible(() => {
-    if (!shouldWarmMapIntent(navigator)) return;
+    if (document.hidden || mapPanelWarmup(navigator) !== "parallel") return;
     void import("@/components/map/VenuePeekPintPrice").catch(() => {});
     void import("@/components/map/VenueInspector").catch(() => {});
   });

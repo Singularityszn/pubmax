@@ -249,7 +249,6 @@ import { warmVenueDetail } from "@/lib/warmVenueDetail";
 import { useSelectedVenueDetail } from "@/components/map/pubmap/useSelectedVenueDetail";
 import SavedVenueNote from "@/components/map/SavedVenueNote";
 import DetailLoadNotice from "@/components/map/DetailLoadNotice";
-import { afterPinsVisible } from "@/lib/performanceMarks";
 import {
 createMapResumeWriter, isPersistableMapResumeViewport, scheduleMapResumeWrite
 } from "@/lib/mapResume";
@@ -702,7 +701,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
     activeLensPrices, activeLensNoun, mapVenueListVenues, mapVenueListInput, explorePin, setExplorePin,
     renderedBasePubs, ukBaseStatus, residentUkBasePubs,
   } = model.pins;
-  useEffect(() => afterPinsVisible(warmIntentPanels), []);
+  useEffect(warmIntentPanels, [cityId]);
   // National gazetteer for map search (same places.json as the /places town search).
   // Loaded once when the reader types two characters or arrives on a national
   // / uncovered surface — never on every keystroke.
