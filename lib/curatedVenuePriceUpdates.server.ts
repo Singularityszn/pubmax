@@ -8,6 +8,7 @@ import whoozgot from "@/data/uk_prices/whoozgot.json";
 import { directoryMenuIndex } from "@/lib/harvest/directoryListings";
 import cheapestPint from "@/data/uk_prices/cheapestpint.json";
 import cheapestPintGaps from "@/data/uk_prices/cheapestpint_gaps.json";
+import guinndexCatalogue from "@/data/uk_prices/guinndex.json";
 import guinndex from "@/data/uk_prices/guinndex_gaps.json";
 import owners from "@/data/uk_prices/curated_listing_owners.json";
 import exchange from "@/data/uk_prices/pubexchange_gaps.json";
@@ -62,8 +63,10 @@ async function watchPacksFor(venueId: string) {
 }
 
 // One reviewed Cheapest Pint page per pub. Nothing else in that catalogue is approved.
-// The full pack uses an OSM reference. The supplement names the curated venue directly.
-const cheapestPintPages = new Map<string, { ref?: string; pathname: string }>([
+// The full pack can carry an OSM reference or the curated venue ID.
+// The supplement always uses a curated venue ID.
+const cheapestPintPages = new Map<string, { ref?: string; pathname: string; full?: boolean }>([
+  ...Object.entries(owners["cheapestpint-pages"]).map(([id, pathname]) => [id, { pathname, full: true }] as const),
   ["venue-1mgvg3y", { pathname: "/pub/the-great-harry-(wetherspoon),-7-9-wellington-st,-london,-england-se18-6hl,-uk" }],
   ["venue-lds-khovpd", { pathname: "/pub/old-bar,-lifton-place,-leeds,-ls2-9jz" }],
   ["venue-1belpvq", { pathname: "/pub/the-bodhran,-3-vivian-ave.,-london,-england-nw4-3xe,-uk" }],
@@ -77,17 +80,28 @@ const cheapestPintPages = new Map<string, { ref?: string; pathname: string }>([
 
 // Only these individually reviewed pub pages can supply a Guinness menu entry.
 // A match in the nationwide pack alone does not establish menu ownership.
-const reviewedGuinness = new Map(guinndex.rows.map((fact) => [fact.venueId, fact]));
+const guinnessPages = new Map(Object.entries(owners["guinndex-uk"]));
+const reviewedGuinness = new Map([
+  ...guinndexCatalogue.rows
+    .filter((fact) => {
+      const path = guinnessPages.get(fact.venueId);
+      return path && fact.sourceUrl === `https://guinndex.co.uk${path}`;
+    })
+    .map((fact) => [fact.venueId, { fact, pack: guinndexCatalogue }] as const),
+  ...guinndex.rows.map((fact) => [fact.venueId, { fact, pack: guinndex }] as const),
+]);
 
 function reviewedGuinnessPint(row: UkPriceBundleRow): boolean {
-  const fact = reviewedGuinness.get(row.venueId);
+  const reviewed = reviewedGuinness.get(row.venueId);
+  if (!reviewed) return false;
+  const { fact, pack } = reviewed;
   const source = harvestSource(GUINNDEX_SOURCE_ID);
-  if (!fact || !source?.access.allowed || guinndex.sourceId !== source.id ||
+  if (!source?.access.allowed || pack.sourceId !== source.id ||
       !row.sourceUrl || !isHarvestableDrinkUpdateUrl(row.sourceUrl)) return false;
   const url = new URL(row.sourceUrl);
   return url.origin === new URL(source.url).origin && /^\/pub\/[a-z0-9-]+$/.test(url.pathname) && !url.hash && !url.search &&
     fact.sourceUrl === row.sourceUrl && fact.priceGbp === row.priceGbp && fact.observedAt === row.observedAt &&
-    isValidObservedAt(row.observedAt, Date.parse(guinndex.readAt)) &&
+    isValidObservedAt(row.observedAt, Date.parse(pack.readAt)) &&
     row.category === "beer" && row.drinkLabel === GUINNDEX_DRINK_LABEL && fact.drinkLabel === row.drinkLabel &&
     row.servingSize === GUINNDEX_SERVING && fact.servingSize === row.servingSize &&
     listingBundleDrinkFields(fact, "beer").drinkSubtype === row.drinkSubtype;
@@ -99,8 +113,9 @@ function reviewedCheapestPint(venueId: string, row: UkPriceBundleRow): boolean {
   const page = cheapestPintPages.get(venueId);
   if (!page || cheapestRefs.get(venueId) !== page.ref) return false;
   const ref = page.ref ?? venueId;
-  const pack = page.ref ? cheapestPint : cheapestPintGaps;
-  if (!page.ref && !(Date.parse(pack.readAt) > Date.parse(cheapestPint.readAt))) return false;
+  const full = page.full || page.ref !== undefined;
+  const pack = full ? cheapestPint : cheapestPintGaps;
+  if (!full && !(Date.parse(pack.readAt) > Date.parse(cheapestPint.readAt))) return false;
   const source = harvestSource("cheapestpint-uk");
   if (!source?.access.allowed || pack.sourceId !== source.id ||
       pack.source !== source.label || row.publisher !== source.label ||
@@ -120,7 +135,8 @@ function reviewedListing(venueId: string, row: UkPriceBundleRow, watch: Awaited<
   if (directories.matches(row)) return true;
   if (row.publisher === GUINNDEX_PUBLISHER) return reviewedGuinnessPint(row);
   if (cheapestPintPages.has(venueId) && row.publisher === cheapestPint.source) return reviewedCheapestPint(venueId, row);
-  const ref = watchRefs.get(venueId);
+  // A venue can have reviewed listings from both directories.
+  const ref = row.publisher === exchange.source ? undefined : watchRefs.get(venueId);
   const packs = ref ? watch : [exchange];
   const source = harvestSource(ref ? "pubwatch-uk" : "pubexchange-uk");
   if (!source?.access.allowed || row.publisher !== source.label) return false;
@@ -139,7 +155,11 @@ function reviewedListing(venueId: string, row: UkPriceBundleRow, watch: Awaited<
           fact.servingSize !== row.servingSize || fact.priceGbp !== row.priceGbp ||
           fact.observedAt !== row.observedAt ||
           listingBundleDrinkFields(fact, fact.category).drinkSubtype !== row.drinkSubtype) return false;
-      if (ref) return fact.sourceUrl.endsWith(`--${ref.slice("venue-uk-".length)}`);
+      if (ref) {
+        // Some wine names end partway through a parenthesised description.
+        if (fact.category === "wine" && /\([^)]*$/.test(fact.drinkLabel)) return false;
+        return fact.sourceUrl.endsWith(`--${ref.slice("venue-uk-".length)}`);
+      }
       return exchangePages.get(venueId) === url.pathname && fact.category === "beer" && fact.servingSize === "Pint" &&
         "priceSource" in fact && fact.priceSource === exchange.source && !("dateBasis" in fact);
     });
@@ -177,7 +197,7 @@ export async function curatedVenuePriceUpdatesFor(venue: VenueMenuVenue) {
     const prior = occupied.get(key);
     // A page read does not establish a newer observation than an existing quote.
     if (prior !== undefined && update.source.label === "Pint Prices") continue;
-    if (prior !== undefined && update.source.label === GUINNDEX_PUBLISHER && reviewedGuinness.get(venue.id)?.dateBasis === "read") continue;
+    if (prior !== undefined && update.source.label === GUINNDEX_PUBLISHER && reviewedGuinness.get(venue.id)?.fact.dateBasis === "read") continue;
     if (prior !== undefined && observationOrderOf(update.observedAt) <= prior) continue;
     occupied.set(key, Infinity);
     updates.drink.push({ ...update, source: { ...update.source, licence: "Published listing price facts" } });
