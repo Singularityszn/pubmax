@@ -22,7 +22,7 @@ const COMPANION_ORDER = new RegExp(
 const FIRST_PERSON_ON = /\b(i am|i'm|im|we are|we're|will be|[a-z]+'ll be|is|are|[a-z]+'s)\s+on\b/gi;
 const FIRST_PERSON_CONSUMPTION = /\b(?:i am|i'm|im|we are|we're|i'll be|we'll be|i will be|we will be) (?:drinking|having)\b|\b(?:i|we) (?:want|fancy|drink|like|prefer|need)\b|\b(?:i'd|we'd|i would|we would) (?:like|love|prefer)\b|\b(?:i|we)(?:'ll| will) have\b/;
 const ORDER_FOR_SELF = /\bfor (?:me|myself|us)\b/;
-const BEFORE_ORDER = new RegExp(String.raw`(?:${FIRST_PERSON_CONSUMPTION.source}|\b(?:drinking|having|on))\s+(?:an?\s+)?$`);
+const BEFORE_ORDER = new RegExp(String.raw`(?:${FIRST_PERSON_CONSUMPTION.source}|\b(?:drink|want|drinking|having|on))\s+(?:an?\s+)?$`);
 const AFTER_ORDER = new RegExp(`^${ORDER_FOR_SELF.source}`);
 const PERSONAL_ORDER = new RegExp(`${FIRST_PERSON_CONSUMPTION.source}|${ORDER_FOR_SELF.source}`);
 const ORDER_SUBJECT = new RegExp(`^(?:${FIRST_PERSON_CONSUMPTION.source}|${COMPANION_ORDER.source})`);
@@ -77,7 +77,7 @@ const PLACE_OR_MENU = new RegExp(`\\b[\\w'&-]+(?:\\s+(?:and|&)\\s+[\\w'&-]+)?\\s
 // Market" moves on to a place, so the drink before it stays a request.
 const ON_PLACE_BREAK = `${SPAN_BREAK}|then|till|until|round|down|up|along|all|to`;
 const ON_PLACE = new RegExp(`\\bon\\s+(?:(?!(?:${ON_PLACE_BREAK})\\b)[\\w'&-]+\\s+)*?(?:${PLACE_NOUNS})\\b`, "g");
-const REFUSAL_LEAD = /^\s+(?:(?:want|like|drink|fancy|need|do|a|an|any|the|more|(?:glass|cup|pot|bottle|jug) of|iced?|hot|cold|tap|bottled|(?:orange|apple|cranberry|pineapple)(?= juice\b))\s+)*/;
+const REFUSAL_LEAD = /^\s*(?:(?:want|like|drink|fancy|need|do|a|an|any|the|more|(?:glass|cup|pot|bottle|jug) of|iced?|hot|cold|tap|bottled|(?:orange|apple|cranberry|pineapple)(?= juice\b))\s+)*/;
 const COORDINATOR = /^\s+(?:or|nor)\s+/;
 // Bare words the taxonomy reads as drinks that a night-out sentence rarely
 // means as one: "a long session", "a bitter wind", and "shot" as an idiom.
@@ -128,15 +128,20 @@ function withoutRefusals(text: string): string {
     if (last && /^\s+$/.test(text.slice(last.end, span.start))) last.end = span.end;
     else phrases.push({ start: span.start, end: span.end });
   }
-  const phraseAt = (at: number) => phrases.find((phrase) => phrase.start === at);
+  const phraseAt = (at: number) => {
+    const headAt = at + (REFUSAL_LEAD.exec(text.slice(at))?.[0].length ?? 0);
+    // "Glass of white" belongs to the taxonomy. "Glass of wine" matches at "wine".
+    const phrase = phrases.find(drink => drink.start >= at && drink.start <= headAt);
+    return { headAt, phrase };
+  };
   const coordinatedPhrase = (at: number) => {
     const coordinator = COORDINATOR.exec(text.slice(at));
-    return coordinator ? phraseAt(at + coordinator[0].length) : undefined;
+    return coordinator ? phraseAt(at + coordinator[0].length).phrase : undefined;
   };
   let request = text;
   for (const marker of refusals) {
-    const headAt = marker.index + marker[0].length + (REFUSAL_LEAD.exec(text.slice(marker.index + marker[0].length))?.[0].length ?? 0);
-    let end = phraseAt(headAt)?.end;
+    const { headAt, phrase } = phraseAt(marker.index + marker[0].length);
+    let end = phrase?.end;
     if (end === undefined) {
       const word = /^[\w'&-]+/.exec(text.slice(headAt))?.[0] ?? "";
       const next = coordinatedPhrase(headAt + word.length);
