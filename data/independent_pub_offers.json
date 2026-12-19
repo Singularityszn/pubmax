@@ -211,6 +211,14 @@
         {"title": "Three selected shots for £7.50", "terms": "Baby Guinness, Baby Lager, Fireball, Tequila, Tequila Rose, Sambuca, Sourz or Licor 43. £3 each separately. Check mixing rules."}
       ]
     },
+    "venue-uk-n29959617": {
+      "name": "Ye Old Two Brewers Inn", "address": "24 St James’s Street, Shaftesbury, Dorset SP7 8HE",
+      "source": "https://2brewers.co.uk/menu/",
+      "checkedAt": "2026-12-19T12:24:06.097Z",
+      "offers": [
+        {"title": "Two cocktails for £15", "terms": "The pub advertises this pairing on its happy hour menu. Check the eligible cocktails and serving times."}
+      ]
+    },
     "venue-uk-n30399974": {
       "name": "Yew Tree", "address": "The Yew Tree 100 Victoria Road, Walton Le Dale, Preston, PR5 4AU",
       "source": "https://yewtreepreston.co.uk/wp-content/uploads/2026/02/268x252mm-3col-Yew-Tree-Cocktails-tier-5-Menu-V2.pdf",
@@ -299,6 +307,17 @@
         {"title": "Children’s menu with a drink for £5.95", "terms": "Under 12s only. Ask which drinks qualify. The separate Wednesday offer requires an adult main. Check whether it includes the drink."}
       ]
     },
+    "venue-uk-n4274042305": {
+      "name": "Caru by Candlelight", "address": "Arch 2, The Arches, East Market Street, Edinburgh EH8 8FS",
+      "source": "https://www.carubycandlelight.co.uk/menu",
+      "checkedAt": "2026-12-19T09:37:30.104Z",
+      "offers": [
+        {"title": "Wine pairing for £3.50 extra", "terms": "Add a paired cheese or charcuterie to your wine."},
+        {"title": "Paired cheeses for £10 extra", "terms": "Add to an English or European wine flight at £30, a British brandy flight at £20 or a European brandy flight at £30. Each flight includes three selections."},
+        {"title": "Coffee with brandy for £3.75 extra", "terms": "Add a shot of brandy or brandy liqueur to your coffee."},
+        {"title": "Hot chocolate and milkshake extras", "terms": "For hot chocolate or a chocolate milkshake, add cream and sprinkles for 50p or Caru Brandy Liqueur for £3.75."}
+      ]
+    },
     "venue-uk-n4519617182": {
       "name": "The New Queen Victoria", "address": "42 Church Street, Wolverton, Milton Keynes MK12 5JN",
       "source": "https://thenewqueenvictoria.com/",
@@ -361,6 +380,14 @@
       "checkedAt": "2026-12-19T19:55:54.769Z",
       "offers": [
         {"title": "Private gin tasting · £5 per person plus drinks", "terms": "Each gin costs £5 extra, including mixers. Book ahead through the enquiry form to check staff availability."}
+      ]
+    },
+    "venue-uk-n8838061232": {
+      "name": "Rosie's", "address": "Navigation Point Hartlepool Marina Hartlepool TS24 0UG",
+      "source": "https://www.rosieshartlepool.co.uk/",
+      "checkedAt": "2026-12-19T10:22:04.070Z",
+      "offers": [
+        {"title": "Two cocktails for the price of one", "terms": "Ask which cocktails qualify and when the offer runs."}
       ]
     },
     "venue-uk-n884431399": {
@@ -558,6 +585,14 @@
         {"title": "Tasting menu wine pairing for £100 per person", "terms": "Includes a glass of Fordwich Arms Reserve. The tasting menu costs £110 per person separately. A discretionary 12.5% service charge applies."}
       ]
     },
+    "venue-uk-w200503629": {
+      "name": "The Commercial", "address": "12 Main St, Methley, Leeds LS26 9JE",
+      "source": "https://commercialpub.co.uk/the-bar/",
+      "checkedAt": "2026-12-19T22:05:56.227Z",
+      "offers": [
+        {"title": "Mixer dashes from 40p", "terms": "A dash of post mix or cordial costs 40p. A dash of Coke or lemonade costs 80p."}
+      ]
+    },
     "venue-uk-w206151282": {
       "name": "The Dove and Rainbow", "address": "2 Hartshead, Sheffield, S1 2FD",
       "source": "https://doveandrainbow.com/",
@@ -646,6 +681,14 @@
         {"title": "Sample menu only · pre-dinner cocktails", "terms": "Illustrative prices only. Espresso Martini £8, Passionfruit Martini £9, Classic Negroni and Raspberry Daiquiri £8.50 each. Main menu Thursday to Saturday, 5.30pm to 8.30pm. Call ahead to confirm choices and prices."}
       ]
     },
+    "venue-uk-w388768045": {
+      "name": "Nag's Head", "address": "The Bridge, Abingdon OX14 3HX",
+      "source": "https://www.thenagsheadonthethames.co.uk/eat-drink/",
+      "checkedAt": "2026-12-19T10:33:37.116Z",
+      "offers": [
+        {"title": "Fever-Tree tonic for £3.60 extra", "terms": "Pair with Seedlip Garden 108, Seedlip Spiced 94 or Tanqueray 0.0 from the low and no spirits menu."}
+      ]
+    },
     "venue-uk-w407592629": {
       "name": "The Wheatsheaf", "address": "14 Long Acre, Bingham, Nottingham, NG13 8BG",
       "source": "https://thewheatsheafbingham.co.uk/uploads/media/full/majestic-14682-the-wheatsheaf-bingham-a5-20pp-v3-010525-1-1782496158.pdf",
@@ -703,6 +746,14 @@
       "checkedAt": "2026-12-19T18:42:20.539Z",
       "offers": [
         {"title": "Lemon drizzle cake with tea or coffee for £10", "terms": "Includes cream and a choice of tea or coffee. Food service runs daily from noon to 9pm. Tell staff about allergies before ordering."}
+      ]
+    },
+    "venue-uk-w548638622": {
+      "name": "Chequers", "address": "53 High Street, Marlow SL7 1BA",
+      "source": "https://www.thechequersmarlow.co.uk/eat-drink/",
+      "checkedAt": "2026-12-19T10:25:40.791Z",
+      "offers": [
+        {"title": "Fever-Tree tonic for £3.60 extra", "terms": "Pair with Seedlip Garden 108, Seedlip Spiced 94 or Tanqueray 0.0 from the low and no spirits menu."}
       ]
     },
     "venue-uk-w555487261": {
@@ -810,6 +861,14 @@
       "checkedAt": "2026-12-19T18:52:46.735Z",
       "offers": [
         {"title": "Free drink after ten purchases", "terms": "Pick up a loyalty card at the bar. Collect one stamp for each drink purchased. Redeem ten stamps for a free drink of your choice."}
+      ]
+    },
+    "venue-uk-w899623942": {
+      "name": "Rumour", "address": "30 High Street, Totnes TQ9 5RY",
+      "source": "https://rumourtotnes.com/drinks-menu",
+      "checkedAt": "2026-12-19T13:38:19.637Z",
+      "offers": [
+        {"title": "Extra coffee shot for £1.50", "terms": "Add an extra shot to a coffee."}
       ]
     },
     "venue-uk-w927490243": {

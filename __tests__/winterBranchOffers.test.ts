@@ -425,3 +425,50 @@ it("separates the £5 Pews drinks from its weekday loyalty discount after Decemb
   expect(weekday.map((item) => item.title)).toContain("20% off drinks with a Pews loyalty card");
   expect(slotsForVisit(venue, "2027-01-06", "19:00", read)).toEqual([]);
 });
+
+it("keeps Cardiff's non-alcoholic pair available during the alcoholic cocktail blackout", () => {
+  const venue = pub("venue-uk-n244002338");
+  const read = Date.parse("2026-12-19T22:34:00Z");
+  const titles = (date: string) => dayDealsForVisit(venue, date, read).map((deal) => deal.title);
+  for (const date of ["2026-12-21", "2026-12-23", "2026-12-30"]) {
+    expect(titles(date)).toEqual(["Two alcohol-free cocktails for £8"]);
+  }
+  expect(titles("2026-12-25")).toEqual([]);
+  expect(titles("2027-01-08")).toEqual([
+    "Two alcohol-free cocktails for £8", "Two cocktails for £16", "Sparkling Fridays with 30% off",
+  ]);
+  expect(dayDealsForVisit(venue, "2027-01-08", read)[2]?.terms).toContain("Rewards app");
+  expect(offerSlots(venue, "2027-01-08", read)).toEqual([]);
+});
+
+it("separates the Barrel Project's Thursday pints from Friday's unspecified beer measures", () => {
+  const venue = pub("venue-uk-n7398105829");
+  const read = Date.parse("2026-12-19T22:34:00Z");
+  expect(dayDealsForVisit(venue, "2027-01-07", read)[0]?.title).toBe("Thursday frozen cocktails for £5");
+  expect(offerSlots(venue, "2027-01-07", read).map((slot) => slot.title)).toEqual(["£5 London Beer Factory pints"]);
+  const friday = (time: string) => slotsForVisit(venue, "2027-01-08", time, read);
+  expect(friday("12:59")).toEqual([]);
+  expect(friday("13:00")[0]?.title).toBe("Friday beers and frozen cocktails for £5");
+  expect(friday("18:59")[0]?.terms).toContain("measures");
+  expect(friday("19:00")).toEqual([]);
+});
+
+it("keeps all three Leeds brunch sittings bookable separately and leaves the gaps empty", () => {
+  const venue = pub("venue-uk-n2792440717");
+  const read = Date.parse("2026-12-19T22:34:00Z");
+  const saturday = "2027-01-09";
+  const slots = offerSlots(venue, saturday, read);
+  expect(slots.map((s) => [s.start, s.end])).toEqual([
+    ["14:30", "16:00"], ["17:00", "18:30"], ["19:30", "21:00"],
+  ]);
+  expect(new Set(slots.map(offerSlotKey)).size).toBe(3);
+  expect(slotsForVisit(venue, saturday, "18:30", read)).toEqual([]);
+});
+
+it("keeps pints out of Belfast's £4 offer and the Saturday booking out of midweek", () => {
+  const venue = pub("venue-uk-w450903707");
+  const read = Date.parse("2026-12-19T22:34:00Z");
+  expect(slotsForVisit(venue, "2026-12-22", "19:00", read)[0]?.terms).toContain("Pints are excluded");
+  expect(slotsForVisit(venue, "2026-12-22", "21:00", read)).toEqual([]);
+  expect(slotsForVisit(venue, "2027-01-02", "14:00", read)[0]?.title).toContain("£40 per person");
+});
