@@ -106,12 +106,7 @@ function buildFilterHints(pub, displayName) {
   };
 }
 
-/**
- * @param {{ id: string, displayName: string, shortPrefix: string, bbox: [number, number, number, number] }} city
- * @param {{ city?: string, pubs: any[] }} pack
- */
-export function buildCitySlim(city, pack, bundleRows = []) {
-  const estimates = indexUkBeerEstimates(bundleRows);
+function indexBundle(bundleRows) {
   const prices = new Map();
   for (const row of parseUkPriceBundleRows(bundleRows)) {
     if (row.standing !== "listed" || row.category !== "beer") continue;
@@ -119,6 +114,19 @@ export function buildCitySlim(city, pack, bundleRows = []) {
     rows.push(row);
     prices.set(row.venueId, rows);
   }
+  return {
+    estimates: indexUkBeerEstimates(bundleRows),
+    prices,
+    recordedPintVenueIds: bundleSlimHints(bundleRows).recordedPintVenueIds,
+  };
+}
+
+/**
+ * @param {{ id: string, displayName: string, shortPrefix: string, bbox: [number, number, number, number] }} city
+ * @param {{ city?: string, pubs: any[] }} pack
+ */
+export function buildCitySlim(city, pack, bundleRows = [], bundle = indexBundle(bundleRows)) {
+  const { estimates, prices } = bundle;
   const pubs = Array.isArray(pack.pubs) ? pack.pubs : [];
   const slim = [];
   const seenIds = new Set();
@@ -181,7 +189,7 @@ export function buildCitySlim(city, pack, bundleRows = []) {
   return { slim, droppedOob, droppedDup };
 }
 
-async function buildCity(city) {
+async function buildCity(city, bundle) {
   const packPath = path.join(ROOT, "data", "cities", city.id, "osm_pubs.json");
   const outDir = path.join(ROOT, "public", "data", "cities", city.id);
   const outPath = path.join(outDir, "venues_slim.json");
@@ -203,8 +211,7 @@ async function buildCity(city) {
   } catch (error) {
     if (error.code !== "ENOENT") throw error;
   }
-  const bundleRows = JSON.parse(await readFile(path.join(ROOT, "public/data/uk_prices/rows.json"), "utf8"));
-  const built = buildCitySlim(city, pack, bundleRows);
+  const built = buildCitySlim(city, pack, [], bundle);
   const { droppedOob, droppedDup } = built;
   // A reviewed duplicate discovery is dropped only while it and the OSM pub it
   // duplicates are both served exactly as reviewed. Its old id names that pub.
@@ -215,7 +222,7 @@ async function buildCity(city) {
     new Set(built.slim.map((venue) => venue.id)),
   );
   const slim = built.slim.filter((venue) => !routed.has(venue.id));
-  const coverage = slimBundlePriceCoverage(slim, bundleSlimHints(bundleRows).recordedPintVenueIds);
+  const coverage = slimBundlePriceCoverage(slim, bundle.recordedPintVenueIds);
 
   await mkdir(outDir, { recursive: true });
   const text = JSON.stringify({ ...buildShardPayload(slim), ...coverage });
@@ -265,8 +272,10 @@ async function main() {
     process.exit(1);
   }
 
+  const bundleRows = JSON.parse(await readFile(path.join(ROOT, "public/data/uk_prices/rows.json"), "utf8"));
+  const bundle = indexBundle(bundleRows);
   for (const city of targets) {
-    await buildCity(city);
+    await buildCity(city, bundle);
   }
 }
 

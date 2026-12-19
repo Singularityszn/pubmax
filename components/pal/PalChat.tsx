@@ -28,6 +28,7 @@ import PalChatCompanion from "./PalChatCompanion";
 import PalChatInput from "./PalChatInput";
 import PalThinkingSteps from "./PalThinkingSteps";
 import PalWorkSpotDetails from "./PalWorkSpotDetails";
+import PalSignInNeeded from "./PalSignInNeeded";
 import { PubPalMascot } from "@/components/pal/PubPalMascot";
 import PalRecommendationMap from "@/components/pal/PalRecommendationMap";
 import Screen from "@/components/ui/screen";
@@ -312,7 +313,7 @@ export default function PalChat() {
   const { user, providerAuthState, retryIdentity } = useAuth();
   const viewer = useViewerSession();
   const clientReady = useClientReady();
-  if (clientReady && viewer.signedOut && !user) return <><SiteNav /><PalSignInGate /></>;
+  if (clientReady && viewer.signedOut && !user) return <><SiteNav showSignIn={false} /><PalSignInGate /></>;
   if (!user) return <><SiteNav /><PalCheckingGate unavailable={providerAuthState === "unavailable"} retry={retryIdentity} /></>;
   return <PalChatBody key={user.id} owner={user.id} />;
 }
@@ -480,8 +481,7 @@ function PalChatBody({ owner }: { owner: string }) {
 
   // Keep the newest turn in view as the transcript grows. The transcript ends
   // where its content ends (palChat.css), so the PAGE is the scroller and the
-  // composer is pinned over its foot; the region's own scrollTop is set too
-  // for the one case where it is the scroller (a bounded host).
+  // composer is pinned over its foot.
   useEffect(() => {
     if (opening || document.activeElement?.matches(".palChatMap")) return;
     const last = entries.at(-1);
@@ -489,8 +489,6 @@ function PalChatBody({ owner }: { owner: string }) {
       newestAnswerRef.current.scrollIntoView({ block: "start" });
       return;
     }
-    const node = scrollRef.current;
-    if (node) node.scrollTop = node.scrollHeight;
     const page = document.documentElement;
     if (page.scrollHeight <= window.innerHeight) return;
     window.scrollTo({ top: page.scrollHeight });
@@ -922,26 +920,9 @@ function PalChatBody({ owner }: { owner: string }) {
             if (entry.kind === "error") {
               return (
                 <div key={entry.id} className="palChatRow palChatRow--pal">
-                  <p
-                    className="palChatBubble palChatBubble--error"
-                    role="alert"
-                  >
-                    {entry.message}
-                    {/* A 401 while the session is still loading is not
-                        sign-out, so the door waits for the live answer. */}
-                    {entry.needsSignIn && viewerSession.signedOut ? (
-                      <>
-                        {" "}
-                        <Link
-                          prefetch={false}
-                          className="palGlanceExit"
-                          href={`/login?mode=signin&from=${encodeURIComponent(entry.retryQuery ? `/pal/chat?draft=${encodeURIComponent(entry.retryQuery)}` : "/pal/chat")}`}
-                        >
-                          Sign in
-                        </Link>
-                      </>
-                    ) : null}
-                  </p>
+                  {entry.needsSignIn ? <PalSignInNeeded message={entry.message} retryQuery={entry.retryQuery} /> : (
+                    <p className="palChatBubble palChatBubble--error" role="alert">{entry.message}</p>
+                  )}
                   {entry.retryQuery && !entry.needsSignIn ? (
                     <Button
                       type="button"
