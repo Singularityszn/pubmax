@@ -17,7 +17,7 @@ import { isPintServingField, pintObservationTime } from "@/lib/comparablePint.mj
 import { ukPriceBundleRowsFor } from "@/lib/ukPriceBundle.server";
 import { venueMenuForInspector, venueMenuLookupKeys } from "@/lib/venueMenu";
 import { NightArchitectError } from "./error";
-import { locate, londonMenus, nearbyFrom, resolvePubs, type Location } from "./places.server";
+import { locatePriceSearch, londonMenus, nearbyFrom, resolvePubs, type Location } from "./places.server";
 import type { Venue } from "@/lib/venues";
 
 export const site = "https://pubmaxxing.com";
@@ -55,16 +55,18 @@ function matches(query: string, serving: "any" | "pint" | undefined) {
   const category = DRINK_CATEGORIES.find(c => q === normal(c) || q === normal(c) + "s");
   const subtype = DRINK_SUBTYPES.find(s => key(s.label) === q);
   const tea = /^(?:(?:green|black|iced|herbal|mint|english breakfast) )?teas?$/.test(q);
-  const pint = serving === "pint" || (!serving && drinkCategoryFromText(query) === "beer" && q !== "cider");
+  const requested = category ?? subtype?.category ?? drinkCategoryFromText(query);
+  const pint = serving === "pint" || (!serving && requested === "beer" && q !== "cider");
+  const nonBeer = requested === "soft-drink" || requested === "alcohol-free" || requested === "coffee";
   return (p: Price) => {
     const cider = isCiderLabel(p.drink);
     if (q === "cider") return cider && (!pint || isPintServingField(p.measure));
-    if (pint && (cider || !beerPintServing(p.category, p.measure, p.drink))) return false;
+    if (nonBeer && !tea && p.category !== requested) return false;
+    if (pint && (nonBeer ? !isPintServingField(p.measure) : cider || !beerPintServing(p.category, p.measure, p.drink))) return false;
     if (!query) return true;
     if (category) return category === p.category && !(category === "beer" && cider);
     if (tea) return ["other", "soft-drink", "alcohol-free"].includes(p.category)
       && (" " + key(p.drink)).endsWith(" " + q.replace(/teas$/, "tea"));
-    if (q === "espresso" && p.category !== "coffee") return false;
     if (subtype) return p.category === subtype.category && haystackMatchesSubtype(p.drink, subtype);
     return !!q && (" " + key(p.drink) + " ").includes(" " + q + " ");
   };
@@ -73,28 +75,46 @@ function matches(query: string, serving: "any" | "pint" | undefined) {
 type OfferQuery = Location & { drink?: string; maxPriceGbp?: number; serving?: "any" | "pint"; limit: number };
 
 const pintPrice = matches("", "pint");
+const teaPrice = matches("tea", "any");
 
-function measuredExample(price: Price) {
-  if (!price.measure || !price.observedAt) return false;
-  if (price.category === "beer") return pintPrice(price);
-  if (price.category === "other") return /\btea$/i.test(price.drink);
-  return ["coffee", "wine", "cocktail", "soft-drink", "alcohol-free"].includes(price.category);
+function drinkGroup(price: Price) {
+  if (teaPrice(price)) return "tea";
+  if (["soft-drink", "other"].includes(price.category) && /^hot chocolate$/i.test(price.drink)) return "hot chocolate";
+  if (["beer", "other"].includes(price.category) && isCiderLabel(price.drink)) return "cider";
+  return price.category;
+}
+
+function groupedRequest(query: string) {
+  if (/^(?:any|all|anything|(?:(?:any|all|a) )?(?:drinks?|beverages?))$/.test(query)) return () => true;
+  if (/^(?:tea (?:or|and) coffee|coffee (?:or|and) tea|hot drinks?)$/.test(query)) {
+    return (price: Price) => {
+      const group = drinkGroup(price);
+      return !/\b(?:iced|cold)\b/i.test(price.drink) &&
+        (group === "coffee" || group === "tea" || (query.startsWith("hot ") && group === "hot chocolate"));
+    };
+  }
+  if (/^(?:(?:non alcoholic|zero proof)(?: drinks?)?|alcohol free drinks?)$/.test(query)) {
+    return (price: Price) => ["coffee", "tea", "hot chocolate", "soft-drink"].includes(drinkGroup(price)) ||
+      (price.category === "alcohol-free" && /(?<![\d.,])0(?:[.,]0+\b|\s*%)/.test(price.drink));
+  }
 }
 
 function drinkRequest({ drink, serving }: OfferQuery) {
-  const query = key(drink ?? "").replace(/^cheap(?:est)? /, "");
+  const query = key(drink ?? "").replace(/^(?:the )?cheap(?:est)? /, "");
   if (drink && !query) throw new NightArchitectError("Give a drink name or category.");
-  const mixed = /^drinks?$/.test(query);
-  if (!drink || /^pints?$/.test(query) || (/^beers?$/.test(query) && serving !== "any") || (mixed && serving === "pint")) {
+  if (!drink || /^pints?$/.test(query) || (/^beers?$/.test(query) && serving !== "any")) {
     return { kind: "pints", match: pintPrice };
   }
-  if (mixed) return { kind: "examples", match: measuredExample };
+  const group = groupedRequest(query);
+  if (group) return { kind: "groups", match: (p: Price) =>
+    !!p.observedAt && (serving !== "pint" || isPintServingField(p.measure)) && group(p) };
   if (serving !== "pint" && /^(?:pot of tea|tea pot)$/.test(query)) {
     const tea = matches("tea", serving);
     return { kind: "menu", match: (p: Price) => tea(p) && p.measure?.toLowerCase() === "pot" };
   }
   const pint = /^pints? of (.+)$/.exec(query);
-  return { kind: "menu", match: matches(pint?.[1] ?? query, pint ? "pint" : serving) };
+  const item = (pint?.[1] ?? query).replace(/^(coffee|tea|juice) drinks?$/, "$1");
+  return { kind: "menu", match: matches(item, pint ? "pint" : serving) };
 }
 
 async function cityPints(city: CityConfig, { limit, maxPriceGbp = Infinity }: OfferQuery) {
@@ -123,22 +143,25 @@ async function cityPints(city: CityConfig, { limit, maxPriceGbp = Infinity }: Of
 
 export async function offers(input: OfferQuery) {
   const { kind, match } = drinkRequest(input);
-  const origin = await locate(input);
+  const origin = await locatePriceSearch(input);
   const city = kind === "pints" || origin.city?.id === "london" ? origin.city : undefined;
   const now = Date.now();
   const scope = city ? { kind: "city", city: city.displayName, windowMonths: CHEAPEST_PINT_WINDOW_MONTHS,
     basis: kind === "pints" ? "City map pint ranking" : "Public pub menus in London boroughs" }
-    : origin.borough ? { kind: "borough", borough: origin.borough } : { kind: "radius", radiusKm: origin.radiusKm };
+    : origin.borough ? { kind: "borough", borough: origin.borough } : {
+      kind: "radius", radiusKm: origin.radiusKm,
+      ...(origin.postcodeDistrict && {
+        approximate: true, postcodeDistrict: origin.postcodeDistrict,
+        basis: "The exact postcode was unavailable. Distances use the centre of listed venues in the postcode district.",
+      }),
+    };
   const recent = recentCheapestPintPrice(londonDayKey(now));
   const ranked = city && kind === "pints"
     ? await cityPints(city, input)
     : await pricedOffers(city ? await londonMenus(origin) : await nearbyFrom(origin),
-      price => (!city || recent(price.observedAt)) && match(price), input.maxPriceGbp);
-  const categories = new Set<string>();
+      price => (!city || recent(price.observedAt)) && match(price), input.maxPriceGbp, kind === "groups");
   const pubs = [];
   for (const pub of ranked) {
-    if (kind === "examples" && categories.has(pub.category)) continue;
-    categories.add(pub.category);
     const priceObservedAt = pintObservationTime(pub.observedAt, now);
     pubs.push({ ...pub, confidenceState: priceConfidence({ priceObservedAt }, now).state });
     if (pubs.length === input.limit) break;
@@ -148,17 +171,33 @@ export async function offers(input: OfferQuery) {
     ...(city?.id === "london" && kind !== "menu" && { guideUrl: site + "/borough" }),
     scope,
     pubs,
-    ...(kind === "examples" && pubs.length > 0 && { message: "Menu examples from different pubs, one per category. Serving sizes vary." }),
+    ...(kind === "groups" && pubs.length > 0 && {
+      groupCount: ranked.length,
+      message: "Lowest listed price per drink group. Serving sizes can differ or be unknown.",
+    }),
     ...(!pubs.length && { message: city && kind === "pints" ? "No matching pints in the recent city ranking." : "No matching listed prices here yet." }),
   };
 }
 
-export async function pricedOffers(candidates: Awaited<ReturnType<typeof nearbyFrom>>, match = pintPrice, maxPriceGbp = Infinity) {
-  const results = await Promise.all(candidates.map(async ({pub, distanceMetres}) => {
-    const price = (await pricesFor(pub)).find(p => match(p) && p.priceGbp <= maxPriceGbp);
-    return price ? [{ ...identity(pub), distanceMetres, ...price }] : [];
-  }));
-  return results.flat().sort((a,b) => a.priceGbp - b.priceGbp || a.distanceMetres - b.distanceMetres);
+type Offer = Price & ReturnType<typeof identity> & { distanceMetres: number };
+
+export async function pricedOffers(candidates: Awaited<ReturnType<typeof nearbyFrom>>, match = pintPrice, maxPriceGbp = Infinity, byGroup = false) {
+  const menus = await Promise.all(candidates.map(({ pub }) => pricesFor(pub)));
+  const best = new Map<string, Offer>();
+  for (const [index, { pub, distanceMetres }] of candidates.entries()) {
+    for (const price of menus[index]!) {
+      if (price.priceGbp > maxPriceGbp) break;
+      if (!match(price)) continue;
+      const group = byGroup ? drinkGroup(price) : pub.id;
+      const current = best.get(group);
+      if (!current || price.priceGbp < current.priceGbp ||
+        (price.priceGbp === current.priceGbp && distanceMetres < current.distanceMetres)) {
+        best.set(group, { ...identity(pub), distanceMetres, ...price });
+      }
+      if (!byGroup) break;
+    }
+  }
+  return [...best.values()].sort((a,b) => a.priceGbp - b.priceGbp || a.distanceMetres - b.distanceMetres);
 }
 
 export function byName(name: string, pubs: Venue[]) {

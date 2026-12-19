@@ -442,24 +442,87 @@ it("keeps cocktails out of tea and espresso searches but finds them by name", as
   }));
 });
 
-it("offers separate, measured examples for cheap drinks across London", async () => {
+it("keeps the lowest menu price per drink group even if another item at that pub costs less", async () => {
   useMenuDate();
   const client = await connect();
-  const result = await client.callTool({ name: "find_cheap_drinks", arguments: {
-    place: "London", drink: "cheap drinks", maxPriceGbp: 4, limit: 10,
+  const find = (drink?: string) => client.callTool({ name: "find_cheap_drinks", arguments: {
+    place: "London", drink, maxPriceGbp: 4,
   } });
+  const result = await find("cheap drinks");
   expect(result.structuredContent).toMatchObject({
     scope: { kind: "city", city: "London" }, guideUrl: "https://pubmaxxing.com/borough",
   });
-  const { pubs } = result.structuredContent as {
-    pubs: Array<{ category: string; measure: string; priceGbp: number; observedAt: string }>;
+  const { pubs, groupCount } = result.structuredContent as {
+    groupCount: number;
+    pubs: Array<{ category: string; drink: string; measure: string | null; priceGbp: number; observedAt: string }>;
   };
   const categories = pubs.map(row => row.category);
-  expect(categories).toEqual(expect.arrayContaining(["coffee", "beer", "wine"]));
-  expect(new Set(categories).size).toBe(categories.length);
+  expect(categories).toEqual(expect.arrayContaining(["coffee", "soft-drink", "alcohol-free", "beer", "wine"]));
+  for (const drink of ["coffee", "wine"]) {
+    const named = await find(drink);
+    expect(pubs.find(row => row.category === drink)).toEqual((named.structuredContent as { pubs: unknown[] }).pubs[0]);
+  }
+  expect(groupCount).toBeGreaterThanOrEqual(pubs.length);
+  expect(pubs.some(row => /\btea$/i.test(row.drink))).toBe(true);
+  expect(pubs.map(row => row.priceGbp)).toEqual(pubs.map(row => row.priceGbp).sort((a, b) => a - b));
+  for (const term of [undefined, "the cheapest drink", "any", "any drink", "all drinks"]) {
+    expect((await find(term)).structuredContent).toEqual(result.structuredContent);
+  }
   for (const pub of pubs) {
     expect(pub.priceGbp).toBeLessThanOrEqual(4);
-    expect(pub.measure).toBeTruthy();
     expect(pub.observedAt).toBeTruthy();
   }
+});
+
+it("finds tea and coffee for hot and non-alcoholic drinks without substituting a cocktail", async () => {
+  useMenuDate();
+  const client = await connect();
+  for (const drink of ["hot drinks", "tea or coffee", "non-alcoholic drinks"]) {
+    const result = await client.callTool({ name: "find_cheap_drinks", arguments: {
+      place: `cheapest ${drink} in London`, drink, serving: "any", limit: 10,
+    } });
+    const { pubs } = result.structuredContent as { pubs: Array<{ drink: string; category: string }> };
+    expect(pubs.some(row => row.category === "coffee")).toBe(true);
+    expect(pubs.some(row => /\btea$/i.test(row.drink))).toBe(true);
+    for (const row of pubs) {
+      expect(["coffee", "other", "soft-drink", "alcohol-free"]).toContain(row.category);
+      expect(row.drink).not.toMatch(/\bmartini\b|0\.5%|\biced coffee\b/i);
+    }
+  }
+});
+
+it("keeps the requested serving for juice without mixing in wine or half pints", async () => {
+  useMenuDate();
+  const client = await connect();
+  for (const drink of ["orange juice", "soft drinks", "alcohol-free"]) {
+    const result = await client.callTool({ name: "find_cheap_drinks", arguments: {
+      place: "London", drink, serving: "pint",
+    } });
+    const { pubs } = result.structuredContent as { pubs: Array<{ measure: string; category: string }> };
+    expect(pubs.length).toBeGreaterThan(0);
+    for (const row of pubs) {
+      expect(row.category).toBe(drink === "alcohol-free" ? "alcohol-free" : "soft-drink");
+      expect(row.measure).toMatch(/^(?:pint|568\s*ml)$/i);
+    }
+  }
+});
+
+it("resolves London qualifiers and labels a postcode district when the exact address is missing", async () => {
+  useMenuDate();
+  const client = await connect();
+  const drinks = (place: string) => client.callTool({ name: "find_cheap_drinks", arguments: {
+    place, drink: "coffee", limit: 1,
+  } });
+  expect((await drinks("Greater London")).structuredContent).toMatchObject({ scope: { kind: "city", city: "London" } });
+  const station = await drinks("Stratford");
+  expect(station.isError).not.toBe(true);
+  expect((await drinks("Stratford, London")).structuredContent).toEqual(station.structuredContent);
+  expect((await drinks("Manchester, London")).isError).toBe(true);
+  const district = await drinks("E15 1DA");
+  const { pubs } = (await drinks("E15")).structuredContent as { pubs: unknown[] };
+  expect(pubs).toHaveLength(1);
+  expect(district.structuredContent).toMatchObject({
+    scope: { kind: "radius", postcodeDistrict: "E15", approximate: true },
+    pubs,
+  });
 });

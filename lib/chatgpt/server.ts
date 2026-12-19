@@ -168,9 +168,9 @@ export function createNightArchitectServer(data: NightArchitectData, widget: str
     }
   }
   registerAppTool(server, "pubmaxx_search_venues", {
-    title: "Find pubs and cheap drinks", description: "Finds UK pubs by name, area, station or postcode and returns public venue cards with listed pints.",
+    title: "Find UK pubs", description: "Finds UK pubs by name, area, station or postcode and returns public venue cards with listed pints.",
     inputSchema: z.object({ query: z.string().trim().min(2).max(80), limit: z.number().int().min(1).max(8).default(6) }).strict(),
-    annotations: { ...annotations, title: "Find pubs and cheap drinks" }, _meta: meta,
+    annotations: { ...annotations, title: "Find UK pubs" }, _meta: meta,
   }, ({ query, limit }: { query: string; limit: number }) => safely(async () => {
     const venues = (await data.search(query, limit)).map(publicVenue);
     const area = venues.find(pub => pub.area)?.area || "the area";

@@ -4,7 +4,7 @@ import liverpool from "@/public/data/cities/liverpool/merseyrail_stations.json";
 import manchester from "@/public/data/cities/manchester/metrolink_stations.json";
 import stationData from "@/data/tfl_station_zones.json";
 import { canonicalBorough } from "@/lib/boroughs";
-import { listEnabledCities, type CityConfig } from "@/lib/cities";
+import { enabledCityContainingPoint, listEnabledCities, type CityConfig } from "@/lib/cities";
 import { comparisonPubs, isComparisonPub, nearbyComparisonPubs, loadComparisonAddresses } from "@/lib/comparisonPubs.server";
 import { haversineKm } from "@/lib/haversine";
 import { landmarks } from "@/lib/landmarks";
@@ -15,6 +15,7 @@ import { stationLabels, stationQuery } from "@/lib/stationSearch";
 import { getUkNationalPubCatalog } from "@/lib/ukNationalPubSearch.server";
 import { ukPlacesNamed } from "@/lib/ukPlaceIndex.server";
 import { lookupCanonicalVenue } from "@/lib/venueIndex";
+import { fullPostcodeOutward } from "@/lib/venuePermalinkSlug";
 import { isNationalBaseVenueId } from "@/lib/cityVenueIds";
 import { isPublicRankablePub } from "@/lib/venueKindFilters";
 import { isVerifiedClosedVenue } from "@/lib/verifiedClosedPubs";
@@ -33,7 +34,8 @@ export async function london() {
 const requestWords = /\b(?:where|what|which|can|could|i|we|get|find|show|me|is|are|the|a|an|some|best|good|top|cheap|cheapest|cheaper|budget|pubs?|bars?|pints?|beers?|drinks?|lagers?|coffees?|teas?|prices?|crawl|for|under|below|around|near|nearby|in|at|by|of|to|on|tonight|today)\b/gi;
 
 function placeInRequest(place: string) {
-  return place.replace(/[£$]\s*\d+(?:\.\d+)?/g, " ").replace(/[?!.]/g, " ").replace(requestWords, " ").replace(/\s+/g, " ").trim();
+  const phrases = /\b(?:(?:hot|soft|any|all|non[ -]alcoholic|alcohol[ -]free|zero[ -]proof) drinks?|tea (?:and|or) coffee|coffee (?:and|or) tea)\b/gi;
+  return place.replace(/[£$]\s*\d+(?:\.\d+)?/g, " ").replace(/[?!.]/g, " ").replace(phrases, " ").replace(requestWords, " ").replace(/\s+/g, " ").trim();
 }
 
 export async function locate(input: Location, inferPlace = true): Promise<Origin> {
@@ -47,9 +49,27 @@ export async function locate(input: Location, inferPlace = true): Promise<Origin
   }
 }
 
-async function locateExact({place,lat,lng}: Location): Promise<Origin> {
-  if (!place && lat !== undefined && lng !== undefined) return { lat, lng, radiusKm: 1 };
-  if (!place || lat !== undefined || lng !== undefined) throw new NightArchitectError("Give one UK place or both coordinates.");
+export async function locatePriceSearch(input: Location): Promise<Origin & { postcodeDistrict?: string }> {
+  try {
+    return await locate(input);
+  } catch (error) {
+    if (!(error instanceof NightArchitectError) || !input.place || input.lat !== undefined || input.lng !== undefined) throw error;
+    const district = fullPostcodeOutward(input.place);
+    if (!district || input.place.replace(/\s/g, "").length !== district.length + 3) throw error;
+    return { ...await locateExact({ place: district }), postcodeDistrict: district.toUpperCase() };
+  }
+}
+
+async function locateExact({ place: raw, lat, lng }: Location): Promise<Origin> {
+  if (!raw && lat !== undefined && lng !== undefined) return { lat, lng, radiusKm: 1 };
+  if (!raw || lat !== undefined || lng !== undefined) throw new NightArchitectError("Give one UK place or both coordinates.");
+  const place = raw.replace(/,\s*(?:UK|United Kingdom)$/i, "").replace(/^Greater London$/i, "London");
+  const inLondon = /^([^,]+),\s*(?:Greater )?London$/i.exec(place);
+  if (inLondon) {
+    const local = await locateExact({ place: inLondon[1]!.trim() });
+    if (enabledCityContainingPoint(local.lat, local.lng)?.id === "london") return local;
+    throw new NightArchitectError("We could not identify that place in London. Give a postcode or coordinates.");
+  }
   const borough = canonicalBorough({ primaryBorough: place.replace(/&/g, "and") });
   if (borough && !nightAreaOverBorough("london", place)) {
     const members = (await london()).filter(pub => canonicalBorough(pub) === borough);

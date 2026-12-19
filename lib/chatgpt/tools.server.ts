@@ -27,7 +27,8 @@ import { drinkIndex, pintIndex } from "./indices.server";
 
 const text = z.string().trim().min(1).max(120);
 const location = { place: text.optional(), lat: z.number().min(-90).max(90).optional(), lng: z.number().min(-180).max(180).optional() };
-const limit = z.int().min(1).max(10).default(5);
+const resultCount = z.int().min(1).max(10);
+const limit = resultCount.default(5);
 const filters = { ...location, maxPriceGbp: z.number().positive().optional(), limit };
 const lookup = { name: text, area: text };
 const map = site + "/map";
@@ -94,11 +95,11 @@ export function registerPubTools(server: McpServer, annotations: ToolAnnotations
       args => safely(async () => result(await call(inputSchema.parse(args)))));
   }
   const near = "Location accepts a UK place, postcode, station or latitude and longitude. Distances are straight lines from the search centre.";
-  const compare = "City pint searches use the recent map ranking where available. Results include the search area, serving and price date where known. " + near;
+  const compare = "City pint searches use the recent map ranking where available. Results include the search area, serving and price date where known. A missing postcode can give an approximate district search. " + near;
   add("find_cheap_pints", "Ranks UK pubs by listed pint price, with optional drink and maximum price filters. " + compare, { ...filters, drink: text.optional() }, input =>
     offers({ ...input, serving: "pint" }));
-  add("find_cheap_drinks", "Ranks UK pubs by listed drink price. Beer defaults to pints. The query 'drinks' gives menu examples across categories. " + compare,
-    { ...filters, drink: text, serving: z.enum(["any","pint"]).optional() }, input => offers(input));
+  add("find_cheap_drinks", "Compares listed UK drink prices. For 'cheapest drink', omit drink or use 'drinks' to compare across the menu, including coffee, tea, soft drinks and alcohol. Accepts a named drink, hot drinks or non-alcoholic drinks. Beer defaults to pints. " + compare,
+    { ...filters, drink: text.default("drinks"), serving: z.enum(["any","pint"]).optional(), limit: resultCount.default(10) }, input => offers(input));
   add("pub_prices", "Returns listed drinks for an exact UK pub name and area, or matching branches when the name is ambiguous.", lookup, input => lookupPub(input, false));
   add("pub_details", "Returns a UK pub’s address, menu, recorded opening hours and available history by name and area.", lookup, input => lookupPub(input, true));
   add("plan_crawl", "Builds a UK pub walk for an area, stop count and budget in pounds per person. The total covers one listed pint per stop.", {
