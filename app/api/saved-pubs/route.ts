@@ -105,13 +105,12 @@ export async function POST(request: Request): Promise<Response> {
     return publicApiError("Malformed request body.", "MALFORMED_REQUEST", 400);
   }
 
-  const handle = await resolveMessageHandle(request, readString(body.handle), undefined, {
-    requireLinked: body.action === "wantToVisit",
-  });
+  const visit = body.action === "wantToVisit";
+  const handle = await resolveMessageHandle(request, readString(body.handle), undefined, { requireLinked: visit });
   if (!handle) return publicApiError("Add a contributor handle.", "INVALID_REQUEST", 400);
 
   const adding = body.action === "ensureSaved";
-  const checkHandle = adding || (body.handle !== undefined && (!body.action || body.action === "createList"));
+  const checkHandle = adding || (body.handle !== undefined && (!body.action || body.action === "createList" || visit));
   if (checkHandle && normalizeHandle(readString(body.handle) ?? "") !== handle) {
     return publicApiError("Your account changed. Choose the list again.", "INVALID_REQUEST", 409);
   }
@@ -148,7 +147,7 @@ export async function POST(request: Request): Promise<Response> {
     return jsonNoStore({ lists }, { status: 200 });
   }
 
-  if (body.action === BEEN_HERE_CARRY_ACTION || body.action === "wantToVisit") {
+  if (body.action === BEEN_HERE_CARRY_ACTION || visit) {
     return addToBuiltInList(request, ownership, body);
   }
 

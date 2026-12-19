@@ -112,6 +112,15 @@ describe("wantToVisit", () => {
     expect(await listFor("mia")).toEqual([]);
   });
 
+  it("rejects a Want to visit tap from the previous account without changing either list", async () => {
+    await memoryProfileStore.createOwned("sam", "user-sam");
+    caller.id = "user-sam";
+    const response = await save();
+    expect(await listFor("sam")).toEqual([]);
+    expect(await listFor("mia")).toEqual([]);
+    expect(response.status).toBe(409);
+  });
+
   it("keeps a national pub's own name and map position outside the city index", async () => {
     caller.id = "user-mia";
     const venueId = "venue-uk-n13069601460";
