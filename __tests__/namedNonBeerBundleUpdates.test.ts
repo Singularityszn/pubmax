@@ -25,8 +25,9 @@ it("carries a named coffee observation and its source date to the published menu
 });
 it("keeps listed macchiatos and named Americanos separate from coffee liqueurs", () => {
   const coffees = ["Caramel Macchiato", "Iced Caramel Macchiato", "Decaf White Americano", "Oat Drink Americano",
-    "Large Black Americano", "Large Cafe Latte", "Lavazza Decaf Coffee", "Decaf Cappucino"];
-  const rows = [...coffees, "Caramel Macchiato Liqueur", "Irish Coffee", "Cazcabel Coffee"].map((drinkLabel) => ({ ...coffee, drinkLabel }));
+    "Large Black Americano", "Large Cafe Latte", "Lavazza Decaf Coffee", "Decaf Cappucino",
+    "Iced Black Coffee", "Decaf Iced Milky Coffee", "Iced Biscoff Latte", "Iced Vanilla Latte - Oat Drink"];
+  const rows = [...coffees, "Caramel Macchiato Liqueur", "Iced Coffee Liqueur", "Irish Coffee", "Cazcabel Coffee"].map((drinkLabel) => ({ ...coffee, drinkLabel }));
   expect(namedBundleMenuUpdates(rows).map((row) => row.drinkName)).toEqual(coffees);
 });
 it("keeps liqueurs, neighbouring spirits and unlabelled rows out of the menu adapter, and keeps old rows", () => {
