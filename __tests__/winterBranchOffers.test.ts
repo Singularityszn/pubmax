@@ -347,3 +347,44 @@ it("observes the Bird in Hand closure through 29 December", () => {
   expect(offerSlots(venue, "2026-12-29", now)).toEqual([]);
   expect(slotsForVisit(venue, "2026-12-30", "17:00", now)[0]?.title).toContain("Two cocktails");
 });
+
+it("keeps the York Cask Club on Monday and Tuesday without making up serving hours", () => {
+  const venue = pub("venue-uk-n27393945");
+  const read = Date.parse("2026-12-19T21:30:00Z");
+  for (const date of ["2026-12-21", "2026-12-22"]) {
+    const [cask] = dayDealsForVisit(venue, date, read);
+    expect(cask?.title).toContain("£3.95");
+    expect(cask?.terms).toContain("Selected cask ales");
+    expect(offerSlots(venue, date, read)).toEqual([]);
+  }
+  for (const date of ["2026-12-20", "2026-12-23", "2026-12-28"]) {
+    expect(dayDealsForVisit(venue, date, read)).toEqual([]);
+  }
+});
+
+it("respects the Gold Cup split service, table limit, Sunday start and bank holiday", () => {
+  const venue = pub("venue-uk-n269717718");
+  const read = Date.parse("2026-12-19T21:30:00Z");
+  const drink = (date: string, clock: string) => slotsForVisit(venue, date, clock, read);
+  expect(drink("2026-12-21", "12:30")).toEqual([]);
+  expect(drink("2026-12-22", "13:59")[0]?.terms).toContain("up to ten");
+  expect(drink("2026-12-22", "14:00")).toEqual([]);
+  expect(drink("2026-12-22", "17:29")).toEqual([]);
+  expect(drink("2026-12-22", "17:30")[0]?.title).toContain("£3.75");
+  expect(drink("2026-12-22", "20:30")).toEqual([]);
+  expect(drink("2026-12-20", "14:59")).toEqual([]);
+  expect(drink("2026-12-20", "15:00")[0]?.terms).toContain("£8.25");
+  expect(drink("2026-12-28", "18:00")).toEqual([]);
+});
+
+it("keeps the Friday cocktail offer off a timed calendar when the opening hours disagree", () => {
+  const venue = pub("venue-uk-w685838847");
+  const read = Date.parse("2026-12-19T21:30:00Z");
+  const friday = "2027-01-08";
+  const notice = dayDealsForVisit(venue, friday, read);
+  expect(notice).toHaveLength(2);
+  expect(notice.find((day) => day.title.includes("cocktails"))?.terms).toContain("3pm opening");
+  expect(notice.find((day) => day.title.includes("steak boards"))?.terms).toContain("£85");
+  expect(offerSlots(venue, friday, read).map((item) => item.title)).toEqual(["Tipsy Tapas from £39.95 per person"]);
+  expect(slotsForVisit(venue, friday, "17:00", read)).toEqual([]);
+});

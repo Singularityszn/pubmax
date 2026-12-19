@@ -194,6 +194,14 @@
         {"title": "Hot drink shot for £2.50 extra", "terms": "Add Tia Maria, Courvoisier, cognac, Bailey’s, Bacardi, Disaronno, Jameson’s or Cointreau to a hot drink. No shot size stated."}
       ]
     },
+    "venue-uk-n27393945": {
+      "name": "The Last Drop Inn", "address": "27 Colliergate, York YO1 8BN",
+      "source": "https://whitewellspubcompany.co.uk/pub/the-last-drop-inn/",
+      "checkedAt": "2026-12-19T21:19:21.223Z",
+      "offers": [
+        {"title": "10% off for CAMRA members", "terms": "Ask which purchases qualify and whether other offers can be combined. The pub also mentions a separate loyalty card."}
+      ]
+    },
     "venue-uk-n28892511": {
       "name": "Navigation", "address": "The Navigation Inn, 2 Canal Street, Mill Hill, BB2 4DL",
       "source": "https://navigationblackburn.co.uk/",
