@@ -4,6 +4,7 @@ import { isBranchBeerMenu } from "@/lib/branchPriceSource";
 import { londonDayKey } from "@/lib/londonHour";
 import type { PubPintRow } from "@/lib/pubPintRows";
 import { isBeerPintBundleRow } from "@/lib/beerPintServing";
+import { withoutEarlierMenuCopies } from "@/lib/menuPriceColumns";
 import { columnPriceLabel, menuServingLabel } from "@/lib/menuServingLabel";
 import { categoryLabel, DRINK_CATEGORIES, isDrinkCategory, type DrinkCategory } from "@/lib/drinks";
 import { isListedMenuRow, type UkPriceBundleRow } from "@/lib/ukPriceBundle";
@@ -21,7 +22,7 @@ type Rows = Line[];
 
 function menuRows(prices: readonly UkPriceBundleRow[]): Rows {
   const seen = new Set<string>();
-  return prices.filter(isListedMenuRow).flatMap((row) => {
+  return withoutEarlierMenuCopies(prices.filter(isListedMenuRow)).flatMap((row) => {
     const category = isDrinkCategory(row.category) ? row.category : "other";
     const name = row.drinkLabel ?? (isDrinkCategory(row.category) ? categoryLabel(row.category) : row.category);
     const size = row.priceColumn === undefined

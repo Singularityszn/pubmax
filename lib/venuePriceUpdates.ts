@@ -1,3 +1,4 @@
+import { operatorColumnsForDisplay } from "@/lib/menuPriceColumns";
 import { columnPriceLabel } from "@/lib/menuServingLabel";
 import { sharesRatingAcrossServings } from "@/lib/drinkMenuIdentity";
 import { alcoholTypeForDrink, isDrinkCategory } from "@/lib/drinks";
@@ -46,15 +47,14 @@ export function venuePriceUpdatesOf(venue: Venue): VenuePriceUpdates {
 
 /** Shared callers can use these prices for rankings. Filter before the update drops the serving restriction. */
 export function namedBundleMenuUpdates(rows: readonly UkPriceBundleRow[], now = Date.now()): DrinkPriceUpdate[] {
-  return venueDisplayMenuUpdates(authoritativeBundleRows(rows), now);
+  return venueDisplayMenuUpdates(authoritativeBundleRows(rows).filter((row) => row.priceColumn === undefined), now);
 }
 
 /** Only the selected pub's own drinks menu may include a restricted listing. */
 export function venueDisplayMenuUpdates(rows: readonly UkPriceBundleRow[], now = Date.now()): DrinkPriceUpdate[] {
-  return rows.flatMap((row) => {
+  return operatorColumnsForDisplay(rows).flatMap((row) => {
     if (!isDrinkCategory(row.category) || !row.drinkLabel || !row.sourceUrl || !row.publisher || !isListedMenuRow(row)) return [];
-    // Only explicitly reviewed menu columns have a display identity. Keep
-    // unreviewed columns out of the shared price and rating adapters.
+    // A lone legacy column has no reliable menu context.
     if (row.priceColumn !== undefined && (!row.menuOnly || row.lane !== "site-harvest")) return [];
     // The legacy reader can mistake a coffee liqueur or its neighbour for coffee.
     // Only plain named coffee servings cross this display adapter.

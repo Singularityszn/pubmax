@@ -31,6 +31,7 @@ import { venuePriceUpdatesFor } from "@/lib/priceUpdates.server";
 import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
 import { ukPriceBundleRowsByVenue } from "@/lib/ukPriceBundle.server";
 import { venueMenuForInspector, venueMenuLookupKeys, type VenueMenuVenue } from "@/lib/venueMenu";
+import { combineVenueMenuUpdates } from "@/lib/menuPriceColumns";
 import { namedBundleMenuUpdates, venueDisplayMenuUpdates } from "@/lib/venuePriceUpdates";
 import reviewedKeys from "@/public/data/uk_base/curated-reviewed-keys.json";
 
@@ -177,7 +178,10 @@ export async function curatedVenuePriceUpdatesFor(venue: VenueMenuVenue) {
   const bundle = await ukPriceBundleRowsByVenue();
   if (bundle.status === "unavailable") return null;
   const rows = rowKeys.flatMap((id) => bundle.byVenue.get(id) ?? []);
-  updates.drink.push(...namedBundleMenuUpdates(rows.filter((row) => row.lane === "drink-price-update").map((row) => ({ ...row, venueId: keys[0]! }))));
+  const related = namedBundleMenuUpdates(rows
+    .filter((row) => row.lane === "drink-price-update")
+    .map((row) => ({ ...row, venueId: keys[0]! })));
+  if (related.length) updates.drink = combineVenueMenuUpdates(updates.drink.concat(related));
   if (!reviewed) return updates;
 
   const watch = await watchPacksFor(venue.id);
