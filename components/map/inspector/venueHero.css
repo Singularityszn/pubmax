@@ -251,21 +251,38 @@
     text-align: center;
   }
 
+  /* A sheet still waiting for its pub keeps the photo's room and the floating
+     head, so nothing moves when the photo arrives. */
+  .mobileSharedSheet.right:not(.sheet-peek) .mobileSharedSheetBody > .venueSheetSkeleton {
+    align-content: start;
+  }
+
+  .mobileSharedSheet.right:not(.sheet-peek) .mobileSharedSheetBody > .venueSheetSkeleton::before {
+    content: "";
+    height: 150px;
+    margin: -20px -34px 0;
+    background: var(--color-surface-panel);
+  }
+
+  html[data-theme="dark"] .mobileSharedSheet.right:not(.sheet-peek) .mobileSharedSheetBody > .venueSheetSkeleton::before {
+    background: transparent;
+  }
+
   /* The way out moves to the left of the head. */
-  .mobileSharedSheet.right:not(.sheet-peek):has(.venueHero) > .mobileSharedSheetHeader .surfaceNavHome {
+  .mobileSharedSheet.right:not(.sheet-peek):has(.venueHero, .venueSheetSkeleton) > .mobileSharedSheetHeader .surfaceNavHome {
     grid-column: 1;
     grid-row: 1;
   }
 
   /* A sheet opened over another sheet has a Back in that cell. The way out
      stands beside it, never on it. */
-  .mobileSharedSheet.right:not(.sheet-peek):has(.venueHero) > .mobileSharedSheetHeader .surfaceNavBack + .surfaceNavHome {
+  .mobileSharedSheet.right:not(.sheet-peek):has(.venueHero, .venueSheetSkeleton) > .mobileSharedSheetHeader .surfaceNavBack + .surfaceNavHome {
     grid-column: 2;
     justify-self: start;
     margin-left: var(--space-2);
   }
 
-  .mobileSharedSheet.right:not(.sheet-peek):has(.venueHero) > .mobileSharedSheetHeader {
+  .mobileSharedSheet.right:not(.sheet-peek):has(.venueHero, .venueSheetSkeleton) > .mobileSharedSheetHeader {
     position: absolute;
     inset: 0 0 auto;
     z-index: 2;
@@ -277,13 +294,13 @@
   /* The name starts 158px below the sheet top. Finish the solid 66px
      header before the name passes under the close button. */
   @supports (animation-timeline: scroll()) {
-    .mobileSharedSheet.right:not(.sheet-peek):has(.venueHero) > .mobileSharedSheetHeader {
+    .mobileSharedSheet.right:not(.sheet-peek):has(.venueHero, .venueSheetSkeleton) > .mobileSharedSheetHeader {
       animation: venueHeroHeadFill linear both;
       animation-timeline: --sheet-body;
       animation-range: 68px 92px;
     }
 
-    .mobileSharedSheet.right:not(.sheet-peek):has(.venueHero) > .mobileSharedSheetHeader h2 {
+    .mobileSharedSheet.right:not(.sheet-peek):has(.venueHero, .venueSheetSkeleton) > .mobileSharedSheetHeader h2 {
       animation: venueHeroTitleFade linear both;
       animation-timeline: --sheet-body;
       animation-range: 92px 116px;
@@ -319,7 +336,7 @@
     }
   }
 
-  .mobileSharedSheet.right:not(.sheet-peek):has(.venueHero) > .mobileSharedSheetHeader h2 {
+  .mobileSharedSheet.right:not(.sheet-peek):has(.venueHero, .venueSheetSkeleton) > .mobileSharedSheetHeader h2 {
     min-width: 0;
     opacity: 0;
     visibility: hidden;
@@ -330,11 +347,11 @@
     font-size: var(--text-base);
   }
 
-  .mobileSharedSheet.right:not(.sheet-peek):has(.venueHero) > .mobileSharedSheetHeader:has(.surfaceNavBack + .surfaceNavHome) h2 {
+  .mobileSharedSheet.right:not(.sheet-peek):has(.venueHero, .venueSheetSkeleton) > .mobileSharedSheetHeader:has(.surfaceNavBack + .surfaceNavHome) h2 {
     margin-left: 52px;
   }
 
-  .mobileSharedSheet.right:not(.sheet-peek):has(.venueHero) > .mobileSharedSheetHeader :is(.surfaceNavBack, .surfaceNavHome) {
+  .mobileSharedSheet.right:not(.sheet-peek):has(.venueHero, .venueSheetSkeleton) > .mobileSharedSheetHeader :is(.surfaceNavBack, .surfaceNavHome) {
     background: var(--control-secondary-surface);
     color: var(--color-text);
     box-shadow: var(--shadow-sm);
