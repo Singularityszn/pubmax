@@ -23,6 +23,11 @@ export type PlanAreaPubs = {
   pubs: PlanVenueOption[];
 };
 
+// Straight-line minutes on purpose. The plan's leg times come from
+// OpenRouteService through /api/walk-route, a budgeted network call per route,
+// and one area can need hundreds of pairs. data/pub_walk_pairs.json is
+// server-only and holds only pairs within 1.6 km. So a leg near the 30 minute
+// line can still show "Long walk" once the plan routes it on the street.
 function walkableFirst(pubs: readonly PlanVenueOption[]): PlanVenueOption[] {
   const walk: PlanVenueOption[] = [];
   const later: PlanVenueOption[] = [];
