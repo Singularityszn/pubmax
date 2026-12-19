@@ -39,7 +39,7 @@ type ClickDeps = {
   setHoveredVenue: Dispatch<SetStateAction<HoveredVenue | null>>;
   setActivePoi: Dispatch<SetStateAction<ActivePoi | null>>;
   onVenueClickRef: MutableRefObject<(id: string, price?: string | null) => void>;
-  onUkBasePubClickRef: MutableRefObject<((pub: UkBasePub, fromPin?: boolean) => void) | undefined>;
+  onUkBasePubClickRef: MutableRefObject<((pub: UkBasePub, pinPrice?: string | null) => void) | undefined>;
   onRouteStopClickRef: MutableRefObject<(id: string) => void>;
   onTonightOpportunityClickRef: MutableRefObject<((op: ThingsToDoOpportunity) => void) | undefined>;
   cityLandmarksRef: MutableRefObject<Landmark[]>;
@@ -52,6 +52,11 @@ function sayablePinPrice(properties: GeoJSON.GeoJsonProperties): string | null {
   return properties?.estimated !== true && properties?.aging !== true && typeof label === "string" && /^£\d+(?:\.\d{2})?(?: |$)/.test(label)
     ? label
     : null;
+}
+
+function sayableBasePinPrice(properties: GeoJSON.GeoJsonProperties): string | null {
+  const label = properties?.listedPriceLabel;
+  return typeof label === "string" && /^£\d+(?:\.\d{2})?$/.test(label) ? label : null;
 }
 
 export function wireClickRouting(map: maplibregl.Map, deps: ClickDeps) {
@@ -147,7 +152,7 @@ export function wireClickRouting(map: maplibregl.Map, deps: ClickDeps) {
       selectLandmark(null);
       setHoveredVenue(null);
       setActivePoi(null);
-      onUkBasePubClickRef.current?.(pub, true);
+      onUkBasePubClickRef.current?.(pub, sayableBasePinPrice(baseHit.properties));
       return;
     }
 
