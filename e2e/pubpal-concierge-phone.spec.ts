@@ -1,12 +1,12 @@
 import { expect, test } from "@playwright/test";
 import { signInForPlanner } from "./helpers/authDoubles";
 
-// Pub Pal V0.1 on a phone, keyless.
+// Pub Pal V0.1 on a phone, keyless. Pal answers a signed-in account.
 //
 // Every proof runs against the real deterministic path: no Claude, no
 // ElevenLabs, no Supabase.
-//   1. a text ask comes back grounded, with a source chip on every card,
-//   2. find_desk says "No seat data yet" rather than offering a pub as a desk,
+//   1. a text ask comes back grounded, and a priced card names no price source,
+//   2. find_desk offers work spots, never a pub, and says what is not stated,
 //   3. propose_plan offers one Open in Plan link and moves nothing until it is taken,
 //   4. the Pal recalls a subject raised earlier in the same thread,
 //   5. voice, unconfigured, explains itself instead of failing on the tap.
@@ -27,9 +27,10 @@ test.describe("Pub Pal concierge at 390px", () => {
     await page.emulateMedia({ reducedMotion: "reduce" });
   });
 
-  test("a text ask answers from our own rows, and every card keeps its source", async ({
+  test("a text ask answers from our own rows, and a priced card names no source", async ({
     page,
   }) => {
+    await signInForPlanner(page);
     await page.goto("/pal/chat");
     await expect(page.getByRole("navigation", { name: "Primary" })).toBeVisible();
     await expect(page.locator(".mobileTabBar").filter({ visible: true })).toBeVisible();
@@ -42,7 +43,8 @@ test.describe("Pub Pal concierge at 390px", () => {
     const cardCount = await cards.count();
     expect(cardCount).toBeGreaterThan(0);
     for (let index = 0; index < cardCount; index += 1) {
-      await expect(cards.nth(index).locator(".palChatProv")).toHaveCount(1);
+      await expect(cards.nth(index)).toContainText(/£\d/);
+      await expect(cards.nth(index).locator(".palChatProv")).toHaveCount(0);
     }
 
     // No horizontal scroll at phone width.
@@ -54,6 +56,7 @@ test.describe("Pub Pal concierge at 390px", () => {
   });
 
   test("a cheapest-pint ask with tonight still names the area", async ({ page }) => {
+    await signInForPlanner(page);
     await page.goto("/pal/chat");
     await askOnPhone(page, "Cheapest pint in Camden tonight");
 
@@ -66,21 +69,26 @@ test.describe("Pub Pal concierge at 390px", () => {
     );
   });
 
-  test("find_desk says there is no seat data rather than offering a pub", async ({
+  test("find_desk offers work spots, never a pub, and says what is not stated", async ({
     page,
   }) => {
+    await signInForPlanner(page);
     await page.goto("/pal/chat");
     await askOnPhone(page, "Somewhere to work with wifi in Angel");
 
     const answer = page.locator(".palChatRow--pal").last();
-    await expect(answer.locator(".palChatBubble").first()).toContainText(
-      "No seat data yet",
+    await expect(answer.locator(".palChatBubble").first()).toHaveText(
+      "Somewhere to sit around Islington Wi-Fi is not stated for some places. Check each card.",
     );
-    // Nothing is offered as a desk while there is nothing on record.
-    await expect(answer.locator(".palChatCard")).toHaveCount(0);
+    const spots = answer.getByRole("region", { name: "Work spot details" });
+    expect(await spots.count()).toBeGreaterThan(0);
+    await expect(spots.filter({ hasText: "Wi-Fi not stated" }).first()).toBeVisible();
+    // A work spot is never offered as a pub to accept.
+    await expect(answer.getByRole("link", { name: "Use this pub" })).toHaveCount(0);
   });
 
   test("a crawl ask proposes one way on and waits to be taken", async ({ page }) => {
+    await signInForPlanner(page);
     await page.goto("/pal/chat");
     await askOnPhone(page, "Plan a crawl in Soho for 4");
 
@@ -125,6 +133,7 @@ test.describe("Pub Pal concierge at 390px", () => {
   test("the Pal recalls a subject the drinker raised earlier in the thread", async ({
     page,
   }) => {
+    await signInForPlanner(page);
     await page.goto("/pal/chat");
     await askOnPhone(page, "Quiet pub in Camden for four");
     await askOnPhone(page, "cheaper");
