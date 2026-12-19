@@ -10,7 +10,7 @@ import { priceConfidence } from "@/lib/priceConfidence";
 import { normalizeDrinkHaystack as normal } from "@/lib/drinkBrands";
 import { drinkCategoryFromText } from "@/lib/drinkCategoryFromText";
 import type { DrinkPriceUpdate } from "@/lib/drinkPriceUpdates";
-import { DRINK_SUBTYPES, haystackMatchesSubtype } from "@/lib/drinkSubtypes";
+import { DRINK_SUBTYPES, drinkSubtypeFromText, haystackMatchesSubtype } from "@/lib/drinkSubtypes";
 import { DRINK_CATEGORIES, isDemoDrinkProvenance } from "@/lib/drinks";
 import { venuePriceUpdatesFor } from "@/lib/priceUpdates.server";
 import { namedBundleMenuUpdates } from "@/lib/venuePriceUpdates";
@@ -56,12 +56,35 @@ export function pricesFor(pub: Venue) {
 
 type Price = Awaited<ReturnType<typeof menu>>[number];
 
+function explicitlyZero(price: Price) {
+  return price.category === "alcohol-free" && /(?<![\d.,])0(?:[.,]0+\b|\s*%)/.test(price.drink);
+}
+
+function zeroAlcoholMatch(q: string, pint: boolean) {
+  const name = /^(?:alcohol free|non alcoholic|zero proof|zero alcohol|zero|0(?: 0+)?) (.+)$/.exec(q)?.[1]
+    ?? /^(.+) (?:zero|0(?: 0+)?)$/.exec(q)?.[1];
+  const genericBeer = !!name && /^(?:beers?|lagers?|pints?)$/.test(name);
+  if (q !== "alcohol free" && !genericBeer && !(name && drinkSubtypeFromText(name, "beer"))) return;
+  const requirePint = pint || name === "pint" || name === "pints";
+  return (price: Price) => {
+    if (!explicitlyZero(price) || (requirePint && !isPintServingField(price.measure))) return false;
+    if (!name) return true;
+    if (!genericBeer) return (" " + key(price.drink) + " ").includes(" " + name + " ");
+    const style = drinkSubtypeFromText(price.drink, "beer");
+    return name.startsWith("lager") ? style?.id === "beer-lager" : !!style && style.id !== "beer-cider";
+  };
+}
+
+const softDrink = /^(?:milk|milkshake|water|tonic|ginger ale|elderflower|cordial|cream soda)$/;
+
 function matches(query: string, serving: "any" | "pint" | undefined) {
   const q = key(query);
+  const zero = zeroAlcoholMatch(q, serving === "pint");
+  if (zero) return zero;
   const category = DRINK_CATEGORIES.find(c => q === normal(c) || q === normal(c) + "s");
   const subtype = DRINK_SUBTYPES.find(s => key(s.label) === q);
   const tea = /^(?:(?:green|black|iced|herbal|mint|english breakfast) )?teas?$/.test(q);
-  const requested = category ?? subtype?.category ?? drinkCategoryFromText(query);
+  const requested = softDrink.test(q) ? "soft-drink" : category ?? subtype?.category ?? drinkCategoryFromText(query);
   const pint = serving === "pint" || (!serving && requested === "beer" && q !== "cider");
   const nonBeer = requested === "soft-drink" || requested === "alcohol-free" || requested === "coffee";
   return (p: Price) => {
@@ -99,9 +122,9 @@ function groupedRequest(query: string) {
         (group === "coffee" || group === "tea" || (query.startsWith("hot ") && group === "hot chocolate"));
     };
   }
-  if (/^(?:(?:non alcoholic|zero proof)(?: drinks?)?|alcohol free drinks?)$/.test(query)) {
+  if (/^(?:(?:non alcoholic|zero proof|zero alcohol)(?: drinks?)?|alcohol free drinks?)$/.test(query)) {
     return (price: Price) => ["coffee", "tea", "hot chocolate", "soft-drink"].includes(drinkGroup(price)) ||
-      (price.category === "alcohol-free" && /(?<![\d.,])0(?:[.,]0+\b|\s*%)/.test(price.drink));
+      explicitlyZero(price);
   }
 }
 
