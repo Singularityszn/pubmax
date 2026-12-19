@@ -8,7 +8,7 @@ import { haversineKm } from "@/lib/haversine";
 import { londonDayKey } from "@/lib/londonHour";
 import { priceConfidence } from "@/lib/priceConfidence";
 import { normalizeDrinkHaystack as normal } from "@/lib/drinkBrands";
-import { drinkCategoryFromText } from "@/lib/drinkCategoryFromText";
+import { drinkCategoryFromText, drinkKeywordSpans } from "@/lib/drinkCategoryFromText";
 import type { DrinkPriceUpdate } from "@/lib/drinkPriceUpdates";
 import { DRINK_SUBTYPES, haystackMatchesSubtype } from "@/lib/drinkSubtypes";
 import { DRINK_CATEGORIES, isDemoDrinkProvenance } from "@/lib/drinks";
@@ -220,6 +220,25 @@ export async function pricedOffers(candidates: Awaited<ReturnType<typeof nearbyF
     }
   }
   return [...best.values()].sort((a,b) => a.priceGbp - b.priceGbp || a.distanceMetres - b.distanceMetres);
+}
+
+export function searchOffers(query: string, limit: number) {
+  const request = query.trim().replace(/\s+/g, " ").replace(/[?!.]+$/, "")
+    .replace(/^(?:where can (?:i|we) (?:get|find)|(?:show|find)(?: me)?) /i, "");
+  const ceiling = / (?:for )?(?:under|below) £\s*(\d{1,5}(?:\.\d{1,2})?)(?= |$)/i;
+  const amount = ceiling.exec(request)?.[1];
+  const parts = /^(?:(?:the|an?) )?(cheap(?:est|er)? )?(.+?) (?:in|near|around|by) (.+)$/i.exec(request.replace(ceiling, ""));
+  if (!parts) return null;
+  const [, cheap, drink, place] = parts;
+  if (!drink || !place || /\b(?:pubs?|bars?|crawl|walk)\b/i.test(drink)) return null;
+  if (!cheap && !amount) {
+    const item = key(drink).replace(/^(?:cups?|pot|pints?) of /, "");
+    const known = groupedRequest(item) || /^(?:teas?|hot chocolate|water)$/.test(item)
+      || drinkKeywordSpans(item).some(span => span.start === 0 && span.end === item.length);
+    if (!known) return null;
+  }
+  const maxPriceGbp = amount ? (Math.round(Number(amount) * 100) - 1) / 100 : undefined;
+  return offers({ place, drink, maxPriceGbp, limit });
 }
 
 export function byName(name: string, pubs: Venue[]) {
