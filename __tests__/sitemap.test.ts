@@ -16,6 +16,7 @@ import { listDrinkBrandPlaceLandings } from "@/lib/drinkBrandPlaceLanding";
 import { loadCityPages } from "@/lib/cityPintLanding.server";
 import { stations } from "@/lib/stationPages";
 import { landmarks } from "@/lib/landmarks";
+import { searchableLondonMenus } from "@/lib/londonMenuSearch.server";
 import { loadHistoricPubs } from "@/lib/historic";
 import { loadPintIndexArchive } from "@/lib/pintIndexSnapshot.server";
 import {
@@ -123,7 +124,7 @@ async function expectedCounts(): Promise<ExpectedCounts> {
     boroughs,
     landmarks: landmarks.length,
     historic,
-    venues: venues.length + regions.flatMap(({ pubs }) => pubs).length,
+    venues: venues.length + regions.flatMap(({ pubs }) => pubs).length + (await searchableLondonMenus()).length,
     editions,
     drinkBrands,
     drinkBrandAreas,
