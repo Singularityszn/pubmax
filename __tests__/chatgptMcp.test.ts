@@ -4,6 +4,8 @@ import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { createNightArchitectServer, type NightArchitectData, type PublicPub } from "@/lib/chatgpt/server";
 import { publicPubDetails } from "@/lib/chatgpt/data.server";
 import { loadRecentCityPintsOrNull } from "@/lib/cheapestHunt.server";
+import { CRAWL_LIMITS } from "@/lib/crawlCostCalculator";
+import { readSpoonsValue } from "@/lib/spoonsValue.server";
 
 const venue = {
   id: "venue-test", name: "The Test Arms", area: "Camden",
@@ -44,12 +46,20 @@ describe("Night Architect MCP public tools", () => {
       "find_cheap_pints", "find_cheap_drinks", "pub_prices", "pub_details", "plan_crawl",
       "crawl_cost", "crawl_routes", "pint_index", "drink_index", "nearby_stations", "search", "fetch",
     ]);
+    const cost = tools.find(tool => tool.name === "crawl_cost")!;
+    for (const [field, { min, max }] of Object.entries(CRAWL_LIMITS)) {
+      const parameter = field === "drinksPerStop" ? "rounds" : field;
+      expect(cost.inputSchema.properties?.[parameter]).toMatchObject({ type: "integer", minimum: min, maximum: max });
+    }
     const result = await client.callTool({ name: "pubmaxx_search_venues", arguments: { query: "Camden" } });
     expect(result.isError).not.toBe(true);
     expect(result.structuredContent).toMatchObject({ area: "Camden", venues: [venue] });
     const resources = await client.listResources();
     const resource = await client.readResource({ uri: resources.resources[0]!.uri });
-    expect(resource.contents[0]).toMatchObject({ mimeType: "text/html;profile=mcp-app", text: "<html>Map</html>" });
+    expect(resource.contents[0]).toMatchObject({
+      mimeType: "text/html;profile=mcp-app", text: "<html>Map</html>",
+      _meta: { ui: { domain: "https://pubmaxxing.com", csp: { connectDomains: [], resourceDomains: [] } } },
+    });
   });
 });
 
@@ -345,6 +355,12 @@ it("requires a location and keeps price sources out of both MCP representations"
 
 it("rejects partial locations, unaffordable crawls and foreign fetch IDs", async () => {
   const client = await connect();
+  for (const place of [undefined, "Unrecognised district", "Manchester, London"]) {
+    const result = await client.callTool({ name: "find_cheap_drinks", arguments: { place, drink: "tea" } });
+    expect(result.isError).toBe(true);
+    expect(result.content).toMatchObject([{ text: expect.stringMatching(/area|station|town/i) }]);
+    expect(JSON.stringify(result.content)).not.toMatch(/postcode|coordinates|address/i);
+  }
   for (const [name, args] of [
     ["find_cheap_pints", { lat: 51.5 }],
     ["find_cheap_pints", { place: "cheap pints in London", lat: 51.5 }],
@@ -357,6 +373,19 @@ it("rejects partial locations, unaffordable crawls and foreign fetch IDs", async
   }
   const bill = await client.callTool({ name: "crawl_cost", arguments: { stops: 3, rounds: 2, people: 4, pricePence: 585 } });
   expect(bill.structuredContent).toMatchObject({ totalPence: 14040, perPersonPence: 3510 });
+});
+
+it("reports historical basket costs without ranking venues by alcohol quantity", async () => {
+  const client = await connect();
+  const { pack } = await readSpoonsValue();
+  const costs = pack!.rows.map(row => row.pence);
+  const index = await client.callTool({ name: "drink_index", arguments: { index: "spoons" } });
+  expect(index.isError).not.toBe(true);
+  expect(index.structuredContent).toMatchObject({
+    status: "ready", publishedAt: pack!.provenance.publishedAt, venueCount: costs.length,
+    basketPence: { minimum: Math.min(...costs), maximum: Math.max(...costs) },
+  });
+  expect(JSON.stringify(index)).not.toMatch(/bestRounds|alcoholUnits|milliunits/);
 });
 
 it("compares pints for Guinness and keeps the drink and price ceiling together", async () => {
