@@ -457,6 +457,13 @@
   line-height: 1.45;
 }
 
+.palChatSignInAgain {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem 1rem;
+}
+
 .palGlanceExit {
   color: var(--ink);
   text-decoration: underline;

@@ -27,6 +27,7 @@ import { ArrowUp, MapPin, Sparkles } from "lucide-react";
 import PalChatCompanion from "./PalChatCompanion";
 import PalThinkingSteps from "./PalThinkingSteps";
 import PalWorkSpotDetails from "./PalWorkSpotDetails";
+import PalSignInNeeded from "./PalSignInNeeded";
 import { PubPalMascot } from "@/components/pal/PubPalMascot";
 import PalRecommendationMap from "@/components/pal/PalRecommendationMap";
 import Screen from "@/components/ui/screen";
@@ -921,26 +922,9 @@ function PalChatBody({ owner }: { owner: string }) {
             if (entry.kind === "error") {
               return (
                 <div key={entry.id} className="palChatRow palChatRow--pal">
-                  <p
-                    className="palChatBubble palChatBubble--error"
-                    role="alert"
-                  >
-                    {entry.message}
-                    {/* A 401 while the session is still loading is not
-                        sign-out, so the door waits for the live answer. */}
-                    {entry.needsSignIn && viewerSession.signedOut ? (
-                      <>
-                        {" "}
-                        <Link
-                          prefetch={false}
-                          className="palGlanceExit"
-                          href={`/login?mode=signin&from=${encodeURIComponent(entry.retryQuery ? `/pal/chat?draft=${encodeURIComponent(entry.retryQuery)}` : "/pal/chat")}`}
-                        >
-                          Sign in
-                        </Link>
-                      </>
-                    ) : null}
-                  </p>
+                  {entry.needsSignIn ? <PalSignInNeeded message={entry.message} retryQuery={entry.retryQuery} /> : (
+                    <p className="palChatBubble palChatBubble--error" role="alert">{entry.message}</p>
+                  )}
                   {entry.retryQuery && !entry.needsSignIn ? (
                     <Button
                       type="button"
