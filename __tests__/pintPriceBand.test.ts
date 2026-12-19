@@ -1,6 +1,7 @@
 // Keep the normal band for legacy readings and unmarked amounts. Below £2
 // a pub pin needs a named, full pint on a matching published source page.
 
+import { expandUkPriceBundleRows } from "@/lib/ukPriceBundleStorage";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -229,9 +230,9 @@ describe("the published data answers to the band", () => {
         (pin.cheapestPrice < PINT_PRICE_BAND_GBP.minGbp ||
           pin.cheapestPrice > PINT_PRICE_BAND_GBP.maxGbp),
     );
-    const bundle = JSON.parse(
+    const bundle = expandUkPriceBundleRows(JSON.parse(
       readFileSync(join(ROOT, "public", "data", "uk_prices", "rows.json"), "utf8"),
-    ) as UkPriceBundleRow[];
+    )) as UkPriceBundleRow[];
     for (const pin of outside) {
       expect(pin.cheapestPrice).toBeGreaterThan(0);
       expect(pin.cheapestPrice).toBeLessThan(PINT_PRICE_BAND_GBP.minGbp);

@@ -15,6 +15,7 @@ import {
   parseSiteHarvestLedgerText,
   siteHarvestLedgerCollectKey,
 } from "../../../lib/siteHarvestLedgerCore.ts";
+import { expandUkPriceBundleRows } from "../../../lib/ukPriceBundleStorage.ts";
 import { createRobotsChecker } from "../../../lib/harvest/robots.ts";
 import { inGreaterLondon } from "../../fetch_uk_osm_venues.mjs";
 import { classifyChainPub } from "../../lib/chainPubClassifier.mjs";
@@ -75,7 +76,7 @@ function readJson(file, fallback) {
 
 /** Venue ids the bundle already holds a listed price for. */
 function listedVenueIds() {
-  const rows = readJson(BUNDLE_ROWS, []);
+  const rows = expandUkPriceBundleRows(readJson(BUNDLE_ROWS, []));
   return new Set(rows.filter((row) => row.standing === "listed").map((row) => row.venueId));
 }
 

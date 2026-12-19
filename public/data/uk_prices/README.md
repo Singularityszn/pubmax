@@ -10,6 +10,30 @@ rows.json       # the rows themselves, sorted by venue, drink, then lane
 listed_coverage.json # compact coffee and alcohol-free coverage for loaded map pubs
 ```
 
+## File format
+
+Version 1 of `rows.json` stores an array of objects. Version 2 stores each distinct
+value once per field. The manifest identifies the file version. Both formats use
+the same price fields and sort order.
+
+The version 2 object has four fields.
+
+| Field | Meaning |
+| --- | --- |
+| `version` | The number `2`. |
+| `layouts` | Each layout lists the field names for one row shape, in order. |
+| `values` | Each field name maps to its own array of distinct JSON values. |
+| `rows` | The first integer selects a layout. Each subsequent integer selects a value for the corresponding field. All indices start at zero. |
+
+A missing field stays absent. An explicit `null` has its own dictionary entry.
+For example, if layout 0 contains `["venueId", "priceGbp"]`, the row `[0, 7, 3]`
+uses `values.venueId[7]` and `values.priceGbp[3]`.
+
+Use `parseUkPriceBundleRows` in `lib/ukPriceBundle.ts` for application reads.
+Use `expandUkPriceBundleRows` in `lib/ukPriceBundleStorage.ts` to audit the
+stored fields before validation. The audit hashes the original bytes of
+`rows.json`. A malformed dictionary reference invalidates the file.
+
 ## What a row is
 
 ```
