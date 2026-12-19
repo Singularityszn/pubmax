@@ -6,7 +6,7 @@ import path from "node:path";
 import { LONDON_BOROUGH_TILES, POUR_LANES, type PourDrinkRow, type PourLane, type PourLaneId } from "@/lib/landingPourData";
 import { recentCheapestPintPrice } from "@/lib/cheapestPintFreshness";
 import { isBeerPintBundleRow, isBeerPintPriceRow } from "@/lib/beerPintServing";
-import { authoritativeBundleRows, parseUkPriceBundleRows } from "@/lib/ukPriceBundle";
+import { authoritativeBundleRows, isBranchBeerMenu, parseUkPriceBundleRows } from "@/lib/ukPriceBundle";
 import { selectListedPourObservations, listedPourDrinkLabel } from "@/lib/landingNonBeerEligibility";
 import { cheapestDrinkOfNewestReading } from "@/lib/priceObservationDate";
 import { isVerifiedClosedVenue } from "@/lib/verifiedClosedPubs";
@@ -99,6 +99,8 @@ function summarizeLane(lane: PourLane, rows: readonly SnapshotRow[]): PourLane {
       venueRows,
       (row) => row.drink.toLowerCase(),
       (row) => ({ observedAt: row.observedAt, priceGbp: row.pricePence / 100 }),
+      Date.now(),
+      (row) => lane.id === "beer" && isBranchBeerMenu(row.source),
     );
     if (best) latest.push(best);
   }

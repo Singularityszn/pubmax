@@ -45,6 +45,12 @@ import { expandUkPriceBundleRows } from "@/lib/ukPriceBundleStorage";
 
 export { UK_PRICE_BUNDLE_VERSION } from "@/lib/ukPriceBundleStorage";
 
+/** Spooners publishes the outlet's complete menu. A later single-brand price
+ * updates that beer without retiring the other drinks in the same reading. */
+export function isBranchBeerMenu(url: string | null): boolean {
+  return !!url && /^https:\/\/chneau\.github\.io\/spooners\/\?venue=[1-9]\d*$/.test(url);
+}
+
 /**
  * Which lane a row came down. This is PROVENANCE, not authority: the standing
  * says how good the row is, and the lane says who produced it, so a coverage
@@ -682,6 +688,7 @@ function bundlePriceInputs(rows: readonly UkPriceBundleRow[], now: number): {
   const kept = rows.filter((row) => !row.menuOnly && !isCategoryQuarantined(row));
   const listed = cheapestDrinkOfNewestReading(
     kept.filter((row) => row.standing === "listed" && row.sourceUrl), bundleRowDrinkKey, (row) => row, now,
+    (row) => row.category === "beer" && row.lane === "listing-site" && isBranchBeerMenu(row.sourceUrl),
   );
   const estimate = cheapestDrinkOfNewestReading(
     kept.filter((row) => row.standing === "estimate" && row.basis && row.sampleSize), bundleRowDrinkKey, (row) => row, now,

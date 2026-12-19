@@ -94,6 +94,18 @@ basis and sample behind it, a `drinkLabel` over 80 characters, or a
 | `estimate` | `estimate` | Existing baselines and the sampled UK model in `scripts/lib/ukEstimateModel.mjs` |
 
 The `listing-site` lane holds third-party listed prices. From Guinndex it uses the newest dated record that supports the headline Guinness price for a matched pub.
+Spooners and the Guinness Index use the same Wetherspoon outlet numbers.
+Each source pack keeps the source URL, receipt hash, check time, matched
+venue and original branch observation time. Each branch's `prices` array
+alternates a zero-based product index with an integer amount in pence.
+The product table preserves the printed name and portion when the display
+fields differ.
+
+A Spooners beer menu starts a full reading. A later check of one beer,
+such as a Guinness Index price, updates that beer. Other beers from the menu
+remain comparable at their own dates. The next full menu replaces that
+reading. The rule for an older listing below still applies.
+
 UniPints and WhoozGot supply individual drink prices matched to the venue and its location. Each source file retains the printed age and the time of the page read. The observation day is the conservative end of the reported age range. If the same venue and age span two collection days, the earlier bound applies to the group. A newer operator menu keeps priority.
 PubWatch UK supplies dated pint and wine prices from individual venue pages. The page must identify the pub by its OSM reference.
 The supplement in `data/uk_prices/pubwatch_menu_wines.json` keeps the printed serving for each wine. If the listing omits the size, the menu omits it too. Glasses that pass the existing PubWatch checks keep their usual eligibility. The builder marks the other wine listings with `menuOnly: true`. These appear on the venue menu. Price comparisons and estimates exclude them.

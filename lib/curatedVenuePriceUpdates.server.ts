@@ -1,5 +1,7 @@
 import "server-only";
 
+import spooners from "@/data/uk_prices/spooners.json";
+import guinnessIndex from "@/data/uk_prices/guinness_index.json";
 import unipints from "@/data/uk_prices/unipints.json";
 import whoozgot from "@/data/uk_prices/whoozgot.json";
 import { directoryMenuIndex } from "@/lib/harvest/directoryListings";
@@ -32,7 +34,7 @@ import reviewedKeys from "@/public/data/uk_base/curated-reviewed-keys.json";
 
 // The bundle replaces the original OSM id with its curated owner. Keep the
 // reviewed joins here so opening one menu never loads the UK map shards.
-const directories = directoryMenuIndex([unipints, whoozgot]);
+const directories = directoryMenuIndex([unipints, whoozgot], [spooners, guinnessIndex]);
 const watchPacks = [menuWines, revisits, london, east, northMidlands, scotland, southEast, southWest, wales];
 const watchRefs = new Map(Object.entries(owners["pubwatch-uk"]));
 const exchangePages = new Map(Object.entries(owners["pubexchange-uk"]));

@@ -1,6 +1,7 @@
 import { listingBundleDrinkFields } from "@/lib/bundleDrinkFields";
 import { harvestSource, isHarvestableDrinkUpdateUrl, openDataSourceUrl } from "@/lib/harvest/sourcePolicy";
 import { isValidObservedAt } from "@/lib/priceUpdateRowShape";
+import { branchMenuRows, type BranchMenuPack } from "@/lib/harvest/branchMenuListings";
 import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
 
 export const DIRECTORY_LISTINGS = [
@@ -45,24 +46,36 @@ export function directoryPriceRows(pack: DirectoryPack, sourceId: string): Direc
   });
 }
 
-/** A curated menu can display only the exact observations reviewed for its own venue. */
-export function directoryMenuIndex(packs: DirectoryPack[]) {
-  const byVenue = new Map<string, { fact: DirectoryPrice; publisher: string }[]>();
-  for (const pack of packs) {
-    for (const fact of directoryPriceRows(pack, pack.sourceId)) {
+type MenuFact = Omit<DirectoryPrice, "readAt" | "checkedAge">;
+
+type Quote = Pick<UkPriceBundleRow, "sourceUrl" | "drinkLabel" | "category" | "servingSize" | "priceGbp" | "observedAt">;
+
+function quoteKey(publisher: string, fact: Quote, subtype?: string): string {
+  return JSON.stringify([publisher, fact.sourceUrl, fact.drinkLabel, fact.category, fact.servingSize,
+    fact.priceGbp, fact.observedAt, subtype]);
+}
+
+/** Index the reviewed facts once, then match a venue's bundle rows in linear time. */
+export function directoryMenuIndex(packs: DirectoryPack[], menus: BranchMenuPack[] = []) {
+  const byVenue = new Map<string, Set<string>>();
+  const subtypeCache = new Map<string, string | null>();
+  function add(publisher: string, rows: MenuFact[]) {
+    for (const fact of rows) {
       if (fact.venueId.startsWith("venue-uk-")) continue;
-      const rows = byVenue.get(fact.venueId) ?? [];
-      rows.push({ fact, publisher: pack.source });
-      byVenue.set(fact.venueId, rows);
+      const accepted = byVenue.get(fact.venueId) ?? new Set<string>();
+      const { drinkSubtype } = listingBundleDrinkFields(fact, fact.category, subtypeCache);
+      accepted.add(quoteKey(publisher, fact, drinkSubtype));
+      byVenue.set(fact.venueId, accepted);
     }
   }
+  for (const pack of packs) add(pack.source, directoryPriceRows(pack, pack.sourceId));
+  for (const pack of menus) add(pack.source, branchMenuRows(pack, pack.sourceId, true));
   return {
     has: (venueId: string) => byVenue.has(venueId),
-    matches: (row: UkPriceBundleRow) => byVenue.get(row.venueId)?.some(({ fact, publisher }) =>
-      row.lane === "listing-site" && row.standing === "listed" && row.publisher === publisher &&
-      row.sourceUrl === fact.sourceUrl && row.drinkLabel === fact.drinkLabel && row.category === fact.category &&
-      row.priceGbp === fact.priceGbp && row.servingSize === fact.servingSize && row.observedAt === fact.observedAt &&
-      row.drinkSubtype === listingBundleDrinkFields(fact, fact.category).drinkSubtype,
-    ) ?? false,
+    matches: (row: UkPriceBundleRow) => {
+      if (row.lane !== "listing-site" || row.standing !== "listed" || !row.publisher ||
+          !row.sourceUrl || !row.drinkLabel || !row.servingSize) return false;
+      return byVenue.get(row.venueId)?.has(quoteKey(row.publisher, row, row.drinkSubtype)) ?? false;
+    },
   };
 }
