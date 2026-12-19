@@ -128,7 +128,7 @@ export function LiveMapFrame({ model, app }: { model: LiveMapModel; app: MapAppV
     selectedVenueRequestToken, closeVenueRequestToken,
   } = model.session;
   const {
-    filters, spoonsValueLane, experienceLens, setMapViewport, areaFocus, setAreaFocus, poiHidden,
+    filters, savedOnly, savedIds, spoonsValueLane, experienceLens, setMapViewport, areaFocus, setAreaFocus, poiHidden,
     setPoiHidden, nearbyRequestToken, activeBandId, setActiveBandId, favoritePint, nearbyLoading,
     userLocation, readerPosition, mapListOpen, setBasemapProvider, handleRenderedMapStateChange,
     loadNoAlcoholPriceIndex, loadDrinkCategoryIndex, mapDrinkLensCategory, coffeePilotLensOn, coffeePilot,
@@ -151,7 +151,11 @@ export function LiveMapFrame({ model, app }: { model: LiveMapModel; app: MapAppV
   const uk = (ukNationalBrowse || model.session.ukPlaceArrival || selected) && app.controls.onUkBasePubClick ? {
     local: !!selected || recoveryView.zoom >= PIN_MIN_ZOOM,
     enabled: !baseSuspended && !spoonsValueLane && !favoritePint && !namedServingBudget && experienceLens === "all"
-      && (!filters.drinkCategory || filters.drinkCategory === "beer"),
+      && !activeLensPrices && (!filters.drinkCategory || filters.drinkCategory === "beer")
+      && !filters.drinkBrand && !filters.drinkSubtype && !filters.topShelfOnly
+      && !filters.requirePintDrops && !filters.requireFood && !filters.requireCocktails && !filters.requireNonAlcoholic
+      && !filters.requireWater && !filters.requireHeritage && !filters.canonicalOnly && (!filters.zone || filters.zone === "all"),
+    savedIds: savedOnly ? savedIds : null,
     pubs: renderedBasePubs,
     maxPrice: maxBasePrice,
     onSelect: app.controls.onUkBasePubClick,
