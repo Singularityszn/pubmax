@@ -70,7 +70,9 @@ export function openingStyleUrl(theme: BasemapTheme, engine: StyleEngine): strin
     if (data) return { data };
     const response = await fetch(url, { signal });
     if (!response.ok) throw new Error(`Map style unavailable (${response.status})`);
-    return { data: await response.json() };
+    const retry = await response.json();
+    signal.throwIfAborted();
+    return { data: retry };
   });
   return `${OPENING_STYLE}://${theme}`;
 }
