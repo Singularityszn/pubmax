@@ -1,7 +1,7 @@
 {
   "source": "PubWatch UK",
   "sourceId": "pubwatch-uk",
-  "readAt": "2026-12-19T16:56:08.498Z",
+  "readAt": "2026-12-19T18:36:46.085Z",
   "rows": [
     {
       "venueId": "venue-uk-n1007027190",
@@ -5100,6 +5100,256 @@
       "drinkSubtype": "wine-red",
       "printedMeasure": "small (ml not stated",
       "servingSize": "small"
+    },
+    {
+      "venueId": "venue-uk-n10006980142",
+      "sourceUrl": "https://pubwatchuk.co.uk/yorkshire/venue/sheffield--lykke--n10006980142",
+      "category": "wine",
+      "drinkLabel": "New Zealand Sauvignon Blanc",
+      "priceGbp": 8.25,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "printedMeasure": "unknown"
+    },
+    {
+      "venueId": "venue-uk-n11584542458",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--amazing-grace--n11584542458",
+      "category": "wine",
+      "drinkLabel": "Ruelas Branco",
+      "priceGbp": 7.9,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "printedMeasure": "unknown"
+    },
+    {
+      "venueId": "venue-uk-n11584542458",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--amazing-grace--n11584542458",
+      "category": "wine",
+      "drinkLabel": "Ruelas Tinto",
+      "priceGbp": 7.9,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "printedMeasure": "unknown"
+    },
+    {
+      "venueId": "venue-uk-n1275835684",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--masons-arms--n1275835684",
+      "category": "wine",
+      "drinkLabel": "Vinho Verde Arinto & Loureiro (Portugal)",
+      "priceGbp": 7.1,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "printedMeasure": "unknown"
+    },
+    {
+      "venueId": "venue-uk-n1275835684",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--masons-arms--n1275835684",
+      "category": "wine",
+      "drinkLabel": "Garnacha Talma La Mancha (Spain)",
+      "priceGbp": 6.9,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "printedMeasure": "unknown"
+    },
+    {
+      "venueId": "venue-uk-n1368258354",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--callooh-callay--n1368258354",
+      "category": "wine",
+      "drinkLabel": "Sauvignon Blanc Cool Mountain",
+      "priceGbp": 8.0,
+      "observedAt": "2026-08-05",
+      "drinkSubtype": "wine-white",
+      "printedMeasure": "unknown"
+    },
+    {
+      "venueId": "venue-uk-n1368258354",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--callooh-callay--n1368258354",
+      "category": "wine",
+      "drinkLabel": "Merlot Terre Siciliane Organic",
+      "priceGbp": 8.0,
+      "observedAt": "2026-08-05",
+      "drinkSubtype": "wine-red",
+      "printedMeasure": "unknown"
+    },
+    {
+      "venueId": "venue-uk-n1374255594",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-little-blue-door--n1374255594",
+      "category": "wine",
+      "drinkLabel": "Callesella Inzolia Terre Siciliane (IGT)",
+      "priceGbp": 9.0,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "printedMeasure": "unknown"
+    },
+    {
+      "venueId": "venue-uk-n1374255594",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-little-blue-door--n1374255594",
+      "category": "wine",
+      "drinkLabel": "Caleo Montepulciano d'Abruzzo DOC",
+      "priceGbp": 9.0,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "printedMeasure": "unknown"
+    },
+    {
+      "venueId": "venue-uk-n5093413925",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--frank-s-cafe--n5093413925",
+      "category": "wine",
+      "drinkLabel": "Domaine Saint Cyr Beaujolais (Gamay)",
+      "priceGbp": 7.0,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "printedMeasure": "unknown"
+    },
+    {
+      "venueId": "venue-uk-n6541871585",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--bambi--n6541871585",
+      "category": "wine",
+      "drinkLabel": "Tralari 2025, Carignan, Grenache, Syrah",
+      "priceGbp": 7.5,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "printedMeasure": "unknown"
+    },
+    {
+      "venueId": "venue-uk-n656954583",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--small-beer--n656954583",
+      "category": "wine",
+      "drinkLabel": "Falerio (Ciu Ciu, Italy)",
+      "priceGbp": 6.3,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "printedMeasure": "unknown"
+    },
+    {
+      "venueId": "venue-uk-n656954583",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--small-beer--n656954583",
+      "category": "wine",
+      "drinkLabel": "Primitivo (Aterra, 12%)",
+      "priceGbp": 6.5,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "printedMeasure": "unknown"
+    },
+    {
+      "venueId": "venue-uk-n7176852708",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--trailer-happiness--n7176852708",
+      "category": "wine",
+      "drinkLabel": "Grenache Blanc blend (Wolftrap 2024)",
+      "priceGbp": 9.0,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "printedMeasure": "unknown"
+    },
+    {
+      "venueId": "venue-uk-n7176852708",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--trailer-happiness--n7176852708",
+      "category": "wine",
+      "drinkLabel": "Syrah blend (Wolftrap 2023)",
+      "priceGbp": 9.0,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "printedMeasure": "unknown"
+    },
+    {
+      "venueId": "venue-uk-w163827695",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--callooh-callay--w163827695",
+      "category": "wine",
+      "drinkLabel": "The Paddock Chardonnay (Australia)",
+      "priceGbp": 8.0,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "printedMeasure": "unknown"
+    },
+    {
+      "venueId": "venue-uk-w163827695",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--callooh-callay--w163827695",
+      "category": "wine",
+      "drinkLabel": "Pontebello Sangiovese IGT Puglia (Italy)",
+      "priceGbp": 8.0,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "printedMeasure": "unknown"
+    },
+    {
+      "venueId": "venue-uk-w235395299",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-hart--w235395299",
+      "category": "wine",
+      "drinkLabel": "Muscadet Sur Lie (L. Papin, Garance)",
+      "priceGbp": 9.75,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "printedMeasure": "unknown"
+    },
+    {
+      "venueId": "venue-uk-w235395299",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-hart--w235395299",
+      "category": "wine",
+      "drinkLabel": "Monastrell (Familia Castano)",
+      "priceGbp": 9.5,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "printedMeasure": "unknown"
+    },
+    {
+      "venueId": "venue-uk-w271632957",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--rain-dogs--w271632957",
+      "category": "wine",
+      "drinkLabel": "Bordeaux Blanc, Mary Taylor 2023",
+      "priceGbp": 11.0,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "printedMeasure": "unknown"
+    },
+    {
+      "venueId": "venue-uk-w271632957",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--rain-dogs--w271632957",
+      "category": "wine",
+      "drinkLabel": "Coup De Sang, Maison Ventenac 2024",
+      "priceGbp": 11.0,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "printedMeasure": "unknown"
+    },
+    {
+      "venueId": "venue-uk-w457644936",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-blues-kitchen--w457644936",
+      "category": "wine",
+      "drinkLabel": "Soave (Ca' Del Lago, Italy)",
+      "priceGbp": 8.0,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "printedMeasure": "unknown"
+    },
+    {
+      "venueId": "venue-uk-w457644936",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-blues-kitchen--w457644936",
+      "category": "wine",
+      "drinkLabel": "Syrah | Touriga (Boa Noite, Portugal)",
+      "priceGbp": 8.0,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "printedMeasure": "unknown"
+    },
+    {
+      "venueId": "venue-uk-w74008474",
+      "sourceUrl": "https://pubwatchuk.co.uk/west-midlands/venue/birmingham--eagle-ball-by-bcusu--w74008474",
+      "category": "wine",
+      "drinkLabel": "Healy & Grey Merlot",
+      "priceGbp": 5.4,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "printedMeasure": "unknown"
+    },
+    {
+      "venueId": "venue-uk-n4503830991",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-otherist--n4503830991",
+      "category": "wine",
+      "drinkLabel": "Marsanne Viognier, Chemin de La Serre by Drake & Morgan",
+      "drinkSubtype": "wine-white",
+      "observedAt": "2026-12-15",
+      "priceGbp": 9.0,
+      "printedMeasure": "unknown"
     }
   ]
 }

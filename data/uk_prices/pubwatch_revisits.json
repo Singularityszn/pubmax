@@ -1,12 +1,12 @@
 {
   "source": "PubWatch UK",
   "sourceId": "pubwatch-uk",
-  "readAt": "2026-12-19T16:55:06.899Z",
+  "readAt": "2026-12-19T18:38:54.976Z",
   "counts": {
-    "pagesRead": 236,
-    "pricedPages": 236,
+    "pagesRead": 415,
+    "pricedPages": 415,
     "droppedUnnamed": 0,
-    "rows": 784
+    "rows": 1093
   },
   "rows": [
     {
@@ -7145,6 +7145,3276 @@
       "category": "other",
       "drinkLabel": "Cider",
       "servingSize": "Pint"
+    },
+    {
+      "venueId": "venue-uk-n10029240717",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--lower-deck--n10029240717",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "priceGbp": 5.2,
+      "observedAt": "2026-12-15",
+      "servingSize": "Pint"
+    },
+    {
+      "venueId": "venue-uk-n10029240717",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--lower-deck--n10029240717",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "priceGbp": 6.9,
+      "observedAt": "2026-12-15",
+      "servingSize": "Pint"
+    },
+    {
+      "venueId": "venue-uk-n10029240717",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--lower-deck--n10029240717",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "priceGbp": 5.1,
+      "observedAt": "2026-12-15",
+      "servingSize": "Pint"
+    },
+    {
+      "venueId": "venue-uk-n10169089195",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/rural-scotland--burnett-bar-lounge--n10169089195",
+      "category": "wine",
+      "drinkLabel": "Merlot (Punto de Vista)",
+      "priceGbp": 5.75,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-n10266443623",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--greenwich-tavern--n10266443623",
+      "category": "wine",
+      "drinkLabel": "Flock Together Chenin Blanc",
+      "priceGbp": 8.0,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-n1161183331",
+      "sourceUrl": "https://pubwatchuk.co.uk/yorkshire/venue/leeds--flight-club--n1161183331",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "priceGbp": 6.3,
+      "observedAt": "2026-12-15",
+      "servingSize": "Pint"
+    },
+    {
+      "venueId": "venue-uk-n1164110889",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--singer-tavern--n1164110889",
+      "category": "wine",
+      "drinkLabel": "Borgia Macabeo",
+      "priceGbp": 7.75,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-n1164110889",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--singer-tavern--n1164110889",
+      "category": "wine",
+      "drinkLabel": "El Ninot de Paper Tinto",
+      "priceGbp": 8.0,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-n11773912090",
+      "sourceUrl": "https://pubwatchuk.co.uk/yorkshire/venue/rural-halifax--mccafferty-s-bar-restaurant--n11773912090",
+      "category": "wine",
+      "drinkLabel": "Last Stand Chardonnay",
+      "priceGbp": 3.85,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml"
+    },
+    {
+      "venueId": "venue-uk-n1221449623",
+      "sourceUrl": "https://pubwatchuk.co.uk/yorkshire/venue/rural-yorkshire--grantley-arms--n1221449623",
+      "category": "wine",
+      "drinkLabel": "Moulin de Gassac Classic (Languedoc, France)",
+      "priceGbp": 11.0,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-n12398102343",
+      "sourceUrl": "https://pubwatchuk.co.uk/yorkshire/venue/sheffield--selena--n12398102343",
+      "category": "wine",
+      "drinkLabel": "Lievlander Chenin Blanc",
+      "priceGbp": 6.4,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml"
+    },
+    {
+      "venueId": "venue-uk-n12398102343",
+      "sourceUrl": "https://pubwatchuk.co.uk/yorkshire/venue/sheffield--selena--n12398102343",
+      "category": "wine",
+      "drinkLabel": "Majestik Syrah / Kalecik Karasi, Sevilen",
+      "priceGbp": 6.4,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml"
+    },
+    {
+      "venueId": "venue-uk-n12633199507",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-fox-at-crouch-end--n12633199507",
+      "category": "wine",
+      "drinkLabel": "Borgia Macabeo, Campo de Borja, Spain",
+      "priceGbp": 7.0,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-n12633199507",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-fox-at-crouch-end--n12633199507",
+      "category": "wine",
+      "drinkLabel": "El Ninot de Paper Tinto, Valencia, Spain",
+      "priceGbp": 7.25,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-n12744706764",
+      "sourceUrl": "https://pubwatchuk.co.uk/yorkshire/venue/sheffield--kapital--n12744706764",
+      "category": "wine",
+      "drinkLabel": "Tiroliro (Vinho Verde)",
+      "priceGbp": 7.1,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-n12744706764",
+      "sourceUrl": "https://pubwatchuk.co.uk/yorkshire/venue/sheffield--kapital--n12744706764",
+      "category": "wine",
+      "drinkLabel": "Amoranza (Tempranillo/Garnacha)",
+      "priceGbp": 6.9,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-n12887797601",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/edinburgh--vessel--n12887797601",
+      "category": "wine",
+      "drinkLabel": "La Caisse Blanc (Vin de France, Ugni Blanc/Colombard blend)",
+      "priceGbp": 5.5,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml"
+    },
+    {
+      "venueId": "venue-uk-n12887797601",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/edinburgh--vessel--n12887797601",
+      "category": "wine",
+      "drinkLabel": "Babalù Rosso (Syrah/Nero d'Avola blend, Sicily)",
+      "priceGbp": 5.5,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml"
+    },
+    {
+      "venueId": "venue-uk-n12892234883",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--bar-1790--n12892234883",
+      "category": "wine",
+      "drinkLabel": "Soave 'Calvarino' 2024, Pieropan",
+      "priceGbp": 18.0,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml"
+    },
+    {
+      "venueId": "venue-uk-n1296827396",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-antelope--n1296827396",
+      "category": "wine",
+      "drinkLabel": "Borgia Macabeo Campo de Borja, Spain",
+      "priceGbp": 6.75,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-n1296827396",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-antelope--n1296827396",
+      "category": "wine",
+      "drinkLabel": "El Ninot de Paper Tinto, Valencia, Spain",
+      "priceGbp": 7.0,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-n13073897694",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/rural-troon--the-fox--n13073897694",
+      "category": "wine",
+      "drinkLabel": "Valdemoro Sauvignon Blanc",
+      "priceGbp": 4.85,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml"
+    },
+    {
+      "venueId": "venue-uk-n13073897694",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/rural-troon--the-fox--n13073897694",
+      "category": "wine",
+      "drinkLabel": "Valdemoro Merlot",
+      "priceGbp": 4.85,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml"
+    },
+    {
+      "venueId": "venue-uk-n13168957431",
+      "sourceUrl": "https://pubwatchuk.co.uk/north-west/venue/rural-lancaster--the-sandeman-bar--n13168957431",
+      "category": "wine",
+      "drinkLabel": "Pinot Grigio, Ca' Tesore",
+      "priceGbp": 7.6,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-n13291319469",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--mm-bar-beer-wine--n13291319469",
+      "category": "wine",
+      "drinkLabel": "Viura (Dominio de Punctum, served on tap)",
+      "priceGbp": 9.8,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-n13291319469",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--mm-bar-beer-wine--n13291319469",
+      "category": "wine",
+      "drinkLabel": "Garnacha (Dominio de Punctum, served on tap)",
+      "priceGbp": 10.3,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-n13571511902",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-black-box--n13571511902",
+      "category": "wine",
+      "drinkLabel": "Il Badalisc Pinot Grigio",
+      "priceGbp": 7.9,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-n13571511902",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-black-box--n13571511902",
+      "category": "wine",
+      "drinkLabel": "Sierra Grande Merlot",
+      "priceGbp": 8.0,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-n13667276951",
+      "sourceUrl": "https://pubwatchuk.co.uk/west-midlands/venue/birmingham--the-white-lion--n13667276951",
+      "category": "wine",
+      "drinkLabel": "Vermentino",
+      "priceGbp": 6.95,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-n13667276951",
+      "sourceUrl": "https://pubwatchuk.co.uk/west-midlands/venue/birmingham--the-white-lion--n13667276951",
+      "category": "wine",
+      "drinkLabel": "Merlot",
+      "priceGbp": 6.95,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-n1377064259",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--grand-union-chancery-lane--n1377064259",
+      "category": "wine",
+      "drinkLabel": "Rolle (GAZETTE Vineyards Côteaux Varois 2024)",
+      "priceGbp": 8.8,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-n1377064259",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--grand-union-chancery-lane--n1377064259",
+      "category": "wine",
+      "drinkLabel": "GAZETTE Vineyards Côteaux Varois 2022 (Provence red)",
+      "priceGbp": 8.8,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-n13809413503",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--wapping-tavern--n13809413503",
+      "category": "wine",
+      "drinkLabel": "Grillo (Il Folle, Sicily)",
+      "priceGbp": 7.5,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-n13970985701",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--wagtail--n13970985701",
+      "category": "wine",
+      "drinkLabel": "Joie de Vigne Marsanne/Vermentino, Languedoc",
+      "priceGbp": 12.5,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml"
+    },
+    {
+      "venueId": "venue-uk-n13970985701",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--wagtail--n13970985701",
+      "category": "wine",
+      "drinkLabel": "Monastrell, Esteban Martín, Spain",
+      "priceGbp": 12.5,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml"
+    },
+    {
+      "venueId": "venue-uk-n142435502",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--135-bar-lounge--n142435502",
+      "category": "wine",
+      "drinkLabel": "Noble Hill 'sur lie' Chenin Blanc 2024",
+      "priceGbp": 10.5,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "150ml"
+    },
+    {
+      "venueId": "venue-uk-n142435502",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--135-bar-lounge--n142435502",
+      "category": "wine",
+      "drinkLabel": "De Gras 'Reserva' Carmenere 2023",
+      "priceGbp": 9.0,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-n1558431275",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/edinburgh--tiles-bar--n1558431275",
+      "category": "wine",
+      "drinkLabel": "Berri Estates Chardonnay",
+      "priceGbp": 6.55,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-n1558442814",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/edinburgh--whighams-wine-cellars--n1558442814",
+      "category": "wine",
+      "drinkLabel": "Trebbiano di Puglia",
+      "priceGbp": 5.15,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml"
+    },
+    {
+      "venueId": "venue-uk-n1689531003",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/edinburgh--decanter--n1689531003",
+      "category": "wine",
+      "drinkLabel": "Bourgogne Aligoté (Domaine Roux Pere et Fils)",
+      "priceGbp": 10.5,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml"
+    },
+    {
+      "venueId": "venue-uk-n1689531003",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/edinburgh--decanter--n1689531003",
+      "category": "wine",
+      "drinkLabel": "Cabernet Sauvignon (Black Angus 2022)",
+      "priceGbp": 12.0,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml"
+    },
+    {
+      "venueId": "venue-uk-n2018647893",
+      "sourceUrl": "https://pubwatchuk.co.uk/north-west/venue/liverpool--love-and-rockets--n2018647893",
+      "category": "wine",
+      "drinkLabel": "Tempranillo",
+      "priceGbp": 6.9,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-n2409242338",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/st-andrews--criterion--n2409242338",
+      "category": "wine",
+      "drinkLabel": "Chardonnay (Australia)",
+      "priceGbp": 5.0,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml"
+    },
+    {
+      "venueId": "venue-uk-n2409242338",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/st-andrews--criterion--n2409242338",
+      "category": "wine",
+      "drinkLabel": "Merlot (South Africa)",
+      "priceGbp": 5.1,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml"
+    },
+    {
+      "venueId": "venue-uk-n251802173",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-pilot--n251802173",
+      "category": "wine",
+      "drinkLabel": "CS Earl Shiraz",
+      "priceGbp": 7.3,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-n253308818",
+      "sourceUrl": "https://pubwatchuk.co.uk/north-east/venue/newcastle--the-mayfair--n253308818",
+      "category": "wine",
+      "drinkLabel": "Sauvignon Blanc (Luna Azul)",
+      "priceGbp": 5.25,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml"
+    },
+    {
+      "venueId": "venue-uk-n253308818",
+      "sourceUrl": "https://pubwatchuk.co.uk/north-east/venue/newcastle--the-mayfair--n253308818",
+      "category": "wine",
+      "drinkLabel": "Shiraz (Jarrah Wood)",
+      "priceGbp": 5.25,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml"
+    },
+    {
+      "venueId": "venue-uk-n26197017",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-white-lion-of-mortimer--n26197017",
+      "category": "wine",
+      "drinkLabel": "Borgia Macabeo, Campo de Borja, Spain",
+      "priceGbp": 6.75,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-n2642857190",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-libertine--n2642857190",
+      "category": "wine",
+      "drinkLabel": "Vinho Verde Loureiro/Alvarinho",
+      "priceGbp": 11.0,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-n2642857190",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-libertine--n2642857190",
+      "category": "wine",
+      "drinkLabel": "Corbières Vieilles Vignes, Château Fontareche",
+      "priceGbp": 11.0,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-n268430691",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-fountain-ink--n268430691",
+      "category": "wine",
+      "drinkLabel": "Borgia Macabeo, Campo de Borja, Spain",
+      "priceGbp": 7.0,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-n268980212",
+      "sourceUrl": "https://pubwatchuk.co.uk/north-west/venue/manchester--slug-lettuce--n268980212",
+      "category": "wine",
+      "drinkLabel": "Calaveras Verdejo Viura Blanco",
+      "priceGbp": 5.35,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-n268980212",
+      "sourceUrl": "https://pubwatchuk.co.uk/north-west/venue/manchester--slug-lettuce--n268980212",
+      "category": "wine",
+      "drinkLabel": "Las Calles Tempranillo",
+      "priceGbp": 5.25,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-n283644821",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/dundee--the-fort-bar--n283644821",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "priceGbp": 4.55,
+      "observedAt": "2026-12-15",
+      "servingSize": "Pint"
+    },
+    {
+      "venueId": "venue-uk-n283644821",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/dundee--the-fort-bar--n283644821",
+      "category": "wine",
+      "drinkLabel": "Antonio Rubini Pinot Grigio delle Venezie",
+      "priceGbp": 4.85,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-n283644821",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/dundee--the-fort-bar--n283644821",
+      "category": "wine",
+      "drinkLabel": "Altoritas Merlot",
+      "priceGbp": 4.85,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-n290629629",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/aberdeen--durty-murphy-s--n290629629",
+      "category": "wine",
+      "drinkLabel": "Delitalia Pinot Grigio",
+      "priceGbp": 7.0,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml"
+    },
+    {
+      "venueId": "venue-uk-n290629629",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/aberdeen--durty-murphy-s--n290629629",
+      "category": "wine",
+      "drinkLabel": "Run Rafa Run Tempranillo",
+      "priceGbp": 7.0,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml"
+    },
+    {
+      "venueId": "venue-uk-n298220599",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--lord-wargrave--n298220599",
+      "category": "wine",
+      "drinkLabel": "Borgia Macabeo, Campo de Borja, Spain",
+      "priceGbp": 7.5,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-n298220599",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--lord-wargrave--n298220599",
+      "category": "wine",
+      "drinkLabel": "El Ninot de Paper Tinto, Valencia, Spain",
+      "priceGbp": 7.75,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-n302397766",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-enterprise--n302397766",
+      "category": "wine",
+      "drinkLabel": "The Paddock Chardonnay, South Eastern Australia 2016",
+      "priceGbp": 5.85,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-n302397766",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-enterprise--n302397766",
+      "category": "wine",
+      "drinkLabel": "The Paddock Shiraz, South Eastern Australia 2016",
+      "priceGbp": 5.65,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-n3114836883",
+      "sourceUrl": "https://pubwatchuk.co.uk/north-west/venue/rural-north-west--the-joshua-bradley--n3114836883",
+      "category": "wine",
+      "drinkLabel": "Pinot Noir - Cramele Recas (Romania)",
+      "priceGbp": 6.4,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-n311974960",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-1-bar--n311974960",
+      "category": "wine",
+      "drinkLabel": "Grecanico, Vialetto",
+      "priceGbp": 7.4,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-n311974960",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-1-bar--n311974960",
+      "category": "wine",
+      "drinkLabel": "Tempranillo, The Clubhouse",
+      "priceGbp": 7.3,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-n3203126047",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/dundee--the-west-house--n3203126047",
+      "category": "wine",
+      "drinkLabel": "La Caisse, Blanc (Gascony, France, 2023)",
+      "priceGbp": 5.75,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-n3203419773",
+      "sourceUrl": "https://pubwatchuk.co.uk/north-east/venue/newcastle--lola-jeans--n3203419773",
+      "category": "wine",
+      "drinkLabel": "Short Mile Bay Chardonnay, South Eastern, AUS",
+      "priceGbp": 6.75,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-n3203419773",
+      "sourceUrl": "https://pubwatchuk.co.uk/north-east/venue/newcastle--lola-jeans--n3203419773",
+      "category": "wine",
+      "drinkLabel": "Short Mile Bay Shiraz, South Eastern, AUS",
+      "priceGbp": 6.75,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-n344875284",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--highbury-barn-tavern--n344875284",
+      "category": "wine",
+      "drinkLabel": "Borgia Macabeo, Campo de Borja, Spain",
+      "priceGbp": 7.0,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-n344875284",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--highbury-barn-tavern--n344875284",
+      "category": "wine",
+      "drinkLabel": "El Ninot de Paper Tinto, Valencia, Spain",
+      "priceGbp": 7.25,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-n34923395",
+      "sourceUrl": "https://pubwatchuk.co.uk/east-midlands/venue/leicester--old-inn--n34923395",
+      "category": "wine",
+      "drinkLabel": "Durbanville Hills Chenin Blanc",
+      "priceGbp": 4.55,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-n34923395",
+      "sourceUrl": "https://pubwatchuk.co.uk/east-midlands/venue/leicester--old-inn--n34923395",
+      "category": "wine",
+      "drinkLabel": "Durbanville Hills Merlot",
+      "priceGbp": 4.55,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-n362165194",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/edinburgh--ship-inn--n362165194",
+      "category": "wine",
+      "drinkLabel": "Chenin Blanc",
+      "priceGbp": 6.0,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-n382512980",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--mr-fogg-s-gin-club--n382512980",
+      "category": "wine",
+      "drinkLabel": "Loureiro & Alvarinho (Azevedo, Vinho Verde)",
+      "priceGbp": 12.5,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-n382512980",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--mr-fogg-s-gin-club--n382512980",
+      "category": "wine",
+      "drinkLabel": "Grenache (Willunga 100, McLaren Vale)",
+      "priceGbp": 12.5,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-n4014526313",
+      "sourceUrl": "https://pubwatchuk.co.uk/yorkshire/venue/york--social8-lounge--n4014526313",
+      "category": "wine",
+      "drinkLabel": "Kendermanns Kabinett Riesling",
+      "priceGbp": 7.75,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-n4083011627",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/edinburgh--the-raeburn--n4083011627",
+      "category": "wine",
+      "drinkLabel": "Chardonnay (Famille Lacasse, France)",
+      "priceGbp": 6.75,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-n4473638084",
+      "sourceUrl": "https://pubwatchuk.co.uk/yorkshire/venue/york--the-plough-inn--n4473638084",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "priceGbp": 5.0,
+      "observedAt": "2026-12-15",
+      "servingSize": "Pint"
+    },
+    {
+      "venueId": "venue-uk-n4473638084",
+      "sourceUrl": "https://pubwatchuk.co.uk/yorkshire/venue/york--the-plough-inn--n4473638084",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "priceGbp": 4.6,
+      "observedAt": "2026-12-15",
+      "servingSize": "Pint"
+    },
+    {
+      "venueId": "venue-uk-n4473638084",
+      "sourceUrl": "https://pubwatchuk.co.uk/yorkshire/venue/york--the-plough-inn--n4473638084",
+      "category": "wine",
+      "drinkLabel": "Sauvignon Blanc, Tonada (Chile)",
+      "priceGbp": 4.4,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml"
+    },
+    {
+      "venueId": "venue-uk-n454200832",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--kings-arms--n454200832",
+      "category": "wine",
+      "drinkLabel": "Pinot Grigio Organic (Sicily)",
+      "priceGbp": 5.0,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml"
+    },
+    {
+      "venueId": "venue-uk-n454200832",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--kings-arms--n454200832",
+      "category": "wine",
+      "drinkLabel": "Merlot (France)",
+      "priceGbp": 6.0,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml"
+    },
+    {
+      "venueId": "venue-uk-n4558692596",
+      "sourceUrl": "https://pubwatchuk.co.uk/west-midlands/venue/rural-bridgnorth--old-castle--n4558692596",
+      "category": "wine",
+      "drinkLabel": "Shiraz (house)",
+      "priceGbp": 5.75,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml"
+    },
+    {
+      "venueId": "venue-uk-n4561906238",
+      "sourceUrl": "https://pubwatchuk.co.uk/north-west/venue/manchester--matt-and-phred-s--n4561906238",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "priceGbp": 5.8,
+      "observedAt": "2026-12-15",
+      "servingSize": "Pint"
+    },
+    {
+      "venueId": "venue-uk-n4561906238",
+      "sourceUrl": "https://pubwatchuk.co.uk/north-west/venue/manchester--matt-and-phred-s--n4561906238",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "priceGbp": 6.9,
+      "observedAt": "2026-12-15",
+      "servingSize": "Pint"
+    },
+    {
+      "venueId": "venue-uk-n4561906238",
+      "sourceUrl": "https://pubwatchuk.co.uk/north-west/venue/manchester--matt-and-phred-s--n4561906238",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "priceGbp": 5.9,
+      "observedAt": "2026-12-15",
+      "servingSize": "Pint"
+    },
+    {
+      "venueId": "venue-uk-n4561906238",
+      "sourceUrl": "https://pubwatchuk.co.uk/north-west/venue/manchester--matt-and-phred-s--n4561906238",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "priceGbp": 6.2,
+      "observedAt": "2026-12-15",
+      "servingSize": "Pint"
+    },
+    {
+      "venueId": "venue-uk-n459269359",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-clarence--n459269359",
+      "category": "wine",
+      "drinkLabel": "Saint Joseph (Syrah), Dard et Ribo",
+      "priceGbp": 16.0,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml"
+    },
+    {
+      "venueId": "venue-uk-n4600418644",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--mr-foggs-residence--n4600418644",
+      "category": "wine",
+      "drinkLabel": "Loureiro & Alvarinho (Azevedo, Vinho Verde)",
+      "priceGbp": 12.5,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-n4642335170",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-fable--n4642335170",
+      "category": "wine",
+      "drinkLabel": "Pinot Grigio, Floralba (Italy)",
+      "priceGbp": 9.0,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-n4642335170",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-fable--n4642335170",
+      "category": "wine",
+      "drinkLabel": "Merlot, Undurraga (Chile)",
+      "priceGbp": 9.0,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-n470345638",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--humble-grape--n470345638",
+      "category": "wine",
+      "drinkLabel": "Dominio de Punctum Viura 2025, La Mancha, Spain (on tap)",
+      "priceGbp": 9.8,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-n470345638",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--humble-grape--n470345638",
+      "category": "wine",
+      "drinkLabel": "Dominio de Punctum Garnacha 2025, La Mancha, Spain (on tap)",
+      "priceGbp": 10.3,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-n4872154792",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--cork-bottle-wine-bar--n4872154792",
+      "category": "wine",
+      "drinkLabel": "Sauvignon Blanc-Semillon (house white, Bordeaux)",
+      "priceGbp": 10.25,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-n4872154792",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--cork-bottle-wine-bar--n4872154792",
+      "category": "wine",
+      "drinkLabel": "Clairieres Merlot (house red, Pays d'Oc)",
+      "priceGbp": 10.25,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-n5022572308",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/dundee--the-wine-press--n5022572308",
+      "category": "wine",
+      "drinkLabel": "Ke Bonta Cortese, Gavi (Piemonte, Italy)",
+      "priceGbp": 5.0,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml"
+    },
+    {
+      "venueId": "venue-uk-n504367226",
+      "sourceUrl": "https://pubwatchuk.co.uk/east-midlands/venue/nottingham--lace-bar--n504367226",
+      "category": "wine",
+      "drinkLabel": "San Giorgio Pinot Grigio",
+      "priceGbp": 4.75,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml"
+    },
+    {
+      "venueId": "venue-uk-n504367226",
+      "sourceUrl": "https://pubwatchuk.co.uk/east-midlands/venue/nottingham--lace-bar--n504367226",
+      "category": "wine",
+      "drinkLabel": "Vinecraft Merlot",
+      "priceGbp": 4.75,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml"
+    },
+    {
+      "venueId": "venue-uk-n529875654",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--fox-excel--n529875654",
+      "category": "wine",
+      "drinkLabel": "La Vivienda Verdejo",
+      "priceGbp": 9.95,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "250ml"
+    },
+    {
+      "venueId": "venue-uk-n529875654",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--fox-excel--n529875654",
+      "category": "wine",
+      "drinkLabel": "La Vivienda Tempranillo",
+      "priceGbp": 9.95,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "250ml"
+    },
+    {
+      "venueId": "venue-uk-n5368047984",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/glasgow--the-howlin-wolf--n5368047984",
+      "category": "wine",
+      "drinkLabel": "Trebbiano, Arche (Italy)",
+      "priceGbp": 5.7,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-n5368047984",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/glasgow--the-howlin-wolf--n5368047984",
+      "category": "wine",
+      "drinkLabel": "Sangiovese, Arche (Italy)",
+      "priceGbp": 5.7,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-n5373783084",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-institute-bar--n5373783084",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "priceGbp": 4.95,
+      "observedAt": "2026-12-15",
+      "servingSize": "Pint"
+    },
+    {
+      "venueId": "venue-uk-n5373783084",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-institute-bar--n5373783084",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "priceGbp": 5.2,
+      "observedAt": "2026-12-15",
+      "servingSize": "Pint"
+    },
+    {
+      "venueId": "venue-uk-n5430565222",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--cafe-boheme--n5430565222",
+      "category": "wine",
+      "drinkLabel": "Maison Vincent, Languedoc (white)",
+      "priceGbp": 11.0,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-n5430565222",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--cafe-boheme--n5430565222",
+      "category": "wine",
+      "drinkLabel": "Maison Vincent, Languedoc (red)",
+      "priceGbp": 11.0,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-n5905408693",
+      "sourceUrl": "https://pubwatchuk.co.uk/yorkshire/venue/york--polymath--n5905408693",
+      "category": "wine",
+      "drinkLabel": "Alma Verde Organic Macabeo",
+      "priceGbp": 5.0,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml"
+    },
+    {
+      "venueId": "venue-uk-n5905408693",
+      "sourceUrl": "https://pubwatchuk.co.uk/yorkshire/venue/york--polymath--n5905408693",
+      "category": "wine",
+      "drinkLabel": "Alma Verde Organic Tempranillo",
+      "priceGbp": 5.0,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml"
+    },
+    {
+      "venueId": "venue-uk-n600576861",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/glasgow--the-butchershop--n600576861",
+      "category": "wine",
+      "drinkLabel": "Ugni Blanc (Anciens Temps Blanc, Grand Sud)",
+      "priceGbp": 7.5,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-n600576861",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/glasgow--the-butchershop--n600576861",
+      "category": "wine",
+      "drinkLabel": "Carignan (La Lande Rouge, Grand Sud)",
+      "priceGbp": 7.5,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-n6082105350",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--spiritland--n6082105350",
+      "category": "wine",
+      "drinkLabel": "Assyrtiko/Xinomavro (Aiora Moschopolis, Greece, 2024)",
+      "priceGbp": 9.5,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml"
+    },
+    {
+      "venueId": "venue-uk-n6082105350",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--spiritland--n6082105350",
+      "category": "wine",
+      "drinkLabel": "Garnacha (Rafael Cambra Soplo, Spain, 2024)",
+      "priceGbp": 9.0,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml"
+    },
+    {
+      "venueId": "venue-uk-n615621429",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--fox-and-hounds--n615621429",
+      "category": "wine",
+      "drinkLabel": "Vigneti Zabu, Grillo, Sicily, 2025",
+      "priceGbp": 8.8,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-n616235574",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--crofton-park-tavern--n616235574",
+      "category": "wine",
+      "drinkLabel": "El Velero Verdejo",
+      "priceGbp": 6.7,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-n616235574",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--crofton-park-tavern--n616235574",
+      "category": "wine",
+      "drinkLabel": "Le Bosq Carignan",
+      "priceGbp": 6.7,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-n619521920",
+      "sourceUrl": "https://pubwatchuk.co.uk/north-west/venue/liverpool--frederiks--n619521920",
+      "category": "wine",
+      "drinkLabel": "El Tesoro Verdejo (Italy)",
+      "priceGbp": 6.75,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-n6307635601",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--everyman-bar--n6307635601",
+      "category": "wine",
+      "drinkLabel": "Tempranillo, The Clubhouse",
+      "priceGbp": 7.3,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-n631298804",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--distillers--n631298804",
+      "category": "wine",
+      "drinkLabel": "Red Bridge Shiraz (South Australia)",
+      "priceGbp": 7.1,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-n6351723681",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-grazing-goat--n6351723681",
+      "category": "wine",
+      "drinkLabel": "Bordeaux Blanc",
+      "priceGbp": 13.0,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml"
+    },
+    {
+      "venueId": "venue-uk-n6351723681",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-grazing-goat--n6351723681",
+      "category": "wine",
+      "drinkLabel": "Zinfandel",
+      "priceGbp": 15.0,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml"
+    },
+    {
+      "venueId": "venue-uk-n7043928520",
+      "sourceUrl": "https://pubwatchuk.co.uk/yorkshire/venue/leeds--head-of-steam--n7043928520",
+      "category": "wine",
+      "drinkLabel": "Pinot Grigio (Fiori sul Muro Catarratto)",
+      "priceGbp": 7.5,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-n7043928520",
+      "sourceUrl": "https://pubwatchuk.co.uk/yorkshire/venue/leeds--head-of-steam--n7043928520",
+      "category": "wine",
+      "drinkLabel": "Pinot Noir (Balauri)",
+      "priceGbp": 7.5,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-n7083390802",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-cheshire-cat--n7083390802",
+      "category": "wine",
+      "drinkLabel": "Viognier",
+      "priceGbp": 6.0,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml"
+    },
+    {
+      "venueId": "venue-uk-n7098378338",
+      "sourceUrl": "https://pubwatchuk.co.uk/north-west/venue/liverpool--buyers-club--n7098378338",
+      "category": "wine",
+      "drinkLabel": "Garganega, Il Cason",
+      "priceGbp": 7.4,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-n7098378338",
+      "sourceUrl": "https://pubwatchuk.co.uk/north-west/venue/liverpool--buyers-club--n7098378338",
+      "category": "wine",
+      "drinkLabel": "Rosso d'Italia, Sollazzo",
+      "priceGbp": 7.4,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-n873731662",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/rural-aberdeen--the-bieldside--n873731662",
+      "category": "wine",
+      "drinkLabel": "Parini Pinot Grigio delle Venezie",
+      "priceGbp": 7.7,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-n873731662",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/rural-aberdeen--the-bieldside--n873731662",
+      "category": "wine",
+      "drinkLabel": "Short Mile Bay Merlot",
+      "priceGbp": 7.7,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-n9205363977",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-albion--n9205363977",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "priceGbp": 6.2,
+      "observedAt": "2026-12-15",
+      "servingSize": "Pint"
+    },
+    {
+      "venueId": "venue-uk-w1010367984",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--putney-wine-bar--w1010367984",
+      "category": "wine",
+      "drinkLabel": "Carignan (Le Bosq, Badet Clement, Vin de France)",
+      "priceGbp": 6.7,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-w1011068980",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-railway-pub-putney--w1011068980",
+      "category": "wine",
+      "drinkLabel": "Borgia Macabeo, Campo de Borja, Spain",
+      "priceGbp": 7.0,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-w1011068980",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-railway-pub-putney--w1011068980",
+      "category": "wine",
+      "drinkLabel": "El Ninot de Paper Tinto, Valencia, Spain",
+      "priceGbp": 7.25,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-w101725304",
+      "sourceUrl": "https://pubwatchuk.co.uk/yorkshire/venue/sheffield--the-crown-inn--w101725304",
+      "category": "wine",
+      "drinkLabel": "Crescendo Pinot Grigio",
+      "priceGbp": 6.25,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-w101725304",
+      "sourceUrl": "https://pubwatchuk.co.uk/yorkshire/venue/sheffield--the-crown-inn--w101725304",
+      "category": "wine",
+      "drinkLabel": "Crescendo Merlot",
+      "priceGbp": 6.0,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-w102777880",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-horseshoe-inn--w102777880",
+      "category": "wine",
+      "drinkLabel": "Sauvignon Blanc (Les Fleurs de Mont Blanc, Languedoc)",
+      "priceGbp": 6.5,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-w1136139752",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-swan--w1136139752",
+      "category": "wine",
+      "drinkLabel": "Macabeo (Molinico Loco, Bodegas Castaño, Yecla, Spain)",
+      "priceGbp": 7.4,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-w1136139752",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-swan--w1136139752",
+      "category": "wine",
+      "drinkLabel": "Monastrell (Molinico Loco, Bodegas Castaño, Yecla, Spain)",
+      "priceGbp": 7.7,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-w1186459020",
+      "sourceUrl": "https://pubwatchuk.co.uk/east-midlands/venue/rural-northampton--the-narrow-boat--w1186459020",
+      "category": "wine",
+      "drinkLabel": "Pinot Grigio",
+      "priceGbp": 6.0,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-w1186459020",
+      "sourceUrl": "https://pubwatchuk.co.uk/east-midlands/venue/rural-northampton--the-narrow-boat--w1186459020",
+      "category": "wine",
+      "drinkLabel": "Merlot",
+      "priceGbp": 6.0,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-w119439310",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-three-johns--w119439310",
+      "category": "wine",
+      "drinkLabel": "Borgia Macabeo",
+      "priceGbp": 7.0,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-w119439310",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-three-johns--w119439310",
+      "category": "wine",
+      "drinkLabel": "El Ninot de Paper Tinto (Tempranillo blend, Valencia)",
+      "priceGbp": 7.25,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-w121083435",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-hunter-s-moon--w121083435",
+      "category": "wine",
+      "drinkLabel": "Macabeo 2024, Molino Loco, Murcia, Spain",
+      "priceGbp": 8.25,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-w121083435",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-hunter-s-moon--w121083435",
+      "category": "wine",
+      "drinkLabel": "Monastrell 2024, Molino Loco, Murcia, Spain",
+      "priceGbp": 8.25,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-w1254710263",
+      "sourceUrl": "https://pubwatchuk.co.uk/yorkshire/venue/huddersfield--the-warehouse--w1254710263",
+      "category": "wine",
+      "drinkLabel": "El Zondaz Tempranillo (Spain)",
+      "priceGbp": 4.45,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml"
+    },
+    {
+      "venueId": "venue-uk-w1267662909",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-waverley-arms--w1267662909",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "priceGbp": 6.2,
+      "observedAt": "2026-12-15",
+      "servingSize": "Pint"
+    },
+    {
+      "venueId": "venue-uk-w1267662909",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-waverley-arms--w1267662909",
+      "category": "wine",
+      "drinkLabel": "Ombrellino Famoso (Italy)",
+      "priceGbp": 6.95,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-w1267662909",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-waverley-arms--w1267662909",
+      "category": "wine",
+      "drinkLabel": "Fallow's View Red (South Africa)",
+      "priceGbp": 6.95,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-w128202266",
+      "sourceUrl": "https://pubwatchuk.co.uk/yorkshire/venue/sheffield--the-white-hart--w128202266",
+      "category": "wine",
+      "drinkLabel": "Durbanville Hills Chenin Blanc",
+      "priceGbp": 4.4,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-w128202266",
+      "sourceUrl": "https://pubwatchuk.co.uk/yorkshire/venue/sheffield--the-white-hart--w128202266",
+      "category": "wine",
+      "drinkLabel": "Durbanville Hills Merlot",
+      "priceGbp": 4.4,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-w129833814",
+      "sourceUrl": "https://pubwatchuk.co.uk/north-west/venue/rural-north-west--green-dragon-inn--w129833814",
+      "category": "wine",
+      "drinkLabel": "Kraal Bay Chenin Blanc",
+      "priceGbp": 5.0,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml"
+    },
+    {
+      "venueId": "venue-uk-w130210598",
+      "sourceUrl": "https://pubwatchuk.co.uk/west-midlands/venue/coventry--beer-gonzo--w130210598",
+      "category": "wine",
+      "drinkLabel": "Quinta Do Ermizio Chin Chin Vinho Verde",
+      "priceGbp": 3.5,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml"
+    },
+    {
+      "venueId": "venue-uk-w1309678422",
+      "sourceUrl": "https://pubwatchuk.co.uk/north-west/venue/manchester--courts-club--w1309678422",
+      "category": "wine",
+      "drinkLabel": "Writers Block Chenin Blanc",
+      "priceGbp": 7.5,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml"
+    },
+    {
+      "venueId": "venue-uk-w1309678422",
+      "sourceUrl": "https://pubwatchuk.co.uk/north-west/venue/manchester--courts-club--w1309678422",
+      "category": "wine",
+      "drinkLabel": "Inkosi Shiraz",
+      "priceGbp": 7.5,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml"
+    },
+    {
+      "venueId": "venue-uk-w135817580",
+      "sourceUrl": "https://pubwatchuk.co.uk/north-east/venue/rural-alnwick--market-tavern--w135817580",
+      "category": "wine",
+      "drinkLabel": "Chardonnay, Hillville Road",
+      "priceGbp": 5.4,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml"
+    },
+    {
+      "venueId": "venue-uk-w1381522782",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--george-and-devonshire--w1381522782",
+      "category": "wine",
+      "drinkLabel": "Whistling Duck Chardonnay",
+      "priceGbp": 4.5,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml"
+    },
+    {
+      "venueId": "venue-uk-w142371498",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-london-fields--w142371498",
+      "category": "wine",
+      "drinkLabel": "Borgia Macabeo (Campo de Borja, Spain)",
+      "priceGbp": 7.5,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-w142371498",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-london-fields--w142371498",
+      "category": "wine",
+      "drinkLabel": "El Ninot de Paper Tinto (Valencia, Spain)",
+      "priceGbp": 7.75,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-w147249462",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-orange--w147249462",
+      "category": "wine",
+      "drinkLabel": "Bordeaux Blanc (Château Grand Village, 2023)",
+      "priceGbp": 13.0,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml"
+    },
+    {
+      "venueId": "venue-uk-w147249462",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-orange--w147249462",
+      "category": "wine",
+      "drinkLabel": "Zinfandel (Frog's Leap, 2022)",
+      "priceGbp": 15.0,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml"
+    },
+    {
+      "venueId": "venue-uk-w148723643",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-cumberland-arms--w148723643",
+      "category": "wine",
+      "drinkLabel": "Macabeo (Molinico Loco, Bodegas Castaño, Spain)",
+      "priceGbp": 7.4,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-w148723643",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-cumberland-arms--w148723643",
+      "category": "wine",
+      "drinkLabel": "Monastrell (Molinico Loco, Bodegas Castaño, Yecla, Spain)",
+      "priceGbp": 7.7,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-w1490350480",
+      "sourceUrl": "https://pubwatchuk.co.uk/east-midlands/venue/rural-northampton--the-kings-head--w1490350480",
+      "category": "wine",
+      "drinkLabel": "Macabeo 2024 (Molinico Loco, Murcia, Spain)",
+      "priceGbp": 6.0,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-w155367405",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-griffin--w155367405",
+      "category": "wine",
+      "drinkLabel": "Borgia Macabeo (Campo de Borja, Spain)",
+      "priceGbp": 7.0,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-w155367405",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-griffin--w155367405",
+      "category": "wine",
+      "drinkLabel": "El Ninot de Paper Tinto (Valencia, Spain)",
+      "priceGbp": 7.25,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-w155488605",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-sussex-arms--w155488605",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "priceGbp": 5.1,
+      "observedAt": "2026-12-15",
+      "servingSize": "Pint"
+    },
+    {
+      "venueId": "venue-uk-w155488605",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-sussex-arms--w155488605",
+      "category": "wine",
+      "drinkLabel": "Merlot",
+      "priceGbp": 5.5,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-w157322999",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--queen-s-head--w157322999",
+      "category": "wine",
+      "drinkLabel": "Borgia Macabeo",
+      "priceGbp": 7.5,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-w157322999",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--queen-s-head--w157322999",
+      "category": "wine",
+      "drinkLabel": "El Ninot de Paper Tinto",
+      "priceGbp": 7.75,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-w172055445",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-crown--w172055445",
+      "category": "wine",
+      "drinkLabel": "Chenin Blanc, Flagstone Poetry, South Africa",
+      "priceGbp": 5.5,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml"
+    },
+    {
+      "venueId": "venue-uk-w172055445",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-crown--w172055445",
+      "category": "wine",
+      "drinkLabel": "Shiraz, Camden Park, Southern Australia",
+      "priceGbp": 5.5,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml"
+    },
+    {
+      "venueId": "venue-uk-w174444748",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--rising-sun--w174444748",
+      "category": "wine",
+      "drinkLabel": "Lobo Loco Macabeo (Spain)",
+      "priceGbp": 6.85,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-w174444748",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--rising-sun--w174444748",
+      "category": "wine",
+      "drinkLabel": "Lobo Loco Tempranillo (Spain)",
+      "priceGbp": 6.85,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-w199398466",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-horseshoe--w199398466",
+      "category": "wine",
+      "drinkLabel": "Borgia Macabeo, Campo de Borja, Spain",
+      "priceGbp": 7.5,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-w199398466",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-horseshoe--w199398466",
+      "category": "wine",
+      "drinkLabel": "El Ninot de Paper Tinto, Valencia, Spain",
+      "priceGbp": 7.75,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-w204733077",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--st-john-s-tavern--w204733077",
+      "category": "wine",
+      "drinkLabel": "Grillo (Il Folle, Sicily)",
+      "priceGbp": 7.5,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-w208473172",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/rural-scotland--the-barn--w208473172",
+      "category": "wine",
+      "drinkLabel": "Calusari Pinot Noir",
+      "priceGbp": 5.2,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml"
+    },
+    {
+      "venueId": "venue-uk-w214245068",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-lord-northbrook--w214245068",
+      "category": "wine",
+      "drinkLabel": "Baci AL Sole Nero d'Avola",
+      "priceGbp": 7.1,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-w236573386",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/rural-scotland--the-culbokie-inn--w236573386",
+      "category": "wine",
+      "drinkLabel": "Reserve Merlot",
+      "priceGbp": 6.45,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml"
+    },
+    {
+      "venueId": "venue-uk-w237795434",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-punch-bowl--w237795434",
+      "category": "wine",
+      "drinkLabel": "Merlot, Kleine Oranjerie Flora and Fauna",
+      "priceGbp": 9.8,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-w243520440",
+      "sourceUrl": "https://pubwatchuk.co.uk/yorkshire/venue/rural-otley--the-penny-bun--w243520440",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "priceGbp": 6.2,
+      "observedAt": "2026-12-15",
+      "servingSize": "Pint"
+    },
+    {
+      "venueId": "venue-uk-w243520440",
+      "sourceUrl": "https://pubwatchuk.co.uk/yorkshire/venue/rural-otley--the-penny-bun--w243520440",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "priceGbp": 6.0,
+      "observedAt": "2026-12-15",
+      "servingSize": "Pint"
+    },
+    {
+      "venueId": "venue-uk-w244772119",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--black-horse--w244772119",
+      "category": "wine",
+      "drinkLabel": "Il Badalisc, Pinot Grigio",
+      "priceGbp": 7.9,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-w244772119",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--black-horse--w244772119",
+      "category": "wine",
+      "drinkLabel": "Sierra Grande, Merlot",
+      "priceGbp": 8.0,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-w249442399",
+      "sourceUrl": "https://pubwatchuk.co.uk/west-midlands/venue/rural-solihull--the-railway--w249442399",
+      "category": "wine",
+      "drinkLabel": "Riviera Merlot",
+      "priceGbp": 6.3,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-w262265768",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--map-maison--w262265768",
+      "category": "wine",
+      "drinkLabel": "Montepulciano (Montipagano, Umani Ronchi)",
+      "priceGbp": 9.0,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "150ml"
+    },
+    {
+      "venueId": "venue-uk-w269391429",
+      "sourceUrl": "https://pubwatchuk.co.uk/north-west/venue/liverpool--black-horse-and-rainbow--w269391429",
+      "category": "wine",
+      "drinkLabel": "Pictor Sauvignon Blanc",
+      "priceGbp": 4.75,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml"
+    },
+    {
+      "venueId": "venue-uk-w269391429",
+      "sourceUrl": "https://pubwatchuk.co.uk/north-west/venue/liverpool--black-horse-and-rainbow--w269391429",
+      "category": "wine",
+      "drinkLabel": "Versare Merlot",
+      "priceGbp": 4.75,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml"
+    },
+    {
+      "venueId": "venue-uk-w277929202",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--hercules-pillars--w277929202",
+      "category": "wine",
+      "drinkLabel": "El Velero Verdejo, Spain",
+      "priceGbp": 4.5,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml"
+    },
+    {
+      "venueId": "venue-uk-w281942022",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--without-papers--w281942022",
+      "category": "wine",
+      "drinkLabel": "Grechetto, Umbria IGT, I Bigi",
+      "priceGbp": 6.0,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml"
+    },
+    {
+      "venueId": "venue-uk-w29391600",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--east-putney-tavern--w29391600",
+      "category": "wine",
+      "drinkLabel": "El Velero Verdejo (Castilla-La Mancha, Spain)",
+      "priceGbp": 6.7,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-w29391600",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--east-putney-tavern--w29391600",
+      "category": "wine",
+      "drinkLabel": "Le Bosq Carignan (Vin de France)",
+      "priceGbp": 6.7,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-w308853192",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/rural-arrochar--the-drovers-inn--w308853192",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "priceGbp": 5.7,
+      "observedAt": "2026-12-15",
+      "servingSize": "Pint"
+    },
+    {
+      "venueId": "venue-uk-w350995710",
+      "sourceUrl": "https://pubwatchuk.co.uk/east-midlands/venue/nottingham--the-old-flower-shop--w350995710",
+      "category": "wine",
+      "drinkLabel": "Chenin Blanc (Afrikan Ridge)",
+      "priceGbp": 6.4,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-w382667273",
+      "sourceUrl": "https://pubwatchuk.co.uk/east-midlands/venue/rural-bakewell--prince-of-wales--w382667273",
+      "category": "wine",
+      "drinkLabel": "Pinot Noir, Cielo (Veneto, Italy)",
+      "priceGbp": 8.95,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-w383103312",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-duke-of-kendal--w383103312",
+      "category": "wine",
+      "drinkLabel": "Airén/Verdejo, Soñadora (Organic), Spain, 2022",
+      "priceGbp": 6.0,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml"
+    },
+    {
+      "venueId": "venue-uk-w383103312",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-duke-of-kendal--w383103312",
+      "category": "wine",
+      "drinkLabel": "Nero d'Avola Montalto (Organic), Italy, 2021",
+      "priceGbp": 6.0,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml"
+    },
+    {
+      "venueId": "venue-uk-w420411288",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--smuggler-s-tavern--w420411288",
+      "category": "wine",
+      "drinkLabel": "Tooma River Shiraz, Australia",
+      "priceGbp": 8.0,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-w422540680",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--amelie-s-wine-house--w422540680",
+      "category": "wine",
+      "drinkLabel": "2023 Moulin Des Chenes, Lirac, France",
+      "priceGbp": 11.75,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml"
+    },
+    {
+      "venueId": "venue-uk-w429089060",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--green-goose--w429089060",
+      "category": "wine",
+      "drinkLabel": "Catarratto (Angelo Catarratto, Sicily)",
+      "priceGbp": 6.6,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-w429089060",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--green-goose--w429089060",
+      "category": "wine",
+      "drinkLabel": "Merlot (Morandé Colección Privada, Chile)",
+      "priceGbp": 7.45,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-w431859040",
+      "sourceUrl": "https://pubwatchuk.co.uk/north-west/venue/rural-wilmslow--the-coach-and-four--w431859040",
+      "category": "wine",
+      "drinkLabel": "Pinot Grigio - Primi Soli",
+      "priceGbp": 6.3,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-w431859040",
+      "sourceUrl": "https://pubwatchuk.co.uk/north-west/venue/rural-wilmslow--the-coach-and-four--w431859040",
+      "category": "wine",
+      "drinkLabel": "Pinot Noir - Cramele Recas",
+      "priceGbp": 6.4,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-w462406387",
+      "sourceUrl": "https://pubwatchuk.co.uk/yorkshire/venue/huddersfield--vine--w462406387",
+      "category": "wine",
+      "drinkLabel": "Chardonnay (The Last Stand, Australia)",
+      "priceGbp": 6.2,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-w462803865",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/rural-aberdeen--the-ploughman--w462803865",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "priceGbp": 4.9,
+      "observedAt": "2026-12-15",
+      "servingSize": "Pint"
+    },
+    {
+      "venueId": "venue-uk-w462803865",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/rural-aberdeen--the-ploughman--w462803865",
+      "category": "wine",
+      "drinkLabel": "Rowlands Brook Chardonnay",
+      "priceGbp": 7.1,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-w481010121",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-tim-bobbin--w481010121",
+      "category": "wine",
+      "drinkLabel": "Molinico Loco Macabeo, Bodegas Castaño, Yecla, Spain 2024",
+      "priceGbp": 7.4,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-w511586538",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-north-star--w511586538",
+      "category": "wine",
+      "drinkLabel": "Karri Vineyard Semillon, Australia",
+      "priceGbp": 3.8,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml"
+    },
+    {
+      "venueId": "venue-uk-w511586538",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-north-star--w511586538",
+      "category": "wine",
+      "drinkLabel": "Tule Rosso, Nero d'Avola, Sicily, Italy",
+      "priceGbp": 3.8,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml"
+    },
+    {
+      "venueId": "venue-uk-w58640885",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-clock-house--w58640885",
+      "category": "wine",
+      "drinkLabel": "Merlot, Silver Myn, South Africa",
+      "priceGbp": 7.2,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-w61886734",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--dynamic-vines--w61886734",
+      "category": "wine",
+      "drinkLabel": "Riesling \"Les Pierrets\" (2018, Domaine Josmeyer, Alsace)",
+      "priceGbp": 10.0,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "150ml"
+    },
+    {
+      "venueId": "venue-uk-w646043348",
+      "sourceUrl": "https://pubwatchuk.co.uk/yorkshire/venue/huddersfield--the-head-of-steam--w646043348",
+      "category": "wine",
+      "drinkLabel": "Fiori sul Muro Catarratto | Pinot Grigio",
+      "priceGbp": 7.5,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-w646043348",
+      "sourceUrl": "https://pubwatchuk.co.uk/yorkshire/venue/huddersfield--the-head-of-steam--w646043348",
+      "category": "wine",
+      "drinkLabel": "Balauri | Pinot Noir",
+      "priceGbp": 7.5,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-w76909975",
+      "sourceUrl": "https://pubwatchuk.co.uk/west-midlands/venue/birmingham--the-distillery--w76909975",
+      "category": "wine",
+      "drinkLabel": "Carignan (Le Bosq, Vin de France)",
+      "priceGbp": 6.7,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-w775813753",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-rose--w775813753",
+      "category": "wine",
+      "drinkLabel": "Borgia Macabeo (Campo de Borja, Spain)",
+      "priceGbp": 6.75,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-w775813753",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-rose--w775813753",
+      "category": "wine",
+      "drinkLabel": "El Ninot de Paper Tinto (Valencia, Spain)",
+      "priceGbp": 7.0,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-w815099778",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--fleets--w815099778",
+      "category": "wine",
+      "drinkLabel": "Borgia Macabeo",
+      "priceGbp": 7.75,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-w815099778",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--fleets--w815099778",
+      "category": "wine",
+      "drinkLabel": "El Ninot de Paper Tinto",
+      "priceGbp": 8.0,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-w837514114",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-blackbird--w837514114",
+      "category": "wine",
+      "drinkLabel": "Parlemont Sauvignon Blanc",
+      "priceGbp": 7.3,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-w86678068",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--grove-house-tavern--w86678068",
+      "category": "wine",
+      "drinkLabel": "Chardonnay, Wild House (South Africa)",
+      "priceGbp": 7.7,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-w86678068",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--grove-house-tavern--w86678068",
+      "category": "wine",
+      "drinkLabel": "Pinot Noir, Henners (Sussex, 11% ABV)",
+      "priceGbp": 7.0,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml"
+    },
+    {
+      "venueId": "venue-uk-w895916927",
+      "sourceUrl": "https://pubwatchuk.co.uk/north-west/venue/rural-chester--the-inn-at-huxley--w895916927",
+      "category": "wine",
+      "drinkLabel": "Sabina Vitura (Spanish white, Navarra)",
+      "priceGbp": 6.5,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-w89970679",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-astronomer--w89970679",
+      "category": "wine",
+      "drinkLabel": "Riebeek Shiraz",
+      "priceGbp": 8.1,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-w911213761",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-fulham-arms--w911213761",
+      "category": "wine",
+      "drinkLabel": "Pinot Grigio, Castel de Lupo",
+      "priceGbp": 9.5,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-w911213761",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-fulham-arms--w911213761",
+      "category": "wine",
+      "drinkLabel": "Merlot, Kleine Oranjerie Flora and Fauna",
+      "priceGbp": 9.0,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-w945438537",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-well-and-bucket--w945438537",
+      "category": "wine",
+      "drinkLabel": "Borgia Macabeo, Campo de Borja, Spain",
+      "priceGbp": 7.5,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-w945438537",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-well-and-bucket--w945438537",
+      "category": "wine",
+      "drinkLabel": "El Ninot de Paper Tinto, Valencia, Spain",
+      "priceGbp": 7.75,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-w965793174",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--anglesea-arms--w965793174",
+      "category": "wine",
+      "drinkLabel": "Vigneti Zabú Grillo, Sicily 2025",
+      "priceGbp": 8.8,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-w99420375",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-roundhouse--w99420375",
+      "category": "wine",
+      "drinkLabel": "Catarratto (Angelo Catarratto, Sicily)",
+      "priceGbp": 6.6,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-w99420375",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-roundhouse--w99420375",
+      "category": "wine",
+      "drinkLabel": "Negroamaro (Roccalanna, Italy)",
+      "priceGbp": 6.6,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-n10029240717",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--lower-deck--n10029240717",
+      "category": "wine",
+      "drinkLabel": "Primi Soli Pinot Grigio",
+      "priceGbp": 4.45,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml"
+    },
+    {
+      "venueId": "venue-uk-n10029240717",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--lower-deck--n10029240717",
+      "category": "wine",
+      "drinkLabel": "Molino Del Sol Tempranillo",
+      "priceGbp": 4.25,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml"
+    },
+    {
+      "venueId": "venue-uk-n10674568372",
+      "sourceUrl": "https://pubwatchuk.co.uk/north-west/venue/manchester--bono-royton--n10674568372",
+      "category": "wine",
+      "drinkLabel": "Pinot Grigio",
+      "priceGbp": 7.0,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-n10674568372",
+      "sourceUrl": "https://pubwatchuk.co.uk/north-west/venue/manchester--bono-royton--n10674568372",
+      "category": "wine",
+      "drinkLabel": "Merlot",
+      "priceGbp": 7.0,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-n11692121380",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--simmons--n11692121380",
+      "category": "wine",
+      "drinkLabel": "Voramar Sauvignon Blanc",
+      "priceGbp": 7.4,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-n11692121380",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--simmons--n11692121380",
+      "category": "wine",
+      "drinkLabel": "Voramar Tempranillo",
+      "priceGbp": 7.4,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-n12398773101",
+      "sourceUrl": "https://pubwatchuk.co.uk/north-west/venue/liverpool--pixel-bar-liverpool--n12398773101",
+      "category": "wine",
+      "drinkLabel": "Sauvignon Blanc, El Picador",
+      "priceGbp": 5.4,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml"
+    },
+    {
+      "venueId": "venue-uk-n12398773101",
+      "sourceUrl": "https://pubwatchuk.co.uk/north-west/venue/liverpool--pixel-bar-liverpool--n12398773101",
+      "category": "wine",
+      "drinkLabel": "Malbec/Shiraz, Las Manitos",
+      "priceGbp": 5.1,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml"
+    },
+    {
+      "venueId": "venue-uk-n12507179080",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--simmons-bars--n12507179080",
+      "category": "wine",
+      "drinkLabel": "Voramar Sauvignon Blanc",
+      "priceGbp": 7.2,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-n12507179080",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--simmons-bars--n12507179080",
+      "category": "wine",
+      "drinkLabel": "Voramar Tempranillo",
+      "priceGbp": 7.2,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-n13168957431",
+      "sourceUrl": "https://pubwatchuk.co.uk/north-west/venue/rural-lancaster--the-sandeman-bar--n13168957431",
+      "category": "wine",
+      "drinkLabel": "Tempranillo, Campo Nuevo",
+      "priceGbp": 7.5,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-n13458460865",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--bat-ball-covent-garden--n13458460865",
+      "category": "wine",
+      "drinkLabel": "El Ninot de Paper Tinto",
+      "priceGbp": 8.0,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "replaces": {
+        "drinkLabel": "El Ninot de Paper, Tinto",
+        "priceGbp": 7.4,
+        "observedAt": "2026-10-19"
+      }
+    },
+    {
+      "venueId": "venue-uk-n1558431275",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/edinburgh--tiles-bar--n1558431275",
+      "category": "wine",
+      "drinkLabel": "Berri Estates Merlot",
+      "priceGbp": 6.6,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-n2093870523",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/glasgow--rioja--n2093870523",
+      "category": "wine",
+      "drinkLabel": "Copa de Sol Verdejo Blanco 2023",
+      "priceGbp": 7.9,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "replaces": {
+        "drinkLabel": "Copa de Sol Verdejo Blanco, 2023",
+        "priceGbp": 7.2,
+        "observedAt": "2026-08-05"
+      }
+    },
+    {
+      "venueId": "venue-uk-n2134631625",
+      "sourceUrl": "https://pubwatchuk.co.uk/yorkshire/venue/leeds--the-midnight-bell--n2134631625",
+      "category": "wine",
+      "drinkLabel": "Morador Blanco Navarra Viura",
+      "priceGbp": 7.25,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-n2134631625",
+      "sourceUrl": "https://pubwatchuk.co.uk/yorkshire/venue/leeds--the-midnight-bell--n2134631625",
+      "category": "wine",
+      "drinkLabel": "Morador Tinto Navarra Tempranillo",
+      "priceGbp": 7.25,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-n2291127579",
+      "sourceUrl": "https://pubwatchuk.co.uk/east-midlands/venue/nottingham--pepper-rocks--n2291127579",
+      "category": "wine",
+      "drinkLabel": "Sauvignon Blanc",
+      "priceGbp": 5.0,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml"
+    },
+    {
+      "venueId": "venue-uk-n2291127579",
+      "sourceUrl": "https://pubwatchuk.co.uk/east-midlands/venue/nottingham--pepper-rocks--n2291127579",
+      "category": "wine",
+      "drinkLabel": "Cabernet Sauvignon",
+      "priceGbp": 5.0,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml"
+    },
+    {
+      "venueId": "venue-uk-n26197017",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-white-lion-of-mortimer--n26197017",
+      "category": "wine",
+      "drinkLabel": "El Ninot de Paper Tinto, Valencia, Spain",
+      "priceGbp": 7.0,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "replaces": {
+        "drinkLabel": "Tempranillo, El Ninot de Paper, Tinto",
+        "priceGbp": 6.5,
+        "observedAt": "2026-11-02"
+      }
+    },
+    {
+      "venueId": "venue-uk-n280835439",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-pig-s-ear--n280835439",
+      "category": "wine",
+      "drinkLabel": "Sussex Reserve, Nutbourne Vineyards (field blend)",
+      "priceGbp": 9.0,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "replaces": {
+        "drinkLabel": "Sussex Reserve, Nutbourne Vineyards",
+        "priceGbp": 8,
+        "observedAt": "2026-11-02"
+      }
+    },
+    {
+      "venueId": "venue-uk-n3580861114",
+      "sourceUrl": "https://pubwatchuk.co.uk/north-west/venue/rural-carlisle--the-thin-white-duke--n3580861114",
+      "category": "wine",
+      "drinkLabel": "Pacifico Sur Merlot",
+      "priceGbp": 6.8,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml"
+    },
+    {
+      "venueId": "venue-uk-n4351446098",
+      "sourceUrl": "https://pubwatchuk.co.uk/yorkshire/venue/leeds--the-lamb-flag--n4351446098",
+      "category": "wine",
+      "drinkLabel": "Morador Blanco Navarra Viura",
+      "priceGbp": 7.25,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-n4351446098",
+      "sourceUrl": "https://pubwatchuk.co.uk/yorkshire/venue/leeds--the-lamb-flag--n4351446098",
+      "category": "wine",
+      "drinkLabel": "Morador Tinto Navarra Tempranillo",
+      "priceGbp": 7.25,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-n4699715433",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--simmons-bars--n4699715433",
+      "category": "wine",
+      "drinkLabel": "Voramar Tempranillo",
+      "priceGbp": 7.4,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-n4975270291",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--nine-elms-tavern--n4975270291",
+      "category": "wine",
+      "drinkLabel": "Crescendo Pinot Grigio (Italy)",
+      "priceGbp": 5.0,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "replaces": {
+        "drinkLabel": "Crescendo Pinot Grigio",
+        "priceGbp": 4,
+        "observedAt": "2026-11-02"
+      }
+    },
+    {
+      "venueId": "venue-uk-n4975270291",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--nine-elms-tavern--n4975270291",
+      "category": "wine",
+      "drinkLabel": "Crescendo Merlot (Italy)",
+      "priceGbp": 5.0,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "replaces": {
+        "drinkLabel": "Crescendo Merlot",
+        "priceGbp": 4,
+        "observedAt": "2026-11-02"
+      }
+    },
+    {
+      "venueId": "venue-uk-n498917270",
+      "sourceUrl": "https://pubwatchuk.co.uk/north-west/venue/rural-west-midlands--the-swan-chequers--n498917270",
+      "category": "wine",
+      "drinkLabel": "Shiraz, Odyssey",
+      "priceGbp": 6.3,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-n9838026526",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-bat-and-ball--n9838026526",
+      "category": "wine",
+      "drinkLabel": "El Ninot de Paper Tinto",
+      "priceGbp": 8.0,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "replaces": {
+        "drinkLabel": "El Ninot de Paper, Tinto",
+        "priceGbp": 7.4,
+        "observedAt": "2026-11-02"
+      }
+    },
+    {
+      "venueId": "venue-uk-n9892837917",
+      "sourceUrl": "https://pubwatchuk.co.uk/yorkshire/venue/york--sora--n9892837917",
+      "category": "wine",
+      "drinkLabel": "Vinho Verde, Loureiro (Quinta da Lixa, Portugal)",
+      "priceGbp": 7.5,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "replaces": {
+        "drinkLabel": "Vinho Verde, Loureiro, Quinta da Lixa, Portugal",
+        "priceGbp": 7.25,
+        "observedAt": "2026-11-02"
+      }
+    },
+    {
+      "venueId": "venue-uk-w1337211309",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-george-and-dragon--w1337211309",
+      "category": "wine",
+      "drinkLabel": "Borgia Macabeo (Campo de Borja, Spain)",
+      "priceGbp": 7.0,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "replaces": {
+        "drinkLabel": "Macabeo, Borgia by Borsao",
+        "priceGbp": 6.8,
+        "observedAt": "2026-08-05"
+      }
+    },
+    {
+      "venueId": "venue-uk-w1337211309",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-george-and-dragon--w1337211309",
+      "category": "wine",
+      "drinkLabel": "El Ninot de Paper Tinto (Valencia, Spain)",
+      "priceGbp": 7.25,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "replaces": {
+        "drinkLabel": "Tempranillo, El Ninot de Paper",
+        "priceGbp": 6.8,
+        "observedAt": "2026-08-05"
+      }
+    },
+    {
+      "venueId": "venue-uk-w158696318",
+      "sourceUrl": "https://pubwatchuk.co.uk/north-west/venue/rural-northwich--fox-hounds--w158696318",
+      "category": "wine",
+      "drinkLabel": "O&E Pinot Grigio (Italy, Veneto)",
+      "priceGbp": 7.0,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "replaces": {
+        "drinkLabel": "O&E Pinot Grigio",
+        "priceGbp": 9,
+        "observedAt": "2026-11-05"
+      }
+    },
+    {
+      "venueId": "venue-uk-w158696318",
+      "sourceUrl": "https://pubwatchuk.co.uk/north-west/venue/rural-northwich--fox-hounds--w158696318",
+      "category": "wine",
+      "drinkLabel": "O&E Merlot, Vin de Pays d'Oc (France)",
+      "priceGbp": 7.0,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "replaces": {
+        "drinkLabel": "O&E Merlot",
+        "priceGbp": 9,
+        "observedAt": "2026-11-05"
+      }
+    },
+    {
+      "venueId": "venue-uk-w240232664",
+      "sourceUrl": "https://pubwatchuk.co.uk/yorkshire/venue/leeds--the-old-kings-arms--w240232664",
+      "category": "wine",
+      "drinkLabel": "Chardonnay Spain",
+      "priceGbp": 3.75,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "replaces": {
+        "drinkLabel": "Chardonnay (Spain)",
+        "priceGbp": 3.25,
+        "observedAt": "2026-10-19"
+      }
+    },
+    {
+      "venueId": "venue-uk-w240232664",
+      "sourceUrl": "https://pubwatchuk.co.uk/yorkshire/venue/leeds--the-old-kings-arms--w240232664",
+      "category": "wine",
+      "drinkLabel": "Tempranillo Spain",
+      "priceGbp": 3.75,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "replaces": {
+        "drinkLabel": "Tempranillo (Spain)",
+        "priceGbp": 3.25,
+        "observedAt": "2026-10-19"
+      }
+    },
+    {
+      "venueId": "venue-uk-w277929202",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--hercules-pillars--w277929202",
+      "category": "wine",
+      "drinkLabel": "Panuelo Tinto, Spain",
+      "priceGbp": 4.5,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "replaces": {
+        "drinkLabel": "Panuelo Tinto",
+        "priceGbp": 5,
+        "observedAt": "2026-11-02"
+      }
+    },
+    {
+      "venueId": "venue-uk-w279088487",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--simmons-bar--w279088487",
+      "category": "wine",
+      "drinkLabel": "Voramar Sauvignon Blanc",
+      "priceGbp": 7.2,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-w279088487",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--simmons-bar--w279088487",
+      "category": "wine",
+      "drinkLabel": "Voramar Tempranillo",
+      "priceGbp": 7.2,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-w281942022",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--without-papers--w281942022",
+      "category": "wine",
+      "drinkLabel": "Merlot del Veneto, Ardesia",
+      "priceGbp": 6.0,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml"
+    },
+    {
+      "venueId": "venue-uk-w356355761",
+      "sourceUrl": "https://pubwatchuk.co.uk/west-midlands/venue/rural-wolverhampton--the-springhill--w356355761",
+      "category": "wine",
+      "drinkLabel": "Chardonnay, Australia",
+      "priceGbp": 5.95,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-w356355761",
+      "sourceUrl": "https://pubwatchuk.co.uk/west-midlands/venue/rural-wolverhampton--the-springhill--w356355761",
+      "category": "wine",
+      "drinkLabel": "Merlot, Italy",
+      "priceGbp": 5.95,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-w363895992",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/rural-linlithgow--the-bridge-inn--w363895992",
+      "category": "wine",
+      "drinkLabel": "Valdemoro Sauvignon Blanc",
+      "priceGbp": 4.85,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml"
+    },
+    {
+      "venueId": "venue-uk-w363895992",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/rural-linlithgow--the-bridge-inn--w363895992",
+      "category": "wine",
+      "drinkLabel": "Valdemoro Merlot",
+      "priceGbp": 4.75,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml"
+    },
+    {
+      "venueId": "venue-uk-w382667273",
+      "sourceUrl": "https://pubwatchuk.co.uk/east-midlands/venue/rural-bakewell--prince-of-wales--w382667273",
+      "category": "wine",
+      "drinkLabel": "Pinot Grigio, GPG (Veneto, Italy)",
+      "priceGbp": 7.95,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "replaces": {
+        "drinkLabel": "Pinot Grigio, GPG",
+        "priceGbp": 6.95,
+        "observedAt": "2026-09-09"
+      }
+    },
+    {
+      "venueId": "venue-uk-w413304152",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-rusty-bike--w413304152",
+      "category": "wine",
+      "drinkLabel": "Opal Ridge, Shiraz Cabernet (AUS)",
+      "priceGbp": 7.0,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "replaces": {
+        "drinkLabel": "Opal Ridge, Shiraz Cabernet",
+        "priceGbp": 6.8,
+        "observedAt": "2026-11-02"
+      }
+    },
+    {
+      "venueId": "venue-uk-w436849635",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-lock-and-lantern--w436849635",
+      "category": "wine",
+      "drinkLabel": "Fantinel pinot grigio",
+      "priceGbp": 7.5,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-w436849635",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-lock-and-lantern--w436849635",
+      "category": "wine",
+      "drinkLabel": "Villa dei Fiori primitivo",
+      "priceGbp": 7.5,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-w76909975",
+      "sourceUrl": "https://pubwatchuk.co.uk/west-midlands/venue/birmingham--the-distillery--w76909975",
+      "category": "wine",
+      "drinkLabel": "Verdejo (El Velero, Castilla-La Mancha)",
+      "priceGbp": 6.7,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "replaces": {
+        "drinkLabel": "El Velero Verdejo",
+        "priceGbp": 6.6,
+        "observedAt": "2026-10-19"
+      }
+    },
+    {
+      "venueId": "venue-uk-w81459093",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-bloomsbury--w81459093",
+      "category": "wine",
+      "drinkLabel": "Macabeo, Molino Loco, Yecla, Spain 2025",
+      "priceGbp": 6.8,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "replaces": {
+        "drinkLabel": "Macabeo, Molino Loco, Yecla, Spain, 2025",
+        "priceGbp": 6.2,
+        "observedAt": "2026-11-02"
+      }
+    },
+    {
+      "venueId": "venue-uk-w81459093",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-bloomsbury--w81459093",
+      "category": "wine",
+      "drinkLabel": "Monastrell, Molino Loco, Yecla, Spain 2025",
+      "priceGbp": 6.8,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "replaces": {
+        "drinkLabel": "Monastrell, Molino Loco, Yecla, Spain, 2025",
+        "priceGbp": 6.2,
+        "observedAt": "2026-11-02"
+      }
+    },
+    {
+      "venueId": "venue-uk-w851897016",
+      "sourceUrl": "https://pubwatchuk.co.uk/yorkshire/venue/rural-whitby--the-pier-inn--w851897016",
+      "category": "wine",
+      "drinkLabel": "Molino Del Sol (dry white)",
+      "priceGbp": 6.0,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "replaces": {
+        "drinkLabel": "Molino del Sol",
+        "priceGbp": 6.5,
+        "observedAt": "2026-10-19"
+      }
+    },
+    {
+      "venueId": "venue-uk-w91803260",
+      "sourceUrl": "https://pubwatchuk.co.uk/east-midlands/venue/rural-derby--exeter-arms--w91803260",
+      "category": "wine",
+      "drinkLabel": "Rio Roca Sauvignon Blanc",
+      "priceGbp": 6.5,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-w91803260",
+      "sourceUrl": "https://pubwatchuk.co.uk/east-midlands/venue/rural-derby--exeter-arms--w91803260",
+      "category": "wine",
+      "drinkLabel": "Rio Roca Merlot",
+      "priceGbp": 6.5,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-n10280308613",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--le-bar-a-vin--n10280308613",
+      "category": "wine",
+      "drinkLabel": "Chenin Blanc, Aloe Tree, Western Cape",
+      "priceGbp": 7.0,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "replaces": {
+        "drinkLabel": "Chenin blanc, Aloe Tree",
+        "priceGbp": 6,
+        "observedAt": "2026-11-02"
+      }
+    },
+    {
+      "venueId": "venue-uk-n10280308613",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--le-bar-a-vin--n10280308613",
+      "category": "wine",
+      "drinkLabel": "Grenache, Pierre & Papa, Languedoc",
+      "priceGbp": 7.0,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "replaces": {
+        "drinkLabel": "Grenache, Pierre & Papa",
+        "priceGbp": 6,
+        "observedAt": "2026-11-02"
+      }
+    },
+    {
+      "venueId": "venue-uk-n11149359007",
+      "sourceUrl": "https://pubwatchuk.co.uk/yorkshire/venue/sheffield--forum-kitchen-bar--n11149359007",
+      "category": "wine",
+      "drinkLabel": "Petit Pêcheur Rouge (France, 12.5%, medium, berries)",
+      "priceGbp": 6.7,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "replaces": {
+        "drinkLabel": "Petit Pêcheur Rouge",
+        "priceGbp": 6.5,
+        "observedAt": "2026-08-05"
+      }
+    },
+    {
+      "venueId": "venue-uk-n13124599755",
+      "sourceUrl": "https://pubwatchuk.co.uk/north-west/venue/rural-north-west--offshore-bar--n13124599755",
+      "category": "wine",
+      "drinkLabel": "Canyon Road Pinot Grigio, California",
+      "priceGbp": 6.0,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "replaces": {
+        "drinkLabel": "Canyon Road, Pinot Grigio, California, USA",
+        "priceGbp": 5.45,
+        "observedAt": "2026-11-05"
+      }
+    },
+    {
+      "venueId": "venue-uk-n13124599755",
+      "sourceUrl": "https://pubwatchuk.co.uk/north-west/venue/rural-north-west--offshore-bar--n13124599755",
+      "category": "wine",
+      "drinkLabel": "Canyon Road Merlot, California",
+      "priceGbp": 6.0,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "replaces": {
+        "drinkLabel": "Canyon Road, Merlot, USA",
+        "priceGbp": 5.45,
+        "observedAt": "2026-11-05"
+      }
+    },
+    {
+      "venueId": "venue-uk-n13169280634",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-cocktail-bar--n13169280634",
+      "category": "wine",
+      "drinkLabel": "Sauvignon Blanc, Mount Brown 2025 (Marlborough, New Zealand)",
+      "priceGbp": 13.0,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-n13169280634",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-cocktail-bar--n13169280634",
+      "category": "wine",
+      "drinkLabel": "Malbec, Durigutti 2024 (Mendoza, Argentina)",
+      "priceGbp": 14.0,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-n13458460865",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--bat-ball-covent-garden--n13458460865",
+      "category": "wine",
+      "drinkLabel": "Borgia Macabeo",
+      "priceGbp": 7.75,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "replaces": {
+        "drinkLabel": "Borgia by Borsao, Macabeo",
+        "priceGbp": 7.4,
+        "observedAt": "2026-10-19"
+      }
+    },
+    {
+      "venueId": "venue-uk-n13840747595",
+      "sourceUrl": "https://pubwatchuk.co.uk/north-west/venue/manchester--sip--n13840747595",
+      "category": "wine",
+      "drinkLabel": "Viognier (Cote du Danube)",
+      "priceGbp": 5.75,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "replaces": {
+        "drinkLabel": "Cote du Danube Viognier",
+        "priceGbp": 5.5,
+        "observedAt": "2026-08-05"
+      }
+    },
+    {
+      "venueId": "venue-uk-n13840747595",
+      "sourceUrl": "https://pubwatchuk.co.uk/north-west/venue/manchester--sip--n13840747595",
+      "category": "wine",
+      "drinkLabel": "Pinot Noir (Cote du Danube)",
+      "priceGbp": 5.75,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "replaces": {
+        "drinkLabel": "Cote du Danube Pinot Noir",
+        "priceGbp": 5.5,
+        "observedAt": "2026-08-05"
+      }
+    },
+    {
+      "venueId": "venue-uk-n2093870523",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/glasgow--rioja--n2093870523",
+      "category": "wine",
+      "drinkLabel": "Rioja Tinto Joven Marqués de Altillo 2023 (Tempranillo)",
+      "priceGbp": 8.0,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-n280835439",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-pig-s-ear--n280835439",
+      "category": "wine",
+      "drinkLabel": "Rascal Rouge, Famille Perrin, Southern Rhône",
+      "priceGbp": 7.0,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml",
+      "replaces": {
+        "drinkLabel": "Rascal Rouge, Famille Perin",
+        "priceGbp": 6.5,
+        "observedAt": "2026-11-02"
+      }
+    },
+    {
+      "venueId": "venue-uk-n3068344681",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/glasgow--redmond-s-of-dennistoun--n3068344681",
+      "category": "wine",
+      "drinkLabel": "Sollazzo Bianco d'Italia (Pinot/Trebbiano, ITA)",
+      "priceGbp": 4.9,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-n3580861114",
+      "sourceUrl": "https://pubwatchuk.co.uk/north-west/venue/rural-carlisle--the-thin-white-duke--n3580861114",
+      "category": "wine",
+      "drinkLabel": "Pacifico Sur Sauvignon Blanc",
+      "priceGbp": 6.8,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "125ml",
+      "replaces": {
+        "drinkLabel": "Pacifico Sur Sauvignon",
+        "priceGbp": 6.7,
+        "observedAt": "2026-11-02"
+      }
+    },
+    {
+      "venueId": "venue-uk-n5022572308",
+      "sourceUrl": "https://pubwatchuk.co.uk/scotland/venue/dundee--the-wine-press--n5022572308",
+      "category": "wine",
+      "drinkLabel": "Saveroni Merlot, Corvina blend (Veneto, Italy)",
+      "priceGbp": 5.0,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "125ml"
+    },
+    {
+      "venueId": "venue-uk-n5295270495",
+      "sourceUrl": "https://pubwatchuk.co.uk/north-west/venue/rural-thornton-cleveleys--the-corkscrew-wine-cheese-bar--n5295270495",
+      "category": "wine",
+      "drinkLabel": "Morador Blanco Navarra Viura",
+      "priceGbp": 5.85,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-n9838026526",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-bat-and-ball--n9838026526",
+      "category": "wine",
+      "drinkLabel": "Borgia Macabeo",
+      "priceGbp": 7.75,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "replaces": {
+        "drinkLabel": "Borgia by Borsao, Macabeo",
+        "priceGbp": 7.4,
+        "observedAt": "2026-11-02"
+      }
+    },
+    {
+      "venueId": "venue-uk-n9892837917",
+      "sourceUrl": "https://pubwatchuk.co.uk/yorkshire/venue/york--sora--n9892837917",
+      "category": "wine",
+      "drinkLabel": "Sangiovese/Montepulciano blend, Sospiro Rosso d'Italia",
+      "priceGbp": 7.5,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "replaces": {
+        "drinkLabel": "Sangiovese, Montepulciano blend, Sospiro Rosso d'Italia, Sos",
+        "priceGbp": 7.25,
+        "observedAt": "2026-11-02"
+      }
+    },
+    {
+      "venueId": "venue-uk-w1010367984",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--putney-wine-bar--w1010367984",
+      "category": "wine",
+      "drinkLabel": "Verdejo (El Velero, Castilla-La Mancha, Spain)",
+      "priceGbp": 6.7,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "replaces": {
+        "drinkLabel": "El Velero Verdejo",
+        "priceGbp": 6.6,
+        "observedAt": "2026-11-02"
+      }
+    },
+    {
+      "venueId": "venue-uk-w129098674",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-wheatsheaf--w129098674",
+      "category": "wine",
+      "drinkLabel": "Borgia Macabeo Campo de Borja, Spain",
+      "priceGbp": 7.0,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "replaces": {
+        "drinkLabel": "Macabeo, Borgia by Borsao",
+        "priceGbp": 6.8,
+        "observedAt": "2026-11-02"
+      }
+    },
+    {
+      "venueId": "venue-uk-w129098674",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-wheatsheaf--w129098674",
+      "category": "wine",
+      "drinkLabel": "El Ninot de Paper Tinto Valencia, Spain",
+      "priceGbp": 7.25,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "replaces": {
+        "drinkLabel": "Tempranillo, El Ninot de Paper, Tinto",
+        "priceGbp": 6.8,
+        "observedAt": "2026-11-02"
+      }
+    },
+    {
+      "venueId": "venue-uk-w174262069",
+      "sourceUrl": "https://pubwatchuk.co.uk/west-midlands/venue/rural-west-midlands--bell-inn--w174262069",
+      "category": "wine",
+      "drinkLabel": "White, El Mazo, Spain",
+      "priceGbp": 5.3,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-w262265768",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--map-maison--w262265768",
+      "category": "wine",
+      "drinkLabel": "Vinho Verde (Vale Merce, Pipa do Canto)",
+      "priceGbp": 8.5,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "150ml",
+      "replaces": {
+        "drinkLabel": "Vale Merce, Vinho Verde 'Pipa do Canto'",
+        "priceGbp": 8,
+        "observedAt": "2026-11-02"
+      }
+    },
+    {
+      "venueId": "venue-uk-w350995710",
+      "sourceUrl": "https://pubwatchuk.co.uk/east-midlands/venue/nottingham--the-old-flower-shop--w350995710",
+      "category": "wine",
+      "drinkLabel": "Tempranillo (Liso Veinte)",
+      "priceGbp": 6.2,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml",
+      "replaces": {
+        "drinkLabel": "Liso Veinte Tempranillo",
+        "priceGbp": 8.25,
+        "observedAt": "2026-08-05"
+      }
+    },
+    {
+      "venueId": "venue-uk-w413304152",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-rusty-bike--w413304152",
+      "category": "wine",
+      "drinkLabel": "Fairway, Chenin Blanc (SA)",
+      "priceGbp": 6.8,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-white",
+      "servingSize": "175ml",
+      "replaces": {
+        "drinkLabel": "Fairway, Chenin Blanc",
+        "priceGbp": 6.6,
+        "observedAt": "2026-11-02"
+      }
+    },
+    {
+      "venueId": "venue-uk-w481010121",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--the-tim-bobbin--w481010121",
+      "category": "wine",
+      "drinkLabel": "Molinico Loco Monastrell, Bodegas Castaño, Yecla, Spain 2024",
+      "priceGbp": 7.7,
+      "observedAt": "2026-12-15",
+      "drinkSubtype": "wine-red",
+      "servingSize": "175ml"
+    },
+    {
+      "venueId": "venue-uk-n3114630761",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--city-social--n3114630761",
+      "category": "wine",
+      "drinkLabel": "Blaufränkisch, Funkstille, Burgenland",
+      "drinkSubtype": "wine-red",
+      "observedAt": "2026-12-15",
+      "priceGbp": 10.0,
+      "servingSize": "125ml"
+    },
+    {
+      "venueId": "venue-uk-w42935883",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--smiths-of-smithfield--w42935883",
+      "category": "wine",
+      "drinkLabel": "Touriga Naçional/Tinta Roriz blend (Prunus, Dão, Portugal)",
+      "drinkSubtype": "wine-red",
+      "observedAt": "2026-12-15",
+      "priceGbp": 7.7,
+      "servingSize": "125ml",
+      "replaces": {
+        "drinkLabel": "Touriga Nacional/ Tinta Roriz blend, Prunus Private selectio",
+        "priceGbp": 7.7,
+        "observedAt": "2026-11-02"
+      }
     }
   ]
 }
