@@ -94,6 +94,14 @@ basis and sample behind it, a `drinkLabel` over 80 characters, or a
 | `estimate` | `estimate` | Existing baselines and the sampled UK model in `scripts/lib/ukEstimateModel.mjs` |
 
 The `listing-site` lane holds third-party listed prices. From Guinndex it uses the newest dated record that supports the headline Guinness price for a matched pub.
+The Pint Prices import uses individual public pub pages. Each receipt keeps
+the page URL, row number, digest, read time and the earliest matching date.
+A later read of an unchanged July quote keeps its July date. The original
+July archive stays separate. A leaderboard position gives no serving size.
+The importer uses named beer prices to fill gaps. An extra beer at a priced
+venue carries `menuOnly: true` and cannot replace the recorded pint or
+contribute to comparisons or estimates.
+
 Spooners and the Guinness Index use the same Wetherspoon outlet numbers.
 Each source pack keeps the source URL, receipt hash, check time, matched
 venue and original branch observation time. Each branch's `prices` array

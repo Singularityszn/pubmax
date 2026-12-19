@@ -94,7 +94,7 @@ export type UkPriceBundleRow = {
   /** Source-stated serving, such as 125ml or Btl; absence means unknown volume. */
   servingSize?: string;
   priceColumn?: number;
-  /** Reviewed PubWatch wines for the venue menu, never comparison inputs. */
+  /** Display-only listings do not supply price comparisons or estimates. */
   menuOnly?: true;
   /** Closed subtype from lib/drinkSubtypes.ts when the label classifies; never guessed. */
   drinkSubtype?: string;
@@ -534,10 +534,14 @@ function hasValidEstimateArgument(row: Record<string, unknown>): boolean {
 }
 
 function hasValidMenuRestriction(row: Record<string, unknown>): boolean {
-  return row.menuOnly === undefined || (row.menuOnly === true && row.lane === "listing-site" &&
-    row.publisher === "PubWatch UK" && row.standing === "listed" && row.category === "wine" &&
-    isNonEmptyString(row.drinkLabel) && isMenuOnlyWineServing(row.servingSize) && isNonEmptyString(row.observedAt) &&
-    Number.isFinite(Date.parse(row.observedAt)));
+  if (row.menuOnly === undefined) return true;
+  if (row.menuOnly !== true || row.lane !== "listing-site" || row.standing !== "listed" ||
+      !isNonEmptyString(row.drinkLabel) || !isNonEmptyString(row.observedAt) || !Number.isFinite(Date.parse(row.observedAt))) return false;
+  if (row.publisher === "Pint Prices") {
+    return row.category === "beer" && typeof row.sourceUrl === "string" &&
+      /^https:\/\/www\.pint-prices\.com\/pub\/[^/?#]+\/[^/?#]+\/?$/.test(row.sourceUrl);
+  }
+  return row.publisher === "PubWatch UK" && row.category === "wine" && isMenuOnlyWineServing(row.servingSize);
 }
 
 function hasValidPriceColumn(row: Record<string, unknown>): boolean {

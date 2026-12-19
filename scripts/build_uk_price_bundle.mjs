@@ -15,6 +15,7 @@ import {
 import { addReviewedTwinOwners, baseRefForPrice, ukBaseVenueId } from "./lib/ukBasePriceOwners.mjs";
 import { comparablePint } from "@/lib/comparablePint.mjs";
 import { isDemoDrinkProvenance } from "@/lib/drinks";
+import { PINT_PAGES } from "@/lib/harvest/pintPageListings";
 import { archiveListings, isArchivedPint, PINT_PRICE_ARCHIVE } from "@/lib/harvest/pintPriceArchive";
 import { isReviewedGapRead } from "@/lib/harvest/listingPackRows";
 import { GUINNDEX_SOURCE_ID } from "@/lib/harvest/guinndex";
@@ -238,6 +239,7 @@ export async function collectRows(report, computedAt) {
       return;
     }
     const key = ukPriceBundleCollectKey(row);
+    if (row.menuOnly && row.publisher === PINT_PAGES.publisher && held.has(key)) return;
     if (!bundleRowSupersedes(row, held.get(key), now)) return;
     held.set(key, row);
   };
@@ -476,7 +478,10 @@ function independentPint(pin, readings, now) {
 /** Only independent London readings can set a baseline for the next build. */
 function curatedBaseline(slimRows, readings, now) {
   const rows = slimRows ?? (existsSync(LONDON_SLIM) ? read(LONDON_SLIM).rows : []);
-  const listingPublishers = new Set(LISTING_PACKS.map(({ listing }) => listing.publisher));
+  // The independent London dataset is also labelled Pint Prices. The
+  // bundlePint flag above already separates page imports from that baseline.
+  const listingPublishers = new Set(LISTING_PACKS.filter(({ listing }) => listing !== PINT_PAGES)
+    .map(({ listing }) => listing.publisher));
   const days = new Map();
   const pinned = new Set();
   for (const pin of Array.isArray(rows) ? rows : []) {
@@ -604,7 +609,12 @@ function fillUnpricedGaps(readDated, priced, push, report) {
     if (pricesAPin(bundleRow)) readPins.add(key);
   };
   for (const { bundleRow, row, sourceId } of readDated) {
-    if (sourceId === GUINNDEX_SOURCE_ID && isReviewedGapRead(row)) gapReads.push(bundleRow);
+    // A named extra drink from a public pub page can appear on the menu
+    // without replacing the dated pint or contributing to estimates.
+    if (sourceId === PINT_PAGES.sourceId && row.priceSource === PINT_PAGES.publisher &&
+        bundleRow.category === "beer" && (row.additional || priced.has(ownReadingKey(bundleRow.venueId, "beer")))) {
+      push({ ...bundleRow, menuOnly: true });
+    } else if (sourceId === GUINNDEX_SOURCE_ID && isReviewedGapRead(row)) gapReads.push(bundleRow);
     else if (UNSOURCED_READ_DATED.has(row.priceSource ?? null)) report.droppedReadDatedUnsourced = (report.droppedReadDatedUnsourced ?? 0) + 1;
     else fill(bundleRow, (key) => priced.has(key));
   }
