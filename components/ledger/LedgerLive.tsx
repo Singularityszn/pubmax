@@ -295,7 +295,7 @@ function ClaimList({ claims }: { claims: VenueClaim[] }) {
             </span>
             <p className="ledgerClaimBody">
               {claim.content}
-              {claim.era ? <span className="ledgerClaimEra"> · {claim.era}</span> : null}
+              {claim.era && claim.era !== claim.label ? <span className="ledgerClaimEra"> · {claim.era}</span> : null}
             </p>
           </li>
         ))}

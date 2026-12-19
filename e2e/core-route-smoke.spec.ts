@@ -285,6 +285,9 @@ for (const width of [1024, 1280, 1440, 1920]) {
       await page.setViewportSize({ width, height: 900 });
       await page.emulateMedia({ reducedMotion: "reduce" });
       await installTubeDelays(page);
+      // The rail holds only area news. A stale feed or an area with no news renders
+      // it empty, so the read we could not run keeps it on screen every day.
+      await page.route("**/api/area-news?**", (route) => route.fulfill({ status: 503, json: { status: "unavailable" } }));
       await page.addInitScript(() => {
         localStorage.setItem("pubmax:map-first-visit-arrival:v1", "dismissed");
         localStorage.setItem("pubmaxx:analytics-consent:v1", "denied");
