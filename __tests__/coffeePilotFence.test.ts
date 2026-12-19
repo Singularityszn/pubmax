@@ -291,7 +291,9 @@ describe("coffee pilot bundle regression fixture", () => {
     const laterSources = new Set(reconciliation.laterPublications
       .filter((publication) => publication.sourceObservedAt > cutoff)
       .map((publication) => `${publication.sourceUrl}|${publication.sourceObservedAt}`));
+    // Directory prices do not belong to the operator harvest, even when the reported day is earlier.
     const cohort = coffeeEvidence.filter((row) =>
+      row.lane !== "listing-site" &&
       !(row.observedAt > cutoff && fromRegionPack(row)) &&
       !laterSources.has(`${row.sourceUrl}|${row.observedAt}`),
     );
