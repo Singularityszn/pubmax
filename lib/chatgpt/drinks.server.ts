@@ -326,6 +326,7 @@ export function searchOffers(query: string, limit: number) {
   const { comparison, maxPriceGbp, exactPrice } = drinkSearchTerms(query);
   // A cheap pub request uses the same menu comparison as cheap drinks, across drink groups.
   const subject = comparison
+    .replace(/ (?:(?:near|around) me|nearby) ?, ?(?=\p{L})/iu, " in ")
     .replace(/ (?:at|in) (?:a )?pubs? (?=(?:in|near|around|by) )/i, " ")
     .replace(/^(?:pubs?|drinks?) prices? (?:(?:in|near|around|by) )?/i, "drinks in ")
     .replace(/^((?:the )?cheap(?:est|er)? )pubs? (?!with )(?:(?:in|near|around|by) )?/i, "$1drinks in ");
