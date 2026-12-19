@@ -15,13 +15,14 @@ import "./venueHero.css";
 export default function VenueHero({
   onGrabDragStart, onGrabDragMove, onGrabDragEnd,
   venue, actions, communityPhotoUrl, sheetNotices, priceSlotRef, priceFall, onLogPrice, reserveLogSpace, revealBloom,
-  titleId, price, logLink, photoFallback,
+  titleId, price, logLink, photoFallback, directionsAddress,
 }: {
   venue: Pick<Venue, "name" | "kind" | "primaryBorough" | "locality" | "latitude" | "longitude" | "address" | "imageUrl">;
   titleId?: string;
   price?: ReactNode;
   logLink?: ReactNode;
   photoFallback?: ReactNode;
+  directionsAddress?: string | null;
   onGrabDragStart?: (event: React.PointerEvent<HTMLElement>) => void;
   onGrabDragMove?: (event: React.PointerEvent<HTMLElement>) => void;
   onGrabDragEnd?: (event: React.PointerEvent<HTMLElement>) => void;
@@ -63,7 +64,7 @@ export default function VenueHero({
           fit="cover"
           sizes="(max-width: 1023px) 100vw, 420px"
           unavailableFallback={photoFallback ?? (
-            <PubSignFallbackSlot name={venue.name} area={area} className="venueImage--header venueBaselinePhoto">
+            <PubSignFallbackSlot name={venue.name} className="venueImage--header venueBaselinePhoto">
               <div className="venueImage venueImage--empty venueImage--header venueImage--named">
                 <span>{venue.name}</span>
               </div>
@@ -81,7 +82,7 @@ export default function VenueHero({
         <div className="venueHeroName">
           <h3 id={titleId} tabIndex={-1}>{venue.name}</h3>
           <p className="venueHeroMeta">{`${venueKindLabel(venue.kind)} · ${area}`}</p>
-          <VenueDirectionsButton venue={venue} />
+          <VenueDirectionsButton venue={venue} address={directionsAddress} />
         </div>
         <div className="venueHeroPriceActions">
           <div className="venueHeroPrice" ref={priceSlotRef} data-venue-hero-price="">{price}</div>
