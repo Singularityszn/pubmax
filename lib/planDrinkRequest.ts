@@ -13,6 +13,8 @@
 // that names two lanes names none.
 
 import { drinkCategoriesInText, drinkKeywordSpans } from "@/lib/drinkCategoryFromText";
+import { drinkBrandCategoryAtStart } from "@/lib/drinkSubtypes";
+import { PLAN_PRICE_AMOUNT } from "@/lib/planPriceLimits";
 import type { DrinkCategory } from "@/lib/drinks";
 
 const CLAUSE_BREAK = /\b(?:while|whilst|but|whereas|although|though)\b|[,;!?]|\.(?!\d)/;
@@ -54,6 +56,8 @@ const COORDINATOR = /^\s+(?:or|nor)\s+/;
 // means as one: "a long session", "a bitter wind", and "shot" as an idiom.
 const AMBIGUOUS_BARE_WORD = /\b(?:ryes?|roses?|ports?|punch(?:es)?|sours?|bitters?|sessions?|pales?|drafts?)(?![\wé])|\b(?:worth a|give (?:it|this|that) a|long|big) shot\b|\bshot at\b/g;
 
+const UNPRICED_DRINK = /\b(?:tea|chai|hot chocolate|hot drink|milk|milkshake|mocktail)\b/;
+
 function singular(word: string): string {
   if (word.length > 4 && word.endsWith("ies")) return `${word.slice(0, -3)}y`;
   if (word.length > 3 && word.endsWith("s") && !word.endsWith("ss")) return word.slice(0, -1);
@@ -93,40 +97,83 @@ function withoutRefusals(text: string): string {
         : headAt + word.length;
     }
     for (let next = coordinatedPhrase(end); next; next = coordinatedPhrase(end)) end = next.end;
+    // A refused brand includes its strength. An orphaned Zero can relabel the preceding pint.
+    if (phraseAt(headAt)) end += /^\s+(?:zero\b|0(?:\.0+)?\s*%|0\.0+\b)/.exec(text.slice(end))?.[0].length ?? 0;
     request = request.slice(0, marker.index) + " ".repeat(end - marker.index) + request.slice(end);
   }
   return request;
 }
 
-function requestedCategories(clause: string): Set<DrinkCategory> {
+function orderWords(clause: string): string {
   const request = clause
-    .replace(ORDER_FOR_COMPANION, " ")
-    .replace(COMPANION_ORDER, " ")
     .replace(LOCATION_SPAN, " ")
     .replace(ON_PLACE, " ")
     .replace(PLACE_OR_MENU, " ")
     .split(/\s+/)
     .map(singular)
-    .join(" ");
-  return drinkCategoriesInText(withoutRefusals(request).replace(AMBIGUOUS_BARE_WORD, " "));
+    .join(" ")
+    .replace(/\bginger[ -]ale\b/g, "soft drink")
+    .replace(/\b(?:long island|bloomsbury) iced? tea\b/g, "cocktail");
+  const order = withoutRefusals(request).replace(AMBIGUOUS_BARE_WORD, " ");
+  if (order.includes("pint of ") && (UNPRICED_DRINK.test(order) || drinkCategoriesInText(order).has("soft-drink"))) {
+    return order.replace(/\bpint of /g, "");
+  }
+  return order;
 }
 
-function singleCategory(categories: Set<DrinkCategory>): DrinkCategory | null {
-  return categories.size === 1 ? ([...categories][0] ?? null) : null;
+function alcoholFreeOrder(clause: string): boolean {
+  if (/\b(?:no[ -]alcohol(?![ -]free\b)|not drinking|sober)\b/.test(clause)) return true;
+  const text = withoutRefusals(clause.replace(new RegExp(PLAN_PRICE_AMOUNT, "gi"), " "));
+  if (/\b(?:zero[ -]?(?:proof|alcohol)|non[ -]?alcoholic|alcohol[ -]?free|soft[ -]?drinks?)\b/.test(text)) return true;
+  const strengths = [...text.matchAll(/(?<![a-z0-9£.,])(?:0[.,]0+(?![a-z0-9.,])|0\s*%|zero\b)/g)];
+  if (!strengths.length) return false;
+  const drinks = drinkKeywordSpans(text);
+  return strengths.some((match) => {
+    const start = match.index;
+    const end = start + match[0].length;
+    const before = text.slice(0, start).match(/\b[a-z]+\s*$/)?.[0]?.trim();
+    const after = text.slice(end).trimStart();
+    if (/^(?:miles?|metres?|km|walking|chance|discount|off)\b/.test(after)) return false;
+    if (/^(?:%|(?:abv|alcohol|drinks?)\b)/.test(after)) return true;
+    if (drinkBrandCategoryAtStart(before ?? "") === "beer" || drinkBrandCategoryAtStart(after) === "beer") return true;
+    return drinks.some((drink) => {
+      if (match[0] === "zero" && drink.category !== "beer") return false;
+      return (drink.start <= start && drink.end >= end && /[a-z]/.test(text.slice(drink.start, drink.end)))
+        || (drink.start >= end && /^\s*$/.test(text.slice(end, drink.start)))
+        || (drink.end <= start && /^\s*$/.test(text.slice(drink.end, start)));
+    });
+  });
 }
 
-/** The single drink lane a Plan query requests, or null when it names none or several. */
-export function planRequestedDrinkCategory(query: string): DrinkCategory | null {
+function drinkChoices() {
+  return { categories: new Set<DrinkCategory>(), unpriced: false };
+}
+
+export function planDrinkRequest(query: string) {
   const text = query
     .replace(/[‘’]/g, "'")
+    .replace(/[‐‑]/g, "-")
+    .replace(/(\d),(?=\d)/g, "$1.")
     .toLocaleLowerCase()
     .replace(FIRST_PERSON_ON, "$1 drinking");
-  const consumed = new Set<DrinkCategory>();
-  const requested = new Set<DrinkCategory>();
+  const consumed = drinkChoices();
+  const requested = drinkChoices();
+  let noAlcohol = false;
   for (const clause of text.split(CLAUSE_BREAK)) {
     const ownClause = clause.replace(ORDER_FOR_COMPANION, " ").replace(COMPANION_ORDER, " ");
+    noAlcohol ||= alcoholFreeOrder(ownClause);
     const target = FIRST_PERSON_CONSUMPTION.test(ownClause) ? consumed : requested;
-    for (const category of requestedCategories(clause)) target.add(category);
+    const order = orderWords(ownClause);
+    const categories = drinkCategoriesInText(order);
+    for (const category of categories) target.categories.add(category);
+    // Tea and hot chocolate have no price category of their own. Never cost them as pints.
+    if (!categories.size && UNPRICED_DRINK.test(order)) {
+      target.unpriced = true;
+    }
   }
-  return consumed.size > 0 ? singleCategory(consumed) : singleCategory(requested);
+  const { categories, unpriced } = consumed.categories.size || consumed.unpriced ? consumed : requested;
+  return {
+    category: categories.size === 1 ? [...categories][0] ?? null : null,
+    zeroProof: noAlcohol || (unpriced && !categories.size),
+  };
 }
