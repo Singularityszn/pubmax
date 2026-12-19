@@ -4,6 +4,30 @@ import { PLAN_TIME_WINDOWS, londonDateTimeInputFromIso } from "@/lib/planIntake"
 import { PLATFORM_CLIENT_IP_HEADERS, FORWARDED_FOR_HEADER } from "@/lib/clientIpTrust";
 import { NightArchitectError, type EveningInput } from "@/lib/chatgpt/server";
 
+const YOUNG_GUEST = [
+  /\b(?:teen(?:age|ager)?s?|minors|kids?|child(?:ren)?|under ?18s|u18s?)\b/g,
+  /\bminor(?=$|[,.!?]| (?:in|with|and|joining|on|visiting|coming|attending)\b)/g,
+  /\b(?:i am|i'm|(?:we are|we're)(?: all| both)?(?: aged)?|one of us is|(?:daughter|son|brother|sister|friend|guest|niece|nephew)(?: (?:is|aged)|,)|ages?|(?:group|people|friends|guests) aged) (?:under 18|[1-9]|1[0-7])\b(?![.%]\d| ?%| (?:adults?|people|friends?|of us|minutes?|pounds?)\b)/g,
+  /\b(?:for|with|includes?|someone|people|guests|anyone) under 18\b(?=$|[,.!?](?!\d)| (?:in|with|and|joining|on)\b)/g,
+  /\b(?:[1-9]|1[0-7]) ?(?:year olds?|yo)\b(?! (?:pub|bar|venue|inn|whisky|whiskey|building)s?\b)/g,
+];
+const EXCLUDED_BEFORE = /\b(?:no|not|without|excluding)(?: (?:any|the|our|my|a|anyone|bringing|including)){0,3} (?:\d{1,2}(?: ?(?:year olds?|yo))?(?:, ?|,? (?:and|or) ))*$/;
+const EXCLUDED_AFTER = /^ (?:free|excluded|not coming|not attending|isn't coming|aren't coming)\b/;
+
+function includesUnder18s(request: string): boolean {
+  const text = request.toLowerCase().replace(/[-‐‑–]/g, " ").replace(/’/g, "'").replace(/\s+/g, " ");
+  for (const pattern of YOUNG_GUEST) {
+    for (const match of text.matchAll(pattern)) {
+      const before = text.slice(0, match.index);
+      const after = text.slice(match.index + match[0].length);
+      if (match[0].includes(",") && !/^(?:[,.!?]|$| years old\b)/.test(after)) continue;
+      if (/^we(?: are|'re) \d+$/.test(match[0]) && /^ visiting\b/.test(after)) continue;
+      if (!EXCLUDED_BEFORE.test(before) && !EXCLUDED_AFTER.test(after)) return true;
+    }
+  }
+  return false;
+}
+
 /** Adapt the public tool to the existing planner without forwarding account credentials. */
 export async function generatePublicEvening(
   input: EveningInput, caller: Request, generate: (request: Request) => Promise<Response>,
@@ -13,10 +37,12 @@ export async function generatePublicEvening(
     const value = caller.headers.get(key);
     if (value) headers.set(key, value);
   }
+  const under18s = includesUnder18s(input.request);
+  const drinkContext = under18s ? { zeroProof: true, drinkCategory: null } : {};
   const body: Record<string, unknown> = {
     query: input.request, cityId: listEnabledCities().find(city =>
       input.request.toLowerCase().split(/[^a-z]+/).includes(city.id))?.id ?? "london",
-    context: { stopCount: 3, ...(input.budgetPence !== undefined ? { budgetLimitPence: input.budgetPence } : {}) },
+    context: { stopCount: 3, ...drinkContext, ...(input.budgetPence !== undefined ? { budgetLimitPence: input.budgetPence } : {}) },
   };
   if (input.startsAt) {
     const local = londonDateTimeInputFromIso(input.startsAt);
@@ -45,5 +71,12 @@ export async function generatePublicEvening(
     throw new NightArchitectError(message, refusal.retryable === true, typeof refusal.code === "string" ? refusal.code : "REQUEST_UNSUPPORTED");
   }
   if (!payload || typeof payload !== "object" || Array.isArray(payload)) throw new Error("Invalid planner response");
-  return payload as Record<string, unknown>;
+  const plan = payload as Record<string, unknown>;
+  if (!under18s) return plan;
+  const context = plan.inferredContext;
+  return {
+    ...plan,
+    under18s,
+    inferredContext: { ...(context && typeof context === "object" ? context : {}), ...drinkContext },
+  };
 }
