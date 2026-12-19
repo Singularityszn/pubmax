@@ -36,7 +36,7 @@ import { isLondonVenueId, LONDON_VENUE_ID_PREFIX } from "@/lib/londonVenueShards
 import { formatSelectionHint } from "@/lib/mapSelectionHistory";
 import { mergePriceUpdates, parsePriceUpdates } from "@/lib/priceUpdates";
 import { venueUpdateKey } from "@/lib/pubMap";
-import { authoritativeBundleRows, BUNDLE_DEFAULT_CATEGORY } from "@/lib/ukPriceBundle";
+import { BUNDLE_DEFAULT_CATEGORY, isListedMenuRow } from "@/lib/ukPriceBundle";
 import { ukPriceBundleRowsFor } from "@/lib/ukPriceBundle.server";
 import { withZoneEstimate } from "@/lib/zonePriceEstimate";
 import { loadVenueZone, loadZonePintIndex } from "@/lib/zonePintIndex.server";
@@ -171,7 +171,7 @@ function DrinkPricesSection({ prices, hasPriceRecord = false }: {
   hasPriceRecord?: boolean;
 }) {
   const seen = new Set<string>();
-  const rows = authoritativeBundleRows(prices.rows).flatMap((row) => {
+  const rows = prices.rows.filter(isListedMenuRow).flatMap((row) => {
     const name = row.drinkLabel ?? (isDrinkCategory(row.category) ? categoryLabel(row.category) : row.category);
     const size = effectiveBeerServing(row.category, row.servingSize ?? null, row.drinkLabel);
     const serving = size && size.toLowerCase() !== "unknown" && size.toLowerCase() !== name.trim().toLowerCase() ? size : null;
@@ -294,7 +294,7 @@ async function pubSearchDetails(venue: Venue, area: string) {
   ).slice(0, 2);
   if (shownPints.length || pint) {
     details.push(names.length ? `pint prices for ${names.join(" and ")}` : "pint prices");
-  } else if (prices.status !== "unavailable" && authoritativeBundleRows(prices.rows).length) {
+  } else if (prices.status !== "unavailable" && prices.rows.some(isListedMenuRow)) {
     details.push("drink prices");
   }
   if (venue.openingHours && WEEK_ORDER.some((day) => venue.openingHours?.[day]?.length)) details.push("opening hours");
