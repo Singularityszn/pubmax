@@ -57,14 +57,13 @@ export function warmMapEngine(): void {
 }
 
 // MapLibre accepts a URL or a finished style, but the shell's read may still
-// be in flight. Let its first style request consume that same read once.
-export function openingStyleUrl(theme: BasemapTheme, engine: StyleEngine): string {
+// be in flight. Until style.load, restoring a lost WebGL context reuses this URL.
+export function openingStyle(theme: BasemapTheme, engine: StyleEngine): { url: string; release?: () => void } {
   const pending = opening;
   opening = null;
   const url = MAP_STYLES[theme];
-  if (pending?.theme !== theme) return url;
+  if (pending?.theme !== theme) return { url };
   engine.addProtocol(OPENING_STYLE, async (_, { signal }) => {
-    engine.removeProtocol(OPENING_STYLE);
     const data = await pending.read;
     signal.throwIfAborted();
     if (data) return { data };
@@ -74,5 +73,5 @@ export function openingStyleUrl(theme: BasemapTheme, engine: StyleEngine): strin
     signal.throwIfAborted();
     return { data: retry };
   });
-  return `${OPENING_STYLE}://${theme}`;
+  return { url: `${OPENING_STYLE}://${theme}`, release: () => engine.removeProtocol(OPENING_STYLE) };
 }

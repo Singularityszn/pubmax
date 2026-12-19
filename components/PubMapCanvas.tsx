@@ -107,7 +107,7 @@ import type { SpoonsValuePinLane } from "@/lib/spoonsValue";
 import { projectedItemIdsInViewport } from "@/lib/mapVenueList";
 import type { HoveredVenue, VenueDetailResponse, FailedHoverImage } from "@/components/map/canvas/types";
 import type { VenueSignal } from "@/lib/venueSignal";
-import { openingStyleUrl } from "@/lib/mapEngineWarm";
+import { openingStyle } from "@/lib/mapEngineWarm";
 import {
   MAP_LABEL_FONT, MAP_STYLES, FALLBACK_STYLES, STYLE_LOAD_TIMEOUT_MS, LONDON_VIEW, UK_BOUNDS,
   OSM_ATTRIBUTION, DASH_SEQ,
@@ -1622,8 +1622,6 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
     window.addEventListener("blur", onBlur);
     window.addEventListener("focus", onFocus);
 
-    // Timers/observers this effect owns; cleanup below tears them all down so a
-    // re-run (theme dep change, auto-retry, or Retry click) starts clean.
     let sizeObserver: ResizeObserver | undefined;
     let creditObserver: ResizeObserver | undefined;
     let sizeProceedTimer: ReturnType<typeof setTimeout> | undefined;
@@ -1671,21 +1669,18 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
       construct();
     }
 
-    // The full construct-and-wire body lives in a local function so the size
-    // gate can defer it. `container`/timers above are closed over; everything
-    // this function creates (the map, its listeners) is torn down in cleanup.
     function construct() {
       if (didConstruct) return;
       didConstruct = true;
 
     const lowPower = initAttempt >= 1;
     let map: maplibregl.Map;
+    const style = openingStyle(themeRef.current, maplibregl);
     try {
-      // A returning reader's main icon atlas decodes while the style loads (canvas/iconSprite.ts).
       preloadMapIconSprite(themeRef.current);
       const options: maplibregl.MapOptions = {
         container,
-        style: openingStyleUrl(themeRef.current, maplibregl), transformStyle: basemapSpriteHold.transformStyle(guardBasemapShieldFilters),
+        style: style.url, transformStyle: basemapSpriteHold.transformStyle(guardBasemapShieldFilters),
         ...mapViewRef.current,
         maxBounds: maxBoundsRef.current,
         // Place new price symbols on the first tile frame to avoid a gap on zoom.
@@ -1701,7 +1696,11 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
         cancelPendingTileRequestsWhileZooming: openingCancelsPendingTiles(reducedRef.current),
       };
       const adopted = adoptBootMap(options);
-      map = adopted?.map ?? new maplibregl.Map({ ...options, pixelRatio: mapPixelRatio(), });
+      map = adopted?.map ?? new maplibregl.Map({ ...options, pixelRatio: mapPixelRatio() });
+      if (style.release) {
+        map.once("style.load", style.release);
+        map.once("remove", style.release);
+      }
       if (adopted?.moved) {
         gestureCameraRef.current.movementSerial = 1;
         userCameraInteractionRef.current = true;
@@ -1739,6 +1738,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
         creditObserver.observe(creditLane);
       }
     } catch (error) {
+      style.release?.();
       stopFollowingPixelRatio?.();
       stopFollowingPixelRatio = undefined;
       reducedQuery.removeEventListener("change", onReducedChange);
