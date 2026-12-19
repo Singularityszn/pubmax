@@ -22,6 +22,9 @@ import priceHistory from "@/public/data/price_history/london.json";
 import { drinkBrandPlaceRoute, listDrinkBrandPlaceLandings } from "@/lib/drinkBrandPlaceLanding";
 import { cityDrinkLandingRoute, cityLandingRoute } from "@/lib/cityPintLanding";
 import { loadCityPages } from "@/lib/cityPintLanding.server";
+import { loadLondonDrinkExamples } from "@/lib/londonDrinkExamples.server";
+import { authoritativeBundleRows } from "@/lib/ukPriceBundle";
+import { ukPriceBundleReader } from "@/lib/ukPriceBundle.server";
 import {
   drinkBrandAreaLandingRoute,
   loadDrinkBrandAreaLandings,
@@ -103,6 +106,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     spoonsValueRead,
     regions,
     cityPages,
+    londonDrinks,
+    menus,
   ] = await Promise.all([
     loadPintPriceLandingVenuesOrThrow(),
     loadHistoricPubs(),
@@ -114,6 +119,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     readSpoonsValue(),
     loadRegionalPubPints(),
     loadCityPages(),
+    loadLondonDrinkExamples(),
+    ukPriceBundleReader(),
   ]);
   const spoonsValueModified = spoonsValueRead.pack
     ? new Date(spoonsValueRead.pack.provenance.retrievedAt)
@@ -135,6 +142,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const entries: MetadataRoute.Sitemap = [];
   const readTimes = new Map(venues.map((venue) => [venue.id, venueReadTime(venue)]));
   const pricesModified = newestReadDate(readTimes.values());
+  const boroughs = listBoroughs(venues);
+  const londonGuideModified = newestReadDate([
+    ...boroughs.map((borough) => borough.cheapestPint?.evidence.observedAt),
+    ...londonDrinks.map((drink) => drink.observedAt),
+  ]);
   const boroughReads = new Map<string, (number | null)[]>();
   for (const venue of venues) {
     const name = canonicalBorough(venue);
@@ -152,7 +164,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }[] = [
     { path: "/", priority: 1.0, changeFrequency: "daily" },
     { path: "/map", priority: 0.9, changeFrequency: "weekly", lastModified: pricesModified },
-    { path: "/borough", priority: 0.8, changeFrequency: "weekly", lastModified: pricesModified },
+    { path: "/borough", priority: 0.8, changeFrequency: "weekly", lastModified: londonGuideModified },
     { path: "/stations", priority: 0.8, changeFrequency: "weekly", lastModified: pricesModified },
     { path: "/pint-index", priority: 0.8, changeFrequency: "monthly", lastModified: pintIndexPublished },
     { path: "/historic", priority: 0.8, changeFrequency: "weekly", lastModified: historicModified },
@@ -248,7 +260,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }
 
   // Borough pages — one per borough present in the dataset.
-  for (const borough of listBoroughs(venues)) {
+  for (const borough of boroughs) {
     entries.push({
       url: `${SITE_URL}/borough/${borough.slug}`,
       lastModified: newestReadDate(boroughReads.get(borough.slug) ?? []),
@@ -366,11 +378,16 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     });
   }
 
-  // Venue permalinks — the canonical, token-free per-pub page (price moat).
+  // Pub pages also show individual menu prices. An estimate never dates a listing.
+  function pubModified(id: string, pintRead: number | string | undefined | null) {
+    const rows = authoritativeBundleRows(menus.rowsFor(id));
+    return newestReadDate([pintRead, ...rows.map((row) => row.observedAt)]);
+  }
+
   for (const venue of venues) {
     entries.push({
       url: `${SITE_URL}/pubs/${encodeURIComponent(venue.id)}`,
-      lastModified: newestReadDate([readTimes.get(venue.id)]),
+      lastModified: pubModified(venue.id, readTimes.get(venue.id)),
       changeFrequency: "weekly",
       priority: 0.5,
     });
@@ -380,7 +397,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     for (const { id, observedOn } of pubs) {
       entries.push({
         url: `${SITE_URL}/pubs/${encodeURIComponent(id)}`,
-        lastModified: new Date(`${observedOn}T00:00:00Z`),
+        lastModified: pubModified(id, `${observedOn}T00:00:00Z`),
         changeFrequency: "weekly",
         priority: 0.5,
       });
