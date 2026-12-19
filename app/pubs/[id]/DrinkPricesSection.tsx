@@ -35,6 +35,29 @@ function menuRows(prices: readonly UkPriceBundleRow[]): Rows {
   });
 }
 
+// Match the whole name on individual menus. A brand search can match a
+// different beer from the same brewery, such as Camden Pale and Camden Hells.
+function pourName(name: string): string {
+  return name.trim().toLowerCase().replace(/\s+/g, " ")
+    .replace(/^birra moretti$/, "moretti")
+    .replace(/^inch(?:['’]s)?(?: cider)?$/, "inch");
+}
+
+export function pintsOutsideMenu(prices: readonly UkPriceBundleRow[], pints: PubPintRow[]): PubPintRow[] {
+  if (!pints.length) return pints;
+  const listed = prices.filter((row) => row.drinkLabel && !row.menuOnly && isListedMenuRow(row) &&
+    (isBeerPintBundleRow(row) || (row.category === "other" && pourName(row.drinkLabel) === "inch")));
+  return pints.filter((pint) => !listed.some((row) => {
+    if (pourName(row.drinkLabel!) !== pourName(pint.name)) return false;
+    const serving = menuServingLabel(row.category, row.servingSize ?? null, row.drinkLabel, row.publisher);
+    if (!/^(?:pint|568 ?ml)$/i.test(serving ?? "")) return false;
+    if (row.priceGbp === pint.price) return true;
+    // A defaulted size can repeat the same amount, but cannot retire a different price.
+    return /^(?:pint|568 ?ml|(?:1\s*)?pt)$/i.test(row.servingSize?.trim() ?? "") && !!pint.receipt.observedOn &&
+      londonDayKey(Date.parse(row.observedAt)) > pint.receipt.observedOn;
+  }));
+}
+
 // The older London price list and the new branch menu can name the same
 // pint. Only a matching pint replaces it. A half pint never hides a full one.
 export function branchMenuWithPints(prices: readonly UkPriceBundleRow[], pints: readonly PubPintRow[]): Rows | null {

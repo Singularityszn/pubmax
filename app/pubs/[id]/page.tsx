@@ -24,7 +24,7 @@ import VenueReadUnavailable from "@/components/venue/VenueReadUnavailable";
 
 import LastOrdersBellSlot from "@/components/wild/LastOrdersBellSlot";
 import { BRAND_NAME } from "@/lib/brandNaming";
-import { branchMenuWithPints, DrinkPricesSection } from "./DrinkPricesSection";
+import { branchMenuWithPints, DrinkPricesSection, pintsOutsideMenu } from "./DrinkPricesSection";
 import { PLAN_MANUAL_ENTRY_HREF } from "@/lib/mapArrivalParams";
 import { planPubReturnPath } from "@/lib/planAccountGate";
 import { cityIdFromVenueId, isNationalBaseVenueId } from "@/lib/cityVenueIds";
@@ -139,8 +139,9 @@ const resolvePublishedPrice = cache(async (venue: Venue) => {
     bundle = withZoneEstimate(bundle, zone, zoneIndex);
   }
   const publishedPrice = ledgerPublishedPrice(priceVenue, bundle ?? {});
-  const pints = pubPintRows(venue.prices);
-  const branchMenu = branchMenuWithPints(bundleRead.rows, pints);
+  const recorded = pubPintRows(venue.prices);
+  const branchMenu = branchMenuWithPints(bundleRead.rows, recorded);
+  const pints = branchMenu ? recorded : pintsOutsideMenu(bundleRead.rows, recorded);
   const shownPints = pints.slice(0, SHOWN_PINTS);
   const zero = bundleRead.status === "ready" ? listedZeroDrink(bundleRead.rows) : null;
   return { priceVenue, bundle, publishedPrice, zero, prices: bundleRead, branchMenu, shownPints, more: pints.length - shownPints.length };

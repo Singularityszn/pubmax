@@ -78,6 +78,54 @@ describe("pint receipts on venue pages", () => {
     expect(row?.textContent).toContain("pint");
     expect(row?.textContent).toContain("£6.00");
   });
+  it("keeps only the later full pint at The Albion and retains its half and other beers", async () => {
+    const root = document.createElement("div");
+    root.innerHTML = renderToStaticMarkup(await PubPage({ params: Promise.resolve({ id: "venue-1qge8u" }) }));
+    const rows = Array.from(root.querySelectorAll(".pubPage__pints li"), (item) => item.textContent?.toLowerCase());
+    expect(rows.filter((name) => name?.startsWith("amstel")).sort()).toEqual(["amstelhalf£3.20", "amstelpint£6.20"]);
+    expect(rows).toContain("landlordpint£6.70");
+    expect(rows).not.toContain("landlord£5.50");
+    expect(rows).not.toContain("heineken£6.50");
+    expect(rows).not.toContain("tribute£5.50");
+    expect(rows).not.toContain("birra moretti£6.50");
+    expect(rows).toContain("inchpint£6.20");
+    expect(rows).not.toContain("inch cider£5.40");
+    expect(rows).toContain("lagunitas ipa£7.00");
+  });
+
+  it("shows the identical Best Bitter price at Small Beer only once", async () => {
+    const root = document.createElement("div");
+    root.innerHTML = renderToStaticMarkup(await PubPage({ params: Promise.resolve({ id: "venue-19mn6ss" }) }));
+    const rows = Array.from(root.querySelectorAll(".pubPage__pints li"), (item) => item.textContent);
+    expect(rows.filter((row) => row?.startsWith("Best Bitter, 4.5%, Almasty (Newcastle)")))
+      .toEqual(["Best Bitter, 4.5%, Almasty (Newcastle)pint£5.50"]);
+    expect(root.querySelector("#pub-pints-title")).toBeNull();
+  });
+
+  it("keeps the recorded pint when the menu only has a different pour, name or earlier price", async () => {
+    const id = "venue-1qge8u";
+    const { rows } = await bundle.ukPriceBundleRowsFor(id);
+    const lager = rows.find((row) => row.drinkLabel === "AMSTEL" && row.servingSize === "pint");
+    if (!lager) throw new Error("Missing Albion pint");
+    const source = vi.spyOn(bundle, "ukPriceBundleRowsFor").mockResolvedValue({
+      status: "ready",
+      rows: [
+        { ...lager, servingSize: "half" },
+        { ...lager, servingSize: "330ml" },
+        { ...lager, servingSize: "unknown" },
+        { ...lager, drinkLabel: "Amstel Unfiltered" },
+        { ...lager, observedAt: "2026-11-08" },
+      ],
+    });
+    try {
+      const root = document.createElement("div");
+      root.innerHTML = renderToStaticMarkup(await PubPage({ params: Promise.resolve({ id }) }));
+      expect(root.querySelector('section[aria-labelledby="pub-pints-title"]')?.textContent).toContain("Amstel£5.50");
+    } finally {
+      source.mockRestore();
+    }
+  });
+
   it("shows the updated branch price once, keeps half pints, and groups the full menu by drink", async () => {
     const id = "venue-o98nz5";
     const root = document.createElement("div");
