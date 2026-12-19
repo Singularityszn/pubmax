@@ -26099,6 +26099,43 @@
         "rowCount": 57055,
         "siteHarvestRows": 14872
       }
+    },
+    {
+      "decidedOn": "2026-12-19",
+      "rule": "isCategoryQuarantined (lib/ukPriceBundle.ts)",
+      "reason": "insufficient-pint-evidence",
+      "note": "Two beer lines name no drink and no measure. The Lord Napier Star £6 is its Wednesday Craft Beer of the Month. The Three Crowns £5.80 came from its digestifs PDF. Newer pint prices for both pubs remain.",
+      "afterLaterPublications": 446,
+      "rows": [
+        {
+          "sha256": "36f47f3010bd19b1fbdda5dd1e8b195b1803ac3dffb19f2f56eeb3af2d1b4430",
+          "host": "threecrownsn16.com",
+          "venueId": "venue-uk-w816170887",
+          "category": "beer",
+          "drinkLabel": null,
+          "priceGbp": 5.8,
+          "sourceUrl": "https://admin.threecrownsn16.com/uploads/menus/digestifs_2026-08-18.pdf",
+          "observedAt": "2026-09-21T18:56:14.089Z"
+        },
+        {
+          "sha256": "f2a00d2c044b85fbd2769ce03da680c382bada924b08c6b92cc3cdffe7990ac1",
+          "host": "lordnapierstar.co.uk",
+          "venueId": "venue-uk-w525700383",
+          "category": "beer",
+          "drinkLabel": null,
+          "priceGbp": 6,
+          "sourceUrl": "https://lordnapierstar.co.uk",
+          "observedAt": "2026-09-21T18:52:39.036Z"
+        }
+      ],
+      "historicalBundle": {
+        "rowCount": 6293,
+        "siteHarvestRows": 2178
+      },
+      "currentBundle": {
+        "rowCount": 57053,
+        "siteHarvestRows": 14870
+      }
     }
   ],
   "bundleReconciliations": [
@@ -29284,6 +29321,24 @@
         "siteHarvestRows": 15461
       },
       "bundleSha256": "26e0e08fd16cdc01093b48fa39367d940c97a122d4e668d129d18f3903b5788d"
+    },
+    {
+      "afterLaterPublications": 446,
+      "afterBundleWithdrawals": 29,
+      "currentLedger": {
+        "sha256": "94f8d7c8dcf627e6959c8551da82a24dfa4340b6f6bd4cf3038fbd0e5e2305f5",
+        "rowCount": 16985,
+        "rowIdentitySetSha256": "c8996929041213196a88acb8e5705ecee7424c4b4792e9a98679c41f36fb11de"
+      },
+      "previousBundle": {
+        "rowCount": 57053,
+        "siteHarvestRows": 14870
+      },
+      "currentBundle": {
+        "rowCount": 176918,
+        "siteHarvestRows": 15459
+      },
+      "bundleSha256": "da3cca1d7915b1c3852f4b5fe09deb3a3ea89c8600b644a0c947eeee8c6ec2b0"
     }
   ]
 }
