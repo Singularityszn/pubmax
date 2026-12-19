@@ -420,6 +420,16 @@ export const winterBranchOffers: PubOffer[] = [
         title: "20% off drinks with a Pews loyalty card",
         terms: "Weekdays from 5pm to 7pm. One card covers up to five people. Events and national holidays may be excluded. The bar can withdraw the offer. Check the discount before ordering. No refunds for ineligible orders. You must be 18 or older to buy alcohol. Bring valid ID.",
       },
+      {
+        days: [0, 1, 2, 3, 4, 5, 6],
+        start: "17:00",
+        end: "19:00",
+        title: "Happy hour drinks for £5 each",
+        terms: "Choose a pint of Prahva, 175ml house wine or a single house spirit with mixer. Ask before combining with other offers. On Fridays and Saturdays the bar is over-21s only after 7pm.",
+        source: "https://www.pewsbar.co.uk/",
+        checkedAt: "2026-12-19T13:33:07.016Z",
+        dealId: "pews-happy-hour",
+      },
     ],
     dayDeals: [
       { days: [1] },

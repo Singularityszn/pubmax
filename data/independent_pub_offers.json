@@ -347,6 +347,14 @@
         {"title": "Cheese and meat board with house wine for £27", "terms": "Small board and a bottle of house wine, subject to availability. Upgrade to Prosecco for £4 extra or pink Prosecco for £5 extra. Check the kitchen cutoff before ordering and tell staff about allergies."}
       ]
     },
+    "venue-uk-n7274402689": {
+      "name": "Horse & Groom", "address": "65 High Street, Holbeach, Spalding, Lincolnshire, PE12 7ED",
+      "source": "https://horseandgroomholbeach.co.uk/wp-content/uploads/2026/05/Coffee-Menu-Feb-2026.pdf",
+      "checkedAt": "2026-12-19T21:55:35.313Z",
+      "offers": [
+        {"title": "Add marshmallows for 60p", "terms": "The coffee menu lists this optional extra under hot chocolate."}
+      ]
+    },
     "venue-uk-n8010469260": {
       "name": "The Angel", "address": "Theatre Street Woodbridge Suffolk IP12 4NE",
       "source": "https://www.theangelwoodbridge.co.uk/",
@@ -384,6 +392,14 @@
       "offers": [
         {"title": "Big Fry with tea or coffee for £7.50", "terms": "Breakfast menu only. Ask about breakfast service before visiting."},
         {"title": "Alfie’s Belly Buster with tea or coffee for £10", "terms": "Breakfast menu only. Ask about breakfast service before visiting."}
+      ]
+    },
+    "venue-uk-w1039566115": {
+      "name": "The Gardeners Rest", "address": "105 Neepsend Lane, Sheffield S3 8AT",
+      "source": "https://www.thegardenersrest.co.uk/",
+      "checkedAt": "2026-12-18T13:55:04.002Z",
+      "offers": [
+        {"title": "10% off cask ale for CAMRA members", "terms": "The discount applies to cask ale only. Ask which cask ales are available."}
       ]
     },
     "venue-uk-w1063397145": {
@@ -598,6 +614,14 @@
         {"title": "Two selected cocktails for £14", "terms": "Classic Margarita, Mojito, Strawberry Daiquiri, Piña Colada, Passionfruit Martini or Espresso Martini. £8 each unless otherwise stated. Confirm choices at the bar. Excludes separately priced specials."}
       ]
     },
+    "venue-uk-w290175198": {
+      "name": "The Britannia Inn", "address": "Pentre Rd, Halkyn, Holywell CH8 8BY",
+      "source": "https://www.britanniainnhalkyn.uk/",
+      "checkedAt": "2026-12-19T21:38:20.876Z",
+      "offers": [
+        {"title": "10% off with BRIT10", "terms": "Book online through the pub website and quote BRIT10 for 10% off the bill. Call about larger groups. Check eligibility for drinks-only orders."}
+      ]
+    },
     "venue-uk-w307069986": {
       "name": "Cholmeley Arms", "address": "The Cholmeley Arms Burton-le-Coggles Grantham Lincolnshire NG33 4JS",
       "source": "https://cholmeleyarmspub.co.uk/wp-content/uploads/2026/11/desserts-dec-26-ca.pdf",
@@ -756,6 +780,14 @@
         {"title": "Buy nine coffees and get the tenth free", "terms": "Join the coffee loyalty scheme. Ask which coffees qualify."}
       ]
     },
+    "venue-uk-w829451397": {
+      "name": "The Golden Goose", "address": "Wild Goose Ln, Redditch B98 0DD",
+      "source": "https://thegoldengoosecarvery.co.uk/wp-content/uploads/2026/09/Main-menu-for-website.pdf",
+      "checkedAt": "2026-12-19T22:03:02.866Z",
+      "offers": [
+        {"title": "Add a shot of caramel for 60p", "terms": "The drinks section lists this as an optional extra. Ask which drinks qualify."}
+      ]
+    },
     "venue-uk-w836216417": {
       "name": "The Rose", "address": "1, Harwood Terrace, London, SW6 2AF",
       "source": "https://pubwatchuk.co.uk/london/venue/london--the-rose--w836216417",
@@ -778,6 +810,22 @@
       "checkedAt": "2026-12-19T18:52:46.735Z",
       "offers": [
         {"title": "Free drink after ten purchases", "terms": "Pick up a loyalty card at the bar. Collect one stamp for each drink purchased. Redeem ten stamps for a free drink of your choice."}
+      ]
+    },
+    "venue-uk-w927490243": {
+      "name": "The Galway Girl", "address": "11 Ropergate, Pontefract",
+      "source": "https://thegalwaygirl.co.uk/wp-content/uploads/2025/08/Black-Coffee-Menu-A4.pdf.pdf",
+      "checkedAt": "2026-12-19T21:38:44.778Z",
+      "offers": [
+        {"title": "Tower brunch for £39.95 per person", "terms": "Two hours. Each pair shares one cocktail tower and chooses one meal each. Check availability when booking."}
+      ]
+    },
+    "venue-uk-w978877580": {
+      "name": "The Corner House", "address": "80 High St, Worthing BN11 1DJ",
+      "source": "https://www.cornerhouseworthing.co.uk/",
+      "checkedAt": "2026-12-19T21:32:28.252Z",
+      "offers": [
+        {"title": "Double up for £2 extra", "terms": "Applies all day, every day to selected house spirits. Ask which pours qualify."}
       ]
     },
     "venue-uk-w992410263": {

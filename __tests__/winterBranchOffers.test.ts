@@ -388,3 +388,40 @@ it("keeps the Friday cocktail offer off a timed calendar when the opening hours 
   expect(offerSlots(venue, friday, read).map((item) => item.title)).toEqual(["Tipsy Tapas from £39.95 per person"]);
   expect(slotsForVisit(venue, friday, "17:00", read)).toEqual([]);
 });
+
+it("keeps the Corner House Tuesday drinks at £5 without guessing an end time", () => {
+  const venue = pub("venue-uk-w978877580");
+  const read = Date.parse("2026-12-19T22:10:00Z");
+  const [deal] = dayDealsForVisit(venue, "2026-12-22", read);
+  expect(deal?.title).toContain("£5");
+  expect(deal?.terms).toContain("From 4pm");
+  expect(deal?.terms).toContain("glass of house wine");
+  expect(offerSlots(venue, "2026-12-22", read)).toEqual([]);
+  expect(dayDealsForVisit(venue, "2026-12-23", read)).toEqual([]);
+});
+
+it("shows both Bournemouth happy hours without overwriting the existing calendar link", () => {
+  const venue = pub("venue-uk-n13541185788");
+  const read = Date.parse("2026-12-19T22:10:00Z");
+  const sunday = "2026-12-20";
+  const starts = slotsForVisit(venue, sunday, "17:00", read);
+  expect(starts.map((slot) => slot.title)).toEqual(["A beer and a cocktail for £10", "Two Aperol Spritz for £10"]);
+  expect(new Set(starts.map(offerSlotKey)).size).toBe(2);
+  expect(starts[1]?.source).toBe("https://www.eighteentwelve.co.uk/cocktail-menu");
+  expect(slotsForVisit(venue, sunday, "19:00", read)).toEqual([]);
+  expect(offerSlots(venue, "2026-12-21", read)).toEqual([]);
+  expect(offerSlots(venue, "2026-12-27", read)).toEqual([]);
+});
+
+it("separates the £5 Pews drinks from its weekday loyalty discount after December", () => {
+  const venue = pub("venue-uk-n253848719");
+  const read = Date.parse("2026-12-19T22:10:00Z");
+  expect(offerSlots(venue, "2026-12-22", read)).toEqual([]);
+  const saturday = slotsForVisit(venue, "2027-01-09", "18:59", read);
+  expect(saturday).toHaveLength(1);
+  expect(saturday[0]?.terms).toContain("175ml house wine");
+  const weekday = slotsForVisit(venue, "2027-01-06", "17:00", read);
+  expect(new Set(weekday.map(offerSlotKey)).size).toBe(2);
+  expect(weekday.map((item) => item.title)).toContain("20% off drinks with a Pews loyalty card");
+  expect(slotsForVisit(venue, "2027-01-06", "19:00", read)).toEqual([]);
+});
