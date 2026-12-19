@@ -141,6 +141,32 @@ export function buildVenueIdIndex(dataset) {
   return byId;
 }
 
+// A venue the Wikipedia London list added carries its article in `comment`. Its
+// point came from that article or from a verified merge with the pub. The article is the
+// place's identity, so a fact that cites it is about that venue and no other,
+// whatever name the cache files it under. Without this a unique name took every
+// article filed under it: the Putney White Lion published the Covent Garden
+// White Lion's article.
+const WIKIPEDIA_ARTICLE = /https:\/\/en\.wikipedia\.org\/wiki\/\S+/;
+
+function buildVenueArticleIndex(dataset) {
+  const byArticle = new Map();
+  for (const row of dataset) {
+    if (!String(row.source_datasets ?? "").includes("wikipedia_london_list")) continue;
+    const article = String(row.comment ?? "").match(WIKIPEDIA_ARTICLE)?.[0];
+    if (!article) continue;
+    const venueIds = byArticle.get(article) ?? new Set();
+    venueIds.add(stableVenueIdFromKey(venueGroupingKey(row)));
+    byArticle.set(article, venueIds);
+  }
+  return byArticle;
+}
+
+function articleVenueMatch(sourceRef, articleIndex, idIndex) {
+  const venueIds = sourceRef ? articleIndex.get(sourceRef) : undefined;
+  return venueIds?.size === 1 ? idIndex.get([...venueIds][0]) ?? null : null;
+}
+
 // Heritage keys whose venue the dataset no longer spells the same way, joined
 // by IDENTITY instead. A venue that is renamed ("The George Inn" is listed as
 // "George (Southwark)") or merged into another lineage drops out of the name
@@ -323,6 +349,7 @@ export function buildHistoricPublication({
 }) {
   const venueIndex = buildVenueNameIndex(dataset);
   const venueIdIndex = buildVenueIdIndex(dataset);
+  const venueArticleIndex = buildVenueArticleIndex(dataset);
 
   const records = [];
   const quarantined = [];
@@ -348,6 +375,12 @@ export function buildHistoricPublication({
         : candidates.length === 1 ? candidates : [{
           venueId: null, name: null, borough: null, lat: null, lng: null,
         }];
+      const articleVenue = articleVenueMatch(entry.sourceRef, venueArticleIndex, venueIdIndex);
+      if (articleVenue && matches.some((venue) => venue.venueId !== articleVenue.venueId)) {
+        quarantined.push({ cacheKey, name: titleCase(cacheKey), reason: "article-describes-another-venue",
+          detail: `the cited article added ${articleVenue.name}, a different venue`, fact: fact.fact });
+        continue;
+      }
       if (matches.length !== 1) {
         quarantined.push({ cacheKey, name: titleCase(cacheKey), reason: "unresolved-venue-identity",
           detail: "the shared name has no unique address, postcode or coordinate match", fact: fact.fact });
