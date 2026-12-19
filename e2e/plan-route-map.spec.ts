@@ -32,6 +32,17 @@ const SAVED_STOPS = [
   { venueId: "venue-l5qye7", venueName: "The Bread & Roses" },
 ];
 
+async function openSavedPlan(page: Page, planUrl: string) {
+  const sessionPath = `/api/plans/${new URL(planUrl, page.url()).pathname.split("/").at(-1)}/session`;
+  const [session] = await Promise.all([
+    page.waitForResponse(response => response.request().method() === "GET"
+      && new URL(response.url()).pathname === sessionPath),
+    page.goto(planUrl, { waitUntil: "domcontentloaded" }),
+  ]);
+  expect(session.ok()).toBe(true);
+  expect(await session.json()).toMatchObject({ active: true, role: "host" });
+}
+
 async function lockedPlanMap(page: Page) {
   const mapCard = page.locator(".planRouteMiniMap--clickable");
   await expect(mapCard).toBeVisible();
@@ -189,7 +200,7 @@ test.describe("locked plan route map", { tag: "@disposable-plan-auth" }, () => {
       const { planId } = await createReadyPlan(
         page.context(), ownClientIp, planHost.accessToken, "Clapham walk", SAVED_STOPS,
       );
-      await page.goto(`/plan/${planId}`, { waitUntil: "domcontentloaded" });
+      await openSavedPlan(page, `/plan/${planId}`);
     });
 
     async function openMapPreview({ page }: { page: Page }) {
@@ -207,7 +218,7 @@ test.describe("locked plan route map", { tag: "@disposable-plan-auth" }, () => {
       await expect(explore).toHaveAttribute("href", routeHref);
       await explore.click();
       await expectWalkingRoute(page, routeHref);
-      await page.goto(planUrl, { waitUntil: "domcontentloaded" });
+      await openSavedPlan(page, planUrl);
       await expect(mapCard).toBeVisible();
       await expect(mapCard).toHaveAttribute("href", routeHref);
     });
@@ -226,7 +237,7 @@ test.describe("locked plan route map", { tag: "@disposable-plan-auth" }, () => {
         await openNearbyListFromMobileMap(page);
         await expect(page).toHaveURL(/\/nearby$/);
         await expect(page.getByRole("heading", { name: "Cheapest nearby", exact: true })).toBeVisible();
-        await page.goto(planUrl, { waitUntil: "domcontentloaded" });
+        await openSavedPlan(page, planUrl);
         await expect(mapCard).toBeVisible();
         await expect(mapCard).toHaveAttribute("href", routeHref);
       });

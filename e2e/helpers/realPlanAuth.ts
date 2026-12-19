@@ -80,7 +80,7 @@ export async function completeRealPlanHostOnboarding(page: Page): Promise<string
   return handle;
 }
 
-// Stay outside the three-hour Night mode window so the full Plan opens on phones.
+// Keep the first pint far enough ahead that phones show the full Plan before Night mode starts.
 export function futurePlanStart(): Date {
   return new Date(Date.now() + 6 * 60 * 60 * 1000);
 }
