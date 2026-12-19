@@ -83,6 +83,7 @@ async function planner() {
   });
 }
 it.each([
+  "adults excluding 16-year-olds but with a 17-year-old", "someone under 18", "adults without teenagers but with our 12-year-old", "children and no 16-year-olds",
   "a walk with teenagers", "minors", "we are under 18", "our daughter is 16", "our under-18s", "my 16-year-old", "a group aged 15", "I’m 17", "two adults and children",
 ])("keeps a walk for %s alcohol-free even if the planner omits its drink context", async (audience) => {
   const caller = new Request("http://localhost/api/mcp");
@@ -109,6 +110,7 @@ it.each([
 it.each([
   "under £18 for a group of 16", "beer under 18% ABV", "pubs under 18 years old", "under 18 minutes apart",
   "a 16-year-old pub", "a pub that is 17 years old", "we are 16 adults", "my 18-year-old", "coffee", "a minor detour", "a kids-free evening",
+  "adults only, no 16-year-olds", "beer without anyone under 18", "adults excluding people aged 17",
   "adults only, no teenagers", "a night without the kids", "no under-18s", "under 18.50 per round",
 ])("keeps the original drink request for %s", async (detail) => {
   const caller = new Request("http://localhost/api/mcp");

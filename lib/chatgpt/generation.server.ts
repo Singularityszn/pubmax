@@ -6,18 +6,23 @@ import { NightArchitectError, type EveningInput } from "@/lib/chatgpt/server";
 
 function includesUnder18s(request: string): boolean {
   const text = request.toLowerCase().replace(/[-‐‑–]/g, " ").replace(/’/g, "'").replace(/\s+/g, " ");
-  const group = /\b(?:teen(?:ager)?s?|minors?|kids?|child(?:ren)?|under ?18s|u18s?)\b/g;
-  for (const match of text.matchAll(group)) {
-    const before = text.slice(0, match.index);
-    const after = text.slice(match.index + match[0].length);
-    if (/\b(?:no|not|without|excluding)(?: any| the| our| my)? $/.test(before)) continue;
-    if (/^ (?:free|excluded|not coming|not attending)\b/.test(after)) continue;
-    if (match[0] === "minor" && !/^(?:$|[,.!?]| (?:in|with|and|joining|on)\b)/.test(after)) continue;
-    return true;
+  const mentions = [
+    /\b(?:teen(?:ager)?s?|minors?|kids?|child(?:ren)?|under ?18s|u18s?)\b/g,
+    /\b(?:i am|i'm|we are|we're|daughter is|son is|friend is|group aged|people aged|friends? aged|ages?) (?:under 18|[1-9]|1[0-7])\b(?![.%]\d| ?%| (?:adults?|people|friends?|of us|minutes?|pounds?)\b)/g,
+    /\b(?:for|with|includes?|someone|people|guests|anyone) under 18\b(?=$|[,.!?](?!\d)| (?:in|with|and|joining|on)\b)/g,
+    /\b(?:[1-9]|1[0-7]) (?:year olds?|yo)\b(?! (?:pub|bar|venue|inn|whisky|whiskey|building)s?\b)/g,
+  ];
+  for (const pattern of mentions) {
+    for (const match of text.matchAll(pattern)) {
+      const before = text.slice(0, match.index);
+      const after = text.slice(match.index + match[0].length);
+      if (/\b(?:no|not|without|excluding)(?: any| the| our| my)? $/.test(before)) continue;
+      if (/^ (?:free|excluded|not coming|not attending)\b/.test(after)) continue;
+      if (match[0] === "minor" && !/^(?:$|[,.!?]| (?:in|with|and|joining|on)\b)/.test(after)) continue;
+      return true;
+    }
   }
-  if (/\b(?:i am|i'm|we are|we're|daughter is|son is|friend is|group aged|people aged|friends? aged|ages?) (?:under 18|[1-9]|1[0-7])\b(?![.%]\d| ?%| (?:adults?|people|friends?|of us|minutes?|pounds?)\b)/.test(text)) return true;
-  if (/\b(?:for|with|includes?|someone|people|guests|anyone) under 18\b(?=$|[,.!?](?!\d)| (?:in|with|and|joining|on)\b)/.test(text)) return true;
-  return /\b(?:[1-9]|1[0-7]) (?:year olds?|yo)\b(?! (?:pub|bar|venue|inn|whisky|whiskey|building)s?\b)/.test(text);
+  return false;
 }
 
 /** Adapt the public tool to the existing planner without forwarding account credentials. */
