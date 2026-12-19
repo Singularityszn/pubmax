@@ -326,11 +326,19 @@ async function prepareClearanceLanding(page: Page, theme: "light" | "dark", with
   if (withPal) await seedSignedIn(page, "A");
 }
 
+async function expectScrollbarGutter(page: Page) {
+  if (page.context().browser()?.browserType().name() !== "chromium") return;
+  const gutter = () => page.evaluate(() => window.innerWidth - document.documentElement.clientWidth);
+  // macOS can overlay the scrollbar even with --hide-scrollbars removed.
+  if (await gutter() === 0) {
+    await page.addStyleTag({ content: "html::-webkit-scrollbar { width: 15px; }" });
+  }
+  await expect.poll(gutter).toBeGreaterThan(0);
+}
+
 async function expectLandingPrimaryClear(page: Page, viewport: { width: number; height: number }) {
   const primary = page.locator(".lpHero [data-primary-action]").getByRole("link", { name: LANDING_PRIMARY_NAME });
-  if (page.context().browser()?.browserType().name() === "chromium") {
-    await expect.poll(() => page.evaluate(() => window.innerWidth - document.documentElement.clientWidth)).toBeGreaterThan(0);
-  }
+  await expectScrollbarGutter(page);
   await page.evaluate(() => document.fonts.ready);
   await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
   const primaryBox = (await primary.boundingBox())!;
@@ -369,9 +377,7 @@ test(`homepage quiet actions remain clickable on a narrow phone with ${textSize}
   await expect(page.getByRole("button", { name: "Create", exact: true })).toHaveCount(0);
   await page.evaluate((size) => { document.documentElement.style.fontSize = `${size}px`; }, textSize);
   await page.evaluate(() => document.fonts.ready);
-  if (page.context().browser()?.browserType().name() === "chromium") {
-    await expect.poll(() => page.evaluate(() => window.innerWidth - document.documentElement.clientWidth)).toBeGreaterThan(0);
-  }
+  await expectScrollbarGutter(page);
 
   for (const link of await page.locator(".lpHero .screenSecondary a").all()) {
     await link.scrollIntoViewIfNeeded();
