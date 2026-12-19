@@ -161,8 +161,6 @@ const LUMA_CHECKED_ON = "2026-12-05";
 // The Cheapest Pint site, read against its live robots.txt, sitemap and pub
 // pages on this day.
 const CHEAPEST_PINT_CHECKED_ON = "2026-12-05";
-// The Stonegate terms of use, read under the superseded 7 Nov 2026 ruling.
-const TERMS_CHECKED_ON = "2026-11-12";
 // The captain's ruling that public pub data is read regardless of robots.txt
 // or site terms. Other existing terms and robots refusals await removal.
 const PUBLIC_PUB_DATA_RULED_ON = "2026-12-03";
@@ -337,14 +335,13 @@ export const HARVEST_SOURCES: readonly HarvestSource[] = [
     kind: "chain-menu-prices",
     firstParty: true,
     access: {
-      allowed: false,
-      reason: "terms-forbid-commercial-use",
+      allowed: true,
+      checkedOn: "2026-12-19",
       evidence:
-        "The superseded 7 Nov 2026 ruling refused pub groups whose terms forbid commercial use or scraping. The 3 Dec 2026 ruling permits public pub data regardless of terms or robots.txt, but this refusal remains enforced pending removal. The Slug and Lettuce footer links its terms to the Stonegate Group terms (https://www.stonegategroup.co.uk/terms-conditions/), read live on 12 Nov 2026. They say `No text or data mining, or web scraping. You shall not conduct, facilitate, authorise or permit any text or data mining or web scraping in relation to our Websites and Apps`, name any `robot`, `bot`, `spider`, `scraper` or other automated tool, and say `You must not use any part of the content on our Websites and Apps for commercial purposes without obtaining a licence`. robots.txt re-read 2026-09-22 (HTTP 200, `User-agent: *` `Allow: /` with `Disallow: /home` only) would permit the menus.",
-      checkedOn: TERMS_CHECKED_ON,
+        "The Pubmaxxing owner confirmed separate Stonegate permission for automated collection and commercial reuse of public menu prices on 19 December 2026. Slug and Lettuce robots.txt re-read 2026-12-19 permits the sitemap and branch menus. Check each host and keep the offer conditions.",
     },
     notes:
-      "Slug and Lettuce /menus paths. The existing terms refusal remains enforced pending removal.",
+      "Only public price pages and menu links at verified branches. The separate agreement does not cover account, booking or ordering flows.",
   },
   {
     id: "brewdog-menu-prices",

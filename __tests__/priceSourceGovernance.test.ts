@@ -68,14 +68,17 @@ describe("the two price governance tables", () => {
     }
   });
 
-  it("keeps a refused source in the table rather than deleting it, so the gap stays visible", () => {
+  it("records the separate Stonegate agreement in both price tables", () => {
     const stonegate = allPriceSources.filter((source) =>
       hostOf(source.url)?.endsWith("slugandlettuce.co.uk"),
     );
     expect(stonegate.length).toBeGreaterThan(0);
     for (const source of stonegate) {
-      expect(source.permissible).toBe(false);
-      expect(source.notes ?? "").toMatch(/refused/i);
+      expect(source.permissible).toBe(true);
+      expect(source.notes).toContain("2026-12-19");
+      const permission = HARVEST_SOURCES.find(row => row.id === source.id)?.access;
+      expect(permission).toMatchObject({ allowed: true, checkedOn: "2026-12-19" });
+      expect(permission?.evidence).toContain("commercial reuse");
     }
   });
 
