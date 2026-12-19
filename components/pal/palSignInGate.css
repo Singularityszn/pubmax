@@ -16,7 +16,7 @@ main.palSignInGate {
 }
 
 @media (max-width: 767px) {
-  main.palSignInGate .screenAnswer {
+  main.palSignInGate .screenAnswer:not(:focus-within):not(:has([aria-pressed="true"])) {
     display: none;
   }
 }
@@ -44,33 +44,33 @@ main.palSignInGate {
   main.palSignInGate .palPortraitCore {
     width: 100%;
   }
+}
 
-  .palSignInPreview {
-    display: grid;
-    justify-items: start;
-    gap: var(--space-2);
-    margin-block: var(--space-3);
-  }
+.palSignInPreview {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+  margin-block: var(--space-3);
+}
 
-  .palSignInPreview p {
-    margin: 0;
-    font-size: var(--text-sm);
-    font-weight: var(--control-font-weight);
-    color: var(--color-text-soft);
-  }
+.palSignInPreview p {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: var(--control-font-weight);
+  color: var(--color-text-soft);
+}
 
-  .palSignInPreview:has([aria-pressed="true"]) blockquote {
-    border-color: var(--state-active-ink);
-    background: var(--state-selected-surface);
-  }
+.palSignInPreview:has([aria-pressed="true"]) blockquote {
+  border-color: var(--state-active-ink);
+  background: var(--state-selected-surface);
+}
 
-  .palSignInPreview blockquote {
-    margin: 0;
-    padding: var(--space-4) var(--space-5);
-    background: var(--panel-raised);
-    border: 1px solid var(--line);
-    border-radius: var(--radius-lg) var(--radius-lg) var(--radius-sm) var(--radius-lg);
-    font: 650 var(--text-md)/var(--leading-normal) var(--font-display);
-    text-wrap: pretty;
-  }
+.palSignInPreview blockquote {
+  margin: 0;
+  padding: var(--space-4) var(--space-5);
+  background: var(--panel-raised);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg) var(--radius-lg) var(--radius-sm) var(--radius-lg);
+  font: 650 var(--text-md)/var(--leading-normal) var(--font-display);
+  text-wrap: pretty;
 }

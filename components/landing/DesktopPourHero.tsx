@@ -3,6 +3,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useMemo, useState } from "react";
 import { ArrowRight, Check, Minus, Plus, X } from "lucide-react";
+import PriceBadge, { PintPriceBadge } from "@/components/PriceBadge";
+import { ICON_SIZE } from "@/lib/iconScale";
 import { Button } from "@/components/ui/button";
 import SignInButton from "@/components/auth/SignInButton";
 import { PalNavButton } from "@/components/nav/PalNavButton";
@@ -266,12 +268,12 @@ export default function DesktopPourHero({
                 <Button type="button" variant="secondary" shape="pill" size="icon"
                   aria-label="Lower budget by 10p" disabled={budgetPence <= POUR_MIN_PENCE}
                   onClick={() => stepBudget(-10)}>
-                  <Minus size={18} aria-hidden="true" />
+                  <Minus size={ICON_SIZE.control} aria-hidden="true" />
                 </Button>
                 <Button type="button" variant="secondary" shape="pill" size="icon"
                   aria-label="Raise budget by 10p" disabled={budgetPence >= rulerMaxPence}
                   onClick={() => stepBudget(10)}>
-                  <Plus size={18} aria-hidden="true" />
+                  <Plus size={ICON_SIZE.control} aria-hidden="true" />
                 </Button>
               </div>
             </div>
@@ -299,7 +301,7 @@ export default function DesktopPourHero({
               aria-describedby={mapPence !== budgetPence ? "pour-map-limit" : undefined}
               onClick={() => trackEvent("landing_cta_clicked", { target: "map" })}
             >
-              Open the map <ArrowRight size={18} aria-hidden="true" />
+              Open the map <ArrowRight size={ICON_SIZE.inline} aria-hidden="true" />
             </Link>
             <Link<string>
               href={planHref}
@@ -537,7 +539,7 @@ export default function DesktopPourHero({
           <div className="dpPanelSection dpDrinksListWrap">
             <div className="dpPanelHead">
               <span className="dpPanelKicker">
-                {lastStop?.point && displayRows.length
+                {lastStop?.point && displayRows.some((row) => row.point && !crawlStops.some((stop) => stop.id === row.id))
                   ? `Straight line from stop ${crawlStops.length}`
                   : `What ${formatPence(budgetPence)} gets you`}
               </span>
@@ -555,7 +557,7 @@ export default function DesktopPourHero({
                       <span>{item.drink} · {item.borough}</span>
                     </div>
                     <span className="dpRowPrice">
-                      {formatPence(item.pricePence)}
+                      <PourPrice row={item} lane={lane.id} />
                       {context ? <small>{context}</small> : null}
                     </span>
                     <button
@@ -566,7 +568,7 @@ export default function DesktopPourHero({
                       title={added ? `Remove ${item.pub} from your plan` : `Add ${item.pub} to your plan`}
                       onClick={() => toggleCrawlStop(item)}
                     >
-                      {added ? <Check size={14} aria-hidden="true" /> : <Plus size={14} aria-hidden="true" />}
+                      {added ? <Check size={ICON_SIZE.control} aria-hidden="true" /> : <Plus size={ICON_SIZE.control} aria-hidden="true" />}
                     </button>
                   </li>
                 );
@@ -586,7 +588,7 @@ export default function DesktopPourHero({
                   <strong>{nextRow.pub}</strong>
                   <span>{nextRow.drink} · {nextRow.borough}</span>
                 </div>
-                <span className="dpRowPrice">{formatPence(nextRow.pricePence)}</span>
+                <PourPrice row={nextRow} lane={lane.id} />
               </div>
             ) : null}
           </div>
@@ -605,19 +607,24 @@ export default function DesktopPourHero({
                   </Link>
                 </div>
                 <div className="dpCrawlChips">
-                  {crawlStops.map((stop, index) => (
-                    <button
-                      key={stop.id}
-                      type="button"
-                      className="dpCrawlChip"
-                      onClick={() => toggleCrawlStop(stop)}
-                      aria-label={`Remove stop ${index + 1}. ${stop.pub}`}
-                      title={`Remove ${stop.pub} from your plan`}
-                    >
-                      <span>{index + 1}. {stop.pub}</span>
-                      <X size={12} aria-hidden="true" />
-                    </button>
-                  ))}
+                  {crawlStops.map((stop, index) => {
+                    const previous = crawlStops[index - 1];
+                    const leg = previous && straightLineForStops([previous, stop]);
+                    const label = leg ? `${stop.pub} · ${leg} from stop ${index}` : stop.pub;
+                    return (
+                      <button
+                        key={stop.id}
+                        type="button"
+                        className="dpCrawlChip"
+                        onClick={() => toggleCrawlStop(stop)}
+                        aria-label={`Remove stop ${index + 1}. ${label}`}
+                        title={`Remove ${stop.pub} from your plan`}
+                      >
+                        <span>{index + 1}. {label}</span>
+                        <X size={ICON_SIZE.meta} aria-hidden="true" />
+                      </button>
+                    );
+                  })}
                 </div>
               </>
             )}
@@ -627,6 +634,13 @@ export default function DesktopPourHero({
       <div className="dpAwning" aria-hidden="true" />
     </section>
   );
+}
+
+function PourPrice({ row, lane }: { row: PourDrinkRow; lane: PourLaneId }) {
+  const figure = formatPence(row.pricePence);
+  return lane === "beer"
+    ? <PintPriceBadge priceGbp={row.pricePence / 100} venueId={row.venueId} label={figure} size="compact" />
+    : <PriceBadge size="compact">{figure}</PriceBadge>;
 }
 
 function PourHandoffNotes({ stops, budgetPence, mapPence }: {

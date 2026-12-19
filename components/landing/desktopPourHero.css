@@ -533,17 +533,9 @@
   }
 
   .dpRowPrice {
-    font-variant-numeric: tabular-nums;
-    font-family: var(--font-data);
-    font-size: 13px;
-    font-weight: 700;
-    color: var(--dp-bottle);
     flex: 0 0 auto;
     text-align: end;
-  }
-
-  .dpPubRow .dpRowPrice {
-    min-width: 7ch;
+    min-width: 4rem;
   }
 
   .dpRowPrice small {
@@ -661,7 +653,6 @@
   :root[data-theme="dark"] .dpBudgetFigure { color: #f0dccb; }
   :root[data-theme="dark"] .dpRightPanel { background: #182e29; }
   :root[data-theme="dark"] .dpCrawlTray { background: #263c36; }
-  :root[data-theme="dark"] .dpRowPrice,
   :root[data-theme="dark"] .dpPanelSub,
   :root[data-theme="dark"] .dpMoreMap { color: #bce8d8; }
   :root[data-theme="dark"] .dpAddBtn:not(.isAdded),

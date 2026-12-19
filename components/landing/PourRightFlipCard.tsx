@@ -225,7 +225,7 @@ export default function PourRightFlipCard({
           aria-label={flipped ? "Show boroughs" : "Compare drinks"}
           onClick={() => setFlipped((current) => !current)}
         >
-          <RotateCw size={14} strokeWidth={2.4} aria-hidden="true" />
+          <RotateCw size={14} aria-hidden="true" />
         </button>
       </div>
 

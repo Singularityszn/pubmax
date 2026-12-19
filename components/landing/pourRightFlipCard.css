@@ -188,7 +188,6 @@
 }
 
 .prfcBoroughGrid {
-  container-type: inline-size;
   flex: 1 1 auto;
   min-height: 0;
   display: grid;
@@ -208,7 +207,7 @@
   cursor: default;
   text-decoration: none;
   font-family: var(--font-data, ui-monospace, SFMono-Regular, Menlo, monospace);
-  font-size: min(4cqi, var(--text-2xs));
+  font-size: var(--text-2xs);
   font-weight: 700;
   line-height: 1;
   transition: background-color var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out), border-color var(--duration-fast) var(--ease-out);
