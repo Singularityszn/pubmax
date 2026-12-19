@@ -113,11 +113,16 @@ describe("GET /api/venue/[id] carries this pub's own price updates", () => {
     expect((await detail(id)).body.venue.priceUpdates!.drink).toEqual([]);
   });
 
-  it("shows the complete drinks at Redmond's and holds back the wine that ends mid-word", async () => {
+  it("shows the newly complete white wine at Redmond's without the truncated name", async () => {
     const menu = (await detail("venue-glw-rizw6c")).body.venue.priceUpdates!.drink;
     expect(menu.map((row) => row.drinkName).sort()).toEqual([
-      "Guinness", "Lager", "Pale Ale & IPA", "Sollazzo Rosso d'Italia (Sangiovese/Cab Sauv/Barbera)", "Stout",
+      "Guinness", "Lager", "Pale Ale & IPA", "Sollazzo Bianco d'Italia (Pinot/Trebbiano, ITA)",
+      "Sollazzo Rosso d'Italia (Sangiovese/Cab Sauv/Barbera)", "Stout",
     ]);
+    expect(menu.find((row) => row.drinkName.startsWith("Sollazzo Bianco"))).toMatchObject({
+      servingSize: "175ml", priceGbp: 4.9, observedAt: "2026-12-15",
+      source: { label: "PubWatch UK", url: "https://pubwatchuk.co.uk/scotland/venue/glasgow--redmond-s-of-dennistoun--n3068344681" },
+    });
   });
 
   it("keeps the original page read at The Constitution for an otherwise absent Guinness", async () => {
@@ -154,15 +159,24 @@ describe("GET /api/venue/[id] carries this pub's own price updates", () => {
     expect(prices.find(drink => drink.drinkName === "Guinness")).toMatchObject({ priceGbp: 7.1, servingSize: "Pint" });
   });
 
-  it("adds the seven reviewed Tim Bobbin servings, keeps its prior menu and rejects altered price or source", async () => {
+  it("adds two dated Tim Bobbin glasses to the seven original servings, keeps its prior menu and rejects altered price or source", async () => {
     const id = "venue-1vj21fw";
     type Fact = { venueId: string; sourceUrl: string; category: string; drinkLabel: string; servingSize: string; priceGbp: number; observedAt: string };
-    const pack = JSON.parse(readFileSync(path.join(ROOT, "data", "uk_prices", "pubwatch.json"), "utf8")) as { rows: Fact[] };
-    const facts = pack.rows.filter((fact) => fact.venueId === "venue-uk-w481010121");
-    expect(facts).toHaveLength(7);
+    const glasses = (file: string) => {
+      const pack = JSON.parse(readFileSync(path.join(ROOT, "data", "uk_prices", file), "utf8")) as { rows: Fact[] };
+      return pack.rows.filter((fact) => fact.venueId === "venue-uk-w481010121");
+    };
+    const original = glasses("pubwatch.json");
+    expect(original).toHaveLength(7);
+    const revisit = glasses("pubwatch_revisits.json");
+    expect(revisit.map((fact) => [fact.drinkLabel, fact.servingSize, fact.priceGbp, fact.observedAt]).sort()).toEqual([
+      ["Molinico Loco Macabeo, Bodegas Castaño, Yecla, Spain 2024", "175ml", 7.4, "2026-12-15"],
+      ["Molinico Loco Monastrell, Bodegas Castaño, Yecla, Spain 2024", "175ml", 7.7, "2026-12-15"],
+    ]);
+    const facts = [...original, ...revisit];
     const { byVenue } = await bundles.ukPriceBundleRowsByVenue();
     const listed = byVenue.get(id)!.filter((row) => row.publisher === "PubWatch UK");
-    expect(listed).toHaveLength(7);
+    expect(listed).toHaveLength(9);
 
     const real = (await detail(id)).body.venue;
     const shown = real.priceUpdates!.drink;
