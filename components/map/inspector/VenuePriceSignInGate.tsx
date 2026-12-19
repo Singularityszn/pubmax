@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { validateCommunityPrice } from "@/lib/communityPrice";
 import VenuePriceField from "../VenuePriceField";
 import type { DrinkCategory } from "@/lib/drinks";
-import { keepPriceForSignIn } from "@/lib/priceSignInDraft";
+import { priceDraftForSignIn } from "@/lib/priceSignInDraft";
 import SignInButton from "@/components/auth/SignInButton";
 import { trackEvent } from "@/lib/analytics";
 import { priceContributionSignInReturnTo } from "@/lib/priceContributionIntent";
@@ -61,8 +61,8 @@ export default function VenuePriceSignInGate({
           {price && !result.ok ? <p id="draftPriceError" role="status">{result.error}</p> : (
             <SignInButton
               onSignInStart={() => {
-                keepPriceForSignIn(venueId, category, next ? price : "");
                 trackEvent("pub_price_sign_in_started");
+                return priceDraftForSignIn(venueId, category, price, next);
               }}
               next={next ?? "/map"}
             />

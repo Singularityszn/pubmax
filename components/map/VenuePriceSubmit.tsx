@@ -114,7 +114,7 @@ type VenuePriceSubmitProps = {
    * rum, vodka), because a lane you cannot see is a lane you cannot log.
    */
   laneCategory?: DrinkCategory;
-  restoreSignInPrice?: boolean;
+  restoreSignInPrice?: string;
   /**
    * A ranked evidence mission. Locks the known category, leaves the price
    * blank, and hides one-tap agreement chips. Receipts come from the
@@ -241,7 +241,7 @@ export default function VenuePriceSubmit({
     if (!restoreSignInPrice) return;
     const frame = requestAnimationFrame(() => {
       if (priceInputRef.current?.value !== "") return;
-      const draft = takePriceAfterSignIn(venueId, laneCategory);
+      const draft = takePriceAfterSignIn(venueId, laneCategory, restoreSignInPrice);
       if (!draft) return;
       priceSelected.current = true;
       setHeldCategory(laneCategory);
