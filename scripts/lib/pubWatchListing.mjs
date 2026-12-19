@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
-import { PUBWATCH_PACKS, pubWatchPageNamesPub, pubWatchVenueRef } from "@/lib/harvest/pubwatch";
+import { listingPackRows, pubWatchPageAdditions } from "@/lib/harvest/listingPackRows";
+import { isPubWatchMenuWine, PUBWATCH_PUBLISHER, publishablePubWatchRows, PUBWATCH_PACKS, pubWatchPageNamesPub, pubWatchVenueRef } from "@/lib/harvest/pubwatch";
 import { haversineMeters, normalizeVenueIdentityName } from "./venueCanonicalization.mjs";
 
 const { pairs } = JSON.parse(readFileSync(new URL("../../data/uk_prices/pubwatch_redraws.json", import.meta.url), "utf8"));
@@ -37,4 +38,29 @@ export function resolvePubWatchListing(pathname, ref, { servedRefs, owners, pubI
   }
   if (!pubWatchPageNamesPub(pathname, current.name)) return { refusal: "droppedOtherBranch" };
   return { ref: prior.successor };
+}
+
+const menuWines = JSON.parse(readFileSync(new URL("../../data/uk_prices/pubwatch_menu_wines.json", import.meta.url), "utf8"));
+const menuRows = new WeakSet();
+
+// Only a checked supplement can restrict a row. Pack fields grant no new authority.
+export function pubWatchMenuFields(row) {
+  return menuRows.has(row) ? { menuOnly: true } : {};
+}
+
+export function pubWatchListingRows(pack, rows, revisits, region) {
+  const checked = revisits ? rows.concat(publishablePubWatchRows(pubWatchPageAdditions(pack, revisits))) : rows;
+  if (menuWines.source !== PUBWATCH_PUBLISHER || pack.source !== menuWines.source) return checked;
+  const supplement = { ...menuWines, rows: menuWines.rows.filter((row) =>
+    isPubWatchMenuWine(row, menuWines.readAt) && URL.canParse(row.sourceUrl) &&
+    pubWatchVenueRef(new URL(row.sourceUrl).pathname, region) === row.venueId?.slice("venue-uk-".length)) };
+  const existing = { ...pack, rows: checked };
+  const newPages = listingPackRows(existing, supplement).slice(checked.length);
+  const additions = [...newPages, ...pubWatchPageAdditions(existing, supplement)];
+  // A glass that passes the ordinary publisher checks keeps its usual uses.
+  const glasses = new Set(publishablePubWatchRows(additions));
+  for (const row of additions) {
+    if (!glasses.has(row)) menuRows.add(row);
+  }
+  return checked.concat(additions);
 }

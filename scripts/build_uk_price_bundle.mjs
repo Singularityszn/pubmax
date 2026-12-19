@@ -49,7 +49,7 @@ import {
   namesLikelySamePub,
   normalizeVenueIdentityName,
 } from "./lib/venueCanonicalization.mjs";
-import { resolvePubWatchListing } from "./lib/pubWatchListing.mjs";
+import { resolvePubWatchListing, pubWatchMenuFields } from "./lib/pubWatchListing.mjs";
 const ROOT = process.cwd();
 const OSM_DRINK_VENUES = path.join(ROOT, "data/osm/uk/uk_osm_venues_drink.json");
 const OSM_PUBS = path.join(ROOT, "data/osm/uk/uk_osm_pubs.json");
@@ -292,7 +292,7 @@ export async function collectRows(report, computedAt) {
   }
 
   // --- lane 4: the modelled figures, labelled as modelled ------------------
-  const model = await loadUkEstimateModel(ROOT, { bundleRows: [...held.values()], computedAt });
+  const model = await loadUkEstimateModel(ROOT, { bundleRows: [...held.values()].filter((row) => !row.menuOnly), computedAt });
   const unnamed = read(OSM_UNNAMED_PUBS).pubs ?? [];
   let pubCount = addEstimateRows([...snapshotPubs, ...unnamed], owners, push, report, model);
   const estimatedVenues = new Set(
@@ -570,7 +570,7 @@ export function addListingSiteRows(
         basis: null,
         sampleSize: null,
         ...(typeof row.servingSize === "string" ? { servingSize: row.servingSize } : {}),
-        ...listingBundleDrinkFields(row, category, subtypeCache),
+        ...pubWatchMenuFields(row), ...listingBundleDrinkFields(row, category, subtypeCache),
       };
       if (row.dateBasis === "read") {
         readDated.push({ bundleRow, row, sourceId: listing.sourceId });

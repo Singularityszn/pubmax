@@ -16,7 +16,7 @@ import { isValidDrinkPriceUpdate, reviewedDrinkItemId } from "@/lib/drinkPriceUp
 // A surface that wants to say "no sourced price" can tell them apart without
 // asking a second time.
 
-import { authoritativeBundleRows, strongestBundleRow, type UkPriceBundleRow } from "@/lib/ukPriceBundle";
+import { authoritativeBundleRows, isListedMenuRow, type UkPriceBundleRow } from "@/lib/ukPriceBundle";
 
 import type { DrinkPriceUpdate } from "@/lib/drinkPriceUpdates";
 import type { FoodPriceUpdate } from "@/lib/foodPriceUpdates";
@@ -43,10 +43,15 @@ export function venuePriceUpdatesOf(venue: Venue): VenuePriceUpdates {
   };
 }
 
-/** Named menu observations ride the existing venue-menu read. */
+/** Shared callers can use these prices for rankings. Filter before the update drops the serving restriction. */
 export function namedBundleMenuUpdates(rows: readonly UkPriceBundleRow[], now = Date.now()): DrinkPriceUpdate[] {
-  return authoritativeBundleRows(rows).flatMap((row) => {
-    if (!isDrinkCategory(row.category) || !row.drinkLabel || !row.sourceUrl || !row.publisher || strongestBundleRow([row]).standing !== "listed") return [];
+  return venueDisplayMenuUpdates(authoritativeBundleRows(rows), now);
+}
+
+/** Only the selected pub's own drinks menu may include a restricted listing. */
+export function venueDisplayMenuUpdates(rows: readonly UkPriceBundleRow[], now = Date.now()): DrinkPriceUpdate[] {
+  return rows.flatMap((row) => {
+    if (!isDrinkCategory(row.category) || !row.drinkLabel || !row.sourceUrl || !row.publisher || !isListedMenuRow(row)) return [];
     // A column row never states its serving, so the menu cannot tell its prices apart.
     if (row.priceColumn !== undefined) return [];
     // The legacy reader can mistake a coffee liqueur or its neighbour for coffee.

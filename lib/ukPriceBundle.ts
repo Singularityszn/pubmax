@@ -28,6 +28,7 @@ import { cheapestDrinkOfNewestReading, priceObservationSupersedes } from "@/lib/
 import {
   UK_PRICE_BUNDLE_DRINK_LABEL_MAX,
   bundleRowDedupeDrinkKey,
+  isMenuOnlyWineServing,
   isValidBundleDrinkSubtypeForRow,
 } from "@/lib/bundleDrinkFields";
 import {
@@ -91,6 +92,8 @@ export type UkPriceBundleRow = {
   /** Source-stated serving, such as 125ml or Btl; absence means unknown volume. */
   servingSize?: string;
   priceColumn?: number;
+  /** Reviewed PubWatch wines for the venue menu, never comparison inputs. */
+  menuOnly?: true;
   /** Closed subtype from lib/drinkSubtypes.ts when the label classifies; never guessed. */
   drinkSubtype?: string;
   /**
@@ -528,6 +531,13 @@ function hasValidEstimateArgument(row: Record<string, unknown>): boolean {
   return row.standing === "estimate" && Number.isInteger(row.operatorCount) && (row.operatorCount as number) > 0;
 }
 
+function hasValidMenuRestriction(row: Record<string, unknown>): boolean {
+  return row.menuOnly === undefined || (row.menuOnly === true && row.lane === "listing-site" &&
+    row.publisher === "PubWatch UK" && row.standing === "listed" && row.category === "wine" &&
+    isNonEmptyString(row.drinkLabel) && isMenuOnlyWineServing(row.servingSize) && isNonEmptyString(row.observedAt) &&
+    Number.isFinite(Date.parse(row.observedAt)));
+}
+
 function hasValidPriceColumn(row: Record<string, unknown>): boolean {
   if (row.priceColumn === undefined) return true;
   return row.standing === "listed" && row.servingSize === "unknown" &&
@@ -577,6 +587,7 @@ function isHeldUkPriceBundleRow(value: unknown): value is UkPriceBundleRow {
     if (!isValidBundleDrinkSubtypeForRow(row.category, row.drinkSubtype)) return false;
     if (typeof row.drinkLabel !== "string" || !row.drinkLabel.trim()) return false;
   }
+  if (!hasValidMenuRestriction(row)) return false;
   if (!hasValidPriceColumn(row)) return false;
   if (!hasValidLondonBasePlace(row)) return false;
   return row.standing === "confirmed" || row.standing === "listed" || row.standing === "estimate";
@@ -631,7 +642,17 @@ export function parseUkPriceBundleRows(raw: unknown): UkPriceBundleRow[] {
  * to remember the rule.
  */
 export function authoritativeBundleRows(rows: readonly UkPriceBundleRow[]): UkPriceBundleRow[] {
-  return rows.filter((row) => standingCarriesAuthority(row.standing) && !isCategoryQuarantined(row));
+  return rows.filter((row) => !row.menuOnly && standingCarriesAuthority(row.standing) && !isCategoryQuarantined(row));
+}
+
+/** The menu may display a restricted listing with its own size and source.
+ * Keep the standing and quarantine checks without promoting it to comparison data. */
+export function isListedMenuRow(row: UkPriceBundleRow): boolean {
+  if (!row.menuOnly) return standingCarriesAuthority(row.standing) && strongestBundleRow([row]).standing === "listed";
+  if (!isValidUkPriceBundleRow(row) || isCategoryQuarantined(row) || !row.sourceUrl) return false;
+  return priceStandingFor({ listed: {
+    priceGbp: row.priceGbp, sourceUrl: row.sourceUrl, observedAt: row.observedAt,
+  } }).standing === "listed";
 }
 
 /**
@@ -657,7 +678,7 @@ function bundlePriceInputs(rows: readonly UkPriceBundleRow[], now: number): {
   listed: ListedPriceInput | null;
   estimate: EstimatedPriceInput | null;
 } {
-  const kept = rows.filter((row) => !isCategoryQuarantined(row));
+  const kept = rows.filter((row) => !row.menuOnly && !isCategoryQuarantined(row));
   const listed = cheapestDrinkOfNewestReading(
     kept.filter((row) => row.standing === "listed" && row.sourceUrl), bundleRowDrinkKey, (row) => row, now,
   );

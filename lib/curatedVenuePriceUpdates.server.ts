@@ -15,6 +15,7 @@ import scotland from "@/data/uk_prices/pubwatch_south_scotland_wales_gaps.json";
 import southEast from "@/data/uk_prices/pubwatch_south_east_gaps.json";
 import southWest from "@/data/uk_prices/pubwatch_south_west_gaps.json";
 import wales from "@/data/uk_prices/pubwatch_wales_gaps.json";
+import menuWines from "@/data/uk_prices/pubwatch_menu_wines.json";
 import revisits from "@/data/uk_prices/pubwatch_revisits.json";
 import { listingBundleDrinkFields } from "@/lib/bundleDrinkFields";
 import { drinkSelectionKey } from "@/lib/drinkPriceUpdates";
@@ -26,13 +27,13 @@ import { venuePriceUpdatesFor } from "@/lib/priceUpdates.server";
 import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
 import { ukPriceBundleRowsByVenue } from "@/lib/ukPriceBundle.server";
 import { venueMenuForInspector, venueMenuLookupKeys, type VenueMenuVenue } from "@/lib/venueMenu";
-import { namedBundleMenuUpdates } from "@/lib/venuePriceUpdates";
+import { namedBundleMenuUpdates, venueDisplayMenuUpdates } from "@/lib/venuePriceUpdates";
 import reviewedKeys from "@/public/data/uk_base/curated-reviewed-keys.json";
 
 // The bundle replaces the original OSM id with its curated owner. Keep the
 // reviewed joins here so opening one menu never loads the UK map shards.
 const directories = directoryMenuIndex([unipints, whoozgot]);
-const watchPacks = [revisits, london, east, northMidlands, scotland, southEast, southWest, wales];
+const watchPacks = [menuWines, revisits, london, east, northMidlands, scotland, southEast, southWest, wales];
 const watchRefs = new Map(Object.entries(owners["pubwatch-uk"]));
 const exchangePages = new Map(Object.entries(owners["pubexchange-uk"]));
 const cheapestRefs = new Map(Object.entries(owners["cheapestpint-uk"]));
@@ -161,7 +162,7 @@ export async function curatedVenuePriceUpdatesFor(venue: VenueMenuVenue) {
       ? observationOrderOf(drink.provenance.observedAt) : Infinity;
     occupied.set(key, Math.max(occupied.get(key) ?? -Infinity, time));
   }
-  for (const update of namedBundleMenuUpdates(listings)) {
+  for (const update of venueDisplayMenuUpdates(listings)) {
     const key = drinkSelectionKey(venue.id, update.drinkName, update.category, update.servingSize);
     const prior = occupied.get(key);
     // A page read does not establish a newer observation than an existing quote.

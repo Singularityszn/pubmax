@@ -5,8 +5,9 @@ import { CHEAPEST_PINT_PUBLISHER } from "../../lib/areaEstimateSamples.mjs";
 import { CHEAPEST_PINT_SOURCE_ID } from "@/lib/harvest/cheapestPint";
 import { DIRECTORY_LISTINGS, directoryPriceRows } from "@/lib/harvest/directoryListings";
 import { GUINNDEX_PUBLISHER, GUINNDEX_SOURCE_ID } from "@/lib/harvest/guinndex";
-import { listingPackRows, pubWatchPageAdditions } from "@/lib/harvest/listingPackRows";
-import { PUBWATCH_PACKS, PUBWATCH_PUBLISHER, PUBWATCH_SOURCE_ID, publishablePubWatchRows } from "@/lib/harvest/pubwatch";
+import { pubWatchListingRows } from "./pubWatchListing.mjs";
+import { listingPackRows } from "@/lib/harvest/listingPackRows";
+import { PUBWATCH_PACKS, PUBWATCH_PUBLISHER, PUBWATCH_SOURCE_ID } from "@/lib/harvest/pubwatch";
 
 const ROOT = process.cwd();
 const read = (file) => JSON.parse(readFileSync(file, "utf8"));
@@ -17,10 +18,10 @@ export const LISTING_PACKS = [
     file: path.join(ROOT, "data/uk_prices", file), listing, directory: true,
   })),
   { file: GUINNDEX_ROWS, supplement: "guinndex_gaps.json", listing: { sourceId: GUINNDEX_SOURCE_ID, publisher: GUINNDEX_PUBLISHER } },
-  ...Object.values(PUBWATCH_PACKS).map(({ file }) => ({
+  ...Object.entries(PUBWATCH_PACKS).map(([region, { file }]) => ({
     file: path.join(ROOT, file),
     supplement: path.basename(file, ".json") + "_gaps.json",
-    listing: { sourceId: PUBWATCH_SOURCE_ID, publisher: PUBWATCH_PUBLISHER },
+    listing: { sourceId: PUBWATCH_SOURCE_ID, publisher: PUBWATCH_PUBLISHER, region },
   })),
   { file: path.join(ROOT, "data/uk_prices/pubexchange.json"), supplement: "pubexchange_gaps.json", listing: { sourceId: "pubexchange-uk", publisher: "The Pub Exchange" } },
   {
@@ -40,8 +41,8 @@ export function readListingPacks() {
     const rows = gapFile && existsSync(gapFile) && pack.sourceId === listing.sourceId
       ? listingPackRows(pack, read(gapFile))
       : Array.isArray(pack.rows) ? pack.rows : [];
-    if (listing.sourceId === PUBWATCH_SOURCE_ID && watchPages) {
-      return { listing, rows: rows.concat(publishablePubWatchRows(pubWatchPageAdditions(pack, watchPages))) };
+    if (listing.sourceId === PUBWATCH_SOURCE_ID) {
+      return { listing, rows: pubWatchListingRows(pack, rows, watchPages, listing.region) };
     }
     return { listing, rows };
   });
