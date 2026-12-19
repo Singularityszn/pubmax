@@ -98,6 +98,35 @@ export function MessagesThreadEmptyCopy(): React.JSX.Element | null {
   );
 }
 
+function filteredInboxCopy(hasSearch: boolean, filter: InboxFilter, partial: boolean, failed: boolean) {
+  if (hasSearch) return { title: "No matching chats.", line: "Try another name.", action: "Clear search" };
+  if (filter === "groups") return { title: "No group chats.", line: null, action: "Start a group" };
+  const line = partial ? "Some unread counts couldn't be checked. Your conversations are in All."
+    : failed ? "Couldn't check for new messages. Your conversations are in All."
+      : null;
+  return { title: "No unread chats.", line, action: "Show all chats" };
+}
+
+function ThreadWarmup() {
+  useEffect(() => {
+    function stop() {
+      document.removeEventListener("visibilitychange", prepare);
+      window.removeEventListener("online", prepare);
+    }
+    // Reading a conversation can mark it read. This import needs no thread ID.
+    function prepare() {
+      if (document.hidden || !navigator.onLine || !shouldPrefetch(readConnection(navigator))) return;
+      stop();
+      void import("@/components/messages/MessageThread").catch(() => {});
+    }
+    document.addEventListener("visibilitychange", prepare);
+    window.addEventListener("online", prepare);
+    prepare();
+    return stop;
+  }, []);
+  return null;
+}
+
 export default function MessagesInboxClient({
   activeConversationId,
 }: {
@@ -128,21 +157,6 @@ export default function MessagesInboxClient({
     accountDataReady,
   } = useInboxThreadsLoader({ accountRevision, user, authHandle, paneHidden, activeConversationId });
 
-  const canOpenThread = !activeConversationId && accountDataReady && !!user && !!handle &&
-    !handleNotOwned && !needsSignIn && conversations.length > 0;
-  useEffect(() => {
-    if (!canOpenThread) return;
-    // Loading the component is safe. Reading any conversation can mark it read.
-    function prepareThread() {
-      if (document.hidden || !shouldPrefetch(readConnection(navigator))) return;
-      document.removeEventListener("visibilitychange", prepareThread);
-      void import("@/components/messages/MessageThread").catch(() => {});
-    }
-    document.addEventListener("visibilitychange", prepareThread);
-    prepareThread();
-    return () => document.removeEventListener("visibilitychange", prepareThread);
-  }, [canOpenThread]);
-
   const retryButton = (
     <button
       type="button"
@@ -167,15 +181,7 @@ export default function MessagesInboxClient({
   const setFilter = (next: InboxFilter) => setInboxSearch({ revision: accountRevision, query: searchQuery, filter: next });
   const openCompose = () => setComposeRevision(accountRevision);
   const hasSearch = searchQuery.trim().length > 0;
-  const filteredEmptyTitle = hasSearch
-    ? "No matching chats."
-    : filter === "unread" ? "No unread chats." : "No group chats.";
-  const filteredEmptyLine = hasSearch
-    ? "Try another name."
-    : filter === "groups" ? null
-      : partial ? "Some unread counts couldn't be checked. Your conversations are in All."
-        : failed ? "Couldn't check for new messages. Your conversations are in All."
-          : null;
+  const { title, line, action } = filteredInboxCopy(hasSearch, filter, partial, failed);
 
   return (
     <Screen
@@ -283,17 +289,18 @@ export default function MessagesInboxClient({
           {filteredConversations.length === 0 ? (
             <div className="messagesFilteredEmpty" role="status">
               <MessageCircle size={24} aria-hidden="true" />
-              <h2>{filteredEmptyTitle}</h2>
-              {filteredEmptyLine ? <p>{filteredEmptyLine}</p> : null}
+              <h2>{title}</h2>
+              {line ? <p>{line}</p> : null}
               <button type="button" className="threadRetryBtn" onClick={() => {
                 if (hasSearch) setInboxSearch({ revision: accountRevision, query: "", filter });
                 else if (filter === "groups") openCompose();
                 else setFilter("all");
               }}>
-                {hasSearch ? "Clear search" : filter === "groups" ? "Start a group" : "Show all chats"}
+                {action}
               </button>
             </div>
           ) : null}
+          {activeConversationId ? null : <ThreadWarmup />}
           <ul className="conversationList">
             {filteredConversations.map((c) => {
               const active = c.id === activeConversationId;
