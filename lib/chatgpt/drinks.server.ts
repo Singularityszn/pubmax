@@ -224,13 +224,22 @@ export async function pricedOffers(candidates: Awaited<ReturnType<typeof nearbyF
 
 export function searchOffers(query: string, limit: number) {
   const request = query.trim().replace(/\s+/g, " ").replace(/[?!.]+$/, "")
-    .replace(/^(?:where can (?:i|we) (?:get|find)|(?:show|find)(?: me)?) /i, "");
+    .replace(/^(?:where can (?:i|we) (?:get|find)|(?:show|find)(?: me)?|(?:what|where|which)(?: is| are|['’]s)) /i, "");
   const ceiling = / (?:for )?(?:under|below) £\s*(\d{1,5}(?:\.\d{1,2})?)(?= |$)/i;
   const amount = ceiling.exec(request)?.[1];
-  const parts = /^(?:(?:the|an?) )?(cheap(?:est|er)? )?(.+?) (?:in|near|around|by) (.+)$/i.exec(request.replace(ceiling, ""));
+  // A cheap pub request uses the same menu comparison as cheap drinks, across drink groups.
+  const subject = request.replace(ceiling, "")
+    .replace(/ (?:at|in) (?:a )?pubs? (?=(?:in|near|around|by) )/i, " ")
+    .replace(/^((?:the )?cheap(?:est|er)? )pubs? (?!with )(?:(?:in|near|around|by) )?/i, "$1drinks in ");
+  const parts = /^(?:(?:the|an?) )?(cheap(?:est|er)? )?(.+?) (?:in|near|around|by) (.+)$/i.exec(subject);
   if (!parts) return null;
-  const [, cheap, drink, place] = parts;
-  if (!drink || !place || /\b(?:pubs?|bars?|crawl|walk)\b/i.test(drink)) return null;
+  const [, cheap, itemName, location] = parts;
+  if (!itemName || !location || /\b(?:pubs?|bars?|crawl|walk)\b/i.test(itemName)) return null;
+  const noAlcohol = / without alcohol$/i;
+  const nonAlcoholic = (noAlcohol.test(itemName) || noAlcohol.test(location))
+    && /^(?:drinks?|beverages?)$/i.test(itemName.replace(noAlcohol, ""));
+  const drink = nonAlcoholic ? "non-alcoholic drinks" : itemName;
+  const place = nonAlcoholic ? location.replace(noAlcohol, "") : location;
   if (!cheap && !amount) {
     const item = key(drink).replace(/^(?:cups?|pot|pints?) of /, "");
     const known = groupedRequest(item) || /^(?:teas?|hot chocolate|water)$/.test(item)

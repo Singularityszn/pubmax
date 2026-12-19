@@ -102,14 +102,35 @@ it("finds a named pub before reading its name as a place", async () => {
   for (const pub of venues) expect(pub.name).toMatch(/victoria/i);
 });
 
-it("keeps the drink and the price order when search opens a pub page or a venue card", async () => {
-  async function call(name: string, args: Record<string, unknown>) {
-    const response = await POST(request({ jsonrpc: "2.0", id: 6, method: "tools/call", params: { name, arguments: args } }));
-    const { result } = await response.json();
-    expect(result.isError).not.toBe(true);
-    return result.structuredContent;
-  }
+async function call(name: string, args: Record<string, unknown>) {
+  const response = await POST(request({ jsonrpc: "2.0", id: 6, method: "tools/call", params: { name, arguments: args } }));
+  const { result } = await response.json();
+  expect(result.isError).not.toBe(true);
+  return result.structuredContent;
+}
 
+it.each([
+  ["Where are the cheapest pubs in London?", "drinks", "London"],
+  ["What is the cheapest drink at a pub in London?", "drinks", "London"],
+  ["cheap pubs Camden", "drinks", "Camden"],
+  ["cheap drinks in London without alcohol", "non-alcoholic drinks", "London"],
+  ["drinks without alcohol near King's Cross station", "non-alcoholic drinks", "King's Cross station"],
+])("compares the requested drink groups for %s", async (query, drink, place) => {
+  const { pubs } = await call("find_cheap_drinks", { place, drink, limit: 8 });
+  expect(pubs.length).toBeGreaterThan(0);
+  const { venues } = await call("pubmaxx_search_venues", { query, limit: 8 });
+  expect(venues.flatMap((venue: { prices: unknown[] }) => venue.prices)).toHaveLength(pubs.length);
+  for (const { id, priceGbp, measure, drink: name } of pubs) {
+    expect(venues).toContainEqual(expect.objectContaining({
+      id,
+      prices: expect.arrayContaining([expect.objectContaining({ drink: name, priceGbp, measure })]),
+    }));
+  }
+  const { results } = await call("search", { query });
+  expect(results[0].id).toBe(pubs[0].id);
+});
+
+it("keeps the drink and the price order when search opens a pub page or a venue card", async () => {
   const query = "cheap tea in London";
   const { pubs } = await call("find_cheap_drinks", { place: "London", drink: "tea", limit: 2 });
   expect(pubs).toHaveLength(2);
