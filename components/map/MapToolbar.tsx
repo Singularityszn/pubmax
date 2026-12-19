@@ -516,65 +516,67 @@ export default function MapToolbar({
           </div>
         ) : null}
 
-        {/* The venue types, behind ONE control. They used to float over the map
-            as a permanent band at every width from 641px up; the reader opens
-            them now (PlanAstra item 9). Held until the viewport has answered,
-            because a phone reads the same toggles in its Filters sheet. */}
-        {isMobile === false && venueKindVisibility && onVenueKindVisibilityChange ? (
-          <MapVenueKindFilter
-            restaurantLayerAvailable={restaurantLayerAvailable}
-            featureFilterCount={activeVenueFeatureCount(filters)}
-            featureFilters={<VenueFeatureFilters filters={filters} onChange={onFiltersChange} resultCount={searchSettled ? filteredVenueCount : null} lastOrdersFailed={lastOrdersFailed} />}
-            visibility={venueKindVisibility}
-            experienceLens={experienceLens}
-            experienceSummary={experienceSummary}
-            lensAllSelected={!drinkFiltersActive}
-            onExperienceLensChange={changeExperienceLens}
-            zone={cityId === DEFAULT_CITY_ID && laneAvailable ? filters.zone : null}
-            zoneIndex={zoneIndex}
-            onZoneChange={(zone: string) => onFiltersChange({ ...filters, zone })}
-            onChange={onVenueKindVisibilityChange}
+        <div className="mapToolbarControls">
+          {/* The venue types, behind ONE control. They used to float over the map
+              as a permanent band at every width from 641px up; the reader opens
+              them now (PlanAstra item 9). Held until the viewport has answered,
+              because a phone reads the same toggles in its Filters sheet. */}
+          {isMobile === false && venueKindVisibility && onVenueKindVisibilityChange ? (
+            <MapVenueKindFilter
+              restaurantLayerAvailable={restaurantLayerAvailable}
+              featureFilterCount={activeVenueFeatureCount(filters)}
+              featureFilters={<VenueFeatureFilters filters={filters} onChange={onFiltersChange} resultCount={searchSettled ? filteredVenueCount : null} lastOrdersFailed={lastOrdersFailed} />}
+              visibility={venueKindVisibility}
+              experienceLens={experienceLens}
+              experienceSummary={experienceSummary}
+              lensAllSelected={!drinkFiltersActive}
+              onExperienceLensChange={changeExperienceLens}
+              zone={cityId === DEFAULT_CITY_ID && laneAvailable ? filters.zone : null}
+              zoneIndex={zoneIndex}
+              onZoneChange={(zone: string) => onFiltersChange({ ...filters, zone })}
+              onChange={onVenueKindVisibilityChange}
+            />
+          ) : null}
+
+          {laneAvailable ? (
+            <DrinkLaneButton
+              laneLabel={laneLabel}
+              laneSelected={activeLane !== "beer"}
+              open={laneOpen}
+              onToggle={() => {
+                setLaneOpen((open) => !open);
+                setPintsPicked(false);
+              }}
+            />
+          ) : null}
+
+          <button
+            type="button"
+            className={planningOpen ? "planBtn active" : "planBtn"}
+            onClick={onTogglePlanning}
+            aria-pressed={planningOpen}
+            aria-label={planningControlLabel(planningOpen, walkActive, false)}
+          >
+            <Route size={16} aria-hidden="true" />
+            {/* One label only — the old CSS-hidden sibling span still leaked into
+                textContent/AT trees as a doubled label. */}
+            <span className={isMobile === true ? "planBtnShort" : "planBtnFull"}>
+              {planningControlLabel(planningOpen, walkActive, isMobile === true)}
+            </span>
+          </button>
+
+          <CitySwitcher
+            cityId={cityId}
+            triggerLabel={cityLabel}
+            outsideCurated={outsideCurated}
+            onUseMyLocation={onUseMyLocation}
+            onOpenArea={onOpenChooseArea}
+            onOpenDestination={onOpenDestination}
+            locationBusy={locationBusy}
           />
-        ) : null}
-
-        {laneAvailable ? (
-          <DrinkLaneButton
-            laneLabel={laneLabel}
-            laneSelected={activeLane !== "beer"}
-            open={laneOpen}
-            onToggle={() => {
-              setLaneOpen((open) => !open);
-              setPintsPicked(false);
-            }}
-          />
-        ) : null}
-
-        <button
-          type="button"
-          className={planningOpen ? "planBtn active" : "planBtn"}
-          onClick={onTogglePlanning}
-          aria-pressed={planningOpen}
-          aria-label={planningControlLabel(planningOpen, walkActive, false)}
-        >
-          <Route size={16} aria-hidden="true" />
-          {/* One label only — the old CSS-hidden sibling span still leaked into
-              textContent/AT trees as a doubled label. */}
-          <span className={isMobile === true ? "planBtnShort" : "planBtnFull"}>
-            {planningControlLabel(planningOpen, walkActive, isMobile === true)}
-          </span>
-        </button>
-
-        <CitySwitcher
-          cityId={cityId}
-          triggerLabel={cityLabel}
-          outsideCurated={outsideCurated}
-          onUseMyLocation={onUseMyLocation}
-          onOpenArea={onOpenChooseArea}
-          onOpenDestination={onOpenDestination}
-          locationBusy={locationBusy}
-        />
-        {desktopDiscovery}
-        {budgetChip}
+          {desktopDiscovery}
+          {budgetChip}
+        </div>
       </div>
 
       {/* Everything about the drink, behind the one control that names the

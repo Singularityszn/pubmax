@@ -923,6 +923,23 @@ html[data-theme="dark"] .drinkShapeChipLabel {
   }
 }
 
+/* The controls after search wrap as one group, so search keeps a full first
+   row and no chip breaks off alone. A phone lays them into its own row. */
+.mapToolbarControls {
+  display: contents;
+}
+
+@media (min-width: 641px) {
+  .mapToolbarControls {
+    display: flex;
+    flex: 0 1 auto;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: inherit;
+    min-width: 0;
+  }
+}
+
 /* The first-visit ask is centred under the toolbar, and on a narrow stage
    (below 1024px, or beside the list up to about 1390px) it runs under the
    camera stack's corner: "Show whole walk" covered "Choose an area", and the
