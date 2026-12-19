@@ -188,7 +188,7 @@ describe("venue status — curated closed and demolished pubs", () => {
       })),
     });
     expect(byName(records, "The Colony Room").venueStatus).toBe("closed");
-    expect(byName(records, "The Black Cap").venueStatus).toBe("closed");
+    expect(byName(records, "The Black Cap").venueStatus).toBeUndefined();
     expect(byName(records, "The Sir George Robey").venueStatus).toBe("demolished");
     expect(byName(records, "The Old Bell").venueStatus).toBeUndefined();
   });

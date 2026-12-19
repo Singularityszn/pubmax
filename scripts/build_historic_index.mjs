@@ -334,7 +334,6 @@ function normaliseFact(fact) {
 // same normalised cache key heritage_cache uses — never guessed at render time.
 const VENUE_STATUS_BY_CACHE_KEY = {
   "the colony room": "closed",
-  "the black cap": "closed",
   "the sir george robey": "demolished",
 };
 
