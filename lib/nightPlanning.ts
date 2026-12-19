@@ -77,7 +77,7 @@ export type NightContext = {
 const DIET_ALLERGENS = "(gluten|nuts?|peanuts?|dairy|milk|lactose|eggs?|soy|soya|sesame|shellfish|wheat)";
 const DIET_WORD = new RegExp(
   `\\b(?:(vegan|vegetarian|pescatarian|halal|kosher)s?|(coeliac|celiac)|${DIET_ALLERGENS}[ \u2010\u2011-]free`
-    + `|(?:without|no|avoid|free\\s+(?:of|from)|allerg(?:ic|y)\\s+to|intoleran(?:t|ce)\\s+(?:to|of))\\s+${DIET_ALLERGENS}`
+    + `|(?:without|no|avoid|free\\s+(?:of|from)|(?:allerg(?:ic|y)\\s+to|intoleran(?:t|ce)\\s+(?:to|of))(?=\\s+milk\\b))\\s+${DIET_ALLERGENS}`
     + `|${DIET_ALLERGENS}\\s+(?:allerg(?:y|ies|ic)|intoleran(?:t|ce))`
     + `|(allerg(?:y|ies|ic|en|ens)|intoleran(?:t|ce)))\\b`,
   "gi",
@@ -89,10 +89,9 @@ function allergenFree(word: string): string {
 }
 
 /**
- * The dietary words a reader named, as foodNeeds tokens in the order named:
- * "vegan", "halal", "gluten-free", "nut-free", and "allergy" for an allergy or
- * intolerance with no named food. The planner cannot check a menu against any
- * of them, so they only shape scoring and a warning, never a refusal.
+ * Keep dietary needs in the order the reader names them. The menu warning
+ * uses the first need. Use "allergy" when the parser recognises an allergy
+ * or intolerance but cannot identify the allergen.
  */
 export function planDietaryNeeds(...texts: readonly string[]): string[] {
   const needs: string[] = [];

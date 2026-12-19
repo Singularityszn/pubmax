@@ -835,15 +835,15 @@ export function drinkSubtypeFromText(
   return subtypeFromBrandName(hay, category);
 }
 
-export function drinkBrandCategoryAtStart(drink: string): DrinkCategory | null {
+export function drinkBrandAtStart(drink: string) {
   const hay = normalizeDrinkHaystack(drink);
-  for (const [name, subtypeId] of NAME_SUBTYPE_HINTS) {
-    if (hay === name || hay.startsWith(`${name} `)) {
-      return findSubtype(subtypeId)?.category ?? null;
-    }
-  }
-  return null;
+  const hint = NAME_SUBTYPE_HINTS.find(([name]) => hay === name || hay.startsWith(`${name} `));
+  const category = hint && findSubtype(hint[1])?.category;
+  return hint && category ? { name: hint[0], category } : null;
 }
+
+export const drinkBrandCategoryAtStart = (drink: string): DrinkCategory | null =>
+  drinkBrandAtStart(drink)?.category ?? null;
 
 /**
  * Subtype implied by a brand/pint NAME alone — the knowledge the text can't
