@@ -2,7 +2,7 @@ import { holidays } from "@/lib/decemberOffers";
 import type { PubOffer } from "@/lib/operatorOffers";
 
 // December exclusions and New Year's Day apply to these offers only.
-const resumeInJanuary: PubOffer["exceptions"] = {
+export const resumeInJanuary: PubOffer["exceptions"] = {
   ...holidays,
   ...Object.fromEntries(Array.from({ length: 31 }, (_, day) => [
     "2026-12-" + String(day + 1).padStart(2, "0"), [],

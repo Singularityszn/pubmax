@@ -17,6 +17,15 @@
         {"title": "Pints from £2.30 with a discount card", "terms": "A discount card is required. Ask which pints qualify for the starting price."}
       ]
     },
+    "venue-liv-1hf2zhv": {
+      "name": "Einstein", "address": "CONCERT SQUARE, 26 FLEET STREET, LIVERPOOL L1 4AN",
+      "source": "https://www.einsteinbierhaus.co.uk/cocktail-menu/",
+      "checkedAt": "2026-12-19T16:54:41.153Z",
+      "offers": [
+        {"title": "Two-pint cocktail stein for £14", "terms": "During happy hour only. Ask the bar for the hours."},
+        {"title": "Two cocktails for £12", "terms": "During happy hour only. Check the cocktail selection and hours at the bar."}
+      ]
+    },
     "venue-mcr-11cjhjw": {
       "name": "The Garratt", "address": "The Garratt Granby Row, Princess Street, Manchester, Greater Manchester, M1 7AG",
       "source": "https://www.thegarrattmanchester.co.uk/index",
@@ -52,6 +61,14 @@
         {"title": "30% off for industry workers and students", "terms": "Show valid proof of eligibility. Over 18s only. ID required. Deals cannot be combined. Prices may change on major event nights."}
       ]
     },
+    "venue-uk-n1522078915": {
+      "name": "The Fox and Hounds", "address": "87 High Street, Stony Stratford, Milton Keynes MK11 1AT",
+      "source": "https://foxandhoundsstonystratford.co.uk/",
+      "checkedAt": "2026-12-19T15:56:28.367Z",
+      "offers": [
+        {"title": "10% off all ales at Real Ale Club", "terms": "Only during the Real Ale Club promotion. Check times and eligibility with the pub."}
+      ]
+    },
     "venue-uk-n1815548857": {
       "name": "The Redan", "address": "The Redan 24 Peach Street Wokingham RG40 1XG",
       "source": "https://www.theredan.bar/",
@@ -66,6 +83,19 @@
       "checkedAt": "2026-12-19T12:25:00.853Z",
       "offers": [
         {"title": "Four Sourz for £8", "terms": "Buy four together. Ask which flavours qualify."}
+      ]
+    },
+    "venue-uk-n3799113615": {
+      "name": "Remedy Churchtown", "address": "33 Botanic Road, Churchtown, PR9 7NE",
+      "source": "https://remedysouthport.co.uk/wp-content/themes/Remedy_2024/resources/Remedy_Alcohol.pdf",
+      "checkedAt": "2026-12-19T16:30:21.880Z",
+      "offers": [
+        {"title": "House Tequila – four shots for £11", "terms": "Four shots of the same spirit."},
+        {"title": "Homemade Coffee Tequila – four shots for £12", "terms": "Four shots of the same spirit."},
+        {"title": "Arette Tequila Blanco – four shots for £13", "terms": "Four shots of the same spirit."},
+        {"title": "Union Mezcal – four shots for £16", "terms": "Four shots of the same spirit."},
+        {"title": "50p off hot drinks", "terms": "Bring a reusable cup."},
+        {"title": "Get your eleventh hot drink free", "terms": "Buy ten hot drinks. Ask the pub how to redeem the offer."}
       ]
     },
     "venue-uk-n4519617182": {
@@ -90,6 +120,14 @@
         {"title": "Six shots for £20", "terms": "From the shots list. The separate shot-tails deal has a different price."}
       ]
     },
+    "venue-uk-n7106596553": {
+      "name": "Albatross", "address": "31 Victoria Road East, Thornton-Cleveleys FY5 5BU",
+      "source": "https://www.albatrossbar.co.uk/menu/Food-Menu.jpg",
+      "checkedAt": "2026-12-19T16:07:03.447Z",
+      "offers": [
+        {"title": "Cheese and meat board with house wine for £27", "terms": "Small board and a bottle of house wine, subject to availability. Upgrade to Prosecco for £4 extra or pink Prosecco for £5 extra. Check the kitchen cutoff before ordering and tell staff about allergies."}
+      ]
+    },
     "venue-uk-n902635463": {
       "name": "Pembroke Arms", "address": "29 Hitchin Street, Biggleswade, United Kingdom, SG18 8BE",
       "source": "https://thepembrokearms.co.uk/",
@@ -104,6 +142,30 @@
         {"title": "Two bottled ciders for £7", "terms": "Buy the listed drinks together. Ask the bar about the selection."}
       ]
     },
+    "venue-uk-w1134078914": {
+      "name": "Garlands", "address": "Garlands, 69-71 Talbot Rd, Blackpool FY1 1LL",
+      "source": "https://garlandsblackpool.co.uk/",
+      "checkedAt": "2026-12-19T16:12:47.242Z",
+      "offers": [
+        {"title": "Four shots for £10", "terms": "Mix and match shots."},
+        {"title": "Four bombs for £12", "terms": "Mix and match bombs."},
+        {"title": "Three selected drinks for £8.50", "terms": "Sol, Becks, Stella and VKs qualify."},
+        {"title": "Two WKDs for £6.50", "terms": "Buy two together."},
+        {"title": "Decorated table and Bollinger for £85", "terms": "Includes a bottle of Bollinger Champagne. Book through the pub’s contact form."},
+        {"title": "Party package for £90", "terms": "Reserved table for up to six, a bottle of AU Vodka or Whitley Neill Gin and two jugs of mixer. Limited availability. Book through the pub’s contact form."},
+        {"title": "Ploughman’s and wine for £17.50 per person", "terms": "Minimum two people. Sold in pairs. Terms apply. Book through the pub’s contact form."},
+        {"title": "Reserved table and Prosecco for £50", "terms": "Two bottles of Romeo Prosecco for up to six people. Limited availability. Terms apply. Book through the pub’s contact form."},
+        {"title": "Wine and cheese for £20 per person", "terms": "Minimum two people. Sold in pairs. Terms apply. Book through the pub’s contact form."}
+      ]
+    },
+    "venue-uk-w188821488": {
+      "name": "Fordwich Arms", "address": "Fordwich Arms, King Street, Fordwich, Kent CT2 0DB",
+      "source": "https://fordwicharms.co.uk/",
+      "checkedAt": "2026-12-19T15:49:00.163Z",
+      "offers": [
+        {"title": "Tasting menu wine pairing for £100 per person", "terms": "Includes a glass of Fordwich Arms Reserve. The tasting menu costs £110 per person separately. A discretionary 12.5% service charge applies."}
+      ]
+    },
     "venue-uk-w237515853": {
       "name": "The Shark", "address": "The Shark Hobtoe Road Harlow, CM20 1TH",
       "source": "https://thesharkharlow.co.uk/prices",
@@ -116,6 +178,14 @@
         {"title": "Two spritzes for £8", "terms": "Raspberry, lemon or Aperol."},
         {"title": "Two bottles for £6 or four for £11", "terms": "Mix and match selected bottles including Sol, Bud, Peroni, Desperados, Heineken, Bulmers and VK."},
         {"title": "Two BuzzBallz for £10", "terms": "Lime ’Rita or Strawberry ’Rita."}
+      ]
+    },
+    "venue-uk-w307069986": {
+      "name": "Cholmeley Arms", "address": "The Cholmeley Arms Burton-le-Coggles Grantham Lincolnshire NG33 4JS",
+      "source": "https://cholmeleyarmspub.co.uk/wp-content/uploads/2026/11/desserts-dec-26-ca.pdf",
+      "checkedAt": "2026-12-19T16:45:03.246Z",
+      "offers": [
+        {"title": "Add a glass of port for £3.50", "terms": "Add to the cheese course. The menu lists the cheese course at £10.50."}
       ]
     },
     "venue-uk-w407592629": {

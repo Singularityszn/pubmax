@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { dayDealsForVisit, offerSlots, slotsForVisit } from "@/lib/operatorOffers";
+import { dayDealsForVisit, offerSlotKey, offerSlots, slotsForVisit } from "@/lib/operatorOffers";
 import { publishedOffers } from "@/lib/publishedOffers";
 
 const now = Date.parse("2026-12-19T15:00:00Z");
@@ -126,4 +126,39 @@ it("keeps the pie and steak conditions on Thursdays and the Water Rat deal on Fr
   expect(dayDealsForVisit(water, "2027-01-08", read)).toHaveLength(1);
   expect(dayDealsForVisit(water, "2027-01-10", read)).toEqual([]);
   expect(offerSlots(water, "2027-01-08", read)).toEqual([]);
+});
+
+it("keeps Henley's simultaneous lunch prices separate and respects the weekday service gap", () => {
+  const henley = pub("venue-uk-w963016257");
+  const reviewed = Date.parse("2026-12-19T17:15:00Z");
+  const sunday = offerSlots(henley, "2026-12-20", reviewed);
+  expect(sunday.map(slot => slot.title)).toEqual([
+    "Sandwich, fries and a soft drink for £13", "Sandwich, fries and a pint or wine for £16",
+  ]);
+  expect(new Set(sunday.map(offerSlotKey)).size).toBe(2);
+  expect(offerSlots(henley, "2026-12-21", reviewed)).toEqual([]);
+  expect(dayDealsForVisit(henley, "2026-12-21", Date.parse("2026-12-21T15:59:00Z"))).toHaveLength(2);
+  expect(dayDealsForVisit(henley, "2026-12-21", Date.parse("2026-12-21T16:00:00Z"))).toEqual([]);
+});
+
+it("keeps the Thursday finish discrepancy visible and the Friday calendar exact", () => {
+  const remedy = pub("venue-uk-n3799113615");
+  const beforeClose = Date.parse("2027-01-07T21:59:00Z");
+  expect(offerSlots(remedy, "2027-01-07", beforeClose)).toEqual([]);
+  const thursday = dayDealsForVisit(remedy, "2027-01-07", beforeClose);
+  expect(thursday[0]?.title).toContain("£4.50");
+  expect(thursday[0]?.terms).toContain("10.30pm");
+  expect(dayDealsForVisit(remedy, "2027-01-07", beforeClose + 60_000)).toEqual([]);
+  expect(offerSlots(remedy, "2027-01-08", beforeClose)).toMatchObject([
+    { title: "Two identical cocktails for £14", start: "17:00", end: "19:00" },
+  ]);
+});
+
+it("respects the Christmas closure and both £1-off boundaries at the Cholmeley Arms", () => {
+  const pubDeal = pub("venue-uk-w307069986");
+  const reviewed = Date.parse("2026-12-19T17:15:00Z");
+  for (const date of ["2026-12-29", "2026-12-30"]) expect(offerSlots(pubDeal, date, reviewed)).toEqual([]);
+  expect(slotsForVisit(pubDeal, "2026-12-22", "16:59", reviewed)).toEqual([]);
+  expect(slotsForVisit(pubDeal, "2026-12-22", "17:00", reviewed)[0]?.title).toBe("£1 off a pint");
+  expect(slotsForVisit(pubDeal, "2026-12-22", "19:00", reviewed)).toEqual([]);
 });
