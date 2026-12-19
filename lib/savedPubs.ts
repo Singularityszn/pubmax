@@ -3,11 +3,12 @@
 
 import type { Route } from "next";
 import { profilePath } from "@/lib/appLink";
-import { captureProviderAccount } from "@/lib/authProviderRevision";
+import { captureProviderAccount, readProviderAccountSignal } from "@/lib/authProviderRevision";
 import { savedListPath } from "@/lib/savedListUrl";
 import { discardBody } from "@/lib/responseBody";
 import { normalizeHandle } from "@/lib/profiles";
 import { isListTypeEligibleForVenue, WANT_TO_VISIT_LIST } from "@/lib/savedListPolicy";
+import { deviceAccountOwner } from "@/lib/deviceAccountIdentity";
 import { safeLocalStorage } from "@/lib/safeStorage";
 import { cleanText } from "@/lib/textClean";
 import type { VenueKind } from "@/lib/venues";
@@ -437,14 +438,20 @@ export async function toggleSaveDurable(
   ) {
     return null;
   }
-  // Always keep the local store in sync so a signed-out reload still shows saves.
-  if (setSaved(await loadVenueAliasMap(), venueId, cleanedListType, wanted, note)) notifySavedPubs();
+  const signal = readProviderAccountSignal();
+  const storage = safeLocalStorage();
+  const owner = deviceAccountOwner(storage);
+  const currentAccount = () => !signal.aborted && deviceAccountOwner(storage) === owner;
+  const aliases = await loadVenueAliasMap();
+  if (!currentAccount()) return null;
+  if (setSaved(aliases, venueId, cleanedListType, wanted, note)) notifySavedPubs();
   const h = handle.trim();
-  if (!h) return null;
+  if (!h || !currentAccount()) return null;
   try {
     const res = await authedFetch("/api/saved-pubs", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
+      signal,
       body: JSON.stringify({ handle: h, venueId, listType: cleanedListType, note, wanted }),
     }, { requiresIdentity: true });
     if (!res.ok) {
@@ -453,6 +460,7 @@ export async function toggleSaveDurable(
     }
     const body = await res.json();
     if (body?.status === "unavailable" || !Array.isArray(body?.saved)) return null;
+    if (!currentAccount()) return null;
     // The account now holds the change, so a reader of it can read again.
     notifySavedPubs();
     return parseDTOs(body);
