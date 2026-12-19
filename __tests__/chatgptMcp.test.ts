@@ -569,6 +569,35 @@ it("keeps the requested serving for juice without mixing in wine or half pints",
   }
 });
 
+it("keeps the drink and measure when a London search starts with an article", async () => {
+  useMenuDate();
+  const client = await connect();
+  async function search(drink: string, serving: "any" | "pint" = "any") {
+    const result = await client.callTool({ name: "find_cheap_drinks", arguments: {
+      place: "London", drink, serving, limit: 3,
+    } });
+    expect(result.isError).not.toBe(true);
+    return (result.structuredContent as { pubs: Array<{ drink: string; measure: string | null; category: string }> }).pubs;
+  }
+  for (const [query, original] of [["a pint of Guinness", "pints of Guinness"], ["an Americano", "Americano"],
+    ["a coffee", "coffee"], ["a drink", "drinks"], ["a pot of tea", "pot of tea"]] as const) {
+    const pubs = await search(query);
+    expect(pubs.length).toBeGreaterThan(0);
+    expect(pubs).toEqual(await search(original));
+  }
+  for (const name of ["tea", "coffee", "hot chocolate"]) {
+    const pubs = await search(`a cup of ${name}`);
+    expect(pubs.length).toBeGreaterThan(0);
+    for (const row of pubs) {
+      expect(row.measure).toMatch(/^cup$/i);
+      if (name === "coffee") expect(row.category).toBe("coffee");
+      else expect(row.drink.toLowerCase()).toContain(name);
+    }
+  }
+  expect(await search("a cup of tea", "pint")).toEqual([]);
+  expect(await search("a pot of tea", "pint")).toEqual([]);
+});
+
 it("resolves London qualifiers and labels a postcode district when the exact address is missing", async () => {
   useMenuDate();
   const client = await connect();

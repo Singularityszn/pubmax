@@ -106,7 +106,7 @@ function groupedRequest(query: string) {
 }
 
 function drinkRequest({ drink, serving }: OfferQuery) {
-  const query = key(drink ?? "").replace(/^(?:the )?cheap(?:est)? /, "");
+  const query = key((drink ?? "").trim().replace(/^an?\s+/i, "")).replace(/^(?:the )?cheap(?:est)? /, "");
   if (drink && !query) throw new NightArchitectError("Give a drink name or category.");
   if (!drink || /^pints?$/.test(query) || (/^beers?$/.test(query) && serving !== "any")) {
     return { kind: "pints", match: pintPrice };
@@ -114,9 +114,12 @@ function drinkRequest({ drink, serving }: OfferQuery) {
   const group = groupedRequest(query);
   if (group) return { kind: "groups", match: (p: Price) =>
     !!p.observedAt && (serving !== "pint" || isPintServingField(p.measure)) && group(p) };
-  if (serving !== "pint" && /^(?:pot of tea|tea pot)$/.test(query)) {
-    const tea = matches("tea", serving);
-    return { kind: "menu", match: (p: Price) => tea(p) && p.measure?.toLowerCase() === "pot" };
+  const cup = /^cups? of (.+)$/.exec(query)?.[1];
+  if (cup || /^(?:pot of tea|tea pot)$/.test(query)) {
+    const measure = cup ? "cup" : "pot";
+    const item = matches(cup ?? "tea", "any");
+    return { kind: "menu", match: (p: Price) =>
+      serving !== "pint" && p.measure?.toLowerCase() === measure && item(p) };
   }
   const pint = /^pints? of (.+)$/.exec(query);
   const item = (pint?.[1] ?? query).replace(/^(coffee|tea|juice) drinks?$/, "$1");
