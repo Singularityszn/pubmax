@@ -3,10 +3,11 @@
 
 import type { Route } from "next";
 import { profilePath } from "@/lib/appLink";
+import { captureProviderAccount } from "@/lib/authProviderRevision";
 import { savedListPath } from "@/lib/savedListUrl";
 import { discardBody } from "@/lib/responseBody";
 import { normalizeHandle } from "@/lib/profiles";
-import { isListTypeEligibleForVenue } from "@/lib/savedListPolicy";
+import { isListTypeEligibleForVenue, WANT_TO_VISIT_LIST } from "@/lib/savedListPolicy";
 import { safeLocalStorage } from "@/lib/safeStorage";
 import { cleanText } from "@/lib/textClean";
 import type { VenueKind } from "@/lib/venues";
@@ -32,7 +33,12 @@ export function subscribeSavedPubs(onChange: () => void): () => void {
   return () => { savedPubsListeners.delete(onChange); };
 }
 
+function notifySavedPubs() {
+  for (const listener of savedPubsListeners) listener();
+}
+
 export async function saveWantToVisit(handle: string, venueId: string): Promise<"saved" | "already_saved" | null> {
+  const account = captureProviderAccount();
   try {
     const { response, body } = await authedActionJson<{ outcome?: unknown }>("/api/saved-pubs", {
       method: "POST",
@@ -40,7 +46,12 @@ export async function saveWantToVisit(handle: string, venueId: string): Promise<
       body: JSON.stringify({ handle, venueId, action: "wantToVisit" }),
     }, { requiresIdentity: true });
     if (!response.ok || (body?.outcome !== "saved" && body?.outcome !== "already_saved")) return null;
-    for (const listener of savedPubsListeners) listener();
+    // The server accepts only a current ID. Only an older local save can need alias resolution.
+    const aliases = getSaved().some((row) => row.listType === WANT_TO_VISIT_LIST && row.venueId !== venueId)
+      ? await loadVenueAliasMap() : null;
+    if (!account.same()) return null;
+    setSaved(aliases, venueId, WANT_TO_VISIT_LIST, true);
+    notifySavedPubs();
     return body.outcome;
   } catch {
     return null;
@@ -171,42 +182,34 @@ export function getSaved(): SavedPub[] {
   return parse(readSavedRecords());
 }
 
-function write(list: SavedPub[]): void {
-  if (!hasStorage()) return;
+function write(list: SavedPub[]): boolean {
+  if (!hasStorage()) return false;
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+    return true;
   } catch {
     // Storage full / disabled / private mode — the demo degrades silently.
-    return;
+    return false;
   }
-  for (const listener of savedPubsListeners) listener();
 }
 
-async function setSaved(
+function setSaved(
+  aliases: ReadonlyMap<string, string> | null,
   venueId: string,
   listType: ListType,
   wanted: boolean,
   note?: string,
-  venueKind?: VenueKind,
-): Promise<void> {
-  const aliases = await loadVenueAliasMap();
-  const canonical = (id: string) => aliases.get(id) ?? id;
+): boolean {
+  const canonical = (id: string) => aliases?.get(id) ?? id;
   const current = getSaved();
-  const cleanedListType = cleanListType(listType);
-  if (
-    !cleanedListType ||
-    !isListTypeEligibleForVenue(cleanedListType, venueKind)
-  ) {
-    return;
-  }
   const held = (entry: SavedPub) =>
-    entry.listType === cleanedListType && canonical(entry.venueId) === canonical(venueId);
-  if (current.some(held) === wanted) return;
-  write(
+    entry.listType === listType && canonical(entry.venueId) === canonical(venueId);
+  if (current.some(held) === wanted) return false;
+  return write(
     wanted
       ? upsertSaved(current, {
           venueId,
-          listType: cleanedListType,
+          listType,
           note: note && note.trim() ? note.trim() : undefined,
           savedAt: new Date().toISOString(),
         })
@@ -436,7 +439,7 @@ export async function toggleSaveDurable(
     return null;
   }
   // Always keep the local store in sync so a signed-out reload still shows saves.
-  await setSaved(venueId, cleanedListType, wanted, note, venueKind);
+  if (setSaved(await loadVenueAliasMap(), venueId, cleanedListType, wanted, note)) notifySavedPubs();
   const h = handle.trim();
   if (!h) return null;
   try {
@@ -452,7 +455,7 @@ export async function toggleSaveDurable(
     const body = await res.json();
     if (body?.status === "unavailable" || !Array.isArray(body?.saved)) return null;
     // The account now holds the change, so a reader of it can read again.
-    for (const listener of savedPubsListeners) listener();
+    notifySavedPubs();
     return parseDTOs(body);
   } catch {
     return null;
