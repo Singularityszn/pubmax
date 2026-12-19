@@ -8,6 +8,7 @@
 //
 // Nothing reconciles two tables by remembering to. This does it on every run.
 
+import { expandUkPriceBundleRows } from "@/lib/ukPriceBundleStorage";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -95,9 +96,9 @@ describe("the two price governance tables", () => {
       };
       return (payload.updates ?? []).filter((row) => refusedHost(row.source?.url));
     });
-    const bundle = JSON.parse(
+    const bundle = expandUkPriceBundleRows(JSON.parse(
       readFileSync(join(ROOT, "public/data/uk_prices/rows.json"), "utf8"),
-    ) as Array<{ sourceUrl?: string }>;
+    )) as Array<{ sourceUrl?: string }>;
 
     expect(refusedHosts.size).toBeGreaterThan(0);
     expect(refusedUpdateRows).toHaveLength(0);

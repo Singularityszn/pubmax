@@ -41,8 +41,9 @@ import {
 } from "@/lib/priceTier";
 import { isBeerPintBundleRow } from "@/lib/beerPintServing";
 import { isCocktailRecipe, isNonDrinkMenuItem } from "@/lib/nonDrinkMenuItem.mjs";
+import { expandUkPriceBundleRows } from "@/lib/ukPriceBundleStorage";
 
-export const UK_PRICE_BUNDLE_VERSION = 1;
+export { UK_PRICE_BUNDLE_VERSION } from "@/lib/ukPriceBundleStorage";
 
 /**
  * Which lane a row came down. This is PROVENANCE, not authority: the standing
@@ -623,8 +624,8 @@ export function ukPriceBundleStorageRow(row: UkPriceBundleRow) {
 }
 
 export function parseUkPriceBundleRows(raw: unknown): UkPriceBundleRow[] {
-  if (!Array.isArray(raw)) return [];
-  return raw.flatMap((row) => {
+  if (!Array.isArray(raw) && (!raw || typeof raw !== "object" || !("version" in raw))) return [];
+  return expandUkPriceBundleRows(raw).flatMap((row) => {
     if (!isHeldUkPriceBundleRow(row)) return [];
     const normalized = { ...row, observedAt: typeof row.observedAt === "string" ? row.observedAt : "" };
     if (normalized.standing === "listed") {
