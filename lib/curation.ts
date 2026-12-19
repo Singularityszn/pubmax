@@ -289,6 +289,15 @@ function lookupCuratedVenue(
   return curatedVenues[name] ?? {};
 }
 
+/**
+ * A Wikidata description ("pub in London, UK", "former pub theatre in
+ * Kilburn") is a lower-case label, not a story, so it never stands as one.
+ */
+function wikipediaListNote(description: string | undefined): string {
+  const text = description?.trim() ?? "";
+  return text && !/^[a-z]/.test(text) ? text : "Listed on Wikipedia's List of pubs in London.";
+}
+
 export function getVenueCuration(prices: VenuePrice[]): VenueCuration {
   const [first] = prices;
   if (!first) return {};
@@ -338,7 +347,7 @@ export function getVenueCuration(prices: VenuePrice[]): VenueCuration {
     heritageNote:
       explicit.heritageNote ??
       (hasWikipediaList
-        ? wikipediaRow?.description || "Listed on Wikipedia's List of pubs in London."
+        ? wikipediaListNote(wikipediaRow?.description)
         : inferredHeritage
           ? "The venue's own description hints at period features. We haven't checked it. A sourced note or a visitor Pint Drop can settle it."
           : undefined),

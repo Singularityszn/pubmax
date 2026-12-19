@@ -86,16 +86,23 @@
   }
 }
 
+@media (min-width: 769px) and (max-width: 1023px) {
+  .appShell.detail-open .mapStage .maplibregl-ctrl-top-right {
+    right: calc(var(--desktop-venue-drawer-width) + var(--map-chrome-inset, 10px));
+  }
+}
+
 /* The tablet band's venue sheet rises to about 40% of the viewport, and the
    zoom pair under the camera stack straddled its top edge: measured at 768
    with a pub open, the pair sat at 340 to 428 against a sheet top at 395, so
    "Zoom out" was half under the sheet and its own close ring. While a pub is
    open the pair moves BESIDE the stack, on the same top line, inside the map
    lane the sheet leaves. The stack's width is published beside its height
-   rather than restated. From 769px the pub is a side drawer instead, and that
-   spot is under it, so the pair stands at the drawer's left edge, as from
-   1024px. The sheet publishes no drawer width, so below 769px the stack
-   still decides. The toolbar wraps beside the drawer, so the pair also stays
+   rather than restated. The stack is drawn only on a walk, so with no stack
+   the pair keeps the map edge. From 769px the pub is a side drawer instead,
+   and that spot is under it, so the pair stands at the drawer's left edge,
+   as from 1024px. The sheet publishes no drawer width, so below 769px the
+   stack decides. The toolbar wraps beside the drawer, so the pair also stays
    one gap under the toolbar's published height. */
 @media (min-width: 641px) and (max-width: 1023px) {
   .appShell {
@@ -110,6 +117,9 @@
           var(--map-chrome-gap, 6px)
       )
     );
+  }
+
+  .appShell.detail-open:has(.mapCameraControls) .mapStage .maplibregl-ctrl-top-right {
     right: max(
       calc(
         var(--map-chrome-inset, 10px) + var(--map-camera-stack-width) +
