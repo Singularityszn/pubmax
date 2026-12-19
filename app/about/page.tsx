@@ -13,6 +13,7 @@ import { averageBasePhrase, pricedPubsSentence } from "@/lib/pricedPubCount";
 import { loadPricedPubCount } from "@/lib/pricedPubCount.server";
 import { priceBand } from "@/lib/priceBand";
 import { loadPublicPintIndexSnapshot } from "@/lib/publicPintIndexSnapshot.server";
+import { pintIndexMonthLabel } from "@/lib/pintIndexArchive";
 import { loadPintIndexArchive } from "@/lib/pintIndexSnapshot.server";
 import { HELLO_EMAIL, HELLO_MAILTO } from "@/lib/siteContact";
 import { SITE_ORGANIZATION_ID, SITE_WEBSITE_ID } from "@/lib/siteJsonLd";
@@ -103,7 +104,7 @@ export default async function AboutPage() {
     loadPintIndexArchive().catch(() => []),
   ]);
   const leagueReady = pintIndexLeagueReady(pintIndexSnapshot);
-  const editionReady = editions.some((edition) => edition.observations.length > 0);
+  const latestMonth = editions.find((edition) => edition.observations.length > 0)?.archive.month;
   const pintIndexRows = pintIndexSnapshot
     ? buildLeagueTable(pintIndexSnapshot)
     : [];
@@ -382,26 +383,25 @@ export default async function AboutPage() {
             coffee, food, or alcohol-free rounds, the same honesty rules apply.
           </p>
           <ul className="aboutEthos">
-            {leagueReady && pintIndexSnapshot ? (
-              <>
-                <li>
-                  <strong>London&rsquo;s pint price league table.</strong> The
-                  Pint Index currently ranks{" "}
-                  <strong>{fmtInt(pintIndexSummary.boroughCount)}</strong>{" "}
-                  boroughs from{" "}
-                  <strong>{fmtInt(pintIndexSnapshot.observations.length)}</strong>{" "}
-                  prices across{" "}
-                  <strong>{fmtInt(pintIndexSummary.pubCount)}</strong> pubs.
-                </li>
-                {editionReady ? (
-                  <li>
-                    <strong>Follow prices over time.</strong> Closed months keep
-                    their own frozen edition.
-                  </li>
-                ) : (
-                  <li>{PINT_INDEX_NOT_READY_LINE}</li>
-                )}
-              </>
+            {leagueReady && pintIndexSnapshot && (
+              <li>
+                <strong>London&rsquo;s pint price league table.</strong> The
+                Pint Index currently ranks{" "}
+                <strong>{fmtInt(pintIndexSummary.boroughCount)}</strong>{" "}
+                boroughs from{" "}
+                <strong>{fmtInt(pintIndexSnapshot.observations.length)}</strong>{" "}
+                prices across{" "}
+                <strong>{fmtInt(pintIndexSummary.pubCount)}</strong> pubs.
+              </li>
+            )}
+            {latestMonth ? (
+              <li>
+                <strong>Quoting a price?</strong> The{" "}
+                <Link href={`/pint-index/${latestMonth}`} prefetch={false} className="aboutLink">
+                  {pintIndexMonthLabel(latestMonth)} London Pint Index
+                </Link>{" "}
+                keeps that month&rsquo;s figures and the CSV together.
+              </li>
             ) : (
               <li>{PINT_INDEX_NOT_READY_LINE}</li>
             )}
