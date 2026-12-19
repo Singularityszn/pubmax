@@ -1,6 +1,14 @@
 {
   "notice": "Check eligibility, days and times with the pub",
   "branches": {
+    "venue-1lsscql": {
+      "name": "The Walrus and The Carpenter", "address": "45, Monument Street, London, EC3R 8BU",
+      "source": "https://pubwatchuk.co.uk/london/venue/london--the-walrus-the-carpenter--n739967562",
+      "checkedAt": "2026-12-19T19:04:47.536Z",
+      "offers": [
+        {"title": "£2 pints with every pie", "terms": "Register for the loyalty offer. Check qualifying pints."}
+      ]
+    },
     "venue-bhm-1awwbm8": {
       "name": "Missing Bar", "address": "48 Bromsgrove Street Birmingham West Midlands B5 6NU",
       "source": "https://www.missingbar.co.uk/menu",
@@ -9,12 +17,28 @@
         {"title": "Three shots for £11", "terms": "Winter shot menu. Antica Sambuca (original, black, raspberry or banana), Tequila Rose, Jose Cuervo Especial Gold, Jagerbomb, Skittlebomb, Sourz (apple, cherry, watermelon or raspberry), Aftershock Cool Citrus, Fireball, Baby Guinness or peanut butter whiskey. Check mixing with the bar."}
       ]
     },
+    "venue-bri-zk1t8v": {
+      "name": "Vittoria", "address": "57 Whiteladies Road, Bristol, BS8 2LY",
+      "source": "https://www.vittoriabristol.com/",
+      "checkedAt": "2026-12-19T19:32:55.494Z",
+      "offers": [
+        {"title": "Industry and NHS discount · 10% off drinks", "terms": "Show valid industry or NHS ID. Excludes drinks already included in happy hour."}
+      ]
+    },
     "venue-cam-6s79sd": {
       "name": "The Old Spring", "address": "1 Ferry Path, Cambridge, Cambridgeshire, CB4 1HB",
       "source": "https://theoldspring.co.uk/events/",
       "checkedAt": "2026-12-19T13:27:03.109Z",
       "offers": [
         {"title": "10% off a meal and drinks for Cambridge United ticket holders", "terms": "Show your ticket for an upcoming Cambridge United game to a member of staff."}
+      ]
+    },
+    "venue-glw-14irriv": {
+      "name": "The James Tassie", "address": "45, Kilmarnock Road, G41 3YR",
+      "source": "https://pubwatchuk.co.uk/scotland/venue/glasgow--the-james-tassie--n3893636734",
+      "checkedAt": "2026-12-19T19:02:08.306Z",
+      "offers": [
+        {"title": "Free soft drink with selected meals", "terms": "Fish and chips, burger, pie or steak meal deal. Upgrade to an alcoholic drink for £1.50."}
       ]
     },
     "venue-liv-1anksm9": {
@@ -32,6 +56,14 @@
       "offers": [
         {"title": "Two-pint cocktail stein for £14", "terms": "During happy hour only. Ask the bar for the hours."},
         {"title": "Two cocktails for £12", "terms": "During happy hour only. Check the cocktail selection and hours at the bar."}
+      ]
+    },
+    "venue-liv-9wnuos": {
+      "name": "Yates", "address": "Queen Square, Liverpool, L1 1RH",
+      "source": "https://pubwatchuk.co.uk/north-west/venue/liverpool--yates--w216752288",
+      "checkedAt": "2026-12-19T19:00:59.455Z",
+      "offers": [
+        {"title": "Free soft drink with a selected main", "terms": "Alcoholic drink upgrade £1.50. Confirm participating dishes and times."}
       ]
     },
     "venue-liv-i2xvpb": {
@@ -171,6 +203,14 @@
         {"title": "Mini pudding and coffee for £8.50", "terms": "Choose a mini chocolate brownie or sticky toffee pudding with espresso or macchiato. Kitchen closed Monday. Tuesday to Saturday noon to 2.30pm and 5.30pm to 9pm. Sunday noon to 4pm. Confirm dessert availability."}
       ]
     },
+    "venue-uk-n3154333461": {
+      "name": "The Waterway", "address": "54, Formosa Street, London, W9 2JU",
+      "source": "https://pubwatchuk.co.uk/london/venue/london--the-waterway--n3154333461",
+      "checkedAt": "2026-12-19T19:07:21.589Z",
+      "offers": [
+        {"title": "Two matching cocktails for £12", "terms": "Choose two of the same from the happy hour list. Confirm days and times."}
+      ]
+    },
     "venue-uk-n344994205": {
       "name": "The Red Lion", "address": "60 London Rd, Stockton Heath, Warrington, WA4 6HN",
       "source": "https://redlionstocktonheath.co.uk/menus/01-Drinks%20Menu.pdf",
@@ -241,6 +281,14 @@
       "offers": [
         {"title": "Six shot-tails for £24", "terms": "Choose from the shot-tails list. Check the current selection with the bar."},
         {"title": "Six shots for £20", "terms": "From the shots list. The separate shot-tails deal has a different price."}
+      ]
+    },
+    "venue-uk-n667524022": {
+      "name": "Terrace Bar", "address": "Coventry",
+      "source": "https://pubwatchuk.co.uk/west-midlands/venue/coventry--terrace-bar--n667524022",
+      "checkedAt": "2026-12-19T19:28:21.501Z",
+      "offers": [
+        {"title": "Term time only · 20% off selected drinks", "terms": "Monday to Saturday 5pm to 8pm during term. Draught, minerals, spirits and bottled products. Confirm term dates and access."}
       ]
     },
     "venue-uk-n7106596553": {
@@ -324,6 +372,14 @@
         {"title": "Wine and cheese for £20 per person", "terms": "Minimum two people. Sold in pairs. Terms apply. Book through the pub’s contact form."}
       ]
     },
+    "venue-uk-w1197112191": {
+      "name": "Dandelion Tavern", "address": "427, Cronton Road, Widnes, WA8 5QG",
+      "source": "https://pubwatchuk.co.uk/north-west/venue/rural-widnes--dandelion-tavern--w1197112191",
+      "checkedAt": "2026-12-19T18:50:13.968Z",
+      "offers": [
+        {"title": "Pie Night with a drink for £14.95 per person", "terms": "Every other Tuesday. Choose a pie and a 175ml glass of wine or pint of Dandy Pilsner. Confirm the quiz date before visiting."}
+      ]
+    },
     "venue-uk-w1225095966": {
       "name": "The Stanley", "address": "The Stanley Showbar, 7 Chapel St, Blackpool. FY1 5AW",
       "source": "https://thestanleyshowbar.co.uk/",
@@ -375,6 +431,14 @@
       "checkedAt": "2026-12-19T17:44:09.624Z",
       "offers": [
         {"title": "Bronze buffet with tea and coffee for £8.50 per person", "terms": "Buffet bookings. Silver costs £1.50 extra per person and Gold costs £3 extra per person. Both upgrades include tea and coffee."}
+      ]
+    },
+    "venue-uk-w170989139": {
+      "name": "The Strand", "address": "40-42 High Street, Cheltenham, GL50 1EE",
+      "source": "https://thestrandcheltenham.co.uk/menus/lunch",
+      "checkedAt": "2026-12-19T19:34:27.583Z",
+      "offers": [
+        {"title": "Lunch with fries and a drink from £11", "terms": "Hot or soft drink £11 with the meal, or £13 with an alcoholic drink. Choose a beef, pan-fried chicken or vegan burger, or a chicken club, ham hock, fish finger or falafel sandwich. Check lunch times."}
       ]
     },
     "venue-uk-w188821488": {
@@ -481,6 +545,14 @@
         {"title": "Pizza and a pint for £10", "terms": "Choose any regular-size pizza from the menu with a pint of draught beer, cider or soft drink."}
       ]
     },
+    "venue-uk-w425426100": {
+      "name": "The Fizzy Tarté", "address": "18, Ash Street, Bowness-on-Windermere, LA23 3EB",
+      "source": "https://pubwatchuk.co.uk/north-west/venue/rural-bowness-on-windermere--the-fizzy-tart--w425426100",
+      "checkedAt": "2026-12-19T19:20:18.605Z",
+      "offers": [
+        {"title": "Two qualifying cocktails for £9.55 each", "terms": "Choose two Sunday to Thursday 4pm to 7pm. Excludes school holidays, half-terms, bank holidays and festive periods. Confirm dates before visiting."}
+      ]
+    },
     "venue-uk-w460017808": {
       "name": "The Duke", "address": "The Duke, 60 Dickson Rd, Blackpool FY1 2AW",
       "source": "https://dukeblackpool.co.uk/",
@@ -548,6 +620,22 @@
       "offers": [
         {"title": "Three cocktails for £12 or three R5 bombs for £5", "terms": "On Tuesdays and Thursdays only, a qualifying trio also gets one extra house drink free. Red Five chooses the house cocktail and bomb each week."},
         {"title": "Two jugs for £14", "terms": "Choose from the drinks menu jug selection."}
+      ]
+    },
+    "venue-uk-w836216417": {
+      "name": "The Rose", "address": "1, Harwood Terrace, London, SW6 2AF",
+      "source": "https://pubwatchuk.co.uk/london/venue/london--the-rose--w836216417",
+      "checkedAt": "2026-12-19T18:59:41.005Z",
+      "offers": [
+        {"title": "Two-for-one drinks outside matchdays", "terms": "Sunday to Friday 5pm to 8pm. Matchdays excluded. Confirm dates and selection with the bar."}
+      ]
+    },
+    "venue-uk-w85416426": {
+      "name": "The Farthings", "address": "Castle Bromwich",
+      "source": "https://pubwatchuk.co.uk/west-midlands/venue/birmingham--the-farthings--w85416426",
+      "checkedAt": "2026-12-19T18:59:46.202Z",
+      "offers": [
+        {"title": "Free soft drink with selected meals", "terms": "Fish and chips, burger or pie meal deals. Beer, cider or wine upgrade £1.50."}
       ]
     },
     "venue-uk-w87186988": {

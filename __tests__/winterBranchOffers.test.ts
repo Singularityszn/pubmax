@@ -297,3 +297,30 @@ it("keeps the two confirmed Clapham drinks specials off Saturday", () => {
   expect(dayDealsForVisit(simmons, "2026-12-22", read)[0]?.title).toBe("Cocktail teapots for £18");
   expect(dayDealsForVisit(simmons, "2027-01-02", read)).toEqual([]);
 });
+
+it("respects the Vine's own Cheltenham hours without using the Swan's earlier cutoff", () => {
+  const vine = pub("venue-uk-w166106666");
+  const read = Date.parse("2026-12-19T21:00:00Z");
+  expect(slotsForVisit(vine, "2026-12-21", "16:59", read)).toEqual([]);
+  expect(slotsForVisit(vine, "2026-12-21", "18:29", read)[0]?.terms).toContain("local cask ale");
+  expect(slotsForVisit(vine, "2026-12-21", "18:30", read)).toEqual([]);
+  expect(slotsForVisit(vine, "2027-01-02", "17:30", read)).toEqual([]);
+});
+
+it("ends Mezzanine at midnight on Christmas Eve and carries a regular session into January", () => {
+  const venue = pub("venue-1vezfyr");
+  const read = Date.parse("2026-12-19T21:00:00Z");
+  expect(offerSlots(venue, "2026-12-23", read)[0]?.end).toBe("00:00");
+  expect(slotsForVisit(venue, "2026-12-24", "00:15", read)).toEqual([]);
+  expect(slotsForVisit(venue, "2027-01-07", "00:59", read)[0]?.date).toBe("2027-01-06");
+  expect(slotsForVisit(venue, "2027-01-07", "01:00", read)).toEqual([]);
+});
+
+it("keeps both Nelson Butt lunch offers distinct and stops them at 2pm", () => {
+  const venue = pub("venue-uk-n757034722");
+  const read = Date.parse("2026-12-19T21:00:00Z");
+  const lunch = slotsForVisit(venue, "2026-12-23", "12:00", read);
+  expect(new Set(lunch.map(offerSlotKey)).size).toBe(2);
+  expect(lunch.map((item) => item.title)).toContain("Lunch menu · hot drinks for £2 each");
+  expect(slotsForVisit(venue, "2026-12-23", "14:00", read)).toEqual([]);
+});
