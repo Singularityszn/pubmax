@@ -68,7 +68,7 @@ it("retains the named Clean Co spirit from the Four Winds no-alcohol section", (
 it("keeps the leading hash on Rumour's rosé without accepting section headings as drinks", () => {
   const drinkLabel = "#Lou by Peyrassol Rosé";
   const wine = { ...coffee(drinkLabel, "175ml"), category: "wine", priceGbp: 11.2 };
-  const rows = [
+  const rows: UkPriceBundleRow[] = [
     wine,
     { ...wine, drinkLabel: "#Rosé Wine" },
     { ...wine, drinkLabel: "#Lou by Peyrassol Rosé with food" },
