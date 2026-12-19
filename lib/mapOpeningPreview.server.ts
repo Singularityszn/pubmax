@@ -46,22 +46,31 @@ async function loadOpeningPricedVenues(): Promise<(OpeningPricedVenue & OpeningD
     if (EXPECTED_MAP_DATA_REVISION && payload.revision !== EXPECTED_MAP_DATA_REVISION) return [];
     const rows = rowsFromSlimPayload(payload) as SlimVenue[] | null;
     if (!rows || typeof payload.d !== "string" || !payload.d) return [];
-    const evidence = new Map<string, OpeningDetail>();
-    await Promise.all(rows.map(async (row) => {
-      if (typeof row.id !== "string" || typeof row.cheapestPrice !== "number") return;
-      const detail = await readVenueDetailBase(row.id, row);
-      if (!detail || detail.venue.id !== row.id || detail.venue.cheapestPrice !== row.cheapestPrice) return;
+    // A hundred priced rows can compete for three spaces. Only open the
+    // records that fit, and let another pin take the place of a rejected one.
+    const byId = new Map(rows.map((row) => [row.id, row]));
+    const evidence = new Map<string, OpeningDetail | null>();
+    async function match(id: string) {
+      const row = byId.get(id);
+      if (!row || typeof row.cheapestPrice !== "number") return null;
+      const detail = await readVenueDetailBase(id, row);
+      if (!detail || detail.venue.id !== id || detail.venue.cheapestPrice !== row.cheapestPrice) return null;
       const priced = openingPriceEvidence(row.cheapestPrice, detail.venue.prices, payload.d, detail.priceDatasetDigest ?? "");
-      if (priced && ((row.priceSource && row.priceSource !== priced.source) || (row.priceObservedAt && row.priceObservedAt !== priced.date))) return;
-      if (priced) evidence.set(row.id, { ...priced, detail: detail.venue });
-    }));
-    const visible = openingPricedVenues(rows.filter((row) => evidence.has(row.id))).flatMap((pin) => {
+      if (!priced || (row.priceSource && row.priceSource !== priced.source) || (row.priceObservedAt && row.priceObservedAt !== priced.date)) return null;
+      return { ...priced, detail: applyOfficialMenu(await enrichVenueForDetail(detail.venue)) };
+    }
+    let pins = openingPricedVenues(rows);
+    while (pins.some(({ id }) => !evidence.has(id))) {
+      await Promise.all(pins.map(async ({ id }) => {
+        if (!evidence.has(id)) evidence.set(id, await match(id));
+      }));
+      if (pins.every(({ id }) => evidence.get(id))) break;
+      pins = openingPricedVenues(rows.filter(({ id }) => evidence.get(id) !== null));
+    }
+    return pins.flatMap((pin) => {
       const priced = evidence.get(pin.id);
       return priced ? [{ ...pin, ...priced }] : [];
     });
-    return Promise.all(visible.map(async (pin) => ({
-      ...pin, detail: applyOfficialMenu(await enrichVenueForDetail(pin.detail)),
-    })));
   } catch {
     return [];
   }

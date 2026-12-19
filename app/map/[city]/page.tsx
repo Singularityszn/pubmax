@@ -64,10 +64,9 @@ export default async function CityMapPage({ params }: CityMapPageProps) {
   if (!cityId || !getCity(cityId).enabled) notFound();
   const nonce = (await headers()).get("x-nonce") ?? undefined;
   const fairPintArea = nearestNightAreaForViewport(cityId, getCity(cityId).mapView.center)?.name;
-  const [zonePintIndex, boroughBounds] = cityId === "london"
-    ? await Promise.all([loadZonePintIndex(), loadMapBoroughBounds()])
-    : [null, undefined];
-  const openingLayers = cityId === "london" ? await loadMapOpeningLayers() : null;
+  const [openingLayers, zonePintIndex, boroughBounds] = cityId === "london"
+    ? await Promise.all([loadMapOpeningLayers(), loadZonePintIndex(), loadMapBoroughBounds()])
+    : [null, null, undefined];
   return (
     <>
       {cityId === "london" ? (
