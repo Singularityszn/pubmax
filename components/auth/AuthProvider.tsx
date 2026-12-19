@@ -873,6 +873,7 @@ export function AuthProvider({
       const finishCallbackExchange = (
         exchange: AuthCallbackSessionResult<Session>,
         captured: CapturedAuthCallback,
+        priceDraft?: string,
       ) => {
         if (!active) return;
         const callbackAttempt = captured.attempt;
@@ -891,6 +892,9 @@ export function AuthProvider({
           });
           window.clearTimeout(loadingTimeout);
           updateSession(exchangedSession);
+          if (captured.localAttemptOwned && !exchange.failed && !exchange.banned) {
+            claimPriceDraft(priceDraft, captured.cleanUrl, exchangedSession.user.id);
+          }
           const accountSignal = readProviderAccountSignal();
           const current = () => active && !accountSignal.aborted &&
             sessionTransitions.current.currentUserId() === exchangedSession.user.id;
@@ -975,6 +979,7 @@ export function AuthProvider({
         if (!active) return;
         const callbackAttempt = captured?.attempt ?? null;
         let exchange: AuthCallbackSessionResult<Session> | null = null;
+        let priceDraft: string | undefined;
         let verificationFailed = false;
         let unownedAccountBanned = false;
         let confirmation: Extract<PreparedAuthCallbackSession<Session>, { status: "confirmation-required" }> | null = null;
@@ -1006,18 +1011,13 @@ export function AuthProvider({
             }
           }
         } finally {
-          if (callbackAttempt?.attemptId) {
-            const draft = releaseBrowserAuthAttempt(callbackAttempt.attemptId);
-            if (active && captured?.localAttemptOwned && exchange?.session && !exchange.failed && !exchange.banned) {
-              claimPriceDraft(draft, captured.cleanUrl, exchange.session.user.id);
-            }
-          }
+          if (callbackAttempt?.attemptId) priceDraft = releaseBrowserAuthAttempt(callbackAttempt.attemptId);
           captured?.releaseCoordination();
         }
         // Scrub again even when confirmation is pending or verification failed.
         scrubLingeringBrowserAuthCallback();
         if (!active) return;
-        if (exchange && captured) finishCallbackExchange(exchange, captured);
+        if (exchange && captured) finishCallbackExchange(exchange, captured, priceDraft);
         if (unownedAccountBanned) {
           setAuthBannedNotice(true);
           setAuthCallbackError(null);
@@ -1148,13 +1148,14 @@ export function AuthProvider({
     cancelBrowserAuthAttempt(sentLink);
   }, [cancelPendingNativeAuth]);
 
-  const finishNativeSignIn = useCallback((result: { session: Session; captured: CapturedAuthCallback }, current: () => boolean) => {
+  const finishNativeSignIn = useCallback((result: { session: Session; captured: CapturedAuthCallback }, current: () => boolean, draft?: string) => {
     if (!current() || !finishNativeSessionInstallation(result.session)) return;
     publishAuthEvent.current?.("SIGNED_IN", result.session);
     const accountSignal = readProviderAccountSignal();
     const ownsAccount = () => current() && !accountSignal.aborted &&
       sessionTransitions.current.currentUserId() === result.session.user.id;
     if (!ownsAccount()) return;
+    if (result.captured.localAttemptOwned) claimPriceDraft(draft, result.captured.cleanUrl, result.session.user.id);
     setSessionLoading(false);
     setAuthCallbackError(null);
     let returnUrl = result.captured.cleanUrl;
@@ -1193,7 +1194,7 @@ export function AuthProvider({
   const startNativeIOSOAuth = useCallback(async (
     provider: "google" | "apple" | "azure",
     reservation: NonNullable<ReturnType<typeof claimNativeIOSOAuth>>,
-    next?: string,
+    next?: string, priceDraft?: string,
   ): Promise<AuthStartResult | { useExistingOAuth: true }> => {
     if (!reservation.current()) return { error: null };
     // The provider passed its check, so this start now replaces older native work.
@@ -1225,7 +1226,7 @@ export function AuthProvider({
     const revision = readProviderIdentityRevision();
     if (!await nativeAuthSessionAvailable()) return { error: "Update the iPhone app to use Google, Apple or Microsoft sign-in." };
     if (!ticket.current()) return { error: null };
-    const attempt = await prepareAuthCallback(window.location.href, next);
+    const attempt = await prepareAuthCallback(window.location.href, next, undefined, priceDraft);
     if ("navigationStarted" in attempt) return { error: null, navigating: true };
     if (!attempt.ok) return { error: attempt.message };
     if (!ticket.current()) {
@@ -1234,6 +1235,7 @@ export function AuthProvider({
     }
     nativeAuthAttempt.current = attempt.id;
     let completed: Awaited<ReturnType<typeof completeNativeIOSOAuth>> = null;
+    let draft: string | undefined;
     try {
       completed = await completeNativeIOSOAuth(provider, attempt, {
         ownership: {
@@ -1248,7 +1250,7 @@ export function AuthProvider({
         )),
       });
     } finally {
-      releaseBrowserAuthAttempt(attempt.id);
+      draft = releaseBrowserAuthAttempt(attempt.id);
       if (nativeAuthAttempt.current === attempt.id) nativeAuthAttempt.current = null;
     }
     if (!ticket.current()) return { error: null };
@@ -1256,7 +1258,7 @@ export function AuthProvider({
     keepAppleSignInToken(browserLocalStorage(), {
       provider, userId: completed.session.user.id, refreshToken: completed.providerRefreshToken,
     });
-    finishNativeSignIn(completed, ticket.current);
+    finishNativeSignIn(completed, ticket.current, draft);
     return { error: null };
   }, [cancelPendingNativeAuth, finishNativeSignIn]);
 
@@ -1311,7 +1313,7 @@ export function AuthProvider({
               () => active && ticket.current() && readProviderIdentityRevision() === revision)),
           });
           if (!active || !ticket.current()) return;
-          if (outcome.status === "established") finishNativeSignIn(outcome, ticket.current);
+          if (outcome.status === "established") finishNativeSignIn(outcome, ticket.current, outcome.priceDraft);
           else if (outcome.status === "failed") setAuthCallbackError(AUTH_CALLBACK_ERROR_MESSAGE);
         } finally {
           nativeEmailCallbacks.current.delete(callback.id);
@@ -1322,7 +1324,7 @@ export function AuthProvider({
     return () => { active = false; stop(); };
   }, [finishNativeSignIn]);
 
-  const startNativeEmail = useCallback(async (email: string | null, next?: string): Promise<MagicLinkResult | { useExistingEmail: true }> => {
+  const startNativeEmail = useCallback(async (email: string | null, next?: string, priceDraft?: string): Promise<MagicLinkResult | { useExistingEmail: true }> => {
     const installation = cancelPendingNativeAuth();
     const ticket = nativeAuthLifetime.current.begin();
     await installation;
@@ -1345,7 +1347,7 @@ export function AuthProvider({
       return { status: "error", message: AUTH_STATE_UNCONFIRMED_MESSAGE };
     }
     const attempt = await prepareAuthCallback(window.location.href, next ?? defaultEmailAuthNext(window.location.href),
-      () => ticket.current() && sessionTransitions.current.currentUserId() === null && readProviderAuthState("supabase") === "signed-out");
+      () => ticket.current() && sessionTransitions.current.currentUserId() === null && readProviderAuthState("supabase") === "signed-out", priceDraft);
     if ("navigationStarted" in attempt) return { status: "error", message: "Continue sign-in on pubmaxxing.com." };
     if (!attempt.ok) return ticket.current() ? { status: "error", message: attempt.message } : NATIVE_EMAIL_SUPERSEDED;
     const config = nativeEmailAuthConfig();
@@ -1393,7 +1395,7 @@ export function AuthProvider({
   const startSupabaseGoogleOAuth = useCallback(async (next: string | undefined, nativeClaim: ReturnType<typeof claimNativeIOSOAuth>, priceDraft?: string): Promise<AuthStartResult> => {
     if (typeof window === "undefined") return { error: "Sign-in is unavailable on this page." };
     if (nativeClaim) {
-      const native = await startNativeIOSOAuth("google", nativeClaim, next);
+      const native = await startNativeIOSOAuth("google", nativeClaim, next, priceDraft);
       if (!("useExistingOAuth" in native)) return native;
     }
     const attempt = await prepareAuthCallback(window.location.href, next, undefined, priceDraft);
@@ -1429,7 +1431,7 @@ export function AuthProvider({
   const startSupabaseAppleOAuth = useCallback(async (next: string | undefined, nativeClaim: ReturnType<typeof claimNativeIOSOAuth>, priceDraft?: string): Promise<AuthStartResult> => {
     if (typeof window === "undefined") return { error: "Sign-in is unavailable on this page." };
     if (nativeClaim) {
-      const native = await startNativeIOSOAuth("apple", nativeClaim, next);
+      const native = await startNativeIOSOAuth("apple", nativeClaim, next, priceDraft);
       if (!("useExistingOAuth" in native)) return native;
     }
     const attempt = await prepareAuthCallback(window.location.href, next, undefined, priceDraft);
@@ -1464,7 +1466,7 @@ export function AuthProvider({
   const startSupabaseMicrosoftOAuth = useCallback(async (next: string | undefined, nativeClaim: ReturnType<typeof claimNativeIOSOAuth>, priceDraft?: string): Promise<AuthStartResult> => {
     if (typeof window === "undefined") return { error: "Sign-in is unavailable on this page." };
     if (nativeClaim) {
-      const native = await startNativeIOSOAuth("azure", nativeClaim, next);
+      const native = await startNativeIOSOAuth("azure", nativeClaim, next, priceDraft);
       if (!("useExistingOAuth" in native)) return native;
     }
     const attempt = await prepareAuthCallback(window.location.href, next, undefined, priceDraft);
@@ -1535,7 +1537,7 @@ export function AuthProvider({
         return { status: "error", message: "Sign-in is unavailable on this page." };
       }
       if (nativePlatform() === "ios") {
-        const native = await startNativeEmail(email, next);
+        const native = await startNativeEmail(email, next, priceDraft);
         if (!("useExistingEmail" in native)) return native;
       }
       const attempt = await prepareAuthCallback(

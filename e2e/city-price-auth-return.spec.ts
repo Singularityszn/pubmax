@@ -63,12 +63,11 @@ for (const { city, drink, newTab } of [
     const price = sheet.getByRole("textbox", { name: new RegExp(`Price of a ${drink} at`) });
     await price.fill("5.20");
     await expect(sheet.getByRole("button", { name: "Log it" })).toHaveCount(0);
-    let attemptId: string | null = null;
+    let emailRedirect = "";
     await page.route("https://pubmaxx-e2e.supabase.co/auth/v1/otp**", async (route) => {
       const headers = { "access-control-allow-origin": "*", "access-control-allow-headers": "*" };
       if (route.request().method() === "OPTIONS") return route.fulfill({ status: 204, headers });
-      const callback = new URL(new URL(route.request().url()).searchParams.get("redirect_to")!);
-      attemptId = callback.searchParams.get("_authAttempt");
+      emailRedirect = new URL(route.request().url()).searchParams.get("redirect_to") ?? "";
       await route.fulfill({ status: 200, headers, json: {} });
     });
     await sheet.locator('input[type="email"]').fill("drinker@example.test");
@@ -80,17 +79,26 @@ for (const { city, drink, newTab } of [
     expect(returnUrl.searchParams.get("sel")).toBeTruthy();
     expect(returnUrl.searchParams.get("contribute")).toBe("price");
     const venueId = returnUrl.searchParams.get("sel");
-    expect(attemptId).toBeTruthy();
+    const callback = new URL(emailRedirect);
+    expect(callback.origin).toBe("https://pubmaxxing.com");
+    expect(callback.pathname).toBe("/auth/callback");
+    expect(callback.searchParams.get("_authAttempt")).toBeTruthy();
+    expect(emailRedirect).not.toContain("5.20");
+    // Follow the email destination. The browsing URL can contain extra map filters.
+    const redirect = await page.request.get(`${baseURL}${callback.pathname}${callback.search}`, { maxRedirects: 0 });
+    expect(redirect.status()).toBe(307);
+    const destination = new URL(redirect.headers().location!, baseURL);
+    const landing = new URL(destination.pathname + destination.search, callback.origin);
+    expect(landing.searchParams.get("_authAttempt")).toBe(callback.searchParams.get("_authAttempt"));
+    expect(landing.searchParams.get("_authCallback")).toBe("1");
     const callbackPage = newTab ? await page.context().newPage() : page;
     if (newTab) await preparePage(callbackPage, baseURL);
-    returnUrl.searchParams.set("_authCallback", "1");
-    returnUrl.searchParams.set("_authAttempt", attemptId!);
-    returnUrl.hash = new URLSearchParams({
+    landing.hash = new URLSearchParams({
       access_token: accessJwt(ACCOUNTS.A),
       refresh_token: ACCOUNTS.A.refreshToken,
       token_type: "bearer",
     }).toString();
-    await callbackPage.goto(returnUrl.toString());
+    await callbackPage.goto(landing.toString());
 
     await expect
       .poll(() =>
