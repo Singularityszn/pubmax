@@ -471,6 +471,16 @@ it("keeps cocktails out of tea and espresso searches but finds them by name", as
   }));
 });
 
+it("keeps nearby beer menus in exact London lookups alongside the extra coffee listings", async () => {
+  const client = await connect();
+  const result = await client.callTool({ name: "pub_prices", arguments: { name: "Penderel's Oak", area: "London" } });
+  expect(result.structuredContent).toMatchObject({
+    pubs: [{ id: "venue-uk-w1194233515", prices: expect.arrayContaining([
+      expect.objectContaining({ drink: "Guinness", measure: "Pint" }),
+    ]) }],
+  });
+});
+
 it("opens the same national pub menu from London and borough drink comparisons", async () => {
   useMenuDate();
   const client = await connect({ detail: publicPubDetails });
