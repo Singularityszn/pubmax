@@ -178,6 +178,14 @@
         {"title": "Two identical cocktails for £15", "terms": "Both cocktails must be the same."}
       ]
     },
+    "venue-uk-n1993859252": {
+      "name": "The Alma", "address": "126 West Street Deal, Kent CT14 6EB",
+      "source": "https://www.thealmaatdeal.com/",
+      "checkedAt": "2026-12-19T20:51:02.289Z",
+      "offers": [
+        {"title": "Earn 7% back on purchases", "terms": "Join the Loyalty Club to earn points on all purchases. Redeem points for food, drinks or event tickets."}
+      ]
+    },
     "venue-uk-n2144584977": {
       "name": "The Six Bells Inn", "address": "The Six Bells Inn, Penmark, Vale of Glamorgan, CF62 3BP",
       "source": "https://thesixbells.pub/media/menu/2026MainMenu.pdf",
@@ -233,6 +241,14 @@
       "checkedAt": "2026-12-19T19:48:03.725Z",
       "offers": [
         {"title": "Children’s meal with a fruit drink and Freddo for £6", "terms": "Ham and egg, five scampi, four chicken nuggets, three fish fingers, two sausages or Margherita pizza. Choose chips or mash and beans or peas. Eat in or take away. Confirm the current price on the linked 2025 menu."}
+      ]
+    },
+    "venue-uk-n338352853": {
+      "name": "The Beech Tree", "address": "The Little Beech, 158 Halesowen Street, Blackheath, Rowley Regis B65 0ES",
+      "source": "https://beechtreeinn.co.uk/",
+      "checkedAt": "2026-12-19T20:41:36.437Z",
+      "offers": [
+        {"title": "Two Cider House Specials for £5", "terms": "Buy two together. The pub lists 7.3% ABV and gives no serving size or days."}
       ]
     },
     "venue-uk-n344994205": {
@@ -404,6 +420,14 @@
         {"title": "Wine and cheese for £20 per person", "terms": "Minimum two people. Sold in pairs. Terms apply. Book through the pub’s contact form."}
       ]
     },
+    "venue-uk-w1195944008": {
+      "name": "The Crown", "address": "The Crown Inn, 15 Booth's Hill Road, Lymm, Cheshire WA13 0DJ",
+      "source": "https://thecrownlymm.com/menu/desserts-drinks",
+      "checkedAt": "2026-12-19T20:56:31.287Z",
+      "offers": [
+        {"title": "Two cocktails or spritzes for £16", "terms": "Choose any two from Aperol, Hugo, Sarti, and Whispering Angel & Elderflower."}
+      ]
+    },
     "venue-uk-w1197112191": {
       "name": "Dandelion Tavern", "address": "427, Cronton Road, Widnes, WA8 5QG",
       "source": "https://pubwatchuk.co.uk/north-west/venue/rural-widnes--dandelion-tavern--w1197112191",
@@ -441,6 +465,15 @@
       "checkedAt": "2026-12-19T18:35:59.853Z",
       "offers": [
         {"title": "Curry Night menu · Kingfisher beer", "terms": "£5.95 per pint, £2.95 per half pint or £25 for a three-litre sharing tower. Check dates, times and food requirements with the pub. The pub gives ME20 7EF."}
+      ]
+    },
+    "venue-uk-w1264206859": {
+      "name": "The Dickens", "address": "4 Southfield Rd, Middlesbrough TS1 3BZ",
+      "source": "https://thedickensinn.co.uk/food-drink",
+      "checkedAt": "2026-12-19T20:35:23.563Z",
+      "offers": [
+        {"title": "Afternoon tea with cocktails for £27 per person", "terms": "Book afternoon tea with all the trimmings and a teapot of cocktails to share."},
+        {"title": "Cocktail masterclass for £35 per person", "terms": "Book for 8 to 20 people. Each guest makes and drinks three cocktails with a mixologist. Antipasto and nibbles are included."}
       ]
     },
     "venue-uk-w1289374542": {
@@ -483,6 +516,14 @@
       "checkedAt": "2026-12-19T19:34:27.583Z",
       "offers": [
         {"title": "Lunch with fries and a drink from £11", "terms": "Hot or soft drink £11 with the meal, or £13 with an alcoholic drink. Choose a beef, pan-fried chicken or vegan burger, or a chicken club, ham hock, fish finger or falafel sandwich. Check lunch times."}
+      ]
+    },
+    "venue-uk-w181867063": {
+      "name": "Earl of Stamford", "address": "Front Street, Birstall, Leicester, LE4 4DQ",
+      "source": "https://www.earlofstamford.co.uk/",
+      "checkedAt": "2026-12-19T20:45:32.602Z",
+      "offers": [
+        {"title": "Early Diner gives 10% off the table bill", "terms": "Dine at Sach’s Kitchen and pay the entire table bill before 6.30pm. No other promotions apply. Check qualifying days when booking."}
       ]
     },
     "venue-uk-w188821488": {
@@ -607,6 +648,14 @@
         {"title": "Four shots for £10 or four bombs for £12", "terms": "Mix and match within each offer."}
       ]
     },
+    "venue-uk-w490370263": {
+      "name": "The Brown Cow", "address": "The Brown Cow, Ireland Bridge, Bingley, BD16 2QX",
+      "source": "https://browncowbingley.com/resources/BC%20FOOD%20OCT%2026.pdf",
+      "checkedAt": "2026-12-19T20:45:23.692Z",
+      "offers": [
+        {"title": "Double up for £2 extra", "terms": "Available all day, every day on spirits. Premium spirits are excluded."}
+      ]
+    },
     "venue-uk-w509077682": {
       "name": "The William Hardwicke", "address": "12 High Street Bognor Regis West Sussex PO21 1SR",
       "source": "https://www.thewilliamhardwicke.co.uk/cocktails",
@@ -664,6 +713,14 @@
         {"title": "CAMRA members save 50p on a pint", "terms": "Show your CAMRA membership card. Confirm eligible pints at the bar."}
       ]
     },
+    "venue-uk-w665127241": {
+      "name": "The Bell", "address": "High Street, Hillmorton, Rugby CV21 4HD",
+      "source": "https://www.thebellhillmorton.co.uk/wp-content/uploads/2026/01/BELL-MENU-BUFFET-MENU_2026_V2.pdf",
+      "checkedAt": "2026-12-19T20:34:30.439Z",
+      "offers": [
+        {"title": "Buffet tea or coffee for £2 per head", "terms": "Add to a buffet booking. Return the pre-order form in person or by email at least 48 hours before the booking."}
+      ]
+    },
     "venue-uk-w710612387": {
       "name": "Cramptons", "address": "139 High St, Broadstairs CT10 1NG",
       "source": "https://cramptons.co.uk/wp-content/uploads/2026/08/36782-Cramptons-Cocktail-Table-Talker-Amends-June-2026-v2.pdf",
@@ -680,6 +737,15 @@
       "offers": [
         {"title": "Three cocktails for £12 or three R5 bombs for £5", "terms": "On Tuesdays and Thursdays only, a qualifying trio also gets one extra house drink free. Red Five chooses the house cocktail and bomb each week."},
         {"title": "Two jugs for £14", "terms": "Choose from the drinks menu jug selection."}
+      ]
+    },
+    "venue-uk-w737054021": {
+      "name": "The Dropping Well", "address": "162 Upper Wortley Road, Kimberworth, Rotherham, S61 2AB",
+      "source": "https://www.thedroppingwell.co.uk/_files/ugd/5f7e0d_6eeccfcf806d4c3ba3b6e8ae2ceef85f.pdf",
+      "checkedAt": "2026-12-19T20:43:22.906Z",
+      "offers": [
+        {"title": "Flavoured syrup for 50p extra", "terms": "Add a flavoured syrup to a drink from the coffee menu."},
+        {"title": "Buy nine coffees and get the tenth free", "terms": "Join the coffee loyalty scheme. Ask which coffees qualify."}
       ]
     },
     "venue-uk-w836216417": {

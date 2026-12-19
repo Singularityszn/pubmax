@@ -325,3 +325,25 @@ it("keeps both Nelson Butt lunch offers distinct and stops them at 2pm", () => {
   expect(lunch.map((item) => item.title)).toContain("Lunch menu · hot drinks for £2 each");
   expect(slotsForVisit(venue, "2026-12-23", "14:00", read)).toEqual([]);
 });
+
+it("separates The Little Beech’s daily discounts from its £2 Wednesday pints", () => {
+  const venue = pub("venue-uk-n338352853");
+  const now = Date.parse("2026-12-19T21:00:00Z");
+  const wednesday = "2026-12-23";
+  expect(venue.area).toBe("Blackheath, Rowley Regis");
+  expect(slotsForVisit(venue, wednesday, "11:59", now)).toEqual([]);
+  const [daily] = slotsForVisit(venue, wednesday, "12:00", now);
+  expect(daily?.title).toContain("Daytime");
+  expect(daily?.title).not.toContain("£2");
+  expect(slotsForVisit(venue, wednesday, "18:00", now)).toEqual([]);
+  expect(dayDealsForVisit(venue, wednesday, now)[0]?.title).toContain("£2");
+  expect(dayDealsForVisit(venue, "2026-12-22", now)).toEqual([]);
+  expect(offerSlots(venue, "2026-12-25", now)).toEqual([]);
+});
+
+it("observes the Bird in Hand closure through 29 December", () => {
+  const venue = pub("venue-uk-w1248826638");
+  const now = Date.parse("2026-12-19T21:00:00Z");
+  expect(offerSlots(venue, "2026-12-29", now)).toEqual([]);
+  expect(slotsForVisit(venue, "2026-12-30", "17:00", now)[0]?.title).toContain("Two cocktails");
+});
