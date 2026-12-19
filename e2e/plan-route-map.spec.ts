@@ -60,6 +60,7 @@ async function lockedPlanMap(page: Page) {
 
 async function expectWalkingRoute(page: Page, routeHref: string) {
   await expect(page).toHaveURL(routeHref);
+  await expect(page).toHaveURL(/\/map\?mode=build&pubs=/);
   await expectMapLoadingFrameReleased(page);
   await expect(page.locator(".mapCanvasWrap")).toHaveAttribute("data-route-stops", "4");
   await expect(page).toHaveURL(routeHref);
@@ -207,6 +208,7 @@ test.describe("locked plan route map", { tag: "@disposable-plan-auth" }, () => {
       await explore.click();
       await expectWalkingRoute(page, routeHref);
       await page.goto(planUrl, { waitUntil: "domcontentloaded" });
+      await expect(mapCard).toBeVisible();
       await expect(mapCard).toHaveAttribute("href", routeHref);
     });
 
@@ -225,6 +227,7 @@ test.describe("locked plan route map", { tag: "@disposable-plan-auth" }, () => {
         await expect(page).toHaveURL(/\/nearby$/);
         await expect(page.getByRole("heading", { name: "Cheapest nearby", exact: true })).toBeVisible();
         await page.goto(planUrl, { waitUntil: "domcontentloaded" });
+        await expect(mapCard).toBeVisible();
         await expect(mapCard).toHaveAttribute("href", routeHref);
       });
     });
