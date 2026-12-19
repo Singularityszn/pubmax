@@ -87,6 +87,7 @@ it.each([
   "a walk with teenagers", "minors", "we are under 18", "our daughter is 16", "our under-18s", "my 16-year-old", "a group aged 15", "I’m 17", "two adults and children",
   "a minor visiting London", "my son aged 16", "my 17yo son", "one of us is 16", "no teenagers but our daughter is 12",
   "I’m 17 visiting London", "we are all under 18", "my brother is 16",
+  "we are both 17", "we are aged 17", "our daughter, 16, is joining us", "no 16-year-olds but with a 17-year-old",
 ])("keeps a walk for %s alcohol-free even if the planner omits its drink context", async (audience) => {
   const caller = new Request("http://localhost/api/mcp");
   let context;
@@ -114,7 +115,8 @@ it.each([
   "a 16-year-old pub", "a pub that is 17 years old", "we are 16 adults", "my 18-year-old", "coffee", "a minor detour", "a kids-free evening",
   "adults only, no 16-year-olds", "beer without anyone under 18", "adults excluding people aged 17",
   "adults only, no teenagers", "a night without the kids", "no under-18s", "under 18.50 per round",
-  "we are 5 visiting London",
+  "we are 5 visiting London", "my friend, 3 pubs and real ale",
+  "adults only, no 16 or 17-year-olds", "adults only, no 16-year-olds or 17-year-olds",
 ])("keeps the original drink request for %s", async (detail) => {
   const caller = new Request("http://localhost/api/mcp");
   const request = `A Camden walk for ${detail}`;

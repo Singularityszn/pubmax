@@ -7,11 +7,11 @@ import { NightArchitectError, type EveningInput } from "@/lib/chatgpt/server";
 const YOUNG_GUEST = [
   /\b(?:teen(?:age|ager)?s?|minors|kids?|child(?:ren)?|under ?18s|u18s?)\b/g,
   /\bminor(?=$|[,.!?]| (?:in|with|and|joining|on|visiting|coming|attending)\b)/g,
-  /\b(?:i am|i'm|(?:we are|we're)(?: all)?|one of us is|(?:daughter|son|brother|sister|friend|guest|niece|nephew) (?:is|aged)|ages?|(?:group|people|friends|guests) aged) (?:under 18|[1-9]|1[0-7])\b(?![.%]\d| ?%| (?:adults?|people|friends?|of us|minutes?|pounds?)\b)/g,
+  /\b(?:i am|i'm|(?:we are|we're)(?: all| both)?(?: aged)?|one of us is|(?:daughter|son|brother|sister|friend|guest|niece|nephew)(?: (?:is|aged)|,)|ages?|(?:group|people|friends|guests) aged) (?:under 18|[1-9]|1[0-7])\b(?![.%]\d| ?%| (?:adults?|people|friends?|of us|minutes?|pounds?)\b)/g,
   /\b(?:for|with|includes?|someone|people|guests|anyone) under 18\b(?=$|[,.!?](?!\d)| (?:in|with|and|joining|on)\b)/g,
   /\b(?:[1-9]|1[0-7]) ?(?:year olds?|yo)\b(?! (?:pub|bar|venue|inn|whisky|whiskey|building)s?\b)/g,
 ];
-const EXCLUDED_BEFORE = /\b(?:no|not|without|excluding)(?: (?:any|the|our|my|a|anyone|bringing|including)){0,3} $/;
+const EXCLUDED_BEFORE = /\b(?:no|not|without|excluding)(?: (?:any|the|our|my|a|anyone|bringing|including)){0,3} (?:\d{1,2}(?: ?(?:year olds?|yo))? (?:and|or) )*$/;
 const EXCLUDED_AFTER = /^ (?:free|excluded|not coming|not attending|isn't coming|aren't coming)\b/;
 
 function includesUnder18s(request: string): boolean {
@@ -20,6 +20,7 @@ function includesUnder18s(request: string): boolean {
     for (const match of text.matchAll(pattern)) {
       const before = text.slice(0, match.index);
       const after = text.slice(match.index + match[0].length);
+      if (match[0].includes(",") && !/^(?:[,.!?]|$)/.test(after)) continue;
       if (/^we(?: are|'re) \d+$/.test(match[0]) && /^ visiting\b/.test(after)) continue;
       if (!EXCLUDED_BEFORE.test(before) && !EXCLUDED_AFTER.test(after)) return true;
     }
