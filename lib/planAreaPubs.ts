@@ -1,10 +1,12 @@
-// The create sheet's area step: the pubs an area offers, cheapest listed pint
-// first, and the route a "Suggest a route" tap makes. Pure, so the cards, the
-// small map, the list and the tests agree.
+// The create sheet's area step: the pubs an area offers, a short walk apart and
+// cheapest listed pint first, and the route a "Suggest a route" tap makes. Pure,
+// so the cards, the small map, the list and the tests agree.
 
+import { haversineKm } from "@/lib/haversine";
 import type { NightArea } from "@/lib/nightAreas";
 import { nearestNeighbourOrder } from "@/lib/planAddMorePubs";
 import type { PlanVenueOption } from "@/lib/planVenueOptions";
+import { LONG_WALK_MINUTES, legMinutes } from "@/lib/routeLegs";
 import { venueAreaClaim } from "@/lib/venueTruth";
 
 const SUGGESTED_STOP_COUNT = 3;
@@ -12,9 +14,24 @@ const SUGGESTED_STOP_COUNT = 3;
 export type PlanAreaPubs = {
   /** Pubs with a listed pint. The card prints this count. */
   pricedCount: number;
-  /** Listed pints first, cheapest first. Then the pubs nearest the centre. */
+  /**
+   * Listed pints first, cheapest first, then the pubs nearest the centre. A
+   * listed pint that is a long walk from any listed pint before it waits until
+   * after the listed pints that are not, so the first pubs make a walkable
+   * crawl. An area disc is up to about 5 km across.
+   */
   pubs: PlanVenueOption[];
 };
+
+function walkableFirst(pubs: readonly PlanVenueOption[]): PlanVenueOption[] {
+  const walk: PlanVenueOption[] = [];
+  const later: PlanVenueOption[] = [];
+  for (const pub of pubs) {
+    const close = walk.every((taken) => legMinutes(haversineKm([taken.lng!, taken.lat!], [pub.lng!, pub.lat!])) <= LONG_WALK_MINUTES);
+    (close ? walk : later).push(pub);
+  }
+  return [...walk, ...later];
+}
 
 /** Every area's pubs, keyed by area slug. A pub belongs to the one area that claims its place. */
 export function planAreaPubs(
@@ -40,14 +57,15 @@ export function planAreaPubs(
       if (leftPence !== undefined || rightPence !== undefined) return leftPence !== undefined ? -1 : 1;
       return left.km - right.km || left.pub.name.localeCompare(right.pub.name);
     });
+    const priced = rows.filter((row) => row.pub.listedPint).map((row) => row.pub);
     return [area.slug, {
-      pricedCount: rows.filter((row) => row.pub.listedPint).length,
-      pubs: rows.map((row) => row.pub),
+      pricedCount: priced.length,
+      pubs: [...walkableFirst(priced), ...rows.filter((row) => !row.pub.listedPint).map((row) => row.pub)],
     }];
   }));
 }
 
-/** The area's three cheapest listed pints, walked from the cheapest to the nearest next. Empty when no pub has a listed pint. */
+/** The area's first three listed pints, walked from the cheapest to the nearest next. Empty when no pub has a listed pint. */
 export function planAreaSuggestedRoute(areaPubs: readonly PlanVenueOption[]): PlanVenueOption[] {
   const cheapest = areaPubs.filter((pub) => pub.listedPint).slice(0, SUGGESTED_STOP_COUNT);
   return nearestNeighbourOrder(cheapest, (pub) => pub);
