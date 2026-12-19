@@ -198,3 +198,46 @@ it("limits the Duke of Wellington welcome drink to the preordered New Year's Eve
   expect(slotsForVisit(venue, "2026-12-31", "21:00", checked)).toEqual([]);
   expect(offerSlots(venue, "2027-01-07", checked)).toEqual([]);
 });
+
+it("uses the Holly Bush bar hours, leaves out the festive break and separates the lunch reward", () => {
+  const branch = pub("venue-uk-w1332657413");
+  const checked = Date.parse("2026-12-19T19:00:00Z");
+  expect(slotsForVisit(branch, "2026-12-21", "13:59", checked)).toEqual([]);
+  expect(slotsForVisit(branch, "2026-12-21", "14:00", checked)).toMatchObject([
+    { end: "22:00", terms: expect.stringContaining("Carlsberg £3.99") },
+  ]);
+  const lunch = slotsForVisit(branch, "2026-12-23", "12:30", checked);
+  expect(lunch).toHaveLength(2);
+  expect(new Set(lunch.map(offerSlotKey)).size).toBe(2);
+  expect(lunch.some(slot => slot.terms.includes("stamps"))).toBe(true);
+  for (const date of ["2026-12-24", "2026-12-29", "2027-01-06"]) {
+    expect(offerSlots(branch, date, checked)).toEqual([]);
+    expect(dayDealsForVisit(branch, date, checked)).toEqual([]);
+  }
+  expect(slotsForVisit(branch, "2027-01-07", "15:00", checked)).toHaveLength(1);
+});
+
+it("limits the Church Street Tavern £5 pint to the stated hours before its Christmas closure", () => {
+  const branch = pub("venue-uk-w482267185");
+  const checked = Date.parse("2026-12-19T19:00:00Z");
+  expect(slotsForVisit(branch, "2026-12-23", "16:59", checked)).toEqual([]);
+  expect(slotsForVisit(branch, "2026-12-23", "17:00", checked)).toMatchObject([
+    { end: "19:00", title: "The Fiver Hours · £5 each", terms: expect.stringContaining("a pint of house beer") },
+  ]);
+  expect(slotsForVisit(branch, "2026-12-23", "19:00", checked)).toEqual([]);
+  for (const date of ["2026-12-24", "2026-12-25", "2027-01-06"]) {
+    expect(offerSlots(branch, date, checked)).toEqual([]);
+  }
+});
+
+it("shows the Salmon Leap’s separate breakfast drinks without promising a disputed discount", () => {
+  const branch = pub("venue-uk-w117006157");
+  const checked = Date.parse("2026-12-19T19:00:00Z");
+  expect(slotsForVisit(branch, "2026-12-20", "08:59", checked)).toEqual([]);
+  const breakfast = slotsForVisit(branch, "2026-12-20", "09:00", checked);
+  expect(breakfast).toHaveLength(1);
+  expect(breakfast[0]?.terms).toContain("fresh fruit juice £1.80");
+  expect(JSON.stringify(branch)).not.toContain("£6.50");
+  expect(slotsForVisit(branch, "2026-12-20", "11:00", checked)).toEqual([]);
+  expect(slotsForVisit(branch, "2027-01-02", "08:30", checked)).toHaveLength(1);
+});
