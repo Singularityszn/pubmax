@@ -479,8 +479,7 @@ function PalChatBody({ owner }: { owner: string }) {
 
   // Keep the newest turn in view as the transcript grows. The transcript ends
   // where its content ends (palChat.css), so the PAGE is the scroller and the
-  // composer is pinned over its foot; the region's own scrollTop is set too
-  // for the one case where it is the scroller (a bounded host).
+  // composer is pinned over its foot.
   useEffect(() => {
     if (opening || document.activeElement?.matches(".palChatMap")) return;
     const last = entries.at(-1);
@@ -488,8 +487,6 @@ function PalChatBody({ owner }: { owner: string }) {
       newestAnswerRef.current.scrollIntoView({ block: "start" });
       return;
     }
-    const node = scrollRef.current;
-    if (node) node.scrollTop = node.scrollHeight;
     const page = document.documentElement;
     if (page.scrollHeight <= window.innerHeight) return;
     window.scrollTo({ top: page.scrollHeight });

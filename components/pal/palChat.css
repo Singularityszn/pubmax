@@ -96,12 +96,12 @@
   border-radius: 50%;
 }
 
-/* — Scroll region (transcript + example chips) — */
+/* — Transcript and example chips — */
+/* THE PAGE IS THE SCROLLER. This region ends where its content ends, so a
+   scroll box here never scrolled, and its contained overscroll swallowed a
+   swipe on the chat: the page stayed put with the glance under the composer. */
 .palChatScroll {
   flex: 0 1 auto;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  -webkit-overflow-scrolling: touch;
 }
 
 .palChatTranscript {

@@ -157,20 +157,22 @@ export async function coveredControls(
         for (const { node, left, top } of scrolls) node.scrollTo({ left, top, behavior: "instant" });
         window.scrollTo({ left: start.x, top: start.y, behavior: "instant" });
       }
-      // A control that page content scrolls under a pinned bar (the tab bar, a
-      // chat composer) is covered only until the reader scrolls, so it is
-      // judged again once it sits in the middle of the screen.
+      // Page content scrolls under the fixed tab bar and the Pal chat's sticky
+      // composer, so a control they cover is judged again in the middle of
+      // the screen, but only if a swipe on it reaches the page: a scroll box
+      // that contains its overscroll keeps the page still.
       if (!atRest && hits?.length && hits.every((hit) => {
-        for (let node: Element | null = hit; node; node = node.parentElement) {
-          const position = getComputedStyle(node).position;
-          if ((position === "fixed" || position === "sticky") && !node.contains(element)) return true;
-        }
-        return false;
+        const bar = hit.closest(".mobileTabBar, .palChatComposer");
+        return bar !== null && ["fixed", "sticky"].includes(getComputedStyle(bar).position);
       }) &&
           !document.querySelector(".mapStage") && document.scrollingElement &&
           document.scrollingElement.scrollHeight > innerHeight &&
           !Array.from((function* () { for (let node: Element | null = element; node; node = node.parentElement) yield node; })())
-            .some((node) => ["absolute", "fixed", "sticky"].includes(getComputedStyle(node).position))) {
+            .some((node) => {
+              const style = getComputedStyle(node);
+              return ["absolute", "fixed", "sticky"].includes(style.position) ||
+                (/(auto|scroll)/.test(style.overflowY) && style.overscrollBehaviorY !== "auto");
+            })) {
         window.scrollBy({ top: rect.top + rect.height / 2 - innerHeight / 2, behavior: "instant" });
         const moved = element.getBoundingClientRect();
         const x = moved.left + moved.width / 2;
