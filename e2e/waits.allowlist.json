@@ -289,7 +289,7 @@
     {
       "file": "e2e/map-surface-history.spec.ts",
       "kind": "testTimeout",
-      "count": 6
+      "count": 5
     },
     {
       "file": "e2e/map-tile-retry.spec.ts",
