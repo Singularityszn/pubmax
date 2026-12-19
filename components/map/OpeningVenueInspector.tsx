@@ -1,14 +1,12 @@
 import { Share, X } from "lucide-react";
-import { Suspense, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { PubSignFallback } from "@/components/wild/PubSign";
 
 import PriceBadge, { PintPriceBadge } from "@/components/PriceBadge";
 import { buttonVariants } from "@/components/ui/buttonVariants";
 import { cityIdFromVenueId, isNationalBaseVenueId } from "@/lib/cityVenueIds";
-import { curatedVenuePriceUpdatesFor } from "@/lib/curatedVenuePriceUpdates.server";
-import { groupDrinksByCategory, isDemoDrinkProvenance } from "@/lib/drinks";
+import { groupDrinksByCategory, isDemoDrinkProvenance, type Drink } from "@/lib/drinks";
 import { drinkMenuKey } from "@/lib/drinkMenuIdentity";
-import { venueMenuForInspector } from "@/lib/venueMenu";
 import { formatGbp } from "@/lib/formatGbp";
 import { nearestLandmarksIn } from "@/lib/landmarkVenueProximity";
 import { landmarks } from "@/lib/landmarks";
@@ -31,10 +29,8 @@ import "./openingVenueInspector.css";
 
 const iconButton = buttonVariants({ variant: "secondary", shape: "pill", size: "icon" });
 
-async function OpeningMenu({ venue }: { venue: Venue }) {
-  const updates = await curatedVenuePriceUpdatesFor(venue);
-  const drinks = venueMenuForInspector(venue, updates?.drink).filter((item) => !isDemoDrinkProvenance(item.provenance));
-  return groupDrinksByCategory(drinks).map(({ category, label, drinks }, index) => (
+function OpeningMenu({ drinks }: { drinks: Drink[] }) {
+  return groupDrinksByCategory(drinks.filter((item) => !isDemoDrinkProvenance(item.provenance))).map(({ category, label, drinks }, index) => (
     <details key={category} open={index === 0} suppressHydrationWarning>
       <summary>{label} ({drinks.length})</summary>
       {drinks.map((item) => (
@@ -47,11 +43,12 @@ async function OpeningMenu({ venue }: { venue: Venue }) {
   ));
 }
 
-export default function OpeningVenueInspector({ venue, index, drink, figure }: {
+export default function OpeningVenueInspector({ venue, index, drink, figure, drinks }: {
   venue: Venue;
   index: number;
   drink: string;
   figure: string;
+  drinks: Drink[];
 }) {
   const { id, name, address, latitude, longitude, primaryBorough, locality, kind, imageUrl } = venue;
   const panelId = `early-venue-${index}`;
@@ -86,9 +83,7 @@ export default function OpeningVenueInspector({ venue, index, drink, figure }: {
     menu: (
       <>
         <h4>On the bar</h4>
-        <Suspense fallback={<p>{pints.map((pint) => pint.name).join(" · ") || pintDisplayName(drink)}</p>}>
-          <OpeningMenu venue={venue} />
-        </Suspense>
+        <OpeningMenu drinks={drinks} />
         <div className="openingPubLinks">
           {links.filter((link) => link.kind !== "book").map(({ kind, href, label }) => <a key={kind} href={href} target="_blank" rel="noopener noreferrer">{label}</a>)}
         </div>

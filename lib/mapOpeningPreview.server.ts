@@ -3,6 +3,9 @@ import "server-only";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
+import { curatedVenuePriceUpdatesFor } from "@/lib/curatedVenuePriceUpdates.server";
+import { venueMenuForInspector } from "@/lib/venueMenu";
+import type { Drink } from "@/lib/drinks";
 import { applyOfficialMenu, enrichVenueForDetail } from "@/lib/venueMenuEnrichment";
 import { openingGround } from "@/lib/mapOpeningGround";
 import { openingPreviewDiscs, type OpeningPreviewDisc } from "@/lib/mapOpeningPreviewDiscs";
@@ -38,7 +41,7 @@ export async function loadMapOpeningPreview(): Promise<OpeningPreviewDisc[]> {
   }
 }
 
-type OpeningDetail = NonNullable<ReturnType<typeof openingPriceEvidence>> & { detail: Venue };
+type OpeningDetail = NonNullable<ReturnType<typeof openingPriceEvidence>> & { detail: Venue; drinks: Drink[] };
 
 async function loadOpeningPricedVenues(): Promise<(OpeningPricedVenue & OpeningDetail)[]> {
   try {
@@ -50,19 +53,20 @@ async function loadOpeningPricedVenues(): Promise<(OpeningPricedVenue & OpeningD
     // records that fit, and let another pin take the place of a rejected one.
     const byId = new Map(rows.map((row) => [row.id, row]));
     const evidence = new Map<string, OpeningDetail | null>();
-    async function match(id: string) {
-      const row = byId.get(id);
-      if (!row || typeof row.cheapestPrice !== "number") return null;
-      const detail = await readVenueDetailBase(id, row);
-      if (!detail || detail.venue.id !== id || detail.venue.cheapestPrice !== row.cheapestPrice) return null;
-      const priced = openingPriceEvidence(row.cheapestPrice, detail.venue.prices, payload.d, detail.priceDatasetDigest ?? "");
-      if (!priced || (row.priceSource && row.priceSource !== priced.source) || (row.priceObservedAt && row.priceObservedAt !== priced.date)) return null;
-      return { ...priced, detail: applyOfficialMenu(await enrichVenueForDetail(detail.venue)) };
-    }
     let pins = openingPricedVenues(rows);
     while (pins.some(({ id }) => !evidence.has(id))) {
       await Promise.all(pins.map(async ({ id }) => {
-        if (!evidence.has(id)) evidence.set(id, await match(id));
+        if (evidence.has(id)) return;
+        evidence.set(id, null);
+        const row = byId.get(id);
+        if (!row || typeof row.cheapestPrice !== "number") return;
+        const detail = await readVenueDetailBase(id, row);
+        if (!detail || detail.venue.id !== id || detail.venue.cheapestPrice !== row.cheapestPrice) return;
+        const priced = openingPriceEvidence(row.cheapestPrice, detail.venue.prices, payload.d, detail.priceDatasetDigest ?? "");
+        if (!priced || (row.priceSource && row.priceSource !== priced.source) || (row.priceObservedAt && row.priceObservedAt !== priced.date)) return;
+        const venue = applyOfficialMenu(await enrichVenueForDetail(detail.venue));
+        const updates = await curatedVenuePriceUpdatesFor(venue);
+        evidence.set(id, { ...priced, detail: venue, drinks: venueMenuForInspector(venue, updates?.drink) });
       }));
       if (pins.every(({ id }) => evidence.get(id))) break;
       pins = openingPricedVenues(rows.filter(({ id }) => evidence.get(id) !== null));

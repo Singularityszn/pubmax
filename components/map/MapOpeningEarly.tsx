@@ -6,9 +6,10 @@ import type { OpeningPricedVenue } from "@/lib/mapOpeningPricedVenues";
 import type { openingPriceEvidence } from "@/lib/mapOpeningPriceEvidence";
 import OpeningVenueInspector from "./OpeningVenueInspector";
 import { venueMapUrl } from "@/lib/venueMapUrl";
+import type { Drink } from "@/lib/drinks";
 import type { Venue } from "@/lib/venues";
 
-type EarlyVenue = OpeningPricedVenue & NonNullable<ReturnType<typeof openingPriceEvidence>> & { detail?: Venue };
+type EarlyVenue = OpeningPricedVenue & NonNullable<ReturnType<typeof openingPriceEvidence>> & { detail?: Venue; drinks?: Drink[] };
 
 const css = `
 .mapEarly { display:none; position:fixed; inset:0; z-index:22; pointer-events:none; container-type:size; }
@@ -90,7 +91,7 @@ export default function MapOpeningEarly({ venues }: { venues: readonly EarlyVenu
         </div></div>
       </div>
       {venues.map((venue, index) => venue.detail ? (
-        <OpeningVenueInspector key={venue.id} venue={venue.detail} index={index} drink={venue.drink} figure={venue.figure} />
+        <OpeningVenueInspector key={venue.id} venue={venue.detail} drinks={venue.drinks ?? []} index={index} drink={venue.drink} figure={venue.figure} />
       ) : (
         <div key={venue.id} id={`early-venue-${index}`} className="mapEarlyDetail" data-venue-id={venue.id} data-figure={venue.figure} popover="auto" role="dialog" aria-labelledby={`early-venue-title-${index}`}>
           <h2 id={`early-venue-title-${index}`}>{venue.name}</h2>
