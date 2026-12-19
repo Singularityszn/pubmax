@@ -78,6 +78,7 @@ import {
 } from "./lib/ukBaseVenueIdAliases.mjs";
 import { mergeOsmTwins } from "./lib/ukBaseOsmTwins.mjs";
 import { cityVenueIdForPub } from "../lib/cityVenueId.mjs";
+import { encodeUkBaseListedPint } from "../lib/ukBaseListedPrice.mjs";
 import { priceRowReadDay } from "../lib/priceReadDay.mjs";
 import { CITIES } from "./fetch_city_osm_pubs.mjs";
 import { indexUkBeerEstimates } from "./lib/ukEstimateProjection.mjs";
@@ -494,7 +495,7 @@ async function main() {
           (venueId) => listedRows.get(venueId) ?? [],
         );
         const pint = currentBaseListedPint(prices);
-        return pint ? [[ref, [Math.round(pint.priceGbp * 100), priceRowReadDay({ scraped_at_values: pint.observedAt })]]] : [];
+        return pint ? [[ref, encodeUkBaseListedPint(Math.round(pint.priceGbp * 100), priceRowReadDay({ scraped_at_values: pint.observedAt }))]] : [];
       }));
       const estimateBases = [];
       const cellEstimates = cell.rows.map((row) => {

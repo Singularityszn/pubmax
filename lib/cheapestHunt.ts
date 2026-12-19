@@ -85,6 +85,7 @@
 //
 // Pure: no fs, no React. lib/cheapestHunt.server.ts wires the real reads.
 
+import { meetsPublishedPintBand } from "@/lib/priceRowEligibility.mjs";
 import type { Route } from "next";
 
 import { beerPintServing, effectiveBeerServing, isBeerPintBundleRow, isCiderLabel } from "@/lib/beerPintServing";
@@ -462,6 +463,7 @@ function bundlePubPints(
   for (const [venueId, all] of byVenue) {
     const originalServings = new Map<UkPriceBundleRow, string | null | undefined>();
     const pintRows = authoritativeBundleRows(all).flatMap((row) => {
+      if (!meetsPublishedPintBand(row)) return [];
       if (!beerPintServing(row.category, row.servingSize, row.drinkLabel, true) || isNonAlcoholicDrink(row.drinkLabel ?? "")) return [];
       const servingSize = effectiveBeerServing(row.category, row.servingSize ?? null, row.drinkLabel);
       const normalized = { ...row, servingSize: servingSize ?? undefined };
