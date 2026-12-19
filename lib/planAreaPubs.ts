@@ -6,20 +6,19 @@ import { haversineKm } from "@/lib/haversine";
 import type { NightArea } from "@/lib/nightAreas";
 import { nearestNeighbourOrder } from "@/lib/planAddMorePubs";
 import type { PlanVenueOption } from "@/lib/planVenueOptions";
-import { legMinutes } from "@/lib/routeLegs";
+import { LONG_WALK_MINUTES, legMinutes } from "@/lib/routeLegs";
 import { venueAreaClaim } from "@/lib/venueTruth";
 
 const SUGGESTED_STOP_COUNT = 3;
-/** An area disc is up to about 5 km across, so its cheapest pubs can sit far apart. Under the plan's 30 minute long-walk line. */
-const AREA_WALK_MINUTES = 20;
 
 export type PlanAreaPubs = {
   /** Pubs with a listed pint. The card prints this count. */
   pricedCount: number;
   /**
    * Listed pints first, cheapest first, then the pubs nearest the centre. A
-   * pub more than a 20 minute walk from any pub before it waits until after
-   * the pubs that are not, so the first pubs listed make a walkable crawl.
+   * listed pint that is a long walk from any listed pint before it waits until
+   * after the listed pints that are not, so the first pubs make a walkable
+   * crawl. An area disc is up to about 5 km across.
    */
   pubs: PlanVenueOption[];
 };
@@ -28,7 +27,7 @@ function walkableFirst(pubs: readonly PlanVenueOption[]): PlanVenueOption[] {
   const walk: PlanVenueOption[] = [];
   const later: PlanVenueOption[] = [];
   for (const pub of pubs) {
-    const close = walk.every((taken) => legMinutes(haversineKm([taken.lng!, taken.lat!], [pub.lng!, pub.lat!])) <= AREA_WALK_MINUTES);
+    const close = walk.every((taken) => legMinutes(haversineKm([taken.lng!, taken.lat!], [pub.lng!, pub.lat!])) <= LONG_WALK_MINUTES);
     (close ? walk : later).push(pub);
   }
   return [...walk, ...later];
@@ -58,9 +57,10 @@ export function planAreaPubs(
       if (leftPence !== undefined || rightPence !== undefined) return leftPence !== undefined ? -1 : 1;
       return left.km - right.km || left.pub.name.localeCompare(right.pub.name);
     });
+    const priced = rows.filter((row) => row.pub.listedPint).map((row) => row.pub);
     return [area.slug, {
-      pricedCount: rows.filter((row) => row.pub.listedPint).length,
-      pubs: walkableFirst(rows.map((row) => row.pub)),
+      pricedCount: priced.length,
+      pubs: [...walkableFirst(priced), ...rows.filter((row) => !row.pub.listedPint).map((row) => row.pub)],
     }];
   }));
 }
