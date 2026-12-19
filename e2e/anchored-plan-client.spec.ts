@@ -21,7 +21,11 @@ async function seedAcceptedVenue(
   venue: { id: string; name: string },
 ) {
   await page.addInitScript(
-    ([accepted, key]) => {
+    ([accepted, key, owner]) => {
+      // The device already belongs to the signed-in account. A first sign-in
+      // on a device clears planning work nobody vouched for, the accepted
+      // Venue included.
+      localStorage.setItem("pubmax_account_owner", owner);
       const now = Date.now();
       window.sessionStorage.setItem(key, JSON.stringify({
         version: 1,
@@ -35,7 +39,7 @@ async function seedAcceptedVenue(
         expiresAt: new Date(now + 2 * 60 * 60 * 1000).toISOString(),
       }));
     },
-    [venue, INTENT_KEY] as const,
+    [venue, INTENT_KEY, ACCOUNTS.A.id] as const,
   );
 }
 
@@ -94,6 +98,9 @@ for (const width of [390, 768, 1440]) {
       await finder.fill("Priced pub 0");
       await finder.press("Enter");
       await expect(page.locator(".planStop__name").nth(1)).toHaveText("Priced pub 0");
+      // The Lock bar is pinned over the foot of the page, and a scroll that
+      // only brings stop 2 to the bottom edge leaves its Remove under the bar.
+      await page.locator(".planStop").nth(1).evaluate((stop) => stop.scrollIntoView({ block: "center" }));
       await page.getByRole("button", { name: "Show Remove for stop 2", exact: true }).click();
       await page.getByRole("button", { name: "Remove stop 2", exact: true }).click();
       await expect(page.locator(".planStop")).toHaveCount(1);
