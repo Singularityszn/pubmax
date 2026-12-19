@@ -499,7 +499,15 @@ describe("bundle reconciliation without new ledger rows", () => {
       expect(run().status).toBe(0);
       expect(JSON.parse(readFileSync(reportPath, "utf8")).bundleReconciliations).toHaveLength(1);
       const recorded = readFileSync(reportPath, "utf8");
+      const compactText = JSON.stringify([{ ...published, basis: undefined, sampleSize: undefined }]) + "\n";
+      writeFileSync(join(root, "public/data/uk_prices/rows.json"), compactText);
+      expect(run().status).toBe(0);
+      const compactAudit = JSON.parse(readFileSync(reportPath, "utf8")).bundleReconciliations;
+      expect(compactAudit).toHaveLength(2);
+      expect(compactAudit[1].bundleSha256).toBe(createHash("sha256").update(compactText).digest("hex"));
+      writeFileSync(reportPath, recorded);
       for (const mutation of [
+        { basis: "unexpected" }, { sampleSize: 1 },
         { sourceUrl: "https://other.example/menu" }, { venueId: "venue-other" },
         { category: "wine" }, { drinkLabel: "Stout" }, { servingSize: "pint" },
         { drinkSubtype: "beer-stout" }, { lat: 51.5 }, { lng: -0.1 }, { name: "Changed" },

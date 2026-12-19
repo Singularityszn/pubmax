@@ -599,11 +599,27 @@ function hasValidLondonBasePlace(row: Record<string, unknown>): boolean {
   );
 }
 
+/** Only listed rows can omit the two null estimate placeholders on disk.
+ * Compare ledger and region identities in this same representation. */
+export function ukPriceBundleStorageRow(row: UkPriceBundleRow) {
+  if (row.standing !== "listed") return row;
+  const { basis, sampleSize, ...rest } = row;
+  return {
+    ...rest,
+    ...(basis === null ? {} : { basis }),
+    ...(sampleSize === null ? {} : { sampleSize }),
+  };
+}
+
 export function parseUkPriceBundleRows(raw: unknown): UkPriceBundleRow[] {
   if (!Array.isArray(raw)) return [];
   return raw.flatMap((row) => {
     if (!isHeldUkPriceBundleRow(row)) return [];
     const normalized = { ...row, observedAt: typeof row.observedAt === "string" ? row.observedAt : "" };
+    if (normalized.standing === "listed") {
+      normalized.basis ??= null;
+      normalized.sampleSize ??= null;
+    }
     return isCategoryQuarantined(normalized) ? [] : [normalized];
   });
 }

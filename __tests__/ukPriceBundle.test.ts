@@ -15,6 +15,7 @@ import {
   bundleRowSupersedes,
   bundleRowsByVenue,
   ukPriceBundleCollectKey,
+  ukPriceBundleStorageRow,
   isUkPriceBundleLane,
   isValidUkPriceBundleRow,
   parseUkPriceBundleRows,
@@ -53,6 +54,29 @@ const estimate: UkPriceBundleRow = {
 };
 
 describe("what a bundle row owes", () => {
+  it("omits only null estimate placeholders from listed prices on disk", () => {
+    const source = { ...listed, name: null, publisher: null, drinkLabel: "Lager", servingSize: "Pint" };
+    const withBasis = { ...source, basis: "retained" };
+    const withSample = { ...source, sampleSize: 3 };
+    const rows = [source, estimate, withBasis, withSample];
+    const raw = JSON.parse(JSON.stringify(rows.map(ukPriceBundleStorageRow)));
+    expect(raw[0]).not.toHaveProperty("basis");
+    expect(raw[0]).not.toHaveProperty("sampleSize");
+    expect(raw[1]).toStrictEqual(estimate);
+    expect(raw[2]).not.toHaveProperty("sampleSize");
+    expect(raw[3]).not.toHaveProperty("basis");
+    expect(parseUkPriceBundleRows(raw)).toStrictEqual(rows);
+    expect(source).toMatchObject({ basis: null, sampleSize: null });
+  });
+
+  it("restores omitted estimate placeholders only on valid listed rows", () => {
+    const full = { ...listed, drinkLabel: "Guinness", servingSize: "Half pint" };
+    const wire = { ...full, basis: undefined, sampleSize: undefined };
+    const raw = JSON.parse(JSON.stringify([wire, estimate, { ...wire, sourceUrl: null },
+      { ...estimate, basis: undefined }, { ...estimate, sampleSize: undefined }]));
+    expect(parseUkPriceBundleRows(raw)).toStrictEqual([full, estimate]);
+  });
+
   it("retains otherwise valid prices with missing, invalid or future dates", () => {
     for (const observedAt of [undefined, "invalid", "2999-01-01"]) {
       const row = { ...listed, category: "wine", drinkLabel: "House wine", observedAt };

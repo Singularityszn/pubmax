@@ -23,8 +23,6 @@ listed_coverage.json # compact coffee and alcohol-free coverage for loaded map p
   "sourceUrl":  "https://…/drinks",      // the page it was published at
   "publisher":  "thewitchball.co.uk",
   "observedAt": "2026-09-04T10:06:14.812Z",
-  "basis":      null,                    // estimate rows only
-  "sampleSize": null,                    // estimate rows only
   "drinkLabel": "Coke Zero",             // optional: printed name (max 80 chars)
   "drinkSubtype": "soft-drink-coke-zero" // optional: lib/drinkSubtypes.ts id when the label classifies
 }
@@ -42,6 +40,10 @@ row's own point, and only when that point lies in a London borough. A base pub
 has no curated record to place it, so this is how a London subtype view (the
 Lucia 🐐 lens on `/soft-drinks-and-water`) can rank it beside curated pubs. The
 builder never places a curated row, and never places a pub outside London.
+
+Each estimate has a `basis` and a `sampleSize`. The file omits either field
+when it is null on a listed price. The parser restores each omitted value as
+`null` and also reads the older explicit nulls.
 
 `servingSize` is optional source-stated serving text on listed rows, carried
 through from the producing lane. An absent field means unknown size. `Btl`
