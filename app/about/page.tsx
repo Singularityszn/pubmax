@@ -161,11 +161,12 @@ export default async function AboutPage() {
           put the pubs, their listed prices and a plan for your mates in one
           app.
         </p>
-        {round !== null ? (
+        {round !== null && stats ? (
           <p className="aboutBody">
-            A round of four at the average listed pint is{" "}
-            <Figure>{fmtGbp(round)}</Figure>. The map shows which pubs list a
-            pint for less, so you know before you get to the bar.
+            We checked the lowest listed pint price at{" "}
+            {fmtInt(stats.pubsTracked)} London {stats.pubsTracked === 1 ? "pub" : "pubs"}.
+            On average, a round of four comes to{" "}
+            <Figure>{fmtGbp(round)}</Figure>. The map shows where you can pay less.
           </p>
         ) : null}
         <p className="aboutBody">
@@ -290,6 +291,12 @@ export default async function AboutPage() {
               {averageBasePhrase(stats.pubsTracked)} is{" "}
               <Pint gbp={stats.averagePint} />, taken from each pub&rsquo;s cheapest pint.
             </p>
+            {leagueReady ? (
+              <p className="aboutBody">
+                The <Link href="/pint-index" prefetch={false} className="aboutLink">London Pint Index</Link>{" "}
+                uses each pub&rsquo;s latest recorded pint price. It can include pubs outside this list.
+              </p>
+            ) : null}
           </>
         ) : (
           <p className="aboutBody">Price figures are temporarily unavailable.</p>
