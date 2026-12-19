@@ -88,14 +88,15 @@ function matches(query: string, serving: "any" | "pint" | undefined) {
   const pint = serving === "pint" || (!serving && requested === "beer" && q !== "cider");
   const nonBeer = requested === "soft-drink" || requested === "alcohol-free" || requested === "coffee";
   return (p: Price) => {
+    if (tea || q === "cider" || q === "hot chocolate") {
+      if (pint && !isPintServingField(p.measure)) return false;
+      return tea ? teaPrice(p, q) : drinkGroup(p) === q;
+    }
     const cider = isCiderLabel(p.drink);
-    if (q === "cider") return cider && (!pint || isPintServingField(p.measure));
-    if (nonBeer && !tea && p.category !== requested) return false;
+    if (nonBeer && p.category !== requested) return false;
     if (pint && (nonBeer ? !isPintServingField(p.measure) : cider || !beerPintServing(p.category, p.measure, p.drink))) return false;
     if (!query) return true;
     if (category) return category === p.category && !(category === "beer" && cider);
-    if (tea) return ["other", "soft-drink", "alcohol-free"].includes(p.category)
-      && (" " + key(p.drink)).endsWith(" " + q.replace(/teas$/, "tea"));
     if (subtype) return p.category === subtype.category && haystackMatchesSubtype(p.drink, subtype);
     return !!q && (" " + key(p.drink) + " ").includes(" " + q + " ");
   };
@@ -104,11 +105,15 @@ function matches(query: string, serving: "any" | "pint" | undefined) {
 type OfferQuery = Location & { drink?: string; maxPriceGbp?: number; serving?: "any" | "pint"; limit: number };
 
 const pintPrice = matches("", "pint");
-const teaPrice = matches("tea", "any");
+
+function teaPrice(price: Price, query = "tea") {
+  return ["other", "soft-drink"].includes(price.category)
+    && (" " + key(price.drink)).endsWith(" " + query.replace(/teas$/, "tea"));
+}
 
 function drinkGroup(price: Price) {
   if (teaPrice(price)) return "tea";
-  if (["soft-drink", "other"].includes(price.category) && /^hot chocolate$/i.test(price.drink)) return "hot chocolate";
+  if (["soft-drink", "other", "coffee"].includes(price.category) && /^hot chocolate$/i.test(price.drink)) return "hot chocolate";
   if (["beer", "other"].includes(price.category) && isCiderLabel(price.drink)) return "cider";
   return price.category;
 }

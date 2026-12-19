@@ -426,13 +426,18 @@ it("keeps coffee and large packs behind the menu checks and recognises cider pin
 it("keeps alcohol out of ordinary drink searches but finds named spirits and cocktails", async () => {
   useMenuDate();
   const client = await connect();
-  async function drinks(drink: string, place = "London") {
+  async function drinks(drink: string, location: string | { lat: number; lng: number } = "London") {
     const result = await client.callTool({ name: "find_cheap_drinks", arguments: {
-      place, drink, serving: "any", limit: 5,
+      ...(typeof location === "string" ? { place: location } : location), drink, serving: "any", limit: 5,
     } });
     expect(result.isError).not.toBe(true);
     return (result.structuredContent as { pubs: Array<{ drink: string; category: string }> }).pubs;
   }
+  const chocolate = await drinks("hot chocolate", { lat: 53.95479, lng: -1.07024 });
+  expect(chocolate).toContainEqual(expect.objectContaining({ drink: "Hot Chocolate" }));
+  expect(chocolate.some(row => row.category === "beer" || row.category === "cocktail")).toBe(false);
+  const cider = await drinks("cider", { lat: 53.37627, lng: -4.39303 });
+  expect(cider.some(row => row.category === "cocktail")).toBe(false);
   const tea = await drinks("tea", "cheapest tea in London");
   expect(tea).toContainEqual(expect.objectContaining({ drink: "Tea", measure: "Pot" }));
   for (const row of [...tea, ...await drinks("iced tea")]) {
