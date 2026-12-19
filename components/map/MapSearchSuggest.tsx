@@ -5,9 +5,9 @@ import LondonMapGuides from "@/components/map/LondonMapGuides";
 import MapSearchMissRecovery, { MapSearchPalHandoff, MapSearchPostcodeRecovery } from "@/components/map/MapSearchMissRecovery";
 
 import { MapPin, X } from "lucide-react";
-import { useCallback, useContext, useDeferredValue, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useContext, useDeferredValue, useEffect, useId, useImperativeHandle, useMemo, useRef, useState, type ReactNode } from "react";
 
-import { useMapSearchKeyboard } from "@/components/map/useMapSearchKeyboard";
+import { useMapSearchKeyboard, type usePendingMapEnter } from "@/components/map/useMapSearchKeyboard";
 import { IconButton } from "@/components/ui/icon-button";
 import { SearchField } from "@/components/ui/search-field";
 import DiscoveryIntentChoices from "@/components/discovery/DiscoveryIntentChoices";
@@ -70,7 +70,11 @@ type FlatItem =
   | { type: "place"; item: PlaceSuggestion }
   | { type: "ukBase"; item: UkBasePubSuggestion | NationalSuggestion };
 
+export type SearchFieldBinding = Omit<React.ComponentProps<typeof SearchField>, "id" | "value" | "placeholder">;
 export type MapSearchSuggestProps = {
+  bindField?: React.Ref<SearchFieldBinding>;
+  pendingEnter?: ReturnType<typeof usePendingMapEnter>;
+  openingMatches?: Extract<MapSearchIndexResult, { kind: "venue" }>[];
   id: string;
   mode?: "overlay" | "toolbar";
   cityId: CityId;
@@ -124,7 +128,7 @@ export type MapSearchSuggestProps = {
 };
 
 export default function MapSearchSuggest({
-  id,
+  id, bindField, pendingEnter, openingMatches,
   mode = "overlay",
   cityId,
   query,
@@ -164,7 +168,7 @@ export default function MapSearchSuggest({
 
   const deferredQuery = useDeferredValue(query);
   const [searchIndex, setSearchIndex] = useState<MapSearchIndex | null>(null);
-  const [venueIndexLoading, setSearchIndexLoading] = useState(false);
+  const [venueIndexLoading, setSearchIndexLoading] = useState(mode === "overlay");
   const panelEnabled = mode === "overlay" || toolbarFocused;
   const { stations, loading: stationsLoading } = useMapSearchStations({ cityId, includeLocalResults, panelEnabled, query });
   const localLoading = venueIndexLoading || stationsLoading;
@@ -222,10 +226,10 @@ export default function MapSearchSuggest({
           }).filter(
             (result) => result.kind === "venue",
           )
-        : [];
+        : deferredQuery === query && openingMatches ? openingMatches : [];
       return [...cityResults, ...venueResults];
     },
-    [deferredQuery, drinkCategory, knownPintRanks, searchIndex],
+    [deferredQuery, drinkCategory, knownPintRanks, searchIndex, query, openingMatches],
   );
   const indexedCities = useMemo(
     () => indexedResults.filter((result): result is Extract<MapSearchIndexResult, { kind: "city" }> => result.kind === "city"),
@@ -242,12 +246,13 @@ export default function MapSearchSuggest({
       places,
       includeLocalResults,
       ukBasePubs,
+      awaitingVenueIndex: venueIndexLoading,
       indexedVenueIds: indexedResults.flatMap((result) => result.kind === "venue" ? [result.id] : []),
       userLocation,
       mapCenter,
     }),
     [cityId, deferredQuery, venues, drinkCategory, localities, stations, places, includeLocalResults,
-      ukBasePubs, indexedResults, userLocation, mapCenter],
+      ukBasePubs, venueIndexLoading, indexedResults, userLocation, mapCenter],
   );
   // The map holds only the shards around its viewport, so a pub of this city
   // the reader has not panned to comes from the index. It shares the Venues
@@ -393,7 +398,7 @@ export default function MapSearchSuggest({
   );
 
   const { chooseActiveIndex, safeActive, handleKeyDown, cancelPendingEnter } = useMapSearchKeyboard({
-    query, querySettled, searchIndexLoading, items, activate, mode, setToolbarFocused, onClose,
+    query, querySettled, searchIndexLoading, items, activate, mode, setToolbarFocused, onClose, pendingEnter,
   });
 
   // Typing invalidates the highlight — reset it in the change handler (an event,
@@ -574,39 +579,24 @@ export default function MapSearchSuggest({
     </div>
   ) : null;
 
-  return (
-    <div
-      className={`mapSearchSuggest mapSearchSuggest--${mode}`}
-      ref={rootRef}
-      onBlur={(event) => {
-        if (mode === "toolbar" && !event.currentTarget.contains(event.relatedTarget)) {
-          setToolbarFocused(false);
-        }
-      }}
-    >
-      {mode === "overlay" ? <DiscoveryIntentChoices surface="explore-search" cityId={cityId} /> : null}
-      <SearchField
-        id={id}
-        role="combobox"
-        aria-expanded={showPanel}
-        aria-controls={listboxId}
-        aria-describedby={showEmptyLine ? emptyStateId : undefined}
-        aria-autocomplete="list"
-        aria-activedescendant={safeActive >= 0 ? optionId(safeActive) : undefined}
-        value={query}
-        onChange={changeQuery}
-        // Focus alone never opens the toolbar list. Closing a pub drawer hands
-        // focus back to this field, and the stale suggestions used to reopen
-        // over the map with it. Typing, a click or an arrow key opens it.
-        onFocus={ensureSearchIndex}
-        onBlur={cancelPendingEnter}
-        onClick={() => setToolbarFocused(true)}
-        onKeyDown={handleKeyDown}
-        placeholder={placeholder}
-        aria-busy={searchBusy}
-        autoFocus={mode === "overlay"}
-      />
+  const field: SearchFieldBinding = {
+    role: "combobox",
+    "aria-expanded": showPanel,
+    "aria-controls": listboxId,
+    "aria-describedby": showEmptyLine ? emptyStateId : undefined,
+    "aria-autocomplete": "list",
+    "aria-activedescendant": safeActive >= 0 ? optionId(safeActive) : undefined,
+    "aria-busy": searchBusy,
+    onChange: changeQuery,
+    onFocus: ensureSearchIndex,
+    onBlur: cancelPendingEnter,
+    onClick: () => setToolbarFocused(true),
+    onKeyDown: handleKeyDown,
+  };
+  useImperativeHandle(bindField, () => field);
 
+  const results = (
+    <>
       {showPanel ? (
         <div className="mapSearchSuggestPanel">
           {mode === "toolbar" ? (
@@ -774,6 +764,20 @@ export default function MapSearchSuggest({
       >
         {liveAnnouncement}
       </p>
+    </>
+  );
+  if (bindField) return results;
+  return (
+    <div
+      className={`mapSearchSuggest mapSearchSuggest--${mode}`}
+      ref={rootRef}
+      onBlur={(event) => {
+        if (mode === "toolbar" && !event.currentTarget.contains(event.relatedTarget)) setToolbarFocused(false);
+      }}
+    >
+      {mode === "overlay" ? <DiscoveryIntentChoices surface="explore-search" cityId={cityId} /> : null}
+      <SearchField {...field} id={id} value={query} placeholder={placeholder} autoFocus={mode === "overlay"} />
+      {results}
     </div>
   );
 }

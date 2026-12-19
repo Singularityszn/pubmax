@@ -20,15 +20,11 @@ import { MAP_DRINK_CHIPS, type MapDrinkChipId } from "@/lib/mapDrinkChips";
 import { MobileWildNightPreviewGate } from "@/components/wild/WildNightPreviewGate";
 import { useWildMode } from "@/lib/useWildMode";
 
-import { lazyPanel, MAP_CONTROLS_CHUNK_RELOAD_KEY, SEARCH_CHUNK_RELOAD_KEY } from "@/components/map/lazyPanel";
+import { MAP_CONTROLS_CHUNK_RELOAD_KEY, SEARCH_CHUNK_RELOAD_KEY } from "@/components/map/lazyPanel";
 import { useLogIntentFallbackReady } from "@/components/map/pubmap/intentPanels";
 import type { MapSearchSuggestProps } from "@/components/map/MapSearchSuggest";
 
-const MapSearchSuggest = lazyPanel(
-  () => import("@/components/map/MapSearchSuggest"),
-  "Search did not open. Check your signal.",
-  null, SEARCH_CHUNK_RELOAD_KEY,
-);
+import MobileMapSearch from "./MobileMapSearch";
 
 const CONTEXTUAL_SHEETS: readonly MapSheetKind[] = [
   "filters",
@@ -288,7 +284,7 @@ export default function MobileMapShell({
             <div className="exploreSearchTop">
               <IconButton variant="ghost" aria-label="Close search" onClick={onBack}><X size={20} /></IconButton>
             </div>
-            {searchProps ? <MapSearchSuggest {...searchProps} /> : searchContent}
+            {searchProps ? <MobileMapSearch {...searchProps} /> : searchContent}
           </div>
         ) : (
           <MapTopBar

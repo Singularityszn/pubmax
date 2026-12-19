@@ -292,6 +292,7 @@ export type MapSearchSuggestInput = {
    */
   ukBasePubs?: readonly UkBasePub[];
   indexedVenueIds?: readonly string[];
+  awaitingVenueIndex?: boolean;
   /**
    * When false, skip modelled areas / localities / boroughs / pubs. Used on a
    * limited-coverage UK place arrival where the city pack is emptied and the
@@ -717,7 +718,10 @@ export function buildMapSearchSuggestions(input: MapSearchSuggestInput): MapSear
   const rankedUkBasePubs = isEmptyQuery
     ? []
     : searchUkBasePubsByName({
-        pubs: (input.ukBasePubs ?? []).filter(({ curatedVenueId }) => !shownVenueIds.has(curatedVenueId)),
+        // A tap before the index arrives must not select the unpriced shadow of a listed pub.
+        pubs: (input.ukBasePubs ?? []).filter(({ curatedVenueId, listedPint }) =>
+          !shownVenueIds.has(curatedVenueId) &&
+          !(input.awaitingVenueIndex && includeLocalResults && curatedVenueId && !listedPint)),
         query: input.query,
         userLocation,
         mapCenter,
