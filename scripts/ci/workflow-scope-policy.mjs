@@ -77,7 +77,8 @@ export function scopePolicy(workflows, check) {
           else if (where === "ci.yml / production-build" && ["Restore job-local caches", "Setup Node", "Fetch the full history for the review scope", "Check changed-file scope", "Report test growth"].includes(entry.name)) expected = true;
           else if (where === "ci.yml / production-build" && ["Install dependencies", "Generate the route types", "Typecheck (TypeScript 6)"].includes(entry.name)) expected = types;
           else if (where === "ci.yml / unit-tests") {
-            if (["Setup Node", "Install dependencies", "Build slim venue artifacts"].includes(entry.name)) expected = heavy || shard === 1;
+            if (["Setup Node", "Install dependencies"].includes(entry.name)) expected = heavy || shard === 1;
+            else if (entry.name === "Build slim venue artifacts") expected = shard === 1;
             else if (entry.name === "Unit tests that name a changed file") expected = named && shard === 1;
           } else if (where === "ci.yml / production-build" && entry.name === "Save the Next.js build cache") expected = false;
           assert.equal(scopeCondition(entry.if, scope, shard), expected, `${entry.name} / ${scope} / ${shard}`);
