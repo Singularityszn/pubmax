@@ -11,6 +11,8 @@ type OfferWindow = DealSchedule & {
 // dealId is authored data that tells apart deals sharing one interval at the same pub.
 type TimedOffer = OfferWindow & { fromDate?: string; throughDate?: string; dealId?: string };
 
+type DayOffer = Pick<OfferWindow, "title" | "terms" | "source"> & { until?: string };
+
 export type PubOffer = {
   venueId: string;
   name: string;
@@ -25,7 +27,10 @@ export type PubOffer = {
   terms: string;
   windows: TimedOffer[];
   // Weekdays alone cannot establish a live offer or a calendar appointment.
-  dayDeals?: (Omit<OfferWindow, "start" | "end"> & { until?: string })[];
+  dayDeals?: (DayOffer & Pick<DealSchedule, "days">)[];
+  // An explicit date replaces the weekly day list, even on a bank holiday.
+  // It gives no evidence for a timed session or calendar appointment.
+  dayExceptions?: Record<string, DayOffer[]>;
   // A dated entry replaces every regular session that day. Empty means closed or uncertain.
   exceptions?: Record<string, TimedOffer[]>;
   endDate?: string;
@@ -78,11 +83,13 @@ function validUntil(pub: PubOffer, date: string, now: number): number {
 }
 
 export function dayDealsForVisit(pub: PubOffer, date: string, now: number) {
-  if (!pub.dayDeals || pub.exceptions?.[date] || date < londonDayKey(now)
+  const dated = pub.dayExceptions?.[date];
+  if (!dated && (!pub.dayDeals || pub.exceptions?.[date])) return [];
+  if (date < londonDayKey(now)
     || offerInstant(date, "00:00", 1) > validUntil(pub, date, now)) return [];
   const day = new Date(date).getUTCDay();
-  return pub.dayDeals.filter((deal) =>
-    deal.days.includes(day) && (!deal.until || now < offerInstant(date, deal.until))).map((deal) => ({
+  const deals = dated ?? pub.dayDeals?.filter((deal) => deal.days.includes(day)) ?? [];
+  return deals.filter((deal) => !deal.until || now < offerInstant(date, deal.until)).map((deal) => ({
     pub, date, title: deal.title ?? pub.title, terms: deal.terms ?? pub.terms, source: deal.source ?? pub.source,
   }));
 }
