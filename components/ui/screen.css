@@ -63,7 +63,7 @@
   min-height: 52px;
   min-width: min(14rem, 100%);
   max-width: 100%;
-  padding: 0 var(--space-5);
+  padding: var(--space-3) var(--space-5);
   border: 1px solid transparent;
   border-radius: var(--control-radius);
   background: var(--accent-action);

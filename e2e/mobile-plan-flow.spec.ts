@@ -168,7 +168,6 @@ test("mobile Plan flow stays tappable and usable at 390px", async ({ page }) => 
   await skipLink.focus();
   await expect(skipLink).toBeInViewport({ ratio: 0.99 });
 
-  await page.getByLabel("Your name").fill("Terra");
   await page.getByRole("button", { name: "Lock it in" }).click();
 
   // Lock lands on the plan page at its share step (#share since #816).

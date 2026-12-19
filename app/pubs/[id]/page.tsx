@@ -1,4 +1,3 @@
-import { runtimeBundlePricesForCategory } from "@/lib/runtimeBundlePrices";
 import { listedZeroDrink } from "@/lib/listedZeroDrink";
 import { formatObservedDate } from "@/lib/dataFreshnessFormat";
 import { effectiveBeerServing } from "@/lib/beerPintServing";
@@ -28,19 +27,15 @@ import { BRAND_NAME } from "@/lib/brandNaming";
 import { categoryLabel, isDrinkCategory } from "@/lib/drinks";
 import { PLAN_MANUAL_ENTRY_HREF } from "@/lib/mapArrivalParams";
 import { planPubReturnPath } from "@/lib/planAccountGate";
+import { pubDrinkAnchor } from "@/lib/pubDrinkAnchor.server";
 import { cityIdFromVenueId, isNationalBaseVenueId } from "@/lib/cityVenueIds";
 import { canonicalOsmId } from "@/lib/harvestFold";
-import { ledgerPublishedPrice } from "@/lib/ledgerPublishedPrice";
+import { readPublishedPubPrice } from "@/lib/publishedPubPrice.server";
 
 import { isLondonVenueId, LONDON_VENUE_ID_PREFIX } from "@/lib/londonVenueShards";
 import { formatSelectionHint } from "@/lib/mapSelectionHistory";
-import { mergePriceUpdates, parsePriceUpdates } from "@/lib/priceUpdates";
-import { venueUpdateKey } from "@/lib/pubMap";
-import { authoritativeBundleRows, BUNDLE_DEFAULT_CATEGORY } from "@/lib/ukPriceBundle";
+import { authoritativeBundleRows } from "@/lib/ukPriceBundle";
 import { ukPriceBundleRowsFor } from "@/lib/ukPriceBundle.server";
-import { withZoneEstimate } from "@/lib/zonePriceEstimate";
-import { loadVenueZone, loadZonePintIndex } from "@/lib/zonePintIndex.server";
-import rawPriceUpdates from "@/public/data/price_updates/latest.json";
 import { getListedBuilding } from "@/lib/heritageListings";
 import { priceBandLabel, type PriceBand } from "@/lib/priceBand";
 import { pintDisplayName, pubPintRows } from "@/lib/pubPintRows";
@@ -128,22 +123,11 @@ function shortlistAreaForVenue(venue: Venue) {
 
 // Metadata and the visible drink list must use the same read within a request.
 const resolvePublishedPrice = cache(async (venue: Venue) => {
-  const priceVenue = mergePriceUpdates(
-    [venue],
-    cityIdFromVenueId(venue.id) || isNationalBaseVenueId(venue.id) ? [] : parsePriceUpdates(rawPriceUpdates),
-    venueUpdateKey,
-  )[0]!;
-  const bundleRead = await ukPriceBundleRowsFor(venue.id);
-  let bundle = bundleRead.status === "unavailable" ? null : runtimeBundlePricesForCategory(bundleRead.rows, BUNDLE_DEFAULT_CATEGORY);
-  if (bundle && isPubVenueKind(venue.kind)) {
-    const [zone, zoneIndex] = await Promise.all([loadVenueZone(venue.id), loadZonePintIndex()]);
-    bundle = withZoneEstimate(bundle, zone, zoneIndex);
-  }
-  const publishedPrice = ledgerPublishedPrice(priceVenue, bundle ?? {});
+  const record = await readPublishedPubPrice(venue);
   const pints = pubPintRows(venue.prices);
   const shownPints = pints.slice(0, SHOWN_PINTS);
-  const zero = bundleRead.status === "ready" ? listedZeroDrink(bundleRead.rows) : null;
-  return { priceVenue, bundle, publishedPrice, zero, prices: bundleRead, shownPints, more: pints.length - shownPints.length };
+  const zero = record.prices.status === "ready" ? listedZeroDrink(record.prices.rows) : null;
+  return { ...record, zero, shownPints, more: pints.length - shownPints.length };
 });
 
 const lookupPubPage = cache(async (id: string): Promise<VenueDetailLookupResult | { status: "base"; pub: UkBasePub }> => {
@@ -171,6 +155,7 @@ function DrinkPricesSection({ prices, hasPriceRecord = false }: {
   hasPriceRecord?: boolean;
 }) {
   const seen = new Set<string>();
+  const anchors = new Set<string>();
   const rows = authoritativeBundleRows(prices.rows).flatMap((row) => {
     const name = row.drinkLabel ?? (isDrinkCategory(row.category) ? categoryLabel(row.category) : row.category);
     const size = effectiveBeerServing(row.category, row.servingSize ?? null, row.drinkLabel);
@@ -179,7 +164,10 @@ function DrinkPricesSection({ prices, hasPriceRecord = false }: {
     const key = JSON.stringify([name, serving?.toLowerCase(), price]);
     if (seen.has(key)) return [];
     seen.add(key);
-    return [{ name, serving, price }];
+    const anchor = pubDrinkAnchor(name, serving, price);
+    const id = anchors.has(anchor) ? undefined : anchor;
+    anchors.add(anchor);
+    return [{ id, name, serving, price }];
   });
   if (prices.status !== "unavailable" && rows.length === 0 && hasPriceRecord) return null;
   return (
@@ -191,8 +179,8 @@ function DrinkPricesSection({ prices, hasPriceRecord = false }: {
         <p>No drink prices here yet.</p>
       ) : (
         <ul className="pubPage__pints">
-          {rows.map(({ name, serving, price }, index) => (
-            <li key={index}>
+          {rows.map(({ id, name, serving, price }, index) => (
+            <li key={index} id={id}>
               <div>
                 <span>{name}</span>
                 {serving ? <p>{serving}</p> : null}
@@ -356,10 +344,11 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   };
 }
 
+/** The sourced description. The curated note already leads "The pub's story" in the price record, so it is never repeated here. */
 function venueStory(venue: { curation: { heritageNote?: string }; description?: string; storySourceUrl?: string }) {
   const curated = venue.curation.heritageNote?.trim() ?? "";
   const sourced = venue.storySourceUrl ? venue.description?.trim() ?? "" : "";
-  return { text: curated || sourced, source: !curated && sourced ? venue.storySourceUrl : undefined };
+  return sourced && sourced !== curated ? { text: sourced, source: venue.storySourceUrl } : { text: "", source: undefined };
 }
 
 export default async function PubPage({ params, searchParams }: PageProps) {

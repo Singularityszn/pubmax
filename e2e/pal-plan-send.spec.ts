@@ -51,11 +51,6 @@ async function palToLockedPlan(page: Page) {
   await expect(page.getByText("Route ready. Review the preview")).toBeVisible({
     timeout: 30_000,
   });
-  const nameField = page.getByLabel("Your name");
-  if (await nameField.isVisible()) {
-    const current = await nameField.inputValue();
-    if (!current.trim()) await nameField.fill("Karan");
-  }
   await page.getByLabel("First pint").fill(await futureLondonFirstPint());
   await page.getByRole("button", { name: "Regenerate route" }).click();
   await expect(page.getByText("Route refreshed. Review the preview")).toBeVisible();

@@ -79,6 +79,11 @@ export function cameraIntentBlocked(
 }
 
 
+// MapLibre starts a mouse-wheel zoom from a 40 ms timer, before it keeps the
+// wheel event, so that zoom's start event carries no originalEvent. A start
+// this soon after a wheel over the map is still the reader's.
+const WHEEL_ZOOM_START_MS = 150;
+
 export function installMapGestureGuard(
   container: HTMLElement,
   state: { current: GestureCameraState },
@@ -86,6 +91,10 @@ export function installMapGestureGuard(
 ) {
   const gestures = new Set<string>();
   const pointers = new Set<number>();
+  let wheelAt = Number.NEGATIVE_INFINITY;
+  const wheel = () => {
+    wheelAt = performance.now();
+  };
   const touches = new Map<number, EventTarget>();
   const publish = () => {
     const active = gestures.size + pointers.size + touches.size > 0;
@@ -138,6 +147,7 @@ export function installMapGestureGuard(
   };
   container.addEventListener("pointerdown", pointerDown, { passive: true, capture: true });
   container.addEventListener("touchstart", touchStart, { passive: true, capture: true });
+  container.addEventListener("wheel", wheel, { passive: true, capture: true });
   window.addEventListener("pointerup", pointerUp, { passive: true });
   window.addEventListener("pointercancel", pointerUp, { passive: true });
   window.addEventListener("touchend", touchEnd, { passive: true });
@@ -146,7 +156,7 @@ export function installMapGestureGuard(
 
   return {
     begin: (name: string) => (event: { originalEvent?: unknown }) => {
-      if (!event.originalEvent) return;
+      if (!event.originalEvent && performance.now() - wheelAt > WHEEL_ZOOM_START_MS) return;
       gestures.add(name);
       state.current = { ...state.current, movementSerial: (state.current.movementSerial ?? 0) + 1 };
       onInteraction();
@@ -164,6 +174,7 @@ export function installMapGestureGuard(
       clearTouches();
       container.removeEventListener("pointerdown", pointerDown, true);
       container.removeEventListener("touchstart", touchStart, true);
+      container.removeEventListener("wheel", wheel, true);
       window.removeEventListener("pointerup", pointerUp);
       window.removeEventListener("pointercancel", pointerUp);
       window.removeEventListener("touchend", touchEnd);

@@ -397,13 +397,16 @@ gitleaks scans a different range for each event:
 | --- | --- |
 | Pull request | Only the pull request's commits (`base..head`). |
 | Merge group | Only the queue's commits (`base_sha..head_sha`). |
-| Push to `main` | Only the pushed commits (`before..after`), including after a force push. When the previous head is all zeros or cannot be fetched, it scans the complete history of the new head. |
+| Push to `main` | Only the pushed commits (`before..after`), including after a force push. When the previous head is all zeros, it scans the complete history of the new head. |
 | Weekly run and manual dispatch | Every ref (`--all`), so a secret on any branch is still found. |
 
 The range scan relies on earlier commits having been scanned when they arrived.
 Reading all of history took about four minutes of every
 run. The step fetches both ends of the range at a depth of 100. When the shallow
-edge falls inside the range, it fetches the whole history first.
+edge falls inside the range, it fetches the whole history first. A failed fetch
+of either end gets three tries of at most 120 seconds each. If an end still
+cannot be fetched, the step fails with an `::error::` and scans nothing. It never
+widens the scan to the whole history, which does not finish inside the step limit.
 `__tests__/securityCiGitleaksRange.test.ts` runs the step in a shallow clone.
 A push to `main` once scanned every ref. A finding on an unmerged branch then
 turned `main` red on every push, so the colour of `main` meant nothing. The

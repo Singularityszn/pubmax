@@ -628,6 +628,7 @@ export default function SignInButton({
                 ) : null}
                 <SignInNavLink
                   fallbackPath={pathname}
+                  fullPage
                   className="authMagicLinkCancel"
                   onPress={() => setMenuOpen(false)}
                 >
