@@ -59,6 +59,15 @@ describe("historic pub identity markup", () => {
     expect(document).toContain('href="https://en.wikipedia.org/wiki/Black_Lion,_Kilburn"');
   });
 
+  it("cites a source only for words that source wrote", async () => {
+    const { document } = await historicSchema("the-old-pack-horse");
+    const text = document.replace(/<[^>]+>/g, "");
+    expect(text).toContain("The lead above is cited from Wikipedia.");
+    expect(text).toContain("Fuller, Smith &amp; Turner, who ran the local brewery.Cited from Wikipedia");
+    expect(text).toContain("strong local character.Our note · Read more on Wikipedia");
+    expect(text).toContain("Pub in Chiswick, LondonFrom Wikidata · Read more on Wikipedia");
+  });
+
   it("describes only the verified Hammersmith Black Lion", async () => {
     const { document, schema } = await historicSchema("black-lion");
     expect(schema["@type"]).toBe("LandmarksOrHistoricalBuildings");

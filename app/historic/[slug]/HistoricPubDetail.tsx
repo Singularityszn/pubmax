@@ -12,13 +12,14 @@ import ShareBar from "@/components/share/ShareBar";
 import EmptyState from "@/components/ui/empty-state";
 import Screen from "@/components/ui/screen";
 import { displayDrinkName } from "@/components/listing/displayCase";
+import FactCreditLine from "@/components/listing/FactCreditLine";
 import { slugifyBorough } from "@/lib/boroughs";
 import type { HistoricPub } from "@/lib/historic";
 import {
-  citationLabel,
-  heritageSourceLabel,
+  factCredit,
   historicRecord,
   listedBadge,
+  OUR_NOTE,
   venueStatusBadge,
 } from "@/lib/historicFilter";
 import { formatObservedDate } from "@/lib/dataFreshness";
@@ -139,6 +140,7 @@ export default function HistoricPubDetail({
   // The intro is the pub's own cited hook, so the record leaves it out and only
   // names its source, and a fact another fact already says is printed once.
   const record = historicRecord(pub);
+  const introCredit = record.introSource ? factCredit(record.introSource) : null;
   const lede = pub.hook ? sentenceStart(pub.hook) : undefined;
   // A photograph OF this pub, matched by venue id, or none. Never a picture of
   // its street or borough under its name (components/listing/placePhotoRules.ts).
@@ -259,24 +261,31 @@ export default function HistoricPubDetail({
             </dl>
           ) : null}
 
-          {record.introSource ? (
+          {introCredit ? (
             <p className="hdIntroSource">
-              {record.introSource.sourceRef ? (
+              {introCredit.kind === "cited" ? (
                 <>
                   The lead above is cited from{" "}
-                  <a
-                    className="hdCite"
-                    href={record.introSource.sourceRef}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    {citationLabel(record.introSource.sourceRef)}
+                  <a className="hdCite" href={introCredit.href} target="_blank" rel="noopener noreferrer">
+                    {introCredit.source}
                     <ExternalLink size={14} aria-hidden="true" />
                   </a>
                   .
                 </>
               ) : (
-                <>The lead above is from {heritageSourceLabel(record.introSource.source)}.</>
+                <>
+                  The lead above is {introCredit.author === OUR_NOTE ? "our note" : `from ${introCredit.author}`}.
+                  {introCredit.readMore ? (
+                    <>
+                      {" Read more on "}
+                      <a className="hdCite" href={introCredit.readMore.href} target="_blank" rel="noopener noreferrer">
+                        {introCredit.readMore.label}
+                        <ExternalLink size={14} aria-hidden="true" />
+                      </a>
+                      .
+                    </>
+                  ) : null}
+                </>
               )}
             </p>
           ) : null}
@@ -294,22 +303,7 @@ export default function HistoricPubDetail({
                 <li key={`${fact.source}-${i}`} className="hdFact">
                   <p className="hdFactText">{sentenceStart(fact.fact)}</p>
                   <p className="hdFactProvenance">
-                    {fact.sourceRef ? (
-                      <>
-                        Cited from{" "}
-                        <a
-                          className="hdCite"
-                          href={fact.sourceRef}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                        >
-                          {citationLabel(fact.sourceRef)}
-                          <ExternalLink size={14} aria-hidden="true" />
-                        </a>
-                      </>
-                    ) : (
-                      <>From {heritageSourceLabel(fact.source)}</>
-                    )}
+                    <FactCreditLine credit={factCredit(fact)} linkClassName="hdCite" />
                   </p>
                 </li>
               ))}
