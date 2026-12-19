@@ -51,6 +51,13 @@
   gap: 4px;
 }
 
+.chooseAreaSaved {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
 .chooseAreaOption {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;

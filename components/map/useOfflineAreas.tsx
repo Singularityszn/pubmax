@@ -3,8 +3,9 @@
 import { Check, Download, RefreshCw } from "lucide-react";
 import { useEffect, useState } from "react";
 
+import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
-import { savedAreaSlugs, saveOfflineArea } from "@/lib/offlineArea";
+import { savedAreaSlugs } from "@/lib/savedAreaSlugs";
 import { isNightAreaSlug } from "@/lib/nightAreaSlugs";
 
 export function useOfflineAreas() {
@@ -26,6 +27,7 @@ export function useOfflineAreas() {
     setPending(slug);
     setMessage(`Saving ${name}…`);
     try {
+      const { saveOfflineArea } = await import("@/lib/offlineArea");
       const result = await saveOfflineArea(slug);
       if (result === "full") {
         setMessage("Three areas saved. Remove one to make room.");
@@ -55,10 +57,10 @@ export function useOfflineAreas() {
     );
   }
 
-  const status = saved && (message || saved.length) ? (
-    <div className="chooseAreaNote" role="status">
-      {message || "Saved on this device."}{" "}
-      {saved.length > 0 ? <a href="/offline.html?areas=1">View saved pubs</a> : null}
+  const status = saved ? (
+    <div className="chooseAreaSaved">
+      <p className="chooseAreaNote" role="status">{message || "Save up to 10 pubs per area on this device."}</p>
+      {saved.length ? <Button asChild variant="secondary"><a href="/offline.html?areas=1">View saved pubs</a></Button> : null}
     </div>
   ) : null;
   return { control, status };

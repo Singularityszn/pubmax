@@ -3,12 +3,13 @@ import { getCity } from "@/lib/cities";
 import { MAP_DATA_REVISION } from "@/lib/mapDataRevision";
 import { tryGetNightArea } from "@/lib/nightAreas";
 import { slimVenuesToPins } from "@/lib/slimPins";
+import { readableVenueAddress } from "@/lib/venueDisplay";
 import { venueDirectionsUrl } from "@/lib/venueJourney";
 import { isPublicRankablePub } from "@/lib/venueKindFilters";
 import { normalizedRowsFromPayload } from "@/lib/venuesSlim";
 import { isVerifiedClosedVenue } from "@/lib/verifiedClosedPubs";
+import { OFFLINE_AREA_CACHE, savedAreaSlugs } from "@/lib/savedAreaSlugs";
 
-const STORE = "pubmax-offline-areas-v1";
 const PAGE = "/offline.html";
 const SCRIPT = "/offline-area.js?v=1";
 const ENTRY = "/offline.html?area=";
@@ -29,7 +30,7 @@ function offlineArea(slug: string, data: unknown, revision: string) {
     return {
       id: pub.id,
       name: pub.name,
-      address: pub.address,
+      address: readableVenueAddress(pub.address),
       walk: venueDirectionsUrl({ lat: pub.latitude, lng: pub.longitude }, null, { mode: "walking" }),
       pint: row.price === null ? null : {
         price: row.price,
@@ -40,16 +41,6 @@ function offlineArea(slug: string, data: unknown, revision: string) {
   });
   return pubs.length ? { slug, area: area.name, city: getCity(area.cityId).displayName, revision,
     savedAt: new Date().toISOString(), pubs } : null;
-}
-
-export async function savedAreaSlugs() {
-  if (!("caches" in window) || !("serviceWorker" in navigator)) return null;
-  if (!(await caches.has(STORE))) return [];
-  const entries = await (await caches.open(STORE)).keys();
-  return entries.flatMap(({ url }) => {
-    const slug = new URL(url).searchParams.get("area");
-    return slug && tryGetNightArea(slug) ? [slug] : [];
-  });
 }
 
 async function publicFile(path: string, kind: string) {
@@ -73,7 +64,7 @@ export async function saveOfflineArea(slug: string) {
   ]);
   const pack = offlineArea(slug, data, revision);
   if (!pack) return "unavailable";
-  const cache = await caches.open(STORE);
+  const cache = await caches.open(OFFLINE_AREA_CACHE);
   await Promise.all([cache.put(PAGE, page), cache.put(SCRIPT, script)]);
   // Publish last so a failed save never replaces an earlier list with a partial one.
   await cache.put(ENTRY + encodeURIComponent(slug), Response.json(pack));

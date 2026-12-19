@@ -128,6 +128,10 @@
       // The shelved shell that may answer this navigation now, or undefined
       // when it must wait for the network.
       async earlyAnswer(url, network) {
+        if (url.pathname === "/offline.html" && url.search === "?areas=1") return this.offlineArea(url);
+        if (scope.navigator?.onLine === false) return;
+        let failed = false;
+        void network.catch(() => { failed = true; });
         if (url.origin === scope.location.origin && url.pathname === "/app-entry" && !url.search) {
           const entry = await deps.matchShelf(url.href).catch(() => undefined);
           const age = Date.now() - Number(entry?.headers.get("x-pubmax-entry-saved"));
@@ -138,7 +142,7 @@
         if (url.pathname === "/map") {
           const shelved = await freshShelf(url);
           const named = shelved ? shellAssetUrls(await shelved.clone().text()) : new Set();
-          if (named.size > 0 && (await missingAssetUrls(named)).length === 0) return shelved;
+          if (named.size > 0 && (await missingAssetUrls(named)).length === 0 && !failed) return shelved;
         }
         if (!(await freshShelf(url)) || !(await afterStall(network))) return undefined;
         return freshShelf(url);

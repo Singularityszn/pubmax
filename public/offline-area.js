@@ -44,12 +44,12 @@
 
   async function show() {
     const attempt = ++generation;
-    if (!("caches" in window) || !await caches.has(store)) return;
+    if (!("caches" in window) || (!direct && !await caches.has(store))) return;
     const cache = await caches.open(store);
     const keys = (await cache.keys()).filter((key) => new URL(key.url).searchParams.has("area"));
     if (!keys.length && !direct && !main.classList.contains("saved")) return;
     const sections = [];
-    const revision = await currentRevision();
+    const revision = keys.length ? await currentRevision() : null;
     for (const key of keys) {
       const saved = await cache.match(key);
       const area = await saved?.json().catch(() => null);
@@ -57,9 +57,11 @@
           !Number.isFinite(Date.parse(area.savedAt)) || !area.revision) continue;
       const section = element("section");
       section.append(element("h2", area.area + " · " + area.city));
+      if (attempt !== generation) return;
       if (revision && revision !== area.revision) {
         section.append(element("p", "The pub list has changed. Save this area again on the map."));
-        if ((await (await cache.match(key))?.json())?.savedAt === area.savedAt) await cache.delete(key);
+        const held = await cache.match(key);
+        if (held && (await held.json()).savedAt === area.savedAt) await cache.delete(key);
       } else {
         const when = new Date(area.savedAt).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" });
         const list = element("ul");
@@ -81,7 +83,7 @@
     const heading = element("h1", "Saved pubs");
     heading.tabIndex = -1;
     const back = element("a", "Back to the map");
-    back.href = "/map";
+    back.href = navigator.onLine ? "/map" : "/map?from=offline";
     main.className = "saved";
     main.replaceChildren(element("p", "PUBMAXX", "mark"), heading, element("p", sections.length
       ? "These are saved prices. Walking directions open in Maps and may need a signal."
