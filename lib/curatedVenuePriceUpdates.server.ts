@@ -41,17 +41,24 @@ const watchRefs = new Map(Object.entries(owners["pubwatch-uk"]));
 const exchangePages = new Map(Object.entries(owners["pubexchange-uk"]));
 const cheapestRefs = new Map(Object.entries(owners["cheapestpint-uk"]));
 
-// Load a full regional pack only for the reviewed owner and original OSM
-// reference. All other menus continue to use the smaller supplements.
+// A supplement owner alone does not grant access to a whole regional menu.
+// Look up the original OSM reference and load only its reviewed source file.
+const fullWatchPacks = new Map(
+  Object.entries(owners["pubwatch-full-packs"]).flatMap(([pack, refs]) => refs.map(ref => [ref, pack] as const)),
+);
+
 async function watchPacksFor(venueId: string) {
   const ref = watchRefs.get(venueId);
-  if (venueId === "venue-1vj21fw" && ref === "venue-uk-w481010121") {
-    return [...watchPacks, (await import("@/data/uk_prices/pubwatch.json")).default];
+  switch (ref && fullWatchPacks.get(ref)) {
+    case "london": return [...watchPacks, (await import("@/data/uk_prices/pubwatch.json")).default];
+    case "east-of-england": return [...watchPacks, (await import("@/data/uk_prices/pubwatch_east_of_england.json")).default];
+    case "north-midlands": return [...watchPacks, (await import("@/data/uk_prices/pubwatch_north_midlands.json")).default];
+    case "south-east": return [...watchPacks, (await import("@/data/uk_prices/pubwatch_south_east.json")).default];
+    case "south-west": return [...watchPacks, (await import("@/data/uk_prices/pubwatch_south_west.json")).default];
+    case "south-scotland-wales": return [...watchPacks, (await import("@/data/uk_prices/pubwatch_south_scotland_wales.json")).default];
+    case "wales": return [...watchPacks, (await import("@/data/uk_prices/pubwatch_wales.json")).default];
+    default: return watchPacks;
   }
-  if (venueId === "venue-bhm-11i61bd" && ref === "venue-uk-w77169922") {
-    return [...watchPacks, (await import("@/data/uk_prices/pubwatch_north_midlands.json")).default];
-  }
-  return watchPacks;
 }
 
 // One reviewed Cheapest Pint page per pub. Nothing else in that catalogue is approved.

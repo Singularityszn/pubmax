@@ -85,6 +85,21 @@ afterEach(() => {
 });
 
 describe("GET /api/venue/[id] carries this pub's own price updates", () => {
+  it("matches the Oxford Porterhouse to its own full pack and keeps both printed wine labels", async () => {
+    const id = "venue-oxf-1lzyo20";
+    const updates = (await detail(id)).body.venue.priceUpdates!.drink;
+    const prices = updates.filter(drink => drink.source.label === "PubWatch UK");
+    expect(prices).toHaveLength(7);
+    expect(prices.every(drink => drink.source.url ===
+      "https://pubwatchuk.co.uk/south-east/venue/oxford--the-porterhouse--w98112940")).toBe(true);
+    expect(prices.filter(drink => drink.category === "wine")
+      .map(drink => [drink.drinkName, drink.servingSize, drink.priceGbp]).sort()).toEqual([
+      ["cara amica pinot grigio", "175ml", 7.5],
+      ["whale merlot", "175ml", 7.5],
+    ]);
+    expect(prices.find(drink => drink.drinkName === "Guinness")).toMatchObject({ priceGbp: 7.1, servingSize: "Pint" });
+  });
+
   it("adds the seven reviewed Tim Bobbin servings, keeps its prior menu and rejects altered price or source", async () => {
     const id = "venue-1vj21fw";
     type Fact = { venueId: string; sourceUrl: string; category: string; drinkLabel: string; servingSize: string; priceGbp: number; observedAt: string };
@@ -256,7 +271,7 @@ describe("GET /api/venue/[id] carries this pub's own price updates", () => {
     expect((await detail(id)).body.venue.priceUpdates?.drink).toEqual([]);
   });
 
-  it("adds only the reviewed PubWatch servings to the curated menu and keeps older listings out", async () => {
+  it("keeps four current PubWatch pints alongside two distinct wine servings", async () => {
     const { body } = await detail("venue-40kkuj");
     const venue = venueFromDetailPayload(body.venue);
     const updates = venuePriceUpdatesOf(venue).drink;
@@ -266,12 +281,14 @@ describe("GET /api/venue/[id] carries this pub's own price updates", () => {
       ["Pale Ale & IPA", "beer", "Pint", 7],
       ["Stout", "beer", "Pint", 7],
       ["Cider", "other", "Pint", 6.5],
+      ["Il Traliccio Sangiovese", "wine", "125ml", 5.8],
+      ["Il Traliccio Trebbiano", "wine", "125ml", 5.5],
     ]);
     for (const drink of menu) {
       expect(drink.provenance).toMatchObject({
         source: "PubWatch UK",
         sourceUrl: "https://pubwatchuk.co.uk/london/venue/london--never-for-ever--n2561724243",
-        observedAt: "2026-12-15",
+        observedAt: drink.category === "wine" ? "2026-08-05" : "2026-12-15",
       });
     }
   });
@@ -288,12 +305,19 @@ describe("GET /api/venue/[id] carries this pub's own price updates", () => {
     }]);
   });
 
-  it("adds the reviewed wine without replacing the Brown Cow's own menu", async () => {
+  it("adds three reviewed wines without replacing the Brown Cow's own menu", async () => {
     const { body } = await detail("venue-1p1qx50");
     const drinks = body.venue.priceUpdates!.drink;
     expect(drinks.filter((drink) => drink.category === "cocktail")).toHaveLength(7);
     expect(drinks.filter((drink) => drink.category === "wine")).toMatchObject([{
+      drinkName: "Malbec, Cambalache, Bodegas Salentein", servingSize: "175ml", priceGbp: 10.3,
+      observedAt: "2026-11-02", source: { label: "PubWatch UK" },
+    }, {
+      drinkName: "Pinot Grigio, Castel de Lupo", servingSize: "175ml", priceGbp: 9.5,
+      observedAt: "2026-11-02", source: { label: "PubWatch UK" },
+    }, {
       drinkName: "Merlot, Kleine Oranjerie Flora and Fauna", servingSize: "175ml", priceGbp: 9,
+      observedAt: "2026-12-15",
       source: { label: "PubWatch UK" },
     }]);
   });
