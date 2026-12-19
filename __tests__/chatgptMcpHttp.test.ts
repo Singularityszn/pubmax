@@ -157,6 +157,35 @@ async function call(name: string, args: Record<string, unknown>) {
   return result.structuredContent;
 }
 
+it("returns the listed half or full pint of lemonade and excludes juice mixes", async () => {
+  const id = "venue-19svw63";
+  const { text } = await call("fetch", { id });
+  const menu = JSON.parse(text).prices;
+  for (const [size, measure] of [["half a pint", "1/2 Pint"], ["a full pint", "Pint"]]) {
+    const query = `Show me ${size} of lemonade at The Salisbury, Haringey`;
+    const { venues } = await call("pubmaxx_search_venues", { query });
+    expect(venues).toMatchObject([{ id, prices: [{ drink: "LEMONADE", measure, status: "recorded" }] }]);
+    const { priceGbp, observedAt } = venues[0].prices[0];
+    expect(menu).toContainEqual(expect.objectContaining({ drink: "LEMONADE", measure, priceGbp, observedAt }));
+  }
+});
+
+it("applies exact, inclusive and strict budgets to the requested volume before ranking pubs", async () => {
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-19T12:00:00Z") });
+  onTestFinished(() => { vi.useRealTimers(); });
+  const item = "Which pubs in Lambeth borough serve 330ml Diet Cokes for ";
+  const { venues } = await call("pubmaxx_search_venues", { query: item + "£3 or less?" });
+  expect(venues).toContainEqual(expect.objectContaining({ id: "venue-i60qoa" }));
+  for (const { prices } of venues) {
+    expect(prices).toMatchObject([{ drink: "Diet Coke", measure: "330ml", status: "recorded" }]);
+    expect(prices[0].priceGbp).toBeLessThanOrEqual(3);
+  }
+  const strict = await call("search", { query: item + "less than £3?" });
+  expect(strict.results).not.toContainEqual(expect.objectContaining({ id: "venue-i60qoa" }));
+  const exact = await call("search", { query: item + "£3.01?" });
+  expect(exact.results).not.toContainEqual(expect.objectContaining({ id: "venue-i60qoa" }));
+});
+
 it.each([
   ["Where are the cheapest pubs in London?", "drinks", "London"],
   ["What is the cheapest drink at a pub in London?", "drinks", "London"],

@@ -27,7 +27,7 @@ function httpsUrl(value: unknown): string | null {
   } catch { return null; }
 }
 
-type PubView = "pints" | "menu" | { drink: string; maxPriceGbp?: number };
+type PubView = "pints" | "menu" | Parameters<typeof namedMenuPrices>[1];
 
 export async function namedBranches(name: string, place: string, origin: Awaited<ReturnType<typeof locate>>,
   found: Awaited<ReturnType<typeof searchComparisonPubs>> = []) {
@@ -62,7 +62,7 @@ export async function namedBranches(name: string, place: string, origin: Awaited
 
 export async function searchMcpPubs(query: string, limit: number) {
   const found = await searchComparisonPubs(query, limit);
-  const { comparison, maxPriceGbp } = drinkSearchTerms(query);
+  const { comparison, maxPriceGbp, exactPrice } = drinkSearchTerms(query);
   const text = comparison.replace(/, ?(?:UK|United Kingdom)$/i, "");
   const branch = /^(.+)(?: in |, ?)([^,]+, ?(?:Greater )?London)$/i.exec(text)
     ?? /^(.+)(?: in |, ?)(.+)$/i.exec(text);
@@ -83,7 +83,7 @@ export async function searchMcpPubs(query: string, limit: number) {
   const drink = item?.[1]?.replace(/^(?:what|how much) does (.+) cost$/i, "$1")
     .replace(/^(?:the )?price of /i, "")
     .replace(/^(?:a|an|the) /i, "").replace(/^(?:menu|prices?)$/i, "");
-  const view: PubView = drink ? { drink, maxPriceGbp } : item ? "menu" : "pints";
+  const view: PubView = drink ? { drink, maxPriceGbp, exactPrice } : item ? "menu" : "pints";
   if (maxPriceGbp !== undefined) {
     if (!drink) return { found: [], qualified: true };
     const cards = await Promise.all(matches.map(pub => publicPubDetails(pub.id, false, view)));
