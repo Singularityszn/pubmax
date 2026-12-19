@@ -1,3 +1,4 @@
+import { cornerstoneOffers } from "@/lib/cornerstoneOffers";
 import { decemberSpecials } from "@/lib/decemberSpecials";
 import { decemberDayDeals } from "@/lib/decemberDayDeals";
 import { decemberDrinksOffers } from "@/lib/decemberDrinksOffers";
@@ -382,6 +383,7 @@ const publishedSchedules: PubOffer[] = [
   ...winterNorthEastAndScotland,
   ...winterOperatorHours,
   ...winterChainOffers,
+  ...cornerstoneOffers,
   ...decemberDrinksOffers,
   ...simmonsOffers,
 ];

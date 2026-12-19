@@ -894,6 +894,24 @@
       "offers": [
         {"title": "Children’s meal, soft drink and ice lolly for £10.95", "terms": "Choose a children’s main of chicken goujons, spaghetti bolognese, sausages, chicken burger or beef burger. Soft drink size unspecified."}
       ]
+    },
+    "venue-uk-n479224008": {
+      "name": "The Tudor Rose", "address": "Parkgate Road, Two Mills, CH66 9PD",
+      "source": "https://tudorrose-twomills.com/explore/drinks-menu",
+      "checkedAt": "2026-12-19T23:17:49.143Z",
+      "offers": [
+        {"title": "Two bombs for £8", "terms": "Choose Berry Bomb, Fire Bomb, Skittle Bomb or Jagerbomb."},
+        {"title": "Four bottles for £14", "terms": "Choose Birra Moretti, Budweiser, Corona or Peroni."},
+        {"title": "Four Old Mout ciders for £18", "terms": "Check available flavours at the bar."}
+      ]
+    },
+    "venue-uk-n531918990": {
+      "name": "Stackpole Inn", "address": "Jasons Corner, Stackpole, Pembrokeshire, SA71 5DF",
+      "source": "https://www.stackpoleinn.co.uk/pdf/5e269ef2578c2863aae6f5e6b445ac64.pdf",
+      "checkedAt": "2026-12-19T23:21:48.624Z",
+      "offers": [
+        {"title": "Sharing cheeseboard with two large glasses of port for £22", "terms": "The price covers the cheeseboard and both glasses. No glass volume is listed."}
+      ]
     }
   }
 }
