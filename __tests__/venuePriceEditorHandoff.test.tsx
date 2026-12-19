@@ -5,6 +5,8 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { CommunityPricesState } from "@/components/map/useCommunityPrices";
 import { PriceEditorHandoff, PriceEditorScope } from "@/components/map/inspector/PriceEditorHandoff";
 import VenuePriceEntryPanel from "@/components/map/inspector/VenuePriceEntryPanel";
+import { claimPriceDraft } from "@/lib/priceDraftHandoff";
+import { priceDraftForSignIn } from "@/lib/priceSignInDraft";
 import { trackEvent } from "@/lib/analytics";
 import { attachBill } from "./helpers/oneTapBill";
 
@@ -23,7 +25,7 @@ let root: Root;
 let mobile = true;
 let open = true;
 let venueId = "venue-1";
-let category: "wine" | "gin" = "wine";
+let category: "beer" | "wine" | "gin" = "wine";
 let onLogged = vi.fn();
 function renderLayout() {
   const currentOnLogged = onLogged;
@@ -86,6 +88,32 @@ it("keeps the wine price and bill when the layout changes", async () => {
   expect(submit).not.toHaveBeenCalled();
 });
 
+it("clears a restored beer price and its bill when another account opens the same pub", async () => {
+  category = "beer";
+  venueId = "venue-uk-n123";
+  const next = `/map?sel=${venueId}&contribute=price`;
+  claimPriceDraft(priceDraftForSignIn(venueId, category, "5.20", next), next, "account-a");
+  const price = () => host.querySelector<HTMLInputElement>(".vpsubInput")?.value;
+  await act(async () => root.render(renderLayout()));
+  await act(async () => { await new Promise(requestAnimationFrame); });
+  expect(price()).toBe("5.20");
+  await attachBill(host);
+  expect(host.textContent).toContain("Change the bill");
+
+  account.user = { id: "account-a" };
+  account.accountRevision++;
+  await act(async () => root.render(renderLayout()));
+  expect(price()).toBe("5.20");
+  expect(host.textContent).toContain("Change the bill");
+
+  account.user = { id: "account-b" };
+  account.accountRevision++;
+  account.storeRevision++;
+  await act(async () => root.render(renderLayout()));
+  expect(price()).toBe("");
+  expect(host.textContent).not.toContain("Change the bill");
+  expect(submit).not.toHaveBeenCalled();
+});
 
 it("clears the editor on account, venue, category and explicit exit", async () => {
   for (const boundary of ["account", "sign-out", "venue", "category", "exit"]) {

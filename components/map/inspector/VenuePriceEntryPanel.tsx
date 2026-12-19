@@ -132,7 +132,7 @@ export default function VenuePriceEntryPanel({
   const priceEntry = !open ? null : canSubmitPrice ? (
     <VenuePriceSubmit
       restoreSignInPrice={user?.id}
-      key={venueId}
+      key={`${venueId}:${user?.id ?? ""}`}
       venueId={venueId}
       venueName={venueName}
       communityPrices={communityPrices}
