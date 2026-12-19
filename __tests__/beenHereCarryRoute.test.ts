@@ -90,6 +90,32 @@ async function listFor(handle: string): Promise<Array<{ venueId: string; listTyp
   return ((await res.json()) as { saved: Array<{ venueId: string; listType: string }> }).saved;
 }
 
+describe("save after sign-in", () => {
+  function resume(listType: string, handle = "mia") {
+    return POST(new Request(URL_BASE, {
+      method: "POST",
+      body: JSON.stringify({ action: "ensureSaved", handle, venueId: lamb, listType }),
+    }));
+  }
+
+  it("keeps an existing bookmark when the email link or a lost answer is retried", async () => {
+    caller.id = "user-mia";
+    const list = "Want to Visit";
+    expect((await resume(list)).status).toBe(200);
+    const answer = await resume(list);
+    expect(answer.status).toBe(200);
+    expect((await answer.json()).saved).toMatchObject([{ venueId: lamb, listType: list }]);
+    expect(await listFor("mia")).toHaveLength(1);
+  });
+
+  it("does not replay a save anonymously or into a different account", async () => {
+    expect((await resume("Historic")).ok).toBe(false);
+    caller.id = "user-mia";
+    expect((await resume("Historic", "sam")).ok).toBe(false);
+    expect(await listFor("mia")).toEqual([]);
+  });
+});
+
 describe("carryBeenHere", () => {
   it.each([0, 20])("does not award points or league visits for fabricated coordinates with accuracy %s", async (accuracy) => {
     caller.id = "user-mia";

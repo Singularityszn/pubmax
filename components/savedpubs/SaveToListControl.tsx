@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { useAuth } from "@/components/auth/authContext";
 import { useViewerHandle } from "@/components/auth/useViewerHandle";
-import { usePlanActionAccount } from "@/components/plan/usePlanActionAccount";
+import { reportPubSave, usePubSaveAccount } from "./usePubSaveAccount";
 import { discardBody } from "@/lib/responseBody";
 import {
   cleanListType,
@@ -49,12 +49,14 @@ function savedToast(listType: string, handle: string): string {
 export default function SaveToListControl({
   venueId,
   venueName,
+  compact = false,
   venueKind,
   open: openProp,
   onOpenChange,
 }: {
   venueId: string;
   venueName?: string;
+  compact?: boolean;
   venueKind?: VenueKind;
   /** Lets the host keep one prompt open at a time. Left out, the control owns
    *  its own open state. */
@@ -62,7 +64,6 @@ export default function SaveToListControl({
   onOpenChange?: (open: boolean) => void;
 }): React.JSX.Element {
   const { user, identityResolved, retryIdentity } = useAuth();
-  const requireAccount = usePlanActionAccount();
   const handle = useViewerHandle() ?? "";
   const [openState, setOpenState] = useState(false);
   const open = openProp ?? openState;
@@ -218,18 +219,20 @@ export default function SaveToListControl({
     };
   }, [beginMutation, finishMutation]);
 
+  const requireAccount = usePubSaveAccount(venueId, venueName, showToast);
   const save = useCallback(
     async (listType: string) => {
-      if (!requireAccount()) return;
+      const wanted = !savedIn.includes(listType);
+      if (!requireAccount(listType, wanted)) return;
       const mutation = beginMutation();
       if (!mutation) return;
       try {
-        const wanted = !savedIn.includes(listType);
         const durable = await toggleSaveDurable(handle, venueId, listType, undefined, venueKind, wanted);
         const local = handle ? [] : await readCanonicalSaved();
         const held = afterPress(Boolean(handle), savedIn, venueId, listType, wanted, durable, local);
         if (!finishMutation(mutation, held === null)) return;
         // The second press removes the save, so the toast says which happened.
+        if (wanted && handle) reportPubSave(Boolean(held));
         announce(listType, held);
       } finally {
         finishMutation(mutation);
@@ -239,13 +242,13 @@ export default function SaveToListControl({
   );
 
   const createAndSave = useCallback(async () => {
-    if (!requireAccount()) return;
     const name = cleanListType(newName);
     if (!name) return;
     if (!isListTypeEligibleForVenue(name, venueKind)) {
       showToast("Pint lists are for pubs", 2000);
       return;
     }
+    if (!requireAccount(name)) return;
     const mutation = beginMutation();
     if (!mutation) return;
     try {
@@ -282,6 +285,7 @@ export default function SaveToListControl({
           );
       if (!finishMutation(mutation, held === null)) return;
       setNewName("");
+      if (handle) reportPubSave(Boolean(held));
       announce(name, held);
     } finally {
       finishMutation(mutation);
@@ -291,7 +295,7 @@ export default function SaveToListControl({
   if (!open) {
     return (
       <button type="button" className="saveToListToggle" onClick={() => setOpen(true)}>
-        Save{venueName ? ` ${venueName}` : ""} to a list
+        Save{!compact && venueName ? ` ${venueName}` : ""} to a list
       </button>
     );
   }

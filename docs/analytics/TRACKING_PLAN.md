@@ -355,6 +355,11 @@ vocabularies. The column here is the question the event exists to answer.
 
 | Event | Answers |
 |---|---|
+| `pub_save_requested` | A visitor asked to add a pub from the venue actions or a list picker. Removals do not count. |
+| `pub_save_sign_in_required` | The browser kept the choice and opened sign-in. |
+| `pub_save_resumed` | The authenticated account returned to the chosen pub with a matching save request. |
+| `pub_save_confirmed` | The account list included the pub after a save request. Includes a pub already on the list. |
+| `pub_save_failed` | The browser could not keep the choice or confirm the account save. A retry can still succeed. |
 | `venue_sheet_opened` | A pub sheet opened on the Map, and on which pub layer. Step 3 of the release funnel. |
 | `pub_viewed` | The same pub sheet read under the product-journey name, with its layer. Never summed with `venue_sheet_opened`. |
 | `map_search_no_results` | A search found nothing. |

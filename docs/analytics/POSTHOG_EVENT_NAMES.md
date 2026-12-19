@@ -11,6 +11,16 @@ Authoritative registry and sanitization: `lib/analyticsEvents.ts`. This file is 
 | `user_signed_in` | _(none)_ |
 | `user_signed_out` | _(none)_ |
 
+## Saving a pub
+
+| Event | Properties |
+| --- | --- |
+| `pub_save_requested` | _(none)_ |
+| `pub_save_sign_in_required` | _(none)_ |
+| `pub_save_resumed` | _(none)_ |
+| `pub_save_confirmed` | _(none)_ |
+| `pub_save_failed` | _(none)_ |
+
 ## Plan and crawl
 
 | Event | Properties |

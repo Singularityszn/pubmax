@@ -10,7 +10,8 @@ import { isListTypeEligibleForVenue } from "@/lib/savedListPolicy";
 import { safeLocalStorage } from "@/lib/safeStorage";
 import { cleanText } from "@/lib/textClean";
 import type { VenueKind } from "@/lib/venues";
-import { authedFetch } from "@/lib/authedFetch";
+import { authedActionJson, authedFetch } from "@/lib/authedFetch";
+import { BEEN_HERE_LIST, emitBeenHereChanged } from "@/lib/beenHere";
 import { loadVenueAliasMap } from "@/lib/venueAliasMap";
 
 // A list is now free text (built-in suggestion OR a custom name).
@@ -156,15 +157,16 @@ export function getSaved(): SavedPub[] {
   return parse(readSavedRecords());
 }
 
-function write(list: SavedPub[]): void {
-  if (!hasStorage()) return;
+function write(list: SavedPub[]): boolean {
+  if (!hasStorage()) return false;
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
   } catch {
     // Storage full / disabled / private mode — the demo degrades silently.
-    return;
+    return false;
   }
   for (const listener of savedPubsListeners) listener();
+  return true;
 }
 
 async function setSaved(
@@ -173,8 +175,10 @@ async function setSaved(
   wanted: boolean,
   note?: string,
   venueKind?: VenueKind,
-): Promise<void> {
+  currentAccount?: () => boolean,
+): Promise<boolean> {
   const aliases = await loadVenueAliasMap();
+  if (currentAccount && !currentAccount()) return false;
   const canonical = (id: string) => aliases.get(id) ?? id;
   const current = getSaved();
   const cleanedListType = cleanListType(listType);
@@ -182,12 +186,12 @@ async function setSaved(
     !cleanedListType ||
     !isListTypeEligibleForVenue(cleanedListType, venueKind)
   ) {
-    return;
+    return false;
   }
   const held = (entry: SavedPub) =>
     entry.listType === cleanedListType && canonical(entry.venueId) === canonical(venueId);
-  if (current.some(held) === wanted) return;
-  write(
+  if (current.some(held) === wanted) return false;
+  return write(
     wanted
       ? upsertSaved(current, {
           venueId,
@@ -394,6 +398,34 @@ export async function fetchFollowedListsForHandle(
   } catch {
     return null;
   }
+}
+
+async function confirmPubSave(handle: string, venueId: string, listType: string, signal: AbortSignal) {
+  try {
+    const { response, body } = await authedActionJson("/api/saved-pubs", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "ensureSaved", handle, venueId, listType }),
+    }, { requiresIdentity: true });
+    if (response.ok) return parseDTOs(body);
+    if (response.status < 500) return null;
+  } catch { /* The server may have saved the pub before the reply was lost. */ }
+  return signal.aborted ? null : fetchSavedForHandle(handle, signal);
+}
+
+export async function ensurePubSaved(
+  { handle, venueId, listType, kind }: { handle: string; venueId: string; listType: string; kind?: VenueKind },
+  signal: AbortSignal,
+  currentAccount: () => boolean,
+): Promise<string[] | null> {
+  const rows = await confirmPubSave(handle, venueId, listType, signal);
+  const lists = rows?.filter(row => row.venueId === venueId).map(row => row.listType);
+  if (!currentAccount() || !lists?.includes(listType)) return null;
+  const changed = await setSaved(venueId, listType, true, undefined, kind, currentAccount);
+  if (!currentAccount()) return null;
+  if (!changed) for (const listener of savedPubsListeners) listener();
+  if (listType === BEEN_HERE_LIST) emitBeenHereChanged();
+  return lists;
 }
 
 /**

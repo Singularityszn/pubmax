@@ -1,0 +1,154 @@
+// @vitest-environment jsdom
+import { act, createElement } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+const viewer = vi.hoisted(() => ({ signedIn: true, push: vi.fn() }));
+vi.mock("@/lib/planSignIn", async (original) => ({ ...await original<typeof import("@/lib/planSignIn")>(), openPlanSignIn: viewer.push }));
+
+import SaveToListControl from "@/components/savedpubs/SaveToListControl";
+import PubPageSaveReturn from "@/components/savedpubs/PubSaveReturn";
+import { addLinkAwareDestination } from "@/lib/addLink";
+import { accountClaimReturnToFromUrl } from "@/lib/accountClaimReturnTo";
+import { bindDeviceAccountOwner, releaseDeviceAccountOwner } from "@/lib/deviceAccountIdentity";
+import { getSaved } from "@/lib/savedPubs";
+
+const authedFetch = vi.hoisted(() => vi.fn());
+const authedActionJson = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/authedFetch", () => ({ authedFetch, authedActionJson }));
+// A settled account supplies its canonical handle.
+vi.mock("@/components/auth/authContext", () => ({
+  useAuth: () => ({ configured: true, user: viewer.signedIn ? { id: "new-account" } : null,
+    providerAuthState: viewer.signedIn ? "authenticated" : "signed-out",
+    identityResolved: true, handle: localStorage.getItem("pubmax_handle") }),
+}));
+
+(globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean })
+  .IS_REACT_ACT_ENVIRONMENT = true;
+
+let container: HTMLDivElement;
+let root: Root;
+
+beforeEach(() => {
+  viewer.signedIn = true;
+  viewer.push.mockClear();
+  window.localStorage.clear();
+  authedFetch.mockReset();
+  authedActionJson.mockReset();
+  container = document.createElement("div");
+  document.body.append(container);
+  root = createRoot(container);
+});
+
+afterEach(async () => {
+  await act(async () => root.unmount());
+  history.replaceState(null, "", "/");
+  container.remove();
+  vi.useRealTimers();
+});
+
+async function open(): Promise<void> {
+  await act(async () => {
+    root.render(createElement(SaveToListControl, { venueId: "venue-1", venueName: "The Lamb" }));
+  });
+  await act(async () => {
+    container.querySelector<HTMLButtonElement>("button.saveToListToggle")!.click();
+  });
+}
+
+function chip(name: string): HTMLButtonElement {
+  const match = [...container.querySelectorAll<HTMLButtonElement>("button.saveToListChip")].find(
+    (candidate) => candidate.textContent?.trim() === name,
+  );
+  if (!match) throw new Error(`no chip "${name}"`);
+  return match;
+}
+
+describe("a pub save through sign-up", () => {
+  async function guestTap() {
+    viewer.signedIn = false;
+    history.replaceState(null, "", "/map/manchester?sel=venue-1&drink=wine");
+    await open();
+    await act(async () => { chip("Date Night").click(); });
+    const from = new URL(viewer.push.mock.calls[0]![0], location.origin).searchParams.get("from")!;
+    expect(from).not.toContain("Date");
+    const claim = addLinkAwareDestination("signup", from, "/u/you");
+    const destination = accountClaimReturnToFromUrl(new URL(claim, location.origin).href);
+    expect(destination).toBe(from);
+    expect(destination).toContain("/map/manchester?sel=venue-1&drink=wine&");
+    return from;
+  }
+
+  async function arrive(path: string) {
+    viewer.signedIn = true;
+    bindDeviceAccountOwner("new-account", localStorage);
+    localStorage.setItem("pubmax_handle", "mia");
+    history.replaceState(null, "", path);
+    await act(async () => { root.render(createElement(PubPageSaveReturn, { venueId: "venue-1" })); });
+  }
+
+  it("restores the exact list after claim and cannot replay the same link after a reload", async () => {
+    const path = await guestTap();
+    const row = { venueId: "venue-1", listType: "Date Night" };
+    authedActionJson.mockResolvedValue({ response: new Response(), body: { saved: [row] } });
+    await arrive(path);
+    expect(JSON.parse(authedActionJson.mock.calls[0]![1].body)).toEqual({ ...row, action: "ensureSaved", handle: "mia" });
+    expect(container.textContent).toContain("Saved to Date Night");
+    expect(location.search).toBe("?sel=venue-1&drink=wine");
+    await act(async () => root.render(null));
+    await arrive(path);
+    expect(authedActionJson).toHaveBeenCalledTimes(1);
+  });
+
+  it("returns an already signed-in drinker to their pub after a missed handle claim", async () => {
+    bindDeviceAccountOwner("new-account", localStorage);
+    history.replaceState(null, "", "/pubs/venue-1");
+    await open();
+    await act(async () => { chip("Date Night").click(); });
+    expect(getSaved()).toEqual([]);
+    const claim = new URL(viewer.push.mock.calls[0]![0], location.origin);
+    expect(claim.pathname).toBe("/u/you");
+    const path = accountClaimReturnToFromUrl(claim.href)!;
+    expect(path).toMatch(/^\/pubs\/venue-1\?savePub=/);
+    const row = { venueId: "venue-1", listType: "Date Night" };
+    authedActionJson.mockResolvedValue({ response: new Response(), body: { saved: [row] } });
+    await arrive(path);
+    expect(container.textContent).toContain("Saved to Date Night");
+  });
+
+  it("does not write a late confirmation to another account's device cache", async () => {
+    const path = await guestTap();
+    authedActionJson.mockImplementation(async () => {
+      bindDeviceAccountOwner("someone-else", localStorage);
+      return { response: new Response(), body: { saved: [{ venueId: "venue-1", listType: "Date Night" }] } };
+    });
+    await arrive(path);
+    expect(authedActionJson).toHaveBeenCalledOnce();
+    expect(getSaved()).toEqual([]);
+    expect(container.textContent).not.toContain("Saved to");
+  });
+
+  it("dismisses a failed attempt without arming the old link for a retry", async () => {
+    const path = await guestTap();
+    authedActionJson.mockResolvedValue({ response: new Response(null, { status: 429 }) });
+    await arrive(path);
+    const dismiss = [...container.querySelectorAll("button")].find(button => button.textContent === "Dismiss")!;
+    await act(async () => { dismiss.click(); });
+    expect(location.search).not.toContain("savePub=");
+    await act(async () => root.render(null));
+    await arrive(path);
+    expect(authedActionJson).toHaveBeenCalledOnce();
+    expect(getSaved()).toEqual([]);
+  });
+
+  it.each(["foreign link", "sign-out", "switch", "expired"])("never writes through a %s", async (reason) => {
+    const path = await guestTap();
+    if (reason === "foreign link") localStorage.clear();
+    if (reason === "sign-out") releaseDeviceAccountOwner(localStorage);
+    if (reason === "switch") bindDeviceAccountOwner("first-account", localStorage);
+    if (reason === "expired") vi.setSystemTime(Date.now() + 31 * 60_000);
+    await arrive(path);
+    expect(authedActionJson).not.toHaveBeenCalled();
+    expect(container.textContent).toContain("Choose a list again");
+    expect(getSaved()).toEqual([]);
+  });
+});

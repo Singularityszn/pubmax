@@ -18,6 +18,7 @@ import { profilePath } from "@/lib/appLink";
 import type { FollowRelation } from "@/lib/followRelation";
 import { arrivalDestination, type ArrivalIntent } from "@/lib/arrivalWelcome";
 import { displayHandle } from "@/lib/handleDisplay";
+import { safePubSaveReturnTo } from "@/lib/pubSaveIntent";
 import { safePalChatReturnTo, safePintDropDoorReturnTo, safePlanComposerReturnTo, safeSocialReturnTo } from "@/lib/accountClaimReturnTo";
 import { consumeDoorTaken, markDoorTaken, peekDoorTaken, type DoorMarkerStorage } from "@/lib/doorMarker";
 import { safeInviteReturnTo } from "@/lib/inviteReturnTo";
@@ -89,6 +90,7 @@ export function addLinkAwareDestination(
   if (planReturnTo) return planReturnTo;
   const claimReturnTo = safeInviteReturnTo(from)
     ?? safePintDropDoorReturnTo(from)
+    ?? safePubSaveReturnTo(from)
     ?? safeSocialReturnTo(from)
     ?? safePalChatReturnTo(from)
     ?? safePlanComposerReturnTo(from)

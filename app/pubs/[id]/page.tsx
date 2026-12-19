@@ -18,6 +18,7 @@ import BookingClickAnalytics from "@/components/pubs/BookingClickAnalytics";
 import PubLotReviews from "@/components/pubs/PubLotReviews";
 import PubSocialPosts from "@/components/pubs/PubSocialPosts";
 import RankThisPub from "@/components/pubs/RankThisPub";
+import PubPageSaveReturn from "@/components/savedpubs/PubSaveReturn";
 import SaveToListControl from "@/components/savedpubs/SaveToListControl";
 import AddRegularNight from "@/components/tonight/AddRegularNight";
 import Screen from "@/components/ui/screen";
@@ -514,9 +515,10 @@ async function renderPub(venue: Venue) {
           {venue.menuUrl ? (
             <a className="pubPage__action" data-pub-action="menu" href={venue.menuUrl} target="_blank" rel="noopener noreferrer">Menu</a>
           ) : null}
-          <SaveToListControl key={venue.id} venueId={venue.id} venueKind={venue.kind} />
+          <SaveToListControl key={venue.id} venueId={venue.id} venueName={venue.name} venueKind={venue.kind} compact />
         </div>
 
+        <PubPageSaveReturn venueId={venue.id} kind={venue.kind} />
         {priceRecord}
 
         <PubPriceSections venueId={venue.id} record={record} />

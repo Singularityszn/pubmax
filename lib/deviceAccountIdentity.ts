@@ -26,6 +26,7 @@ import {
   NIGHT_PROFILE_DEVICE_KEY,
   readDeviceNightProfileProvenance,
 } from "@/lib/nightProfileDeviceProvenance";
+import { PUB_SAVE_KEY, readPubSave } from "@/lib/pubSaveIntent";
 import { PINT_DROP_SIGN_IN_HANDOFF_KEY } from "@/lib/pintDropSignInKeys";
 import { PLAN_INVITE_JOIN_HOLD_PREFIX } from "@/lib/planInviteJoinHold";
 import { INVITE_RSVP_DEVICE_PREFIX } from "@/lib/planInvite";
@@ -52,6 +53,7 @@ export const DEVICE_IDENTITY_CHANGED_EVENT = "pubmax:device-identity-changed";
  * person - not merely when it is a preference the account happens to hold.
  */
 export const DEVICE_IDENTITY_LOCAL_KEYS = [
+  PUB_SAVE_KEY,
   NEAR_DRINK_FILTERS_KEY,
   DESTINATION_INTENT_KEY,
   DESTINATION_LEGACY_AREA_KEY,
@@ -245,6 +247,7 @@ export function bindDeviceAccountOwner(
     restoreGuestPlanAfterSignIn(takeGuestPlanForSignIn(local, session, userId), local, session, userId);
     return tabOwnerChanged;
   }
+  const bookmark = previousOwner === null ? readPubSave(local) : null;
   const guestPlan = previousOwner === null ? takeGuestPlanForSignIn(local, session) : null;
   if (previousOwner !== null) {
     removePrefixed(local, [PLAN_INVITE_RSVP_DOOR_PREFIX, PLAN_SHORTLIST_VOTE_DOOR_PREFIX, ADD_LINK_DOOR_PREFIX]);
@@ -252,6 +255,7 @@ export function bindDeviceAccountOwner(
   }
   clearDeviceAccountArtifacts(local, session);
   writeKey(local, DEVICE_ACCOUNT_OWNER_KEY, userId);
+  if (bookmark?.owner === null) writeKey(local, PUB_SAVE_KEY, JSON.stringify({ ...bookmark, owner: userId }));
   restoreGuestPlanAfterSignIn(guestPlan, local, session, userId);
   writeKey(session, TAB_ACCOUNT_OWNER_KEY, userId);
   return true;

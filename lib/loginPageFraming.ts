@@ -5,9 +5,11 @@ import { parseCityId } from "@/lib/cities";
 import { cityAwareMapPath } from "@/lib/cityMapHref";
 import { isNationalBaseVenueId } from "@/lib/cityVenueIds";
 import { formatSelectionHint, parseSelectionHint } from "@/lib/mapSelectionHistory";
+import { safePubSaveReturnTo } from "@/lib/pubSaveIntent";
 
 /** Reopen the selection without replaying the action that asked for sign-in. */
 export function guestBrowseHref(from: string | null): Route {
+  if (from?.startsWith("/pubs/") && safePubSaveReturnTo(from)) return from.split("?")[0] as Route;
   const match = /^\/map(?:\/([a-z]+))?(?:\?([^#]*))?(?:#.*)?$/.exec(from ?? "");
   if (!match) return "/map";
   const city = match[1] ? parseCityId(match[1]) : "london";
