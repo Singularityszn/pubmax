@@ -13,6 +13,7 @@ function coffee(drinkLabel: string, servingSize?: string): UkPriceBundleRow {
 }
 
 it.each([
+  "Americano with pouring cream", "Flat Black", "Black Tonic", "Ristretto", "Iced Black", "Iced White", "Mocca",
   "White Coffee", "WHITE COFFEE", "Salted Caramel Iced Latte", "Espresso Single", "Espresso Double", "Three Peaks Blend Cafetière",
   "Coffee Latte", "Cup of Coffee", "Capuccino", "Decaffinated Coffee", "Cafetière",
   "Turkish Coffee", "Espresso Macchiato", "Black/Americano Coffee", "Americano w/Milk",
@@ -30,6 +31,7 @@ it("keeps the Anchor's two Americano measures distinct", () => {
 });
 
 it.each(["White Coffee Liqueur", "Espresso Martini", "Turkish Coffee Liqueur", "Irish Coffee", "Baileys Calypso Coffee",
+  "Flat Black Russian", "Iced White Russian", "Mocca Liqueur", "Ristretto Martini", "Gin and Black Tonic",
   "Large latte with whisky", "Black/Americano Coffee with brandy", "Coffee and cake", "Caramel latte syrup",
 ])("keeps mixed or alcoholic %s out of plain coffee listings", (label) => {
   expect(venueDisplayMenuUpdates([coffee(label)])).toEqual([]);

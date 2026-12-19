@@ -85,6 +85,7 @@ export function venueDisplayMenuUpdates(rows: readonly UkPriceBundleRow[], now =
 
 function plainCoffeeLabel(label: string): boolean {
   const name = label.trim();
+  if (/^(?:americano with pouring cream|flat black|black tonic|ristretto|iced (?:black|white)|mocca)$/i.test(name)) return true;
   // Keep the operator's spelling. A coffee section can also contain liqueurs.
   if (/^(?:salted caramel iced latte|espresso (?:single|double|macchiato)|coffee latte)$/i.test(name)) return true;
   if (/^(?:(?:three peaks blend )?cafeti[èe]re|cup of coffee|capuccino|decaffinated coffee|turkish coffee)$/i.test(name)) return true;
