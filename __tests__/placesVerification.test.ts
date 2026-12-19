@@ -59,19 +59,21 @@ it("excludes the vacant Nautical William in Wigston while keeping The William Wy
 it("excludes closed station pubs by ID and keeps their closure labels distinct", () => {
   vi.useFakeTimers();
   try {
-    vi.setSystemTime(new Date("2026-12-16T12:00:00Z"));
+    vi.setSystemTime(new Date("2026-12-20T12:00:00Z"));
     const beckton = { id: "venue-sg2al9" };
     const other = { id: "venue-1ys5eaq" };
     const kenton = { id: "venue-5b95o2" };
     const edgware = { id: "venue-1ye0ic4" };
     expect(omitClosedCuratedVenues([beckton, other, kenton, edgware])).toEqual([other]);
     expect(confirmedPubClosure(beckton.id)).toMatchObject({
-      label: "Closed long term",
+      label: "Temporarily closed",
       sourceUrl: "https://camra.org.uk/pubs/winsor-house-east-ham-155976",
     });
     expect(isVerifiedClosedPub("venue-uk-w243983813")).toBe(true);
     expect(confirmedPubClosure(kenton.id)?.label).toBe("Permanently closed");
     expect(confirmedPubClosure(edgware.id)?.label).toBe("Closed long term");
+    vi.setSystemTime(new Date("2027-04-01T12:00:00Z"));
+    expect(confirmedPubClosure(beckton.id)).toBeNull();
     vi.setSystemTime(new Date("2027-12-17T12:00:00Z"));
     expect(confirmedPubClosure(beckton.id)).toBeNull();
     expect(isVerifiedClosedPub("venue-uk-w243983813")).toBe(false);
