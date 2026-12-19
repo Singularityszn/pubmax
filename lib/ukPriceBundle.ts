@@ -546,7 +546,8 @@ function hasValidMenuRestriction(row: Record<string, unknown>): boolean {
       row.sourceUrl === "https://spoons.jackburgess.co.uk/";
   }
   if (row.publisher === "Pint Prices") {
-    return row.category === "beer" && typeof row.sourceUrl === "string" &&
+    const unmeasured = (row.category === "soft-drink" || row.category === "other") && row.servingSize === "Not stated";
+    return (row.category === "beer" || unmeasured) && typeof row.sourceUrl === "string" &&
       /^https:\/\/www\.pint-prices\.com\/pub\/[^/?#]+\/[^/?#]+\/?$/.test(row.sourceUrl);
   }
   return row.publisher === "PubWatch UK" && row.category === "wine" && isMenuOnlyWineServing(row.servingSize);
