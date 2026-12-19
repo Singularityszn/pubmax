@@ -1,7 +1,7 @@
 import { sharesRatingAcrossServings } from "@/lib/drinkMenuIdentity";
 import { alcoholTypeForDrink, isDrinkCategory } from "@/lib/drinks";
 import { isNonAlcoholicDrink } from "@/lib/nonAlcoholicDrinks";
-import { isNonDrinkMenuItem } from "@/lib/nonDrinkMenuItem.mjs";
+import { hasFoodWords, isNonDrinkMenuItem } from "@/lib/nonDrinkMenuItem.mjs";
 import { isValidDrinkPriceUpdate, reviewedDrinkItemId } from "@/lib/drinkPriceUpdates";
 // The observed price-update rows about ONE venue, as they ride on venue detail.
 //
@@ -59,7 +59,11 @@ export function venueDisplayMenuUpdates(rows: readonly UkPriceBundleRow[], now =
     if (row.category === "coffee" && !plainCoffeeLabel(row.drinkLabel)) return [];
     const label = row.drinkLabel.trim();
     const quotedInitial = row.category === "wine" && /^'[A-Z]' [A-Z][a-z]/.test(label);
-    if ((!quotedInitial && /^[^\p{L}\p{N}]|^\p{Ll}/u.test(label)) || isNonDrinkMenuItem(label)) return [];
+    // A reviewed wine table can give a complete name in lowercase, including iVersi.
+    const listedWine = row.category === "wine" && row.lane === "listing-site" && row.publisher === "PubWatch UK" && !hasFoodWords(label) &&
+      /^https:\/\/pubwatchuk\.co\.uk\/[a-z-]+\/venue\/[a-z0-9-]+--[nwr]\d+$/.test(row.sourceUrl);
+    if ((!quotedInitial && /^[^\p{L}\p{N}]/u.test(label)) || (!listedWine && /^\p{Ll}/u.test(label)) ||
+        isNonDrinkMenuItem(label)) return [];
     if (row.category === "alcohol-free") {
       // A large pack in a label does not establish the serving sold at this price.
       if (!row.servingSize && /\b(?:[7-9]\d\s*cl|[7-9]\d{2}\s*ml)\b/i.test(label)) return [];

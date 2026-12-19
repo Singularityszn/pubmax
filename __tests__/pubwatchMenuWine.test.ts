@@ -126,3 +126,27 @@ it("preserves the printed wine name and colour when removing paired quotes for d
     }));
   }
 });
+
+it("keeps the printed case of a reviewed wine beside the correct serving", async () => {
+  const result = await readHarvestOverlayPrices("venue-uk-n10873747539");
+  expect(result.drinkMenu).toContainEqual(expect.objectContaining({
+    name: "house white", category: "wine", servingSize: "175ml", priceGbp: 5,
+  }));
+  const { byVenue } = await ukPriceBundleRowsByVenue();
+  const row = byVenue.get("venue-uk-n10873747539")!.find(r => r.drinkLabel === "house white")!;
+  expect(namedBundleMenuUpdates([row])).toHaveLength(1);
+  for (const invalid of [
+    { sourceUrl: "https://pubwatchuk.co.uk.example.org/venue/the-pub" },
+    { sourceUrl: "https://pubwatchuk.co.uk/" },
+    { publisher: "Other" }, { lane: "site-harvest" as const },
+    { category: "other" }, { drinkLabel: "burger and chips" },
+  ]) expect(namedBundleMenuUpdates([{ ...row, ...invalid }])).toEqual([]);
+});
+
+it("does not infer a glass or enable a comparison for an unmeasured lowercase wine", async () => {
+  const { drinkMenu = [] } = await readHarvestOverlayPrices("venue-uk-n1581329423");
+  const wine = drinkMenu.find(drink => drink.name === "le wine merlot");
+  expect(wine).toMatchObject({ category: "wine", priceGbp: 6, provenance: { menuOnly: true } });
+  expect(wine?.servingSize).toBeUndefined();
+  expect(venueListedDrinkRows(drinkMenu).some(row => row.id === "wine")).toBe(false);
+});
