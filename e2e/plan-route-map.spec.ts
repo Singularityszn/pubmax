@@ -55,13 +55,14 @@ async function lockedPlanMap(page: Page) {
   expect(stopIds).toEqual(SAVED_STOPS.map(stop => stop.venueId));
   expect(route.searchParams.get("pubs")?.split(",")).toEqual(stopIds);
   await expect(mapCard).toHaveAttribute("href", routeHref);
-  return { mapCard, routeHref };
+  return { mapCard, routeHref, planUrl: page.url() };
 }
 
 async function expectWalkingRoute(page: Page, routeHref: string) {
   await expect(page).toHaveURL(routeHref);
   await expectMapLoadingFrameReleased(page);
   await expect(page.locator(".mapCanvasWrap")).toHaveAttribute("data-route-stops", "4");
+  await expect(page).toHaveURL(routeHref);
 }
 
 test.describe("locked plan route map", { tag: "@disposable-plan-auth" }, () => {
@@ -89,6 +90,7 @@ test.describe("locked plan route map", { tag: "@disposable-plan-auth" }, () => {
     await expect(page).toHaveURL(/\/plan\/[0-9a-f-]{36}(?:#share)?$/);
     const walkingLink = page.getByRole("link", { name: "See the walking route", exact: true });
     const originalHref = await walkingLink.getAttribute("href");
+    await expect(page.locator(".planRouteMiniMap--clickable")).toHaveAttribute("href", originalHref!);
     const edit = page.getByRole("button", { name: "Edit route", exact: true });
     await edit.focus();
     await page.keyboard.press("Enter");
@@ -184,7 +186,7 @@ test.describe("locked plan route map", { tag: "@disposable-plan-auth" }, () => {
   test.describe("saved route", () => {
     test.beforeEach(async ({ page, ownClientIp, planHost }) => {
       const { planId } = await createReadyPlan(
-        page.context().request, ownClientIp, planHost.accessToken, "Clapham walk", SAVED_STOPS,
+        page.context(), ownClientIp, planHost.accessToken, "Clapham walk", SAVED_STOPS,
       );
       await page.goto(`/plan/${planId}`, { waitUntil: "domcontentloaded" });
     });
@@ -198,12 +200,14 @@ test.describe("locked plan route map", { tag: "@disposable-plan-auth" }, () => {
     test("desktop map preview opens the walking route", openMapPreview);
 
     test("desktop Explore opens the walking route", async ({ page }) => {
-      const { routeHref } = await lockedPlanMap(page);
+      const { mapCard, routeHref, planUrl } = await lockedPlanMap(page);
       const navigation = page.getByRole("navigation", { name: "Site navigation" });
       const explore = navigation.getByRole("link", { name: "Explore", exact: true });
       await expect(explore).toHaveAttribute("href", routeHref);
       await explore.click();
       await expectWalkingRoute(page, routeHref);
+      await page.goto(planUrl, { waitUntil: "domcontentloaded" });
+      await expect(mapCard).toHaveAttribute("href", routeHref);
     });
 
     test.describe("phone", () => {
@@ -212,7 +216,7 @@ test.describe("locked plan route map", { tag: "@disposable-plan-auth" }, () => {
       test("map preview opens the walking route", openMapPreview);
 
       test("Explore leads to Nearby", async ({ page }) => {
-        await lockedPlanMap(page);
+        const { mapCard, routeHref, planUrl } = await lockedPlanMap(page);
         const navigation = page.getByRole("navigation", { name: "Primary", exact: true });
         const explore = navigation.getByRole("link", { name: "Explore", exact: true });
         await expect(explore).toHaveAttribute("href", "/map#explore");
@@ -220,6 +224,8 @@ test.describe("locked plan route map", { tag: "@disposable-plan-auth" }, () => {
         await openNearbyListFromMobileMap(page);
         await expect(page).toHaveURL(/\/nearby$/);
         await expect(page.getByRole("heading", { name: "Cheapest nearby", exact: true })).toBeVisible();
+        await page.goto(planUrl, { waitUntil: "domcontentloaded" });
+        await expect(mapCard).toHaveAttribute("href", routeHref);
       });
     });
   });

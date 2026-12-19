@@ -42,8 +42,8 @@ const GENERATED = {
 
 const PENDING_KEY_PREFIX = "pubmaxx:plan-pending-route:v1:";
 
-function createPlan(api: APIRequestContext, ownClientIp: string, accessToken: string) {
-  return createReadyPlan(api, ownClientIp, accessToken, "Route editor integrity", STORED);
+function createPlan(page: Page, ownClientIp: string, accessToken: string) {
+  return createReadyPlan(page.context(), ownClientIp, accessToken, "Route editor integrity", STORED);
 }
 
 async function storedStops(api: APIRequestContext, planId: string): Promise<{ names: string[]; revision: number }> {
@@ -104,7 +104,7 @@ async function pendingDraft(page: Page, planId: string): Promise<string | null> 
 
 test("My crawls opens a saved crawl from the profile", { tag: "@disposable-plan-auth" }, async ({ page, ownClientIp, planHost }, testInfo) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  const { planId } = await createPlan(page.context().request, ownClientIp, planHost.accessToken);
+  const { planId } = await createPlan(page, ownClientIp, planHost.accessToken);
   await preparePage(page);
   await page.route((url) => url.pathname === "/api/plans", (route) => route.fulfill({
     json: {
@@ -129,7 +129,7 @@ test("My crawls opens a saved crawl from the profile", { tag: "@disposable-plan-
 test("a host can save hand-picked stops in a saved crawl", { tag: "@disposable-plan-auth" }, async ({ page, ownClientIp, planHost }, testInfo) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const api = page.context().request;
-  const { planId } = await createPlan(api, ownClientIp, planHost.accessToken);
+  const { planId } = await createPlan(page, ownClientIp, planHost.accessToken);
   await preparePage(page);
   await page.goto(`/plan/${planId}`);
   await openEditor(page, false);
@@ -148,7 +148,7 @@ test("a host can save hand-picked stops in a saved crawl", { tag: "@disposable-p
 
 test("the editor opens on the stored route, a save clears the draft, and a second save never loses a stop", { tag: "@disposable-plan-auth" }, async ({ page, ownClientIp, planHost }) => {
   const api = page.context().request;
-  const { planId } = await createPlan(api, ownClientIp, planHost.accessToken);
+  const { planId } = await createPlan(page, ownClientIp, planHost.accessToken);
   await preparePage(page);
   await page.goto(`/plan/${planId}`);
   await expect(routeRegion(page)).toBeVisible();
@@ -194,7 +194,7 @@ test("the editor opens on the stored route, a save clears the draft, and a secon
 
 test("a draft older than the stored route never opens the editor and is cleared", { tag: "@disposable-plan-auth" }, async ({ page, ownClientIp, planHost }) => {
   const api = page.context().request;
-  const { planId, memberToken } = await createPlan(api, ownClientIp, planHost.accessToken);
+  const { planId, memberToken } = await createPlan(page, ownClientIp, planHost.accessToken);
   // Another tab moves the route to revision 2.
   const moved = await api.patch(`/api/plans/${planId}`, {
     headers: { "x-real-ip": ownClientIp },
@@ -230,7 +230,7 @@ test("a draft older than the stored route never opens the editor and is cleared"
 
 test("a stale save re-seeds the editor from the stored route and prints one line", { tag: "@disposable-plan-auth" }, async ({ page, ownClientIp, planHost }) => {
   const api = page.context().request;
-  const { planId, memberToken } = await createPlan(api, ownClientIp, planHost.accessToken);
+  const { planId, memberToken } = await createPlan(page, ownClientIp, planHost.accessToken);
   await preparePage(page);
   await page.goto(`/plan/${planId}`);
   await expect(routeRegion(page)).toBeVisible();
@@ -264,7 +264,7 @@ test("a stale save re-seeds the editor from the stored route and prints one line
 
 test("a triple-clicked Save sends one PATCH and leaves one line on screen", { tag: "@disposable-plan-auth" }, async ({ page, ownClientIp, planHost }) => {
   const api = page.context().request;
-  const { planId } = await createPlan(api, ownClientIp, planHost.accessToken);
+  const { planId } = await createPlan(page, ownClientIp, planHost.accessToken);
   await preparePage(page);
   const patches: string[] = [];
   let releasePatch!: () => void;

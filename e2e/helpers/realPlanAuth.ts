@@ -1,6 +1,6 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
-import { expect, type APIRequestContext, type BrowserContext, type Page, type Request } from "@playwright/test";
+import { expect, type BrowserContext, type Page, type Request } from "@playwright/test";
 
 export async function expectRealPlanAccountReadCookie(context: BrowserContext): Promise<void> {
   await expect.poll(async () => (await context.cookies())
@@ -83,12 +83,14 @@ export async function completeRealPlanHostOnboarding(page: Page): Promise<string
 // The context request skips the page route that adds the test's own client
 // address, so the limited calls send it here.
 export async function createReadyPlan(
-  api: APIRequestContext,
+  context: BrowserContext,
   ownClientIp: string,
   accessToken: string,
   title: string,
   stops: readonly { venueId: string; venueName: string }[],
 ) {
+  await expectRealPlanAccountReadCookie(context);
+  const api = context.request;
   const created = await api.post("/api/plans", {
     headers: { authorization: `Bearer ${accessToken}`, "idempotency-key": randomUUID(), "x-real-ip": ownClientIp },
     data: {
@@ -111,6 +113,7 @@ export async function createReadyPlan(
         daypart: "evening",
         partyType: "friends",
         groupSize: 3,
+        stopCount: stops.length,
         budget: "value",
       },
     },
