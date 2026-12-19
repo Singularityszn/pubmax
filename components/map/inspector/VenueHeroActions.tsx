@@ -3,7 +3,7 @@
 import { Bookmark, Heart, Share } from "lucide-react";
 
 import { IconButton } from "@/components/ui/icon-button";
-import { useVenueQuickLists } from "@/components/savedpubs/useVenueQuickLists";
+import type { useVenueQuickLists } from "@/components/savedpubs/useVenueQuickLists";
 import { BEEN_HERE_LIST } from "@/lib/beenHere";
 import { ICON_SIZE } from "@/lib/iconScale";
 import type { BuiltInListType } from "@/lib/savedListPolicy";
@@ -12,11 +12,12 @@ import type { Venue } from "@/lib/venues";
 const WANT_TO_VISIT: BuiltInListType = "Want to Visit";
 
 /** Been here, Want to visit and Share, over the sheet's photo. */
-export default function VenueHeroActions({ venue, shareVenue }: {
+export default function VenueHeroActions({ venue, shareVenue, lists }: {
+  lists: ReturnType<typeof useVenueQuickLists>;
   venue: Venue;
   shareVenue: () => Promise<void>;
 }) {
-  const { savedIn, busy, toggle } = useVenueQuickLists(venue.id, venue.kind);
+  const { savedIn, busy, toggle } = lists;
   const been = savedIn?.includes(BEEN_HERE_LIST) ?? false;
   const wanted = savedIn?.includes(WANT_TO_VISIT) ?? false;
   const waiting = busy || savedIn === null;

@@ -25,17 +25,7 @@ import type { DrinkCategory } from "@/lib/drinks";
 /**
  * Allowed prop keys per event. An empty list means the event carries no props.
  *
- * EVERY NAME IN HERE HAS AN EMITTER, AND `__tests__/analyticsEmitterFence.ts`
- * is what says so. Eighteen did not: `cmdk_open`, `drop_logged`, the five
- * district names, the three open-plan names, both `claim_*` steps and the
- * rest, all registered and sent by nothing. The defence for keeping them was
- * that the sanitizer must know an event's shape before its first event
- * arrives, which is a promise about a surface that is COMING; for a surface
- * that was cancelled, was never built, or lost its emitter, the registry row
- * is a tile that reads zero for ever and a reader who cannot tell that zero
- * from a real one. They are deleted, and the fence means a name and its
- * emitter now land in the same commit - the rule the six loop moments already
- * followed.
+ * Register names with their emitters. The analytics emitter fence rejects unused events.
  */
 export const ANALYTICS_EVENTS = {
   pub_comparison_viewed: [],
@@ -120,6 +110,11 @@ export const ANALYTICS_EVENTS = {
   user_signed_up: [],
   user_signed_in: [],
   user_signed_out: [],
+  pub_save_requested: [],
+  pub_save_sign_in_required: [],
+  pub_save_resumed: [],
+  pub_save_confirmed: [],
+  pub_save_failed: [],
   plan_started: ["account"],
   plan_one_tap: ["outcome"],
   stop_added: ["surface"],

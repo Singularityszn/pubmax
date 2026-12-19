@@ -112,6 +112,15 @@ describe("wantToVisit", () => {
     expect(await listFor("mia")).toEqual([]);
   });
 
+  it("rejects a Want to visit tap from the previous account without changing either list", async () => {
+    await memoryProfileStore.createOwned("sam", "user-sam");
+    caller.id = "user-sam";
+    const response = await save();
+    expect(await listFor("sam")).toEqual([]);
+    expect(await listFor("mia")).toEqual([]);
+    expect(response.status).toBe(409);
+  });
+
   it("keeps a national pub's own name and map position outside the city index", async () => {
     caller.id = "user-mia";
     const venueId = "venue-uk-n13069601460";
@@ -119,6 +128,37 @@ describe("wantToVisit", () => {
     expect(await listFor("mia")).toEqual([expect.objectContaining({
       venueId, venueName: "The Black Lion", venueMapUrl: expect.stringContaining(`sel=${venueId}&at=`),
     })]);
+  });
+});
+
+describe("save after sign-in", () => {
+  function resume(listType: string, handle = "mia") {
+    return POST(new Request(URL_BASE, {
+      method: "POST",
+      body: JSON.stringify({ action: "ensureSaved", handle, venueId: lamb, listType }),
+    }));
+  }
+
+  it("keeps an existing bookmark when the email link or a lost answer is retried", async () => {
+    caller.id = "user-mia";
+    const list = "Want to Visit";
+    expect((await resume(list)).status).toBe(200);
+    const answer = await resume(list);
+    expect(answer.status).toBe(200);
+    expect((await answer.json()).saved).toMatchObject([{ venueId: lamb, listType: list }]);
+    expect(await listFor("mia")).toHaveLength(1);
+  });
+
+  it("does not replay a save anonymously or into a different account", async () => {
+    expect((await resume("Historic")).ok).toBe(false);
+    caller.id = "user-mia";
+    expect((await resume("Historic", "sam")).ok).toBe(false);
+    const stalePress = await POST(new Request(URL_BASE, {
+      method: "POST",
+      body: JSON.stringify({ handle: "sam", venueId: lamb, listType: "Historic" }),
+    }));
+    expect(stalePress.status).toBe(409);
+    expect(await listFor("mia")).toEqual([]);
   });
 });
 

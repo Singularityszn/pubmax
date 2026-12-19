@@ -3,15 +3,17 @@
 
 import type { Route } from "next";
 import { profilePath } from "@/lib/appLink";
-import { captureProviderAccount } from "@/lib/authProviderRevision";
+import { captureProviderAccount, readProviderAccountSignal } from "@/lib/authProviderRevision";
 import { savedListPath } from "@/lib/savedListUrl";
 import { discardBody } from "@/lib/responseBody";
 import { normalizeHandle } from "@/lib/profiles";
 import { isListTypeEligibleForVenue, WANT_TO_VISIT_LIST } from "@/lib/savedListPolicy";
+import { deviceAccountOwner } from "@/lib/deviceAccountIdentity";
 import { safeLocalStorage } from "@/lib/safeStorage";
 import { cleanText } from "@/lib/textClean";
 import type { VenueKind } from "@/lib/venues";
 import { authedActionJson, authedFetch } from "@/lib/authedFetch";
+import { BEEN_HERE_LIST, emitBeenHereChanged } from "@/lib/beenHere";
 import { loadVenueAliasMap } from "@/lib/venueAliasMap";
 
 // A list is now free text (built-in suggestion OR a custom name).
@@ -414,6 +416,35 @@ export async function fetchFollowedListsForHandle(
   }
 }
 
+async function confirmPubSave(handle: string, venueId: string, listType: string, signal: AbortSignal) {
+  try {
+    const { response, body } = await authedActionJson("/api/saved-pubs", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "ensureSaved", handle, venueId, listType }),
+    }, { requiresIdentity: true });
+    if (response.ok) return parseDTOs(body);
+    if (response.status < 500) return null;
+  } catch { /* The server may have saved the pub before the reply was lost. */ }
+  return signal.aborted ? null : fetchSavedForHandle(handle, signal);
+}
+
+export async function ensurePubSaved(
+  { handle, venueId, listType, kind }: { handle: string; venueId: string; listType: string; kind?: VenueKind },
+  signal: AbortSignal,
+  currentAccount: () => boolean,
+): Promise<string[] | null> {
+  const rows = await confirmPubSave(handle, venueId, listType, signal);
+  const lists = rows?.filter(row => row.venueId === venueId).map(row => row.listType);
+  if (!currentAccount() || !lists?.includes(listType)) return null;
+  const aliases = await loadVenueAliasMap();
+  if (!currentAccount() || !isListTypeEligibleForVenue(listType, kind)) return null;
+  setSaved(aliases, venueId, listType, true);
+  notifySavedPubs();
+  if (listType === BEEN_HERE_LIST) emitBeenHereChanged();
+  return lists;
+}
+
 /**
  * Durable toggle: POST to the API when a handle exists, mirroring the change into
  * localStorage so a later signed-out read still reflects it, and returning the
@@ -438,14 +469,20 @@ export async function toggleSaveDurable(
   ) {
     return null;
   }
-  // Always keep the local store in sync so a signed-out reload still shows saves.
-  if (setSaved(await loadVenueAliasMap(), venueId, cleanedListType, wanted, note)) notifySavedPubs();
+  const signal = readProviderAccountSignal();
+  const storage = safeLocalStorage();
+  const owner = deviceAccountOwner(storage);
+  const currentAccount = () => !signal.aborted && deviceAccountOwner(storage) === owner;
+  const aliases = await loadVenueAliasMap();
+  if (!currentAccount()) return null;
+  if (setSaved(aliases, venueId, cleanedListType, wanted, note)) notifySavedPubs();
   const h = handle.trim();
-  if (!h) return null;
+  if (!h || !currentAccount()) return null;
   try {
     const res = await authedFetch("/api/saved-pubs", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
+      signal,
       body: JSON.stringify({ handle: h, venueId, listType: cleanedListType, note }),
     }, { requiresIdentity: true });
     if (!res.ok) {
@@ -454,6 +491,7 @@ export async function toggleSaveDurable(
     }
     const body = await res.json();
     if (body?.status === "unavailable" || !Array.isArray(body?.saved)) return null;
+    if (!currentAccount()) return null;
     // The account now holds the change, so a reader of it can read again.
     notifySavedPubs();
     return parseDTOs(body);
