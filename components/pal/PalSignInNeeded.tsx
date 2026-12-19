@@ -36,7 +36,7 @@ export default function PalSignInNeeded({ message, retryQuery }: { message: stri
   }
   const signInAgain = async () => {
     setLeaving(true);
-    try { await signOut("account"); }
+    try { await signOut("refused-session"); }
     finally { window.location.assign(href); }
   };
   return (
