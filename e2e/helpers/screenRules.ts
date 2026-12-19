@@ -105,8 +105,11 @@ export async function coveredControls(
       });
       const centreHit = centreX >= 0 && centreX < innerWidth && centreY >= 0 && centreY < innerHeight && !clippedByScroller
         ? document.elementFromPoint(centreX, centreY) : null;
-      const centreCovers = centreHit && !element.contains(centreHit) && centreHit.closest("label")?.control !== element
-        ? [centreHit] : [];
+      // A link that wraps onto two lines has its box centre on its own
+      // paragraph, so only a single-line control is judged at that point.
+      const wrapped = element.getClientRects().length > 1 && centreHit?.contains(element);
+      const centreCovers = centreHit && !wrapped && !element.contains(centreHit) &&
+        centreHit.closest("label")?.control !== element ? [centreHit] : [];
       return centreCovers.concat(boxes.flatMap((box) => {
         const x = (box.left + box.right) / 2;
         const y = (box.top + box.bottom) / 2;
@@ -154,9 +157,15 @@ export async function coveredControls(
         for (const { node, left, top } of scrolls) node.scrollTo({ left, top, behavior: "instant" });
         window.scrollTo({ left: start.x, top: start.y, behavior: "instant" });
       }
+      // A control that page content scrolls under a pinned bar (the tab bar, a
+      // chat composer) is covered only until the reader scrolls, so it is
+      // judged again once it sits in the middle of the screen.
       if (!atRest && hits?.length && hits.every((hit) => {
-        const nav = hit.closest(".mobileTabBar");
-        return nav && getComputedStyle(nav).position === "fixed";
+        for (let node: Element | null = hit; node; node = node.parentElement) {
+          const position = getComputedStyle(node).position;
+          if ((position === "fixed" || position === "sticky") && !node.contains(element)) return true;
+        }
+        return false;
       }) &&
           !document.querySelector(".mapStage") && document.scrollingElement &&
           document.scrollingElement.scrollHeight > innerHeight &&
