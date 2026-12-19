@@ -18,7 +18,7 @@ import { loadCuratedUkBaseOwners, parseSiteHarvestLedgerText, siteHarvestLedgerC
 import { categoryFor, findUkPriceCandidates, hasFoodWords, readVenueDrinkPrices } from "../../../lib/harvest/ukPriceCrawl.ts";
 import { COFFEE_PILOT_NAMED_DRINKS } from "../../../lib/coffeePricePilot.ts";
 import { addSiteHarvestRows, basePubs, curatedOwners, osmPubIdentities, regionHarvestBundleRowTest, regionHarvestRows, siteHarvestOwners } from "../../build_uk_price_bundle.mjs";
-import { bundleRowSupersedes, isCategoryQuarantined, isValidUkPriceBundleRow, ukPriceBundleCollectKey } from "../../../lib/ukPriceBundle.ts";
+import { bundleRowSupersedes, isCategoryQuarantined, isValidUkPriceBundleRow, ukPriceBundleCollectKey, ukPriceBundleStorageRow } from "../../../lib/ukPriceBundle.ts";
 import { readPdfText } from "../../../lib/harvest/pdfText.ts";
 
 const ROOT = process.cwd();
@@ -455,7 +455,7 @@ function reconcileRecordedBundle(report, head) {
   const owners = siteHarvestOwners(laneRows, pubs, curatedOwners(pubs));
   const aliasPath = path.join(ROOT, "public/data/venue_id_aliases.json");
   const aliases = existsSync(aliasPath) ? JSON.parse(readFileSync(aliasPath, "utf8")).aliases ?? {} : {};
-  const identity = (row) => JSON.stringify(Object.fromEntries(Object.entries(row).sort(([a], [b]) => a.localeCompare(b))));
+  const identity = (row) => JSON.stringify(Object.fromEntries(Object.entries(ukPriceBundleStorageRow(row)).sort(([a], [b]) => a.localeCompare(b))));
   const selected = new Map();
   const snapshotPath = path.join(ROOT, "data/osm/uk/uk_osm_pubs.json");
   const snapshot = existsSync(snapshotPath) ? JSON.parse(readFileSync(snapshotPath, "utf8")) : [];

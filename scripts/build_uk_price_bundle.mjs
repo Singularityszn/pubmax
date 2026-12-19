@@ -39,6 +39,7 @@ import {
   isCategoryQuarantined,
   isValidUkPriceBundleRow,
   ukPriceBundleCollectKey,
+  ukPriceBundleStorageRow,
   UK_PRICE_BUNDLE_VERSION,
 } from "@/lib/ukPriceBundle";
 import { stableVenueIdFromKey } from "@/lib/venues";
@@ -741,7 +742,7 @@ async function main() {
   }
 
   mkdirSync(OUT_DIR, { recursive: true });
-  writeFileSync(path.join(OUT_DIR, "rows.json"), `${JSON.stringify(rows)}\n`);
+  writeFileSync(path.join(OUT_DIR, "rows.json"), `${JSON.stringify(rows.map(ukPriceBundleStorageRow))}\n`);
   writeFileSync(
     path.join(OUT_DIR, "manifest.json"),
     `${JSON.stringify(manifest, null, 2)}\n`,
