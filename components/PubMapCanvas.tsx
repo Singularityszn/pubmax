@@ -107,10 +107,10 @@ import type { SpoonsValuePinLane } from "@/lib/spoonsValue";
 import { projectedItemIdsInViewport } from "@/lib/mapVenueList";
 import type { HoveredVenue, VenueDetailResponse, FailedHoverImage } from "@/components/map/canvas/types";
 import type { VenueSignal } from "@/lib/venueSignal";
+import { openingStyleUrl } from "@/lib/mapEngineWarm";
 import {
   MAP_LABEL_FONT, MAP_STYLES, FALLBACK_STYLES, STYLE_LOAD_TIMEOUT_MS, LONDON_VIEW, UK_BOUNDS,
-  OSM_ATTRIBUTION,
-  DASH_SEQ,
+  OSM_ATTRIBUTION, DASH_SEQ,
   GLOW_BASE_STROKE_OPACITY, GLOW_BASE_STROKE_WIDTH, GLOW_SELECTED_STROKE_WIDTH,
   PIN_ENTRANCE_STAGGER_MS, PIN_ENTRANCE_RAMP_MS, PIN_ENTRANCE_TOTAL_MS, PIN_ENTRANCE_SETTLE_CEILING_MS,
   readTokens,
@@ -1685,7 +1685,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
       preloadMapIconSprite(themeRef.current);
       const options: maplibregl.MapOptions = {
         container,
-        style: MAP_STYLES[themeRef.current], transformStyle: basemapSpriteHold.transformStyle(guardBasemapShieldFilters),
+        style: openingStyleUrl(themeRef.current, maplibregl), transformStyle: basemapSpriteHold.transformStyle(guardBasemapShieldFilters),
         ...mapViewRef.current,
         maxBounds: maxBoundsRef.current,
         // Place new price symbols on the first tile frame to avoid a gap on zoom.

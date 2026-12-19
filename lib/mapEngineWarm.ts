@@ -11,7 +11,9 @@ const PIN_GLYPH_RANGE = "0-255";
 
 type BasemapTheme = keyof typeof MAP_STYLES;
 
-let warmed = false;
+const OPENING_STYLE = "pubmax-opening-style";
+type StyleEngine = Pick<typeof import("maplibre-gl"), "addProtocol" | "removeProtocol">;
+let opening: { theme: BasemapTheme; read: Promise<object | null> } | null | undefined;
 
 function okResponse(request: Promise<Response>): Promise<Response | null> {
   return request.then(
@@ -30,26 +32,45 @@ function readToEnd(url: string): void {
     .catch(() => {});
 }
 
-async function warmStyle(theme: BasemapTheme): Promise<void> {
+async function warmStyle(theme: BasemapTheme): Promise<object | null> {
   const response = await okResponse(fetch(MAP_STYLES[theme]));
   const style: unknown = await response?.json().catch(() => null);
-  const sources =
-    style && typeof style === "object" && "sources" in style ? style.sources : null;
-  if (style && typeof style === "object" && "glyphs" in style && typeof style.glyphs === "string") {
+  if (!style || typeof style !== "object" || !("sources" in style) ||
+      !style.sources || typeof style.sources !== "object" ||
+      !("layers" in style) || !Array.isArray(style.layers)) return null;
+  if ("glyphs" in style && typeof style.glyphs === "string") {
     readToEnd(style.glyphs.replace("{fontstack}", MAP_LABEL_FONT).replace("{range}", PIN_GLYPH_RANGE));
   }
-  if (!sources || typeof sources !== "object") return;
-  for (const source of Object.values(sources)) {
+  for (const source of Object.values(style.sources)) {
     if (source && typeof source === "object" && "url" in source && typeof source.url === "string") {
       readToEnd(source.url);
     }
   }
+  return style;
 }
 
 /** Start the map engine's own downloads. Once per page, and it never throws. */
 export function warmMapEngine(): void {
-  if (warmed || typeof fetch !== "function" || typeof document === "undefined") return;
-  warmed = true;
+  if (opening !== undefined || typeof fetch !== "function" || typeof document === "undefined") return;
   const theme: BasemapTheme = document.documentElement.dataset.theme === "dark" ? "dark" : "light";
-  void warmStyle(theme).catch(() => {});
+  opening = { theme, read: warmStyle(theme).catch(() => null) };
+}
+
+// MapLibre accepts a URL or a finished style, but the shell's read may still
+// be in flight. Let its first style request consume that same read once.
+export function openingStyleUrl(theme: BasemapTheme, engine: StyleEngine): string {
+  const pending = opening;
+  opening = null;
+  const url = MAP_STYLES[theme];
+  if (pending?.theme !== theme) return url;
+  engine.addProtocol(OPENING_STYLE, async (_, { signal }) => {
+    engine.removeProtocol(OPENING_STYLE);
+    const data = await pending.read;
+    signal.throwIfAborted();
+    if (data) return { data };
+    const response = await fetch(url, { signal });
+    if (!response.ok) throw new Error(`Map style unavailable (${response.status})`);
+    return { data: await response.json() };
+  });
+  return `${OPENING_STYLE}://${theme}`;
 }
