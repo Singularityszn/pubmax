@@ -192,11 +192,11 @@ const COFFEE_PILOT_LABEL_EXPR: maplibregl.ExpressionSpecification = [
   ["get", "label"],
 ];
 
-/** The active lens or current price supplies the pin label. */
-const UK_BASE_SPOONS_LABEL_EXPR: maplibregl.ExpressionSpecification = [
+// Towns open below street zoom. UK base pins have no priced clusters or pills.
+const UK_BASE_PRICE_LABEL_EXPR: maplibregl.ExpressionSpecification = [
   "step",
   ["zoom"],
-  "",
+  ["coalesce", ["get", "listedPriceLabel"], ""],
   PIN_PRICE_LABEL_MIN_ZOOM,
   ["coalesce", ["get", "spoonsLabel"], ["get", "listedPriceLabel"], ["get", "estimateLabel"], ""],
 ];
@@ -1159,10 +1159,8 @@ export function buildUkBase(ctx: SceneCtx) {
       "icon-ignore-placement": false,
       "icon-padding": 3,
       "symbol-sort-key": UK_BASE_SORT_KEY_EXPR,
-      // The units tag, on exactly the deal the curated price tag takes: it is
-      // a real symbol in the collision index, and where it will not fit the
-      // TAG goes and the pin stays.
-      "text-field": UK_BASE_SPOONS_LABEL_EXPR,
+      // Where the price cannot fit, the tag yields and the pin stays.
+      "text-field": UK_BASE_PRICE_LABEL_EXPR,
       "text-font": textFont,
       "text-size": PIN_PRICE_LABEL_SIZE_EXPR,
       "text-anchor": "top",
