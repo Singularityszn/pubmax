@@ -226,7 +226,6 @@ test.describe("the stop cards under a thumb", () => {
 
     const order = ["Arnos Arms", "The Black Heart", "The Oxford Arms"];
     await expect(page.locator(".planStop__name")).toHaveText(order);
-    await page.getByRole("textbox", { name: "Your name" }).fill("Crawl host");
     await page.reload();
 
     await expect(page.locator(".planStop__name")).toHaveText(order);

@@ -175,7 +175,6 @@ test("successful Plan creation consumes accepted Venue intent", async ({ page, r
 
   await page.goto("/plan");
   await expect(page.locator(".planStop__name").first()).toHaveText(venue.name);
-  await page.getByLabel("Your name").fill("Karan");
   await expect(page.getByRole("button", { name: "Lock it in" })).toBeEnabled();
   await page.getByRole("button", { name: "Lock it in" }).click();
 
@@ -199,7 +198,6 @@ test("failed Plan creation retains accepted Venue intent", async ({ page, reques
 
   await page.goto("/plan");
   await expect(page.locator(".planStop__name").first()).toHaveText(venue.name);
-  await page.getByLabel("Your name").fill("Karan");
   await page.getByRole("button", { name: "Lock it in" }).click();
 
   await expect(page.locator(".planComposer__error")).toContainText("Could not create the Plan.");
