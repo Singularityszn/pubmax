@@ -1,6 +1,6 @@
 ---
 name: pubmaxx
-description: Compare listed drinks at UK pubs, check a specific branch or plan a walk within a budget. Use for questions about pubs, drink prices or pub crawls in the UK.
+description: Find UK pubs, compare prices for pints, coffee, tea, soft drinks and alcohol-free options, check a specific pub menu or plan a pub walk within a budget.
 ---
 
 # PUBMAXX
@@ -9,12 +9,20 @@ Use a place, station or postcode for local results. If someone says “near me�
 
 ## Compare drinks
 
-1. Use `find_cheap_pints` for beer pints or `find_cheap_drinks` for a particular drink or category.
-2. Check the serving before comparing prices. Keep a bottle, a glass and a pint separate.
-3. Give the name, branch address when available, drink, price and listed date. Link to the returned PUBMAXX pub page.
-4. Say when no listed price matches. Never use an area average as a pub price.
+1. For the cheapest drink of any kind, call `find_cheap_drinks` without `drink` when that field is optional. If the server requires a drink, explain the limit and ask which group to compare.
+2. For a named drink or category, set `drink` to the requested name or group. Set `serving` to `pint` for a pint of Guinness. Use `find_cheap_pints` for the cheapest beer pints.
+3. The `maxPriceGbp` limit includes the stated amount. For “under £5”, use 4.99. For “up to £5”, use 5.
+4. Compare like servings. Keep a cup, bottle, half pint and pint separate. If a measure is missing, say so.
+5. Give the pub name, drink and price. Include the address, serving and observation date when available. Link to the returned PUBMAXX pub page.
+6. Say when no listed price matches. Never use an area average as a pub price or promise a price is still available.
+
+Check the drink category as well as the name. Exclude cocktails from coffee, tea and soft drink results.
+
+For a group that includes children, suggest only non-alcoholic options. Skip the pint-based walk and cost tools. Do not assume that a pub admits children.
 
 For a named pub, use `pub_details` with both the name and area. If several branches match, ask which address the user means. Keep unrecorded hours and history unknown.
+
+Use `pint_index` for London pint prices by borough. Give the sample size and date range when available. Keep the highest borough average separate from the highest individual pint. Never infer quality from price.
 
 ## Plan a walk
 
