@@ -4,10 +4,12 @@ import { useLayoutEffect, useRef, type ReactNode } from "react";
 import { ChevronRight, LocateFixed, List, X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import MapVenueThumbnail from "./MapVenueThumbnail";
 
 export type ExplorePin = {
   name: string;
   area?: string;
+  id?: string;
   price?: string;
   open: () => void;
 };
@@ -88,17 +90,18 @@ export default function ExploreMapDock({
       {!searchOpen ? (
         <div className="exploreMapEdge" ref={edge}>
           {pin ? (
-            <div className="explorePinCard" ref={card}>
+            <div className="explorePinCard" data-map-pin-preview ref={card} role="group" aria-label="Selected pub">
               <button type="button" className="explorePinOpen" onClick={pin.open}>
-                <span>
+                <MapVenueThumbnail venueId={pin.id} name={pin.name} />
+                <span className="explorePinInfo">
                   <strong>{pin.name}</strong>
                   {pin.area ? <small>{pin.area}</small> : null}
                 </span>
                 {pin.price ? <span className="explorePinPrice">{pin.price}</span> : null}
-                <ChevronRight size={16} aria-hidden="true" />
+                <ChevronRight size={18} aria-hidden="true" />
               </button>
               <button type="button" className="explorePinClose" aria-label="Dismiss selected pub" onClick={onDismissPin}>
-                <X size={16} aria-hidden="true" />
+                <X size={18} aria-hidden="true" />
               </button>
             </div>
           ) : null}

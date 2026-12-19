@@ -2348,7 +2348,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
       dismissMapFirstVisitArrivalOnMapUse();
       const venue = pinPrice !== undefined ? venueById.get(id) : undefined;
       if (mobileViewport && !ukPlaceArrival && venue && mapSurfaceRef.current.surface.kind === "none") {
-        setExplorePin({ name: venue.name, area: venue.locality || venue.primaryBorough || undefined, price: pinPrice ?? undefined, open: () => selectVenue(id) });
+        setExplorePin({ id, name: venue.name, area: venue.locality || venue.primaryBorough || undefined, price: pinPrice ?? undefined, open: () => selectVenue(id) });
       } else {
         selectVenue(id);
       }

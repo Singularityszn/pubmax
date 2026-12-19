@@ -29,12 +29,14 @@ html:has(.appShell) {
        height is the bar's own bottom edge. Every surface that used to clear a
        three-row stack reads this instead of a hand-copied 118px. */
     --mobile-map-chrome-h: calc(var(--mobile-map-top) + var(--mobile-map-bar-h));
-    /* The reserved band under that bar, and the 6px gap above it. Surfaces that
+    /* The reserved band under that bar. Surfaces that
        park under the phone chrome (the UK place and city notes) read the full
        chrome edge from this one token. */
     --mobile-map-chip-row-h: 44px;
+    --mobile-map-row-gap: 2px;
+    --mobile-map-chip-inset: 1px;
     --mobile-map-chrome-full-h: calc(
-      var(--mobile-map-chrome-h) + 2 * (8px + var(--mobile-map-chip-row-h) + 6px)
+      var(--mobile-map-chrome-h) + 2 * (var(--mobile-map-row-gap) + var(--mobile-map-chip-row-h) + 2 * var(--mobile-map-chip-inset))
     );
     /* The floating stack's own base (mobileNav.css owns it), so the map's
        bottom band and the members above it cannot drift apart. */
