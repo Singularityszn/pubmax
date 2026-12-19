@@ -7,6 +7,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 
+import { displayDrinkName } from "@/components/listing/displayCase";
 import DataCreditsLink from "@/components/legal/DataCreditsLink";
 import PriceBadge, { PintPriceBadge } from "@/components/PriceBadge";
 import { LedgerLiveProvider } from "@/components/ledger/LedgerLive";
@@ -36,7 +37,7 @@ import { isLondonVenueId, LONDON_VENUE_ID_PREFIX } from "@/lib/londonVenueShards
 import { formatSelectionHint } from "@/lib/mapSelectionHistory";
 import { mergePriceUpdates, parsePriceUpdates } from "@/lib/priceUpdates";
 import { venueUpdateKey } from "@/lib/pubMap";
-import { authoritativeBundleRows, BUNDLE_DEFAULT_CATEGORY } from "@/lib/ukPriceBundle";
+import { authoritativeBundleRows, BUNDLE_DEFAULT_CATEGORY, type UkPriceBundleRow } from "@/lib/ukPriceBundle";
 import { ukPriceBundleRowsFor } from "@/lib/ukPriceBundle.server";
 import { withZoneEstimate } from "@/lib/zonePriceEstimate";
 import { loadVenueZone, loadZonePintIndex } from "@/lib/zonePintIndex.server";
@@ -50,11 +51,13 @@ import { lookupCanonicalVenueId } from "@/lib/venueAliases";
 import { lookupVenueDetail, type VenueDetailLookupResult } from "@/lib/venueDetailIndex";
 import { redirectLegacyVenuePage, redirectMergedVenueId } from "@/lib/venuePermalinkRedirect";
 import { venueAreaLabel } from "@/lib/venueDisplay";
-import { mapSearchPostcode } from "@/lib/mapSearchIndex";
+import { mapSearchPostcode, mapSearchStreet } from "@/lib/mapSearchIndex";
+import { drinkCategoryFromText } from "@/lib/drinkCategoryFromText";
+import { isCoffeeLabel } from "@/lib/nearCheapestAnything.server";
 import { headlineDrink } from "@/lib/headlineDrink";
 import { namedComparisonDrinkKey } from "@/lib/namedComparisonDrinkKey";
 import { nearestNightAreaForViewport } from "@/lib/nightAreas";
-import { isPublicRankablePub, isPubVenueKind } from "@/lib/venueKindFilters";
+import { isPublicRankablePub, isPubVenueKind, venueKindLabel, venueKindNoun } from "@/lib/venueKindFilters";
 import { venueJsonLd } from "./venueJsonLd";
 import BarTabSection from "./BarTabSection";
 import BoardSection from "./BoardSection";
@@ -279,30 +282,66 @@ function BasePubPage({ pub, prices }: {
   );
 }
 
-async function pubSearchDetails(venue: Venue, area: string) {
-  const details: string[] = [];
+const englishList = new Intl.ListFormat("en-GB");
+const alternatives = new Intl.ListFormat("en-GB", { type: "disjunction" });
+
+function searchLocation(venue: Venue, area: string, postcode: string | undefined) {
+  const place = [area, postcode].filter(Boolean).join(" ");
+  const street = mapSearchStreet(venue.address, area)?.replace(/\s+-$/, "");
+  const usefulStreet = street && street.length <= 46 && street.toLowerCase() !== venue.name.toLowerCase()
+    && !/^(?:the|(?:\d+[a-z]? )?london)$/i.test(street);
+  if (usefulStreet) return `${venue.name} at ${street}, ${place}`;
+  return /\bin\b/i.test(venue.name) ? `${venue.name}, ${place}` : `${venue.name} in ${place}`;
+}
+
+function menuExamples(rows: readonly UkPriceBundleRow[]) {
+  let coffee: string | undefined, tea: string | undefined, soft: string | undefined;
+  for (const row of rows) {
+    if (row.standing !== "listed" || !row.sourceUrl || !row.observedAt) continue;
+    const name = headlineDrink(row.drinkLabel);
+    if (!name || name.length > 28 || /[!\u2014|<>]|kcal|^\W|soft drinks|long island/i.test(name)) continue;
+    if (/^(?:coffee & tea|pint of|selection of|btl)\b/i.test(name)) continue;
+    if (row.category === "coffee" && isCoffeeLabel(name)) coffee ??= name;
+    else if ((row.category === "other" || row.category === "soft-drink") && /\btea$/i.test(name)) tea ??= name;
+    else if (row.category === "soft-drink" && drinkCategoryFromText(name) === "soft-drink") soft ??= name;
+    if (coffee && tea && soft) break;
+  }
+  return [coffee, tea, soft].filter((name): name is string => Boolean(name)).map(displayDrinkName);
+}
+
+async function pubSearchDetails(venue: Venue, location: string) {
   const { shownPints, publishedPrice, prices, zero } = await resolvePublishedPrice(venue);
   const pint = publishedPrice.publishedPint;
   const day = formatRecordedPriceDay(pint?.observedOn ?? null, true);
-  const listed = pint && day ? ` Listed pint ${formatPrice(pint.priceGbp)} on ${day}.` : "";
-  if (venue.menuUrl) details.push("the menu link");
+  const rows = prices.status === "ready" ? authoritativeBundleRows(prices.rows) : [];
+  const hasPints = shownPints.length > 0 || Boolean(pint);
   const labels = shownPints.map((row) => row.name);
   if (!labels.length && pint?.pintName) labels.push(pintDisplayName(pint.pintName));
   const names = labels.filter((name) =>
     name.length <= 30 && !/[!\u2014]/.test(name) && headlineDrink(name)
     && namedComparisonDrinkKey(name.replace(/^(?:a )?pint of /i, "")),
   ).slice(0, 2);
-  if (shownPints.length || pint) {
-    details.push(names.length ? `pint prices for ${names.join(" and ")}` : "pint prices");
-  } else if (prices.status !== "unavailable" && authoritativeBundleRows(prices.rows).length) {
-    details.push("drink prices");
-  }
-  if (venue.openingHours && WEEK_ORDER.some((day) => venue.openingHours?.[day]?.length)) details.push("opening hours");
-  const alcoholFree = zero ? ` Alcohol-free options include ${zero.name}.` : "";
-  const answer = details.length ? ` See ${new Intl.ListFormat("en-GB").format(details)}.` : "";
+
+  const summary = [`${location}.`];
+  if (pint && day) summary.push(`Listed pint ${formatPrice(pint.priceGbp)} on ${day}.`);
+  const examples = menuExamples(rows);
+  if (examples.length) summary.push(`See prices for ${englishList.format([...names, ...examples])}.`);
+  else if (names.length) summary.push(`See pint prices for ${englishList.format(names)}.`);
+  else if (hasPints || rows.length) summary.push(hasPints ? "See pint prices." : "See drink prices.");
+  if (zero) summary.push(`Alcohol-free options include ${displayDrinkName(zero.name)}.`);
+
+  const actions = [];
+  if (venue.menuUrl) actions.push("read the menu");
+  if (venue.openingHours && WEEK_ORDER.some((day) => venue.openingHours?.[day]?.length)) actions.push("check opening hours");
+  if (venue.bookingLink) actions.push("book a table");
+  if (isPubVenueKind(venue.kind)) actions.push("get walking directions");
+  actions.push("compare nearby places on the map", `save this ${venueKindNoun(venue.kind)} to a list`, "share its page");
+  const description = summary.join(" ");
+  const action = alternatives.format(actions.slice(0, description.length < 75 ? 3 : 2));
   return {
-    description: listed || zero ? `${venue.name} in ${area}.${listed}${alcoholFree}${answer}` : `Find ${venue.name} in ${area} on the map.${answer}`,
-    hasPints: shownPints.length > 0 || Boolean(pint),
+    description: description.length < 105 ? `${description} ${action.charAt(0).toUpperCase()}${action.slice(1)}.` : description,
+    hasPints,
+    hasDrinks: rows.length > 0,
   };
 }
 
@@ -335,20 +374,20 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const area = venueAreaLabel(venue);
   const postcode = mapSearchPostcode(venue.address);
   const location = [area, postcode].filter(part => part && !venue.name.toLowerCase().includes(part.toLowerCase())).join(" ");
-  const { description: summary, hasPints } = await pubSearchDetails(venue, postcode ? `${area} ${postcode}` : area);
+  const { description: summary, hasPints, hasDrinks } = await pubSearchDetails(venue, searchLocation(venue, area, postcode));
   const branch = location ? `${venue.name}, ${location}` : venue.name;
   const menuTitle = hasPints ? "Menu & pint prices" : "Menu";
   const listing = !postcode && !venue.menuUrl && !hasPints && isPubVenueKind(venue.kind)
     ? await getListedBuilding(venue.id)
     : null;
   const description = listing ? `${summary} ${listing.fact}` : summary;
-  const fallback = listing ? `Grade ${listing.grade} listed` : "";
-  const subject = venue.menuUrl ? menuTitle : hasPints ? "Pint prices" : fallback;
+  const fallback = listing ? `Grade ${listing.grade} listed` : `${venueKindLabel(venue.kind)} on the map`;
+  const subject = venue.menuUrl ? menuTitle : hasPints ? "Pint prices" : hasDrinks ? "Drink prices" : fallback;
   const canonical = `/pubs/${encodeURIComponent(venue.id)}`;
   const cardTitle = `${venue.name} · ${BRAND_NAME}`;
   const images = venue.imageUrl ? [{ url: venue.imageUrl, alt: venue.name }] : [];
   return {
-    title: subject && isPubVenueKind(venue.kind) ? `${branch} | ${subject}` : branch,
+    title: `${branch} | ${subject}`,
     description,
     alternates: { canonical },
     openGraph: { title: cardTitle, description, type: "website", url: canonical, images },
