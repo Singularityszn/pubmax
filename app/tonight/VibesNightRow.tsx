@@ -7,6 +7,7 @@ import { Clock, MapPin } from "lucide-react";
 import { useState } from "react";
 import HandleAvatar from "@/components/profile/HandleAvatar";
 import { Button } from "@/components/ui/button";
+import { useIsSample } from "@/components/ui/sample-skeleton-context";
 import { authedActionFetch } from "@/lib/authedFetch";
 import { errorMessageFrom } from "@/lib/apiErrorMessage";
 import { crewInvitePath, crewPath } from "@/lib/socialCrewsUi";
@@ -24,6 +25,8 @@ export default function VibesNightRow({ night, now, mates, onChange, featured, p
   const venue = useVibesVenue(featured ? null : night.venueId);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  // A sampled row (VibesNightsWait) has no night behind it, so it links nowhere.
+  const sampled = useIsSample();
   const href = night.crewId ? night.invitationId ? crewInvitePath(night.crewId, night.invitationId) : crewPath(night.crewId) : `/plan/${night.id}` as Route;
   const day = vibesDay(night.startsAt, now);
   const startsIn = vibesStartsIn(night.startsAt, now);
@@ -80,7 +83,7 @@ export default function VibesNightRow({ night, now, mates, onChange, featured, p
               <span>{featured ? byline : night.status === "hosting" ? "You" : night.host || "Your crew"}</span>
               {startsIn && !past ? <span className="vibesStartsIn">{startsIn}</span> : null}
             </p>
-            <h3 className="vibesRowTitle"><Link<string> href={href} prefetch={false}>{night.title}</Link></h3>
+            <h3 className="vibesRowTitle">{sampled ? <span>{night.title}</span> : <Link<string> href={href} prefetch={false}>{night.title}</Link>}</h3>
             <p className="vibesMeta"><Clock size={14} aria-hidden="true" /><time dateTime={night.startsAt}>{vibesWhen(night.startsAt, now)}</time></p>
             {night.venueName ? <p className="vibesMeta"><MapPin size={14} aria-hidden="true" /><span>Start: {night.venueName}</span></p> : null}
             <VibesMates handles={goingMates} />
@@ -93,7 +96,7 @@ export default function VibesNightRow({ night, now, mates, onChange, featured, p
               ) : (
                 <>
                   <Button {...action} asChild>
-                    <Link<string> href={href} prefetch={false}>{openLabel}</Link>
+                    {sampled ? <span>{openLabel}</span> : <Link<string> href={href} prefetch={false}>{openLabel}</Link>}
                   </Button>
                   {!past && (night.inviteToken || night.crewId) ? <Button variant="ghost" onClick={() => void invite()}>Invite</Button> : null}
                 </>
