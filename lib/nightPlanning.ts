@@ -1,4 +1,4 @@
-import { PLAN_PRICE_AMOUNT, planPriceLimits } from "@/lib/planPriceLimits";
+import { planPriceLimits } from "@/lib/planPriceLimits";
 import { formatGbp } from "@/lib/formatGbp";
 import { isDrinkCategory, type DrinkCategory } from "@/lib/drinks";
 import { londonHour } from "@/lib/londonHour";
@@ -8,8 +8,6 @@ import { isNightAreaSlug } from "@/lib/nightAreaSlugs";
 import { areaFromNamedFocus, focusForArea, isNightAreaFocus, nightAreaFocusFromQuery, nightAreaFocusLabel, type NightAreaFocus } from "@/lib/nightAreaFocus";
 import { planDrinkRequest } from "@/lib/planDrinkRequest";
 import { tubeIsARouteRule } from "@/lib/planGetHome";
-import { drinkKeywordSpans } from "@/lib/drinkCategoryFromText";
-import { drinkBrandCategoryAtStart } from "@/lib/drinkSubtypes";
 import { cleanText } from "@/lib/textClean";
 import {
   DEFAULT_PLAN_STOP_COUNT,
@@ -79,7 +77,7 @@ export type NightContext = {
 const DIET_ALLERGENS = "(gluten|nuts?|peanuts?|dairy|milk|lactose|eggs?|soy|soya|sesame|shellfish|wheat)";
 const DIET_WORD = new RegExp(
   `\\b(?:(vegan|vegetarian|pescatarian|halal|kosher)s?|(coeliac|celiac)|${DIET_ALLERGENS}[ -]free`
-    + `|(?:without|no|avoid|free\\s+(?:of|from))\\s+${DIET_ALLERGENS}`
+    + `|(?:without|no|avoid|free\\s+(?:of|from)|allerg(?:ic|y)\\s+to|intoleran(?:t|ce)\\s+(?:to|of))\\s+${DIET_ALLERGENS}`
     + `|${DIET_ALLERGENS}\\s+(?:allerg(?:y|ies|ic)|intoleran(?:t|ce))`
     + `|(allerg(?:y|ies|ic|en|ens)|intoleran(?:t|ce)))\\b`,
   "gi",
@@ -154,27 +152,6 @@ function requestedDrinkCategory(category: DrinkCategory | null, zeroProof: boole
     reasons.push({ field: "drinkCategory", evidence: category, explanation: "Matched the requested drink category." });
   }
   return category;
-}
-
-function hasZeroAlcoholStrength(query: string): boolean {
-  const text = query.replace(new RegExp(PLAN_PRICE_AMOUNT, "gi"), " ");
-  const strengths = [...text.matchAll(/(?<![a-z0-9£.,])(?:0[.,]0+(?![a-z0-9.,])|0\s*%|zero\b)/g)];
-  if (!strengths.length) return false;
-  const drinks = drinkKeywordSpans(text);
-  return strengths.some((match) => {
-    const start = match.index;
-    const end = start + match[0].length;
-    const before = text.slice(0, start).match(/\b[a-z]+\s*$/)?.[0]?.trim();
-    const after = text.slice(end).trimStart();
-    if (/^(?:%|(?:abv|alcohol|drinks?)\b)/.test(after)) return true;
-    if (drinkBrandCategoryAtStart(before ?? "") === "beer" || drinkBrandCategoryAtStart(after) === "beer") return true;
-    return drinks.some((drink) => {
-      if (match[0] === "zero" && drink.category !== "beer") return false;
-      return (drink.start <= start && drink.end >= end && /[a-z]/.test(text.slice(drink.start, drink.end)))
-        || (drink.start >= end && /^\s*$/.test(text.slice(end, drink.start)))
-        || (drink.end <= start && /^\s*$/.test(text.slice(drink.end, start)));
-    });
-  });
 }
 
 function inferNightArea(query: string, lower: string, reasons: ContextReason[]): Pick<NightContext, "nightArea" | "areaFocus"> {
@@ -257,11 +234,8 @@ export function inferNightContext(rawQuery: unknown, now = new Date()): Inferred
   // no transport at all, and only a tube named as the WAY HOME is dropped from
   // the route rules, which lib/planGetHome.ts decides.
   const transportConstraints = transportPreferences(lower);
-  const drink = planDrinkRequest(query);
-  const zeroProof = drink.zeroProof
-    || /\b(?:zero[ -]?(?:proof|alcohol)|non[ -]?alcoholic|alcohol[ -]?free|no[ -]alcohol|soft[ -]?drinks?|not drinking|sober)\b/.test(lower.replace(/[‐‑]/g, "-"))
-    || hasZeroAlcoholStrength(lower);
-  const drinkCategory = requestedDrinkCategory(drink.category, zeroProof, reasons);
+  const { category, zeroProof } = planDrinkRequest(query.replace(DIET_WORD, "dietary"));
+  const drinkCategory = requestedDrinkCategory(category, zeroProof, reasons);
   const wetherspoonsPreferred = spoonsMentioned;
   if (wetherspoonsPreferred) {
     reasons.push({

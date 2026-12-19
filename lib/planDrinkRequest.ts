@@ -13,6 +13,8 @@
 // that names two lanes names none.
 
 import { drinkCategoriesInText, drinkKeywordSpans } from "@/lib/drinkCategoryFromText";
+import { drinkBrandCategoryAtStart } from "@/lib/drinkSubtypes";
+import { PLAN_PRICE_AMOUNT } from "@/lib/planPriceLimits";
 import type { DrinkCategory } from "@/lib/drinks";
 
 const CLAUSE_BREAK = /\b(?:while|whilst|but|whereas|although|though)\b|[,;!?]|\.(?!\d)/;
@@ -111,31 +113,58 @@ function orderWords(clause: string): string {
   return withoutRefusals(request).replace(AMBIGUOUS_BARE_WORD, " ");
 }
 
+function alcoholFreeOrder(clause: string): boolean {
+  if (/\b(?:no[ -]alcohol(?![ -]free\b)|not drinking|sober)\b/.test(clause)) return true;
+  const text = withoutRefusals(clause.replace(new RegExp(PLAN_PRICE_AMOUNT, "gi"), " "));
+  if (/\b(?:zero[ -]?(?:proof|alcohol)|non[ -]?alcoholic|alcohol[ -]?free|soft[ -]?drinks?)\b/.test(text)) return true;
+  const strengths = [...text.matchAll(/(?<![a-z0-9£.,])(?:0[.,]0+(?![a-z0-9.,])|0\s*%|zero\b)/g)];
+  if (!strengths.length) return false;
+  const drinks = drinkKeywordSpans(text);
+  return strengths.some((match) => {
+    const start = match.index;
+    const end = start + match[0].length;
+    const before = text.slice(0, start).match(/\b[a-z]+\s*$/)?.[0]?.trim();
+    const after = text.slice(end).trimStart();
+    if (/^(?:%|(?:abv|alcohol|drinks?)\b)/.test(after)) return true;
+    if (drinkBrandCategoryAtStart(before ?? "") === "beer" || drinkBrandCategoryAtStart(after) === "beer") return true;
+    return drinks.some((drink) => {
+      if (match[0] === "zero" && drink.category !== "beer") return false;
+      return (drink.start <= start && drink.end >= end && /[a-z]/.test(text.slice(drink.start, drink.end)))
+        || (drink.start >= end && /^\s*$/.test(text.slice(end, drink.start)))
+        || (drink.end <= start && /^\s*$/.test(text.slice(drink.end, start)));
+    });
+  });
+}
+
 function drinkChoices() {
-  return { categories: new Set<DrinkCategory>(), zeroProof: false };
+  return { categories: new Set<DrinkCategory>(), unpriced: false };
 }
 
 export function planDrinkRequest(query: string) {
   const text = query
     .replace(/[‘’]/g, "'")
+    .replace(/[‐‑]/g, "-")
+    .replace(/(\d),(?=\d)/g, "$1.")
     .toLocaleLowerCase()
     .replace(FIRST_PERSON_ON, "$1 drinking");
   const consumed = drinkChoices();
   const requested = drinkChoices();
+  let noAlcohol = false;
   for (const clause of text.split(CLAUSE_BREAK)) {
     const ownClause = clause.replace(ORDER_FOR_COMPANION, " ").replace(COMPANION_ORDER, " ");
+    noAlcohol ||= alcoholFreeOrder(ownClause);
     const target = FIRST_PERSON_CONSUMPTION.test(ownClause) ? consumed : requested;
     const order = orderWords(ownClause);
     const categories = drinkCategoriesInText(order);
     for (const category of categories) target.categories.add(category);
     // Tea and hot chocolate have no price category of their own. Never cost them as pints.
     if (!categories.size && /\b(?:tea|chai|hot chocolate|hot drink|milk|milkshake|mocktail)\b/.test(order)) {
-      target.zeroProof = true;
+      target.unpriced = true;
     }
   }
-  const { categories, zeroProof } = consumed.categories.size || consumed.zeroProof ? consumed : requested;
+  const { categories, unpriced } = consumed.categories.size || consumed.unpriced ? consumed : requested;
   return {
     category: categories.size === 1 ? [...categories][0] ?? null : null,
-    zeroProof: zeroProof && !categories.size,
+    zeroProof: noAlcohol || (unpriced && !categories.size),
   };
 }

@@ -47,6 +47,11 @@ describe("inferNightContext", () => {
     ["Clapham pubs near Gin and Juice under £30 each", null],
     ["I am drinking wine and my mate wants pints in Soho", "wine"],
     ["pints for my mate, I'm on the wine in Soho", "wine"],
+    ["I want pints in Camden, my mate wants Guinness Zero", "beer"],
+    ["I want pints in Camden, my mate wants 0% beer", "beer"],
+    ["I want pints in Camden, my friend wants zero alcohol lager", "beer"],
+    ["Guinness Zero for my mate, I'll be drinking pints in Camden", "beer"],
+    ["No Guinness Zero for me, I want pints in Camden", "beer"],
     ["root beer in Soho under £30 each", "soft-drink"],
     ["ginger ale in Camden", "soft-drink"],
     ["a Long Island iced tea in Camden", "cocktail"],
@@ -216,6 +221,13 @@ describe("inferNightContext", () => {
     "0% drinks in Camden",
     "Zero beer in Camden",
     "Guinness Zero in Camden",
+    "I want Guinness Zero in Camden, my mate wants pints",
+    "I want pints in Camden, but no alcohol tonight",
+    "A walk in Camden 0% beer",
+    "Pints in Camden alcohol-free",
+    "I want pints in Camden, alcohol-free please",
+    "A glass of milk in Camden with a nut allergy",
+    "A glass of milk and a milk-free menu in Camden",
     "Heineken Zero in Camden",
     "A non‑alcoholic cider in Camden",
     "A milkshake in Camden",
@@ -243,6 +255,14 @@ describe("inferNightContext", () => {
     "A Black Cow milk vodka in Soho",
   ])("requires complete no-alcohol tokens in %s", (query) => {
     expect(inferNightContext(query, EVENING).context.zeroProof).toBe(false);
+  });
+
+  it.each(["a milk allergy", "milk-free food", "milk intolerance", "an allergy to milk"])("keeps %s as a food requirement", (need) => {
+    expect(inferNightContext(`A pub crawl in Camden with ${need}`, EVENING).context).toMatchObject({
+      foodNeeds: expect.arrayContaining(["milk-free"]),
+      zeroProof: false,
+      drinkCategory: null,
+    });
   });
 
   it("maps coffee and catch-up language to daytime even against an evening clock", () => {
