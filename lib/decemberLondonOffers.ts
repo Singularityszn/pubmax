@@ -288,11 +288,17 @@ export const decemberLondonOffers: PubOffer[] = [
     area: "Fitzrovia", town: "London",
     address: "119, Tottenham Court Road, London, W1T 5AW",
     lat: 51.5235026, lng: -0.1373876,
-    checkedAt: "2026-12-16T07:30:17.650Z",
+    checkedAt: "2026-12-18T13:43:45.977Z",
     source: "https://www.northumberland-arms.com/",
     title: "£5 happy hour",
     terms: "Grab a pint of Prava, a 175ml glass of wine or a 125ml glass of Prosecco for £5 each.",
-    windows: [{ days: [1, 2, 3, 4, 5], start: "15:00", end: "20:00" }],
+    windows: [
+      { days: [1, 2, 3, 4, 5], start: "15:00", end: "20:00" },
+      {
+        days: [1, 2, 3, 4, 5], start: "15:00", end: "20:00", dealId: "student",
+        title: "10% off drinks for students", terms: "Show valid student ID when ordering.",
+      },
+    ],
     exceptions: holidays,
   },
   {
