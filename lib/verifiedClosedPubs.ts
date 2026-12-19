@@ -7,7 +7,7 @@ import closedPubs from "@/data/places_verification/closed_pubs.json";
 import confirmedClosures from "@/data/confirmed_pub_closures.json";
 
 import { osmRefFromLayerId } from "@/lib/placesVerification";
-import { currentClosure } from "@/lib/closureEvidence.mjs";
+import { currentClosure, currentClosureRecord } from "@/lib/closureEvidence.mjs";
 
 const OSM_REF = /^[nwr]\d+$/;
 
@@ -20,10 +20,15 @@ function closedRefSet(value: unknown): ReadonlySet<string> {
     && currentClosure(record.osmVerifiedAt ? record.osmVerifiedAt[ref] : record.verifiedAt)));
 }
 
+function closureLabel(record: { longTerm?: boolean; reopensBy?: string }): string {
+  if (record.reopensBy) return "Temporarily closed";
+  return record.longTerm ? "Closed long term" : "Permanently closed";
+}
+
 export function confirmedPubClosure(id: string) {
-  const record = confirmedClosures.find((closure) => closure.venueId === id && currentClosure(closure.observedAt));
+  const record = confirmedClosures.find((closure) => closure.venueId === id && currentClosureRecord(closure));
   if (!record) return null;
-  return { ...record, label: record.longTerm ? "Closed long term" : "Permanently closed" };
+  return { ...record, label: closureLabel(record) };
 }
 
 function closedCuratedIdSet(value: unknown): ReadonlySet<string> {
@@ -41,7 +46,7 @@ let closureCache: { day: number; osm: ReadonlySet<string>; curated: ReadonlySet<
 function closureSets() {
   const day = Math.floor(Date.now() / (24 * 60 * 60 * 1000));
   if (closureCache?.day === day) return closureCache;
-  const current = confirmedClosures.filter((closure) => currentClosure(closure.observedAt));
+  const current = confirmedClosures.filter((closure) => currentClosureRecord(closure));
   closureCache = {
     day,
     osm: new Set([...closedRefSet(closedPubs), ...current.flatMap(({ osmRef }) => osmRef ? [osmRef] : [])]),

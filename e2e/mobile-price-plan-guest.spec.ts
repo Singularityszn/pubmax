@@ -55,7 +55,6 @@ test("a phone guest checks a price, plans with the pub, signs in, corrects an in
   await expect(page.locator(".planStop__name")).toHaveCount(3);
   await expect(page.locator(".planStop__name").first()).toHaveText(venueName);
 
-  await page.getByLabel("Your name", { exact: true }).fill("Flow host");
   await setFirstPintIn(page, 3 * 60);
   await page.getByRole("button", { name: "Regenerate route", exact: true }).click();
   await expect(page.locator("#plan-route-status")).toContainText("Route refreshed.");

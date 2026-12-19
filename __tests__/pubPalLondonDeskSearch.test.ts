@@ -62,7 +62,7 @@ describe("Pub Pal London work spot search", () => {
     );
 
     expect(result.cards.length).toBeGreaterThan(0);
-    expect(result.answerHint).toContain("Wi-Fi is not stated for some places");
+    expect(result.answerHint).toMatch(/^Somewhere to sit around [^.]+\. Wi-Fi is not stated for some places\. Check each card\.$/);
     for (const card of result.cards) {
       const workSpot = card.workSpot;
       expect(workSpot).toBeTruthy();
