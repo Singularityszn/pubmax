@@ -154,7 +154,7 @@ function stonegateMenuUrl(url: URL): boolean {
   const rawPath = url.pathname.toLowerCase();
   if (rawPath === "/" || rawPath === "/sitemap.xml") return true;
   const path = rawPath.replace(STONEGATE_PREFIX, "/");
-  if (/^\/(?:account|admin|api|app|auth|book(?:ing)?s?|cart|checkout|dashboard|home|login|orders?|order-now|order-and-pay|pay|privacy-policy|profile|register|reservations?|sign-in|sign-up|terms-conditions|whats-on)(?:\/|$)/.test(path)) return false;
+  if (/^\/(?:admin|api|app|auth|basket|book(?:ing)?s?|cart|checkout|contact|dashboard|gift-?cards?|home|login|logout|(?:my-)?accounts?|order(?:s|ing)?|pay(?:ments?)?|privacy|profile|register|reservations?|reserve|sign-?(?:in|out|up)|terms|whats-on)(?:[-/]|$)/.test(path)) return false;
   // The branch landing page establishes identity. Follow its public menu,
   // price and offer links, never an interactive ordering or booking route.
   const route = /^\/[a-z0-9][a-z0-9-]*(?:\/(?:menus?|food-and-drink|food-drink|drinks?|drink-menus?|deals|offers|food-and-drink-offers|opening-times|happy-hour))?\/?$/;
