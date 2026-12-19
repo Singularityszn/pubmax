@@ -5,6 +5,7 @@ import {
   wireClickRouting,
 } from "@/components/map/canvas/interactions";
 import { pubsToGeoJSON } from "@/lib/mapGeoJson";
+import { ukBasePubsToGeoJSON, type UkBasePub } from "@/lib/ukBasePubs";
 import type { Landmark } from "@/lib/landmarks";
 import type { Venue } from "@/lib/venues";
 
@@ -101,6 +102,37 @@ describe("landmark interactions", () => {
 });
 
 describe("venue pin interactions", () => {
+  it("keeps the displayed base pin price without revealing a withheld estimate", () => {
+    const pub: UkBasePub = {
+      id: "venue-uk-n42", name: "The Anchor", kind: "pub", address: "", curatedVenueId: "", lat: 51.5, lng: -0.1,
+      estimate: { priceGbp: 5.5, basis: "nearby", sampleSize: 3, detail: 2, computedAt: "2026-11-13T03:24:34.629Z" },
+    };
+    let click: ((event: { point: { x: number; y: number } }) => void) | undefined;
+    const select = vi.fn();
+    const queryRenderedFeatures = vi.fn();
+    wireClickRouting({
+      on: (event: string, handler: typeof click) => { if (event === "click") click = handler; },
+      getLayer: () => ({}),
+      queryRenderedFeatures,
+    } as never, {
+      selectLandmark: vi.fn(), setHoveredVenue: vi.fn(), setActivePoi: vi.fn(),
+      onVenueClickRef: { current: vi.fn() }, onUkBasePubClickRef: { current: select },
+      onRouteStopClickRef: { current: vi.fn() }, onTonightOpportunityClickRef: { current: vi.fn() },
+      cityLandmarksRef: { current: [] }, tonightOpportunitiesRef: { current: [] }, cinematic: vi.fn(),
+    });
+    for (const features of [
+      ukBasePubsToGeoJSON([{ ...pub, listedPint: [670, "2026-12-01"] }]),
+      ukBasePubsToGeoJSON([pub], null, null, new Map([[pub.id, "absent"]])),
+      ukBasePubsToGeoJSON([pub]),
+    ]) {
+      queryRenderedFeatures.mockReturnValue([{ ...features.features[0], layer: { id: "uk-base-point" } }]);
+      click?.({ point: { x: 10, y: 100 } });
+    }
+    expect(select.mock.calls.map(([selected, price]) => [selected.id, price])).toEqual([
+      [pub.id, "£6.70"], [pub.id, "£5.50"], [pub.id, null],
+    ]);
+  });
+
   it.each(["pubs-point", "pubs-price-pill", "pubs-point-selected", "pubs-price-pill-selected"])(
     "omits aging prices when selecting %s",
     (layer) => {

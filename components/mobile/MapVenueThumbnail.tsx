@@ -7,7 +7,7 @@ import { useVisibleVenuePhoto } from "@/components/media/useVisibleVenuePhoto";
 import "./mapVenueThumbnail.css";
 
 const MapVenueArtwork = lazy(() => import("./MapVenueArtwork").catch(() => ({
-  default: () => <MapPin size={18} />,
+  default: () => <MapPin size={20} />,
 })));
 
 export default function MapVenueThumbnail({ name, venueId }: { name: string; venueId?: string }) {
@@ -15,7 +15,7 @@ export default function MapVenueThumbnail({ name, venueId }: { name: string; ven
   const imageUrl = useVisibleVenuePhoto(slot, venueId && !isRecordlessMapSelection(venueId) ? venueId : undefined);
   return (
     <span ref={slot} className="mapVenueThumbnail" aria-hidden="true">
-      <Suspense fallback={<MapPin size={18} />}>
+      <Suspense fallback={<MapPin size={20} />}>
         <MapVenueArtwork name={name} imageUrl={imageUrl} />
       </Suspense>
     </span>

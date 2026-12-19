@@ -98,10 +98,10 @@ export default function ExploreMapDock({
                   {pin.area ? <small>{pin.area}</small> : null}
                 </span>
                 {pin.price ? <span className="explorePinPrice">{pin.price}</span> : null}
-                <ChevronRight size={18} aria-hidden="true" />
+                <ChevronRight size={16} aria-hidden="true" />
               </button>
               <button type="button" className="explorePinClose" aria-label="Dismiss selected pub" onClick={onDismissPin}>
-                <X size={18} aria-hidden="true" />
+                <X size={20} aria-hidden="true" />
               </button>
             </div>
           ) : null}
