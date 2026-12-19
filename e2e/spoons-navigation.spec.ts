@@ -34,9 +34,12 @@ for (const width of [1440]) {
 
     await search.fill("no-such-pub-for-this-search");
     await expect(page.getByText("No pubs match this search.")).toBeVisible();
-    await page.getByRole("button", { name: "Show all pubs" }).click();
-    await expect(rows).toHaveCount(805);
+    // The table lists the first 24 matches and says how many there are.
+    await page.getByRole("link", { name: "Show all pubs" }).click();
+    await expect(page).toHaveURL(/\/spoons-value$/);
     await expect(search).toHaveValue("");
+    await expect(page.locator(".spoonsTableCaption")).toHaveText(/^Showing 24 of 805 matching pubs\./);
+    await expect(rows).toHaveCount(24);
     expect(errors).toEqual([]);
   });
 }
