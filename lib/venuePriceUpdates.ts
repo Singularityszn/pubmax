@@ -62,7 +62,9 @@ export function venueDisplayMenuUpdates(rows: readonly UkPriceBundleRow[], now =
     // A reviewed wine table can give a complete name in lowercase, including iVersi.
     const listedWine = row.category === "wine" && row.lane === "listing-site" && row.publisher === "PubWatch UK" && !hasFoodWords(label) &&
       /^https:\/\/pubwatchuk\.co\.uk\/[a-z-]+\/venue\/[a-z0-9-]+--[nwr]\d+$/.test(row.sourceUrl);
-    if ((!quotedInitial && /^[^\p{L}\p{N}]/u.test(label)) || (!listedWine && /^\p{Ll}/u.test(label)) ||
+    // Some wine names begin with an elided particle, such as d’Iatra.
+    const wineName = row.lane === "site-harvest" && row.category === "wine" && /^d['’]\p{Lu}\p{Ll}/u.test(label) && !hasFoodWords(label);
+    if ((!quotedInitial && /^[^\p{L}\p{N}]/u.test(label)) || (!listedWine && !wineName && /^\p{Ll}/u.test(label)) ||
         isNonDrinkMenuItem(label)) return [];
     if (row.category === "alcohol-free") {
       // A large pack in a label does not establish the serving sold at this price.
