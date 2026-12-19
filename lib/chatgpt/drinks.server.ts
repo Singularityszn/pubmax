@@ -120,7 +120,7 @@ function drinkRequest({ drink, serving }: OfferQuery) {
   }
   const pint = /^pints? of (.+)$/.exec(query);
   const item = (pint?.[1] ?? query).replace(/^(coffee|tea|juice) drinks?$/, "$1");
-  return { kind: "menu", match: matches(item, pint ? "pint" : serving) };
+  return { kind: "menu", namedPint: !!pint, match: matches(item, pint ? "pint" : serving) };
 }
 
 async function cityPints(city: CityConfig, { limit, maxPriceGbp = Infinity }: OfferQuery) {
@@ -148,7 +148,7 @@ async function cityPints(city: CityConfig, { limit, maxPriceGbp = Infinity }: Of
 }
 
 export async function offers(input: OfferQuery) {
-  const { kind, match } = drinkRequest(input);
+  const { kind, match, namedPint } = drinkRequest(input);
   const origin = await locatePriceSearch(input);
   const city = kind === "pints" || origin.city?.id === "london" ? origin.city : undefined;
   const now = Date.now();
@@ -161,9 +161,10 @@ export async function offers(input: OfferQuery) {
         basis: "The exact postcode was unavailable. Distances use the centre of listed venues in the postcode district.",
       }),
     };
+  const includeNational = kind !== "pints" && input.serving !== "pint" && !namedPint;
   const ranked = city && kind === "pints"
     ? await cityPints(city, input)
-    : await pricedOffers(city ? await londonMenus(origin) : await nearbyFrom(origin),
+    : await pricedOffers(city || origin.borough ? await londonMenus(origin, includeNational) : await nearbyFrom(origin),
       match, input.maxPriceGbp, kind === "groups");
   const pubs = [];
   for (const pub of ranked) {
@@ -174,7 +175,12 @@ export async function offers(input: OfferQuery) {
   return {
     url: site + cityMapShareUrl(origin.city?.id),
     ...(city?.id === "london" && kind !== "menu" && { guideUrl: site + "/borough" }),
-    scope: { ...scope, windowMonths: CHEAPEST_PINT_WINDOW_MONTHS },
+    scope: {
+      ...scope, windowMonths: CHEAPEST_PINT_WINDOW_MONTHS,
+      ...(includeNational && (city || origin.borough) && {
+        additionalCoverage: "London comparisons also check national pub listings for coffee, tea, hot chocolate and soft drinks.",
+      }),
+    },
     pubs,
     ...(kind === "groups" && pubs.length > 0 && {
       groupCount: ranked.length,
@@ -190,9 +196,12 @@ export async function pricedOffers(candidates: Awaited<ReturnType<typeof nearbyF
   const recent = recentCheapestPintPrice(londonDayKey(Date.now()));
   const menus = await Promise.all(candidates.map(({ pub }) => pricesFor(pub)));
   const best = new Map<string, Offer>();
-  for (const [index, { pub, distanceMetres }] of candidates.entries()) {
+  for (const [index, candidate] of candidates.entries()) {
+    const { pub, distanceMetres } = candidate;
     for (const price of menus[index]!) {
       if (price.priceGbp > maxPriceGbp) break;
+      if ("supplementalMenu" in candidate && candidate.supplementalMenu &&
+          (price.category === "alcohol-free" || !["coffee", "tea", "hot chocolate", "soft-drink"].includes(drinkGroup(price)))) continue;
       if (!recent(price.observedAt) || !match(price)) continue;
       const group = byGroup ? drinkGroup(price) : pub.id;
       const current = best.get(group);

@@ -19,6 +19,7 @@ import { fullPostcodeOutward } from "@/lib/venuePermalinkSlug";
 import { isNationalBaseVenueId } from "@/lib/cityVenueIds";
 import { isPublicRankablePub } from "@/lib/venueKindFilters";
 import { isVerifiedClosedVenue } from "@/lib/verifiedClosedPubs";
+import { nationalLondonMenuPubs } from "./londonMenuPubs.server";
 import { NightArchitectError } from "./error";
 
 export const regionalStations = Object.entries({ glasgow, liverpool, manchester })
@@ -137,9 +138,14 @@ export async function nearby(input: Location, inferPlace = true) {
   return nearbyFrom(await locate(input, inferPlace));
 }
 
-export async function londonMenus(origin: Origin) {
-  return (await london()).filter(pub => origin.borough ? canonicalBorough(pub) === origin.borough : canonicalBorough(pub))
-    .map(pub => ({ pub, distanceMetres: Math.round(1000 * haversineKm([origin.lng, origin.lat], [pub.longitude, pub.latitude])) }));
+export async function londonMenus(origin: Origin, includeNational = false) {
+  const pubs = await london();
+  if (includeNational) pubs.push(...await nationalLondonMenuPubs());
+  return pubs.filter(pub => origin.borough ? canonicalBorough(pub) === origin.borough : canonicalBorough(pub))
+    .map(pub => ({
+      pub, supplementalMenu: includeNational && isNationalBaseVenueId(pub.id),
+      distanceMetres: Math.round(1000 * haversineKm([origin.lng, origin.lat], [pub.longitude, pub.latitude])),
+    }));
 }
 
 export async function nearbyFrom(origin: Origin) {
