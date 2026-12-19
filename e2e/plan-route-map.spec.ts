@@ -1,6 +1,6 @@
-import { expect, test, type Page } from "./helpers/routeTeardown";
+import { type Page } from "@playwright/test";
 
-import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
+import { expect, test } from "./helpers/realPlanHost";
 import { chooseDescribeFirstStopCount, describeFirstQuery, describeFirstSubmit } from "./helpers/planDescribeFirst";
 import { expectLayoutSettled } from "./helpers/layoutSettled";
 import { openNearbyListFromMobileMap } from "./helpers/mobileMapShell";
@@ -28,10 +28,8 @@ function futureLondonFirstPint(): string {
   return `${lookup("year")}-${lookup("month")}-${lookup("day")}T${lookup("hour")}:${lookup("minute")}`;
 }
 
-test.describe("locked plan route map", () => {
+test.describe("locked plan route map", { tag: "@disposable-plan-auth" }, () => {
   test.beforeEach(async ({ page }) => {
-    await installAuthDoubles(page);
-    await seedSignedIn(page, "A");
     // The identity nudge (lib/identityNudge.ts) fires after the plan locks and
     // lays a backdrop over the route card this test taps. It has its own
     // coverage; pre-dismissing it is what a returning visitor already carries.
@@ -62,7 +60,9 @@ test.describe("locked plan route map", () => {
     await expect(edit).toBeFocused();
 
     await page.keyboard.press("Enter");
-    await page.getByRole("button", { name: /^Swap stop 1,/ }).click();
+    await page.getByRole("list", { name: "Stops, in walking order" })
+      .getByRole("listitem").first().getByRole("link").focus();
+    await page.keyboard.press("Alt+ArrowDown");
     const mapLink = page.getByRole("navigation", { name: "Site navigation" })
       .getByRole("link", { name: "Explore", exact: true });
     await expect(mapLink).toHaveAttribute("href", originalHref!);
