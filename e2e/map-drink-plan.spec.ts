@@ -1,9 +1,10 @@
 import { drinkLensUnknownRowLabel } from "@/lib/mapExperienceLens";
 import { readFile } from "node:fs/promises";
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
+import { expect, test } from "./helpers/ownClientIp";
 import { desktopPlannerDrawer, expectSoleDesktopDrawer } from "./helpers/mapSurfaceDrawers";
 import { advanceUrlSync } from "./helpers/crawlUrlSync";
-import { openMobileMapLayers } from "./helpers/mobileMapShell";
+import { openMobileFilterRefinements, openMobileMapLayers } from "./helpers/mobileMapShell";
 
 async function dismissMapOnboarding(page: Page) {
   await page.addInitScript(() => {
@@ -476,8 +477,9 @@ test("generated Soft drinks shares ordered stops and exports its drink", async (
   expect(copied.searchParams.get("drink")).toBe("soft-drink");
   expect(copied.searchParams.get("pubs")).toBe(stops);
   expect(copied.searchParams.get("mode")).toBe("build");
-  await expect(page.getByRole("button", { name: "More drinks. Drink shown on the map: Soft drinks", exact: true })).toHaveCount(1);
   await testInfo.attach("soft-drink-reopened", { body: await page.screenshot(), contentType: "image/png" });
+  await page.getByRole("button", { name: "Close and return to the map", exact: true }).click();
+  await expect(page.getByRole("button", { name: "More drinks. Drink shown on the map: Soft drinks", exact: true })).toHaveCount(1);
 });
 
 test("generated Alcohol-free replaces the previous Gin refinement", async ({ page }, testInfo) => {
@@ -758,24 +760,28 @@ for (const scenario of [
     const rows = route.locator(".routeList > li");
     await expect(rows).toHaveCount(2);
     await expect(route.getByRole("heading", { name: scenario.heading, exact: true })).toBeVisible();
-    await expect(rows.nth(0)).toContainText("£4.60, community report");
+    const reportedPrice = rows.first().locator("button p");
+    const priceLabel = `${scenario.heading.replace(/ plan$/, "")} £4.60.`;
+    await expect(reportedPrice).toHaveText(priceLabel);
     const names = [await rows.nth(0).locator("strong").innerText(), await rows.nth(1).locator("strong").innerText()];
     await page.getByRole("button", { name: "Close and return to the map", exact: true }).click();
     await page.getByRole("button", { name: /^Filters/ }).click();
     const sheet = page.locator('.mobileSheetPortal[data-sheet-kind="filters"]');
+    await openMobileFilterRefinements(sheet);
     const view = sheet.getByRole("group", { name: "Map view" }).getByRole("button", { name: scenario.view, exact: true });
     await view.click();
     await expect(view).toHaveAttribute("aria-pressed", "true");
-    await sheet.locator(".surfaceNavHome").click();
+    await sheet.getByRole("button", { name: "Close Prices and places", exact: true }).click();
     await expect(sheet).toHaveCount(0);
     await openPhonePlanFromLayers(page, "Edit active 2-stop plan", route);
     await expect(route.getByRole("heading", { name: scenario.heading, exact: true })).toBeVisible();
     await expect(rows).toHaveCount(2);
     await expect(rows.nth(0)).toContainText(names[0]!);
     await expect(rows.nth(1)).toContainText(names[1]!);
-    await expect(rows.nth(0)).toContainText("£4.60, community report");
+    await expect(reportedPrice).toHaveText(priceLabel);
     await expect(rows.nth(1)).toContainText(drinkLensUnknownRowLabel(scenario.noun, "ready"));
-    await expect(route.locator(".routeMetrics")).toContainText("Not recorded");
+    await expect(route.locator(".routeMetrics")).toContainText("£4.60");
+    await expect(route.locator(".routeMetrics")).toContainText("known subtotal · 1 of 2 stops priced");
     await expect(route.locator(".routeMetrics")).not.toContainText("estimated round");
     await expect(route).not.toContainText("pint stop");
     await expect(route.locator(".routeList")).not.toContainText("AMSTEL");
@@ -811,7 +817,7 @@ for (const scenario of [
     await expect(rows).toHaveCount(2);
     await expect(rows.nth(0)).toContainText(names[0]!);
     await expect(rows.nth(1)).toContainText(names[1]!);
-    await expect(rows.nth(0)).toContainText("£4.60, community report");
+    await expect(reportedPrice).toHaveText(priceLabel);
     await testInfo.attach("copied-link-reopened", { body: await page.screenshot(), contentType: "image/png" });
   });
 }
