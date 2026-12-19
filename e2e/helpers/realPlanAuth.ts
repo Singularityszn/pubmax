@@ -80,6 +80,11 @@ export async function completeRealPlanHostOnboarding(page: Page): Promise<string
   return handle;
 }
 
+// Stay outside the three-hour Night mode window so the full Plan opens on phones.
+export function futurePlanStart(): Date {
+  return new Date(Date.now() + 6 * 60 * 60 * 1000);
+}
+
 // The context request skips the page route that adds the test's own client
 // address, so the limited calls send it here.
 export async function createReadyPlan(
@@ -95,7 +100,7 @@ export async function createReadyPlan(
     headers: { authorization: `Bearer ${accessToken}`, "idempotency-key": randomUUID(), "x-real-ip": ownClientIp },
     data: {
       title,
-      startTime: new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString(),
+      startTime: futurePlanStart().toISOString(),
       creatorName: "Host",
       stops,
     },

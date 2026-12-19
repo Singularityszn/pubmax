@@ -1,6 +1,6 @@
 import { type Page } from "@playwright/test";
 
-import { createReadyPlan } from "./helpers/realPlanAuth";
+import { createReadyPlan, futurePlanStart } from "./helpers/realPlanAuth";
 import { expect, test } from "./helpers/realPlanHost";
 import { chooseDescribeFirstStopCount, describeFirstQuery, describeFirstSubmit } from "./helpers/planDescribeFirst";
 import { expectLayoutSettled } from "./helpers/layoutSettled";
@@ -11,7 +11,7 @@ import { UI_UX_CHROMIUM_ARGS } from "../scripts/lib/uiUxBattleTestBrowser.mjs";
 test.use({ serviceWorkers: "block", launchOptions: { args: [...UI_UX_CHROMIUM_ARGS] } });
 
 function futureLondonFirstPint(): string {
-  const when = new Date(Date.now() + 6 * 60 * 60 * 1000);
+  const when = futurePlanStart();
   const parts = new Intl.DateTimeFormat("en-GB", {
     timeZone: "Europe/London",
     year: "numeric",
