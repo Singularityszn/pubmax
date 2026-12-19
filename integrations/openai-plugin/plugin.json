@@ -2,7 +2,7 @@
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "pubmaxx",
   "version": "1.0.0",
-  "description": "Compare prices for pints, coffee, tea and soft drinks at UK pubs. Check a pub menu or plan a walk between pubs.",
+  "description": "Compare UK pub prices and plan a walk between pubs.",
   "author": {
     "name": "PubMaxx",
     "email": "hello@pubmaxxing.com",
@@ -15,8 +15,8 @@
         "displayName": "PUBMAXX",
         "developerName": "PubMaxx",
         "category": "Travel",
-        "shortDescription": "Compare UK pub drink prices",
-        "longDescription": "Find UK pubs near a station, landmark or postcode. Compare listed prices for pints, coffee, tea, soft drinks and alcohol-free options. Check the serving and the date on a pub menu. Compare London boroughs or plan a walk with a budget per person. Prices can change. Coverage varies by place.",
+        "shortDescription": "Cheap pints and UK pub crawls",
+        "longDescription": "Compare listed drinks by price and serving, check a pub by area and plan a walk within budget. Open the pub pages to see more. Coverage varies by place.",
         "websiteURL": "https://pubmaxxing.com",
         "supportURL": "https://pubmaxxing.com/about",
         "privacyPolicyURL": "https://pubmaxxing.com/privacy#ai-assistants",
@@ -24,9 +24,9 @@
         "logo": "./icon-512.png",
         "composerIcon": "./icon-512.png",
         "defaultPrompt": [
-          "What do a single espresso, English breakfast tea and half a pint of lemonade cost at The Salisbury in Haringey?",
-          "Where is the cheapest pint of Guinness near London Bridge?",
-          "Plan a three-stop pub walk in Camden for £40 per person."
+          "Where is the cheapest Guinness near London Bridge?",
+          "Plan a £40 crawl in Camden with three stops.",
+          "What does the Black Cap in Camden Town charge?"
         ],
         "capabilities": [
           "Compare drink prices",
@@ -40,21 +40,21 @@
           "positive": [
             {
               "description": "Compare pints",
-              "prompt": "Where is the cheapest pint of Guinness near London Bridge?",
+              "prompt": "Where is the cheapest Guinness near London Bridge?",
               "tools_triggered": "find_cheap_drinks",
               "expected_behavior": "List Guinness pints in price order with dates and pub links."
             },
             {
               "description": "Plan a walk",
-              "prompt": "Plan a three-stop pub walk in Camden for £40 per person.",
+              "prompt": "Plan a £40 crawl in Camden with three stops.",
               "tools_triggered": "plan_crawl",
               "expected_behavior": "Show the three stops, total for one pint per stop and map link, or explain why no walk fits."
             },
             {
-              "description": "Check hot and soft drinks at one pub",
-              "prompt": "What do a single espresso, English breakfast tea and half a pint of lemonade cost at The Salisbury in Haringey?",
+              "description": "Check hot drinks and a half pint of lemonade at one branch",
+              "prompt": "Find The Salisbury in Haringey. What do a single espresso, English breakfast tea and half a pint of lemonade cost?",
               "tools_triggered": "pub_details",
-              "expected_behavior": "Match the Haringey pub. Show each listed price, serving and date with the pub link. Flag missing prices. Keep a half pint separate from a pint or bottle."
+              "expected_behavior": "Match the location before showing the menu and pub page."
             },
             {
               "description": "Compare boroughs",
@@ -87,7 +87,7 @@
         "commerce": false
       },
       "publication": {
-        "release_notes": "First release with UK pub search, prices for hot drinks, soft drinks and pints, and walks within a budget."
+        "release_notes": "First release with UK pub search, drink comparisons and budget crawls."
       }
     }
   }

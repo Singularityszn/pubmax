@@ -17,11 +17,11 @@ Use the following details for both directories. Submit each entry after testing 
 | Privacy | https://pubmaxxing.com/privacy#ai-assistants |
 | Allowed link URI | https://pubmaxxing.com |
 | Categories | Lifestyle, food and drink, travel |
-| One line | Compare UK pub drink prices |
+| One line | Find a cheap pint and plan a UK pub crawl. |
 
 **Description**
 
-Find UK pubs near a station, landmark or postcode. Compare listed prices for pints, coffee, tea, soft drinks and alcohol-free options. Check the serving and the date on a pub menu. Compare London boroughs or plan a walk with a budget per person. Prices can change. Coverage varies by place.
+Compare listed drinks at UK pubs near a place, postcode or station. See what a pint costs, check the serving and open the pub page. Try Guinness, cider, wine, cocktails, coffee or alcohol-free drinks. Give a budget and a stop count to plan a walk. Explore ready-made crawls and compare London boroughs and fare zones. Prices can change. Coverage varies by place.
 
 **Privacy**
 
@@ -29,11 +29,11 @@ The assistant sends the request text and tool arguments it selects. These can in
 
 **Try these prompts**
 
-- What do a single espresso, English breakfast tea and half a pint of lemonade cost at The Salisbury in Haringey?
-- Where is the cheapest pint of Guinness near London Bridge?
-- Plan a three-stop pub walk in Camden for £40 per person.
+- Where is the cheapest Guinness near London Bridge?
+- Plan a £40 crawl in Camden with three stops.
 - Where can I get a pint under £5 in York?
 - Which pubs in Manchester have alcohol-free drinks?
+- Find The Salisbury in Haringey. What do a single espresso, English breakfast tea and half a pint of lemonade cost?
 
 ## Tools
 
@@ -74,9 +74,10 @@ Submit the remote MCP App through the [Claude directory portal](https://claude.c
 2. Inspect `artifacts/pubmaxx.zip`. It contains the two manifests, review cases, skill and icon.
 3. When OpenAI issues a challenge, set `OPENAI_APPS_CHALLENGE_TOKEN` in the approved deployment environment. Keep the token out of Git.
 4. After an authorised release, check the plain text at `https://pubmaxxing.com/.well-known/openai-apps-challenge`. The route returns 404 when unset.
-5. Check the public tool list. Confirm that `find_cheap_drinks` accepts a place without a drink and returns several drink groups for London.
-6. Run the review cases in the installed plugin. Check the serving sizes at The Salisbury. Try “tea in London” and check that no cocktail appears.
-7. Supply any required walkthrough and complete verification with the publisher login.
+5. Run the review cases in the installed plugin. Compare each answer with the linked pub menu and its price date.
+6. For The Salisbury, check the Haringey branch and each serving. A double espresso, a full pint or a bottle cannot replace the requested item. Report missing prices.
+7. Try “tea in London” and “cheap drinks in London without alcohol”. Check that neither answer includes an alcoholic cocktail.
+8. Supply any required walkthrough and complete verification with the publisher login.
 
 Follow the [connection guide](https://developers.openai.com/plugins/deploy/connect-chatgpt) and [ZIP submission instructions](https://developers.openai.com/plugins/deploy/submission). Directory acceptance and ranking are separate from installation.
 
