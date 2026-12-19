@@ -19,13 +19,24 @@ describe("links from a verified Stonegate branch", () => {
     expect(isHarvestableChainMenuUrl("https://www.craftunionpubs.com/pubs/account", "stonegate-menu-prices")).toBe(false);
   });
 
+  it("keeps ordering, booking and account pages outside menu permission", () => {
+    for (const path of [
+      "/order-now", "/orders", "/sign-up", "/terms-conditions", "/home", "/order-online", "/order-food",
+      "/book-a-table", "/reserve-a-table", "/my-account", "/signup", "/gift-cards", "/contact-us",
+      "/bars/order-online", "/pubs/book-a-table",
+    ]) {
+      expect(isHarvestableChainMenuUrl(new URL(path, branch).href, "stonegate-menu-prices"), path).toBe(false);
+    }
+  });
+
   it("accepts a linked menu on the publisher's asset host only with an official branch page", () => {
     expect(isHarvestableChainMenuUrl(pdf, "stonegate-menu-prices")).toBe(false);
     expect(isHarvestableOperatorUrl(pdf)).toBe(false);
     expect(isHarvestableOperatorUrl(pdf.replace("24-social.com", "www.24-social.com"))).toBe(false);
     expect(linkedStonegatePdf(pdf, target, referral)).toBe(true);
-    for (const path of ["/", "/sitemap.xml", "/order-now", "/orders", "/sign-up", "/terms-conditions", "/home"]) {
-      expect(linkedStonegatePdf(pdf, target, { ...referral, finalUrl: new URL(path, branch).href })).toBe(false);
+    for (const path of ["/", "/sitemap.xml"]) {
+      const finalUrl = new URL(path, branch).href;
+      expect(linkedStonegatePdf(pdf, target, { ...referral, finalUrl }), path).toBe(false);
     }
     expect(linkedStonegatePdf(pdf, target, { ...referral, body: "No menu here" })).toBe(false);
     expect(linkedStonegatePdf(pdf, target, { ...referral, finalUrl: "https://example.com/bar" })).toBe(false);
