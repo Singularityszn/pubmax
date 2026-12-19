@@ -3,6 +3,7 @@
 import { trackEvent } from "@/lib/analytics";
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
+import { keepPriceForSignIn, takePriceAfterSignIn } from "@/lib/priceSignInDraft";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const submit = vi.hoisted(() => vi.fn());
@@ -65,6 +66,32 @@ afterEach(async () => {
 });
 
 describe("Pint Drop sheet refresh", () => {
+  it("restores a signed-out draft once for review, without submitting it", async () => {
+    keepPriceForSignIn("venue-1", "wine", "5.20");
+    await act(async () => root.render(createElement(VenuePriceSubmit, {
+      venueId: "venue-1", venueName: "The Test Arms", communityPrices,
+      laneCategory: "wine", restoreSignInPrice: true,
+    })));
+    await act(async () => { await new Promise(requestAnimationFrame); });
+    expect(container.querySelector<HTMLInputElement>(".vpsubInput")?.value).toBe("5.20");
+    expect(submit).not.toHaveBeenCalled();
+    expect(takePriceAfterSignIn("venue-1", "wine")).toBeNull();
+  });
+
+  it("discards drafts for another drink or venue and expired drafts", () => {
+    keepPriceForSignIn("venue-1", "wine", "5.20");
+    expect(takePriceAfterSignIn("venue-1", "beer")).toBeNull();
+    keepPriceForSignIn("venue-1", "wine", "5.20");
+    expect(takePriceAfterSignIn("venue-2", "wine")).toBeNull();
+    keepPriceForSignIn("venue-1", "wine", "5.20");
+    const clock = vi.spyOn(Date, "now").mockReturnValue(Date.now() + 15 * 60_000);
+    try {
+      expect(takePriceAfterSignIn("venue-1", "wine")).toBeNull();
+    } finally {
+      clock.mockRestore();
+    }
+  });
+
   it("only offers the recorded pint for beer, never for another drink or an estimate", async () => {
     const render = (replaceEstimate = false) => act(async () => {
       root.render(createElement(VenuePriceSubmit, {

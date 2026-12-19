@@ -14,6 +14,7 @@ import {
   type CommunityPriceAttribution,
   type CommunityPriceMapReach,
 } from "@/lib/communityPrice";
+import { takePriceAfterSignIn } from "@/lib/priceSignInDraft";
 import { drinkLaneNoun, submitCategoriesForLane } from "@/lib/drinkLanes";
 import { confirmationOutcomeLine } from "@/lib/pintDropSecondDrinker";
 import {
@@ -76,8 +77,7 @@ export type VenuePriceSubmitMission = {
 // Deliberately NOT the Pint Drop composer. That is the full social object - a
 // handle, photos, a note, a visibility lane, a destination. This is the
 // twenty-second version for the person at the bar: category, price, done. The
-// Price-entry surfaces check account state before mounting it, so nobody
-// types a price and only then learns they need to sign in.
+// Signed-out readers draft only the amount. Submission still requires the account gate.
 //
 // A submission is an additional observation and does not overwrite the dataset.
 //
@@ -113,6 +113,7 @@ type VenuePriceSubmitProps = {
    * rum, vodka), because a lane you cannot see is a lane you cannot log.
    */
   laneCategory?: DrinkCategory;
+  restoreSignInPrice?: boolean;
   /**
    * A ranked evidence mission. Locks the known category, leaves the price
    * blank, and hides one-tap agreement chips. Receipts come from the
@@ -176,6 +177,7 @@ export default function VenuePriceSubmit({
   mapReach = "paint",
   focusRequest = 0,
   laneCategory = DEFAULT_SUBMIT_CATEGORY,
+  restoreSignInPrice = false,
   mission = null,
   missionPending = false,
   onLogged,
@@ -234,6 +236,19 @@ export default function VenuePriceSubmit({
   const [farAsked, setFarAsked] = useState(false);
 
   const priceSelected = useRef(false);
+  useEffect(() => {
+    if (!restoreSignInPrice) return;
+    const frame = requestAnimationFrame(() => {
+      if (priceInputRef.current?.value !== "") return;
+      const draft = takePriceAfterSignIn(venueId, laneCategory);
+      if (!draft) return;
+      priceSelected.current = true;
+      setHeldCategory(laneCategory);
+      setPrice(draft);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [restoreSignInPrice, venueId, laneCategory]);
+
   function enterPrice(next: string) {
     if (onDraftChange && logInFlight.current) return;
     onDraftChange?.();

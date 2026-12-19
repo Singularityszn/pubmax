@@ -65,7 +65,7 @@ function renderEntry({
 }
 
 describe("price contribution auth destination", () => {
-  it("takes a signed-out drinker to an account-first gate before the form", () => {
+  it("allows a price draft before sign-in but withholds submission", () => {
     authState.current = {
       user: null,
       loading: false,
@@ -88,8 +88,9 @@ describe("price contribution auth destination", () => {
       showSignInGate: true,
     });
 
-    expect(html).toContain("Sign in to add a price");
-    expect(html).toContain("You need an account to add a price.");
+    expect(html).toContain("What did you pay?");
+    expect(html).toContain('inputMode="decimal"');
+    expect(html).toContain("Sign in to save");
     expect(html).toContain("Email me a link");
     expect(html).not.toContain("venuePriceSubmit");
     expect(html).toContain("What drinkers noticed");
