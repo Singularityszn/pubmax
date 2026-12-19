@@ -26,6 +26,17 @@
 .mapRecoveryPanel .mapFallbackVenueMeta { color: inherit; }
 .mapRecoveryPanel .mapFallbackRetry { color: inherit; border-color: var(--line); }
 
+/* From 641px the panel is pinned to the bottom corner. It opens at its full
+   height, so price rows that arrive later fill it instead of pushing it up
+   the map. The title and actions stay put and the rows scroll between them. */
 @media (min-width: 641px) {
-  .mapRecoveryPanel { inset: auto 24px 24px auto; max-height: min(60vh, 480px); width: min(360px, calc(100% - 48px)); }
+  .mapRecoveryPanel {
+    inset: auto 24px 24px auto;
+    width: min(360px, calc(100% - 48px));
+    height: min(60vh, 480px);
+    max-height: none;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    overflow-y: hidden;
+  }
+  .mapRecoveryPanel .mapRecoveryRows { align-content: start; min-height: 0; overflow-y: auto; }
 }
