@@ -1,5 +1,6 @@
 import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { POST, GET, OPTIONS } from "@/app/api/mcp/route";
+import { namedMenuPrices } from "@/lib/chatgpt/drinks.server";
 
 function request(body: unknown, headers: Record<string, string> = {}) {
   return new Request("http://localhost:38761/api/mcp", { method: "POST", headers: {
@@ -168,6 +169,22 @@ it("returns the listed half or full pint of lemonade and excludes juice mixes", 
     const { priceGbp, observedAt } = venues[0].prices[0];
     expect(menu).toContainEqual(expect.objectContaining({ drink: "LEMONADE", measure, priceGbp, observedAt }));
   }
+});
+
+it("keeps branded soft drinks and separates a mixer from the whole drink", () => {
+  const menu = [
+    "Franklin & Sons Ginger Beer", "Rum with Ginger Beer", "Ginger Beer & Rum",
+    "Lemonade", "Juice & Lemonade", "Lemonade with Juice", "Fresh Lemonade and Apple Juice",
+    "Smirnoff & Victorian Lemonade", "Lemonade with Malibu", "Pimm's & Lemonade",
+    "Bacardi & Diet Coke", "Diet Coke with JD", "Diet Coke", "Apple & Raspberry Juice",
+  ].map(drink => ({ drink, category: "soft-drink", measure: null, priceGbp: 2.9, observedAt: null }));
+  const drinks = (drink: string) => namedMenuPrices(menu, { drink }).map(price => price.drink);
+  expect(drinks("ginger beer")).toEqual(["Franklin & Sons Ginger Beer"]);
+  expect(drinks("lemonade")).toEqual(["Lemonade"]);
+  expect(drinks("juice")).toEqual(["Apple & Raspberry Juice"]);
+  expect(drinks("juice and lemonade")).toEqual(["Juice & Lemonade"]);
+  expect(drinks("lemonade with juice")).toEqual(["Lemonade with Juice"]);
+  expect(drinks("Diet Coke")).toEqual(["Diet Coke"]);
 });
 
 it("applies exact, inclusive and strict budgets to the requested volume before ranking pubs", async () => {

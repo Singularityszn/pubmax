@@ -7,7 +7,7 @@ import { cityMapShareUrl } from "@/lib/cityMapHref";
 import { haversineKm } from "@/lib/haversine";
 import { londonDayKey } from "@/lib/londonHour";
 import { priceConfidence } from "@/lib/priceConfidence";
-import { normalizeDrinkHaystack as normal } from "@/lib/drinkBrands";
+import { brandsForCategory, haystackMatchesBrand, normalizeDrinkHaystack as normal } from "@/lib/drinkBrands";
 import { drinkCategoryFromText, drinkKeywordSpans } from "@/lib/drinkCategoryFromText";
 import { measureFromServingSize } from "@/lib/drinkMeasure";
 import type { DrinkPriceUpdate } from "@/lib/drinkPriceUpdates";
@@ -73,7 +73,7 @@ function matches(query: string, serving: "any" | "pint" | undefined) {
     if (nonBeer && !tea && p.category !== requested) return false;
     if (pint && (nonBeer ? !isPintServingField(p.measure) : cider || !beerPintServing(p.category, p.measure, p.drink))) return false;
     if (!query) return true;
-    if (!category && requested === "soft-drink" && /&|\b(?:and|with)\b/i.test(p.drink) && key(p.drink) !== q) return false;
+    if (!category && p.category === "soft-drink" && onlyPartOfMix(p.drink, q)) return false;
     if (category) return category === p.category && !(category === "beer" && cider);
     if (tea) return ["other", "soft-drink", "alcohol-free"].includes(p.category)
       && (" " + key(p.drink)).endsWith(" " + q.replace(/teas$/, "tea"));
@@ -82,6 +82,22 @@ function matches(query: string, serving: "any" | "pint" | undefined) {
     if (q && p.category === "coffee" && coffeeName(name) === coffeeName(q)) return true;
     return !!q && (" " + name + " ").includes(" " + q + " ");
   };
+}
+
+const menuBrands = DRINK_CATEGORIES.flatMap(brandsForCategory);
+const mixSeparator = /[&+]|\b(?:and|with)\b/i;
+
+function onlyPartOfMix(label: string, query: string) {
+  if (!mixSeparator.test(label) || key(label) === query) return false;
+  const parts = label.split(mixSeparator).map(key).filter(Boolean);
+  if (parts.length < 2) return false;
+  // A separately named mixer can accompany a spirit outside our brand list.
+  if (parts.includes(query)) return true;
+  const drinks = parts.filter(part =>
+    drinkKeywordSpans(part).some(span => span.end === part.length)
+    || /\b(?:cordial|oj|tonic|water|mixer|spirit|liqueur)$/.test(part)
+    || menuBrands.some(brand => haystackMatchesBrand(part, brand)));
+  return drinks.length > 1;
 }
 
 type Budget = { maxPriceGbp?: number; exactPrice?: boolean };
