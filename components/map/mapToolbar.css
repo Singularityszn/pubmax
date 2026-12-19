@@ -901,42 +901,23 @@ html[data-theme="dark"] .drinkShapeChipLabel {
   max-width: 100%;
 }
 
-/* The desktop bar is the shared map surface width, and its controls are
-   content-sized, so at 1440 the row ended some 390px short of the bar's own
-   right edge: an empty capsule beside a search field held to 388px. From the
-   width that seats the full desktop row, search takes the spare lane instead.
-   The search field follows its cell's width when a drawer narrows the lane. */
+/* On desktop, search has the whole first row and the controls share the
+   second. Controls arrive during load (the venue types, discovery, the Plan
+   control the fair-pint ask hides), so a shared row broke a chip or two off
+   onto a near-empty second row, and the measured bar height moved the zoom
+   column and banners with it. Two fixed rows keep the bar still. */
 @media (min-width: 901px) {
-  /* A larger browser font can make the controls wider than the map lane.
-     Wrap them before the search field paints over the next control. */
   .mapToolbarRow {
     flex-wrap: wrap;
   }
 
   .mapToolbarSearch {
-    flex: 1 1 auto;
-    min-width: min(100%, 176px);
+    flex: 1 1 100%;
+    min-width: 0;
   }
 
   .mapToolbarSearch .mapSearchSuggest--toolbar {
     width: 100%;
-  }
-}
-
-/* The controls after search wrap as one group, so search keeps a full first
-   row and no chip breaks off alone. A phone lays them into its own row. */
-.mapToolbarControls {
-  display: contents;
-}
-
-@media (min-width: 641px) {
-  .mapToolbarControls {
-    display: flex;
-    flex: 0 1 auto;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: inherit;
-    min-width: 0;
   }
 }
 
