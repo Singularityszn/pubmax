@@ -48,16 +48,21 @@ type ClickDeps = {
   cinematic: ReturnType<typeof useMapCamera>["cinematic"];
 };
 
+// The card names the price its pin draws, recorded or estimate, and nothing
+// else. Each list follows its layer's text-field: `priceLabel` for a curated
+// pin, and the uk-base coalesce in buildScene for a base pin. A Spoons units
+// label comes first there, and it is not a price, so that card names none.
+function drawnPinPrice(labels: readonly unknown[]): string | null {
+  const drawn = labels.find((label) => typeof label === "string" && label !== "");
+  return typeof drawn === "string" && /^£\d+(?:\.\d{2})?(?: |$)/.test(drawn) ? drawn : null;
+}
+
 function sayablePinPrice(properties: GeoJSON.GeoJsonProperties): string | null {
-  const label = properties?.priceLabel;
-  return properties?.estimated !== true && properties?.aging !== true && typeof label === "string" && /^£\d+(?:\.\d{2})?(?: |$)/.test(label)
-    ? label
-    : null;
+  return drawnPinPrice([properties?.priceLabel]);
 }
 
 function sayableBasePinPrice(properties: GeoJSON.GeoJsonProperties): string | null {
-  const label = properties?.listedPriceLabel;
-  return typeof label === "string" && /^£\d+(?:\.\d{2})?$/.test(label) ? label : null;
+  return drawnPinPrice([properties?.spoonsLabel, properties?.listedPriceLabel, properties?.estimateLabel]);
 }
 
 export function wireClickRouting(map: maplibregl.Map, deps: ClickDeps) {
