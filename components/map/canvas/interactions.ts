@@ -15,6 +15,7 @@ import {
   UK_BASE_OVERVIEW_TAP_LAYERS,
 } from "./clickHitPriority";
 import { opportunityForFeature } from "./filters";
+import { keepTappedPinAboveCard } from "./pinCardCamera";
 import { pubHitOf } from "./pubHitPriority";
 import { recordPubHitClick } from "./pubHitTrace";
 import type { HoveredVenue } from "./types";
@@ -110,6 +111,8 @@ export function wireClickRouting(map: maplibregl.Map, deps: ClickDeps) {
       setHoveredVenue(null);
       setActivePoi(null);
       onVenueClickRef.current(id, sayablePinPrice(pubHit.properties));
+      const at = pubHit.geometry?.type === "Point" ? lngLatOf(pubHit.geometry.coordinates) : null;
+      if (at) keepTappedPinAboveCard(map, at, cinematic);
       return;
     }
 
@@ -153,6 +156,7 @@ export function wireClickRouting(map: maplibregl.Map, deps: ClickDeps) {
       setHoveredVenue(null);
       setActivePoi(null);
       onUkBasePubClickRef.current?.(pub, sayableBasePinPrice(baseHit.properties));
+      keepTappedPinAboveCard(map, [pub.lng, pub.lat], cinematic);
       return;
     }
 
