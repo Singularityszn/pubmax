@@ -1,16 +1,8 @@
-// The drink lane a free-text Plan request asks for.
-// ---------------------------------------------------------------------------
-// A Plan query is a sentence about a night out, not a printed drink name. Drink
-// words turn up in it that nobody is asking to drink: a street ("Rye Lane"), a
-// pub ("near The Wine Bar", "the Rose and Crown"), a menu ("the cocktail
-// menu"), a refusal ("no cocktails") or someone else's order ("my mate wants
-// pints"). Picking the wrong lane is not harmless - a non-beer lane drops pint
-// evidence, so a ceiling rejects every stop, and a missed lane prices a wine
-// night with pints. So this parser first cuts those spans out and only then
-// reads what is left with the shared drink taxonomy, keeping its whole
-// vocabulary and compounds ("glass of red", "root beer", "espresso martini").
-// A first-person consumption clause ("while I am on pints") wins, and a request
-// that names two lanes names none.
+// In a Plan description, "near The Wine Bar" and "no wine" name no order.
+// Keep "for my friend and me" together so a shared order counts as the
+// requester's own. It takes priority over a companion's separate order.
+// A null category alone cannot distinguish an unspecified drink from tea.
+// Tea needs zeroProof to prevent the planner from pricing it as beer.
 
 import { drinkCategoriesInText, drinkKeywordSpans } from "@/lib/drinkCategoryFromText";
 import { drinkBrandCategoryAtStart } from "@/lib/drinkSubtypes";

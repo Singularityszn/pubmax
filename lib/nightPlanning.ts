@@ -61,7 +61,7 @@ export type NightContext = {
   /** Explicit per-person budget for the three-stop route. Never inferred from profile history. */
   budgetLimitPence: number | null;
   zeroProof: boolean;
-  /** Requested priced drink lane; null means no specific category was requested. */
+  /** A null category can still represent a specific order. Use planUsesPintPrices for budget decisions. */
   drinkCategory?: DrinkCategory | null;
   /**
    * Soft-prefer pubs that join the first-party J D Wetherspoon directory.
