@@ -28,6 +28,40 @@
     "sourced": true
   },
   {
+    "venueId": "venue-ekvkuv",
+    "name": "The Grapes",
+    "slug": "the-grapes",
+    "borough": "Tower Hamlets",
+    "lat": 51.5088,
+    "lng": -0.0339919,
+    "hook": "The Grapes is a Grade II listed public house at 76 Narrow Street, Limehouse, on the north bank of the Thames; a pub has stood on the site since 1583.",
+    "facts": [
+      {
+        "source": "seed",
+        "fact": "Limehouse pub on Narrow Street with a long river-facing history and a visible place in Hilton's pub print shop.",
+        "sourceRef": "https://www.alastairhiltonphotographer.com/product-page/the-grapes"
+      },
+      {
+        "source": "wikipedia",
+        "fact": "The Grapes is a Grade II listed public house at 76 Narrow Street, Limehouse, on the north bank of the Thames; a pub has stood on the site since 1583.",
+        "sourceRef": "https://en.wikipedia.org/wiki/The_Grapes,_Limehouse",
+        "paraphrase": true
+      },
+      {
+        "source": "wikidata",
+        "fact": "pub in Limehouse, London",
+        "sourceRef": "https://en.wikipedia.org/wiki/The_Grapes,_Limehouse"
+      }
+    ],
+    "era": "1583",
+    "dateValue": "1583",
+    "datePrecision": "year",
+    "dateType": "founding",
+    "dateLabel": "Founded 1583",
+    "listed": "II",
+    "sourced": true
+  },
+  {
     "venueId": "venue-xvusrx",
     "name": "The Dickens Inn",
     "slug": "the-dickens-inn",
@@ -70,6 +104,35 @@
     "datePrecision": "century",
     "dateType": "founding",
     "dateLabel": "Founded 18th century",
+    "listed": "II",
+    "sourced": true
+  },
+  {
+    "venueId": "venue-erabed",
+    "name": "The Perseverance",
+    "slug": "the-perseverance",
+    "borough": "Camden",
+    "lat": 51.5222,
+    "lng": -0.118864,
+    "hook": "The Perseverance at 63 Lamb's Conduit Street, Bloomsbury, is a Grade II listed building of early-18th-century origin, refronted in the early 19th century; it traded for years as The Sun before taking its current name.",
+    "facts": [
+      {
+        "source": "wikipedia",
+        "fact": "The Perseverance at 63 Lamb's Conduit Street, Bloomsbury, is a Grade II listed building of early-18th-century origin, refronted in the early 19th century; it traded for years as The Sun before taking its current name.",
+        "sourceRef": "https://en.wikipedia.org/wiki/The_Perseverance",
+        "paraphrase": true
+      },
+      {
+        "source": "wikidata",
+        "fact": "pub in Bloomsbury, London",
+        "sourceRef": "https://en.wikipedia.org/wiki/The_Perseverance"
+      }
+    ],
+    "era": "18th century",
+    "dateValue": "18th century",
+    "datePrecision": "century",
+    "dateType": "construction",
+    "dateLabel": "Built 18th century",
     "listed": "II",
     "sourced": true
   },
@@ -166,6 +229,35 @@
     "sourced": true
   },
   {
+    "venueId": "venue-lrlyh8",
+    "name": "The Old Bank of England",
+    "slug": "the-old-bank-of-england",
+    "borough": "Westminster",
+    "lat": 51.5139,
+    "lng": -0.11152,
+    "hook": "The Old Bank of England is a Grade II listed pub at 194 Fleet Street, built in 1886 by Sir Arthur Blomfield; it housed the Law Courts branch of the Bank of England from 1888 to 1975 before becoming a pub in 1994.",
+    "facts": [
+      {
+        "source": "wikipedia",
+        "fact": "The Old Bank of England is a Grade II listed pub at 194 Fleet Street, built in 1886 by Sir Arthur Blomfield; it housed the Law Courts branch of the Bank of England from 1888 to 1975 before becoming a pub in 1994.",
+        "sourceRef": "https://en.wikipedia.org/wiki/The_Old_Bank_of_England",
+        "paraphrase": true
+      },
+      {
+        "source": "wikidata",
+        "fact": "pub in Fleet Street, London",
+        "sourceRef": "https://en.wikipedia.org/wiki/The_Old_Bank_of_England"
+      }
+    ],
+    "era": "1886",
+    "dateValue": "1886",
+    "datePrecision": "year",
+    "dateType": "construction",
+    "dateLabel": "Built 1886",
+    "listed": "II",
+    "sourced": true
+  },
+  {
     "venueId": "venue-10yaryo",
     "name": "The Audley",
     "slug": "the-audley",
@@ -185,6 +277,35 @@
     "datePrecision": "year",
     "dateType": "construction",
     "dateLabel": "Built 1888",
+    "listed": "II",
+    "sourced": true
+  },
+  {
+    "venueId": "venue-xiesdn",
+    "name": "The Dog & Duck",
+    "slug": "the-dog-duck",
+    "borough": "Westminster",
+    "lat": 51.514,
+    "lng": -0.132014,
+    "hook": "The Dog and Duck at 18 Bateman Street, Soho, is a Grade II listed pub; the current building dates from 1897 and its upstairs dining room is named after the writer George Orwell, who was a regular.",
+    "facts": [
+      {
+        "source": "wikipedia",
+        "fact": "The Dog and Duck at 18 Bateman Street, Soho, is a Grade II listed pub; the current building dates from 1897 and its upstairs dining room is named after the writer George Orwell, who was a regular.",
+        "sourceRef": "https://en.wikipedia.org/wiki/Dog_and_Duck,_Soho",
+        "paraphrase": true
+      },
+      {
+        "source": "wikidata",
+        "fact": "pub in Soho, London",
+        "sourceRef": "https://en.wikipedia.org/wiki/Dog_and_Duck,_Soho"
+      }
+    ],
+    "era": "1897",
+    "dateValue": "1897",
+    "datePrecision": "year",
+    "dateType": "construction",
+    "dateLabel": "Built 1897",
     "listed": "II",
     "sourced": true
   },
@@ -209,6 +330,35 @@
     "dateType": "construction",
     "dateLabel": "Built 1901",
     "listed": null,
+    "sourced": true
+  },
+  {
+    "venueId": "venue-dbukrn",
+    "name": "The Coal Hole",
+    "slug": "the-coal-hole",
+    "borough": "Westminster",
+    "lat": 51.5104,
+    "lng": -0.121216,
+    "hook": "The Coal Hole is a Grade II listed pub at 91 Strand, part of the Savoy Court development, built in 1903-04 to the design of architect T. E. Collcutt.",
+    "facts": [
+      {
+        "source": "wikipedia",
+        "fact": "The Coal Hole is a Grade II listed pub at 91 Strand, part of the Savoy Court development, built in 1903-04 to the design of architect T. E. Collcutt.",
+        "sourceRef": "https://en.wikipedia.org/wiki/Coal_Hole,_Strand",
+        "paraphrase": true
+      },
+      {
+        "source": "wikidata",
+        "fact": "Grade II listed public house, 91 Strand, London",
+        "sourceRef": "https://en.wikipedia.org/wiki/Coal_Hole,_Strand"
+      }
+    ],
+    "era": "1903",
+    "dateValue": "1903",
+    "datePrecision": "year",
+    "dateType": "construction",
+    "dateLabel": "Built 1903",
+    "listed": "II",
     "sourced": true
   },
   {
@@ -3955,6 +4105,30 @@
     "sourced": true
   },
   {
+    "venueId": "venue-1d8a5xb",
+    "name": "The Captain Kidd",
+    "slug": "the-captain-kidd",
+    "borough": "Tower Hamlets",
+    "lat": 51.5034,
+    "lng": -0.0580277,
+    "hook": "The Captain Kidd at 108 Wapping High Street is a Grade II listed riverside pub in a converted former warehouse, named after the pirate William Kidd, who was hanged at the nearby Execution Dock in 1701.",
+    "facts": [
+      {
+        "source": "wikipedia",
+        "fact": "The Captain Kidd at 108 Wapping High Street is a Grade II listed riverside pub in a converted former warehouse, named after the pirate William Kidd, who was hanged at the nearby Execution Dock in 1701.",
+        "sourceRef": "https://en.wikipedia.org/wiki/Captain_Kidd,_Wapping",
+        "paraphrase": true
+      }
+    ],
+    "era": null,
+    "dateValue": "1701",
+    "datePrecision": "year",
+    "dateType": "associated_event",
+    "dateLabel": "Linked to 1701",
+    "listed": "II",
+    "sourced": true
+  },
+  {
     "venueId": "venue-159lkk9",
     "name": "The Centre Page",
     "slug": "the-centre-page",
@@ -4067,29 +4241,6 @@
     "dateType": null,
     "dateLabel": null,
     "listed": null,
-    "sourced": true
-  },
-  {
-    "venueId": "venue-dbukrn",
-    "name": "The Coal Hole",
-    "slug": "the-coal-hole",
-    "borough": "Westminster",
-    "lat": 51.5104,
-    "lng": -0.121216,
-    "hook": "Grade II listed public house, 91 Strand, London",
-    "facts": [
-      {
-        "source": "wikidata",
-        "fact": "Grade II listed public house, 91 Strand, London",
-        "sourceRef": "https://en.wikipedia.org/wiki/Coal_Hole,_Strand"
-      }
-    ],
-    "era": null,
-    "dateValue": null,
-    "datePrecision": null,
-    "dateType": null,
-    "dateLabel": null,
-    "listed": "II",
     "sourced": true
   },
   {
@@ -4220,29 +4371,6 @@
         "source": "wikidata",
         "fact": "fleet Street hostelry",
         "sourceRef": "https://en.wikipedia.org/wiki/The_Devil_Tavern"
-      }
-    ],
-    "era": null,
-    "dateValue": null,
-    "datePrecision": null,
-    "dateType": null,
-    "dateLabel": null,
-    "listed": null,
-    "sourced": true
-  },
-  {
-    "venueId": "venue-xiesdn",
-    "name": "The Dog & Duck",
-    "slug": "the-dog-duck",
-    "borough": "Westminster",
-    "lat": 51.514,
-    "lng": -0.132014,
-    "hook": "pub in Soho, London",
-    "facts": [
-      {
-        "source": "wikidata",
-        "fact": "pub in Soho, London",
-        "sourceRef": "https://en.wikipedia.org/wiki/Dog_and_Duck,_Soho"
       }
     ],
     "era": null,
@@ -4788,34 +4916,6 @@
     "sourced": true
   },
   {
-    "venueId": "venue-ekvkuv",
-    "name": "The Grapes",
-    "slug": "the-grapes",
-    "borough": "Tower Hamlets",
-    "lat": 51.5088,
-    "lng": -0.0339919,
-    "hook": "Limehouse pub on Narrow Street with a long river-facing history and a visible place in Hilton's pub print shop.",
-    "facts": [
-      {
-        "source": "seed",
-        "fact": "Limehouse pub on Narrow Street with a long river-facing history and a visible place in Hilton's pub print shop.",
-        "sourceRef": "https://www.alastairhiltonphotographer.com/product-page/the-grapes"
-      },
-      {
-        "source": "wikidata",
-        "fact": "pub in Limehouse, London",
-        "sourceRef": "https://en.wikipedia.org/wiki/The_Grapes,_Limehouse"
-      }
-    ],
-    "era": null,
-    "dateValue": null,
-    "datePrecision": null,
-    "dateType": null,
-    "dateLabel": null,
-    "listed": null,
-    "sourced": true
-  },
-  {
     "venueId": "venue-1ha28jc",
     "name": "The Grenadier",
     "slug": "the-grenadier",
@@ -5189,29 +5289,6 @@
     "sourced": true
   },
   {
-    "venueId": "venue-lrlyh8",
-    "name": "The Old Bank of England",
-    "slug": "the-old-bank-of-england",
-    "borough": "Westminster",
-    "lat": 51.5139,
-    "lng": -0.11152,
-    "hook": "pub in Fleet Street, London",
-    "facts": [
-      {
-        "source": "wikidata",
-        "fact": "pub in Fleet Street, London",
-        "sourceRef": "https://en.wikipedia.org/wiki/The_Old_Bank_of_England"
-      }
-    ],
-    "era": null,
-    "dateValue": null,
-    "datePrecision": null,
-    "dateType": null,
-    "dateLabel": null,
-    "listed": null,
-    "sourced": true
-  },
-  {
     "venueId": "venue-1kt3p9o",
     "name": "The Old Bell Tavern",
     "slug": "the-old-bell-tavern",
@@ -5431,29 +5508,6 @@
         "source": "wikidata",
         "fact": "demolished pub in Westminster, London",
         "sourceRef": "https://en.wikipedia.org/wiki/The_Paviours_Arms"
-      }
-    ],
-    "era": null,
-    "dateValue": null,
-    "datePrecision": null,
-    "dateType": null,
-    "dateLabel": null,
-    "listed": null,
-    "sourced": true
-  },
-  {
-    "venueId": "venue-erabed",
-    "name": "The Perseverance",
-    "slug": "the-perseverance",
-    "borough": "Camden",
-    "lat": 51.5222,
-    "lng": -0.118864,
-    "hook": "pub in Bloomsbury, London",
-    "facts": [
-      {
-        "source": "wikidata",
-        "fact": "pub in Bloomsbury, London",
-        "sourceRef": "https://en.wikipedia.org/wiki/The_Perseverance"
       }
     ],
     "era": null,

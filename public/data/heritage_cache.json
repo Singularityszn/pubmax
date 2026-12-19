@@ -30,7 +30,7 @@
       "source": "wikipedia",
       "fact": "The Grapes is a Grade II listed public house at 76 Narrow Street, Limehouse, on the north bank of the Thames; a pub has stood on the site since 1583.",
       "sourceRef": "https://en.wikipedia.org/wiki/The_Grapes,_Limehouse",
-      "unverifiedQuote": true
+      "paraphrase": true
     },
     {
       "source": "wikidata",
@@ -134,7 +134,7 @@
       "source": "wikipedia",
       "fact": "The Dog and Duck at 18 Bateman Street, Soho, is a Grade II listed pub; the current building dates from 1897 and its upstairs dining room is named after the writer George Orwell, who was a regular.",
       "sourceRef": "https://en.wikipedia.org/wiki/Dog_and_Duck,_Soho",
-      "unverifiedQuote": true
+      "paraphrase": true
     },
     {
       "source": "wikidata",
@@ -162,7 +162,7 @@
       "source": "wikipedia",
       "fact": "The Coal Hole is a Grade II listed pub at 91 Strand, part of the Savoy Court development, built in 1903-04 to the design of architect T. E. Collcutt.",
       "sourceRef": "https://en.wikipedia.org/wiki/Coal_Hole,_Strand",
-      "unverifiedQuote": true
+      "paraphrase": true
     },
     {
       "source": "wikidata",
@@ -208,7 +208,7 @@
       "source": "wikipedia",
       "fact": "The Old Bank of England is a Grade II listed pub at 194 Fleet Street, built in 1886 by Sir Arthur Blomfield; it housed the Law Courts branch of the Bank of England from 1888 to 1975 before becoming a pub in 1994.",
       "sourceRef": "https://en.wikipedia.org/wiki/The_Old_Bank_of_England",
-      "unverifiedQuote": true
+      "paraphrase": true
     },
     {
       "source": "wikidata",
@@ -247,7 +247,7 @@
       "source": "wikipedia",
       "fact": "The Perseverance at 63 Lamb's Conduit Street, Bloomsbury, is a Grade II listed building of early-18th-century origin, refronted in the early 19th century; it traded for years as The Sun before taking its current name.",
       "sourceRef": "https://en.wikipedia.org/wiki/The_Perseverance",
-      "unverifiedQuote": true
+      "paraphrase": true
     },
     {
       "source": "wikidata",
@@ -281,7 +281,7 @@
       "source": "wikipedia",
       "fact": "The Captain Kidd at 108 Wapping High Street is a Grade II listed riverside pub in a converted former warehouse, named after the pirate William Kidd, who was hanged at the nearby Execution Dock in 1701.",
       "sourceRef": "https://en.wikipedia.org/wiki/Captain_Kidd,_Wapping",
-      "unverifiedQuote": true
+      "paraphrase": true
     }
   ],
   "the blackfriar": [

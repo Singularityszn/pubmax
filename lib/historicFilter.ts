@@ -104,10 +104,11 @@ export type FactCredit =
 
 export const OUR_NOTE = "Our note";
 
-export function factCredit(fact: Pick<HeritageFact, "source" | "sourceRef">): FactCredit {
-  const author = fact.source === "seed" ? OUR_NOTE : heritageSourceLabel(fact.source);
+export function factCredit(fact: Pick<HeritageFact, "source" | "sourceRef" | "paraphrase">): FactCredit {
+  const ours = fact.source === "seed" || fact.paraphrase === true;
+  const author = ours ? OUR_NOTE : heritageSourceLabel(fact.source);
   const href = fact.sourceRef || null;
-  if (href && fact.source !== "seed" && citationLabel(href) === author) {
+  if (href && !ours && citationLabel(href) === author) {
     return { kind: "cited", source: author, href };
   }
   return { kind: "attributed", author, readMore: href ? { label: citationLabel(href), href } : null };

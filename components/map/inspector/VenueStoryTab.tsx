@@ -169,7 +169,7 @@ export default function VenueStoryTab({
                 <p className="heritageFactText">{fact.fact}</p>
                 <div className="heritageFactMeta">
                   <span className="heritageSourceChip" data-source={fact.source}>
-                    {fact.source === "seed" ? OUR_NOTE : heritageSourceLabel(fact.source)}
+                    {fact.source === "seed" || fact.paraphrase ? OUR_NOTE : heritageSourceLabel(fact.source)}
                   </span>
                   {heritageReadLabel(fact.observedAt) ? (
                     <span className="heritageFactRead">{heritageReadLabel(fact.observedAt)}</span>
@@ -182,7 +182,7 @@ export default function VenueStoryTab({
                       rel="noopener noreferrer"
                       onClick={fact.source === "nhle" ? () => noteCrawlBingoAction("listed", venue.id) : undefined}
                     >
-                      {(fact.source === "seed" || fact.source === "wikidata") && factCredit(fact).kind !== "cited"
+                      {(fact.source === "seed" || fact.paraphrase || fact.source === "wikidata") && factCredit(fact).kind !== "cited"
                         ? "Read more"
                         : "Source"}
                       <ExternalLink size={14} />

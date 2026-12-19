@@ -303,7 +303,7 @@ describe("the shipped historic index", () => {
     // description written beside a name being read as a claim about a venue.
     expect(
       card ? card.reason.toLowerCase() : "",
-    ).toContain(card ? card.pubName.replace(/^The /, "").toLowerCase().slice(0, 5) : "");
+    ).toContain(card ? card.pubName.replace(/^The /, "").replace(/&/g, "and").toLowerCase().slice(0, 5) : "");
 
     const sunInn = rows.find((row) => row.name === "Sun Inn");
     if (sunInn) {
@@ -312,9 +312,9 @@ describe("the shipped historic index", () => {
   });
 
   it("rotates through every eligible pub before one repeats", () => {
-    // Sentences filed as Wikipedia's words wait for a word-for-word check, so
-    // the shipped pool is small until that pass lands. The rotation must still
-    // reach every eligible pub, up to a fortnight of distinct picks.
+    // Only a sentence its source supports may headline, and the shipped pool
+    // is smaller than a fortnight. The rotation must still reach every
+    // eligible pub, up to a fortnight of distinct picks.
     const eligible = rows.filter((row) => judgePubOfTheDay(row).ok).length;
     expect(eligible).toBeGreaterThan(0);
     const seen = new Set<string>();

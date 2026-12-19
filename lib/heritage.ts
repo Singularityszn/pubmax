@@ -25,6 +25,8 @@ export type HeritageFact = {
   sourceRef?: string;
   /** ISO day the source was read, where the pack records one; the sheet prints it. */
   observedAt?: string;
+  /** Our own wording of what `sourceRef` says, checked against it. The source supports it but did not write it. */
+  paraphrase?: true;
 };
 
 // Sources that count as trusted/sourced facts (server-retrieved). "nhle" is
@@ -70,7 +72,7 @@ async function readHistoricHeritage(venueId: string): Promise<HeritageReadResult
       if (!entry || typeof entry.fact !== "string" || !entry.fact.trim()) continue;
       const source = storedFactSource(entry.source);
       if (!source) continue;
-      facts.push({ source, fact: entry.fact, sourceRef: entry.sourceRef });
+      facts.push({ source, fact: entry.fact, sourceRef: entry.sourceRef, ...(entry.paraphrase === true ? { paraphrase: true } : {}) });
     }
   }
   return { status: historicRead.status, facts };
