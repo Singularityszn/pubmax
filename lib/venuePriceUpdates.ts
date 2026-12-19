@@ -60,13 +60,16 @@ export function venueDisplayMenuUpdates(rows: readonly UkPriceBundleRow[], now =
     // Only plain named coffee servings cross this display adapter.
     if (row.category === "coffee" && !plainCoffeeLabel(row.drinkLabel)) return [];
     const label = row.drinkLabel.trim();
-    const quotedInitial = row.category === "wine" && /^'[A-Z]' [A-Z][a-z]/.test(label);
+    // The leading hash is part of the printed wine name at Rumour.
+    const winePunctuation = row.category === "wine" && (
+      /^'[A-Z]' [A-Z][a-z]/.test(label) || (row.lane === "site-harvest" && label === "#Lou by Peyrassol Rosé")
+    );
     // A reviewed wine table can give a complete name in lowercase, including iVersi.
     const listedWine = row.category === "wine" && row.lane === "listing-site" && row.publisher === "PubWatch UK" && !hasFoodWords(label) &&
       /^https:\/\/pubwatchuk\.co\.uk\/[a-z-]+\/venue\/[a-z0-9-]+--[nwr]\d+$/.test(row.sourceUrl);
     // Some wine names begin with an elided particle, such as d’Iatra.
     const wineName = row.lane === "site-harvest" && row.category === "wine" && /^d['’]\p{Lu}\p{Ll}/u.test(label) && !hasFoodWords(label);
-    if ((!quotedInitial && /^[^\p{L}\p{N}]/u.test(label)) || (!listedWine && !wineName && /^\p{Ll}/u.test(label)) ||
+    if ((!winePunctuation && /^[^\p{L}\p{N}]/u.test(label)) || (!listedWine && !wineName && /^\p{Ll}/u.test(label)) ||
         isNonDrinkMenuItem(label)) return [];
     if (row.category === "alcohol-free" && !isEligibleNoLowLabel(label, row.servingSize)) return [];
     const servingSize = row.priceColumn === undefined ? row.servingSize : columnPriceLabel(row.priceColumn);
@@ -100,7 +103,7 @@ function plainCoffeeLabel(label: string): boolean {
   const name = label.trim();
   if (/^(?:americano with pouring cream|flat black|black tonic|ristretto|iced (?:black|white)|mocca)$/i.test(name)) return true;
   // Keep the operator's spelling. A coffee section can also contain liqueurs.
-  if (/^(?:salted caramel iced latte|espresso (?:single|double|macchiato)|coffee latte)$/i.test(name)) return true;
+  if (/^(?:ice coffee|dry or long macchiato|salted caramel iced latte|espresso (?:single|double|macchiato)|coffee latte)$/i.test(name)) return true;
   if (/^(?:(?:three peaks blend )?cafeti[èe]re|cup of coffee|capuccino|cappucino|decaff(?:e)?inated coffee|turkish coffee)$/i.test(name)) return true;
   if (/^(?:black\/americano coffee|americano w\/milk)$/i.test(name)) return true;
   if (/^(?:americano|floater) coffee$/i.test(name)) return true;

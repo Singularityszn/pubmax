@@ -13,6 +13,7 @@ function coffee(drinkLabel: string, servingSize?: string): UkPriceBundleRow {
 }
 
 it.each([
+  "Ice Coffee", "Dry or Long Macchiato",
   "Decaffeinated coffee", "Café Mocha (No cream)", "Cappucino",
   "Americano with pouring cream", "Flat Black", "Black Tonic", "Ristretto", "Iced Black", "Iced White", "Mocca",
   "White Coffee", "WHITE COFFEE", "Salted Caramel Iced Latte", "Espresso Single", "Espresso Double", "Three Peaks Blend Cafetière",
@@ -32,6 +33,7 @@ it("keeps the Anchor's two Americano measures distinct", () => {
 });
 
 it.each(["White Coffee Liqueur", "Espresso Martini", "Turkish Coffee Liqueur", "Irish Coffee", "Baileys Calypso Coffee",
+  "Ice Coffee with brandy", "Dry or Long Macchiato Liqueur",
   "Flat Black Russian", "Iced White Russian", "Mocca Liqueur", "Ristretto Martini", "Gin and Black Tonic",
   "Decaffeinated coffee liqueur", "Café Mocha (No cream) with rum",
   "Liqueur Floater Coffee", "Floater Coffee with rum", "Americano Coffee with whisky",
@@ -60,5 +62,20 @@ it("retains the named Clean Co spirit from the Four Winds no-alcohol section", (
   const rows = names.map((drinkLabel) => ({ ...coffee(drinkLabel), category: "alcohol-free", priceGbp: 4.5 }));
   expect(venueDisplayMenuUpdates(rows).map((item) => [item.drinkName, item.priceGbp])).toEqual([
     ["Clean Co Clean T Tequila", 4.5],
+  ]);
+});
+
+it("keeps the leading hash on Rumour's rosé without accepting section headings as drinks", () => {
+  const drinkLabel = "#Lou by Peyrassol Rosé";
+  const wine = { ...coffee(drinkLabel, "175ml"), category: "wine", priceGbp: 11.2 };
+  const rows = [
+    wine,
+    { ...wine, drinkLabel: "#Rosé Wine" },
+    { ...wine, drinkLabel: "#Lou by Peyrassol Rosé with food" },
+    { ...wine, category: "other" },
+    { ...wine, lane: "listing-site" },
+  ];
+  expect(venueDisplayMenuUpdates(rows)).toMatchObject([
+    { drinkName: drinkLabel, servingSize: "175ml", priceGbp: 11.2, category: "wine" },
   ]);
 });
