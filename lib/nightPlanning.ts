@@ -61,7 +61,7 @@ export type NightContext = {
   /** Explicit per-person budget for the three-stop route. Never inferred from profile history. */
   budgetLimitPence: number | null;
   zeroProof: boolean;
-  /** Requested priced drink lane; null means no specific category was requested. */
+  /** A null category can still represent a specific order. Use planUsesPintPrices for budget decisions. */
   drinkCategory?: DrinkCategory | null;
   /**
    * Soft-prefer pubs that join the first-party J D Wetherspoon directory.
@@ -76,7 +76,7 @@ export type NightContext = {
 
 const DIET_ALLERGENS = "(gluten|nuts?|peanuts?|dairy|milk|lactose|eggs?|soy|soya|sesame|shellfish|wheat)";
 const DIET_WORD = new RegExp(
-  `\\b(?:(vegan|vegetarian|pescatarian|halal|kosher)s?|(coeliac|celiac)|${DIET_ALLERGENS}[ -]free`
+  `\\b(?:(vegan|vegetarian|pescatarian|halal|kosher)s?|(coeliac|celiac)|${DIET_ALLERGENS}[ \u2010\u2011-]free`
     + `|(?:without|no|avoid|free\\s+(?:of|from)|allerg(?:ic|y)\\s+to|intoleran(?:t|ce)\\s+(?:to|of))\\s+${DIET_ALLERGENS}`
     + `|${DIET_ALLERGENS}\\s+(?:allerg(?:y|ies|ic)|intoleran(?:t|ce))`
     + `|(allerg(?:y|ies|ic|en|ens)|intoleran(?:t|ce)))\\b`,

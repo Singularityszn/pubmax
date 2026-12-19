@@ -51,6 +51,11 @@ describe("inferNightContext", () => {
     ["I want pints in Camden, my mate wants 0% beer", "beer"],
     ["I want pints in Camden, my friend wants zero alcohol lager", "beer"],
     ["Guinness Zero for my mate, I'll be drinking pints in Camden", "beer"],
+    ["Guinness Zero for my mate and I want pints in Camden", "beer"],
+    ["Guinness Zero for my mate and I'll have pints in Camden", "beer"],
+    ["Tea for my friends and pints for me in Camden", "beer"],
+    ["My friends want tea and I'm having pints in Camden", "beer"],
+    ["Wine for my wife and me in Camden", "wine"],
     ["No Guinness Zero for me, I want pints in Camden", "beer"],
     ["root beer in Soho under £30 each", "soft-drink"],
     ["ginger ale in Camden", "soft-drink"],
@@ -64,6 +69,15 @@ describe("inferNightContext", () => {
     ["a pint of coffee in Camden", "coffee"],
     ["a pint of Doom Bar with coffee in Camden", null],
     ["I want pints instead of Guinness Zero", "beer"],
+    ["I want pints instead of Heineken Zero", "beer"],
+    ["Pints in Camden instead of Heineken 0.0%", "beer"],
+    ["A pint of lager at 5.0% ABV", "beer"],
+    ["Pints rather than Guinness Zero or Heineken Zero", "beer"],
+    ["Guinness 0.0% discount", "beer"],
+    ["Guinness 0,00 % off", "beer"],
+    ["Tea for my friends in Camden and pints for me", "beer"],
+    ["My mate will have Guinness Zero and I'll have pints", "beer"],
+    ["A pint of iced coffee in Camden", "coffee"],
     ["a Long Island iced tea in Camden", "cocktail"],
     ["a pint by Tea House Yard in Soho", "beer"],
     ["a glass of red in Soho under £30 each", "wine"],
@@ -219,6 +233,23 @@ describe("inferNightContext", () => {
 
   it.each([
     "No alcohol tonight",
+    "No alcohol for my friend and me in Camden",
+    "Alcohol-free drinks for my friend and my sister and me in Camden",
+    "A pint of Guinness 0.0 for my mate and me in Camden",
+    "A sober crawl for my wife and I tonight in Camden",
+    "Tea for me and pints for my mates in Camden",
+    "Tea for me and a pint of lager & lime for my mate in Camden",
+    "Tea for me and my mate will have pints",
+    "My friends will have lime and lager and tea for me",
+    "San Miguel Zero in Camden",
+    "Pints for my mate in Camden and tea for me",
+    "Pints for my mate in Camden and I'll have tea",
+    "Pints for my mate and I’ll have tea in Camden",
+    "No alcohol for me & a beer for my friends",
+    "A sober crawl for my mates in Camden",
+    "My friends want a sober crawl in Camden",
+    "Guinness at 0% for my friend and me in Camden",
+    "Zero percent beer for my partner and me in Camden",
     "no-alcohol in Soho",
     "NO ALCOHOL tonight, near the Wine Bar",
     "A pot of tea in Camden",
@@ -231,6 +262,12 @@ describe("inferNightContext", () => {
     "Lime cordials in Camden",
     "A glass of tap water in Camden",
     "A pint of water in Camden",
+    "A pint of tap water in Camden",
+    "A pint of water instead of a pint of cider in Camden",
+    "0% beers for my friend and me in Camden",
+    "Lagers at 0,00% ABV",
+    "A pint of AF beer",
+    "Beer without alcohol",
     "A three-stop walk for hot chocolate in Camden",
     "Hot drinks near the Wine Bar",
     "Non-alcoholic drinks in Camden",
@@ -283,11 +320,19 @@ describe("inferNightContext", () => {
     expect(inferNightContext(query, EVENING).context.zeroProof).toBe(false);
   });
 
-  it.each(["a milk allergy", "milk-free food", "milk intolerance", "an allergy to milk"])("keeps %s as a food requirement", (need) => {
+  it.each(["a milk allergy", "milk-free food", "milk‑free food", "milk intolerance", "an allergy to milk"])("keeps %s as a food requirement", (need) => {
     expect(inferNightContext(`A pub crawl in Camden with ${need}`, EVENING).context).toMatchObject({
       foodNeeds: expect.arrayContaining(["milk-free"]),
       zeroProof: false,
       drinkCategory: null,
+    });
+  });
+
+  it("keeps every dietary need separate from the drink order", () => {
+    expect(inferNightContext("Pints with vegan, milk‑free and nut‐free food in Camden", EVENING).context).toMatchObject({
+      foodNeeds: ["vegan", "milk-free", "nut-free", "food"],
+      zeroProof: false,
+      drinkCategory: "beer",
     });
   });
 

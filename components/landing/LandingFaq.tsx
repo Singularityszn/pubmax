@@ -12,6 +12,7 @@ export const LANDING_FAQ: readonly Question[] = [
     question: `How does ${BRAND_NAME} work?`,
     answer:
       "Find nearby pubs, compare pint prices and share a plan with friends.",
+    link: { href: "/borough", label: "Compare cheap drinks in London" },
   },
   {
     id: "cheap-pints",
