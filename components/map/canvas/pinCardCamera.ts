@@ -4,7 +4,8 @@ import { whenBottomSheetSettles } from "./bottomSheetGeometry";
 import { easeOutCubic } from "./easing";
 import type { useMapCamera } from "./useMapCamera";
 
-const PIN_CARD_SELECTOR = ".explorePinCard";
+// The card and the Locate row above it, once the card is in it.
+const PIN_CARD_SELECTOR = ".exploreMapEdge:has(.explorePinCard)";
 const PHONE_MAP_QUERY = "(max-width: 640px)";
 // The pin's price label hangs below the tapped point.
 const PIN_CLEARANCE_PX = 40;
@@ -23,11 +24,14 @@ export function keepTappedPinAboveCard(
   const containerTop = map.getContainer().getBoundingClientRect().top;
   whenBottomSheetSettles(containerTop, (cardTop) => {
     if (cardTop === null) return;
-    const overlap = map.project(pin).y - (cardTop - PIN_CLEARANCE_PX);
-    if (overlap <= 0) return;
-    const centre = map.project(map.getCenter());
+    const at = map.project(pin);
+    const clearY = cardTop - PIN_CLEARANCE_PX;
+    if (at.y <= clearY) return;
+    // The offset is from the container's middle: the move drops the phone's
+    // opening padding, so a centre read under that padding would miss.
+    const { clientWidth, clientHeight } = map.getContainer();
     cinematic(
-      { center: map.unproject([centre.x, centre.y + overlap]), duration: PIN_CARD_CAMERA_MS, easing: easeOutCubic },
+      { center: pin, offset: [at.x - clientWidth / 2, clearY - clientHeight / 2], duration: PIN_CARD_CAMERA_MS, easing: easeOutCubic },
       "venue",
       "user",
     );
