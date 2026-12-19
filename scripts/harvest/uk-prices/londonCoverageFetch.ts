@@ -2,7 +2,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 
 import { MAX_PDF_BYTES, readPdfText } from "@/lib/harvest/pdfText";
 import { createRobotsChecker, looksLikeChallengePage } from "@/lib/harvest/robots";
-import { isHarvestableChainMenuUrl, isHarvestableOperatorUrl } from "@/lib/harvest/sourcePolicy";
+import { isHarvestableChainMenuUrl, isHarvestableOperatorUrl, isHarvestableStonegatePdf } from "@/lib/harvest/sourcePolicy";
 import { htmlLinks } from "@/lib/harvest/ukFoodCrawl";
 import { pageText } from "@/lib/harvest/ukPriceCrawl";
 import {
@@ -21,11 +21,8 @@ type MenuReferral = { finalUrl: string; body: string };
 
 // 24 Social serves multiple operators. Require the exact menu link from this
 // Stonegate branch and bind the read to that PDF, including the final URL.
-export function linkedStonegatePdf(url: string, branchHost: string, page: MenuReferral): boolean {
-  if (!isHarvestableChainMenuUrl(page.finalUrl, "stonegate-menu-prices")) return false;
-  if (new URL(page.finalUrl).hostname.replace(/^www\./, "") !== branchHost) return false;
-  if (!/^https:\/\/24-social\.com\/stonegate\/[A-Za-z0-9]+\/domains\/\d+\/menus\/\d+\/[\w-][\w.-]*\.pdf$/i.test(url)) return false;
-  return htmlLinks(page.body).includes(url);
+export function linkedStonegatePdf(url: string, target: Pick<Target, "host" | "url">, page: MenuReferral): boolean {
+  return isHarvestableStonegatePdf(url, target, page.finalUrl, htmlLinks(page.body));
 }
 
 export function coverageFetcher(sourceId?: "stonegate-menu-prices") {
@@ -73,13 +70,13 @@ export function coverageFetcher(sourceId?: "stonegate-menu-prices") {
     return decision;
   };
   const read = async (url: string, target: Target, referral?: MenuReferral) => {
-    const asset = sourceId && referral && linkedStonegatePdf(url, target.host, referral);
+    const asset = sourceId && referral && linkedStonegatePdf(url, target, referral);
     if (referral && !asset) throw new CoverageRefusal("The branch did not link this menu.");
     const host = asset ? "24-social.com" : target.host;
     const fetchDocument = (address: string) => fetchBoundedHarvestResource({
       url: address,
       isAllowedUrl: (candidate) => asset
-        ? candidate === url
+        ? candidate === url && linkedStonegatePdf(candidate, target, referral)
         : permitted(candidate) && new URL(candidate).hostname.replace(/^www\./, "") === target.host,
       robotsChecker,
       requestDelayMs: () => reserve(host),

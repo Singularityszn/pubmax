@@ -134,20 +134,40 @@ export function isHarvestableDrinkUpdateUrl(value: unknown): boolean {
   return isHarvestableOperatorUrl(url.href) || isHarvestableChainMenuUrl(url.href, "stonegate-menu-prices");
 }
 
+const STONEGATE_PREFIX = /^\/(?:bars|pubs)(?:\/|$)/;
+
 // This agreement is specific to menu prices. An unrelated caller cannot add
 // new domains through associatedHosts or inherit permission for general pages.
 function stonegateMenuUrl(url: URL): boolean {
   if (url.protocol !== "https:" || url.port || url.search) return false;
   const host = url.hostname.replace(/^www\./, "");
   if (host === "stonegategroup.co.uk" || !STONEGATE_ESTATE_HOSTS.includes(host)) return false;
-  const path = url.pathname.toLowerCase().replace(/^\/(?:bars|pubs)\//, "/");
-  if (path === "/" || path === "/sitemap.xml") return true;
-  if (/^\/(account|admin|api|app|auth|book(?:ing)?s?|cart|checkout|dashboard|login|order|pay|profile|register|reservations|sign-in|whats-on)(?:\/|$)/.test(path)) return false;
+  const rawPath = url.pathname.toLowerCase();
+  if (rawPath === "/" || rawPath === "/sitemap.xml") return true;
+  const path = rawPath.replace(STONEGATE_PREFIX, "/");
+  if (/^\/(?:account|admin|api|app|auth|book(?:ing)?s?|cart|checkout|dashboard|home|login|orders?|order-now|order-and-pay|pay|privacy-policy|profile|register|reservations?|sign-in|sign-up|terms-conditions|whats-on)(?:\/|$)/.test(path)) return false;
   // The branch landing page establishes identity. Follow its public menu,
   // price and offer links, never an interactive ordering or booking route.
   const route = /^\/[a-z0-9][a-z0-9-]*(?:\/(?:menus?|food-and-drink|food-drink|drinks?|drink-menus?|deals|offers|food-and-drink-offers|opening-times|happy-hour))?\/?$/;
   const special = /^\/[a-z0-9][a-z0-9-]*\/offers\/(?:beer-and-wine-offers|2-for-1-cocktails|bottled-cider-offer|bombs-bundle|wkd-offer|pub-offers-near-me|shots-offer|bottomless-brunch|lunch-and-a-drink|midweek-eats|prosecco|sharing-picky-bits)\/?$/;
   return route.test(path) || special.test(path);
+}
+
+function stonegateBranch(value: string, host: string): string | undefined {
+  if (!isHarvestableChainMenuUrl(value, "stonegate-menu-prices")) return;
+  const url = new URL(value);
+  if (url.hostname.replace(/^www\./, "") !== host) return;
+  const slug = url.pathname.toLowerCase().replace(STONEGATE_PREFIX, "/").split("/")[1];
+  return slug === "sitemap.xml" ? undefined : slug;
+}
+
+/** This document host serves many operators. Only the selected branch's exact link has permission. */
+export function isHarvestableStonegatePdf(
+  url: string, target: { url: string; host: string }, referrer: string, links: readonly string[],
+): boolean {
+  if (!/^https:\/\/24-social\.com\/stonegate\/[A-Za-z0-9]+\/domains\/\d+\/menus\/\d+\/[\w-][\w.-]*\.pdf$/i.test(url)) return false;
+  const branch = stonegateBranch(target.url, target.host);
+  return !!branch && stonegateBranch(referrer, target.host) === branch && links.includes(url);
 }
 
 /**
@@ -461,7 +481,11 @@ export function isPublicHttpUrl(value: unknown): value is string {
 }
 
 export function isHarvestableOperatorUrl(value: unknown): value is string {
-  return isPublicHttpUrl(value) && !underRefusedHost(new URL(value.trim()).hostname);
+  if (!isPublicHttpUrl(value)) return false;
+  const url = new URL(value.trim());
+  const host = normalizeHarvestHostname(url.hostname)?.replace(/^www\./, "");
+  if (host === "24-social.com" && /^\/stonegate(?:\/|$)/i.test(url.pathname)) return false;
+  return !underRefusedHost(url.hostname);
 }
 
 /**
