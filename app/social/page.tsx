@@ -145,6 +145,6 @@ export default async function SocialPage({
     />
   );
   return state.tab === "posts"
-    ? <SocialAccountGate returnTo={socialShellHref(state)} server={account} clientShell={canSendClientShell(account)}>{page}</SocialAccountGate>
+    ? <SocialAccountGate returnTo={socialShellHref(state)} server={account} clientShell={canSendClientShell(account)} warmFeed>{page}</SocialAccountGate>
     : page;
 }

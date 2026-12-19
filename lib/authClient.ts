@@ -23,7 +23,7 @@ import { resolveSupabaseConfig } from "@/lib/supabaseConfig";
 import { browserResumePersistence } from "@/lib/authResumePersistence";
 
 // The default dynamic import keeps @supabase/supabase-js off unrelated routes.
-// Messages and Social preload the factory through BrowserAuthWarmup without constructing
+// Messages preload the factory through MessageAuthWarmup without constructing
 // a client, so session restoration does not wait for another module download.
 // The module import and canonical client construction are memoized so concurrent
 // callers share the canonical client. `cached` mirrors the resolved

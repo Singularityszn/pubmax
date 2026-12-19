@@ -5,6 +5,6 @@ import { preloadSupabaseBrowserFactory } from "@/lib/authClient";
 
 preloadSupabaseBrowserFactory(createClient);
 
-export default function BrowserAuthWarmup() {
+export default function MessageAuthWarmup() {
   return null;
 }
