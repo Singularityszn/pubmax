@@ -66,6 +66,18 @@ describe("slimVenueToPin", () => {
     });
 
     expect(pin.address).toBe("4 leather lane, holborn, ec1n 7ra, london");
+
+    const withPints = (name: string, borough: string, searchText: string) =>
+      slimVenueToPin({ ...slim, name, borough, filterHints: { ...slim.filterHints!, searchText } }).address;
+    expect(withPints("The Admiralty", "Westminster",
+      "the admiralty 66 trafalgar sq, st. james's, london wc2n 5ds westminster amstel"))
+      .toBe("66 trafalgar sq, st. james's, london wc2n 5ds");
+    expect(withPints("The Washington", "Camden",
+      "the washington 50 england's ln, belsize park, london nw3 4ue, uk camden camden hells pravha"))
+      .toBe("50 england's ln, belsize park, london nw3 4ue, uk");
+    expect(withPints("Blues Kitchen", "Camden",
+      "blues kitchen 111-113 camden high st, london nw1 7jn camden"))
+      .toBe("111-113 camden high st, london nw1 7jn");
   });
 
   it("preserves a null cheapestPrice (bucketed as no-price by the canvas)", () => {
