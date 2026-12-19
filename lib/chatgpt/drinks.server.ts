@@ -219,9 +219,11 @@ export async function pricedOffers(candidates: Awaited<ReturnType<typeof nearbyF
   const recent = recentCheapestPintPrice(londonDayKey(Date.now()));
   const menus = await Promise.all(candidates.map(({ pub }) => pricesFor(pub)));
   const best = new Map<string, Offer>();
-  for (const [index, { pub, distanceMetres }] of candidates.entries()) {
+  for (const [index, candidate] of candidates.entries()) {
+    const { pub, distanceMetres } = candidate;
     for (const price of menus[index]!) {
       if (price.priceGbp > maxPriceGbp) break;
+      if ("nonBeerOnly" in candidate && candidate.nonBeerOnly && price.category === "beer") continue;
       if (!recent(price.observedAt) || !match(price)) continue;
       const group = byGroup ? drinkGroup(price) : pub.id;
       const current = best.get(group);

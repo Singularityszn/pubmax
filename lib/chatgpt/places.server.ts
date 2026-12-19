@@ -142,7 +142,10 @@ export async function londonMenus(origin: Origin, includeNational = false) {
   const pubs = await london();
   if (includeNational) pubs.push(...await nationalLondonMenuPubs());
   return pubs.filter(pub => origin.borough ? canonicalBorough(pub) === origin.borough : canonicalBorough(pub))
-    .map(pub => ({ pub, distanceMetres: Math.round(1000 * haversineKm([origin.lng, origin.lat], [pub.longitude, pub.latitude])) }));
+    .map(pub => ({
+      pub, nonBeerOnly: includeNational && isNationalBaseVenueId(pub.id),
+      distanceMetres: Math.round(1000 * haversineKm([origin.lng, origin.lat], [pub.longitude, pub.latitude])),
+    }));
 }
 
 export async function nearbyFrom(origin: Origin) {
