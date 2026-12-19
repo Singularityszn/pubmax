@@ -190,6 +190,7 @@ describe("every source is a decision with evidence", () => {
 
   it.each([
     ["whoozgot-uk", "/venue/the-paramount", ["/search", "/api/bars", "/%61pi/drinks", "/admin", "/dashboard", "/profile", "/saved"]],
+    ["unipints-uk", "/pints/cruzcampo", ["/api/pints", "/search"]],
     ["unipints-uk", "/pubs/the-fenton", ["/admin", "/dashboard", "/api/pints", "/%61pi/drinks", "/login", "/search"]],
   ] as const)("respects %s path restrictions on public reads", (id, pub, blocked) => {
     const page = openDataSourceUrl(id, pub);

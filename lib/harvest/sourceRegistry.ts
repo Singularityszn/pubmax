@@ -664,7 +664,7 @@ export const HARVEST_SOURCES: readonly HarvestSource[] = [
     id: "unipints-uk",
     label: "UniPints",
     url: "https://www.unipints.com/pints",
-    publicListingPath: /^\/(?:pints|pubs\/[\p{L}\p{N}_-]+)\/?$/u,
+    publicListingPath: /^\/(?:pints|(?:pints|pubs)\/[\p{L}\p{N}_-]+)\/?$/u,
     kind: "price-listing",
     firstParty: false,
     nonFirstPartyException:
