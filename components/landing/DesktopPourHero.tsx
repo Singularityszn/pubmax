@@ -179,8 +179,6 @@ export default function DesktopPourHero({
   };
   const crawlTotalPence = crawlStops.reduce((sum, s) => sum + s.pricePence, 0);
   const lastStop = crawlStops.at(-1);
-  const distance = straightLineForStops(crawlStops);
-  const overBudget = crawlStops.filter((stop) => stop.pricePence > budgetPence).length;
   const mapHref = buildPourMapHref(lane.id, budgetPence, matchingRows[0]?.venueId);
   const mapPence = lane.id === "beer"
     ? fairPintArrivalPence(mapHref.split("?")[1] ?? "", validFairPint)
@@ -312,21 +310,7 @@ export default function DesktopPourHero({
               {lastStop ? `Open Plan (${crawlStops.length})` : "Plan a crawl"}
             </Link>
           </div>
-          {mapPence !== budgetPence ? (
-            <p id="pour-map-limit" className="dpRouteSummary" role="status">
-              {mapPence === null ? "The map opens without a pint limit." : `The map opens with a ${formatPence(mapPence)} pint limit.`}
-            </p>
-          ) : null}
-          {lastStop ? (
-            <p className="dpRouteSummary" role="status">
-              {crawlStops.length === 1
-                ? `Your first stop is ${lastStop.pub}.`
-                : distance
-                  ? `Straight-line distance between stops is ${distance}.`
-                  : "Check the distance between stops on the map."}
-              {overBudget > 0 ? <strong> {overBudget} {overBudget === 1 ? "stop is" : "stops are"} over budget.</strong> : null}
-            </p>
-          ) : null}
+          <PourHandoffNotes stops={crawlStops} budgetPence={budgetPence} mapPence={mapPence} />
         </div>
         <div className="dpCenter">
           <svg
@@ -642,5 +626,34 @@ export default function DesktopPourHero({
       </div>
       <div className="dpAwning" aria-hidden="true" />
     </section>
+  );
+}
+
+function PourHandoffNotes({ stops, budgetPence, mapPence }: {
+  stops: readonly PourDrinkRow[];
+  budgetPence: number;
+  mapPence: number | null;
+}) {
+  const lastStop = stops.at(-1);
+  const distance = straightLineForStops(stops);
+  const overBudget = stops.filter((stop) => stop.pricePence > budgetPence).length;
+  return (
+    <>
+      {mapPence !== budgetPence ? (
+        <p id="pour-map-limit" className="dpRouteSummary" role="status">
+          {mapPence === null ? "The map opens without a pint limit." : `The map opens with a ${formatPence(mapPence)} pint limit.`}
+        </p>
+      ) : null}
+      {lastStop ? (
+        <p className="dpRouteSummary" role="status">
+          {stops.length === 1
+            ? `Your first stop is ${lastStop.pub}.`
+            : distance
+              ? `Straight-line distance between stops is ${distance}.`
+              : "Check the distance between stops on the map."}
+          {overBudget > 0 ? <strong> {overBudget} {overBudget === 1 ? "stop is" : "stops are"} over budget.</strong> : null}
+        </p>
+      ) : null}
+    </>
   );
 }
