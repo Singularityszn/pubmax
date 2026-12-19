@@ -1,5 +1,7 @@
 import type * as maplibregl from "maplibre-gl";
 
+import { nextCameraRequestToken } from "@/lib/cameraIntent";
+
 import { whenBottomSheetSettles } from "./bottomSheetGeometry";
 import { easeOutCubic } from "./easing";
 import type { useMapCamera } from "./useMapCamera";
@@ -21,6 +23,9 @@ export function keepTappedPinAboveCard(
   cinematic: ReturnType<typeof useMapCamera>["cinematic"],
 ): void {
   if (typeof window === "undefined" || !window.matchMedia(PHONE_MAP_QUERY).matches) return;
+  // Taken at the tap, after the tap's own handler, so a Near me or cluster tap
+  // made while the card settles is newer and wins.
+  const requestToken = nextCameraRequestToken();
   const containerTop = map.getContainer().getBoundingClientRect().top;
   whenBottomSheetSettles(containerTop, (cardTop) => {
     if (cardTop === null) return;
@@ -34,6 +39,7 @@ export function keepTappedPinAboveCard(
       { center: pin, offset: [at.x - clientWidth / 2, clearY - clientHeight / 2], duration: PIN_CARD_CAMERA_MS, easing: easeOutCubic },
       "venue",
       "user",
+      requestToken,
     );
   }, { waitForSheet: true, surfaceSelector: PIN_CARD_SELECTOR });
 }
