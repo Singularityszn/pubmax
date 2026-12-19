@@ -266,7 +266,7 @@ export const winterLondonHours: PubOffer[] = [
     checkedAt: "2026-12-19T19:21:02.022Z",
     source: "https://pubwatchuk.co.uk/london/venue/london--mezzanine--n6712472096",
     title: "Selected late-night cocktails for £7",
-    terms: "Wednesday and Thursday nights until 1am the following morning.",
+    terms: "Wednesday and Thursday nights.",
     windows: [
       { days: [3, 4], start: "23:00", end: "01:00" },
       { days: [5], start: "21:30", end: "23:30", title: "Mini Martinis for £7", terms: "Friday night." },
@@ -689,7 +689,7 @@ export const winterLondonHours: PubOffer[] = [
     checkedAt: "2026-12-19T19:05:46.142Z",
     source: "https://pubwatchuk.co.uk/london/venue/london--queen-of-hoxton--w636155743",
     title: "Selected cocktails and beers for £5",
-    terms: "Clock Off at Queen. Thursday until 2am Friday.",
+    terms: "Clock Off at Queen on Thursdays.",
     windows: [
       { days: [4], start: "17:00", end: "02:00" },
     ],

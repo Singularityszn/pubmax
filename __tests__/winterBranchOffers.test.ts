@@ -311,6 +311,7 @@ it("ends Mezzanine at midnight on Christmas Eve and carries a regular session in
   const venue = pub("venue-1vezfyr");
   const read = Date.parse("2026-12-19T21:00:00Z");
   expect(offerSlots(venue, "2026-12-23", read)[0]?.end).toBe("00:00");
+  expect(offerSlots(venue, "2026-12-23", read)[0]?.terms).not.toMatch(/until 1am/i);
   expect(slotsForVisit(venue, "2026-12-24", "00:15", read)).toEqual([]);
   expect(slotsForVisit(venue, "2027-01-07", "00:59", read)[0]?.date).toBe("2027-01-06");
   expect(slotsForVisit(venue, "2027-01-07", "01:00", read)).toEqual([]);

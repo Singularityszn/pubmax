@@ -240,7 +240,7 @@ export const winterNorthEastAndScotland: PubOffer[] = [
     title: "Two Peroni pints for £9",
     terms: "From noon. Excludes bank holidays and key dates. Confirm before visiting.",
     windows: [
-      { days: [6], start: "20:00", end: "01:00", title: "Saturday two-for-one cocktails", terms: "Until 1am Sunday. Excludes bank holidays and key dates." },
+      { days: [6], start: "20:00", end: "01:00", title: "Saturday two-for-one cocktails", terms: "Saturday nights. Excludes bank holidays and key dates." },
     ],
     dayDeals: [
       { days: [0, 1, 2, 3, 4, 5] },
