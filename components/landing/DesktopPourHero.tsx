@@ -23,6 +23,7 @@ import {
   type PourLaneId,
 } from "@/lib/landingPourData";
 import { formatPence } from "@/lib/formatGbp";
+import { fairPintArrivalPence, validFairPint } from "@/lib/fairPint";
 import { clamp } from "@/lib/mathClamp";
 import { BUBBLE_COUNT, CX, ICE_SPECS, LUMP_INDICES, N_WAVE, usePourVesselEngine, VESSEL_SPECS } from "@/lib/pourVesselEngine";
 import { venueMapUrl } from "@/lib/venueMapUrl";
@@ -181,6 +182,9 @@ export default function DesktopPourHero({
   const distance = straightLineForStops(crawlStops);
   const overBudget = crawlStops.filter((stop) => stop.pricePence > budgetPence).length;
   const mapHref = buildPourMapHref(lane.id, budgetPence, matchingRows[0]?.venueId);
+  const mapPence = lane.id === "beer"
+    ? fairPintArrivalPence(mapHref.split("?")[1] ?? "", validFairPint)
+    : budgetPence;
   const planHref = buildPourPlanHref(crawlStops, lane.id, budgetPence);
   const activeSpec = VESSEL_SPECS[laneIndex] ?? VESSEL_SPECS[0]!;
   return (
@@ -294,6 +298,7 @@ export default function DesktopPourHero({
               href={mapHref}
               prefetch={false}
               className="dpCtaPrimary pressable"
+              aria-describedby={mapPence !== budgetPence ? "pour-map-limit" : undefined}
               onClick={() => trackEvent("landing_cta_clicked", { target: "map" })}
             >
               Open the map <ArrowRight size={18} aria-hidden="true" />
@@ -307,12 +312,17 @@ export default function DesktopPourHero({
               {lastStop ? `Open Plan (${crawlStops.length})` : "Plan a crawl"}
             </Link>
           </div>
+          {mapPence !== budgetPence ? (
+            <p id="pour-map-limit" className="dpRouteSummary" role="status">
+              {mapPence === null ? "The map opens without a pint limit." : `The map opens with a ${formatPence(mapPence)} pint limit.`}
+            </p>
+          ) : null}
           {lastStop ? (
             <p className="dpRouteSummary" role="status">
               {crawlStops.length === 1
                 ? `Your first stop is ${lastStop.pub}.`
                 : distance
-                  ? `${distance} between stops, measured in straight lines.`
+                  ? `Straight-line distance between stops is ${distance}.`
                   : "Check the distance between stops on the map."}
               {overBudget > 0 ? <strong> {overBudget} {overBudget === 1 ? "stop is" : "stops are"} over budget.</strong> : null}
             </p>
@@ -579,10 +589,10 @@ export default function DesktopPourHero({
               })}
             </ul>
             {matchingCount > displayRows.length ? (
-              <Link<string> href={mapHref} prefetch={false} className="dpMoreMap" onClick={() => trackEvent("landing_cta_clicked", { target: "map" })}>
-                {lane.id === "beer" && budgetPence >= 300 && budgetPence <= 800
+              <Link<string> href={mapHref} prefetch={false} className="dpMoreMap" aria-describedby={mapPence !== budgetPence ? "pour-map-limit" : undefined} onClick={() => trackEvent("landing_cta_clicked", { target: "map" })}>
+                {lane.id === "beer" && mapPence === budgetPence
                   ? `${matchingCount - displayRows.length} more on the map`
-                  : "See all on the map"} →
+                  : "See the map"} →
               </Link>
             ) : null}
             {nextRow ? (
@@ -617,7 +627,7 @@ export default function DesktopPourHero({
                       type="button"
                       className="dpCrawlChip"
                       onClick={() => toggleCrawlStop(stop)}
-                      aria-label={`Remove ${stop.pub}`}
+                      aria-label={`Remove stop ${index + 1}. ${stop.pub}`}
                       title={`Remove ${stop.pub} from your plan`}
                     >
                       <span>{index + 1}. {stop.pub}</span>
