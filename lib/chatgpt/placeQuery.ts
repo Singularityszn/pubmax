@@ -6,7 +6,8 @@ export function placeInRequest(place: string) {
 }
 
 export function needsNearbyArea(query: string) {
+  const request = query.replace(/(?:(?:less than|up to) )?£\s*\d+(?:\.\d{1,2})?(?: or less)?(?= |[?!.]?$)/gi, " ");
   return /\b(?:(?:near|around) me|nearby)\b/i.test(query)
     && /\b(?:pubs?|bars?|pints?|beers?|drinks?|coffees?|teas?)\b/i.test(query)
-    && !/[£$\d]/.test(query) && !placeInRequest(query);
+    && !/[£$\d]/.test(request) && !placeInRequest(request);
 }
