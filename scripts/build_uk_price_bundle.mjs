@@ -510,8 +510,8 @@ const UNSOURCED_READ_DATED = new Set(["crowdsourced", null]);
  * names its drink category, and a Guinndex row, which names none, is beer.
  * A PRICE ON RECORD THAT IS NEWER WINS. A row older than the day the pub's own
  * prices of the same drink category were last read (`ownReadingDays`) is
- * dropped. A rotating cask board can keep missing branch beers on the menu
- * only. A newer wine read never drops an older pint.
+ * dropped. A partial list of rotating or featured beers can keep missing
+ * named servings on the menu only. A newer wine read never drops an older pint.
  * A READ DAY ONLY FILLS A GAP. A row dated by our read of the page
  * (`dateBasis: "read"`) waits until every pack is in, and prices the pub only
  * when no price on record (`pinnedKeys`) or dated pack row could already price

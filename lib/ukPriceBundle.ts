@@ -24,7 +24,7 @@
 // nothing else, so a surface that needs to read the bundle does not pull the
 // venue index in behind it.
 
-import { isBranchBeerMenu, isWetherspoonPricePage } from "@/lib/branchPriceSource";
+import { isBranchBeerMenu, isNamedDirectoryPint, isWetherspoonPricePage } from "@/lib/branchPriceSource";
 import { cheapestDrinkOfNewestReading, priceObservationSupersedes } from "@/lib/priceObservationDate";
 import {
   UK_PRICE_BUNDLE_DRINK_LABEL_MAX,
@@ -509,6 +509,7 @@ function hasValidMenuRestriction(row: Record<string, unknown>): boolean {
   if (row.lane === "site-harvest") return isNonEmptyString(row.publisher) &&
     row.priceColumn !== undefined && hasValidPriceColumn(row);
   if (row.lane !== "listing-site") return false;
+  if (isNamedDirectoryPint(row)) return true;
   if (row.publisher === "Spooners") {
     return row.category === "beer" && isNonEmptyString(row.servingSize) &&
       typeof row.sourceUrl === "string" && isBranchBeerMenu(row.sourceUrl);
