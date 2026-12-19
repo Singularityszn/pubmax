@@ -166,11 +166,19 @@ describe("chain menu prices: the sitemap is the host's string", () => {
   });
 
   it("fetches nothing from a chain whose terms refuse it, even where robots admits it", async () => {
-    const stonegate = defined(harvestSource("stonegate-menu-prices"));
+    const refusedChain = {
+      ...CHAIN,
+      access: {
+        allowed: false as const,
+        reason: "terms-forbid-commercial-use" as const,
+        checkedOn: "2026-12-18",
+        evidence: "The publisher declined commercial reuse.",
+      },
+    };
     const fetchImpl = fetchFrom({});
 
     const { report } = await harvestChainMenuPrices({
-      sources: [stonegate],
+      sources: [refusedChain],
       fetchImpl,
       robots: allowAll,
       sleepImpl: noSleep,
@@ -179,8 +187,26 @@ describe("chain menu prices: the sitemap is the host's string", () => {
     expect(allowAll).not.toHaveBeenCalled();
     expect(fetchImpl).not.toHaveBeenCalled();
     expect(report.sourcesSkipped).toContainEqual(
-      expect.objectContaining({ id: stonegate.id, reason: "terms-forbid-commercial-use" }),
+      expect.objectContaining({ id: refusedChain.id, reason: "terms-forbid-commercial-use" }),
     );
+  });
+
+  it("checks robots for the approved Stonegate sitemap and menu before reading them", async () => {
+    const source = defined(harvestSource("stonegate-menu-prices"));
+    const menu = "https://www.slugandlettuce.co.uk/bars/soho/menus";
+    const offSite = "https://www.arnosarms.co.uk/menus";
+    const fetchImpl = fetchFrom({
+      [source.url]: url => respond(sitemapListing(menu, offSite), { url, type: "application/xml" }),
+      [menu]: url => respond(MENU_HTML, { url }),
+    });
+    await harvestChainMenuPrices({ sources: [source], fetchImpl, robots: allowAll, sleepImpl: noSleep });
+    expect(fetchImpl.mock.calls.map(([url]) => String(url))).toEqual([source.url, menu]);
+    expect(allowAll).toHaveBeenCalledWith(source.url);
+    expect(allowAll).toHaveBeenCalledWith(menu);
+    const refused = fetchFrom({});
+    await harvestChainMenuPrices({ sources: [source], fetchImpl: refused, robots: refuseAll, sleepImpl: noSleep });
+    expect(refuseAll).toHaveBeenCalledWith(source.url);
+    expect(refused).not.toHaveBeenCalled();
   });
 
   it("drops a row whose page redirected to another host", async () => {

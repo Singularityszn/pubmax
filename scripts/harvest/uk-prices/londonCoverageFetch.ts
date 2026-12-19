@@ -1,8 +1,9 @@
 import { setTimeout as sleep } from "node:timers/promises";
 
-import { readPdfText } from "@/lib/harvest/pdfText";
+import { MAX_PDF_BYTES, readPdfText } from "@/lib/harvest/pdfText";
 import { createRobotsChecker, looksLikeChallengePage } from "@/lib/harvest/robots";
-import { isHarvestableOperatorUrl } from "@/lib/harvest/sourcePolicy";
+import { isHarvestableChainMenuUrl, isHarvestableOperatorUrl } from "@/lib/harvest/sourcePolicy";
+import { htmlLinks } from "@/lib/harvest/ukFoodCrawl";
 import { pageText } from "@/lib/harvest/ukPriceCrawl";
 import {
   BoundedHarvestResourceError,
@@ -16,14 +17,29 @@ const CONTENT_TYPES = ["text/html", "application/xhtml+xml", "application/pdf", 
 
 class CoverageRefusal extends Error {}
 
-export function coverageFetcher() {
+type MenuReferral = { finalUrl: string; body: string };
+
+// 24 Social serves multiple operators. Require the exact menu link from this
+// Stonegate branch and bind the read to that PDF, including the final URL.
+export function linkedStonegatePdf(url: string, branchHost: string, page: MenuReferral): boolean {
+  if (!isHarvestableChainMenuUrl(page.finalUrl, "stonegate-menu-prices")) return false;
+  if (new URL(page.finalUrl).hostname.replace(/^www\./, "") !== branchHost) return false;
+  if (!/^https:\/\/24-social\.com\/stonegate\/[A-Za-z0-9]+\/domains\/\d+\/menus\/\d+\/[\w-][\w.-]*\.pdf$/i.test(url)) return false;
+  return htmlLinks(page.body).includes(url);
+}
+
+export function coverageFetcher(sourceId?: "stonegate-menu-prices") {
+  const permitted = (url: string) => sourceId
+    ? isHarvestableChainMenuUrl(url, sourceId)
+    : isHarvestableOperatorUrl(url);
+  const minimum = sourceId ? 1_600 : MIN_DELAY_MS;
   const delays = new Map<string, number>();
   const nextRequest = new Map<string, number>();
   const stopped = new Set<string>();
   const requestHost = (input: RequestInfo | URL) =>
     new URL(input instanceof Request ? input.url : input).hostname.replace(/^www\./, "");
   const reserve = (host: string) => {
-    const spacing = delays.get(host) ?? MIN_DELAY_MS;
+    const spacing = delays.get(host) ?? minimum;
     if (stopped.has(host) || spacing > MAX_DELAY_MS) throw new CoverageRefusal("Host declined or exceeded the pilot's request interval.");
     const now = Date.now();
     const start = Math.max(now, nextRequest.get(host) ?? 0);
@@ -49,29 +65,33 @@ export function coverageFetcher() {
   const robotsChecker: typeof checkRobots = async (url) => {
     const decision = await checkRobots(url);
     const host = new URL(url).hostname.replace(/^www\./, "");
-    if (decision.crawlDelayMs && decision.crawlDelayMs > (delays.get(host) ?? MIN_DELAY_MS)) {
+    if (decision.crawlDelayMs && decision.crawlDelayMs > (delays.get(host) ?? minimum)) {
       const spacing = decision.crawlDelayMs;
       delays.set(host, spacing);
       nextRequest.set(host, Math.max(nextRequest.get(host) ?? 0, Date.now() + spacing));
     }
     return decision;
   };
-  const read = async (url: string, target: Target) => {
-    const fetchDocument = (url: string) => fetchBoundedHarvestResource({
-      url,
-      isAllowedUrl: (candidate) => isHarvestableOperatorUrl(candidate) &&
-        new URL(candidate).hostname.replace(/^www\./, "") === target.host,
+  const read = async (url: string, target: Target, referral?: MenuReferral) => {
+    const asset = sourceId && referral && linkedStonegatePdf(url, target.host, referral);
+    if (referral && !asset) throw new CoverageRefusal("The branch did not link this menu.");
+    const host = asset ? "24-social.com" : target.host;
+    const fetchDocument = (address: string) => fetchBoundedHarvestResource({
+      url: address,
+      isAllowedUrl: (candidate) => asset
+        ? candidate === url
+        : permitted(candidate) && new URL(candidate).hostname.replace(/^www\./, "") === target.host,
       robotsChecker,
-      requestDelayMs: () => reserve(target.host),
+      requestDelayMs: () => reserve(host),
       fetchImpl: checkedFetch,
-      expectedContentTypes: CONTENT_TYPES,
-      maxBytes: 4 * 1024 * 1024,
+      expectedContentTypes: asset ? ["application/pdf"] : CONTENT_TYPES,
+      maxBytes: asset ? MAX_PDF_BYTES : 4 * 1024 * 1024,
       timeoutMs: 18_000,
     });
     const document = await fetchDocument(url).catch(async (error: unknown) => {
-      if (!(error instanceof BoundedHarvestResourceError) || error.code !== "redirect-refused") throw error;
+      if (asset || !(error instanceof BoundedHarvestResourceError) || error.code !== "redirect-refused") throw error;
       const redirect = /^cross-origin or unlisted redirect refused: (https?:\/\/\S+)$/.exec(error.message)?.[1];
-      if (!redirect || !isHarvestableOperatorUrl(redirect)) throw error;
+      if (!redirect || !permitted(redirect)) throw error;
       const canonical = new URL(redirect);
       if (canonical.protocol !== "https:" || canonical.port || canonical.hostname.replace(/^www\./, "") !== target.host) throw error;
       // A bare domain and its www spelling can publish different robots rules.
@@ -82,7 +102,11 @@ export function coverageFetcher() {
       return fetchDocument(canonical.href);
     });
     const { bytes, finalUrl, contentType } = document;
-    if (contentType === "application/pdf") return { body: await readPdfText(bytes), finalUrl, format: "text" as const };
+    if (contentType === "application/pdf") {
+      // PDF.js transfers its input. Keep the linked menu bytes for the receipt.
+      const text = await readPdfText(asset ? Uint8Array.from(bytes) : bytes);
+      return { body: text, finalUrl, format: "text" as const, ...(asset ? { bytes } : {}) };
+    }
     const body = new TextDecoder().decode(bytes);
     if (looksLikeChallengePage(body)) {
       stopped.add(target.host);
