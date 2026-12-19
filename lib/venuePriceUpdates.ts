@@ -68,9 +68,9 @@ export function venueDisplayMenuUpdates(rows: readonly UkPriceBundleRow[], now =
       // A large pack in a label does not establish the serving sold at this price.
       if (!row.servingSize && /\b(?:[7-9]\d\s*cl|[7-9]\d{2}\s*ml)\b/i.test(label)) return [];
       if (/^(?:non[- ]alcoholic|alcohol[- ]free)(?:\s+(?:bottles?|beers?|wines?|drinks?))*$/i.test(label) || /\b(?:price range|beer and cider|sparkling wines|mocktails)\b/i.test(label)) return [];
-      // The Ship lists No-Jito under mocktails. Accept only the exact name in this category.
-      const namedMocktail = /^no-jito$/i.test(label);
-      if (!namedMocktail && !isNonAlcoholicDrink(label) &&
+      // The Ship and Element list these single-word names under their no/low sections.
+      const namedNoLow = /^(?:no-jito|marg-no-rita|nozeco)$/i.test(label);
+      if (!namedNoLow && !isNonAlcoholicDrink(label) &&
           (!/\s/.test(label) || /\b(?:sherry|liqueur|tequila|vodka|gin|rum|whisk[ey]+)\b/i.test(label))) return [];
       for (const match of label.matchAll(/(?:^|[^\d.])(\d+(?:[.,]\d+)?)\s*%/g)) {
         if (alcoholTypeForDrink({ name: label, abv: Number(match[1]!.replace(",", ".")) }) !== "low-no") return [];
