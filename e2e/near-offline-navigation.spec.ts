@@ -1,4 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
+import { mobileMapShellControl } from "./helpers/mobileMapShell";
+import { expectHydrated } from "./helpers/streamedPage";
 
 test.use({ serviceWorkers: "allow", storageState: { cookies: [], origins: [] } });
 
@@ -23,6 +25,39 @@ async function prepareOfflineNavigation(page: Page): Promise<void> {
     ));
   }, shellCache), { timeout: 60_000 }).toEqual([true, true, true]);
 }
+
+test("a chosen area reopens without a network or a map, and can be forgotten", async ({ page, context }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await prepareOfflineNavigation(page);
+  await page.evaluate(() => {
+    localStorage.setItem("pubmax-tour-v1-done", "1");
+    sessionStorage.setItem("pubmax_onboarding_dismissed", "1");
+  });
+  await page.goto("/map");
+  const area = await mobileMapShellControl(page, "area");
+  await expectHydrated(area);
+  await area.click();
+  await page.getByRole("searchbox", { name: "Search areas" }).fill("Soho");
+  await page.getByRole("button", { name: "Save Piccadilly & Soho offline" }).click();
+  await expect(page.getByRole("link", { name: "View saved pubs" })).toBeVisible();
+  await context.setOffline(true);
+  try {
+    const response = await page.goto("/map");
+    expect(response?.fromServiceWorker()).toBe(true);
+    await expect(page.getByRole("heading", { name: /Piccadilly & Soho/ })).toBeVisible();
+    const first = page.getByRole("listitem").first();
+    await expect(first).toContainText(/£\d+\.\d{2} a pint/);
+    const walk = new URL((await first.getByRole("link").getAttribute("href"))!);
+    expect(walk.searchParams.get("travelmode")).toBe("walking");
+    expect(walk.searchParams.has("origin")).toBe(false);
+    await page.getByRole("button", { name: "Remove saved area" }).click();
+    await expect(page.getByText(/No saved areas/)).toBeVisible();
+    await page.goto("/near");
+    await expect(page.getByRole("heading", { name: /You're offline/ })).toBeVisible();
+  } finally {
+    await context.setOffline(false);
+  }
+});
 
 // Oracle: nearby navigation requires a connection and must explain its absence.
 // Real cached homepage and nearby documents must not answer under /near offline.

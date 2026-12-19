@@ -6,8 +6,8 @@
     <title>You're offline. PUBMAXX</title>
     <!--
       Served by public/sw.js as the last rung of the navigation fallback
-      ladder. Fully self-contained: no external CSS/JS/fonts, because by
-      definition nothing else is loading. Tokens are inlined from the
+      ladder. The fallback works without the optional saved-area script.
+      Tokens are inlined from the
       field-guide palette (app/globals.css / app/theme.css).
     -->
     <style>
@@ -93,7 +93,23 @@
         outline: 3px solid var(--brass);
         outline-offset: 3px;
       }
+      main.saved { width: min(100%, 32rem); padding: 24px 20px; text-align: left; overflow-wrap: anywhere; }
+      .saved section { margin-top: 22px; border-top: 1px solid var(--line); }
+      .saved h2 { font-size: 1.2rem; margin: 18px 0 6px; }
+      .saved ul { padding: 0; list-style: none; margin: 0; }
+      .saved li { padding: 12px 0; border-bottom: 1px solid var(--line); }
+      .saved li p { margin-bottom: 0; }
+      .saved a, .saved button {
+        color: var(--brass); font: inherit; background: none; border: none; cursor: pointer;
+        padding: 10px 0; display: inline-flex; align-items: center; min-height: 44px; box-sizing: border-box;
+        text-decoration: underline; text-underline-offset: 3px;
+      }
+      .saved a:focus-visible, .saved button:focus-visible { outline: 3px solid currentColor; }
+      .saved li a { justify-content: space-between; width: 100%; gap: 12px; }
+      .saved li a strong { color: var(--ink); }
+      .saved li a span { white-space: nowrap; }
     </style>
+    <script defer src="/offline-area.js?v=1"></script>
   </head>
   <body>
     <main>

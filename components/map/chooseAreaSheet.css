@@ -51,6 +51,12 @@
   gap: 4px;
 }
 
+.chooseAreaOption {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+}
+
 .chooseAreaRow {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;

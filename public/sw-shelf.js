@@ -54,6 +54,9 @@
     return urls;
   }
 
+  const AREA_CACHE = "pubmax-offline-areas-v1";
+  const AREA_SCRIPT = "/offline-area.js?v=1";
+
   function create(deps) {
     async function missingAssetUrls(named) {
       const held = new Set();
@@ -88,6 +91,23 @@
     }
 
     return {
+      areaScript(request, url) {
+        if (url.pathname + url.search !== AREA_SCRIPT || request.cache === "no-store") return null;
+        return deps.caches.match(AREA_SCRIPT, { cacheName: AREA_CACHE }).catch(() => null)
+          .then((script) => script ?? deps.fetch(request));
+      },
+
+      async offlineArea(url) {
+        if (url.origin !== scope.location.origin) return;
+        const direct = url.pathname === "/offline.html" && url.search === "?areas=1";
+        if (!direct && (url.search || !["/", "/map", "/near"].includes(url.pathname))) return;
+        if (!await deps.caches.has(AREA_CACHE)) return;
+        const cache = await deps.caches.open(AREA_CACHE);
+        if (!(await cache.keys()).some((key) => new URL(key.url).searchParams.has("area"))) return;
+        if (!await cache.match(AREA_SCRIPT)) return;
+        return cache.match("/offline.html");
+      },
+
       // The worker registers after the first visit's pins, so that visit
       // loaded the map's build files before the worker could store them. On
       // install the worker stores the ones the shelved /map shell loads by
