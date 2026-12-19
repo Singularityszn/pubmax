@@ -59,20 +59,24 @@ function useOpeningMatches(query: string, enabled: boolean) {
 export default function MobileMapSearch(props: MapSearchSuggestProps) {
   const { id, query, onClose, cityId, drinkCategory, includeLocalResults, onQueryChange, placeholder } = props;
   const [binding, bind] = useState<SearchFieldBinding | null>(null);
+  const [choice, setChoice] = useState<string | null>(null);
   const pendingEnter = usePendingMapEnter();
   const listId = useId();
   const london = cityId === "london" && includeLocalResults !== false &&
     (!drinkCategory || drinkCategory === "beer") && !props.priceResults;
-  const opening = useOpeningMatches(query.trim(), !binding && london);
-  const rows = london && !binding ? opening : EMPTY;
+  // A new ranking must never change the pub under a finger or a keyboard highlight.
+  const choosing = london && choice === query;
+  const field = choosing ? null : binding;
+  const opening = useOpeningMatches(query.trim(), !binding && london && !choosing);
+  const rows = london && !field ? opening : EMPTY;
   const select = (row?: Match) => {
     if (!row) return;
     trackEvent("map_search_jump");
     props.onSelectVenue(row.id, row.cityId);
   };
   const keys = useMapSearchKeyboard({
-    mode: "overlay", query, querySettled: true, searchIndexLoading: !binding && !rows.length,
-    items: rows, disabled: !!binding, activate: select, onClose, setToolbarFocused: () => {}, pendingEnter,
+    mode: "overlay", query, querySettled: true, searchIndexLoading: !field && !rows.length,
+    items: rows, disabled: !!field, activate: select, onClose, setToolbarFocused: () => {}, pendingEnter,
   });
   return (
     <div className="mapSearchSuggest mapSearchSuggest--overlay">
@@ -83,13 +87,20 @@ export default function MobileMapSearch(props: MapSearchSuggestProps) {
         aria-controls={rows.length ? listId : undefined}
         aria-activedescendant={keys.safeActive >= 0 ? `${listId}-${keys.safeActive}` : undefined}
         aria-busy={!rows.length}
-        onKeyDown={keys.handleKeyDown} onBlur={keys.cancelPendingEnter}
-        onChange={(next) => { keys.chooseActiveIndex(-1); onQueryChange(next); }}
-        {...binding}
+        onKeyDown={(event) => {
+          if (rows.length && (event.key === "ArrowDown" || event.key === "ArrowUp")) setChoice(query);
+          keys.handleKeyDown(event);
+        }}
+        onBlur={keys.cancelPendingEnter}
+        onChange={(next) => { setChoice(null); keys.chooseActiveIndex(-1); onQueryChange(next); }}
+        {...field}
       />
       {rows.length > 0 ? (
         <div className="mapSearchSuggestPanel">
-          <div className="mapSearchSuggestScroll" role="listbox" id={listId} aria-label="London pub results">
+          <div className="mapSearchSuggestScroll" role="listbox" id={listId} aria-label="London pub results"
+            onPointerDown={() => setChoice(query)}
+            onPointerCancel={() => setChoice(null)}
+            onPointerUp={() => requestAnimationFrame(() => setChoice(null))}>
             {rows.map((row, index) => (
               <div key={row.id} id={`${listId}-${index}`} role="option" data-venue-id={row.id}
                 aria-selected={keys.safeActive === index}
@@ -104,7 +115,7 @@ export default function MobileMapSearch(props: MapSearchSuggestProps) {
           </div>
         </div>
       ) : null}
-      <Suggestions {...props} bindField={bind} pendingEnter={pendingEnter} openingMatches={london ? opening : EMPTY} />
+      {!choosing ? <Suggestions {...props} bindField={bind} pendingEnter={pendingEnter} openingMatches={london ? opening : EMPTY} /> : null}
     </div>
   );
 }

@@ -57,7 +57,7 @@ test("area picks clear the text filter before priced pins paint", async ({ page 
   const search = await openMapSearch(page);
   await search.fill("White");
   const whitechapel = page.getByRole("group", { name: "Areas", exact: true })
-    .getByRole("option", { name: /Whitechapel/i });
+    .getByRole("option", { name: "Whitechapel Tower Hamlets", exact: true });
   await expect(whitechapel).toBeVisible({ timeout: 20_000 });
   await whitechapel.click();
 
