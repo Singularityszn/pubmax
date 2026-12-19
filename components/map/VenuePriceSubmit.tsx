@@ -233,9 +233,14 @@ export default function VenuePriceSubmit({
   const [requestPending, setRequestPending] = useState(false);
   const [farAsked, setFarAsked] = useState(false);
 
+  const priceSelected = useRef(false);
   function enterPrice(next: string) {
     if (onDraftChange && logInFlight.current) return;
     onDraftChange?.();
+    if (!priceSelected.current && validateCommunityPrice({ venueId, drinkCategory: category, priceGbp: next }).ok) {
+      priceSelected.current = true;
+      trackEvent("pub_price_selected");
+    }
     setPrice(next);
     setFarAsked(false);
     setHeldCategory((held) =>
@@ -415,6 +420,7 @@ export default function VenuePriceSubmit({
     setError(null);
     try {
       await requestContribution(async (auth) => {
+        trackEvent("pub_price_attempted");
         const result = await submit({
           venueId,
           drinkCategory: category,
@@ -492,6 +498,7 @@ export default function VenuePriceSubmit({
                 },
               }),
         });
+        priceSelected.current = false;
         setPrice("");
         setHeldCategory(null);
         // The next figure starts from the default rather than inheriting the
@@ -598,6 +605,7 @@ export default function VenuePriceSubmit({
                   if (onDraftChange && option !== category) {
                     if (logInFlight.current) return;
                     onDraftChange();
+                    priceSelected.current = false;
                     setPrice("");
                     setHeldCategory(null);
                     clearPintPhoto();
@@ -705,6 +713,7 @@ export default function VenuePriceSubmit({
     );
   }
 
+  const receipt = stampBlock();
   return (
     <section
       id={`venue-price-submit-${venueId}`}
@@ -790,6 +799,7 @@ export default function VenuePriceSubmit({
           +{logged.pointsEarned} {logged.pointsEarned === 1 ? "point" : "points"}
         </p>
       ) : null}
+      {receipt}
 
       {missionLocksCategory ? null : (
         <div className="vpsubQuickBlock">
@@ -830,7 +840,7 @@ export default function VenuePriceSubmit({
         </p>
       ) : null}
 
-      {stampBlock() ?? (
+      {receipt ? null : (
         <p className="vpsubNote">
           {["Your price shows on this pub’s page straight away.", reachNote].filter(Boolean).join(" ")}{" "}
           Up to £{COMMUNITY_PRICE_MAX_GBP} a drink. It counts under your public

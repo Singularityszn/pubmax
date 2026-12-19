@@ -117,6 +117,7 @@ function authMenuCanShow({
 export default function SignInButton({
   compact = false,
   primaryAction = false,
+  onSignInStart,
   next,
 }: {
   /**
@@ -130,6 +131,7 @@ export default function SignInButton({
    */
   compact?: boolean;
   primaryAction?: boolean;
+  onSignInStart?: () => void;
   next?: string;
 }): React.JSX.Element | null {
   const {
@@ -292,6 +294,7 @@ export default function SignInButton({
     operationRef.current = operation;
     const ownsOperation = () => mountedRef.current && operationRef.current === operation;
     keepPlanAtHeaderSignIn(pathname);
+    onSignInStart?.();
     trackEvent("sign_in_initiated", { provider });
     setBusy(provider);
     setError(null);
@@ -310,14 +313,15 @@ export default function SignInButton({
         setBusy(null);
       }
     }
-  }, [next, pathname]);
+  }, [next, onSignInStart, pathname]);
 
   const sendEmailLink = useCallback(
     (email: string) => {
       keepPlanAtHeaderSignIn(pathname);
+      onSignInStart?.();
       return next ? signInWithEmail(email, next) : signInWithEmail(email);
     },
-    [signInWithEmail, next, pathname],
+    [signInWithEmail, next, onSignInStart, pathname],
   );
 
   const onSignOut = useCallback(
@@ -624,6 +628,7 @@ export default function SignInButton({
                 ) : null}
                 <SignInNavLink
                   fallbackPath={pathname}
+                  fullPage
                   className="authMagicLinkCancel"
                   onPress={() => setMenuOpen(false)}
                 >

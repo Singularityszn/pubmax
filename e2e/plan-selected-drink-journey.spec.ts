@@ -42,7 +42,6 @@ for (const journey of [
     await page.locator(".planComposer__stop").first().scrollIntoViewIfNeeded();
     await page.screenshot({ path: testInfo.outputPath(`${journey.category}-preview.png`), animations: "disabled" });
 
-    await page.getByLabel("Your name").fill(journey.name);
     const creation = page.waitForResponse((response) => response.request().method() === "POST"
       && new URL(response.url()).pathname === "/api/plans");
     await page.getByRole("button", { name: "Lock it in" }).click();

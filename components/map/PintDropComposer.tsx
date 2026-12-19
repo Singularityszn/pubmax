@@ -19,7 +19,8 @@ import {
   resolveDestination,
   type SpillDestination,
 } from "@/lib/spillPreview";
-import { isPricedWrite } from "@/lib/pintDropReceipt";
+import { trackEvent } from "@/lib/analytics";
+import { hasPositivePrice, isPricedWrite } from "@/lib/pintDropReceipt";
 import { markPubmaxTiming } from "@/lib/performanceMarks";
 import type { LastPintDecision } from "@/lib/tfl";
 import type { PintDropsState } from "@/components/map/usePintDrops";
@@ -285,6 +286,8 @@ function AccountPintDropComposer({
   // composer with the figure they set, through the same `log=1&price=` door
   // the landing opens (#1462), rather than to the top of the pub's sheet.
   const signedOutReturnDoor = signInReturnDoor(venueId, dropForm.price, mapLocation);
+  const needsAccount = signedOutGate || handleGate;
+  const ratingField = <SpillStarField rating={rating} setRating={setRating} />;
 
   return (
     <form
@@ -298,15 +301,12 @@ function AccountPintDropComposer({
       }}
     >
       <div className="spillComposerIntro">
-        <span className="spillComposerEyebrow">Drop a pint here</span>
+        {signedOutGate ? null : <span className="spillComposerEyebrow">Drop a pint here</span>}
         <strong>{venueName ?? "This pub"}</strong>
+        {signedOutGate ? (
+          <p className="spillSignedOutNote">{SPILL_SIGNED_OUT_DOOR_LINE}</p>
+        ) : null}
       </div>
-
-      {/* Signed out, the door stays the same: price first, and the gate is the
-          sign-in link where submit would be. This line says so up front. */}
-      {signedOutGate ? (
-        <p className="spillSignedOutNote">{SPILL_SIGNED_OUT_DOOR_LINE}</p>
-      ) : null}
 
       {/* ── The price step: the first thing the composer shows ──────────── */}
       <ComposerPriceStep
@@ -319,17 +319,12 @@ function AccountPintDropComposer({
         priceInputRef={priceInputRef}
       />
 
-      <SpillStarField rating={rating} setRating={setRating} />
+      {needsAccount ? null : ratingField}
 
       {/* THE BILL, under the price and never behind the disclosure, because it
           is evidence about this figure and nothing else. OPTIONAL since
           captain decision 9 (1 Nov 2026): Log it never waits for it, and its
           one line says what it buys rather than asking twice. */}
-      {signedOutGate || handleGate ? (
-        <p className="spillCaptureWhy">
-          {signedOutGate ? "Add a bill or photo after you sign in." : "Add a bill or photo after you choose a handle."}
-        </p>
-      ) : null}
       {canAttachPhotos && isPricedWrite(dropForm.price) ? (
         <SpillReceiptStep
           receiptPhoto={receiptPhoto}
@@ -364,10 +359,13 @@ function AccountPintDropComposer({
           <Link
             href={`/login?mode=signin&from=${encodeURIComponent(`${signedOutReturnDoor}&${PINT_DROP_SIGN_IN_RETURN_PARAM}=${handoffToken}`)}`}
             className="spillSubmitLink"
-            onClick={() => writePintDropSignInHandoff(safeLocalStorage(), venueId, pintDropDraftForPersistence({
-              rating: draftRating,
-              form: dropForm, visibility, vibeTags, updatedAt: new Date().toISOString(),
-            }, transientVoiceNoteBaseline), handoffToken)}
+            onClick={() => {
+              writePintDropSignInHandoff(safeLocalStorage(), venueId, pintDropDraftForPersistence({
+                rating: draftRating,
+                form: dropForm, visibility, vibeTags, updatedAt: new Date().toISOString(),
+              }, transientVoiceNoteBaseline), handoffToken);
+              if (hasPositivePrice(dropForm.price)) trackEvent("pint_drop_price_sign_in_clicked");
+            }}
           >
             Sign in to post
           </Link>
@@ -396,6 +394,15 @@ function AccountPintDropComposer({
           <PintDropMessage msg={dropMsg} />
         ) : null}
       </div>
+
+      {needsAccount ? (
+        <>
+          <p className="spillCaptureWhy">
+            {signedOutGate ? "Add a bill or photo after you sign in." : "Add a bill or photo after you choose a handle."}
+          </p>
+          {ratingField}
+        </>
+      ) : null}
 
       {/* ── Everything else is optional, behind one disclosure ──────────── */}
       <button

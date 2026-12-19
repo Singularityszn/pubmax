@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { trackEvent } from "@/lib/analytics";
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -112,6 +113,8 @@ describe("Pint Drop sheet refresh", () => {
       quickPrice.click();
     });
 
+    expect(trackEvent).toHaveBeenCalledWith("pub_price_selected");
+    expect(trackEvent).not.toHaveBeenCalledWith("pub_price_attempted");
     await attachBill(container);
     const logButton = container.querySelector<HTMLButtonElement>(".vpsubLog");
     if (!logButton) throw new Error("Log it button did not render");
@@ -124,6 +127,7 @@ describe("Pint Drop sheet refresh", () => {
       expect.objectContaining({ venueId: "venue-1" }),
       { accessToken: "test-access-token" },
     );
+    expect(trackEvent).toHaveBeenCalledWith("pub_price_attempted");
     expect(onLogged).toHaveBeenCalledTimes(1);
     expect(onLogged).toHaveBeenCalledWith("venue-1");
   });

@@ -220,6 +220,8 @@ it.each(["public", "friends"] as const)("announces the completed %s price once a
   await act(async () => { drops.setVisibility(visibility); });
   vi.useFakeTimers();
   const { pending } = await startPrice(false, false);
+  expect(trackEvent).toHaveBeenCalledWith("pint_drop_price_attempted");
+  expect(trackEvent).not.toHaveBeenCalledWith("pint_drop_price_submitted");
   expect(haptic).not.toHaveBeenCalled();
   await act(async () => {
     defined(requests[0]).resolve(new Response(JSON.stringify({ drop: { ...serverDrop("saved-price"), visibility } }), { status: 201 }));
@@ -570,6 +572,7 @@ it("restores the entry in the selected pub after sign-in", async () => {
   await act(async () => root.render(createElement(Probe, { composer: true })));
   expect(drops.dropForm).toMatchObject({ price: "5.20", drink: "Guinness" });
   expect(drops.rating).toBe(4);
+  expect(vi.mocked(trackEvent).mock.calls.filter(([event]) => event === "pint_drop_price_restored")).toEqual([["pint_drop_price_restored"]]);
 });
 
 it("prefills the latest own drink when the public feed contains an older Lager", async () => {
@@ -640,6 +643,7 @@ it.each([false, true])("does not pass an abandoned anonymous entry to another ac
   });
   expect(drops.dropForm.note).toBe("");
   expect(drops.dropForm.withWho).toBe("");
+  expect(trackEvent).not.toHaveBeenCalledWith("pint_drop_price_restored");
   expect(takePintDropSignInHandoff(localStorage, "venue-1", departed ? "abandoned-return" : null)).toBeNull();
 });
 

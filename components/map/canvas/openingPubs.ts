@@ -20,6 +20,12 @@ import { MAP_LABEL_FONT, readTokens } from "./tokens";
 // the full inspector as soon as the app can answer.
 function showPrice(properties: GeoJSON.GeoJsonProperties) {
   if (!properties?.id || !properties.name) return;
+  const existing = Array.from(document.querySelectorAll<HTMLElement>(".mapEarlyDetail[data-figure]"))
+    .find((node) => node.dataset.venueId === properties.id && node.dataset.figure === properties.priceLabel);
+  if (existing) {
+    existing.showPopover();
+    return;
+  }
   const detail = document.createElement("div");
   detail.className = "mapEarlyDetail";
   detail.popover = "auto";

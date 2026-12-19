@@ -2,11 +2,10 @@
 
 import type { ReactNode } from "react";
 
-import { useTrailingEdgeFade } from "@/lib/useTrailingEdgeFade";
 import type { Venue } from "@/lib/venues";
 import type { TabKey } from "@/lib/venueInspectorTabs";
 import VenueTonightChips from "@/components/map/VenueTonightChips";
-import { TabButton } from "@/components/ui/tabs";
+import VenueSectionTabs from "./VenueSectionTabs";
 
 import VenueHeroActions from "./VenueHeroActions";
 import VenueHero from "./VenueHero";
@@ -59,8 +58,6 @@ export default function VenueInspectorHeader({
   revealRecord = false,
   revealRecordLate = false,
 }: VenueInspectorHeaderProps) {
-  const { ref: tabStripRef, faded } = useTrailingEdgeFade<HTMLDivElement>();
-
   return (
     <>
       <VenueHero
@@ -87,41 +84,8 @@ export default function VenueInspectorHeader({
         revealRecordLate={revealRecordLate}
       />
 
-      {/* The right-edge fade is drawn only while something really is off the
-          edge (lib/useTrailingEdgeFade.ts). A static mask left the last tab
-          half-faded at the end of the scroll on a 390px phone, and half opacity
-          is how this product draws a control a reader may not use. */}
-      <div
-        ref={tabStripRef}
-        className="venueTabs"
-        onScroll={onTabStripScroll}
-        data-trailing-fade={faded ? "on" : "off"}
-        data-sheet-lead
-        role="tablist"
-        aria-label="Venue detail sections"
-      >
-        {TABS.map(({ key, label }) => {
-          const active = tab === key;
-          return (
-            <TabButton
-              key={key}
-              variant="venue"
-              selected={active}
-              id={`venueTab-${key}`}
-              aria-controls={`venuePanel-${key}`}
-              aria-label={label}
-              className={active ? "venueTab active" : "venueTab"}
-              ref={(el) => {
-                tabRefs.current[key] = el;
-              }}
-              onClick={() => selectTab(key)}
-              onKeyDown={(event) => onTabKeyDown(event, key)}
-            >
-              {label}
-            </TabButton>
-          );
-        })}
-      </div>
+      <VenueSectionTabs tabs={TABS} tab={tab} tabRefs={tabRefs} selectTab={selectTab}
+        onTabKeyDown={onTabKeyDown} onTabStripScroll={onTabStripScroll} />
     </>
   );
 }

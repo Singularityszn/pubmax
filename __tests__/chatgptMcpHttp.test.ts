@@ -80,3 +80,24 @@ it.each(["https://claude.ai", "https://chatgpt.com"])("allows anonymous MCP read
     expect(response.headers.has("Access-Control-Allow-Credentials")).toBe(false);
   }
 });
+
+it.each([
+  ["search", "cheapest pint in Camden"], ["search", "Where can I get a pint for under £5 in London?"],
+  ["pubmaxx_search_venues", "cheap pubs in Shoreditch"], ["find_cheap_pints", "cheap pints near King's Cross"],
+])("answers the chat question %s %j with real pubs", async (name, query) => {
+  const argumentsFor = name === "find_cheap_pints" ? { place: query } : { query };
+  const response = await POST(request({ jsonrpc: "2.0", id: 4, method: "tools/call", params: { name, arguments: argumentsFor } }));
+  const body = await response.json();
+  expect(body.result.isError).not.toBe(true);
+  const found = body.result.structuredContent ?? JSON.parse(body.result.content[0].text);
+  expect((found.results ?? found.venues ?? found.pubs).length).toBeGreaterThan(0);
+});
+
+it("finds a named pub before reading its name as a place", async () => {
+  const response = await POST(request({ jsonrpc: "2.0", id: 5, method: "tools/call", params: {
+    name: "pubmaxx_search_venues", arguments: { query: "The Victoria", limit: 3 },
+  } }));
+  const { venues } = (await response.json()).result.structuredContent;
+  expect(venues.length).toBeGreaterThan(0);
+  for (const pub of venues) expect(pub.name).toMatch(/victoria/i);
+});

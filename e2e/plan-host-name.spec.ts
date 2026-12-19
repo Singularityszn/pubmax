@@ -3,10 +3,10 @@ import { expect, test, type Page } from "@playwright/test";
 import { ACCOUNTS, AUTH_STORAGE_KEY, installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
 import { chooseDescribeFirstStopCount } from "./helpers/planDescribeFirst";
 
-// Core-loop battle test, 5 Sep 2026: L05. "Your name" in the Plan composer
-// defaulted to the account's EMAIL local part, and that name is then the public
-// host name on the plan, on the share card and in the unfurler, so a link that
-// reached a whole group announced "pentest.alice is planning a night out".
+// L05: the Plan composer once named the host by the account's EMAIL local
+// part, and that name is the public host name on the plan, on the share card
+// and in the unfurler. The host is now the account's handle, and the composer
+// says so beside the crawl's name.
 
 const HOST_ACTION_BUDGET_MS = 20_000;
 
@@ -25,7 +25,7 @@ async function describeAPlan(page: Page): Promise<void> {
   await expect(page.getByText("Route ready. Review the preview")).toBeVisible();
 }
 
-test("L05: the composer's Your name is the public handle, never the email", async ({ page }) => {
+test("L05: the composer names the host by the public handle, never the email", async ({ page }) => {
   await installAuthDoubles(page);
   await seedSignedIn(page, "B");
   // The doubles hand every account a provider display name. The accounts this
@@ -43,16 +43,16 @@ test("L05: the composer's Your name is the public handle, never the email", asyn
     }
   }, AUTH_STORAGE_KEY);
 
-  // "Your name" lives on the full composer, which describe-first opens once a
-  // route exists, so the field is reached the way a host reaches it.
+  // The host line lives on the full composer, which describe-first opens once
+  // a route exists, so it is reached the way a host reaches it.
   await describeAPlan(page);
 
   const emailLocalPart = ACCOUNTS.B.email.split("@")[0]!;
   expect(emailLocalPart, "the fixture account's handle and email differ").not.toBe(
     ACCOUNTS.B.handle,
   );
-  const name = page.getByLabel("Your name");
-  await expect(name).toHaveValue(ACCOUNTS.B.handle, { timeout: HOST_ACTION_BUDGET_MS });
-  await expect(name).not.toHaveValue(emailLocalPart);
+  const host = page.getByText(/^Shown on the invite as /);
+  await expect(host).toHaveText(`Shown on the invite as @${ACCOUNTS.B.handle}`, { timeout: HOST_ACTION_BUDGET_MS });
+  await expect(host).not.toContainText(emailLocalPart);
 });
 
