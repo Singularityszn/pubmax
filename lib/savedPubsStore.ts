@@ -29,7 +29,11 @@ import { admin, selectStore } from "@/lib/storeBackend";
 import { cleanText } from "@/lib/textClean";
 import { loadVenueAliasResolver, type VenueAliasResolver } from "@/lib/venueAliases";
 import { storedVenueName, storedVenueRef } from "@/lib/storedVenueRef";
-import { getVenueIndex, venueMapUrl } from "@/lib/venueIndex";
+import { getVenueIndex } from "@/lib/venueIndex";
+import { isNationalBaseVenueId } from "@/lib/cityVenueIds";
+import { lookupUkBasePubs } from "@/lib/ukBaseIndex";
+import { formatSelectionHint } from "@/lib/mapSelectionHistory";
+import { venueMapUrl, venueShareMapUrl } from "@/lib/venueMapUrl";
 import { profilePath } from "@/lib/appLink";
 import { savedListPath } from "@/lib/savedListUrl";
 
@@ -138,36 +142,26 @@ export type SavedPubsStore = {
   ensureSaved(input: EnsureSavedInput): Promise<EnsureSavedResult>;
 };
 
-// ── DTO enrichment (server-side venue-name resolution) ───────────────────────
-// Fold raw rows into DTOs, resolving each venue id to its real pub name + map url
-// through the bundled index. A save stored under a merged or superseded venue id
-// is answered under the id that venue carries now, and a toggle matches every
-// id the venue may be stored under, so the two always name one save. An id the
-// dataset no longer carries falls back to a friendly label — never the raw
-// "venue-…" id. Newest save first.
-type VenueIndexMap = Awaited<ReturnType<typeof getVenueIndex>>;
-
-function dtoFromRow(row: SavedRow, index: VenueIndexMap, aliases: VenueAliasResolver): SavedPubDTO {
-  const venueId = aliases.canonical(row.venueId);
-  const venue = storedVenueRef(index, aliases, venueId);
-  return {
-    venueId,
-    venueName: venue ? storedVenueName(venue) : "A London venue",
-    venueMapUrl: venueMapUrl(venueId),
-    listType: row.listType,
-    ...(row.note ? { note: row.note } : {}),
-    savedAt: row.savedAt,
-  };
-}
-
-function enrichRows(
-  rows: SavedRow[],
-  index: VenueIndexMap,
-  aliases: VenueAliasResolver,
-): SavedPubDTO[] {
-  return rows
-    .map((row) => dtoFromRow(row, index, aliases))
-    .sort((a, b) => b.savedAt.localeCompare(a.savedAt));
+// National pubs live outside the city index. Load only the shards a list needs.
+async function enrichRows(
+  rows: SavedRow[], index: Awaited<ReturnType<typeof getVenueIndex>>, aliases: VenueAliasResolver,
+): Promise<SavedPubDTO[]> {
+  const ids = rows.map((row) => aliases.canonical(row.venueId)).filter(isNationalBaseVenueId);
+  const national = ids.length ? await lookupUkBasePubs([...new Set(ids)]) : null;
+  return rows.map((row) => {
+    const venueId = aliases.canonical(row.venueId);
+    const venue = storedVenueRef(index, aliases, venueId);
+    const lookup = national?.get(venueId);
+    const pub = lookup?.status === "ready" ? lookup.pub : null;
+    return {
+      venueId,
+      venueName: pub?.name ?? (venue ? storedVenueName(venue) : lookup ? "A UK pub" : "A London venue"),
+      venueMapUrl: pub ? venueShareMapUrl(venueId, formatSelectionHint(pub.lat, pub.lng)) : venueMapUrl(venueId),
+      listType: row.listType,
+      ...(row.note ? { note: row.note } : {}),
+      savedAt: row.savedAt,
+    };
+  }).sort((a, b) => b.savedAt.localeCompare(a.savedAt));
 }
 
 async function enrich(rows: SavedRow[]): Promise<SavedPubDTO[]> {
@@ -276,7 +270,7 @@ export const supabaseSavedPubsStore: SavedPubsStore = {
       for (const handle of keys) {
         result.set(handle, {
           status: "ready",
-          rows: enrichRows(rowsByHandle.get(handle) ?? [], index, aliases),
+          rows: await enrichRows(rowsByHandle.get(handle) ?? [], index, aliases),
         });
       }
       return result;
@@ -433,7 +427,7 @@ export const memorySavedPubsStore: SavedPubsStore = {
       const partition = memoryRows.get(ownerKey(handle));
       result.set(handle, {
         status: "ready",
-        rows: enrichRows(partition ? [...partition.values()] : [], index, aliases),
+        rows: await enrichRows(partition ? [...partition.values()] : [], index, aliases),
       });
     }
     return result;

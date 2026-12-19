@@ -26,6 +26,7 @@ import { safePlanShortlistVoteReturnTo } from "@/lib/planShortlistVoteReturn";
 import { safePlanInviteRsvpReturnTo } from "@/lib/planInviteRsvpReturn";
 import { safePubSaveReturnTo } from "@/lib/pubSaveIntent";
 import { safePriceAlertReturnTo } from "@/lib/priceAlertIntent";
+import { safePubVisitReturnTo } from "@/lib/pubVisitReturn";
 
 import {
   IDENTITY_HANDLE_CHANGED_EVENT,
@@ -183,6 +184,7 @@ export async function handleClaimRouteAfterSignIn(
     returnTo = safePintDropDoorReturnTo(destination)
       ?? safePriceContributionReturnTo(destination)
       ?? safePriceAlertReturnTo(destination)
+      ?? safePubVisitReturnTo(destination)
       ?? safePubSaveReturnTo(destination)
       ?? safeSocialReturnTo(destination)
       ?? safePalChatReturnTo(destination)

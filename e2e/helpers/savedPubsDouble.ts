@@ -30,10 +30,12 @@ export async function installSavedPubsDouble(
         return route.fulfill({ status: 403, json: { error: "Account does not own this list." } });
       }
       if (body.action === "createList") return route.fulfill({ json: { lists: [] } });
+      const visit = body.action === "wantToVisit";
+      if (visit) body.listType = "Want to Visit";
       const at = rows.findIndex(
         (row) => row.venueId === body.venueId && row.listType === body.listType,
       );
-      if (at >= 0 && body.action !== "ensureSaved") rows.splice(at, 1);
+      if (at >= 0 && !visit && body.action !== "ensureSaved") rows.splice(at, 1);
       else if (at < 0 && body.venueId && body.listType) {
         rows.push({
           venueId: body.venueId,
@@ -43,6 +45,7 @@ export async function installSavedPubsDouble(
           savedAt: new Date().toISOString(),
         });
       }
+      if (visit) return route.fulfill({ json: { outcome: at < 0 ? "saved" : "already_saved" } });
       await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ saved: rows }) });
       return;
     }

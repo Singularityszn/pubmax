@@ -19,6 +19,8 @@ export type PubSave = {
   token: string;
   at: number;
   owner: string | null;
+  target?: string;
+  attempt?: string;
 };
 
 /** A return link identifies a tap. It never supplies a list name or authorises a write. */
@@ -54,7 +56,7 @@ export function preparePubSave(
     params.set(PUB_SAVE_PARAM, token);
     const from = safePubSaveReturnTo(path + "?" + params);
     if (!from) return null;
-    const pending: PubSave = { ...choice, token, at: Date.now() };
+    const pending: PubSave = { ...choice, token, at: Date.now(), target: from };
     storage.setItem(PUB_SAVE_KEY, JSON.stringify(pending));
     return from;
   } catch { return null; }
@@ -66,7 +68,7 @@ export function readPubSave(storage: StoragePort | null): PubSave | null {
   try {
     const value = JSON.parse(raw);
     const age = Date.now() - value.at;
-    if (typeof value.at === "number" && age >= 0 && age <= MAX_AGE &&
+    if (typeof value.at === "number" && age >= 0 && age < MAX_AGE &&
         typeof value.token === "string" && TOKEN.test(value.token) &&
         typeof value.venueId === "string" && VENUE.test(value.venueId) &&
         typeof value.venueName === "string" &&

@@ -1,12 +1,16 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { authedActionJson } from "@/lib/authedFetch";
 import { BEEN_HERE_LIST, subscribeBeenHere } from "@/lib/beenHere";
 import {
   canonicalizeStoredSaved,
   getSaved,
+  saveWantToVisit,
   subscribeSavedPubs,
   toggleSaveDurable,
 } from "@/lib/savedPubs";
+
+vi.mock("@/lib/authedFetch", () => ({ authedActionJson: vi.fn() }));
 
 // `window.localStorage` is a property getter. Chrome throws SecurityError on
 // the read itself when site data is blocked ("Block all cookies", or a
@@ -68,6 +72,20 @@ describe("saved pubs when the browser refuses site data", () => {
 });
 
 describe("saved pubs when storage is available", () => {
+  it.each(["saved", "already_saved"])("updates Saved only before notifying readers on %s", async (outcome) => {
+    installWindow(makeMemoryStorage());
+    const read = vi.fn(getSaved);
+    const unsubscribe = subscribeSavedPubs(read);
+    try {
+      vi.mocked(authedActionJson).mockResolvedValueOnce({ response: new Response(), body: { outcome } });
+      await expect(saveWantToVisit("ken", "venue-1")).resolves.toBe(outcome);
+      expect(read).toHaveBeenCalledOnce();
+      expect(read).toHaveReturnedWith([expect.objectContaining({ venueId: "venue-1", listType: "Want to Visit" })]);
+    } finally {
+      unsubscribe();
+    }
+  });
+
   it("publishes local writes without announcing committed account changes", async () => {
     installWindow(makeMemoryStorage());
     const observed: string[][] = [];

@@ -506,11 +506,13 @@ vocabularies. The column here is the question the event exists to answer.
 | Event | Answers |
 |---|---|
 | `sign_in_initiated` | Which door a sign-in started at. |
-| `user_signed_up` | A sign-in landed within five minutes of the account's first verification (`confirmed_at`). |
+| `user_signed_up` | A sign-in landed within five minutes of the account's first verification (`confirmed_at`). Only the tab completing the active callback reports it. Outside that exchange, a tab skips the report if the browser already holds the account. |
 | `user_signed_in` | A person signed in. A session restored on a page load does not count. |
 | `user_signed_out` | A session ended. |
 | `account_switched` | A device moved between accounts it already holds. |
-| `account_claimed` | A handle was claimed. |
+| `account_claimed` | A handle was claimed. The source is `pub` when the reader has a pending Want to Visit request for this pub. Otherwise it is `auth`. |
+| `pub_visit_save_requested` | A reader asked to add a pub to Want to Visit on its page. `account` is `guest` or `signed_in`. |
+| `pub_visit_saved` | The server confirmed a new addition. `resumed` means the reader returned from sign-in or handle setup. Repeat confirmations and removals do not count. |
 | `social_account_connected` | A public social handle was linked, and how. |
 | `founding_grant` | A claim landed inside the first hundred. |
 | `message_attach_selected` | Which attachment door a message used. |

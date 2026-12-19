@@ -14,6 +14,8 @@ import VenueImage from "@/components/media/VenueImage";
 import SiteNav from "@/components/nav/SiteNav";
 import JsonLd from "@/components/seo/JsonLd";
 import PubMapClickScript from "@/components/pubs/PubMapClickScript";
+import PubPageActions from "@/components/pubs/PubPageActions";
+import PubVisitProvider from "@/components/pubs/PubVisitProvider";
 import BookingClickAnalytics from "@/components/pubs/BookingClickAnalytics";
 import PubLotReviews from "@/components/pubs/PubLotReviews";
 import PubSocialPosts from "@/components/pubs/PubSocialPosts";
@@ -248,11 +250,32 @@ function formatRecordedPriceDay(day: string | null, full = false): string | null
   });
 }
 
+function PubPintHeading({ venueId, priceGbp, pintName, observedOn }: {
+  venueId: string;
+  priceGbp: number;
+  pintName?: string | null;
+  observedOn: string | null;
+}) {
+  const day = formatRecordedPriceDay(observedOn);
+  return (
+    <div className="pubPage__price">
+      <PintPriceBadge size="display" priceGbp={priceGbp} venueId={venueId} />
+      <p className="pubPage__priceLabel">
+        <span>Pint price</span>
+        {pintName ? <strong>{pintDisplayName(pintName)}</strong> : null}
+        {day ? <time dateTime={observedOn ?? undefined} data-price-day="">{day}</time> : null}
+      </p>
+    </div>
+  );
+}
+
 function BasePubPage({ pub, prices }: {
   pub: UkBasePub;
   prices: Awaited<ReturnType<typeof ukPriceBundleRowsFor>>;
 }) {
   const zero = prices.status === "ready" ? listedZeroDrink(prices.rows) : null;
+  const pint = pub.kind === "pub" && !pub.unnamed ? pub.listedPint : null;
+  const priceGbp = pint ? pint[0] / 100 : null;
   const mapHref = venueShareMapUrl(pub.id, formatSelectionHint(pub.lat, pub.lng));
   return (
     <main id="main" className="pubPage">
@@ -267,11 +290,21 @@ function BasePubPage({ pub, prices }: {
           as="section"
           title={pub.name}
           titleId="pub-title"
-          answer={pub.address ? <p>{pub.address}</p> : undefined}
+          answer={<div className="pubPage__answer">
+            {pint && priceGbp !== null && <PubPintHeading venueId={pub.id} priceGbp={priceGbp} observedOn={pint[1]} />}
+            {pub.kind === "pub" && !pub.unnamed && (
+              <PubVisitProvider venueId={pub.id}>
+                <PubPageActions key={pub.id} pub={{
+                  id: pub.id, name: pub.name, latitude: pub.lat, longitude: pub.lng, priceGbp,
+                }} />
+              </PubVisitProvider>
+            )}
+            {pub.address && <p>{pub.address}</p>}
+          </div>}
           primary={<Link<string> data-pub-action="map" href={mapHref} prefetch={false}>Open on the map</Link>}
         />
         {zero && <p className="pubPage__note">Alcohol-free option · {zero.name}</p>}
-        <DrinkPricesSection prices={prices} />
+        <DrinkPricesSection prices={prices} hasPriceRecord={!!pint} />
         <p className="pubPage__note">
           Location from OpenStreetMap contributors. <DataCreditsLink className="pubPage__more" />
         </p>
@@ -421,7 +454,6 @@ async function renderPub(venue: Venue) {
   );
   const { priceVenue, bundle, publishedPrice } = record;
   const listedPint = publishedPrice.publishedPint;
-  const recordedPriceDay = formatRecordedPriceDay(listedPint?.observedOn ?? null);
   const band = venue.priceBand === undefined ? null : BANDS[venue.priceBand];
   const hours = venue.openingHours;
   const story = venueStory(venue);
@@ -434,7 +466,7 @@ async function renderPub(venue: Venue) {
   const directions = venueDirectionsUrl({ lat: venue.latitude, lng: venue.longitude }, null, { mode: "walking" });
 
   return (
-    <LedgerLiveProvider venueId={venue.id}><main id="main" className="pubPage">
+    <LedgerLiveProvider venueId={venue.id}><PubVisitProvider venueId={isPub ? venue.id : null}><main id="main" className="pubPage">
       <SiteNav active="pubs" />
       {isPubVenueKind(venue.kind) || venue.kind === "bar" ? <JsonLd data={venueJsonLd(venue, listed)} /> : null}
       <PubMapClickScript />
@@ -458,16 +490,11 @@ async function renderPub(venue: Venue) {
           titleId="pub-title"
           answer={
             <div className="pubPage__answer">
-              {listedPint ? (
-                <div className="pubPage__price">
-                  <PintPriceBadge size="display" priceGbp={listedPint.priceGbp} venueId={venue.id} />
-                  <p className="pubPage__priceLabel">
-                    <span>Pint price</span>
-                    {listedPint.pintName ? <strong>{pintDisplayName(listedPint.pintName)}</strong> : null}
-                    {recordedPriceDay ? <time dateTime={listedPint.observedOn ?? undefined} data-price-day="">{recordedPriceDay}</time> : null}
-                  </p>
-                </div>
-              ) : null}
+              {listedPint && <PubPintHeading venueId={venue.id} {...listedPint} />}
+              {isPub && <PubPageActions key={venue.id} pub={{
+                id: venue.id, name: venue.name, latitude: venue.latitude, longitude: venue.longitude,
+                priceGbp: listedPint?.priceGbp ?? null,
+              }} />}
               {band || listed || venue.address ? (
                 <ul className="pubPage__facts" aria-label="At a glance">
                   {band ? <li>{priceBandLabel(band)} for the area</li> : null}
@@ -567,6 +594,6 @@ async function renderPub(venue: Venue) {
           <AddRegularNight where="pub" venueId={venue.id} venueName={venue.name} />
         </section>
       </div>
-    </main></LedgerLiveProvider>
+    </main></PubVisitProvider></LedgerLiveProvider>
   );
 }

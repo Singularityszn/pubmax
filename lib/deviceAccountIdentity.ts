@@ -1,5 +1,6 @@
 import { TAB_VIEW_KEY } from "@/lib/mapLocationExposure";
 import { ADD_LINK_DOOR_PREFIX } from "@/lib/addLinkToken";
+import { PUB_VISIT_DOOR_PREFIX } from "@/lib/pubVisitReturn";
 import { DESTINATION_INTENT_KEY, DESTINATION_LEGACY_AREA_KEY } from "@/lib/destinationIntent";
 // The signed-in account is the only identity authority on a device.
 //
@@ -241,9 +242,6 @@ export function bindDeviceAccountOwner(
   const previousOwner = readKey(local, DEVICE_ACCOUNT_OWNER_KEY);
   const tabOwner = readKey(session, TAB_ACCOUNT_OWNER_KEY);
   if (previousOwner === userId) {
-    // A provider expiry retains the owner stamp while the new tap is a guest's.
-    const bookmark = readPubSave(local);
-    if (bookmark?.owner === null) writeKey(local, PUB_SAVE_KEY, JSON.stringify({ ...bookmark, owner: userId }));
     const tabOwnerChanged = tabOwner !== null && tabOwner !== userId;
     if (tabOwnerChanged) clearDepartedTabSession(session);
     writeKey(session, TAB_ACCOUNT_OWNER_KEY, userId);
@@ -253,12 +251,12 @@ export function bindDeviceAccountOwner(
   const bookmark = previousOwner === null ? readPubSave(local) : null;
   const guestPlan = previousOwner === null ? takeGuestPlanForSignIn(local, session) : null;
   if (previousOwner !== null) {
-    removePrefixed(local, [PLAN_INVITE_RSVP_DOOR_PREFIX, PLAN_SHORTLIST_VOTE_DOOR_PREFIX, ADD_LINK_DOOR_PREFIX]);
+    removePrefixed(local, [PLAN_INVITE_RSVP_DOOR_PREFIX, PLAN_SHORTLIST_VOTE_DOOR_PREFIX, ADD_LINK_DOOR_PREFIX, PUB_VISIT_DOOR_PREFIX]);
     removePrefixed(session, [PLAN_INVITE_JOIN_HOLD_PREFIX]);
   }
   clearDeviceAccountArtifacts(local, session);
   writeKey(local, DEVICE_ACCOUNT_OWNER_KEY, userId);
-  if (bookmark?.owner === null) writeKey(local, PUB_SAVE_KEY, JSON.stringify({ ...bookmark, owner: userId }));
+  if (bookmark?.owner === null) writeKey(local, PUB_SAVE_KEY, JSON.stringify(bookmark));
   restoreGuestPlanAfterSignIn(guestPlan, local, session, userId);
   writeKey(session, TAB_ACCOUNT_OWNER_KEY, userId);
   return true;
@@ -274,7 +272,7 @@ export function releaseDeviceAccountOwner(
   session: SweepableStorage | null = null,
 ): void {
   removeKey(local, PINT_DROP_SIGN_IN_HANDOFF_KEY);
-  removePrefixed(local, [PLAN_INVITE_RSVP_DOOR_PREFIX, PLAN_SHORTLIST_VOTE_DOOR_PREFIX, ADD_LINK_DOOR_PREFIX]);
+  removePrefixed(local, [PLAN_INVITE_RSVP_DOOR_PREFIX, PLAN_SHORTLIST_VOTE_DOOR_PREFIX, ADD_LINK_DOOR_PREFIX, PUB_VISIT_DOOR_PREFIX]);
   removePrefixed(session, [PLAN_INVITE_JOIN_HOLD_PREFIX]);
   clearDeviceAccountArtifacts(local, session);
   removeKey(local, DEVICE_ACCOUNT_OWNER_KEY);

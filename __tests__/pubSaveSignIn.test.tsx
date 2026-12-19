@@ -1,4 +1,7 @@
 // @vitest-environment jsdom
+import { confirmPubVisit } from "@/lib/pubVisitReturn";
+import { beginAuthAttempt, scrubAuthCallback, releaseAuthAttempt } from "@/lib/authRedirect";
+import { GET } from "@/app/auth/callback/route";
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -117,13 +120,38 @@ describe("a pub save through sign-up", () => {
     return from;
   }
 
-  async function arrive(path: string) {
+  async function arrive(path: string, completed = true) {
     viewer.signedIn = true;
     bindDeviceAccountOwner("new-account", localStorage);
+    if (completed) confirmPubVisit(localStorage, path, "new-account");
     localStorage.setItem("pubmax_handle", "mia");
     history.replaceState(null, "", path);
     await act(async () => { root.render(createElement(PubPageSaveReturn, { venueId: "venue-1" })); });
   }
+
+  it("does not publish a failed guest tap when another account signs in", async () => {
+    const path = await guestTap();
+    const options = {
+      persistentStorage: localStorage, tabStorage: sessionStorage, cryptoProvider: crypto,
+      lockManager: { request: async (_name: string, run: () => void) => run() } as unknown as LockManager,
+    };
+    const attempt = beginAuthAttempt(location.href, path, options);
+    if (!attempt.ok) throw new Error(attempt.message);
+    const callback = new URL(attempt.callbackUrl);
+    callback.searchParams.set("error", "access_denied");
+    const response = await GET(new Request(callback));
+    const url = response.headers.get("location")!;
+    const result = await scrubAuthCallback(url, clean => history.replaceState(null, "", clean), options);
+    expect(result?.attempt.providerError).toBe(true);
+    releaseAuthAttempt(attempt.id, localStorage, sessionStorage);
+    result?.releaseCoordination();
+    expect(location.pathname + location.search).toBe(path);
+    await act(async () => { root.render(createElement(PubPageSaveReturn, { venueId: "venue-1" })); });
+    expect(authedActionJson).not.toHaveBeenCalled();
+    authedActionJson.mockResolvedValue({ response: new Response(), body: { saved: [{ venueId: "venue-1", listType: "Date Night" }] } });
+    await arrive(path, false);
+    expect(authedActionJson).not.toHaveBeenCalled();
+  });
 
   it("restores the exact list after claim and cannot replay the same link after a reload", async () => {
     const path = await guestTap();
@@ -161,6 +189,7 @@ describe("a pub save through sign-up", () => {
     const path = await guestTap();
     viewer.signedIn = true;
     bindDeviceAccountOwner("new-account", localStorage);
+    confirmPubVisit(localStorage, path, "new-account");
     localStorage.setItem("pubmax_handle", "mia");
     history.replaceState(null, "", path);
     const venue = { venueId: "venue-1", venueName: "The Lamb" };

@@ -687,7 +687,6 @@ export default function LoginPage({
     returning,
   });
 
-
   // ONE painted control for the page. A signed-in reader gets the map door and
   // a returning one the resume tap; while the FORM is on screen the head paints
   // nothing, because the form's own submit beside the field is the primary
