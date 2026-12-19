@@ -56,8 +56,12 @@ export function pricesFor(pub: Venue) {
 
 type Price = Awaited<ReturnType<typeof menu>>[number];
 
+function drinkKey(label: string) {
+  return key(label).replace(/^americano (black|white)$/, "$1 americano");
+}
+
 function matches(query: string, serving: "any" | "pint" | undefined) {
-  const q = key(query);
+  const q = drinkKey(query);
   const category = DRINK_CATEGORIES.find(c => q === normal(c) || q === normal(c) + "s");
   const subtype = DRINK_SUBTYPES.find(s => key(s.label) === q);
   const tea = /^(?:(?:green|black|iced|herbal|mint|english breakfast) )?teas?$/.test(q);
@@ -74,7 +78,7 @@ function matches(query: string, serving: "any" | "pint" | undefined) {
     if (tea) return ["other", "soft-drink", "alcohol-free"].includes(p.category)
       && (" " + key(p.drink)).endsWith(" " + q.replace(/teas$/, "tea"));
     if (subtype) return p.category === subtype.category && haystackMatchesSubtype(p.drink, subtype);
-    return !!q && (" " + key(p.drink) + " ").includes(" " + q + " ");
+    return !!q && (" " + drinkKey(p.drink) + " ").includes(" " + q + " ");
   };
 }
 
