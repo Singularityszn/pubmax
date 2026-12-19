@@ -79,7 +79,7 @@ export function openDataSourceUrl(id: string, pathAndQuery: string): URL {
   if (disallowed) {
     throw new Error(`sourcePolicy: ${source.id}'s robots.txt disallows ${disallowed}`);
   }
-  if (source.publicListingPath && !source.publicListingPath.test(path)) {
+  if (source.publicListingPath && (/[?#]/.test(path) || !source.publicListingPath.test(path + url.search + url.hash))) {
     throw new Error(`sourcePolicy: outside ${source.id}'s public price listings`);
   }
   return url;

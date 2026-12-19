@@ -117,7 +117,7 @@ export type HarvestSource = {
    * `openDataSourceUrl` refuses a URL under any of them before it is asked.
    */
   disallowedPaths?: readonly string[];
-  /** A directory can grant a narrower scope than its robots.txt allows. */
+  /** Match the decoded lowercase path plus any query and fragment on an approved directory. */
   publicListingPath?: RegExp;
   /** What this source is expected to yield, and what it plainly will not. */
   notes: string;
@@ -623,6 +623,54 @@ export const HARVEST_SOURCES: readonly HarvestSource[] = [
     nonFirstPartyException: "Captain decision, 5 Dec 2026. Pint prices only.",
     access: { allowed: true, evidence: "Captain decision, 5 Dec 2026. robots.txt allows all.", checkedOn: "2026-12-05" },
     notes: "Read by scripts/build_pubexchange_prices.py into data/uk_prices/pubexchange.json, carried into the bundle as `listing-site` rows.",
+  },
+  {
+    id: "pint-prices-com",
+    label: "Pint Prices",
+    url: "https://www.pint-prices.com/",
+    publicListingPath: /^\/(?:static\/sitemap\.xml|borough-results\/[\p{L} -]+|pub\/[^/?#]+\/[^/?#]+\/?)?$/u,
+    kind: "price-listing",
+    firstParty: false,
+    nonFirstPartyException:
+      "Pint Prices authorised automated collection and commercial reuse of public pub prices. Keep the drink, amount, measure if stated, venue, source and date. Exclude reviews, personal data and images.",
+    access: {
+      allowed: true,
+      checkedOn: "2026-12-19",
+      evidence: "The owner confirmed the live permission on 19 December 2026. The public map, sitemap and individual pub pages passed the robots check.",
+    },
+    notes: "Match each pub to its own listing. A leaderboard position does not state a serving size. Keep the July archive and its dates separate.",
+  },
+  {
+    id: "spooners-uk",
+    label: "Spooners",
+    url: "https://chneau.github.io/spooners/",
+    publicListingPath: /^\/spooners\/(?:data\.json|\?venue=[1-9]\d*)?$/,
+    kind: "price-listing",
+    firstParty: false,
+    nonFirstPartyException:
+      "Spooners authorised automated collection and commercial reuse of its public pub prices. Use venue and drink facts only. Exclude other projects hosted on this domain.",
+    access: {
+      allowed: true,
+      checkedOn: "2026-12-19",
+      evidence: "The owner confirmed permission on 19 December 2026. The public map and its price file passed the robots check.",
+    },
+    notes: "Keep the outlet reference, GBP amount, printed portion and the branch snapshot date. Keep conditional offers separate from regular drinks.",
+  },
+  {
+    id: "guinness-index-uk",
+    label: "Guinness Index",
+    url: "https://spoons.jackburgess.co.uk/",
+    publicListingPath: /^\/(?:assets\/index-[a-z0-9_-]+\.js)?$/,
+    kind: "price-listing",
+    firstParty: false,
+    nonFirstPartyException:
+      "Jack Burgess's Guinness Index authorised automated collection and commercial reuse of public pub prices. Use only the outlet facts, dated snapshot and Guinness pint price.",
+    access: {
+      allowed: true,
+      checkedOn: "2026-12-19",
+      evidence: "The owner confirmed permission on 19 December 2026. The index permits public reads in robots.txt.",
+    },
+    notes: "Use each UK branch's own GBP price. Preserve the snapshot time. Never copy the application code.",
   },
   {
     id: "pints-lol-uk",
