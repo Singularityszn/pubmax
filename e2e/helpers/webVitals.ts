@@ -292,19 +292,24 @@ export type PrimaryInteraction = {
   label: string;
 };
 
+/** A marked control, or the one control inside a marked slot such as Screen's. */
+const MARKED_PRIMARY = ":is(a, button)[data-primary-action], [data-primary-action] :is(a, button)";
+
 export const PRIMARY_INTERACTIONS: Record<string, PrimaryInteraction> = {
   "/": {
-    selector: "[data-primary-action] a, [data-primary-action] button",
+    // From 768px the pour hero paints its own primary and the phone hero, which
+    // carries the marker, is hidden.
+    selector: `.dpCtaPrimary, ${MARKED_PRIMARY}`,
     kind: "click",
     label: "the landing's one painted primary",
   },
   "/tonight": {
-    selector: "[data-primary-action] a, [data-primary-action] button",
+    selector: MARKED_PRIMARY,
     kind: "click",
-    label: "Open the map",
+    label: "Plan a pub crawl",
   },
   "/today": {
-    selector: "[data-primary-action] a, [data-primary-action] button",
+    selector: MARKED_PRIMARY,
     kind: "click",
     label: "Find my pint",
   },
@@ -429,7 +434,7 @@ export async function exercisePrimaryAction(page: Page, routePath: string): Prom
   const phoneMap = interactionPath === "/map" && page.viewportSize()?.width === VITALS_DEVICES.mobile.viewport.width;
   const control = phoneMap
     ? await mobileMapShellControl(page, "more")
-    : page.locator(interaction.selector).first();
+    : page.locator(interaction.selector).filter({ visible: true }).first();
   try {
     await control.waitFor({ state: "visible", timeout: 20_000 });
   } catch {
