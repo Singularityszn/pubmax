@@ -18,8 +18,8 @@
   {
     "venueId": "venue-sg2al9",
     "name": "Brewers Fayre (Winsor House)",
-    "longTerm": true,
-    "observedAt": "2026-12-16",
+    "reopensBy": "2027-03-31",
+    "observedAt": "2026-12-19",
     "sourceUrl": "https://camra.org.uk/pubs/winsor-house-east-ham-155976",
     "sourceName": "CAMRA"
   },
