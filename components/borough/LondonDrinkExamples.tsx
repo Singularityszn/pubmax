@@ -19,6 +19,7 @@ export default function LondonDrinkExamples({ rows }: Props) {
           <RowListItem
             key={label}
             className="boroughRow"
+            reloadDocument
             href={`/pubs/${encodeURIComponent(venueId)}#${pubDrinkAnchor(drink, servingSize, formatPence(pricePence))}` as Route}
             title={`${label} at ${pub}`}
             meta={[drink === label ? null : drink, servingSize, borough].filter(Boolean).join(" · ")}

@@ -276,6 +276,11 @@
   border-top: 0;
 }
 
+/* The community log above the menu can collapse after a direct drink link opens. */
+.pubPage:has(.pubPage__drinks li:target) #ledger {
+  overflow-anchor: none;
+}
+
 .pubPage__drinks li[id] {
   scroll-margin-block-start: 25svh;
 }
