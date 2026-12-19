@@ -3,7 +3,7 @@ import { beerPintServing } from "@/lib/beerPintServing";
 import { searchComparisonPubs } from "@/lib/comparisonPubs.server";
 import { menuBorough } from "./londonMenuPubs.server";
 import { nearby, resolvePubs } from "./places.server";
-import { listedMenu } from "./drinks.server";
+import { identity, listedMenu, searchOffers } from "./drinks.server";
 import { isNationalBaseVenueId } from "@/lib/cityVenueIds";
 import { lookupVenueDetail } from "@/lib/venueDetailIndex";
 import { isDemoDrinkProvenance } from "@/lib/drinks";
@@ -86,7 +86,30 @@ export async function publicPubDetails(id: string, includeHistory: boolean, view
   };
 }
 
+// An empty price search is a real answer. Only an ordinary venue query may fall back to nearby pubs.
+export async function searchDrinkPrices(query: string, limit: number) {
+  const result = await searchOffers(query, limit);
+  if (!result) return null;
+  const { pubs } = result;
+  const ids = [...new Set(pubs.map(row => row.id))];
+  const venues = await resolvePubs(ids);
+  return ids.flatMap(id => {
+    const pub = venues.find(venue => venue.id === id);
+    if (!pub) return [];
+    const rows = pubs.filter(row => row.id === id);
+    const prices: PublicPub["prices"] = rows.map(({ drink, category, priceGbp, measure, observedAt }) => ({
+      drink: drink ?? "Pint", category, priceGbp, measure, observedAt, status: "recorded", publisher: null,
+    }));
+    return [{ pub, area: rows[0]!.borough, prices }];
+  });
+}
+
 export async function searchPublicPubs(query: string, limit: number): Promise<PublicPub[]> {
+  const priced = await searchDrinkPrices(query, limit);
+  if (priced) return priced.map(({ pub, area, prices }) => ({
+    id: pub.id, name: pub.name, area, latitude: pub.latitude, longitude: pub.longitude,
+    href: identity(pub).url, prices, history: [],
+  }));
   const placed = async (inferPlace: boolean) => {
     try {
       return (await nearby({place:query}, inferPlace)).map(p => p.pub.id);
