@@ -175,7 +175,12 @@ export async function offers(input: OfferQuery) {
   return {
     url: site + cityMapShareUrl(origin.city?.id),
     ...(city?.id === "london" && kind !== "menu" && { guideUrl: site + "/borough" }),
-    scope: { ...scope, windowMonths: CHEAPEST_PINT_WINDOW_MONTHS },
+    scope: {
+      ...scope, windowMonths: CHEAPEST_PINT_WINDOW_MONTHS,
+      ...(includeNational && (city || origin.borough) && {
+        additionalCoverage: "London comparisons also check national pub listings for coffee, tea, hot chocolate and soft drinks.",
+      }),
+    },
     pubs,
     ...(kind === "groups" && pubs.length > 0 && {
       groupCount: ranked.length,
@@ -195,7 +200,8 @@ export async function pricedOffers(candidates: Awaited<ReturnType<typeof nearbyF
     const { pub, distanceMetres } = candidate;
     for (const price of menus[index]!) {
       if (price.priceGbp > maxPriceGbp) break;
-      if ("nonBeerOnly" in candidate && candidate.nonBeerOnly && price.category === "beer") continue;
+      if ("supplementalMenu" in candidate && candidate.supplementalMenu &&
+          (price.category === "alcohol-free" || !["coffee", "tea", "hot chocolate", "soft-drink"].includes(drinkGroup(price)))) continue;
       if (!recent(price.observedAt) || !match(price)) continue;
       const group = byGroup ? drinkGroup(price) : pub.id;
       const current = best.get(group);

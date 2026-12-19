@@ -11,6 +11,7 @@ import { slimVenueToPin } from "@/lib/slimPins";
 import { ukBasePubsInBounds } from "@/lib/ukBaseIndex";
 import { ukPriceBundleRowsByVenue } from "@/lib/ukPriceBundle.server";
 import { loadVenueAliasResolver } from "@/lib/venueAliases";
+import { namedBundleMenuUpdates } from "@/lib/venuePriceUpdates";
 import type { Venue } from "@/lib/venues";
 
 export function menuBorough(lat: number, lng: number) {
@@ -45,7 +46,11 @@ async function loadNationalMenus() {
       haversineKm([x, y], [lng, lat]) * 1000 <= NEAR_NAME_OWNER_RADIUS_M;
     if (curated.some(p => overlaps(p.latitude, p.longitude)) ||
         candidates.some(p => p !== pub && (p.id === id || overlaps(p.lat, p.lng)))) continue;
-    pubs.push({ ...slimVenueToPin({ ...pub, cheapestPrice: null }), address });
+    const drinks = namedBundleMenuUpdates(bundle.byVenue.get(id) ?? []);
+    if (drinks.some(row => row.category === "coffee" || row.category === "soft-drink" ||
+        (row.category === "other" && /(?:\btea|^hot chocolate)$/i.test(row.drinkName)))) {
+      pubs.push({ ...slimVenueToPin({ ...pub, cheapestPrice: null }), address });
+    }
   }
   return pubs;
 }
