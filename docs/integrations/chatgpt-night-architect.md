@@ -33,6 +33,7 @@ The assistant sends the request text and tool arguments it selects. These can in
 - Plan a £40 crawl in Camden with three stops.
 - Where can I get a pint under £5 in York?
 - Which pubs in Manchester have alcohol-free drinks?
+- Find The Salisbury in Haringey. What do a single espresso, English breakfast tea and half a pint of lemonade cost?
 
 ## Tools
 
@@ -73,7 +74,10 @@ Submit the remote MCP App through the [Claude directory portal](https://claude.c
 2. Inspect `artifacts/pubmaxx.zip`. It contains the two manifests, review cases, skill and icon.
 3. When OpenAI issues a challenge, set `OPENAI_APPS_CHALLENGE_TOKEN` in the approved deployment environment. Keep the token out of Git.
 4. After an authorised release, check the plain text at `https://pubmaxxing.com/.well-known/openai-apps-challenge`. The route returns 404 when unset.
-5. Run the review cases in the installed plugin. Supply any required walkthrough and complete verification with the publisher login.
+5. Run the review cases in the installed plugin. Compare each answer with the linked pub menu and its price date.
+6. For The Salisbury, check the Haringey branch and each serving. A double espresso, a full pint or a bottle cannot replace the requested item. Report missing prices.
+7. Try “tea in London” and “cheap drinks in London without alcohol”. Check that neither answer includes an alcoholic cocktail.
+8. Supply any required walkthrough and complete verification with the publisher login.
 
 Follow the [connection guide](https://developers.openai.com/plugins/deploy/connect-chatgpt) and [ZIP submission instructions](https://developers.openai.com/plugins/deploy/submission). Directory acceptance and ranking are separate from installation.
 
