@@ -525,7 +525,7 @@
 }
 
 textarea.palChatInput {
-  padding-block: var(--space-3);
+  padding: var(--space-3) clamp(var(--space-3), 4vw, var(--space-4));
   line-height: var(--leading-normal);
   border: 0;
   border-radius: var(--radius-lg);
@@ -600,7 +600,12 @@ textarea.palChatInput {
     );
     --pal-composer-clearance: var(--pal-composer-foot);
 
-    padding-bottom: 0.7rem;
+    padding: var(--space-3) clamp(var(--space-3), 4vw, var(--space-6));
+    gap: var(--space-2);
+  }
+  .palChatSend {
+    width: var(--space-12);
+    height: var(--space-12);
   }
   /* The bar has stepped aside for the keyboard (lib/softKeyboard.ts), so the
      only thing under the composer is the keyboard's own inset. */
