@@ -8,7 +8,7 @@ import { venueDirectionsUrl } from "@/lib/venueJourney";
 import type { Venue } from "@/lib/venues";
 
 /** The pub's street, which opens a walking route. The sheet's one way to directions. */
-export default function VenueDirectionsButton({ venue }: { venue: Venue }) {
+export default function VenueDirectionsButton({ venue }: { venue: Pick<Venue, "name" | "address" | "latitude" | "longitude"> }) {
   const destination = { lat: venue.latitude, lng: venue.longitude };
   const street = venueAddressLine(venue.address ?? "");
   return (

@@ -64,6 +64,13 @@ const MENU_TEXT_AROUND_ONE_DRINK: ReadonlyArray<{ sourceUrl: string; printed: st
   { sourceUrl: "https://theinnathuxley.co.uk/drinks", printed: "pint Berties Best Ale 3.8%", drink: "Berties Best Ale 3.8%" },
 ];
 
+/** Reviewed lines filed under beer that name another drink. The price stays. */
+const NOT_BEER: ReadonlyArray<{ sourceUrl: string; printed: string; category: string }> = [
+  { sourceUrl: "https://www.bedfordarms.co.uk/food-drinks/", printed: "Tanqueray Flor di Sevilla 0.0%", category: "alcohol-free" },
+  // Cornish Orchards Gold, the list's only cider. A brewery has also used the name for an ale.
+  { sourceUrl: "https://www.whiteharthoteluk.co.uk/-/media/sites/pubs-and-hotels/w/the-white-hart-hampton-wick-_-h007/files/global-menu-files/white-hart-hw-drinks-list-2024.pdf", printed: "CORNISH GOLD", category: "other" },
+];
+
 function withoutMenuText(row: SiteHarvestLedgerRow): SiteHarvestLedgerRow {
   const field = row.drinkLabel !== undefined ? "drinkLabel" : "drinkName";
   const label = row[field];
@@ -87,6 +94,9 @@ export function normalizeSiteHarvestLedgerRow(input: SiteHarvestLedgerRow): Site
     : input;
   const unmarked = withoutMenuText(withoutHeadingMarks(owner));
   const label = unmarked.drinkLabel ?? unmarked.drinkName;
+  const notBeer = unmarked.category === "beer" &&
+    NOT_BEER.find((entry) => entry.sourceUrl === unmarked.sourceUrl && entry.printed === label);
+  if (notBeer) return { ...unmarked, category: notBeer.category };
   if (unmarked.category === "beer" && isCocktailRecipe(label)) return { ...unmarked, category: "cocktail" };
   const row = unmarked.category === "beer" && isCiderLabel(label)
     ? { ...unmarked, category: "other" }

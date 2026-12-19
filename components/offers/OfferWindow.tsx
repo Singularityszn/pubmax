@@ -5,6 +5,7 @@ import { useLiveClock } from "@/lib/useLiveClock";
 import { useListingBoundaryClock } from "@/lib/useListingBoundaryClock";
 import { publishedOffers } from "@/lib/publishedOffers";
 import { weeklyDeals, dayDealChosen, offerDate, offerDays, offerDayName, offerEndKey, offerSlotKey, offerSlots, offerTimeLabel, type OfferSlot, type PubOffer } from "@/lib/operatorOffers";
+import { trackOffer } from "@/lib/offerAnalytics";
 import { Button } from "@/components/ui/button";
 import "./offers.css";
 
@@ -38,25 +39,25 @@ export function OfferTime({ slot, now }: {
   </p>;
 }
 
-export function OfferWindow({ slot, now }: { slot: OfferSlot; now: number }) {
+export function OfferWindow({ slot, now, inFinder }: { inFinder?: boolean; slot: OfferSlot; now: number }) {
   return <>
     <OfferTime slot={slot} now={now} />
     <strong className="pubOfferTitle">{slot.title}</strong>
     <p className="pubOfferTerms">{slot.terms}</p>
     <div className="pubOfferActions">
-      <Button type="button" variant="secondary" onClick={() => void save(slot)}>Add to calendar</Button>
-      <a href={slot.source} target="_blank" rel="noopener noreferrer">Check offer</a>
+      <Button type="button" variant="secondary" onClick={() => { if (inFinder) trackOffer("timed", "calendar"); void save(slot); }}>Add to calendar</Button>
+      <a onClick={() => { if (inFinder) trackOffer("timed", "source"); }} href={slot.source} target="_blank" rel="noopener noreferrer">Check offer</a>
     </div>
   </>;
 }
 
-export function DayDeal({ deal, now }: { deal: ReturnType<typeof weeklyDeals>[number]; now: number }) {
+export function DayDeal({ deal, now, inFinder }: { inFinder?: boolean; deal: ReturnType<typeof weeklyDeals>[number]; now: number }) {
   return <>
     <p className="pubOfferTime">{offerDayName(deal.date, now)} · Check times with the pub</p>
     <strong className="pubOfferTitle">{deal.title}</strong>
     <p className="pubOfferTerms">{deal.terms}</p>
     <div className="pubOfferActions">
-      <a href={deal.source} target="_blank" rel="noopener noreferrer">Check offer</a>
+      <a onClick={() => { if (inFinder) trackOffer("weekly", "source"); }} href={deal.source} target="_blank" rel="noopener noreferrer">Check offer</a>
     </div>
   </>;
 }
