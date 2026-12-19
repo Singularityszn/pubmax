@@ -52,6 +52,11 @@ if (typeof window !== "undefined") {
     void import("@/components/map/VenueInspector").catch(() => {});
   });
   const path = window.location.pathname;
+  // A direct pub link has already asked for its price. The rest of the
+  // inspector still waits for the map.
+  if (new URLSearchParams(window.location.search).get("sel")) {
+    void import("@/components/map/VenuePeekPintPrice").catch(() => {});
+  }
   if (path === "/map" || path === "/map/") {
     warmMapFirstPaint(loadMapCanvas);
     if (shouldWarmMapIntent(window.navigator)) warmFairPintMap();

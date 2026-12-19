@@ -2,6 +2,7 @@ import { useEffect } from "react";
 
 import { headlineDrink } from "@/lib/headlineDrink";
 import { warmStreetLabelsForVenue } from "@/lib/mapEngineWarm";
+import { afterPinsVisible } from "@/lib/performanceMarks";
 import PriceBadge from "@/components/PriceBadge";
 import { useDealPrices } from "@/components/map/useDealPrices";
 import { DROP_READ_UNAVAILABLE_LINE, firstDropNudgeMayClaimAbsence } from "@/lib/firstDropNudge";
@@ -71,7 +72,7 @@ export default function VenuePeekPintPrice({
   compact?: boolean;
 }) {
   const deals = useDealPrices(venueId, isPub && lane === null && !detailLoading);
-  useEffect(warmStreetLabelsForVenue, []);
+  useEffect(() => afterPinsVisible(warmStreetLabelsForVenue), []);
   const hasDeals = deals.deals.length > 0;
   const pricePending = isPub && venuePriceFallbackPending(
     lane,
