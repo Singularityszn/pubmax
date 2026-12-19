@@ -35,14 +35,20 @@
 }
 
 /* An illustrated sign hangs above the button row, never behind it. */
-.venueHero > .venueImage--header.venueImage--sign {
+.venueHero .venueImage--header.venueImage--sign {
   align-self: stretch;
-  height: auto;
+  width: 100%;
+  height: 100%;
+  margin: 0;
   padding: var(--space-3) 0 calc(var(--control-height) + var(--space-3) * 2);
 }
 
-.venueHero > .venueImage--sign .pubSign--compact .pubSign__art {
+.venueHero .venueImage--sign .pubSign--compact .pubSign__art {
   max-height: 120px;
+}
+
+.venueHero .venueBaselinePhoto:has(> .venueImage--sign)::after {
+  display: none;
 }
 
 /* The sign's honesty tag sits in the button row, at the left. */
@@ -235,11 +241,11 @@
   }
 
   /* A sign hangs below that row, with its tag under it. */
-  .mobileSharedSheet .venueHero > .venueImage--header.venueImage--sign {
+  .mobileSharedSheet .venueHero .venueImage--header.venueImage--sign {
     padding: calc(var(--control-height) + var(--space-3)) 0 var(--space-8);
   }
 
-  .mobileSharedSheet .venueHero > .venueImage--sign .pubSign--compact .pubSign__art {
+  .mobileSharedSheet .venueHero .venueImage--sign .pubSign--compact .pubSign__art {
     max-height: 60px;
   }
 

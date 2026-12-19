@@ -5,6 +5,7 @@ import type { Venue } from "@/lib/venues";
 import { venueKindLabel, venueKindNoun } from "@/lib/venueKindFilters";
 import { venueAreaLabel } from "@/lib/venueDisplay";
 import VenueImage from "@/components/media/VenueImage";
+import { PubSignFallbackSlot } from "@/components/wild/PubSignSlot";
 import { Button } from "@/components/ui/button";
 import { LOG_PRICE_DOOR_LABEL } from "@/lib/logPriceDoorLabel";
 import VenueDirectionsButton from "./VenueDirectionsButton";
@@ -33,6 +34,7 @@ export default function VenueHero({
   reserveLogSpace?: boolean;
   revealBloom?: boolean;
 }) {
+  const area = venueAreaLabel(venue);
   return (
     <>
       {/* The grab handle is the primary drag surface on mobile — a generous
@@ -56,11 +58,17 @@ export default function VenueHero({
             { url: communityPhotoUrl, provenance: "community" },
           ]}
           alt={`${venue.name} exterior or ${venueKindNoun(venue.kind)} interior photo`}
-          venueName={venue.name}
-          venueArea={venueAreaLabel(venue)}
-          {...(photoFallback ? {
-            fill: true, frame: "cover", fit: "cover", unavailableFallback: photoFallback,
-          } : { width: 720, height: 420 })}
+          fill
+          frame="cover"
+          fit="cover"
+          sizes="(max-width: 1023px) 100vw, 420px"
+          unavailableFallback={photoFallback ?? (
+            <PubSignFallbackSlot name={venue.name} area={area} className="venueImage--header venueBaselinePhoto">
+              <div className="venueImage venueImage--empty venueImage--header venueImage--named">
+                <span>{venue.name}</span>
+              </div>
+            </PubSignFallbackSlot>
+          )}
         />
         {actions}
       </div>
@@ -72,7 +80,7 @@ export default function VenueHero({
       <div className="venueHeroHead">
         <div className="venueHeroName">
           <h3 id={titleId} tabIndex={-1}>{venue.name}</h3>
-          <p className="venueHeroMeta">{`${venueKindLabel(venue.kind)} · ${venueAreaLabel(venue)}`}</p>
+          <p className="venueHeroMeta">{`${venueKindLabel(venue.kind)} · ${area}`}</p>
           <VenueDirectionsButton venue={venue} />
         </div>
         <div className="venueHeroPriceActions">
