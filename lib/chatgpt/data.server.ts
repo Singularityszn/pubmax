@@ -3,7 +3,7 @@ import { beerPintServing } from "@/lib/beerPintServing";
 import { searchComparisonPubs } from "@/lib/comparisonPubs.server";
 import { menuBorough } from "./londonMenuPubs.server";
 import { nearby, resolvePubs } from "./places.server";
-import { byName, drinkRequest, identity, listedMenu, searchOffers } from "./drinks.server";
+import { byName, drinkSearchTerms, identity, listedMenu, namedMenuPrices, searchOffers } from "./drinks.server";
 import { isNationalBaseVenueId } from "@/lib/cityVenueIds";
 import { lookupVenueDetail } from "@/lib/venueDetailIndex";
 import { isDemoDrinkProvenance } from "@/lib/drinks";
@@ -25,11 +25,12 @@ function httpsUrl(value: unknown): string | null {
   } catch { return null; }
 }
 
-type PubView = "pints" | "menu" | { drink: string };
+type PubView = "pints" | "menu" | { drink: string; maxPriceGbp?: number };
 
 export async function searchMcpPubs(query: string, limit: number) {
   const found = await searchComparisonPubs(query, limit);
-  const text = query.replace(/\s+/g, " ").replace(/[?!.]+$/, "").replace(/, ?(?:UK|United Kingdom)$/i, "");
+  const { comparison, maxPriceGbp } = drinkSearchTerms(query);
+  const text = comparison.replace(/, ?(?:UK|United Kingdom)$/i, "");
   const branch = /^(.+)(?: in |, ?)([^,]+, ?(?:Greater )?London)$/i.exec(text)
     ?? /^(.+)(?: in |, ?)(.+)$/i.exec(text);
   if (!branch || byName(text, found).length) return { found };
@@ -43,13 +44,21 @@ export async function searchMcpPubs(query: string, limit: number) {
     if (!(error instanceof NightArchitectError)) throw error;
     return { found };
   }
-  const matches = byName(name, candidates.map(candidate => candidate.pub));
-  if (!matches.length && !byName(name, found).length) return { found };
+  const matches = byName(name, candidates.map(candidate => candidate.pub)).slice(0, limit);
+  if (!matches.length && !byName(name, found).length && !byName(name, await searchComparisonPubs(name, limit)).length) {
+    return { found };
+  }
   const drink = item?.[1]?.replace(/^(?:what|how much) does (.+) cost$/i, "$1")
-    .replace(/^(?:how much (?:is|are) |what(?: is|'s|’s) (?:the )?price of )/i, "")
+    .replace(/^(?:the )?price of /i, "")
     .replace(/^(?:a|an|the) /i, "").replace(/^(?:menu|prices?)$/i, "");
-  const view: PubView = drink ? { drink } : item ? "menu" : "pints";
-  return { found: matches.slice(0, limit), view, qualified: true };
+  const view: PubView = drink ? { drink, maxPriceGbp } : item ? "menu" : "pints";
+  if (maxPriceGbp !== undefined) {
+    if (!drink) return { found: [], qualified: true };
+    const cards = await Promise.all(matches.map(pub => publicPubDetails(pub.id, false, view)));
+    const venues = cards.filter((pub): pub is PublicPub => !!pub?.prices.length);
+    return { found: venues, venues, qualified: true };
+  }
+  return { found: matches, view, qualified: true };
 }
 
 export async function publicPubDetails(id: string, includeHistory: boolean, request: PubView = "pints"): Promise<PublicPub | null> {
@@ -103,7 +112,7 @@ export async function publicPubDetails(id: string, includeHistory: boolean, requ
   const view = filtered ? "menu" : request;
   const menu = view === "menu" && updates && bundle.status !== "unavailable"
     ? listedMenu(matched, updates.drink, bundle.rows) : [];
-  const menuPrices = filtered ? menu.filter(drinkRequest(request).match) : menu;
+  const menuPrices = filtered ? namedMenuPrices(menu, request) : menu;
   return {
     id: pub.id, name: pub.name.slice(0, 160),
     area: view === "menu" && isNationalBaseVenueId(id)
@@ -152,6 +161,7 @@ export async function searchPublicPubs(query: string, limit: number): Promise<Pu
   let view: PubView = "pints";
   if (!ids.length) {
     const search = await searchMcpPubs(query, limit * 2);
+    if (search.venues) return search.venues.slice(0, limit);
     if (search.qualified && !search.found.length) return [];
     ids = search.found.map(p => p.id);
     view = search.view ?? "pints";

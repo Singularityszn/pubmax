@@ -112,7 +112,7 @@ function groupedRequest(query: string) {
 
 const wineByTheGlass = /^glass(?:es)? of wine$/;
 
-export function drinkRequest({ drink, serving }: Pick<OfferQuery, "drink" | "serving">) {
+function drinkRequest({ drink, serving }: Pick<OfferQuery, "drink" | "serving">) {
   const query = key((drink ?? "").trim().replace(/^an?\s+/i, "")).replace(/^(?:the )?cheap(?:est)? /, "");
   if (drink && !query) throw new NightArchitectError("Give a drink name or category.");
   if (!drink || /^pints?$/.test(query) || (/^beers?$/.test(query) && serving !== "any")) {
@@ -252,19 +252,32 @@ function priceSearchParts(subject: string, hasBudget: boolean) {
   return null;
 }
 
-export function searchOffers(query: string, limit: number) {
+export function drinkSearchTerms(query: string) {
   const request = query.trim().replace(/\s+/g, " ").replace(/[?!.]+$/, "")
     .replace(/^(?:where can (?:i|we) (?:get|find)|(?:show|find)(?: me)?) /i, "")
-    .replace(/^(?:(?:what|where|which)(?: is| are|['’]s)|how much (?:is|are)) /i, "");
+    .replace(/^(?:(?:what|where|which)(?: is| are|['’]s)|how much (?:is|are|for)) /i, "");
   const ceiling = / (?:(?:for|costs?|are|is) )?(?:under|below) £\s*(\d{1,5}(?:\.\d{1,2})?)(?= |$)/i;
   const amount = ceiling.exec(request)?.[1];
   const comparison = amount ? request.replace(ceiling, "").replace(/^which /i, "") : request;
+  const maxPriceGbp = amount ? (Math.round(Number(amount) * 100) - 1) / 100 : undefined;
+  return { comparison, maxPriceGbp };
+}
+
+export function namedMenuPrices(menu: Price[], request: { drink: string; maxPriceGbp?: number }) {
+  const { match } = drinkRequest(request);
+  const recent = recentCheapestPintPrice(londonDayKey(Date.now()));
+  return menu.filter(price => match(price) && (request.maxPriceGbp === undefined ||
+    (price.priceGbp <= request.maxPriceGbp && recent(price.observedAt))));
+}
+
+export function searchOffers(query: string, limit: number) {
+  const { comparison, maxPriceGbp } = drinkSearchTerms(query);
   // A cheap pub request uses the same menu comparison as cheap drinks, across drink groups.
   const subject = comparison
     .replace(/ (?:at|in) (?:a )?pubs? (?=(?:in|near|around|by) )/i, " ")
     .replace(/^(?:pubs?|drinks?) prices? (?:(?:in|near|around|by) )?/i, "drinks in ")
     .replace(/^((?:the )?cheap(?:est|er)? )pubs? (?!with )(?:(?:in|near|around|by) )?/i, "$1drinks in ");
-  const parts = priceSearchParts(subject, Boolean(amount));
+  const parts = priceSearchParts(subject, maxPriceGbp !== undefined);
   if (!parts) return null;
   const { cheap, itemName, location } = parts;
   if (!itemName || !location || /\b(?:pubs?|bars?|crawl|walk|at)\b/i.test(itemName)) return null;
@@ -273,8 +286,7 @@ export function searchOffers(query: string, limit: number) {
     && /^(?:drinks?|beverages?)$/i.test(itemName.replace(noAlcohol, ""));
   const drink = nonAlcoholic ? "non-alcoholic drinks" : itemName.replace(/ prices?$/i, "");
   const place = nonAlcoholic ? location.replace(noAlcohol, "") : location;
-  if (!cheap && !amount && !knownDrink(drink)) return null;
-  const maxPriceGbp = amount ? (Math.round(Number(amount) * 100) - 1) / 100 : undefined;
+  if (!cheap && maxPriceGbp === undefined && !knownDrink(drink)) return null;
   return offers({ place, drink, maxPriceGbp, limit });
 }
 

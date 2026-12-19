@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { POST, GET, OPTIONS } from "@/app/api/mcp/route";
 
 function request(body: unknown, headers: Record<string, string> = {}) {
@@ -82,6 +82,8 @@ it.each(["https://claude.ai", "https://chatgpt.com"])("allows anonymous MCP read
 });
 
 it("finds the same named pub by area and keeps a named drink tied to the cited menu", async () => {
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-19T12:00:00Z") });
+  onTestFinished(() => { vi.useRealTimers(); });
   async function read(name: string, args: Record<string, string>) {
     const response = await POST(request({ jsonrpc: "2.0", id: 7, method: "tools/call", params: { name, arguments: args } }));
     const { result } = await response.json();
@@ -94,6 +96,7 @@ it("finds the same named pub by area and keeps a named drink tied to the cited m
   expect(cards.venues).toMatchObject([{ id: camden.results[0].id }]);
   const wrongTown = await read("search", { query: "The Salisbury in Salisbury" });
   expect(wrongTown.results).not.toContainEqual(expect.objectContaining({ id: "venue-19svw63" }));
+  expect((await read("search", { query: "The Ice Wharf in Leeds" })).results).toEqual([]);
 
   const query = "What is the price of English breakfast tea at The Salisbury in Haringey, London?";
   const { results } = await read("search", { query });
@@ -106,6 +109,14 @@ it("finds the same named pub by area and keeps a named drink tied to the cited m
   expect(menu.url).toBe(results[0].url);
   const { drink, measure, priceGbp, observedAt } = venues[0].prices[0];
   expect(JSON.parse(menu.text).prices).toContainEqual(expect.objectContaining({ drink, measure, priceGbp, observedAt }));
+
+  const item = "English breakfast tea at The Salisbury in Haringey";
+  const cheaper = "Show me " + item + " under £" + (priceGbp + 0.01).toFixed(2);
+  const affordable = await read("pubmaxx_search_venues", { query: cheaper });
+  expect(affordable.venues).toMatchObject([{ id: results[0].id, prices: [{ drink, measure, priceGbp, observedAt }] }]);
+  const strict = item + " under £" + priceGbp.toFixed(2);
+  expect((await read("search", { query: strict })).results).toEqual([]);
+  expect((await read("pubmaxx_search_venues", { query: strict })).venues).toEqual([]);
 });
 
 it.each([
