@@ -277,14 +277,18 @@ for (const scenario of phoneRequests) {
     expect(body.inferredContext.drinkCategory).toBe(scenario.category);
     expect(body.inferredContext.zeroProof).toBe(scenario.zeroProof);
     expect(body.stops).toHaveLength(2);
+    await expect(intent.getByRole("textbox", { name: "Where, how many, what budget" })).toHaveValue(scenario.query);
     const result = intent.locator(".mobilePlannerResult");
     await expect(result).toBeVisible();
     await expect(result.locator(".mobilePlannerConfidence")).not.toContainText("one recorded pint");
     if (!scenario.zeroProof) {
-      await expect(result.locator(".mobilePlannerConfidence")).toContainText("We don't have recorded prices for the drink you picked.");
+      await expect(result.locator(".mobilePlannerConfidence")).toContainText("We don't have prices for the drink you picked.");
     }
     await result.scrollIntoViewIfNeeded();
     await testInfo.attach("phone-drink-plan", { body: await page.screenshot(), contentType: "image/png" });
+    await page.getByRole("button", { name: "Reverse route", exact: true }).click();
+    await expect(result).toHaveCount(0);
+    await expect(intent.getByRole("textbox", { name: "Where, how many, what budget" })).toHaveValue(scenario.query);
   });
 }
 
@@ -296,6 +300,7 @@ test("phone planner refuses an unsupported Gin brand before requesting a generic
     }
   });
   const intent = await openPhonePlanner(page, "drink=gin&brand=sipsmith");
+  await intent.getByRole("textbox", { name: "Where, how many, what budget" }).fill("Soho");
   await intent.getByRole("button", { name: "Make a plan", exact: true }).click();
   const alert = intent.getByRole("alert");
   await expect(alert).toContainText("The planner cannot match Sipsmith yet.");
@@ -401,7 +406,7 @@ for (const scenario of [
     await expect(route.getByRole("button", { name: "Save as story", exact: true })).toHaveCount(0);
     await route.locator(".routeHeader").scrollIntoViewIfNeeded();
     await testInfo.attach("soft-drink-plan", { body: await page.screenshot(), contentType: "image/png" });
-    await page.getByRole("button", { name: "Close planner", exact: true }).click();
+    await page.getByRole("button", { name: "Close and return to the map", exact: true }).click();
     await page.getByRole("button", { name: "More drinks. Drink shown on the map: Soft drinks", exact: true }).click();
     const drinkSheet = page.locator('.mobileSheetPortal[data-sheet-kind="drink"]');
     await expect(drinkSheet.getByRole("button", { name: "Soft drinks", exact: true })).toHaveAttribute("aria-pressed", "true");
@@ -554,7 +559,7 @@ test("generated Cocktail uses the map's Cocktail filter policy", async ({ page }
   const body = await response.json() as { inferredContext: { drinkCategory: string } };
   expect(body.inferredContext.drinkCategory).toBe("cocktail");
   await expect(page).toHaveURL(/[?&]drink=cocktail(?:&|$)/);
-  await page.getByRole("button", { name: "Close planner", exact: true }).click();
+  await page.getByRole("button", { name: "Close and return to the map", exact: true }).click();
   const filtersButton = page.getByRole("button", { name: /^Filters/ });
   await filtersButton.click();
   const sheet = page.locator('.mobileSheetPortal[data-sheet-kind="filters"]');
@@ -755,7 +760,7 @@ for (const scenario of [
     await expect(route.getByRole("heading", { name: scenario.heading, exact: true })).toBeVisible();
     await expect(rows.nth(0)).toContainText("£4.60, community report");
     const names = [await rows.nth(0).locator("strong").innerText(), await rows.nth(1).locator("strong").innerText()];
-    await page.getByRole("button", { name: "Close planner", exact: true }).click();
+    await page.getByRole("button", { name: "Close and return to the map", exact: true }).click();
     await page.getByRole("button", { name: /^Filters/ }).click();
     const sheet = page.locator('.mobileSheetPortal[data-sheet-kind="filters"]');
     const view = sheet.getByRole("group", { name: "Map view" }).getByRole("button", { name: scenario.view, exact: true });

@@ -59,6 +59,7 @@ export function MobilePlanActivation({
   cityId,
   initialNightArea,
   venuesById,
+  currentStops,
   defaultDrinkSelection,
   onGenerated,
 }: {
@@ -66,6 +67,7 @@ export function MobilePlanActivation({
   /** Null when no area is crawl-ready, so the reader picks one. */
   initialNightArea: NightAreaSlug | null;
   venuesById?: ReadonlyMap<string, Venue>;
+  currentStops?: readonly string[];
   defaultDrinkSelection?: MapPlanDrinkSelection;
   onGenerated: (plan: GeneratedMobilePlan) => void;
 }) {
@@ -99,7 +101,8 @@ export function MobilePlanActivation({
   const [zeroProof, setZeroProof] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [result, setResult] = useState<{
+  const [preview, setPreview] = useState<{
+    stopIds: string[];
     confidence: PlanningConfidence;
     budget: PlanBudgetSummary;
     routeTotalLabel: string;
@@ -107,6 +110,11 @@ export function MobilePlanActivation({
     // L12: full grounded response carried for a zero-regeneration Plan transfer.
     mapRoute: MapGeneratedRouteResponse | null;
   } | null>(null);
+  const sameRoute = !currentStops || (
+    preview?.stopIds.length === currentStops.length &&
+    preview.stopIds.every((id, index) => id === currentStops[index])
+  );
+  const result = sameRoute ? preview : null;
   const routeUpgradeRef = useRef<AbortController | null>(null);
   const requestRef = useRef<AbortController | null>(null);
   const speech = useTransientSpeechInput(query, setQuery);
@@ -204,7 +212,8 @@ export function MobilePlanActivation({
         endings: body.endingRecommendations,
       } satisfies GeneratedMobilePlan;
       const stopIds = generated.stops.map((stop) => stop.venueId);
-      setResult({
+      setPreview({
+        stopIds,
         confidence: generated.confidence,
         budget: generated.budget,
         routeTotalLabel: planRouteTotalsFallbackLabel(generated.routeTotals),
@@ -219,7 +228,7 @@ export function MobilePlanActivation({
       void resolvePlanRouteTotalLabel(stopIds, generated.routeTotals, venuesById, routeController.signal)
         .then((routeTotalLabel) => {
           if (routeController.signal.aborted) return;
-          setResult((current) => (current ? { ...current, routeTotalLabel } : current));
+          setPreview((current) => (current ? { ...current, routeTotalLabel } : current));
         })
         .catch(() => {
           /* fail-soft: keep the straight-line label already shown */
