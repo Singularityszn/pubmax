@@ -23,6 +23,7 @@ import PubSocialPosts from "@/components/pubs/PubSocialPosts";
 import RankThisPub from "@/components/pubs/RankThisPub";
 import SaveToListControl from "@/components/savedpubs/SaveToListControl";
 import AddRegularNight from "@/components/tonight/AddRegularNight";
+import { Button } from "@/components/ui/button";
 import Screen from "@/components/ui/screen";
 import VenueReadUnavailable from "@/components/venue/VenueReadUnavailable";
 
@@ -440,7 +441,7 @@ async function renderPub(venue: Venue) {
       {isPubVenueKind(venue.kind) || venue.kind === "bar" ? <JsonLd data={venueJsonLd(venue, listed)} /> : null}
       <PubMapClickScript />
       <BookingClickAnalytics />
-      <div className="pubPage__inner">
+      <div className="pubPage__inner pubPage__inner--venue">
         <Screen
           as="section"
           kicker={venueAreaLabel(venue)}
@@ -473,8 +474,10 @@ async function renderPub(venue: Venue) {
           }
         />
         <nav className="pubPage__visit" aria-label="Visit this pub">
-          <div className="screenPrimary" data-primary-action="">
-            <Link<string> data-pub-action="map" href={mapHref} prefetch={false}>Open on the map</Link>
+          <div className="pubPage__map" data-primary-action="">
+            <Button asChild size="large">
+              <Link<string> data-pub-action="map" href={mapHref} prefetch={false}>Open on the map</Link>
+            </Button>
           </div>
           <PubPlanLink venue={venue} />
         </nav>

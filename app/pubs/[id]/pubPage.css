@@ -480,29 +480,29 @@
   text-align: center;
 }
 
-.pubPage__visit > .screenPrimary {
+.pubPage__visit > .pubPage__map {
   flex-basis: 11rem;
   display: grid;
 }
 
-.pubPage__inner:has(> .pubPage__visit) > .pubPage__hero {
+.pubPage__inner--venue > .pubPage__hero {
   aspect-ratio: 16 / 7;
 }
 
 @media (min-width: 44rem) {
-  .pubPage__inner:has(> .pubPage__visit) {
+  .pubPage__inner--venue {
     grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
   }
 
-  .pubPage__inner:has(> .pubPage__visit) > * {
+  .pubPage__inner--venue > * {
     grid-column: 1 / -1;
   }
 
-  .pubPage__inner:has(> .pubPage__visit) > .screen {
+  .pubPage__inner--venue > .screen {
     grid-area: 1 / 1;
   }
 
-  .pubPage__inner:has(> .pubPage__visit) > .pubPage__hero {
+  .pubPage__inner--venue > .pubPage__hero {
     grid-area: 1 / 2;
     align-self: center;
     aspect-ratio: 4 / 3;
