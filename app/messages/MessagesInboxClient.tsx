@@ -4,7 +4,7 @@ import { MessageCircle, Search, SquarePen } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 
 import RobinMark from "@/components/brand/RobinMark";
 import EmptyState from "@/components/ui/empty-state";
@@ -26,6 +26,7 @@ import {
 } from "@/lib/messages";
 import { MessageOnlineCount } from "@/components/messages/MessageOnlineLabels";
 import { inboxTimeLabel } from "@/lib/messageTimeline";
+import { readConnection, shouldPrefetch } from "@/lib/prefetchVenue";
 
 import { useInboxThreadsLoader } from "./useInboxThreadsLoader";
 
@@ -126,6 +127,21 @@ export default function MessagesInboxClient({
     refresh,
     accountDataReady,
   } = useInboxThreadsLoader({ accountRevision, user, authHandle, paneHidden, activeConversationId });
+
+  const canOpenThread = !activeConversationId && accountDataReady && !!user && !!handle &&
+    !handleNotOwned && !needsSignIn && conversations.length > 0;
+  useEffect(() => {
+    if (!canOpenThread) return;
+    // Loading the component is safe. Reading any conversation can mark it read.
+    function prepareThread() {
+      if (document.hidden || !shouldPrefetch(readConnection(navigator))) return;
+      document.removeEventListener("visibilitychange", prepareThread);
+      void import("@/components/messages/MessageThread").catch(() => {});
+    }
+    document.addEventListener("visibilitychange", prepareThread);
+    prepareThread();
+    return () => document.removeEventListener("visibilitychange", prepareThread);
+  }, [canOpenThread]);
 
   const retryButton = (
     <button
