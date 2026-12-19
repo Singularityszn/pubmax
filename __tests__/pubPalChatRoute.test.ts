@@ -22,12 +22,11 @@ vi.mock("@/lib/palClaudeChat.server", async (original) => ({
 
 const authState = vi.hoisted(() => ({ userId: null as string | null, checks: 0 }));
 
-vi.mock("@/lib/authServer", () => ({
-  callerUserId: async () => {
-    authState.checks += 1;
-    return authState.userId;
-  },
-}));
+vi.mock("@/lib/authServer", () => {
+  const read = async () => { authState.checks += 1; return authState.userId; };
+  const verify = async () => { const id = await read(); return id ? { status: "verified", identity: { id } } : { status: "invalid" }; };
+  return { callerUserId: read, verifyCallerAuth: verify };
+});
 
 const tasteState = vi.hoisted(() => ({ taste: null as unknown }));
 const identityState = vi.hoisted(() => ({ dateOfBirth: null as string | null }));
