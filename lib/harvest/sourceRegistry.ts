@@ -117,6 +117,8 @@ export type HarvestSource = {
    * `openDataSourceUrl` refuses a URL under any of them before it is asked.
    */
   disallowedPaths?: readonly string[];
+  /** A directory can grant a narrower scope than its robots.txt allows. */
+  publicListingPath?: RegExp;
   /** What this source is expected to yield, and what it plainly will not. */
   notes: string;
 };
@@ -629,6 +631,7 @@ export const HARVEST_SOURCES: readonly HarvestSource[] = [
     id: "pints-lol-uk",
     label: "Pints.lol",
     url: "https://www.pints.lol/",
+    publicListingPath: /^\/$/,
     kind: "price-listing",
     firstParty: false,
     nonFirstPartyException:
@@ -644,6 +647,7 @@ export const HARVEST_SOURCES: readonly HarvestSource[] = [
     id: "whoozgot-uk",
     label: "WhoozGot",
     url: "https://whoozgot.com/bars",
+    publicListingPath: /^\/(?:bars|venue\/[\p{L}\p{N}_-]+)\/?$/u,
     kind: "price-listing",
     firstParty: false,
     nonFirstPartyException:
@@ -660,6 +664,7 @@ export const HARVEST_SOURCES: readonly HarvestSource[] = [
     id: "unipints-uk",
     label: "UniPints",
     url: "https://www.unipints.com/pints",
+    publicListingPath: /^\/(?:pints|(?:pints|pubs)\/[\p{L}\p{N}_-]+)\/?$/u,
     kind: "price-listing",
     firstParty: false,
     nonFirstPartyException:
