@@ -17,6 +17,13 @@ export declare function osmPubIdentities(
   snapshotPubs: ReadonlyArray<Record<string, unknown>>,
 ): Map<string, BranchIdentity>;
 
+export declare function siteHarvestContext(
+  harvestRows: ReadonlyArray<Record<string, unknown>>,
+  pubs: ReadonlyArray<{ ref: string; name: string; lat: number; lng: number }>,
+  owners: Map<string, string>,
+  snapshotPubs: ReadonlyArray<Record<string, unknown>>,
+): { owners: Map<string, string>; servedRefs: Set<string>; pubIdentities: Map<string, BranchIdentity> };
+
 export declare function addSiteHarvestRows(
   harvestRows: ReadonlyArray<Record<string, unknown>>,
   options: {
