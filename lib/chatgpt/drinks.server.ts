@@ -229,6 +229,29 @@ export async function pricedOffers(candidates: Awaited<ReturnType<typeof nearbyF
   return [...best.values()].sort((a,b) => a.priceGbp - b.priceGbp || a.distanceMetres - b.distanceMetres);
 }
 
+function knownDrink(drink: string) {
+  const item = key(drink).replace(/^(?:cups?|pot|pints?) of /, "");
+  return Boolean(groupedRequest(item)) || wineByTheGlass.test(item) || /^(?:teas?|hot chocolate|water)$/.test(item)
+    || drinkKeywordSpans(item).some(span => span.start === 0 && span.end === item.length);
+}
+
+function priceSearchParts(subject: string, hasBudget: boolean) {
+  const [, cheap, rest] = /^(?:(?:the|an?) )?(cheap(?:est|er)? )?(.+)$/i.exec(subject) ?? [];
+  if (!rest) return null;
+  const separated = /^(.+?) (?:in|near|around|by) (.+)$/i.exec(rest);
+  if (separated) return { cheap, itemName: separated[1]!, location: separated[2]! };
+  // A pub name can start with a drink. Only split a short query with a price
+  // cue, and match the longest drink first so "flat white" stays together.
+  for (let end = rest.lastIndexOf(" "); end > 0; end = rest.lastIndexOf(" ", end - 1)) {
+    const itemName = rest.slice(0, end);
+    if (!cheap && !hasBudget && !/ prices?$/i.test(itemName)) continue;
+    if (knownDrink(itemName.replace(/ prices?$/i, ""))) {
+      return { cheap, itemName, location: rest.slice(end + 1) };
+    }
+  }
+  return null;
+}
+
 export function searchOffers(query: string, limit: number) {
   const request = query.trim().replace(/\s+/g, " ").replace(/[?!.]+$/, "")
     .replace(/^(?:where can (?:i|we) (?:get|find)|(?:show|find)(?: me)?) /i, "")
@@ -241,21 +264,16 @@ export function searchOffers(query: string, limit: number) {
     .replace(/ (?:at|in) (?:a )?pubs? (?=(?:in|near|around|by) )/i, " ")
     .replace(/^(?:pubs?|drinks?) prices? (?:(?:in|near|around|by) )?/i, "drinks in ")
     .replace(/^((?:the )?cheap(?:est|er)? )pubs? (?!with )(?:(?:in|near|around|by) )?/i, "$1drinks in ");
-  const parts = /^(?:(?:the|an?) )?(cheap(?:est|er)? )?(.+?) (?:in|near|around|by) (.+)$/i.exec(subject);
+  const parts = priceSearchParts(subject, Boolean(amount));
   if (!parts) return null;
-  const [, cheap, itemName, location] = parts;
+  const { cheap, itemName, location } = parts;
   if (!itemName || !location || /\b(?:pubs?|bars?|crawl|walk)\b/i.test(itemName)) return null;
   const noAlcohol = / without alcohol$/i;
   const nonAlcoholic = (noAlcohol.test(itemName) || noAlcohol.test(location))
     && /^(?:drinks?|beverages?)$/i.test(itemName.replace(noAlcohol, ""));
   const drink = nonAlcoholic ? "non-alcoholic drinks" : itemName.replace(/ prices?$/i, "");
   const place = nonAlcoholic ? location.replace(noAlcohol, "") : location;
-  if (!cheap && !amount) {
-    const item = key(drink).replace(/^(?:cups?|pot|pints?) of /, "");
-    const known = groupedRequest(item) || wineByTheGlass.test(item) || /^(?:teas?|hot chocolate|water)$/.test(item)
-      || drinkKeywordSpans(item).some(span => span.start === 0 && span.end === item.length);
-    if (!known) return null;
-  }
+  if (!cheap && !amount && !knownDrink(drink)) return null;
   const maxPriceGbp = amount ? (Math.round(Number(amount) * 100) - 1) / 100 : undefined;
   return offers({ place, drink, maxPriceGbp, limit });
 }
