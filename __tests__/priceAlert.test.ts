@@ -61,6 +61,13 @@ describe("price alerts", () => {
     expect(safePriceAlertReturnTo(`${door}&sel=venue-11wwbzz`)).toBeNull();
   });
 
+  it.each(["", "unknown-area"])("discards a missing or invalid returned area: %s", (area) => {
+    const params = new URLSearchParams({ sel: "venue-11wwbzz", priceAlert: "1" });
+    if (area) params.set("priceAlertArea", area);
+    expect(consumePriceAlertReturnIntent(params.toString(), "venue-11wwbzz", "london"))
+      .toEqual({ area: null, search: "sel=venue-11wwbzz" });
+  });
+
   it("rejects another pub, another city and invalid sign-in return values", () => {
     const returnTo = priceAlertSignInReturnTo("venue-11wwbzz", "camden")!;
     const search = new URL(returnTo, "https://pubmax.invalid").search;

@@ -136,9 +136,11 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   // card is not templated, so it carries the brand itself.
   const pubs = pubsInBorough(venues, slug);
   const stats = pintFactStats(pubs, name, slug);
-  const title = checkedTitle(`Cheapest pints in ${name}`, [stats.newestObservedAt]);
-  const cardTitle = appPageTitle(title);
   const cheapest = listBoroughs(pubs)[0]?.cheapestPint ?? null;
+  const title = cheapest
+    ? checkedTitle(`Cheapest pints in ${name}`, [stats.newestObservedAt])
+    : `Pubs in ${name}`;
+  const cardTitle = appPageTitle(title);
   const count = `${pubs.length} ${pubs.length === 1 ? "pub" : "pubs"} in ${name}`;
   const description = cheapest
     ? `${boroughAnswer(name, cheapest).text} Compare ${count} and plan a pub crawl.`

@@ -4706,7 +4706,8 @@ html[data-theme="dark"] .appShell .mapStage .maplibregl-ctrl-group button .mapli
   .logDropBar {
     position: sticky;
     bottom: 8px;
-    z-index: 2;
+    /* Below the phone venue sheet's floating header (z-index 2). */
+    z-index: 1;
     padding-top: 8px;
     /* Fade the panel behind the sticky button so drop cards don't crowd it. */
     background: linear-gradient(

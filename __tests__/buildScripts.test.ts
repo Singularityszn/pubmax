@@ -130,6 +130,7 @@ describe("build scripts", () => {
       "build:pubmaxxing-seed",
       "build:uk-base",
       "build:discover-board",
+      "build:map-opening",
     ];
     const bin = path.join(root, "node_modules", ".bin");
     mkdirSync(bin, { recursive: true });

@@ -18,10 +18,9 @@ import {
   firstSearchParam,
   stopCountFromPubsParam,
 } from "@/lib/cityShare";
-import { loadMapOpeningLayers } from "@/lib/mapOpeningPreview.server";
+import { londonMapOpening } from "@/lib/londonMapOpening.server";
 import { mapPricesReadLineFor } from "@/lib/mapPricesReadLine.server";
 import { pintShareCardVenue, pintShareMetadata } from "@/lib/pintShare";
-import { loadMapBoroughBounds, loadZonePintIndex } from "@/lib/zonePintIndex.server";
 
 type CityMapPageProps = {
   params: Promise<{ city: string }>;
@@ -64,10 +63,9 @@ export default async function CityMapPage({ params }: CityMapPageProps) {
   if (!cityId || !getCity(cityId).enabled) notFound();
   const nonce = (await headers()).get("x-nonce") ?? undefined;
   const fairPintArea = nearestNightAreaForViewport(cityId, getCity(cityId).mapView.center)?.name;
-  const [zonePintIndex, boroughBounds] = cityId === "london"
-    ? await Promise.all([loadZonePintIndex(), loadMapBoroughBounds()])
-    : [null, undefined];
-  const openingLayers = cityId === "london" ? await loadMapOpeningLayers() : null;
+  const { openingLayers, zonePintIndex, boroughBounds } = cityId === "london"
+    ? await londonMapOpening()
+    : { openingLayers: null, zonePintIndex: null, boroughBounds: undefined };
   return (
     <>
       {cityId === "london" ? (
@@ -75,7 +73,7 @@ export default async function CityMapPage({ params }: CityMapPageProps) {
         // still runs after a client navigation, where a plain tag never runs.
         <script async src={`/map-first-paint-init.js?v=${encodeURIComponent(mapWarmVersion)}`} />
       ) : null}
-      {openingLayers ? <MapOpeningLayers layers={openingLayers} /> : null}
+      {openingLayers ? <MapOpeningLayers layers={openingLayers} nonce={nonce} /> : null}
       <PubMaxingShell
         cityId={cityId}
         fairPintPrelude={supportsFairPint(cityId) && fairPintArea ? <FairPintPrelude area={fairPintArea} nonce={nonce} /> : null}
