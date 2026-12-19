@@ -5,6 +5,7 @@ import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 
 import {
+  applyOfficialMenu,
   applyVenueMenuEnrichment,
   loadVenueMenuEnrichmentIndex,
   resetVenueMenuEnrichmentCacheForTests,
@@ -55,6 +56,14 @@ function venue(over: Partial<Venue> = {}): Venue {
 
 afterEach(() => {
   resetVenueMenuEnrichmentCacheForTests();
+});
+
+it("keeps the Stratford menu on its own premises when two pubs share a postcode", () => {
+  const branch = { id: "venue-o6mz8c", name: "King Edward VII, Stratford" };
+  const menu = (address: string) => applyOfficialMenu(venue({ ...branch, address })).menuUrl;
+  expect(menu("47 Broadway, London, E15 4BQ")).toBe("https://kingeddies.co.uk/home/menu/");
+  expect(menu("13 Broadway, London, E15 4BQ")).toBeUndefined();
+  expect(menu("47 Broadway, London, SE15 4BQ")).toBeUndefined();
 });
 
 describe("applyVenueMenuEnrichment", () => {
