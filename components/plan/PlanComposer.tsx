@@ -3743,7 +3743,7 @@ function PlanComposerForm({
                 The option names the drink the way the rest of the app does. */}
             <option value="any">Any drinks</option><option value="zero-proof">Alcohol-free</option>
             {DRINK_CATEGORIES.filter((category) =>
-              category !== "alcohol-free" && category !== "soft-drink" && category !== "coffee" && category !== "other"
+              (!editableContext.zeroProof && category === editableContext.drinkCategory) || !["alcohol-free", "soft-drink", "coffee", "other"].includes(category)
             ).map((category) => <option key={category} value={category}>{categoryLabel(category)}</option>)}
           </select></label>
         </fieldset>

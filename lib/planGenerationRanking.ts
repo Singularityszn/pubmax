@@ -3,6 +3,7 @@ import type { ConciergeVenue } from "@/lib/concierge/rank";
 import { formatGbp } from "@/lib/formatGbp";
 import { canAffectRoute, type NightSignalClaim } from "@/lib/nightSignalClaims";
 import { CATEGORY_META, type DrinkCategory } from "@/lib/drinks";
+import { planUsesPintPrices } from "@/lib/planGenerationDto";
 import type { MapLensPrice } from "@/lib/mapExperienceLens";
 import type { NightContext } from "@/lib/nightPlanning";
 import type { PlanningWeather } from "@/lib/weatherSnapshots";
@@ -15,7 +16,7 @@ export function planScoringDrinkCategory(
   context: Pick<NightContext, "drinkCategory" | "zeroProof">,
 ): DrinkCategory | null {
   const category = context.drinkCategory;
-  return category && category !== "beer" && (!context.zeroProof || category === "soft-drink")
+  return category && category !== "beer" && category !== "other" && (!context.zeroProof || category === "soft-drink")
     ? category
     : null;
 }
@@ -37,7 +38,7 @@ function priceAndZeroProof(
   let score = 0;
   const category = planScoringDrinkCategory(context);
   let categoryPriceExplained = false;
-  const pint = !context.zeroProof && category === null ? comparablePint(venue) : null;
+  const pint = planUsesPintPrices(context) ? comparablePint(venue) : null;
   if (pint !== null) {
     score += PLAN_RECORDED_PINT_LIFT;
     reasons.push(`pints from ${formatGbp(pint)}`);

@@ -74,12 +74,21 @@ export type NightContext = {
   transportConstraints: string[];
 };
 
-const DIET_ALLERGENS = "(gluten|nuts?|peanuts?|dairy|milk|lactose|eggs?|soy|soya|sesame|shellfish|wheat)";
+const DIET_ALLERGEN = "(?:gluten|nuts?|peanuts?|dairy|milk|lactose|eggs?|soy|soya|sesame|shellfish|wheat)";
+const ALLERGEN_JOIN = /\s*,\s*(?:(?:and|or)\s+)?|\s+(?:and|or|&)\s+/;
+const ALLERGEN_LIST = `${DIET_ALLERGEN}(?:(?:${ALLERGEN_JOIN.source})${DIET_ALLERGEN}\\b(?!\\s+for\\b))*`;
+// A comma alone starts a separate need in “tea with milk, nut allergy”.
+// A list before “allergies” needs a final conjunction, as in “milk, nut and wheat”.
+const FOOD_STATEMENT = /(?:^|[,;:!?]|\b(?:and|plus|but))\s*(?:(?:i|we|they)(?:\s+(?:both|all))?\s+have\s+)?/;
+const FOOD_CUE = /\b(?:with|including|has|got|history of|(?:people|guests|friends|mates) have|my|our|their|his|her)\s+/;
+const FOOD_LIST_START = `(?<=(?:${FOOD_STATEMENT.source}|${FOOD_CUE.source})(?:(?:an?|severe)\\s+)?)`;
+const MILK_IN_DRINK = /(?<=\b(?:tea|coffee|chai|chocolate)\s+with\s+)milk\s*,/;
+const BEFORE_ALLERGY = `(?:${FOOD_LIST_START}(?!${MILK_IN_DRINK.source})${ALLERGEN_LIST},?\\s+(?:and|or|&)\\s+)?${DIET_ALLERGEN}`;
 const DIET_WORD = new RegExp(
-  `\\b(?:(vegan|vegetarian|pescatarian|halal|kosher)s?|(coeliac|celiac)|${DIET_ALLERGENS}[ \u2010\u2011-]free`
-    + `|(?:without|no|avoid|free\\s+(?:of|from)|(?:allerg(?:ic|y)\\s+to|intoleran(?:t|ce)\\s+(?:to|of))(?=\\s+milk\\b))\\s+${DIET_ALLERGENS}`
-    + `|${DIET_ALLERGENS}\\s+(?:allerg(?:y|ies|ic)|intoleran(?:t|ce))`
-    + `|(allerg(?:y|ies|ic|en|ens)|intoleran(?:t|ce)))\\b`,
+  `\\b(?:(vegan|vegetarian|pescatarian|halal|kosher)s?|(coeliac|celiac)|(${DIET_ALLERGEN})[ \u2010\u2011-]free`
+    + `|(?:without|no|avoid|free\\s+(?:of|from))\\s+(${DIET_ALLERGEN})`
+    + `|(${BEFORE_ALLERGY})\\s+(?:allerg(?:y|ies|ic)|intoleran(?:t|ce))`
+    + `|(allerg(?:y|ies|ic|en|ens)|intoleran(?:t|ce))(?:\\s+(?:to|of)\\s+(${ALLERGEN_LIST}))?)\\b`,
   "gi",
 );
 
@@ -94,19 +103,27 @@ function allergenFree(word: string): string {
  * or intolerance but cannot identify the allergen.
  */
 export function planDietaryNeeds(...texts: readonly string[]): string[] {
-  const needs: string[] = [];
+  const needs = new Set<string>();
   for (const text of texts) {
     for (const match of text.toLowerCase().matchAll(DIET_WORD)) {
-      const [, diet, coeliac, freeOf, withoutOf, allergicTo, allergy] = match;
-      const allergen = freeOf ?? withoutOf ?? allergicTo;
+      const [, diet, coeliac, freeOf, withoutOf, foods, allergy, targets] = match;
+      const list = foods ?? targets;
+      if (list) {
+        // Keep the generic label for “allergic to nuts”. “Nut allergy” already maps to nut-free.
+        for (const food of list.split(ALLERGEN_JOIN)) {
+          needs.add(targets && food !== "milk" ? "allergy" : allergenFree(food));
+        }
+        continue;
+      }
+      const allergen = freeOf ?? withoutOf;
       const need = diet
         ?? (coeliac ? "gluten-free" : undefined)
         ?? (allergen ? allergenFree(allergen) : undefined)
         ?? (allergy ? "allergy" : undefined);
-      if (need && !needs.includes(need)) needs.push(need);
+      if (need) needs.add(need);
     }
   }
-  return needs;
+  return [...needs];
 }
 
 /**

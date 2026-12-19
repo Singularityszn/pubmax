@@ -70,6 +70,16 @@ describe("inferNightContext", () => {
     ["I want pints instead of beer without alcohol", "beer"],
     ["A pint of lager instead of a pint of Guinness Zero", "beer"],
     ["A pint of lager instead of a pint of non-alcoholic cider", "beer"],
+    ["Pints instead of a pint of cold Guinness Zero", "beer"],
+    ["I'll have pints, my mate is not drinking", "beer"],
+    ["My mate is sober and I'll have pints", "beer"],
+    ["My mate is sober and wants an alcohol-free beer and a pint for me", "beer"],
+    ["My friend is sober and a vodka and tonic for me in Camden, under £30 each", "vodka"],
+    ["My mate is not drinking and vodka and cranberry for me", "vodka"],
+    ["My friend wants wine and a beer and a vodka for me in Camden", "vodka"],
+    ["I'll have vodka and coke, my mate is not drinking in Camden, under £30 each", "other"],
+    ["Rum and lemonade for me and my mate is sober in Camden", "other"],
+    ["Wine and cocktails in Camden", "other"],
     ["Pints instead of Thatchers Zero or Guinness AF", "beer"],
     ["A pint of lemonade instead of lager", "soft-drink"],
     ["A pint of lemonade instead of a pint of iced coffee", "soft-drink"],
@@ -235,9 +245,11 @@ describe("inferNightContext", () => {
   });
 
   it("keeps an explicit Soft drinks request as its own category for query-only callers", () => {
-    const soft = inferNightContext("soft drinks in Camden for 3", EVENING);
-    expect(soft.context).toMatchObject({ zeroProof: true, drinkCategory: "soft-drink" });
-    expect(soft.reasons.some((reason) => reason.field === "drinkCategory")).toBe(true);
+    for (const query of ["soft drinks in Camden for 3", "0% soft drinks in Camden", "Lemonade without alcohol"]) {
+      const soft = inferNightContext(query, EVENING);
+      expect(soft.context).toMatchObject({ zeroProof: true, drinkCategory: "soft-drink" });
+      expect(soft.reasons.some((reason) => reason.field === "drinkCategory")).toBe(true);
+    }
     expect(inferNightContext("alcohol free in Camden for 3", EVENING).context.drinkCategory).toBeNull();
     expect(inferNightContext("no alcohol, a beer in Camden", EVENING).context.drinkCategory).toBeNull();
   });
@@ -245,6 +257,10 @@ describe("inferNightContext", () => {
   it.each([
     "No alcohol tonight",
     "No alcohol for my friend and me in Camden",
+    "I don't want alcohol for my friend and me in Camden",
+    "I don’t want to drink alcohol and my mate wants pints in Camden",
+    "We do not drink alcohol in Camden",
+    "No alcoholic drinks for my friend and me in Camden",
     "Alcohol-free drinks for my friend and my sister and me in Camden",
     "A pint of Guinness 0.0 for my mate and me in Camden",
     "A sober crawl for my wife and I tonight in Camden",
@@ -253,6 +269,14 @@ describe("inferNightContext", () => {
     "Tea for me and my mate will have pints",
     "My friends will have lime and lager and tea for me",
     "San Miguel Zero in Camden",
+    "Pilsner Urquell 0.0 in Camden",
+    "Tea instead of Pilsner Urquell in Camden",
+    "Tea in Camden with an allergy to wheat",
+    "Tea in Camden with an allergy to nuts and wheat",
+    "Tea in Camden with wheat and milk allergies",
+    "My mate is allergic to nuts, milk for me and lager for my mate in Camden",
+    "Tea in Camden with an allergy to soya, nuts and wheat",
+    "Allergic to nuts and I want a glass of milk in Camden",
     "Thatchers Zero in Camden",
     "Camden Hells Zero in Soho",
     "Stella Artois AF in Camden",
@@ -282,7 +306,18 @@ describe("inferNightContext", () => {
     "Pubs in Camden selling Guinness 0.0",
     "A pint of bitter 0.0 in Camden",
     "Just water in Camden",
+    "My friend wants a lemonade and a beer and just a water for me in Camden",
     "Two glasses of water in Camden",
+    "A water for me and pints for my mate in Camden",
+    "Bitburger Zero in Camden",
+    "Virgin Bloody Mary AF in Camden",
+    "Tea instead of non-alcoholic craft beer in Camden",
+    "Tea instead of vodka and Coke in Camden",
+    "I want coffee and lemonade, my mate is not drinking in Camden",
+    "My friend is sober and a coffee and lemonade for me in Camden",
+    "My friend wants a burger and a beer for himself and tea for me in Camden",
+    "My mate wants chips and a pint and just tap water for me in Camden",
+    "My friend wants a glass of wine and a pint of lager and tea for me in Camden",
     "I’d like water in Camden",
     "Where in Camden can we get water?",
     "Tea instead of non-alcoholic cider in Camden",
@@ -314,6 +349,14 @@ describe("inferNightContext", () => {
     "Pints in Camden alcohol-free",
     "I want pints in Camden, alcohol-free please",
     "A glass of milk in Camden with a nut allergy",
+    "Two glasses of milk, nut and wheat allergies in Camden",
+    "A glass of cold milk, nut allergy in Camden",
+    "I want milk, nut allergy in Camden",
+    "A glass of oat milk, nut allergy in Camden",
+    "I prefer milk, nut allergy in Camden",
+    "I’ll go for milk, nut allergy in Camden",
+    "Can I have milk, nut and wheat allergies in Camden",
+    "I want to have milk, nut and wheat allergies in Camden",
     "A glass of milk and a milk-free menu in Camden",
     "Heineken Zero in Camden",
     "A non‑alcoholic cider in Camden",
@@ -336,6 +379,9 @@ describe("inferNightContext", () => {
     "Pints at AF office",
     "Pints in Camden version 0.0",
     "I want pints instead of AF lager",
+    "I don't want alcohol-free beer, I want lager in Camden",
+    "I don't want to drink Guinness 0.0, I want pints in Camden",
+    "Pints for me, my mate doesn't drink alcohol in Camden",
     "Canada Water to London Bridge walk",
     "Pubs on the water in Camden",
     "Pints 0% chance of rain",
@@ -372,6 +418,28 @@ describe("inferNightContext", () => {
       foodNeeds: ["allergy", "milk-free"],
       zeroProof: false,
       drinkCategory: "beer",
+    });
+    expect(inferNightContext("A pub crawl in Camden, allergic to wheat and milk", EVENING).context).toMatchObject({
+      foodNeeds: ["allergy", "milk-free"],
+      zeroProof: false,
+      drinkCategory: null,
+    });
+    expect(inferNightContext("A pub crawl with milk and wheat allergies in Camden", EVENING).context).toMatchObject({
+      foodNeeds: ["milk-free", "wheat-free"],
+      zeroProof: false,
+      drinkCategory: null,
+    });
+    expect(inferNightContext("Tea with milk, nut allergy in Camden", EVENING).context.foodNeeds).toEqual(["nut-free"]);
+    expect(inferNightContext("Tea with milk, nut and wheat allergies in Camden", EVENING).context.foodNeeds)
+      .toEqual(["nut-free", "wheat-free"]);
+    expect(inferNightContext("I want tea with milk and wheat allergies in Camden", EVENING).context.foodNeeds)
+      .toEqual(["milk-free", "wheat-free"]);
+    expect(inferNightContext("I have milk, nut and wheat allergies in Camden", EVENING).context.foodNeeds)
+      .toEqual(["milk-free", "nut-free", "wheat-free"]);
+    expect(inferNightContext("We’ve got severe milk and wheat allergies in Camden", EVENING).context).toMatchObject({
+      foodNeeds: ["milk-free", "wheat-free"],
+      zeroProof: false,
+      drinkCategory: null,
     });
   });
 
