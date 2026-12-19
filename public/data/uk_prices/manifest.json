@@ -1,18 +1,18 @@
 {
   "version": 2,
-  "generatedAt": "2026-12-19T19:31:45.000Z",
-  "sourceDateEpoch": 1797708705,
+  "generatedAt": "2026-12-19T19:42:06.000Z",
+  "sourceDateEpoch": 1797709326,
   "rowsPath": "/data/uk_prices/rows.json",
   "counts": {
-    "rows": 602804,
+    "rows": 602963,
     "venues": 39910,
     "byStanding": {
-      "listed": 564283,
+      "listed": 564442,
       "estimate": 38521
     },
     "byLane": {
       "site-harvest": 245074,
-      "listing-site": 318043,
+      "listing-site": 318202,
       "estimate": 38521,
       "drink-price-update": 1166
     }
@@ -27,14 +27,14 @@
     "listing-site: 483 UniPints row(s) considered",
     "listing-site: 1348 WhoozGot row(s) considered",
     "listing-site: 6317 Guinndex row(s) considered",
-    "listing-site: 3686 PubWatch UK row(s) considered",
+    "listing-site: 3745 PubWatch UK row(s) considered",
     "listing-site: 3183 PubWatch UK row(s) considered",
     "listing-site: 1656 PubWatch UK row(s) considered",
     "listing-site: 1159 PubWatch UK row(s) considered",
     "listing-site: 442 PubWatch UK row(s) considered",
     "listing-site: 162 PubWatch UK row(s) considered",
-    "listing-site: 1840 PubWatch UK row(s) considered",
-    "listing-site: 5199 PubWatch UK row(s) considered",
+    "listing-site: 1859 PubWatch UK row(s) considered",
+    "listing-site: 5280 PubWatch UK row(s) considered",
     "listing-site: 528 The Pub Exchange row(s) considered",
     "listing-site: 1066 Cheapest Pint row(s) considered",
     "listing-site: 38 Pint Prices row(s) considered",
