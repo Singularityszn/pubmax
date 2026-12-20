@@ -58,3 +58,34 @@ it("ends Southampton happy hour at 7pm without adding a start time or removing s
     title: "Student drinks from £2.50", terms: expect.stringContaining("valid student ID"),
   }]);
 });
+
+it("keeps the Red Lion age and group conditions on its alcohol-free menu", () => {
+  const card = new Map(specialOfferEntries).get("venue-uk-n2294539976")!;
+  expect(card.offers).toMatchObject([{ title: "18+ only · Alcohol-free mocktails" }]);
+  for (const term of ["Crodino Spritz £7", "Hugo AF £6", "Berry Spritz £7", "Passionfruit Nojito £7", "10%", "six or more"]) {
+    expect(card.offers[0]!.terms).toContain(term);
+  }
+});
+
+it("keeps Friday bottle and shot prices with their own branches", () => {
+  const friday = "2027-01-08";
+  const cards = new Map(specialOfferEntries);
+  for (const [id, bottle, shots] of [["venue-xrjcyj", "£19", "£7.50"], ["venue-uk-w694012606", "£21", "£8"]] as const) {
+    expect(dayDealsForVisit(pub(id), friday, now)).toMatchObject([{ title: "Friday wine and fizz from " + bottle + " a bottle" }]);
+    expect(cards.get(id)?.offers[0]?.title).toBe("Two shots or bombs for " + shots);
+  }
+});
+
+it("ends the weekday cocktail window on time and keeps the winter breakfast restrictions", () => {
+  const duke = pub("venue-uk-w284450394");
+  const viking = pub("venue-uk-n645536091");
+  expect(slotsForVisit(duke, "2027-01-12", "16:00", now)).toMatchObject([{ title: "Selected cocktails for £5" }]);
+  expect(slotsForVisit(duke, "2027-01-12", "19:00", now)).toEqual([]);
+  const checked = Date.parse(viking.checkedAt);
+  expect(slotsForVisit(viking, "2027-01-13", "10:00", checked - 1)).toEqual([]);
+  expect(slotsForVisit(viking, "2027-01-12", "10:00", checked)).toEqual([]);
+  expect(slotsForVisit(viking, "2027-01-13", "10:00", checked)).toMatchObject([{
+    terms: expect.stringContaining("Kids Breakfast excluded"),
+  }]);
+  expect(slotsForVisit(viking, "2027-01-13", "11:30", checked)).toEqual([]);
+});

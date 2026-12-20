@@ -1091,6 +1091,57 @@
         {"title": "Two cocktails for £12", "terms": "Options include Sex on the Beach, Woo Woo, Amaretto Sours, Aperol Spritz, Blue Lagoon, Limoncello Spritz. Ask before mixing choices."},
         {"title": "Two cocktails for £14", "terms": "Options include Tequila Sunrise, Pina Colada, Long Island Iced Tea, Cheeky Vimto, Margarita, Pornstar Martini. Ask before mixing choices."}
       ]
+    },
+    "venue-uk-n2294539976": {
+      "name": "Red Lion", "address": "36 Bridle Path, Brafield on Green, Northampton NN7 1BP",
+      "source": "https://www.theredlionatbrafield.co.uk/wp-content/uploads/2026/05/red-lion-drinks-menu.png",
+      "checkedAt": "2026-12-20T01:04:32.973Z",
+      "offers": [
+        {"title": "18+ only · Alcohol-free mocktails", "terms": "The pub restricts all four to ages 18 and over. Crodino Spritz £7, Hugo AF £6, Berry Spritz £7 and Passionfruit Nojito £7. A discretionary 10% service charge applies to groups of six or more."}
+      ]
+    },
+    "venue-uk-w1511073898": {
+      "name": "The Cross Keys", "address": "The Cross Keys Inn Thixendale, Malton YO17 9TG",
+      "source": "https://crosskeysthixendale.com/our-menu/",
+      "checkedAt": "2026-12-20T01:25:19.207Z",
+      "offers": [
+        {"title": "Breakfast extras from £2.50", "terms": "Pot of tea for one £2.50. Coffee, Americano, flat white or coffee with frothy milk £3.50. Confirm breakfast service times before visiting."}
+      ]
+    },
+    "venue-uk-n2979737106": {
+      "name": "Tank & Paddle", "address": "201, Bishopsgate, London, EC2M 3AB",
+      "source": "https://24-social.com/stonegate/0VzKJgPbwtrMiQJ8zPdj/domains/58/menus/18519/t-pbishopgate.pdf",
+      "checkedAt": "2026-12-20T01:07:11.752Z",
+      "offers": [
+        {"title": "Two shots or bombs for £8.50", "terms": "Check eligible choices and combinations. No under-18s after 7pm. Alcohol 18+ only. Bring ID. Subject to availability."}
+      ]
+    },
+    "venue-1le6bdi": {
+      "name": "The Slug and Lettuce", "address": "Water Lane, Richmond, TW9 1TJ",
+      "source": "https://24-social.com/stonegate/0VzKJgPbwtrMiQJ8zPdj/domains/62/menus/18695/920665_580_6030_s-l_drinks_menu_web_v9.pdf",
+      "checkedAt": "2026-12-20T01:07:13.921Z",
+      "offers": [
+        {"title": "Three shots for £11 or three bombs for £12", "terms": "The Lip Sharer is six shots of Tequila Rose for £21.50. Alcohol 18+ only. Bring ID. Subject to availability. Under-18s must be accompanied by an adult and leave by 8pm."}
+      ]
+    },
+    "venue-xrjcyj": {
+      "name": "The Ferry Boat Inn", "address": "1, Ferry Lane, London, N17 9NG",
+      "source": "https://www.heritagepubs.co.uk/pubs/ferry-boat-tottenham/menus",
+      "checkedAt": "2026-12-20T01:07:03.834Z",
+      "offers": [
+        {"title": "Two shots or bombs for £7.50", "terms": "Check which drinks qualify and whether you can mix them. Alcohol 18+ only. Bring ID. Subject to availability."},
+        {"title": "Beer package from £27.50", "terms": "Six bottles £27.50 or twelve £52.50. Mix and match Heineken, Peroni, Birra Moretti, Desperados, Sol, Corona, Heineken 0.0 or Peroni 0.0 (330ml), or Guinness 0.0 (440ml). Pre-order only. Deposit or full payment may be required. Subject to availability and changes. Alcohol 18+ only."},
+        {"title": "Wine package from £60", "terms": "Three bottles £60 or six £105. Mix and match Petal & Stem Sauvignon Blanc, Mirabeau rosé and Viejo Rioja Tempranillo. Pre-order only. Deposit or full payment may be required. Subject to availability and changes. Alcohol 18+ only."},
+        {"title": "Sparkling wine packages from £65", "terms": "Vinuva Prosecco costs £65 for three bottles or £110 for six. Lanson Le Black Création costs £115 for three or £220 for six. Pre-order only. Deposit or full payment may be required. Subject to availability and changes. Alcohol 18+ only."}
+      ]
+    },
+    "venue-uk-w694012606": {
+      "name": "Coach & Horses", "address": "2-4, High Road, UB10 8LJ",
+      "source": "https://24-social.com/stonegate/0VzKJgPbwtrMiQJ8zPdj/domains/466/menus/18738/htgjun26_c4w7.pdf",
+      "checkedAt": "2026-12-20T01:08:34.765Z",
+      "offers": [
+        {"title": "Two shots or bombs for £8", "terms": "Check which drinks qualify and whether you can mix them. Alcohol 18+ only. Bring ID. Subject to availability."}
+      ]
     }
   }
 }
