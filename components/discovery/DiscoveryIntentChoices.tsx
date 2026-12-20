@@ -34,9 +34,7 @@ export default function DiscoveryIntentChoices({
     <section
       className={`discoveryIntentChoices discoveryIntentChoices--${surface}`}
     >
-      {mapSearch ? null : (
-        <p className="discoveryIntentTagline">Find your drink. Pick your spot.</p>
-      )}
+      {mapSearch ? null : <p className="discoveryIntentTagline">Explore London</p>}
       <nav className="discoveryIntentLinks" aria-label="Choose what to find">
         {CHOICES.map((choice) => {
           const href = discoveryIntentHref(choice, cityId);

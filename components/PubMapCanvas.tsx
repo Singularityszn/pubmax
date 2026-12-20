@@ -107,10 +107,10 @@ import type { SpoonsValuePinLane } from "@/lib/spoonsValue";
 import { projectedItemIdsInViewport } from "@/lib/mapVenueList";
 import type { HoveredVenue, VenueDetailResponse, FailedHoverImage } from "@/components/map/canvas/types";
 import type { VenueSignal } from "@/lib/venueSignal";
+import { openingStyle } from "@/lib/mapEngineWarm";
 import {
   MAP_LABEL_FONT, MAP_STYLES, FALLBACK_STYLES, STYLE_LOAD_TIMEOUT_MS, LONDON_VIEW, UK_BOUNDS,
-  OSM_ATTRIBUTION,
-  DASH_SEQ,
+  OSM_ATTRIBUTION, DASH_SEQ,
   GLOW_BASE_STROKE_OPACITY, GLOW_BASE_STROKE_WIDTH, GLOW_SELECTED_STROKE_WIDTH,
   PIN_ENTRANCE_STAGGER_MS, PIN_ENTRANCE_RAMP_MS, PIN_ENTRANCE_TOTAL_MS, PIN_ENTRANCE_SETTLE_CEILING_MS,
   readTokens,
@@ -327,7 +327,7 @@ type PubMapCanvasProps = {
    * Handed up whole (it exists nowhere else in the app) so PubMap can open the
    * unverified sheet without a lookup. Absent = base taps do nothing.
    */
-  onUkBasePubClick?: (pub: UkBasePub, fromPin?: boolean) => void;
+  onUkBasePubClick?: (pub: UkBasePub, pinPrice?: string | null) => void;
   onUkBasePubsChange?: (pubs: UkBasePub[]) => void;
   onUkBaseStatusChange?: (status: UkBaseStreamStatus) => void;
   /**
@@ -1130,7 +1130,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
   const [activePoi, setActivePoi] = useState<{ name: string; category: PoiCategory } | null>(null);
 
   const onVenueClickRef = useRef(onVenueClick);
-  const onUkBasePubClickRef = useRef<((pub: UkBasePub, fromPin?: boolean) => void) | undefined>(undefined);
+  const onUkBasePubClickRef = useRef<((pub: UkBasePub, pinPrice?: string | null) => void) | undefined>(undefined);
   const onUkBaseRestoreFailedRef = useRef(onUkBaseRestoreFailed);
   // The last base pub a tap resolved, so the selection camera has coordinates
   // for a pin that exists in no venue list. Keyed by id: a stale entry can
@@ -1168,9 +1168,9 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
   useEffect(() => {
     onVenueClickRef.current = onVenueClick;
     onUkBasePubClickRef.current = onUkBasePubClick
-      ? (pub, fromPin) => {
+      ? (pub, pinPrice) => {
           ukBaseSelectionRef.current = { id: pub.id, center: [pub.lng, pub.lat] };
-          onUkBasePubClick(pub, fromPin);
+          onUkBasePubClick(pub, pinPrice);
         }
       : undefined;
     onUkBaseRestoreFailedRef.current = onUkBaseRestoreFailed;
@@ -1623,8 +1623,6 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
     window.addEventListener("blur", onBlur);
     window.addEventListener("focus", onFocus);
 
-    // Timers/observers this effect owns; cleanup below tears them all down so a
-    // re-run (theme dep change, auto-retry, or Retry click) starts clean.
     let sizeObserver: ResizeObserver | undefined;
     let creditObserver: ResizeObserver | undefined;
     let sizeProceedTimer: ReturnType<typeof setTimeout> | undefined;
@@ -1672,21 +1670,18 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
       construct();
     }
 
-    // The full construct-and-wire body lives in a local function so the size
-    // gate can defer it. `container`/timers above are closed over; everything
-    // this function creates (the map, its listeners) is torn down in cleanup.
     function construct() {
       if (didConstruct) return;
       didConstruct = true;
 
     const lowPower = initAttempt >= 1;
     let map: maplibregl.Map;
+    const style = openingStyle(themeRef.current, maplibregl);
     try {
-      // A returning reader's main icon atlas decodes while the style loads (canvas/iconSprite.ts).
       preloadMapIconSprite(themeRef.current);
       const options: maplibregl.MapOptions = {
         container,
-        style: MAP_STYLES[themeRef.current], transformStyle: basemapSpriteHold.transformStyle(guardBasemapShieldFilters),
+        style: style.url, transformStyle: basemapSpriteHold.transformStyle(guardBasemapShieldFilters),
         ...mapViewRef.current,
         maxBounds: maxBoundsRef.current,
         // Place new price symbols on the first tile frame to avoid a gap on zoom.
@@ -1703,6 +1698,10 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
       };
       const adopted = adoptBootMap(options);
       map = adopted?.map ?? new maplibregl.Map({ ...options, pixelRatio: mapPixelRatio(), });
+      if (style.release) {
+        map.once("style.load", style.release);
+        map.once("remove", style.release);
+      }
       if (adopted?.moved) {
         gestureCameraRef.current.movementSerial = 1;
         userCameraInteractionRef.current = true;
@@ -1740,6 +1739,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
         creditObserver.observe(creditLane);
       }
     } catch (error) {
+      style.release?.();
       stopFollowingPixelRatio?.();
       stopFollowingPixelRatio = undefined;
       reducedQuery.removeEventListener("change", onReducedChange);

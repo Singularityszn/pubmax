@@ -4,6 +4,26 @@ import * as bundle from "@/lib/ukPriceBundle.server";
 
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
 vi.mock("@/components/nav/SiteNav", () => ({ default: () => null }));
+// A record that cites two different articles, as an unreconciled cache entry would.
+vi.mock("@/lib/historic", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/historic")>();
+  return {
+    ...actual,
+    loadHistoricPubs: async () => {
+      const pubs = await actual.loadHistoricPubs();
+      const base = pubs.find((pub) => pub.slug === "black-lion")!;
+      const doubled = {
+        ...base,
+        slug: "two-identities",
+        facts: [
+          ...base.facts,
+          { source: "wikipedia" as const, fact: "A namesake elsewhere.", sourceRef: "https://en.wikipedia.org/wiki/Black_Lion,_Kilburn" },
+        ],
+      };
+      return [...pubs, doubled];
+    },
+  };
+});
 
 import HistoricDetailPage from "@/app/historic/[slug]/page";
 
@@ -53,6 +73,17 @@ describe("historic pub identity markup", () => {
     const { document, schema } = await historicSchema("the-grapes");
     expect(schema.sameAs).toEqual(["https://en.wikipedia.org/wiki/The_Grapes,_Limehouse"]);
     expect(document).toContain('href="https://www.alastairhiltonphotographer.com/product-page/the-grapes"');
+  });
+
+  it("asserts no landmark when the cited identities are unreconciled", async () => {
+    const { document, schema } = await historicSchema("two-identities");
+    expect(schema["@type"]).toBe("WebPage");
+    expect(schema.url).toBe("https://pubmaxxing.com/historic/two-identities");
+    for (const claim of ["sameAs", "description", "address", "geo"]) {
+      expect(schema).not.toHaveProperty(claim);
+    }
+    expect(document).toContain('href="https://en.wikipedia.org/wiki/Black_Lion,_Hammersmith"');
+    expect(document).toContain('href="https://en.wikipedia.org/wiki/Black_Lion,_Kilburn"');
   });
 
   it("describes only the verified Hammersmith Black Lion", async () => {

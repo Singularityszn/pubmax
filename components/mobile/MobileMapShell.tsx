@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from "react";
-import { Ellipsis, LocateOff, X } from "lucide-react";
+import { Beer, ChevronDown, Ellipsis, LocateOff, SlidersHorizontal, Wine, X } from "lucide-react";
 
 import DestinationMapChip from "@/components/map/DestinationMapChip";
 import CitySwitcher from "@/components/map/CitySwitcher";
@@ -292,23 +292,26 @@ export default function MobileMapShell({
           </div>
         ) : (
           <MapTopBar
-            searchLabel={activeQuery || "Search"}
+            query={activeQuery}
             searchOpen={false}
             onSearch={() => set("search")}
             onClear={activeQuery ? onClearQuery : undefined}
           >
             {limitedCoverage || !onDrinkChip ? null : (
               <MapChipRow label="Drink">
-                <MapChip pressed={(pintsActive ?? (!drinkFiltersActive && drinkChip === null)) && !experienceFilterLabel} label="Pints" onClick={() => onDrinkChip("pints")}>Pints</MapChip>
+                <MapChip pressed={(pintsActive ?? (!drinkFiltersActive && drinkChip === null)) && !experienceFilterLabel} label="Pints" onClick={() => onDrinkChip("pints")}>
+                  <Beer size={16} aria-hidden="true" /> Pints
+                </MapChip>
                 {MAP_DRINK_CHIPS.filter((chip) => chip.id === "wine").map((chip) => (
                   <MapChip key={chip.id} pressed={drinkChip === chip.id} onClick={() => onDrinkChip(chip.id)}>
-                    {chip.label}
+                    <Wine size={16} aria-hidden="true" /> {chip.label}
                   </MapChip>
                 ))}
                 <ExploreFilter label={`More drinks. ${twentyBuys ? "£20 buys. " : ""}Drink shown on the map: ${drinkLaneLabel}`} expanded={overlay === "drink"} pressed={twentyBuys || Boolean(activeMoreDrinkLabel)} onClick={() => set("drink")}>
                   {twentyBuys ? (
                     <span className="mobileMapCountDrink"><strong>£20 buys</strong>{activeMoreDrinkLabel ?? "More drinks"}</span>
                   ) : activeMoreDrinkLabel ? <><span>More drinks</span><span className="mobileMapActiveDrink">{activeMoreDrinkLabel}</span></> : "More drinks"}
+                  <ChevronDown size={16} aria-hidden="true" />
                 </ExploreFilter>
               </MapChipRow>
             )}
@@ -316,6 +319,7 @@ export default function MobileMapShell({
               {budgetChip}
               {limitedCoverage ? null : <>
                 <ExploreFilter label={filtersChip.ariaLabel} expanded={overlay === "filters"} onClick={() => set("filters")}>
+                  <SlidersHorizontal size={16} aria-hidden="true" />
                   Filters{filtersChip.refinements ? ` · ${filtersChip.refinements}` : ""}
                 </ExploreFilter>
               </>}

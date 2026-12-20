@@ -109,10 +109,18 @@ Four facts that decide how every query below is written.
    sent from the server and carries the original site host for hashing. A row with no `schema_version` is
    version 1 and is unattributed, so it may not be read as production.
 
-Station directory and station guide pageviews use `/stations` and
-`/stations/[slug]`. The `guide_pub_clicked` event counts a tap on a pub page
-link or a map link that selects a venue. Borough, station, occasion, area,
-drink, landmark and historic guides and the pub directory use this event.
+A relayed event or an early page exit can start a session before the browser
+SDK loads. Both send `$referring_domain` from the same safe URL as `$referrer`.
+External links keep only their origin. Missing or invalid referrers set neither field.
+
+The station directory uses `/stations`. Station, borough, area and city
+guides use a page template. Their drink pages add `/drink/[brand]` to
+that template. Named crawls use `/routes/[slug]`. These page views keep
+the route shape and omit the actual place, drink and route names.
+
+The `guide_pub_clicked` event counts a tap on a pub page link or a map link
+that selects a venue. Borough, station, city, occasion, area, drink, landmark
+and historic guides, named crawls and the pub directory use this event.
 It carries no properties. Map browsing, price logging, pub page arrivals
 and automatic sheet opens do not count. Directory menu links use
 `pub_menu_clicked` separately.

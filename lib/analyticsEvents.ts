@@ -377,7 +377,6 @@ const TONIGHT_LOCALITY_BASES = [
   "remembered-borough",
   "london-default",
 ] as const;
-export type TonightLocalityBasis = (typeof TONIGHT_LOCALITY_BASES)[number];
 
 const NEAR_ANSWER_SOURCES = [
   "location",

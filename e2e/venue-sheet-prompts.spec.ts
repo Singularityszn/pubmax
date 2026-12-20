@@ -48,5 +48,5 @@ test("the price door opens the composer without an account prompt", async ({ pag
   await openOverviewFold(page, "price", 60_000);
   await page.getByRole("button", { name: /Log what you paid at/i }).first().click();
   await expect(page.getByTestId("spill-price-step")).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Sign in to add a price" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "What did you pay?" })).toHaveCount(0);
 });
