@@ -77,7 +77,7 @@ test("a suggestion chip generates a real priced route end to end, keyless", asyn
     .click();
 
   await expect(
-    page.getByText("3 stops we can stand behind, shaped by the outing you set."),
+    page.getByText("3 stops planned."),
   ).toBeVisible({ timeout: 15_000 });
   await expect(page.getByText("This route needs a refresh")).toHaveCount(0);
   await expect(page.locator(".planComposer__error")).toHaveCount(0);
@@ -329,7 +329,7 @@ test("editing the exact start marks a generated preview stale", async ({ page })
   await continueIntake(page);
   await page.getByRole("button", { name: "Describe instead" }).click();
   await page.getByRole("button", { name: "Make a plan" }).click();
-  await expect(page.getByText("3 stops we can stand behind, shaped by the outing you set.")).toBeVisible();
+  await expect(page.getByText("3 stops planned.")).toBeVisible();
 
   const firstPint = page.getByLabel("First pint");
   await firstPint.fill("2026-07-22T20:00");
@@ -382,7 +382,7 @@ test("submission revalidates that the exact start is still in the future", async
   await continueIntake(page);
   await page.getByRole("button", { name: "Describe instead" }).click();
   await page.getByRole("button", { name: "Make a plan" }).click();
-  await expect(page.getByText("3 stops we can stand behind, shaped by the outing you set.")).toBeVisible();
+  await expect(page.getByText("3 stops planned.")).toBeVisible();
 
   await page.clock.setFixedTime(new Date("2026-07-20T18:00:00.000Z"));
   await page.getByRole("button", { name: "Lock it in" }).click();

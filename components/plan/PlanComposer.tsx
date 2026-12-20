@@ -425,10 +425,10 @@ function generatedRouteFeedback(input: {
     : null;
   const routeStatus = anchorOnly
     ? `We kept ${suggested[0]!.venueName}. We could not build the ${normalizePlanStopCount(reconciled?.stopCount)}-stop route you asked for. Change the details or add pubs.`
-    : `${refreshed ? "Route refreshed" : "Route ready"}. Review the preview, then lock it in when it feels right.`;
+    : refreshed ? "Route refreshed." : "Route ready.";
   const conciergeNote = anchorOnly
     ? routeStatus
-    : `${planStopCountPhrase(suggested.length)} we can stand behind, shaped by the outing you set.`;
+    : `${planStopCountPhrase(suggested.length)} planned.`;
   return { reconciled, conciergeNote, routeStatus };
 }
 
@@ -1585,6 +1585,7 @@ export function errorMessageFromBody(body: unknown, fallback: string): string {
 }
 
 const NO_VENUES_MATCHED = "No venues matched that ask. Try a nearby area or a broader mood.";
+const PRIVATE_PREVIEW_STATUS = "Private until you lock it in.";
 
 /**
  * An anchor conflict answers HTTP 200 with no Stops, so the empty-route branch
@@ -1798,7 +1799,7 @@ export function planStopCountLockError(
   completeStopCount: number,
 ): string | null {
   if (completeStopCount === normalizePlanStopCount(requiredStopCount)) return null;
-  return `A generated ${planOutingNoun(requiredStopCount)} needs exactly ${planStopCountPhrase(requiredStopCount)} we can stand behind before you lock it in.`;
+  return `This ${planOutingNoun(requiredStopCount)} needs exactly ${planStopCountPhrase(requiredStopCount)}.`;
 }
 
 export function planLockValidationError({
@@ -1903,7 +1904,7 @@ function conciergeStatusText(
   unsupportedPatch: NightPatch | null,
   note: string,
 ): string {
-  if (sorting) return "Planning your outing and picking stops we can back up.";
+  if (sorting) return "Finding pubs…";
   if (unsupportedPatch) {
     return `${unsupportedPatch.label} is saved. We can't build an exact route for this patch yet. Pick another area to build the route now.`;
   }
@@ -1960,7 +1961,7 @@ function initialComposerRouteDraft(
     routeStatus: recoveredRouteDraft
       ? recoveredRouteDraft.routeStale
         ? "Recovered a route that needs refreshing before it can be locked."
-        : "Recovered your route preview. Nothing is published until you lock it in."
+        : PRIVATE_PREVIEW_STATUS
       : "",
   };
 }
@@ -3650,7 +3651,7 @@ function PlanComposerForm({
       {error && routeStatus === error
         ? null
         : routeStatus || (stops.length
-          ? routeStale ? ROUTE_NEEDS_REFRESH_STATUS : "Review the route preview. It stays private until you lock it in."
+          ? routeStale ? ROUTE_NEEDS_REFRESH_STATUS : PRIVATE_PREVIEW_STATUS
           : "")}
     </p>
   );
@@ -3683,12 +3684,7 @@ function PlanComposerForm({
   const renderConcierge = (inSheet: boolean) => (
     <section className="planComposer__concierge" {...(inSheet ? { "aria-label": "Describe your outing" } : { "aria-labelledby": "plan-concierge-title" })} aria-busy={sorting}>
       {inSheet ? draftSaveNotice : null}
-      {inSheet ? null : (
-        <div>
-          <span className="planPage__eyebrow">Describe your outing</span>
-          <h2 id="plan-concierge-title">Say what you need. Get a route you can stand behind.</h2>
-        </div>
-      )}
+      {inSheet ? null : <h2 id="plan-concierge-title">Describe your outing</h2>}
       <div className="planComposer__conciergeInput">
         <label className="planComposer__srOnly" htmlFor="plan-concierge-query">{PLAN_FIELD_LABEL}</label>
         <input id="plan-concierge-query" type="text" aria-describedby="plan-concierge-status" value={conciergeQuery} onChange={(event) => { pendingDraftSave.current = true; setConciergeQuery(event.target.value); }} onKeyDown={inSheet ? (event) => { if (event.key === "Enter") { event.preventDefault(); if (!sorting && canSortWithCurrentGenerator) sortWithConcierge(); } } : undefined} placeholder="Add a mood, occasion or anything we missed" maxLength={500} />
@@ -3888,7 +3884,7 @@ function PlanComposerForm({
       <div className="planComposer__field planComposer__field--wide">
         <label htmlFor="plan-title">{building ? "Name the crawl" : "Name the night"}</label>
         <input id="plan-title" type="text" maxLength={80} placeholder={building ? "Name the crawl" : undefined} disabled={submitting} readOnly={showPlanEntry && !canPersist} value={showPlanEntry ? "" : title} onChange={(event) => { if (activityRef.current === "locking") return; pendingDraftSave.current = true; if (showPlanEntry) setOwnCrawl(true); setTitle(event.target.value); }} />
-        {creatorName ? <p>Shown on the invite as {creatorName}</p> : signedOut ? <p>Kept on this device. Sign in to save it and send it to your crew.</p> : null}
+        {creatorName ? <p>Shown on the invite as {creatorName}</p> : signedOut ? <p>Draft on this device. Sign in to save and share.</p> : null}
       </div>
       {building ? <PlanWhen startInput={startTime} live={canPersist} stopCount={stops.length} walkMinutes={routeWalkMinutes(stops, (stop) => venueById.get(stop.venueId), measured)} disabled={submitting} invalid={lockHint === PLAN_START_TIME_HINT} onChange={pickStart}>{timeField}</PlanWhen> : timeField}
     </>
@@ -4177,7 +4173,7 @@ function PlanComposerForm({
           aria-describedby={lockHint ? "plan-lock-hint" : undefined}
         >{submitting ? "Locking it in…" : "Lock it in"}</button>
         {lockHint ? <p id="plan-lock-hint" className={`planComposer__lockHint${lockValidation?.message === "Add your name." && error !== lockValidation.message ? " planComposer__lockHint--quiet" : ""}`}>{lockHint}</p> : null}
-        <p className="planComposer__trust">Anyone with the link can see the plan. You need an account to join.</p>
+        <p className="planComposer__trust">Anyone with the link can view. Sign in to join.</p>
       </div> : null}
         </>
       ) : null}

@@ -122,7 +122,7 @@ for (const viewport of [
       // hold, so the describe-first heading is that proof.
       const renderedHeading =
         state.name === "valid restored PlanningIntent"
-          ? "Say what you need. Get a route you can stand behind."
+          ? "Describe your outing"
           : COMPOSER_HEADING;
       await expect(page.getByRole("heading", { name: renderedHeading })).toBeVisible();
       expect(pageErrors, `${state.name} must not raise a page error`).toEqual([]);

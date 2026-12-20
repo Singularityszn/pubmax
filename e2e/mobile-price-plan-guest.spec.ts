@@ -24,7 +24,7 @@ test("a phone guest checks a price, plans with the pub, signs in, corrects an in
 
   // The planner opens for a guest with the pub kept. The Plan stays on this device until its Save.
   await expect(page.getByRole("heading", { level: 1, name: "Plan a pub crawl" })).toBeVisible();
-  await expect(page.getByText("Kept on this device. Sign in to save it and send it to your crew.")).toBeVisible();
+  await expect(page.getByText("Draft on this device. Sign in to save and share.")).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath("guest-plans-without-an-account.png") });
   await auth.signedInAs("A");
   await page.reload();

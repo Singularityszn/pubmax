@@ -42,7 +42,7 @@ test.describe("locked plan route map", { tag: "@disposable-plan-auth" }, () => {
     await openHydratedPlanComposer(page);
     await describeFirstQuery(page).fill("Quiet in Clapham for 4, not pricey");
     await describeFirstSubmit(page).click();
-    await expect(page.getByText("Route ready. Review the preview")).toBeVisible();
+    await expect(page.getByText("Route ready.")).toBeVisible();
     await page.getByLabel("First pint").fill(futureLondonFirstPint());
     await page.getByRole("button", { name: "Regenerate route", exact: true }).click();
     await page.getByRole("button", { name: "Lock it in", exact: true }).click();
@@ -148,7 +148,7 @@ test.describe("locked plan route map", { tag: "@disposable-plan-auth" }, () => {
     await openHydratedPlanComposer(page);
     await describeFirstQuery(page).fill("Quiet in Clapham for 4, not pricey");
     await describeFirstSubmit(page).click();
-    await expect(page.getByText("Route ready. Review the preview")).toBeVisible();
+    await expect(page.getByText("Route ready.")).toBeVisible();
     await page.getByLabel("First pint").fill(futureLondonFirstPint());
     await page.getByRole("button", { name: "Regenerate route" }).click();
     await expect(page.getByRole("button", { name: "Lock it in" })).toBeEnabled();
