@@ -14,8 +14,12 @@ import type { DeviceAccountSwitchOutcome } from "@/lib/deviceAccountSwitch";
 import type { ResumeHint } from "@/lib/authSessionResumeClient";
 import type { MagicLinkResult } from "@/lib/passwordlessAuth";
 
-/** How far a sign-out reaches: this account, or every account on this device. */
-export type SignOutScope = "account" | "device" | "deleted-account";
+/**
+ * How far a sign-out reaches: this account, or every account on this device.
+ * "refused-session" leaves this account like "account" but does not hand the
+ * device to another remembered account: the person is signing this one in again.
+ */
+export type SignOutScope = "account" | "refused-session" | "device" | "deleted-account";
 
 /** Closing a prompt is not cancelling the email link it already sent. */
 export type CancelAuthAttemptOptions = { keepEmailLink?: boolean };

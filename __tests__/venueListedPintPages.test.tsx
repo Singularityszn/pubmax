@@ -186,6 +186,38 @@ describe("pint receipts on venue pages", () => {
     }
   });
 
+  it("names drinks from this venue's listed menu without promising a pint or an unpriced drink", async () => {
+    const id = "venue-7v3bma";
+    const params = Promise.resolve({ id });
+    const row = {
+      venueId: id, name: "Lush", category: "coffee", priceGbp: 3,
+      lane: "site-harvest", standing: "listed", publisher: "example.com",
+      sourceUrl: "https://example.com/menu", servingSize: "Cup",
+      observedAt: "2026-12-05T17:40:00.000Z", basis: null, sampleSize: null,
+    } as const;
+    const read = vi.spyOn(bundle, "ukPriceBundleRowsFor").mockResolvedValue({ status: "ready", rows: [
+      { ...row, drinkLabel: "Flat white", standing: "estimate" },
+      { ...row, drinkLabel: "Cappuccino", sourceUrl: null },
+      { ...row, drinkLabel: "Espresso Martini" },
+      { ...row, category: "other", drinkLabel: "Long Island Iced Tea" },
+      { ...row, drinkLabel: "Latte" },
+      { ...row, category: "other", drinkLabel: "Breakfast tea" },
+      { ...row, category: "soft-drink", drinkLabel: "Lemonade", servingSize: "330ml" },
+    ] });
+    try {
+      const metadata = await pubMetadata({ params });
+      expect(metadata.title).toContain("Drink prices");
+      expect(metadata.description).toMatch(/Latte.*Breakfast tea.*Lemonade/);
+      expect(metadata.description).not.toMatch(/flat white|martini|long island|cappuccino|pint/i);
+      read.mockResolvedValue({ status: "unavailable", rows: [] });
+      const unavailable = await pubMetadata({ params });
+      expect(unavailable.title).toContain("Bar");
+      expect(unavailable.description).not.toMatch(/latte|lemonade|tea|price|pint/i);
+    } finally {
+      read.mockRestore();
+    }
+  });
+
   it.each(["", "https://example.com/small-beer.jpg"])("identifies the canonical venue in share metadata with image '%s'", async (imageUrl) => {
     const read = await lookupVenueDetail("venue-19mn6ss");
     if (read.status !== "found") throw new Error("The Small Beer record is unavailable");

@@ -1,5 +1,6 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import * as bundle from "@/lib/ukPriceBundle.server";
 
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
 vi.mock("@/components/nav/SiteNav", () => ({ default: () => null }));
@@ -16,6 +17,32 @@ async function historicSchema(slug: string) {
 }
 
 describe("historic pub identity markup", () => {
+  afterEach(() => { vi.restoreAllMocks(); });
+
+  it("shows the dated listed pint from the pub menu when the historic record has no price", async () => {
+    const venueId = "venue-7m6z5y";
+    const lookup = vi.spyOn(bundle, "ukPriceBundleRowsFor").mockResolvedValue({
+      status: "ready",
+      rows: [{
+        venueId, name: "Archway Tavern", category: "beer", drinkLabel: "House lager", servingSize: "pint",
+        standing: "listed", lane: "site-harvest", publisher: "Archway Tavern", sourceUrl: "https://example.com/menu",
+        priceGbp: 5.25, observedAt: "2026-10-18T12:00:00Z", basis: null, sampleSize: null,
+      }],
+    });
+    const { document } = await historicSchema("archway-tavern");
+    expect(lookup).toHaveBeenCalledWith(venueId);
+    expect(document).toContain("£5.25");
+    expect(document).toContain('dateTime="2026-10-18"');
+    expect(document).toContain(`href="/pubs/${venueId}"`);
+    expect(document).not.toContain("No price logged");
+  });
+
+  it("makes no empty-price claim or logging invitation when a menu read fails", async () => {
+    vi.spyOn(bundle, "ukPriceBundleRowsFor").mockResolvedValue({ status: "unavailable", rows: [] });
+    const { document } = await historicSchema("archway-tavern");
+    expect(document).not.toContain('aria-label="Pint price"');
+  });
+
   it("keeps a single unambiguous Wikipedia identity", async () => {
     const { schema } = await historicSchema("prospect-of-whitby");
     expect(schema["@type"]).toBe("LandmarksOrHistoricalBuildings");
