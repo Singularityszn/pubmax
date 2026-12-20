@@ -278,18 +278,6 @@
   margin: 0;
 }
 
-.boroughPintChipLabel {
-  padding: 1px var(--space-2);
-  border: 1px solid var(--badge-border);
-  border-radius: var(--radius-sm);
-  background: var(--badge-surface);
-  color: var(--badge-ink);
-  font-size: var(--text-2xs);
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-}
-
 .boroughPintChipCompare {
   color: var(--color-text-muted);
 }

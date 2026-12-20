@@ -817,7 +817,7 @@ export default function PubmaxxAccountHub() {
           <ChangeEmailCard />
           <BlockedAccountsCard />
           <StepOutNudgePref />
-          <PlanPushPref key={user.id} />
+          <PlanPushPref key={`push:${user.id}`} />
           <PriceAlertPref />
           <AppearancePref />
           <AnalyticsSwitch />

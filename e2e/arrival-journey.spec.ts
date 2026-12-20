@@ -212,9 +212,9 @@ test.describe("first-timer", () => {
     await expect(sheet.getByText("Skip optional details")).toHaveCount(0);
     await expect(sheet.locator("select")).toHaveCount(0);
 
-    await sheet.locator('input[autocomplete="username"]').fill("newdrinker");
-    await sheet.locator('input[type="date"]').fill("1996-04-11");
-    await page.waitForTimeout(1200);
+    const handle = sheet.locator('input[autocomplete="username"]');
+    await handle.fill("newdrinker");
+    await expect(handle).toHaveValue("newdrinker");
     await page.screenshot({ path: `${SHOTS}/first-timer-2-filled.png` });
   });
 });

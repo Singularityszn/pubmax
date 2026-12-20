@@ -217,6 +217,19 @@ import { readPubPalToolTurn } from "@/lib/pubPalToolTurnStore";
 import { DEFAULT_PAL_DRAFT } from "@/lib/pubPal";
 import { __resetPubPalStore, confirmPalMemoryResult, createPubPalResult } from "@/lib/pubPalStore";
 
+// The socket and tool store answer in memory. Drive their events and the
+// real reply-settling timer in order, without waiting on the host clock.
+async function runScriptedTurn(input: Parameters<typeof runPalElevenLabsChatTurn>[0]) {
+  vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"] });
+  try {
+    const pending = runPalElevenLabsChatTurn(input);
+    await vi.runAllTimersAsync();
+    return await pending;
+  } finally {
+    vi.useRealTimers();
+  }
+}
+
 describe("runPalElevenLabsChatTurn", () => {
   beforeEach(() => {
     vi.mocked(pubPalGetHomeRegisterAnswer).mockReset().mockReturnValue("Getting Home has the trains.");
@@ -479,7 +492,7 @@ describe("runPalElevenLabsChatTurn", () => {
       { afterMs: 0, event: agentResponse(SOURCED_ANSWER) },
       { afterMs: 0, event: responseComplete() },
     ];
-    const outcome = await runPalElevenLabsChatTurn({
+    const outcome = await runScriptedTurn({
       query, ownerId: "11111111-1111-4111-8111-111111111111",
     });
     expect(outcome.ok).toBe(true);
@@ -499,7 +512,7 @@ describe("runPalElevenLabsChatTurn", () => {
       if (role !== "current") storeMocks.readOwnedPubPalToolTurn.mockResolvedValue({
         ...toolTurnPayload, query: "Find four quiet pubs in Soho", turns: [{ role, content: query }],
       });
-      const outcome = await runPalElevenLabsChatTurn({
+      const outcome = await runScriptedTurn({
         query: role === "current" ? query : "Find four quiet pubs in Soho",
         threadId: role === "current" ? undefined : "conv_quantityprevious01",
         ownerId: "11111111-1111-4111-8111-111111111111",
@@ -984,7 +997,7 @@ describe("runPalElevenLabsChatTurn", () => {
       { afterMs: 10, event: responseComplete() },
     ];
 
-    const outcome = await runPalElevenLabsChatTurn({
+    const outcome = await runScriptedTurn({
       query: "Show me the second one on the map",
       ownerId: "11111111-1111-4111-8111-111111111111",
     });
@@ -1003,7 +1016,7 @@ describe("runPalElevenLabsChatTurn", () => {
   it("answers a turn that asks for no tool on its first reply, without waiting for the turn end", async () => {
     wsState.replyScript = [{ afterMs: 0, event: agentResponse(SOURCED_ANSWER) }];
 
-    const outcome = await runPalElevenLabsChatTurn({
+    const outcome = await runScriptedTurn({
       query: "Which quiet pubs near Soho have a beer garden?",
       ownerId: "11111111-1111-4111-8111-111111111111",
     });
@@ -1021,7 +1034,7 @@ describe("runPalElevenLabsChatTurn", () => {
       { afterMs: 10, event: responseComplete() },
     ];
 
-    const outcome = await runPalElevenLabsChatTurn({
+    const outcome = await runScriptedTurn({
       query: "Which quiet pubs near Soho have a beer garden?",
       ownerId: "11111111-1111-4111-8111-111111111111",
     });
@@ -1042,7 +1055,7 @@ describe("runPalElevenLabsChatTurn", () => {
       { afterMs: 10, event: responseComplete() },
     ];
 
-    const outcome = await runPalElevenLabsChatTurn({
+    const outcome = await runScriptedTurn({
       query: "Which quiet pubs near Soho have a beer garden?",
       ownerId: "11111111-1111-4111-8111-111111111111",
     });
@@ -1061,7 +1074,7 @@ describe("runPalElevenLabsChatTurn", () => {
       { afterMs: 10, event: responseComplete() },
     ];
 
-    const outcome = await runPalElevenLabsChatTurn({
+    const outcome = await runScriptedTurn({
       query: "Which quiet pubs near Soho have a beer garden?",
       ownerId: "11111111-1111-4111-8111-111111111111",
     });
@@ -1080,7 +1093,7 @@ describe("runPalElevenLabsChatTurn", () => {
       { afterMs: 10, event: responseComplete() },
     ];
 
-    const outcome = await runPalElevenLabsChatTurn({
+    const outcome = await runScriptedTurn({
       query: "Which quiet pubs near Soho have a beer garden?",
       ownerId: "11111111-1111-4111-8111-111111111111",
     });
@@ -1099,7 +1112,7 @@ describe("runPalElevenLabsChatTurn", () => {
       { afterMs: 10, event: responseComplete() },
     ];
 
-    const outcome = await runPalElevenLabsChatTurn({
+    const outcome = await runScriptedTurn({
       query: "Which quiet pubs near Soho have a beer garden?",
       ownerId: "11111111-1111-4111-8111-111111111111",
     });
@@ -1119,10 +1132,6 @@ describe("runPalElevenLabsChatTurn", () => {
       agent_tool_response: { tool_name: "end_call", tool_call_id: "end_1", is_error: false },
     };
 
-    beforeEach(() => {
-      vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-    });
-
     it.each([
       { name: "request", events: [agentResponse(farewell), request] },
       { name: "response", events: [agentResponse(farewell), response] },
@@ -1137,20 +1146,14 @@ describe("runPalElevenLabsChatTurn", () => {
           : [event]).map((event) => ({ afterMs: 0, event })),
         { afterMs: 0, event: {}, socketEvent: "close" },
       ];
-      const pending = runPalElevenLabsChatTurn({ query: "Cheers, that's all", ownerId });
-
-      await vi.runAllTimersAsync();
-
-      await expect(pending).resolves.toMatchObject({ ok: true });
+      const outcome = await runScriptedTurn({ query: "Cheers, that's all", ownerId });
+      expect(outcome).toMatchObject({ ok: true });
     });
 
     it("keeps the farewell eligible when the socket stays open", async () => {
       wsState.replyScript = [agentResponse(farewell), request, response].map((event) => ({ afterMs: 0, event }));
-      const pending = runPalElevenLabsChatTurn({ query: "Cheers, that's all", ownerId });
-
-      await vi.runAllTimersAsync();
-
-      await expect(pending).resolves.toMatchObject({ ok: true });
+      const outcome = await runScriptedTurn({ query: "Cheers, that's all", ownerId });
+      expect(outcome).toMatchObject({ ok: true });
     });
 
     it.each([
@@ -1163,11 +1166,8 @@ describe("runPalElevenLabsChatTurn", () => {
         ...events.map((event) => ({ afterMs: 0, event })),
         { afterMs: 0, event: {}, socketEvent: "close" },
       ];
-      const pending = runPalElevenLabsChatTurn({ query: "Cheers, that's all", ownerId });
-
-      await vi.runAllTimersAsync();
-
-      await expect(pending).resolves.toEqual({ ok: false, code: "PROVIDER_UNAVAILABLE" });
+      const outcome = await runScriptedTurn({ query: "Cheers, that's all", ownerId });
+      expect(outcome).toEqual({ ok: false, code: "PROVIDER_UNAVAILABLE" });
     });
   });
 
@@ -1188,7 +1188,7 @@ describe("runPalElevenLabsChatTurn", () => {
           { afterMs: 0, event: agentResponse(`${reply} Enjoy it.`) },
           { afterMs: 0, event: responseComplete() },
         ];
-        return runPalElevenLabsChatTurn({ query: "Which quiet pubs near Soho have a beer garden?", ownerId: OWNER });
+        return runScriptedTurn({ query: "Which quiet pubs near Soho have a beer garden?", ownerId: OWNER });
       }
 
       it.each(INVENTED_VENUE_REPLIES)("keeps %j out of the answer", async (reply) => {
@@ -1285,10 +1285,6 @@ describe("runPalElevenLabsChatTurn", () => {
   describe("on an agent that never sends agent_response_complete", () => {
     beforeEach(() => {
       vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-    });
-
-    afterEach(() => {
-      vi.useRealTimers();
     });
 
     it.each([
