@@ -332,9 +332,23 @@ function measureTopChromeBottom(containerTop: number, fallback: number): number 
   return rect && rect.height > 0 ? rect.bottom - containerTop + TOP_CHROME_GAP_PX : fallback;
 }
 
-/** The phone venue select offset, aimed between the top lane and the sheet. */
-export function phoneSelectCameraOffset(height: number, containerTop: number, sheetTopPx: number | null) {
-  return mobileSelectCameraOffset(height, "half", sheetTopPx, measureTopChromeBottom(containerTop, 0));
+export function bottomSheetCameraOffset(height: number, containerTop: number, sheetTopPx: number | null) {
+  const toolbar = document.querySelector(".mapToolbar");
+  const bounds = toolbar?.getBoundingClientRect();
+  if (!toolbar || !bounds?.height || window.matchMedia(PHONE_MAP_QUERY).matches) {
+    return mobileSelectCameraOffset(height, "half", sheetTopPx, measureTopChromeBottom(containerTop, 0));
+  }
+
+  // The transport banner can arrive after the camera settles. Use the gap above
+  // it when the drawer would leave too little room for a pin below it.
+  const { gap, height: bannerHeight } = desktopStatusSize(getComputedStyle(toolbar));
+  const toolbarBottom = bounds.bottom - containerTop;
+  const bannerTop = toolbarBottom + gap;
+  const bannerBottom = bannerTop + bannerHeight;
+  const bottom = Math.min(sheetTopPx ?? height, sheetTranslateY("half", height));
+  return bottom - bannerBottom >= MIN_ROUTE_CONTENT_PX
+    ? mobileSelectCameraOffset(height, "half", bottom, bannerBottom)
+    : mobileSelectCameraOffset(height, "half", Math.min(bottom, bannerTop), toolbarBottom);
 }
 
 // Long enough to read as travel between two places, short enough that the

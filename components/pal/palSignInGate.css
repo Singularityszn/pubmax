@@ -1,3 +1,10 @@
+/* The full-page gate sits under the shared nav. Its main pays the same top
+   space as the Social gate, so the heading does not crowd the bar. Inside the
+   Pal sheet the gate is a div, and the sheet pays its own space. */
+main.palSignInGate {
+  padding-top: var(--space-6);
+}
+
 .palSignInGatePortrait {
   display: grid;
   justify-items: center;
