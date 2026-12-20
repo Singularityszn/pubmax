@@ -1099,7 +1099,7 @@ export default function VenueOverviewTab({
       {phonePrice ? areaCompare : null}
       {phonePrice ? drinkPrices("others") : null}
       {cheaperNearby}
-      <PubHappyHour venueId={venue.id} enabled={pubPintView} />
+      <PubHappyHour venueId={venue.id} enabled={restingPintView} />
       {/* The phone already shows a price in the footer. Keep the
           breakdown closed on arrival and open the form above it. */}
       <OverviewFold
