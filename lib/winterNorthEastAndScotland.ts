@@ -323,19 +323,4 @@ export const winterNorthEastAndScotland: PubOffer[] = [
     ],
     exceptions: holidays,
   },
-  {
-    venueId: "venue-uk-w958530403", name: "Ben Lomond",
-    area: "Jarrow", town: "Jarrow",
-    address: "Grange Road West, Jarrow",
-    lat: 54.98145, lng: -1.49121,
-    checkedAt: "2026-12-19T19:25:35.546Z",
-    source: "https://pubwatchuk.co.uk/north-east/venue/newcastle--ben-lomond--w958530403",
-    title: "Curry and a drink for £10",
-    terms: "Chicken tikka masala, chicken katsu or Quorn katsu.",
-    windows: [],
-    dayDeals: [
-      { days: [6] },
-    ],
-    exceptions: holidays,
-  },
 ];
