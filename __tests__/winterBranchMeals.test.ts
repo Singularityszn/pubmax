@@ -118,3 +118,34 @@ it("offers a calendar time for confirmed breakfast hours only", () => {
     expect(cards.get(id)?.offers[0]?.terms).toContain(instruction);
   }
 });
+
+it("ends the Manchester after-midnight ticket at 6am and keeps both December packages on New Year's Eve", () => {
+  const eva = pub("venue-mcr-unp7t3");
+  const seen = Date.parse(eva.checkedAt);
+  expect(dayDealsForVisit(eva, "2026-12-30", seen)).toEqual([]);
+  expect(dayDealsForVisit(eva, "2026-12-31", seen).map((deal) => deal.title)).toEqual([
+    "New Year’s Eve tribute and two hours of drinks · £50", "New Year’s Eve tribute and one drink · £15",
+  ]);
+  const jan = "2027-01-01";
+  expect(dayDealsForVisit(eva, jan, Date.parse(jan + "T05:59Z"))).toMatchObject([{
+    title: "After-midnight entry with an Au Vodka bombshot · £10",
+  }]);
+  expect(dayDealsForVisit(eva, jan, Date.parse(jan + "T06:00Z"))).toEqual([]);
+  expect(dayDealsForVisit(eva, "2027-01-02", seen)).toEqual([]);
+  expect(offerSlots(eva, jan, seen)).toEqual([]);
+});
+
+it("changes Shrewley’s lunch offer to its cocktail offer at four without dropping the service charge", () => {
+  const ox = pub("venue-uk-n349175366");
+  const lunch = ox.windows.find((window) => window.start === "12:00")!;
+  const seen = Date.parse(lunch.checkedAt!);
+  const monday = "2027-01-11";
+  expect(slotsForVisit(ox, monday, "15:59", seen - 1)).toEqual([]);
+  expect(slotsForVisit(ox, monday, "15:59", seen)).toMatchObject([{
+    title: "Lunch Club sandwich and drink for £9.50", terms: expect.stringContaining("discretionary 10%"),
+  }]);
+  expect(slotsForVisit(ox, monday, "16:00", seen)).toMatchObject([{
+    title: "Two house cocktails for £15", terms: expect.stringContaining("discretionary 10%"),
+  }]);
+  expect(slotsForVisit(ox, monday, "20:00", seen)).toEqual([]);
+});
