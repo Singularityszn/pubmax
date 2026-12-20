@@ -192,11 +192,11 @@ const COFFEE_PILOT_LABEL_EXPR: maplibregl.ExpressionSpecification = [
   ["get", "label"],
 ];
 
-/** The active lens or current price supplies the pin label. */
-const UK_BASE_SPOONS_LABEL_EXPR: maplibregl.ExpressionSpecification = [
+// Towns open below street zoom. UK base pins have no priced clusters or pills.
+const UK_BASE_PRICE_LABEL_EXPR: maplibregl.ExpressionSpecification = [
   "step",
   ["zoom"],
-  "",
+  ["coalesce", ["get", "listedPriceLabel"], ""],
   PIN_PRICE_LABEL_MIN_ZOOM,
   ["coalesce", ["get", "spoonsLabel"], ["get", "listedPriceLabel"], ["get", "estimateLabel"], ""],
 ];
@@ -317,7 +317,7 @@ function confirmedBadgePaint(
   };
 }
 
-// The price tag: the figure a priced pin prints under its glyph from
+// The price tag: the figure a curated pin prints under its glyph from
 // PIN_PRICE_LABEL_MIN_ZOOM (see ./filters, which owns the zoom gate and the
 // text expressions). It is the one thing on a pin that is NOT free of the
 // density contract - the badge above buys its exemption by hiding inside the
@@ -1159,14 +1159,12 @@ export function buildUkBase(ctx: SceneCtx) {
       "icon-ignore-placement": false,
       "icon-padding": 3,
       "symbol-sort-key": UK_BASE_SORT_KEY_EXPR,
-      // The units tag, on exactly the deal the curated price tag takes: it is
-      // a real symbol in the collision index, and where it will not fit the
-      // TAG goes and the pin stays.
-      "text-field": UK_BASE_SPOONS_LABEL_EXPR,
+      // Where the price cannot fit, the tag yields and the pin stays.
+      "text-field": UK_BASE_PRICE_LABEL_EXPR,
       "text-font": textFont,
-      "text-size": PIN_PRICE_LABEL_SIZE_EXPR,
+      "text-size": PIN_PRICE_PILL_TEXT_SIZE_EXPR,
       "text-anchor": "top",
-      "text-offset": PIN_PRICE_LABEL_OFFSET_EM,
+      "text-offset": [0, 0.9],
       "text-letter-spacing": 0.01,
       "text-rotate": tokens.priceStampTiltDeg,
       "text-rotation-alignment": "viewport",
