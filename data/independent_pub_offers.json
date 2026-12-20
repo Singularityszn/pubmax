@@ -1047,6 +1047,221 @@
       "offers": [
         {"title": "£8 martinis and £5 wines", "terms": "Happy hour only. Confirm days, times and wine measures with the bar."}
       ]
+    },
+    "venue-bri-fqnm0k": {
+      "name": "The Beehive", "address": "Wellington Hill West, Bristol, BS9 4QY",
+      "source": "https://beehivebristol.co.uk/food-and-drink",
+      "checkedAt": "2026-12-20T00:35:12.814Z",
+      "offers": [
+        {"title": "Buffet with tea and coffee for £14.50 per person", "terms": "Tea and coffee are included with the buffet. Ask about group size and advance booking. The Christmas buffet is separate."}
+      ]
+    },
+    "venue-uk-w172420897": {
+      "name": "The Old Hall Hotel", "address": "Old Hall Hotel Market Place Hope Derbyshire S33 6RH",
+      "source": "https://www.oldhallhotelhope.co.uk/_files/ugd/b5a97b_5438d112116f48fb804bdd005c7ddc28.pdf",
+      "checkedAt": "2026-12-20T00:48:01.575Z",
+      "offers": [
+        {"title": "Cream tea for £6.95", "terms": "At Granny May’s Hope Tearoom. Fruit scone, jam, clotted cream and tea or freshly ground coffee."},
+        {"title": "Afternoon tea from £15 with 24 hours’ notice", "terms": "At Granny May’s Hope Tearoom. Sandwiches, scone, jam, clotted cream and tea or coffee. High tea with cake costs £19. Prosecco high tea with cake and a 250ml bottle of Prosecco costs £26."}
+      ]
+    },
+    "venue-uk-w597109297": {
+      "name": "The Royal Oak", "address": "14 Cross Green, Rothley, Leicester LE7 7PF",
+      "source": "https://royaloak-rothley.co.uk/wp-content/uploads/2026/04/Royal-Oak-Roth-Nebula-A5-Drinks-menu-sheets.pdf",
+      "checkedAt": "2026-12-20T00:53:55.109Z",
+      "offers": [
+        {"title": "Hot drink extras from 30p", "terms": "Add marshmallows for 30p or cream for 40p to a hot drink."},
+        {"title": "Two cocktails for £16", "terms": "Choose from the cocktail section. Ask which combinations qualify."},
+        {"title": "Six Baby Guinness or six Jam Donut shots for £21", "terms": "Choose one six-shot deal. Ask the bar before mixing the two flavours."}
+      ]
+    },
+    "venue-uk-w172313126": {
+      "name": "The Millstone", "address": "Millstone Inn. Sheffield Road. Hathersage. Derbyshire. S32 1DA",
+      "source": "https://millstoneinn.co.uk/pdf/breakfast-menu.pdf",
+      "checkedAt": "2026-12-20T00:46:47.159Z",
+      "offers": [
+        {"title": "Premium breakfast for non-residents and children", "terms": "£17.50 for non-residents and £8.95 for children. Includes chilled juice and a hot drink. The hours shown are for residents. Confirm service times with the inn."}
+      ]
+    },
+    "venue-uk-w87266635": {
+      "name": "The Black Horse", "address": "102-104 Westgate, Wakefield WF1 1XR",
+      "source": "https://theblackhorse.pub/wp-content/uploads/2026/02/Cocktail-Menu-724x1024.jpg",
+      "checkedAt": "2026-12-20T00:59:56.962Z",
+      "offers": [
+        {"title": "Two cocktails for £12", "terms": "Options include Sex on the Beach, Woo Woo, Amaretto Sours, Aperol Spritz, Blue Lagoon, Limoncello Spritz. Ask before mixing choices."},
+        {"title": "Two cocktails for £14", "terms": "Options include Tequila Sunrise, Pina Colada, Long Island Iced Tea, Cheeky Vimto, Margarita, Pornstar Martini. Ask before mixing choices."}
+      ]
+    },
+    "venue-uk-n2294539976": {
+      "name": "Red Lion", "address": "36 Bridle Path, Brafield on Green, Northampton NN7 1BP",
+      "source": "https://www.theredlionatbrafield.co.uk/wp-content/uploads/2026/05/red-lion-drinks-menu.png",
+      "checkedAt": "2026-12-20T01:04:32.973Z",
+      "offers": [
+        {"title": "18+ only · Alcohol-free mocktails", "terms": "The pub restricts all four to ages 18 and over. Crodino Spritz £7, Hugo AF £6, Berry Spritz £7 and Passionfruit Nojito £7. A discretionary 10% service charge applies to groups of six or more."}
+      ]
+    },
+    "venue-uk-w1511073898": {
+      "name": "The Cross Keys", "address": "The Cross Keys Inn Thixendale, Malton YO17 9TG",
+      "source": "https://crosskeysthixendale.com/our-menu/",
+      "checkedAt": "2026-12-20T01:25:19.207Z",
+      "offers": [
+        {"title": "Breakfast extras from £2.50", "terms": "Pot of tea for one £2.50. Coffee, Americano, flat white or coffee with frothy milk £3.50. Confirm breakfast service times before visiting."}
+      ]
+    },
+    "venue-uk-n2979737106": {
+      "name": "Tank & Paddle", "address": "201, Bishopsgate, London, EC2M 3AB",
+      "source": "https://24-social.com/stonegate/0VzKJgPbwtrMiQJ8zPdj/domains/58/menus/18519/t-pbishopgate.pdf",
+      "checkedAt": "2026-12-20T01:07:11.752Z",
+      "offers": [
+        {"title": "Two shots or bombs for £8.50", "terms": "Check eligible choices and combinations. No under-18s after 7pm. Alcohol 18+ only. Bring ID. Subject to availability."}
+      ]
+    },
+    "venue-1le6bdi": {
+      "name": "The Slug and Lettuce", "address": "Water Lane, Richmond, TW9 1TJ",
+      "source": "https://24-social.com/stonegate/0VzKJgPbwtrMiQJ8zPdj/domains/62/menus/18695/920665_580_6030_s-l_drinks_menu_web_v9.pdf",
+      "checkedAt": "2026-12-20T01:07:13.921Z",
+      "offers": [
+        {"title": "Three shots for £11 or three bombs for £12", "terms": "The Lip Sharer is six shots of Tequila Rose for £21.50. Alcohol 18+ only. Bring ID. Subject to availability. Under-18s must be accompanied by an adult and leave by 8pm."}
+      ]
+    },
+    "venue-xrjcyj": {
+      "name": "The Ferry Boat Inn", "address": "1, Ferry Lane, London, N17 9NG",
+      "source": "https://www.heritagepubs.co.uk/pubs/ferry-boat-tottenham/menus",
+      "checkedAt": "2026-12-20T01:07:03.834Z",
+      "offers": [
+        {"title": "Two shots or bombs for £7.50", "terms": "Check which drinks qualify and whether you can mix them. Alcohol 18+ only. Bring ID. Subject to availability."},
+        {"title": "Beer package from £27.50", "terms": "Six bottles £27.50 or twelve £52.50. Mix and match Heineken, Peroni, Birra Moretti, Desperados, Sol, Corona, Heineken 0.0 or Peroni 0.0 (330ml), or Guinness 0.0 (440ml). Pre-order only. Deposit or full payment may be required. Subject to availability and changes. Alcohol 18+ only."},
+        {"title": "Wine package from £60", "terms": "Three bottles £60 or six £105. Mix and match Petal & Stem Sauvignon Blanc, Mirabeau rosé and Viejo Rioja Tempranillo. Pre-order only. Deposit or full payment may be required. Subject to availability and changes. Alcohol 18+ only."},
+        {"title": "Sparkling wine packages from £65", "terms": "Vinuva Prosecco costs £65 for three bottles or £110 for six. Lanson Le Black Création costs £115 for three or £220 for six. Pre-order only. Deposit or full payment may be required. Subject to availability and changes. Alcohol 18+ only."}
+      ]
+    },
+    "venue-uk-w694012606": {
+      "name": "Coach & Horses", "address": "2-4, High Road, UB10 8LJ",
+      "source": "https://24-social.com/stonegate/0VzKJgPbwtrMiQJ8zPdj/domains/466/menus/18738/htgjun26_c4w7.pdf",
+      "checkedAt": "2026-12-20T01:08:34.765Z",
+      "offers": [
+        {"title": "Two shots or bombs for £8", "terms": "Check which drinks qualify and whether you can mix them. Alcohol 18+ only. Bring ID. Subject to availability."}
+      ]
+    },
+    "venue-uk-n289912434": {
+      "name": "The Victoria", "address": "Sigingstone, Cowbridge CF71 7LP",
+      "source": "https://victoriainnsigingstone.com/wordpress/wp-content/uploads/2026/12/Saturday-Breakfast-menu-Dec-2026.pdf",
+      "checkedAt": "2026-12-20T01:37:37.276Z",
+      "offers": [
+        {"title": "Saturday breakfast drinks from £3", "terms": "The breakfast menu says 9.30 to 11.30am, but the website lists a noon opening. Call ahead. Order and pay at the bar. Espresso £3 or large £3.25. Macchiato, Americano or pot of tea £3.25. Cappuccino, hot chocolate or Caffe Latte £4.25. Mocha £4.50, floater coffee £5.25 or liqueur coffee £7.75."}
+      ]
+    },
+    "venue-uk-n3089635879": {
+      "name": "East Dart Hotel Bar", "address": "East Dart Inn, Postbridge, Yelverton, Devon, PL20 6TJ",
+      "source": "https://east-dart-inn.co.uk/wp-content/uploads/2024/07/Full-Breakfast-menu.jpg",
+      "checkedAt": "2026-12-20T01:37:37.455Z",
+      "offers": [
+        {"title": "Breakfast coffee and hot chocolate from £3", "terms": "Pre-book breakfast. The menu says 9.30 to 11.30am Monday to Saturday and 9.30 to 10.30am Sunday. The website says daily until noon. Confirm times when booking. Americano, espresso, filter coffee or instant decaf £3. Flat white £3.20, double espresso £3.40, cappuccino or latte £3.80, hot chocolate or mocha £4."},
+        {"title": "Breakfast tea at £3.20 a pot", "terms": "Pre-book breakfast. The menu says 9.30 to 11.30am Monday to Saturday and 9.30 to 10.30am Sunday. The website says daily until noon. Confirm times when booking. Choose English Breakfast, green tea, Earl Grey, red berry, decaf, peppermint or lemon and ginger."}
+      ]
+    },
+    "venue-uk-w1215659395": {
+      "name": "King's Head Inn", "address": "Llangennith, Gower, Swansea SA3 1HX",
+      "source": "https://kingsheadgower.co.uk/",
+      "checkedAt": "2026-12-20T01:39:36.251Z",
+      "offers": [
+        {"title": "Loyalty card holders get 10% off", "terms": "The discount covers food, drinks and hotel rooms. A King’s Head loyalty card is required. Check the card cost and exclusions with the inn."}
+      ]
+    },
+    "venue-uk-w999248295": {
+      "name": "Red Hart", "address": "The Red Hart Inn Blaisdon, Gloucestershire, GL17 0AH",
+      "source": "https://redhartinn.co.uk/",
+      "checkedAt": "2026-12-20T01:48:16.365Z",
+      "offers": [
+        {"title": "Private buffet with tea and coffee for £14.95 per person", "terms": "Book a private function. The finger buffet includes sandwiches, hot snacks, homemade cake, tea and coffee. No room charge. The separate afternoon tea requires pre-order for at least eight people."}
+      ]
+    },
+    "venue-glw-1gwypyr": {
+      "name": "The Maverick", "address": "25 Kent Rd Glasgow G3 7EH",
+      "source": "https://maverick.scot/wp-content/uploads/TheMaverick-Cocktails.pdf",
+      "checkedAt": "2026-12-20T02:00:08.753Z",
+      "offers": [
+        {"title": "Draught mixers for 50p", "terms": "Mixer rate for Coca-Cola, Diet Coke, Indian Tonic or soda. The spirit costs extra unless the offer includes a mixer."},
+        {"title": "Bottled mixers for £2", "terms": "Mixer rate for Indian Tonic, Slimline Tonic, Elderflower Tonic, Ginger Ale, Peach Coconut Tiaré or Pink Soda. Spirits cost extra."}
+      ]
+    },
+    "venue-uk-n12565830775": {
+      "name": "The Peacock Country Inn", "address": "The Peacock Country Inn Henton, Nr Chinnor, OX39 4AH",
+      "source": "https://peacockcountryinn.co.uk/menu/",
+      "checkedAt": "2026-12-20T02:02:19.086Z",
+      "offers": [
+        {"title": "Set menu with tea or filter coffee", "terms": "Book for at least 10 people. Two courses cost £29.50 per person and three cost £34, including tea or filter coffee. A discretionary 10% service charge applies to groups of four or more."}
+      ]
+    },
+    "venue-uk-w87832143": {
+      "name": "The Royalty", "address": "York Gate, Otley Chevin, LS21 3DG",
+      "source": "https://the-royalty.co.uk/wp-content/uploads/2026/10/The-Royalty-AutumnWinter-menu-20262027-6-3.pdf",
+      "checkedAt": "2026-12-20T02:15:59.291Z",
+      "offers": [
+        {"title": "Affogato with an optional shot", "terms": "The £3 affogato comes with vanilla ice cream and espresso. Add a shot of Disaronno for £2.90 or Baileys for £3.60. These are dessert supplements."}
+      ]
+    },
+    "venue-uk-n843377631": {
+      "name": "NB's", "address": "25-29 Bridge Street, Northampton, NN1 1NS",
+      "source": "https://www.nbsbar.co.uk/",
+      "checkedAt": "2026-12-20T02:13:09.504Z",
+      "offers": [
+        {"title": "Wild Card prices on club nights · 18+", "terms": "Members only. Buy the £3 card at the venue and register for £3 back in points. Earn 5p in points per £1 spent. Bring physical government-issued photo ID. Double Vodka & Kick £8, two VK Flavours £6.50, two Desperados £7.50, Budweiser £3.50, five Corky’s Shots £13, Tequila Shots £3 and Cocktail Fishbowls £13."},
+        {"title": "Original cocktails · two for £14", "terms": "18+ with physical government-issued photo ID. Ask if you need a Wild Card and whether you can mix choices. Red Red Whine, Blue Wray, Sex on the Beach, Sex in the Sea 2.0, Touch of Penis, Purple Magic, Cherry Tea, Rum Rum Punch, Strawberries & Cream or Passion Sunrise."},
+        {"title": "Classic cocktails · two for £16", "terms": "18+ with physical government-issued photo ID. Ask if you need a Wild Card and whether you can mix choices. Tequila Sunrise, Adios Motherf*cker, Pina Colada, Pornstar Martini, Long Island Iced Tea, Tokyo Iced Tea, Espresso Martini, Margarita or Mojito."},
+        {"title": "Shots · two for £6", "terms": "18+ with physical government-issued photo ID. Ask if you need a Wild Card and whether you can mix choices. Bueno, Matrix, Black Rose, Neopolitan, Baby Got Back, Baby Guinness, Jam Doughnut, Pointless or B-55."},
+        {"title": "Three bombs for £5 or £10 after midnight on Saturdays", "terms": "J-Bombs, Astro Bombs or Stricker Bombs. The pub says three cost £10 “after midnight on Saturdays”. Ask which night the change applies to and if a Wild Card is required. 18+ with physical government-issued photo ID."}
+      ]
+    },
+    "venue-uk-n2879530002": {
+      "name": "Mayflower", "address": "20 High Street, Austerfield, Doncaster DN10 6QU",
+      "source": "https://mayfloweratausterfield.co.uk/menu",
+      "checkedAt": "2026-12-20T02:34:00.288Z",
+      "offers": [
+        {"title": "Coffee Shop & Deli · drink extras", "terms": "Add 15p for regular decaf or 30p for large decaf. An extra espresso shot costs £1.75. Syrup costs £1 per shot. These are extras on the coffee shop menu."},
+        {"title": "Afternoon tea for £21.95 per person", "terms": "Give the Coffee Shop & Deli at least 24 hours’ notice. Includes tea or coffee, sandwiches, scones with jam and cream, desserts and savouries. Confirm the serving time when booking."}
+      ]
+    },
+    "venue-uk-n3361924658": {
+      "name": "The Crofters", "address": "Holbeck Park Avenue, Roose, Barrow-in-Furness, LA13 0RE",
+      "source": "https://croftersbarrowinfurness.co.uk/wp-content/uploads/sites/203/2026/01/Crofters-Buffet-Menu.pdf",
+      "checkedAt": "2026-12-20T02:39:02.939Z",
+      "offers": [
+        {"title": "Buffet add-on · glass of fizz for £4 per person", "terms": "Book a function buffet. Afternoon tea costs £12.50 per person for at least 15 people. Other buffets need at least 30 people. Per person, traditional cold costs £11.50, pie and peas £12, premium hot £13 or premium hot and cold £14.50. The glass of fizz costs £4 extra per person."}
+      ]
+    },
+    "venue-bhm-bmv626": {
+      "name": "The British Oak", "address": "1364 Pershore Rd, Stirchley, Birmingham, B30 2XS",
+      "source": "https://www.britishoakstirchley.co.uk/drinks/",
+      "checkedAt": "2026-12-20T02:48:20.501Z",
+      "offers": [
+        {"title": "Two spritzers for £14", "terms": "The menu lists Aperol and Hugo spritzers at £8 each. Ask whether you can mix the two flavours."},
+        {"title": "Two of the same cocktail for £15", "terms": "Order two matching cocktails. The menu page lists Espresso Martini, Maple Rum Old Fashioned, Winter Rum Punch, Blood Orange Margarita, Bandito and Frida’s Flowers. Ask about other choices."}
+      ]
+    },
+    "venue-uk-w136173837": {
+      "name": "The Red Cow", "address": "The Green, Chesterton, Oxfordshire OX26 1UU",
+      "source": "https://theredcowchesterton.co.uk/",
+      "checkedAt": "2026-12-20T03:12:32.705Z",
+      "offers": [
+        {"title": "Wednesday coffee afternoon · £3.50", "terms": "Drop in from noon for regular or decaf tea or coffee with free cake and biscuits. The pub usually finishes by 1.30pm. Check the finish time before visiting."}
+      ]
+    },
+    "venue-uk-n2025246222": {
+      "name": "Quids Inn", "address": "117-118 Gosford Street, Coventry CV1 5DL",
+      "source": "https://thequidsinn.co.uk/about-us/",
+      "checkedAt": "2026-12-20T03:18:47.178Z",
+      "offers": [
+        {"title": "Shots from £1", "terms": "Ask which shots start at £1. The pub gives no measure or times for this price. Check separately from happy hour."}
+      ]
+    },
+    "venue-uk-w213873190": {
+      "name": "Hare and Hounds", "address": "Watery Lane, Keresley, Coventry CV7 8JA",
+      "source": "https://www.hareandhoundscoventry.com/uploads/1/1/9/0/119014579/hare___hounds_main_menu_aut-win_26.pdf",
+      "checkedAt": "2026-12-20T03:19:44.264Z",
+      "offers": [
+        {"title": "Mini brownie and a hot drink · £6.75", "terms": "Choose tea or Caffeine Project Boxha Blend coffee with a mini chocolate fudge brownie, vanilla ice cream, caramel sauce and a flake. The main menu lists food service from noon to 9pm Monday to Saturday and noon to 7pm Sunday. Ask when the dessert is available."}
+      ]
     }
   }
 }
