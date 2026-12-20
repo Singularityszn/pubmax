@@ -1,4 +1,4 @@
-# PUBMAXX for Claude and ChatGPT
+# PUBMAXX for Codex, Claude and ChatGPT
 
 Use the existing stateless Streamable HTTP server at `https://pubmaxxing.com/api/mcp`. No PUBMAXX sign-in is required. Its stable server name is `pubmaxx-night-architect`.
 
@@ -17,11 +17,11 @@ Use the following details for both directories. Submit each entry after testing 
 | Privacy | https://pubmaxxing.com/privacy#ai-assistants |
 | Allowed link URI | https://pubmaxxing.com |
 | Categories | Lifestyle, food and drink, travel |
-| One line | Find a cheap pint and plan a UK pub crawl. |
+| One line | Compare UK drink prices. |
 
 **Description**
 
-Compare listed drinks at UK pubs near a place, postcode or station. See what a pint costs, check the serving and open the pub page. Try Guinness, cider, wine, cocktails, coffee or alcohol-free drinks. Give a budget and a stop count to plan a walk. Explore ready-made crawls and compare London boroughs and fare zones. Prices can change. Coverage varies by place.
+Compare coffee, tea, soft drinks, alcohol-free options, pints and more at UK pubs. Check the serving, see a pub’s menu or plan a walk. Coverage varies by place.
 
 **Privacy**
 
@@ -29,6 +29,9 @@ The assistant sends the request text and tool arguments it selects. These can in
 
 **Try these prompts**
 
+- What’s the cheapest drink in London?
+- Where can I get a flat white in Haringey?
+- Which soft drinks cost under £3 in London?
 - Where is the cheapest Guinness near London Bridge?
 - Plan a £40 crawl in Camden with three stops.
 - Where can I get a pint under £5 in York?
@@ -46,6 +49,16 @@ The assistant sends the request text and tool arguments it selects. These can in
 | View pub cards and routes | `pubmaxx_search_venues`, `pubmaxx_venue_details`, `pubmaxx_plan_evening`, `pubmaxx_replace_stop` |
 
 Use `plan_crawl` for a UK budget walk. A budget covers one listed pint at each stop per person. The calculator takes rounds per stop and prices in pence. A total excludes travel, admission and food. Pub history links to the pub page. The widget plots relative positions. Open the map for streets.
+
+## Install the local Codex plugin
+
+1. Run `npm run build:codex-plugin -- "$HOME/.local/share/pubmaxx-codex"` from the repository root.
+2. Run `codex plugin marketplace add "$HOME/.local/share/pubmaxx-codex"`.
+3. Run `codex plugin add pubmaxx@pubmaxxing-local`.
+4. Start a new Codex session and ask PUBMAXX for the cheapest drink in London.
+5. Check that Codex calls `find_cheap_drinks` and returns prices for more than one drink type.
+
+The marketplace uses the same skill and endpoint as the publisher ZIP. Codex CLI 0.179 skips the server if the MCP manifest includes OpenAI’s publisher extension. Only the local build omits that extension.
 
 ## Connect Claude
 

@@ -154,7 +154,7 @@ describe("launch routes (group c) carry one primary action", () => {
       /class="screenPrimary" data-primary-action=""><a[^>]*href="\/map"[^>]*>Open the map<\/a>/,
     );
     expect(rendered).toMatch(/class="screenSecondary"><a[^>]*href="\/near"[^>]*>Find my pint<\/a>/);
-    expect(rendered).toMatch(/<h1[^>]*>London, by the area you drink in\.<\/h1>/);
+    expect(rendered).toMatch(/<h1[^>]*>Cheapest pints in London<\/h1>/);
   });
 
   it("opens the exact pub from the first listed pint on the Richmond guide", async () => {
