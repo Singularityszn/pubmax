@@ -154,7 +154,7 @@
     {
       "file": "e2e/map-accessibility.spec.ts",
       "kind": "waitForTimeout",
-      "count": 3
+      "count": 2
     },
     {
       "file": "e2e/map-arrival-card-pins.spec.ts",
