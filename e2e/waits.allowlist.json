@@ -34,7 +34,7 @@
     {
       "file": "e2e/arrival-journey.spec.ts",
       "kind": "waitForTimeout",
-      "count": 5
+      "count": 4
     },
     {
       "file": "e2e/auth-callback-confirmation.spec.ts",
