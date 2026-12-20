@@ -13,7 +13,9 @@ import {
   DEVICE_IDENTITY_LOCAL_KEYS,
   DEVICE_IDENTITY_SESSION_KEYS,
   liveAccountDeparted,
+  readTabOwnedAskPlanDraft,
   releaseDeviceAccountOwner,
+  releaseTabForGuestPlanRequest,
   readDeviceAccountSessionRevision,
   subscribeDeviceAccountSession,
   subscribeDeviceIdentity,
@@ -128,6 +130,54 @@ describe("device account identity", () => {
     clearDepartedTabSession(session);
     expect(session.getItem(key)).toBeNull();
   });
+
+  // A's tab after a lost session: A's Plan is kept for A (#3723), and nobody is signed in.
+  function tabKeptForA() {
+    const local = sweepableStorage({ [DEVICE_ACCOUNT_OWNER_KEY]: "user-a", "pubmax:plan-intake:v1": "A's answers", pubmax_handle: "karan" });
+    const session = sweepableStorage({
+      "pubmax:tab-account-owner:v1": "user-a",
+      "pubmax:ask-plan-draft:v1": '{"query":"A old"}',
+      "pubmax:plan-draft:v2": "A's request",
+    });
+    return { local, session };
+  }
+
+  it("holds A's kept Pal request from everyone but A", () => {
+    const { session } = tabKeptForA();
+    expect(readTabOwnedAskPlanDraft(session, null)).toEqual({ raw: null, held: true });
+    expect(readTabOwnedAskPlanDraft(session, undefined)).toEqual({ raw: null, held: true });
+    expect(readTabOwnedAskPlanDraft(session, "user-b")).toEqual({ raw: null, held: true });
+    expect(readTabOwnedAskPlanDraft(session, "user-a")).toEqual({ raw: '{"query":"A old"}', held: false });
+    expect(readTabOwnedAskPlanDraft(sweepableStorage({ "pubmax:ask-plan-draft:v1": "guest" }), null)).toEqual({ raw: "guest", held: false });
+  });
+
+  it("starts a guest's own Plan when a request is made signed out in A's tab", () => {
+    const { local, session } = tabKeptForA();
+    expect(releaseTabForGuestPlanRequest(local, session, undefined)).toBe(false);
+    expect(releaseTabForGuestPlanRequest(local, session, "user-a")).toBe(false);
+    expect(session.getItem("pubmax:ask-plan-draft:v1")).toBe('{"query":"A old"}');
+
+    expect(releaseTabForGuestPlanRequest(local, session, null)).toBe(true);
+    for (const key of ["pubmax:ask-plan-draft:v1", "pubmax:plan-draft:v2", "pubmax:tab-account-owner:v1"]) expect(session.getItem(key)).toBeNull();
+    for (const key of [DEVICE_ACCOUNT_OWNER_KEY, "pubmax:plan-intake:v1", "pubmax_handle"]) expect(local.getItem(key)).toBeNull();
+    session.setItem("pubmax:ask-plan-draft:v1", '{"query":"guest new"}');
+    expect(readTabOwnedAskPlanDraft(session, null)).toEqual({ raw: '{"query":"guest new"}', held: false });
+    expect(releaseTabForGuestPlanRequest(local, session, null)).toBe(false);
+  });
+
+  for (const account of ["user-a", "user-b"]) {
+    it(`gives ${account} only the guest's request after it signs in, never A's earlier Plan`, () => {
+      const { local, session } = tabKeptForA();
+      releaseTabForGuestPlanRequest(local, session, null);
+      session.setItem("pubmax:ask-plan-draft:v1", '{"query":"guest new"}');
+      session.setItem("pubmax:plan-draft:v2", "guest request");
+      expect(keepGuestPlanForSignIn(local, session)).toBe(true);
+      bindDeviceAccountOwner(account, local, session);
+      expect(readTabOwnedAskPlanDraft(session, account)).toEqual({ raw: '{"query":"guest new"}', held: false });
+      expect(session.getItem("pubmax:plan-draft:v2")).toBe("guest request");
+      expect(local.getItem("pubmax:plan-intake:v1")).toBeNull();
+    });
+  }
 
   it("keeps only an explicitly handed-off guest Plan through first sign-in, as the composer last wrote it", () => {
     const local = fakeStorage({ "pubmax:plan-route-draft:v2": "guest route", pubmax_handle: "stale" });

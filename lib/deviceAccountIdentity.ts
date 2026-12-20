@@ -290,6 +290,24 @@ export function readTabOwnedAskPlanDraft(
   return owner === null || owner === viewerId ? { raw, held: false } : { raw: null, held: true };
 }
 
+/**
+ * A Plan request made signed out, in a tab still stamped for an account, is a
+ * fresh guest action. The old owner's set and stamps go first, as when another
+ * account arrives, so the request opens at once and never mixes with theirs.
+ * A passive session loss writes no request, so the owner's Plan stays (#3723).
+ * `viewerId` is undefined until identity resolves: then nothing is released.
+ * Returns true when it released, so the caller can tell readers to re-read.
+ */
+export function releaseTabForGuestPlanRequest(
+  local: SweepableStorage | null,
+  session: SweepableStorage | null,
+  viewerId: string | null | undefined,
+): boolean {
+  if (viewerId !== null || !readKey(session, TAB_ACCOUNT_OWNER_KEY)) return false;
+  releaseDeviceAccountOwner(local, session);
+  return true;
+}
+
 /** The account this device's cached identity was last stamped for. */
 export function deviceAccountOwner(local: WritableStorage | null): string | null {
   const owner = readKey(local, DEVICE_ACCOUNT_OWNER_KEY);

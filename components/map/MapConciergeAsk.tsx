@@ -57,7 +57,7 @@ export default function MapConciergeAsk({
   onFlyTo,
 }: MapConciergeAskProps) {
   const router = useRouter();
-  const { user, session } = useAuth();
+  const { user, session, identityResolved } = useAuth();
   const auth = captureAccountAuth(user?.id ?? null, session);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -142,7 +142,7 @@ export default function MapConciergeAsk({
           stopNames: proposal.stopNames,
           createdAt: new Date().toISOString(),
           origin: "map",
-        });
+        }, identityResolved ? user?.id ?? null : undefined);
         router.push(`/plan?city=${encodeURIComponent(cityId)}`);
         return;
       }
@@ -168,7 +168,7 @@ export default function MapConciergeAsk({
         })();
       }
     },
-    [auth, cityId, dismissProposal, onFlyTo, onSelectVenue, router],
+    [auth, cityId, dismissProposal, identityResolved, onFlyTo, onSelectVenue, router, user?.id],
   );
 
   if (!open) {
