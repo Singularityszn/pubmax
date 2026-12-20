@@ -17,8 +17,6 @@ const volatile = new Map<string, VolatileCapability>();
 const restoration = new Map<string, Promise<VolatileCapability | null>>();
 const restorationAbort = new Map<string, AbortController>();
 const legacyRecovery = new Map<string, string>();
-// Plans whose last restore settled with no member token, so none is on its way.
-const restoredWithout = new Set<string>();
 export const PLAN_HTTP_ONLY_SESSION = "__pubmax_http_only_plan_session__";
 /** Keep invite and route surfaces from waiting forever on a stalled session read. */
 const PLAN_SESSION_RESTORE_TIMEOUT_MS = 5_000;
@@ -144,6 +142,17 @@ async function fetchSignedInPlanSession(
   }
 }
 
+// Plans whose last restore settled with no member token, so none is on its way.
+const restoredWithout = new Set<string>();
+/**
+ * Is a member token for this Plan still on its way? True before the first
+ * restore and while one runs. False once a token is held, or once a restore or
+ * a clear left none.
+ */
+export function planCapabilityOnItsWay(planId: string): boolean {
+  return !volatile.has(planId) && (restoration.has(planId) || !restoredWithout.has(planId));
+}
+
 export function planCapabilityEvent(planId: string): string {
   return `pubmax-plan-member-change:${planId}`;
 }
@@ -188,14 +197,6 @@ export function clearPlanCapability(planId: string): void {
   window.dispatchEvent(new Event(planCapabilityEvent(planId)));
 }
 
-/**
- * Is a member token for this Plan still on its way? True before the first
- * restore and while one runs. False once a token is held, or once a restore or
- * a clear left none.
- */
-export function planCapabilityOnItsWay(planId: string): boolean {
-  return !volatile.has(planId) && (restoration.has(planId) || !restoredWithout.has(planId));
-}
 
 /** Drop every Plan's volatile authority. A seat belongs to an account, so a new account starts with none. */
 function clearAllPlanCapabilities(): void {
