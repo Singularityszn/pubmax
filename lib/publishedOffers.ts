@@ -1,3 +1,4 @@
+import { cornerstoneOffers } from "@/lib/cornerstoneOffers";
 import { decemberSpecials } from "@/lib/decemberSpecials";
 import { decemberDayDeals } from "@/lib/decemberDayDeals";
 import { decemberDrinksOffers } from "@/lib/decemberDrinksOffers";
@@ -6,6 +7,23 @@ import { decemberOffers, holidays } from "@/lib/decemberOffers";
 import { decemberRegionalOffers } from "@/lib/decemberRegionalOffers";
 import { simmonsOffers } from "@/lib/simmonsOffers";
 import { winterBranchOffers } from "@/lib/winterBranchOffers";
+import { winterDrinkDeals } from "@/lib/winterDrinkDeals";
+import { winterPubOffers } from "@/lib/winterPubOffers";
+import { winterBarOffers } from "@/lib/winterBarOffers";
+import { winterDrinksOffers } from "@/lib/winterDrinksOffers";
+import { winterTimedOffers } from "@/lib/winterTimedOffers";
+import { winterDayOffers } from "@/lib/winterDayOffers";
+import { winterNorthWestOffers } from "@/lib/winterNorthWestOffers";
+import { winterYorkshireOffers } from "@/lib/winterYorkshireOffers";
+import { winterLondonHours } from "@/lib/winterLondonHours";
+import { winterLondonDays } from "@/lib/winterLondonDays";
+import { winterMenuDeals } from "@/lib/winterMenuDeals";
+import { winterBranchTimes } from "@/lib/winterBranchTimes";
+import { winterBranchMeals } from "@/lib/winterBranchMeals";
+import { winterMidlandsOffers } from "@/lib/winterMidlandsOffers";
+import { winterNorthEastAndScotland } from "@/lib/winterNorthEastAndScotland";
+import { winterOperatorHours } from "@/lib/winterOperatorHours";
+import { winterChainOffers } from "@/lib/winterChainOffers";
 import { winterOperatorDeals } from "@/lib/winterOperatorDeals";
 import type { PubOffer } from "@/lib/operatorOffers";
 import { decemberBranchOffers } from "@/lib/decemberBranchOffers";
@@ -65,7 +83,15 @@ const publishedSchedules: PubOffer[] = [
     source: "https://www.flyinghorsepub.co.uk/wp-content/uploads/2026/10/Flying_Horse_Drinks_web.pdf#page=2",
     title: "2-for-1 cocktails, G&Ts and Coronas",
     terms: "Also £3.80 real ale (size unspecified) and £24 Prosecco bottles.",
-    windows: [{days: [1, 2, 3, 4, 5], start: "16:00", end: "19:00"}],
+    windows: [
+      {days: [1, 2, 3, 4, 5], start: "16:00", end: "19:00"},
+      { days: [1, 2, 3, 4, 5], start: "16:00", end: "19:00", dealId: "house-wine",
+        title: "House wine for £18 a bottle",
+        terms: "Weekday happy hour. Confirm qualifying house wine.",
+        source: "https://pubwatchuk.co.uk/london/venue/london--the-flying-horse--w159052524",
+        checkedAt: "2026-12-19T19:07:57.349Z",
+      },
+    ],
     exceptions: {
       "2026-12-25": [], "2026-12-28": [], "2027-01-01": [],
       "2026-12-31": [{days: [4], start: "16:00", end: "21:00", title: "2-for-1 cocktails and G&Ts", terms: "New Year’s Eve extension. Free entry.", source: "https://www.flyinghorsepub.co.uk/"}],
@@ -346,6 +372,24 @@ const publishedSchedules: PubOffer[] = [
   ...decemberSpecials,
   ...winterOperatorDeals,
   ...winterBranchOffers,
+  ...winterDrinkDeals,
+  ...winterPubOffers,
+  ...winterBarOffers,
+  ...winterDrinksOffers,
+  ...winterTimedOffers,
+  ...winterDayOffers,
+  ...winterNorthWestOffers,
+  ...winterYorkshireOffers,
+  ...winterLondonHours,
+  ...winterLondonDays,
+  ...winterMidlandsOffers,
+  ...winterBranchMeals,
+  ...winterBranchTimes,
+  ...winterMenuDeals,
+  ...winterNorthEastAndScotland,
+  ...winterOperatorHours,
+  ...winterChainOffers,
+  ...cornerstoneOffers,
   ...decemberDrinksOffers,
   ...simmonsOffers,
 ];
