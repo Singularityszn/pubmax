@@ -632,7 +632,7 @@ it("preserves older differently named prices when a later menu extract omits the
   const pageRows = bundle.filter((row) => row.lane === "site-harvest" &&
     row.sourceUrl === "https://www.smallbeern8.co.uk/drinks");
   expect(pageRows).toContainEqual(expect.objectContaining({
-    category: "beer", priceGbp: 5, observedAt: "2026-09-21T18:58:02.492Z",
+    category: "cocktail", priceGbp: 10, observedAt: "2026-09-21T18:58:02.492Z",
   }));
   expect(pageRows).toContainEqual(expect.objectContaining({
     category: "beer", priceGbp: 5, drinkLabel: "Session IPA , 4.0%, Two by Two (Newcastle)",

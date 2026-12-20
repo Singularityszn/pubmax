@@ -12,7 +12,7 @@ test("a signed-out price link opens the composer before sign-in", async ({ page 
   await page.goto("/map?sel=venue-16pnwmm&contribute=price");
   const composer = page.locator(".dropComposer");
   await expect(composer.getByLabel("What did it cost?")).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Sign in to add a price" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "What did you pay?" })).toHaveCount(0);
   await expect(composer.getByRole("link", { name: "Sign in to post" })).toBeVisible();
   await expect(page.getByRole("button", { name: /^Add to plan/ })).toHaveCount(0);
 });

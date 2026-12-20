@@ -305,8 +305,8 @@ function RankingPanel(props: PanelProps) {
       {rows && rows.length === 0 ? (
         <p className="pubRanking__empty">
           {scope === "mine"
-            ? "Rank a pub you have been to. A few quick questions put it in your order."
-            : "When your lot score the pubs they post about, their favourites land here."}
+            ? "Start with a pub you've visited."
+            : "No scores from your lot yet."}
         </p>
       ) : null}
       {rows && rows.length > 0 ? <PanelRows rows={visible} scope={scope} /> : null}

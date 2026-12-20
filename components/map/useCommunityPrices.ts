@@ -50,10 +50,9 @@ import {
   type DrinkMeasure,
 } from "@/lib/drinkMeasure";
 import { normalizeHandle } from "@/lib/profiles";
-import {
-  isUkBaseId,
-  MAX_PROVISIONAL_BASE_VENUE_IDS,
-} from "@/lib/ukBasePubs";
+import { isUkBaseId } from "@/lib/ukBasePubs";
+import { groupsOf } from "@/lib/groupsOf";
+import { mapReadChunkSize, singleGroupRetry } from "@/lib/mapReadChunks";
 
 // The client owns the price read, optimistic sheet update and submit call.
 // Rejected submissions roll back, and accepted entries use the server clock.
@@ -877,16 +876,7 @@ export function useCommunityPrices(beerCityAfterPaint: CityId | null = null): Co
       for (const venueId of unread) {
         provisionalBasePending.current.add(venueId);
       }
-      const chunks: string[][] = [];
-      for (
-        let index = 0;
-        index < unread.length;
-        index += MAX_PROVISIONAL_BASE_VENUE_IDS
-      ) {
-        chunks.push(
-          unread.slice(index, index + MAX_PROVISIONAL_BASE_VENUE_IDS),
-        );
-      }
+      const chunks = groupsOf(unread, mapReadChunkSize("provisional-base"));
       const controller = new AbortController();
       provisionalBaseController.current = controller;
       void (async () => {
@@ -905,6 +895,12 @@ export function useCommunityPrices(beerCityAfterPaint: CityId | null = null): Co
           ) {
             const chunk = chunks[nextChunk++];
             if (!chunk) return;
+            // A refusal from an older server can shrink the size mid-viewport.
+            const size = mapReadChunkSize("provisional-base");
+            if (chunk.length > size) {
+              chunks.splice(nextChunk, 0, ...groupsOf(chunk, size));
+              continue;
+            }
             let load: ProvisionalVenueIdsLoad;
             try {
               const query = new URLSearchParams({ scope: "provisional-base" });
@@ -913,8 +909,9 @@ export function useCommunityPrices(beerCityAfterPaint: CityId | null = null): Co
                 `/api/price-submit?${query.toString()}`,
                 { signal: controller.signal },
               );
+              const { status } = response;
               const refusalBackoffMs = provisionalBaseBackoffMs(
-                response.status,
+                status,
                 response.headers.get("Retry-After"),
               );
               // The budget is spent, and the rest of this viewport's chunks would
@@ -926,6 +923,12 @@ export function useCommunityPrices(beerCityAfterPaint: CityId | null = null): Co
               }
               if (!response.ok) {
                 discardBody(response);
+                // An older server refuses a multi-group read. These ids stay
+                // pending and go to the back of this viewport's queue in its pieces.
+                if (singleGroupRetry("provisional-base", status, chunk.length)) {
+                  chunks.push(chunk);
+                  continue;
+                }
                 throw new Error("provisional base read unavailable");
               }
               load = readProvisionalVenueIdsLoad(

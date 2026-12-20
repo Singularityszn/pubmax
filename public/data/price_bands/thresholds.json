@@ -23,8 +23,8 @@
       "sampleSize": 36
     },
     "glasgow": {
-      "cheapMaxGbp": 4.6,
-      "averageMaxGbp": 5.45,
+      "cheapMaxGbp": 4.65,
+      "averageMaxGbp": 5.5,
       "sampleSize": 82
     },
     "leeds": {

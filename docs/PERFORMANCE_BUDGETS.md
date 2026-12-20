@@ -201,13 +201,33 @@ Before OAuth starts, the client rechecks with
 `?fresh=1`, which bypasses that pending request and is never cached.
 The exception covers this route alone. It does not loosen the bar for any other remote read.
 
-`/api/pint-drops/census` is the other named exception, by the captain's ruling of
+`/api/pint-drops/census` is the second named exception, by the captain's ruling of
 2026-11-11. It returns only the
 public aggregate count, never individual drops or author details. Its explicit
 fresh and stale windows live in the [census route](../app/api/pint-drops/census/route.ts).
 The count can lag behind submissions and removals within those windows.
 The [census policy](../lib/dutyCensus.ts) owns count eligibility and suppression.
 This exception permits no other mutable community read.
+
+`/api/whats-on` is the third named exception, by the captain's ruling of
+2026-12-20. Its body merges bundled rows with the CityMCP live layer, so it
+fails the bar as written. Only the answer with no viewer point may be shared:
+the CDN keys on the whole URL, so a `near` parameter, any parameter the route
+does not read, a repeated parameter, or a value its parsers would rewrite is
+answered no-store. A shared answer is fresh for at most two minutes, plus a
+30-second `stale-while-revalidate`, and both windows end one second before the
+04:00 London rollover, so the edge never serves last night's answer after it.
+`whatsOnSharedCacheWindow` in the [handler](../lib/whatsOnHandler.ts) owns that
+arithmetic, and `londonServiceDayBounds` owns the rollover. An answer whose
+bundled read was degraded, whose live lane failed, missed its deadline or fell
+back to its last copy, and every error and 429, stays no-store.
+
+The reader sees an answer up to two and a half minutes old. `servedAt` is when
+the function built it, and the client checks only that it falls in the current
+service night. `sourceObservedAt` and `sourceFreshnessKind` date the listings
+themselves, so an edge copy cannot misdate one. The per-IP limiter now runs
+only on a CDN miss: it guards the function and the live provider, not each
+reader, and a 429 is never shared.
 
 | class | contract | verdict |
 | --- | --- | --- |
@@ -216,7 +236,7 @@ This exception permits no other mutable community read.
 | Area news (`/api/area-news`) | Committed facts filtered by the current UTC date | Ready responses use a private browser cache for at most 60 seconds, bounded by the next UTC midnight, with `must-revalidate`. Stale and unavailable responses are no-store. |
 | Pint price census | Public aggregate only | Cached under the named exception above |
 | Tonight conditions | Public and read-only, but its URL carries `lat`/`lng` | No-store, deliberately |
-| What's-On | Bundled rows plus a live layer, and it accepts `near=lat,lng` | No-store, escalated |
+| What's-On (`/api/whats-on`) | Bundled rows plus a live layer, and it accepts `near=lat,lng` | Cached under the named exception above when the URL carries no viewer point. `near` and every failure stay no-store. |
 | Everything actor-gated | Answer differs per caller | No-store, by law |
 
 `__tests__/sharedCacheHonesty.test.ts` is the fence. It sweeps every route file
