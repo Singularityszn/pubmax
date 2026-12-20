@@ -638,6 +638,7 @@ it("keeps the drink and measure when a London search starts with an article", as
     return (result.structuredContent as { pubs: Array<{ drink: string; measure: string | null; category: string }> }).pubs;
   }
   for (const [query, original] of [["a pint of Guinness", "pints of Guinness"], ["an Americano", "Americano"],
+    ["a black Americano", "Americano black"], ["a white Americano", "Americano white"],
     ["a coffee", "coffee"], ["a drink", "drinks"], ["a pot of tea", "pot of tea"]] as const) {
     const pubs = await search(query);
     expect(pubs.length).toBeGreaterThan(0);
