@@ -14,7 +14,7 @@ import { DRINK_SUBTYPES, haystackMatchesSubtype } from "@/lib/drinkSubtypes";
 import { DRINK_CATEGORIES, isDemoDrinkProvenance } from "@/lib/drinks";
 import { venuePriceUpdatesFor } from "@/lib/priceUpdates.server";
 import { namedBundleMenuUpdates } from "@/lib/venuePriceUpdates";
-import { isExplicitPintServing, isPintServingField, pintObservationTime } from "@/lib/comparablePint.mjs";
+import { isPintServingField, pintObservationTime } from "@/lib/comparablePint.mjs";
 import { ukPriceBundleRowsFor } from "@/lib/ukPriceBundle.server";
 import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
 import { venueMenuForInspector, venueMenuLookupKeys } from "@/lib/venueMenu";
@@ -57,9 +57,10 @@ export function pricesFor(pub: Venue) {
 type Price = Awaited<ReturnType<typeof menu>>[number];
 
 function menuPint(price: Price) {
-  return price.category === "beer" && !isCiderLabel(price.drink)
-    ? isPintServingField(price.measure)
-    : isExplicitPintServing(price.measure);
+  if (!price.measure || !isPintServingField(price.measure)) return false;
+  // Only a beer can use a dispense method such as "draught" in place of a size.
+  return (price.category === "beer" && !isCiderLabel(price.drink))
+    || /^(?:pint|568\s*ml)$/i.test(price.measure.trim());
 }
 
 function matches(query: string, serving: "any" | "pint" | undefined) {
