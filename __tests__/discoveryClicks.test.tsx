@@ -4,7 +4,7 @@ import { StrictMode, act } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
 
-import GuidePubClicks from "@/app/borough/GuidePubClicks";
+import GuidePubClicks from "@/components/guides/GuidePubClicks";
 import BookingClickAnalytics from "@/components/pubs/BookingClickAnalytics";
 import PlanSignInShown from "@/components/plan/PlanSignInShown";
 import { trackEvent } from "@/lib/analytics";

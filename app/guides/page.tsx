@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { cache } from "react";
 
-import GuidePubClicks from "@/app/borough/GuidePubClicks";
+import GuidePubClicks from "@/components/guides/GuidePubClicks";
 import GuideShare from "@/components/GuideShare";
 import SiteNav from "@/components/nav/SiteNav";
 import { RowList, RowListItem } from "@/components/ui/row-list";

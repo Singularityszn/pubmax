@@ -1,4 +1,4 @@
-import RouteThumbnail from "@/app/crawls/RouteThumbnail";
+import RouteThumbnail from "@/components/crawls/RouteThumbnail";
 import CuratedWalkOpeningFrame from "./CuratedWalkOpeningFrame";
 import type { CuratedWalk, MapRouteStop } from "@/lib/curatedWalk";
 import { venueDirectionsUrl } from "@/lib/venueJourney";
