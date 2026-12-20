@@ -4,23 +4,31 @@ import { PLAN_TIME_WINDOWS, londonDateTimeInputFromIso } from "@/lib/planIntake"
 import { PLATFORM_CLIENT_IP_HEADERS, FORWARDED_FOR_HEADER } from "@/lib/clientIpTrust";
 import { NightArchitectError, type EveningInput } from "@/lib/chatgpt/server";
 
+const GUEST = /(?:daughter|son|brother|sister|friend|guest|niece|nephew)/;
+const UNDER_18 = /(?:under 18|1[0-7]|[1-9])/;
+const AGE_INTRO = /(?:i am|i'm|(?:we are|we're)(?: all| both)?(?: aged)?|one of us is|ages?|(?:group|people|friends|guests) aged)/;
+const GUEST_INTRO = /(?:,? (?:who is|who's|is)(?: aged)?| aged|,)/;
+const PARENTHETICAL_AGE = new RegExp(String.raw`\b(${GUEST.source}) ?\( ?(?:aged? )?(${UNDER_18.source})(?: years? old)? ?\)`, "g");
+const NOT_AN_AGE = /[.%]\d| ?%| (?:adults?|people|friends?|of us|minutes?|hours?|miles?|km|pounds?|pubs?|pints?|stops? (?:away|from|ahead|behind))\b/;
+
 const YOUNG_GUEST = [
   /\b(?:teen(?:age|ager)?s?|minors|kids?|child(?:ren)?|under ?18s|u18s?)\b/g,
   /\bminor(?=$|[,.!?]| (?:in|with|and|joining|on|visiting|coming|attending)\b)/g,
-  /\b(?:i am|i'm|(?:we are|we're)(?: all| both)?(?: aged)?|one of us is|(?:daughter|son|brother|sister|friend|guest|niece|nephew)(?: (?:is|aged)|,)|ages?|(?:group|people|friends|guests) aged) (?:under 18|[1-9]|1[0-7])\b(?![.%]\d| ?%| (?:adults?|people|friends?|of us|minutes?|pounds?)\b)/g,
+  new RegExp(String.raw`\b(?:${AGE_INTRO.source}|${GUEST.source}${GUEST_INTRO.source}) ${UNDER_18.source}\b(?!${NOT_AN_AGE.source})`, "g"),
   /\b(?:for|with|includes?|someone|people|guests|anyone) under 18\b(?=$|[,.!?](?!\d)| (?:in|with|and|joining|on)\b)/g,
   /\b(?:[1-9]|1[0-7]) ?(?:year olds?|yo)\b(?! (?:pub|bar|venue|inn|whisky|whiskey|building)s?\b)/g,
 ];
 const EXCLUDED_BEFORE = /\b(?:no|not|without|excluding)(?: (?:any|the|our|my|a|anyone|bringing|including)){0,3} (?:\d{1,2}(?: ?(?:year olds?|yo))?(?:, ?|,? (?:and|or) ))*$/;
-const EXCLUDED_AFTER = /^ (?:free|excluded|not coming|not attending|isn't coming|aren't coming)\b/;
+const EXCLUDED_AFTER = /^ (?:free|excluded)\b|^(?: years? old)?,? (?:(?:is |are )?not|isn't|aren't) (?:coming|attending|joining)\b/;
 
 function includesUnder18s(request: string): boolean {
-  const text = request.toLowerCase().replace(/[-‐‑–]/g, " ").replace(/’/g, "'").replace(/\s+/g, " ");
+  const text = request.toLowerCase().replace(/[-‐‑–]/g, " ").replace(/’/g, "'").replace(/\s+/g, " ")
+    .replace(PARENTHETICAL_AGE, "$1 aged $2");
   for (const pattern of YOUNG_GUEST) {
     for (const match of text.matchAll(pattern)) {
       const before = text.slice(0, match.index);
       const after = text.slice(match.index + match[0].length);
-      if (match[0].includes(",") && !/^(?:[,.!?]|$| years old\b)/.test(after)) continue;
+      if (/, (?:under 18|\d+)$/.test(match[0]) && !/^(?:[,.!?]|$| years old\b)/.test(after)) continue;
       if (/^we(?: are|'re) \d+$/.test(match[0]) && /^ visiting\b/.test(after)) continue;
       if (!EXCLUDED_BEFORE.test(before) && !EXCLUDED_AFTER.test(after)) return true;
     }
