@@ -38,6 +38,7 @@ import { showLegRouteOnMap } from "@/lib/legRouteOnMap";
 import { forgetOutingSteps } from "@/lib/outingStepsSession";
 import { PLAN_ONBOARDING_ALTERNATIVE_KEY } from "@/lib/planDraftStorage";
 import { PLAN_ACTION_RETURN_KEY, PLAN_SIGN_IN_KEY, PUB_IMPORT_REVIEW_KEY, takeGuestPlanForSignIn, restoreGuestPlanAfterSignIn } from "@/lib/planSignIn";
+import { ASK_PLAN_DRAFT_STORAGE_KEY } from "@/lib/ask/types";
 
 /** Which account the device-cached identity artifacts below belong to. */
 export const DEVICE_ACCOUNT_OWNER_KEY = "pubmax_account_owner";
@@ -273,6 +274,22 @@ export function releaseDeviceAccountOwner(
   removePrefixed(session, [PLAN_INVITE_JOIN_HOLD_PREFIX]);
   clearDeviceAccountArtifacts(local, session);
   removeKey(local, DEVICE_ACCOUNT_OWNER_KEY);
+}
+
+/**
+ * A Pal request kept across a lost session (#3723) is read into view only by
+ * the account that owns this tab. An unstamped tab holds a guest's own request.
+ * `viewerId` is undefined until identity resolves. `held` means the request
+ * waits in the tab for its owner: the caller must leave it in place.
+ */
+export function readTabOwnedAskPlanDraft(
+  session: WritableStorage | null,
+  viewerId: string | null | undefined,
+): { raw: string | null; held: boolean } {
+  const raw = readKey(session, ASK_PLAN_DRAFT_STORAGE_KEY);
+  if (!raw) return { raw: null, held: false };
+  const owner = readKey(session, TAB_ACCOUNT_OWNER_KEY);
+  return owner === null || owner === viewerId ? { raw, held: false } : { raw: null, held: true };
 }
 
 /** The account this device's cached identity was last stamped for. */
