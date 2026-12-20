@@ -466,8 +466,6 @@ body:has(.palExperience) {
     scale(var(--pal-scale, 1));
   will-change: transform;
 }
-.palPortrait[data-head-3d="live"] .palPortraitField { translate: 0 0 -5rem; }
-.palPortrait[data-head-3d="live"] .palPortraitEcho { translate: 0 0 -2.5rem; }
 .palPortrait[data-head-3d="live"] .palPortraitCore { translate: 0 0 2rem; }
 .palPortrait[data-head-3d="live"] .palPortraitAccessory { translate: 0 0 3.5rem; }
 /* A fixed light: as the head turns, its sheen slides across the photograph. */

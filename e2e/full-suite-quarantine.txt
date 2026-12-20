@@ -8,9 +8,6 @@
 [chromium] › account-password.spec.ts › an account with a password keeps change collapsed until opened
 [chromium] › account-password.spec.ts › a wrong current password and a reused password each name their fault
 
-# https://github.com/Singularityszn/pubmax/issues/2701 map-console-health.spec.ts
-[chromium-gl] › map-console-health.spec.ts › /map stays console-healthy across repeated /map↔/feed navigation
-
 # https://github.com/Singularityszn/pubmax/issues/2701 map-drink-plan.spec.ts
 [chromium] › map-drink-plan.spec.ts › victorian-soho Beer shares retain their drink through catalogue hydration and copying
 [chromium] › map-drink-plan.spec.ts › soho-food-crawl Beer shares retain their drink through catalogue hydration and copying
@@ -47,28 +44,13 @@
 [chromium] › web-push-prompt.spec.ts › installed PWA asks for the honest London brief only after a useful plan action
 [chromium] › web-push-prompt.spec.ts › installed PWA recovers when service-worker readiness never settles
 
-# https://github.com/Singularityszn/pubmax/issues/3864 account-private-drafts.spec.ts
-[chromium] › account-private-drafts.spec.ts › provider sign-out: open typed story and late dictation cannot revive A drafts at 390px
-[chromium] › account-private-drafts.spec.ts › same-account refresh preserves the open story, Plan handoff and skipped mission
-
 # https://github.com/Singularityszn/pubmax/issues/3864 arrival-journey.spec.ts
 [chromium] › arrival-journey.spec.ts › first-timer › meets a welcome, then one step, never a form pile
 
-# https://github.com/Singularityszn/pubmax/issues/3864 claim-no-birth-date.spec.ts
-[chromium] › claim-no-birth-date.spec.ts › the claim card asks no date of birth and claims without one
-
-# https://github.com/Singularityszn/pubmax/issues/3864 diary-log-a-visit.spec.ts
-[chromium] › diary-log-a-visit.spec.ts › log a visit from the pub sheet, see it on the profile, and a repeat is refused
 
 # https://github.com/Singularityszn/pubmax/issues/3864 drink-brand-landing.spec.ts
 [chromium] › drink-brand-landing.spec.ts › Guinness landing cross-surface journey › keeps brand Map state, restores Back, and arms the explicit log picker
 
-# https://github.com/Singularityszn/pubmax/issues/3864 exception-capture.spec.ts
-[chromium] › exception-capture.spec.ts › an uncaught crash reaches PostHog, named by surface and carrying no user text
-
-# https://github.com/Singularityszn/pubmax/issues/3864 map-accessibility.spec.ts
-[chromium] › map-accessibility.spec.ts › map keyboard and screen-reader venue path › updates open venue list after map movement and a venue-kind filter
-[chromium] › map-accessibility.spec.ts › map keyboard and screen-reader venue path › drops old base-pub rows during a disjoint pan before the next shard fetch
 
 # https://github.com/Singularityszn/pubmax/issues/3864 map-drink-plan.spec.ts
 [chromium] › map-drink-plan.spec.ts › phone generation respects the Wine map default
@@ -89,9 +71,6 @@
 # https://github.com/Singularityszn/pubmax/issues/3864 map-gl.spec.ts
 [chromium-gl] › map-gl.spec.ts › /map shows a readable fallback when the phone render loop never draws a frame
 
-# https://github.com/Singularityszn/pubmax/issues/3864 map-last-orders.spec.ts
-[chromium] › map-last-orders.spec.ts › the map arrives with Last orders on and narrows to pubs still open (390x844)
-
 # https://github.com/Singularityszn/pubmax/issues/3864 map-london-restaurants.spec.ts
 [chromium-gl] › map-london-restaurants.spec.ts › List view gives a keyboard reader every restaurant in view
 
@@ -100,9 +79,6 @@
 
 # https://github.com/Singularityszn/pubmax/issues/3864 map-restored-price-pins.spec.ts
 [chromium] › map-restored-price-pins.spec.ts › a remote base pub suggestion takes the camera from Near me
-
-# https://github.com/Singularityszn/pubmax/issues/3864 map-short-walk-framing.spec.ts
-[chromium-gl] › map-short-walk-framing.spec.ts › close stops share one disc at the fitted zoom, and it opens the first stop
 
 # https://github.com/Singularityszn/pubmax/issues/3864 map-uk-base-layer.spec.ts
 [chromium-gl] › map-uk-base-layer.spec.ts › a fresh national overview loads counts without pub shards and gives the phone list zoom guidance
@@ -133,9 +109,6 @@
 # https://github.com/Singularityszn/pubmax/issues/3864 occupancy.spec.ts
 [chromium] › occupancy.spec.ts › a signed-in tap writes a receipt then an aged reading
 
-# https://github.com/Singularityszn/pubmax/issues/3864 one-tap-measure.spec.ts
-[chromium] › one-tap-measure.spec.ts › a half logged through the one-tap door travels as a half and moves no pin colour
-[chromium] › one-tap-measure.spec.ts › a pint logged through the same door still says pint
 
 # https://github.com/Singularityszn/pubmax/issues/3864 pal-plan-held-reconcile.spec.ts
 [chromium] › pal-plan-held-reconcile.spec.ts › map draft keeps the accepted pub when 3-stop access is unconfirmed
@@ -188,10 +161,6 @@
 [chromium] › price-colour-law.spec.ts › landing: £6.20 wears average on the answer
 [chromium] › price-colour-law.spec.ts › landing: £6.50 wears expensive on the answer
 
-# https://github.com/Singularityszn/pubmax/issues/3864 price-submission.spec.ts
-[chromium] › price-submission.spec.ts › an over-limit drink price is blocked before any network attempt
-[chromium] › price-submission.spec.ts › a drinker logs tonight's price after completing private signup
-[chromium] › price-submission.spec.ts › a person can log soft-drink, alcohol-free and coffee prices from the pub sheet
 
 # https://github.com/Singularityszn/pubmax/issues/3864 pubpal-concierge-phone.spec.ts
 [chromium] › pubpal-concierge-phone.spec.ts › Pub Pal concierge at 390px › a text ask answers from our own rows, and every card keeps its source
