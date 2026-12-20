@@ -109,6 +109,8 @@ export type OpeningClusterOptions<T, P> = {
   map: (properties: T) => P;
   /** clusterProperties' `reduce` half: fold `next` into `into`. */
   reduce: (into: P, next: P) => void;
+  /** Also answer each point no cluster took, as a cluster of one. */
+  singles?: boolean;
 };
 
 /**
@@ -180,7 +182,7 @@ export function clusterAtZoom<T, P>(
     level = next;
   }
   return level
-    .filter((point) => point.count > 1)
+    .filter((point) => options.singles || point.count > 1)
     .map((point) => ({
       id: point.id,
       lng: lngFromMercator(point.x),
