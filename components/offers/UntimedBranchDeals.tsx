@@ -2,13 +2,13 @@ import { useLiveClock } from "@/lib/useLiveClock";
 import { useListingBoundaryClock } from "@/lib/useListingBoundaryClock";
 import { offerReviewEndsAt } from "@/lib/operatorOffers";
 import offers from "@/data/craft_union_offers.json";
-import independent from "@/data/independent_pub_offers.json";
+import { specialOfferEntries, specialOfferNotice } from "@/lib/branchSpecialOffers";
 
 const branches = new Map(Object.entries(offers.branches));
-const independents = new Map(Object.entries(independent.branches));
+const independents = new Map(specialOfferEntries);
 
 type Branch = (typeof offers.branches)[keyof typeof offers.branches]
-  | (typeof independent.branches)[keyof typeof independent.branches];
+  | (typeof specialOfferEntries)[number][1];
 type Offer = { title: string; terms: string; url?: string };
 
 function Deal({ item }: { item: Offer }) {
@@ -51,7 +51,7 @@ function BranchDeals({ branch }: { branch: Branch }) {
   const count = `${more.length} more ${more.length === 1 ? "deal" : "deals"}`;
   return <section className="pubOfferBlock" aria-label={heading}>
     <h3>{heading}</h3>
-    <p className="pubOfferNote">{chain ? offers.notice : independent.notice}</p>
+    <p className="pubOfferNote">{chain ? offers.notice : specialOfferNotice}</p>
     <Deal item={first} />
     {(chain || more.length > 0) && <details>
       <summary>{more.length ? count + (chain ? " and terms" : "") : "Offer terms"}</summary>
