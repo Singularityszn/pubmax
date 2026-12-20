@@ -4,6 +4,7 @@ import { type ReactNode, useCallback, useEffect, useId, useLayoutEffect, useMemo
 import Link from "next/link";
 import { ForkKnife, MapPin } from "lucide-react";
 
+import { MapRecoveryRows } from "./MapRecovery";
 import MapPhoneVenueSheet from "@/components/map/MapPhoneVenueSheet";
 import { Chip } from "@/components/ui/chip";
 import CompactVenuePrice, { isStandaloneAmount } from "@/components/map/CompactVenuePrice";
@@ -356,9 +357,12 @@ export default function MapVenueList({
 
   const content = <>
           {mapUnavailable ? (
-            <p className="mapVenueListEmpty">
-              You can still browse every pub in the directory. <Button variant="secondary" asChild><Link href="/pubs">Browse all pubs</Link></Button>
-            </p>
+            <>
+              {open ? <MapRecoveryRows /> : null}
+              <p className="mapVenueListEmpty">
+                You can still browse every pub in the directory. <Button variant="secondary" asChild><Link href="/pubs">Browse all pubs</Link></Button>
+              </p>
+            </>
           ) : <>
           {model.drinkList || model.nonPintLens ? null : (
             <CheaperNowList venues={cityVenues} signals={priceFalls} onSelectVenue={onSelectVenue} onPrefetchVenue={onPrefetchVenue} />
@@ -571,7 +575,7 @@ export default function MapVenueList({
           </>}
   </>;
   if (phone) return (
-    <MapPhoneVenueSheet open={open} status={status} onClose={closeList} backLabel={backLabel} onBack={onBack} onHome={onHome} homeTitle={homeTitle}>
+    <MapPhoneVenueSheet open={open} status={status} mapUnavailable={mapUnavailable} onClose={closeList} backLabel={backLabel} onBack={onBack} onHome={onHome} homeTitle={homeTitle}>
       {content}
     </MapPhoneVenueSheet>
   );

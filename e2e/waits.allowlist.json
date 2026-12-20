@@ -312,11 +312,6 @@
       "count": 2
     },
     {
-      "file": "e2e/map-uk-base-layer.spec.ts",
-      "kind": "waitForTimeout",
-      "count": 2
-    },
-    {
       "file": "e2e/map-unknown-selection.spec.ts",
       "kind": "testTimeout",
       "count": 7
@@ -599,11 +594,6 @@
     {
       "file": "e2e/plan-held-acceptance.spec.ts",
       "kind": "testTimeout",
-      "count": 1
-    },
-    {
-      "file": "e2e/plan-loop.spec.ts",
-      "kind": "waitForTimeout",
       "count": 1
     },
     {
