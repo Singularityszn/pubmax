@@ -25,7 +25,7 @@ import { recordWebPushHighIntentAction } from "@/lib/webPushPrompt";
 import { subscribeToAuthFragmentRestored } from "@/lib/authRedirect";
 import { errorMessageFrom } from "@/lib/apiErrorMessage";
 import { discardBody } from "@/lib/responseBody";
-import { clearPlanMemberProjectionRead, readPlanMemberResult, usePlanMemberRead } from "@/components/plan/usePlanMemberRead";
+import { clearPlanMemberProjectionRead, readPlanMemberResult, useAccountScopedState, usePlanMemberRead } from "@/components/plan/usePlanMemberRead";
 
 function readInviteTokenFromHash(): string | null {
   if (typeof window === "undefined") return null;
@@ -210,7 +210,7 @@ export default function PlanCrew({ planId, hostName }: { planId: string; hostNam
   const owner = JSON.stringify([planId, userId, accountRevision]);
   const scopeForSeat = (snapshot: string, revision: number) => JSON.stringify([owner, snapshot, revision]);
   const crewScope = scopeForSeat(capabilitySnapshot, seatRevision);
-  const [roster, setRoster] = useState<{ scope: string; members: CrewMemberDTO[] } | null>(null);
+  const [roster, setRoster] = useAccountScopedState<{ scope: string; members: CrewMemberDTO[] }>();
   if (roster && roster.scope !== crewScope) setRoster(null);
   const crew = roster?.scope === crewScope ? roster.members : [];
   const activeScope = useRef<string | null>(null);
@@ -329,7 +329,7 @@ export default function PlanCrew({ planId, hostName }: { planId: string; hostNam
     if (userId && role === "host" && members.length >= 2) {
       rememberLastCrew(members.map((member) => member.name), planId, userId);
     }
-  }, [capabilitySnapshot, crewScope, memberToken, planId, role, userId]);
+  }, [capabilitySnapshot, crewScope, memberToken, planId, role, setRoster, userId]);
 
   const refetchCrew = useCallback(async () => {
     if (document.visibilityState !== "visible" || activeScope.current !== crewScope) return;

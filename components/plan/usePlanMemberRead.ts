@@ -29,7 +29,7 @@
 // (`lib/planInviteTokenClient.ts`), and it is the ONE place that fetch is
 // written down.
 
-import { useEffect, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore, type Dispatch, type SetStateAction } from "react";
 
 import {
   parsePlanCapabilitySnapshot,
@@ -37,7 +37,11 @@ import {
   readPlanCapabilitySnapshot,
   fetchPlanSeat,
 } from "@/lib/planSessionCapability";
-import { readSupabaseSessionSignal, subscribeProviderIdentityRevision } from "@/lib/authProviderRevision";
+import {
+  readProviderAnsweredAccountSignal,
+  readSupabaseSessionSignal,
+  subscribeProviderIdentityRevision,
+} from "@/lib/authProviderRevision";
 import { discardBody } from "@/lib/responseBody";
 
 type MemberResult = { state: "received"; body: unknown } | { state: "unavailable" | "refused" };
@@ -118,4 +122,27 @@ export function usePlanMemberRead(
       active = false;
     };
   }, [capabilityToken, planId, read, viewer]);
+}
+
+/**
+ * Member data that belongs to the account that read it. After an account
+ * change it reads as null until the new account's own read lands, so a failed
+ * or slow read never leaves the previous member's Plan on screen.
+ */
+export function useAccountScopedState<T>(): [T | null, Dispatch<SetStateAction<T | null>>] {
+  const account = useSyncExternalStore(
+    subscribeProviderIdentityRevision,
+    readProviderAnsweredAccountSignal,
+    readProviderAnsweredAccountSignal,
+  );
+  const [held, setHeld] = useState<{ account: AbortSignal; value: T | null }>({ account, value: null });
+  const set = useCallback((next: SetStateAction<T | null>) => {
+    const owner = readProviderAnsweredAccountSignal();
+    setHeld((current) => {
+      const previous = current.account === owner ? current.value : null;
+      const value = typeof next === "function" ? (next as (value: T | null) => T | null)(previous) : next;
+      return { account: owner, value };
+    });
+  }, []);
+  return [held.account === account ? held.value : null, set];
 }

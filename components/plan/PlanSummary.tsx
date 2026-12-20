@@ -20,7 +20,7 @@ import RoundStarter from "@/components/round/RoundStarter";
 import { planViewModel } from "@/components/plan/planPresentation";
 import { anchorConflictMessage, routeStopsFromGenerated } from "@/components/plan/PlanComposer";
 import { parsePlanCapabilitySnapshot, planCapabilityEvent, readPlanCapabilitySnapshot, restorePlanCapability, fetchPlanSeat } from "@/lib/planSessionCapability";
-import { clearPlanMemberProjectionRead, readPlanMemberProjection, usePlanMemberRead } from "@/components/plan/usePlanMemberRead";
+import { clearPlanMemberProjectionRead, readPlanMemberProjection, useAccountScopedState, usePlanMemberRead } from "@/components/plan/usePlanMemberRead";
 import { setActivePlanRole } from "@/lib/activePlan";
 import { isPlanPreviewProjection, type PlanPrivacyPreviewDTO } from "@/lib/planPrivacy";
 import { planUsesPintPrices } from "@/lib/planGenerationDto";
@@ -174,7 +174,7 @@ export default function PlanSummary({
 }) {
   const scope = usePlanMapScope(planId);
   const accountKey = usePlanMapAccountKey();
-  const [state, setState] = useState<PlanState | null>(null);
+  const [state, setState] = useAccountScopedState<PlanState>();
   const [memberScope, setMemberScope] = useState("");
   const [memberMount, setMemberMount] = useState<PlanMemberMount | null>(null);
   const readScope = `${accountKey}:${scope}`;
@@ -208,13 +208,13 @@ export default function PlanSummary({
         setState((current) => current && isFinished(current) ? null : current);
       }
     });
-  }, [planId, scope, accountKey, readScope]);
+  }, [planId, scope, accountKey, readScope, setState]);
   usePlanMemberRead(planId, readPlan);
 
   const adoptFromEditor = useCallback((next: PlanState) => {
     // A late save cannot reopen a finished route or restore a revoked member read.
     setState((current) => current && !isFinished(current) && current.plan.id === next.plan.id ? next : current);
-  }, []);
+  }, [setState]);
 
   const settling = !scope && !identityResolved && !identityUnavailable && (loading || Boolean(user));
   const checking = Boolean(state && isFinished(state) && (settling || state.plan.id !== planId
@@ -223,7 +223,7 @@ export default function PlanSummary({
     if (!checking) return;
     const timeout = window.setTimeout(() => setState(null), 8_000);
     return () => window.clearTimeout(timeout);
-  }, [checking, readScope]);
+  }, [checking, readScope, setState]);
 
   if (checking) return <section className="planSummary" aria-label="The route">
     <p role="status">Checking your route…</p>

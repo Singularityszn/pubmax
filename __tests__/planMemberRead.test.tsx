@@ -18,6 +18,8 @@ vi.mock("@/components/plan/ActivePlanMarker", () => ({
 }));
 import PlanMemberNight from "@/components/plan/PlanMemberNight";
 import { MemberPlanProvider, useMemberPlanForShare } from "@/components/plan/useMemberPlanForShare";
+import { useAccountScopedState } from "@/components/plan/usePlanMemberRead";
+import { setProviderAuthState, setProviderIdentity } from "@/lib/authProviderRevision";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 const plan = { plan: { id: "plan", startTime: "2026-12-12T20:00:00Z", title: "Night", createdAt: "" }, stops: [], context: null, actions: [], ending: null };
@@ -84,4 +86,21 @@ it("does not show a late read after the account changes", async () => {
   await act(async () => first(Response.json(plan)));
   expect(host.textContent).toBe("waiting");
   expect(fixture.read).toHaveBeenCalledTimes(2);
+});
+
+it("drops member state held by the previous account until the next account's own read lands", async () => {
+  let hold!: (value: string | null) => void;
+  function Held() { const [value, set] = useAccountScopedState<string>(); hold = set; return createElement("span", null, value ?? "nothing"); }
+  const host = document.createElement("div"); document.body.append(host); const root = createRoot(host);
+  cleanup = async () => { await act(async () => root.unmount()); host.remove(); };
+  act(() => { setProviderIdentity("supabase", "account-a"); });
+  await act(async () => { root.render(createElement(Held)); });
+  await act(async () => { hold("A's route"); });
+  expect(host.textContent).toBe("A's route");
+  act(() => { setProviderIdentity("supabase", "account-b"); });
+  expect(host.textContent).toBe("nothing");
+  await act(async () => { hold("B's route"); });
+  expect(host.textContent).toBe("B's route");
+  act(() => { setProviderIdentity("supabase", null); setProviderAuthState("supabase", "signed-out"); });
+  expect(host.textContent).toBe("nothing");
 });

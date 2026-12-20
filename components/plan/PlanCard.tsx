@@ -13,7 +13,7 @@ import PlanCoverPicker from "@/components/plan/PlanCoverPicker";
 import PlanCoverArtwork from "@/components/plan/PlanCoverArtwork";
 import { canonicalStateFromBody } from "@/components/plan/PlanSummary";
 import PlanRoundForecast from "@/components/plan/PlanRoundForecast";
-import { readPlanMemberProjection, usePlanMemberRead } from "@/components/plan/usePlanMemberRead";
+import { readPlanMemberProjection, useAccountScopedState, usePlanMemberRead } from "@/components/plan/usePlanMemberRead";
 import { Button } from "@/components/ui/button";
 import { isPlanActiveNow, subscribeActivePlan } from "@/lib/activePlan";
 import { NIGHT_CRAWL_ENGAGE_EVENT, NIGHT_CRAWL_STOP_CONFIRMED_EVENT } from "@/lib/nightCrawlEngage";
@@ -190,7 +190,7 @@ function PlanCardCover({
 }
 
 export default function PlanCard({ planId, completed = false }: { planId: string; completed?: boolean }) {
-  const [state, setState] = useState<PlanState | null>(null);
+  const [state, setState] = useAccountScopedState<PlanState>();
   const readPlan = useCallback((isActive: () => boolean) => {
     void readPlanMemberProjection(planId).then((body) => {
       if (!isActive()) return;
@@ -198,7 +198,7 @@ export default function PlanCard({ planId, completed = false }: { planId: string
       if (canonical) setState(canonical);
       else if (isPlanPreviewProjection(body)) setState(null);
     });
-  }, [planId]);
+  }, [planId, setState]);
   usePlanMemberRead(planId, readPlan);
   useEffect(() => {
     let active = true;
