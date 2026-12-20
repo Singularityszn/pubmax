@@ -224,7 +224,7 @@ const PlanStopList = dynamic(() => import("@/components/plan/PlanStopList"), {
 const PlanTuneSheet = dynamic(() => import("@/components/plan/PlanTuneSheet"), { ssr: false });
 const PlanBudgetLedger = dynamic(() => import("@/components/plan/PlanBudgetLedger"), { ssr: false });
 const PlanDryRoundLedger = dynamic(() => import("@/components/plan/PlanDryRoundLedger"), { ssr: false });
-const PlanRouteMiniMap = dynamic(() => import("@/components/plan/PlanRouteMiniMap"), { ssr: false });
+const PlanRouteMiniMap = dynamic(() => import("@/components/plan/PlanRouteMiniMap").catch(() => () => null), { ssr: false });
 
 type RouteRevision = string | number;
 type RouteAlternative = PlanPintPriceFields & {

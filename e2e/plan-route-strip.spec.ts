@@ -1,11 +1,38 @@
 import { expect, test } from "@playwright/test";
 
 import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
-import { openPlanSuggestions } from "./helpers/planDescribeFirst";
+import { openPlanSuggestions, sortDescribeFirst } from "./helpers/planDescribeFirst";
 import { signInForPlanner } from "./helpers/authDoubles";
 // The route strip needs a real WebGL2 context, so this spec belongs to the
 // chromium-gl project. With the generator stubbed, the strip must keep the
 // route map through a swap and a reload.
+
+test.use({ serviceWorkers: "block" });
+
+test("a failed route map leaves the generated stops editable", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const strip = page.getByTestId("plan-route-strip");
+  const engine = /\/vendor\/maplibre\/[^/]+\/maplibre-gl\.mjs(?:\?.*)?$/;
+  await page.route(engine, async (route) => {
+    await strip.waitFor({ state: "attached" });
+    await route.abort("failed");
+  });
+  await page.goto("/plan");
+  const [result] = await Promise.all([
+    sortDescribeFirst(page, "Quiet in Clapham for 4, not pricey", { stopCount: 3 }),
+    page.waitForEvent("requestfailed", (request) => engine.test(request.url())),
+  ]);
+  expect(result.status()).toBe(200);
+  const { stops } = await result.json() as { stops: { venueName: string }[] };
+  const names = stops.map((stop) => stop.venueName);
+  expect(names).toHaveLength(3);
+
+  await expect(strip).toHaveCount(0);
+  await expect(page.locator(".planStop__name")).toHaveText(names);
+  await page.getByRole("button", { name: "Edit stops", exact: true }).click();
+  await page.getByRole("button", { name: `Remove ${names[1]}`, exact: true }).click();
+  await expect(page.locator(".planStop__name")).toHaveText([names[0]!, names[2]!]);
+});
 
 test("a Clapham swap keeps the route map, known prices and the alternative after reload", async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 390, height: 844 });
