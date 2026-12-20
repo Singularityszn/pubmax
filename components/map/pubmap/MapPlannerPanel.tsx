@@ -73,7 +73,7 @@ export default function MapPlannerPanel({
   const plannerDrinkSelection = experienceLens === "all" ? filters : undefined;
   const { crawls, onLoadCrawl, ...form } = phone;
   const phoneDescribeForm = mobileViewport && isLondon ? (
-    <Fragment key="phone-planner">
+    <Fragment key={form.cityId}>
       <MobileWalkEntries crawls={crawls} onLoadCrawl={onLoadCrawl} />
       <MobilePlanActivation
         {...form}
