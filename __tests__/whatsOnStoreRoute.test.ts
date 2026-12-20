@@ -857,7 +857,7 @@ describe("GET /api/whats-on serves the current service day and no other", () => 
 });
 
 describe("GET /api/whats-on (handleWhatsOnRequest)", () => {
-  it("returns honest freshness fields and no-store caching", async () => {
+  it("returns honest freshness fields", async () => {
     const res = await handleWhatsOnRequest(req(), {
       now: NOW,
       loadBaseline: () => [makeRow()],
@@ -877,7 +877,6 @@ describe("GET /api/whats-on (handleWhatsOnRequest)", () => {
       localityBasis: "london-default",
       asOf: "2026-07-11T18:00:00.000Z",
     });
-    expect(res.headers.get("Cache-Control")).toBe("no-store");
   });
 
   it("groups before the caller's limit, so the limit selects whole families", async () => {

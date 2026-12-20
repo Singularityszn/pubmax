@@ -35,6 +35,23 @@ export async function switchRememberedAccount(page: Page, from: AccountKey, to: 
 }
 
 export async function switchAccountInCard(menu: Locator, from: AccountKey, to: AccountKey): Promise<void> {
+  const target = await pickRememberedAccount(menu, from, to);
+  await expect(menu.getByRole("button", { name: `Sign out of @${ACCOUNTS[to].handle}`, exact: true })).toBeVisible();
+  await expect(target).toHaveCount(0);
+}
+
+// A phone keeps the account menu only on the person's own profile. After a switch there, the page belongs to
+// someone else, so the menu yields to the You face, which now opens the new account.
+export async function switchAccountOnOwnPhoneProfile(page: Page, from: AccountKey, to: AccountKey): Promise<void> {
+  const menu = page.locator(".authAccountMenu");
+  await page.getByRole("button", { name: /Account options/ }).first().click();
+  await pickRememberedAccount(menu, from, to);
+  await expect(page.getByRole("navigation", { name: "Site navigation" }).getByRole("link", { name: "You", exact: true }))
+    .toHaveAttribute("href", `/u/${ACCOUNTS[to].handle}`);
+  await expect(menu).toBeHidden();
+}
+
+async function pickRememberedAccount(menu: Locator, from: AccountKey, to: AccountKey): Promise<Locator> {
   await expect(menu.getByRole("button", { name: `Sign out of @${ACCOUNTS[from].handle}`, exact: true })).toBeVisible();
   const list = menu.locator(".authSwitcherList");
   if (!(await list.isVisible())) {
@@ -43,8 +60,7 @@ export async function switchAccountInCard(menu: Locator, from: AccountKey, to: A
   // @karan is a prefix of @karansznx. A substring can select the departing account.
   const target = list.locator(".authSwitcherRow").filter({ has: menu.page().getByText(`@${ACCOUNTS[to].handle}`, { exact: true }) });
   await target.click();
-  await expect(menu.getByRole("button", { name: `Sign out of @${ACCOUNTS[to].handle}`, exact: true })).toBeVisible();
-  await expect(target).toHaveCount(0);
+  return target;
 }
 
 export const AUTH_STORAGE_KEY = "sb-pubmaxx-e2e-auth-token";

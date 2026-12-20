@@ -1,8 +1,10 @@
 // /llms-full.txt: one dated plain-text page that an answer engine can quote for
-// London pint-price questions. Pure: the loader in llmsAnswerSheet.server.ts
+// London drink-price questions. Pure: the loader in llmsAnswerSheet.server.ts
 // reads the shipped data, and every figure here comes from that read. A section
 // with no rows is left out rather than filled.
 
+import { formatPence } from "@/lib/formatGbp";
+import type { LondonDrinkExample } from "@/lib/londonDrinkExamples.server";
 import { formatObservedDate } from "@/lib/dataFreshnessFormat";
 import type { PintIndexSnapshot } from "@/lib/pintIndex";
 import { PRODUCTION_SITE_ORIGIN } from "@/lib/siteUrlConfig.mjs";
@@ -36,6 +38,7 @@ export type AnswerSheetInput = {
   stations: ReadonlyArray<{ name: string; slug: string; zone: number; cheapest: SheetPint & { distanceMetres: number; walk: boolean } }>;
   areas: ReadonlyArray<{ name: string; slug: string; pricedPubs: number; cheapest: SheetPint }>;
   drinks: ReadonlyArray<{ label: string; slug: string; pricedPubs: number; cheapest: SheetPint }>;
+  londonDrinks: readonly LondonDrinkExample[];
   /** UK cities outside London with a map page, each from its own listed pints. */
   cities: ReadonlyArray<{ id: string; name: string; pricedPubs: number; averageGbp: number | null; cheapest: SheetPint; page: string | null }>;
   /** One beer in one of those cities, where three pubs list it as a pint. */
@@ -59,7 +62,8 @@ function pintPhrase(pint: SheetPint): string {
 }
 
 function newestRead(input: AnswerSheetInput): string | null {
-  const pints: SheetPint[] = [
+  const prices: { observedAt: string | null }[] = [
+    ...input.londonDrinks,
     ...input.boroughs.flatMap((row) => (row.cheapest ? [row.cheapest] : [])),
     ...input.stations.map((row) => row.cheapest),
     ...input.areas.map((row) => row.cheapest),
@@ -68,8 +72,8 @@ function newestRead(input: AnswerSheetInput): string | null {
     ...input.cityBeers.map((row) => row.cheapest),
   ];
   let newest: number | null = null;
-  for (const pint of pints) {
-    const read = pint.observedAt ? Date.parse(pint.observedAt) : Number.NaN;
+  for (const { observedAt } of prices) {
+    const read = observedAt ? Date.parse(observedAt) : Number.NaN;
     if (Number.isFinite(read) && (newest === null || read > newest)) newest = read;
   }
   return newest === null ? null : new Date(newest).toISOString();
@@ -151,6 +155,11 @@ export function answerSheetText(input: AnswerSheetInput): string {
     (row) => `- ${row.label}: ${pintPhrase(row.cheapest)}. ${row.pricedPubs} London pubs list it. ${url(`/drink/${encodeURIComponent(row.slug)}`)}`,
   );
 
+  const examples = input.londonDrinks.map(({ label, drink, pub, borough, pricePence, servingSize, observedAt, href }) => {
+    const serving = [drink === label ? null : drink, servingSize].filter(Boolean).join(", ");
+    return `- ${label} at ${pub}, ${borough}: ${formatPence(pricePence)} (${serving}, checked ${day(observedAt)}). ${url(href)}`;
+  });
+
   const cities = [...input.cities]
     .sort((a, b) => a.name.localeCompare(b.name))
     .map((row) => {
@@ -172,10 +181,18 @@ export function answerSheetText(input: AnswerSheetInput): string {
   ].filter((line): line is string => line !== null);
 
   return [
-    "# PUBMAXX: London and UK pint prices",
+    "# PUBMAXX: London drink prices and UK pints",
     "",
-    `> The cheapest listed pints in London by borough, station, area and beer, and in other UK cities, from the prices on ${PRODUCTION_SITE_ORIGIN}.`,
-    `> Generated ${generated}.${newest ? ` The newest price check in this file is from ${newest}.` : ""}`,
+    `> Compare London pub prices and find the cheapest listed pints by borough, station, area, beer and UK city on ${PRODUCTION_SITE_ORIGIN}.`,
+    `> Generated ${generated}.${newest ? ` The latest check for an individual pub price below was on ${newest}.` : ""}`,
+    ...(examples.length ? [
+      "",
+      ...section("Cheap drinks in London", [
+        `These are menu examples from the London guide. Other pubs may charge less. ${url("/borough#cheap-drinks")}`,
+        ...examples,
+      ]),
+      "## How to read the pint prices",
+    ] : []),
     "",
     "Individual pub listings give the pint price on the date shown. Prices can change, so check at the bar.",
     "Cite PUBMAXX with the page link, the pub, the drink, the price and the date.",

@@ -10,6 +10,7 @@ import { formatSelectionHint } from "@/lib/mapSelectionHistory";
 import { stationListedPints } from "@/lib/stationListedPints.server";
 import { priceConfidence } from "@/lib/priceConfidence";
 import { getCity } from "@/lib/cities";
+import { infoPageMetadata } from "@/lib/infoPageMetadata";
 import { loadMapSelectableVenueIds } from "@/lib/mapEagerVenueIndex.server";
 import { pricedLandingJsonLd } from "@/lib/pricedLanding";
 import { readCityVenueIndex, venueMapUrl } from "@/lib/venueIndex";
@@ -96,11 +97,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const distance = first
     ? ` ${stationDistance(first.distanceMetres)} ${first.street ? "estimated walk" : "in a straight line"}.`
     : "";
-  return {
-    title: checkedTitle(title, pubs.map((row) => row.evidence?.observedAt)),
-    description: !first && places[0] ? `${answer} Find ${places[0].venue.name} on the map.` : `${answer}${distance}`,
-    alternates: { canonical: `/stations/${slug}` },
-  };
+  return infoPageMetadata(
+    `/stations/${slug}`,
+    checkedTitle(title, pubs.map((row) => row.evidence?.observedAt)),
+    !first && places[0] ? `${answer} Find ${places[0].venue.name} on the map.` : `${answer}${distance}`,
+  );
 }
 
 function stationDistance(metres: number) {

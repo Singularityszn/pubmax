@@ -49,8 +49,8 @@ async function loadOpeningPricedVenues(): Promise<(OpeningPricedVenue & OpeningD
     if (EXPECTED_MAP_DATA_REVISION && payload.revision !== EXPECTED_MAP_DATA_REVISION) return [];
     const rows = rowsFromSlimPayload(payload) as SlimVenue[] | null;
     if (!rows || typeof payload.d !== "string" || !payload.d) return [];
-    // A hundred priced rows can compete for three spaces. Only open the
-    // records that fit, and let another pin take the place of a rejected one.
+    // Only open the records of the pins that fit. A rejected pin leaves its
+    // place to a figure the map draws elsewhere, never to another pub's.
     const byId = new Map(rows.map((row) => [row.id, row]));
     const evidence = new Map<string, OpeningDetail | null>();
     let pins = openingPricedVenues(rows);
@@ -69,7 +69,7 @@ async function loadOpeningPricedVenues(): Promise<(OpeningPricedVenue & OpeningD
         evidence.set(id, { ...priced, detail: venue, drinks: venueMenuForInspector(venue, updates?.drink) });
       }));
       if (pins.every(({ id }) => evidence.get(id))) break;
-      pins = openingPricedVenues(rows.filter(({ id }) => evidence.get(id) !== null));
+      pins = openingPricedVenues(rows, (id) => evidence.get(id) !== null);
     }
     return pins.flatMap((pin) => {
       const priced = evidence.get(pin.id);
