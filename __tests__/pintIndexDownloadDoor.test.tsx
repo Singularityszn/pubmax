@@ -37,7 +37,7 @@ vi.mock("@/lib/pintIndexSnapshot.server", () => ({
 }));
 
 import PintIndexPage from "@/app/pint-index/page";
-import PintIndexEditionPage from "@/app/pint-index/[month]/page";
+import PintIndexEditionPage, { generateMetadata as editionMetadata } from "@/app/pint-index/[month]/page";
 
 const base: PintIndexSnapshot = {
   schemaVersion: 1,
@@ -115,6 +115,8 @@ describe("the Pint Index download door", () => {
 
   it("offers no CSV on an edition that published no rows, in the page or its structured data", async () => {
     const html = await edition();
+    const meta = await editionMetadata({ params: Promise.resolve({ month: "2026-06" }) });
+    expect(meta.description).not.toContain("£");
     expect(html).not.toContain("Download the CSV");
     expect(html).not.toContain("(CSV)");
     expect(html).not.toContain("2026-06/data.csv");
@@ -124,6 +126,12 @@ describe("the Pint Index download door", () => {
   it("offers the CSV on an edition with rows, in the page and its structured data", async () => {
     state.edition = archive(base);
     const html = await edition();
+    const meta = await editionMetadata({ params: Promise.resolve({ month: "2026-06" }) });
+    expect(meta.description).toContain("£6.75");
+    expect(meta.description).toContain("2 venues");
+    expect(meta.openGraph?.description).toBe(meta.description);
+    expect(html).toContain(meta.description);
+    expect(html).toMatch(/Hackney<br\s*\/>1 venue/);
     expect(html).toContain("Download the CSV");
     expect(html).toContain("Download June 2026 (CSV)");
     expect(html).toContain("DataDownload");

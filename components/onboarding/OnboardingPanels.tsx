@@ -6,6 +6,7 @@
 // screen, sits in FirstRunOnboarding's pinned action bar. State lives there too;
 // these only paint and report taps.
 
+import { useEffect, useRef } from "react";
 import { Check, ShieldCheck } from "lucide-react";
 
 import PixelMascot from "@/components/brand/PixelMascot";
@@ -72,7 +73,7 @@ export type LocateState = "idle" | "requesting" | "denied" | "unavailable" | "ou
 const LOCATE_NOTE: Record<Exclude<LocateState, "idle" | "requesting">, string> = {
   denied: "No location, no problem. Pick where you're drinking.",
   unavailable: "We couldn't find you just now. Pick where you're drinking.",
-  outside: "We don't list prices where you are yet. Pick a London patch.",
+  outside: "We don't list prices where you are yet. Choose a London area.",
 };
 
 export function LocationPanel({
@@ -86,6 +87,13 @@ export function LocationPanel({
   onShowPatches: () => void;
   onPickPatch: (id: string) => void;
 }) {
+  const firstArea = useRef<HTMLButtonElement>(null);
+  const wasOpen = useRef(showPatches);
+  useEffect(() => {
+    if (showPatches && !wasOpen.current && state === "idle") firstArea.current?.focus();
+    wasOpen.current = showPatches;
+  }, [showPatches, state]);
+
   return (
     <>
       <p className="firstRunEyebrow">Near you</p>
@@ -109,8 +117,9 @@ export function LocationPanel({
             role="group"
             aria-labelledby="firstRunPatchLabel"
           >
-            {NIGHT_PATCHES.map((patch) => (
+            {NIGHT_PATCHES.map((patch, index) => (
               <button
+                ref={index === 0 ? firstArea : undefined}
                 key={patch.id}
                 type="button"
                 className="firstRunChoice pressable"
@@ -123,7 +132,7 @@ export function LocationPanel({
         </div>
       ) : (
         <button type="button" className="firstRunQuiet pressable" onClick={onShowPatches}>
-          Pick a London patch instead
+          Choose a London area instead
         </button>
       )}
     </>
@@ -168,12 +177,14 @@ export function ResultPanel({
 }) {
   if (status === "loading") {
     return (
-      <div aria-busy="true">
-        <PixelMascot pose="tunes" motion="nod" flush className="firstRunWaitMascot" />
-        <p className="firstRunEyebrow">Your answer</p>
+      <>
+        <p className="firstRunEyebrow">
+          <PixelMascot pose="tunes" motion="nod" flush className="firstRunWaitMascot" />
+          Your answer
+        </p>
         <h1 className="firstRunQuestion">Working out your nearest pints.</h1>
         <p className="firstRunLead">Loading prices {areaLabel}.</p>
-      </div>
+      </>
     );
   }
 
@@ -199,7 +210,7 @@ export function ResultPanel({
       <>
         <p className="firstRunEyebrow">Your answer</p>
         <h1 className="firstRunQuestion">No listed prices {areaLabel} yet.</h1>
-        <p className="firstRunLead">Pick another London patch and we&rsquo;ll look there.</p>
+        <p className="firstRunLead">Choose another London area and we&rsquo;ll look there.</p>
       </>
     );
   }
