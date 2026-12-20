@@ -527,6 +527,28 @@ it("keeps the requested serving for juice without mixing in wine or half pints",
   }
 });
 
+it("does not count draught lemonade as a pint in named or grouped searches", async () => {
+  useMenuDate();
+  const client = await connect();
+  const find = async (drink: string, serving: "any" | "pint") => {
+    const result = await client.callTool({ name: "find_cheap_drinks", arguments: {
+      lat: 55.9571783, lng: -3.1850761, drink, serving, limit: 10,
+    } });
+    expect(result.isError).not.toBe(true);
+    return (result.structuredContent as { pubs: Array<{ measure: string }> }).pubs;
+  };
+  expect(await find("diet coke", "any")).toContainEqual(expect.objectContaining({
+    name: "Theatre Royal", drink: "Diet Coke", measure: "Draught",
+  }));
+  expect(await find("alcohol-free", "pint")).toContainEqual(expect.objectContaining({
+    name: "Theatre Royal", measure: expect.stringMatching(/^568\s*ml$/i),
+  }));
+  for (const drink of ["lemonade", "non-alcoholic drinks"]) {
+    const pubs = await find(drink, "pint");
+    for (const pub of pubs) expect.soft(pub.measure).toMatch(/^(?:pint|568\s*ml)$/i);
+  }
+});
+
 it("resolves London qualifiers and labels a postcode district when the exact address is missing", async () => {
   useMenuDate();
   const client = await connect();
