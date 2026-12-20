@@ -86,8 +86,7 @@ export default function MatchGroupPrefs({ planId, memberId, memberToken, isHost,
       const response = await fetchPlanSeat(`/api/plans/${planId}/group-prefs`, {
         cache: "no-store",
         signal: controller.signal,
-        headers: { authorization: `Bearer ${memberToken}` },
-      });
+      }, { seat: memberToken });
       if (!response.ok) {
         discardBody(response);
         return;

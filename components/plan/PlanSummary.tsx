@@ -329,7 +329,7 @@ function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId:
         setRefreshingRoute(true);
         setLocalStops(canonicalStops);
         setLocalAuthority(null);
-        void fetchPlanSeat(`/api/plans/${planId}`, { cache: "no-store", headers: memberToken ? { authorization: `Bearer ${memberToken}` } : {} }).then(async (response) => {
+        void fetchPlanSeat(`/api/plans/${planId}`, { cache: "no-store" }, { seat: memberToken || undefined }).then(async (response) => {
           if (!response.ok) { discardBody(response); throw new Error(); }
           const canonical = canonicalStateFromBody(await response.json());
           const revision = routeRevisionFromPlanState(canonical);
@@ -548,7 +548,7 @@ function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId:
 
   async function reseedFromCanonical(): Promise<boolean> {
     try {
-      const response = await fetchPlanSeat(`/api/plans/${planId}`, { cache: "no-store", headers: memberToken ? { authorization: `Bearer ${memberToken}` } : {} });
+      const response = await fetchPlanSeat(`/api/plans/${planId}`, { cache: "no-store" }, { seat: memberToken || undefined });
       if (!response.ok) {
         discardBody(response);
         return false;

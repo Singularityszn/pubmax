@@ -84,23 +84,23 @@ function planSessionDeadline(onTimeout?: () => void): { timeout: Promise<never>;
   return { timeout, stop: () => { if (timeoutId !== null) clearTimeout(timeoutId); } };
 }
 
-/** The seat a signed-in read names: this Plan's held capability, else the HTTP-only cookie. */
-function heldPlanSeat(input: string): string {
-  const planId = /^\/api\/plans\/([^/?#]+)/.exec(input)?.[1];
-  return (planId ? volatile.get(planId)?.token : undefined) || PLAN_HTTP_ONLY_SESSION;
+/** A seat rides the Authorization header unless that header carries the account. */
+function seatHeaders(init: RequestInit, seat: string | undefined): Headers {
+  const headers = new Headers(init.headers);
+  if (seat) headers.set("authorization", `Bearer ${seat}`);
+  return headers;
 }
 
-async function sendPlanRead(input: string, init: RequestInit, viewer: AbortSignal, seat = heldPlanSeat(input)): Promise<Response> {
+async function sendPlanRead(input: string, init: RequestInit, viewer: AbortSignal, seat: string | undefined): Promise<Response> {
   const signal = init.signal ? compositeActionSignal([viewer, init.signal]) : viewer;
-  let headers = init.headers;
+  const headers = seatHeaders(init, seat);
   if (readProviderAuthState("supabase") === "authenticated") {
     const deadline = planSessionDeadline();
     try {
       const token = await Promise.race([getAccessToken(), deadline.timeout]);
       // A signed-in viewer never asks as a stranger, or the answer is a preview it would keep.
       if (!token) throw new PlanSessionUnavailableError();
-      headers = new Headers(headers);
-      headers.set(PLAN_SEAT_HEADER, seat);
+      headers.set(PLAN_SEAT_HEADER, seat || PLAN_HTTP_ONLY_SESSION);
       headers.set("authorization", `Bearer ${token}`);
     } finally {
       deadline.stop();
@@ -119,7 +119,7 @@ async function fetchPlanSession(
   input: string,
   init: RequestInit,
   cancellation: AbortSignal,
-  seat: string,
+  seat: string | undefined,
 ): Promise<Response> {
   const controller = new AbortController();
   const cancel = () => controller.abort();
@@ -294,7 +294,6 @@ export function restorePlanCapability(planId: string, reason?: "invite-open" | "
       const exchange = await fetchPlanSession(`/api/plans/${planId}/session`, {
         method: "POST",
         cache: "no-store",
-        headers: { authorization: `Bearer ${legacyToken}` },
       }, signal, legacyToken);
       const exchanged = await readResponse(exchange, "exchange");
       if (exchanged) {
@@ -307,7 +306,7 @@ export function restorePlanCapability(planId: string, reason?: "invite-open" | "
     // The read comes first, and the signal rides it: main threads one abort
     // signal through every plan-session fetch so a superseded read cannot
     // land after the one that replaced it.
-    const currentResponse = await fetchPlanSession(`/api/plans/${planId}/session`, { cache: "no-store" }, signal, PLAN_HTTP_ONLY_SESSION);
+    const currentResponse = await fetchPlanSession(`/api/plans/${planId}/session`, { cache: "no-store" }, signal, undefined);
     const current = await readResponse(currentResponse, "cookie");
     if (current || !currentResponse.ok) return current;
     // A new cookie always wins. Only the immediate reply can reuse the
@@ -384,6 +383,12 @@ type PlanSeatSendOptions = {
   onStep?: () => void;
   /** A departing account still owns its seat, so its Stop does not wait for a save. */
   skipAccountWait?: boolean;
+  /**
+   * The Plan capability this request speaks for. Name it here, not in the
+   * Authorization header: a signed-in read sends the account there and the seat
+   * beside it. Omit it to use the HTTP-only member cookie.
+   */
+  seat?: string;
 };
 
 export async function fetchPlanSeat(input: string, init?: RequestInit, options: PlanSeatSendOptions = {}): Promise<Response> {
@@ -396,7 +401,8 @@ export async function fetchPlanSeat(input: string, init?: RequestInit, options: 
     if (viewer.aborted && !options.skipAccountWait) throw new PlanSessionUnavailableError();
     options.beforeSend?.();
     options.onStep?.();
-    return read ? sendPlanRead(input, init ?? {}, viewer) : fetch(input, init);
+    if (read) return sendPlanRead(input, init ?? {}, viewer, options.seat);
+    return fetch(input, options.seat ? { ...init, headers: seatHeaders(init ?? {}, options.seat) } : init);
   };
   const response = await send();
   if (read || response.status !== 401) return response;

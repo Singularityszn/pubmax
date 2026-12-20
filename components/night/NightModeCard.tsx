@@ -622,9 +622,8 @@ function NightModeSheet({
         if (!memberToken) return;
         const response = await fetchPlanSeat(`/api/plans/${id}/complete`, {
           cache: "no-store",
-          headers: { authorization: `Bearer ${memberToken}` },
           signal: controller.signal,
-        });
+        }, { seat: memberToken });
         const body = response.ok
           ? ((await response.json()) as {
               completion?: PlanCompletionDTO | null;

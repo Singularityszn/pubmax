@@ -28,7 +28,7 @@ export function MemberPlanProvider({ planId, children }: { planId: string; child
   useEffect(() => {
     if (!token) return;
     const controller = new AbortController();
-    void fetchPlanSeat(`/api/plans/${planId}`, { cache: "no-store", headers: { authorization: `Bearer ${token}` }, signal: controller.signal })
+    void fetchPlanSeat(`/api/plans/${planId}`, { cache: "no-store", signal: controller.signal }, { seat: token })
       .then(async response => {
         if (!response.ok) {
           discardBody(response);

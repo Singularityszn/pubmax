@@ -42,9 +42,7 @@ export const liveLocationRequest: Request = (seat, method, body, signal, options
   if (seat.via === "crew") {
     return authedFetch(`${base}?via=crew`, init, { requiresIdentity: true, beforeSend: () => { beforeSend(); options.onStep?.(); } });
   }
-  const headers = new Headers(init.headers);
-  headers.set("authorization", `Bearer ${seat.memberToken || PLAN_HTTP_ONLY_SESSION}`);
-  return fetchPlanSeat(base, { ...init, headers }, { beforeSend, onStep: options.onStep, skipAccountWait: options.departing });
+  return fetchPlanSeat(base, init, { beforeSend, onStep: options.onStep, skipAccountWait: options.departing, seat: seat.memberToken || PLAN_HTTP_ONLY_SESSION });
 };
 
 type Session = Expiry & {

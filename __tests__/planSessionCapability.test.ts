@@ -156,10 +156,9 @@ describe("plan session capabilities", () => {
     const { values } = legacyWindow(id);
     const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(JSON.stringify({ active: true, role: "host", collaborationAuthorized: true })));
     await restorePlanCapability(id);
-    expect(fetchMock).toHaveBeenCalledWith(`/api/plans/${id}/session`, expect.objectContaining({
-      method: "POST",
-      headers: { authorization: "Bearer legacy-secret" },
-    }));
+    const [url, init] = fetchMock.mock.calls[0]!;
+    expect([url, init?.method]).toEqual([`/api/plans/${id}/session`, "POST"]);
+    expect(new Headers(init?.headers).get("authorization")).toBe("Bearer legacy-secret");
     expect([...values.keys()]).toEqual([]);
   });
 

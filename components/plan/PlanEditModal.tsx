@@ -159,19 +159,13 @@ export default function PlanEditModal({ planId, inviteToken, lockedFirstVenueId,
     setLoading(true);
     setNotice("");
     try {
-      const response = await fetchPlanSeat(`/api/plans/${planId}`, {
-        cache: "no-store",
-        headers: { authorization: `Bearer ${memberToken}` },
-      });
+      const response = await fetchPlanSeat(`/api/plans/${planId}`, { cache: "no-store" }, { seat: memberToken });
       if (!response.ok) {
         throw new Error(errorMessageFrom(await readApiJson(response), "Could not load the latest crawl."));
       }
       const body = await response.json() as { inviteToken?: unknown };
       if (!isPlanState(body)) throw new Error("Could not read the crawl details.");
-      const coverResponse = await fetchPlanSeat(`/api/plans/${planId}/cover?meta=1`, {
-        cache: "no-store",
-        headers: { authorization: `Bearer ${memberToken}` },
-      });
+      const coverResponse = await fetchPlanSeat(`/api/plans/${planId}/cover?meta=1`, { cache: "no-store" }, { seat: memberToken });
       const cover = coverResponse.ok ? await coverResponse.json().catch(() => null) as { available?: unknown; coverId?: unknown } | null : null;
       if (attempt !== attemptRef.current) return;
       setState(body);
@@ -243,9 +237,7 @@ export default function PlanEditModal({ planId, inviteToken, lockedFirstVenueId,
       } else {
         if (stillOwner() && ownerRef.current.onSaved) {
           const refresh = ++parentRefreshRef.current;
-          void fetchPlanSeat(`/api/plans/${planId}`, {
-            cache: "no-store", headers: { authorization: `Bearer ${memberToken}` },
-          }).then(async (response) => {
+          void fetchPlanSeat(`/api/plans/${planId}`, { cache: "no-store" }, { seat: memberToken }).then(async (response) => {
             const canonical = await readApiJson(response);
             if (response.ok && isPlanState(canonical) && stillOwner() && refresh === parentRefreshRef.current) {
               ownerRef.current.onSaved?.(canonical);
