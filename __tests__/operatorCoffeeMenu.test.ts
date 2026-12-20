@@ -14,6 +14,8 @@ function coffee(drinkLabel: string, servingSize?: string): UkPriceBundleRow {
 
 it.each([
   "Ice Coffee", "Dry or Long Macchiato",
+  "Black Coffee (Regular)", "Black Coffee (Decaf)", "White Coffee (Regular)", "White Coffee (Decaf)",
+  "Cafetière Coffee", "Caramel Iced Coffee",
   "Iced Oat Vanilla Latte", "Tiramisu Iced Coffee (V)", "Vanilla Iced Latte (V)", "Iced Biscoff® Latte (V)",
   "Jimmy's Iced Coffee Original 275ml", "Jimmy's Iced Coffee Caramel 275ml",
   "Decaffeinated coffee", "Café Mocha (No cream)", "Cappucino",
@@ -37,6 +39,7 @@ it("keeps the Anchor's two Americano measures distinct", () => {
 it.each(["White Coffee Liqueur", "Espresso Martini", "Turkish Coffee Liqueur", "Irish Coffee", "Baileys Calypso Coffee",
   "Iced Oat Vanilla Latte with rum", "Tiramisu Iced Coffee Liqueur", "Iced Biscoff® Latte Martini",
   "Jimmy's Iced Coffee Original 275ml with vodka",
+  "White Coffee (Decaf) with gin", "Black Coffee (Regular) and cake", "Caramel Iced Coffee Liqueur", "Cafetière Coffee with whisky",
   "Caffè Latte with rum", "Caffè Latte Liqueur", "Ice Coffee with brandy", "Dry or Long Macchiato Liqueur",
   "Flat Black Russian", "Iced White Russian", "Mocca Liqueur", "Ristretto Martini", "Gin and Black Tonic",
   "Decaffeinated coffee liqueur", "Café Mocha (No cream) with rum",

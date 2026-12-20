@@ -113,6 +113,7 @@ function plainCoffeeLabel(label: string): boolean {
   const name = label.trim();
   if (/^(?:americano with pouring cream|flat black|black tonic|ristretto|iced (?:black|white)|mocca)$/i.test(name)) return true;
   // Keep the operator's spelling. A coffee section can also contain liqueurs.
+  if (/^(?:(?:black|white) coffee \((?:regular|decaf)\)|caramel iced coffee|cafeti[èe]re coffee)$/i.test(name)) return true;
   if (/^(?:iced oat vanilla latte|(?:tiramisu iced coffee|vanilla iced latte|iced biscoff® latte) \(V\))$/i.test(name)) return true;
   if (/^jimmy['’]s iced coffee (?:original|caramel) 275ml$/i.test(name)) return true;
   if (/^(?:ice coffee|dry or long macchiato|salted caramel iced latte|espresso (?:single|double|macchiato)|coffee latte)$/i.test(name)) return true;
