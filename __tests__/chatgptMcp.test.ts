@@ -653,6 +653,34 @@ it("keeps requested servings and excludes low-alcohol beers from zero alcohol se
   }
 });
 
+it("does not count draught lemonade as a pint in named or grouped searches", async () => {
+  useMenuDate();
+  const client = await connect();
+  const edinburgh = { lat: 55.9571783, lng: -3.1850761 };
+  const dunblane = { lat: 56.17836, lng: -3.96389 };
+  const find = async (drink: string, serving: "any" | "pint", at = edinburgh) => {
+    const result = await client.callTool({ name: "find_cheap_drinks", arguments: {
+      ...at, drink, serving, limit: 10,
+    } });
+    expect(result.isError).not.toBe(true);
+    return (result.structuredContent as { pubs: Array<{ measure: string }> }).pubs;
+  };
+  expect(await find("diet coke", "any")).toContainEqual(expect.objectContaining({
+    name: "Theatre Royal", drink: "Diet Coke", measure: "Draught",
+  }));
+  expect(await find("alcohol-free", "pint")).toContainEqual(expect.objectContaining({
+    name: "Theatre Royal", measure: expect.stringMatching(/^568\s*ml$/i),
+  }));
+  expect(await find("drinks", "pint", dunblane)).toContainEqual(expect.objectContaining({
+    name: "The Riverside", category: "beer", measure: "Draught",
+  }));
+  for (const drink of ["lemonade", "non-alcoholic drinks", "alcohol-free", "cider"]) {
+    for (const pub of await find(drink, "pint", dunblane)) {
+      expect.soft(pub.measure).toMatch(/^(?:pint|568\s*ml)$/i);
+    }
+  }
+});
+
 it("resolves London qualifiers and labels a postcode district when the exact address is missing", async () => {
   useMenuDate();
   const client = await connect();
