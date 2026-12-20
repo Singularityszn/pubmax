@@ -93,6 +93,27 @@ type RoutePanelProps = {
   journeyTotalMinutes?: number | null;
 };
 
+function routePricing(
+  route: Venue[],
+  drinkSelection: MapPlanDrinkSelection | undefined,
+  drinkPrices: RoutePanelProps["drinkPrices"],
+  drinkPriceStatus: CategoryPriceIndexStatus,
+  pintCount: number,
+) {
+  const drinkPresentation = mapPlanDrinkPresentation(drinkSelection);
+  if (!drinkPresentation) {
+    const total = pintCount ? crawlSummary(route).total : null;
+    return { drinkPresentation, pricedStopCount: pintCount, total, drinkCoverageNote: null };
+  }
+  const prices = route.map((venue) => mapPlanDrinkPricePence(drinkPresentation, venue.id, drinkPrices))
+    .filter((price): price is number => price !== null);
+  const total = prices.length ? prices.reduce((sum, price) => sum + price, 0) / 100 : null;
+  const drinkCoverageNote = drinkPresentation.category !== "other" && !drinkPresentation.refined
+    ? drinkLensCoverageNote(drinkPresentation.priceNoun, drinkPriceStatus)
+    : null;
+  return { drinkPresentation, pricedStopCount: prices.length, total, drinkCoverageNote };
+}
+
 export default function RoutePanel({
   mode,
   crawlStyle,
@@ -130,18 +151,11 @@ export default function RoutePanel({
   journeyLoading = false,
   journeyTotalMinutes = null,
 }: RoutePanelProps) {
-  const summary = useMemo(() => crawlSummary(route), [route]);
-  const drinkPresentation = mapPlanDrinkPresentation(drinkSelection);
-  const drinkPricePence = drinkPresentation
-    ? route.map((venue) => mapPlanDrinkPricePence(drinkPresentation, venue.id, drinkPrices))
-    : [];
-  const pricedStopCount = drinkPresentation
-    ? drinkPricePence.filter((price): price is number => price !== null).length
-    : route.filter((venue) => typeof venue.cheapestPrice === "number").length;
-  const drinkTotal = drinkPricePence.reduce<number>((sum, price) => sum + (price ?? 0), 0) / 100;
-  const drinkCoverageNote = drinkPresentation && !drinkPresentation.refined
-    ? drinkLensCoverageNote(drinkPresentation.priceNoun, drinkPriceStatus)
-    : null;
+  const { drinkPresentation, pricedStopCount, total, drinkCoverageNote } = useMemo(
+    () => routePricing(route, drinkSelection, drinkPrices, drinkPriceStatus,
+      route.filter((venue) => typeof venue.cheapestPrice === "number").length),
+    [route, drinkSelection, drinkPrices, drinkPriceStatus],
+  );
   const routeWaterCount = route.filter((venue) => venue.curation.nearWater).length;
   const routeHeritageCount = route.filter((venue) => venue.hasStory).length;
   const routeWriterCount = route.filter((venue) => venue.curation.writerPick).length;
@@ -193,7 +207,7 @@ export default function RoutePanel({
     : cityAwareMapPath(cityId, new URLSearchParams({ log: "1" }));
   // Wave H1: share the walked route as a map deep-link (pubs + optional band).
   const shareMapHref = crawlShareMapHref({
-    venueIds: route.map((v) => v.id),
+    venueIds: mode === "build" && drinkSelection?.unpricedPlan ? builtIds : route.map((v) => v.id),
     placeStoryBandId,
     crawlId,
     cityId,
@@ -238,6 +252,8 @@ export default function RoutePanel({
         onAltStyleChange={onAltStyleChange}
         drinkLabel={drinkPresentation?.label}
         linkDrinkSelection={drinkPresentation ? heldDrinkSelection : null}
+        builtIds={mode === "build" ? builtIds : undefined}
+        drinkSelection={drinkSelection}
       />
 
       {drinkCoverageNote ? <p className="description muted" role="status">{drinkCoverageNote}</p> : null}
@@ -245,9 +261,7 @@ export default function RoutePanel({
       {stopsFirst ? stopsList : null}
 
       <RouteMetrics
-        summaryTotal={drinkPresentation
-          ? pricedStopCount === 0 ? null : drinkTotal
-          : pricedStopCount === 0 ? null : summary.total}
+        summaryTotal={total}
         legSummary={legSummary}
         pace={pace}
         journeyTotalMinutes={journeyTotalMinutes}

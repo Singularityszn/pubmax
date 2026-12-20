@@ -80,7 +80,7 @@ export function mergeCrawlUrlSearch(
   if (preserveCrawlParam && crawl !== null && !params.has("crawl")) {
     params.set("crawl", crawl);
   }
-  if (preserveBeerParam && live.get("drink") === "beer" && !params.has("drink")
+  if (preserveBeerParam && live.get("drink") === "beer" && !params.has("drink") && !params.has("routeDrink")
     && !isDrinkShapeArrival(liveSearch)) {
     params.set("drink", "beer");
   }
@@ -162,7 +162,7 @@ function writeCrawlUrl(encoded: string, preserveCrawlParam: boolean, preserveBee
 // Filter and plan keys from encodeCrawl, excluding selection and surface keys.
 const CRAWL_CONTEXT_PARAMS = [
   "mode", "style", "max", "drinkMax", "stops", "win", "drops", "low",
-  "cocktails", "food", "garden", "q", "drink", "brand", "sub", "topshelf",
+  "cocktails", "food", "garden", "q", "drink", "routeDrink", "brand", "sub", "topshelf",
   "zone", "pubs", "band", "alt", "crawl", "area",
 ] as const;
 
@@ -212,7 +212,7 @@ export function useCrawlUrlSync(
     if (beerShareHold.current === undefined) {
       const live = new URLSearchParams(window.location.search);
       const candidate = new URLSearchParams(beerContext);
-      const isDefaultLane = !candidate.has("drink");
+      const isDefaultLane = !candidate.has("drink") && !candidate.has("routeDrink");
       candidate.set("drink", "beer");
       beerShareHold.current = isDefaultLane && live.get("drink") === "beer"
         && !isDrinkShapeArrival(window.location.search)

@@ -15,7 +15,7 @@ import { encodeStops } from "@/lib/walkRoute";
 import { useWalkRoute } from "./useWalkRoute";
 import type { NightAreaSlug } from "@/lib/nightAreas";
 import { isPubVenue } from "@/lib/venueKindFilters";
-import type { Venue } from "@/lib/venues";
+import type { Filters, Venue } from "@/lib/venues";
 import type { CuratedCrawl } from "@/lib/curatedCrawls";
 import { curatedWalkKm, curatedWalkMinutes, type MapRouteStop } from "@/lib/curatedWalk";
 
@@ -26,9 +26,10 @@ type InitialPlanState = {
   planningOpen: boolean;
   nightArea: NightAreaSlug | null;
   crawlId?: string;
+  unpricedPlan?: boolean;
 };
 
-type PlanRequest = Pick<InitialPlanState, "mode" | "builtIds" | "routeMapped">;
+type PlanRequest = Pick<InitialPlanState, "mode" | "builtIds" | "routeMapped" | "unpricedPlan">;
 
 function canonicalMapStops(ids: string[]): string[] {
   return [...new Set(ids.map(canonicalBundledVenueId))];
@@ -45,17 +46,28 @@ function requestedWalk({ mode, builtIds, routeMapped, crawlId }: PlanRequest & {
 export type WalkRequest = { count: number; selectedVenueId: string; search?: string };
 
 /** Owns mobile planning activation state so PubMap does not coordinate it piecemeal. */
-export function useMapPlanCoordinator(initial: InitialPlanState, search = "") {
-  const [{ mode, builtIds, routeMapped }, setPlan] = useState<PlanRequest>(() => ({
+export function useMapPlanCoordinator(
+  initial: InitialPlanState,
+  search = "",
+  adoptDrink?: (filters: Filters) => void,
+) {
+  const [{ mode, builtIds, routeMapped, unpricedPlan }, setPlan] = useState<PlanRequest>(() => ({
     mode: initial.mode,
     builtIds: canonicalMapStops(initial.builtIds),
     routeMapped: initial.routeMapped,
+    unpricedPlan: initial.unpricedPlan,
   }));
   const setMode = useCallback((value: SetStateAction<CrawlMode>) => {
     setPlan((current) => ({ ...current, mode: typeof value === "function" ? value(current.mode) : value }));
   }, []);
   const setBuiltIds = useCallback((value: SetStateAction<string[]>) => {
-    setPlan((current) => ({ ...current, builtIds: canonicalMapStops(typeof value === "function" ? value(current.builtIds) : value) }));
+    setPlan((current) => {
+      const builtIds = canonicalMapStops(typeof value === "function" ? value(current.builtIds) : value);
+      return { ...current, builtIds, unpricedPlan: typeof value === "function" && builtIds.length > 0 && current.unpricedPlan };
+    });
+  }, []);
+  const selectMapDrink = useCallback(() => {
+    setPlan((current) => current.unpricedPlan ? { ...current, unpricedPlan: false } : current);
   }, []);
   const setRouteMapped = useCallback((value: SetStateAction<boolean>) => {
     setPlan((current) => ({ ...current, routeMapped: typeof value === "function" ? value(current.routeMapped) : value }));
@@ -101,8 +113,9 @@ export function useMapPlanCoordinator(initial: InitialPlanState, search = "") {
       observedEntry.current = entry;
       if (!requestKey || ownsCrawlUrlEntry(window.history.state)
         || readMapSurfaceHistory(window.history.state)) return;
-      setMode("build");
-      setBuiltIds(request.builtIds);
+      setPlan((current) => ({ ...current, mode: "build", builtIds: canonicalMapStops(request.builtIds), unpricedPlan: request.unpricedPlan }));
+      // A plain built Plan opens on the default pint lane, just as it does on a fresh map.
+      if (request.mode === "build" && !request.crawlId) adoptDrink?.(request.filters);
       mapRoute();
       setWalkRequest((current) => ({
         count: current.count + 1,
@@ -115,12 +128,11 @@ export function useMapPlanCoordinator(initial: InitialPlanState, search = "") {
     };
   });
 
-  const activateGeneratedPlan = useCallback((nightArea: NightAreaSlug | null, venueIds: string[]) => {
-    setMode("build");
-    setBuiltIds(venueIds);
+  const activateGeneratedPlan = useCallback((nightArea: NightAreaSlug | null, venueIds: string[], unpricedPlan = false) => {
+    setPlan((current) => ({ ...current, mode: "build", builtIds: canonicalMapStops(venueIds), unpricedPlan }));
     mapRoute();
     setPlannedNightArea(nightArea);
-  }, [mapRoute, setBuiltIds, setMode]);
+  }, [mapRoute]);
 
   const releasePlannerMode = useCallback((keepFixedWalk = false) => {
     setPlan((current) => keepFixedWalk !== true && current.builtIds.length === 0 && current.mode === "build"
@@ -134,6 +146,8 @@ export function useMapPlanCoordinator(initial: InitialPlanState, search = "") {
     releasePlannerMode,
     builtIds,
     setBuiltIds,
+    unpricedPlan: mode === "build" && unpricedPlan,
+    selectMapDrink,
     routeMapped,
     setRouteMapped,
     mapRoute,

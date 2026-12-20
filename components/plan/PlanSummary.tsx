@@ -289,7 +289,7 @@ function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId:
   const initialStops = orderedRouteStops(cleanStops(view.stops));
   const [canonicalStops, setCanonicalStops] = useState<EditableStop[]>(initialStops);
   const displayedStops = finished ? initialStops : canonicalStops;
-  useRegisterPlanMapRoute(planId, scope, buildCrawlMapHref(displayedStops.map((stop) => stop.venueId)));
+  useRegisterPlanMapRoute(planId, scope, buildCrawlMapHref(displayedStops.map((stop) => stop.venueId), state.context));
   const [localStops, setLocalStops] = useState<EditableStop[]>(initialStops);
   const [editing, setEditing] = useState(false);
   const [showSuggestions, setShowSuggestions] = useState(false);

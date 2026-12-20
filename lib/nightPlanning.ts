@@ -6,7 +6,7 @@ import { NIGHT_SERVICE_END_HOUR, NIGHT_SERVICE_START_HOUR } from "@/lib/nightSer
 import { NIGHT_AREAS, type NightAreaSlug } from "@/lib/nightAreas";
 import { isNightAreaSlug } from "@/lib/nightAreaSlugs";
 import { areaFromNamedFocus, focusForArea, isNightAreaFocus, nightAreaFocusFromQuery, nightAreaFocusLabel, type NightAreaFocus } from "@/lib/nightAreaFocus";
-import { planDrinkRequest } from "@/lib/planDrinkRequest";
+import { PLAN_DRINK_REFUSAL, planDrinkRequest } from "@/lib/planDrinkRequest";
 import { tubeIsARouteRule } from "@/lib/planGetHome";
 import { cleanText } from "@/lib/textClean";
 import {
@@ -77,8 +77,10 @@ export type NightContext = {
 const DIET_ALLERGEN = "(?:gluten|nuts?|peanuts?|dairy|milk|lactose|eggs?|soy|soya|sesame|shellfish|wheat)";
 const ALLERGEN_JOIN = /\s*,\s*(?:(?:and|or)\s+)?|\s+(?:and|or|&)\s+/;
 const FREE_SUFFIX = /[ \u2010\u2011-]free\b/;
-const SEPARATE_NEED = String.raw`(?:${FREE_SUFFIX.source}|\s+(?:for|to drink|as a drink|allerg(?:y|ies)|intolerance)\b)`;
-const ALLERGEN_LIST = String.raw`${DIET_ALLERGEN}(?:(?:${ALLERGEN_JOIN.source})${DIET_ALLERGEN}\b(?!${SEPARATE_NEED}))*`;
+const REFUSED_DRINK = String.raw`${PLAN_DRINK_REFUSAL.source}(?!\s+${DIET_ALLERGEN}\b)`;
+const DRINK_CHOICE = String.raw`(?:for (?:me|us|him|her|them)\s+)?(?:to drink|as a drink|${REFUSED_DRINK})`;
+const SEPARATE_NEED = String.raw`(?:${FREE_SUFFIX.source}|\s+(?:allerg(?:y|ies)|intolerance|${DRINK_CHOICE})\b)`;
+const ALLERGEN_LIST = String.raw`${DIET_ALLERGEN}(?:(?:\s*,\s*(?:(?:and|or)\s+)?${DIET_ALLERGEN}(?!\s+for\b)|\s+(?:and|or|&)\s+${DIET_ALLERGEN})\b(?!${SEPARATE_NEED}))*`;
 // A comma alone starts a separate need in “tea with milk, nut allergy”.
 // A list before “allergies” needs a final conjunction, as in “milk, nut and wheat”.
 const FOOD_STATEMENT = /(?:^|[,;:!?]|\b(?:and|plus|but))\s*(?:(?:i|we|they)(?:\s+(?:both|all))?\s+have\s+)?/;

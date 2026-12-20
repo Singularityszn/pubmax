@@ -131,7 +131,7 @@ export default function PlanRoute({
   const groupSize = report?.groupSize ?? 0;
   // Keep the ordered walk when selecting one stop. A mixed-city list falls
   // back to individual venue links rather than implying a walk between cities.
-  const walkRouteHref = buildCrawlMapHref(stops.map((stop) => stop.venueId));
+  const walkRouteHref = buildCrawlMapHref(stops.map((stop) => stop.venueId), drink);
   const drinkName = planDrinkName(drink);
   const priceEstimates = usePlanRoutePriceEstimates(stops.map((stop) => ({
     venueId: stop.venueId,

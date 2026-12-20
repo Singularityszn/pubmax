@@ -206,7 +206,7 @@ import { useCuratedCrawlHydration } from "@/components/map/pubmap/useCuratedCraw
 import type { CuratedCrawlHydration } from "@/lib/mapSeedCrawl";
 import { planStopsToRouteVenues } from "@/lib/activePlanRoute";
 import { seedCrawlState, useCrawlUrlSync } from "@/components/map/useCrawlUrl";
-import type { AltCrawlStyle } from "@/lib/crawlUrl";
+import { unpricedPlanDrink, type AltCrawlStyle } from "@/lib/crawlUrl";
 import {
 clearFavoritePint, setFavoritePint as persistFavoritePint
 } from "@/lib/favoritePint";
@@ -271,7 +271,7 @@ spoonsValueReadForToggle
 } from "@/lib/spoonsValue";
 import { type DrinkCategory } from "@/lib/drinks";
 import {
-applyDrinkLane,
+applyDrinkLane, drinkSelectionChanged, filtersForPintBrand, filtersForLinkedPlan,
 DEFAULT_DRINK_LANE,
 drinkLaneLabel,
 venueDrinkPriceView
@@ -675,7 +675,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
   } = model.session;
   const { beginPlace, candidate, dismiss, offer } = model.session.historyCamera;
   const {
-    storedFilters, setFilters, drinkMaxPence, setDrinkMaxPence, filters, setViewFilters, lastOrdersIds,
+    storedFilters, setFilters, drinkMaxPence, setDrinkMaxPence, filters, setViewFilters: writeViewFilters, lastOrdersIds,
     lastOrdersReading, lastOrdersFailed, spoonsValueOn, setSpoonsValueOn, setSpoonsValueRead,
     spoonsValueLens, spoonsValueLane, experienceLens, setExperienceLens, mapViewport, areaFocus,
     setAreaFocus, awaitingFirstFocus, mapBounds, settledMapBoundsCityId, poiHidden, setPoiHidden,
@@ -831,7 +831,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
     planningOpen,
     setPlanningOpen,
     plannedNightArea,
-    activateGeneratedPlan,
+    activateGeneratedPlan, unpricedPlan, selectMapDrink,
     walkRequest,
   } = useMapPlanCoordinator({
     mode: seed.mode,
@@ -839,8 +839,8 @@ function MapApplication({ model }: { model: LiveMapModel }) {
     routeMapped: seed.routeMapped,
     nightArea: restoredSession.nightArea,
     planningOpen: restoredSession.plannerOpen,
-    crawlId: seed.crawlId,
-  }, reactiveAcceptanceSearch);
+    crawlId: seed.crawlId, unpricedPlan: seed.unpricedPlan,
+  }, reactiveAcceptanceSearch, adoptWalkDrink);
   // Live landmark selection for shareable ?landmark= URLs (seeded once, then
   // updated when the user opens/dismisses a landmark card on the map).
   const [activeLandmarkId, setActiveLandmarkId] = useState<string>(restoredSession.landmarkId);
@@ -1417,7 +1417,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
       () => ({
         mode,
         filters: storedFilters,
-        builtIds,
+        builtIds, unpricedPlan,
         selectedVenueId,
         bandId: activeBandId,
         altStyle,
@@ -1428,7 +1428,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
       [
         mode,
         storedFilters,
-        builtIds,
+        builtIds, unpricedPlan,
         selectedVenueId,
         activeBandId,
         altStyle,
@@ -1834,26 +1834,22 @@ function MapApplication({ model }: { model: LiveMapModel }) {
   // All drink-lane entry points share one write, and a lane switch clears its cap.
   const changeDrinkLane = useCallback(
     (lane: DrinkCategory) => {
+      selectMapDrink();
       setFilters((current) => applyDrinkLane({ ...current, query: withoutSearchDrinkWords(current.query) }, lane));
       if (lane !== DEFAULT_DRINK_LANE) changeFavoritePint(null);
     },
-    [changeFavoritePint, setFilters],
+    [changeFavoritePint, setFilters, selectMapDrink],
   );
 
-  // The brand refinement inside the pint lane. It names the lane explicitly so
-  // a brand chosen from the resting map still round-trips through the crawl URL.
-  const changeDrinkBrand = useCallback(
-    (drinkBrand: string) => {
-      setFilters((current) => ({
-        ...current,
-        drinkCategory: DEFAULT_DRINK_LANE,
-        drinkBrand,
-        drinkSubtype:
-          current.drinkCategory === DEFAULT_DRINK_LANE ? current.drinkSubtype : "",
-      }));
-    },
-    [setFilters],
-  );
+  const changeDrinkBrand = useCallback((brand: string) => {
+    selectMapDrink();
+    setFilters((current) => filtersForPintBrand(current, brand));
+  }, [setFilters, selectMapDrink]);
+
+  const setViewFilters = useCallback((next: typeof filters) => {
+    if (unpricedPlan && drinkSelectionChanged(filters, next)) selectMapDrink();
+    writeViewFilters(next);
+  }, [filters, selectMapDrink, unpricedPlan, writeViewFilters]);
 
   const [personaLensId, setPersonaLensId] = useState<string | null>(null);
   // What the drinker had set before an experience view took the map. The view
@@ -1863,12 +1859,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
   // back, exactly as filtersForExperienceLens already does for zone and the
   // price cap. Captured once, on the way OUT of All, so All → food → All is the
   // same round trip as All → no-alcohol → All.
-  type ExperienceLensRestore = {
-    drinkCategory: string;
-    drinkBrand: string;
-    drinkSubtype: string;
-    topShelfOnly: boolean;
-    requireCocktails: boolean;
+  type ExperienceLensRestore = Pick<typeof filters, "drinkCategory" | "drinkBrand" | "drinkSubtype" | "topShelfOnly" | "requireCocktails"> & {
     favoritePint: string | null;
     personaLensId: string | null;
     venueKindVisibility: VenueKindVisibility;
@@ -1876,7 +1867,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
   const experienceLensRestoreRef = useRef<ExperienceLensRestore | null>(null);
   const [experienceLensHeldDrink, setExperienceLensHeldDrink] =
     useState<ExperienceLensRestore | null>(null);
-  const routeDrink = routeDrinkSelection(experienceLens, filters, experienceLensHeldDrink);
+  const routeDrink = routeDrinkSelection(experienceLens, filters, experienceLensHeldDrink, unpricedPlan);
   const routeLensCategory = routeDrinkLensCategory(routeDrink);
   useEffect(() => {
     if (routeLensCategory) loadDrinkCategoryIndex(routeLensCategory);
@@ -1988,6 +1979,16 @@ function MapApplication({ model }: { model: LiveMapModel }) {
       void Promise.resolve().then(() => changeExperienceLens(seeded));
     }
   }, [changeExperienceLens]);
+
+  function adoptWalkDrink(linked: typeof filters) {
+    changeExperienceLens("all");
+    setFilters((current) => filtersForLinkedPlan(current, linked));
+  }
+
+  function changeDrinkChip(chip: Parameters<typeof pickMapDrinkChip>[0]) {
+    selectMapDrink();
+    pickMapDrinkChip(chip, { experienceLens, changeExperienceLens, changeFavoritePint, setFilters });
+  }
 
   // Alcohol-free-first crawl style needs the same corroborated NA index as the
   // no-alcohol experience lens. Selecting the style (or restoring ?style=…)
@@ -2772,9 +2773,9 @@ function MapApplication({ model }: { model: LiveMapModel }) {
     setPersonaLensId(null);
     const lane = generatedMapDrinkLane(generated.context);
     if (lane !== DEFAULT_DRINK_LANE) setFavoritePintState(null);
-    setFilters((current) => applyDrinkLane(current, lane, { clearRefinements: true }));
-    if (lane === DEFAULT_DRINK_LANE) setAltStyle("pint");
-    activateGeneratedPlan(generated.context.nightArea, ids);
+    setFilters((current) => applyDrinkLane({ ...current, query: withoutSearchDrinkWords(current.query) }, lane === "other" ? DEFAULT_DRINK_LANE : lane, { clearRefinements: true }));
+    if (lane === DEFAULT_DRINK_LANE || lane === "other") setAltStyle("pint");
+    activateGeneratedPlan(generated.context.nightArea, ids, unpricedPlanDrink(generated.context));
     markPalRouteActivation();
     setActiveCrawl(null);
     if (generated.context.nightArea) {
@@ -3412,7 +3413,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
         mode,
         crawlStyle: filters.crawlStyle,
         altStyle,
-        onAltStyleChange: setAltStyle,
+        onAltStyleChange: (style) => { selectMapDrink(); setAltStyle(style); },
         route,
         drinkSelection: routeDrink,
         heldDrinkSelection: experienceLensHeldDrink,
@@ -3930,7 +3931,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
         drinkFiltersActive={drinkFiltersActive}
         drinkLaneLabel={drinkLaneLabel(activeMapDrinkLane)} listOpen={mapListOpen} onList={toggleMobileMapList}
         drinkChip={activeMapDrinkChip(filters)} pintsActive={isPintsChipPressed(filters)}
-        onDrinkChip={(chip) => pickMapDrinkChip(chip, { experienceLens, changeExperienceLens, changeFavoritePint, setFilters })}
+        onDrinkChip={changeDrinkChip}
         experienceFilterLabel={
           experienceLens === "no-alcohol"
             ? "no-alcohol view"
@@ -3981,11 +3982,10 @@ function MapApplication({ model }: { model: LiveMapModel }) {
               coverage={experienceLens === "all" ? drinkCoverage : undefined}
               variant="sheet" twentyBuys={experienceLens === "all"}
               activeMapChip={activeMapDrinkChip(filters)}
-              onMapChipChange={(chip) => pickMapDrinkChip(chip, { experienceLens, changeExperienceLens, changeFavoritePint, setFilters })}
+              onMapChipChange={changeDrinkChip}
               onChange={(lane) => {
-                changeDrinkLane(lane);
-                // Selecting a drink returns the map to its drink lanes.
                 if (experienceLens !== "all") changeExperienceLens("all");
+                changeDrinkLane(lane);
               }}
             />
             {/* The Spoons value lens shares this sheet rather than taking one

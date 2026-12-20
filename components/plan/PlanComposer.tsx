@@ -3968,7 +3968,7 @@ function PlanComposerForm({
   const resultStrip = stripStops.length >= 2 ? (
       <PlanRouteMiniMap
         stops={stripStops}
-        mapHref={buildCrawlMapHref(stripStops.map((stop) => stop.venueId))}
+        mapHref={buildCrawlMapHref(stripStops.map((stop) => stop.venueId), nightContext)}
         variant="strip"
         drawKey={routeDrawKey ?? undefined}
         onLegs={onMeasuredLegs}
