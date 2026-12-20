@@ -1,5 +1,4 @@
-/* One pub, the way a booking app shows a restaurant: the photo, the name and
-   one action, then the sections a reader decides on. A section is a heading
+/* A section is a heading
    with its rows under it, set off from the one above by a hairline and
    space, never a card (DESIGN_SYSTEM.md "Edges: the de-box rule"): nothing
    on this page is raised above the rest, so nothing wears a box. */
@@ -83,6 +82,72 @@
 
 .pubPage__price .pubPage__priceSource {
   flex-basis: 100%;
+}
+
+.pubPage__shortcuts {
+  container-type: inline-size;
+}
+
+.pubPage__choices {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  border-block: 1px solid var(--hairline);
+  padding-block: var(--space-1);
+}
+
+.pubPage__choice {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: var(--space-1);
+  height: 100%;
+  min-height: var(--control-height);
+  color: var(--ink);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.pubPage__shortcuts [role="status"] {
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+}
+
+.pubPage__shortcuts p {
+  margin: var(--space-2) 0 0;
+}
+
+.pubPage__result {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+  min-height: var(--control-height);
+  border-bottom: 1px solid var(--hairline);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+  text-decoration: none;
+}
+
+.pubPage__result > span:last-child {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.pubPage__result:hover strong {
+  text-decoration: underline;
+}
+
+@container (min-width: 32rem) {
+  .pubPage__choice { grid-template-columns: auto auto; align-items: center; align-content: center; }
+}
+
+@container (max-width: 19rem) {
+  .pubPage__choices { grid-auto-flow: row; }
+  .pubPage__choice { grid-template-columns: auto auto; align-items: center; align-content: center; }
 }
 
 .pubPage__facts {
@@ -281,6 +346,18 @@
   overflow-anchor: none;
 }
 
+.pubPage__drinkMap {
+  display: none;
+}
+
+.pubPage__drinks:has(li:target) .pubPage__drinkMap {
+  display: inline-flex;
+  position: sticky;
+  top: env(safe-area-inset-top, 0px);
+  background: var(--paper);
+  overflow-wrap: anywhere;
+}
+
 .pubPage__drinks li[id] {
   scroll-margin-block-start: 25svh;
 }
@@ -477,4 +554,87 @@
   aspect-ratio: 4 / 5;
   object-fit: cover;
   border-radius: var(--radius);
+}
+
+.pubPage__visit {
+  position: sticky;
+  top: env(safe-area-inset-top, 0px);
+  z-index: 2;
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  padding-block: var(--space-2);
+  background: var(--paper);
+}
+
+.pubPage__visit > * {
+  flex: 1 1 9rem;
+  min-width: 0;
+  text-align: center;
+}
+
+.pubPage__visit > .pubPage__map {
+  flex-basis: 11rem;
+  display: grid;
+}
+
+.pubPage__mapNamed,
+.pubPage__inner--venue:has(.pubPage__drinks li:target) .pubPage__mapDefault {
+  display: none;
+}
+
+.pubPage__inner--venue:has(.pubPage__drinks li:target) .pubPage__mapNamed {
+  display: inline;
+  overflow-wrap: anywhere;
+}
+
+.pubPage__inner--venue > .pubPage__hero {
+  aspect-ratio: 16 / 7;
+}
+
+@media (min-width: 44rem) {
+  .pubPage__inner--venue {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  }
+
+  .pubPage__inner--venue > * {
+    grid-column: 1 / -1;
+  }
+
+  .pubPage__inner--venue > .screen {
+    grid-area: 1 / 1;
+  }
+
+  .pubPage__inner--venue > .pubPage__hero {
+    grid-area: 1 / 2;
+    align-self: center;
+    aspect-ratio: 4 / 3;
+  }
+}
+
+/* Guide links can scroll to a fragment without setting :target. */
+.pubPage__visit ~ .pubPage__section[id],
+.pubPage__visit ~ .pubPage__section h2[id],
+.pubPage__visit ~ * :focus-visible {
+  scroll-margin-top: calc(9rem + env(safe-area-inset-top, 0px));
+}
+
+.pubPage__nearby {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.pubPage__nearby a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: var(--control-height);
+  color: var(--ink);
+}
+
+.pubPage__nearby a span:last-child {
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
 }

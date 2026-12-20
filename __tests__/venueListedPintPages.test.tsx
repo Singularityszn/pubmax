@@ -115,6 +115,14 @@ describe("pint receipts on venue pages", () => {
     expect(story?.textContent).toContain(read.venue.description);
     expect(story?.querySelector(`a[href="${read.venue.storySourceUrl}"]`)).not.toBeNull();
   });
+  it("leaves the closed Railway Hotel out of nearby pubs at The Three Wishes", async () => {
+    const root = document.createElement("div");
+    root.innerHTML = renderToStaticMarkup(await PubPage({ params: Promise.resolve({ id: "venue-togjfc" }) }));
+    const recommendations = root.querySelectorAll(".pubPage__nearby a");
+    expect(root.querySelector("h1")?.textContent).toContain("Three Wishes");
+    expect(Array.from(recommendations, (link) => link.getAttribute("href"))).not.toContain("/pubs/venue-1ye0ic4");
+  });
+
   it("marks the Kentish Drovers closed and excludes both map identities", async () => {
     const root = document.createElement("div");
     root.innerHTML = renderToStaticMarkup(await PubPage({ params: Promise.resolve({ id: "venue-1fabngq" }) }));
@@ -175,6 +183,38 @@ describe("pint receipts on venue pages", () => {
       }
     } finally {
       lookup.mockRestore();
+    }
+  });
+
+  it("names drinks from this venue's listed menu without promising a pint or an unpriced drink", async () => {
+    const id = "venue-7v3bma";
+    const params = Promise.resolve({ id });
+    const row = {
+      venueId: id, name: "Lush", category: "coffee", priceGbp: 3,
+      lane: "site-harvest", standing: "listed", publisher: "example.com",
+      sourceUrl: "https://example.com/menu", servingSize: "Cup",
+      observedAt: "2026-12-05T17:40:00.000Z", basis: null, sampleSize: null,
+    } as const;
+    const read = vi.spyOn(bundle, "ukPriceBundleRowsFor").mockResolvedValue({ status: "ready", rows: [
+      { ...row, drinkLabel: "Flat white", standing: "estimate" },
+      { ...row, drinkLabel: "Cappuccino", sourceUrl: null },
+      { ...row, drinkLabel: "Espresso Martini" },
+      { ...row, category: "other", drinkLabel: "Long Island Iced Tea" },
+      { ...row, drinkLabel: "Latte" },
+      { ...row, category: "other", drinkLabel: "Breakfast tea" },
+      { ...row, category: "soft-drink", drinkLabel: "Lemonade", servingSize: "330ml" },
+    ] });
+    try {
+      const metadata = await pubMetadata({ params });
+      expect(metadata.title).toContain("Drink prices");
+      expect(metadata.description).toMatch(/Latte.*Breakfast tea.*Lemonade/);
+      expect(metadata.description).not.toMatch(/flat white|martini|long island|cappuccino|pint/i);
+      read.mockResolvedValue({ status: "unavailable", rows: [] });
+      const unavailable = await pubMetadata({ params });
+      expect(unavailable.title).toContain("Bar");
+      expect(unavailable.description).not.toMatch(/latte|lemonade|tea|price|pint/i);
+    } finally {
+      read.mockRestore();
     }
   });
 

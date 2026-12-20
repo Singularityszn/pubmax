@@ -96,8 +96,10 @@ import { syncTrustAfterPriceWrite } from "@/lib/priceTrustImpact.server";
 import { isLimited } from "@/lib/pintDrops";
 import {
   isUkBaseId,
+  MAX_BASE_VENUE_IDS_PER_REQUEST,
   MAX_PROVISIONAL_BASE_VENUE_IDS,
 } from "@/lib/ukBasePubs";
+import { groupsOf } from "@/lib/groupsOf";
 import { readPublicPricePresence } from "@/lib/publicPricePresence.server";
 import { MAX_PUBLIC_PRICE_VENUES } from "@/lib/publicPricePresence";
 import { lookupCanonicalVenue } from "@/lib/venueIndex";
@@ -111,7 +113,7 @@ import {
 import { readString } from "@/lib/textClean";
 
 /**
- * Per-actor budget for the provisional-base visibility read. One request covers
+ * Per-actor budget for the provisional-base visibility read. One unit covers
  * up to MAX_PROVISIONAL_BASE_VENUE_IDS pubs and the client asks only for ids it
  * has not already read, so this covers a long session of panning while still
  * capping what one device can pull out of the store.
@@ -127,6 +129,16 @@ import { readString } from "@/lib/textClean";
 const PROVISIONAL_BASE_READ_LIMIT = 120;
 const PROVISIONAL_BASE_READ_WINDOW_MS = 60_000;
 const PRESENCE_WINDOW_MS = 60_000;
+
+/**
+ * A map read carries several store-sized groups. Each group spends one unit,
+ * so one large read costs the budget exactly what the separate reads cost.
+ */
+async function mapReadLimited(key: string, ids: readonly string[], groupSize: number, limit: number, windowMs: number) {
+  const units = groupsOf(ids, groupSize);
+  const refused = await Promise.all(units.map(() => isLimited(key, key, limit, windowMs, { read: true })));
+  return refused.some(Boolean);
+}
 
 function resolvePubVenueId(venueId: string): Promise<VenueWriteTarget> {
   return resolveWritableVenueId(venueId, { pubsOnly: true });
@@ -603,12 +615,12 @@ export async function GET(request: Request): Promise<Response> {
     const searchParams = new URL(request.url).searchParams;
     if (searchParams.get("scope") === "base-price-presence") {
       const venueIds = [...new Set(searchParams.getAll("venueId"))];
-      if (!venueIds.length || venueIds.length > MAX_PUBLIC_PRICE_VENUES || venueIds.some((id) => !isUkBaseId(id))) {
+      if (!venueIds.length || venueIds.length > MAX_BASE_VENUE_IDS_PER_REQUEST || venueIds.some((id) => !isUkBaseId(id))) {
         return publicApiError("Pick pubs from the map.", "INVALID_REQUEST", 400);
       }
       const actor = deriveCommunityPriceActor(request);
       const key = `public-price-presence:${actor ?? "anon"}`;
-      if (await isLimited(key, key, 60, PRESENCE_WINDOW_MS, { read: true })) {
+      if (await mapReadLimited(key, venueIds, MAX_PUBLIC_PRICE_VENUES, 60, PRESENCE_WINDOW_MS)) {
         return publicApiError("Too many map reads, slow down.", "RATE_LIMITED", 429, {
           retryable: true, headers: { "Retry-After": String(PRESENCE_WINDOW_MS / 1_000) },
         });
@@ -631,10 +643,10 @@ export async function GET(request: Request): Promise<Response> {
       return jsonNoStore({ presence: await readPublicPricePresence(venueIds) });
     }
     if (searchParams.get("scope") === "provisional-base") {
-      const venueIds = searchParams.getAll("venueId");
+      const venueIds = [...new Set(searchParams.getAll("venueId"))];
       if (
         venueIds.length === 0 ||
-        venueIds.length > MAX_PROVISIONAL_BASE_VENUE_IDS ||
+        venueIds.length > MAX_BASE_VENUE_IDS_PER_REQUEST ||
         venueIds.some((venueId) => !isUkBaseId(venueId))
       ) {
         return publicApiError("Pick pubs from the visible map.", "INVALID_REQUEST", 400);
@@ -649,12 +661,12 @@ export async function GET(request: Request): Promise<Response> {
       const readActor = deriveCommunityPriceActor(request);
       const readLimitKey = `provisional-base:${readActor ?? "anon"}`;
       if (
-        await isLimited(
+        await mapReadLimited(
           readLimitKey,
-          readLimitKey,
+          venueIds,
+          MAX_PROVISIONAL_BASE_VENUE_IDS,
           PROVISIONAL_BASE_READ_LIMIT,
           PROVISIONAL_BASE_READ_WINDOW_MS,
-          { read: true },
         )
       ) {
         // Name the window rather than making the client guess it. The durable

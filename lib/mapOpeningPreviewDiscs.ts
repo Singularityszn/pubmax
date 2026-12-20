@@ -5,23 +5,16 @@
 // Pure: it takes the eager cell's rows, so a test hands it rows and the server
 // loader (lib/mapOpeningPreview.server.ts) hands it the shipped file.
 
-import { CLUSTER_MAX_ZOOM, CLUSTER_PRICE_KEY_NONE, CLUSTER_PRICE_NONE, CLUSTER_RADIUS_PX } from "@/lib/mapClusterSource";
+import { CLUSTER_PRICE_NONE } from "@/lib/mapClusterSource";
 import { formatPinPriceLabel, pubsToGeoJSON } from "@/lib/mapGeoJson";
 import {
-  clusterAtZoom,
   groundOffsetPx,
   MAP_OPENING_PREVIEW_CAMERA,
+  openingMarks,
 } from "@/lib/mapOpeningPreview";
 import { slimVenuesToPins } from "@/lib/slimPins";
 import type { SlimVenue } from "@/lib/venuesSlim";
 import { defaultVenueKindVisibility, filterVenuesByKind } from "@/lib/venueKindFilters";
-
-/** The cheapest figure and its key a disc reduces, as the source does. */
-type DiscProps = {
-  minPrice: number;
-  /** pence x 10 + band of the pub saying the cheapest figure (CLUSTER_PRICE_KEY_PROPERTY). */
-  minPriceKey: number;
-};
 
 export type OpeningPreviewDisc = {
   /** The cluster id MapLibre gives this disc, so a test can find its twin. */
@@ -46,6 +39,12 @@ export type OpeningPreviewDisc = {
   priceKey: number;
 };
 
+/** The venues and pub features a cold first visit's map builds from the eager cell. */
+export function openingVenueFeatures(rows: readonly SlimVenue[]) {
+  const venues = filterVenuesByKind(slimVenuesToPins([...rows]), defaultVenueKindVisibility());
+  return { venues, features: pubsToGeoJSON(venues, new Map(), null).features };
+}
+
 /**
  * The priced discs the map's first frame draws for these eager-cell rows, at
  * the opening camera, under the default view of a cold first visit: every
@@ -53,35 +52,8 @@ export type OpeningPreviewDisc = {
  * with no price prints its count, which is not a price, so it is left out.
  */
 export function openingPreviewDiscs(rows: readonly SlimVenue[]): OpeningPreviewDisc[] {
-  const venues = filterVenuesByKind(slimVenuesToPins([...rows]), defaultVenueKindVisibility());
-  const features = pubsToGeoJSON(venues, new Map(), null).features;
   const camera = MAP_OPENING_PREVIEW_CAMERA;
-  const clusters = clusterAtZoom<Record<string, unknown>, DiscProps>(
-    features.map((feature) => {
-      const [lng, lat] = (feature.geometry as GeoJSON.Point).coordinates as [number, number];
-      return { lng, lat, properties: feature.properties ?? {} };
-    }),
-    {
-      radiusPx: CLUSTER_RADIUS_PX,
-      maxZoom: CLUSTER_MAX_ZOOM,
-      zoom: Math.floor(camera.zoom),
-      map: (properties) => {
-        const bucket = typeof properties.bucket === "number" ? properties.bucket : 3;
-        const price = properties.clusterPrice;
-        return {
-          minPrice: typeof price === "number" ? price : CLUSTER_PRICE_NONE,
-          minPriceKey:
-            typeof price === "number"
-              ? Math.round(price * 100) * 10 + Math.min(bucket, 3)
-              : CLUSTER_PRICE_KEY_NONE,
-        };
-      },
-      reduce: (into, next) => {
-        into.minPrice = Math.min(into.minPrice, next.minPrice);
-        into.minPriceKey = Math.min(into.minPriceKey, next.minPriceKey);
-      },
-    },
-  );
+  const clusters = openingMarks(openingVenueFeatures(rows).features).filter((mark) => mark.count > 1);
   const discs: OpeningPreviewDisc[] = [];
   for (const cluster of clusters) {
     if (!(cluster.props.minPrice < CLUSTER_PRICE_NONE)) continue;
