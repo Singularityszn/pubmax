@@ -18,6 +18,8 @@ type VenueSignals = Map<
 
 type RouteListProps = {
   route: Venue[];
+  requestedIds?: readonly string[];
+  onRemoveStop?: (id: string) => void;
   drinkPresentation?: MapPlanDrinkPresentation | null;
   drinkPrices?: ReadonlyMap<string, MapLensPrice> | null;
   drinkPriceStatus?: CategoryPriceIndexStatus;
@@ -31,6 +33,8 @@ type RouteListProps = {
 
 export default function RouteList({
   route,
+  requestedIds,
+  onRemoveStop,
   drinkPresentation,
   drinkPrices,
   drinkPriceStatus,
@@ -54,9 +58,23 @@ export default function RouteList({
     })),
   );
 
+  const byId = new Map(route.map((venue, index) => [venue.id, { venue, place: placeLabels[index] }]));
+  const slots = requestedIds ?? route.map((venue) => venue.id);
   return (
     <ol className="routeList">
-      {route.map((venue, index) => {
+      {slots.map((id, index) => {
+        const stop = byId.get(id);
+        if (!stop) {
+          return (
+            <li key={id}>
+              <button type="button" onClick={() => onRemoveStop?.(id)}>
+                <span className="stopNumber">{index + 1}</span>
+                <span>Pub details unavailable. Remove stop</span>
+              </button>
+            </li>
+          );
+        }
+        const { venue, place } = stop;
         const signal = venueSignals.get(venue.id);
         const leg = legSummary.legs[index];
         const onTheWay = onTheWayByLeg.get(index) ?? [];
@@ -85,7 +103,7 @@ export default function RouteList({
                   ? mapPlanDrinkPriceDescription(drinkPresentation, venue.id, drinkPrices, drinkPriceStatus)
                   : formatPrice(signal?.latestContributorPrice ?? venue.cheapestPrice)}
               </p>
-              <small>{placeLabels[index]}</small>
+              <small>{place}</small>
             </div>
           </button>
           <a

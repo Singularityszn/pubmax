@@ -78,6 +78,23 @@ describe("invite cost per head", () => {
     expect(card.stops[1]).toMatchObject({ venueId: "one", address: "Camden", listedPint: null });
   });
 
+  it("dates individual reports without claiming a cost per head for unknown servings", () => {
+    const context = cleanNightContext(inferNightContext("wine in Camden").context)!;
+    const stops = ["one", "two"].map((venueId, position) => ({
+      venueId, venueName: venueId, position,
+      selectedDrinkPriceEvidence: {
+        category: "wine" as const, pence: 500 + position * 100, serving: null,
+        source: "community" as const, reportedAt: "2026-09-25T23:30:00.000Z",
+      },
+    }));
+    const card = inviteDetails(plan({ context, stops }), [stop("one", 5), stop("two", 6)], "initial");
+    expect(card.costPerHead).toBeNull();
+    expect(card.stops[0]?.drinkReport).toBe("Wine £5.00. Reported 26 September 2026.");
+    expect(JSON.stringify(card)).not.toContain("23:30");
+    const glass = inviteDetails(plan({ context: { ...context, drinkServing: "glass" }, stops }), []);
+    expect(glass.stops[0]?.drinkReport).toBeNull();
+  });
+
   it("adds one listed pint price per stop and fails closed when a stop has no price", () => {
     const state = plan({ stops: [{ venueId: "one", venueName: "One", position: 0 }, { venueId: "two", venueName: "Two", position: 1 }] });
     expect(inviteCostPerHead(state, [stop("one", 5.2), stop("two", 6.1)])).toBe("£11.30 a head");

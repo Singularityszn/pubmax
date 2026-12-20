@@ -7,6 +7,7 @@ import { canonicalBundledVenueId } from "@/lib/bundledVenueAliases";
 import type { CrawlMode } from "@/components/map/ControlRail";
 import { ownsCrawlUrlEntry } from "@/components/map/useCrawlUrl";
 import { readMapSurfaceHistory } from "@/lib/mapSurfaceHistory";
+import type { AltCrawlStyle, UnpricedPlan } from "@/lib/crawlUrl";
 import { buildMapSeed } from "@/lib/pubMap";
 import { mapSeedNeedsCuratedCrawlLookup } from "@/lib/mapSeedCrawlPolicy";
 import { buildRouteLegs } from "@/lib/routeLegs";
@@ -26,7 +27,8 @@ type InitialPlanState = {
   planningOpen: boolean;
   nightArea: NightAreaSlug | null;
   crawlId?: string;
-  unpricedPlan?: boolean;
+  altStyle?: AltCrawlStyle;
+  unpricedPlan?: UnpricedPlan;
 };
 
 type PlanRequest = Pick<InitialPlanState, "mode" | "builtIds" | "routeMapped" | "unpricedPlan">;
@@ -66,7 +68,13 @@ export function useMapPlanCoordinator(
       return { ...current, builtIds, unpricedPlan: typeof value === "function" && builtIds.length > 0 && current.unpricedPlan };
     });
   }, []);
-  const selectMapDrink = useCallback(() => {
+  const [altStyle, setAltStyle] = useState<AltCrawlStyle>(initial.altStyle ?? "pint");
+  const selectMapDrink = useCallback((category?: string) => {
+    setAltStyle((style) => {
+      if (style === "coffee" && category !== "coffee") return "pint";
+      if (style === "mocktail" && category !== "alcohol-free") return "pint";
+      return style;
+    });
     setPlan((current) => current.unpricedPlan ? { ...current, unpricedPlan: false } : current);
   }, []);
   const setRouteMapped = useCallback((value: SetStateAction<boolean>) => {
@@ -128,7 +136,7 @@ export function useMapPlanCoordinator(
     };
   });
 
-  const activateGeneratedPlan = useCallback((nightArea: NightAreaSlug | null, venueIds: string[], unpricedPlan = false) => {
+  const activateGeneratedPlan = useCallback((nightArea: NightAreaSlug | null, venueIds: string[], unpricedPlan: UnpricedPlan = false) => {
     setPlan((current) => ({ ...current, mode: "build", builtIds: canonicalMapStops(venueIds), unpricedPlan }));
     mapRoute();
     setPlannedNightArea(nightArea);
@@ -147,7 +155,7 @@ export function useMapPlanCoordinator(
     builtIds,
     setBuiltIds,
     unpricedPlan: mode === "build" && unpricedPlan,
-    selectMapDrink,
+    altStyle, setAltStyle, selectMapDrink,
     routeMapped,
     setRouteMapped,
     mapRoute,
@@ -213,8 +221,8 @@ export function useMapPlanPresentation({
   const routeMappedActive = routeMapped && (walk ? walk.stops.length >= 2 : route.length >= 2);
   const walkForMap = routeMappedActive ? walk : undefined;
   const routeForMap = useMemo<MapRouteStop[]>(
-    () => routeMappedActive ? walk?.stops ?? route : activePlanRoute,
-    [activePlanRoute, route, routeMappedActive, walk],
+    () => routePending && !walk ? [] : routeMappedActive ? walk?.stops ?? route : activePlanRoute,
+    [activePlanRoute, route, routeMappedActive, routePending, walk],
   );
   const crawlKey = encodeStops(route.map(({ longitude, latitude }) => [longitude, latitude]));
   const planKey = encodeStops(activePlanRoute.map(({ longitude, latitude }) => [longitude, latitude]));

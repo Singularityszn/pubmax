@@ -163,7 +163,7 @@ function writeCrawlUrl(encoded: string, preserveCrawlParam: boolean, preserveBee
 // Filter and plan keys from encodeCrawl, excluding selection and surface keys.
 const CRAWL_CONTEXT_PARAMS = [
   "mode", "style", "max", "drinkMax", "stops", "win", "drops", "low",
-  "cocktails", "food", "garden", "q", "drink", "routeDrink", "brand", "sub", "topshelf",
+  "cocktails", "food", "garden", "q", "drink", "routeDrink", "routeServing", "brand", "sub", "topshelf",
   "zone", "pubs", "band", "alt", "crawl", "area",
 ] as const;
 

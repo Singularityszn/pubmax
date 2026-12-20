@@ -26,7 +26,7 @@ const STOPS = "plan_stops";
 const MEMBERS = "plan_crew_members";
 const ACTIONS = "plan_actions";
 const COMPLETIONS = "plan_completions";
-const PLAN_COMPLETION_SELECT = "id,plan_id,ending,terminal_venue_id,ending_selection,final_pint_drop_id,route_revision,route_snapshot,qualifying_arrival_action_id,qualifying_arrival_stop_position,qualifying_arrival_at,completed_at";
+const PLAN_COMPLETION_SELECT = "id,plan_id,ending,terminal_venue_id,ending_selection,final_pint_drop_id,route_revision,route_snapshot,qualifying_arrival_action_id,qualifying_arrival_stop_position,qualifying_arrival_at,completed_at,plans!plan_completions_plan_id_fkey!inner(night_context)";
 
 export type PlanWriteError = "invalid" | "arrival_required" | "not_found" | "full" | "forbidden" | "conflict" | "closed" | "account_conflict" | "error";
 export type PlanCreateResult = { ok: true; plan: PlanState; memberToken: string; role: "host"; created: boolean } | { ok: false; error: PlanWriteError };
@@ -173,8 +173,8 @@ async function revalidatePlanStops(stops: PlanStopDTO[], context?: NightContext 
   return revalidateSavedDrinkEvidence(stops, context);
 }
 
-async function revalidateCompletion(completion: PlanCompletionDTO): Promise<PlanCompletionDTO> {
-  return { ...completion, routeSnapshot: await revalidatePlanStops(completion.routeSnapshot) };
+async function revalidateCompletion(completion: PlanCompletionDTO, context: NightContext | null): Promise<PlanCompletionDTO> {
+  return { ...completion, routeSnapshot: await revalidatePlanStops(completion.routeSnapshot, context) };
 }
 
 /**
@@ -549,7 +549,7 @@ export const supabasePlanStore: PlanStore = {
       const { data, error } = await requireSupabaseAdmin().from(COMPLETIONS)
         .select(PLAN_COMPLETION_SELECT)
         .eq("plan_id", id).maybeSingle();
-      return error || !data ? null : await revalidateCompletion(completionFromRow(data as Record<string, unknown>));
+      return error || !data ? null : await revalidateCompletion(completionFromRow(data), storedNightContext(data.plans?.night_context));
     } catch {
       return null;
     }
@@ -883,9 +883,9 @@ export const memoryPlanStore: PlanStore = {
   },
   async getCompletion(id) {
     if (!isPlanId(id)) return null;
-    const completion = memoryPlans.get(id)?.completion;
-    if (!completion) return null;
-    return revalidateCompletion(publicCompletion(completion));
+    const plan = memoryPlans.get(id);
+    if (!plan?.completion) return null;
+    return revalidateCompletion(publicCompletion(plan.completion), plan.context);
   },
   async complete(id, rawToken, input) {
     if (!isPlanId(id) || typeof rawToken !== "string" || !Number.isInteger(input.expectedRouteRevision) ||
@@ -899,7 +899,7 @@ export const memoryPlanStore: PlanStore = {
     if (plan.crew[0]?.id !== actor.id) return { ok: false, error: "forbidden" };
     if (routeRevisionOf(plan.plan) !== input.expectedRouteRevision) return { ok: false, error: "conflict" };
     if (plan.completion) {
-      return { ok: true, plan: await publicValidatedState(plan), completion: await revalidateCompletion(publicCompletion(plan.completion)), created: false };
+      return { ok: true, plan: await publicValidatedState(plan), completion: await revalidateCompletion(publicCompletion(plan.completion), plan.context), created: false };
     }
     if (plan.plan.status === "abandoned") return { ok: false, error: "closed" };
     const qualifyingArrival = plan.actions.find((action) => (
@@ -936,7 +936,7 @@ export const memoryPlanStore: PlanStore = {
     clearMemoryPlanLiveLocation(id);
     plan.ending = input.ending;
     plan.completion = completion;
-    return { ok: true, plan: await publicValidatedState(plan), completion: await revalidateCompletion(publicCompletion(completion)), created: true };
+    return { ok: true, plan: await publicValidatedState(plan), completion: await revalidateCompletion(publicCompletion(completion), plan.context), created: true };
   },
 };
 
@@ -1214,7 +1214,7 @@ export async function planCompletionResult(id: string): Promise<PlanCompletionLo
       .eq("plan_id", id)
       .maybeSingle();
     if (error) return { ok: false, error: "error" };
-    return { ok: true, completion: data ? await revalidateCompletion(completionFromRow(data as Record<string, unknown>)) : null };
+    return { ok: true, completion: data ? await revalidateCompletion(completionFromRow(data), storedNightContext(data.plans?.night_context)) : null };
   } catch {
     return { ok: false, error: "error" };
   }

@@ -831,14 +831,14 @@ function MapApplication({ model }: { model: LiveMapModel }) {
     planningOpen,
     setPlanningOpen,
     plannedNightArea, activateGeneratedPlan, unpricedPlan, selectMapDrink,
-    walkRequest,
+    walkRequest, altStyle, setAltStyle,
   } = useMapPlanCoordinator({
     mode: seed.mode,
     builtIds: seed.builtIds,
     routeMapped: seed.routeMapped,
     nightArea: restoredSession.nightArea,
     planningOpen: restoredSession.plannerOpen,
-    crawlId: seed.crawlId, unpricedPlan: seed.unpricedPlan,
+    crawlId: seed.crawlId, unpricedPlan: seed.unpricedPlan, altStyle: seed.altStyle,
   }, reactiveAcceptanceSearch, adoptWalkDrink);
   // Live landmark selection for shareable ?landmark= URLs (seeded once, then
   // updated when the user opens/dismisses a landmark card on the map).
@@ -864,10 +864,6 @@ function MapApplication({ model }: { model: LiveMapModel }) {
   // or the mounted map adopts a walking-route link.
   const [activeCrawl, setActiveCrawl] = useActiveCuratedCrawl<CuratedCrawl>(seed.activeCrawl, walkRequest);
   const curatedWalk = activeCrawl?.walk;
-  // Issue #31 alt crawl style ("kind of night" label). Seeded from the URL and
-  // synced back so a shared link reproduces it. Only shapes copy + the .ics
-  // export noun; the scoring crawlStyle is untouched.
-  const [altStyle, setAltStyle] = useState<AltCrawlStyle>(seed.altStyle);
   const applyCuratedCrawlHydration = useCallback((hydration: CuratedCrawlHydration) => {
     setMode("build");
     setBuiltIds(hydration.crawl.venueIds);
@@ -875,7 +871,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
     setFilters(hydration.filters);
     setAltStyle(hydration.altStyle);
     setActiveCrawl(hydration.crawl);
-  }, [setActiveCrawl, setBuiltIds, setFilters, setMode, setRouteMapped]);
+  }, [setActiveCrawl, setAltStyle, setBuiltIds, setFilters, setMode, setRouteMapped]);
   const crawlHydrationPending = useCuratedCrawlHydration({
     arrivalSearch, cityId, seed, walkRequest,
     snapshot: { mode, builtIds, activeCrawl, filters, altStyle, routeMapped },
@@ -1342,7 +1338,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
     totalMinutes: journeyTotalMinutes,
   } = useCrawlJourneys(
     route,
-    crawlJourneysWanted(isLondon, planningOpen, routeMappedActive),
+    !routePending && crawlJourneysWanted(isLondon, planningOpen, routeMappedActive),
   );
   const distanceFromUserKm = useMemo(() => {
     const firstStop = route[0];
@@ -1833,7 +1829,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
   // All drink-lane entry points share one write, and a lane switch clears its cap.
   const changeDrinkLane = useCallback(
     (lane: DrinkCategory) => {
-      selectMapDrink();
+      selectMapDrink(lane);
       setFilters((current) => applyDrinkLane({ ...current, query: withoutSearchDrinkWords(current.query) }, lane));
       if (lane !== DEFAULT_DRINK_LANE) changeFavoritePint(null);
     },
@@ -1846,9 +1842,9 @@ function MapApplication({ model }: { model: LiveMapModel }) {
   }, [setFilters, selectMapDrink]);
 
   const setViewFilters = useCallback((next: typeof filters) => {
-    if (unpricedPlan && drinkSelectionChanged(filters, next)) selectMapDrink();
+    if (drinkSelectionChanged(filters, next)) selectMapDrink(next.drinkCategory);
     writeViewFilters(next);
-  }, [filters, selectMapDrink, unpricedPlan, writeViewFilters]);
+  }, [filters, selectMapDrink, writeViewFilters]);
 
   const [personaLensId, setPersonaLensId] = useState<string | null>(null);
   // What the drinker had set before an experience view took the map. The view
@@ -2784,7 +2780,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
         daypart: generated.context.daypart,
       });
     }
-  }, [setFavoritePintState, activateGeneratedPlan, changeExperienceLens, setActiveCrawl, setFilters]);
+  }, [setFavoritePintState, activateGeneratedPlan, changeExperienceLens, setActiveCrawl, setAltStyle, setFilters]);
   const activeNightAreaSlug = nightAreaSlugOf(activeNightArea);
   const mobileShellState: MobileShellState = {
     overlay: coordinatedMobileOverlay,
@@ -4360,7 +4356,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
         />
       ) : null}
       {!mobileViewport ? <ActiveRoundChip refreshKey={activeRoundStartedCode} /> : null}
-      {showMappedRouteChip({ mobile: mobileViewport, mapped: routeMappedActive, mode, stopCount: route.length, walk: Boolean(curatedWalk), planningOpen }) ? (
+      {!routePending && showMappedRouteChip({ mobile: mobileViewport, mapped: routeMappedActive, mode, stopCount: route.length, walk: Boolean(curatedWalk), planningOpen }) ? (
         <MappedRouteChip
           stopCount={routeMappedActive ? routeForMap.length : route.length} walk={curatedWalk}
           totalKm={routeForMapLegs.totalKm}

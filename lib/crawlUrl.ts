@@ -1,4 +1,4 @@
-import { unmatchedPlanServing, type PlanDrink } from "@/lib/planDrinkServing";
+import { planServing, unmatchedPlanServing, type PlanDrink, type PlanServing } from "@/lib/planDrinkServing";
 import type { Route } from "next";
 import {
   initialFilters,
@@ -58,19 +58,27 @@ export function generatedMapDrinkLane(context: PlanDrink): DrinkCategory {
   return context.drinkCategory ?? "beer";
 }
 
+export type UnpricedPlan = boolean | { drinkServing: PlanServing; drinkCategory: DrinkCategory };
+
 /** An alcohol-free request can be tea or water. Generic alcohol-free prices do not identify either. */
-export function unpricedPlanDrink(context: PlanDrink): boolean {
-  return context.drinkCategory === "other" || context.zeroProof || unmatchedPlanServing(context);
+export function unpricedPlanDrink(context: PlanDrink): UnpricedPlan {
+  if (context.drinkCategory !== "other" && !context.zeroProof && !unmatchedPlanServing(context)) return false;
+  const drinkServing = planServing(context.drinkServing);
+  return drinkServing ? { drinkServing, drinkCategory: generatedMapDrinkLane(context) } : true;
 }
 
-export function appendUnpricedPlanDrink(params: URLSearchParams, category: Filters["drinkCategory"]) {
+export function appendUnpricedPlanDrink(params: URLSearchParams, category: Filters["drinkCategory"], order: UnpricedPlan) {
   params.set("routeDrink", "other");
-  if (category !== "beer" && isMapLensDrinkCategory(category)) params.set("drink", category);
+  const measured = typeof order === "object" ? order : null;
+  const serving = planServing(measured?.drinkServing);
+  if (serving) params.set("routeServing", serving);
+  const lane = measured?.drinkCategory ?? category;
+  if ((lane !== "beer" || serving) && isMapLensDrinkCategory(lane)) params.set("drink", lane);
 }
 
 export type CrawlUrlState = {
   /** A mixed order has no matching price. It never becomes a map filter. */
-  unpricedPlan?: boolean;
+  unpricedPlan?: UnpricedPlan;
   mode: CrawlMode;
   filters: Filters;
   builtIds: string[];
@@ -138,7 +146,7 @@ function decodeDrinkMax(params: URLSearchParams, category: string | undefined): 
 function encodeDrinkLens(params: URLSearchParams, state: CrawlUrlState) {
   const { filters } = state;
   if (state.unpricedPlan && state.mode === "build" && state.builtIds.length) {
-    appendUnpricedPlanDrink(params, filters.drinkCategory);
+    appendUnpricedPlanDrink(params, filters.drinkCategory, state.unpricedPlan);
     return;
   }
   const drinkCategory = filters.drinkCategory?.trim();
@@ -333,7 +341,10 @@ export function decodeCrawl(
     const ids = pubs.split(",").map((id) => id.trim()).filter(Boolean);
     if (ids.length) out.builtIds = ids;
     if (ids.length && out.mode === "build" && params.get("routeDrink") === "other") {
-      out.unpricedPlan = true;
+      const drinkServing = planServing(params.get("routeServing"));
+      out.unpricedPlan = drinkServing
+        ? { drinkServing, drinkCategory: parseDrinkCategoryParam(params.get("drink")) ?? "other" }
+        : true;
     }
   }
 
@@ -362,7 +373,7 @@ export function decodeCrawl(
 
 // Convenience: fold a decoded URL onto the app defaults into full initial state.
 export function seedCrawlState(search: string): {
-  unpricedPlan?: boolean;
+  unpricedPlan?: UnpricedPlan;
   mode: CrawlMode;
   filters: Filters;
   builtIds: string[];
@@ -375,7 +386,7 @@ export function seedCrawlState(search: string): {
 } {
   const decoded = decodeCrawl(new URLSearchParams(search));
   return {
-    ...(decoded.unpricedPlan ? { unpricedPlan: true } : {}),
+    ...(decoded.unpricedPlan ? { unpricedPlan: decoded.unpricedPlan } : {}),
     mode: decoded.mode ?? "suggest",
     filters: { ...initialFilters, ...decoded.filters },
     builtIds: decoded.builtIds ?? [],

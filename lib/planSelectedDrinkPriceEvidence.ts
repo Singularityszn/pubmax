@@ -1,3 +1,4 @@
+import { formatObservedDate } from "@/lib/dataFreshnessFormat";
 import { planCommunityCategory, type PlanDrink } from "@/lib/planDrinkServing";
 import type { MapLensPrice } from "@/lib/mapExperienceLens";
 import { categoryLabel, isDrinkCategory, type DrinkCategory } from "@/lib/drinks";
@@ -43,7 +44,11 @@ export function selectedDrinkPriceEvidenceForPrice(
   });
 }
 
+export function selectedDrinkReportDate(evidence: SelectedDrinkPriceEvidence): string {
+  return `Reported ${formatObservedDate(new Date(evidence.reportedAt))}`;
+}
+
 export function selectedDrinkPriceDescription(evidence: SelectedDrinkPriceEvidence | undefined): string | null {
   if (!evidence) return null;
-  return `${categoryLabel(evidence.category)} £${(evidence.pence / 100).toFixed(2)}.`;
+  return `${categoryLabel(evidence.category)} £${(evidence.pence / 100).toFixed(2)}. ${selectedDrinkReportDate(evidence)}.`;
 }

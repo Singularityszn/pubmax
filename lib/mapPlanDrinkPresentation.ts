@@ -7,12 +7,12 @@ import { drinkLensPriceNoun, drinkLensUnknownRowLabel, trustedDrinkLensPrices, t
 import { selectedDrinkPriceDescription, selectedDrinkPriceEvidenceForPrice } from "@/lib/planSelectedDrinkPriceEvidence";
 import { formatPrice, type Filters } from "@/lib/venues";
 import type { InferredNightContext, NightContext } from "@/lib/nightPlanning";
-import { appendCrawlStyle, appendUnpricedPlanDrink, type AltCrawlStyle } from "@/lib/crawlUrl";
+import { appendCrawlStyle, appendUnpricedPlanDrink, type AltCrawlStyle, type UnpricedPlan } from "@/lib/crawlUrl";
 import type { CommunityPrice } from "@/lib/communityPrice";
 
 export type MapPlanDrinkSelection = Pick<Filters, "drinkCategory" | "drinkSubtype" | "drinkBrand">
   & Partial<Pick<Filters, "topShelfOnly" | "requireCocktails">>
-  & { unpricedPlan?: boolean };
+  & { unpricedPlan?: UnpricedPlan };
 
 export type MapPlanDrinkPresentation = {
   category: DrinkCategory;
@@ -66,11 +66,8 @@ export function mapPlanDrinkPricePence(
   if (presentation.refined || presentation.category === "other") return null;
   const price = prices?.get(venueId);
   if (price?.venueId !== venueId || price.category !== presentation.category) return null;
-  const community = selectedDrinkPriceEvidenceForPrice(price, {
-    drinkCategory: presentation.category,
-    zeroProof: false,
-  });
-  return community?.pence ?? listedMenuPricePence(presentation, price);
+  // Community reports have no comparable serving. Keep them on the stop only.
+  return listedMenuPricePence(presentation, price);
 }
 
 /** Subtype labels that lead with a place or product name keep their capitals. */
@@ -92,9 +89,16 @@ export function mapPlanDrinkPresentation(
 ): MapPlanDrinkPresentation | null {
   if (!selection) return null;
   if (selection.unpricedPlan) {
-    const label = selection.drinkCategory !== "beer" && isMapLensDrinkCategory(selection.drinkCategory)
-      ? categoryLabel(selection.drinkCategory) : "Drinks";
-    return { category: "other", label, priceNoun: "drink", stopNoun: "drink stop", refined: false };
+    const measured = typeof selection.unpricedPlan === "object" ? selection.unpricedPlan : null;
+    const lane = measured?.drinkCategory ?? selection.drinkCategory;
+    const category = (measured || lane !== "beer") && isMapLensDrinkCategory(lane) ? lane : null;
+    const serving = measured?.drinkServing;
+    const measure = serving === "half" ? "half pint" : serving && serving !== "other" ? serving : null;
+    const name = category ? categoryLabel(category) : "Drinks";
+    const label = measure ? `${name} · ${measure}` : name;
+    const noun = category ? drinkLensPriceNoun(category) : "drink";
+    const stopNoun = `${noun} stop`;
+    return { category: "other", label, priceNoun: "drink", stopNoun, refined: false };
   }
   const category = isMapLensDrinkCategory(selection.drinkCategory) ? selection.drinkCategory : "beer";
   const refined = Boolean(selection.drinkSubtype || selection.drinkBrand || selection.topShelfOnly);
@@ -169,7 +173,7 @@ export function appendMapPlanDrinkSelection(
   if (selection.requireCocktails) params.set("cocktails", "1");
   else if (selection.requireCocktails === false) params.delete("cocktails");
   if (selection.unpricedPlan) {
-    appendUnpricedPlanDrink(params, selection.drinkCategory);
+    appendUnpricedPlanDrink(params, selection.drinkCategory, selection.unpricedPlan);
     return;
   }
   const category = isMapLensDrinkCategory(selection.drinkCategory) ? selection.drinkCategory : "beer";
@@ -181,7 +185,7 @@ export function appendMapPlanDrinkSelection(
   if (selection.topShelfOnly) params.set("topshelf", "1");
 }
 
-const MAP_PLAN_DRINK_PARAMS = ["drink", "sub", "brand", "topshelf", "routeDrink"] as const;
+const MAP_PLAN_DRINK_PARAMS = ["drink", "sub", "brand", "topshelf", "routeDrink", "routeServing"] as const;
 
 /** A page link that carries the plan's drink while a view holds the map's drink down. */
 export function linkWithMapPlanDrinkSelection(

@@ -71,7 +71,7 @@ export default function PlanInviteCard({ initial, hostHandle, token, hasCover, s
           </div>
         ) : null}
         {costPerHead ? <p className="invite__spend">{costPerHead}</p> : null}
-        {costPerHead ? <p className="invite__softNote">{usesPintPrices ? "One pint per person at each stop." : "One drink per person at each stop."}</p> : null}
+        {costPerHead ? <p className="invite__softNote">One pint per person at each stop.</p> : null}
         {alcoholOptionalLine ? (
           <p className="invite__softNote">{alcoholOptionalLine}</p>
         ) : null}
@@ -119,6 +119,7 @@ export default function PlanInviteCard({ initial, hostHandle, token, hasCover, s
               <span className="invite__stopPosition">{stop.number}</span>
               <div className="invite__stopName">
                 <span>{stop.venueName}</span>
+                {stop.drinkReport ? <small>{stop.drinkReport}</small> : null}
                 {stop.listedPint?.observedAt && Number.isFinite(Date.parse(stop.listedPint.observedAt)) ? (
                   <small>Pint · <time dateTime={stop.listedPint.observedAt}>{formatObservedDate(new Date(stop.listedPint.observedAt))}</time></small>
                 ) : null}

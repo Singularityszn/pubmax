@@ -1222,12 +1222,12 @@ export function routeDrinkSelection(
   lens: MapExperienceLens,
   live: MapPlanDrinkSelection,
   held: MapPlanDrinkSelection | null,
-  unpricedPlan = false,
+  unpricedPlan: MapPlanDrinkSelection["unpricedPlan"] = false,
 ): MapPlanDrinkSelection | undefined {
   const selected = lens === "all" ? live : held ?? undefined;
   if (!unpricedPlan) return selected;
   return {
-    drinkCategory: selected?.drinkCategory ?? "", drinkSubtype: "", drinkBrand: "", unpricedPlan: true,
+    drinkCategory: selected?.drinkCategory ?? "", drinkSubtype: "", drinkBrand: "", unpricedPlan,
     requireCocktails: selected?.requireCocktails,
   };
 }
