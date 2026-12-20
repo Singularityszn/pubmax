@@ -1,12 +1,13 @@
-import { runtimeBundlePricesForCategory } from "@/lib/runtimeBundlePrices";
 import { listedZeroDrink } from "@/lib/listedZeroDrink";
 import { formatObservedDate } from "@/lib/dataFreshnessFormat";
 import { effectiveBeerServing } from "@/lib/beerPintServing";
+import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
 import type { Metadata, Route } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 
+import { displayDrinkName } from "@/components/listing/displayCase";
 import DataCreditsLink from "@/components/legal/DataCreditsLink";
 import PriceBadge, { PintPriceBadge } from "@/components/PriceBadge";
 import { LedgerLiveProvider } from "@/components/ledger/LedgerLive";
@@ -28,19 +29,15 @@ import { BRAND_NAME } from "@/lib/brandNaming";
 import { categoryLabel, isDrinkCategory } from "@/lib/drinks";
 import { PLAN_MANUAL_ENTRY_HREF } from "@/lib/mapArrivalParams";
 import { planPubReturnPath } from "@/lib/planAccountGate";
+import { pubDrinkAnchor } from "@/lib/pubDrinkAnchor.server";
 import { cityIdFromVenueId, isNationalBaseVenueId } from "@/lib/cityVenueIds";
 import { canonicalOsmId } from "@/lib/harvestFold";
-import { ledgerPublishedPrice } from "@/lib/ledgerPublishedPrice";
+import { readPublishedPubPrice } from "@/lib/publishedPubPrice.server";
 
 import { isLondonVenueId, LONDON_VENUE_ID_PREFIX } from "@/lib/londonVenueShards";
 import { formatSelectionHint } from "@/lib/mapSelectionHistory";
-import { mergePriceUpdates, parsePriceUpdates } from "@/lib/priceUpdates";
-import { venueUpdateKey } from "@/lib/pubMap";
-import { authoritativeBundleRows, BUNDLE_DEFAULT_CATEGORY } from "@/lib/ukPriceBundle";
+import { authoritativeBundleRows } from "@/lib/ukPriceBundle";
 import { ukPriceBundleRowsFor } from "@/lib/ukPriceBundle.server";
-import { withZoneEstimate } from "@/lib/zonePriceEstimate";
-import { loadVenueZone, loadZonePintIndex } from "@/lib/zonePintIndex.server";
-import rawPriceUpdates from "@/public/data/price_updates/latest.json";
 import { getListedBuilding } from "@/lib/heritageListings";
 import { priceBandLabel, type PriceBand } from "@/lib/priceBand";
 import { pintDisplayName, pubPintRows } from "@/lib/pubPintRows";
@@ -50,11 +47,13 @@ import { lookupCanonicalVenueId } from "@/lib/venueAliases";
 import { lookupVenueDetail, type VenueDetailLookupResult } from "@/lib/venueDetailIndex";
 import { redirectLegacyVenuePage, redirectMergedVenueId } from "@/lib/venuePermalinkRedirect";
 import { venueAreaLabel } from "@/lib/venueDisplay";
-import { mapSearchPostcode } from "@/lib/mapSearchIndex";
+import { mapSearchPostcode, mapSearchStreet } from "@/lib/mapSearchIndex";
+import { drinkCategoryFromText } from "@/lib/drinkCategoryFromText";
+import { isCoffeeLabel } from "@/lib/nearCheapestAnything.server";
 import { headlineDrink } from "@/lib/headlineDrink";
 import { namedComparisonDrinkKey } from "@/lib/namedComparisonDrinkKey";
 import { nearestNightAreaForViewport } from "@/lib/nightAreas";
-import { isPublicRankablePub, isPubVenueKind } from "@/lib/venueKindFilters";
+import { isPublicRankablePub, isPubVenueKind, venueKindLabel, venueKindNoun } from "@/lib/venueKindFilters";
 import { venueJsonLd } from "./venueJsonLd";
 import BarTabSection from "./BarTabSection";
 import BoardSection from "./BoardSection";
@@ -128,22 +127,11 @@ function shortlistAreaForVenue(venue: Venue) {
 
 // Metadata and the visible drink list must use the same read within a request.
 const resolvePublishedPrice = cache(async (venue: Venue) => {
-  const priceVenue = mergePriceUpdates(
-    [venue],
-    cityIdFromVenueId(venue.id) || isNationalBaseVenueId(venue.id) ? [] : parsePriceUpdates(rawPriceUpdates),
-    venueUpdateKey,
-  )[0]!;
-  const bundleRead = await ukPriceBundleRowsFor(venue.id);
-  let bundle = bundleRead.status === "unavailable" ? null : runtimeBundlePricesForCategory(bundleRead.rows, BUNDLE_DEFAULT_CATEGORY);
-  if (bundle && isPubVenueKind(venue.kind)) {
-    const [zone, zoneIndex] = await Promise.all([loadVenueZone(venue.id), loadZonePintIndex()]);
-    bundle = withZoneEstimate(bundle, zone, zoneIndex);
-  }
-  const publishedPrice = ledgerPublishedPrice(priceVenue, bundle ?? {});
+  const record = await readPublishedPubPrice(venue);
   const pints = pubPintRows(venue.prices);
   const shownPints = pints.slice(0, SHOWN_PINTS);
-  const zero = bundleRead.status === "ready" ? listedZeroDrink(bundleRead.rows) : null;
-  return { priceVenue, bundle, publishedPrice, zero, prices: bundleRead, shownPints, more: pints.length - shownPints.length };
+  const zero = record.prices.status === "ready" ? listedZeroDrink(record.prices.rows) : null;
+  return { ...record, zero, shownPints, more: pints.length - shownPints.length };
 });
 
 const lookupPubPage = cache(async (id: string): Promise<VenueDetailLookupResult | { status: "base"; pub: UkBasePub }> => {
@@ -165,12 +153,15 @@ const lookupPubPage = cache(async (id: string): Promise<VenueDetailLookupResult 
   return { status: "base", pub };
 });
 
-function DrinkPricesSection({ prices, hasPriceRecord = false }: {
+function DrinkPricesSection({ prices, venueName, mapHref, hasPriceRecord = false }: {
+  venueName: string;
+  mapHref: Route;
   prices: Awaited<ReturnType<typeof ukPriceBundleRowsFor>>;
   /** The page's Price record says whether the pub has a price, so this section never repeats that it has none. */
   hasPriceRecord?: boolean;
 }) {
   const seen = new Set<string>();
+  const anchors = new Set<string>();
   const rows = authoritativeBundleRows(prices.rows).flatMap((row) => {
     const name = row.drinkLabel ?? (isDrinkCategory(row.category) ? categoryLabel(row.category) : row.category);
     const size = effectiveBeerServing(row.category, row.servingSize ?? null, row.drinkLabel);
@@ -179,20 +170,28 @@ function DrinkPricesSection({ prices, hasPriceRecord = false }: {
     const key = JSON.stringify([name, serving?.toLowerCase(), price]);
     if (seen.has(key)) return [];
     seen.add(key);
-    return [{ name, serving, price }];
+    const anchor = pubDrinkAnchor(name, serving, price);
+    const id = anchors.has(anchor) ? undefined : anchor;
+    anchors.add(anchor);
+    return [{ id, name, serving, price }];
   });
   if (prices.status !== "unavailable" && rows.length === 0 && hasPriceRecord) return null;
   return (
     <section className="pubPage__section pubPage__drinks" aria-labelledby="pub-drinks-title">
       <h2 id="pub-drinks-title">Drink prices</h2>
+      {rows.length > 0 && (
+        <Link<string> className="pubPage__action pubPage__drinkMap" data-pub-action="map" href={mapHref} prefetch={false}>
+          See {venueName} on the map
+        </Link>
+      )}
       {prices.status === "unavailable" ? (
         <p role="status">The price record did not answer just now.</p>
       ) : rows.length === 0 ? (
         <p>No drink prices here yet.</p>
       ) : (
         <ul className="pubPage__pints">
-          {rows.map(({ name, serving, price }, index) => (
-            <li key={index}>
+          {rows.map(({ id, name, serving, price }, index) => (
+            <li key={index} id={id}>
               <div>
                 <span>{name}</span>
                 {serving ? <p>{serving}</p> : null}
@@ -206,14 +205,15 @@ function DrinkPricesSection({ prices, hasPriceRecord = false }: {
   );
 }
 
-function PubPriceSections({ venueId, record }: {
+function PubPriceSections({ venueId, venueName, record }: {
+  venueName: string;
   venueId: string;
   record: Awaited<ReturnType<typeof resolvePublishedPrice>>;
 }) {
   const { prices, shownPints, more } = record;
   return (
     <>
-      <DrinkPricesSection prices={prices} hasPriceRecord />
+      <DrinkPricesSection prices={prices} venueName={venueName} mapHref={venueMapUrl(venueId)} hasPriceRecord />
       {shownPints.length > 0 ? (
         <section className="pubPage__section" aria-labelledby="pub-pints-title">
           <h2 id="pub-pints-title">Pints and prices</h2>
@@ -270,7 +270,7 @@ function BasePubPage({ pub, prices }: {
           primary={<Link<string> data-pub-action="map" href={mapHref} prefetch={false}>Open on the map</Link>}
         />
         {zero && <p className="pubPage__note">Alcohol-free option · {zero.name}</p>}
-        <DrinkPricesSection prices={prices} />
+        <DrinkPricesSection prices={prices} venueName={pub.name} mapHref={mapHref} />
         <p className="pubPage__note">
           Location from OpenStreetMap contributors. <DataCreditsLink className="pubPage__more" />
         </p>
@@ -279,30 +279,66 @@ function BasePubPage({ pub, prices }: {
   );
 }
 
-async function pubSearchDetails(venue: Venue, area: string) {
-  const details: string[] = [];
+const englishList = new Intl.ListFormat("en-GB");
+const alternatives = new Intl.ListFormat("en-GB", { type: "disjunction" });
+
+function searchLocation(venue: Venue, area: string, postcode: string | undefined) {
+  const place = [area, postcode].filter(Boolean).join(" ");
+  const street = mapSearchStreet(venue.address, area)?.replace(/\s+-$/, "");
+  const usefulStreet = street && street.length <= 46 && street.toLowerCase() !== venue.name.toLowerCase()
+    && !/^(?:the|(?:\d+[a-z]? )?london)$/i.test(street);
+  if (usefulStreet) return `${venue.name} at ${street}, ${place}`;
+  return /\bin\b/i.test(venue.name) ? `${venue.name}, ${place}` : `${venue.name} in ${place}`;
+}
+
+function menuExamples(rows: readonly UkPriceBundleRow[]) {
+  let coffee: string | undefined, tea: string | undefined, soft: string | undefined;
+  for (const row of rows) {
+    if (row.standing !== "listed" || !row.sourceUrl || !row.observedAt) continue;
+    const name = headlineDrink(row.drinkLabel);
+    if (!name || name.length > 28 || /[!\u2014|<>]|kcal|^\W|soft drinks|long island/i.test(name)) continue;
+    if (/^(?:coffee & tea|pint of|selection of|btl)\b/i.test(name)) continue;
+    if (row.category === "coffee" && isCoffeeLabel(name)) coffee ??= name;
+    else if ((row.category === "other" || row.category === "soft-drink") && /\btea$/i.test(name)) tea ??= name;
+    else if (row.category === "soft-drink" && drinkCategoryFromText(name) === "soft-drink") soft ??= name;
+    if (coffee && tea && soft) break;
+  }
+  return [coffee, tea, soft].filter((name): name is string => Boolean(name)).map(displayDrinkName);
+}
+
+async function pubSearchDetails(venue: Venue, location: string) {
   const { shownPints, publishedPrice, prices, zero } = await resolvePublishedPrice(venue);
   const pint = publishedPrice.publishedPint;
   const day = formatRecordedPriceDay(pint?.observedOn ?? null, true);
-  const listed = pint && day ? ` Listed pint ${formatPrice(pint.priceGbp)} on ${day}.` : "";
-  if (venue.menuUrl) details.push("the menu link");
+  const rows = prices.status === "ready" ? authoritativeBundleRows(prices.rows) : [];
+  const hasPints = shownPints.length > 0 || Boolean(pint);
   const labels = shownPints.map((row) => row.name);
   if (!labels.length && pint?.pintName) labels.push(pintDisplayName(pint.pintName));
   const names = labels.filter((name) =>
     name.length <= 30 && !/[!\u2014]/.test(name) && headlineDrink(name)
     && namedComparisonDrinkKey(name.replace(/^(?:a )?pint of /i, "")),
   ).slice(0, 2);
-  if (shownPints.length || pint) {
-    details.push(names.length ? `pint prices for ${names.join(" and ")}` : "pint prices");
-  } else if (prices.status !== "unavailable" && authoritativeBundleRows(prices.rows).length) {
-    details.push("drink prices");
-  }
-  if (venue.openingHours && WEEK_ORDER.some((day) => venue.openingHours?.[day]?.length)) details.push("opening hours");
-  const alcoholFree = zero ? ` Alcohol-free options include ${zero.name}.` : "";
-  const answer = details.length ? ` See ${new Intl.ListFormat("en-GB").format(details)}.` : "";
+
+  const summary = [`${location}.`];
+  if (pint && day) summary.push(`Listed pint ${formatPrice(pint.priceGbp)} on ${day}.`);
+  const examples = menuExamples(rows);
+  if (examples.length) summary.push(`See prices for ${englishList.format([...names, ...examples])}.`);
+  else if (names.length) summary.push(`See pint prices for ${englishList.format(names)}.`);
+  else if (hasPints || rows.length) summary.push(hasPints ? "See pint prices." : "See drink prices.");
+  if (zero) summary.push(`Alcohol-free options include ${displayDrinkName(zero.name)}.`);
+
+  const actions = [];
+  if (venue.menuUrl) actions.push("read the menu");
+  if (venue.openingHours && WEEK_ORDER.some((day) => venue.openingHours?.[day]?.length)) actions.push("check opening hours");
+  if (venue.bookingLink) actions.push("book a table");
+  if (isPubVenueKind(venue.kind)) actions.push("get walking directions");
+  actions.push("compare nearby places on the map", `save this ${venueKindNoun(venue.kind)} to a list`, "share its page");
+  const description = summary.join(" ");
+  const action = alternatives.format(actions.slice(0, description.length < 75 ? 3 : 2));
   return {
-    description: listed || zero ? `${venue.name} in ${area}.${listed}${alcoholFree}${answer}` : `Find ${venue.name} in ${area} on the map.${answer}`,
-    hasPints: shownPints.length > 0 || Boolean(pint),
+    description: description.length < 105 ? `${description} ${action.charAt(0).toUpperCase()}${action.slice(1)}.` : description,
+    hasPints,
+    hasDrinks: rows.length > 0,
   };
 }
 
@@ -335,20 +371,20 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const area = venueAreaLabel(venue);
   const postcode = mapSearchPostcode(venue.address);
   const location = [area, postcode].filter(part => part && !venue.name.toLowerCase().includes(part.toLowerCase())).join(" ");
-  const { description: summary, hasPints } = await pubSearchDetails(venue, postcode ? `${area} ${postcode}` : area);
+  const { description: summary, hasPints, hasDrinks } = await pubSearchDetails(venue, searchLocation(venue, area, postcode));
   const branch = location ? `${venue.name}, ${location}` : venue.name;
   const menuTitle = hasPints ? "Menu & pint prices" : "Menu";
   const listing = !postcode && !venue.menuUrl && !hasPints && isPubVenueKind(venue.kind)
     ? await getListedBuilding(venue.id)
     : null;
   const description = listing ? `${summary} ${listing.fact}` : summary;
-  const fallback = listing ? `Grade ${listing.grade} listed` : "";
-  const subject = venue.menuUrl ? menuTitle : hasPints ? "Pint prices" : fallback;
+  const fallback = listing ? `Grade ${listing.grade} listed` : `${venueKindLabel(venue.kind)} on the map`;
+  const subject = venue.menuUrl ? menuTitle : hasPints ? "Pint prices" : hasDrinks ? "Drink prices" : fallback;
   const canonical = `/pubs/${encodeURIComponent(venue.id)}`;
   const cardTitle = `${venue.name} · ${BRAND_NAME}`;
   const images = venue.imageUrl ? [{ url: venue.imageUrl, alt: venue.name }] : [];
   return {
-    title: subject && isPubVenueKind(venue.kind) ? `${branch} | ${subject}` : branch,
+    title: `${branch} | ${subject}`,
     description,
     alternates: { canonical },
     openGraph: { title: cardTitle, description, type: "website", url: canonical, images },
@@ -356,10 +392,11 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   };
 }
 
+/** The sourced description. The curated note already leads "The pub's story" in the price record, so it is never repeated here. */
 function venueStory(venue: { curation: { heritageNote?: string }; description?: string; storySourceUrl?: string }) {
   const curated = venue.curation.heritageNote?.trim() ?? "";
   const sourced = venue.storySourceUrl ? venue.description?.trim() ?? "" : "";
-  return { text: curated || sourced, source: !curated && sourced ? venue.storySourceUrl : undefined };
+  return sourced && sourced !== curated ? { text: sourced, source: venue.storySourceUrl } : { text: "", source: undefined };
 }
 
 export default async function PubPage({ params, searchParams }: PageProps) {
@@ -518,7 +555,7 @@ async function renderPub(venue: Venue) {
 
         {priceRecord}
 
-        <PubPriceSections venueId={venue.id} record={record} />
+        <PubPriceSections venueId={venue.id} venueName={venue.name} record={record} />
 
         {hours ? (
           <section className="pubPage__section" aria-labelledby="pub-hours-title">

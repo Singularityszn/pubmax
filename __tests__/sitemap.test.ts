@@ -9,12 +9,16 @@ import path, { join } from "path";
 import registry from "@/data/freshness_registry.json";
 import sitemap from "@/app/sitemap";
 import { loadRegionalPubPints } from "@/lib/regionalPubPints.server";
-import { listEnabledCities } from "@/lib/cities";
+import { getCity, listEnabledCities } from "@/lib/cities";
 import { listBoroughs } from "@/lib/boroughs";
 import { areaCanonicalRoute, areaLandingRoute } from "@/lib/areaLanding";
 import { listDrinkBrandPlaceLandings } from "@/lib/drinkBrandPlaceLanding";
 import { loadCityPages } from "@/lib/cityPintLanding.server";
-import { stations } from "@/lib/stationPages";
+import { stationFromSlug, stations } from "@/lib/stationPages";
+import { stationListedPints } from "@/lib/stationListedPints.server";
+import { loadPintPriceLandingVenuesOrThrow } from "@/lib/pintPriceLandingDataset.server";
+import { readCityVenueIndex } from "@/lib/venueIndex";
+import { newestRead } from "@/lib/answerFirst";
 import { landmarks } from "@/lib/landmarks";
 import { loadHistoricPubs } from "@/lib/historic";
 import { loadPintIndexArchive } from "@/lib/pintIndexSnapshot.server";
@@ -403,7 +407,16 @@ describe("sitemap()", () => {
     expect(new Set(urls).size).toBe(urls.length);
   });
 
-  it("stamps every entry with a plausible lastModified date, never a future or epoch-zero one", () => {
+  it("uses the station guide's latest price date and never stamps future or epoch-zero dates", async () => {
+    const venues = await loadPintPriceLandingVenuesOrThrow();
+    const index = await readCityVenueIndex(getCity("london"));
+    for (const slug of ["london-bridge", "acton-main-line"]) {
+      const pubs = await stationListedPints(stationFromSlug(slug)!, venues, index);
+      const latest = newestRead(pubs.map((row) => row.evidence?.observedAt));
+      const entry = entries.find((item) => item.url === `${SITE}/stations/${slug}`);
+      expect(entry?.lastModified, slug).toEqual(latest ? new Date(latest) : undefined);
+    }
+
     const now = Date.now();
     for (const entry of entries) {
       if (entry.lastModified === undefined) continue;

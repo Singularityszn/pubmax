@@ -1,6 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("@/lib/authServer", () => ({ callerUserId: async () => "owner-a" }));
+vi.mock("@/lib/authServer", () => ({
+  callerUserId: async () => "owner-a",
+  verifyCallerAuth: async () => ({ status: "verified", identity: { id: "owner-a", email: null, createdAt: null } }),
+}));
 vi.mock("@/lib/pintDrops", () => ({ isLimited: async () => false }));
 vi.mock("@/lib/ai/typesafe.server", () => ({ systemOne: vi.fn() }));
 vi.mock("@/lib/supabase", async (original) => ({

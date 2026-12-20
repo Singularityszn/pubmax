@@ -33,6 +33,7 @@ import {
   PLACES_AREAS_COMING_PILL,
   PLACES_AREAS_KICKER,
   PLACES_BACK_LABEL,
+  PLACES_CITY_GUIDES_TITLE,
   PLACES_CURRENT_CITY_LABEL,
   PLACES_KICKER,
   PLACES_LEDE,
@@ -52,6 +53,7 @@ import {
   placesAreasEmptyLine,
   placesAreasForCity,
   placesAreasTitle,
+  placesCityGuideLine,
   placesCityHref,
   placesCityRows,
   placesCityActions,
@@ -62,6 +64,7 @@ import {
   placesTownLookupPending,
   placesTownResults,
   placesTownSearchUnavailableLine,
+  type PlacesCityGuide,
 } from "@/lib/places";
 import { useUkPlaceIndex } from "@/lib/useUkPlaceIndex";
 import { mapAreaHref } from "@/lib/mapAreaArrival";
@@ -90,7 +93,13 @@ import "./places.css";
  * chosen and the live value arrives after mount, which is why the panel never
  * claims "This is your city" off a server pass.
  */
-export default function PlacesClient({ cityId }: { cityId: CityId | null }) {
+export default function PlacesClient({
+  cityId,
+  cityGuides = [],
+}: {
+  cityId: CityId | null;
+  cityGuides?: readonly PlacesCityGuide[];
+}) {
   const preferredCity = useSyncExternalStore(
     subscribePreferredCity,
     readPreferredCity,
@@ -104,14 +113,20 @@ export default function PlacesClient({ cityId }: { cityId: CityId | null }) {
         {cityId ? (
           <CityPanel cityId={cityId} preferredCity={preferredCity} />
         ) : (
-          <CityList preferredCity={preferredCity} />
+          <CityList preferredCity={preferredCity} cityGuides={cityGuides} />
         )}
       </main>
     </div>
   );
 }
 
-function CityList({ preferredCity }: { preferredCity: CityId | null }) {
+function CityList({
+  preferredCity,
+  cityGuides = [],
+}: {
+  preferredCity: CityId | null;
+  cityGuides?: readonly PlacesCityGuide[];
+}) {
   const searchId = useId();
   const [query, setQuery] = useState("");
   // The field looks up towns, not cities: there is one city, and it is the
@@ -159,6 +174,29 @@ function CityList({ preferredCity }: { preferredCity: CityId | null }) {
         </a>
       }
     >
+      {cityGuides.length > 0 ? (
+        <section className="placesSection" aria-labelledby="places-guides-title">
+          <h2 id="places-guides-title" className="placesSectionTitle">
+            {PLACES_CITY_GUIDES_TITLE}
+          </h2>
+          <ul className="placesCityList">
+            {cityGuides.map((guide) => (
+              <li key={guide.href} className="placesCityItem">
+                <Link<string> prefetch={false} href={guide.href} className="placesCityLink">
+                  <span className="placesCityMark" aria-hidden="true">
+                    <MapPin size={20} />
+                  </span>
+                  <span className="placesCityCopy">
+                    <span className="placesCityName">{guide.name}</span>
+                    <span className="placesCityTagline">{placesCityGuideLine(guide.pricedPubs)}</span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
       <section className="placesSection placesUk" aria-labelledby="places-uk-title">
         <h2 id="places-uk-title" className="placesSectionTitle">
           {PLACES_UK_TITLE}
@@ -240,11 +278,12 @@ function CityList({ preferredCity }: { preferredCity: CityId | null }) {
                     ? placesTownSearchUnavailableLine()
                     : placesSearchEmptyLine(query)
               }
-            >
-              <button type="button" onClick={() => setQuery("")}>
-                {PLACES_SHOW_ALL_LABEL}
-              </button>
-            </EmptyState>
+              action={townLookupPending ? undefined : (
+                <button type="button" onClick={() => setQuery("")}>
+                  {PLACES_SHOW_ALL_LABEL}
+                </button>
+              )}
+            />
           ) : null}
         </div>
 

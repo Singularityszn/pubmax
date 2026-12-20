@@ -1,4 +1,6 @@
+import type { Route } from "next";
 import Link from "next/link";
+import Pagination from "@/components/listing/Pagination";
 import SpoonsValueFilters from "./SpoonsValueFilters";
 import { formatPence } from "@/lib/formatGbp";
 
@@ -33,6 +35,17 @@ function RoundCosts({ row }: { row: SpoonsValueTableRow }) {
   );
 }
 
+const SPOONS_PAGE_SIZE = 24;
+
+function spoonsPageHref(cut: SpoonsValueCutId, query: string, page: number): Route {
+  const params = new URLSearchParams();
+  if (cut !== "all") params.set("cut", cut);
+  if (query) params.set("q", query);
+  if (page > 1) params.set("page", String(page));
+  const search = params.toString();
+  return `/spoons-value${search ? `?${search}` : ""}#spoons-ranking` as Route;
+}
+
 /**
  * The ranking itself.
  *
@@ -47,31 +60,40 @@ function RoundCosts({ row }: { row: SpoonsValueTableRow }) {
  * in the data face, not in a price band's chip: a green "15.7 units" read as a
  * cheap pint (taste plan, 18 Oct 2026). The map's Spoons lens still colours
  * its pins by the modal round; that is a map key, and it says so.
+ *
+ * The server sends one page of rows, so a phone never receives all of them.
  */
 export default function SpoonsValueTable({
   rows,
   cuts,
   cut = "all",
   query = "",
+  page = 1,
 }: {
   rows: readonly SpoonsValueTableRow[];
   cuts: readonly SpoonsValueCut[];
   cut?: SpoonsValueCutId;
   query?: string;
+  page?: number;
 }) {
   const needle = query.trim().toLocaleLowerCase("en-GB");
   const shown = applySpoonsValueCut(rows, cut).filter((row) =>
     [row.name, row.town, row.county, row.postcode].join(" ").toLocaleLowerCase("en-GB").includes(needle),
   );
+  const totalPages = Math.max(1, Math.ceil(shown.length / SPOONS_PAGE_SIZE));
+  const current = Math.min(Math.max(1, Math.trunc(page)), totalPages);
+  const offset = (current - 1) * SPOONS_PAGE_SIZE;
+  const pageRows = shown.slice(offset, offset + SPOONS_PAGE_SIZE);
+  const range = pageRows.length < shown.length ? `${offset + 1} to ${offset + pageRows.length}` : `${shown.length}`;
 
   return (
     <>
       <SpoonsValueFilters cuts={cuts} cut={cut} query={query} />
 
-      <div className="spoonsTableScroll">
+      <div className="spoonsTableScroll" id="spoons-ranking">
         <table className="spoonsTable">
           <caption className="spoonsTableCaption" aria-live="polite">
-            {`Showing ${Math.min(shown.length, 24)} of ${shown.length} matching pubs. Rank is national, so it does not change when you narrow the list.`}
+            {`Showing ${range} of ${shown.length} matching pubs. Rank is national, so it does not change when you narrow the list.`}
           </caption>
           <thead>
             {/* THREE COLUMNS AT EVERY WIDTH. A fourth for the round did not fit
@@ -92,7 +114,7 @@ export default function SpoonsValueTable({
                 <a href="/spoons-value" className="spoonsTableCut">Show all pubs</a>
               </td></tr>
             ) : null}
-            {shown.slice(0, 24).map((row) => {
+            {pageRows.map((row) => {
               const href = spoonsValueMapHref(row);
               return (
                 <tr key={row.id}>
@@ -130,6 +152,10 @@ export default function SpoonsValueTable({
             })}
           </tbody>
         </table>
+      </div>
+      <div className="spoonsTablePages">
+        <Pagination page={current} totalPages={totalPages} label="Spoons ranking pages"
+          hrefForPage={(target) => spoonsPageHref(cut, query.trim(), target)} />
       </div>
     </>
   );

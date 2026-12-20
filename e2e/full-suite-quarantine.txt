@@ -8,9 +8,6 @@
 [chromium] › account-password.spec.ts › an account with a password keeps change collapsed until opened
 [chromium] › account-password.spec.ts › a wrong current password and a reused password each name their fault
 
-# https://github.com/Singularityszn/pubmax/issues/2701 map-console-health.spec.ts
-[chromium-gl] › map-console-health.spec.ts › /map stays console-healthy across repeated /map↔/feed navigation
-
 # https://github.com/Singularityszn/pubmax/issues/2701 map-drink-plan.spec.ts
 [chromium] › map-drink-plan.spec.ts › victorian-soho Beer shares retain their drink through catalogue hydration and copying
 [chromium] › map-drink-plan.spec.ts › soho-food-crawl Beer shares retain their drink through catalogue hydration and copying
@@ -46,9 +43,6 @@
 # https://github.com/Singularityszn/pubmax/issues/2701 web-push-prompt.spec.ts
 [chromium] › web-push-prompt.spec.ts › installed PWA asks for the honest London brief only after a useful plan action
 [chromium] › web-push-prompt.spec.ts › installed PWA recovers when service-worker readiness never settles
-
-# https://github.com/Singularityszn/pubmax/issues/2701 passed only on retry on 10 November
-[chromium-gl] › map-uk-base-layer.spec.ts › normal London entry paints UK base pubs and takes a price
 
 # https://github.com/Singularityszn/pubmax/issues/3864 account-private-drafts.spec.ts
 [chromium] › account-private-drafts.spec.ts › provider sign-out: open typed story and late dictation cannot revive A drafts at 390px
