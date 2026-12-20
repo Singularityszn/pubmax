@@ -1,6 +1,7 @@
 import "server-only";
 import { beerPintServing } from "@/lib/beerPintServing";
 import { searchComparisonPubs } from "@/lib/comparisonPubs.server";
+import { menuBorough } from "./londonMenuPubs.server";
 import { nearby, resolvePubs } from "./places.server";
 import { listedMenu } from "./drinks.server";
 import { isNationalBaseVenueId } from "@/lib/cityVenueIds";
@@ -74,7 +75,9 @@ export async function publicPubDetails(id: string, includeHistory: boolean, view
   const menu = view === "menu" && updates && bundle.status !== "unavailable"
     ? listedMenu(matched, updates.drink, bundle.rows) : [];
   return {
-    id: pub.id, name: pub.name.slice(0, 160), area: pub.primaryBorough,
+    id: pub.id, name: pub.name.slice(0, 160),
+    area: view === "menu" && isNationalBaseVenueId(id)
+      ? menuBorough(pub.latitude, pub.longitude) ?? pub.primaryBorough : pub.primaryBorough,
     latitude: pub.latitude, longitude: pub.longitude,
     href: `https://pubmaxxing.com/pubs/${encodeURIComponent(pub.id)}`,
     prices: menu.length ? menu.map(price => ({ ...price, status: "recorded", publisher: null })) : prices.slice(0, 3),

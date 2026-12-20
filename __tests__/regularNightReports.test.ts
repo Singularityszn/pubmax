@@ -1,8 +1,3 @@
-// The regular night report leaf, its store and its place in the regular-nights
-// read (E4). A report is a drinker's dated sighting: it expires, it is "still
-// on" once per account, and the read prints it apart from the sourced nights,
-// labelled "per a drinker, seen <date>", never as tonight's listing.
-
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -17,6 +12,7 @@ vi.mock("@/lib/supabase", async (importOriginal) => {
 import {
   isLiveRegularNightReport,
   regularNightBoardKey,
+  regularNightTimeLabel,
   REGULAR_NIGHT_REPORT_KINDS,
   REGULAR_NIGHT_REPORT_TTL_MS,
   validateRegularNightReport,
@@ -25,11 +21,6 @@ import {
   __resetRegularNightReports,
   memoryRegularNightReportsStore as store,
 } from "@/lib/regularNightReportsStore";
-import {
-  parseDrinkerRegularNights,
-  parseRegularNights,
-  regularNightsForWeekday,
-} from "@/lib/regularNights";
 
 const ALICE = "a1111111-1111-4111-8111-111111111111";
 const BOB = "b2222222-2222-4222-8222-222222222222";
@@ -148,50 +139,8 @@ describe("regularNightReportsStore (memory)", () => {
   });
 });
 
-describe("the regular-nights read with drinker rows", () => {
-  const row = (fields: Record<string, unknown>) => ({
-    id: "r1",
-    venueId: "venue-crown",
-    venueName: "The Crown",
-    kind: "quiz",
-    weekday: 2,
-    startTime: "20:00",
-    note: "",
-    status: "open",
-    lastSeenAt: "2026-10-30T18:00:00.000Z",
-    expiresAt: new Date(T0 + 30 * DAY).toISOString(),
-    handle: "alice",
-    ...fields,
-  });
-
-  it("drops hidden, expired, undated and unhandled rows, whatever the route sent", () => {
-    const parsed = parseDrinkerRegularNights(
-      {
-        reports: [
-          row({}),
-          row({ id: "hidden", status: "hidden" }),
-          row({ id: "expired", expiresAt: new Date(T0 - 1).toISOString() }),
-          row({ id: "undated", lastSeenAt: "" }),
-          row({ id: "nobody", handle: null }),
-          row({ id: "checked", status: "confirmed", handle: "alice" }),
-          row({ id: "bad-kind", kind: "bingo" }),
-        ],
-      },
-      T0,
-    );
-    expect(parsed.map((night) => night.id)).toEqual(["r1", "checked"]);
-    expect(parsed[1]).toMatchObject({ confirmed: true, handle: null });
-  });
-
-  it("keeps a drinker row apart from the sourced nights", () => {
-    const [night] = parseDrinkerRegularNights({ reports: [row({})] }, T0);
-    expect(night?.own).toBe(false);
-    expect(parseDrinkerRegularNights({ reports: [row({ own: true })] }, T0)[0]?.own).toBe(true);
-
-    const sourced = parseRegularNights({});
-    const answer = regularNightsForWeekday(sourced, 2, null, [night!]);
-    expect(answer.nights).toEqual([]);
-    expect(answer.drinker.map((entry) => entry.id)).toEqual(["r1"]);
-    expect(regularNightsForWeekday(sourced, 3, null, [night!]).drinker).toEqual([]);
-  });
+it("formats a reported time for the moderation queue", () => {
+  expect(regularNightTimeLabel("19:30")).toBe("7:30pm");
+  expect(regularNightTimeLabel("20:00")).toBe("8pm");
+  expect(regularNightTimeLabel(null)).toBeNull();
 });

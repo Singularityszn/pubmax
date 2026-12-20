@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "./helpers/routeTeardown";
 import { LONDON_BOROUGHS } from "../lib/boroughs";
 import { ACCOUNTS, accessJwt, installAuthDoubles, expectBothAccountsRemembered, readDeviceIdentity, seedSignedIn, switchRememberedAccount } from "./helpers/authDoubles";
+import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
 import { expectMapLoadingFrameReleased } from "./helpers/mobileMapShell";
 
 test.use({ serviceWorkers: "block" });
@@ -23,6 +24,7 @@ test("failed route presentation chunks leave the map link usable", async ({ page
   expect([...rejected].sort()).toEqual(["crawlReceipt__barcode", "pintLine__glassBeer"]);
   await expect(page.getByRole("list", { name: "Victorian Soho stops" }).locator(".rowListItem")).toHaveCount(5);
   await page.unrouteAll({ behavior: "wait" });
+  await installDeterministicMapBasemap(page);
   await page.getByRole("link", { name: "Plan the Victorian Soho crawl on the map" }).click();
   await expect(page).toHaveURL(/\/map\?/);
   await expectMapLoadingFrameReleased(page);

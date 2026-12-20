@@ -2,6 +2,7 @@ import { afterEach, expect, it, vi } from "vitest";
 
 const state = vi.hoisted(() => ({
   home: "https://example.com/",
+  location: undefined as { address: string; postcode: string | null } | undefined,
   report: undefined as ((value: unknown) => void) | undefined,
 }));
 
@@ -27,6 +28,7 @@ vi.mock("@/scripts/harvest/uk-prices/londonCoverageRoster", () => ({
   readCoverageInputs: () => ({
     targets: [{
       venueId: "venue-test", name: "Test Pub", kind: "pub", address: "1 Test Street", postcode: "NW1 1AA",
+      ...state.location,
       borough: "Camden", url: state.home, host: "example.com", chain: false,
     }],
     known: [], boroughBaseline: {},
@@ -36,8 +38,36 @@ vi.mock("@/lib/harvest/ukPriceJudgment.server", () => ({ judgeUkPriceCandidate: 
 vi.mock("@/lib/samePubIdentity", () => ({ judgeSamePubPair: () => null, snippetFromVenueGroup: () => null }));
 
 afterEach(() => {
+  state.location = undefined;
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
+});
+
+it.each([
+  ["14-16, Rupert Street, London", "14-16 Rupert St", 1],
+  ["14–16 Rupert Street, London", "14–16 Rupert Street", 1],
+  ["14-16, Rupert Street, London", "16 Rupert Street", 0],
+  ["14-16, Rupert Street, London", "114-16 Rupert Street", 0],
+  ["14-16, Rupert Street, London", "14-18 Rupert Street", 0],
+  ["Rupert Street, London", "Rupert Street", 0],
+  ["1, Test Street, London", "1 Test St", 1],
+] as const)("checks the house number in %s before using a price from %s", async (address, printed, expected) => {
+  vi.resetModules();
+  vi.spyOn(process.stdout, "write").mockReturnValue(true);
+  state.location = { address, postcode: null };
+  vi.stubGlobal("fetch", async (input: string | URL | Request) => {
+    const url = input instanceof Request ? input.url : String(input);
+    if (url.endsWith("/robots.txt")) return new Response("User-agent: *\nAllow: /");
+    const headers = { "content-type": "text/html" };
+    if (url === state.home) return new Response(
+      `<h1>Test Pub</h1><p>${printed}</p><a href="/drinks-menu">Drinks menu</a>`, { headers },
+    );
+    if (url.endsWith("/drinks-menu")) return new Response("<h2>In-pub menu</h2><p>Guinness pint £6.00</p>", { headers });
+    throw new Error(`Unexpected request: ${url}`);
+  });
+  const report = new Promise<unknown>((resolve) => { state.report = resolve; });
+  await import("@/scripts/harvest/uk-prices/london-coverage");
+  expect(await report).toMatchObject({ overall: { withComparablePint: expected, ambiguous: 1 - expected } });
 });
 
 it("reports food, drinks and conditional deals once across copied menus", async () => {

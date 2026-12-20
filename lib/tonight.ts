@@ -1,18 +1,5 @@
-// Pure, client-safe helper logic for the first-class /tonight screen. Kept free
-// of Node- and React-only imports so both the client screen and tests can use it.
-// The primary page reads the shared What's-On spine; opportunity helpers remain
-// for the secondary CityMCP overlay and derive its facets from returned kinds.
-
-import type { TonightLocalityBasis } from "@/lib/analyticsEvents";
 import { haversineKm } from "@/lib/haversine";
-import { resolveNightPatch, type RememberedArea } from "@/lib/nightPatches";
 import { walkMinutesFromKm } from "@/lib/walkMinutes";
-
-export function tonightHeading(basis: TonightLocalityBasis): string {
-  return basis === "london-default"
-    ? "What’s on across London tonight."
-    : "What’s on near you tonight.";
-}
 
 type Coord = { lat: number; lng: number };
 
@@ -46,35 +33,6 @@ export function walkMinutes(
 export function walkLabel(minutes: number | null): string | null {
   if (minutes == null || !Number.isFinite(minutes)) return null;
   return `~${minutes} min walk`;
-}
-
-// ── Remembered-patch continuity (#427 nightPatches seam) ────────────────────
-
-/** Where Tonight's rows should order from, and whether to say so. */
-export type TonightNear = {
-  near: Coord;
-  /** Patch label to name in the provenance line; null when the order comes
-   *  from the viewer's real position (the header already says "near you"). */
-  patchLabel: string | null;
-};
-
-/**
- * One ordering answer for the Tonight page: the viewer's real position when
- * they've shared it, else the heart of the area they last chose anywhere in
- * the app (the map's Near me writes it), else nothing. A remembered BOROUGH
- * has no single heart to order from, so it stays null rather than pretending.
- * Pure so the precedence is hermetically testable.
- */
-export function resolveTonightNear(
-  origin: Coord | null,
-  remembered: RememberedArea | null,
-): TonightNear | null {
-  if (isFiniteCoord(origin)) return { near: origin, patchLabel: null };
-  if (remembered?.kind === "patch") {
-    const patch = resolveNightPatch(remembered.id);
-    if (patch) return { near: { lat: patch.lat, lng: patch.lng }, patchLabel: patch.label };
-  }
-  return null;
 }
 
 export type VenueRef = {

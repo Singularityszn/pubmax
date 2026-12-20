@@ -139,7 +139,7 @@ export function outRowSourceCredit(source: {
   return { label: `${publisher} · ${readableHost(parsed)}`, href };
 }
 
-export function outSourceAttributionFromLabels(labels: readonly string[]): OutSourceCredit[] {
+function outSourceAttributionFromLabels(labels: readonly string[]): OutSourceCredit[] {
   const seen = new Map<OutCardSource, OutSourceCredit>();
   for (const label of labels) {
     const key = outCardSource(label);

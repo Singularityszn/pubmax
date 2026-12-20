@@ -22,7 +22,6 @@ import TodayPintsCard from "@/app/today/TodayPintsCard";
 import NearMeNow from "@/components/nearme/NearMeNow";
 import { formatObservedDate, PINT_DATASET_OBSERVED_AT } from "@/lib/dataFreshness";
 import { CENTRAL_PATCH } from "@/lib/nightPatches";
-import { tonightHeading } from "@/lib/tonight";
 import { nearMeAnswerHeadline } from "@/lib/nearMeAnswer";
 
 describe("locality and recency claims", () => {
@@ -77,11 +76,6 @@ describe("locality and recency claims", () => {
 
     expect(html).toContain("Lowest prices in central London.");
     expect(html).not.toContain(formatObservedDate(PINT_DATASET_OBSERVED_AT));
-  });
-
-  it("names London's scope when Tonight has no locality", () => {
-    expect(tonightHeading("london-default")).toBe("What’s on across London tonight.");
-    expect(tonightHeading("remembered-patch")).toBe("What’s on near you tonight.");
   });
 
   it("limits Near's intro to listed price and ordering guarantees", () => {
