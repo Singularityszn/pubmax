@@ -4,13 +4,12 @@ import "server-only";
 // a client bundle.
 
 import type { PlanState } from "@/lib/plan";
-import { planMemberCapability } from "@/lib/planMemberCapability";
 import {
   buildPlanPrivacyPreview,
   memberProjection,
   type PlanVisibilityProjection,
 } from "@/lib/planPrivacy";
-import { checkPlanSeat, planRequestAccount } from "@/lib/planSeatAccount.server";
+import { planSeatToken } from "@/lib/planSeatAccount.server";
 import { planMemberSeatResult } from "@/lib/planStore";
 import type { VibeTally } from "@/lib/vibeTally";
 
@@ -53,8 +52,8 @@ export async function resolvePlanProjection({
   const preview = () => buildPlanPrivacyPreview(state, vibeTally);
 
   try {
-    const seat = await checkPlanSeat(planId, planMemberCapability(request, undefined), planRequestAccount(request), seatLookup);
-    return seat.status === "seat" ? memberProjection(state) : preview();
+    const seat = await planSeatToken(request, planId, undefined, { read: true, seatLookup });
+    return "identity" in seat && seat.identity ? memberProjection(state) : preview();
   } catch {
     // Any lookup failure is treated as unauthenticated — never leak on error.
     return preview();

@@ -2,7 +2,7 @@ import { join } from "node:path";
 import { appendFileSync } from "node:fs";
 import { expect, test } from "./helpers/routeTeardown";
 import { createClient } from "@supabase/supabase-js";
-import { seedRealPlanHost, completeRealPlanHostOnboarding } from "./helpers/realPlanAuth";
+import { seedRealPlanHost, completeRealPlanHostOnboarding, planReadHeaders } from "./helpers/realPlanAuth";
 import { londonDateTimeInputFromIso } from "@/lib/planIntake";
 import { openHeaderThemeControl } from "./helpers/headerThemeControl";
 
@@ -246,7 +246,7 @@ test("a signed-in invite guest keeps the Plan session and the host can remove th
   });
   expect(created.ok()).toBe(true);
   const planId = (await created.json()).plan.plan.id as string;
-  const state = await (await page.request.get(`/api/plans/${planId}`)).json();
+  const state = await (await page.request.get(`/api/plans/${planId}`, { headers: planReadHeaders(host.accessToken) })).json();
   const token = state.inviteToken as string;
   expect(token).toBeTruthy();
   await page.goto(`/plan/${planId}`);
@@ -266,7 +266,7 @@ test("a signed-in invite guest keeps the Plan session and the host can remove th
     await guestPage.getByRole("button", { name: "RSVP", exact: true }).click();
     await expect(guestPage.locator(".inviteRsvp__guest", { hasText: `@${handle}` })).toBeVisible();
     await guestPage.reload();
-    const session = await guestPage.evaluate(async (id) => (await fetch(`/api/plans/${id}/session`)).json(), planId);
+    const session = await guestPage.evaluate(async ({ id, headers }) => (await fetch(`/api/plans/${id}/session`, { headers })).json(), { id: planId, headers: planReadHeaders(guest.accessToken) });
     expect(session).toMatchObject({ active: true, role: "guest" });
     await guestPage.getByRole("link", { name: "Open the plan", exact: true }).click();
     await expect(guestPage.locator("#crew").getByText(`@${handle}`, { exact: true })).toBeVisible();
@@ -276,7 +276,7 @@ test("a signed-in invite guest keeps the Plan session and the host can remove th
     await page.goto(`/invite/${token}`);
     await page.getByRole("button", { name: `Remove @${handle}` }).click();
     await expect(page.locator(".inviteRsvp__guest", { hasText: `@${handle}` })).toHaveCount(0);
-    const removed = await guestPage.evaluate(async (id) => (await fetch(`/api/plans/${id}/session`)).json(), planId);
+    const removed = await guestPage.evaluate(async ({ id, headers }) => (await fetch(`/api/plans/${id}/session`, { headers })).json(), { id: planId, headers: planReadHeaders(guest.accessToken) });
     expect(removed.active).toBe(false);
   } finally {
     await guest.cleanup();

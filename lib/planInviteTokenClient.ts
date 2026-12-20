@@ -16,6 +16,7 @@
 // for you" and "we could not read" are three different things to a reader, and
 // merging them is how a surface promises a link it cannot produce.
 
+import { readSupabaseSessionSignal } from "@/lib/authProviderRevision";
 import { isClassicPlanInviteToken } from "@/lib/planCrewInviteUrl";
 import { discardBody } from "@/lib/responseBody";
 import { fetchPlanSeat } from "@/lib/planSessionCapability";
@@ -29,6 +30,17 @@ export type PlanInviteTokenSnapshot = {
 
 const live = new Map<string, PlanInviteTokenSnapshot>();
 const inFlight = new Map<string, Promise<string | null>>();
+
+let watchedViewer: AbortSignal | undefined;
+
+function watchViewer() {
+  const viewer = readSupabaseSessionSignal();
+  if (watchedViewer === viewer) return;
+  watchedViewer = viewer;
+  viewer.addEventListener("abort", () => {
+    for (const id of new Set([...live.keys(), ...inFlight.keys()])) clearPlanInviteToken(id);
+  }, { once: true });
+}
 
 const UNKNOWN: PlanInviteTokenSnapshot = { state: "unknown", token: null };
 
@@ -53,6 +65,7 @@ export function parsePlanInviteTokenSnapshot(snapshot: string): PlanInviteTokenS
 }
 
 function publish(planId: string, snapshot: PlanInviteTokenSnapshot): void {
+  watchViewer();
   live.set(planId, snapshot);
   if (typeof window === "undefined") return;
   window.dispatchEvent(new Event(planInviteTokenEvent(planId)));
@@ -135,7 +148,9 @@ export function watchInviteRotations(planId: string, onChange: () => void) {
       return () => !closed && started === version;
     },
     async rotate(memberToken?: string) {
+      const viewer = readSupabaseSessionSignal();
       const result = await requestRotation(planId, memberToken);
+      if (viewer.aborted) return { state: "unconfirmed" } as const;
       if (result.state === "refused") return result;
       if (closed || result.state === "unconfirmed") {
         // The issuing tab also needs a fresh read when it missed the response.
@@ -189,6 +204,7 @@ async function readInvite(planId: string): Promise<PlanInviteTokenSnapshot> {
  * cost one read between them.
  */
 export function refreshPlanInviteToken(planId: string): Promise<string | null> {
+  watchViewer();
   const pending = inFlight.get(planId);
   if (pending) return pending;
   const request: Promise<string | null> = readInvite(planId).then((result) => {

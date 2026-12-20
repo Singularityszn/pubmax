@@ -214,6 +214,10 @@ function request(
   if (options.bearer) headers.set("authorization", `Bearer ${options.bearer}`);
   if (options.key) headers.set("idempotency-key", options.key);
   if (options.readAs) headers.set("cookie", `${AUTH_READ_COOKIE}=${encodeURIComponent(defined(mintAuthReadCredential(options.readAs) ?? undefined))}`);
+  if (options.readAs && options.bearer && !options.body && !options.form && !options.method) {
+    headers.set("x-plan-seat", options.bearer);
+    headers.set("authorization", `Bearer ${options.readAs === ACTORS.ALICE ? ACTORS.BEARER_ALICE : ACTORS.BEARER_BOB}`);
+  }
   return new Request(`http://localhost${path}`, {
     method: options.method ?? (options.body || options.form ? "POST" : "GET"),
     headers,

@@ -90,7 +90,7 @@ async function createPlan() {
 
 async function ownInviteToken(planId: string, memberToken: string, hostUserId = "test-host"): Promise<string> {
   const response = await GET_PLAN(
-    new Request(`${PLANS_URL}/${planId}`, { headers: { authorization: `Bearer ${memberToken}`, cookie: await readCredentialCookie(hostUserId) } }),
+    new Request(`${PLANS_URL}/${planId}`, { headers: { "x-plan-seat": memberToken, ...signedInAs(hostUserId), cookie: await readCredentialCookie(hostUserId) } }),
     ctx(planId),
   );
   const body = (await response.json()) as { inviteToken?: string | null };
@@ -316,7 +316,7 @@ describe("POST /api/invite/[token]/rsvp", () => {
       }
 
       const hostRead = await GET_PLAN(new Request(`${PLANS_URL}/${id}`, {
-        headers: { authorization: `Bearer ${host.memberToken}`, cookie: await readCredentialCookie("test-host") },
+        headers: { "x-plan-seat": host.memberToken, ...signedInAs("test-host"), cookie: await readCredentialCookie("test-host") },
       }), ctx(id));
       expect(hostRead.status).toBe(200);
       expect((await hostRead.json()).crew.map((member: { name: string }) => member.name)).toEqual(["@test_host"]);

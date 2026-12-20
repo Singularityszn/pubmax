@@ -60,6 +60,7 @@ vi.mock("@/lib/authServer", () => ({
     : { status: auth.status },
 }));
 
+import { PLAN_HTTP_ONLY_SESSION } from "@/lib/planSessionCapability";
 import { readCredentialCookie } from "./helpers/planSeatAccount";
 import { POST as CREATE_INVITE } from "@/app/api/plans/[id]/invites/route";
 import { POST as REDEEM_INVITE } from "@/app/api/plans/[id]/invites/redeem/route";
@@ -188,7 +189,7 @@ describe("guest Plan account claim", () => {
     await expect(
       (await sessionRoute.GET(
         new Request(`${PLAN_URL}/${guest.id}/session`, {
-          headers: { cookie: recoveredCookies.join("; ") },
+          headers: { cookie: recoveredCookies.join("; "), authorization: "Bearer verified-auth-session", "x-plan-seat": PLAN_HTTP_ONLY_SESSION },
         }),
         ctx(guest.id),
       )).json(),
@@ -227,7 +228,7 @@ describe("guest Plan account claim", () => {
     const renewed = [...jar.values()].join("; ");
 
     await expect((await sessionRoute.GET(
-      new Request(`${PLAN_URL}/${guest.id}/session`, { headers: { cookie: renewed } }),
+      new Request(`${PLAN_URL}/${guest.id}/session`, { headers: { cookie: renewed, authorization: "Bearer verified-auth-session", "x-plan-seat": PLAN_HTTP_ONLY_SESSION } }),
       ctx(guest.id),
     )).json()).resolves.toMatchObject({ active: true, role: "host" });
     expect((await createInvite(renewed, "renewed-invite")).status).toBe(201);

@@ -40,9 +40,9 @@ function endingLine(view: RecapView): string | null {
 }
 
 export default function RecapDetail({ planId }: { planId: string }) {
-  const { user, accountRevision, providerAuthState, loading, retryIdentity } = useAuth();
-  if (providerAuthState === "unavailable") return <RecapError planId={planId} retry={retryIdentity} />;
-  if (loading || !providerHasAnswered(providerAuthState)) return <LoadingRecap />;
+  const { user, accountRevision, supabaseAuthState, loading, retryIdentity } = useAuth();
+  if (supabaseAuthState === "unavailable") return <RecapError planId={planId} retry={retryIdentity} />;
+  if (loading || !providerHasAnswered(supabaseAuthState)) return <LoadingRecap />;
   return <ViewerRecap key={JSON.stringify([planId, user?.id, accountRevision])} planId={planId} />;
 }
 

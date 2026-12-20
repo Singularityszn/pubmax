@@ -10,14 +10,13 @@ import {
   verifyAnchoredPlanGroundingProofV2,
   planGroundingRejectionError,
 } from "@/lib/planGrounding.server";
-import { ownPlanInviteToken } from "@/lib/planOwnInviteToken.server";
 import { deferPlanEditNotice } from "@/lib/planCrewAlerts.server";
 import { readOwnedNightReceipt, type OwnedNightReceiptRead } from "@/lib/nightReceipt.server";
 import { planSigningUnavailableResponse } from "@/lib/planSigningHttp.server";
 import { resolvePlanProjection } from "@/lib/planPrivacyBoundary.server";
 import { canonicalPlanRoute, startStopChanged } from "@/lib/planRoute";
 import { planCollaborationStore } from "@/lib/planCollaborationStore";
-import { planStateResult, planStore, type PlanWriteError } from "@/lib/planStore";
+import { planInviteToken, planStateResult, planStore, type PlanWriteError } from "@/lib/planStore";
 import { planSeatToken } from "@/lib/planSeatAccount.server";
 import { assertServerEnv } from "@/lib/serverEnv";
 import { planAcceptedEventTokens } from "@/lib/verifiedAnalytics.server";
@@ -134,10 +133,9 @@ export async function GET(request: Request, context: Context): Promise<Response>
     state: lookup.plan,
     vibeTally: await safeVibeTally(id),
   });
-  const inviteToken = await ownPlanInviteToken(id, { request });
-  if (projection.visibility !== "member") {
-    return jsonNoStore(inviteToken ? { ...projection, inviteToken } : projection, { status: 200 });
-  }
+  if (projection.visibility !== "member") return jsonNoStore(projection);
+  const invite = await planInviteToken(id);
+  const inviteToken = invite.ok ? invite.inviteToken : null;
   return jsonNoStore({ ...(await withListedStopPints(projection.state)), inviteToken }, { status: 200 });
 }
 

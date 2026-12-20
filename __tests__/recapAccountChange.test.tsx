@@ -5,13 +5,15 @@ import { afterEach, expect, it, vi } from "vitest";
 
 import RecapDetail from "@/components/plan/RecapDetail";
 
-const viewer = vi.hoisted(() => ({ id: "first" as string | null, revision: 1, pending: false }));
+const viewer = vi.hoisted(() => ({ id: "first" as string | null, revision: 1, pending: false, unavailable: false, retry: vi.fn() }));
 vi.mock("@/components/auth/authContext", () => ({
   useAuth: () => ({
     user: viewer.id ? { id: viewer.id } : null,
     getCurrentUserId: () => viewer.id,
     accountRevision: viewer.revision,
-    providerAuthState: viewer.pending ? "unresolved" : viewer.id ? "authenticated" : "signed-out",
+    supabaseAuthState: viewer.unavailable ? "unavailable" : viewer.pending ? "unresolved" : viewer.id ? "authenticated" : "signed-out",
+    providerAuthState: viewer.unavailable || viewer.id ? "authenticated" : "unresolved",
+    retryIdentity: viewer.retry,
     loading: false,
   }),
 }));
@@ -29,7 +31,7 @@ const member = () => Response.json({
 
 afterEach(() => { vi.unstubAllGlobals(); });
 
-it.each(["switch", "sign out", "new revision", "unresolved identity", "late response"] as const)(
+it.each(["switch", "sign out", "new revision", "unresolved identity", "late response", "Clerk signed in", "Clerk pending", "plan change"] as const)(
   "keeps the previous member's recap out of the next session on %s",
   async (change) => {
     vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
@@ -39,7 +41,8 @@ it.each(["switch", "sign out", "new revision", "unresolved identity", "late resp
     const second = Promise.withResolvers<Response>();
     const read = vi.fn().mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
     vi.stubGlobal("fetch", read);
-    const render = () => act(async () => root.render(<RecapDetail planId={planId} />));
+    let currentPlan = planId;
+    const render = () => act(async () => root.render(<RecapDetail planId={currentPlan} />));
     viewer.id = "first";
     viewer.revision = 1;
     viewer.pending = false;
@@ -59,19 +62,49 @@ it.each(["switch", "sign out", "new revision", "unresolved identity", "late resp
         expect(read).toHaveBeenCalledTimes(1);
         viewer.pending = false;
       }
-      if (change !== "new revision") viewer.id = change === "sign out" ? null : "second";
-      if (change !== "switch") viewer.revision++;
+      if (change === "Clerk signed in") {
+        viewer.unavailable = true;
+        await render();
+        expect(host.textContent).not.toContain("Our Saturday");
+        expect(read).toHaveBeenCalledTimes(1);
+        await act(async () => host.querySelector("button")!.click());
+        expect(viewer.retry).toHaveBeenCalledOnce();
+        viewer.unavailable = false;
+      }
+      if (change === "plan change") {
+        currentPlan = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+      } else {
+        if (change !== "new revision") viewer.id = change === "sign out" || change === "Clerk pending" ? null : "second";
+        if (change !== "switch") viewer.revision++;
+      }
       await render();
       expect(read.mock.calls[0]?.[1].signal.aborted).toBe(true);
       expect(host.textContent).not.toContain("Our Saturday");
       expect(host.textContent).not.toContain("The Ship");
       expect(host.querySelector(".recapShare")).toBeNull();
+      expect(read.mock.calls[1]?.[0]).toBe(`/api/plans/${currentPlan}/recap`);
+      if (change === "Clerk pending") {
+        await act(async () => second.resolve(member()));
+        expect(host.textContent).toContain("The Ship");
+        return;
+      }
       await act(async () => second.resolve(Response.json({ visibility: "preview" })));
       if (change === "late response") await act(async () => first.resolve(member()));
       expect(host.querySelector("h1")?.textContent).toBe("Private recap");
       expect(host.querySelector(".recapRoute")).toBeNull();
       expect(read).toHaveBeenCalledTimes(2);
+      if (change === "switch") {
+        viewer.id = "first";
+        viewer.revision++;
+        read.mockResolvedValueOnce(new Response(null, { status: 503 })).mockResolvedValueOnce(member());
+        await render();
+        expect(host.textContent).toContain("Try again");
+        await act(async () => host.querySelector("button")!.click());
+        expect(host.textContent).toContain("Our Saturday");
+        expect(host.textContent).toContain("The Ship");
+      }
     } finally {
+      viewer.unavailable = false;
       await act(async () => root.unmount());
     }
   },

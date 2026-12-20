@@ -55,6 +55,7 @@ export type ProviderIdentityRevisionStore = {
   signal: () => AbortSignal;
   accountRevision: () => number;
   accountSignal: () => AbortSignal;
+  supabaseSessionSignal: () => AbortSignal;
   answeredAccountSignal: () => AbortSignal;
   ownsSession: (provider: AuthProviderName, sessionUserId: string | null | undefined) => boolean;
   captureAccount: () => { same: () => boolean };
@@ -76,6 +77,12 @@ export function createProviderIdentityRevisionStore(): ProviderIdentityRevisionS
   let accountRevision = 0;
   let revisionController = new AbortController();
   let accountController = new AbortController();
+  let supabaseSession = new AbortController();
+  function retireSupabaseSession() {
+    const previous = supabaseSession;
+    supabaseSession = new AbortController();
+    previous.abort();
+  }
   const identities: Record<AuthProviderName, string | null> = {
     clerk: null,
     supabase: null,
@@ -124,6 +131,7 @@ export function createProviderIdentityRevisionStore(): ProviderIdentityRevisionS
     signal: () => revisionController.signal,
     accountRevision: () => accountRevision,
     accountSignal: () => accountController.signal,
+    supabaseSessionSignal: () => supabaseSession.signal,
     answeredAccountSignal: () => answeredAccountController.signal,
     ownsSession: (provider, sessionUserId) =>
       typeof sessionUserId === "string" && sessionUserId.length > 0 && identities[provider] === sessionUserId,
@@ -138,12 +146,15 @@ export function createProviderIdentityRevisionStore(): ProviderIdentityRevisionS
       if (identities[provider] === identity) return revision;
       identities[provider] = identity;
       advanceAccountRevision();
+      retireSupabaseSession();
       recordAnswer(provider);
       return advanceRevision();
     },
     setAuthState(provider, state) {
       if (authStates[provider] === state) return revision;
+      const wasAuthenticated = authStates[provider] === "authenticated";
       authStates[provider] = state;
+      if (provider === "supabase" && (wasAuthenticated || state === "authenticated")) retireSupabaseSession();
       recordAnswer(provider);
       return advanceRevision();
     },
@@ -160,6 +171,7 @@ const providerIdentityRevisionStore = createProviderIdentityRevisionStore();
 export const readProviderIdentityRevision = providerIdentityRevisionStore.read;
 export const readProviderAccountRevision = providerIdentityRevisionStore.accountRevision;
 export const captureProviderAccount = providerIdentityRevisionStore.captureAccount;
+export const readSupabaseSessionSignal = providerIdentityRevisionStore.supabaseSessionSignal;
 export const readProviderAccountSignal = providerIdentityRevisionStore.accountSignal;
 /**
  * Aborts when an answered account changes: A to B, A to signed out, or signed

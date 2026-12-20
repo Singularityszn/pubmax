@@ -12,14 +12,21 @@ type Read = { key: string; status: "ready"; plan: PlanState } | { key: string; s
 const MemberPlanContext = createContext<{ key: string; plan: PlanState | null; role: PlanMemberRole | null } | null>(null);
 
 export function MemberPlanProvider({ planId, children }: { planId: string; children?: ReactNode }) {
-  const { user, accountRevision } = useAuth();
+  const { user, accountRevision, supabaseAuthState } = useAuth();
+  const owner = `${user?.id ?? "guest"}:${accountRevision ?? 0}`;
+  return createElement(ViewerPlan, {
+    key: JSON.stringify([planId, owner, supabaseAuthState === "authenticated"]),
+    planId, owner, signedIn: Boolean(user),
+  }, children);
+}
+
+function ViewerPlan({ planId, owner, signedIn, children }: { planId: string; owner: string; signedIn: boolean; children?: ReactNode }) {
   const event = planCapabilityEvent(planId);
   const snapshot = useSyncExternalStore(
     onChange => { window.addEventListener(event, onChange); return () => window.removeEventListener(event, onChange); },
     () => readPlanCapabilitySnapshot(planId), () => "|0|",
   );
   const { token, role } = parsePlanCapabilitySnapshot(snapshot);
-  const owner = `${user?.id ?? "guest"}:${accountRevision ?? 0}`;
   const key = JSON.stringify([planId, token, owner]);
   const [read, setRead] = useState<Read | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -50,7 +57,7 @@ export function MemberPlanProvider({ planId, children }: { planId: string; child
     return subscribeToReconnectRecovery(() => { setRead(null); setAttempt(value => value + 1); });
   }, [key, read]);
   const plan = read?.key === key && read.status === "ready" ? read.plan : null;
-  return createElement(MemberPlanContext.Provider, { value: { key, plan, role: user ? role : null } }, children);
+  return createElement(MemberPlanContext.Provider, { value: { key, plan, role: signedIn ? role : null } }, children);
 }
 
 export function useCompletedMemberPlan() {

@@ -2,7 +2,7 @@ import { isNonPublicVenueName } from "@/lib/venueKindFilters";
 import type { Browser, BrowserContext, Page } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 
-import { completeRealPlanHostOnboarding, expectRealPlanAccountReadCookie, seedRealPlanHost } from "./helpers/realPlanAuth";
+import { completeRealPlanHostOnboarding, planReadHeaders, expectRealPlanAccountReadCookie, seedRealPlanHost } from "./helpers/realPlanAuth";
 import { storeThemeChoice } from "./helpers/themeClock";
 import { expectHydrated } from "./helpers/streamedPage";
 import { expect, test } from "./helpers/ownClientIp";
@@ -78,7 +78,7 @@ async function createInvite(
   expect(created.status()).toBe(201);
 
   const id: string = ((await created.json()) as { plan: { plan: { id: string } } }).plan.plan.id;
-  const state = (await (await request.get(`/api/plans/${id}`)).json()) as { inviteToken?: string | null };
+  const state = (await (await request.get(`/api/plans/${id}`, { headers: planReadHeaders(host.accessToken) })).json()) as { inviteToken?: string | null };
   expect(state.inviteToken).toBeTruthy();
 
   return { token: state.inviteToken as string, venues };

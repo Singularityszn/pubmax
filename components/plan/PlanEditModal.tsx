@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import Image from "next/image";
+import PlanCoverImage from "@/components/plan/PlanCoverImage";
 import { X } from "lucide-react";
 
 import PlanCoverSlot from "@/components/plan/PlanCoverSlot";
@@ -311,7 +311,7 @@ export default function PlanEditModal({ planId, inviteToken, lockedFirstVenueId,
                   {DRINK_CATEGORIES.map((category) => <option key={category} value={category}>{categoryLabel(category)}</option>)}
                 </select>
               </label> : null}
-              {currentCoverUrl ? <Image className="planEditModal__currentCover" src={currentCoverUrl} alt="Current crawl cover" width={640} height={280} unoptimized /> : null}
+              {currentCoverUrl ? <PlanCoverImage className="planEditModal__currentCover" src={currentCoverUrl} alt="Current crawl cover" width={640} height={280} /> : null}
               <PlanCoverSlot key={coverSlotKey} disabled={editingDisabled} onPendingCover={(cover) => { if (!planEditSaveInFlight(saveLifecycleRef.current)) coverRef.current.cover = cover; }} />
               {currentInviteToken ? <a className="planEditModal__invite" href={saving ? undefined : `/invite/${currentInviteToken}`} aria-disabled={saving || undefined} tabIndex={saving ? -1 : undefined}>Your current invite link stays live</a> : null}
             </> : <p>Could not load the crawl. Close this window and try again.</p>}

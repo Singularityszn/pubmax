@@ -2,10 +2,14 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 const signedInActionFetch = vi.hoisted(() => vi.fn());
 
-vi.mock("@/lib/authedFetch", () => ({ signedInActionFetch }));
+vi.mock("@/lib/authedFetch", async original => ({ ...await original<typeof import("@/lib/authedFetch")>(), signedInActionFetch }));
+vi.mock("@/lib/authClient", () => ({ getAccessToken: vi.fn(async () => null) }));
 
-import { clearPlanCapability, parsePlanCapabilitySnapshot, PlanSessionUnavailableError, readPlanCapabilitySnapshot, restorePlanCapability, writePlanCapability } from "@/lib/planSessionCapability";
-import { setProviderIdentity } from "@/lib/authProviderRevision";
+import { clearPlanCapability, fetchPlanSeat, parsePlanCapabilitySnapshot, PlanSessionUnavailableError, readPlanCapabilitySnapshot, restorePlanCapability, writePlanCapability } from "@/lib/planSessionCapability";
+import { getAccessToken } from "@/lib/authClient";
+import { setProviderAuthState, setProviderIdentity } from "@/lib/authProviderRevision";
+import { readPlanMemberResult } from "@/components/plan/usePlanMemberRead";
+import { ensurePlanInviteToken, readPlanInviteTokenSnapshot } from "@/lib/planInviteTokenClient";
 
 function legacyWindow(planId: string, token = "legacy-secret") {
   const values = new Map<string, string>([[`pubmax-plan-member:${planId}`, token]]);
@@ -66,7 +70,6 @@ describe("plan session capabilities", () => {
   });
 
   it("drops every Plan's volatile authority when the signed-in account changes, but not on its first answer", async () => {
-    const { setProviderAuthState, setProviderIdentity } = await import("@/lib/authProviderRevision");
     const become = (account: string | null) => {
       setProviderAuthState("supabase", account ? "authenticated" : "signed-out");
       setProviderIdentity("supabase", account);
@@ -292,7 +295,6 @@ describe("plan session capabilities", () => {
     vi.useRealTimers();
   });
   it("sends no Plan seat request on another account's read credential while the new account's save is in flight", async () => {
-    const { setProviderAuthState, setProviderIdentity } = await import("@/lib/authProviderRevision");
     const { browserResumePersistence } = await import("@/lib/authResumePersistence");
     const { markResumePersisted } = await import("@/lib/authSessionResumeClient");
     const values = new Map<string, string>();
@@ -339,8 +341,6 @@ describe("plan session capabilities", () => {
   });
 
   it("sends a Plan seat request at once when the saved account is this account, and gives up on a stalled wait", async () => {
-    const { fetchPlanSeat } = await import("@/lib/planSessionCapability") as unknown as { fetchPlanSeat: (input: string, init?: RequestInit) => Promise<Response> };
-    const { setProviderAuthState, setProviderIdentity } = await import("@/lib/authProviderRevision");
     const { browserResumePersistence } = await import("@/lib/authResumePersistence");
     const { markResumePersisted } = await import("@/lib/authSessionResumeClient");
     const values = new Map<string, string>();
@@ -386,7 +386,6 @@ describe("plan session capabilities", () => {
   });
 
   it("gives the first Plan read its own limit after a slow account save", async () => {
-    const { setProviderAuthState, setProviderIdentity } = await import("@/lib/authProviderRevision");
     const { browserResumePersistence } = await import("@/lib/authResumePersistence");
     const { markResumePersisted } = await import("@/lib/authSessionResumeClient");
     const values = new Map<string, string>();
@@ -419,7 +418,6 @@ describe("plan session capabilities", () => {
   });
 
   it("renews the account once and retries a Plan write the server refused for a lapsed sign-in", async () => {
-    const { fetchPlanSeat } = await import("@/lib/planSessionCapability") as unknown as { fetchPlanSeat: (input: string, init?: RequestInit) => Promise<Response> };
     (globalThis as { window?: unknown }).window = { dispatchEvent: vi.fn(), sessionStorage: { getItem: () => null, removeItem: vi.fn() } };
     const lapsed = () => Response.json({ error: "Sign in again to use this Plan.", code: "PLAN_SIGN_IN_REQUIRED" }, { status: 401 });
     const fetchMock = vi.fn().mockResolvedValueOnce(lapsed()).mockResolvedValueOnce(Response.json({ ok: true }, { status: 201 }));
@@ -442,5 +440,60 @@ describe("plan session capabilities", () => {
       expect((await fetchPlanSeat("/api/plans/lapsed-plan/invites", init)).status).toBe(401);
       expect(refused).toHaveBeenCalledTimes(1);
     }
+  });
+
+  it("uses the live bearer for Plan, recap, cookie restoration and legacy exchange without storage", async () => {
+    legacyWindow("legacy");
+    setProviderAuthState("supabase", "authenticated");
+    setProviderIdentity("supabase", "current");
+    vi.mocked(getAccessToken).mockResolvedValue("current-jwt");
+    const requests: Headers[] = [];
+    vi.stubGlobal("fetch", async (_url: string, init: RequestInit) => {
+      requests.push(new Headers(init.headers));
+      return Response.json({ active: true, role: "host" });
+    });
+    try {
+      await fetchPlanSeat("/api/plans/shared", { cache: "no-store" });
+      await fetchPlanSeat("/api/plans/shared/recap", { cache: "no-store" });
+      await restorePlanCapability("shared");
+      await restorePlanCapability("legacy");
+      expect(requests.map(headers => headers.get("authorization"))).toEqual(Array(4).fill("Bearer current-jwt"));
+      expect(requests.map(headers => headers.get("x-plan-seat"))).toEqual([
+        "__pubmax_http_only_plan_session__", "__pubmax_http_only_plan_session__",
+        "__pubmax_http_only_plan_session__", "legacy-secret",
+      ]);
+      setProviderAuthState("supabase", "signed-out");
+      setProviderIdentity("supabase", null);
+      await restorePlanCapability("shared");
+      expect(requests).toHaveLength(5);
+      expect(requests[4]?.has("authorization")).toBe(false);
+      expect(signedInActionFetch).not.toHaveBeenCalled();
+    } finally {
+      vi.mocked(getAccessToken).mockResolvedValue(null);
+    }
+  });
+
+  it.each(["switch", "unavailable"] as const)("retires the Plan and invite reads on %s", async change => {
+    legacyWindow("unrelated", "");
+    setProviderAuthState("supabase", "authenticated");
+    setProviderIdentity("supabase", "first");
+    const pending = Promise.withResolvers<Response>();
+    const started = Promise.withResolvers<void>();
+    const fetcher = vi.fn()
+      .mockResolvedValueOnce(Response.json({ inviteToken: "first-link" }))
+      .mockImplementationOnce(() => { started.resolve(); return pending.promise; })
+      .mockResolvedValueOnce(Response.json({ visibility: "preview" }));
+    vi.stubGlobal("fetch", fetcher);
+    expect(await ensurePlanInviteToken("shared")).toBe("first-link");
+    const old = readPlanMemberResult("shared");
+    expect(readPlanMemberResult("shared")).toBe(old);
+    await started.promise;
+    if (change === "switch") setProviderIdentity("supabase", "second");
+    else setProviderAuthState("supabase", "unavailable");
+    expect(readPlanInviteTokenSnapshot("shared")).toBe("unknown|");
+    const next = readPlanMemberResult("shared");
+    pending.resolve(Response.json({ title: "First member" }));
+    expect(await old).toEqual({ state: "unavailable" });
+    expect(await next).toEqual({ state: "received", body: { visibility: "preview" } });
   });
 });

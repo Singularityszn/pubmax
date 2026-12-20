@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 
 import { expect, test } from "./helpers/ownClientIp";
 
-import { completeRealPlanHostOnboarding, seedRealPlanHost } from "./helpers/realPlanAuth";
+import { completeRealPlanHostOnboarding, planReadHeaders, seedRealPlanHost } from "./helpers/realPlanAuth";
 import { setFirstPintIn } from "./helpers/planFirstPint";
 import { chooseDescribeFirstStopCount } from "./helpers/planDescribeFirst";
 
@@ -80,9 +80,9 @@ test("M04: rotating the invite link re-points the WhatsApp share href", { tag: "
     .not.toBe(before);
 
   const planId = page.url().replace(/#.*$/, "").split("/plan/")[1]!;
-  const live = await page.evaluate(async (id) => {
-    const response = await fetch(`/api/plans/${id}`, { cache: "no-store" });
+  const live = await page.evaluate(async ({ id, headers }) => {
+    const response = await fetch(`/api/plans/${id}`, { cache: "no-store", headers });
     return (await response.json()) as { inviteToken?: string | null };
-  }, planId);
+  }, { id: planId, headers: planReadHeaders(host.accessToken) });
   expect(inviteTokenFromHref(await share.getAttribute("href"))).toBe(live.inviteToken);
 });

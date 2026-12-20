@@ -2,6 +2,10 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import { expect, type BrowserContext, type Page, type Request } from "@playwright/test";
 
+export function planReadHeaders(accessToken: string, seat = "__pubmax_http_only_plan_session__") {
+  return { authorization: `Bearer ${accessToken}`, "x-plan-seat": seat };
+}
+
 export async function expectRealPlanAccountReadCookie(context: BrowserContext): Promise<void> {
   await expect.poll(async () => (await context.cookies())
     .some((cookie) => cookie.name === "pubmax_session_read")).toBe(true);
@@ -124,7 +128,7 @@ export async function createReadyPlan(
     },
   });
   expect(ready.ok()).toBeTruthy();
-  const session = await api.get(`/api/plans/${planId}/session`);
+  const session = await api.get(`/api/plans/${planId}/session`, { headers: planReadHeaders(accessToken) });
   expect(session.status()).toBe(200);
   expect(await session.json()).toMatchObject({ active: true, role: "host" });
   return { planId, memberToken: body.memberToken };

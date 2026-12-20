@@ -13,7 +13,6 @@ import {
 } from "@/lib/planCrewIdentity";
 import {
   attachPlanMemberSession,
-  planMemberCapability,
   planMemberCookieCapability,
 } from "@/lib/planMemberCapability";
 import { planSeatToken } from "@/lib/planSeatAccount.server";
@@ -46,16 +45,15 @@ export async function POST(request: Request, context: Context): Promise<Response
 
   const { id } = await context.params;
   if (!isPlanId(id)) return publicApiError("That Plan doesn't exist.", "PLAN_NOT_FOUND", 404, { details: { active: false } });
-  const token = planMemberCapability(request, undefined);
-  if (!token) return publicApiError("That Plan link is not valid.", "PLAN_SESSION_REQUIRED", 401, { details: { active: false } });
-  const seat = await planSeatToken(request, id, undefined, { token });
+  const seat = await planSeatToken(request, id, undefined, { read: "exchange" });
   if ("response" in seat) return seat.response;
+  if (!seat.token) return publicApiError("That Plan link is not valid.", "PLAN_SESSION_REQUIRED", 401, { details: { active: false } });
   if (!seat.identity) return publicApiError("That Plan link is no longer active.", "PLAN_SESSION_FORBIDDEN", 401, { details: { active: false } });
   return attachPlanMemberSession(jsonNoStore({
     active: true,
     role: seat.identity.role,
     collaborationAuthorized: seat.identity.collaborationAuthorized,
-  }), request, id, token);
+  }), request, id, seat.token);
 }
 
 /** Restore a lost Plan capability from the signed-in account's stamped seat. */
