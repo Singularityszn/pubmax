@@ -153,10 +153,6 @@
 [chromium] › plan-route-editor-integrity.spec.ts › a stale save re-seeds the editor from the stored route and prints one line
 [chromium] › plan-route-editor-integrity.spec.ts › a triple-clicked Save sends one PATCH and leaves one line on screen
 
-# https://github.com/Singularityszn/pubmax/issues/3864 plan-single-stop.spec.ts
-[chromium] › plan-single-stop.spec.ts › describe-first builds a real 1-stop outing at 390px
-[chromium] › plan-single-stop.spec.ts › describe-first builds a real 2-stop outing at 390px
-
 # https://github.com/Singularityszn/pubmax/issues/3864 price-colour-law.spec.ts
 [chromium] › price-colour-law.spec.ts › landing: £4.50 wears cheap on the answer
 [chromium] › price-colour-law.spec.ts › landing: £5.25 wears cheap on the answer
@@ -181,10 +177,3 @@
 [chromium] › step-out-nudge.spec.ts › Step Out weekly nudge opt-in (390x844) › keeps browser push active when the server omits retention status
 [chromium] › step-out-nudge.spec.ts › Step Out weekly nudge opt-in (390x844) › offers Step Out with no Home Screen note in a browser tab off iOS
 [chromium] › step-out-nudge.spec.ts › Step Out weekly nudge opt-in (390x844) › on an iPhone Safari tab › documents Home Screen install when not standalone
-
-# https://github.com/Singularityszn/pubmax/issues/3864 wild-borough-bingo-boundaries.spec.ts
-[chromium] › wild-borough-bingo-boundaries.spec.ts › loaded old-owner marks disappear during a mounted account switch
-[chromium] › wild-borough-bingo-boundaries.spec.ts › leaving the private card keeps its pending index request usable by map search
-
-# https://github.com/Singularityszn/pubmax/issues/3864 wild-borough-bingo.spec.ts
-[chromium] › wild-borough-bingo.spec.ts › fixture-backed account switch clears the card before a held index reply
