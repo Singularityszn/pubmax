@@ -4,7 +4,7 @@ import { createContext, createElement, useContext, useEffect, useState, useSyncE
 import { useAuth } from "@/components/auth/authContext";
 import type { PlanMemberRole, PlanState } from "@/lib/plan";
 import { isPlanPreviewProjection } from "@/lib/planPrivacy";
-import { fetchPlanSeat, parsePlanCapabilitySnapshot, planCapabilityEvent, readPlanCapabilitySnapshot } from "@/lib/planSessionCapability";
+import { fetchPlanSeat, parsePlanCapabilitySnapshot, PLAN_SESSION_RESTORE_TIMEOUT_MS, planCapabilityEvent, readPlanCapabilitySnapshot } from "@/lib/planSessionCapability";
 import { discardBody } from "@/lib/responseBody";
 import { subscribeToReconnectRecovery } from "@/lib/useReconnectRecovery";
 
@@ -32,7 +32,13 @@ export function MemberPlanProvider({ planId, children }: { planId: string; child
   useEffect(() => {
     if (!token) return;
     const controller = new AbortController();
-    void fetchPlanSeat(`/api/plans/${planId}`, { cache: "no-store", headers: { authorization: `Bearer ${token}` }, signal: controller.signal })
+    // Each send gets the restore deadline, so a read that never answers settles as transient.
+    let deadline: ReturnType<typeof setTimeout> | undefined;
+    const arm = () => {
+      clearTimeout(deadline);
+      deadline = setTimeout(() => { controller.abort(); setRead({ key, status: "transient" }); }, PLAN_SESSION_RESTORE_TIMEOUT_MS);
+    };
+    void fetchPlanSeat(`/api/plans/${planId}`, { cache: "no-store", headers: { authorization: `Bearer ${token}` }, signal: controller.signal }, { onStep: arm })
       .then(async response => {
         if (!response.ok) {
           discardBody(response);
@@ -48,8 +54,9 @@ export function MemberPlanProvider({ planId, children }: { planId: string; child
         if (!controller.signal.aborted && parsePlanCapabilitySnapshot(readPlanCapabilitySnapshot(planId)).token === token) {
           setRead({ key, ...result });
         }
-      }).catch(() => { if (!controller.signal.aborted) setRead({ key, status: "transient" }); });
-    return () => controller.abort();
+      }).catch(() => { if (!controller.signal.aborted) setRead({ key, status: "transient" }); })
+      .finally(() => clearTimeout(deadline));
+    return () => { clearTimeout(deadline); controller.abort(); };
   }, [planId, token, key, attempt]);
   useEffect(() => {
     if (read?.key !== key || read.status !== "transient") return;

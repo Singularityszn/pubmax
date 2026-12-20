@@ -19,7 +19,7 @@ const restorationAbort = new Map<string, AbortController>();
 const legacyRecovery = new Map<string, string>();
 export const PLAN_HTTP_ONLY_SESSION = "__pubmax_http_only_plan_session__";
 /** Keep invite and route surfaces from waiting forever on a stalled session read. */
-const PLAN_SESSION_RESTORE_TIMEOUT_MS = 5_000;
+export const PLAN_SESSION_RESTORE_TIMEOUT_MS = 5_000;
 const INVITE_MISS_WINDOW_MS = 30_000;
 let inviteMiss: { planId: string; account: AbortSignal; at: number } | null = null;
 
@@ -326,9 +326,11 @@ export function restorePlanCapability(planId: string, reason?: "invite-open" | "
   })().finally(() => {
     if (restoration.get(planId) === request) {
       restoration.delete(planId);
-      if (!volatile.has(planId)) restoredWithout.add(planId);
+      const left = !volatile.has(planId);
+      if (left) restoredWithout.add(planId);
       if (reason === "invite-reply" && inviteMiss?.planId === planId) inviteMiss = null;
-      window.dispatchEvent(new Event(planCapabilityEvent(planId)));
+      // A written token already sent this event, and each event is a new seat to the crew.
+      if (left) window.dispatchEvent(new Event(planCapabilityEvent(planId)));
     }
     if (restorationAbort.get(planId) === controller) restorationAbort.delete(planId);
   });
