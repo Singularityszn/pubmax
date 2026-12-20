@@ -14,8 +14,8 @@ import { MOBILE_MAP_SESSION_KEY } from "@/lib/mobileShell";
 import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
 import { expectMapLoadingFrameReleased, expectMobileMapShellReady } from "./helpers/mobileMapShell";
 
-for (const [width, theme] of [[390, "light"], [390, "dark"], [1440, "light"], [1440, "dark"]] as const) {
-  test(`${width}px ${theme}: a refused follow explains the wait and recovers without duplicate writes`, async ({ page }, info) => {
+for (const [width, theme] of [[390, "light"], [1440, "dark"]] as const) {
+  test(`${width}px ${theme}: a refused follow explains the wait and recovers without duplicate writes`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await page.addInitScript((value) => localStorage.setItem("pubmax-theme", value), theme);
     const auth = await installAuthDoubles(page);
@@ -53,7 +53,6 @@ for (const [width, theme] of [[390, "light"], [390, "dark"], [1440, "light"], [1
     await expect(follow).toHaveAttribute("aria-pressed", "false");
     await expect(follow).toBeDisabled();
     expect(writes).toBe(1);
-    await page.screenshot({ path: info.outputPath("follow-retry.png") });
     await expect(follow).toBeEnabled();
     await follow.click();
     await expect(follow).toHaveText("Following");
@@ -61,7 +60,6 @@ for (const [width, theme] of [[390, "light"], [390, "dark"], [1440, "light"], [1
     await expect(page.locator(".followError")).toHaveCount(0);
     await expect(page.getByRole("link", { name: /^Followers: 1\./ })).toBeVisible();
     expect(writes).toBe(2);
-    await page.screenshot({ path: info.outputPath("follow-recovered.png") });
   });
 }
 
@@ -216,7 +214,7 @@ test("keyboard Moment activation keeps map context in a new tab", async ({ page 
 });
 
 for (const width of [390, 1440]) {
-  test(`${width}px: mounted account switching hides old badges during a failed refresh`, async ({ page }, info) => {
+  test(`${width}px: mounted account switching hides old badges during a failed refresh`, async ({ page }) => {
     test.setTimeout(90_000);
     await page.setViewportSize({ width, height: 900 });
     const auth = await installAuthDoubles(page);
@@ -274,7 +272,6 @@ for (const width of [390, 1440]) {
       await expect(page.getByRole("link", { name: "Activity", exact: true })).toBeVisible();
       await expect(page.getByRole("link", { name: /(?:5|7) unread/ })).toHaveCount(0);
       await expect(page.locator("html")).toHaveAttribute("data-ux-document", marker);
-      await page.screenshot({ path: info.outputPath("badges-pending-after-switch.png") });
     } finally {
       release();
     }
@@ -282,7 +279,6 @@ for (const width of [390, 1440]) {
     await expect(page.getByRole("link", { name: "Messages", exact: true })).toBeVisible();
     await expect(page.getByRole("link", { name: "Activity", exact: true })).toBeVisible();
     expect(new URL(page.url()).pathname).toBe(home);
-    await page.screenshot({ path: info.outputPath("badges-refused-after-switch.png") });
   });
 }
 

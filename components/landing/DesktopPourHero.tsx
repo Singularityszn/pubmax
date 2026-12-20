@@ -2,7 +2,10 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useMemo, useState } from "react";
-import { Plus, Check, X } from "lucide-react";
+import { ArrowRight, Check, Minus, Plus, X } from "lucide-react";
+import PriceBadge, { PintPriceBadge } from "@/components/PriceBadge";
+import { ICON_SIZE } from "@/lib/iconScale";
+import { Button } from "@/components/ui/button";
 import SignInButton from "@/components/auth/SignInButton";
 import { PalNavButton } from "@/components/nav/PalNavButton";
 import { PRIMARY_NAV_ITEMS, primaryNavLabel } from "@/components/nav/navigationModel";
@@ -13,13 +16,16 @@ import { trackEvent } from "@/lib/analytics";
 import {
   countPourPubs,
   snapPourBudget,
+  straightLineForStops,
   POUR_LANES,
   POUR_MIN_PENCE,
+  POUR_PREVIEW_SIZE,
   type PourDrinkRow,
   type PourLane,
   type PourLaneId,
 } from "@/lib/landingPourData";
 import { formatPence } from "@/lib/formatGbp";
+import { fairPintArrivalPence, validFairPint } from "@/lib/fairPint";
 import { clamp } from "@/lib/mathClamp";
 import { BUBBLE_COUNT, CX, ICE_SPECS, LUMP_INDICES, N_WAVE, usePourVesselEngine, VESSEL_SPECS } from "@/lib/pourVesselEngine";
 import { venueMapUrl } from "@/lib/venueMapUrl";
@@ -81,7 +87,7 @@ export default function DesktopPourHero({
     [lane.boroughMinPence],
   );
   const displayRows = useMemo(
-    () => matchingRows.slice(0, 4),
+    () => matchingRows.slice(0, POUR_PREVIEW_SIZE),
     [matchingRows],
   );
   const rulerTicks = useMemo(() => {
@@ -108,6 +114,8 @@ export default function DesktopPourHero({
     [rulerMaxPence, engineRef, svgRef],
   );
   const handleStagePointerDown = (event: React.PointerEvent<SVGSVGElement>) => {
+    if (event.button !== 0 || !event.isPrimary) return;
+    knobRef.current?.focus({ preventScroll: true });
     event.currentTarget.setPointerCapture(event.pointerId);
     engineRef.current.dragging = true;
     setPouring(true);
@@ -115,7 +123,7 @@ export default function DesktopPourHero({
   };
   const handleStagePointerMove = (event: React.PointerEvent<SVGSVGElement>) => {
     const svg = svgRef.current;
-    if (!svg) return;
+    if (!svg || !event.isPrimary) return;
     const rect = svg.getBoundingClientRect();
     const nx = clamp((event.clientX - rect.left) / rect.width, 0, 1);
     const E = engineRef.current;
@@ -139,8 +147,18 @@ export default function DesktopPourHero({
   const handleStagePointerLeave = () => {
     if (!engineRef.current.dragging) {
       engineRef.current.rotT = 0;
-    wakeRef.current();
+      wakeRef.current();
     }
+  };
+  const commitBudget = (value: string) => {
+    const amount = Number(value);
+    if (value.trim() && Number.isFinite(amount)) {
+      setBudgetPence(clamp(snapPourBudget(Math.round(amount * 100)), POUR_MIN_PENCE, rulerMaxPence));
+    }
+    setBudgetInput(null);
+  };
+  const stepBudget = (delta: number) => {
+    setBudgetPence((current) => clamp(current + delta, POUR_MIN_PENCE, rulerMaxPence));
   };
   const handleKnobKeyDown = (event: React.KeyboardEvent<SVGGElement>) => {
     let next = budgetPence;
@@ -162,11 +180,16 @@ export default function DesktopPourHero({
     );
   };
   const crawlTotalPence = crawlStops.reduce((sum, s) => sum + s.pricePence, 0);
+  const lastStop = crawlStops.at(-1);
   const mapHref = buildPourMapHref(lane.id, budgetPence, matchingRows[0]?.venueId);
+  const mapPence = lane.id === "beer"
+    ? fairPintArrivalPence(mapHref.split("?")[1] ?? "", validFairPint)
+    : budgetPence;
   const planHref = buildPourPlanHref(crawlStops, lane.id, budgetPence);
   const activeSpec = VESSEL_SPECS[laneIndex] ?? VESSEL_SPECS[0]!;
   return (
-    <section className="dpHero" aria-labelledby="dp-hero-title"><header className="dpTopBar">
+    <section className="dpHero" aria-labelledby="dp-hero-title">
+      <header className="dpTopBar">
         <Link href="/" prefetch={false} className="dpWordmark" aria-label="PUBMAXX home">
           PUBMAXX
         </Link>
@@ -188,15 +211,12 @@ export default function DesktopPourHero({
       </header>
       <div className="dpGrid">
         <div className="dpLeft">
-          <p className="dpEyebrow"><span className="dpEyebrowLine">Not just the cheapest pint.</span> <span className="dpEyebrowLine">The cheapest drink.</span></p>
           {/* The page's one h1 is the phone hero's, which names what the page is for. */}
           <h2 id="dp-hero-title" className="dpTitle">
             Pour your budget.
-            <br />
-            See what it buys.
           </h2>
           <p className="dpLead">
-            Choose a drink, then adjust your budget to find pubs across London.
+            Pick a drink. Drag the glass or set your price.
           </p>
           <div className="dpDrinkTabs" role="group" aria-label="Choose a drink">
             {activeLanes.map((item) => {
@@ -223,38 +243,47 @@ export default function DesktopPourHero({
                 </button>
               );
             })}
-          </div><div className="dpBudgetBlock">
-            <label className="dpBudgetFigure">
-              <span aria-hidden="true">£</span>
-              <input aria-label="Drink budget in pounds" type="number" min={POUR_MIN_PENCE / 100} max={rulerMaxPence / 100} step="0.10" value={budgetInput ?? (budgetPence / 100).toFixed(2)}
-                onFocus={() => setBudgetInput((budgetPence / 100).toFixed(2))}
-                onChange={(event) => setBudgetInput(event.target.value)}
-                onBlur={() => {
-                  const value = budgetInput ?? "";
-                  const amount = Number(value);
-                  if (value.trim() && Number.isFinite(amount)) setBudgetPence(clamp(snapPourBudget(Math.round(amount * 100)), POUR_MIN_PENCE, rulerMaxPence));
-                  setBudgetInput(null);
-                }}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter") {
-                    const value = event.currentTarget.value;
-                    const amount = Number(value);
-                    if (value.trim() && Number.isFinite(amount)) {
-                      const next = clamp(snapPourBudget(Math.round(amount * 100)), POUR_MIN_PENCE, rulerMaxPence);
-                      setBudgetPence(next);
-                      setBudgetInput((next / 100).toFixed(2));
-                    }
-                  } else if (event.key === "Escape") {
-                    setBudgetInput((budgetPence / 100).toFixed(2));
-                  }
-                }} />
-            </label>
-            <p className="dpBudgetAnswer" aria-live="polite">
+          </div>
+          <div className="dpBudgetBlock">
+            <div className="dpBudgetControls">
+              <label className="dpBudgetFigure">
+                <span aria-hidden="true">£</span>
+                <input
+                  aria-label="Drink budget in pounds"
+                  type="number"
+                  min={POUR_MIN_PENCE / 100}
+                  max={rulerMaxPence / 100}
+                  step="0.10"
+                  value={budgetInput ?? (budgetPence / 100).toFixed(2)}
+                  onFocus={(event) => event.currentTarget.select()}
+                  onChange={(event) => setBudgetInput(event.target.value)}
+                  onBlur={(event) => commitBudget(event.currentTarget.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter") commitBudget(event.currentTarget.value);
+                    if (event.key === "Escape") setBudgetInput(null);
+                  }}
+                />
+              </label>
+              <div className="dpBudgetSteps">
+                <Button type="button" variant="secondary" shape="pill" size="icon"
+                  aria-label="Lower budget by 10p" disabled={budgetPence <= POUR_MIN_PENCE}
+                  onClick={() => stepBudget(-10)}>
+                  <Minus size={ICON_SIZE.control} aria-hidden="true" />
+                </Button>
+                <Button type="button" variant="secondary" shape="pill" size="icon"
+                  aria-label="Raise budget by 10p" disabled={budgetPence >= rulerMaxPence}
+                  onClick={() => stepBudget(10)}>
+                  <Plus size={ICON_SIZE.control} aria-hidden="true" />
+                </Button>
+              </div>
+            </div>
+            <p className="dpBudgetAnswer" aria-live="polite" aria-atomic="true">
               {matchingCount > 0 ? (
                 <>
                   <strong>
-                    Of {totalCount.toLocaleString("en-GB")} pubs with a listed {lane.noun} price checked in the past 12 months, {matchingCount.toLocaleString("en-GB")} have their latest price at {formatPence(budgetPence)} or less
-                  </strong>. Prices within budget are listed in {litBoroughs.size} London {litBoroughs.size === 1 ? "borough" : "boroughs"}.
+                    {matchingCount.toLocaleString("en-GB")} London {matchingCount === 1 ? "pub" : "pubs"} at {formatPence(budgetPence)} or less
+                  </strong>{" "}
+                  Latest listed {lane.noun} price at {totalCount === 1 ? "one pub" : `each of ${totalCount.toLocaleString("en-GB")} pubs`} checked in the past 12 months.
                 </>
               ) : (
                 <>
@@ -268,21 +297,24 @@ export default function DesktopPourHero({
             <Link<string>
               href={mapHref}
               prefetch={false}
-              className="dpCtaPrimary"
+              className="dpCtaPrimary pressable"
+              aria-describedby={mapPence !== budgetPence ? "pour-map-limit" : undefined}
               onClick={() => trackEvent("landing_cta_clicked", { target: "map" })}
             >
-              Open the map →
+              Open the map <ArrowRight size={ICON_SIZE.inline} aria-hidden="true" />
             </Link>
             <Link<string>
               href={planHref}
               prefetch={false}
-              className="dpCtaSecondary"
+              className="dpCtaSecondary pressable"
               onClick={() => trackEvent("landing_cta_clicked", { target: "plan" })}
             >
-              Plan a crawl
+              {lastStop ? `Open Plan (${crawlStops.length})` : "Plan a crawl"}
             </Link>
           </div>
-        </div><div className="dpCenter">
+          <PourHandoffNotes stops={crawlStops} budgetPence={budgetPence} mapPence={mapPence} />
+        </div>
+        <div className="dpCenter">
           <svg
             ref={svgRef}
             className={pouring ? "dpArchSvg isPouring" : "dpArchSvg"}
@@ -293,6 +325,7 @@ export default function DesktopPourHero({
             onPointerMove={handleStagePointerMove}
             onPointerUp={handleStagePointerUp}
             onPointerCancel={handleStagePointerUp}
+            onLostPointerCapture={handleStagePointerUp}
             onPointerLeave={handleStagePointerLeave}
           >
             <defs>
@@ -313,7 +346,7 @@ export default function DesktopPourHero({
               fill="#F0DCCB"
               className="dpPlinthCaption"
             >
-              DRAG THE GLASS UP · TYPE £ · ARROW KEYS
+              DRAG TO POUR · ↑ ↓ TO ADJUST
             </text>
             <path d="M738,116V144a12,12 0 0 0 24,0V116Z" fill="#0B2E28" />
             <path ref={tmpPathRef} fill="none" stroke="none" />
@@ -469,6 +502,7 @@ export default function DesktopPourHero({
               transform="translate(0 556)"
               className="dpSliderKnob"
               role="slider"
+              aria-orientation="vertical"
               tabIndex={0}
               aria-label={`Drink budget for ${lane.label}`}
               aria-valuemin={POUR_MIN_PENCE / 100}
@@ -492,7 +526,8 @@ export default function DesktopPourHero({
                 {formatPence(budgetPence)}
               </text>
             </g>
-          </svg></div>
+          </svg>
+        </div>
         <aside className="dpRightPanel" aria-label="Where in London and matching drinks">
           <PourRightFlipCard
             lane={lane}
@@ -503,19 +538,28 @@ export default function DesktopPourHero({
           />
           <div className="dpPanelSection dpDrinksListWrap">
             <div className="dpPanelHead">
-              <span className="dpPanelKicker">What {formatPence(budgetPence)} gets you</span>
+              <span className="dpPanelKicker">
+                {lastStop?.point && displayRows.some((row) => row.point && !crawlStops.some((stop) => stop.id === row.id))
+                  ? `Straight line from stop ${crawlStops.length}`
+                  : `What ${formatPence(budgetPence)} gets you`}
+              </span>
               <span className="dpPanelSub">{lane.label}</span>
             </div>
             <ul className="dpRowList">
               {displayRows.map((item) => {
-                const added = crawlStops.some((s) => s.id === item.id);
+                const stopIndex = crawlStops.findIndex((s) => s.id === item.id);
+                const added = stopIndex !== -1;
+                const context = added ? `Stop ${stopIndex + 1}` : lastStop ? straightLineForStops([lastStop, item]) : null;
                 return (
                   <li key={item.id} className="dpPubRow">
                     <div className="dpRowCopy">
                       <strong><Link<string> href={lane.id === "beer" ? venueMapUrl(item.venueId) : buildPourMapHref(lane.id, budgetPence, item.venueId)} prefetch={false}>{item.pub}</Link></strong>
                       <span>{item.drink} · {item.borough}</span>
                     </div>
-                    <span className="dpRowPrice">{formatPence(item.pricePence)}</span>
+                    <span className="dpRowPrice">
+                      <PourPrice row={item} lane={lane.id} />
+                      {context ? <small>{context}</small> : null}
+                    </span>
                     <button
                       type="button"
                       className={added ? "dpAddBtn isAdded" : "dpAddBtn"}
@@ -524,33 +568,33 @@ export default function DesktopPourHero({
                       title={added ? `Remove ${item.pub} from your plan` : `Add ${item.pub} to your plan`}
                       onClick={() => toggleCrawlStop(item)}
                     >
-                      {added ? <Check size={14} aria-hidden="true" /> : <Plus size={14} aria-hidden="true" />}
+                      {added ? <Check size={ICON_SIZE.control} aria-hidden="true" /> : <Plus size={ICON_SIZE.control} aria-hidden="true" />}
                     </button>
                   </li>
                 );
               })}
             </ul>
             {matchingCount > displayRows.length ? (
-              <Link<string> href={mapHref} prefetch={false} className="dpMoreMap" onClick={() => trackEvent("landing_cta_clicked", { target: "map" })}>
-                {lane.id === "beer" && budgetPence >= 300 && budgetPence <= 800
+              <Link<string> href={mapHref} prefetch={false} className="dpMoreMap" aria-describedby={mapPence !== budgetPence ? "pour-map-limit" : undefined} onClick={() => trackEvent("landing_cta_clicked", { target: "map" })}>
+                {lane.id === "beer" && mapPence === budgetPence
                   ? `${matchingCount - displayRows.length} more on the map`
-                  : "See all on the map"} →
+                  : "See the map"} →
               </Link>
             ) : null}
             {nextRow ? (
               <div className="dpNextRow" aria-label={`Next threshold ${formatPence(nextRow.pricePence)}`}>
-                <span className="dpNextTag">NEXT</span>
+                <span className="dpNextTag">Over budget</span>
                 <div className="dpRowCopy">
                   <strong>{nextRow.pub}</strong>
                   <span>{nextRow.drink} · {nextRow.borough}</span>
                 </div>
-                <span className="dpRowPrice">{formatPence(nextRow.pricePence)}</span>
+                <PourPrice row={nextRow} lane={lane.id} />
               </div>
             ) : null}
           </div>
           <div className="dpCrawlTray" aria-live="polite">
             {crawlStops.length === 0 ? (
-              <p className="dpCrawlEmpty">Tap + to add a pub to your plan.</p>
+              <p className="dpCrawlEmpty">Use + to add a pub to your plan.</p>
             ) : (
               <>
                 <div className="dpCrawlTop">
@@ -558,29 +602,72 @@ export default function DesktopPourHero({
                     {crawlStops.length} {crawlStops.length === 1 ? "stop" : "stops"} · Total{" "}
                     {formatPence(crawlTotalPence)}
                   </strong>
-                  <Link<string> href={planHref} prefetch={false} className="dpCrawlGo">
+                  <Link<string> href={planHref} prefetch={false} className="dpCrawlGo pressable">
                     Open Plan →
                   </Link>
                 </div>
                 <div className="dpCrawlChips">
-                  {crawlStops.map((stop) => (
-                    <button
-                      key={stop.id}
-                      type="button"
-                      className="dpCrawlChip"
-                      onClick={() => toggleCrawlStop(stop)}
-                      aria-label={`Remove ${stop.pub}`}
-                      title={`Remove ${stop.pub} from your plan`}
-                    >
-                      <span>{stop.pub}</span>
-                      <X size={12} aria-hidden="true" />
-                    </button>
-                  ))}
+                  {crawlStops.map((stop, index) => {
+                    const previous = crawlStops[index - 1];
+                    const leg = previous && straightLineForStops([previous, stop]);
+                    const label = leg ? `${stop.pub} · ${leg} from stop ${index}` : stop.pub;
+                    return (
+                      <button
+                        key={stop.id}
+                        type="button"
+                        className="dpCrawlChip"
+                        onClick={() => toggleCrawlStop(stop)}
+                        aria-label={`Remove stop ${index + 1}. ${label}`}
+                        title={`Remove ${stop.pub} from your plan`}
+                      >
+                        <span>{index + 1}. {label}</span>
+                        <X size={ICON_SIZE.meta} aria-hidden="true" />
+                      </button>
+                    );
+                  })}
                 </div>
               </>
             )}
           </div>
-        </aside></div>
-      <div className="dpAwning" aria-hidden="true" /></section>
+        </aside>
+      </div>
+      <div className="dpAwning" aria-hidden="true" />
+    </section>
+  );
+}
+
+function PourPrice({ row, lane }: { row: PourDrinkRow; lane: PourLaneId }) {
+  const figure = formatPence(row.pricePence);
+  return lane === "beer"
+    ? <PintPriceBadge priceGbp={row.pricePence / 100} venueId={row.venueId} label={figure} size="compact" />
+    : <PriceBadge size="compact">{figure}</PriceBadge>;
+}
+
+function PourHandoffNotes({ stops, budgetPence, mapPence }: {
+  stops: readonly PourDrinkRow[];
+  budgetPence: number;
+  mapPence: number | null;
+}) {
+  const lastStop = stops.at(-1);
+  const distance = straightLineForStops(stops);
+  const overBudget = stops.filter((stop) => stop.pricePence > budgetPence).length;
+  return (
+    <>
+      {mapPence !== budgetPence ? (
+        <p id="pour-map-limit" className="dpRouteSummary" role="status">
+          {mapPence === null ? "The map opens without a pint limit." : `The map opens with a ${formatPence(mapPence)} pint limit.`}
+        </p>
+      ) : null}
+      <p className="dpRouteSummary" role="status">
+        {lastStop ? <>
+          {stops.length === 1
+            ? `Your first stop is ${lastStop.pub}.`
+            : distance
+              ? `Straight-line distance between stops is ${distance}.`
+              : "Check the distance between stops on the map."}
+          {overBudget > 0 ? <strong> {overBudget} {overBudget === 1 ? "stop is" : "stops are"} over budget.</strong> : null}
+        </> : null}
+      </p>
+    </>
   );
 }

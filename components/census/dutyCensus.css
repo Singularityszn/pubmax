@@ -157,26 +157,6 @@
   .dutyCensusLink:hover { text-decoration-thickness: 2px; }
 }
 
-/* The home: a tile under the two answers, spanning their grid, padded and
-   edged as they are. Wide enough, the ask and the tally sit side by side. */
-.dutyCensus--tile {
-  /* The 44px link row already carries its own space under the words. */
-  padding: var(--space-4) var(--space-4) var(--space-1);
-  border: 1px solid var(--line-soft);
-  border-radius: var(--radius-lg);
-  background: var(--panel-raised);
-}
-
-@media (min-width: 1024px) {
-  .dutyCensus--tile {
-    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
-    column-gap: var(--space-10);
-    align-items: center;
-    padding-bottom: var(--space-4);
-  }
-  .dutyCensus--tile .dutyCensusRail { margin-top: 0; }
-}
-
 /* After a log: no box, a hairline under the receipt, on the sheet's own ground. */
 .dutyCensus--afterLog {
   --census-ground: var(--panel);

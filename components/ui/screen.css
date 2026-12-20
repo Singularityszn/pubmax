@@ -82,6 +82,13 @@
   border-radius: var(--radius-pill);
 }
 
+@media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
+  .screenPrimary > :is(a, button) {
+    transition: background-color var(--duration-fast) var(--ease-out),
+      transform var(--duration-press) var(--ease-out-strong);
+  }
+}
+
 @media (hover: hover) and (pointer: fine) {
   .screenPrimary > :is(a, button):hover {
     background: var(--accent-action-strong);
@@ -91,9 +98,11 @@
 
 /* Press feedback owned here, so the shared press layer in app/globals.css is
    told to stand down through its documented seam (--shared-press-scale). */
-.screenPrimary > :is(a, button):active {
-  transform: scale(var(--press-scale));
-  --shared-press-scale: 1;
+@media (prefers-reduced-motion: no-preference) {
+  .screenPrimary > :is(a, button):active {
+    transform: scale(var(--press-scale));
+    --shared-press-scale: 1;
+  }
 }
 
 /* The quiet row under the primary. One door on nearly every screen, two on the
