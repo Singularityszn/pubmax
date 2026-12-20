@@ -163,6 +163,24 @@ describe("Clerk CSP sources", () => {
 });
 
 describe("the CSP the proxy actually ships", () => {
+  it("admits only the configured loopback Realtime socket during development", () => {
+    const sockets = () => (directive(policyFor("/messages"), "connect-src") ?? "")
+      .split(/\s+/).filter((source) => source.startsWith("ws:"));
+    try {
+      vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "http://127.0.0.1:54321");
+      vi.stubEnv("NODE_ENV", "development");
+      expect(sockets()).toEqual(["ws://127.0.0.1:54321"]);
+      vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "http://localhost.example.test:54321");
+      expect(sockets()).toEqual([]);
+      vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "http://localhost:54322");
+      expect(sockets()).toEqual(["ws://localhost:54322"]);
+      vi.stubEnv("NODE_ENV", "production");
+      expect(sockets()).toEqual([]);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it("does not trust a third-party photo editor on every page", () => {
     const policy = policyFor();
 
