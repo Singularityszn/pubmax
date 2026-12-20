@@ -11,9 +11,15 @@ import {
 } from "@/lib/priceContributionIntent";
 
 describe("price contribution return intent", () => {
-  it.each(["", "&drink=beer"])("returns to a national pub after sign-in with a beer request %s", (drink) => {
-    const door = "/map?sel=venue-uk-n946889300&contribute=price";
-    expect(priceContributionSignInReturnTo(`https://pubmaxxing.com${door}${drink}&at=51.62525,0.04622`, "venue-uk-n946889300")).toBe(door);
+  it.each([
+    ["/map", "venue-uk-n946889300", ""],
+    ["/map", "venue-uk-n946889300", "&drink=beer"],
+    ["/map/leeds", "venue-uk-w490478213", ""],
+    ["/map/leeds", "venue-uk-w490478213", "&drink=beer"],
+  ])("returns to the national pub after sign-in on %s?sel=%s%s", (map, id, drink) => {
+    const door = `${map}?sel=${id}&contribute=price`;
+    const url = `https://pubmaxxing.com${door}${drink}&at=53.81698,-1.63111`;
+    expect(priceContributionSignInReturnTo(url, id)).toBe(door);
     expect(safePriceContributionReturnTo(door)).toBe(door);
   });
 
@@ -27,6 +33,8 @@ describe("price contribution return intent", () => {
     "/map?sel=venue-uk-n946889300&contribute=price&next=/account",
     "/map?sel=venue-uk-n946889300&sel=venue-uk-w2&contribute=price",
     "/map?sel=venue-uk-bogus&contribute=price",
+    "/map/leeds?sel=venue-uk-w490478213&contribute=price&next=/account",
+    "/map/notacity?sel=venue-uk-w490478213&contribute=price",
     "/map?sel=venue-1&contribute=price",
     "//evil.example/map?sel=venue-1&drink=wine&contribute=price",
     "/map/notacity?sel=venue-1&drink=wine&contribute=price",
