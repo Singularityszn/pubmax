@@ -163,6 +163,28 @@ async function captureDrawerExchange(page: Page, name: string) {
   });
 }
 
+/** One frame of the planner-to-venue exchange, read in a single task so the
+ *  planner's place and the venue's paint belong to the same frame. The venue
+ *  is hit-tested rather than measured, because a layout box ignores clipping
+ *  and the question is what a reader can see. */
+async function exchangeFrame(page: Page, laneLeft: number) {
+  return page.evaluate((lane) => {
+    const planner = document.querySelector<HTMLElement>(".mapDrawer.left.springDrawer");
+    const venue = document.querySelector<HTMLElement>(".mapDrawer.right.springDrawer");
+    if (!planner || !venue) throw new Error("desktop drawers are missing");
+    const { x: plannerX, width: plannerWidth } = planner.getBoundingClientRect();
+    const box = venue.getBoundingClientRect();
+    let venuePaintedInLane = 0;
+    for (let x = lane + 1; x < Math.min(box.right, lane + 400); x += 8) {
+      for (let y = box.top + 40; y < box.bottom - 10; y += 60) {
+        const hit = document.elementFromPoint(x, y);
+        if (hit && venue.contains(hit)) venuePaintedInLane += 1;
+      }
+    }
+    return { plannerX, plannerWidth, venuePaintedInLane };
+  }, laneLeft);
+}
+
 async function firstDrawerOwnershipCommit(trigger: Locator) {
   return trigger.evaluate((button) => {
     const planner = document.querySelector<HTMLElement>(
@@ -291,26 +313,16 @@ test("1440px planner hands ownership to venue and Back restores composed state",
 
   // Capture a planner exit frame when available. The pub stays in the list column.
   let caughtMidExchange = false;
-  let plannerMid = null as Awaited<ReturnType<typeof renderedBox>> | null;
-  let venueMid = null as Awaited<ReturnType<typeof renderedBox>> | null;
-  let toolbarMid = null as Awaited<ReturnType<typeof renderedBox>> | null;
+  let midFrame = null as Awaited<ReturnType<typeof exchangeFrame>> | null;
   try {
     await expect
       .poll(
         async () => {
-          const [plannerBox, venueBox, toolbarBox] = await Promise.all([
-            renderedBox(planner, "moving planner"),
-            renderedBox(venue, "moving venue"),
-            renderedBox(toolbar, "moving toolbar"),
-          ]);
+          const frame = await exchangeFrame(page, laneLeft);
           const crossing =
-            plannerBox.x < laneLeft - 1 &&
-            plannerBox.x > laneLeft - plannerBox.width * 0.8;
-          if (crossing) {
-            plannerMid = plannerBox;
-            venueMid = venueBox;
-            toolbarMid = toolbarBox;
-          }
+            frame.plannerX < laneLeft - 1 &&
+            frame.plannerX > laneLeft - frame.plannerWidth * 0.8;
+          if (crossing) midFrame = frame;
           return crossing;
         },
         {
@@ -323,10 +335,11 @@ test("1440px planner hands ownership to venue and Back restores composed state",
   } catch {
     caughtMidExchange = false;
   }
-  if (caughtMidExchange && plannerMid && venueMid && toolbarMid) {
-    expect(plannerMid.x).toBeLessThan(laneLeft);
-    expect(plannerMid.x).toBeGreaterThan(laneLeft - plannerMid.width * 0.8);
-    expect(venueMid.x + venueMid.width).toBeLessThanOrEqual(laneLeft + 1);
+  if (caughtMidExchange && midFrame) {
+    expect(midFrame.plannerX).toBeLessThan(laneLeft);
+    expect(midFrame.plannerX).toBeGreaterThan(laneLeft - midFrame.plannerWidth * 0.8);
+    // The pub stays in the list column: no pixel of it is painted on the map.
+    expect(midFrame.venuePaintedInLane).toBe(0);
     await captureDrawerExchange(page, "mid-exchange");
   }
 
