@@ -1184,6 +1184,84 @@
         {"title": "Draught mixers for 50p", "terms": "Mixer rate for Coca-Cola, Diet Coke, Indian Tonic or soda. The spirit costs extra unless the offer includes a mixer."},
         {"title": "Bottled mixers for £2", "terms": "Mixer rate for Indian Tonic, Slimline Tonic, Elderflower Tonic, Ginger Ale, Peach Coconut Tiaré or Pink Soda. Spirits cost extra."}
       ]
+    },
+    "venue-uk-n12565830775": {
+      "name": "The Peacock Country Inn", "address": "The Peacock Country Inn Henton, Nr Chinnor, OX39 4AH",
+      "source": "https://peacockcountryinn.co.uk/menu/",
+      "checkedAt": "2026-12-20T02:02:19.086Z",
+      "offers": [
+        {"title": "Set menu with tea or filter coffee", "terms": "Book for at least 10 people. Two courses cost £29.50 per person and three cost £34, including tea or filter coffee. A discretionary 10% service charge applies to groups of four or more."}
+      ]
+    },
+    "venue-uk-w87832143": {
+      "name": "The Royalty", "address": "York Gate, Otley Chevin, LS21 3DG",
+      "source": "https://the-royalty.co.uk/wp-content/uploads/2026/10/The-Royalty-AutumnWinter-menu-20262027-6-3.pdf",
+      "checkedAt": "2026-12-20T02:15:59.291Z",
+      "offers": [
+        {"title": "Affogato with an optional shot", "terms": "The £3 affogato comes with vanilla ice cream and espresso. Add a shot of Disaronno for £2.90 or Baileys for £3.60. These are dessert supplements."}
+      ]
+    },
+    "venue-uk-n843377631": {
+      "name": "NB's", "address": "25-29 Bridge Street, Northampton, NN1 1NS",
+      "source": "https://www.nbsbar.co.uk/",
+      "checkedAt": "2026-12-20T02:13:09.504Z",
+      "offers": [
+        {"title": "Wild Card prices on club nights · 18+", "terms": "Members only. Buy the £3 card at the venue and register for £3 back in points. Earn 5p in points per £1 spent. Bring physical government-issued photo ID. Double Vodka & Kick £8, two VK Flavours £6.50, two Desperados £7.50, Budweiser £3.50, five Corky’s Shots £13, Tequila Shots £3 and Cocktail Fishbowls £13."},
+        {"title": "Original cocktails · two for £14", "terms": "18+ with physical government-issued photo ID. Ask if you need a Wild Card and whether you can mix choices. Red Red Whine, Blue Wray, Sex on the Beach, Sex in the Sea 2.0, Touch of Penis, Purple Magic, Cherry Tea, Rum Rum Punch, Strawberries & Cream or Passion Sunrise."},
+        {"title": "Classic cocktails · two for £16", "terms": "18+ with physical government-issued photo ID. Ask if you need a Wild Card and whether you can mix choices. Tequila Sunrise, Adios Motherf*cker, Pina Colada, Pornstar Martini, Long Island Iced Tea, Tokyo Iced Tea, Espresso Martini, Margarita or Mojito."},
+        {"title": "Shots · two for £6", "terms": "18+ with physical government-issued photo ID. Ask if you need a Wild Card and whether you can mix choices. Bueno, Matrix, Black Rose, Neopolitan, Baby Got Back, Baby Guinness, Jam Doughnut, Pointless or B-55."},
+        {"title": "Three bombs for £5 or £10 after midnight on Saturdays", "terms": "J-Bombs, Astro Bombs or Stricker Bombs. The pub says three cost £10 “after midnight on Saturdays”. Ask which night the change applies to and if a Wild Card is required. 18+ with physical government-issued photo ID."}
+      ]
+    },
+    "venue-uk-n2879530002": {
+      "name": "Mayflower", "address": "20 High Street, Austerfield, Doncaster DN10 6QU",
+      "source": "https://mayfloweratausterfield.co.uk/menu",
+      "checkedAt": "2026-12-20T02:34:00.288Z",
+      "offers": [
+        {"title": "Coffee Shop & Deli · drink extras", "terms": "Add 15p for regular decaf or 30p for large decaf. An extra espresso shot costs £1.75. Syrup costs £1 per shot. These are extras on the coffee shop menu."},
+        {"title": "Afternoon tea for £21.95 per person", "terms": "Give the Coffee Shop & Deli at least 24 hours’ notice. Includes tea or coffee, sandwiches, scones with jam and cream, desserts and savouries. Confirm the serving time when booking."}
+      ]
+    },
+    "venue-uk-n3361924658": {
+      "name": "The Crofters", "address": "Holbeck Park Avenue, Roose, Barrow-in-Furness, LA13 0RE",
+      "source": "https://croftersbarrowinfurness.co.uk/wp-content/uploads/sites/203/2026/01/Crofters-Buffet-Menu.pdf",
+      "checkedAt": "2026-12-20T02:39:02.939Z",
+      "offers": [
+        {"title": "Buffet add-on · glass of fizz for £4 per person", "terms": "Book a function buffet. Afternoon tea costs £12.50 per person for at least 15 people. Other buffets need at least 30 people. Per person, traditional cold costs £11.50, pie and peas £12, premium hot £13 or premium hot and cold £14.50. The glass of fizz costs £4 extra per person."}
+      ]
+    },
+    "venue-bhm-bmv626": {
+      "name": "The British Oak", "address": "1364 Pershore Rd, Stirchley, Birmingham, B30 2XS",
+      "source": "https://www.britishoakstirchley.co.uk/drinks/",
+      "checkedAt": "2026-12-20T02:48:20.501Z",
+      "offers": [
+        {"title": "Two spritzers for £14", "terms": "The menu lists Aperol and Hugo spritzers at £8 each. Ask whether you can mix the two flavours."},
+        {"title": "Two of the same cocktail for £15", "terms": "Order two matching cocktails. The menu page lists Espresso Martini, Maple Rum Old Fashioned, Winter Rum Punch, Blood Orange Margarita, Bandito and Frida’s Flowers. Ask about other choices."}
+      ]
+    },
+    "venue-uk-w136173837": {
+      "name": "The Red Cow", "address": "The Green, Chesterton, Oxfordshire OX26 1UU",
+      "source": "https://theredcowchesterton.co.uk/",
+      "checkedAt": "2026-12-20T03:12:32.705Z",
+      "offers": [
+        {"title": "Wednesday coffee afternoon · £3.50", "terms": "Drop in from noon for regular or decaf tea or coffee with free cake and biscuits. The pub usually finishes by 1.30pm. Check the finish time before visiting."}
+      ]
+    },
+    "venue-uk-n2025246222": {
+      "name": "Quids Inn", "address": "117-118 Gosford Street, Coventry CV1 5DL",
+      "source": "https://thequidsinn.co.uk/about-us/",
+      "checkedAt": "2026-12-20T03:18:47.178Z",
+      "offers": [
+        {"title": "Shots from £1", "terms": "Ask which shots start at £1. The pub gives no measure or times for this price. Check separately from happy hour."}
+      ]
+    },
+    "venue-uk-w213873190": {
+      "name": "Hare and Hounds", "address": "Watery Lane, Keresley, Coventry CV7 8JA",
+      "source": "https://www.hareandhoundscoventry.com/uploads/1/1/9/0/119014579/hare___hounds_main_menu_aut-win_26.pdf",
+      "checkedAt": "2026-12-20T03:19:44.264Z",
+      "offers": [
+        {"title": "Mini brownie and a hot drink · £6.75", "terms": "Choose tea or Caffeine Project Boxha Blend coffee with a mini chocolate fudge brownie, vanilla ice cream, caramel sauce and a flake. The main menu lists food service from noon to 9pm Monday to Saturday and noon to 7pm Sunday. Ask when the dessert is available."}
+      ]
     }
   }
 }
