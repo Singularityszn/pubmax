@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "./helpers/routeTeardown";
 import { LONDON_BOROUGHS } from "../lib/boroughs";
 import { ACCOUNTS, accessJwt, installAuthDoubles, expectBothAccountsRemembered, readDeviceIdentity, seedSignedIn, switchRememberedAccount } from "./helpers/authDoubles";
+import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
 import { expectMapLoadingFrameReleased } from "./helpers/mobileMapShell";
 
 test.use({ serviceWorkers: "block" });
@@ -23,6 +24,7 @@ test("failed route presentation chunks leave the map link usable", async ({ page
   expect([...rejected].sort()).toEqual(["crawlReceipt__barcode", "pintLine__glassBeer"]);
   await expect(page.getByRole("list", { name: "Victorian Soho stops" }).locator(".rowListItem")).toHaveCount(5);
   await page.unrouteAll({ behavior: "wait" });
+  await installDeterministicMapBasemap(page);
   await page.getByRole("link", { name: "Plan the Victorian Soho crawl on the map" }).click();
   await expect(page).toHaveURL(/\/map\?/);
   await expectMapLoadingFrameReleased(page);
@@ -63,6 +65,7 @@ test("fixture-backed cross-tab account switch clears mounted private turn names"
 
 test("fixture-backed normal bingo keeps count, sharing and visitor privacy with preview off", async ({ page, context }) => {
   await context.grantPermissions(["clipboard-write", "clipboard-read"]);
+  await page.addInitScript(() => Object.defineProperty(navigator, "share", { value: undefined, configurable: true }));
   await installAuthDoubles(page);
   await page.route((url) => url.pathname === `/api/profiles/${ACCOUNTS.A.handle}`, (route) => route.fulfill({ json: { profile: { id: ACCOUNTS.A.id, handle: ACCOUNTS.A.handle, displayName: ACCOUNTS.A.name, createdAt: "2026-08-01T12:00:00Z", updatedAt: "2026-08-01T12:00:00Z" }, socialLinks: [], counts: { followers: 0, following: 0 }, viewerFollowing: false, followsViewer: false } }));
   await page.route("**/api/pint-drops?author=*", (route) => route.fulfill({ json: { drops: [], passportAreas: LONDON_BOROUGHS.slice(0, 11) } }));

@@ -75,6 +75,14 @@ export const PLACES_UK_TITLE = "Pubs elsewhere in the UK";
 export const PLACES_UK_LINE =
   "Find a town to browse the pubs on the map. Price coverage varies by place.";
 
+/** The city guides the list links, so the guides' "Places" crumb lands on them. */
+export const PLACES_CITY_GUIDES_TITLE = "Cheapest pints by city";
+export type PlacesCityGuide = { href: Route; name: string; pricedPubs: number };
+
+export function placesCityGuideLine(pricedPubs: number): string {
+  return `${pricedPubs} ${pricedPubs === 1 ? "pub" : "pubs"} with listed pint prices`;
+}
+
 /** The one primary action a city panel offers. */
 export const PLACES_SET_CITY_LABEL = "Set as my city";
 /** What the panel says instead, once this city IS the reader's. */

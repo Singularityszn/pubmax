@@ -1,0 +1,54 @@
+import type { Ref } from "react";
+
+import { drinkLaneNoun } from "@/lib/drinkLanes";
+import type { DrinkCategory } from "@/lib/drinks";
+
+type Props = {
+  category: DrinkCategory;
+  venueName: string;
+  value: string;
+  onChange: (price: string) => void;
+  inputRef?: Ref<HTMLInputElement>;
+  errorId?: string;
+  pending?: boolean;
+  submit?: { log: () => void; disabled: boolean; checking: boolean; logging: boolean };
+};
+
+export default function VenuePriceField({ category, venueName, value, onChange, inputRef, errorId, pending, submit }: Props) {
+  const field = (
+    <div className="vpsubField">
+      <span className="vpsubCurrency" aria-hidden="true">£</span>
+      <input
+        ref={inputRef}
+        disabled={pending}
+        className="vpsubInput"
+        type="text"
+        inputMode="decimal"
+        enterKeyHint="done"
+        autoComplete="off"
+        placeholder="4.20"
+        value={value}
+        maxLength={6}
+        aria-label={`Price of ${category === "alcohol-free" ? "an" : "a"} ${drinkLaneNoun(category)} at ${venueName}, in pounds`}
+        aria-invalid={Boolean(errorId)}
+        aria-describedby={errorId}
+        onChange={(event) => onChange(event.target.value.replace(/[^\d.,]/g, ""))}
+        onKeyDown={(event) => {
+          if (event.key === "Enter" && submit) {
+            event.preventDefault();
+            submit.log();
+          }
+        }}
+      />
+    </div>
+  );
+  if (!submit) return field;
+  return (
+    <div className="vpsubEntry">
+      {field}
+      <button type="button" className="vpsubLog" onClick={submit.log} disabled={submit.disabled || submit.checking || submit.logging}>
+        {submit.checking ? "Checking..." : submit.logging ? "Logging…" : "Log it"}
+      </button>
+    </div>
+  );
+}

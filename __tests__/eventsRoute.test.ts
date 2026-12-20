@@ -214,6 +214,7 @@ describe("POST /api/events", () => {
       $ip: "203.0.113.24",
       $raw_user_agent: "Mozilla/5.0 PubmaxxBrowser/18.0",
       $referrer: "http://localhost/u/[handle]",
+      $referring_domain: "localhost",
       entry_domain: "pubmaxxing.co.uk",
       $screen_width: 1512,
       $screen_height: 982,
@@ -307,6 +308,7 @@ describe("POST /api/events", () => {
     expect(payload.properties).not.toHaveProperty("$viewport_width");
     expect(payload.properties).not.toHaveProperty("$viewport_height");
     expect(payload.properties).not.toHaveProperty("$referrer");
+    expect(payload.properties).not.toHaveProperty("$referring_domain");
     expect(JSON.stringify(payload)).not.toContain("supabase-user-id");
     expect(JSON.stringify(payload)).not.toContain("javascript:");
   });

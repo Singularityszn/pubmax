@@ -1,6 +1,9 @@
 import "server-only";
 
 import { displayDrinkName } from "@/components/listing/displayCase";
+import { getListedBuilding } from "@/lib/heritageListings";
+import { mapSearchPostcode } from "@/lib/mapSearchIndex";
+import { venueDetailAddress } from "@/lib/venueDetailIndex";
 import { selectedComparableVenuePint } from "@/lib/comparableVenuePint";
 import { isComparablePintServing } from "@/lib/comparablePint.mjs";
 import { beerPintServing } from "@/lib/beerPintServing";
@@ -16,6 +19,12 @@ export type BoroughPubListRow = {
   price: { label: string; variant: "baseline" | "current"; band: PriceBand | null } | null;
   evidence: Pick<VenuePriceEvidence, "drinkLabel" | "servingSize" | "publisher" | "sourceKind" | "observedOn"> | null;
 };
+
+export async function boroughDirectoryEntry(pub: Venue) {
+  const address = (await venueDetailAddress(pub.id))?.trim() || pub.address?.trim();
+  const listing = address && mapSearchPostcode(address) ? null : await getListedBuilding(pub.id);
+  return { id: pub.id, name: pub.name, address, grade: listing?.grade };
+}
 
 export function boroughPubRowData(pub: Venue): BoroughPubListRow {
   // Only an absent lane means "No price". This bundled read has no Pint Drops.

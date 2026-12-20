@@ -15,7 +15,7 @@ export function signedUuid(material: string): string {
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-8${hex.slice(17, 20)}-${hex.slice(20)}`;
 }
 
-export function clientRequestRowId(kind: "pint-drop" | "round", actor: string, key: unknown): string | null {
+export function clientRequestRowId(kind: "pint-drop" | "round" | "wanted", actor: string, key: unknown): string | null {
   if (!validClientRequestKey(key)) return null;
   return signedUuid(`client-request:${kind}:${actor.toLowerCase()}:${key}`);
 }

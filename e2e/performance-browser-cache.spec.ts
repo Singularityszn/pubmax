@@ -3,6 +3,7 @@ import { once } from "node:events";
 import { expect, test } from "@playwright/test";
 
 import { preparePerfPage } from "./helpers/perfMeasurement";
+import { closeMapControlsAfterMeasurement, coolBrowser, exercisePrimaryAction, timePlanEditable } from "./helpers/webVitals";
 import { PERFORMANCE_BUDGETS } from "../lib/performanceBudgets";
 
 test("the performance page keeps the browser cache when the route list includes account pages", async ({ page }) => {
@@ -37,7 +38,6 @@ test("the performance page keeps the browser cache when the route list includes 
 });
 
 test("cold account samples clear cache and unrelated state while retaining the signed-in session", async ({ page }) => {
-  const { coolBrowser } = await import("./helpers/webVitals");
   let assetRequests = 0;
   const server = createServer((request, response) => {
     if (request.url === "/asset.js") {
@@ -74,7 +74,6 @@ test("cold account samples clear cache and unrelated state while retaining the s
 });
 
 test("the home measurement uses the map control after a redirect", async ({ page }) => {
-  const { exercisePrimaryAction, closeMapControlsAfterMeasurement } = await import("./helpers/webVitals");
   const server = createServer((request, response) => {
     if (request.url === "/") {
       response.writeHead(302, { location: "/map" });
@@ -104,7 +103,6 @@ test("the home measurement uses the map control after a redirect", async ({ page
 });
 
 test("the Plan measurement uses the first tap on the pub search", async ({ page }) => {
-  const { exercisePrimaryAction } = await import("./helpers/webVitals");
   const server = createServer((_request, response) => {
     response.writeHead(200, { "content-type": "text/html" });
     response.end(`<main><section class="planOwnCrawl__entry"><div class="planOwnCrawl__searchField">
@@ -126,7 +124,6 @@ test("the Plan measurement uses the first tap on the pub search", async ({ page 
 });
 
 test("the Plan editable timing waits for the pub search to take input", async ({ browser }) => {
-  const { timePlanEditable } = await import("./helpers/webVitals");
   const server = createServer((_request, response) => {
     response.writeHead(200, { "content-type": "text/html" });
     response.end(`<main><label>Find a pub<input id="pub" type="search" disabled></label>

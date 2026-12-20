@@ -338,10 +338,6 @@
   }
 }
 
-/* ── Empty ("not finished yet") state ───────────────────────────────────── */
-.recapPage--empty {
-  min-height: 60vh;
-}
 .recapEmpty {
   padding: 48px 0;
   display: grid;

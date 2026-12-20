@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
+import { paintedPoints, readCamera, type PaintedPoint } from "./helpers/mapCameraProbe";
 import { attachBill } from "./helpers/priceBill";
-import { expectMapLoadingFrameReleased, mobileMapShellControl, openMobileMapLayers } from "./helpers/mobileMapShell";
+import { expectMapLoadingFrameReleased, openMobileMapLayers } from "./helpers/mobileMapShell";
 
 // The UK base layer's two load-bearing promises, asserted in a real browser
 // with a real MapLibre canvas (this spec runs in the `chromium-gl` project):
@@ -45,26 +46,6 @@ async function seedSignedInSession(page: Page): Promise<void> {
     authStorageKey: E2E_AUTH_STORAGE_KEY,
     userId: E2E_AUTH_USER_ID,
   });
-}
-
-type PaintedMark = {
-  kind: "pin" | "cluster";
-  id: string;
-  x: number;
-  y: number;
-  lng: number;
-  lat: number;
-};
-
-async function paintedMarks(page: Page): Promise<PaintedMark[]> {
-  return page.evaluate(
-    () =>
-      (
-        window as Window & {
-          __pubmaxPaintedMapTapPoints?: () => PaintedMark[];
-        }
-      ).__pubmaxPaintedMapTapPoints?.() ?? [],
-  );
 }
 
 function ukBaseRequests(page: Page): string[] {
@@ -176,146 +157,51 @@ test("normal London entry paints UK base pubs and takes a price", async ({
   const sheet = page.locator(".unverifiedPub");
   const priceField = sheet.locator("input.vpsubInput");
   const TYPED_PRICE = "9.90";
-  let firstName: string | null = null;
-  let switched = false;
+  const name = sheet.locator(".unverifiedPubName");
+  const title = page.locator('.mobileSheetPortal[data-sheet-kind="venue"] .mobileSharedSheetHeader h2');
 
-  async function sheetName(): Promise<string> {
-    return (
-      (await page.locator(".mobileSharedSheetHeader h2").textContent()) ??
-      (await sheet.locator(".unverifiedPubName").textContent()) ??
-      ""
-    ).trim();
+  async function displayedName() {
+    await expect(name).toHaveText(/\S/);
+    const pub = (await name.innerText()).trim();
+    await expect(title).toBeVisible();
+    await expect(title).toHaveText(pub);
+    return pub;
   }
 
-  const uniqueUkPins = (marks: PaintedMark[]) => {
-    const byId = new Map<string, PaintedMark>();
-    for (const mark of marks) {
-      if (mark.kind !== "pin" || !mark.id.startsWith("venue-uk-")) continue;
-      byId.set(mark.id, mark);
-    }
-    return [...byId.values()].sort((a, b) => a.y - b.y || a.x - b.x);
-  };
+  async function tapBasePin(exclude?: string) {
+    let pins: PaintedPoint[] = [];
+    await expect.poll(async () => {
+      const camera = await readCamera(page);
+      if (camera.moving || camera.settling) return 0;
+      const unique = new Map<string, PaintedPoint>();
+      for (const mark of await paintedPoints(page)) {
+        if (mark.kind === "pin" && mark.id.startsWith("venue-uk-") && mark.id !== exclude) {
+          unique.set(mark.id, mark);
+        }
+      }
+      pins = [...unique.values()].sort((a, b) => a.y - b.y || a.x - b.x);
+      return pins.length;
+    }, { timeout: 60_000 }).toBeGreaterThan(exclude ? 0 : 1);
 
-  await expect
-    .poll(async () => uniqueUkPins(await paintedMarks(page)).length, {
-      timeout: 60_000,
-    })
-    .toBeGreaterThan(1);
-
-  const pins = uniqueUkPins(await paintedMarks(page));
-  expect(pins.length).toBeGreaterThan(1);
-  let firstPinId: string | null = null;
-
-  // A phone pin tap shows the Explore pin card first. Its row opens the sheet.
-  async function openTappedPinCard(): Promise<void> {
-    await page.locator(".explorePinOpen").click({ timeout: 5_000 }).catch(() => {});
+    // Re-reading the canvas here can return a different frame with no pins.
+    const [pin] = pins;
+    if (!pin) throw new Error("No UK base pin to tap");
+    await page.mouse.click(pin.x, pin.y);
+    if (!exclude) await page.locator(".explorePinOpen").click();
+    await expect(page).toHaveURL((url) => url.searchParams.get("sel") === pin.id);
+    await expect(sheet).toBeVisible();
+    return pin.id;
   }
 
-  async function dismissCuratedSheetIfOpen(): Promise<void> {
-    const curatedClose = page.getByRole("button", { name: "Close pub detail" });
-    if (!(await curatedClose.isVisible().catch(() => false))) return;
-    await curatedClose.click();
-    await expect(page.locator(".venueInspector")).toHaveCount(0, { timeout: 10_000 });
-    await expect(sheet).toHaveCount(0, { timeout: 5_000 });
-  }
-
-  let firstPinAttempt = 0;
-  await expect
-    .poll(
-      async () => {
-        await dismissCuratedSheetIfOpen();
-        const ukPins = uniqueUkPins(await paintedMarks(page));
-        if (ukPins.length === 0) return null;
-        const pin = ukPins[firstPinAttempt % ukPins.length];
-        firstPinAttempt += 1;
-        await page.mouse.click(pin.x, pin.y);
-        await openTappedPinCard();
-        // The base pub sheet opens at peek and keeps the map live, so a retry
-        // that taps the next pin before this one's sheet lands only switches
-        // pubs again. Give the tapped pub its own time to open.
-        await sheet.waitFor({ state: "visible", timeout: 5_000 }).catch(() => {});
-        if ((await sheet.count()) === 0) return null;
-        const name = await sheetName();
-        if (!name) return null;
-        const sel = new URL(page.url()).searchParams.get("sel");
-        if (!sel?.startsWith("venue-uk-")) return null;
-        firstPinId = pin.id;
-        firstName = name;
-        await priceField.fill(TYPED_PRICE);
-        await expect(priceField).toHaveValue(TYPED_PRICE);
-        return name;
-      },
-      {
-        message: "a painted UK base pin opens the unverified price sheet",
-        timeout: 90_000,
-      },
-    )
-    .not.toBeNull();
-
-  expect(firstPinId).not.toBeNull();
-
-  async function selectOtherUkBaseFromList(): Promise<void> {
-    const listButton = page
-      .locator(
-        `button.mapVenueListItem[data-venue-id^="venue-uk-"]:not([data-venue-id="${firstPinId}"])`,
-      )
-      .first();
-    if (!(await listButton.isVisible().catch(() => false))) {
-      // On a phone the list sits behind the Layers tab of the Map controls
-      // sheet, which opens on its Key tab. A sheet left open on the Key tab
-      // covers the map, so every later painted-pin read comes back empty.
-      await (await mobileMapShellControl(page, "more")).click();
-      const layersSheet = page.locator('.mobileSheetPortal[data-sheet-kind="layers"]:visible');
-      await expect(layersSheet).toBeVisible({ timeout: 10_000 });
-      await layersSheet.getByRole("tab", { name: "Layers" }).click();
-      const listShortcut = layersSheet.getByRole("button", {
-        name: "List view of venues on the map",
-      });
-      await expect(listShortcut).toBeVisible({ timeout: 10_000 });
-      await listShortcut.click();
-      await expect(page.locator('.mobileSheetPortal[data-sheet-kind="venue-list"]')).toBeVisible({ timeout: 10_000 });
-      await expect(listButton).toBeVisible({ timeout: 15_000 });
-    }
-    await listButton.click();
-    await page.waitForTimeout(400);
-  }
-
+  const firstPinId = await tapBasePin();
+  const firstName = await displayedName();
+  await priceField.fill(TYPED_PRICE);
+  await expect(priceField).toHaveValue(TYPED_PRICE);
   await priceField.blur();
 
-  await expect
-    .poll(
-      async () => {
-        for (const pin of uniqueUkPins(await paintedMarks(page))) {
-          if (pin.id === firstPinId) continue;
-          await dismissCuratedSheetIfOpen();
-          await page.mouse.click(pin.x, pin.y);
-          await openTappedPinCard();
-          await page.waitForTimeout(500);
-          if ((await sheet.count()) === 0) continue;
-          const name = await sheetName();
-          if (name && name !== firstName) return name;
-        }
-        try {
-          await selectOtherUkBaseFromList();
-        } catch {
-          return null;
-        }
-        const name = await sheetName();
-        if (name && name !== firstName) return name;
-        return null;
-      },
-      {
-        message: "a second UK base pub is reachable while the first sheet stays open",
-        timeout: 90_000,
-      },
-    )
-    .not.toBeNull();
-
-  switched = true;
-
-  const opened = firstName !== null;
-  expect(opened, "a UK base pin should be tappable somewhere on a zoomed-in map").toBe(true);
-  expect(switched, "a second, different UK base pin should be reachable from the first").toBe(true);
+  const secondPinId = await tapBasePin(firstPinId);
+  await expect(name).not.toHaveText(firstName);
+  const secondName = await displayedName();
 
   // Pub B inherits no draft price, receipt or error. Its own sourced price may still appear.
   await expect(priceField).toHaveValue("");
@@ -340,14 +226,13 @@ test("normal London entry paints UK base pubs and takes a price", async ({
   // (3) RESTORE. The tap wrote ?sel= plus its `at=` location hint; reloading
   // that URL must stream the pub's cell, fly the camera and reopen the SAME
   // unverified sheet - a shared base-pub link behaves like a curated one.
-  const pubName = ((await sheet.locator(".unverifiedPubName").textContent()) ?? "").trim();
-  expect(pubName.length).toBeGreaterThan(0);
-  await expect.poll(() => page.url(), { timeout: 10_000 }).toContain("sel=venue-uk-");
+  await expect(page).toHaveURL((url) => url.searchParams.get("sel") === secondPinId);
   expect(page.url()).toContain("at=");
   await page.goto(page.url());
   const restoredSheet = page.locator(".unverifiedPub");
   await expect(restoredSheet).toBeVisible({ timeout: 45_000 });
-  await expect(restoredSheet.locator(".unverifiedPubName")).toHaveText(pubName);
+  await expect(restoredSheet.locator(".unverifiedPubName")).toHaveText(secondName);
+  expect(await displayedName()).toBe(secondName);
 });
 
 // The desktop drawer names a base pub's sheet for its own OSM kind. It used to

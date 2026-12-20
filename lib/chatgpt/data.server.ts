@@ -1,7 +1,9 @@
 import "server-only";
 import { beerPintServing } from "@/lib/beerPintServing";
 import { searchComparisonPubs } from "@/lib/comparisonPubs.server";
+import { menuBorough } from "./londonMenuPubs.server";
 import { nearby, resolvePubs } from "./places.server";
+import { listedMenu } from "./drinks.server";
 import { isNationalBaseVenueId } from "@/lib/cityVenueIds";
 import { lookupVenueDetail } from "@/lib/venueDetailIndex";
 import { isDemoDrinkProvenance } from "@/lib/drinks";
@@ -23,7 +25,7 @@ function httpsUrl(value: unknown): string | null {
   } catch { return null; }
 }
 
-export async function publicPubDetails(id: string, includeHistory: boolean): Promise<PublicPub | null> {
+export async function publicPubDetails(id: string, includeHistory: boolean, view: "pints" | "menu" = "pints"): Promise<PublicPub | null> {
   const [matched] = await resolvePubs([id]);
   if (!matched || id !== matched.id) return null;
   const detail = isNationalBaseVenueId(id) ? null : await lookupVenueDetail(id);
@@ -70,11 +72,16 @@ export async function publicPubDetails(id: string, includeHistory: boolean): Pro
       }).slice(0, 6);
     } catch { /* An unavailable story must retain the pub and its price evidence. */ }
   }
+  const menu = view === "menu" && updates && bundle.status !== "unavailable"
+    ? listedMenu(matched, updates.drink, bundle.rows) : [];
   return {
-    id: pub.id, name: pub.name.slice(0, 160), area: pub.primaryBorough,
+    id: pub.id, name: pub.name.slice(0, 160),
+    area: view === "menu" && isNationalBaseVenueId(id)
+      ? menuBorough(pub.latitude, pub.longitude) ?? pub.primaryBorough : pub.primaryBorough,
     latitude: pub.latitude, longitude: pub.longitude,
     href: `https://pubmaxxing.com/pubs/${encodeURIComponent(pub.id)}`,
-    prices: prices.slice(0, 3), history,
+    prices: menu.length ? menu.map(price => ({ ...price, status: "recorded", publisher: null })) : prices.slice(0, 3),
+    history,
     priceReads: { bundle: bundle.status, updates: updates === null ? "unavailable" : "ready" },
   };
 }
