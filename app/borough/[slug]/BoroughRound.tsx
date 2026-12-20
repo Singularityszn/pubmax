@@ -48,7 +48,7 @@ export default function BoroughRound({ pubs, comparison }: {
     <section className="boroughSection boroughRound" aria-labelledby="boroughRoundTitle">
       <h2 className="listingSectionTitle" id="boroughRoundTitle">{copy ? "What does a round cost?" : "A round for five"}</h2>
       {comparison && copy && <p className="listingSectionDek">
-        <Link prefetch={false} href={comparison.href}>{copy.title}</Link>. {copy.totals} Prices listed {copy.period}.
+        <Link<string> prefetch={false} href={comparison.href}>{copy.title}</Link>. {copy.totals} Prices listed {copy.period}.
       </p>}
       <p className="listingSectionDek">
         Five pints of {first.drink} at <Link prefetch={false} href={`/pubs/${first.pub.id}`}>{first.pub.name}</Link>
