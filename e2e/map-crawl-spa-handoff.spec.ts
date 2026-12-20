@@ -1,5 +1,5 @@
 import { UI_UX_CHROMIUM_ARGS } from "../scripts/lib/uiUxBattleTestBrowser.mjs";
-import { sortDescribeFirst } from "./helpers/planDescribeFirst";
+import { openPlanSuggestions, describeFirstQuery, describeFirstSubmit } from "./helpers/planDescribeFirst";
 import { expect, test } from "./helpers/realPlanHost";
 
 test.use({ serviceWorkers: "block", launchOptions: { args: [...UI_UX_CHROMIUM_ARGS] } });
@@ -23,8 +23,9 @@ test("a reused plain map adopts the saved walking route without reloading", { ta
   await page.getByRole("combobox", { name: "Search commands" }).fill("Start a plan");
   await page.getByRole("option", { name: /Start a plan/ }).click();
   await expect(page).toHaveURL(/\/plan$/);
-  const generation = await sortDescribeFirst(page, "Quiet in Clapham for 4, not pricey");
-  expect(generation.status()).toBe(200);
+  await openPlanSuggestions(page);
+  await describeFirstQuery(page).fill("Quiet in Clapham for 4, not pricey");
+  await describeFirstSubmit(page).click();
   await expect(page.getByText("Route ready. Review the preview")).toBeVisible();
   const tomorrow = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
   await page.getByLabel("First pint").fill(`${tomorrow}T18:00`);
