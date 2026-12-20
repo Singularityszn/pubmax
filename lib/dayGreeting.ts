@@ -140,19 +140,6 @@ export const TUBE_WHEN_LABEL: Record<DaySlot, string> = {
   night: "right now",
 };
 
-/**
- * Today's card only speaks for the list it renders. After the Out merge lands
- * on /today, an empty list is an honest quiet night, not a pointer to /tonight.
- */
-export const PICKS_EMPTY_LINE: Record<DaySlot, string> = {
-  morning: "Nothing on tonight's list yet.",
-  afternoon: "Nothing on tonight's list yet.",
-  evening: "Nothing on tonight's list yet.",
-  night: "Nothing on tonight's list yet.",
-};
-
-export type PicksListReadStatus = "ready" | "degraded";
-
 /** Handles are stored lower-case; render them as typed, trimmed, never padded. */
 function displayName(name: string | null | undefined): string {
   const trimmed = (name ?? "").trim();

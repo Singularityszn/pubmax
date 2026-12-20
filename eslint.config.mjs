@@ -12,6 +12,7 @@ import { AVATAR_EXCLUSION_FENCE_CONFIG, avatarExclusionFiles } from "./lib/avata
 import { OPERATOR_FACTS_FENCE_CONFIG } from "./lib/operatorFactsLint.mjs";
 import { PINT_DROP_FENCE_CONFIG } from "./lib/pintDropLint.mjs";
 import { PRICE_AUTHORITY_FENCE_CONFIG } from "./lib/priceAuthorityLint.mjs";
+import { PRICE_PULSE_FENCE_CONFIG } from "./lib/pricePulseLint.mjs";
 import { PRICE_READ_FENCE_CONFIG, priceReadAllowanceFiles } from "./lib/priceReadLint.mjs";
 import { AGENT_TOOLING_PATHS } from "./lib/agentToolingPaths.mjs";
 import { importFenceRule } from "./lib/importFenceLint.mjs";
@@ -269,6 +270,7 @@ const eslintConfig = [
   ...STATUS_WRITER_FENCE_CONFIG,
   ...PRICE_READ_FENCE_CONFIG,
   ...PRICE_AUTHORITY_FENCE_CONFIG,
+  ...PRICE_PULSE_FENCE_CONFIG,
   ...ACCOUNT_SURFACE_FENCE_CONFIG,
   ...OPERATOR_FACTS_FENCE_CONFIG,
   ...PINT_DROP_FENCE_CONFIG,

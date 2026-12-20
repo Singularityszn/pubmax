@@ -15,7 +15,7 @@ import { TabButton } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { trackEvent } from "@/lib/analytics";
 import { joinableThisWeek } from "@/lib/openCrawl";
-import { tonightLedeComposition, type TonightOutAnswer } from "@/lib/tonightOutListings";
+import { mergeTonightListingRows, type TonightOutAnswer } from "@/lib/tonightOutListings";
 import { londonServiceDayBounds } from "@/lib/whatsOn";
 import type { LoadWhatsOnResult } from "@/lib/whatsOnStore";
 import type { ZonePintIndex } from "@/lib/zones";
@@ -67,7 +67,7 @@ function publicListingState({ whatsOn, out }: ReturnType<typeof usePublicTonight
   const outAnswer = (out.pending || out.failed) && held ? held.out : out;
   const listingError = whatsOn.status === "error" || outAnswer.failed || held?.whatsOn === null;
   const loading = !held && (whatsOn.status === "idle" || out.pending);
-  return { rows, outAnswer, listingError, loading };
+  return { rows, events: outAnswer.body?.events ?? [], listingError, loading };
 }
 
 function sameNightSeed(seed: InitialVibesListings | undefined, now: number): InitialVibesListings | undefined {
@@ -107,10 +107,6 @@ function destinationRanks(picks: Pick[], destination: TonightDestination | null,
     ? isNightAreaSlug(intent.slug) ? getNightArea(intent.slug).cityId : null
     : intent?.kind === "near-me" ? parseCityId(cityForPoint(intent.center[1], intent.center[0])) : null);
   return { city, ranked: rankTonightPicks(picks, center, places, city, now), all: rankTonightPicks(picks, center, places, null, now) };
-}
-
-function listingClockRows(rows: WhatsOnRow[], out: TonightOutAnswer): WhatsOnRow[] {
-  return rows.concat(out.body?.events ?? []);
 }
 
 function hasLocalCrawls(picks: LocatedTonightPick[], wholeCity: boolean): boolean | null {
@@ -289,7 +285,9 @@ function PickedForYou({ retainedFields, picks, showFilters, groups, active, cate
           {visibleGroups.map(([key, rows]) => <section className="vibesDayGroup" key={key} aria-label={key}><h3 className="vibesDayTitle">{key}</h3><ul className="vibesPickGrid">{rows.map((pick) => pick.listing
             ? <VibesListingRow key={pick.key} row={pick.listing} zoneIndex={zoneIndex} distance={tonightDistanceLine(pick.distanceKm)} day={listingHasStarted(pick.listing, now) ? "On now" : vibesDay(pick.at, now).label} />
             : pick.crawl ? <VibesCrawlRow key={pick.key} crawl={pick.crawl} mate={pick.mate} distance={tonightDistanceLine(pick.distanceKm)} day={vibesDay(pick.at, now).label} /> : null)}</ul></section>)}
-          {active !== "deal" && !picks.length && !listingError && !socialFailed && (loading || !destination || localCrawls !== false || active || joinable || tag) ? <p className="vibesEmpty" role="status">{loading ? "Checking what’s on…" : "No nights match this view. Try another filter or host your own."}</p> : null}
+          {active !== "deal" && !picks.length && !listingError && !socialFailed && (loading || !destination || localCrawls !== false || active || joinable || tag) ? <p className="vibesEmpty" role="status">{loading ? "Checking what’s on…" : active || joinable || tag
+            ? <>No nights match this view. Try another filter or <Link<string> href={planHref(destination)} prefetch={false}>host your own</Link>.</>
+            : <>The city’s having a quiet one tonight. <Link<string> href={planHref(destination)} prefetch={false}>Host a night</Link></>}</p> : null}
           {totalPicks > visibleCount ? <Button variant="ghost" onClick={() => setVisibleState((state) => ({ active, count: (state.active === active ? state.count : 12) + 12 }))}>Show more</Button> : null}
           {listingError || socialFailed ? <p className="vibesNote" role="status">{active === "deal" ? "Couldn’t check other offers." : picks.length ? "Some nights couldn’t load." : "Couldn’t check the listings just now."} <Button variant="ghost" onClick={retry}>Try again</Button></p> : null}
         </section>);
@@ -331,10 +329,10 @@ export default function TonightClient({ city, to, initialListings, zoneIndex = n
 
   const mates = useMemo(() => new Set(social?.userId === userId ? social?.mates : []), [social, userId]);
   const held = sameNightSeed(initialListings, baseNow);
-  const { rows, outAnswer, listingError, loading } = publicListingState(publicListings, held);
-  const now = useListingBoundaryClock(listingClockRows(rows, outAnswer), baseNow);
-  const composition = tonightLedeComposition(rows, outAnswer, rows.length ? "ready" : whatsOn.status, now);
-  const listings = latestShows(composition.listingRows).filter(isVibesListingForTonight);
+  const { rows, events, listingError, loading } = publicListingState(publicListings, held);
+  const now = useListingBoundaryClock(rows.concat(events), baseNow);
+  const merged = mergeTonightListingRows(rows, events, now, rows.length ? "ready" : whatsOn.status);
+  const listings = latestShows(merged).filter(isVibesListingForTonight);
   const picks: Pick[] = [
     ...listings.map((listing) => ({ key: `listing:${listing.id}:${listing.startsAt ?? listing.startsDate ?? ""}`, at: listing.startsAt ?? (listing.startsDate ? `${listing.startsDate}T12:00:00Z` : ""), listing, mate: false })),
     ...joinableThisWeek(social && (social.userId === userId || social.userId === null) ? social.crawls : [], now)

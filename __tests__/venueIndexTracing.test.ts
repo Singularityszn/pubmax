@@ -26,14 +26,14 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it } from "vitest";
 
 import {
   RUNTIME_DATA_PACKS,
   RUNTIME_PATH_MODULES_PENDING_DECLARATION,
   RUNTIME_PATH_MODULES_TRACED_ELSEWHERE,
   discoverRuntimePathModules,
-  discoverRuntimeReaderRouteGlobs,
+  createRuntimeRouteLookup,
   runtimeDataPackRouteIncludes,
 } from "@/lib/venueIndexTracing.mjs";
 import { PINT_INDEX_SNAPSHOT_TRACING_INCLUDE } from "@/lib/pintIndexSnapshotFile.mjs";
@@ -76,6 +76,14 @@ afterEach(() => {
 });
 
 describe("runtime data-pack tracing", () => {
+  let includes: ReturnType<typeof tracingIncludes>;
+  let routesFor: ReturnType<typeof createRuntimeRouteLookup>;
+
+  beforeAll(() => {
+    includes = tracingIncludes();
+    routesFor = createRuntimeRouteLookup(root);
+  });
+
   it("loads production server configuration without the source directories", () => {
     const out = execFileSync(process.execPath, ["--input-type=module", "-e", `
       import fs from "node:fs";
@@ -129,7 +137,8 @@ describe("runtime data-pack tracing", () => {
     writeFixture("app/cyclic/page.tsx", 'export * from "./b";\n');
     writeFixture("app/unrelated/page.tsx", "export default function Page() { return null; }\n");
 
-    expect(discoverRuntimeReaderRouteGlobs(defined(temporaryRoots[0]), "lib/venueIndex.ts")).toEqual([
+    const fixtureRoutes = createRuntimeRouteLookup(defined(temporaryRoots[0]));
+    expect(fixtureRoutes("lib/venueIndex.ts")).toEqual([
       "/api/direct",
       "/bar/\\[id\\]/opengraph-image",
       "/cyclic",
@@ -168,17 +177,13 @@ describe("runtime data-pack tracing", () => {
     expect(new Set(includes["/detail"])).toEqual(expectedFiles);
   });
 
-  // Evaluates next.config and walks every pack reader. On a busy runner
-  // that work exceeds the 60s default.
   it("declares every pack file for every discovered runtime reader of that pack", () => {
-    const includes = tracingIncludes();
-
     expect(RUNTIME_DATA_PACKS.length).toBeGreaterThan(0);
     for (const pack of RUNTIME_DATA_PACKS) {
       expect(pack.modules.length, `${pack.id} must name its modules`).toBeGreaterThan(0);
       expect(pack.files.length, `${pack.id} must declare files`).toBeGreaterThan(0);
       for (const packModule of pack.modules) {
-        const routes = discoverRuntimeReaderRouteGlobs(root, packModule);
+        const routes = routesFor(packModule);
 
         expect(routes.length, `${packModule} must have runtime readers`).toBeGreaterThan(0);
         for (const route of routes) {
@@ -189,10 +194,9 @@ describe("runtime data-pack tracing", () => {
         }
       }
     }
-  }, 240_000);
+  });
 
   it("keeps OSM packs off base-only venue routes", () => {
-    const includes = tracingIncludes();
     const osmPack = RUNTIME_DATA_PACKS.find((pack) => pack.id === "venue-osm-index");
 
     expect(osmPack).toBeDefined();
@@ -203,10 +207,9 @@ describe("runtime data-pack tracing", () => {
   });
 
   it("ships the UK base manifest and shards to every base-pub reader", () => {
-    const routes = discoverRuntimeReaderRouteGlobs(root, "lib/ukBaseIndex.ts");
+    const routes = routesFor("lib/ukBaseIndex.ts");
     expect(routes).toEqual(expect.arrayContaining(["/pubs/\\[id\\]", "/api/uk-base/\\[id\\]"]));
 
-    const includes = tracingIncludes();
     for (const route of routes) {
       expect(includes[route], `${route} must ship the UK base pack`).toEqual(
         expect.arrayContaining([
@@ -218,7 +221,6 @@ describe("runtime data-pack tracing", () => {
   });
 
   it("ships a summon the price rows and none of the venue sheet's enrichment packs", () => {
-    const includes = tracingIncludes();
     const packFiles = (id: string) => {
       const pack = RUNTIME_DATA_PACKS.find((candidate) => candidate.id === id);
       expect(pack, `${id} must stay a declared pack`).toBeDefined();
@@ -256,10 +258,7 @@ describe("runtime data-pack tracing", () => {
       files: ["./public/data/pint_prices_app_dataset.json"],
     });
 
-    const routes = discoverRuntimeReaderRouteGlobs(
-      root,
-      "lib/pintPriceLandingDataset.server.ts",
-    );
+    const routes = routesFor("lib/pintPriceLandingDataset.server.ts");
     expect(routes).toEqual(
       expect.arrayContaining([
         "/drink/\\[slug\\]",
@@ -270,17 +269,13 @@ describe("runtime data-pack tracing", () => {
       ]),
     );
 
-    const includes = tracingIncludes();
     for (const route of routes) {
       expect(includes[route]).toContain("./public/data/pint_prices_app_dataset.json");
     }
   });
 
   it("ships the map's eager shard to the pages that link a pub into the map", () => {
-    const routes = discoverRuntimeReaderRouteGlobs(
-      root,
-      "lib/mapEagerVenueIndex.server.ts",
-    );
+    const routes = routesFor("lib/mapEagerVenueIndex.server.ts");
     expect(routes).toEqual(
       expect.arrayContaining([
         "/drink/\\[slug\\]",
@@ -288,29 +283,22 @@ describe("runtime data-pack tracing", () => {
       ]),
     );
 
-    const includes = tracingIncludes();
     for (const route of routes) {
       expect(includes[route]).toContain(MAP_EAGER_VENUE_INDEX_TRACING_INCLUDE);
     }
   });
 
   it("traces the image-proxy allowlist datasets without widening other routes", () => {
-    const includes = tracingIncludes();
-
     expect(includes["/api/image-proxy"]).toEqual(VENUE_IMAGE_HOST_TRACING_INCLUDES);
   });
 
   it("ships the canonical venue dataset with the What's-On refresh cron", () => {
-    const includes = tracingIncludes();
-
     expect(includes["/api/cron/refresh-whats-on"]).toContain(
       "./public/data/pint_prices_app_dataset.json",
     );
   });
 
   it("ships the public Pint Index snapshot with the About page", () => {
-    const includes = tracingIncludes();
-
     expect(includes["/about"]).toContain(PINT_INDEX_SNAPSHOT_TRACING_INCLUDE);
   });
 
@@ -321,7 +309,6 @@ describe("runtime data-pack tracing", () => {
     ) ?? []) as Array<{ id: string }>;
     expect(oxfordVenues.some((venue) => venue.id === "venue-oxf-16404bl")).toBe(true);
 
-    const includes = tracingIncludes();
     for (const route of [
       "/api/venue/\\[id\\]",
       "/api/plans/\\[id\\]/getin",

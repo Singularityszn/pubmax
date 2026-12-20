@@ -38,15 +38,6 @@
   justify-content: flex-start;
 }
 
-.mapToolbarDesktopExtras .favoritePintPicker {
-  flex-wrap: nowrap !important;
-}
-
-.mapToolbarDesktopExtras .favoritePintControl {
-  min-height: 44px;
-  box-sizing: border-box;
-}
-
 .mapStage .maplibregl-ctrl-zoom-in .maplibregl-ctrl-icon,
 .mapStage .maplibregl-ctrl-zoom-out .maplibregl-ctrl-icon {
   pointer-events: none;
@@ -86,16 +77,23 @@
   }
 }
 
+@media (min-width: 769px) and (max-width: 1023px) {
+  .appShell.detail-open .mapStage .maplibregl-ctrl-top-right {
+    right: calc(var(--desktop-venue-drawer-width) + var(--map-chrome-inset, 10px));
+  }
+}
+
 /* The tablet band's venue sheet rises to about 40% of the viewport, and the
    zoom pair under the camera stack straddled its top edge: measured at 768
    with a pub open, the pair sat at 340 to 428 against a sheet top at 395, so
    "Zoom out" was half under the sheet and its own close ring. While a pub is
    open the pair moves BESIDE the stack, on the same top line, inside the map
    lane the sheet leaves. The stack's width is published beside its height
-   rather than restated. From 769px the pub is a side drawer instead, and that
-   spot is under it, so the pair stands at the drawer's left edge, as from
-   1024px. The sheet publishes no drawer width, so below 769px the stack
-   still decides. The toolbar wraps beside the drawer, so the pair also stays
+   rather than restated. The stack is drawn only on a walk, so with no stack
+   the pair keeps the map edge. From 769px the pub is a side drawer instead,
+   and that spot is under it, so the pair stands at the drawer's left edge,
+   as from 1024px. The sheet publishes no drawer width, so below 769px the
+   stack decides. The toolbar wraps beside the drawer, so the pair also stays
    one gap under the toolbar's published height. */
 @media (min-width: 641px) and (max-width: 1023px) {
   .appShell {
@@ -110,6 +108,9 @@
           var(--map-chrome-gap, 6px)
       )
     );
+  }
+
+  .appShell.detail-open:has(.mapCameraControls) .mapStage .maplibregl-ctrl-top-right {
     right: max(
       calc(
         var(--map-chrome-inset, 10px) + var(--map-camera-stack-width) +
@@ -140,7 +141,6 @@
     transform: none;
   }
 
-  .appShell.detail-open .mapToolbar .mapToolbarDesktopExtras,
   .appShell.detail-open .mapToolbar .conditionsChip,
   .appShell.detail-open .mapToolbar .zonePicker {
     display: none;
@@ -262,10 +262,8 @@
 /* The row's one button family. A control that sits in this row wears this,
    rather than restating a look of its own beside it (captain 7 Sep 2026: one
    button system, one clear primary per screen). */
-.mapToolbarLensBtn,
 .mapToolbarDrinkLaneBtn,
-.mapVenueKindFilterBtn,
-.mapToolbarDrinksBtn {
+.mapVenueKindFilterBtn {
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -291,10 +289,8 @@
 /* An open panel is a selection, so it reads in ink (docs/DESIGN_SYSTEM.md
    "Coral is spent twice"). In a coral wash it sat beside "Plan a pub crawl" as a
    second coral control in the one row that has a single primary. */
-.mapToolbarLensBtn.isActive,
 .mapToolbarDrinkLaneBtn.isActive,
-.mapVenueKindFilterBtn.isActive,
-.mapToolbarDrinksBtn.isActive {
+.mapVenueKindFilterBtn.isActive {
   border-color: var(--state-selected-border);
   background: var(--state-selected-surface);
   color: var(--state-selected-ink);
@@ -468,27 +464,6 @@ html[data-theme="dark"] .drinkShapeChipLabel {
   color: inherit;
 }
 
-/* Progressive disclosure: the subtype row only mounts once a category is
-   picked, so the resting toolbar keeps exactly one strip. Both strips scroll
-   horizontally on their own, so neither can widen the toolbar at 390px. */
-.drinkShapeChipsMore {
-  margin: 0;
-  padding: 0 4px 4px;
-  font-size: var(--text-sm);
-  font-weight: 650;
-}
-
-.drinkShapeChipsMore a {
-  color: var(--accent-price-ink);
-  text-decoration: none;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .drinkShapeChipsMore a:hover {
-    text-decoration: underline;
-  }
-}
-
 .drinkShapeChipsStack {
   display: flex;
   flex-direction: column;
@@ -651,7 +626,6 @@ html[data-theme="dark"] .drinkShapeChipLabel {
     transform: translateX(calc(-50% - var(--desktop-venue-drawer-half-width)));
   }
 
-  .appShell.detail-open .mapToolbar .mapToolbarDesktopExtras,
   .appShell.detail-open .mapToolbar .conditionsChip,
   .appShell.detail-open .mapToolbar .zonePicker {
     display: none;
@@ -683,10 +657,8 @@ html[data-theme="dark"] .drinkShapeChipLabel {
     transform: translateX(calc(-50% + (var(--desktop-planner-rail-width) / 2)));
   }
 
-  .appShell.planning-open .mapToolbar .mapToolbarDesktopExtras,
   .appShell.planning-open .mapToolbar .conditionsChip,
   .appShell.planning-open .mapToolbar .zonePicker,
-  .appShell.story-open .mapToolbar .mapToolbarDesktopExtras,
   .appShell.story-open .mapToolbar .conditionsChip,
   .appShell.story-open .mapToolbar .zonePicker {
     display: none;
@@ -744,7 +716,6 @@ html[data-theme="dark"] .drinkShapeChipLabel {
     min-width: 0;
   }
 
-  .mapToolbarDesktopExtras,
   .mapToolbar > .mapToolbarRow > .conditionsChip,
   .mapToolbar > .mapToolbarRow > .zonePicker {
     display: none;
@@ -795,20 +766,13 @@ html[data-theme="dark"] .drinkShapeChipLabel {
     font-size: var(--text-xs);
   }
 
-  .mapToolbarLensBtn,
   .mapToolbarDrinkLaneBtn,
-  .mapVenueKindFilterBtn,
-  .mapToolbarDrinksBtn {
+  .mapVenueKindFilterBtn {
     min-height: 44px;
     height: 44px;
     padding: 0 10px;
     line-height: 1;
     box-sizing: border-box;
-  }
-
-  /* Desktop drink lens stays in the expand panel on phones. */
-  .mapToolbarDesktopExtras {
-    display: none;
   }
 
   .planBtnFull {
@@ -901,21 +865,19 @@ html[data-theme="dark"] .drinkShapeChipLabel {
   max-width: 100%;
 }
 
-/* The desktop bar is the shared map surface width, and its controls are
-   content-sized, so at 1440 the row ended some 390px short of the bar's own
-   right edge: an empty capsule beside a search field held to 388px. From the
-   width that seats the full desktop row, search takes the spare lane instead.
-   The search field follows its cell's width when a drawer narrows the lane. */
+/* On desktop, search has the whole first row and the controls share the
+   second. Controls arrive during load (the venue types, discovery, the Plan
+   control the fair-pint ask hides), so a shared row broke a chip or two off
+   onto a near-empty second row, and the measured bar height moved the zoom
+   column and banners with it. Two fixed rows keep the bar still. */
 @media (min-width: 901px) {
-  /* A larger browser font can make the controls wider than the map lane.
-     Wrap them before the search field paints over the next control. */
   .mapToolbarRow {
     flex-wrap: wrap;
   }
 
   .mapToolbarSearch {
-    flex: 1 1 auto;
-    min-width: min(100%, 176px);
+    flex: 1 1 100%;
+    min-width: 0;
   }
 
   .mapToolbarSearch .mapSearchSuggest--toolbar {

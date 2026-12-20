@@ -27,13 +27,17 @@ import { loadPintPriceLandingVenues } from "@/lib/pintPriceLandingDataset.server
 let summaries: BoroughSummary[] | null = null;
 let heritageCounts: ReadonlyMap<string, number> | null = null;
 
-/** Every borough in the dataset, ordered by pub count (see listBoroughs). */
+/** Show the lowest listed pints first, with unpriced boroughs at the end. */
 export async function getBoroughSummaries(): Promise<BoroughSummary[]> {
   if (summaries) return summaries;
   const venues = await loadPintPriceLandingVenues();
   const derived = listBoroughs(venues);
   if (derived.length === 0) return derived;
-  summaries = derived;
+  summaries = derived.sort((a, b) =>
+    (a.cheapestGbp ?? Infinity) - (b.cheapestGbp ?? Infinity) ||
+    (a.cheapestPint?.venueName ?? "").localeCompare(b.cheapestPint?.venueName ?? "") ||
+    a.name.localeCompare(b.name),
+  );
   return summaries;
 }
 

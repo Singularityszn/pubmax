@@ -10,6 +10,7 @@ import { formatSelectionHint } from "@/lib/mapSelectionHistory";
 import { stationListedPints } from "@/lib/stationListedPints.server";
 import { priceConfidence } from "@/lib/priceConfidence";
 import { getCity } from "@/lib/cities";
+import { infoPageMetadata } from "@/lib/infoPageMetadata";
 import { loadMapSelectableVenueIds } from "@/lib/mapEagerVenueIndex.server";
 import { pricedLandingJsonLd } from "@/lib/pricedLanding";
 import { readCityVenueIndex, venueMapUrl } from "@/lib/venueIndex";
@@ -96,11 +97,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const distance = first
     ? ` ${stationDistance(first.distanceMetres)} ${first.street ? "estimated walk" : "in a straight line"}.`
     : "";
-  return {
-    title: checkedTitle(title, pubs.map((row) => row.evidence?.observedAt)),
-    description: !first && places[0] ? `${answer} Find ${places[0].venue.name} on the map.` : `${answer}${distance}`,
-    alternates: { canonical: `/stations/${slug}` },
-  };
+  return infoPageMetadata(
+    `/stations/${slug}`,
+    checkedTitle(title, pubs.map((row) => row.evidence?.observedAt)),
+    !first && places[0] ? `${answer} Find ${places[0].venue.name} on the map.` : `${answer}${distance}`,
+  );
 }
 
 function stationDistance(metres: number) {
@@ -176,7 +177,10 @@ export default async function StationPage({ params }: Props) {
         </Link>
         <br />The station is {stationDistance(alternative.distanceMetres)} away in a straight line.
       </p>}
-      <Link href="/stations" className="listingLink">All stations</Link>
+      <nav className="boroughRoundLinks" aria-label="More London pub guides">
+        <Link href="/stations" className="listingLink">All stations</Link>
+        <Link prefetch={false} href="/borough" className="listingLink">Compare pint prices across London</Link>
+      </nav>
       <p><DataCreditsLink className="listingLink" /></p>
       <p>Station data: Powered by TfL Open Data. Contains OS data © Crown copyright and database rights.</p>
     </BoroughScreen>

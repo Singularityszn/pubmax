@@ -130,6 +130,7 @@ describe("build scripts", () => {
       "build:pubmaxxing-seed",
       "build:uk-base",
       "build:discover-board",
+      "build:map-opening",
     ];
     const bin = path.join(root, "node_modules", ".bin");
     mkdirSync(bin, { recursive: true });
@@ -156,11 +157,11 @@ describe("build scripts", () => {
     );
   });
 
-  it("builds the Discover board in a CLI Preview before Next supplies the public revision", () => {
+  it("builds Discover and Social prices in a CLI Preview before Next supplies the public revision", () => {
     const root = mkdtempSync(path.join(tmpdir(), "pubmax-discover-build-test-"));
     tempDirs.push(root);
     mkdirSync(path.join(root, "public/data"), { recursive: true });
-    mkdirSync(path.join(root, "data"));
+    mkdirSync(path.join(root, "data/generated"), { recursive: true });
     mkdirSync(path.join(root, "scripts"));
     cpSync(
       path.join(ROOT, "scripts/build_discover_board.mjs"),
@@ -175,10 +176,13 @@ describe("build scripts", () => {
     for (const input of [
       "lib",
       "node_modules",
-      "data/generated",
+      "data/generated/uk_pub_search.json",
+      "public/data/drink_price_updates",
+      "public/data/food_price_updates",
       "public/data/pint_prices_app_dataset.json",
       "public/data/spoonme",
       "public/data/uk_prices",
+      "public/data/venues_slim.json",
       "public/data/wetherspoons",
     ]) {
       symlinkSync(path.join(ROOT, input), path.join(root, input));
@@ -205,6 +209,10 @@ describe("build scripts", () => {
     );
     expect(board.cheapest.length).toBeGreaterThan(0);
     expect(board.baselines.length).toBeGreaterThan(0);
+    const social = JSON.parse(readFileSync(path.join(root, "data/generated/social_feed_prices.json"), "utf8"));
+    expect(social.revision).toBe("dpl_preview");
+    expect(social.candidates.length).toBeGreaterThan(0);
+    expect(social.alternatives.priceRead).toBe("ready");
   });
 
   it("regenerates both venue packs before the search index during validation", () => {

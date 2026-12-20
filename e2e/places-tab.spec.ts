@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { openNearbyListFromMobileMap } from "./helpers/mobileMapShell";
+import { mobileMapShellControl, openNearbyListFromMobileMap } from "./helpers/mobileMapShell";
 import { capturePage } from "./helpers/paintedFrame";
 
 // The city picker at /places: pick a city, set it, and prove the surfaces that
@@ -76,7 +76,7 @@ test.describe("places tab @390", () => {
     await expect(page.locator("[data-primary-action]")).toHaveCount(1);
 
     await expect(page.getByRole("link", { name: "Open London", exact: true })).toHaveAttribute("href", "/places?city=london");
-    await expect(page.getByText("Price coverage varies by place and source.", { exact: false })).toBeVisible();
+    await expect(head.getByText("Price coverage varies by place.", { exact: false })).toBeVisible();
     await expect(page.getByText("London is the one city with listed pint prices.", { exact: false })).toHaveCount(0);
     await expect(page.getByText("Prices coming", { exact: true })).toHaveCount(0);
     await expect(page.getByRole("link", { name: "Browse pubs across the UK", exact: true })).toHaveAttribute("href", /\/map/);
@@ -117,7 +117,7 @@ test.describe("places tab @390", () => {
     await expect(page.getByText(/mapped areas in Bath/)).toBeVisible();
     await expect(page.getByText("Areas coming", { exact: true })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Pint price coverage", exact: true })).toBeVisible();
-    await expect(page.getByText("Price coverage varies by place and source.", { exact: true })).toBeVisible();
+    await expect(page.getByText("Price coverage varies by place.", { exact: true })).toBeVisible();
     // London's areas are London's: they may never appear under another city.
     await expect(page.getByText("Clapham", { exact: true })).toHaveCount(0);
   });
@@ -144,11 +144,8 @@ test.describe("places tab @390", () => {
     // The root map is not rewritten to the chosen city: a bookmark keeps meaning
     // what it meant when somebody saved it.
     await expect(page).not.toHaveURL(/\/map\/manchester/);
-    await expect(page.locator(".citySwitcherTrigger").first()).toHaveAttribute(
-      "aria-label",
-      /Map area: London/,
-      { timeout: 45_000 },
-    );
+    const area = await mobileMapShellControl(page, "area", 45_000);
+    await expect(area).toHaveAttribute("aria-label", /^Map area: London\./);
   });
 });
 
