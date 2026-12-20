@@ -58,10 +58,6 @@
 [chromium] › drink-brand-landing.spec.ts › Guinness landing cross-surface journey › keeps brand Map state, restores Back, and arms the explicit log picker
 
 
-# https://github.com/Singularityszn/pubmax/issues/3864 map-accessibility.spec.ts
-[chromium] › map-accessibility.spec.ts › map keyboard and screen-reader venue path › updates open venue list after map movement and a venue-kind filter
-[chromium] › map-accessibility.spec.ts › map keyboard and screen-reader venue path › drops old base-pub rows during a disjoint pan before the next shard fetch
-
 # https://github.com/Singularityszn/pubmax/issues/3864 map-drink-plan.spec.ts
 [chromium] › map-drink-plan.spec.ts › phone generation respects the Wine map default
 [chromium] › map-drink-plan.spec.ts › phone generation respects an explicit Gin request
