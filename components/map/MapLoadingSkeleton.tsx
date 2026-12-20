@@ -16,6 +16,11 @@
 import PintLoader from "@/components/ui/pint-loader";
 import { mapLoadingPrimaryLine } from "@/lib/mapLoadingCopy";
 
+// Only the dynamic routes wait for a city. The static map already has its prices.
+export function MapRouteLoading() {
+  return <MapLoadingSkeleton routeLevel />;
+}
+
 type MapLoadingSkeletonProps = {
   /**
    * What this map is about to show. The route-level boundary cannot know it
