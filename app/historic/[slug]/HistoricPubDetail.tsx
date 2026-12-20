@@ -62,11 +62,7 @@ function collectedDay(isoDay: string): string {
   return Number.isFinite(ms) ? formatObservedDate(new Date(ms)) : isoDay;
 }
 
-// THE PRICE COMES FIRST AFTER THE NAME. The figure the app already lists for
-// this pub (the map pin's figure), the drink it is for, and who listed it on
-// which day, in the landing answer card's words. A pub we hold no price for
-// says so. A Pint Drop link needs a venue the page allows readers to open on
-// the map, because the map must select that venue to log the price.
+// A Pint Drop link needs a venue the map can select.
 function HistoricListedPint({
   venueId,
   listedPint,
@@ -104,7 +100,14 @@ function HistoricListedPint({
           {listedPint.pintName ? displayDrinkName(listedPint.pintName) : "Cheapest pint"}
         </span>
       </p>
-
+      <p className="hdPriceSource">
+        {listedPint.observedOn ? (
+          <>Listed <time dateTime={listedPint.observedOn}>{collectedDay(listedPint.observedOn)}</time>.{" "}</>
+        ) : null}
+        {venueId ? (
+          <Link prefetch={false} href={`/pubs/${encodeURIComponent(venueId)}`}>View pub prices</Link>
+        ) : null}
+      </p>
     </section>
   );
 }

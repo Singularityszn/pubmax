@@ -36,8 +36,18 @@ import "./pint-index.css";
 
 const SITE_URL = "https://pubmaxxing.com";
 const PAGE_TITLE = "London pint prices by borough and fare zone";
-const PAGE_DESCRIPTION =
-  "Compare London pint prices by borough and fare zone.";
+
+function indexDescription(snapshot: PintIndexSnapshot): string {
+  const { averageGbp, pubCount, cheapestBorough: low, dearestBorough: high } = indexSummary(buildLeagueTable(snapshot));
+  if (averageGbp === null) {
+    return "Compare London pint prices by borough and fare zone. See how the index uses one dated pint price per pub and leaves out estimates.";
+  }
+  const range = low && high && low.averageGbp < high.averageGbp
+    ? ` Borough averages range from ${formatPrice(low.averageGbp)} in ${low.name} to ${formatPrice(high.averageGbp)} in ${high.name}.`
+    : "";
+  const pubs = `${pubCount.toLocaleString("en-GB")} ${pubCount === 1 ? "pub" : "pubs"}`;
+  return `The London Pint Index for ${formatPintIndexDate(snapshot.generatedAt)} averages ${formatPrice(averageGbp)} across ${pubs}.${range} Compare fare zones.`;
+}
 
 type PageProps = { searchParams?: Promise<{ duty?: string | string[] }> };
 
@@ -59,22 +69,22 @@ export async function generateMetadata({ searchParams }: PageProps): Promise<Met
     };
   }
   // A valid empty snapshot is indexable. A failed read must still reject publication.
-  await loadPublicPintIndexSnapshotOrThrow();
+  const description = indexDescription(await loadPublicPintIndexSnapshotOrThrow());
   return {
     title: PAGE_TITLE,
-    description: PAGE_DESCRIPTION,
+    description,
     alternates: { canonical: "/pint-index" },
     robots: { index: true, follow: true },
     openGraph: {
       title: PAGE_TITLE,
-      description: PAGE_DESCRIPTION,
+      description,
       type: "website",
       url: "/pint-index",
     },
     twitter: {
       card: "summary_large_image",
       title: PAGE_TITLE,
-      description: PAGE_DESCRIPTION,
+      description,
     },
   };
 }
@@ -171,6 +181,13 @@ export default async function PintIndexPage({ searchParams }: PageProps) {
           </dl>
         ) : null}
 
+        {summary.averageGbp !== null && snapshot.observationWindow ? (
+          <p className="listingSectionDek">
+            The <time dateTime={snapshot.generatedAt}>{formatPintIndexDate(snapshot.generatedAt)}</time>{" "}
+            index uses each pub&rsquo;s latest recorded pint price. The records go back to{" "}
+            {formatPintIndexDate(snapshot.observationWindow.start)}.
+          </p>
+        ) : null}
         <DutyComparisons areas={dutyAreas} />
         <ListedDrinkCoverage coverage={pricedPubs.coverage} status={pricedPubs.status} />
 

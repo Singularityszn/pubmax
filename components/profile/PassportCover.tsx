@@ -1,7 +1,7 @@
 "use client";
 
 // The passport cover: the line under the profile head that says how many pubs
-// this person has been to and how many they want to try, and, on the owner's
+// this person has been to and how many they want to visit, and, on the owner's
 // own page, their patch from the Night Profile. A reader the account does not
 // share with gets no cover at all (the read answers 403).
 

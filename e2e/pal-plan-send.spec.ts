@@ -1,6 +1,6 @@
-import { expect, test, type Page } from "@playwright/test";
+import { type Page } from "@playwright/test";
 
-import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
+import { expect, test } from "./helpers/realPlanHost";
 
 // Pal Plan send: Pub Pal crawl ask lands in Plan, auto-generates, locks, shares one link.
 
@@ -40,8 +40,6 @@ async function dismissOnboarding(page: Page) {
 }
 
 async function palToLockedPlan(page: Page) {
-  await installAuthDoubles(page);
-  await seedSignedIn(page, "A");
   await page.goto("/pal/chat");
   const ask = "Plan a crawl in Soho for 4";
   await askOnPhone(page, ask);
@@ -71,7 +69,7 @@ for (const [label, viewport] of [
   ["phone 390px", PHONE],
   ["desktop", DESKTOP],
 ] as const) {
-  test(`${label}: Pal crawl ask auto-plans and shares one invite link`, async ({ page, context }) => {
+  test(`${label}: Pal crawl ask auto-plans and shares one invite link`, { tag: "@disposable-plan-auth" }, async ({ page, context }) => {
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);
     await page.setViewportSize(viewport);
     await page.emulateMedia({ reducedMotion: "reduce" });
