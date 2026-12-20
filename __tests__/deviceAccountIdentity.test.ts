@@ -132,14 +132,30 @@ describe("device account identity", () => {
   });
 
   // A's tab after a lost session: A's Plan is kept for A (#3723), and nobody is signed in.
+  const A_DEVICE = {
+    [DEVICE_ACCOUNT_OWNER_KEY]: "user-a",
+    "pubmax:optimistic-spill-posts:v1": '[{"id":"pending-a"}]',
+    "pubmax:pal-quest-stamps:v1": '["stamp-a"]',
+    pubmax_pub_pal_v1: '{"name":"Moss"}',
+    pubmax_handle: "karan",
+    "pubmax:plan-intake:v1": "A's answers",
+    "pubmax:plan-route-draft:v2": "A's route",
+  };
   function tabKeptForA() {
-    const local = sweepableStorage({ [DEVICE_ACCOUNT_OWNER_KEY]: "user-a", "pubmax:plan-intake:v1": "A's answers", pubmax_handle: "karan" });
+    const local = sweepableStorage({ ...A_DEVICE });
     const session = sweepableStorage({
       "pubmax:tab-account-owner:v1": "user-a",
       "pubmax:ask-plan-draft:v1": '{"query":"A old"}',
       "pubmax:plan-draft:v2": "A's request",
+      "pubmax:plan-sign-in:v1": JSON.stringify({ at: Date.now(), owner: "user-a" }),
+      "pubmax:wild-round-rota:v1": "A's rota",
     });
     return { local, session };
+  }
+  function guestAsksInTab(session: ReturnType<typeof sweepableStorage>) {
+    expect(releaseTabForGuestPlanRequest(session, null)).toBe(true);
+    session.setItem("pubmax:ask-plan-draft:v1", '{"query":"guest new"}');
+    session.setItem("pubmax:plan-draft:v2", "guest request");
   }
 
   it("holds A's kept Pal request from everyone but A", () => {
@@ -151,33 +167,48 @@ describe("device account identity", () => {
     expect(readTabOwnedAskPlanDraft(sweepableStorage({ "pubmax:ask-plan-draft:v1": "guest" }), null)).toEqual({ raw: "guest", held: false });
   });
 
-  it("starts a guest's own Plan when a request is made signed out in A's tab", () => {
+  it("releases only this tab's Plan set and stamp when a request is made signed out in A's tab", () => {
     const { local, session } = tabKeptForA();
-    expect(releaseTabForGuestPlanRequest(local, session, undefined)).toBe(false);
-    expect(releaseTabForGuestPlanRequest(local, session, "user-a")).toBe(false);
+    expect(releaseTabForGuestPlanRequest(session, undefined)).toBe(false);
+    expect(releaseTabForGuestPlanRequest(session, "user-a")).toBe(false);
     expect(session.getItem("pubmax:ask-plan-draft:v1")).toBe('{"query":"A old"}');
 
-    expect(releaseTabForGuestPlanRequest(local, session, null)).toBe(true);
-    for (const key of ["pubmax:ask-plan-draft:v1", "pubmax:plan-draft:v2", "pubmax:tab-account-owner:v1"]) expect(session.getItem(key)).toBeNull();
-    for (const key of [DEVICE_ACCOUNT_OWNER_KEY, "pubmax:plan-intake:v1", "pubmax_handle"]) expect(local.getItem(key)).toBeNull();
+    expect(releaseTabForGuestPlanRequest(session, null)).toBe(true);
+    for (const key of ["pubmax:ask-plan-draft:v1", "pubmax:plan-draft:v2", "pubmax:plan-sign-in:v1", "pubmax:tab-account-owner:v1"]) expect(session.getItem(key)).toBeNull();
+    expect(session.getItem("pubmax:wild-round-rota:v1")).toBe("A's rota");
+    for (const [key, value] of Object.entries(A_DEVICE)) expect(local.getItem(key)).toBe(value);
     session.setItem("pubmax:ask-plan-draft:v1", '{"query":"guest new"}');
     expect(readTabOwnedAskPlanDraft(session, null)).toEqual({ raw: '{"query":"guest new"}', held: false });
-    expect(releaseTabForGuestPlanRequest(local, session, null)).toBe(false);
+    expect(releaseTabForGuestPlanRequest(session, null)).toBe(false);
   });
 
-  for (const account of ["user-a", "user-b"]) {
-    it(`gives ${account} only the guest's request after it signs in, never A's earlier Plan`, () => {
-      const { local, session } = tabKeptForA();
-      releaseTabForGuestPlanRequest(local, session, null);
-      session.setItem("pubmax:ask-plan-draft:v1", '{"query":"guest new"}');
-      session.setItem("pubmax:plan-draft:v2", "guest request");
-      expect(keepGuestPlanForSignIn(local, session)).toBe(true);
-      bindDeviceAccountOwner(account, local, session);
-      expect(readTabOwnedAskPlanDraft(session, account)).toEqual({ raw: '{"query":"guest new"}', held: false });
-      expect(session.getItem("pubmax:plan-draft:v2")).toBe("guest request");
-      expect(local.getItem("pubmax:plan-intake:v1")).toBeNull();
-    });
-  }
+  it("gives A the guest's request only through Plan's sign-in handoff", () => {
+    const plain = tabKeptForA();
+    guestAsksInTab(plain.session);
+    expect(bindDeviceAccountOwner("user-a", plain.local, plain.session)).toBe(true);
+    expect(readTabOwnedAskPlanDraft(plain.session, "user-a")).toEqual({ raw: null, held: false });
+    expect(plain.session.getItem("pubmax:plan-draft:v2")).toBeNull();
+    for (const [key, value] of Object.entries(A_DEVICE)) expect(plain.local.getItem(key)).toBe(value);
+
+    const handedOff = tabKeptForA();
+    guestAsksInTab(handedOff.session);
+    expect(keepGuestPlanForSignIn(handedOff.local, handedOff.session)).toBe(true);
+    bindDeviceAccountOwner("user-a", handedOff.local, handedOff.session);
+    expect(readTabOwnedAskPlanDraft(handedOff.session, "user-a")).toEqual({ raw: '{"query":"guest new"}', held: false });
+    expect(handedOff.session.getItem("pubmax:plan-draft:v2")).toBe("guest request");
+    bindDeviceAccountOwner("user-a", handedOff.local, handedOff.session);
+    expect(handedOff.session.getItem("pubmax:plan-draft:v2")).toBe("guest request");
+  });
+
+  it("gives B nothing of A's after a guest's request in A's tab", () => {
+    const { local, session } = tabKeptForA();
+    guestAsksInTab(session);
+    expect(keepGuestPlanForSignIn(local, session)).toBe(true);
+    bindDeviceAccountOwner("user-b", local, session);
+    expect(readTabOwnedAskPlanDraft(session, "user-b")).toEqual({ raw: null, held: false });
+    expect(session.getItem("pubmax:plan-draft:v2")).toBeNull();
+    for (const key of Object.keys(A_DEVICE)) if (key !== DEVICE_ACCOUNT_OWNER_KEY) expect(local.getItem(key)).toBeNull();
+  });
 
   it("keeps only an explicitly handed-off guest Plan through first sign-in, as the composer last wrote it", () => {
     const local = fakeStorage({ "pubmax:plan-route-draft:v2": "guest route", pubmax_handle: "stale" });

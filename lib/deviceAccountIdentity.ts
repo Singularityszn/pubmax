@@ -43,6 +43,18 @@ export const DEVICE_ACCOUNT_OWNER_KEY = "pubmax_account_owner";
 export const LAST_CREW_STORAGE_KEY = "pubmax-last-crew-v1";
 export const NEAR_DRINK_FILTERS_KEY = "pubmax:near-drink:v1";
 const TAB_ACCOUNT_OWNER_KEY = "pubmax:tab-account-owner:v1";
+// Set when a guest's Plan request released an account's tab: that account gets the Plan only through its sign-in handoff.
+const TAB_GUEST_PLAN_KEY = "pubmax:tab-guest-plan:v1";
+/** This tab's Plan set: the composer draft, a Pal or map request, an import review and the planning intent. */
+const TAB_PLAN_SESSION_KEYS: readonly string[] = [
+  PUB_IMPORT_REVIEW_KEY,
+  "pubmaxx:plan-draft:v1",
+  "pubmax:plan-draft:v2",
+  PLAN_ONBOARDING_ALTERNATIVE_KEY,
+  ASK_PLAN_DRAFT_STORAGE_KEY,
+  PLANNING_INTENT_STORAGE_KEY,
+  TAB_GUEST_PLAN_KEY,
+];
 
 /** Same-tab notice that the device identity set changed under a reader. */
 export const DEVICE_IDENTITY_CHANGED_EVENT = "pubmax:device-identity-changed";
@@ -108,6 +120,7 @@ export const DEVICE_IDENTITY_SESSION_KEYS = [
   "pubmax:arrival-welcome:v1",
   "pubmaxx:price-mission-dismiss:v1",
   "pubmax:ask-plan-draft:v1",
+  TAB_GUEST_PLAN_KEY,
 ] as const;
 
 const DEVICE_IDENTITY_SESSION_PREFIXES = ["pubmax:map-spots:v1:guest:", "pubmax_pint_drop_draft:", COMMENT_DRAFT_PREFIX] as const;
@@ -196,10 +209,14 @@ export function clearDeviceAccountSessionArtifacts(session: SweepableStorage | n
   showLegRouteOnMap(null);
   if (!preservePlan) removeKey(session, TAB_ACCOUNT_OWNER_KEY);
   for (const key of DEVICE_IDENTITY_SESSION_KEYS) {
-    if (preservePlan && [PUB_IMPORT_REVIEW_KEY, "pubmaxx:plan-draft:v1", "pubmax:plan-draft:v2", PLAN_ONBOARDING_ALTERNATIVE_KEY, "pubmax:ask-plan-draft:v1", PLANNING_INTENT_STORAGE_KEY].includes(key)) continue;
+    if (preservePlan && TAB_PLAN_SESSION_KEYS.includes(key)) continue;
     removeKey(session, key);
   }
   removePrefixed(session, DEVICE_IDENTITY_SESSION_PREFIXES);
+  notifySessionListeners();
+}
+
+function notifySessionListeners(): void {
   sessionRevision += 1;
   for (const listener of [...sessionListeners]) listener();
 }
@@ -242,9 +259,13 @@ export function bindDeviceAccountOwner(
   if (previousOwner === userId) {
     const tabOwnerChanged = tabOwner !== null && tabOwner !== userId;
     if (tabOwnerChanged) clearDepartedTabSession(session);
+    const guestPlan = takeGuestPlanForSignIn(local, session, userId);
+    const guestPlanDropped = readKey(session, TAB_GUEST_PLAN_KEY) !== null && !guestPlan;
+    if (guestPlanDropped) for (const key of TAB_PLAN_SESSION_KEYS) removeKey(session, key);
+    removeKey(session, TAB_GUEST_PLAN_KEY);
     writeKey(session, TAB_ACCOUNT_OWNER_KEY, userId);
-    restoreGuestPlanAfterSignIn(takeGuestPlanForSignIn(local, session, userId), local, session, userId);
-    return tabOwnerChanged;
+    restoreGuestPlanAfterSignIn(guestPlan, local, session, userId);
+    return tabOwnerChanged || guestPlanDropped;
   }
   const guestPlan = previousOwner === null ? takeGuestPlanForSignIn(local, session) : null;
   if (previousOwner !== null) {
@@ -292,19 +313,22 @@ export function readTabOwnedAskPlanDraft(
 
 /**
  * A Plan request made signed out, in a tab still stamped for an account, is a
- * fresh guest action. The old owner's set and stamps go first, as when another
- * account arrives, so the request opens at once and never mixes with theirs.
- * A passive session loss writes no request, so the owner's Plan stays (#3723).
- * `viewerId` is undefined until identity resolves: then nothing is released.
- * Returns true when it released, so the caller can tell readers to re-read.
+ * fresh guest action. Only this tab's Plan set, its pending Plan sign-in and its
+ * stamp go, so the request opens at once and never mixes with the owner's.
+ * Everything device-wide stays: the owner is usually the same person after a
+ * lost session. The tab is marked as the guest's, so the owner gets the request
+ * only through Plan's sign-in handoff. A passive session loss writes no request,
+ * so the owner's Plan stays (#3723). `viewerId` is undefined until identity
+ * resolves: then nothing is released. Returns true when it released.
  */
 export function releaseTabForGuestPlanRequest(
-  local: SweepableStorage | null,
   session: SweepableStorage | null,
   viewerId: string | null | undefined,
 ): boolean {
   if (viewerId !== null || !readKey(session, TAB_ACCOUNT_OWNER_KEY)) return false;
-  releaseDeviceAccountOwner(local, session);
+  for (const key of [TAB_ACCOUNT_OWNER_KEY, PLAN_SIGN_IN_KEY, ...TAB_PLAN_SESSION_KEYS]) removeKey(session, key);
+  writeKey(session, TAB_GUEST_PLAN_KEY, "1");
+  notifySessionListeners();
   return true;
 }
 
