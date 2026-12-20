@@ -464,7 +464,8 @@
   background: var(--panel-raised);
   color: var(--ink);
 }
-.nightCrawl__enter--hold { visibility: hidden; }
+/* Hidden by default: plan.css gives it a box only while the card says pending or on, so a browser without :has() gets 0 px. */
+.nightCrawl__enter.nightCrawl__enter--hold { display: none; visibility: hidden; }
 
 /* The surface takes focus when it opens; the screen is the focus target, not a control. */
 .nightCrawl:focus { outline: none; }

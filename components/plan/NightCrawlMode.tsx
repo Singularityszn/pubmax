@@ -205,7 +205,7 @@ export default function NightCrawlMode({ planId, initialState }: { planId: strin
     const back = opener.current;
     opener.current = null;
     if (document.activeElement && document.activeElement !== document.body) return;
-    const target = back === "entry" ? entryRef.current : back?.isConnected ? back : document.getElementById("plan-card-title") ?? entryRef.current;
+    const target = (back === "entry" ? entryRef.current : back?.isConnected ? back : null) ?? document.getElementById("plan-card-title") ?? entryRef.current;
     target?.focus({ preventScroll: true });
   }, [showSurface]);
 
