@@ -1,3 +1,8 @@
+import { formatDistance } from "@/lib/formatDistance";
+import { haversineKm } from "@/lib/haversine";
+
+export const POUR_PREVIEW_SIZE = 4;
+
 export type PourLaneId = "beer" | "wine" | "cocktail" | "af" | "coffee";
 
 type PourGlassKind = "pint" | "wine" | "collins" | "tulip" | "cup";
@@ -9,7 +14,25 @@ export type PourDrinkRow = {
   drink: string;
   pub: string;
   borough: string;
+  point?: [lng: number, lat: number];
 };
+
+export function straightLineForStops(stops: readonly PourDrinkRow[]): string | null {
+  if (stops.length < 2) return null;
+  let metres = 0;
+  for (let index = 1; index < stops.length; index++) {
+    const from = stops[index - 1]?.point;
+    const to = stops[index]?.point;
+    if (!from || !to) return null;
+    metres += haversineKm(from, to) * 1000;
+  }
+  if (!Number.isFinite(metres)) return null;
+  return formatDistance(metres, {
+    roundToMetres: 10,
+    metres: (m) => m < 10 ? "<10 m" : `${m} m`,
+    kilometres: (km) => `${km.toFixed(1)} km`,
+  });
+}
 
 export type PourLane = {
   id: PourLaneId;

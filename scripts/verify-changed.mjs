@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Local no-mistakes Test step: `npm run verify:no-mistakes:changed`.
+ * Local verification and the related unit tests for protected pull requests.
  * Execution and isolation contract:
  * docs/rules/scripts-ci-gates-and-audits.md#the-no-mistakes-test-step-runs-change-scoped-checks-and-ci-runs-the-full-suite
  */
@@ -97,9 +97,10 @@ export function importGraph(files, readText, resolverCandidates = []) {
  *   importers: Map<string, Set<string>>,
  *   testFiles: string[],
  *   readText: (path: string) => string,
+ *   prTests?: boolean,
  * }} input
  */
-export function planChecks({ changed, importers, testFiles, readText }) {
+export function planChecks({ changed, importers, testFiles, readText, prTests = false }) {
   const present = changed.filter((file) => file.status !== "D").map((file) => file.path);
   const paths = changed.map((file) => file.path);
   const touches = (patterns) => paths.some((path) => matchesAny(patterns, path));
@@ -133,7 +134,8 @@ export function planChecks({ changed, importers, testFiles, readText }) {
       return false;
     }
     // Deleted paths too: a fence that reads a deleted doc must fail here.
-    return paths.some((path) => path !== test && text.includes(path));
+    return paths.some((path) => path !== test && (text.includes(path) ||
+      (prTests && /^(?:docs|data|public\/data)\/|\.md$/.test(path) && text.includes(posix.basename(path)))));
   });
 
   // Vitest treats package and runner config paths as requests to run every test.
@@ -161,6 +163,21 @@ export function planChecks({ changed, importers, testFiles, readText }) {
 
 const TSCONFIG_DIR = "node_modules/.cache/verify-changed";
 
+function relatedTests(tests, prTests = false) {
+  return {
+    label: "unit tests (related)",
+    command: "node_modules/.bin/vitest",
+    args: [
+      "related",
+      "--run",
+      "--maxWorkers=2",
+      ...(prTests ? [] : ["--passWithNoTests"]),
+      ...POSTGRES_BACKED_SUITES.flatMap((suite) => ["--exclude", suite]),
+      ...tests.map((path) => path.startsWith("-") ? `./${path}` : path),
+    ],
+  };
+}
+
 /**
  * The commands a plan runs, in order.
  * @param {ReturnType<typeof planChecks>} plan
@@ -184,20 +201,7 @@ export function checkSteps(plan) {
       args: ["node_modules/@typescript/native/lib/tsc.js", "--noEmit", "-p", `${TSCONFIG_DIR}/tsconfig.json`],
     });
   }
-  if (plan.tests.length > 0) {
-    steps.push({
-      label: "unit tests (related)",
-      command: "node_modules/.bin/vitest",
-      args: [
-        "related",
-        "--run",
-        "--maxWorkers=2",
-        "--passWithNoTests",
-        ...POSTGRES_BACKED_SUITES.flatMap((suite) => ["--exclude", suite]),
-        ...plan.tests,
-      ],
-    });
-  }
+  if (plan.tests.length > 0) steps.push(relatedTests(plan.tests));
   if (plan.validateData) steps.push({ label: "validate-data", command: "npm", args: ["run", "validate-data"] });
   if (plan.dbTypes) steps.push({ label: "db:types:check", command: "npm", args: ["run", "db:types:check"] });
   if (plan.e2eSkips) {
@@ -239,15 +243,19 @@ function writeScopedTsconfig(files) {
   writeFileSync(join(dir, "tsconfig.json"), `${JSON.stringify(config, null, 2)}\n`);
 }
 
-function changedSince(base) {
+function changedSince(base, prTests) {
   const git = (...args) => execFileSync("git", args, { cwd: REPO_ROOT, encoding: "utf8" });
   const changed = new Map();
-  for (const line of git("diff", "--name-status", "--no-renames", base).split("\n").filter(Boolean)) {
-    const [status, path] = line.split("\t");
+  const entries = git("diff", "--name-status", "-z", "--no-renames", base, ...(prTests ? ["HEAD"] : []), "--").split("\0");
+  for (let index = 0; index < entries.length - 1; index += 2) {
+    const status = entries[index];
+    const path = entries[index + 1];
     changed.set(path, { path, status: status === "D" ? "D" : status === "A" ? "A" : "M" });
   }
-  for (const path of git("ls-files", "--others", "--exclude-standard").split("\n").filter(Boolean)) {
-    changed.set(path, { path, status: "A" });
+  if (!prTests) {
+    for (const path of git("ls-files", "-z", "--others", "--exclude-standard").split("\0").filter(Boolean)) {
+      changed.set(path, { path, status: "A" });
+    }
   }
   return [...changed.values()].sort((a, b) => a.path.localeCompare(b.path));
 }
@@ -290,25 +298,33 @@ function run(step) {
 }
 
 function main() {
-  const base = mergeBase(process.env);
+  const prTests = process.argv[2] === "--pr-tests";
+  const base = prTests ? "HEAD^1" : mergeBase(process.env);
   if (!base) {
     console.error("[verify:changed] No merge-base with origin/main. Fetch origin/main or set PUBMAX_VERIFY_BASE.");
     process.exit(1);
   }
 
-  const changed = changedSince(base);
-  const sources = execFileSync("git", ["ls-files", "-co", "--exclude-standard"], { cwd: REPO_ROOT, encoding: "utf8" })
-    .split("\n")
+  const changed = changedSince(base, prTests);
+  const sources = execFileSync("git", ["ls-files", "-z", prTests ? "-c" : "-co", "--exclude-standard"], { cwd: REPO_ROOT, encoding: "utf8" })
+    .split("\0")
     .filter((path) => SOURCE.test(path) && !path.startsWith("node_modules/"));
   const readText = (path) => readFileSync(join(REPO_ROOT, path), "utf8");
   const plan = planChecks({
     changed,
+    prTests,
     importers: importGraph(sources, readText, changed.map((file) => file.path)),
     testFiles: sources.filter((path) => TEST_FILE.test(path)),
     readText,
   });
 
   console.log(`[verify:changed] ${changed.length} changed file(s) since ${base.slice(0, 12)}.`);
+  if (prTests) {
+    // Exercise the committed map even for a diff with no related unit tests.
+    const tests = [...new Set([...plan.tests, "__tests__/fairPint.test.ts"])];
+    if (!run(relatedTests(tests, true))) process.exit(1);
+    return;
+  }
   console.log(
     `[verify:changed] Scoped: lint ${plan.lint.length}, typecheck ${plan.typecheck.length}, related sources ${plan.tests.length}.`,
   );

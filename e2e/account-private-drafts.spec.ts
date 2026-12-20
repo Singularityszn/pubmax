@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { ACCOUNTS, AUTH_STORAGE_KEY, DEVICE_ACCOUNTS_KEY, accessJwt, installAuthDoubles, seedSignedIn, switchRememberedAccount } from './helpers/authDoubles';
+import { ACCOUNTS, AUTH_STORAGE_KEY, DEVICE_ACCOUNTS_KEY, accessJwt, addSessionHint, installAuthDoubles, seedSignedIn, switchRememberedAccount } from './helpers/authDoubles';
 import { installDeterministicMapBasemap } from './helpers/mapNetworkFixtures';
 import type { SpeechRecognitionLike } from '../lib/pintDropSpeech';
 
@@ -134,7 +134,8 @@ async function openComposer(page: Page, account: 'A' | 'B' = 'A', writeStory = t
   if (!(await inspector.isVisible()) && await expand.isVisible()) await expand.click();
   await expect(inspector).toBeVisible();
   await inspector.getByRole('tab', { name: 'Prices', exact: true }).click();
-  await inspector.getByRole('button', { name: /log what you paid/i }).click();
+  // The phone hero repeats the Prices tab's door without the pub's name.
+  await inspector.getByRole('button', { name: /^Log what you paid at / }).click();
   const form = inspector.locator('form.dropComposer');
   await expect(form).toBeVisible();
   await form.getByRole('button', { name: 'Add a photo or story' }).click();
@@ -145,11 +146,13 @@ async function openComposer(page: Page, account: 'A' | 'B' = 'A', writeStory = t
   return form;
 }
 
-async function assertPrivateArtifactsGone(page: Page) {
+// A provider sign-out keeps the owner's Plan for a return (nativeAuthProvider.test.tsx);
+// the next account's sign-in clears it.
+async function assertPrivateArtifactsGone(page: Page, ownerPlanKept = false) {
   await expect.poll(() => page.evaluate(({ draft, plan, mission }) => ({
     draft: sessionStorage.getItem(draft), other: sessionStorage.getItem(`${draft}-other`),
-    plan: sessionStorage.getItem(plan), mission: sessionStorage.getItem(mission),
-  }), { draft: DRAFT, plan: PLAN, mission: MISSION })).toEqual({ draft: null, other: null, plan: null, mission: null });
+    plan: sessionStorage.getItem(plan) === null ? null : 'kept', mission: sessionStorage.getItem(mission),
+  }), { draft: DRAFT, plan: PLAN, mission: MISSION })).toEqual({ draft: null, other: null, plan: ownerPlanKept ? 'kept' : null, mission: null });
   expect(await page.evaluate(() => [sessionStorage.getItem('g13-unrelated'), sessionStorage.getItem('pubmax_pint_drop_draftish:keep')])).toEqual(['keep', 'keep']);
 }
 
@@ -172,8 +175,11 @@ for (const [departure, width] of [['provider sign-out', 390], ['provider sign-ou
     }
     await page.evaluate(() => (window as HarnessWindow).g13Speech.deliver('LATE A SECRET'));
     await expect.poll(() => page.evaluate(() => (window as HarnessWindow).g13Speech.stopCount)).toBe(1);
-    await assertPrivateArtifactsGone(page);
-    if (departure === 'provider sign-out') await provider(page, 'B');
+    await assertPrivateArtifactsGone(page, departure === 'provider sign-out');
+    if (departure === 'provider sign-out') {
+      await provider(page, 'B');
+      await assertPrivateArtifactsGone(page);
+    }
     await accountSurface(page, 'B');
     const menu = page.locator('.authAccountMenu');
     if (await menu.isVisible()) await page.keyboard.press('Escape');
@@ -189,6 +195,79 @@ for (const [departure, width] of [['provider sign-out', 390], ['provider sign-ou
   });
 }
 
+const PLAN_REQUEST = 'A private Plan request';
+const PLAN_FIELD = 'Where, how many, what budget';
+const PLAN_DOORS = ['/plan', '/plan?describe=1'];
+
+// A real sign-out: the doubles stop signing A in on each document, and the read cookie goes.
+async function signOutForReal(page: Page, auth: Awaited<ReturnType<typeof setup>>) {
+  await provider(page, null);
+  await auth.signedInAs(null);
+  await page.context().clearCookies();
+}
+
+async function signInAgain(page: Page, auth: Awaited<ReturnType<typeof setup>>, account: 'A' | 'B') {
+  await addSessionHint(page, page.url(), account);
+  await auth.signedInAs(account);
+  await page.goto('/today');
+  await expectTabOwner(page, account);
+}
+
+// The phone header can hide Account options, so the tab's owner stamp is the signed-in signal.
+async function expectTabOwner(page: Page, account: 'A' | 'B') {
+  await expect.poll(() => page.evaluate(() => sessionStorage.getItem('pubmax:tab-account-owner:v1'))).toBe(ACCOUNTS[account].id);
+}
+
+// Plan is read once the header knows who is here and the page has gone idle,
+// so a prefill that runs after hydration has already happened.
+async function settledPlan(page: Page, path: string, account: 'A' | 'B' | null) {
+  await page.goto(path);
+  if (account) await expectTabOwner(page, account);
+  else await expect(page.getByRole('link', { name: 'Sign in', exact: true })
+    .or(page.getByRole('button', { name: 'Sign in', exact: true })).first()).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Plan a pub crawl' })).toBeVisible();
+  await page.waitForLoadState('load');
+  await page.evaluate(() => new Promise<void>(resolve => requestIdleCallback(() => resolve())));
+  return page.getByRole('textbox', { name: PLAN_FIELD, exact: true }).filter({ visible: true }).first();
+}
+
+async function expectNoPlanRequest(page: Page, path: string, account: 'A' | 'B' | null) {
+  // With no request to prefill, Plan may open step by step without the describe field.
+  const field = await settledPlan(page, path, account);
+  if (await field.count()) await expect(field).toHaveValue('');
+  await expect(page.locator('body')).not.toContainText(PLAN_REQUEST);
+  expect(await page.evaluate(request => [...document.querySelectorAll('input, textarea')]
+    .some(input => (input as HTMLInputElement).value.includes(request)), PLAN_REQUEST)).toBe(false);
+}
+
+for (const width of [390, 1440]) {
+  test(`provider sign-out keeps A's Plan request for A only, and B's sign-in clears it at ${width}px`, async ({ page }) => {
+    const auth = await setup(page, width);
+    await page.goto('/pal');
+    const owners = () => page.evaluate(() => ({
+      tab: sessionStorage.getItem('pubmax:tab-account-owner:v1'), device: localStorage.getItem('pubmax_account_owner'),
+    }));
+    await expect.poll(owners).toEqual({ tab: ACCOUNTS.A.id, device: ACCOUNTS.A.id });
+    await seedOtherPrivateArtifacts(page);
+    await signOutForReal(page, auth);
+    await assertPrivateArtifactsGone(page, true);
+    expect(await owners()).toEqual({ tab: ACCOUNTS.A.id, device: ACCOUNTS.A.id });
+    // Nobody is signed in, so Plan opens empty and the request waits for A.
+    for (const path of PLAN_DOORS) await expectNoPlanRequest(page, path, null);
+    await shot(page, `signed-out-plan-empty-${width}`);
+    await assertPrivateArtifactsGone(page, true);
+    await signInAgain(page, auth, 'A');
+    await expect(await settledPlan(page, '/plan?describe=1', 'A')).toHaveValue(PLAN_REQUEST);
+    await shot(page, `owner-plan-request-back-${width}`);
+    await seedOtherPrivateArtifacts(page);
+    await signOutForReal(page, auth);
+    await signInAgain(page, auth, 'B');
+    await assertPrivateArtifactsGone(page);
+    await expect.poll(owners).toEqual({ tab: ACCOUNTS.B.id, device: ACCOUNTS.B.id });
+    for (const path of PLAN_DOORS) await expectNoPlanRequest(page, path, 'B');
+  });
+}
+
 test('same-account refresh preserves the open story, Plan handoff and skipped mission', async ({ page }) => {
   await setup(page);
   const form = await openComposer(page);
@@ -197,7 +276,8 @@ test('same-account refresh preserves the open story, Plan handoff and skipped mi
   const before = await page.evaluate(() => ({ ...sessionStorage }));
   await provider(page, 'A', 'TOKEN_REFRESHED');
   await expect(form.getByRole('textbox', { name: 'Story', exact: true })).toHaveValue('A private typed story');
-  expect(await page.evaluate(() => ({ ...sessionStorage }))).toEqual(before);
+  // A refreshed token may add its own push bookkeeping; nothing held may change.
+  expect(await page.evaluate(() => ({ ...sessionStorage }))).toMatchObject(before);
   await shot(page, 'same-account-preserves-story');
 });
 
@@ -214,7 +294,9 @@ test('B sign-in after an expired-session reload clears A persisted drafts before
   expect(await page.evaluate(key => sessionStorage.getItem(key), DRAFT)).not.toBeNull();
   await page.getByRole('link', { name: 'Sign in', exact: true }).first().click();
   await expect(page).toHaveURL(/\/login/);
-  await page.getByRole('textbox', { name: 'Sign in with your email', exact: true }).fill(ACCOUNTS.B.email);
+  // An in-app link opens sign-in as a sheet over the page (app/@modal/(.)login).
+  const signIn = page.getByRole('dialog', { name: 'Sign in or join', exact: true });
+  await signIn.getByRole('textbox', { name: 'Continue with email', exact: true }).fill(ACCOUNTS.B.email);
   await provider(page, 'B');
   await assertPrivateArtifactsGone(page);
   await auth.signedInAs('B');

@@ -58,14 +58,14 @@ export function onboardingStepNumber(step: OnboardingStep): number {
 
 export const BUDGET_QUESTION = {
   title: "What's a fair pint to you?",
-  why: "We use this to count the pubs near you that come in under it.",
+  why: "We'll count nearby pubs with a pint at or below your limit.",
   privacy: "Your budget is saved on this device. When you plan a night, it goes in the planner link and to our server.",
 } as const;
 
 /** The location ask's reason, spent on its own screen before the system prompt. */
 export const LOCATION_PRIMER = {
   title: "Find the cheapest pint near you.",
-  why: "Your location lets us rank pubs by how far you'd walk for the price.",
+  why: "Use your location or choose a London area to compare prices and walking distances.",
   privacy: "We use your location to rank nearby pubs and pick an area for your plan. Your coordinates are never stored or sent.",
 } as const;
 

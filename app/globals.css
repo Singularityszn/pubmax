@@ -440,7 +440,7 @@
   --z-backdrop: 80;          /* auth claim-night full-screen backdrop */
   --z-map-base: 450;         /* lowest map overlay: mapLegend, mapHeroCard */
   --z-map-poi: 455;          /* POI category toggles */
-  --z-map-controls: 456;     /* placeStoriesControl, bandPicker */
+  --z-map-controls: 456;     /* placeStoriesControl */
   --z-map-cards: 460;        /* poiLabelCard */
   --z-map-hover: 470;        /* venueHoverCard + map price/layers FABs */
   --z-map-panel: 500;        /* routePanel, mapDrawer */
@@ -500,8 +500,6 @@
    API for other agents/components to adopt:
      .ink-stamp        — base treatment: brass hairline border, inset
                           "pressed" shadow, data face, tabular numerals.
-     .ink-stamp--flat   — same border/shadow, no data face (for chips whose
-                          copy is words, not numbers, e.g. provenance/vibe).
    There is no longer a tilt class. It existed for the price plaque alone,
    and a price no longer leans (see .price-plaque below). The
    `--ink-stamp-tilt` token stays, because the /about seal still reads it.
@@ -515,11 +513,6 @@
   font-weight: 700;
   letter-spacing: 0.02em;
   font-variant-numeric: tabular-nums;
-}
-
-.ink-stamp--flat {
-  font-family: var(--font-body);
-  font-variant-numeric: normal;
 }
 
 /* No grey flash on a tap, anywhere in the app (design plan step 0.6). The
@@ -736,28 +729,6 @@ button {
       scale: var(--shared-press-scale, var(--press-scale));
     }
   }
-}
-
-.loadingShell {
-  /* A held page is plain paper: no dot grid, no graph paper (docs/VOICE.md,
-     "Template patterns", dot-grid). The wait is the copy, not a texture. */
-  min-height: 100dvh;
-  display: grid;
-  place-items: center;
-  background: var(--paper);
-  text-align: center;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .loadingShell .eyebrow {
-    animation: pulse 1.6s ease-in-out infinite;
-  }
-}
-
-.loadingShell h1 {
-  margin: var(--space-2) 0 0;
-  font-family: var(--font-display);
-  font-size: var(--text-xl);
 }
 
 @keyframes pulse {
@@ -1552,37 +1523,6 @@ input[type="range"] {
   min-height: 44px;
 }
 
-.mapToolbarClear {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 20px;
-  height: 20px;
-  border: 0;
-  border-radius: 50%;
-  background: transparent;
-  color: var(--muted);
-  cursor: pointer;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .mapToolbarClear:hover {
-    color: var(--ink);
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .mapToolbarClear {
-    transition:
-      color var(--duration-base) var(--ease-out),
-      transform var(--duration-press) var(--ease-out);
-  }
-  .mapToolbarClear:active {
-    transform: scale(0.97);
-    --shared-press-scale: 1;
-  }
-}
-
 .planBtn {
   display: inline-flex;
   align-items: center;
@@ -2304,45 +2244,6 @@ html[data-theme="dark"] .appShell .mapStage .maplibregl-ctrl-group button .mapli
 .placeStoriesToggle.on {
   border-color: var(--state-selected-border);
   color: var(--state-selected-ink);
-}
-
-.bandPicker {
-  position: relative;
-  right: auto;
-  bottom: auto;
-  z-index: var(--z-map-controls);
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  max-width: 300px;
-  padding: 8px 9px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
-  background: color-mix(in srgb, var(--panel-raised) 94%, transparent);
-  box-shadow: var(--shadow);
-  backdrop-filter: blur(8px);
-}
-
-.bandPickerRow {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-}
-
-.bandActiveCard {
-  padding-top: 6px;
-  border-top: 1px solid var(--line);
-}
-
-.bandActiveCard a {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-size: var(--text-2xs);
-  font-weight: 600;
-  color: var(--ink);
-  text-decoration: underline;
-  text-underline-offset: 0.18em;
 }
 
 /* Soft basemap retry chip — recoverable tile/WebGL failures after first paint.
@@ -4706,7 +4607,8 @@ html[data-theme="dark"] .appShell .mapStage .maplibregl-ctrl-group button .mapli
   .logDropBar {
     position: sticky;
     bottom: 8px;
-    z-index: 2;
+    /* Below the phone venue sheet's floating header (z-index 2). */
+    z-index: 1;
     padding-top: 8px;
     /* Fade the panel behind the sticky button so drop cards don't crowd it. */
     background: linear-gradient(
@@ -4737,7 +4639,6 @@ html[data-theme="dark"] .appShell .mapStage .maplibregl-ctrl-group button .mapli
 .citationChip:focus-visible,
 .sourceLinks a:focus-visible,
 .claimCard a:focus-visible,
-.bandActiveCard a:focus-visible,
 .venuePickerList button:focus-visible,
 .routeList li > button:focus-visible {
   outline: 2px solid var(--color-focus);
@@ -5163,7 +5064,6 @@ button:disabled {
   .appShell.sheet-full .mappedRouteChip,
   .appShell.sheet-full .activeRoundChip,
   .appShell.sheet-full .bandOnboardingChip,
-  .appShell.sheet-full .bandPicker,
   .appShell.route-mapped .mapHeroCard,
   .appShell.sheet-full .mapCameraControls,
   .appShell.planning-open .mapCameraControls,
@@ -5171,7 +5071,6 @@ button:disabled {
   .appShell.planning-open .mappedRouteChip,
   .appShell.planning-open .activeRoundChip,
   .appShell.planning-open .bandOnboardingChip,
-  .appShell.planning-open .bandPicker,
   .appShell.planning-open .placeStoriesControl,
   .appShell.sheet-full .placeStoriesControl,
   .appShell.detail-open .mappedRouteChip,
@@ -5251,7 +5150,6 @@ button:disabled {
   .mapToolbar,
   .mapLoading,
   .poiLabelCard,
-  .bandPicker,
   .placeStoriesControl,
   .mapLegend,
   .mapHeroCard {
@@ -5261,7 +5159,6 @@ button:disabled {
 
   .mapFitLondonBtn,
   .mapRecenterBtn,
-  .bandPicker,
   .placeStoriesControl,
   .mapLegend,
   .mapHeroCard {

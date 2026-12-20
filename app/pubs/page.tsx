@@ -5,7 +5,7 @@ import Link from "next/link";
 import PubsGallery from "@/components/pubs/PubsGallery";
 import SiteNav from "@/components/nav/SiteNav";
 import Screen from "@/components/ui/screen";
-import { appPageTitle, metadataSiteName } from "@/lib/brandNaming";
+import { infoPageMetadata } from "@/lib/infoPageMetadata";
 import {
   countScrapedPubsBySource,
   type ScrapedPubSourceId,
@@ -34,20 +34,7 @@ function pubsSubtitle(count: number | null): string {
 }
 
 export async function generateMetadata(): Promise<Metadata> {
-  const pageTitle = PUBS_HEADING;
-  return {
-    title: pageTitle,
-    description: CHAINS_DESCRIPTION,
-    alternates: { canonical: "/pubs" },
-    openGraph: {
-      title: appPageTitle(pageTitle),
-      description: CHAINS_DESCRIPTION,
-      url: "/pubs",
-      siteName: metadataSiteName(),
-      type: "website",
-      images: ["/og.png"],
-    },
-  };
+  return infoPageMetadata("/pubs", PUBS_HEADING, CHAINS_DESCRIPTION, ["/og.png"]);
 }
 
 type PubsPageProps = {
