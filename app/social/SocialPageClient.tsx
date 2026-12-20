@@ -81,7 +81,9 @@ const SocialPublicPanels = socialLazy(() => import("./SocialPublicPanels"), "Lon
 const StarterPacks = socialLazy(() => import("@/components/social/StarterPacks"), "Starter packs", <p className="sr-only" role="status">Loading starter packs…</p>);
 const FindYourLot = socialLazy(() => import("@/components/social/FindYourLot"), "Find your mates", <p className="sr-only" role="status">Loading find your mates…</p>);
 const MatesActivity = socialLazy(() => import("./MatesActivity"), "Mates’ activity", <p className="sr-only" role="status">Loading mates’ activity…</p>);
-const SocialComposer = socialLazy(() => import("./SocialComposer"), "Post controls", <button type="button" className="socialAskField" disabled>Ask your mates for a pub rec</button>);
+const POST_LABEL = "Write a post";
+const pendingComposer = <button type="button" className="socialAskField" disabled>{POST_LABEL}</button>;
+const SocialComposer = socialLazy(() => import("./SocialComposer"), "Post controls", pendingComposer);
 const CrewsPanel = socialLazy(() => import("@/components/social/CrewsPanel"), "Your crews", <p role="status">Loading your crews…</p>);
 const PubRankingPanel = socialLazy(() => import("@/components/social/PubRankingPanel"), "Your pub ranking", <p role="status">Loading your pub ranking…</p>);
 const SocialTagInbox = socialLazy(() => import("./SocialTagInbox"), "Tags", <p role="status" className="sr-only">Loading tags…</p>);
@@ -892,18 +894,14 @@ function SocialPageAccountState({
     <SocialComposer
       key={draftScope}
       draftScope={draftScope}
-      triggerLabel="Write a post"
+      triggerLabel={POST_LABEL}
       triggerClassName="socialAskField"
       onSaved={(saved) => {
         if (saved) setSubmittedPost(saved);
         refreshAfterSave();
       }}
     />
-  ) : (
-    <button type="button" className="socialAskField" disabled>
-      Write a post
-    </button>
-  );
+  ) : pendingComposer;
   const primary: ReactElement | undefined = showPostsControls || (friendsLaunchEnabled && viewerPhase === "signed-out") ? undefined : identityUnavailable || viewerPhase === "signed-out" ? (
     <Link prefetch={false} href="/map">Open the map</Link>
   ) : !isPosts && viewerPhase === "resolved" ? (
