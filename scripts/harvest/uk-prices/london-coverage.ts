@@ -56,7 +56,8 @@ function priceName(value: string): string {
 
 function bindingFor(target: Target) {
   const street = target.address.replace(/^(\d[\d–-]*),\s*/, "$1 ").split(",")[0]?.trim();
-  return { postcode: canonicalPostcode(target.postcode), streetAddress: street && /^\d+\s/.test(street) ? street : null };
+  const streetAddress = street && /^\d+(?:[–-]\d+)?\s/.test(street) ? street : null;
+  return { postcode: canonicalPostcode(target.postcode), streetAddress };
 }
 
 function sameSiteLinks(html: string, pageUrl: string): URL[] {
@@ -73,13 +74,14 @@ function sameSiteLinks(html: string, pageUrl: string): URL[] {
 }
 
 async function venueMatches(target: Target, body: string, pageUrl: string) {
-  if (!pageBindsPub(body, bindingFor(target))) return false;
+  const binding = bindingFor(target);
+  if (!pageBindsPub(body, binding)) return false;
   const name = normalizeVenueIdentityName(target.name);
   const text = normalizeVenueIdentityName(pageText(body, false, "html"));
   if (name && ` ${text} `.includes(` ${name} `)) return true;
   const printedName = /<(?:h1|title)\b[^>]*>([^<]+)</i.exec(body)?.[1]?.trim();
   const printedTokens = normalizeVenueIdentityName(printedName ?? "").split(" ");
-  const streetAddress = bindingFor(target).streetAddress;
+  const { streetAddress } = binding;
   if (!printedName || !streetAddress || !pageBindsPub(body, { postcode: null, streetAddress }) ||
       !name?.split(" ").some((word) => word.length > 3 && printedTokens.includes(word)) ||
       judgments.attempted >= maxJudgments) return false;
@@ -178,15 +180,17 @@ async function inspect(target: Target): Promise<VenueResult> {
   }
   const branch = { name: target.name, website: target.url, address: target.address };
   const safeBranch = (url: string) => !pageNamesAnotherBranch(url, branch);
-  let matched = safeBranch(home.finalUrl) && await venueMatches(target, home.body, home.finalUrl);
-  if (!matched && !target.chain) {
+  const matchesContactPage = async () => {
+    if (target.chain) return false;
     const contact = contactLinkCandidates(home.body, home.finalUrl, 1)[0];
-    if (contact && !fetched.has(contact)) {
-      const page = await readPage(contact);
-      matched = Boolean(page?.body && await venueMatches(target, page.body, page.finalUrl));
-    }
+    if (!contact || fetched.has(contact)) return false;
+    const page = await readPage(contact);
+    return Boolean(page?.body && await venueMatches(target, page.body, page.finalUrl));
+  };
+  const matched = safeBranch(home.finalUrl) && await venueMatches(target, home.body, home.finalUrl);
+  if (!matched && !await matchesContactPage()) {
+    return result("ambiguous", "The source did not confirm the venue name and address together.");
   }
-  if (!matched) return result("ambiguous", "The source did not confirm the venue name and address together.");
 
   const origin = new URL(home.finalUrl).origin;
   const sameOrigin = (url: string) => new URL(url).origin === origin;

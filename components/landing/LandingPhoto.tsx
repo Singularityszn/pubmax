@@ -32,6 +32,7 @@ export default function LandingPhoto({
   priority = false,
   preloadMedia,
   className = "",
+  layout = "band",
 }: {
   resolved: ResolvedLandingPhoto;
   /** What width the photograph really paints at, so the browser picks a file. */
@@ -45,11 +46,12 @@ export default function LandingPhoto({
    */
   preloadMedia?: string;
   className?: string;
+  layout?: "band" | "cover";
 }) {
   const { photo } = resolved;
   return (
     <div
-      className={`landingPhoto landingPhoto--band ${className}`.trim()}
+      className={`landingPhoto landingPhoto--${layout} ${className}`.trim()}
       data-photo-scope={resolved.scope}
     >
       {preloadMedia ? (

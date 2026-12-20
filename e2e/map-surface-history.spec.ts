@@ -1,4 +1,4 @@
-import { expect, test, type Page, type TestInfo } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
 
 import {
@@ -130,34 +130,36 @@ test.describe("one Map surface history owner", () => {
       .click();
     await expectSoleDrawer(page, "planner");
 
+    await expect(planner(page).getByText("Victorian Soho", { exact: true })).toBeVisible();
     await selectFirstToolbarVenue(page, "Soho");
 
     await expectSoleDrawer(page, "venue");
   });
 
-  for (const exit of ["toggle", "map", "home", "escape"] as const) {
-    for (const populated of [false, true]) {
-      test(`${exit} closes a ${populated ? "populated" : "bare"} heritage build through reload`, async ({ page }) => {
-        await prepareMap(page, exit === "map" ? { width: 768, height: 1024 } : DESKTOP);
-        const stops = populated ? "&pubs=venue-1ufn31x,venue-1t8siin" : "";
-        await openMap(page, `/map?mode=build&plan=1&style=heritage&max=6${stops}`);
-        await expectSoleDrawer(page, "planner");
-        if (exit === "toggle") await page.locator(".mapToolbar").getByRole("button", { name: "Close plan" }).click();
-        else if (exit === "map") await planner(page).locator(".plannerMapButton").click();
-        else if (exit === "home") await planner(page).locator(".surfaceNavHome").click();
-        else await page.keyboard.press("Escape");
-        await expect(planner(page)).toHaveAttribute("aria-hidden", "true");
-        await expect.poll(() => new URL(page.url()).searchParams.has("plan")).toBe(false);
-        await page.reload({ waitUntil: "domcontentloaded" });
-        await expectMapToolbarReady(page);
-        await expect(planner(page)).toHaveAttribute("aria-hidden", "true");
-        expect(new URL(page.url()).searchParams.get("style")).toBe("heritage");
-        expect(new URL(page.url()).searchParams.get("max")).toBe("6");
-        if (populated) {
-          expect(new URL(page.url()).searchParams.get("pubs")).toBe("venue-1ufn31x,venue-1t8siin");
-        }
-      });
-    }
+  // All exits dismiss the same planner. Check the empty URL once as well.
+  for (const [exit, populated] of [
+    ["toggle", false], ["toggle", true], ["map", true], ["home", true], ["escape", true],
+  ] as const) {
+    test(`${exit} closes a ${populated ? "populated" : "bare"} heritage build through reload`, async ({ page }) => {
+      await prepareMap(page, exit === "map" ? { width: 768, height: 1024 } : DESKTOP);
+      const stops = populated ? "&pubs=venue-1ufn31x,venue-1t8siin" : "";
+      await openMap(page, `/map?mode=build&plan=1&style=heritage&max=6${stops}`);
+      await expectSoleDrawer(page, "planner");
+      if (exit === "toggle") await page.locator(".mapToolbar").getByRole("button", { name: "Close plan" }).click();
+      else if (exit === "map") await planner(page).locator(".plannerMapButton").click();
+      else if (exit === "home") await planner(page).locator(".surfaceNavHome").click();
+      else await page.keyboard.press("Escape");
+      await expect(planner(page)).toHaveAttribute("aria-hidden", "true");
+      await expect.poll(() => new URL(page.url()).searchParams.has("plan")).toBe(false);
+      await page.reload({ waitUntil: "domcontentloaded" });
+      await expectMapToolbarReady(page);
+      await expect(planner(page)).toHaveAttribute("aria-hidden", "true");
+      expect(new URL(page.url()).searchParams.get("style")).toBe("heritage");
+      expect(new URL(page.url()).searchParams.get("max")).toBe("6");
+      if (populated) {
+        expect(new URL(page.url()).searchParams.get("pubs")).toBe("venue-1ufn31x,venue-1t8siin");
+      }
+    });
   }
 
   for (const viewport of [{ width: 768, height: 1024 }, PHONE]) {
@@ -314,7 +316,7 @@ test.describe("one Map surface history owner", () => {
   });
 
   for (const query of ["log=1&max=0", "contribute=price&max=0", "landmark=big-ben"]) {
-    test(`a root-map tab exit keeps a dismissed ${query} closed on return`, async ({ page }, info) => {
+    test(`a root-map tab exit keeps a dismissed ${query} closed on return`, async ({ page }) => {
       await prepareMap(page, PHONE);
       await holdLondonAfternoon(page);
       await installDeterministicMapBasemap(page);
@@ -323,7 +325,6 @@ test.describe("one Map surface history owner", () => {
       await page.keyboard.press("Escape");
       await expect(page.locator(".mobileSheetPortal")).toHaveCount(0);
       await expect.poll(() => page.evaluate(() => window.history.state?.pubmaxMapSurface?.aboveRoot)).toBe(0);
-      await page.screenshot({ path: info.outputPath("root-before-tab.png") });
       await page.locator(".mobileTabBar").getByRole("link", { name: "Vibes", exact: true }).click();
       await expect(page).toHaveURL(/\/tonight(?:\?|$)/);
       await page.goBack();
@@ -332,7 +333,6 @@ test.describe("one Map surface history owner", () => {
       await expect(page.getByRole("form", { name: "Pint Drop composer" })).toHaveCount(0);
       const params = new URL(page.url()).searchParams;
       for (const key of ["log", "contribute", "landmark", "sel"]) expect(params.has(key)).toBe(false);
-      await page.screenshot({ path: info.outputPath("root-after-return.png") });
     });
   }
 
@@ -428,36 +428,12 @@ test.describe("one Map surface history owner", () => {
     await expect(page).toHaveURL(/\/map\?.*sel=/);
   });
 
-  test("Escape restores populated planner from venue", async ({ page }) => {
-    await prepareMap(page);
-    const stopIds = [
-      "venue-1ufn31x",
-      "venue-1t8siin",
-      "venue-xiesdn",
-      "venue-phqazo",
-      "venue-15i2wst",
-    ];
-    await openMap(page, `/map?mode=build&plan=1&q=Soho&pubs=${stopIds.join(",")}`);
-    await expectSoleDrawer(page, "planner");
-    const heldStops = planner(page).locator(".routeList > li");
-    await expect(heldStops).toHaveCount(stopIds.length);
-    const stopOpen = heldStops.first().getByRole("button").first();
-    await stopOpen.click({ noWaitAfter: true });
-    await expectSoleDrawer(page, "venue");
-
-    await page.keyboard.press("Escape");
-
-    await expectSoleDrawer(page, "planner");
-    await expect(planner(page).locator("#railSearchInput")).toHaveValue("Soho");
-    await expect(heldStops).toHaveCount(stopIds.length);
-    await heldStops.first().getByRole("button").first().click({ noWaitAfter: true });
-    await expectSoleDrawer(page, "venue");
-  });
-
   test("the visible venue sheet handle supports both a tap and a drag", async ({ page }) => {
     await prepareMap(page, PHONE);
     await openMap(page, "/map?sel=venue-xjf3n0");
     const sheet = page.locator(".mobileSharedSheet");
+    await expect(sheet.getByRole("heading", { name: "Arnos Arms" })).toBeVisible();
+    await expect(sheet).toHaveAttribute("data-sheet-motion", "idle");
     const expand = sheet.getByRole("button", { name: "Expand sheet" });
     const collapse = sheet.getByRole("button", { name: "Collapse sheet" });
     await expand.click();
@@ -511,51 +487,14 @@ test.describe("one Map surface history owner", () => {
     await expect(portal).toHaveCount(0, { timeout: 20_000 });
     await expect(page).toHaveURL(/\/map(?:\?.*)?$/);
   });
-
-  test("captures light and dark proof at required viewports", async ({ page }, testInfo: TestInfo) => {
-    test.setTimeout(180_000);
-    for (const theme of ["light", "dark"] as const) {
-      await prepareMap(page, PHONE);
-      await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
-      await openMap(page, `/map?sel=venue-xjf3n0&history-proof=${theme}-390`);
-      await expect(
-        page
-          .locator('.mobileSheetPortal[data-sheet-kind="venue"]')
-          .getByRole("heading", { name: "Arnos Arms" }),
-      ).toBeVisible({ timeout: 30_000 });
-      await expect(
-        page.locator('.mobileSheetPortal[data-sheet-kind="venue"] .mobileSharedSheet'),
-      ).toHaveAttribute("data-sheet-motion", "idle", { timeout: 30_000 });
-      await page.screenshot({
-        path: testInfo.outputPath(`history-owner-390-${theme}-firefox.png`),
-        animations: "disabled",
-      });
-
-      await page.setViewportSize(DESKTOP);
-      await openMap(page, `/map?history-proof=${theme}-1440`);
-      await page
-        .locator(".mapToolbar")
-        .getByRole("button", { name: "Plan a pub crawl" })
-        .click();
-      await expectSoleDrawer(page, "planner");
-      await expect(
-        planner(page).getByText("Victorian Soho", { exact: true }),
-      ).toBeVisible({ timeout: 30_000 });
-      await page.screenshot({
-        path: testInfo.outputPath(`history-owner-1440-${theme}-firefox.png`),
-        animations: "disabled",
-      });
-    }
-  });
 });
-
 
 test.describe("map surface lanes preserve existing journeys", () => {
   test.use({ serviceWorkers: "block" });
 
 // The desktop list stays mounted while the venue occupies its column.
 for (const theme of ['light', 'dark']) {
-  test(`1440 ${theme}: split list returns after venue selection and Home`, async ({ page }, info) => {
+  test(`1440 ${theme}: split list returns after venue selection and Home`, async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.addInitScript((choice) => {
@@ -577,7 +516,6 @@ for (const theme of ['light', 'dark']) {
     // in after the pins paint and replaces them, so read a row only once the
     // list says its rows are the settled view.
     await expect(list).toHaveAttribute('aria-busy', 'false', { timeout: 30_000 });
-    await page.screenshot({ path: info.outputPath('split-before-selection.png') });
     await list.hover();
     const { name: first, id: firstId } = await rows.first().evaluate((row) => ({
       name: row.querySelector<HTMLElement>('.mapSplitListRowName')!.innerText,
@@ -603,7 +541,7 @@ for (const theme of ['light', 'dark']) {
   });
 }
 
-test('planner route reversal survives venue inspection and Back', async ({ page }, info) => {
+test('planner route reversal survives venue inspection and Back', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.addInitScript(() => {
@@ -621,18 +559,20 @@ test('planner route reversal survives venue inspection and Back', async ({ page 
   const names = planner.locator('.routeList > li > button strong');
   const initial = await names.allTextContents();
   await planner.getByRole('button', { name: 'Reverse route', exact: true }).click();
-  await expect(names).toHaveText([...initial].reverse());
   const reversed = [...initial].reverse();
+  await expect(names).toHaveText(reversed);
   await stops.first().getByRole('button').first().click();
   await expectSoleDesktopDrawer(page, 'venue');
   await page.keyboard.press('Escape');
   await expectSoleDesktopDrawer(page, 'planner');
   await expect(stops).toHaveCount(5);
   await expect(names).toHaveText(reversed);
-  await page.screenshot({ path: info.outputPath('reordered-planner-restored.png') });
+  await expect(planner.locator('#railSearchInput')).toHaveValue('Soho');
+  await stops.first().getByRole('button').first().click();
+  await expectSoleDesktopDrawer(page, 'venue');
 });
 
-test('768: a venue drawer replaces the planner without a split list', async ({ page }, info) => {
+test('768: a venue drawer replaces the planner without a split list', async ({ page }) => {
   await page.setViewportSize({ width: 768, height: 1024 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.addInitScript(() => {
@@ -648,11 +588,10 @@ test('768: a venue drawer replaces the planner without a split list', async ({ p
   await desktopPlannerDrawer(page).locator('.routeList > li').first().getByRole('button').first().click();
   await expectSoleDesktopDrawer(page, 'venue');
   await expect(page.locator('.mapSplitList')).toHaveCount(0);
-  await page.screenshot({ path: info.outputPath('tablet-sole-venue.png') });
 });
 
 for (const width of [390, 1440]) {
-  test(`${width}: a nearby pub replaces its landmark and Back restores the landmark`, async ({ page }, info) => {
+  test(`${width}: a nearby pub replaces its landmark and Back restores the landmark`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.addInitScript(() => {
@@ -674,11 +613,9 @@ for (const width of [390, 1440]) {
       await expectSoleDesktopDrawer(page, 'venue');
     }
     await expect(page.getByRole('heading', { name: 'Big Ben', exact: true })).toBeHidden();
-    await page.screenshot({ path: info.outputPath('landmark-to-venue.png') });
     await page.keyboard.press('Escape');
     await expect(page.getByRole('heading', { name: 'Big Ben', exact: true })).toBeVisible();
     await expect(page.locator('.landmarkStoryPubs button').first()).toBeVisible();
-    await page.screenshot({ path: info.outputPath('landmark-restored.png') });
   });
 }
 

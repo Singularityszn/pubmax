@@ -27,8 +27,10 @@ for (const [mode, destination] of [
   }
 }
 
+// Invite capabilities can ride an account door's query, so next.config.mjs
+// serves no-referrer on every /auth/callback, web or native.
 for (const query of ["", "&native=unsupported"]) {
-  test(`web callback retains its baseline referrer policy: ${query || "no native mode"}`, async ({ request }) => {
+  test(`web callback serves no-referrer: ${query || "no native mode"}`, async ({ request }) => {
     const response = await request.get(
       `/auth/callback?_authAttempt=${attempt}&next=/u/you${query}`,
       { maxRedirects: 0 },
@@ -36,7 +38,7 @@ for (const query of ["", "&native=unsupported"]) {
 
     expect(response.status()).toBe(307);
     expect(new URL(response.headers()["location"]).pathname).toBe("/u/you");
-    expect(response.headers()["referrer-policy"]).toBe("strict-origin-when-cross-origin");
+    expect(response.headers()["referrer-policy"]).toBe("no-referrer");
   });
 }
 

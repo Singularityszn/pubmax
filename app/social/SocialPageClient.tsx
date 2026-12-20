@@ -918,19 +918,11 @@ function SocialPageAccountState({
     </header>
   ) : null;
   const emptyFeedState = initialState.tab === "posts" ? (
-    <EmptyState title="No posts here yet." action={
+    <EmptyState title={activeTag ? `No public posts tagged #${activeTag} yet.` : "No posts here yet."} action={
       initialState.feed === "following"
         ? <Link prefetch={false} href="/social?feed=discover">See posts across town</Link>
-        : <Link prefetch={false} href="/social">Back to your following feed</Link>
-    }>
-      {activeTag
-        ? `No public posts tagged #${activeTag} yet.`
-        : initialState.feed === "following"
-        ? "Your noticeboard is waiting for a good pub story. Find your lot below or share one of your own."
-        : initialState.feed === "nearby"
-          ? "No public posts in this patch yet. Pick another area or start the conversation."
-          : "A quiet noticeboard, for now. Share a pub you rate or a photo from your night."}
-    </EmptyState>
+        : <Link prefetch={false} href="/social">Back to Following</Link>
+    } />
   ) : null;
 
   // Until the account answers, the posts tab has no feed to lay beside a rail,
