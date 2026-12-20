@@ -3,13 +3,13 @@
 
 import type { Route } from "next";
 import { profilePath } from "@/lib/appLink";
-import { captureProviderAccount, readProviderAccountSignal } from "@/lib/authProviderRevision";
+import { readProviderAccountSignal } from "@/lib/authProviderRevision";
 import { savedListPath } from "@/lib/savedListUrl";
 import { discardBody } from "@/lib/responseBody";
 import { normalizeHandle } from "@/lib/profiles";
 import { isListTypeEligibleForVenue, WANT_TO_VISIT_LIST } from "@/lib/savedListPolicy";
-import { deviceAccountOwner } from "@/lib/deviceAccountIdentity";
-import { safeLocalStorage } from "@/lib/safeStorage";
+import { captureDeviceAccount } from "@/lib/deviceAccountIdentity";
+import { safeLocalStorage, safeSessionStorage } from "@/lib/safeStorage";
 import { cleanText } from "@/lib/textClean";
 import type { VenueKind } from "@/lib/venues";
 import { authedActionJson, authedFetch } from "@/lib/authedFetch";
@@ -39,19 +39,27 @@ function notifySavedPubs() {
   for (const listener of savedPubsListeners) listener();
 }
 
+function captureSaveAccount() {
+  const signal = readProviderAccountSignal();
+  const ownsDevice = captureDeviceAccount(safeLocalStorage(), safeSessionStorage());
+  return { signal, currentAccount: () => !signal.aborted && ownsDevice() };
+}
+
 export async function saveWantToVisit(handle: string, venueId: string): Promise<"saved" | "already_saved" | null> {
-  const account = captureProviderAccount();
+  const { signal, currentAccount } = captureSaveAccount();
+  if (!currentAccount()) return null;
   try {
     const { response, body } = await authedActionJson<{ outcome?: unknown }>("/api/saved-pubs", {
       method: "POST",
+      signal,
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ handle, venueId, action: "wantToVisit" }),
     }, { requiresIdentity: true });
-    if (!response.ok || (body?.outcome !== "saved" && body?.outcome !== "already_saved")) return null;
+    if (!currentAccount() || !response.ok || (body?.outcome !== "saved" && body?.outcome !== "already_saved")) return null;
     // The server accepts only a current ID. Only an older local save can need alias resolution.
     const aliases = getSaved().some((row) => row.listType === WANT_TO_VISIT_LIST && row.venueId !== venueId)
       ? await loadVenueAliasMap() : null;
-    if (!account.same()) return null;
+    if (!currentAccount()) return null;
     setSaved(aliases, venueId, WANT_TO_VISIT_LIST, true);
     notifySavedPubs();
     return body.outcome;
@@ -468,10 +476,8 @@ export async function toggleSaveDurable(
   ) {
     return null;
   }
-  const signal = readProviderAccountSignal();
-  const storage = safeLocalStorage();
-  const owner = deviceAccountOwner(storage);
-  const currentAccount = () => !signal.aborted && deviceAccountOwner(storage) === owner;
+  const { signal, currentAccount } = captureSaveAccount();
+  if (!currentAccount()) return null;
   const aliases = await loadVenueAliasMap();
   if (!currentAccount()) return null;
   if (setSaved(aliases, venueId, cleanedListType, wanted, note)) notifySavedPubs();
