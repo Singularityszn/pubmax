@@ -3,6 +3,7 @@ import { type Page } from "@playwright/test";
 import { expect, test } from "./helpers/realPlanHost";
 import { chooseDescribeFirstStopCount, describeFirstQuery, describeFirstSubmit } from "./helpers/planDescribeFirst";
 import { expectLayoutSettled } from "./helpers/layoutSettled";
+import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
 import { openNearbyListFromMobileMap } from "./helpers/mobileMapShell";
 import { UI_UX_CHROMIUM_ARGS } from "../scripts/lib/uiUxBattleTestBrowser.mjs";
 
@@ -145,6 +146,7 @@ test.describe("locked plan route map", { tag: "@disposable-plan-auth" }, () => {
   test("shows a real map preview and deep-links to the crawl on the main map", async ({
     page,
   }) => {
+    await installDeterministicMapBasemap(page);
     await openHydratedPlanComposer(page);
     await describeFirstQuery(page).fill("Quiet in Clapham for 4, not pricey");
     await describeFirstSubmit(page).click();
