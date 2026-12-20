@@ -1,12 +1,13 @@
 // @vitest-environment jsdom
 
-import { act, createElement } from "react";
+import { act, createElement, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("@/components/auth/AuthProvider", () => ({ useAuth: () => ({ user: null }) }));
 
+import { generatedMapDrinkLane } from "@/lib/pubMap";
 import { MobilePlanActivation } from "@/components/plan/MobilePlanActivation";
 import type { MapPlanDrinkSelection } from "@/lib/mapPlanDrinkPresentation";
 import { inferNightContext } from "@/lib/nightPlanning";
@@ -59,10 +60,20 @@ afterEach(async () => {
   vi.restoreAllMocks();
 });
 
+function PhonePlanner({ selection }: { selection: MapPlanDrinkSelection }) {
+  const [route, setRoute] = useState({ stopIds: [] as string[], drink: selection });
+  return createElement(MobilePlanActivation, {
+    cityId: "london", initialNightArea: "clapham", defaultDrinkSelection: route.drink,
+    currentRoute: { ...route, style: "pint" },
+    onGenerated: ({ stops, context }) => setRoute({
+      stopIds: stops.map((stop) => stop.venueId),
+      drink: { drinkCategory: generatedMapDrinkLane(context), drinkBrand: "", drinkSubtype: "" },
+    }),
+  });
+}
+
 async function render(selection = wine, query = "") {
-  await act(async () => root.render(createElement(MobilePlanActivation, {
-    cityId: "london", initialNightArea: "clapham", defaultDrinkSelection: selection, onGenerated: vi.fn(),
-  })));
+  await act(async () => root.render(createElement(PhonePlanner, { selection })));
   if (query) {
     const input = container.querySelector<HTMLInputElement>("#mobile-plan-query")!;
     await act(async () => {
@@ -147,6 +158,7 @@ describe("map drink default in the phone planner", () => {
     expect(requests[0]!.query).toBe("Gin in Soho");
     expect(requests[0]!.context).not.toHaveProperty("drinkCategory");
     expect(inferNightContext(requests[0]!.query).context.drinkCategory).toBe("gin");
+    expect(container.querySelector(".mobilePlannerResult")).not.toBeNull();
   });
 
   it.each(["Soft drinks in Soho", "Coke in Soho", "Soda in Soho", "Root beer in Soho"])(
@@ -306,6 +318,7 @@ describe("phone planner with no crawl-ready area", () => {
     writePlannerHandoff({ patch: { lat: 51.5136, lng: -0.1365 }, budget: "five" });
     await act(async () => root.render(createElement(MobilePlanActivation, {
       cityId: "london", initialNightArea: null, defaultDrinkSelection: wine, onGenerated: vi.fn(),
+      currentRoute: { stopIds: [], style: "pint", drink: wine },
     })));
 
     const area = container.querySelector<HTMLSelectElement>("select")!;

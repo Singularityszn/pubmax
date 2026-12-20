@@ -2,7 +2,10 @@
 
 import { useMemo, useState } from "react";
 
-import { crawlSummary, type Filters, type Venue } from "@/lib/venues";
+import { pinPriceStack } from "@/lib/mapPinPrice";
+import { routePriceTotals } from "@/lib/planRouteView";
+import type { VenueSignal } from "@/lib/venueSignal";
+import type { Filters, Venue } from "@/lib/venues";
 import { LONDON_POIS_PATH } from "@/lib/pois";
 import {
   buildRouteLegs,
@@ -36,11 +39,6 @@ import { useRoutePois } from "@/components/map/route/useRoutePois";
 import { useCrawlProgress } from "@/components/map/route/useCrawlProgress";
 import "@/components/map/routePanel.css";
 
-type VenueSignals = Map<
-  string,
-  { hasPintDrops: boolean; dropCount?: number; latestContributorPrice: number | null }
->;
-
 type RoutePanelProps = {
   mode: CrawlMode;
   crawlStyle: Filters["crawlStyle"];
@@ -57,7 +55,7 @@ type RoutePanelProps = {
   filteredVenues: Venue[];
   builtIds: string[];
   activeVenueId: string | undefined;
-  venueSignals: VenueSignals;
+  venueSignals: ReadonlyMap<string, VenueSignal>;
   crawlBlurb?: string;
   crawlName?: string;
   crawlId?: string;
@@ -130,15 +128,14 @@ export default function RoutePanel({
   journeyLoading = false,
   journeyTotalMinutes = null,
 }: RoutePanelProps) {
-  const summary = useMemo(() => crawlSummary(route), [route]);
   const drinkPresentation = mapPlanDrinkPresentation(drinkSelection);
-  const drinkPricePence = drinkPresentation
-    ? route.map((venue) => mapPlanDrinkPricePence(drinkPresentation, venue.id, drinkPrices))
-    : [];
-  const pricedStopCount = drinkPresentation
-    ? drinkPricePence.filter((price): price is number => price !== null).length
-    : route.filter((venue) => typeof venue.cheapestPrice === "number").length;
-  const drinkTotal = drinkPricePence.reduce<number>((sum, price) => sum + (price ?? 0), 0) / 100;
+  const pintPrice = (venue: Venue) => pinPriceStack(venue, venueSignals.get(venue.id), null, null).sourcedPrice;
+  const stopPrices = route.map((venue) => {
+    if (drinkPresentation) return mapPlanDrinkPricePence(drinkPresentation, venue.id, drinkPrices);
+    const pint = pintPrice(venue);
+    return pint === null ? null : Math.round(pint * 100);
+  });
+  const { subtotalPence, pricedStops } = routePriceTotals(stopPrices);
   const drinkCoverageNote = drinkPresentation && !drinkPresentation.refined
     ? drinkLensCoverageNote(drinkPresentation.priceNoun, drinkPriceStatus)
     : null;
@@ -219,7 +216,7 @@ export default function RoutePanel({
       drinkPrices={drinkPrices}
       drinkPriceStatus={drinkPriceStatus}
       activeVenueId={activeVenueId}
-      venueSignals={venueSignals}
+      stopPrices={stopPrices}
       legSummary={legSummary}
       onTheWayByLeg={onTheWayByLeg}
       journeyByToIndex={journeyByToIndex}
@@ -245,15 +242,13 @@ export default function RoutePanel({
       {stopsFirst ? stopsList : null}
 
       <RouteMetrics
-        summaryTotal={drinkPresentation
-          ? pricedStopCount === 0 ? null : drinkTotal
-          : pricedStopCount === 0 ? null : summary.total}
+        summaryTotal={subtotalPence === null ? null : subtotalPence / 100}
         legSummary={legSummary}
         pace={pace}
         journeyTotalMinutes={journeyTotalMinutes}
         journeyLoading={journeyLoading}
         routeLength={route.length}
-        pricedStopCount={pricedStopCount}
+        pricedStopCount={pricedStops}
         stopNoun={stopNoun}
         routeHeritageCount={routeHeritageCount}
         routeWaterCount={routeWaterCount}
@@ -295,8 +290,9 @@ export default function RoutePanel({
 
       {route.length >= 2 && !drinkPresentation ? (
         <SaveCrawlStory
-          stops={route.map((venue) => {
-            const priceGbp = venue.cheapestPrice;
+          stops={route.map((venue, index) => {
+            const pence = stopPrices[index];
+            const priceGbp = pence == null ? null : pence / 100;
             return {
               venueId: venue.id,
               name: venue.name,
@@ -313,6 +309,7 @@ export default function RoutePanel({
       {mode === "build" ? (
         <VenuePicker
           filteredVenues={filteredVenues}
+          pintPrice={pintPrice}
           drinkPresentation={drinkPresentation}
           drinkPrices={drinkPrices}
           drinkPriceStatus={drinkPriceStatus}

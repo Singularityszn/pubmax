@@ -252,7 +252,7 @@ const phoneRequests = [
 
 for (const scenario of phoneRequests) {
   test(`phone generation respects ${scenario.name}`, async ({ page }, testInfo) => {
-    const intent = await openPhonePlanner(page);
+    const intent = await openPhonePlanner(page, scenario.category === "gin" ? "q=wine" : undefined);
     await intent.getByRole("textbox", { name: "Where, how many, what budget", exact: true }).fill(scenario.query);
     if (scenario.alcoholFree) {
       const control = intent.getByRole("button", { name: "Alcohol-free", exact: true });
@@ -278,10 +278,10 @@ for (const scenario of phoneRequests) {
     await expect(intent.getByRole("textbox", { name: "Where, how many, what budget" })).toHaveValue(scenario.query);
     const result = intent.locator(".mobilePlannerResult");
     await expect(result).toBeVisible();
-    await expect(result.locator(".mobilePlannerConfidence")).not.toContainText("one recorded pint");
-    if (!scenario.zeroProof) {
-      await expect(result.locator(".mobilePlannerConfidence")).toContainText("No total for this drink.");
-    }
+    const confidence = result.locator(".mobilePlannerConfidence");
+    await expect(confidence.locator("span")).toHaveText("No total for this drink.");
+    await expect(confidence).not.toContainText(/£\d|one (?:recorded )?pint/i);
+    await expect(result.getByRole("link", { name: "Open in Plan" })).toBeVisible();
     await result.scrollIntoViewIfNeeded();
     await testInfo.attach("phone-drink-plan", { body: await page.screenshot(), contentType: "image/png" });
     await page.getByRole("button", { name: "Reverse route", exact: true }).click();

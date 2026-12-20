@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { straightLineWalkableKm } from "@/lib/planRouteOptimizer";
 
 import {
-  chargedPaidLane, generatedVenue, generationIntake, isLimitedMock,
+  categoryIndexMock, chargedPaidLane, generate, generatedVenue, generationIntake, isLimitedMock,
   installPlanGenerateRouteHooks,
   loadConciergeVenuesMock,
   PLAN_GENERATION_TEST_NOW,
@@ -19,6 +19,35 @@ import {
 // The mocks, fixtures and hooks are shared in __tests__/helpers/planGenerateRoute.ts.
 describe("POST /api/plans/generate", () => {
   installPlanGenerateRouteHooks();
+
+  it("prices a two-stop plan from the corroborated Hatton pint and listed Duke pint", async () => {
+    const duke = "venue-149rmv7";
+    const hatton = "venue-1vle947";
+    loadConciergeVenuesMock.mockResolvedValueOnce([
+      generatedVenue(duke, { lat: 51.462, lng: -0.138, cheapestPrice: 6.15 }),
+      generatedVenue(hatton, { lat: 51.463, lng: -0.139, cheapestPrice: 6.3 }),
+    ]);
+    const now = Date.now();
+    categoryIndexMock.mockResolvedValueOnce({
+      prices: [
+        { venueId: hatton, drinkCategory: "beer", priceGbp: 8, submittedAt: now, source: "community",
+          mapCandidate: { priceGbp: 5, submittedAt: now - 1000, corroborations: 2 } },
+        { venueId: duke, drinkCategory: "beer", priceGbp: 3, submittedAt: now, source: "community", corroborations: 1 },
+      ],
+      truncated: false, degraded: false,
+    });
+    const { status, body } = await generate({ query: "Pints in Clapham", context: { stopCount: 2 } });
+    expect(status).toBe(200);
+    expect(categoryIndexMock).toHaveBeenCalledWith(expect.arrayContaining(["beer"]), expect.any(Number));
+    expect(body.budgetSummary.estimatedPerPersonPence).toBe(1115);
+    expect(body.stops).toEqual(expect.arrayContaining([
+      expect.objectContaining({ venueId: duke, estimatedPintPricePence: 615 }),
+      expect.objectContaining({
+        venueId: hatton, estimatedPintPricePence: 500, priceServing: "pint",
+        priceEvidence: expect.objectContaining({ pence: 500, source: expect.objectContaining({ observedAt: new Date(now - 1000).toISOString() }) }),
+      }),
+    ]));
+  });
 
   it.each([
     { query: "3 pubs in Clapham with pizza and a budget of £20 per person" },

@@ -14,7 +14,9 @@ import { useTransientSpeechInput } from "@/components/plan/useTransientSpeechInp
 import AreaNewsBlock from "@/components/areanews/AreaNewsBlock";
 import type { CityId } from "@/lib/cities";
 import type { AltCrawlStyle } from "@/lib/crawlUrl";
-import { activeDrinkLane, DEFAULT_DRINK_LANE } from "@/lib/drinkLanes";
+import { DEFAULT_DRINK_LANE } from "@/lib/drinkLanes";
+import { routePriceLabel, routePriceTotals } from "@/lib/planRouteView";
+import { planUsesPintPrices } from "@/lib/planGenerationDto";
 import { generatedMapDrinkLane } from "@/lib/pubMap";
 import { PLAN_FIELD_LABEL, PLAN_HEADING } from "@/lib/planCopy";
 import { getNightAreasForCity, nearestRouteReadyNightArea, type NightAreaSlug } from "@/lib/nightAreas";
@@ -39,7 +41,7 @@ import type { Venue } from "@/lib/venues";
 import { errorMessageFrom, readApiJson } from "@/lib/apiErrorMessage";
 import { mapPlanDrinkDefaultContext, type MapPlanDrinkSelection } from "@/lib/mapPlanDrinkPresentation";
 
-type GeneratedStop = { venueId: string; venueName: string };
+type GeneratedStop = { venueId: string; venueName: string; estimatedPintPricePence?: number | null };
 
 export type GeneratedMobilePlan = {
   stops: GeneratedStop[];
@@ -50,17 +52,23 @@ export type GeneratedMobilePlan = {
   endings: PlanEndingRecommendation[];
 };
 
+function budgetLabel({ context, budget, stops }: GeneratedMobilePlan) {
+  if (!planUsesPintPrices(context) || budget.basis === "selected-drink-price-unavailable") return "No total for this drink.";
+  if (budget.estimatedPerPersonPence !== null) return `£${(budget.estimatedPerPersonPence / 100).toFixed(2)} each · one pint per stop`;
+  return routePriceLabel(routePriceTotals(stops.map((stop) => stop.estimatedPintPricePence))) ?? "Some prices are missing.";
+}
+
 const MOODS = ["quiet", "lively", "historic", "music", "garden"] as const;
 const PACES = ["easy pace", "balanced pace", "fast pace"] as const;
 
 type CurrentRoute = { stopIds: readonly string[]; style: AltCrawlStyle; drink?: MapPlanDrinkSelection };
 
 function routeKey({ stopIds, style, drink }: CurrentRoute) {
-  return JSON.stringify([stopIds, style, activeDrinkLane(drink?.drinkCategory ?? ""),
+  return JSON.stringify([stopIds, style, drink?.drinkCategory || DEFAULT_DRINK_LANE,
     drink?.drinkBrand ?? "", drink?.drinkSubtype ?? "", !!drink?.topShelfOnly]);
 }
 
-function generatedRouteKey(stopIds: string[], context: NightContext, style: AltCrawlStyle = "pint") {
+function generatedRouteKey(stopIds: string[], context: NightContext, style: AltCrawlStyle) {
   const lane = generatedMapDrinkLane(context);
   return routeKey({
     stopIds,
@@ -98,7 +106,7 @@ export function MobilePlanActivation({
   /** Null when no area is crawl-ready, so the reader picks one. */
   initialNightArea: NightAreaSlug | null;
   venuesById?: ReadonlyMap<string, Venue>;
-  currentRoute?: CurrentRoute;
+  currentRoute: CurrentRoute;
   defaultDrinkSelection?: MapPlanDrinkSelection;
   onGenerated: (plan: GeneratedMobilePlan) => void;
 }) {
@@ -136,7 +144,7 @@ export function MobilePlanActivation({
     request: string;
     route: string;
     confidence: PlanningConfidence;
-    budget: PlanBudgetSummary;
+    budgetLabel: string;
     routeTotalLabel: string;
     endings: PlanEndingRecommendation[];
     mapRoute: MapGeneratedRouteResponse;
@@ -145,8 +153,8 @@ export function MobilePlanActivation({
     cityId, query.trim(), area, areaTouched, daypart, daypartTouched, groupSize, groupSizeTouched,
     moodTouched && mood, paceTouched && pace, stopCount, budgetLimit, stepFree, zeroProof,
   ]);
-  const route = currentRoute && routeKey(currentRoute);
-  const result = preview?.request === request && (!route || preview.route === route) ? preview : null;
+  const route = routeKey(currentRoute);
+  const result = preview?.request === request && preview.route === route ? preview : null;
   const routeUpgradeRef = useRef<AbortController | null>(null);
   const requestRef = useRef<AbortController | null>(null);
   const speech = useTransientSpeechInput(query, setQuery);
@@ -239,9 +247,9 @@ export function MobilePlanActivation({
       const stopIds = generated.stops.map((stop) => stop.venueId);
       setPreview({
         request,
-        route: generatedRouteKey(stopIds, generated.context, currentRoute?.style),
+        route: generatedRouteKey(stopIds, generated.context, currentRoute.style),
         confidence: generated.confidence,
-        budget: generated.budget,
+        budgetLabel: budgetLabel(generated),
         routeTotalLabel: planRouteTotalsFallbackLabel(generated.routeTotals),
         endings: generated.endings,
         // Keep the original grounding proof and alternatives for the Plan transfer.
@@ -329,11 +337,7 @@ export function MobilePlanActivation({
           <div className="mobilePlannerConfidence" data-level={result.confidence.level} role="status">
             <ShieldCheck size={16} aria-hidden="true" />
             <div>
-              <span>{result.budget.basis === "selected-drink-price-unavailable"
-                ? "No total for this drink."
-                : result.budget.estimatedPerPersonPence === null
-                  ? "Some prices are missing."
-                  : `£${(result.budget.estimatedPerPersonPence / 100).toFixed(2)} each · one pint per stop`}</span>
+              <span>{result.budgetLabel}</span>
               {result.confidence.warnings.map((warning) => <small key={warning}>{warning}</small>)}
             </div>
           </div>

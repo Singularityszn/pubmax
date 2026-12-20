@@ -1,3 +1,4 @@
+import { isComparablePintServing } from "@/lib/comparablePint.mjs";
 import { priceBucket } from "@/lib/communityPrice";
 import { priceBandAreaForVenue } from "@/lib/priceBand";
 import { hasPintPriceSemantics, type Venue } from "@/lib/venues";
@@ -43,7 +44,8 @@ export function pinPriceStack(
   const bandPrice = selected ?? signals?.latestContributorPrice ?? venue.cheapestPrice ?? null;
   return {
     price: bandPrice ?? signals?.latestDemoPrice ?? null,
-    sourcedPrice: hasPintPriceSemantics(venue) ? bandPrice : null,
+    sourcedPrice: hasPintPriceSemantics(venue) && (lane?.lane !== "baseline" || isComparablePintServing(venue))
+      ? bandPrice : null,
   };
 }
 

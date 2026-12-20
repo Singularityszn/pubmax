@@ -1,5 +1,7 @@
 import { PLANNING_INTENT_SOURCES, type PlanningIntentSource } from "@/lib/planningIntent";
 import {
+  cleanRoutePrice,
+  routeDraftContext,
   writePlanRouteDraftEnvelope,
   type ParsedPlanRouteDraft,
   type PlanRouteDraftOrigin,
@@ -15,11 +17,14 @@ import {
  * caller falls back to the existing navigate-and-regenerate path.
  */
 
-type RawStop = {
+type RawVenue = Parameters<typeof cleanRoutePrice>[1] & {
   venueId?: unknown;
   venueName?: unknown;
+};
+
+type RawStop = RawVenue & {
   reason?: unknown;
-  alternatives?: Array<{ venueId?: unknown; venueName?: unknown }>;
+  alternatives?: RawVenue[];
 };
 
 export type MapGeneratedRouteResponse = {
@@ -42,17 +47,6 @@ function text(value: unknown): string | null {
   return typeof value === "string" && value.trim() ? value.trim() : null;
 }
 
-function cleanAlternatives(raw: RawStop["alternatives"]): { venueId: string; venueName: string }[] {
-  if (!Array.isArray(raw)) return [];
-  return raw
-    .map((alt) => {
-      const venueId = text(alt?.venueId);
-      const venueName = text(alt?.venueName);
-      return venueId && venueName ? { venueId, venueName } : null;
-    })
-    .filter((alt): alt is { venueId: string; venueName: string } => alt !== null);
-}
-
 /**
  * Build the route-draft value from a generation response, or null when the
  * Stops are missing or malformed. Downstream `writePlanRouteDraftEnvelope`
@@ -60,23 +54,28 @@ function cleanAlternatives(raw: RawStop["alternatives"]): { venueId: string; ven
  */
 export function mapGeneratedRouteDraftValue(
   body: MapGeneratedRouteResponse | null | undefined,
+  now = Date.now(),
 ): RouteDraftValue | null {
   if (!body || typeof body !== "object" || !Array.isArray(body.stops) || body.stops.length < 1) return null;
 
-  const stops = body.stops.map((raw, index) => {
+  const nightContext = routeDraftContext(body.inferredContext);
+  if (body.inferredContext != null && !nightContext) return null;
+  function venue(raw: RawVenue) {
     const venueId = text(raw?.venueId);
     const venueName = text(raw?.venueName);
     if (!venueId || !venueName) return null;
-    const reason = text(raw?.reason);
-    return {
-      key: index + 1,
-      venueId,
-      venueName,
-      ...(reason ? { reason } : {}),
-      alternatives: cleanAlternatives(raw?.alternatives),
-    };
-  });
-  if (stops.some((stop) => stop === null)) return null;
+    return { venueId, venueName, ...cleanRoutePrice(venueId, raw, nightContext, "generated", now) };
+  }
+
+  const stops: RouteDraftValue["stops"] = [];
+  for (const raw of body.stops) {
+    const stop = venue(raw);
+    if (!stop) return null;
+    const reason = text(raw.reason);
+    const alternatives = Array.isArray(raw.alternatives)
+      ? raw.alternatives.map(venue).filter((alt) => alt !== null) : [];
+    stops.push({ key: stops.length + 1, ...stop, ...(reason ? { reason } : {}), alternatives });
+  }
 
   const anchoredOutcome = body.outcome === "route" || body.outcome === "anchor-only";
   const outcome = anchoredOutcome ? (body.outcome as "route" | "anchor-only") : "unanchored";
@@ -102,9 +101,9 @@ export function mapGeneratedRouteDraftValue(
     anchorVenueId,
     anchorSource,
     outcome,
-    stops: stops as RouteDraftValue["stops"],
+    stops,
     alternatives: [],
-    nightContext: (body.inferredContext ?? null) as RouteDraftValue["nightContext"],
+    nightContext,
     routeTotals: (body.routeTotals ?? null) as RouteDraftValue["routeTotals"],
     transportBasis,
     planningConfidence: (body.planningConfidence ?? null) as RouteDraftValue["planningConfidence"],
@@ -129,7 +128,7 @@ export function transferGeneratedRouteToDraft(
   origin: PlanRouteDraftOrigin = "plan-generated",
   now = Date.now(),
 ): boolean {
-  const value = mapGeneratedRouteDraftValue(body);
+  const value = mapGeneratedRouteDraftValue(body, now);
   if (!value || !storage) return false;
   return writePlanRouteDraftEnvelope(value, origin, storage, now).v2;
 }

@@ -128,6 +128,7 @@ function buildVenueIndexFromSlim(rows: SlimRow[]): Map<string, IndexedVenue> {
       lat,
       lng,
       ...(row.kind !== undefined ? { kind: row.kind as VenueKind } : {}),
+      ...(row.legacyOsmBar === true ? { legacyOsmBar: true as const } : {}),
     };
     const cheapestPrice =
       row.cheapestPrice === null ||

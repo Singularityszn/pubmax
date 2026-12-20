@@ -8,6 +8,7 @@ import {
   type MapGeneratedRouteResponse,
 } from "@/lib/mapRouteTransfer";
 import {
+  PLAN_ROUTE_DRAFT_KEY,
   PLAN_ROUTE_DRAFT_V2_KEY,
   readPlanRouteDraftEnvelope,
 } from "@/lib/planRouteDraft";
@@ -74,6 +75,48 @@ describe("mapGeneratedRouteDraftValue / transferMapRouteToDraft", () => {
     expect(parsed?.value.planningConfidence).toMatchObject({ level: "medium" });
     expect(parsed?.value.nightContext).toMatchObject({ daypart: "evening", partyType: "friends" });
     expect(parsed?.value.anchorVenueId).toBeNull();
+  });
+
+  it.each([PLAN_ROUTE_DRAFT_KEY, PLAN_ROUTE_DRAFT_V2_KEY])("keeps stop and swap evidence in %s independently", (key) => {
+    const storage = memoryStorage();
+    const observedAt = new Date(NOW).toISOString();
+    const source = { label: "Pub menu", url: "https://example.com/menu", observedAt };
+    const pint = (pence: number) => ({
+      estimatedPintPricePence: pence, priceCategory: "beer", priceServing: "pint",
+      priceEvidence: { pence, source, confidenceState: "fresh" },
+    });
+    const wine = (pence: number) => ({ category: "wine", pence, serving: null, source: "community", reportedAt: observedAt });
+    for (const category of ["wine", "beer"]) {
+      const response = generateResponse({
+        inferredContext: { ...inferNightContext("Clapham").context, nightArea: "clapham", drinkCategory: category },
+        stops: [{
+          venueId: "duke", venueName: "Duke of York", ...pint(615), selectedDrinkPriceEvidence: wine(700),
+          alternatives: [
+            { venueId: "hatton", venueName: "Hatton", ...pint(630), selectedDrinkPriceEvidence: wine(900) },
+            { venueId: "other", venueName: "Other", ...pint(300), priceServing: "half", selectedDrinkPriceEvidence: { ...wine(400), serving: "175ml" } },
+          ],
+        }],
+        routeTotals: null,
+      });
+      expect(transferMapRouteToDraft(response, storage, NOW)).toBe(true);
+      storage.removeItem(key === PLAN_ROUTE_DRAFT_KEY ? PLAN_ROUTE_DRAFT_V2_KEY : PLAN_ROUTE_DRAFT_KEY);
+      const draft = readPlanRouteDraftEnvelope(storage, NOW);
+      expect(draft?.value.groundingProof).toBe(response.groundingProof);
+      const stop = defined(draft?.value.stops[0]);
+      const swap = defined(stop.alternatives[0]);
+      if (category === "wine") {
+        expect(stop.selectedDrinkPriceEvidence).toEqual(wine(700));
+        expect(swap.selectedDrinkPriceEvidence).toEqual(wine(900));
+        for (const row of [stop, swap]) expect(row.estimatedPintPricePence).toBeUndefined();
+      } else {
+        for (const [row, pence] of [[stop, 615], [swap, 630]] as const) {
+          expect(row).toMatchObject({ estimatedPintPricePence: pence, priceKind: "listed" });
+          expect(row.pintPriceEvidence).toEqual({ venueId: row.venueId, pence, serving: "pint", source });
+          expect(row.selectedDrinkPriceEvidence).toBeUndefined();
+        }
+      }
+      expect(stop.alternatives[1]).toEqual({ venueId: "other", venueName: "Other" });
+    }
   });
 
   it("keeps the alcohol-free route and every missing check from a Soho plan", () => {

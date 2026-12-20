@@ -1716,7 +1716,7 @@ describe("POST /api/plans/generate", () => {
 
     expect(food.preselected).toBe(false);
     expect(food.options).toEqual([]);
-    expect(food.warnings).toContain("No late food worth pointing you to round here yet.");
+    expect(food.warnings).toContain("Check kitchen hours before you leave the last pub.");
   });
 
   it("calculates evidenced food distance from the actual final route stop", async () => {

@@ -88,8 +88,8 @@ export function mapPlanDrinkPresentation(
   selection?: MapPlanDrinkSelection,
 ): MapPlanDrinkPresentation | null {
   if (!selection) return null;
-  const category = isMapLensDrinkCategory(selection.drinkCategory) ? selection.drinkCategory : "beer";
-  const refined = Boolean(selection.drinkSubtype || selection.drinkBrand || selection.topShelfOnly);
+  const category = !selection.drinkCategory ? "beer" : isMapLensDrinkCategory(selection.drinkCategory) ? selection.drinkCategory : "other";
+  const refined = category === "other" || Boolean(selection.drinkSubtype || selection.drinkBrand || selection.topShelfOnly);
   if (category === "beer" && !refined) return null;
   const subtype = parseDrinkSubtypeParam(selection.drinkSubtype, category);
   const brand = findBrand(selection.drinkBrand);
@@ -138,6 +138,7 @@ export function mapPlanDrinkDefaultContext(
   if (zeroProof || inferred.context.zeroProof || inferred.reasons.some((reason) => reason.field === "drinkCategory")) return {};
   const drink = mapPlanDrinkPresentation(selection);
   if (!drink) return {};
+  if (drink.category === "other") throw new Error("Choose a drink on the map or name one in your request.");
   if (drink.refined) {
     const choices = [
       selection?.drinkBrand ? "the brand" : null,
@@ -155,7 +156,8 @@ export function appendMapPlanDrinkSelection(
   selection?: MapPlanDrinkSelection,
 ): void {
   if (!selection) return;
-  const category = isMapLensDrinkCategory(selection.drinkCategory) ? selection.drinkCategory : "beer";
+  const category = selection.drinkCategory || "beer";
+  if (!isMapLensDrinkCategory(category)) return;
   const subtype = parseDrinkSubtypeParam(selection.drinkSubtype, category);
   const brand = findBrand(selection.drinkBrand);
   params.set("drink", category);

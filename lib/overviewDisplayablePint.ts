@@ -29,6 +29,7 @@ export function mapPaintedPint({
   latestPintDropAt,
   communityRows,
   replacesEstimate = false,
+  now,
 }: PaintedPintInput): { priceGbp: number; observedAt: number | null } | null {
   const pintDrop =
     latestContributorPrice !== null && latestContributorPrice !== undefined
@@ -36,7 +37,7 @@ export function mapPaintedPint({
       : null;
 
   const beer = confirmedPintPrice(communityRows ?? undefined);
-  const candidate = beer ? mapPintOf(beer, () => replacesEstimate) : null;
+  const candidate = beer ? mapPintOf(beer, () => replacesEstimate, now) : null;
   if (!candidate) return pintDrop;
   if (
     typeof latestPintDropAt === "number" &&

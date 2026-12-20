@@ -38,9 +38,10 @@ describe("buildPlanEndingRecommendations", () => {
     });
 
     expect(recommendations[0]?.options).toEqual([]);
-    expect(recommendations[0]?.warnings).toContain("No late food worth pointing you to round here yet.");
+    expect(recommendations[0]?.reason).toBe("No late food suggestions.");
+    expect(recommendations[0]?.warnings).toContain("Check kitchen hours before you leave the last pub.");
     expect(recommendations[2]?.options).toEqual([]);
-    expect(recommendations[2]?.reason).toBe("No other pubs listed.");
+    expect(recommendations[2]?.reason).toBe("No extra pub suggestions.");
     expect(recommendations[2]?.warnings).toEqual(["No extra pub was returned with this route."]);
   });
 

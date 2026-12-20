@@ -541,6 +541,7 @@ export async function preparePlanGeneration(
 	}
 	const requestedCategory = planScoringDrinkCategory(context);
 	const requestedCategories = [...new Set([
+		...(planUsesPintPrices(context) ? ["beer" as const] : []),
 		...NO_ALCOHOL_DRINK_CATEGORIES,
 		...(requestedCategory ? [requestedCategory] : []),
 	])];
@@ -554,9 +555,9 @@ export async function preparePlanGeneration(
 		current.push(row);
 		priceRowsByVenue.set(row.venueId, current);
 	}
-	const naLensPrices = trustedNoAlcoholLensPrices(priceRowsByVenue);
+	const naLensPrices = trustedNoAlcoholLensPrices(priceRowsByVenue, requestNow);
 	const drinkLensPrices = requestedCategory
-		? trustedDrinkLensPrices(priceRowsByVenue, requestedCategory)
+		? trustedDrinkLensPrices(priceRowsByVenue, requestedCategory, requestNow)
 		: undefined;
 	const drinkPriceCoverageNote = requestedCategory
 		? drinkLensCoverageNote(
@@ -564,24 +565,28 @@ export async function preparePlanGeneration(
 			categoryPriceRows.degraded ? "degraded" : categoryPriceRows.truncated ? "partial" : "ready",
 		)
 		: null;
-	const venues = await loadConciergeVenues(cityId);
+	const { focus, origin } = planCandidateGeography(context, area);
+	const venues = (await loadConciergeVenues(cityId)).filter((venue) =>
+		planGeographyContains(area, focus, venue) && !isNonPublicVenue(venue));
 	const pintCap = priceLimits.pintCeiling;
-	const pintEvidence = pintCap === null ? null : await planPriceEvidenceForVenues(venues, requestNow);
+	const pintEvidence = planUsesPintPrices(context)
+		? await planPriceEvidenceForVenues(venues, requestNow, { cityId, rows: priceRowsByVenue })
+		: null;
 	// Every plan needs to know which pubs are Wetherspoon branches, so a route
 	// takes one of them rather than three (`oneStopPerOperator`). Only a request
 	// that asks for Spoons also earns the scoring boost.
 	const wetherspoonBranchIds = await matchedWetherspoonsVenueIds(venues);
 	const wetherspoonsMatchedIds = context.wetherspoonsPreferred ? wetherspoonBranchIds : undefined;
-	const cappedVenues = pintCap === null ? venues : venues.flatMap((venue) => {
-		const price = pintEvidence!.get(venue.id);
-		return price && priceEvidenceUsableForCeiling(price) && price.pence! <= Math.round(pintCap * 100)
-			? [{ ...venue, cheapestPrice: price.pence! / 100 }]
-			: [];
+	const cappedVenues = !pintEvidence ? venues : venues.flatMap((venue): typeof venues => {
+		const price = pintEvidence.get(venue.id);
+		if (pintCap !== null && (!price || !priceEvidenceUsableForCeiling(price) || price.pence! > Math.round(pintCap * 100))) return [];
+		if (!price?.pence || !price.source) return [{ ...venue, cheapestPrice: null }];
+		return [{ ...venue, cheapestPrice: price.pence / 100, priceSource: price.source.label,
+			priceObservedAt: price.source.observedAt ?? undefined, measure: "pint" }];
 	});
 	const dietaryMenu = dietaryNeeds.length > 0
 		? { need: dietaryNeeds[0]!, menuLinkVenueIds: await menuLinkVenueIds() }
 		: null;
-	const { focus, origin } = planCandidateGeography(context, area);
 	// Keep rejected pubs only so the anchor check can explain the failed rule.
 	const excludedCandidates: PlanGenerationCandidate[] = [];
 	const candidates = cappedVenues
@@ -607,11 +612,6 @@ export async function preparePlanGeneration(
 		})
 		.filter((candidate) => {
 			const { venue, signalClaims } = candidate;
-			if (!planGeographyContains(area, focus, venue)) return false;
-			// A plan may be shared with people who have never met: never send
-			// them to a members', students' or staff bar. Swap options and the
-			// extra stops at the end of the night come from this same list.
-			if (isNonPublicVenue(venue)) return false;
 			if (venue.promoted === true
 				|| signalClaims.some((claim) => canAffectRoute(claim) && claim.routeEffect === "avoid")) {
 				excludedCandidates.push(candidate);

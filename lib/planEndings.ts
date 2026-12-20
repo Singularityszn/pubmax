@@ -70,13 +70,13 @@ export function buildPlanEndingRecommendations({
       label: "Find food",
       reason: foodOptions.length > 0
         ? `${foodOptions.length} nearby. Check kitchen hours.`
-        : "No late food listed.",
+        : "No late food suggestions.",
       preselected: preferred === "food",
       requiresConfirmation: true,
       confidence: foodOptions.some((option) => option.closingConfidence !== "unknown") ? "medium" : "low",
       warnings: foodOptions.length > 0
         ? ["Kitchens can shut early. Check tonight's hours before you leave the last pub."]
-        : ["No late food worth pointing you to round here yet."],
+        : ["Check kitchen hours before you leave the last pub."],
       options: foodOptions,
     },
     {
@@ -102,7 +102,7 @@ export function buildPlanEndingRecommendations({
       label: "Keep going",
       reason: extensionOptions.length > 0
         ? `${extensionOptions.length} more pub${extensionOptions.length === 1 ? "" : "s"}. Check prices and hours.`
-        : "No other pubs listed.",
+        : "No extra pub suggestions.",
       preselected: false,
       requiresConfirmation: true,
       confidence: "low",
