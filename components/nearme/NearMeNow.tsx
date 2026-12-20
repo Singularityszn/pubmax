@@ -270,7 +270,7 @@ function acceptanceReceiptText(allowVenueAcceptance: boolean): string | null {
 function patchStatusMessage(areaLabel: string | null, patchReason: PatchReason): string | null {
   return areaLabel && patchReason
     ? patchReason === "denied"
-      ? `Location's off, so here's ${areaLabel}. Not your patch?`
+      ? `Location's off. Showing prices around ${areaLabel}.`
       : patchReason === "none"
         ? `Nothing priced within reach, so here's ${areaLabel}.`
         : `No location on this device, so here's ${areaLabel}.`
@@ -885,12 +885,12 @@ function NearMeIdleIntro({
   );
   const patches = (
     <div className="nmnQuickPatches">
-      <p className="nmnQuickPatchesLabel">Or pick a patch</p>
+      <p className="nmnQuickPatchesLabel">Or choose a London area</p>
       {/* What a patch answers, said once and only on the page: the map's
           sheet is a tighter host with its own title. */}
       {titledByHost ? null : (
         <p className="nmnQuickPatchesNote">
-          Each one lists its pubs cheapest first.
+          Browse prices without sharing your location.
         </p>
       )}
       <ul className="nmnAreaChips" aria-label="Pick an area">
@@ -1220,7 +1220,7 @@ function NearMeAreaAnswer({
         />
         {patchMessage ? <p className="nmnSub">{patchMessage}</p> : null}
         {patch && scope === "walkable" ? (
-          <p className="nmnSub">Within 1 km of {patch.label} centre.</p>
+          <p className="nmnSub">Within 1 km of this area&rsquo;s centre.</p>
         ) : patch && scope === "widened" ? (
           <p className="nmnWiden">The nearest prices are further out from {patch.label}.</p>
         ) : null}

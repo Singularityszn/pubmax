@@ -195,9 +195,6 @@ export const PRICE_READ_ALLOWANCES: Record<string, readonly PriceReadAllowance[]
     {"owner": "computeThenVsNow", "count": 1, "reason": "Compares historical baselines with community reports."},
     {"owner": "selectedPriceRecord", "count": 1, "reason": "Builds a selected venue history without choosing a cheapest winner."},
   ],
-  "lib/tonightAnswers.ts": [
-    {"owner": "tonightCheapestAnswer", "count": 2, "reason": "Prints the qualified nearby winner."},
-  ],
   "lib/tonightCheapPints.ts": [
     {"owner": "tonightCheapPintRows", "count": 4, "reason": "Orders the stronger hunt output for Tonight and the map's cheapest pint card."},
   ],

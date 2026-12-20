@@ -13,10 +13,10 @@
 import { useState } from "react";
 
 import { adminAlert, adminStatus, type AdminNotice } from "@/lib/adminNotice";
-import { regularNightTimeLabel } from "@/lib/regularNights";
 import {
   REGULAR_NIGHT_REPORT_KIND_LABEL,
   REGULAR_NIGHT_REPORT_WEEKDAY_CHOICES,
+  regularNightTimeLabel,
   type ModeratorRegularNightReport,
   type RegularNightReportDecision,
 } from "@/lib/regularNightReports";

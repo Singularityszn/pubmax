@@ -80,23 +80,6 @@
 }
 
 /* ── Founder note ───────────────────────────────────────────── */
-/* First person, set a step larger in ink so it reads as the founder's own
-   words rather than another policy row. No card and no stripe. */
-.aboutFounderNote {
-  margin: var(--space-5) 0 0;
-  max-width: 62ch;
-}
-
-.aboutFounderQuote {
-  margin: 0;
-}
-
-.aboutFounderQuote .aboutBody {
-  margin: 0;
-  font-size: var(--text-md);
-  line-height: var(--leading-snug);
-  color: var(--ink);
-}
 
 .aboutFounderSig {
   margin-top: var(--space-3);
