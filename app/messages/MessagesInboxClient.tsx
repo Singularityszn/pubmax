@@ -92,8 +92,7 @@ export function MessagesThreadEmptyCopy(): React.JSX.Element | null {
   return (
     <div>
       <MessageCircle className="messagesThreadEmptyIcon" size={44} aria-hidden="true" />
-      <h2>Your messages</h2>
-      <p>Choose a conversation or start a new message.</p>
+      <h2>Choose or start a chat</h2>
     </div>
   );
 }
@@ -269,20 +268,18 @@ export default function MessagesInboxClient({
           <EmptyState
             title="No messages yet."
             action={<Link href="/plan" prefetch={false}>Plan a pub crawl</Link>}
-          >
-            Message a mate, or send a plan to a group chat.
-          </EmptyState>
+          />
         </div>
       ) : (
         <>
           {failed ? (
             <p className="inboxStaleNotice" role="status">
-              <span>Couldn&rsquo;t refresh this list. It shows what loaded last.</span>
+              <span>Couldn&rsquo;t refresh. Chats may be out of date.</span>
               {retryButton}
             </p>
           ) : partial ? (
             <p className="inboxStaleNotice" role="status">
-              <span>Couldn&rsquo;t check for new messages. Your conversations are here.</span>
+              <span>Couldn&rsquo;t check for new messages.</span>
               {retryButton}
             </p>
           ) : null}
