@@ -3,6 +3,7 @@ import type { BeforeSend } from "@vercel/analytics";
 import type { BeforeSendMiddleware } from "@vercel/speed-insights";
 import { writeFile } from "node:fs/promises";
 import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
+import { parsePosthogIngest } from "./helpers/posthogIngest";
 
 type BadgeWindow = Window & typeof globalThis & { __badgeAborts: string[] };
 type SdkWindow = Window & typeof globalThis & {
@@ -19,6 +20,50 @@ async function record(name: string, value: unknown) {
 
 async function shot(page: Page, name: string) {
   if (EVIDENCE) await page.screenshot({ path: `${EVIDENCE}/${name}.png`, fullPage: false });
+}
+
+// Loaded, then idle: every load-time effect has had its turn.
+async function settled(page: Page) {
+  await page.waitForLoadState("load");
+  await page.evaluate(() => new Promise<void>((resolve) => requestIdleCallback(() => resolve())));
+}
+
+// Every analytics event that leaves the browser, with the time it was created:
+// PostHog's `$time` (seconds) and a named event's `ts` (milliseconds).
+type SentEvent = { sink: "posthog" | "named" | "fence"; name: string | null; createdAt: number | null };
+
+async function watchAnalytics(page: Page): Promise<SentEvent[]> {
+  const sent: SentEvent[] = [];
+  page.on("request", (request) => {
+    if (request.method() !== "POST") return;
+    const path = new URL(request.url()).pathname;
+    if (path.startsWith("/ingest/")) {
+      for (const { event, properties } of parsePosthogIngest(request)) {
+        sent.push({ sink: "posthog", name: event, createdAt: typeof properties.$time === "number" ? properties.$time * 1000 : null });
+      }
+    } else if (path === FENCE) {
+      sent.push({ sink: "fence", name: null, createdAt: null });
+    } else if (path === "/api/events") {
+      const body = JSON.parse(request.postData() ?? "{}") as { name?: string; ts?: number };
+      sent.push({ sink: "named", name: body.name ?? null, createdAt: typeof body.ts === "number" ? body.ts : null });
+    }
+  });
+  await page.route("**/ingest/**", (route) => route.request().method() === "POST" ? route.fulfill({ json: { status: 1 } }) : route.continue());
+  await page.route("**/api/events", (route) => route.fulfill({ status: 204, headers: { "x-analytics-delivery": "delivered" } }));
+  await page.route(`**${FENCE}`, (route) => route.fulfill({ status: 204 }));
+  return sent;
+}
+
+const FENCE = "/e2e-analytics-fence";
+
+// PostHog sends its whole queue when the page hides. A request made straight
+// after it marks the point by which anything queued has left.
+async function flushAnalytics(page: Page, sent: SentEvent[]) {
+  await page.evaluate((fence) => {
+    window.dispatchEvent(new PageTransitionEvent("pagehide"));
+    void fetch(fence, { method: "POST", keepalive: true });
+  }, FENCE);
+  await expect.poll(() => sent.some((event) => event.sink === "fence")).toBe(true);
 }
 
 async function focus(page: Page) {
@@ -89,11 +134,14 @@ for (const width of [390, 1280]) {
       await route.fulfill({ contentType: "application/javascript", body: "/* isolated telemetry sink */" });
     });
     await page.addInitScript(() => localStorage.removeItem("pubmaxx:analytics-consent:v1"));
+    const sent = await watchAnalytics(page);
     await page.goto("/u/you");
+    // The account hub mounts only after the document is complete (ProfilePageClient).
+    await page.waitForLoadState("load");
     const settings = page.locator("#analytics-settings");
-    await expect(settings).toBeVisible();
-    expect(scripts).toEqual([]);
-    await settings.getByRole("button", { name: "Allow", exact: true }).click();
+    // Cookieless usage counts are on until the person turns them off (#4191, ADR 0009).
+    const toggle = settings.getByRole("switch", { name: "Usage analytics", exact: true });
+    await expect(toggle).toHaveAttribute("aria-checked", "true");
     if (process.env.VERCEL !== "1") {
       const sdkState = () => page.evaluate(() => {
         const w = window as SdkWindow;
@@ -103,23 +151,33 @@ for (const width of [390, 1280]) {
           scripts: document.querySelectorAll('script[src*="/_vercel/"]').length,
         };
       });
-      await expect(settings.getByRole("button", { name: "Withdraw", exact: true })).toBeVisible();
-      await page.waitForTimeout(1_000);
+      // Off Vercel the SDKs never load, whatever the choice.
+      await settled(page);
       const before = await sdkState();
       expect(before).toEqual({ analyticsCommands: 0, speedCommands: 0, scripts: 0 });
       expect(scripts).toEqual([]);
+      // The sinks that run off Vercel are live while the switch is on.
+      await expect.poll(() => sent.some((event) => event.sink === "posthog" && event.name === "$pageview")).toBe(true);
+      await expect.poll(() => sent.some((event) => event.sink === "named")).toBe(true);
       await shot(page, `consent-allowed-local-${width}`);
-      await settings.getByRole("button", { name: "Withdraw", exact: true }).click();
-      await expect(settings.getByRole("button", { name: "Allow", exact: true })).toBeVisible();
+      const offAt = await page.evaluate(() => Date.now());
+      await toggle.click();
+      await expect(toggle).toHaveAttribute("aria-checked", "false");
+      await expect(settings.getByRole("status")).toContainText("Usage analytics off.");
       expect(await sdkState()).toEqual({ analyticsCommands: 0, speedCommands: 0, scripts: 0 });
       await shot(page, `consent-withdrawn-local-${width}`);
       await page.locator('a[href="/privacy"]').first().click();
       await expect(page).toHaveURL(/\/privacy$/);
-      await page.waitForTimeout(500);
+      await settled(page);
       const after = await sdkState();
       expect(after).toEqual({ analyticsCommands: 0, speedCommands: 0, scripts: 0 });
       expect(scripts).toEqual([]);
-      await record(`consent-lifecycle-local-${width}`, { scripts, before, after });
+      // A batch made before the click may still finish (ADR 0009). Nothing made after it leaves.
+      await flushAnalytics(page, sent);
+      const events = sent.filter((event) => event.sink !== "fence");
+      expect(events.filter((event) => event.createdAt === null)).toEqual([]);
+      expect(events.filter((event) => event.createdAt! > offAt)).toEqual([]);
+      await record(`consent-lifecycle-local-${width}`, { scripts, before, after, offAt, sent });
       return;
     }
     await expect.poll(() => scripts.length).toBe(2);
@@ -144,8 +202,8 @@ for (const width of [390, 1280]) {
     await shot(page, `consent-allowed-${width}`);
     await page.goBack();
     await expect(page).toHaveURL(/\/u\/you$/);
-    await settings.getByRole("button", { name: "Withdraw", exact: true }).click();
-    await expect(settings.getByRole("button", { name: "Allow", exact: true })).toBeVisible();
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-checked", "false");
     expect(await measurement()).toEqual({ analytics: null, speed: null });
     const sdkState = () => page.evaluate(() => ({
       pageviews: (window as SdkWindow).vaq?.filter((entry) => entry[0] === "pageview").length ?? 0,
@@ -157,7 +215,7 @@ for (const width of [390, 1280]) {
     await shot(page, `consent-withdrawn-${width}`);
     await page.locator('a[href="/privacy"]').first().click();
     await expect(page).toHaveURL(/\/privacy$/);
-    await page.waitForTimeout(500);
+    await settled(page);
     expect(await measurement()).toEqual({ analytics: null, speed: null });
     expect(await sdkState()).toEqual(before);
     expect(scripts).toHaveLength(2);
