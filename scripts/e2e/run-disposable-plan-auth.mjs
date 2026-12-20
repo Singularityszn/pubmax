@@ -279,6 +279,7 @@ async function runDisposableProject(shortlistProject) {
         "e2e/plan-route-map.spec.ts",
         "e2e/plan-selected-drink-journey.spec.ts",
         "e2e/plan-route-result.spec.ts",
+        "e2e/mobile-price-plan-guest.spec.ts",
         "e2e/invite-price-grounding.spec.ts",
         "--output=test-results/plan-auth/production",
       ], "Plan capability recovery|invite loop|axe: a shared Plan|@disposable-plan-auth|Night Receipt|completed Plan recap|share and join:|M01:|M02:|anonymous plan surfaces|host and joined guest|anonymous anchored Plan|the worker refuses legacy Plan HTML", {});

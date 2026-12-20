@@ -295,4 +295,21 @@ export const winterOperatorDeals: PubOffer[] = [
     windows: [], dayDeals: [{ days: [1] }],
     exceptions: holidays,
   },
+  {
+    venueId: "venue-uk-w101274656", name: "The Chantrey Arms",
+    area: "Sheffield", town: "Sheffield",
+    address: "733-735 Chesterfield Road, Sheffield S8 0SL",
+    lat: 53.34309, lng: -1.47785,
+    checkedAt: "2026-12-19T10:56:41.084Z",
+    source: "https://www.thechantreyarms.co.uk/drinks",
+    title: "Bottle of Prosecco for £15",
+    terms: "Choose L’Evento Prosecco or L’Evento Prosecco Rosé.",
+    windows: [
+      { days: [4, 5, 6], start: "17:00", end: "20:00", dealId: "fizz" },
+      { days: [4, 5, 6], start: "17:00", end: "20:00", dealId: "wine",
+        title: "The rest of the wine bottle free", terms: "Buy two large glasses of wine to get the rest of the bottle free." },
+    ],
+    dayDeals: [{ days: [0, 1, 2, 3, 4, 5, 6], title: "Two cocktails for £8.90", terms: "Any two cocktails from the menu. All day, every day." }],
+    exceptions: holidays,
+  },
 ];
