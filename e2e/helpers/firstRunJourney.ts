@@ -10,7 +10,7 @@ export async function answerFirstRunQuestions(page: Page): Promise<void> {
   await page.getByRole("button", { name: "Use London" }).click();
   await page.getByRole("button", { name: "£6 or less" }).click();
   await page.getByRole("button", { name: "Continue" }).click();
-  await page.getByRole("button", { name: "Pick a London patch instead" }).click();
+  await page.getByRole("button", { name: "Choose a London area instead" }).click();
   await page.getByRole("button", { name: "Soho" }).click();
   await expect(page.getByRole("button", { name: "Keep this pub" })).toBeVisible({ timeout: 30_000 });
   await page.getByRole("button", { name: "Choose a Pub Pal" }).click();

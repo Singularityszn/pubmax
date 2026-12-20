@@ -128,8 +128,7 @@
 .crawlReceipt__itemPrice,
 .crawlReceipt__sumValue,
 .crawlReceipt__peopleCount,
-.crawlReceipt__walkTime,
-.crawlReceipt__listedDate {
+.crawlReceipt__walkTime {
   font-family: var(--font-data);
   font-variant-numeric: tabular-nums;
   letter-spacing: 0;
@@ -250,10 +249,6 @@
 
 .crawlReceipt__walkTime {
   text-align: right;
-}
-
-.crawlReceipt__listedDate {
-  white-space: nowrap;
 }
 
 .crawlReceipt__foot {

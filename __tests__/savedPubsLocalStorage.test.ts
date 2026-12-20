@@ -1,12 +1,18 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { authedActionJson } from "@/lib/authedFetch";
+import { setProviderAuthState, setProviderIdentity } from "@/lib/authProviderRevision";
 import { BEEN_HERE_LIST, subscribeBeenHere } from "@/lib/beenHere";
+import { bindDeviceAccountOwner } from "@/lib/deviceAccountIdentity";
 import {
   canonicalizeStoredSaved,
   getSaved,
+  saveWantToVisit,
   subscribeSavedPubs,
   toggleSaveDurable,
 } from "@/lib/savedPubs";
+
+vi.mock("@/lib/authedFetch", () => ({ authedActionJson: vi.fn() }));
 
 // `window.localStorage` is a property getter. Chrome throws SecurityError on
 // the read itself when site data is blocked ("Block all cookies", or a
@@ -29,8 +35,8 @@ function makeMemoryStorage(): Storage {
   };
 }
 
-function installWindow(storage: Storage): void {
-  (globalThis as { window?: WindowLike }).window = Object.assign(new EventTarget(), { localStorage: storage });
+function installWindow(storage: Storage, sessionStorage = makeMemoryStorage()): void {
+  (globalThis as { window?: WindowLike }).window = Object.assign(new EventTarget(), { localStorage: storage, sessionStorage });
 }
 
 function installBlockedWindow(): void {
@@ -68,6 +74,59 @@ describe("saved pubs when the browser refuses site data", () => {
 });
 
 describe("saved pubs when storage is available", () => {
+  it("keeps the new owner's bookmark when the old tab has no session stamp", async () => {
+    const local = makeMemoryStorage();
+    installWindow(local);
+    bindDeviceAccountOwner("bob", local);
+    await toggleSaveDurable("", "venue-1", "Want to Visit", "Bob's note");
+    setProviderAuthState("supabase", "authenticated");
+    setProviderIdentity("supabase", "alice");
+    try {
+      await toggleSaveDurable("alice", "venue-1", "Want to Visit", undefined, "pub", false);
+      expect(getSaved()).toEqual([expect.objectContaining({ venueId: "venue-1", note: "Bob's note" })]);
+    } finally {
+      setProviderIdentity("supabase", null);
+      setProviderAuthState("supabase", "unresolved");
+    }
+  });
+
+  it.each(["before", "during"])("ignores a shortcut when another tab changes account %s the save", async (when) => {
+    const local = makeMemoryStorage();
+    const tab = makeMemoryStorage();
+    installWindow(local, tab);
+    bindDeviceAccountOwner("alice", local, tab);
+    const switchAccount = () => bindDeviceAccountOwner("bob", local, makeMemoryStorage());
+    const request = vi.mocked(authedActionJson).mockReset().mockResolvedValue({ response: new Response(), body: { outcome: "saved" } });
+    const changed = vi.fn();
+    const unsubscribe = subscribeSavedPubs(changed);
+    try {
+      if (when === "before") switchAccount();
+      const result = saveWantToVisit("alice", "venue-1");
+      if (when === "during") switchAccount();
+      await expect(result).resolves.toBeNull();
+      expect(request).toHaveBeenCalledTimes(when === "before" ? 0 : 1);
+      expect(getSaved()).toEqual([]);
+      expect(changed).not.toHaveBeenCalled();
+    } finally {
+      request.mockReset();
+      unsubscribe();
+    }
+  });
+
+  it.each(["saved", "already_saved"])("updates Saved only before notifying readers on %s", async (outcome) => {
+    installWindow(makeMemoryStorage());
+    const read = vi.fn(getSaved);
+    const unsubscribe = subscribeSavedPubs(read);
+    try {
+      vi.mocked(authedActionJson).mockResolvedValueOnce({ response: new Response(), body: { outcome } });
+      await expect(saveWantToVisit("ken", "venue-1")).resolves.toBe(outcome);
+      expect(read).toHaveBeenCalledOnce();
+      expect(read).toHaveReturnedWith([expect.objectContaining({ venueId: "venue-1", listType: "Want to Visit" })]);
+    } finally {
+      unsubscribe();
+    }
+  });
+
   it("publishes local writes without announcing committed account changes", async () => {
     installWindow(makeMemoryStorage());
     const observed: string[][] = [];
