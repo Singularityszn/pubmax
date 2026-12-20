@@ -12,7 +12,7 @@ import {
   useSyncExternalStore,
   type ReactElement,
 } from "react";
-import { LogIn } from "lucide-react";
+import { LoginPageFooter, useLoginHead } from "./LoginPageFraming";
 
 import AccountDeviceControls from "@/components/auth/AccountDeviceControls";
 import type { PublicProfileCard } from "@/components/auth/publicProfileCard";
@@ -47,10 +47,8 @@ import type { DeviceAccountSwitchOutcome } from "@/lib/deviceAccountSwitch";
 import { HANDLE_CLAIM_NEXT } from "@/lib/authRedirect";
 import { addLinkAwareDestination } from "@/lib/addLink";
 import {
-  guestBrowseHref,
   loginPageGate,
   loginPageHasSessionHint,
-  loginPageHeadCopy,
 } from "@/lib/loginPageFraming";
 import HandleAvatar from "@/components/profile/HandleAvatar";
 import { authAvatarInitials } from "@/lib/authAvatarInitials";
@@ -419,21 +417,6 @@ function renderLoginPageHeadActions({
   return { primary, secondary };
 }
 
-function LoginPageFooter({ from, legalLead }: { from: string | null; legalLead?: string }): React.JSX.Element {
-  return (
-    <footer className="loginPageFoot">
-      <Link<string> href={guestBrowseHref(from)} className="loginPageQuietLink">
-        <LogIn size={14} aria-hidden="true" />
-        Browse without signing in
-      </Link>
-      {legalLead ? <p className="loginPageLegal">
-        {legalLead}{" "}<Link href="/terms">terms</Link> and{" "}
-        <Link href="/privacy">privacy notice</Link>.
-      </p> : null}
-    </footer>
-  );
-}
-
 function SignInUnavailable({ signedIn, from }: { signedIn: boolean; from: string | null }): React.JSX.Element {
   return (
     <main id="main" className="loginPage">
@@ -689,7 +672,7 @@ export default function LoginPage({
     }
   }, [configured, showForm, supabaseAuthState]);
 
-  const head = loginPageHeadCopy({
+  const head = useLoginHead(from, {
     sessionKnown: headSessionKnown,
     adding,
     signedIn: Boolean(user),
@@ -703,7 +686,6 @@ export default function LoginPage({
     hasAuthSurface,
     returning,
   });
-
 
   // ONE painted control for the page. A signed-in reader gets the map door and
   // a returning one the resume tap; while the FORM is on screen the head paints

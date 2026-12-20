@@ -264,17 +264,10 @@
   color: var(--color-text);
 }
 
-.mapSearchSuggestPrice > span,
-.mapSearchSuggestPriceProvenance {
+.mapSearchSuggestPrice > span {
   max-width: 100%;
   overflow-wrap: break-word;
   white-space: normal;
-}
-
-.mapSearchSuggestPriceProvenance {
-  font-size: var(--text-2xs);
-  font-weight: 500;
-  color: var(--color-text-muted);
 }
 
 .mapSearchSuggestDistance {

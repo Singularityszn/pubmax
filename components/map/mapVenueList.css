@@ -132,34 +132,6 @@
   padding: 8px 12px 0;
 }
 
-.mapVenueListClose {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: 0 0 auto;
-  width: 44px;
-  height: 44px;
-  margin: -8px -6px -8px 0;
-  border: 0;
-  background: transparent;
-  border-radius: var(--radius);
-  color: var(--muted);
-  cursor: pointer;
-  touch-action: manipulation;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .mapVenueListClose:hover {
-    color: var(--ink);
-    background: color-mix(in srgb, var(--ink) 6%, transparent);
-  }
-}
-
-.mapVenueListClose:focus-visible {
-  outline: 2px solid var(--brass-ink);
-  outline-offset: -2px;
-}
-
 .mapVenueListGroups {
   min-height: 0;
   overflow-y: auto;
