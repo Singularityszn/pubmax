@@ -8,9 +8,6 @@
 [chromium] › account-password.spec.ts › an account with a password keeps change collapsed until opened
 [chromium] › account-password.spec.ts › a wrong current password and a reused password each name their fault
 
-# https://github.com/Singularityszn/pubmax/issues/2701 map-console-health.spec.ts
-[chromium-gl] › map-console-health.spec.ts › /map stays console-healthy across repeated /map↔/feed navigation
-
 # https://github.com/Singularityszn/pubmax/issues/2701 map-drink-plan.spec.ts
 [chromium] › map-drink-plan.spec.ts › victorian-soho Beer shares retain their drink through catalogue hydration and copying
 [chromium] › map-drink-plan.spec.ts › soho-food-crawl Beer shares retain their drink through catalogue hydration and copying

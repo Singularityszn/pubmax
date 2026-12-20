@@ -1563,12 +1563,12 @@ function MapApplication({ model }: { model: LiveMapModel }) {
   }, [selectedVenue, cityId]);
 
   const handleUkBasePubClick = useCallback(
-    (pub: UkBasePub, fromPin?: boolean) => {
+    (pub: UkBasePub, pinPrice?: string | null) => {
       const open = () => {
         setSelectedBasePub(pub);
         selectVenue(pub.id);
       };
-      if (mobileViewport && fromPin && mapSurfaceRef.current.surface.kind === "none") setExplorePin({ name: pub.name, area: pub.address || undefined, open });
+      if (mobileViewport && pinPrice !== undefined && mapSurfaceRef.current.surface.kind === "none") setExplorePin({ name: pub.name, area: pub.address || undefined, price: pinPrice ?? undefined, open });
       else open();
     },
     [setExplorePin, mobileViewport, selectVenue],

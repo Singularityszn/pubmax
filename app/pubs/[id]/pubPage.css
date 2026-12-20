@@ -281,6 +281,18 @@
   overflow-anchor: none;
 }
 
+.pubPage__drinkMap {
+  display: none;
+}
+
+.pubPage__drinks:has(li:target) .pubPage__drinkMap {
+  display: inline-flex;
+  position: sticky;
+  top: env(safe-area-inset-top, 0px);
+  background: var(--paper);
+  overflow-wrap: anywhere;
+}
+
 .pubPage__drinks li[id] {
   scroll-margin-block-start: 25svh;
 }
