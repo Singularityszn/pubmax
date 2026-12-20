@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { openHeaderThemeControl } from "./helpers/headerThemeControl";
 import { ACCOUNTS, AUTH_STORAGE_KEY, accessJwt, installAuthDoubles, seedSignedIn as seedFixtureSignedIn, switchRememberedAccount } from "./helpers/authDoubles";
+import { expectLayoutSettled } from "./helpers/layoutSettled";
 import { storeThemeChoice } from "./helpers/themeClock";
 
 const THREAD = "11111111-1111-4111-8111-111111111111";
@@ -76,9 +77,11 @@ test("a recipient can choose message alerts without enabling public broadcasts",
   });
   await page.route("**/api/push-tokens", () => { throw new Error("Message consent must not register public broadcasts"); });
   await page.goto("/messages");
-  await expect(page.getByRole("link", { name: /Meet at the Lamb/ })).toBeVisible();
+  const conversation = page.getByRole("link", { name: /Meet at the Lamb/ });
+  await expect(conversation).toBeVisible();
   for (const width of [390, 768, 1440]) {
     await page.setViewportSize({ width, height: 900 });
+    await expectLayoutSettled(conversation);
     await page.screenshot({ path: testInfo.outputPath(`recipient-${width}.png`), fullPage: true });
   }
   await expect(page.getByRole("button", { name: "Message notifications", exact: true })).toBeVisible();
