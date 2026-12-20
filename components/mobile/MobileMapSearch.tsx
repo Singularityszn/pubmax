@@ -10,6 +10,7 @@ import { useMapSearchKeyboard, usePendingMapEnter } from "@/components/map/useMa
 import { SearchField } from "@/components/ui/search-field";
 import { trackEvent } from "@/lib/analytics";
 import type { MapSearchIndexResult } from "@/lib/mapSearchIndex";
+import { discardBody } from "@/lib/responseBody";
 
 import "@/components/map/mapSearchSuggest.css";
 
@@ -29,6 +30,7 @@ function londonMatches(data: unknown): Match[] {
     const id = /^\/map\?sel=(venue-[a-z0-9]+)$/.exec(row.href)?.[1];
     if (!id) return [];
     return [{ kind: "venue", cityId: "london", id, name: row.name, area: row.area,
+      hasPintPrice: row.hasPintPrice === true,
       ...(typeof row.qualifier === "string" && { street: row.qualifier }) }];
   });
 }
@@ -40,9 +42,11 @@ function useOpeningMatches(query: string, enabled: boolean) {
     const controller = new AbortController();
     const timer = window.setTimeout(async () => {
       try {
-        const params = new URLSearchParams({ opening: "1", q: query });
-        const response = await fetch(`/api/map-search?${params}`, { priority: "high", signal: controller.signal });
-        if (!response.ok) return;
+        const params = new URLSearchParams({ opening: "1", pints: "1", q: query });
+        const response = await fetch(`/api/map-search?${params}`, {
+          priority: "high", signal: controller.signal, credentials: "omit", referrerPolicy: "no-referrer",
+        });
+        if (!response.ok) return discardBody(response);
         const rows = londonMatches(await response.json());
         if (!controller.signal.aborted) setAnswer({ query, rows });
       } catch { /* The full index still answers. */ }
@@ -76,8 +80,8 @@ export default function MobileMapSearch(props: MapSearchSuggestProps) {
     props.onSelectVenue(row.id, row.cityId);
   };
   const keys = useMapSearchKeyboard({
-    mode: "overlay", query, querySettled: true, searchIndexLoading: !field && !rows.length,
-    items: rows, disabled: !!field, activate: select, onClose, setToolbarFocused: () => {}, pendingEnter,
+    mode: "overlay", query, querySettled: true, searchIndexLoading: !field && rows.length !== 1,
+    items: rows, itemKey: (row) => row.id, disabled: !!field, activate: select, onClose, setToolbarFocused: () => {}, pendingEnter,
   });
   return (
     <div className="mapSearchSuggest mapSearchSuggest--overlay">

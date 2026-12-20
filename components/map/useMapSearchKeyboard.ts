@@ -1,4 +1,31 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
+
+// A touch can span the arrival of a higher-ranked result. Keep the displayed
+// groups and their click targets together through the synthetic click.
+export function usePressedMapResults<T>(query: string, results: T) {
+  const [press, setPress] = useState<{ query: string; results: T } | null>(null);
+  useEffect(() => {
+    if (!press) return;
+    const release = () => setPress(null);
+    let frame: number | undefined;
+    const afterClick = () => { frame = requestAnimationFrame(release); };
+    window.addEventListener("pointerup", afterClick);
+    window.addEventListener("pointercancel", release);
+    window.addEventListener("blur", release);
+    return () => {
+      window.removeEventListener("pointerup", afterClick);
+      window.removeEventListener("pointercancel", release);
+      window.removeEventListener("blur", release);
+      if (frame !== undefined) cancelAnimationFrame(frame);
+    };
+  }, [press]);
+  return {
+    rows: press?.query === query ? press.results : results,
+    onPointerDown(event: PointerEvent<HTMLDivElement>) {
+      if ((event.target as Element).closest('[role="option"]')) setPress({ query, results });
+    },
+  };
+}
 
 export function usePendingMapEnter() {
   const pending = useRef<string | null>(null);
@@ -13,6 +40,7 @@ type SearchKeyboardOptions<T> = {
   querySettled: boolean;
   searchIndexLoading: boolean;
   items: readonly T[];
+  itemKey: (item: T) => string;
   activate: (entry: T | undefined) => void;
   mode: "toolbar" | "overlay";
   setToolbarFocused: (focused: boolean) => void;
@@ -22,24 +50,25 @@ type SearchKeyboardOptions<T> = {
 };
 
 export function useMapSearchKeyboard<T>({
-  query, querySettled, searchIndexLoading, items, activate, mode, setToolbarFocused, onClose,
+  query, querySettled, searchIndexLoading, items, itemKey, activate, mode, setToolbarFocused, onClose,
   pendingEnter: sharedEnter, disabled,
 }: SearchKeyboardOptions<T>) {
-  const [activeIndex, setActiveIndex] = useState(-1);
+  const [active, setActive] = useState<string | null>(null);
   // Keyboard events can arrive before React commits the previous highlight.
   // Keep the event-time value synchronous so ArrowDown then Enter activates
   // the row a keyboard user just chose, not the first stale render-time row.
-  const activeIndexRef = useRef(-1);
+  const activeRef = useRef<string | null>(null);
   const localEnter = usePendingMapEnter();
   const pendingEnter = sharedEnter ?? localEnter;
   const chooseActiveIndex = useCallback((next: number) => {
     pendingEnter.write(null);
-    activeIndexRef.current = next;
-    setActiveIndex(next);
-  }, [pendingEnter]);
-  // The list underneath can shrink between renders (fewer matches); clamp the
-  // highlight to what still exists so aria-activedescendant never dangles.
-  const safeActive = activeIndex >= 0 && activeIndex < items.length ? activeIndex : -1;
+    const key = items[next] ? itemKey(items[next]) : null;
+    activeRef.current = key;
+    setActive(key);
+  }, [itemKey, items, pendingEnter]);
+  const findActive = useCallback((key: string | null) => key === null
+    ? -1 : items.findIndex((item) => itemKey(item) === key), [items, itemKey]);
+  const safeActive = findActive(active);
 
   const cancelPendingEnter = useCallback(() => { pendingEnter.write(null); }, [pendingEnter]);
 
@@ -56,10 +85,7 @@ export function useMapSearchKeyboard<T>({
   const handleKeyDown = useCallback(
     (event: React.KeyboardEvent<HTMLInputElement>) => {
       if (event.nativeEvent.isComposing) return;
-      const eventActive =
-        activeIndexRef.current >= 0 && activeIndexRef.current < items.length
-          ? activeIndexRef.current
-          : -1;
+      const eventActive = findActive(activeRef.current);
       if ((event.key === "ArrowDown" || event.key === "ArrowUp") && mode === "toolbar") {
         setToolbarFocused(true);
       }
@@ -75,6 +101,10 @@ export function useMapSearchKeyboard<T>({
       }
       if (event.key === "Enter") {
         event.preventDefault();
+        if (activeRef.current !== null && eventActive < 0) {
+          chooseActiveIndex(-1);
+          return;
+        }
         // Explicit choices stay usable while the full index is loading.
         if (!querySettled || (searchIndexLoading && eventActive < 0)) {
           pendingEnter.write(query.trim() ? query : null);
@@ -102,7 +132,7 @@ export function useMapSearchKeyboard<T>({
         });
       }
     },
-    [activate, chooseActiveIndex, items, mode, onClose, pendingEnter, query, querySettled, searchIndexLoading, setToolbarFocused],
+    [activate, chooseActiveIndex, findActive, items, mode, onClose, pendingEnter, query, querySettled, searchIndexLoading, setToolbarFocused],
   );
 
   return { chooseActiveIndex, safeActive, handleKeyDown, cancelPendingEnter };

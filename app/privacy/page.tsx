@@ -85,13 +85,11 @@ export default function PrivacyPage() {
 
         <h3 className="legalH3">If you browse</h3>
         <p className="legalBody">
-          Nothing you type, and no account. Our hosting provider records the
-          ordinary technical detail every web server sees when it serves a page:
-          the request, the time, the browser type and the IP address it came
-          from. That is how the site gets served and how abuse gets stopped.
-          Your browser fetches map tiles directly from the tile hosts named
-          below, so those hosts see your IP address the same way any
-          website you visit does.
+          You can browse without an account. Map search can send us your words
+          as you type to find matching places. Our host records requests, times,
+          browser types and IP addresses to serve the site and prevent abuse.
+          The map tile hosts listed below also see your IP address when your
+          browser loads the map.
         </p>
 
         <h3 id="ai-assistants" className="legalH3">If you use Claude or ChatGPT</h3>

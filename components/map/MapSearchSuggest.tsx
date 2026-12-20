@@ -7,7 +7,7 @@ import MapSearchMissRecovery, { MapSearchPalHandoff, MapSearchPostcodeRecovery }
 import { MapPin, X } from "lucide-react";
 import { useCallback, useContext, useDeferredValue, useEffect, useId, useImperativeHandle, useMemo, useRef, useState, type ReactNode } from "react";
 
-import { useMapSearchKeyboard, type usePendingMapEnter } from "@/components/map/useMapSearchKeyboard";
+import { useMapSearchKeyboard, usePressedMapResults, type usePendingMapEnter } from "@/components/map/useMapSearchKeyboard";
 import { IconButton } from "@/components/ui/icon-button";
 import { SearchField } from "@/components/ui/search-field";
 import DiscoveryIntentChoices from "@/components/discovery/DiscoveryIntentChoices";
@@ -70,6 +70,12 @@ type FlatItem =
   | { type: "pub"; item: PubSuggestion }
   | { type: "place"; item: PlaceSuggestion }
   | { type: "ukBase"; item: UkBasePubSuggestion | NationalSuggestion };
+
+function itemKey({ type, item }: FlatItem) {
+  if (type === "area") return `area:${item.slug}`;
+  if (type === "place") return `place:${item.key}`;
+  return `${type === "indexedVenue" ? "pub" : type}:${item.id}`;
+}
 
 export type SearchFieldBinding = {
   input: Omit<React.ComponentProps<typeof SearchField>, "id" | "value" | "placeholder">;
@@ -235,11 +241,11 @@ export default function MapSearchSuggest({
     },
     [deferredQuery, drinkCategory, knownPintRanks, searchIndex, query, openingMatches],
   );
-  const indexedCities = useMemo(
+  const newIndexedCities = useMemo(
     () => indexedResults.filter((result): result is Extract<MapSearchIndexResult, { kind: "city" }> => result.kind === "city"),
     [indexedResults],
   );
-  const suggestions = useMemo(
+  const newSuggestions = useMemo(
     () => buildMapSearchSuggestions({
       cityId,
       query: deferredQuery,
@@ -262,7 +268,7 @@ export default function MapSearchSuggest({
   // the reader has not panned to comes from the index. It shares the Venues
   // group's ranking with held pubs; other cities keep their own lane.
   const { currentCityIndexedVenues, indexedVenues } = useMemo(() => {
-    const localVenueIds = new Set(suggestions.pubs.map((pub) => pub.id));
+    const localVenueIds = new Set(newSuggestions.pubs.map((pub) => pub.id));
     const venueResults = indexedResults.filter(
       (result): result is Extract<MapSearchIndexResult, { kind: "venue" }> =>
         result.kind === "venue" &&
@@ -276,20 +282,15 @@ export default function MapSearchSuggest({
         ...venueResults.filter((result) => result.cityId !== cityId),
       ],
     };
-  }, [cityId, indexedResults, suggestions.pubs]);
-  const crossCityIndexedVenues = useMemo(() => indexedVenues.slice(currentCityIndexedVenues.length), [currentCityIndexedVenues.length, indexedVenues]);
-  const currentCityVenueItems = useMemo(() => mergeMapSearchVenueSuggestions({
+  }, [cityId, indexedResults, newSuggestions.pubs]);
+  const newCrossCityIndexedVenues = useMemo(() => indexedVenues.slice(currentCityIndexedVenues.length), [currentCityIndexedVenues.length, indexedVenues]);
+  const newCurrentCityVenueItems = useMemo(() => mergeMapSearchVenueSuggestions({
     query: deferredQuery,
     drinkCategory,
     venues,
-    pubs: suggestions.pubs,
+    pubs: newSuggestions.pubs,
     indexedVenues: currentCityIndexedVenues,
-  }), [currentCityIndexedVenues, deferredQuery, drinkCategory, suggestions.pubs, venues]);
-
-  const duplicateVenueLabels = useMemo(() => mapSearchDuplicateVenueLabelKeys([
-      ...currentCityVenueItems,
-      ...crossCityIndexedVenues.map((item) => ({ type: "indexedVenue" as const, item })),
-    ], cityId, searchIndex?.cities ?? []), [cityId, crossCityIndexedVenues, currentCityVenueItems, searchIndex]);
+  }), [currentCityIndexedVenues, deferredQuery, drinkCategory, newSuggestions.pubs, venues]);
 
   const trimmed = query.trim();
   const deferredTrimmed = deferredQuery.trim();
@@ -297,20 +298,31 @@ export default function MapSearchSuggest({
   const nearbyLink = useRef<HTMLAnchorElement>(null);
   const nearby = cityId === "london" && includeLocalResults && stationQuery(trimmed).nearby;
   const localMiss = panelEnabled && querySettled && !localLoading && onSelectUkBasePub &&
-    !nearby && priceResults === null && !suggestions.hasResults && indexedResults.length === 0;
+    !nearby && priceResults === null && !newSuggestions.hasResults && indexedResults.length === 0;
   const national = useNationalPubFallback(localMiss ? trimmed : "");
   const searchIndexLoading = localLoading || national.loading;
-  const mergedUkBasePubs = useMemo(
-    () => national.rows.length ? national.rows : suggestions.ukBasePubs.slice(0, 12),
-    [national.rows, suggestions.ukBasePubs],
+  const newMergedUkBasePubs = useMemo(
+    () => national.rows.length ? national.rows : newSuggestions.ukBasePubs.slice(0, 12),
+    [national.rows, newSuggestions.ukBasePubs],
   );
-  const pubGroupLabel = national.rows.length ? "UK pub results" : UK_BASE_SEARCH_GROUP_LABEL;
 
+  const { rows, onPointerDown } = usePressedMapResults(query, {
+    indexedCities: newIndexedCities, suggestions: newSuggestions, currentCityVenueItems: newCurrentCityVenueItems,
+    crossCityIndexedVenues: newCrossCityIndexedVenues, mergedUkBasePubs: newMergedUkBasePubs,
+    pubGroupLabel: national.rows.length ? "UK pub results" : UK_BASE_SEARCH_GROUP_LABEL,
+    indexedVenueCount: indexedVenues.length,
+  });
+  const { indexedCities, suggestions, currentCityVenueItems, crossCityIndexedVenues, mergedUkBasePubs, pubGroupLabel } = rows;
+
+  const duplicateVenueLabels = useMemo(() => mapSearchDuplicateVenueLabelKeys([
+      ...currentCityVenueItems,
+      ...crossCityIndexedVenues.map((item) => ({ type: "indexedVenue" as const, item })),
+    ], cityId, searchIndex?.cities ?? []), [cityId, crossCityIndexedVenues, currentCityVenueItems, searchIndex]);
 
   const venuesLead = mapSearchVenuesLeadAreas({
     query: deferredQuery,
     pubCount: suggestions.pubs.length,
-    indexedVenueCount: indexedVenues.length,
+    indexedVenueCount: rows.indexedVenueCount,
     exactArea: suggestions.exactArea,
     topVenueName: currentCityVenueItems[0]?.item.name ?? crossCityIndexedVenues[0]?.name,
   });
@@ -341,7 +353,7 @@ export default function MapSearchSuggest({
     nearby ||
     priceResults !== null ||
     suggestions.hasResults ||
-    [indexedCities, indexedVenues, mergedUkBasePubs].some((rows) => rows.length > 0);
+    [indexedCities, currentCityVenueItems, crossCityIndexedVenues, mergedUkBasePubs].some((rows) => rows.length > 0);
   const searchBusy = !querySettled || searchIndexLoading;
   const { showEmptyLine, liveAnnouncement } = useMapSearchMiss({
     showPanel,
@@ -402,7 +414,7 @@ export default function MapSearchSuggest({
   );
 
   const { chooseActiveIndex, safeActive, handleKeyDown, cancelPendingEnter } = useMapSearchKeyboard({
-    query, querySettled, searchIndexLoading, items, activate, mode, setToolbarFocused, onClose, pendingEnter,
+    query, querySettled, searchIndexLoading, items, itemKey, activate, mode, setToolbarFocused, onClose, pendingEnter,
   });
 
   // Typing invalidates the highlight — reset it in the change handler (an event,
@@ -485,7 +497,7 @@ export default function MapSearchSuggest({
       </div>
     );
   };
-  const pubGroup = suggestions.pubs.length > 0 || currentCityIndexedVenues.length > 0 ? (
+  const pubGroup = currentCityVenueItems.length > 0 ? (
     <div role="group" aria-label="Venues" className="mapSearchSuggestGroup">
       <p className="mapSearchSuggestGroupHead">
         <span>Venues</span>
@@ -620,7 +632,7 @@ export default function MapSearchSuggest({
             stationsLoading={stationsLoading} busy={searchBusy} onChooseArea={() => onQueryChange("")} />
           {priceResults}
           <div className="mapSearchSuggestScroll">
-            <div id={listboxId} role="listbox" aria-label="Search suggestions">
+            <div id={listboxId} role="listbox" aria-label="Search suggestions" onPointerDown={onPointerDown}>
               {indexedCities.length > 0 ? (
                 <div role="group" aria-label="Cities" className="mapSearchSuggestGroup">
                   <p className="mapSearchSuggestGroupHead">
