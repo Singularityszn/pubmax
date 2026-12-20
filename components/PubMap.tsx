@@ -2996,7 +2996,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
     selectionHint,
     onRestore: restoreMapSurface,
     onReturnToMap: moveMapCameraTo,
-    listViewport: mapViewport, listMap: mobileViewport ? liveMap : null,
+    listViewport: mapViewport, listMap: liveMap, splitList: splitListShown(railViewport, mapCanvasErrored, mapCanvasUnavailable),
     mappedRouteActive: routeForMap.length >= 2,
     mappedRoutePending: routePending,
     selectedVenueRequestToken,
@@ -4123,7 +4123,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
         favoritePint={favoriteBeer?.id} zoneIndex={zoneIndex} viewportCenter={mapViewport.center} reader={userLocation}
         loaded={ukNationalBrowse || (venueDataReady && visibleVenueState?.cityId === cityId)}
         venueDataFailed={venueIndexFailed} onRetryVenueData={reloadVenueIndex} viewLanding={viewShardsLanding}
-        detailOpen={detailOpen} filterState={effectiveMapFilters} map={liveMap}
+        detailOpen={detailOpen} filterState={effectiveMapFilters} map={liveMap} onOpeningFromListRow={mapSurfaceTrail.openingFromListRow}
         onSelectVenue={handleVenueClick} onSelectUkBasePub={handleUkBasePubClick} onPrefetchVenue={prefetchVenueDetail}
         tonight={renderDesktopTonightLane()}
       />

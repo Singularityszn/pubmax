@@ -46,9 +46,6 @@
 
 
 
-# https://github.com/Singularityszn/pubmax/issues/3864 desktop-detail-list.spec.ts
-[chromium] › desktop-detail-list.spec.ts › 1440: a pub replaces the list and Back restores it, following=true
-
 # https://github.com/Singularityszn/pubmax/issues/3864 drink-brand-landing.spec.ts
 [chromium] › drink-brand-landing.spec.ts › Guinness landing cross-surface journey › keeps brand Map state, restores Back, and arms the explicit log picker
 
