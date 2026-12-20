@@ -49,6 +49,7 @@ it("never promotes an inferred measure, conflicting label, conditional offer or 
     { drinkLabel: "Bud Light happy hour" }, { drinkLabel: "Members only lager" },
     { drinkLabel: "Lager 2-for-1" }, { drinkLabel: "Lager (with any main course)" },
     { drinkLabel: "Lager (Mon-Fri)" }, { drinkLabel: "Lager (with voucher)" },
+    { drinkLabel: "Bud Light (with the app)" }, { drinkLabel: "Lager via our app" },
     { drinkLabel: "Lager (50% off)" }, { drinkLabel: "Lager (half price)" },
     { drinkLabel: "Lager (with code SAVE)" }, { drinkLabel: "Lager with any full price meal" },
     { standing: "estimate" as const }, { drinkLabel: "" }, { drinkLabel: "Beer 2 for £3" },
@@ -86,6 +87,7 @@ it("reads a named full pint from a pint-only website but skips half pints and ti
     price, { ...price, happyHour: true }, { ...price, label: "Monday lager" },
     { ...price, label: "Half pint" }, { ...price, label: "Bud Light bottle" },
     { ...price, label: "Bud Light happy hour" }, { ...price, label: "Bud Light 0.0%" },
+    { ...price, label: "Bud Light (with the app)" },
   ], "2026-12-18T13:24:40.084Z")).toEqual([
     { category: "beer", drinkLabel: "Bud Light", priceGbp: 1.99, servingSize: "Pint", observedAt: "2026-06-15" },
   ]);

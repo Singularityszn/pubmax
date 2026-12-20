@@ -105,8 +105,11 @@ export async function coveredControls(
       });
       const centreHit = centreX >= 0 && centreX < innerWidth && centreY >= 0 && centreY < innerHeight && !clippedByScroller
         ? document.elementFromPoint(centreX, centreY) : null;
-      const centreCovers = centreHit && !element.contains(centreHit) && centreHit.closest("label")?.control !== element
-        ? [centreHit] : [];
+      // A link that wraps onto two lines has its box centre on its own
+      // paragraph, so only a single-line control is judged at that point.
+      const wrapped = element.getClientRects().length > 1 && centreHit?.contains(element);
+      const centreCovers = centreHit && !wrapped && !element.contains(centreHit) &&
+        centreHit.closest("label")?.control !== element ? [centreHit] : [];
       return centreCovers.concat(boxes.flatMap((box) => {
         const x = (box.left + box.right) / 2;
         const y = (box.top + box.bottom) / 2;
@@ -154,14 +157,22 @@ export async function coveredControls(
         for (const { node, left, top } of scrolls) node.scrollTo({ left, top, behavior: "instant" });
         window.scrollTo({ left: start.x, top: start.y, behavior: "instant" });
       }
+      // Page content scrolls under the fixed tab bar and the Pal chat's sticky
+      // composer, so a control they cover is judged again in the middle of
+      // the screen, but only if a swipe on it reaches the page: a scroll box
+      // that contains its overscroll keeps the page still.
       if (!atRest && hits?.length && hits.every((hit) => {
-        const nav = hit.closest(".mobileTabBar");
-        return nav && getComputedStyle(nav).position === "fixed";
+        const bar = hit.closest(".mobileTabBar, .palChatComposer");
+        return bar !== null && ["fixed", "sticky"].includes(getComputedStyle(bar).position);
       }) &&
           !document.querySelector(".mapStage") && document.scrollingElement &&
           document.scrollingElement.scrollHeight > innerHeight &&
           !Array.from((function* () { for (let node: Element | null = element; node; node = node.parentElement) yield node; })())
-            .some((node) => ["absolute", "fixed", "sticky"].includes(getComputedStyle(node).position))) {
+            .some((node) => {
+              const style = getComputedStyle(node);
+              return ["absolute", "fixed", "sticky"].includes(style.position) ||
+                (/(auto|scroll)/.test(style.overflowY) && style.overscrollBehaviorY !== "auto");
+            })) {
         window.scrollBy({ top: rect.top + rect.height / 2 - innerHeight / 2, behavior: "instant" });
         const moved = element.getBoundingClientRect();
         const x = moved.left + moved.width / 2;

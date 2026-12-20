@@ -234,3 +234,23 @@ it("bounds recovery when session storage cannot be used", async () => {
     host.remove();
   }
 });
+
+it("loads the page again once when the server could not read a confirmed account", async () => {
+  Object.assign(viewer, { signedIn: true, identityResolved: true, handle: "alice" });
+  persist.mockClear();
+  sessionStorage.clear();
+  const host = document.createElement("div");
+  document.body.append(host);
+  const gate = () => createElement(SocialAccountGate, { returnTo: "/social", server: "unavailable" });
+  const first = createRoot(host);
+  await act(async () => first.render(gate()));
+  expect(host.textContent).toContain("Checking your account");
+  expect(sessionStorage.getItem("pubmax:account-gate-reloaded-at")).toEqual(expect.any(String));
+  expect(persist).not.toHaveBeenCalled();
+  await act(async () => first.unmount());
+  const second = createRoot(host);
+  await act(async () => second.render(gate()));
+  expect(host.textContent).toContain("We couldn't check your account.");
+  await act(async () => second.unmount());
+  host.remove();
+});

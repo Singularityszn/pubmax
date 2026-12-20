@@ -17,14 +17,13 @@ import {
   sheetClosedTranslateY,
   sheetTranslateY,
   sheetTopReserveY,
+  TABLET_SHEET_QUERY,
   SHEET_ENTRANCE_OVERSHOOT_DAMPING,
   type SheetSnap,
 } from "@/lib/sheetSnap";
 import { useSpringValue } from "@/lib/useSpringValue";
 import { FocusTrapOwner } from "@/lib/useFocusTrap";
 import { publishMapSheetClearance, releaseMapSheetClearance } from "@/lib/mapSheetClearance";
-
-const TABLET_SHEET_QUERY = "(max-width: 768px)";
 
 function subscribeTabletSheet(onChange: () => void): () => void {
   const query = window.matchMedia(TABLET_SHEET_QUERY);
