@@ -10,10 +10,12 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 
 import PriceBadge from "@/components/PriceBadge";
+import { useAuth } from "@/components/auth/authContext";
 import PubmaxxNightSeal from "@/components/brand/PubmaxxNightSeal";
 import PalPostcard from "@/components/pal/PalPostcard";
 import RecapShareButton from "@/components/plan/RecapShareButton";
 import { Button } from "@/components/ui/button";
+import { providerHasAnswered } from "@/lib/authProviderRevision";
 import type { RecapView } from "@/lib/recapView";
 import { fetchPlanSeat } from "@/lib/planSessionCapability";
 
@@ -38,12 +40,33 @@ function endingLine(view: RecapView): string | null {
 }
 
 export default function RecapDetail({ planId }: { planId: string }) {
+  const { user, accountRevision, providerAuthState, loading, retryIdentity } = useAuth();
+  if (providerAuthState === "unavailable") return <RecapError planId={planId} retry={retryIdentity} />;
+  if (loading || !providerHasAnswered(providerAuthState)) return <LoadingRecap />;
+  return <ViewerRecap key={JSON.stringify([planId, user?.id, accountRevision])} planId={planId} />;
+}
+
+function LoadingRecap() {
+  return <section className="recapSection" aria-busy="true" aria-label="Loading recap" />;
+}
+
+function RecapError({ planId, retry }: { planId: string; retry?: () => void }) {
+  return (
+    <section className="recapEmpty">
+      <h1 className="type-section-title">{retry ? "We could not load this recap" : "This recap was not found"}</h1>
+      {retry && <Button type="button" variant="secondary" onClick={retry}>Try again</Button>}
+      <Link className="recapEmpty__back" href={`/plan/${planId}`}>Back to the plan</Link>
+    </section>
+  );
+}
+
+function ViewerRecap({ planId }: { planId: string }) {
   const [state, setState] = useState<LoadState>({ kind: "loading" });
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-    let active = true;
-    fetchPlanSeat(`/api/plans/${planId}/recap`, { cache: "no-store" })
+    const controller = new AbortController();
+    fetchPlanSeat(`/api/plans/${planId}/recap`, { cache: "no-store", signal: controller.signal })
       .then(async (response) => {
         if (response.status === 404) return { kind: "missing" } as const;
         if (!response.ok) return { kind: "unavailable" } as const;
@@ -53,20 +76,15 @@ export default function RecapDetail({ planId }: { planId: string }) {
         return { kind: "unavailable" } as const;
       })
       .then((body) => {
-        if (!active) return;
-        setState(body);
+        if (!controller.signal.aborted) setState(body);
       })
       .catch(() => {
-        if (active) setState({ kind: "unavailable" });
+        if (!controller.signal.aborted) setState({ kind: "unavailable" });
       });
-    return () => {
-      active = false;
-    };
+    return () => controller.abort();
   }, [planId, attempt]);
 
-  if (state.kind === "loading") {
-    return <section className="recapSection" aria-busy="true" aria-label="Loading recap" />;
-  }
+  if (state.kind === "loading") return <LoadingRecap />;
 
   if (state.kind === "preview") {
     return (
@@ -83,15 +101,12 @@ export default function RecapDetail({ planId }: { planId: string }) {
     );
   }
 
-  if (state.kind === "missing" || state.kind === "unavailable") {
-    const unavailable = state.kind === "unavailable";
-    return (
-      <section className="recapEmpty">
-        <h1 className="type-section-title">{unavailable ? "We could not load this recap" : "This recap was not found"}</h1>
-        {unavailable && <Button type="button" variant="secondary" onClick={() => { setState({ kind: "loading" }); setAttempt((value) => value + 1); }}>Try again</Button>}
-        <Link className="recapEmpty__back" href={`/plan/${planId}`}>Back to the plan</Link>
-      </section>
-    );
+  if (state.kind === "missing") return <RecapError planId={planId} />;
+  if (state.kind === "unavailable") {
+    return <RecapError planId={planId} retry={() => {
+      setState({ kind: "loading" });
+      setAttempt((value) => value + 1);
+    }} />;
   }
 
   const { recap } = state;
