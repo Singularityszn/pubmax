@@ -57,9 +57,6 @@
 # https://github.com/Singularityszn/pubmax/issues/3864 claim-no-birth-date.spec.ts
 [chromium] › claim-no-birth-date.spec.ts › the claim card asks no date of birth and claims without one
 
-# https://github.com/Singularityszn/pubmax/issues/3864 desktop-detail-list.spec.ts
-[chromium] › desktop-detail-list.spec.ts › 1440: a pub replaces the list and Back restores it, following=true
-
 # https://github.com/Singularityszn/pubmax/issues/3864 diary-log-a-visit.spec.ts
 [chromium] › diary-log-a-visit.spec.ts › log a visit from the pub sheet, see it on the profile, and a repeat is refused
 
