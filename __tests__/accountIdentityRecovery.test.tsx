@@ -186,6 +186,8 @@ describe("account identity recovery", () => {
     window.history.replaceState(null, "", "/social");
     sessionStatus = 503;
     await mount("social");
+    // The public panels are a lazy chunk. Wait for it, not for earlier tests to have loaded it.
+    await act(async () => { await vi.dynamicImportSettled(); });
 
     const accountAlert = () => host.querySelector('main [role="alert"]');
     const publicPrice = () => host.querySelector('main a[href="/map?venue=test-pub"]')?.closest("li");
