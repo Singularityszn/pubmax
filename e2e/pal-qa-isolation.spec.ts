@@ -6,6 +6,7 @@ import { ACCOUNTS, AUTH_STORAGE_KEY, DEVICE_ACCOUNTS_KEY, installAuthDoubles, se
 import { installDeterministicMapBasemap } from './helpers/mapNetworkFixtures';
 import { holdLondonEvening, LONDON_EVENING } from './helpers/themeClock';
 import { createPlanIntakeDraft } from '../lib/planIntake';
+import { describeFirstQuery, openPlanSuggestions } from './helpers/planDescribeFirst';
 
 test.describe.configure({ timeout: 120_000 });
 
@@ -45,6 +46,11 @@ async function switchToB(page: Page) {
   // Keep subsequent document navigations on the account selected through the UI.
   await page.evaluate(() => localStorage.setItem('__e2e_signed_in_account', 'B'));
 }
+// A blank Plan opens as the builder (#3913). Its describe field sits behind More, "Suggest pubs".
+async function openPlanDescribe(page: Page) {
+  await openPlanSuggestions(page);
+  return describeFirstQuery(page);
+}
 // An in-app Pal link opens Pal as a sheet over the screen (#3935). Its own link loads the full Pal page.
 async function openPalPage(page: Page) {
   await page.locator('a[href="/pal"]').first().click();
@@ -63,7 +69,7 @@ test('account B opens Plan without account A\'s saved request or accessibility a
   await seed(page);
   await page.goto('/plan');
   await expect(page.getByRole('button',{name:'Account options for '+ACCOUNTS.A.name,exact:true})).toBeVisible();
-  const query = page.locator('#plan-describe-first-query');
+  const query = await openPlanDescribe(page);
   await query.fill('A private outing in Soho');
   await expect.poll(() => page.evaluate(() => {
     const raw = sessionStorage.getItem('pubmax:plan-draft:v2');
@@ -94,7 +100,7 @@ test('account B opens Plan without account A\'s saved request or accessibility a
   }
   await page.goto('/plan');
   await expect(page.getByRole('button',{name:'Account options for '+ACCOUNTS.B.name,exact:true})).toBeVisible();
-  await expect(page.locator('#plan-describe-first-query')).toHaveValue('');
+  await expect(await openPlanDescribe(page)).toHaveValue('');
   await expect(page.getByRole('button',{name:/Step.free/i,pressed:true})).toHaveCount(0);
   await shot(page, 'plan-private-account-b');
 });
@@ -105,7 +111,7 @@ test('a mounted Plan form drops account A\'s request when B takes over', async (
   await seed(page);
   await page.goto('/plan');
   await expect(page.getByRole('button',{name:'Account options for '+ACCOUNTS.A.name,exact:true})).toBeVisible();
-  const query = page.locator('#plan-describe-first-query');
+  const query = await openPlanDescribe(page);
   const savedRequest = () => page.evaluate(() => {
     const raw = sessionStorage.getItem('pubmax:plan-draft:v2');
     return raw ? JSON.parse(raw).draft.conciergeQuery : null;
@@ -115,9 +121,11 @@ test('a mounted Plan form drops account A\'s request when B takes over', async (
   await shot(page, 'plan-mounted-account-a');
   await switchToB(page);
   await shot(page, 'plan-mounted-switched-to-b');
-  await expect(query).toHaveValue('');
   expect(await savedRequest()).toBeNull();
-  await query.fill('Two pubs near Borough');
+  // The mounted composer starts again as B's blank builder.
+  const bQuery = await openPlanDescribe(page);
+  await expect(bQuery).toHaveValue('');
+  await bQuery.fill('Two pubs near Borough');
   await expect.poll(savedRequest).toBe('Two pubs near Borough');
   const stored = await page.evaluate(() => JSON.stringify({...sessionStorage})+JSON.stringify({...localStorage}));
   expect(stored).not.toContain('A private outing in Soho');
