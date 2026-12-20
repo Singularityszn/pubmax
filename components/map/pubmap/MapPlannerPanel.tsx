@@ -78,7 +78,11 @@ export default function MapPlannerPanel({
       <MobileWalkEntries crawls={crawls} onLoadCrawl={onLoadCrawl} />
       <MobilePlanActivation
         {...form}
-        currentStops={panel.mode === "build" ? panel.builtIds : []}
+        currentRoute={{
+          stopIds: panel.mode === "build" ? panel.builtIds : [],
+          style: panel.altStyle,
+          drink: panel.drinkSelection,
+        }}
         initialNightArea={phonePlanArea?.slug ?? null}
         defaultDrinkSelection={plannerDefaultDrinkSelection(experienceLens, plannerDrinkSelection)}
       />

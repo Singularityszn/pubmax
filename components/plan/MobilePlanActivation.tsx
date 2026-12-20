@@ -13,6 +13,9 @@ import { useAuth } from "@/components/auth/AuthProvider";
 import { useTransientSpeechInput } from "@/components/plan/useTransientSpeechInput";
 import AreaNewsBlock from "@/components/areanews/AreaNewsBlock";
 import type { CityId } from "@/lib/cities";
+import type { AltCrawlStyle } from "@/lib/crawlUrl";
+import { activeDrinkLane, DEFAULT_DRINK_LANE } from "@/lib/drinkLanes";
+import { generatedMapDrinkLane } from "@/lib/pubMap";
 import { PLAN_FIELD_LABEL, PLAN_HEADING } from "@/lib/planCopy";
 import { getNightAreasForCity, nearestRouteReadyNightArea, type NightAreaSlug } from "@/lib/nightAreas";
 import { budgetCeiling, clearPlannerHandoff, readPlannerHandoff } from "@/lib/onboardingFlow";
@@ -58,7 +61,7 @@ export function MobilePlanActivation({
   cityId,
   initialNightArea,
   venuesById,
-  currentStops,
+  currentRoute,
   defaultDrinkSelection,
   onGenerated,
 }: {
@@ -66,7 +69,7 @@ export function MobilePlanActivation({
   /** Null when no area is crawl-ready, so the reader picks one. */
   initialNightArea: NightAreaSlug | null;
   venuesById?: ReadonlyMap<string, Venue>;
-  currentStops?: readonly string[];
+  currentRoute?: { stopIds: readonly string[]; style: AltCrawlStyle; drink?: MapPlanDrinkSelection };
   defaultDrinkSelection?: MapPlanDrinkSelection;
   onGenerated: (plan: GeneratedMobilePlan) => void;
 }) {
@@ -101,6 +104,9 @@ export function MobilePlanActivation({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [preview, setPreview] = useState<{
+    request: string;
+    drink: ReturnType<typeof generatedMapDrinkLane>;
+    style: AltCrawlStyle;
     stopIds: string[];
     confidence: PlanningConfidence;
     budget: PlanBudgetSummary;
@@ -109,11 +115,18 @@ export function MobilePlanActivation({
     // L12: full grounded response carried for a zero-regeneration Plan transfer.
     mapRoute: MapGeneratedRouteResponse | null;
   } | null>(null);
-  const sameRoute = !currentStops || (
-    preview?.stopIds.length === currentStops.length &&
-    preview.stopIds.every((id, index) => id === currentStops[index])
-  );
-  const result = sameRoute ? preview : null;
+  const request = JSON.stringify([
+    cityId, query.trim(), area, areaTouched, daypart, daypartTouched, groupSize, groupSizeTouched,
+    moodTouched && mood, paceTouched && pace, stopCount, budgetLimit, stepFree, zeroProof,
+  ]);
+  const drink = currentRoute?.drink;
+  const result = preview?.request === request && (!currentRoute || (
+    preview.style === currentRoute.style &&
+    preview.drink === activeDrinkLane(drink?.drinkCategory ?? "") &&
+    !drink?.drinkBrand && !drink?.drinkSubtype && !drink?.topShelfOnly &&
+    preview.stopIds.length === currentRoute.stopIds.length &&
+    preview.stopIds.every((id, index) => id === currentRoute.stopIds[index])
+  )) ? preview : null;
   const routeUpgradeRef = useRef<AbortController | null>(null);
   const requestRef = useRef<AbortController | null>(null);
   const speech = useTransientSpeechInput(query, setQuery);
@@ -121,6 +134,11 @@ export function MobilePlanActivation({
   useEffect(() => {
     clearPlannerHandoff();
   }, []);
+
+  // An edit made while the server is answering owns the next route.
+  const pendingRoute = JSON.stringify([currentRoute?.stopIds, currentRoute?.style, drink?.drinkCategory,
+    drink?.drinkBrand, drink?.drinkSubtype, drink?.topShelfOnly]);
+  useEffect(() => () => { requestRef.current?.abort(); }, [request, pendingRoute]);
 
   useEffect(() => () => {
     requestRef.current?.abort();
@@ -199,6 +217,7 @@ export function MobilePlanActivation({
         endingRecommendations?: PlanEndingRecommendation[];
         error?: unknown;
       } | null;
+      if (controller.signal.aborted) return;
       if (!response.ok || !body || !Array.isArray(body.stops) || !isPlanStopCount(body.stops.length) || !body.inferredContext || !body.planningConfidence || !body.budgetSummary || !body.routeTotals || body.endingRecommendations?.length !== 3) {
         throw new Error(responseError(body));
       }
@@ -211,7 +230,11 @@ export function MobilePlanActivation({
         endings: body.endingRecommendations,
       } satisfies GeneratedMobilePlan;
       const stopIds = generated.stops.map((stop) => stop.venueId);
+      const lane = generatedMapDrinkLane(generated.context);
       setPreview({
+        request,
+        drink: lane,
+        style: lane === DEFAULT_DRINK_LANE ? "pint" : currentRoute?.style ?? "pint",
         stopIds,
         confidence: generated.confidence,
         budget: generated.budget,

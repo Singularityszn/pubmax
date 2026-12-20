@@ -324,6 +324,28 @@ describe("phone planner with no crawl-ready area", () => {
 });
 
 describe("the route preview next step", () => {
+  it("withdraws the old quote and transfer when the drink or request changes at the same stops", async () => {
+    const showRoute = async (drink: MapPlanDrinkSelection) => {
+      await act(async () => root.render(createElement(MobilePlanActivation, {
+        cityId: "london", initialNightArea: "clapham", defaultDrinkSelection: drink, onGenerated: vi.fn(),
+        currentRoute: { stopIds: ["venue-a"], drink, style: "pint" },
+      })));
+    };
+    const quote = () => container.querySelector(".mobilePlannerConfidence");
+    const transfer = () => container.querySelector('a[href="/plan?src=mobile-route-preview"]');
+    await showRoute(wine);
+    await generate();
+    expect(transfer()).not.toBeNull();
+    await showRoute({ ...wine, drinkCategory: "coffee" });
+    expect(quote()).toBeNull();
+    expect(transfer()).toBeNull();
+    await generate();
+    expect(transfer()).not.toBeNull();
+    await act(async () => button("Step-free").click());
+    expect(quote()).toBeNull();
+    expect(transfer()).toBeNull();
+  });
+
   it("offers one Plan transfer and keeps all three endings available on request", async () => {
     await render(wine, "Quiet in Soho");
     await generate();
