@@ -4,7 +4,7 @@ import { MessageCircle, Search, SquarePen } from "lucide-react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 
 import RobinMark from "@/components/brand/RobinMark";
 import EmptyState from "@/components/ui/empty-state";
@@ -26,6 +26,7 @@ import {
 } from "@/lib/messages";
 import { MessageOnlineCount } from "@/components/messages/MessageOnlineLabels";
 import { inboxTimeLabel } from "@/lib/messageTimeline";
+import { readConnection, shouldPrefetch } from "@/lib/prefetchVenue";
 
 import { useInboxThreadsLoader } from "./useInboxThreadsLoader";
 
@@ -91,10 +92,38 @@ export function MessagesThreadEmptyCopy(): React.JSX.Element | null {
   return (
     <div>
       <MessageCircle className="messagesThreadEmptyIcon" size={44} aria-hidden="true" />
-      <h2>Your messages</h2>
-      <p>Choose a conversation or start a new message.</p>
+      <h2>Choose or start a chat</h2>
     </div>
   );
+}
+
+function filteredInboxCopy(hasSearch: boolean, filter: InboxFilter, partial: boolean, failed: boolean) {
+  if (hasSearch) return { title: "No matching chats.", line: "Try another name.", action: "Clear search" };
+  if (filter === "groups") return { title: "No group chats.", line: null, action: "Start a group" };
+  const line = partial ? "Some unread counts couldn't be checked. Your conversations are in All."
+    : failed ? "Couldn't check for new messages. Your conversations are in All."
+      : null;
+  return { title: "No unread chats.", line, action: "Show all chats" };
+}
+
+function ThreadWarmup() {
+  useEffect(() => {
+    function stop() {
+      document.removeEventListener("visibilitychange", prepare);
+      window.removeEventListener("online", prepare);
+    }
+    // Reading a conversation can mark it read. This import needs no thread ID.
+    function prepare() {
+      if (document.hidden || !navigator.onLine || !shouldPrefetch(readConnection(navigator))) return;
+      stop();
+      void import("@/components/messages/MessageThread").catch(() => {});
+    }
+    document.addEventListener("visibilitychange", prepare);
+    window.addEventListener("online", prepare);
+    prepare();
+    return stop;
+  }, []);
+  return null;
 }
 
 export default function MessagesInboxClient({
@@ -151,15 +180,7 @@ export default function MessagesInboxClient({
   const setFilter = (next: InboxFilter) => setInboxSearch({ revision: accountRevision, query: searchQuery, filter: next });
   const openCompose = () => setComposeRevision(accountRevision);
   const hasSearch = searchQuery.trim().length > 0;
-  const filteredEmptyTitle = hasSearch
-    ? "No matching chats."
-    : filter === "unread" ? "No unread chats." : "No group chats.";
-  const filteredEmptyLine = hasSearch
-    ? "Try another name."
-    : filter === "groups" ? null
-      : partial ? "Some unread counts couldn't be checked. Your conversations are in All."
-        : failed ? "Couldn't check for new messages. Your conversations are in All."
-          : null;
+  const { title, line, action } = filteredInboxCopy(hasSearch, filter, partial, failed);
 
   return (
     <Screen
@@ -247,37 +268,36 @@ export default function MessagesInboxClient({
           <EmptyState
             title="No messages yet."
             action={<Link href="/plan" prefetch={false}>Plan a pub crawl</Link>}
-          >
-            Message a mate, or send a plan to a group chat.
-          </EmptyState>
+          />
         </div>
       ) : (
         <>
           {failed ? (
             <p className="inboxStaleNotice" role="status">
-              <span>Couldn&rsquo;t refresh this list. It shows what loaded last.</span>
+              <span>Couldn&rsquo;t refresh. Chats may be out of date.</span>
               {retryButton}
             </p>
           ) : partial ? (
             <p className="inboxStaleNotice" role="status">
-              <span>Couldn&rsquo;t check for new messages. Your conversations are here.</span>
+              <span>Couldn&rsquo;t check for new messages.</span>
               {retryButton}
             </p>
           ) : null}
           {filteredConversations.length === 0 ? (
             <div className="messagesFilteredEmpty" role="status">
               <MessageCircle size={24} aria-hidden="true" />
-              <h2>{filteredEmptyTitle}</h2>
-              {filteredEmptyLine ? <p>{filteredEmptyLine}</p> : null}
+              <h2>{title}</h2>
+              {line ? <p>{line}</p> : null}
               <button type="button" className="threadRetryBtn" onClick={() => {
                 if (hasSearch) setInboxSearch({ revision: accountRevision, query: "", filter });
                 else if (filter === "groups") openCompose();
                 else setFilter("all");
               }}>
-                {hasSearch ? "Clear search" : filter === "groups" ? "Start a group" : "Show all chats"}
+                {action}
               </button>
             </div>
           ) : null}
+          {activeConversationId ? null : <ThreadWarmup />}
           <ul className="conversationList">
             {filteredConversations.map((c) => {
               const active = c.id === activeConversationId;

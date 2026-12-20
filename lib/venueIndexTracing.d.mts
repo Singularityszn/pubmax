@@ -10,10 +10,7 @@ export const RUNTIME_PATH_MODULES_TRACED_ELSEWHERE: Readonly<Record<string, stri
 
 export const RUNTIME_PATH_MODULES_PENDING_DECLARATION: Readonly<Record<string, string>>;
 
-export function discoverRuntimeReaderRouteGlobs(
-  projectRoot: string,
-  moduleRelativePath: string,
-): string[];
+export function createRuntimeRouteLookup(projectRoot: string): (moduleRelativePath: string) => string[];
 
 export function discoverRuntimePathModules(projectRoot: string): string[];
 

@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "pubmaxx",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "Compare coffee, tea, soft drinks, alcohol-free options and other drinks at UK pubs. Check a menu or plan a walk.",
   "author": {
     "name": "PubMaxx",
@@ -60,11 +60,11 @@
               "description": "Plan a walk",
               "prompt": "Plan a £40 crawl in Camden with three stops.",
               "tools_triggered": "plan_crawl",
-              "expected_behavior": "Return three stops within budget and a link, or explain the shortfall."
+              "expected_behavior": "Show the three stops, total for one pint per stop and map link, or explain why no walk fits."
             },
             {
-              "description": "Find a branch",
-              "prompt": "What does the Black Cap in Camden Town charge?",
+              "description": "Check hot drinks and a half pint of lemonade at one branch",
+              "prompt": "Find The Salisbury in Haringey. What do a single espresso, English breakfast tea and half a pint of lemonade cost?",
               "tools_triggered": "pub_details",
               "expected_behavior": "Match the location before showing the menu and pub page."
             }

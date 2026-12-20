@@ -144,7 +144,7 @@ async function pickPub(page: Page, search: string, name: string): Promise<void> 
 async function preferNew(page: Page, name: string, opponents: string[]): Promise<void> {
   for (const opponent of opponents) {
     await expect(dialog(page).getByRole("button", { name: new RegExp(opponent) })).toBeVisible();
-    await dialog(page).getByRole("button", { name: new RegExp(`^New ${name}`) }).click();
+    await dialog(page).getByRole("button", { name: `New pub ${name}`, exact: true }).click();
   }
 }
 
