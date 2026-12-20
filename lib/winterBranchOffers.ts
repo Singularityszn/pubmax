@@ -2,7 +2,7 @@ import { holidays } from "@/lib/decemberOffers";
 import type { PubOffer } from "@/lib/operatorOffers";
 
 // December exclusions and New Year's Day apply to these offers only.
-const resumeInJanuary: PubOffer["exceptions"] = {
+export const resumeInJanuary: PubOffer["exceptions"] = {
   ...holidays,
   ...Object.fromEntries(Array.from({ length: 31 }, (_, day) => [
     "2026-12-" + String(day + 1).padStart(2, "0"), [],
@@ -76,7 +76,14 @@ export const winterBranchOffers: PubOffer[] = [
     source: "https://thebeartattenhall.co.uk/wp-content/uploads/2026/05/1_Drinks-Internal-154-BL.pdf",
     title: "£4 cask pints and £2 halves",
     terms: "Cask Club on Saturdays and Sundays. Any cask beer costs £4 a pint or £2 a half.",
-    windows: [],
+    windows: [
+      { days: [2, 3, 4, 5], start: "16:00", end: "18:30",
+        title: "Golden Hour · selected draught beers from £4.50",
+        terms: "The Bear Lager £4.50, Stella Artois £5 and Camden Eazy IPA £5.75. Cask Weetwood Best Bitter and Cheshire Cat £4.50. Draught sizes unspecified. Bottles of Sargaço Vinho Verde £18.50 and Luna Azul Merlot £18.",
+        source: "https://pubwatchuk.co.uk/north-west/venue/rural-chester--bear-and-ragged-staff--w525153928",
+        checkedAt: "2026-12-19T19:08:28.836Z",
+      },
+    ],
     dayDeals: [{ days: [6, 0] }],
     exceptions: holidays,
   },
@@ -413,6 +420,16 @@ export const winterBranchOffers: PubOffer[] = [
         title: "20% off drinks with a Pews loyalty card",
         terms: "Weekdays from 5pm to 7pm. One card covers up to five people. Events and national holidays may be excluded. The bar can withdraw the offer. Check the discount before ordering. No refunds for ineligible orders. You must be 18 or older to buy alcohol. Bring valid ID.",
       },
+      {
+        days: [0, 1, 2, 3, 4, 5, 6],
+        start: "17:00",
+        end: "19:00",
+        title: "Happy hour drinks for £5 each",
+        terms: "Choose a pint of Prahva, 175ml house wine or a single house spirit with mixer. Ask before combining with other offers. On Fridays and Saturdays the bar is over-21s only after 7pm.",
+        source: "https://www.pewsbar.co.uk/",
+        checkedAt: "2026-12-19T13:33:07.016Z",
+        dealId: "pews-happy-hour",
+      },
     ],
     dayDeals: [
       { days: [1] },
@@ -656,5 +673,61 @@ export const winterBranchOffers: PubOffer[] = [
     windows: [],
     dayDeals: [{ days: [1] }],
     exceptions: holidays,
+  },
+  {
+    venueId: "venue-uk-w728206445", name: "Royal William IV",
+    area: "Lincoln", town: "Lincoln",
+    address: "1 Brayford Wharf North, Lincoln, Lincolnshire, LN1 1YX",
+    lat: 53.22864, lng: -0.5433,
+    checkedAt: "2026-12-19T15:30:12.636Z",
+    source: "https://www.royalwilliamlincoln.com/",
+    title: "Free pint with any pie",
+    terms: "Order any pie on Thursday to get a free pint. The deal runs all day. The pub does not specify the drink.",
+    windows: [],
+    dayDeals: [{ days: [4] }],
+    exceptions: holidays,
+  },
+  {
+    venueId: "venue-uk-n14038952358", name: "The Lock Keepers",
+    area: "Gloucester", town: "Gloucester",
+    address: "The Lock Keepers, Horseshoe Drive, Gloucester, GL2 8DB",
+    lat: 51.87574, lng: -2.26835,
+    checkedAt: "2026-12-19T15:32:14.668Z",
+    source: "https://www.thelockkeepers.co.uk/",
+    title: "Steak and a glass of house wine for £25",
+    terms: "Thursday evenings only. Includes a butcher-cut steak, peppercorn sauce, fries and a glass of house wine. The pub gives no exact offer hours or wine measure.",
+    windows: [],
+    dayDeals: [{ days: [4] }],
+    exceptions: holidays,
+  },
+  {
+    venueId: "venue-uk-w1241766108", name: "The Water Rat Inn",
+    area: "Ironbridge", town: "Telford",
+    address: "Buildwas Rd, Ironbridge, Telford, Shropshire TF8 7BJ",
+    lat: 52.63178, lng: -2.50268,
+    checkedAt: "2026-12-19T15:38:27.509Z",
+    source: "https://www.waterratironbridge.com/",
+    title: "£5 pints and wines at happy hour",
+    terms: "Friday and Saturday during happy hour only. Ask the bar for the times, qualifying drinks and wine measure.",
+    windows: [],
+    dayDeals: [{ days: [5, 6] }],
+    exceptions: holidays,
+  },
+  {
+    venueId: "venue-uk-w206714296", name: "The King Arthur",
+    area: "Walsall", town: "Walsall",
+    address: "Liskeard Road, Park Hall Walsall WS5 3EY",
+    lat: 52.57271, lng: -1.94667,
+    checkedAt: "2026-12-19T15:42:54.431Z",
+    source: "https://kingarthurgrill.co.uk/offers/happy-hour/",
+    title: "£3.50 selected draught pints and £4 spirit doubles",
+    terms: "Walsall only, 18+ and Challenge 25. Bring valid photo ID. Pints of Carling, John Smiths, Caffrey’s, HPA or Stella Artois. Doubles are 50ml of Bacardi, Smirnoff, Jameson or Famous Grouse. Premium mixers cost extra. Ask whether a standard mixer is included. No other offers, discounts or vouchers. Subject to availability, substitution, change or withdrawal.",
+    windows: [],
+    exceptions: {
+      "2026-12-20": [
+        { days: [0], start: "12:00", end: "19:00" },
+      ],
+    },
+    endDate: "2026-12-20",
   },
 ];
