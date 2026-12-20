@@ -45,9 +45,10 @@ const OWNED_PASSTHROUGH_PARAMS = [
   "mapNotice",
 ] as const;
 
-function sameUnrefinedBeerStops(live: URLSearchParams, candidate: URLSearchParams): boolean {
+export function explicitBeerForStops(live: Pick<URLSearchParams, "get"> | null, ids: readonly string[]): boolean {
+  if (live?.get("drink") !== "beer" || live.get("mode") !== "build" || live.get("routeDrink") === "other") return false;
   const liveStops = [...new Set((live.get("pubs") ?? "").split(",").map((id) => id.trim()).filter(Boolean))];
-  const candidateStops = [...new Set((candidate.get("pubs") ?? "").split(",").map((id) => id.trim()).filter(Boolean))];
+  const candidateStops = [...new Set(ids.map((id) => id.trim()).filter(Boolean))];
   return !live.get("brand")?.trim() && !live.get("sub")?.trim()
     && live.get("topshelf") !== "1" && live.get("cocktails") !== "1"
     && liveStops.length === candidateStops.length
@@ -214,10 +215,8 @@ export function useCrawlUrlSync(
       const candidate = new URLSearchParams(beerContext);
       const isDefaultLane = !candidate.has("drink") && !candidate.has("routeDrink");
       candidate.set("drink", "beer");
-      beerShareHold.current = isDefaultLane && live.get("drink") === "beer"
-        && !isDrinkShapeArrival(window.location.search)
+      beerShareHold.current = isDefaultLane && explicitBeerForStops(live, state.builtIds)
         && !isDrinkShapeArrival(`?${candidate}`)
-        && sameUnrefinedBeerStops(live, candidate)
         ? { encodedAtMount: beerContext } : null;
     }
     if (beerShareHold.current !== null && beerShareHold.current.encodedAtMount !== beerContext) {

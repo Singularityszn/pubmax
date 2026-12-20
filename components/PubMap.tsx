@@ -205,7 +205,7 @@ import { useActiveCuratedCrawl, useMapPlanCoordinator, useMapPlanPresentation } 
 import { useCuratedCrawlHydration } from "@/components/map/pubmap/useCuratedCrawlHydration";
 import type { CuratedCrawlHydration } from "@/lib/mapSeedCrawl";
 import { planStopsToRouteVenues } from "@/lib/activePlanRoute";
-import { seedCrawlState, useCrawlUrlSync } from "@/components/map/useCrawlUrl";
+import { explicitBeerForStops, seedCrawlState, useCrawlUrlSync } from "@/components/map/useCrawlUrl";
 import { unpricedPlanDrink, type AltCrawlStyle } from "@/lib/crawlUrl";
 import {
 clearFavoritePint, setFavoritePint as persistFavoritePint
@@ -3415,7 +3415,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
         altStyle,
         onAltStyleChange: (style) => { selectMapDrink(); setAltStyle(style); },
         route,
-        drinkSelection: routeDrink,
+        drinkSelection: routeDrink, explicitBeer: explicitBeerForStops(searchParams, builtIds),
         heldDrinkSelection: experienceLensHeldDrink,
         drinkPrices: routeDrinkPrices,
         drinkPriceStatus: routeDrinkPriceStatus,

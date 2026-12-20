@@ -50,6 +50,7 @@ type RoutePanelProps = {
   onAltStyleChange: (style: AltCrawlStyle) => void;
   route: Venue[];
   drinkSelection?: MapPlanDrinkSelection;
+  explicitBeer?: boolean;
   /** The drink a map view is holding down, which the route still plans with. */
   heldDrinkSelection?: MapPlanDrinkSelection | null;
   searchQuery?: string;
@@ -122,6 +123,7 @@ export default function RoutePanel({
   onAltStyleChange,
   route,
   drinkSelection,
+  explicitBeer,
   heldDrinkSelection,
   searchQuery,
   drinkPrices,
@@ -209,13 +211,16 @@ export default function RoutePanel({
     : cityAwareMapPath(cityId, new URLSearchParams({ log: "1" }));
   // Wave H1: share the walked route as a map deep-link (pubs + optional band).
   const walkIds = mode === "build" && builtIds.length >= 2 ? builtIds : undefined;
+  const shareDrink = walkIds && explicitBeer && !drinkPresentation
+    ? { drinkCategory: "beer", drinkBrand: "", drinkSubtype: "" }
+    : drinkSelection;
   const shareMapHref = crawlShareMapHref({
     venueIds: walkIds ?? route.map((v) => v.id),
     placeStoryBandId,
     crawlId,
     cityId,
     crawls: curatedCrawls,
-    drinkSelection,
+    drinkSelection: shareDrink,
   });
 
   function addToCalendar() {
@@ -254,7 +259,7 @@ export default function RoutePanel({
         altStyle={altStyle}
         onAltStyleChange={onAltStyleChange}
         drinkLabel={drinkPresentation?.label}
-        linkDrinkSelection={drinkPresentation ? (walkIds ? drinkSelection : heldDrinkSelection) : null}
+        linkDrinkSelection={walkIds ? shareDrink : drinkPresentation ? heldDrinkSelection : null}
         builtIds={walkIds}
         searchQuery={searchQuery}
       />
