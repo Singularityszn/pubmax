@@ -722,7 +722,8 @@ for (const scenario of [
     await expect(rows).toHaveCount(2);
     await expect(route.getByRole("heading", { name: scenario.heading, exact: true })).toBeVisible();
     const reportedPrice = rows.first().locator("button p");
-    const priceLabel = `${scenario.heading.replace(/ plan$/, "")} £4.60.`;
+    const reportDate = new Date(reportedAt).toLocaleDateString("en-GB", { dateStyle: "long", timeZone: "Europe/London" });
+    const priceLabel = `${scenario.heading.replace(/ plan$/, "")} £4.60. Reported ${reportDate}.`;
     await expect(reportedPrice).toHaveText(priceLabel);
     const names = [await rows.nth(0).locator("strong").innerText(), await rows.nth(1).locator("strong").innerText()];
     await page.getByRole("button", { name: "Close and return to the map", exact: true }).click();
@@ -741,8 +742,8 @@ for (const scenario of [
     await expect(rows.nth(1)).toContainText(names[1]!);
     await expect(reportedPrice).toHaveText(priceLabel);
     await expect(rows.nth(1)).toContainText(drinkLensUnknownRowLabel(scenario.noun, "ready"));
-    await expect(route.locator(".routeMetrics")).toContainText("£4.60");
-    await expect(route.locator(".routeMetrics")).toContainText("known subtotal · 1 of 2 stops priced");
+    await expect(route.locator(".routeMetrics")).toContainText("Not recorded");
+    await expect(route.locator(".routeMetrics")).not.toContainText("£4.60");
     await expect(route.locator(".routeMetrics")).not.toContainText("estimated round");
     await expect(route).not.toContainText("pint stop");
     await expect(route.locator(".routeList")).not.toContainText("AMSTEL");

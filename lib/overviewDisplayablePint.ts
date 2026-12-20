@@ -11,6 +11,8 @@ import {
 } from "@/lib/communityPrice";
 import { observationOrder } from "@/lib/priceObservationDate";
 
+export const REPORTED_PINT_LABEL = "PUBMAXX reported pint";
+
 type PaintedPintInput = {
   latestContributorPrice: number | null | undefined;
   latestPintDropAt?: number | null;

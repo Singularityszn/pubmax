@@ -297,7 +297,7 @@ export default function RoutePanel({
               venueId: venue.id,
               name: venue.name,
               priceGbp,
-              priceEvidence: selectedCrawlPriceEvidence(venue, priceGbp),
+              priceEvidence: selectedCrawlPriceEvidence(venue, priceGbp, venueSignals.get(venue.id)),
             };
           })}
           defaultTitle={crawlTitle}

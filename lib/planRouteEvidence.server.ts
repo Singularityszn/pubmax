@@ -2,20 +2,17 @@ import "server-only";
 
 import { fairPintEvidence } from "@/lib/fairPintPricing";
 import {
-  buildPriceEvidence,
   type AccessEvidenceSource,
   type PlanAccessEvidence,
   type PlanOpeningSchedule,
   type PlanPriceEvidence,
 } from "@/lib/planRouteEvidence";
 import { getCity, type CityId } from "@/lib/cities";
-import { canReplaceEstimate, type CommunityPrice } from "@/lib/communityPrice";
-import { mapPaintedPint } from "@/lib/overviewDisplayablePint";
-import { pintTrustFor, pintTrustSignalFields } from "@/lib/pintTrust";
-import { publicPricedDropsByVenue } from "@/lib/publicPintDropPrices.server";
-import { PRODUCTION_SITE_ORIGIN } from "@/lib/siteUrlConfig.mjs";
-import { loadZonePintIndex } from "@/lib/zonePintIndex.server";
-import { venueMapUrl } from "@/lib/venueMapUrl";
+import type { CommunityPrice } from "@/lib/communityPrice";
+import { reportedPintEvidence } from "@/lib/reportedPintEvidence.server";
+import { runtimeBundlePricesForCategory } from "@/lib/runtimeBundlePrices";
+import { applyListedPint } from "@/lib/slimListedPints";
+import { ukPriceBundleReader } from "@/lib/ukPriceBundle.server";
 import { hasPintPriceSemantics } from "@/lib/venues";
 import { readCityVenueIndex } from "@/lib/venueIndex";
 import { isVerifiedClosedCuratedVenue } from "@/lib/verifiedClosedPubs";
@@ -33,32 +30,23 @@ export async function planPriceEvidenceForVenues(
   now: number,
   live?: { cityId: CityId; rows: ReadonlyMap<string, readonly CommunityPrice[]> },
 ): Promise<Map<string, PlanPriceEvidence>> {
-  const [index, drops, zoneIndex] = await Promise.all([
-    readCityVenueIndex(getCity(live?.cityId ?? "london")),
-    live ? publicPricedDropsByVenue(venues.map(({ id }) => id)).catch(() => null) : null,
-    live?.cityId === "london" ? loadZonePintIndex() : null,
+  const city = getCity(live?.cityId ?? "london");
+  const [index, reportedPint, bundle] = await Promise.all([
+    readCityVenueIndex(city),
+    live ? reportedPintEvidence(venues.map(({ id }) => id), now, live.rows) : null,
+    city.id === "london" ? null : ukPriceBundleReader(),
   ]);
   return new Map(venues.map(({ id }) => {
     const pin = isVerifiedClosedCuratedVenue(id) ? undefined : index?.get(id)?.slimVenue;
     if (!pin || pin.anchorLabel || !hasPintPriceSemantics(pin)) return [id, fairPintEvidence(undefined, now)];
-    const listed = fairPintEvidence(pin, now);
-    if (!live) return [id, listed];
-    const trust = pintTrustSignalFields(pintTrustFor(drops?.get(id) ?? [], now));
-    const report = mapPaintedPint({
-      latestContributorPrice: trust.latestContributorPrice,
-      latestPintDropAt: trust.latestContributorAt,
-      communityRows: live.rows.get(id),
-      replacesEstimate: canReplaceEstimate(pin, trust.latestContributorPrice, zoneIndex),
-      now,
-    });
-    if (!report || report.observedAt === null) return [id, listed];
-    return [id, buildPriceEvidence({
-      pence: Math.round(report.priceGbp * 100),
-      label: "PUBMAXX reported pint",
-      url: new URL(venueMapUrl(id), PRODUCTION_SITE_ORIGIN).href,
-      observedAt: new Date(report.observedAt).toISOString(),
-      now,
-    })];
+    const reported = reportedPint?.(pin);
+    if (reported) return [id, reported];
+    if (bundle?.status === "ready" && !pin.fairPint) {
+      const priced = { ...pin };
+      const { listed } = runtimeBundlePricesForCategory(bundle.rowsFor(id), "beer", now);
+      if (applyListedPint(priced, listed, now)) return [id, fairPintEvidence(priced, now)];
+    }
+    return [id, fairPintEvidence(pin, now)];
   }));
 }
 

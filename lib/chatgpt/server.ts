@@ -20,7 +20,7 @@ export type EveningInput = {
 };
 export type NightArchitectData = {
   search(query: string, limit: number): Promise<PublicPub[]>;
-  detail(id: string, history: boolean, view?: "pints" | "menu"): Promise<PublicPub | null>;
+  details(ids: string[], history: boolean, view?: "pints" | "menu"): Promise<(PublicPub | null)[]>;
   generate(input: EveningInput): Promise<Record<string, unknown>>;
 };
 const RESOURCE = "ui://pubmaxx/night-architect/v1.html";
@@ -114,8 +114,10 @@ async function routeResult(
   generated: Record<string, unknown> | null,
 ) {
   if (new Set(ids).size !== 3) throw new NightArchitectError("Choose three different pubs for this evening.");
-  const loaded = await Promise.all(ids.map((id) => data.detail(id, input.includeHistory)));
-  if (loaded.some((pub) => pub === null)) throw new NightArchitectError("A pub is no longer available. Search again before planning.");
+  const loaded = await data.details(ids, input.includeHistory);
+  if (loaded.length !== ids.length || loaded.some((pub, index) => pub?.id !== ids[index])) {
+    throw new NightArchitectError("A pub is no longer available. Search again before planning.");
+  }
   const venues = loaded as PublicPub[];
   const { walkingMinutes, walkingBasis } = routeWalking(venues, generated);
   if (input.maxWalkingMinutes !== undefined && walkingMinutes > input.maxWalkingMinutes) {
@@ -188,7 +190,7 @@ export function createNightArchitectServer(data: NightArchitectData, widget: str
     title: "Read a pub record", description: "Returns the listed drinks menu, prices and optional history for a UK pub by venue ID. Covers coffee, tea, soft drinks and alcohol where listed.",
     inputSchema: z.object({ venueId, includeHistory: z.boolean().default(false) }).strict(), annotations: { ...annotations, title: "Read a pub record" }, _meta: meta,
   }, ({ venueId: id, includeHistory }: { venueId: string; includeHistory: boolean }) => safely(async () => {
-    const pub = await data.detail(id, includeHistory, "menu");
+    const [pub] = await data.details([id], includeHistory, "menu");
     if (!pub) throw new NightArchitectError("That pub record is unavailable. Search for another pub.");
     return result({ area: pub.area, venues: [publicVenue(pub)], priceNotice: NOTICE, contentTrust: "untrusted_external_evidence" });
   }));

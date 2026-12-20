@@ -20,6 +20,22 @@ import {
 describe("POST /api/plans/generate", () => {
   installPlanGenerateRouteHooks();
 
+  it("keeps the recorded Manchester pint prices when the city pins have no fairPint tuple", async () => {
+    loadConciergeVenuesMock.mockResolvedValueOnce([
+      generatedVenue("venue-mcr-1xpt8oe", { area: "Manchester", lat: 53.47977, lng: -2.24056, cheapestPrice: 6.05 }),
+      generatedVenue("venue-mcr-kfotkk", { area: "Manchester", lat: 53.47944, lng: -2.24302, cheapestPrice: 6.5 }),
+    ]);
+    const { status, body } = await generate({
+      query: "Two pubs in Manchester", cityId: "manchester", context: { nightArea: "manchester-city-centre", stopCount: 2 },
+    });
+    expect(status).toBe(200);
+    expect(body.budgetSummary.estimatedPerPersonPence).toBe(1255);
+    expect(body.stops).toEqual(expect.arrayContaining([
+      expect.objectContaining({ venueId: "venue-mcr-1xpt8oe", estimatedPintPricePence: 605 }),
+      expect.objectContaining({ venueId: "venue-mcr-kfotkk", estimatedPintPricePence: 650 }),
+    ]));
+  });
+
   it("prices a two-stop plan from the corroborated Hatton pint and listed Duke pint", async () => {
     const duke = "venue-149rmv7";
     const hatton = "venue-1vle947";

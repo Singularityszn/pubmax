@@ -295,11 +295,11 @@ describe("selected-drink hand-built Plan", () => {
     expect(container.querySelector(".venuePickerList")?.textContent).not.toContain("£6.15");
   });
 
-  it("shows and totals the selected drink price", async () => {
+  it("dates a selected drink report without assuming a serving for the total", async () => {
     await render({ drinkSelection: wine, drinkPrices: new Map([[duke.id, wineQuote]]), drinkPriceStatus: "ready" });
-    expect(container.querySelector(".routeList")?.textContent).toContain("Wine £5.50.");
-    expect(container.querySelector(".routeMetrics")?.textContent).toContain("£5.50round total");
-    expect(container.querySelector(".venuePickerList")?.textContent).toContain("Wine £5.50.");
+    expect(container.querySelector(".routeMetrics")?.textContent).toContain("Not recordedround total");
+    expect(container.querySelector(".routeList")?.textContent).toContain("Wine £5.50. Reported 25 September 2026.");
+    expect(container.querySelector(".venuePickerList")?.textContent).toContain("Wine £5.50. Reported 25 September 2026.");
     expect(container.textContent).not.toContain("Serving size not recorded");
   });
 

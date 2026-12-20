@@ -10,6 +10,7 @@ import type { DraftStop } from "@/components/plan/PlanComposer";
 import { useStopGestures } from "@/components/plan/useStopGestures";
 import { stopZoneEstimate } from "@/components/plan/usePlanPriceAbsence";
 import { categoryLabel } from "@/lib/drinks";
+import { selectedDrinkReportDate } from "@/lib/planSelectedDrinkPriceEvidence";
 import { haversineKm } from "@/lib/haversine";
 import { UNRESOLVED_ACCEPTED_STOP_LABEL } from "@/lib/planComposerHandoff";
 import { priceStandingLabel } from "@/lib/priceTier";
@@ -17,6 +18,7 @@ import { LONG_WALK_MINUTES, legMinutes } from "@/lib/routeLegs";
 import {
   routePriceLabel,
   routePriceTotals,
+  routeStopPricePence,
   walkLabel,
   walkMinutesBetween,
   type MeasuredLegMinutes,
@@ -284,7 +286,7 @@ export default function PlanStopList({
     return straight === null ? null : { minutes: straight, straight: true };
   });
   const walking = ownCrawl ? crawlWalkSummary(legs) : null;
-  const cost = ownCrawl ? routePriceLabel(routePriceTotals(prices.map((price) => price?.pence))) : null;
+  const cost = ownCrawl ? routePriceLabel(routePriceTotals(stops.map((stop, index) => routeStopPricePence(stop, prices[index])))) : null;
 
   return (
     <div className="planStops">
@@ -312,7 +314,7 @@ export default function PlanStopList({
           const longWalk = (leg?.minutes ?? 0) > LONG_WALK_MINUTES;
           const shownStamp = prices[index];
           const meta = stop.selectedDrinkPriceEvidence
-            ? categoryLabel(stop.selectedDrinkPriceEvidence.category)
+            ? `${categoryLabel(stop.selectedDrinkPriceEvidence.category)} · ${selectedDrinkReportDate(stop.selectedDrinkPriceEvidence)}`
             : (stop.reason ? areaName : null) ?? venue?.borough ?? venue?.address;
           const lifted = gestures.liftedIndex === index;
           const canDelete = removable && !removeDisabled(stop, index);

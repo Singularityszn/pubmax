@@ -63,11 +63,8 @@ export function mapPlanDrinkPricePence(
   if (presentation.refined) return null;
   const price = prices?.get(venueId);
   if (price?.venueId !== venueId || price.category !== presentation.category) return null;
-  const community = selectedDrinkPriceEvidenceForPrice(price, {
-    drinkCategory: presentation.category,
-    zeroProof: false,
-  });
-  return community?.pence ?? listedMenuPricePence(presentation, price);
+  // A community report without a serving belongs on its stop only.
+  return listedMenuPricePence(presentation, price);
 }
 
 /** Subtype labels that lead with a place or product name keep their capitals. */
