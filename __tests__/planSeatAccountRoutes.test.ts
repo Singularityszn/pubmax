@@ -83,7 +83,7 @@ import { pendingPlanRecapFromCompletion, type PendingPlanRecap } from "@/lib/pla
 import { __resetMemoryPlans, planInviteToken, planMemberIdentity, planStore } from "@/lib/planStore";
 import { __resetMemoryRsvps } from "@/lib/planInviteRsvpStore";
 import { __resetMemoryProfiles } from "@/lib/profileStore";
-import { accountWithHandle } from "./helpers/inviteRsvpAccount";
+import { accountWithHandle, AUTH_UNAVAILABLE_HEADERS } from "./helpers/inviteRsvpAccount";
 
 const HOST = "hosta";
 const GUEST = "guesta";
@@ -295,6 +295,21 @@ describe.each(ROWS.filter(row => row.kind === "read" || row.route === "POST sess
       else expect(await signature(response)).toBe(refused);
       expect(response.headers.get("set-cookie")).toBeNull();
     }
+  });
+});
+
+describe.each(ROWS.filter(row => row.kind === "read"))("$route while account verification is down", row => {
+  it("answers a claimed seat with a retryable 503 and no Plan data", async () => {
+    const current = await fixture(true, row.route === "GET recap");
+    const response = await row.call(current, {
+      cookie: `${planMemberCookieName(current.planId)}=${encodeURIComponent(current[row.seat])}`,
+      "x-plan-seat": PLAN_HTTP_ONLY_SESSION,
+      ...AUTH_UNAVAILABLE_HEADERS,
+    });
+    const body = await response.json() as { retryable?: unknown };
+    expect(response.status).toBe(503);
+    expect(body.retryable).toBe(true);
+    expect(JSON.stringify(body)).not.toMatch(/Friday crawl|First|Second|Third/);
   });
 });
 

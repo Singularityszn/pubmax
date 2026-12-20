@@ -26,6 +26,7 @@ export async function GET(request: Request, context: Context): Promise<Response>
   // The get-in report names every Venue on the route, so it is member-only.
   // Uninvited viewers get a preview marker, never the per-stop venue data.
   const projection = await resolvePlanProjection({ request, planId: id, state: lookup.plan });
+  if ("response" in projection) return projection.response;
   if (projection.visibility !== "member") {
     return jsonNoStore({ visibility: "preview" }, { status: 200 });
   }

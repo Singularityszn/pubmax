@@ -36,18 +36,21 @@ function disposableDb() {
 }
 
 async function createFromApi(page: import("@playwright/test").Page) {
+  host = await seedRealPlanHost(page);
+  await completeRealPlanHostOnboarding(page);
   const filters = "area=piccadilly-soho&mood=balanced&pintLimit=6";
   const suggested = await page.request.get(`/api/plans/shortlist?${filters}`);
   expect(suggested.ok()).toBe(true);
   const { options } = await suggested.json();
   const body = { shortlist: { filters, venueIds: options.slice(0, 2).map((o: { venueId: string }) => o.venueId), budgetLimitPence: 2500 }, startTime: new Date().toISOString() };
   const key = crypto.randomUUID();
-  const created = await page.request.post("/api/plans", { headers: { "idempotency-key": key }, data: body });
+  const save = { "idempotency-key": key, authorization: `Bearer ${host.accessToken}` };
+  const created = await page.request.post("/api/plans", { headers: save, data: body });
   expect(created.status()).toBe(201);
   const { planId } = await created.json();
-  const host = await page.request.get(`/api/plans/${planId}/shortlist`);
-  expect(host.ok()).toBe(true);
-  return { planId, host: await host.json(), body, key };
+  const shortlist = await page.request.get(`/api/plans/${planId}/shortlist`, { headers: planReadHeaders(host.accessToken) });
+  expect(shortlist.ok()).toBe(true);
+  return { planId, host: await shortlist.json(), body, save };
 }
 
 test("pub entry limits selection to three and explains separate budgets at each layout", async ({ page }, testInfo) => {
@@ -93,7 +96,7 @@ test("pub entry limits selection to three and explains separate budgets at each 
 });
 
 test("expired evidence drops its budget claim and expired links reject reads and votes", async ({ page, browser }, testInfo) => {
-  const { planId, host, body, key } = await createFromApi(page);
+  const { planId, host, body, save } = await createFromApi(page);
   const db = disposableDb();
   const options = host.shortlist.options.map((option: object) => ({ ...option,
     listedPint: { priceGbp: 4, pintName: "Test ale", observedOn: new Date().toISOString().slice(0, 10), publisher: { label: "Disposable menu", url: "https://example.test/menu" } },
@@ -122,10 +125,10 @@ test("expired evidence drops its budget claim and expired links reject reads and
     const vote = await voteResponse;
     expect(vote.status()).toBe(200);
     expect((await vote.json()).shortlist.options.every((option: { listedPint: unknown }) => option.listedPint === null)).toBe(true);
-    const replay = await page.request.post("/api/plans", { headers: { "idempotency-key": key }, data: body });
+    const replay = await page.request.post("/api/plans", { headers: save, data: body });
     expect(replay.status()).toBe(201);
     expect(await replay.json()).toMatchObject({ planId, created: false });
-    const changed = await page.request.post("/api/plans", { headers: { "idempotency-key": key }, data: { ...body, shortlist: { ...body.shortlist, budgetLimitPence: 2600 } } });
+    const changed = await page.request.post("/api/plans", { headers: save, data: { ...body, shortlist: { ...body.shortlist, budgetLimitPence: 2600 } } });
     expect(changed.status()).toBe(409);
     expect((await db.from("plan_shortlists").update({ expires_at: "2020-01-01T00:00:00Z" }).eq("plan_id", planId)).error).toBeNull();
     await guest.reload();
@@ -236,7 +239,7 @@ test("a signed-in invite guest keeps the Plan session and the host can remove th
     rows: Array<{ id: string; name: string }>;
   }).rows.slice(0, 3);
   const created = await page.request.post("/api/plans", {
-    headers: { "idempotency-key": crypto.randomUUID() },
+    headers: { "idempotency-key": crypto.randomUUID(), authorization: `Bearer ${host.accessToken}` },
     data: {
       title: "Invite session test",
       startTime: new Date(Date.now() + 86400000).toISOString(),

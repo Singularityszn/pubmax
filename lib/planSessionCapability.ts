@@ -91,17 +91,17 @@ async function sendPlanRead(input: string, init: RequestInit, viewer: AbortSigna
     const deadline = planSessionDeadline();
     try {
       const token = await Promise.race([getAccessToken(), deadline.timeout]);
-      if (token) {
-        headers = new Headers(headers);
-        const seat = headers.get("authorization")?.match(/^Bearer\s+(.+)$/i)?.[1];
-        headers.set(PLAN_SEAT_HEADER, seat || PLAN_HTTP_ONLY_SESSION);
-        headers.set("authorization", `Bearer ${token}`);
-      }
+      // A signed-in viewer never asks as a stranger, or the answer is a preview it would keep.
+      if (!token) throw new PlanSessionUnavailableError();
+      headers = new Headers(headers);
+      const seat = headers.get("authorization")?.match(/^Bearer\s+(.+)$/i)?.[1];
+      headers.set(PLAN_SEAT_HEADER, seat || PLAN_HTTP_ONLY_SESSION);
+      headers.set("authorization", `Bearer ${token}`);
     } finally {
       deadline.stop();
     }
   }
-  if (viewer.aborted) throw new PlanSessionUnavailableError();
+  if (signal.aborted) throw new PlanSessionUnavailableError();
   const response = await fetch(input, { ...init, cache: "no-store", headers, signal, mode: "same-origin" });
   if (viewer.aborted) {
     discardBody(response);
@@ -208,26 +208,32 @@ export function clearPlanCapability(planId: string): void {
   window.dispatchEvent(new Event(planCapabilityEvent(planId)));
 }
 
-/** Drop every Plan's volatile authority. A seat belongs to an account, so a new account starts with none. */
-function clearAllPlanCapabilities(): void {
-  for (const planId of new Set([...volatile.keys(), ...restoration.keys(), ...legacyRecovery.keys()])) clearPlanCapability(planId);
+/**
+ * A seat belongs to an account, so a new account starts with none. A pending
+ * restoration is not cancelled: it asks again for the account that is here now.
+ */
+function forgetDepartedAccount(): void {
+  inviteMiss = null;
+  legacyRecovery.clear();
+  for (const planId of [...volatile.keys()]) {
+    volatile.delete(planId);
+    window.dispatchEvent(new Event(planCapabilityEvent(planId)));
+  }
 }
 
 let watchedAccount: AbortSignal | null = null;
 
+/** The first answer from a provider is not a departure, so it keeps work started before it. */
 function watchAccountBoundary(): void {
-  const signal = readProviderAuthState("supabase") === "authenticated"
-    ? readSupabaseSessionSignal() : readProviderAnsweredAccountSignal();
+  const signal = readProviderAnsweredAccountSignal();
   if (signal === watchedAccount) return;
-  watchedAccount?.removeEventListener("abort", clearAllPlanCapabilities);
   watchedAccount = signal;
-  signal.addEventListener("abort", clearAllPlanCapabilities, { once: true });
+  signal.addEventListener("abort", forgetDepartedAccount, { once: true });
 }
 
 /** Recover script-inaccessible plan authority without exposing the bearer. */
 export function restorePlanCapability(planId: string, reason?: "invite-open" | "invite-reply"): Promise<VolatileCapability | null> {
   watchAccountBoundary();
-  const viewer = readSupabaseSessionSignal();
   // Callers share the read. An ordinary caller still needs full account recovery.
   if (reason !== "invite-reply" && inviteMiss?.planId === planId) inviteMiss = null;
   const current = volatile.get(planId);
@@ -241,12 +247,10 @@ export function restorePlanCapability(planId: string, reason?: "invite-open" | "
     });
   }
   if (pending) return pending;
-  let legacyToken = legacyRecovery.get(planId) ?? "";
   try {
-    legacyToken ||= sessionStorage.getItem(`pubmax-plan-member:${planId}`)
-      ?? sessionStorage.getItem(`pubmaxx:plan-creator-token:v1:${planId}`)
-      ?? "";
-    if (legacyToken) legacyRecovery.set(planId, legacyToken);
+    const stored = sessionStorage.getItem(`pubmax-plan-member:${planId}`)
+      ?? sessionStorage.getItem(`pubmaxx:plan-creator-token:v1:${planId}`);
+    if (stored && !legacyRecovery.has(planId)) legacyRecovery.set(planId, stored);
     sessionStorage.removeItem(`pubmax-plan-member:${planId}`);
     sessionStorage.removeItem(`pubmax-plan-collaboration:${planId}`);
     sessionStorage.removeItem(`pubmaxx:plan-creator-token:v1:${planId}`);
@@ -255,26 +259,21 @@ export function restorePlanCapability(planId: string, reason?: "invite-open" | "
   }
   const controller = new AbortController();
   restorationAbort.set(planId, controller);
-  const cancel = () => {
-    if (restorationAbort.get(planId) === controller) clearPlanCapability(planId);
-  };
-  viewer.addEventListener("abort", cancel, { once: true });
-  let inactiveCookie = false;
-  const readResponse = async (response: Response, step: "exchange" | "cookie" | "recovery"): Promise<VolatileCapability | null> => {
-      if (controller.signal.aborted) {
-        discardBody(response);
-        throw new PlanSessionUnavailableError();
-      }
-      if (response.status >= 500) {
+  const attempt = async (viewer: AbortSignal): Promise<VolatileCapability | null> => {
+    const signal = compositeActionSignal([controller.signal, viewer]);
+    const legacyToken = legacyRecovery.get(planId) ?? "";
+    let inactiveCookie = false;
+    const readResponse = async (response: Response, step: "exchange" | "cookie" | "recovery"): Promise<VolatileCapability | null> => {
+      if (signal.aborted || response.status >= 500) {
         discardBody(response);
         throw new PlanSessionUnavailableError();
       }
       const body = await response.json().catch(() => null) as { active?: unknown; role?: unknown; collaborationAuthorized?: unknown; code?: unknown } | null;
-      if (controller.signal.aborted) throw new PlanSessionUnavailableError();
+      if (signal.aborted) throw new PlanSessionUnavailableError();
       if (step === "cookie") inactiveCookie = response.status === 200 && body?.active === false;
       if (step === "recovery" && reason === "invite-open" && inactiveCookie
         && response.status === 404 && body?.code === "PLAN_ACCOUNT_MEMBERSHIP_NOT_FOUND") {
-        inviteMiss = { planId, account: readSupabaseSessionSignal(), at: Date.now() };
+        inviteMiss = { planId, account: viewer, at: Date.now() };
       }
       if (body?.active !== true || (body.role !== "host" && body.role !== "guest")) return null;
       const capability: VolatileCapability = {
@@ -284,63 +283,62 @@ export function restorePlanCapability(planId: string, reason?: "invite-open" | "
       };
       writePlanCapability(planId, capability);
       return capability;
+    };
+    if (legacyToken) {
+      const exchange = await fetchPlanSession(`/api/plans/${planId}/session`, {
+        method: "POST",
+        cache: "no-store",
+        headers: { authorization: `Bearer ${legacyToken}` },
+      }, signal);
+      const exchanged = await readResponse(exchange, "exchange");
+      if (exchanged) {
+        legacyRecovery.delete(planId);
+        return exchanged;
+      }
+      if (exchange.status !== 401 && exchange.status !== 403) return null;
+      legacyRecovery.delete(planId);
+    }
+    // The read comes first, and the signal rides it: main threads one abort
+    // signal through every plan-session fetch so a superseded read cannot
+    // land after the one that replaced it.
+    const currentResponse = await fetchPlanSession(`/api/plans/${planId}/session`, { cache: "no-store" }, signal);
+    const current = await readResponse(currentResponse, "cookie");
+    if (current || !currentResponse.ok) return current;
+    // A new cookie always wins. Only the immediate reply can reuse the
+    // account's explicit no-membership answer from opening this invitation.
+    if (reason === "invite-reply" && inactiveCookie && !legacyToken && inviteMiss?.planId === planId) {
+      const { account, at } = inviteMiss;
+      const age = Date.now() - at;
+      if (!account.aborted && age >= 0 && age < INVITE_MISS_WINDOW_MS) return null;
+    }
+    const state = readProviderAuthState("supabase");
+    if (viewer.aborted) throw new PlanSessionUnavailableError();
+    if (state === "signed-out" || state === "unavailable") return null;
+    const recoveryResponse = await fetchSignedInPlanSession(
+      `/api/plans/${planId}/session`,
+      {
+        method: "PATCH",
+        cache: "no-store",
+        headers: { "idempotency-key": globalThis.crypto?.randomUUID?.() ?? `plan-recovery-${Date.now().toString(36)}` },
+      },
+      signal,
+    );
+    return recoveryResponse ? await readResponse(recoveryResponse, "recovery") : null;
   };
   const request: Promise<VolatileCapability | null> = (async () => {
-    try {
-      if (legacyToken) {
-        const exchange = await fetchPlanSession(`/api/plans/${planId}/session`, {
-          method: "POST",
-          cache: "no-store",
-          headers: { authorization: `Bearer ${legacyToken}` },
-        }, controller.signal);
-        const exchanged = await readResponse(exchange, "exchange");
-        if (exchanged) {
-          legacyRecovery.delete(planId);
-          return exchanged;
+    // A read that the viewer outlived, including the first answer from
+    // Supabase, is asked again for the viewer who is here now.
+    for (;;) {
+      const viewer = readSupabaseSessionSignal();
+      try {
+        return await attempt(viewer);
+      } catch (error) {
+        if (controller.signal.aborted || !viewer.aborted) {
+          throw error instanceof PlanSessionUnavailableError ? error : new PlanSessionUnavailableError();
         }
-        if (exchange.status !== 401 && exchange.status !== 403) return null;
-        legacyRecovery.delete(planId);
       }
-      // The read comes first, and the signal rides it: main threads one abort
-      // signal through every plan-session fetch so a superseded read cannot
-      // land after the one that replaced it.
-      const currentResponse = await fetchPlanSession(
-        `/api/plans/${planId}/session`,
-        { cache: "no-store" },
-        controller.signal,
-      );
-      const current = await readResponse(currentResponse, "cookie");
-      if (current || !currentResponse.ok) return current;
-      // A new cookie always wins. Only the immediate reply can reuse the
-      // account's explicit no-membership answer from opening this invitation.
-      if (reason === "invite-reply" && inactiveCookie && !legacyToken && inviteMiss?.planId === planId) {
-        const { account, at } = inviteMiss;
-        const age = Date.now() - at;
-        if (!account.aborted && age >= 0 && age < INVITE_MISS_WINDOW_MS) return null;
-      }
-      const state = readProviderAuthState("supabase");
-      if (state === "signed-out" || state === "unavailable" || viewer.aborted) return null;
-      const recoveryKey = globalThis.crypto?.randomUUID?.()
-        ?? `plan-recovery-${Date.now().toString(36)}`;
-      const recoveryResponse = await fetchSignedInPlanSession(
-        `/api/plans/${planId}/session`,
-        {
-          method: "PATCH",
-          cache: "no-store",
-          headers: { "idempotency-key": recoveryKey },
-        },
-        controller.signal,
-      );
-      if (!recoveryResponse) {
-        return null;
-      }
-      return await readResponse(recoveryResponse, "recovery");
-    } catch (error) {
-      if (error instanceof PlanSessionUnavailableError) throw error;
-      throw new PlanSessionUnavailableError();
     }
   })().finally(() => {
-    viewer.removeEventListener("abort", cancel);
     if (restoration.get(planId) === request) {
       restoration.delete(planId);
       if (reason === "invite-reply" && inviteMiss?.planId === planId) inviteMiss = null;

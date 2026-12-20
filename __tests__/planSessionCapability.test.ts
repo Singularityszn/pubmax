@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const signedInActionFetch = vi.hoisted(() => vi.fn());
 
@@ -31,6 +31,11 @@ function cancellableResponse(status: number, onCancel: () => void): Response {
     cancel: onCancel,
   }), { status });
 }
+
+beforeEach(() => {
+  setProviderAuthState("supabase", "unresolved");
+  vi.mocked(getAccessToken).mockResolvedValue("viewer-jwt");
+});
 
 afterEach(() => {
   delete (globalThis as { window?: unknown }).window;
@@ -95,17 +100,15 @@ describe("plan session capabilities", () => {
       sessionStorage: { getItem: vi.fn(() => null), removeItem: vi.fn() },
     };
     const fetchMock = vi.spyOn(globalThis, "fetch")
-      .mockImplementationOnce((_input, init) => new Promise<Response>((_resolve, reject) => {
-        init?.signal?.addEventListener("abort", () => reject(new DOMException("Aborted", "AbortError")));
-      }))
       .mockResolvedValueOnce(new Response(JSON.stringify({ active: false }), { status: 401 }));
 
     const pending = restorePlanCapability(id);
     clearPlanCapability(id);
 
     await expect(pending).rejects.toBeInstanceOf(PlanSessionUnavailableError);
+    expect(fetchMock).not.toHaveBeenCalled();
     await expect(restorePlanCapability(id)).resolves.toBeNull();
-    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock).toHaveBeenCalledOnce();
   });
 
   it("discards a response that arrives after restoration is cancelled", async () => {
@@ -495,5 +498,48 @@ describe("plan session capabilities", () => {
     pending.resolve(Response.json({ title: "First member" }));
     expect(await old).toEqual({ state: "unavailable" });
     expect(await next).toEqual({ state: "received", body: { visibility: "preview" } });
+  });
+
+  it.each(["legacy exchange", "invite read"] as const)("keeps the pending %s across the first Supabase answer and asks again as that account", async (path) => {
+    vi.resetModules();
+    const auth = await import("@/lib/authProviderRevision");
+    const session = await import("@/lib/planSessionCapability");
+    vi.mocked((await import("@/lib/authClient")).getAccessToken).mockResolvedValue("host-jwt");
+    const id = `first-answer-${path}`;
+    legacyWindow(id, path === "legacy exchange" ? "legacy-secret" : "");
+    const sent: Array<[string, string | null, string | null]> = [];
+    const firstSent = Promise.withResolvers<void>();
+    vi.stubGlobal("fetch", vi.fn((_input: string, init: RequestInit) => {
+      const headers = new Headers(init.headers);
+      sent.push([init.method ?? "GET", headers.get("authorization"), headers.get("x-plan-seat")]);
+      if (sent.length > 1) return Promise.resolve(Response.json({ active: true, role: "host", collaborationAuthorized: true }));
+      firstSent.resolve();
+      return new Promise<Response>((_resolve, reject) => {
+        init.signal?.addEventListener("abort", () => reject(new DOMException("Aborted", "AbortError")));
+      });
+    }));
+
+    const restored = session.restorePlanCapability(id, path === "invite read" ? "invite-open" : undefined);
+    await firstSent.promise;
+    auth.setProviderAuthState("supabase", "authenticated");
+    auth.setProviderIdentity("supabase", "host-account");
+
+    await expect(restored).resolves.toMatchObject({ role: "host", collaborationAuthorized: true });
+    expect(session.readPlanCapabilitySnapshot(id)).toBe("__pubmax_http_only_plan_session__|1|host");
+    expect(sent).toEqual(path === "legacy exchange"
+      ? [["POST", "Bearer legacy-secret", null], ["POST", "Bearer host-jwt", "legacy-secret"]]
+      : [["GET", null, null], ["GET", "Bearer host-jwt", "__pubmax_http_only_plan_session__"]]);
+  });
+
+  it("sends no anonymous Plan read for a signed-in viewer whose token is not ready", async () => {
+    legacyWindow("tokenless", "");
+    setProviderAuthState("supabase", "authenticated");
+    vi.mocked(getAccessToken).mockResolvedValue(null);
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(fetchPlanSeat("/api/plans/tokenless/recap", { cache: "no-store" })).rejects.toBeInstanceOf(PlanSessionUnavailableError);
+    await expect(restorePlanCapability("tokenless")).rejects.toBeInstanceOf(PlanSessionUnavailableError);
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });

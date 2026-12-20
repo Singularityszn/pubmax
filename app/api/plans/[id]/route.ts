@@ -133,6 +133,7 @@ export async function GET(request: Request, context: Context): Promise<Response>
     state: lookup.plan,
     vibeTally: await safeVibeTally(id),
   });
+  if ("response" in projection) return projection.response;
   if (projection.visibility !== "member") return jsonNoStore(projection);
   const invite = await planInviteToken(id);
   const inviteToken = invite.ok ? invite.inviteToken : null;

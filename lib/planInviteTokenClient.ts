@@ -149,8 +149,9 @@ export function watchInviteRotations(planId: string, onChange: () => void) {
     },
     async rotate(memberToken?: string) {
       const viewer = readSupabaseSessionSignal();
-      const result = await requestRotation(planId, memberToken);
-      if (viewer.aborted) return { state: "unconfirmed" } as const;
+      const answer = await requestRotation(planId, memberToken);
+      // The server may have rotated for the previous viewer, but its token is not this viewer's to hold.
+      const result: Rotation = viewer.aborted ? { state: "unconfirmed" } : answer;
       if (result.state === "refused") return result;
       if (closed || result.state === "unconfirmed") {
         // The issuing tab also needs a fresh read when it missed the response.
