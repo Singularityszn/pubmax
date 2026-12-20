@@ -501,11 +501,6 @@
   background: var(--paper);
 }
 
-/* A linked drink has its own sticky map link with the pub name. */
-.pubPage__inner:has(.pubPage__drinks li:target) > .pubPage__visit {
-  position: static;
-}
-
 .pubPage__visit > * {
   flex: 1 1 9rem;
   min-width: 0;
@@ -515,6 +510,16 @@
 .pubPage__visit > .pubPage__map {
   flex-basis: 11rem;
   display: grid;
+}
+
+.pubPage__mapNamed,
+.pubPage__inner--venue:has(.pubPage__drinks li:target) .pubPage__mapDefault {
+  display: none;
+}
+
+.pubPage__inner--venue:has(.pubPage__drinks li:target) .pubPage__mapNamed {
+  display: inline;
+  overflow-wrap: anywhere;
 }
 
 .pubPage__inner--venue > .pubPage__hero {

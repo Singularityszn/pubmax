@@ -149,9 +149,8 @@ const lookupPubPage = cache(async (id: string): Promise<VenueDetailLookupResult 
   return { status: "base", pub };
 });
 
-function DrinkPricesSection({ prices, venueName, mapHref, hasPriceRecord = false }: {
-  venueName: string;
-  mapHref: Route;
+function DrinkPricesSection({ prices, mapLink, hasPriceRecord = false }: {
+  mapLink?: { venueName: string; href: Route };
   prices: Awaited<ReturnType<typeof ukPriceBundleRowsFor>>;
   /** The page's Price record says whether the pub has a price, so this section never repeats that it has none. */
   hasPriceRecord?: boolean;
@@ -175,9 +174,9 @@ function DrinkPricesSection({ prices, venueName, mapHref, hasPriceRecord = false
   return (
     <section className="pubPage__section pubPage__drinks" aria-labelledby="pub-drinks-title">
       <h2 id="pub-drinks-title">Drink prices</h2>
-      {rows.length > 0 && (
-        <Link<string> className="pubPage__action pubPage__drinkMap" data-pub-action="map" href={mapHref} prefetch={false}>
-          See {venueName} on the map
+      {rows.length > 0 && mapLink && (
+        <Link<string> className="pubPage__action pubPage__drinkMap" data-pub-action="map" href={mapLink.href} prefetch={false}>
+          See {mapLink.venueName} on the map
         </Link>
       )}
       {prices.status === "unavailable" ? (
@@ -201,15 +200,14 @@ function DrinkPricesSection({ prices, venueName, mapHref, hasPriceRecord = false
   );
 }
 
-function PubPriceSections({ venueId, venueName, record }: {
-  venueName: string;
+function PubPriceSections({ venueId, record }: {
   venueId: string;
   record: Awaited<ReturnType<typeof resolvePublishedPrice>>;
 }) {
   const { prices, shownPints, more } = record;
   return (
     <>
-      <DrinkPricesSection prices={prices} venueName={venueName} mapHref={venueMapUrl(venueId)} hasPriceRecord />
+      <DrinkPricesSection prices={prices} hasPriceRecord />
       {shownPints.length > 0 ? (
         <section className="pubPage__section" aria-labelledby="pub-pints-title">
           <h2 id="pub-pints-title">Pints and prices</h2>
@@ -269,7 +267,7 @@ function BasePubPage({ pub, prices }: {
         />
         {zero && <p className="pubPage__note">Alcohol-free option · {zero.name}</p>}
         <PubDeals venueId={pub.id} />
-        <DrinkPricesSection prices={prices} venueName={pub.name} mapHref={mapHref} />
+        <DrinkPricesSection prices={prices} mapLink={{ venueName: pub.name, href: mapHref }} />
         {!pub.unnamed ? (
           <VenueImage className="pubPage__hero venueImage--cover" sources={[]} alt="" venueName={pub.name} />
         ) : null}
@@ -512,7 +510,10 @@ async function renderPub(venue: Venue) {
         <nav className="pubPage__visit" aria-label="Visit this pub">
           <div className="pubPage__map" data-primary-action="">
             <Button asChild size="large">
-              <Link<string> data-pub-action="map" href={mapHref} prefetch={false}>Open on the map</Link>
+              <Link<string> data-pub-action="map" href={mapHref} prefetch={false}>
+                <span className="pubPage__mapDefault">Open on the map</span>
+                <span className="pubPage__mapNamed">See {venue.name} on the map</span>
+              </Link>
             </Button>
           </div>
           <PubPlanLink venue={venue} />
@@ -562,7 +563,7 @@ async function renderPub(venue: Venue) {
         </div>
 
         <NearbyPubs pubs={nearby} />
-        <PubPriceSections venueId={venue.id} venueName={venue.name} record={record} />
+        <PubPriceSections venueId={venue.id} record={record} />
         <LastOrdersBellSlot venueId={venue.id} venueName={venue.name} lat={venue.latitude} lng={venue.longitude} />
         {priceRecord}
 
