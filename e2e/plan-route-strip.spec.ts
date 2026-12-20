@@ -1,12 +1,10 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./helpers/ownClientIp";
 
 import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
 import { openPlanSuggestions, sortDescribeFirst } from "./helpers/planDescribeFirst";
 import { signInForPlanner } from "./helpers/authDoubles";
-// The route strip needs a real WebGL2 context, so this spec belongs to the
-// chromium-gl project. With the generator stubbed, the strip must keep the
-// route map through a swap and a reload.
 
+// A cached engine would bypass the network failure in the first test.
 test.use({ serviceWorkers: "block" });
 
 test("a failed route map leaves the generated stops editable", async ({ page }) => {
