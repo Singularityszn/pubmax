@@ -1,4 +1,7 @@
 import Link from "next/link";
+import type { Route } from "next";
+import type { StreetRound } from "@/lib/streetRound.server";
+import { streetRoundCopy } from "@/lib/streetRoundCopy";
 import { comparableVenuePint } from "@/lib/comparableVenuePint";
 import { haversineMeters } from "@/lib/greatCircle.mjs";
 import { stations, stationSlug, STATION_RADIUS_METRES, type Station } from "@/lib/stationPages";
@@ -22,7 +25,10 @@ function nearbyGuide(pub: Venue) {
 
 // The borough page already supplies pubs in price order. Use only dated,
 // named pints. A single pub contributes at most one price to this comparison.
-export default function BoroughRound({ pubs }: { pubs: Venue[] }) {
+export default function BoroughRound({ pubs, comparison }: {
+  pubs: Venue[];
+  comparison: { round: StreetRound; href: Route } | null;
+}) {
   const rounds = pubs.flatMap((pub) => {
     const pint = areaCandidateForVenue(pub);
     if (!pint?.observedAt || !pint.pintName?.trim()) return [];
@@ -37,9 +43,13 @@ export default function BoroughRound({ pubs }: { pubs: Venue[] }) {
   const end = formatObservedDate(new Date(Math.max(...dates)));
   const nearby = nearbyGuide(first.pub);
   const withinBudget = rounds.filter((round) => round.pence <= 2500).length;
+  const copy = comparison && streetRoundCopy(comparison.round);
   return (
     <section className="boroughSection boroughRound" aria-labelledby="boroughRoundTitle">
-      <h2 className="listingSectionTitle" id="boroughRoundTitle">A round for five</h2>
+      <h2 className="listingSectionTitle" id="boroughRoundTitle">{copy ? "What does a round cost?" : "A round for five"}</h2>
+      {comparison && copy && <p className="listingSectionDek">
+        <Link prefetch={false} href={comparison.href}>{copy.title}</Link>. {copy.totals} Prices listed {copy.period}.
+      </p>}
       <p className="listingSectionDek">
         Five pints of {first.drink} at <Link prefetch={false} href={`/pubs/${first.pub.id}`}>{first.pub.name}</Link>
         {" "}would cost <strong>{formatPrice(first.pence / 100)}</strong> at the listed price.

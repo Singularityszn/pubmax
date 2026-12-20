@@ -2,9 +2,10 @@ import "server-only";
 
 import { promises as fs } from "node:fs";
 import path from "node:path";
+import type { Route } from "next";
 
 import { pintObservationTime } from "@/lib/comparablePint.mjs";
-import type { DrinkBrandPlaceLanding } from "@/lib/drinkBrandPlaceLanding";
+import { drinkBrandPlaceRoute, type DrinkBrandPlaceLanding } from "@/lib/drinkBrandPlaceLanding";
 import { MAP_DATA_REVISION } from "@/lib/mapDataRevision";
 import { isVerifiedClosedVenue } from "@/lib/verifiedClosedPubs";
 import { isValidLngLat } from "@/lib/walkRoute";
@@ -41,9 +42,13 @@ function currentPub(pub: RoundPub, id: string) {
     && pub.totalPence === pub.pricePence * STREET_ROUND_ORDER.quantity;
 }
 
-export async function streetRoundFor(
-  landing: Pick<DrinkBrandPlaceLanding, "kind" | "placeSlug" | "brandSlug">,
-): Promise<StreetRound | null> {
+type Guide = Pick<DrinkBrandPlaceLanding, "kind" | "placeSlug" | "brandSlug">;
+
+export function streetRoundPath(landing: Guide): Route {
+  return `${drinkBrandPlaceRoute(landing)}#street-round` as Route;
+}
+
+export async function streetRoundFor(landing: Guide): Promise<StreetRound | null> {
   if (landing.kind !== "borough" || landing.brandSlug !== "guinness") return null;
   const pair = STREET_ROUND_PLACES.find(({ borough }) => borough === landing.placeSlug);
   if (!pair) return null;

@@ -11,6 +11,7 @@ import { drinkBrandPlaceRoute, drinkBrandPlaceTitle, type DrinkBrandPlaceKind } 
 import { drinkBrandPlaceJsonLd, loadDrinkBrandPlaceLanding, loadDrinkBrandPlaceLandings } from "@/lib/drinkBrandPlaceLanding.server";
 import { loadMapSelectableVenueIds } from "@/lib/mapEagerVenueIndex.server";
 import { streetRoundFor } from "@/lib/streetRound.server";
+import { streetRoundCopy } from "@/lib/streetRoundCopy";
 
 import "@/components/drinks/drinkBrandDirectory.css";
 import "@/components/listing/listing.css";
@@ -28,12 +29,17 @@ export async function drinkBrandPlaceMetadata(kind: DrinkBrandPlaceKind, { param
   const title = checkedTitle(drinkBrandPlaceTitle(landing), landing.rows.map((row) => row.observedAt));
   const description = areaPintDescription(landing);
   const canonical = drinkBrandPlaceRoute(landing);
+  const round = await streetRoundFor(landing);
+  const copy = round && streetRoundCopy(round);
+  const preview = copy
+    ? { title: copy.title, description: `${copy.totals} Prices listed ${copy.period}.` }
+    : { title, description };
   return {
     title,
     description,
     alternates: { canonical },
-    openGraph: { title, description, type: "website", url: canonical },
-    twitter: { card: "summary", title, description },
+    openGraph: { ...preview, type: "website", url: canonical },
+    twitter: { ...preview, card: kind === "borough" ? "summary_large_image" : "summary" },
   };
 }
 

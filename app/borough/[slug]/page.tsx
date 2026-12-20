@@ -38,6 +38,7 @@ import BoroughPintPriceCard from "@/components/borough/BoroughPintPriceCard";
 import AreaNewsList from "@/components/areanews/AreaNewsList";
 import PlaceBeerLinks from "@/components/drinks/PlaceBeerLinks";
 import { listDrinkBrandPlaceLandings } from "@/lib/drinkBrandPlaceLanding";
+import { streetRoundFor, streetRoundPath } from "@/lib/streetRound.server";
 import { entriesForBorough, freshAreaNews, NEW_ROUND_HERE_CAP } from "@/lib/areaNews";
 import { loadAreaNews } from "@/lib/areaNews.server";
 
@@ -202,6 +203,9 @@ export default async function BoroughPage({ params }: PageProps) {
   // Honest stamp: the dataset's collection date, not the bundled file's mtime.
   const observedAt = PINT_DATASET_OBSERVED_AT;
   const boroughSlug = slugifyBorough(name);
+  const beers = listDrinkBrandPlaceLandings("borough", venues, boroughSlug);
+  const guinness = beers.find((landing) => landing.brandSlug === "guinness");
+  const round = guinness && await streetRoundFor(guinness);
   const badge = await readBadge("area", boroughSlug).catch(() => null);
 
   // Fresh-facts layer (Cycle 15 Lane A): dated, sourced pub news for this
@@ -258,7 +262,7 @@ export default async function BoroughPage({ params }: PageProps) {
         mapLabel={pubs.length > 0 ? "Open the map here" : "Open the map"}
         photo={boroughPlacePhoto(name) ?? londonPlacePhoto() ?? undefined}
       >
-        <BoroughRound pubs={pubs} />
+        <BoroughRound pubs={pubs} comparison={guinness && round ? { round, href: streetRoundPath(guinness) } : null} />
         <BoroughPintPriceCard boroughName={name} ourCheapestPint={ourCheapestPint} />
         {badge ? <EmbedPintBadge id={boroughSlug} /> : null}
         {pubs.length > 0 && pubs.length < BOROUGH_COVERAGE_FLOOR ? (
@@ -301,7 +305,7 @@ export default async function BoroughPage({ params }: PageProps) {
           </section>
         )}
 
-        <PlaceBeerLinks className="boroughSection" landings={listDrinkBrandPlaceLandings("borough", venues, slug)} />
+        <PlaceBeerLinks className="boroughSection" landings={beers} />
 
         {storyPubs.length > 0 ? (
           <section className="boroughSection" aria-labelledby="boroughStoryHeading">
