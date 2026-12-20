@@ -17,6 +17,8 @@ const volatile = new Map<string, VolatileCapability>();
 const restoration = new Map<string, Promise<VolatileCapability | null>>();
 const restorationAbort = new Map<string, AbortController>();
 const legacyRecovery = new Map<string, string>();
+// Plans whose last restore settled with no member token, so none is on its way.
+const restoredWithout = new Set<string>();
 export const PLAN_HTTP_ONLY_SESSION = "__pubmax_http_only_plan_session__";
 /** Keep invite and route surfaces from waiting forever on a stalled session read. */
 const PLAN_SESSION_RESTORE_TIMEOUT_MS = 5_000;
@@ -168,6 +170,7 @@ export function writePlanCapability(planId: string, capability: VolatileCapabili
   watchAccountBoundary();
   if (inviteMiss?.planId === planId) inviteMiss = null;
   volatile.set(planId, capability);
+  restoredWithout.delete(planId);
   // Bearer capabilities are intentionally memory-only. Persisted plan
   // continuity stores role labels, never mutation authority or secrets.
   window.dispatchEvent(new Event(planCapabilityEvent(planId)));
@@ -181,7 +184,17 @@ export function clearPlanCapability(planId: string): void {
   restorationAbort.get(planId)?.abort();
   restorationAbort.delete(planId);
   restoration.delete(planId);
+  restoredWithout.add(planId);
   window.dispatchEvent(new Event(planCapabilityEvent(planId)));
+}
+
+/**
+ * Is a member token for this Plan still on its way? True before the first
+ * restore and while one runs. False once a token is held, or once a restore or
+ * a clear left none.
+ */
+export function planCapabilityOnItsWay(planId: string): boolean {
+  return !volatile.has(planId) && (restoration.has(planId) || !restoredWithout.has(planId));
 }
 
 /** Drop every Plan's volatile authority. A seat belongs to an account, so a new account starts with none. */
@@ -312,11 +325,14 @@ export function restorePlanCapability(planId: string, reason?: "invite-open" | "
   })().finally(() => {
     if (restoration.get(planId) === request) {
       restoration.delete(planId);
+      if (!volatile.has(planId)) restoredWithout.add(planId);
       if (reason === "invite-reply" && inviteMiss?.planId === planId) inviteMiss = null;
+      window.dispatchEvent(new Event(planCapabilityEvent(planId)));
     }
     if (restorationAbort.get(planId) === controller) restorationAbort.delete(planId);
   });
   restoration.set(planId, request);
+  restoredWithout.delete(planId);
   return request;
 }
 
