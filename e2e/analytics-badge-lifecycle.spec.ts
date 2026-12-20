@@ -21,6 +21,12 @@ async function shot(page: Page, name: string) {
   if (EVIDENCE) await page.screenshot({ path: `${EVIDENCE}/${name}.png`, fullPage: false });
 }
 
+// Loaded, then idle: every load-time effect has had its turn.
+async function settled(page: Page) {
+  await page.waitForLoadState("load");
+  await page.evaluate(() => new Promise<void>((resolve) => requestIdleCallback(() => resolve())));
+}
+
 async function focus(page: Page) {
   await page.evaluate(() => window.dispatchEvent(new Event("focus")));
 }
@@ -90,10 +96,12 @@ for (const width of [390, 1280]) {
     });
     await page.addInitScript(() => localStorage.removeItem("pubmaxx:analytics-consent:v1"));
     await page.goto("/u/you");
+    // The account hub mounts only after the document is complete (ProfilePageClient).
+    await page.waitForLoadState("load");
     const settings = page.locator("#analytics-settings");
-    await expect(settings).toBeVisible();
-    expect(scripts).toEqual([]);
-    await settings.getByRole("button", { name: "Allow", exact: true }).click();
+    // Cookieless usage counts are on until the person turns them off (#4190).
+    const toggle = settings.getByRole("switch", { name: "Usage analytics", exact: true });
+    await expect(toggle).toHaveAttribute("aria-checked", "true");
     if (process.env.VERCEL !== "1") {
       const sdkState = () => page.evaluate(() => {
         const w = window as SdkWindow;
@@ -103,19 +111,20 @@ for (const width of [390, 1280]) {
           scripts: document.querySelectorAll('script[src*="/_vercel/"]').length,
         };
       });
-      await expect(settings.getByRole("button", { name: "Withdraw", exact: true })).toBeVisible();
-      await page.waitForTimeout(1_000);
+      // Off Vercel the SDKs never load, whatever the choice.
+      await settled(page);
       const before = await sdkState();
       expect(before).toEqual({ analyticsCommands: 0, speedCommands: 0, scripts: 0 });
       expect(scripts).toEqual([]);
       await shot(page, `consent-allowed-local-${width}`);
-      await settings.getByRole("button", { name: "Withdraw", exact: true }).click();
-      await expect(settings.getByRole("button", { name: "Allow", exact: true })).toBeVisible();
+      await toggle.click();
+      await expect(toggle).toHaveAttribute("aria-checked", "false");
+      await expect(settings.getByRole("status")).toContainText("Usage analytics off.");
       expect(await sdkState()).toEqual({ analyticsCommands: 0, speedCommands: 0, scripts: 0 });
       await shot(page, `consent-withdrawn-local-${width}`);
       await page.locator('a[href="/privacy"]').first().click();
       await expect(page).toHaveURL(/\/privacy$/);
-      await page.waitForTimeout(500);
+      await settled(page);
       const after = await sdkState();
       expect(after).toEqual({ analyticsCommands: 0, speedCommands: 0, scripts: 0 });
       expect(scripts).toEqual([]);
@@ -144,8 +153,8 @@ for (const width of [390, 1280]) {
     await shot(page, `consent-allowed-${width}`);
     await page.goBack();
     await expect(page).toHaveURL(/\/u\/you$/);
-    await settings.getByRole("button", { name: "Withdraw", exact: true }).click();
-    await expect(settings.getByRole("button", { name: "Allow", exact: true })).toBeVisible();
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-checked", "false");
     expect(await measurement()).toEqual({ analytics: null, speed: null });
     const sdkState = () => page.evaluate(() => ({
       pageviews: (window as SdkWindow).vaq?.filter((entry) => entry[0] === "pageview").length ?? 0,
@@ -157,7 +166,7 @@ for (const width of [390, 1280]) {
     await shot(page, `consent-withdrawn-${width}`);
     await page.locator('a[href="/privacy"]').first().click();
     await expect(page).toHaveURL(/\/privacy$/);
-    await page.waitForTimeout(500);
+    await settled(page);
     expect(await measurement()).toEqual({ analytics: null, speed: null });
     expect(await sdkState()).toEqual(before);
     expect(scripts).toHaveLength(2);

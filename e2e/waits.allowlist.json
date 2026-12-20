@@ -32,11 +32,6 @@
       "count": 2
     },
     {
-      "file": "e2e/analytics-badge-lifecycle.spec.ts",
-      "kind": "waitForTimeout",
-      "count": 3
-    },
-    {
       "file": "e2e/arrival-journey.spec.ts",
       "kind": "waitForTimeout",
       "count": 5
