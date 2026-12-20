@@ -25,6 +25,7 @@ import { DESCRIBE_FIRST_CHIPS } from "@/lib/describeFirstChips";
 import { inferNightContext } from "@/lib/nightPlanning";
 import { getNightArea } from "@/lib/nightAreas";
 import { normalizePois, type Poi } from "@/lib/pois";
+import { parsePlanOccasionIdFromSearch } from "@/lib/planOccasionIds";
 import { parsePlanDescribeFromSearch, planOccasionHref, SOFT_PLAN_OCCASION_IDS } from "@/lib/planOccasion";
 
 const LONDON_POIS: Poi[] = normalizePois(
@@ -302,5 +303,18 @@ describe("Culture opener response reader", () => {
     expect(cleanCultureOpener({ requested: [], waypoint: null, note: "x" })).toBeNull();
     expect(cleanCultureOpener({ requested: ["nope"], waypoint: null, note: "x" })).toBeNull();
     expect(cleanCultureOpener({ requested: ["market"], waypoint: null, note: "" })).toBeNull();
+  });
+});
+
+describe("parsePlanOccasionIdFromSearch", () => {
+  it("answers a closed occasion id", () => {
+    expect(parsePlanOccasionIdFromSearch("?occasion=quiet")).toBe("quiet");
+    expect(parsePlanOccasionIdFromSearch("?occasion=gallery-pint")).toBe("gallery-pint");
+  });
+
+  it("refuses anything outside the closed sets", () => {
+    expect(parsePlanOccasionIdFromSearch("?occasion=Quiet%20in%20Clapham")).toBeNull();
+    expect(parsePlanOccasionIdFromSearch("?describe=anything")).toBeNull();
+    expect(parsePlanOccasionIdFromSearch("")).toBeNull();
   });
 });

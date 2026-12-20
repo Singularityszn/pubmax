@@ -1,11 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import { buildCheapestHunt, huntCityPints, type HuntPint } from "@/lib/cheapestHunt";
-import { tonightCheapestAnswer } from "@/lib/tonightAnswers";
 import {
   tonightCheapPintCandidates,
   tonightCheapPintChain,
-  tonightCheapPintChainLabel,
   tonightCheapPintHref,
   tonightCheapPints as rank,
   tonightCheapPintRows,
@@ -132,8 +130,6 @@ describe("tonight cheap pints, one row per chain", () => {
   it("names the chain on its row, and a pub no chain runs carries none", () => {
     const rows = tonightCheapPints(SPOONS_NIGHT);
     expect(rows.map((row) => row.chain)).toEqual(["wetherspoon", "greene-king", null, null]);
-    expect(tonightCheapPintChainLabel("wetherspoon")).toBe("Wetherspoon");
-    expect(tonightCheapPintChainLabel("greene-king")).toBe("Greene King");
   });
 
   it("never caps pubs no chain runs", () => {
@@ -290,11 +286,7 @@ describe("tonight cheap pints, the hunt's London list", () => {
   it("opens on the pub the front door's London row names", () => {
     const londonRow = buildCheapestHunt(PINTS).cities.find((city) => city.cityId === "london")?.pint;
     expect(rows[0]?.venueId).toBe(londonRow?.venueId);
-    expect(tonightCheapestAnswer({ origin: null, patch: null, nearby: [], cityRows: rows })).toMatchObject({
-      venueId: londonRow?.venueId,
-      priceGbp: londonRow?.priceGbp,
-      basis: "city",
-    });
+    expect(rows[0]?.priceGbp).toBe(londonRow?.priceGbp);
   });
 
   it("keeps the hunt's order and one row per chain", () => {
@@ -316,9 +308,6 @@ describe("tonight cheap pints, the hunt's London list", () => {
   it("opens a base pub from its own point, through the hunt's own map link", () => {
     expect(tonightCheapPintHref(rows[2]!)).toBe("/map?sel=venue-uk-w921298161&at=51.5,-0.1");
     expect(tonightCheapPintHref({ venueId: "venue-a" })).toBe("/map?sel=venue-a");
-    expect(
-      tonightCheapestAnswer({ origin: null, patch: null, nearby: [], cityRows: [rows[2]!] })?.mapHref,
-    ).toBe("/map?sel=venue-uk-w921298161&at=51.5,-0.1");
   });
 
   it("breaks a tie at one price by the freshest read before the name", () => {

@@ -18,6 +18,9 @@ export const BUILT_IN_LIST_TYPES = [
 
 export type BuiltInListType = (typeof BUILT_IN_LIST_TYPES)[number];
 
+/** The list the venue sheet's bookmark fills. */
+export const WANT_TO_VISIT_LIST: BuiltInListType = "Want to Visit";
+
 const BUILT_IN_LIST_TYPE_SET = new Set<string>(BUILT_IN_LIST_TYPES);
 const PINT_SPECIFIC_LIST_TYPES = new Set<BuiltInListType>([
   "Cheap Pint",

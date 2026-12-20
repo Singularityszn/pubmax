@@ -7,7 +7,7 @@ import {
   COMMUNITY_SHEET_FIXTURE_VENUE_NAME,
 } from "@/e2e/helpers/communitySheetFixture";
 import { storeThemeChoice } from "@/e2e/helpers/themeClock";
-import { priceBand, priceBandAreaForVenue, type PriceBand } from "@/lib/priceBand";
+import { priceBand, priceBandAreaForVenue, priceBandThresholdsFor, type PriceBand } from "@/lib/priceBand";
 import type { SlimVenue } from "@/lib/venuesSlim";
 
 // THE PRICE COLOUR LAW (captain, 5 Sept 2026, "I already told you"): RED means
@@ -18,13 +18,20 @@ import type { SlimVenue } from "@/lib/venuesSlim";
 
 const VENUE_ID = COMMUNITY_SHEET_FIXTURE_VENUE_ID;
 const DAY_MS = 24 * 60 * 60 * 1000;
-const COLOUR_CASES = [
-  { price: 4.5, label: "£4.50", band: "cheap" },
-  { price: 5.25, label: "£5.25", band: "cheap" },
-  { price: 5.75, label: "£5.75", band: "average" },
-  { price: 6.2, label: "£6.20", band: "average" },
-  { price: 6.5, label: "£6.50", band: "expensive" },
-] as const;
+// The London thresholds are rebuilt from the price data, so the cases sit on
+// and just past each one. A price on a threshold belongs to the lower band.
+const LONDON_BANDS = priceBandThresholdsFor({ city: "london" });
+const pence = (gbp: number) => Math.round(gbp * 100) / 100;
+const COLOUR_CASES = ([
+  { price: pence(LONDON_BANDS.cheapMaxGbp - 1), band: "cheap" },
+  { price: LONDON_BANDS.cheapMaxGbp, band: "cheap" },
+  { price: pence(LONDON_BANDS.cheapMaxGbp + 0.05), band: "average" },
+  { price: LONDON_BANDS.averageMaxGbp, band: "average" },
+  { price: pence(LONDON_BANDS.averageMaxGbp + 0.05), band: "expensive" },
+] as const satisfies ReadonlyArray<{ price: number; band: PriceBand }>).map((sample) => ({
+  ...sample,
+  label: `£${sample.price.toFixed(2)}`,
+}));
 
 async function installColourPriceFixtures(page: Page, prices: readonly number[]): Promise<void> {
   await page.clock.setFixedTime(new Date("2026-11-21T12:00:00Z"));
