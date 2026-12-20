@@ -13,6 +13,8 @@ import { streetRoundCopy } from "@/lib/streetRoundCopy";
 import { venueDirectionsUrl } from "@/lib/venueJourney";
 import "./streetRound.css";
 
+const comparisonUrl = "/plan#compare-pubs" satisfies Route;
+
 export default function StreetRoundComparison({ round, path }: { round: StreetRound; path: Route }) {
   const [picked, setPicked] = useState<string | null>(null);
   const [status, setStatus] = useState<PintShareOutcome | "sharing" | null>(null);
@@ -47,7 +49,7 @@ export default function StreetRoundComparison({ round, path }: { round: StreetRo
               </div>
               <p>{round.quantity} × {formatPence(pub.pricePence)} a pint</p>
               <div className="streetRoundActions">
-                <Button type="button" variant={selected ? "inverse" : "secondary"} size="sm"
+                <Button type="button" variant={selected ? "inverse" : "secondary"}
                   aria-label={`Pick ${pub.name}`} aria-pressed={selected} disabled={busy}
                   onClick={() => {
                     setPicked(selected ? null : pub.id);
@@ -66,7 +68,8 @@ export default function StreetRoundComparison({ round, path }: { round: StreetRo
         <Button type="button" variant="secondary" disabled={busy} onClick={share}>
           {pick ? "Share my pick" : "Share both pubs"}
         </Button>
-        <Link prefetch={false} href="/plan#compare-pubs">Compare your own round</Link>
+        {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- A soft transition drops the fragment that opens the comparison. */}
+        <a href={comparisonUrl}>Compare your own round</a>
       </div>
       <div role="status">
         {status === "copied" && "Copied the prices and link. Paste them into the group chat."}
