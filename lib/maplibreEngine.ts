@@ -30,6 +30,8 @@ export const {
   LngLat,
   LngLatBounds,
   MercatorCoordinate,
+  addProtocol,
+  removeProtocol,
   setWorkerUrl,
   prewarm,
   clearPrewarmedResources,

@@ -190,7 +190,7 @@
   overflow: visible;
 }
 
-.socialFeed .socialPostCard > :not(.socialPostVisual, .socialPostPhoto, .socialPostVideo) {
+.socialFeed .socialPostCard > :not(.socialPostVisual, .socialPostVideo) {
   margin-inline: 0;
 }
 

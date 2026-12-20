@@ -28,10 +28,12 @@ const DEAREST: PriceColumn = { key: "dearest", label: "Dearest", value: (row) =>
 export default function PintIndexLeagueTable({
   rows,
   caption,
+  countLabel = "Eligible pubs",
   highlight = "average",
 }: {
   rows: readonly LeagueRow[];
   caption: string;
+  countLabel?: string;
   highlight?: "average" | "dearest";
 }) {
   // Cheapest always sits between them: it is the one column neither view ranks
@@ -50,7 +52,7 @@ export default function PintIndexLeagueTable({
             {priceColumns.map((column) => (
               <th scope="col" className="pintIndexNum" key={column.key}>{column.label}</th>
             ))}
-            <th scope="col" className="pintIndexNum">Eligible pubs</th>
+            <th scope="col" className="pintIndexNum">{countLabel}</th>
           </tr>
         </thead>
         <tbody>

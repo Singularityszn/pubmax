@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 
-import { appPageTitle, metadataSiteName } from "@/lib/brandNaming";
 import { cityLandingRoute } from "@/lib/cityPintLanding";
 import { loadCityPages } from "@/lib/cityPintLanding.server";
+import { infoPageMetadata } from "@/lib/infoPageMetadata";
 import { PLACES_PATH, parsePlacesCityParam, type PlacesCityGuide } from "@/lib/places";
 
 import PlacesClient from "./PlacesClient";
@@ -19,19 +19,7 @@ const PAGE_DESCRIPTION =
 // because a 308 from the canonical page to a noindex page takes the city list
 // out of the index instead of moving it. Two indexable pages for one list is
 // the thing being prevented, and there is now only one.
-export const metadata: Metadata = {
-  title: PAGE_TITLE,
-  description: PAGE_DESCRIPTION,
-  alternates: { canonical: PLACES_PATH },
-  openGraph: {
-    title: appPageTitle(PAGE_TITLE),
-    description: PAGE_DESCRIPTION,
-    url: "https://pubmaxxing.com/places",
-    siteName: metadataSiteName(),
-    type: "website",
-    images: [{ url: "/og.png?v=20260715-coral", width: 1200, height: 630, alt: "PUBMAXX nightlife map and planner" }],
-  },
-};
+export const metadata: Metadata = infoPageMetadata(PLACES_PATH, PAGE_TITLE, PAGE_DESCRIPTION);
 
 export const runtime = "nodejs";
 

@@ -84,7 +84,7 @@ export default function VenueHero({
           <p className="venueHeroMeta">{`${venueKindLabel(venue.kind)} · ${area}`}</p>
           <VenueDirectionsButton venue={venue} address={directionsAddress} />
         </div>
-        <div className="venueHeroPriceActions">
+        <div className="venueHeroPriceActions" data-sheet-lead>
           <div className="venueHeroPrice" ref={priceSlotRef} data-venue-hero-price="">{price}</div>
           {priceFall}
           {logLink}

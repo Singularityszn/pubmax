@@ -104,6 +104,10 @@ export function isUkBaseVenueId(venueId: string): boolean {
   return venueId.startsWith(UK_BASE_ID_PREFIX);
 }
 
+export function nightSaveInput(venueId: string, venueName: string) {
+  return { venueId, venueName, venueKind: isUkBaseVenueId(venueId) ? "uk_base" : "curated", rawPaste: venueName } as const;
+}
+
 export function detectSourcePlatform(url: string): WantedSourcePlatform {
   if (!url) return "none";
   try {
