@@ -6,6 +6,7 @@ import { groupVenuePrices, type Venue, type VenuePrice } from "@/lib/venues";
 
 const dataset = vi.hoisted(() => ({ venues: [] as Venue[] }));
 vi.mock("server-only", () => ({}));
+vi.mock("next/headers", () => ({ headers: async () => new Headers({ "x-nonce": "test-nonce" }) }));
 vi.mock("@/lib/pintPriceLandingDataset.server", () => ({
   loadPintPriceLandingVenues: async () => dataset.venues,
 }));
@@ -95,6 +96,10 @@ describe("borough price evidence", () => {
 
   it("keeps the index amount, selected drink and serving without attribution", async () => {
     const document = new JSDOM(renderToStaticMarkup(await BoroughIndexPage())).window.document;
+    const introduction = document.querySelector(".screenLede")!;
+    expect(introduction.textContent).toContain("£3.50");
+    expect(introduction.querySelector("time")?.textContent).toBe("12 January 2026");
+    expect(introduction.querySelector("a")?.getAttribute("href")).toBe(`/pubs/${dataset.venues[0]!.id}#pub-pints-title`);
     const row = document.querySelector(".boroughRow")!;
     expect(row.textContent).toContain("£3.50");
     expect(row.textContent).toContain("The Selected Arms");
@@ -104,6 +109,7 @@ describe("borough price evidence", () => {
     expect(row.textContent).not.toContain("Equal-price cider");
     expect(row.textContent).not.toContain("12 February");
     expect(row.querySelector(".rowListTitleLink")?.getAttribute("href")).toBe("/borough/westminster");
+    expect(row.querySelector(".boroughLedgerLink")?.getAttribute("href")).toBe(`/pubs/${dataset.venues[0]!.id}#pub-pints-title`);
   });
 
   it("keeps each chapter price and its existing map and history doors", async () => {
