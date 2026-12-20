@@ -114,8 +114,9 @@ test.describe("map keyboard and screen-reader venue path", () => {
     expect(venueName.length).toBeGreaterThan(0);
     expect(venueId).toBeTruthy();
     expect(accessibleName).toBeNull();
-    // The row's own words carry the price, its standing or its absence.
-    await expect(firstVenue.locator(".mapSplitListRowTrust")).not.toHaveText("");
+    // A displayed price has no extra caption. Check what the reader hears.
+    await expect(firstVenue.and(page.getByRole("button", { name: venueName })))
+      .toHaveAccessibleName(/£\s*\d|price/i);
     await expect(firstVenue).toContainText(/£|price/i);
 
     await page.keyboard.press("Enter");
@@ -146,14 +147,19 @@ test.describe("map keyboard and screen-reader venue path", () => {
     const beforeMoveIds = await rows.evaluateAll((items) =>
       items.map((item) => item.getAttribute("data-venue-id")),
     );
-    const beforeMove = beforeMoveIds.length;
+    // The list shows at most one page of rows. The status names the full count.
+    const total = async () => {
+      const status = await page.locator(".mapVenueListCount").innerText();
+      return Number(/^(\d+) venues?$/.exec(status.trim())?.[1]);
+    };
+    const beforeMove = await total();
     expect(beforeMove).toBeGreaterThan(0);
+    expect(beforeMoveIds.length).toBeGreaterThan(0);
     expect(beforeMoveIds.every(Boolean)).toBe(true);
 
     const zoomIn = page.getByRole("button", { name: "Zoom in", exact: true });
-    await zoomIn.click();
-    await zoomIn.click();
-    await zoomIn.click();
+    // Three steps still leave the same nearest 40 places on the first page.
+    for (let step = 0; step < 4; step += 1) await zoomIn.click();
 
     await expect
       .poll(
@@ -165,7 +171,7 @@ test.describe("map keyboard and screen-reader venue path", () => {
       )
       .toEqual({ ready: true, narrowed: true });
     await expect
-      .poll(() => rows.count(), { timeout: 20_000 })
+      .poll(total, { timeout: 20_000 })
       .toBeLessThan(beforeMove);
     await expect
       .poll(
@@ -181,7 +187,7 @@ test.describe("map keyboard and screen-reader venue path", () => {
       has: page.locator(".mapVenueListItemMeta > span", { hasText: /^Bar$/ }),
     });
     await expect.poll(() => barRows.count()).toBeGreaterThan(0);
-    const beforeFilter = await rows.count();
+    const beforeFilter = await total();
     // The venue-type chips live in the toolbar's Filters panel (#1631).
     await page.getByRole("button", { name: /^Filters:/ }).click();
     const bars = page
@@ -190,7 +196,7 @@ test.describe("map keyboard and screen-reader venue path", () => {
     await expect(bars).toHaveAttribute("aria-pressed", "true");
     await bars.click();
     await expect(bars).toHaveAttribute("aria-pressed", "false");
-    await expect.poll(() => rows.count()).toBeLessThan(beforeFilter);
+    await expect.poll(total).toBeLessThan(beforeFilter);
     await expect(barRows).toHaveCount(0);
   });
 
@@ -426,7 +432,7 @@ test.describe("map keyboard and screen-reader venue path", () => {
       .getByRole("option", { name: /The Blackfriar/i });
     const area = listbox
       .getByRole("group", { name: "Areas", exact: true })
-      .getByRole("option", { name: /Blackfriars/i });
+      .getByRole("option", { name: "Blackfriars City of London", exact: true });
     await expect(venue).toBeVisible();
     await expect(area).toBeVisible();
     const venueId = await venue.getAttribute("data-venue-id");
@@ -440,15 +446,10 @@ test.describe("map keyboard and screen-reader venue path", () => {
           ),
         venueId,
       );
-    const areaOptionIndex = await listbox
-      .getByRole("option")
-      .evaluateAll((options) =>
-        options.findIndex(
-          (option) =>
-            option.textContent?.includes("Blackfriars") &&
-            !option.hasAttribute("data-venue-id"),
-        ),
-      );
+    const areaOptionIndex = await listbox.getByRole("option").evaluateAll(
+      (options, id) => options.findIndex((option) => option.id === id),
+      await area.getAttribute("id"),
+    );
     expect(venueOptionIndex).toBeGreaterThanOrEqual(0);
     expect(areaOptionIndex).toBeGreaterThan(venueOptionIndex);
 
