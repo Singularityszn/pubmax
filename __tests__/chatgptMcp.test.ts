@@ -595,6 +595,9 @@ it("opens the same national pub menu from London and borough drink comparisons",
   expect(detail.structuredContent).toMatchObject({
     area: "Lambeth", venues: [{ id, prices: expect.arrayContaining([expect.objectContaining(coffee)]) }],
   });
+  const fetched = await client.callTool({ name: "fetch", arguments: { id } });
+  const document = JSON.parse((fetched.structuredContent as { text: string }).text);
+  expect(document).toMatchObject({ id, borough: "Lambeth", prices: expect.arrayContaining([expect.objectContaining(coffee)]) });
 });
 
 it("keeps the selected coffee when Codex opens its venue by ID", async () => {
