@@ -195,7 +195,11 @@ test(`account switching and sign-out recover with ${stall} access`, async ({ pag
   await page.goto("/messages");
   await expect.poll(() => owner).toBe("B");
   expect(releases).toBeGreaterThanOrEqual(2);
-  expect(await page.evaluate(() => (window as unknown as { __closedNotifications: number }).__closedNotifications)).toBeGreaterThan(0);
+  // The sign-in refresh can replace the document after the first restore.
+  // Wait for this document to close the old account's notice too.
+  await expect.poll(() => page.evaluate(() =>
+    (window as unknown as { __closedNotifications: number }).__closedNotifications,
+  )).toBeGreaterThan(0);
   await page.screenshot({ path: testInfo.outputPath("account-a-signed-out.png"), scale: "css" });
 });
 }
