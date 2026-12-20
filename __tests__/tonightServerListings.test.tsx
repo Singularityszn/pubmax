@@ -111,11 +111,14 @@ describe("Tonight's server listing composition", () => {
     const opened = page(true);
     const cards = opened.querySelectorAll(".pubOfferPub");
     expect(Array.from(cards, (card) => card.textContent)).toEqual([
-      "The Scallion · Glasgow", "Fayre Play · Glasgow", "Bar Home · Glasgow", "The James Tassie · Glasgow",
+      "The Scallion · Glasgow", "Fayre Play · Glasgow", "Bar Home · Glasgow",
+      "The Maverick · Glasgow", "The James Tassie · Glasgow",
     ]);
     expect(opened.textContent).toContain("Happier Days · starred cocktails from £6.50");
     expect(opened.textContent).toContain("Sunday Pit Stop for two for £36");
     expect(opened.textContent).toContain("Half-price cocktails and shot bundles");
+    expect(opened.textContent).toContain("Malt of the week for £4");
+    expect(opened.textContent).not.toContain("House spirit and draught mixer for £3.50");
     expect(opened.textContent).not.toContain("Beer and burger for £14");
     expect(opened.querySelector("#pub-offers-title")?.textContent).toBe("Happy hours and deals");
     expect(opened.querySelector('button[value="offers"]')?.getAttribute("aria-pressed")).toBe("true");
