@@ -35,15 +35,12 @@ function clusterHitOf<T>(byLayer: ReadonlyMap<string, T>): T | undefined {
 
 export { PUB_FIRST_LAYERS };
 
-// A tap carries the label or null for a bare pin. Search and restore open the sheet directly.
-export type UkBasePubClick = (pub: UkBasePub, pinPrice?: string | null) => void;
-
 type ClickDeps = {
   selectLandmark: (landmark: Landmark | null) => void;
   setHoveredVenue: Dispatch<SetStateAction<HoveredVenue | null>>;
   setActivePoi: Dispatch<SetStateAction<ActivePoi | null>>;
   onVenueClickRef: MutableRefObject<(id: string, price?: string | null) => void>;
-  onUkBasePubClickRef: MutableRefObject<UkBasePubClick | undefined>;
+  onUkBasePubClickRef: MutableRefObject<((pub: UkBasePub, pinPrice?: string | null) => void) | undefined>;
   onRouteStopClickRef: MutableRefObject<(id: string) => void>;
   onTonightOpportunityClickRef: MutableRefObject<((op: ThingsToDoOpportunity) => void) | undefined>;
   cityLandmarksRef: MutableRefObject<Landmark[]>;
@@ -51,10 +48,21 @@ type ClickDeps = {
   cinematic: ReturnType<typeof useMapCamera>["cinematic"];
 };
 
-function sayablePinPrice(properties: GeoJSON.GeoJsonProperties, label: unknown): string | null {
-  return properties?.estimated !== true && properties?.aging !== true && typeof label === "string" && /^£\d+(?:\.\d{2})?(?: |$)/.test(label)
-    ? label
-    : null;
+// The card names the price its pin draws, recorded or estimate, and nothing
+// else. Each list follows its layer's text-field: `priceLabel` for a curated
+// pin, and the uk-base coalesce in buildScene for a base pin. A Spoons units
+// label comes first there, and it is not a price, so that card names none.
+function drawnPinPrice(labels: readonly unknown[]): string | null {
+  const drawn = labels.find((label) => typeof label === "string" && label !== "");
+  return typeof drawn === "string" && /^£\d+(?:\.\d{2})?(?: |$)/.test(drawn) ? drawn : null;
+}
+
+function sayablePinPrice(properties: GeoJSON.GeoJsonProperties): string | null {
+  return drawnPinPrice([properties?.priceLabel]);
+}
+
+function sayableBasePinPrice(properties: GeoJSON.GeoJsonProperties): string | null {
+  return drawnPinPrice([properties?.spoonsLabel, properties?.listedPriceLabel, properties?.estimateLabel]);
 }
 
 export function wireClickRouting(map: maplibregl.Map, deps: ClickDeps) {
@@ -70,28 +78,6 @@ export function wireClickRouting(map: maplibregl.Map, deps: ClickDeps) {
     tonightOpportunitiesRef,
     cinematic,
   } = deps;
-  const clearSelection = () => {
-    selectLandmark(null);
-    setHoveredVenue(null);
-    setActivePoi(null);
-  };
-  const openPubPin = ({ properties, geometry }: maplibregl.MapGeoJSONFeature) => {
-    const id = properties?.id;
-    if (typeof id !== "string") return;
-    clearSelection();
-    onVenueClickRef.current(id, sayablePinPrice(properties, properties?.priceLabel));
-    const at = geometry?.type === "Point" ? lngLatOf(geometry.coordinates) : null;
-    if (at) keepTappedPinAboveCard(map, at, cinematic);
-  };
-  const openBasePin = (feature: maplibregl.MapGeoJSONFeature) => {
-    const pub = ukBasePubFromFeature(feature);
-    if (!pub) return;
-    clearSelection();
-    const props = feature.properties;
-    const price = sayablePinPrice(props, props?.listedPriceLabel ?? props?.estimateLabel);
-    onUkBasePubClickRef.current?.(pub, price);
-    keepTappedPinAboveCard(map, [pub.lng, pub.lat], cinematic);
-  };
   map.on("click", (event) => {
     const features = map.queryRenderedFeatures(event.point, {
       layers: PUB_FIRST_LAYERS.filter((id) => Boolean(map.getLayer(id))),
@@ -123,7 +109,17 @@ export function wireClickRouting(map: maplibregl.Map, deps: ClickDeps) {
     // tap resolves to the pin under its point rather than the prior selection.
     const pubHit = pubHitOf(byLayer);
     recordPubHitClick(event.point, features, pubHit);
-    if (pubHit) return openPubPin(pubHit);
+    if (pubHit) {
+      const id = pubHit.properties?.id;
+      if (typeof id !== "string") return;
+      selectLandmark(null);
+      setHoveredVenue(null);
+      setActivePoi(null);
+      onVenueClickRef.current(id, sayablePinPrice(pubHit.properties));
+      const at = pubHit.geometry?.type === "Point" ? lngLatOf(pubHit.geometry.coordinates) : null;
+      if (at) keepTappedPinAboveCard(map, at, cinematic);
+      return;
+    }
 
     const clusterHit = clusterHitOf(byLayer);
     if (clusterHit) {
@@ -147,7 +143,9 @@ export function wireClickRouting(map: maplibregl.Map, deps: ClickDeps) {
     // sheet. A feature with no such id answers nothing.
     const openLondonPlace = (id: string | null) => {
       if (!id) return;
-      clearSelection();
+      selectLandmark(null);
+      setHoveredVenue(null);
+      setActivePoi(null);
       onVenueClickRef.current(id);
     };
 
@@ -156,7 +154,16 @@ export function wireClickRouting(map: maplibregl.Map, deps: ClickDeps) {
     if (cafeHit) return openLondonPlace(londonVenueIdFromFeature(cafeHit));
 
     const baseHit = byLayer.get("uk-base-point") ?? byLayer.get("uk-base-unnamed-point");
-    if (baseHit) return openBasePin(baseHit);
+    if (baseHit) {
+      const pub = ukBasePubFromFeature(baseHit);
+      if (!pub) return;
+      selectLandmark(null);
+      setHoveredVenue(null);
+      setActivePoi(null);
+      onUkBasePubClickRef.current?.(pub, sayableBasePinPrice(baseHit.properties));
+      keepTappedPinAboveCard(map, [pub.lng, pub.lat], cinematic);
+      return;
+    }
 
     // A London restaurant, drawn under the base pubs and so answered after them.
     const restaurantHit = byLayer.get("london-restaurant-point");
@@ -169,7 +176,9 @@ export function wireClickRouting(map: maplibregl.Map, deps: ClickDeps) {
         tonightOpportunitiesRef.current,
       );
       if (!opportunity) return;
-      clearSelection();
+      selectLandmark(null);
+      setHoveredVenue(null);
+      setActivePoi(null);
       onTonightOpportunityClickRef.current?.(opportunity);
       return;
     }

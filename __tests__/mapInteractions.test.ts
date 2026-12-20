@@ -5,7 +5,7 @@ import {
   wireClickRouting,
 } from "@/components/map/canvas/interactions";
 import { pubsToGeoJSON } from "@/lib/mapGeoJson";
-import { ukBasePubsToGeoJSON, type UkBasePub } from "@/lib/ukBasePubs";
+import { ukBasePubsToGeoJSON } from "@/lib/ukBasePubs";
 import type { Landmark } from "@/lib/landmarks";
 import type { Venue } from "@/lib/venues";
 
@@ -102,42 +102,11 @@ describe("landmark interactions", () => {
 });
 
 describe("venue pin interactions", () => {
-  it("keeps the displayed base pin price without revealing a withheld estimate", () => {
-    const pub: UkBasePub = {
-      id: "venue-uk-n42", name: "The Anchor", kind: "pub", address: "", curatedVenueId: "", lat: 51.5, lng: -0.1,
-      estimate: { priceGbp: 5.5, basis: "nearby", sampleSize: 3, detail: 2, computedAt: "2026-11-13T03:24:34.629Z" },
-    };
-    let click: ((event: { point: { x: number; y: number } }) => void) | undefined;
-    const select = vi.fn();
-    const queryRenderedFeatures = vi.fn();
-    wireClickRouting({
-      on: (event: string, handler: typeof click) => { if (event === "click") click = handler; },
-      getLayer: () => ({}),
-      queryRenderedFeatures,
-    } as never, {
-      selectLandmark: vi.fn(), setHoveredVenue: vi.fn(), setActivePoi: vi.fn(),
-      onVenueClickRef: { current: vi.fn() }, onUkBasePubClickRef: { current: select },
-      onRouteStopClickRef: { current: vi.fn() }, onTonightOpportunityClickRef: { current: vi.fn() },
-      cityLandmarksRef: { current: [] }, tonightOpportunitiesRef: { current: [] }, cinematic: vi.fn(),
-    });
-    for (const features of [
-      ukBasePubsToGeoJSON([{ ...pub, listedPint: [670, "2026-12-01"] }]),
-      ukBasePubsToGeoJSON([pub], null, null, new Map([[pub.id, "absent"]])),
-      ukBasePubsToGeoJSON([pub]),
-    ]) {
-      queryRenderedFeatures.mockReturnValue([{ ...features.features[0], layer: { id: "uk-base-point" } }]);
-      click?.({ point: { x: 10, y: 100 } });
-    }
-    expect(select.mock.calls.map(([selected, price]) => [selected.id, price])).toEqual([
-      [pub.id, "£6.70"], [pub.id, "£5.50"], [pub.id, null],
-    ]);
-  });
-
   it.each(["pubs-point", "pubs-price-pill", "pubs-point-selected", "pubs-price-pill-selected"])(
-    "omits aging prices when selecting %s",
+    "hands the card the price %s draws, recorded or estimate",
     (layer) => {
       let clickHandler: ((event: { point: { x: number; y: number } }) => void) | undefined;
-      let aging = false;
+      let estimated = false;
       const map = {
         on: vi.fn((event: string, handler: typeof clickHandler) => {
           if (event === "click") clickHandler = handler;
@@ -145,7 +114,7 @@ describe("venue pin interactions", () => {
         getLayer: vi.fn(() => ({})),
         queryRenderedFeatures: vi.fn(() => [{
           layer: { id: layer },
-          properties: { id: "venue-a", priceLabel: "£5.50", aging },
+          properties: { id: "venue-a", priceLabel: "£5.50", estimated },
         }]),
       };
       const onVenueClick = vi.fn();
@@ -163,12 +132,12 @@ describe("venue pin interactions", () => {
       });
 
       clickHandler?.({ point: { x: 10, y: 100 } });
-      aging = true;
+      estimated = true;
       clickHandler?.({ point: { x: 10, y: 100 } });
 
       expect(onVenueClick.mock.calls).toEqual([
         ["venue-a", "£5.50"],
-        ["venue-a", null],
+        ["venue-a", "£5.50"],
       ]);
     },
   );
@@ -264,6 +233,77 @@ describe("venue pin interactions", () => {
     clickHandler?.({ point: { x: 10, y: 100 } });
 
     expect(onVenueClick).toHaveBeenCalledWith("venue-wine", "£6.50");
+  });
+
+  it("hands an OpenStreetMap pin the price it draws, listed or estimate, and no price when it draws none", () => {
+    const pubs = [
+      { id: "venue-uk-w1", name: "The Prince Arthur", address: "Eversholt Street", lat: 51.53, lng: -0.133, curatedVenueId: "", kind: "pub" as const, listedPint: [700, "2026-04-12"] as [number, string] },
+      { id: "venue-uk-w2", name: "The Bare Pub", address: "", lat: 51.53, lng: -0.134, curatedVenueId: "", kind: "pub" as const },
+      { id: "venue-uk-n3", name: "Eastnor Castle", address: "", lat: 51.53, lng: -0.135, curatedVenueId: "", kind: "pub" as const, estimate: { priceGbp: 6.55, basis: "nearby" as const, sampleSize: 12, detail: 0.8, computedAt: "2026-12-18" } },
+    ];
+    const presence = new Map(pubs.map((pub) => [pub.id, "absent" as const]));
+    const onUkBasePubClick = vi.fn();
+    for (const feature of ukBasePubsToGeoJSON(pubs, null, null, presence).features) {
+      let clickHandler: ((event: { point: { x: number; y: number } }) => void) | undefined;
+      const map = {
+        on: vi.fn((event: string, handler: typeof clickHandler) => {
+          if (event === "click") clickHandler = handler;
+        }),
+        getLayer: vi.fn(() => ({})),
+        queryRenderedFeatures: vi.fn(() => [{ ...feature, layer: { id: "uk-base-point" } }]),
+      };
+      wireClickRouting(map as never, {
+        selectLandmark: vi.fn(),
+        setHoveredVenue: vi.fn(),
+        setActivePoi: vi.fn(),
+        onVenueClickRef: { current: vi.fn() },
+        onUkBasePubClickRef: { current: onUkBasePubClick },
+        onRouteStopClickRef: { current: vi.fn() },
+        onTonightOpportunityClickRef: { current: vi.fn() },
+        cityLandmarksRef: { current: [] },
+        tonightOpportunitiesRef: { current: [] },
+        cinematic: vi.fn(),
+      });
+      clickHandler?.({ point: { x: 10, y: 100 } });
+    }
+
+    expect(onUkBasePubClick.mock.calls.map(([pub, price]) => [pub.id, price])).toEqual([
+      ["venue-uk-w1", "£7.00"],
+      ["venue-uk-w2", null],
+      ["venue-uk-n3", "£6.55"],
+    ]);
+  });
+
+  it("hands no price for a Spoons units pin, because its label is not a price", () => {
+    const tap = (layer: string, properties: Record<string, unknown>) => {
+      let clickHandler: ((event: { point: { x: number; y: number } }) => void) | undefined;
+      const onVenueClick = vi.fn();
+      const onUkBasePubClick = vi.fn();
+      const map = {
+        on: vi.fn((event: string, handler: typeof clickHandler) => {
+          if (event === "click") clickHandler = handler;
+        }),
+        getLayer: vi.fn(() => ({})),
+        queryRenderedFeatures: vi.fn(() => [{ type: "Feature", properties, geometry: { type: "Point", coordinates: [-0.13, 51.53] }, layer: { id: layer } }]),
+      };
+      wireClickRouting(map as never, {
+        selectLandmark: vi.fn(),
+        setHoveredVenue: vi.fn(),
+        setActivePoi: vi.fn(),
+        onVenueClickRef: { current: onVenueClick },
+        onUkBasePubClickRef: { current: onUkBasePubClick },
+        onRouteStopClickRef: { current: vi.fn() },
+        onTonightOpportunityClickRef: { current: vi.fn() },
+        cityLandmarksRef: { current: [] },
+        tonightOpportunitiesRef: { current: [] },
+        cinematic: vi.fn(),
+      });
+      clickHandler?.({ point: { x: 10, y: 100 } });
+      return onVenueClick.mock.calls[0]?.[1] ?? onUkBasePubClick.mock.calls[0]?.[1];
+    };
+
+    const spoons = ukBasePubsToGeoJSON([{ id: "venue-uk-s1", name: "The Moon", address: "", lat: 51.53, lng: -0.13, curatedVenueId: "", kind: "pub" as const }]).features[0]!;
+    expect(tap("uk-base-point", { ...spoons.properties, spoonsLabel: "2.3 units", spoonsBucket: 1 })).toBeNull();
   });
 });
 
