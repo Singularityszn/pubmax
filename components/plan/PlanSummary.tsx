@@ -754,7 +754,7 @@ function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId:
       {renderNotice()}
       {!editing && !pending ? (
         <>
-          {canonicalRouteStops.length > 1 ? <PlanMysteryControls /> : null}
+          {canonicalRouteStops.length > 1 ? <PlanMysteryControls host={isHost} /> : null}
           {route}
           <PlanNightClues planId={planId} ownerKey={ownerKey} stops={canonicalRouteStops} />
           <PlanTableBeacon planId={planId} memberToken={memberToken} ownerKey={ownerKey} refreshKey={planNightRefreshKey(currentPlanState)} />

@@ -83,7 +83,7 @@ test.describe("mobile landing entry", () => {
     await expect(
       page.getByRole("heading", { name: "Cheapest listed around central London" }),
     ).toBeVisible();
-    await expect(page.getByText("Location's off, so here's central London. Not your patch?")).toBeVisible();
+    await expect(page.getByText("Location's off. Showing prices around central London.")).toBeVisible();
     await expect(page.locator(".nmnCard")).toHaveCount(5);
     await expect(page).toHaveURL(/patch=central/);
     expect(

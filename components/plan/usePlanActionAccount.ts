@@ -19,7 +19,7 @@ export function usePlanActionRecovery() {
 export function usePlanActionAccount(onBlocked?: (message: string) => void, onSignIn?: () => void, allowRecovery = false) {
   const { signedIn, unresolved } = useViewerSession();
   const recoveringOwner = usePlanActionRecovery();
-  return useCallback(() => {
+  return useCallback((prepareReturn?: () => string | null) => {
     if (signedIn) return true;
     if (unresolved && !allowRecovery && !recoveringOwner) {
       onBlocked?.("Still checking your sign-in. Try again in a moment.");
@@ -30,10 +30,15 @@ export function usePlanActionAccount(onBlocked?: (message: string) => void, onSi
       return false;
     }
     if (!keepGuestPlanForSignIn(safeLocalStorage(), safeSessionStorage())) {
-      onBlocked?.("Your browser could not keep this Plan for sign-in. Keep this page open and enable site storage.");
+      onBlocked?.(prepareReturn ? "Sign in first, then choose the list again."
+        : "Your browser could not keep this Plan for sign-in. Keep this page open and enable site storage.");
       return false;
     }
-    const from = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+    const from = prepareReturn ? prepareReturn() : `${window.location.pathname}${window.location.search}${window.location.hash}`;
+    if (!from) {
+      onBlocked?.("Sign in first, then choose the list again.");
+      return false;
+    }
     openPlanSignIn(`/login?from=${encodeURIComponent(from)}`);
     return false;
   }, [signedIn, unresolved, onBlocked, onSignIn, allowRecovery, recoveringOwner]);
