@@ -280,7 +280,8 @@ function cleanPlanningConfidence(value: unknown): PlanningConfidence | null | un
   if (!["high", "medium", "low"].includes(String(value.level))) return undefined;
   if (typeof value.score !== "number" || !Number.isFinite(value.score) || value.score < 0 || value.score > 1) return undefined;
   if (typeof value.routeReady !== "boolean") return undefined;
-  const missingEvidence = cleanStringList(value.missingEvidence);
+  // A route can carry 11 area checks, 5 request checks, 4 operational checks and the drink price index.
+  const missingEvidence = cleanStringList(value.missingEvidence, 21);
   const warnings = cleanStringList(value.warnings);
   const provenance = cleanProvenance(value.provenance);
   if (!missingEvidence || !warnings || !provenance) return undefined;

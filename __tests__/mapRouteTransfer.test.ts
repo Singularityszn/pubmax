@@ -1,5 +1,6 @@
 import { Buffer } from "node:buffer";
 import { describe, expect, it } from "vitest";
+import { inferNightContext } from "@/lib/nightPlanning";
 
 import {
   mapGeneratedRouteDraftValue,
@@ -73,6 +74,23 @@ describe("mapGeneratedRouteDraftValue / transferMapRouteToDraft", () => {
     expect(parsed?.value.planningConfidence).toMatchObject({ level: "medium" });
     expect(parsed?.value.nightContext).toMatchObject({ daypart: "evening", partyType: "friends" });
     expect(parsed?.value.anchorVenueId).toBeNull();
+  });
+
+  it("keeps the alcohol-free route and every missing check from a Soho plan", () => {
+    const storage = memoryStorage();
+    const missingEvidence = [
+      "venue_density", "identity_conflict", "price_coverage", "amenity_coverage", "opening_hours",
+      "transport_anchor", "route_feasibility", "terminal_get_home", "terminal_food", "unreviewed_source",
+      "zero_proof_options", "current_opening_hours", "get_in_estimates",
+    ];
+    const response = generateResponse({
+      inferredContext: inferNightContext("Alcohol-free in Soho").context,
+      planningConfidence: { level: "low", score: 0, routeReady: false, missingEvidence, warnings: [], provenance: [] },
+    });
+    expect(transferMapRouteToDraft(response, storage, NOW)).toBe(true);
+    const draft = readPlanRouteDraftEnvelope(storage, NOW);
+    expect(draft?.value.nightContext?.zeroProof).toBe(true);
+    expect(draft?.value.planningConfidence?.missingEvidence).toEqual(missingEvidence);
   });
 
   it("carries an anchored Route with the anchor kept at Stop 1", () => {
