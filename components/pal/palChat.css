@@ -90,11 +90,10 @@
 }
 
 /* — Transcript and example chips — */
-/* THE PAGE IS THE SCROLLER. This region ends where its content ends, so a
-   scroll box here never scrolled, and its contained overscroll swallowed a
-   swipe on the chat: the page stayed put with the glance under the composer. */
+/* Fill the space above the composer so a late card cannot move Ask during
+   a press. Longer conversations still scroll with the page. */
 .palChatScroll {
-  flex: 0 1 auto;
+  flex: 1 1 auto;
 }
 
 .palChatTranscript {
