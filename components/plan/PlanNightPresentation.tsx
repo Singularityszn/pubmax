@@ -10,6 +10,8 @@ import { fetchPlanSeat } from "@/lib/planSessionCapability";
 
 type PresentationContext = {
   value: PlanPresentation | null;
+  /** A settings read for this scope is still owed. Never true without a member token. */
+  loading: boolean;
   pending: boolean;
   message: string | null;
   revealed: readonly string[];
@@ -159,7 +161,7 @@ export default function PlanNightPresentation({ planId, memberToken, ownerKey, r
     }
   }
 
-  return <Context.Provider value={{ value, pending: pendingScope === scope, message: read?.scope === scope ? read.message : null,
+  return <Context.Provider value={{ value, loading: Boolean(memberToken) && read?.scope !== scope, pending: pendingScope === scope, message: read?.scope === scope ? read.message : null,
     revealed, reveal, showAll: () => reveal("*"), change, retry: () => setTick((n) => n + 1) }}>{children}</Context.Provider>;
 }
 
@@ -168,8 +170,7 @@ export default function PlanNightPresentation({ planId, memberToken, ownerKey, r
 export function PlanMysteryControls({ host = false }: { host?: boolean }) {
   const context = usePlanNightPresentation();
   if (!context) return null;
-  const { value, pending, message } = context;
-  const loading = !value && !message;
+  const { value, loading, pending, message } = context;
   return <section className="planMystery" aria-label="Mystery envelopes" aria-busy={loading}>
     <div className="planMystery__heading"><h3>Mystery envelopes</h3>
       {value?.canEdit || (host && loading) ? <Button type="button" variant="secondary" aria-pressed={value ? value.mysteryEnabled : undefined} disabled={pending || !value}
