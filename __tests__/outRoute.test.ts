@@ -58,20 +58,12 @@ import {
   parseOutQuery,
 } from "@/lib/out/loadOut";
 import {
-  OUT_DEGRADED_LINE,
   OUT_READY_CACHE_CONTROL,
   OUT_UNSETTLED_CACHE_CONTROL,
   outAnswerView,
-  OUT_EMPTY_LINE,
-  OUT_MAP_WAY,
-  OUT_NOT_CONFIGURED_LINE,
-  OUT_READ_FAILED_LINE,
-  OUT_RETRY_LABEL,
-  outEmptyLane,
-  outStatusLines,
+  outListingsHealth,
 } from "@/lib/out/outStatus";
 import { buildOutVenueMatchIndex } from "@/lib/out/venueMatch";
-import { groupOutListings, outVenueMatchNotice } from "@/lib/outDesktopGrouping";
 import { londonServiceDayBounds } from "@/lib/whatsOn";
 import type { OutResponse } from "@/lib/out/types";
 import type { WhatsOnRow } from "@/lib/whatsOn";
@@ -179,17 +171,9 @@ describe("buildOutResponse", () => {
         expect.objectContaining({ name: "skiddle", configured: false, rows: 0 }),
       ]),
     );
-    expect(outStatusLines({ body, failed: false })).toEqual([OUT_NOT_CONFIGURED_LINE]);
-    // The sentence is about US having nothing to show, never a claim that the
-    // city is quiet - we did not look - and it names no plumbing of ours.
-    expect(OUT_NOT_CONFIGURED_LINE).not.toBe(OUT_EMPTY_LINE);
-    expect(OUT_NOT_CONFIGURED_LINE).not.toMatch(
-      /switched on|configur|set up|api|key|provider|enabled/i,
-    );
   });
 
-  it("stays ready over bundled rows at listed pubs, with no quiet line above cards", async () => {
-    // A matched Common row is on screen, so quiet would contradict the cards.
+  it("keeps bundled rows at listed pubs ready", async () => {
     const body = await buildOutResponse(
       { city: "london", day: "today" },
       {
@@ -201,12 +185,9 @@ describe("buildOutResponse", () => {
     expect(body.status).toBe("ready");
     expect(body.events).toHaveLength(1);
     expect(body.venueMatch).toBe("ready");
-    expect(outStatusLines({ body, failed: false })).toEqual([]);
   });
 
-  it("leaves unmatched wording to the desktop grouping notice", async () => {
-    // Populated unmatched rows are not an empty market. The grouping layer
-    // names them after it drops them from cards.
+  it("does not turn unmatched rows into an empty answer", async () => {
     const body = await buildOutResponse(
       { city: "london", day: "today" },
       { now: FIXTURE_NOW.getTime(), loadBaseline: () => [eventRow()], liveProviders: noLiveLane() },
@@ -214,7 +195,6 @@ describe("buildOutResponse", () => {
     expect(body.status).toBe("ready");
     expect(body.events).toHaveLength(1);
     expect(body.venueMatch).toBe("ready");
-    expect(outStatusLines({ body, failed: false })).toEqual([]);
   });
 
   it("keeps ready when a lane really was asked and answered", async () => {
@@ -246,9 +226,7 @@ describe("buildOutResponse", () => {
       },
     );
     expect(body.status).toBe("degraded");
-    expect(outStatusLines({ body, failed: false })).toEqual([
-      "Some listings could not be checked.",
-    ]);
+    expect(body.listingsReason).toBe("Some listings could not be checked.");
   });
 
   it("is degraded when a configured provider fails, and still returns bundled rows", async () => {
@@ -774,12 +752,8 @@ describe("GET /api/out openPlans", () => {
     );
     expect(ready.status).toBe("ready");
     expect(ready.listingsStatus).toBe("ready");
-    // The reader-facing consequence: the lines a listings-only surface prints
-    // carry no "could not be checked" claim once the plans status is split off.
-    const widened = { ...ready, status: "degraded" as const, reason: OUT_DEGRADED_LINE };
-    expect(outStatusLines({ body: widened, failed: false })).not.toContain(
-      OUT_DEGRADED_LINE,
-    );
+    const widened = { ...ready, status: "degraded" as const, reason: "Some listings could not be checked." };
+    expect(outListingsHealth(widened)).toEqual({ status: "ready", reason: undefined });
   });
 
   it("keeps a successful empty open-plan list without inventing rows", async () => {
@@ -869,45 +843,6 @@ describe("GET /api/out city openPlans", () => {
   });
 });
 
-describe("outStatusLines", () => {
-  it("never words a degraded answer as an empty market", () => {
-    expect(
-      outStatusLines({
-        body: { status: "degraded", events: [], reason: "Out does not cover Bristol yet." },
-        failed: false,
-      }),
-    ).toEqual(["Out does not cover Bristol yet."]);
-    expect(outStatusLines({ body: { status: "degraded", events: [] }, failed: false })).toEqual([
-      "Some listings could not be checked.",
-    ]);
-  });
-
-  it("keeps a pending day as a skeleton, never a checking sentence", () => {
-    // A read still in flight has no body and has not failed, and it says
-    // nothing: the skeleton is the wake state, so a sentence here would be a
-    // claim about a market nobody has read yet.
-    expect(outStatusLines({ body: null, failed: false })).toEqual([]);
-    // A failed read owns the line instead.
-    expect(outStatusLines({ body: null, failed: true })).toEqual([
-      "Could not check listings.",
-    ]);
-    // Once an answer lands the empty line is the read's own.
-    expect(
-      outStatusLines({ body: { status: "ready", events: [] }, failed: false }),
-    ).toEqual(["No listings for this day yet."]);
-  });
-
-  it("says the city is quiet only when the read actually answered", () => {
-    expect(outStatusLines({ body: { status: "ready", events: [] }, failed: false })).toEqual([
-      "No listings for this day yet.",
-    ]);
-    expect(outStatusLines({ body: null, failed: true })).toEqual(["Could not check listings."]);
-    expect(
-      outStatusLines({ body: { status: "ready", events: [eventRow()] }, failed: false }),
-    ).toEqual([]);
-  });
-});
-
 describe("outAnswerView", () => {
   const heldBody: Pick<OutResponse, "status" | "events" | "reason"> = {
     status: "ready",
@@ -920,7 +855,6 @@ describe("outAnswerView", () => {
     // answered yet, so the surface says so rather than showing a blank area.
     const view = outAnswerView<Pick<OutResponse, "status" | "events" | "reason">>(null, "today");
     expect(view).toEqual({ body: null, failed: false, pending: true });
-    expect(outStatusLines({ ...view })).toEqual([]);
   });
 
   it("is pending again the moment another day is pressed, holding no stale cards", () => {
@@ -932,7 +866,6 @@ describe("outAnswerView", () => {
   it("hands back the held answer once it is about the day on screen", () => {
     const view = outAnswerView(answer, "today");
     expect(view).toEqual({ body: answer.body, failed: false, pending: false });
-    expect(outStatusLines({ ...view })).toEqual(["No listings for this day yet."]);
   });
 
   it("carries a failed read for its own day, and never as another day's", () => {
@@ -987,13 +920,9 @@ describe("the live lane is venue-matched at request time", () => {
     expect(body.venueMatch).toBe("ready");
     expect(body.events).toHaveLength(1);
     expect(defined(body.events[0]).venueId).toBe("venue-1137z1c");
-    // The row lands under the night it is on, carrying the pub it matched.
-    const groups = groupOutListings(body.events, FIXTURE_NOW.getTime());
-    expect(groups.map((group) => group.label)).toEqual(["Tonight"]);
-    expect(defined(defined(groups[0]).rows[0]).venueId).toBe("venue-1137z1c");
   });
 
-  it("prints an unmatched live row beside the matched one and still counts it", async () => {
+  it("returns and counts an unmatched live row beside a matched one", async () => {
     const body = await buildOutResponse(
       { city: "london", day: "today" },
       {
@@ -1006,22 +935,7 @@ describe("the live lane is venue-matched at request time", () => {
     expect(body.events).toHaveLength(2);
     const arena = body.events.find((row) => row.id === "events-tm-o2");
     expect(arena?.venueId).toBeUndefined();
-    // NOTHING IS HIDDEN. Both rows print; the arena row says on its own line
-    // that we hold no pub for it.
-    expect(
-      groupOutListings(body.events, FIXTURE_NOW.getTime()).flatMap((group) =>
-        group.rows.map((row) => row.id),
-      ),
-    ).toEqual(["events-tm-lex", "events-tm-o2"]);
     expect(body.unmatchedCount).toBe(1);
-    // The match RAN, so the page-level notice has nothing left to add.
-    expect(
-      outVenueMatchNotice(body.events, "tonight", body.venueMatch, {
-        unmatchedCount: body.unmatchedCount,
-        unmatchedPlaces: body.unmatchedPlaces,
-        unmatchedSources: body.unmatchedSources,
-      }),
-    ).toBeNull();
   });
 
   it("keeps pre-cap unmatched places and credits on the answer itself", async () => {
@@ -1054,19 +968,10 @@ describe("the live lane is venue-matched at request time", () => {
     expect(body.unmatchedPlaces).toEqual(["The O2"]);
     expect(body.unmatchedPlaceCount).toBe(1);
     expect(body.unmatchedSources).toEqual(["Ticketmaster"]);
-    // The counts stay on the body for the log and for a match that could not
-    // run; with a healthy match the surface says nothing extra.
-    expect(
-      outVenueMatchNotice(body.events, "tonight", body.venueMatch, {
-        unmatchedCount: body.unmatchedCount,
-        unmatchedPlaces: body.unmatchedPlaces,
-        unmatchedSources: body.unmatchedSources,
-      }),
-    ).toBeNull();
     expect(body.attribution.map((credit) => credit.label)).toEqual(["Ticketmaster"]);
   });
 
-  it("prints every unmatched row that survives the serve cap", async () => {
+  it("returns every unmatched row within the serve cap", async () => {
     const unmatchedRows = Array.from({ length: MAX_OUT_EVENTS }, (_, index) =>
       eventRow({
         id: `unmatched-${index}`,
@@ -1092,18 +997,8 @@ describe("the live lane is venue-matched at request time", () => {
         loadVenueMatchIndex: async () => slimIndex,
       },
     );
-    // This is the walk-B4 shape: 100 sourced listings, none of them at a pub
-    // we list. Every one of them renders.
-    const groups = groupOutListings(body.events, FIXTURE_NOW.getTime());
-    expect(groups.flatMap((group) => group.rows)).toHaveLength(MAX_OUT_EVENTS);
-    expect(
-      outVenueMatchNotice(body.events, "tonight", body.venueMatch, {
-        unmatchedCount: body.unmatchedCount,
-        unmatchedPlaces: body.unmatchedPlaces,
-        unmatchedPlaceCount: body.unmatchedPlaceCount,
-        unmatchedSources: body.unmatchedSources,
-      }),
-    ).toBeNull();
+    expect(body.events).toHaveLength(MAX_OUT_EVENTS);
+    expect(body.events.every((event) => !event.venueId)).toBe(true);
   });
 
   it("never serves a live row whose start has already passed", async () => {
@@ -1215,36 +1110,6 @@ describe("the live lane is venue-matched at request time", () => {
   });
 });
 
-describe("outEmptyLane keeps failure and emptiness apart", () => {
-  it("sends a failed read to Try again, never the empty market line alone", () => {
-    const lane = outEmptyLane({ body: null, failed: true, pending: false });
-    expect(lane).toEqual({
-      lines: [OUT_READ_FAILED_LINE],
-      way: "retry",
-    });
-    expect(OUT_RETRY_LABEL).toBe("Try again");
-  });
-
-  it("sends a ready empty answer to the map with the empty line", () => {
-    const lane = outEmptyLane({
-      body: { status: "ready", events: [] },
-      failed: false,
-      pending: false,
-    });
-    expect(lane).toEqual({
-      lines: [OUT_EMPTY_LINE],
-      way: "map",
-    });
-    expect(OUT_MAP_WAY.label).toBe("Open the map");
-  });
-
-  it("stays pending while the skeleton owns the lane", () => {
-    expect(outEmptyLane({ body: null, failed: false, pending: true })).toBeNull();
-  });
-});
-
-// The window is stated in London wall time, so its UTC edges move with the
-// clocks: 05:00 London is 04:00Z in British Summer Time and 05:00Z in winter.
 describe("the open plans window follows the London clock", () => {
   it("opens and closes at 05:00 London in summer time", () => {
     const julyMidday = Date.parse("2026-07-15T11:00:00.000Z");

@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { priceDraftForSignIn, takePriceAfterSignIn } from "@/lib/priceSignInDraft";
 // @vitest-environment-options {"url":"https://pubmaxxing.com"}
 import { act, createElement, useEffect } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -232,23 +233,20 @@ describe("installed iPhone email link, relay and App consumer", () => {
     await vi.waitFor(() => expect(h.navigate).toHaveBeenCalledWith("/u/you"));
   });
 
-  it("returns the email session into the initiating app instead of leaving it signed out", async () => {
-    await act(async () => { expect((await actions.signInWithEmail(" Native@Example.Test ", "/u/you")).status).toBe("sent"); });
-    const callback = new URL(h.callbackUrl);
-    callback.searchParams.set("code", "one-use-email-code");
-    const response = await GET(new Request(callback));
-    const location = response.headers.get("location")!;
-    await act(async () => {
-      for (const listener of h.listeners) listener({ url: location });
-      await Promise.resolve();
-    });
+  it.each(["/u/you", "/map/bristol?sel=venue-1&drink=cocktail&contribute=price"])("returns the email session into the initiating app at %s", async (next) => {
+    const draft = priceDraftForSignIn("venue-1", "cocktail", "5.20", next);
+    await act(async () => { expect((await actions.signInWithEmail(" Native@Example.Test ", next, draft)).status).toBe("sent"); });
+    expect(h.callbackUrl).not.toContain("5.20");
+    const location = await emailCallback();
+    await openApp(location);
     await vi.waitFor(() => expect(container.querySelector("output")?.textContent).toBe("replacement"), { timeout: 1000 });
     expect(location).toMatch(/^pubmaxx:\/\/native-email\/callback\?/);
     expect(h.canonicalEmail).not.toHaveBeenCalled();
     expect(h.otpBody?.email).toBe("native@example.test");
     expect(h.tokenBody?.auth_code).toBe("one-use-email-code");
     expect(createHash("sha256").update(String(h.tokenBody?.code_verifier)).digest("base64url")).toBe(h.otpBody?.code_challenge);
-    await vi.waitFor(() => expect(h.navigate).toHaveBeenCalledWith("/u/you"));
+    await vi.waitFor(() => expect(h.navigate).toHaveBeenCalledWith(next));
+    expect(takePriceAfterSignIn("venue-1", "cocktail", replacement.user.id)).toBe(next === "/u/you" ? null : "5.20");
   });
   it("completes a cold App launch after the initiating document and tab storage disappear", async () => {
     window.history.replaceState(null, "", "/map?area=soho#invite-secret");

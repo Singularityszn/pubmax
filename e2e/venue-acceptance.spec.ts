@@ -40,11 +40,9 @@ test("390px map pub opens the manual crawl builder with that pub first", async (
   await expect(accept).toBeVisible({ timeout: 30_000 });
   await expect(portal.getByRole("button", { name: `Add to plan: ${VENUE_NAME}` })).toHaveCount(1);
 
-  const [box, overflow] = await Promise.all([
-    accept.boundingBox(),
-    page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth),
-  ]);
-  expect(box?.height).toBeGreaterThanOrEqual(44);
+  // The sheet can re-render as it settles, so read the box until it is there.
+  await expect.poll(async () => (await accept.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(overflow).toBeLessThanOrEqual(1);
 
   await accept.click();
@@ -78,8 +76,12 @@ test("390px map pub opens the manual crawl builder with that pub first", async (
   await expect(stopNames).toHaveText([VENUE_NAME, "Ten Bells"]);
   const planUrl = new URL(page.url());
   await page.getByRole("button", { name: "Create & get invite link", exact: true }).click();
-  await expect(page).toHaveURL((url) => url.pathname === "/login"
-    && url.searchParams.get("from") === `${planUrl.pathname}${planUrl.search}`);
+  // The return carries the save to resume after sign-in (lib/planSignIn.ts).
+  await expect(page).toHaveURL((url) => {
+    const from = new URL(url.searchParams.get("from") ?? "/", url.origin);
+    return url.pathname === "/login" && from.pathname === planUrl.pathname
+      && from.searchParams.get("build") === "1" && !!from.searchParams.get("resumePlanAction");
+  });
 });
 
 test("1440px accepted arrival keeps receipt, focus, and Near provenance", async ({ page }) => {

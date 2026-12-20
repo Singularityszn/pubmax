@@ -5,6 +5,7 @@ import { decemberLondonOffers } from "@/lib/decemberLondonOffers";
 import { decemberOffers, holidays } from "@/lib/decemberOffers";
 import { decemberRegionalOffers } from "@/lib/decemberRegionalOffers";
 import { simmonsOffers } from "@/lib/simmonsOffers";
+import { winterOperatorDeals } from "@/lib/winterOperatorDeals";
 import type { PubOffer } from "@/lib/operatorOffers";
 import { decemberBranchOffers } from "@/lib/decemberBranchOffers";
 
@@ -120,11 +121,12 @@ const publishedSchedules: PubOffer[] = [
     address: "The Key, Elvetham Heath, Fleet, Hampshire GU51 1HA",
     lat: 51.290078,
     lng: -0.8582679,
-    checkedAt: "2026-12-17T07:13:39.340Z",
+    checkedAt: "2026-12-19T10:57:48.244Z",
     source: "https://www.dehavillandarms.co.uk/tcs",
     title: "£5 selected pints or house wine",
-    terms: "Badger or Outland pints or a 175ml house wine. During drinks service, while stocks last. No substitutions or other discounts.",
+    terms: "Selected Badger or Outland pints or one 175ml house wine (red, white or rosé). During drinks service, subject to availability. No swaps, upgrades, cash alternative or other offers or discounts. Challenge 25 applies. Bring ID.",
     windows: [{days: [1, 2, 3, 4], start: "16:00", end: "19:00"}],
+    exceptions: holidays,
   },
   {
     venueId: "venue-uk-w293288639",
@@ -176,11 +178,13 @@ const publishedSchedules: PubOffer[] = [
     address: "Duck Street, Little Easton, Great Dunmow, Essex CM6 2JE",
     lat: 51.8925665,
     lng: 0.3359328,
-    checkedAt: "2026-12-17T07:12:23.600Z",
+    checkedAt: "2026-12-19T11:02:02.732Z",
     source: "https://www.thestagatlittleeaston.co.uk/",
     title: "£5 off a bottle of wine",
-    terms: "Bottles only.",
+    terms: "Any bottle of wine on Wednesday.",
     windows: [{days: [3], start: "17:00", end: "21:00"}, {days: [5], start: "16:00", end: "20:00", title: "£22 bottle of Prosecco", terms: "Fizz Friday. Bottles only."}],
+    endDate: "2027-01-01", // Closed 2 to 19 January, beyond this listing’s freshness period.
+    exceptions: holidays,
   },
   {
     venueId: "venue-uk-n3646115827",
@@ -234,14 +238,13 @@ const publishedSchedules: PubOffer[] = [
     address: "High Street, Robertsbridge, East Sussex TN32 5AW",
     lat: 50.9842958,
     lng: 0.4746025,
-    checkedAt: "2026-12-17T07:19:19.935Z",
+    checkedAt: "2026-12-19T10:59:37.359Z",
     source: "https://thegeorgerobertsbridge.co.uk/foodanddrink",
     title: "Burger and a pint for £16",
     terms: "Monday meal deal. Unavailable on 28 December 2026.",
     windows: [],
     dayDeals: [{days: [1]}],
-    exceptions: {
-    },
+    exceptions: holidays,
   },
   {
     venueId: "venue-uk-w417282969",
@@ -340,6 +343,7 @@ const publishedSchedules: PubOffer[] = [
   ...decemberLondonOffers,
   ...decemberDayDeals,
   ...decemberSpecials,
+  ...winterOperatorDeals,
   ...decemberDrinksOffers,
   ...simmonsOffers,
 ];

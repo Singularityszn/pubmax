@@ -135,6 +135,8 @@ async function withinDeadline(
 // the same instance share it rather than each firing 20 provider calls. Cleared
 // when the fetch settles (and by __resetWeatherReadThrough for hermetic tests).
 let inFlightTopUp: Promise<WeatherSnapshot | null> | null = null;
+const FAILED_REFRESH_PAUSE_MS = 60_000;
+let retryAfterMs = 0;
 
 async function fetchAndCache(
   doFetch: () => Promise<FetchObservationsResult>,
@@ -191,6 +193,8 @@ export async function loadFreshWeatherSnapshot(
 
   const cached = await readFreshest(deps.loadDeps);
   if (isWeatherFresh(cached, nowMs, maxAgeMs)) return cached;
+  // Keep reading the store during an outage, but don't start 20 calls per page.
+  if (Date.now() < retryAfterMs) return cached;
 
   // Stale or missing: attempt one shared live top-up.
   if (!inFlightTopUp) {
@@ -198,8 +202,10 @@ export async function loadFreshWeatherSnapshot(
       // fetchAndCache is fail-soft by contract; this keeps an unexpected throw
       // from surfacing as an unhandled rejection once a render stops waiting.
       .catch(() => null)
-      .finally(() => {
+      .then((snapshot) => {
+        retryAfterMs = snapshot ? 0 : Date.now() + FAILED_REFRESH_PAUSE_MS;
         inFlightTopUp = null;
+        return snapshot;
       });
   }
   const deadlineMs = deps.topUpDeadlineMs ?? WEATHER_TOP_UP_RENDER_DEADLINE_MS;
@@ -213,7 +219,8 @@ export async function loadFreshWeatherSnapshot(
   return live ?? cached;
 }
 
-/** Test-only: clear the single-flight latch between hermetic cases. */
+/** Test-only: clear the shared request and its failure window. */
 export function __resetWeatherReadThrough(): void {
   inFlightTopUp = null;
+  retryAfterMs = 0;
 }

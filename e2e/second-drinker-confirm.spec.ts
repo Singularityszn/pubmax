@@ -1,12 +1,13 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { ACCOUNTS, installAuthDoubles } from "./helpers/authDoubles";
+import { COMMUNITY_SHEET_FIXTURE_VENUE_ID } from "./helpers/communitySheetFixture";
 import { attachSpillBill } from "./helpers/priceBill";
 
 /**
  * The second drinker's door, at 390 (Fable51Fix section 1, 5 Sept 2026).
  *
- * The Hatton Overview prints a lone public £4.50 by handle `tester` in the
+ * The fixture pub's Overview prints a lone public £4.50 by handle `tester` in the
  * logged-once chip. This spec drives the path that chip offers: the
  * "Still £4.50?" action opens the pub's Pint Drop composer with £4.50 already
  * in the price field, a DIFFERENT signed-in drinker logs it, and the Overview
@@ -25,7 +26,8 @@ test.use({
   viewport: { width: 390, height: 844 },
 });
 
-const VENUE_ID = "venue-1vle947";
+// A listed price outranks one drinker's report, so the pub has none.
+const VENUE_ID = COMMUNITY_SHEET_FIXTURE_VENUE_ID;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 type DropRow = {
@@ -141,6 +143,13 @@ async function openVenueSheet(page: Page) {
   return venueSheet;
 }
 
+/** On a phone the Overview's price chip and its door sit in the shut Price details fold. */
+async function openPriceDetails(sheet: Locator) {
+  const fold = sheet.locator('.venueInspector details[data-overview-fold="price"]');
+  if (!(await fold.evaluate((node) => (node as HTMLDetailsElement).open))) await fold.locator("summary").click();
+  await expect(fold).toHaveAttribute("open", "");
+}
+
 // Two page loads of the map plus a sheet, a composer and a re-read: the
 // default 30 s is spent on a loaded box before the assertions get their turn.
 test.setTimeout(90_000);
@@ -165,6 +174,7 @@ test("a second drinker confirms £4.50 and the Overview flips from logged-once t
 
   await page.goto(`/map?sel=${VENUE_ID}`);
   const sheet = await openVenueSheet(page);
+  await openPriceDetails(sheet);
 
   // The logged-once state, as production prints it, and its one door.
   // The peek chip carries the same state, so the Overview's own is the one asked.
@@ -200,12 +210,13 @@ test("a second drinker confirms £4.50 and the Overview flips from logged-once t
 
   // The receipt names what the report did.
   // The optimistic drop card has its own status line while it posts.
-  await expect(sheet.getByRole("status").filter({ hasText: "Two drinkers now agree on £4.50" })).toBeVisible({
+  await expect(sheet.getByRole("status").filter({ hasText: "Cheers. Your Pint Drop is live. Saved £4.50." })).toBeVisible({
     timeout: 15_000,
   });
 
   // Back on the Overview the chip reads confirmed, and the logged-once chip is gone.
   await sheet.getByRole("tab", { name: "Overview" }).click();
+  await openPriceDetails(sheet);
   const confirmed = sheet.locator(`.venueInspector .contributorPrice[data-pint-trust="confirmed"][data-venue-id="${VENUE_ID}"]`);
   await expect(confirmed).toBeVisible({ timeout: 15_000 });
   await expect(confirmed).toContainText("£4.50");
@@ -223,6 +234,7 @@ test("signed out, the door still reaches the seeded composer and asks for the ac
 
   await page.goto(`/map?sel=${VENUE_ID}`);
   const sheet = await openVenueSheet(page);
+  await openPriceDetails(sheet);
   const door = sheet.getByTestId("confirm-pint-cta");
   await expect(door).toBeVisible({ timeout: 20_000 });
 

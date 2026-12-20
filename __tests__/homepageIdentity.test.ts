@@ -43,7 +43,7 @@ vi.mock("@/lib/landingAnswers.server", () => ({
 }));
 vi.stubEnv("PUBMAX_SOCIAL_FRIENDS_LAUNCH", "0");
 
-import RootLayout from "@/app/layout";
+import RootLayout, { metadata as siteMetadata } from "@/app/layout";
 import Home from "@/app/page";
 import LandingPage from "@/components/landing/LandingPage";
 import type { siteJsonLd } from "@/lib/siteJsonLd";
@@ -123,6 +123,10 @@ describe("homepage identity", () => {
     const website = siteJsonLd.find((node) => node["@type"] === "WebSite");
     expect(website?.name).toBe("PUBMAXX");
     expect(website?.description).toBe(SITE_PRODUCT_DESCRIPTION);
+    expect(website?.description).toContain("listed prices for pints, coffee, tea and soft drinks");
+    expect(siteMetadata.description).toBe(website?.description);
+    expect(siteMetadata.openGraph?.description).toBe(website?.description);
+    expect(siteMetadata.twitter?.description).toBe(website?.description);
     expect(website?.description).toContain("planning crawls with friends and sharing routes");
     expect(website?.alternateName).toEqual(expect.arrayContaining(["PubMaxxing", "Pub Max", "pubmaxxing.com"]));
     expect(website?.alternateName).not.toContain("PUBMAXX");
