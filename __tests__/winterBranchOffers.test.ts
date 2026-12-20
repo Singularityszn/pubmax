@@ -512,3 +512,27 @@ it("keeps the Scottish branch on its published alcohol-free offer only", () => {
   }
   expect(dayDealsForVisit(venue, "2026-12-20", read)).toEqual([]);
 });
+
+it("does not copy the regular Wednesday meal price to Keswick or add Friday fizz at the Lonsdale", () => {
+  const read = Date.parse("2026-12-19T23:05:00Z");
+  const keswick = pub("venue-uk-w1419279588");
+  const lonsdale = pub("venue-uk-w366302841");
+  const wednesday = "2026-12-23";
+  const friday = "2027-01-08";
+  expect(dayDealsForVisit(keswick, wednesday, read)[0]?.title).toBe("Wednesday burger and pint for £11.95");
+  expect(dayDealsForVisit(lonsdale, wednesday, read)[0]?.title).toBe("Wednesday burger and pint for £9.95");
+  expect(dayDealsForVisit(keswick, friday, read)[0]?.title).toBe("Friday fizz for £12.99 a bottle");
+  expect(dayDealsForVisit(lonsdale, friday, read)).toEqual([]);
+  expect(offerSlots(keswick, wednesday, read)).toEqual([]);
+});
+
+it("keeps the Warren Lodge offer at its own price without making up a time", () => {
+  const venue = pub("venue-uk-n4962830867");
+  const read = Date.parse("2026-12-19T23:05:00Z");
+  const day = "2026-12-21";
+  const [deal] = dayDealsForVisit(venue, day, read);
+  expect(deal?.title).toBe("Carlsberg £2.49 and Madri Excepcional £4.99 a pint");
+  expect(deal?.source).toBe(venue.source);
+  expect(offerSlots(venue, day, read)).toEqual([]);
+  expect(dayDealsForVisit(venue, "2026-12-25", read)).toEqual([]);
+});

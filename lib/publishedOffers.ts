@@ -1,3 +1,4 @@
+import { cornerstoneOffers } from "@/lib/cornerstoneOffers";
 import { decemberSpecials } from "@/lib/decemberSpecials";
 import { decemberDayDeals } from "@/lib/decemberDayDeals";
 import { decemberDrinksOffers } from "@/lib/decemberDrinksOffers";
@@ -16,6 +17,9 @@ import { winterNorthWestOffers } from "@/lib/winterNorthWestOffers";
 import { winterYorkshireOffers } from "@/lib/winterYorkshireOffers";
 import { winterLondonHours } from "@/lib/winterLondonHours";
 import { winterLondonDays } from "@/lib/winterLondonDays";
+import { winterMenuDeals } from "@/lib/winterMenuDeals";
+import { winterBranchTimes } from "@/lib/winterBranchTimes";
+import { winterBranchMeals } from "@/lib/winterBranchMeals";
 import { winterMidlandsOffers } from "@/lib/winterMidlandsOffers";
 import { winterNorthEastAndScotland } from "@/lib/winterNorthEastAndScotland";
 import { winterOperatorHours } from "@/lib/winterOperatorHours";
@@ -379,9 +383,13 @@ const publishedSchedules: PubOffer[] = [
   ...winterLondonHours,
   ...winterLondonDays,
   ...winterMidlandsOffers,
+  ...winterBranchMeals,
+  ...winterBranchTimes,
+  ...winterMenuDeals,
   ...winterNorthEastAndScotland,
   ...winterOperatorHours,
   ...winterChainOffers,
+  ...cornerstoneOffers,
   ...decemberDrinksOffers,
   ...simmonsOffers,
 ];
