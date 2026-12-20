@@ -89,7 +89,7 @@ describe("price contribution auth destination", () => {
     });
 
     expect(html).toContain("Sign in to add a price");
-    expect(html).toContain("You need an account to add a price.");
+    expect(html).toContain("We’ll bring you back to Fixture Arms.");
     expect(html).toContain("Email me a link");
     expect(html).not.toContain("venuePriceSubmit");
     expect(html).toContain("What drinkers noticed");

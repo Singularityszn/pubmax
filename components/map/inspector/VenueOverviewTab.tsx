@@ -52,7 +52,7 @@ import {
 } from "@/lib/firstDropNudge";
 import type { VenueDropReadStatus } from "@/components/map/usePintDrops";
 import VenueDrinkPrices, { VenueDrinkAbsence } from "@/components/map/VenueDrinkPrices";
-import { PubHappyHour } from "@/components/offers/OfferWindow";
+import { PubHappyHour } from "@/components/offers/MapOfferIndex";
 import { VenueDealPricesView } from "@/components/map/VenueDealPrices";
 import { useDealPrices } from "@/components/map/useDealPrices";
 import VenuePriceEntryPanel from "./VenuePriceEntryPanel";

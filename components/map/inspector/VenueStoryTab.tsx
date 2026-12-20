@@ -55,7 +55,6 @@ export default function VenueStoryTab({
   cityCuratedCrawls: CuratedCrawl[];
   revealRecord?: boolean;
   revealRecordLate?: boolean;
-  /** The Ask section: a question about the pub sits with its history. */
   ask?: React.ReactNode;
 }) {
   // The distinct, provenance-stamped claim list for the inspected venue.
@@ -137,13 +136,7 @@ export default function VenueStoryTab({
   }, [tab, venue.id, heritageFacts]);
 
   return (
-    <div
-      role="tabpanel"
-      id="venuePanel-story"
-      aria-labelledby="venueTab-story"
-      className="venueTabPanel"
-      hidden={tab !== "story"}
-    >
+    <>
       <VisitReportPanel
         venueId={venue.id}
         venueName={venue.name}
@@ -216,9 +209,7 @@ export default function VenueStoryTab({
       ) : heritageFacts.length === 0 && heritage.status === "ready" ? (
         <p className="description muted">
           {isPubVenueKind(venue.kind)
-            ? // The Pint Drop door is on the Prices tab, not below this line, so
-              // the sentence names the tab (launch UX micro-fix 6).
-              `No heritage note for ${venue.name} yet. Know a story passed down about it? Open the Prices tab and log it with a Pint Drop.`
+            ? `No heritage note for ${venue.name} yet. Add a story in Prices.`
             : `No sourced story has been added for this ${venueNoun}.`}
         </p>
       ) : null}
@@ -338,6 +329,6 @@ export default function VenueStoryTab({
           </div>
         ))}
       </div>
-    </div>
+    </>
   );
 }

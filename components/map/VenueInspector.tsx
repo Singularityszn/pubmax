@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useState, type ComponentProps, type ReactNode } from "react";
 
 import { useAuth } from "@/components/auth/AuthProvider";
 import { ContributionGateDialog } from "@/components/identity/ContributionGateDialog";
@@ -34,7 +34,7 @@ import {
 } from "@/lib/venueReveal";
 import { useVenueReveal, type VenueRevealState } from "@/components/map/useVenueReveal";
 import { useVenueSheetOpened } from "@/components/map/useVenueSheetOpened";
-import { lazyPanel } from "@/components/map/lazyPanel";
+import { lazyPanel, PARENT_SUSPENSE } from "@/components/map/lazyPanel";
 import { prefetchLastRide } from "@/lib/lastRideClient";
 import { consumePriceAlertReturnIntent } from "@/lib/priceAlertIntent";
 import {
@@ -48,10 +48,9 @@ import { useInspectorTabs } from "./inspector/useInspectorTabs";
 import { usePresence } from "./inspector/usePresence";
 import { useVenueShare } from "./inspector/useVenueShare";
 import VenueInspectorHeader from "./inspector/VenueInspectorHeader";
-import VenueOverviewTab from "./inspector/VenueOverviewTab";
+import { loadVenueOverview } from "./loadVenueSheet";
 import { useRecoveredPriceFocus } from "./inspector/PriceEditorHandoff";
 import VenuePhotosTab from "./inspector/VenuePhotosTab";
-import VenueStoryTab from "./inspector/VenueStoryTab";
 import VenueAskSection from "./inspector/VenueAskTab";
 import VenueGettingHomeSection from "./inspector/VenueGettingHomeTab";
 import VenueActionCard from "./inspector/VenueActionCard";
@@ -60,8 +59,13 @@ import VenueCheaperNow from "./inspector/VenueCheaperNow";
 
 import "./venueSheet.css";
 import "./accessibilityFilters.css";
-import { scrollMotionBehavior } from "@/lib/scrollMotion";
 
+const VenueOverviewTab = lazyPanel(loadVenueOverview, "Couldn't load the details.", PARENT_SUSPENSE);
+const VenueStoryTab = lazyPanel(
+  () => import("./inspector/VenueStoryTab"),
+  "Couldn't load the story.",
+  <span role="status">Loading story…</span>,
+);
 const VenueMenuTab = lazyPanel(
   () => import("./inspector/VenueMenuTab"),
   "The menu did not open. Check your signal.",
@@ -158,7 +162,25 @@ type VenueInspectorProps = {
   onPriceIntentConsumed?: () => void;
 };
 
-type PendingFocus = { current: (() => void) | null };
+// The phone's log button lives in the header. Its footer does not depend on
+// which price form is open, so it can stay mounted as the details arrive.
+function Overview({ actionCard, ...props }: ComponentProps<typeof VenueOverviewTab>) {
+  if (!props.phonePrice) return <VenueOverviewTab {...props} actionCard={actionCard} />;
+  return (
+    <>
+      {actionCard?.(props.onLogTonightPrice, false)}
+      <Suspense fallback={props.tab === "overview" ? <div role="status" className="venueSheetSkeleton">Loading details…</div> : null}>
+        <VenueOverviewTab {...props} />
+      </Suspense>
+    </>
+  );
+}
+
+function useTabOpened(active: boolean) {
+  const [opened, setOpened] = useState(active);
+  if (active && !opened) setOpened(true);
+  return opened;
+}
 
 function showHeroLog(phonePrice: boolean, pub: boolean, composerOpen: boolean): boolean {
   return phonePrice && pub && !composerOpen;
@@ -166,24 +188,6 @@ function showHeroLog(phonePrice: boolean, pub: boolean, composerOpen: boolean): 
 
 function showCardLog(phonePrice: boolean, tab: TabKey, priceEntryOpen: boolean): boolean {
   return !phonePrice && tab !== "pints" && tab !== "overview" && !priceEntryOpen;
-}
-
-function focusPriceDestination(id: string, pending: PendingFocus): void {
-  pending.current?.();
-  let frame = 0;
-  const timer = window.setTimeout(() => {
-    frame = window.requestAnimationFrame(() => {
-      pending.current = null;
-      const destination = document.getElementById(id);
-      destination?.focus({ preventScroll: true });
-      destination?.scrollIntoView({ block: "start", behavior: scrollMotionBehavior() });
-    });
-  }, 120);
-  pending.current = () => {
-    window.clearTimeout(timer);
-    window.cancelAnimationFrame(frame);
-    pending.current = null;
-  };
 }
 
 function inspectorRevealPresentation(
@@ -280,12 +284,6 @@ export default function VenueInspector({
     );
   }, [priceAlertReturn, venue.id]);
 
-  const pendingPriceFocus = useRef<(() => void) | null>(null);
-  useEffect(() => {
-    const pending = pendingPriceFocus;
-    return () => pending.current?.();
-  }, []);
-
   // The curated half of the release funnel's third step. The base-layer sheet
   // answers the same question through the same hook.
   useVenueSheetOpened(venue.id, "curated", venue);
@@ -356,10 +354,8 @@ export default function VenueInspector({
     TABS,
     gettingHomeRequestId,
   );
-  const [menuOpened, setMenuOpened] = useState(tab === "menu");
-  if (tab === "menu" && !menuOpened) setMenuOpened(true);
-  const [pintsOpened, setPintsOpened] = useState(tab === "pints");
-  if (tab === "pints" && !pintsOpened) setPintsOpened(true);
+  const menuOpened = useTabOpened(tab === "menu");
+  const pintsOpened = useTabOpened(tab === "pints");
   const { currentShareFeedback, shareVenue } = useVenueShare(venue, {
     priceGbp: shareLoggedPintGbp,
     atMs: shareLoggedAt,
@@ -415,7 +411,6 @@ export default function VenueInspector({
           showSignIn: () => {
             openPricePanel();
             setPriceSignInVenueId(venue.id);
-            focusPriceDestination("venuePriceSignInTitle", pendingPriceFocus);
           },
           openForm: openPriceForm,
         },
@@ -444,7 +439,6 @@ export default function VenueInspector({
           showSignIn: () => {
             selectTab("overview");
             setPriceSignInVenueId(venue.id);
-            focusPriceDestination("venuePriceSignInTitle", pendingPriceFocus);
           },
           openForm: () => {
             openPriceForm();
@@ -527,7 +521,7 @@ export default function VenueInspector({
       />
 
       {/* Overview — identity, latest price, "I'm here tonight". */}
-      <VenueOverviewTab
+      <Overview
         venue={venue}
         phonePrice={phonePrice}
         actionCard={(_onLog, priceEntryOpen) => tab === "pints" && pintDrops.composerOpen ? null : (
@@ -639,20 +633,20 @@ export default function VenueInspector({
         </div>
       ) : null}
 
-      {/* Story — description / heritage note + provenance-stamped claims. */}
-      <VenueStoryTab
-        venue={venue}
-        tab={tab}
-        drops={drops}
-        cityId={cityId}
-        cityLandmarks={cityLandmarks}
-        cityStoryBands={cityStoryBands}
-        cityCuratedCrawls={cityCuratedCrawls}
-        revealRecord={revealRecord}
-        revealRecordLate={revealRecordLate}
-        // Ask - the grounded "Ask Pub Pal" heritage panel, a section of Lore.
-        ask={<VenueAskSection venue={venue} />}
-      />
+      <div role="tabpanel" id="venuePanel-story" aria-labelledby="venueTab-story" className="venueTabPanel" hidden={tab !== "story"}>
+        <VenueStoryTab
+          venue={venue}
+          tab={tab}
+          drops={drops}
+          cityId={cityId}
+          cityLandmarks={cityLandmarks}
+          cityStoryBands={cityStoryBands}
+          cityCuratedCrawls={cityCuratedCrawls}
+          revealRecord={revealRecord}
+          revealRecordLate={revealRecordLate}
+          ask={<VenueAskSection venue={venue} />}
+        />
+      </div>
 
       {presenceGateDialog}
       {priceOnboardingOpen ? (
