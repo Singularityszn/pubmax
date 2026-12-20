@@ -1,9 +1,11 @@
 import { ImageResponse } from "next/og";
 
+import { buildLeagueTable, indexSummary } from "@/lib/pintIndex";
 import { pintIndexMonthLabel } from "@/lib/pintIndexArchive";
 import { loadArchivedPintIndexMonth } from "@/lib/pintIndexSnapshot.server";
 import { CardShell, OG, OG_CACHE_HEADERS, OG_SIZE, Wordmark, loadOgFonts } from "@/lib/ogBrand";
 import { PintIndexDotLegend, PintIndexDotMap } from "@/lib/pintIndexDotMap";
+import { formatPrice } from "@/lib/venues";
 
 // The card a dated edition shares as. It names the MONTH, because the whole
 // point of the edition is that the figures belong to a window and stay there.
@@ -20,7 +22,7 @@ export default async function Image({ params }: { params: Promise<{ month: strin
   // Rendering one would answer 200 for any segment and print it back.
   if (!edition) return new Response(null, { status: 404 });
   const label = pintIndexMonthLabel(month);
-  const count = edition.observations.length;
+  const { averageGbp, pubCount, boroughCount } = indexSummary(buildLeagueTable(edition));
 
   return new ImageResponse(
     <CardShell>
@@ -32,10 +34,12 @@ export default async function Image({ params }: { params: Promise<{ month: strin
         <div style={{ display: "flex", flexDirection: "column", maxWidth: 560 }}>
           <div style={{ display: "flex", color: OG.muted, fontSize: 25, fontWeight: 600, letterSpacing: 5, textTransform: "uppercase", marginBottom: 18 }}>The London Pint Index</div>
           <div style={{ display: "flex", color: OG.ink, fontSize: 64, fontWeight: 700, lineHeight: 1.04, letterSpacing: -2 }}>
-            {count > 0 ? `${count} cited prices, ${label}` : `${label}, no cited price`}
+            {averageGbp === null ? "No recorded pint price" : `${formatPrice(averageGbp)} a pint on average`}
           </div>
           <div style={{ display: "flex", color: OG.inkSoft, fontSize: 26, lineHeight: 1.35, marginTop: 24 }}>
-            A closed month, frozen the day it was published. The figures do not move again.
+            {averageGbp === null
+              ? "No prices met the rules for this month."
+              : `${pubCount} ${pubCount === 1 ? "venue" : "venues"} in ${boroughCount} London ${boroughCount === 1 ? "borough" : "boroughs"}. One dated price per venue.`}
           </div>
         </div>
         <PintIndexDotMap snapshot={edition} />

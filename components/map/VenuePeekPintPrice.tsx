@@ -10,6 +10,7 @@ import type { VenuePriceReadStatus } from "@/lib/mapExperienceLens";
 import type { PintTrustState } from "@/lib/pintTrust";
 import { priceBand, priceBandAreaForVenue, priceBandClass } from "@/lib/priceBand";
 import { peekPriceChip } from "@/lib/pubMap";
+import { useVenueHeroPriceSlot } from "./inspector/venueHeroPriceSlot";
 import type { VenueDropReadStatus } from "@/lib/venueDropRead";
 import {
   PRICE_PENDING_LINE,
@@ -27,9 +28,10 @@ function PeekPriceFigure({ venueId, price, compact, noun, drink }: {
   price: Pick<NonNullable<ReturnType<typeof peekPriceChip>>, "figure" | "priceGbp" | "observed" | "trust">;
   compact: boolean;
 }) {
+  const hero = useVenueHeroPriceSlot();
   const band = priceBand(price.priceGbp, priceBandAreaForVenue(venueId));
   const figure = price.observed ? (
-    <PriceBadge band={band}>
+    <PriceBadge size={hero ? "display" : undefined} band={band}>
       {price.figure}
     </PriceBadge>
   ) : (

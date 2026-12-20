@@ -1,4 +1,79 @@
 @media (max-width: 640px) {
+  .mobileSheetPortal {
+    position: fixed;
+    inset: 0;
+    z-index: var(--z-overlay-top);
+    /* Full height stops below this band (useSheetHeightDrag reads it). */
+    padding-top: var(--sheet-top-reserve);
+    /* The portal frames the sheet; only the sheet and active dismiss scrim
+       capture taps. Otherwise the full-screen box blocks the map above a half
+       venue sheet and a second pin tap never reaches the canvas. */
+    pointer-events: none;
+  }
+  .mobileSheetScrim {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    border: 0;
+    background: color-mix(in srgb, var(--ink-deep) 32%, transparent);
+    pointer-events: auto;
+  }
+
+  /* The sheet fits its content until the body needs to scroll. */
+  .mobileSharedSheet.mapDrawer:focus,
+  .mobileSharedSheet.mapDrawer:focus-visible {
+    outline: none;
+  }
+
+  .mobileSharedSheet.mapDrawer {
+    --sheet-cap: 55dvh;
+    pointer-events: auto;
+    display: flex;
+    flex-direction: column;
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    top: auto;
+    width: 100%;
+    max-width: none;
+    height: auto;
+    max-height: var(--sheet-cap);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    border: 1px solid var(--sheet-material-border);
+    background: var(--sheet-material);
+    box-shadow: var(--sheet-material-shadow);
+    /* Prefix first, standard last: the minifier keeps only the LAST of the
+       pair, so the other order shipped this sheet with a dead `-webkit-` alias
+       and no blur at all (see the same note on `.mapDrawer` in globals.css). */
+    -webkit-backdrop-filter: var(--glass-filter);
+    backdrop-filter: var(--glass-filter);
+    overflow: hidden;
+    contain: layout paint;
+    /* Reset the legacy drawer translation for contextual sheets. */
+    transform: none;
+    will-change: auto;
+  }
+  .mobileSharedSheet.open.sheet-peek:not(.sheet-dragging) { --sheet-cap: 22dvh; }
+  .mobileSharedSheet.open.sheet-half:not(.sheet-dragging) { --sheet-cap: 55dvh; }
+  .mobileSharedSheet.open.sheet-full:not(.sheet-dragging) { --sheet-cap: 92dvh; }
+
+  .mobileSharedSheetHeader { position: relative; flex: 0 0 auto; min-height: 64px; display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; padding: 10px 12px 4px; touch-action: none; }
+  .mobileSharedSheetHeader h2 {
+    grid-column: 2;
+    grid-row: 1;
+    margin: 0;
+    text-align: center;
+    font-family: var(--font-display);
+    font-size: clamp(1.2rem, 5.5vw, 1.5rem);
+    font-weight: 720;
+    line-height: 1.05;
+    letter-spacing: -0.035em;
+    text-wrap: balance;
+  }
+  .mobileSharedSheetGrab { position: absolute; top: 7px; left: 50%; width: 44px; height: 5px; border-radius: var(--radius-pill); background: color-mix(in srgb, var(--color-text-muted) 55%, transparent); transform: translateX(-50%); }
+
   .mobileSharedSheetBody {
     flex: 1 1 auto;
     min-height: 0;
@@ -10,4 +85,29 @@
     padding: 8px 16px 16px;
     scroll-padding-block: calc(var(--map-sheet-header-h, 4rem) + var(--space-2)) 16px;
   }
+}
+
+@media (max-width: 640px) and (prefers-reduced-motion: no-preference) {
+  .mobileSharedSheetGrab {
+    transition:
+      transform var(--duration-press) var(--ease-out-strong),
+      background-color var(--duration-press) var(--ease-out);
+  }
+  .mobileSharedSheetDetent:active .mobileSharedSheetGrab,
+  .mobileSharedSheet.sheet-dragging .mobileSharedSheetGrab {
+    transform: translateX(-50%) scaleX(.78);
+  }
+}
+
+@media (max-width: 640px) and (prefers-reduced-transparency: reduce),
+  (max-width: 640px) and (prefers-contrast: more) {
+  .mobileSharedSheet.mapDrawer {
+    background: var(--sheet-material-solid);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+@media (max-width: 640px) and (prefers-contrast: more) {
+  .mobileSharedSheet.mapDrawer { border-width: 2px; }
 }

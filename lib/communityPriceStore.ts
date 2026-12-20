@@ -88,6 +88,7 @@ import {
   roundPriceSourceStatus,
 } from "@/lib/roundsStore";
 import { MAX_PROVISIONAL_BASE_VENUE_IDS } from "@/lib/ukBasePubs";
+import { groupsOf } from "@/lib/groupsOf";
 import { loadVenueAliasResolver, type VenueAliasResolver } from "@/lib/venueAliases";
 import {
   admin,
@@ -2196,10 +2197,16 @@ export async function readProvisionalCommunityPriceVenueIds(
   now: number = Date.now(),
 ): Promise<ProvisionalVenueIdReadResult> {
   const aliases = await loadVenueAliasResolver();
-  return communityPriceStore().latestProvisionalVenueIds(
-    venueIds.map((venueId) => aliases.storedIds(venueId)),
-    now,
-  );
+  const groups = groupsOf([...new Set(venueIds)], MAX_PROVISIONAL_BASE_VENUE_IDS);
+  const reads = await Promise.all(groups.map((group) =>
+    communityPriceStore().latestProvisionalVenueIds(
+      group.map((venueId) => aliases.storedIds(venueId)),
+      now,
+    )));
+  return {
+    venueIds: [...new Set(reads.flatMap((read) => read.venueIds))],
+    degraded: reads.some((read) => read.degraded),
+  };
 }
 
 // The category index is the one read here that is neither per-venue nor

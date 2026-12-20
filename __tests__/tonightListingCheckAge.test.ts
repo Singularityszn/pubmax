@@ -12,8 +12,7 @@ import { describe, expect, it } from "vitest";
 import {
   filterTonightPubSurfaceRows,
   isTonightCheckedRow,
-  tonightLedeComposition,
-  type TonightOutAnswer,
+  mergeTonightListingRows,
 } from "@/lib/tonightOutListings";
 import type { WhatsOnRow } from "@/lib/whatsOn";
 import { buildSportFixtureRows } from "../scripts/whatson/sportFixtures.mjs";
@@ -52,33 +51,21 @@ const WOLFPACK: WhatsOnRow = {
   startsAt: "2026-10-17T17:30:00+01:00",
 };
 
-const emptyReadyOut: TonightOutAnswer = {
-  body: { status: "ready", events: [], venueMatch: "ready" },
-  failed: false,
-  pending: false,
-};
-
 function checkedAgo(row: WhatsOnRow, hours: number): WhatsOnRow {
   return { ...row, observedAt: new Date(NOW - hours * HOUR).toISOString() };
 }
 
 describe("Tonight listings follow their source-age policy", () => {
   it("does not present the 7 October fixtures as tonight on 17 October", () => {
-    const composed = tonightLedeComposition([WELLINGTON, WOLFPACK], emptyReadyOut, "ready", NOW);
-    expect(composed.primaryListingRows).toEqual([]);
-    expect(composed.listingRows).toEqual([]);
-    // Both reads answered and nothing current is left: the honest quiet night,
-    // never an error and never a ready page over stale rows.
-    expect(composed.listingsStatus).toBe("empty");
+    expect(mergeTonightListingRows([WELLINGTON, WOLFPACK], [], NOW)).toEqual([]);
   });
 
   it("keeps the same fixtures once the pubs' pages were read this morning", () => {
     const fresh = [checkedAgo(WELLINGTON, 6), checkedAgo(WOLFPACK, 6)];
-    const composed = tonightLedeComposition(fresh, emptyReadyOut, "ready", NOW);
-    expect(composed.primaryListingRows.map((row) => row.id).sort()).toEqual(
+    const listings = mergeTonightListingRows(fresh, [], NOW);
+    expect(listings.map((row) => row.id).sort()).toEqual(
       [WELLINGTON.id, WOLFPACK.id].sort(),
     );
-    expect(composed.listingsStatus).toBe("ready");
   });
 
   it.each([[24 * HOUR - 1, true], [24 * HOUR, true], [24 * HOUR + 1, false]])(
@@ -124,12 +111,7 @@ describe("Tonight listings follow their source-age policy", () => {
     const expected = eligible ? rows : [];
     expect(rows.map((row) => isTonightCheckedRow(row, NOW))).toEqual([eligible]);
     expect(filterTonightPubSurfaceRows(rows, NOW)).toEqual(expected);
-    expect(tonightLedeComposition(rows, emptyReadyOut, "ready", NOW).listingRows).toEqual(expected);
-    const out: TonightOutAnswer = {
-      ...emptyReadyOut,
-      body: { status: "ready", events: rows, venueMatch: "ready" },
-    };
-    expect(tonightLedeComposition([], out, "ready", NOW).listingRows).toEqual(expected);
+    expect(mergeTonightListingRows([], rows, NOW, "ready")).toEqual(expected);
     expect(rows.map((row) => row.observedAt)).toEqual([sourceUpdatedAt]);
   });
 
@@ -137,16 +119,8 @@ describe("Tonight listings follow their source-age policy", () => {
     expect(isTonightCheckedRow({ ...WELLINGTON, observedAt: "not-a-date" }, NOW)).toBe(false);
   });
 
-  it("applies to the Out lane's rows as well as What's-On's", () => {
-    const staleOut: TonightOutAnswer = {
-      body: { status: "ready", events: [WELLINGTON], venueMatch: "ready" },
-      failed: false,
-      pending: false,
-    };
-    // The spine answered, so the Out rows are eligible to land at all.
-    const composed = tonightLedeComposition([], staleOut, "ready", NOW);
-    expect(composed.listingRows).toEqual([]);
-    expect(composed.listingsStatus).toBe("empty");
+  it("also rejects stale fallback events", () => {
+    expect(mergeTonightListingRows([], [WELLINGTON], NOW, "ready")).toEqual([]);
   });
 
   it("leaves a deal to its own rule, which says the listing's age beside it", () => {

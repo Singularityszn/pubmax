@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { mkdtempSync, rmdirSync, unlinkSync, writeFileSync } from "node:fs";
+import { mkdtempSync, promises as fs, rmdirSync, unlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { AUTH_READ_COOKIE, mintAuthReadCredential } from "@/lib/authReadCredential.server";
 import { AUTH_RESUME_COOKIE } from "@/lib/authSessionResume";
+import { MAP_DATA_REVISION } from "@/lib/mapDataRevision";
 import {
   __resetMemoryProfileWithdrawals,
   __setMemoryAuthUserBanned,
@@ -258,6 +259,42 @@ describe("the account-only pages", () => {
     expect(loads.alternatives).not.toHaveBeenCalled();
     expect(loads.heritage).not.toHaveBeenCalled();
     expect(loads.pints).not.toHaveBeenCalled();
+  });
+
+  it("shares prepared prices only until London midnight without loading the UK catalogue", async () => {
+    vi.stubEnv("PUBMAX_SOCIAL_FRIENDS_LAUNCH", "1");
+    const now = vi.spyOn(Date, "now").mockReturnValue(Date.parse("2026-07-18T22:59:59Z"));
+    __seedMemoryOwnedProfile("karan", USER_ID);
+    request.cookie = signedInCookie();
+    const alternatives = { prices: [], crawls: [], priceRead: "ready" };
+    const read = vi.spyOn(fs, "readFile").mockResolvedValue(JSON.stringify({
+      revision: MAP_DATA_REVISION,
+      candidates: [
+        { id: "older", name: "The Oak", primaryBorough: "Camden", cheapestPrice: 3, observedAt: "2025-07-18" },
+        { id: "newer", name: "The Bell", primaryBorough: "Camden", cheapestPrice: 4, observedAt: "2025-07-19" },
+      ],
+      alternatives,
+    }));
+
+    const render = async () => {
+      const page = gate(await SocialPage({ searchParams: Promise.resolve({}) }));
+      expect(page.props.server).toBe("ready");
+      return (page.props.children as ReactElement).props;
+    };
+    const [first, concurrent] = await Promise.all([render(), render()]);
+    for (const result of [first, concurrent]) {
+      expect(result).toMatchObject({
+        publicPints: [{ venueId: "older" }, { venueId: "newer" }],
+        publicAlternatives: alternatives,
+      });
+    }
+    expect(read).toHaveBeenCalledOnce();
+    expect(read).toHaveBeenCalledWith(join(process.cwd(), "data/generated/social_feed_prices.json"), "utf8");
+
+    now.mockReturnValue(Date.parse("2026-07-18T23:00:00Z"));
+    expect(await render()).toMatchObject({ publicPints: [{ venueId: "newer" }] });
+    expect(loads.pints).not.toHaveBeenCalled();
+    expect(loads.alternatives).not.toHaveBeenCalled();
   });
 
   it("sends an empty shell when the server account needs a handle", async () => {
