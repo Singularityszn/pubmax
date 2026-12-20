@@ -13,9 +13,6 @@
 [chromium-gl] › map-gl.spec.ts › /map spends its one bounded style reload, then surfaces the honest tile card
 [chromium-gl] › map-gl.spec.ts › desktop area search resolves a gazetteer locality and fits the map
 
-# https://github.com/Singularityszn/pubmax/issues/2701 mobile-invite-map-prompt.spec.ts
-[chromium] › mobile-invite-map-prompt.spec.ts › guest RSVP reveals one ordered map handoff that fits mobile
-
 # https://github.com/Singularityszn/pubmax/issues/2701 plan-intake.spec.ts
 [chromium] › plan-intake.spec.ts › reloading a recovered draft does not extend its near expiry
 [chromium] › plan-intake.spec.ts › submission revalidates that the exact start is still in the future
@@ -26,10 +23,6 @@
 # https://github.com/Singularityszn/pubmax/issues/2701 save-list-alias-recovery.spec.ts
 [chromium] › save-list-alias-recovery.spec.ts › an explicit save after the alias lookup recovers keeps the old save and its note
 [chromium] › save-list-alias-recovery.spec.ts › Create & save after the alias lookup recovers keeps the old save and its note
-
-# https://github.com/Singularityszn/pubmax/issues/2701 web-push-prompt.spec.ts
-[chromium] › web-push-prompt.spec.ts › installed PWA asks for the honest London brief only after a useful plan action
-[chromium] › web-push-prompt.spec.ts › installed PWA recovers when service-worker readiness never settles
 
 
 
@@ -63,33 +56,12 @@
 # https://github.com/Singularityszn/pubmax/issues/3864 map-uk-base-layer.spec.ts
 [chromium-gl] › map-uk-base-layer.spec.ts › a fresh national overview loads counts without pub shards and gives the phone list zoom guidance
 
-# https://github.com/Singularityszn/pubmax/issues/3864 menu-basket.spec.ts
-[chromium] › menu-basket.spec.ts › 320px: listed food and drink basket works with analytics consent denied
-[chromium] › menu-basket.spec.ts › 390px: listed food and drink basket works with analytics consent denied
-[chromium] › menu-basket.spec.ts › 1440px: listed food and drink basket works with analytics consent denied
-
-# https://github.com/Singularityszn/pubmax/issues/3864 near-value-actions.spec.ts
-[chromium] › near-value-actions.spec.ts › 320x844 light › each /near row says View pub and keeps it apart from Keep for tonight
-[chromium] › near-value-actions.spec.ts › 320x844 dark › each /near row says View pub and keeps it apart from Keep for tonight
-[chromium] › near-value-actions.spec.ts › 390x844 light › each /near row says View pub and keeps it apart from Keep for tonight
-[chromium] › near-value-actions.spec.ts › 390x844 dark › each /near row says View pub and keeps it apart from Keep for tonight
-[chromium] › near-value-actions.spec.ts › 1440x900 light › each /near row says View pub and keeps it apart from Keep for tonight
-[chromium] › near-value-actions.spec.ts › 1440x900 dark › each /near row says View pub and keeps it apart from Keep for tonight
-
 # https://github.com/Singularityszn/pubmax/issues/3864 night-area-coverage.spec.ts
 [chromium] › night-area-coverage.spec.ts › mobile planner keeps the inferred Night Area context editable
-
-# https://github.com/Singularityszn/pubmax/issues/3864 occupancy.spec.ts
-[chromium] › occupancy.spec.ts › a signed-in tap writes a receipt then an aged reading
 
 
 # https://github.com/Singularityszn/pubmax/issues/3864 pal-plan-send.spec.ts
 [chromium] › pal-plan-send.spec.ts › phone 390px: Pal crawl ask auto-plans and shares one invite link
-
-# https://github.com/Singularityszn/pubmax/issues/3864 pint-compass.spec.ts
-[chromium] › pint-compass.spec.ts › light: the needle points at the cheapest listed pint and says when you face it
-[chromium] › pint-compass.spec.ts › dark: the needle points at the cheapest listed pint and says when you face it
-[chromium] › pint-compass.spec.ts › a refused location offers the areas, and an area answers
 
 # https://github.com/Singularityszn/pubmax/issues/3864 plan-intake.spec.ts
 [chromium] › plan-intake.spec.ts › a typed exact time rejects an autumn overlap once both occurrences have passed
@@ -99,20 +71,6 @@
 # https://github.com/Singularityszn/pubmax/issues/3864 plan-loop.spec.ts
 [chromium] › plan-loop.spec.ts › host sends the invite first after Lock and meets Night mode on the next visit
 
-# https://github.com/Singularityszn/pubmax/issues/3864 plan-night-receipt.spec.ts
-[chromium] › plan-night-receipt.spec.ts › a host capability cookie without its bound account shows no Night Receipt
-
-# https://github.com/Singularityszn/pubmax/issues/3864 plan-public-preview-cache.spec.ts
-[chromium] › plan-public-preview-cache.spec.ts › anonymous anchored Plan HTML and APIs withhold the accepted venue
-[chromium] › plan-public-preview-cache.spec.ts › the worker refuses legacy Plan HTML during navigation network failures
-
-# https://github.com/Singularityszn/pubmax/issues/3864 plan-round-bridge.spec.ts
-[chromium] › plan-round-bridge.spec.ts › an active Plan starts a Round with its ordered stops
-
-# https://github.com/Singularityszn/pubmax/issues/3864 plan-route-editor-integrity.spec.ts
-[chromium] › plan-route-editor-integrity.spec.ts › a stale save re-seeds the editor from the stored route and prints one line
-[chromium] › plan-route-editor-integrity.spec.ts › a triple-clicked Save sends one PATCH and leaves one line on screen
-
 
 # https://github.com/Singularityszn/pubmax/issues/3864 pubpal-concierge-phone.spec.ts
 [chromium] › pubpal-concierge-phone.spec.ts › Pub Pal concierge at 390px › a text ask answers from our own rows, and every card keeps its source
@@ -120,10 +78,3 @@
 # https://github.com/Singularityszn/pubmax/issues/3864 search-growth-live.spec.ts
 [chromium] › search-growth-live.spec.ts › usual crew clipboard fallback records a copy with consent granted
 [chromium] › search-growth-live.spec.ts › usual crew clipboard fallback records a copy with consent denied
-
-# https://github.com/Singularityszn/pubmax/issues/3864 step-out-nudge.spec.ts
-[chromium] › step-out-nudge.spec.ts › Step Out weekly nudge opt-in (390x844) › preserves shared push after opt-in and withdrawal with cheap-pint off
-[chromium] › step-out-nudge.spec.ts › Step Out weekly nudge opt-in (390x844) › keeps browser push active when cheap-pint alerts remain enabled
-[chromium] › step-out-nudge.spec.ts › Step Out weekly nudge opt-in (390x844) › keeps browser push active when the server omits retention status
-[chromium] › step-out-nudge.spec.ts › Step Out weekly nudge opt-in (390x844) › offers Step Out with no Home Screen note in a browser tab off iOS
-[chromium] › step-out-nudge.spec.ts › Step Out weekly nudge opt-in (390x844) › on an iPhone Safari tab › documents Home Screen install when not standalone

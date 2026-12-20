@@ -1,3 +1,4 @@
+import { PUB_SAVE_KEY, readPubSave, safePubSaveReturnTo } from "@/lib/pubSaveIntent";
 import type { Route } from "next";
 import { markDoorTaken, type DoorMarkerStorage } from "@/lib/doorMarker";
 
@@ -23,11 +24,19 @@ function read(storage: DoorMarkerStorage | null, path: string): Visit | null {
   return null;
 }
 
-function visitTarget(next: string | null | undefined) {
+// A guest choice stays unowned while a session restores. Only the login
+// for that exact destination may assign it to an account.
+function pendingChoice(storage: DoorMarkerStorage, next: string | null | undefined) {
   if (!next) return null;
   const claim = "/u/you?returnTo=";
   try {
-    return safePubVisitReturnTo(next.startsWith(claim) ? decodeURIComponent(next.slice(claim.length)) : next);
+    const path = next.startsWith(claim) ? decodeURIComponent(next.slice(claim.length)) : next;
+    const visit = read(storage, path);
+    if (visit && !visit.owner) return { key: PUB_VISIT_DOOR_PREFIX + path, marker: visit };
+    const target = safePubSaveReturnTo(path);
+    if (!target) return null;
+    const save = readPubSave(storage);
+    return save?.owner === null && save.target === target ? { key: PUB_SAVE_KEY, marker: save } : null;
   } catch { return null; }
 }
 
@@ -41,12 +50,10 @@ export function preparePubVisit(storage: DoorMarkerStorage | null, venueId: stri
 }
 
 export function bindPubVisitAttempt(storage: DoorMarkerStorage, next: string, attempt: string) {
-  const path = visitTarget(next);
-  if (!path) return;
-  const marker = read(storage, path);
-  if (!marker || marker.owner) return;
+  const choice = pendingChoice(storage, next);
+  if (!choice) return;
   try {
-    storage.setItem(PUB_VISIT_DOOR_PREFIX + path, JSON.stringify({ at: marker.at, attempt }));
+    storage.setItem(choice.key, JSON.stringify({ ...choice.marker, attempt }));
   } catch { /* The sign-in can still proceed. */ }
 }
 
@@ -56,14 +63,14 @@ export function confirmPubVisit(
   storage: DoorMarkerStorage | null, next: string | null | undefined, userId: string | undefined,
   callback?: { localAttemptOwned: boolean; attempt: { attemptId: string | null; providerError: boolean } },
 ) {
-  const path = visitTarget(next);
-  if (!path || !storage || !userId) return;
-  const marker = read(storage, path);
-  if (!marker || marker.owner) return;
+  if (!storage || !userId) return;
+  const choice = pendingChoice(storage, next);
+  if (!choice) return;
+  const { attempt, ...marker } = choice.marker;
   if (callback && (!callback.localAttemptOwned || callback.attempt.providerError ||
-      !callback.attempt.attemptId || callback.attempt.attemptId !== marker.attempt)) return;
+      !callback.attempt.attemptId || callback.attempt.attemptId !== attempt)) return;
   try {
-    storage.setItem(PUB_VISIT_DOOR_PREFIX + path, JSON.stringify({ at: marker.at, owner: userId }));
+    storage.setItem(choice.key, JSON.stringify({ ...marker, owner: userId }));
   } catch { /* A failed handoff must never interrupt sign-in. */ }
 }
 

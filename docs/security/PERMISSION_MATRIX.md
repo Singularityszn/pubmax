@@ -300,9 +300,8 @@ no side effect, as above.
 | `regular_night_reports`, `regular_night_report_still_on` at the table | denied | denied | denied | n/a | n/a | n/a | denied: no browser grant, service role only (0206) |
 | Read the regular nights queue, confirm or hide (`/api/admin/regular-nights`) | 403 | 403 | 403 | 403 | 403 | 403 | 403; `ADMIN_TOKEN` only |
 | Read a saved-pub list (`GET /api/saved-pubs`) | public by design |||||||
-| Toggle a saved pub without `wanted` or create a list (`POST /api/saved-pubs`) | 403 on a claimed handle, 404 on a handle with no profile row | writes to the caller's own list ||||| allowed |
-| Set a saved pub with `wanted` | 403 on a claimed handle, 404 on a handle with no profile row | 409 on a different handle. Neither list changes. ||||| saves or removes once, even on a retry |
-| Use the pub page shortcut (`wantToVisit`) | denied | 409 on a different handle. Neither list changes. ||||| adds once to Want to Visit |
+| Set or toggle a saved pub, or create a list (`POST /api/saved-pubs`) | 403 on a claimed handle, 404 on a handle with no profile row | 409 if the supplied handle differs from the linked handle. Neither list changes. ||||| allowed |
+| Resume a bookmark (`ensureSaved`) or use the pub page shortcut (`wantToVisit`) | denied | 409 on a different handle. Neither list changes. ||||| adds once to the selected list or to Want to Visit respectively |
 | Carry the first-run "Been here" taps (`POST /api/saved-pubs` with `action: "carryBeenHere"`) | 401, after the 403 and 404 above | adds to their OWN "Been here" list, never the named one; adds only, never toggles, never another list ||||| adds to their own "Been here" list |
 | `saved_pubs` at the table | denied | no rows, and a write is refused at the grant (0172) ||||| own rows, SELECT only; a write is refused at the grant |
 | A legacy device RSVP (capability, no account) | reads the Plan it is a seat on; may not collaborate; names nobody at the inbox, the Wanted list, the export or deletion |||||||
@@ -388,10 +387,11 @@ read or write them and execute the two league functions.
    as the behaviour it actually has, because a matrix that asserts the wrong
    thing is worse than no matrix.
 2. **The signed-in account determines the owner.** `resolveMessageHandle`
-   prefers the linked handle. If the handle differs, an explicit save or
-   removal and the Want to Visit shortcut return 409 before either list
-   changes. Older toggles, list creation and the first-run Been here import
-   act on the signed-in account. An anonymous caller cannot save to a claimed
+   prefers the linked handle. A bookmark or list creation from a previous
+   account must not move to the current account. A mismatched handle returns
+   409 before either list changes. With `wanted`, repeated saves or removals
+   keep the same choice. The first-run Been here import adds
+   only to the signed-in account. An anonymous caller cannot save to a claimed
    handle. Messages and notifications require the caller to own the handle
    (`requireAccountOwner` in `lib/profileOwnership.ts`), so a caller naming a
    different handle still sees only their own inbox.

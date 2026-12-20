@@ -6,11 +6,13 @@ import { parseCityId } from "@/lib/cities";
 import { cityAwareMapPath } from "@/lib/cityMapHref";
 import { isNationalBaseVenueId } from "@/lib/cityVenueIds";
 import { formatSelectionHint, parseSelectionHint } from "@/lib/mapSelectionHistory";
+import { safePubSaveReturnTo } from "@/lib/pubSaveIntent";
 
 /** Reopen the selection without replaying the action that asked for sign-in. */
 export function guestBrowseHref(from: string | null): Route {
   const visit = safePubVisitReturnTo(from);
   if (visit) return visit.split("?")[0] as Route;
+  if (from?.startsWith("/pubs/") && safePubSaveReturnTo(from)) return from.split("?")[0] as Route;
   const match = /^\/map(?:\/([a-z]+))?(?:\?([^#]*))?(?:#.*)?$/.exec(from ?? "");
   if (!match) return "/map";
   const city = match[1] ? parseCityId(match[1]) : "london";
@@ -154,6 +156,7 @@ export function loginPageHeadCopy({
   signedIn,
   returning,
   intent,
+  saveVenueName,
   door,
 }: {
   from?: string | null;
@@ -162,6 +165,7 @@ export function loginPageHeadCopy({
   signedIn: boolean;
   returning: boolean;
   intent: ArrivalIntent;
+  saveVenueName?: string | null;
   door: { title: string; lead?: string };
 }): { title: string; lead?: string } {
   if (adding) {
@@ -178,6 +182,11 @@ export function loginPageHeadCopy({
       title: "Save this pub for later",
       lead: "Sign in or create a free account to add it to your public Want to Visit list.",
     };
+  }
+  if (saveVenueName) {
+    return intent === "signup"
+      ? { title: door.title, lead: `We’ll add ${saveVenueName} to your list once you pick a handle.` }
+      : { title: `Save ${saveVenueName}`, lead: "Sign in or join free to keep this place on your profile." };
   }
   if (returning || intent === "signup") {
     return door;
