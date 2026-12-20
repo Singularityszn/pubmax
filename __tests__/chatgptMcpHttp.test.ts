@@ -208,6 +208,8 @@ it.each([
   ["What is the cheapest drink at a pub in London?", "drinks", "London"],
   ["cheap pubs Camden", "drinks", "Camden"],
   ["cheap drinks near me, Oxford", "drinks", "Oxford"],
+  ["Do any pubs nearby serve a flat white in Camden?", "flat white", "Camden"],
+  ["Are there any pubs in London with tea?", "tea", "London"],
   ["cheap pints Soho", "pints", "Soho"],
   ["cheapest flat white Haringey", "flat white", "Haringey"],
   ["soft drink prices London", "soft drink", "London"],

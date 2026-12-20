@@ -300,10 +300,19 @@ function priceSearchParts(subject: string, hasBudget: boolean) {
   return null;
 }
 
+function pubDrinkQuestion(query: string) {
+  const start = /^(?:which|do any|are there any) (?:pubs?|bars?) (?:(?:nearby|(?:near|around) me) )?/i.exec(query);
+  if (!start) return query;
+  const offer = /^(?:((?:in|near|around|by) .+?) )?(?:lists?|sells?|serves?|offers?|has|have|with) (.+)$/i;
+  const match = offer.exec(query.slice(start[0].length));
+  if (!match) return query;
+  const [, place, drink] = match;
+  return place ? `${drink} ${place}` : drink!;
+}
+
 export function drinkSearchTerms(query: string) {
-  const request = query.trim().replace(/\s+/g, " ").replace(/[?!.]+$/, "")
+  const request = pubDrinkQuestion(query.trim().replace(/\s+/g, " ").replace(/[?!.]+$/, ""))
     .replace(/^where (in|near|around|by) (.+?) can (?:i|we) (?:get|find|buy|have) (.+)$/i, "$3 $1 $2")
-    .replace(/^which (?:pubs?|bars?) (in|near|around|by) (.+?) (?:lists?|sells?|serves?|offers?|has|have) (.+)$/i, "$3 $1 $2")
     .replace(/^(?:where can (?:i|we) (?:get|find)|(?:show|find)(?: me)?) /i, "")
     .replace(/^(?:(?:what|where|which)(?: is| are|['’]s)|how much (?:is|are|for)) /i, "");
   const budget = / (?:(for|costs?|are|is) )?(?:(under|below|less than|up to) )?£\s*(\d{1,5}(?:\.\d{1,2})?)( or less)?(?= |$)/i;
