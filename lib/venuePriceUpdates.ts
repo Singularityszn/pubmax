@@ -71,10 +71,13 @@ export function venueDisplayMenuUpdates(rows: readonly UkPriceBundleRow[], now =
 }
 
 function isMenuDrinkName(row: UkPriceBundleRow, label: string): boolean {
-  // The Stackpole Inn prints "Late" alongside Cappuccino and Flat white.
-  // A stray word on another page cannot establish a coffee price.
+  // The operators print these spellings in their coffee sections. Keep each
+  // ambiguous label tied to the exact menu and branch that supplied it.
   if (row.category === "coffee" && !plainCoffeeLabel(label)) {
-    return label === "Late" && row.lane === "site-harvest" && row.venueId === "venue-uk-n531918990" &&
+    if (row.lane !== "site-harvest") return false;
+    if (label === "Cafeteria") return row.venueId === "venue-uk-n956476073" &&
+      row.sourceUrl === "https://menus.the-roseandcrown.co.uk/menu/dessert-menu/";
+    return label === "Late" && row.venueId === "venue-uk-n531918990" &&
       row.sourceUrl === "https://www.stackpoleinn.co.uk/pdf/5e269ef2578c2863aae6f5e6b445ac64.pdf";
   }
   // The leading hash is part of the printed wine name at Rumour.

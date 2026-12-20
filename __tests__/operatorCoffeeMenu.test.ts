@@ -12,6 +12,18 @@ function coffee(drinkLabel: string, servingSize?: string): UkPriceBundleRow {
   };
 }
 
+it("keeps Cafeteria only on the Rose and Crown coffee menu that prints it", () => {
+  const brew = {
+    ...coffee("Cafeteria", "Not stated"), venueId: "venue-uk-n956476073", priceGbp: 3.75,
+    publisher: "menus.the-roseandcrown.co.uk",
+    sourceUrl: "https://menus.the-roseandcrown.co.uk/menu/dessert-menu/",
+  };
+  expect(venueDisplayMenuUpdates([brew])).toMatchObject([{ drinkName: "Cafeteria", priceGbp: 3.75 }]);
+  expect(venueDisplayMenuUpdates([{ ...brew, venueId: "different-pub" }])).toEqual([]);
+  expect(venueDisplayMenuUpdates([{ ...brew, sourceUrl: brew.sourceUrl + "food" }])).toEqual([]);
+  expect(venueDisplayMenuUpdates([{ ...brew, drinkLabel: "Cafeteria with rum" }])).toEqual([]);
+});
+
 it.each([
   "Ice Coffee", "Dry or Long Macchiato",
   "Black Coffee (Regular)", "Black Coffee (Decaf)", "White Coffee (Regular)", "White Coffee (Decaf)",
