@@ -60,7 +60,7 @@ describe("resolvePintShare", () => {
     ["pint", "The pub", "", false],
   ] as const)("checks a city's listed %s, publisher %s and date %s", async (servingSize, publisher, observedAt, eligible) => {
     const venue = { ...pub(), id: "venue-mcr-example", name: "Arms", locality: "Manchester",
-      cheapestPrice: null, cheapestPint: null, prices: [], sourcedPrice: null };
+      cheapestPrice: null, cheapestPint: "", prices: [], sourcedPrice: null };
     lookupVenueDetail.mockResolvedValueOnce({ status: "found", venue });
     const publishedPrice = ledgerPublishedPrice(venue, {
       listed: { priceGbp: 4.3, drinkLabel: "Lager", sourceUrl: "https://example.org/menu", servingSize, publisher, observedAt },
