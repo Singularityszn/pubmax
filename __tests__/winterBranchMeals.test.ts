@@ -149,3 +149,59 @@ it("changes Shrewley’s lunch offer to its cocktail offer at four without dropp
   }]);
   expect(slotsForVisit(ox, monday, "20:00", seen)).toEqual([]);
 });
+
+it("keeps the Crofters lunch window separate from the advance Christmas booking", () => {
+  const crofters = pub("venue-uk-n3361924658");
+  const seen = Date.parse("2026-12-20T03:00:00Z");
+  expect(dayDealsForVisit(crofters, "2026-12-22", Date.parse(crofters.checkedAt))).toEqual([]);
+  const monday = "2026-12-21";
+  expect(slotsForVisit(crofters, monday, "11:59", seen)).toEqual([]);
+  expect(slotsForVisit(crofters, monday, "12:00", seen)).toMatchObject([{
+    title: "December lunch menu · hot drinks from £2.90",
+  }]);
+  expect(slotsForVisit(crofters, monday, "15:00", seen)).toEqual([]);
+  expect(dayDealsForVisit(crofters, monday, seen)).toEqual([]);
+  expect(dayDealsForVisit(crofters, "2026-12-22", seen)).toMatchObject([{
+    title: "Christmas menu · add a glass of port for £3",
+    terms: expect.stringContaining("48 hours ahead"),
+    source: expect.stringContaining("Crofters-Xmas-Menu-2026.pdf"),
+  }]);
+  expect(dayDealsForVisit(crofters, "2026-12-25", seen)).toEqual([]);
+  expect(offerSlots(crofters, "2026-12-26", seen)).toEqual([]);
+  expect(dayDealsForVisit(crofters, "2026-12-26", seen)).toHaveLength(1);
+  expect(dayDealsForVisit(crofters, "2027-01-01", seen)).toEqual([]);
+  expect(offerSlots(crofters, "2027-01-04", seen)).toEqual([]);
+});
+
+it("shows only the agreed Coventry happy hours and keeps Crewkerne's reduction separate from the price", () => {
+  const quids = pub("venue-uk-n2025246222");
+  const king = pub("venue-uk-n192049251");
+  const seen = Date.parse("2026-12-20T05:00:00Z");
+  expect(slotsForVisit(quids, "2026-12-20", "17:00", seen)).toMatchObject([{
+    title: "Two for one on cocktails, gins and beers", terms: expect.stringContaining("Saturday"),
+  }]);
+  expect(slotsForVisit(quids, "2026-12-20", "19:30", seen)).toEqual([]);
+  expect(offerSlots(quids, "2027-01-02", seen)).toEqual([]);
+  expect(offerSlots(quids, "2027-01-03", seen)).toHaveLength(1);
+  expect(slotsForVisit(king, "2026-12-21", "16:00", seen)).toMatchObject([{
+    title: "Happy hour · 50p off draught pints", terms: expect.stringContaining("no final price"),
+  }]);
+  expect(offerSlots(king, "2026-12-22", seen)).toEqual([]);
+  expect(slotsForVisit(king, "2026-12-23", "19:00", seen)).toEqual([]);
+});
+
+it("keeps breakfast times and eat-in burger conditions on their own menus", () => {
+  const house = pub("venue-uk-n60874521");
+  const cow = pub("venue-uk-w136173837");
+  const seen = Date.parse("2026-12-20T05:00:00Z");
+  expect(offerSlots(house, "2026-12-22", seen)).toEqual([]);
+  expect(slotsForVisit(house, "2026-12-29", "07:00", seen)).toHaveLength(1);
+  expect(slotsForVisit(house, "2027-01-02", "07:59", seen)).toEqual([]);
+  expect(slotsForVisit(house, "2027-01-02", "08:00", seen)).toHaveLength(1);
+  expect(slotsForVisit(house, "2027-01-02", "09:30", seen)).toEqual([]);
+  expect(offerSlots(cow, "2026-12-24", seen)).toEqual([]);
+  expect(slotsForVisit(cow, "2027-01-07", "18:00", seen)).toMatchObject([{
+    title: "Thursday · eat-in burger, fries and a drink from £14", terms: expect.stringContaining("+£2"),
+  }]);
+  expect(slotsForVisit(cow, "2027-01-07", "20:30", seen)).toEqual([]);
+});

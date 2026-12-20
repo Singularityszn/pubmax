@@ -1,6 +1,13 @@
 import { holidays } from "@/lib/decemberOffers";
 import type { PubOffer } from "@/lib/operatorOffers";
 
+const croftersChristmas = {
+  title: "Christmas menu · add a glass of port for £3",
+  terms: "1 to 31 December 2026 except Christmas Day. Book with a £10 non-refundable deposit per person and pre-order for everyone 48 hours ahead. Two courses cost £25.95 or three £29.95. The £3 port supplement appears with the cheese dessert. Confirm the serving time when booking.",
+  source: "https://croftersbarrowinfurness.co.uk/wp-content/uploads/sites/203/2026/11/Crofters-Xmas-Menu-2026.pdf",
+  checkedAt: "2026-12-20T02:39:07.329Z",
+};
+
 const smallPlates = {
   title: "Three small plates and a bottle of wine for £35",
   terms: "Selected wines only. Ask which Sauvignon Blanc, Merlot or Pinot Grigio Blush is included. House Prosecco costs extra. Confirm the supplement before ordering.",
@@ -431,5 +438,94 @@ export const winterBranchMeals: PubOffer[] = [
       ],
     },
     endDate: "2027-01-01",
+  },
+  {
+    venueId: "venue-uk-n3361924658", name: "The Crofters",
+    area: "Barrow-in-Furness", town: "Barrow-in-Furness",
+    address: "Holbeck Park Avenue, Roose, Barrow-in-Furness, LA13 0RE",
+    lat: 54.12034, lng: -3.18148,
+    checkedAt: "2026-12-20T02:38:52.713Z",
+    source: "https://croftersbarrowinfurness.co.uk/wp-content/uploads/sites/203/2026/12/Crofters-December-Menu-2026.pdf",
+    title: "December lunch menu · hot drinks from £2.90",
+    terms: "Espresso £2.90, Americano or pot of tea £3.20, white coffee or flat white £3.50, cappuccino, latte, mocha or hot chocolate £3.70, liqueur coffee £6. A shot of syrup costs 60p extra. Ask for decaf tea or coffee.",
+    windows: [
+      { days: [1, 2, 3, 4, 5], start: "12:00", end: "15:00", fromDate: "2026-12-01", throughDate: "2026-12-31" },
+    ],
+    dayDeals: [],
+    exceptions: holidays,
+    dayExceptions: {
+      "2026-12-22": [croftersChristmas],
+      "2026-12-23": [croftersChristmas],
+      "2026-12-24": [croftersChristmas],
+      "2026-12-26": [croftersChristmas],
+      "2026-12-27": [croftersChristmas],
+      "2026-12-28": [croftersChristmas],
+      "2026-12-29": [croftersChristmas],
+      "2026-12-30": [croftersChristmas],
+      "2026-12-31": [croftersChristmas],
+    },
+    endDate: "2026-12-31",
+  },
+  {
+    venueId: "venue-uk-w136173837", name: "The Red Cow",
+    area: "Chesterton", town: "Chesterton",
+    address: "The Green, Chesterton, Oxfordshire OX26 1UU",
+    lat: 51.88688, lng: -1.1858,
+    checkedAt: "2026-12-20T03:12:32.705Z",
+    source: "https://theredcowchesterton.co.uk/",
+    title: "Thursday · eat-in burger, fries and a drink from £14",
+    terms: "Peroni, Prior Life pints or medium wines +£2. £14 Mushroom Halloumi, Falafel It All. £15 Classic Beef, Classic Chicken, Smokey Pub. £16 Dirty Burger, Good Ol’ USA, The Furnace, Bluey, Spring Chicken, The Yodeller, Beaky Blinder. £17 Cod of Duty. £18 Upping the Steaks, The Hangover. £19 Red Cow Special. £20 Meat Your Maker.",
+    windows: [
+      { days: [4], start: "18:00", end: "20:30" },
+    ],
+    dayDeals: [],
+    exceptions: holidays,
+  },
+  {
+    venueId: "venue-uk-n60874521", name: "Ye Olde Plough House",
+    area: "Bulphan", town: "Bulphan",
+    address: "Brentwood Road, Bulphan, Essex RM14 3SR",
+    lat: 51.5532, lng: 0.36673,
+    checkedAt: "2026-12-20T03:05:18.770Z",
+    source: "https://yeoldeploughhouse.co.uk/menu-breakfast.html",
+    title: "Breakfast with tea or filtered coffee · £13 per person",
+    terms: "Choose the Plough House, lighter or vegetarian breakfast. The menu includes tea or filtered coffee. A glass of orange or apple juice comes with the Plough House or lighter breakfast. Check under-10 options and pricing separately.",
+    windows: [
+      { days: [1, 2, 3, 4, 5], start: "07:00", end: "09:30" },
+      { days: [6, 0], start: "08:00", end: "09:30" },
+    ],
+    dayDeals: [],
+    // The regular breakfast gives way to the advertised festive events.
+    exceptions: { ...holidays, "2026-12-20": [], "2026-12-21": [], "2026-12-22": [], "2026-12-23": [] },
+  },
+  {
+    venueId: "venue-uk-n192049251", name: "King William",
+    area: "Crewkerne", town: "Crewkerne",
+    address: "Barn Street, Crewkerne, Somerset TA18 8BP",
+    lat: 50.88256, lng: -2.79953,
+    checkedAt: "2026-12-20T03:23:02.050Z",
+    source: "https://kingwilliamcrewkerne.com/",
+    title: "Happy hour · 50p off draught pints",
+    terms: "Save 50p on pints of beer, lager or cider pulled from a barrel, keg or box. The pub gives no final price. Confirm the offer before visiting because the page is undated.",
+    windows: [
+      { days: [1, 3], start: "16:00", end: "19:00" },
+    ],
+    dayDeals: [],
+    exceptions: holidays,
+  },
+  {
+    venueId: "venue-uk-n2025246222", name: "Quids Inn",
+    area: "Coventry", town: "Coventry",
+    address: "117-118 Gosford Street, Coventry CV1 5DL",
+    lat: 52.40659, lng: -1.50332,
+    checkedAt: "2026-12-20T03:18:11.887Z",
+    source: "https://thequidsinn.co.uk/",
+    title: "Two for one on cocktails, gins and beers",
+    terms: "The pub lists happy hour Sunday to Friday. Another section says daily. Check Saturday availability and any drink or student eligibility rules with the bar.",
+    windows: [
+      { days: [0, 1, 2, 3, 4, 5], start: "17:00", end: "19:30" },
+    ],
+    dayDeals: [],
+    exceptions: holidays,
   },
 ];
