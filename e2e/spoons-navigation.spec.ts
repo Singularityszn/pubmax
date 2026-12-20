@@ -34,9 +34,21 @@ for (const width of [1440]) {
 
     await search.fill("no-such-pub-for-this-search");
     await expect(page.getByText("No pubs match this search.")).toBeVisible();
-    await page.getByRole("button", { name: "Show all pubs" }).click();
-    await expect(rows).toHaveCount(805);
+    // Every pub is reachable a page of 24 at a time.
+    await page.getByRole("link", { name: "Show all pubs" }).click();
+    await expect(page).toHaveURL(/\/spoons-value$/);
     await expect(search).toHaveValue("");
+    const caption = page.locator(".spoonsTableCaption");
+    await expect(caption).toHaveText(/^Showing 1 to 24 of 805 matching pubs\./);
+    await expect(rows).toHaveCount(24);
+    const pages = page.getByRole("navigation", { name: "Spoons ranking pages" });
+    await expect(pages).toContainText("Page 1 of 34");
+    const firstPub = await rows.first().locator("a").first().innerText();
+    await pages.getByRole("link", { name: "Next" }).click();
+    await expect(page).toHaveURL(/\/spoons-value\?page=2#spoons-ranking$/);
+    await expect(caption).toHaveText(/^Showing 25 to 48 of 805 matching pubs\./);
+    await expect(rows).toHaveCount(24);
+    await expect(rows.first()).not.toContainText(firstPub);
     expect(errors).toEqual([]);
   });
 }

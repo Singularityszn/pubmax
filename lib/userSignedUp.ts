@@ -1,3 +1,6 @@
+import { claimedAuthAttemptId } from "@/lib/authRedirect";
+import { safeLocalStorage } from "@/lib/safeStorage";
+
 /** How long after an account's first verification its sign-in still counts as the sign-up. */
 const USER_SIGNED_UP_WINDOW_MS = 5 * 60_000;
 
@@ -8,9 +11,15 @@ const USER_SIGNED_UP_WINDOW_MS = 5 * 60_000;
  * reader who opens it seven minutes later would never count as signed up.
  */
 export function isUserSignUp(
-  user: { confirmed_at?: string | null },
+  user: { id: string; confirmed_at?: string | null },
   now: number,
+  priorOwner: string | null,
+  returningAttempt: string | null,
 ): boolean {
   const confirmedAt = Date.parse(user.confirmed_at ?? "");
-  return Number.isFinite(confirmedAt) && now - confirmedAt < USER_SIGNED_UP_WINDOW_MS;
+  if (!Number.isFinite(confirmedAt) || now - confirmedAt >= USER_SIGNED_UP_WINDOW_MS) return false;
+  // Supabase can notify both tabs before either has bound the account.
+  // During the exchange only the tab handling that callback reports it.
+  const claimed = claimedAuthAttemptId(safeLocalStorage(), now);
+  return claimed ? claimed === returningAttempt : priorOwner !== user.id;
 }

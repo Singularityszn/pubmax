@@ -34,7 +34,11 @@ for (const width of [390, 1440]) {
     await page.addInitScript(() => localStorage.setItem("pubmax-theme", "light"));
     await page.goto("/?home=1");
     await expect(page.getByRole("link", { name: "Plan a night", exact: true }).first()).toHaveAttribute("href", "/plan");
-    await expect(page.getByRole("link", { name: /^Open the map(?: →)?$/u })).toHaveAttribute("href", "/map");
+    // From 768px the pour hero's map link carries the poured budget.
+    await expect(page.getByRole("link", { name: /^Open the map(?: →)?$/u })).toHaveAttribute(
+      "href",
+      width >= 768 ? /^\/map\?max=\d+\.\d{2}$/ : "/map",
+    );
     await capturePage(page, { path: info.outputPath(`home-${width}.png`), fullPage: true });
     await page.getByRole("link", { name: "London pub crawl routes", exact: true }).click();
     await expect(page).toHaveURL(/\/crawls$/);

@@ -11,9 +11,9 @@
 .firstRunOnboardingGate {
   min-height: 100dvh;
 }
-:root {
+.firstRunProgress small {
+  display: none;
 }
-
 .firstRunOnboarding,
 .firstRunOnboarding *,
 .firstRunOnboarding *::before,
@@ -192,6 +192,7 @@
 }
 
 .firstRunWaitMascot {
+  display: block;
   margin-bottom: 14px;
 }
 
@@ -392,9 +393,10 @@
   margin: 12px 0 0;
 }
 
-.firstRunOnboarding .pressable:active {
-  transform: scale(0.98);
-  --shared-press-scale: 1;
+@media (prefers-reduced-motion: no-preference) {
+  .firstRunOnboarding .pressable:active {
+    scale: 0.98;
+  }
 }
 
 /* THE QUESTIONS.
@@ -567,11 +569,6 @@
   justify-self: end;
 }
 
-.firstRunTrustNote {
-  margin-top: 12px;
-  text-align: left;
-}
-
 @media (max-width: 900px) {
   .firstRunPanel h1.firstRunQuestion {
     font-size: clamp(1.85rem, 8.4vw, 2.5rem);
@@ -648,12 +645,6 @@
 
   body:has(.firstRunOnboarding) .mobileTabBar {
     display: none;
-  }
-
-  /* The card is taller on a phone, where the sentence wraps and the two
-     buttons stack, so the lane is the phone length globals.css publishes.
-     Only the token is restated; every rule above reads it. */
-  :root {
   }
 
   .firstRunTopbar {
