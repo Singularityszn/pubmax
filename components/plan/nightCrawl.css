@@ -453,17 +453,19 @@
 .nightCrawl__enter {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   justify-content: space-between;
   gap: 14px;
-  margin: 18px auto 0;
-  max-width: 920px;
+  margin: 0 auto var(--space-8);
+  max-width: 1160px;
   padding: 16px 18px;
   border-radius: var(--radius-lg);
   border: 1px solid var(--line);
   background: var(--panel-raised);
   color: var(--ink);
 }
-.nightCrawl__enterText { min-width: 0; }
+/* Large text at phone width puts the button under the lede, not beside a one-word column. */
+.nightCrawl__enterText { flex: 1 1 9rem; min-width: 0; }
 .nightCrawl__enterKicker {
   font-size: var(--text-xs);
   font-weight: 800;
