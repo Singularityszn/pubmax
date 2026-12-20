@@ -49,6 +49,7 @@ import { socialPubRankingStore } from "@/lib/socialPubRankingStore";
 import { socialPubRankingEntries } from "@/lib/socialPubRankings";
 import { selectStore } from "@/lib/storeBackend";
 import { storedVenueName } from "@/lib/storedVenueRef";
+import { WANT_TO_VISIT_LIST } from "@/lib/savedListPolicy";
 import { savedPubsStore } from "@/lib/savedPubsStore";
 import { requireSupabaseAdmin } from "@/lib/supabase";
 import { loadVenueAliasResolver, venueAliasesReady } from "@/lib/venueAliases";
@@ -83,8 +84,10 @@ export type PassportDeps = {
    */
   ownDropVenueIds(authorHandle: string): Promise<string[]>;
   plans(ownerUserId: string): Promise<BeenSighting[]>;
-  /** Open Want-to-try rows; a pending paste has an empty venue id. */
+  /** Open Pubs to try rows; a pending paste has an empty venue id. */
   wanted(profileId: string): Promise<PassportVenue[]>;
+  /** The "Want to Visit" saved list, the one the venue sheet's bookmark fills. */
+  wantToVisit(ownerHandle: string): Promise<PassportVenue[]>;
   /**
    * The owner's own "Been here" saved list (lib/beenHere.ts).
    * Never read this source for anybody else.
@@ -113,7 +116,10 @@ export type BeenBody = {
   status: "ready" | "degraded";
   count: number;
   venues: BeenVenue[];
-  /** Open Want-to-try rows, or null when that read failed and the body is degraded. */
+  /**
+   * Pubs on the Want to Visit list and open Pubs to try rows, each pub once,
+   * or null when either read failed and the body is degraded.
+   */
   wantToTryCount: number | null;
   /** The owner's own Night Profile line. Never sent to anybody else. */
   cover: { patch: string | null } | null;
@@ -355,25 +361,34 @@ export async function readPassportBeen(
   if (access === "none") return PRIVATE;
   const userId = profile.userId?.trim() || "";
 
-  const [been, wanted, night] = await Promise.all([
+  const [been, wanted, wantToVisit, canonical, night] = await Promise.all([
     foldBeen(request, profile, relation, access, deps),
     settle(() => deps.wanted(profile.id), [] as PassportVenue[]),
+    settle(() => deps.wantToVisit(profile.handle), [] as PassportVenue[]),
+    canonicalizer(deps),
     access === "full" && userId ? settle(() => deps.nightProfile(userId), null) : settle(async () => null, null),
   ]);
+  const wantedFailed = wanted.failed || wantToVisit.failed;
   return {
     ok: true,
     body: {
       access,
-      status: been.degraded || wanted.failed || night.failed ? "degraded" : "ready",
+      status: been.degraded || wantedFailed || night.failed ? "degraded" : "ready",
       count: been.venues.length,
       venues: been.venues,
-      wantToTryCount: wanted.failed ? null : wanted.value.length,
+      wantToTryCount: wantedFailed ? null : countPubs(onCurrentIds([...wanted.value, ...wantToVisit.value], canonical)),
       cover:
         access === "full"
           ? { patch: night.value?.patch ?? null }
           : null,
     },
   };
+}
+
+/** Each pub once. A pending paste names no pub yet, so each one counts alone. */
+function countPubs(rows: readonly PassportVenue[]): number {
+  const pending = rows.filter((row) => !row.venueId).length;
+  return pending + new Set(rows.map((row) => row.venueId).filter(Boolean)).size;
 }
 
 async function rankedWithNames(profileId: string, deps: PassportDeps): Promise<PassportRankedRow[]> {
@@ -671,6 +686,13 @@ export function defaultPassportDeps(): PassportDeps {
       const result = await wantedStore().listOpenForOwner(`profile:${profileId}`);
       if (result.status === "degraded") throw new Error("wanted degraded");
       return result.wanteds.map((row) => ({ venueId: row.venueId, venueName: row.venueName }));
+    },
+    async wantToVisit(ownerHandle) {
+      const read = await savedPubsStore(ownerHandle).readSaved({ handle: ownerHandle });
+      if (read.status !== "ready") throw new Error("saved lists unavailable");
+      return read.rows
+        .filter((row) => row.listType === WANT_TO_VISIT_LIST)
+        .map((row) => ({ venueId: row.venueId, venueName: row.venueName }));
     },
     async beenHere(ownerHandle) {
       // The owner reads their own list, so a withdrawn handle is still theirs.

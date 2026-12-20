@@ -545,10 +545,6 @@
   z-index: var(--z-tabbar);
 }
 
-.lpNav:has(.authMenu) {
-  z-index: var(--z-tabbar);
-}
-
 @keyframes authMenuRise {
   from {
     opacity: 0;
@@ -1054,92 +1050,11 @@
   color: var(--ink);
 }
 
-.claimNightLead,
-.claimNightActivity,
-.claimNightSingle {
+.claimNightLead {
   margin: 0 0 0.85rem;
   font-size: var(--text-sm);
   line-height: 1.45;
   color: var(--ink-soft);
-}
-
-.claimNightActivity strong {
-  color: var(--ink);
-  font-weight: 650;
-}
-
-.claimNightHandle {
-  font-weight: 650;
-  color: var(--ink);
-}
-
-.claimNightConflict,
-.claimNightError {
-  margin: 0 0 0.85rem;
-  padding: 0.65rem 0.75rem;
-  border-radius: var(--radius);
-  border: 1px solid color-mix(in srgb, var(--brick) 35%, var(--line));
-  background: color-mix(in srgb, var(--brick) 8%, var(--panel));
-  color: var(--tint-ink-negative);
-  font-size: var(--text-sm);
-  line-height: 1.4;
-}
-
-.claimNightChoices {
-  margin: 0 0 1rem;
-  padding: 0;
-  border: none;
-  display: grid;
-  gap: 0.55rem;
-}
-
-.claimNightLegend {
-  padding: 0;
-  margin: 0 0 0.35rem;
-  font-size: var(--text-xs);
-  font-weight: 650;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--ink-soft);
-}
-
-.claimNightOption {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 0.65rem;
-  align-items: start;
-  padding: 0.7rem 0.8rem;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--panel);
-  cursor: pointer;
-  transition:
-    border-color 0.18s ease,
-    background-color 0.18s ease;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .claimNightOption:hover {
-    border-color: color-mix(in srgb, var(--brass) 55%, var(--line));
-  }
-}
-
-.claimNightOption:has(input:checked) {
-  border-color: var(--brass);
-  background: color-mix(in srgb, var(--brass) 8%, var(--panel));
-}
-
-.claimNightOption input {
-  margin-top: 0.2rem;
-  accent-color: var(--brass);
-}
-
-.claimNightOptionHint {
-  display: block;
-  margin-top: 0.15rem;
-  font-size: var(--text-sm);
-  color: var(--ink-soft);
-  font-weight: 500;
 }
 
 .claimNightActions {
@@ -1150,7 +1065,6 @@
   margin-top: 0.25rem;
 }
 
-.claimNightConfirm,
 .claimNightSkip {
   padding: 0.55rem 0.95rem;
   border-radius: var(--control-radius);
@@ -1166,19 +1080,6 @@
     opacity 0.18s ease;
 }
 
-.claimNightConfirm {
-  border: 1px solid var(--brass);
-  background: var(--brass);
-  color: #fff;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .claimNightConfirm:hover:not(:disabled) {
-    background: var(--brass-bright);
-    border-color: var(--brass-bright);
-  }
-}
-
 .claimNightSkip {
   border: 1px solid var(--line);
   background: transparent;
@@ -1192,13 +1093,11 @@
   }
 }
 
-.claimNightConfirm:focus-visible,
 .claimNightSkip:focus-visible {
   outline: 2px solid var(--brass);
   outline-offset: 2px;
 }
 
-.claimNightConfirm:disabled,
 .claimNightSkip:disabled {
   opacity: 0.6;
   cursor: not-allowed;
@@ -1213,7 +1112,6 @@
     flex-direction: column-reverse;
   }
 
-  .claimNightConfirm,
   .claimNightSkip {
     width: 100%;
     text-align: center;
