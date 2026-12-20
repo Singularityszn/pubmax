@@ -172,11 +172,6 @@
       "count": 5
     },
     {
-      "file": "e2e/map-crawl-spa-handoff.spec.ts",
-      "kind": "testTimeout",
-      "count": 1
-    },
-    {
       "file": "e2e/map-deep-link-pin.spec.ts",
       "kind": "testTimeout",
       "count": 1
