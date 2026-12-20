@@ -19,6 +19,7 @@
 import { jsonNoStore } from "@/lib/apiResponses";
 import { boundedJson, RequestBodyTooLargeError } from "@/lib/boundedRequest.server";
 import { publicApiError } from "@/lib/apiError";
+import { clientRequestRowId } from "@/lib/clientRequestKey.server";
 import { contributionReadRefusalResponse } from "@/lib/contributionReadRefusal.server";
 import { resolveContributionIdentity } from "@/lib/contributionIdentity.server";
 import { log } from "@/lib/log";
@@ -277,6 +278,17 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   try {
+    if (action === "saveForNight") {
+      if (owner.contributor.handle !== body.handle) {
+        return publicApiError("Your account changed. Choose the pub again.", "INVALID_REQUEST", 409);
+      }
+      const id = clientRequestRowId("wanted", owner.contributor.actor, body.clientRequestId);
+      if (!id || result.value.venueKind === "pending") {
+        return publicApiError("Choose the pub again.", "INVALID_REQUEST", 400);
+      }
+      const wanted = await wantedStore().create(result.value, Date.now(), id);
+      return jsonNoStore({ wanted }, { status: 201 });
+    }
     const wanted = await wantedStore().create(result.value);
     return jsonNoStore({ wanted }, { status: 201 });
   } catch (err) {

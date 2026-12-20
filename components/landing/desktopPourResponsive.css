@@ -28,7 +28,11 @@
   }
 }
 
-@media (min-width: 768px) and (max-width: 1023px) {
+@container pour (width < 64rem) {
+  .dpRouteSummary:empty {
+    min-block-size: 1lh;
+  }
+
   .dpGrid {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     align-items: start;
@@ -39,10 +43,6 @@
   .dpLeft,
   .dpCenter {
     min-width: 0;
-  }
-
-  .dpCenter {
-    align-self: stretch;
   }
 
   .dpArchSvg {
@@ -62,35 +62,40 @@
   }
 }
 
+@container pour (width < 48rem) {
+  .dpGrid,
+  .dpRightPanel {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dpArchSvg {
+    width: min(100%, 360px);
+  }
+}
+
+@container pour (64rem <= width < 75rem) {
+  .dpBudgetAnswer {
+    min-block-size: calc(2.5 * var(--text-md) + 4.2em + var(--space-1));
+  }
+}
+
 @media (max-width: 767px) {
   .dpHero {
     display: none;
   }
 }
 
-/* Browser zoom reduces the CSS viewport and selects the compact layouts above. */
-@media (min-width: 768px) and (max-height: 760px) {
-  .dpHero {
-    min-height: 100svh;
-    height: auto;
-    overflow-x: clip;
-    overflow-y: auto;
-  }
-
-  .dpGrid {
-    align-items: start;
-  }
-
+@media (min-width: 768px) and (max-width: 1150px) {
   .dpLeft {
-    justify-content: flex-start;
+    padding-block-start: var(--space-3);
   }
 
-  .dpCenter {
-    align-items: flex-start;
+  .dpDrinkTab {
+    padding-inline: 6px;
   }
 
-  .dpArchSvg {
-    max-height: min(740px, 82svh);
+  .dpDrinkTabSub {
+    font-size: var(--text-2xs);
   }
 }
 

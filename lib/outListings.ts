@@ -30,21 +30,6 @@ const OUT_LISTING_KINDS: readonly WhatsOnKind[] = WHATS_ON_KINDS.filter(
   (kind) => kind !== OUT_EXCLUDED_LISTING_KIND,
 );
 
-const WINDOW_NOUN: Record<OutDayWindow, string> = {
-  tonight: "tonight",
-  tomorrow: "tomorrow",
-  weekend: "this weekend",
-};
-
-/**
- * The window as a sentence names it. One table feeds every line that names the
- * window, so no two of them can disagree about which night the reader asked
- * for.
- */
-export function outWindowNoun(window: OutDayWindow): string {
-  return WINDOW_NOUN[window];
-}
-
 function isOutDayWindow(value: unknown): value is OutDayWindow {
   return (OUT_DAY_WINDOWS as readonly string[]).includes(value as string);
 }

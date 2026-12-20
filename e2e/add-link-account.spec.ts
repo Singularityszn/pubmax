@@ -108,6 +108,12 @@ test("the sign-up door opens the account form with the add link still on it", as
     .click();
 
   await expect(page).toHaveURL(new RegExp(`/login\\?mode=signup&from=${RETURN_TO}`));
+  // An in-app link opens sign-in as a sheet (app/@modal/(.)login), and its
+  // email door finishes the sign-up. More ways to sign in loads the full page.
+  const sheet = page.getByRole("dialog", { name: "Sign in to see your mates", exact: true });
+  await expect(sheet.getByRole("textbox", { name: "Continue with email", exact: true })).toBeVisible();
+  await sheet.getByRole("link", { name: "More ways to sign in", exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`/login\\?mode=signup&from=${RETURN_TO}`));
   // The new-account door, and the handle+password form beside it: both are the
   // real ways in, and both are reached with the add link intact.
   await expect(page.getByRole("heading", { name: "Make an account" })).toBeVisible();

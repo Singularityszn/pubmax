@@ -83,6 +83,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   __resetWeatherReadThrough();
   vi.clearAllMocks();
   vi.unstubAllEnvs();
@@ -178,18 +179,29 @@ describe("loadFreshWeatherSnapshot (read-through)", () => {
     expect(store.writes).toBe(0);
   });
 
-  it("fails soft when the live fetch yields no surviving observations", async () => {
+  it("backs off after an empty batch, still reads the store and shares the next refresh", async () => {
+    vi.useFakeTimers({ now: NOW });
     const stale = snap("2026-07-18T22:25:46.579Z", 11);
-    const fetchObservations = vi.fn(async (): Promise<FetchObservationsResult> => ({ observations: [], skipped: [] }));
+    const fresh = snap(NOW.toISOString(), 20);
+    const fetchObservations = vi.fn(async () => liveResult(26))
+      .mockResolvedValueOnce({ observations: [], skipped: ["clapham"] });
+    const store = storeSpy();
+    const read = (cached: WeatherSnapshot | null) =>
+      loadFreshWeatherSnapshot({ loadFreshest: async () => cached, fetchObservations, store });
 
-    const result = await loadFreshWeatherSnapshot({
-      now: NOW,
-      loadFreshest: async () => stale,
-      fetchObservations,
-      store: storeSpy(),
-    });
+    expect(await read(stale)).toBe(stale);
+    vi.advanceTimersByTime(59_999);
+    expect(await read(null)).toBeNull();
+    expect(await read(fresh)).toBe(fresh);
+    expect(fetchObservations).toHaveBeenCalledTimes(1);
+    expect(store.writes).toBe(0);
 
-    expect(result?.generatedAt).toBe(stale.generatedAt);
+    vi.advanceTimersByTime(1);
+    const [a, b] = await Promise.all([read(stale), read(stale)]);
+    expect(a).toBe(b);
+    expect(a?.observations[0]?.feelsLikeC).toBe(26);
+    expect(fetchObservations).toHaveBeenCalledTimes(2);
+    expect(store.writes).toBe(1);
   });
 
   it("stops waiting for a slow provider and serves the cached reading", async () => {
