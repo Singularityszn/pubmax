@@ -1,14 +1,17 @@
 "use client";
 
-import { createContext, useContext, useMemo, type ReactNode } from "react";
+import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
 
 import { buildMapRecoveryModel, MAP_RECOVERY_RADIUS_KM } from "@/lib/mapRecovery";
 import type { PhoneMapVenueListInput } from "@/lib/mapPhoneVenueList";
 import type { Venue } from "@/lib/venues";
+import { createUkBaseLoader, type UkBaseLoader } from "@/lib/ukBasePubs";
+import UkMapRecoveryRows, { type UkRecovery } from "./UkMapRecoveryRows";
 import { Button } from "@/components/ui/button";
 import "./mapRecovery.css";
 
 type Recovery = {
+  uk?: UkRecovery;
   venues: Venue[];
   input: PhoneMapVenueListInput;
   center: [number, number];
@@ -24,10 +27,11 @@ type Recovery = {
   onRetryMap: () => void;
 };
 
-const RecoveryContext = createContext<Recovery | null>(null);
+const RecoveryContext = createContext<(Recovery & { ukLoader: UkBaseLoader }) | null>(null);
 
 export function MapRecoveryProvider({ value, children }: { value: Recovery; children?: ReactNode }) {
-  return <RecoveryContext.Provider value={value}>{children}</RecoveryContext.Provider>;
+  const [ukLoader] = useState(() => createUkBaseLoader());
+  return <RecoveryContext.Provider value={{ ...value, ukLoader }}>{children}</RecoveryContext.Provider>;
 }
 
 export function useMapRecovery(): boolean {
@@ -64,6 +68,10 @@ export function MapRecoveryRows({ retry = true }: { retry?: boolean }) {
   }, [ready, recovery]);
   if (!recovery) return null;
   const rows = model?.rows.filter((row) => row.priceEvidence) ?? [];
+  if (recovery.uk && !rows.length) {
+    return <UkMapRecoveryRows key={recovery.center.join(",")} uk={recovery.uk} center={recovery.center}
+      label={recovery.centerLabel} loader={recovery.ukLoader} failedCanvas={retry} />;
+  }
   const priceStatus = recovery.input[5];
   const failed = recoveryFailed(recovery);
   const partial = priceStatus === "partial";

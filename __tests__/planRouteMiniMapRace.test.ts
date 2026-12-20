@@ -214,8 +214,10 @@ describe("PlanRouteMiniMap request identity", () => {
     });
 
     // The new plan has not resolved yet. The old SVG must not remain as the
-    // visible answer while its replacement is in flight.
-    expect(host.querySelector(".planRouteMiniMap")).toBeNull();
+    // visible answer while its replacement is in flight, and the card keeps
+    // its box so the stops below it do not jump.
+    expect(host.querySelector(".planRouteMiniMap--in")).toBeNull();
+    expect(host.querySelector('[data-testid="plan-route-card-pending"]')).not.toBeNull();
 
     // The route request ignores abort in this harness. This models a response
     // that was already buffered when the old effect was cleaned up.
@@ -223,7 +225,7 @@ describe("PlanRouteMiniMap request identity", () => {
       previousRoute.resolve(routeResponse());
       await Promise.resolve();
     });
-    expect(host.querySelector(".planRouteMiniMap")).toBeNull();
+    expect(host.querySelector(".planRouteMiniMap--in")).toBeNull();
 
     await settleVenueLookups([
       { id: "venue-c", latitude: 51.53, longitude: -0.12 },
@@ -284,7 +286,7 @@ describe("PlanRouteMiniMap request identity", () => {
 
     // A venue rename changes the accessible route description. Do not retain
     // the old labels while the renamed stops are being resolved.
-    expect(host.querySelector(".planRouteMiniMap")).toBeNull();
+    expect(host.querySelector(".planRouteMiniMap--in")).toBeNull();
 
     await settleVenueLookups([
       { id: "venue-a", latitude: 51.51, longitude: -0.14 },

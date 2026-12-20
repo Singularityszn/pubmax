@@ -97,6 +97,12 @@ export const pubSources: PubSource[] = [
 ];
 
 const curatedVenues: Record<string, VenueCuration> = {
+  "the black cap|camden": {
+    heritageEra: "Camden cabaret",
+    heritageNote: "The Black Cap, Camden’s LGBTQ+ cabaret pub, reopened in March 2026.",
+    sourceLabel: "CAMRA",
+    sourceUrl: "https://camra.org.uk/pubs/black-cap-london-125198",
+  },
   "prospect of whitby": {
     nearWater: true,
     heritageEra: "Tudor",
