@@ -17,7 +17,7 @@ it.each([
   "Decaffeinated coffee", "Café Mocha (No cream)", "Cappucino",
   "Americano with pouring cream", "Flat Black", "Black Tonic", "Ristretto", "Iced Black", "Iced White", "Mocca",
   "White Coffee", "WHITE COFFEE", "Salted Caramel Iced Latte", "Espresso Single", "Espresso Double", "Three Peaks Blend Cafetière",
-  "Coffee Latte", "Cup of Coffee", "Capuccino", "Decaffinated Coffee", "Cafetière",
+  "Coffee Latte", "Caffè Latte", "Cup of Coffee", "Capuccino", "Decaffinated Coffee", "Cafetière",
   "Turkish Coffee", "Pumpkin Spice Latte", "Americano Coffee", "Floater Coffee", "Espresso Macchiato", "Black/Americano Coffee", "Americano w/Milk",
 ])("retains the printed name and price for %s", (name) => {
   expect(venueDisplayMenuUpdates([coffee(name)])).toMatchObject([
@@ -33,7 +33,7 @@ it("keeps the Anchor's two Americano measures distinct", () => {
 });
 
 it.each(["White Coffee Liqueur", "Espresso Martini", "Turkish Coffee Liqueur", "Irish Coffee", "Baileys Calypso Coffee",
-  "Ice Coffee with brandy", "Dry or Long Macchiato Liqueur",
+  "Caffè Latte with rum", "Caffè Latte Liqueur", "Ice Coffee with brandy", "Dry or Long Macchiato Liqueur",
   "Flat Black Russian", "Iced White Russian", "Mocca Liqueur", "Ristretto Martini", "Gin and Black Tonic",
   "Decaffeinated coffee liqueur", "Café Mocha (No cream) with rum",
   "Liqueur Floater Coffee", "Floater Coffee with rum", "Americano Coffee with whisky",
