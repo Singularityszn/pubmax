@@ -117,6 +117,7 @@ function authMenuCanShow({
 export default function SignInButton({
   compact = false,
   primaryAction = false,
+  onSignInStart,
   next,
 }: {
   /**
@@ -130,6 +131,7 @@ export default function SignInButton({
    */
   compact?: boolean;
   primaryAction?: boolean;
+  onSignInStart?: () => string | undefined;
   next?: string;
 }): React.JSX.Element | null {
   const {
@@ -285,13 +287,14 @@ export default function SignInButton({
 
   const onProviderSignIn = useCallback(async (
     provider: "google" | "apple" | "microsoft",
-    start: (next?: string) => Promise<AuthStartResult>,
+    start: (next?: string, priceDraft?: string) => Promise<AuthStartResult>,
   ) => {
     const operation = Symbol();
     const accountSignal = readProviderAccountSignal();
     operationRef.current = operation;
     const ownsOperation = () => mountedRef.current && operationRef.current === operation;
     keepPlanAtHeaderSignIn(pathname);
+    const draft = onSignInStart?.();
     trackEvent("sign_in_initiated", { provider });
     setBusy(provider);
     setError(null);
@@ -299,7 +302,7 @@ export default function SignInButton({
     // back-forward cache restore releases them.
     let navigating = false;
     try {
-      const { error: signInError, navigating: leaving } = await start(next);
+      const { error: signInError, navigating: leaving } = await (draft ? start(next, draft) : start(next));
       navigating = leaving === true && !signInError;
       if (ownsOperation() && !accountSignal.aborted && signInError) setError(signInError);
     } catch {
@@ -310,14 +313,16 @@ export default function SignInButton({
         setBusy(null);
       }
     }
-  }, [next, pathname]);
+  }, [next, onSignInStart, pathname]);
 
   const sendEmailLink = useCallback(
     (email: string) => {
       keepPlanAtHeaderSignIn(pathname);
+      const draft = onSignInStart?.();
+      if (draft) return signInWithEmail(email, next, draft);
       return next ? signInWithEmail(email, next) : signInWithEmail(email);
     },
-    [signInWithEmail, next, pathname],
+    [signInWithEmail, next, onSignInStart, pathname],
   );
 
   const onSignOut = useCallback(
@@ -624,6 +629,7 @@ export default function SignInButton({
                 ) : null}
                 <SignInNavLink
                   fallbackPath={pathname}
+                  fullPage
                   className="authMagicLinkCancel"
                   onPress={() => setMenuOpen(false)}
                 >

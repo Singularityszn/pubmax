@@ -1,13 +1,19 @@
-import { expect, test } from "@playwright/test";
-
-import { installAuthDoubles, signInForPlanner } from "./helpers/authDoubles";
+import { signInForPlanner } from "./helpers/authDoubles";
+import { expect, test } from "./helpers/ownClientIp";
 import { pinLondonEvening, setFirstPintIn } from "./helpers/planFirstPint";
+import { completeRealPlanHostOnboarding, seedRealPlanHost } from "./helpers/realPlanAuth";
 
-test("a phone guest checks a price, plans with the pub, signs in, corrects an incomplete plan, locks it, and invites a mate", async ({ page, browser }, testInfo) => {
+// Locking the Plan needs an account the server verifies, so the journey signs
+// in a genuine disposable account at the Sign in step.
+const accounts: Array<Awaited<ReturnType<typeof seedRealPlanHost>>> = [];
+test.afterEach(async () => {
+  for (const account of accounts.splice(0)) await account.cleanup();
+});
+
+test("a phone guest checks a price, plans with the pub, signs in, corrects an incomplete plan, locks it, and invites a mate", { tag: "@disposable-plan-auth" }, async ({ page, browser, ownClientIp }, testInfo) => {
   testInfo.setTimeout(120_000);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: "reduce" });
-  const auth = await installAuthDoubles(page);
   await pinLondonEvening(page);
   await page.goto("/near?patch=clapham");
   const venueName = "The Coach & Horses";
@@ -18,24 +24,33 @@ test("a phone guest checks a price, plans with the pub, signs in, corrects an in
   await answer.click();
   const pub = page.getByRole("dialog", { name: venueName, exact: true });
   await expect(pub).toContainText(price!);
-  await expect(pub.getByRole("tabpanel", { name: "Overview" }).getByRole("link", { name: "Pint Prices", exact: true })).toBeVisible();
+  await expect(pub.getByRole("tabpanel", { name: "Overview" }).getByRole("status")).toContainText(`${price} here.`);
   await pub.getByRole("button", { name: `Add to plan: ${venueName}` }).click();
-  await expect(page).toHaveURL(/\/plan$/);
+  await expect(page).toHaveURL(/\/plan\?build=1$/);
 
   // The planner opens for a guest with the pub kept. The Plan stays on this device until its Save.
   await expect(page.getByRole("heading", { level: 1, name: "Plan a pub crawl" })).toBeVisible();
   await expect(page.getByText("Kept on this device. Sign in to save it and send it to your crew.")).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath("guest-plans-without-an-account.png") });
-  await auth.signedInAs("A");
-  await page.reload();
-  await expect(page.getByRole("button", { name: /Account options/ }).first()).toBeVisible();
+  // The header Sign in keeps this tab's guest Plan through the sign-in.
+  await page.locator(".authUserNav .authCompactTrigger:visible").click();
+  await expect(page).toHaveURL(/\/login\?/);
+  const from = new URL(page.url()).searchParams.get("from");
+  expect(from).toMatch(/^\/plan/);
+  accounts.push(await seedRealPlanHost(page));
+  const handle = await completeRealPlanHostOnboarding(page, from!);
+  for (const step of ["What should we call you?", "When's your birthday?", "You're in."]) {
+    await page.getByRole("dialog", { name: step, exact: true }).getByRole("button", { name: "Skip", exact: true }).click();
+  }
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByText(`Shown on the invite as @${handle}`, { exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: venueName, exact: true })).toBeVisible();
 
-  const description = page.getByRole("textbox", { name: "Where, how many, what budget" });
   // The kept pub has no confirmed step-free access, so the request must say so.
-  await description.fill("Three pubs in Clapham, all step-free, with listed pint prices.");
+  await page.getByRole("textbox", { name: "What's the plan?" }).fill("Three pubs in Clapham, all step-free, with listed pint prices.");
   const incomplete = page.waitForResponse((response) =>
     response.request().method() === "POST" && response.url().endsWith("/api/plans/generate"));
-  await page.getByRole("button", { name: "Make a plan", exact: true }).click();
+  await page.getByRole("button", { name: "Fill it in", exact: true }).click();
   const incompleteBody = await (await incomplete).json();
   expect(incompleteBody.outcome).toBe("anchor-conflict");
   expect(incompleteBody.reason).toBe("ANCHOR_ROUTE_CONFLICT");
@@ -45,6 +60,8 @@ test("a phone guest checks a price, plans with the pub, signs in, corrects an in
   await page.screenshot({ path: testInfo.outputPath("incomplete-plan-explained.png") });
 
   await expect(page.getByRole("combobox", { name: "Stops", exact: true })).toHaveValue("3");
+  const description = page.getByRole("textbox", { name: "Where, how many, what budget" });
+  await expect(description).toHaveValue("Three pubs in Clapham, all step-free, with listed pint prices.");
   await description.fill("Three pubs in Clapham with listed pint prices.");
   const corrected = page.waitForResponse((response) =>
     response.request().method() === "POST" && response.url().endsWith("/api/plans/generate"));
@@ -55,7 +72,6 @@ test("a phone guest checks a price, plans with the pub, signs in, corrects an in
   await expect(page.locator(".planStop__name")).toHaveCount(3);
   await expect(page.locator(".planStop__name").first()).toHaveText(venueName);
 
-  await page.getByLabel("Your name", { exact: true }).fill("Flow host");
   await setFirstPintIn(page, 3 * 60);
   await page.getByRole("button", { name: "Regenerate route", exact: true }).click();
   await expect(page.locator("#plan-route-status")).toContainText("Route refreshed.");
@@ -74,16 +90,23 @@ test("a phone guest checks a price, plans with the pub, signs in, corrects an in
   expect(invite.pathname).toMatch(/^\/invite\/[0-9a-f]{32}$/);
   const inviteToken = invite.pathname.split("/").pop()!;
 
-  const guestContext = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const guestContext = await browser.newContext({
+    ...testInfo.project.use,
+    viewport: { width: 390, height: 844 },
+    extraHTTPHeaders: { ...testInfo.project.use.extraHTTPHeaders, "x-real-ip": ownClientIp },
+  });
   try {
     const guest = await guestContext.newPage();
+    // Joining a crew needs an account, so the mate signs in first.
+    accounts.push(await seedRealPlanHost(guest));
+    const mate = await completeRealPlanHostOnboarding(guest);
     // The plan-page join through an old /plan/{id}#invite= link still works.
     await guest.goto(`${new URL(page.url()).origin}${new URL(page.url()).pathname}#invite=${inviteToken}`);
-    await expect(guest.getByText("You'll see the full route once you join the crew. No account needed.")).toBeVisible();
+    await expect(guest.getByRole("link", { name: "Join the crew to see the route" })).toBeVisible();
     await expect(guest.locator("main")).not.toContainText(venueName);
     const decline = guest.getByRole("button", { name: "No thanks", exact: true });
     if (await decline.isVisible()) await decline.click();
-    await guest.locator("#join-name").fill("Flow guest");
+    await expect(guest.getByText(`Joining as @${mate}`, { exact: true })).toBeVisible();
     await guest.getByRole("button", { name: "I’m in", exact: true }).click();
     const route = guest.getByRole("region", { name: "The route", exact: true });
     await expect(async () => {
@@ -113,12 +136,12 @@ test("a five-stop incomplete plan keeps its count after clearing, then accepts a
   await page.getByRole("button", { name: /The Coach & Horses.*View pub/ }).click();
   await page.getByRole("dialog", { name: "The Coach & Horses", exact: true })
     .getByRole("button", { name: "Add to plan: The Coach & Horses" }).click();
-  const description = page.getByRole("textbox", { name: "Where, how many, what budget" });
-  await description.fill("Five pubs in Clapham, all step-free, with listed pint prices.");
-  await page.getByRole("button", { name: "Make a plan", exact: true }).click();
+  await page.getByRole("textbox", { name: "What's the plan?" }).fill("Five pubs in Clapham, all step-free, with listed pint prices.");
+  await page.getByRole("button", { name: "Fill it in", exact: true }).click();
   await expect(page.locator("#plan-route-status")).toHaveText("We can't confirm step-free access at that pub for your plan. Your draft is kept.");
   const stops = page.getByRole("combobox", { name: "Stops", exact: true });
   await expect(stops).toHaveValue("5");
+  const description = page.getByRole("textbox", { name: "Where, how many, what budget" });
   await description.click();
   await description.press("ControlOrMeta+A");
   await description.press("Backspace");

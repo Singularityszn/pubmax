@@ -2,6 +2,7 @@ import "server-only";
 import { beerPintServing } from "@/lib/beerPintServing";
 import { searchComparisonPubs } from "@/lib/comparisonPubs.server";
 import { nearby, resolvePubs } from "./places.server";
+import { listedMenu } from "./drinks.server";
 import { isNationalBaseVenueId } from "@/lib/cityVenueIds";
 import { lookupVenueDetail } from "@/lib/venueDetailIndex";
 import { isDemoDrinkProvenance } from "@/lib/drinks";
@@ -23,7 +24,7 @@ function httpsUrl(value: unknown): string | null {
   } catch { return null; }
 }
 
-export async function publicPubDetails(id: string, includeHistory: boolean): Promise<PublicPub | null> {
+export async function publicPubDetails(id: string, includeHistory: boolean, view: "pints" | "menu" = "pints"): Promise<PublicPub | null> {
   const [matched] = await resolvePubs([id]);
   if (!matched || id !== matched.id) return null;
   const detail = isNationalBaseVenueId(id) ? null : await lookupVenueDetail(id);
@@ -70,23 +71,31 @@ export async function publicPubDetails(id: string, includeHistory: boolean): Pro
       }).slice(0, 6);
     } catch { /* An unavailable story must retain the pub and its price evidence. */ }
   }
+  const menu = view === "menu" && updates && bundle.status !== "unavailable"
+    ? listedMenu(matched, updates.drink, bundle.rows) : [];
   return {
-    id: pub.id, name: pub.name.slice(0, 160), area: pub.primaryBorough,
+    id: pub.id, name: pub.name.slice(0, 160),
+    area: pub.primaryBorough,
     latitude: pub.latitude, longitude: pub.longitude,
     href: `https://pubmaxxing.com/pubs/${encodeURIComponent(pub.id)}`,
-    prices: prices.slice(0, 3), history,
+    prices: menu.length ? menu.map(price => ({ ...price, status: "recorded", publisher: null })) : prices.slice(0, 3),
+    history,
     priceReads: { bundle: bundle.status, updates: updates === null ? "unavailable" : "ready" },
   };
 }
 
 export async function searchPublicPubs(query: string, limit: number): Promise<PublicPub[]> {
-  let ids: string[];
-  try {
-    ids = (await nearby({place:query})).map(p => p.pub.id);
-  } catch (error) {
-    if (!(error instanceof NightArchitectError)) throw error;
-    ids = (await searchComparisonPubs(query,limit * 2)).map(p => p.id);
-  }
+  const placed = async (inferPlace: boolean) => {
+    try {
+      return (await nearby({place:query}, inferPlace)).map(p => p.pub.id);
+    } catch (error) {
+      if (!(error instanceof NightArchitectError)) throw error;
+      return [];
+    }
+  };
+  let ids = await placed(false);
+  if (!ids.length) ids = (await searchComparisonPubs(query,limit * 2)).map(p => p.id);
+  if (!ids.length) ids = await placed(true);
   const pubs = await Promise.all(ids.slice(0, limit * 2).map(id => publicPubDetails(id, false)));
   return pubs.filter((pub): pub is PublicPub => pub !== null).slice(0,limit);
 }

@@ -6,6 +6,8 @@ import Link from "next/link";
 import AuthAccountBannedNotice from "@/components/auth/AuthAccountBannedNotice";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { Button } from "@/components/ui/button";
+import { confirmPubVisit } from "@/lib/pubVisitReturn";
+import { safeLocalStorage } from "@/lib/safeStorage";
 import { safeAuthNext } from "@/lib/authRedirect";
 import { ensureSupabaseBrowser } from "@/lib/authClient";
 import { errorMessageFrom, offlineOrMessage } from "@/lib/apiErrorMessage";
@@ -59,9 +61,12 @@ const NO_PASSWORD_GUIDANCE =
 export function navigateAfterHandlePasswordSignIn(
   redirectTo: string | null | undefined,
   location: Pick<Location, "origin" | "assign">,
+  userId?: string,
 ): void {
   if (!redirectTo) return;
-  location.assign(safeAuthNext(redirectTo, location.origin));
+  const next = safeAuthNext(redirectTo, location.origin);
+  confirmPubVisit(safeLocalStorage(), next, userId);
+  location.assign(next);
 }
 
 export default function HandlePasswordSignIn({
@@ -130,7 +135,7 @@ export default function HandlePasswordSignIn({
       }
 
       const { withPlanPushAccount } = await import("@/lib/planPushRegistration");
-      const { error: sessionError } = await withPlanPushAccount(session.access_token, () => supabase.auth.setSession({
+      const { data, error: sessionError } = await withPlanPushAccount(session.access_token, () => supabase.auth.setSession({
         access_token: session.access_token as string,
         refresh_token: session.refresh_token as string,
       }));
@@ -147,7 +152,7 @@ export default function HandlePasswordSignIn({
       // A full assignment rather than a router push: the destination may be a
       // server-rendered surface that has to read the fresh session, and the
       // auth events have already run against this document.
-      navigateAfterHandlePasswordSignIn(redirectTo, window.location);
+      navigateAfterHandlePasswordSignIn(redirectTo, window.location, data?.session?.user.id);
     } catch {
       setError(
         offlineOrMessage("Sign-in did not finish. Try again.")

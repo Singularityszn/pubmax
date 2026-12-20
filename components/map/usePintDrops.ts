@@ -65,6 +65,7 @@ import type { PintPriceSplit } from "@/lib/pintDropAgreement";
 import {
   BILL_READING_RECEIPT_LINE,
   UNCHECKED_RECEIPT_LINE,
+  hasPositivePrice,
   isPricedWrite,
   isUncheckedPrice,
   readAwardedPricePoints,
@@ -86,9 +87,7 @@ function submittedRatingNotSaved(
 }
 
 function trackPintDropPriceOnce(priceGbp: unknown, alreadyTracked: boolean): boolean {
-  if (alreadyTracked || typeof priceGbp !== "number" || !Number.isFinite(priceGbp) || priceGbp <= 0) {
-    return alreadyTracked;
-  }
+  if (alreadyTracked || typeof priceGbp !== "number" || !hasPositivePrice(priceGbp)) return alreadyTracked;
   trackEvent("pint_drop_price_submitted");
   return true;
 }
@@ -911,6 +910,8 @@ export function usePintDrops(
     if (submittedReceiptFile) body.set("receipt_photo", submittedReceiptFile);
 
     let sending = false;
+    // The retry closure below reuses this submission.
+    if (hasPositivePrice(submittedPrice)) trackEvent("pint_drop_price_attempted");
     let priceContributionTracked = false;
     const send = async () => {
       if (sending || submittedAccountSignal.aborted || !ownsComposer()) return;

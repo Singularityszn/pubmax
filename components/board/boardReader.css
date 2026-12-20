@@ -23,8 +23,7 @@
   padding-inline: 0;
 }
 
-.boardReader,
-.boardReaderStep {
+.boardReader {
   display: grid;
   gap: var(--space-4);
   width: 100%;
@@ -77,10 +76,6 @@
   border-radius: var(--control-radius);
   background: var(--panel);
   min-width: 0;
-}
-
-.boardReaderRow--out {
-  background: var(--paper);
 }
 
 .boardReaderTick {

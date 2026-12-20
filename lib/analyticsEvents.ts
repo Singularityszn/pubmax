@@ -11,6 +11,7 @@
 // honest and PII-free even as new events are added.
 
 import { CONTRIBUTION_GATE_STATUSES } from "@/lib/contributionGateStatus";
+import { OFFER_ACTIONS, OFFER_TYPES } from "@/lib/offerSignals";
 import { findPosterCode } from "@/lib/posterCodes";
 import { isPosterMedium } from "@/lib/posterLanding";
 import { NIGHT_AREA_SLUGS } from "@/lib/nightAreaSlugs";
@@ -24,17 +25,7 @@ import type { DrinkCategory } from "@/lib/drinks";
 /**
  * Allowed prop keys per event. An empty list means the event carries no props.
  *
- * EVERY NAME IN HERE HAS AN EMITTER, AND `__tests__/analyticsEmitterFence.ts`
- * is what says so. Eighteen did not: `cmdk_open`, `drop_logged`, the five
- * district names, the three open-plan names, both `claim_*` steps and the
- * rest, all registered and sent by nothing. The defence for keeping them was
- * that the sanitizer must know an event's shape before its first event
- * arrives, which is a promise about a surface that is COMING; for a surface
- * that was cancelled, was never built, or lost its emitter, the registry row
- * is a tile that reads zero for ever and a reader who cannot tell that zero
- * from a real one. They are deleted, and the fence means a name and its
- * emitter now land in the same commit - the rule the six loop moments already
- * followed.
+ * Register names with their emitters. The analytics emitter fence rejects unused events.
  */
 export const ANALYTICS_EVENTS = {
   pub_comparison_viewed: [],
@@ -47,7 +38,7 @@ export const ANALYTICS_EVENTS = {
   pub_comparison_poll_requested: [],
   pub_comparison_poll_sent: [],
   badge_tap: [],
-  lane_card_tap: [],
+  lane_card_tap: ["dealLane"],
   lane_to_plan: ["source", "stops"],
   night_mode_active: [],
   booking_click: ["tier"],
@@ -62,6 +53,7 @@ export const ANALYTICS_EVENTS = {
   plan_pub_added: [],
   plan_pub_load_failed: [],
   table_request_sent: ["source", "outcome"],
+  offer_interaction: ["offerType", "offerAction"],
   whats_on_filter: [],
   // Wave F · F3 — concierge-as-map-home
   concierge_ask: [],
@@ -107,23 +99,28 @@ export const ANALYTICS_EVENTS = {
   open_crawl_opened: [],
   crew_join_requested: [],
   crew_join_accepted: [],
-  // A band avoids sending an exact roster size or a per-plan key.
-  // docs/analytics/METRICS.md section 3.3 owns the counting rules and limits.
+  // The guest band avoids sending the roster size or a plan key (METRICS.md section 3.3).
   crew_arrived: ["guestsArrived"],
   account_claimed: ["source"],
+  pub_visit_save_requested: ["account"],
+  pub_visit_saved: ["resumed"],
   social_account_connected: ["provider", "connectionType"],
-  // PostHog wizard adoption. Auth state and successful writes carry no account,
-  // contact, handle, area, or response data. Provider is a fixed button enum.
+  // Auth events carry only the provider enum. No account, contact, handle, area or response data.
   sign_in_initiated: ["provider"],
   user_signed_up: [],
   user_signed_in: [],
   user_signed_out: [],
+  pub_save_requested: [],
+  pub_save_sign_in_required: [],
+  pub_save_resumed: [],
+  pub_save_confirmed: [],
+  pub_save_failed: [],
   plan_started: ["account"],
   plan_one_tap: ["outcome"],
   stop_added: ["surface"],
   crawl_locked: ["stops"],
   route_opened: ["surface"],
-  pub_viewed: ["layer"],
+  pub_viewed: ["layer", "demandArea", "pinBand", "offerType"],
   voice_ended: ["reason"],
   content_shared: ["channel", "surface"],
   error_shown: ["surface", "kind"],
@@ -222,7 +219,14 @@ export const ANALYTICS_EVENTS = {
   // the corroboration rate is a ratio and mission_submitted gives it a
   // denominator of missions rather than of submissions.
   price_submit_outcome: ["category", "outcome", "source"],
+  pub_price_sign_in_started: [],
+  pub_price_selected: [],
+  pub_price_attempted: [],
   pint_drop_price_opened: [],
+  pint_drop_price_selected: [],
+  pint_drop_price_sign_in_clicked: [],
+  pint_drop_price_restored: [],
+  pint_drop_price_attempted: [],
   // A successful full Pint Drop that includes a stored price. Note-only
   // Moments use night_moment_saved and do not enter the price contribution count.
   pint_drop_price_submitted: [],
@@ -373,7 +377,6 @@ const TONIGHT_LOCALITY_BASES = [
   "remembered-borough",
   "london-default",
 ] as const;
-export type TonightLocalityBasis = (typeof TONIGHT_LOCALITY_BASES)[number];
 
 const NEAR_ANSWER_SOURCES = [
   "location",
@@ -644,6 +647,7 @@ const SAFE_STRING_VALUES = new Set([
 
 const TRUSTED_HANDOFF_REQUIRED_KEYS = {
   table_request_sent: ["source", "outcome"],
+  offer_interaction: ["offerType", "offerAction"],
   pub_list_import_started: ["input_kind"],
   pub_list_import_matched: ["count_matched", "count_ambiguous", "count_unmatched"],
   pub_list_import_routed: ["stops"],
@@ -793,9 +797,9 @@ function isAllowedLoopEventProp(name: AnalyticsEventName, key: string, value: st
     if (key === "stops") return typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= 10;
     if (key === "grounded") return typeof value === "boolean";
   }
-  if (key === "account" && (name === "plan_started" || name === "plan_generated"))
+  if (key === "account" && (name === "plan_started" || name === "plan_generated" || name === "pub_visit_save_requested"))
     return value === "guest" || value === "signed_in";
-  if (name === "plan_saved" && key === "resumed") return typeof value === "boolean";
+  if ((name === "plan_saved" || name === "pub_visit_saved") && key === "resumed") return typeof value === "boolean";
   if (name === "plan_completed") {
     if (key === "ending") {
       return typeof value === "string" && ["food", "get_home", "keep_going"].includes(value);
@@ -831,8 +835,11 @@ function isUuidLike(value: unknown): value is string {
 /** Per-prop-key validators that replace the generic enum check for that key. */
 const CUSTOM_PROP_VALIDATORS: Partial<Record<string, (value: unknown) => value is string | number | boolean>> = {
   inviteId: isUuidLike,
-  // `target` is landing_cta_clicked's closed CTA enum; isAllowedLandingCtaProp
-  // below owns that check.
+  demandArea: (v): v is string => typeof v === "string" && PINT_INDEX_AREA_CODES.includes(v),
+  pinBand: (v): v is string => typeof v === "string" && ["cheap", "average", "expensive", "unknown"].includes(v),
+  dealLane: (v): v is true => v === true,
+  offerType: (v): v is string => typeof v === "string" && includesValue(OFFER_TYPES, v),
+  offerAction: (v): v is string => typeof v === "string" && includesValue(OFFER_ACTIONS, v),
 };
 
 /** poster_landing's props are checked against the medium list and the minted codes. */
@@ -869,11 +876,7 @@ function isAllowedSoftDrinksWaterProp(
   return typeof value === "string" && /^soft-drink-[a-z0-9-]+$/.test(value);
 }
 
-function isAllowedPriceFunnelProp(
-  name: AnalyticsEventName,
-  key: string,
-  value: string | number | boolean,
-): boolean {
+function isAllowedPriceFunnelProp(name: AnalyticsEventName, key: string, value: string | number | boolean): boolean {
   if (!name.startsWith("price_submit")) return true;
   if (name === "price_submit_opened" && key === "step") return includesValue(PRICE_ENTRY_STEPS, value);
   if (name === "price_submit_opened" && key === "source") return value === "pub";
@@ -900,11 +903,7 @@ function isAllowedVenueSheetProp(
   return includesValue(VENUE_SHEET_LAYERS, value);
 }
 
-function isAllowedMissionProp(
-  name: AnalyticsEventName,
-  key: string,
-  value: string | number | boolean,
-): boolean {
+function isAllowedMissionProp(name: AnalyticsEventName, key: string, value: string | number | boolean): boolean {
   if (!name.startsWith("mission_")) return true;
   if (key === "surface") return includesValue(MISSION_SURFACES, value);
   if (key === "reason") return includesValue(MISSION_REASONS, value);
@@ -913,11 +912,7 @@ function isAllowedMissionProp(
   return true;
 }
 
-function isAllowedContributionGateProp(
-  name: AnalyticsEventName,
-  key: string,
-  value: string | number | boolean,
-): boolean {
+function isAllowedContributionGateProp(name: AnalyticsEventName, key: string, value: string | number | boolean): boolean {
   if (name !== "contribution_gate" || key !== "step") return true;
   return includesValue(CONTRIBUTION_GATE_STEPS, value);
 }

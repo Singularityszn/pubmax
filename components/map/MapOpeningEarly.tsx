@@ -4,9 +4,12 @@ import { MAP_OPENING_PREVIEW_CAMERA } from "@/lib/mapOpeningPreview";
 import { PHONE_OPENING_OFFSET_Y } from "@/lib/phoneOpeningFrame";
 import type { OpeningPricedVenue } from "@/lib/mapOpeningPricedVenues";
 import type { openingPriceEvidence } from "@/lib/mapOpeningPriceEvidence";
+import OpeningVenueInspector from "./OpeningVenueInspector";
 import { venueMapUrl } from "@/lib/venueMapUrl";
+import type { Drink } from "@/lib/drinks";
+import type { Venue } from "@/lib/venues";
 
-type EarlyVenue = OpeningPricedVenue & NonNullable<ReturnType<typeof openingPriceEvidence>>;
+type EarlyVenue = OpeningPricedVenue & NonNullable<ReturnType<typeof openingPriceEvidence>> & { detail?: Venue; drinks?: Drink[] };
 
 const css = `
 .mapEarly { display:none; position:fixed; inset:0; z-index:22; pointer-events:none; container-type:size; }
@@ -48,6 +51,7 @@ html[data-map-boot="shown"] .mapEarly { display:block; }
 html[data-map-boot="shown"] .mapEarlyCamera { display:none; }
 html[data-map-boot] .mapStage { z-index:auto; }
 html[data-map-boot] .mapCanvasWrap { pointer-events:none; }
+html[data-map-boot="held"] .mapCanvasWrap .maplibregl-canvas { pointer-events:auto; }
 html[data-map-boot] .mapSoftRetry { pointer-events:auto; }
 html[data-map-boot="adopted"] .mapEarly { display:block; }
 html[data-map-boot] .mapOpeningGround { display:block; }
@@ -55,10 +59,11 @@ html[data-map-boot] :is(.mapCanvasSkeleton, .mapCanvasWrap .maplibreMap) { backg
 html[data-map-boot] .mapLoading { align-content:end; padding-bottom:calc(env(safe-area-inset-bottom, 0px) + 112px); background:transparent; }
 html[data-map-boot] .mapLoading :is(.pintLoaderFill, .pintLoaderBubble) { animation:none; }
 html:is([data-map-boot="pubs"],[data-map-boot="held"]) .mapLoading:not(:has(.mapLoadingSlow)) { opacity:0; }
-.mapEarlyDetail { position:fixed; inset:auto 12px 90px; width:auto; max-width:440px; max-height:65vh; overflow:auto; margin:0 auto; box-sizing:border-box; padding:18px; border:1px solid var(--line); border-radius:14px; background:var(--paper); color:var(--ink); }
-.mapEarlyDetail h2 { margin:0 0 8px; font-size:1.2rem; }
-.mapEarlyDetail p { margin:8px 0; }
-.mapEarlyDetail a { display:inline-flex; min-height:44px; align-items:center; color:var(--color-text); font-weight:600; text-decoration:underline; text-underline-offset:0.18em; }
+.mapEarlyDetail:not(.openingPub) { position:fixed; inset:auto 12px 90px; width:auto; max-width:440px; max-height:65vh; overflow:auto; margin:0 auto; box-sizing:border-box; padding:18px; border:1px solid var(--line); border-radius:14px; background:var(--paper); color:var(--ink); }
+.mapEarlyDetail:not(.openingPub) h2 { margin:0 0 8px; font-size:1.2rem; }
+.mapEarlyDetail:not(.openingPub) p { margin:8px 0; }
+.mapEarlyDetail:not(.openingPub) a { display:inline-flex; min-height:44px; align-items:center; color:var(--color-text); font-weight:600; text-decoration:underline; text-underline-offset:0.18em; }
+.mapEarlyDetail { overflow-wrap:anywhere; overscroll-behavior:contain; }
 `;
 
 export default function MapOpeningEarly({ venues }: { venues: readonly EarlyVenue[] }) {
@@ -86,8 +91,10 @@ export default function MapOpeningEarly({ venues }: { venues: readonly EarlyVenu
           ))}
         </div></div>
       </div>
-      {venues.map((venue, index) => (
-        <div key={venue.id} id={`early-venue-${index}`} className="mapEarlyDetail" data-venue-id={venue.id} popover="auto" role="dialog" aria-labelledby={`early-venue-title-${index}`}>
+      {venues.map((venue, index) => venue.detail ? (
+        <OpeningVenueInspector key={venue.id} venue={venue.detail} drinks={venue.drinks ?? []} index={index} drink={venue.drink} figure={venue.figure} />
+      ) : (
+        <div key={venue.id} id={`early-venue-${index}`} className="mapEarlyDetail" data-venue-id={venue.id} data-figure={venue.figure} popover="auto" role="dialog" aria-labelledby={`early-venue-title-${index}`}>
           <h2 id={`early-venue-title-${index}`}>{venue.name}</h2>
           <p><PriceBadge>{venue.figure}</PriceBadge> · {venue.drink}</p>
           <a href={venueMapUrl(venue.id)}>Open full details</a>

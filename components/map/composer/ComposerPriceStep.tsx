@@ -1,7 +1,8 @@
-import { useEffect, useId, type RefObject } from "react";
+import { useEffect, useId, useRef, type RefObject } from "react";
 import { Minus, Plus } from "lucide-react";
 
 import { useVisiblePriceEntry } from "@/components/map/useVisiblePriceEntry";
+import { hasPositivePrice } from "@/lib/pintDropReceipt";
 import { trackEvent } from "@/lib/analytics";
 import MeasureChips from "@/components/map/composer/MeasureChips";
 import { takeLogIntentReveal } from "@/lib/logIntentReveal";
@@ -42,6 +43,14 @@ export function ComposerPriceStep({
 }: ComposerPriceStepProps) {
   const priceInputId = useId();
   const drinkInputId = useId();
+  const selectedVenue = useRef<string | null>(null);
+  function enterPrice(price: string) {
+    if (selectedVenue.current !== venueId && hasPositivePrice(price)) {
+      selectedVenue.current = venueId;
+      trackEvent("pint_drop_price_selected");
+    }
+    setDropForm({ ...dropForm, price });
+  }
   const stepRef = useVisiblePriceEntry(venueId, true, () => trackEvent("pint_drop_price_opened"));
 
   // `?log=1` asks for this step before the composer exists, and the step
@@ -76,7 +85,7 @@ export function ComposerPriceStep({
             type="button"
             className="priceStepBtn"
             aria-label="Decrease price by 10 pence"
-            onClick={() => setDropForm({ ...dropForm, price: stepPrice(dropForm.price, -1) })}
+            onClick={() => enterPrice(stepPrice(dropForm.price, -1))}
           >
             <Minus size={16} />
           </button>
@@ -84,7 +93,7 @@ export function ComposerPriceStep({
             ref={priceInputRef}
             id={priceInputId}
             value={dropForm.price}
-            onChange={(event) => setDropForm({ ...dropForm, price: event.target.value })}
+            onChange={(event) => enterPrice(event.target.value)}
             placeholder="£"
             inputMode="decimal"
           />
@@ -92,7 +101,7 @@ export function ComposerPriceStep({
             type="button"
             className="priceStepBtn"
             aria-label="Increase price by 10 pence"
-            onClick={() => setDropForm({ ...dropForm, price: stepPrice(dropForm.price, 1) })}
+            onClick={() => enterPrice(stepPrice(dropForm.price, 1))}
           >
             <Plus size={16} />
           </button>
@@ -117,7 +126,7 @@ export function ComposerPriceStep({
                   ]
                     .filter(Boolean)
                     .join(" ")}
-                  onClick={() => setDropForm({ ...dropForm, price: label })}
+                  onClick={() => enterPrice(label)}
                   title={isLastKnown ? "This pub's price" : undefined}
                   aria-pressed={selected}
                 >

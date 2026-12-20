@@ -329,10 +329,6 @@
     font-size: var(--text-sm);
   }
 
-  .drinkBrandDirectory__sectionHead {
-    padding-inline: 4px;
-  }
-
   .drinkBrandDirectory__sectionCount {
     max-width: none;
     white-space: normal;

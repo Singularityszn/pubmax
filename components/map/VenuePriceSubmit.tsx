@@ -14,6 +14,7 @@ import {
   type CommunityPriceAttribution,
   type CommunityPriceMapReach,
 } from "@/lib/communityPrice";
+import { takePriceAfterSignIn } from "@/lib/priceSignInDraft";
 import { drinkLaneNoun, submitCategoriesForLane } from "@/lib/drinkLanes";
 import { confirmationOutcomeLine } from "@/lib/pintDropSecondDrinker";
 import {
@@ -36,6 +37,7 @@ import { mergePriceChips } from "@/lib/spillPreview";
 import type { DrinkCategory } from "@/lib/drinks";
 import { formatPrice } from "@/lib/venues";
 import { submittedMeasureFor, submittedReachNote, stampReach } from "./venuePriceSubmitLogic";
+import VenuePriceField from "./VenuePriceField";
 import VenuePriceFarAsk, { refocusPrice } from "./VenuePriceFarAsk";
 
 import { noteCrawlBingoAction } from "@/lib/crawlBingoNightLog";
@@ -76,8 +78,7 @@ export type VenuePriceSubmitMission = {
 // Deliberately NOT the Pint Drop composer. That is the full social object - a
 // handle, photos, a note, a visibility lane, a destination. This is the
 // twenty-second version for the person at the bar: category, price, done. The
-// Price-entry surfaces check account state before mounting it, so nobody
-// types a price and only then learns they need to sign in.
+// Signed-out readers draft only the amount. Submission still requires the account gate.
 //
 // A submission is an additional observation and does not overwrite the dataset.
 //
@@ -113,6 +114,7 @@ type VenuePriceSubmitProps = {
    * rum, vodka), because a lane you cannot see is a lane you cannot log.
    */
   laneCategory?: DrinkCategory;
+  restoreSignInPrice?: string;
   /**
    * A ranked evidence mission. Locks the known category, leaves the price
    * blank, and hides one-tap agreement chips. Receipts come from the
@@ -176,6 +178,7 @@ export default function VenuePriceSubmit({
   mapReach = "paint",
   focusRequest = 0,
   laneCategory = DEFAULT_SUBMIT_CATEGORY,
+  restoreSignInPrice,
   mission = null,
   missionPending = false,
   onLogged,
@@ -233,9 +236,27 @@ export default function VenuePriceSubmit({
   const [requestPending, setRequestPending] = useState(false);
   const [farAsked, setFarAsked] = useState(false);
 
+  const priceSelected = useRef(false);
+  useEffect(() => {
+    if (!restoreSignInPrice) return;
+    const frame = requestAnimationFrame(() => {
+      if (priceInputRef.current?.value !== "") return;
+      const draft = takePriceAfterSignIn(venueId, laneCategory, restoreSignInPrice);
+      if (!draft) return;
+      priceSelected.current = true;
+      setHeldCategory(laneCategory);
+      setPrice(draft);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [restoreSignInPrice, venueId, laneCategory]);
+
   function enterPrice(next: string) {
     if (onDraftChange && logInFlight.current) return;
     onDraftChange?.();
+    if (!priceSelected.current && validateCommunityPrice({ venueId, drinkCategory: category, priceGbp: next }).ok) {
+      priceSelected.current = true;
+      trackEvent("pub_price_selected");
+    }
     setPrice(next);
     setFarAsked(false);
     setHeldCategory((held) =>
@@ -415,6 +436,7 @@ export default function VenuePriceSubmit({
     setError(null);
     try {
       await requestContribution(async (auth) => {
+        trackEvent("pub_price_attempted");
         const result = await submit({
           venueId,
           drinkCategory: category,
@@ -492,6 +514,7 @@ export default function VenuePriceSubmit({
                 },
               }),
         });
+        priceSelected.current = false;
         setPrice("");
         setHeldCategory(null);
         // The next figure starts from the default rather than inheriting the
@@ -598,6 +621,7 @@ export default function VenuePriceSubmit({
                   if (onDraftChange && option !== category) {
                     if (logInFlight.current) return;
                     onDraftChange();
+                    priceSelected.current = false;
                     setPrice("");
                     setHeldCategory(null);
                     clearPintPhoto();
@@ -705,6 +729,7 @@ export default function VenuePriceSubmit({
     );
   }
 
+  const receipt = stampBlock();
   return (
     <section
       id={`venue-price-submit-${venueId}`}
@@ -738,50 +763,21 @@ export default function VenuePriceSubmit({
         />
       ) : null}
 
-      <div className="vpsubEntry">
-        <div className="vpsubField">
-          <span className="vpsubCurrency" aria-hidden="true">
-            £
-          </span>
-          {/* The field's accessible name takes the SENTENCE noun, not the chip
-              label: the chips are menu-section names, so lowercasing one read
-              out as "price of a cocktails". The lane table owns the singular. */}
-          <input
-            ref={priceInputRef}
-            disabled={requestPending}
-            className="vpsubInput"
-            type="text"
-            inputMode="decimal"
-            enterKeyHint="done"
-            autoComplete="off"
-            placeholder="4.20"
-            value={price}
-            maxLength={6}
-            aria-label={`Price of ${category === "alcohol-free" ? "an" : "a"} ${drinkLaneNoun(category)} at ${venueName}, in pounds`}
-            aria-invalid={visibleError !== null}
-            aria-describedby={visibleError ? "vpsubError" : undefined}
-            onChange={(event) => {
-              // Keep the field to what a price can be as you type - digits and
-              // one separator - so the keypad can't produce an unparseable value.
-              enterPrice(event.target.value.replace(/[^\d.,]/g, ""));
-            }}
-            onKeyDown={(event) => {
-              if (event.key === "Enter") {
-                event.preventDefault();
-                void logPrice();
-              }
-            }}
-          />
-        </div>
-        <button
-          type="button"
-          className="vpsubLog"
-          onClick={() => void logPrice()}
-          disabled={submitting || missionPending || !priceValidation.ok || farAskShown}
-        >
-          {missionPending ? "Checking..." : submitting ? "Logging…" : "Log it"}
-        </button>
-      </div>
+      <VenuePriceField
+        category={category}
+        venueName={venueName}
+        inputRef={priceInputRef}
+        pending={requestPending}
+        value={price}
+        errorId={visibleError ? "vpsubError" : undefined}
+        onChange={enterPrice}
+        submit={{
+          log: () => void logPrice(),
+          disabled: !priceValidation.ok || farAskShown,
+          checking: missionPending,
+          logging: submitting,
+        }}
+      />
       {farAskShown ? (
         <VenuePriceFarAsk lastPriceGbp={lastPriceGbp} priceGbp={priceValidation.value.priceGbp} onConfirm={() => void logPrice(true)} onFix={() => { setFarAsked(false); refocusPrice(priceInputRef.current); }} />
       ) : null}
@@ -790,6 +786,7 @@ export default function VenuePriceSubmit({
           +{logged.pointsEarned} {logged.pointsEarned === 1 ? "point" : "points"}
         </p>
       ) : null}
+      {receipt}
 
       {missionLocksCategory ? null : (
         <div className="vpsubQuickBlock">
@@ -830,7 +827,7 @@ export default function VenuePriceSubmit({
         </p>
       ) : null}
 
-      {stampBlock() ?? (
+      {receipt ? null : (
         <p className="vpsubNote">
           {["Your price shows on this pub’s page straight away.", reachNote].filter(Boolean).join(" ")}{" "}
           Up to £{COMMUNITY_PRICE_MAX_GBP} a drink. It counts under your public

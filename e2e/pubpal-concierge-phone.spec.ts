@@ -1,12 +1,12 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./helpers/ownClientIp";
 import { signInForPlanner } from "./helpers/authDoubles";
 
 // Pub Pal V0.1 on a phone, keyless.
 //
 // Every proof runs against the real deterministic path: no Claude, no
 // ElevenLabs, no Supabase.
-//   1. a text ask comes back grounded, with a source chip on every card,
-//   2. find_desk says "No seat data yet" rather than offering a pub as a desk,
+//   1. a text ask comes back grounded, and a card that shows a price names no source,
+//   2. a work ask offers work spots rather than pubs and says what it cannot vouch for,
 //   3. propose_plan offers one Open in Plan link and moves nothing until it is taken,
 //   4. the Pal recalls a subject raised earlier in the same thread,
 //   5. voice, unconfigured, explains itself instead of failing on the tap.
@@ -25,9 +25,11 @@ test.describe("Pub Pal concierge at 390px", () => {
   test.beforeEach(async ({ page }) => {
     await page.setViewportSize(PHONE);
     await page.emulateMedia({ reducedMotion: "reduce" });
+    // Pal needs an account: signed out, the composer stays disabled.
+    await signInForPlanner(page);
   });
 
-  test("a text ask answers from our own rows, and every card keeps its source", async ({
+  test("a text ask answers from our own rows, and a priced card names no source", async ({
     page,
   }) => {
     await page.goto("/pal/chat");
@@ -41,8 +43,13 @@ test.describe("Pub Pal concierge at 390px", () => {
     const cards = answer.locator(".palChatCard");
     const cardCount = await cards.count();
     expect(cardCount).toBeGreaterThan(0);
+    // The interface shows a price without its source (AGENTS.md, "Honest prices").
     for (let index = 0; index < cardCount; index += 1) {
-      await expect(cards.nth(index).locator(".palChatProv")).toHaveCount(1);
+      const card = cards.nth(index);
+      await expect(card.locator(".palChatCardTitle")).not.toBeEmpty();
+      if ((await card.locator(".palChatCardPrice").count()) > 0) {
+        await expect(card.locator(".palChatProv")).toHaveCount(0);
+      }
     }
 
     // No horizontal scroll at phone width.
@@ -66,7 +73,7 @@ test.describe("Pub Pal concierge at 390px", () => {
     );
   });
 
-  test("find_desk says there is no seat data rather than offering a pub", async ({
+  test("a work ask offers work spots, not pubs, and says what it cannot vouch for", async ({
     page,
   }) => {
     await page.goto("/pal/chat");
@@ -74,10 +81,13 @@ test.describe("Pub Pal concierge at 390px", () => {
 
     const answer = page.locator(".palChatRow--pal").last();
     await expect(answer.locator(".palChatBubble").first()).toContainText(
-      "No seat data yet",
+      "Wi-Fi is not stated for some places. Check each card.",
     );
-    // Nothing is offered as a desk while there is nothing on record.
-    await expect(answer.locator(".palChatCard")).toHaveCount(0);
+    const cards = answer.locator(".palChatCard");
+    expect(await cards.count()).toBeGreaterThan(0);
+    // Every card is a work spot with its own details. None is a pub to accept.
+    await expect(cards.locator(".palChatWorkSpot")).toHaveCount(await cards.count());
+    await expect(answer.getByRole("link", { name: "Use this pub" })).toHaveCount(0);
   });
 
   test("a crawl ask proposes one way on and waits to be taken", async ({ page }) => {
@@ -106,7 +116,6 @@ test.describe("Pub Pal concierge at 390px", () => {
       window.sessionStorage.setItem("pubmax_onboarding_dismissed", "1");
       window.localStorage.setItem("pubmax:identityNudge:dismissedAt:v1", String(Date.now()));
     });
-    await signInForPlanner(page);
     await page.goto("/pal/chat");
     const ask = "Plan a crawl in Soho for 4";
     await askOnPhone(page, ask);

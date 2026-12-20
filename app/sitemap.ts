@@ -2,11 +2,14 @@ import { LEGAL_REVISION_DATES } from "@/lib/legalRevisionDates";
 import type { MetadataRoute } from "next";
 
 import { loadRegionalPubPints } from "@/lib/regionalPubPints.server";
-import { listEnabledCities } from "@/lib/cities";
+import { getCity, listEnabledCities } from "@/lib/cities";
 import { canonicalBorough, listBoroughs, slugifyBorough } from "@/lib/boroughs";
-import { nearbyStationPubs, stations, stationSlug } from "@/lib/stationPages";
+import { stationPintVenues, stations, stationSlug } from "@/lib/stationPages";
+import { stationListedPints } from "@/lib/stationListedPints.server";
+import { readCityVenueIndex } from "@/lib/venueIndex";
 import { newestReadDate, venueReadTime } from "@/lib/sitemapLastModified";
 import { landmarks } from "@/lib/landmarks";
+import { searchableLondonMenus } from "@/lib/londonMenuSearch.server";
 import { loadHistoricPubs } from "@/lib/historic";
 import { loadPintPriceLandingVenuesOrThrow } from "@/lib/pintPriceLandingDataset.server";
 import { loadPintIndexArchive, loadPublicPintIndexSnapshotOrThrow } from "@/lib/pintIndexSnapshot.server";
@@ -97,6 +100,7 @@ async function dataFileModified(name: string): Promise<Date | undefined> {
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const [
     venues,
+    londonIndex,
     historicPubs,
     historicModified,
     pintIndexSnapshot,
@@ -110,6 +114,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     menus,
   ] = await Promise.all([
     loadPintPriceLandingVenuesOrThrow(),
+    readCityVenueIndex(getCity("london")),
     loadHistoricPubs(),
     dataFileModified("historic_pubs.json"),
     loadPublicPintIndexSnapshotOrThrow(),
@@ -269,8 +274,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     });
   }
 
+  // Merge the map prices once. Each station still uses the guide's national fallback.
+  const stationVenues = stationPintVenues(venues, londonIndex);
   for (const station of stations) {
-    const lastModified = newestReadDate(nearbyStationPubs(station, venues).map(({ venue }) => readTimes.get(venue.id)));
+    const pubs = await stationListedPints(station, stationVenues, null);
+    const lastModified = newestReadDate(pubs.map(({ evidence }) => evidence?.observedAt));
     entries.push({ url: `${SITE_URL}/stations/${stationSlug(station.name)}`, lastModified, changeFrequency: "weekly", priority: 0.7 });
   }
 
@@ -388,6 +396,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     entries.push({
       url: `${SITE_URL}/pubs/${encodeURIComponent(venue.id)}`,
       lastModified: pubModified(venue.id, readTimes.get(venue.id)),
+      changeFrequency: "weekly",
+      priority: 0.5,
+    });
+  }
+
+  for (const { id, lastModified } of await searchableLondonMenus()) {
+    entries.push({
+      url: `${SITE_URL}/pubs/${encodeURIComponent(id)}`,
+      lastModified,
       changeFrequency: "weekly",
       priority: 0.5,
     });

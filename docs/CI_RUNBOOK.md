@@ -4,10 +4,10 @@ GitHub Actions workflows live under `.github/workflows/`. CI owns the full
 suite. A merge needs CI green on the latest commit. Before you push, run
 `npm run verify:no-mistakes:changed`.
 
-`CI check` is the one aggregate check. It needs every job in `ci.yml`: lint,
-build, unit tests, the RLS session tests, Security CI, the freshness gate and
-the browser law pins. The GitHub merge queue runs it again on the commit that
-will land. See [The required checks and the merge queue](#the-required-checks-and-the-merge-queue).
+`CI check` collects every job in `ci.yml`. A [focused pull request](#what-a-pull-request-runs)
+can defer expensive checks to the mandatory merge queue. The queue checks
+the commit that will land. It rejects any skipped job except the queue proof
+lookup, which only runs on PRs to `main` and pushes to `main`.
 
 ## The required checks and the merge queue
 
@@ -40,15 +40,18 @@ and `Typecheck (TypeScript 6)` in `Production build`, `Data validation` in
 summary step as `CI check`. That step runs after a failed
 step, so the job reports every result.
 
-A summary job uses `always()` to report even when a job it needs failed or
-was cancelled. A summary fails when a job it needs failed or was cancelled.
+A summary fails when a job it needs failed or was cancelled. Cancelling the
+whole PR workflow releases its jobs. Otherwise an old head can keep the
+concurrency group while the replacement waits for the old summary. Merge
+groups still report cancelled dependencies.
 A job that its own `if` skipped passes, for example the law pins for a pull
 request that changes only docs. A new job in `ci.yml` must be added to the
 `needs` of `CI check`. `npm run lint:workflows` holds the summary to every
 job in its workflow.
 
 The browser law pins are part of `CI check`: a red pin fails the merge. On a
-pull request they run unless every changed file is outside the browser. They
+[focused PR](#what-a-pull-request-runs) they wait for the merge group. On
+other pull requests they run unless every changed file is outside the browser. They
 skip a change that only touches docs (`docs/**`, `*.md`), data (`data/**`,
 `public/data/**`), `supabase/**`, `__tests__/**`, `scripts/**` other than
 `scripts/e2e/**`, or server-only `lib/**/*.server.*`. Any other path, an empty
@@ -79,8 +82,8 @@ job and use separate, non-cancelling runs. Their check names start with
 `Not run for label - `, so they cannot replace the real browser checks.
 `e2e.yml` does not start on merge groups or main pushes.
 
-The queue moves `main` to the exact commit it tested. In `ci.yml` the
-`Merge queue proof` job runs on a push only. It looks for a green
+The queue moves `main` to the exact commit it tested. On a push the
+`Merge queue proof` job checks whether the queue already tested that commit. It looks for a green
 `merge_group` run of `ci.yml` for the pushed commit. When it finds one, jobs
 that ran in the queue are skipped, except `Production build` and `Lint and typecheck`.
 `Lint and typecheck` runs only its `Lint` step, to save the ESLint cache. The queue also runs a production build. The main push keeps `Production build`
@@ -92,8 +95,8 @@ not run it. When the proof finds no run, or the API call fails, the
 proof-gated jobs run. The freshness gate does not run on a main push.
 `npm run lint:workflows` holds which jobs run for each event.
 
-On pull requests and merge groups, `CI check` merges coverage after successful
-unit shards even though `Merge queue proof` is skipped.
+`CI check` merges coverage after successful unit shards. A focused PR has no
+shards. Every merge group runs all three and enforces the combined thresholds.
 
 Security CI blocks merging through `Security CI check` and runs in the queue.
 See [Security CI is blocking](#security-ci-is-blocking). Playwright runs with
@@ -108,7 +111,8 @@ it once, after the pull request that adds the summary checks has merged, so
 that every pull request can report them. The merge queue is free for a public
 repository owned by an organisation. No paid feature is used.
 
-Settings:
+The template below limits speculative builds to one. Check the live settings
+with `gh api repos/Singularityszn/pubmax/rules/branches/main` before sizing the queue.
 
 | Setting | Value |
 | --- | --- |
@@ -397,13 +401,16 @@ gitleaks scans a different range for each event:
 | --- | --- |
 | Pull request | Only the pull request's commits (`base..head`). |
 | Merge group | Only the queue's commits (`base_sha..head_sha`). |
-| Push to `main` | Only the pushed commits (`before..after`), including after a force push. When the previous head is all zeros or cannot be fetched, it scans the complete history of the new head. |
+| Push to `main` | Only the pushed commits (`before..after`), including after a force push. When the previous head is all zeros, it scans the complete history of the new head. |
 | Weekly run and manual dispatch | Every ref (`--all`), so a secret on any branch is still found. |
 
 The range scan relies on earlier commits having been scanned when they arrived.
 Reading all of history took about four minutes of every
 run. The step fetches both ends of the range at a depth of 100. When the shallow
-edge falls inside the range, it fetches the whole history first.
+edge falls inside the range, it fetches the whole history first. A failed fetch
+of either end gets three tries of at most 120 seconds each. If an end still
+cannot be fetched, the step fails with an `::error::` and scans nothing. It never
+widens the scan to the whole history, which does not finish inside the step limit.
 `__tests__/securityCiGitleaksRange.test.ts` runs the step in a shallow clone.
 A push to `main` once scanned every ref. A finding on an unmerged branch then
 turned `main` red on every push, so the colour of `main` meant nothing. The
@@ -629,7 +636,25 @@ cache. Measured locally on 5 Dec 2026: 137 s with no cache, 131 s cold and
 
 ### What a pull request runs
 
-A pull request that changes only docs or only data skips the heavy jobs (owner decision, 16 Oct 2026). Each heavy job's second step, `Classify the change`, diffs the pull request's merge commit against its first parent and names the scope:
+For a PR to `main`, `Merge queue proof` reads the active branch rules. The
+focused path requires an `ALLGREEN` merge queue and all four required GitHub
+Actions checks. A different base, missing rule or unreadable response keeps
+the original checks in the table below.
+
+A focused PR keeps security, freshness, data validation, review scope, lint
+and TypeScript 7 under their usual file rules. `Review and related tests`
+uses the first parent of the PR merge commit to select changed tests, tests
+that import changed code and tests that name changed paths. It checks the
+committed map on every PR. Code PRs exercise the permission matrix and
+session policies against disposable PostgreSQL. Changes to the database,
+its harness or its PostgreSQL tests run all the database proofs.
+
+The mandatory merge group runs the production build, TypeScript 6, all
+unit shards with coverage, every database proof, both local Supabase jobs
+and the browser law pins. A focused PR result cannot serve as proof for
+the push to `main`.
+
+`Classify the change` compares the PR merge commit with its first parent:
 
 - **docs**: every changed file is under `docs/` or ends in `.md`.
 - **data**: every changed file is docs or data, and at least one is data (`data/**/*.json`, `data/**/*.jsonl` or anything under `public/data/`). The harvest ledgers under `data/uk_prices/` are JSON Lines.
@@ -637,7 +662,9 @@ A pull request that changes only docs or only data skips the heavy jobs (owner d
 
 The diff runs with `--no-renames`, so a file moved counts under both its old and its new path. A pull request that moves `lib/` code into `docs/` reads as code, not docs.
 
-The job still starts and reports. Only its steps are skipped, so it shows green under its real name. A matrix job skipped at the job level reports one check under its unexpanded name, `Unit tests (${{ matrix.shard }}/3)`, and a required `Unit tests (1/3)` would then wait for ever. These heavy jobs therefore skip individual steps. Since 7 Nov 2026 the ruleset requires only the summary checks, which accept a skipped job, so this limit no longer binds, but these heavy jobs retain their step gates. The freshness gate steps skip when no data changed. The gated checkouts fetch two commits, the merge and its base. Every copy of the classifier is identical, and `npm run lint:workflows` holds them to that.
+Focused PRs skip the unit matrix and browser jobs before they reserve
+runners. The four required checks still report. The fallback path skips
+individual steps by scope. `npm run lint:workflows` checks both paths.
 
 The macOS layout pins also skip whole to avoid holding a runner (owner decision, 17 Oct 2026). A job that starts only to skip its steps still holds a runner. Before the Mac pool migration, three layout shards per pull request filled the hosted macOS queue. Docs-only pull requests waited up to 53 minutes for a job that then ran for 1 minute. In `e2e.yml` one Linux job, `Change scope`, runs the classifiers. `Browser layout pins (1/3)`, `(2/3)` and `(3/3)` are three named jobs that need it. When `Change scope` succeeds and `Classify the layout change` outputs `none`, GitHub skips all three jobs without starting a runner. If `Change scope` fails, the layout jobs run for events eligible under [The required checks and the merge queue](#the-required-checks-and-the-merge-queue). This preserves layout checks when classification fails, because a skipped job passes its summary. The three jobs share one step list through a YAML anchor and differ only in `LAYOUT_SHARD`.
 
@@ -654,7 +681,7 @@ Every other changed file reads `ui`. Eligible events then run all three layout j
 
 An empty diff and every event other than a pull request read `ui`. The [browser job schedule](#timeouts-and-job-shape) controls which jobs run for each event.
 
-| Check | docs only | data only | code |
+| Check on the fallback path | docs only | data only | code |
 | --- | --- | --- | --- |
 | CI / Lint and typecheck: lint and both TypeScript 7 checks | skipped (ESLint reads no `.md`) | run (a JSON pack can be imported by TypeScript) | run |
 | CI / Lint and typecheck: data validation | runs | runs | runs |
@@ -664,7 +691,7 @@ An empty diff and every event other than a pull request read `ui`. The [browser 
 | CI / Unit tests (1/3) | unit tests whose source names a changed file, PostgreSQL suites aside | same | whole third, with coverage |
 | CI / Unit tests (2/3) | green, steps skipped | green, steps skipped | whole third, with coverage |
 | CI / Unit tests (3/3) | green, steps skipped | green, steps skipped | whole third, with coverage |
-| CI / Local Supabase dogfood smoke | green, steps skipped | runs | runs |
+| CI / Local Supabase dogfood smoke and Plan journeys | green, steps skipped | runs | runs |
 | CI / CI check (required) | reports | reports | merges coverage, enforces thresholds and reports |
 | CI / Browser law pins | green, steps skipped | green, steps skipped | follows the [browser area classifier](#the-required-checks-and-the-merge-queue) |
 | CI / law-pin failure evidence | skipped | skipped | uploads the JSON report, traces and error contexts only after failure, retained for 14 days |

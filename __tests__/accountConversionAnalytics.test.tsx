@@ -186,6 +186,13 @@ describe("bounded pub price source", () => {
       "pub_comparison_guest_result_viewed",
       "plan_shortlist_guest_previewed",
       "plan_shortlist_auth_requested",
+      "pint_drop_price_selected",
+      "pint_drop_price_sign_in_clicked",
+      "pint_drop_price_restored",
+      "pint_drop_price_attempted",
+      "pub_price_selected",
+      "pub_price_sign_in_started",
+      "pub_price_attempted",
       "pint_drop_price_submitted",
     ]) {
       expect(sanitizeEvent(event, { venueId: "private", planId: "private", priceGbp: 5.5, token: "secret" }))

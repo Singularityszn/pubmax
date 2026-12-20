@@ -279,8 +279,11 @@ test.describe("signed-in journeys", () => {
     }
     const sheet = target.getByRole("dialog", { name: "Pub detail" });
     const heading = sheet.getByRole("heading", { name: SAVE_VENUE.name, exact: true });
-    await heading.scrollIntoViewIfNeeded();
-    await expect(heading).toBeInViewport();
+    // The full sheet can replace the first heading while Playwright scrolls to it.
+    await expect(async () => {
+      await heading.scrollIntoViewIfNeeded();
+      await expect(heading).toBeInViewport();
+    }).toPass();
     await openOverviewFold(sheet, "record");
     const picker = sheet.getByRole("region", { name: "Save this venue to a list" });
     if (await picker.isVisible()) {

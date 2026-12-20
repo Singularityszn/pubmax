@@ -17,7 +17,13 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { unstable_doesMiddlewareMatch } from "next/experimental/testing/server";
+// Next's own runtime exposes AsyncLocalStorage before the config tester loads.
+import "next/dist/server/node-environment-baseline";
+import {
+  getRewrittenUrl,
+  unstable_doesMiddlewareMatch,
+  unstable_getResponseFromNextConfig,
+} from "next/experimental/testing/server";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -31,6 +37,8 @@ import {
   staticAssetHeaderSources,
   staticAssetMatcherAlternatives,
 } from "@/lib/staticAssetPrefixes.mjs";
+// @ts-expect-error -- no declaration file for the JS config module.
+import configure from "@/next.config.mjs";
 import { config } from "@/proxy";
 
 const ROOT = process.cwd();
@@ -311,11 +319,15 @@ describe("static asset prefixes", () => {
 
   // The legacy Llandudno generation moved OUT of proxy.ts with the rest of
   // /data. It has to still be answered, so it is a build-time rewrite now.
-  it("answers the legacy UK base generation by a routing rewrite, not a function", () => {
-    const proxySource = readFileSync(join(ROOT, "proxy.ts"), "utf8");
-    expect(proxySource).not.toContain("e229e760f3e7a2fd");
-    const configSource = readFileSync(join(ROOT, "next.config.mjs"), "utf8");
-    expect(configSource).toContain("e229e760f3e7a2fd");
-    expect(configSource).toContain("async rewrites()");
+  it("answers the legacy UK base generation by a routing rewrite, not a function", async () => {
+    const manifest = JSON.parse(
+      readFileSync(join(ROOT, "public", "data", "uk_base", "manifest.json"), "utf8"),
+    ) as { urlPrefix: string };
+    const legacy = "https://pubmaxxing.com/data/uk_base/packs/e229e760f3e7a2fd/53.30_-3.85.json";
+
+    const response = await unstable_getResponseFromNextConfig({ url: legacy, nextConfig: configure });
+
+    expect(getRewrittenUrl(response)).toBe(`https://pubmaxxing.com${manifest.urlPrefix}53.30_-3.85.json`);
+    expect(unstable_doesMiddlewareMatch({ config, url: legacy })).toBe(false);
   });
 });
