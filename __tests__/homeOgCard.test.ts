@@ -16,6 +16,7 @@ vi.mock("next/og", () => ({
 
 import { MARK_GEOMETRY } from "@/components/brand/PubmaxxMark";
 import { metadata as homeMetadata } from "@/app/page";
+import { HISTORIC_PUB_COUNT } from "@/lib/historicPubCount";
 import { GET as referralGet } from "@/app/r/[code]/route";
 import LandingHero from "@/components/landing/LandingHero";
 import { loadAboutStats, type AboutStats } from "@/lib/aboutStats";
@@ -156,7 +157,8 @@ describe("home card copy", () => {
     expect(hero).toBe("What a pint costs, pub by pub.");
     expect(landing).toMatch(/<h1[^>]*>Find cheap pints in London pubs<\/h1>/u);
 
-    expect(HOME_CARD_SUPPORT).toContain("historic pubs cited and a listed price wherever we hold one");
+    expect(HOME_CARD_SUPPORT).toContain("listed prices for pints, coffee, tea and soft drinks");
+    expect(HOME_CARD_SUPPORT).toContain(`${HISTORIC_PUB_COUNT} historic pubs`);
     expect(HOME_CARD_SUPPORT).toContain("Plan a crawl and share the route with your mates");
     expect(homeMetadata.description).toBe(HOME_CARD_SUPPORT);
     expect(renderCard(stats())).toContain(HOME_CARD_SUPPORT);
@@ -238,9 +240,9 @@ describe("the invite path needs no card of its own", () => {
       expect(new URLSearchParams(destination.hash.slice(1)).get("referral")).toBe(code);
       expect(response.headers.get("cache-control")).toBe("no-store");
       expect(homeMetadata.openGraph?.images).toEqual([
-        expect.objectContaining({ url: "/api/home-card?v=paper-20261030", width: 1200, height: 630 }),
+        expect.objectContaining({ url: "/api/home-card?v=drinks-20261219", width: 1200, height: 630 }),
       ]);
-      expect(homeMetadata.twitter?.images).toEqual(["/api/home-card?v=paper-20261030"]);
+      expect(homeMetadata.twitter?.images).toEqual(["/api/home-card?v=drinks-20261219"]);
     },
   );
 });

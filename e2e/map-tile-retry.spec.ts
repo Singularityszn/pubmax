@@ -163,11 +163,10 @@ test("/map re-fetches failed vector tile identities without rebuilding the style
   });
   await page.goto("/map");
   await expect(page.locator(".mapLoading")).toHaveCount(0, { timeout: 30_000 });
-  // Phone pin readiness and a transient moveend do not mean the opening
-  // flight finished. Wait for London's final close view before zooming.
+  // The opening flight can still replace a zoom after a transient moveend.
   await expect.poll(() => page.evaluate(() => {
-    const camera = (window as Window & { __pubmaxMapCamera?: { read: () => { moving: boolean; zoom: number } } }).__pubmaxMapCamera?.read();
-    return !!camera && !camera.moving && camera.zoom >= 11;
+    const camera = (window as Window & { __pubmaxMapCamera?: { read: () => { moving: boolean; settling: boolean; zoom: number } } }).__pubmaxMapCamera?.read();
+    return !!camera && !camera.moving && !camera.settling && camera.zoom >= 11;
   })).toBe(true);
   const camera = await page.evaluate(() => (
     window as unknown as Window & { __pubmaxMapCamera: { read: () => { zoom: number; center: [number, number] } } }

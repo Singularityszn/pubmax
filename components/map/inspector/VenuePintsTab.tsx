@@ -109,11 +109,11 @@ export default function VenuePintsTab({
               >
                 <PlusCircle size={16} /> Log what you paid
               </button>
-              {dropMsg ? (
-                <PintDropMessage msg={dropMsg} block />
-              ) : null}
             </div>
           )}
+          {/* Not inside the bar: the phone bar is sticky, so a tall receipt
+              in it covers the sheet's title and close button. */}
+          {!composerOpen && dropMsg ? <PintDropMessage msg={dropMsg} block /> : null}
           {!composerOpen && dropMsg?.ok && dropMsg.census ? <DutyCensusAfterLog /> : null}
           {drops.length === 0 && (emptyMessage !== undefined || !hasDisplayedPrice) ? (
             <p className="description muted" role="status">
