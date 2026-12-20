@@ -11,6 +11,7 @@ import { isPasswordRecoveryUrl } from "@/lib/passwordRecovery";
 import {
   analyticsPageviewSurfaceFromPath,
   analyticsReferrerFromUrl,
+  analyticsReferrerProperties,
   analyticsUrlWithoutQuery,
 } from "@/lib/analyticsPath";
 import { currentAnalyticsAttributionProps } from "@/lib/analyticsAttribution.mjs";
@@ -125,7 +126,8 @@ function flushEarlyPageviews(): void {
         $cookieless_mode: true, $process_person_profile: false,
         $host: window.location.host, $raw_user_agent: navigator.userAgent,
         $pathname: view.pathname, $current_url: `${window.location.origin}${view.pathname}`,
-        $referrer: document.referrer, $lib: "pubmaxx-early-exit",
+        ...analyticsReferrerProperties(document.referrer, window.location.origin),
+        $lib: "pubmaxx-early-exit",
         $screen_width: window.screen?.width, $screen_height: window.screen?.height,
         $viewport_width: window.innerWidth, $viewport_height: window.innerHeight,
       },

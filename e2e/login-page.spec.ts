@@ -8,11 +8,16 @@ for (const phone of [true, false]) {
   test.describe(phone ? "phone sign-in navigation" : "desktop sign-in navigation", () => {
     test.use({ viewport: { width: phone ? 390 : 1440, height: 1000 }, hasTouch: phone, isMobile: phone });
 
-    test("opens the full sign-in page with the return destination", async ({ page }) => {
+    test("reaches the full sign-in page with the return destination", async ({ page }) => {
       await installAuthDoubles(page);
       await page.goto("/about");
       if (phone) {
         await page.getByRole("link", { name: "Sign in", exact: true }).click();
+        // An in-app move to /login opens the sign-in sheet over the page.
+        const sheet = page.getByRole("dialog", { name: "Sign in or join", exact: true });
+        await expect(sheet).toBeVisible();
+        await expect(page).toHaveURL(/\/login\?from=%2Fabout$/);
+        await sheet.getByRole("link", { name: "More ways to sign in", exact: true }).click();
       } else {
         const trigger = page.getByRole("button", { name: "Sign in", exact: true });
         await expect(async () => {
