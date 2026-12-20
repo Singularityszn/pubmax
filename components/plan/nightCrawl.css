@@ -465,6 +465,9 @@
   color: var(--ink);
 }
 .nightCrawl__enter--hold { visibility: hidden; }
+
+/* The surface takes focus when it opens; the screen is the focus target, not a control. */
+.nightCrawl:focus { outline: none; }
 /* Large text at phone width puts the button under the lede, not beside a one-word column. */
 .nightCrawl__enterText { flex: 1 1 9rem; min-width: 0; }
 .nightCrawl__enterKicker {

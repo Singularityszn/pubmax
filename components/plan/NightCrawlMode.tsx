@@ -16,7 +16,7 @@
 // outcome reconciles honestly - a confirmed write adopts the canonical plan;
 // offline failures keep the advance only when the client outbox queued them.
 
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 
 import { useCrawlOfflinePack } from "@/components/plan/useCrawlOfflinePack";
 import { useAuth } from "@/components/auth/AuthProvider";
@@ -97,6 +97,7 @@ export default function NightCrawlMode({ planId, initialState }: { planId: strin
   const [isMobile, setIsMobile] = useState(false);
   const [activeNow, setActiveNow] = useState(false);
   const [open, setOpen] = useState(false);
+  const opener = useRef<HTMLElement | "entry" | null>(null);
 
   // Cursor: the user-advanced "which stop are we at" pointer for THIS plan.
   const cursor = useSyncExternalStore(
@@ -177,6 +178,8 @@ export default function NightCrawlMode({ planId, initialState }: { planId: strin
       } catch {
         // ignore
       }
+      const from = document.activeElement;
+      opener.current = from instanceof HTMLElement && from !== document.body ? from : null;
       setOpen(true);
     };
     window.addEventListener(NIGHT_CRAWL_ENGAGE_EVENT, onEngage);
@@ -185,7 +188,29 @@ export default function NightCrawlMode({ planId, initialState }: { planId: strin
 
   const showSurface = activeNow && open;
 
+  // The surface renders after the plan card in reading order, so a screen
+  // reader would meet the nav and the card first, hidden behind it. Focus
+  // moves into the surface once per open. On close it goes back to what
+  // opened it, or to the plan card's title, unless it already moved elsewhere.
+  const surfaceRef = useRef<HTMLElement>(null);
+  const entryRef = useRef<HTMLButtonElement>(null);
+  const wasShown = useRef(false);
+  useEffect(() => {
+    if (showSurface === wasShown.current) return;
+    wasShown.current = showSurface;
+    if (showSurface) {
+      surfaceRef.current?.focus({ preventScroll: true });
+      return;
+    }
+    const back = opener.current;
+    opener.current = null;
+    if (document.activeElement && document.activeElement !== document.body) return;
+    const target = back === "entry" ? entryRef.current : back?.isConnected ? back : document.getElementById("plan-card-title") ?? entryRef.current;
+    target?.focus({ preventScroll: true });
+  }, [showSurface]);
+
   const engage = useCallback(() => {
+    opener.current = "entry";
     try {
       sessionStorage.removeItem(collapseKey);
     } catch {
@@ -469,7 +494,7 @@ export default function NightCrawlMode({ planId, initialState }: { planId: strin
   // entry's box (plan.css shows it from the card's data-tonight), so the route
   // below does not jump when the entry lands.
   if (!activeNow) return <>
-    <div className="nightCrawl__enter nightCrawl__enter--hold" inert data-testid="night-entry-pending">
+    <div className="nightCrawl__enter nightCrawl__enter--hold" inert aria-hidden="true" data-testid="night-entry-pending">
       {enterText}
       <span className="nightCrawl__enterBtn">Night mode</span>
     </div>
@@ -480,7 +505,7 @@ export default function NightCrawlMode({ planId, initialState }: { planId: strin
     return (
       <div className="nightCrawl__enter" role="region" aria-label="Night mode">
         {enterText}
-        <button type="button" className="nightCrawl__enterBtn" onClick={engage}>
+        <button ref={entryRef} type="button" className="nightCrawl__enterBtn" onClick={engage}>
           Night mode
         </button>
       </div>
@@ -495,7 +520,7 @@ export default function NightCrawlMode({ planId, initialState }: { planId: strin
 
   return (
     <PlanNightPresentation planId={planId} memberToken={memberToken ?? ""} ownerKey={ownerKey} revision={Number(plan.plan.routeRevision ?? 1)}>
-    <section className="nightCrawl" aria-label="Night mode" role="dialog" aria-modal="false">
+    <section ref={surfaceRef} tabIndex={-1} className="nightCrawl" aria-label="Night mode" role="dialog" aria-modal="false">
       <div className="nightCrawl__head">
         <div className="nightCrawl__headText">
           <p className="nightCrawl__kicker">{plan.plan.title}</p>

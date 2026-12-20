@@ -283,7 +283,7 @@ export default function PlanCard({ planId, completed = false }: { planId: string
       />
       <div className="planCard__body">
         {when ? <p className="planCard__when">{when}</p> : null}
-        <h1 id="plan-card-title" className="planCard__title">{state.plan.title}</h1>
+        <h1 id="plan-card-title" className="planCard__title" tabIndex={-1}>{state.plan.title}</h1>
         {crew.length ? (
           <ul className="planCard__crew" aria-label="The crew">
             {crew.map((member) => (
