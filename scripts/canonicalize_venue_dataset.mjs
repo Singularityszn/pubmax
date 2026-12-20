@@ -128,8 +128,8 @@ async function main() {
     await writeAtomic(ALIASES_PATH, nextAliasText);
   }
   // A location correction changes identity without creating a duplicate cluster.
-  // Its alias requires publication too, as does a cleared borrowed website.
-  const datasetChanged = Object.keys(aliases).length > 0 || stats.borrowedWebsitesCleared > 0;
+  const datasetChanged = Object.keys(aliases).length > 0 || stats.borrowedWebsitesCleared > 0
+    || stats.obsoleteDescriptionsCleared > 0;
   if (datasetChanged) {
     await writeAtomic(DATASET_PATH, `${JSON.stringify(newRows)}\n`);
   }
@@ -141,6 +141,9 @@ async function main() {
   );
   if (stats.borrowedWebsitesCleared > 0) {
     console.log(`canonicalize: cleared ${stats.borrowedWebsitesCleared} borrowed website(s)`);
+  }
+  if (stats.obsoleteDescriptionsCleared) {
+    console.log(`canonicalize: cleared ${stats.obsoleteDescriptionsCleared} obsolete description(s)`);
   }
   if (!datasetChanged) {
     console.log("canonicalize: dataset already canonical — dataset left unchanged");

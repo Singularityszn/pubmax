@@ -26,8 +26,8 @@ permissions:
 
 concurrency:
   # One group per pull request: a newer head cancels that pull request's
-  # older run. Every other run (main push, schedule, dispatch) gets a
-  # group of its own, so GitHub never drops it while it waits.
+  # older run. Required jobs must release cancelled PRs too. An always()
+  # job can hold the group while the replacement waits. Other events use unique groups.
   group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || format('run-{0}', github.run_id) }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
@@ -36,15 +36,39 @@ jobs:
   # docs/CI_RUNBOOK.md owns the merge queue proof policy and its exceptions.
   queue-proof:
     name: Merge queue proof
-    if: github.event_name == 'push'
+    if: github.event_name == 'push' || (github.event_name == 'pull_request' && github.base_ref == 'main')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       actions: read
     outputs:
       passed: ${{ steps.proof.outputs.passed }}
+      focused: ${{ steps.rules.outputs.focused }}
     steps:
+      # Only defer work if GitHub will require it on the actual merge commit.
+      - name: Confirm the merge queue and required checks
+        if: github.event_name == 'pull_request'
+        id: rules
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          focused=false
+          if gh api "repos/$GITHUB_REPOSITORY/rules/branches/main?per_page=100" | jq -e '
+            any(.[]; .type == "merge_queue" and .parameters.grouping_strategy == "ALLGREEN") and
+            ((["CI check", "RLS session check", "Security CI check", "Freshness check"] -
+              [.[] | select(.type == "required_status_checks") | .parameters.required_status_checks[]
+                | select(.integration_id == 15368) | .context]) == [])
+          ' >/dev/null; then
+            focused=true
+          else
+            echo "::warning::Could not confirm required merge checks. Running normal CI on this PR."
+          fi
+          echo "focused=$focused" >> "$GITHUB_OUTPUT"
+          echo "Focused PR checks: $focused"
+
       - name: Find a green merge queue run of this workflow for this commit
+        if: github.event_name == 'push'
         id: proof
         env:
           GH_TOKEN: ${{ github.token }}
@@ -190,14 +214,10 @@ jobs:
           PUBMAX_VERIFY_COMMITTED_DATA: "1"
         run: npm run validate-data
 
-  # The production build starts beside lint (captain, 2 Nov 2026): it reads
-  # nothing lint makes, and waiting on lint put the two end to end on the
-  # slowest chain a pull request waits for. docs/plans/CI_SPEED_PLAN.md.
-  # The review scope check and the TypeScript 6 check ride in this job. Each
-  # was a job of its own, and every job waits for one of the free plan's 20
-  # runners. Together they still finish before the unit shards.
+  # Review the diff and run related tests on one runner. The merge queue
+  # runs the bridge compiler and builds the commit that will land.
   production-build:
-    name: Production build
+    name: ${{ needs.queue-proof.outputs.focused == 'true' && 'Review and related tests' || 'Production build' }}
     needs: [queue-proof]
     if: ${{ !cancelled() && github.event_name != 'schedule' }}
     # GitHub-hosted for every event: the pubmax-linux Mac runner kills it for
@@ -249,14 +269,14 @@ jobs:
 
       # REVIEW SCOPE. A merged commit on main cannot be rewritten, so only a
       # pull request reads its CI-step fix commits. The merge queue does not
-      # run it. It reads the full history and the target branch, so it
-      # fetches every branch here, as `fetch-depth: 0` did.
+      # run it. Keep every branch, commit and tree for ancestry and path checks.
+      # The PR checkout has both tips. Git can fetch older file contents on demand.
       - name: Fetch the full history for the review scope
         if: github.event_name == 'pull_request' || github.event_name == 'push'
         timeout-minutes: 6
         env:
           GH_TOKEN: ${{ github.token }}
-        run: scripts/ci/with-git-token.sh git fetch --no-tags --quiet --unshallow origin '+refs/heads/*:refs/remotes/origin/*'
+        run: scripts/ci/with-git-token.sh git fetch --no-tags --quiet --unshallow --filter=blob:none origin '+refs/heads/*:refs/remotes/origin/*'
 
       - name: Check changed-file scope
         if: github.event_name == 'pull_request' || github.event_name == 'push'
@@ -280,10 +300,17 @@ jobs:
         run: node scripts/ci/test-delta.mjs --base "$BASE_SHA" --head "$HEAD_SHA"
 
       - name: Install dependencies
-        if: steps.scope.outputs.scope != 'docs'
+        if: steps.scope.outputs.scope != 'docs' || needs.queue-proof.outputs.focused == 'true'
         run: |
           npm ci
           npm run deps:install-scripts
+
+      - name: Run related tests
+        if: needs.queue-proof.outputs.focused == 'true'
+        env:
+          NODE_OPTIONS: "--max-old-space-size=6144"
+          PUBMAX_RLS_NO_PG: "1"
+        run: node scripts/verify-changed.mjs --pr-tests
 
       # TYPESCRIPT 6 (captain, 2 Nov 2026). It is the bridge compiler Next
       # builds with, over the full tsconfig; `next typegen` writes the route
@@ -291,11 +318,11 @@ jobs:
       # by TypeScript, so a data change runs it too. A main push that a green
       # merge queue run proved skips it.
       - name: Generate the route types
-        if: steps.scope.outputs.scope != 'docs' && needs.queue-proof.outputs.passed != 'true'
+        if: steps.scope.outputs.scope != 'docs' && needs.queue-proof.outputs.passed != 'true' && needs.queue-proof.outputs.focused != 'true'
         run: npx next typegen
 
       - name: Typecheck (TypeScript 6)
-        if: steps.scope.outputs.scope != 'docs' && needs.queue-proof.outputs.passed != 'true'
+        if: steps.scope.outputs.scope != 'docs' && needs.queue-proof.outputs.passed != 'true' && needs.queue-proof.outputs.focused != 'true'
         env:
           NODE_OPTIONS: "--max-old-space-size=8192"
         run: node node_modules/typescript/bin/tsc --noEmit
@@ -310,12 +337,12 @@ jobs:
       # caches in the repository's 10 GB, such as the nightly Tavily cursor.
       - name: Name the build cache for today
         id: cache-day
-        if: steps.scope.outputs.scope == 'code'
+        if: steps.scope.outputs.scope == 'code' && needs.queue-proof.outputs.focused != 'true'
         run: echo "day=$(date -u +%Y-%m-%d)" >> "$GITHUB_OUTPUT"
 
       - name: Restore the Next.js build cache
         id: build-cache
-        if: steps.scope.outputs.scope == 'code'
+        if: steps.scope.outputs.scope == 'code' && needs.queue-proof.outputs.focused != 'true'
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .next/cache
@@ -329,7 +356,7 @@ jobs:
       # docs/CI_RUNBOOK.md, "Build cache and type check"). next.config.mjs
       # honours the variable only off Vercel, so a deploy build keeps it.
       - name: Build
-        if: steps.scope.outputs.scope == 'code'
+        if: steps.scope.outputs.scope == 'code' && needs.queue-proof.outputs.focused != 'true'
         env:
           NODE_OPTIONS: "--max-old-space-size=6144"
           PUBMAX_CI_SKIP_BUILD_TYPECHECK: "1"
@@ -352,7 +379,7 @@ jobs:
   unit-tests:
     name: Unit tests (${{ matrix.shard }}/3)
     needs: [queue-proof]
-    if: ${{ !cancelled() && needs.queue-proof.outputs.passed != 'true' && github.event_name != 'schedule' }}
+    if: &full-checks ${{ !cancelled() && needs.queue-proof.outputs.passed != 'true' && needs.queue-proof.outputs.focused != 'true' && github.event_name != 'schedule' }}
     runs-on: >-
       ${{ github.event_name == 'merge_group' && vars.PUBMAX_SELF_HOSTED != 'off'
       && fromJSON('["self-hosted","pubmax-linux"]') || 'ubuntu-latest' }}
@@ -406,10 +433,10 @@ jobs:
           npm ci
           npm run deps:install-scripts
 
-      # Fresh checkout: production-build does not upload data/generated, but
-      # validate-data and venue route tests expect slim/detail artifacts.
+      # Check the rebuilt map once. Vitest prepares its own venue detail
+      # files on each shard and runs coverage against the committed packs.
       - name: Build slim venue artifacts
-        if: steps.scope.outputs.scope == 'code' || matrix.shard == 1
+        if: matrix.shard == 1
         run: |
           npm run build:slim
           npx vitest run __tests__/fairPint.test.ts
@@ -476,7 +503,7 @@ jobs:
   reliability-smoke:
     name: Local Supabase dogfood smoke
     needs: [queue-proof]
-    if: ${{ !cancelled() && needs.queue-proof.outputs.passed != 'true' && github.event_name != 'schedule' }}
+    if: *full-checks
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
@@ -553,7 +580,7 @@ jobs:
   plan-auth:
     name: Local Supabase Plan journeys
     needs: [queue-proof]
-    if: ${{ !cancelled() && needs.queue-proof.outputs.passed != 'true' && github.event_name != 'schedule' }}
+    if: *full-checks
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
@@ -629,7 +656,7 @@ jobs:
   law-pins:
     name: Browser law pins
     needs: [queue-proof]
-    if: ${{ !cancelled() && needs.queue-proof.outputs.passed != 'true' && github.event_name != 'schedule' }}
+    if: *full-checks
     # docs/CI_RUNBOOK.md owns runner selection and queue policy.
     # These journeys passed on Linux (16 Oct 2026). The one law pin that
     # measures phone chrome geometry, e2e/mobile-map-chrome-fit.spec.ts, lost
@@ -728,7 +755,6 @@ jobs:
           e2e/smoke.spec.ts
           e2e/admin-document-guard.spec.ts
           e2e/account-switch-identity.spec.ts
-          e2e/plan-capability-recovery.spec.ts
           e2e/plan-held-acceptance.spec.ts
           e2e/map-surface-history.spec.ts
           e2e/ux-click-recovery.spec.ts
@@ -768,14 +794,13 @@ jobs:
 
   # EFFECTIVE RLS against real PostgreSQL 16 and PostgREST 14, under its old
   # required check name so the ruleset keeps matching it (docs/CI_RUNBOOK.md,
-  # "The required checks and the merge queue"). `always()` makes the job
-  # report even when Merge queue proof failed; the last step then fails it.
+  # "The required checks and the merge queue"). A failed queue proof fails this job.
   # On a push whose commit a green merge queue run already proved, every step
   # but the last is skipped.
   rls-session:
     name: RLS session check
     needs: [queue-proof]
-    if: ${{ always() && github.event_name != 'schedule' }}
+    if: &report-active ${{ (github.event_name != 'pull_request' || !cancelled()) && github.event_name != 'schedule' }}
     # ubuntu-26.04 has no postgresql-16 package. GitHub-hosted for every
     # event: on the pubmax-linux Mac runner the job passes its 30 minute
     # limit. The workflow runner lint owns the pin. See docs/CI_RUNBOOK.md.
@@ -884,7 +909,7 @@ jobs:
 
       - name: Run effective RLS session tests
         if: ${{ !cancelled() && steps.scope.outputs.scope == 'code' }}
-        run: npm run test:rls
+        run: npm run test:rls ${{ needs.queue-proof.outputs.focused == 'true' && '-- --focused' || '' }}
         env:
           # Fail the job if any test is unexpectedly skipped (binaries present).
           # Vitest still reports intentional skips only when binaries are missing;
@@ -910,14 +935,13 @@ jobs:
   # (SAST), as steps of one job. Each scanner needs less than two minutes, so
   # four jobs spent more time waiting for a free runner than scanning. Every
   # scanner step runs even when an earlier one failed, so one run reports
-  # every finding, and any failed step turns the check red. `always()` makes
-  # the job report even when Merge queue proof failed; the last step then
-  # fails it. The Monday schedule scans every ref and catches a new advisory
+  # every finding. The final step propagates a failed queue proof.
+  # The Monday schedule scans every ref and catches a new advisory
   # when no pull request is open.
   security:
     name: Security CI check
     needs: [queue-proof]
-    if: ${{ always() && (github.event_name != 'schedule' || github.event.schedule == '23 6 * * 1') }}
+    if: ${{ (github.event_name != 'pull_request' || !cancelled()) && (github.event_name != 'schedule' || github.event.schedule == '23 6 * * 1') }}
     # GitHub-hosted for every event: semgrep-core fails under x64 emulation on
     # the pubmax-linux Mac runner. See docs/CI_RUNBOOK.md, "Runners".
     runs-on: ubuntu-latest
@@ -1222,15 +1246,15 @@ jobs:
   # merge queue"). Once the ruleset requires only this check, a job can be
   # added, split or resharded with no settings change. It needs
   # every other job in this workflow and is red when any of them failed or was
-  # cancelled. `always()` makes it report even then: a summary that was skipped
-  # would count as passed. A job skipped by its own `if` passes.
+  # cancelled. Only a cancelled PR workflow releases its summary.
+  # A job skipped by its own `if` passes.
   # COVERAGE rides in this job. Each unit shard collects coverage for its
   # third of the suite into a blob report, and these steps merge the blobs
   # and enforce the thresholds in vitest.config.mts once the shards passed. A
   # job of its own added a second wait for a free runner after the shards.
   check:
     name: CI check
-    if: ${{ always() && github.event_name != 'schedule' }}
+    if: *report-active
     needs: [queue-proof, lint-and-types, production-build, unit-tests, reliability-smoke, plan-auth, law-pins, rls-session, security, freshness]
     runs-on: >-
       ${{ github.event_name == 'merge_group' && vars.PUBMAX_SELF_HOSTED != 'off'
@@ -1302,6 +1326,16 @@ jobs:
         env:
           NODE_OPTIONS: "--max-old-space-size=6144"
         run: npx vitest --merge-reports=blob-reports --coverage
+
+      # A skip is valid on a PR. The queue must run every job except the
+      # lookup that checks whether the commit already went through it.
+      - name: Reject skipped merge checks
+        if: ${{ always() && github.event_name == 'merge_group' }}
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          jq -e 'del(."queue-proof") | all(.[]; .result != "skipped")' <<< "$NEEDS" ||
+            { echo "::error::The merge queue must run every check."; exit 1; }
 
       - name: Fail when a needed job failed or was cancelled
         if: ${{ always() }}

@@ -3,12 +3,13 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { ToolAnnotations } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
 import { buildCrawlMapHref, encodeCrawl } from "@/lib/crawlUrl";
+import { CHEAPEST_PINT_WINDOW_MONTHS } from "@/lib/cheapestPintFreshness";
 import { enabledCityContainingPoint } from "@/lib/cities";
 import { isNationalBaseVenueId } from "@/lib/cityVenueIds";
 import { cityAwareMapPath } from "@/lib/cityMapHref";
 import { formatSelectionHint } from "@/lib/mapSelectionHistory";
 import { venueShareMapUrl } from "@/lib/venueMapUrl";
-import { calculateCrawlCost } from "@/lib/crawlCostCalculator";
+import { calculateCrawlCost, CRAWL_LIMITS } from "@/lib/crawlCostCalculator";
 import { curatedCrawls, curatedCrawlMapHref, discoveredCuratedCrawls } from "@/lib/curatedCrawls";
 import { haversineKm } from "@/lib/haversine";
 import { loadHistoricPubs } from "@/lib/historic";
@@ -26,10 +27,21 @@ import { NightArchitectError } from "./error";
 import { drinkIndex, pintIndex } from "./indices.server";
 
 const text = z.string().trim().min(1).max(120);
-const location = { place: text.optional(), lat: z.number().min(-90).max(90).optional(), lng: z.number().min(-180).max(180).optional() };
-const limit = z.int().min(1).max(10).default(5);
-const filters = { ...location, maxPriceGbp: z.number().positive().optional(), limit };
-const lookup = { name: text, area: text };
+const area = text.describe("UK town, area, station or public landmark.");
+const location = {
+  place: text.optional().describe("UK town, area, station or public landmark. Omit when using a search centre."),
+  lat: z.number().min(-90).max(90).optional().describe("Optional search centre latitude in degrees. Supply with lng instead of place."),
+  lng: z.number().min(-180).max(180).optional().describe("Optional search centre longitude in degrees. Supply with lat instead of place."),
+};
+const resultCount = z.int().min(1).max(10);
+const limit = resultCount.default(5).describe("Maximum number of results.");
+const filters = {
+  ...location,
+  maxPriceGbp: z.number().positive().optional().describe("Maximum price per listed serving in pounds, inclusive."),
+  limit,
+};
+const lookup = { name: text.describe("Pub name as listed."), area };
+const boundedInt = ({ min, max }: { min: number; max: number }) => z.int().min(min).max(max);
 const map = site + "/map";
 
 async function details(pub: Venue, full: boolean) {
@@ -66,7 +78,7 @@ async function plan({area, stops, budgetGbp}: {area: string; stops: number; budg
   const places = await nearby({place: area});
   const pubs = places.map(p => p.pub);
   const prices = await pricedOffers(places);
-  if (!prices.length) throw new NightArchitectError("No listed pint prices here yet.");
+  if (!prices.length) throw new NightArchitectError("No recent listed pint prices here.");
   const budget = Math.round(budgetGbp * 100);
   // Try the cheapest set first, then a local cluster when those pubs are too far apart.
   for (const count of new Set([stops, prices.length])) {
@@ -77,7 +89,10 @@ async function plan({area, stops, budgetGbp}: {area: string; stops: number; budg
     if (!href || route.length !== stops) continue;
     const ordered = route.map(pub => selected.find(p => p.id === pub.id)!);
     const totalPence = ordered.reduce((sum,p) => sum + Math.round(p.priceGbp * 100), 0);
-    if (totalPence <= budget) return { url: site + href, stops: ordered, totalPence, basis: "One listed pint per stop per person" };
+    if (totalPence <= budget) return {
+      url: site + href, stops: ordered, totalPence, basis: "One listed pint per stop per person",
+      windowMonths: CHEAPEST_PINT_WINDOW_MONTHS,
+    };
   }
   throw new NightArchitectError("No complete route found. Try fewer stops, another area or a higher budget.");
 }
@@ -86,35 +101,50 @@ type Result = { structuredContent: Record<string, unknown>; content: { type: "te
 export function registerPubTools(server: McpServer, annotations: ToolAnnotations,
   safely: (fn: () => Promise<Result>) => Promise<Result | (Result & { isError: boolean })>,
   result: (data: Record<string, unknown>) => Result) {
-  function add<S extends z.ZodRawShape>(name: string, description: string, shape: S,
+  function add<S extends z.ZodRawShape>(name: string, title: string, description: string, shape: S,
     call: (input: z.output<z.ZodObject<S>>) => Promise<Record<string, unknown>>) {
     const inputSchema = z.strictObject(shape);
-    const title = name.replaceAll("_", " ").replace(/^./, s => s.toUpperCase());
     server.registerTool<z.ZodRawShape, typeof inputSchema>(name, { title, description, inputSchema, annotations: { ...annotations, title }, _meta: { securitySchemes: [{ type: "noauth" }] } },
       args => safely(async () => result(await call(inputSchema.parse(args)))));
   }
-  const priced = (pubs: Awaited<ReturnType<typeof offers>>) =>
-    pubs.length ? { url: map, pubs } : { url: map, pubs, message: "No matching listed prices here yet." };
-  const near = "Location accepts a UK place, postcode, station or latitude and longitude. Distances are straight lines from the search centre.";
-  add("find_cheap_pints", "Ranks UK pubs by listed pint price, with optional drink and maximum price filters. " + near, { ...filters, drink: text.optional() }, async input =>
-    priced((await offers({...input, serving: "pint"})).slice(0,input.limit)));
-  add("find_cheap_drinks", "Ranks UK pubs by the listed price of a drink or category. Beer defaults to pints. Results include serving sizes and dates where known. " + near,
-    { ...filters, drink: text, serving: z.enum(["any","pint"]).optional() }, async input => priced((await offers(input)).slice(0,input.limit)));
-  add("pub_prices", "Returns listed drinks for an exact UK pub name and area, or matching branches when the name is ambiguous.", lookup, input => lookupPub(input, false));
-  add("pub_details", "Returns a UK pub’s address, menu, recorded opening hours and available history by name and area.", lookup, input => lookupPub(input, true));
-  add("plan_crawl", "Builds a UK pub walk for an area, stop count and budget in pounds per person. The total covers one listed pint per stop.", {
-    area: text, stops: z.int().min(2).max(8), budgetGbp: z.number().positive(),
-  }, plan);
-  add("crawl_cost", "Estimates group and individual costs in pence from stops, rounds per stop, people and a unit price. The London average is the default.", {
-    stops: z.int(), rounds: z.int(), people: z.int().default(1), pricePence: z.int().optional(),
-  }, async ({stops, rounds, people, pricePence}) => {
+  const near = "Use a UK place or a supplied coarse search centre. Distances are straight lines.";
+  const compare = "Results show the search area, serving and price date where known. " + near;
+  add("find_cheap_pints", "Compare UK pint prices",
+    "Ranks pubs by listed pint price. City searches for beer pints use the recent map ranking where available. " + compare, {
+      ...filters, drink: text.optional().describe("Optional drink name or category. Defaults to beer pints."),
+    }, input => offers({ ...input, serving: "pint" }));
+  add("find_cheap_drinks", "Compare UK drink prices",
+    "Compares listed prices for a named drink or the lowest price in each drink group, including coffee, tea, soft drinks and alcohol. Serving sizes can differ. " + compare, {
+      ...filters,
+      drink: text.default("drinks").describe("Name, category, hot drinks or non-alcoholic drinks. Omit for the cheapest drink across all groups."),
+      serving: z.enum(["any","pint"]).optional().describe("Filter to pints or allow any serving. Beer defaults to pints."),
+      limit: resultCount.default(10).describe("Maximum number of results."),
+    }, input => offers(input));
+  add("pub_prices", "Read a pub menu by name",
+    "Looks up a UK pub by exact name and area. Returns listed drinks, prices in pounds, measures and dates where available, or branch choices for ambiguous names.", lookup, input => lookupPub(input, false));
+  add("pub_details", "Pub details", "Returns a UK pub’s address, menu, recorded opening hours and available history by name and area.", lookup, input => lookupPub(input, true));
+  add("plan_crawl", "Preview a pub walk by budget",
+    "Finds a UK pub walk within a per-person budget using one listed pint per stop. Returns the stops, total in pence and map link. Excludes food and travel. Nothing is saved or booked.", {
+      area, stops: z.int().min(2).max(8).describe("Number of pubs on the walk."),
+      budgetGbp: z.number().positive().describe("Maximum total per person in pounds."),
+    }, plan);
+  add("crawl_cost", "Estimate group drink costs",
+    "Calculates per-person and group costs in pence for the supplied quantities. Uses the London average pint price when no unit price is supplied. No payment is taken.", {
+      stops: boundedInt(CRAWL_LIMITS.stops).describe("Number of stops."),
+      rounds: boundedInt(CRAWL_LIMITS.drinksPerStop).describe("Number of drinks per person at each stop."),
+      people: boundedInt(CRAWL_LIMITS.people).default(1).describe("Number of people in the group."),
+      pricePence: boundedInt(CRAWL_LIMITS.pricePence).optional().describe("Price of one drink in pence, including for coffee or soft drinks."),
+    }, async ({stops, rounds, people, pricePence}) => {
     const average = pricePence === undefined ? (await pintIndex()).averageGbp : null;
     const unit = pricePence ?? Math.round((average ?? 0) * 100);
     const bill = calculateCrawlCost({stops, people, drinksPerStop: rounds, pricePence: unit});
     if (!bill.ok) throw new NightArchitectError(bill.message);
     return { url: site + "/pub-crawl-cost", ...bill, pricePence: unit, basis: pricePence === undefined ? "London average" : "Supplied price" };
   });
-  add("crawl_routes", "Lists UK pub crawls and route links matching an optional place or description.", {query: text.optional()}, async ({query}) => ({
+  add("crawl_routes", "Browse published pub walks",
+    "Lists existing UK pub walks with their names, stop counts and public route links. Does not create an itinerary.", {
+      query: text.optional().describe("Optional text to match in a route name, description or city."),
+    }, async ({query}) => ({
     url: site + "/crawls", routes: [...discoveredCuratedCrawls(curatedCrawls)
       .filter(r => !query || (r.name + " " + r.blurb).toLowerCase().includes(query.toLowerCase()))
       .map(r => ({ name: r.name, url: site + (namedRoutePathForCrawl(r.id) ?? curatedCrawlMapHref(r)), stops: r.venueIds.length })),
@@ -122,11 +152,13 @@ export function registerPubTools(server: McpServer, annotations: ToolAnnotations
         .filter(c => !query || (group.cityName + " " + c.name).toLowerCase().includes(query.toLowerCase()))
         .map(c => ({name:c.name, stops:c.stops, url:site+c.href})))],
   }));
-  add("pint_index", "Returns average listed pint prices for London and its boroughs, fare zone medians and calculation dates.", {}, pintIndex);
-  add("drink_index", "Returns the selected index for pints, Guinness, regional UK pubs or Wetherspoon value per £10.", {
-    index: z.enum(["pint","guinness","spoons","regional"]),
-  }, ({index}) => drinkIndex(index));
-  add("nearby_stations", "Returns nearby stations, distances and links for covered UK networks. " + near, {...location, limit}, async input => {
+  add("pint_index", "Read the London Pint Index",
+    "Returns London and borough average pint prices in pounds, pub counts, fare zone medians and calculation dates. These are area statistics.", {}, pintIndex);
+  add("drink_index", "Read UK drink price reports",
+    "Returns a selected report on London pints, Guinness prices, regional averages or historical Wetherspoon basket totals. Basket totals do not give individual drink prices.", {
+      index: z.enum(["pint","guinness","spoons","regional"]).describe("pint for London, guinness for brand prices, spoons for historical basket totals, regional for 30-day city averages."),
+    }, ({index}) => drinkIndex(index));
+  add("nearby_stations", "Nearby stations", "Returns nearby stations, distances and links for covered UK networks. " + near, {...location, limit}, async input => {
     const centre = await locate(input);
     const pages = stations.map(s => ({ ...s, url: site + "/stations/" + stationSlug(s.name) }));
     const regional = regionalStations.map(s => ({ ...s, zone: null, url: site + "/map/" + s.city }));
@@ -134,12 +166,12 @@ export function registerPubTools(server: McpServer, annotations: ToolAnnotations
       distanceMetres: Math.round(1000 * haversineKm([centre.lng, centre.lat],[s.lng,s.lat])) }));
     return { url: site + "/stations", stations: results.filter(s => s.distanceMetres <= 5000).sort((a,b) => a.distanceMetres-b.distanceMetres).slice(0,input.limit) };
   });
-  add("search", "Finds UK pub pages by name, area or station and returns IDs, titles and canonical URLs.", {query: text}, async ({query}) => {
+  add("search", "Search", "Finds UK pub pages by name, area or station and returns IDs, titles and canonical URLs.", {query: text}, async ({query}) => {
     const found = await searchComparisonPubs(query, 10);
     const hits = found.length ? await resolvePubs(found.map(p => p.id)) : (await nearby({place: query})).map(p => p.pub);
     return { results: hits.slice(0,10).map(p => ({ id: p.id, title: [p.name,p.address].filter(Boolean).join(", "), url: identity(p).url })) };
   });
-  add("fetch", "Returns the text, title and canonical URL of a UK pub page for its public venue ID.", {id: text}, async ({id}) => {
+  add("fetch", "Fetch", "Returns the text, title and canonical URL of a UK pub page for its public venue ID.", {id: text}, async ({id}) => {
     const [pub] = await resolvePubs([id]);
     if (!pub) throw new NightArchitectError("Unknown pub ID. Use search first.");
     return { id, title: pub.name, url: identity(pub).url, text: JSON.stringify(await details(pub,true)) };

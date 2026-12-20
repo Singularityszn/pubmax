@@ -117,6 +117,8 @@ export type HarvestSource = {
    * `openDataSourceUrl` refuses a URL under any of them before it is asked.
    */
   disallowedPaths?: readonly string[];
+  /** A directory can grant a narrower scope than its robots.txt allows. */
+  publicListingPath?: RegExp;
   /** What this source is expected to yield, and what it plainly will not. */
   notes: string;
 };
@@ -624,6 +626,56 @@ export const HARVEST_SOURCES: readonly HarvestSource[] = [
     nonFirstPartyException: "Captain decision, 5 Dec 2026. Pint prices only.",
     access: { allowed: true, evidence: "Captain decision, 5 Dec 2026. robots.txt allows all.", checkedOn: "2026-12-05" },
     notes: "Read by scripts/build_pubexchange_prices.py into data/uk_prices/pubexchange.json, carried into the bundle as `listing-site` rows.",
+  },
+  {
+    id: "pints-lol-uk",
+    label: "Pints.lol",
+    url: "https://www.pints.lol/",
+    publicListingPath: /^\/$/,
+    kind: "price-listing",
+    firstParty: false,
+    nonFirstPartyException:
+      "Pints.lol authorised automated collection and commercial reuse of public drink prices. Keep the venue, drink, serving, amount, conditions, source URL and available date. Exclude personal details, reviews and images.",
+    access: {
+      allowed: true,
+      checkedOn: "2026-12-18",
+      evidence: "The Pubmaxxing owner confirmed separate permission from Pints.lol on 18 December 2026. The robots file allows the public map.",
+    },
+    notes: "Use public pub listings only. A submission count is not a price. Exclude demonstration entries and browser-local submissions.",
+  },
+  {
+    id: "whoozgot-uk",
+    label: "WhoozGot",
+    url: "https://whoozgot.com/bars",
+    publicListingPath: /^\/(?:bars|venue\/[\p{L}\p{N}_-]+)\/?$/u,
+    kind: "price-listing",
+    firstParty: false,
+    nonFirstPartyException:
+      "WhoozGot authorised automated collection and commercial reuse of public drink prices. Keep the venue, drink, serving, amount, conditions, source URL and available date. Exclude personal details, reviews and images.",
+    access: {
+      allowed: true,
+      checkedOn: "2026-12-18",
+      evidence: "The Pubmaxxing owner confirmed separate permission from WhoozGot on 18 December 2026. The robots file allows the public index and venue pages.",
+    },
+    disallowedPaths: ["/search", "/api/", "/admin", "/dashboard", "/profile", "/saved"],
+    notes: "Match a public venue page to the branch. Keep the stated drink and measure. A pint of a soft drink is not a beer price.",
+  },
+  {
+    id: "unipints-uk",
+    label: "UniPints",
+    url: "https://www.unipints.com/pints",
+    publicListingPath: /^\/(?:pints|(?:pints|pubs)\/[\p{L}\p{N}_-]+)\/?$/u,
+    kind: "price-listing",
+    firstParty: false,
+    nonFirstPartyException:
+      "UniPints authorised automated collection and commercial reuse of public drink prices. Keep the venue, drink, serving, amount, conditions, source URL and available date. Exclude personal details, reviews and images.",
+    access: {
+      allowed: true,
+      checkedOn: "2026-12-18",
+      evidence: "UniPints general terms restrict collection. The Pubmaxxing owner confirmed separate permission on 18 December 2026. The robots file allows the ranking and pub pages.",
+    },
+    disallowedPaths: ["/admin", "/dashboard", "/api/", "/login", "/search"],
+    notes: "Use the public ranking and pub pages. Keep student, membership and time restrictions with the offer. Exclude conditional offers from ordinary prices.",
   },
   {
     id: "cheapestpint-uk",

@@ -289,7 +289,7 @@
     {
       "file": "e2e/map-surface-history.spec.ts",
       "kind": "testTimeout",
-      "count": 6
+      "count": 5
     },
     {
       "file": "e2e/map-tile-retry.spec.ts",
@@ -309,11 +309,6 @@
     {
       "file": "e2e/map-uk-base-layer.spec.ts",
       "kind": "testTimeout",
-      "count": 2
-    },
-    {
-      "file": "e2e/map-uk-base-layer.spec.ts",
-      "kind": "waitForTimeout",
       "count": 2
     },
     {
@@ -425,11 +420,6 @@
       "file": "e2e/mobile-you-email-reload.spec.ts",
       "kind": "testTimeout",
       "count": 1
-    },
-    {
-      "file": "e2e/native-shell-tonight-parity.spec.ts",
-      "kind": "testTimeout",
-      "count": 2
     },
     {
       "file": "e2e/near-offline-navigation.spec.ts",
@@ -599,11 +589,6 @@
     {
       "file": "e2e/plan-held-acceptance.spec.ts",
       "kind": "testTimeout",
-      "count": 1
-    },
-    {
-      "file": "e2e/plan-loop.spec.ts",
-      "kind": "waitForTimeout",
       "count": 1
     },
     {

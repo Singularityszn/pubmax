@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 
 // Usage, measurement profiles and result interpretation: ../README.md#quick-start.
-// --first-frame records three Chromium map visits. --phone-probe prints the same marks for a phone inspector.
+// --first-frame records three Chromium map visits. Add --tap-pin to check the last visit's selection.
+// --phone-probe prints the same marks for a phone inspector.
 
 import { appendFile, mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { performance } from "node:perf_hooks";
@@ -10,7 +11,7 @@ import process from "node:process";
 import { chromium, webkit } from "@playwright/test";
 import { normalizeCommitSha } from "../lib/buildInfo.mjs";
 import { observeFirstPricedPin } from "./speedFirstPin.mjs";
-import { readMapFrame, recordMapVisits } from "./speedMapFrame.mjs";
+import { readMapFrame, recordMapVisits, tapPricedPin } from "./speedMapFrame.mjs";
 
 const ROOT = process.cwd();
 const RESULTS = path.join(ROOT, "data/pubmax-speed/results.md");
@@ -151,8 +152,14 @@ async function recordFirstFrame() {
       await writeFile(name + ".json", JSON.stringify(data, null, 2) + "\n");
       await page.screenshot({ path: name + ".png" });
       const time = visit.constructedToFrameMs === null ? "no render mark" : `${visit.constructedToFrameMs} ms from construction`;
-      console.log(visit.visit, time, visit.fallback ?? "no fallback");
+      console.log(visit.visit, time, visit.fallback ?? "no fallback", { price: visit.pricedPinMs, toolbar: visit.toolbarMs });
     });
+    if (process.argv.includes("--tap-pin")) {
+      const tap = await tapPricedPin(page);
+      await writeFile(path.join(dir, "tap.json"), JSON.stringify({ head, ...tap }, null, 2) + "\n");
+      await page.screenshot({ path: path.join(dir, "tap.png") });
+      console.log("Price tap", tap);
+    }
   } finally {
     await browser.close();
   }

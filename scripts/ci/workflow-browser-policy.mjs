@@ -15,7 +15,7 @@ const NAMES = {
 
 export function browserPolicy(workflows, check) {
   const lawPins = workflows.find(({ file }) => file === "ci.yml")?.parsed?.jobs?.["law-pins"];
-  if (lawPins) check("ci.yml / law-pins", "law pins run on every event but a schedule or a proved main push, gated only by the browser area", () => {
+  if (lawPins) check("ci.yml / law-pins", "full runs keep the browser area filter and report gate", () => {
     for (const event of ["pull_request", "merge_group", "push", "workflow_dispatch"]) assert.equal(browserJobCondition(lawPins.if, { event }), true, event);
     assert.equal(browserJobCondition(lawPins.if, { event: "schedule" }), false);
     assert.equal(browserJobCondition(lawPins.if, { cancelled: true }), false);
