@@ -27,6 +27,7 @@
 // This module is PURE: no fs and no React, so the cluster port is testable.
 
 import { getCity } from "@/lib/cities";
+import { latFromMercator, mercatorY } from "@/lib/mapOpeningBounds";
 import { MAP_ARRIVAL_BEARING_DEG } from "@/lib/mapArrivalBearing";
 import { CLUSTER_MAX_ZOOM, CLUSTER_PRICE_KEY_NONE, CLUSTER_PRICE_NONE, CLUSTER_RADIUS_PX } from "@/lib/mapClusterSource";
 
@@ -61,19 +62,8 @@ function mercatorX(lng: number): number {
   return lng / 360 + 0.5;
 }
 
-function mercatorY(lat: number): number {
-  const sin = Math.sin((lat * Math.PI) / 180);
-  const y = 0.5 - (0.25 * Math.log((1 + sin) / (1 - sin))) / Math.PI;
-  return y < 0 ? 0 : y > 1 ? 1 : y;
-}
-
 function lngFromMercator(x: number): number {
   return (x - 0.5) * 360;
-}
-
-function latFromMercator(y: number): number {
-  const y2 = ((180 - y * 360) * Math.PI) / 180;
-  return (360 * Math.atan(Math.exp(y2))) / Math.PI - 90;
 }
 
 /** One point as the clusterer sees it: a projected position and its props. */
