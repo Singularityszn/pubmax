@@ -195,11 +195,6 @@
   }
 }
 
-.siteNavBrandFull {
-  display: inline-flex;
-  align-items: center;
-}
-
 .siteNavBrand:focus-visible {
   outline: 2px solid var(--brass-ink);
   outline-offset: 2px;
@@ -444,54 +439,6 @@ button.siteNavMoreItem {
   }
 }
 
-/* ── Command-palette affordance (feature N1) ───────────────────────────── */
-.siteNavCmdk {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: 0 0 auto;
-  min-width: 44px;
-  min-height: 44px;
-  padding: 0 8px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-pill);
-  background: color-mix(in srgb, var(--panel-raised) 88%, var(--line) 12%);
-  color: var(--ink-soft);
-  cursor: pointer;
-  transition:
-    color var(--duration-base) var(--ease-out),
-    background var(--duration-base) var(--ease-out),
-    border-color var(--duration-base) var(--ease-out);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .siteNavCmdk:hover {
-    color: var(--ink);
-    border-color: color-mix(in srgb, var(--brass) 40%, var(--line));
-    background: color-mix(in srgb, var(--brass) 8%, var(--panel-raised));
-  }
-}
-
-.siteNavCmdk:focus-visible {
-  outline: 2px solid var(--brass-ink);
-  outline-offset: 2px;
-}
-
-.siteNavCmdkKbd {
-  font-family: var(--font-body);
-  font-size: var(--text-xs);
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  line-height: 1;
-}
-
-/* Motion respect. */
-@media (prefers-reduced-motion: reduce) {
-  .siteNavCmdk {
-    transition: none;
-  }
-}
-
 /* ── Notification bell (story 34) ──────────────────────────────────────── */
 .siteNavBell {
   position: relative;
@@ -595,10 +542,6 @@ button.siteNavMoreItem {
      icons; the utilities give the room back, as the tablet band's do: More
      keeps its chevron and drops its word (77px to 44px), the Pal's door is
      its face alone (palNav.css), and the links and the cluster tighten. */
-  .siteNavCmdk {
-    display: none;
-  }
-
   .siteNavMoreBtn {
     padding: 0;
     width: 44px;
@@ -617,10 +560,6 @@ button.siteNavMoreItem {
 @media (max-width: 900px) {
   .siteNavBrand {
     font-size: var(--text-base);
-  }
-
-  .siteNavCmdk {
-    display: none;
   }
 
   /* A six-letter destination may not be cut to five. The row ran over budget
@@ -837,32 +776,17 @@ button.siteNavMoreItem {
     display: none;
   }
 
-  /* The compact account is the icon-only disc the 641-900 band uses, and
-     aria-label keeps the name. In SiteNav that holds signed in and signed out.
-     The landing bar keeps its signed-out "Sign in" pill, which fits beside the
-     Pal's door and theme, but signed in it also carries Activity and Messages,
-     and avatar + "Account" then ran 27px past the bar at 390px. At large
-     text the pill's label grows past the bar too, so it is the disc there. */
-  .siteNavBar .authUserNav .authCompactLabel,
-  .lpNav .authUserNavAccount .authCompactLabel,
-  html[data-text-scale="large"] .lpNav .authUserNav .authCompactLabel {
+  .siteNavBar .authUserNav .authCompactLabel {
     display: none;
   }
 
-  .siteNavBar .authUserNav .authCompactTrigger,
-  .lpNav .authUserNavAccount .authCompactTrigger,
-  html[data-text-scale="large"] .lpNav .authUserNav .authCompactTrigger {
+  .siteNavBar .authUserNav .authCompactTrigger {
     width: 44px;
     min-width: 44px;
     padding: 0;
     justify-content: center;
     gap: 0;
   }
-
-  .siteNavCmdk {
-    display: none;
-  }
-
 }
 
 @media (max-width: 640px) {

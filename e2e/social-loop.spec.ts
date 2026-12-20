@@ -160,7 +160,7 @@ for (const hasDrops of [false, true]) {
     await expectHydrated(analysisAnchor);
     await analysisAnchor.scrollIntoViewIfNeeded();
     await expect.poll(() => dropReads).toBeGreaterThan(0);
-    const board = page.getByRole("region", { name: "Recently logged cheap pints" });
+    const board = page.getByRole("region", { name: "Cheap pints", exact: true });
     if (hasDrops) {
       const link = board.locator(".tonightBoard .tonightPub").first();
       await expect(link).toHaveText("The Blackfriar");
@@ -219,7 +219,7 @@ test("a real borough page ranks pubs that link onto the map (§14/§25)", async 
   const response = await page.goto("/borough/westminster");
   expect(response?.status()).toBe(200);
 
-  await expect(page.locator("h1.screenTitle")).toContainText("Pubs in");
+  await expect(page.locator("h1.screenTitle")).toHaveText("Cheapest pints in Westminster");
 
   // The ranked table renders (guard for the empty state in case the dataset ever
   // stops carrying this borough — the page must still not fail).

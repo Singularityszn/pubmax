@@ -1568,12 +1568,12 @@ function MapApplication({ model }: { model: LiveMapModel }) {
   }, [selectedVenue, cityId]);
 
   const handleUkBasePubClick = useCallback(
-    (pub: UkBasePub, fromPin?: boolean) => {
+    (pub: UkBasePub, pinPrice?: string | null) => {
       const open = () => {
         setSelectedBasePub(pub);
         selectVenue(pub.id);
       };
-      if (mobileViewport && fromPin && mapSurfaceRef.current.surface.kind === "none") setExplorePin({ name: pub.name, area: pub.address || undefined, open });
+      if (mobileViewport && pinPrice !== undefined && mapSurfaceRef.current.surface.kind === "none") setExplorePin({ name: pub.name, area: pub.address || undefined, price: pinPrice ?? undefined, open });
       else open();
     },
     [setExplorePin, mobileViewport, selectVenue],
@@ -4165,7 +4165,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
         <UkPlaceArrivalBanner arrival={ukPlaceArrival} />
       ) : ukNationalBrowse ? (
         <UkNationalBrowseBanner variant="national" />
-      ) : offer && liveMap && !detailOpen && !planningOpen && mapOverlay === "none" && !showMapArrivalCard ? (
+      ) : offer && liveMap && routeForMap.length < 2 && !detailOpen && !planningOpen && mapOverlay === "none" && !showMapArrivalCard ? (
         <MarkSpotPrompt map={liveMap} onMark={() => { dismiss(); openChooseArea(); }} onDismiss={dismiss} />
       ) : outsideCuratedBounds ? (
         <UkNationalBrowseBanner variant="outside" />

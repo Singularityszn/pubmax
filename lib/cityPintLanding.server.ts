@@ -22,7 +22,11 @@ import {
 import { venueDetailAddress } from "@/lib/venueDetailIndex";
 import { readableVenueAddress } from "@/lib/venueDisplay";
 
-type CityPages = { city: CityPintLanding; drinks: CityDrinkLanding[] };
+type CityPages = {
+  city: CityPintLanding;
+  drinks: CityDrinkLanding[];
+  directory: { id: string; name: string; address?: string }[];
+};
 
 // The address the pub's own page prints. The slim pin's address is a lower-case
 // search string, so it is never printed here.
@@ -54,14 +58,22 @@ async function cityPricedPubs({ city, displayName, pubs }: RegionalPubs): Promis
 let held: { day: string; pages: Promise<ReadonlyMap<CityId, CityPages>> } | null = null;
 
 async function buildCityPages(now: number): Promise<ReadonlyMap<CityId, CityPages>> {
-  const regions = await readRegionalPubs({ now, days: REGIONAL_PRICE_WINDOW_DAYS });
+  const regions = await readRegionalPubs({ now });
   const firstDay = regionalWindowFirstDay(now, REGIONAL_PRICE_WINDOW_DAYS);
   if (!regions) throw new Error("city pint pages: regional pub data unavailable");
   const pages = new Map<CityId, CityPages>();
   for (const region of regions) {
-    const pubs = await cityPricedPubs(region);
+    // Keep older venue pages reachable by name, outside the price comparison.
+    const all = await cityPricedPubs(region);
+    const pubs = { ...all, pubs: all.pubs.filter(({ pint }) => pint.observedOn >= firstDay) };
     const city = buildCityPintLanding(pubs);
-    if (city) pages.set(region.city, { city, drinks: listCityDrinkLandings(pubs, now, firstDay) });
+    if (city) pages.set(region.city, {
+      city,
+      drinks: listCityDrinkLandings(pubs, now, firstDay),
+      directory: all.pubs.map(({ venueId, venueName, branchAddress }) => ({
+        id: venueId, name: venueName, address: branchAddress,
+      })),
+    });
   }
   return pages;
 }

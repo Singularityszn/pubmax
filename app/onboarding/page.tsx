@@ -5,6 +5,7 @@ import { getNightAreasForCity } from "@/lib/nightAreas";
 
 import "../pal/pal.css";
 import "./onboarding.css";
+import "./onboardingDesktop.css";
 
 export const metadata: Metadata = {
   title: "Set up your first night",
