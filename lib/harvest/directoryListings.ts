@@ -6,6 +6,8 @@ import { pintPageListings, type PintPagePack } from "@/lib/harvest/pintPageListi
 import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
 
 export const DIRECTORY_LISTINGS = [
+  { sourceId: "pint-tracker-ni", publisher: "Pint Tracker", file: "pint_tracker_ni.json" },
+  { sourceId: "pinpint-uk", publisher: "PinPint", file: "pinpint_uk.json" },
   { sourceId: "unipints-uk", publisher: "UniPints", file: "unipints.json" },
   { sourceId: "whoozgot-uk", publisher: "WhoozGot", file: "whoozgot.json" },
 ] as const;
@@ -19,12 +21,31 @@ type DirectoryPrice = {
   priceGbp: number;
   observedAt: string;
   checkedAge: string;
+  currency?: string;
+  receiptSha256?: string;
+  basis?: string;
+  reportCount?: number;
+  osmId?: string;
   readAt: string;
 };
 
 type DirectoryPack = { sourceId: string; source: string; readAt: string; rows: DirectoryPrice[] };
 
-/** The printed age is rounded. Keep the source read separate from the conservative price date. */
+function ukReportMatches(sourceId: string, row: DirectoryPrice, path: string) {
+  if (row.currency !== "GBP" || !/^[a-f0-9]{64}$/.test(row.receiptSha256 ?? "")) return false;
+  if (sourceId === "pint-tracker-ni") {
+    return path !== "/pubs/northern-ireland" && row.basis === "pint" && row.category === "beer" && row.servingSize === "Pint";
+  }
+  const osm = /^(node|way|relation)\/(\d+)$/.exec(row.osmId ?? "");
+  if (!osm) return false;
+  const ref = osm[1]![0]! + osm[2]!;
+  if (!path.endsWith("-osm" + ref + "/") || (row.venueId.startsWith("venue-uk-") && row.venueId !== "venue-uk-" + ref)) return false;
+  if (row.basis === "named") return row.servingSize === "Not stated";
+  return row.basis === "pint" && row.reportCount === 1 && row.category === "beer" &&
+    row.drinkLabel === "Beer" && row.servingSize === "Pint";
+}
+
+/** Keep the reported date or conservative age separate from the page read. */
 export function directoryPriceRows(pack: DirectoryPack, sourceId: string): DirectoryPrice[] {
   const source = harvestSource(sourceId);
   if (!source?.access.allowed || source.kind !== "price-listing" || pack.sourceId !== sourceId ||
@@ -38,6 +59,7 @@ export function directoryPriceRows(pack: DirectoryPack, sourceId: string): Direc
     try {
       const url = openDataSourceUrl(sourceId, row.sourceUrl);
       if (url.search || url.hash) return false;
+      if (sourceId === "pinpint-uk" || sourceId === "pint-tracker-ni") return ukReportMatches(sourceId, row, url.pathname);
       return sourceId === "unipints-uk"
         ? /^\/(?:pubs|pints)\/[a-z0-9-]+\/?$/.test(url.pathname) && row.servingSize === "Pint"
         : sourceId === "whoozgot-uk" && /^\/venue\/[a-z0-9-]+\/?$/.test(url.pathname);

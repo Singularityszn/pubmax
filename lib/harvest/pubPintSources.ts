@@ -1,0 +1,48 @@
+import type { HarvestSource } from "./sourceRegistry";
+
+// Pint Tracker covers two currencies. These are its Northern Ireland town tables.
+const trackerTowns = [
+  "aghacommon", "aldergrove", "antrim", "ardglass", "armagh", "arney", "ballinamallard",
+  "ballycastle", "ballykinler", "ballymena", "ballynahinch", "banbridge", "bangor", "belfast",
+  "bellaghy", "broughshane", "carnlough", "carrickfergus", "carrickmore", "carryduff", "claudy",
+  "cloughoge", "comber", "cookstown", "craigavon", "crawfordsburn", "culmore", "derry",
+  "donaghadee", "dromore", "drumbeg", "dundonald", "dungannon", "dunmurry", "enniskillen",
+  "fintona", "fivemiletown", "glengormley", "hillsborough", "holywood", "irvinestown", "keady",
+  "larne", "limavady", "lisburn", "lisnarrick", "lurgan", "magherafelt", "moira",
+  "newcastle", "newry", "newtownabbey", "newtownards", "newtownbutler", "omagh", "pettigo",
+  "portadown", "portrush", "randalstown", "rostrevor", "saintfield", "saul", "strabane",
+  "templepatrick", "toome", "whitehead",
+].join("|");
+
+export const pubPintSources: readonly HarvestSource[] = [
+  {
+    id: "pint-tracker-ni",
+    label: "Pint Tracker",
+    url: "https://www.pinttracker.com/pubs/northern-ireland",
+    publicListingPath: new RegExp("^/(?:pubs/(?:northern-ireland|" + trackerTowns + ")|cheapest-pint/belfast)$"),
+    kind: "price-listing",
+    firstParty: false,
+    nonFirstPartyException:
+      "The owner confirmed written permission for automated collection and commercial reuse of public UK prices. Exclude profiles, reviews, scores and media.",
+    access: {
+      allowed: true, checkedOn: "2026-12-20",
+      evidence: "Written permission confirmed on 20 December 2026. The public Northern Ireland GBP tables passed the robots check.",
+    },
+    notes: "Use the dated GBP pint row for the matched pub. Preserve the submission or reconfirmation timestamp and keep the page read time separate.",
+  },
+  {
+    id: "pinpint-uk",
+    label: "PinPint",
+    url: "https://pinpint.io/pint-prices/",
+    publicListingPath: /^\/pint-prices\/(?:pub\/[a-z0-9-]+-osm[nwr]\d+\/)?$/,
+    kind: "price-listing",
+    firstParty: false,
+    nonFirstPartyException:
+      "The owner confirmed the project exception for automated price collection and commercial reuse. Exclude profiles, reviews, scores and media.",
+    access: {
+      allowed: true, checkedOn: "2026-12-20",
+      evidence: "Permission confirmed for the public UK listings on 20 December 2026. The public price routes passed the robots check.",
+    },
+    notes: "Keep the age of each named drink separate from a single-report pint headline. Exclude aggregates and prices in other currencies.",
+  },
+];

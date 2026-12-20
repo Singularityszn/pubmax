@@ -51,6 +51,7 @@ import {
   namesLikelySamePub,
   normalizeVenueIdentityName,
 } from "./lib/venueCanonicalization.mjs";
+import { isUnmeasuredPinPint } from "@/lib/branchPriceSource";
 import { resolvePubWatchListing, pubWatchMenuFields } from "./lib/pubWatchListing.mjs";
 const ROOT = process.cwd();
 const OSM_DRINK_VENUES = path.join(ROOT, "data/osm/uk/uk_osm_venues_drink.json");
@@ -581,6 +582,7 @@ export function addListingSiteRows(
         ...(typeof row.servingSize === "string" ? { servingSize: row.servingSize } : {}),
         ...pubWatchMenuFields(row), ...listingBundleDrinkFields(row, category, subtypeCache),
       };
+      if (isUnmeasuredPinPint(bundleRow)) bundleRow.menuOnly = true;
       if (row.dateBasis === "read") {
         readDated.push({ bundleRow, row, sourceId: listing.sourceId });
         continue;

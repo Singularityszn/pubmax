@@ -21,3 +21,9 @@ export function isNamedDirectoryPint(row: Record<string, unknown>): boolean {
   }
   return row.publisher === "Cheapest Pint" && /^https:\/\/www\.cheapestpint\.uk\/pub\/[a-z0-9,-]+\/?$/.test(row.sourceUrl);
 }
+
+/** PinPint names drinks separately from its pint headline, without a measure. */
+export function isUnmeasuredPinPint(row: { publisher?: unknown; sourceUrl?: unknown; servingSize?: unknown }): boolean {
+  return row.publisher === "PinPint" && row.servingSize === "Not stated" && typeof row.sourceUrl === "string" &&
+    /^https:\/\/pinpint\.io\/pint-prices\/pub\/[a-z0-9-]+-osm[nwr]\d+\/$/.test(row.sourceUrl);
+}

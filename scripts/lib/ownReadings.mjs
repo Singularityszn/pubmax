@@ -1,4 +1,4 @@
-import { isNamedDirectoryPint } from "@/lib/branchPriceSource";
+import { isNamedDirectoryPint, isUnmeasuredPinPint } from "@/lib/branchPriceSource";
 import { isPintServingField } from "../../lib/comparablePint.mjs";
 import { isLivePintBundleRow } from "../../lib/priceRowEligibility.mjs";
 import { isCiderLabel } from "@/lib/beerPintServing";
@@ -103,7 +103,14 @@ export function beerBoardServings(heldRows, curatedDays) {
 function canSupplement(board, sourceId, row) {
   if (!board || row.category !== "beer") return false;
   if (board.kind === "rotating") return sourceId === "spooners-uk" || sourceId === "guinness-index-uk";
-  return board.kind === "featured" && isNamedDirectoryPint(row) &&
+  if (board.kind !== "featured") return false;
+  // Every featured beer is a pint. An unmeasured menu row can fill a
+  // missing beer, but the same product must keep the operator's price.
+  if (sourceId === "pinpint-uk" && row.menuOnly && isUnmeasuredPinPint(row)) {
+    const pint = beerServingKey({ ...row, servingSize: "Pint" });
+    return !!pint && !board.servings.has(pint);
+  }
+  return isNamedDirectoryPint(row) &&
     ((sourceId === "guinndex-uk" && row.publisher === "Guinndex") ||
       (sourceId === "cheapestpint-uk" && row.publisher === "Cheapest Pint"));
 }
