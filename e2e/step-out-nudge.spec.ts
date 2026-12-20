@@ -113,6 +113,9 @@ async function installPushRuntime(
       value: {
         ready: Promise.resolve(registration),
         register: async () => registration,
+        // The Messages link listens for pushes on every page.
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
       },
     });
   }, { initiallySubscribed });
@@ -164,7 +167,8 @@ async function installStepOutRoutes(
     });
   });
   await page.route("**/api/push-tokens", async (route) => {
-    state.pushTokenMethods.push(route.request().method());
+    // The Plan alerts preference reads its status on mount. Only a write changes this device's push.
+    if (route.request().method() !== "GET") state.pushTokenMethods.push(route.request().method());
     await route.fulfill({
       status: 200,
       contentType: "application/json",
@@ -241,6 +245,25 @@ async function installStepOutRoutes(
       return;
     }
     await route.fallback();
+  });
+  // The account hub sits on the person's own profile, so the handle and profile reads must answer.
+  await page.route((url) => url.pathname === "/api/identity/handle/resolve", async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ status: "live", currentHandle: "step_out", redirect: false }),
+    });
+  });
+  await page.route((url) => url.pathname === "/api/profiles/step_out", async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        profile: { id: E2E_AUTH_USER_ID, handle: "step_out", displayName: "Step Out",
+          createdAt: "2026-08-01T12:00:00Z", updatedAt: "2026-08-01T12:00:00Z" },
+        counts: { followers: 0, following: 0 }, socialLinks: [],
+      }),
+    });
   });
   // Soften noisy account hub fetches.
   for (const path of [

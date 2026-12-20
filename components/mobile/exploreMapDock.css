@@ -123,7 +123,7 @@
   .mapTopBar {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: 8px;
+    gap: var(--mobile-map-row-gap);
   }
 
   /* A progressive veil keeps map marks legible through the glass chrome. */
@@ -208,7 +208,7 @@
     text-align: start;
   }
 
-  .mapTopSearchTrigger > span:not(.sr-only) {
+  .mapTopSearchTrigger > span {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -224,6 +224,15 @@
     .mapTopSearchTrigger:not(:has(+ .mapTopSearchClear)) > svg {
       display: none;
     }
+  }
+
+  @container map-search (max-width: 4.25rem) {
+    .mapTopSearchTrigger:not(:has(+ .mapTopSearchClear)) > svg { display: block; }
+    .mapTopSearchTrigger > span { display: none; }
+  }
+
+  @container map-search (max-width: 12.5rem) {
+    .mapTopSearchHint { display: none; }
   }
 
   .mapTopSearchClear {
@@ -264,9 +273,9 @@
 
   .mapChipRow {
     display: flex;
-    gap: 8px;
+    gap: var(--space-2);
     margin-inline: calc(-1 * var(--mobile-map-stack-left));
-    padding: 2px var(--mobile-map-stack-left) 4px;
+    padding: var(--mobile-map-chip-inset) var(--mobile-map-stack-left);
     overflow-x: auto;
     scrollbar-width: none;
     overscroll-behavior-x: contain;
@@ -285,10 +294,10 @@
     gap: 6px;
     height: var(--mobile-map-chip-row-h);
     min-width: var(--mobile-map-chip-row-h);
-    padding: 0 16px;
+    padding: 0 var(--space-3);
     border-radius: var(--radius-pill);
     font-size: var(--text-sm);
-    font-weight: 500;
+    font-weight: 630;
     white-space: nowrap;
     cursor: pointer;
     border: 0;
@@ -304,10 +313,8 @@
     inset: 3px 0;
     border: 1px solid var(--glass-edge);
     border-radius: var(--radius-pill);
-    background: var(--glass-fill);
-    box-shadow: var(--glass-shadow);
-    -webkit-backdrop-filter: var(--glass-filter);
-    backdrop-filter: var(--glass-filter);
+    background: var(--glass-fill-dense);
+    box-shadow: var(--shadow-sm);
     pointer-events: none;
   }
 
@@ -394,8 +401,11 @@
   }
 
   .explorePinCard {
+    container: pin-preview / inline-size;
     grid-row: 2;
     display: flex;
+    align-items: center;
+    margin-bottom: var(--space-2);
     width: 100%;
     background: var(--glass-fill-dense);
     border: 1px solid var(--glass-edge);
@@ -408,15 +418,62 @@
   .explorePinOpen {
     flex: 1;
     min-width: 0;
-    padding: 10px 12px;
+    padding: var(--space-2);
+    max-height: max(72px, calc(100dvh - var(--explore-dock-top) - var(--mobile-map-chrome-full-h) - 88px));
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
     text-align: start;
   }
 
-  .explorePinOpen > span:first-child { flex: 1; min-width: 0; }
+  .explorePinInfo { flex: 1; min-width: 0; }
+  .explorePinInfo strong { line-height: var(--leading-tight); letter-spacing: var(--tracking-tight); }
+  .explorePinInfo small { margin-top: var(--space-1); font-size: var(--text-sm); }
+  .explorePinClose { border-inline-start: 1px solid var(--line); }
   .explorePinOpen strong,
   .explorePinOpen small { display: block; overflow-wrap: anywhere; }
   .explorePinOpen small { color: var(--color-text-muted); }
-  .explorePinPrice { font-variant-numeric: tabular-nums; font-weight: 750; white-space: nowrap; }
+  .explorePinPrice {
+    font-family: var(--font-data);
+    font-variant-numeric: tabular-nums;
+    font-weight: 750;
+    overflow-wrap: anywhere;
+  }
+
+  @container pin-preview (max-width: 20rem) {
+    .explorePinOpen {
+      display: grid;
+      grid-template-columns: 44px minmax(0, 1fr);
+      gap: var(--space-1) var(--space-2);
+      align-content: start;
+    }
+    .explorePinOpen .mapVenueThumbnail { width: 44px; grid-row: 1 / 3; }
+    .explorePinOpen > svg { display: none; }
+    .explorePinPrice { grid-column: 2; }
+  }
+
+  @container pin-preview (max-width: 13rem) {
+    .explorePinOpen { display: block; }
+    .explorePinOpen .mapVenueThumbnail { display: none; }
+  }
+
+  @media (max-width: 360px) {
+    .mapChip, .mapChipRow .exploreFilter { padding-inline: var(--space-2); }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .explorePinCard { animation: selectedPubIn var(--duration-base) var(--ease-out-strong) both; }
+    .mapTopRow > *, .mapChipRow button, .explorePinOpen, .explorePinClose {
+      transition: transform var(--duration-fast) var(--ease-out-strong);
+    }
+    .mapTopRow > :active, .mapChipRow button:active, .explorePinOpen:active, .explorePinClose:active {
+      transform: scale(0.97);
+    }
+  }
+
+  @keyframes selectedPubIn {
+    from { transform: translateY(8px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+  }
 
   .exploreMapDock button:focus-visible,
   .exploreMapEdge button:focus-visible {

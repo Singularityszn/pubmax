@@ -19,11 +19,20 @@ const SHARD_DURATIONS = (
   }
 ).files;
 
+// Keep assignments identical even if a runner overrides its local worker count.
+const UNIT_WORKERS = 4;
+
 class DurationBalancedSequencer extends BaseSequencer {
   override async shard(files: TestSpecification[]): Promise<TestSpecification[]> {
     const { root, shard } = this.ctx.config;
     if (!shard) return files;
-    return balancedShard(files, (spec) => relative(root, spec.moduleId), SHARD_DURATIONS, shard.index, shard.count);
+    // A publication suite runs alone. Its elapsed time occupies all worker slots.
+    const weights = { ...SHARD_DURATIONS };
+    for (const { file } of PUBLICATION_SUITES) {
+      const duration = weights[file];
+      if (duration !== undefined) weights[file] = duration * UNIT_WORKERS;
+    }
+    return balancedShard(files, (spec) => relative(root, spec.moduleId), weights, shard.index, shard.count);
   }
 }
 
@@ -57,7 +66,7 @@ export default defineConfig({
     // In order: the detail index reads the places enrichment.
     globalSetup: ["./__tests__/helpers/preparePlacesEnrichment.ts", "./__tests__/helpers/prepareVenueDetailIndex.ts"],
     // Rebuilding the published dataset and hashing its full history compete
-    // for CPU and disk. Run each on its usual shard after the parallel files,
+    // for CPU and disk. Run each on its assigned shard after the parallel files,
     // keeping one coverage report and the same per-test time limit.
     projects: [
       {
@@ -94,7 +103,7 @@ export default defineConfig({
     // `npm test` and the coverage gate now run the same way; the host-wide
     // cluster budget in scripts/rls/postgresHost.mjs is the second line,
     // because two worktrees can run this suite at once.
-    maxWorkers: 4,
+    maxWorkers: UNIT_WORKERS,
     coverage: {
       provider: "v8",
       reporter: ["text", "json-summary"],
