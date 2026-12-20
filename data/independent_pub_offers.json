@@ -912,6 +912,101 @@
       "offers": [
         {"title": "Sharing cheeseboard with two large glasses of port for £22", "terms": "The price covers the cheeseboard and both glasses. No glass volume is listed."}
       ]
+    },
+    "venue-uk-w168610542": {
+      "name": "Mops & Brooms", "address": "Rowley Lane, Borehamwood, WD6 5PD",
+      "source": "https://www.mcmullens.co.uk/app/uploads/2024/05/MCP-Drinks-26_web.pdf",
+      "checkedAt": "2026-12-19T23:53:10.433Z",
+      "offers": [
+        {"title": "Four Jägerbombs or four Baby Guinness shots for £15", "terms": "Choose one bundle. Check availability at the bar."},
+        {"title": "Four alcopops for £15", "terms": "Bacardi Breezers, Blue WKD or Smirnoff Ice. Check which combinations qualify."},
+        {"title": "Double a spirit for £2 extra", "terms": "Excludes Courvoisier VSOP and Baileys 50ml. Ask which spirits qualify."}
+      ]
+    },
+    "venue-uk-w309433458": {
+      "name": "The Chieftain", "address": "Cole Green Lane, Welwyn Garden City, AL7 3JF",
+      "source": "https://www.mcmullens.co.uk/app/uploads/2024/05/MCP-Drinks-26_web.pdf",
+      "checkedAt": "2026-12-19T23:53:10.433Z",
+      "offers": [
+        {"title": "Four Jägerbombs or four Baby Guinness shots for £15", "terms": "Choose one bundle. Check availability at the bar."},
+        {"title": "Four alcopops for £15", "terms": "Bacardi Breezers, Blue WKD or Smirnoff Ice. Check which combinations qualify."},
+        {"title": "Double a spirit for £2 extra", "terms": "Excludes Courvoisier VSOP and Baileys 50ml. Ask which spirits qualify."}
+      ]
+    },
+    "venue-uk-w228113389": {
+      "name": "The Cricketers", "address": "299-301 High Road, Woodford Green, IG8 9HQ",
+      "source": "https://www.mcmullens.co.uk/app/uploads/2024/05/COMM-Drinks-Only-26_web-compressed.pdf",
+      "checkedAt": "2026-12-19T23:53:12.093Z",
+      "offers": [
+        {"title": "Four alcopops for £15", "terms": "Bacardi Breezers, Blue WKD or Smirnoff Ice. Check which combinations qualify."},
+        {"title": "Double a spirit for £2 extra", "terms": "Excludes Courvoisier VSOP and Baileys 50ml. Ask which spirits qualify."}
+      ]
+    },
+    "venue-uk-w674299050": {
+      "name": "The Black Bull", "address": "16 High Street, Buntingford, SG9 9AG",
+      "source": "https://www.mcmullens.co.uk/app/uploads/2024/05/COMM-Drinks-Only-26_web-compressed.pdf",
+      "checkedAt": "2026-12-19T23:53:12.093Z",
+      "offers": [
+        {"title": "Four alcopops for £15", "terms": "Bacardi Breezers, Blue WKD or Smirnoff Ice. Check which combinations qualify."},
+        {"title": "Double a spirit for £2 extra", "terms": "Excludes Courvoisier VSOP and Baileys 50ml. Ask which spirits qualify."}
+      ]
+    },
+    "venue-uk-w350473503": {
+      "name": "The Bread & Bitter", "address": "153-155 Woodthorpe Drive, Mapperley, Nottingham, NG3 5JL",
+      "source": "https://www.castlerockbrewery.co.uk/pubs/bread-and-bitter/",
+      "checkedAt": "2026-12-19T23:53:19.489Z",
+      "offers": [
+        {"title": "Free 11th hot drink", "terms": "Collect ten coffee stamps in the Castle Rock app."}
+      ]
+    },
+    "venue-uk-w16536642": {
+      "name": "Canalhouse", "address": "48-52 Canal Street, Nottingham, NG1 7EH",
+      "source": "https://www.castlerockbrewery.co.uk/pubs/canalhouse/",
+      "checkedAt": "2026-12-19T23:55:52.861Z",
+      "offers": [
+        {"title": "Free 11th hot drink", "terms": "Collect ten coffee stamps in the Castle Rock app."}
+      ]
+    },
+    "venue-uk-w132319163": {
+      "name": "Fox & Grapes", "address": "21 Southwell Road, Nottingham, NG1 1DL",
+      "source": "https://www.castlerockbrewery.co.uk/pubs/fox-grapes/",
+      "checkedAt": "2026-12-19T23:55:57.664Z",
+      "offers": [
+        {"title": "Free 11th hot drink", "terms": "Collect ten coffee stamps in the Castle Rock app."},
+        {"title": "Eighth whisky free", "terms": "Buy seven whiskies using the Castle Rock app. Check eligible whiskies at the bar."}
+      ]
+    },
+    "venue-uk-w209158681": {
+      "name": "Kean's Head", "address": "46 Saint Mary's Gate, Nottingham NG1 1QA",
+      "source": "https://www.castlerockbrewery.co.uk/pubs/keans-head/",
+      "checkedAt": "2026-12-19T23:56:02.867Z",
+      "offers": [
+        {"title": "Free 11th hot drink", "terms": "Collect ten coffee stamps in the Castle Rock app."}
+      ]
+    },
+    "venue-uk-w78190715": {
+      "name": "Stratford Haven", "address": "2 Stratford Road, Nottingham, NG2 6BA",
+      "source": "https://www.castlerockbrewery.co.uk/pubs/stratford-haven/",
+      "checkedAt": "2026-12-19T23:56:07.590Z",
+      "offers": [
+        {"title": "Free 11th hot drink", "terms": "Collect ten coffee stamps in the Castle Rock app."}
+      ]
+    },
+    "venue-uk-w346045215": {
+      "name": "Willowbrook", "address": "13 Main Road, Nottingham, NG4 3HQ",
+      "source": "https://www.castlerockbrewery.co.uk/pubs/willowbrook/",
+      "checkedAt": "2026-12-19T23:56:10.025Z",
+      "offers": [
+        {"title": "Free 11th hot drink", "terms": "Collect ten coffee stamps in the Castle Rock app."}
+      ]
+    },
+    "venue-uk-w116810775": {
+      "name": "Lincolnshire Poacher", "address": "161-163 Mansfield Road, Nottingham, NG1 3FR",
+      "source": "https://www.castlerockbrewery.co.uk/pubs/lincolnshire-poacher/",
+      "checkedAt": "2026-12-19T23:53:16.719Z",
+      "offers": [
+        {"title": "Eighth whisky free up to £7", "terms": "Buy seven whiskies using the Castle Rock app."}
+      ]
     }
   }
 }
