@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { signInForPlanner } from "./helpers/authDoubles";
+import { ACCOUNTS, signInForPlanner } from "./helpers/authDoubles";
 
 // §10 business-state matrix (client half). Every enumerated storage state the
 // composer can hydrate from must fail SOFT: /plan always renders its composer,
@@ -91,12 +91,21 @@ async function applySeed(page: Page, seed: Seed): Promise<void> {
         });
         return;
       }
-      for (const [k, v] of Object.entries(s.session ?? {})) window.sessionStorage.setItem(k, v);
       for (const [k, v] of Object.entries(s.local ?? {})) window.localStorage.setItem(k, v);
     } catch {
       /* seeding must not itself break the fixture */
     }
   }, seed);
+}
+
+async function seedSignedInTab(page: Page, seed: Seed): Promise<void> {
+  if (!seed.session) return;
+  // First sign-in clears any previous owner's tab data.
+  await page.goto("/today");
+  await expect.poll(() => page.evaluate(() => sessionStorage.getItem("pubmax:tab-account-owner:v1"))).toBe(ACCOUNTS.A.id);
+  await page.evaluate((entries) => {
+    for (const [k, v] of entries) sessionStorage.setItem(k, v);
+  }, Object.entries(seed.session));
 }
 
 for (const viewport of [
@@ -112,19 +121,15 @@ for (const viewport of [
       await applySeed(page, state.seed);
       // The composer opens for an account with a handle.
       await signInForPlanner(page);
+      await seedSignedInTab(page, state.seed);
       await page.goto("/plan");
 
-      // The composer always resolves. The arbitration/parsers absorb every
-      // enumerated storage state instead of throwing. A valid PlanningIntent
-      // is a held acceptance, so describe-first stays closed
-      // (planComposerShowsDescribeFirst) and the concierge is the surface
-      // that proves the page resolved. Every other fixture has nothing to
-      // hold, so the describe-first heading is that proof.
-      const renderedHeading =
-        state.name === "valid restored PlanningIntent"
-          ? "Describe your outing"
-          : COMPOSER_HEADING;
-      await expect(page.getByRole("heading", { name: renderedHeading })).toBeVisible();
+      if (state.name === "valid restored PlanningIntent") {
+        await expect(page.getByRole("heading", { name: "Describe your outing" })).toBeVisible();
+        await expect(page.getByRole("button", { name: "Release this pub", exact: true })).toBeVisible();
+      } else {
+        await expect(page.getByRole("heading", { name: COMPOSER_HEADING, level: 1 })).toBeVisible();
+      }
       expect(pageErrors, `${state.name} must not raise a page error`).toEqual([]);
     });
   }
