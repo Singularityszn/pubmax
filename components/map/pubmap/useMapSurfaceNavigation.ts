@@ -248,6 +248,8 @@ export function useMapSurfaceNavigation({
   const listRef = useRef({ listViewport, listMap, splitList });
   const listCameraRef = useRef<ListCamera | null>(null);
   const rootListCameraRef = useRef<ListCamera | null>(null);
+  // Only a pub opened from a desktop list row returns to the list's camera. A search pick or a pin keeps its camera.
+  const listRowVenueRef = useRef("");
   useLayoutEffect(() => { listRef.current = { listViewport, listMap, splitList }; }, [listViewport, listMap, splitList]);
   // A reader who moves the map while a pub is open keeps the camera they chose.
   useEffect(() => {
@@ -300,7 +302,9 @@ export function useMapSurfaceNavigation({
       const padded = padding?.top === PHONE_OPENING_PADDING.top && padding.bottom === PHONE_OPENING_PADDING.bottom;
       const listCamera = view && map ? { ...view, padded } : null;
       if (entry.id === "venue" && currentSurface(stackRef.current)?.id === "venue-list") listCameraRef.current = listCamera;
-      if (stackRef.current.length === 0) rootListCameraRef.current = entry.id === "venue" && rootList ? listCamera : null;
+      const fromListRow = entry.id === "venue" && Boolean(entry.state?.venueId) && entry.state?.venueId === listRowVenueRef.current;
+      listRowVenueRef.current = "";
+      if (stackRef.current.length === 0) rootListCameraRef.current = fromListRow && rootList ? listCamera : null;
       const transition = openingTransition(stackRef.current, entry);
       const push = transition.kind === "push";
       if (push) onSurfaceCloseRef.current();
@@ -639,6 +643,8 @@ export function useMapSurfaceNavigation({
     return () => window.removeEventListener(MOBILE_SHEET_DISMISS_EVENT, onDismiss);
   }, [publishStack]);
 
+  const openingFromListRow = useCallback((venueId: string) => { listRowVenueRef.current = venueId; }, []);
+
   /** Close `id` through Back when it is the top entry, otherwise with `close`. */
   const leave = useCallback((id: MapSurfaceId, close: () => void) => {
     if (currentSurface(stackRef.current)?.id === id) back();
@@ -657,7 +663,8 @@ export function useMapSurfaceNavigation({
       rejectSelection,
       resolveSelection,
       holdsSurface: (id: MapSurfaceId) => stack.some((entry) => entry.id === id),
+      openingFromListRow,
     }),
-    [back, complete, home, leave, open, rejectSelection, resolveSelection, stack],
+    [back, complete, home, leave, open, openingFromListRow, rejectSelection, resolveSelection, stack],
   );
 }

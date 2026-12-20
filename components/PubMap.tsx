@@ -4123,7 +4123,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
         favoritePint={favoriteBeer?.id} zoneIndex={zoneIndex} viewportCenter={mapViewport.center} reader={userLocation}
         loaded={ukNationalBrowse || (venueDataReady && visibleVenueState?.cityId === cityId)}
         venueDataFailed={venueIndexFailed} onRetryVenueData={reloadVenueIndex} viewLanding={viewShardsLanding}
-        detailOpen={detailOpen} filterState={effectiveMapFilters} map={liveMap}
+        detailOpen={detailOpen} filterState={effectiveMapFilters} map={liveMap} onOpeningFromListRow={mapSurfaceTrail.openingFromListRow}
         onSelectVenue={handleVenueClick} onSelectUkBasePub={handleUkBasePubClick} onPrefetchVenue={prefetchVenueDetail}
         tonight={renderDesktopTonightLane()}
       />

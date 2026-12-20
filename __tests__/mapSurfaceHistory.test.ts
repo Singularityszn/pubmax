@@ -420,18 +420,30 @@ describe("characterisation: map surface open, back, home and reorder", () => {
 
   it.each(["back", "home"])("returns a desktop list's camera after its pub closes by %s", async (exit) => {
     await act(async () => root.render(createElement(Harness, { splitList: true })));
+    act(() => navigation.openingFromListRow(venue.state.venueId));
     openSurfaces(venue);
     expect(JSON.stringify(window.history.state)).not.toContain(String(viewport.center[0]));
+    // The app's own flight to the pub is not a reader move.
+    act(() => readerMove?.({}));
     await traverse(() => exit === "home" ? navigation.home() : navigation.back());
     expect(onReturnToMap).toHaveBeenCalledExactlyOnceWith({ ...viewport, padded: true }, false);
   });
 
   it.each([false, true])("keeps the camera a reader moved while the pub was open, desktop list %s", async (splitList) => {
     await act(async () => root.render(createElement(Harness, { splitList })));
+    act(() => navigation.openingFromListRow(venue.state.venueId));
     if (splitList) openSurfaces(venue);
     else openSurfaces({ id: "venue-list", title: "List view" }, venue);
     act(() => readerMove?.({}));
     act(() => readerMove?.({ originalEvent: new MouseEvent("mousedown") }));
+    await traverse(() => navigation.back());
+    expect(onReturnToMap).not.toHaveBeenCalled();
+  });
+
+  it.each(["", "venue-other-pub"])("keeps the camera of a pub that no desktop list row opened (row mark %j)", async (marked) => {
+    await act(async () => root.render(createElement(Harness, { splitList: true })));
+    if (marked) act(() => navigation.openingFromListRow(marked));
+    openSurfaces(venue);
     await traverse(() => navigation.back());
     expect(onReturnToMap).not.toHaveBeenCalled();
   });
