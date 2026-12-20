@@ -36,21 +36,21 @@
 }
 
 /* Keep the zoom and walk controls left of the rail so both remain clear. */
-.appShell:has(.mapRail) .mapStage :is(.maplibregl-ctrl-top-right, .mapCameraControls) {
+.appShell:has(.mapRail:not(:empty)) .mapStage :is(.maplibregl-ctrl-top-right, .mapCameraControls) {
   right: calc(300px + 16px + var(--map-chrome-gap));
 }
 
-.appShell:has(.mapRail) .mapStage .mapCameraControls {
+.appShell:has(.mapRail:not(:empty)) .mapStage .mapCameraControls {
   left: var(--map-chrome-inset, 10px);
   grid-template-columns: minmax(0, 1fr);
   pointer-events: none;
 }
 
-.appShell:has(.mapRail):is(.planning-open, .story-open) .mapStage .mapCameraControls {
+.appShell:has(.mapRail:not(:empty)):is(.planning-open, .story-open) .mapStage .mapCameraControls {
   left: calc(var(--desktop-planner-rail-width, 376px) + var(--map-chrome-gap));
 }
 
-.appShell:has(.mapRail) .mapStage .mapRecenterBtn {
+.appShell:has(.mapRail:not(:empty)) .mapStage .mapRecenterBtn {
   max-width: 100%;
   min-width: 0;
   line-height: 1.2;
@@ -60,7 +60,7 @@
 @media (min-width: 1024px) and (max-width: 1371px) {
   /* At these widths the centred city suggestion can reach the rail-side
      column. Use the open map edge while that banner occupies the centre. */
-  .appShell:has(.mapRail):has(.citySuggestBanner) .mapStage .maplibregl-ctrl-top-right {
+  .appShell:has(.mapRail:not(:empty)):has(.citySuggestBanner) .mapStage .maplibregl-ctrl-top-right {
     left: var(--map-chrome-inset, 10px);
     right: auto;
   }
