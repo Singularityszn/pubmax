@@ -2,7 +2,9 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { waitUnlessAborted } from "@/lib/abortableDelay";
-import { MAX_PUBLIC_PRICE_VENUES, type PublicPricePresence } from "@/lib/publicPricePresence";
+import type { PublicPricePresence } from "@/lib/publicPricePresence";
+import { groupsOf } from "@/lib/groupsOf";
+import { mapReadChunkSize, singleGroupRetry } from "@/lib/mapReadChunks";
 import { discardBody } from "@/lib/responseBody";
 
 type Read = { stamp: string; value: PublicPricePresence; expiresAt: number };
@@ -23,7 +25,7 @@ async function readBatch(ids: string[], signal: AbortSignal) {
       const seconds = response.status === 429 ? Number(response.headers.get("Retry-After")) : 0;
       discardBody(response);
       const delay = Number.isInteger(seconds) && seconds > 0 && seconds <= 60 ? seconds * 1000 : 0;
-      return response.status === 429 ? { limited: true, delay } as const : null;
+      return response.status === 429 ? { limited: true, delay } as const : { limited: false, refused: response.status } as const;
     }
     const body = await response.json();
     if (body?.degraded) return null;
@@ -65,8 +67,15 @@ export function useBasePricePresence(ids: readonly string[], evidence: ReadonlyM
       }
       while (reads.size > MAX_READS) reads.delete(reads.keys().next().value!);
       if (known.size) setRead({ key, values: known });
-      for (let start = 0; start < missing.length && !signal.aborted; start += MAX_PUBLIC_PRICE_VENUES) {
-        const entries = missing.slice(start, start + MAX_PUBLIC_PRICE_VENUES);
+      const queue = groupsOf(missing, mapReadChunkSize("base-price-presence"));
+      for (let index = 0; index < queue.length && !signal.aborted; index += 1) {
+        const entries = queue[index]!;
+        // A refusal from an older server can shrink the size mid-read.
+        const size = mapReadChunkSize("base-price-presence");
+        if (entries.length > size) {
+          queue.splice(index + 1, 0, ...groupsOf(entries, size));
+          continue;
+        }
         const batch = entries.map(([id]) => id);
         let result = await readBatch(batch, signal);
         if (result?.limited) {
@@ -77,6 +86,11 @@ export function useBasePricePresence(ids: readonly string[], evidence: ReadonlyM
         }
         if (signal.aborted) return;
         if (!result) continue;
+        if (result.refused !== undefined) {
+          // An older server refuses a multi-group read. Ask again in its pieces.
+          if (singleGroupRetry("base-price-presence", result.refused, entries.length)) queue.splice(index + 1, 0, entries);
+          continue;
+        }
         const { values } = result;
         for (const [id, entry] of entries) {
           const value = values.get(id);

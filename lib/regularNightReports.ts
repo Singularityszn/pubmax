@@ -28,7 +28,7 @@ export type RegularNightReportStatus = (typeof REGULAR_NIGHT_REPORT_STATUSES)[nu
 const REGULAR_NIGHT_REPORT_DECISIONS = ["confirmed", "hidden"] as const;
 export type RegularNightReportDecision = (typeof REGULAR_NIGHT_REPORT_DECISIONS)[number];
 
-/** 0 is Sunday, as `Date#getUTCDay` counts and as lib/regularNights.ts counts. */
+/** 0 is Sunday, as `Date#getUTCDay` counts. */
 export type RegularNightReportWeekday = 0 | 1 | 2 | 3 | 4 | 5 | 6;
 
 export const REGULAR_NIGHT_REPORT_NOTE_MAX = 120;
@@ -67,13 +67,20 @@ export const REGULAR_NIGHT_REPORT_WEEKDAY_CHOICES: ReadonlyArray<{ weekday: Regu
   { weekday: 0, label: "Sunday" },
 ];
 
+/** "7:30pm", the way a pub board says it. */
+export function regularNightTimeLabel(time: string | null): string | null {
+  const match = time ? /^(\d{2}):(\d{2})$/.exec(time) : null;
+  if (!match) return null;
+  const hour = Number(match[1]);
+  const minute = match[2];
+  const suffix = hour >= 12 ? "pm" : "am";
+  const twelve = hour % 12 === 0 ? 12 : hour % 12;
+  return minute === "00" ? `${twelve}${suffix}` : `${twelve}:${minute}${suffix}`;
+}
+
 export const REGULAR_NIGHT_REPORT_INVITE = "Know a regular night here? Add it";
 export const REGULAR_NIGHT_REPORT_RECEIPT = "Thanks. It shows with your handle until a person confirms it.";
 export const REGULAR_NIGHT_REPORT_SIGN_IN_LINE = "Sign in to contribute.";
-/** The quiet button under a drinker's row, for a signed-in reader who is not the reporter. */
-export const REGULAR_NIGHT_STILL_ON_LABEL = "Still on";
-/** What a "Still on" that landed says. */
-export const REGULAR_NIGHT_STILL_ON_RECEIPT = "Thanks, kept for 90 days";
 
 export type RegularNightReport = {
   id: string;

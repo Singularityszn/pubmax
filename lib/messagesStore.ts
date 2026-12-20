@@ -139,15 +139,7 @@ type MessageSendOptions = Readonly<{
   clientMessageId?: string;
 }>;
 
-/**
- * How well an inbox read went, kept APART from what it returned.
- *
- * `degraded` is not "no conversations": it says a read this answer depends on
- * could not be run, so a count or a preview may be missing or the whole list
- * may be. A failure that reads as absence is the one thing this codebase
- * refuses everywhere else (picksState, whatsOn readStatus), and the batched
- * inbox read had turned one statement timeout into an empty inbox served 200.
- */
+// A failed batched read can hide conversations. An empty result alone is not proof of an empty inbox.
 type InboxReadStatus = "ready" | "degraded";
 
 export type InboxRead = Readonly<{

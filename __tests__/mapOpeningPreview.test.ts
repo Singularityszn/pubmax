@@ -37,7 +37,7 @@ const coreRows = rowsFromSlimPayload(
 ) as SlimVenue[];
 
 describe("opening priced venues", () => {
-  it("keeps input order when priced pubs compete for an opening target", () => {
+  it("lets a disc's cheapest pub say its figure, and no other pub", () => {
     const row: SlimVenue = {
       id: "plain", name: "Plain", lat: 51.52, lng: -0.12,
       borough: "Westminster", cheapestPrice: 6,
@@ -48,11 +48,11 @@ describe("opening priced venues", () => {
     };
     const cheaper: SlimVenue = { ...row, id: "cheaper", cheapestPrice: 3 };
     const unpriced: SlimVenue = { ...row, id: "unpriced", cheapestPrice: null };
-    const result = openingPricedVenues([unpriced, row, cheaper, story]);
-    expect(result.map((venue) => venue.id)).toEqual(["plain"]);
-    expect(result[0]?.figure).toBe("£6.00");
-    expect(openingPricedVenues([cheaper, row, story]).map((venue) => venue.id)).toEqual(["cheaper"]);
-    expect(openingPricedVenues([story, row, cheaper]).map((venue) => venue.id)).toEqual(["story"]);
+    for (const rows of [[unpriced, row, cheaper, story], [story, row, cheaper]]) {
+      const result = openingPricedVenues(rows);
+      expect(result.map((venue) => [venue.id, venue.figure])).toEqual([["cheaper", "£3.00"]]);
+    }
+    expect(openingPricedVenues([story, row, cheaper], (id) => id !== "cheaper")).toEqual([]);
   });
 });
 

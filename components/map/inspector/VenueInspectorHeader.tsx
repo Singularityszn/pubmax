@@ -7,6 +7,9 @@ import type { TabKey } from "@/lib/venueInspectorTabs";
 import VenueTonightChips from "@/components/map/VenueTonightChips";
 import VenueSectionTabs from "./VenueSectionTabs";
 
+import { useVenueQuickLists } from "@/components/savedpubs/useVenueQuickLists";
+import { usePubSaveFeedback } from "@/components/savedpubs/PubSaveReturn";
+import { Button } from "@/components/ui/button";
 import VenueHeroActions from "./VenueHeroActions";
 import VenueHero from "./VenueHero";
 
@@ -58,6 +61,8 @@ export default function VenueInspectorHeader({
   revealRecord = false,
   revealRecordLate = false,
 }: VenueInspectorHeaderProps) {
+  const resumed = usePubSaveFeedback();
+  const lists = useVenueQuickLists(venue.id, venue.kind, venue.name, resumed.lists);
   return (
     <>
       <VenueHero
@@ -66,8 +71,16 @@ export default function VenueInspectorHeader({
         onGrabDragEnd={onGrabDragEnd}
         venue={venue}
         communityPhotoUrl={communityPhotoUrl}
-        actions={<VenueHeroActions venue={venue} shareVenue={shareVenue} />}
-        sheetNotices={sheetNotices}
+        actions={<VenueHeroActions venue={venue} shareVenue={shareVenue} lists={{ ...lists, busy: lists.busy || resumed.saving }} />}
+        sheetNotices={<>
+          {sheetNotices}
+          {resumed.notice ?? (lists.retry ? (
+            <div className="pubSaveReceipt" role="status">
+              Couldn’t load your lists.
+              <Button variant="secondary" size="sm" onClick={lists.retry}>Try again</Button>
+            </div>
+          ) : lists.notice && <div className="pubSaveReceipt" role="status">{lists.notice}</div>)}
+        </>}
         priceSlotRef={priceSlotRef}
         priceFall={priceFall}
         onLogPrice={onLogPrice}
