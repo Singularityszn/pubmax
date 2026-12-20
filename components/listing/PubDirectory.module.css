@@ -1,0 +1,61 @@
+.directory {
+  margin-block-start: var(--space-4);
+  border-block: 1px solid var(--hairline-strong);
+  color: var(--color-text);
+}
+
+.directory summary {
+  cursor: pointer;
+  min-height: 44px;
+  padding-block: var(--space-3);
+  font-weight: 600;
+  line-height: var(--leading-normal);
+}
+
+.directory summary span {
+  margin-inline-start: var(--space-2);
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+.directory ul {
+  margin: 0 0 var(--space-3);
+  padding: 0;
+  list-style: none;
+  columns: 18rem;
+  column-gap: var(--space-6);
+}
+
+.directory li {
+  break-inside: avoid;
+  border-block-start: 1px solid var(--hairline);
+}
+
+.directory a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: 44px;
+  padding-block: var(--space-2);
+  color: inherit;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  line-height: var(--leading-normal);
+}
+
+.directory summary span,
+.directory a span + span {
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.directory a span + span {
+  text-align: end;
+  max-width: 45%;
+}
+
+.directory a span:first-child {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

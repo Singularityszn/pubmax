@@ -3,14 +3,17 @@
 
 import type { Route } from "next";
 import { profilePath } from "@/lib/appLink";
+import { readProviderAccountSignal } from "@/lib/authProviderRevision";
 import { savedListPath } from "@/lib/savedListUrl";
 import { discardBody } from "@/lib/responseBody";
 import { normalizeHandle } from "@/lib/profiles";
-import { isListTypeEligibleForVenue } from "@/lib/savedListPolicy";
-import { safeLocalStorage } from "@/lib/safeStorage";
+import { isListTypeEligibleForVenue, WANT_TO_VISIT_LIST } from "@/lib/savedListPolicy";
+import { captureDeviceAccount } from "@/lib/deviceAccountIdentity";
+import { safeLocalStorage, safeSessionStorage } from "@/lib/safeStorage";
 import { cleanText } from "@/lib/textClean";
 import type { VenueKind } from "@/lib/venues";
-import { authedFetch } from "@/lib/authedFetch";
+import { authedActionJson, authedFetch } from "@/lib/authedFetch";
+import { BEEN_HERE_LIST, emitBeenHereChanged } from "@/lib/beenHere";
 import { loadVenueAliasMap } from "@/lib/venueAliasMap";
 
 // A list is now free text (built-in suggestion OR a custom name).
@@ -30,6 +33,39 @@ const savedPubsListeners = new Set<() => void>();
 export function subscribeSavedPubs(onChange: () => void): () => void {
   savedPubsListeners.add(onChange);
   return () => { savedPubsListeners.delete(onChange); };
+}
+
+function notifySavedPubs() {
+  for (const listener of savedPubsListeners) listener();
+}
+
+function captureSaveAccount() {
+  const signal = readProviderAccountSignal();
+  const ownsDevice = captureDeviceAccount(safeLocalStorage(), safeSessionStorage());
+  return { signal, currentAccount: () => !signal.aborted && ownsDevice() };
+}
+
+export async function saveWantToVisit(handle: string, venueId: string): Promise<"saved" | "already_saved" | null> {
+  const { signal, currentAccount } = captureSaveAccount();
+  if (!currentAccount()) return null;
+  try {
+    const { response, body } = await authedActionJson<{ outcome?: unknown }>("/api/saved-pubs", {
+      method: "POST",
+      signal,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ handle, venueId, action: "wantToVisit" }),
+    }, { requiresIdentity: true });
+    if (!currentAccount() || !response.ok || (body?.outcome !== "saved" && body?.outcome !== "already_saved")) return null;
+    // The server accepts only a current ID. Only an older local save can need alias resolution.
+    const aliases = getSaved().some((row) => row.listType === WANT_TO_VISIT_LIST && row.venueId !== venueId)
+      ? await loadVenueAliasMap() : null;
+    if (!currentAccount()) return null;
+    setSaved(aliases, venueId, WANT_TO_VISIT_LIST, true);
+    notifySavedPubs();
+    return body.outcome;
+  } catch {
+    return null;
+  }
 }
 
 // ── Pure core (no window, no storage) ────────────────────────────────────────
@@ -156,42 +192,34 @@ export function getSaved(): SavedPub[] {
   return parse(readSavedRecords());
 }
 
-function write(list: SavedPub[]): void {
-  if (!hasStorage()) return;
+function write(list: SavedPub[]): boolean {
+  if (!hasStorage()) return false;
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+    return true;
   } catch {
     // Storage full / disabled / private mode — the demo degrades silently.
-    return;
+    return false;
   }
-  for (const listener of savedPubsListeners) listener();
 }
 
-async function setSaved(
+function setSaved(
+  aliases: ReadonlyMap<string, string> | null,
   venueId: string,
   listType: ListType,
   wanted: boolean,
   note?: string,
-  venueKind?: VenueKind,
-): Promise<void> {
-  const aliases = await loadVenueAliasMap();
-  const canonical = (id: string) => aliases.get(id) ?? id;
+): boolean {
+  const canonical = (id: string) => aliases?.get(id) ?? id;
   const current = getSaved();
-  const cleanedListType = cleanListType(listType);
-  if (
-    !cleanedListType ||
-    !isListTypeEligibleForVenue(cleanedListType, venueKind)
-  ) {
-    return;
-  }
   const held = (entry: SavedPub) =>
-    entry.listType === cleanedListType && canonical(entry.venueId) === canonical(venueId);
-  if (current.some(held) === wanted) return;
-  write(
+    entry.listType === listType && canonical(entry.venueId) === canonical(venueId);
+  if (current.some(held) === wanted) return false;
+  return write(
     wanted
       ? upsertSaved(current, {
           venueId,
-          listType: cleanedListType,
+          listType,
           note: note && note.trim() ? note.trim() : undefined,
           savedAt: new Date().toISOString(),
         })
@@ -396,14 +424,42 @@ export async function fetchFollowedListsForHandle(
   }
 }
 
+async function confirmPubSave(handle: string, venueId: string, listType: string, signal: AbortSignal) {
+  try {
+    const { response, body } = await authedActionJson("/api/saved-pubs", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "ensureSaved", handle, venueId, listType }),
+    }, { requiresIdentity: true });
+    if (response.ok) return parseDTOs(body);
+    if (response.status < 500) return null;
+  } catch { /* The server may have saved the pub before the reply was lost. */ }
+  return signal.aborted ? null : fetchSavedForHandle(handle, signal);
+}
+
+export async function ensurePubSaved(
+  { handle, venueId, listType, kind }: { handle: string; venueId: string; listType: string; kind?: VenueKind },
+  signal: AbortSignal,
+  currentAccount: () => boolean,
+): Promise<string[] | null> {
+  const rows = await confirmPubSave(handle, venueId, listType, signal);
+  const lists = rows?.filter(row => row.venueId === venueId).map(row => row.listType);
+  if (!currentAccount() || !lists?.includes(listType)) return null;
+  const aliases = await loadVenueAliasMap();
+  if (!currentAccount() || !isListTypeEligibleForVenue(listType, kind)) return null;
+  setSaved(aliases, venueId, listType, true);
+  notifySavedPubs();
+  if (listType === BEEN_HERE_LIST) emitBeenHereChanged();
+  return lists;
+}
+
 /**
- * Durable toggle: POST to the API when a handle exists, mirroring the change into
+ * Set membership through the API when a handle exists, mirroring the change into
  * localStorage so a later signed-out read still reflects it, and returning the
  * fresh DTO list. With no handle (or on any failure) it updates the local store
  * only and returns null. With no handle the caller reads the local view; with a
  * handle, null means the press is unconfirmed. Never throws.
- * The local store applies `wanted` (default true), preserving an existing save's
- * note and timestamp when Save is requested again. The API still toggles.
+ * Send the same choice to both stores. A second tab can still show a removed pub.
  */
 export async function toggleSaveDurable(
   handle: string,
@@ -420,15 +476,19 @@ export async function toggleSaveDurable(
   ) {
     return null;
   }
-  // Always keep the local store in sync so a signed-out reload still shows saves.
-  await setSaved(venueId, cleanedListType, wanted, note, venueKind);
+  const { signal, currentAccount } = captureSaveAccount();
+  if (!currentAccount()) return null;
+  const aliases = await loadVenueAliasMap();
+  if (!currentAccount()) return null;
+  if (setSaved(aliases, venueId, cleanedListType, wanted, note)) notifySavedPubs();
   const h = handle.trim();
-  if (!h) return null;
+  if (!h || !currentAccount()) return null;
   try {
     const res = await authedFetch("/api/saved-pubs", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ handle: h, venueId, listType: cleanedListType, note }),
+      signal,
+      body: JSON.stringify({ handle: h, venueId, listType: cleanedListType, note, wanted }),
     }, { requiresIdentity: true });
     if (!res.ok) {
       discardBody(res);
@@ -436,8 +496,9 @@ export async function toggleSaveDurable(
     }
     const body = await res.json();
     if (body?.status === "unavailable" || !Array.isArray(body?.saved)) return null;
+    if (!currentAccount()) return null;
     // The account now holds the change, so a reader of it can read again.
-    for (const listener of savedPubsListeners) listener();
+    notifySavedPubs();
     return parseDTOs(body);
   } catch {
     return null;

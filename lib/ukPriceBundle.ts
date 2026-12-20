@@ -41,6 +41,7 @@ import {
 } from "@/lib/priceTier";
 import { isBeerPintBundleRow } from "@/lib/beerPintServing";
 import { isCocktailRecipe, isNonDrinkMenuItem } from "@/lib/nonDrinkMenuItem.mjs";
+import { UNNAMED_BEER_LINES } from "@/lib/unnamedBeerLines";
 
 export const UK_PRICE_BUNDLE_VERSION = 1;
 
@@ -478,11 +479,6 @@ const TRUNCATED_PRICE_LABEL = /^\.\d/;
 // can survive the old reader without the name of the drink.
 const MENU_FRAGMENT = /^(?:[/¬]|\d{1,2}(?:\.\d+)?%\s*\()$/u;
 
-const UNNAMED_BEER_LINES: ReadonlyMap<string, number> = new Map([
-  ["https://lordnapierstar.co.uk 2026-09-21T18:52:39.036Z", 6],
-  ["https://admin.threecrownsn16.com/uploads/menus/digestifs_2026-08-18.pdf 2026-09-21T18:56:14.089Z", 5.8],
-]);
-
 export function isCategoryQuarantined(row: UkPriceBundleRow): boolean {
   // Godet's 15 December list replaces all eight unmeasured October wines
   // with named glasses. The old labels include fragments of the navigation.
@@ -500,9 +496,6 @@ export function isCategoryQuarantined(row: UkPriceBundleRow): boolean {
     return (row.observedAt === "2026-11-02" && row.drinkLabel === "Guinness" && row.priceGbp === 6.1) ||
       (row.observedAt === "2026-08-05" && row.drinkLabel === "Lager" && row.priceGbp === 5.95);
   }
-  // Two unnamed beer lines with no measure are not a pint. Lord Napier Star's
-  // home page offers its Craft Beer of the Month at £6 on Wednesdays only. The
-  // Three Crowns line came from its digestifs PDF, which robots.txt now refuses.
   if (row.lane === "site-harvest" && row.category === "beer" && !row.drinkLabel && !row.servingSize &&
       row.priceGbp === UNNAMED_BEER_LINES.get(`${row.sourceUrl} ${row.observedAt}`)) {
     return true;

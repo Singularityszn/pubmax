@@ -25,6 +25,7 @@ import { useRouter } from "next/navigation";
 import { ArrowUp, MapPin, Sparkles } from "lucide-react";
 
 import PalChatCompanion from "./PalChatCompanion";
+import PalChatInput from "./PalChatInput";
 import PalThinkingSteps from "./PalThinkingSteps";
 import PalWorkSpotDetails from "./PalWorkSpotDetails";
 import PalSignInNeeded from "./PalSignInNeeded";
@@ -354,7 +355,7 @@ function PalChatBody({ owner }: { owner: string }) {
     readSoftKeyboardOpen,
     serverSoftKeyboardOpen,
   );
-  const composerInput = useRef<HTMLInputElement | null>(null);
+  const canSend = inputReady && !pending && Boolean(query.trim());
   const openingReadRef = useRef(0);
   const sessionRef = useRef<ReturnType<typeof createPalChatSession> | null>(null);
   const sessionControllerRef = useRef<AbortController | null>(null);
@@ -898,7 +899,7 @@ function PalChatBody({ owner }: { owner: string }) {
         setEntries([]);
         setThreadReady(true);
         setQuery("");
-        composerInput.current?.focus();
+        document.getElementById(inputId)?.focus();
       }}>New conversation</button> : null}
 
       <div className="palChatScroll" ref={scrollRef}>
@@ -1149,23 +1150,18 @@ function PalChatBody({ owner }: { owner: string }) {
         <label className="palChatSr" htmlFor={inputId}>
           {PLAN_FIELD_LABEL}
         </label>
-        <input
+        <PalChatInput
           id={inputId}
-          ref={composerInput}
-          className="palChatInput"
           value={query}
           disabled={!inputReady}
-          onChange={(event) => setQuery(event.target.value)}
-          placeholder="Quiet-ish near Bank, not pricey"
-          maxLength={500}
-          enterKeyHint="send"
-          autoComplete="off"
+          canSend={canSend}
+          onChange={setQuery}
         />
         <button
           type="submit"
           className="palChatSend pressable"
           data-primary-action=""
-          disabled={!inputReady || pending || !query.trim()}
+          disabled={!canSend}
           aria-label="Ask"
         >
           <ArrowUp size={20} aria-hidden="true" />
