@@ -144,6 +144,7 @@ async function fetchSignedInPlanSession(
 
 // Plans whose last restore settled with no member token, so none is on its way.
 const restoredWithout = new Set<string>();
+
 /**
  * Is a member token for this Plan still on its way? True before the first
  * restore and while one runs. False once a token is held, or once a restore or
@@ -196,7 +197,6 @@ export function clearPlanCapability(planId: string): void {
   restoredWithout.add(planId);
   window.dispatchEvent(new Event(planCapabilityEvent(planId)));
 }
-
 
 /** Drop every Plan's volatile authority. A seat belongs to an account, so a new account starts with none. */
 function clearAllPlanCapabilities(): void {
