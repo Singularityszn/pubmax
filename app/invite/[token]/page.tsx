@@ -224,7 +224,7 @@ export default async function PlanInvitePage({ params }: PageProps) {
         <PlanInviteCard
           key={token}
           token={token}
-          initial={inviteDetails(state, stops)}
+          initial={inviteDetails(state, stops, "initial")}
           hostHandle={state.crew[0]?.name || "Your host"}
           hasCover={Boolean(cover.ok && cover.coverId)}
           summaries={summaries}

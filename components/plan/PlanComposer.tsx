@@ -724,6 +724,7 @@ export function nightContextChanged(before: NightContext | null, after: NightCon
     || before.budgetLimitPence !== after.budgetLimitPence
     || before.zeroProof !== after.zeroProof
     || before.drinkCategory !== after.drinkCategory
+    || before.drinkServing !== after.drinkServing
     || before.wetherspoonsPreferred !== after.wetherspoonsPreferred
     || normalizePlanStopCount(before.stopCount) !== normalizePlanStopCount(after.stopCount)
     || !sameList(before.atmosphere, after.atmosphere)
@@ -3738,6 +3739,7 @@ function PlanComposerForm({
             const choice = event.target.value;
             updateNightContext({
               zeroProof: choice === "zero-proof",
+              drinkServing: null,
               drinkCategory: choice === "any" || choice === "zero-proof" ? null : choice as DrinkCategory,
             });
           }}>

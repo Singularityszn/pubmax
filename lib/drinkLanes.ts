@@ -178,7 +178,7 @@ export function filtersForSearchView(filters: Filters): Filters {
   return drink ? applyDrinkLane(filters, drink) : filters;
 }
 
-const LANE_FIELDS = ["drinkCategory", "drinkBrand", "drinkSubtype", "topShelfOnly", "requireCocktails"] as const;
+const LANE_FIELDS = ["drinkCategory", "drinkBrand", "drinkSubtype", "topShelfOnly"] as const;
 
 /**
  * A control shows the search view and writes a whole view back. The lane a
@@ -192,7 +192,8 @@ export function storedFiltersFromView(stored: Filters, next: Filters): Filters {
   if (drinkSelectionChanged(view, next)) {
     return { ...next, query: withoutSearchDrinkWords(next.query) };
   }
-  const { drinkCategory, drinkBrand, drinkSubtype, topShelfOnly, requireCocktails } = stored;
+  const { drinkCategory, drinkBrand, drinkSubtype, topShelfOnly } = stored;
+  const requireCocktails = next.requireCocktails === view.requireCocktails ? stored.requireCocktails : next.requireCocktails;
   return { ...next, drinkCategory, drinkBrand, drinkSubtype, topShelfOnly, requireCocktails };
 }
 

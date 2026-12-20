@@ -49,7 +49,7 @@ export type WalkRequest = { count: number; selectedVenueId: string; search?: str
 export function useMapPlanCoordinator(
   initial: InitialPlanState,
   search = "",
-  adoptDrink?: (filters: Filters) => void,
+  adoptDrink?: (filters: Filters, style: ReturnType<typeof buildMapSeed>["altStyle"]) => void,
 ) {
   const [{ mode, builtIds, routeMapped, unpricedPlan }, setPlan] = useState<PlanRequest>(() => ({
     mode: initial.mode,
@@ -115,7 +115,7 @@ export function useMapPlanCoordinator(
         || readMapSurfaceHistory(window.history.state)) return;
       setPlan((current) => ({ ...current, mode: "build", builtIds: canonicalMapStops(request.builtIds), unpricedPlan: request.unpricedPlan }));
       // A plain built Plan opens on the default pint lane, just as it does on a fresh map.
-      if (request.mode === "build" && !request.crawlId) adoptDrink?.(request.filters);
+      if (request.mode === "build" && !request.crawlId) adoptDrink?.(request.filters, request.altStyle);
       mapRoute();
       setWalkRequest((current) => ({
         count: current.count + 1,

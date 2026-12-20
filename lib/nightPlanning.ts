@@ -1,3 +1,4 @@
+import { planServing, type PlanDrink } from "@/lib/planDrinkServing";
 import { planPriceLimits } from "@/lib/planPriceLimits";
 import { formatGbp } from "@/lib/formatGbp";
 import { isDrinkCategory, type DrinkCategory } from "@/lib/drinks";
@@ -48,7 +49,7 @@ export function cleanPlanEditDetails(value: unknown): PlanEditDetails | null {
   };
 }
 
-export type NightContext = {
+export type NightContext = PlanDrink & {
   nightArea: NightAreaSlug | null;
   /** The place the reader named inside `nightArea`, such as Soho. Missing or null means the whole area. */
   areaFocus?: NightAreaFocus | null;
@@ -60,9 +61,6 @@ export type NightContext = {
   budget: Budget;
   /** Explicit per-person budget for the three-stop route. Never inferred from profile history. */
   budgetLimitPence: number | null;
-  zeroProof: boolean;
-  /** A null category can still represent a specific order. Use planUsesPintPrices for budget decisions. */
-  drinkCategory?: DrinkCategory | null;
   /**
    * Soft-prefer pubs that join the first-party J D Wetherspoon directory.
    * Never a hard filter: areas with few Spoons must still return three stops.
@@ -254,8 +252,9 @@ export function inferNightContext(rawQuery: unknown, now = new Date()): Inferred
   // no transport at all, and only a tube named as the WAY HOME is dropped from
   // the route rules, which lib/planGetHome.ts decides.
   const transportConstraints = transportPreferences(lower);
-  const { category, zeroProof } = planDrinkRequest(query.replace(DIET_WORD, "dietary"));
+  const { category, zeroProof, serving } = planDrinkRequest(query.replace(DIET_WORD, "dietary"));
   const drinkCategory = requestedDrinkCategory(category, zeroProof, reasons);
+  if (serving) reasons.push({ field: "drinkServing", evidence: serving, explanation: "Matched the requested serving." });
   const wetherspoonsPreferred = spoonsMentioned;
   if (wetherspoonsPreferred) {
     reasons.push({
@@ -276,6 +275,7 @@ export function inferNightContext(rawQuery: unknown, now = new Date()): Inferred
       budgetLimitPence,
       zeroProof,
       drinkCategory,
+      ...(serving ? { drinkServing: serving } : {}),
       wetherspoonsPreferred,
       atmosphere,
       foodNeeds,
@@ -315,6 +315,7 @@ function cleanContextList(value: unknown): string[] | null {
 export function cleanNightContextPatch(value: unknown): Partial<NightContext> | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   const row = value as Record<string, unknown>;
+  const drinkServing = planServing(row.drinkServing);
   const atmosphere = cleanContextList(row.atmosphere);
   const foodNeeds = cleanContextList(row.foodNeeds);
   const accessibility = cleanContextList(row.accessibility);
@@ -339,6 +340,7 @@ export function cleanNightContextPatch(value: unknown): Partial<NightContext> | 
       : typeof row.budgetLimitPence === "number" && Number.isInteger(row.budgetLimitPence) && row.budgetLimitPence >= 500 && row.budgetLimitPence <= 50_000
         ? { budgetLimitPence: row.budgetLimitPence }
         : {}),
+    ...(row.drinkServing === null || drinkServing ? { drinkServing } : {}),
     ...(typeof row.zeroProof === "boolean" ? { zeroProof: row.zeroProof } : {}),
     ...(row.drinkCategory === null || isDrinkCategory(row.drinkCategory) ? { drinkCategory: row.drinkCategory } : {}),
     ...(typeof row.wetherspoonsPreferred === "boolean" ? { wetherspoonsPreferred: row.wetherspoonsPreferred } : {}),
@@ -355,6 +357,7 @@ export function cleanNightContext(value: unknown): NightContext | null {
   if (!isNightAreaSlug(row.nightArea) || !isDaypart(row.daypart)) return null;
   if (!isPartyType(row.partyType)) return null;
   if (!isBudget(row.budget)) return null;
+  const drinkServing = planServing(row.drinkServing);
   const areaFocus = focusForArea(row.nightArea, row.areaFocus);
   return {
     nightArea: row.nightArea,
@@ -368,6 +371,7 @@ export function cleanNightContext(value: unknown): NightContext | null {
       ? row.budgetLimitPence
       : null,
     zeroProof: row.zeroProof === true,
+    ...(drinkServing ? { drinkServing } : {}),
     drinkCategory: isDrinkCategory(row.drinkCategory) ? row.drinkCategory : null,
     wetherspoonsPreferred: row.wetherspoonsPreferred === true,
     atmosphere: cleanContextList(row.atmosphere) ?? [],

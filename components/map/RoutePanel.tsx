@@ -212,7 +212,7 @@ export default function RoutePanel({
   // Wave H1: share the walked route as a map deep-link (pubs + optional band).
   const walkIds = mode === "build" && builtIds.length >= 2 ? builtIds : undefined;
   const shareDrink = walkIds && explicitBeer && !drinkPresentation
-    ? { drinkCategory: "beer", drinkBrand: "", drinkSubtype: "" }
+    ? { drinkCategory: "beer", drinkBrand: "", drinkSubtype: "", requireCocktails: drinkSelection?.requireCocktails }
     : drinkSelection;
   const shareMapHref = crawlShareMapHref({
     venueIds: walkIds ?? route.map((v) => v.id),
@@ -221,6 +221,7 @@ export default function RoutePanel({
     cityId,
     crawls: curatedCrawls,
     drinkSelection: shareDrink,
+    altStyle,
   });
 
   function addToCalendar() {

@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { MapPinned } from "lucide-react";
-import { Fragment, type ComponentProps, type ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
 import CuratedWalkPanel from "@/components/map/route/CuratedWalkPanel";
 import { MobileWalkEntries } from "@/components/plan/MobilePlanEntry";
@@ -73,14 +73,14 @@ export default function MapPlannerPanel({
   const plannerDrinkSelection = experienceLens === "all" ? filters : undefined;
   const { crawls, onLoadCrawl, ...form } = phone;
   const phoneDescribeForm = mobileViewport && isLondon ? (
-    <Fragment key={form.cityId}>
+    <>
       <MobileWalkEntries crawls={crawls} onLoadCrawl={onLoadCrawl} />
       <MobilePlanActivation
         {...form}
         initialNightArea={phonePlanArea?.slug ?? null}
         defaultDrinkSelection={plannerDefaultDrinkSelection(experienceLens, plannerDrinkSelection)}
       />
-    </Fragment>
+    </>
   ) : null;
   const builtCrawlLeads = phonePlannerOrder({
     mobileViewport, mode: panel.mode, builtCount: panel.builtIds.length,

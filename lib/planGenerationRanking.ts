@@ -1,3 +1,4 @@
+import { planCommunityCategory, type PlanDrink } from "@/lib/planDrinkServing";
 import { comparablePint } from "@/lib/comparablePint.mjs";
 import type { ConciergeVenue } from "@/lib/concierge/rank";
 import { formatGbp } from "@/lib/formatGbp";
@@ -13,12 +14,10 @@ import { nearestStaticStation } from "@/lib/staticStations";
 type ScoreAccumulator = { score: number; reasons: string[] };
 
 export function planScoringDrinkCategory(
-  context: Pick<NightContext, "drinkCategory" | "zeroProof">,
+  context: PlanDrink,
 ): DrinkCategory | null {
-  const category = context.drinkCategory;
-  return category && category !== "beer" && category !== "other" && (!context.zeroProof || category === "soft-drink")
-    ? category
-    : null;
+  if (!context.drinkServing && context.drinkCategory === "soft-drink") return "soft-drink";
+  return planCommunityCategory(context);
 }
 
 /**
@@ -64,8 +63,8 @@ function priceAndZeroProof(
     // dataset amenity is a name-match guess, so it earns a weaker signal and
     // only when no corroborated price exists. A venue with neither stays
     // neutral - it never scores below a venue this style has no evidence on.
-    const explicitSoftDrink = category === "soft-drink";
-    const naPrice = explicitSoftDrink ? drinkLensPrices?.get(venue.id) : naLensPrices?.get(venue.id);
+    const explicitSoftDrink = context.drinkCategory === "soft-drink";
+    const naPrice = context.drinkServing ? undefined : (explicitSoftDrink ? drinkLensPrices : naLensPrices)?.get(venue.id);
     if (naPrice !== undefined && (!explicitSoftDrink || naPrice.category === category)) {
       score += 4;
       if (!explicitSoftDrink) reasons.push(`corroborated alcohol-free price from ${formatGbp(naPrice.priceGbp)}`);

@@ -501,6 +501,33 @@ it("discards a cancelled cover on reopen and keeps same-attempt retries host-onl
 });
 
 
+it("updates a closed invite from the confirmed save without a second read", async () => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  capability.token = "host-session";
+  capability.role = "host";
+  installPlanEditFetch();
+  const request = globalThis.fetch;
+  const saved = vi.fn();
+  const patch = Promise.withResolvers<Response>();
+  let reads = 0;
+  vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
+    if (String(input) === "/api/plans/plan-edit-test") {
+      if (init?.method === "PATCH") return patch.promise;
+      if (++reads > 1) return json({}, 503);
+    }
+    return request(input, init);
+  });
+  await render(createElement(PlanEditModal, { planId: "plan-edit-test", inviteToken: token, onSaved: saved }));
+  await act(async () => namedButton("Edit crawl").click());
+  await act(async () => namedButton("Save changes").click());
+  await act(async () => vi.advanceTimersByTimeAsync(30_000));
+  await act(async () => namedButton("Close").click());
+  const confirmed = { plan: { id: "plan-edit-test", routeRevision: 2 }, stops: [], context: null };
+  await act(async () => patch.resolve(json(confirmed)));
+  expect(saved).toHaveBeenCalledExactlyOnceWith(confirmed);
+  expect(reads).toBe(1);
+});
+
 it("refreshes the parent from canonical state after a closed editor finishes saving", async () => {
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
   capability.token = "host-session";

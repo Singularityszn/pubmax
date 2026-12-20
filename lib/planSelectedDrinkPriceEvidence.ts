@@ -1,5 +1,5 @@
+import { planCommunityCategory, type PlanDrink } from "@/lib/planDrinkServing";
 import type { MapLensPrice } from "@/lib/mapExperienceLens";
-import type { NightContext } from "@/lib/nightPlanning";
 import { categoryLabel, isDrinkCategory, type DrinkCategory } from "@/lib/drinks";
 
 export type SelectedDrinkPriceEvidence = {
@@ -29,16 +29,16 @@ export function cleanSelectedDrinkPriceEvidence(value: unknown): SelectedDrinkPr
 
 export function selectedDrinkPriceEvidenceForPrice(
   price: MapLensPrice | null | undefined,
-  context: Pick<NightContext, "drinkCategory" | "zeroProof">,
+  context: PlanDrink,
 ): SelectedDrinkPriceEvidence | null {
-  if (context.zeroProof || !context.drinkCategory || context.drinkCategory === "beer"
-    || price?.category !== context.drinkCategory || price.source !== "community"
+  const category = planCommunityCategory(context);
+  if (!category || price?.category !== category || price.source !== "community"
     || !Number.isFinite(price.priceGbp) || price.priceGbp <= 0
     || typeof price.submittedAt !== "number" || !Number.isFinite(price.submittedAt)) return null;
   const reportedAt = new Date(price.submittedAt);
   if (!Number.isFinite(reportedAt.getTime())) return null;
   return cleanSelectedDrinkPriceEvidence({
-    category: context.drinkCategory, pence: Math.round(price.priceGbp * 100),
+    category, pence: Math.round(price.priceGbp * 100),
     serving: null, source: "community", reportedAt: reportedAt.toISOString(),
   });
 }

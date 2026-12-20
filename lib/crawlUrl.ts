@@ -1,3 +1,4 @@
+import { unmatchedPlanServing, type PlanDrink } from "@/lib/planDrinkServing";
 import type { Route } from "next";
 import {
   initialFilters,
@@ -12,7 +13,6 @@ import {
   parseDrinkCategoryParam,
 } from "@/lib/drinkBrands";
 import { isMapLensDrinkCategory, type DrinkCategory } from "@/lib/drinks";
-import type { NightContext } from "@/lib/nightPlanning";
 import { parseDrinkMaxPence } from "@/lib/pourBudgetFilter";
 import { parseDrinkSubtypeParam } from "@/lib/drinkSubtypes";
 import { parseZoneParam } from "@/lib/zones";
@@ -53,19 +53,19 @@ export const altStyleStopNoun: Record<AltCrawlStyle, string> = {
 // the slider bounds, unknown styles drop. It NEVER throws on bad input.
 
 /** A specific soft drink satisfies zero-proof without widening to all alcohol-free drinks. */
-export function generatedMapDrinkLane(context: Pick<NightContext, "drinkCategory" | "zeroProof">): DrinkCategory {
+export function generatedMapDrinkLane(context: PlanDrink): DrinkCategory {
   if (context.zeroProof && context.drinkCategory !== "soft-drink") return "alcohol-free";
   return context.drinkCategory ?? "beer";
 }
 
 /** An alcohol-free request can be tea or water. Generic alcohol-free prices do not identify either. */
-export function unpricedPlanDrink(context: Pick<NightContext, "drinkCategory" | "zeroProof">): boolean {
-  return context.drinkCategory === "other" || context.zeroProof;
+export function unpricedPlanDrink(context: PlanDrink): boolean {
+  return context.drinkCategory === "other" || context.zeroProof || unmatchedPlanServing(context);
 }
 
 export function appendUnpricedPlanDrink(params: URLSearchParams, category: Filters["drinkCategory"]) {
   params.set("routeDrink", "other");
-  if (category === "alcohol-free" || category === "soft-drink") params.set("drink", category);
+  if (category !== "beer" && isMapLensDrinkCategory(category)) params.set("drink", category);
 }
 
 export type CrawlUrlState = {
@@ -161,6 +161,11 @@ function encodeDrinkLens(params: URLSearchParams, state: CrawlUrlState) {
   encodeDrinkMax(params, encodedCategory, state.drinkMaxPence);
 }
 
+export function appendCrawlStyle(params: URLSearchParams, style?: AltCrawlStyle) {
+  if (style && style !== "pint") params.set("alt", style);
+  else params.delete("alt");
+}
+
 export function encodeCrawl(state: CrawlUrlState): string {
   const { mode, filters, builtIds, selectedVenueId } = state;
   const params = new URLSearchParams();
@@ -183,7 +188,7 @@ export function encodeCrawl(state: CrawlUrlState): string {
   // Only the "on" case is encoded — off is the default, so a bare link stays short.
   if (filters.requirePintDrops) params.set("drops", "1");
   if (filters.requireNonAlcoholic) params.set("low", "1");
-  if (!state.unpricedPlan && filters.requireCocktails) params.set("cocktails", "1");
+  if (filters.requireCocktails) params.set("cocktails", "1");
   if (filters.requireFood) params.set("food", "1");
   // The beer-garden feature filter, so /gardens can open the map with it on.
   if (filters.requireBeerGarden) params.set("garden", "1");
@@ -198,7 +203,7 @@ export function encodeCrawl(state: CrawlUrlState): string {
   if (state.bandId) params.set("band", state.bandId);
   if (state.landmarkId) params.set("landmark", state.landmarkId);
   // Only encode an alt style when it isn't the default "pint".
-  if (state.altStyle && state.altStyle !== "pint") params.set("alt", state.altStyle);
+  appendCrawlStyle(params, state.altStyle);
   if (state.crawlId) params.set("crawl", state.crawlId);
   return params.toString();
 }
@@ -211,7 +216,7 @@ export function encodeCrawl(state: CrawlUrlState): string {
 // fewer than two stops or a mixed-city list, which cannot describe one walk.
 export function buildCrawlMapHref(
   venueIds: string[],
-  context?: Pick<NightContext, "drinkCategory" | "zeroProof"> | null,
+  context?: PlanDrink | null,
 ): Route | null {
   const ids = venueIds.filter(Boolean);
   const first = ids[0];
@@ -255,7 +260,7 @@ function decodeDrinkLens(params: URLSearchParams, filters: Partial<Filters>): bo
       // whose wine/gin hints don't appear in name/searchText (false negatives).
       filters.drinkCategory = drinkCategory;
       if (drinkCategory === "cocktail") filters.requireCocktails = true;
-    } else if (cocktailsFlag) {
+    } else if (cocktailsFlag && !(params.get("mode") === "build" && params.get("pubs"))) {
       filters.drinkCategory = "cocktail";
     }
   }

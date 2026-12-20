@@ -1,13 +1,17 @@
 import { describe, expect, it } from "vitest";
 
-import { inviteCostPerHead, type InviteStop } from "@/lib/planInviteDetails";
+import { inferNightContext, cleanNightContext } from "@/lib/nightPlanning";
+import { buildCrawlMapHref } from "@/lib/crawlUrl";
+import { planScoringDrinkCategory } from "@/lib/planGenerationRanking";
+import { planUsesPintPrices } from "@/lib/planGenerationDto";
+import { inviteDetails, inviteCostPerHead, type InviteStop } from "@/lib/planInviteDetails";
 import type { PlanState } from "@/lib/plan";
 
 const stop = (venueId: string, priceGbp: number | null): InviteStop => ({
   venueId,
   venueName: venueId,
   position: 0,
-  listedPint: priceGbp === null ? null : { pence: Math.round(priceGbp * 100) },
+  listedPint: priceGbp === null ? null : { pence: Math.round(priceGbp * 100), observedAt: null },
   coordinates: null,
   address: null,
 });
@@ -21,6 +25,49 @@ function plan(overrides: Partial<PlanState> = {}): PlanState {
 }
 
 describe("invite cost per head", () => {
+  it.each([
+    ["a pint of lemonade", "pint"],
+    ["a half-pint of lager", "half"],
+    ["half a pint of lager", "half"],
+    ["a bottle of beer", "bottle"],
+  ])("rejects generic prices for %s from inference through the saved map link", (order, serving) => {
+    const context = cleanNightContext(inferNightContext(`${order} in Camden`).context)!;
+    expect(context.drinkServing).toBe(serving);
+    expect(planUsesPintPrices(context)).toBe(false);
+    expect(planScoringDrinkCategory(context)).toBeNull();
+    const stops = ["one", "two"].map((venueId, position) => ({
+      venueId, venueName: venueId, position,
+      selectedDrinkPriceEvidence: {
+        category: "soft-drink" as const, pence: 300 + position * 100, serving: null,
+        source: "community" as const, reportedAt: "2026-12-01T00:00:00.000Z",
+      },
+    }));
+    const state = plan({ context, stops });
+    expect(inviteCostPerHead(state, [stop("one", 5), stop("two", 5)])).toBeNull();
+    const card = inviteDetails(state, []);
+    expect(buildCrawlMapHref(["one", "two"], card.drink)).toContain("routeDrink=other");
+  });
+
+  it("keeps a personal pint when another serving is refused or belongs to a friend", () => {
+    for (const query of ["I want a pint, not half a pint of lemonade", "I want a pint with lime then my friend wants half a lager"]) {
+      expect(planUsesPintPrices(inferNightContext(query).context)).toBe(true);
+    }
+  });
+
+  it("uses confirmed prices only after a reorder and keeps the public pint date", () => {
+    const observedAt = "2026-12-01T00:00:00.000Z";
+    const state = plan({ stops: [
+      { venueId: "one", venueName: "One", position: 1 },
+      { venueId: "two", venueName: "Two", position: 0,
+        listedPint: { pence: 500, observedAt, sourceLabel: "private", sourceUrl: null } },
+    ] });
+    expect(inviteDetails(state, [stop("one", 5), stop("two", 5)], "initial").costPerHead).toBe("£10.00 a head");
+    const card = inviteDetails(state, [{ ...stop("one", 5), address: "Camden" }, stop("two", 5)]);
+    expect(card.costPerHead).toBeNull();
+    expect(card.stops[0]?.listedPint).toEqual({ pence: 500, observedAt });
+    expect(card.stops[1]).toMatchObject({ venueId: "one", address: "Camden", listedPint: null });
+  });
+
   it("adds one listed pint price per stop and fails closed when a stop has no price", () => {
     const state = plan({ stops: [{ venueId: "one", venueName: "One", position: 0 }, { venueId: "two", venueName: "Two", position: 1 }] });
     expect(inviteCostPerHead(state, [stop("one", 5.2), stop("two", 6.1)])).toBe("£11.30 a head");

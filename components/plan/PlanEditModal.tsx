@@ -12,7 +12,7 @@ import type { PendingCoverState } from "@/components/plan/planCoverPreset";
 import { savePendingPlanCover } from "@/components/plan/planCoverPreset";
 import { londonDateTimeInputFromIso, londonDateTimeInputToIso } from "@/lib/planIntake";
 import { cleanNightContext } from "@/lib/nightPlanning";
-import type { PlanState, PlanStopDTO } from "@/lib/plan";
+import type { PlanState } from "@/lib/plan";
 import type { DrinkCategory } from "@/lib/drinks";
 import { editableStopsFromStored, type EditableStop } from "@/lib/planRouteEditor";
 import { planUsesPintPrices } from "@/lib/planGenerationDto";
@@ -229,21 +229,20 @@ export default function PlanEditModal({ planId, inviteToken, lockedFirstVenueId,
         if (currentAttempt()) setNotice(errorMessageFrom(body, "Could not save the crawl. Try again."));
         return;
       }
-      const nextState: PlanState = isPlanState(body) ? body : {
-        ...state,
-        plan: { ...state.plan, title: draft.title, startTime, note: draft.note || null, drinkCategory: draft.drink.drinkCategory },
-        context: context ?? state.context,
-        stops: stops as PlanStopDTO[],
-      };
+      if (!isPlanState(body) || body.plan.id !== planId) {
+        if (currentAttempt()) setNotice("Could not read the saved crawl. Reopen the editor to check it.");
+        return;
+      }
       if (currentAttempt()) {
-        setState(nextState);
-        setStops(editableStopsFromStored(nextState.stops));
-        setDraft(draftFromState(nextState));
-        parentRefreshRef.current++;
-        ownerRef.current.onSaved?.(nextState);
-      } else {
-        if (stillOwner() && ownerRef.current.onSaved) {
-          const refresh = ++parentRefreshRef.current;
+        setState(body);
+        setStops(editableStopsFromStored(body.stops));
+        setDraft(draftFromState(body));
+      }
+      if (stillOwner() && ownerRef.current.onSaved) {
+        const refresh = ++parentRefreshRef.current;
+        if (currentAttempt() || inviteToken) {
+          ownerRef.current.onSaved(body);
+        } else {
           void fetchPlanSeat(`/api/plans/${planId}`, {
             cache: "no-store", headers: { authorization: `Bearer ${memberToken}` },
           }).then(async (response) => {
@@ -310,7 +309,7 @@ export default function PlanEditModal({ planId, inviteToken, lockedFirstVenueId,
                 <select disabled={editingDisabled} value={draft.drink.drinkCategory ?? (draft.drink.zeroProof ? "alcohol-free" : "")} onChange={(event) => {
                   const choice = event.target.value as DrinkCategory | "";
                   const zeroProof = choice === "alcohol-free";
-                  setDraft({ ...draft, drink: { drinkCategory: zeroProof ? null : choice || null, zeroProof } });
+                  setDraft({ ...draft, drink: { drinkCategory: zeroProof ? null : choice || null, zeroProof, drinkServing: null } });
                 }}>
                   <option value="">Any drink</option>
                   {DRINK_CATEGORIES.map((category) => <option key={category} value={category}>{categoryLabel(category)}</option>)}

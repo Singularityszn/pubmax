@@ -1,5 +1,6 @@
 import "server-only";
 
+import { planCommunityCategory } from "@/lib/planDrinkServing";
 import { canonicalBundledVenueId } from "@/lib/bundledVenueAliases";
 import { createHash, createHmac, randomBytes, randomUUID } from "node:crypto";
 
@@ -166,10 +167,10 @@ function routeRevisionOf(plan: PlanDTO): number {
     : 1;
 }
 
-async function revalidatePlanStops(stops: PlanStopDTO[]): Promise<PlanStopDTO[]> {
+async function revalidatePlanStops(stops: PlanStopDTO[], context?: NightContext | null): Promise<PlanStopDTO[]> {
   if (!stops.some((stop) => stop.selectedDrinkPriceEvidence)) return stops;
   const { revalidateSavedDrinkEvidence } = await import("@/lib/planSelectedDrinkPriceEvidence.server");
-  return revalidateSavedDrinkEvidence(stops);
+  return revalidateSavedDrinkEvidence(stops, context);
 }
 
 async function revalidateCompletion(completion: PlanCompletionDTO): Promise<PlanCompletionDTO> {
@@ -237,13 +238,14 @@ async function readSupabasePlanState(
     throw new Error(stopsError?.message ?? membersError?.message ?? actionsError?.message);
   }
   const rawContext = (planRow as Record<string, unknown>).night_context;
+  const context = storedNightContext(rawContext);
   return {
     plan: planWithStoredDetails(planFromRow(planRow as Record<string, unknown>), rawContext),
-    stops: await revalidatePlanStops((stopRows ?? []).map((row) => stopFromRow(row as Record<string, unknown>))),
+    stops: await revalidatePlanStops((stopRows ?? []).map((row) => stopFromRow(row as Record<string, unknown>)), context),
     crew: socialOwnerAccountId === null
       ? (memberRows ?? []).map((row) => memberFromRow(row as Record<string, unknown>))
       : [],
-    context: storedNightContext(rawContext),
+    context,
     actions: (actionRows ?? []).map((row) => ({
       id: String(row.id),
       type: row.type as PlanActionDTO["type"],
@@ -626,7 +628,7 @@ function publicState(value: MemoryPlan): PlanState {
 
 async function publicValidatedState(value: MemoryPlan): Promise<PlanState> {
   const state = publicState(value);
-  return { ...state, stops: await revalidatePlanStops(state.stops) };
+  return { ...state, stops: await revalidatePlanStops(state.stops, state.context) };
 }
 
 function stamp(): string {
@@ -802,8 +804,7 @@ export const memoryPlanStore: PlanStore = {
       // semantics equivalent to the production RPC transaction.
       const context = update.context ?? plan.context;
       plan.stops = stops.map((stop) => {
-        if (!stop.selectedDrinkPriceEvidence ||
-          (!context?.zeroProof && stop.selectedDrinkPriceEvidence.category === context?.drinkCategory)) return stop;
+        if (!stop.selectedDrinkPriceEvidence || stop.selectedDrinkPriceEvidence.category === planCommunityCategory(context)) return stop;
         const nextStop = { ...stop };
         delete nextStop.selectedDrinkPriceEvidence;
         return nextStop;
@@ -829,8 +830,7 @@ export const memoryPlanStore: PlanStore = {
     if (update.context) {
       plan.context = structuredClone(update.context);
       for (const stop of plan.stops) {
-        if (stop.selectedDrinkPriceEvidence && (update.context.zeroProof
-          || stop.selectedDrinkPriceEvidence.category !== update.context.drinkCategory)) {
+        if (stop.selectedDrinkPriceEvidence && stop.selectedDrinkPriceEvidence.category !== planCommunityCategory(update.context)) {
           delete stop.selectedDrinkPriceEvidence;
         }
       }

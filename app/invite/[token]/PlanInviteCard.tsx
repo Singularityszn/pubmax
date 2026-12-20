@@ -10,6 +10,7 @@ import PlanInviteRsvp from "@/components/plan/PlanInviteRsvp";
 import InviteMeetingChange from "@/components/plan/InviteMeetingChange";
 import VenueImage from "@/components/media/VenueImage";
 import PlanCoverArtwork from "@/components/plan/PlanCoverArtwork";
+import { formatObservedDate } from "@/lib/dataFreshnessFormat";
 import { planUsesPintPrices } from "@/lib/planGenerationDto";
 import { numberPlanStops } from "@/lib/planStopNumbers";
 import { venueDirectionsUrl } from "@/lib/venueJourney";
@@ -118,6 +119,9 @@ export default function PlanInviteCard({ initial, hostHandle, token, hasCover, s
               <span className="invite__stopPosition">{stop.number}</span>
               <div className="invite__stopName">
                 <span>{stop.venueName}</span>
+                {stop.listedPint?.observedAt && Number.isFinite(Date.parse(stop.listedPint.observedAt)) ? (
+                  <small>Pint · <time dateTime={stop.listedPint.observedAt}>{formatObservedDate(new Date(stop.listedPint.observedAt))}</time></small>
+                ) : null}
               </div>
               {usesPintPrices && stop.listedPint ? (
                 <PintPriceBadge className="invite__stopPrice" priceGbp={stop.listedPint.pence / 100} venueId={stop.venueId} />

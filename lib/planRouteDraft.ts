@@ -1,4 +1,5 @@
 import type { PlanningConfidence, PlanningEvidenceSource, PlanRouteTotals } from "@/lib/planIntelligence";
+import { planCommunityCategory } from "@/lib/planDrinkServing";
 import { cleanNightContext, type NightContext } from "@/lib/nightPlanning";
 import {
   PLANNING_INTENT_SOURCES,
@@ -165,7 +166,7 @@ function cleanStringList(value: unknown, maxItems = 12, maxLength = 240): string
 
 function matchingSelectedDrinkPriceEvidence(value: unknown, context: NightContext | null): SelectedDrinkPriceEvidence | null {
   const price = cleanSelectedDrinkPriceEvidence(value);
-  return price && context && !context.zeroProof && price.category === context.drinkCategory ? price : null;
+  return price && price.category === planCommunityCategory(context) ? price : null;
 }
 
 function cleanAlternative(

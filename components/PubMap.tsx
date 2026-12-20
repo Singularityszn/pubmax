@@ -830,8 +830,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
     setRouteMapped, mapRoute, hideRoute, routeRequestToken,
     planningOpen,
     setPlanningOpen,
-    plannedNightArea,
-    activateGeneratedPlan, unpricedPlan, selectMapDrink,
+    plannedNightArea, activateGeneratedPlan, unpricedPlan, selectMapDrink,
     walkRequest,
   } = useMapPlanCoordinator({
     mode: seed.mode,
@@ -1980,8 +1979,9 @@ function MapApplication({ model }: { model: LiveMapModel }) {
     }
   }, [changeExperienceLens]);
 
-  function adoptWalkDrink(linked: typeof filters) {
+  function adoptWalkDrink(linked: typeof filters, style: AltCrawlStyle) {
     changeExperienceLens("all");
+    setAltStyle(style);
     setFilters((current) => filtersForLinkedPlan(current, linked));
   }
 
@@ -2774,7 +2774,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
     const lane = generatedMapDrinkLane(generated.context);
     if (lane !== DEFAULT_DRINK_LANE) setFavoritePintState(null);
     setFilters((current) => applyDrinkLane({ ...current, query: withoutSearchDrinkWords(current.query) }, lane === "other" ? DEFAULT_DRINK_LANE : lane, { clearRefinements: true }));
-    if (lane === DEFAULT_DRINK_LANE || lane === "other") setAltStyle("pint");
+    setAltStyle("pint");
     activateGeneratedPlan(generated.context.nightArea, ids, unpricedPlanDrink(generated.context));
     markPalRouteActivation();
     setActiveCrawl(null);

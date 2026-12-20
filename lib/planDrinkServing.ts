@@ -1,0 +1,36 @@
+import { measureNamedInDrinkText, statedDrinkMeasure, type DrinkMeasure } from "@/lib/drinkMeasure";
+import type { DrinkCategory } from "@/lib/drinks";
+
+export type PlanDrink = {
+  drinkCategory?: DrinkCategory | null;
+  zeroProof: boolean;
+  drinkServing?: PlanServing | null;
+};
+export type PlanServing = DrinkMeasure | "glass" | "jug" | "cup" | "pot" | "can";
+
+export function planServing(value: unknown): PlanServing | null {
+  if (value === "glass" || value === "jug" || value === "cup" || value === "pot" || value === "can") return value;
+  return statedDrinkMeasure(value);
+}
+
+export function requestedServing(order: string): PlanServing | null {
+  const fraction = measureNamedInDrinkText(order);
+  if (fraction) return fraction;
+  const size = /\b\d+\s*ml\b/.exec(order);
+  if (size) return statedDrinkMeasure(size[0].replace(/\s/g, "")) ?? "other";
+  const unit = /\b(bottle|glass|jug|cup|pot|can(?= of\b))\b|\b(single|double|bottled|canned)\b(?! (?:pub|bar|stop|venue)\b)/.exec(order);
+  if (unit?.[2] === "bottled") return "bottle";
+  if (unit?.[2] === "canned") return "can";
+  if (unit) return planServing(unit[1] ?? unit[2]);
+  return /\bpint\b/.test(order) ? "pint" : null;
+}
+
+export function unmatchedPlanServing(drink: PlanDrink): boolean {
+  return !!drink.drinkServing && (drink.drinkServing !== "pint" || (!!drink.drinkCategory && drink.drinkCategory !== "beer"));
+}
+
+export function planCommunityCategory(drink: PlanDrink | null | undefined): DrinkCategory | null {
+  if (!drink || drink.zeroProof || drink.drinkServing) return null;
+  const category = drink.drinkCategory;
+  return category && category !== "beer" && category !== "other" ? category : null;
+}

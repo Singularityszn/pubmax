@@ -47,7 +47,7 @@ export default function RouteHeader({
       const href = window.location.href;
       // URL sync is debounced. Use the current selection and all IDs even while prices load.
       await navigator.clipboard.writeText(
-        builtIds || linkDrinkSelection ? linkWithMapPlanDrinkSelection(href, linkDrinkSelection, builtIds, searchQuery) : href,
+        builtIds || linkDrinkSelection ? linkWithMapPlanDrinkSelection(href, linkDrinkSelection, builtIds, searchQuery, altStyle) : href,
       );
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
