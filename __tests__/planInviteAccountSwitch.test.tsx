@@ -500,8 +500,10 @@ it("discards a cancelled cover on reopen and keeps same-attempt retries host-onl
   expect(container!.querySelector("button")).toBeNull();
 });
 
-
-it("updates a closed invite from the confirmed save without a second read", async () => {
+it.each([
+  { source: "invite", inviteToken: token, revision: 2 },
+  { source: "Plan", inviteToken: undefined, revision: 3 },
+])("sends the correct save result to $source after the editor closes", async ({ inviteToken, revision }) => {
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
   capability.token = "host-session";
   capability.role = "host";
@@ -510,61 +512,34 @@ it("updates a closed invite from the confirmed save without a second read", asyn
   const saved = vi.fn();
   const patch = Promise.withResolvers<Response>();
   let reads = 0;
-  vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
-    if (String(input) === "/api/plans/plan-edit-test") {
-      if (init?.method === "PATCH") return patch.promise;
-      if (++reads > 1) return json({}, 503);
-    }
-    return request(input, init);
-  });
-  await render(createElement(PlanEditModal, { planId: "plan-edit-test", inviteToken: token, onSaved: saved }));
-  await act(async () => namedButton("Edit crawl").click());
-  await act(async () => namedButton("Save changes").click());
-  await act(async () => vi.advanceTimersByTimeAsync(30_000));
-  await act(async () => namedButton("Close").click());
-  const confirmed = { plan: { id: "plan-edit-test", routeRevision: 2 }, stops: [], context: null };
-  await act(async () => patch.resolve(json(confirmed)));
-  expect(saved).toHaveBeenCalledExactlyOnceWith(confirmed);
-  expect(reads).toBe(1);
-});
-
-it("refreshes the parent from canonical state after a closed editor finishes saving", async () => {
-  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-  capability.token = "host-session";
-  capability.role = "host";
-  installPlanEditFetch();
-  const request = globalThis.fetch;
-  let finishPatch!: (response: Response) => void;
-  const patch = new Promise<Response>((resolve) => { finishPatch = resolve; });
-  let persisted = false;
-  const saved = vi.fn();
+  let saving = false;
   vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
     const response = await request(input, init);
-    if (String(input) === "/api/plans/plan-edit-test" && init?.method === "PATCH") {
-      persisted = true;
-      return patch;
+    if (String(input) !== "/api/plans/plan-edit-test") return response;
+    if (init?.method === "PATCH") {
+      saving = true;
+      return patch.promise;
     }
-    if (String(input) === "/api/plans/plan-edit-test" && persisted) {
-      const body = await response.json();
-      return json({ ...body, plan: { ...body.plan, routeRevision: 3, title: "Latest saved crawl" } });
-    }
-    return response;
+    if (++reads === 1) return response;
+    if (inviteToken) return json({}, 503);
+    const body = await response.json();
+    return json({ ...body, plan: { ...body.plan, routeRevision: 3, title: "Latest saved crawl" } });
   });
-  await render(createElement(PlanEditModal, { planId: "plan-edit-test", onSaved: saved }));
+  await render(createElement(PlanEditModal, { planId: "plan-edit-test", inviteToken, onSaved: saved }));
   await act(async () => namedButton("Edit crawl").click());
   await act(async () => namedButton("Save changes").click());
-  expect(persisted).toBe(true);
+  expect(saving).toBe(true);
   await act(async () => vi.advanceTimersByTimeAsync(30_000));
   await act(async () => container!.querySelector<HTMLButtonElement>('[aria-label="Close edit crawl"]')!.click());
-  await act(async () => finishPatch(json({
-    plan: { id: "plan-edit-test", title: "Old PATCH response", routeRevision: 2 }, stops: [], context: null,
-  })));
+  const confirmed = { plan: { id: "plan-edit-test", title: "PATCH response", routeRevision: 2 }, stops: [], context: null };
+  await act(async () => patch.resolve(json(confirmed)));
+  expect(reads).toBe(inviteToken ? 1 : 2);
   expect(saved).toHaveBeenCalledTimes(1);
-  expect(saved.mock.calls[0]![0].plan.routeRevision).toBe(3);
-  expect(saved.mock.calls[0]![0].plan.title).toBe("Latest saved crawl");
+  expect(saved.mock.calls[0]![0].plan.routeRevision).toBe(revision);
+  if (inviteToken) expect(saved).toHaveBeenCalledWith(confirmed);
+  else expect(saved.mock.calls[0]![0].plan.title).toBe("Latest saved crawl");
   expect(container!.querySelector<HTMLDialogElement>("dialog")?.open).toBe(false);
 });
-
 
 it.each(["capability changes", "component unmounts", "newer save completes"] as const)("drops an old parent refresh when the %s", async (departure) => {
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });

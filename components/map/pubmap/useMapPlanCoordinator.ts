@@ -207,40 +207,42 @@ export function useMapPlanPresentation({
 }) {
   // Crawl routes price stops as pints, so a bar/food id that sneaks into
   // builtIds (old URL, stale localStorage) must never resolve into the route.
-  const builtRoute = useMemo(
-    () =>
-      builtIds
-        .map((id) => venueById.get(canonicalBundledVenueId(id)))
-        .filter((venue): venue is Venue => venue !== undefined && isPubVenue(venue)),
-    [builtIds, venueById],
-  );
+  const slots = useMemo(() => builtIds.map((id) => {
+    const venue = venueById.get(canonicalBundledVenueId(id));
+    return venue && isPubVenue(venue) ? venue : undefined;
+  }), [builtIds, venueById]);
+  const builtRoute = useMemo(() => slots.filter((venue): venue is Venue => !!venue), [slots]);
   const route = mode === "suggest" ? suggestedRoute : builtRoute;
   const routePending = routeMapped && mode === "build" && builtIds.length >= 2
     && builtIds.some((id) => !venueById.has(canonicalBundledVenueId(id)) && !settledBuiltStopIds?.has(id));
   const walk = mode === "build" ? activeCrawl?.walk : undefined;
-  const routeMappedActive = routeMapped && (walk ? walk.stops.length >= 2 : route.length >= 2);
+  const routeIncomplete = mode === "build" && !walk && builtIds.length >= 2 && route.length < builtIds.length;
+  const mappedWithGaps = routeMapped && routeIncomplete && (routePending || route.length > 0);
+  const routeMappedActive = mappedWithGaps || (routeMapped && (walk?.stops ?? route).length >= 2);
   const walkForMap = routeMappedActive ? walk : undefined;
-  const routeForMap = useMemo<MapRouteStop[]>(
-    () => routePending && !walk ? [] : routeMappedActive ? walk?.stops ?? route : activePlanRoute,
-    [activePlanRoute, route, routeMappedActive, routePending, walk],
-  );
-  const crawlKey = encodeStops(route.map(({ longitude, latitude }) => [longitude, latitude]));
+  const routeForMap = useMemo<MapRouteStop[]>(() => {
+    if (!routeMappedActive) return activePlanRoute;
+    if (!routeIncomplete) return walk?.stops ?? route;
+    return slots.flatMap((venue, index) => venue ? [{ ...venue, partialRouteNumber: index + 1 }] : []);
+  }, [activePlanRoute, route, routeMappedActive, routeIncomplete, slots, walk]);
+  const crawlKey = routeIncomplete ? "" : encodeStops(route.map(({ longitude, latitude }) => [longitude, latitude]));
   const planKey = encodeStops(activePlanRoute.map(({ longitude, latitude }) => [longitude, latitude]));
-  const crawlRouting = useWalkRoute(crawlKey, routeMappedActive && !walk && !routePending);
+  const crawlRouting = useWalkRoute(crawlKey, routeMappedActive && !walk);
   const planRouting = useWalkRoute(planKey, !routeMappedActive);
   const mapRouting = routeMappedActive ? crawlRouting : planRouting;
   const routeForMapLegs = useMemo(() => {
+    if (mappedWithGaps) return buildRouteLegs([], "walk");
     const summary = buildRouteLegs(routeMappedActive ? route : activePlanRoute, "walk");
     if (!walk || !routeMappedActive) return mapRouting?.legs ? upgradeRouteSummary(summary, mapRouting.legs) : summary;
     const totalKm = curatedWalkKm(walk);
     return { ...summary, totalKm, totalMinutes: curatedWalkMinutes(walk) };
-  }, [activePlanRoute, route, routeMappedActive, walk, mapRouting]);
+  }, [activePlanRoute, route, routeMappedActive, walk, mapRouting, mappedWithGaps]);
 
-  const walkRouteNote = walkForMap || routeForMap.length < 2 ? undefined
+  const walkRouteNote = walkForMap || mappedWithGaps || routeForMap.length < 2 ? undefined
     : mapRouting === undefined ? "Finding walking route"
     : mapRouting?.source === "ors" ? undefined
     : mapRouting?.legs?.some((leg) => leg.source === "ors") ? "Dashed legs are straight-line estimates"
     : "Walking route unavailable";
 
-  return { route, routePending, routeMappedActive, routeForMap, routeForMapLegs, walkForMap, mapRouting, walkingLegs: crawlRouting?.legs, walkRouteNote };
+  return { route, routePending, routeIncomplete, routeMappedActive, routeForMap, routeForMapLegs, walkForMap, mapRouting, walkingLegs: crawlRouting?.legs, walkRouteNote };
 }

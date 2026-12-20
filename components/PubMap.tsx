@@ -1318,7 +1318,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
   // Pals walk together: the crew's opted-in Pals walk only the plan's own
   // route, never a crawl the reader is building beside it.
   const crewPals = useCrewPals();
-  const { route, routePending, routeMappedActive, routeForMap, routeForMapLegs, walkForMap, mapRouting, walkingLegs, walkRouteNote } = useMapPlanPresentation({
+  const { route, routePending, routeIncomplete, routeMappedActive, routeForMap, routeForMapLegs, walkForMap, mapRouting, walkingLegs, walkRouteNote } = useMapPlanPresentation({
     mode,
     builtIds,
     routeMapped,
@@ -1338,7 +1338,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
     totalMinutes: journeyTotalMinutes,
   } = useCrawlJourneys(
     route,
-    !routePending && crawlJourneysWanted(isLondon, planningOpen, routeMappedActive),
+    !routeIncomplete && crawlJourneysWanted(isLondon, planningOpen, routeMappedActive),
   );
   const distanceFromUserKm = useMemo(() => {
     const firstStop = route[0];
@@ -3657,9 +3657,9 @@ function MapApplication({ model }: { model: LiveMapModel }) {
     return <PourBudgetFilterChip lane={budgetLane} maxPence={activeBudgetPence} readStatus={budgetReadStatus} onRetry={retryListedPrices} onClear={clearBudget} />;
   }
   function mobilePlanDoor(createHref?: string): PlanDoor {
-    const builtStopCount = builtStopCountFor({ mode, routeMappedActive, builtCount: route.length });
+    const builtStopCount = builtStopCountFor({ mode, routeMappedActive, builtCount: routeIncomplete ? builtIds.length : route.length });
     const planActive = routeMappedActive || activePlanRoute.length >= 2;
-    const door = planDoorWords({ planActive, planStopCount: routeForMap.length, builtStopCount, fixedWalk: Boolean(walkForMap), activePlanHref, createHref });
+    const door = planDoorWords({ planActive, planStopCount: routeIncomplete && routeMappedActive ? builtIds.length : routeForMap.length, builtStopCount, fixedWalk: Boolean(walkForMap), activePlanHref, createHref });
     return { ...door, open: () => (door.href ? window.location.assign(door.href) : openPlanning()) };
   }
   function toggleMobileMapList() { setMapListOpen((open) => !open); changeMapOverlay("none"); }
@@ -4356,7 +4356,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
         />
       ) : null}
       {!mobileViewport ? <ActiveRoundChip refreshKey={activeRoundStartedCode} /> : null}
-      {!routePending && showMappedRouteChip({ mobile: mobileViewport, mapped: routeMappedActive, mode, stopCount: route.length, walk: Boolean(curatedWalk), planningOpen }) ? (
+      {!routeIncomplete && showMappedRouteChip({ mobile: mobileViewport, mapped: routeMappedActive, mode, stopCount: route.length, walk: Boolean(curatedWalk), planningOpen }) ? (
         <MappedRouteChip
           stopCount={routeMappedActive ? routeForMap.length : route.length} walk={curatedWalk}
           totalKm={routeForMapLegs.totalKm}
