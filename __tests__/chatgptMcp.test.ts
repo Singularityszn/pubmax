@@ -4,6 +4,8 @@ import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { createNightArchitectServer, type NightArchitectData, type PublicPub } from "@/lib/chatgpt/server";
 import { publicPubDetails } from "@/lib/chatgpt/data.server";
 import { loadRecentCityPintsOrNull } from "@/lib/cheapestHunt.server";
+import { CRAWL_LIMITS } from "@/lib/crawlCostCalculator";
+import { readSpoonsValue } from "@/lib/spoonsValue.server";
 
 const venue = {
   id: "venue-test", name: "The Test Arms", area: "Camden",
@@ -44,12 +46,20 @@ describe("Night Architect MCP public tools", () => {
       "find_cheap_pints", "find_cheap_drinks", "pub_prices", "pub_details", "plan_crawl",
       "crawl_cost", "crawl_routes", "pint_index", "drink_index", "nearby_stations", "search", "fetch",
     ]);
+    const cost = tools.find(tool => tool.name === "crawl_cost")!;
+    for (const [field, { min, max }] of Object.entries(CRAWL_LIMITS)) {
+      const parameter = field === "drinksPerStop" ? "rounds" : field;
+      expect(cost.inputSchema.properties?.[parameter]).toMatchObject({ type: "integer", minimum: min, maximum: max });
+    }
     const result = await client.callTool({ name: "pubmaxx_search_venues", arguments: { query: "Camden" } });
     expect(result.isError).not.toBe(true);
     expect(result.structuredContent).toMatchObject({ area: "Camden", venues: [venue] });
     const resources = await client.listResources();
     const resource = await client.readResource({ uri: resources.resources[0]!.uri });
-    expect(resource.contents[0]).toMatchObject({ mimeType: "text/html;profile=mcp-app", text: "<html>Map</html>" });
+    expect(resource.contents[0]).toMatchObject({
+      mimeType: "text/html;profile=mcp-app", text: "<html>Map</html>",
+      _meta: { ui: { domain: "https://pubmaxxing.com", csp: { connectDomains: [], resourceDomains: [] } } },
+    });
   });
 });
 
@@ -166,6 +176,7 @@ it.each(["unattributed", "missing", "modelled", "selected-drink"])("refuses a re
     ...replacement, ...(kind === "selected-drink" ? { drinkCategory: "wine" } : {}),
   } });
   expect(result.isError).toBe(true);
+  expect(result.structuredContent).toMatchObject({ error: { code: "PRICE_EVIDENCE_MISSING", retryable: false } });
 });
 it.each(["undated", "stale", "future"])("counts a %s attributable price toward a replacement ceiling", async (kind) => {
   const client = await connect({ detail: async (id) => ({
@@ -345,6 +356,12 @@ it("requires a location and keeps price sources out of both MCP representations"
 
 it("rejects partial locations, unaffordable crawls and foreign fetch IDs", async () => {
   const client = await connect();
+  for (const place of [undefined, "Unrecognised district", "Manchester, London"]) {
+    const result = await client.callTool({ name: "find_cheap_drinks", arguments: { place, drink: "tea" } });
+    expect(result.isError).toBe(true);
+    expect(result.content).toMatchObject([{ text: expect.stringMatching(/area|station|town/i) }]);
+    expect(JSON.stringify(result.content)).not.toMatch(/postcode|coordinates|address/i);
+  }
   for (const [name, args] of [
     ["find_cheap_pints", { lat: 51.5 }],
     ["find_cheap_pints", { place: "cheap pints in London", lat: 51.5 }],
@@ -357,6 +374,19 @@ it("rejects partial locations, unaffordable crawls and foreign fetch IDs", async
   }
   const bill = await client.callTool({ name: "crawl_cost", arguments: { stops: 3, rounds: 2, people: 4, pricePence: 585 } });
   expect(bill.structuredContent).toMatchObject({ totalPence: 14040, perPersonPence: 3510 });
+});
+
+it("reports historical basket costs without ranking venues by alcohol quantity", async () => {
+  const client = await connect();
+  const { pack } = await readSpoonsValue();
+  const costs = pack!.rows.map(row => row.pence);
+  const index = await client.callTool({ name: "drink_index", arguments: { index: "spoons" } });
+  expect(index.isError).not.toBe(true);
+  expect(index.structuredContent).toMatchObject({
+    status: "ready", publishedAt: pack!.provenance.publishedAt, venueCount: costs.length,
+    basketPence: { minimum: Math.min(...costs), maximum: Math.max(...costs) },
+  });
+  expect(JSON.stringify(index)).not.toMatch(/bestRounds|alcoholUnits|milliunits/);
 });
 
 it("compares pints for Guinness and keeps the drink and price ceiling together", async () => {
@@ -423,16 +453,21 @@ it("keeps coffee and large packs behind the menu checks and recognises cider pin
   ]) });
 });
 
-it("keeps cocktails out of tea and espresso searches but finds them by name", async () => {
+it("keeps alcohol out of ordinary drink searches but finds named spirits and cocktails", async () => {
   useMenuDate();
   const client = await connect();
-  async function drinks(drink: string, place = "London") {
+  async function drinks(drink: string, location: string | { lat: number; lng: number } = "London") {
     const result = await client.callTool({ name: "find_cheap_drinks", arguments: {
-      place, drink, serving: "any", limit: 5,
+      ...(typeof location === "string" ? { place: location } : location), drink, serving: "any", limit: 5,
     } });
     expect(result.isError).not.toBe(true);
     return (result.structuredContent as { pubs: Array<{ drink: string; category: string }> }).pubs;
   }
+  const chocolate = await drinks("hot chocolate", { lat: 53.95479, lng: -1.07024 });
+  expect(chocolate).toContainEqual(expect.objectContaining({ drink: "Hot Chocolate" }));
+  expect(chocolate.some(row => row.category === "beer" || row.category === "cocktail")).toBe(false);
+  const cider = await drinks("cider", { lat: 53.37627, lng: -4.39303 });
+  expect(cider.some(row => row.category === "cocktail")).toBe(false);
   const tea = await drinks("tea", "cheapest tea in London");
   expect(tea).toContainEqual(expect.objectContaining({ drink: "Tea", measure: "Pot" }));
   for (const row of [...tea, ...await drinks("iced tea")]) {
@@ -441,6 +476,17 @@ it("keeps cocktails out of tea and espresso searches but finds them by name", as
   const espresso = await drinks("espresso");
   expect(espresso.length).toBeGreaterThan(0);
   for (const row of espresso) expect(row.category).toBe("coffee");
+  for (const drink of ["milk", "elderflower", "tonic"]) {
+    for (const row of await drinks(drink)) expect(row.category).toBe("soft-drink");
+  }
+  expect(await drinks("Black Cow Pure Milk Vodka")).toContainEqual(expect.objectContaining({ category: "vodka" }));
+  expect(await drinks("ginger ale")).toContainEqual(expect.objectContaining({ category: "soft-drink" }));
+  const guinness = await drinks("Guinness Zero");
+  expect(guinness.length).toBeGreaterThan(0);
+  for (const row of guinness) {
+    expect(row.category).toBe("alcohol-free");
+    expect(row.drink).toMatch(/Guinness/i);
+  }
   expect(await drinks("Bloomsbury Iced Tea")).toContainEqual(expect.objectContaining({
     drink: "Bloomsbury Iced Tea", category: "cocktail",
   }));
@@ -511,17 +557,19 @@ it("finds tea and coffee for hot and non-alcoholic drinks without substituting a
   }
 });
 
-it("keeps the requested serving for juice without mixing in wine or half pints", async () => {
+it("keeps requested servings and excludes low-alcohol beers from zero alcohol searches", async () => {
   useMenuDate();
   const client = await connect();
-  for (const drink of ["orange juice", "soft drinks", "alcohol-free"]) {
+  for (const drink of ["orange juice", "soft drinks", "alcohol-free", "non-alcoholic beer", "0% beer"]) {
     const result = await client.callTool({ name: "find_cheap_drinks", arguments: {
       place: "London", drink, serving: "pint",
     } });
-    const { pubs } = result.structuredContent as { pubs: Array<{ measure: string; category: string }> };
+    const { pubs } = result.structuredContent as { pubs: Array<{ drink: string; measure: string; category: string }> };
     expect(pubs.length).toBeGreaterThan(0);
     for (const row of pubs) {
-      expect(row.category).toBe(drink === "alcohol-free" ? "alcohol-free" : "soft-drink");
+      const softDrink = drink === "orange juice" || drink === "soft drinks";
+      expect(row.category).toBe(softDrink ? "soft-drink" : "alcohol-free");
+      if (!softDrink) expect(row.drink).toMatch(/\b0(?:\.0\b|\s*%)/);
       expect(row.measure).toMatch(/^(?:pint|568\s*ml)$/i);
     }
   }

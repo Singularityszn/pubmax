@@ -3,8 +3,6 @@
 # npm run gate:e2e-skips refuses a test line with no issue above it.
 # Delete a block in the pull request that fixes its tests, then close the issue.
 
-# https://github.com/Singularityszn/pubmax/issues/2701 map-console-health.spec.ts
-[chromium-gl] › map-console-health.spec.ts › /map stays console-healthy across repeated /map↔/feed navigation
 
 # https://github.com/Singularityszn/pubmax/issues/2701 map-drink-plan.spec.ts
 [chromium] › map-drink-plan.spec.ts › victorian-soho Beer shares retain their drink through catalogue hydration and copying
