@@ -1,4 +1,5 @@
 import { expect, test } from "./helpers/ownClientIp";
+import { expectLayoutSettled } from "./helpers/layoutSettled";
 
 import { openPlanSuggestions, chooseDescribeFirstStopCount } from "./helpers/planDescribeFirst";
 import { signInForPlanner } from "./helpers/authDoubles";
@@ -25,6 +26,10 @@ for (const viewport of [{ width: 1440, height: 1000 }, { width: 390, height: 844
         await page.getByRole("button", { name: "Plan it", exact: true }).click();
         expect((await initialResponse).status()).toBe(200);
         await expect(page.locator("#plan-route-status")).toContainText("Route ready.");
+        await expect(page.locator("#plan-route-status")).toBeFocused();
+        const heading = page.locator("#plan-result-title");
+        await expectLayoutSettled(heading);
+        await expect(heading).toBeInViewport({ ratio: 1 });
         const tune = page.getByRole("button", { name: "Tune details", exact: true }).and(page.locator('[aria-haspopup="dialog"]'));
         await expect(tune).toBeVisible();
         await tune.click();

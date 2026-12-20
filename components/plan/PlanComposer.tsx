@@ -1655,7 +1655,8 @@ function revealPlanRouteStatus(
     (typeof window !== "undefined" &&
       typeof window.matchMedia === "function" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-  status.scrollIntoView?.({
+  const target = status.id === "plan-route-status" ? status.closest(".planResult") ?? status : status;
+  target.scrollIntoView?.({
     behavior: status.id === "plan-composer-error" ? "instant" : planRouteRevealBehavior(reduce),
     block: "start",
   });
