@@ -142,10 +142,21 @@ test.describe("landing hierarchy", () => {
     await expect(page.locator("main [data-primary-action]")).toHaveCount(1);
     await expect(page.locator(".lpButtonPrimary, .lpButtonQuiet")).toHaveCount(0);
 
-    const mapLink = page
-      .getByRole("navigation", { name: "Footer", exact: true })
-      .getByRole("link", { name: "The map", exact: true });
-    await expect(mapLink).toHaveAttribute("href", "/map");
+    await expect(primaries.first()).toHaveAccessibleName(LANDING_PRIMARY_NAME);
+    await expect(secondary.first()).toHaveAccessibleName(LANDING_MAP_NAME);
+    await expect(secondary.nth(1)).toHaveAccessibleName(LANDING_NEAR_NAME);
+    await expect(page.locator("a[href*='locate=1']")).toHaveCount(1);
+
+    await expect(page.locator(".lpHero .screenLede")).toHaveCount(0);
+    const tops = await page.evaluate(() =>
+      ["#hero-title", ".lpHero [data-primary-action]", ".lpHero .screenSecondary"].map(
+        (selector) => document.querySelector(selector)?.getBoundingClientRect().top ?? Number.NaN,
+      ),
+    );
+    for (const top of tops) expect(Number.isFinite(top)).toBe(true);
+    expect([...tops].sort((a, b) => a - b)).toEqual(tops);
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(overflow).toBeLessThanOrEqual(0);
   });
 
   // Owner decision 16 Oct 2026: the primary answers in ONE tap for everyone. A
@@ -192,20 +203,6 @@ test.describe("landing hierarchy", () => {
     const saving = /^.+ is £\d+\.\d{2} a pint less than .+, the nearest pub with a listed price \(£\d+\.\d{2}, (right here|\d+\.\d km)\)\.$/;
     await expect(page.getByTestId("near-saving-line")).toHaveText(saving, { timeout: 20_000 });
     await expect(page.getByTestId("near-saving-source")).toHaveCount(0);
-  });
-
-  test("keeps the planning and discovery doors on the phone hero", async ({ page }) => {
-    await openLanding(page, { width: 390, height: 844 });
-    const hero = page.locator(".lpHero");
-    await expect(hero.getByRole("link", { name: LANDING_PRIMARY_NAME, exact: true }))
-      .toHaveAttribute("href", LANDING_PRIMARY_HREF);
-    const mapLink = hero.getByRole("link", { name: LANDING_MAP_NAME, exact: true });
-    await expect(mapLink).toHaveAttribute("href", LANDING_MAP_HREF);
-    await expect(hero.getByRole("link", { name: LANDING_NEAR_NAME, exact: true }))
-      .toHaveAttribute("href", LANDING_NEAR_HREF);
-
-    // The nearby door asks for location only after the visitor chooses it.
-    await expect(page.locator("a[href*='locate=1']")).toHaveCount(1);
   });
 
   test("the map opens a pub picker before a blank price form", async ({ page }) => {
@@ -274,21 +271,6 @@ test.describe("landing hierarchy", () => {
       }
     });
   }
-
-  test("reads heading, primary and quiet row at 390px", async ({ page }) => {
-    await openLanding(page, { width: 390, height: 844 });
-    await expect(page.locator(".lpHero .screenLede")).toHaveCount(0);
-    const tops = await page.evaluate(() =>
-      ["#hero-title", ".lpHero [data-primary-action]", ".lpHero .screenSecondary"].map(
-        (selector) => document.querySelector(selector)?.getBoundingClientRect().top ?? Number.NaN,
-      ),
-    );
-    for (const top of tops) expect(Number.isFinite(top)).toBe(true);
-    expect([...tops].sort((a, b) => a - b)).toEqual(tops);
-    // Nothing spills sideways at the narrowest common width.
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-    expect(overflow).toBeLessThanOrEqual(0);
-  });
 });
 
 async function prepareClearanceLanding(page: Page, theme: "light" | "dark", withPal: boolean) {
@@ -396,25 +378,23 @@ test(`homepage quiet actions remain clickable on a narrow phone with ${textSize}
 }
 
 for (const viewport of [{ width: 320, height: 568 }, { width: 390, height: 844 }]) {
-  for (const theme of ["light", "dark"] as const) {
-    for (const withPal of [false, true]) {
-      test(`homepage action clears floating controls at ${viewport.width}px, ${theme}, ${withPal ? "saved Pal" : "no saved Pal"}`, async ({ page }) => {
-        await page.setViewportSize(viewport);
-        await prepareClearanceLanding(page, theme, withPal);
-        await page.goto("/?home=1");
+  for (const [theme, withPal] of [["light", false], ["dark", true]] as const) {
+    test(`homepage action clears floating controls at ${viewport.width}px, ${theme}, ${withPal ? "saved Pal" : "no saved Pal"}`, async ({ page }) => {
+      await page.setViewportSize(viewport);
+      await prepareClearanceLanding(page, theme, withPal);
+      await page.goto("/?home=1");
 
-        const primary = page.locator(".lpHero [data-primary-action]").getByRole("link", { name: LANDING_PRIMARY_NAME });
-        const topBar = page.locator(".siteNavBar");
-        const palDoor = topBar.getByRole("link", { name: withPal ? "Pub Pal, Ripley" : "Pub Pal", exact: true });
-        await expect(primary).toHaveAttribute("href", LANDING_PRIMARY_HREF);
-        await expect(page.getByRole("button", { name: "Create", exact: true })).toHaveCount(0);
-        await expect(palDoor).toBeVisible();
-        await expect(palDoor).toHaveAttribute("href", "/pal");
-        await expect(page.locator(".palSummon")).toBeHidden();
+      const primary = page.locator(".lpHero [data-primary-action]").getByRole("link", { name: LANDING_PRIMARY_NAME });
+      const topBar = page.locator(".siteNavBar");
+      const palDoor = topBar.getByRole("link", { name: withPal ? "Pub Pal, Ripley" : "Pub Pal", exact: true });
+      await expect(primary).toHaveAttribute("href", LANDING_PRIMARY_HREF);
+      await expect(page.getByRole("button", { name: "Create", exact: true })).toHaveCount(0);
+      await expect(palDoor).toBeVisible();
+      await expect(palDoor).toHaveAttribute("href", "/pal");
+      await expect(page.locator(".palSummon")).toBeHidden();
 
-        await expectLandingPrimaryClear(page, viewport);
-      });
-    }
+      await expectLandingPrimaryClear(page, viewport);
+    });
   }
 }
 

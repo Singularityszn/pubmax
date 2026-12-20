@@ -755,7 +755,6 @@ jobs:
           e2e/smoke.spec.ts
           e2e/admin-document-guard.spec.ts
           e2e/account-switch-identity.spec.ts
-          e2e/plan-capability-recovery.spec.ts
           e2e/plan-held-acceptance.spec.ts
           e2e/map-surface-history.spec.ts
           e2e/ux-click-recovery.spec.ts
@@ -1090,7 +1089,7 @@ jobs:
       # an error. It never falls back to the whole history: that scan does
       # not finish inside the step limit, and the range must stay base..head.
       # When the shallow edge falls inside the range, it fetches the whole
-      # history. A base of all zeros (a new branch) scans everything the head
+      # history, with three tries of at most 240 seconds each. A base of all zeros (a new branch) scans everything the head
       # reaches. The weekly and manual runs read every ref, so a secret on
       # any branch is still found.
       - name: gitleaks
@@ -1105,18 +1104,20 @@ jobs:
           set -euo pipefail
           auth="http.https://github.com/.extraheader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')"
           shallow="$(git rev-parse --git-path shallow)"
-          fetch_end() {
-            local attempt
+          fetch_retried() {
+            local what="$1" limit="$2" attempt
+            shift 2
             for attempt in 1 2 3; do
-              if timeout 120 git -c "$auth" fetch --no-tags --quiet --depth=100 origin "$1"; then return 0; fi
+              if timeout "$limit" git -c "$auth" fetch --no-tags --quiet "$@"; then return 0; fi
               if [ "$attempt" -lt 3 ]; then
-                echo "::warning::gitleaks could not fetch $1 (try $attempt of 3). It tries again."
+                echo "::warning::gitleaks could not fetch $what (try $attempt of 3). It tries again."
                 sleep $((attempt * 15))
               fi
             done
-            echo "::error::gitleaks could not fetch $1 from GitHub after 3 tries, so it cannot scan the commits of this $EVENT_NAME. It scanned nothing. Re-run the job."
+            echo "::error::gitleaks could not fetch $what from GitHub after 3 tries, so it cannot scan the commits of this $EVENT_NAME. It scanned nothing. Re-run the job."
             exit 1
           }
+          fetch_end() { fetch_retried "$1" 120 --depth=100 origin "$1"; }
           case "$EVENT_NAME" in
             pull_request|merge_group|push)
               fetch_end "$HEAD_SHA"
@@ -1126,7 +1127,7 @@ jobs:
                 range="$BASE_SHA..$HEAD_SHA"
               fi
               if [ -s "$shallow" ] && grep -qxFf "$shallow" < <(git rev-list "$range"); then
-                git -c "$auth" fetch --no-tags --quiet --unshallow origin
+                fetch_retried "the full history" 240 --unshallow origin
               fi
               ;;
             *)

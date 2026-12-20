@@ -16,7 +16,7 @@ import GroupChatAvatar from "@/components/messages/GroupChatAvatar";
 import { IconButton } from "@/components/ui/icon-button";
 import MessageNotificationSettings from "@/components/messages/MessageNotificationSettings";
 import { invalidateMessagesInbox } from "@/lib/messagesInboxClient";
-import { InboxLoading } from "@/components/messages/MessageLoading";
+import { InboxLoading, ThreadLoadingShell } from "@/components/messages/MessageLoading";
 import { MOBILE_MEDIA_QUERY } from "@/lib/breakpoints";
 import {
   conversationAcceptsMessages,
@@ -29,9 +29,6 @@ import { inboxTimeLabel } from "@/lib/messageTimeline";
 import { readConnection, shouldPrefetch } from "@/lib/prefetchVenue";
 
 import { useInboxThreadsLoader } from "./useInboxThreadsLoader";
-
-import "./messages.css";
-import "./messagesInboxEmpty.css";
 
 // The messaging inbox (PRD E4 / Wave I2): conversations for the signed-in
 // linked actor. Bearer via authedActionFetch; unsigned viewers get a sign-in prompt.
@@ -47,6 +44,11 @@ import "./messagesInboxEmpty.css";
 // the inbox on every thread open and poll it every 20s underneath the
 // conversation. When the pane is hidden by the thread it reads nothing and
 // subscribes to nothing; the list loads when the reader comes back to it.
+
+// Both routes load the same inbox bundle. Only the conversation needs the thread.
+export const MessageThread = dynamic(() => import("@/components/messages/MessageThread"), {
+  loading: () => <ThreadLoadingShell />,
+});
 
 // The new-message dialog loads on demand to reduce the cold inbox download.
 // Pointer-down or focus on New message starts that download before activation.
@@ -92,8 +94,7 @@ export function MessagesThreadEmptyCopy(): React.JSX.Element | null {
   return (
     <div>
       <MessageCircle className="messagesThreadEmptyIcon" size={44} aria-hidden="true" />
-      <h2>Your messages</h2>
-      <p>Choose a conversation or start a new message.</p>
+      <h2>Choose or start a chat</h2>
     </div>
   );
 }
@@ -269,20 +270,18 @@ export default function MessagesInboxClient({
           <EmptyState
             title="No messages yet."
             action={<Link href="/plan" prefetch={false}>Plan a pub crawl</Link>}
-          >
-            Message a mate, or send a plan to a group chat.
-          </EmptyState>
+          />
         </div>
       ) : (
         <>
           {failed ? (
             <p className="inboxStaleNotice" role="status">
-              <span>Couldn&rsquo;t refresh this list. It shows what loaded last.</span>
+              <span>Couldn&rsquo;t refresh. Chats may be out of date.</span>
               {retryButton}
             </p>
           ) : partial ? (
             <p className="inboxStaleNotice" role="status">
-              <span>Couldn&rsquo;t check for new messages. Your conversations are here.</span>
+              <span>Couldn&rsquo;t check for new messages.</span>
               {retryButton}
             </p>
           ) : null}

@@ -1,3 +1,4 @@
+import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
 import { ACCOUNTS, installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
@@ -72,4 +73,24 @@ test("photo history loads images only when they are nearby", async ({ page }) =>
   await frames.nth(20).scrollIntoViewIfNeeded();
   expect((await photoRequest).ok()).toBe(true);
   await expect(frames.nth(20).locator(".messagePhotoButton")).toBeVisible();
+});
+
+test("all attachment choices are readable and reachable on a small phone", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await storeThemeChoice(page, "light");
+  const auth = await installAuthDoubles(page, { analyticsConsent: "denied" });
+  await seedSignedIn(page, "A");
+  await auth.signedInAs("A");
+  await page.route("**/api/messages?**", (route) => route.fulfill({ json: { conversations: [] } }));
+  await page.route("**/api/messages/c1**", (route) => route.fulfill({ json: {
+    messages: [], conversation: { kind: "direct", members: [ACCOUNTS.A.handle, ACCOUNTS.B.handle] },
+  } }));
+  await page.goto("/messages/c1");
+  await page.getByRole("button", { name: "Add an attachment" }).click();
+  const poll = page.getByRole("button", { name: "Start a poll" });
+  await expect(poll).toBeVisible();
+  const contrast = await new AxeBuilder({ page }).include(".messageAttachSheet").withRules(["color-contrast"]).analyze();
+  expect(contrast.violations).toEqual([]);
+  await poll.click();
+  await expect(page.getByRole("textbox", { name: "Question" })).toBeVisible();
 });

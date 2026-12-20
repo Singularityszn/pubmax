@@ -21,7 +21,7 @@ const legacyRecovery = new Map<string, string>();
 export const PLAN_SEAT_HEADER = "x-plan-seat";
 export const PLAN_HTTP_ONLY_SESSION = "__pubmax_http_only_plan_session__";
 /** Keep invite and route surfaces from waiting forever on a stalled session read. */
-const PLAN_SESSION_RESTORE_TIMEOUT_MS = 5_000;
+export const PLAN_SESSION_RESTORE_TIMEOUT_MS = 5_000;
 const INVITE_MISS_WINDOW_MS = 30_000;
 let inviteMiss: { planId: string; account: AbortSignal; at: number } | null = null;
 
@@ -172,6 +172,18 @@ async function fetchSignedInPlanSession(
   }
 }
 
+// Plans whose last restore settled with no member token, so none is on its way.
+const restoredWithout = new Set<string>();
+
+/**
+ * Is a member token for this Plan still on its way? True before the first
+ * restore and while one runs. False once a token is held, or once a restore or
+ * a clear left none.
+ */
+export function planCapabilityOnItsWay(planId: string): boolean {
+  return !volatile.has(planId) && (restoration.has(planId) || !restoredWithout.has(planId));
+}
+
 export function planCapabilityEvent(planId: string): string {
   return `pubmax-plan-member-change:${planId}`;
 }
@@ -198,6 +210,7 @@ export function writePlanCapability(planId: string, capability: VolatileCapabili
   watchAccountBoundary();
   if (inviteMiss?.planId === planId) inviteMiss = null;
   volatile.set(planId, capability);
+  restoredWithout.delete(planId);
   // Bearer capabilities are intentionally memory-only. Persisted plan
   // continuity stores role labels, never mutation authority or secrets.
   window.dispatchEvent(new Event(planCapabilityEvent(planId)));
@@ -211,6 +224,7 @@ export function clearPlanCapability(planId: string): void {
   restorationAbort.get(planId)?.abort();
   restorationAbort.delete(planId);
   restoration.delete(planId);
+  restoredWithout.add(planId);
   window.dispatchEvent(new Event(planCapabilityEvent(planId)));
 }
 
@@ -346,11 +360,16 @@ export function restorePlanCapability(planId: string, reason?: "invite-open" | "
   })().finally(() => {
     if (restoration.get(planId) === request) {
       restoration.delete(planId);
+      const left = !volatile.has(planId);
+      if (left) restoredWithout.add(planId);
       if (reason === "invite-reply" && inviteMiss?.planId === planId) inviteMiss = null;
+      // A written token already sent this event, and each event is a new seat to the crew.
+      if (left) window.dispatchEvent(new Event(planCapabilityEvent(planId)));
     }
     if (restorationAbort.get(planId) === controller) restorationAbort.delete(planId);
   });
   restoration.set(planId, request);
+  restoredWithout.delete(planId);
   return request;
 }
 

@@ -378,9 +378,10 @@ export default function CrewsPanel({
           </button>
         </div>
       ) : crews.length === 0 ? (
-        <p className="crews__empty" role="status">
-          {CREW_EMPTY_COPY}
-        </p>
+        <>
+          <p className="crews__empty" role="status">{CREW_EMPTY_COPY}</p>
+          {start === "idle" && status === "ready" ? <p className="crews__note">{CREW_WHAT_IT_IS}</p> : null}
+        </>
       ) : visibleCrews.length === 0 ? (
         <div className="crews__notice" role="status">
           <p>No crews match this filter.</p>
@@ -413,9 +414,7 @@ export default function CrewsPanel({
         </ul>
       )}
 
-      {start === "idle" ? (
-        <p className="crews__note">{CREW_WHAT_IT_IS}</p>
-      ) : (
+      {start !== "idle" && (
         <form
           className="crews__form"
           onSubmit={(event) => {

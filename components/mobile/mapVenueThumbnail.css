@@ -1,0 +1,43 @@
+.mapVenueThumbnail {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 56px;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: var(--radius);
+  background: var(--color-surface-panel);
+  color: var(--color-text-muted);
+}
+
+.mapVenueThumbnail .venueImage {
+  display: grid;
+  place-items: center;
+}
+
+.mapVenueSign.pubSign {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: var(--sign-paint);
+  color: var(--sign-ink);
+}
+
+.mapVenueSign::before {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border: 1px solid currentColor;
+  border-radius: 48% 48% 3px 3px;
+  opacity: 0.65;
+}
+
+.mapVenueSign::after {
+  content: attr(data-letters);
+  margin-top: 4px;
+  font-family: Georgia, serif;
+  font-size: 18px;
+  font-weight: 700;
+}

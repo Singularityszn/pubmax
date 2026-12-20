@@ -638,17 +638,22 @@
     "borough": "Hounslow",
     "lat": 51.4929,
     "lng": -0.266606,
-    "hook": "The Old Pack Horse is a Grade II listed pub on Chiswick High Road, rebuilt in 1910 in an Edwardian style for the Isleworth Brewery.",
+    "hook": "The Old Pack Horse is a Grade II listed public house in a prominent position on the corner of Chiswick High Road and Acton Lane in Chiswick, London.",
     "facts": [
       {
         "source": "seed",
         "fact": "Chiswick High Road pub noted for its Edwardian exterior and strong local character.",
-        "sourceRef": "https://en.wikipedia.org/wiki/The_Old_Pack_Horse,_Chiswick"
+        "sourceRef": "https://en.wikipedia.org/wiki/Old_Pack_Horse"
       },
       {
         "source": "wikipedia",
-        "fact": "The Old Pack Horse is a Grade II listed pub on Chiswick High Road, rebuilt in 1910 in an Edwardian style for the Isleworth Brewery.",
-        "sourceRef": "https://en.wikipedia.org/wiki/The_Old_Pack_Horse,_Chiswick"
+        "fact": "The Old Pack Horse is a Grade II listed public house in a prominent position on the corner of Chiswick High Road and Acton Lane in Chiswick, London.",
+        "sourceRef": "https://en.wikipedia.org/wiki/Old_Pack_Horse"
+      },
+      {
+        "source": "wikipedia",
+        "fact": "The current structure was built in 1910 by the architect Nowell Parr, the house architect of Fuller, Smith & Turner, who ran the local brewery.",
+        "sourceRef": "https://en.wikipedia.org/wiki/Old_Pack_Horse"
       },
       {
         "source": "wikidata",

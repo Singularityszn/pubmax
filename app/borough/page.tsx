@@ -29,7 +29,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const first = (await getBoroughSummaries())[0]?.cheapestPint;
   const title = first ? `${heading} by borough` : directory;
   const description = first
-    ? `Compare listed pints from ${formatPrice(first.evidence.priceGbp)} in London. See the pub, drink and price in each borough, then open the map to plan a night out.`
+    ? `Find cheap drinks in London. Compare listed pints from ${formatPrice(first.evidence.priceGbp)} by borough and see prices for tea, coffee and soft drinks where listed.`
     : "Browse London pubs by borough and plan a night out on the map.";
   return {
     title,

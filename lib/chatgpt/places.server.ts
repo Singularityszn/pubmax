@@ -19,6 +19,7 @@ import { fullPostcodeOutward } from "@/lib/venuePermalinkSlug";
 import { isNationalBaseVenueId } from "@/lib/cityVenueIds";
 import { isPublicRankablePub } from "@/lib/venueKindFilters";
 import { isVerifiedClosedVenue } from "@/lib/verifiedClosedPubs";
+import { menuBorough, nationalLondonMenuPubs } from "@/lib/londonMenuPubs.server";
 import { NightArchitectError } from "./error";
 
 export const regionalStations = Object.entries({ glasgow, liverpool, manchester })
@@ -121,8 +122,10 @@ async function toVenues(matches: Found[]) {
   return Promise.all(matches.map(async ({venue, address}) => {
     const local = byId.get(venue.id);
     if (local) return local;
-    const indexed = isNationalBaseVenueId(venue.id) ? null : await lookupCanonicalVenue(venue.id);
-    const pin = slimVenueToPin(indexed?.status === "found" ? indexed.slimVenue : {...venue, cheapestPrice: null});
+    const national = isNationalBaseVenueId(venue.id);
+    const indexed = national ? null : await lookupCanonicalVenue(venue.id);
+    const borough = national ? menuBorough(venue.lat, venue.lng) ?? venue.borough : venue.borough;
+    const pin = slimVenueToPin(indexed?.status === "found" ? indexed.slimVenue : {...venue, borough, cheapestPrice: null});
     return {...pin, address: address || pin.address || addresses.get(venue.id) || ""};
   }));
 }
@@ -137,9 +140,14 @@ export async function nearby(input: Location, inferPlace = true) {
   return nearbyFrom(await locate(input, inferPlace));
 }
 
-export async function londonMenus(origin: Origin) {
-  return (await london()).filter(pub => origin.borough ? canonicalBorough(pub) === origin.borough : canonicalBorough(pub))
-    .map(pub => ({ pub, distanceMetres: Math.round(1000 * haversineKm([origin.lng, origin.lat], [pub.longitude, pub.latitude])) }));
+export async function londonMenus(origin: Origin, includeNational = false) {
+  const pubs = await london();
+  if (includeNational) pubs.push(...await nationalLondonMenuPubs());
+  return pubs.filter(pub => origin.borough ? canonicalBorough(pub) === origin.borough : canonicalBorough(pub))
+    .map(pub => ({
+      pub, supplementalMenu: includeNational && isNationalBaseVenueId(pub.id),
+      distanceMetres: Math.round(1000 * haversineKm([origin.lng, origin.lat], [pub.longitude, pub.latitude])),
+    }));
 }
 
 export async function nearbyFrom(origin: Origin) {

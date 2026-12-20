@@ -363,6 +363,11 @@ vocabularies. The column here is the question the event exists to answer.
 
 | Event | Answers |
 |---|---|
+| `pub_save_requested` | Someone chose a pub bookmark or a list, or needed an account to save a pub for a night. Removals do not count. |
+| `pub_save_sign_in_required` | The browser kept the choice and offered sign-in. |
+| `pub_save_resumed` | The authenticated account returned to the chosen pub with a matching save request. |
+| `pub_save_confirmed` | The account confirmed the pub is on the chosen list. Includes an existing bookmark and a private save resumed after sign-in. |
+| `pub_save_failed` | The browser could not keep the choice or confirm the account save. A retry can still succeed. |
 | `venue_sheet_opened` | A pub sheet opened on the Map, and on which pub layer. Step 3 of the release funnel. |
 | `pub_viewed` | The same pub sheet read under the product-journey name, with its layer. Never summed with `venue_sheet_opened`. |
 | `map_search_no_results` | A search found nothing. |
@@ -509,11 +514,13 @@ vocabularies. The column here is the question the event exists to answer.
 | Event | Answers |
 |---|---|
 | `sign_in_initiated` | Which door a sign-in started at. |
-| `user_signed_up` | A sign-in landed within five minutes of the account's first verification (`confirmed_at`). |
+| `user_signed_up` | A sign-in landed within five minutes of the account's first verification (`confirmed_at`). Only the tab completing the active callback reports it. Outside that exchange, a tab skips the report if the browser already holds the account. |
 | `user_signed_in` | A person signed in. A session restored on a page load does not count. |
 | `user_signed_out` | A session ended. |
 | `account_switched` | A device moved between accounts it already holds. |
-| `account_claimed` | A handle was claimed. |
+| `account_claimed` | A handle was claimed. The source is `pub` when the reader has a pending Want to Visit request for this pub. Otherwise it is `auth`. |
+| `pub_visit_save_requested` | A reader asked to add a pub to Want to Visit on its page. `account` is `guest` or `signed_in`. |
+| `pub_visit_saved` | The server confirmed a new addition. `resumed` means the reader returned from sign-in or handle setup. Repeat confirmations and removals do not count. |
 | `social_account_connected` | A public social handle was linked, and how. |
 | `founding_grant` | A claim landed inside the first hundred. |
 | `message_attach_selected` | Which attachment door a message used. |
