@@ -4165,7 +4165,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
         <UkPlaceArrivalBanner arrival={ukPlaceArrival} />
       ) : ukNationalBrowse ? (
         <UkNationalBrowseBanner variant="national" />
-      ) : offer && liveMap && !detailOpen && !planningOpen && mapOverlay === "none" && !showMapArrivalCard ? (
+      ) : offer && liveMap && routeForMap.length < 2 && !detailOpen && !planningOpen && mapOverlay === "none" && !showMapArrivalCard ? (
         <MarkSpotPrompt map={liveMap} onMark={() => { dismiss(); openChooseArea(); }} onDismiss={dismiss} />
       ) : outsideCuratedBounds ? (
         <UkNationalBrowseBanner variant="outside" />

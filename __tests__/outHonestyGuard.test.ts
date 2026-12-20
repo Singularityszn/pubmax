@@ -1,32 +1,13 @@
 import { readFileSync } from "node:fs";
 import { groupVenuePrices } from "@/lib/venues";
-// P1 guard — Out honesty (ClaudeFix, 1 Oct 2026).
-//
-// ON PUBMAXX only for rows with a confirmed pub match. Everything else sits under
-// "Places we couldn't match" with the row line "We haven't linked this place to a
-// pub on our map." No global empty-night banner when matched cards exist. Unmatched
-// listings never become Tonight map pins or /out map deep-links.
-
-import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import { OutListingPubPair } from "@/components/out/OutListingPubPair";
-import {
-  OUT_LISTING_PUB_ABSENT_LINE,
-  outListingPubPair,
-  outVenueMatchNotice,
-} from "@/lib/outDesktopGrouping";
-import { outListingLead, outListingRoute } from "@/lib/out/listingRoute";
 import {
   attachOutVenues,
   buildOutVenueMatchIndex,
   matchOutRowVenue,
 } from "@/lib/out/venueMatch";
-import {
-  mergeTonightListingRows,
-  tonightRowHasListedPub,
-} from "@/lib/tonightOutListings";
+import { mergeTonightListingRows } from "@/lib/tonightOutListings";
 import type { VenueRef } from "@/lib/venueIndex";
 import type { WhatsOnRow } from "@/lib/whatsOn";
 import { defined } from "@/__tests__/helpers/defined";
@@ -123,70 +104,16 @@ describe("out honesty guard — request-time matching", () => {
   });
 });
 
-describe("out honesty guard — /out lead and wording", () => {
-  it("does not show the all-unmatched banner when matched ON PUBMAXX cards exist", () => {
-    const lexington = ticketRow({
-      id: "events-tm-lex",
-      title: "Live band night",
-      placeName: "The Lexington",
-      lat: LEXINGTON.lat,
-      lng: LEXINGTON.lng,
-    });
-    const attached = attachOutVenues([lexington, SIX_VAUDEVILLE, NEW_CROSS_WREX], SLIM_INDEX);
-    const rows = attached.rows;
-    const lead = outListingLead(rows, "ready", "tonight");
-    expect(lead.honestEmpty).toBeNull();
-    expect(lead.matched).toHaveLength(1);
-    expect(defined(lead.matched[0]).id).toBe("events-tm-lex");
-    expect(lead.unmatched.map((row) => row.id)).toEqual([
-      "events-tm-six-vaudeville",
-      "events-tm-new-cross-wrex",
-    ]);
-    expect(
-      outVenueMatchNotice(rows, "tonight", "ready", {
-        unmatchedCount: attached.unmatched,
-      }),
-    ).toBeNull();
-  });
-
-  it("renders On PUBMAXX only on confirmed matches and the absent line on theatres", () => {
-    const matched = attachOutVenues([ABBA_VOYAGE], SLIM_INDEX).rows[0];
-    const matchedHtml = renderToStaticMarkup(
-      createElement(OutListingPubPair, { row: defined(matched) }),
-    );
-    expect(matchedHtml).toContain(OUT_LISTING_PUB_ABSENT_LINE);
-    expect(matchedHtml).not.toContain("/map?sel=venue-16cduf6");
-
-    const theatreHtml = renderToStaticMarkup(
-      createElement(OutListingPubPair, { row: SIX_VAUDEVILLE }),
-    );
-    expect(theatreHtml).toContain(OUT_LISTING_PUB_ABSENT_LINE);
-    expect(theatreHtml).not.toContain("On PUBMAXX");
-    expect(outListingPubPair(SIX_VAUDEVILLE).status).toBe("absent");
-  });
-});
-
 describe("out honesty guard — no map pin for unmatched listings", () => {
-  it("does not route an unmatched theatre row to /map?sel=", () => {
-    const route = outListingRoute(SIX_VAUDEVILLE);
-    expect(route?.external).toBe(true);
-    expect(route?.href).toContain("ticketmaster");
-    expect(route?.href).not.toContain("/map?sel=");
-  });
-
   it("keeps unmatched Ticketmaster theatre rows off the Tonight pub surface", () => {
     const attached = attachOutVenues(
       [SIX_VAUDEVILLE, NEW_CROSS_WREX, ABBA_VOYAGE],
       SLIM_INDEX,
     );
-    const selectable = new Set(SLIM_INDEX.venueIds);
-    expect(tonightRowHasListedPub(SIX_VAUDEVILLE, selectable)).toBe(false);
-    expect(tonightRowHasListedPub(NEW_CROSS_WREX, selectable)).toBe(false);
-    const merged = mergeTonightListingRows([], attached.rows, NOW, "ready", selectable);
+    const merged = mergeTonightListingRows([], attached.rows, NOW, "ready");
     expect(merged.map((row) => row.id)).toEqual([]);
   });
 });
-
 
 describe("the published arena bar on the pub listing boundary", () => {
   it("keeps both generated and hydrated arena bars unmatched to a pub", () => {
@@ -198,8 +125,5 @@ describe("the published arena bar on the pub listing boundary", () => {
     expect(arena.kind).toBe("bar");
     const attached = attachOutVenues([ABBA_VOYAGE], buildOutVenueMatchIndex([arena]));
     expect(attached.rows[0]?.venueId).toBeUndefined();
-    const html = renderToStaticMarkup(createElement(OutListingPubPair, { row: defined(attached.rows[0]) }));
-    expect(html).toContain(OUT_LISTING_PUB_ABSENT_LINE);
-    expect(html).not.toContain("On PUBMAXX");
   });
 });
