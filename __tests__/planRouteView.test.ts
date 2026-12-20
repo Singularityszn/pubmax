@@ -49,11 +49,12 @@ describe("the Plan result summary line", () => {
     expect(routeSummaryLine([unpriced])).toBe("1 stop");
   });
 
-  it("counts the selected drink on a priced stop when other stops have no price", () => {
+  it("keeps unmeasured reports out of route costs and preserves the walk", () => {
     const wine = { ...A, estimatedPintPricePence: null, selectedDrinkPriceEvidence: { pence: 685 } };
     const unpriced = { ...B, estimatedPintPricePence: null };
-    expect(routeSummaryLine([wine, unpriced])).toBe("2 stops · £6.85 for 1 priced stop · 4 min walk");
-    expect(routeSummaryLine([wine])).toBe("1 stop · £6.85 a head");
+    expect(routeSummaryLine([wine, unpriced])).toBe("2 stops · 4 min walk");
+    expect(routeSummaryLine([wine])).toBe("1 stop");
+    expect(routeSummaryLine([{ ...wine, displayPrice: { pence: 685, pint: false } }])).toBe("1 stop");
   });
 
   it("says one stop in the singular and prints no walk for it", () => {

@@ -1,6 +1,8 @@
 import "server-only";
 
+import { planCommunityCategory, type PlanDrink } from "@/lib/planDrinkServing";
 import { canonicalBundledVenueId } from "@/lib/bundledVenueAliases";
+import type { CommunityPrice } from "@/lib/communityPrice";
 import { readCommunityPriceCategoryIndex, readCommunityPricesWithStatus } from "@/lib/communityPriceStore";
 import { trustedDrinkLensPrices } from "@/lib/mapExperienceLens";
 import { cleanNightContext } from "@/lib/nightPlanning";
@@ -10,6 +12,11 @@ import { cleanSelectedDrinkPriceEvidence, selectedDrinkPriceEvidenceForPrice, ty
 
 type PricedPlanStopTarget = PlanStopTarget & { selectedDrinkPriceEvidence?: SelectedDrinkPriceEvidence };
 
+function canonicalPriceRow(row: CommunityPrice): CommunityPrice {
+  const venueId = canonicalBundledVenueId(row.venueId);
+  return venueId === row.venueId ? row : { ...row, venueId };
+}
+
 function withoutSelectedDrinkEvidence(stop: PlanStopDTO): PlanStopDTO {
   const copy = { ...stop };
   delete copy.selectedDrinkPriceEvidence;
@@ -17,14 +24,18 @@ function withoutSelectedDrinkEvidence(stop: PlanStopDTO): PlanStopDTO {
 }
 
 /** Keep a saved claim only while the current public price still supports it. */
-export async function revalidateSavedDrinkEvidence(stops: readonly PlanStopDTO[]): Promise<PlanStopDTO[]> {
+export async function revalidateSavedDrinkEvidence(stops: readonly PlanStopDTO[], context?: PlanDrink | null): Promise<PlanStopDTO[]> {
+  if (context?.drinkServing) return stops.map(withoutSelectedDrinkEvidence);
   const categories = [...new Set(stops.flatMap((stop) => stop.selectedDrinkPriceEvidence ? [stop.selectedDrinkPriceEvidence.category] : []))];
   if (categories.length === 0) return [...stops];
   try {
     const now = Date.now();
     const ids = [...new Set(stops.filter((stop) => stop.selectedDrinkPriceEvidence).map((stop) => canonicalBundledVenueId(stop.venueId)))];
     const reads = await Promise.all(ids.map((id) => readCommunityPricesWithStatus(id, now)));
-    const rowsByVenue = new Map(ids.map((id, index) => [id, reads[index]?.degraded ? [] : reads[index]?.prices ?? []]));
+    const rowsByVenue = new Map(ids.map((id, index) => {
+      const read = reads[index];
+      return [id, !read || read.degraded ? [] : read.prices.map(canonicalPriceRow)] as const;
+    }));
     const trusted = new Map(categories.map((category) => [category, trustedDrinkLensPrices(rowsByVenue, category)]));
     return stops.map((stop) => {
       const evidence = stop.selectedDrinkPriceEvidence;
@@ -47,8 +58,8 @@ export async function resolvePlanSelectedDrinkPriceEvidence(
 ): Promise<PricedPlanStopTarget[]> {
   const targets = stops.map(({ venueId, venueName }) => ({ venueId, venueName }));
   const context = cleanNightContext(rawContext);
-  const category = context?.zeroProof ? null : context?.drinkCategory;
-  if (!category || category === "beer") return targets;
+  const category = planCommunityCategory(context);
+  if (!category) return targets;
   const requested = submitted.map((raw) => cleanSelectedDrinkPriceEvidence(
     raw && typeof raw === "object" ? (raw as Record<string, unknown>).selectedDrinkPriceEvidence : null,
   ));
@@ -59,10 +70,10 @@ export async function resolvePlanSelectedDrinkPriceEvidence(
     const index = await readCommunityPriceCategoryIndex([category], now);
     if (index.degraded || index.truncated) return targets;
     const rowsByVenue = new Map<string, typeof index.prices>();
-    for (const row of index.prices) {
-      const venueId = canonicalBundledVenueId(row.venueId);
-      const rows = rowsByVenue.get(venueId) ?? [];
-      rowsByVenue.set(venueId, [...rows, row]);
+    for (const price of index.prices) {
+      const row = canonicalPriceRow(price);
+      const rows = rowsByVenue.get(row.venueId) ?? [];
+      rowsByVenue.set(row.venueId, [...rows, row]);
     }
     const trusted = trustedDrinkLensPrices(rowsByVenue, category);
     return targets.map((stop, position) => {

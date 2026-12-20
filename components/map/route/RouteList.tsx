@@ -11,18 +11,15 @@ import { mapPlanDrinkPriceDescription, type MapPlanDrinkPresentation } from "@/l
 import type { MapLensPrice } from "@/lib/mapExperienceLens";
 import type { CategoryPriceIndexStatus } from "@/lib/mapExperienceLens";
 
-type VenueSignals = Map<
-  string,
-  { hasPintDrops: boolean; dropCount?: number; latestContributorPrice: number | null }
->;
-
 type RouteListProps = {
   route: Venue[];
+  requestedIds?: readonly string[];
+  onRemoveStop?: (id: string) => void;
   drinkPresentation?: MapPlanDrinkPresentation | null;
   drinkPrices?: ReadonlyMap<string, MapLensPrice> | null;
   drinkPriceStatus?: CategoryPriceIndexStatus;
   activeVenueId: string | undefined;
-  venueSignals: VenueSignals;
+  stopPrices: readonly (number | null)[];
   legSummary: RouteLegsSummary;
   onTheWayByLeg: Map<number, OnTheWayPoi[]>;
   journeyByToIndex?: Map<number, CrawlJourneyLegSummary>;
@@ -31,11 +28,13 @@ type RouteListProps = {
 
 export default function RouteList({
   route,
+  requestedIds,
+  onRemoveStop,
   drinkPresentation,
   drinkPrices,
   drinkPriceStatus,
   activeVenueId,
-  venueSignals,
+  stopPrices,
   legSummary,
   onTheWayByLeg,
   journeyByToIndex,
@@ -54,10 +53,23 @@ export default function RouteList({
     })),
   );
 
+  const byId = new Map(route.map((venue, index) => [venue.id, { venue, place: placeLabels[index], pence: stopPrices[index] }]));
+  const slots = requestedIds ?? route.map((venue) => venue.id);
   return (
     <ol className="routeList">
-      {route.map((venue, index) => {
-        const signal = venueSignals.get(venue.id);
+      {slots.map((id, index) => {
+        const stop = byId.get(id);
+        if (!stop) {
+          return (
+            <li key={id}>
+              <button type="button" onClick={() => onRemoveStop?.(id)}>
+                <span className="stopNumber">{index + 1}</span>
+                <span>Pub details unavailable. Remove stop</span>
+              </button>
+            </li>
+          );
+        }
+        const { venue, place, pence } = stop;
         const leg = legSummary.legs[index];
         const onTheWay = onTheWayByLeg.get(index) ?? [];
         // The card prints the leg FROM this stop, so its journey is keyed by the
@@ -83,9 +95,9 @@ export default function RouteList({
               <p>
                 {drinkPresentation
                   ? mapPlanDrinkPriceDescription(drinkPresentation, venue.id, drinkPrices, drinkPriceStatus)
-                  : formatPrice(signal?.latestContributorPrice ?? venue.cheapestPrice)}
+                  : formatPrice(pence == null ? null : pence / 100)}
               </p>
-              <small>{placeLabels[index]}</small>
+              <small>{place}</small>
             </div>
           </button>
           <a

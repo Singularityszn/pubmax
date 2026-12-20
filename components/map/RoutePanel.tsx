@@ -2,7 +2,10 @@
 
 import { useMemo, useState } from "react";
 
-import { crawlSummary, type Filters, type Venue } from "@/lib/venues";
+import { pinPriceStack } from "@/lib/mapPinPrice";
+import { routePriceTotals } from "@/lib/planRouteView";
+import type { VenueSignal } from "@/lib/venueSignal";
+import type { Filters, Venue } from "@/lib/venues";
 import { LONDON_POIS_PATH } from "@/lib/pois";
 import {
   buildRouteLegs,
@@ -36,11 +39,6 @@ import { useRoutePois } from "@/components/map/route/useRoutePois";
 import { useCrawlProgress } from "@/components/map/route/useCrawlProgress";
 import "@/components/map/routePanel.css";
 
-type VenueSignals = Map<
-  string,
-  { hasPintDrops: boolean; dropCount?: number; latestContributorPrice: number | null }
->;
-
 type RoutePanelProps = {
   mode: CrawlMode;
   crawlStyle: Filters["crawlStyle"];
@@ -50,14 +48,16 @@ type RoutePanelProps = {
   onAltStyleChange: (style: AltCrawlStyle) => void;
   route: Venue[];
   drinkSelection?: MapPlanDrinkSelection;
+  explicitBeer?: boolean;
   /** The drink a map view is holding down, which the route still plans with. */
   heldDrinkSelection?: MapPlanDrinkSelection | null;
+  searchQuery?: string;
   drinkPrices?: ReadonlyMap<string, MapLensPrice> | null;
   drinkPriceStatus?: CategoryPriceIndexStatus;
   filteredVenues: Venue[];
   builtIds: string[];
   activeVenueId: string | undefined;
-  venueSignals: VenueSignals;
+  venueSignals: ReadonlyMap<string, VenueSignal>;
   crawlBlurb?: string;
   crawlName?: string;
   crawlId?: string;
@@ -93,6 +93,28 @@ type RoutePanelProps = {
   journeyTotalMinutes?: number | null;
 };
 
+function routePricing(
+  route: readonly Venue[],
+  venueSignals: RoutePanelProps["venueSignals"],
+  drinkSelection: MapPlanDrinkSelection | undefined,
+  drinkPrices: RoutePanelProps["drinkPrices"],
+  drinkPriceStatus: CategoryPriceIndexStatus,
+) {
+  const drinkPresentation = mapPlanDrinkPresentation(drinkSelection);
+  const pintPrice = (venue: Venue) => pinPriceStack(venue, venueSignals.get(venue.id), null, null).sourcedPrice;
+  const stopPrices = route.map((venue) => {
+    if (drinkPresentation) return mapPlanDrinkPricePence(drinkPresentation, venue.id, drinkPrices);
+    const pint = pintPrice(venue);
+    return pint === null ? null : Math.round(pint * 100);
+  });
+  const { subtotalPence, pricedStops } = routePriceTotals(stopPrices);
+  const summaryTotal = subtotalPence === null ? null : subtotalPence / 100;
+  const drinkCoverageNote = drinkPresentation && drinkPresentation.category !== "other" && !drinkPresentation.refined
+    ? drinkLensCoverageNote(drinkPresentation.priceNoun, drinkPriceStatus)
+    : null;
+  return { drinkPresentation, pintPrice, stopPrices, summaryTotal, pricedStops, drinkCoverageNote };
+}
+
 export default function RoutePanel({
   mode,
   crawlStyle,
@@ -100,7 +122,9 @@ export default function RoutePanel({
   onAltStyleChange,
   route,
   drinkSelection,
+  explicitBeer,
   heldDrinkSelection,
+  searchQuery,
   drinkPrices,
   drinkPriceStatus = "idle",
   filteredVenues,
@@ -130,18 +154,9 @@ export default function RoutePanel({
   journeyLoading = false,
   journeyTotalMinutes = null,
 }: RoutePanelProps) {
-  const summary = useMemo(() => crawlSummary(route), [route]);
-  const drinkPresentation = mapPlanDrinkPresentation(drinkSelection);
-  const drinkPricePence = drinkPresentation
-    ? route.map((venue) => mapPlanDrinkPricePence(drinkPresentation, venue.id, drinkPrices))
-    : [];
-  const pricedStopCount = drinkPresentation
-    ? drinkPricePence.filter((price): price is number => price !== null).length
-    : route.filter((venue) => typeof venue.cheapestPrice === "number").length;
-  const drinkTotal = drinkPricePence.reduce<number>((sum, price) => sum + (price ?? 0), 0) / 100;
-  const drinkCoverageNote = drinkPresentation && !drinkPresentation.refined
-    ? drinkLensCoverageNote(drinkPresentation.priceNoun, drinkPriceStatus)
-    : null;
+  const incomplete = mode === "build" && builtIds.length > route.length;
+  const { drinkPresentation, pintPrice, stopPrices, summaryTotal, pricedStops, drinkCoverageNote } =
+    routePricing(route, venueSignals, drinkSelection, drinkPrices, drinkPriceStatus);
   const routeWaterCount = route.filter((venue) => venue.curation.nearWater).length;
   const routeHeritageCount = route.filter((venue) => venue.hasStory).length;
   const routeWriterCount = route.filter((venue) => venue.curation.writerPick).length;
@@ -149,9 +164,10 @@ export default function RoutePanel({
   const [pace, setPace] = useState<RoutePace>("walk");
   const paceLabel = pace === "run" ? "Running" : "Walking";
   const legSummary = useMemo(() => {
+    if (incomplete) return buildRouteLegs([], pace);
     const straight = buildRouteLegs(route, pace);
     return walkingLegs ? upgradeRouteSummary(straight, walkingLegs) : straight;
-  }, [route, pace, walkingLegs]);
+  }, [incomplete, route, pace, walkingLegs]);
 
   // "On the way" POI threading (story 26): garden/market/historic/viewpoint
   // POIs within ~250m of a leg. Loaded independently of the map canvas — a
@@ -180,26 +196,37 @@ export default function RoutePanel({
     crawlDone,
     handleStartCrawl,
     handleMarkComplete,
-  } = useCrawlProgress(progressKey, route, placeStoryBandId);
+  } = useCrawlProgress(progressKey, incomplete ? [] : route, placeStoryBandId);
 
-  const lastStopId = route.length > 0 ? route[route.length - 1]!.id : "";
-  const dropHrefCity =
-    cityIdFromVenueId(lastStopId) ?? cityId;
-  const dropHref = lastStopId
-    ? cityAwareMapPath(
-        dropHrefCity,
-        new URLSearchParams({ log: "1", sel: lastStopId }),
-      )
-    : cityAwareMapPath(cityId, new URLSearchParams({ log: "1" }));
-  // Wave H1: share the walked route as a map deep-link (pubs + optional band).
-  const shareMapHref = crawlShareMapHref({
-    venueIds: route.map((v) => v.id),
-    placeStoryBandId,
-    crawlId,
-    cityId,
-    crawls: curatedCrawls,
-    drinkSelection,
-  });
+  function routeLinks() {
+    const lastStopId = route.length > 0 ? route[route.length - 1]!.id : "";
+    const dropHrefCity =
+      cityIdFromVenueId(lastStopId) ?? cityId;
+    const dropHref = lastStopId
+      ? cityAwareMapPath(
+          dropHrefCity,
+          new URLSearchParams({ log: "1", sel: lastStopId }),
+        )
+      : cityAwareMapPath(cityId, new URLSearchParams({ log: "1" }));
+    const walkIds = mode === "build" && builtIds.length >= 2 ? builtIds : undefined;
+    const shareDrink = walkIds && explicitBeer && !drinkPresentation
+      ? { drinkCategory: "beer", drinkBrand: "", drinkSubtype: "", requireCocktails: drinkSelection?.requireCocktails }
+      : drinkSelection;
+    const shareMapHref = crawlShareMapHref({
+      venueIds: walkIds ?? route.map((v) => v.id),
+      placeStoryBandId,
+      crawlId,
+      cityId,
+      crawls: curatedCrawls,
+      drinkSelection: shareDrink,
+      altStyle,
+    });
+
+    const linkDrinkSelection = walkIds ? shareDrink : drinkPresentation ? heldDrinkSelection : null;
+    return { dropHref, shareMapHref, walkIds, linkDrinkSelection };
+  }
+
+  const { dropHref, shareMapHref, walkIds, linkDrinkSelection } = routeLinks();
 
   function addToCalendar() {
     const crawl = {
@@ -215,11 +242,13 @@ export default function RoutePanel({
   const stopsList = (
     <RouteList
       route={route}
+      requestedIds={incomplete ? builtIds : undefined}
+      onRemoveStop={onToggleStop}
       drinkPresentation={drinkPresentation}
       drinkPrices={drinkPrices}
       drinkPriceStatus={drinkPriceStatus}
       activeVenueId={activeVenueId}
-      venueSignals={venueSignals}
+      stopPrices={stopPrices}
       legSummary={legSummary}
       onTheWayByLeg={onTheWayByLeg}
       journeyByToIndex={journeyByToIndex}
@@ -237,7 +266,9 @@ export default function RoutePanel({
         altStyle={altStyle}
         onAltStyleChange={onAltStyleChange}
         drinkLabel={drinkPresentation?.label}
-        linkDrinkSelection={drinkPresentation ? heldDrinkSelection : null}
+        linkDrinkSelection={linkDrinkSelection}
+        builtIds={walkIds}
+        searchQuery={searchQuery}
       />
 
       {drinkCoverageNote ? <p className="description muted" role="status">{drinkCoverageNote}</p> : null}
@@ -245,22 +276,21 @@ export default function RoutePanel({
       {stopsFirst ? stopsList : null}
 
       <RouteMetrics
-        summaryTotal={drinkPresentation
-          ? pricedStopCount === 0 ? null : drinkTotal
-          : pricedStopCount === 0 ? null : summary.total}
+        summaryTotal={summaryTotal}
         legSummary={legSummary}
         pace={pace}
-        journeyTotalMinutes={journeyTotalMinutes}
-        journeyLoading={journeyLoading}
-        routeLength={route.length}
-        pricedStopCount={pricedStopCount}
+        journeyTotalMinutes={incomplete ? null : journeyTotalMinutes}
+        journeyLoading={!incomplete && journeyLoading}
+        incomplete={incomplete}
+        routeLength={incomplete ? builtIds.length : route.length}
+        pricedStopCount={pricedStops}
         stopNoun={stopNoun}
         routeHeritageCount={routeHeritageCount}
         routeWaterCount={routeWaterCount}
         routeWriterCount={routeWriterCount}
       />
 
-      <RouteActions
+      {!incomplete ? <RouteActions
         mode={mode}
         route={route}
         legSummary={legSummary}
@@ -276,9 +306,9 @@ export default function RoutePanel({
         crawlTitle={crawlTitle}
         onRoundStarted={onRoundStarted}
         addToCalendar={addToCalendar}
-      />
+      /> : null}
 
-      {route.length >= 2 ? (
+      {!incomplete && route.length >= 2 ? (
         <CrawlProgressSection
           crawlProgress={crawlProgress}
           crawlDone={crawlDone}
@@ -293,15 +323,16 @@ export default function RoutePanel({
         />
       ) : null}
 
-      {route.length >= 2 && !drinkPresentation ? (
+      {!incomplete && route.length >= 2 && !drinkPresentation ? (
         <SaveCrawlStory
-          stops={route.map((venue) => {
-            const priceGbp = venue.cheapestPrice;
+          stops={route.map((venue, index) => {
+            const pence = stopPrices[index];
+            const priceGbp = pence == null ? null : pence / 100;
             return {
               venueId: venue.id,
               name: venue.name,
               priceGbp,
-              priceEvidence: selectedCrawlPriceEvidence(venue, priceGbp),
+              priceEvidence: selectedCrawlPriceEvidence(venue, priceGbp, venueSignals.get(venue.id)),
             };
           })}
           defaultTitle={crawlTitle}
@@ -313,6 +344,7 @@ export default function RoutePanel({
       {mode === "build" ? (
         <VenuePicker
           filteredVenues={filteredVenues}
+          pintPrice={pintPrice}
           drinkPresentation={drinkPresentation}
           drinkPrices={drinkPrices}
           drinkPriceStatus={drinkPriceStatus}

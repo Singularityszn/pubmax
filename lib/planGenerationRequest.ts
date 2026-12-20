@@ -1,3 +1,4 @@
+import { planServing } from "@/lib/planDrinkServing";
 import { LONDON_BOROUGHS } from "@/lib/boroughs";
 import { isDrinkCategory } from "@/lib/drinks";
 import {
@@ -42,6 +43,7 @@ const CONTEXT_KEYS = [
   "budgetLimitPence",
   "zeroProof",
   "drinkCategory",
+  "drinkServing",
   "wetherspoonsPreferred",
   "atmosphere",
   "foodNeeds",
@@ -218,6 +220,12 @@ function parseContext(value: unknown): Partial<NightContext> | null | undefined 
         if (typeof item !== "boolean") return undefined;
         result.zeroProof = item;
         break;
+      case "drinkServing": {
+        const serving = planServing(item);
+        if (item !== null && !serving) return undefined;
+        result.drinkServing = serving;
+        break;
+      }
       case "drinkCategory":
         if (item !== null && !isDrinkCategory(item)) return undefined;
         result.drinkCategory = item as NightContext["drinkCategory"];

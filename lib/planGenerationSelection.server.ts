@@ -3,6 +3,7 @@ import "server-only";
 import type { ConciergeVenue } from "@/lib/concierge/rank";
 import type { NightSignalClaim } from "@/lib/nightSignalClaims";
 import { canAffectRoute } from "@/lib/nightSignalClaims";
+import type { PlanPriceEvidence } from "@/lib/planRouteEvidence";
 import type { NightContext } from "@/lib/nightPlanning";
 import { planUsesPintPrices, type PlanConstraintReport } from "@/lib/planGenerationDto";
 import { PLAN_NEAR_STATION_METRES, planNearStationName } from "@/lib/planGenerationRanking";
@@ -33,6 +34,7 @@ import { pubStreetWalkKm } from "@/lib/pubWalkPairs.server";
 
 export type ScoredPlanCandidate = {
   venue: ConciergeVenue;
+  pintPriceEvidence?: PlanPriceEvidence | null;
   score: number;
   signalClaims: NightSignalClaim[];
   /** The chain that runs the pub, when one is known (lib/planRouteOptimizer.ts `oneStopPerOperator`). */
@@ -92,8 +94,9 @@ async function groundedRouteCandidates<T extends ScoredPlanCandidate>(
   usesPintPrices: boolean,
 ): Promise<GroundedPlanRouteCandidate<T>[]> {
   const venues = candidates.map(({ venue }) => venue);
+  const missing = usesPintPrices ? candidates.filter((entry) => !entry.pintPriceEvidence).map(({ venue }) => venue) : [];
   const [priceEvidence, openingSchedules] = await Promise.all([
-    usesPintPrices ? planPriceEvidenceForVenues(venues, now) : Promise.resolve(new Map()),
+    missing.length ? planPriceEvidenceForVenues(missing, now) : null,
     planOpeningSchedulesForVenues(venues),
   ]);
   return candidates.map((candidate) => ({
@@ -103,7 +106,7 @@ async function groundedRouteCandidates<T extends ScoredPlanCandidate>(
     score: candidate.score,
     lat: candidate.venue.lat,
     lng: candidate.venue.lng,
-    price: priceEvidence.get(candidate.venue.id)
+    price: (usesPintPrices ? candidate.pintPriceEvidence ?? priceEvidence?.get(candidate.venue.id) : null)
       ?? { pence: null, source: null, confidenceState: "unknown" as const },
     promoted: candidate.venue.promoted === true,
     avoidedByReviewedSignal: candidate.signalClaims.some((claim) =>

@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { MapPinned } from "lucide-react";
-import type { ComponentProps, ReactNode } from "react";
+import { Fragment, type ComponentProps, type ReactNode } from "react";
 
 import CuratedWalkPanel from "@/components/map/route/CuratedWalkPanel";
 import { MobileWalkEntries } from "@/components/plan/MobilePlanEntry";
@@ -34,7 +34,7 @@ type MapPlannerPanelProps = {
   phonePlanArea: { slug: NightAreaSlug } | null;
   mapDisplayName: string;
   onExit: () => void;
-  phone: Omit<ComponentProps<typeof MobilePlanActivation>, "initialNightArea" | "defaultDrinkSelection"> &
+  phone: Omit<ComponentProps<typeof MobilePlanActivation>, "initialNightArea" | "defaultDrinkSelection" | "currentRoute"> &
     ComponentProps<typeof MobileWalkEntries>;
   controls: ComponentProps<typeof ControlRail>;
   panel: Omit<ComponentProps<typeof RoutePanel>, "activeVenueId" | "crawlBlurb" | "crawlName" | "crawlId" | "stopsFirst"> & {
@@ -72,15 +72,21 @@ export default function MapPlannerPanel({
   }
   const plannerDrinkSelection = experienceLens === "all" ? filters : undefined;
   const { crawls, onLoadCrawl, ...form } = phone;
+  // Generation moves this form below the route. Preserve the request and its answer.
   const phoneDescribeForm = mobileViewport && isLondon ? (
-    <>
+    <Fragment key={form.cityId}>
       <MobileWalkEntries crawls={crawls} onLoadCrawl={onLoadCrawl} />
       <MobilePlanActivation
         {...form}
+        currentRoute={{
+          stopIds: panel.mode === "build" ? panel.builtIds : [],
+          style: panel.altStyle,
+          drink: panel.drinkSelection,
+        }}
         initialNightArea={phonePlanArea?.slug ?? null}
         defaultDrinkSelection={plannerDefaultDrinkSelection(experienceLens, plannerDrinkSelection)}
       />
-    </>
+    </Fragment>
   ) : null;
   const builtCrawlLeads = phonePlannerOrder({
     mobileViewport, mode: panel.mode, builtCount: panel.builtIds.length,
@@ -110,6 +116,7 @@ export default function MapPlannerPanel({
         <p className="description muted" role="status">Finding pubs for your route…</p>
       ) : <RoutePanel
         {...panel}
+        searchQuery={filters.query}
         onAltStyleChange={onAltStyleChange}
         activeVenueId={selectedVenue?.id}
         crawlBlurb={activeCrawl?.blurb}

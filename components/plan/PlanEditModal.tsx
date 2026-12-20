@@ -12,10 +12,11 @@ import type { PendingCoverState } from "@/components/plan/planCoverPreset";
 import { savePendingPlanCover } from "@/components/plan/planCoverPreset";
 import { londonDateTimeInputFromIso, londonDateTimeInputToIso } from "@/lib/planIntake";
 import { cleanNightContext } from "@/lib/nightPlanning";
-import type { PlanState, PlanStopDTO } from "@/lib/plan";
+import type { PlanState } from "@/lib/plan";
 import type { DrinkCategory } from "@/lib/drinks";
 import { editableStopsFromStored, type EditableStop } from "@/lib/planRouteEditor";
 import { planUsesPintPrices } from "@/lib/planGenerationDto";
+import { savedPlanDrink } from "@/lib/planStopDrinkPrice";
 import { errorMessageFrom, readApiJson } from "@/lib/apiErrorMessage";
 import { planEditSaveInFlight, transitionPlanEditSave, type PlanEditSaveEvent, type PlanEditSaveState } from "@/lib/planEditSave";
 import { fetchPlanSeat } from "@/lib/planSessionCapability";
@@ -23,7 +24,7 @@ import { Button } from "@/components/ui/button";
 import { IconButton } from "@/components/ui/icon-button";
 import "./planEditModal.css";
 
-type EditDraft = { title: string; startInput: string; note: string; drinkCategory: DrinkCategory | "" };
+type EditDraft = { title: string; startInput: string; note: string; drink: ReturnType<typeof savedPlanDrink> };
 const SLOW_SAVE_MS = 30_000;
 
 function sameStops(left: readonly EditableStop[], right: readonly EditableStop[]): boolean {
@@ -38,16 +39,14 @@ function planEditPatchBody(input: {
   stops: readonly EditableStop[];
   originalStops: readonly EditableStop[];
   context?: PlanState["context"];
-  drinkCategory?: DrinkCategory | "" | null;
 }): Record<string, unknown> {
-  const baseContext = cleanNightContext(input.context);
-  const context = baseContext ? { ...baseContext, drinkCategory: input.drinkCategory || null } : undefined;
+  const { context } = input;
   return {
     expectedRouteRevision: input.routeRevision,
     planDetails: {
       title: input.title,
       startTime: input.startTime,
-      ...(context ? { note: input.note || null, drinkCategory: input.drinkCategory || null } : {}),
+      ...(context ? { note: input.note || null, drinkCategory: context.drinkCategory } : {}),
     },
     ...(sameStops(input.stops, input.originalStops) ? {} : {
       stops: input.stops.map(({ venueId, venueName, selectedDrinkPriceEvidence }) => ({
@@ -84,7 +83,7 @@ function draftFromState(state: PlanState): EditDraft {
     title: state.plan.title,
     startInput: londonDateTimeInputFromIso(state.plan.startTime) ?? "",
     note: state.plan.note ?? "",
-    drinkCategory: state.context?.drinkCategory ?? state.plan.drinkCategory ?? "",
+    drink: savedPlanDrink(state),
   };
 }
 
@@ -214,6 +213,8 @@ export default function PlanEditModal({ planId, inviteToken, lockedFirstVenueId,
     dispatchSave({ type: "start", scope });
     setNotice("Saving crawl changes…");
     try {
+      const base = cleanNightContext(state.context);
+      const context = base ? { ...base, ...draft.drink } : null;
       const response = await sendPlanEditPatch(planId, memberToken, {
           routeRevision: Number(state.plan.routeRevision ?? 1),
           title: draft.title,
@@ -221,28 +222,27 @@ export default function PlanEditModal({ planId, inviteToken, lockedFirstVenueId,
           note: draft.note,
           stops,
           originalStops: editableStopsFromStored(state.stops),
-          context: state.context,
-          drinkCategory: draft.drinkCategory,
+          context,
       });
       const body = await readApiJson(response);
       if (!response.ok) {
         if (currentAttempt()) setNotice(errorMessageFrom(body, "Could not save the crawl. Try again."));
         return;
       }
-      const nextState: PlanState = isPlanState(body) ? body : {
-        ...state,
-        plan: { ...state.plan, title: draft.title, startTime, note: draft.note || null, drinkCategory: draft.drinkCategory || null },
-        stops: stops as PlanStopDTO[],
-      };
+      if (!isPlanState(body) || body.plan.id !== planId) {
+        if (currentAttempt()) setNotice("Could not read the saved crawl. Reopen the editor to check it.");
+        return;
+      }
       if (currentAttempt()) {
-        setState(nextState);
-        setStops(editableStopsFromStored(nextState.stops));
-        setDraft(draftFromState(nextState));
-        parentRefreshRef.current++;
-        ownerRef.current.onSaved?.(nextState);
-      } else {
-        if (stillOwner() && ownerRef.current.onSaved) {
-          const refresh = ++parentRefreshRef.current;
+        setState(body);
+        setStops(editableStopsFromStored(body.stops));
+        setDraft(draftFromState(body));
+      }
+      if (stillOwner() && ownerRef.current.onSaved) {
+        const refresh = ++parentRefreshRef.current;
+        if (currentAttempt() || inviteToken) {
+          ownerRef.current.onSaved(body);
+        } else {
           void fetchPlanSeat(`/api/plans/${planId}`, {
             cache: "no-store", headers: { authorization: `Bearer ${memberToken}` },
           }).then(async (response) => {
@@ -304,9 +304,13 @@ export default function PlanEditModal({ planId, inviteToken, lockedFirstVenueId,
               {cleanNightContext(state.context) ? <label className="planEditModal__field">Note for the crew
                 <textarea disabled={editingDisabled} maxLength={500} value={draft.note} onChange={(event) => setDraft({ ...draft, note: event.target.value })} />
               </label> : null}
-              <PlanSavedStopEditor stops={stops} lockedFirstVenueId={lockedFirstVenueId} allowPintPrices={planUsesPintPrices({ drinkCategory: state.context?.drinkCategory ?? state.plan.drinkCategory ?? null, zeroProof: state.context?.zeroProof ?? false })} disabled={editingDisabled} onChange={(next) => setStops(next)} />
+              <PlanSavedStopEditor stops={stops} lockedFirstVenueId={lockedFirstVenueId} allowPintPrices={planUsesPintPrices(draft.drink)} disabled={editingDisabled} onChange={(next) => setStops(next)} />
               {cleanNightContext(state.context) ? <label className="planEditModal__field">Drink preference
-                <select disabled={editingDisabled} value={draft.drinkCategory} onChange={(event) => setDraft({ ...draft, drinkCategory: event.target.value as EditDraft["drinkCategory"] })}>
+                <select disabled={editingDisabled} value={draft.drink.drinkCategory ?? (draft.drink.zeroProof ? "alcohol-free" : "")} onChange={(event) => {
+                  const choice = event.target.value as DrinkCategory | "";
+                  const zeroProof = choice === "alcohol-free";
+                  setDraft({ ...draft, drink: { drinkCategory: zeroProof ? null : choice || null, zeroProof, drinkServing: null } });
+                }}>
                   <option value="">Any drink</option>
                   {DRINK_CATEGORIES.map((category) => <option key={category} value={category}>{categoryLabel(category)}</option>)}
                 </select>

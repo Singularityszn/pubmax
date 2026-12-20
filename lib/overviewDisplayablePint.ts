@@ -9,6 +9,9 @@ import {
   mapPintOf,
   type CommunityPrice,
 } from "@/lib/communityPrice";
+import { observationOrder } from "@/lib/priceObservationDate";
+
+export const REPORTED_PINT_LABEL = "PUBMAXX reported pint";
 
 type PaintedPintInput = {
   latestContributorPrice: number | null | undefined;
@@ -29,6 +32,7 @@ export function mapPaintedPint({
   latestPintDropAt,
   communityRows,
   replacesEstimate = false,
+  now,
 }: PaintedPintInput): { priceGbp: number; observedAt: number | null } | null {
   const pintDrop =
     latestContributorPrice !== null && latestContributorPrice !== undefined
@@ -36,14 +40,15 @@ export function mapPaintedPint({
       : null;
 
   const beer = confirmedPintPrice(communityRows ?? undefined);
-  const candidate = beer ? mapPintOf(beer, () => replacesEstimate) : null;
+  const candidate = beer ? mapPintOf(beer, () => replacesEstimate, now) : null;
   if (!candidate) return pintDrop;
+  const observedAt = observationOrder(candidate.submittedAt, now);
   if (
     typeof latestPintDropAt === "number" &&
-    latestPintDropAt > candidate.submittedAt &&
+    latestPintDropAt > observedAt &&
     pintDrop !== null
   ) {
     return pintDrop;
   }
-  return { priceGbp: candidate.priceGbp, observedAt: candidate.submittedAt };
+  return { priceGbp: candidate.priceGbp, observedAt: Number.isFinite(observedAt) ? observedAt : null };
 }

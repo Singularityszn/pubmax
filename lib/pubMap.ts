@@ -19,7 +19,6 @@ import {
 import { CATEGORY_META, isMapLensDrinkCategory, type DrinkCategory } from "@/lib/drinks";
 import type { CategoryPriceIndexStatus, MapExperienceLens } from "@/lib/mapExperienceLens";
 import type { MapPlanDrinkSelection } from "@/lib/mapPlanDrinkPresentation";
-import type { NightContext } from "@/lib/nightPlanning";
 import type { MapOverlay, MapSheetKind, MapViewportSnapshot } from "@/lib/mobileShell";
 import { seedCrawlState } from "@/lib/crawlUrl";
 import { WALK_ROUTE_MAX_STOPS } from "@/lib/walkRoute";
@@ -65,11 +64,7 @@ export function cityStatusAreaFor(input: {
     : mapChipLabel;
 }
 
-/** A specific soft drink satisfies zero-proof without widening to all alcohol-free drinks. */
-export function generatedMapDrinkLane(context: Pick<NightContext, "drinkCategory" | "zeroProof">): DrinkCategory {
-  if (context.zeroProof && context.drinkCategory !== "soft-drink") return "alcohol-free";
-  return context.drinkCategory ?? DEFAULT_DRINK_LANE;
-}
+export { generatedMapDrinkLane } from "@/lib/crawlUrl";
 
 export { hasCrawlArrivalParams } from "@/lib/mapUrlIntent";
 
@@ -130,7 +125,7 @@ export function buildMapSeed(search: string, _cityId: CityId = DEFAULT_CITY_ID):
     && params.get("topshelf") !== "1" && params.get("cocktails") !== "1"
     ? applyDrinkLane(seeded.filters, DEFAULT_DRINK_LANE, { clearRefinements: true })
     : seeded.filters;
-  const hintedAltStyle =
+  const hintedAltStyle = seeded.unpricedPlan ? undefined :
     eagerCuratedCrawlAltStyle(seeded.crawlId) ??
     eagerCuratedCrawlAltStyleForBuiltIds(seeded.builtIds);
   return {
@@ -1227,8 +1222,14 @@ export function routeDrinkSelection(
   lens: MapExperienceLens,
   live: MapPlanDrinkSelection,
   held: MapPlanDrinkSelection | null,
+  unpricedPlan: MapPlanDrinkSelection["unpricedPlan"] = false,
 ): MapPlanDrinkSelection | undefined {
-  return lens === "all" ? live : held ?? undefined;
+  const selected = lens === "all" ? live : held ?? undefined;
+  if (!unpricedPlan) return selected;
+  return {
+    drinkCategory: selected?.drinkCategory ?? "", drinkSubtype: "", drinkBrand: "", unpricedPlan,
+    requireCocktails: selected?.requireCocktails,
+  };
 }
 
 /**
@@ -1238,6 +1239,7 @@ export function routeDrinkSelection(
 export function routeDrinkLensCategory(
   selection: MapPlanDrinkSelection | undefined,
 ): DrinkCategory | null {
+  if (selection?.unpricedPlan) return null;
   const category = selection?.drinkCategory;
   return isMapLensDrinkCategory(category) && category !== "beer" ? category : null;
 }

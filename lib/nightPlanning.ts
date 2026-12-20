@@ -1,3 +1,4 @@
+import { planServing, type PlanDrink } from "@/lib/planDrinkServing";
 import { planPriceLimits } from "@/lib/planPriceLimits";
 import { formatGbp } from "@/lib/formatGbp";
 import { isDrinkCategory, type DrinkCategory } from "@/lib/drinks";
@@ -6,7 +7,7 @@ import { NIGHT_SERVICE_END_HOUR, NIGHT_SERVICE_START_HOUR } from "@/lib/nightSer
 import { NIGHT_AREAS, type NightAreaSlug } from "@/lib/nightAreas";
 import { isNightAreaSlug } from "@/lib/nightAreaSlugs";
 import { areaFromNamedFocus, focusForArea, isNightAreaFocus, nightAreaFocusFromQuery, nightAreaFocusLabel, type NightAreaFocus } from "@/lib/nightAreaFocus";
-import { planDrinkRequest } from "@/lib/planDrinkRequest";
+import { MILK_DRINK, PLAN_DRINK_REFUSAL, planDrinkRequest } from "@/lib/planDrinkRequest";
 import { tubeIsARouteRule } from "@/lib/planGetHome";
 import { cleanText } from "@/lib/textClean";
 import {
@@ -48,7 +49,7 @@ export function cleanPlanEditDetails(value: unknown): PlanEditDetails | null {
   };
 }
 
-export type NightContext = {
+export type NightContext = PlanDrink & {
   nightArea: NightAreaSlug | null;
   /** The place the reader named inside `nightArea`, such as Soho. Missing or null means the whole area. */
   areaFocus?: NightAreaFocus | null;
@@ -60,9 +61,6 @@ export type NightContext = {
   budget: Budget;
   /** Explicit per-person budget for the three-stop route. Never inferred from profile history. */
   budgetLimitPence: number | null;
-  zeroProof: boolean;
-  /** A null category can still represent a specific order. Use planUsesPintPrices for budget decisions. */
-  drinkCategory?: DrinkCategory | null;
   /**
    * Soft-prefer pubs that join the first-party J D Wetherspoon directory.
    * Never a hard filter: areas with few Spoons must still return three stops.
@@ -77,14 +75,16 @@ export type NightContext = {
 const DIET_ALLERGEN = "(?:gluten|nuts?|peanuts?|dairy|milk|lactose|eggs?|soy|soya|sesame|shellfish|wheat)";
 const ALLERGEN_JOIN = /\s*,\s*(?:(?:and|or)\s+)?|\s+(?:and|or|&)\s+/;
 const FREE_SUFFIX = /[ \u2010\u2011-]free\b/;
-const SEPARATE_NEED = String.raw`(?:${FREE_SUFFIX.source}|\s+(?:for|to drink|as a drink|allerg(?:y|ies)|intolerance)\b)`;
-const ALLERGEN_LIST = String.raw`${DIET_ALLERGEN}(?:(?:${ALLERGEN_JOIN.source})${DIET_ALLERGEN}\b(?!${SEPARATE_NEED}))*`;
+const REFUSED_DRINK = String.raw`${PLAN_DRINK_REFUSAL.source}(?!\s+${DIET_ALLERGEN}\b)`;
+const DRINK_CHOICE = String.raw`(?:for (?:me|us|him|her|them)\s+)?(?:to drink|as a drink|${REFUSED_DRINK})`;
+const SEPARATE_NEED = String.raw`(?:${FREE_SUFFIX.source}|\s+(?:allerg(?:y|ies)|intolerance|${DRINK_CHOICE})\b)`;
+const ALLERGEN_LIST = String.raw`${DIET_ALLERGEN}(?:(?:\s*,\s*(?:(?:and|or)\s+)?${DIET_ALLERGEN}(?!\s+for\b)|\s+(?:and|or|&)\s+${DIET_ALLERGEN})\b(?!${SEPARATE_NEED}))*`;
 // A comma alone starts a separate need in “tea with milk, nut allergy”.
 // A list before “allergies” needs a final conjunction, as in “milk, nut and wheat”.
 const FOOD_STATEMENT = /(?:^|[,;:!?]|\b(?:and|plus|but))\s*(?:(?:i|we|they)(?:\s+(?:both|all))?\s+have\s+)?/;
 const FOOD_CUE = /\b(?:with|including|has|got|history of|(?:people|guests|friends|mates) have|my|our|their|his|her)\s+/;
 const FOOD_LIST_START = `(?<=(?:${FOOD_STATEMENT.source}|${FOOD_CUE.source})(?:(?:an?|severe)\\s+)?)`;
-const MILK_IN_DRINK = /(?<=\b(?:tea|coffee|cold\s+brew|chai|chocolate)\s+with\s+)milk\s*,/;
+const MILK_IN_DRINK = new RegExp(String.raw`(?<=${MILK_DRINK.source}\s+with\s+)milk\s*,`);
 const BEFORE_ALLERGY = `(?:${FOOD_LIST_START}(?!${MILK_IN_DRINK.source})${ALLERGEN_LIST},?\\s+(?:and|or|&)\\s+)?${DIET_ALLERGEN}`;
 const DIET_WORD = new RegExp(
   `\\b(?:(vegan|vegetarian|pescatarian|halal|kosher)s?|(coeliac|celiac)|(${DIET_ALLERGEN})${FREE_SUFFIX.source}`
@@ -252,8 +252,9 @@ export function inferNightContext(rawQuery: unknown, now = new Date()): Inferred
   // no transport at all, and only a tube named as the WAY HOME is dropped from
   // the route rules, which lib/planGetHome.ts decides.
   const transportConstraints = transportPreferences(lower);
-  const { category, zeroProof } = planDrinkRequest(query.replace(DIET_WORD, "dietary"));
+  const { category, zeroProof, serving } = planDrinkRequest(query.replace(DIET_WORD, "dietary"));
   const drinkCategory = requestedDrinkCategory(category, zeroProof, reasons);
+  if (serving) reasons.push({ field: "drinkServing", evidence: serving, explanation: "Matched the requested serving." });
   const wetherspoonsPreferred = spoonsMentioned;
   if (wetherspoonsPreferred) {
     reasons.push({
@@ -274,6 +275,7 @@ export function inferNightContext(rawQuery: unknown, now = new Date()): Inferred
       budgetLimitPence,
       zeroProof,
       drinkCategory,
+      ...(serving ? { drinkServing: serving } : {}),
       wetherspoonsPreferred,
       atmosphere,
       foodNeeds,
@@ -313,6 +315,8 @@ function cleanContextList(value: unknown): string[] | null {
 export function cleanNightContextPatch(value: unknown): Partial<NightContext> | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   const row = value as Record<string, unknown>;
+  const drinkServing = planServing(row.drinkServing);
+  if (row.drinkServing != null && !drinkServing) return null;
   const atmosphere = cleanContextList(row.atmosphere);
   const foodNeeds = cleanContextList(row.foodNeeds);
   const accessibility = cleanContextList(row.accessibility);
@@ -337,6 +341,7 @@ export function cleanNightContextPatch(value: unknown): Partial<NightContext> | 
       : typeof row.budgetLimitPence === "number" && Number.isInteger(row.budgetLimitPence) && row.budgetLimitPence >= 500 && row.budgetLimitPence <= 50_000
         ? { budgetLimitPence: row.budgetLimitPence }
         : {}),
+    ...(row.drinkServing === null || drinkServing ? { drinkServing } : {}),
     ...(typeof row.zeroProof === "boolean" ? { zeroProof: row.zeroProof } : {}),
     ...(row.drinkCategory === null || isDrinkCategory(row.drinkCategory) ? { drinkCategory: row.drinkCategory } : {}),
     ...(typeof row.wetherspoonsPreferred === "boolean" ? { wetherspoonsPreferred: row.wetherspoonsPreferred } : {}),
@@ -353,6 +358,8 @@ export function cleanNightContext(value: unknown): NightContext | null {
   if (!isNightAreaSlug(row.nightArea) || !isDaypart(row.daypart)) return null;
   if (!isPartyType(row.partyType)) return null;
   if (!isBudget(row.budget)) return null;
+  const drinkServing = planServing(row.drinkServing);
+  if (row.drinkServing != null && !drinkServing) return null;
   const areaFocus = focusForArea(row.nightArea, row.areaFocus);
   return {
     nightArea: row.nightArea,
@@ -366,6 +373,7 @@ export function cleanNightContext(value: unknown): NightContext | null {
       ? row.budgetLimitPence
       : null,
     zeroProof: row.zeroProof === true,
+    ...(drinkServing ? { drinkServing } : {}),
     drinkCategory: isDrinkCategory(row.drinkCategory) ? row.drinkCategory : null,
     wetherspoonsPreferred: row.wetherspoonsPreferred === true,
     atmosphere: cleanContextList(row.atmosphere) ?? [],

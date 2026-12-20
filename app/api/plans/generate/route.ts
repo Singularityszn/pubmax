@@ -22,7 +22,7 @@ import {
 } from "@/lib/planGeneration.server";
 import {
 	planDietaryMenuWarning,
-	planEvidenceWarning,
+	planEvidenceWarnings,
 	planGenerationEvidenceGaps,
 	planScoringDrinkCategory,
 } from "@/lib/planGenerationRanking";
@@ -181,11 +181,7 @@ export async function POST(request: Request): Promise<Response> {
 	}
 	const requestedStopCount = normalizePlanStopCount(context.stopCount);
 	if (chosen.length < requestedStopCount) return publicApiError(`Not enough listed pubs in ${planAreaName(area.name, context.areaFocus)} to build a ${requestedStopCount}-stop route yet.`, "GROUNDED_VENUES_INSUFFICIENT", 422, { details: { nightArea: area.slug, availableVenueCount: chosen.length, requestedStopCount } });
-	const pricePence = chosen.map(({ venue }, position) => {
-		const grounded = groundedStops?.[position];
-		if (grounded) return grounded.price.pence;
-		return venue.cheapestPrice === null ? null : Math.round(venue.cheapestPrice * 100);
-	});
+	const pricePence = chosen.map(({ pintPriceEvidence }) => pintPriceEvidence?.pence ?? null);
 	const hasCompletePriceEvidence = planUsesPintPrices(context)
 		&& pricePence.every((price): price is number => price !== null);
 	const { contextEvidenceGaps, operationalEvidenceGaps } = planGenerationEvidenceGaps({
@@ -213,7 +209,7 @@ export async function POST(request: Request): Promise<Response> {
 		routeReady,
 		missingEvidence,
 		warnings: [
-			...missingEvidence.filter((gap) => !["selected_drink_price_index", "price_coverage", "price_evidence"].includes(gap)).map(planEvidenceWarning),
+			...planEvidenceWarnings(missingEvidence),
 			...(drinkPriceCoverageNote ? [drinkPriceCoverageNote] : []),
 			...planDietaryMenuWarning(dietaryMenu, chosen.map(({ venue }) => venue.id)),
 		],

@@ -396,6 +396,8 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 
   First-run **Plan my night** opens the same planner with your selected area and budget. See the [generation limits](docs/API_CONTRACTS_THE_LOCAL.md#3-post-apiplansgenerate--grounded-plan-generation) for meal constraints and pint ceilings. The [budget search limits](docs/API_CONTRACTS_THE_LOCAL.md#budget-route-search) explain refusals for **Max per person**. The map also offers Suggest mode or Build mode. The [map URL guide](docs/MAP_URL_PARAMS.md#history-and-filter-synchronisation) explains planner closure, reload, and saved filters. Developer details and current persistence limits live in the [Plan price contract](docs/API_CONTRACTS_THE_LOCAL.md#selected-drink-price-evidence).
 
+  In the London map planner on your phone, describe your night and choose **Make a plan**. Your description and result stay below the stops. If only some pint prices are available, the result shows a subtotal for the priced stops. Expand **After the last stop** for suggestions. Choose **Open in Plan** to keep the drink and stop order in a draft on this device. If you change the request, stops, drink or route style, the preview and link disappear until the details match again.
+
   Open a pub on the map to check its listed price details before you go.
 
   Ask for Soho or Piccadilly to keep generated stops, alternatives and extra stops within that place. The selected place stays with a locked Plan when you regenerate it. If too few listed pubs qualify, the planner reports the shortfall instead of adding pubs from neighbouring areas. The [area focus contract](docs/API_CONTRACTS_THE_LOCAL.md#area-focus) explains how descriptions and area choices interact.

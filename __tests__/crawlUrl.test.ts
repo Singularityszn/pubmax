@@ -7,6 +7,9 @@ import {
   seedCrawlState,
   type CrawlUrlState,
 } from "@/lib/crawlUrl";
+import { drinkSelectionChanged } from "@/lib/drinkLanes";
+import { linkWithMapPlanDrinkSelection } from "@/lib/mapPlanDrinkPresentation";
+import { routeDrinkSelection } from "@/lib/pubMap";
 import { initialFilters } from "@/components/map/ControlRail";
 
 const sample: CrawlUrlState = {
@@ -24,6 +27,25 @@ const sample: CrawlUrlState = {
 };
 
 describe("crawlUrl", () => {
+  it("keeps the Cocktails amenity separate from a mixed order through sync and an immediate copy", () => {
+    const filters = { ...initialFilters, requireCocktails: true };
+    expect(drinkSelectionChanged(initialFilters, filters)).toBe(false);
+    expect(drinkSelectionChanged(filters, initialFilters)).toBe(false);
+    expect(drinkSelectionChanged(filters, { ...filters, drinkCategory: "cocktail" })).toBe(true);
+    const selection = routeDrinkSelection("all", filters, null, true);
+    const link = linkWithMapPlanDrinkSelection("https://example.com/map?alt=coffee", selection, sample.builtIds, "", "pint");
+    const synced = encodeCrawl({ ...sample, filters, unpricedPlan: true });
+    for (const search of [new URL(link).search, synced]) {
+      expect(seedCrawlState(search)).toMatchObject({
+        unpricedPlan: true, altStyle: "pint", filters: { requireCocktails: true, drinkCategory: "" },
+      });
+      expect(new URLSearchParams(search).has("alt")).toBe(false);
+    }
+    const changed = linkWithMapPlanDrinkSelection(link, initialFilters, sample.builtIds, "", "food");
+    expect(new URL(changed).searchParams.get("alt")).toBe("food");
+    expect(new URL(changed).searchParams.has("cocktails")).toBe(false);
+  });
+
   it.each([3, 3.3, 3.9, 4, 5.3, 8])("restores an exact £%s dial cap from a shared map URL", (maxPrice) => {
     const encoded = encodeCrawl({ ...sample, filters: { ...sample.filters, maxPrice } });
     expect(decodeCrawl(new URLSearchParams(encoded)).filters?.maxPrice).toBe(maxPrice);
