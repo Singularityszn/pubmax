@@ -60,8 +60,8 @@ export async function seedRealPlanHost(page: Page): Promise<{ userId: string; ac
   }
 }
 
-export async function completeRealPlanHostOnboarding(page: Page): Promise<string> {
-  await page.goto("/plan");
+export async function completeRealPlanHostOnboarding(page: Page, path = "/plan"): Promise<string> {
+  await page.goto(path);
   await expect(page.getByRole("button", { name: /^Account options for / })).toBeVisible();
   const dialog = page.getByRole("dialog", { name: "Let's get you in", exact: true });
   await expect(dialog).toBeVisible();

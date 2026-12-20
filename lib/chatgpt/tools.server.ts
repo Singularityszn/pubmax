@@ -24,7 +24,7 @@ import { searchComparisonPubs } from "@/lib/comparisonPubs.server";
 import { loadCityCrawlGroups } from "@/lib/cityCrawlDirectory.server";
 import { byName, identity, offers, pricedOffers, pricesFor, site } from "./drinks.server";
 import { NightArchitectError } from "./error";
-import { drinkIndex, pintIndex } from "./indices.server";
+import { asksForLondonIndex, drinkIndex, londonPintPage, londonPintReport, pintIndex } from "./indices.server";
 
 const text = z.string().trim().min(1).max(120);
 const area = text.describe("UK town, area, station or public landmark.");
@@ -159,7 +159,7 @@ export function registerPubTools(server: McpServer, annotations: ToolAnnotations
         .map(c => ({name:c.name, stops:c.stops, url:site+c.href})))],
   }));
   add("pint_index", "Read the London Pint Index",
-    "Returns London and borough average pint prices in pounds, pub counts, fare zone medians and calculation dates. These are area statistics.", {}, pintIndex);
+    "Returns London and borough average pint prices in pounds, sample counts, fare zone medians and dates. The published league shows the highest borough average and the highest recorded pint price separately.", {}, pintIndex);
   add("drink_index", "Read UK drink price reports",
     "Returns a selected report on London pints, Guinness prices, regional averages or historical Wetherspoon basket totals. Basket totals do not give individual drink prices.", {
       index: z.enum(["pint","guinness","spoons","regional"]).describe("pint for London, guinness for brand prices, spoons for historical basket totals, regional for 30-day city averages."),
@@ -172,12 +172,18 @@ export function registerPubTools(server: McpServer, annotations: ToolAnnotations
       distanceMetres: Math.round(1000 * haversineKm([centre.lng, centre.lat],[s.lng,s.lat])) }));
     return { url: site + "/stations", stations: results.filter(s => s.distanceMetres <= 5000).sort((a,b) => a.distanceMetres-b.distanceMetres).slice(0,input.limit) };
   });
-  add("search", "Search", "Finds UK pub pages by name, area or station and returns IDs, titles and canonical URLs.", {query: text}, async ({query}) => {
+  add("search", "Search", "Finds UK pub pages by name, area or station and the London Pint Index for average or expensive pint queries. Returns IDs, titles and canonical URLs.", {query: text}, async ({query}) => {
+    if (asksForLondonIndex(query)) return { results: await londonPintReport() ? [londonPintPage] : [] };
     const found = await searchComparisonPubs(query, 10);
     const hits = found.length ? await resolvePubs(found.map(p => p.id)) : (await nearby({place: query})).map(p => p.pub);
     return { results: hits.slice(0,10).map(p => ({ id: p.id, title: [p.name,p.address].filter(Boolean).join(", "), url: identity(p).url })) };
   });
-  add("fetch", "Fetch", "Returns the text, title and canonical URL of a UK pub page for its public venue ID.", {id: text}, async ({id}) => {
+  add("fetch", "Fetch", "Returns the text, title and canonical URL of a UK pub page or the London Pint Index for an ID from search.", {id: text}, async ({id}) => {
+    if (id === londonPintPage.id) {
+      const report = await londonPintReport();
+      if (!report) throw new NightArchitectError("The London Pint Index has no published prices.");
+      return { ...londonPintPage, text: JSON.stringify(report) };
+    }
     const [pub] = await resolvePubs([id]);
     if (!pub) throw new NightArchitectError("Unknown pub ID. Use search first.");
     return { id, title: pub.name, url: identity(pub).url, text: JSON.stringify(await details(pub,true)) };

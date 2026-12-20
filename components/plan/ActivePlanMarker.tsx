@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from "react";
 
 import { useAuth } from "@/components/auth/AuthProvider";
 import {
@@ -181,7 +181,9 @@ export function PlanActiveMark({ id, startTime }: { id: string; startTime: strin
   const { user, loading, getCurrentUserId } = useAuth();
   const role = usePlanRole(id);
 
-  useEffect(() => {
+  // Before paint, so the plan card that waits on this mark never paints a
+  // frame without its Night mode row.
+  useLayoutEffect(() => {
     if (!loading && (role === "host" || role === "guest")) {
       markActivePlan(id, startTime, Date.now(), getCurrentUserId());
       setActivePlanRole(id, role);

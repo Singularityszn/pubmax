@@ -2348,7 +2348,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
       dismissMapFirstVisitArrivalOnMapUse();
       const venue = pinPrice !== undefined ? venueById.get(id) : undefined;
       if (mobileViewport && !ukPlaceArrival && venue && mapSurfaceRef.current.surface.kind === "none") {
-        setExplorePin({ name: venue.name, area: venue.locality || venue.primaryBorough || undefined, price: pinPrice ?? undefined, open: () => selectVenue(id) });
+        setExplorePin({ id, name: venue.name, area: venue.locality || venue.primaryBorough || undefined, price: pinPrice ?? undefined, open: () => selectVenue(id) });
       } else {
         selectVenue(id);
       }
@@ -2996,7 +2996,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
     selectionHint,
     onRestore: restoreMapSurface,
     onReturnToMap: moveMapCameraTo,
-    listViewport: mapViewport, listMap: mobileViewport ? liveMap : null,
+    listViewport: mapViewport, listMap: liveMap, splitList: splitListShown(railViewport, mapCanvasErrored, mapCanvasUnavailable),
     mappedRouteActive: routeForMap.length >= 2,
     mappedRoutePending: routePending,
     selectedVenueRequestToken,
@@ -4123,7 +4123,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
         favoritePint={favoriteBeer?.id} zoneIndex={zoneIndex} viewportCenter={mapViewport.center} reader={userLocation}
         loaded={ukNationalBrowse || (venueDataReady && visibleVenueState?.cityId === cityId)}
         venueDataFailed={venueIndexFailed} onRetryVenueData={reloadVenueIndex} viewLanding={viewShardsLanding}
-        detailOpen={detailOpen} filterState={effectiveMapFilters} map={liveMap}
+        detailOpen={detailOpen} filterState={effectiveMapFilters} map={liveMap} onOpeningFromListRow={mapSurfaceTrail.openingFromListRow}
         onSelectVenue={handleVenueClick} onSelectUkBasePub={handleUkBasePubClick} onPrefetchVenue={prefetchVenueDetail}
         tonight={renderDesktopTonightLane()}
       />
@@ -4165,7 +4165,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
         <UkPlaceArrivalBanner arrival={ukPlaceArrival} />
       ) : ukNationalBrowse ? (
         <UkNationalBrowseBanner variant="national" />
-      ) : offer && liveMap && !detailOpen && !planningOpen && mapOverlay === "none" && !showMapArrivalCard ? (
+      ) : offer && liveMap && routeForMap.length < 2 && !detailOpen && !planningOpen && mapOverlay === "none" && !showMapArrivalCard ? (
         <MarkSpotPrompt map={liveMap} onMark={() => { dismiss(); openChooseArea(); }} onDismiss={dismiss} />
       ) : outsideCuratedBounds ? (
         <UkNationalBrowseBanner variant="outside" />

@@ -1,6 +1,5 @@
 import { expect, test, type Locator, type Page, type TestInfo } from "@playwright/test";
 
-import { NEAR_PRICE_TRUST_CAPTION } from "@/lib/nearPriceTrust";
 import { uiUxChromiumProjectUse } from "@/scripts/lib/uiUxBattleTestBrowser.mjs";
 import { desktopVenueDrawer, expectSoleDesktopDrawer } from "@/e2e/helpers/mapSurfaceDrawers";
 import { expectMobileMapShellReady, mobileMapShellControl } from "@/e2e/helpers/mobileMapShell";
@@ -232,7 +231,7 @@ for (const layout of LAYOUTS) {
         // Answer first: the answer's heading, then the list's one price caption,
         // then the rows, and the first row's price is on screen on arrival.
         await expect(page.getByRole("heading", { name: "Cheapest listed around Soho" })).toBeVisible();
-        await expect(page.locator(".nmnPriceCollected")).toHaveText(NEAR_PRICE_TRUST_CAPTION);
+        await expect(page.locator(".nmnListCaption")).toHaveText("Cheapest pint");
         const head = await page.locator("section.nmn .nmnHead").boundingBox();
         const caption = await page.locator(".nmnListCaption").boundingBox();
         const firstRow = await rows.first().boundingBox();
@@ -242,7 +241,7 @@ for (const layout of LAYOUTS) {
         expect(head!.y + head!.height).toBeLessThanOrEqual(caption!.y + 0.5);
         expect(caption!.y + caption!.height).toBeLessThanOrEqual(firstRow!.y + 0.5);
         await expect(rows.first().locator(".nmnCardPriceValue")).toBeInViewport();
-        await expect(rows.first().locator(".nmnCardTrust")).toBeInViewport();
+        await expect(rows.first().locator(".nmnCardTrust")).toHaveCount(0);
         await recordShot(page, testInfo, `near-first-answer-${layout.name}-${theme}`);
 
         expect(await storedIntent(page)).toBeNull();
