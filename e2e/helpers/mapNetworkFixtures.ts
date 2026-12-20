@@ -27,7 +27,7 @@ const LIVE_BASEMAP_CREDITS: Record<BasemapProvider, string> = {
     '&copy; <a href="https://carto.com/about-carto/">CARTO</a>',
 };
 
-function emptyStyle(stallSecondaryRaster: boolean, provider: BasemapProvider) {
+function emptyStyle(stallSecondaryRaster: boolean, provider: BasemapProvider, singleRasterTile: boolean) {
   return JSON.stringify({
     version: 8,
     sources: {
@@ -35,6 +35,7 @@ function emptyStyle(stallSecondaryRaster: boolean, provider: BasemapProvider) {
         type: "raster",
         tiles: ["https://tiles.openfreemap.org/__empty/{z}/{x}/{y}.png"],
         tileSize: 256,
+        ...(singleRasterTile ? { maxzoom: 0 } : {}),
         attribution: LIVE_BASEMAP_CREDITS[provider],
       },
       ...(stallSecondaryRaster
@@ -73,6 +74,8 @@ function emptyStyle(stallSecondaryRaster: boolean, provider: BasemapProvider) {
 export async function installDeterministicMapBasemap(
   page: Page,
   options: {
+    /** Route checks can reuse one blank world tile at every zoom. */
+    singleRasterTile?: boolean;
     primaryRasterDelayMs?: number;
     secondaryRasterDelayMs?: number;
     styleDelayMs?: number;
@@ -105,7 +108,7 @@ export async function installDeterministicMapBasemap(
     await route.fulfill({
       status: 200,
       contentType: "application/json",
-      body: emptyStyle(options.stallSecondaryRaster ?? false, provider),
+      body: emptyStyle(options.stallSecondaryRaster ?? false, provider, options.singleRasterTile ?? false),
     });
   };
 

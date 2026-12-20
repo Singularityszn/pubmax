@@ -38,11 +38,11 @@ async function answer(index: number, status = 200) {
   await act(async () => request.answer(new Response(JSON.stringify({ venueIds: [] }), { status })));
 }
 
-it("reads a dense viewport with two requests in flight and keeps the 64-ID limit", async () => {
-  const ids = Array.from({ length: 129 }, (_, index) => `venue-uk-n${index}`);
+it("reads a dense viewport with two requests in flight and keeps the 256-ID limit", async () => {
+  const ids = Array.from({ length: 513 }, (_, index) => `venue-uk-n${index}`);
   await act(async () => read(ids));
   expect(requests).toHaveLength(2);
-  expect(requests.map((request) => request.ids.length)).toEqual([64, 64]);
+  expect(requests.map((request) => request.ids.length)).toEqual([256, 256]);
   await answer(0);
   expect(requests).toHaveLength(3);
   expect(requests[2]?.ids).toHaveLength(1);
@@ -53,7 +53,7 @@ it("reads a dense viewport with two requests in flight and keeps the 64-ID limit
 });
 
 it("shares the two slots across viewport changes and reads the newest viewport next", async () => {
-  await act(async () => read(Array.from({ length: 200 }, (_, i) => `venue-uk-n${i}`)));
+  await act(async () => read(Array.from({ length: 800 }, (_, i) => `venue-uk-n${i}`)));
   await act(async () => read(["venue-uk-w1"]));
   await act(async () => read(["venue-uk-w2"]));
   expect(requests).toHaveLength(2);
@@ -68,7 +68,7 @@ it("shares the two slots across viewport changes and reads the newest viewport n
 it("stops dispatch after a refusal and leaves unanswered IDs retryable after backoff", async () => {
   vi.useFakeTimers();
   try {
-    const ids = Array.from({ length: 200 }, (_, i) => `venue-uk-n${i}`);
+    const ids = Array.from({ length: 800 }, (_, i) => `venue-uk-n${i}`);
     await act(async () => read(ids));
     await answer(0, 429);
     await answer(1);
@@ -86,10 +86,27 @@ it("stops dispatch after a refusal and leaves unanswered IDs retryable after bac
 });
 
 it("cancels both reads on unmount and does not dispatch another chunk", async () => {
-  await act(async () => read(Array.from({ length: 200 }, (_, i) => `venue-uk-n${i}`)));
+  await act(async () => read(Array.from({ length: 800 }, (_, i) => `venue-uk-n${i}`)));
   await act(async () => root.unmount());
   expect(requests.every((request) => request.signal?.aborted)).toBe(true);
   await answer(0);
   await answer(1);
   expect(requests).toHaveLength(2);
+});
+
+// Last in this file: the page keeps the older server's size from here on.
+it("asks an older server again in its 64-id pieces and keeps that size for the page", async () => {
+  const ids = Array.from({ length: 600 }, (_, i) => `venue-uk-n${i}`);
+  await act(async () => read(ids));
+  expect(requests.map((request) => request.ids.length)).toEqual([256, 256]);
+  // Both large reads were already in flight. Nothing sent after a refusal is large.
+  await answer(0, 400);
+  await answer(1, 400);
+  for (let index = 2; index < requests.length; index += 1) await answer(index);
+  const retried = requests.slice(2);
+  expect(retried.every((request) => request.ids.length <= 64)).toBe(true);
+  expect(retried.flatMap((request) => request.ids).sort()).toEqual([...ids].sort());
+  const sent = requests.length;
+  await act(async () => read(Array.from({ length: 100 }, (_, i) => `venue-uk-w${i}`)));
+  expect(requests.slice(sent).map((request) => request.ids.length)).toEqual([64, 36]);
 });

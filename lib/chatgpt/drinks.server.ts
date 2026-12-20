@@ -10,11 +10,11 @@ import { priceConfidence } from "@/lib/priceConfidence";
 import { normalizeDrinkHaystack as normal } from "@/lib/drinkBrands";
 import { drinkCategoryFromText } from "@/lib/drinkCategoryFromText";
 import type { DrinkPriceUpdate } from "@/lib/drinkPriceUpdates";
-import { DRINK_SUBTYPES, haystackMatchesSubtype } from "@/lib/drinkSubtypes";
+import { DRINK_SUBTYPES, drinkSubtypeFromText, haystackMatchesSubtype } from "@/lib/drinkSubtypes";
 import { DRINK_CATEGORIES, isDemoDrinkProvenance } from "@/lib/drinks";
 import { venuePriceUpdatesFor } from "@/lib/priceUpdates.server";
 import { namedBundleMenuUpdates } from "@/lib/venuePriceUpdates";
-import { isPintServingField, pintObservationTime } from "@/lib/comparablePint.mjs";
+import { isPintServingField as isPintOrDispenseField, pintObservationTime } from "@/lib/comparablePint.mjs";
 import { ukPriceBundleRowsFor } from "@/lib/ukPriceBundle.server";
 import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
 import { venueMenuForInspector, venueMenuLookupKeys } from "@/lib/venueMenu";
@@ -56,23 +56,47 @@ export function pricesFor(pub: Venue) {
 
 type Price = Awaited<ReturnType<typeof menu>>[number];
 
+function explicitlyZero(price: Price) {
+  return price.category === "alcohol-free" && /(?<![\d.,])0(?:[.,]0+\b|\s*%)/.test(price.drink);
+}
+
+function zeroAlcoholMatch(q: string, pint: boolean) {
+  const name = /^(?:alcohol free|non alcoholic|zero proof|zero alcohol|zero|0(?: 0+)?) (.+)$/.exec(q)?.[1]
+    ?? /^(.+) (?:zero|0(?: 0+)?)$/.exec(q)?.[1];
+  const genericBeer = !!name && /^(?:beers?|lagers?|pints?)$/.test(name);
+  if (q !== "alcohol free" && !genericBeer && !(name && drinkSubtypeFromText(name, "beer"))) return;
+  const requirePint = pint || name === "pint" || name === "pints";
+  return (price: Price) => {
+    if (!explicitlyZero(price) || (requirePint && !isPintServingField(price.measure))) return false;
+    if (!name) return true;
+    if (!genericBeer) return (" " + key(price.drink) + " ").includes(" " + name + " ");
+    const style = drinkSubtypeFromText(price.drink, "beer");
+    return name.startsWith("lager") ? style?.id === "beer-lager" : !!style && style.id !== "beer-cider";
+  };
+}
+
+const softDrink = /^(?:milk|milkshake|water|tonic|ginger ale|elderflower|cordial|cream soda)$/;
+
 function matches(query: string, serving: "any" | "pint" | undefined) {
   const q = key(query);
+  const zero = zeroAlcoholMatch(q, serving === "pint");
+  if (zero) return zero;
   const category = DRINK_CATEGORIES.find(c => q === normal(c) || q === normal(c) + "s");
   const subtype = DRINK_SUBTYPES.find(s => key(s.label) === q);
   const tea = /^(?:(?:green|black|iced|herbal|mint|english breakfast) )?teas?$/.test(q);
-  const requested = category ?? subtype?.category ?? drinkCategoryFromText(query);
+  const requested = softDrink.test(q) ? "soft-drink" : category ?? subtype?.category ?? drinkCategoryFromText(query);
   const pint = serving === "pint" || (!serving && requested === "beer" && q !== "cider");
   const nonBeer = requested === "soft-drink" || requested === "alcohol-free" || requested === "coffee";
   return (p: Price) => {
+    if (tea || q === "cider" || q === "hot chocolate") {
+      if (pint && !isPintServingField(p.measure)) return false;
+      return tea ? teaPrice(p, q) : drinkGroup(p) === q;
+    }
     const cider = isCiderLabel(p.drink);
-    if (q === "cider") return cider && (!pint || isPintServingField(p.measure));
-    if (nonBeer && !tea && p.category !== requested) return false;
+    if (nonBeer && p.category !== requested) return false;
     if (pint && (nonBeer ? !isPintServingField(p.measure) : cider || !beerPintServing(p.category, p.measure, p.drink))) return false;
     if (!query) return true;
     if (category) return category === p.category && !(category === "beer" && cider);
-    if (tea) return ["other", "soft-drink", "alcohol-free"].includes(p.category)
-      && (" " + key(p.drink)).endsWith(" " + q.replace(/teas$/, "tea"));
     if (subtype) return p.category === subtype.category && haystackMatchesSubtype(p.drink, subtype);
     return !!q && (" " + key(p.drink) + " ").includes(" " + q + " ");
   };
@@ -81,13 +105,23 @@ function matches(query: string, serving: "any" | "pint" | undefined) {
 type OfferQuery = Location & { drink?: string; maxPriceGbp?: number; serving?: "any" | "pint"; limit: number };
 
 const pintPrice = matches("", "pint");
-const teaPrice = matches("tea", "any");
+
+function teaPrice(price: Price, query = "tea") {
+  return ["other", "soft-drink"].includes(price.category)
+    && (" " + key(price.drink)).endsWith(" " + query.replace(/teas$/, "tea"));
+}
 
 function drinkGroup(price: Price) {
   if (teaPrice(price)) return "tea";
-  if (["soft-drink", "other"].includes(price.category) && /^hot chocolate$/i.test(price.drink)) return "hot chocolate";
+  if (["soft-drink", "other", "coffee"].includes(price.category) && /^hot chocolate$/i.test(price.drink)) return "hot chocolate";
   if (["beer", "other"].includes(price.category) && isCiderLabel(price.drink)) return "cider";
   return price.category;
+}
+
+// Only beer can use a dispense method such as "draught" in place of a size.
+function isPintServingField(measure: Price["measure"], group?: string) {
+  if (group === "beer") return isPintOrDispenseField(measure);
+  return !!measure && /^(?:pint|568\s*ml)$/i.test(measure.trim());
 }
 
 function groupedRequest(query: string) {
@@ -99,9 +133,9 @@ function groupedRequest(query: string) {
         (group === "coffee" || group === "tea" || (query.startsWith("hot ") && group === "hot chocolate"));
     };
   }
-  if (/^(?:(?:non alcoholic|zero proof)(?: drinks?)?|alcohol free drinks?)$/.test(query)) {
+  if (/^(?:(?:non alcoholic|zero proof|zero alcohol)(?: drinks?)?|alcohol free drinks?)$/.test(query)) {
     return (price: Price) => ["coffee", "tea", "hot chocolate", "soft-drink"].includes(drinkGroup(price)) ||
-      (price.category === "alcohol-free" && /(?<![\d.,])0(?:[.,]0+\b|\s*%)/.test(price.drink));
+      explicitlyZero(price);
   }
 }
 
@@ -113,7 +147,7 @@ function drinkRequest({ drink, serving }: OfferQuery) {
   }
   const group = groupedRequest(query);
   if (group) return { kind: "groups", match: (p: Price) =>
-    !!p.observedAt && (serving !== "pint" || isPintServingField(p.measure)) && group(p) };
+    !!p.observedAt && (serving !== "pint" || isPintServingField(p.measure, drinkGroup(p))) && group(p) };
   if (serving !== "pint" && /^(?:pot of tea|tea pot)$/.test(query)) {
     const tea = matches("tea", serving);
     return { kind: "menu", match: (p: Price) => tea(p) && p.measure?.toLowerCase() === "pot" };

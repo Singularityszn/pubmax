@@ -148,10 +148,13 @@ test("swapping a saved priced alternative updates its quote and budget subtotal"
   await expect(page.locator(".planBudgetLedger")).toContainText("£12.20 for one pint at each stop");
 });
 
-test("legacy prices do not invent a pint total", async ({ page }) => {
+// A dated legacy price is an unrecorded serving, and an unrecorded beer
+// serving counts as a pint (lib/beerPintServing.ts). With no read day, nothing
+// vouches for it.
+test("a legacy price with no read day does not invent a pint total", async ({ page }) => {
   await restore(page, [{
     key: 1, venueId: "venue-xjf3n0", venueName: "Arnos Arms", alternatives: [],
-    estimatedPintPricePence: 560, priceKind: "listed", priceObservedAt: "2026-10-02",
+    estimatedPintPricePence: 560, priceKind: "listed",
   }]);
   const card = page.locator(".planStop");
   await expect(card.locator(".planStop__price")).toHaveText("£5.60");

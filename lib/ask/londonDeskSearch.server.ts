@@ -162,8 +162,9 @@ export async function toolFindLondonDesk(
     && cards.some((card) => card.workSpot?.amenityLines.includes("Wi-Fi not stated"))
     ? "Wi-Fi is not stated for some places. Check each card."
     : null;
+  // The headline is a heading on /near. Here it opens a sentence, so it takes a full stop.
   const answerHint = [
-    deskAnswerHeadline({ scope, patchLabel: resolved.label, kindFilter }),
+    `${deskAnswerHeadline({ scope, patchLabel: resolved.label, kindFilter })}.`,
     ...(scope === "widened" ? [deskWidenCaption(kindFilter)] : []),
     ...(wifiCaveat ? [wifiCaveat] : []),
   ].join(" ");
