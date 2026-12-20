@@ -9,9 +9,10 @@ import { discardBody } from "@/lib/responseBody";
 import { subscribeToReconnectRecovery } from "@/lib/useReconnectRecovery";
 
 type Read = { key: string; status: "ready"; plan: PlanState } | { key: string; status: "transient" | "refused" };
+const MemberPlanContext = createContext<{ key: string; plan: PlanState | null; role: PlanMemberRole | null } | null>(null);
 /** "reading": a member token's read is on its way. "failed": it answered transient or refused. */
 export type MemberPlanReadStatus = "idle" | "reading" | "ready" | "failed";
-const MemberPlanContext = createContext<{ key: string; plan: PlanState | null; role: PlanMemberRole | null; status: MemberPlanReadStatus } | null>(null);
+const MemberPlanReadStatusContext = createContext<MemberPlanReadStatus>("idle");
 
 export function MemberPlanProvider({ planId, children }: { planId: string; children?: ReactNode }) {
   const { user, accountRevision } = useAuth();
@@ -25,6 +26,9 @@ export function MemberPlanProvider({ planId, children }: { planId: string; child
   const key = JSON.stringify([planId, token, owner]);
   const [read, setRead] = useState<Read | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const settled = read?.key === key ? read.status : null;
+  const status: MemberPlanReadStatus = !token ? "idle" : !settled ? "reading" : settled === "ready" ? "ready" : "failed";
+  children = createElement(MemberPlanReadStatusContext.Provider, { value: status }, children);
   useEffect(() => {
     if (!token) return;
     const controller = new AbortController();
@@ -51,10 +55,8 @@ export function MemberPlanProvider({ planId, children }: { planId: string; child
     if (read?.key !== key || read.status !== "transient") return;
     return subscribeToReconnectRecovery(() => { setRead(null); setAttempt(value => value + 1); });
   }, [key, read]);
-  const current = read?.key === key ? read : null;
-  const plan = current?.status === "ready" ? current.plan : null;
-  const status: MemberPlanReadStatus = !token ? "idle" : !current ? "reading" : current.status === "ready" ? "ready" : "failed";
-  return createElement(MemberPlanContext.Provider, { value: { key, plan, role: user ? role : null, status } }, children);
+  const plan = read?.key === key && read.status === "ready" ? read.plan : null;
+  return createElement(MemberPlanContext.Provider, { value: { key, plan, role: user ? role : null } }, children);
 }
 
 export function useCompletedMemberPlan() {
@@ -71,5 +73,5 @@ export function useMemberPlanForShare(planId: string, token: string, owner: stri
 
 /** Where the page's member-token read stands, so a surface can wait on it and stop waiting when it settles. */
 export function useMemberPlanReadStatus(): MemberPlanReadStatus {
-  return useContext(MemberPlanContext)?.status ?? "idle";
+  return useContext(MemberPlanReadStatusContext);
 }
