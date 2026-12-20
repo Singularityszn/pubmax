@@ -1,10 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useRef, useState } from "react";
+import { PubVisitContext } from "@/components/savedpubs/PubVisitContext";
 
 import { useAuth } from "@/components/auth/authContext";
 import { useViewerHandle } from "@/components/auth/useViewerHandle";
-import { usePlanActionAccount } from "@/components/plan/usePlanActionAccount";
+import { usePubSaveFeedback } from "./PubSaveReturn";
+import { reportPubSave, usePubSaveAccount } from "./usePubSaveAccount";
 import { discardBody } from "@/lib/responseBody";
 import {
   cleanListType,
@@ -16,6 +18,7 @@ import { afterPress, listsHolding } from "@/components/savedpubs/venueListMember
 import {
   eligibleBuiltInListTypes,
   isListTypeEligibleForVenue,
+  WANT_TO_VISIT_LIST,
 } from "@/lib/savedListPolicy";
 import type { VenueKind } from "@/lib/venues";
 import { isPubVenueKind } from "@/lib/venueKindFilters";
@@ -49,12 +52,14 @@ function savedToast(listType: string, handle: string): string {
 export default function SaveToListControl({
   venueId,
   venueName,
+  compact = false,
   venueKind,
   open: openProp,
   onOpenChange,
 }: {
   venueId: string;
   venueName?: string;
+  compact?: boolean;
   venueKind?: VenueKind;
   /** Lets the host keep one prompt open at a time. Left out, the control owns
    *  its own open state. */
@@ -62,7 +67,7 @@ export default function SaveToListControl({
   onOpenChange?: (open: boolean) => void;
 }): React.JSX.Element {
   const { user, identityResolved, retryIdentity } = useAuth();
-  const requireAccount = usePlanActionAccount();
+  const visit = useContext(PubVisitContext);
   const handle = useViewerHandle() ?? "";
   const [openState, setOpenState] = useState(false);
   const open = openProp ?? openState;
@@ -91,13 +96,15 @@ export default function SaveToListControl({
   // WHICH LISTS HOLD THIS PUB. A chip is a switch, so it has to say which way it
   // is set: pressing it a second time removes the save, and a chip that looked
   // the same either way took the pub off a list with no sign it had.
-  const [savedIn, setSavedIn] = useState<string[]>(() => listsHolding(venueId, null));
+  const resumed = usePubSaveFeedback();
+  const [membership, setSavedIn] = useState<string[]>(() => listsHolding(venueId, null));
+  const savedIn = resumed.lists ?? membership;
   // For a handle, a press is judged against what the SERVER held before it, so
   // the chips wait until the server's membership for this pub has landed. This
   // device's copy may be missing a save made elsewhere, and a press judged
   // against it would report a removal that worked as a failure.
   const [serverVenueId, setServerVenueId] = useState<string | null>(null);
-  const ready = identityResolved && serverVenueId === venueId;
+  const ready = !resumed.saving && identityResolved && serverVenueId === venueId;
   // The inspector reuses this control as it moves from pub to pub, so the
   // membership it holds belongs to ONE venue. A new venue starts from this
   // device's own answer for it (adjust-state-during-render, the repo idiom),
@@ -105,6 +112,7 @@ export default function SaveToListControl({
   const [membershipVenueId, setMembershipVenueId] = useState(venueId);
   if (membershipVenueId !== venueId) {
     setMembershipVenueId(venueId);
+    setNewName("");
     setSavedIn(listsHolding(venueId, null));
     setServerVenueId(null);
     setReadFailed(false);
@@ -119,6 +127,7 @@ export default function SaveToListControl({
   const [membershipAccountKey, setMembershipAccountKey] = useState(accountKey);
   if (membershipAccountKey !== accountKey) {
     setMembershipAccountKey(accountKey);
+    setNewName("");
     setSavedIn(listsHolding(venueId, null));
     setCustomLists([]);
     setServerVenueId(null);
@@ -172,8 +181,8 @@ export default function SaveToListControl({
   useEffect(() => {
     // Defer through a promise callback so setState never runs synchronously in
     // the effect body (react-hooks/set-state-in-effect).
-    if (open) void Promise.resolve().then(() => loadLists());
-  }, [open, loadLists, accountKey, membershipRefresh]);
+    if (open && !resumed.saving) void Promise.resolve().then(() => loadLists());
+  }, [open, resumed.saving, loadLists, accountKey, membershipRefresh]);
 
   const announce = useCallback((listType: string, held: string[] | null) => {
     if (held) setSavedIn(held);
@@ -218,18 +227,20 @@ export default function SaveToListControl({
     };
   }, [beginMutation, finishMutation]);
 
+  const requireAccount = usePubSaveAccount(venueId, venueName, showToast);
   const save = useCallback(
     async (listType: string) => {
-      if (!requireAccount()) return;
+      const wanted = !savedIn.includes(listType);
+      if (!requireAccount(listType, wanted)) return;
       const mutation = beginMutation();
       if (!mutation) return;
       try {
-        const wanted = !savedIn.includes(listType);
         const durable = await toggleSaveDurable(handle, venueId, listType, undefined, venueKind, wanted);
         const local = handle ? [] : await readCanonicalSaved();
         const held = afterPress(Boolean(handle), savedIn, venueId, listType, wanted, durable, local);
         if (!finishMutation(mutation, held === null)) return;
         // The second press removes the save, so the toast says which happened.
+        if (wanted && handle) reportPubSave(Boolean(held));
         announce(listType, held);
       } finally {
         finishMutation(mutation);
@@ -239,13 +250,13 @@ export default function SaveToListControl({
   );
 
   const createAndSave = useCallback(async () => {
-    if (!requireAccount()) return;
     const name = cleanListType(newName);
     if (!name) return;
     if (!isListTypeEligibleForVenue(name, venueKind)) {
       showToast("Pint lists are for pubs", 2000);
       return;
     }
+    if (!requireAccount(name)) return;
     const mutation = beginMutation();
     if (!mutation) return;
     try {
@@ -282,6 +293,7 @@ export default function SaveToListControl({
           );
       if (!finishMutation(mutation, held === null)) return;
       setNewName("");
+      if (handle) reportPubSave(Boolean(held));
       announce(name, held);
     } finally {
       finishMutation(mutation);
@@ -290,8 +302,8 @@ export default function SaveToListControl({
 
   if (!open) {
     return (
-      <button type="button" className="saveToListToggle" onClick={() => setOpen(true)}>
-        Save{venueName ? ` ${venueName}` : ""} to a list
+      <button type="button" className="saveToListToggle" disabled={resumed.saving} onClick={() => setOpen(true)}>
+        Save{!compact && venueName ? ` ${venueName}` : ""} to a list
       </button>
     );
   }
@@ -301,18 +313,21 @@ export default function SaveToListControl({
   return (
     <section className="saveToList" aria-label="Save this venue to a list">
       <div className="saveToListChips">
-        {allLists.map((name) => (
-          <button
-            key={name}
-            type="button"
-            className="saveToListChip"
-            aria-pressed={savedIn.includes(name)}
-            onClick={() => void save(name)}
-            disabled={busy || !ready}
-          >
-            {name}
-          </button>
-        ))}
+        {allLists.map((name) => {
+          const bookmark = name === WANT_TO_VISIT_LIST ? visit : null;
+          return (
+            <button
+              key={name}
+              type="button"
+              className="saveToListChip"
+              aria-pressed={bookmark?.saved ?? savedIn.includes(name)}
+              onClick={bookmark?.press ?? (() => void save(name))}
+              disabled={busy || resumed.saving || (bookmark ? bookmark.busy : !ready)}
+            >
+              {name}
+            </button>
+          );
+        })}
       </div>
 
       {user && handle && allLists.includes(BEEN_HERE_LIST) ? (
@@ -349,6 +364,8 @@ export default function SaveToListControl({
         <IdentityPendingLine onRetry={user ? retryIdentity : null} />
       ) : readFailed ? (
         <ReadUnavailable subject="your lists" onRetry={retryRead} />
+      ) : visit?.message ? (
+        <p className="saveToListToast" role="status">{visit.message}</p>
       ) : toast ? (
         <p className="saveToListToast" role="status">
           {toast}

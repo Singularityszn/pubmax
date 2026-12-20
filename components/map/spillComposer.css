@@ -553,18 +553,6 @@
   min-height: 34px;
 }
 
-.spillSkipPhoto {
-  min-height: 44px;
-  padding: 8px 12px;
-  border: 1px dashed var(--line);
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--ink-soft);
-  font-size: var(--text-sm);
-  font-weight: 600;
-  cursor: pointer;
-}
-
 @media (max-width: 640px) {
   .spillComposer {
     padding-bottom: calc(18px + env(safe-area-inset-bottom));
@@ -613,18 +601,6 @@
     padding: 3px 7px;
     font-size: 0.56rem;
   }
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .spillSkipPhoto:hover {
-    border-color: var(--hairline-strong);
-    color: var(--ink);
-  }
-}
-
-.spillSkipPhoto:focus-visible {
-  outline: 2px solid var(--brass);
-  outline-offset: 1px;
 }
 
 .spillRetakeBtn {
