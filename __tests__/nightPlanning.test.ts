@@ -326,6 +326,8 @@ describe("inferNightContext", () => {
   it.each([
     "No alcohol tonight",
     "No alcohol for my friend and me in Camden",
+    "I’m teetotal and my mate wants a pint in Camden",
+    "My girlfriend and I aren’t having alcohol in Camden",
     "My friend and I aren’t drinking tonight in Camden",
     "My friend and I aren’t drinking since we’re driving in Camden",
     "Guinness 0 and lemonade in Camden",
@@ -401,6 +403,7 @@ describe("inferNightContext", () => {
     "A pint of bitter 0.0 in Camden",
     "Just water in Camden",
     "In Camden I’m sticking to water",
+    "I’m sticking with water while my friend has beer in Camden",
     "In Camden we’re sticking to water",
     "My mate wants a pint then I’m sticking to water in Camden",
     "My friend wants a lemonade and a beer and just a water for me in Camden",

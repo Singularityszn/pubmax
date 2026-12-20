@@ -118,7 +118,7 @@ function splitOrders(text: string): string[] {
 const SERVING = "offer|offers|offering|serving|serves|serve|selling|sells|stocking|stocks|pouring|pours|doing|does|drinking|drinks|having|has|have|that|which|where|who";
 const LOCATION_WORDS = "near|at|in|by|opposite|beside|next to|around|off|outside|behind|past|from|towards?|via";
 const AT_PLACE = new RegExp(String.raw`\b(?:${LOCATION_WORDS})\s+`);
-const NEGATED_DRINK = /\b(?:(?:neither|none) of us (?:drinks?|wants?(?: to (?:drink|have))?|will drink|(?:is|are|will be) drinking)|(?:do(?:es)?(?:n'?t| not)|won'?t|will not|never) drink|(?:(?:isn|aren)'?t|not|won'?t be|will not be) drinking)\b/g;
+const NEGATED_DRINK = /\b(?:(?:neither|none) of us (?:drinks?|wants?(?: to (?:drink|have))?|will drink|(?:is|are|will be) (?:drinking|having))|(?:do(?:es)?(?:n'?t| not)|won'?t|will not|never) drink|(?:(?:isn|aren)'?t|not|won'?t be|will not be) (?:drinking|having))\b/g;
 const END_OF_ORDER = new RegExp(
   String.raw`^\s*(?:$|[,;!?.&]|(?:${LOCATION_WORDS}|${CLAUSE_WORDS}|${CONNECTOR}|tonight|today|tomorrow|this evening|anymore|and|then|with|for)\b)`,
 );
@@ -154,11 +154,15 @@ const NAMED_PLACE = new RegExp(
   String.raw`^(?:the\s+[\w'-]+\s+(?!and\b|or\b)[\w'-]+|(?:an?|the)\s+(?:[\w'&-]+\s+){1,4}(?:bar|pub|${PLACE_NOUNS}))\b`,
 );
 const BARE_CONTAINER = new RegExp(String.raw`^(?:${CONTAINER})\s*(?:${ITEM_BREAK.source}|$)`);
+const BY_SERVING = new RegExp(String.raw`^by the (${SERVING_UNIT})(?:\s+(?:please|only|each|tonight|today|tomorrow|this evening))*\s*$`);
 const NEXT_SERVING = new RegExp(String.raw`^(?:an?|another|some|one|two|three|four|\d+|${SERVING_UNIT})\b`);
 
 // "In Camden and tea" starts another item for the same person.
 // "At Gin and Juice" and "near Camden or The Lucky Saint" name places.
 function stripLocation(span: string) {
+  // "By the bottle" names a serving. "By the Bottle and Glass" names a place.
+  const unit = BY_SERVING.exec(span)?.[1];
+  if (unit) return unit === "can" ? " canned " : ` ${unit} `;
   for (const join of span.matchAll(new RegExp(ITEM_BREAK, "g"))) {
     const next = span.slice(join.index + join[0].length).trimStart();
     if (NAMED_PLACE.test(next)) continue;
@@ -418,6 +422,8 @@ export function planDrinkRequest(query: string): { category: DrinkCategory | nul
     .replace(/[‐‑]/g, "-")
     .replace(/(\d),(?=\d)/g, "$1.")
     .toLocaleLowerCase()
+    .replace(/\bteetotal(?:l?er)?\b/g, "sober")
+    .replace(/\b(stick(?:s|ing)?) with\b/g, "$1 to")
     .replace(NEITHER_OF_US, "neither of us")
     .replace(SHARED_SUBJECT, "we")
     .replace(/\bfollowed by\b/g, "then")

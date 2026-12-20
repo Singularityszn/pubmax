@@ -30,6 +30,7 @@ describe("invite cost per head", () => {
     ["a half-pint of lager", "half"],
     ["half a pint of lager", "half"],
     ["a bottle of beer", "bottle"],
+    ["lager by the bottle", "bottle"],
     ["a half lager", "half"],
     ["a half of bitter", "half"],
     ["a pitcher of beer", "pitcher"],
