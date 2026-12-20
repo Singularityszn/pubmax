@@ -1,6 +1,13 @@
 import { holidays } from "@/lib/decemberOffers";
 import type { PubOffer } from "@/lib/operatorOffers";
 
+const croftersChristmas = {
+  title: "Christmas menu · add a glass of port for £3",
+  terms: "1 to 31 December 2026 except Christmas Day. Book with a £10 non-refundable deposit per person and pre-order for everyone 48 hours ahead. Two courses cost £25.95 or three £29.95. The £3 port supplement appears with the cheese dessert. Confirm the serving time when booking.",
+  source: "https://croftersbarrowinfurness.co.uk/wp-content/uploads/sites/203/2026/11/Crofters-Xmas-Menu-2026.pdf",
+  checkedAt: "2026-12-20T02:39:07.329Z",
+};
+
 const smallPlates = {
   title: "Three small plates and a bottle of wine for £35",
   terms: "Selected wines only. Ask which Sauvignon Blanc, Merlot or Pinot Grigio Blush is included. House Prosecco costs extra. Confirm the supplement before ordering.",
@@ -431,5 +438,32 @@ export const winterBranchMeals: PubOffer[] = [
       ],
     },
     endDate: "2027-01-01",
+  },
+  {
+    venueId: "venue-uk-n3361924658", name: "The Crofters",
+    area: "Barrow-in-Furness", town: "Barrow-in-Furness",
+    address: "Holbeck Park Avenue, Roose, Barrow-in-Furness, LA13 0RE",
+    lat: 54.12034, lng: -3.18148,
+    checkedAt: "2026-12-20T02:38:52.713Z",
+    source: "https://croftersbarrowinfurness.co.uk/wp-content/uploads/sites/203/2026/12/Crofters-December-Menu-2026.pdf",
+    title: "December lunch menu · hot drinks from £2.90",
+    terms: "Espresso £2.90, Americano or pot of tea £3.20, white coffee or flat white £3.50, cappuccino, latte, mocha or hot chocolate £3.70, liqueur coffee £6. A shot of syrup costs 60p extra. Ask for decaf tea or coffee.",
+    windows: [
+      { days: [1, 2, 3, 4, 5], start: "12:00", end: "15:00", fromDate: "2026-12-01", throughDate: "2026-12-31" },
+    ],
+    dayDeals: [],
+    exceptions: holidays,
+    dayExceptions: {
+      "2026-12-22": [croftersChristmas],
+      "2026-12-23": [croftersChristmas],
+      "2026-12-24": [croftersChristmas],
+      "2026-12-26": [croftersChristmas],
+      "2026-12-27": [croftersChristmas],
+      "2026-12-28": [croftersChristmas],
+      "2026-12-29": [croftersChristmas],
+      "2026-12-30": [croftersChristmas],
+      "2026-12-31": [croftersChristmas],
+    },
+    endDate: "2026-12-31",
   },
 ];

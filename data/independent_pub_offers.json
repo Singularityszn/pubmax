@@ -1212,6 +1212,32 @@
         {"title": "Shots · two for £6", "terms": "18+ with physical government-issued photo ID. Ask if you need a Wild Card and whether you can mix choices. Bueno, Matrix, Black Rose, Neopolitan, Baby Got Back, Baby Guinness, Jam Doughnut, Pointless or B-55."},
         {"title": "Three bombs for £5 or £10 after midnight on Saturdays", "terms": "J-Bombs, Astro Bombs or Stricker Bombs. The pub says three cost £10 “after midnight on Saturdays”. Ask which night the change applies to and if a Wild Card is required. 18+ with physical government-issued photo ID."}
       ]
+    },
+    "venue-uk-n2879530002": {
+      "name": "Mayflower", "address": "20 High Street, Austerfield, Doncaster DN10 6QU",
+      "source": "https://mayfloweratausterfield.co.uk/menu",
+      "checkedAt": "2026-12-20T02:34:00.288Z",
+      "offers": [
+        {"title": "Coffee Shop & Deli · drink extras", "terms": "Add 15p for regular decaf or 30p for large decaf. An extra espresso shot costs £1.75. Syrup costs £1 per shot. These are extras on the coffee shop menu."},
+        {"title": "Afternoon tea for £21.95 per person", "terms": "Give the Coffee Shop & Deli at least 24 hours’ notice. Includes tea or coffee, sandwiches, scones with jam and cream, desserts and savouries. Confirm the serving time when booking."}
+      ]
+    },
+    "venue-uk-n3361924658": {
+      "name": "The Crofters", "address": "Holbeck Park Avenue, Roose, Barrow-in-Furness, LA13 0RE",
+      "source": "https://croftersbarrowinfurness.co.uk/wp-content/uploads/sites/203/2026/01/Crofters-Buffet-Menu.pdf",
+      "checkedAt": "2026-12-20T02:39:02.939Z",
+      "offers": [
+        {"title": "Buffet add-on · glass of fizz for £4 per person", "terms": "Book a function buffet. Afternoon tea costs £12.50 per person for at least 15 people. Other buffets need at least 30 people. Per person, traditional cold costs £11.50, pie and peas £12, premium hot £13 or premium hot and cold £14.50. The glass of fizz costs £4 extra per person."}
+      ]
+    },
+    "venue-bhm-bmv626": {
+      "name": "The British Oak", "address": "1364 Pershore Rd, Stirchley, Birmingham, B30 2XS",
+      "source": "https://www.britishoakstirchley.co.uk/drinks/",
+      "checkedAt": "2026-12-20T02:48:20.501Z",
+      "offers": [
+        {"title": "Two spritzers for £14", "terms": "The menu lists Aperol and Hugo spritzers at £8 each. Ask whether you can mix the two flavours."},
+        {"title": "Two of the same cocktail for £15", "terms": "Order two matching cocktails. The menu page lists Espresso Martini, Maple Rum Old Fashioned, Winter Rum Punch, Blood Orange Margarita, Bandito and Frida’s Flowers. Ask about other choices."}
+      ]
     }
   }
 }
