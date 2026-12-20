@@ -1,17 +1,7 @@
 import * as React from "react";
 import { cn } from "@/lib/utils";
+import { TabButton } from "./tab-button";
 import "./tabs.css";
-
-export function TabButton({ selected, variant = "segment", className, onKeyDown, ...props }: React.ButtonHTMLAttributes<HTMLButtonElement> & {
-  selected: boolean;
-  variant?: "segment" | "venue" | "switch";
-  ref?: React.Ref<HTMLButtonElement>;
-}) {
-  return <button type="button" role="tab" aria-selected={selected} tabIndex={selected ? 0 : -1} className={cn(`tabButton--${variant}`, className)} onKeyDown={(event) => {
-    onKeyDown?.(event);
-    moveTablistFocus(event);
-  }} {...props} />;
-}
 
 type TabsContextValue = { value: string; setValue: (value: string) => void; id: string };
 const TabsContext = React.createContext<TabsContextValue | null>(null);
@@ -37,25 +27,6 @@ export function TabsList({ className, ...props }: React.HTMLAttributes<HTMLDivEl
 
 function valueId(value: string): string {
   return value.replace(/[^a-z0-9_-]/gi, "-");
-}
-
-/**
- * The keyboard half of every tab row in the app (WAI-ARIA tabs pattern): the
- * row is ONE tab stop, Left and Right move along it and wrap, Home and End jump
- * to its ends. A hand-rolled `role="tablist"` pairs this with a roving
- * `tabIndex` (the selected tab 0, the rest -1) rather than restating the
- * arithmetic. `activate: false` moves focus alone and leaves Enter or Space to
- * choose, for a row whose every choice is a navigation or a fetch.
- */
-export function moveTablistFocus(event: React.KeyboardEvent<HTMLElement>, { activate = true }: { activate?: boolean } = {}): void {
-  if (event.defaultPrevented || !["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
-  const tabs = [...event.currentTarget.closest('[role="tablist"]')?.querySelectorAll<HTMLElement>('[role="tab"]') ?? []];
-  const current = tabs.indexOf(event.currentTarget);
-  if (current < 0) return;
-  const next = event.key === "Home" ? 0 : event.key === "End" ? tabs.length - 1 : (current + (event.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length;
-  event.preventDefault();
-  tabs[next]?.focus();
-  if (activate) tabs[next]?.click();
 }
 
 export function TabsTrigger({ value, className, onClick, onKeyDown, ...props }: React.ButtonHTMLAttributes<HTMLButtonElement> & { value: string }) {

@@ -6,7 +6,7 @@
 // re-composition over the same feed cards, not a new surface: it swaps the data
 // source, while /feed owns the active tab and fetching.
 
-import { moveTablistFocus } from "@/components/ui/tabs";
+import { moveTablistFocus } from "@/components/ui/tab-button";
 
 export type SocialTab = "lot" | "nearby" | "london";
 

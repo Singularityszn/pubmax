@@ -30,7 +30,7 @@ import type { MagicLinkResult } from "@/lib/passwordlessAuth";
 import SocialSignInButtons from "@/components/auth/SocialSignInButtons";
 import Kicker from "@/components/ui/kicker";
 import Screen from "@/components/ui/screen";
-import { moveTablistFocus } from "@/components/ui/tabs";
+import { moveTablistFocus } from "@/components/ui/tab-button";
 import { markPubmaxTiming } from "@/lib/performanceMarks";
 import { BRAND_NAME } from "@/lib/brandNaming";
 import { isClerkProductSessionAvailable } from "@/lib/clerkAvailability";

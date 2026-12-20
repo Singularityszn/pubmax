@@ -37,7 +37,7 @@ import {
   isCommunityVenueSignalKey,
 } from "@/lib/communityVenueSignals";
 import SiteNav from "@/components/nav/SiteNav";
-import { moveTablistFocus } from "@/components/ui/tabs";
+import { moveTablistFocus } from "@/components/ui/tab-button";
 import AdminSessionEntry from "./AdminSessionEntry";
 import RegularNightModeration from "./RegularNightModeration";
 import VenueCorrectionModeration from "./VenueCorrectionModeration";

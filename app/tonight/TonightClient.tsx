@@ -11,7 +11,7 @@ import { useAuth } from "@/components/auth/authContext";
 import { useViewerSession } from "@/components/auth/useViewerSession";
 import { usePublicTonightListings } from "@/components/out/usePublicTonightListings";
 import { Chip } from "@/components/ui/chip";
-import { TabButton } from "@/components/ui/tabs";
+import { TabButton } from "@/components/ui/tab-button";
 import { Button } from "@/components/ui/button";
 import { trackEvent } from "@/lib/analytics";
 import { joinableThisWeek } from "@/lib/openCrawl";

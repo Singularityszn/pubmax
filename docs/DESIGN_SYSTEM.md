@@ -584,7 +584,7 @@ than a tablist.
 - **Keyboard.** The row is ONE tab stop. The selected tab carries
   `tabIndex={0}` and the rest `-1`; Left and Right move and wrap, Home and End
   jump to the ends. A hand-rolled row calls `moveTablistFocus` from
-  `components/ui/tabs.tsx` rather than restating the arithmetic. A row whose
+  `components/ui/tab-button.tsx` rather than restating the arithmetic. A row whose
   every choice is a route push or a fetch passes `{ activate: false }`, so the
   arrows move focus and Enter or Space chooses. With nothing selected, the
   first tab holds the stop.

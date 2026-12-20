@@ -1,6 +1,6 @@
 "use client";
 
-import { TabButton } from "@/components/ui/tabs";
+import { TabButton } from "@/components/ui/tab-button";
 import { useTrailingEdgeFade } from "@/lib/useTrailingEdgeFade";
 import type { TabKey } from "@/lib/venueInspectorTabs";
 
