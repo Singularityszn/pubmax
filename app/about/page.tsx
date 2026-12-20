@@ -198,8 +198,8 @@ export default async function AboutPage() {
         <h2 id="map" className="aboutH2">What the map does</h2>
         <p className="aboutBody">{SITE_PRODUCT_DESCRIPTION}</p>
         <p className="aboutBody">
-          Compare listed drink prices, read pub histories with references and
-          share a plan with the stops and walking route. PUBMAXX is free to use.
+          Read pub histories with references. Share a plan that shows each
+          stop and the walking route. PUBMAXX is free to use.
         </p>
         <p className="aboutBody">
           Browse pubs, save them and plan a crawl on this device without an
