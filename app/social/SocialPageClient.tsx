@@ -965,8 +965,8 @@ function SocialPageAccountState({
         {doorMode ? (
           <div className="socialDoor">
             {identityRecovery}
-            {publicFeed && (identityUnavailable || viewerPhase !== "unresolved") ? (
-              <SocialPublicPanels feed={publicFeed} />
+            {publicFeed ? (
+              <SocialPublicPanels feed={publicFeed} checkingAccount={!identityUnavailable && viewerPhase === "unresolved"} />
             ) : null}
             {!identityUnavailable ? (
             <section className="socialDoorSlot" aria-label={`${surfaceName} posts`} aria-busy={viewerPhase === "unresolved"}>

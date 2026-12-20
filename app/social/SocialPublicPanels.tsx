@@ -15,9 +15,13 @@ export type PublicFeed = {
   featuredOpenTable?: FeaturedOpenTableResult;
 };
 
-export default function SocialPublicPanels({ feed, hub }: { feed?: Promise<PublicFeed>; hub?: boolean }) {
+export default function SocialPublicPanels({ feed, hub, checkingAccount }: {
+  feed?: Promise<PublicFeed>;
+  hub?: boolean;
+  checkingAccount?: boolean;
+}) {
   const content = feed ? use(feed) : null;
   if (hub) return <SocialBeliHub crawls={content?.publicCrawls ?? []} pints={content?.publicPints ?? []} />;
   if (!content?.publicAlternatives) return null;
-  return <SocialLondonEmpty alternatives={content.publicAlternatives} openTable={content.featuredOpenTable} />;
+  return <SocialLondonEmpty alternatives={content.publicAlternatives} openTable={content.featuredOpenTable} checkingAccount={checkingAccount} />;
 }
