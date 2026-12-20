@@ -119,7 +119,7 @@ export default function OpeningVenueInspector({ venue, index, drink, figure, dri
             </button>
           </div>}
           price={<span>
-            {headline ? <PintPriceBadge priceGbp={headline.price} venueId={id} label={figure} /> : <PriceBadge>{figure}</PriceBadge>}
+            {headline ? <PintPriceBadge size="display" priceGbp={headline.price} venueId={id} label={figure} /> : <PriceBadge size="display">{figure}</PriceBadge>}
             <small>{pintDisplayName(drink)} · Pint</small>
           </span>}
           logLink={<a href={venuePriceContributionUrl(id)} className={buttonVariants({ variant: "secondary", className: "venueHeroLog" })}>{LOG_PRICE_DOOR_LABEL}</a>}

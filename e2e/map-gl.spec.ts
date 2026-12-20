@@ -1031,7 +1031,7 @@ test("/map reuses granted location after an explicit Near me action", async ({ p
   await page.goto("/map");
   await expect(page.locator(".maplibreMap canvas").first()).toBeVisible({ timeout: 20_000 });
   await page.getByRole("button", { name: "Near me" }).click();
-  await expect(page.getByRole("button", { name: "Nearby" })).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByRole("dialog", { name: "Near me" })).toBeVisible({ timeout: 20_000 });
   await expect(page.locator("[data-user-location='shown']")).toBeAttached({ timeout: 20_000 });
 });
 
