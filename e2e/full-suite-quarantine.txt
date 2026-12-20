@@ -107,11 +107,6 @@
 # https://github.com/Singularityszn/pubmax/issues/3864 map-uk-base-layer.spec.ts
 [chromium-gl] › map-uk-base-layer.spec.ts › a fresh national overview loads counts without pub shards and gives the phone list zoom guidance
 
-# https://github.com/Singularityszn/pubmax/issues/3864 menu-basket.spec.ts
-[chromium] › menu-basket.spec.ts › 320px: listed food and drink basket works with analytics consent denied
-[chromium] › menu-basket.spec.ts › 390px: listed food and drink basket works with analytics consent denied
-[chromium] › menu-basket.spec.ts › 1440px: listed food and drink basket works with analytics consent denied
-
 # https://github.com/Singularityszn/pubmax/issues/3864 mobile-weather-recommendations.spec.ts
 [chromium] › mobile-weather-recommendations.spec.ts › the keyless venue returns no authored weather recommendations
 
