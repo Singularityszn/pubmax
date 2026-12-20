@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { createNightArchitectServer, type NightArchitectData, type PublicPub } from "@/lib/chatgpt/server";
+import { generatePublicEvening } from "@/lib/chatgpt/generation.server";
 import { publicPubDetails } from "@/lib/chatgpt/data.server";
 import { loadRecentCityPintsOrNull } from "@/lib/cheapestHunt.server";
 import { CRAWL_LIMITS } from "@/lib/crawlCostCalculator";
@@ -91,6 +92,58 @@ async function planner() {
     ], planningConfidence: { warnings: ["Opening times need checking."] } }),
   });
 }
+it.each([
+  "adults excluding 16-year-olds but with a 17-year-old", "someone under 18", "adults without teenagers but with our 12-year-old", "children and no 16-year-olds",
+  "a walk with teenagers", "minors", "we are under 18", "our daughter is 16", "our under-18s", "my 16-year-old", "a group aged 15", "I’m 17", "two adults and children",
+  "a minor visiting London", "my son aged 16", "my 17yo son", "one of us is 16", "no teenagers but our daughter is 12",
+  "I’m 17 visiting London", "we are all under 18", "my brother is 16",
+  "we are both 17", "we are aged 17", "our daughter, 16, is joining us", "no 16-year-olds but with a 17-year-old",
+  "my daughter, 16 years old", "no 15, 16 or 17-year-olds but our son is 12",
+  "my son who is 16", "our daughter who’s 17", "my sister (aged 16)", "my daughter (16)", "my son who is aged 16",
+  "my son, who is 16, isn’t coming but my nephew (15) is",
+  "my son aged 16 stops for lunch", "my daughter is 16, free entry please",
+])("keeps a walk for %s alcohol-free even if the planner omits its drink context", async (audience) => {
+  const caller = new Request("http://localhost/api/mcp");
+  let context;
+  const client = await connect({
+    detail: async (id) => pubs.find((pub) => pub.id === id) ?? null,
+    generate: (input) => generatePublicEvening(input, caller, async (request) => {
+      context = (await request.json()).context;
+      return Response.json({ grounded: true, stops: pubs.slice(0, 3).map(({ id }) => ({ venueId: id })) });
+    }),
+  });
+  const result = await client.callTool({ name: "pubmaxx_plan_evening", arguments: {
+    request: `Plan a three-stop walk for ${audience} in Camden, London`,
+  } });
+  expect(context).toMatchObject({ zeroProof: true, drinkCategory: null });
+  expect(result.structuredContent).toMatchObject({
+    zeroProof: true, drinkCategory: null, budget: { knownPence: 0, missingPrices: 3, priceBasis: "selected-drink" },
+    venues: pubs.slice(0, 3).map(() => ({ prices: [] })),
+    stopEvidence: pubs.slice(0, 3).map(() => ({ pintPrice: null, priceEvidence: null })),
+    warnings: expect.arrayContaining([expect.stringMatching(/admit.*under 18/i)]),
+  });
+});
+
+it.each([
+  "under £18 for a group of 16", "beer under 18% ABV", "pubs under 18 years old", "under 18 minutes apart",
+  "a 16-year-old pub", "a pub that is 17 years old", "we are 16 adults", "my 18-year-old", "coffee", "a minor detour", "a kids-free evening",
+  "adults only, no 16-year-olds", "beer without anyone under 18", "adults excluding people aged 17",
+  "adults only, no teenagers", "a night without the kids", "no under-18s", "under 18.50 per round",
+  "we are 5 visiting London", "my friend, 3 pubs and real ale", "my friend, 12-year-old whisky and real ale",
+  "adults only, no 16 or 17-year-olds", "adults only, no 16-year-olds or 17-year-olds",
+  "adults only, no 15, 16 or 17-year-olds", "without 15-year-olds, 16-year-olds, or 17-year-olds",
+  "adults without my son who is 16", "my friend who is 16 minutes late", "my daughter (18)",
+  "my son, who is 16, isn’t coming", "my daughter (16) is not coming", "adults without my daughter (age 16)",
+  "my friend who is 2 stops away",
+])("keeps the original drink request for %s", async (detail) => {
+  const caller = new Request("http://localhost/api/mcp");
+  const request = `A Camden walk for ${detail}`;
+  const result = await generatePublicEvening({ request, includeHistory: false }, caller,
+    async (input) => Response.json(await input.json()));
+  expect(result.query).toBe(request);
+  expect(result.context).toEqual({ stopCount: 3 });
+});
+
 it("retains evidence gaps and never promises the full bill from a partial price total", async () => {
   const client = await planner();
   const result = await client.callTool({ name: "pubmaxx_plan_evening", arguments: { request: "Three pubs in Camden" } });
@@ -596,6 +649,34 @@ it("keeps requested servings and excludes low-alcohol beers from zero alcohol se
       expect(row.category).toBe(softDrink ? "soft-drink" : "alcohol-free");
       if (!softDrink) expect(row.drink).toMatch(/\b0(?:\.0\b|\s*%)/);
       expect(row.measure).toMatch(/^(?:pint|568\s*ml)$/i);
+    }
+  }
+});
+
+it("does not count draught lemonade as a pint in named or grouped searches", async () => {
+  useMenuDate();
+  const client = await connect();
+  const edinburgh = { lat: 55.9571783, lng: -3.1850761 };
+  const dunblane = { lat: 56.17836, lng: -3.96389 };
+  const find = async (drink: string, serving: "any" | "pint", at = edinburgh) => {
+    const result = await client.callTool({ name: "find_cheap_drinks", arguments: {
+      ...at, drink, serving, limit: 10,
+    } });
+    expect(result.isError).not.toBe(true);
+    return (result.structuredContent as { pubs: Array<{ measure: string }> }).pubs;
+  };
+  expect(await find("diet coke", "any")).toContainEqual(expect.objectContaining({
+    name: "Theatre Royal", drink: "Diet Coke", measure: "Draught",
+  }));
+  expect(await find("alcohol-free", "pint")).toContainEqual(expect.objectContaining({
+    name: "Theatre Royal", measure: expect.stringMatching(/^568\s*ml$/i),
+  }));
+  expect(await find("drinks", "pint", dunblane)).toContainEqual(expect.objectContaining({
+    name: "The Riverside", category: "beer", measure: "Draught",
+  }));
+  for (const drink of ["lemonade", "non-alcoholic drinks", "alcohol-free", "cider"]) {
+    for (const pub of await find(drink, "pint", dunblane)) {
+      expect.soft(pub.measure).toMatch(/^(?:pint|568\s*ml)$/i);
     }
   }
 });
