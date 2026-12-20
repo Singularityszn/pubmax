@@ -2,7 +2,7 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>PUBMAXX pubs and pint prices</title>
+<title>PUBMAXX pubs and drink prices</title>
 <style>
   :root { color-scheme: light dark; font-family: Inter, system-ui, sans-serif; color: var(--ink); background: var(--paper); }
   * { box-sizing: border-box; }
@@ -14,6 +14,7 @@
   #status { padding: 0 20px; overflow-wrap: anywhere; }
   main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 16px; padding: 0 20px; min-width: 0; }
   #sketch { width: 100%; height: auto; max-height: 360px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
+  body:has(#venues:empty) :is(main, footer p) { display: none; }
   #sketch .route { fill: none; stroke: var(--brass); stroke-width: 3; stroke-dasharray: 6 6; }
   #sketch .stop { fill: var(--brass); stroke: var(--paper); stroke-width: 2; }
   #sketch .label { fill: var(--color-on-accent); font: 700 12px Inter, system-ui, sans-serif; }
@@ -22,8 +23,15 @@
   h2 { font-size: 17px; margin: 0 0 7px; overflow-wrap: anywhere; }
   a { color: inherit; text-underline-offset: 3px; }
   button { font: inherit; padding: 10px 14px; border: 1px solid var(--line); border-radius: 6px; background: var(--paper); color: var(--ink); cursor: pointer; min-height: 44px; }
-  button:focus-visible, a:focus-visible { outline: 3px solid var(--brass); outline-offset: 3px; }
-  .price { font-variant-numeric: tabular-nums; margin-bottom: 4px; }
+  :is(button, a, input):focus-visible { outline: 3px solid var(--brass); outline-offset: 3px; }
+  .price { font-variant-numeric: tabular-nums; margin-bottom: 4px; overflow-wrap: anywhere; color: var(--ink); font-weight: 600; }
+  input[type="search"] { width: 100%; min-height: 44px; padding: 10px 12px; margin-bottom: 10px; font: inherit; border: 1px solid var(--line); border-radius: 6px; color: var(--ink); background: var(--paper); }
+  input::placeholder { color: var(--muted); }
+  #sketch[hidden], .single #sketch-note { display: none; }
+  .single > :is(header, main, footer, #status) { max-width: 680px; margin-inline: auto; }
+  .single main { display: block; }
+  .single .price { margin-top: 12px; }
+  h1, li { overflow-wrap: anywhere; }
   .venue-actions { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; margin-top: 12px; }
   footer { padding: 14px 20px; }
   @media (max-width: 760px) { main { grid-template-columns: minmax(0, 1fr); } #sketch { max-height: 240px; } }
@@ -31,7 +39,7 @@
 </style>
 <header>
   <h1 id="heading">Pubs near you</h1>
-  <p id="notice">Choose an area in the conversation to see listed pint prices.</p>
+  <p id="notice">Choose an area in the conversation to see listed drink prices.</p>
 </header>
 <section id="evening" hidden aria-label="Evening estimate"></section>
 <p id="status" role="status">Waiting for public venues.</p>
@@ -40,7 +48,7 @@
   <ol id="venues" aria-label="Listed pubs"></ol>
 </main>
 <footer>
-  <p>The sketch shows relative positions only. Open PUBMAXX for streets and directions. Pub data © OpenStreetMap contributors (ODbL).</p>
+  <p><span id="sketch-note">The sketch shows relative positions only. Open PUBMAXX for streets and directions. </span>Pub data © OpenStreetMap contributors (ODbL).</p>
   <a href="https://pubmaxxing.com/map" target="_blank" rel="noopener noreferrer">Open PUBMAXX</a>
 </footer>
 <script type="module">
@@ -188,6 +196,7 @@
     if (!p || typeof p.drink !== "string" || p.drink.length > 160 || !Number.isFinite(p.priceGbp) || p.priceGbp <= 0) return null;
     return {
       drink: p.drink,
+      category: shortText(p.category, 24),
       priceGbp: p.priceGbp,
       observedAt: typeof p.observedAt === "string" && p.observedAt.length <= 40 ? p.observedAt : null,
       computedAt: typeof p.computedAt === "string" && p.computedAt.length <= 40 ? p.computedAt : null,
@@ -215,7 +224,7 @@
             .filter((f) => f && typeof f.fact === "string" && f.fact.length <= 1000 && safeLink(f.sourceRef))
             .map((f) => ({ fact: f.fact, sourceRef: safeLink(f.sourceRef) }))
           : [],
-        prices: Array.isArray(v.prices) ? v.prices.slice(0, 3).map(safePrice).filter(Boolean) : [],
+        prices: Array.isArray(v.prices) ? v.prices.slice(0, input.length === 1 ? 500 : 3).map(safePrice).filter(Boolean) : [],
       }));
   }
 
@@ -255,11 +264,49 @@
     link.rel = "noopener noreferrer";
   }
 
+  function drinkMenu(prices, parent) {
+    if (prices.length <= 3) {
+      for (const price of prices) priceLines(price, parent);
+      return;
+    }
+    const search = document.createElement("input");
+    search.type = "search";
+    search.placeholder = "Search drinks";
+    search.setAttribute("aria-label", search.placeholder);
+    parent.append(search);
+    const count = text("p", "", parent);
+    count.setAttribute("role", "status");
+    const list = text("div", "", parent);
+    const more = text("button", "", parent);
+    let limit = 3;
+    function show() {
+      const term = search.value.trim().toLowerCase().replaceAll("-", " ");
+      const matches = prices.filter(p => {
+        if (term === "coffee" && p.category) return p.category === "coffee";
+        if (term === "tea" && p.category === "cocktail") return false;
+        const category = p.category?.replaceAll("-", " ");
+        return p.drink.toLowerCase().replaceAll("-", " ").includes(term)
+          || (category && (category.includes(term) || category + "s" === term));
+      });
+      const shown = Math.min(matches.length, limit);
+      count.textContent = !shown ? "No matching drinks on this menu."
+        : shown < matches.length ? `Showing ${shown} of ${matches.length} prices`
+        : `${shown} ${shown === 1 ? "price" : "prices"}`;
+      list.replaceChildren();
+      for (const price of matches.slice(0, shown)) priceLines(price, list);
+      more.hidden = shown === matches.length;
+      more.textContent = more.hidden ? "" : `Show ${Math.min(10, matches.length - shown)} more`;
+    }
+    search.addEventListener("input", () => { limit = 3; show(); });
+    more.addEventListener("click", () => { limit += 10; show(); });
+    show();
+  }
+
   function card(venue, parent, position) {
-    text("h2", `${position + 1}. ${venue.name}`, parent);
+    if (latestVenues.length > 1) text("h2", `${position + 1}. ${venue.name}`, parent);
     if (venue.priceUnavailable) text("p", "Some price records could not be read. Available figures may be incomplete.", parent);
-    else if (!venue.prices.length) text("p", "No listed price here yet.", parent);
-    for (const price of venue.prices) priceLines(price, parent);
+    else if (!venue.prices.length) text("p", isEvening ? "No confirmed price for the selected drink." : "No listed price here yet.", parent);
+    drinkMenu(venue.prices, parent);
     for (const fact of venue.history) {
       text("p", fact.fact, parent);
       externalLink("Read the history source", fact.sourceRef, parent);
@@ -323,8 +370,8 @@
   function drawSketch() {
     const svg = element("sketch");
     svg.replaceChildren();
-    svg.hidden = latestVenues.length === 0;
-    if (svg.hidden) return;
+    svg.toggleAttribute("hidden", latestVenues.length < 2);
+    if (latestVenues.length < 2) return;
     const width = 320, height = 200, pad = 24;
     const midLat = latestVenues.reduce((sum, v) => sum + v.latitude, 0) / latestVenues.length;
     const xScale = Math.cos((midLat * Math.PI) / 180);
@@ -364,8 +411,11 @@
     summary.replaceChildren();
     summary.hidden = !isEvening;
     if (!isEvening) return;
-    if (Number.isSafeInteger(data.budget?.knownPence) && data.budget.knownPence >= 0) {
-      text("p", `Known drink costs: ${money.format(data.budget.knownPence / 100)} per person. This is an estimate, not a guaranteed bill.`, summary);
+    if (Number.isSafeInteger(data.budget?.knownPence) && data.budget.knownPence > 0) {
+      const label = data.budget.missingPrices ? "Subtotal for priced stops" : "Estimated drink cost";
+      text("p", `${label} · ${money.format(data.budget.knownPence / 100)} per person. This is not a guaranteed bill.`, summary);
+    } else if (data.budget?.missingPrices) {
+      text("p", "We cannot estimate the cost of your chosen drink on this walk.", summary);
     }
     if (Number.isFinite(data.walking?.minutes) && data.walking.minutes >= 0) {
       const basis = ["street", "routed"].includes(data.walking?.basis) ? data.walking.basis : "straight-line";
@@ -386,16 +436,30 @@
     if (result?.isError) {
       isEvening = false;
       latestVenues = [];
+      document.body.classList.remove("single");
+      element("heading").textContent = "Pubs near you";
+      element("notice").textContent = "";
       element("evening").hidden = true;
       element("evening").replaceChildren();
       element("venues").replaceChildren();
       drawSketch();
-      updateStatus("Could not read pubs. Ask to retry.");
+      const error = result.structuredContent?.error;
+      const missingPrice = error?.code === "PRICE_EVIDENCE_MISSING";
+      element("heading").textContent = missingPrice ? "Your pub evening" : "PUBMAXX";
+      element("notice").textContent = "";
+      if (missingPrice) {
+        updateStatus("We can’t check your budget without a price for every stop. Ask for another route with listed prices for your drink.");
+      } else if (error?.retryable === false) {
+        updateStatus("We couldn’t complete that request. Ask for a different pub or route.");
+      } else {
+        updateStatus("Could not read pubs. Ask to retry.");
+      }
       return;
     }
     const data = result?.structuredContent;
     if (!data || typeof data.area !== "string" || data.area.length > 80) return;
     latestVenues = safeVenues(data.venues);
+    document.body.classList.toggle("single", latestVenues.length === 1);
     isEvening = Array.isArray(data.venueIds) && data.venueIds.length === 3;
     element("heading").textContent = isEvening ? "Your pub evening"
       : latestVenues.length === 1 ? latestVenues[0].name
@@ -403,12 +467,12 @@
     renderEvening(data);
     element("notice").textContent = typeof data.priceNotice === "string"
       ? data.priceNotice.slice(0, 500)
-      : "Listed pint prices. Check the pub before ordering.";
+      : "Listed drink prices. Check the pub before ordering.";
     const list = element("venues");
     list.replaceChildren();
     latestVenues.forEach((venue, index) => card(venue, text("li", "", list), index));
     drawSketch();
-    updateStatus(latestVenues.length === 1 ? "1 listed pub."
+    updateStatus(latestVenues.length === 1 ? data.area || "1 listed pub."
       : latestVenues.length ? `${latestVenues.length} listed pubs.` : "No pubs listed for that area.");
   }
 

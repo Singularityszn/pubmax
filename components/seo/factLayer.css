@@ -226,34 +226,9 @@
   outline-offset: 2px;
 }
 
-/* City map page: the fact layer sits below the full-height map shell, so it
-   needs its own centred, padded reading column (the map owns the viewport). */
-.cityFactRegion {
-  max-width: 880px;
-  margin: 0 auto;
-  padding: 8px 20px 72px;
-  color: var(--ink);
-}
-
-/* On the interactive map route the fact region renders below the map shell.
-   The mobile map is a full-viewport interactive surface — extra scrollable
-   prose behind it confuses the sheet/scroll gestures — so the region is
-   desktop-only there. The DOM (and JSON-LD) still ships identically at every
-   width; this is layout, not cloaking. Standalone pages (/pint-index,
-   /borough/*) render fact blocks outside this wrapper and are unaffected. */
-@media (max-width: 1023px) {
-  .cityFactRegion {
-    display: none;
-  }
-}
-
 @media (max-width: 640px) {
   .factStatTable th[scope="row"],
   .factStatTable td {
     padding: 11px 12px;
-  }
-
-  .cityFactRegion {
-    padding: 8px 14px 64px;
   }
 }

@@ -137,6 +137,7 @@ describe("/pint-index discovery", () => {
     ["empty", EMPTY_MONTH],
     ["below the floor", EVERY_BOROUGH_THIN],
     ["at the floor", ONE_BOROUGH_AT_FLOOR],
+    ["multiple readings per pub", DUPLICATE_PUBS],
   ] as const)("indexes and lists the hub when the snapshot is %s", async (_, snapshot) => {
     vi.resetModules();
     vi.doMock("@/lib/pintIndexSnapshot.server", async (importOriginal) => ({
@@ -144,7 +145,16 @@ describe("/pint-index discovery", () => {
       loadPublicPintIndexSnapshotOrThrow: async () => snapshot,
     }));
     const { generateMetadata } = await import("@/app/pint-index/page");
-    expect((await generateMetadata({})).robots).toEqual({ index: true, follow: true });
+    const metadata = await generateMetadata({});
+    expect(metadata.robots).toEqual({ index: true, follow: true });
+    if (snapshot.observations.length) {
+      expect(metadata.description).toContain("16 July 2026");
+      expect(metadata.description).toContain("£");
+      const venueCount = new Set(snapshot.observations.map((row) => row.venueId)).size;
+      expect(metadata.description).toContain(`${venueCount} pubs`);
+    } else {
+      expect(metadata.description).not.toMatch(/£|16 July 2026/);
+    }
     const { default: sitemap } = await import("@/app/sitemap");
     const urls = (await sitemap()).map((entry) => entry.url);
     expect(urls).toContain("https://pubmaxxing.com/pint-index");
