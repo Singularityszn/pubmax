@@ -34,7 +34,7 @@ import { PLAN_SHORTLIST_VOTE_DOOR_PREFIX, PLANNING_INTENT_STORAGE_KEY } from "@/
 import { COMMENT_DRAFT_PREFIX } from "@/lib/socialDrafts";
 import { showLegRouteOnMap } from "@/lib/legRouteOnMap";
 import { forgetOutingSteps } from "@/lib/outingStepsSession";
-import { PLAN_ONBOARDING_ALTERNATIVE_KEY } from "@/lib/planDraftStorage";
+import { dropGuestDevicePlan, GUEST_DEVICE_PLAN_KEY, PLAN_ONBOARDING_ALTERNATIVE_KEY, TAB_GUEST_PLAN_KEY } from "@/lib/planDraftStorage";
 import { PLAN_ACTION_RETURN_KEY, PLAN_SIGN_IN_KEY, PUB_IMPORT_REVIEW_KEY, takeGuestPlanForSignIn, restoreGuestPlanAfterSignIn } from "@/lib/planSignIn";
 import { ASK_PLAN_DRAFT_STORAGE_KEY } from "@/lib/ask/types";
 
@@ -43,8 +43,7 @@ export const DEVICE_ACCOUNT_OWNER_KEY = "pubmax_account_owner";
 export const LAST_CREW_STORAGE_KEY = "pubmax-last-crew-v1";
 export const NEAR_DRINK_FILTERS_KEY = "pubmax:near-drink:v1";
 const TAB_ACCOUNT_OWNER_KEY = "pubmax:tab-account-owner:v1";
-// Set when a guest's Plan request released an account's tab: that account gets the Plan only through its sign-in handoff.
-const TAB_GUEST_PLAN_KEY = "pubmax:tab-guest-plan:v1";
+
 /** This tab's Plan set: the composer draft, a Pal or map request, an import review and the planning intent. */
 const TAB_PLAN_SESSION_KEYS: readonly string[] = [
   PUB_IMPORT_REVIEW_KEY,
@@ -85,6 +84,7 @@ export const DEVICE_IDENTITY_LOCAL_KEYS = [
   "pubmax:plan-host-name:v1",
   "pubmaxx:plan-route-draft:v1",
   "pubmax:plan-route-draft:v2",
+  GUEST_DEVICE_PLAN_KEY,
   "pubmax:plan-intake:v1",
   // The Pub Pal this browser last saved (lib/localPal.ts): its name and
   // portrait stand in the dock, on the map and on the recap postcard.
@@ -260,8 +260,13 @@ export function bindDeviceAccountOwner(
     const tabOwnerChanged = tabOwner !== null && tabOwner !== userId;
     if (tabOwnerChanged) clearDepartedTabSession(session);
     const guestPlan = takeGuestPlanForSignIn(local, session, userId);
-    const guestPlanDropped = readKey(session, TAB_GUEST_PLAN_KEY) !== null && !guestPlan;
-    if (guestPlanDropped) for (const key of TAB_PLAN_SESSION_KEYS) removeKey(session, key);
+    const guestTab = readKey(session, TAB_GUEST_PLAN_KEY) !== null;
+    const guestPlanDropped = guestTab && !guestPlan;
+    if (guestPlanDropped) {
+      for (const key of TAB_PLAN_SESSION_KEYS) removeKey(session, key);
+      dropGuestDevicePlan(local);
+    }
+    if (guestTab) removeKey(local, GUEST_DEVICE_PLAN_KEY);
     removeKey(session, TAB_GUEST_PLAN_KEY);
     writeKey(session, TAB_ACCOUNT_OWNER_KEY, userId);
     restoreGuestPlanAfterSignIn(guestPlan, local, session, userId);

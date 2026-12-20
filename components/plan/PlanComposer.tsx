@@ -30,6 +30,7 @@ import { ResumePlanAction, usePlanActionSignIn } from "@/components/plan/PlanAct
 import { bindPlanActionToSavedPlan } from "@/lib/planSignIn";
 import { planHandleClaimBeforeSave } from "@/lib/planAccountGate";
 import { deviceAccountOwner, readTabOwnedAskPlanDraft } from "@/lib/deviceAccountIdentity";
+import { noteDevicePlanWrite } from "@/lib/planDraftStorage";
 import { useLiveAccountGeneration } from "@/components/auth/useLiveAccountGeneration";
 import { useViewerHandle } from "@/components/auth/useViewerHandle";
 import { AcceptedContextPanel, acceptedPlanAreaLabel } from "@/components/plan/PlanAcceptedContext";
@@ -1238,6 +1239,7 @@ function persistComposerRouteDraft(
     previewSaved = previewSaved && JSON.stringify(remaining) === JSON.stringify(stored);
     routeSaved = Boolean(remaining && remaining.savedAt === routeDraft.savedAt
       && composerRouteContent(remaining) === composerRouteContent(routeDraft));
+    if (routeSaved && routeDraft.savedAt) noteDevicePlanWrite(safeLocalStorage(), [PLAN_ROUTE_DRAFT_KEY], routeDraft.savedAt);
   }
   return { hasRouteDetails, routeSaved, previewSaved, routeReference: composerRouteReference(routeDraft, routeSaved) };
 }

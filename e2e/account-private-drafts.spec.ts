@@ -328,13 +328,20 @@ async function expectADeviceDataKept(page: Page) {
     [...Object.keys(A_DEVICE_DATA), 'pubmax_account_owner'])).toEqual({ ...A_DEVICE_DATA, pubmax_account_owner: ACCOUNTS.A.id });
 }
 
-test('a guest request from Ask the map in A\'s tab opens Plan with its own pubs and keeps A\'s device data at 1440px', async ({ page }) => {
-  await guestRequestInATab(page);
+test('a guest request from Ask the map in A\'s tab opens Plan with its own pubs, and A\'s plain sign-in drops the guest\'s route at 1440px', async ({ page }) => {
+  const auth = await guestRequestInATab(page);
   await page.getByRole('button', { name: 'Plan it', exact: true }).click();
   const stops = page.getByRole('list', { name: 'Stops, in walking order' });
   for (const stop of GUEST_STOPS) await expect(stops).toContainText(stop.name);
   await expectADeviceDataKept(page);
   await shot(page, 'guest-map-request-plan-1440');
+  // A signs in without Plan's sign-in: the guest's route goes with the guest's request.
+  await signInAgain(page, auth, 'A');
+  await expectNoPlanRequest(page, '/plan', 'A', [PLAN_REQUEST, GUEST_REQUEST, ...GUEST_STOPS.map(stop => stop.name)]);
+  await expect(page.locator('body')).not.toContainText('could not be restored');
+  await expect(page.locator('body')).not.toContainText('Carried over');
+  await expectADeviceDataKept(page);
+  await shot(page, 'guest-route-dropped-for-a-1440');
 });
 
 test('after a guest request in A\'s tab, A without the Plan sign-in and B get neither request at 1440px', async ({ page }) => {

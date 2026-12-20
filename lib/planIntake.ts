@@ -25,7 +25,7 @@ import {
 } from "@/lib/planStopCount";
 import { DAY_MS } from "@/lib/dayMs";
 import { safeLocalStorage } from "@/lib/safeStorage";
-import { PLAN_INTAKE_STORAGE_KEY } from "@/lib/planDraftStorage";
+import { noteDevicePlanWrite, PLAN_INTAKE_STORAGE_KEY } from "@/lib/planDraftStorage";
 
 export { clearPlanIntakeDraft, PLAN_INTAKE_STORAGE_KEY } from "@/lib/planDraftStorage";
 
@@ -663,9 +663,8 @@ export function writePlanIntakeDraft(
       draft,
     } satisfies StoredPlanIntakeEnvelope);
     if (planIntakeRawBytes(next) > PLAN_INTAKE_MAX_RAW_BYTES) return false;
-    if (store.getItem(PLAN_INTAKE_STORAGE_KEY) !== next) {
-      store.setItem(PLAN_INTAKE_STORAGE_KEY, next);
-    }
+    if (store.getItem(PLAN_INTAKE_STORAGE_KEY) !== next) store.setItem(PLAN_INTAKE_STORAGE_KEY, next);
+    noteDevicePlanWrite(store, [PLAN_INTAKE_STORAGE_KEY], new Date(now).toISOString());
     return true;
   } catch {
     // Planning remains available in memory when storage is blocked or full.

@@ -1,4 +1,6 @@
 import { markAddLinkDoorTaken, peekAddLinkDoorTaken } from "@/lib/addLink";
+import { PLAN_ROUTE_DRAFT_KEY, PLAN_ROUTE_DRAFT_V2_KEY, writePlanRouteDraftEnvelope } from "@/lib/planRouteDraft";
+import { createPlanIntakeDraft, writePlanIntakeDraft } from "@/lib/planIntake";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -198,6 +200,69 @@ describe("device account identity", () => {
     expect(handedOff.session.getItem("pubmax:plan-draft:v2")).toBe("guest request");
     bindDeviceAccountOwner("user-a", handedOff.local, handedOff.session);
     expect(handedOff.session.getItem("pubmax:plan-draft:v2")).toBe("guest request");
+  });
+
+  function writeRoute(local: Storage, session: Storage, venueId: string, now: number) {
+    const route = {
+      stops: [venueId, "v2", "v3"].map((id, index) => ({ key: index + 1, venueId: id, venueName: `Pub ${index + 1}`, alternatives: [] })),
+      alternatives: [], nightContext: null, routeTotals: null, transportBasis: null, planningConfidence: null, warnings: [],
+      operationKey: null, routeRevision: null, anchorVenueId: venueId, anchorSource: "near", outcome: "route", groundingProof: null, routeStale: false,
+    } as unknown as Parameters<typeof writePlanRouteDraftEnvelope>[0];
+    vi.stubGlobal("window", { sessionStorage: session });
+    try {
+      expect(writePlanRouteDraftEnvelope(route, "manual", local, now).v2).toBe(true);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  }
+  const routeOf = (local: Storage) => [PLAN_ROUTE_DRAFT_KEY, PLAN_ROUTE_DRAFT_V2_KEY]
+    .map((key) => (local.getItem(key) ? (JSON.parse(local.getItem(key)!) as { stops: { venueId: string }[] }).stops[0]?.venueId : null));
+
+  it("drops the route and intake the guest wrote, and only those, when A signs in without Plan's handoff", () => {
+    const now = Date.now();
+    const keptA = tabKeptForA();
+    writeRoute(keptA.local as unknown as Storage, keptA.session as unknown as Storage, "a-route", now - 60_000);
+    guestAsksInTab(keptA.session);
+    bindDeviceAccountOwner("user-a", keptA.local, keptA.session);
+    expect(routeOf(keptA.local as unknown as Storage)).toEqual(["a-route", "a-route"]);
+
+    const plain = tabKeptForA();
+    writeRoute(plain.local as unknown as Storage, plain.session as unknown as Storage, "a-route", now - 60_000);
+    guestAsksInTab(plain.session);
+    writeRoute(plain.local as unknown as Storage, plain.session as unknown as Storage, "guest-route", now);
+    vi.stubGlobal("window", { sessionStorage: plain.session });
+    expect(writePlanIntakeDraft(createPlanIntakeDraft({ kind: "patch", id: "clapham" }), plain.local as unknown as Storage, now)).toBe(true);
+    vi.unstubAllGlobals();
+    bindDeviceAccountOwner("user-a", plain.local, plain.session);
+    expect(routeOf(plain.local as unknown as Storage)).toEqual([null, null]);
+    expect(plain.local.getItem("pubmax:plan-intake:v1")).toBeNull();
+    expect(plain.local.getItem("pubmax:guest-device-plan:v1")).toBeNull();
+    expect(plain.local.getItem("pubmax:optimistic-spill-posts:v1")).toBe(A_DEVICE["pubmax:optimistic-spill-posts:v1"]);
+
+    const handedOff = tabKeptForA();
+    guestAsksInTab(handedOff.session);
+    writeRoute(handedOff.local as unknown as Storage, handedOff.session as unknown as Storage, "guest-route", now);
+    keepGuestPlanForSignIn(handedOff.local, handedOff.session);
+    bindDeviceAccountOwner("user-a", handedOff.local, handedOff.session);
+    expect(routeOf(handedOff.local as unknown as Storage)).toEqual(["guest-route", "guest-route"]);
+
+    // A writes a newer route in another tab: it is A's, so it stays.
+    const later = tabKeptForA();
+    guestAsksInTab(later.session);
+    writeRoute(later.local as unknown as Storage, later.session as unknown as Storage, "guest-route", now - 1_000);
+    writeRoute(later.local as unknown as Storage, sweepableStorage() as unknown as Storage, "a-newer-route", now);
+    bindDeviceAccountOwner("user-a", later.local, later.session);
+    expect(routeOf(later.local as unknown as Storage)).toEqual(["a-newer-route", "a-newer-route"]);
+
+    // A restore copies A's route back without the writer: it is not the guest's write either.
+    const restored = tabKeptForA();
+    const aRoute = sweepableStorage();
+    writeRoute(aRoute as unknown as Storage, sweepableStorage() as unknown as Storage, "a-restored-route", now - 60_000);
+    guestAsksInTab(restored.session);
+    writeRoute(restored.local as unknown as Storage, restored.session as unknown as Storage, "guest-route", now);
+    for (const key of [PLAN_ROUTE_DRAFT_KEY, PLAN_ROUTE_DRAFT_V2_KEY]) restored.local.setItem(key, aRoute.getItem(key)!);
+    bindDeviceAccountOwner("user-a", restored.local, restored.session);
+    expect(routeOf(restored.local as unknown as Storage)).toEqual(["a-restored-route", "a-restored-route"]);
   });
 
   it("gives B nothing of A's after a guest's request in A's tab", () => {

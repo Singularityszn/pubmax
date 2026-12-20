@@ -9,7 +9,7 @@ import { isPlanStopCount } from "@/lib/planStopCount";
 import { cleanSelectedDrinkPriceEvidence, type SelectedDrinkPriceEvidence } from "@/lib/planSelectedDrinkPriceEvidence";
 import { cleanPlanPintPrice, type PlanPintPriceFields } from "@/lib/planPintPrice";
 
-import { PLAN_ROUTE_DRAFT_KEY, PLAN_ROUTE_DRAFT_V2_KEY } from "@/lib/planDraftStorage";
+import { noteDevicePlanWrite, PLAN_ROUTE_DRAFT_KEY, PLAN_ROUTE_DRAFT_V2_KEY } from "@/lib/planDraftStorage";
 import { isRecord } from "@/lib/isRecord";
 
 export { PLAN_ROUTE_DRAFT_KEY, PLAN_ROUTE_DRAFT_V2_KEY } from "@/lib/planDraftStorage";
@@ -660,5 +660,6 @@ export function writePlanRouteDraftEnvelope(
   } catch {
     // Existing values remain untouched when storage is blocked or full.
   }
+  if (v1 || v2) noteDevicePlanWrite(storage, [PLAN_ROUTE_DRAFT_KEY, PLAN_ROUTE_DRAFT_V2_KEY], envelope.savedAt);
   return { v1, v2, envelope: v2 ? envelope : null };
 }
