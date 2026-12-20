@@ -34,7 +34,7 @@ import { PLAN_SHORTLIST_VOTE_DOOR_PREFIX, PLANNING_INTENT_STORAGE_KEY } from "@/
 import { COMMENT_DRAFT_PREFIX } from "@/lib/socialDrafts";
 import { showLegRouteOnMap } from "@/lib/legRouteOnMap";
 import { forgetOutingSteps } from "@/lib/outingStepsSession";
-import { PLAN_INTAKE_STORAGE_KEY, PLAN_ONBOARDING_ALTERNATIVE_KEY, PLAN_ROUTE_DRAFT_KEY, PLAN_ROUTE_DRAFT_V2_KEY, TAB_GUEST_PLAN_KEY } from "@/lib/planDraftStorage";
+import { PLAN_ONBOARDING_ALTERNATIVE_KEY } from "@/lib/planDraftStorage";
 import { PLAN_ACTION_RETURN_KEY, PLAN_SIGN_IN_KEY, PUB_IMPORT_REVIEW_KEY, takeGuestPlanForSignIn, restoreGuestPlanAfterSignIn } from "@/lib/planSignIn";
 import { ASK_PLAN_DRAFT_STORAGE_KEY } from "@/lib/ask/types";
 
@@ -43,21 +43,6 @@ export const DEVICE_ACCOUNT_OWNER_KEY = "pubmax_account_owner";
 export const LAST_CREW_STORAGE_KEY = "pubmax-last-crew-v1";
 export const NEAR_DRINK_FILTERS_KEY = "pubmax:near-drink:v1";
 const TAB_ACCOUNT_OWNER_KEY = "pubmax:tab-account-owner:v1";
-
-/** A guest-marked tab's own route draft and intake (planRouteAndIntakeStorage). */
-const TAB_GUEST_DRAFT_KEYS = [PLAN_ROUTE_DRAFT_KEY, PLAN_ROUTE_DRAFT_V2_KEY, PLAN_INTAKE_STORAGE_KEY];
-
-/** This tab's Plan set: the composer draft, a Pal or map request, an import review and the planning intent. */
-const TAB_PLAN_SESSION_KEYS: readonly string[] = [
-  ...TAB_GUEST_DRAFT_KEYS,
-  PUB_IMPORT_REVIEW_KEY,
-  "pubmaxx:plan-draft:v1",
-  "pubmax:plan-draft:v2",
-  PLAN_ONBOARDING_ALTERNATIVE_KEY,
-  ASK_PLAN_DRAFT_STORAGE_KEY,
-  PLANNING_INTENT_STORAGE_KEY,
-  TAB_GUEST_PLAN_KEY,
-];
 
 /** Same-tab notice that the device identity set changed under a reader. */
 export const DEVICE_IDENTITY_CHANGED_EVENT = "pubmax:device-identity-changed";
@@ -123,8 +108,6 @@ export const DEVICE_IDENTITY_SESSION_KEYS = [
   "pubmax:arrival-welcome:v1",
   "pubmaxx:price-mission-dismiss:v1",
   "pubmax:ask-plan-draft:v1",
-  TAB_GUEST_PLAN_KEY,
-  ...TAB_GUEST_DRAFT_KEYS,
 ] as const;
 
 const DEVICE_IDENTITY_SESSION_PREFIXES = ["pubmax:map-spots:v1:guest:", "pubmax_pint_drop_draft:", COMMENT_DRAFT_PREFIX] as const;
@@ -213,14 +196,10 @@ export function clearDeviceAccountSessionArtifacts(session: SweepableStorage | n
   showLegRouteOnMap(null);
   if (!preservePlan) removeKey(session, TAB_ACCOUNT_OWNER_KEY);
   for (const key of DEVICE_IDENTITY_SESSION_KEYS) {
-    if (preservePlan && TAB_PLAN_SESSION_KEYS.includes(key)) continue;
+    if (preservePlan && [PUB_IMPORT_REVIEW_KEY, "pubmaxx:plan-draft:v1", "pubmax:plan-draft:v2", PLAN_ONBOARDING_ALTERNATIVE_KEY, "pubmax:ask-plan-draft:v1", PLANNING_INTENT_STORAGE_KEY].includes(key)) continue;
     removeKey(session, key);
   }
   removePrefixed(session, DEVICE_IDENTITY_SESSION_PREFIXES);
-  notifySessionListeners();
-}
-
-function notifySessionListeners(): void {
   sessionRevision += 1;
   for (const listener of [...sessionListeners]) listener();
 }
@@ -263,14 +242,9 @@ export function bindDeviceAccountOwner(
   if (previousOwner === userId) {
     const tabOwnerChanged = tabOwner !== null && tabOwner !== userId;
     if (tabOwnerChanged) clearDepartedTabSession(session);
-    // A guest tab's route and intake live in the tab. Plan's handoff carries
-    // them to the device; without it the guest's Plan set goes.
-    const guestTab = readKey(session, TAB_GUEST_PLAN_KEY) !== null;
-    const guestPlan = takeGuestPlanForSignIn(guestTab ? session : local, session, userId);
-    if (guestTab) for (const key of TAB_PLAN_SESSION_KEYS) removeKey(session, key);
     writeKey(session, TAB_ACCOUNT_OWNER_KEY, userId);
-    restoreGuestPlanAfterSignIn(guestPlan, local, session, userId);
-    return tabOwnerChanged || guestTab;
+    restoreGuestPlanAfterSignIn(takeGuestPlanForSignIn(local, session, userId), local, session, userId);
+    return tabOwnerChanged;
   }
   const guestPlan = previousOwner === null ? takeGuestPlanForSignIn(local, session) : null;
   if (previousOwner !== null) {
@@ -314,27 +288,6 @@ export function readTabOwnedAskPlanDraft(
   if (!raw) return { raw: null, held: false };
   const owner = readKey(session, TAB_ACCOUNT_OWNER_KEY);
   return owner === null || owner === viewerId ? { raw, held: false } : { raw: null, held: true };
-}
-
-/**
- * A Plan request made signed out, in a tab still stamped for an account, is a
- * fresh guest action. Only this tab's Plan set, its pending Plan sign-in and its
- * stamp go, so the request opens at once and never mixes with the owner's.
- * Everything device-wide stays: the owner is usually the same person after a
- * lost session. The tab is marked as the guest's, so the owner gets the request
- * only through Plan's sign-in handoff. A passive session loss writes no request,
- * so the owner's Plan stays (#3723). `viewerId` is undefined until identity
- * resolves: then nothing is released. Returns true when it released.
- */
-export function releaseTabForGuestPlanRequest(
-  session: SweepableStorage | null,
-  viewerId: string | null | undefined,
-): boolean {
-  if (viewerId !== null || !readKey(session, TAB_ACCOUNT_OWNER_KEY)) return false;
-  for (const key of [TAB_ACCOUNT_OWNER_KEY, PLAN_SIGN_IN_KEY, ...TAB_PLAN_SESSION_KEYS]) removeKey(session, key);
-  writeKey(session, TAB_GUEST_PLAN_KEY, "1");
-  notifySessionListeners();
-  return true;
 }
 
 /** The account this device's cached identity was last stamped for. */

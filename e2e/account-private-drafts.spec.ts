@@ -231,15 +231,13 @@ async function settledPlan(page: Page, path: string, account: 'A' | 'B' | null) 
   return page.getByRole('textbox', { name: PLAN_FIELD, exact: true }).filter({ visible: true }).first();
 }
 
-async function expectNoPlanRequest(page: Page, path: string, account: 'A' | 'B' | null, requests = [PLAN_REQUEST]) {
+async function expectNoPlanRequest(page: Page, path: string, account: 'A' | 'B' | null) {
   // With no request to prefill, Plan may open step by step without the describe field.
   const field = await settledPlan(page, path, account);
   if (await field.count()) await expect(field).toHaveValue('');
-  for (const request of requests) {
-    await expect(page.locator('body')).not.toContainText(request);
-    expect(await page.evaluate(request => [...document.querySelectorAll('input, textarea')]
-      .some(input => (input as HTMLInputElement).value.includes(request)), request)).toBe(false);
-  }
+  await expect(page.locator('body')).not.toContainText(PLAN_REQUEST);
+  expect(await page.evaluate(request => [...document.querySelectorAll('input, textarea')]
+    .some(input => (input as HTMLInputElement).value.includes(request)), PLAN_REQUEST)).toBe(false);
 }
 
 for (const width of [390, 1440]) {
@@ -269,150 +267,6 @@ for (const width of [390, 1440]) {
     for (const path of PLAN_DOORS) await expectNoPlanRequest(page, path, 'B');
   });
 }
-
-const GUEST_REQUEST = 'Guest crawl in Clapham for 4, not pricey';
-// Plan keeps a drafted crawl of three or more stops (lib/palPlanHandoff.ts).
-const GUEST_STOPS = [
-  { venueId: 'venue-ywzy0i', name: 'The Phoenix' },
-  { venueId: 'venue-l5qye7', name: 'The Bread & Roses' },
-  { venueId: 'venue-e7wfn7', name: 'The Coach & Horses' },
-];
-// A's device-wide data. A guest's Plan request in A's tab releases only the tab's Plan set.
-const A_DEVICE_DATA = {
-  'pubmax:optimistic-spill-posts:v1': '[{"id":"pending-a"}]',
-  'pubmax:pal-quest-stamps:v1': '["stamp-a"]',
-  pubmax_pub_pal_v1: '{"name":"A saved Pal"}',
-  pubmax_handle: ACCOUNTS.A.handle,
-};
-
-// A's own crawl, made through the same door while A is signed in.
-const A_REQUEST = 'A crawl in Borough for 3, not pricey';
-const A_STOPS = [
-  { venueId: 'venue-133uf6h', name: 'Katzenjammers' },
-  { venueId: 'venue-1ywc2og', name: "The Old King's Head" },
-  { venueId: 'venue-fpmfjs', name: 'The Rake' },
-];
-
-// Only the map's answer is faked. The pill, the request writer and Plan are the product.
-async function askTheMap(page: Page, request: string, stops: typeof GUEST_STOPS, signedOut = false) {
-  await page.unroute('**/api/ask');
-  await page.route('**/api/ask', route => route.fulfill({ json: {
-    answer: `Proposed crawl: ${stops.map(stop => stop.name).join(' → ')}.`,
-    cards: [],
-    proposals: [{ id: 'plan:map', kind: 'draft_plan', label: 'Plan this crawl', query: request,
-      stopIds: stops.map(stop => stop.venueId), stopNames: stops.map(stop => stop.name) }],
-    status: 'ready',
-  } }));
-  await page.goto('/map');
-  if (signedOut) await expect(page.getByRole('link', { name: 'Sign in', exact: true })
-    .or(page.getByRole('button', { name: 'Sign in', exact: true })).first()).toBeVisible();
-  // The pill waits behind the one-banner cascade (components/map/mapBannerStaging.css).
-  // Which banners show depends on timing, so only a visible one is closed.
-  const pill = page.getByRole('button', { name: 'Ask the map', exact: true });
-  await expect(async () => {
-    for (const name of ['Dismiss city suggestion', 'Dismiss city status', 'Dismiss Pins']) {
-      const banner = page.getByRole('button', { name, exact: true });
-      if (await banner.isVisible()) await banner.click();
-    }
-    await expect(pill).toBeVisible({ timeout: 1_000 });
-  }).toPass();
-  await pill.click();
-  const panel = page.getByRole('dialog', { name: 'Ask the map about a pub' });
-  await panel.getByRole('textbox', { name: PLAN_FIELD, exact: true }).fill(request);
-  await panel.getByRole('button', { name: 'Ask', exact: true }).click();
-  await panel.getByRole('button', { name: 'Plan this crawl', exact: true }).click();
-  await expect(page).toHaveURL(/\/plan\?city=/);
-}
-
-async function askTheMapSignedOut(page: Page) {
-  await askTheMap(page, GUEST_REQUEST, GUEST_STOPS, true);
-}
-
-async function planIt(page: Page, stops: typeof GUEST_STOPS) {
-  await page.getByRole('button', { name: 'Plan it', exact: true }).click();
-  const list = page.getByRole('list', { name: 'Stops, in walking order' });
-  for (const stop of stops) await expect(list).toContainText(stop.name);
-}
-
-async function guestRequestInATab(page: Page) {
-  const auth = await setup(page, 1440);
-  await page.goto('/pal');
-  await expectTabOwner(page, 'A');
-  await page.evaluate(data => { for (const [key, value] of Object.entries(data)) localStorage.setItem(key, value); }, A_DEVICE_DATA);
-  await seedOtherPrivateArtifacts(page);
-  await signOutForReal(page, auth);
-  await askTheMapSignedOut(page);
-  await expect(page.getByRole('textbox', { name: PLAN_FIELD, exact: true }).filter({ visible: true }).first()).toHaveValue(GUEST_REQUEST);
-  await expect(page.locator('body')).not.toContainText(PLAN_REQUEST);
-  await expectADeviceDataKept(page);
-  return auth;
-}
-
-async function expectADeviceDataKept(page: Page) {
-  expect(await page.evaluate(keys => Object.fromEntries(keys.map(key => [key, localStorage.getItem(key)])),
-    [...Object.keys(A_DEVICE_DATA), 'pubmax_account_owner'])).toEqual({ ...A_DEVICE_DATA, pubmax_account_owner: ACCOUNTS.A.id });
-}
-
-test('a guest request from Ask the map in A\'s tab opens Plan with its own pubs, and A\'s plain sign-in drops the guest\'s route at 1440px', async ({ page }) => {
-  const auth = await guestRequestInATab(page);
-  await planIt(page, GUEST_STOPS);
-  await expectADeviceDataKept(page);
-  await shot(page, 'guest-map-request-plan-1440');
-  // A signs in without Plan's sign-in: the guest's route goes with the guest's request.
-  await signInAgain(page, auth, 'A');
-  await expectNoPlanRequest(page, '/plan', 'A', [PLAN_REQUEST, GUEST_REQUEST, ...GUEST_STOPS.map(stop => stop.name)]);
-  await expect(page.locator('body')).not.toContainText('could not be restored');
-  await expect(page.locator('body')).not.toContainText('Carried over');
-  await expectADeviceDataKept(page);
-  await shot(page, 'guest-route-dropped-for-a-1440');
-});
-
-test('A\'s route survives a guest landing on Plan in A\'s tab, and the guest never sees it, at 1440px', async ({ page }) => {
-  const auth = await setup(page, 1440);
-  await page.goto('/pal');
-  await expectTabOwner(page, 'A');
-  await askTheMap(page, A_REQUEST, A_STOPS);
-  await planIt(page, A_STOPS);
-  await signOutForReal(page, auth);
-  await askTheMapSignedOut(page);
-  await expect(page.getByRole('textbox', { name: PLAN_FIELD, exact: true }).filter({ visible: true }).first()).toHaveValue(GUEST_REQUEST);
-  await page.evaluate(() => new Promise<void>(resolve => requestIdleCallback(() => resolve())));
-  for (const stop of A_STOPS) await expect(page.locator('body')).not.toContainText(stop.name);
-  await shot(page, 'guest-does-not-see-a-route-1440');
-  await signInAgain(page, auth, 'A');
-  await page.goto('/plan');
-  await expectTabOwner(page, 'A');
-  const list = page.getByRole('list', { name: 'Stops, in walking order' });
-  for (const stop of A_STOPS) await expect(list).toContainText(stop.name);
-  for (const stop of GUEST_STOPS) await expect(page.locator('body')).not.toContainText(stop.name);
-  await shot(page, 'a-route-kept-after-guest-1440');
-});
-
-test('a second signed-out tab that only views Plan cannot give A the guest\'s route at 1440px', async ({ page }) => {
-  const auth = await guestRequestInATab(page);
-  await planIt(page, GUEST_STOPS);
-  const second = await page.context().newPage();
-  await installAuthDoubles(second);
-  await second.goto('/plan');
-  await expect(second.getByRole('heading', { level: 1, name: 'Plan a pub crawl' })).toBeVisible();
-  await second.evaluate(() => new Promise<void>(resolve => requestIdleCallback(() => resolve())));
-  for (const stop of GUEST_STOPS) await expect(second.locator('body')).not.toContainText(stop.name);
-  await second.close();
-  await signInAgain(page, auth, 'A');
-  await expectNoPlanRequest(page, '/plan', 'A', [PLAN_REQUEST, GUEST_REQUEST, ...GUEST_STOPS.map(stop => stop.name)]);
-  await expect(page.locator('body')).not.toContainText('Carried over');
-  await expect(page.locator('body')).not.toContainText('could not be restored');
-});
-
-test('after a guest request in A\'s tab, A without the Plan sign-in and B get neither request at 1440px', async ({ page }) => {
-  const auth = await guestRequestInATab(page);
-  await signInAgain(page, auth, 'A');
-  await expectNoPlanRequest(page, '/plan?describe=1', 'A', [PLAN_REQUEST, GUEST_REQUEST]);
-  await expectADeviceDataKept(page);
-  await signOutForReal(page, auth);
-  await signInAgain(page, auth, 'B');
-  for (const path of PLAN_DOORS) await expectNoPlanRequest(page, path, 'B', [PLAN_REQUEST, GUEST_REQUEST]);
-});
 
 test('same-account refresh preserves the open story, Plan handoff and skipped mission', async ({ page }) => {
   await setup(page);

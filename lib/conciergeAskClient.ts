@@ -9,8 +9,6 @@ import {
   type AskMenuEvidence,
 } from "@/lib/ask/types";
 import { isPubPalMemoryKind } from "@/lib/palMemoryKinds.mjs";
-import { emitDeviceIdentityChanged, releaseTabForGuestPlanRequest } from "@/lib/deviceAccountIdentity";
-import { safeSessionStorage } from "@/lib/safeStorage";
 
 export type AskCard = {
   key: string;
@@ -230,13 +228,8 @@ export function answerFromBody(body: unknown): AskResult {
   };
 }
 
-/**
- * The one writer of the Pal request. `viewerId` is the signed-in account, null
- * when signed out, or undefined while identity resolves (lib/deviceAccountIdentity.ts).
- */
-export function writeAskPlanDraft(draft: AskPlanDraft, viewerId?: string | null): void {
+export function writeAskPlanDraft(draft: AskPlanDraft): void {
   try {
-    if (releaseTabForGuestPlanRequest(safeSessionStorage(), viewerId)) emitDeviceIdentityChanged();
     sessionStorage.setItem(ASK_PLAN_DRAFT_STORAGE_KEY, JSON.stringify(draft));
   } catch {
     /* private mode */

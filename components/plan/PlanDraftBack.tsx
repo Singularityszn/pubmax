@@ -4,8 +4,7 @@ import { Button } from "@/components/ui/button";
 import { clearPersistedPlanDrafts, composerAcceptanceStorage, type ComposerRequestOwner } from "@/lib/planComposerHandoff";
 import { clearPlanIntakeDraft } from "@/lib/planIntake";
 import { settlePlanningIntent } from "@/lib/planningIntent";
-import { planRouteAndIntakeStorage } from "@/lib/planDraftStorage";
-import { safeSessionStorage } from "@/lib/safeStorage";
+import { safeLocalStorage, safeSessionStorage } from "@/lib/safeStorage";
 
 import "./planDraftBack.css";
 
@@ -14,9 +13,9 @@ export default function PlanDraftBack({ owner, onStartOver }: { owner: ComposerR
   function startOver() {
     clearPersistedPlanDrafts({
       planDraft: composerAcceptanceStorage(safeSessionStorage(), owner, "session"),
-      routeDraft: composerAcceptanceStorage(planRouteAndIntakeStorage(), owner, "local"),
+      routeDraft: composerAcceptanceStorage(safeLocalStorage(), owner, "local"),
     });
-    try { clearPlanIntakeDraft(composerAcceptanceStorage(planRouteAndIntakeStorage(), owner, "local")); } catch {}
+    try { clearPlanIntakeDraft(composerAcceptanceStorage(safeLocalStorage(), owner, "local")); } catch {}
     try { settlePlanningIntent("dismissed", { storage: composerAcceptanceStorage(safeSessionStorage(), owner, "session") }); } catch {}
     onStartOver();
   }

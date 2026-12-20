@@ -1,7 +1,4 @@
 import { markAddLinkDoorTaken, peekAddLinkDoorTaken } from "@/lib/addLink";
-import { PLAN_ROUTE_DRAFT_KEY, PLAN_ROUTE_DRAFT_V2_KEY, readPlanRouteDraftEnvelope, writePlanRouteDraftEnvelope } from "@/lib/planRouteDraft";
-import { planRouteAndIntakeStorage } from "@/lib/planDraftStorage";
-import { createPlanIntakeDraft, writePlanIntakeDraft } from "@/lib/planIntake";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -18,7 +15,6 @@ import {
   liveAccountDeparted,
   readTabOwnedAskPlanDraft,
   releaseDeviceAccountOwner,
-  releaseTabForGuestPlanRequest,
   readDeviceAccountSessionRevision,
   subscribeDeviceAccountSession,
   subscribeDeviceIdentity,
@@ -134,32 +130,11 @@ describe("device account identity", () => {
     expect(session.getItem(key)).toBeNull();
   });
 
-  // A's tab after a lost session: A's Plan is kept for A (#3723), and nobody is signed in.
-  const A_DEVICE = {
-    [DEVICE_ACCOUNT_OWNER_KEY]: "user-a",
-    "pubmax:optimistic-spill-posts:v1": '[{"id":"pending-a"}]',
-    "pubmax:pal-quest-stamps:v1": '["stamp-a"]',
-    pubmax_pub_pal_v1: '{"name":"Moss"}',
-    pubmax_handle: "karan",
-    "pubmax:plan-intake:v1": "A's answers",
-    "pubmax:plan-route-draft:v2": "A's route",
-  };
-  function tabKeptForA() {
-    const local = sweepableStorage({ ...A_DEVICE });
-    const session = sweepableStorage({
-      "pubmax:tab-account-owner:v1": "user-a",
-      "pubmax:ask-plan-draft:v1": '{"query":"A old"}',
-      "pubmax:plan-draft:v2": "A's request",
-      "pubmax:plan-sign-in:v1": JSON.stringify({ at: Date.now(), owner: "user-a" }),
-      "pubmax:wild-round-rota:v1": "A's rota",
-    });
-    return { local, session };
-  }
-  function guestAsksInTab(session: ReturnType<typeof sweepableStorage>) {
-    expect(releaseTabForGuestPlanRequest(session, null)).toBe(true);
-    session.setItem("pubmax:ask-plan-draft:v1", '{"query":"guest new"}');
-    session.setItem("pubmax:plan-draft:v2", "guest request");
-  }
+  // A's tab after a lost session: A's Pal request is kept for A (#3723), and nobody is signed in.
+  const tabKeptForA = () => ({
+    local: sweepableStorage({ [DEVICE_ACCOUNT_OWNER_KEY]: "user-a" }),
+    session: sweepableStorage({ "pubmax:tab-account-owner:v1": "user-a", "pubmax:ask-plan-draft:v1": '{"query":"A old"}' }),
+  });
 
   it("holds A's kept Pal request from everyone but A", () => {
     const { session } = tabKeptForA();
@@ -167,118 +142,15 @@ describe("device account identity", () => {
     expect(readTabOwnedAskPlanDraft(session, undefined)).toEqual({ raw: null, held: true });
     expect(readTabOwnedAskPlanDraft(session, "user-b")).toEqual({ raw: null, held: true });
     expect(readTabOwnedAskPlanDraft(session, "user-a")).toEqual({ raw: '{"query":"A old"}', held: false });
+    expect(session.getItem("pubmax:ask-plan-draft:v1")).toBe('{"query":"A old"}');
     expect(readTabOwnedAskPlanDraft(sweepableStorage({ "pubmax:ask-plan-draft:v1": "guest" }), null)).toEqual({ raw: "guest", held: false });
   });
 
-  it("releases only this tab's Plan set and stamp when a request is made signed out in A's tab", () => {
+  it("gives B nothing of A's kept Pal request", () => {
     const { local, session } = tabKeptForA();
-    expect(releaseTabForGuestPlanRequest(session, undefined)).toBe(false);
-    expect(releaseTabForGuestPlanRequest(session, "user-a")).toBe(false);
-    expect(session.getItem("pubmax:ask-plan-draft:v1")).toBe('{"query":"A old"}');
-
-    expect(releaseTabForGuestPlanRequest(session, null)).toBe(true);
-    for (const key of ["pubmax:ask-plan-draft:v1", "pubmax:plan-draft:v2", "pubmax:plan-sign-in:v1", "pubmax:tab-account-owner:v1"]) expect(session.getItem(key)).toBeNull();
-    expect(session.getItem("pubmax:wild-round-rota:v1")).toBe("A's rota");
-    for (const [key, value] of Object.entries(A_DEVICE)) expect(local.getItem(key)).toBe(value);
-    session.setItem("pubmax:ask-plan-draft:v1", '{"query":"guest new"}');
-    expect(readTabOwnedAskPlanDraft(session, null)).toEqual({ raw: '{"query":"guest new"}', held: false });
-    expect(releaseTabForGuestPlanRequest(session, null)).toBe(false);
-  });
-
-  it("gives A the guest's request only through Plan's sign-in handoff", () => {
-    const plain = tabKeptForA();
-    guestAsksInTab(plain.session);
-    expect(bindDeviceAccountOwner("user-a", plain.local, plain.session)).toBe(true);
-    expect(readTabOwnedAskPlanDraft(plain.session, "user-a")).toEqual({ raw: null, held: false });
-    expect(plain.session.getItem("pubmax:plan-draft:v2")).toBeNull();
-    for (const [key, value] of Object.entries(A_DEVICE)) expect(plain.local.getItem(key)).toBe(value);
-
-    const handedOff = tabKeptForA();
-    guestAsksInTab(handedOff.session);
-    expect(keepGuestPlanForSignIn(handedOff.local, handedOff.session)).toBe(true);
-    bindDeviceAccountOwner("user-a", handedOff.local, handedOff.session);
-    expect(readTabOwnedAskPlanDraft(handedOff.session, "user-a")).toEqual({ raw: '{"query":"guest new"}', held: false });
-    expect(handedOff.session.getItem("pubmax:plan-draft:v2")).toBe("guest request");
-    bindDeviceAccountOwner("user-a", handedOff.local, handedOff.session);
-    expect(handedOff.session.getItem("pubmax:plan-draft:v2")).toBe("guest request");
-  });
-
-  // A tab writes its route and intake where planRouteAndIntakeStorage says, as every Plan writer does.
-  function inTab<T>(tab: ReturnType<typeof tabKeptForA>, run: () => T): T {
-    vi.stubGlobal("window", { localStorage: tab.local, sessionStorage: tab.session });
-    try { return run(); } finally { vi.unstubAllGlobals(); }
-  }
-  function writeRoute(tab: ReturnType<typeof tabKeptForA>, venueId: string) {
-    const route = {
-      stops: [venueId, "v2", "v3"].map((id, index) => ({ key: index + 1, venueId: id, venueName: `Pub ${index + 1}`, alternatives: [] })),
-      alternatives: [], nightContext: null, routeTotals: null, transportBasis: null, planningConfidence: null, warnings: [],
-      operationKey: null, routeRevision: null, anchorVenueId: venueId, anchorSource: "near", outcome: "route", groundingProof: null, routeStale: false,
-    } as unknown as Parameters<typeof writePlanRouteDraftEnvelope>[0];
-    inTab(tab, () => {
-      expect(writePlanRouteDraftEnvelope(route, "manual", planRouteAndIntakeStorage()).v2).toBe(true);
-      expect(writePlanIntakeDraft(createPlanIntakeDraft({ kind: "patch", id: venueId }))).toBe(true);
-    });
-  }
-  const routeIn = (storage: Pick<Storage, "getItem">) => [PLAN_ROUTE_DRAFT_KEY, PLAN_ROUTE_DRAFT_V2_KEY]
-    .map((key) => (storage.getItem(key) ? (JSON.parse(storage.getItem(key)!) as { stops: { venueId: string }[] }).stops[0]?.venueId : null));
-  const tabRoute = (tab: ReturnType<typeof tabKeptForA>) => inTab(tab, () => readPlanRouteDraftEnvelope(planRouteAndIntakeStorage())?.value.stops[0]?.venueId ?? null);
-
-  it("keeps a guest tab's route and intake in the tab, so A's device route is never the guest's", () => {
-    const tab = tabKeptForA();
-    writeRoute(tab, "a-route");
-    const aRoute = { v1: tab.local.getItem(PLAN_ROUTE_DRAFT_KEY), v2: tab.local.getItem(PLAN_ROUTE_DRAFT_V2_KEY), intake: tab.local.getItem("pubmax:plan-intake:v1") };
-    guestAsksInTab(tab.session);
-    // The guest cannot read A's device route.
-    expect(tabRoute(tab)).toBeNull();
-    writeRoute(tab, "guest-route");
-    expect(tabRoute(tab)).toBe("guest-route");
-    expect(routeIn(tab.session)).toEqual(["guest-route", "guest-route"]);
-    expect({ v1: tab.local.getItem(PLAN_ROUTE_DRAFT_KEY), v2: tab.local.getItem(PLAN_ROUTE_DRAFT_V2_KEY), intake: tab.local.getItem("pubmax:plan-intake:v1") }).toEqual(aRoute);
-    // Another tab of the device still reads A's route.
-    expect(inTab({ local: tab.local, session: sweepableStorage() }, () => readPlanRouteDraftEnvelope(planRouteAndIntakeStorage())?.value.stops[0]?.venueId)).toBe("a-route");
-
-    // A's plain sign-in drops the tab's guest set and finds A's own route.
-    expect(bindDeviceAccountOwner("user-a", tab.local, tab.session)).toBe(true);
-    expect(routeIn(tab.session)).toEqual([null, null]);
-    expect(tab.session.getItem("pubmax:plan-intake:v1")).toBeNull();
-    expect(tabRoute(tab)).toBe("a-route");
-    expect(tab.local.getItem("pubmax:plan-intake:v1")).toBe(aRoute.intake);
-  });
-
-  it("promotes the guest tab's route and intake to the device only through Plan's sign-in handoff", () => {
-    const tab = tabKeptForA();
-    writeRoute(tab, "a-route");
-    guestAsksInTab(tab.session);
-    writeRoute(tab, "guest-route");
-    const guestIntake = tab.session.getItem("pubmax:plan-intake:v1");
-    expect(keepGuestPlanForSignIn(tab.local, tab.session)).toBe(true);
-    bindDeviceAccountOwner("user-a", tab.local, tab.session);
-    expect(routeIn(tab.local)).toEqual(["guest-route", "guest-route"]);
-    expect(tab.local.getItem("pubmax:plan-intake:v1")).toBe(guestIntake);
-    expect(routeIn(tab.session)).toEqual([null, null]);
-    expect(tabRoute(tab)).toBe("guest-route");
-  });
-
-  it("clears A's device route and the guest tab's route when B signs in", () => {
-    const tab = tabKeptForA();
-    writeRoute(tab, "a-route");
-    guestAsksInTab(tab.session);
-    writeRoute(tab, "guest-route");
-    expect(keepGuestPlanForSignIn(tab.local, tab.session)).toBe(true);
-    bindDeviceAccountOwner("user-b", tab.local, tab.session);
-    expect(routeIn(tab.local)).toEqual([null, null]);
-    expect(routeIn(tab.session)).toEqual([null, null]);
-    for (const storage of [tab.local, tab.session]) expect(storage.getItem("pubmax:plan-intake:v1")).toBeNull();
-  });
-
-  it("gives B nothing of A's after a guest's request in A's tab", () => {
-    const { local, session } = tabKeptForA();
-    guestAsksInTab(session);
-    expect(keepGuestPlanForSignIn(local, session)).toBe(true);
     bindDeviceAccountOwner("user-b", local, session);
+    expect(session.getItem("pubmax:ask-plan-draft:v1")).toBeNull();
     expect(readTabOwnedAskPlanDraft(session, "user-b")).toEqual({ raw: null, held: false });
-    expect(session.getItem("pubmax:plan-draft:v2")).toBeNull();
-    for (const key of Object.keys(A_DEVICE)) if (key !== DEVICE_ACCOUNT_OWNER_KEY) expect(local.getItem(key)).toBeNull();
   });
 
   it("keeps only an explicitly handed-off guest Plan through first sign-in, as the composer last wrote it", () => {

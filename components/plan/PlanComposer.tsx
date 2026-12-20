@@ -30,7 +30,6 @@ import { ResumePlanAction, usePlanActionSignIn } from "@/components/plan/PlanAct
 import { bindPlanActionToSavedPlan } from "@/lib/planSignIn";
 import { planHandleClaimBeforeSave } from "@/lib/planAccountGate";
 import { deviceAccountOwner, readTabOwnedAskPlanDraft } from "@/lib/deviceAccountIdentity";
-import { planRouteAndIntakeStorage } from "@/lib/planDraftStorage";
 import { useLiveAccountGeneration } from "@/components/auth/useLiveAccountGeneration";
 import { useViewerHandle } from "@/components/auth/useViewerHandle";
 import { AcceptedContextPanel, acceptedPlanAreaLabel } from "@/components/plan/PlanAcceptedContext";
@@ -866,7 +865,7 @@ function recoverLegacyComposerRoute(
   };
 }
 
-function readComposerRouteDraft(bytes = readComposerDraftBytes(planRouteAndIntakeStorage(), PLAN_ROUTE_DRAFT_KEY, PLAN_ROUTE_DRAFT_V2_KEY)): {
+function readComposerRouteDraft(bytes = readComposerDraftBytes(safeLocalStorage(), PLAN_ROUTE_DRAFT_KEY, PLAN_ROUTE_DRAFT_V2_KEY)): {
   route: StoredRouteDraft | null;
   envelope: ParsedPlanRouteDraft | null;
   conflicting: boolean;
@@ -1209,7 +1208,7 @@ function persistComposerRouteDraft(
   replacing: boolean,
 ) {
   const hasRouteDetails = planRouteHasDetails(routeDraft, replacing);
-  const routeStorage = composerAcceptanceStorage(planRouteAndIntakeStorage(), owner, "local");
+  const routeStorage = composerAcceptanceStorage(safeLocalStorage(), owner, "local");
   let routeSaved = false;
   let previewSaved = false;
   if (hasRouteDetails || routeDraft.routeStale) {
@@ -1398,7 +1397,7 @@ function persistComposerIntake(
 ): boolean {
   if (!ownsAcceptance(input.owner)) return false;
   return !input.retainedPreview && (input.hasDurableIntakeDraft || input.hasRequestWork || (!input.previousIntake && input.requestedStopCount !== undefined))
-    ? actualMutation && writePlanIntakeDraft(draft, composerAcceptanceStorage(planRouteAndIntakeStorage(), input.owner, "local"), savedAt, request.routeReference, request.explicitNightContext)
+    ? actualMutation && writePlanIntakeDraft(draft, composerAcceptanceStorage(safeLocalStorage(), input.owner, "local"), savedAt, request.routeReference, request.explicitNightContext)
     : false;
 }
 
@@ -1476,7 +1475,7 @@ function certifyComposerRecovery(input: {
 
 function readComposerIntakeForSave(): ReturnType<typeof readPlanIntakeDraftWithMetadata> {
   try {
-    return parsePlanIntakeDraftWithMetadata(planRouteAndIntakeStorage()?.getItem(PLAN_INTAKE_STORAGE_KEY) ?? null);
+    return parsePlanIntakeDraftWithMetadata(safeLocalStorage()?.getItem(PLAN_INTAKE_STORAGE_KEY) ?? null);
   } catch {
     return null;
   }
@@ -2998,7 +2997,7 @@ function PlanComposerForm({
     if (!replacingStoredDrafts.current && ownsAcceptance(owner)) releaseAcceptedPlanContext({
       intent: currentIntent ? composerAcceptanceStorage(session, owner, "session") : null,
       planDraft: composerAcceptanceStorage(session, owner, "session"),
-      routeDraft: ownsRoute ? composerAcceptanceStorage(planRouteAndIntakeStorage(), owner, "local") : null,
+      routeDraft: ownsRoute ? composerAcceptanceStorage(safeLocalStorage(), owner, "local") : null,
     });
     setPlanAnchor(null);
     setGroundingProof(null);
@@ -3490,9 +3489,9 @@ function PlanComposerForm({
     settleConsumedPlanningIntent(completeStops, owner);
     clearPersistedPlanDrafts({
       planDraft: composerAcceptanceStorage(safeSessionStorage(), owner, "session"),
-      routeDraft: composerAcceptanceStorage(planRouteAndIntakeStorage(), owner, "local"),
+      routeDraft: composerAcceptanceStorage(safeLocalStorage(), owner, "local"),
     });
-    if (ownsAcceptance(owner)) clearPlanIntakeDraft(composerAcceptanceStorage(planRouteAndIntakeStorage(), owner, "local"));
+    if (ownsAcceptance(owner)) clearPlanIntakeDraft(composerAcceptanceStorage(safeLocalStorage(), owner, "local"));
   }
 
   function lockFailureMessage(status: number, body: unknown, operationKey: string): string {
@@ -4314,7 +4313,7 @@ export default function PlanComposer({ starter = null, areaTimeFits = null, more
   const hasExisting = Boolean(handoff?.heldVenueId || recoveredDraft || recoveredRouteDraft || recoveredIntake.hasDurableDraft);
   const choosing = (incomingRequest || freshRequest) && identityResolved && (hasExisting || Boolean(alternative)) && (!alternative || freshRequest) && !keepExisting && alternative?.phase !== "deferred";
   function switchPlan(archiveIndex?: number) {
-    if (!ownsAcceptance(acceptedOwner) || !switchOnboardingPlan(safeSessionStorage(), planRouteAndIntakeStorage(), user?.id ?? null, requestId, archiveIndex === undefined && freshRequest, archiveIndex)) {
+    if (!ownsAcceptance(acceptedOwner) || !switchOnboardingPlan(safeSessionStorage(), safeLocalStorage(), user?.id ?? null, requestId, archiveIndex === undefined && freshRequest, archiveIndex)) {
       setSwitchError("We could not switch plans. Check any other open Plan tab, then try again.");
       setRecoveryVersion((version) => version + 1);
       return;
@@ -4332,7 +4331,7 @@ export default function PlanComposer({ starter = null, areaTimeFits = null, more
     setRecoveryVersion((version) => version + 1);
   }
   function recoverSwitch(finish: boolean) {
-    if (!recoverOnboardingSwitch(safeSessionStorage(), planRouteAndIntakeStorage(), user?.id ?? null, finish)) {
+    if (!recoverOnboardingSwitch(safeSessionStorage(), safeLocalStorage(), user?.id ?? null, finish)) {
       setSwitchError("We could not restore the plans. Check any other open Plan tab, then try again.");
       return;
     }

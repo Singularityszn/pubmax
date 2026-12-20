@@ -319,7 +319,7 @@ export default function PalChat() {
 
 function PalChatBody({ owner }: { owner: string }) {
   const router = useRouter();
-  const { user, session, getCurrentUserId, identityResolved } = useAuth();
+  const { user, session, getCurrentUserId } = useAuth();
   const viewerSession = useViewerSession();
   const auth = captureAccountAuth(user?.id ?? null, session);
   const [entries, setEntries] = useState<Entry[]>([]);
@@ -986,7 +986,7 @@ function PalChatBody({ owner }: { owner: string }) {
                                 stopNames: proposal.stopNames,
                                 createdAt: new Date().toISOString(),
                                 origin: "pal",
-                              }, identityResolved ? user?.id ?? null : undefined);
+                              });
                             }}
                           >
                             Open in Plan

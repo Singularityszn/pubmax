@@ -24,7 +24,8 @@ import {
   type PlanStopCountSource,
 } from "@/lib/planStopCount";
 import { DAY_MS } from "@/lib/dayMs";
-import { PLAN_INTAKE_STORAGE_KEY, planRouteAndIntakeStorage } from "@/lib/planDraftStorage";
+import { safeLocalStorage } from "@/lib/safeStorage";
+import { PLAN_INTAKE_STORAGE_KEY } from "@/lib/planDraftStorage";
 
 export { clearPlanIntakeDraft, PLAN_INTAKE_STORAGE_KEY } from "@/lib/planDraftStorage";
 
@@ -618,7 +619,7 @@ export function parsePlanIntakeDraft(raw: string | null, now = Date.now()): Plan
 }
 
 function resolveStorage(storage?: Storage | null): Storage | null {
-  return storage ?? planRouteAndIntakeStorage();
+  return storage ?? safeLocalStorage();
 }
 
 export function readPlanIntakeDraftWithMetadata(
