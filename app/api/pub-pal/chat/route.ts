@@ -4,10 +4,10 @@ import { palOpeningAcceptance, palOpeningFollowUp } from "@/lib/palOpening";
 import { readOwnedPubPalToolTurn, registerPubPalToolTurn } from "@/lib/pubPalToolTurnStore";
 import { isPubPalConversationId } from "@/lib/pubPalConversationId";
 import { pubPalGetHomeRegisterAnswer, regexFenceIntent, resolvePubPalFenceIntent } from "@/lib/pubPalLlmFence";
-import { publicApiError } from "@/lib/apiError";
+import { authUnavailableError, publicApiError } from "@/lib/apiError";
 import { askCardSources } from "@/lib/ask/types";
 import { jsonNoStore } from "@/lib/apiResponses";
-import { callerUserId } from "@/lib/authServer";
+import { callerUserId, verifyCallerAuth } from "@/lib/authServer";
 import { isVenueHoursQuestion, refineRoutedAskQuery, socialTurnKind } from "@/lib/ask/router";
 import { routedAskRequest, runAsk } from "@/lib/ask/runAsk";
 import { parseLateFoodQuestion, resolveLateFoodQuery } from "@/lib/ask/lateFoodQuestion";
@@ -141,13 +141,21 @@ function streamTurn(input: PalElevenLabsChatInput, context: PalElevenLabsChatCon
   });
 }
 
+/** The caller's id, or the answer when there is none. Only a refusal says sign in. */
+async function palCaller(request: Request, refusal: string): Promise<string | Response> {
+  const verification = await verifyCallerAuth(request);
+  if (verification.status === "verified") return verification.identity.id;
+  if (verification.status === "unavailable") return authUnavailableError();
+  return publicApiError(refusal, "UNAUTHENTICATED", 401);
+}
+
 export async function GET(request: Request): Promise<Response> {
   const limiterKey = `pub-pal-chat:${hashIp(clientIp(request))}`;
   if (await isLimited(limiterKey, limiterKey, RATE_LIMIT, RATE_WINDOW_MS, { failClosed: true })) {
     return publicApiError("Too many asks, slow down.", "RATE_LIMITED", 429, { retryable: true });
   }
-  const ownerId = await callerUserId(request);
-  if (!ownerId) return publicApiError("Sign in to read your Pal opening.", "UNAUTHENTICATED", 401);
+  const ownerId = await palCaller(request, "Sign in to read your Pal opening.");
+  if (ownerId instanceof Response) return ownerId;
   try {
     return jsonNoStore(await openPalConversation(ownerId));
   } catch {
@@ -339,10 +347,9 @@ async function handlePost(request: Request): Promise<Response> {
   }
 
   const configured = typedChatConfigured();
-  const ownerId = configured ? await callerUserId(request) : null;
-  if (configured && !ownerId) {
-    return publicApiError("Sign in to ask Pub Pal.", "UNAUTHENTICATED", 401);
-  }
+  const caller = configured ? await palCaller(request, "Sign in to ask Pub Pal.") : null;
+  if (caller instanceof Response) return caller;
+  const ownerId = caller;
   const turns = normaliseTurns(record.turns);
   const turn: PalElevenLabsChatInput = {
     query,

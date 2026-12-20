@@ -15,16 +15,12 @@ function watchPageErrors(page: Page): string[] {
   return errors;
 }
 
-async function dismissMapFirstRunTour(page: Page): Promise<void> {
+test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     window.localStorage.setItem("pubmax-tour-v1-done", "1");
     window.localStorage.setItem("pubmax_onboarding_dismissed", "1");
     window.sessionStorage.setItem("pubmax_onboarding_dismissed", "1");
   });
-}
-
-test.beforeEach(async ({ page }) => {
-  await dismissMapFirstRunTour(page);
 });
 
 test("landing / serves, shows the hero and a direct map link without uncaught errors", async ({
@@ -41,27 +37,6 @@ test("landing / serves, shows the hero and a direct map link without uncaught er
     "Find cheap pints in London pubs",
   );
 
-  // Map entry is direct. City choice remains a separate, labelled route.
-  const cta = page.getByRole("navigation", { name: "Footer", exact: true })
-    .getByRole("link", { name: "The map", exact: true });
-  await expect(cta).toHaveAttribute("href", "/map");
-  await cta.click();
-  await expect(page).toHaveURL(/\/map$/);
-
-  expect(errors).toEqual([]);
-});
-
-test("landing hero headline renders the display face at a deliberate (>=600) weight", async ({
-  page,
-}) => {
-  // Regression guard for the "font looks thin" defect: Space Grotesk is a
-  // variable font, so a heading with no explicit font-weight falls to the 400
-  // default and reads thin. The base h1/h2/h3 rules in globals.css set 600 —
-  // assert the computed weight so a future revert (e.g. a co-dev overwrite)
-  // fails loudly. Also assert the display face is actually wired: the computed
-  // family must name Space Grotesk (guards against --font-display losing its
-  // next/font wiring or --serif being repointed at a fallback stack).
-  await page.goto("/?home=1");
   const hero = page.locator("#dp-hero-title, #hero-title").filter({ visible: true }).first();
   await expect(hero).toBeVisible();
   await page.evaluate(() => (document as unknown as { fonts: FontFaceSet }).fonts.ready);
@@ -71,6 +46,15 @@ test("landing hero headline renders the display face at a deliberate (>=600) wei
   });
   expect(weight).toBeGreaterThanOrEqual(600);
   expect(family).toMatch(/Space Grotesk/i);
+
+  // Map entry is direct. City choice remains a separate, labelled route.
+  const cta = page.getByRole("navigation", { name: "Footer", exact: true })
+    .getByRole("link", { name: "The map", exact: true });
+  await expect(cta).toHaveAttribute("href", "/map");
+  await cta.click();
+  await expect(page).toHaveURL(/\/map$/);
+
+  expect(errors).toEqual([]);
 });
 
 test("/map mounts the map region (canvas OR fallback)", async ({ page }) => {
@@ -92,24 +76,14 @@ test("/map mounts the map region (canvas OR fallback)", async ({ page }) => {
   // no-uncaught-errors guarantee on a deterministic surface.
 });
 
-test("/feed mounts the social feed scaffold without uncaught errors", async ({ page }) => {
-  const errors = watchPageErrors(page);
-  const response = await page.goto("/feed");
-  expect(response?.status()).toBe(200);
-  // The feed fetches /api/pint-drops and degrades to a social empty state on
-  // failure, so we assert the always-present scaffold (site nav), not content.
-  await expect(page.getByRole("link", { name: "Explore", exact: true }).first()).toBeVisible();
-  expect(errors).toEqual([]);
-});
-
 test("/feed redirects to Social and renders its reachable boundary state (issue #36)", async ({
   page,
 }) => {
   const errors = watchPageErrors(page);
-  await dismissMapFirstRunTour(page);
   const response = await page.goto("/feed");
   expect(response?.status()).toBe(200);
   await expect(page).toHaveURL(/\/social$/);
+  await expect(page.getByRole("link", { name: "Explore", exact: true }).first()).toBeVisible();
   await expect(page.getByRole("heading", { name: "Your mates, their pints", exact: true })).toBeVisible();
   expect(errors).toEqual([]);
 });
@@ -225,7 +199,6 @@ test("nav does not overflow at 390px — sign-in button never clips (GH #18)", a
 
 test("mobile map shell controls stay inside the coordinated chrome at 390px", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await dismissMapFirstRunTour(page);
 
   const response = await page.goto("/map");
   expect(response?.status()).toBe(200);
@@ -293,7 +266,6 @@ test("mobile venue sheet (GH #17): opens at the peek snap with the grab handle v
   // iPhone-class width — the same viewport the nav-overflow test above uses,
   // and the width the drag bottom-sheet gesture is scoped to (≤640px).
   await page.setViewportSize({ width: 390, height: 844 });
-  await dismissMapFirstRunTour(page);
 
   const response = await page.goto(`/map?sel=${ARNOS_ARMS_ID}`);
   expect(response?.status()).toBe(200);
@@ -441,7 +413,6 @@ test("theme toggle flips html[data-theme], persists to localStorage, survives re
   // The floating ThemeToggle lives on /map. The no-flash inline script sets
   // data-theme before hydration, so an initial value always exists.
   await page.setViewportSize({ width: 390, height: 844 });
-  await dismissMapFirstRunTour(page);
   await page.goto("/map");
   await (await mobileMapShellControl(page, "more")).click();
   // PR #677 (3740a132, accessible context-aware map key) added the "Key" tab
