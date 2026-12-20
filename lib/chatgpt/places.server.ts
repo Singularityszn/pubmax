@@ -4,7 +4,7 @@ import liverpool from "@/public/data/cities/liverpool/merseyrail_stations.json";
 import manchester from "@/public/data/cities/manchester/metrolink_stations.json";
 import stationData from "@/data/tfl_station_zones.json";
 import { canonicalBorough } from "@/lib/boroughs";
-import { listEnabledCities } from "@/lib/cities";
+import { enabledCityContainingPoint, listEnabledCities, type CityConfig } from "@/lib/cities";
 import { comparisonPubs, isComparisonPub, nearbyComparisonPubs, loadComparisonAddresses } from "@/lib/comparisonPubs.server";
 import { haversineKm } from "@/lib/haversine";
 import { landmarks } from "@/lib/landmarks";
@@ -15,6 +15,7 @@ import { stationLabels, stationQuery } from "@/lib/stationSearch";
 import { getUkNationalPubCatalog } from "@/lib/ukNationalPubSearch.server";
 import { ukPlacesNamed } from "@/lib/ukPlaceIndex.server";
 import { lookupCanonicalVenue } from "@/lib/venueIndex";
+import { fullPostcodeOutward } from "@/lib/venuePermalinkSlug";
 import { isNationalBaseVenueId } from "@/lib/cityVenueIds";
 import { isPublicRankablePub } from "@/lib/venueKindFilters";
 import { isVerifiedClosedVenue } from "@/lib/verifiedClosedPubs";
@@ -24,15 +25,51 @@ export const regionalStations = Object.entries({ glasgow, liverpool, manchester 
   .flatMap(([city, data]) => data.stations.map(s => ({ ...s, city, name: s.name.replace(/ \(underground\)$/i, "") })));
 
 export type Location = { place?: string; lat?: number; lng?: number };
-type Origin = { lat: number; lng: number; radiusKm: number; borough?: string };
+type Origin = { lat: number; lng: number; radiusKm: number; borough?: string; city?: CityConfig };
 export async function london() {
   const venues = await loadPintPriceLandingVenuesOrThrow();
   return venues.filter(pub => isPublicRankablePub(pub) && !isVerifiedClosedVenue(pub.id));
 }
 
-export async function locate({place,lat,lng}: Location): Promise<Origin> {
-  if (!place && lat !== undefined && lng !== undefined) return { lat, lng, radiusKm: 1 };
-  if (!place || lat !== undefined || lng !== undefined) throw new NightArchitectError("Give one UK place or both coordinates.");
+const requestWords = /\b(?:where|what|which|can|could|i|we|get|find|show|me|is|are|the|a|an|some|best|good|top|cheap|cheapest|cheaper|budget|pubs?|bars?|pints?|beers?|drinks?|lagers?|coffees?|teas?|prices?|crawl|for|under|below|around|near|nearby|in|at|by|of|to|on|tonight|today)\b/gi;
+
+function placeInRequest(place: string) {
+  const phrases = /\b(?:(?:hot|soft|any|all|non[ -]alcoholic|alcohol[ -]free|zero[ -]proof) drinks?|tea (?:and|or) coffee|coffee (?:and|or) tea)\b/gi;
+  return place.replace(/[£$]\s*\d+(?:\.\d+)?/g, " ").replace(/[?!.]/g, " ").replace(phrases, " ").replace(requestWords, " ").replace(/\s+/g, " ").trim();
+}
+
+export async function locate(input: Location, inferPlace = true): Promise<Origin> {
+  if (!inferPlace || input.lat !== undefined || input.lng !== undefined) return locateExact(input);
+  try {
+    return await locateExact(input);
+  } catch (error) {
+    const place = input.place && placeInRequest(input.place);
+    if (!(error instanceof NightArchitectError) || !place || place === input.place) throw error;
+    return locateExact({ place });
+  }
+}
+
+export async function locatePriceSearch(input: Location): Promise<Origin & { postcodeDistrict?: string }> {
+  try {
+    return await locate(input);
+  } catch (error) {
+    if (!(error instanceof NightArchitectError) || !input.place || input.lat !== undefined || input.lng !== undefined) throw error;
+    const district = fullPostcodeOutward(input.place);
+    if (!district || input.place.replace(/\s/g, "").length !== district.length + 3) throw error;
+    return { ...await locateExact({ place: district }), postcodeDistrict: district.toUpperCase() };
+  }
+}
+
+async function locateExact({ place: raw, lat, lng }: Location): Promise<Origin> {
+  if (!raw && lat !== undefined && lng !== undefined) return { lat, lng, radiusKm: 1 };
+  if (!raw || lat !== undefined || lng !== undefined) throw new NightArchitectError("Give one UK place or both coordinates.");
+  const place = raw.replace(/,\s*(?:UK|United Kingdom)$/i, "").replace(/^Greater London$/i, "London");
+  const inLondon = /^([^,]+),\s*(?:Greater )?London$/i.exec(place);
+  if (inLondon) {
+    const local = await locateExact({ place: inLondon[1]!.trim() });
+    if (enabledCityContainingPoint(local.lat, local.lng)?.id === "london") return local;
+    throw new NightArchitectError("We could not identify that place in London. Give a postcode or coordinates.");
+  }
   const borough = canonicalBorough({ primaryBorough: place.replace(/&/g, "and") });
   if (borough && !nightAreaOverBorough("london", place)) {
     const members = (await london()).filter(pub => canonicalBorough(pub) === borough);
@@ -43,7 +80,7 @@ export async function locate({place,lat,lng}: Location): Promise<Origin> {
   }
   const { needle } = stationQuery(place);
   const city = listEnabledCities().find(c => c.displayName.toLowerCase() === place.toLowerCase());
-  if (city) return { lat: city.mapView.center[1], lng: city.mapView.center[0], radiusKm: 2 };
+  if (city) return { city, lat: city.mapView.center[1], lng: city.mapView.center[0], radiusKm: 2 };
   const regional = regionalStations.filter(s =>
     [s.name, s.city + " " + s.name, s.name + " " + s.city].some(label => stationQuery(label).needle === needle));
   if (regional.length === 1 && (needle.includes(regional[0]!.city) || /station$/i.test(place))) {
@@ -96,10 +133,17 @@ export async function resolvePubs(ids: string[]) {
   return toVenues(matches.filter(isComparisonPub));
 }
 
-export async function nearby(input: Location) {
-  const origin = await locate(input);
-  if (origin.borough) return (await london()).filter(pub => canonicalBorough(pub) === origin.borough)
-    .map(pub => ({pub, distanceMetres: Math.round(1000*haversineKm([origin.lng,origin.lat],[pub.longitude,pub.latitude]))}));
+export async function nearby(input: Location, inferPlace = true) {
+  return nearbyFrom(await locate(input, inferPlace));
+}
+
+export async function londonMenus(origin: Origin) {
+  return (await london()).filter(pub => origin.borough ? canonicalBorough(pub) === origin.borough : canonicalBorough(pub))
+    .map(pub => ({ pub, distanceMetres: Math.round(1000 * haversineKm([origin.lng, origin.lat], [pub.longitude, pub.latitude])) }));
+}
+
+export async function nearbyFrom(origin: Origin) {
+  if (origin.borough) return londonMenus(origin);
   const hits = await nearbyComparisonPubs({point: [origin.lng, origin.lat]}, new Set());
   if (!hits) throw new Error("Pub index unavailable");
   const local = hits.filter(h => h.distance <= origin.radiusKm).sort((a,b) => a.distance - b.distance);

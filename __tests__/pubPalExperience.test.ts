@@ -21,6 +21,7 @@ vi.mock("@/components/auth/AuthProvider", () => ({
 vi.mock("@/components/auth/SignInButton", () => ({ default: () => null }));
 // The meeting screen hands a chip or a typed ask to /pal/chat through the router.
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), prefetch: vi.fn() }) }));
+vi.mock("@/components/nav/SiteNav", () => ({ default: () => null }));
 vi.mock("@/lib/authedFetch", async (original) => ({
   ...(await original<typeof import("@/lib/authedFetch")>()),
   authedActionFetch: transport.request,

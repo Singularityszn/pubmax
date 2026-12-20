@@ -55,7 +55,7 @@ export default function MapFallbackCard({
   return (
     <div className="mapFallback" role="alert">
       <strong>{heading}</strong>
-      <p>{message} {venues.length ? "Pick a pub from the list below." : "Browse all pubs instead."}</p>
+      <p>{message}{hasRecovery ? null : venues.length ? " Pick a pub from the list below." : " Browse all pubs instead."}</p>
       <Link className="mapFallbackBrowse" href="/pubs">
         Browse all pubs
       </Link>

@@ -6,6 +6,23 @@ already owns.
 
 Issue: [#1361](https://github.com/Singularityszn/pubmax/issues/1361).
 
+## Pub demand and offers
+
+A curated pub open can carry the pub’s London borough and its default catalogue pin band.
+These describe the destination and its relative price. They do not measure the visitor’s location,
+the exact price on screen, or a visit. Other places keep their open count without a borough.
+Use one of `pub_viewed` and `venue_sheet_opened` per measure. They describe the same selection.
+
+The [private pub ranking](pub-demand.sql) counts saves and Plan owners separately.
+It omits small groups and stays outside PostHog.
+
+A timed or weekly link that matches the selected pub tags the existing open.
+Shared links also count. Discover deal card taps use the existing lane event. Additional offer events default to off.
+Set `NEXT_PUBLIC_OFFER_ANALYTICS=1` at build time only after checking usage and spend limits.
+A populated list entering the viewport counts once per type per mount. Tonight records map,
+source and calendar taps. Compare visitor-days within each type. A tap proves neither a
+calendar save nor redemption. Never report an absent exposure denominator as zero conversion.
+
 ## Pub comparisons
 
 These events use the shared off switch and carry no custom properties.
@@ -354,6 +371,13 @@ vocabularies. The column here is the question the event exists to answer.
 | `price_submit_opened` | The first visible price entry step on a mounted pub panel. Separate the editor, automatic mission and sign-in gate. A view alone cannot prove intent. |
 | `price_submitted` | A pub or food-place price landed, separated by its closed `source` value. |
 | `pint_drop_price_opened` | The price step in the full Pint Drop composer became visible. Count separately from the quick form. |
+| `pub_price_sign_in_started` | Someone chooses a provider or submits a valid email in the inline price prompt. |
+| `pub_price_selected` | The first valid price edit in a quick pub price form. |
+| `pub_price_attempted` | The quick form passes validation, confirmation and the contribution gate and calls submit. |
+| `pint_drop_price_selected` | The first positive price edit in the Pint Drop form. Prefills do not count. |
+| `pint_drop_price_sign_in_clicked` | A guest chooses Sign in to post with a positive price. |
+| `pint_drop_price_restored` | A signed-in reader recovers the priced draft through the matching one-use handoff. |
+| `pint_drop_price_attempted` | A Pint Drop with a positive price reaches its first send. An in-place retry does not count again. |
 | `pint_drop_price_submitted` | A full Pint Drop saved a positive price. A note-only Moment does not emit it. |
 | `price_submit_outcome` | What a pub price turned out to be worth: trusted, still one voice, or kept on the page. |
 | `price_submit_failed` | Why a pub or food-place price did not land, separated by source. |

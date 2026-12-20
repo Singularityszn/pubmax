@@ -47,13 +47,23 @@ export function addressFromSlimSearchText(slim: {
       break;
     }
   }
-  if (borough && rest.endsWith(borough)) {
-    rest = rest.slice(0, rest.length - borough.length).trim();
-  }
   // If we couldn't strip the name (London fixtures often use a short searchText),
   // don't invent an address from the whole search blob.
   if (rest === search) return "";
-  return rest;
+  return borough ? beforeBorough(rest, borough) : rest;
+}
+
+// Drink names and other areas follow the borough, and an address can name its
+// borough too ("74 bexley high st, bexley da5 1aj"). The cut is the borough
+// that follows the end of an address: a postcode, "uk", "england" or "london".
+const ADDRESS_END = /(?:\b[a-z]{1,2}\d[a-z\d]?(?:\s*\d[a-z]{2})?|\buk|\bengland|\blondon)$/;
+
+function beforeBorough(rest: string, borough: string): string {
+  const escaped = borough.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const occurrences = [...rest.matchAll(new RegExp(`(?:^|\\s)${escaped}(?=\\s|$)`, "g"))].map((match) => match.index);
+  if (occurrences.length === 0) return rest;
+  const cut = occurrences.find((at) => ADDRESS_END.test(rest.slice(0, at).trim())) ?? occurrences[occurrences.length - 1];
+  return rest.slice(0, cut).trim();
 }
 
 // A slim pin is a real Venue value (so the canvas prop type is satisfied) built

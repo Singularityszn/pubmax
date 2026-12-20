@@ -1,18 +1,14 @@
-import { expect, test } from "./helpers/ownClientIp";
-
-import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
+import { expect, test } from "./helpers/realPlanHost";
 import { sortDescribeFirst } from "./helpers/planDescribeFirst";
 
 for (const journey of [
-  { category: "wine", query: "Quiet wine in Clapham for 2, not pricey", name: "Wine Browser" },
-  { category: "cocktail", query: "Cheap cocktails in Clapham for 2", name: "Cocktail Browser" },
+  { category: "wine", query: "Quiet wine in Clapham for 2, not pricey" },
+  { category: "cocktail", query: "Cheap cocktails in Clapham for 2" },
 ] as const) {
-  test(`${journey.category} intent generates, previews, saves, and reloads without inventing a community price`, async ({ page }, testInfo) => {
+  test(`${journey.category} intent generates, previews, saves, and reloads without inventing a community price`, { tag: "@disposable-plan-auth" }, async ({ page }, testInfo) => {
     test.setTimeout(120_000);
     await page.setViewportSize({ width: 390, height: 844 });
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await installAuthDoubles(page);
-    await seedSignedIn(page, "A");
     await page.addInitScript(() => {
       localStorage.setItem("pubmax-tour-v1-done", "1");
       localStorage.setItem("pubmax_onboarding_dismissed", "1");
@@ -42,7 +38,6 @@ for (const journey of [
     await page.locator(".planComposer__stop").first().scrollIntoViewIfNeeded();
     await page.screenshot({ path: testInfo.outputPath(`${journey.category}-preview.png`), animations: "disabled" });
 
-    await page.getByLabel("Your name").fill(journey.name);
     const creation = page.waitForResponse((response) => response.request().method() === "POST"
       && new URL(response.url()).pathname === "/api/plans");
     await page.getByRole("button", { name: "Lock it in" }).click();

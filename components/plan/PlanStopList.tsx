@@ -13,7 +13,7 @@ import { categoryLabel } from "@/lib/drinks";
 import { haversineKm } from "@/lib/haversine";
 import { UNRESOLVED_ACCEPTED_STOP_LABEL } from "@/lib/planComposerHandoff";
 import { priceStandingLabel } from "@/lib/priceTier";
-import { legMinutes } from "@/lib/routeLegs";
+import { LONG_WALK_MINUTES, legMinutes } from "@/lib/routeLegs";
 import {
   routePriceLabel,
   routePriceTotals,
@@ -309,7 +309,7 @@ export default function PlanStopList({
           const leg = legs[index - 1];
           const venue = venueById.get(stop.venueId);
           const walk = leg ? walkLabel(leg.minutes) : null;
-          const longWalk = (leg?.minutes ?? 0) > 30;
+          const longWalk = (leg?.minutes ?? 0) > LONG_WALK_MINUTES;
           const shownStamp = prices[index];
           const meta = stop.selectedDrinkPriceEvidence
             ? categoryLabel(stop.selectedDrinkPriceEvidence.category)

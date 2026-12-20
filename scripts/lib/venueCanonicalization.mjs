@@ -689,9 +689,7 @@ export function canonicalizeDataset(rows, options = {}) {
     byName.get(g.normName).push(g);
   }
 
-  // 2a. Exact-name clusters (single physical pub across dataset lineages). Every
-  //     group lands in exactly one "unit" — a multi-member exact cluster, or a
-  //     singleton — which the fuzzy pass (2b) may then union further.
+  // Each exact-name cluster or singleton enters the fuzzy pass as a single unit.
   const placed = new Set();
   const units = [];
   for (const list of byName.values()) {
@@ -713,10 +711,7 @@ export function canonicalizeDataset(rows, options = {}) {
           }
         }
       }
-      // Belt-and-braces: the growth loop above already blocks postcode-
-      // conflicting members from joining, so this should be unreachable — but
-      // never silently merge on a violated invariant. Drop the whole cluster
-      // (its members fall through to singletons) rather than guess.
+      // A postcode conflict invalidates the whole cluster. Its members remain singletons.
       if (cluster.length > 1 && !clusterHasPostcodeConflict(cluster)) {
         units.push(cluster);
         for (const g of cluster) placed.add(g);
@@ -766,12 +761,9 @@ export function canonicalizeDataset(rows, options = {}) {
     });
   }
 
-  // 4. Rewrite only the four identity fields of losing rows; every other field
-  //    (price, pint_name, source_datasets, …) is preserved so per-row
-  //    provenance stays honest.
-  //    A verified borrowed website is cleared from any row at another pub's
-  //    postcode (VERIFIED_BORROWED_WEBSITES).
+  // Keep prices and provenance intact when correcting identity and stale directory fields.
   let borrowedWebsitesCleared = 0;
+  let obsoleteDescriptionsCleared = 0;
   const newRows = rows.map((row, idx) => {
     const rw = rewriteByRowIdx.get(idx);
     const rewritten = rw ? { ...row, ...rw } : row;
@@ -781,6 +773,11 @@ export function canonicalizeDataset(rows, options = {}) {
       : rewritten;
     const cleaned = withoutBorrowedWebsite(withoutFormerOperator);
     if (cleaned !== rewritten) borrowedWebsitesCleared += 1;
+    if (row.pub_key === "60565823edb1" && row.source_datasets === "wikipedia_london_list"
+      && row.description === "defunct gay bar in Camden, London") {
+      obsoleteDescriptionsCleared += 1;
+      return { ...cleaned, description: "" };
+    }
     return cleaned;
   });
 
@@ -795,6 +792,7 @@ export function canonicalizeDataset(rows, options = {}) {
       mergedRecords: Object.keys(aliases).length,
       venueIdentitiesAfter: groupList.length - Object.keys(aliases).length,
       borrowedWebsitesCleared,
+      obsoleteDescriptionsCleared,
     },
   };
 }

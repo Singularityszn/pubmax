@@ -3,6 +3,7 @@
 import FairPintMapLoader, { warmFairPintMap } from "@/components/map/fairpint/FairPintMapLoader";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 
+import { afterPinsVisible } from "@/lib/performanceMarks";
 import { getOpenEarlyDetail } from "@/components/map/getOpenEarlyDetail";
 import { loadMapCanvas } from "@/components/map/loadMapCanvas";
 import MapLoadingSkeleton from "@/components/map/MapLoadingSkeleton";
@@ -44,6 +45,12 @@ function DynamicMapSkeleton() {
 
 // Start the map code while React hydrates. Fair Pint keeps its drag handoff.
 if (typeof window !== "undefined") {
+  // The opening canvas can show its pins before LazyVenueInspector loads.
+  afterPinsVisible(() => {
+    if (!shouldWarmMapIntent(navigator)) return;
+    void import("@/components/map/VenuePeekPintPrice").catch(() => {});
+    void import("@/components/map/VenueInspector").catch(() => {});
+  });
   const path = window.location.pathname;
   if (path === "/map" || path === "/map/") {
     warmMapFirstPaint(loadMapCanvas);
