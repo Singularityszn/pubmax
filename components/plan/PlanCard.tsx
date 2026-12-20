@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 
 import Link from "next/link";
 
+import { buttonVariants } from "@/components/ui/buttonVariants";
 import VenueImage from "@/components/media/VenueImage";
 import OpenItUp from "@/components/plan/OpenItUp";
 import { usePlanChatSent } from "@/components/plan/PlanChatSend";
@@ -117,8 +118,13 @@ function usePlanCover(venueId: string | null): Cover | null | undefined {
   return cover && cover.venueId === venueId ? cover.value : undefined;
 }
 
-/** Is this plan's night on right now? The same pointer Night mode reads. */
-function usePlanOnTonight(planId: string): boolean {
+/**
+ * Is this plan's night on right now? "on" is the same pointer Night mode reads.
+ * The plan screen writes that pointer just after the member read lands
+ * (ActivePlanMarker), so a night whose start says it is on is "pending" until
+ * then, and the card holds the Night mode row rather than growing by one.
+ */
+function usePlanOnTonight(planId: string, startTime: string | null): "on" | "pending" | "off" {
   const ref = useOwnedActivePlan();
   return useSyncExternalStore(
     (onChange) => {
@@ -130,9 +136,11 @@ function usePlanOnTonight(planId: string): boolean {
       };
     },
     () => {
-      return Boolean(ref && ref.id === planId && isPlanActiveNow(ref, Date.now()));
+      const now = Date.now();
+      if (ref && ref.id === planId && isPlanActiveNow(ref, now)) return "on";
+      return startTime && isPlanActiveNow({ id: planId, startTime, stopIndex: 0 }, now) ? "pending" : "off";
     },
-    () => false,
+    () => "off",
   );
 }
 
@@ -189,6 +197,11 @@ function PlanCardCover({
   );
 }
 
+/** An action still on its way holds its button's box, so the card never grows when it lands. */
+function pendingAction(slot: "planCard__primary" | "planCard__secondary"): string {
+  return buttonVariants({ variant: "secondary", size: "large", className: slot });
+}
+
 export default function PlanCard({ planId, completed = false }: { planId: string; completed?: boolean }) {
   const [state, setState] = useState<PlanState | null>(null);
   const readPlan = useCallback((isActive: () => boolean) => {
@@ -211,7 +224,8 @@ export default function PlanCard({ planId, completed = false }: { planId: string
       window.removeEventListener(NIGHT_CRAWL_STOP_CONFIRMED_EVENT, onConfirmed);
     };
   }, [planId, readPlan]);
-  const onTonight = usePlanOnTonight(planId);
+  const tonight = usePlanOnTonight(planId, state?.plan.startTime ?? null);
+  const onTonight = tonight === "on";
   const sentChatId = usePlanChatSent(planId);
   // The card leads with the stop the crew goes to next: the first one in route
   // order with no check-in or skip recorded. Before the night that is Stop 1.
@@ -266,12 +280,14 @@ export default function PlanCard({ planId, completed = false }: { planId: string
             <Button type="button" size="large" className="planCard__primary" onClick={engageNightMode}>
               Night mode
             </Button>
+          ) : tonight === "pending" ? (
+            <span className={pendingAction("planCard__primary")} aria-hidden="true" data-testid="plan-card-action-pending" />
           ) : null}
           <Button
             asChild
-            variant={onTonight ? "secondary" : "primary"}
+            variant={tonight === "off" ? "primary" : "secondary"}
             size="large"
-            className={onTonight ? "planCard__secondary" : "planCard__primary"}
+            className={tonight === "off" ? "planCard__primary" : "planCard__secondary"}
           >
             {sentChatId ? (
               <Link<string> href={planChatHref(sentChatId, planId)} prefetch={false}>Open the chat</Link>
@@ -293,6 +309,8 @@ export default function PlanCard({ planId, completed = false }: { planId: string
                 Directions
               </a>
             </Button>
+          ) : openStop?.venueId && directionCover === undefined ? (
+            <span className={pendingAction("planCard__secondary")} aria-hidden="true" data-testid="plan-card-action-pending" />
           ) : null}
         </div>
         <OpenItUp planId={planId} state={state} />
