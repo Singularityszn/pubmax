@@ -225,20 +225,6 @@ export const winterMidlandsOffers: PubOffer[] = [
     exceptions: holidays,
   },
   {
-    venueId: "venue-uk-w132319163", name: "Fox & Grapes",
-    area: "Nottingham", town: "Nottingham",
-    address: "21, Southwell Road, Nottingham, NG1 1DL",
-    lat: 52.95367, lng: -1.13771,
-    checkedAt: "2026-12-19T18:50:56.286Z",
-    source: "https://pubwatchuk.co.uk/east-midlands/venue/nottingham--fox-grapes--w132319163",
-    title: "Lunch with half a pint of soft drink for £10",
-    terms: "Classic Smash, pulled pork sandwich or garlic chicken burger with fries.",
-    windows: [
-      { days: [2, 3, 4, 5], start: "12:00", end: "14:00" },
-    ],
-    exceptions: holidays,
-  },
-  {
     venueId: "venue-uk-w145594854", name: "Desire Cocktail Bar",
     area: "Hanley, Stoke-on-Trent", town: "Hanley, Stoke-on-Trent",
     address: "57-59, Piccadilly, Stoke-on-Trent, ST1 1HR",

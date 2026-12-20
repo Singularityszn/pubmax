@@ -176,6 +176,14 @@ export const decemberLondonOffers: PubOffer[] = [
       { days: [5], start: "16:00", end: "20:00",
         source: "https://starofbethnalgreen.co.uk/whats-on/6-margarita-friday/" },
     ],
+    dayDeals: [
+      { days: [1, 2, 3, 4, 5], until: "20:00",
+        title: "Selected pints for £5",
+        terms: "Weekdays before 8pm. Check the pint selection.",
+        source: "https://pubwatchuk.co.uk/london/venue/london--the-star-of-bethnal-green--w445139621",
+        checkedAt: "2026-12-19T19:05:10.148Z",
+      },
+    ],
   },
   {
     venueId: "venue-aje5q",
