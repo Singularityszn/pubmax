@@ -9,6 +9,14 @@
   }
 
   function openEngine() {
+    // Start the shared code alongside the entry, before the browser can
+    // discover it from the entry's import statements.
+    if (!window.__pubmaxMapEngine && config.shared) {
+      var preload = document.createElement("link");
+      preload.rel = "modulepreload";
+      preload.href = config.shared;
+      document.head.append(preload);
+    }
     var pending = window.__pubmaxMapEngine ??= import(config.engine).catch(function (error) {
       if (window.__pubmaxMapEngine === pending) delete window.__pubmaxMapEngine;
       throw error;
