@@ -183,14 +183,29 @@ describe("the member view across the session answer", () => {
   }
 
   it("mounts the route once when an unresolved session answers as the member", async () => {
+    // A fresh page has no account answer yet. Earlier tests in this file leave one in the shared store.
+    vi.resetModules();
+    const fresh = {
+      ...(await import("@/components/nav/PlanMapNavigation")),
+      ...(await import("@/lib/authProviderRevision")),
+      ...(await import("@/lib/planSessionCapability")),
+      PlanSummary: (await import("@/components/plan/PlanSummary")).default,
+    };
+    fresh.writePlanCapability("saved", { token: "member", role: "host", collaborationAuthorized: true });
+    const FreshLink = () => <a data-testid="map-link" href={fresh.usePlanMapHref("/map?city=london")}>Map</a>;
+    const renderFresh = () => act(async () => root.render(<fresh.PlanMapNavigationProvider><fresh.PlanSummary planId="saved" initialPreview={preview} /><FreshLink /></fresh.PlanMapNavigationProvider>));
     viewer.auth = { identityResolved: false, providerAuthState: "unresolved", user: null };
     const fetcher = vi.fn<typeof fetch>(async (input) => String(input) === SESSION_URL ? activeHost() : Response.json(memberState(["third", "first", "second"])));
     vi.stubGlobal("fetch", fetcher);
-    await renderSummary();
+    await renderFresh();
     const firstRoute = route();
     expect(firstRoute).not.toBeNull();
-    await signIn("reloaded-host");
-    await renderSummary();
+    await act(async () => {
+      viewer.auth = { identityResolved: true, providerAuthState: "authenticated", user: { id: "reloaded-host" } };
+      fresh.setProviderIdentity("supabase", "reloaded-host");
+    });
+    await renderFresh();
+    fresh.clearPlanCapability("saved");
     expect(fetcher.mock.calls.filter(([input]) => String(input) === "/api/plans/saved").length).toBeGreaterThanOrEqual(2);
     expect(route()).toBe(firstRoute);
     expect(href()).toBe("/map?mode=build&pubs=third%2Cfirst%2Csecond");

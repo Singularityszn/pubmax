@@ -89,17 +89,17 @@ it("does not show a late read after the account changes", async () => {
 });
 
 it("drops member state held by the previous account until the next account's own read lands", async () => {
-  let hold!: (value: string | null) => void;
-  function Held() { const [value, set] = useAccountScopedState<string>(); hold = set; return createElement("span", null, value ?? "nothing"); }
+  const hold: { current?: (value: string | null) => void } = {};
+  function Held() { const [value, set] = useAccountScopedState<string>(); useEffect(() => { hold.current = set; }, [set]); return createElement("span", null, value ?? "nothing"); }
   const host = document.createElement("div"); document.body.append(host); const root = createRoot(host);
   cleanup = async () => { await act(async () => root.unmount()); host.remove(); };
   act(() => { setProviderIdentity("supabase", "account-a"); });
   await act(async () => { root.render(createElement(Held)); });
-  await act(async () => { hold("A's route"); });
+  await act(async () => { hold.current!("A's route"); });
   expect(host.textContent).toBe("A's route");
   act(() => { setProviderIdentity("supabase", "account-b"); });
   expect(host.textContent).toBe("nothing");
-  await act(async () => { hold("B's route"); });
+  await act(async () => { hold.current!("B's route"); });
   expect(host.textContent).toBe("B's route");
   act(() => { setProviderIdentity("supabase", null); setProviderAuthState("supabase", "signed-out"); });
   expect(host.textContent).toBe("nothing");
