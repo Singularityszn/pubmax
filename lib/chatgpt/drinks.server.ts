@@ -14,7 +14,7 @@ import { DRINK_SUBTYPES, haystackMatchesSubtype } from "@/lib/drinkSubtypes";
 import { DRINK_CATEGORIES, isDemoDrinkProvenance } from "@/lib/drinks";
 import { venuePriceUpdatesFor } from "@/lib/priceUpdates.server";
 import { namedBundleMenuUpdates } from "@/lib/venuePriceUpdates";
-import { isPintServingField, pintObservationTime } from "@/lib/comparablePint.mjs";
+import { isPintServingField as isPintOrDispenseField, pintObservationTime } from "@/lib/comparablePint.mjs";
 import { ukPriceBundleRowsFor } from "@/lib/ukPriceBundle.server";
 import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
 import { venueMenuForInspector, venueMenuLookupKeys } from "@/lib/venueMenu";
@@ -56,13 +56,6 @@ export function pricesFor(pub: Venue) {
 
 type Price = Awaited<ReturnType<typeof menu>>[number];
 
-function menuPint(price: Price) {
-  if (!price.measure || !isPintServingField(price.measure)) return false;
-  // Only a beer can use a dispense method such as "draught" in place of a size.
-  return (price.category === "beer" && !isCiderLabel(price.drink))
-    || /^(?:pint|568\s*ml)$/i.test(price.measure.trim());
-}
-
 function matches(query: string, serving: "any" | "pint" | undefined) {
   const q = key(query);
   const category = DRINK_CATEGORIES.find(c => q === normal(c) || q === normal(c) + "s");
@@ -73,9 +66,9 @@ function matches(query: string, serving: "any" | "pint" | undefined) {
   const nonBeer = requested === "soft-drink" || requested === "alcohol-free" || requested === "coffee";
   return (p: Price) => {
     const cider = isCiderLabel(p.drink);
-    if (q === "cider") return cider && (!pint || menuPint(p));
+    if (q === "cider") return cider && (!pint || isPintServingField(p.measure));
     if (nonBeer && !tea && p.category !== requested) return false;
-    if (pint && (nonBeer ? !menuPint(p) : cider || !beerPintServing(p.category, p.measure, p.drink))) return false;
+    if (pint && (nonBeer ? !isPintServingField(p.measure) : cider || !beerPintServing(p.category, p.measure, p.drink))) return false;
     if (!query) return true;
     if (category) return category === p.category && !(category === "beer" && cider);
     if (tea) return ["other", "soft-drink", "alcohol-free"].includes(p.category)
@@ -95,6 +88,12 @@ function drinkGroup(price: Price) {
   if (["soft-drink", "other"].includes(price.category) && /^hot chocolate$/i.test(price.drink)) return "hot chocolate";
   if (["beer", "other"].includes(price.category) && isCiderLabel(price.drink)) return "cider";
   return price.category;
+}
+
+// Only beer can use a dispense method such as "draught" in place of a size.
+function isPintServingField(measure: Price["measure"], group?: string) {
+  if (group === "beer") return isPintOrDispenseField(measure);
+  return !!measure && /^(?:pint|568\s*ml)$/i.test(measure.trim());
 }
 
 function groupedRequest(query: string) {
@@ -120,7 +119,7 @@ function drinkRequest({ drink, serving }: OfferQuery) {
   }
   const group = groupedRequest(query);
   if (group) return { kind: "groups", match: (p: Price) =>
-    !!p.observedAt && (serving !== "pint" || menuPint(p)) && group(p) };
+    !!p.observedAt && (serving !== "pint" || isPintServingField(p.measure, drinkGroup(p))) && group(p) };
   if (serving !== "pint" && /^(?:pot of tea|tea pot)$/.test(query)) {
     const tea = matches("tea", serving);
     return { kind: "menu", match: (p: Price) => tea(p) && p.measure?.toLowerCase() === "pot" };

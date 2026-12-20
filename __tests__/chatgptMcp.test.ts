@@ -530,9 +530,11 @@ it("keeps the requested serving for juice without mixing in wine or half pints",
 it("does not count draught lemonade as a pint in named or grouped searches", async () => {
   useMenuDate();
   const client = await connect();
-  const find = async (drink: string, serving: "any" | "pint") => {
+  const edinburgh = { lat: 55.9571783, lng: -3.1850761 };
+  const dunblane = { lat: 56.17836, lng: -3.96389 };
+  const find = async (drink: string, serving: "any" | "pint", at = edinburgh) => {
     const result = await client.callTool({ name: "find_cheap_drinks", arguments: {
-      lat: 55.9571783, lng: -3.1850761, drink, serving, limit: 10,
+      ...at, drink, serving, limit: 10,
     } });
     expect(result.isError).not.toBe(true);
     return (result.structuredContent as { pubs: Array<{ measure: string }> }).pubs;
@@ -543,9 +545,13 @@ it("does not count draught lemonade as a pint in named or grouped searches", asy
   expect(await find("alcohol-free", "pint")).toContainEqual(expect.objectContaining({
     name: "Theatre Royal", measure: expect.stringMatching(/^568\s*ml$/i),
   }));
-  for (const drink of ["lemonade", "non-alcoholic drinks"]) {
-    const pubs = await find(drink, "pint");
-    for (const pub of pubs) expect.soft(pub.measure).toMatch(/^(?:pint|568\s*ml)$/i);
+  expect(await find("drinks", "pint", dunblane)).toContainEqual(expect.objectContaining({
+    name: "The Riverside", category: "beer", measure: "Draught",
+  }));
+  for (const drink of ["lemonade", "non-alcoholic drinks", "alcohol-free", "cider"]) {
+    for (const pub of await find(drink, "pint", dunblane)) {
+      expect.soft(pub.measure).toMatch(/^(?:pint|568\s*ml)$/i);
+    }
   }
 });
 
