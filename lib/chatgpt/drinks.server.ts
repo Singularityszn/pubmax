@@ -180,7 +180,7 @@ export async function offers(input: OfferQuery) {
   const origin = await locatePriceSearch(input);
   const city = kind === "pints" || origin.city?.id === "london" ? origin.city : undefined;
   const now = Date.now();
-  const scope = city ? { kind: "city", city: city.displayName, windowMonths: CHEAPEST_PINT_WINDOW_MONTHS,
+  const scope = city ? { kind: "city", city: city.displayName,
     basis: kind === "pints" ? "City map pint ranking" : "Public pub menus in London boroughs" }
     : origin.borough ? { kind: "borough", borough: origin.borough } : {
       kind: "radius", radiusKm: origin.radiusKm,
@@ -189,11 +189,10 @@ export async function offers(input: OfferQuery) {
         basis: "The exact postcode was unavailable. Distances use the centre of listed venues in the postcode district.",
       }),
     };
-  const recent = recentCheapestPintPrice(londonDayKey(now));
   const ranked = city && kind === "pints"
     ? await cityPints(city, input)
     : await pricedOffers(city ? await londonMenus(origin) : await nearbyFrom(origin),
-      price => (!city || recent(price.observedAt)) && match(price), input.maxPriceGbp, kind === "groups");
+      match, input.maxPriceGbp, kind === "groups");
   const pubs = [];
   for (const pub of ranked) {
     const priceObservedAt = pintObservationTime(pub.observedAt, now);
@@ -203,25 +202,26 @@ export async function offers(input: OfferQuery) {
   return {
     url: site + cityMapShareUrl(origin.city?.id),
     ...(city?.id === "london" && kind !== "menu" && { guideUrl: site + "/borough" }),
-    scope,
+    scope: { ...scope, windowMonths: CHEAPEST_PINT_WINDOW_MONTHS },
     pubs,
     ...(kind === "groups" && pubs.length > 0 && {
       groupCount: ranked.length,
       message: "Lowest listed price per drink group. Serving sizes can differ or be unknown.",
     }),
-    ...(!pubs.length && { message: city && kind === "pints" ? "No matching pints in the recent city ranking." : "No matching listed prices here yet." }),
+    ...(!pubs.length && { message: city && kind === "pints" ? "No matching pints in the recent city ranking." : "No matching recent listings here." }),
   };
 }
 
 type Offer = Price & ReturnType<typeof identity> & { distanceMetres: number };
 
 export async function pricedOffers(candidates: Awaited<ReturnType<typeof nearbyFrom>>, match = pintPrice, maxPriceGbp = Infinity, byGroup = false) {
+  const recent = recentCheapestPintPrice(londonDayKey(Date.now()));
   const menus = await Promise.all(candidates.map(({ pub }) => pricesFor(pub)));
   const best = new Map<string, Offer>();
   for (const [index, { pub, distanceMetres }] of candidates.entries()) {
     for (const price of menus[index]!) {
       if (price.priceGbp > maxPriceGbp) break;
-      if (!match(price)) continue;
+      if (!recent(price.observedAt) || !match(price)) continue;
       const group = byGroup ? drinkGroup(price) : pub.id;
       const current = best.get(group);
       if (!current || price.priceGbp < current.priceGbp ||

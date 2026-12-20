@@ -433,10 +433,10 @@ jobs:
           npm ci
           npm run deps:install-scripts
 
-      # Fresh checkout: production-build does not upload data/generated, but
-      # validate-data and venue route tests expect slim/detail artifacts.
+      # Check the rebuilt map once. Vitest prepares its own venue detail
+      # files on each shard and runs coverage against the committed packs.
       - name: Build slim venue artifacts
-        if: steps.scope.outputs.scope == 'code' || matrix.shard == 1
+        if: matrix.shard == 1
         run: |
           npm run build:slim
           npx vitest run __tests__/fairPint.test.ts

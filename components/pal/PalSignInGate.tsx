@@ -44,20 +44,22 @@ export default function PalSignInGate({ onDismiss }: { onDismiss?: () => void })
       title="Sign in to ask Pal"
       titleId="pal-sign-in-title"
       lede="Pal plans a crawl from listed prices."
-      answer={phone || exampleSelected ? (
+      answer={!onDismiss || phone || exampleSelected ? (
         <div className="palSignInPreview" data-picked={!started && exampleSelected}>
           {!started ? (
             <>
+              {!phone ? <p>Try asking</p> : null}
               <blockquote>“{EXAMPLE}”</blockquote>
               <Button
                 type="button"
                 variant="secondary"
+                size={phone ? undefined : "sm"}
                 shape="pill"
                 aria-pressed={exampleSelected}
                 onClick={() => setExampleSelected((chosen) => !chosen)}
               >
                 {exampleSelected ? <Check size={16} aria-hidden="true" /> : <Plus size={16} aria-hidden="true" />}
-                {exampleSelected ? "Draft selected" : "Use this draft after sign-in"}
+                {phone ? (exampleSelected ? "Draft selected" : "Use this draft after sign-in") : "Use as a draft after sign-in"}
               </Button>
             </>
           ) : (

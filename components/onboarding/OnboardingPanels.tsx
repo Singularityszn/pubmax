@@ -8,7 +8,6 @@
 
 import { useEffect, useRef } from "react";
 import { Check, ShieldCheck } from "lucide-react";
-import { isMobileViewport } from "@/lib/usePhoneLayout";
 
 import PixelMascot from "@/components/brand/PixelMascot";
 import { PintPriceBadge } from "@/components/PriceBadge";
@@ -74,7 +73,7 @@ export type LocateState = "idle" | "requesting" | "denied" | "unavailable" | "ou
 const LOCATE_NOTE: Record<Exclude<LocateState, "idle" | "requesting">, string> = {
   denied: "No location, no problem. Pick where you're drinking.",
   unavailable: "We couldn't find you just now. Pick where you're drinking.",
-  outside: "We don't list prices where you are yet. Pick a London patch.",
+  outside: "We don't list prices where you are yet. Choose a London area.",
 };
 
 export function LocationPanel({
@@ -91,7 +90,7 @@ export function LocationPanel({
   const firstArea = useRef<HTMLButtonElement>(null);
   const wasOpen = useRef(showPatches);
   useEffect(() => {
-    if (showPatches && !wasOpen.current && state === "idle" && isMobileViewport()) firstArea.current?.focus();
+    if (showPatches && !wasOpen.current && state === "idle") firstArea.current?.focus();
     wasOpen.current = showPatches;
   }, [showPatches, state]);
 
@@ -133,7 +132,7 @@ export function LocationPanel({
         </div>
       ) : (
         <button type="button" className="firstRunQuiet pressable" onClick={onShowPatches}>
-          Pick a London patch instead
+          Choose a London area instead
         </button>
       )}
     </>
@@ -184,7 +183,7 @@ export function ResultPanel({
           Your answer
         </p>
         <h1 className="firstRunQuestion">Working out your nearest pints.</h1>
-        <p className="firstRunLead" aria-busy="true">Loading prices {areaLabel}.</p>
+        <p className="firstRunLead">Loading prices {areaLabel}.</p>
       </>
     );
   }
@@ -211,7 +210,7 @@ export function ResultPanel({
       <>
         <p className="firstRunEyebrow">Your answer</p>
         <h1 className="firstRunQuestion">No listed prices {areaLabel} yet.</h1>
-        <p className="firstRunLead">Pick another London patch and we&rsquo;ll look there.</p>
+        <p className="firstRunLead">Choose another London area and we&rsquo;ll look there.</p>
       </>
     );
   }

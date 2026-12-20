@@ -359,6 +359,19 @@ it.each([
   expect(destination.pathname).toBe("/pal/chat");
   expect(destination.searchParams.get("draft")).toBe(draft);
   expect(destination.searchParams.get("ask")).toBeNull();
+  const example = container.querySelector<HTMLButtonElement>(".palSignInPreview button");
+  if (draft) {
+    expect(example).toBeNull();
+  } else {
+    expect(example?.getAttribute("aria-pressed")).toBe("false");
+    await act(async () => { example!.click(); });
+    const chosen = new URL(new URL(link.href).searchParams.get("from")!, login.origin);
+    expect(chosen.pathname).toBe("/pal/chat");
+    expect(chosen.searchParams.get("draft")).toContain("Soho");
+    expect(chosen.searchParams.has("ask")).toBe(false);
+    await act(async () => { example!.click(); });
+    expect(link.href).toBe(login.href);
+  }
   expect(posts).toEqual([]);
   window.history.replaceState({}, "", "/pal/chat");
 });
