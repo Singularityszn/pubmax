@@ -174,10 +174,6 @@
 [chromium] › price-colour-law.spec.ts › landing: £6.20 wears average on the answer
 [chromium] › price-colour-law.spec.ts › landing: £6.50 wears expensive on the answer
 
-# https://github.com/Singularityszn/pubmax/issues/3864 price-submission.spec.ts
-[chromium] › price-submission.spec.ts › an over-limit drink price is blocked before any network attempt
-[chromium] › price-submission.spec.ts › a drinker logs tonight's price after completing private signup
-[chromium] › price-submission.spec.ts › a person can log soft-drink, alcohol-free and coffee prices from the pub sheet
 
 # https://github.com/Singularityszn/pubmax/issues/3864 pubpal-concierge-phone.spec.ts
 [chromium] › pubpal-concierge-phone.spec.ts › Pub Pal concierge at 390px › a text ask answers from our own rows, and every card keeps its source
