@@ -16,7 +16,7 @@ import GroupChatAvatar from "@/components/messages/GroupChatAvatar";
 import { IconButton } from "@/components/ui/icon-button";
 import MessageNotificationSettings from "@/components/messages/MessageNotificationSettings";
 import { invalidateMessagesInbox } from "@/lib/messagesInboxClient";
-import { InboxLoading } from "@/components/messages/MessageLoading";
+import { InboxLoading, ThreadLoadingShell } from "@/components/messages/MessageLoading";
 import { MOBILE_MEDIA_QUERY } from "@/lib/breakpoints";
 import {
   conversationAcceptsMessages,
@@ -28,9 +28,6 @@ import { MessageOnlineCount } from "@/components/messages/MessageOnlineLabels";
 import { inboxTimeLabel } from "@/lib/messageTimeline";
 
 import { useInboxThreadsLoader } from "./useInboxThreadsLoader";
-
-import "./messages.css";
-import "./messagesInboxEmpty.css";
 
 // The messaging inbox (PRD E4 / Wave I2): conversations for the signed-in
 // linked actor. Bearer via authedActionFetch; unsigned viewers get a sign-in prompt.
@@ -46,6 +43,11 @@ import "./messagesInboxEmpty.css";
 // the inbox on every thread open and poll it every 20s underneath the
 // conversation. When the pane is hidden by the thread it reads nothing and
 // subscribes to nothing; the list loads when the reader comes back to it.
+
+// Both routes load the same inbox bundle. Only the conversation needs the thread.
+export const MessageThread = dynamic(() => import("@/components/messages/MessageThread"), {
+  loading: () => <ThreadLoadingShell />,
+});
 
 // The new-message dialog loads on demand to reduce the cold inbox download.
 // Pointer-down or focus on New message starts that download before activation.
