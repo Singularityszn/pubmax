@@ -25,6 +25,7 @@ import PlanNightClues from "@/components/plan/PlanNightClues";
 import PlanLiveLocation from "@/components/plan/PlanLiveLocation";
 import OutingSteps from "@/components/plan/OutingSteps";
 import PlanTableBeacon from "@/components/plan/PlanTableBeacon";
+import { useAccountScopedState } from "@/components/plan/usePlanMemberRead";
 import { planNightRefreshKey, planVisitedRevealPositions } from "@/lib/planPresentation";
 import { crewPresence, type CrewMemberDTO, type CrewPresenceChip } from "@/lib/crew";
 import type { PlanState } from "@/lib/plan";
@@ -90,7 +91,8 @@ export default function NightCrawlMode({ planId, initialState }: { planId: strin
   const ownerKey = `${user?.id ?? "guest"}:${accountRevision ?? 0}`;
   const collapseKey = `pubmax:night-crawl-collapsed:${planId}`;
   const emptyState = useMemo<PlanState>(() => ({ stops: [], crew: [], ...initialState }), [initialState]);
-  const [plan, setPlan] = useState<PlanState>(emptyState);
+  const [heldPlan, setPlan] = useAccountScopedState<PlanState>();
+  const plan = heldPlan ?? emptyState;
   const [optimistic, setOptimistic] = useState<Record<number, NightCrawlActionType>>({});
   const [busy, setBusy] = useState<NightCrawlActionType | null>(null);
   const [note, setNote] = useState<{ text: string; tone: NoteTone } | null>(null);
@@ -249,7 +251,7 @@ export default function NightCrawlMode({ planId, initialState }: { planId: strin
         return next;
       });
     },
-    [handOffConfirmedStop, planId],
+    [handOffConfirmedStop, planId, setPlan],
   );
 
   // Restore pending hold marks after reload so the advanced cursor stays honest.
@@ -343,7 +345,7 @@ export default function NightCrawlMode({ planId, initialState }: { planId: strin
     return () => {
       active = false;
     };
-  }, [activeNow, planId, capabilitySnapshot, emptyState]);
+  }, [activeNow, planId, capabilitySnapshot, emptyState, setPlan]);
 
   const visitedPositions = planVisitedRevealPositions(plan);
   const stops = plan.stops;
