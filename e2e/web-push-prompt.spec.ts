@@ -58,6 +58,9 @@ async function installPwaPushRuntime(
           ? new Promise<ServiceWorkerRegistration>(() => undefined)
           : Promise.resolve(registration),
         register: async () => registration,
+        // The Messages link listens for pushes on every page.
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
       },
     });
     Object.defineProperty(window, "__webPushPermissionRequests", {
@@ -155,6 +158,8 @@ test("installed PWA asks for the honest London brief only after a useful plan ac
   await expect(webPrompt).toHaveCount(0);
   await expect(page.getByRole("dialog", { name: "Stay in the loop" })).toHaveCount(0);
 
+  // The planner needs an area before it can plan. The stubbed plan is in Clapham.
+  await page.getByRole("combobox", { name: "Area", exact: true }).selectOption({ label: "Clapham" });
   await page.getByRole("button", { name: "Make a plan" }).click();
   await expect(webPrompt).toBeVisible();
   await expect(page.getByText("The weather verdict and one sourced pick for tonight. No crew or personal alerts yet.")).toBeVisible();
@@ -232,6 +237,8 @@ test("installed PWA recovers when service-worker readiness never settles", async
   await page.goto("/map?plan=1");
   const webPrompt = page.getByRole("dialog", { name: "Get the London brief" });
   await expect(page.getByRole("heading", { name: "Plan a pub crawl" })).toBeVisible({ timeout: 30_000 });
+  // The planner needs an area before it can plan. The stubbed plan is in Clapham.
+  await page.getByRole("combobox", { name: "Area", exact: true }).selectOption({ label: "Clapham" });
   await page.getByRole("button", { name: "Make a plan" }).click();
   await expect(webPrompt).toBeVisible();
 
