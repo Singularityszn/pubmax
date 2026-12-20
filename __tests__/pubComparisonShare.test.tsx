@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import type { Route } from "next";
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -50,7 +51,7 @@ it("shares a public round only on request and never forwards the visitor's URL o
   const pub = { latitude: 51.5, longitude: -0.1, date: "2026-11-09T12:00:00Z" };
   try {
     await act(async () => root.render(createElement(StreetRoundComparison, {
-      path: "/borough/islington/drink/guinness#street-round",
+      path: "/borough/islington/drink/guinness#street-round" as Route,
       round: {
         street: "Upper Street", quantity: 4, drinkLabel: "Guinness", differencePence: 756,
         venues: [
