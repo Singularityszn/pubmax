@@ -18,6 +18,7 @@ const PLAN_DRAFT_V1 = "pubmaxx:plan-draft:v1";
 const PLAN_DRAFT_V2 = "pubmax:plan-draft:v2";
 const CONSENT_KEY = "pubmaxx:analytics-consent:v1";
 const COMPOSER_HEADING = "Plan a pub crawl";
+const CONCIERGE_HEADING = "Say what you need. Get a route you can stand behind.";
 
 type Seed = {
   session?: Record<string, string>;
@@ -26,7 +27,9 @@ type Seed = {
   poisonStorage?: boolean;
 };
 
-type StateFixture = { name: string; seed: Seed };
+// A held acceptance opens the concierge with its pub; every other state opens
+// the create sheet under the Plan page's heading.
+type StateFixture = { name: string; seed: Seed; held?: true };
 
 function validIntentJson(): string {
   const now = Date.now();
@@ -60,7 +63,7 @@ function expiredIntentJson(): string {
 
 const STATES: StateFixture[] = [
   { name: "clean storage", seed: {} },
-  { name: "valid restored PlanningIntent", seed: { session: { [INTENT_KEY]: validIntentJson() } } },
+  { name: "valid restored PlanningIntent", seed: { session: { [INTENT_KEY]: validIntentJson() } }, held: true },
   { name: "expired PlanningIntent", seed: { session: { [INTENT_KEY]: expiredIntentJson() } } },
   { name: "malformed PlanningIntent (bad JSON)", seed: { session: { [INTENT_KEY]: "{not json" } } },
   { name: "oversized PlanningIntent (>4KB)", seed: { session: { [INTENT_KEY]: `{"version":1,"pad":"${"x".repeat(5000)}"}` } } },
@@ -73,6 +76,9 @@ const STATES: StateFixture[] = [
   { name: "storage getItem throws", seed: { poisonStorage: true } },
 ];
 
+// Tab data from before an account arrives belongs to nobody and is cleared
+// (docs/rules/lib-identity-accounts-and-sessions.md), so session states are
+// written in the signed-in tab, after its owner stamp.
 async function applySeed(page: Page, seed: Seed): Promise<void> {
   await page.addInitScript((s: Seed) => {
     try {
@@ -91,12 +97,20 @@ async function applySeed(page: Page, seed: Seed): Promise<void> {
         });
         return;
       }
-      for (const [k, v] of Object.entries(s.session ?? {})) window.sessionStorage.setItem(k, v);
       for (const [k, v] of Object.entries(s.local ?? {})) window.localStorage.setItem(k, v);
     } catch {
       /* seeding must not itself break the fixture */
     }
   }, seed);
+}
+
+async function seedSignedInTab(page: Page, seed: Seed): Promise<void> {
+  if (!seed.session) return;
+  await page.goto("/today");
+  await expect.poll(() => page.evaluate(() => sessionStorage.getItem("pubmax:tab-account-owner:v1"))).not.toBeNull();
+  await page.evaluate((entries) => {
+    for (const [k, v] of entries) sessionStorage.setItem(k, v);
+  }, Object.entries(seed.session));
 }
 
 for (const viewport of [
@@ -112,12 +126,17 @@ for (const viewport of [
       await applySeed(page, state.seed);
       // The composer opens for an account with a handle.
       await signInForPlanner(page);
+      await seedSignedInTab(page, state.seed);
       await page.goto("/plan");
 
       // The composer always resolves. The arbitration/parsers absorb every
-      // enumerated storage state instead of throwing, and every state,
-      // including a held acceptance, opens under the Plan page's heading.
-      await expect(page.getByRole("heading", { name: COMPOSER_HEADING, level: 1 })).toBeVisible();
+      // enumerated storage state instead of throwing.
+      if (state.held) {
+        await expect(page.getByRole("heading", { name: CONCIERGE_HEADING })).toBeVisible();
+        await expect(page.getByRole("button", { name: "Release this pub", exact: true })).toBeVisible();
+      } else {
+        await expect(page.getByRole("heading", { name: COMPOSER_HEADING, level: 1 })).toBeVisible();
+      }
       expect(pageErrors, `${state.name} must not raise a page error`).toEqual([]);
     });
   }
