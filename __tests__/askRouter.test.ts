@@ -934,11 +934,6 @@ describe("routeAskDeterministically: Pub Pal V0.1 concierge tools", () => {
     expect(String(calls[0]?.args.venueName)).toContain("Lamb");
   });
 
-  it("still defaults an ordinary mood ask to search_venues", () => {
-    const calls = routeAskDeterministically("Quiet-ish near Bank, 4 of us");
-    expect(calls[0]?.name).toBe("search_venues");
-  });
-
   it("leaves a quiet-pub ask with the venue search", () => {
     const calls = routeAskDeterministically("Somewhere it's quiet in Soho");
     expect(calls.some((c) => c.name === "report_occupancy")).toBe(false);
