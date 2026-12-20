@@ -46,7 +46,7 @@ for (const viewport of viewports) {
       blocked = false;
       const retry = failed.getByRole("button", { name: "Retry" });
       const priced = desktop
-        ? page.locator('#map-split-list section[aria-label="Listed pubs and venues"] [data-split-row]')
+        ? page.locator("#map-split-list [data-split-row]")
         : page.locator(".mapVenueListGroup:not(.mapVenueListGroup--unverified) .mapVenueListItem");
       // The phone sheet grows as rows arrive, so a tap can land while it moves.
       await expect(async () => {

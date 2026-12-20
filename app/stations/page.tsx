@@ -6,16 +6,17 @@ import StationList from "./StationList";
 import GuideShare from "@/components/GuideShare";
 import { fiverLine } from "@/lib/stationFiverLine.server";
 import { formatGbp } from "@/lib/formatGbp";
+import { infoPageMetadata } from "@/lib/infoPageMetadata";
 import { stations, stationSlug } from "@/lib/stationPages";
 import "./stations.css";
 import "@/components/listing/listing.css";
 import "@/app/borough/[slug]/borough.css";
 
-export const metadata: Metadata = {
-  title: "Pubs and bars near your station",
-  description: "Find pubs by London stations. Explore the Fiver Line for pairs of pubs near stops in Manchester, Glasgow and Liverpool.",
-  alternates: { canonical: "/stations" },
-};
+export const metadata: Metadata = infoPageMetadata(
+  "/stations",
+  "Pubs and bars near your station",
+  "Find pubs by London stations. Explore the Fiver Line for pairs of pubs near stops in Manchester, Glasgow and Liverpool.",
+);
 
 export default async function StationsPage() {
   const pairs = await fiverLine();

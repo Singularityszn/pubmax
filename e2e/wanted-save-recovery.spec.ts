@@ -1,8 +1,10 @@
 import { expect, test } from "@playwright/test";
 import { stubSocialAuthProviders } from "./helpers/authDoubles";
+import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
 import { openOverviewFold } from "./helpers/overviewFolds";
 
 test.beforeEach(async ({ page }) => {
+  await installDeterministicMapBasemap(page);
   await stubSocialAuthProviders(page);
   await page.addInitScript(() => {
     localStorage.clear();

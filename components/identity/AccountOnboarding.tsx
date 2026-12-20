@@ -38,12 +38,14 @@ import {
 import { normalizeHandle } from "@/lib/profiles";
 import { assessPubmaxxHandle } from "@/lib/pubmaxxIdentity";
 import { useReconnectRecovery } from "@/lib/useReconnectRecovery";
+import { safePubSaveReturnTo } from "@/lib/pubSaveIntent";
 import { accountClaimReturnToFromUrl, isCrewPagePath, safePintDropDoorReturnTo } from "@/lib/accountClaimReturnTo";
 import { parseSocialShellSearch } from "@/lib/socialShell";
 import { planActionDefersHandleClaim, subscribePlanAction } from "@/lib/planSignIn";
 import { planPubReturn } from "@/lib/planAccountGate";
 import { hasPendingPlanShortlistVoteClaimReturn } from "@/lib/planShortlistVoteReturn";
 import { safeLocalStorage, safeSessionStorage } from "@/lib/safeStorage";
+import { pendingPubVisit } from "@/lib/pubVisitReturn";
 import { useFocusTrap } from "@/lib/useFocusTrap";
 import NewAccountSteps from "./NewAccountSteps";
 
@@ -491,16 +493,17 @@ function AccountOnboardingForUser({
           // Account ownership is durable even when browser storage is blocked.
         }
         emitIdentityHandleChanged({ ownerId: auth.userId, handle: claimed });
-        trackEvent("account_claimed", { source: "auth" });
+        const currentUrl = typeof window.location?.href === "string" ? window.location.href : "";
+        const destination = accountClaimReturnToFromUrl(currentUrl) ?? currentUrl;
+        const pubVisit = pendingPubVisit(safeLocalStorage(), destination, auth.userId);
+        trackEvent("account_claimed", { source: pubVisit ? "pub" : "auth" });
         // This claim landed inside the first hundred. The event carries no
         // props: the number is unique to one account, so sending it would put
         // an account identifier in a payload that carries none.
         if (parseFoundingMemberNumber(body.foundingMemberNumber) !== null) {
           trackEvent("founding_grant");
         }
-        const currentUrl = typeof window.location?.href === "string" ? window.location.href : "";
-        const destination = accountClaimReturnToFromUrl(currentUrl) ?? currentUrl;
-        if (planPubReturn(destination) || safePintDropDoorReturnTo(destination) ||
+        if (pubVisit || planPubReturn(destination) || safePintDropDoorReturnTo(destination) || safePubSaveReturnTo(destination) ||
             hasPendingPlanShortlistVoteClaimReturn(currentUrl, safeLocalStorage(), auth.userId)) {
           finish();
           return;
