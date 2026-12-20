@@ -16,12 +16,15 @@ export default function SignInNavLink({
   className,
   ariaLabel,
   onPress,
+  fullPage = false,
   children,
 }: {
   fallbackPath: string | null;
   className?: string;
   ariaLabel?: string;
   onPress?: () => void;
+  /** Load the /login page itself. An in-app move to /login opens the sign-in sheet. */
+  fullPage?: boolean;
   children: ReactNode;
 }) {
   const router = useRouter();
@@ -47,7 +50,9 @@ export default function SignInNavLink({
         onPress?.();
         event.preventDefault();
         keepPlanAtHeaderSignIn(fallbackPath);
-        router.push<string>(signInPageHrefFromLocation(window.location, safeFallback));
+        const target = signInPageHrefFromLocation(window.location, safeFallback);
+        if (fullPage) window.location.assign(target);
+        else router.push<string>(target);
       }}
     >
       {children}

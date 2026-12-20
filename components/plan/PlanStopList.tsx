@@ -13,7 +13,7 @@ import { categoryLabel } from "@/lib/drinks";
 import { haversineKm } from "@/lib/haversine";
 import { UNRESOLVED_ACCEPTED_STOP_LABEL } from "@/lib/planComposerHandoff";
 import { priceStandingLabel } from "@/lib/priceTier";
-import { legMinutes } from "@/lib/routeLegs";
+import { LONG_WALK_MINUTES, legMinutes } from "@/lib/routeLegs";
 import {
   routePriceLabel,
   routePriceTotals,
@@ -47,6 +47,24 @@ function stopKeyHints(
     canDelete ? "Delete removes it." : null,
   ].filter(Boolean).join(" ");
   return { shortcuts, howTo };
+}
+
+function StopMeta({ stop, areaName, venue, meet }: {
+  stop: DraftStop;
+  areaName?: string | null;
+  venue?: PlanVenueOption;
+  meet: boolean;
+}) {
+  const meta = stop.selectedDrinkPriceEvidence
+    ? categoryLabel(stop.selectedDrinkPriceEvidence.category)
+    : (stop.reason ? areaName : null) ?? venue?.borough ?? venue?.address;
+  if (!meet && !meta) return null;
+  return (
+    <span className="planStop__meta">
+      {meet ? <span className="planStop__meet">Meet here{meta ? " · " : ""}</span> : null}
+      {meta}
+    </span>
+  );
 }
 
 type FinderOption = { value: string; venue: PlanVenueOption };
@@ -309,11 +327,8 @@ export default function PlanStopList({
           const leg = legs[index - 1];
           const venue = venueById.get(stop.venueId);
           const walk = leg ? walkLabel(leg.minutes) : null;
-          const longWalk = (leg?.minutes ?? 0) > 30;
+          const longWalk = (leg?.minutes ?? 0) > LONG_WALK_MINUTES;
           const shownStamp = prices[index];
-          const meta = stop.selectedDrinkPriceEvidence
-            ? categoryLabel(stop.selectedDrinkPriceEvidence.category)
-            : (stop.reason ? areaName : null) ?? venue?.borough ?? venue?.address;
           const lifted = gestures.liftedIndex === index;
           const canDelete = removable && !removeDisabled(stop, index);
           const { shortcuts, howTo } = stopKeyHints(index, lowest, stops.length, canDelete);
@@ -369,7 +384,7 @@ export default function PlanStopList({
                         >
                           <span className="planStop__name">{stop.venueName.trim() || UNRESOLVED_ACCEPTED_STOP_LABEL}</span>
                         </Link>
-                        {meta ? <span className="planStop__meta">{meta}</span> : null}
+                        <StopMeta stop={stop} areaName={areaName} venue={venue} meet={ownCrawl && index === 0} />
                       </div>
                       <div className="planStop__aside">
                         {shownStamp ? (

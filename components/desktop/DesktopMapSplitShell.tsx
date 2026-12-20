@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import type { ComponentProps, ReactNode } from "react";
+import { useCallback, type ComponentProps, type ReactNode } from "react";
 import type * as maplibregl from "maplibre-gl";
 
 import DesktopMapSidebarFeatures from "@/components/desktop/DesktopMapSidebarFeatures";
@@ -25,17 +25,31 @@ type DesktopSplitShellProps = Omit<ComponentProps<typeof MapSplitListComponent>,
   map: maplibregl.Map | null;
   visible: boolean;
   tonight: ReactNode;
+  /** Says which pub a list row is about to open, so Back can return to the list's camera. */
+  onOpeningFromListRow: (venueId: string) => void;
 };
 
 export function DesktopMapSplitShell({
   visible,
   tonight,
+  onOpeningFromListRow,
   ...splitList
 }: DesktopSplitShellProps) {
+  const { onSelectVenue, onSelectUkBasePub } = splitList;
+  const selectVenue = useCallback((id: string) => {
+    onOpeningFromListRow(id);
+    onSelectVenue(id);
+  }, [onOpeningFromListRow, onSelectVenue]);
+  const selectUkBasePub = useCallback((pub: Parameters<typeof onSelectUkBasePub>[0]) => {
+    onOpeningFromListRow(pub.id);
+    onSelectUkBasePub(pub);
+  }, [onOpeningFromListRow, onSelectUkBasePub]);
   if (!visible) return null;
   return (
     <MapSplitList
       {...splitList}
+      onSelectVenue={selectVenue}
+      onSelectUkBasePub={selectUkBasePub}
       sidebarFeatures={<DesktopMapSidebarFeatures tonight={tonight} />}
     />
   );

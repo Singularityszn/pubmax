@@ -36,6 +36,7 @@ import { trackEvent } from "@/lib/analytics";
 import { subscribePromptBudget } from "@/lib/promptBudget";
 import "./firstRunTour.css";
 import { prefersReducedMotion } from "@/lib/reducedMotion";
+import { isMobileViewport, usePhoneLayout } from "@/lib/usePhoneLayout";
 
 /** Fallback finalize delay so we unmount even if animationend never fires. */
 const EXIT_MS = 260;
@@ -44,6 +45,7 @@ type TourStep = {
   eyebrow: string;
   title: string;
   body: string;
+  phoneBody: string;
   legend?: true;
 };
 
@@ -52,22 +54,26 @@ const STEPS: readonly TourStep[] = [
     eyebrow: "The map",
     title: ORIENTATION_LEGEND_TITLE,
     body: "Pin colour is the pint price band. Grey means there is no pint price on the map yet.",
+    phoneBody: "Tap a pin for details or a circle to zoom in.",
     legend: true,
   },
   {
     eyebrow: "Log a pint",
     title: "Paid for a pint? Log it",
     body: "Open a pub and log what you paid. A bill that matches your price puts a mark on the pin. At a pub with no other price, yours goes on the map.",
+    phoneBody: "Open the pub and tap “Log what you paid”. If it’s the first price for that pub, it goes on the map.",
   },
   {
     eyebrow: "Been here",
     title: "Tick off your pubs",
     body: "Open a pub and save it to Been here. No dates, just the pubs. Signed in, the list shows on your profile.",
+    phoneBody: "Tap the heart on a pub to mark it as Been here. Sign in to see the list on your profile.",
   },
   {
     eyebrow: "Plan",
     title: "One link for your mates",
     body: "Plan a crawl on listed prices and send one link to the group chat. Nobody needs an account to open it.",
+    phoneBody: "Tap “Add to plan” on your first pub. Add the next stop and share one link in the group chat.",
   },
 ];
 
@@ -75,6 +81,7 @@ const LAST_STEP = STEPS.length - 1;
 
 export default function FirstRunTour(): React.JSX.Element | null {
   const pathname = usePathname() ?? "";
+  const phone = usePhoneLayout();
   const legendRows = orientationLegendRows({ city: getCity(pathname.split("/")[2]).id });
   const seen = useSyncExternalStore(
     subscribeTour,
@@ -92,12 +99,18 @@ export default function FirstRunTour(): React.JSX.Element | null {
   const [mounted, setMounted] = useState(false);
   // §4.7: freeze whether THIS arrival is an explicit/restored Map intent, so a
   // deep link suppresses the tour before the selected sheet mounts. Frozen at
-  // mount. The reader can already be browsing results when the deferred tour
-  // loads. Opening the list leaves the URL unchanged.
+  // mount. A phone sheet can already be open with an unchanged URL.
+  // The automatic area picker holds its own prompt budget until it closes.
   const [explicitIntent] = useState(() => {
     if (typeof window === "undefined") return false;
+    const surface = readMapSurfaceHistory(window.history.state)?.at(-1)?.id;
+    // A pin preview stays on the map without adding a history entry.
+    const phoneBusy = isMobileViewport() && (
+      (Boolean(surface) && surface !== "choose-area") || Boolean(document.querySelector("[data-map-pin-preview]"))
+    );
     return (
-      readMapSurfaceHistory(window.history.state)?.at(-1)?.id === "venue-list" ||
+      surface === "venue-list" ||
+      phoneBusy ||
       searchHasExplicitMapIntent(window.location.search) ||
       restoredSessionHasExplicitIntent(readMobileMapSession())
     );
@@ -291,20 +304,22 @@ export default function FirstRunTour(): React.JSX.Element | null {
 
         {/* The live region stays mounted so a screen reader hears each new
             step; the keyed child remounts to replay the step slide. */}
-        <div aria-live="polite">
+        <div aria-live="polite" role="group" aria-labelledby={titleId} tabIndex={phone ? 0 : undefined}>
           <div className="tourStep" key={step} data-dir={dir}>
             <p className="tourEyebrow">{current.eyebrow}</p>
             <h2 id={titleId} className="tourTitle">
               {current.title}
             </h2>
             <p id={bodyId} className="tourBody">
-              {current.body}
+              {phone ? current.phoneBody : current.body}
             </p>
             {current.legend ? (
               <ul className="tourLegend" aria-label="Pint price colours">
                 {legendRows.map((row) => (
                   <li key={row.tone} className="tourLegendRow">
-                    <i className={`mapPriceDot ${row.tone}`} aria-hidden="true" />
+                    {phone
+                      ? <span className={`tourPriceKey ${row.tone}`} aria-hidden="true">{row.symbol}</span>
+                      : <i className={`mapPriceDot ${row.tone}`} aria-hidden="true" />}
                     <span>{row.label}</span>
                   </li>
                 ))}
@@ -333,14 +348,14 @@ export default function FirstRunTour(): React.JSX.Element | null {
           ))}
         </div>
 
-        <div className="tourActions">
+        <div className="tourActions" data-first={step === 0}>
           {step === 0 ? (
             <button
               type="button"
               className="tourSkip pressable"
               onClick={() => dismiss(false)}
             >
-              Skip
+              {phone ? "Explore map" : "Skip"}
             </button>
           ) : (
             <button type="button" className="tourSkip pressable" onClick={goBack}>
@@ -348,7 +363,7 @@ export default function FirstRunTour(): React.JSX.Element | null {
             </button>
           )}
           <button type="button" className="tourNext pressable" onClick={goNext}>
-            {isLast ? "Got it" : "Next"}
+            {isLast ? "Got it" : phone && step === 0 ? "More tips" : "Next"}
           </button>
         </div>
       </div>

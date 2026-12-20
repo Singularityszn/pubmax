@@ -7,69 +7,6 @@
   color: var(--ink);
 }
 
-.barTabHeadRow {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 14px;
-  margin-top: 14px;
-}
-
-/* "From" and the cheapest pint, in the one price look (PriceBadge). */
-.barTabCheapest {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  color: var(--ink-soft);
-}
-
-.barTabCheapestLabel {
-  font-size: var(--text-sm);
-  font-weight: 600;
-}
-
-.barTabCount {
-  color: var(--ink-soft);
-  font-size: var(--text-sm);
-  font-weight: 600;
-}
-
-.barTabHeadActions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px;
-  margin-top: 16px;
-}
-
-.barTabMapLink,
-.barTabLedgerLink {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  padding: 0 12px;
-  color: var(--ink);
-  font-weight: 700;
-  font-size: var(--text-sm);
-  text-decoration: underline;
-  text-underline-offset: 0.18em;
-  border: 1px solid transparent;
-  border-radius: var(--control-radius);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .barTabMapLink:hover,
-  .barTabLedgerLink:hover {
-    border-color: var(--hairline-strong);
-  }
-}
-
-.barTabMapLink:focus-visible,
-.barTabLedgerLink:focus-visible {
-  outline: 2px solid var(--brass);
-  outline-offset: 2px;
-}
-
 /* The photo wall: 2 across on a phone, then as many as fit. */
 .barTabGrid {
   display: grid;

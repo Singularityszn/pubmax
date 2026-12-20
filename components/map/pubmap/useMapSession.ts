@@ -31,7 +31,8 @@ import { explicitMapIntent } from "@/lib/explicitMapIntent";
 import { ukPlaceMapView, type UkPlaceMapArrival } from "@/lib/ukPlaceSearch";
 import { isUkNationalBrowse, UK_NATIONAL_MAP_VIEW } from "@/lib/ukNationalBrowse";
 import { readPlanningIntent } from "@/lib/planningIntent";
-import { currentSearch, subscribeMobileViewport, mobileViewportSnapshot, subscribeDesktopRailViewport, desktopRailViewportSnapshot, LOCATION_FIRST_ZOOM } from "@/components/map/pubmap/mapSessionSupport";
+import { currentSearch, subscribeDesktopRailViewport, desktopRailViewportSnapshot, LOCATION_FIRST_ZOOM } from "@/components/map/pubmap/mapSessionSupport";
+import { usePhoneLayout } from "@/lib/usePhoneLayout";
 
 export type MapEntry = {
   cityId?: CityId;
@@ -96,7 +97,7 @@ export function useMapSession(
     if (mapOpeningNeedsResolution) return { ...city.mapView, bearing: 0 };
     return city.mapView;
   });
-  const mobileViewport = useSyncExternalStore(subscribeMobileViewport, mobileViewportSnapshot, () => false);
+  const mobileViewport = usePhoneLayout();
   const openingLocationCancelledRef = useRef(false);
   const [
     openingLocationCancelledBeforeResolution,
