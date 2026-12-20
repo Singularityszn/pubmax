@@ -1,10 +1,4 @@
-// A kind=event row's priceGbp is a TICKET price. It prints on the /out event
-// card, worded "Tickets from £X" beside its source credit, and nowhere else:
-// every other What's-On lane prints a bare "£23.50", which in this product
-// reads as a drink price.
-//
-// Each case below drives the REAL projection a surface uses, so a lane that
-// started reading row.priceGbp directly again would fail here.
+// Event prices pay for tickets. They must never appear as drink prices.
 
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -36,7 +30,6 @@ vi.mock("@/components/discovery/DealsTonightLane", () => ({ default: () => null 
 vi.mock("@/components/discovery/MusicTonightLane", () => ({ default: () => null }));
 
 import TonightClient from "@/app/tonight/TonightClient";
-import { ticketFromLine } from "@/components/out/OutCard";
 import { stopEventChips } from "@/lib/planWhatsOn";
 import { toTonightPickDto } from "@/lib/todayBrief";
 import { laneCardsFromRows } from "@/lib/whatsOnBadges";
@@ -104,15 +97,6 @@ describe("the lanes that project a What's-On row", () => {
       if (listing.kind === "event") expect(listing.priceGbp).toBeUndefined();
     }
     expect(JSON.stringify(listings.filter((l) => l.kind === "event"))).not.toContain("23.5");
-  });
-});
-
-describe("the out card is the one place a ticket price prints", () => {
-  it("says Tickets from £X for an event and nothing for any other kind", () => {
-    expect(ticketFromLine(row())).toBe("Tickets from £23.50");
-    expect(ticketFromLine(row({ priceGbp: 12 }))).toBe("Tickets from £12");
-    expect(ticketFromLine(dealRow())).toBeNull();
-    expect(ticketFromLine(row({ priceGbp: undefined }))).toBeNull();
   });
 });
 

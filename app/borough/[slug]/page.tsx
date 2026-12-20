@@ -30,9 +30,10 @@ import SiteNav from "@/components/nav/SiteNav";
 import EmptyState from "@/components/ui/empty-state";
 import { RowList, RowListItem } from "@/components/ui/row-list";
 import { plainDashes } from "@/components/listing/displayCase";
+import PubDirectory from "@/components/listing/PubDirectory";
 import BoroughScreen from "../BoroughScreen";
 import BoroughPubList from "./BoroughPubList";
-import { boroughPubRowData } from "./boroughPubRows.server";
+import { boroughDirectoryEntry, boroughPubRowData } from "./boroughPubRows.server";
 import BoroughPassportSlice from "@/components/borough/BoroughPassportSlice";
 import BoroughPintPriceCard from "@/components/borough/BoroughPintPriceCard";
 import AreaNewsList from "@/components/areanews/AreaNewsList";
@@ -193,7 +194,10 @@ export default async function BoroughPage({ params }: PageProps) {
   const ourCheapestPint = listBoroughs(pubs)[0]?.cheapestPint ?? null;
   // Borough-heritage rollup (Wave H): cited historic pubs in this area. null
   // when the borough has none — the section then renders nothing (no empty box).
-  const heritage = await loadBoroughHeritage(slug);
+  const [heritage, directory] = await Promise.all([
+    loadBoroughHeritage(slug),
+    Promise.all(pubs.map(boroughDirectoryEntry)),
+  ]);
 
   // Programmatic fact layer (Wave S3.1/S3.2): stats derived from the tracked
   // pint prices already loaded above, stamped with the dataset's observation
@@ -226,7 +230,7 @@ export default async function BoroughPage({ params }: PageProps) {
       rank: index + 1,
       venueId: pub.id,
       venueName: pub.name,
-      branchAddress: pub.address?.trim() || undefined,
+      branchAddress: directory[index]?.address || undefined,
       latitude: pub.latitude,
       longitude: pub.longitude,
     })),
@@ -298,6 +302,7 @@ export default async function BoroughPage({ params }: PageProps) {
             </h2>
             <p className="boroughPubsNote">Tap a price for its history.</p>
             <BoroughPubList pubs={pubs.map(boroughPubRowData)} name={name} />
+            <PubDirectory places={directory} area={name} />
           </section>
         )}
 

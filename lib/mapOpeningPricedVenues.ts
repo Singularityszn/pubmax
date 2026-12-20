@@ -1,50 +1,49 @@
 import type { SlimVenue } from "@/lib/venuesSlim";
-import { groundOffsetPx, MAP_OPENING_PREVIEW_CAMERA, projectAtCamera } from "@/lib/mapOpeningPreview";
+import { CLUSTER_PRICE_KEY_NONE } from "@/lib/mapClusterSource";
+import { groundOffsetPx, MAP_OPENING_PREVIEW_CAMERA, openingMarks, projectAtCamera } from "@/lib/mapOpeningPreview";
+import { openingVenueFeatures } from "@/lib/mapOpeningPreviewDiscs";
 import { PHONE_OPENING_OFFSET_Y } from "@/lib/phoneOpeningFrame";
-import { pubsToGeoJSON } from "@/lib/mapGeoJson";
-import { slimVenuesToPins } from "@/lib/slimPins";
-import { defaultVenueKindVisibility, filterVenuesByKind, isPubVenue } from "@/lib/venueKindFilters";
+import { formatPinPriceLabel } from "@/lib/mapGeoJson";
+import { isPubVenue } from "@/lib/venueKindFilters";
 
 export type OpeningPricedVenue = {
   id: string;
   name: string;
   figure: string;
+  /** Where the map's first frame draws this figure: the pub, or the disc it is the cheapest in. */
   lng: number;
   lat: number;
   x: number;
   y: number;
 };
 
-export function openingPricedVenues(rows: readonly SlimVenue[]): OpeningPricedVenue[] {
-  const venues = filterVenuesByKind(
-    slimVenuesToPins([...rows]),
-    defaultVenueKindVisibility(),
-  ).filter(isPubVenue);
-  const features = pubsToGeoJSON(venues, new Map(), null).features;
-  const candidates = features.flatMap((feature) => {
-    const properties = feature.properties;
-    if (!properties || typeof properties.id !== "string" || !properties.id ||
-      typeof properties.name !== "string" || !properties.name ||
-      typeof properties.clusterPrice !== "number" || typeof properties.priceLabel !== "string") return [];
-    const [lng, lat] = (feature.geometry as GeoJSON.Point).coordinates;
-    if (typeof lng !== "number" || !Number.isFinite(lng) || typeof lat !== "number" || !Number.isFinite(lat)) return [];
+/**
+ * The prices the map's first frame draws at the opening camera, each said by
+ * its pub: a pub drawn alone, or the cheapest pub of a disc, at the disc's
+ * place. The document shows some of these figures where the map will draw
+ * them, so nothing moves when the map takes over. A pub `accept` turns down
+ * takes its figure out; another pub never answers for it.
+ */
+export function openingPricedVenues(
+  rows: readonly SlimVenue[],
+  accept: (id: string) => boolean = () => true,
+): OpeningPricedVenue[] {
+  const { venues, features } = openingVenueFeatures(rows);
+  const pubs = new Set(venues.filter(isPubVenue).map(({ id }) => id));
+  const candidates = openingMarks(features).flatMap(({ count, lng, lat, props }) => {
+    const figure = count > 1 ? formatPinPriceLabel(props.minPrice) : props.leafLabel;
+    if (props.minPriceKey === CLUSTER_PRICE_KEY_NONE || !figure || !props.leafName || !pubs.has(props.leafId) || !accept(props.leafId)) return [];
     const { x, y } = groundOffsetPx(lng, lat, MAP_OPENING_PREVIEW_CAMERA);
-    return [{
-      id: String(properties.id),
-      name: String(properties.name),
-      figure: properties.priceLabel,
-      x, y,
-      lng, lat,
-    }];
-  });
+    return [{ id: props.leafId, name: props.leafName, figure, lng, lat, x, y, key: props.minPriceKey }];
+  }).sort((a, b) => a.key - b.key || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   const points: { x: number; y: number }[] = [];
   const result: OpeningPricedVenue[] = [];
-  for (const venue of candidates) {
+  for (const { key: _key, ...venue } of candidates) {
     const point = projectAtCamera(venue.lng, venue.lat, MAP_OPENING_PREVIEW_CAMERA, 390, 844, PHONE_OPENING_OFFSET_Y);
     if (point.x < 40 || point.x > 350 || point.y < 40 || point.y > 804) continue;
     if (points.some((other) => Math.abs(point.x - other.x) < 72 && Math.abs(point.y - other.y) < 72)) continue;
     points.push(point);
-    result.push({ id: venue.id, name: venue.name, figure: venue.figure, lng: venue.lng, lat: venue.lat, x: venue.x, y: venue.y });
+    result.push(venue);
   }
   return result;
 }

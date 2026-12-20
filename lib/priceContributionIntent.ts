@@ -17,9 +17,9 @@ export function safePriceContributionReturnTo(raw: string | null | undefined): s
   const params = new URLSearchParams(match[3]);
   const keys = [...params.keys()];
   const venueId = params.get("sel");
-  if (match[1] === "/map" && keys.length === 2 && params.get("contribute") === "price" &&
+  if (keys.length === 2 && params.get("contribute") === "price" &&
       venueId && /^venue-uk-[nwr][1-9]\d{0,18}$/.test(venueId)) {
-    return `/map?sel=${venueId}&contribute=price`;
+    return `${match[1]}?sel=${venueId}&contribute=price`;
   }
   if (keys.length !== 3 || new Set(keys).size !== 3 || keys.some((key) => !["sel", "drink", "contribute"].includes(key))) return null;
   const drink = params.get("drink");

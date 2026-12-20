@@ -61,7 +61,7 @@ export default function FairPintCard({
   const count = counts(pence),
     draw = drawCounts(pence);
   const figure = formatPence(pence);
-  const geography = located ? "within 800 m" : "in view";
+  const geography = located ? "within 800 m" : "in this map area";
   const describeCount = (current: FairPintCounts, amount: string) =>
     offline
       ? "You're offline."
@@ -121,7 +121,7 @@ export default function FairPintCard({
       standDown={standDown}
       area={area}
       pence={pence}
-      priceStatus={offline ? "you are offline" : count.phase === "failed" ? "could not load prices" : count.phase === "ready" ? `${count.count} ${count.count === 1 ? "pub" : "pubs"} ${located ? "within 800 metres" : "in view"}` : "loading prices"}
+      priceStatus={offline ? "you are offline" : count.phase === "failed" ? "could not load prices" : count.phase === "ready" ? `${count.count} ${count.count === 1 ? "pub" : "pubs"} ${located ? "within 800 metres" : geography}` : "loading prices"}
       countLine={line}
       announcement={announcement}
       reason={reason}
