@@ -2,7 +2,7 @@ import { holidays } from "@/lib/decemberOffers";
 import type { PubOffer } from "@/lib/operatorOffers";
 
 // December exclusions and New Year's Day apply to these offers only.
-const resumeInJanuary: PubOffer["exceptions"] = {
+export const resumeInJanuary: PubOffer["exceptions"] = {
   ...holidays,
   ...Object.fromEntries(Array.from({ length: 31 }, (_, day) => [
     "2026-12-" + String(day + 1).padStart(2, "0"), [],
@@ -76,7 +76,14 @@ export const winterBranchOffers: PubOffer[] = [
     source: "https://thebeartattenhall.co.uk/wp-content/uploads/2026/05/1_Drinks-Internal-154-BL.pdf",
     title: "£4 cask pints and £2 halves",
     terms: "Cask Club on Saturdays and Sundays. Any cask beer costs £4 a pint or £2 a half.",
-    windows: [],
+    windows: [
+      { days: [2, 3, 4, 5], start: "16:00", end: "18:30",
+        title: "Golden Hour · selected draught beers from £4.50",
+        terms: "The Bear Lager £4.50, Stella Artois £5 and Camden Eazy IPA £5.75. Cask Weetwood Best Bitter and Cheshire Cat £4.50. Draught sizes unspecified. Bottles of Sargaço Vinho Verde £18.50 and Luna Azul Merlot £18.",
+        source: "https://pubwatchuk.co.uk/north-west/venue/rural-chester--bear-and-ragged-staff--w525153928",
+        checkedAt: "2026-12-19T19:08:28.836Z",
+      },
+    ],
     dayDeals: [{ days: [6, 0] }],
     exceptions: holidays,
   },
@@ -412,6 +419,16 @@ export const winterBranchOffers: PubOffer[] = [
         days: [1, 2, 3, 4, 5], start: "17:00", end: "19:00",
         title: "20% off drinks with a Pews loyalty card",
         terms: "Weekdays from 5pm to 7pm. One card covers up to five people. Events and national holidays may be excluded. The bar can withdraw the offer. Check the discount before ordering. No refunds for ineligible orders. You must be 18 or older to buy alcohol. Bring valid ID.",
+      },
+      {
+        days: [0, 1, 2, 3, 4, 5, 6],
+        start: "17:00",
+        end: "19:00",
+        title: "Happy hour drinks for £5 each",
+        terms: "Choose a pint of Prahva, 175ml house wine or a single house spirit with mixer. Ask before combining with other offers. On Fridays and Saturdays the bar is over-21s only after 7pm.",
+        source: "https://www.pewsbar.co.uk/",
+        checkedAt: "2026-12-19T13:33:07.016Z",
+        dealId: "pews-happy-hour",
       },
     ],
     dayDeals: [
