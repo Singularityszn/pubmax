@@ -169,6 +169,8 @@ test("signing out cancels pending badge reads and prevents signed-out polling", 
   await page.clock.install();
   const state = await badges(page);
   state.setHold(true);
+  // The bell refreshes on focus only a quarter poll after its last read (lib/visiblePolling.ts).
+  await page.clock.runFor(15_000);
   await focus(page);
   await expect.poll(() => state.pending.length).toBe(2);
   await state.auth.signedInAs(null);
