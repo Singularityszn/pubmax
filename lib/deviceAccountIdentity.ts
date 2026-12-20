@@ -1,5 +1,6 @@
 import { TAB_VIEW_KEY } from "@/lib/mapLocationExposure";
 import { ADD_LINK_DOOR_PREFIX } from "@/lib/addLinkToken";
+import { providerOwnsSession, readProviderAuthState } from "@/lib/authProviderRevision";
 import { PUB_VISIT_DOOR_PREFIX } from "@/lib/pubVisitReturn";
 import { DESTINATION_INTENT_KEY, DESTINATION_LEGACY_AREA_KEY } from "@/lib/destinationIntent";
 // The signed-in account is the only identity authority on a device.
@@ -278,6 +279,20 @@ export function releaseDeviceAccountOwner(
 export function deviceAccountOwner(local: WritableStorage | null): string | null {
   const owner = readKey(local, DEVICE_ACCOUNT_OWNER_KEY);
   return owner ? owner : null;
+}
+
+/** Another tab can change the shared owner before this tab's provider catches up. */
+export function captureDeviceAccount(
+  local: WritableStorage | null,
+  session: WritableStorage | null,
+): () => boolean {
+  if (!local) return () => true;
+  const owner = deviceAccountOwner(local);
+  const tabOwner = readKey(session, TAB_ACCOUNT_OWNER_KEY);
+  const staleTab = tabOwner !== null && tabOwner !== owner;
+  const staleSession = readProviderAuthState("supabase") === "authenticated" &&
+    !providerOwnsSession("supabase", owner);
+  return () => !staleTab && !staleSession && deviceAccountOwner(local) === owner;
 }
 
 /** Announce a device-identity change to same-tab readers. */
