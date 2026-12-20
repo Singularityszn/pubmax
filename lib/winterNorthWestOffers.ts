@@ -137,24 +137,6 @@ export const winterNorthWestOffers: PubOffer[] = [
     exceptions: holidays,
   },
   {
-    venueId: "venue-uk-n479224008", name: "The Tudor Rose",
-    area: "Ellesmere Port", town: "Ellesmere Port",
-    address: "Parkgate Road, Ellesmere Port, CH66 9PD",
-    lat: 53.26072, lng: -2.9783,
-    checkedAt: "2026-12-19T19:22:51.982Z",
-    source: "https://pubwatchuk.co.uk/north-west/venue/rural-ellesmere-port--the-tudor-rose--n479224008",
-    title: "Selected pints, spirits or house wine for £4",
-    terms: "A pint of Aspall, Madri or Alpacalypse, a spirit and draught mixer, or 175ml house wine.",
-    windows: [
-      { days: [0, 1, 2, 3, 4], start: "17:00", end: "19:00" },
-    ],
-    dayDeals: [
-      { days: [2], title: "Free pint with a house favourites meal", terms: "Check eligible choices with the venue." },
-      { days: [5], title: "Fajitas with a margarita for £16", terms: "Check eligible choices with the venue." },
-    ],
-    exceptions: holidays,
-  },
-  {
     venueId: "venue-uk-n4934417391", name: "Mojo",
     area: "Manchester", town: "Manchester",
     address: "59A, Bridge Street, Manchester, M3 3BQ",
@@ -582,21 +564,6 @@ export const winterNorthWestOffers: PubOffer[] = [
     terms: "Beef or chicken burger or hotdog with fries and a pint of Amstel.",
     windows: [
       { days: [2], start: "19:00", end: "21:00" },
-    ],
-    exceptions: holidays,
-  },
-  {
-    venueId: "venue-mcr-218n4u", name: "The Farmers Arms",
-    area: "Wythenshawe", town: "Wythenshawe",
-    address: "M22 4JR",
-    lat: 53.4055202, lng: -2.2622096,
-    checkedAt: "2026-12-19T19:25:41.175Z",
-    source: "https://pubwatchuk.co.uk/north-west/venue/manchester--the-farmers-arms--w664433018",
-    title: "Curry and a drink for £10",
-    terms: "Check eligible choices with the venue.",
-    windows: [],
-    dayDeals: [
-      { days: [6] },
     ],
     exceptions: holidays,
   },

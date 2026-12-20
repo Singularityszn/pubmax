@@ -225,16 +225,18 @@ export const decemberOffers: PubOffer[] = [
     exceptions: holidays,
   },
   {
-    venueId: "venue-uk-n7398105829",
-    name: "The Barrel Project",
+    venueId: "venue-uk-n7398105829", name: "The Barrel Project",
     area: "Bermondsey", town: "London",
     address: "80, Druid Street, London, SE1 2HQ",
     lat: 51.4994717, lng: -0.0748793,
     checkedAt: "2026-12-17T10:58:08.899Z",
     source: "https://www.thebarrelproject.co.uk/whats-on/barrel-project-crafty-thursdays",
-    title: "£5 London Beer Factory pints",
-    terms: "Aperol Spritz also costs £5. Thursday only, during normal bar hours.",
-    windows: [{ days: [4], start: "16:00", end: "23:00" }],
+    title: "£5 London Beer Factory pints", terms: "Aperol Spritz also costs £5. Thursday only, during normal bar hours.",
+    windows: [
+      { days: [4], start: "16:00", end: "23:00" },
+      { days: [5], start: "13:00", end: "19:00", title: "Friday beers and frozen cocktails for £5", terms: "Beers and frozen cocktails cost £5 each. Check the selection and measures at the bar.", source: "https://www.thebarrelproject.co.uk/", checkedAt: "2026-12-19T09:10:25.643Z" },
+    ],
+    dayDeals: [{ days: [4], title: "Thursday frozen cocktails for £5", terms: "Available all evening. Flavours change regularly. Ask the bar when the offer starts.", source: "https://www.thebarrelproject.co.uk/", checkedAt: "2026-12-19T09:10:25.643Z" }],
     exceptions: holidays,
   },
   {
