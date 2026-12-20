@@ -31,6 +31,7 @@ function futureLondonFirstPint(): string {
 
 test.describe("locked plan route map", { tag: "@disposable-plan-auth" }, () => {
   test.beforeEach(async ({ page }) => {
+    await installDeterministicMapBasemap(page);
     // The identity nudge (lib/identityNudge.ts) fires after the plan locks and
     // lays a backdrop over the route card this test taps. It has its own
     // coverage; pre-dismissing it is what a returning visitor already carries.
@@ -146,7 +147,6 @@ test.describe("locked plan route map", { tag: "@disposable-plan-auth" }, () => {
   test("shows a real map preview and deep-links to the crawl on the main map", async ({
     page,
   }) => {
-    await installDeterministicMapBasemap(page);
     await openHydratedPlanComposer(page);
     await describeFirstQuery(page).fill("Quiet in Clapham for 4, not pricey");
     await describeFirstSubmit(page).click();
