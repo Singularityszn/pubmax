@@ -89,3 +89,32 @@ it("ends the weekday cocktail window on time and keeps the winter breakfast rest
   }]);
   expect(slotsForVisit(viking, "2027-01-13", "11:30", checked)).toEqual([]);
 });
+
+it("keeps Glasgow mixer supplements separate from the price of a spirit with a mixer", () => {
+  const pubWithMixers = pub("venue-glw-1gwypyr");
+  const drinks = (date: string) => dayDealsForVisit(pubWithMixers, date, Date.parse(pubWithMixers.checkedAt));
+  const monday = drinks("2027-01-11").map((offer) => offer.title);
+  expect(monday).toContain("House spirit and draught mixer for £3.50");
+  expect(monday).toContain("House spirits for £3");
+  expect(monday).toHaveLength(5);
+  expect(drinks("2027-01-15")).toMatchObject([{ title: "Malt of the week for £4" }]);
+  expect(drinks("2027-01-04")).toEqual([]);
+  const extras = new Map(specialOfferEntries).get(pubWithMixers.venueId);
+  expect(extras?.offers.map((offer) => offer.title)).toEqual(["Draught mixers for 50p", "Bottled mixers for £2"]);
+});
+
+it("offers a calendar time for confirmed breakfast hours only", () => {
+  const inn = pub("venue-uk-n2434591290");
+  const checked = Date.parse(inn.checkedAt);
+  expect(slotsForVisit(inn, "2027-01-16", "09:00", checked)).toHaveLength(1);
+  expect(slotsForVisit(inn, "2027-01-16", "11:00", checked)).toEqual([]);
+  expect(slotsForVisit(inn, "2027-01-15", "09:00", checked)).toEqual([]);
+  const cards = new Map(specialOfferEntries);
+  for (const [id, instruction] of [
+    ["venue-uk-n289912434", "Call ahead"],
+    ["venue-uk-n3089635879", "Confirm times when booking"],
+  ] as const) {
+    expect(publishedOffers.some((offer) => offer.venueId === id)).toBe(false);
+    expect(cards.get(id)?.offers[0]?.terms).toContain(instruction);
+  }
+});

@@ -1142,6 +1142,48 @@
       "offers": [
         {"title": "Two shots or bombs for £8", "terms": "Check which drinks qualify and whether you can mix them. Alcohol 18+ only. Bring ID. Subject to availability."}
       ]
+    },
+    "venue-uk-n289912434": {
+      "name": "The Victoria", "address": "Sigingstone, Cowbridge CF71 7LP",
+      "source": "https://victoriainnsigingstone.com/wordpress/wp-content/uploads/2026/12/Saturday-Breakfast-menu-Dec-2026.pdf",
+      "checkedAt": "2026-12-20T01:37:37.276Z",
+      "offers": [
+        {"title": "Saturday breakfast drinks from £3", "terms": "The breakfast menu says 9.30 to 11.30am, but the website lists a noon opening. Call ahead. Order and pay at the bar. Espresso £3 or large £3.25. Macchiato, Americano or pot of tea £3.25. Cappuccino, hot chocolate or Caffe Latte £4.25. Mocha £4.50, floater coffee £5.25 or liqueur coffee £7.75."}
+      ]
+    },
+    "venue-uk-n3089635879": {
+      "name": "East Dart Hotel Bar", "address": "East Dart Inn, Postbridge, Yelverton, Devon, PL20 6TJ",
+      "source": "https://east-dart-inn.co.uk/wp-content/uploads/2024/07/Full-Breakfast-menu.jpg",
+      "checkedAt": "2026-12-20T01:37:37.455Z",
+      "offers": [
+        {"title": "Breakfast coffee and hot chocolate from £3", "terms": "Pre-book breakfast. The menu says 9.30 to 11.30am Monday to Saturday and 9.30 to 10.30am Sunday. The website says daily until noon. Confirm times when booking. Americano, espresso, filter coffee or instant decaf £3. Flat white £3.20, double espresso £3.40, cappuccino or latte £3.80, hot chocolate or mocha £4."},
+        {"title": "Breakfast tea at £3.20 a pot", "terms": "Pre-book breakfast. The menu says 9.30 to 11.30am Monday to Saturday and 9.30 to 10.30am Sunday. The website says daily until noon. Confirm times when booking. Choose English Breakfast, green tea, Earl Grey, red berry, decaf, peppermint or lemon and ginger."}
+      ]
+    },
+    "venue-uk-w1215659395": {
+      "name": "King's Head Inn", "address": "Llangennith, Gower, Swansea SA3 1HX",
+      "source": "https://kingsheadgower.co.uk/",
+      "checkedAt": "2026-12-20T01:39:36.251Z",
+      "offers": [
+        {"title": "Loyalty card holders get 10% off", "terms": "The discount covers food, drinks and hotel rooms. A King’s Head loyalty card is required. Check the card cost and exclusions with the inn."}
+      ]
+    },
+    "venue-uk-w999248295": {
+      "name": "Red Hart", "address": "The Red Hart Inn Blaisdon, Gloucestershire, GL17 0AH",
+      "source": "https://redhartinn.co.uk/",
+      "checkedAt": "2026-12-20T01:48:16.365Z",
+      "offers": [
+        {"title": "Private buffet with tea and coffee for £14.95 per person", "terms": "Book a private function. The finger buffet includes sandwiches, hot snacks, homemade cake, tea and coffee. No room charge. The separate afternoon tea requires pre-order for at least eight people."}
+      ]
+    },
+    "venue-glw-1gwypyr": {
+      "name": "The Maverick", "address": "25 Kent Rd Glasgow G3 7EH",
+      "source": "https://maverick.scot/wp-content/uploads/TheMaverick-Cocktails.pdf",
+      "checkedAt": "2026-12-20T02:00:08.753Z",
+      "offers": [
+        {"title": "Draught mixers for 50p", "terms": "Mixer rate for Coca-Cola, Diet Coke, Indian Tonic or soda. The spirit costs extra unless the offer includes a mixer."},
+        {"title": "Bottled mixers for £2", "terms": "Mixer rate for Indian Tonic, Slimline Tonic, Elderflower Tonic, Ginger Ale, Peach Coconut Tiaré or Pink Soda. Spirits cost extra."}
+      ]
     }
   }
 }
