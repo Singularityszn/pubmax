@@ -456,17 +456,30 @@ export default function NightCrawlMode({ planId, initialState }: { planId: strin
     setBusy(null);
   };
 
-  if (!activeNow) return <OutingSteps planId={planId} savedOnly />;
+  const enterText = (
+    <div className="nightCrawl__enterText">
+      <p className="nightCrawl__enterKicker">It&rsquo;s on tonight</p>
+      <p className="nightCrawl__enterLede">{canUpdatePlan
+        ? "Big buttons, one thumb. Track the crawl and check in as you go."
+        : "Follow the route and crew. Join from your host’s invite link to check in as you go."}</p>
+    </div>
+  );
+
+  // While the plan card still waits on the night mark, an inert copy holds the
+  // entry's box (plan.css shows it from the card's data-tonight), so the route
+  // below does not jump when the entry lands.
+  if (!activeNow) return <>
+    <div className="nightCrawl__enter nightCrawl__enter--hold" inert data-testid="night-entry-pending">
+      {enterText}
+      <span className="nightCrawl__enterBtn">Night mode</span>
+    </div>
+    <OutingSteps planId={planId} savedOnly />
+  </>;
 
   if (!showSurface) {
     return (
       <div className="nightCrawl__enter" role="region" aria-label="Night mode">
-        <div className="nightCrawl__enterText">
-          <p className="nightCrawl__enterKicker">It&rsquo;s on tonight</p>
-          <p className="nightCrawl__enterLede">{canUpdatePlan
-            ? "Big buttons, one thumb. Track the crawl and check in as you go."
-            : "Follow the route and crew. Join from your host’s invite link to check in as you go."}</p>
-        </div>
+        {enterText}
         <button type="button" className="nightCrawl__enterBtn" onClick={engage}>
           Night mode
         </button>

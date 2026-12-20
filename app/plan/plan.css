@@ -2557,8 +2557,8 @@ html[data-text-scale="large"] .planComposer__lock[data-name-seat="true"] .planCo
    spends coral once. A non-member never gets the card, so the head and the
    privacy preview stay exactly as they were. */
 .planPage:has(.planCard) .planDetailScreen { display: none; }
-/* The Night mode entry shows with the card, in one frame, so the route under it moves once. */
-.planPage:not(:has(.planCard)) .nightCrawl__enter { display: none; }
+/* The Night mode entry shows with the card; its inert copy holds the box while the card waits on the night mark. */
+.planPage:not(:has(.planCard[data-tonight="pending"], .planCard[data-tonight="on"])) .nightCrawl__enter--hold, .planPage:not(:has(.planCard)) .nightCrawl__enter { display: none; }
 
 .planCard {
   width: 100%;

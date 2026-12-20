@@ -270,7 +270,7 @@ export default function PlanCard({ planId, completed = false }: { planId: string
   };
 
   return (
-    <section className="planCard" aria-labelledby="plan-card-title" data-testid="plan-card">
+    <section className="planCard" aria-labelledby="plan-card-title" data-testid="plan-card" data-tonight={tonight}>
       <PlanCardCover
         planId={planId}
         title={state.plan.title}
