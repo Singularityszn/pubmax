@@ -186,7 +186,7 @@ import { canvasUnderOpeningPicture, setPinLayersVisible } from "@/components/map
 import { installPalPicks } from "@/components/map/canvas/palPicks";
 import {
   measureBottomSheetTop,
-  phoneSelectCameraOffset,
+  bottomSheetCameraOffset,
   latestMapCameraRequestToken,
   palCameraDefaults,
   useBoroughOpening,
@@ -200,6 +200,7 @@ import {
   deepLinkSelectionCamera,
   desktopSelectCameraOffset,
   restingRightDrawerLeft,
+  TABLET_SHEET_QUERY,
 } from "@/lib/sheetSnap";
 import { nearMeMapVenues } from "@/lib/nearMeMapFrame";
 import {
@@ -1965,7 +1966,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
     // real icon instead, never a transparent hole.
     map.setMissingStyleImageResolver((id) => {
       if (map.hasImage(id) || resolveMissingMapIcon(map, id, themeRef.current)) return;
-      if (!basemapSpriteHold.holding()) map.addImage(id, { width: 1, height: 1, data: new Uint8Array(4) });
+      basemapSpriteHold.standIn(map, id);
     });
 
     // Rebuilds the whole scene from theme tokens. Runs on first load and after
@@ -4576,33 +4577,24 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
           })();
     if (!center) return;
     const isPhone = window.matchMedia("(max-width: 640px)").matches;
+    const bottomDrawer = window.matchMedia(TABLET_SHEET_QUERY).matches;
+    const surfaceSelector = isPhone ? undefined : ".mapDrawer.right.open";
 
     const moveToSelectedVenue = (sheetTopPx: number | null) => {
       deepLinkSelectCameraSpentRef.current = true;
       const currentContainer = map.getContainer().getBoundingClientRect();
       const bandHeight =
         currentContainer.height > 0 ? currentContainer.height : window.innerHeight;
-      // Mobile: offset the camera so the pin sits in the visible band above the
-      // sheet (not under it); soften pitch so 3D buildings don't bury it. The
-      // offset is in MAP-CONTAINER pixels, so it is measured off the container
-      // rather than the window, and it takes the sheet's own settled top edge
-      // when there is one - the venue sheet is content-height, so its snap
-      // fraction is a cap rather than the height it rests at.
-      // Desktop, from 1024px: the venue drawer rests on the right of the map,
-      // and beside the list (MapSplitList) the lane's centre is under it, so
-      // the pin is carried into the map left of the drawer (lib/sheetSnap.ts).
-      const offset = isPhone
-        ? phoneSelectCameraOffset(bandHeight, currentContainer.top, sheetTopPx)
-        : window.matchMedia("(min-width: 1024px)").matches
-          ? desktopSelectCameraOffset(currentContainer, restingRightDrawerLeft())
-          : undefined;
+      const offset = bottomDrawer
+        ? bottomSheetCameraOffset(bandHeight, currentContainer.top, sheetTopPx)
+        : desktopSelectCameraOffset(currentContainer, restingRightDrawerLeft());
       cinematic({
         center,
         zoom: Math.max(map.getZoom(), 14),
         pitch: isPhone ? PUB_SELECT_PITCH_MOBILE : PUB_SELECT_PITCH,
         duration: PUB_SELECT_DURATION_MS,
         easing: easeOutCubic,
-        ...(offset ? { offset } : {}),
+        offset,
       }, "venue", "user", selectedVenueRequestToken);
     };
 
@@ -4613,25 +4605,21 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
     });
     arrivalSelectedVenueIdRef.current = arrival.arrivalVenueId;
 
-    if (!isPhone || !arrival.measureSheet) {
+    if (!bottomDrawer || (isPhone && !arrival.measureSheet)) {
       moveToSelectedVenue(
-        isPhone
+        bottomDrawer
           ? measureBottomSheetTop(map.getContainer().getBoundingClientRect().top)
           : null,
       );
       return;
     }
 
-    // A cold `?sel=` arrival can paint the canvas before the dynamic sheet
-    // portal has mounted. Measuring then returns no sheet and the fallback
-    // offset is applied to a camera whose projected centre is still moving,
-    // parking the named pin above the visible map. Wait for the actual sheet
-    // edge to settle, then make the one selection move; no correction move. A
-    // tap the reader makes later has a painted map already, so it moves at once.
+    // A tablet drawer slides up above the bottom bar. Even a search pick
+    // needs its resting edge. A phone needs that wait only on a cold link.
     return whenBottomSheetSettles(
       map.getContainer().getBoundingClientRect().top,
       moveToSelectedVenue,
-      { waitForSheet: true },
+      { waitForSheet: true, surfaceSelector },
     );
   }, [
     selectedVenueId,

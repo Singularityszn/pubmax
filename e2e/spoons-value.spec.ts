@@ -31,8 +31,10 @@ test.describe("the ranking a stranger opens", () => {
     await expect(firstRow.locator(".spoonsTableUnitsFigure")).toContainText("units");
     await expect(firstRow.locator(".spoonsTableRound")).toContainText("£");
 
-    // Credited and linked wherever a figure is printed.
-    await expect(page.getByRole("link", { name: /SpoonMe/ }).first()).toBeVisible();
+    // The page names no source beside a figure (prices show without
+    // attribution), and says it is not the chain's own.
+    await expect(page.getByRole("link", { name: /SpoonMe/ })).toHaveCount(0);
+    await expect(page.getByText("Not connected to J D Wetherspoon plc.")).toBeVisible();
     await expect(page.getByText("This ranks what a tenner buys, not what to drink.")).toBeVisible();
 
     expect(errors).toEqual([]);

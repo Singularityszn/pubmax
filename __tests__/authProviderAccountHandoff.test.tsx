@@ -201,6 +201,20 @@ describe("an account sign-out that hands the device to the next account", () => 
       .toEqual([["next", NEXT_ROTATED]]);
     expect(h.refreshSession).not.toHaveBeenCalled();
   });
+
+  it("leaves a refused session signed out, so that account can sign in again", async () => {
+    await mountProvider();
+    await act(async () => {
+      const pending = actions.signOut("refused-session");
+      finishDelete();
+      await pending;
+    });
+
+    expect(h.setSession).not.toHaveBeenCalled();
+    expect(h.log).not.toContain("token exchange");
+    expect(container.textContent).toBe("signed-out");
+    expect(readDeviceAccounts(localStorage).map((row) => row.userId)).toEqual(["next"]);
+  });
 });
 
 describe("remembered-account refusal feedback", () => {

@@ -167,6 +167,11 @@
     color: var(--dp-ink);
   }
 
+  /* Each sentence keeps its words together, so a wrap falls between them. */
+  .dpEyebrowLine {
+    display: inline-block;
+  }
+
   .dpTitle {
     margin: 0;
     font-family: var(--font-display);
