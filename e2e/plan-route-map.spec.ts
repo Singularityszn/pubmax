@@ -3,6 +3,7 @@ import { type Page } from "@playwright/test";
 import { expect, test } from "./helpers/realPlanHost";
 import { chooseDescribeFirstStopCount, describeFirstQuery, describeFirstSubmit } from "./helpers/planDescribeFirst";
 import { expectLayoutSettled } from "./helpers/layoutSettled";
+import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
 import { openNearbyListFromMobileMap } from "./helpers/mobileMapShell";
 import { UI_UX_CHROMIUM_ARGS } from "../scripts/lib/uiUxBattleTestBrowser.mjs";
 
@@ -30,6 +31,7 @@ function futureLondonFirstPint(): string {
 
 test.describe("locked plan route map", { tag: "@disposable-plan-auth" }, () => {
   test.beforeEach(async ({ page }) => {
+    await installDeterministicMapBasemap(page);
     // The identity nudge (lib/identityNudge.ts) fires after the plan locks and
     // lays a backdrop over the route card this test taps. It has its own
     // coverage; pre-dismissing it is what a returning visitor already carries.
