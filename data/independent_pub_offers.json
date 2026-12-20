@@ -1238,6 +1238,30 @@
         {"title": "Two spritzers for £14", "terms": "The menu lists Aperol and Hugo spritzers at £8 each. Ask whether you can mix the two flavours."},
         {"title": "Two of the same cocktail for £15", "terms": "Order two matching cocktails. The menu page lists Espresso Martini, Maple Rum Old Fashioned, Winter Rum Punch, Blood Orange Margarita, Bandito and Frida’s Flowers. Ask about other choices."}
       ]
+    },
+    "venue-uk-w136173837": {
+      "name": "The Red Cow", "address": "The Green, Chesterton, Oxfordshire OX26 1UU",
+      "source": "https://theredcowchesterton.co.uk/",
+      "checkedAt": "2026-12-20T03:12:32.705Z",
+      "offers": [
+        {"title": "Wednesday coffee afternoon · £3.50", "terms": "Drop in from noon for regular or decaf tea or coffee with free cake and biscuits. The pub usually finishes by 1.30pm. Check the finish time before visiting."}
+      ]
+    },
+    "venue-uk-n2025246222": {
+      "name": "Quids Inn", "address": "117-118 Gosford Street, Coventry CV1 5DL",
+      "source": "https://thequidsinn.co.uk/about-us/",
+      "checkedAt": "2026-12-20T03:18:47.178Z",
+      "offers": [
+        {"title": "Shots from £1", "terms": "Ask which shots start at £1. The pub gives no measure or times for this price. Check separately from happy hour."}
+      ]
+    },
+    "venue-uk-w213873190": {
+      "name": "Hare and Hounds", "address": "Watery Lane, Keresley, Coventry CV7 8JA",
+      "source": "https://www.hareandhoundscoventry.com/uploads/1/1/9/0/119014579/hare___hounds_main_menu_aut-win_26.pdf",
+      "checkedAt": "2026-12-20T03:19:44.264Z",
+      "offers": [
+        {"title": "Mini brownie and a hot drink · £6.75", "terms": "Choose tea or Caffeine Project Boxha Blend coffee with a mini chocolate fudge brownie, vanilla ice cream, caramel sauce and a flake. The main menu lists food service from noon to 9pm Monday to Saturday and noon to 7pm Sunday. Ask when the dessert is available."}
+      ]
     }
   }
 }

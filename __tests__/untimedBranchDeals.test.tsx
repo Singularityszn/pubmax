@@ -106,7 +106,7 @@ it("shows the football condition at Wick Lodge alongside its separate Monday dea
 it("keeps each conditional card on its operator page, with no independent price or scheduled copy", () => {
   const branches = specialOfferEntries;
   expect(new Set(branches.map(([id]) => id)).size).toBe(branches.length);
-  expect(branches).toHaveLength(286);
+  expect(branches).toHaveLength(289);
   const keys = new Set<string>();
   for (const [id, branch] of branches) {
     expect(Object.hasOwn(craftUnion.branches, id)).toBe(false);
@@ -126,5 +126,5 @@ it("keeps each conditional card on its operator page, with no independent price 
       if (schedule) expect(JSON.stringify(schedule)).not.toContain(JSON.stringify(offer.title));
     }
   }
-  expect(keys.size).toBe(676);
+  expect(keys.size).toBe(679);
 });
