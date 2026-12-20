@@ -1,10 +1,10 @@
 import type { SlimVenue } from "@/lib/venuesSlim";
-import { CLUSTER_MAX_ZOOM, CLUSTER_PRICE_KEY_NONE, CLUSTER_RADIUS_PX } from "@/lib/mapClusterSource";
-import { clusterAtZoom, groundOffsetPx, MAP_OPENING_PREVIEW_CAMERA, projectAtCamera } from "@/lib/mapOpeningPreview";
+import { CLUSTER_PRICE_KEY_NONE } from "@/lib/mapClusterSource";
+import { groundOffsetPx, MAP_OPENING_PREVIEW_CAMERA, openingMarks, projectAtCamera } from "@/lib/mapOpeningPreview";
+import { openingVenueFeatures } from "@/lib/mapOpeningPreviewDiscs";
 import { PHONE_OPENING_OFFSET_Y } from "@/lib/phoneOpeningFrame";
-import { formatPinPriceLabel, pubsToGeoJSON } from "@/lib/mapGeoJson";
-import { slimVenuesToPins } from "@/lib/slimPins";
-import { defaultVenueKindVisibility, filterVenuesByKind, isPubVenue } from "@/lib/venueKindFilters";
+import { formatPinPriceLabel } from "@/lib/mapGeoJson";
+import { isPubVenue } from "@/lib/venueKindFilters";
 
 export type OpeningPricedVenue = {
   id: string;
@@ -17,8 +17,6 @@ export type OpeningPricedVenue = {
   y: number;
 };
 
-type Cheapest = { key: number; price: number; id: string; name: string; label: string };
-
 /**
  * The prices the map's first frame draws at the opening camera, each said by
  * its pub: a pub drawn alone, or the cheapest pub of a disc, at the disc's
@@ -30,40 +28,13 @@ export function openingPricedVenues(
   rows: readonly SlimVenue[],
   accept: (id: string) => boolean = () => true,
 ): OpeningPricedVenue[] {
-  const venues = filterVenuesByKind(slimVenuesToPins([...rows]), defaultVenueKindVisibility());
+  const { venues, features } = openingVenueFeatures(rows);
   const pubs = new Set(venues.filter(isPubVenue).map(({ id }) => id));
-  const features = pubsToGeoJSON(venues, new Map(), null).features;
-  const drawn = clusterAtZoom<GeoJSON.GeoJsonProperties, Cheapest>(
-    features.map((feature) => {
-      const [lng, lat] = (feature.geometry as GeoJSON.Point).coordinates as [number, number];
-      return { lng, lat, properties: feature.properties };
-    }),
-    {
-      radiusPx: CLUSTER_RADIUS_PX,
-      maxZoom: CLUSTER_MAX_ZOOM,
-      zoom: Math.floor(MAP_OPENING_PREVIEW_CAMERA.zoom),
-      singles: true,
-      map: (properties) => {
-        const price = properties?.clusterPrice;
-        const bucket = typeof properties?.bucket === "number" ? properties.bucket : 3;
-        return {
-          key: typeof price === "number" ? Math.round(price * 100) * 10 + Math.min(bucket, 3) : CLUSTER_PRICE_KEY_NONE,
-          price: typeof price === "number" ? price : NaN,
-          id: typeof properties?.id === "string" ? properties.id : "",
-          name: typeof properties?.name === "string" ? properties.name : "",
-          label: typeof properties?.priceLabel === "string" ? properties.priceLabel : "",
-        };
-      },
-      reduce: (into, next) => {
-        if (next.key < into.key) Object.assign(into, next);
-      },
-    },
-  );
-  const candidates = drawn.flatMap(({ count, lng, lat, props }) => {
-    const figure = count > 1 ? formatPinPriceLabel(props.price) : props.label;
-    if (props.key === CLUSTER_PRICE_KEY_NONE || !figure || !props.name || !pubs.has(props.id) || !accept(props.id)) return [];
+  const candidates = openingMarks(features).flatMap(({ count, lng, lat, props }) => {
+    const figure = count > 1 ? formatPinPriceLabel(props.minPrice) : props.leafLabel;
+    if (props.minPriceKey === CLUSTER_PRICE_KEY_NONE || !figure || !props.leafName || !pubs.has(props.leafId) || !accept(props.leafId)) return [];
     const { x, y } = groundOffsetPx(lng, lat, MAP_OPENING_PREVIEW_CAMERA);
-    return [{ id: props.id, name: props.name, figure, lng, lat, x, y, key: props.key }];
+    return [{ id: props.leafId, name: props.leafName, figure, lng, lat, x, y, key: props.minPriceKey }];
   }).sort((a, b) => a.key - b.key || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   const points: { x: number; y: number }[] = [];
   const result: OpeningPricedVenue[] = [];

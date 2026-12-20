@@ -272,15 +272,26 @@ export type OpeningDiscClaim = {
   priceKey: number;
 };
 
-type ClaimProps = { minPrice: number; minPriceKey: number };
+/** What a mark reduces, as the source does, and the pub that says its figure. */
+export type OpeningMarkProps = {
+  minPrice: number;
+  /** pence x 10 + band of the pub saying the cheapest figure (CLUSTER_PRICE_KEY_PROPERTY). */
+  minPriceKey: number;
+  /** That pub: the first leaf with the lowest key. */
+  leafId: string;
+  leafName: string;
+  leafLabel: string;
+};
 
 /**
- * The priced clusters a set of pub features makes at the opening camera's
- * zoom, as the source makes them: the same clustering, the same `clusterPrice`
- * reduced by `min`.
+ * Every mark the source draws at the opening camera's zoom for these pub
+ * features: each cluster, and each pub no cluster took as a cluster of one.
+ * `clusterPrice` is reduced by `min`, as the source reduces it. This is the
+ * one clustering pass the opening discs, their claims and the early prices
+ * all read.
  */
-export function openingDiscClaims(features: readonly GeoJSON.Feature[]): OpeningDiscClaim[] {
-  const clusters = clusterAtZoom<GeoJSON.GeoJsonProperties, ClaimProps>(
+export function openingMarks(features: readonly GeoJSON.Feature[]): OpeningCluster<OpeningMarkProps>[] {
+  return clusterAtZoom<GeoJSON.GeoJsonProperties, OpeningMarkProps>(
     features.map((feature) => {
       const [lng, lat] = (feature.geometry as GeoJSON.Point).coordinates as [number, number];
       return { lng, lat, properties: feature.properties };
@@ -289,6 +300,7 @@ export function openingDiscClaims(features: readonly GeoJSON.Feature[]): Opening
       radiusPx: CLUSTER_RADIUS_PX,
       maxZoom: CLUSTER_MAX_ZOOM,
       zoom: Math.floor(MAP_OPENING_PREVIEW_CAMERA.zoom),
+      singles: true,
       map: (properties) => {
         const price = properties?.clusterPrice;
         const bucket = typeof properties?.bucket === "number" ? properties.bucket : 3;
@@ -298,21 +310,37 @@ export function openingDiscClaims(features: readonly GeoJSON.Feature[]): Opening
             typeof price === "number"
               ? Math.round(price * 100) * 10 + Math.min(bucket, 3)
               : CLUSTER_PRICE_KEY_NONE,
+          leafId: typeof properties?.id === "string" ? properties.id : "",
+          leafName: typeof properties?.name === "string" ? properties.name : "",
+          leafLabel: typeof properties?.priceLabel === "string" ? properties.priceLabel : "",
         };
       },
       reduce: (into, next) => {
         into.minPrice = Math.min(into.minPrice, next.minPrice);
-        into.minPriceKey = Math.min(into.minPriceKey, next.minPriceKey);
+        if (next.minPriceKey < into.minPriceKey) {
+          into.minPriceKey = next.minPriceKey;
+          into.leafId = next.leafId;
+          into.leafName = next.leafName;
+          into.leafLabel = next.leafLabel;
+        }
       },
     },
   );
-  return clusters
-    .filter((cluster) => cluster.props.minPrice < CLUSTER_PRICE_NONE)
-    .map((cluster) => ({
-      id: cluster.id,
-      count: cluster.count,
-      priceGbp: cluster.props.minPrice,
-      priceKey: cluster.props.minPriceKey,
+}
+
+/**
+ * The priced clusters a set of pub features makes at the opening camera's
+ * zoom, as the source makes them: the same clustering, the same `clusterPrice`
+ * reduced by `min`.
+ */
+export function openingDiscClaims(features: readonly GeoJSON.Feature[]): OpeningDiscClaim[] {
+  return openingMarks(features)
+    .filter((mark) => mark.count > 1 && mark.props.minPrice < CLUSTER_PRICE_NONE)
+    .map((mark) => ({
+      id: mark.id,
+      count: mark.count,
+      priceGbp: mark.props.minPrice,
+      priceKey: mark.props.minPriceKey,
     }));
 }
 
