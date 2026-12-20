@@ -1,8 +1,10 @@
 // Durable saved-pub LISTS for a handle (cc_plan2 §5).
 //   GET  ?handle=<handle>  (or ?actor=<anonId>)  → { saved: SavedPubDTO[] }
-//   POST { handle, venueId, listType, note }      → { saved: SavedPubDTO[] }  (toggles)
+//   POST { handle, venueId, listType, note, wanted } → { saved: SavedPubDTO[] } (older clients omit wanted to toggle)
+//   POST { handle, action: "ensureSaved", venueId, listType } (signed-in, add only)
 //   POST { handle, action: "carryBeenHere", venueIds }
 //        → { saved, carried, refused }  (adds to "Been here", signed in only)
+//   POST { handle, action: "wantToVisit", venueId } → { outcome } (adds once)
 //
 // A save is filed under a handle. The durable store keys saves by the profile_id
 // of a row that already exists (public.saved_pubs, see lib/savedPubsStore.ts)
@@ -19,9 +21,11 @@ import { boundedJson, RequestBodyTooLargeError, requireJsonObject } from "@/lib/
 import { resolveMessageHandle } from "@/lib/messageAuth";
 import { normalizeHandle } from "@/lib/profiles";
 import { callerOwnedWithdrawnHandle, gateHandleAction, gateHasVerifiedActor } from "@/lib/profileOwnership";
+import { ensureOwnedPubSave } from "@/lib/ensureOwnedPubSave.server";
 import { profileStore } from "@/lib/profileStore";
 import { isLimited } from "@/lib/pintDrops";
-import { isListTypeEligibleForVenue } from "@/lib/savedListPolicy";
+import { isBuiltInListType, isListTypeEligibleForVenue, WANT_TO_VISIT_LIST } from "@/lib/savedListPolicy";
+import { isPubVenueKind } from "@/lib/venueKindFilters";
 import {
   BEEN_HERE_CARRY_ACTION,
   BEEN_HERE_CARRY_MAX,
@@ -37,7 +41,10 @@ import {
 } from "@/lib/savedPubsStore";
 import { clientIp, hashActor, hashIp, isSupabaseConfigured } from "@/lib/supabase";
 import { readString } from "@/lib/textClean";
-import { resolveVenue } from "@/lib/venueIndex";
+import { lookupCanonicalVenue, resolveVenue } from "@/lib/venueIndex";
+import { isNationalBaseVenueId } from "@/lib/cityVenueIds";
+import { lookupUkBasePub } from "@/lib/ukBaseIndex";
+import { isVerifiedClosedVenue } from "@/lib/verifiedClosedPubs";
 import { checkInBeenHere } from "@/lib/checkInBeenHere.server";
 
 assertServerEnv();
@@ -98,10 +105,22 @@ export async function POST(request: Request): Promise<Response> {
     return publicApiError("Malformed request body.", "MALFORMED_REQUEST", 400);
   }
 
-  const handle = await resolveMessageHandle(request, readString(body.handle));
+  const visit = body.action === "wantToVisit";
+  const requestedHandle = readString(body.handle);
+  const handle = await resolveMessageHandle(request, requestedHandle, undefined, { requireLinked: visit });
   if (!handle) return publicApiError("Add a contributor handle.", "INVALID_REQUEST", 400);
 
-  const ownership = await gateHandleAction(request, handle);
+  const wanted = body.wanted;
+  if (wanted !== undefined && (typeof wanted !== "boolean" || body.action !== undefined)) {
+    return publicApiError("Choose whether to save the venue.", "INVALID_REQUEST", 400);
+  }
+  const adding = body.action === "ensureSaved";
+  const checkHandle = adding || wanted !== undefined ||
+    (body.handle !== undefined && (!body.action || body.action === "createList" || visit));
+  if (checkHandle && normalizeHandle(requestedHandle ?? "") !== handle) {
+    return publicApiError("Your account changed. Choose the list again.", "INVALID_REQUEST", 409);
+  }
+  const ownership = await gateHandleAction(request, handle, undefined, { requireAccountOwner: adding });
   if (!ownership.allowed) {
     return publicApiErrorFromStatus(ownership.error, ownership.status);
   }
@@ -128,30 +147,14 @@ export async function POST(request: Request): Promise<Response> {
   if (readString(body.action) === "createList") {
     const name = cleanListType(body.name ?? body.listType);
     if (!name) return publicApiError("Add a list name.", "INVALID_REQUEST", 400);
-    const listActorHash = hashIp(clientIp(request));
-    if (
-      (await isLimited(
-        `lists:${ownership.handle}`,
-        `lists:${ownership.handle}`,
-        LIST_HANDLE_LIMIT,
-        LIST_RATE_WINDOW_MS,
-      )) ||
-      (await isLimited(
-        `lists:${listActorHash}`,
-        `lists:${listActorHash}`,
-        LIST_ACTOR_LIMIT,
-        LIST_RATE_WINDOW_MS,
-      ))
-    ) {
-      return publicApiError("Too many lists, slow down.", "RATE_LIMITED", 429, { retryable: true });
-    }
+    if (await listsLimited(request, ownership.handle)) return tooManyLists();
     const lists = await savedListsStore().createList(ownership.handle, name);
     if (!lists) return savedListsUnavailable();
     return jsonNoStore({ lists }, { status: 200 });
   }
 
-  if (readString(body.action) === BEEN_HERE_CARRY_ACTION) {
-    return carryBeenHere(request, ownership, body.venueIds);
+  if (body.action === BEEN_HERE_CARRY_ACTION || visit) {
+    return addToBuiltInList(request, ownership, body);
   }
 
   if (body.action === "nearbyCheckIn") {
@@ -165,6 +168,15 @@ export async function POST(request: Request): Promise<Response> {
     }
   }
 
+  return saveSelection(request, ownership, body, wanted);
+}
+
+async function saveSelection(
+  request: Request,
+  ownership: { handle: string; callerUserId: string | null },
+  body: Record<string, unknown>,
+  wanted: boolean | undefined,
+): Promise<Response> {
   const venueId = (readString(body.venueId) ?? "").slice(0, MAX_VENUE_ID);
   if (!venueId) return publicApiError("Choose a venue.", "INVALID_REQUEST", 400);
 
@@ -182,14 +194,32 @@ export async function POST(request: Request): Promise<Response> {
 
   if (await savesLimited(request, ownership.handle)) return tooManySaves();
 
+  if (body.action === "ensureSaved") {
+    if (!venue || venueId !== body.venueId) return publicApiError("Choose a venue.", "INVALID_REQUEST", 400);
+    if (!isBuiltInListType(listType) && await listsLimited(request, ownership.handle)) return tooManyLists();
+    const saved = await ensureOwnedPubSave(ownership, venue.id, listType);
+    return saved ? jsonNoStore({ saved }) : savedListsUnavailable();
+  }
+
   const toggled = await savedPubsStore().toggleSaved({
     handle: ownership.handle,
     venueId,
     listType,
+    wanted,
     ...(note ? { note } : {}),
   });
   if (toggled.status === "unavailable") return savedListsUnavailable();
   return jsonNoStore({ saved: toggled.rows }, { status: 200 });
+}
+
+async function listsLimited(request: Request, handle: string) {
+  const actor = hashIp(clientIp(request));
+  return await isLimited(`lists:${handle}`, `lists:${handle}`, LIST_HANDLE_LIMIT, LIST_RATE_WINDOW_MS) ||
+    await isLimited(`lists:${actor}`, `lists:${actor}`, LIST_ACTOR_LIMIT, LIST_RATE_WINDOW_MS);
+}
+
+function tooManyLists(): Response {
+  return publicApiError("Too many lists, slow down.", "RATE_LIMITED", 429, { retryable: true });
 }
 
 function tooManySaves(): Response {
@@ -207,23 +237,21 @@ async function savesLimited(request: Request, handle: string): Promise<boolean> 
   );
 }
 
-// carryBeenHere (lib/beenHere.ts): the first-run card's taps, moved to the
-// signed-in account in ONE request, so a dozen taps spend one save from the
-// budget above rather than meeting its per-minute cap. It ADDS and never
-// toggles (ensureSaved), so a repeat after a lost answer cannot take a pub
-// back off. Only "Been here" is reachable through it, and only for a verified
-// account: the taps belong to a person, and the demo path has no person.
-// `carried` and `refused` echo the ids as they were sent, so the device can
-// clear exactly what this answer settled.
-async function carryBeenHere(
+function invalidPub(): Response {
+  return publicApiError("Choose a pub.", "INVALID_REQUEST", 400);
+}
+
+// Both sign-in returns add to a fixed list. A lost response can safely be retried.
+async function addToBuiltInList(
   request: Request,
   ownership: { handle: string; callerUserId: string | null },
-  rawVenueIds: unknown,
+  body: Record<string, unknown>,
 ): Promise<Response> {
   if (!ownership.callerUserId?.trim()) {
     return publicApiError("Sign in to keep these on your account.", "UNAUTHENTICATED", 401);
   }
-  const venueIds = parseBeenHereVenueIds(rawVenueIds);
+  const visit = body.action === "wantToVisit";
+  const venueIds = visit ? [] : parseBeenHereVenueIds(body.venueIds);
   if (!venueIds) {
     return publicApiError(`Send between 1 and ${BEEN_HERE_CARRY_MAX} pubs.`, "INVALID_REQUEST", 400);
   }
@@ -238,6 +266,20 @@ async function carryBeenHere(
     });
   }
   if (!profileId) return publicApiError("Profile not found.", "NOT_FOUND", 404);
+
+  if (visit) {
+    const id = readString(body.venueId);
+    if (!id || id.length > MAX_VENUE_ID || isVerifiedClosedVenue(id)) return invalidPub();
+    const lookup = isNationalBaseVenueId(id) ? await lookupUkBasePub(id) : await lookupCanonicalVenue(id);
+    if (lookup.status === "unavailable") return savedListsUnavailable();
+    const pub = lookup.status === "ready" && !lookup.pub.unnamed ? lookup.pub
+      : lookup.status === "found" ? lookup.venue : null;
+    if (!pub || pub.id !== id || !isPubVenueKind(pub.kind)) return invalidPub();
+    const { outcome } = await savedPubsStore().ensureSaved({
+      profileId, handle: ownership.handle, venueId: pub.id, listType: WANT_TO_VISIT_LIST,
+    });
+    return outcome === "unavailable" ? savedListsUnavailable() : jsonNoStore({ outcome }, { status: 200 });
+  }
 
   const carried: string[] = [];
   const refused: string[] = [];

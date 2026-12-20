@@ -1,8 +1,9 @@
 "use client";
 
-import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 
 import { buildMapRecoveryModel, MAP_RECOVERY_RADIUS_KM } from "@/lib/mapRecovery";
+import { savedAreaSlugs } from "@/lib/savedAreaSlugs";
 import type { PhoneMapVenueListInput } from "@/lib/mapPhoneVenueList";
 import type { Venue } from "@/lib/venues";
 import { createUkBaseLoader, type UkBaseLoader } from "@/lib/ukBasePubs";
@@ -40,6 +41,10 @@ export function useMapRecovery(): boolean {
 
 export function MapRecoveryPanel() {
   const recovery = useContext(RecoveryContext);
+  const [hasSavedArea, setHasSavedArea] = useState(false);
+  useEffect(() => {
+    void savedAreaSlugs().then((slugs) => setHasSavedArea(Boolean(slugs?.length))).catch(() => {});
+  }, []);
   if (!recovery) return null;
   return (
     <aside className="mapRecoveryPanel" aria-label="Prices while the map loads">
@@ -48,6 +53,7 @@ export function MapRecoveryPanel() {
       <div className="mapRecoveryActions">
         {recoveryFailed(recovery) ? <Button type="button" variant="secondary" onClick={recovery.onRetry}>Retry prices</Button> : null}
         <Button type="button" variant="secondary" onClick={recovery.onRetryMap}>Retry map</Button>
+        {hasSavedArea ? <Button asChild variant="secondary"><a href="/offline.html?areas=1">View saved pubs</a></Button> : null}
       </div>
     </aside>
   );

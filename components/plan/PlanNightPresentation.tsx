@@ -10,6 +10,8 @@ import { fetchPlanSeat } from "@/lib/planSessionCapability";
 
 type PresentationContext = {
   value: PlanPresentation | null;
+  /** A settings read for this scope is still owed. Never true without a member token. */
+  loading: boolean;
   pending: boolean;
   message: string | null;
   revealed: readonly string[];
@@ -159,18 +161,20 @@ export default function PlanNightPresentation({ planId, memberToken, ownerKey, r
     }
   }
 
-  return <Context.Provider value={{ value, pending: pendingScope === scope, message: read?.scope === scope ? read.message : null,
+  return <Context.Provider value={{ value, loading: Boolean(memberToken) && read?.scope !== scope, pending: pendingScope === scope, message: read?.scope === scope ? read.message : null,
     revealed, reveal, showAll: () => reveal("*"), change, retry: () => setTick((n) => n + 1) }}>{children}</Context.Provider>;
 }
 
-export function PlanMysteryControls() {
+/** `host` holds the host's switch in place while the setting loads, so the
+    section keeps its height and the share column beside it does not jump. */
+export function PlanMysteryControls({ host = false }: { host?: boolean }) {
   const context = usePlanNightPresentation();
   if (!context) return null;
-  const { value, pending, message } = context;
-  return <section className="planMystery" aria-label="Mystery envelopes">
+  const { value, loading, pending, message } = context;
+  return <section className="planMystery" aria-label="Mystery envelopes" aria-busy={loading}>
     <div className="planMystery__heading"><h3>Mystery envelopes</h3>
-      {value?.canEdit ? <Button type="button" variant="secondary" aria-pressed={value.mysteryEnabled} disabled={pending}
-        onClick={() => void context.change(!value.mysteryEnabled)}>{pending ? "Saving…" : value.mysteryEnabled ? "Turn off mystery envelopes" : "Turn on mystery envelopes"}</Button> : null}
+      {value?.canEdit || (host && loading) ? <Button type="button" variant="secondary" aria-pressed={value ? value.mysteryEnabled : undefined} disabled={pending || !value}
+        onClick={() => { if (value) void context.change(!value.mysteryEnabled); }}>{pending ? "Saving…" : value?.mysteryEnabled ? "Turn off mystery envelopes" : "Turn on mystery envelopes"}</Button> : null}
     </div>
     <p>{value?.mysteryEnabled ? "Open each stop when you are ready. Prices, access information and the full map stay available." : "The host can turn each next stop into a small surprise. The full route is always available."}</p>
     {value?.mysteryEnabled ? <Button type="button" variant="secondary" onClick={context.showAll}>Show full route</Button> : null}

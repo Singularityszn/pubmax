@@ -12,7 +12,6 @@ import {
   seedSignedIn,
   type Stub,
 } from "./helpers/authDoubles";
-import { runnerShotDir } from "./helpers/runnerShotDir";
 import { expectStreamedPageSettled } from "./helpers/streamedPage";
 
 // The signed-in account is the ONLY identity authority.
@@ -27,11 +26,9 @@ import { expectStreamedPageSettled } from "./helpers/streamedPage";
 // owner-only reads are browser route doubles. Every surface under test is the
 // real shipped UI, and the durable resume cookie is the REAL route.
 
-const SHOTS = runnerShotDir("pubmax-account-switch");
-
 for (const width of [390, 1440]) {
   for (const exit of ["switch", "sign-out"] as const) {
-    test(`unclaimed onboarding can ${exit} to the owned account at ${width}px`, async ({ page }, testInfo) => {
+    test(`unclaimed onboarding can ${exit} to the owned account at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 });
       const stub = await installAuthDoubles(page);
       await seedSignedIn(page, "A");
@@ -66,7 +63,6 @@ for (const width of [390, 1440]) {
       const accounts = await readDeviceAccounts(page);
       expect(accounts.find((account) => account.userId === ACCOUNTS.A.id)?.handle).toBe(ACCOUNTS.A.handle);
       expect(claims).toEqual([]);
-      await page.screenshot({ path: testInfo.outputPath(`onboarding-${exit}-${width}.png`) });
     });
   }
 
@@ -177,7 +173,6 @@ test.describe("account switch on one device", () => {
       .poll(async () => (await readDeviceIdentity(page)).handle, { timeout: 10_000 })
       .toBe(ACCOUNTS.B.handle);
     await expectYouDestination(page, ACCOUNTS.B.handle);
-    await page.screenshot({ path: `${SHOTS}/3-switched-to-b.png` });
 
     // The account surface must name B, not the previous account.
     await page.goto("/nearby");
@@ -224,7 +219,6 @@ test.describe("account switch on one device", () => {
     await expect(claim.first()).toBeVisible();
     await expect(page.getByText(`@${ACCOUNTS.A.handle}`, { exact: true })).toHaveCount(0);
     await expect(page.getByText(ACCOUNTS.A.name, { exact: true })).toHaveCount(0);
-    await page.screenshot({ path: `${SHOTS}/5-unclaimed-b.png` });
   });
 });
 
@@ -250,7 +244,6 @@ test.describe("account switch on a desktop viewport", () => {
       window.localStorage.setItem("pubmax:identityNudge:pending:v1", "plan");
     });
 
-    await page.screenshot({ path: `${SHOTS}/1-signed-in-as-a.png` });
 
     await stub.signedInAs(null);
     await page.getByRole("button", { name: /Account options/ }).first().click();
@@ -266,7 +259,6 @@ test.describe("account switch on a desktop viewport", () => {
     expect(after.roundAnonymous).toBeNull();
     expect(after.nudgePending).toBeNull();
     await expect.poll(() => resumeCookie(page), { timeout: 10_000 }).toBeFalsy();
-    await page.screenshot({ path: `${SHOTS}/2-signed-out.png` });
   });
 
   test("the desktop account menu follows the live session", async ({ page }) => {
@@ -286,13 +278,11 @@ test.describe("account switch on a desktop viewport", () => {
     await expect
       .poll(async () => (await readDeviceIdentity(page)).handle, { timeout: 10_000 })
       .toBe(ACCOUNTS.B.handle);
-    await page.screenshot({ path: `${SHOTS}/6-desktop-switched.png` });
 
     // The account card names B, never A.
     await page.getByRole("button", { name: /Account options/ }).first().click();
     await expect(page.getByText(`@${ACCOUNTS.B.handle}`).first()).toBeVisible();
     await expect(page.getByText(`@${ACCOUNTS.A.handle}`, { exact: true })).toHaveCount(0);
-    await page.screenshot({ path: `${SHOTS}/7-desktop-account-card-b.png` });
 
     // No link on the page still points at the previous account's profile.
     const hrefs = await page
@@ -368,7 +358,6 @@ test.describe("switching between two accounts on one device", () => {
     const row = page.locator(".authSwitcherList .authSwitcherRow");
     await expect(row).toHaveCount(1);
     await expect(row).toContainText(`@${ACCOUNTS.A.handle}`);
-    await page.screenshot({ path: `${SHOTS}/8-switcher-open.png` });
 
     await row.click();
 
@@ -432,7 +421,6 @@ test.describe("switching between two accounts on one device", () => {
     expect(
       hrefs.filter((href) => href.split(/[?#]/)[0] === `/u/${ACCOUNTS.B.handle}`),
     ).toEqual([]);
-    await page.screenshot({ path: `${SHOTS}/9-switched-back-to-a.png` });
   });
 
   test("a refused token leaves the account listed as needing sign-in", async ({
@@ -482,7 +470,6 @@ test.describe("switching between two accounts on one device", () => {
     // Still the same open list: the lane changed under it, so the row re-reads
     // itself rather than waiting for a reload.
     await expect(page.locator(".authSwitcherList")).toContainText("Signed out");
-    await page.screenshot({ path: `${SHOTS}/10-switcher-needs-sign-in.png` });
   });
 
   test("signing out of this account hands the device to the other one", async ({
@@ -513,7 +500,6 @@ test.describe("switching between two accounts on one device", () => {
         timeout: 15_000,
       })
       .toBe(`${ACCOUNTS.A.refreshToken}-rotated`);
-    await page.screenshot({ path: `${SHOTS}/11-signed-out-of-one.png` });
   });
 
   test("signing out of all accounts empties the device", async ({ page }) => {
@@ -535,7 +521,6 @@ test.describe("switching between two accounts on one device", () => {
       .poll(async () => (await readDeviceAccounts(page)).length, { timeout: 15_000 })
       .toBe(0);
     await expect.poll(() => resumeCookie(page), { timeout: 15_000 }).toBeFalsy();
-    await page.screenshot({ path: `${SHOTS}/12-signed-out-of-all.png` });
   });
 
   test("Add account opens the ordinary sign-in page with its form", async ({ page }) => {
@@ -551,7 +536,6 @@ test.describe("switching between two accounts on one device", () => {
     // would be a dead end for somebody who came to add a second account.
     await expect(page.getByRole("heading", { name: "Add another account" })).toBeVisible();
     await expect(page.locator(".authMagicLink")).toBeVisible();
-    await page.screenshot({ path: `${SHOTS}/13-add-account.png` });
   });
 });
 
@@ -573,7 +557,6 @@ test.describe("switching accounts on a phone", () => {
     // Every row is a real thumb target, like every other row in this card.
     const box = await row.boundingBox();
     expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
-    await page.screenshot({ path: `${SHOTS}/14-phone-switcher.png` });
 
     await row.click();
 
@@ -590,7 +573,6 @@ test.describe("switching accounts on a phone", () => {
     await expect(
       page.getByRole("button", { name: `Sign out of @${ACCOUNTS.A.handle}` }),
     ).toBeVisible();
-    await page.screenshot({ path: `${SHOTS}/15-phone-switched.png` });
   });
 
   test("the way out is scoped on a phone too", async ({ page }) => {
@@ -605,7 +587,6 @@ test.describe("switching accounts on a phone", () => {
     await expect(
       page.getByRole("button", { name: "Sign out of all accounts" }),
     ).toBeVisible();
-    await page.screenshot({ path: `${SHOTS}/16-phone-sign-out-scope.png` });
 
     await page.getByRole("button", { name: "Sign out of all accounts" }).click();
 

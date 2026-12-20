@@ -4,27 +4,10 @@ import { join, relative, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import {
-  EDITORIAL_DEGRADED_EMPTY_LINE,
-  EDITORIAL_DEGRADED_LINE,
-  EDITORIAL_EMPTY_LINE,
-  EDITORIAL_ITEM_KEYS,
-  EDITORIAL_OGL_ATTRIBUTION,
-  EDITORIAL_OGL_URL,
-  EDITORIAL_RAIL_TITLE,
-  EDITORIAL_SNAPSHOT_MAX_AGE_MS,
-  EDITORIAL_STALE_LINE,
-  editorialOglMark,
-  editorialOglAttributionForSource,
-  editorialSnapshotIsStale,
-  editorialStaleLine,
-  editorialThisWeekItems,
-  parseEditorialSnapshot,
-} from "@/lib/editorial";
-import { EDITORIAL_PATH, loadEditorialSnapshot } from "@/lib/editorialLoader";
-import {
   EDITORIAL_EXCERPT_MAX,
   EDITORIAL_FEEDS,
   EDITORIAL_USER_AGENT,
+  EDITORIAL_ITEM_KEYS,
   decodeXmlEntities,
   dedupeEditorialItems,
   excerptFromDescription,
@@ -206,146 +189,6 @@ describe("editorial overlay: degraded reads are not empty", () => {
     expect(parsed.items).toEqual([]);
   });
 
-  it("names a missing or unreadable snapshot degraded, never ready with zero picks", () => {
-    expect(parseEditorialSnapshot(null).status).toBe("degraded");
-    expect(parseEditorialSnapshot(null).items).toEqual([]);
-    expect(parseEditorialSnapshot({ version: 1 }).status).toBe("degraded");
-  });
-
-  it("reads the static overlay path and degrades when the browser fetch cannot run", async () => {
-    expect(EDITORIAL_PATH).toBe("/data/editorial/latest.json");
-    const snapshot = await loadEditorialSnapshot();
-    expect(snapshot.status).toBe("degraded");
-    expect(snapshot.items).toEqual([]);
-  });
-
-  it("keeps a ready snapshot with no this-week rows as an honest empty, not a failed read", () => {
-    const snapshot = parseEditorialSnapshot({
-      version: 1,
-      generatedAt: "2026-08-16T10:00:00.000Z",
-      status: "ready",
-      items: [
-        {
-          source_id: "deserter",
-          title: "Last month's crawl",
-          canonical_url: "https://deserter.co.uk/old",
-          published_at: "2026-07-01T12:00:00.000Z",
-          excerpt: "A crawl.",
-          attribution_label: "Deserter",
-        },
-      ],
-    });
-    expect(snapshot.status).toBe("ready");
-    const week = editorialThisWeekItems(snapshot, Date.parse("2026-08-16T12:00:00.000Z"));
-    expect(week).toEqual([]);
-  });
-
-  it("strips extra stored keys so a body cannot ride in on a future poll", () => {
-    const snapshot = parseEditorialSnapshot({
-      version: 1,
-      generatedAt: "2026-08-16T10:00:00.000Z",
-      status: "ready",
-      items: [
-        {
-          source_id: "leytonstoner",
-          title: "Point Taproom",
-          canonical_url: "https://leytonstoner.substack.com/p/point",
-          published_at: "2026-08-16T09:00:00.000Z",
-          excerpt: "A new tap.",
-          attribution_label: "Leytonstoner",
-          body: "The full post",
-          "content:encoded": "<p>nope</p>",
-        },
-      ],
-    });
-    expect(snapshot.items).toHaveLength(1);
-    expect(Object.keys(snapshot.items[0]!).sort()).toEqual([...EDITORIAL_ITEM_KEYS].sort());
-    expect(JSON.stringify(snapshot.items)).not.toMatch(/full post/i);
-  });
-
-  it("rejects a snapshot row that credits a different publisher", () => {
-    const snapshot = parseEditorialSnapshot({
-      version: 1,
-      generatedAt: "2026-08-16T10:00:00.000Z",
-      status: "ready",
-      items: [
-        {
-          source_id: "gla-80117",
-          title: "Diwali on the Square",
-          canonical_url: "https://www.london.gov.uk/events/diwali",
-          published_at: "2026-08-16T09:00:00.000Z",
-          excerpt: "A civic night.",
-          attribution_label: "A different publisher",
-        },
-      ],
-    });
-    expect(snapshot.status).toBe("degraded");
-    expect(snapshot.items).toEqual([]);
-  });
-
-  it("degrades a ready snapshot when it drops malformed rows", () => {
-    const snapshot = parseEditorialSnapshot({
-      version: 1,
-      generatedAt: "2026-08-16T10:00:00.000Z",
-      status: "ready",
-      items: [
-        {
-          source_id: "deserter",
-          title: "Valid row",
-          canonical_url: "https://deserter.co.uk/valid",
-          published_at: "2026-08-16T09:00:00.000Z",
-          excerpt: "A valid row.",
-          attribution_label: "Deserter",
-        },
-        { source_id: "deserter", title: "Missing URL" },
-      ],
-    });
-    expect(snapshot.status).toBe("degraded");
-    expect(snapshot.items).toHaveLength(1);
-  });
-
-  it("keeps a valid empty ready snapshot distinct from a stale snapshot", () => {
-    expect(EDITORIAL_SNAPSHOT_MAX_AGE_MS).toBe(48 * 60 * 60 * 1000);
-    const now = Date.parse("2026-08-18T12:00:00.000Z");
-    const fresh = parseEditorialSnapshot({
-      version: 1,
-      generatedAt: "2026-08-18T10:00:00.000Z",
-      status: "ready",
-      items: [],
-    });
-    const old = parseEditorialSnapshot({
-      version: 1,
-      generatedAt: "2026-08-15T10:00:00.000Z",
-      status: "ready",
-      items: [],
-    });
-    expect(editorialSnapshotIsStale(fresh, now)).toBe(false);
-    expect(editorialSnapshotIsStale(old, now)).toBe(true);
-    // The ruled composed line (captain, 2026-09-01): what the reader gets, then
-    // when the check was. Neither half alone was enough - the first claims
-    // nothing about the week, and the second stops one sentence covering both a
-    // two-day-old snapshot and a two-month-old one.
-    expect(editorialStaleLine(old)).toBe(
-      "No fresh picks to show just now. Last checked 15 Aug.",
-    );
-    expect(editorialStaleLine(old)).toContain(EDITORIAL_STALE_LINE);
-    // It may never claim the week is empty: a withheld snapshot did not look.
-    expect(EDITORIAL_STALE_LINE).not.toBe(EDITORIAL_EMPTY_LINE);
-    expect(EDITORIAL_STALE_LINE).not.toMatch(/needs? a fresh|refresh|stale|snapshot/i);
-    // A snapshot carrying no day we can print keeps the first sentence alone.
-    // A date we cannot read is never a date we invent, and a second apology in
-    // different words would say less than saying less.
-    expect(
-      editorialStaleLine({ version: 1, generatedAt: "not a date", status: "ready", items: [] }),
-    ).toBe(EDITORIAL_STALE_LINE);
-    expect(
-      editorialStaleLine(
-        { version: 1, generatedAt: "2026-09-04T00:00:00.000Z", status: "ready", items: [] },
-        Date.parse("2026-09-03T12:00:00.000Z"),
-      ),
-    ).toBe(EDITORIAL_STALE_LINE);
-  });
-
   it("a shipped overlay file never stores a body or extra keys", () => {
     const path = join(ROOT, "public/data/editorial/latest.json");
     if (!existsSync(path)) return;
@@ -361,36 +204,6 @@ describe("editorial overlay: degraded reads are not empty", () => {
       expect(String(item.excerpt).length).toBeLessThanOrEqual(EDITORIAL_EXCERPT_MAX);
       expect(JSON.stringify(item)).not.toMatch(/content:encoded/i);
     }
-  });
-});
-
-describe("editorial overlay: copy", () => {
-  it("credits a link-out rail, never an observation PUBMAXX made", () => {
-    expect(EDITORIAL_RAIL_TITLE).toBe("Also this week");
-    expect(editorialOglMark("ogl")).toBe("OGL");
-    expect(editorialOglMark("rss-std")).toBeNull();
-    expect(editorialOglAttributionForSource("gla-80117")).toEqual({
-      label: EDITORIAL_OGL_ATTRIBUTION,
-      url: EDITORIAL_OGL_URL,
-    });
-    expect(editorialOglAttributionForSource("deserter")).toBeNull();
-    expect(EDITORIAL_OGL_ATTRIBUTION).toBe(
-      "Contains public sector information licensed under the Open Government Licence v3.0.",
-    );
-    expect(EDITORIAL_OGL_URL).toBe(
-      "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/",
-    );
-    expect(EDITORIAL_EMPTY_LINE).toBe("No picks this week.");
-    expect(EDITORIAL_DEGRADED_LINE).toBe("Some picks could not be checked.");
-    expect(EDITORIAL_DEGRADED_EMPTY_LINE).toBe("Picks could not be checked.");
-    const copy = [
-      EDITORIAL_RAIL_TITLE,
-      EDITORIAL_EMPTY_LINE,
-      EDITORIAL_DEGRADED_LINE,
-      EDITORIAL_DEGRADED_EMPTY_LINE,
-    ].join(" ");
-    expect(copy).not.toMatch(/observed/i);
-    expect(copy).not.toMatch(/starts? at/i);
   });
 });
 

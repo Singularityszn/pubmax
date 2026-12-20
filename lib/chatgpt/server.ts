@@ -130,6 +130,7 @@ async function routeResult(
   }
   const { stops, budgetPence, category, zeroProof, pintCosts, pintPrices, priceEvidence, selectedPrices, knownPence, missingPrices } = routePricing(venues, input, generated);
   const warnings = [NOTICE, "Costs cover one selected drink per stop per person. Food, travel and admission are extra."];
+  if (generated?.under18s) warnings.push("Check whether each pub admits people under 18 at the planned time. Only consider alcohol-free drinks.");
   if (walkingBasis === "straight-line") warnings.push("Walking uses straight-line estimates. Street routes can take longer.");
   if (!input.startsAt) warnings.push("No start time was supplied. Opening hours are not confirmed for your visit.");
   if (!generated) warnings.push("The route changed. Opening hours, access and other preferences need checking again.");
