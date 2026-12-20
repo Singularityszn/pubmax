@@ -1019,6 +1019,7 @@ export default function VenueOverviewTab({
       communityPrices={communityPrices}
       canSubmitPrice={priceEntryAllowed}
       showSignInGate={priceSignInRequested}
+      focusSignIn={priceSignInRequested}
       authLoading={priceAuthLoading}
       baselinePriceGbp={latestContributorPrice ?? venue.cheapestPrice}
       replaceEstimate={replacesEstimate}

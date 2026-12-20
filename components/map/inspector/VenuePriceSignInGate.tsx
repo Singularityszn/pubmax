@@ -11,13 +11,16 @@ export default function VenuePriceSignInGate({
   venueName,
   venueId,
   loading,
+  focusOnOpen,
 }: {
   venueName: string;
   venueId: string;
   loading: boolean;
+  focusOnOpen: boolean;
 }) {
   const title = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
+    if (!focusOnOpen) return;
     const frame = requestAnimationFrame(() => {
       const heading = title.current;
       if (!heading || heading.closest("[hidden], [inert]")) return;
@@ -27,7 +30,7 @@ export default function VenuePriceSignInGate({
       heading.scrollIntoView({ block: "start", behavior: scrollMotionBehavior() });
     });
     return () => cancelAnimationFrame(frame);
-  }, [venueId]);
+  }, [focusOnOpen, venueId]);
 
   useEffect(() => {
     if (!loading) {
