@@ -33,7 +33,7 @@ it("reuses completed base-pub reads and refreshes changed evidence", async () =>
   const ids = Array.from({ length: 300 }, (_, index) => `venue-uk-n${index}`);
   const evidence = new Map(ids.map((id) => [id, "unchanged"]));
   await act(async () => root.render(createElement(View, { ids, evidence })));
-  expect(fetcher.mock.calls.map(([input]) => new URL(String(input), "http://localhost").searchParams.getAll("venueId").length)).toEqual([256, 44]);
+  expect(fetcher.mock.calls.map(([input]) => new URL(String(input), "http://localhost").searchParams.getAll("venueId").length)).toEqual([200, 100]);
   expect(host.textContent?.split(",")[0]).toBe("absent");
   await act(async () => root.render(createElement(View, { ids: [...ids].reverse(), evidence })));
   expect(fetcher).toHaveBeenCalledTimes(2);
@@ -41,6 +41,23 @@ it("reuses completed base-pub reads and refreshes changed evidence", async () =>
   changed.set(ids[0]!, "new price");
   await act(async () => root.render(createElement(View, { ids, evidence: changed })));
   expect(fetcher).toHaveBeenCalledTimes(3);
+});
+
+it("asks an older server again in its 100-id pieces and keeps that size for the page", async () => {
+  const sizes = (calls: unknown[][]) => calls.map(([input]) => new URL(String(input), "http://localhost").searchParams.getAll("venueId").length);
+  const fetcher = vi.fn(async (input: RequestInfo | URL) => {
+    const ids = new URL(String(input), "http://localhost").searchParams.getAll("venueId");
+    if (ids.length > 100) return new Response(null, { status: 400 });
+    return Response.json({ presence: Object.fromEntries(ids.map((id) => [id, "absent"])) });
+  });
+  vi.stubGlobal("fetch", fetcher);
+  const ids = Array.from({ length: 300 }, (_, index) => `venue-uk-n${index}`);
+  await act(async () => root.render(createElement(View, { ids, evidence: new Map() })));
+  expect(sizes(fetcher.mock.calls)).toEqual([200, 100, 100, 100]);
+  expect(host.textContent?.split(",").every((value) => value === "absent")).toBe(true);
+  const later = Array.from({ length: 150 }, (_, index) => `venue-uk-w${index}`);
+  await act(async () => root.render(createElement(View, { ids: later, evidence: new Map() })));
+  expect(sizes(fetcher.mock.calls.slice(4))).toEqual([100, 50]);
 });
 
 it("does not cache unknown reads", async () => {

@@ -1466,28 +1466,29 @@ describe("GET /api/price-submit", () => {
     expect(priced.headers.get("cache-control")).toContain("no-store");
   });
 
-  it("returns provisional visibility only for requested base ids", async () => {
+  it("returns provisional visibility only for requested base ids, up to the last id of a full read", async () => {
     const result = await getUkBaseIdIndex();
     expect(result.status).toBe("ready");
     if (result.status !== "ready") throw new Error("base index unavailable");
-    const [marked, empty] = [...result.ids].slice(0, 2);
-    expect(marked).toBeTruthy();
-    expect(empty).toBeTruthy();
-    await POST(
-      post({ venueId: marked, drinkCategory: "beer", priceGbp: 4.2 }),
-    );
+    // The store answers at most one 64-id group per call. The last id of a
+    // full read must still come back, or its mark vanishes as "no mark".
+    const ids = [...result.ids].slice(0, MAX_BASE_VENUE_IDS_PER_REQUEST);
+    expect(ids).toHaveLength(MAX_BASE_VENUE_IDS_PER_REQUEST);
+    const first = defined(ids[0]);
+    const last = defined(ids[MAX_BASE_VENUE_IDS_PER_REQUEST - 1]);
+    for (const venueId of [first, last]) {
+      await POST(post({ venueId, drinkCategory: "beer", priceGbp: 4.2 }));
+    }
 
     const response = await GET(
-      get(
-        `?scope=provisional-base&venueId=${encodeURIComponent(defined(marked))}&venueId=${encodeURIComponent(defined(empty))}`,
-      ),
+      get(`?scope=provisional-base&${ids.map((id) => `venueId=${encodeURIComponent(id)}`).join("&")}`),
     );
     expect(response.status).toBe(200);
     const body = (await response.json()) as {
       venueIds: string[];
       degraded?: boolean;
     };
-    expect(body).toEqual({ venueIds: [marked] });
+    expect({ ...body, venueIds: [...body.venueIds].sort() }).toEqual({ venueIds: [first, last].sort() });
     expect(JSON.stringify(body)).not.toContain("priceGbp");
   });
 

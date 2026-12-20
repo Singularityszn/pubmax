@@ -93,3 +93,20 @@ it("cancels both reads on unmount and does not dispatch another chunk", async ()
   await answer(1);
   expect(requests).toHaveLength(2);
 });
+
+// Last in this file: the page keeps the older server's size from here on.
+it("asks an older server again in its 64-id pieces and keeps that size for the page", async () => {
+  const ids = Array.from({ length: 600 }, (_, i) => `venue-uk-n${i}`);
+  await act(async () => read(ids));
+  expect(requests.map((request) => request.ids.length)).toEqual([256, 256]);
+  // Both large reads were already in flight. Nothing sent after a refusal is large.
+  await answer(0, 400);
+  await answer(1, 400);
+  for (let index = 2; index < requests.length; index += 1) await answer(index);
+  const retried = requests.slice(2);
+  expect(retried.every((request) => request.ids.length <= 64)).toBe(true);
+  expect(retried.flatMap((request) => request.ids).sort()).toEqual([...ids].sort());
+  const sent = requests.length;
+  await act(async () => read(Array.from({ length: 100 }, (_, i) => `venue-uk-w${i}`)));
+  expect(requests.slice(sent).map((request) => request.ids.length)).toEqual([64, 36]);
+});
