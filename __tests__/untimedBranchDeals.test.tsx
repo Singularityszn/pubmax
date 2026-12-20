@@ -4,7 +4,7 @@ import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
 import { PubHappyHour } from "@/components/offers/OfferWindow";
 import craftUnion from "@/data/craft_union_offers.json";
-import independent from "@/data/independent_pub_offers.json";
+import { specialOfferEntries } from "@/lib/branchSpecialOffers";
 import { isVerifiedClosedVenue } from "@/lib/verifiedClosedPubs";
 import { publishedOffers } from "@/lib/publishedOffers";
 
@@ -104,8 +104,9 @@ it("shows the football condition at Wick Lodge alongside its separate Monday dea
 });
 
 it("keeps each conditional card on its operator page, with no independent price or scheduled copy", () => {
-  const branches = Object.entries(independent.branches);
-  expect(branches).toHaveLength(102);
+  const branches = specialOfferEntries;
+  expect(new Set(branches.map(([id]) => id)).size).toBe(branches.length);
+  expect(branches).toHaveLength(289);
   const keys = new Set<string>();
   for (const [id, branch] of branches) {
     expect(Object.hasOwn(craftUnion.branches, id)).toBe(false);
@@ -125,5 +126,5 @@ it("keeps each conditional card on its operator page, with no independent price 
       if (schedule) expect(JSON.stringify(schedule)).not.toContain(JSON.stringify(offer.title));
     }
   }
-  expect(keys.size).toBe(180);
+  expect(keys.size).toBe(679);
 });
