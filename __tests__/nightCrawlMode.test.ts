@@ -60,6 +60,11 @@ vi.mock("@/lib/activePlan", async (importOriginal) => {
       startTime: "2026-08-05T20:00:00.000Z",
       stopIndex: harness.activeCursor,
     }),
+    readOwnedActivePlan: () => ({
+      id: PLAN_ID,
+      startTime: "2026-08-05T20:00:00.000Z",
+      stopIndex: harness.activeCursor,
+    }),
     setActivePlanStopIndex: harness.setActiveCursor,
     subscribeActivePlan: () => () => undefined,
   };
