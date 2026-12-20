@@ -25,6 +25,11 @@ import type { Venue } from "@/lib/venues";
 export const site = "https://pubmaxxing.com";
 const key = (s: string) => normal(s.replace(/['’]/g, "").replaceAll("&", " and "));
 
+function americanoColour(label: string) {
+  const name = label.replace(/ v$/, "");
+  return /^(black|white) americano$/.exec(name)?.[1] ?? /^americano (black|white)$/.exec(name)?.[1];
+}
+
 export function identity(pub: Venue) {
   return { id: pub.id, name: pub.name, address: pub.address || null, borough: pub.primaryBorough, url: site + "/pubs/" + encodeURIComponent(pub.id) };
 }
@@ -83,6 +88,7 @@ function matches(query: string, serving: "any" | "pint" | undefined) {
   if (zero) return zero;
   const category = DRINK_CATEGORIES.find(c => q === normal(c) || q === normal(c) + "s");
   const subtype = DRINK_SUBTYPES.find(s => key(s.label) === q);
+  const americano = americanoColour(q);
   const tea = /^(?:(?:green|black|iced|herbal|mint|english breakfast) )?teas?$/.test(q);
   const requested = softDrink.test(q) ? "soft-drink" : category ?? subtype?.category ?? drinkCategoryFromText(query);
   const pint = serving === "pint" || (!serving && requested === "beer" && q !== "cider");
@@ -98,7 +104,9 @@ function matches(query: string, serving: "any" | "pint" | undefined) {
     if (!query) return true;
     if (category) return category === p.category && !(category === "beer" && cider);
     if (subtype) return p.category === subtype.category && haystackMatchesSubtype(p.drink, subtype);
-    return !!q && (" " + key(p.drink) + " ").includes(" " + q + " ");
+    const name = key(p.drink);
+    if (americano && p.category === "coffee" && americanoColour(name) === americano) return true;
+    return !!q && (" " + name + " ").includes(" " + q + " ");
   };
 }
 
@@ -140,7 +148,7 @@ function groupedRequest(query: string) {
 }
 
 function drinkRequest({ drink, serving }: OfferQuery) {
-  const query = key(drink ?? "").replace(/^(?:the )?cheap(?:est)? /, "");
+  const query = key((drink ?? "").trim().replace(/^an?\s+/i, "")).replace(/^(?:the )?cheap(?:est)? /, "");
   if (drink && !query) throw new NightArchitectError("Give a drink name or category.");
   if (!drink || /^pints?$/.test(query) || (/^beers?$/.test(query) && serving !== "any")) {
     return { kind: "pints", match: pintPrice };
@@ -148,9 +156,12 @@ function drinkRequest({ drink, serving }: OfferQuery) {
   const group = groupedRequest(query);
   if (group) return { kind: "groups", match: (p: Price) =>
     !!p.observedAt && (serving !== "pint" || isPintServingField(p.measure, drinkGroup(p))) && group(p) };
-  if (serving !== "pint" && /^(?:pot of tea|tea pot)$/.test(query)) {
-    const tea = matches("tea", serving);
-    return { kind: "menu", match: (p: Price) => tea(p) && p.measure?.toLowerCase() === "pot" };
+  const cup = /^cups? of (.+)$/.exec(query)?.[1];
+  if (cup || /^(?:pot of tea|tea pot)$/.test(query)) {
+    const measure = cup ? "cup" : "pot";
+    const item = matches(cup ?? "tea", "any");
+    return { kind: "menu", match: (p: Price) =>
+      serving !== "pint" && p.measure?.toLowerCase() === measure && item(p) };
   }
   const pint = /^pints? of (.+)$/.exec(query);
   const item = (pint?.[1] ?? query).replace(/^(coffee|tea|juice) drinks?$/, "$1");
