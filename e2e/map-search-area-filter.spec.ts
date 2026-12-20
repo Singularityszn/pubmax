@@ -57,7 +57,7 @@ test("area picks clear the text filter before priced pins paint", async ({ page 
   const search = await openMapSearch(page);
   await search.fill("White");
   const whitechapel = page.getByRole("group", { name: "Areas", exact: true })
-    .getByRole("option", { name: "Whitechapel Tower Hamlets", exact: true });
+    .getByRole("option", { name: /^Whitechapel Tower Hamlets\b/i });
   await expect(whitechapel).toBeVisible({ timeout: 20_000 });
   await whitechapel.click();
 
@@ -99,9 +99,3 @@ test("area picks clear the text filter before priced pins paint", async ({ page 
   await expect(page.locator(".mapSoftRetry")).toHaveCount(0);
   await expect(page.getByText("Area updates are unavailable right now.", { exact: true })).toBeHidden();
 });
-
-declare global {
-  interface Window {
-    __areaOpenShifts?: () => Array<{ startTime: number; value: number }>;
-  }
-}

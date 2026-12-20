@@ -6,6 +6,7 @@ import { ForkKnife, MapPin } from "lucide-react";
 
 import { MapRecoveryRows } from "./MapRecovery";
 import MapPhoneVenueSheet from "@/components/map/MapPhoneVenueSheet";
+import MapVenueThumbnail from "@/components/mobile/MapVenueThumbnail";
 import { Chip } from "@/components/ui/chip";
 import CompactVenuePrice, { isStandaloneAmount } from "@/components/map/CompactVenuePrice";
 import CheaperNowList, { CheaperNowMark } from "@/components/map/CheaperNowList";
@@ -31,6 +32,19 @@ function venueLabel(row: MapVenueListModel["rows"][number], phone: boolean) {
   if (phone) return row.priceEvidence?.priceLabel ?? (row.priceLabel === SEE_PINT_PRICE ? SEE_PINT_PRICE : "No price yet");
   return <CompactVenuePrice priceLabel={row.priceLabel} anchor={row.anchor}
     band={row.priceBand ?? null} className="mapVenueListCompactPrice" />;
+}
+
+function RowName({ phone, name, venueId, restaurant }: { phone: boolean; name: string; venueId?: string; restaurant?: boolean }) {
+  const Icon = restaurant ? ForkKnife : MapPin;
+  return (
+    <>
+      {phone ? <MapVenueThumbnail venueId={venueId} name={name} /> : null}
+      <span className="mapVenueListItemName">
+        {phone ? null : <Icon size={14} aria-hidden="true" />}
+        {name}
+      </span>
+    </>
+  );
 }
 
 function RowMeta({ children, label, phone }: { children: ReactNode; label: ReactNode; phone: boolean }) {
@@ -189,7 +203,16 @@ export default function MapVenueList({
   const [pageState, setPageState] = useState<{ sort: MapVenueListSortMode; page: number }>({ sort: sortMode, page: 0 });
   if (pageState.sort !== sortMode) setPageState({ sort: sortMode, page: 0 });
   const page = pageState.sort === sortMode ? pageState.page : 0;
-  const visibleUkBaseModel = model.drinkList || model.nonPintLens ? EMPTY_UK_BASE_MODEL : ukBaseModel;
+  const visibleUkBaseModel = useMemo(() => {
+    if (model.drinkList || model.nonPintLens) return EMPTY_UK_BASE_MODEL;
+    if (!phone || !open || !model.rows.length || !ukBaseModel.rows.length) return ukBaseModel;
+    // A curated pin can arrive one frame before its linked base pin retires.
+    const listed = new Set(model.rows.map((row) => row.id));
+    const rows = ukBaseModel.rows.filter(({ pub }) => !listed.has(pub.curatedVenueId));
+    const hidden = ukBaseModel.rows.length - rows.length;
+    if (!hidden) return ukBaseModel;
+    return { ...ukBaseModel, rows, total: ukBaseModel.total - hidden, shown: rows.length };
+  }, [model.drinkList, model.nonPintLens, model.rows, open, phone, ukBaseModel]);
   const visibleRestaurantModel = model.drinkList ? EMPTY_RESTAURANT_MODEL : restaurantModel;
   const latestBaseRows = useMemo(() => new Map(ukBaseModel.rows.map((row) => [row.id, row])), [ukBaseModel.rows]);
   const liveOrderedRows = useMemo(() => {
@@ -245,8 +268,8 @@ export default function MapVenueList({
   const baseStart = Math.max(0, start - model.rows.length);
   const baseEnd = Math.max(0, start + PAGE_SIZE - model.rows.length);
   const baseRows = visibleUkBaseModel.rows.slice(baseStart, baseEnd);
-  const restaurantStart = Math.max(0, start - model.rows.length - ukBaseModel.rows.length);
-  const restaurantEnd = Math.max(0, start + PAGE_SIZE - model.rows.length - ukBaseModel.rows.length);
+  const restaurantStart = Math.max(0, start - model.rows.length - visibleUkBaseModel.rows.length);
+  const restaurantEnd = Math.max(0, start + PAGE_SIZE - model.rows.length - visibleUkBaseModel.rows.length);
   const restaurantRows = visibleRestaurantModel.rows.slice(restaurantStart, restaurantEnd);
   const { total: groupedTotal, shown: groupedShown, truncated: groupedTruncated, firstRowId: groupedFirstRowId } = summarizeListGroups([
     model,
@@ -441,10 +464,8 @@ export default function MapVenueList({
                             onClick={() => entry.kind === "base" ? onSelectUkBasePub(entry.row.pub) : onSelectVenue(row.id)}
                             onPointerEnter={() => { if (entry.kind === "venue") onPrefetchVenue(row.id); }}
                             onFocus={() => { if (entry.kind === "venue") onPrefetchVenue(row.id); }}>
-                            <span className="mapVenueListItemName">
-                              {entry.kind === "restaurant" ? <ForkKnife size={14} aria-hidden="true" /> : <MapPin size={14} aria-hidden="true" />}
-                              {row.name}
-                            </span>
+                            <RowName phone={phone} name={row.name} restaurant={entry.kind === "restaurant"}
+                              venueId={entry.kind === "venue" ? entry.row.id : undefined} />
                             <RowMeta phone={phone} label={entry.kind === "venue"
                               ? venueLabel(entry.row, phone)
                               : estimateLabel ?? row.priceLabel}>
@@ -483,10 +504,7 @@ export default function MapVenueList({
                           onPointerEnter={() => onPrefetchVenue(row.id)}
                           onFocus={() => onPrefetchVenue(row.id)}
                         >
-                          <span className="mapVenueListItemName">
-                            <MapPin size={14} aria-hidden="true" />
-                            {row.name}
-                          </span>
+                          <RowName phone={phone} name={row.name} venueId={row.id} />
                           <RowMeta phone={phone} label={venueLabel(row, phone)}>
                             <span>{row.typeLabel}</span>
                             {typeof row.distanceKm === "number" ? (
@@ -516,10 +534,7 @@ export default function MapVenueList({
                             onSelectUkBasePub(row.pub);
                           }}
                         >
-                          <span className="mapVenueListItemName">
-                            <MapPin size={14} aria-hidden="true" />
-                            {row.name}
-                          </span>
+                          <RowName phone={phone} name={row.name} />
                           <RowMeta phone={phone} label={row.priceLabel}>
                             {typeof row.distanceKm === "number" ? (
                               <span className="mapVenueListItemDist">{formatLogNearbyDistance(row.distanceKm)}</span>
@@ -547,10 +562,7 @@ export default function MapVenueList({
                             onSelectVenue(row.id);
                           }}
                         >
-                          <span className="mapVenueListItemName">
-                            <ForkKnife size={14} aria-hidden="true" />
-                            {row.name}
-                          </span>
+                          <RowName phone={phone} name={row.name} restaurant />
                           <RowMeta phone={phone} label={row.priceLabel}>
                             {typeof row.distanceKm === "number" ? (
                               <span className="mapVenueListItemDist">{formatLogNearbyDistance(row.distanceKm)}</span>

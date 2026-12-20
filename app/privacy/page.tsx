@@ -712,6 +712,11 @@ export default function PrivacyPage() {
             identifiers and cookies are removed when the app loads.
           </li>
           <li>
+            If you save an area, this browser keeps the public pub list and
+            prices. Anyone using it can see them. Choose Remove saved area
+            in Saved pubs to delete a list.
+          </li>
+          <li>
             Preferences and app state: theme, your device night profile, your
             remembered area, what you&rsquo;ve already been shown once. We
             don&rsquo;t upload those stored values as a bundle. An area choice

@@ -48,7 +48,10 @@ vi.mock("@/lib/diaryStore", async (importOriginal) => {
 });
 
 import { GET, POST } from "@/app/api/saved-pubs/route";
+import * as transport from "@/lib/authedFetch";
 import { BEEN_HERE_CARRY_ACTION, BEEN_HERE_LIST } from "@/lib/beenHere";
+import { WANT_TO_VISIT_LIST } from "@/lib/savedListPolicy";
+import { toggleSaveDurable } from "@/lib/savedPubs";
 import { __resetMemoryProfiles, memoryProfileStore } from "@/lib/profileStore";
 import { __resetMemorySavedPubs } from "@/lib/savedPubsStore";
 import { getVenueIndex, resolveVenue } from "@/lib/venueIndex";
@@ -89,6 +92,97 @@ async function listFor(handle: string): Promise<Array<{ venueId: string; listTyp
   const res = await GET(new Request(`${URL_BASE}?handle=${handle}`));
   return ((await res.json()) as { saved: Array<{ venueId: string; listType: string }> }).saved;
 }
+
+describe("wantToVisit", () => {
+  function save(venueId = lamb) {
+    return POST(new Request(URL_BASE, {
+      method: "POST",
+      body: JSON.stringify({ handle: "mia", action: "wantToVisit", venueId, listType: BEEN_HERE_LIST }),
+    }));
+  }
+
+  it("adds only to Want to Visit, even if the sign-in return retries a lost response", async () => {
+    caller.id = "user-mia";
+    expect(await (await save()).json()).toEqual({ outcome: "saved" });
+    expect(await (await save()).json()).toEqual({ outcome: "already_saved" });
+    expect(await listFor("mia")).toEqual([expect.objectContaining({ venueId: lamb, listType: "Want to Visit" })]);
+  });
+
+  it("rejects a guest and an unknown pub without changing the list", async () => {
+    expect((await save()).ok).toBe(false);
+    caller.id = "user-mia";
+    expect((await save("venue-missing")).ok).toBe(false);
+    expect(await listFor("mia")).toEqual([]);
+  });
+
+  it("rejects a Want to visit tap from the previous account without changing either list", async () => {
+    await memoryProfileStore.createOwned("sam", "user-sam");
+    caller.id = "user-sam";
+    const response = await save();
+    expect(await listFor("sam")).toEqual([]);
+    expect(await listFor("mia")).toEqual([]);
+    expect(response.status).toBe(409);
+  });
+
+  it("keeps a public bookmark removed when a second tab repeats the removal", async () => {
+    caller.id = "user-mia";
+    expect((await save()).status).toBe(200);
+    const http = vi.spyOn(transport, "authedFetch").mockImplementation((_url, init) =>
+      POST(new Request(URL_BASE, init)),
+    );
+    try {
+      const setBookmark = (wanted: boolean) =>
+        toggleSaveDurable("mia", lamb, WANT_TO_VISIT_LIST, undefined, "pub", wanted);
+      expect(await setBookmark(false)).toEqual([]);
+      expect(await setBookmark(false)).toEqual([]);
+      expect(await listFor("mia")).toEqual([]);
+      expect(await setBookmark(true)).toHaveLength(1);
+      expect(await setBookmark(true)).toHaveLength(1);
+    } finally {
+      http.mockRestore();
+    }
+  });
+
+  it("keeps a national pub's own name and map position outside the city index", async () => {
+    caller.id = "user-mia";
+    const venueId = "venue-uk-n13069601460";
+    expect((await save(venueId)).ok).toBe(true);
+    expect(await listFor("mia")).toEqual([expect.objectContaining({
+      venueId, venueName: "The Black Lion", venueMapUrl: expect.stringContaining(`sel=${venueId}&at=`),
+    })]);
+  });
+});
+
+describe("save after sign-in", () => {
+  function resume(listType: string, handle = "mia") {
+    return POST(new Request(URL_BASE, {
+      method: "POST",
+      body: JSON.stringify({ action: "ensureSaved", handle, venueId: lamb, listType }),
+    }));
+  }
+
+  it("keeps an existing bookmark when the email link or a lost answer is retried", async () => {
+    caller.id = "user-mia";
+    const list = "Want to Visit";
+    expect((await resume(list)).status).toBe(200);
+    const answer = await resume(list);
+    expect(answer.status).toBe(200);
+    expect((await answer.json()).saved).toMatchObject([{ venueId: lamb, listType: list }]);
+    expect(await listFor("mia")).toHaveLength(1);
+  });
+
+  it("does not replay a save anonymously or into a different account", async () => {
+    expect((await resume("Historic")).ok).toBe(false);
+    caller.id = "user-mia";
+    expect((await resume("Historic", "sam")).ok).toBe(false);
+    const stalePress = await POST(new Request(URL_BASE, {
+      method: "POST",
+      body: JSON.stringify({ handle: "sam", venueId: lamb, listType: "Historic" }),
+    }));
+    expect(stalePress.status).toBe(409);
+    expect(await listFor("mia")).toEqual([]);
+  });
+});
 
 describe("carryBeenHere", () => {
   it.each([0, 20])("does not award points or league visits for fabricated coordinates with accuracy %s", async (accuracy) => {

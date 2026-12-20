@@ -36,7 +36,7 @@ export function ThreadLoading() {
   </>;
 }
 
-export function ThreadLoadingShell({ attachViewport }: { attachViewport: RefCallback<HTMLDivElement> }) {
+export function ThreadLoadingShell({ attachViewport }: { attachViewport?: RefCallback<HTMLDivElement> }) {
   return <div className="messageThread">
     <div ref={attachViewport} className="messageThreadShell">
       <div className="threadHeaderGroup">
