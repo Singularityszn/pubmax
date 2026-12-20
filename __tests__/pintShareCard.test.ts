@@ -4,7 +4,10 @@
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { lookupVenueDetail } = vi.hoisted(() => ({ lookupVenueDetail: vi.fn() }));
+const { lookupVenueDetail, readPublishedPubPrice } = vi.hoisted(() => ({
+  lookupVenueDetail: vi.fn(), readPublishedPubPrice: vi.fn(),
+}));
+vi.mock("@/lib/publishedPubPrice.server", () => ({ readPublishedPubPrice }));
 
 vi.mock("@/lib/venueDetailIndex", () => ({
   lookupVenueDetail,
@@ -16,6 +19,7 @@ vi.mock("@/lib/supabase", async (importOriginal) => {
 });
 
 import { GET } from "@/app/api/pint-card/route";
+import { ledgerPublishedPrice } from "@/lib/ledgerPublishedPrice";
 import { __resetPintDrops } from "@/lib/pintDrops";
 import { pintShareMetadata } from "@/lib/pintShare";
 import { resolvePintShare } from "@/lib/pintShare.server";
@@ -44,10 +48,30 @@ function pub(overrides: Record<string, unknown> = {}) {
 
 beforeEach(() => {
   lookupVenueDetail.mockReset();
+  readPublishedPubPrice.mockReset();
   __resetPintDrops();
 });
 
 describe("resolvePintShare", () => {
+  it.each([
+    ["pint", "The pub", READ, true],
+    ["half pint", "The pub", READ, false],
+    ["pint", "", READ, false],
+    ["pint", "The pub", "", false],
+  ] as const)("checks a city's listed %s, publisher %s and date %s", async (servingSize, publisher, observedAt, eligible) => {
+    const venue = { ...pub(), id: "venue-mcr-example", name: "Arms", locality: "Manchester",
+      cheapestPrice: null, cheapestPint: null, prices: [], sourcedPrice: null };
+    lookupVenueDetail.mockResolvedValueOnce({ status: "found", venue });
+    const publishedPrice = ledgerPublishedPrice(venue, {
+      listed: { priceGbp: 4.3, drinkLabel: "Lager", sourceUrl: "https://example.org/menu", servingSize, publisher, observedAt },
+    });
+    readPublishedPubPrice.mockResolvedValueOnce({ priceVenue: venue, publishedPrice });
+    const result = await resolvePintShare(venue.id);
+    expect(result.venue?.id).toBe(venue.id);
+    if (eligible) expect(result.share).toMatchObject({ priceGbp: 4.3, publisher, readDay: "2 Oct 2026" });
+    else expect(result.share).toBeNull();
+  });
+
   it("reads the figure, its publisher and its day from the dataset", async () => {
     lookupVenueDetail.mockResolvedValue({ status: "found", venue: pub() });
     const { venue, share } = await resolvePintShare("venue-crosse-keys");

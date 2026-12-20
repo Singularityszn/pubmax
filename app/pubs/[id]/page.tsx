@@ -40,7 +40,7 @@ import { getListedBuilding } from "@/lib/heritageListings";
 import { priceBandLabel, type PriceBand } from "@/lib/priceBand";
 import { pintDisplayName, pubPintRows } from "@/lib/pubPintRows";
 import { pintShareCardVenue, pintShareMetadata, PINT_SHARE_CARD_PARAM } from "@/lib/pintShare";
-import { venuePintShare } from "@/lib/venuePintShare";
+import { pubPagePintShare } from "@/lib/pintShare.server";
 import { lookupUkBasePub } from "@/lib/ukBaseIndex";
 import { ukBaseIdFor, type UkBasePub } from "@/lib/ukBasePubs";
 import { lookupCanonicalVenueId } from "@/lib/venueAliases";
@@ -419,7 +419,7 @@ async function renderPub(venue: Venue, pintCard: boolean) {
   );
   const { priceVenue, bundle, publishedPrice } = record;
   const listedPint = publishedPrice.publishedPint;
-  const sharedPint = pintCard ? venuePintShare(venue) : null;
+  const sharedPint = pintCard ? await pubPagePintShare(venue, record) : null;
   const recordedPriceDay = formatRecordedPriceDay(listedPint?.observedOn ?? null);
   const band = venue.priceBand === undefined ? null : BANDS[venue.priceBand];
   const hours = venue.openingHours;
