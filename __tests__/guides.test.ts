@@ -92,7 +92,11 @@ describe("pickPubOfTheWeek", () => {
     for (let week = 0; week < 10; week += 1) {
       const pick = pickPubOfTheWeek([...passedOver, only], new Date(start + week * WEEK_MS));
       expect(pick?.pub.slug).toBe("the-only-one");
-      expect(pick?.sourceHref).toBe("https://en.wikipedia.org/wiki/the-only-one");
+      expect(pick?.credit).toEqual({
+        kind: "cited",
+        source: "Wikipedia",
+        href: "https://en.wikipedia.org/wiki/the-only-one",
+      });
     }
     expect(pickPubOfTheWeek(passedOver, new Date(start))).toBeNull();
   });

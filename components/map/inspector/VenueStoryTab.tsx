@@ -8,7 +8,7 @@ import { ClaimBadge } from "@/components/map/venueInspectorBits";
 import { discardBody } from "@/lib/responseBody";
 import { formatPrice, type Venue } from "@/lib/venues";
 import { buildVenueClaims } from "@/lib/curation";
-import { heritageSourceLabel } from "@/lib/historicFilter";
+import { factCredit, heritageSourceLabel, isOurNote, OUR_NOTE } from "@/lib/historicFilter";
 import DataCreditsLink from "@/components/legal/DataCreditsLink";
 import { heritageReadLabel, sanitizeHeritageFacts, type HeritageFact } from "@/lib/heritageFacts";
 import { presentableNightOutPlaceDescription as presentableDescription } from "@/lib/nightOutPlaceContract.mjs";
@@ -169,7 +169,7 @@ export default function VenueStoryTab({
                 <p className="heritageFactText">{fact.fact}</p>
                 <div className="heritageFactMeta">
                   <span className="heritageSourceChip" data-source={fact.source}>
-                    {heritageSourceLabel(fact.source)}
+                    {isOurNote(fact) ? OUR_NOTE : heritageSourceLabel(fact.source)}
                   </span>
                   {heritageReadLabel(fact.observedAt) ? (
                     <span className="heritageFactRead">{heritageReadLabel(fact.observedAt)}</span>
@@ -182,7 +182,9 @@ export default function VenueStoryTab({
                       rel="noopener noreferrer"
                       onClick={fact.source === "nhle" ? () => noteCrawlBingoAction("listed", venue.id) : undefined}
                     >
-                      Source
+                      {(isOurNote(fact) || fact.source === "wikidata") && factCredit(fact).kind !== "cited"
+                        ? "Read more"
+                        : "Source"}
                       <ExternalLink size={14} />
                     </a>
                   ) : null}
