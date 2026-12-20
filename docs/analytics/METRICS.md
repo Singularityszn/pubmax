@@ -320,7 +320,10 @@ It excludes today. For each entry template and source, divide visitor-days with
 a guide pub, menu, directions or Plan tap or a venue acceptance by arrivals.
 The 60-second column counts the subset with a first such action within
 60 seconds of landing. A booking click counts separately and cannot confirm
-a reservation. Check that each emitter is live before interpreting zeros.
+a reservation. The query also reports visitor-days with a price list tap
+(`price_list_days`) or a pub map tap (`pub_map_days`). These columns can
+overlap. Neither tap changes the definition of `useful_days`. Check that
+each emitter is live before interpreting zeros.
 
 Measure answer citations separately. Generate a blank sheet with
 `npm run --silent report:answer-citations -- --template`. Use `--help` for the
