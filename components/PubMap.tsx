@@ -4092,8 +4092,8 @@ function MapApplication({ model }: { model: LiveMapModel }) {
         ukBaseStatus={ukBaseStatus}
         cityName={mapContextName}
         open={mapListOpen && (!mobileViewport || mapSurfaceId === "venue-list")}
-        phone={mobileViewport}
-        onOpenChange={setMapListOpen}
+        phone={mobileViewport} onOpenChange={setMapListOpen}
+        detailOpen={detailOpen} map={liveMap} viewLanding={viewShardsLanding}
         loaded={ukNationalBrowse || (loaded && loadedCityId === cityId && visibleVenueState?.cityId === cityId)}
         venueDataFailed={venueIndexFailed}
         onRetryVenueData={reloadVenueIndex}
