@@ -40,13 +40,13 @@ export type AuthContextValue = {
   /** False only while that first settings read is still in flight. */
   socialProvidersResolved: boolean;
   /** Start the Google OAuth redirect. No-op (returns an error) when unconfigured. */
-  signInWithGoogle: (next?: string) => Promise<AuthStartResult>;
+  signInWithGoogle: (next?: string, priceDraft?: string) => Promise<AuthStartResult>;
   /** Start the Apple OAuth redirect. No-op when unconfigured. */
-  signInWithApple: (next?: string) => Promise<AuthStartResult>;
+  signInWithApple: (next?: string, priceDraft?: string) => Promise<AuthStartResult>;
   /** Start the Microsoft (Azure) OAuth redirect. No-op when unconfigured. */
-  signInWithMicrosoft: (next?: string) => Promise<AuthStartResult>;
+  signInWithMicrosoft: (next?: string, priceDraft?: string) => Promise<AuthStartResult>;
   /** Send a passwordless email link with normalized, non-enumerating feedback. */
-  signInWithEmail: (email: string, next?: string) => Promise<MagicLinkResult>;
+  signInWithEmail: (email: string, next?: string, priceDraft?: string) => Promise<MagicLinkResult>;
   /**
    * User cancelled an abandoned provider or magic-link attempt. Pass
    * `keepEmailLink` when a surface closes without cancelling a sent link, so

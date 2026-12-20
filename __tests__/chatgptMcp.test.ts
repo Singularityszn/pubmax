@@ -570,6 +570,33 @@ it("keeps alcohol out of ordinary drink searches but finds named spirits and coc
   }));
 });
 
+it("keeps nearby beer menus in exact London lookups alongside the extra coffee listings", async () => {
+  const client = await connect();
+  const result = await client.callTool({ name: "pub_prices", arguments: { name: "Penderel's Oak", area: "London" } });
+  expect(result.structuredContent).toMatchObject({
+    pubs: [{ id: "venue-uk-w1194233515", prices: expect.arrayContaining([
+      expect.objectContaining({ drink: "Guinness", measure: "Pint" }),
+    ]) }],
+  });
+});
+
+it("opens the same national pub menu from London and borough drink comparisons", async () => {
+  useMenuDate();
+  const client = await connect({ detail: publicPubDetails });
+  const id = "venue-uk-n12979925719";
+  const coffee = { drink: "Flat White", priceGbp: 3, measure: null };
+  for (const place of ["London", "Lambeth"]) {
+    const result = await client.callTool({ name: "find_cheap_drinks", arguments: { place, drink: "flat white" } });
+    expect(result.structuredContent).toMatchObject({
+      pubs: expect.arrayContaining([expect.objectContaining({ id, borough: "Lambeth", ...coffee })]),
+    });
+  }
+  const detail = await client.callTool({ name: "pubmaxx_venue_details", arguments: { venueId: id } });
+  expect(detail.structuredContent).toMatchObject({
+    area: "Lambeth", venues: [{ id, prices: expect.arrayContaining([expect.objectContaining(coffee)]) }],
+  });
+});
+
 it("keeps the selected coffee when Codex opens its venue by ID", async () => {
   useMenuDate();
   const client = await connect({ detail: publicPubDetails });
@@ -649,6 +676,34 @@ it("keeps requested servings and excludes low-alcohol beers from zero alcohol se
       expect(row.category).toBe(softDrink ? "soft-drink" : "alcohol-free");
       if (!softDrink) expect(row.drink).toMatch(/\b0(?:\.0\b|\s*%)/);
       expect(row.measure).toMatch(/^(?:pint|568\s*ml)$/i);
+    }
+  }
+});
+
+it("does not count draught lemonade as a pint in named or grouped searches", async () => {
+  useMenuDate();
+  const client = await connect();
+  const edinburgh = { lat: 55.9571783, lng: -3.1850761 };
+  const dunblane = { lat: 56.17836, lng: -3.96389 };
+  const find = async (drink: string, serving: "any" | "pint", at = edinburgh) => {
+    const result = await client.callTool({ name: "find_cheap_drinks", arguments: {
+      ...at, drink, serving, limit: 10,
+    } });
+    expect(result.isError).not.toBe(true);
+    return (result.structuredContent as { pubs: Array<{ measure: string }> }).pubs;
+  };
+  expect(await find("diet coke", "any")).toContainEqual(expect.objectContaining({
+    name: "Theatre Royal", drink: "Diet Coke", measure: "Draught",
+  }));
+  expect(await find("alcohol-free", "pint")).toContainEqual(expect.objectContaining({
+    name: "Theatre Royal", measure: expect.stringMatching(/^568\s*ml$/i),
+  }));
+  expect(await find("drinks", "pint", dunblane)).toContainEqual(expect.objectContaining({
+    name: "The Riverside", category: "beer", measure: "Draught",
+  }));
+  for (const drink of ["lemonade", "non-alcoholic drinks", "alcohol-free", "cider"]) {
+    for (const pub of await find(drink, "pint", dunblane)) {
+      expect.soft(pub.measure).toMatch(/^(?:pint|568\s*ml)$/i);
     }
   }
 });

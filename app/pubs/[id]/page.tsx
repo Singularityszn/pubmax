@@ -5,7 +5,10 @@ import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
 import type { Metadata, Route } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { cache } from "react";
+import { cache, Suspense } from "react";
+import { PubHappyHour } from "@/components/offers/OfferWindow";
+import { publishedOffers } from "@/lib/publishedOffers";
+import NearbyPubs, { nearbyPubs } from "./NearbyPubs";
 
 import { displayDrinkName } from "@/components/listing/displayCase";
 import DataCreditsLink from "@/components/legal/DataCreditsLink";
@@ -21,6 +24,7 @@ import PubSocialPosts from "@/components/pubs/PubSocialPosts";
 import RankThisPub from "@/components/pubs/RankThisPub";
 import SaveToListControl from "@/components/savedpubs/SaveToListControl";
 import AddRegularNight from "@/components/tonight/AddRegularNight";
+import { Button } from "@/components/ui/button";
 import Screen from "@/components/ui/screen";
 import VenueReadUnavailable from "@/components/venue/VenueReadUnavailable";
 
@@ -68,14 +72,6 @@ import { confirmedPubClosure } from "@/lib/verifiedClosedPubs";
 import "@/components/wild/pubSign.css";
 import "./pubPage.css";
 
-// The pub's own page, laid out the way a booking app lays out a restaurant:
-// the photo, the name and where it is, one thing to do (book, when the pub
-// takes bookings, otherwise open it on the map), then what a reader decides
-// on: the pints and what they cost, when it is open, what is there, the
-// story, and what your lot said. Every line is a fact the record already
-// holds; a fact it does not hold prints nothing rather than a guess. Booking
-// links out to the pub's own page, because PUBMAXX takes no payment.
-
 export const dynamic = "force-dynamic";
 
 type PageProps = {
@@ -114,7 +110,7 @@ function PubPlanLink({ venue }: { venue: Venue }) {
   }) as Route;
   return (
     <Link<string> className="pubPage__action pubPage__action--visit" data-pub-action="plan" href={href} prefetch={false}>
-      Add to plan
+      Start a crawl
     </Link>
   );
 }
@@ -153,9 +149,8 @@ const lookupPubPage = cache(async (id: string): Promise<VenueDetailLookupResult 
   return { status: "base", pub };
 });
 
-function DrinkPricesSection({ prices, venueName, mapHref, hasPriceRecord = false }: {
-  venueName: string;
-  mapHref: Route;
+function DrinkPricesSection({ prices, mapLink, hasPriceRecord = false }: {
+  mapLink?: { venueName: string; href: Route };
   prices: Awaited<ReturnType<typeof ukPriceBundleRowsFor>>;
   /** The page's Price record says whether the pub has a price, so this section never repeats that it has none. */
   hasPriceRecord?: boolean;
@@ -179,9 +174,9 @@ function DrinkPricesSection({ prices, venueName, mapHref, hasPriceRecord = false
   return (
     <section className="pubPage__section pubPage__drinks" aria-labelledby="pub-drinks-title">
       <h2 id="pub-drinks-title">Drink prices</h2>
-      {rows.length > 0 && (
-        <Link<string> className="pubPage__action pubPage__drinkMap" data-pub-action="map" href={mapHref} prefetch={false}>
-          See {venueName} on the map
+      {rows.length > 0 && mapLink && (
+        <Link<string> className="pubPage__action pubPage__drinkMap" data-pub-action="map" href={mapLink.href} prefetch={false}>
+          See {mapLink.venueName} on the map
         </Link>
       )}
       {prices.status === "unavailable" ? (
@@ -205,15 +200,14 @@ function DrinkPricesSection({ prices, venueName, mapHref, hasPriceRecord = false
   );
 }
 
-function PubPriceSections({ venueId, venueName, record }: {
-  venueName: string;
+function PubPriceSections({ venueId, record }: {
   venueId: string;
   record: Awaited<ReturnType<typeof resolvePublishedPrice>>;
 }) {
   const { prices, shownPints, more } = record;
   return (
     <>
-      <DrinkPricesSection prices={prices} venueName={venueName} mapHref={venueMapUrl(venueId)} hasPriceRecord />
+      <DrinkPricesSection prices={prices} hasPriceRecord />
       {shownPints.length > 0 ? (
         <section className="pubPage__section" aria-labelledby="pub-pints-title">
           <h2 id="pub-pints-title">Pints and prices</h2>
@@ -247,6 +241,11 @@ function formatRecordedPriceDay(day: string | null, full = false): string | null
   });
 }
 
+function PubDeals({ venueId }: { venueId: string }) {
+  if (!publishedOffers.some((offer) => offer.venueId === venueId)) return null;
+  return <Suspense fallback={null}><PubHappyHour venueId={venueId} /></Suspense>;
+}
+
 function BasePubPage({ pub, prices }: {
   pub: UkBasePub;
   prices: Awaited<ReturnType<typeof ukPriceBundleRowsFor>>;
@@ -259,9 +258,6 @@ function BasePubPage({ pub, prices }: {
       <PubMapClickScript />
       <BookingClickAnalytics />
       <div className="pubPage__inner">
-        {!pub.unnamed ? (
-          <VenueImage className="pubPage__hero venueImage--cover" sources={[]} alt="" venueName={pub.name} />
-        ) : null}
         <Screen
           as="section"
           title={pub.name}
@@ -270,7 +266,11 @@ function BasePubPage({ pub, prices }: {
           primary={<Link<string> data-pub-action="map" href={mapHref} prefetch={false}>Open on the map</Link>}
         />
         {zero && <p className="pubPage__note">Alcohol-free option · {zero.name}</p>}
-        <DrinkPricesSection prices={prices} venueName={pub.name} mapHref={mapHref} />
+        <PubDeals venueId={pub.id} />
+        <DrinkPricesSection prices={prices} mapLink={{ venueName: pub.name, href: mapHref }} />
+        {!pub.unnamed ? (
+          <VenueImage className="pubPage__hero venueImage--cover" sources={[]} alt="" venueName={pub.name} />
+        ) : null}
         <p className="pubPage__note">
           Location from OpenStreetMap contributors. <DataCreditsLink className="pubPage__more" />
         </p>
@@ -447,10 +447,11 @@ export default async function PubPage({ params, searchParams }: PageProps) {
 
 async function renderPub(venue: Venue) {
   const pageUrl = `/pubs/${encodeURIComponent(venue.id)}`;
-  const listed = await getListedBuilding(venue.id);
+  const [listed, record, nearby] = await Promise.all([
+    getListedBuilding(venue.id), resolvePublishedPrice(venue), nearbyPubs(venue),
+  ]);
   const shortlistArea = shortlistAreaForVenue(venue);
   const status = venueAmenityStatus(venue);
-  const record = await resolvePublishedPrice(venue);
   const amenities = AMENITIES.filter(({ key }) =>
     status[key] === "known-true" || (key === "nonAlcoholic" && record.zero),
   );
@@ -474,18 +475,7 @@ async function renderPub(venue: Venue) {
       {isPubVenueKind(venue.kind) || venue.kind === "bar" ? <JsonLd data={venueJsonLd(venue, listed)} /> : null}
       <PubMapClickScript />
       <BookingClickAnalytics />
-      <div className="pubPage__inner">
-        <VenueImage
-          className="pubPage__hero venueImage--cover"
-          sources={[{ url: venue.imageUrl, provenance: "chain" }]}
-          alt={`${venue.name}, outside or in`}
-          venueName={venue.name}
-          venueArea={venueAreaLabel(venue)}
-          width={960}
-          height={540}
-          sizes="(max-width: 760px) 100vw, 760px"
-          priority
-        />
+      <div className="pubPage__inner pubPage__inner--venue">
         <Screen
           as="section"
           kicker={venueAreaLabel(venue)}
@@ -516,16 +506,35 @@ async function renderPub(venue: Venue) {
               ) : null}
             </div>
           }
-          primary={<Link<string> data-pub-action="map" href={mapHref} prefetch={false}>Open on the map</Link>}
         />
-
-        <LastOrdersBellSlot venueId={venue.id} venueName={venue.name} lat={venue.latitude} lng={venue.longitude} />
+        <nav className="pubPage__visit" aria-label="Visit this pub">
+          <div className="pubPage__map" data-primary-action="">
+            <Button asChild size="large">
+              <Link<string> data-pub-action="map" href={mapHref} prefetch={false}>
+                <span className="pubPage__mapDefault">Open on the map</span>
+                <span className="pubPage__mapNamed">See {venue.name} on the map</span>
+              </Link>
+            </Button>
+          </div>
+          <PubPlanLink venue={venue} />
+        </nav>
+        <PubDeals venueId={venue.id} />
+        <VenueImage
+          className="pubPage__hero venueImage--cover"
+          sources={[{ url: venue.imageUrl, provenance: "chain" }]}
+          alt={`${venue.name}, outside or in`}
+          venueName={venue.name}
+          venueArea={venueAreaLabel(venue)}
+          width={960}
+          height={540}
+          sizes="(max-width: 700px) 100vw, 360px"
+          priority
+        />
 
         <div className="pubPage__actions pubPage__actions--details">
           {isPub ? (
             <a className="pubPage__action pubPage__action--visit" data-pub-action="directions" href={directions} target="_blank" rel="noopener noreferrer">Directions</a>
           ) : null}
-          <PubPlanLink venue={venue} />
           {venue.bookingLink ? (
             <a className="pubPage__action pubPage__action--visit" href={venue.bookingLink} target="_blank" rel="noopener noreferrer" data-booking-link="true" data-tier="direct" data-venue-id={venue.id}>
               Book a table
@@ -553,9 +562,10 @@ async function renderPub(venue: Venue) {
           <SaveToListControl key={venue.id} venueId={venue.id} venueKind={venue.kind} />
         </div>
 
+        <NearbyPubs pubs={nearby} />
+        <PubPriceSections venueId={venue.id} record={record} />
+        <LastOrdersBellSlot venueId={venue.id} venueName={venue.name} lat={venue.latitude} lng={venue.longitude} />
         {priceRecord}
-
-        <PubPriceSections venueId={venue.id} venueName={venue.name} record={record} />
 
         {hours ? (
           <section className="pubPage__section" aria-labelledby="pub-hours-title">

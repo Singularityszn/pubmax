@@ -429,7 +429,8 @@ test.describe("map keyboard and screen-reader venue path", () => {
       .getByRole("option", { name: /The Blackfriar/i });
     const area = listbox
       .getByRole("group", { name: "Areas", exact: true })
-      .getByRole("option", { name: /Blackfriars/i });
+      // The Areas group also lists Blackfriars station.
+      .getByRole("option", { name: /^Blackfriars City of London\b/i });
     await expect(venue).toBeVisible();
     await expect(area).toBeVisible();
     const venueId = await venue.getAttribute("data-venue-id");

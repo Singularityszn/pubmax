@@ -7,6 +7,7 @@ import { Check, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Screen from "@/components/ui/screen";
 import { DEFAULT_PAL_DRAFT } from "@/lib/pubPal";
+import { usePhoneLayout } from "@/lib/usePhoneLayout";
 import PalPortrait from "./PalPortrait";
 import { PubPalMascot } from "./PubPalMascot";
 import "./palSignInGate.css";
@@ -29,9 +30,10 @@ const noSubscription = () => () => {};
  */
 export default function PalSignInGate({ onDismiss }: { onDismiss?: () => void }) {
   const search = useSyncExternalStore(noSubscription, () => window.location.search, () => "");
+  const phone = usePhoneLayout();
   const [exampleSelected, setExampleSelected] = useState(false);
   const started = startedQuestion(search);
-  const draft = started || (!onDismiss && exampleSelected ? EXAMPLE : "");
+  const draft = started || (exampleSelected ? EXAMPLE : "");
   const returnTo = draft ? `/pal/chat?${new URLSearchParams({ draft })}` : "/pal/chat";
   return (
     <Screen
@@ -42,29 +44,29 @@ export default function PalSignInGate({ onDismiss }: { onDismiss?: () => void })
       title="Sign in to ask Pal"
       titleId="pal-sign-in-title"
       lede="Pal plans a crawl from listed prices."
-      answer={onDismiss ? null : (
-        <div className="palSignInPreview">
+      answer={!onDismiss || phone || exampleSelected ? (
+        <div className="palSignInPreview" data-picked={!started && exampleSelected}>
           {!started ? (
             <>
-              <p>Try asking</p>
+              {!phone ? <p>Try asking</p> : null}
               <blockquote>“{EXAMPLE}”</blockquote>
               <Button
                 type="button"
                 variant="secondary"
-                size="sm"
+                size={phone ? undefined : "sm"}
                 shape="pill"
                 aria-pressed={exampleSelected}
                 onClick={() => setExampleSelected((chosen) => !chosen)}
               >
                 {exampleSelected ? <Check size={16} aria-hidden="true" /> : <Plus size={16} aria-hidden="true" />}
-                Use as a draft after sign-in
+                {phone ? (exampleSelected ? "Draft selected" : "Use this draft after sign-in") : "Use as a draft after sign-in"}
               </Button>
             </>
           ) : (
             <p>Your question will open as a draft. You can edit it before sending.</p>
           )}
         </div>
-      )}
+      ) : null}
       primary={<Link prefetch={false} href={`/login?mode=signin&from=${encodeURIComponent(returnTo)}`}>Sign in</Link>}
       primaryShape="pill"
       secondary={onDismiss
@@ -73,7 +75,7 @@ export default function PalSignInGate({ onDismiss }: { onDismiss?: () => void })
     >
       <div className="palSignInGatePortrait">
         {onDismiss
-          ? <PubPalMascot size={128} circular priority />
+          ? <PubPalMascot size={phone ? 80 : 128} circular priority />
           : <PalPortrait appearance={DEFAULT_PAL_DRAFT.appearance} name="Pub Pal" state="noticing" />}
       </div>
     </Screen>

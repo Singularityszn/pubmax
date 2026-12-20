@@ -115,6 +115,14 @@ describe("pint receipts on venue pages", () => {
     expect(story?.textContent).toContain(read.venue.description);
     expect(story?.querySelector(`a[href="${read.venue.storySourceUrl}"]`)).not.toBeNull();
   });
+  it("leaves the closed Railway Hotel out of nearby pubs at The Three Wishes", async () => {
+    const root = document.createElement("div");
+    root.innerHTML = renderToStaticMarkup(await PubPage({ params: Promise.resolve({ id: "venue-togjfc" }) }));
+    const recommendations = root.querySelectorAll(".pubPage__nearby a");
+    expect(root.querySelector("h1")?.textContent).toContain("Three Wishes");
+    expect(Array.from(recommendations, (link) => link.getAttribute("href"))).not.toContain("/pubs/venue-1ye0ic4");
+  });
+
   it("marks the Kentish Drovers closed and excludes both map identities", async () => {
     const root = document.createElement("div");
     root.innerHTML = renderToStaticMarkup(await PubPage({ params: Promise.resolve({ id: "venue-1fabngq" }) }));
