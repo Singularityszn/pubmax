@@ -40,6 +40,10 @@
 # https://github.com/Singularityszn/pubmax/issues/2701 wanted-save-recovery.spec.ts
 [chromium] › wanted-save-recovery.spec.ts › Wanted explains an unresolved session and lets the viewer retry
 
+# https://github.com/Singularityszn/pubmax/issues/2701 web-push-prompt.spec.ts
+[chromium] › web-push-prompt.spec.ts › installed PWA asks for the honest London brief only after a useful plan action
+[chromium] › web-push-prompt.spec.ts › installed PWA recovers when service-worker readiness never settles
+
 # https://github.com/Singularityszn/pubmax/issues/3864 account-private-drafts.spec.ts
 [chromium] › account-private-drafts.spec.ts › provider sign-out: open typed story and late dictation cannot revive A drafts at 390px
 [chromium] › account-private-drafts.spec.ts › same-account refresh preserves the open story, Plan handoff and skipped mission
@@ -126,6 +130,9 @@
 # https://github.com/Singularityszn/pubmax/issues/3864 night-area-coverage.spec.ts
 [chromium] › night-area-coverage.spec.ts › mobile planner keeps the inferred Night Area context editable
 
+# https://github.com/Singularityszn/pubmax/issues/3864 occupancy.spec.ts
+[chromium] › occupancy.spec.ts › a signed-in tap writes a receipt then an aged reading
+
 # https://github.com/Singularityszn/pubmax/issues/3864 one-tap-measure.spec.ts
 [chromium] › one-tap-measure.spec.ts › a half logged through the one-tap door travels as a half and moves no pin colour
 [chromium] › one-tap-measure.spec.ts › a pint logged through the same door still says pint
@@ -191,3 +198,10 @@
 
 # https://github.com/Singularityszn/pubmax/issues/3864 spoons-navigation.spec.ts
 [chromium] › spoons-navigation.spec.ts › 1440px desktop Spoons navigation opens searchable recorded costs
+
+# https://github.com/Singularityszn/pubmax/issues/3864 step-out-nudge.spec.ts
+[chromium] › step-out-nudge.spec.ts › Step Out weekly nudge opt-in (390x844) › preserves shared push after opt-in and withdrawal with cheap-pint off
+[chromium] › step-out-nudge.spec.ts › Step Out weekly nudge opt-in (390x844) › keeps browser push active when cheap-pint alerts remain enabled
+[chromium] › step-out-nudge.spec.ts › Step Out weekly nudge opt-in (390x844) › keeps browser push active when the server omits retention status
+[chromium] › step-out-nudge.spec.ts › Step Out weekly nudge opt-in (390x844) › offers Step Out with no Home Screen note in a browser tab off iOS
+[chromium] › step-out-nudge.spec.ts › Step Out weekly nudge opt-in (390x844) › on an iPhone Safari tab › documents Home Screen install when not standalone
