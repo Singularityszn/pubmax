@@ -322,6 +322,12 @@ The 60-second column counts the subset with a first such action within
 60 seconds of landing. A booking click counts separately and cannot confirm
 a reservation. Check that each emitter is live before interpreting zeros.
 
+Both reports include local drink guides, city pages, named crawls and public
+price tools. Earlier builds dropped some of these page views. Compare the
+same entry templates across releases before attributing a rise to search.
+An inline `price_submit_opened` sign-in prompt can appear while browsing.
+Use `pub_price_sign_in_started` to measure a choice to sign in for a price.
+
 Measure answer citations separately. Generate a blank sheet with
 `npm run --silent report:answer-citations -- --template`. Use `--help` for the
 scoring key. For each engine, divide checked questions with a verified relevant

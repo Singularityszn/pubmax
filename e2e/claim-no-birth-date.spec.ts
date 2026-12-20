@@ -1,7 +1,7 @@
 
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { addSessionHint } from "./helpers/authDoubles";
-import { attachBill, readPriceSubmission } from "./helpers/priceBill";
+import { readPriceSubmission } from "./helpers/priceBill";
 
 /**
  * The whole way through on a phone. A new member claims a handle with NO date
@@ -23,7 +23,7 @@ test.use({ viewport: { width: 390, height: 844 } });
 type Boundary = {
   /** Every body `POST /api/identity/onboarding` was sent, in order. */
   claims: Array<Record<string, unknown>>;
-  /** Every body `POST /api/price-submit` was sent, refusals included. */
+  /** Every Pint Drop `POST /api/pint-drops` was sent, refusals included. */
   prices: Array<Record<string, unknown>>;
 };
 
@@ -115,12 +115,12 @@ async function installUndatedBoundary(page: Page): Promise<Boundary> {
       body: JSON.stringify({ handle: claimed ? HANDLE : null }),
     }),
   );
-  await page.route("**/api/price-submit**", async (route) => {
+  await page.route("**/api/pint-drops**", async (route) => {
     if (route.request().method() !== "POST") {
       await route.fulfill({
         status: 200,
         contentType: "application/json",
-        body: JSON.stringify({ prices: [], signals: [] }),
+        body: JSON.stringify({ drops: [] }),
       });
       return;
     }
@@ -130,16 +130,20 @@ async function installUndatedBoundary(page: Page): Promise<Boundary> {
       status: 201,
       contentType: "application/json",
       body: JSON.stringify({
-        ok: true,
-        attribution: { status: "credited", handle: HANDLE },
-        price: {
-          id: "price-e2e-1",
+        drop: {
+          id: "drop-e2e-1",
           venueId: body.venueId,
-          drinkCategory: body.drinkCategory,
+          handle: HANDLE,
+          drink: body.drink ?? "",
           priceGbp: body.priceGbp,
-          submittedAt: Date.now(),
-          source: "community",
-          corroborations: 1,
+          passedDownNote: "",
+          era: "",
+          provenance: "contributor",
+          status: "visible",
+          visibility: "public",
+          createdAt: new Date().toISOString(),
+          pintPhotoUrl: null,
+          venuePhotoUrl: null,
         },
       }),
     });
@@ -182,11 +186,12 @@ async function typeAndLog(sheet: Locator, price: string): Promise<void> {
   await sheet.getByRole("button", { name: /^That's wrong: tell us about/ }).click();
   await sheet.getByLabel("Price has changed").check();
   await sheet.getByRole("button", { name: "Log the new price" }).click();
-  const submit = sheet.locator(".venuePriceSubmit");
-  await expect(submit).toBeVisible();
-  await submit.getByRole("textbox").fill(price);
-  await attachBill(submit);
-  await submit.getByRole("button", { name: "Log it" }).click();
+  // A pint goes through the one Pint Drop composer.
+  const composer = sheet.getByRole("form", { name: "Pint Drop composer" });
+  await expect(composer).toBeVisible();
+  await expect(composer).toContainText(`Posting as @${HANDLE}`);
+  await composer.getByLabel("What did it cost?").fill(price);
+  await composer.getByRole("button", { name: "Log it" }).click();
 }
 
 test.setTimeout(180_000);
@@ -233,9 +238,9 @@ test("a member with no birth date logs their first price with no age door", asyn
   const sheet = await openVenueSheet(page);
   await typeAndLog(sheet, "4.40");
 
-  await expect(sheet.locator(".vpsubStampPrice").first()).toHaveText("£4.40", {
-    timeout: 20_000,
-  });
+  await expect(
+    sheet.getByRole("status").filter({ hasText: "Cheers. Your Pint Drop is live." }),
+  ).toBeVisible({ timeout: 20_000 });
   // No door stood between a new member and their first price.
   await expect(page.locator(".contributionGate")).toHaveCount(0);
   await expect(page.getByText(/18 or over|Confirm your age/)).toHaveCount(0);

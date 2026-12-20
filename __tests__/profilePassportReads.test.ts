@@ -77,6 +77,8 @@ function deps(reader: Reader, visibility: AccountVisibility, overrides: Partial<
       profileId === OWNER.id
         ? [{ venueId: "cittie", venueName: "Cittie of Yorke" }, { venueId: "", venueName: "" }]
         : [{ venueId: "cittie", venueName: "Cittie of Yorke" }],
+    // Cittie is on both lists, so it counts once.
+    wantToVisit: async () => [{ venueId: "cittie", venueName: "Cittie of Yorke" }, { venueId: "george", venueName: "The George" }],
     beenHere: async () => [],
     rankings: async (profileId) =>
       profileId === OWNER.id ? rankedRows(["lamb", "stars", "mitre", "a", "b"]) : rankedRows(["stars", "z", "lamb"]),
@@ -104,7 +106,7 @@ describe("GET been", () => {
     expect(result.body.count).toBe(3);
     expect(result.body.venues.map((venue) => venue.venueId).sort()).toEqual(["lamb", "mitre", "stars"]);
     expect(result.body.venues.find((venue) => venue.venueId === "lamb")?.sources).toEqual(["diary", "pint_drop"]);
-    expect(result.body.wantToTryCount).toBe(2);
+    expect(result.body.wantToTryCount).toBe(3);
     expect(result.body.cover).toEqual({ patch: "Soho" });
   });
 

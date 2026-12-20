@@ -5,6 +5,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { buildTabs } from "@/components/nav/MobileTabBar";
 import { PRIMARY_NAV_ITEMS, primaryNavKeyForPath } from "@/components/nav/navigationModel";
 import { listEnabledCities } from "@/lib/cities";
+import { cityLandingRoute } from "@/lib/cityPintLanding";
 import { getCityCapabilityProfile } from "@/lib/cityCapabilities";
 import {
   mapHrefForCity,
@@ -577,6 +578,15 @@ describe("Places screen", () => {
     expect(list).toContain(PLACES_WAITLIST_LABEL);
     expect(list).toContain(PLACES_UK_TITLE);
     expect(list).toContain("mailto:hello@pubmaxxing.com?subject=City%20request");
+
+    // A city guide's "Places" crumb lands here, so the list links every guide
+    // that exists, under its own heading and without a second painted action.
+    const withGuides = renderToStaticMarkup(createElement(PlacesClient, {
+      cityId: null,
+      cityGuides: [{ href: cityLandingRoute("manchester"), name: "Manchester", pricedPubs: 52 }],
+    }));
+    expect(withGuides).toMatch(/href="\/places\/manchester"[^>]*>[\s\S]*Manchester[\s\S]*52 pubs with listed pint prices/);
+    expect(withGuides.match(/data-primary-action/g)?.length).toBe(1);
 
     const panel = renderToStaticMarkup(
       createElement(PlacesClient, { cityId: "manchester" as const }),

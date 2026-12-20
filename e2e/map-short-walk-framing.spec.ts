@@ -182,7 +182,7 @@ test("a late road response preserves an explicit area search and its resized vie
     const walk = await view();
     await page.locator(".mapToolbar").getByRole("combobox", { name: "Search pubs" }).fill("White");
     await page.getByRole("group", { name: "Areas", exact: true })
-      .getByRole("option", { name: /Whitechapel/i }).click();
+      .getByRole("option", { name: "Whitechapel Tower Hamlets", exact: true }).click();
     await expect.poll(async () => Math.abs((await view()).center[0] - walk.center[0])).toBeGreaterThan(0.01);
     await expect.poll(async () => { const state = await view(); return !state.moving && !state.settling; }).toBe(true);
     const chosen = await view();
@@ -212,13 +212,13 @@ test("a late road response preserves an explicit area search and its resized vie
   }
 });
 
-// Cafe Sol and The Ox stand 15 m apart in Clapham; VennStreet Records is 400 m away.
-const CLAPHAM_STOP_IDS = ["venue-5fcgge", "venue-slmiao", "venue-19vsru5"];
+// The Dolphin Tavern and The Enterprise stand 17 m apart. Princess Louise is 415 m away.
+const HOLBORN_STOP_IDS = ["venue-12ino21", "venue-1xu6lap", "venue-4xlgb0"];
 type RouteDisc = { id: string; x: number; y: number };
 // A crawl disc has a 16 px radius and a 2.5 px stroke outside it.
 const CRAWL_DISC_WIDTH = 37;
 
-async function openClaphamCrawl(page: Page) {
+async function openHolbornCrawl(page: Page) {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.addInitScript(() => {
@@ -230,7 +230,7 @@ async function openClaphamCrawl(page: Page) {
     localStorage.setItem("pubmax:map-first-visit-arrival:v1", "dismissed");
     localStorage.setItem("pubmaxx:analytics-consent:v1", "denied");
   });
-  await page.goto(`/map?mode=build&pubs=${CLAPHAM_STOP_IDS.join(",")}`);
+  await page.goto(`/map?mode=build&pubs=${HOLBORN_STOP_IDS.join(",")}`);
   await expect(page.locator(".mapCanvasWrap[data-route-stops]")).toHaveAttribute("data-route-stops", "3", { timeout: 60_000 });
   const discs = () => page.evaluate(() => {
     const win = window as typeof window & {
@@ -243,7 +243,7 @@ async function openClaphamCrawl(page: Page) {
   });
   let fitted: RouteDisc[] = [];
   await expect.poll(async () => { fitted = (await discs()) ?? []; return fitted.map((disc) => disc.id).sort(); }, { timeout: 30_000 })
-    .toEqual(["venue-19vsru5", "venue-5fcgge"]);
+    .toEqual(["venue-12ino21", "venue-4xlgb0"]);
   return { discs, fitted };
 }
 
@@ -254,9 +254,9 @@ function overlapping(painted: RouteDisc[]) {
 }
 
 test("close stops share one disc at the fitted zoom, and it opens the first stop", async ({ page }) => {
-  const { fitted } = await openClaphamCrawl(page);
+  const { fitted } = await openHolbornCrawl(page);
   expect(overlapping(fitted)).toEqual([]);
-  const shared = fitted.find((disc) => disc.id === "venue-5fcgge")!;
+  const shared = fitted.find((disc) => disc.id === "venue-12ino21")!;
   await page.mouse.click(shared.x, shared.y);
-  await expect(page).toHaveURL(/sel=venue-5fcgge/);
+  await expect(page).toHaveURL(/sel=venue-12ino21/);
 });
