@@ -122,14 +122,6 @@
 [chromium] › mobile-you-email-reload.spec.ts › warm email return retains the canonical You anchor after reload in light
 [chromium] › mobile-you-email-reload.spec.ts › warm email return retains the canonical You anchor after reload in dark
 
-# https://github.com/Singularityszn/pubmax/issues/3864 near-value-actions.spec.ts
-[chromium] › near-value-actions.spec.ts › 320x844 light › each /near row says View pub and keeps it apart from Keep for tonight
-[chromium] › near-value-actions.spec.ts › 320x844 dark › each /near row says View pub and keeps it apart from Keep for tonight
-[chromium] › near-value-actions.spec.ts › 390x844 light › each /near row says View pub and keeps it apart from Keep for tonight
-[chromium] › near-value-actions.spec.ts › 390x844 dark › each /near row says View pub and keeps it apart from Keep for tonight
-[chromium] › near-value-actions.spec.ts › 1440x900 light › each /near row says View pub and keeps it apart from Keep for tonight
-[chromium] › near-value-actions.spec.ts › 1440x900 dark › each /near row says View pub and keeps it apart from Keep for tonight
-
 # https://github.com/Singularityszn/pubmax/issues/3864 night-area-coverage.spec.ts
 [chromium] › night-area-coverage.spec.ts › mobile planner keeps the inferred Night Area context editable
 
