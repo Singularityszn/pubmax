@@ -31,15 +31,69 @@
     return row;
   }
 
-  async function currentRevision() {
-    if (!navigator.onLine) return null;
-    try {
-      const response = await fetch("/data/venues_slim.manifest.json?offline-area=1", {
-        cache: "no-store", credentials: "omit", redirect: "error", signal: AbortSignal.timeout(3000),
-      });
-      const manifest = response.ok && await response.json();
-      return typeof manifest?.revision === "string" ? manifest.revision : null;
-    } catch { return null; }
+  async function publicData(path) {
+    const response = await fetch(path + "?offline-area=1", {
+      cache: "no-store", credentials: "omit", redirect: "error", referrerPolicy: "no-referrer",
+      signal: AbortSignal.timeout(3000),
+    });
+    if (!response.ok || !response.headers.get("content-type")?.includes("json")) {
+      await response.body?.cancel();
+      return null;
+    }
+    return response.json();
+  }
+
+  async function currentPack(path) {
+    const manifest = await publicData(path.replace(/\.json$/, ".manifest.json"));
+    if (typeof manifest?.revision !== "string" || !manifest.revision) return null;
+    if (typeof manifest.priceDatasetDigest === "string" && manifest.priceDatasetDigest) {
+      return { revision: manifest.revision, identity: manifest.priceDatasetDigest };
+    }
+    return { revision: manifest.revision };
+  }
+
+  async function cityIdentity(path, revision) {
+    const pack = await publicData(path);
+    if (pack?.revision !== revision || !Array.isArray(pack.rows) || !pack.rows.length) return null;
+    const bytes = new TextEncoder().encode(JSON.stringify(pack.rows));
+    return Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes))).join(".");
+  }
+
+  function exclusive(task) {
+    return navigator.locks ? navigator.locks.request(store, task) : task();
+  }
+
+  async function recheck(area, requests) {
+    const { path } = area;
+    if (!navigator.onLine || !area.pubs.length || !area.identity ||
+        typeof path !== "string" || !/^\/data\/(?:cities\/[a-z-]+\/)?venues_slim\.json$/.test(path)) return area;
+    if (!requests.has(path)) requests.set(path, currentPack(path).catch(() => null));
+    const latest = await requests.get(path);
+    if (!latest) return area;
+    let identity = latest.identity;
+    if (!identity && path.startsWith("/data/cities/") && latest.revision !== area.revision) {
+      latest.rows ??= cityIdentity(path, latest.revision).catch(() => null);
+      identity = await latest.rows;
+    }
+    if (!identity) return area;
+    if (identity !== area.identity) return { ...area, pubs: [] };
+    return latest.revision === area.revision ? area : { ...area, revision: latest.revision };
+  }
+
+  async function read(cache, key, requests) {
+    const saved = await cache.match(key);
+    const area = await saved?.json().catch(() => null);
+    if (!area || typeof area.area !== "string" || !Array.isArray(area.pubs) ||
+        !Number.isFinite(Date.parse(area.savedAt)) || !area.revision) return null;
+    const next = await recheck(area, requests);
+    if (next === area) return area;
+    return exclusive(async () => {
+      const held = await cache.match(key);
+      const current = await held?.json().catch(() => null);
+      if (current?.savedAt !== area.savedAt || current.revision !== area.revision || !current.pubs.length) return current;
+      await cache.put(key, Response.json(next));
+      return next;
+    });
   }
 
   async function show() {
@@ -49,33 +103,31 @@
     const keys = (await cache.keys()).filter((key) => new URL(key.url).searchParams.has("area"));
     if (!keys.length && !direct && !main.classList.contains("saved")) return;
     const sections = [];
-    const revision = keys.length ? await currentRevision() : null;
-    for (const key of keys) {
-      const saved = await cache.match(key);
-      const area = await saved?.json().catch(() => null);
-      if (!area || typeof area.area !== "string" || !Array.isArray(area.pubs) ||
-          !Number.isFinite(Date.parse(area.savedAt)) || !area.revision) continue;
+    const requests = new Map();
+    const areas = await Promise.all(keys.map((key) => read(cache, key, requests)));
+    for (const [index, area] of areas.entries()) {
+      if (!area) continue;
+      const key = keys[index];
       const section = element("section");
       section.append(element("h2", area.area + " · " + area.city));
       if (attempt !== generation) return;
-      if (revision && revision !== area.revision) {
+      if (!area.pubs.length) {
         section.append(element("p", "The list changed. Save this area again."));
-        const held = await cache.match(key);
-        if (held && (await held.json()).savedAt === area.savedAt) await cache.delete(key);
       } else {
         const when = new Date(area.savedAt).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" });
         const list = element("ul");
         list.append(...area.pubs.slice(0, 10).map(pubRow).filter(Boolean));
-        const remove = element("button", "Remove saved area");
-        remove.addEventListener("click", async () => {
-          try {
-            await cache.delete(key);
-            await show();
-            main.querySelector("h1").focus();
-          } catch { remove.textContent = "Could not remove. Try again"; }
-        });
-        section.append(element("p", "Saved " + when, "small"), list, remove);
+        section.append(element("p", "Saved " + when, "small"), list);
       }
+      const remove = element("button", "Remove saved area");
+      remove.addEventListener("click", async () => {
+        try {
+          await exclusive(() => cache.delete(key));
+          await show();
+          main.querySelector("h1").focus();
+        } catch { remove.textContent = "Could not remove. Try again"; }
+      });
+      section.append(remove);
       sections.push(section);
     }
     if (attempt !== generation) return;

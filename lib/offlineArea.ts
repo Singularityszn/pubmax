@@ -1,7 +1,8 @@
 import { cheapestDrinksInArea } from "@/lib/areaButton";
 import { getCity } from "@/lib/cities";
-import { MAP_DATA_REVISION } from "@/lib/mapDataRevision";
+import { MAP_DATA_REVISION, reportMapDataRevisionSkew } from "@/lib/mapDataRevision";
 import { tryGetNightArea } from "@/lib/nightAreas";
+import { discardBody } from "@/lib/responseBody";
 import { slimVenuesToPins } from "@/lib/slimPins";
 import { readableVenueAddress } from "@/lib/venueDisplay";
 import { venueDirectionsUrl } from "@/lib/venueJourney";
@@ -17,10 +18,18 @@ const LIMIT = 3;
 
 // Rebuild the public list from one complete pack. The live map can contain
 // private locations, personalised rankings and only a few of the area's cells.
-function offlineArea(slug: string, data: unknown, revision: string) {
+async function offlineArea(slug: string, data: unknown) {
   const area = tryGetNightArea(slug);
+  if (!area || !data || typeof data !== "object" || !("rows" in data) || !Array.isArray(data.rows)) return null;
+  const revision = "revision" in data && typeof data.revision === "string" ? data.revision.trim() : "";
+  const digest = "d" in data && typeof data.d === "string" ? data.d : "";
   const pack = normalizedRowsFromPayload(data, revision);
-  if (!area || !pack?.complete || !revision) return null;
+  const valid = pack?.complete && pack.rows.length > 0 && !!revision && (area.cityId !== "london" || !!digest);
+  if (revision !== MAP_DATA_REVISION) {
+    reportMapDataRevisionSkew({ asset: "index", outcome: valid ? "adopted" : "refused",
+      expected: MAP_DATA_REVISION, served: revision });
+  }
+  if (!pack || !valid) return null;
   const venues = slimVenuesToPins(pack.rows.filter((row) =>
     isPublicRankablePub(row) && !isVerifiedClosedVenue(row.id)));
   const { lng, lat } = area.centre;
@@ -39,14 +48,35 @@ function offlineArea(slug: string, data: unknown, revision: string) {
       },
     };
   });
-  return pubs.length ? { slug, area: area.name, city: getCity(area.cityId).displayName, revision,
-    savedAt: new Date().toISOString(), pubs } : null;
+  if (!pubs.length) return null;
+  // Non-London packs have no manifest digest. Compare their public rows,
+  // excluding the revision that changes even on a code-only release.
+  const identity = digest || Array.from(new Uint8Array(await crypto.subtle.digest(
+    "SHA-256", new TextEncoder().encode(JSON.stringify(data.rows)),
+  ))).join(".");
+  const city = getCity(area.cityId);
+  return { slug, area: area.name, city: city.displayName, path: city.slimVenuesPath,
+    revision, identity, savedAt: new Date().toISOString(), pubs };
 }
 
 async function publicFile(path: string, kind: string) {
-  const response = await fetch(path, { credentials: "omit", cache: "no-store", redirect: "error" });
-  if (!response.ok || !response.headers.get("content-type")?.includes(kind)) throw new Error("Read failed");
+  const response = await fetch(path, {
+    credentials: "omit", cache: "no-store", redirect: "error", referrerPolicy: "no-referrer",
+    signal: AbortSignal.timeout(30_000),
+  });
+  if (!response.ok || !response.headers.get("content-type")?.includes(kind)) {
+    discardBody(response);
+    throw new Error("Read failed");
+  }
   return response;
+}
+
+async function shellFile(path: string, kind: string) {
+  const file = await publicFile(path, kind);
+  const headers = new Headers(file.headers);
+  headers.delete("content-encoding");
+  headers.delete("content-length");
+  return new Response(await file.blob(), { headers });
 }
 
 async function checkCapacity(slug: string) {
@@ -66,10 +96,10 @@ export async function saveOfflineArea(slug: string) {
   const revision = MAP_DATA_REVISION;
   const [data, page, script] = await Promise.all([
     publicFile(`${path}?v=${encodeURIComponent(revision)}&offline-area=1`, "json").then((r) => r.json()),
-    publicFile(PAGE, "text/html"),
-    publicFile(SCRIPT, "javascript"),
+    shellFile(PAGE, "text/html"),
+    shellFile(SCRIPT, "javascript"),
   ]);
-  const pack = offlineArea(slug, data, revision);
+  const pack = await offlineArea(slug, data);
   if (!pack) return "unavailable";
   // A second tab can take the last place while the first one downloads.
   const publish = async () => {
