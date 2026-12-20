@@ -198,9 +198,6 @@ export default async function PlanPage({ params }: Props) {
   return (
     <main id="main" className="planPage">
       <MemberPlanProvider planId={id}>
-      {/* Marks this plan as "on tonight" so the shell's Night Mode card can
-          follow it across screens (client-only pointer, no backend). */}
-      <PlanMemberNight planId={id} title={safeTitle} completed={completed} />
       <PlanInviteOpened planId={id} />
       {/* Standard site navigation — a shared plan link is many people's first
           screen; it must route onward, not dead-end on a wordmark. SiteNav
@@ -245,7 +242,11 @@ export default async function PlanPage({ params }: Props) {
       <PlanCard planId={id} completed={completed} />
       {/* Night-crawl mode (U7): while this plan's night is on, it becomes the
           default full-screen surface on mobile and offers an inline entry
-          otherwise. Client-only gating, no new route. */}
+          otherwise. Client-only gating, no new route. It also marks this plan
+          as "on tonight" so the shell's Night Mode card can follow it across
+          screens (client-only pointer, no backend). The entry sits under the
+          card, so nothing above it moves when the night mark lands. */}
+      <PlanMemberNight planId={id} title={safeTitle} completed={completed} />
       {completed ? <CompletedPlanUsualLot /> : null}
       <div className="planPage__grid">
         <PlanSummary planId={id} initialPreview={preview} vibeTally={vibeTally} />
