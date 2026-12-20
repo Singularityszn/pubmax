@@ -727,7 +727,7 @@ span.socialPostAvatar {
 .socialComposer header button {
   border: 0;
   background: transparent;
-  color: var(--river);
+  color: var(--color-accent-text);
 }
 
 .socialComposer header button:disabled {
@@ -870,7 +870,7 @@ span.socialPostAvatar {
   padding: 8px 12px;
   border: 1px solid transparent;
   background: transparent;
-  color: var(--river);
+  color: var(--color-accent-text);
 }
 
 .socialVenueResults {
@@ -1014,7 +1014,7 @@ span.socialPostAvatar {
   border: 1px solid var(--social-control-border);
   border-radius: var(--radius);
   background: color-mix(in srgb, var(--river) 11%, var(--panel-raised));
-  color: color-mix(in srgb, var(--river) 85%, var(--ink));
+  color: var(--color-accent-text);
   cursor: pointer;
 }
 
@@ -1079,7 +1079,7 @@ span.socialPostAvatar {
   flex: 0 0 auto;
   border: 0;
   background: transparent;
-  color: var(--river);
+  color: var(--color-accent-text);
 }
 
 .socialComposerConcurrent {
@@ -1785,7 +1785,7 @@ span.socialPostAvatar {
   padding: 0 10px;
   border: 0;
   background: transparent;
-  color: var(--river);
+  color: var(--color-accent-text);
   font: inherit;
   font-size: var(--text-sm);
   font-weight: 700;

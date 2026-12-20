@@ -546,11 +546,11 @@
 
 /* Up = dearer now = rust; down = cheaper now = sober-green; flat = muted. */
 .tvnDelta-up {
-  color: var(--brick);
+  color: var(--bad-ink);
 }
 
 .tvnDelta-down {
-  color: var(--pint);
+  color: var(--good-ink);
 }
 
 .tvnDelta-flat {
