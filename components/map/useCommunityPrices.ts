@@ -909,8 +909,9 @@ export function useCommunityPrices(beerCityAfterPaint: CityId | null = null): Co
                 `/api/price-submit?${query.toString()}`,
                 { signal: controller.signal },
               );
+              const { status } = response;
               const refusalBackoffMs = provisionalBaseBackoffMs(
-                response.status,
+                status,
                 response.headers.get("Retry-After"),
               );
               // The budget is spent, and the rest of this viewport's chunks would
@@ -924,7 +925,7 @@ export function useCommunityPrices(beerCityAfterPaint: CityId | null = null): Co
                 discardBody(response);
                 // An older server refuses a multi-group read. These ids stay
                 // pending and go to the back of this viewport's queue in its pieces.
-                if (singleGroupRetry("provisional-base", response.status, chunk.length)) {
+                if (singleGroupRetry("provisional-base", status, chunk.length)) {
                   chunks.push(chunk);
                   continue;
                 }
