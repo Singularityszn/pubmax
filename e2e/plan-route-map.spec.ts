@@ -35,8 +35,10 @@ const SAVED_STOPS = [
 async function openSavedPlan(page: Page, planUrl: string) {
   const sessionPath = `/api/plans/${new URL(planUrl, page.url()).pathname.split("/").at(-1)}/session`;
   const [session] = await Promise.all([
-    page.waitForResponse(response => response.request().method() === "GET"
-      && new URL(response.url()).pathname === sessionPath),
+    // The first restore can be cancelled when Supabase answers, so read one that completed.
+    page.waitForResponse(async response => response.request().method() === "GET"
+      && new URL(response.url()).pathname === sessionPath
+      && await response.finished() === null),
     page.goto(planUrl, { waitUntil: "domcontentloaded" }),
   ]);
   expect(session.ok()).toBe(true);

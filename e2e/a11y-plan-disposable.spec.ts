@@ -67,8 +67,10 @@ test.describe("axe: a shared Plan reads for its host and for a guest", () => {
               try {
                 const target = guestContext ? await guestContext.newPage() : page;
                 if (guestContext) await storeThemeChoice(target, theme);
-                const session = target.waitForResponse((response) => response.request().method() === "GET"
-                  && new URL(response.url()).pathname === `/api/plans/${planId}/session`);
+                // The first restore can be cancelled when Supabase answers, so read one that completed.
+                const session = target.waitForResponse(async (response) => response.request().method() === "GET"
+                  && new URL(response.url()).pathname === `/api/plans/${planId}/session`
+                  && await response.finished() === null);
                 await target.goto(`/plan/${planId}`);
                 expect(await (await session).json()).toMatchObject(
                   role === "host" ? { active: true, role: "host" } : { active: false },
