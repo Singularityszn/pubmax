@@ -2,6 +2,10 @@ import { mkdir, writeFile } from "node:fs/promises";
 
 import { expect, test, type Locator, type Page, type TestInfo } from "@playwright/test";
 
+import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
+import { installSavedPubsDouble } from "./helpers/savedPubsDouble";
+import { openOverviewFold } from "./helpers/overviewFolds";
+import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
 import { desktopVenueDrawer, expectSoleDesktopDrawer } from "@/e2e/helpers/mapSurfaceDrawers";
 
 const STORAGE_KEY = "pubmax:savedPubs:v1";
@@ -16,6 +20,10 @@ const SAVED_RAW = JSON.stringify([
 test.use({ serviceWorkers: "block", viewport: { width: 1440, height: 900 } });
 
 async function seed(page: Page): Promise<void> {
+  await installDeterministicMapBasemap(page);
+  await installAuthDoubles(page);
+  await installSavedPubsDouble(page, [], BLACKFRIAR_NAME);
+  await seedSignedIn(page, "A");
   await page.addInitScript(
     ({ key, value, marker }) => {
       window.localStorage.setItem("pubmax-tour-v1-done", "1");
@@ -119,6 +127,7 @@ async function openPickerAfterFailedAliasRead(page: Page) {
   await expectSoleDesktopDrawer(page, "venue");
   const drawer = desktopVenueDrawer(page);
   await expect(drawer.getByRole("heading", { name: BLACKFRIAR_NAME })).toBeInViewport({ timeout: 30_000 });
+  await openOverviewFold(drawer, "record");
   const picker = drawer.getByRole("region", { name: "Save this venue to a list" });
   await expect(async () => {
     await drawer.getByRole("button", { name: `Save ${BLACKFRIAR_NAME} to a list` }).click();
@@ -141,7 +150,7 @@ test("an explicit save after the alias lookup recovers keeps the old save and it
   await recordAfterPress(testInfo, picker, "recovered-chip-save", () => chip.click(), async (record) => {
     expect(record.after).toBe(SAVED_RAW);
     expect(record.chipPressed).toBe("true");
-    expect(record.status).toBe(`Saved to "${LIST}" on this device`);
+    expect(record.status).toBe(`Saved to "${LIST}"`);
   });
 
   await recordAfterPress(testInfo, picker, "removed-chip-save", () => chip.click(), async (record) => {
@@ -152,7 +161,7 @@ test("an explicit save after the alias lookup recovers keeps the old save and it
 
   await recordAfterPress(testInfo, picker, "new-chip-save", () => chip.click(), async (record) => {
     expect(record.chipPressed).toBe("true");
-    expect(record.status).toBe(`Saved to "${LIST}" on this device`);
+    expect(record.status).toBe(`Saved to "${LIST}"`);
     expect(JSON.parse(record.after ?? "null")).toEqual([
       { venueId: BLACKFRIAR_ID, listType: LIST, savedAt: expect.any(String) },
     ]);
@@ -175,13 +184,13 @@ test("Create & save after the alias lookup recovers keeps the old save and its n
   await recordAfterPress(testInfo, picker, "recovered-create-save", () => create.click(), async (record) => {
     expect(record.after).toBe(SAVED_RAW);
     expect(record.chipPressed).toBe("true");
-    expect(record.status).toBe(`Saved to "${LIST}" on this device`);
+    expect(record.status).toBe(`Saved to "${LIST}"`);
   });
 
   await name.fill(LIST);
   await recordAfterPress(testInfo, picker, "repeated-create-save", () => create.click(), async (record) => {
     expect(record.after).toBe(SAVED_RAW);
     expect(record.chipPressed).toBe("true");
-    expect(record.status).toBe(`Saved to "${LIST}" on this device`);
+    expect(record.status).toBe(`Saved to "${LIST}"`);
   });
 });

@@ -24,8 +24,8 @@ export function browserLockManager(): LockManager | null {
   }
 }
 
-export function releaseBrowserAuthAttempt(attemptId: string): void {
-  releaseAuthAttempt(attemptId, browserLocalStorage(), browserSessionStorage());
+export function releaseBrowserAuthAttempt(attemptId: string) {
+  return releaseAuthAttempt(attemptId, browserLocalStorage(), browserSessionStorage());
 }
 
 export function cancelBrowserAuthAttempt(keepAttemptId?: string | null): void {

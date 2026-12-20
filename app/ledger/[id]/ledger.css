@@ -13,13 +13,6 @@
   color: var(--ink);
 }
 
-.ledgerContent {
-  max-width: 720px;
-  padding-bottom: 96px;
-  font-size: var(--text-md);
-  line-height: 1.6;
-}
-
 .ledgerEyebrow {
   margin: 0 0 10px;
   color: var(--color-text-muted);
@@ -79,23 +72,6 @@ html[data-theme="dark"] .ledgerPrimaryLink {
 
 .ledgerSection {
   margin-bottom: 44px;
-}
-
-/* The publisher named in the price record's source sentence ("Listed by
-   blacklionkilburn.co.uk, collected 21 September 2026."). It is a link in a
-   line of text, never the map button: it wore .ledgerMapLink, and a 48px
-   black button split the sentence in two. Its 44px tap area reaches past the
-   line instead of growing it, as components/venue/ListedPriceSource does. */
-.ledgerSourceLink {
-  display: inline-flex;
-  align-items: center;
-  min-width: 44px;
-  min-height: 44px;
-  margin-block: calc(-1 * var(--space-3));
-  vertical-align: middle;
-  color: inherit;
-  text-decoration: underline;
-  text-underline-offset: 2px;
 }
 
 .ledgerSectionTitle {
@@ -333,20 +309,6 @@ html[data-theme="dark"] .ledgerPrimaryLink {
   color: var(--ink-soft);
 }
 
-.ledgerFootnote {
-  margin-top: 48px;
-  padding-top: 24px;
-  border-top: 1px solid var(--line);
-  font-size: var(--text-md);
-  color: var(--ink-soft);
-  text-align: center;
-}
-
-.ledgerFootnote a {
-  color: var(--ink);
-  font-weight: 700;
-}
-
 /* ── Empty / not-found state ─────────────────────────────────────────────── */
 .ledgerPage--empty {
   padding: clamp(24px, 5vw, 64px) 20px 96px;
@@ -397,54 +359,6 @@ html[data-theme="dark"] .ledgerPrimaryLink {
     flex-direction: column;
     align-items: stretch;
   }
-}
-
-/* Listed-building brass plaque (Historic England NHLE). The one heritage fact
-   that reads as engraved metal — reuses the #328 --price-plaque-* tokens so the
-   listed status carries the same brass idiom as a price plaque, never a coral
-   alert. The whole plaque is the citation link (OGL attribution). */
-.ledgerListedPlaque {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  margin-top: 10px;
-  padding: 8px 14px;
-  border: 1px solid var(--price-plaque-border);
-  border-radius: var(--radius-sm);
-  background: var(--price-plaque-surface);
-  box-shadow: var(--price-plaque-shine);
-  text-decoration: none;
-  color: var(--accent-price-ink);
-}
-
-.ledgerListedFact {
-  font-weight: 600;
-  letter-spacing: 0.01em;
-}
-
-.ledgerListedSource {
-  font-size: var(--text-xs);
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  opacity: 0.75;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .ledgerListedPlaque:hover .ledgerListedSource {
-    opacity: 1;
-  }
-}
-
-/* The way to every source and its licence, under the listed-building plaque. */
-.ledgerCredits {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  color: var(--muted);
-  font-size: var(--text-xs);
-  text-decoration: underline;
-  text-underline-offset: 2px;
 }
 
 .ledgerSecondaryActions {

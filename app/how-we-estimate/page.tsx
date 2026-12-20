@@ -3,7 +3,7 @@ import Link from "next/link";
 
 import SiteNav from "@/components/nav/SiteNav";
 import Kicker from "@/components/ui/kicker";
-import { appPageTitle, metadataSiteName } from "@/lib/brandNaming";
+import { infoPageMetadata } from "@/lib/infoPageMetadata";
 
 import "../legal.css";
 
@@ -11,18 +11,7 @@ const PAGE_TITLE = "How prices work";
 const PAGE_DESCRIPTION =
   "See pub prices and compare the same drink across pubs.";
 
-export const metadata: Metadata = {
-  title: PAGE_TITLE,
-  description: PAGE_DESCRIPTION,
-  alternates: { canonical: "/how-we-estimate" },
-  openGraph: {
-    title: appPageTitle(PAGE_TITLE),
-    description: PAGE_DESCRIPTION,
-    url: "https://pubmaxxing.com/how-we-estimate",
-    siteName: metadataSiteName(),
-    type: "website",
-  },
-};
+export const metadata: Metadata = infoPageMetadata("/how-we-estimate", PAGE_TITLE, PAGE_DESCRIPTION, null);
 
 export default function HowWeEstimatePage() {
   return (

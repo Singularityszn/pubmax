@@ -2,8 +2,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-const state = vi.hoisted(() => ({ owner: "owner-a" as string | null, unavailable: false, inferred: false, limited: false, authReads: 0, memoryReads: 0 }));
-vi.mock("@/lib/authServer", () => ({ callerUserId: async () => { state.authReads += 1; return state.owner; } }));
+const state = vi.hoisted(() => ({ owner: "owner-a" as string | null, authDown: false, unavailable: false, inferred: false, limited: false, authReads: 0, memoryReads: 0 }));
+vi.mock("@/lib/authServer", () => ({
+  callerUserId: async () => { state.authReads += 1; return state.authDown ? null : state.owner; },
+  verifyCallerAuth: async () => {
+    state.authReads += 1;
+    if (state.authDown) return { status: "unavailable" };
+    return state.owner ? { status: "verified", identity: { id: state.owner, email: null, createdAt: null } } : { status: "invalid" };
+  },
+}));
 vi.mock("@/lib/supabase", async (original) => ({ ...await original<typeof import("@/lib/supabase")>(), isSupabaseConfigured: () => false }));
 vi.mock("@/lib/palTaste.server", async (original) => ({
   ...await original<typeof import("@/lib/palTaste.server")>(),
@@ -41,6 +48,7 @@ beforeEach(async () => {
   __resetPubPalStore();
   __resetPubPalToolTurnStore();
   state.owner = "owner-a";
+  state.authDown = false;
   state.unavailable = false;
   state.inferred = false;
   state.limited = false;
@@ -142,6 +150,14 @@ describe("owner-bound returning conversation", () => {
     expect((await opening()).status).toBe(401);
   });
 
+  it("answers a sign-in outage with a retryable 503, never the sign-in 401", async () => {
+    state.authDown = true;
+    const response = await opening();
+    expect(response.status).toBe(503);
+    expect(await response.json()).toMatchObject({ code: "AUTH_UNAVAILABLE", retryable: true });
+    expect(state.memoryReads).toBe(0);
+  });
+
   it("retires the opening after a substantive request and cannot capture a later Yes", async () => {
     await confirmNight();
     const initial = await (await opening()).json();
@@ -212,6 +228,13 @@ describe("configured chat request deadline", () => {
     vi.stubEnv("ELEVENLABS_API_KEY", "controlled-test-key");
     vi.stubEnv("ELEVENLABS_PUB_PAL_AGENT_ID", "controlled-test-agent");
     vi.stubEnv("TYPESAFE_API_KEY", "");
+  });
+
+  it("answers an ask during a sign-in outage with a retryable 503", async () => {
+    state.authDown = true;
+    const response = await POST(request({ query: "Cheapest pint in Clapham?" }));
+    expect(response.status).toBe(503);
+    expect(await response.json()).toMatchObject({ code: "AUTH_UNAVAILABLE", retryable: true });
   });
 
   const deadlineRequest = (query: string, stream: boolean, threadId?: string) => new Request(

@@ -7,7 +7,13 @@ vi.mock("@/lib/supabase", () => ({
   requiresSupabaseStore: () => false,
   checkRateLimitDurableDetailed: async () => ({ verdict: false, reason: "counted" }),
 }));
-vi.mock("@/lib/authServer", () => ({ callerUserId: async () => "11111111-1111-4111-8111-111111111111" }));
+vi.mock("@/lib/authServer", () => ({
+  callerUserId: async () => "11111111-1111-4111-8111-111111111111",
+  verifyCallerAuth: async () => ({
+    status: "verified",
+    identity: { id: "11111111-1111-4111-8111-111111111111", email: null, createdAt: null },
+  }),
+}));
 vi.mock("@/lib/paidSpendBudget.server", () => ({
   paidSpendBudgetRefusal: vi.fn(async () => Response.json({ error: "Paid budget spent" }, { status: 429 })),
   currentPaidSpendRequest: () => undefined,

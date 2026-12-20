@@ -6,7 +6,7 @@ import {
   expectBothAccountsRemembered,
   readDeviceIdentity,
   seedSignedIn,
-  switchRememberedAccount,
+  switchAccountOnOwnPhoneProfile,
   type Stub,
 } from "./helpers/authDoubles";
 
@@ -135,7 +135,7 @@ test("fixture-backed account switch clears the card before a held index reply", 
     await expect.poll(async () => (await readDeviceIdentity(page)).handle).toBe(ACCOUNTS.A.handle);
     await expect.poll(() => indexReads).toBeGreaterThan(0);
     await expect(page.getByText("Loading London boroughs…")).toBeVisible();
-    await switchRememberedAccount(page, "A", "B");
+    await switchAccountOnOwnPhoneProfile(page, "A", "B");
     await expect.poll(async () => (await readDeviceIdentity(page)).handle).toBe(ACCOUNTS.B.handle);
     await expect(page.getByText("Loading London boroughs…")).toHaveCount(0);
     const indexResponse = page.waitForResponse((response) => new URL(response.url()).pathname === "/data/venues_slim.json");

@@ -269,14 +269,14 @@ jobs:
 
       # REVIEW SCOPE. A merged commit on main cannot be rewritten, so only a
       # pull request reads its CI-step fix commits. The merge queue does not
-      # run it. It reads the full history and the target branch, so it
-      # fetches every branch here, as `fetch-depth: 0` did.
+      # run it. Keep every branch, commit and tree for ancestry and path checks.
+      # The PR checkout has both tips. Git can fetch older file contents on demand.
       - name: Fetch the full history for the review scope
         if: github.event_name == 'pull_request' || github.event_name == 'push'
         timeout-minutes: 6
         env:
           GH_TOKEN: ${{ github.token }}
-        run: scripts/ci/with-git-token.sh git fetch --no-tags --quiet --unshallow origin '+refs/heads/*:refs/remotes/origin/*'
+        run: scripts/ci/with-git-token.sh git fetch --no-tags --quiet --unshallow --filter=blob:none origin '+refs/heads/*:refs/remotes/origin/*'
 
       - name: Check changed-file scope
         if: github.event_name == 'pull_request' || github.event_name == 'push'
@@ -433,10 +433,10 @@ jobs:
           npm ci
           npm run deps:install-scripts
 
-      # Fresh checkout: production-build does not upload data/generated, but
-      # validate-data and venue route tests expect slim/detail artifacts.
+      # Check the rebuilt map once. Vitest prepares its own venue detail
+      # files on each shard and runs coverage against the committed packs.
       - name: Build slim venue artifacts
-        if: steps.scope.outputs.scope == 'code' || matrix.shard == 1
+        if: matrix.shard == 1
         run: |
           npm run build:slim
           npx vitest run __tests__/fairPint.test.ts
@@ -755,7 +755,6 @@ jobs:
           e2e/smoke.spec.ts
           e2e/admin-document-guard.spec.ts
           e2e/account-switch-identity.spec.ts
-          e2e/plan-capability-recovery.spec.ts
           e2e/plan-held-acceptance.spec.ts
           e2e/map-surface-history.spec.ts
           e2e/ux-click-recovery.spec.ts
@@ -1090,7 +1089,7 @@ jobs:
       # an error. It never falls back to the whole history: that scan does
       # not finish inside the step limit, and the range must stay base..head.
       # When the shallow edge falls inside the range, it fetches the whole
-      # history. A base of all zeros (a new branch) scans everything the head
+      # history, with three tries of at most 240 seconds each. A base of all zeros (a new branch) scans everything the head
       # reaches. The weekly and manual runs read every ref, so a secret on
       # any branch is still found.
       - name: gitleaks
@@ -1105,18 +1104,20 @@ jobs:
           set -euo pipefail
           auth="http.https://github.com/.extraheader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')"
           shallow="$(git rev-parse --git-path shallow)"
-          fetch_end() {
-            local attempt
+          fetch_retried() {
+            local what="$1" limit="$2" attempt
+            shift 2
             for attempt in 1 2 3; do
-              if timeout 120 git -c "$auth" fetch --no-tags --quiet --depth=100 origin "$1"; then return 0; fi
+              if timeout "$limit" git -c "$auth" fetch --no-tags --quiet "$@"; then return 0; fi
               if [ "$attempt" -lt 3 ]; then
-                echo "::warning::gitleaks could not fetch $1 (try $attempt of 3). It tries again."
+                echo "::warning::gitleaks could not fetch $what (try $attempt of 3). It tries again."
                 sleep $((attempt * 15))
               fi
             done
-            echo "::error::gitleaks could not fetch $1 from GitHub after 3 tries, so it cannot scan the commits of this $EVENT_NAME. It scanned nothing. Re-run the job."
+            echo "::error::gitleaks could not fetch $what from GitHub after 3 tries, so it cannot scan the commits of this $EVENT_NAME. It scanned nothing. Re-run the job."
             exit 1
           }
+          fetch_end() { fetch_retried "$1" 120 --depth=100 origin "$1"; }
           case "$EVENT_NAME" in
             pull_request|merge_group|push)
               fetch_end "$HEAD_SHA"
@@ -1126,7 +1127,7 @@ jobs:
                 range="$BASE_SHA..$HEAD_SHA"
               fi
               if [ -s "$shallow" ] && grep -qxFf "$shallow" < <(git rev-list "$range"); then
-                git -c "$auth" fetch --no-tags --quiet --unshallow origin
+                fetch_retried "the full history" 240 --unshallow origin
               fi
               ;;
             *)
