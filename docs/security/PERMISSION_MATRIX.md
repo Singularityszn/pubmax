@@ -300,7 +300,9 @@ no side effect, as above.
 | `regular_night_reports`, `regular_night_report_still_on` at the table | denied | denied | denied | n/a | n/a | n/a | denied: no browser grant, service role only (0206) |
 | Read the regular nights queue, confirm or hide (`/api/admin/regular-nights`) | 403 | 403 | 403 | 403 | 403 | 403 | 403; `ADMIN_TOKEN` only |
 | Read a saved-pub list (`GET /api/saved-pubs`) | public by design |||||||
-| Write a saved-pub list (`POST /api/saved-pubs`) | 403 on a claimed handle, 404 on a handle with no profile row (no row is minted) | writes to their OWN list, never the named one ||||| allowed |
+| Toggle a saved pub without `wanted` or create a list (`POST /api/saved-pubs`) | 403 on a claimed handle, 404 on a handle with no profile row | writes to the caller's own list ||||| allowed |
+| Set a saved pub with `wanted` | 403 on a claimed handle, 404 on a handle with no profile row | 409 on a different handle. Neither list changes. ||||| saves or removes once, even on a retry |
+| Use the pub page shortcut (`wantToVisit`) | denied | 409 on a different handle. Neither list changes. ||||| adds once to Want to Visit |
 | Carry the first-run "Been here" taps (`POST /api/saved-pubs` with `action: "carryBeenHere"`) | 401, after the 403 and 404 above | adds to their OWN "Been here" list, never the named one; adds only, never toggles, never another list ||||| adds to their own "Been here" list |
 | `saved_pubs` at the table | denied | no rows, and a write is refused at the grant (0172) ||||| own rows, SELECT only; a write is refused at the grant |
 | A legacy device RSVP (capability, no account) | reads the Plan it is a seat on; may not collaborate; names nobody at the inbox, the Wanted list, the export or deletion |||||||
@@ -385,17 +387,14 @@ read or write them and execute the two league functions.
    written wrong on the first pass and the code was right; each is now recorded
    as the behaviour it actually has, because a matrix that asserts the wrong
    thing is worse than no matrix.
-2. **The linked handle wins over the asserted one.** `resolveMessageHandle`
-   prefers the handle the caller's account owns, so a signed-in caller naming
-   somebody else's handle at the inbox or the saved-pub door is not refused:
-   they act on their OWN list. Only a caller with no linked profile falls back
-   to the asserted handle, and an anonymous caller asserting a CLAIMED handle is
-   403. The cells assert both halves, because "refused" would have been the
-   wrong claim and "allowed" alone would have hidden which list moved. A
-   messages or notifications read refuses that fallback unless the caller's
-   account owns the handle (`requireAccountOwner` in
-   `lib/profileOwnership.ts`), so an unowned or deleted account's handle is
-   nobody's inbox.
+2. **The signed-in account determines the owner.** `resolveMessageHandle`
+   prefers the linked handle. If the handle differs, an explicit save or
+   removal and the Want to Visit shortcut return 409 before either list
+   changes. Older toggles, list creation and the first-run Been here import
+   act on the signed-in account. An anonymous caller cannot save to a claimed
+   handle. Messages and notifications require the caller to own the handle
+   (`requireAccountOwner` in `lib/profileOwnership.ts`), so a caller naming a
+   different handle still sees only their own inbox.
 3. **`conversations` and `messages` are no longer deny-all.** Migration 0019
    created them RLS-on with no policy and says so in its own comment; 0066 then
    granted SELECT to `authenticated` behind two participant policies. The

@@ -90,6 +90,7 @@ import {
   releaseDeviceAccountOwner,
 } from "@/lib/deviceAccountIdentity";
 import { claimPriceDraft, clearClaimedPriceDraft } from "@/lib/priceDraftHandoff";
+import { confirmPubVisit } from "@/lib/pubVisitReturn";
 import { PINT_DROP_SIGN_IN_HANDOFF_KEY } from "@/lib/pintDropSignInKeys";
 import { clearPersistedPlanDrafts, clearPlanIntakeDraft } from "@/lib/planDraftStorage";
 import { PLAN_HOST_NAME_KEY } from "@/lib/planHostName";
@@ -771,6 +772,7 @@ export function AuthProvider({
         });
         lostSessionRecovery.current = recovery;
       };
+      let returningAttempt: string | null = null;
       const handleAuthEvent = (event: string, nextSession: Session | null) => {
         if (!active || nativeSessionInstallationPending(nextSession) || ignoreStaleRecoverySessionEvent(nextSession)) return;
         if (nextSession && accountActionInFlight.current > 0 && sessionBootstrapInFlight.current) return;
@@ -786,6 +788,8 @@ export function AuthProvider({
         if (event !== "TOKEN_REFRESHED" && event !== "INITIAL_SESSION") {
           forgetCurrentIdentityRead();
         }
+        // Read the shared owner before updateSession binds it in this tab.
+        const priorOwner = event === "SIGNED_IN" ? deviceAccountOwner(browserLocalStorage()) : null;
         const signedIn = updateSession(nextSession ?? null, event, recovering || (event === "SIGNED_OUT" && !!lostSessionRecovery.current && accountActionInFlight.current === 0));
         if (recovering) {
           recoverLostSession(previousUserId);
@@ -839,7 +843,7 @@ export function AuthProvider({
         }
         if (event === "SIGNED_IN" && nextSession?.user) {
           if (signedIn && !sessionRestoreInFlight.current) {
-            if (isUserSignUp(nextSession.user, Date.now())) trackEvent("user_signed_up");
+            if (isUserSignUp(nextSession.user, Date.now(), priorOwner, returningAttempt)) trackEvent("user_signed_up");
             trackEvent("user_signed_in");
             // A GENUINE sign-in transition, which is the only thing that earns
             // a greeting. An ordinary page load with a live session never
@@ -895,6 +899,7 @@ export function AuthProvider({
           if (captured.localAttemptOwned && !exchange.failed && !exchange.banned) {
             claimPriceDraft(priceDraft, captured.cleanUrl, exchangedSession.user.id);
           }
+          if (!exchange.failed && !exchange.banned) confirmPubVisit(browserLocalStorage(), captured.cleanUrl, exchangedSession.user.id, captured);
           const accountSignal = readProviderAccountSignal();
           const current = () => active && !accountSignal.aborted &&
             sessionTransitions.current.currentUserId() === exchangedSession.user.id;
@@ -985,6 +990,7 @@ export function AuthProvider({
         let confirmation: Extract<PreparedAuthCallbackSession<Session>, { status: "confirmation-required" }> | null = null;
         try {
           if (captured && callbackAttempt?.tokens && !callbackAttempt.providerError) {
+            returningAttempt = callbackAttempt.attemptId;
             if (!callbackSessionInFlight.current) {
               callbackSessionInFlight.current = prepareAuthCallbackSession(
                 supabase.auth,
@@ -1159,6 +1165,7 @@ export function AuthProvider({
     setSessionLoading(false);
     setAuthCallbackError(null);
     let returnUrl = result.captured.cleanUrl;
+    confirmPubVisit(browserLocalStorage(), returnUrl, result.session.user.id, result.captured);
     const referralClaimed = claimSignupReferralFromAuthCallback({
       currentUrl: new URL(returnUrl, window.location.origin).toString(),
       callback: result.captured.attempt,

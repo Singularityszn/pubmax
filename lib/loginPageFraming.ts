@@ -1,6 +1,7 @@
 import type { Route } from "next";
 
 import type { ArrivalIntent } from "@/lib/arrivalWelcome";
+import { safePubVisitReturnTo } from "@/lib/pubVisitReturn";
 import { parseCityId } from "@/lib/cities";
 import { cityAwareMapPath } from "@/lib/cityMapHref";
 import { isNationalBaseVenueId } from "@/lib/cityVenueIds";
@@ -8,6 +9,8 @@ import { formatSelectionHint, parseSelectionHint } from "@/lib/mapSelectionHisto
 
 /** Reopen the selection without replaying the action that asked for sign-in. */
 export function guestBrowseHref(from: string | null): Route {
+  const visit = safePubVisitReturnTo(from);
+  if (visit) return visit.split("?")[0] as Route;
   const match = /^\/map(?:\/([a-z]+))?(?:\?([^#]*))?(?:#.*)?$/.exec(from ?? "");
   if (!match) return "/map";
   const city = match[1] ? parseCityId(match[1]) : "london";
@@ -145,6 +148,7 @@ export function loginPageGate({
 }
 
 export function loginPageHeadCopy({
+  from,
   sessionKnown,
   adding,
   signedIn,
@@ -152,6 +156,7 @@ export function loginPageHeadCopy({
   intent,
   door,
 }: {
+  from?: string | null;
   sessionKnown: boolean;
   adding: boolean;
   signedIn: boolean;
@@ -167,6 +172,12 @@ export function loginPageHeadCopy({
   }
   if (!sessionKnown) {
     return { title: LOGIN_FIRST_TIME_TITLE };
+  }
+  if (safePubVisitReturnTo(from) && !returning) {
+    return {
+      title: "Save this pub for later",
+      lead: "Sign in or create a free account to add it to your public Want to Visit list.",
+    };
   }
   if (returning || intent === "signup") {
     return door;

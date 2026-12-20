@@ -5,7 +5,7 @@ import {
   COMMUNITY_SHEET_FIXTURE_VENUE_ID,
   COMMUNITY_SHEET_FIXTURE_VENUE_NAME,
 } from "./helpers/communitySheetFixture";
-import { ACCOUNTS, installAuthDoubles, readDeviceIdentity, seedSignedIn } from "./helpers/authDoubles";
+import { ACCOUNTS, accessJwt, installAuthDoubles, readDeviceIdentity, seedSignedIn } from "./helpers/authDoubles";
 import { runnerShotDir } from "./helpers/runnerShotDir";
 
 // An owner's saved venue survives a full load of their own profile.
@@ -46,12 +46,18 @@ async function installSavedPubsDouble(
     const request = route.request();
     const url = new URL(request.url());
     if (request.method() === "POST") {
-      const body = (request.postDataJSON() ?? {}) as { venueId?: string; listType?: string };
+      const body = (request.postDataJSON() ?? {}) as { action?: string; venueId?: string; listType?: string; wanted?: boolean };
+      const ensureVisit = body.action === "wantToVisit";
+      if (ensureVisit) {
+        if (!request.headers().authorization) return route.fulfill({ status: 401 });
+        body.listType = LIST;
+      }
       const at = rows.findIndex(
         (row) => row.venueId === body.venueId && row.listType === body.listType,
       );
-      if (at >= 0) rows.splice(at, 1);
-      else if (body.venueId && body.listType) {
+      if (at >= 0) {
+        if (!ensureVisit && body.wanted !== true) rows.splice(at, 1);
+      } else if (body.wanted !== false && body.venueId && body.listType) {
         rows.push({
           venueId: body.venueId,
           venueName: COMMUNITY_SHEET_FIXTURE_VENUE_NAME,
@@ -60,6 +66,7 @@ async function installSavedPubsDouble(
           savedAt: new Date().toISOString(),
         });
       }
+      if (ensureVisit) return route.fulfill({ json: { outcome: at >= 0 ? "already_saved" : "saved" } });
       await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ saved: rows }) });
       return;
     }
@@ -79,17 +86,35 @@ async function installSavedPubsDouble(
 }
 
 test.describe("profile saved venues after a full reload", () => {
-  test("a pub saved from its own page can be removed after a reload", async ({ page }) => {
-    await installAuthDoubles(page);
-    await installSavedPubsDouble(page);
-    await seedSignedIn(page, "A");
-    await page.goto(`/pubs/${COMMUNITY_SHEET_FIXTURE_VENUE_ID}`);
+  test("a guest bookmark survives sign-in and can be removed after a reload", async ({ page }) => {
+    const auth = await installAuthDoubles(page);
+    const rows: SavedRow[] = [];
+    await installSavedPubsDouble(page, rows);
+    const pub = `/pubs/${COMMUNITY_SHEET_FIXTURE_VENUE_ID}`;
+    await page.goto(pub);
+    const bookmark = page.getByRole("button", { name: "Want to visit", exact: true });
+    await bookmark.click();
+    await page.waitForURL(/\/login\?/);
+    expect(new URL(page.url()).searchParams.get("from")).toContain(`${pub}?wantToVisit=`);
+    expect(rows).toHaveLength(0);
+    await page.route("**/api/auth/handle-password", (route) => route.fulfill({ json: {
+      status: "signed_in", session: { access_token: accessJwt(ACCOUNTS.A), refresh_token: ACCOUNTS.A.refreshToken },
+    } }));
+    await page.getByRole("button", { name: "Sign in with handle and password", exact: true }).click();
+    await page.getByTestId("e2e-login-handle").fill(ACCOUNTS.A.handle);
+    await page.getByTestId("e2e-login-password").fill("fixture-password-123");
+    // The double recreates the installed account on each new document.
+    await auth.signedInAs("A");
+    await page.getByTestId("e2e-login-submit").click();
+    await expect(bookmark).toHaveAttribute("aria-pressed", "true");
+    await expect(page).toHaveURL(pub);
+    const local = await page.evaluate((key) => JSON.parse(window.localStorage.getItem(key) ?? "[]"), LOCAL_SAVES_KEY);
+    expect(local).toContainEqual(expect.objectContaining({ venueId: COMMUNITY_SHEET_FIXTURE_VENUE_ID, listType: LIST }));
 
     const openLists = page.getByRole("button", { name: "Save to a list", exact: true });
     const picker = page.getByRole("region", { name: "Save this venue to a list" });
     const wantToVisit = picker.getByRole("button", { name: /^✓?Want to Visit$/ });
     await openLists.click();
-    await wantToVisit.click();
     await expect(wantToVisit).toHaveAttribute("aria-pressed", "true");
 
     await page.evaluate((key) => window.localStorage.removeItem(key), LOCAL_SAVES_KEY);
@@ -98,6 +123,7 @@ test.describe("profile saved venues after a full reload", () => {
     await expect(wantToVisit).toHaveAttribute("aria-pressed", "true");
     await wantToVisit.click();
     await expect(wantToVisit).toHaveAttribute("aria-pressed", "false");
+    await expect(bookmark).toHaveAttribute("aria-pressed", "false");
   });
 
   test("the owner sees a saved venue on a full load of their profile", async ({ page }) => {
