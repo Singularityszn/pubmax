@@ -39,7 +39,16 @@ test("a chosen area reopens without a network or a map, and can be forgotten", a
   await area.click();
   await page.getByRole("searchbox", { name: "Search areas" }).fill("Soho");
   await page.getByRole("button", { name: "Save Piccadilly & Soho offline" }).click();
-  await expect(page.getByRole("link", { name: "View saved pubs" })).toBeVisible();
+  // A deploy can change the revision without changing a single pub.
+  const manifest = "**/data/venues_slim.manifest.json?offline-area=1";
+  await page.route(manifest, async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({ json: { ...await response.json(), revision: "code-only-update" } });
+  });
+  const rechecked = page.waitForResponse(manifest);
+  await page.getByRole("link", { name: "View saved pubs" }).click();
+  await rechecked;
+  await expect(page.getByRole("listitem").first()).toContainText(/£\d+\.\d{2} a pint/);
   await context.setOffline(true);
   try {
     const response = await page.goto("/map");

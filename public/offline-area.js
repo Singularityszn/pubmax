@@ -137,9 +137,10 @@
     const back = element("a", "Back to the map");
     back.href = navigator.onLine ? "/map" : "/map?from=offline";
     main.className = "saved";
-    main.replaceChildren(element("p", "PUBMAXX", "mark"), heading, element("p", sections.length
-      ? "Saved prices. Directions in Maps may need a signal."
-      : "No saved areas. Save one on the map."), back, ...sections);
+    const note = !sections.length ? "No saved areas." :
+      areas.some((area) => area?.pubs.length) ? "Directions may need a signal." : null;
+    main.replaceChildren(element("p", "PUBMAXX", "mark"), heading,
+      ...(note ? [element("p", note)] : []), back, ...sections);
   }
 
   const refresh = () => { void show().catch(() => {}); };
