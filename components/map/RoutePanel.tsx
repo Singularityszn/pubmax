@@ -93,6 +93,28 @@ type RoutePanelProps = {
   journeyTotalMinutes?: number | null;
 };
 
+function routePricing(
+  route: readonly Venue[],
+  venueSignals: RoutePanelProps["venueSignals"],
+  drinkSelection: MapPlanDrinkSelection | undefined,
+  drinkPrices: RoutePanelProps["drinkPrices"],
+  drinkPriceStatus: CategoryPriceIndexStatus,
+) {
+  const drinkPresentation = mapPlanDrinkPresentation(drinkSelection);
+  const pintPrice = (venue: Venue) => pinPriceStack(venue, venueSignals.get(venue.id), null, null).sourcedPrice;
+  const stopPrices = route.map((venue) => {
+    if (drinkPresentation) return mapPlanDrinkPricePence(drinkPresentation, venue.id, drinkPrices);
+    const pint = pintPrice(venue);
+    return pint === null ? null : Math.round(pint * 100);
+  });
+  const { subtotalPence, pricedStops } = routePriceTotals(stopPrices);
+  const summaryTotal = subtotalPence === null ? null : subtotalPence / 100;
+  const drinkCoverageNote = drinkPresentation && drinkPresentation.category !== "other" && !drinkPresentation.refined
+    ? drinkLensCoverageNote(drinkPresentation.priceNoun, drinkPriceStatus)
+    : null;
+  return { drinkPresentation, pintPrice, stopPrices, summaryTotal, pricedStops, drinkCoverageNote };
+}
+
 export default function RoutePanel({
   mode,
   crawlStyle,
@@ -133,17 +155,8 @@ export default function RoutePanel({
   journeyTotalMinutes = null,
 }: RoutePanelProps) {
   const incomplete = mode === "build" && builtIds.length > route.length;
-  const drinkPresentation = mapPlanDrinkPresentation(drinkSelection);
-  const pintPrice = (venue: Venue) => pinPriceStack(venue, venueSignals.get(venue.id), null, null).sourcedPrice;
-  const stopPrices = route.map((venue) => {
-    if (drinkPresentation) return mapPlanDrinkPricePence(drinkPresentation, venue.id, drinkPrices);
-    const pint = pintPrice(venue);
-    return pint === null ? null : Math.round(pint * 100);
-  });
-  const { subtotalPence, pricedStops } = routePriceTotals(stopPrices);
-  const drinkCoverageNote = drinkPresentation && drinkPresentation.category !== "other" && !drinkPresentation.refined
-    ? drinkLensCoverageNote(drinkPresentation.priceNoun, drinkPriceStatus)
-    : null;
+  const { drinkPresentation, pintPrice, stopPrices, summaryTotal, pricedStops, drinkCoverageNote } =
+    routePricing(route, venueSignals, drinkSelection, drinkPrices, drinkPriceStatus);
   const routeWaterCount = route.filter((venue) => venue.curation.nearWater).length;
   const routeHeritageCount = route.filter((venue) => venue.hasStory).length;
   const routeWriterCount = route.filter((venue) => venue.curation.writerPick).length;
@@ -263,7 +276,7 @@ export default function RoutePanel({
       {stopsFirst ? stopsList : null}
 
       <RouteMetrics
-        summaryTotal={subtotalPence === null ? null : subtotalPence / 100}
+        summaryTotal={summaryTotal}
         legSummary={legSummary}
         pace={pace}
         journeyTotalMinutes={incomplete ? null : journeyTotalMinutes}
