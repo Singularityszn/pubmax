@@ -30,6 +30,10 @@ describe("invite cost per head", () => {
     ["a half-pint of lager", "half"],
     ["half a pint of lager", "half"],
     ["a bottle of beer", "bottle"],
+    ["a half lager", "half"],
+    ["a half of bitter", "half"],
+    ["a pitcher of beer", "pitcher"],
+    ["a single whisky", "single"],
   ])("rejects generic prices for %s from inference through the saved map link", (order, serving) => {
     const context = cleanNightContext(inferNightContext(`${order} in Camden`).context)!;
     expect(context.drinkServing).toBe(serving);
@@ -46,6 +50,12 @@ describe("invite cost per head", () => {
     expect(inviteCostPerHead(state, [stop("one", 5), stop("two", 5)])).toBeNull();
     const card = inviteDetails(state, []);
     expect(buildCrawlMapHref(["one", "two"], card.drink)).toContain("routeDrink=other");
+  });
+
+  it.each(["a single pint", "a pint at Cock and Bottle", "a pint and half a pizza"])("keeps the requested pint for %s", (order) => {
+    const context = inferNightContext(`${order} in Camden`).context;
+    expect(context.drinkServing).toBe("pint");
+    expect(planUsesPintPrices(context)).toBe(true);
   });
 
   it("keeps a personal pint when another serving is refused or belongs to a friend", () => {

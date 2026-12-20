@@ -1,4 +1,4 @@
-import { measureNamedInDrinkText, statedDrinkMeasure, type DrinkMeasure } from "@/lib/drinkMeasure";
+import { DRINK_MEASURES, measureNamedInDrinkText, statedDrinkMeasure } from "@/lib/drinkMeasure";
 import type { DrinkCategory } from "@/lib/drinks";
 
 export type PlanDrink = {
@@ -6,11 +6,11 @@ export type PlanDrink = {
   zeroProof: boolean;
   drinkServing?: PlanServing | null;
 };
-export type PlanServing = DrinkMeasure | "glass" | "jug" | "cup" | "pot" | "can";
+export const PLAN_SERVINGS = [...DRINK_MEASURES, "glass", "pitcher", "jug", "cup", "pot", "can"] as const;
+export type PlanServing = (typeof PLAN_SERVINGS)[number];
 
 export function planServing(value: unknown): PlanServing | null {
-  if (value === "glass" || value === "jug" || value === "cup" || value === "pot" || value === "can") return value;
-  return statedDrinkMeasure(value);
+  return PLAN_SERVINGS.find((serving) => serving === value) ?? null;
 }
 
 export function requestedServing(order: string): PlanServing | null {
@@ -18,7 +18,7 @@ export function requestedServing(order: string): PlanServing | null {
   if (fraction) return fraction;
   const size = /\b\d+\s*ml\b/.exec(order);
   if (size) return statedDrinkMeasure(size[0].replace(/\s/g, "")) ?? "other";
-  const unit = /\b(bottle|glass|jug|cup|pot|can(?= of\b))\b|\b(single|double|bottled|canned)\b(?! (?:pub|bar|stop|venue)\b)/.exec(order);
+  const unit = /\b(bottle|glass|jug|pitcher|cup|pot|can(?= of\b))\b|\b(single(?![ -]pint\b)|double|bottled|canned)\b(?! (?:pub|bar|stop|venue)\b)/.exec(order);
   if (unit?.[2] === "bottled") return "bottle";
   if (unit?.[2] === "canned") return "can";
   if (unit) return planServing(unit[1] ?? unit[2]);

@@ -316,6 +316,7 @@ export function cleanNightContextPatch(value: unknown): Partial<NightContext> | 
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   const row = value as Record<string, unknown>;
   const drinkServing = planServing(row.drinkServing);
+  if (row.drinkServing != null && !drinkServing) return null;
   const atmosphere = cleanContextList(row.atmosphere);
   const foodNeeds = cleanContextList(row.foodNeeds);
   const accessibility = cleanContextList(row.accessibility);
@@ -358,6 +359,7 @@ export function cleanNightContext(value: unknown): NightContext | null {
   if (!isPartyType(row.partyType)) return null;
   if (!isBudget(row.budget)) return null;
   const drinkServing = planServing(row.drinkServing);
+  if (row.drinkServing != null && !drinkServing) return null;
   const areaFocus = focusForArea(row.nightArea, row.areaFocus);
   return {
     nightArea: row.nightArea,

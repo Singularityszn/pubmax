@@ -112,6 +112,8 @@ describe("inferNightContext", () => {
     ["I want lime and soda and pints for my mate in Camden", "soft-drink"],
     ["I want a pint of lime & soda and a pint for my mate", "soft-drink"],
     ["I want a pint then my friend wants Guinness Zero in Camden", "beer"],
+    ["I want a pint then my friend can only drink Guinness Zero in Camden", "beer"],
+    ["I want a pint because my friend can only drink Guinness Zero in Camden", "beer"],
     ["My friend wants Guinness Zero followed by I want lager in Camden", "beer"],
     ["I don’t drink alcoholic cider, I want a pint of lager in Camden", "beer"],
     ["Neither of us drinks alcoholic wine, we want lager in Camden", "beer"],
@@ -123,6 +125,7 @@ describe("inferNightContext", () => {
     ["I'll have pints, my mate is not drinking", "beer"],
     ["My friends aren't drinking and a pint for me in Camden", "beer"],
     ["Neither of us drinks wine, pints in Camden", "beer"],
+    ["Neither my mate nor I drink wine, pints in Camden", "beer"],
     ["Neither of us wants wine, pints in Camden", "beer"],
     ["My friend doesn't want alcohol and I want a pint in Camden", "beer"],
     ["My mate is sober and I'll have pints", "beer"],
@@ -227,6 +230,9 @@ describe("inferNightContext", () => {
     expect(cleanNightContext(withoutCategory)?.drinkCategory).toBeNull();
     expect(cleanNightContextPatch({ drinkCategory: "wine" })).toMatchObject({ drinkCategory: "wine" });
     expect(cleanNightContext({ ...legacy, drinkCategory: "not-a-drink" })?.drinkCategory).toBeNull();
+    expect(cleanNightContext({ ...legacy, drinkServing: "500ml" })).toBeNull();
+    expect(cleanNightContextPatch({ drinkCategory: "beer", drinkServing: "500ml" })).toBeNull();
+    expect(cleanNightContextPatch({ drinkServing: null })).toEqual({ drinkServing: null });
   });
 
   it("turns a natural-language night into editable, explained context", () => {
@@ -325,6 +331,9 @@ describe("inferNightContext", () => {
     "Guinness 0 and lemonade in Camden",
     "Lucky Saint then a lemonade",
     "Neither of us drinks alcohol in Camden",
+    "Neither my friend nor I drink alcohol in Camden",
+    "Neither I nor my friend will drink tonight in Camden",
+    "Me and my friend don’t want alcohol so we want a quiet pub in Camden",
     "Neither of us wants alcohol in Camden",
     "Me and my friend don’t want alcohol in Camden",
     "No booze for me in Camden",
