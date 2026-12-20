@@ -37,7 +37,11 @@ const modelSignals: Array<AbortSignal | null | undefined> = [];
 const mockFetch: typeof fetch = (input, init) => {
   if (!requestUrl(input).startsWith(mock.url)) return offlineFetch(input, init);
   modelSignals.push(init?.signal);
-  return fetch(input, init);
+  // A cold menu read can outlast the mock server's idle connection.
+  // Each model turn gets a fresh socket, with its original abort signal.
+  const headers = new Headers(init?.headers);
+  headers.set("connection", "close");
+  return fetch(input, { ...init, headers });
 };
 
 /** The Claude client the loop sends on, pointed at aimock instead of api.anthropic.com. */

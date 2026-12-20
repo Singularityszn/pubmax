@@ -52,6 +52,7 @@ import {
   selectedPinFilter,
   SELECTED_PIN_PRICE_LABEL_EXPR,
 } from "@/components/map/canvas/filters";
+import { UK_PLACE_MAP_ZOOM } from "@/lib/ukPlaceSearch";
 import { landmarksToGeoJSON } from "@/lib/mapGeoJson";
 import type { Landmark } from "@/lib/landmarks";
 import {
@@ -906,9 +907,14 @@ describe("priced-pin price tag (collides, and yields before the pin does)", () =
     expect(selected["text-optional"]).toBe(true);
   });
 
-  it("shows an estimate only when its label is available and the zoom permits it", () => {
+  it("shows listed UK pints on arrival in a town and reserves estimates for street zoom", () => {
     const field = layout("uk-base-point")["text-field"];
     const estimate = { estimateLabel: "£6.50" };
+    const listed = { listedPriceLabel: "£3.60" };
+    expect(evaluateLabel(field, listed, UK_PLACE_MAP_ZOOM)).toBe("£3.60");
+    expect(evaluateLabel(field, estimate, UK_PLACE_MAP_ZOOM)).toBe("");
+    expect(evaluateLabel(field, { spoonsLabel: "4 pints" }, UK_PLACE_MAP_ZOOM)).toBe("");
+    expect(evaluateLabel(field, { ...estimate, ...listed }, PIN_PRICE_LABEL_MIN_ZOOM)).toBe("£3.60");
     expect(evaluateLabel(field, {}, PIN_PRICE_LABEL_MIN_ZOOM)).toBe("");
     expect(evaluateLabel(field, estimate, PIN_PRICE_LABEL_MIN_ZOOM - 1)).toBe("");
     expect(evaluateLabel(field, estimate, PIN_PRICE_LABEL_MIN_ZOOM)).toBe("£6.50");

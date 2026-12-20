@@ -4,7 +4,7 @@ import type { CityId } from "@/lib/cities";
 import type { DrinkCategory } from "@/lib/drinks";
 
 export const MAP_RECOVERY_RADIUS_KM = 3;
-const RECOVERY_LIMIT = 6;
+export const RECOVERY_LIMIT = 6;
 
 type RecoveryView = { center: [number, number]; zoom: number };
 

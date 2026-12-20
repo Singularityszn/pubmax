@@ -276,6 +276,21 @@
   border-top: 0;
 }
 
+/* The community log above the menu can collapse after a direct drink link opens. */
+.pubPage:has(.pubPage__drinks li:target) #ledger {
+  overflow-anchor: none;
+}
+
+.pubPage__drinks li[id] {
+  scroll-margin-block-start: 25svh;
+}
+
+.pubPage__drinks li:target {
+  outline: 2px solid var(--river);
+  outline-offset: var(--space-1);
+  border-radius: var(--radius-sm);
+}
+
 .pubPage__pints li > div {
   display: grid;
   gap: 2px;
