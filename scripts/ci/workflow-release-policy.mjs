@@ -25,7 +25,7 @@ export function releasePolicy(workflows, check) {
   if (ci) {
     check("ci.yml", "release build and independent checks", () => {
       const build = ci["production-build"];
-      assert.equal(build.name, "Production build");
+      assert.equal(browserJobName(build.name, { event: "merge_group" }), "Production build");
       assert.equal(step(build, "Build").run.trim(), "npm run build");
       // The build starts beside lint and still runs on a proved main push, to save the build cache.
       assert.deepEqual(needsOf(build), ["queue-proof"]);
@@ -37,7 +37,7 @@ export function releasePolicy(workflows, check) {
       assert.equal(step(build, "Generate the route types").run.trim(), "npx next typegen");
       assert.equal(step(build, "Typecheck (TypeScript 6)").run.trim(), "node node_modules/typescript/bin/tsc --noEmit");
       for (const name of ["Generate the route types", "Typecheck (TypeScript 6)"]) {
-        assert.equal(step(build, name).if, "steps.scope.outputs.scope != 'docs' && needs.queue-proof.outputs.passed != 'true'");
+        assert.equal(step(build, name).if, "steps.scope.outputs.scope != 'docs' && needs.queue-proof.outputs.passed != 'true' && needs.queue-proof.outputs.focused != 'true'");
       }
       assert(!ci["lint-and-types"].steps.some((entry) => entry.name === "Typecheck (TypeScript 6)"));
     });
@@ -92,7 +92,7 @@ export function releasePolicy(workflows, check) {
       assert.match(String(restore.with?.key), /\$\{\{ steps\.cache-day\.outputs\.day \}\}$/);
       assert(!String(restore.with?.key).includes("github.sha"));
       assert(String(restore.with?.["restore-keys"]).includes("hashFiles('package-lock.json')"));
-      assert.equal(restore.if, "steps.scope.outputs.scope == 'code'");
+      assert.equal(restore.if, "steps.scope.outputs.scope == 'code' && needs.queue-proof.outputs.focused != 'true'");
       assert.equal(save.if, "steps.scope.outputs.scope == 'code' && github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.build-cache.outputs.cache-hit != 'true'");
     });
     check("ci.yml / coverage", "merge coverage from every unit shard without weakening the final thresholds", () => {
@@ -154,7 +154,7 @@ export function releasePolicy(workflows, check) {
     for (const other of summarySteps) assert.deepEqual(last, other);
   };
   for (const [file, name] of Object.entries(AGGREGATE_CHECKS)) {
-    check(file, "aggregate summary covers every pull request job and always reports", () => {
+    check(file, "aggregate summary reports every dependency on an active run", () => {
       const { jobs } = all[file];
       const summary = jobs.check;
       assert.equal(browserJobName(summary.name), name);
@@ -169,7 +169,10 @@ export function releasePolicy(workflows, check) {
         for (const result of ["success", "failure", "cancelled", "skipped"]) {
           const results = needs.map((id) => id === dependency ? result : "success");
           for (const event of file === "e2e.yml" ? ["pull_request", "workflow_dispatch", "schedule"] : ["pull_request"]) {
-            assert.equal(browserJobCondition(summary.if, { event, labels, results, cancelled: result === "cancelled" }), true, `${event} / ${result}`);
+            assert.equal(browserJobCondition(summary.if, { event, labels, results }), true, `${event} / ${result}`);
+            if (file === "e2e.yml" && result === "cancelled") {
+              assert.equal(browserJobCondition(summary.if, { event, labels, results, cancelled: true }), true);
+            }
           }
         }
       }
@@ -190,16 +193,26 @@ export function releasePolicy(workflows, check) {
       for (const event of ["pull_request", "merge_group"]) {
         // A job that needs nothing only waits for its own event.
         for (const result of needsOf(job).length === 0 ? ["success"] : ["success", "failure", "cancelled", "skipped"]) {
-          assert.equal(browserJobCondition(job.if, { event, results: needsOf(job).map(() => result), cancelled: result === "cancelled" }), true, `${event} / ${result}`);
+          const context = { event, results: needsOf(job).map(() => result) };
+          assert.equal(browserJobCondition(job.if, context), true, `${event} / ${result}`);
+          if (needsOf(job).length) {
+            assert.equal(browserJobCondition(job.if, { ...context, cancelled: true }), event !== "pull_request",
+              `${name} should release a cancelled PR but report a cancelled merge group`);
+          }
         }
       }
       endsWithSummary(job);
     });
   }
-  check("ci.yml", "queue proof is read-only and runs on pushes only", () => {
+  check("ci.yml", "only protected main PRs can defer checks and only pushes can reuse a green run", () => {
     const proof = all["ci.yml"].jobs["queue-proof"];
-    assert.equal(proof.if, "github.event_name == 'push'");
+    assert.equal(proof.if, "github.event_name == 'push' || (github.event_name == 'pull_request' && github.base_ref == 'main')");
     assert.deepEqual(proof.permissions, { actions: "read" });
-    assert.deepEqual(proof.outputs, { passed: "${{ steps.proof.outputs.passed }}" });
+    assert.deepEqual(proof.outputs, { passed: "${{ steps.proof.outputs.passed }}", focused: "${{ steps.rules.outputs.focused }}" });
+    assert.equal(proof.steps.find((entry) => entry.id === "proof").if, "github.event_name == 'push'");
+    assert.equal(proof.steps.find((entry) => entry.id === "rules").if, "github.event_name == 'pull_request'");
+    assert.equal(step(ci["production-build"], "Run related tests").run, "node scripts/verify-changed.mjs --pr-tests");
+    assert.equal(step(ci["rls-session"], "Run effective RLS session tests").run,
+      "npm run test:rls ${{ needs.queue-proof.outputs.focused == 'true' && '-- --focused' || '' }}");
   });
 }

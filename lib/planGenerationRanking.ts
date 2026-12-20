@@ -273,32 +273,54 @@ export function planGenerationEvidenceGaps(input: {
   return { contextEvidenceGaps, operationalEvidenceGaps };
 }
 
-const routeChecks: Record<string, string> = {
-  venue_density: "pub details",
-  identity_conflict: "pub details",
-  amenity_coverage: "pub details",
-  unreviewed_source: "pub details",
-  stale_review: "pub details",
-  opening_hours: "opening times",
-  current_opening_hours: "opening times",
-  route_feasibility: "travel",
-  transport_anchor: "travel",
-  terminal_get_home: "travel",
-  terminal_food: "food",
-  food_terminal_specificity: "food",
-  venue_accessibility: "access at each pub",
-  per_venue_transport: "travel",
-  zero_proof_options: "alcohol-free drinks",
-  get_in_estimates: "entry for your group",
-  tonight_event_evidence: "tonight's events",
-  live_weather: "the weather",
-};
+function routeCheck(code: string): string | null {
+  switch (code) {
+    case "selected_drink_price_index":
+    case "price_coverage":
+    case "price_evidence":
+      return null;
+    case "venue_density":
+      return "backup pubs";
+    case "route_feasibility":
+      return "walking distances";
+    case "identity_conflict":
+    case "stale_review":
+    case "unreviewed_source":
+      return "names and addresses";
+    case "opening_hours":
+    case "current_opening_hours":
+      return "opening times";
+    case "amenity_coverage":
+      return "facilities";
+    case "venue_accessibility":
+      return "access at each pub";
+    case "transport_anchor":
+    case "per_venue_transport":
+      return "local transport";
+    case "terminal_get_home":
+      return "last services home";
+    case "terminal_food":
+      return "kitchen hours";
+    case "food_terminal_specificity":
+      return "menus";
+    case "zero_proof_options":
+      return "alcohol-free drinks";
+    case "get_in_estimates":
+      return "room for your group";
+    case "tonight_event_evidence":
+      return "tonight’s events";
+    case "live_weather":
+      return "weather";
+    default:
+      return "the stops";
+  }
+}
 
 export function planEvidenceWarnings(missing: readonly string[]): string[] {
   const checks = new Set<string>();
   for (const code of missing) {
-    if (["selected_drink_price_index", "price_coverage", "price_evidence"].includes(code)) continue;
-    checks.add(routeChecks[code] ?? "the route");
+    const check = routeCheck(code);
+    if (check) checks.add(check);
   }
   return checks.size ? [`Check ${new Intl.ListFormat("en-GB").format(checks)}.`] : [];
 }
