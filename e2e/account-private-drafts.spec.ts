@@ -146,11 +146,13 @@ async function openComposer(page: Page, account: 'A' | 'B' = 'A', writeStory = t
   return form;
 }
 
-async function assertPrivateArtifactsGone(page: Page) {
+// A provider sign-out keeps the owner's Plan for a return (nativeAuthProvider.test.tsx);
+// the next account's sign-in clears it.
+async function assertPrivateArtifactsGone(page: Page, ownerPlanKept = false) {
   await expect.poll(() => page.evaluate(({ draft, plan, mission }) => ({
     draft: sessionStorage.getItem(draft), other: sessionStorage.getItem(`${draft}-other`),
-    plan: sessionStorage.getItem(plan), mission: sessionStorage.getItem(mission),
-  }), { draft: DRAFT, plan: PLAN, mission: MISSION })).toEqual({ draft: null, other: null, plan: null, mission: null });
+    plan: sessionStorage.getItem(plan) === null ? null : 'kept', mission: sessionStorage.getItem(mission),
+  }), { draft: DRAFT, plan: PLAN, mission: MISSION })).toEqual({ draft: null, other: null, plan: ownerPlanKept ? 'kept' : null, mission: null });
   expect(await page.evaluate(() => [sessionStorage.getItem('g13-unrelated'), sessionStorage.getItem('pubmax_pint_drop_draftish:keep')])).toEqual(['keep', 'keep']);
 }
 
@@ -173,8 +175,11 @@ for (const [departure, width] of [['provider sign-out', 390], ['provider sign-ou
     }
     await page.evaluate(() => (window as HarnessWindow).g13Speech.deliver('LATE A SECRET'));
     await expect.poll(() => page.evaluate(() => (window as HarnessWindow).g13Speech.stopCount)).toBe(1);
-    await assertPrivateArtifactsGone(page);
-    if (departure === 'provider sign-out') await provider(page, 'B');
+    await assertPrivateArtifactsGone(page, departure === 'provider sign-out');
+    if (departure === 'provider sign-out') {
+      await provider(page, 'B');
+      await assertPrivateArtifactsGone(page);
+    }
     await accountSurface(page, 'B');
     const menu = page.locator('.authAccountMenu');
     if (await menu.isVisible()) await page.keyboard.press('Escape');
@@ -190,6 +195,33 @@ for (const [departure, width] of [['provider sign-out', 390], ['provider sign-ou
   });
 }
 
+async function expectNoPlanRequestOn(page: Page, path: string) {
+  await page.goto(path);
+  await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible();
+  await expect(page.locator('body')).not.toContainText('A private Plan request');
+  expect(await page.evaluate(() => [...document.querySelectorAll('input, textarea')]
+    .some(field => (field as HTMLInputElement).value.includes('A private Plan request')))).toBe(false);
+}
+
+test('provider sign-out keeps A\'s Plan request for A, shows it to no visitor, and B\'s sign-in clears it', async ({ page }) => {
+  await setup(page, 1440);
+  await page.goto('/pal');
+  const owners = () => page.evaluate(() => ({
+    tab: sessionStorage.getItem('pubmax:tab-account-owner:v1'), device: localStorage.getItem('pubmax_account_owner'),
+  }));
+  await expect.poll(owners).toEqual({ tab: ACCOUNTS.A.id, device: ACCOUNTS.A.id });
+  await seedOtherPrivateArtifacts(page);
+  await provider(page, null);
+  await assertPrivateArtifactsGone(page, true);
+  expect(await owners()).toEqual({ tab: ACCOUNTS.A.id, device: ACCOUNTS.A.id });
+  for (const path of ['/plan', '/pal']) await expectNoPlanRequestOn(page, path);
+  await assertPrivateArtifactsGone(page, true);
+  await provider(page, 'B');
+  await assertPrivateArtifactsGone(page);
+  await expect.poll(owners).toEqual({ tab: ACCOUNTS.B.id, device: ACCOUNTS.B.id });
+  for (const path of ['/plan', '/pal']) await expectNoPlanRequestOn(page, path);
+});
+
 test('same-account refresh preserves the open story, Plan handoff and skipped mission', async ({ page }) => {
   await setup(page);
   const form = await openComposer(page);
@@ -198,7 +230,8 @@ test('same-account refresh preserves the open story, Plan handoff and skipped mi
   const before = await page.evaluate(() => ({ ...sessionStorage }));
   await provider(page, 'A', 'TOKEN_REFRESHED');
   await expect(form.getByRole('textbox', { name: 'Story', exact: true })).toHaveValue('A private typed story');
-  expect(await page.evaluate(() => ({ ...sessionStorage }))).toEqual(before);
+  // A refreshed token may add its own push bookkeeping; nothing held may change.
+  expect(await page.evaluate(() => ({ ...sessionStorage }))).toMatchObject(before);
   await shot(page, 'same-account-preserves-story');
 });
 

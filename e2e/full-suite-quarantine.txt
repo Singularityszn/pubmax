@@ -47,10 +47,6 @@
 [chromium] › web-push-prompt.spec.ts › installed PWA asks for the honest London brief only after a useful plan action
 [chromium] › web-push-prompt.spec.ts › installed PWA recovers when service-worker readiness never settles
 
-# https://github.com/Singularityszn/pubmax/issues/3864 account-private-drafts.spec.ts
-[chromium] › account-private-drafts.spec.ts › provider sign-out: open typed story and late dictation cannot revive A drafts at 390px
-[chromium] › account-private-drafts.spec.ts › same-account refresh preserves the open story, Plan handoff and skipped mission
-
 # https://github.com/Singularityszn/pubmax/issues/3864 arrival-journey.spec.ts
 [chromium] › arrival-journey.spec.ts › first-timer › meets a welcome, then one step, never a form pile
 
