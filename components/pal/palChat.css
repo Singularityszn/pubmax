@@ -29,7 +29,7 @@
    700 off the head's Send (measured 6 Sep 2026 at 390 and 1440: 16px/400
    on the one painted control of the page). */
 .palChat button,
-.palChat input,
+.palChat :is(input, textarea),
 .palChat a {
   font-family: inherit;
   font-size: inherit;
@@ -38,13 +38,6 @@
 .palChat button,
 .palChat a {
   -webkit-tap-highlight-color: transparent;
-}
-
-.palChat button:focus-visible,
-.palChat a:focus-visible,
-.palChat input:focus-visible {
-  outline: 3px solid var(--brass);
-  outline-offset: 2px;
 }
 
 .palChatSr {
@@ -531,14 +524,21 @@
   font-size: var(--text-base);
 }
 
+textarea.palChatInput {
+  padding: var(--space-3) clamp(var(--space-3), 4vw, var(--space-4));
+  line-height: var(--leading-normal);
+  border: 0;
+  border-radius: var(--radius-lg);
+  box-shadow: inset 0 0 0 1px var(--line);
+  max-height: min(8rem, 30dvh);
+  overflow-wrap: anywhere;
+  resize: none;
+}
+
 .palChatInput::placeholder {
   color: var(--muted);
 }
 
-/* The head's Send is the one filled control on this page, so the inline
-   arrow beside the field is a bordered secondary. */
-/* The page's one painted control: the composer's own submit, a circular icon
-   control (so it keeps the pill) in the action accent. */
 .palChatSend {
   flex: 0 0 auto;
   width: 3rem;
@@ -578,8 +578,6 @@
   --shared-press-scale: 1;
 }
 
-
-
 /* Clear the fixed mobile tab bar AND the floating re-open pill so the composer
    never hides behind either. --night-pill-clearance is 0px unless a pill is
    actually mounted (see components/night/nightMode.css). */
@@ -596,7 +594,19 @@
     );
     --pal-composer-clearance: var(--pal-composer-foot);
 
-    padding-bottom: 0.7rem;
+    padding: var(--space-3) clamp(var(--space-3), 4vw, var(--space-6));
+    gap: var(--space-2);
+  }
+  .palChatComposer::after {
+    content: "";
+    position: absolute;
+    inset: 100% 0 auto;
+    height: var(--pal-composer-clearance);
+    background: var(--paper);
+  }
+  .palChatSend {
+    width: var(--space-12);
+    height: var(--space-12);
   }
   /* The bar has stepped aside for the keyboard (lib/softKeyboard.ts), so the
      only thing under the composer is the keyboard's own inset. */
