@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { chooseDescribeFirstStopCount } from "./helpers/planDescribeFirst";
+import { sortDescribeFirst } from "./helpers/planDescribeFirst";
 import { signInForPlanner } from "./helpers/authDoubles";
 
 /**
@@ -22,10 +22,6 @@ async function clearPlannerDrafts(page: Page): Promise<void> {
   await signInForPlanner(page);
 }
 
-async function chooseStopCount(page: Page, stopCount: number): Promise<void> {
-  await chooseDescribeFirstStopCount(page, stopCount);
-}
-
 for (const stopCount of [1, 2] as const) {
   test(`describe-first builds a real ${stopCount}-stop outing at 390px`, async ({ page }, testInfo) => {
     test.setTimeout(180_000);
@@ -35,17 +31,9 @@ for (const stopCount of [1, 2] as const) {
     const landing = await page.goto("/plan");
     expect(landing?.status()).toBe(200);
 
-    const input = page.locator("#plan-describe-first-query");
-    await expect(input).toBeVisible();
-    await input.fill("quiet in Clapham, not pricey");
-    await chooseStopCount(page, stopCount);
-
-    const generation = page.waitForResponse((response) => (
-      response.request().method() === "POST"
-      && response.url().endsWith("/api/plans/generate")
-    ));
-    await page.getByRole("button", { name: "Plan it", exact: true }).click();
-    const generated = await (await generation).json() as {
+    // The describe-first form sits behind the create sheet's "Suggest pubs" door.
+    const generation = await sortDescribeFirst(page, "quiet in Clapham, not pricey", { stopCount });
+    const generated = await generation.json() as {
       stops?: Array<{ venueId?: string }>;
       inferredContext?: { stopCount?: number };
     };

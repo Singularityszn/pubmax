@@ -1566,7 +1566,7 @@ function ProfileView({ handle, retryFor, resetAccess }: {
           <div id="saved-pubs">
             {followedListsUnavailable ? readFailure("followed lists") : null}
             <SavedPubList
-              ownerHandle={isYouRoute ? viewerHandle : routeHandle}
+              ownerHandle={accountIsPrivate(stored?.visibility) ? undefined : isYouRoute ? viewerHandle : routeHandle}
               groups={saved}
               error={savedUnavailable ? readFailure("saved venues") : undefined}
               followedLists={followedLists}
