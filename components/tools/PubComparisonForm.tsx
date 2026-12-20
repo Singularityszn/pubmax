@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/components/auth/authContext";
 import { useViewerSession } from "@/components/auth/useViewerSession";
@@ -32,6 +33,17 @@ function draftWithBudget(request: PubComparisonRequest, budget: string) {
   const amount = budgetInPence(budget);
   return { ...request, ...(typeof amount === "number" ? { budgetPence: amount } : {}) };
 }
+
+function DrinkSelect({ id, value, label, onChange, children }: {
+  id?: string; value: string; label: string; onChange: (value: string) => void; children: ReactNode;
+}) {
+  return <span className="pubComparisonDrinkSelect">
+    <span aria-hidden="true">{label}</span>
+    <ChevronDown size={16} aria-hidden="true" />
+    <select id={id} value={value} onChange={(event) => onChange(event.target.value)}>{children}</select>
+  </span>;
+}
+
 function SecondChoice({ line, drinks, onChange }: {
   line: PubComparisonOrderLine;
   drinks: PubComparisonCatalogue["drinks"];
@@ -41,14 +53,16 @@ function SecondChoice({ line, drinks, onChange }: {
   const choices = drinks.filter((drink) => drink.key !== comparisonDrinkKey(line)
     && drink.key === comparisonDrinkKey({ ...line, drinkLabel: drink.drinkLabel }));
   if (!choices.length && !line.alternativeLabel) return null;
+  const firstChoice = "Keep my first choice only";
+  const alternative = choices.find((drink) => drink.drinkLabel === line.alternativeLabel);
+  const selected = line.alternativeLabel ? `${line.alternativeLabel}, ${alternative?.serving ?? line.serving}` : firstChoice;
   return <label>
     If there’s no price for {line.drinkLabel}, {line.serving}
-    <select value={line.alternativeLabel ?? ""} onChange={(event) => onChange(event.target.value)}>
-      <option value="">Keep my first choice only</option>
-      {line.alternativeLabel && !choices.some((drink) => drink.drinkLabel === line.alternativeLabel)
-        ? <option value={line.alternativeLabel}>{line.alternativeLabel}, {line.serving}</option> : null}
+    <DrinkSelect value={line.alternativeLabel ?? ""} label={selected} onChange={onChange}>
+      <option value="">{firstChoice}</option>
+      {line.alternativeLabel && !alternative ? <option value={line.alternativeLabel}>{selected}</option> : null}
       {choices.map((drink) => <option key={drink.key} value={drink.drinkLabel}>{drink.drinkLabel}, {drink.serving}</option>)}
-    </select>
+    </DrinkSelect>
   </label>;
 }
 
@@ -102,6 +116,10 @@ function ComparisonDetails({ catalogue, selected, onChange }: {
   </fieldset>;
 }
 
+function drinkOption(drink?: PubComparisonCatalogue["drinks"][number]) {
+  return drink ? `${categoryLabel(drink.category)}: ${drink.drinkLabel}, ${drink.serving}` : "Choose a listed drink";
+}
+
 function DrinkChooser({ currentCatalogue, currentCatalogueError, order, onAdd }: {
   currentCatalogue?: PubComparisonCatalogue;
   currentCatalogueError?: string;
@@ -117,10 +135,10 @@ function DrinkChooser({ currentCatalogue, currentCatalogueError, order, onAdd }:
       : <>
         {currentCatalogue.coverage === "partial" ? <p>Some price records could not be read. The available choices may be incomplete.</p> : null}
         <label htmlFor="comparison-drink">Drink and serving</label>
-        <select id="comparison-drink" value={chosenDrink ? drinkKey : ""} onChange={(event) => setDrinkKey(event.target.value)}>
-          <option value="">Choose a listed drink</option>
-          {currentCatalogue.drinks.map((drink) => <option key={drink.key} value={drink.key}>{categoryLabel(drink.category)}: {drink.drinkLabel}, {drink.serving}</option>)}
-        </select>
+        <DrinkSelect id="comparison-drink" value={chosenDrink ? drinkKey : ""} label={drinkOption(chosenDrink)} onChange={setDrinkKey}>
+          <option value="">{drinkOption()}</option>
+          {currentCatalogue.drinks.map((drink) => <option key={drink.key} value={drink.key}>{drinkOption(drink)}</option>)}
+        </DrinkSelect>
         <label htmlFor="comparison-quantity">Number in your order</label>
         <input id="comparison-quantity" type="number" min={1} max={PUB_COMPARISON_MAX_QUANTITY} step={1} value={quantity}
           onChange={(event) => setQuantity(Number(event.target.value))} />
