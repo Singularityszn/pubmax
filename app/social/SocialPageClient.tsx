@@ -49,9 +49,7 @@ import {
 import type { SocialPostDTO } from "@/lib/socialPosts";
 import { matchesSocialPostFeedSelection } from "@/lib/socialPostFeedMembership";
 import type { SocialPostLane } from "@/lib/socialPostReason";
-import type { FeaturedOpenTableResult } from "@/lib/featuredOpenTable.server";
-import type { SocialAlternatives } from "@/lib/socialAlternatives";
-import type { TonightCheapPint } from "@/lib/tonightCheapPints";
+import type { PublicFeed } from "./SocialPublicPanels";
 import { askToRankAPub, clearSocialPubRankAfterSignIn, hasSocialPubRankAfterSignIn } from "@/lib/socialPubRankings";
 import { forgetSurfaceSnapshot, forgetSurfaceSnapshots, readSurfaceSnapshot, writeSurfaceSnapshot } from "@/lib/surfaceDataCache";
 import { chronological, mergeSocialPostHead, readSocialPostHead, readSocialPostWindow, SOCIAL_REFRESH_PAGE_CAP, type SocialPostPage, type SocialPostWindow } from "@/lib/socialPostWindow";
@@ -79,9 +77,8 @@ const LogInPublicDay = dynamic(() => import("@/components/pintdrop/LogInPublicDa
 const SocialAreaField = socialLazy(() => import("./SocialAreaField"), "Nearby area", <p role="status">Loading nearby area…</p>);
 const CreatorListsLane = socialLazy(() => import("@/components/social/CreatorListsLane"), "Lists", <p className="sr-only" role="status">Loading lists…</p>);
 const PeopleDirectory = socialLazy(() => import("@/components/social/PeopleDirectory"), "People", <p className="sr-only" role="status">Loading people…</p>);
-const SocialBeliHub = socialLazy(() => import("@/components/social/SocialBeliHub"), "Public prices and walks", <p className="sr-only" role="status">Loading public prices and walks…</p>);
+const SocialPublicPanels = socialLazy(() => import("./SocialPublicPanels"), "London pubs", <p className="sr-only" role="status">Loading pubs…</p>);
 const StarterPacks = socialLazy(() => import("@/components/social/StarterPacks"), "Starter packs", <p className="sr-only" role="status">Loading starter packs…</p>);
-const SocialLondonEmpty = socialLazy(() => import("./SocialLondonEmpty"), "London pubs", <p className="sr-only" role="status">Loading london pubs…</p>);
 const FindYourLot = socialLazy(() => import("@/components/social/FindYourLot"), "Find your mates", <p className="sr-only" role="status">Loading find your mates…</p>);
 const MatesActivity = socialLazy(() => import("./MatesActivity"), "Mates’ activity", <p className="sr-only" role="status">Loading mates’ activity…</p>);
 const SocialComposer = socialLazy(() => import("./SocialComposer"), "Post controls", <button type="button" className="socialAskField" disabled>Ask your mates for a pub rec</button>);
@@ -126,10 +123,7 @@ type SocialPageClientProps = {
   rivalry: CityRivalryEntry[];
   heritageCrawls: CuratedCrawl[];
   friendsLaunchEnabled?: boolean;
-  publicAlternatives?: SocialAlternatives;
-  featuredOpenTable?: FeaturedOpenTableResult;
-  publicPints?: readonly TonightCheapPint[];
-  publicCrawls?: readonly CuratedCrawl[];
+  publicFeed?: Promise<PublicFeed>;
   serverSignedOut?: boolean;
 };
 
@@ -388,10 +382,7 @@ function SocialPageAccountState({
   rivalry,
   heritageCrawls,
   friendsLaunchEnabled = true,
-  publicAlternatives,
-  featuredOpenTable,
-  publicPints = [],
-  publicCrawls = [],
+  publicFeed,
   serverSignedOut = false,
 }: SocialPageClientProps) {
   const surfaceName = socialSurfaceName(friendsLaunchEnabled);
@@ -974,8 +965,8 @@ function SocialPageAccountState({
         {doorMode ? (
           <div className="socialDoor">
             {identityRecovery}
-            {publicAlternatives && (identityUnavailable || viewerPhase !== "unresolved") ? (
-              <SocialLondonEmpty alternatives={publicAlternatives} openTable={featuredOpenTable} />
+            {publicFeed && (identityUnavailable || viewerPhase !== "unresolved") ? (
+              <SocialPublicPanels feed={publicFeed} />
             ) : null}
             {!identityUnavailable ? (
             <section className="socialDoorSlot" aria-label={`${surfaceName} posts`} aria-busy={viewerPhase === "unresolved"}>
@@ -995,7 +986,7 @@ function SocialPageAccountState({
                   </div>
                 </>
               ) : null}
-              {showPublicSocialHub ? <SocialBeliHub crawls={publicCrawls} pints={publicPints} /> : null}
+              {showPublicSocialHub ? <SocialPublicPanels feed={publicFeed} hub /> : null}
             </section>
             ) : null}
             {friendsLaunchEnabled && isPosts && viewerPhase === "signed-out" ? (
@@ -1010,8 +1001,8 @@ function SocialPageAccountState({
         <div className={isPosts ? "socialLayout" : "socialLayout socialLayout--discover"}>
           <div className="socialFeedColumn">
             {identityRecovery}
-            {showPublicSocialHub ? <SocialBeliHub crawls={publicCrawls} pints={publicPints} /> : null}
-            {isPosts && publicAlternatives && !showPostsControls && !checkingPosts ? <SocialLondonEmpty alternatives={publicAlternatives} openTable={featuredOpenTable} /> : null}
+            {showPublicSocialHub ? <SocialPublicPanels feed={publicFeed} hub /> : null}
+            {isPosts && friendsLaunchEnabled && publicFeed && !showPostsControls && !checkingPosts ? <SocialPublicPanels feed={publicFeed} /> : null}
             {showPostsControls ? <PostsControls state={initialState} refresh={refreshButton} /> : null}
             {checkingPosts && initialState.tab === "posts" ? (
               <SampleSkeleton label="Loading post lanes"><PostsControls state={initialState} /></SampleSkeleton>

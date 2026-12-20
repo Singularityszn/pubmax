@@ -252,9 +252,10 @@ describe("the account-only pages", () => {
     const page = gate(result);
     expect(page.props.server).toBe("signed_out");
     expect(page.props.returnTo).toBe("/social");
-    const shell = page.props.children as ReactElement<{ rivalry: unknown[]; heritageCrawls: unknown[]; publicPints: unknown[]; publicCrawls: unknown[] }>;
+    const shell = page.props.children as ReactElement<{ rivalry: unknown[]; heritageCrawls: unknown[]; publicFeed?: Promise<unknown> }>;
     expect(shell.type).toBe(SocialClientShell);
-    expect(shell.props).toMatchObject({ rivalry: [], heritageCrawls: [], publicPints: [], publicCrawls: [] });
+    expect(shell.props).toMatchObject({ rivalry: [], heritageCrawls: [] });
+    expect(shell.props.publicFeed).toBeUndefined();
     expect(loads.rivalry).not.toHaveBeenCalled();
     expect(loads.alternatives).not.toHaveBeenCalled();
     expect(loads.heritage).not.toHaveBeenCalled();
@@ -279,7 +280,9 @@ describe("the account-only pages", () => {
     const render = async () => {
       const page = gate(await SocialPage({ searchParams: Promise.resolve({}) }));
       expect(page.props.server).toBe("ready");
-      return (page.props.children as ReactElement).props;
+      const shell = page.props.children as ReactElement<{ publicFeed: Promise<unknown> }>;
+      expect(shell.props.publicFeed).toBeInstanceOf(Promise);
+      return shell.props.publicFeed;
     };
     const [first, concurrent] = await Promise.all([render(), render()]);
     for (const result of [first, concurrent]) {
@@ -289,6 +292,7 @@ describe("the account-only pages", () => {
       });
     }
     expect(read).toHaveBeenCalledOnce();
+    expect(loads.heritage).not.toHaveBeenCalled();
     expect(read).toHaveBeenCalledWith(join(process.cwd(), "data/generated/social_feed_prices.json"), "utf8");
 
     now.mockReturnValue(Date.parse("2026-07-18T23:00:00Z"));
@@ -301,9 +305,9 @@ describe("the account-only pages", () => {
     request.cookie = signedInCookie();
     const page = gate(await SocialPage({ searchParams: Promise.resolve({}) }));
     expect(page.props.server).toBe("needs_handle");
-    const shell = page.props.children as ReactElement<{ publicPints: unknown[]; publicCrawls: unknown[] }>;
+    const shell = page.props.children as ReactElement<{ publicFeed?: Promise<unknown> }>;
     expect(shell.type).toBe(SocialClientShell);
-    expect(shell.props).toMatchObject({ publicPints: [], publicCrawls: [] });
+    expect(shell.props.publicFeed).toBeUndefined();
     expect(loads.heritage).not.toHaveBeenCalled();
     expect(loads.pints).not.toHaveBeenCalled();
   });

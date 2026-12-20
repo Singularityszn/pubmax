@@ -67,6 +67,7 @@ vi.mock("@/components/wanted/WantedList", () => ({ default: () => null }));
 
 import { AuthProvider, useAuth } from "@/components/auth/AuthProvider";
 import SocialPageClient from "@/app/social/SocialPageClient";
+import type { PublicFeed } from "@/app/social/SocialPublicPanels";
 import SocialAccountGate from "@/components/social/SocialAccountGate";
 import ProfilePageClient from "@/app/u/[handle]/ProfilePageClient";
 import { forgetCurrentIdentityRead, readCurrentIdentity } from "@/lib/currentIdentityRead";
@@ -117,20 +118,24 @@ async function mount(surface: "social" | "discover" | "you") {
           ? { valid: true, tab: "discover", feed: null, area: null }
           : { valid: true, tab: "posts", feed: "following", area: null },
         rivalry: [], heritageCrawls: [],
-        publicAlternatives: {
-          crawls: [],
-          prices: [{
-            venueId: "test-pub",
-            name: "The Test Arms",
-            href: "/map?venue=test-pub",
-            drink: "Best Bitter",
-            serving: "pint",
-            priceGbp: 5.2,
-            publisher: { label: "The Test Arms menu", url: "https://example.com/menu" },
-            observedOn: "2026-10-01",
-          }],
-          priceRead: "ready",
-        },
+        publicFeed: Promise.resolve<PublicFeed>({
+          publicCrawls: [],
+          publicPints: [],
+          publicAlternatives: {
+            crawls: [],
+            prices: [{
+              venueId: "test-pub",
+              name: "The Test Arms",
+              href: "/map?venue=test-pub",
+              drink: "Best Bitter",
+              serving: "pint",
+              priceGbp: 5.2,
+              publisher: { label: "The Test Arms menu", url: "https://example.com/menu" },
+              observedOn: "2026-10-01",
+            }],
+            priceRead: "ready",
+          },
+        }),
       }));
   await act(async () => root.render(createElement(AuthProvider, { clerkIntegrationConfigured: false },
     createElement(Probe), createElement(Suspense, { fallback: "Loading" }, content))));

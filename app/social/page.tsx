@@ -18,6 +18,7 @@ import { sendsSocialPage } from "@/lib/socialAccountState";
 import { readSocialAccountState } from "@/lib/socialAccountState.server";
 
 import SocialClientShell from "./SocialClientShell";
+import type { PublicFeed } from "./SocialPublicPanels";
 
 const SOCIAL_DESCRIPTION =
   "Sign in and choose a handle to read and share pub-night posts.";
@@ -42,6 +43,19 @@ function selectedPost(input: SearchParams): { postId: string; view: SocialPostVi
   if (keys === 1) return { postId: input.post, view: "shared" };
   if (keys === 2 && input.view === "gallery") return { postId: input.post, view: "gallery" };
   return null;
+}
+
+async function publicFeed(friendsEnabled: boolean): Promise<PublicFeed> {
+  const [prices, table] = await Promise.all([
+    loadSocialFeedPrices(friendsEnabled),
+    friendsEnabled && FEATURED_OPEN_TABLE_SELECTION ? loadFeaturedOpenTable(FEATURED_OPEN_TABLE_SELECTION) : undefined,
+  ]);
+  return {
+    publicAlternatives: prices.alternatives,
+    publicPints: prices.pints,
+    publicCrawls: curatedCrawls.slice(0, 4),
+    featuredOpenTable: table,
+  };
 }
 
 function canSendClientShell(account: Awaited<ReturnType<typeof readSocialAccountState>>): boolean {
@@ -113,15 +127,10 @@ export default async function SocialPage({
   if (state.tab === "posts" && !canSendClientShell(account) && !sendsSocialPage(account)) {
     return <SocialAccountGate returnTo={socialShellHref(state)} server={account} />;
   }
-  const discover = state.tab === "discover";
   const posts = state.tab === "posts" && sendsSocialPage(account);
-  const [rivalry, heritageCrawls, prices, featuredOpenTable] = await Promise.all([
-    discover ? buildCityRivalrySnapshot() : [],
-    discover ? loadHeritageCrawls() : posts ? loadHeritageCrawls().catch(() => []) : [],
-    posts ? loadSocialFeedPrices(friendsLaunchEnabled) : undefined,
-    posts && friendsLaunchEnabled && FEATURED_OPEN_TABLE_SELECTION
-      ? loadFeaturedOpenTable(FEATURED_OPEN_TABLE_SELECTION) : undefined,
-  ]);
+  const [rivalry, heritageCrawls] = state.tab === "discover"
+    ? await Promise.all([buildCityRivalrySnapshot(), loadHeritageCrawls()])
+    : [[], []];
 
   const page = (
     <SocialClientShell
@@ -129,10 +138,7 @@ export default async function SocialPage({
       rivalry={rivalry}
       heritageCrawls={heritageCrawls}
       friendsLaunchEnabled={friendsLaunchEnabled}
-      publicAlternatives={prices?.alternatives}
-      featuredOpenTable={featuredOpenTable}
-      publicPints={prices?.pints ?? []}
-      publicCrawls={posts ? [...curatedCrawls.slice(0, 4), ...heritageCrawls.slice(0, 2)] : []}
+      publicFeed={posts ? publicFeed(friendsLaunchEnabled) : undefined}
       serverSignedOut={account === "signed_out"}
     />
   );
