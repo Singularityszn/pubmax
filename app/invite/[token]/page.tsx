@@ -19,6 +19,8 @@ import VenueImage from "@/components/media/VenueImage";
 import PlanCoverArtwork from "@/components/plan/PlanCoverArtwork";
 import type { PlanInviteRsvpSummary } from "@/lib/planInvite";
 import { reactionStore, rsvpStore } from "@/lib/planInviteRsvpStore";
+import { savedPlanDrink } from "@/lib/planStopDrinkPrice";
+import { planUsesPintPrices } from "@/lib/planGenerationDto";
 import type { PlanDTO } from "@/lib/plan";
 import { readPlanCover } from "@/lib/planCoverStore";
 import { numberPlanStops } from "@/lib/planStopNumbers";
@@ -31,7 +33,6 @@ import { crewPath, isCrewId } from "@/lib/socialCrewsUi";
 import {
   buildPlanInviteLinkPreview,
   inviteCostPerHead,
-  inviteUsesPintPrices,
   loadInviteStops,
 } from "@/lib/planInvitePreview.server";
 import { formatPlanStartLabel } from "@/lib/planPresentation";
@@ -252,7 +253,8 @@ export default async function PlanInvitePage({ params }: PageProps) {
     stop.coordinates ? [{ point: stop.coordinates, number: stop.number }] : [],
   );
   const routePoints = routeStops.map((entry) => entry.point);
-  const usesPintPrices = inviteUsesPintPrices(state);
+  const drink = savedPlanDrink(state);
+  const usesPintPrices = planUsesPintPrices(drink);
   const costPerHead = inviteCostPerHead(state, stops);
   // Where to meet is the first stop in route order. The directions link names
   // the pub only, so it sends the guest's position nowhere.
@@ -324,6 +326,7 @@ export default async function PlanInvitePage({ params }: PageProps) {
             initialRsvp={summaries.rsvpAvailable ? summaries.rsvp : null}
             initialReactions={summaries.reactions}
             venueIds={stops.map((stop) => stop.venueId)}
+            drink={drink}
             anchorVenueId={state.plan.anchorVenueId}
           />
         </section>
@@ -337,7 +340,7 @@ export default async function PlanInvitePage({ params }: PageProps) {
                   <span>{stop.venueName}</span>
 
                 </div>
-                {stop.listedPint ? (
+                {usesPintPrices && stop.listedPint ? (
                   <PintPriceBadge className="invite__stopPrice" priceGbp={stop.listedPint.pence / 100} venueId={stop.venueId} />
                 ) : null}
               </li>

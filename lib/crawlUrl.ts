@@ -60,7 +60,12 @@ export function generatedMapDrinkLane(context: Pick<NightContext, "drinkCategory
 
 /** An alcohol-free request can be tea or water. Generic alcohol-free prices do not identify either. */
 export function unpricedPlanDrink(context: Pick<NightContext, "drinkCategory" | "zeroProof">): boolean {
-  return context.drinkCategory === "other" || (context.zeroProof && context.drinkCategory !== "soft-drink");
+  return context.drinkCategory === "other" || context.zeroProof;
+}
+
+export function appendUnpricedPlanDrink(params: URLSearchParams, category: Filters["drinkCategory"]) {
+  params.set("routeDrink", "other");
+  if (category === "alcohol-free" || category === "soft-drink") params.set("drink", category);
 }
 
 export type CrawlUrlState = {
@@ -133,8 +138,7 @@ function decodeDrinkMax(params: URLSearchParams, category: string | undefined): 
 function encodeDrinkLens(params: URLSearchParams, state: CrawlUrlState) {
   const { filters } = state;
   if (state.unpricedPlan && state.mode === "build" && state.builtIds.length) {
-    params.set("routeDrink", "other");
-    if (filters.drinkCategory === "alcohol-free") params.set("drink", "alcohol-free");
+    appendUnpricedPlanDrink(params, filters.drinkCategory);
     return;
   }
   const drinkCategory = filters.drinkCategory?.trim();

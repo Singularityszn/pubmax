@@ -22,7 +22,7 @@ type RouteHeaderProps = {
   drinkLabel?: string;
   linkDrinkSelection?: MapPlanDrinkSelection | null;
   builtIds?: readonly string[];
-  drinkSelection?: MapPlanDrinkSelection;
+  searchQuery?: string;
   altStyle: AltCrawlStyle;
   onAltStyleChange: (style: AltCrawlStyle) => void;
 };
@@ -35,7 +35,7 @@ export default function RouteHeader({
   drinkLabel,
   linkDrinkSelection,
   builtIds,
-  drinkSelection,
+  searchQuery,
   altStyle,
   onAltStyleChange,
 }: RouteHeaderProps) {
@@ -46,11 +46,8 @@ export default function RouteHeader({
     try {
       const href = window.location.href;
       // URL sync is debounced. Use the current selection and all IDs even while prices load.
-      const unpriced = drinkSelection?.unpricedPlan || drinkSelection?.drinkCategory === "other";
-      const update = unpriced || new URL(href).searchParams.has("routeDrink");
-      const selection = update ? drinkSelection : linkDrinkSelection;
       await navigator.clipboard.writeText(
-        selection ? linkWithMapPlanDrinkSelection(href, selection, update ? builtIds : undefined) : href,
+        builtIds || linkDrinkSelection ? linkWithMapPlanDrinkSelection(href, linkDrinkSelection, builtIds, searchQuery) : href,
       );
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);

@@ -5,9 +5,8 @@ import { cache } from "react";
 import { PLAN_STOP_MAX, type PlanState, type PlanStopDTO } from "@/lib/plan";
 import { formatPlanStartLabel } from "@/lib/planPresentation";
 import { formatGbp } from "@/lib/formatGbp";
-import { planUsesPintPrices } from "@/lib/planGenerationDto";
 import { lookupVenueDetail } from "@/lib/venueDetailIndex";
-import type { PlanStopListedPint } from "@/lib/planStopDrinkPrice";
+import { planStopDrinkPence, savedPlanDrink, type PlanStopListedPint } from "@/lib/planStopDrinkPrice";
 import { listedStopPint } from "@/lib/planStopListedPint.server";
 import { directVenueImageUrl } from "@/lib/venueImages";
 
@@ -21,22 +20,13 @@ export type InviteStop = {
   imageUrl?: string | null;
 };
 
-export function inviteUsesPintPrices(state: PlanState): boolean {
-  return planUsesPintPrices({
-    drinkCategory: state.context?.drinkCategory ?? state.plan.drinkCategory ?? null,
-    zeroProof: state.context?.zeroProof ?? false,
-  });
-}
-
 export function inviteCostPerHead(state: PlanState, stops: readonly InviteStop[]): string | null {
-  const usesPintPrices = inviteUsesPintPrices(state);
+  const drink = savedPlanDrink(state);
   const stateStops = new Map(state.stops.map((stop) => [stop.venueId, stop]));
-  const drinkCategory = state.context?.drinkCategory ?? state.plan.drinkCategory ?? null;
-  const prices = stops.map((stop) => {
-    if (usesPintPrices) return stop.listedPint?.pence ?? null;
-    const evidence = stateStops.get(stop.venueId)?.selectedDrinkPriceEvidence;
-    return evidence?.category === drinkCategory ? evidence.pence : null;
-  });
+  const prices = stops.map((stop) => planStopDrinkPence({
+    listedPint: stop.listedPint,
+    selectedDrinkPriceEvidence: stateStops.get(stop.venueId)?.selectedDrinkPriceEvidence,
+  }, drink));
   return prices.length > 0 && prices.every((price) => price !== null)
     ? `${formatGbp(prices.reduce<number>((total, price) => total + (price ?? 0), 0) / 100)} a head`
     : null;

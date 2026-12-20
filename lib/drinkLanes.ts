@@ -159,7 +159,7 @@ export function filtersForLinkedPlan(current: Filters, linked: Filters): Filters
   const { drinkCategory, drinkBrand, drinkSubtype, topShelfOnly, requireCocktails } = linked;
   return {
     ...current,
-    query: withoutSearchDrinkWords(current.query),
+    query: withoutSearchDrinkWords(linked.query || current.query),
     drinkCategory, drinkBrand, drinkSubtype, topShelfOnly, requireCocktails,
   };
 }

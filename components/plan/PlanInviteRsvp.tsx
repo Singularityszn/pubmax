@@ -1,9 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ComponentProps } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 
-import InviteMapLink from "@/components/plan/InviteMapLink";
+import InviteMapLink, { type InviteMapLinkProps } from "@/components/plan/InviteMapLink";
 import InviteReplySummary from "@/components/plan/InviteReplySummary";
 import PlanEditModal from "@/components/plan/PlanEditModal";
 import { useInviteAccount, useInviteReplay, usePlanCapability } from "@/components/plan/usePlanInviteRsvpState";
@@ -293,11 +294,11 @@ export function InviteMapPrompt({
   rememberedFromDevice,
   declined = false,
   venueIds,
-}: {
+  drink,
+}: InviteMapLinkProps & {
   committedThisVisit: boolean;
   rememberedFromDevice: boolean;
   declined?: boolean;
-  venueIds: string[];
 }) {
   // The map link is never gated on the RSVP. Gating it meant a guest who
   // answered and reloaded, came back the next day, answered from another
@@ -320,9 +321,14 @@ export function InviteMapPrompt({
       {!committedThisVisit && rememberedFromDevice ? (
         <p className="inviteRsvp__status">{savedLine}</p>
       ) : null}
-      <InviteMapLink venueIds={venueIds} />
+      <InviteMapLink venueIds={venueIds} drink={drink} />
     </div>
   );
+}
+
+function InviteHostEditor(props: ComponentProps<typeof PlanEditModal>) {
+  const router = useRouter();
+  return <PlanEditModal {...props} onSaved={() => router.refresh()} />;
 }
 
 export default function PlanInviteRsvp({
@@ -331,13 +337,13 @@ export default function PlanInviteRsvp({
   initialRsvp,
   initialReactions,
   venueIds,
+  drink,
   anchorVenueId,
-}: {
+}: InviteMapLinkProps & {
   token: string;
   planId: string;
   initialRsvp: PlanInviteRsvpSummary | null;
   initialReactions: ReactionSummary;
-  venueIds: string[];
   anchorVenueId?: string | null;
 }) {
   const [rsvp, setRsvp] = useState(initialRsvp);
@@ -712,7 +718,7 @@ export default function PlanInviteRsvp({
         </button>
       </form>
 
-      {isHost ? <PlanEditModal planId={planId} inviteToken={token} lockedFirstVenueId={anchorVenueId} /> : null}
+      {isHost ? <InviteHostEditor planId={planId} inviteToken={token} lockedFirstVenueId={anchorVenueId} /> : null}
 
       {rsvpError || missingReplayNotice ? (
         <p className="inviteRsvp__error" role="status">
@@ -741,6 +747,7 @@ export default function PlanInviteRsvp({
         rememberedFromDevice={rsvpRemembered !== null}
         declined={(committedStatus ?? rsvpRemembered) === "declined"}
         venueIds={venueIds}
+        drink={drink}
       />
 
       <div className="inviteRsvp__reactions">

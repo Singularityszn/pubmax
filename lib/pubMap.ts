@@ -1226,8 +1226,7 @@ export function routeDrinkSelection(
 ): MapPlanDrinkSelection | undefined {
   const selected = lens === "all" ? live : held ?? undefined;
   if (!unpricedPlan) return selected;
-  const drinkCategory = selected?.drinkCategory === "alcohol-free" ? "alcohol-free" : "other";
-  return { drinkCategory, drinkSubtype: "", drinkBrand: "", unpricedPlan: true };
+  return { drinkCategory: selected?.drinkCategory ?? "", drinkSubtype: "", drinkBrand: "", unpricedPlan: true };
 }
 
 /**

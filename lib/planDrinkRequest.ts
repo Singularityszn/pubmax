@@ -18,11 +18,12 @@ const JOIN = String.raw`(?:\b(?:and|plus)\b|&)`;
 const ITEM_BREAK = new RegExp(String.raw`${JOIN}|\b(?:or|then)\b`);
 const ORDER_FOR_COMPANION = new RegExp(String.raw`\bfor ${RECIPIENT}\b`);
 const SOBRIETY = /\bsober\b/;
+const COMPANION_SUBJECT = `(?:${POSSESSIVE} ${COMPANION}|she|he|they)`;
 const COMPANION_ORDER = new RegExp(
-  String.raw`\b(?:${POSSESSIVE} ${COMPANION}|she|he)(?:'s|'d|'ll(?: be)?| is| are| would| will(?: be)?)? (?:also )?(?:wants?|likes?|loves?|drinks?|prefers?|fancy|fancies|drinking|having|have|has|sticks? to|in the mood for|${SOBRIETY.source})\b`,
+  String.raw`\b${COMPANION_SUBJECT}(?:'s|'re|'d|'ll(?: be)?| is| are| would| will(?: be)?)? (?:also )?(?:wants?|likes?|loves?|drinks?|prefers?|fancy|fancies|drinking|having|have|has|sticks? to|in the mood for|${SOBRIETY.source})\b`,
 );
 
-const FIRST_PERSON_ON = /\b(i am|i'm|im|we are|we're|will be|[a-z]+'ll be|is|are|[a-z]+'s)\s+on\b/gi;
+const FIRST_PERSON_ON = /\b(i am|i'm|im|we are|we're|they're|will be|[a-z]+'ll be|is|are|[a-z]+'s)\s+on\b/gi;
 const FIRST_PERSON_CONSUMPTION = /\b(?:i am|i'm|im|we are|we're|i'll be|we'll be|i will be|we will be) (?:drinking|having)\b|\b(?:i|we) (?:want|fancy|drink|like|prefer|need)\b|\b(?:i'd|we'd|i would|we would) (?:like|love|prefer)\b|\b(?:i|we)(?:'ll| will) have\b|\bcan (?:i|we) get\b/;
 const ORDER_FOR_SELF = /\bfor (?:me|myself|us)\b/;
 const BEFORE_ORDER = new RegExp(String.raw`(?:${FIRST_PERSON_CONSUMPTION.source}|\b(?:drink|want|drinking|having|on))\s+(?:an?\s+)?$`);
@@ -30,10 +31,12 @@ const AFTER_ORDER = new RegExp(`^${ORDER_FOR_SELF.source}`);
 const PERSONAL_ORDER = new RegExp(`${FIRST_PERSON_CONSUMPTION.source}|${ORDER_FOR_SELF.source}`);
 const SUBJECT = `(?:${FIRST_PERSON_CONSUMPTION.source}|${COMPANION_ORDER.source})`;
 const ORDER_SUBJECT = new RegExp(`^${SUBJECT}`);
-const NEXT_SPEAKER = String.raw`(?:\b(?:i|we|she|he|they|${POSSESSIVE} ${COMPANION})\b|${SUBJECT})`;
+const NEXT_SPEAKER = String.raw`(?:\b(?:i|we|${COMPANION_SUBJECT})\b|${SUBJECT})`;
 const NEW_RECIPIENT = String.raw`[^,;!?.]*?\bfor (?:me|myself|us|${RECIPIENT})\b`;
+const CLAUSE_WORDS = "while|whilst|but|whereas|although|though";
+const CONNECTOR = "because|since|so|as";
 const CLAUSE_BREAK = new RegExp(
-  String.raw`\b(?:while|whilst|but|whereas|although|though|because of|(?:because|since|so|as)(?=\s+(?:${NEXT_SPEAKER}|${NEW_RECIPIENT})))\b|[;!?]|\.(?!\d)`,
+  String.raw`\b(?:${CLAUSE_WORDS}|because of|(?:${CONNECTOR})(?=\s+(?:${NEXT_SPEAKER}|${NEW_RECIPIENT})))\b|[;!?]|\.(?!\d)`,
 );
 
 const CORDIAL_FLAVOUR = /(?:lime|orange|blackcurrant|elderflower|apple)/;
@@ -104,7 +107,7 @@ const SERVING = "offer|offers|offering|serving|serves|serve|selling|sells|stocki
 const LOCATION_WORDS = "near|at|in|by|opposite|beside|next to|around|off|outside|behind|past|from|towards?|via";
 const NEGATED_DRINK = /\b(?:(?:neither|none) of us (?:drinks?|will drink|(?:is|are|will be) drinking)|(?:do(?:es)?(?:n'?t| not)|won'?t|will not|never) drink|(?:(?:isn|aren)'?t|not|won'?t be|will not be) drinking)\b/g;
 const END_OF_ORDER = new RegExp(
-  String.raw`^\s*(?:$|[,;!?.&]|(?:${LOCATION_WORDS}|tonight|today|tomorrow|this evening|anymore|and|but|so|because|as|while|with|for)\b)`,
+  String.raw`^\s*(?:$|[,;!?.&]|(?:${LOCATION_WORDS}|${CLAUSE_WORDS}|${CONNECTOR}|tonight|today|tomorrow|this evening|anymore|and|with|for)\b)`,
 );
 
 // “Neither of us drinks” declines alcohol. “Neither of us drinks wine” declines only wine.
@@ -125,7 +128,9 @@ const SPAN_BREAK = `${LOCATION_WORDS}|${SERVING}|then|under|over|below|max|for|w
 const ALCOHOL_FREE = /\b(?:sober|zero[ -]?(?:proof|alcohol)|non[ -]?alcoholic|alcohol[ -]?free|soft[ -]?drinks?)\b/;
 const DECLINES_ALCOHOL = /\b(?:(?:no|avoid|avoiding)[ -]|(?:i|we) (?:don'?t|do not|never) (?:want(?: to (?:drink|have))?|drink|have) (?:any |an? )?)(?:alcohol(?![ -]free\b)|alcoholic drinks?)\b/g;
 const STRENGTH = /(?<![a-z0-9£.,])(?:0%|zero\b(?![ -](?:proof|alcohol)\b)|af\b)/g;
-const SPAN_END = `(?=\\b(?:${SPAN_BREAK})\\b|${FIRST_PERSON_CONSUMPTION.source}|${PLAN_DRINK_REFUSAL.source}|${ALCOHOL_FREE.source}|${STRENGTH.source}|$)`;
+const SERVING_UNIT = "pint|glass|bottle|jug|cup|pot";
+const NEXT_SERVING = String.raw`(?:${ITEM_BREAK.source})\s*(?:(?:an?|one|two|three|four|\d+) )?(?:${SERVING_UNIT})\b`;
+const SPAN_END = `(?=\\b(?:${SPAN_BREAK})\\b|${NEXT_SERVING}|${FIRST_PERSON_CONSUMPTION.source}|${PLAN_DRINK_REFUSAL.source}|${ALCOHOL_FREE.source}|${STRENGTH.source}|$)`;
 // "near The Wine Bar", "on Rye Lane", "at Gin and Juice": a place, never an order.
 const LOCATION_SPAN = new RegExp(`\\b(?:${LOCATION_WORDS})\\b[^]*?${SPAN_END}`, "g");
 const PLACE_NOUNS = "lane|street|st|road|rd|avenue|ave|way|alley|bowl|palace|crown|arms|inn|tavern|house|hall|yard|market|square|place|court|row|hill|rooms|tree|terrace|garden|gardens|menu|menus|list|lists";
@@ -147,7 +152,7 @@ const AMBIGUOUS_BARE_WORD = /\b(?:ryes?|roses?|ports?|punch(?:es)?|sours?|bitter
 
 const PLACE_OR_VERB = new RegExp(`^(?:${PLACE_NOUNS}|${SERVING})$`);
 const WATER_ORDER = new RegExp(
-  String.raw`(?:\b(?:pint|glass|bottle|jug|cup|pot) of|(?:${FIRST_PERSON_CONSUMPTION.source})(?: a)?) water\b`,
+  String.raw`(?:\b(?:${SERVING_UNIT}) of|(?:${FIRST_PERSON_CONSUMPTION.source})(?: a)?) water\b`,
   "g",
 );
 const UNPRICED_DRINK = new RegExp(
@@ -326,8 +331,12 @@ function readOrders(clauses: ReturnType<typeof orderList>) {
     // A strength qualifier must not compete with a named drink such as lemonade.
     for (const category of categories) if (category !== "alcohol-free") target.categories.add(category);
     // Tea and hot chocolate have no price category of their own. Never cost them as pints.
-    target.unpriced ||= order.split(ITEM_BREAK).some(item =>
-      UNPRICED_DRINK.test(item) && !(item === order ? categories : drinkCategoriesInText(item)).size);
+    target.unpriced ||= order.split(ITEM_BREAK).some(item => {
+      const unpriced = UNPRICED_DRINK.test(item);
+      if (!unpriced && !ALCOHOL_FREE.test(item)) return false;
+      const drinks = item === order ? categories : drinkCategoriesInText(item);
+      return drinks.size === 0 ? unpriced : drinks.size === 1 && drinks.has("alcohol-free");
+    });
   }
   return { noAlcohol, consumed, requested };
 }

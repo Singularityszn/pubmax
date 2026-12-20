@@ -52,6 +52,7 @@ type RoutePanelProps = {
   drinkSelection?: MapPlanDrinkSelection;
   /** The drink a map view is holding down, which the route still plans with. */
   heldDrinkSelection?: MapPlanDrinkSelection | null;
+  searchQuery?: string;
   drinkPrices?: ReadonlyMap<string, MapLensPrice> | null;
   drinkPriceStatus?: CategoryPriceIndexStatus;
   filteredVenues: Venue[];
@@ -122,6 +123,7 @@ export default function RoutePanel({
   route,
   drinkSelection,
   heldDrinkSelection,
+  searchQuery,
   drinkPrices,
   drinkPriceStatus = "idle",
   filteredVenues,
@@ -206,8 +208,9 @@ export default function RoutePanel({
       )
     : cityAwareMapPath(cityId, new URLSearchParams({ log: "1" }));
   // Wave H1: share the walked route as a map deep-link (pubs + optional band).
+  const walkIds = mode === "build" && builtIds.length >= 2 ? builtIds : undefined;
   const shareMapHref = crawlShareMapHref({
-    venueIds: mode === "build" && drinkSelection?.unpricedPlan ? builtIds : route.map((v) => v.id),
+    venueIds: walkIds ?? route.map((v) => v.id),
     placeStoryBandId,
     crawlId,
     cityId,
@@ -251,9 +254,9 @@ export default function RoutePanel({
         altStyle={altStyle}
         onAltStyleChange={onAltStyleChange}
         drinkLabel={drinkPresentation?.label}
-        linkDrinkSelection={drinkPresentation ? heldDrinkSelection : null}
-        builtIds={mode === "build" ? builtIds : undefined}
-        drinkSelection={drinkSelection}
+        linkDrinkSelection={drinkPresentation ? (walkIds ? drinkSelection : heldDrinkSelection) : null}
+        builtIds={walkIds}
+        searchQuery={searchQuery}
       />
 
       {drinkCoverageNote ? <p className="description muted" role="status">{drinkCoverageNote}</p> : null}
