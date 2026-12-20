@@ -6,10 +6,8 @@ import { IconButton } from "@/components/ui/icon-button";
 import type { useVenueQuickLists } from "@/components/savedpubs/useVenueQuickLists";
 import { BEEN_HERE_LIST } from "@/lib/beenHere";
 import { ICON_SIZE } from "@/lib/iconScale";
-import type { BuiltInListType } from "@/lib/savedListPolicy";
+import { WANT_TO_VISIT_LIST } from "@/lib/savedListPolicy";
 import type { Venue } from "@/lib/venues";
-
-const WANT_TO_VISIT: BuiltInListType = "Want to Visit";
 
 /** Been here, Want to visit and Share, over the sheet's photo. */
 export default function VenueHeroActions({ venue, shareVenue, lists }: {
@@ -19,7 +17,7 @@ export default function VenueHeroActions({ venue, shareVenue, lists }: {
 }) {
   const { savedIn, busy, toggle } = lists;
   const been = savedIn?.includes(BEEN_HERE_LIST) ?? false;
-  const wanted = savedIn?.includes(WANT_TO_VISIT) ?? false;
+  const wanted = savedIn?.includes(WANT_TO_VISIT_LIST) ?? false;
   const waiting = busy || savedIn === null;
 
   return (
@@ -38,7 +36,7 @@ export default function VenueHeroActions({ venue, shareVenue, lists }: {
         aria-pressed={wanted}
         aria-disabled={waiting || undefined}
         data-venue-want=""
-        onClick={() => { if (!waiting) void toggle(WANT_TO_VISIT); }}
+        onClick={() => { if (!waiting) void toggle(WANT_TO_VISIT_LIST); }}
       >
         <Bookmark size={ICON_SIZE.control} fill={wanted ? "currentColor" : "none"} aria-hidden="true" />
       </IconButton>

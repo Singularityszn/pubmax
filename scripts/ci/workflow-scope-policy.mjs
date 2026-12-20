@@ -3,9 +3,9 @@ import { runInNewContext } from "node:vm";
 import { browserJobCondition } from "./githubExpressions.ts";
 
 const needsOf = (job) => job.needs === undefined ? [] : Array.isArray(job.needs) ? job.needs : [job.needs];
-const scopeCondition = (condition, scope, shard = 1, failed = false) => Boolean(runInNewContext(`(${String(condition ?? true).trim().replace(/^\$\{\{([\s\S]*)\}\}$/, "$1").replace(/needs\.([\w-]+)/g, 'needs["$1"]')})`, {
+const scopeCondition = (condition, scope, shard = 1, { failed = false, focused = false } = {}) => Boolean(runInNewContext(`(${String(condition ?? true).trim().replace(/^\$\{\{([\s\S]*)\}\}$/, "$1").replace(/needs\.([\w-]+)/g, 'needs["$1"]')})`, {
   steps: { scope: { outputs: { scope } } },
-  needs: { "queue-proof": { result: "skipped", outputs: {} }, "unit-tests": { result: "success", outputs: {} } },
+  needs: { "queue-proof": { result: "success", outputs: { focused: String(focused) } }, "unit-tests": { result: "success", outputs: {} } },
   matrix: { shard }, github: { event_name: "pull_request", ref: "refs/pull/1/merge" },
   success: () => !failed, failure: () => failed, cancelled: () => false, always: () => true,
 }, { timeout: 1000 }));
@@ -26,13 +26,13 @@ function jobsThatRun(jobs, event, proof, outcomes = {}) {
     const translated = expression.replaceAll("needs.*.result", "Object.values(needs).map((need) => need.result)")
       .replaceAll("github.event.pull_request.labels.*.name", "pullRequestLabels").replace(/needs\.([\w-]+)/g, 'needs["$1"]');
     const holds = runInNewContext(`(${translated})`, {
-      github: { event_name: event, repository: "Singularityszn/pubmax", event: { pull_request: { head: { repo: { full_name: "Singularityszn/pubmax" } } } } },
+      github: { event_name: event, base_ref: "main", repository: "Singularityszn/pubmax", event: { pull_request: { head: { repo: { full_name: "Singularityszn/pubmax" } } } } },
       needs, pullRequestLabels: [], always: () => true, cancelled: () => false,
       success: allSucceeded, failure: () => false, contains: (list, value) => list.includes(value),
     }, { timeout: 1000 });
     const runs = Boolean(holds) && (/\b(always|cancelled|success|failure)\(/.test(expression) || allSucceeded());
     if (!runs) results[id] = { result: "skipped", outputs: {} };
-    else if (id === "queue-proof") results[id] = { result: proof.result, outputs: proof.passed ? { passed: proof.passed } : {} };
+    else if (id === "queue-proof") results[id] = { result: proof.result, outputs: { passed: proof.passed, focused: proof.focused } };
     else results[id] = { result: outcomes[id] ?? "success", outputs: id === "change-scope" ? { scope: "code", layout: "ui" } : {} };
   }
   return Object.keys(results).filter((id) => results[id].result !== "skipped").sort();
@@ -63,17 +63,19 @@ export function scopePolicy(workflows, check) {
         for (const [index, entry] of job.steps.entries()) {
           if (["ci.yml / reliability-smoke", "ci.yml / plan-auth"].includes(where) && entry.uses?.startsWith("actions/upload-artifact@")) {
             assert.equal(scopeCondition(entry.if, scope, shard), false);
-            assert.equal(scopeCondition(entry.if, scope, shard, true), types);
+            assert.equal(scopeCondition(entry.if, scope, shard, { failed: true }), types);
             continue;
           }
           let expected = heavy;
           if (where === "e2e.yml / change-scope" || index <= classifier) expected = true;
           // A required check's summary step reports for every scope.
           else if (entry.name === "Fail when a needed job failed or was cancelled") expected = true;
+          else if (where === "ci.yml / check" && entry.name === "Reject skipped merge checks") expected = false;
           // Every scope installs to validate data; lint and both type checks read code and data packs.
           else if (where === "ci.yml / lint-and-types" && entry.name === "Save the ESLint cache") expected = false;
           else if (where === "ci.yml / lint-and-types") expected = ["Restore the ESLint cache", "Lint", "Typecheck", "Typecheck e2e"].includes(entry.name) ? types : true;
           else if (["ci.yml / reliability-smoke", "ci.yml / plan-auth"].includes(where)) expected = types;
+          else if (where === "ci.yml / production-build" && entry.name === "Run related tests") expected = false;
           else if (where === "ci.yml / production-build" && ["Restore job-local caches", "Setup Node", "Fetch the full history for the review scope", "Check changed-file scope", "Report test growth"].includes(entry.name)) expected = true;
           else if (where === "ci.yml / production-build" && ["Install dependencies", "Generate the route types", "Typecheck (TypeScript 6)"].includes(entry.name)) expected = types;
           else if (where === "ci.yml / unit-tests") {
@@ -99,6 +101,21 @@ export function scopePolicy(workflows, check) {
       for (const entry of steps) assert.equal(scopeCondition(entry.if, scope), true, entry.name);
     }
   });
+  check("ci.yml", "only protected PRs use focused tests and release their heavy runners", () => {
+    const { jobs } = all["ci.yml"];
+    const focused = ["check", "freshness", "lint-and-types", "production-build", "queue-proof", "rls-session", "security"];
+    assert.deepEqual(jobsThatRun(jobs, "pull_request", { result: "success", focused: "true" }), focused);
+    const build = jobs["production-build"];
+    for (const scope of ["code", "data", "docs"]) {
+      const steps = build.steps.filter((entry) => scopeCondition(entry.if, scope, 1, { focused: true })).map((entry) => entry.name);
+      assert.deepEqual(steps, ["Checkout", "Classify the change", "Restore job-local caches", "Setup Node",
+        "Fetch the full history for the review scope", "Check changed-file scope", "Report test growth",
+        "Install dependencies", "Run related tests"]);
+    }
+    for (const proof of [{ result: "success", focused: "false" }, { result: "success" }, { result: "failure" }]) {
+      assert.deepEqual(jobsThatRun(jobs, "pull_request", proof), Object.keys(jobs).sort());
+    }
+  });
   // RLS and Security CI report on every push: their last step fails the check
   // when Merge queue proof failed. The freshness gate never runs on a push.
   const mainOnly = { "ci.yml": ["lint-and-types", "production-build", "rls-session", "security"] };
@@ -107,18 +124,13 @@ export function scopePolicy(workflows, check) {
     assert.deepEqual(jobsThatRun(jobs, "push", { result: "success", passed: "true" }), ["check", "queue-proof", ...kept].sort());
     const proved = Object.keys(jobs).filter((id) => needsOf(jobs[id]).includes("queue-proof"));
     assert(proved.length > 0);
-    for (const [event, proof] of [["push", { result: "success", passed: "false" }], ["push", { result: "failure" }], ["pull_request", { result: "success", passed: "true" }], ["merge_group", { result: "success", passed: "true" }]]) {
+    for (const [event, proof] of [["push", { result: "success", passed: "false" }], ["push", { result: "failure" }], ["merge_group", { result: "success" }], ["workflow_dispatch", { result: "success" }]]) {
       const running = jobsThatRun(jobs, event, proof);
       for (const id of proved) assert(running.includes(id), `${event} / ${id}`);
       assert.equal(running.includes("queue-proof"), event === "push");
     }
-    if (file === "ci.yml") {
-      for (const event of ["pull_request", "merge_group"]) {
-        const running = jobsThatRun(jobs, event, { result: "success" });
-        assert(!running.includes("queue-proof"));
-        assert(running.includes("unit-tests"));
-        assert(running.includes("check"));
-      }
-    }
+    assert.deepEqual(jobsThatRun(jobs, "merge_group", { result: "skipped" }), Object.keys(jobs).filter((id) => id !== "queue-proof").sort());
+    const guard = jobs.check.steps.find((entry) => entry.name === "Reject skipped merge checks");
+    assert(guard && browserJobCondition(guard.if, { event: "merge_group" }), "the queue must reject skipped checks");
   });
 }

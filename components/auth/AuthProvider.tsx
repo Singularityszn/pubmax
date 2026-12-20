@@ -1619,7 +1619,7 @@ export function AuthProvider({
         }
         emitDeviceAccountSessionsChanged();
         setWelcomeBack(null);
-        if (scope === "device") return;
+        if (scope === "device" || scope === "refused-session") return;
         // The person asked to leave ONE account on a device that still holds
         // another signed-in one. Leaving it signed out would strand a session
         // nothing on this page can reach, so the next remembered account takes
