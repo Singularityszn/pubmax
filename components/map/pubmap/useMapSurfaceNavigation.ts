@@ -33,6 +33,7 @@ import {
 import { mapSurfaceSearch } from "@/lib/mapSurfaceState";
 import { MOBILE_SHEET_DISMISS_EVENT, type MapOverlay, type MapViewportSnapshot } from "@/lib/mobileShell";
 import type { ListCamera } from "@/lib/mapCameraFocus";
+import { trackReaderMoveStarts } from "@/lib/mapGestureGuard";
 import { PHONE_OPENING_PADDING } from "@/lib/phoneOpeningFrame";
 import type { createMapCameraOwnership } from "@/lib/mapCameraProvenance";
 import { announceAcceptedArrivalUrlChange, canonicalizeAcceptedArrivalSelection } from "@/lib/mapAcceptance";
@@ -144,6 +145,18 @@ function openingTransition(
   return mapSurfaceOpenTransition(previous, entry);
 }
 
+/** The list camera a closing pub hands back, or null when the camera stays where it is. */
+function returningListCamera(
+  previous: SurfaceStack<MapSurfaceState>,
+  next: SurfaceStack<MapSurfaceState>,
+  list: ListCamera | null,
+  rootList: ListCamera | null,
+): ListCamera | null {
+  if (currentSurface(next)?.id === "venue-list" && currentSurface(previous)?.id === "venue"
+    && previous.at(-2)?.id === "venue-list") return list;
+  return next.length === 0 ? rootList : null;
+}
+
 function isSurfaceOpen(
   previous: SurfaceStack<MapSurfaceState>,
   next: SurfaceStack<MapSurfaceState>,
@@ -189,6 +202,7 @@ function urlForStack(
  */
 type ListMapMove = (event: { originalEvent?: unknown }) => void;
 type ListMap = {
+  getCanvasContainer(): HTMLElement;
   getPadding(): { top?: number; bottom?: number };
   on(type: "movestart", listener: ListMapMove): unknown;
   off(type: "movestart", listener: ListMapMove): unknown;
@@ -254,14 +268,16 @@ export function useMapSurfaceNavigation({
   // A reader who moves the map while a pub is open keeps the camera they chose.
   useEffect(() => {
     if (!listMap) return;
+    const readerStarts = trackReaderMoveStarts(listMap.getCanvasContainer());
     const moved = (event: { originalEvent?: unknown }) => {
-      if (!event.originalEvent) return;
+      if (!readerStarts.isReaderStart(event)) return;
       listCameraRef.current = null;
       rootListCameraRef.current = null;
     };
     listMap.on("movestart", moved);
     return () => {
       listMap.off("movestart", moved);
+      readerStarts.dispose();
     };
   }, [listMap]);
   const venueCloseRef = useRef({ mappedWalk, selectedVenueRequestToken, onVenueClose });
@@ -301,10 +317,15 @@ export function useMapSurfaceNavigation({
       const padding = map?.getPadding();
       const padded = padding?.top === PHONE_OPENING_PADDING.top && padding.bottom === PHONE_OPENING_PADDING.bottom;
       const listCamera = view && map ? { ...view, padded } : null;
-      if (entry.id === "venue" && currentSurface(stackRef.current)?.id === "venue-list") listCameraRef.current = listCamera;
+      const shown = currentSurface(stackRef.current);
+      // A pub from another door (a search pick, a pin) keeps its own camera, even when it replaces a list's pub.
+      const otherPub = entry.id === "venue" && shown?.id === "venue" && entry.state?.venueId !== shown.state?.venueId;
+      if (entry.id === "venue" && shown?.id === "venue-list") listCameraRef.current = listCamera;
+      else if (otherPub) listCameraRef.current = null;
       const fromListRow = entry.id === "venue" && Boolean(entry.state?.venueId) && entry.state?.venueId === listRowVenueRef.current;
       listRowVenueRef.current = "";
       if (stackRef.current.length === 0) rootListCameraRef.current = fromListRow && rootList ? listCamera : null;
+      else if (otherPub && !fromListRow) rootListCameraRef.current = null;
       const transition = openingTransition(stackRef.current, entry);
       const push = transition.kind === "push";
       if (push) onSurfaceCloseRef.current();
@@ -504,11 +525,11 @@ export function useMapSurfaceNavigation({
       publishStack(next);
       const destination = currentSurface(next);
       onRestoreRef.current(destination);
-      if (destination?.id === "venue-list" && currentSurface(previous)?.id === "venue"
-        && previous.at(-2)?.id === "venue-list" && listCameraRef.current && listRef.current.listMap) {
-        onReturnToMapRef.current?.(listCameraRef.current, false);
-      } else if (next.length === 0 && rootListCameraRef.current && listRef.current.listMap) {
-        onReturnToMapRef.current?.(rootListCameraRef.current, false);
+      const listReturn = listRef.current.listMap
+        ? returningListCamera(previous, next, listCameraRef.current, rootListCameraRef.current)
+        : null;
+      if (listReturn) {
+        onReturnToMapRef.current?.(listReturn, false);
       } else if (next.length === 0 && rootStateRef.current?.returnCamera) {
         onReturnToMapRef.current?.(rootStateRef.current.returnCamera);
       }
