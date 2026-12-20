@@ -445,7 +445,7 @@ export function acceptedMapPrice(
   if (!price || price.pending || price.venueId !== venueId || price.drinkCategory !== row.drinkCategory
     || price.source !== "community") return null;
   const candidate = mapCandidateOf(price);
-  if (!Number.isFinite(observationOrder(candidate.submittedAt, now))
+  if (candidate.submittedAt > now
     || !Number.isFinite(candidate.priceGbp) || candidate.priceGbp < COMMUNITY_PRICE_MIN_GBP
     || candidate.priceGbp > COMMUNITY_PRICE_MAX_GBP) return null;
   return drivesMap(candidate) ? candidate : null;
@@ -636,7 +636,7 @@ export function paintsMap(
 ): boolean {
   const painted = mapPintOf(price, () => replacesEstimate);
   if (!painted || pennies(painted.priceGbp) !== pennies(price.priceGbp)) return false;
-  if (typeof pintDropAt === "number" && pintDropAt > painted.submittedAt) return false;
+  if (typeof pintDropAt === "number" && pintDropAt > observationOrder(painted.submittedAt)) return false;
   return true;
 }
 

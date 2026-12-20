@@ -153,6 +153,7 @@ function buildVenueIndexFromSlim(rows: SlimRow[]): Map<string, IndexedVenue> {
         ? { filterHints: row.filterHints as SlimVenue["filterHints"] }
         : {}),
       ...(row.kind !== undefined ? { kind: row.kind as VenueKind } : {}),
+      ...(row.legacyOsmBar === true ? { legacyOsmBar: true as const } : {}),
       ...(row.priceBand === 0 || row.priceBand === 1 || row.priceBand === 2
         ? { priceBand: row.priceBand }
         : {}),
