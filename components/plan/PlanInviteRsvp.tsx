@@ -1,8 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ComponentProps } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import type { PlanState } from "@/lib/plan";
 
 import InviteMapLink, { type InviteMapLinkProps } from "@/components/plan/InviteMapLink";
 import InviteReplySummary from "@/components/plan/InviteReplySummary";
@@ -326,11 +326,6 @@ export function InviteMapPrompt({
   );
 }
 
-function InviteHostEditor(props: ComponentProps<typeof PlanEditModal>) {
-  const router = useRouter();
-  return <PlanEditModal {...props} onSaved={() => router.refresh()} />;
-}
-
 export default function PlanInviteRsvp({
   token,
   planId,
@@ -339,12 +334,14 @@ export default function PlanInviteRsvp({
   venueIds,
   drink,
   anchorVenueId,
+  onSaved,
 }: InviteMapLinkProps & {
   token: string;
   planId: string;
   initialRsvp: PlanInviteRsvpSummary | null;
   initialReactions: ReactionSummary;
   anchorVenueId?: string | null;
+  onSaved?: (state: PlanState) => void;
 }) {
   const [rsvp, setRsvp] = useState(initialRsvp);
   const [retryingReplies, setRetryingReplies] = useState(false);
@@ -718,7 +715,7 @@ export default function PlanInviteRsvp({
         </button>
       </form>
 
-      {isHost ? <InviteHostEditor planId={planId} inviteToken={token} lockedFirstVenueId={anchorVenueId} /> : null}
+      {isHost ? <PlanEditModal planId={planId} inviteToken={token} lockedFirstVenueId={anchorVenueId} onSaved={onSaved} /> : null}
 
       {rsvpError || missingReplayNotice ? (
         <p className="inviteRsvp__error" role="status">

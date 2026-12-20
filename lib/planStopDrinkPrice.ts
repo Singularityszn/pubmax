@@ -36,7 +36,7 @@ export function planDrinkName(drink: PlanDrink): string {
 export function planStopDrinkPence(
   stop: {
     selectedDrinkPriceEvidence?: SelectedDrinkPriceEvidence | null;
-    listedPint?: PlanStopListedPint | null;
+    listedPint?: Pick<PlanStopListedPint, "pence"> | null;
     estimatedPintPricePence?: number | null;
   },
   drink: PlanDrink,

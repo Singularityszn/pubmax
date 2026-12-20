@@ -4,33 +4,10 @@ import { cache } from "react";
 
 import { PLAN_STOP_MAX, type PlanState, type PlanStopDTO } from "@/lib/plan";
 import { formatPlanStartLabel } from "@/lib/planPresentation";
-import { formatGbp } from "@/lib/formatGbp";
+import { inviteCostPerHead, type InviteStop } from "@/lib/planInviteDetails";
 import { lookupVenueDetail } from "@/lib/venueDetailIndex";
-import { planStopDrinkPence, savedPlanDrink, type PlanStopListedPint } from "@/lib/planStopDrinkPrice";
 import { listedStopPint } from "@/lib/planStopListedPint.server";
 import { directVenueImageUrl } from "@/lib/venueImages";
-
-export type InviteStop = {
-  venueId: string;
-  venueName: string;
-  position: number;
-  listedPint: PlanStopListedPint | null;
-  coordinates: [number, number] | null;
-  address: string | null;
-  imageUrl?: string | null;
-};
-
-export function inviteCostPerHead(state: PlanState, stops: readonly InviteStop[]): string | null {
-  const drink = savedPlanDrink(state);
-  const stateStops = new Map(state.stops.map((stop) => [stop.venueId, stop]));
-  const prices = stops.map((stop) => planStopDrinkPence({
-    listedPint: stop.listedPint,
-    selectedDrinkPriceEvidence: stateStops.get(stop.venueId)?.selectedDrinkPriceEvidence,
-  }, drink));
-  return prices.length > 0 && prices.every((price) => price !== null)
-    ? `${formatGbp(prices.reduce<number>((total, price) => total + (price ?? 0), 0) / 100)} a head`
-    : null;
-}
 
 export const loadInviteStops = cache(async (stops: PlanStopDTO[]): Promise<InviteStop[]> => {
   const ordered = [...stops].sort((a, b) => a.position - b.position).slice(0, PLAN_STOP_MAX);

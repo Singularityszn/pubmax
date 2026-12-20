@@ -1,15 +1,13 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
-vi.mock("server-only", () => ({}));
-
-import { inviteCostPerHead, type InviteStop } from "@/lib/planInvitePreview.server";
+import { inviteCostPerHead, type InviteStop } from "@/lib/planInviteDetails";
 import type { PlanState } from "@/lib/plan";
 
 const stop = (venueId: string, priceGbp: number | null): InviteStop => ({
   venueId,
   venueName: venueId,
   position: 0,
-  listedPint: priceGbp === null ? null : { pence: Math.round(priceGbp * 100), sourceUrl: null, sourceLabel: null, observedAt: null },
+  listedPint: priceGbp === null ? null : { pence: Math.round(priceGbp * 100) },
   coordinates: null,
   address: null,
 });
