@@ -4,11 +4,12 @@ import { useEffect, useState, type ComponentProps, type ReactNode } from "react"
 import { fairPence } from "@/lib/fairPintPricing";
 import type FairPintMap from "./FairPintMap";
 import { waitForFairPintRelease } from "./FairPintBridge";
+import { afterBootEngine } from "@/components/map/bootEngineHold";
 
 let mapCode: Promise<typeof import("./FairPintMap")> | undefined;
 
 function loadFairPintMap() {
-  return mapCode ??= import("./FairPintMap").catch((error: unknown) => {
+  return mapCode ??= afterBootEngine().then(() => import("./FairPintMap")).catch((error: unknown) => {
     mapCode = undefined;
     throw error;
   });

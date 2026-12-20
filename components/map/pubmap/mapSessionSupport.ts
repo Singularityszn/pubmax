@@ -2,7 +2,6 @@
 
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { MOBILE_MEDIA_QUERY } from "@/lib/breakpoints";
 import { readCanonicalSaved } from "@/lib/savedPubs";
 import { clearMapLogIntentSearch, hasMapLogIntent, mapLogIntentPrice } from "@/lib/mapLogIntent";
 import { drinkLensPriceNoun, NO_ALCOHOL_LENS_PRICE_NOUN, type MapExperienceLens as MapExperienceLensValue } from "@/lib/mapExperienceLens";
@@ -120,19 +119,7 @@ export function useMapLogRequest(searchParams: ReturnType<typeof useSearchParams
 
 // hasCrawlArrivalParams (pure §4.5 deep-link probe) now lives in @/lib/pubMap.
 
-export function isMobileViewport(): boolean {
-  return typeof window !== "undefined" && window.matchMedia(MOBILE_MEDIA_QUERY).matches;
-}
-
-export function subscribeMobileViewport(onChange: () => void): () => void {
-  const query = window.matchMedia(MOBILE_MEDIA_QUERY);
-  query.addEventListener("change", onChange);
-  return () => query.removeEventListener("change", onChange);
-}
-
-export function mobileViewportSnapshot(): boolean {
-  return isMobileViewport();
-}
+export { isMobileViewport } from "@/lib/usePhoneLayout";
 
 // The desktop right-rail lives at >=1024, matching the feed/tonight rails (the
 // 640 phone split is a separate threshold). Its own matchMedia so the rail

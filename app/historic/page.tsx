@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 import { loadHistoricPubs } from "@/lib/historic";
-import { appPageTitle, metadataSiteName } from "@/lib/brandNaming";
+import { infoPageMetadata } from "@/lib/infoPageMetadata";
 import {
   allBoroughHeritageCounts,
   boroughHeritageForSlug,
@@ -39,22 +39,7 @@ const HISTORIC_TITLE = "London's historic pubs, cited from Wikipedia and Wikidat
 const HISTORIC_DESCRIPTION =
   "A browsable index of London's notable, historic pubs. Dates, listed-building grades, and one cited sentence each, sourced from Wikipedia and Wikidata. Filter by borough, jump straight onto the map.";
 
-export const metadata: Metadata = {
-  title: HISTORIC_TITLE,
-  description: HISTORIC_DESCRIPTION,
-  alternates: { canonical: "/historic" },
-  // Route-specific Open Graph so a shared /historic link shows this index (not
-  // the homepage OG). siteName + the shared /og.png card carried over — this
-  // index route has no file-convention OG image (only /historic/[slug] does).
-  openGraph: {
-    title: appPageTitle(HISTORIC_TITLE),
-    description: HISTORIC_DESCRIPTION,
-    url: "/historic",
-    siteName: metadataSiteName(),
-    type: "website",
-    images: ["/og.png"],
-  },
-};
+export const metadata: Metadata = infoPageMetadata("/historic", HISTORIC_TITLE, HISTORIC_DESCRIPTION, ["/og.png"]);
 
 // Build the "Oldest pubs in {borough}" rail (Wave S3.4). Only boroughs that
 // (a) hold cited historic pubs AND (b) resolve to a real borough page in the
