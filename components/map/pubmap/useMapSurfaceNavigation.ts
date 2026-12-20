@@ -33,7 +33,6 @@ import {
 import { mapSurfaceSearch } from "@/lib/mapSurfaceState";
 import { MOBILE_SHEET_DISMISS_EVENT, type MapOverlay, type MapViewportSnapshot } from "@/lib/mobileShell";
 import type { ListCamera } from "@/lib/mapCameraFocus";
-import { trackReaderMoveStarts } from "@/lib/mapGestureGuard";
 import { PHONE_OPENING_PADDING } from "@/lib/phoneOpeningFrame";
 import type { createMapCameraOwnership } from "@/lib/mapCameraProvenance";
 import { announceAcceptedArrivalUrlChange, canonicalizeAcceptedArrivalSelection } from "@/lib/mapAcceptance";
@@ -266,18 +265,27 @@ export function useMapSurfaceNavigation({
   const listRowVenueRef = useRef("");
   useLayoutEffect(() => { listRef.current = { listViewport, listMap, splitList }; }, [listViewport, listMap, splitList]);
   // A reader who moves the map while a pub is open keeps the camera they chose.
+  // MapLibre starts a wheel zoom on a later frame with no originalEvent, so the wheel and the pinch count at once.
   useEffect(() => {
     if (!listMap) return;
-    const readerStarts = trackReaderMoveStarts(listMap.getCanvasContainer());
-    const moved = (event: { originalEvent?: unknown }) => {
-      if (!readerStarts.isReaderStart(event)) return;
+    const container = listMap.getCanvasContainer();
+    const forget = () => {
       listCameraRef.current = null;
       rootListCameraRef.current = null;
     };
+    const touch = (event: TouchEvent) => {
+      if (event.touches.length > 1) forget();
+    };
+    const moved = (event: { originalEvent?: unknown }) => {
+      if (event.originalEvent) forget();
+    };
+    container.addEventListener("wheel", forget, { passive: true, capture: true });
+    container.addEventListener("touchstart", touch, { passive: true, capture: true });
     listMap.on("movestart", moved);
     return () => {
+      container.removeEventListener("wheel", forget, true);
+      container.removeEventListener("touchstart", touch, true);
       listMap.off("movestart", moved);
-      readerStarts.dispose();
     };
   }, [listMap]);
   const venueCloseRef = useRef({ mappedWalk, selectedVenueRequestToken, onVenueClose });

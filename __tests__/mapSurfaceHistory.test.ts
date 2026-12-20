@@ -177,8 +177,7 @@ describe("characterisation: map surface open, back, home and reorder", () => {
   let readerMove: ((event: { originalEvent?: unknown }) => void) | null = null;
   const mapContainer = document.createElement("div");
   const listMap = {
-    getCanvasContainer: () => mapContainer,
-    getPadding: () => ({ top: 112, bottom: 296 }),
+    getCanvasContainer: () => mapContainer, getPadding: () => ({ top: 112, bottom: 296 }),
     on: (_type: "movestart", listener: (event: { originalEvent?: unknown }) => void) => { readerMove = listener; },
     off: () => { readerMove = null; },
   };
@@ -438,25 +437,27 @@ describe("characterisation: map surface open, back, home and reorder", () => {
     else openSurfaces({ id: "venue-list", title: "List view" }, venue);
   };
 
-  it.each([
-    [false, "drag"], [true, "drag"], [false, "wheel"], [true, "wheel"], [false, "other pub"], [true, "other pub"],
-  ] as const)("keeps the camera the reader chose while the pub was open, desktop list %s, %s", async (splitList, change) => {
+  it.each((["drag", "wheel", "pinch", "other pub"] as const).flatMap((change) => [false, true].map((split) => [split, change] as const)))("keeps the camera the reader chose while the pub was open, desktop list %s, %s", async (splitList, change) => {
     await act(async () => root.render(createElement(Harness, { splitList })));
     openFromList(splitList);
     act(() => readerMove?.({}));
-    // MapLibre starts a wheel zoom from a timer, so its movestart has no originalEvent.
     if (change === "drag") act(() => readerMove?.({ originalEvent: new MouseEvent("mousedown") }));
-    if (change === "wheel") act(() => { mapContainer.dispatchEvent(new WheelEvent("wheel")); readerMove?.({}); });
+    // While the pub renders, MapLibre's wheel zoom starts about 400 ms late with no originalEvent.
+    if (change === "wheel") mapContainer.dispatchEvent(new WheelEvent("wheel"));
+    if (change === "pinch") mapContainer.dispatchEvent(Object.assign(new Event("touchstart"), { touches: [{}, {}] }));
+    vi.spyOn(performance, "now").mockReturnValue(performance.now() + 400);
+    act(() => readerMove?.({}));
     if (change === "other pub") openSurfaces(otherVenue);
     await traverse(() => navigation.back());
     expect(onReturnToMap).not.toHaveBeenCalled();
   });
 
-  it.each(["another list row", "a tab change"])("returns a desktop list's camera after %s", async (change) => {
+  it.each(["another list row", "a tab change", "a one-finger touch"])("returns a desktop list's camera after %s", async (change) => {
     await act(async () => root.render(createElement(Harness, { splitList: true })));
     openFromList(true);
     if (change === "another list row") act(() => navigation.openingFromListRow(otherVenue.state.venueId));
-    openSurfaces(change === "a tab change" ? { ...venue, state: { ...venue.state, tab: "story" } } : otherVenue);
+    if (change === "a one-finger touch") mapContainer.dispatchEvent(Object.assign(new Event("touchstart"), { touches: [{}] }));
+    else openSurfaces(change === "a tab change" ? { ...venue, state: { ...venue.state, tab: "story" } } : otherVenue);
     await traverse(() => navigation.back());
     expect(onReturnToMap).toHaveBeenCalledExactlyOnceWith({ ...viewport, padded: true }, false);
   });
