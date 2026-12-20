@@ -2384,6 +2384,8 @@ function PlanComposerForm({
     stopCount: normalizePlanStopCount(requestedStopCount),
   } : null);
   const editableContext = editableBase ? { ...editableBase, ...explicitNightContext, ...(areaMismatch ? { nightArea: null } : {}) } : null;
+  const selectedDrink = editableContext?.zeroProof && editableContext.drinkCategory !== "soft-drink"
+    ? "zero-proof" : editableContext?.drinkCategory ?? "any";
   const [routeRevision, setRouteRevision] = useState<RouteRevision | null>(routeDraftFields.routeRevision);
   const [routeNight, setRouteNight] = useState<RouteNight | null>(routeDraftFields.routeNight);
   const requestContext = {
@@ -3732,18 +3734,16 @@ function PlanComposerForm({
             <option value="value">Value</option><option value="standard">Standard</option><option value="treat">Treat</option>
           </select></label>
           <label htmlFor="plan-context-budget-limit">Max per person<input id="plan-context-budget-limit" aria-describedby="plan-route-status" type="number" inputMode="decimal" min="5" max="500" step="1" value={editableContext.budgetLimitPence === null ? "" : editableContext.budgetLimitPence / 100} onChange={(event) => updateNightContext({ budgetLimitPence: event.target.value ? Math.round(Number(event.target.value) * 100) : null })} /></label>
-          <label htmlFor="plan-context-zero-proof">Drinks<select id="plan-context-zero-proof" aria-describedby="plan-route-status" value={editableContext.zeroProof ? "zero-proof" : editableContext.drinkCategory ?? "any"} onChange={(event) => {
+          <label htmlFor="plan-context-zero-proof">Drinks<select id="plan-context-zero-proof" aria-describedby="plan-route-status" value={selectedDrink} onChange={(event) => {
             const choice = event.target.value;
             updateNightContext({
               zeroProof: choice === "zero-proof",
               drinkCategory: choice === "any" || choice === "zero-proof" ? null : choice as DrinkCategory,
             });
           }}>
-            {/* "0.0 options" read as broken number formatting, not as a drink.
-                The option names the drink the way the rest of the app does. */}
             <option value="any">Any drinks</option><option value="zero-proof">Alcohol-free</option>
             {DRINK_CATEGORIES.filter((category) =>
-              category !== "alcohol-free" && category !== "soft-drink" && category !== "coffee" && category !== "other"
+              category === selectedDrink || !["alcohol-free", "soft-drink", "coffee", "other"].includes(category)
             ).map((category) => <option key={category} value={category}>{categoryLabel(category)}</option>)}
           </select></label>
         </fieldset>
