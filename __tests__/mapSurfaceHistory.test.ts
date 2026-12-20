@@ -174,10 +174,18 @@ describe("characterisation: map surface open, back, home and reorder", () => {
   let assembledState: MapSurfaceState;
   const viewport = { center: [-0.134, 51.511] as [number, number], zoom: 14, pitch: 38, bearing: -8 };
 
-  function Harness({ selectionHint = "", cameraOwnership, mappedRouteActive = false }: {
+  let readerMove: ((event: { originalEvent?: unknown }) => void) | null = null;
+  const listMap = {
+    getPadding: () => ({ top: 112, bottom: 296 }),
+    on: (_type: "movestart", listener: (event: { originalEvent?: unknown }) => void) => { readerMove = listener; },
+    off: () => { readerMove = null; },
+  };
+
+  function Harness({ selectionHint = "", cameraOwnership, mappedRouteActive = false, splitList = false }: {
     selectionHint?: string;
     cameraOwnership?: ReturnType<typeof createMapCameraOwnership>;
     mappedRouteActive?: boolean;
+    splitList?: boolean;
   }) {
     const [defaultCameraOwnership] = useState(() => createMapCameraOwnership());
     assembledState = useMapSurfaceState({
@@ -193,7 +201,8 @@ describe("characterisation: map surface open, back, home and reorder", () => {
       onRestore,
       onReturnToMap,
       listViewport: viewport,
-      listMap: { getPadding: () => ({ top: 112, bottom: 296 }) },
+      listMap,
+      splitList,
       mappedRouteActive,
       onVenueClose,
       onHome,
@@ -407,6 +416,24 @@ describe("characterisation: map surface open, back, home and reorder", () => {
     expect(onReturnToMap).toHaveBeenCalledWith({ ...viewport, padded: true }, false);
     await traverse(() => navigation.back());
     expect(onReturnToMap).toHaveBeenCalledOnce();
+  });
+
+  it.each(["back", "home"])("returns a desktop list's camera after its pub closes by %s", async (exit) => {
+    await act(async () => root.render(createElement(Harness, { splitList: true })));
+    openSurfaces(venue);
+    expect(JSON.stringify(window.history.state)).not.toContain(String(viewport.center[0]));
+    await traverse(() => exit === "home" ? navigation.home() : navigation.back());
+    expect(onReturnToMap).toHaveBeenCalledExactlyOnceWith({ ...viewport, padded: true }, false);
+  });
+
+  it.each([false, true])("keeps the camera a reader moved while the pub was open, desktop list %s", async (splitList) => {
+    await act(async () => root.render(createElement(Harness, { splitList })));
+    if (splitList) openSurfaces(venue);
+    else openSurfaces({ id: "venue-list", title: "List view" }, venue);
+    act(() => readerMove?.({}));
+    act(() => readerMove?.({ originalEvent: new MouseEvent("mousedown") }));
+    await traverse(() => navigation.back());
+    expect(onReturnToMap).not.toHaveBeenCalled();
   });
 
   it.each(["planner", "venue-list", "landmark", "layers", "choose-area"])("requests walk recovery when a venue returns to %s", async (parent) => {

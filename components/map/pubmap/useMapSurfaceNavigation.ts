@@ -187,6 +187,13 @@ function urlForStack(
  * same state object. Back and Forward restore the landed snapshot directly.
  * No second listener derives depth or negotiates a pending traversal.
  */
+type ListMapMove = (event: { originalEvent?: unknown }) => void;
+type ListMap = {
+  getPadding(): { top?: number; bottom?: number };
+  on(type: "movestart", listener: ListMapMove): unknown;
+  off(type: "movestart", listener: ListMapMove): unknown;
+};
+
 export function useMapSurfaceNavigation({
   arrivalSearch,
   surfaceId,
@@ -197,6 +204,7 @@ export function useMapSurfaceNavigation({
   onReturnToMap,
   listViewport,
   listMap,
+  splitList = false,
   mappedRouteActive = false,
   mappedRoutePending = false,
   selectedVenueRequestToken = 0,
@@ -213,7 +221,9 @@ export function useMapSurfaceNavigation({
   onRestore: (entry: SurfaceEntry<MapSurfaceState> | null) => void;
   onReturnToMap?: (camera: NonNullable<MapSurfaceState["returnCamera"]> | ListCamera, persist?: boolean) => void;
   listViewport?: MapViewportSnapshot;
-  listMap?: { getPadding(): { top?: number; bottom?: number } } | null;
+  listMap?: ListMap | null;
+  /** The desktop list is the root surface, so a pub opened from it returns to its camera. */
+  splitList?: boolean;
   mappedRouteActive?: boolean;
   mappedRoutePending?: boolean;
   selectedVenueRequestToken?: number;
@@ -235,9 +245,23 @@ export function useMapSurfaceNavigation({
   const onRestoreRef = useRef(onRestore);
   const onReturnToMapRef = useRef(mappedWalk ? undefined : onReturnToMap);
   // The list may be centred on the reader. Its camera must never enter browser history or map resume.
-  const listRef = useRef({ listViewport, listMap });
+  const listRef = useRef({ listViewport, listMap, splitList });
   const listCameraRef = useRef<ListCamera | null>(null);
-  useLayoutEffect(() => { listRef.current = { listViewport, listMap }; }, [listViewport, listMap]);
+  const rootListCameraRef = useRef<ListCamera | null>(null);
+  useLayoutEffect(() => { listRef.current = { listViewport, listMap, splitList }; }, [listViewport, listMap, splitList]);
+  // A reader who moves the map while a pub is open keeps the camera they chose.
+  useEffect(() => {
+    if (!listMap) return;
+    const moved = (event: { originalEvent?: unknown }) => {
+      if (!event.originalEvent) return;
+      listCameraRef.current = null;
+      rootListCameraRef.current = null;
+    };
+    listMap.on("movestart", moved);
+    return () => {
+      listMap.off("movestart", moved);
+    };
+  }, [listMap]);
   const venueCloseRef = useRef({ mappedWalk, selectedVenueRequestToken, onVenueClose });
   const onHomeRef = useRef(onHome);
   const onSurfaceCloseRef = useRef(onSurfaceClose);
@@ -271,12 +295,12 @@ export function useMapSurfaceNavigation({
     (entry: SurfaceEntry<MapSurfaceState>) => {
       if (typeof window === "undefined") return;
       if (stackRef.current.length === 0) rootStateRef.current = entry.state;
-      if (entry.id === "venue" && currentSurface(stackRef.current)?.id === "venue-list") {
-        const { listViewport: view, listMap: map } = listRef.current;
-        const padding = map?.getPadding();
-        const padded = padding?.top === PHONE_OPENING_PADDING.top && padding.bottom === PHONE_OPENING_PADDING.bottom;
-        listCameraRef.current = view && map ? { ...view, padded } : null;
-      }
+      const { listViewport: view, listMap: map, splitList: rootList } = listRef.current;
+      const padding = map?.getPadding();
+      const padded = padding?.top === PHONE_OPENING_PADDING.top && padding.bottom === PHONE_OPENING_PADDING.bottom;
+      const listCamera = view && map ? { ...view, padded } : null;
+      if (entry.id === "venue" && currentSurface(stackRef.current)?.id === "venue-list") listCameraRef.current = listCamera;
+      if (stackRef.current.length === 0) rootListCameraRef.current = entry.id === "venue" && rootList ? listCamera : null;
       const transition = openingTransition(stackRef.current, entry);
       const push = transition.kind === "push";
       if (push) onSurfaceCloseRef.current();
@@ -479,10 +503,13 @@ export function useMapSurfaceNavigation({
       if (destination?.id === "venue-list" && currentSurface(previous)?.id === "venue"
         && previous.at(-2)?.id === "venue-list" && listCameraRef.current && listRef.current.listMap) {
         onReturnToMapRef.current?.(listCameraRef.current, false);
+      } else if (next.length === 0 && rootListCameraRef.current && listRef.current.listMap) {
+        onReturnToMapRef.current?.(rootListCameraRef.current, false);
       } else if (next.length === 0 && rootStateRef.current?.returnCamera) {
         onReturnToMapRef.current?.(rootStateRef.current.returnCamera);
       }
       if (!next.some((entry) => entry.id === "venue-list")) listCameraRef.current = null;
+      if (next.length === 0) rootListCameraRef.current = null;
       if (window.location.pathname === ownedPathRef.current && landed !== null && next.length === 0) {
         navigate?.();
       }
