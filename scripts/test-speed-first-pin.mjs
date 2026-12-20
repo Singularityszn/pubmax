@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { chromium } from '@playwright/test';
 import { observeFirstPricedPin } from './speedFirstPin.mjs';
+import { readMapFrame } from './speedMapFrame.mjs';
 
 test('keeps the early HTML price separate from the map paint signal', async () => {
   let release;
@@ -30,10 +31,23 @@ test('keeps the early HTML price separate from the map paint signal', async () =
       window.dispatchEvent(new Event('pubmax:priced-pin-painted'));
     });
     await page.waitForFunction(() => window.__speedFirstPricedPin != null);
+    const opening = await page.evaluate(readMapFrame);
+    assert.equal(opening.attempts, 0);
+    assert.equal(opening.frameMs, null);
+    assert.equal(opening.pricedPinMs, Math.round(await page.evaluate(() => window.__speedFirstPricedPin)));
     release();
     await navigation;
     const timings = await page.evaluate(() => ({ pin: window.__speedFirstPricedPin, dom: performance.getEntriesByType('navigation')[0].domContentLoadedEventStart }));
     assert.ok(timings.pin < timings.dom, JSON.stringify(timings));
+    await page.evaluate(() => {
+      performance.mark('pubmax:map-constructed');
+      performance.mark('pubmax:map-first-frame');
+      performance.mark('pubmax:priced-pin-painted');
+    });
+    const full = await page.evaluate(readMapFrame);
+    assert.equal(full.pricedPinMs, opening.pricedPinMs);
+    assert.equal(full.attempts, 1);
+    assert.ok(full.frameMs !== null && full.frameMs >= full.constructedMs);
   } finally {
     release();
     await browser?.close();

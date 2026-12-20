@@ -68,7 +68,6 @@ function mirrorPath(pts: Float32Array, count: number, close: boolean): string {
   return parts.join(" ");
 }
 export function usePourVesselEngine(laneIndex: number, budgetPence: number, rulerMaxPence: number, targetFrac: number) {
-  /* Uncontrolled SVG DOM refs driven by Fable+Opus 60fps physics engine */
   const svgRef = useRef<SVGSVGElement>(null);
   const tmpPathRef = useRef<SVGPathElement>(null);
   const ggRef = useRef<SVGGElement>(null);
@@ -178,7 +177,8 @@ export function usePourVesselEngine(laneIndex: number, budgetPence: number, rule
       E.samplesI = VESSEL_SPECS.map((sp) => samplePath(sp.i, K_PTS));
       E.sampled = true;
     }
-    const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ?? false;
+    const motion = window.matchMedia?.("(prefers-reduced-motion: reduce)");
+    let reduced = motion?.matches ?? false;
     if (reduced) {
       E.lvl.x = E.targetFrac;
       E.streamBoost = 0;
@@ -201,6 +201,11 @@ export function usePourVesselEngine(laneIndex: number, budgetPence: number, rule
       rafId = requestAnimationFrame(frame);
     };
     wakeRef.current = wake;
+    const onMotionChange = (event: MediaQueryListEvent) => {
+      reduced = event.matches;
+      wake();
+    };
+    motion?.addEventListener?.("change", onMotionChange);
     const observer = new IntersectionObserver(([entry]) => {
       visible = entry?.isIntersecting ?? false;
       if (visible) wake();
@@ -232,11 +237,7 @@ export function usePourVesselEngine(laneIndex: number, budgetPence: number, rule
       }
       return `rgb(${Math.round(clamp(r, 0, 255))},${Math.round(clamp(g, 0, 255))},${Math.round(clamp(b, 0, 255))})`;
     };
-    const frame = (now: number) => {
-      rafId = 0;
-      const dt = Math.min(0.032, Math.max(0.004, (now - last) / 1000));
-      last = now;
-      E.T += dt;
+    const updateVesselShape = (dt: number) => {
       if (reduced) {
         E.mo.x = 1;
         E.mo.v = 0;
@@ -260,22 +261,22 @@ export function usePourVesselEngine(laneIndex: number, budgetPence: number, rule
       }
       E.yTop = mixNum((s) => s.top);
       E.yBot = mixNum((s) => s.bot);
-      const bw = mixNum((s) => s.bw);
-      const ht = mixNum((s) => s.ht);
-      const ba = mixNum((s) => s.ba);
+    };
+
+    const updateLiquid = (dt: number) => {
       const prevLvl = E.lvl.x;
       if (reduced) {
         E.lvl.x = E.targetFrac;
         E.lvl.v = 0;
-        E.rot.x = 0;
-        E.tilt.x = 0;
+        E.rot.x = E.rot.v = E.rotT = 0;
+        E.tilt.x = E.tilt.v = 0;
+        E.streamW = E.streamBoost = 0;
       } else {
         springStep(E.lvl, E.targetFrac, 110, 15, dt);
         springStep(E.rot, E.rotT, 120, 14, dt);
         springStep(E.tilt, -E.rot.x * 1.4, 52, 4.2, dt);
       }
       const ySurface = E.yBot - (0.05 + 0.95 * clamp(E.lvl.x, 0, 1)) * (E.yBot - E.yTop);
-      const yTarget = E.yBot - (0.05 + 0.95 * clamp(E.targetFrac, 0, 1)) * (E.yBot - E.yTop);
       if (E.streamBoost > 0) {
         E.streamBoost = Math.max(0, E.streamBoost - dt);
         const mid = Math.floor(N_WAVE / 2);
@@ -304,6 +305,12 @@ export function usePourVesselEngine(laneIndex: number, budgetPence: number, rule
           }
         }
       }
+      return ySurface;
+    };
+
+    const drawVessel = (ySurface: number, bw: number) => {
+      const ht = mixNum((s) => s.ht);
+      const yTarget = E.yBot - (0.05 + 0.95 * clamp(E.targetFrac, 0, 1)) * (E.yBot - E.yTop);
       const liqPts: string[] = [];
       const headBotPts: string[] = [];
       for (let i = 0; i < N_WAVE; i += 1) {
@@ -315,8 +322,9 @@ export function usePourVesselEngine(laneIndex: number, budgetPence: number, rule
         liqPts.push(`${i === 0 ? "M" : "L"}${x.toFixed(1)},${y.toFixed(1)}`);
         headBotPts.unshift(`L${x.toFixed(1)},${(y + ht).toFixed(1)}`);
       }
-      const liqD = `${liqPts.join(" ")} L${(CX + 165).toFixed(1)},${(E.yBot + 36).toFixed(1)} L${(CX - 165).toFixed(1)},${(E.yBot + 36).toFixed(1)} Z`;
-      const headD = ht > 1 ? `${liqPts.join(" ")} ${headBotPts.join(" ")} Z` : "";
+      const surfacePath = liqPts.join(" ");
+      const liqD = `${surfacePath} L${(CX + 165).toFixed(1)},${(E.yBot + 36).toFixed(1)} L${(CX - 165).toFixed(1)},${(E.yBot + 36).toFixed(1)} Z`;
+      const headD = ht > 1 ? `${surfacePath} ${headBotPts.join(" ")} Z` : "";
       const outD = mirrorPath(E.curO, M_PTS, false);
       const fillD = mirrorPath(E.curO, M_PTS, true);
       const cavD = mirrorPath(E.curI, K_PTS, true);
@@ -324,7 +332,7 @@ export function usePourVesselEngine(laneIndex: number, budgetPence: number, rule
       goutRef.current?.setAttribute("d", outD);
       cavPRef.current?.setAttribute("d", cavD);
       liqRef.current?.setAttribute("d", liqD);
-      surfRef.current?.setAttribute("d", liqPts.join(" "));
+      surfRef.current?.setAttribute("d", surfacePath);
       surfRef.current?.setAttribute("stroke", mixRgb((s) => s.sc));
       headRef.current?.setAttribute("d", headD);
       headRef.current?.setAttribute("fill", mixRgb((s) => s.hc));
@@ -350,6 +358,10 @@ export function usePourVesselEngine(laneIndex: number, budgetPence: number, rule
       if (knobBadgeTextRef.current) {
         knobBadgeTextRef.current.textContent = formatPence(E.budgetPence);
       }
+    };
+
+    const drawBubblesAndFoam = (dt: number, ySurface: number, bw: number) => {
+      const ba = mixNum((s) => s.ba);
       const bubNodes = bubsGroupRef.current?.children;
       if (bubNodes) {
         const bc = mixRgb((s) => s.bc);
@@ -386,6 +398,9 @@ export function usePourVesselEngine(laneIndex: number, budgetPence: number, rule
           el.setAttribute("opacity", wPint.toFixed(2));
         }
       }
+    };
+
+    const drawIceAndGarnishes = (ySurface: number) => {
       const wAf = clamp(E.W[3] ?? 0, 0, 1);
       const wCock = clamp(E.W[2] ?? 0, 0, 1);
       const iceOp = clamp(wAf + wCock * 0.55, 0, 1);
@@ -423,6 +438,20 @@ export function usePourVesselEngine(laneIndex: number, budgetPence: number, rule
           );
         }
       }
+    };
+
+    const frame = (now: number) => {
+      rafId = 0;
+      const dt = Math.min(0.032, Math.max(0.004, (now - last) / 1000));
+      last = now;
+      E.T += dt;
+      updateVesselShape(dt);
+      const ySurface = updateLiquid(dt);
+      const bw = mixNum((s) => s.bw);
+      drawVessel(ySurface, bw);
+      drawBubblesAndFoam(dt, ySurface, bw);
+      drawIceAndGarnishes(ySurface);
+
       const moving = E.dragging || E.streamBoost > 0 || E.streamW > 0.1 ||
         Math.abs(E.mo.x - 1) > 0.001 || Math.abs(E.mo.v) > 0.001 ||
         Math.abs(E.lvl.x - E.targetFrac) > 0.001 || Math.abs(E.lvl.v) > 0.001 ||
@@ -434,6 +463,7 @@ export function usePourVesselEngine(laneIndex: number, budgetPence: number, rule
     wake();
     return () => {
       observer.disconnect();
+      motion?.removeEventListener?.("change", onMotionChange);
       document.removeEventListener("visibilitychange", onVisibility);
       cancelAnimationFrame(rafId);
       wakeRef.current = () => {};

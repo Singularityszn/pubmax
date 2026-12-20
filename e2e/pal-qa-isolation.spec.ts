@@ -49,6 +49,13 @@ async function openPlanDescribe(page: Page) {
   await openPlanSuggestions(page);
   return describeFirstQuery(page);
 }
+// An in-app Pal link opens Pal as a sheet over the screen (#3935). Its own link loads the full Pal page.
+async function openPalPage(page: Page) {
+  await page.locator('a[href="/pal"]').first().click();
+  const sheet = page.getByRole('dialog', {name:'Pub Pal', exact:true});
+  await sheet.getByRole('link', {name:"Your Pal's look and memory", exact:true}).click();
+  await expect(page).toHaveURL(/\/pal$/);
+}
 async function shot(page: Page, name: string) {
   if (EVIDENCE) {
     await expect(page.locator(".mapLoading")).toBeHidden({timeout:60_000});
@@ -338,7 +345,7 @@ test('B opens Pal and returns to the map without inheriting A\'s night', async (
   await page.goto('/map');
   await expect(page.locator('.palMapMarker[role="button"]')).toBeVisible({timeout:60000});
   await switchToB(page);
-  await page.locator('a[href="/pal"]').first().click();
+  await openPalPage(page);
   await expect(page.getByRole('heading',{name:'Moss',exact:true})).toBeVisible();
   await page.locator('a[href="/map"]').first().click();
   await expect(page.locator('.palSummon')).toContainText('Moss');
@@ -419,7 +426,7 @@ test('the voice panel and written chat reject A\'s next-stop shortcut for B', as
   await page.goto('/map');
   await expect(page.locator('.palMapMarker[role="button"]')).toBeVisible({timeout:60000});
   await switchToB(page);
-  await page.locator('a[href="/pal"]').first().click();
+  await openPalPage(page);
   await expect(page.getByRole('heading',{name:'Moss',exact:true})).toBeVisible();
   const voiceInput=page.getByRole('textbox',{name:/^Message your Pub Pal/});
   await voiceInput.fill('next stop');
