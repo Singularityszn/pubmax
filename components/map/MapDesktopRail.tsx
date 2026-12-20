@@ -20,7 +20,7 @@ export default function MapDesktopRail({ area }: { area: string | null }) {
   return (
     <DesktopRail
       className="mapRail"
-      ariaLabel="Conditions and area news"
+      ariaLabel="Area news"
       areaNews={<AreaNewsRail area={area} />}
     />
   );

@@ -1,8 +1,7 @@
 import { type Locator, type Page } from "@playwright/test";
-import { expect, test } from "./helpers/ownClientIp";
+import { expect, test } from "./helpers/realPlanHost";
 
 import { describeFirstQuery, openPlanSuggestions, sortDescribeFirst } from "./helpers/planDescribeFirst";
-import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
 import { readCamera } from "./helpers/mapCameraProbe";
 import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
 import { installNativeShell } from "./helpers/nativeShell";
@@ -25,10 +24,8 @@ async function expectTouchHeight(locator: Locator, minHeight = 44) {
     .toBeGreaterThanOrEqual(minHeight);
 }
 
-test("mobile Plan flow stays tappable and usable at 390px", async ({ page }) => {
+test("mobile Plan flow stays tappable and usable at 390px", { tag: "@disposable-plan-auth" }, async ({ page, planHost }) => {
   await page.setViewportSize(MOBILE_VIEWPORT);
-  await installAuthDoubles(page);
-  await seedSignedIn(page, "A");
   await page.addInitScript(() => {
     window.localStorage.setItem("pubmax-tour-v1-done", "1");
   });
@@ -173,7 +170,7 @@ test("mobile Plan flow stays tappable and usable at 390px", async ({ page }) => 
   // Lock lands on the plan page at its share step (#share since #816).
   await expect(page).toHaveURL(/\/plan\/[0-9a-f-]{36}(#share)?$/);
   await expect(page.getByRole("heading", { name: /Who.s in/ })).toBeVisible();
-  await expect(page.locator("#crew").getByText("Terra", { exact: true })).toBeVisible();
+  await expect(page.locator("#crew").getByText(`@${planHost.handle}`, { exact: true })).toBeVisible();
   await expectTouchHeight(page.getByRole("button", { name: "In", exact: true }));
   await expectTouchHeight(page.getByRole("button", { name: "On the way", exact: true }));
   await expectNoHorizontalOverflow(page);

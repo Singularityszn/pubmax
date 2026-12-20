@@ -26099,6 +26099,600 @@
         "rowCount": 57055,
         "siteHarvestRows": 14872
       }
+    },
+    {
+      "decidedOn": "2026-12-19",
+      "rule": "isCategoryQuarantined (lib/ukPriceBundle.ts)",
+      "reason": "insufficient-pint-evidence",
+      "note": "Two beer lines name no drink and no measure. The Lord Napier Star £6 is its Wednesday Craft Beer of the Month. The Three Crowns £5.80 came from its digestifs PDF. Newer pint prices for both pubs remain.",
+      "afterLaterPublications": 446,
+      "rows": [
+        {
+          "sha256": "36f47f3010bd19b1fbdda5dd1e8b195b1803ac3dffb19f2f56eeb3af2d1b4430",
+          "host": "threecrownsn16.com",
+          "venueId": "venue-uk-w816170887",
+          "category": "beer",
+          "drinkLabel": null,
+          "priceGbp": 5.8,
+          "sourceUrl": "https://admin.threecrownsn16.com/uploads/menus/digestifs_2026-08-18.pdf",
+          "observedAt": "2026-09-21T18:56:14.089Z"
+        },
+        {
+          "sha256": "f2a00d2c044b85fbd2769ce03da680c382bada924b08c6b92cc3cdffe7990ac1",
+          "host": "lordnapierstar.co.uk",
+          "venueId": "venue-uk-w525700383",
+          "category": "beer",
+          "drinkLabel": null,
+          "priceGbp": 6,
+          "sourceUrl": "https://lordnapierstar.co.uk",
+          "observedAt": "2026-09-21T18:52:39.036Z"
+        }
+      ],
+      "historicalBundle": {
+        "rowCount": 6293,
+        "siteHarvestRows": 2178
+      },
+      "currentBundle": {
+        "rowCount": 57053,
+        "siteHarvestRows": 14870
+      }
+    },
+    {
+      "decidedOn": "2026-12-19",
+      "rule": "isCategoryQuarantined (lib/ukPriceBundle.ts)",
+      "reason": "insufficient-pint-evidence",
+      "note": "Website beer lines that name neither the drink nor the measure. Such a line is no evidence of a pint, so it never supplies a pint price. The original observations remain in the ledger.",
+      "afterLaterPublications": 446,
+      "rows": [
+        {
+          "sha256": "8fad52ca57a134eba44bfbf3f32c4bdd96df5f2a22a82eb7ca882801d82b80ee",
+          "host": "thefoxandpheasant.com",
+          "venueId": "venue-uk-w879574206",
+          "category": "beer",
+          "drinkLabel": null,
+          "priceGbp": 6,
+          "sourceUrl": "https://www.thefoxandpheasant.com/drinks-menu",
+          "observedAt": "2026-09-21T18:31:50.211Z"
+        },
+        {
+          "sha256": "05707263033a30ede54d71905bd57d71dfea279e5595ba6bd390de35c16eb940",
+          "host": "thewellshampstead.co.uk",
+          "venueId": "venue-uk-w553138189",
+          "category": "beer",
+          "drinkLabel": null,
+          "priceGbp": 2.75,
+          "sourceUrl": "https://thewellshampstead.co.uk/wp-content/uploads/2026/02/Wine-List-Spring-docx.pdf",
+          "observedAt": "2026-09-21T18:55:42.876Z"
+        },
+        {
+          "sha256": "62aaffd5c71dcd4bfcb0c720822eac31d7779a4823c2308e05724b4a146a795a",
+          "host": "thefoxglove.co.uk",
+          "venueId": "venue-uk-n302410081",
+          "category": "beer",
+          "drinkLabel": null,
+          "priceGbp": 6.6,
+          "sourceUrl": "https://www.thefoxglove.co.uk/drinks",
+          "observedAt": "2026-09-21T18:51:43.596Z"
+        },
+        {
+          "sha256": "3ab4d50aa5567b1549bfa0c87235d5a8f3c8ac6a81f8e8c1a1b1f8169ca956d9",
+          "host": "brouhahabar.com",
+          "venueId": "venue-uk-w224432174",
+          "category": "beer",
+          "drinkLabel": null,
+          "priceGbp": 5.75,
+          "sourceUrl": "https://brouhahabar.com/beers",
+          "observedAt": "2026-09-21T18:58:16.745Z"
+        },
+        {
+          "sha256": "8b7b60de9b4027d1152a19b572219155c1d6596d3bc2f2d0286fc03713f4d0b3",
+          "host": "smallbeern8.co.uk",
+          "venueId": "venue-uk-n656954583",
+          "category": "beer",
+          "drinkLabel": null,
+          "priceGbp": 5,
+          "sourceUrl": "https://www.smallbeern8.co.uk/drinks",
+          "observedAt": "2026-09-21T18:58:02.492Z"
+        },
+        {
+          "sha256": "1c5c3a094c4b993dd2ad275f06ccc2f10a6ae94bc4d63ac4b8d9711faf608914",
+          "host": "luckysaint.co",
+          "venueId": "venue-uk-w110753811",
+          "category": "beer",
+          "drinkLabel": null,
+          "priceGbp": 10,
+          "sourceUrl": "https://luckysaint.co",
+          "observedAt": "2026-09-04T13:44:24.157Z"
+        },
+        {
+          "sha256": "0200e2c29aff536fc151708397baf36ad402f9720afd19039568b44157599085",
+          "host": "northcotesaviour.com",
+          "venueId": "venue-uk-n1112279162",
+          "category": "beer",
+          "drinkLabel": null,
+          "priceGbp": 6,
+          "sourceUrl": "https://northcotesaviour.com/wp-content/uploads/2026/05/Northcote-Saviour-Drinks-Menu-March26_08.pdf",
+          "observedAt": "2026-09-04T17:22:01.108Z"
+        },
+        {
+          "sha256": "6cd9aec9b7e2ce5f7cdddfccdea36141dd273cabf22c23d0a35628abd493f98e",
+          "host": "huntersmoonlondon.co.uk",
+          "venueId": "venue-uk-w121083435",
+          "category": "beer",
+          "drinkLabel": null,
+          "priceGbp": 2.9,
+          "sourceUrl": "https://huntersmoonlondon.co.uk/drinks/",
+          "observedAt": "2026-09-21T18:33:24.401Z"
+        },
+        {
+          "sha256": "b60ed4593070a988d21c0f08e1b3a012576d0695a876639e19b2eba4640c120d",
+          "host": "thegallimaufry.co.uk",
+          "venueId": "venue-uk-w264387934",
+          "category": "beer",
+          "drinkLabel": null,
+          "priceGbp": 6,
+          "sourceUrl": "https://thegallimaufry.co.uk/food-drink/",
+          "observedAt": "2026-09-04T13:40:39.833Z"
+        },
+        {
+          "sha256": "77ac4e40c93661e5f8a9b681550e2fdf5b72ea79030868d078aa9211c581961b",
+          "host": "thesevenstars.pub",
+          "venueId": "venue-uk-w137326140",
+          "category": "beer",
+          "drinkLabel": null,
+          "priceGbp": 2.99,
+          "sourceUrl": "https://thesevenstars.pub/wp-content/uploads/2023/08/Drinks-menu.pdf",
+          "observedAt": "2026-09-04T17:32:54.777Z"
+        },
+        {
+          "sha256": "b6e61040bfc3c17733677609cc2727fe8f11d4efec363adf55e41d18e3d75a10",
+          "host": "thegateglasgow.com",
+          "venueId": "venue-uk-n6802062642",
+          "category": "beer",
+          "drinkLabel": null,
+          "priceGbp": 4,
+          "sourceUrl": "https://thegateglasgow.com",
+          "observedAt": "2026-09-04T14:15:55.996Z"
+        },
+        {
+          "sha256": "f084092b50a88731fd37d2813f5a7c8a6ccaeed9c06253c203b4c5ff339d9001",
+          "host": "bag-o-nails.co.uk",
+          "venueId": "venue-uk-n600483162",
+          "category": "beer",
+          "drinkLabel": null,
+          "priceGbp": 4.2,
+          "sourceUrl": "https://bag-o-nails.co.uk/wp-content/uploads/2026/06/bagO-cocktails-0726aWw.pdf",
+          "observedAt": "2026-09-04T17:46:01.073Z"
+        },
+        {
+          "sha256": "16b2c7c11aabd4df07297eb67114b28748b80bdb785770a26d186c924312a0c3",
+          "host": "thehowlinwolf.co.uk",
+          "venueId": "venue-uk-n5368047984",
+          "category": "beer",
+          "drinkLabel": null,
+          "priceGbp": 5.15,
+          "sourceUrl": "https://www.thehowlinwolf.co.uk/menus/menus-drinks-list/",
+          "observedAt": "2026-09-04T14:16:09.576Z"
+        },
+        {
+          "sha256": "b3461b9c8d005b2f67dd3c857da2fcef8e3328dbf02a9ed28e898ca55fb1daf9",
+          "host": "gruntinggrowler.com",
+          "venueId": "venue-uk-n6812862125",
+          "category": "beer",
+          "drinkLabel": null,
+          "priceGbp": 3.45,
+          "sourceUrl": "https://gruntinggrowler.com",
+          "observedAt": "2026-09-04T14:16:15.892Z"
+        },
+        {
+          "sha256": "5dec5a08d063496a7f8bcccdaf37130d7ed99af8827617c3a48286bd7c51b523",
+          "host": "marshharriercowley.co.uk",
+          "venueId": "venue-uk-w227299341",
+          "category": "beer",
+          "drinkLabel": null,
+          "priceGbp": 3.8,
+          "sourceUrl": "https://marshharriercowley.co.uk/media/drinks-menu.pdf",
+          "observedAt": "2026-09-04T17:29:36.598Z"
+        },
+        {
+          "sha256": "13204d63c7ec7bb264ed39a5444808ec6bcfb54abd710678e546f91112eb0c50",
+          "host": "the-perch.co.uk",
+          "venueId": "venue-uk-w99698844",
+          "category": "beer",
+          "drinkLabel": null,
+          "priceGbp": 6.45,
+          "sourceUrl": "https://the-perch.co.uk/downloads/the-perch-oxford-main-menu.pdf?v=0726",
+          "observedAt": "2026-09-04T17:29:52.211Z"
+        },
+        {
+          "sha256": "c0d33370d00fcf7defd93268d4c5bcd5f3701f1314ed1b9476e839bb939e6716",
+          "host": "donardbar.co.uk",
+          "venueId": "venue-uk-n10167487694",
+          "category": "beer",
+          "drinkLabel": null,
+          "priceGbp": 4.9,
+          "sourceUrl": "https://donardbar.co.uk/menus/",
+          "observedAt": "2026-09-04T14:10:59.556Z"
+        },
+        {
+          "sha256": "b72674c9e6bfd88b7be4cc96a406629df61c8643b9759f44da55564c26633490",
+          "host": "mackaysonthemile.com",
+          "venueId": "venue-uk-n10860672669",
+          "category": "beer",
+          "drinkLabel": null,
+          "priceGbp": 3.9,
+          "sourceUrl": "https://mackaysonthemile.com/wp-content/uploads/2026/07/Mackays_Drinks_Menu_Fringe_2026.pdf",
+          "observedAt": "2026-09-04T17:46:23.635Z"
+        },
+        {
+          "sha256": "b88fc98a6e96b6d8a7b0be67466759bdabb3ac380ef0a945b30b24650633a67b",
+          "host": "beerhatch.com",
+          "venueId": "venue-uk-n11194955529",
+          "category": "beer",
+          "drinkLabel": null,
+          "priceGbp": 4.5,
+          "sourceUrl": "https://www.beerhatch.com",
+          "observedAt": "2026-09-04T13:59:05.109Z"
+        },
+        {
+          "sha256": "492bfe244125746adee16d0c6a4e9cfe264f4a012109458dba2e4948726e2126",
+          "host": "vesselbars.co.uk",
+          "venueId": "venue-uk-n12887797601",
+          "category": "beer",
+          "drinkLabel": null,
+          "priceGbp": 2,
+          "sourceUrl": "https://vesselbars.co.uk/wp-content/uploads/2026/02/Vessel-BEER-Menu-11thFeb26-WEB.pdf",
+          "observedAt": "2026-09-04T17:46:31.724Z"
+        },
+        {
+          "sha256": "d53327112623047e510f596b1b5fcf5764ffc451a8dbf56eb1dcf9ee72b0183f",
+          "host": "oldqueensheadpenn.co.uk",
+          "venueId": "venue-uk-n2127619890",
+          "category": "beer",
+          "drinkLabel": null,
+          "priceGbp": 7.5,
+          "sourceUrl": "https://oldqueensheadpenn.co.uk/wp-content/uploads/2026/07/FINAL-SUMMER-MENU-2026-1.pdf",
+          "observedAt": "2026-09-04T17:28:31.267Z"
+        },
+        {
+          "sha256": "e26f730b54f99646a7a3231dfd3678b4cd18f9d73144d0f1ee744fedc4640652",
+          "host": "brassmonkeygorgie.com",
+          "venueId": "venue-uk-n2199285638",
+          "category": "beer",
+          "drinkLabel": null,
+          "priceGbp": 4,
+          "sourceUrl": "https://www.brassmonkeygorgie.com/menus",
+          "observedAt": "2026-09-04T14:16:28.211Z"
+        },
+        {
+          "sha256": "47b69f11537099cef3729be93618ef703456b9f9e9ca678f33bab524d7a000da",
+          "host": "thesouthern.co.uk",
+          "venueId": "venue-uk-n2324955570",
+          "category": "beer",
+          "drinkLabel": null,
+          "priceGbp": 2,
+          "sourceUrl": "https://www.thesouthern.co.uk/wp-content/uploads/sites/5/2026/05/Southern-Drink-APR-26.pdf",
+          "observedAt": "2026-09-04T17:46:07.568Z"
+        },
+        {
+          "sha256": "18904e74f99880a78fe70ff6b707d5a10144537bf53deec9f35f73152c76383c",
+          "host": "kingsarmstring.co.uk",
+          "venueId": "venue-uk-n267702633",
+          "category": "beer",
+          "drinkLabel": null,
+          "priceGbp": 2.6,
+          "sourceUrl": "https://kingsarmstring.co.uk/downloads/KA-pub-menu.pdf",
+          "observedAt": "2026-09-04T17:30:03.509Z"
+        },
+        {
+          "sha256": "6c491dda80f236b2dd42668f57095cb8b9427334a57c2ee206c87384f8b5c148",
+          "host": "theblacksmithsse16.com",
+          "venueId": "venue-uk-n270420472",
+          "category": "beer",
+          "drinkLabel": null,
+          "priceGbp": 6.5,
+          "sourceUrl": "https://theblacksmithsse16.com/drink",
+          "observedAt": "2026-10-18T21:37:58.704Z"
+        },
+        {
+          "sha256": "a7deb6a26c9d2b616f1b6220996608c0c0edadc23fa9aa388cb7c9b0f88a8152",
+          "host": "startbayinn.co.uk",
+          "venueId": "venue-uk-n309669289",
+          "category": "beer",
+          "drinkLabel": null,
+          "priceGbp": 4,
+          "sourceUrl": "https://www.startbayinn.co.uk/menu",
+          "observedAt": "2026-09-04T13:27:35.845Z"
+        },
+        {
+          "sha256": "f940f05a8cec0f2235b089b04ef2a89002f198e91e38b1cf348039893d37e444",
+          "host": "theriversidedunblane.co.uk",
+          "venueId": "venue-uk-n3833362356",
+          "category": "beer",
+          "drinkLabel": null,
+          "priceGbp": 3.7,
+          "sourceUrl": "https://www.theriversidedunblane.co.uk/wp-content/uploads/2026/08/RS_Drinks_Aug26.pdf",
+          "observedAt": "2026-09-04T17:46:54.242Z"
+        },
+        {
+          "sha256": "b897485fd84cd039a4075149f8ac3971df821f1a79c3faefb5572aa3378f2025",
+          "host": "cumberlandbar.co.uk",
+          "venueId": "venue-uk-n57543992",
+          "category": "beer",
+          "drinkLabel": null,
+          "priceGbp": 5.4,
+          "sourceUrl": "https://www.cumberlandbar.co.uk/s/CUM-A5-FOOD-MENU-April-2026-FINAL.pdf",
+          "observedAt": "2026-09-04T17:46:31.669Z"
+        },
+        {
+          "sha256": "1ee6329bb9f4c774ef054940a1ac33da33c9b3f11d765bbe94cc5fa944011cf5",
+          "host": "royalmiletavern.com",
+          "venueId": "venue-uk-n626986693",
+          "category": "beer",
+          "drinkLabel": null,
+          "priceGbp": 4,
+          "sourceUrl": "https://www.royalmiletavern.com/beer/",
+          "observedAt": "2026-09-04T14:16:48.714Z"
+        },
+        {
+          "sha256": "64087925669d198b6cf27c7f236538eefb4cc594ebfae8da0d4a77d61aef9a8d",
+          "host": "imperialarmschislehurst.co.uk",
+          "venueId": "venue-uk-w1043791458",
+          "category": "beer",
+          "drinkLabel": null,
+          "priceGbp": 5.6,
+          "sourceUrl": "https://imperialarmschislehurst.co.uk/wp-content/uploads/2026/03/TP251592-Imperial-Drinks-Menu-Final.pdf",
+          "observedAt": "2026-10-18T23:31:18.614Z"
+        },
+        {
+          "sha256": "c70879e02cf9ced402a55b7560601d938436a640437f4aad7999d78934cc1c29",
+          "host": "coachandhorsescardiff.co.uk",
+          "venueId": "venue-uk-w1082130778",
+          "category": "beer",
+          "drinkLabel": null,
+          "priceGbp": 5,
+          "sourceUrl": "https://www.coachandhorsescardiff.co.uk/wp-content/uploads/2026/05/New-Coach-Horses-Wine-List-MAY-2026.pdf",
+          "observedAt": "2026-09-04T17:27:01.394Z"
+        },
+        {
+          "sha256": "35757750e03a9a85985317eed796a9db92ff3093cde007980e58da9dd0de9143",
+          "host": "cottageloaf.co.uk",
+          "venueId": "venue-uk-w1180493138",
+          "category": "beer",
+          "drinkLabel": null,
+          "priceGbp": 8,
+          "sourceUrl": "https://cottageloaf.co.uk/wp-content/uploads/2026/06/Cottage-Loaf-Main-Menu-June-2026-1.pdf",
+          "observedAt": "2026-09-04T17:39:49.954Z"
+        },
+        {
+          "sha256": "0718f8a371f9d93ab8cbb562bef8436763cd98febc67cc8824c374cac9cbdaa1",
+          "host": "bohemianeastbourne.com",
+          "venueId": "venue-uk-w1218266302",
+          "category": "beer",
+          "drinkLabel": null,
+          "priceGbp": 7.25,
+          "sourceUrl": "https://bohemianeastbourne.com/wp-content/uploads/2026/04/GLASSES-MENU.pdf",
+          "observedAt": "2026-09-04T17:15:11.776Z"
+        },
+        {
+          "sha256": "478cafa89c8dc4b7ad800ed68693a0f7039f1a84e9672f2c6878712ad5a84726",
+          "host": "agriculturalinn.co.uk",
+          "venueId": "venue-uk-w1235252764",
+          "category": "beer",
+          "drinkLabel": null,
+          "priceGbp": 4.5,
+          "sourceUrl": "https://agriculturalinn.co.uk/wp-content/uploads/2022/10/mainmenusept2022_v6_withcolour.pdf",
+          "observedAt": "2026-09-04T17:15:23.767Z"
+        },
+        {
+          "sha256": "ce5658e5323286889543b6ed009b4c1caf2bb059b6193278e9334b223249fd9c",
+          "host": "monkeybrewhouse.co.uk",
+          "venueId": "venue-uk-w1275396024",
+          "category": "beer",
+          "drinkLabel": null,
+          "priceGbp": 2,
+          "sourceUrl": "https://monkeybrewhouse.co.uk/wp-content/uploads/2026/07/MB_A4_DrinksList_2026_July_V1.pdf",
+          "observedAt": "2026-09-04T17:15:15.711Z"
+        },
+        {
+          "sha256": "999a6e5ff9af32cfcec3a76b4f61ae4162fc8572c1d6d4b89379b69c83319264",
+          "host": "crownandshuttle.com",
+          "venueId": "venue-uk-w157322996",
+          "category": "beer",
+          "drinkLabel": null,
+          "priceGbp": 6.5,
+          "sourceUrl": "https://www.crownandshuttle.com/beers-cider",
+          "observedAt": "2026-09-21T18:46:53.380Z"
+        },
+        {
+          "sha256": "57d4e025f368df9063e6345a631998d86fd8408a08a1197fddddf77c23db3714",
+          "host": "thegrandjunctionarmstring.co.uk",
+          "venueId": "venue-uk-w164070596",
+          "category": "beer",
+          "drinkLabel": null,
+          "priceGbp": 6,
+          "sourceUrl": "https://www.thegrandjunctionarmstring.co.uk/s/GJA-Drinks-Lists-Feb-26-v5-0602.pdf",
+          "observedAt": "2026-09-04T17:30:18.109Z"
+        },
+        {
+          "sha256": "195ddc1d19a0445701e69bbc327731d327d01de42f156ddf276b23f191ffb1dc",
+          "host": "cravenheiferstainforth.co.uk",
+          "venueId": "venue-uk-w177730278",
+          "category": "beer",
+          "drinkLabel": null,
+          "priceGbp": 3.75,
+          "sourceUrl": "https://cravenheiferstainforth.co.uk/wp-content/uploads/sites/211/2025/02/Craven-Drinks-DEC24-FINAL2.pdf",
+          "observedAt": "2026-09-04T17:42:31.272Z"
+        },
+        {
+          "sha256": "0681970684209f6f1d424371a0b728af9266d01f47f520bc55c51287ed331075",
+          "host": "thenewinnwalton.co.uk",
+          "venueId": "venue-uk-w200067744",
+          "category": "beer",
+          "drinkLabel": null,
+          "priceGbp": 12,
+          "sourceUrl": "https://www.thenewinnwalton.co.uk/foodmenu/",
+          "observedAt": "2026-09-04T14:08:13.820Z"
+        },
+        {
+          "sha256": "9ff04b8267d94663c498859d4517ac3fabfebb478df28e53324c2475129c0c2c",
+          "host": "redlionhoxton.co.uk",
+          "venueId": "venue-uk-w209257299",
+          "category": "beer",
+          "drinkLabel": null,
+          "priceGbp": 4.5,
+          "sourceUrl": "https://www.redlionhoxton.co.uk/drinks-1",
+          "observedAt": "2026-09-21T18:48:49.660Z"
+        },
+        {
+          "sha256": "055fb0f608a75bda3f7ece5534db1870591697df20fa2f32be5441a28bc73057",
+          "host": "pegasustaproom.com",
+          "venueId": "venue-uk-w241808325",
+          "category": "beer",
+          "drinkLabel": null,
+          "priceGbp": 4,
+          "sourceUrl": "https://pegasustaproom.com/wp-content/uploads/2024/09/PegClipMenu1.pdf",
+          "observedAt": "2026-09-04T17:19:22.725Z"
+        },
+        {
+          "sha256": "60abdd25e9cd023e3830535b59df2de698cbadc5db68291ba119358fe4c9517a",
+          "host": "themonumentcanterbury.com",
+          "venueId": "venue-uk-w254312902",
+          "category": "beer",
+          "drinkLabel": null,
+          "priceGbp": 6.25,
+          "sourceUrl": "https://themonumentcanterbury.com/menu",
+          "observedAt": "2026-09-04T13:35:42.652Z"
+        },
+        {
+          "sha256": "c4cbfc9994bc1d83ac8997618b372c7e7e6789b9eff1a5284ece904e5095f4a5",
+          "host": "theholyrood.co.uk",
+          "venueId": "venue-uk-w301536493",
+          "category": "beer",
+          "drinkLabel": null,
+          "priceGbp": 2,
+          "sourceUrl": "https://www.theholyrood.co.uk/wp-content/uploads/sites/4/2026/05/Holyrood-Drink-APR-26.pdf",
+          "observedAt": "2026-09-04T17:46:17.480Z"
+        },
+        {
+          "sha256": "10393e5b05a746c45f15f68738480dee13154c84ca8953b6b55292c5eeb1ce8c",
+          "host": "royalyew.co.uk",
+          "venueId": "venue-uk-w303021279",
+          "category": "beer",
+          "drinkLabel": null,
+          "priceGbp": 2.45,
+          "sourceUrl": "https://royalyew.co.uk/wp-content/uploads/2026/08/The-Royal-Yew-Main-Menu-July-24.pdf",
+          "observedAt": "2026-09-04T17:44:06.798Z"
+        },
+        {
+          "sha256": "209c839770c180de6d993b4a4735ddf21b7bbe88e5d04dea4f1c2d64d4100f03",
+          "host": "thelamplighters.co.uk",
+          "venueId": "venue-uk-w313389418",
+          "category": "beer",
+          "drinkLabel": null,
+          "priceGbp": 2,
+          "sourceUrl": "https://thelamplighters.co.uk/drinks.pdf",
+          "observedAt": "2026-09-04T17:22:54.179Z"
+        },
+        {
+          "sha256": "9bb879d991eeb52b67b795addffa413bc9eb24ddf2e4f53e83c9aa62c80a3a1f",
+          "host": "carrickaredebar.co.uk",
+          "venueId": "venue-uk-w338488383",
+          "category": "beer",
+          "drinkLabel": null,
+          "priceGbp": 5,
+          "sourceUrl": "https://carrickaredebar.co.uk/wp-content/uploads/2026/07/DRINKS-SUMMER-26.pdf",
+          "observedAt": "2026-09-04T17:45:18.614Z"
+        },
+        {
+          "sha256": "1ecb2e1cb895d500a34f8bea2f8cef1820f75f6c506808739b1f649636d5cd22",
+          "host": "themuttonathazeleyheath.co.uk",
+          "venueId": "venue-uk-w389187422",
+          "category": "beer",
+          "drinkLabel": null,
+          "priceGbp": 3.1,
+          "sourceUrl": "https://themuttonathazeleyheath.co.uk/menus/",
+          "observedAt": "2026-09-04T13:36:15.370Z"
+        },
+        {
+          "sha256": "4d0c5d2a424eda2bbf6bd4a456eb7a2bc67daf10aa83f2ba457807454921dc73",
+          "host": "barleymowwmc.wordpress.com",
+          "venueId": "venue-uk-w399207581",
+          "category": "beer",
+          "drinkLabel": null,
+          "priceGbp": 2.45,
+          "sourceUrl": "https://barleymowwmc.wordpress.com/bar-prices/",
+          "observedAt": "2026-09-04T14:14:07.197Z"
+        },
+        {
+          "sha256": "2d63b266e57e9ab2902299a57beaab3593fce9472d0d57b88b8e2d24c3ce5fe6",
+          "host": "tapandrun.co.uk",
+          "venueId": "venue-uk-w402210751",
+          "category": "beer",
+          "drinkLabel": null,
+          "priceGbp": 4.5,
+          "sourceUrl": "https://www.tapandrun.co.uk/menu-1",
+          "observedAt": "2026-09-04T14:01:22.057Z"
+        },
+        {
+          "sha256": "d2e21816c4600a98e01e5f1233004bfedb07cb07f7b9ae536b5e442677c3ce6f",
+          "host": "newinnhalse.com",
+          "venueId": "venue-uk-w409735759",
+          "category": "beer",
+          "drinkLabel": null,
+          "priceGbp": 4,
+          "sourceUrl": "https://www.newinnhalse.com/eat-drink/drinks-menu/",
+          "observedAt": "2026-09-04T13:33:23.942Z"
+        },
+        {
+          "sha256": "68f1acf179677b0207e62e23c81899ef8605381a3f66fe6b90522830eb7e016b",
+          "host": "kegcraftbeer.co.uk",
+          "venueId": "venue-uk-w468665439",
+          "category": "beer",
+          "drinkLabel": null,
+          "priceGbp": 4.9,
+          "sourceUrl": "https://www.kegcraftbeer.co.uk",
+          "observedAt": "2026-09-04T13:47:19.211Z"
+        },
+        {
+          "sha256": "f97142d116202495e4fd7d5dfe81ccbf50f29210fb8c1b7f0ba0f1b08c8b643f",
+          "host": "hareandhoundslevens.co.uk",
+          "venueId": "venue-uk-w481623314",
+          "category": "beer",
+          "drinkLabel": null,
+          "priceGbp": 5,
+          "sourceUrl": "https://www.hareandhoundslevens.co.uk/images/PDFs/DRINKS_MENU.pdf",
+          "observedAt": "2026-09-04T17:42:53.181Z"
+        },
+        {
+          "sha256": "d64ffcbe41ee3fee525a8c2a3ec3c794edcbd8c656ff05a64bc1b08910576b43",
+          "host": "theprideofpaddington.co.uk",
+          "venueId": "venue-uk-w739178496",
+          "category": "beer",
+          "drinkLabel": null,
+          "priceGbp": 7,
+          "sourceUrl": "https://www.theprideofpaddington.co.uk/food-drink/",
+          "observedAt": "2026-09-21T18:43:00.185Z"
+        },
+        {
+          "sha256": "23ab43520ee8b71d4f7117e8cd7ee399ce9706747c5cf1ff8a05defea3761096",
+          "host": "porterhouse.london",
+          "venueId": "venue-uk-w99952313",
+          "category": "beer",
+          "drinkLabel": null,
+          "priceGbp": 3.55,
+          "sourceUrl": "https://porterhouse.london/wp-content/uploads/2026/04/QR-Code-Drinks-Menu-Spring-2026-Version-2.pdf",
+          "observedAt": "2026-09-21T18:40:13.707Z"
+        }
+      ],
+      "historicalBundle": {
+        "rowCount": 6241,
+        "siteHarvestRows": 2126
+      },
+      "currentBundle": {
+        "rowCount": 56999,
+        "siteHarvestRows": 14816
+      }
     }
   ],
   "bundleReconciliations": [
@@ -29305,255 +29899,273 @@
     },
     {
       "afterLaterPublications": 446,
-      "afterBundleWithdrawals": 28,
+      "afterBundleWithdrawals": 29,
       "currentLedger": {
         "sha256": "94f8d7c8dcf627e6959c8551da82a24dfa4340b6f6bd4cf3038fbd0e5e2305f5",
         "rowCount": 16985,
         "rowIdentitySetSha256": "c8996929041213196a88acb8e5705ecee7424c4b4792e9a98679c41f36fb11de"
       },
       "previousBundle": {
-        "rowCount": 176919,
-        "siteHarvestRows": 15461
+        "rowCount": 57053,
+        "siteHarvestRows": 14870
       },
       "currentBundle": {
-        "rowCount": 178710,
-        "siteHarvestRows": 15461
+        "rowCount": 176917,
+        "siteHarvestRows": 15459
       },
-      "bundleSha256": "daafb95f80bade5595f51d63728c1eac11e871ac2b696403e3b1bb9fb6aafc34"
+      "bundleSha256": "95bdef339111086d17983cf61a1541397a6f77bfaf73dfb4792f4bc49f2a59f5"
     },
     {
       "afterLaterPublications": 446,
-      "afterBundleWithdrawals": 28,
+      "afterBundleWithdrawals": 30,
       "currentLedger": {
         "sha256": "94f8d7c8dcf627e6959c8551da82a24dfa4340b6f6bd4cf3038fbd0e5e2305f5",
         "rowCount": 16985,
         "rowIdentitySetSha256": "c8996929041213196a88acb8e5705ecee7424c4b4792e9a98679c41f36fb11de"
       },
       "previousBundle": {
-        "rowCount": 178710,
-        "siteHarvestRows": 15461
+        "rowCount": 56999,
+        "siteHarvestRows": 14816
       },
       "currentBundle": {
-        "rowCount": 184258,
-        "siteHarvestRows": 15461
+        "rowCount": 176863,
+        "siteHarvestRows": 15405
       },
-      "bundleSha256": "747c19074259e9fd50df7a8f26992f37e8dc425d3c75c4954feb243948f86dc1"
+      "bundleSha256": "9e5102bd114c996db607ca6e187c2efb7b694fc21d147ffb759ee79611713fdf"
     },
     {
       "afterLaterPublications": 446,
-      "afterBundleWithdrawals": 28,
+      "afterBundleWithdrawals": 30,
       "currentLedger": {
         "sha256": "94f8d7c8dcf627e6959c8551da82a24dfa4340b6f6bd4cf3038fbd0e5e2305f5",
         "rowCount": 16985,
         "rowIdentitySetSha256": "c8996929041213196a88acb8e5705ecee7424c4b4792e9a98679c41f36fb11de"
       },
       "previousBundle": {
-        "rowCount": 184258,
-        "siteHarvestRows": 15461
+        "rowCount": 176863,
+        "siteHarvestRows": 15405
       },
       "currentBundle": {
-        "rowCount": 190093,
-        "siteHarvestRows": 15461
+        "rowCount": 178655,
+        "siteHarvestRows": 15405
       },
-      "bundleSha256": "8b91cf46a18d7ddefbb8ae81b560f818c2250235c766b2c6cfd0b5e387632e9c"
+      "bundleSha256": "064f42374db26f18e864090f75044cb61e998d5d5f92b045bec559a388ee352a"
     },
     {
       "afterLaterPublications": 446,
-      "afterBundleWithdrawals": 28,
+      "afterBundleWithdrawals": 30,
       "currentLedger": {
         "sha256": "94f8d7c8dcf627e6959c8551da82a24dfa4340b6f6bd4cf3038fbd0e5e2305f5",
         "rowCount": 16985,
         "rowIdentitySetSha256": "c8996929041213196a88acb8e5705ecee7424c4b4792e9a98679c41f36fb11de"
       },
       "previousBundle": {
-        "rowCount": 190093,
-        "siteHarvestRows": 15461
+        "rowCount": 178655,
+        "siteHarvestRows": 15405
       },
       "currentBundle": {
-        "rowCount": 195604,
-        "siteHarvestRows": 15461
+        "rowCount": 184202,
+        "siteHarvestRows": 15405
       },
-      "bundleSha256": "bd967db8c8f79cf1071ab702a712bfb47209b4c948b70a97d6748e982891ba94"
+      "bundleSha256": "c12f57b08ec975bdafa754a7620776f9ed37cef6d6f0e071c05b71efcc13a7a1"
     },
     {
       "afterLaterPublications": 446,
-      "afterBundleWithdrawals": 28,
+      "afterBundleWithdrawals": 30,
       "currentLedger": {
         "sha256": "94f8d7c8dcf627e6959c8551da82a24dfa4340b6f6bd4cf3038fbd0e5e2305f5",
         "rowCount": 16985,
         "rowIdentitySetSha256": "c8996929041213196a88acb8e5705ecee7424c4b4792e9a98679c41f36fb11de"
       },
       "previousBundle": {
-        "rowCount": 195604,
-        "siteHarvestRows": 15461
+        "rowCount": 184202,
+        "siteHarvestRows": 15405
       },
       "currentBundle": {
-        "rowCount": 195604,
-        "siteHarvestRows": 15461
+        "rowCount": 190037,
+        "siteHarvestRows": 15405
       },
-      "bundleSha256": "1749a732376215692df68b4cedfad5ece41986e20d8593d4316bf05d7eda4838"
+      "bundleSha256": "8df73cc7352c4f1ead4b227279fb06a57b87ae76bda7b2fceee04b1b0f0f95d9"
     },
     {
       "afterLaterPublications": 446,
-      "afterBundleWithdrawals": 28,
+      "afterBundleWithdrawals": 30,
       "currentLedger": {
         "sha256": "94f8d7c8dcf627e6959c8551da82a24dfa4340b6f6bd4cf3038fbd0e5e2305f5",
         "rowCount": 16985,
         "rowIdentitySetSha256": "c8996929041213196a88acb8e5705ecee7424c4b4792e9a98679c41f36fb11de"
       },
       "previousBundle": {
-        "rowCount": 195604,
-        "siteHarvestRows": 15461
+        "rowCount": 190037,
+        "siteHarvestRows": 15405
       },
       "currentBundle": {
-        "rowCount": 293175,
-        "siteHarvestRows": 15461
+        "rowCount": 195548,
+        "siteHarvestRows": 15405
       },
-      "bundleSha256": "4dac2d10ee67c48904126421ff037dcbdeaf8db345f1095a46a53781acde14a9"
+      "bundleSha256": "0a56f91ccdf17647efd2c41e551d96417de32049401c4b7a92da80355cb776bf"
     },
     {
       "afterLaterPublications": 446,
-      "afterBundleWithdrawals": 28,
+      "afterBundleWithdrawals": 30,
       "currentLedger": {
         "sha256": "94f8d7c8dcf627e6959c8551da82a24dfa4340b6f6bd4cf3038fbd0e5e2305f5",
         "rowCount": 16985,
         "rowIdentitySetSha256": "c8996929041213196a88acb8e5705ecee7424c4b4792e9a98679c41f36fb11de"
       },
       "previousBundle": {
-        "rowCount": 293175,
-        "siteHarvestRows": 15461
+        "rowCount": 195548,
+        "siteHarvestRows": 15405
       },
       "currentBundle": {
-        "rowCount": 293405,
-        "siteHarvestRows": 15461
+        "rowCount": 195548,
+        "siteHarvestRows": 15405
       },
-      "bundleSha256": "e90683622a4bcb09f7bc3d728dfe6916e7fb3b88ad25534436cd3611286145cc"
+      "bundleSha256": "e58d344e6576d43171a859b2b0fa1eaecdba1e04068055d490fa38976f8c974b"
     },
     {
       "afterLaterPublications": 446,
-      "afterBundleWithdrawals": 28,
+      "afterBundleWithdrawals": 30,
       "currentLedger": {
         "sha256": "94f8d7c8dcf627e6959c8551da82a24dfa4340b6f6bd4cf3038fbd0e5e2305f5",
         "rowCount": 16985,
         "rowIdentitySetSha256": "c8996929041213196a88acb8e5705ecee7424c4b4792e9a98679c41f36fb11de"
       },
       "previousBundle": {
-        "rowCount": 293405,
-        "siteHarvestRows": 15461
+        "rowCount": 195548,
+        "siteHarvestRows": 15405
       },
       "currentBundle": {
-        "rowCount": 293425,
-        "siteHarvestRows": 15461
+        "rowCount": 293119,
+        "siteHarvestRows": 15405
       },
-      "bundleSha256": "aaf5d185d8453c12be30884423522c10aa49b18967b2691e874d98bea235d01f"
+      "bundleSha256": "b267ba068bafb9442a432954fe65288134dc1573f733ea30e68f619f00c4a549"
     },
     {
       "afterLaterPublications": 446,
-      "afterBundleWithdrawals": 28,
+      "afterBundleWithdrawals": 30,
       "currentLedger": {
         "sha256": "94f8d7c8dcf627e6959c8551da82a24dfa4340b6f6bd4cf3038fbd0e5e2305f5",
         "rowCount": 16985,
         "rowIdentitySetSha256": "c8996929041213196a88acb8e5705ecee7424c4b4792e9a98679c41f36fb11de"
       },
       "previousBundle": {
-        "rowCount": 293425,
-        "siteHarvestRows": 15461
+        "rowCount": 293119,
+        "siteHarvestRows": 15405
       },
       "currentBundle": {
-        "rowCount": 296269,
-        "siteHarvestRows": 15461
+        "rowCount": 293349,
+        "siteHarvestRows": 15405
       },
-      "bundleSha256": "d7d9fc0937179942057251f9d9a088545b0a64a11fa4703e9cbd66a3151c5c72"
+      "bundleSha256": "3c6d8da5e5d641fd738ce6b6ead4099d7a6ed3ba9f2789ee6581f12ace34d528"
     },
     {
       "afterLaterPublications": 446,
-      "afterBundleWithdrawals": 28,
+      "afterBundleWithdrawals": 30,
       "currentLedger": {
         "sha256": "94f8d7c8dcf627e6959c8551da82a24dfa4340b6f6bd4cf3038fbd0e5e2305f5",
         "rowCount": 16985,
         "rowIdentitySetSha256": "c8996929041213196a88acb8e5705ecee7424c4b4792e9a98679c41f36fb11de"
       },
       "previousBundle": {
-        "rowCount": 296269,
-        "siteHarvestRows": 15461
+        "rowCount": 293349,
+        "siteHarvestRows": 15405
       },
       "currentBundle": {
-        "rowCount": 296268,
-        "siteHarvestRows": 15461
+        "rowCount": 293369,
+        "siteHarvestRows": 15405
       },
-      "bundleSha256": "19710d6651d3db5708b6e7e182e4364371f11accf8f19194caf3543e8debea87"
+      "bundleSha256": "655b41a1d507b8fae241b6d0f2452595d1bc9bfa5f6469bd98b99bfb6292733a"
     },
     {
       "afterLaterPublications": 446,
-      "afterBundleWithdrawals": 28,
+      "afterBundleWithdrawals": 30,
       "currentLedger": {
         "sha256": "94f8d7c8dcf627e6959c8551da82a24dfa4340b6f6bd4cf3038fbd0e5e2305f5",
         "rowCount": 16985,
         "rowIdentitySetSha256": "c8996929041213196a88acb8e5705ecee7424c4b4792e9a98679c41f36fb11de"
       },
       "previousBundle": {
-        "rowCount": 296268,
-        "siteHarvestRows": 15461
+        "rowCount": 293369,
+        "siteHarvestRows": 15405
       },
       "currentBundle": {
-        "rowCount": 296506,
-        "siteHarvestRows": 15461
+        "rowCount": 296212,
+        "siteHarvestRows": 15405
       },
-      "bundleSha256": "841dac761c3ad73498651a160fe185b1c0de6c0b1963e4ead1fea6b65b3b0b82"
+      "bundleSha256": "79eb2cfbb3396d3ec1dc281c50329167d734d18bd685a3e5ed67cd24b073720d"
     },
     {
       "afterLaterPublications": 446,
-      "afterBundleWithdrawals": 28,
+      "afterBundleWithdrawals": 30,
       "currentLedger": {
         "sha256": "94f8d7c8dcf627e6959c8551da82a24dfa4340b6f6bd4cf3038fbd0e5e2305f5",
         "rowCount": 16985,
         "rowIdentitySetSha256": "c8996929041213196a88acb8e5705ecee7424c4b4792e9a98679c41f36fb11de"
       },
       "previousBundle": {
-        "rowCount": 296506,
-        "siteHarvestRows": 15461
+        "rowCount": 296212,
+        "siteHarvestRows": 15405
       },
       "currentBundle": {
-        "rowCount": 296524,
-        "siteHarvestRows": 15461
+        "rowCount": 296450,
+        "siteHarvestRows": 15405
       },
-      "bundleSha256": "bb0a180e710b06ff374ec634e487eed25dbdad54a69f4fdf53046edd39e51726"
+      "bundleSha256": "f811805c69f2d9b8244e1546b8a8f80aba9a18086951cfee3d37a1c3ee9a5acf"
     },
     {
       "afterLaterPublications": 446,
-      "afterBundleWithdrawals": 28,
+      "afterBundleWithdrawals": 30,
       "currentLedger": {
         "sha256": "94f8d7c8dcf627e6959c8551da82a24dfa4340b6f6bd4cf3038fbd0e5e2305f5",
         "rowCount": 16985,
         "rowIdentitySetSha256": "c8996929041213196a88acb8e5705ecee7424c4b4792e9a98679c41f36fb11de"
       },
       "previousBundle": {
-        "rowCount": 296524,
-        "siteHarvestRows": 15461
+        "rowCount": 296450,
+        "siteHarvestRows": 15405
       },
       "currentBundle": {
-        "rowCount": 296645,
-        "siteHarvestRows": 15461
+        "rowCount": 296468,
+        "siteHarvestRows": 15405
       },
-      "bundleSha256": "14c17e3e9193dbb2265552189216401836df4a570971d254ed443b77a5f86af8"
+      "bundleSha256": "5bf39f70bea5cb481c2ae91c0fcf3350b15b28400d056d6ce958dbe3cc972875"
     },
     {
       "afterLaterPublications": 446,
-      "afterBundleWithdrawals": 28,
+      "afterBundleWithdrawals": 30,
       "currentLedger": {
         "sha256": "94f8d7c8dcf627e6959c8551da82a24dfa4340b6f6bd4cf3038fbd0e5e2305f5",
         "rowCount": 16985,
         "rowIdentitySetSha256": "c8996929041213196a88acb8e5705ecee7424c4b4792e9a98679c41f36fb11de"
       },
       "previousBundle": {
-        "rowCount": 296645,
-        "siteHarvestRows": 15461
+        "rowCount": 296468,
+        "siteHarvestRows": 15405
       },
       "currentBundle": {
-        "rowCount": 296788,
-        "siteHarvestRows": 15461
+        "rowCount": 296589,
+        "siteHarvestRows": 15405
       },
-      "bundleSha256": "b92ff382a97f3b63f3b56e50424b57ba5b38ad42de97100d67c1ab279c7696bb"
+      "bundleSha256": "7e7b49a39419c9dfae12182338ea3ed832358664117d9b93a2e7cd675a0892ed"
+    },
+    {
+      "afterLaterPublications": 446,
+      "afterBundleWithdrawals": 30,
+      "currentLedger": {
+        "sha256": "94f8d7c8dcf627e6959c8551da82a24dfa4340b6f6bd4cf3038fbd0e5e2305f5",
+        "rowCount": 16985,
+        "rowIdentitySetSha256": "c8996929041213196a88acb8e5705ecee7424c4b4792e9a98679c41f36fb11de"
+      },
+      "previousBundle": {
+        "rowCount": 296589,
+        "siteHarvestRows": 15405
+      },
+      "currentBundle": {
+        "rowCount": 296732,
+        "siteHarvestRows": 15405
+      },
+      "bundleSha256": "b66990c95d33c51cee448ebee4ba66f2b45a3eed923d735645fc0e6801b1291a"
     }
   ]
 }

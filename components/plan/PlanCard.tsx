@@ -1,11 +1,14 @@
 "use client";
 
+import { useAuth } from "@/components/auth/authContext";
 import { useOwnedActivePlan } from "@/components/night/useOwnedActivePlan";
+import { useMemberPlanReadStatus } from "@/components/plan/useMemberPlanForShare";
 
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 
 import Link from "next/link";
 
+import { buttonVariants } from "@/components/ui/buttonVariants";
 import VenueImage from "@/components/media/VenueImage";
 import OpenItUp from "@/components/plan/OpenItUp";
 import { usePlanChatSent } from "@/components/plan/PlanChatSend";
@@ -21,6 +24,7 @@ import type { PlanState } from "@/lib/plan";
 import { planChatHref } from "@/lib/planChatSent";
 import { planVisitedRevealPositions } from "@/lib/planPresentation";
 import { isPlanPreviewProjection } from "@/lib/planPrivacy";
+import { parsePlanCapabilitySnapshot, planCapabilityEvent, planCapabilityOnItsWay, readPlanCapabilitySnapshot } from "@/lib/planSessionCapability";
 import { loadSurfaceJson } from "@/lib/surfaceDataCache";
 import { venueDirectionsUrl } from "@/lib/venueJourney";
 import { directVenueImageUrl } from "@/lib/venueImages";
@@ -117,22 +121,40 @@ function usePlanCover(venueId: string | null): Cover | null | undefined {
   return cover && cover.venueId === venueId ? cover.value : undefined;
 }
 
-/** Is this plan's night on right now? The same pointer Night mode reads. */
-function usePlanOnTonight(planId: string): boolean {
+/**
+ * Is this plan's night on right now? "on" is the same pointer Night mode reads.
+ * The plan screen writes it (PlanActiveMark) once a member token's read lands,
+ * so while that token or read is still on its way the card holds the Night
+ * mode row ("pending") rather than growing by one. A restore or read that
+ * fails, a seat with no role, or a pointer that could not be written ends the
+ * wait at once.
+ */
+function usePlanOnTonight(planId: string, startTime: string | null): "on" | "pending" | "off" {
   const ref = useOwnedActivePlan();
+  const { loading } = useAuth();
+  const read = useMemberPlanReadStatus();
+  const event = planCapabilityEvent(planId);
   return useSyncExternalStore(
     (onChange) => {
       const unsubscribe = subscribeActivePlan(onChange);
+      window.addEventListener(event, onChange);
       const timer = window.setInterval(onChange, 60_000);
       return () => {
         unsubscribe();
+        window.removeEventListener(event, onChange);
         window.clearInterval(timer);
       };
     },
     () => {
-      return Boolean(ref && ref.id === planId && isPlanActiveNow(ref, Date.now()));
+      const now = Date.now();
+      if (ref && ref.id === planId && isPlanActiveNow(ref, now)) return "on";
+      if (!startTime || !isPlanActiveNow({ id: planId, startTime, stopIndex: 0 }, now)) return "off";
+      const { token, role } = parsePlanCapabilitySnapshot(readPlanCapabilitySnapshot(planId));
+      if (!token) return planCapabilityOnItsWay(planId) ? "pending" : "off";
+      if (role !== "host" && role !== "guest") return "off";
+      return read === "reading" || (read === "ready" && loading) ? "pending" : "off";
     },
-    () => false,
+    () => "off",
   );
 }
 
@@ -189,6 +211,15 @@ function PlanCardCover({
   );
 }
 
+/**
+ * An action still on its way holds its button's box, so the card never grows
+ * when it lands. It is inert: no focus, no pointer and hidden from assistive
+ * technology, so it never answers a hover as a button would.
+ */
+function pendingAction(slot: "planCard__primary" | "planCard__secondary"): string {
+  return buttonVariants({ variant: "secondary", size: "large", className: slot });
+}
+
 export default function PlanCard({ planId, completed = false }: { planId: string; completed?: boolean }) {
   const [state, setState] = useState<PlanState | null>(null);
   const readPlan = useCallback((isActive: () => boolean) => {
@@ -211,7 +242,8 @@ export default function PlanCard({ planId, completed = false }: { planId: string
       window.removeEventListener(NIGHT_CRAWL_STOP_CONFIRMED_EVENT, onConfirmed);
     };
   }, [planId, readPlan]);
-  const onTonight = usePlanOnTonight(planId);
+  const tonight = usePlanOnTonight(planId, state?.plan.startTime ?? null);
+  const onTonight = tonight === "on";
   const sentChatId = usePlanChatSent(planId);
   // The card leads with the stop the crew goes to next: the first one in route
   // order with no check-in or skip recorded. Before the night that is Stop 1.
@@ -266,12 +298,14 @@ export default function PlanCard({ planId, completed = false }: { planId: string
             <Button type="button" size="large" className="planCard__primary" onClick={engageNightMode}>
               Night mode
             </Button>
+          ) : tonight === "pending" ? (
+            <span className={pendingAction("planCard__primary")} inert data-testid="plan-card-action-pending" />
           ) : null}
           <Button
             asChild
             variant={onTonight ? "secondary" : "primary"}
             size="large"
-            className={onTonight ? "planCard__secondary" : "planCard__primary"}
+            className={tonight === "off" ? "planCard__primary" : "planCard__secondary"}
           >
             {sentChatId ? (
               <Link<string> href={planChatHref(sentChatId, planId)} prefetch={false}>Open the chat</Link>
@@ -293,6 +327,8 @@ export default function PlanCard({ planId, completed = false }: { planId: string
                 Directions
               </a>
             </Button>
+          ) : openStop?.venueId && directionCover === undefined ? (
+            <span className={pendingAction("planCard__secondary")} inert data-testid="plan-card-action-pending" />
           ) : null}
         </div>
         <OpenItUp planId={planId} state={state} />

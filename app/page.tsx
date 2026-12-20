@@ -14,6 +14,7 @@ import { homeJsonLd } from "@/lib/siteJsonLd";
 // page itself says, because a referral link (/r/<code>) lands on /#referral=…
 // and so previews this head. The description also appears on the share card
 // and keeps its heritage count derived from the cited records.
+const HOME_CARD_URL = "/api/home-card?v=drinks-20261219";
 const HOME_TITLE = "Cheap pints, pubs and bars in London";
 const HOME_DESCRIPTION = homeProductDescription(HISTORIC_PUB_COUNT);
 
@@ -39,12 +40,12 @@ export const metadata: Metadata = {
     type: "website",
     images: [
       {
-        url: "/api/home-card?v=paper-20261030",
+        url: HOME_CARD_URL,
         width: 1200,
         height: 630,
         // No count here: this string is static metadata, so a figure typed in
         // would rot while the card's own figures are derived per render.
-        alt: "PUBMAXX. Listed pint prices on one map, across London and more UK cities",
+        alt: "PUBMAXX. London pub map with prices for pints, coffee, tea and soft drinks",
       },
     ],
   },
@@ -52,7 +53,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: appPageTitle(HOME_TITLE),
     description: HOME_DESCRIPTION,
-    images: ["/api/home-card?v=paper-20261030"],
+    images: [HOME_CARD_URL],
   },
 };
 
