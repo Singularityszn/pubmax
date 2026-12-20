@@ -1073,11 +1073,12 @@ html[data-theme="dark"] .messageBubblePhoto {
   cursor: not-allowed;
 }
 
-/* The mobile chooser follows the map's shared bottom-sheet material and
-   geometry. Its content is the only message-specific layer. */
+/* Keep the inverse text on solid ink in both sheet contrast modes. */
 .messageAttachSheet {
+  --sheet-material: var(--ink-deep);
+  --sheet-material-solid: var(--ink-deep);
   display: flex;
-  background: var(--ink-deep);
+  background: var(--sheet-material);
   color: var(--color-on-inverse);
 }
 
@@ -1086,14 +1087,7 @@ html[data-theme="dark"] .messageBubblePhoto {
 }
 
 .messageAttachSheetHeader .mobileSharedSheetGrab {
-  position: absolute;
-  top: 7px;
-  left: 50%;
-  width: 44px;
-  height: 5px;
-  border-radius: var(--radius-pill);
   background: color-mix(in srgb, var(--color-on-inverse) 55%, transparent);
-  transform: translateX(-50%);
 }
 
 .messageAttachSheetClose {
@@ -1125,7 +1119,7 @@ html[data-theme="dark"] .messageBubblePhoto {
   outline-offset: 3px;
 }
 
-.messageAttachSheetBody {
+.messageAttachSheet .messageAttachSheetBody {
   padding-top: 12px;
 }
 

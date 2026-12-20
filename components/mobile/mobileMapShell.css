@@ -1,3 +1,5 @@
+@import "./mobileSharedSheet.css";
+
 /* The map is an app surface, not a document: a drag that starts on its
    chrome or a sheet never pulls the page down to reload it, and never
    bounces the whole shell (design plan step 0.6). The viewport takes its
@@ -449,27 +451,6 @@ html:has(.appShell) {
     outline-offset: 2px;
   }
 
-  /* An open sheet reaches the foot of the screen and the tab bar stands down
-     under it (components/nav/mobileNav.css), as the prototype draws it (#3913). */
-  .mobileSheetPortal {
-    position: fixed;
-    inset: 0;
-    z-index: var(--z-overlay-top);
-    /* Full height stops below this band (useSheetHeightDrag reads it). */
-    padding-top: var(--sheet-top-reserve);
-    /* The portal frames the sheet; only the sheet and active dismiss scrim
-       capture taps. Otherwise the full-screen box blocks the map above a half
-       venue sheet and a second pin tap never reaches the canvas. */
-    pointer-events: none;
-  }
-  .mobileSheetScrim {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    border: 0;
-    background: color-mix(in srgb, var(--ink-deep) 32%, transparent);
-    pointer-events: auto;
-  }
   /* Peek and half venue: enough map stays visible that pin switches must
      reach the canvas; full and non-venue sheets keep the dismiss scrim. */
   .mobileSheetPortal[data-sheet-kind="venue"]:has(.sheet-peek) .mobileSheetScrim,
@@ -477,61 +458,6 @@ html:has(.appShell) {
     pointer-events: none;
   }
 
-  /* ── Bottom-sheet box model (systemic rebuild) ──────────────────────────────
-     The sheet is a bottom-anchored flex column — header (auto) / body (flex-1,
-     scrolls) / footer (auto) — whose CONTAINER height is content-driven and
-     capped by --sheet-cap. `height:auto; max-height:<cap>` does the void-killing
-     natively: short content hugs (box = header+body+footer natural height); tall
-     content caps at --sheet-cap and the body (the only shrinkable child) scrolls
-     while header/footer stay pinned, except in the cramped fallback below.
-     The box's bottom edge is the foot of the screen. NO --mobile-map-dock-clearance
-     is reserved inside the sheet (that phantom band was the five-patch void).
-     The sheet pads its own foot by the home-indicator inset. */
-  /* The sheet takes focus on open so assistive technology lands inside it, but
-     it is a container, not a control, so it never draws a focus ring of its
-     own. The controls inside keep theirs. */
-  .mobileSharedSheet.mapDrawer:focus,
-  .mobileSharedSheet.mapDrawer:focus-visible {
-    outline: none;
-  }
-
-  .mobileSharedSheet.mapDrawer {
-    --sheet-cap: 55dvh;
-    pointer-events: auto;
-    display: flex;
-    flex-direction: column;
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    top: auto;
-    width: 100%;
-    max-width: none;
-    height: auto;
-    max-height: var(--sheet-cap);
-    padding-bottom: env(safe-area-inset-bottom, 0px);
-    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-    border: 1px solid var(--sheet-material-border);
-    background: var(--sheet-material);
-    box-shadow: var(--sheet-material-shadow);
-    /* Prefix first, standard last: the minifier keeps only the LAST of the
-       pair, so the other order shipped this sheet with a dead `-webkit-` alias
-       and no blur at all (see the same note on `.mapDrawer` in globals.css). */
-    -webkit-backdrop-filter: var(--glass-filter);
-    backdrop-filter: var(--glass-filter);
-    overflow: hidden;
-    contain: layout paint;
-    /* Override the legacy .mapDrawer bottom-sheet transform (globals.css @768:
-       translateY(100% + tab-clearance)). This box is positioned by bottom:0 +
-       max-height, never a transform — without this, a contextual portal (which
-       isn't .left/.right, so the legacy `.open` transform reset never matches it)
-       would inherit the off-screen translate. */
-    transform: none;
-    will-change: auto;
-  }
-  .mobileSharedSheet.open.sheet-peek:not(.sheet-dragging) { --sheet-cap: 22dvh; }
-  .mobileSharedSheet.open.sheet-half:not(.sheet-dragging) { --sheet-cap: 55dvh; }
-  .mobileSharedSheet.open.sheet-full:not(.sheet-dragging) { --sheet-cap: 92dvh; }
   /* A venue sheet fills its snap whatever tab is open, so a tab switch never
      moves its top edge. The inline max-height is the snap and clamps this. */
   .mobileSharedSheet.mapDrawer.right { height: 100dvh; }
@@ -563,25 +489,11 @@ html:has(.appShell) {
     background: var(--sheet-material-solid);
     backdrop-filter: none;
   }
-  .mobileSharedSheetHeader { position: relative; flex: 0 0 auto; min-height: 64px; display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; padding: 10px 12px 4px; touch-action: none; }
-  .mobileSharedSheetHeader h2 {
-    grid-column: 2;
-    grid-row: 1;
-    margin: 0;
-    text-align: center;
-    font-family: var(--font-display);
-    font-size: clamp(1.2rem, 5.5vw, 1.5rem);
-    font-weight: 720;
-    line-height: 1.05;
-    letter-spacing: -0.035em;
-    text-wrap: balance;
-  }
   /* A kicker makes the heading taller than the header's centred row, so its
      top would tuck under the absolutely placed drag handle; clear it. */
   .mobileSharedSheetHeading { grid-column: 2; grid-row: 1; min-width: 0; padding-top: 10px; text-align: center; }
   .mobileSharedSheetDetent { position: absolute; top: 0; left: 50%; z-index: 1; width: 52px; height: 44px; border: 0; background: transparent; transform: translateX(-50%); }
   .mobileSharedSheetDetent:active { --shared-press-scale: 1; }
-  .mobileSharedSheetGrab { position: absolute; top: 7px; left: 50%; width: 44px; height: 5px; border-radius: var(--radius-pill); background: color-mix(in srgb, var(--color-text-muted) 55%, transparent); transform: translateX(-50%); }
   .mobileSharedSheetDetent:active .mobileSharedSheetGrab,
   .mobileSharedSheet.sheet-dragging .mobileSharedSheetGrab { background: color-mix(in srgb, var(--ink) 6%, var(--color-border)); }
   .mobileSharedSheetDetent:focus-visible { outline: 2px solid var(--color-accent); outline-offset: -6px; border-radius: var(--radius); }
@@ -890,37 +802,8 @@ html:has(.appShell) {
   .mobileVenuePeekSummary { display: none; }
 }
 
-@media (max-width: 640px) and (prefers-reduced-motion: no-preference) {
-  .mobileSharedSheetGrab {
-    transition:
-      transform var(--duration-press) var(--ease-out-strong),
-      background-color var(--duration-press) var(--ease-out);
-  }
-  .mobileSharedSheetDetent:active .mobileSharedSheetGrab,
-  .mobileSharedSheet.sheet-dragging .mobileSharedSheetGrab {
-    transform: translateX(-50%) scaleX(.78);
-  }
-}
-
-@media (max-width: 640px) and (prefers-reduced-transparency: reduce) {
-  .mobileSharedSheet.mapDrawer {
-    background: var(--sheet-material-solid);
-    /* Prefix first, standard last: the opt-out only reaches the browser if the
-       standard property is the survivor. */
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
-}
-
 @media (max-width: 640px) and (prefers-contrast: more) {
-  .mobileMapLocateFab, .mobileMapNearMeAlert, .mobileSharedSheet.mapDrawer { border-width: 2px; }
-  .mobileSharedSheet.mapDrawer {
-    background: var(--sheet-material-solid);
-    /* Prefix first, standard last: the opt-out only reaches the browser if the
-       standard property is the survivor. */
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
+  .mobileMapLocateFab, .mobileMapNearMeAlert { border-width: 2px; }
 }
 
 @media (max-width: 640px) and (prefers-reduced-motion: reduce) {
