@@ -168,7 +168,7 @@ export function bboxContainsPoint(bbox: ShardBbox, lat: number, lng: number): bo
 
 const METRES_PER_DEGREE_LAT = 111_320;
 
-function boundsForRadius(lat: number, lng: number, radiusKm: number): MapBounds {
+export function boundsForRadius(lat: number, lng: number, radiusKm: number): MapBounds {
   const radiusMetres = Math.max(0, radiusKm) * 1_000;
   const latitudeDelta = radiusMetres / METRES_PER_DEGREE_LAT;
   const longitudeDelta = radiusMetres / (

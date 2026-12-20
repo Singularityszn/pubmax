@@ -188,7 +188,7 @@ export default function DesktopPourHero({
       </header>
       <div className="dpGrid">
         <div className="dpLeft">
-          <p className="dpEyebrow">Not just the cheapest pint. The cheapest drink.</p>
+          <p className="dpEyebrow"><span className="dpEyebrowLine">Not just the cheapest pint.</span> <span className="dpEyebrowLine">The cheapest drink.</span></p>
           {/* The page's one h1 is the phone hero's, which names what the page is for. */}
           <h2 id="dp-hero-title" className="dpTitle">
             Pour your budget.
