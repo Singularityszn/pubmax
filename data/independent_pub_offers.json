@@ -1007,6 +1007,46 @@
       "offers": [
         {"title": "Eighth whisky free up to £7", "terms": "Buy seven whiskies using the Castle Rock app."}
       ]
+    },
+    "venue-uk-n331667787": {
+      "name": "Centurion", "address": "Neville Street Grand Central Station, Newcastle upon Tyne NE1 5DG",
+      "source": "https://centurion-newcastle.com/",
+      "checkedAt": "2026-12-20T00:09:08.196Z",
+      "offers": [
+        {"title": "Two identical cocktails for £12", "terms": "Both cocktails must be the same. Check available times with the pub."}
+      ]
+    },
+    "venue-uk-w487057955": {
+      "name": "The Old Oak", "address": "Caneheath, Arlington East Sussex BN26 6SJ",
+      "source": "https://www.oldoakinnarlington.co.uk/menus",
+      "checkedAt": "2026-12-20T00:16:34.152Z",
+      "offers": [
+        {"title": "Add a shot to an affogato for £3", "terms": "Order the £7 affogato. Choose Amaretto, Baileys or Tia Maria for £3 extra."}
+      ]
+    },
+    "venue-uk-w552470845": {
+      "name": "The Green Dragon", "address": "44 Badminton Rd, Downend, Bristol BS16 6BS",
+      "source": "https://www.thegreendragondownend.com/",
+      "checkedAt": "2026-12-20T00:17:49.600Z",
+      "offers": [
+        {"title": "Two glasses of wine upgraded to a bottle", "terms": "Order two glasses of wine to receive a full bottle. Ask which wines qualify."}
+      ]
+    },
+    "venue-nm6egd": {
+      "name": "The Horse & Wig", "address": "14 Fulwood Place, London, WC1V 6HZ",
+      "source": "https://londonpintfinder.com/pub/horse-and-wig-node338504993/",
+      "checkedAt": "2026-12-20T00:18:52.252Z",
+      "offers": [
+        {"title": "Pizza and a pint for £12", "terms": "Lunch offer. Confirm the days, service times and pint selection."}
+      ]
+    },
+    "venue-uk-w321929818": {
+      "name": "Bottle + Rye", "address": "406 Coldharbour Lane, London, SW9 8LD",
+      "source": "https://londonpintfinder.com/pub/bottle-rye-way321929818/",
+      "checkedAt": "2026-12-20T00:23:44.038Z",
+      "offers": [
+        {"title": "£8 martinis and £5 wines", "terms": "Happy hour only. Confirm days, times and wine measures with the bar."}
+      ]
     }
   }
 }
