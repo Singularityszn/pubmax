@@ -22,6 +22,6 @@ export function venueSheetLabels(
     detailLabel,
     closeLabel: `Close ${noun} detail`,
     loadingLabel: `Loading full ${noun} details…`,
-    unavailableLabel: "We could not load the full listing. What you see is the map pin.",
+    unavailableLabel: "Full details unavailable.",
   };
 }

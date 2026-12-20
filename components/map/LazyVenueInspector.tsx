@@ -4,11 +4,14 @@ import { Suspense, useEffect, useLayoutEffect, useRef, useState, type ComponentP
 import { createPortal } from "react-dom";
 
 import VenueHero from "./inspector/VenueHero";
+import DetailLoadNotice from "./DetailLoadNotice";
+import type VenueInspectorView from "./VenueInspector";
 import { loadVenueSheet } from "./loadVenueSheet";
 import { lazyPanel, PARENT_SUSPENSE } from "./lazyPanel";
 import { VenueHeroPriceSlotContext } from "./inspector/venueHeroPriceSlot";
 import { isPubVenue } from "@/lib/venueKindFilters";
 import { tabsForVenue } from "@/lib/venueInspectorTabs";
+import { venueSheetLabels } from "@/lib/venueSheetLabels";
 import VenueSheetSkeleton from "@/components/map/VenueSheetSkeleton";
 import { useSheetFooterSlot } from "@/components/mobile/sheetFooterContext";
 import "./inspector/venueActionCard.css";
@@ -19,11 +22,26 @@ import "./inspector/venueActionCard.css";
 // out, in the card's own frame, and the real card replaces it in place. The
 // pub's price read starts here too: an estimate reads "Loading prices…" until
 // it lands, and inside the chunk it started 12 s after the tap.
-const VenueInspector = lazyPanel(loadVenueSheet, "Couldn't load this place.", PARENT_SUSPENSE);
+type Props = ComponentProps<typeof VenueInspectorView> & { retryDetail?: () => void };
 
-type Props = ComponentProps<typeof VenueInspector>;
+const VenueInspector = lazyPanel<Props>(
+  loadVenueSheet,
+  (props, retry) => (
+    <PendingVenue {...props} onRetry={() => {
+      props.retryDetail?.();
+      props.communityPrices.loadVenue(props.venue.id);
+      if (props.pintDrops.venueDropStatus.get(props.venue.id) === "unavailable") {
+        props.pintDrops.refreshAllDrops();
+      }
+      retry();
+    }} />
+  ),
+  PARENT_SUSPENSE,
+);
 
-function PendingVenue({ venue, actionSummary, acceptanceError, phonePrice, onGrabDragStart, onGrabDragMove, onGrabDragEnd }: Props) {
+function PendingVenue({
+  venue, actionSummary, acceptanceError, phonePrice, onGrabDragStart, onGrabDragMove, onGrabDragEnd, onRetry,
+}: Props & { onRetry?: () => void }) {
   const footerSlot = useSheetFooterSlot();
   const [priceSlot, setPriceSlot] = useState<HTMLElement | null>(null);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -53,11 +71,12 @@ function PendingVenue({ venue, actionSummary, acceptanceError, phonePrice, onGra
     };
   }, [footerSlot, venue.id]);
 
-  if (!actionSummary) return <VenueSheetSkeleton />;
+  const notice = onRetry && <DetailLoadNotice label={venueSheetLabels(venue).unavailableLabel} onRetry={onRetry} />;
+  if (!actionSummary) return notice ?? <VenueSheetSkeleton />;
   const card = (
     <div className="venueActionCard" role="group" aria-label={`${venue.name}, price and actions`}>
       {actionSummary}
-      {footerSlot && isPubVenue(venue) ? <div className="venueActionCardPendingActions" aria-hidden="true" /> : null}
+      {!notice && footerSlot && isPubVenue(venue) ? <div className="venueActionCardPendingActions" aria-hidden="true" /> : null}
       {acceptanceError ? <span role="alert" className="venueSheetShareFeedback error">{acceptanceError}</span> : null}
     </div>
   );
@@ -65,21 +84,26 @@ function PendingVenue({ venue, actionSummary, acceptanceError, phonePrice, onGra
     <div ref={panelRef} className="venueInspector venuePendingSummary">
       <VenueHero
         venue={venue} priceSlotRef={setPriceSlot}
-        reserveLogSpace={phonePrice && isPubVenue(venue)}
+        sheetNotices={notice}
+        reserveLogSpace={!notice && phonePrice && isPubVenue(venue)}
         onGrabDragStart={onGrabDragStart}
         onGrabDragMove={onGrabDragMove}
         onGrabDragEnd={onGrabDragEnd}
       />
-      <div className="venueTabs" aria-hidden="true" data-sheet-lead>
-        {tabsForVenue(venue.kind).map(({ key, label }) => <span key={key} className="tabButton--venue venueTab">{label}</span>)}
-      </div>
+      {!notice && (
+        <div className="venueTabs" aria-hidden="true" data-sheet-lead>
+          {tabsForVenue(venue.kind).map(({ key, label }) => <span key={key} className="tabButton--venue venueTab">{label}</span>)}
+        </div>
+      )}
       <VenueHeroPriceSlotContext.Provider value={priceSlot}>
         {footerSlot ? createPortal(card, footerSlot) : card}
       </VenueHeroPriceSlotContext.Provider>
-      <div className="venueSheetSkeleton" role="status">
-        <span className="venueSheetSkeletonLabel">Loading full venue details…</span>
-        <div className="venueSheetSkeletonBody" aria-hidden="true"><span /><span /><span /></div>
-      </div>
+      {!notice && (
+        <div className="venueSheetSkeleton" role="status">
+          <span className="venueSheetSkeletonLabel">Loading full venue details…</span>
+          <div className="venueSheetSkeletonBody" aria-hidden="true"><span /><span /><span /></div>
+        </div>
+      )}
     </div>
   );
 }
