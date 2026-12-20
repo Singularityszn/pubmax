@@ -53,8 +53,37 @@ export type GeneratedMobilePlan = {
 const MOODS = ["quiet", "lively", "historic", "music", "garden"] as const;
 const PACES = ["easy pace", "balanced pace", "fast pace"] as const;
 
-function responseError(body: unknown): string {
-  return errorMessageFrom(body, "PUBMAXX could not build that route.");
+type CurrentRoute = { stopIds: readonly string[]; style: AltCrawlStyle; drink?: MapPlanDrinkSelection };
+
+function routeKey({ stopIds, style, drink }: CurrentRoute) {
+  return JSON.stringify([stopIds, style, activeDrinkLane(drink?.drinkCategory ?? ""),
+    drink?.drinkBrand ?? "", drink?.drinkSubtype ?? "", !!drink?.topShelfOnly]);
+}
+
+function generatedRouteKey(stopIds: string[], context: NightContext, style: AltCrawlStyle = "pint") {
+  const lane = generatedMapDrinkLane(context);
+  return routeKey({
+    stopIds,
+    style: lane === DEFAULT_DRINK_LANE ? "pint" : style,
+    drink: { drinkCategory: lane, drinkBrand: "", drinkSubtype: "" },
+  });
+}
+
+function planResponse(response: Response, data: unknown) {
+  const body = data as {
+    stops: GeneratedStop[];
+    inferredContext: NightContext;
+    planningConfidence: PlanningConfidence;
+    budgetSummary: PlanBudgetSummary;
+    routeTotals: PlanRouteTotals;
+    endingRecommendations: PlanEndingRecommendation[];
+  } | null;
+  if (!response.ok || !body || !Array.isArray(body.stops) || !isPlanStopCount(body.stops.length) ||
+    !body.inferredContext || !body.planningConfidence || !body.budgetSummary || !body.routeTotals ||
+    !Array.isArray(body.endingRecommendations) || body.endingRecommendations.length !== 3) {
+    throw new Error(errorMessageFrom(data, "PUBMAXX could not build that route."));
+  }
+  return body;
 }
 
 export function MobilePlanActivation({
@@ -69,7 +98,7 @@ export function MobilePlanActivation({
   /** Null when no area is crawl-ready, so the reader picks one. */
   initialNightArea: NightAreaSlug | null;
   venuesById?: ReadonlyMap<string, Venue>;
-  currentRoute?: { stopIds: readonly string[]; style: AltCrawlStyle; drink?: MapPlanDrinkSelection };
+  currentRoute?: CurrentRoute;
   defaultDrinkSelection?: MapPlanDrinkSelection;
   onGenerated: (plan: GeneratedMobilePlan) => void;
 }) {
@@ -105,28 +134,19 @@ export function MobilePlanActivation({
   const [error, setError] = useState("");
   const [preview, setPreview] = useState<{
     request: string;
-    drink: ReturnType<typeof generatedMapDrinkLane>;
-    style: AltCrawlStyle;
-    stopIds: string[];
+    route: string;
     confidence: PlanningConfidence;
     budget: PlanBudgetSummary;
     routeTotalLabel: string;
     endings: PlanEndingRecommendation[];
-    // L12: full grounded response carried for a zero-regeneration Plan transfer.
-    mapRoute: MapGeneratedRouteResponse | null;
+    mapRoute: MapGeneratedRouteResponse;
   } | null>(null);
   const request = JSON.stringify([
     cityId, query.trim(), area, areaTouched, daypart, daypartTouched, groupSize, groupSizeTouched,
     moodTouched && mood, paceTouched && pace, stopCount, budgetLimit, stepFree, zeroProof,
   ]);
-  const drink = currentRoute?.drink;
-  const result = preview?.request === request && (!currentRoute || (
-    preview.style === currentRoute.style &&
-    preview.drink === activeDrinkLane(drink?.drinkCategory ?? "") &&
-    !drink?.drinkBrand && !drink?.drinkSubtype && !drink?.topShelfOnly &&
-    preview.stopIds.length === currentRoute.stopIds.length &&
-    preview.stopIds.every((id, index) => id === currentRoute.stopIds[index])
-  )) ? preview : null;
+  const route = currentRoute && routeKey(currentRoute);
+  const result = preview?.request === request && (!route || preview.route === route) ? preview : null;
   const routeUpgradeRef = useRef<AbortController | null>(null);
   const requestRef = useRef<AbortController | null>(null);
   const speech = useTransientSpeechInput(query, setQuery);
@@ -136,9 +156,7 @@ export function MobilePlanActivation({
   }, []);
 
   // An edit made while the server is answering owns the next route.
-  const pendingRoute = JSON.stringify([currentRoute?.stopIds, currentRoute?.style, drink?.drinkCategory,
-    drink?.drinkBrand, drink?.drinkSubtype, drink?.topShelfOnly]);
-  useEffect(() => () => { requestRef.current?.abort(); }, [request, pendingRoute]);
+  useEffect(() => () => { requestRef.current?.abort(); }, [request, route]);
 
   useEffect(() => () => {
     requestRef.current?.abort();
@@ -208,19 +226,8 @@ export function MobilePlanActivation({
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ cityId, ...(query.trim() ? { query: query.trim() } : {}), context }),
       });
-      const body = await readApiJson(response) as {
-        stops?: GeneratedStop[];
-        inferredContext?: NightContext;
-        planningConfidence?: PlanningConfidence;
-        budgetSummary?: PlanBudgetSummary;
-        routeTotals?: PlanRouteTotals;
-        endingRecommendations?: PlanEndingRecommendation[];
-        error?: unknown;
-      } | null;
+      const body = planResponse(response, await readApiJson(response));
       if (controller.signal.aborted) return;
-      if (!response.ok || !body || !Array.isArray(body.stops) || !isPlanStopCount(body.stops.length) || !body.inferredContext || !body.planningConfidence || !body.budgetSummary || !body.routeTotals || body.endingRecommendations?.length !== 3) {
-        throw new Error(responseError(body));
-      }
       const generated = {
         stops: body.stops,
         context: body.inferredContext,
@@ -230,19 +237,15 @@ export function MobilePlanActivation({
         endings: body.endingRecommendations,
       } satisfies GeneratedMobilePlan;
       const stopIds = generated.stops.map((stop) => stop.venueId);
-      const lane = generatedMapDrinkLane(generated.context);
       setPreview({
         request,
-        drink: lane,
-        style: lane === DEFAULT_DRINK_LANE ? "pint" : currentRoute?.style ?? "pint",
-        stopIds,
+        route: generatedRouteKey(stopIds, generated.context, currentRoute?.style),
         confidence: generated.confidence,
         budget: generated.budget,
         routeTotalLabel: planRouteTotalsFallbackLabel(generated.routeTotals),
         endings: generated.endings,
-        // The narrow body type above omits proof/operationKey/alternatives; the
-        // runtime response carries them for the exact-Route transfer.
-        mapRoute: body as unknown as MapGeneratedRouteResponse,
+        // Keep the original grounding proof and alternatives for the Plan transfer.
+        mapRoute: body,
       });
       routeUpgradeRef.current?.abort();
       const routeController = new AbortController();
