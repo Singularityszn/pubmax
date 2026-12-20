@@ -14,7 +14,7 @@ import { planCrawlRouteGeoJSON } from "@/lib/planCrawlRouteMap";
 import type { ImportCandidate, ImportItem, ImportSource } from "@/lib/pubListImport";
 import type { PubListNightDraft } from "@/lib/pubListImport";
 import type { LngLat } from "@/lib/routeMiniMap";
-import { safeLocalStorage } from "@/lib/safeStorage";
+import { planRouteAndIntakeStorage } from "@/lib/planDraftStorage";
 import { safeSessionStorage } from "@/lib/safeStorage";
 import { PUB_IMPORT_REVIEW_KEY } from "@/lib/planSignIn";
 import { usePlanActionAccount } from "@/components/plan/usePlanActionAccount";
@@ -238,7 +238,7 @@ export function ImportSession({ phase, onClose, returnFocusRef }: { phase: Viewe
             {remaining.length ? <><h3>For another night</h3><ul>{remaining.map((venue) => <li key={venue.id}>{venue.name} · {venue.area}{venue.closed ? " · Closed" : ""}</li>)}</ul></> : null}
             <p>Review prices, hours and the walking estimate in your plan before you go.</p>
             <Button type="button" onClick={() => {
-              if (!transferGeneratedRouteToDraft(route, safeLocalStorage())) { setMessage("Your browser could not keep this crawl. Try again."); return; }
+              if (!transferGeneratedRouteToDraft(route, planRouteAndIntakeStorage())) { setMessage("Your browser could not keep this crawl. Try again."); return; }
               // The composer reads the route draft once on mount, so this needs a document navigation.
               window.location.assign(new URL("/plan", window.location.origin).href);
             }}>Review this crawl</Button>

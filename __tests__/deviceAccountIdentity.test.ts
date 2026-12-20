@@ -1,5 +1,6 @@
 import { markAddLinkDoorTaken, peekAddLinkDoorTaken } from "@/lib/addLink";
-import { PLAN_ROUTE_DRAFT_KEY, PLAN_ROUTE_DRAFT_V2_KEY, writePlanRouteDraftEnvelope } from "@/lib/planRouteDraft";
+import { PLAN_ROUTE_DRAFT_KEY, PLAN_ROUTE_DRAFT_V2_KEY, readPlanRouteDraftEnvelope, writePlanRouteDraftEnvelope } from "@/lib/planRouteDraft";
+import { planRouteAndIntakeStorage } from "@/lib/planDraftStorage";
 import { createPlanIntakeDraft, writePlanIntakeDraft } from "@/lib/planIntake";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -202,67 +203,72 @@ describe("device account identity", () => {
     expect(handedOff.session.getItem("pubmax:plan-draft:v2")).toBe("guest request");
   });
 
-  function writeRoute(local: Storage, session: Storage, venueId: string, now: number) {
+  // A tab writes its route and intake where planRouteAndIntakeStorage says, as every Plan writer does.
+  function inTab<T>(tab: ReturnType<typeof tabKeptForA>, run: () => T): T {
+    vi.stubGlobal("window", { localStorage: tab.local, sessionStorage: tab.session });
+    try { return run(); } finally { vi.unstubAllGlobals(); }
+  }
+  function writeRoute(tab: ReturnType<typeof tabKeptForA>, venueId: string) {
     const route = {
       stops: [venueId, "v2", "v3"].map((id, index) => ({ key: index + 1, venueId: id, venueName: `Pub ${index + 1}`, alternatives: [] })),
       alternatives: [], nightContext: null, routeTotals: null, transportBasis: null, planningConfidence: null, warnings: [],
       operationKey: null, routeRevision: null, anchorVenueId: venueId, anchorSource: "near", outcome: "route", groundingProof: null, routeStale: false,
     } as unknown as Parameters<typeof writePlanRouteDraftEnvelope>[0];
-    vi.stubGlobal("window", { sessionStorage: session });
-    try {
-      expect(writePlanRouteDraftEnvelope(route, "manual", local, now).v2).toBe(true);
-    } finally {
-      vi.unstubAllGlobals();
-    }
+    inTab(tab, () => {
+      expect(writePlanRouteDraftEnvelope(route, "manual", planRouteAndIntakeStorage()).v2).toBe(true);
+      expect(writePlanIntakeDraft(createPlanIntakeDraft({ kind: "patch", id: venueId }))).toBe(true);
+    });
   }
-  const routeOf = (local: Storage) => [PLAN_ROUTE_DRAFT_KEY, PLAN_ROUTE_DRAFT_V2_KEY]
-    .map((key) => (local.getItem(key) ? (JSON.parse(local.getItem(key)!) as { stops: { venueId: string }[] }).stops[0]?.venueId : null));
+  const routeIn = (storage: Pick<Storage, "getItem">) => [PLAN_ROUTE_DRAFT_KEY, PLAN_ROUTE_DRAFT_V2_KEY]
+    .map((key) => (storage.getItem(key) ? (JSON.parse(storage.getItem(key)!) as { stops: { venueId: string }[] }).stops[0]?.venueId : null));
+  const tabRoute = (tab: ReturnType<typeof tabKeptForA>) => inTab(tab, () => readPlanRouteDraftEnvelope(planRouteAndIntakeStorage())?.value.stops[0]?.venueId ?? null);
 
-  it("drops the route and intake the guest wrote, and only those, when A signs in without Plan's handoff", () => {
-    const now = Date.now();
-    const keptA = tabKeptForA();
-    writeRoute(keptA.local as unknown as Storage, keptA.session as unknown as Storage, "a-route", now - 60_000);
-    guestAsksInTab(keptA.session);
-    bindDeviceAccountOwner("user-a", keptA.local, keptA.session);
-    expect(routeOf(keptA.local as unknown as Storage)).toEqual(["a-route", "a-route"]);
+  it("keeps a guest tab's route and intake in the tab, so A's device route is never the guest's", () => {
+    const tab = tabKeptForA();
+    writeRoute(tab, "a-route");
+    const aRoute = { v1: tab.local.getItem(PLAN_ROUTE_DRAFT_KEY), v2: tab.local.getItem(PLAN_ROUTE_DRAFT_V2_KEY), intake: tab.local.getItem("pubmax:plan-intake:v1") };
+    guestAsksInTab(tab.session);
+    // The guest cannot read A's device route.
+    expect(tabRoute(tab)).toBeNull();
+    writeRoute(tab, "guest-route");
+    expect(tabRoute(tab)).toBe("guest-route");
+    expect(routeIn(tab.session)).toEqual(["guest-route", "guest-route"]);
+    expect({ v1: tab.local.getItem(PLAN_ROUTE_DRAFT_KEY), v2: tab.local.getItem(PLAN_ROUTE_DRAFT_V2_KEY), intake: tab.local.getItem("pubmax:plan-intake:v1") }).toEqual(aRoute);
+    // Another tab of the device still reads A's route.
+    expect(inTab({ local: tab.local, session: sweepableStorage() }, () => readPlanRouteDraftEnvelope(planRouteAndIntakeStorage())?.value.stops[0]?.venueId)).toBe("a-route");
 
-    const plain = tabKeptForA();
-    writeRoute(plain.local as unknown as Storage, plain.session as unknown as Storage, "a-route", now - 60_000);
-    guestAsksInTab(plain.session);
-    writeRoute(plain.local as unknown as Storage, plain.session as unknown as Storage, "guest-route", now);
-    vi.stubGlobal("window", { sessionStorage: plain.session });
-    expect(writePlanIntakeDraft(createPlanIntakeDraft({ kind: "patch", id: "clapham" }), plain.local as unknown as Storage, now)).toBe(true);
-    vi.unstubAllGlobals();
-    bindDeviceAccountOwner("user-a", plain.local, plain.session);
-    expect(routeOf(plain.local as unknown as Storage)).toEqual([null, null]);
-    expect(plain.local.getItem("pubmax:plan-intake:v1")).toBeNull();
-    expect(plain.local.getItem("pubmax:guest-device-plan:v1")).toBeNull();
-    expect(plain.local.getItem("pubmax:optimistic-spill-posts:v1")).toBe(A_DEVICE["pubmax:optimistic-spill-posts:v1"]);
+    // A's plain sign-in drops the tab's guest set and finds A's own route.
+    expect(bindDeviceAccountOwner("user-a", tab.local, tab.session)).toBe(true);
+    expect(routeIn(tab.session)).toEqual([null, null]);
+    expect(tab.session.getItem("pubmax:plan-intake:v1")).toBeNull();
+    expect(tabRoute(tab)).toBe("a-route");
+    expect(tab.local.getItem("pubmax:plan-intake:v1")).toBe(aRoute.intake);
+  });
 
-    const handedOff = tabKeptForA();
-    guestAsksInTab(handedOff.session);
-    writeRoute(handedOff.local as unknown as Storage, handedOff.session as unknown as Storage, "guest-route", now);
-    keepGuestPlanForSignIn(handedOff.local, handedOff.session);
-    bindDeviceAccountOwner("user-a", handedOff.local, handedOff.session);
-    expect(routeOf(handedOff.local as unknown as Storage)).toEqual(["guest-route", "guest-route"]);
+  it("promotes the guest tab's route and intake to the device only through Plan's sign-in handoff", () => {
+    const tab = tabKeptForA();
+    writeRoute(tab, "a-route");
+    guestAsksInTab(tab.session);
+    writeRoute(tab, "guest-route");
+    const guestIntake = tab.session.getItem("pubmax:plan-intake:v1");
+    expect(keepGuestPlanForSignIn(tab.local, tab.session)).toBe(true);
+    bindDeviceAccountOwner("user-a", tab.local, tab.session);
+    expect(routeIn(tab.local)).toEqual(["guest-route", "guest-route"]);
+    expect(tab.local.getItem("pubmax:plan-intake:v1")).toBe(guestIntake);
+    expect(routeIn(tab.session)).toEqual([null, null]);
+    expect(tabRoute(tab)).toBe("guest-route");
+  });
 
-    // A writes a newer route in another tab: it is A's, so it stays.
-    const later = tabKeptForA();
-    guestAsksInTab(later.session);
-    writeRoute(later.local as unknown as Storage, later.session as unknown as Storage, "guest-route", now - 1_000);
-    writeRoute(later.local as unknown as Storage, sweepableStorage() as unknown as Storage, "a-newer-route", now);
-    bindDeviceAccountOwner("user-a", later.local, later.session);
-    expect(routeOf(later.local as unknown as Storage)).toEqual(["a-newer-route", "a-newer-route"]);
-
-    // A restore copies A's route back without the writer: it is not the guest's write either.
-    const restored = tabKeptForA();
-    const aRoute = sweepableStorage();
-    writeRoute(aRoute as unknown as Storage, sweepableStorage() as unknown as Storage, "a-restored-route", now - 60_000);
-    guestAsksInTab(restored.session);
-    writeRoute(restored.local as unknown as Storage, restored.session as unknown as Storage, "guest-route", now);
-    for (const key of [PLAN_ROUTE_DRAFT_KEY, PLAN_ROUTE_DRAFT_V2_KEY]) restored.local.setItem(key, aRoute.getItem(key)!);
-    bindDeviceAccountOwner("user-a", restored.local, restored.session);
-    expect(routeOf(restored.local as unknown as Storage)).toEqual(["a-restored-route", "a-restored-route"]);
+  it("clears A's device route and the guest tab's route when B signs in", () => {
+    const tab = tabKeptForA();
+    writeRoute(tab, "a-route");
+    guestAsksInTab(tab.session);
+    writeRoute(tab, "guest-route");
+    expect(keepGuestPlanForSignIn(tab.local, tab.session)).toBe(true);
+    bindDeviceAccountOwner("user-b", tab.local, tab.session);
+    expect(routeIn(tab.local)).toEqual([null, null]);
+    expect(routeIn(tab.session)).toEqual([null, null]);
+    for (const storage of [tab.local, tab.session]) expect(storage.getItem("pubmax:plan-intake:v1")).toBeNull();
   });
 
   it("gives B nothing of A's after a guest's request in A's tab", () => {

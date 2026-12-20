@@ -51,6 +51,7 @@ import {
   rememberedPatchId,
 } from "@/lib/nightPatches";
 import { PLAN_INTAKE_STORAGE_KEY, parsePlanIntakeDraft } from "@/lib/planIntake";
+import { planRouteAndIntakeStorage } from "@/lib/planDraftStorage";
 import { weatherBriefAt, type WeatherBrief } from "@/lib/todayBrief";
 import { STALE_WEATHER_LINE } from "@/lib/conditionsFormat";
 import type { PubOfTheDayCard } from "@/lib/pubOfTheDay";
@@ -136,7 +137,7 @@ function WeatherCard({ weather }: { weather: WeatherBrief | null }) {
 function readPlanIntakeDraftReadonly() {
   if (typeof window === "undefined") return null;
   try {
-    return parsePlanIntakeDraft(window.localStorage.getItem(PLAN_INTAKE_STORAGE_KEY));
+    return parsePlanIntakeDraft(planRouteAndIntakeStorage()?.getItem(PLAN_INTAKE_STORAGE_KEY) ?? null);
   } catch {
     return null;
   }

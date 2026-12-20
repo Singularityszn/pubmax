@@ -25,7 +25,7 @@ export function clearPersistedPlanDrafts(
 }
 
 export function clearPlanIntakeDraft(storage?: Storage | null): void {
-  const store = storage ?? safeLocalStorage();
+  const store = storage ?? planRouteAndIntakeStorage();
   if (!store) return;
   try {
     store.removeItem(PLAN_INTAKE_STORAGE_KEY);
@@ -35,50 +35,17 @@ export function clearPlanIntakeDraft(storage?: Storage | null): void {
 }
 
 // A guest's Plan in a tab released from an account (lib/deviceAccountIdentity.ts).
-// Device Plan drafts written from that tab are the guest's, and only those.
 /** Set on a tab whose Plan a guest started after releasing an account's tab. */
 export const TAB_GUEST_PLAN_KEY = "pubmax:tab-guest-plan:v1";
-/** The device Plan drafts a guest-marked tab wrote: storage key to its `savedAt`. */
-export const GUEST_DEVICE_PLAN_KEY = "pubmax:guest-device-plan:v1";
 
-type MarkStorage = Pick<Storage, "getItem" | "setItem"> & Partial<Pick<Storage, "removeItem">>;
-
-function readMarks(local: Pick<Storage, "getItem">): Record<string, string> {
+/**
+ * Where this tab keeps the route draft and intake answers. A guest-marked tab
+ * keeps its own in this tab, so it never reads or writes the device owner's.
+ */
+export function planRouteAndIntakeStorage(): Storage | null {
+  const session = safeSessionStorage();
   try {
-    const parsed: unknown = JSON.parse(local.getItem(GUEST_DEVICE_PLAN_KEY) ?? "{}");
-    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed as Record<string, string> : {};
-  } catch {
-    return {};
-  }
-}
-
-/** Each device Plan draft writer reports its write. Any write from an unmarked tab makes that draft nobody's guest's. */
-export function noteDevicePlanWrite(
-  local: MarkStorage | null,
-  keys: readonly string[],
-  savedAt: string,
-  session: Pick<Storage, "getItem"> | null = safeSessionStorage(),
-): void {
-  if (!local) return;
-  try {
-    const marks = readMarks(local);
-    const guest = Boolean(session?.getItem(TAB_GUEST_PLAN_KEY));
-    for (const key of keys) {
-      if (guest) marks[key] = savedAt;
-      else delete marks[key];
-    }
-    if (Object.keys(marks).length) local.setItem(GUEST_DEVICE_PLAN_KEY, JSON.stringify(marks));
-    else local.removeItem?.(GUEST_DEVICE_PLAN_KEY);
+    if (session?.getItem(TAB_GUEST_PLAN_KEY)) return session;
   } catch {}
-}
-
-/** Drops each device Plan draft that is still the guest's own write, then the marks. */
-export function dropGuestDevicePlan(local: Pick<Storage, "getItem" | "removeItem"> | null): void {
-  if (!local) return;
-  for (const [key, savedAt] of Object.entries(readMarks(local))) {
-    try {
-      const raw = local.getItem(key);
-      if (raw && (JSON.parse(raw) as { savedAt?: unknown }).savedAt === savedAt) local.removeItem(key);
-    } catch {}
-  }
+  return safeLocalStorage();
 }

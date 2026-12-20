@@ -7,7 +7,8 @@ import {
   type DraftArbitrationUrl,
 } from "@/lib/planDraftArbitration";
 import { PLAN_INTAKE_STORAGE_KEY, type ParsedPlanIntakeDraft } from "@/lib/planIntake";
-import { safeLocalStorage, safeSessionStorage } from "@/lib/safeStorage";
+import { planRouteAndIntakeStorage } from "@/lib/planDraftStorage";
+import { safeSessionStorage } from "@/lib/safeStorage";
 import {
   PLAN_DRAFT_KEY,
   PLAN_DRAFT_V2_KEY,
@@ -451,7 +452,7 @@ export function readComposerAcceptanceRecords(): Omit<ComposerRequestOwner, "ide
   }
   return {
     session: read(safeSessionStorage(), [PLAN_DRAFT_KEY, PLAN_DRAFT_V2_KEY, PLANNING_INTENT_STORAGE_KEY]),
-    local: read(safeLocalStorage(), [PLAN_INTAKE_STORAGE_KEY, PLAN_ROUTE_DRAFT_KEY, PLAN_ROUTE_DRAFT_V2_KEY]),
+    local: read(planRouteAndIntakeStorage(), [PLAN_INTAKE_STORAGE_KEY, PLAN_ROUTE_DRAFT_KEY, PLAN_ROUTE_DRAFT_V2_KEY]),
   };
 }
 
@@ -506,7 +507,7 @@ export function releasedAcceptanceStatus(input: { venueName: string | null }): s
 export function replaceConflictingComposerRecords(owner: ComposerRequestOwner | null, keepRoute: boolean): boolean {
   if (!ownsAcceptance(owner)) return false;
   const session = composerAcceptanceStorage(safeSessionStorage(), owner, "session");
-  const local = composerAcceptanceStorage(safeLocalStorage(), owner, "local");
+  const local = composerAcceptanceStorage(planRouteAndIntakeStorage(), owner, "local");
   if ((owner?.session && !session) || (owner?.local && !local)) return false;
   try {
     session?.removeItem(PLANNING_INTENT_STORAGE_KEY);
@@ -522,7 +523,7 @@ export function replaceConflictingComposerRecords(owner: ComposerRequestOwner | 
 export function startRepeatNight(intent: PlanningIntentInput, confirmReplace: () => boolean) {
   const owner = { ...readComposerAcceptanceRecords(), identity: null };
   const session = composerAcceptanceStorage(safeSessionStorage(), owner, "session");
-  const local = composerAcceptanceStorage(safeLocalStorage(), owner, "local");
+  const local = composerAcceptanceStorage(planRouteAndIntakeStorage(), owner, "local");
   const records = [...Object.values(owner.session ?? {}), ...Object.values(owner.local ?? {})];
   if (!session || records.includes(undefined)) throw new Error("Cannot read the saved plan");
   if (records.some(Boolean) && !confirmReplace()) return false;

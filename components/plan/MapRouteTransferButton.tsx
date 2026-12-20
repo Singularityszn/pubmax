@@ -4,6 +4,7 @@ import Link from "next/link";
 
 import { Button } from "@/components/ui/button";
 import { transferMapRouteToDraft, type MapGeneratedRouteResponse } from "@/lib/mapRouteTransfer";
+import { planRouteAndIntakeStorage } from "@/lib/planDraftStorage";
 
 /** Where a map route preview locks in: Plan, which hydrates the carried draft. */
 export const MAP_ROUTE_PLAN_HREF = "/plan?src=mobile-route-preview";
@@ -18,8 +19,7 @@ const PLAN_LABEL = "Open Plan to lock it in";
 export function carryRouteToPlan(response: MapGeneratedRouteResponse | null): void {
   if (!response) return;
   try {
-    const storage = typeof window !== "undefined" ? window.localStorage : null;
-    transferMapRouteToDraft(response, storage);
+    transferMapRouteToDraft(response, planRouteAndIntakeStorage());
   } catch {
     // Fail-soft: a blocked or full store never blocks the journey. The link
     // still navigates and Plan falls back to its existing generation path.

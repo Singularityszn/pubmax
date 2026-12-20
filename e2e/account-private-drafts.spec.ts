@@ -285,28 +285,53 @@ const A_DEVICE_DATA = {
   pubmax_handle: ACCOUNTS.A.handle,
 };
 
+// A's own crawl, made through the same door while A is signed in.
+const A_REQUEST = 'A crawl in Borough for 3, not pricey';
+const A_STOPS = [
+  { venueId: 'venue-133uf6h', name: 'Katzenjammers' },
+  { venueId: 'venue-1ywc2og', name: "The Old King's Head" },
+  { venueId: 'venue-fpmfjs', name: 'The Rake' },
+];
+
 // Only the map's answer is faked. The pill, the request writer and Plan are the product.
-async function askTheMapSignedOut(page: Page) {
+async function askTheMap(page: Page, request: string, stops: typeof GUEST_STOPS, signedOut = false) {
+  await page.unroute('**/api/ask');
   await page.route('**/api/ask', route => route.fulfill({ json: {
-    answer: `Proposed crawl: ${GUEST_STOPS.map(stop => stop.name).join(' → ')}.`,
+    answer: `Proposed crawl: ${stops.map(stop => stop.name).join(' → ')}.`,
     cards: [],
-    proposals: [{ id: 'plan:guest', kind: 'draft_plan', label: 'Plan this crawl', query: GUEST_REQUEST,
-      stopIds: GUEST_STOPS.map(stop => stop.venueId), stopNames: GUEST_STOPS.map(stop => stop.name) }],
+    proposals: [{ id: 'plan:map', kind: 'draft_plan', label: 'Plan this crawl', query: request,
+      stopIds: stops.map(stop => stop.venueId), stopNames: stops.map(stop => stop.name) }],
     status: 'ready',
   } }));
   await page.goto('/map');
-  await expect(page.getByRole('link', { name: 'Sign in', exact: true })
+  if (signedOut) await expect(page.getByRole('link', { name: 'Sign in', exact: true })
     .or(page.getByRole('button', { name: 'Sign in', exact: true })).first()).toBeVisible();
   // The pill waits behind the one-banner cascade (components/map/mapBannerStaging.css).
-  for (const name of ['Dismiss city suggestion', 'Dismiss city status', 'Dismiss Pins']) {
-    await page.getByRole('button', { name, exact: true }).click();
-  }
-  await page.getByRole('button', { name: 'Ask the map', exact: true }).click();
+  // Which banners show depends on timing, so only a visible one is closed.
+  const pill = page.getByRole('button', { name: 'Ask the map', exact: true });
+  await expect(async () => {
+    for (const name of ['Dismiss city suggestion', 'Dismiss city status', 'Dismiss Pins']) {
+      const banner = page.getByRole('button', { name, exact: true });
+      if (await banner.isVisible()) await banner.click();
+    }
+    await expect(pill).toBeVisible({ timeout: 1_000 });
+  }).toPass();
+  await pill.click();
   const panel = page.getByRole('dialog', { name: 'Ask the map about a pub' });
-  await panel.getByRole('textbox', { name: PLAN_FIELD, exact: true }).fill(GUEST_REQUEST);
+  await panel.getByRole('textbox', { name: PLAN_FIELD, exact: true }).fill(request);
   await panel.getByRole('button', { name: 'Ask', exact: true }).click();
   await panel.getByRole('button', { name: 'Plan this crawl', exact: true }).click();
   await expect(page).toHaveURL(/\/plan\?city=/);
+}
+
+async function askTheMapSignedOut(page: Page) {
+  await askTheMap(page, GUEST_REQUEST, GUEST_STOPS, true);
+}
+
+async function planIt(page: Page, stops: typeof GUEST_STOPS) {
+  await page.getByRole('button', { name: 'Plan it', exact: true }).click();
+  const list = page.getByRole('list', { name: 'Stops, in walking order' });
+  for (const stop of stops) await expect(list).toContainText(stop.name);
 }
 
 async function guestRequestInATab(page: Page) {
@@ -330,9 +355,7 @@ async function expectADeviceDataKept(page: Page) {
 
 test('a guest request from Ask the map in A\'s tab opens Plan with its own pubs, and A\'s plain sign-in drops the guest\'s route at 1440px', async ({ page }) => {
   const auth = await guestRequestInATab(page);
-  await page.getByRole('button', { name: 'Plan it', exact: true }).click();
-  const stops = page.getByRole('list', { name: 'Stops, in walking order' });
-  for (const stop of GUEST_STOPS) await expect(stops).toContainText(stop.name);
+  await planIt(page, GUEST_STOPS);
   await expectADeviceDataKept(page);
   await shot(page, 'guest-map-request-plan-1440');
   // A signs in without Plan's sign-in: the guest's route goes with the guest's request.
@@ -342,6 +365,43 @@ test('a guest request from Ask the map in A\'s tab opens Plan with its own pubs,
   await expect(page.locator('body')).not.toContainText('Carried over');
   await expectADeviceDataKept(page);
   await shot(page, 'guest-route-dropped-for-a-1440');
+});
+
+test('A\'s route survives a guest landing on Plan in A\'s tab, and the guest never sees it, at 1440px', async ({ page }) => {
+  const auth = await setup(page, 1440);
+  await page.goto('/pal');
+  await expectTabOwner(page, 'A');
+  await askTheMap(page, A_REQUEST, A_STOPS);
+  await planIt(page, A_STOPS);
+  await signOutForReal(page, auth);
+  await askTheMapSignedOut(page);
+  await expect(page.getByRole('textbox', { name: PLAN_FIELD, exact: true }).filter({ visible: true }).first()).toHaveValue(GUEST_REQUEST);
+  await page.evaluate(() => new Promise<void>(resolve => requestIdleCallback(() => resolve())));
+  for (const stop of A_STOPS) await expect(page.locator('body')).not.toContainText(stop.name);
+  await shot(page, 'guest-does-not-see-a-route-1440');
+  await signInAgain(page, auth, 'A');
+  await page.goto('/plan');
+  await expectTabOwner(page, 'A');
+  const list = page.getByRole('list', { name: 'Stops, in walking order' });
+  for (const stop of A_STOPS) await expect(list).toContainText(stop.name);
+  for (const stop of GUEST_STOPS) await expect(page.locator('body')).not.toContainText(stop.name);
+  await shot(page, 'a-route-kept-after-guest-1440');
+});
+
+test('a second signed-out tab that only views Plan cannot give A the guest\'s route at 1440px', async ({ page }) => {
+  const auth = await guestRequestInATab(page);
+  await planIt(page, GUEST_STOPS);
+  const second = await page.context().newPage();
+  await installAuthDoubles(second);
+  await second.goto('/plan');
+  await expect(second.getByRole('heading', { level: 1, name: 'Plan a pub crawl' })).toBeVisible();
+  await second.evaluate(() => new Promise<void>(resolve => requestIdleCallback(() => resolve())));
+  for (const stop of GUEST_STOPS) await expect(second.locator('body')).not.toContainText(stop.name);
+  await second.close();
+  await signInAgain(page, auth, 'A');
+  await expectNoPlanRequest(page, '/plan', 'A', [PLAN_REQUEST, GUEST_REQUEST, ...GUEST_STOPS.map(stop => stop.name)]);
+  await expect(page.locator('body')).not.toContainText('Carried over');
+  await expect(page.locator('body')).not.toContainText('could not be restored');
 });
 
 test('after a guest request in A\'s tab, A without the Plan sign-in and B get neither request at 1440px', async ({ page }) => {
