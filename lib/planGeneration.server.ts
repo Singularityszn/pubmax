@@ -6,7 +6,7 @@ import { canonicalBundledVenueId } from "@/lib/bundledVenueAliases";
 import { jsonNoStore } from "@/lib/apiResponses";
 import { publicApiError } from "@/lib/apiError";
 import { DEFAULT_CITY_ID, parseCityId, type CityId } from "@/lib/cities";
-import { NO_ALCOHOL_DRINK_CATEGORIES, type CommunityPrice } from "@/lib/communityPrice";
+import { NO_ALCOHOL_DRINK_CATEGORIES } from "@/lib/communityPrice";
 import { readCommunityPriceCategoryIndex } from "@/lib/communityPriceStore";
 import { loadConciergeVenues } from "@/lib/concierge/venues.server";
 import { formatGbp } from "@/lib/formatGbp";
@@ -549,12 +549,7 @@ export async function preparePlanGeneration(
 		requestedCategories,
 		requestNow,
 	);
-	const priceRowsByVenue = new Map<string, CommunityPrice[]>();
-	for (const row of categoryPriceRows.prices) {
-		const current = priceRowsByVenue.get(row.venueId) ?? [];
-		current.push(row);
-		priceRowsByVenue.set(row.venueId, current);
-	}
+	const priceRowsByVenue = Map.groupBy(categoryPriceRows.prices, (row) => row.venueId);
 	const naLensPrices = trustedNoAlcoholLensPrices(priceRowsByVenue, requestNow);
 	const drinkLensPrices = requestedCategory
 		? trustedDrinkLensPrices(priceRowsByVenue, requestedCategory, requestNow)
