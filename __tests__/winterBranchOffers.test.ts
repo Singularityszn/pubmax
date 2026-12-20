@@ -425,3 +425,114 @@ it("separates the £5 Pews drinks from its weekday loyalty discount after Decemb
   expect(weekday.map((item) => item.title)).toContain("20% off drinks with a Pews loyalty card");
   expect(slotsForVisit(venue, "2027-01-06", "19:00", read)).toEqual([]);
 });
+
+it("keeps Cardiff's non-alcoholic pair available during the alcoholic cocktail blackout", () => {
+  const venue = pub("venue-uk-n244002338");
+  const read = Date.parse("2026-12-19T22:34:00Z");
+  const titles = (date: string) => dayDealsForVisit(venue, date, read).map((deal) => deal.title);
+  for (const date of ["2026-12-21", "2026-12-23", "2026-12-30"]) {
+    expect(titles(date)).toEqual(["Two alcohol-free cocktails for £8"]);
+  }
+  expect(titles("2026-12-25")).toEqual([]);
+  expect(titles("2027-01-08")).toEqual([
+    "Two alcohol-free cocktails for £8", "Two cocktails for £16", "Sparkling Fridays with 30% off",
+  ]);
+  expect(dayDealsForVisit(venue, "2027-01-08", read)[2]?.terms).toContain("Rewards app");
+  expect(offerSlots(venue, "2027-01-08", read)).toEqual([]);
+});
+
+it("separates the Barrel Project's Thursday pints from Friday's unspecified beer measures", () => {
+  const venue = pub("venue-uk-n7398105829");
+  const read = Date.parse("2026-12-19T22:34:00Z");
+  expect(dayDealsForVisit(venue, "2027-01-07", read)[0]?.title).toBe("Thursday frozen cocktails for £5");
+  expect(offerSlots(venue, "2027-01-07", read).map((slot) => slot.title)).toEqual(["£5 London Beer Factory pints"]);
+  const friday = (time: string) => slotsForVisit(venue, "2027-01-08", time, read);
+  expect(friday("12:59")).toEqual([]);
+  expect(friday("13:00")[0]?.title).toBe("Friday beers and frozen cocktails for £5");
+  expect(friday("18:59")[0]?.terms).toContain("measures");
+  expect(friday("19:00")).toEqual([]);
+});
+
+it("keeps all three Leeds brunch sittings bookable separately and leaves the gaps empty", () => {
+  const venue = pub("venue-uk-n2792440717");
+  const read = Date.parse("2026-12-19T22:34:00Z");
+  const saturday = "2027-01-09";
+  const slots = offerSlots(venue, saturday, read);
+  expect(slots.map((s) => [s.start, s.end])).toEqual([
+    ["14:30", "16:00"], ["17:00", "18:30"], ["19:30", "21:00"],
+  ]);
+  expect(new Set(slots.map(offerSlotKey)).size).toBe(3);
+  expect(slotsForVisit(venue, saturday, "18:30", read)).toEqual([]);
+});
+
+it("keeps pints out of Belfast's £4 offer and the Saturday booking out of midweek", () => {
+  const venue = pub("venue-uk-w450903707");
+  const read = Date.parse("2026-12-19T22:34:00Z");
+  expect(slotsForVisit(venue, "2026-12-22", "19:00", read)[0]?.terms).toContain("Pints are excluded");
+  expect(slotsForVisit(venue, "2026-12-22", "21:00", read)).toEqual([]);
+  expect(slotsForVisit(venue, "2027-01-02", "14:00", read)[0]?.title).toContain("£40 per person");
+});
+
+it("keeps the three Carlsberg promotions at the quoted pub and out of timed slots", () => {
+  const read = Date.parse("2026-12-19T22:48:00Z");
+  const sunday = "2026-12-20";
+  for (const [id, amount] of [
+    ["venue-uk-w256208206", "£3.99"], ["venue-uk-w368349253", "£3.49"], ["venue-uk-w632849216", "£2.49"],
+  ] as const) {
+    const venue = pub(id);
+    const [deal] = dayDealsForVisit(venue, sunday, read);
+    expect(deal?.title).toBe(`Carlsberg ${amount} and Madri Excepcional £4.99 a pint`);
+    expect(deal?.terms).toContain("UK residents aged 18+");
+    expect(deal?.terms).toContain("till");
+    expect(offerSlots(venue, sunday, read)).toEqual([]);
+    expect(dayDealsForVisit(venue, "2026-12-25", read)).toEqual([]);
+  }
+});
+
+it("keeps the weekday bottle pair, Wednesday wine and Friday prosecco on their own days", () => {
+  const venue = pub("venue-bhm-mv89rv");
+  const read = Date.parse("2026-12-19T22:48:00Z");
+  const drinks = (date: string) => dayDealsForVisit(venue, date, read);
+  const pair = "Two selected alcohol-free bottles for £6";
+  expect(drinks("2026-12-21").map((d) => d.title)).toEqual([pair]);
+  expect(drinks("2026-12-23").map((d) => d.title)).toEqual(["Wine Wednesday for £7.99 a bottle", pair]);
+  expect(drinks("2027-01-08").map((d) => d.title)).toEqual(["Fizzy Friday for £11 a bottle", pair]);
+  expect(drinks("2027-01-09")).toEqual([]);
+  expect(drinks("2026-12-21")[0]?.terms).toContain("Guinness 0% is excluded");
+  expect(drinks("2026-12-21")[0]?.source).toMatch(/hunters-moon\/drink-highlights\/alcohol-free$/);
+});
+
+it("keeps the Scottish branch on its published alcohol-free offer only", () => {
+  const venue = pub("venue-uk-w614603182");
+  const read = Date.parse("2026-12-19T22:48:00Z");
+  for (const date of ["2026-12-23", "2027-01-08"]) {
+    const deals = dayDealsForVisit(venue, date, read);
+    expect(deals.map((deal) => deal.title)).toEqual(["Two selected alcohol-free bottles for £6"]);
+    expect(deals[0]?.source).toMatch(/oystercatcher\/drink-highlights\/alcohol-free$/);
+  }
+  expect(dayDealsForVisit(venue, "2026-12-20", read)).toEqual([]);
+});
+
+it("does not copy the regular Wednesday meal price to Keswick or add Friday fizz at the Lonsdale", () => {
+  const read = Date.parse("2026-12-19T23:05:00Z");
+  const keswick = pub("venue-uk-w1419279588");
+  const lonsdale = pub("venue-uk-w366302841");
+  const wednesday = "2026-12-23";
+  const friday = "2027-01-08";
+  expect(dayDealsForVisit(keswick, wednesday, read)[0]?.title).toBe("Wednesday burger and pint for £11.95");
+  expect(dayDealsForVisit(lonsdale, wednesday, read)[0]?.title).toBe("Wednesday burger and pint for £9.95");
+  expect(dayDealsForVisit(keswick, friday, read)[0]?.title).toBe("Friday fizz for £12.99 a bottle");
+  expect(dayDealsForVisit(lonsdale, friday, read)).toEqual([]);
+  expect(offerSlots(keswick, wednesday, read)).toEqual([]);
+});
+
+it("keeps the Warren Lodge offer at its own price without making up a time", () => {
+  const venue = pub("venue-uk-n4962830867");
+  const read = Date.parse("2026-12-19T23:05:00Z");
+  const day = "2026-12-21";
+  const [deal] = dayDealsForVisit(venue, day, read);
+  expect(deal?.title).toBe("Carlsberg £2.49 and Madri Excepcional £4.99 a pint");
+  expect(deal?.source).toBe(venue.source);
+  expect(offerSlots(venue, day, read)).toEqual([]);
+  expect(dayDealsForVisit(venue, "2026-12-25", read)).toEqual([]);
+});
