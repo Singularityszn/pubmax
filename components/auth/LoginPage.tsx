@@ -12,7 +12,7 @@ import {
   useSyncExternalStore,
   type ReactElement,
 } from "react";
-import { LogIn } from "lucide-react";
+import { LoginPageFooter, useLoginHead } from "./LoginPageFraming";
 
 import AccountDeviceControls from "@/components/auth/AccountDeviceControls";
 import type { PublicProfileCard } from "@/components/auth/publicProfileCard";
@@ -23,8 +23,6 @@ import { hasSocialAuthProviders, type AuthStartResult } from "@/lib/authProvider
 import { useDeviceAccounts } from "@/components/auth/useDeviceAccounts";
 import { PlanLoginShown } from "@/components/plan/PlanSignInShown";
 import { usePlanActionLoginReturn } from "@/components/auth/usePlanActionLoginReturn";
-import { cancelPubVisit } from "@/lib/pubVisitReturn";
-import { safeLocalStorage } from "@/lib/safeStorage";
 import MagicLinkForm from "@/components/auth/MagicLinkForm";
 import HandlePasswordSignIn from "@/components/auth/HandlePasswordSignIn";
 import PhoneSignIn from "@/components/auth/PhoneSignIn";
@@ -49,10 +47,8 @@ import type { DeviceAccountSwitchOutcome } from "@/lib/deviceAccountSwitch";
 import { HANDLE_CLAIM_NEXT } from "@/lib/authRedirect";
 import { addLinkAwareDestination } from "@/lib/addLink";
 import {
-  guestBrowseHref,
   loginPageGate,
   loginPageHasSessionHint,
-  loginPageHeadCopy,
 } from "@/lib/loginPageFraming";
 import HandleAvatar from "@/components/profile/HandleAvatar";
 import { authAvatarInitials } from "@/lib/authAvatarInitials";
@@ -421,22 +417,6 @@ function renderLoginPageHeadActions({
   return { primary, secondary };
 }
 
-function LoginPageFooter({ from, legalLead }: { from: string | null; legalLead?: string }): React.JSX.Element {
-  return (
-    <footer className="loginPageFoot">
-      <Link<string> href={guestBrowseHref(from)} className="loginPageQuietLink"
-        onNavigate={() => cancelPubVisit(safeLocalStorage(), from)}>
-        <LogIn size={14} aria-hidden="true" />
-        Browse without signing in
-      </Link>
-      {legalLead ? <p className="loginPageLegal">
-        {legalLead}{" "}<Link href="/terms">terms</Link> and{" "}
-        <Link href="/privacy">privacy notice</Link>.
-      </p> : null}
-    </footer>
-  );
-}
-
 function SignInUnavailable({ signedIn, from }: { signedIn: boolean; from: string | null }): React.JSX.Element {
   return (
     <main id="main" className="loginPage">
@@ -692,8 +672,7 @@ export default function LoginPage({
     }
   }, [configured, showForm, supabaseAuthState]);
 
-  const head = loginPageHeadCopy({
-    from,
+  const head = useLoginHead(from, {
     sessionKnown: headSessionKnown,
     adding,
     signedIn: Boolean(user),

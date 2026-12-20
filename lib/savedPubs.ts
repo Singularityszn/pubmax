@@ -13,6 +13,7 @@ import { safeLocalStorage, safeSessionStorage } from "@/lib/safeStorage";
 import { cleanText } from "@/lib/textClean";
 import type { VenueKind } from "@/lib/venues";
 import { authedActionJson, authedFetch } from "@/lib/authedFetch";
+import { BEEN_HERE_LIST, emitBeenHereChanged } from "@/lib/beenHere";
 import { loadVenueAliasMap } from "@/lib/venueAliasMap";
 
 // A list is now free text (built-in suggestion OR a custom name).
@@ -421,6 +422,35 @@ export async function fetchFollowedListsForHandle(
   } catch {
     return null;
   }
+}
+
+async function confirmPubSave(handle: string, venueId: string, listType: string, signal: AbortSignal) {
+  try {
+    const { response, body } = await authedActionJson("/api/saved-pubs", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "ensureSaved", handle, venueId, listType }),
+    }, { requiresIdentity: true });
+    if (response.ok) return parseDTOs(body);
+    if (response.status < 500) return null;
+  } catch { /* The server may have saved the pub before the reply was lost. */ }
+  return signal.aborted ? null : fetchSavedForHandle(handle, signal);
+}
+
+export async function ensurePubSaved(
+  { handle, venueId, listType, kind }: { handle: string; venueId: string; listType: string; kind?: VenueKind },
+  signal: AbortSignal,
+  currentAccount: () => boolean,
+): Promise<string[] | null> {
+  const rows = await confirmPubSave(handle, venueId, listType, signal);
+  const lists = rows?.filter(row => row.venueId === venueId).map(row => row.listType);
+  if (!currentAccount() || !lists?.includes(listType)) return null;
+  const aliases = await loadVenueAliasMap();
+  if (!currentAccount() || !isListTypeEligibleForVenue(listType, kind)) return null;
+  setSaved(aliases, venueId, listType, true);
+  notifySavedPubs();
+  if (listType === BEEN_HERE_LIST) emitBeenHereChanged();
+  return lists;
 }
 
 /**

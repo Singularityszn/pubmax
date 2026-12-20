@@ -38,6 +38,7 @@ import {
 import { normalizeHandle } from "@/lib/profiles";
 import { assessPubmaxxHandle } from "@/lib/pubmaxxIdentity";
 import { useReconnectRecovery } from "@/lib/useReconnectRecovery";
+import { safePubSaveReturnTo } from "@/lib/pubSaveIntent";
 import { accountClaimReturnToFromUrl, isCrewPagePath, safePintDropDoorReturnTo } from "@/lib/accountClaimReturnTo";
 import { parseSocialShellSearch } from "@/lib/socialShell";
 import { planActionDefersHandleClaim, subscribePlanAction } from "@/lib/planSignIn";
@@ -502,7 +503,7 @@ function AccountOnboardingForUser({
         if (parseFoundingMemberNumber(body.foundingMemberNumber) !== null) {
           trackEvent("founding_grant");
         }
-        if (pubVisit || planPubReturn(destination) || safePintDropDoorReturnTo(destination) ||
+        if (pubVisit || planPubReturn(destination) || safePintDropDoorReturnTo(destination) || safePubSaveReturnTo(destination) ||
             hasPendingPlanShortlistVoteClaimReturn(currentUrl, safeLocalStorage(), auth.userId)) {
           finish();
           return;
