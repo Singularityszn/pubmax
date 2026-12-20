@@ -50,6 +50,26 @@ describe("inferNightContext", () => {
     ['No "Guinness 0", just pints', "beer"],
     ["I'll have a pint then a cup of tea", "other"],
     ["I want a pint in Camden and a cup of tea in Soho", "other"],
+    ["I want a pint, not half a pint of lemonade in Camden", "beer"],
+    ["I want lager, not a coffee with milk in Camden", "beer"],
+    ["I want a pint, not a hot chocolate with milk in Camden", "beer"],
+    ["Pints in Camden and the Wine Bar in Soho", "beer"],
+    ["I want lager, my mate wants coffee in Camden and a soft drink", "beer"],
+    ["Pints in Camden or the Wine Bar in Soho", "beer"],
+    ["Pints near Camden or The Lucky Saint in London", "beer"],
+    ["Pints near Camden or a wine bar, no wine", "beer"],
+    ["Pints in Camden and the Gin and Tonic pub in Soho", "beer"],
+    ["Pints in London and a tea for my mate", "beer"],
+    ["Pints near The Black Cap in Camden and a tea for my mate", "beer"],
+    ["I want a pint, not a coffee with oat milk in Camden", "beer"],
+    ["Pints at a pub in Camden and tea", "other"],
+    ["Pints near Kings Cross and tea", "other"],
+    ["Pints at Camden Market and tea", "other"],
+    ["Pints in Camden plus a coffee", "other"],
+    ["A pint in Camden and a vodka and Coke", "other"],
+    ["A pint in Camden and tea", "other"],
+    ["Pints in Camden and a tea for my mate", "beer"],
+    ["Pints near the Gin and Tonic in Camden", "beer"],
     ["A glass of wine in Soho & two pints in Camden", "other"],
     ["I want pints in Camden, my friends are sober so they want Guinness Zero", "beer"],
     ["I want a pint and a vodka and Pepsi for my mate", "beer"],
@@ -496,10 +516,12 @@ describe("inferNightContext", () => {
       drinkCategory: null,
     });
     expect(inferNightContext("Tea with milk, nut allergy in Camden", EVENING).context.foodNeeds).toEqual(["nut-free"]);
-    expect(inferNightContext("Tea with milk, nut and wheat allergies in Camden", EVENING).context.foodNeeds)
-      .toEqual(["nut-free", "wheat-free"]);
-    expect(inferNightContext("I want tea with milk and wheat allergies in Camden", EVENING).context.foodNeeds)
-      .toEqual(["milk-free", "wheat-free"]);
+    for (const drink of ["tea", "cold brew", "latte"]) {
+      expect(inferNightContext(`${drink} with milk, nut and wheat allergies in Camden`, EVENING).context.foodNeeds)
+        .toEqual(["nut-free", "wheat-free"]);
+      expect(inferNightContext(`I want ${drink} with milk and wheat allergies in Camden`, EVENING).context.foodNeeds)
+        .toEqual(["milk-free", "wheat-free"]);
+    }
     expect(inferNightContext("I have milk, nut and wheat allergies in Camden", EVENING).context.foodNeeds)
       .toEqual(["milk-free", "nut-free", "wheat-free"]);
     expect(inferNightContext("We’ve got severe milk and wheat allergies in Camden", EVENING).context).toMatchObject({

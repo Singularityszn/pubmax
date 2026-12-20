@@ -4,10 +4,12 @@
 // A null category alone cannot distinguish an unspecified drink from tea.
 // Tea needs zeroProof to prevent the planner from pricing it as beer.
 
-import { drinkCategoriesInText, drinkKeywordSpans } from "@/lib/drinkCategoryFromText";
+import { CITIES } from "@/lib/cities";
+import { COFFEE_KEYWORDS, drinkCategoriesInText, drinkKeywordSpans } from "@/lib/drinkCategoryFromText";
 import { normalizeDrinkHaystack } from "@/lib/drinkBrands";
 import { drinkBrandAtStart } from "@/lib/drinkSubtypes";
 import { NA_BRANDS, ZERO_LABEL_BRAND } from "@/lib/nonAlcoholicDrinks";
+import { NIGHT_AREAS } from "@/lib/nightAreas";
 import { PLAN_PRICE_AMOUNT } from "@/lib/planPriceLimits";
 import type { DrinkCategory } from "@/lib/drinks";
 
@@ -90,7 +92,8 @@ function splitOrders(text: string): string[] {
     const left = clause.slice(start, join.index);
     const right = clause.slice(join.index + join[0].length).trimStart();
     const next = clause.slice(join.index + join[0].length, joins[i + 1]?.index);
-    if (ORDER_FOR_SELF.test(left) || ORDER_FOR_COMPANION.test(left) || ORDER_SUBJECT.test(right)
+    if ((ORDER_FOR_COMPANION.test(next) && AT_PLACE.test(left))
+      || ORDER_FOR_SELF.test(left) || ORDER_FOR_COMPANION.test(left) || ORDER_SUBJECT.test(right)
       || (COMPANION_ORDER.test(left) && startsPersonalOrder(left, right, next))
       || (FIRST_PERSON_CONSUMPTION.test(left) && ORDER_FOR_COMPANION.test(next))) {
       orders.push(left);
@@ -105,6 +108,7 @@ function splitOrders(text: string): string[] {
 // place serves or a crew drinks there is a request, never part of the place.
 const SERVING = "offer|offers|offering|serving|serves|serve|selling|sells|stocking|stocks|pouring|pours|doing|does|drinking|drinks|having|has|have|that|which|where|who";
 const LOCATION_WORDS = "near|at|in|by|opposite|beside|next to|around|off|outside|behind|past|from|towards?|via";
+const AT_PLACE = new RegExp(String.raw`\b(?:${LOCATION_WORDS})\s+`);
 const NEGATED_DRINK = /\b(?:(?:neither|none) of us (?:drinks?|will drink|(?:is|are|will be) drinking)|(?:do(?:es)?(?:n'?t| not)|won'?t|will not|never) drink|(?:(?:isn|aren)'?t|not|won'?t be|will not be) drinking)\b/g;
 const END_OF_ORDER = new RegExp(
   String.raw`^\s*(?:$|[,;!?.&]|(?:${LOCATION_WORDS}|${CLAUSE_WORDS}|${CONNECTOR}|tonight|today|tomorrow|this evening|anymore|and|with|for)\b)`,
@@ -129,11 +133,31 @@ const ALCOHOL_FREE = /\b(?:sober|zero[ -]?(?:proof|alcohol)|non[ -]?alcoholic|al
 const DECLINES_ALCOHOL = /\b(?:(?:no|avoid|avoiding)[ -]|(?:i|we) (?:don'?t|do not|never) (?:want(?: to (?:drink|have))?|drink|have) (?:any |an? )?)(?:alcohol(?![ -]free\b)|alcoholic drinks?)\b/g;
 const STRENGTH = /(?<![a-z0-9£.,])(?:0%|zero\b(?![ -](?:proof|alcohol)\b)|af\b)/g;
 const SERVING_UNIT = "pint|glass|bottle|jug|cup|pot";
-const NEXT_SERVING = String.raw`(?:${ITEM_BREAK.source})\s*(?:(?:an?|one|two|three|four|\d+) )?(?:${SERVING_UNIT})\b`;
-const SPAN_END = `(?=\\b(?:${SPAN_BREAK})\\b|${NEXT_SERVING}|${FIRST_PERSON_CONSUMPTION.source}|${PLAN_DRINK_REFUSAL.source}|${ALCOHOL_FREE.source}|${STRENGTH.source}|$)`;
+const SPAN_END = `(?=\\b(?:${SPAN_BREAK})\\b|${FIRST_PERSON_CONSUMPTION.source}|${PLAN_DRINK_REFUSAL.source}|${ALCOHOL_FREE.source}|${STRENGTH.source}|$)`;
 // "near The Wine Bar", "on Rye Lane", "at Gin and Juice": a place, never an order.
 const LOCATION_SPAN = new RegExp(`\\b(?:${LOCATION_WORDS})\\b[^]*?${SPAN_END}`, "g");
 const PLACE_NOUNS = "lane|street|st|road|rd|avenue|ave|way|alley|bowl|palace|crown|arms|inn|tavern|house|hall|yard|market|square|place|court|row|hill|rooms|tree|terrace|garden|gardens|menu|menus|list|lists";
+const PLACE_END = new RegExp(`\\s+(?:station|${PLACE_NOUNS})$`);
+const NAMED_PLACE = new RegExp(
+  String.raw`^(?:the\s+[\w'-]+\s+(?!and\b|or\b)[\w'-]+|(?:an?|the)\s+(?:[\w'&-]+\s+){1,4}(?:bar|pub|${PLACE_NOUNS}))\b`,
+);
+const NEXT_SERVING = new RegExp(String.raw`^(?:an?|another|some|one|two|three|four|\d+|${SERVING_UNIT})\b`);
+
+// "In Camden and tea" starts another item for the same person.
+// "At Gin and Juice" and "near Camden or The Lucky Saint" name places.
+function stripLocation(span: string) {
+  for (const join of span.matchAll(new RegExp(ITEM_BREAK, "g"))) {
+    const next = span.slice(join.index + join[0].length).trimStart();
+    if (NAMED_PLACE.test(next)) continue;
+    const place = span.slice(0, join.index).replace(AT_PLACE, "").trim();
+    if (NEXT_SERVING.test(next) || join[0] === "or" || join[0] === "plus"
+      || AREA_NAMES.has(place) || AREA_NAMES.has(place.replace(PLACE_END, ""))) {
+      return ` ${span.slice(join.index)}`;
+    }
+  }
+  return " ";
+}
+
 // A place or menu named without a preposition: "Rye Lane", "Rose and Crown", "cocktail menu".
 const PLACE_OR_MENU = new RegExp(`\\b[\\w'&-]+(?:\\s+(?:and|&)\\s+[\\w'&-]+)?\\s+(?:${PLACE_NOUNS})\\b`, "g");
 // "on the Wine Bar terrace", "on Cocktail Alley": `on` names a place only
@@ -144,7 +168,7 @@ const ON_PLACE_BREAK = `${SPAN_BREAK}|then|till|until|round|down|up|along|all|to
 const ON_PLACE = new RegExp(`\\bon\\s+(?:(?!(?:${ON_PLACE_BREAK})\\b)[\\w'&-]+\\s+)*?(?:${PLACE_NOUNS})\\b`, "g");
 const DRINK_MODIFIER = /(?:iced?|hot|cold|tap|bottled|craft)/;
 const BETWEEN_DRINK_WORDS = new RegExp(String.raw`^(?:\s+${DRINK_MODIFIER.source})*\s*$`);
-const REFUSAL_LEAD = new RegExp(String.raw`^\s*(?:(?:want(?: to (?:drink|have))?|like|drink|fancy|need|do|a|an|any|the|more|(?:glass|cup|pot|bottle|jug) of|${DRINK_MODIFIER.source}|(?:orange|apple|cranberry|pineapple)(?= juice\b))\s+)*`);
+const REFUSAL_LEAD = new RegExp(String.raw`^\s*(?:(?:want(?: to (?:drink|have))?|like|drink|fancy|need|do|a|an|any|the|more|half|(?:${SERVING_UNIT}) of|${DRINK_MODIFIER.source}|(?:orange|apple|cranberry|pineapple)(?= juice\b))\s+)*`);
 const COORDINATOR = /^\s+(?:or|nor)\s+/;
 // Bare words the taxonomy reads as drinks that a night-out sentence rarely
 // means as one: "a long session", "a bitter wind", and "shot" as an idiom.
@@ -158,8 +182,12 @@ const WATER_ORDER = new RegExp(
 const UNPRICED_DRINK = new RegExp(
   String.raw`\b(?:tea|chai|hot chocolate|hot drinks?|milk|milkshake|mocktail|cold brew|${CORDIAL_FLAVOUR.source} cordial|(?:tap|drinking|bottled|cold|iced?|(?:just|only|drink|want|have|having)(?: a| some)?) water)\b|^\s*(?:(?:a|some) )?water\b`,
 );
+export const MILK_DRINK = new RegExp(
+  String.raw`\b(?:tea|${COFFEE_KEYWORDS.join("|")}|cold\s+brew|chai|(?:hot\s+)?chocolate)\b`,
+);
+const MILK = String.raw`(?:(?:oat|almond|coconut|soy|soya|dairy)\s+)?milk\b`;
 const REFUSED_DRINK = new RegExp(
-  String.raw`${ALCOHOL_FREE.source}(?: (?:abv|alcohol)\b)?|${UNPRICED_DRINK.source}|\b(?:water|${CORDIAL_FLAVOUR.source} squash)\b`,
+  String.raw`${MILK_DRINK.source}\s+(?:with|and)\s+${MILK}|${ALCOHOL_FREE.source}(?: (?:abv|alcohol)\b)?|${UNPRICED_DRINK.source}|\b(?:water|${CORDIAL_FLAVOUR.source} squash)\b`,
   "g",
 );
 
@@ -186,14 +214,23 @@ const ZERO_LABEL = new RegExp(String.raw`\b${ZERO_LABEL_BRAND.source}\s*0\b(?![.
 const MENU_NAME = new RegExp(String.raw`\b(?:${NA_BRANDS.join("|")}|bitburger (?:zero|af|0%)|virgin bloody mary(?: af)?)(?!\w)`, "g");
 const ORDER_TOKEN = new RegExp(String.raw`(${MENU_NAME.source})|\S+`, "g");
 
+function singularWord(word: string): string {
+  if (word.length <= 3 || !word.endsWith("s") || word.endsWith("ss") || PLACE_OR_VERB.test(word) || word === "plus") return word;
+  if (word === "glasses") return "glass";
+  if (word.length > 4 && word.endsWith("ies")) return `${word.slice(0, -3)}y`;
+  return word.slice(0, -1);
+}
+
+const AREA_NAMES = new Set([
+  ...NIGHT_AREAS.flatMap(({ name, aliases }) => [name, ...aliases]),
+  ...Object.values(CITIES).map(city => city.displayName),
+].map(name => name.toLocaleLowerCase().split(/\s+/).map(singularWord).join(" ")));
+
 function singularOrders(text: string): string {
   const brands = brandSpans(text);
   return text.replace(ORDER_TOKEN, (word, menuName: string | undefined, start: number) => {
-    if (menuName || word.length <= 3 || !word.endsWith("s") || word.endsWith("ss") || PLACE_OR_VERB.test(word) || word === "plus"
-      || brands.some(brand => brand.start <= start && start < brand.end)) return word;
-    if (word === "glasses") return "glass";
-    if (word.length > 4 && word.endsWith("ies")) return `${word.slice(0, -3)}y`;
-    return word.slice(0, -1);
+    if (menuName || brands.some(brand => brand.start <= start && start < brand.end)) return word;
+    return singularWord(word);
   });
 }
 
@@ -285,7 +322,7 @@ function orderWords(clause: string): string {
     .replace(DECLINES_ALCOHOL, "sober")
     .replace(/\s+/g, " ");
   const request = markStrengths(singularOrders(normalized))
-    .replace(LOCATION_SPAN, " ")
+    .replace(LOCATION_SPAN, stripLocation)
     .replace(ON_PLACE, " ")
     .replace(PLACE_OR_MENU, " ")
     .replace(ZERO_LABEL, "alcohol-free")

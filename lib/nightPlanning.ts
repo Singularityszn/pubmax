@@ -6,7 +6,7 @@ import { NIGHT_SERVICE_END_HOUR, NIGHT_SERVICE_START_HOUR } from "@/lib/nightSer
 import { NIGHT_AREAS, type NightAreaSlug } from "@/lib/nightAreas";
 import { isNightAreaSlug } from "@/lib/nightAreaSlugs";
 import { areaFromNamedFocus, focusForArea, isNightAreaFocus, nightAreaFocusFromQuery, nightAreaFocusLabel, type NightAreaFocus } from "@/lib/nightAreaFocus";
-import { PLAN_DRINK_REFUSAL, planDrinkRequest } from "@/lib/planDrinkRequest";
+import { MILK_DRINK, PLAN_DRINK_REFUSAL, planDrinkRequest } from "@/lib/planDrinkRequest";
 import { tubeIsARouteRule } from "@/lib/planGetHome";
 import { cleanText } from "@/lib/textClean";
 import {
@@ -86,7 +86,7 @@ const ALLERGEN_LIST = String.raw`${DIET_ALLERGEN}(?:(?:\s*,\s*(?:(?:and|or)\s+)?
 const FOOD_STATEMENT = /(?:^|[,;:!?]|\b(?:and|plus|but))\s*(?:(?:i|we|they)(?:\s+(?:both|all))?\s+have\s+)?/;
 const FOOD_CUE = /\b(?:with|including|has|got|history of|(?:people|guests|friends|mates) have|my|our|their|his|her)\s+/;
 const FOOD_LIST_START = `(?<=(?:${FOOD_STATEMENT.source}|${FOOD_CUE.source})(?:(?:an?|severe)\\s+)?)`;
-const MILK_IN_DRINK = /(?<=\b(?:tea|coffee|chai|chocolate)\s+with\s+)milk\s*,/;
+const MILK_IN_DRINK = new RegExp(String.raw`(?<=${MILK_DRINK.source}\s+with\s+)milk\s*,`);
 const BEFORE_ALLERGY = `(?:${FOOD_LIST_START}(?!${MILK_IN_DRINK.source})${ALLERGEN_LIST},?\\s+(?:and|or|&)\\s+)?${DIET_ALLERGEN}`;
 const DIET_WORD = new RegExp(
   `\\b(?:(vegan|vegetarian|pescatarian|halal|kosher)s?|(coeliac|celiac)|(${DIET_ALLERGEN})${FREE_SUFFIX.source}`
