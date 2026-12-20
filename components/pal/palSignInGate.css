@@ -14,3 +14,63 @@ main.palSignInGate {
 .palSignInGatePortrait .palPortrait {
   width: min(200px, 56vw);
 }
+
+@media (max-width: 767px) {
+  main.palSignInGate .screenAnswer:not(:focus-within):not(:has([aria-pressed="true"])) {
+    display: none;
+  }
+}
+
+@media (min-width: 768px) {
+  main.palSignInGate {
+    display: grid;
+    grid-template-columns: auto minmax(0, 40rem);
+    column-gap: clamp(var(--space-5), 4vw, var(--space-8));
+    max-width: calc(55rem + 2 * var(--page-gutter));
+    justify-content: center;
+    align-items: start;
+    padding-top: clamp(var(--space-5), 12svh, 8rem);
+  }
+
+  main.palSignInGate .palSignInGatePortrait {
+    grid-area: 1 / 1;
+    margin-block: var(--space-6) 0;
+  }
+
+  main.palSignInGate .palPortrait {
+    width: clamp(6rem, 14vw, 11.5rem);
+  }
+
+  main.palSignInGate .palPortraitCore {
+    width: 100%;
+  }
+}
+
+.palSignInPreview {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+  margin-block: var(--space-3);
+}
+
+.palSignInPreview p {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: var(--control-font-weight);
+  color: var(--color-text-soft);
+}
+
+.palSignInPreview:has([aria-pressed="true"]) blockquote {
+  border-color: var(--state-active-ink);
+  background: var(--state-selected-surface);
+}
+
+.palSignInPreview blockquote {
+  margin: 0;
+  padding: var(--space-4) var(--space-5);
+  background: var(--panel-raised);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg) var(--radius-lg) var(--radius-sm) var(--radius-lg);
+  font: 650 var(--text-md)/var(--leading-normal) var(--font-display);
+  text-wrap: pretty;
+}

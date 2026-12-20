@@ -85,8 +85,6 @@
 # https://github.com/Singularityszn/pubmax/issues/3864 map-performance.spec.ts
 [chromium] › map-performance.spec.ts › a filtered beer map link reaches a usable mobile map
 
-# https://github.com/Singularityszn/pubmax/issues/3864 map-short-walk-framing.spec.ts
-[chromium-gl] › map-short-walk-framing.spec.ts › close stops share one disc at the fitted zoom, and it opens the first stop
 
 # https://github.com/Singularityszn/pubmax/issues/3864 map-uk-base-layer.spec.ts
 [chromium-gl] › map-uk-base-layer.spec.ts › a fresh national overview loads counts without pub shards and gives the phone list zoom guidance

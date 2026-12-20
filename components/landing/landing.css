@@ -58,12 +58,6 @@
   }
 }
 
-@media (min-width: 768px) {
-  .lp:has(.dpHero) .dpHero {
-    min-height: min(860px, calc(100svh - 68px));
-  }
-}
-
 body:has(.lp) {
   background: var(--paper);
 }

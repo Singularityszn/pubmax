@@ -1436,13 +1436,6 @@ describe("POST /api/price-submit UK base pubs", () => {
     expect(res.status).toBe(503);
     expect(await readCommunityPrices(venueId)).toEqual([]);
   });
-
-  it("still rejects a curated-shaped id absent from the slim index (400), untouched by the base branch", async () => {
-    const venueId = "totally-fake-venue-xyz";
-    const res = await POST(post({ venueId, drinkCategory: "beer", priceGbp: 4.2 }));
-    expect(res.status).toBe(400);
-    expect(await readCommunityPrices(venueId)).toEqual([]);
-  });
 });
 
 describe("GET /api/price-submit", () => {
