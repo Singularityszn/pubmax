@@ -84,7 +84,13 @@ function planSessionDeadline(onTimeout?: () => void): { timeout: Promise<never>;
   return { timeout, stop: () => { if (timeoutId !== null) clearTimeout(timeoutId); } };
 }
 
-async function sendPlanRead(input: string, init: RequestInit, viewer: AbortSignal): Promise<Response> {
+/** The seat a signed-in read names: this Plan's held capability, else the HTTP-only cookie. */
+function heldPlanSeat(input: string): string {
+  const planId = /^\/api\/plans\/([^/?#]+)/.exec(input)?.[1];
+  return (planId ? volatile.get(planId)?.token : undefined) || PLAN_HTTP_ONLY_SESSION;
+}
+
+async function sendPlanRead(input: string, init: RequestInit, viewer: AbortSignal, seat = heldPlanSeat(input)): Promise<Response> {
   const signal = init.signal ? compositeActionSignal([viewer, init.signal]) : viewer;
   let headers = init.headers;
   if (readProviderAuthState("supabase") === "authenticated") {
@@ -94,8 +100,7 @@ async function sendPlanRead(input: string, init: RequestInit, viewer: AbortSigna
       // A signed-in viewer never asks as a stranger, or the answer is a preview it would keep.
       if (!token) throw new PlanSessionUnavailableError();
       headers = new Headers(headers);
-      const seat = headers.get("authorization")?.match(/^Bearer\s+(.+)$/i)?.[1];
-      headers.set(PLAN_SEAT_HEADER, seat || PLAN_HTTP_ONLY_SESSION);
+      headers.set(PLAN_SEAT_HEADER, seat);
       headers.set("authorization", `Bearer ${token}`);
     } finally {
       deadline.stop();
@@ -112,8 +117,9 @@ async function sendPlanRead(input: string, init: RequestInit, viewer: AbortSigna
 
 async function fetchPlanSession(
   input: string,
-  init?: RequestInit,
-  cancellation?: AbortSignal,
+  init: RequestInit,
+  cancellation: AbortSignal,
+  seat: string,
 ): Promise<Response> {
   const controller = new AbortController();
   const cancel = () => controller.abort();
@@ -125,7 +131,7 @@ async function fetchPlanSession(
     const deadline = planSessionDeadline(() => controller.abort());
     try {
       return await Promise.race([
-        sendPlanRead(input, { ...init, signal: controller.signal }, viewer),
+        sendPlanRead(input, { ...init, signal: controller.signal }, viewer, seat),
         deadline.timeout,
       ]);
     } finally {
@@ -289,7 +295,7 @@ export function restorePlanCapability(planId: string, reason?: "invite-open" | "
         method: "POST",
         cache: "no-store",
         headers: { authorization: `Bearer ${legacyToken}` },
-      }, signal);
+      }, signal, legacyToken);
       const exchanged = await readResponse(exchange, "exchange");
       if (exchanged) {
         legacyRecovery.delete(planId);
@@ -301,7 +307,7 @@ export function restorePlanCapability(planId: string, reason?: "invite-open" | "
     // The read comes first, and the signal rides it: main threads one abort
     // signal through every plan-session fetch so a superseded read cannot
     // land after the one that replaced it.
-    const currentResponse = await fetchPlanSession(`/api/plans/${planId}/session`, { cache: "no-store" }, signal);
+    const currentResponse = await fetchPlanSession(`/api/plans/${planId}/session`, { cache: "no-store" }, signal, PLAN_HTTP_ONLY_SESSION);
     const current = await readResponse(currentResponse, "cookie");
     if (current || !currentResponse.ok) return current;
     // A new cookie always wins. Only the immediate reply can reuse the
