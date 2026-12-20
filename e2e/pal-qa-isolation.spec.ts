@@ -4,6 +4,7 @@ import { ACCOUNTS, AUTH_STORAGE_KEY, DEVICE_ACCOUNTS_KEY, installAuthDoubles, se
 import { installDeterministicMapBasemap } from './helpers/mapNetworkFixtures';
 import { holdLondonEvening, LONDON_EVENING } from './helpers/themeClock';
 import { createPlanIntakeDraft } from '../lib/planIntake';
+import { describeFirstQuery, openPlanSuggestions } from './helpers/planDescribeFirst';
 
 test.describe.configure({ timeout: 120_000 });
 
@@ -45,11 +46,8 @@ async function switchToB(page: Page) {
 }
 // A blank Plan opens as the builder (#3913). Its describe field sits behind More, "Suggest pubs".
 async function openPlanDescribe(page: Page) {
-  await page.locator('details.planMore > summary').click();
-  await page.getByRole('button', {name:'Suggest pubs', exact:true}).click();
-  const query = page.locator('#plan-describe-first-query');
-  await expect(query).toBeVisible();
-  return query;
+  await openPlanSuggestions(page);
+  return describeFirstQuery(page);
 }
 async function shot(page: Page, name: string) {
   if (EVIDENCE) {
@@ -116,7 +114,6 @@ test('a mounted Plan form drops account A\'s request when B takes over', async (
   await shot(page, 'plan-mounted-switched-to-b');
   expect(await savedRequest()).toBeNull();
   // The mounted composer starts again as B's blank builder.
-  await page.keyboard.press('Escape');
   const bQuery = await openPlanDescribe(page);
   await expect(bQuery).toHaveValue('');
   await bQuery.fill('Two pubs near Borough');
