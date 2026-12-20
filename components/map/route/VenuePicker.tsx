@@ -13,6 +13,7 @@ const PICKER_LIMIT = 40;
 
 type VenuePickerProps = {
   filteredVenues: Venue[];
+  pintPrice: (venue: Venue) => number | null;
   drinkPresentation?: MapPlanDrinkPresentation | null;
   drinkPrices?: ReadonlyMap<string, MapLensPrice> | null;
   drinkPriceStatus?: CategoryPriceIndexStatus;
@@ -23,6 +24,7 @@ type VenuePickerProps = {
 
 export default function VenuePicker({
   filteredVenues,
+  pintPrice,
   drinkPresentation,
   drinkPrices,
   drinkPriceStatus,
@@ -59,7 +61,7 @@ export default function VenuePicker({
                   <small>
                     {drinkPresentation
                       ? mapPlanDrinkPriceDescription(drinkPresentation, venue.id, drinkPrices, drinkPriceStatus)
-                      : formatPrice(venue.cheapestPrice)} ·{" "}
+                      : formatPrice(pintPrice(venue))} ·{" "}
                     {venueAreaLabel(venue)}
                   </small>
                 </span>

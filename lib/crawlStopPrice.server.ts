@@ -6,6 +6,8 @@ import { cityIdFromVenueId, isNationalBaseVenueId } from "@/lib/cityVenueIds";
 import { CRAWL_PINT_DROP_SOURCE, type CrawlPriceEvidenceRef } from "@/lib/crawlPriceEvidence";
 import { pintTrustFor } from "@/lib/pintTrust";
 import { observationOrderOf } from "@/lib/priceObservationDate";
+import { REPORTED_PINT_LABEL } from "@/lib/overviewDisplayablePint";
+import type { reportedPintEvidence } from "@/lib/reportedPintEvidence.server";
 import { parsePriceUpdates } from "@/lib/priceUpdates";
 import { venueUpdateKey } from "@/lib/pubMap";
 import { lookupCanonicalVenue } from "@/lib/venueIndex";
@@ -39,22 +41,44 @@ export function withoutUndatedSnapshots<T extends { price_snapshot: CrawlPriceSn
   return rows.some(undated) ? rows.map((row) => undated(row) ? { ...row, price_snapshot: null } : row) : null;
 }
 
-export async function snapshotStopPrice(stop: {
+type SubmittedStop = {
   venueId: string;
+  note?: string;
   priceGbp: number | null;
   priceEvidence?: CrawlPriceEvidenceRef;
-}): Promise<CrawlPriceSnapshot | null> {
+};
+
+export async function snapshotCrawlStops(stops: readonly SubmittedStop[]) {
+  const now = Date.now();
+  const reported = stops.filter((stop) => stop.priceEvidence?.source === REPORTED_PINT_LABEL);
+  const reports = reported.length
+    ? await import("@/lib/reportedPintEvidence.server").then(({ reportedPintEvidence }) =>
+        reportedPintEvidence(reported.map((stop) => stop.venueId), now))
+    : null;
+  return Promise.all(stops.map(async (stop, position) => ({
+    venueId: stop.venueId, note: stop.note, position,
+    priceSnapshot: await snapshotStopPrice(stop, now, reports),
+  })));
+}
+
+async function snapshotStopPrice(
+  stop: SubmittedStop, now: number, reports: Awaited<ReturnType<typeof reportedPintEvidence>> | null,
+): Promise<CrawlPriceSnapshot | null> {
   if (stop.priceGbp === null) return null;
   const venue = await lookupCanonicalVenue(stop.venueId);
   if (venue.status !== "found") return null;
   const { canonicalId, slimVenue } = venue;
-  const now = Date.now();
   const expected = stop.priceEvidence;
   const match = (amount: number | null, source: string | undefined, observedAt: string | null | undefined) => {
     if (amount !== stop.priceGbp || !source) return null;
     if (expected && (expected.source !== source || expected.observedAt !== (observedAt ?? null))) return null;
     return readPriceSnapshot({ priceGbp: amount, source, observedOn: observedAt, measure: "pint" });
   };
+  if (expected?.source === REPORTED_PINT_LABEL) {
+    const current = reports?.(slimVenue);
+    return current?.pence && current.source?.observedAt
+      ? match(current.pence / 100, current.source.label, current.source.observedAt) : null;
+  }
   const indexed = match(comparablePint(slimVenue), slimVenue.priceSource, slimVenue.priceObservedAt);
   if (expected && indexed) return indexed;
   const updates = cityIdFromVenueId(canonicalId) || isNationalBaseVenueId(canonicalId)

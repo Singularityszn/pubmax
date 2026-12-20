@@ -255,7 +255,8 @@ The feed and Bar Tab projections in `lib/feed.ts` preserve stated measures, incl
 ## Comparable pint rankings
 
 `lib/comparablePint.mjs` owns price eligibility for cheapest-pint answers, pint-price sorting, and pint-price limits, including the Last Orders builder.
-It requires a finite positive price, a named source, and a valid observation date with a full calendar day.
+`comparablePint` requires a finite positive price and a named source. A missing or invalid observation date does not disqualify the price.
+`pintObservationTime` checks the date separately.
 Date-only values use `YYYY-MM-DD`. Timestamps must state UTC or a numeric timezone offset. A timestamp without a timezone cannot qualify.
 A day after the comparison's London day fails. A timestamp after the comparison instant also fails.
 The optional `now` argument fixes the comparison instant. Without it, the policy uses the current clock.
@@ -274,13 +275,14 @@ A different row at the same price cannot supply missing evidence.
 Records without priced rows use their flat evidence, including listing prices carried through detail loading and map resume.
 The slim builder preserves refused serving text so readers can reject the same figure.
 
-`lib/slimListingPrices.mjs` fills unpriced London slim records from eligible `listing-site` and `site-harvest` beer rows with an explicit pint serving.
-Each selected listing retains its drink, measure, publisher and observation day. Existing prices remain unchanged.
-The builder and validator share this projection. `__tests__/comparablePintProducer.test.ts` covers eligibility, detail loading and map resume through the shared comparable-price reader.
+The London slim builder, validator and public venue detail route share [`applyListedPint`](../../lib/slimListedPints.ts).
+An eligible beer listing replaces the baseline price and fair-pint evidence together, even when the pub already has a price.
+The drink, measure, publisher and source URL follow that listing. Only a valid observation date supplies the read day.
+`__tests__/venueRoute.test.ts` checks that a shared stop has the same listed pint as its pin before the map cell loads.
 
-The plan generator and London's fair-pint slim evidence share `canonicalPintPriceInput` in `lib/canonicalPintPriceInput.ts`.
+The slim builder takes the initial fair-pint evidence from `canonicalPintPriceInput` in `lib/canonicalPintPriceInput.ts`.
+For pint routes, [`planPriceEvidenceForVenues`](../../lib/planRouteEvidence.server.ts) prefers a dated report selected by `mapPaintedPint` when live data is available. Otherwise it uses the eligible pin's fair-pint evidence.
 The fair-pint count applies `priceEvidenceUsableForCeiling` from `lib/planRouteEvidence.ts` through `lib/fairPintPricing.ts`.
-This separate evidence does not change the pin's displayed cheapest price or add a whole-route budget.
 `__tests__/fairPint.test.ts` checks rule parity and shipped-cell parity. CI and the events refresh run it after their slim build.
 
 A refused figure cannot rank. Its venue and ordinary price display remain available. Last Orders can retain hours without a qualifying price.

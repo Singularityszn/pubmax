@@ -438,6 +438,19 @@ export function mapCandidateOf(price: CommunityPrice): CommunityPrice {
   };
 }
 
+export function acceptedMapPrice(
+  row: CommunityPrice, venueId: string, now = Date.now(),
+): CommunityPrice | null {
+  const price = row.pending ? row.confirmed : row;
+  if (!price || price.pending || price.venueId !== venueId || price.drinkCategory !== row.drinkCategory
+    || price.source !== "community") return null;
+  const candidate = mapCandidateOf(price);
+  if (candidate.submittedAt > now
+    || !Number.isFinite(candidate.priceGbp) || candidate.priceGbp < COMMUNITY_PRICE_MIN_GBP
+    || candidate.priceGbp > COMMUNITY_PRICE_MAX_GBP) return null;
+  return drivesMap(candidate) ? candidate : null;
+}
+
 export type RecordedPriceFields = Pick<
   Venue,
   "id" | "cheapestPrice" | "priceSource" | "priceObservedAt" | "hasRecordedPrice" | "fairPint"
@@ -471,11 +484,14 @@ export function isAccountPint(
 export function mapPintOf(
   price: CommunityPrice,
   replacesEstimate: () => boolean,
+  now = Date.now(),
 ): CommunityPrice | null {
-  if (price.drinkCategory !== "beer") return null;
-  const candidate = mapCandidateOf(price);
-  if (drivesMap(candidate)) return candidate;
-  return isAccountPint(price) && replacesEstimate() ? price : null;
+  if (price.drinkCategory !== "beer" || price.source !== "community") return null;
+  const candidate = acceptedMapPrice(price, price.venueId, now);
+  if (candidate) return candidate;
+  return !price.pending && isAccountPint(price) && Number.isFinite(observationOrder(price.submittedAt, now))
+    && price.priceGbp >= COMMUNITY_PRICE_MIN_GBP && price.priceGbp <= COMMUNITY_PRICE_MAX_GBP
+    && replacesEstimate() ? price : null;
 }
 
 /**
@@ -620,7 +636,7 @@ export function paintsMap(
 ): boolean {
   const painted = mapPintOf(price, () => replacesEstimate);
   if (!painted || pennies(painted.priceGbp) !== pennies(price.priceGbp)) return false;
-  if (typeof pintDropAt === "number" && pintDropAt > painted.submittedAt) return false;
+  if (typeof pintDropAt === "number" && pintDropAt > observationOrder(painted.submittedAt)) return false;
   return true;
 }
 

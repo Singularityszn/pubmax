@@ -20,12 +20,13 @@ function useMenuDate() {
   vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-19T12:00:00Z") });
 }
 
-async function connect(overrides: Partial<NightArchitectData> = {}) {
+async function connect(overrides: Partial<NightArchitectData> & { detail?: typeof publicPubDetails } = {}) {
+  const { detail = async (id: string) => id === venue.id ? venue : null, ...data } = overrides;
   const server = createNightArchitectServer({
     search: async () => [venue],
-    detail: async (id) => id === venue.id ? venue : null,
+    details: (ids, history, view) => Promise.all(ids.map((id) => detail(id, history, view))),
     generate: async () => ({ grounded: true, stops: [], planningConfidence: null }),
-    ...overrides,
+    ...data,
   }, "<html>Map</html>");
   const client = new Client({ name: "pubmaxx-test", version: "1" });
   const [host, service] = InMemoryTransport.createLinkedPair();

@@ -66,7 +66,7 @@ export function mapPlanDrinkPricePence(
   if (presentation.refined || presentation.category === "other") return null;
   const price = prices?.get(venueId);
   if (price?.venueId !== venueId || price.category !== presentation.category) return null;
-  // Community reports have no comparable serving. Keep them on the stop only.
+  // A community report without a serving belongs on its stop only.
   return listedMenuPricePence(presentation, price);
 }
 
@@ -100,8 +100,8 @@ export function mapPlanDrinkPresentation(
     const stopNoun = `${noun} stop`;
     return { category: "other", label, priceNoun: "drink", stopNoun, refined: false };
   }
-  const category = isMapLensDrinkCategory(selection.drinkCategory) ? selection.drinkCategory : "beer";
-  const refined = Boolean(selection.drinkSubtype || selection.drinkBrand || selection.topShelfOnly);
+  const category = !selection.drinkCategory ? "beer" : isMapLensDrinkCategory(selection.drinkCategory) ? selection.drinkCategory : "other";
+  const refined = category === "other" || Boolean(selection.drinkSubtype || selection.drinkBrand || selection.topShelfOnly);
   if (category === "beer" && !refined) return null;
   const subtype = parseDrinkSubtypeParam(selection.drinkSubtype, category);
   const brand = findBrand(selection.drinkBrand);
@@ -153,6 +153,7 @@ export function mapPlanDrinkDefaultContext(
   if (zeroProof || inferred.context.zeroProof || inferred.reasons.some((reason) => reason.field === "drinkCategory")) return {};
   const drink = mapPlanDrinkPresentation(selection);
   if (!drink) return {};
+  if (drink.category === "other") throw new Error("Choose a drink on the map or name one in your request.");
   if (drink.refined) {
     const choices = [
       selection?.drinkBrand ? "the brand" : null,
@@ -176,7 +177,8 @@ export function appendMapPlanDrinkSelection(
     appendUnpricedPlanDrink(params, selection.drinkCategory, selection.unpricedPlan);
     return;
   }
-  const category = isMapLensDrinkCategory(selection.drinkCategory) ? selection.drinkCategory : "beer";
+  const category = selection.drinkCategory || "beer";
+  if (!isMapLensDrinkCategory(category)) return;
   const subtype = parseDrinkSubtypeParam(selection.drinkSubtype, category);
   const brand = findBrand(selection.drinkBrand);
   if (selection.drinkCategory || subtype || brand?.category === category || selection.topShelfOnly) params.set("drink", category);

@@ -273,8 +273,34 @@ export function planGenerationEvidenceGaps(input: {
   return { contextEvidenceGaps, operationalEvidenceGaps };
 }
 
-export function planEvidenceWarning(code: string): string {
-  return `Check ${code.replaceAll("_", " ")} before relying on this route.`;
+const routeChecks: Record<string, string> = {
+  venue_density: "pub details",
+  identity_conflict: "pub details",
+  amenity_coverage: "pub details",
+  unreviewed_source: "pub details",
+  stale_review: "pub details",
+  opening_hours: "opening times",
+  current_opening_hours: "opening times",
+  route_feasibility: "travel",
+  transport_anchor: "travel",
+  terminal_get_home: "travel",
+  terminal_food: "food",
+  food_terminal_specificity: "food",
+  venue_accessibility: "access at each pub",
+  per_venue_transport: "travel",
+  zero_proof_options: "alcohol-free drinks",
+  get_in_estimates: "entry for your group",
+  tonight_event_evidence: "tonight's events",
+  live_weather: "the weather",
+};
+
+export function planEvidenceWarnings(missing: readonly string[]): string[] {
+  const checks = new Set<string>();
+  for (const code of missing) {
+    if (["selected_drink_price_index", "price_coverage", "price_evidence"].includes(code)) continue;
+    checks.add(routeChecks[code] ?? "the route");
+  }
+  return checks.size ? [`Check ${new Intl.ListFormat("en-GB").format(checks)}.`] : [];
 }
 
 /**

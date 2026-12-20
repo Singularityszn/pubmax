@@ -299,10 +299,12 @@ describe("paintsMap", () => {
     expect(paintsMap(contradiction, null)).toBe(false);
   });
 
-  it("paints a corroborated figure whatever its date", () => {
+  it("paints old or undated corroborated prices but rejects future reports", () => {
     expect(paintsMap(beer({ corroborations: 1 }), null)).toBe(false);
     expect(paintsMap(beer({ submittedAt: now - 400 * 86_400_000 }), null)).toBe(true);
     expect(paintsMap(beer({ submittedAt: Number.NaN }), null)).toBe(true);
+    expect(paintsMap(beer({ submittedAt: Number.NaN }), now)).toBe(false);
+    expect(paintsMap(beer({ submittedAt: Date.now() + 86_400_000 }), null)).toBe(false);
   });
 
   it("claims the map for a lone account report only where it replaces an estimate", () => {

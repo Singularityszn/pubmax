@@ -17,6 +17,7 @@ import { buildMapSeed, generatedMapDrinkLane, routeDrinkSelection } from "@/lib/
 import { buildCrawlMapHref, encodeCrawl } from "@/lib/crawlUrl";
 import { crawlShareMapHref } from "@/lib/curatedCrawls";
 import { initialFilters } from "@/lib/venues";
+import { mergeCommunityPriceSignals } from "@/components/map/communityPriceSignals";
 import RoutePanel from "@/components/map/RoutePanel";
 import { planDrinkCategoryForAltStyle, type MapPlanDrinkSelection } from "@/lib/mapPlanDrinkPresentation";
 import type { MapLensPrice } from "@/lib/mapExperienceLens";
@@ -212,6 +213,20 @@ describe("planner city catalogue", () => {
 });
 
 describe("Beer round total price coverage", () => {
+  it("uses the same corroborated pint in the picker, route, total and subtotal", async () => {
+    const hatton = { ...dove, id: "venue-1vle947", name: "The Sir Christopher Hatton", cheapestPrice: 6.3 };
+    const venueSignals = mergeCommunityPriceSignals(new Map(), new Map([[hatton.id, {
+      venueId: hatton.id, drinkCategory: "beer", priceGbp: 8, submittedAt: Date.now(), source: "community",
+      mapCandidate: { priceGbp: 5, submittedAt: Date.now() - 1000, corroborations: 2 },
+    }]]));
+    await render({ route: [duke, hatton], filteredVenues: [duke, hatton], venueSignals });
+    expect(container.querySelector(".routeList li:nth-child(2) button p")?.textContent).toBe("£5.00");
+    expect(container.querySelector(".venuePickerList")?.textContent).toContain("£5.00");
+    expect(container.querySelector(".routeMetrics")?.textContent).toContain("£11.15round total");
+    await render({ route: [unpricedDuke, hatton], venueSignals });
+    expect(container.querySelector(".routeMetrics")?.textContent).toContain("£5.00known subtotal · 1 of 2 stops priced");
+  });
+
   it("labels a partial amount as a known subtotal and names its coverage", async () => {
     await render({ route: [duke, unpricedDove] });
     const total = container.querySelector(".routeMetrics > div");

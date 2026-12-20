@@ -11,11 +11,6 @@ import { mapPlanDrinkPriceDescription, type MapPlanDrinkPresentation } from "@/l
 import type { MapLensPrice } from "@/lib/mapExperienceLens";
 import type { CategoryPriceIndexStatus } from "@/lib/mapExperienceLens";
 
-type VenueSignals = Map<
-  string,
-  { hasPintDrops: boolean; dropCount?: number; latestContributorPrice: number | null }
->;
-
 type RouteListProps = {
   route: Venue[];
   requestedIds?: readonly string[];
@@ -24,7 +19,7 @@ type RouteListProps = {
   drinkPrices?: ReadonlyMap<string, MapLensPrice> | null;
   drinkPriceStatus?: CategoryPriceIndexStatus;
   activeVenueId: string | undefined;
-  venueSignals: VenueSignals;
+  stopPrices: readonly (number | null)[];
   legSummary: RouteLegsSummary;
   onTheWayByLeg: Map<number, OnTheWayPoi[]>;
   journeyByToIndex?: Map<number, CrawlJourneyLegSummary>;
@@ -39,7 +34,7 @@ export default function RouteList({
   drinkPrices,
   drinkPriceStatus,
   activeVenueId,
-  venueSignals,
+  stopPrices,
   legSummary,
   onTheWayByLeg,
   journeyByToIndex,
@@ -58,7 +53,7 @@ export default function RouteList({
     })),
   );
 
-  const byId = new Map(route.map((venue, index) => [venue.id, { venue, place: placeLabels[index] }]));
+  const byId = new Map(route.map((venue, index) => [venue.id, { venue, place: placeLabels[index], pence: stopPrices[index] }]));
   const slots = requestedIds ?? route.map((venue) => venue.id);
   return (
     <ol className="routeList">
@@ -74,8 +69,7 @@ export default function RouteList({
             </li>
           );
         }
-        const { venue, place } = stop;
-        const signal = venueSignals.get(venue.id);
+        const { venue, place, pence } = stop;
         const leg = legSummary.legs[index];
         const onTheWay = onTheWayByLeg.get(index) ?? [];
         // The card prints the leg FROM this stop, so its journey is keyed by the
@@ -101,7 +95,7 @@ export default function RouteList({
               <p>
                 {drinkPresentation
                   ? mapPlanDrinkPriceDescription(drinkPresentation, venue.id, drinkPrices, drinkPriceStatus)
-                  : formatPrice(signal?.latestContributorPrice ?? venue.cheapestPrice)}
+                  : formatPrice(pence == null ? null : pence / 100)}
               </p>
               <small>{place}</small>
             </div>

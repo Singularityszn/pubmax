@@ -8,7 +8,9 @@ import {
 import { DAY_MS } from "@/lib/dayMs";
 import { isPlanStopCount } from "@/lib/planStopCount";
 import { cleanSelectedDrinkPriceEvidence, type SelectedDrinkPriceEvidence } from "@/lib/planSelectedDrinkPriceEvidence";
-import { cleanPlanPintPrice, type PlanPintPriceFields } from "@/lib/planPintPrice";
+import { planUsesPintPrices } from "@/lib/planGenerationDto";
+import { isDrinkCategory } from "@/lib/drinks";
+import { cleanPlanPintPrice, type PlanPintPriceFields, type PlanPintPriceOrigin, type RawPlanPintPriceFields } from "@/lib/planPintPrice";
 
 import { PLAN_ROUTE_DRAFT_KEY, PLAN_ROUTE_DRAFT_V2_KEY } from "@/lib/planDraftStorage";
 import { isRecord } from "@/lib/isRecord";
@@ -164,9 +166,26 @@ function cleanStringList(value: unknown, maxItems = 12, maxLength = 240): string
   return values.some((item) => item === null) ? null : values as string[];
 }
 
-function matchingSelectedDrinkPriceEvidence(value: unknown, context: NightContext | null): SelectedDrinkPriceEvidence | null {
-  const price = cleanSelectedDrinkPriceEvidence(value);
-  return price && price.category === planCommunityCategory(context) ? price : null;
+export function cleanRoutePrice(
+  venueId: string,
+  row: RawPlanPintPriceFields & { selectedDrinkPriceEvidence?: unknown; priceCategory?: unknown },
+  context: NightContext | null,
+  origin: PlanPintPriceOrigin,
+  now: number,
+) {
+  if (context && !planUsesPintPrices(context)) {
+    const price = cleanSelectedDrinkPriceEvidence(row.selectedDrinkPriceEvidence);
+    return price && price.category === planCommunityCategory(context) && Date.parse(price.reportedAt) <= now
+      ? { selectedDrinkPriceEvidence: price } : {};
+  }
+  if (row.priceCategory != null && row.priceCategory !== "beer") return {};
+  if (origin === "generated" && row.priceServing != null && row.priceServing !== "pint") return {};
+  return cleanPlanPintPrice(venueId, row, origin, now);
+}
+
+export function routeDraftContext(value: unknown): NightContext | null {
+  if (isRecord(value) && value.drinkCategory != null && !isDrinkCategory(value.drinkCategory)) return null;
+  return cleanNightContext(value);
 }
 
 function cleanAlternative(
@@ -179,12 +198,10 @@ function cleanAlternative(
   const venueId = text(value.venueId, 200);
   const venueName = text(value.venueName ?? value.name, 200);
   if (!venueId || !venueName) return null;
-  const price = matchingSelectedDrinkPriceEvidence(value.selectedDrinkPriceEvidence, context);
   return {
     venueId,
     venueName,
-    ...(price ? { selectedDrinkPriceEvidence: price } : {}),
-    ...cleanPlanPintPrice(venueId, value, "stored", now),
+    ...cleanRoutePrice(venueId, value, context, "stored", now),
   };
 }
 
@@ -223,14 +240,12 @@ function cleanStops(
     if (!venueId || !venueName || !alternatives) return null;
     const reason = nullableText(candidate.reason ?? null, 500);
     if (reason === undefined) return null;
-    const price = matchingSelectedDrinkPriceEvidence(candidate.selectedDrinkPriceEvidence, context);
     return {
       key: index + 1,
       venueId,
       venueName,
       ...(reason ? { reason } : {}),
-      ...(price ? { selectedDrinkPriceEvidence: price } : {}),
-      ...cleanPlanPintPrice(venueId, candidate, "stored", now),
+      ...cleanRoutePrice(venueId, candidate, context, "stored", now),
       alternatives: alternatives.filter((alternative) => alternative.venueId !== venueId),
     };
   });
@@ -281,7 +296,8 @@ function cleanPlanningConfidence(value: unknown): PlanningConfidence | null | un
   if (!["high", "medium", "low"].includes(String(value.level))) return undefined;
   if (typeof value.score !== "number" || !Number.isFinite(value.score) || value.score < 0 || value.score > 1) return undefined;
   if (typeof value.routeReady !== "boolean") return undefined;
-  const missingEvidence = cleanStringList(value.missingEvidence);
+  // A route can carry 11 area checks, 5 request checks, 4 operational checks and the drink price index.
+  const missingEvidence = cleanStringList(value.missingEvidence, 21);
   const warnings = cleanStringList(value.warnings);
   const provenance = cleanProvenance(value.provenance);
   if (!missingEvidence || !warnings || !provenance) return undefined;
@@ -350,7 +366,7 @@ function cleanRouteFields(
   unfinished: boolean,
   now: number,
 ): CleanedRouteFields | null {
-  const nightContext = value.nightContext === null ? null : cleanNightContext(value.nightContext);
+  const nightContext = value.nightContext === null ? null : routeDraftContext(value.nightContext);
   const stops = cleanStops(value.stops, exactKeys, nightContext, unfinished, now);
   const alternatives = cleanAlternatives(value.alternatives ?? [], exactKeys, nightContext, now);
   const routeTotals = cleanRouteTotals(value.routeTotals ?? null);
