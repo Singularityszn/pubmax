@@ -13,6 +13,7 @@ vi.mock("@/lib/authedFetch", async (original) => ({
 }));
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
 import PubComparisonShare from "@/components/tools/PubComparisonShare";
+import StreetRoundComparison from "@/components/drinks/StreetRoundComparison";
 
 const venues: PubComparisonResultVenue[] = ["a", "b"].map((id) => ({
   id: `venue-${id}`, name: "The Crown", address: `${id} Street`, borough: "Islington", items: [],
@@ -39,6 +40,39 @@ afterEach(async () => {
   container.remove();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
+});
+
+it("shares a public round only on request and never forwards the visitor's URL or local choice in the link", async () => {
+  const share = vi.fn().mockResolvedValue(undefined);
+  vi.stubGlobal("navigator", { share });
+  const previous = window.location.href;
+  window.history.replaceState(null, "", "/borough/islington/drink/guinness?invite=private#draft");
+  const pub = { latitude: 51.5, longitude: -0.1, date: "2026-11-09T12:00:00Z" };
+  try {
+    await act(async () => root.render(createElement(StreetRoundComparison, {
+      path: "/borough/islington/drink/guinness#street-round",
+      round: {
+        street: "Upper Street", quantity: 4, drinkLabel: "Guinness", differencePence: 756,
+        venues: [
+          { ...pub, id: "venue-a", name: "The White Swan", pricePence: 421, totalPence: 1684 },
+          { ...pub, id: "venue-b", name: "Hope & Anchor", pricePence: 610, totalPence: 2440 },
+        ],
+      },
+    })));
+    await click("Pick");
+    expect(share).not.toHaveBeenCalled();
+    await click("Share my pick");
+    expect(share).toHaveBeenCalledOnce();
+    const [payload] = share.mock.calls[0]!;
+    expect(payload.url).toBe("https://pubmaxxing.com/borough/islington/drink/guinness#street-round");
+    expect(payload.text).toContain("I’d pick The White Swan.");
+    expect(payload.text).toContain("£16.84");
+    expect(payload.text).toContain("£24.40");
+    expect(payload.text).toContain("9 November 2026");
+    expect(JSON.stringify(payload)).not.toContain("private");
+  } finally {
+    window.history.replaceState(null, "", previous);
+  }
 });
 
 describe("comparison sign-in door", () => {

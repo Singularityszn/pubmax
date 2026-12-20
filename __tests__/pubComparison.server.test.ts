@@ -1,3 +1,4 @@
+import { promises as fs } from "node:fs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const data = vi.hoisted(() => ({ base: vi.fn(), nearby: vi.fn(), lookup: vi.fn(), index: vi.fn(), prices: vi.fn(), bundle: vi.fn(), cached: vi.fn(), put: vi.fn(), key: vi.fn(), route: vi.fn(), reserve: vi.fn() }));
@@ -20,6 +21,10 @@ vi.mock("@/lib/walkRouteProvider", () => ({ orsApiKey: data.key, fetchWalkLeg: d
 vi.mock("@/lib/walkRouteBudget", () => ({ reserveOrsBudget: data.reserve }));
 
 import { loadPubComparison, loadPubComparisonCatalogue, loadPubComparisonSeed, loadNearbyPubComparisons, loadThirdPub } from "@/lib/pubComparison.server";
+import type { DrinkBrandPlaceLanding } from "@/lib/drinkBrandPlaceLanding";
+import { MAP_DATA_REVISION } from "@/lib/mapDataRevision";
+import { streetRoundFor } from "@/lib/streetRound.server";
+import { buildStreetRound } from "@/lib/streetRoundBuild.server";
 
 const request = { venueIds: ["venue-a"], order: [{ category: "beer" as const, drinkLabel: "Guinness", serving: "pint", quantity: 1 }] };
 const price = { pint_name: "Guinness", price_gbp: 5, pub_url: "https://example.com/pub/a", scraped_at_values: "2026-10-01" };
@@ -41,6 +46,43 @@ beforeEach(() => {
 });
 
 describe("comparison service", () => {
+  it("only publishes the street round with two dated, matching pints at the selected branches", async () => {
+    const first = { ...priced[0], id: "venue-cee7f9", address: "1 Upper St" };
+    const second = { ...priced[0], id: "venue-qky1h5", address: "9 Upper Street", prices: [{ ...price, price_gbp: 6.15 }] };
+    const landing: DrinkBrandPlaceLanding = {
+      kind: "borough", placeSlug: "islington", areaName: "Islington", placePhrase: "in Islington",
+      brandSlug: "guinness", brandLabel: "Guinness", collectedAt: null, totalPricedVenues: 21, medianGbp: 6,
+      rows: [{ rank: 1, venueId: first.id, venueName: "The Crown", borough: "Islington",
+        pintName: "Guinness", priceGbp: 5, publisher: null }],
+    };
+    data.prices.mockResolvedValue([first, second]);
+    const round = await buildStreetRound(landing);
+    expect(round).toMatchObject({
+      street: "Upper Street", quantity: 4, differencePence: 460,
+      venues: [{ id: first.id, totalPence: 2000 }, { id: second.id, totalPence: 2460, date: "2026-10-01T00:00:00.000Z" }],
+    });
+    const read = vi.spyOn(fs, "readFile");
+    try {
+      const pack = { revision: MAP_DATA_REVISION, rounds: { islington: round } };
+      read.mockResolvedValueOnce(JSON.stringify(pack));
+      await expect(streetRoundFor(landing)).resolves.toEqual(round);
+      read.mockResolvedValueOnce(JSON.stringify({ ...pack, revision: "other-build" }));
+      await expect(streetRoundFor(landing)).resolves.toBeNull();
+      read.mockResolvedValueOnce(JSON.stringify({ ...pack, rounds: { islington: { ...round, differencePence: 100 } } }));
+      await expect(streetRoundFor(landing)).resolves.toBeNull();
+    } finally {
+      read.mockRestore();
+    }
+    data.prices.mockResolvedValue([first, { ...second, prices: [{ ...price, measure: "half" }] }]);
+    await expect(buildStreetRound(landing)).resolves.toBeNull();
+    data.prices.mockResolvedValue([first, { ...second, prices: [{ ...price, scraped_at_values: "" }] }]);
+    await expect(buildStreetRound(landing)).resolves.toBeNull();
+    data.prices.mockResolvedValue([first, { ...second, address: "9 Lower Street" }]);
+    await expect(buildStreetRound(landing)).resolves.toBeNull();
+    data.prices.mockResolvedValue([first, second]);
+    await expect(buildStreetRound({ ...landing, rows: [{ ...landing.rows[0], priceGbp: 4 }] })).resolves.toBeNull();
+  });
+
   it("finds a distinct third pub close to both choices regardless of order or price coverage", async () => {
     const rows = [0, 0.02, 0.001, 0.01, 0.009].map((offset, i) => ({
       id: "venue-" + "abcde"[i], name: "Pub " + i, kind: "pub", borough: "Camden",
