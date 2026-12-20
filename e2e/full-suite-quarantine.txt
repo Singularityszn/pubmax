@@ -20,9 +20,6 @@
 [chromium-gl] › map-gl.spec.ts › /map spends its one bounded style reload, then surfaces the honest tile card
 [chromium-gl] › map-gl.spec.ts › desktop area search resolves a gazetteer locality and fits the map
 
-# https://github.com/Singularityszn/pubmax/issues/2701 mobile-invite-map-prompt.spec.ts
-[chromium] › mobile-invite-map-prompt.spec.ts › guest RSVP reveals one ordered map handoff that fits mobile
-
 # https://github.com/Singularityszn/pubmax/issues/2701 night-memory-removal.spec.ts
 [chromium] › night-memory-removal.spec.ts › a Memory is removed with the Moments inside it
 
@@ -142,11 +139,6 @@
 [chromium] › pal-published-menu.spec.ts › 390px: Pal shows accepted Organic Pinot Grigio, Riff, Italy evidence for Price of Organic Pinot Grigio at Sherlock Holmes
 [chromium] › pal-published-menu.spec.ts › 1440px: Pal shows accepted Organic Pinot Grigio, Riff, Italy evidence for Price of Organic Pinot Grigio at Sherlock Holmes
 
-# https://github.com/Singularityszn/pubmax/issues/3864 pint-compass.spec.ts
-[chromium] › pint-compass.spec.ts › light: the needle points at the cheapest listed pint and says when you face it
-[chromium] › pint-compass.spec.ts › dark: the needle points at the cheapest listed pint and says when you face it
-[chromium] › pint-compass.spec.ts › a refused location offers the areas, and an area answers
-
 # https://github.com/Singularityszn/pubmax/issues/3864 places-tab.spec.ts
 [chromium] › places-tab.spec.ts › places tab @390 › /map root stays London for a bookmark, whatever city is set
 
@@ -157,20 +149,6 @@
 
 # https://github.com/Singularityszn/pubmax/issues/3864 plan-loop.spec.ts
 [chromium] › plan-loop.spec.ts › host sends the invite first after Lock and meets Night mode on the next visit
-
-# https://github.com/Singularityszn/pubmax/issues/3864 plan-night-receipt.spec.ts
-[chromium] › plan-night-receipt.spec.ts › a host capability cookie without its bound account shows no Night Receipt
-
-# https://github.com/Singularityszn/pubmax/issues/3864 plan-public-preview-cache.spec.ts
-[chromium] › plan-public-preview-cache.spec.ts › anonymous anchored Plan HTML and APIs withhold the accepted venue
-[chromium] › plan-public-preview-cache.spec.ts › the worker refuses legacy Plan HTML during navigation network failures
-
-# https://github.com/Singularityszn/pubmax/issues/3864 plan-round-bridge.spec.ts
-[chromium] › plan-round-bridge.spec.ts › an active Plan starts a Round with its ordered stops
-
-# https://github.com/Singularityszn/pubmax/issues/3864 plan-route-editor-integrity.spec.ts
-[chromium] › plan-route-editor-integrity.spec.ts › a stale save re-seeds the editor from the stored route and prints one line
-[chromium] › plan-route-editor-integrity.spec.ts › a triple-clicked Save sends one PATCH and leaves one line on screen
 
 # https://github.com/Singularityszn/pubmax/issues/3864 plan-single-stop.spec.ts
 [chromium] › plan-single-stop.spec.ts › describe-first builds a real 1-stop outing at 390px
