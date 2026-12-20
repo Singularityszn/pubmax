@@ -1,15 +1,41 @@
+import type { Browser, BrowserContext } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 
-import { installAuthDoubles } from "./helpers/authDoubles";
 import { expect, test } from "./helpers/ownClientIp";
+import { completeRealPlanHostOnboarding, seedRealPlanHost } from "./helpers/realPlanAuth";
 import { slimListedPrice } from "./helpers/slimListedPrice";
 
 const SHAKESPEARES_HEAD = slimListedPrice("venue-e1srzr");
 const GOLDEN_LION = slimListedPrice("venue-15i2wst");
-const [LOWEST, HIGHEST] = [SHAKESPEARES_HEAD, GOLDEN_LION].sort((left, right) => left.priceGbp - right.priceGbp);
-const SPEND_LABEL = LOWEST.priceGbp === HIGHEST.priceGbp
-  ? `${LOWEST.priceLabel} per pint`
-  : `${LOWEST.priceLabel}–${HIGHEST.priceLabel} per pint`;
+// The invite shows one pint per person at each stop as a cost per head.
+const SPEND_LABEL = `£${(SHAKESPEARES_HEAD.priceGbp + GOLDEN_LION.priceGbp).toFixed(2)} a head`;
+
+// Saving a Plan needs an account the server verifies, so a real host makes
+// each plan in its own context on the disposable Plan auth runner.
+const hostContexts: BrowserContext[] = [];
+const hosts: Array<Awaited<ReturnType<typeof seedRealPlanHost>>> = [];
+test.afterEach(async () => {
+  for (const context of hostContexts.splice(0)) await context.close();
+  for (const host of hosts.splice(0)) await host.cleanup();
+});
+
+async function createPlan(browser: Browser, baseURL: string, ownClientIp: string, title: string, stops: Array<{ venueId: string; venueName: string }>) {
+  const context = await browser.newContext({ baseURL, extraHTTPHeaders: { "x-real-ip": ownClientIp } });
+  hostContexts.push(context);
+  const hostPage = await context.newPage();
+  const host = await seedRealPlanHost(hostPage);
+  hosts.push(host);
+  await completeRealPlanHostOnboarding(hostPage);
+  const created = await context.request.post("/api/plans", {
+    headers: { authorization: `Bearer ${host.accessToken}`, "idempotency-key": randomUUID() },
+    data: { title, creatorName: "Local host", startTime: new Date(Date.now() + 3 * 3600_000).toISOString(), stops },
+  });
+  expect(created.status()).toBe(201);
+  const id: string = (await created.json()).plan.plan.id;
+  const { inviteToken } = await (await context.request.get(`/api/plans/${id}`)).json() as { inviteToken?: string | null };
+  expect(inviteToken).toBeTruthy();
+  return { id, inviteToken: inviteToken as string };
+}
 
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
@@ -21,19 +47,15 @@ test.beforeEach(async ({ page }) => {
 });
 
 for (const width of [390, 1440]) {
-  test(`invite pint prices keep their unit without source text at ${width}px`, async ({ page, request }) => {
-    const created = await request.post("/api/plans", { headers: { "idempotency-key": randomUUID() }, data: {
-      title: "Local invite price proof", creatorName: "Local host",
-      startTime: new Date(Date.now() + 3 * 3600_000).toISOString(),
-      stops: [{ venueId: "venue-e1srzr", venueName: "Shakespeares Head (Soho)" }, { venueId: "venue-15i2wst", venueName: "Golden Lion (Soho)" }],
-    } });
-    expect(created.status()).toBe(201);
-    const id = (await created.json()).plan.plan.id;
-    const state = await (await request.get(`/api/plans/${id}`)).json();
-    expect(state.inviteToken).toBeTruthy();
+  test(`invite pint prices keep their unit without source text at ${width}px`, { tag: "@disposable-plan-auth" }, async ({ browser, baseURL, ownClientIp, page }) => {
+    const { inviteToken } = await createPlan(browser, baseURL!, ownClientIp, "Local invite price proof", [
+      { venueId: "venue-e1srzr", venueName: "Shakespeares Head (Soho)" },
+      { venueId: "venue-15i2wst", venueName: "Golden Lion (Soho)" },
+    ]);
     await page.setViewportSize({ width, height: 900 });
-    await page.goto(`/invite/${state.inviteToken}`);
+    await page.goto(`/invite/${inviteToken}`);
     await expect(page.locator(".invite__spend")).toHaveText(SPEND_LABEL);
+    await expect(page.locator(".invite__spend + .invite__softNote")).toHaveText("One pint per person at each stop.");
     const stop = page.locator(".invite__stop").filter({ hasText: "Shakespeares Head" });
     await expect(stop).not.toContainText(`Listed by ${SHAKESPEARES_HEAD.source}`);
     await expect(stop.getByRole("link", { name: "Pint Prices", exact: true })).toHaveCount(0);
@@ -41,23 +63,19 @@ for (const width of [390, 1440]) {
   });
 }
 
-// A guest who joined by name on the plan, then signs in, holds a member cookie
-// that is not the account's reply. The server refuses that pairing with 403
-// PLAN_INVITE_RSVP_FORBIDDEN (__tests__/planInviteRsvpModerationRoute.test.ts).
-// The keyless server cannot verify the account, so the refusal is answered in
+// A guest whose member cookie on the plan is not the account's reply gets
+// 403 PLAN_INVITE_RSVP_FORBIDDEN (__tests__/planInviteRsvpModerationRoute.test.ts).
+// That pairing needs two accounts in one browser, so the refusal is answered in
 // the page, and this proves the way back to the plan.
-test("a guest who joined on the plan can return there from an RSVP ownership refusal", async ({ page, request }) => {
+test("a guest who joined on the plan can return there from an RSVP ownership refusal", { tag: "@disposable-plan-auth" }, async ({ browser, baseURL, ownClientIp, page }) => {
   test.setTimeout(60_000);
-  const created = await request.post("/api/plans", { headers: { "idempotency-key": randomUUID() }, data: {
-    title: "Local existing crew proof", creatorName: "Local host",
-    startTime: new Date(Date.now() + 3 * 3600_000).toISOString(),
-    stops: [{ venueId: "venue-e1srzr", venueName: "Shakespeares Head (Soho)" }],
-  } });
-  expect(created.status()).toBe(201);
-  const id = (await created.json()).plan.plan.id;
-  const { inviteToken } = await (await request.get(`/api/plans/${id}`)).json();
+  const { id, inviteToken } = await createPlan(browser, baseURL!, ownClientIp, "Local existing crew proof", [
+    { venueId: "venue-e1srzr", venueName: "Shakespeares Head (Soho)" },
+  ]);
   await page.setViewportSize({ width: 390, height: 900 });
-  const auth = await installAuthDoubles(page);
+  const guest = await seedRealPlanHost(page);
+  hosts.push(guest);
+  const handle = await completeRealPlanHostOnboarding(page);
   await page.route(`**/api/plans/${id}/invite-rsvp`, async (route) => {
     if (route.request().method() !== "POST") return route.fallback();
     await route.fulfill({
@@ -66,12 +84,10 @@ test("a guest who joined on the plan can return there from an RSVP ownership ref
     });
   });
   await page.goto(`/plan/${id}#invite=${inviteToken}`);
-  await page.getByRole("textbox", { name: "Your name is enough.", exact: true }).fill("Local guest");
   await page.getByRole("button", { name: "I’m in", exact: true }).click();
-  await expect(page.locator(".planCrew")).toContainText("Local guest");
-  await auth.signedInAs("A");
+  await expect(page.locator(".planCrew")).toContainText(`@${handle}`);
   await page.goto(`/invite/${inviteToken}`);
-  await expect(page.getByText("Replying as @karan", { exact: true })).toBeVisible();
+  await expect(page.locator(".inviteRsvp__as")).toHaveText(`Replying as @${handle}`);
   await page.getByRole("button", { name: "Maybe", exact: true }).click();
   await expect(page.getByRole("button", { name: "Maybe", exact: true })).toHaveAttribute("aria-pressed", "true");
   await page.getByRole("button", { name: "RSVP", exact: true }).click();
