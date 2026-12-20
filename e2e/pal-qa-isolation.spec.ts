@@ -1,9 +1,12 @@
-import { test, expect, type Page } from '@playwright/test';
+import { type Page } from '@playwright/test';
+import { test, expect } from './helpers/ownClientIp';
+import { completeRealPlanHostOnboarding, seedRealPlanHost } from './helpers/realPlanAuth';
 import { DEFAULT_PAL_DRAFT } from '../lib/pubPal';
 import { ACCOUNTS, AUTH_STORAGE_KEY, DEVICE_ACCOUNTS_KEY, installAuthDoubles, seedSignedIn } from './helpers/authDoubles';
 import { installDeterministicMapBasemap } from './helpers/mapNetworkFixtures';
 import { holdLondonEvening, LONDON_EVENING } from './helpers/themeClock';
 import { createPlanIntakeDraft } from '../lib/planIntake';
+import { describeFirstQuery, openPlanSuggestions } from './helpers/planDescribeFirst';
 
 test.describe.configure({ timeout: 120_000 });
 
@@ -43,6 +46,18 @@ async function switchToB(page: Page) {
   // Keep subsequent document navigations on the account selected through the UI.
   await page.evaluate(() => localStorage.setItem('__e2e_signed_in_account', 'B'));
 }
+// A blank Plan opens as the builder (#3913). Its describe field sits behind More, "Suggest pubs".
+async function openPlanDescribe(page: Page) {
+  await openPlanSuggestions(page);
+  return describeFirstQuery(page);
+}
+// An in-app Pal link opens Pal as a sheet over the screen (#3935). Its own link loads the full Pal page.
+async function openPalPage(page: Page) {
+  await page.locator('a[href="/pal"]').first().click();
+  const sheet = page.getByRole('dialog', {name:'Pub Pal', exact:true});
+  await sheet.getByRole('link', {name:"Your Pal's look and memory", exact:true}).click();
+  await expect(page).toHaveURL(/\/pal$/);
+}
 async function shot(page: Page, name: string) {
   if (EVIDENCE) {
     await expect(page.locator(".mapLoading")).toBeHidden({timeout:60_000});
@@ -54,7 +69,7 @@ test('account B opens Plan without account A\'s saved request or accessibility a
   await seed(page);
   await page.goto('/plan');
   await expect(page.getByRole('button',{name:'Account options for '+ACCOUNTS.A.name,exact:true})).toBeVisible();
-  const query = page.locator('#plan-describe-first-query');
+  const query = await openPlanDescribe(page);
   await query.fill('A private outing in Soho');
   await expect.poll(() => page.evaluate(() => {
     const raw = sessionStorage.getItem('pubmax:plan-draft:v2');
@@ -85,7 +100,7 @@ test('account B opens Plan without account A\'s saved request or accessibility a
   }
   await page.goto('/plan');
   await expect(page.getByRole('button',{name:'Account options for '+ACCOUNTS.B.name,exact:true})).toBeVisible();
-  await expect(page.locator('#plan-describe-first-query')).toHaveValue('');
+  await expect(await openPlanDescribe(page)).toHaveValue('');
   await expect(page.getByRole('button',{name:/Step.free/i,pressed:true})).toHaveCount(0);
   await shot(page, 'plan-private-account-b');
 });
@@ -96,7 +111,7 @@ test('a mounted Plan form drops account A\'s request when B takes over', async (
   await seed(page);
   await page.goto('/plan');
   await expect(page.getByRole('button',{name:'Account options for '+ACCOUNTS.A.name,exact:true})).toBeVisible();
-  const query = page.locator('#plan-describe-first-query');
+  const query = await openPlanDescribe(page);
   const savedRequest = () => page.evaluate(() => {
     const raw = sessionStorage.getItem('pubmax:plan-draft:v2');
     return raw ? JSON.parse(raw).draft.conciergeQuery : null;
@@ -106,9 +121,11 @@ test('a mounted Plan form drops account A\'s request when B takes over', async (
   await shot(page, 'plan-mounted-account-a');
   await switchToB(page);
   await shot(page, 'plan-mounted-switched-to-b');
-  await expect(query).toHaveValue('');
   expect(await savedRequest()).toBeNull();
-  await query.fill('Two pubs near Borough');
+  // The mounted composer starts again as B's blank builder.
+  const bQuery = await openPlanDescribe(page);
+  await expect(bQuery).toHaveValue('');
+  await bQuery.fill('Two pubs near Borough');
   await expect.poll(savedRequest).toBe('Two pubs near Borough');
   const stored = await page.evaluate(() => JSON.stringify({...sessionStorage})+JSON.stringify({...localStorage}));
   expect(stored).not.toContain('A private outing in Soho');
@@ -230,21 +247,54 @@ test('a mounted crawl celebration retires on an account switch', async ({ page }
   await shot(page,'celebration-account-b');
 });
 
-test('a mounted private recap postcard retires on an account switch', async ({ page, request }) => {
-  const creation=await request.post('/api/plans',{headers:{'idempotency-key':crypto.randomUUID()},data:{title:'Privacy test night',creatorName:'Disposable host',startTime:new Date().toISOString(),stops:STOPS.map(venueId=>({venueId,venueName:venueId}))}});
-  expect(creation.ok()).toBe(true);
-  const created=await creation.json();
-  const id=created.plan.plan.id;
-  await seed(page);
-  await page.route(`**/api/plans/${id}/recap`,route=>route.fulfill({json:{visibility:'member',completed:true,stopCount:3,shareText:'Privacy test night',view:{title:'Privacy test night',completedAt:new Date().toISOString(),route:STOPS.map((venueId,position)=>({venueId,position,venueName:venueId,caption:null})),pints:[],photos:[],ending:null,guardian:null,closingLine:'A night kept.',stats:{stopCount:3,pintCount:0,totalGbp:null,cheapestPintGbp:null}}}}));
-  await page.goto(`/plan/${id}/recap`);
-  const postcard=page.getByTestId('pal-postcard');
-  await expect(page.getByRole('heading',{name:'A postcard from Ripley',exact:true})).toBeVisible();
-  await postcard.scrollIntoViewIfNeeded();
-  await shot(page,'postcard-account-a');
-  await switchToB(page);
-  await expect(postcard).toHaveCount(0);
-  await shot(page,'postcard-account-b');
+// Only a signed-in account can create a Plan, and the e2e doubles cannot sign
+// in to the server. So A and B are genuine disposable accounts on the real Plan
+// auth lane, and only the recap read is faked.
+test('a mounted private recap postcard retires on an account switch', { tag: '@disposable-plan-auth' }, async ({ page, browser, baseURL, ownClientIp }) => {
+  const otherContext=await browser.newContext({baseURL,serviceWorkers:'block',extraHTTPHeaders:{'x-real-ip':ownClientIp}});
+  const hosts: Awaited<ReturnType<typeof seedRealPlanHost>>[]=[];
+  try {
+    const storageKey=`sb-${new URL(process.env.PW_DISPOSABLE_SUPABASE_URL!).hostname.split('.')[0]}-auth-token`;
+    const session=(actor: Page)=>actor.evaluate(key=>JSON.parse(localStorage.getItem(key)!) as {refresh_token:string;user:{id:string;email:string}},storageKey);
+    hosts.push(await seedRealPlanHost(page));
+    const handleA=await completeRealPlanHostOnboarding(page);
+    const otherPage=await otherContext.newPage();
+    hosts.push(await seedRealPlanHost(otherPage));
+    const handleB=await completeRealPlanHostOnboarding(otherPage);
+    const [a,b]=[await session(page),await session(otherPage)];
+    await otherContext.close();
+    const palA={...pal,ownerId:a.user.id};
+    await page.addInitScript(({pal,remembered,accountsKey})=>{
+      if (sessionStorage.getItem('pal-privacy-recap-seeded')) return;
+      sessionStorage.setItem('pal-privacy-recap-seeded','1');
+      localStorage.setItem('pubmax_account_owner',pal.ownerId);
+      localStorage.setItem('pubmax_pub_pal_v1',JSON.stringify(pal));
+      localStorage.setItem(accountsKey,JSON.stringify(remembered.map(account=>({...account,lastActiveAt:Date.now()}))));
+    },{pal:palA,accountsKey:DEVICE_ACCOUNTS_KEY,remembered:[[a,handleA],[b,handleB]].map(([s,handle])=>{
+      const account=s as typeof a;
+      return {userId:account.user.id,refreshToken:account.refresh_token,email:account.user.email,handle:handle as string};
+    })});
+    await page.route('**/api/pub-pal',route=>route.request().method()==='GET'?route.fulfill({json:{pal:palA}}):route.fallback());
+    const creation=await page.request.post('/api/plans',{headers:{'idempotency-key':crypto.randomUUID(),authorization:`Bearer ${hosts[0].accessToken}`},data:{title:'Privacy test night',creatorName:'Disposable host',startTime:new Date().toISOString(),stops:STOPS.map(venueId=>({venueId,venueName:venueId}))}});
+    expect(creation.status()).toBe(201);
+    const id=(await creation.json()).plan.plan.id;
+    await page.route(`**/api/plans/${id}/recap`,route=>route.fulfill({json:{visibility:'member',completed:true,stopCount:3,shareText:'Privacy test night',view:{title:'Privacy test night',completedAt:new Date().toISOString(),route:STOPS.map((venueId,position)=>({venueId,position,venueName:venueId,caption:null})),pints:[],photos:[],ending:null,guardian:null,closingLine:'A night kept.',stats:{stopCount:3,pintCount:0,totalGbp:null,cheapestPintGbp:null}}}}));
+    await page.goto(`/plan/${id}/recap`);
+    const postcard=page.getByTestId('pal-postcard');
+    await expect(page.getByRole('heading',{name:'A postcard from Ripley',exact:true})).toBeVisible();
+    await postcard.scrollIntoViewIfNeeded();
+    await shot(page,'postcard-account-a');
+    await page.getByRole('button',{name:`Account options for @${handleA}`,exact:true}).click();
+    const menu=page.locator('.authAccountMenu');
+    await menu.getByRole('button',{name:'Switch account',exact:true}).click();
+    await menu.locator('.authSwitcherRow').filter({has:page.getByText(`@${handleB}`,{exact:true})}).click();
+    await expect(page.getByRole('button',{name:`Account options for @${handleB}`,exact:true})).toBeVisible();
+    await expect(postcard).toHaveCount(0);
+    await shot(page,'postcard-account-b');
+  } finally {
+    await otherContext.close();
+    for (const host of hosts) await host.cleanup();
+  }
 });
 
 for (const state of ['hidden','deleted'] as const) {
@@ -330,7 +380,7 @@ test('B opens Pal and returns to the map without inheriting A\'s night', async (
   await page.goto('/map');
   await expect(page.locator('.palMapMarker[role="button"]')).toBeVisible({timeout:60000});
   await switchToB(page);
-  await page.locator('a[href="/pal"]').first().click();
+  await openPalPage(page);
   await expect(page.getByRole('heading',{name:'Moss',exact:true})).toBeVisible();
   await page.locator('a[href="/map"]').first().click();
   await expect(page.locator('.palSummon')).toContainText('Moss');
@@ -411,7 +461,7 @@ test('the voice panel and written chat reject A\'s next-stop shortcut for B', as
   await page.goto('/map');
   await expect(page.locator('.palMapMarker[role="button"]')).toBeVisible({timeout:60000});
   await switchToB(page);
-  await page.locator('a[href="/pal"]').first().click();
+  await openPalPage(page);
   await expect(page.getByRole('heading',{name:'Moss',exact:true})).toBeVisible();
   const voiceInput=page.getByRole('textbox',{name:/^Message your Pub Pal/});
   await voiceInput.fill('next stop');

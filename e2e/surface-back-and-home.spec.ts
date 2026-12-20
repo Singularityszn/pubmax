@@ -102,56 +102,25 @@ async function selectLayersTab(page: Page): Promise<void> {
 test.describe("every surface offers a way back and a way home", () => {
   test.use({ viewport: PHONE });
 
-  test("the first sheet over the map has Home and no Back", async ({ page }) => {
+  test("Back restores Layers and Home closes the map controls", async ({ page }) => {
     await openPhoneMap(page);
     await openSheetFromTopBar(page, "More map controls");
-
     await expect(home(page)).toHaveCount(1);
     await expect(back(page)).toHaveCount(0);
-    // Home is the only control, so it names this sheet rather than a journey.
     await expect(home(page)).toHaveAccessibleName(/Close Map controls/i);
-  });
 
-  test("a second sheet gains a Back that names where it goes", async ({ page }) => {
-    await openPhoneMap(page);
-    await openSheetFromTopBar(page, "More map controls");
     await selectLayersTab(page);
     await openPlannerFromSheet(page);
-
     await expect(back(page)).toHaveCount(1);
     await expect(back(page)).toHaveAccessibleName("Back to Map controls");
-    // Home stops claiming to close THIS sheet, because it closes them all.
     await expect(home(page)).toHaveAccessibleName(/Close and return to/i);
-  });
-
-  test("Back steps to the parent, Home leaves from any depth", async ({ page }) => {
-    await openPhoneMap(page);
-    await openSheetFromTopBar(page, "More map controls");
-    await selectLayersTab(page);
-    await openPlannerFromSheet(page);
 
     await back(page).click();
-    // Back lands on the sheet that opened the planner, not on the map.
     await expect(sheet(page)).toHaveAttribute("data-sheet-kind", "layers");
     await expect(back(page)).toHaveCount(0);
-
+    await expect(page.getByRole("tab", { name: "Layers" })).toHaveAttribute("aria-selected", "true");
     await home(page).click();
     await expect(sheet(page)).toHaveCount(0);
-  });
-
-  test("Back restores the section the reader left, not a default", async ({ page }) => {
-    await openPhoneMap(page);
-    await openSheetFromTopBar(page, "More map controls");
-    // Leave the sheet on a section that is NOT the one it opens on.
-    await selectLayersTab(page);
-
-    await openPlannerFromSheet(page);
-
-    await back(page).click();
-    await expect(sheet(page)).toHaveAttribute("data-sheet-kind", "layers");
-    // The reader gets back what they had. Reopening on "Key" would be a
-    // different sheet wearing the same name.
-    await expect(page.getByRole("tab", { name: "Layers" })).toHaveAttribute("aria-selected", "true");
   });
 
   test("the browser's Back agrees with the Back arrow", async ({ page }) => {

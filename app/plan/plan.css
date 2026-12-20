@@ -231,10 +231,8 @@
    lifts it past the surface --muted was tuned against: the tertiary ink read
    4.32:1 there. Body copy on it takes the secondary ink, and the eyebrow takes
    the same stamp ink the crew panel's own stamp does. */
-.matchGroupPrefs__eyebrow,
 .matchGroupPrefs__intro,
 .matchGroupPrefs__status { margin: 0; color: var(--color-text-soft); font-size: var(--text-xs); line-height: 1.45; }
-.matchGroupPrefs__eyebrow { color: var(--plan-stamp-ink); font-weight: 850; letter-spacing: 0.01em; }
 .matchGroupPrefs__field { display: grid; gap: 7px; }
 .matchGroupPrefs__field > strong { font-size: var(--text-xs); }
 .matchGroupPrefs__chips,

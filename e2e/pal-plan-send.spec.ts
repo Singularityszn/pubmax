@@ -1,34 +1,13 @@
 import { type Page } from "@playwright/test";
 
+import { setFirstPintIn } from "./helpers/planFirstPint";
 import { expect, test } from "./helpers/realPlanHost";
+import { expectHydrated } from "./helpers/streamedPage";
 
 // Pal Plan send: Pub Pal crawl ask lands in Plan, auto-generates, locks, shares one link.
 
 const PHONE = { width: 390, height: 844 };
 const DESKTOP = { width: 1280, height: 800 };
-
-async function askOnPhone(page: Page, ask: string) {
-  await page.getByRole("textbox", { name: /Where, how many, what budget/i }).fill(ask);
-  await page.getByRole("button", { name: "Ask" }).click();
-  await expect(page.locator(".palChatBubble--pending")).toHaveCount(0, {
-    timeout: 20_000,
-  });
-}
-
-async function futureLondonFirstPint(): Promise<string> {
-  const when = new Date(Date.now() + 3 * 60 * 60 * 1000);
-  const parts = new Intl.DateTimeFormat("en-GB", {
-    timeZone: "Europe/London",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  }).formatToParts(when);
-  const lookup = (type: string) => parts.find((part) => part.type === type)?.value ?? "00";
-  return `${lookup("year")}-${lookup("month")}-${lookup("day")}T${lookup("hour")}:${lookup("minute")}`;
-}
 
 async function dismissOnboarding(page: Page) {
   await page.addInitScript(() => {
@@ -42,14 +21,21 @@ async function dismissOnboarding(page: Page) {
 async function palToLockedPlan(page: Page) {
   await page.goto("/pal/chat");
   const ask = "Plan a crawl in Soho for 4";
-  await askOnPhone(page, ask);
+  await page.getByRole("textbox", { name: /Where, how many, what budget/i }).fill(ask);
+  const send = page.getByRole("button", { name: "Ask", exact: true });
+  await expectHydrated(send);
+  await send.click();
+  await expect(page.locator(".palChatRow--user")).toHaveText(ask);
+  await expect(page.locator(".palChatBubble--pending")).toHaveCount(0, {
+    timeout: 20_000,
+  });
   const answer = page.locator(".palChatRow--pal").last();
   await answer.getByRole("link", { name: "Open in Plan" }).click();
   await expect(page).toHaveURL(/\/plan\?/);
   await expect(page.getByText("Route ready.")).toBeVisible({
     timeout: 30_000,
   });
-  await page.getByLabel("First pint").fill(await futureLondonFirstPint());
+  await setFirstPintIn(page, 3 * 60);
   await page.getByRole("button", { name: "Regenerate route" }).click();
   await expect(page.getByText("Route refreshed.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Lock it in" })).toBeEnabled();
@@ -79,6 +65,7 @@ for (const [label, viewport] of [
     await expect(page.getByRole("link", { name: "Send on WhatsApp" })).toBeVisible();
     const copyButton = page.getByRole("button", { name: "Copy invite link" });
     await expect(copyButton).toBeVisible();
+    await expectHydrated(copyButton);
     await copyButton.click();
     await expect(page.locator(".planHostInviteLink__status")).toHaveText("Invite link copied.");
   });
