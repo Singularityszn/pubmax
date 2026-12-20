@@ -127,12 +127,6 @@
   flex-shrink: 0;
 }
 
-.nmnAnythingSource {
-  font-size: var(--text-2xs);
-  line-height: 1.35;
-  color: var(--muted);
-}
-
 .nmnAnythingMore {
   margin: 0;
   font-size: var(--text-sm);
@@ -191,12 +185,6 @@
   align-items: center;
   gap: var(--space-2);
   margin: 0;
-}
-
-.nmnRouletteSource {
-  font-size: var(--text-2xs);
-  line-height: 1.35;
-  color: var(--muted);
 }
 
 .nmnRouletteWalk {
