@@ -171,8 +171,10 @@ async function exchangeFrame(page: Page, laneLeft: number) {
   return page.evaluate((lane) => {
     const planner = document.querySelector<HTMLElement>(".mapDrawer.left.springDrawer");
     const venue = document.querySelector<HTMLElement>(".mapDrawer.right.springDrawer");
-    if (!planner || !venue) throw new Error("desktop drawers are missing");
+    const toolbar = document.querySelector<HTMLElement>(".mapToolbar");
+    if (!planner || !venue || !toolbar) throw new Error("desktop drawers or toolbar are missing");
     const { x: plannerX, width: plannerWidth } = planner.getBoundingClientRect();
+    const toolbarX = toolbar.getBoundingClientRect().x;
     const box = venue.getBoundingClientRect();
     let venuePaintedInLane = 0;
     for (let x = lane + 1; x < Math.min(box.right, lane + 400); x += 8) {
@@ -181,7 +183,7 @@ async function exchangeFrame(page: Page, laneLeft: number) {
         if (hit && venue.contains(hit)) venuePaintedInLane += 1;
       }
     }
-    return { plannerX, plannerWidth, venuePaintedInLane };
+    return { plannerX, plannerWidth, toolbarX, venuePaintedInLane };
   }, laneLeft);
 }
 
@@ -396,9 +398,9 @@ test("1440px planner hands ownership to venue and Back restores composed state",
     mapAfter.x + mapAfter.width - EDGE_GUTTER + SUBPIXEL_TOLERANCE,
   );
   expect(toolbarOpen.x).toBeLessThanOrEqual(toolbarBeforeOwnershipChange.x + SUBPIXEL_TOLERANCE);
-  if (toolbarMid) {
-    expect(toolbarMid.x).toBeLessThanOrEqual(toolbarBeforeOwnershipChange.x + SUBPIXEL_TOLERANCE);
-    expect(toolbarMid.x).toBeGreaterThanOrEqual(toolbarOpen.x - SUBPIXEL_TOLERANCE);
+  if (midFrame) {
+    expect(midFrame.toolbarX).toBeLessThanOrEqual(toolbarBeforeOwnershipChange.x + SUBPIXEL_TOLERANCE);
+    expect(midFrame.toolbarX).toBeGreaterThanOrEqual(toolbarOpen.x - SUBPIXEL_TOLERANCE);
   }
   expect(mapAfter).toEqual(mapBefore);
   await captureDrawerExchange(page, "venue-open");
