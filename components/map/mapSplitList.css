@@ -146,7 +146,7 @@
     display: none;
   }
 
-  .appShell:has(> .mapSplitList):is(.planning-open, .story-open):has(.mapRail) .mapStage .maplibregl-ctrl-top-right {
+  .appShell:has(> .mapSplitList):is(.planning-open, .story-open):has(.mapRail:not(:empty)) .mapStage .maplibregl-ctrl-top-right {
     right: var(--map-chrome-inset, 10px);
   }
 

@@ -26099,6 +26099,43 @@
         "rowCount": 57055,
         "siteHarvestRows": 14872
       }
+    },
+    {
+      "decidedOn": "2026-12-19",
+      "rule": "isCategoryQuarantined (lib/ukPriceBundle.ts)",
+      "reason": "insufficient-pint-evidence",
+      "note": "Two beer lines name no drink and no measure. The Lord Napier Star £6 is its Wednesday Craft Beer of the Month. The Three Crowns £5.80 came from its digestifs PDF. Newer pint prices for both pubs remain.",
+      "afterLaterPublications": 446,
+      "rows": [
+        {
+          "sha256": "36f47f3010bd19b1fbdda5dd1e8b195b1803ac3dffb19f2f56eeb3af2d1b4430",
+          "host": "threecrownsn16.com",
+          "venueId": "venue-uk-w816170887",
+          "category": "beer",
+          "drinkLabel": null,
+          "priceGbp": 5.8,
+          "sourceUrl": "https://admin.threecrownsn16.com/uploads/menus/digestifs_2026-08-18.pdf",
+          "observedAt": "2026-09-21T18:56:14.089Z"
+        },
+        {
+          "sha256": "f2a00d2c044b85fbd2769ce03da680c382bada924b08c6b92cc3cdffe7990ac1",
+          "host": "lordnapierstar.co.uk",
+          "venueId": "venue-uk-w525700383",
+          "category": "beer",
+          "drinkLabel": null,
+          "priceGbp": 6,
+          "sourceUrl": "https://lordnapierstar.co.uk",
+          "observedAt": "2026-09-21T18:52:39.036Z"
+        }
+      ],
+      "historicalBundle": {
+        "rowCount": 6293,
+        "siteHarvestRows": 2178
+      },
+      "currentBundle": {
+        "rowCount": 57053,
+        "siteHarvestRows": 14870
+      }
     }
   ],
   "bundleReconciliations": [
@@ -29305,39 +29342,57 @@
     },
     {
       "afterLaterPublications": 446,
-      "afterBundleWithdrawals": 28,
+      "afterBundleWithdrawals": 29,
       "currentLedger": {
         "sha256": "94f8d7c8dcf627e6959c8551da82a24dfa4340b6f6bd4cf3038fbd0e5e2305f5",
         "rowCount": 16985,
         "rowIdentitySetSha256": "c8996929041213196a88acb8e5705ecee7424c4b4792e9a98679c41f36fb11de"
       },
       "previousBundle": {
-        "rowCount": 176919,
-        "siteHarvestRows": 15461
+        "rowCount": 57053,
+        "siteHarvestRows": 14870
       },
       "currentBundle": {
-        "rowCount": 178710,
-        "siteHarvestRows": 15461
+        "rowCount": 176917,
+        "siteHarvestRows": 15459
       },
-      "bundleSha256": "daafb95f80bade5595f51d63728c1eac11e871ac2b696403e3b1bb9fb6aafc34"
+      "bundleSha256": "95bdef339111086d17983cf61a1541397a6f77bfaf73dfb4792f4bc49f2a59f5"
     },
     {
       "afterLaterPublications": 446,
-      "afterBundleWithdrawals": 28,
+      "afterBundleWithdrawals": 29,
       "currentLedger": {
         "sha256": "94f8d7c8dcf627e6959c8551da82a24dfa4340b6f6bd4cf3038fbd0e5e2305f5",
         "rowCount": 16985,
         "rowIdentitySetSha256": "c8996929041213196a88acb8e5705ecee7424c4b4792e9a98679c41f36fb11de"
       },
       "previousBundle": {
-        "rowCount": 178710,
-        "siteHarvestRows": 15461
+        "rowCount": 176917,
+        "siteHarvestRows": 15459
       },
       "currentBundle": {
-        "rowCount": 184258,
-        "siteHarvestRows": 15461
+        "rowCount": 178708,
+        "siteHarvestRows": 15459
       },
-      "bundleSha256": "747c19074259e9fd50df7a8f26992f37e8dc425d3c75c4954feb243948f86dc1"
+      "bundleSha256": "e86bc6752893e3db717be3059f25208d91ccf7ff110996eccb0d9eb5c948581d"
+    },
+    {
+      "afterLaterPublications": 446,
+      "afterBundleWithdrawals": 29,
+      "currentLedger": {
+        "sha256": "94f8d7c8dcf627e6959c8551da82a24dfa4340b6f6bd4cf3038fbd0e5e2305f5",
+        "rowCount": 16985,
+        "rowIdentitySetSha256": "c8996929041213196a88acb8e5705ecee7424c4b4792e9a98679c41f36fb11de"
+      },
+      "previousBundle": {
+        "rowCount": 178708,
+        "siteHarvestRows": 15459
+      },
+      "currentBundle": {
+        "rowCount": 184256,
+        "siteHarvestRows": 15459
+      },
+      "bundleSha256": "b843c93a20836d64c15cbf908cac2485dbe10910b4419fd5cb2a44575c01226b"
     }
   ]
 }

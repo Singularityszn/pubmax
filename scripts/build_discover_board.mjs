@@ -12,19 +12,24 @@ async function main() {
   const [
     { DISCOVER_BOARD_LIMIT, DISCOVER_BOARD_PATH, discoverBoardFromVenues },
     { PINT_DATASET_OBSERVED_AT },
-    { loadLondonPintRanking },
+    { loadLondonPintCandidates },
     { londonDayKey },
+    { loadSocialAlternatives },
+    { tonightCheapPints },
     { getPricedVenues },
   ] = await Promise.all([
     import("../lib/discoverBoard.ts"),
     import("../lib/dataFreshness.ts"),
     import("../lib/londonPintRanking.server.ts"),
     import("../lib/londonHour.ts"),
+    import("../lib/socialAlternatives.server.ts"),
+    import("../lib/tonightCheapPints.ts"),
     import("../lib/venuePriceIndex.ts"),
   ]);
   const output = path.join("public", DISCOVER_BOARD_PATH);
   const rankedOn = londonDayKey(Date.now());
-  const ranking = await loadLondonPintRanking(DISCOVER_BOARD_LIMIT, rankedOn);
+  const candidates = await loadLondonPintCandidates();
+  const ranking = tonightCheapPints(candidates, DISCOVER_BOARD_LIMIT, rankedOn);
   const venues = await getPricedVenues();
   const board = { ...discoverBoardFromVenues(venues, PINT_DATASET_OBSERVED_AT.toISOString(), ranking), rankedOn };
   if (board.baselines.length === 0) {
@@ -32,6 +37,14 @@ async function main() {
       "discover board: the dataset yielded no priced venues, refusing to write an empty board",
     );
   }
+  const alternatives = await loadSocialAlternatives();
+  if (alternatives.priceRead !== "ready") throw new Error("Social price data is unavailable");
+  // Social checks the twelve-month window on each visit, even across a change of day.
+  const social = { revision: process.env.NEXT_PUBLIC_SW_VERSION, candidates, alternatives };
+  const socialPath = path.join("data", "generated", "social_feed_prices.json");
+  await mkdir(path.dirname(socialPath), { recursive: true });
+  await writeFile(socialPath, `${JSON.stringify(social)}\n`, "utf8");
+
   const out = path.join(process.cwd(), output);
   await mkdir(path.dirname(out), { recursive: true });
   await writeFile(out, `${JSON.stringify(board)}\n`, "utf8");
