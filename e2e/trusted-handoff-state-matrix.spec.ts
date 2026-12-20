@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { signInForPlanner } from "./helpers/authDoubles";
+import { writePlanDraftEnvelope } from "../lib/planDraft";
 
 // §10 business-state matrix (client half). Every enumerated storage state the
 // composer can hydrate from must fail SOFT: /plan always renders its composer,
@@ -28,8 +29,22 @@ type Seed = {
 };
 
 // A held acceptance opens the concierge with its pub; every other state opens
-// the create sheet under the Plan page's heading.
-type StateFixture = { name: string; seed: Seed; held?: true };
+// the create sheet under the Plan page's heading. A saved draft restores its
+// title and its Stop 1 pub; a rejected one leaves the blank sheet's title empty.
+type StateFixture = { name: string; seed: Seed; held?: true; title?: string; pub?: string };
+
+const DRAFT_PUB = { venueId: "venue-e1srzr", venueName: "Shakespeares Head (Soho)" };
+
+// The product's own writer gives the exact V1 and V2 shapes the parsers accept.
+function writtenDraft(title: string): { v1: string; v2: string } {
+  const written = new Map<string, string>();
+  writePlanDraftEnvelope({ title, creatorName: "", startTime: "", conciergeQuery: "", stops: [{ key: 1, ...DRAFT_PUB }] },
+    "manual", { getItem: (key) => written.get(key) ?? null, setItem: (key, value) => void written.set(key, value) });
+  const v1 = written.get(PLAN_DRAFT_V1);
+  const v2 = written.get(PLAN_DRAFT_V2);
+  if (!v1 || !v2) throw new Error("The Plan draft writer refused the fixture.");
+  return { v1, v2 };
+}
 
 function validIntentJson(): string {
   const now = Date.now();
@@ -68,8 +83,9 @@ const STATES: StateFixture[] = [
   { name: "malformed PlanningIntent (bad JSON)", seed: { session: { [INTENT_KEY]: "{not json" } } },
   { name: "oversized PlanningIntent (>4KB)", seed: { session: { [INTENT_KEY]: `{"version":1,"pad":"${"x".repeat(5000)}"}` } } },
   { name: "unsupported intent version", seed: { session: { [INTENT_KEY]: validIntentJson().replace('"version":1', '"version":2') } } },
-  { name: "legacy (v1) Plan draft", seed: { session: { [PLAN_DRAFT_V1]: JSON.stringify({ title: "Legacy", stops: [] }) } } },
-  { name: "existing V2 Plan draft", seed: { session: { [PLAN_DRAFT_V2]: JSON.stringify({ storageVersion: 2, savedAt: new Date().toISOString(), origin: "manual", draft: { title: "Newer", stops: [] } }) } } },
+  { name: "legacy (v1) Plan draft", seed: { session: { [PLAN_DRAFT_V1]: writtenDraft("Legacy").v1 } }, title: "Legacy", pub: DRAFT_PUB.venueName },
+  { name: "existing V2 Plan draft", seed: { session: { [PLAN_DRAFT_V2]: writtenDraft("Newer").v2 } }, title: "Newer", pub: DRAFT_PUB.venueName },
+  { name: "incomplete v1 Plan draft", seed: { session: { [PLAN_DRAFT_V1]: JSON.stringify({ title: "Legacy", stops: [] }) } }, title: "" },
   { name: "consent granted", seed: { local: { [CONSENT_KEY]: "granted" } } },
   { name: "consent denied (absent)", seed: {} },
   { name: "Do-Not-Track enabled", seed: { dnt: true } },
@@ -136,6 +152,15 @@ for (const viewport of [
         await expect(page.getByRole("button", { name: "Release this pub", exact: true })).toBeVisible();
       } else {
         await expect(page.getByRole("heading", { name: COMPOSER_HEADING, level: 1 })).toBeVisible();
+      }
+      if (state.pub) {
+        // A restored draft reopens its route editor: its title, and its pub as Stop 1.
+        await expect(page.getByRole("textbox", { name: "Name the night", exact: true })).toHaveValue(state.title ?? "");
+        await expect(page.getByRole("list", { name: "Stops, in walking order" }).getByRole("listitem").first()
+          .getByRole("link", { name: state.pub, exact: true })).toBeVisible();
+      } else if (state.title !== undefined) {
+        await expect(page.getByRole("textbox", { name: "Name the crawl", exact: true })).toHaveValue(state.title);
+        await expect(page.getByRole("textbox", { name: "Name the night", exact: true })).toHaveCount(0);
       }
       expect(pageErrors, `${state.name} must not raise a page error`).toEqual([]);
     });
