@@ -22,22 +22,19 @@ import { RSVP_STATUSES } from "@/lib/planInvite";
 import { REACTION_KEYS } from "@/lib/reactions";
 import type { DrinkCategory } from "@/lib/drinks";
 
+const STREET_ROUND_ACTIONS = [
+  "visible", "pub", "directions", "compare", "pick",
+  "requested", "copied", "native_returned", "cancelled", "failed",
+] as const;
+export type StreetRoundAction = (typeof STREET_ROUND_ACTIONS)[number];
+
 /**
- * Allowed prop keys per event. An empty list means the event carries no props.
- *
- * EVERY NAME IN HERE HAS AN EMITTER, AND `__tests__/analyticsEmitterFence.ts`
- * is what says so. Eighteen did not: `cmdk_open`, `drop_logged`, the five
- * district names, the three open-plan names, both `claim_*` steps and the
- * rest, all registered and sent by nothing. The defence for keeping them was
- * that the sanitizer must know an event's shape before its first event
- * arrives, which is a promise about a surface that is COMING; for a surface
- * that was cancelled, was never built, or lost its emitter, the registry row
- * is a tile that reads zero for ever and a reader who cannot tell that zero
- * from a real one. They are deleted, and the fence means a name and its
- * emitter now land in the same commit - the rule the six loop moments already
- * followed.
+ * Each event lands with its emitter. An empty list allows no properties.
+ * The analyticsEmitterFence test rejects registered events with no producer.
+ * Otherwise a dashboard can show zero for an action we never measured.
  */
 export const ANALYTICS_EVENTS = {
+  street_round_interaction: ["roundAction"],
   pub_comparison_viewed: [],
   pub_comparison_ready: [],
   pub_comparison_guest_result_viewed: [],
@@ -652,6 +649,7 @@ const SAFE_STRING_VALUES = new Set([
 ]);
 
 const TRUSTED_HANDOFF_REQUIRED_KEYS = {
+  street_round_interaction: ["roundAction"],
   table_request_sent: ["source", "outcome"],
   offer_interaction: ["offerType", "offerAction"],
   pub_list_import_started: ["input_kind"],
@@ -841,6 +839,7 @@ function isUuidLike(value: unknown): value is string {
 /** Per-prop-key validators that replace the generic enum check for that key. */
 const CUSTOM_PROP_VALIDATORS: Partial<Record<string, (value: unknown) => value is string | number | boolean>> = {
   inviteId: isUuidLike,
+  roundAction: (v): v is StreetRoundAction => typeof v === "string" && includesValue(STREET_ROUND_ACTIONS, v),
   demandArea: (v): v is string => typeof v === "string" && PINT_INDEX_AREA_CODES.includes(v),
   pinBand: (v): v is string => typeof v === "string" && ["cheap", "average", "expensive", "unknown"].includes(v),
   dealLane: (v): v is true => v === true,

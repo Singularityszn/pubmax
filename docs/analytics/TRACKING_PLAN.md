@@ -25,6 +25,26 @@ calendar save nor redemption. Never report an absent exposure denominator as zer
 
 ## Pub comparisons
 
+### Public street round
+
+`street_round_interaction` records one `roundAction`. It omits the path,
+referrer, pub, prices, order, selected option and any share identifier.
+The usual analytics switch, Do Not Track and bot filters apply.
+
+| Action | What happened |
+|---|---|
+| `visible` | At least 1% of the section entered the viewport in a visible tab. Count once per mount. Without a viewport observer this count is unavailable. |
+| `pub`, `directions`, `compare` | The reader tapped a pub, directions or the comparison tool. |
+| `pick` | The reader selected a pub on this device. Changing the selection counts again. Clearing it does not. |
+| `requested` | The reader asked to share the standard comparison. |
+| `native_returned`, `copied` | The share sheet returned successfully or the clipboard accepted the message. Neither confirms delivery. |
+| `cancelled`, `failed` | The share attempt stopped or the available methods failed. |
+
+The same pub link can also trigger `guide_pub_clicked`. Do not add the two
+events together. A selection does not confirm a group decision or attendance.
+
+### Personal comparison
+
 These events use the shared off switch and carry no custom properties.
 They exclude venue IDs, orders, meeting points, conversation IDs and poll answers.
 

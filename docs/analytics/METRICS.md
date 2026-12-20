@@ -179,6 +179,7 @@ count is never reported as a rate.
 | Pint Drop price completion | `pint_drop_price_attempted` then `pint_drop_price_submitted` | Visitor-days attempting a priced Pint Drop | Use ordered steps within 30 minutes. This estimates conversion per visitor-day, not per request. |
 | Pint Drop prices | `pint_drop_price_submitted` | Not a rate | A successful full Pint Drop with a stored positive price. Note-only Moments are excluded. |
 | Guest comparison to published vote | Daily visitor estimates that reach `plan_shortlist_created` through the ordered steps | Daily visitor estimates with `pub_comparison_guest_result_viewed` | The ratio estimates same-day progress. It cannot establish account conversion. |
+| [Street round actions](TRACKING_PLAN.md#public-street-round) per 1,000 views | 1,000 times the count of one `roundAction` such as `requested`, `pick` or `directions` | `street_round_interaction` events with `roundAction = visible` in the same window | Report each action separately. Repeated taps count. No rate is available without recorded views. These counts cannot identify groups or recipients. |
 | Loop moments | Each of the six in TRACKING_PLAN 5.10 | Its own pair | Read as pairs. Neither line alone says anything |
 | Release health | `$web_vitals` p75 by `$pathname` | Not a rate | Compare across `release` to see what a deploy moved |
 

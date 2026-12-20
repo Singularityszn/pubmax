@@ -26,6 +26,7 @@ Authoritative registry and sanitization: `lib/analyticsEvents.ts`. This file is 
 | Event | Properties |
 | --- | --- |
 | `pub_comparison_guest_result_viewed` | _(none)_ |
+| `street_round_interaction` | [`roundAction`](TRACKING_PLAN.md#public-street-round) |
 | `plan_shortlist_guest_previewed` | _(none)_ |
 | `plan_shortlist_auth_requested` | _(none)_ |
 | `plan_shortlist_created` | _(none)_ |
