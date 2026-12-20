@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { waitUnlessAborted } from "@/lib/abortableDelay";
-import { MAX_PUBLIC_PRICE_VENUES, type PublicPricePresence } from "@/lib/publicPricePresence";
+import type { PublicPricePresence } from "@/lib/publicPricePresence";
+import { MAX_BASE_VENUE_IDS_PER_REQUEST } from "@/lib/ukBasePubs";
 import { discardBody } from "@/lib/responseBody";
 
 type Read = { stamp: string; value: PublicPricePresence; expiresAt: number };
@@ -65,8 +66,8 @@ export function useBasePricePresence(ids: readonly string[], evidence: ReadonlyM
       }
       while (reads.size > MAX_READS) reads.delete(reads.keys().next().value!);
       if (known.size) setRead({ key, values: known });
-      for (let start = 0; start < missing.length && !signal.aborted; start += MAX_PUBLIC_PRICE_VENUES) {
-        const entries = missing.slice(start, start + MAX_PUBLIC_PRICE_VENUES);
+      for (let start = 0; start < missing.length && !signal.aborted; start += MAX_BASE_VENUE_IDS_PER_REQUEST) {
+        const entries = missing.slice(start, start + MAX_BASE_VENUE_IDS_PER_REQUEST);
         const batch = entries.map(([id]) => id);
         let result = await readBatch(batch, signal);
         if (result?.limited) {

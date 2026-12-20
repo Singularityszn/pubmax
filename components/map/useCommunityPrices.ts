@@ -52,8 +52,9 @@ import {
 import { normalizeHandle } from "@/lib/profiles";
 import {
   isUkBaseId,
-  MAX_PROVISIONAL_BASE_VENUE_IDS,
+  MAX_BASE_VENUE_IDS_PER_REQUEST,
 } from "@/lib/ukBasePubs";
+import { groupsOf } from "@/lib/groupsOf";
 
 // The client owns the price read, optimistic sheet update and submit call.
 // Rejected submissions roll back, and accepted entries use the server clock.
@@ -877,16 +878,7 @@ export function useCommunityPrices(beerCityAfterPaint: CityId | null = null): Co
       for (const venueId of unread) {
         provisionalBasePending.current.add(venueId);
       }
-      const chunks: string[][] = [];
-      for (
-        let index = 0;
-        index < unread.length;
-        index += MAX_PROVISIONAL_BASE_VENUE_IDS
-      ) {
-        chunks.push(
-          unread.slice(index, index + MAX_PROVISIONAL_BASE_VENUE_IDS),
-        );
-      }
+      const chunks = groupsOf(unread, MAX_BASE_VENUE_IDS_PER_REQUEST);
       const controller = new AbortController();
       provisionalBaseController.current = controller;
       void (async () => {

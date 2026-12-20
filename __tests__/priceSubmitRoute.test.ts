@@ -179,7 +179,7 @@ import {
 } from "@/lib/privateIdentityStore";
 import { getUkBaseIdIndex } from "@/lib/ukBaseIndex";
 import {
-  MAX_PROVISIONAL_BASE_VENUE_IDS,
+  MAX_BASE_VENUE_IDS_PER_REQUEST,
   UK_BASE_ID_PREFIX,
 } from "@/lib/ukBasePubs";
 import { getVenueIndex } from "@/lib/venueIndex";
@@ -1495,14 +1495,21 @@ describe("GET /api/price-submit", () => {
     // The one unauthenticated read here that pages the store per request, and
     // answers no-store so nothing is shared between callers. It gets the same
     // per-actor plumbing every mutating branch on this route uses.
+    // A full read carries four store-sized groups and spends four units, so
+    // the budget admits the same ids a minute as 64-id reads did.
+    const query = Array.from(
+      { length: MAX_BASE_VENUE_IDS_PER_REQUEST },
+      (_, index) => `venueId=venue-uk-n${index}`,
+    ).join("&");
     let limited: Response | null = null;
+    let admitted = 0;
     for (let index = 0; index < 200 && limited === null; index += 1) {
-      const response = await GET(
-        get(`?scope=provisional-base&venueId=venue-uk-n${index}`),
-      );
+      const response = await GET(get(`?scope=provisional-base&${query}`));
       if (response.status === 429) limited = response;
       else expect(response.status, `read ${index + 1}`).toBe(200);
+      if (response.status === 200) admitted += 1;
     }
+    expect(admitted).toBe(30);
     expect(limited).not.toBeNull();
     if (!limited) throw new Error("budget never refused a read");
     // And it NAMES the window. The durable limiter records a hit even when it
@@ -1525,7 +1532,7 @@ describe("GET /api/price-submit", () => {
     ).toBe(400);
 
     const query = Array.from(
-      { length: MAX_PROVISIONAL_BASE_VENUE_IDS + 1 },
+      { length: MAX_BASE_VENUE_IDS_PER_REQUEST + 1 },
       (_, index) => `venueId=venue-uk-n${index}`,
     ).join("&");
     expect(

@@ -30,17 +30,17 @@ it("reuses completed base-pub reads and refreshes changed evidence", async () =>
     return Response.json({ presence: Object.fromEntries(ids.map((id) => [id, "absent"])) });
   });
   vi.stubGlobal("fetch", fetcher);
-  const ids = Array.from({ length: 250 }, (_, index) => `venue-uk-n${index}`);
+  const ids = Array.from({ length: 300 }, (_, index) => `venue-uk-n${index}`);
   const evidence = new Map(ids.map((id) => [id, "unchanged"]));
   await act(async () => root.render(createElement(View, { ids, evidence })));
-  expect(fetcher).toHaveBeenCalledTimes(3);
+  expect(fetcher.mock.calls.map(([input]) => new URL(String(input), "http://localhost").searchParams.getAll("venueId").length)).toEqual([256, 44]);
   expect(host.textContent?.split(",")[0]).toBe("absent");
   await act(async () => root.render(createElement(View, { ids: [...ids].reverse(), evidence })));
-  expect(fetcher).toHaveBeenCalledTimes(3);
+  expect(fetcher).toHaveBeenCalledTimes(2);
   const changed = new Map(evidence);
   changed.set(ids[0]!, "new price");
   await act(async () => root.render(createElement(View, { ids, evidence: changed })));
-  expect(fetcher).toHaveBeenCalledTimes(4);
+  expect(fetcher).toHaveBeenCalledTimes(3);
 });
 
 it("does not cache unknown reads", async () => {
