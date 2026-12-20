@@ -1047,6 +1047,50 @@
       "offers": [
         {"title": "£8 martinis and £5 wines", "terms": "Happy hour only. Confirm days, times and wine measures with the bar."}
       ]
+    },
+    "venue-bri-fqnm0k": {
+      "name": "The Beehive", "address": "Wellington Hill West, Bristol, BS9 4QY",
+      "source": "https://beehivebristol.co.uk/food-and-drink",
+      "checkedAt": "2026-12-20T00:35:12.814Z",
+      "offers": [
+        {"title": "Buffet with tea and coffee for £14.50 per person", "terms": "Tea and coffee are included with the buffet. Ask about group size and advance booking. The Christmas buffet is separate."}
+      ]
+    },
+    "venue-uk-w172420897": {
+      "name": "The Old Hall Hotel", "address": "Old Hall Hotel Market Place Hope Derbyshire S33 6RH",
+      "source": "https://www.oldhallhotelhope.co.uk/_files/ugd/b5a97b_5438d112116f48fb804bdd005c7ddc28.pdf",
+      "checkedAt": "2026-12-20T00:48:01.575Z",
+      "offers": [
+        {"title": "Cream tea for £6.95", "terms": "At Granny May’s Hope Tearoom. Fruit scone, jam, clotted cream and tea or freshly ground coffee."},
+        {"title": "Afternoon tea from £15 with 24 hours’ notice", "terms": "At Granny May’s Hope Tearoom. Sandwiches, scone, jam, clotted cream and tea or coffee. High tea with cake costs £19. Prosecco high tea with cake and a 250ml bottle of Prosecco costs £26."}
+      ]
+    },
+    "venue-uk-w597109297": {
+      "name": "The Royal Oak", "address": "14 Cross Green, Rothley, Leicester LE7 7PF",
+      "source": "https://royaloak-rothley.co.uk/wp-content/uploads/2026/04/Royal-Oak-Roth-Nebula-A5-Drinks-menu-sheets.pdf",
+      "checkedAt": "2026-12-20T00:53:55.109Z",
+      "offers": [
+        {"title": "Hot drink extras from 30p", "terms": "Add marshmallows for 30p or cream for 40p to a hot drink."},
+        {"title": "Two cocktails for £16", "terms": "Choose from the cocktail section. Ask which combinations qualify."},
+        {"title": "Six Baby Guinness or six Jam Donut shots for £21", "terms": "Choose one six-shot deal. Ask the bar before mixing the two flavours."}
+      ]
+    },
+    "venue-uk-w172313126": {
+      "name": "The Millstone", "address": "Millstone Inn. Sheffield Road. Hathersage. Derbyshire. S32 1DA",
+      "source": "https://millstoneinn.co.uk/pdf/breakfast-menu.pdf",
+      "checkedAt": "2026-12-20T00:46:47.159Z",
+      "offers": [
+        {"title": "Premium breakfast for non-residents and children", "terms": "£17.50 for non-residents and £8.95 for children. Includes chilled juice and a hot drink. The hours shown are for residents. Confirm service times with the inn."}
+      ]
+    },
+    "venue-uk-w87266635": {
+      "name": "The Black Horse", "address": "102-104 Westgate, Wakefield WF1 1XR",
+      "source": "https://theblackhorse.pub/wp-content/uploads/2026/02/Cocktail-Menu-724x1024.jpg",
+      "checkedAt": "2026-12-20T00:59:56.962Z",
+      "offers": [
+        {"title": "Two cocktails for £12", "terms": "Options include Sex on the Beach, Woo Woo, Amaretto Sours, Aperol Spritz, Blue Lagoon, Limoncello Spritz. Ask before mixing choices."},
+        {"title": "Two cocktails for £14", "terms": "Options include Tequila Sunrise, Pina Colada, Long Island Iced Tea, Cheeky Vimto, Margarita, Pornstar Martini. Ask before mixing choices."}
+      ]
     }
   }
 }
