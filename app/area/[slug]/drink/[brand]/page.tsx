@@ -1,4 +1,4 @@
-import GuidePubClicks from "@/app/borough/GuidePubClicks";
+import GuidePubClicks from "@/components/guides/GuidePubClicks";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 

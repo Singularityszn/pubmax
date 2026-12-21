@@ -10,12 +10,13 @@ import { warmVenueDetail, type VenueDetailLookupResult } from "@/lib/warmVenueDe
 import type { Venue } from "@/lib/venues";
 import { curatedCrawls } from "@/lib/curatedCrawls";
 import { planActivationPill } from "@/lib/planActivationPill";
+import { routeToLegTimes, routeToLine, routeToStops } from "@/lib/mapGeoJson";
 
 vi.mock("@/lib/warmVenueDetail", () => ({ warmVenueDetail: vi.fn() }));
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 const pubs = [
-  { id: "west", longitude: -0.14, latitude: 51.51 },
-  { id: "east", longitude: -0.12, latitude: 51.52 },
+  { id: "west", name: "West", longitude: -0.14, latitude: 51.51 },
+  { id: "east", name: "East", longitude: -0.12, latitude: 51.52 },
 ] as Venue[];
 const builtIds = ["west", "removed", "east"];
 let root: Root;
@@ -29,7 +30,12 @@ function Probe({ requestedIds = builtIds, initialVenues = [] }: { requestedIds?:
   const result = useMapPlanPresentation({
     mode: "build", builtIds: requestedIds, routeMapped: true, suggestedRoute: [], activePlanRoute: [], venueById, settledBuiltStopIds,
   });
-  return createElement("output", null, JSON.stringify({ pending: result.routePending, ids: result.routeForMap.map((venue) => venue.id) }));
+  const stops = result.routeForMap;
+  return createElement("output", {
+    "data-labels": routeToStops(stops).features.map((stop) => stop.properties?.label).join(","),
+    "data-lines": routeToLine(stops).features.length,
+    "data-times": routeToLegTimes(stops).features.length,
+  }, JSON.stringify({ pending: result.routePending, ids: stops.map((venue) => venue.id) }));
 }
 
 beforeEach(() => {
@@ -42,8 +48,10 @@ afterEach(() => { act(() => root.unmount()); host.remove(); vi.clearAllMocks(); 
 it.each(["missing", "failed"] as const)("settles a %s route stop without dropping the valid stops", async (status) => {
   act(() => root.render(createElement(Probe)));
   expect(JSON.parse(host.textContent ?? "{}")).toEqual({ pending: true, ids: ["west", "east"] });
+  expect(host.querySelector("output")?.dataset).toMatchObject({ labels: "1,3", lines: "0", times: "0" });
   await act(async () => resolveLookup({ status }));
   expect(JSON.parse(host.textContent ?? "{}")).toEqual({ pending: false, ids: ["west", "east"] });
+  expect(host.querySelector("output")?.dataset).toMatchObject({ labels: "1,3", lines: "0", times: "0" });
   act(() => root.render(createElement(Probe)));
   expect(JSON.parse(host.textContent ?? "{}")).toEqual({ pending: false, ids: ["west", "east"] });
 });
@@ -53,6 +61,7 @@ it("merges a found stop before releasing the route", async () => {
   const venue = { ...pubs[0]!, id: "removed" };
   await act(async () => resolveLookup({ status: "found", venue }));
   expect(JSON.parse(host.textContent ?? "{}")).toEqual({ pending: false, ids: ["west", "removed", "east"] });
+  expect(host.querySelector("output")?.dataset).toMatchObject({ labels: "1,2,3", lines: "1" });
 });
 
 it("keeps a historical walking-link stop after canonical detail hydration", async () => {

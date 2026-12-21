@@ -7,6 +7,7 @@ import { errorMessageFrom, offlineOrMessage } from "@/lib/apiErrorMessage";
 import { slidingDoorsOptions, type SlidingDoorsKind, type SlidingDoorsOption } from "@/lib/slidingDoors";
 import { slidingDoorsGenerationBody, slidingDoorsJson } from "@/lib/slidingDoorsClient";
 import { selectedDrinkPriceDescription } from "@/lib/planSelectedDrinkPriceEvidence";
+import { savedPlanDrink } from "@/lib/planStopDrinkPrice";
 import { buildCrawlMapHref } from "@/lib/crawlUrl";
 import { Button } from "@/components/ui/button";
 import PlanRouteMiniMap from "@/components/plan/PlanRouteMiniMap";
@@ -157,7 +158,7 @@ function SlidingDoorsContent({ planState, memberToken, onProposalCreated }: Prop
           <small>Drink, food and travel totals are not known here.</small>
         </label>)}</div>
         {choice && choice.stops.length >= 2 ? <div aria-label={`${TITLES[choice.kind]} map`}>
-          <PlanRouteMiniMap stops={choice.stops} mapHref={buildCrawlMapHref(choice.stops.map((stop) => stop.venueId))} />
+          <PlanRouteMiniMap stops={choice.stops} mapHref={buildCrawlMapHref(choice.stops.map((stop) => stop.venueId), savedPlanDrink(planState))} />
         </div> : null}
         {choice && choice.kind !== "original" ? <Button type="button" variant="secondary" disabled={busy} onClick={() => void propose()}>Send route for crew review</Button> : null}
       </fieldset> : null}

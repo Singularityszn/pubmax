@@ -41,13 +41,135 @@ describe("inferNightContext", () => {
     ["drinks at the Gin Palace in Soho", null],
     ["cocktail menu for my mate while I am on pints", "beer"],
     ["no cocktails, just cheap pints in Soho", "beer"],
-    ["pints and cocktails in Soho", null],
+    ["pints and cocktails in Soho", "other"],
+    ["I want lager and wine in Camden", "other"],
+    ["I want lager, wine and cocktails in Camden", "other"],
+    ["I want lime cordial and soda and a pint for my mate", "soft-drink"],
+    ["A glass of wine instead of a pint of apple and blackcurrant squash", "wine"],
+    ["I want a pint, my friend also wants coffee", "beer"],
+    ['No "Guinness 0", just pints', "beer"],
+    ["I'll have a pint then a cup of tea", "other"],
+    ["I want a pint in Camden and a cup of tea in Soho", "other"],
+    ["I want a pint, not half a pint of lemonade in Camden", "beer"],
+    ["I want lager, not a coffee with milk in Camden", "beer"],
+    ["I want a pint, not a hot chocolate with milk in Camden", "beer"],
+    ["Pints in Camden and the Wine Bar in Soho", "beer"],
+    ["I want lager, my mate wants coffee in Camden and a soft drink", "beer"],
+    ["Pints in Camden or the Wine Bar in Soho", "beer"],
+    ["Pints near Camden or The Lucky Saint in London", "beer"],
+    ["Pints near Camden or a wine bar, no wine", "beer"],
+    ["Pints in Camden and the Gin and Tonic pub in Soho", "beer"],
+    ["Pints in London and a tea for my mate", "beer"],
+    ["Pints near The Black Cap in Camden and a tea for my mate", "beer"],
+    ["I want a pint, not a coffee with oat milk in Camden", "beer"],
+    ["Pints at a pub in Camden and tea", "other"],
+    ["Pints near Kings Cross and tea", "other"],
+    ["Pints at Camden Market and tea", "other"],
+    ["Pints in Camden plus a coffee", "other"],
+    ["A pint in Camden and a vodka and Coke", "other"],
+    ["A pint in Camden and tea", "other"],
+    ["Pints in Camden and a tea for my mate", "beer"],
+    ["Pints near the Gin and Tonic in Camden", "beer"],
+    ["A glass of wine in Soho & two pints in Camden", "other"],
+    ["I want pints in Camden, my friends are sober so they want Guinness Zero", "beer"],
+    ["I want a pint and a vodka and Pepsi for my mate", "beer"],
+    ["Pints instead of vodka and Pepsi in Camden", "beer"],
+    ["I want pints in Camden, my mate is sober so will have Guinness Zero", "beer"],
+    ["Guinness 0 miles from Camden", "beer"],
+    ["Wine and Heineken in Camden", "other"],
+    ["Tea and pints in Camden", "other"],
+    ["Pints plus water in Camden", "other"],
+    ["I want lager, I'll have water too", "other"],
+    ["I want wine and cocktails and pints for my mate in Camden", "other"],
+    ["I want rum and ginger beer and pints for my mate", "other"],
+    ["My friend wants pints and rum and ginger beer for me", "other"],
+    ["I want pints and rum and ginger ale for my mate", "beer"],
+    ["Pints near The Lucky Saint in Camden", "beer"],
+    ["Pints instead of a pint of Lucky Saint", "beer"],
+    ["I'll have pints because my friend is sober", "beer"],
     ["cocktails in Soho somewhere with a beer garden", "cocktail"],
     ["Clapham pubs near The Wine Bar under £30 each", null],
     ["Clapham pubs near Gin and Juice under £30 each", null],
     ["I am drinking wine and my mate wants pints in Soho", "wine"],
     ["pints for my mate, I'm on the wine in Soho", "wine"],
+    ["I want pints in Camden, my mate wants Guinness Zero", "beer"],
+    ["I want pints in Camden, my mate wants 0% beer", "beer"],
+    ["I want pints in Camden, my friend wants zero alcohol lager", "beer"],
+    ["Guinness Zero for my mate, I'll be drinking pints in Camden", "beer"],
+    ["Guinness Zero for my mate and I want pints in Camden", "beer"],
+    ["Guinness Zero for my mate and I'll have pints in Camden", "beer"],
+    ["Tea for my friends and pints for me in Camden", "beer"],
+    ["My friends want tea and I'm having pints in Camden", "beer"],
+    ["Wine for my wife and me in Camden", "wine"],
+    ["No Guinness Zero for me, I want pints in Camden", "beer"],
     ["root beer in Soho under £30 each", "soft-drink"],
+    ["ginger ale in Camden", "soft-drink"],
+    ["a pint of orange juice in Camden", "soft-drink"],
+    ["a pint of ginger beer in Camden", "soft-drink"],
+    ["a pint of lemonade in Camden", "soft-drink"],
+    ["Where in Camden can I get a pint of lemonade?", "soft-drink"],
+    ["a pint of lime and soda in Camden", "soft-drink"],
+    ["a pint of blackcurrant and soda in Camden", "soft-drink"],
+    ["a pint of orange and lemonade in Camden", "soft-drink"],
+    ["I want a pint of lime cordial & soda and pints for my mate in Camden", "soft-drink"],
+    ["A pint of apple and blackcurrant squash in Camden", "soft-drink"],
+    ["I want a pint of lager instead of a pint of apple and blackcurrant squash in Camden", "beer"],
+    ["a pint of lager and a coffee in Camden", "other"],
+    ["a pint of coffee in Camden", "coffee"],
+    ["a pint of Doom Bar with coffee in Camden", "other"],
+    ["I want pints and a cold brew in Camden", "other"],
+    ["A cold brew stout in Camden", "beer"],
+    ["Pints and coffee in Camden", "other"],
+    ["Pints with a view of the water in Camden", "beer"],
+    ["A pint for me, coffee or lemonade for my mate", "beer"],
+    ["I want lime and soda and pints for my mate in Camden", "soft-drink"],
+    ["I want a pint of lime & soda and a pint for my mate", "soft-drink"],
+    ["I want a pint then my friend wants Guinness Zero in Camden", "beer"],
+    ["I want a pint then my friend can only drink Guinness Zero in Camden", "beer"],
+    ["I want a pint because my friend can only drink Guinness Zero in Camden", "beer"],
+    ["My friend wants Guinness Zero followed by I want lager in Camden", "beer"],
+    ["I don’t drink alcoholic cider, I want a pint of lager in Camden", "beer"],
+    ["Neither of us drinks alcoholic wine, we want lager in Camden", "beer"],
+    ["A pint of bitter for me and a tea for my wife", "beer"],
+    ["I want pints instead of beer without alcohol", "beer"],
+    ["A pint of lager instead of a pint of Guinness Zero", "beer"],
+    ["A pint of lager instead of a pint of non-alcoholic cider", "beer"],
+    ["Pints instead of a pint of cold Guinness Zero", "beer"],
+    ["I'll have pints, my mate is not drinking", "beer"],
+    ["My friends aren't drinking and a pint for me in Camden", "beer"],
+    ["Neither of us drinks wine, pints in Camden", "beer"],
+    ["Neither my mate nor I drink wine, pints in Camden", "beer"],
+    ["Neither of us wants wine, pints in Camden", "beer"],
+    ["My friend doesn't want alcohol and I want a pint in Camden", "beer"],
+    ["My mate is sober and I'll have pints", "beer"],
+    ["My mate is sober and wants an alcohol-free beer and a pint for me", "beer"],
+    ["My friend is sober and a vodka and tonic for me in Camden, under £30 each", "vodka"],
+    ["My mate is not drinking and vodka and cranberry for me", "vodka"],
+    ["My friend wants wine and a beer and a vodka for me in Camden", "vodka"],
+    ["I'll have vodka and coke, my mate is not drinking in Camden, under £30 each", "other"],
+    ["Rum and lemonade for me and my mate is sober in Camden", "other"],
+    ["Wine and cocktails in Camden", "other"],
+    ["Pints instead of Thatchers Zero or Guinness AF", "beer"],
+    ["A pint of lemonade instead of lager", "soft-drink"],
+    ["A pint of lemonade instead of a pint of iced coffee", "soft-drink"],
+    ["A pint of lemonade instead of a glass of wine", "soft-drink"],
+    ["A pint of lemonade instead of a glass of white wine", "soft-drink"],
+    ["A pint of lager rather than a glass of red wine", "beer"],
+    ["A pint of lager instead of a pint of lime and soda", "beer"],
+    ["I want pints and my mate would like a Guinness Zero", "beer"],
+    ["I’ll have a pint and my mate will be on Guinness Zero", "beer"],
+    ["I want pints instead of Guinness Zero", "beer"],
+    ["I want pints instead of Heineken Zero", "beer"],
+    ["Pints in Camden instead of Heineken 0.0%", "beer"],
+    ["A pint of lager at 5.0% ABV", "beer"],
+    ["Pints rather than Guinness Zero or Heineken Zero", "beer"],
+    ["Guinness 0.0% discount", "beer"],
+    ["Guinness 0,00 % off", "beer"],
+    ["Tea for my friends in Camden and pints for me", "beer"],
+    ["My mate will have Guinness Zero and I'll have pints", "beer"],
+    ["A pint of iced coffee in Camden", "coffee"],
+    ["a Long Island iced tea in Camden", "cocktail"],
+    ["a pint by Tea House Yard in Soho", "beer"],
     ["a glass of red in Soho under £30 each", "wine"],
     ["cheap rosé in Soho under £12 each", "wine"],
     ["martinis in Soho", "gin"],
@@ -104,6 +226,16 @@ describe("inferNightContext", () => {
     expect(context.drinkCategory).toBe(category);
   });
 
+  it("keeps a drink chosen instead of a beer separate from a food allergy", () => {
+    const { context } = inferNightContext("Allergic to nuts, milk instead of beer in Camden", EVENING);
+    expect(context).toMatchObject({ foodNeeds: ["allergy"], drinkCategory: null, zeroProof: true });
+  });
+
+  it("keeps a named allergen when the reader excludes a different one", () => {
+    const { context } = inferNightContext("Allergic to nuts and milk not wheat, pints in Soho", EVENING);
+    expect(context).toMatchObject({ foodNeeds: ["allergy", "milk-free"], drinkCategory: "beer", zeroProof: false });
+  });
+
   it("cleans a selected drink category without changing legacy contexts", () => {
     const legacy = inferNightContext("drinks in Soho", EVENING).context;
     const withoutCategory = { ...legacy };
@@ -111,6 +243,9 @@ describe("inferNightContext", () => {
     expect(cleanNightContext(withoutCategory)?.drinkCategory).toBeNull();
     expect(cleanNightContextPatch({ drinkCategory: "wine" })).toMatchObject({ drinkCategory: "wine" });
     expect(cleanNightContext({ ...legacy, drinkCategory: "not-a-drink" })?.drinkCategory).toBeNull();
+    expect(cleanNightContext({ ...legacy, drinkServing: "500ml" })).toBeNull();
+    expect(cleanNightContextPatch({ drinkCategory: "beer", drinkServing: "500ml" })).toBeNull();
+    expect(cleanNightContextPatch({ drinkServing: null })).toEqual({ drinkServing: null });
   });
 
   it("turns a natural-language night into editable, explained context", () => {
@@ -192,17 +327,163 @@ describe("inferNightContext", () => {
   });
 
   it("keeps an explicit Soft drinks request as its own category for query-only callers", () => {
-    const soft = inferNightContext("soft drinks in Camden for 3", EVENING);
-    expect(soft.context).toMatchObject({ zeroProof: true, drinkCategory: "soft-drink" });
-    expect(soft.reasons.some((reason) => reason.field === "drinkCategory")).toBe(true);
+    for (const query of ["soft drinks in Camden for 3", "0% soft drinks in Camden", "Lemonade without alcohol"]) {
+      const soft = inferNightContext(query, EVENING);
+      expect(soft.context).toMatchObject({ zeroProof: true, drinkCategory: "soft-drink" });
+      expect(soft.reasons.some((reason) => reason.field === "drinkCategory")).toBe(true);
+    }
     expect(inferNightContext("alcohol free in Camden for 3", EVENING).context.drinkCategory).toBeNull();
     expect(inferNightContext("no alcohol, a beer in Camden", EVENING).context.drinkCategory).toBeNull();
   });
 
   it.each([
     "No alcohol tonight",
+    "No alcohol for my friend and me in Camden",
+    "I’m teetotal and my mate wants a pint in Camden",
+    "My girlfriend and I aren’t having alcohol in Camden",
+    "My friend and I aren’t drinking tonight in Camden",
+    "My friend and I aren’t drinking since we’re driving in Camden",
+    "Guinness 0 and lemonade in Camden",
+    "Lucky Saint then a lemonade",
+    "Neither of us drinks alcohol in Camden",
+    "Neither my friend nor I drink alcohol in Camden",
+    "Neither I nor my friend will drink tonight in Camden",
+    "Me and my friend don’t want alcohol so we want a quiet pub in Camden",
+    "Neither of us wants alcohol in Camden",
+    "Me and my friend don’t want alcohol in Camden",
+    "No booze for me in Camden",
+    "I don't drink, my friend wants a pint in Camden",
+    "Pints in Camden, but no alcohol for me because my mate is sober",
+    "My mate is sober so I'll have tea in Camden",
+    "I want tea instead of rum and ginger beer in Camden",
+    "Lucky Saint in Camden",
+    "A pint of Lucky Saint in Camden",
+    "My friend wants pints so I’ll stick to tea",
+    "A cold brew for me and lager for my mate",
+    "A pint of elderflower cordial",
+    "My friend is allergic to nuts and milk for me to drink instead of beer",
+    "Pubs in Camden offering a Virgin Bloody Mary AF under £20 each",
+    "Guinness 0 for my friend and me",
+    "I want Days Brewing in Camden",
+    "Nanny State for me and pints for my mate",
+    "I don't want alcohol for my friend and me in Camden",
+    "I don’t want to drink alcohol and my mate wants pints in Camden",
+    "We do not drink alcohol in Camden",
+    "No alcoholic drinks for my friend and me in Camden",
+    "Alcohol-free drinks for my friend and my sister and me in Camden",
+    "A pint of Guinness 0.0 for my mate and me in Camden",
+    "A sober crawl for my wife and I tonight in Camden",
+    "Tea for me and pints for my mates in Camden",
+    "Tea for me and a pint of lager & lime for my mate in Camden",
+    "Tea for me and my mate will have pints",
+    "My friends will have lime and lager and tea for me",
+    "San Miguel Zero in Camden",
+    "Pilsner Urquell 0.0 in Camden",
+    "Tea instead of Pilsner Urquell in Camden",
+    "Tea in Camden with an allergy to wheat",
+    "Tea in Camden with an allergy to nuts and wheat",
+    "Tea in Camden with wheat and milk allergies",
+    "My mate is allergic to nuts, milk for me and lager for my mate in Camden",
+    "Tea in Camden with an allergy to soya, nuts and wheat",
+    "Allergic to nuts and I want a glass of milk in Camden",
+    "Thatchers Zero in Camden",
+    "Camden Hells Zero in Soho",
+    "Stella Artois AF in Camden",
+    "I want Guinness AF in Camden",
+    "Pints for my mate in Camden and tea for me",
+    "Pints for my mate in Camden and I'll have tea",
+    "Pints for my mate and I’ll have tea in Camden",
+    "No alcohol for me & a beer for my friends",
+    "A sober crawl for my mates in Camden",
+    "My friends want a sober crawl in Camden",
+    "Guinness at 0% for my friend and me in Camden",
+    "Zero percent beer for my partner and me in Camden",
     "no-alcohol in Soho",
     "NO ALCOHOL tonight, near the Wine Bar",
+    "A pot of tea in Camden",
+    "A pint of iced tea in Camden",
+    "A pint of tea in Camden",
+    "Coffee or Coke Zero in Camden",
+    "I want an iced latte and orange juice in Camden, my mate wants pints",
+    "Two cold brews in Camden",
+    "Lime cordials in Camden",
+    "A glass of tap water in Camden",
+    "A pint of water in Camden",
+    "A pint of tap water in Camden",
+    "A pint of water instead of a pint of cider in Camden",
+    "0% beers for my friend and me in Camden",
+    "Lagers at 0,00% ABV",
+    "A pint of AF beer",
+    "A pint of AF lager for my mate and me in Camden",
+    "An AF Heineken in Camden",
+    "I want tea and my mate will be on lager",
+    "I will be on tea and pints for my mate",
+    "0.0% only in Camden",
+    "Pubs in Camden selling Guinness 0.0",
+    "A pint of bitter 0.0 in Camden",
+    "Just water in Camden",
+    "In Camden I’m sticking to water",
+    "I’m sticking with water while my friend has beer in Camden",
+    "In Camden we’re sticking to water",
+    "My mate wants a pint then I’m sticking to water in Camden",
+    "My friend wants a lemonade and a beer and just a water for me in Camden",
+    "Two glasses of water in Camden",
+    "A water for me and pints for my mate in Camden",
+    "Bitburger Zero in Camden",
+    "Virgin Bloody Mary AF in Camden",
+    "Tea instead of non-alcoholic craft beer in Camden",
+    "Tea instead of vodka and Coke in Camden",
+    "I want coffee and lemonade, my mate is not drinking in Camden",
+    "My friend is sober and a coffee and lemonade for me in Camden",
+    "My friend wants a burger and a beer for himself and tea for me in Camden",
+    "My mate wants chips and a pint and just tap water for me in Camden",
+    "My friend wants a glass of wine and a pint of lager and tea for me in Camden",
+    "I’d like water in Camden",
+    "Where in Camden can we get water?",
+    "Tea instead of non-alcoholic cider in Camden",
+    "Tea instead of cider or milk or beer",
+    "Tea instead of 0% ABV lager",
+    "A pint of tap water instead of beer",
+    "I want tea and my mate would like a pint",
+    "AF drinks for me and pints for my mates",
+    "I’m drinking 0% in Camden",
+    "0.0 only in Camden",
+    "I’ll have 0.0 in Camden",
+    "I only drink 0.0 in Camden",
+    "0% for my friend and me in Camden",
+    "AF for me and pints for my friend",
+    "Where in Camden can I get Guinness 0.0?",
+    "Beer without alcohol",
+    "A three-stop walk for hot chocolate in Camden",
+    "Hot drinks near the Wine Bar",
+    "Non-alcoholic drinks in Camden",
+    "Non alcoholic cider in Soho",
+    "Zero alcohol lager in Camden",
+    "0% beer in Camden",
+    "0% drinks in Camden",
+    "Zero beer in Camden",
+    "Guinness Zero in Camden",
+    "I want Guinness Zero in Camden, my mate wants pints",
+    "I want pints in Camden, but no alcohol tonight",
+    "A walk in Camden 0% beer",
+    "Pints in Camden alcohol-free",
+    "I want pints in Camden, alcohol-free please",
+    "A glass of milk in Camden with a nut allergy",
+    "Two glasses of milk, nut and wheat allergies in Camden",
+    "A glass of cold milk, nut allergy in Camden",
+    "I want milk, nut allergy in Camden",
+    "A glass of oat milk, nut allergy in Camden",
+    "I prefer milk, nut allergy in Camden",
+    "I’ll go for milk, nut allergy in Camden",
+    "Can I have milk, nut and wheat allergies in Camden",
+    "I want to have milk, nut and wheat allergies in Camden",
+    "A glass of milk and a milk-free menu in Camden",
+    "Heineken Zero in Camden",
+    "A non‑alcoholic cider in Camden",
+    "A milkshake in Camden",
+    "A glass of milk in Camden",
+    "Guinness 0% in Soho",
+    "Mocktails in Soho",
   ])("keeps the explicit alcohol-free request in %s", (query) => {
     expect(inferNightContext(query, EVENING).context).toMatchObject({
       zeroProof: true,
@@ -211,10 +492,87 @@ describe("inferNightContext", () => {
   });
 
   it.each([
+    "A lager zero miles from Camden",
+    "Guinness 0% discount",
+    "Pints with a 0.0% discount",
+    "Pints near the AF office",
+    "Pints at AF office",
+    "Pints in Camden version 0.0",
+    "I want pints instead of AF lager",
+    "I don't want alcohol-free beer, I want lager in Camden",
+    "I don't want to drink Guinness 0.0, I want pints in Camden",
+    "Pints for me, my mate doesn't drink alcohol in Camden",
+    "Canada Water to London Bridge walk",
+    "Pubs on the water in Camden",
+    "Pints 0% chance of rain",
     "Piano alcohol tasting in Soho",
     "No alcoholometers needed for wine in Soho",
+    "A pint near Tea House Yard",
+    "A Long Island iced tea in Camden",
+    "No tea, just pints in Camden",
+    "Pints in Camden, 10% off",
+    "Pints in Camden, 0% chance of rain",
+    "Guinness 0.5% in Camden",
+    "Coke Zero in Camden",
+    "A milk stout in Camden",
+    "A Black Cow milk vodka in Soho",
   ])("requires complete no-alcohol tokens in %s", (query) => {
     expect(inferNightContext(query, EVENING).context.zeroProof).toBe(false);
+  });
+
+  it.each(["a milk allergy", "milk-free food", "milk‑free food", "milk intolerance", "an allergy to milk"])("keeps %s as a food requirement", (need) => {
+    expect(inferNightContext(`A pub crawl in Camden with ${need}`, EVENING).context).toMatchObject({
+      foodNeeds: expect.arrayContaining(["milk-free"]),
+      zeroProof: false,
+      drinkCategory: null,
+    });
+  });
+
+  it("keeps every dietary need separate from the drink order", () => {
+    expect(inferNightContext("Allergic to nuts, milk to drink in Camden", EVENING).context).toMatchObject({
+      foodNeeds: ["allergy"],
+      zeroProof: true,
+      drinkCategory: null,
+    });
+    expect(inferNightContext("Allergic to nuts, gluten-free food and pints in Camden", EVENING).context).toMatchObject({
+      foodNeeds: ["allergy", "gluten-free", "food"],
+      zeroProof: false,
+      drinkCategory: "beer",
+    });
+    expect(inferNightContext("Pints with vegan, milk‑free and nut‐free food in Camden", EVENING).context).toMatchObject({
+      foodNeeds: ["vegan", "milk-free", "nut-free", "food"],
+      zeroProof: false,
+      drinkCategory: "beer",
+    });
+    expect(inferNightContext("Pints with an allergy to nuts and intolerance to milk", EVENING).context).toMatchObject({
+      foodNeeds: ["allergy", "milk-free"],
+      zeroProof: false,
+      drinkCategory: "beer",
+    });
+    expect(inferNightContext("A pub crawl in Camden, allergic to wheat and milk", EVENING).context).toMatchObject({
+      foodNeeds: ["allergy", "milk-free"],
+      zeroProof: false,
+      drinkCategory: null,
+    });
+    expect(inferNightContext("A pub crawl with milk and wheat allergies in Camden", EVENING).context).toMatchObject({
+      foodNeeds: ["milk-free", "wheat-free"],
+      zeroProof: false,
+      drinkCategory: null,
+    });
+    expect(inferNightContext("Tea with milk, nut allergy in Camden", EVENING).context.foodNeeds).toEqual(["nut-free"]);
+    for (const [drink, zeroProof] of [["tea", true], ["cold brew", true], ["latte", false]] as const) {
+      expect(inferNightContext(`${drink} with milk, nut and wheat allergies in Camden`, EVENING).context)
+        .toMatchObject({ foodNeeds: ["nut-free", "wheat-free"], zeroProof });
+      expect(inferNightContext(`I want ${drink} with milk and wheat allergies in Camden`, EVENING).context)
+        .toMatchObject({ foodNeeds: ["milk-free", "wheat-free"], zeroProof });
+    }
+    expect(inferNightContext("I have milk, nut and wheat allergies in Camden", EVENING).context.foodNeeds)
+      .toEqual(["milk-free", "nut-free", "wheat-free"]);
+    expect(inferNightContext("We’ve got severe milk and wheat allergies in Camden", EVENING).context).toMatchObject({
+      foodNeeds: ["milk-free", "wheat-free"],
+      zeroProof: false,
+      drinkCategory: null,
+    });
   });
 
   it("maps coffee and catch-up language to daytime even against an evening clock", () => {

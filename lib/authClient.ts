@@ -88,8 +88,8 @@ export async function installNativeSession(
   nativeInstallation = pending;
   let established = false;
   try {
-    const { withPlanPushAccount } = await import("@/lib/planPushRegistration");
-    const installed = await withPlanPushAccount(session.access_token, () => current() ? auth.setSession({ access_token: session.access_token, refresh_token: session.refresh_token }) : Promise.resolve(null));
+    const { withTabSignIn } = await import("@/lib/planPushRegistration");
+    const installed = await withTabSignIn(session.access_token, () => current() ? auth.setSession({ access_token: session.access_token, refresh_token: session.refresh_token }) : Promise.resolve(null));
     if (!installed) return null;
     established = current() && !installed.error && sameNativeSession(installed.data.session, session);
     return current() ? installed : null;

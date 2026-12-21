@@ -21,6 +21,8 @@ type RouteHeaderProps = {
   crawlBlurb?: string;
   drinkLabel?: string;
   linkDrinkSelection?: MapPlanDrinkSelection | null;
+  builtIds?: readonly string[];
+  searchQuery?: string;
   altStyle: AltCrawlStyle;
   onAltStyleChange: (style: AltCrawlStyle) => void;
 };
@@ -32,6 +34,8 @@ export default function RouteHeader({
   crawlBlurb,
   drinkLabel,
   linkDrinkSelection,
+  builtIds,
+  searchQuery,
   altStyle,
   onAltStyleChange,
 }: RouteHeaderProps) {
@@ -41,8 +45,9 @@ export default function RouteHeader({
     setCopyError("");
     try {
       const href = window.location.href;
+      // URL sync is debounced. Use the current selection and all IDs even while prices load.
       await navigator.clipboard.writeText(
-        linkDrinkSelection ? linkWithMapPlanDrinkSelection(href, linkDrinkSelection) : href,
+        builtIds || linkDrinkSelection ? linkWithMapPlanDrinkSelection(href, linkDrinkSelection, builtIds, searchQuery, altStyle) : href,
       );
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);

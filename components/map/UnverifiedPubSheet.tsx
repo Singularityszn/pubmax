@@ -165,9 +165,9 @@ function knownHereLead(placeNoun: string, venue: Venue): string {
     : `We know this ${placeNoun} is here, and that is all we know.`;
 }
 
-/** A menu can have prices even when there is no figure to show above it. */
+/** What the sheet says in place of a figure. A shown price speaks for itself. */
 function sheetTag(hasPrice: boolean, hasMenu: boolean, readStatus: VenuePriceReadStatus): string {
-  if (hasPrice) return "Price";
+  if (hasPrice) return "";
   if (hasMenu) return "Menu prices";
   if (readStatus === "ready") return "No regular price yet";
   return readStatus === "degraded" ? "Prices unread" : "";

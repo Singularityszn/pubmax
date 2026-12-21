@@ -27,6 +27,19 @@ export type DrinkTextTaxonomy = {
   topShelf: boolean;
 };
 
+export const COFFEE_KEYWORDS: readonly string[] = [
+  "coffee",
+  "latte",
+  "cappuccino",
+  "flat white",
+  "americano",
+  "mocha",
+  "espresso",
+  "macchiato",
+  "cortado",
+  "matcha",
+];
+
 // Ordered keyword table. Order matters: the first category with a hit wins, so
 // the more specific / less ambiguous families are checked before the broad
 // "beer" bucket (which would otherwise swallow "ginger beer", "root beer"…).
@@ -34,7 +47,7 @@ export type DrinkTextTaxonomy = {
 // "house red", "red wine", grape names, etc. instead. Coffee sits after vodka
 // so "espresso martini" stays a spirit.
 // Keywords are lowercase; matched as whole words against a normalised label.
-const CATEGORY_KEYWORDS: Array<[DrinkCategory, string[]]> = [
+const CATEGORY_KEYWORDS: Array<[DrinkCategory, readonly string[]]> = [
   [
     "wine",
     [
@@ -148,21 +161,7 @@ const CATEGORY_KEYWORDS: Array<[DrinkCategory, string[]]> = [
       "sparkling water",
     ],
   ],
-  [
-    "coffee",
-    [
-      "coffee",
-      "latte",
-      "cappuccino",
-      "flat white",
-      "americano",
-      "mocha",
-      "espresso",
-      "macchiato",
-      "cortado",
-      "matcha",
-    ],
-  ],
+  ["coffee", COFFEE_KEYWORDS],
   [
     "beer",
     [

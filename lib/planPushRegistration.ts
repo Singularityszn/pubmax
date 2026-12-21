@@ -3,6 +3,7 @@ import { messageNotificationSessionFromToken } from "@/lib/messageNotificationSe
 import { deviceAccountOwner } from "@/lib/deviceAccountIdentity";
 import { authedActionFetch } from "@/lib/authedFetch";
 import { clearDeliveredNativeMessagePush } from "@/lib/nativePush";
+import { noteTabSignIn } from "@/lib/guestPlanProof";
 import { discardBody } from "@/lib/responseBody";
 import { safeLocalStorage, safeSessionStorage } from "@/lib/safeStorage";
 import type { PushPlatform } from "@/lib/pushTokenStore";
@@ -272,6 +273,14 @@ export async function withPlanPushAccount<T>(accessToken: string, install: () =>
     await preparePlanPushAccount(accessToken);
     return await install();
   } finally { endDeparture(); }
+}
+
+/** A person signing in on this tab, so the guest here is this account. Never for a session restored without them. */
+export async function withTabSignIn<T>(accessToken: string, install: () => Promise<T>): Promise<T> {
+  return withPlanPushAccount(accessToken, () => {
+    noteTabSignIn(safeSessionStorage(), accessToken);
+    return install();
+  });
 }
 
 export async function refreshPlanPush(token: string, platform: PushPlatform): Promise<boolean> {

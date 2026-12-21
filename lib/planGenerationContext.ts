@@ -115,6 +115,8 @@ export function reconcilePlanContext(
   const contextPatch = explicit ?? {};
   const authoritative = intake ? intakePatch(intake) : {};
   const context: NightContext = { ...inferred.context, ...contextPatch, ...authoritative };
+  if (explicit?.drinkCategory !== undefined && explicit.drinkCategory !== inferred.context.drinkCategory
+    && explicit.drinkServing === undefined) delete context.drinkServing;
   const fieldSources: ReconciledPlanContext["fieldSources"] = {};
   for (const field of Object.keys(context) as (keyof NightContext)[]) {
     fieldSources[field] = Object.hasOwn(authoritative, field)

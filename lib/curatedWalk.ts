@@ -8,6 +8,8 @@ export type MapRouteStop = {
   latitude: number;
   longitude: number;
   mapLabel?: string;
+  /** Original one-based stop number while a shared route has missing pubs. */
+  partialRouteNumber?: number;
 };
 
 export type CuratedWalk = {

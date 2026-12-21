@@ -13,6 +13,10 @@ vi.mock("@/components/auth/AuthProvider", () => ({
   useAuth: () => ({ user: null, session: null, loading: false, identityResolved: true, getCurrentUserId: () => null }),
 }));
 
+import { buildMapSeed, generatedMapDrinkLane, routeDrinkSelection } from "@/lib/pubMap";
+import { buildCrawlMapHref, encodeCrawl } from "@/lib/crawlUrl";
+import { crawlShareMapHref } from "@/lib/curatedCrawls";
+import { initialFilters } from "@/lib/venues";
 import { mergeCommunityPriceSignals } from "@/components/map/communityPriceSignals";
 import RoutePanel from "@/components/map/RoutePanel";
 import { planDrinkCategoryForAltStyle, type MapPlanDrinkSelection } from "@/lib/mapPlanDrinkPresentation";
@@ -284,6 +288,37 @@ describe("selected-drink hand-built Plan", () => {
     expect(container.querySelector('[data-testid="alt-style-picker"]')).not.toBeNull();
   });
 
+  it("keeps mixed orders unpriced in the address, shared link and Plan link without a drink filter", async () => {
+    const builtIds = [duke.id, dove.id];
+    const context = { drinkCategory: "other" as const, zeroProof: false };
+    const unpricedPlan = generatedMapDrinkLane(context) === "other";
+    const drinkSelection = routeDrinkSelection("all", initialFilters, null, unpricedPlan);
+    const page = encodeCrawl({ mode: "build", filters: initialFilters, builtIds, unpricedPlan, selectedVenueId: "" });
+    const share = crawlShareMapHref({ venueIds: builtIds, drinkSelection });
+    const fromPlan = buildCrawlMapHref(builtIds, context);
+    for (const link of ["?" + page, share, fromPlan!]) {
+      const seed = buildMapSeed(new URL(link, "https://example.com").search);
+      expect(seed.filters.drinkCategory).toBe("");
+      expect(seed.builtIds).toEqual(builtIds);
+      const restored = routeDrinkSelection("all", seed.filters, null, seed.unpricedPlan);
+      await render({ route: [duke, dove], builtIds, drinkSelection: restored });
+      expect(container.querySelector(".routeMetrics")?.textContent).toContain("Not recorded");
+      expect(container.querySelector(".routeList")?.textContent).not.toContain("£6.15");
+    }
+  });
+
+  it("does not substitute the price of any alcohol-free drink for a tea request", async () => {
+    const builtIds = [duke.id, dove.id];
+    const href = buildCrawlMapHref(builtIds, { drinkCategory: null, zeroProof: true });
+    const seed = buildMapSeed(new URL(href!, "https://example.com").search);
+    const drinkSelection = routeDrinkSelection("all", seed.filters, null, seed.unpricedPlan);
+    expect(drinkSelection?.drinkCategory).toBe("alcohol-free");
+    const beer = { ...listedCoffeePrice(duke.id, 7.35), category: "alcohol-free" as const, categoryLabel: "Alcohol-free", drinkLabel: "Lucky Saint" };
+    await render({ builtIds, drinkSelection, drinkPrices: new Map([[duke.id, beer]]) });
+    expect(container.querySelector(".routeMetrics")?.textContent).toContain("Not recorded");
+    expect(container.querySelector(".routeList")?.textContent).not.toContain("£7.35");
+  });
+
   it("shows Wine with unknown total instead of the Duke's AMSTEL pint", async () => {
     await render({ drinkSelection: wine, drinkPriceStatus: "ready" });
     expect(container.querySelector("h2")?.textContent).toBe("Wine plan");
@@ -424,15 +459,31 @@ describe("selected-drink hand-built Plan", () => {
 });
 
 describe("header Copy link under a view that holds the drink down", () => {
-  async function copied(overrides: Partial<React.ComponentProps<typeof RoutePanel>>) {
+  async function copied(overrides: Partial<React.ComponentProps<typeof RoutePanel>>, query = "") {
     const writeText = vi.fn(async () => undefined);
     vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });
-    window.history.replaceState(null, "", "/map?mode=build&pubs=venue-149rmv7,venue-dove");
+    window.history.replaceState(null, "", "/map?mode=build&pubs=venue-149rmv7,venue-dove" + query);
     await render({ route: [duke, dove], drinkPriceStatus: "ready", ...overrides });
-    await act(async () => button("Copy link").click());
+    const copy = container.querySelector<HTMLButtonElement>("button.shareBtn");
+    expect(copy).not.toBeNull();
+    await act(async () => copy!.click());
     expect(writeText).toHaveBeenCalledTimes(1);
     return new URL((writeText.mock.calls[0] as unknown as [string])[0]);
   }
+
+  it("copies every mixed-order stop before venue data loads and removes a stale choice immediately", async () => {
+    const builtIds = [dove.id, duke.id];
+    const drinkSelection = routeDrinkSelection("all", initialFilters, null, true);
+    const link = await copied({ route: [], builtIds, drinkSelection }, "&drink=beer&q=lager");
+    expect(buildMapSeed(link.search)).toMatchObject({ builtIds, unpricedPlan: true });
+    expect(link.searchParams.has("drink")).toBe(false);
+    expect(link.searchParams.has("q")).toBe(false);
+
+    const changed = await copied({ builtIds, drinkSelection: wine }, "&routeDrink=other&q=lager+Soho+under+£7");
+    expect(changed.searchParams.get("drink")).toBe("wine");
+    expect(changed.searchParams.get("q")).toBe("Soho under £7");
+    expect(changed.searchParams.has("routeDrink")).toBe(false);
+  });
 
   it("adds the held Wine and keeps the ordered stops", async () => {
     const link = await copied({ drinkSelection: wine, heldDrinkSelection: wine });

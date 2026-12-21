@@ -1,3 +1,4 @@
+import { planServing, unmatchedPlanServing, type PlanDrink, type PlanServing } from "@/lib/planDrinkServing";
 import type { Route } from "next";
 import {
   initialFilters,
@@ -11,7 +12,7 @@ import {
   normalizeBrandQuery,
   parseDrinkCategoryParam,
 } from "@/lib/drinkBrands";
-import { isMapLensDrinkCategory } from "@/lib/drinks";
+import { isMapLensDrinkCategory, type DrinkCategory } from "@/lib/drinks";
 import { parseDrinkMaxPence } from "@/lib/pourBudgetFilter";
 import { parseDrinkSubtypeParam } from "@/lib/drinkSubtypes";
 import { parseZoneParam } from "@/lib/zones";
@@ -51,7 +52,33 @@ export const altStyleStopNoun: Record<AltCrawlStyle, string> = {
 // Decode is defensive: unknown/malformed params are ignored, numbers clamp to
 // the slider bounds, unknown styles drop. It NEVER throws on bad input.
 
+/** A specific soft drink satisfies zero-proof without widening to all alcohol-free drinks. */
+export function generatedMapDrinkLane(context: PlanDrink): DrinkCategory {
+  if (context.zeroProof && context.drinkCategory !== "soft-drink") return "alcohol-free";
+  return context.drinkCategory ?? "beer";
+}
+
+export type UnpricedPlan = boolean | { drinkServing: PlanServing; drinkCategory: DrinkCategory };
+
+/** An alcohol-free request can be tea or water. Generic alcohol-free prices do not identify either. */
+export function unpricedPlanDrink(context: PlanDrink): UnpricedPlan {
+  if (context.drinkCategory !== "other" && !context.zeroProof && !unmatchedPlanServing(context)) return false;
+  const drinkServing = planServing(context.drinkServing);
+  return drinkServing ? { drinkServing, drinkCategory: generatedMapDrinkLane(context) } : true;
+}
+
+export function appendUnpricedPlanDrink(params: URLSearchParams, category: Filters["drinkCategory"], order: UnpricedPlan) {
+  params.set("routeDrink", "other");
+  const measured = typeof order === "object" ? order : null;
+  const serving = planServing(measured?.drinkServing);
+  if (serving) params.set("routeServing", serving);
+  const lane = measured?.drinkCategory ?? category;
+  if ((lane !== "beer" || serving) && isMapLensDrinkCategory(lane)) params.set("drink", lane);
+}
+
 export type CrawlUrlState = {
+  /** A mixed order has no matching price. It never becomes a map filter. */
+  unpricedPlan?: UnpricedPlan;
   mode: CrawlMode;
   filters: Filters;
   builtIds: string[];
@@ -116,6 +143,37 @@ function decodeDrinkMax(params: URLSearchParams, category: string | undefined): 
   return undefined;
 }
 
+function encodeDrinkLens(params: URLSearchParams, state: CrawlUrlState) {
+  const { filters } = state;
+  if (state.unpricedPlan && state.mode === "build" && state.builtIds.length) {
+    appendUnpricedPlanDrink(params, filters.drinkCategory, state.unpricedPlan);
+    return;
+  }
+  const drinkCategory = filters.drinkCategory?.trim();
+  const encodedCategory =
+    drinkCategory && isMapLensDrinkCategory(drinkCategory)
+      ? drinkCategory
+      : null;
+  if (encodedCategory) params.set("drink", encodedCategory);
+  const drinkBrand = normalizeBrandQuery(filters.drinkBrand);
+  if (drinkBrand && findBrand(drinkBrand)) {
+    params.set("brand", drinkBrand);
+  }
+  // Subtype refinement (`?sub=rum-dark`). Only encoded when it agrees with the
+  // encoded category — a subtype without its parent is not a shareable lens.
+  const subtype = parseDrinkSubtypeParam(filters.drinkSubtype);
+  if (subtype && subtype.category === encodedCategory) {
+    params.set("sub", subtype.id);
+  }
+  if (filters.topShelfOnly && encodedCategory) params.set("topshelf", "1");
+  encodeDrinkMax(params, encodedCategory, state.drinkMaxPence);
+}
+
+export function appendCrawlStyle(params: URLSearchParams, style?: AltCrawlStyle) {
+  if (style && style !== "pint") params.set("alt", style);
+  else params.delete("alt");
+}
+
 export function encodeCrawl(state: CrawlUrlState): string {
   const { mode, filters, builtIds, selectedVenueId } = state;
   const params = new URLSearchParams();
@@ -143,27 +201,7 @@ export function encodeCrawl(state: CrawlUrlState): string {
   // The beer-garden feature filter, so /gardens can open the map with it on.
   if (filters.requireBeerGarden) params.set("garden", "1");
   if (filters.query.trim()) params.set("q", filters.query.trim());
-  // Drink lens (Wave C): round-trip ?drink= + optional ?brand=.
-  const drinkCategory = filters.drinkCategory?.trim();
-  const encodedCategory =
-    drinkCategory && isMapLensDrinkCategory(drinkCategory)
-      ? drinkCategory
-      : null;
-  if (encodedCategory) {
-    params.set("drink", encodedCategory);
-  }
-  const drinkBrand = normalizeBrandQuery(filters.drinkBrand);
-  if (drinkBrand && findBrand(drinkBrand)) {
-    params.set("brand", drinkBrand);
-  }
-  // Subtype refinement (`?sub=rum-dark`). Only encoded when it agrees with the
-  // encoded category — a subtype without its parent is not a shareable lens.
-  const subtype = parseDrinkSubtypeParam(filters.drinkSubtype);
-  if (subtype && subtype.category === encodedCategory) {
-    params.set("sub", subtype.id);
-  }
-  if (filters.topShelfOnly && encodedCategory) params.set("topshelf", "1");
-  encodeDrinkMax(params, encodedCategory, state.drinkMaxPence);
+  encodeDrinkLens(params, state);
   // Zone lens: only a concrete 1–6 zone is encoded ("" / "all" is the default).
   const zone = parseZoneParam(filters.zone);
   if (zone !== null && zone !== "all") params.set("zone", String(zone));
@@ -173,7 +211,7 @@ export function encodeCrawl(state: CrawlUrlState): string {
   if (state.bandId) params.set("band", state.bandId);
   if (state.landmarkId) params.set("landmark", state.landmarkId);
   // Only encode an alt style when it isn't the default "pint".
-  if (state.altStyle && state.altStyle !== "pint") params.set("alt", state.altStyle);
+  appendCrawlStyle(params, state.altStyle);
   if (state.crawlId) params.set("crawl", state.crawlId);
   return params.toString();
 }
@@ -184,15 +222,20 @@ export function encodeCrawl(state: CrawlUrlState): string {
 // `/map?mode=build&pubs=<ordered ids>` (defaults are omitted, so nothing else
 // clutters the link). Other cities use their own map path. Returns null for
 // fewer than two stops or a mixed-city list, which cannot describe one walk.
-export function buildCrawlMapHref(venueIds: string[]): Route | null {
+export function buildCrawlMapHref(
+  venueIds: string[],
+  context?: PlanDrink | null,
+): Route | null {
   const ids = venueIds.filter(Boolean);
   const first = ids[0];
   if (!first || ids.length < 2) return null;
   const city = cityIdFromVenueId(first) ?? "london";
   if (ids.some((id) => (cityIdFromVenueId(id) ?? "london") !== city)) return null;
+  const lane = context && generatedMapDrinkLane(context);
   return cityAwareMapPath(city, encodeCrawl({
     mode: "build",
-    filters: initialFilters,
+    unpricedPlan: context ? unpricedPlanDrink(context) : false,
+    filters: lane && lane !== "other" && lane !== "beer" ? { ...initialFilters, drinkCategory: lane } : initialFilters,
     builtIds: ids,
     selectedVenueId: "",
   }));
@@ -225,7 +268,7 @@ function decodeDrinkLens(params: URLSearchParams, filters: Partial<Filters>): bo
       // whose wine/gin hints don't appear in name/searchText (false negatives).
       filters.drinkCategory = drinkCategory;
       if (drinkCategory === "cocktail") filters.requireCocktails = true;
-    } else if (cocktailsFlag) {
+    } else if (cocktailsFlag && !(params.get("mode") === "build" && params.get("pubs"))) {
       filters.drinkCategory = "cocktail";
     }
   }
@@ -297,6 +340,12 @@ export function decodeCrawl(
   if (pubs) {
     const ids = pubs.split(",").map((id) => id.trim()).filter(Boolean);
     if (ids.length) out.builtIds = ids;
+    if (ids.length && out.mode === "build" && params.get("routeDrink") === "other") {
+      const drinkServing = planServing(params.get("routeServing"));
+      out.unpricedPlan = drinkServing
+        ? { drinkServing, drinkCategory: parseDrinkCategoryParam(params.get("drink")) ?? "other" }
+        : true;
+    }
   }
 
   const sel = params.get("sel");
@@ -324,6 +373,7 @@ export function decodeCrawl(
 
 // Convenience: fold a decoded URL onto the app defaults into full initial state.
 export function seedCrawlState(search: string): {
+  unpricedPlan?: UnpricedPlan;
   mode: CrawlMode;
   filters: Filters;
   builtIds: string[];
@@ -336,6 +386,7 @@ export function seedCrawlState(search: string): {
 } {
   const decoded = decodeCrawl(new URLSearchParams(search));
   return {
+    ...(decoded.unpricedPlan ? { unpricedPlan: decoded.unpricedPlan } : {}),
     mode: decoded.mode ?? "suggest",
     filters: { ...initialFilters, ...decoded.filters },
     builtIds: decoded.builtIds ?? [],

@@ -144,6 +144,30 @@ export function applyDrinkLane(
   };
 }
 
+/** A pint brand implies the pint lane, including when the map was at rest. */
+export function filtersForPintBrand(current: Filters, drinkBrand: string): Filters {
+  return {
+    ...current,
+    drinkCategory: DEFAULT_DRINK_LANE,
+    drinkBrand,
+    drinkSubtype: current.drinkCategory === DEFAULT_DRINK_LANE ? current.drinkSubtype : "",
+  };
+}
+
+/** A link with its own drink displaces any drink word borrowed from search. */
+export function filtersForLinkedPlan(current: Filters, linked: Filters): Filters {
+  const { drinkCategory, drinkBrand, drinkSubtype, topShelfOnly, requireCocktails } = linked;
+  return {
+    ...current,
+    query: withoutSearchDrinkWords(linked.query || current.query),
+    drinkCategory, drinkBrand, drinkSubtype, topShelfOnly, requireCocktails,
+  };
+}
+
+export function drinkSelectionChanged(current: Filters, next: Filters): boolean {
+  return LANE_FIELDS.some((field) => next[field] !== current[field]);
+}
+
 /**
  * The filters a search shows. A drink word in the query borrows its lane for
  * as long as it is there. The stored filters never change, so clearing the
@@ -154,7 +178,7 @@ export function filtersForSearchView(filters: Filters): Filters {
   return drink ? applyDrinkLane(filters, drink) : filters;
 }
 
-const LANE_FIELDS = ["drinkCategory", "drinkBrand", "drinkSubtype", "topShelfOnly", "requireCocktails"] as const;
+const LANE_FIELDS = ["drinkCategory", "drinkBrand", "drinkSubtype", "topShelfOnly"] as const;
 
 /**
  * A control shows the search view and writes a whole view back. The lane a
@@ -165,10 +189,11 @@ const LANE_FIELDS = ["drinkCategory", "drinkBrand", "drinkSubtype", "topShelfOnl
 export function storedFiltersFromView(stored: Filters, next: Filters): Filters {
   const view = filtersForSearchView(stored);
   if (view === stored) return next;
-  if (LANE_FIELDS.some((field) => next[field] !== view[field])) {
+  if (drinkSelectionChanged(view, next)) {
     return { ...next, query: withoutSearchDrinkWords(next.query) };
   }
-  const { drinkCategory, drinkBrand, drinkSubtype, topShelfOnly, requireCocktails } = stored;
+  const { drinkCategory, drinkBrand, drinkSubtype, topShelfOnly } = stored;
+  const requireCocktails = next.requireCocktails === view.requireCocktails ? stored.requireCocktails : next.requireCocktails;
   return { ...next, drinkCategory, drinkBrand, drinkSubtype, topShelfOnly, requireCocktails };
 }
 

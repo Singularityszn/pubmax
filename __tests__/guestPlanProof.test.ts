@@ -1,0 +1,163 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  bindDeviceAccountOwner,
+  DEVICE_ACCOUNT_OWNER_KEY,
+  dropPlanOfDepartedGuest,
+  markGuestTab,
+  readStrangerArrivals,
+  setAsideDeviceOwnerPlan,
+} from "@/lib/deviceAccountIdentity";
+import { beginAuthAttempt, captureAuthCallback } from "@/lib/authRedirect";
+import { noteLinkSignIn, noteTabAttempt, noteTabSignIn } from "@/lib/guestPlanProof";
+import { keepGuestPlanForSignIn, planActionDefersHandleClaim, PLAN_LINK_SIGN_IN_KEY, preparePlanActionReturn, refreshGuestPlanForLink } from "@/lib/planSignIn";
+import { keepPubImportReview, readPubImportReview } from "@/lib/pubImportReview";
+
+function sweepableStorage(initial: Record<string, string> = {}) {
+  const values = new Map(Object.entries(initial));
+  return {
+    getItem: (key: string) => values.get(key) ?? null,
+    setItem: (key: string, value: string) => void values.set(key, value),
+    removeItem: (key: string) => void values.delete(key),
+    get length() { return values.size; },
+    key: (index: number) => [...values.keys()][index] ?? null,
+  };
+}
+
+describe("a guest's Plan in this tab", () => {
+  const token = (userId: string) => `h.${btoa(JSON.stringify({ sub: userId }))}.s`;
+  const hour = 60 * 60_000;
+  function guestTab(asked: boolean) {
+    const local = sweepableStorage({ "pubmax:plan-route-draft:v2": "guest route" });
+    const session = sweepableStorage({ "pubmax:plan-draft:v2": "guest request" });
+    markGuestTab(local, session);
+    if (asked) {
+      keepGuestPlanForSignIn(local, session);
+      noteTabAttempt(session, "guest-link", Date.now() + hour);
+    }
+    return { local, session };
+  }
+  /** Another tab on the device signs `userId` in and binds first, or has not bound yet. */
+  function otherTabBinds(local: ReturnType<typeof sweepableStorage>, userId: string, first: boolean) {
+    if (first) bindDeviceAccountOwner(userId, local, sweepableStorage());
+  }
+
+  it.each([[false, true], [false, false], [true, true], [true, false]])(
+    "never reaches an account that signs in from another tab (asked to sign in: %s, that tab binds first: %s)",
+    (asked, first) => {
+      const { local, session } = guestTab(asked);
+      noteLinkSignIn(local, "somebody-elses-link", token("user-b"));
+      otherTabBinds(local, "user-b", first);
+      expect(bindDeviceAccountOwner("user-b", local, session)).toBe(true);
+      expect(session.getItem("pubmax:plan-draft:v2")).toBeNull();
+      expect(local.getItem("pubmax:plan-route-draft:v2")).toBeNull();
+    },
+  );
+
+  it.each([[true, true], [false, false]])("gives the pub list a guest imported only to the account this tab signs in (this tab: %s)", (here, given) => {
+    const { local, session } = guestTab(true);
+    keepPubImportReview(session, { importId: "list", source: null, items: [], truncated: false });
+    if (here) noteTabSignIn(session, token("user-b"));
+    bindDeviceAccountOwner("user-b", local, session);
+    expect(readPubImportReview(session, "user-b") !== null).toBe(given);
+  });
+
+  it("stays with the guest who signs in on this tab", () => {
+    const { local, session } = guestTab(true);
+    noteTabSignIn(session, token("user-a"));
+    bindDeviceAccountOwner("user-a", local, session);
+    expect(session.getItem("pubmax:plan-draft:v2")).toBe("guest request");
+    expect(local.getItem("pubmax:plan-route-draft:v2")).toBe("guest route");
+  });
+
+  it.each([true, false])("stays with the guest whose own emailed link opens in another tab (that tab binds first: %s)", (first) => {
+    const { local, session } = guestTab(true);
+    noteLinkSignIn(local, "guest-link", token("user-a"));
+    otherTabBinds(local, "user-a", first);
+    bindDeviceAccountOwner("user-a", local, session);
+    expect(session.getItem("pubmax:plan-draft:v2")).toBe("guest request");
+  });
+
+  it("does not count a link that this tab asked for more than an hour ago", () => {
+    const { local, session } = guestTab(true);
+    noteTabAttempt(session, "guest-link", Date.now() - 1);
+    noteLinkSignIn(local, "guest-link", token("user-a"));
+    bindDeviceAccountOwner("user-a", local, session);
+    expect(session.getItem("pubmax:plan-draft:v2")).toBeNull();
+  });
+
+  it("goes as soon as another tab stamps the device, before this tab hears of the session", () => {
+    const { local, session } = guestTab(false);
+    otherTabBinds(local, "user-b", true);
+    dropPlanOfDepartedGuest(local, session, true);
+    expect(session.getItem("pubmax:plan-draft:v2")).toBeNull();
+  });
+
+  it("never reaches B when a visitor made it in a tab that the signed-out owner used before", () => {
+    const local = sweepableStorage({ [DEVICE_ACCOUNT_OWNER_KEY]: "user-a" });
+    const session = sweepableStorage({ "pubmax:tab-account-owner:v1": "user-a" });
+    markGuestTab(local, session);
+    setAsideDeviceOwnerPlan(local, session);
+    session.setItem("pubmax:plan-draft:v2", "visitor request");
+    const before = readStrangerArrivals();
+    otherTabBinds(local, "user-b", true);
+    bindDeviceAccountOwner("user-b", local, session);
+    expect(session.getItem("pubmax:plan-draft:v2")).toBeNull();
+    // The open form resets on this count, so B never sees the visitor's stops.
+    expect(readStrangerArrivals()).toBe(before + 1);
+  });
+
+  describe("in the new tab that an emailed link opens", () => {
+    const REQUEST = "pubmax:plan-draft:v2";
+    const lockManager = { request: async (_name: string, run: () => void) => run() } as unknown as LockManager;
+    type Store = ReturnType<typeof sweepableStorage>;
+    function askForLink(local: Store, session: Store) {
+      const next = preparePlanActionReturn(local, session, new URL("https://pubmaxxing.com/plan"))!;
+      const attempt = beginAuthAttempt("https://pubmaxxing.com/login", next, { persistentStorage: local, tabStorage: session, cryptoProvider: crypto });
+      if (!attempt.ok) throw new Error(attempt.message);
+      return attempt.id;
+    }
+    async function openLink(local: Store, attempt: string, userId: string | null) {
+      const tab = sweepableStorage();
+      const answer = userId ? `access_token=${token(userId)}&refresh_token=r` : "error=access_denied&error_code=otp_expired";
+      const captured = await captureAuthCallback(`https://pubmaxxing.com/plan?_authCallback=1&_authAttempt=${attempt}#${answer}`, { persistentStorage: local, tabStorage: tab, lockManager });
+      if (userId) {
+        noteLinkSignIn(local, attempt, token(userId));
+        bindDeviceAccountOwner(userId, local, tab);
+      }
+      captured?.releaseCoordination();
+      return tab;
+    }
+
+    it("is there as the guest last left it, in both tabs", async () => {
+      const { local, session } = guestTab(false);
+      const link = askForLink(local, session);
+      session.setItem(REQUEST, "guest request, changed since");
+      refreshGuestPlanForLink(local, session);
+      const opened = await openLink(local, link, "user-a");
+      bindDeviceAccountOwner("user-a", local, session);
+      expect([opened.getItem(REQUEST), session.getItem(REQUEST)]).toEqual(["guest request, changed since", "guest request, changed since"]);
+      expect(local.getItem("pubmax:plan-route-draft:v2")).toBe("guest route");
+      expect(local.getItem(PLAN_LINK_SIGN_IN_KEY)).toBeNull();
+      // Only the tab that asked owes the pending Save.
+      expect(planActionDefersHandleClaim(opened, "user-a")).toBe(false);
+    });
+
+    it("is there for another try when the link had expired", async () => {
+      const { local, session } = guestTab(false);
+      const opened = await openLink(local, askForLink(local, session), null);
+      expect(opened.getItem(REQUEST)).toBe("guest request");
+      expect(session.getItem(REQUEST)).toBe("guest request");
+    });
+
+    it.each(["another account's link", "the first of two links", "a link more than an hour old", "the guest's link after another account signed in"])("is not there for %s", async (which) => {
+      const { local, session } = guestTab(false);
+      const first = askForLink(local, session);
+      if (which === "another account's link") expect((await openLink(local, "f".repeat(32), "user-b")).getItem(REQUEST)).toBeNull();
+      if (which === "the first of two links") askForLink(local, session);
+      if (which === "a link more than an hour old") local.setItem(PLAN_LINK_SIGN_IN_KEY, JSON.stringify({ ...JSON.parse(local.getItem(PLAN_LINK_SIGN_IN_KEY)!), expiresAt: Date.now() - 1 }));
+      if (which === "the guest's link after another account signed in") bindDeviceAccountOwner("user-b", local, sweepableStorage());
+      expect((await openLink(local, first, "user-a")).getItem(REQUEST)).toBeNull();
+    });
+  });
+});

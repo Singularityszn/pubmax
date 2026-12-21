@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 import { type Session, type SupabaseClient } from '@supabase/supabase-js';
 import { type Page, type Route } from '@playwright/test';
 import { test, expect } from './helpers/ownClientIp';
-import { ACCOUNTS, AUTH_STORAGE_KEY, DEVICE_ACCOUNTS_KEY, accessJwt, installAuthDoubles, seedSignedIn, signInForPlanner, switchRememberedAccount } from './helpers/authDoubles';
+import { type Stub, ACCOUNTS, AUTH_STORAGE_KEY, DEVICE_ACCOUNTS_KEY, accessJwt, installAuthDoubles, seedSignedIn, signInForPlanner, switchRememberedAccount } from './helpers/authDoubles';
 import { createPlanIntakeDraft, skipRemainingPlanIntake } from '../lib/planIntake';
 import { DEFAULT_PAL_DRAFT } from '../lib/pubPal';
 import { MAGIC_LINK_SENT_MESSAGE } from '../lib/passwordlessAuth';
@@ -111,6 +111,43 @@ async function providerEvent(page: Page, account: 'A' | 'B' | null, event?: stri
   }, { key: AUTH_STORAGE_KEY, user, jwt: user ? accessJwt(user) : null, event });
   if (account) await signedIn(page, account);
   else await expect(page.getByRole('button', { name: /Account options/ })).toHaveCount(0);
+}
+/** The real password form on /login. Only its server answer is doubled. */
+async function signInWithPassword(page: Page, auth: Stub, account: 'A' | 'B', handle?: null) {
+  await page.route('**/api/auth/handle-password', route => route.fulfill({ json: { status: 'signed_in',
+    session: { access_token: accessJwt(ACCOUNTS[account]), refresh_token: ACCOUNTS[account].refreshToken } } }));
+  await page.getByRole('tab', { name: 'Sign in', exact: true }).click();
+  await page.getByTestId('e2e-login-toggle').click();
+  await page.getByTestId('e2e-login-handle').fill(ACCOUNTS[account].handle);
+  await page.getByTestId('e2e-login-password').fill('a-disposable-password');
+  await auth.signedInAs(account);
+  if (handle === null) auth.setServerHandle(null);
+  await page.getByTestId('e2e-login-submit').click();
+}
+/**
+ * Provider sign-in starts only on the public address, so the local server answers for it.
+ * Playwright does not intercept what follows a redirect, so a page makes each move and nothing reaches the real site.
+ */
+const PUBLIC_SITE = 'https://pubmaxxing.com';
+const moveTo = (route: Route, url: string) => route.fulfill({ contentType: 'text/html', body: `<script>location.replace(${JSON.stringify(url)} + location.hash)</script>` });
+async function serveAsPublicSite(page: Page, local: string) {
+  await page.route(`${PUBLIC_SITE}/**`, async route => {
+    const asked = new URL(route.request().url());
+    const response = await route.fetch({ url: local + asked.pathname + asked.search, maxRedirects: 0 });
+    const next = response.headers().location;
+    if (!next) return route.fulfill({ response });
+    const to = new URL(next, local);
+    return moveTo(route, PUBLIC_SITE + to.pathname + to.search);
+  });
+}
+/** The provider sends this tab back to the app's own callback with the account's tokens. */
+async function providerReturns(page: Page, account: 'A' | 'B') {
+  await page.route('**/auth/v1/authorize**', route => {
+    const back = new URL(new URL(route.request().url()).searchParams.get('redirect_to')!);
+    back.hash = new URLSearchParams({ access_token: accessJwt(ACCOUNTS[account]), refresh_token: ACCOUNTS[account].refreshToken,
+      expires_in: '3600', token_type: 'bearer', type: 'signup' }).toString();
+    return moveTo(route, back.href);
+  });
 }
 const savedQuery = (page: Page) => page.evaluate(() => {
   const raw = sessionStorage.getItem('pubmax:plan-draft:v2');
@@ -449,14 +486,14 @@ for (const width of [390, 1440]) {
     const markerKey = "pubmax:plan-sign-in:v1";
     await page.evaluate(key => sessionStorage.setItem(key, JSON.stringify({ at: 1, owner: null })), markerKey);
     await page.locator(".authUserNav .authCompactTrigger:visible").click();
-    if (width !== 390) {
+    if (width === 390) await page.getByRole("link", { name: "More ways to sign in" }).click();
+    else {
       await expect(page.locator(".authMenu:visible")).toBeVisible();
       expect(await page.evaluate(key => JSON.parse(sessionStorage.getItem(key)!).at, markerKey)).toBe(1);
       await page.getByRole("link", { name: "Open full sign-in page" }).click();
     }
     await expect(page).toHaveURL(/\/login\?/);
-    await auth.signedInAs("A");
-    await page.goto("/plan");
+    await signInWithPassword(page, auth, "A");
     await expect(page.getByText(`Shown on the invite as @${ACCOUNTS.A.handle}`, { exact: true })).toBeVisible();
     await expect(stops).toHaveText(names);
     await shot(page, `guest-after-header-${width}`);
@@ -464,8 +501,36 @@ for (const width of [390, 1440]) {
   });
 }
 
+test('a guest Plan open in this tab never shows for an account that signs in from another tab', async ({ page }) => {
+  const auth = await seed(page, null);
+  await page.goto('/plan');
+  await generate(page);
+  await expect(page.getByText(GUEST_LINE, { exact: true })).toBeVisible();
+  await page.evaluate(() => {
+    const seen = window as unknown as { mixedFrames: number };
+    seen.mixedFrames = 0;
+    const watch = () => {
+      if (document.querySelector('[aria-label^="Account options for"]') && document.querySelector('.planStop')) seen.mixedFrames += 1;
+      requestAnimationFrame(watch);
+    };
+    watch();
+  });
+  await providerEvent(page, 'B');
+  await expect(page.locator('.planStop')).toHaveCount(0);
+  await expect(page.getByText('We cleared the plan started here before you signed in.', { exact: true })).toBeVisible();
+  expect(await page.evaluate(() => (window as unknown as { mixedFrames: number }).mixedFrames)).toBe(0);
+  await shot(page, 'guest-plan-cleared-for-another-account');
+  await auth.signedInAs('B');
+  await page.reload();
+  await signedIn(page, 'B');
+  await expect(planner(page)).toBeVisible();
+  await expect(page.locator('.planStop')).toHaveCount(0);
+});
+
 for (const door of ['provider return', 'login page'] as const) {
-test(`a guest draft survives the first sign-in from the Save door through the ${door}`, async ({ page }) => {
+test(`a guest draft survives the first sign-in from the Save door through the ${door}`, async ({ page, baseURL }) => {
+  const site = door === 'provider return' ? PUBLIC_SITE : '';
+  if (site) await serveAsPublicSite(page, baseURL!);
   const auth = await seed(page, null);
   // The keyless server keeps no handle for a doubled account. Count the Save and keep the draft.
   const creations: { stops?: unknown[] }[] = [];
@@ -475,7 +540,7 @@ test(`a guest draft survives the first sign-in from the Save door through the ${
     await route.fulfill({ status: 503, json: { error: 'Try again.', code: 'UNAVAILABLE', retryable: true } });
   });
   await page.route('**/api/auth/providers**', route => route.fulfill({ json: { google: true, apple: false, microsoft: false } }));
-  await page.goto('/plan');
+  await page.goto(`${site}/plan`);
   await generate(page);
   await expect(page.getByText(GUEST_LINE, { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Lock it in', exact: true }).click();
@@ -484,12 +549,13 @@ test(`a guest draft survives the first sign-in from the Save door through the ${
   await shot(page, `${door}-guest-save-asks-for-sign-in`);
   await sheet.getByRole('button', { name: 'More sign-in options', exact: true }).click();
   await expect(page).toHaveURL(/\/login\?from=%2Fplan%3FresumePlanAction%3D/);
-  const from = new URL(page.url()).searchParams.get('from')!;
   expect(creations).toHaveLength(0);
   expect(await page.evaluate(() => sessionStorage.getItem('pubmax:plan-sign-in:v1'))).not.toBeNull();
-  await auth.signedInAs('A');
-  if (door === 'login page') await providerEvent(page, 'A');
-  else await page.goto(from);
+  if (door === 'login page') await signInWithPassword(page, auth, 'A');
+  else {
+    await providerReturns(page, 'A');
+    await page.getByRole('button', { name: /Google/ }).click();
+  }
   await expect(page).toHaveURL(/\/plan$/);
   await signedIn(page, 'A');
   expect(await page.evaluate(() => sessionStorage.getItem('pubmax:plan-sign-in:v1'))).toBeNull();
@@ -637,10 +703,7 @@ test('a new account with no handle that signs in at Save is sent to choose a han
   await expect(page.locator('#plan-lock-hint')).toHaveCount(0);
   await page.getByRole('button', { name: 'Lock it in', exact: true }).click();
   await expect(page).toHaveURL(/\/login\?from=%2Fplan%3FresumePlanAction%3D/);
-  const from = new URL(page.url()).searchParams.get('from')!;
-  await auth.signedInAs('A');
-  auth.setServerHandle(null);
-  await page.goto(from);
+  await signInWithPassword(page, auth, 'A', null);
   await expect(page).toHaveURL(/\/u\/you\?returnTo=%2Fplan$/);
   await expect(page.getByRole('button', { name: 'Claim handle', exact: true })).toBeVisible();
   expect(creations).toBe(0);

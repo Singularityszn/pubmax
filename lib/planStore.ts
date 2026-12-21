@@ -1,5 +1,6 @@
 import "server-only";
 
+import { planCommunityCategory } from "@/lib/planDrinkServing";
 import { canonicalBundledVenueId } from "@/lib/bundledVenueAliases";
 import { createHash, createHmac, randomBytes, randomUUID } from "node:crypto";
 
@@ -25,7 +26,7 @@ const STOPS = "plan_stops";
 const MEMBERS = "plan_crew_members";
 const ACTIONS = "plan_actions";
 const COMPLETIONS = "plan_completions";
-const PLAN_COMPLETION_SELECT = "id,plan_id,ending,terminal_venue_id,ending_selection,final_pint_drop_id,route_revision,route_snapshot,qualifying_arrival_action_id,qualifying_arrival_stop_position,qualifying_arrival_at,completed_at";
+const PLAN_COMPLETION_SELECT = "id,plan_id,ending,terminal_venue_id,ending_selection,final_pint_drop_id,route_revision,route_snapshot,qualifying_arrival_action_id,qualifying_arrival_stop_position,qualifying_arrival_at,completed_at,plans!plan_completions_plan_id_fkey!inner(night_context)";
 
 export type PlanWriteError = "invalid" | "arrival_required" | "not_found" | "full" | "forbidden" | "conflict" | "closed" | "account_conflict" | "error";
 export type PlanCreateResult = { ok: true; plan: PlanState; memberToken: string; role: "host"; created: boolean } | { ok: false; error: PlanWriteError };
@@ -166,14 +167,14 @@ function routeRevisionOf(plan: PlanDTO): number {
     : 1;
 }
 
-async function revalidatePlanStops(stops: PlanStopDTO[]): Promise<PlanStopDTO[]> {
+async function revalidatePlanStops(stops: PlanStopDTO[], context?: NightContext | null): Promise<PlanStopDTO[]> {
   if (!stops.some((stop) => stop.selectedDrinkPriceEvidence)) return stops;
   const { revalidateSavedDrinkEvidence } = await import("@/lib/planSelectedDrinkPriceEvidence.server");
-  return revalidateSavedDrinkEvidence(stops);
+  return revalidateSavedDrinkEvidence(stops, context);
 }
 
-async function revalidateCompletion(completion: PlanCompletionDTO): Promise<PlanCompletionDTO> {
-  return { ...completion, routeSnapshot: await revalidatePlanStops(completion.routeSnapshot) };
+async function revalidateCompletion(completion: PlanCompletionDTO, context: NightContext | null): Promise<PlanCompletionDTO> {
+  return { ...completion, routeSnapshot: await revalidatePlanStops(completion.routeSnapshot, context) };
 }
 
 /**
@@ -237,13 +238,14 @@ async function readSupabasePlanState(
     throw new Error(stopsError?.message ?? membersError?.message ?? actionsError?.message);
   }
   const rawContext = (planRow as Record<string, unknown>).night_context;
+  const context = storedNightContext(rawContext);
   return {
     plan: planWithStoredDetails(planFromRow(planRow as Record<string, unknown>), rawContext),
-    stops: await revalidatePlanStops((stopRows ?? []).map((row) => stopFromRow(row as Record<string, unknown>))),
+    stops: await revalidatePlanStops((stopRows ?? []).map((row) => stopFromRow(row as Record<string, unknown>)), context),
     crew: socialOwnerAccountId === null
       ? (memberRows ?? []).map((row) => memberFromRow(row as Record<string, unknown>))
       : [],
-    context: storedNightContext(rawContext),
+    context,
     actions: (actionRows ?? []).map((row) => ({
       id: String(row.id),
       type: row.type as PlanActionDTO["type"],
@@ -547,7 +549,7 @@ export const supabasePlanStore: PlanStore = {
       const { data, error } = await requireSupabaseAdmin().from(COMPLETIONS)
         .select(PLAN_COMPLETION_SELECT)
         .eq("plan_id", id).maybeSingle();
-      return error || !data ? null : await revalidateCompletion(completionFromRow(data as Record<string, unknown>));
+      return error || !data ? null : await revalidateCompletion(completionFromRow(data), storedNightContext(data.plans?.night_context));
     } catch {
       return null;
     }
@@ -626,7 +628,7 @@ function publicState(value: MemoryPlan): PlanState {
 
 async function publicValidatedState(value: MemoryPlan): Promise<PlanState> {
   const state = publicState(value);
-  return { ...state, stops: await revalidatePlanStops(state.stops) };
+  return { ...state, stops: await revalidatePlanStops(state.stops, state.context) };
 }
 
 function stamp(): string {
@@ -802,8 +804,7 @@ export const memoryPlanStore: PlanStore = {
       // semantics equivalent to the production RPC transaction.
       const context = update.context ?? plan.context;
       plan.stops = stops.map((stop) => {
-        if (!stop.selectedDrinkPriceEvidence ||
-          (!context?.zeroProof && stop.selectedDrinkPriceEvidence.category === context?.drinkCategory)) return stop;
+        if (!stop.selectedDrinkPriceEvidence || stop.selectedDrinkPriceEvidence.category === planCommunityCategory(context)) return stop;
         const nextStop = { ...stop };
         delete nextStop.selectedDrinkPriceEvidence;
         return nextStop;
@@ -829,8 +830,7 @@ export const memoryPlanStore: PlanStore = {
     if (update.context) {
       plan.context = structuredClone(update.context);
       for (const stop of plan.stops) {
-        if (stop.selectedDrinkPriceEvidence && (update.context.zeroProof
-          || stop.selectedDrinkPriceEvidence.category !== update.context.drinkCategory)) {
+        if (stop.selectedDrinkPriceEvidence && stop.selectedDrinkPriceEvidence.category !== planCommunityCategory(update.context)) {
           delete stop.selectedDrinkPriceEvidence;
         }
       }
@@ -883,9 +883,9 @@ export const memoryPlanStore: PlanStore = {
   },
   async getCompletion(id) {
     if (!isPlanId(id)) return null;
-    const completion = memoryPlans.get(id)?.completion;
-    if (!completion) return null;
-    return revalidateCompletion(publicCompletion(completion));
+    const plan = memoryPlans.get(id);
+    if (!plan?.completion) return null;
+    return revalidateCompletion(publicCompletion(plan.completion), plan.context);
   },
   async complete(id, rawToken, input) {
     if (!isPlanId(id) || typeof rawToken !== "string" || !Number.isInteger(input.expectedRouteRevision) ||
@@ -899,7 +899,7 @@ export const memoryPlanStore: PlanStore = {
     if (plan.crew[0]?.id !== actor.id) return { ok: false, error: "forbidden" };
     if (routeRevisionOf(plan.plan) !== input.expectedRouteRevision) return { ok: false, error: "conflict" };
     if (plan.completion) {
-      return { ok: true, plan: await publicValidatedState(plan), completion: await revalidateCompletion(publicCompletion(plan.completion)), created: false };
+      return { ok: true, plan: await publicValidatedState(plan), completion: await revalidateCompletion(publicCompletion(plan.completion), plan.context), created: false };
     }
     if (plan.plan.status === "abandoned") return { ok: false, error: "closed" };
     const qualifyingArrival = plan.actions.find((action) => (
@@ -936,7 +936,7 @@ export const memoryPlanStore: PlanStore = {
     clearMemoryPlanLiveLocation(id);
     plan.ending = input.ending;
     plan.completion = completion;
-    return { ok: true, plan: await publicValidatedState(plan), completion: await revalidateCompletion(publicCompletion(completion)), created: true };
+    return { ok: true, plan: await publicValidatedState(plan), completion: await revalidateCompletion(publicCompletion(completion), plan.context), created: true };
   },
 };
 
@@ -1214,7 +1214,7 @@ export async function planCompletionResult(id: string): Promise<PlanCompletionLo
       .eq("plan_id", id)
       .maybeSingle();
     if (error) return { ok: false, error: "error" };
-    return { ok: true, completion: data ? await revalidateCompletion(completionFromRow(data as Record<string, unknown>)) : null };
+    return { ok: true, completion: data ? await revalidateCompletion(completionFromRow(data), storedNightContext(data.plans?.night_context)) : null };
   } catch {
     return { ok: false, error: "error" };
   }

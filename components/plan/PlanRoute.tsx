@@ -1,5 +1,6 @@
 "use client";
 
+import type { PlanDrink } from "@/lib/planDrinkServing";
 import Link from "next/link";
 import type { Route } from "next";
 import { useEffect, useState, type CSSProperties } from "react";
@@ -22,7 +23,6 @@ import { isValidWhatsOnRow, type WhatsOnKind, type WhatsOnRow } from "@/lib/what
 import { stopEventChips, type StopEventChip } from "@/lib/planWhatsOn";
 import { SourceCredit } from "@/components/out/SourceCredit";
 import { FootballDataCredit } from "@/components/out/FootballDataCredit";
-import type { NightContext } from "@/lib/nightPlanning";
 import type { CityId } from "@/lib/cities";
 import { planUsesPintPrices } from "@/lib/planGenerationDto";
 import { formatPence } from "@/lib/formatGbp";
@@ -71,7 +71,7 @@ export default function PlanRoute({
   startTime: string;
   stops: RouteStop[];
   visitedPositions?: readonly number[];
-  drink?: Pick<NightContext, "drinkCategory" | "zeroProof"> | null;
+  drink?: PlanDrink | null;
   cityId?: CityId | null;
   listedPints?: ReadonlyMap<string, PlanStopListedPint>;
   /** The plan's name: shows Get the receipt under the total. */
@@ -131,7 +131,7 @@ export default function PlanRoute({
   const groupSize = report?.groupSize ?? 0;
   // Keep the ordered walk when selecting one stop. A mixed-city list falls
   // back to individual venue links rather than implying a walk between cities.
-  const walkRouteHref = buildCrawlMapHref(stops.map((stop) => stop.venueId));
+  const walkRouteHref = buildCrawlMapHref(stops.map((stop) => stop.venueId), drink);
   const drinkName = planDrinkName(drink);
   const usesPints = !drink || planUsesPintPrices(drink);
   const priceEstimates = usePlanRoutePriceEstimates(stops.map((stop) => ({

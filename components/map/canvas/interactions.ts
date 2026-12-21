@@ -61,6 +61,9 @@ function sayablePinPrice(properties: GeoJSON.GeoJsonProperties): string | null {
   return drawnPinPrice([properties?.priceLabel]);
 }
 
+/** The selected pill is larger than its pin, so a neighbour under the tap wins. */
+const UK_BASE_TAP_LAYERS = ["uk-base-point", "uk-base-unnamed-point", "uk-base-pill-selected"] as const;
+
 function sayableBasePinPrice(properties: GeoJSON.GeoJsonProperties): string | null {
   return drawnPinPrice([properties?.spoonsLabel, properties?.listedPriceLabel, properties?.estimateLabel]);
 }
@@ -153,7 +156,7 @@ export function wireClickRouting(map: maplibregl.Map, deps: ClickDeps) {
     const cafeHit = byLayer.get("coffee-pilot-point");
     if (cafeHit) return openLondonPlace(londonVenueIdFromFeature(cafeHit));
 
-    const baseHit = byLayer.get("uk-base-point") ?? byLayer.get("uk-base-unnamed-point");
+    const baseHit = UK_BASE_TAP_LAYERS.map((layer) => byLayer.get(layer)).find(Boolean);
     if (baseHit) {
       const pub = ukBasePubFromFeature(baseHit);
       if (!pub) return;
@@ -276,6 +279,7 @@ export function wireCursor(map: maplibregl.Map) {
     "route-stops",
     "tonight-point",
     "coffee-pilot-point",
+    "uk-base-pill-selected",
     "uk-base-point",
     "uk-base-unnamed-point",
     "london-restaurant-point",

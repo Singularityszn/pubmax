@@ -1,3 +1,5 @@
+import { ASK_PLAN_DRAFT_STORAGE_KEY } from "@/lib/ask/types";
+import { tabAttemptId } from "@/lib/guestPlanProof";
 import { isPlanId } from "@/lib/planId";
 import { PLAN_HANDOFF_PARAMS } from "@/lib/mapArrivalParams";
 import { PLANNING_INTENT_STORAGE_KEY } from "@/lib/planStorageKeys";
@@ -28,14 +30,16 @@ export const PLAN_ACTION_RETURN_PARAM = "resumePlanAction";
 const PLAN_ACTION_SHARE_OPENED = "pubmax:plan-action-share-opened";
 export const PUB_IMPORT_REVIEW_KEY = "pubmax:pub-import-review:v1";
 const LOCAL_KEYS = ["pubmaxx:plan-route-draft:v1", "pubmax:plan-route-draft:v2", "pubmax:plan-intake:v1"];
-const SESSION_KEYS = ["pubmaxx:plan-draft:v1", "pubmax:plan-draft:v2", PUB_IMPORT_REVIEW_KEY, "pubmax:ask-plan-draft:v1", PLANNING_INTENT_STORAGE_KEY];
+export const PLAN_HANDOFF_SESSION_KEYS = [
+  "pubmaxx:plan-draft:v1", "pubmax:plan-draft:v2", PUB_IMPORT_REVIEW_KEY, ASK_PLAN_DRAFT_STORAGE_KEY, PLANNING_INTENT_STORAGE_KEY,
+] as const;
 const MAX_AGE = PLAN_CONTINUATION_MAX_AGE_MS;
 
 export function openPlanSignIn(href: string): void {
   window.location.assign(href);
 }
 
-function copy(storage: DraftStorage | null, keys: string[]): Record<string, string> {
+function copy(storage: DraftStorage | null, keys: readonly string[]): Record<string, string> {
   return Object.fromEntries(keys.flatMap((key) => {
     const value = storage?.getItem(key);
     return value == null ? [] : [[key, value]];
@@ -88,11 +92,11 @@ function recent(at: number): boolean {
 
 /** A pending Save owns the return, but an abandoned or expired marker must
  * not block a new login from the header. */
-export function hasPendingGuestSave(session: Pick<Storage, "getItem">): boolean {
+export function hasPendingGuestSave(session: Pick<Storage, "getItem">, owner: string | null = null): boolean {
   try {
     const raw = session.getItem(PLAN_SIGN_IN_KEY);
     const marker = raw ? JSON.parse(raw) : null;
-    return Boolean(marker?.action && marker.owner == null && recent(marker.at));
+    return Boolean(marker?.action && (marker.owner ?? null) === owner && recent(marker.at));
   } catch {
     return false;
   }
@@ -108,7 +112,7 @@ export function takeGuestPlanForSignIn(local: DraftStorage | null, session: Draf
     session?.removeItem(PLAN_SIGN_IN_KEY);
     const marker = raw ? JSON.parse(raw) : null;
     if (!marker || !recent(marker.at) || (marker.owner ?? null) !== owner) return null;
-    return { local: copy(local, LOCAL_KEYS), session: copy(session, SESSION_KEYS), action: marker.action };
+    return { local: copy(local, LOCAL_KEYS), session: copy(session, PLAN_HANDOFF_SESSION_KEYS), action: marker.action };
   } catch { return null; }
 }
 
@@ -125,33 +129,52 @@ export function restoreGuestPlanAfterSignIn(held: GuestPlan | null, local: Draft
   } catch {}
 }
 
+type LinkPlan = { attempt: string; expiresAt: number; session: Record<string, string> };
+
+function readLinkPlan(local: DraftStorage | null): LinkPlan | null {
+  const held = JSON.parse(local?.getItem(PLAN_LINK_SIGN_IN_KEY) ?? "null") as LinkPlan | null;
+  if (!held || held.expiresAt > Date.now()) return held;
+  local?.removeItem(PLAN_LINK_SIGN_IN_KEY);
+  return null;
+}
+
+function writeLinkPlan(local: DraftStorage | null, held: LinkPlan): void {
+  local?.setItem(PLAN_LINK_SIGN_IN_KEY, JSON.stringify(held));
+}
+
 /**
- * An emailed link opens a new tab, which holds none of this tab's guest Plan.
- * The device keeps a copy for that one sign-in attempt. Any account that signs
- * in or out first clears it with the rest of the device's private set.
+ * An emailed link opens a new tab, which holds none of this tab's guest Plan. The
+ * device keeps a copy for that one attempt. Any account that signs in or out first
+ * clears it with the rest of the device's private set.
  */
-export function holdGuestPlanForLink(local: DraftStorage | null, session: DraftStorage | null, attempt: string): void {
+export function holdGuestPlanForLink(local: DraftStorage | null, session: DraftStorage | null, attempt: string, expiresAt: number): void {
   try {
     local?.removeItem(PLAN_LINK_SIGN_IN_KEY);
-    const marker = session?.getItem(PLAN_SIGN_IN_KEY);
-    if (!marker) return;
-    const plan = takeGuestPlanForSignIn(local, session);
-    session?.setItem(PLAN_SIGN_IN_KEY, marker);
-    if (plan) local?.setItem(PLAN_LINK_SIGN_IN_KEY, JSON.stringify({ attempt, session: plan.session }));
+    const marker = JSON.parse(session?.getItem(PLAN_SIGN_IN_KEY) ?? "null");
+    if (!marker || !recent(marker.at)) return;
+    writeLinkPlan(local, { attempt, expiresAt, session: copy(session, PLAN_HANDOFF_SESSION_KEYS) });
   } catch { /* The sign-in can still proceed. */ }
+}
+
+/** The guest can carry on in the tab that asked. The copy follows that tab until its link opens or expires. */
+export function refreshGuestPlanForLink(local: DraftStorage | null, session: DraftStorage | null): void {
+  try {
+    const held = readLinkPlan(local);
+    if (held && held.attempt === tabAttemptId(session)) writeLinkPlan(local, { ...held, session: copy(session, PLAN_HANDOFF_SESSION_KEYS) });
+  } catch { /* The older copy still holds a Plan. */ }
 }
 
 /**
  * Hands that copy, once, to the tab its own link opened. The tab that asked
- * keeps its Plan and any pending Save, so one Save can never run in two tabs.
+ * keeps its Plan and any pending Save.
  */
 export function openGuestPlanFromLink(local: DraftStorage | null, session: DraftStorage | null, attempt: string): void {
   try {
-    const held = JSON.parse(local?.getItem(PLAN_LINK_SIGN_IN_KEY) ?? "null");
+    const held = readLinkPlan(local);
     if (held?.attempt !== attempt) return;
     local?.removeItem(PLAN_LINK_SIGN_IN_KEY);
     if (!session || session.getItem(PLAN_SIGN_IN_KEY)) return;
-    for (const [key, value] of Object.entries(held.session as Record<string, string>)) session.setItem(key, value);
+    for (const [key, value] of Object.entries(held.session)) session.setItem(key, value);
     keepGuestPlanForSignIn(local, session);
   } catch { /* A failed handoff must never interrupt sign-in. */ }
 }

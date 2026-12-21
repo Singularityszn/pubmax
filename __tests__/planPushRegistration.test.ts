@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { guestPlanIsSomebodyElses, noteGuestTab } from "@/lib/guestPlanProof";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const state = vi.hoisted(() => ({ realStore: false, failPost: false, user: "fake-a", session: "fake-session-a", pending: undefined as undefined | ((response: Response) => void), rejectPending: undefined as undefined | ((error: Error) => void), patchResponse: undefined as Promise<Response> | undefined, calls: [] as Array<{ method: string; sequence: number; generation?: number }> }));
@@ -98,6 +99,16 @@ it.each(["getter", "read"])("allows authentication without a binding when storag
   await expect(releasePlanPush()).resolves.toBeUndefined();
   expect(installed).toHaveBeenCalledOnce();
   expect(state.calls).toEqual([]);
+});
+
+it("counts a sign-in on this tab as the guest's proof, and a session restored without them as none", async () => {
+  const { withPlanPushAccount, withTabSignIn } = await import("@/lib/planPushRegistration");
+  const token = `fake.${btoa(JSON.stringify({ sub: "fake-b" }))}.fake`;
+  noteGuestTab(sessionStorage, null);
+  await withPlanPushAccount(token, async () => undefined);
+  expect(guestPlanIsSomebodyElses(localStorage, sessionStorage, "fake-b")).toBe(true);
+  await withTabSignIn(token, async () => undefined);
+  expect(guestPlanIsSomebodyElses(localStorage, sessionStorage, "fake-b")).toBe(false);
 });
 
 it.each([true, false])("reconciles a new session for the same account with session already started: %s", async started => {

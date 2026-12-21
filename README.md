@@ -362,7 +362,7 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 
   <a id="plan-sign-in"></a>
 
-  You can build a Plan without an account. It stays on this device. Sign in and claim a handle when you save the Plan or send it to your crew. A new account chooses its handle first, then returns to the planner with the Plan.
+  You can build a Plan without an account. It stays on this device. Sign in and claim a handle when you save the Plan or send it to your crew. A new account chooses its handle first, then returns to the planner with the Plan. Sign in on the tab that holds the Plan, or open the emailed link that tab asked for. If somebody signs in from another tab, the planner clears the Plan and says so.
 
   If your session expires while you plan, sign in again at **Save crawl** or **Send on WhatsApp**. Your Plan stays available for the same account during recovery. Switching accounts clears the retained draft.
 
@@ -380,13 +380,21 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
 
   For suggestions, choose **Suggest pubs**. A priced starter route appears when available. Choose **Plan it** to plan that night for your own date. To plan a different night, describe it first, such as "Quiet wine in Clapham for 2", and then choose **Plan it**. **Options** holds the stop picker, **£20 crawl**, **Dry round**, **Tonight near me** and the example nights. If no priced route is available, **Plan it** requires a description. **Step by step** opens the guided questions. Before adding a pub or description, **Make your own crawl** returns to manual planning.
 
+  Say who wants each drink. Try "No alcohol for my friend and me in Camden" or "Tea for me and pints for my mates in Camden". In both cases, Plan leaves your budget total unknown because pint prices do not cover your drink.
+
   To change a suggested route, choose **Edit stops**. You can then add, remove, reorder or swap pubs as in your own crawl. A route built around a pub you chose keeps Stop 1 fixed while you edit the other stops.
 
   On a saved crawl, the host chooses **Edit route** to add, remove, reorder or swap pubs. **Suggest swaps** offers alternatives when the crawl came from a description. Choose **Save route changes** to update the crawl for the crew. A crawl built around a chosen first pub keeps Stop 1 fixed while the host edits the other stops.
 
   With native popover support, a clean visit to `/plan` lets you open suggestions and type before the page script is ready. Your description remains when the page becomes interactive. Planning actions wait for the script. Address parameters, saved planning state or unavailable browser storage make suggestions wait until the page is ready.
 
-  **Already have a list of pubs?** and **Import a pub list** follow the planner. Import opens a dialog and requires sign-in. Closing the dialog returns focus to **Import a pub list**. Before saving a generated route, [review the result, including incomplete routes, and check **Drinks** in **Tune details**](docs/rules/components-venue-plan-and-message-surfaces.md#the-plan-result-is-a-route-and-the-settings-sit-behind-it). You can choose an alcoholic drink category or the existing no-alcohol option. A non-beer selection leaves unavailable prices and route budgets unknown. For these nights or the no-alcohol option, leave **Max per person** unset: generation cannot prove that ceiling from the available reports. Saved community reports say when serving size is missing. First-run **Plan my night** opens the same planner with your selected area and budget. See the [generation limits](docs/API_CONTRACTS_THE_LOCAL.md#3-post-apiplansgenerate--grounded-plan-generation) for meal constraints and pint ceilings. The [budget search limits](docs/API_CONTRACTS_THE_LOCAL.md#budget-route-search) explain refusals for **Max per person**. The map also offers Suggest mode or Build mode. The [map URL guide](docs/MAP_URL_PARAMS.md#history-and-filter-synchronisation) explains planner closure, reload, and saved filters. Developer details and current persistence limits live in the [Plan price contract](docs/API_CONTRACTS_THE_LOCAL.md#selected-drink-price-evidence).
+  **Already have a list of pubs?** and **Import a pub list** follow the planner. Import opens a dialog and requires sign-in. Closing the dialog returns focus to **Import a pub list**.
+
+  Before saving a generated route, [review the result, including incomplete routes, and check **Drinks** in **Tune details**](docs/rules/components-venue-plan-and-message-surfaces.md#the-plan-result-is-a-route-and-the-settings-sit-behind-it). If Plan infers **Soft drinks**, **Coffee** or **Other** from your description, it shows that choice until you change or clear it. For example, "Lager and wine in Soho" shows **Other**. Choose an alcoholic drink category or **Alcohol-free** to change the selection. Choose **Any drinks** to clear it.
+
+  For mixed, alcohol-free or other non-beer orders, leave **Max per person** unset. Plan cannot use pint prices to check your budget for these orders. Saved community reports say when serving size is missing.
+
+  First-run **Plan my night** opens the same planner with your selected area and budget. See the [generation limits](docs/API_CONTRACTS_THE_LOCAL.md#3-post-apiplansgenerate--grounded-plan-generation) for meal constraints and pint ceilings. The [budget search limits](docs/API_CONTRACTS_THE_LOCAL.md#budget-route-search) explain refusals for **Max per person**. The map also offers Suggest mode or Build mode. The [map URL guide](docs/MAP_URL_PARAMS.md#history-and-filter-synchronisation) explains planner closure, reload, and saved filters. Developer details and current persistence limits live in the [Plan price contract](docs/API_CONTRACTS_THE_LOCAL.md#selected-drink-price-evidence).
 
   In the London map planner on your phone, describe your night and choose **Make a plan**. Your description and result stay below the stops. If only some pint prices are available, the result shows a subtotal for the priced stops. Expand **After the last stop** for suggestions. Choose **Open in Plan** to keep the drink and stop order in a draft on this device. If you change the request, stops, drink or route style, the preview and link disappear until the details match again.
 

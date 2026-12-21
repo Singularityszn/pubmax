@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const db = vi.hoisted(() => ({
+  nightContext: null as Record<string, unknown> | null,
   stopRow: null as Record<string, unknown> | null,
   completionRow: null as Record<string, unknown> | null,
   oldSchema: false,
@@ -37,7 +38,9 @@ vi.mock("@/lib/supabase", () => ({
           return Promise.resolve({ data: [], error: null }).then(onFulfilled);
         },
         maybeSingle: async () => ({
-          data: table === "plan_completions" ? db.completionRow : { id: "11111111-1111-4111-8111-111111111111", title: "Tonight", start_time: "2026-09-30T19:00:00.000Z", created_at: "2026-09-29T12:00:00.000Z", night_context: null },
+          data: table === "plan_completions"
+            ? db.completionRow && { ...db.completionRow, ...(columns.includes("night_context") ? { plans: { night_context: db.nightContext } } : {}) }
+            : { id: "11111111-1111-4111-8111-111111111111", title: "Tonight", start_time: "2026-09-30T19:00:00.000Z", created_at: "2026-09-29T12:00:00.000Z", night_context: db.nightContext },
           error: null,
         }),
       };
@@ -46,7 +49,7 @@ vi.mock("@/lib/supabase", () => ({
   }),
 }));
 
-import { supabasePlanStore } from "@/lib/planStore";
+import { planCompletionResult, supabasePlanStore } from "@/lib/planStore";
 import { canonicalBundledVenueId } from "@/lib/bundledVenueAliases";
 
 const PLAN_ID = "11111111-1111-4111-8111-111111111111";
@@ -63,6 +66,7 @@ describe("saved Plan selected drink evidence reads", () => {
   beforeEach(() => {
     vi.setSystemTime(new Date("2026-09-30T12:00:00Z"));
     db.oldSchema = false;
+    db.nightContext = null;
     db.selects = [];
     db.completionRow = null;
     db.degraded = false;
@@ -129,6 +133,13 @@ describe("saved Plan selected drink evidence reads", () => {
     };
     const completion = await supabasePlanStore.getCompletion(PLAN_ID);
     expect(completion?.routeSnapshot[0]?.selectedDrinkPriceEvidence).toEqual(EVIDENCE);
+    // A context-only edit can leave an earlier generic report in the snapshot.
+    db.nightContext = { drinkCategory: "wine", drinkServing: "glass", zeroProof: false };
+    const edited = await supabasePlanStore.getCompletion(PLAN_ID);
+    expect(edited?.routeSnapshot).toEqual([{ venueId: "venue-a", venueName: "A", position: 0 }]);
+    expect(await planCompletionResult(PLAN_ID)).toEqual({ ok: true, completion: edited });
+    db.nightContext = { drinkCategory: "wine", zeroProof: false };
+    expect((await supabasePlanStore.getCompletion(PLAN_ID))?.routeSnapshot[0]?.selectedDrinkPriceEvidence).toEqual(EVIDENCE);
     db.prices = [];
     expect((await supabasePlanStore.getCompletion(PLAN_ID))?.routeSnapshot[0]?.selectedDrinkPriceEvidence).toBeUndefined();
     db.completionRow = { ...db.completionRow, route_snapshot: [{ venueId: "venue-a", venueName: "A", position: 0, selectedDrinkPriceEvidence: { ...EVIDENCE, serving: "175ml", contributor: "private" } }] };
