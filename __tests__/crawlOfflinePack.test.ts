@@ -12,6 +12,7 @@ import {
 } from "@/lib/crawlOfflinePack";
 
 const ORIGIN = "https://pubmaxxing.com";
+const PLAN = "3f0c1b8e-2a4d-4c6e-9b7f-1d2e3f4a5b6c";
 const PUB_CACHE = "pubmax-sw-crawl-pubs-v1-test";
 const FILE_CACHE = "pubmax-sw-crawl-files-v1-test";
 
@@ -145,9 +146,9 @@ async function navigate(listeners: Map<string, Listener>, url: string): Promise<
 }
 
 describe("crawlOfflinePackMessage", () => {
-  it("sends venue ids only, once each, up to the stop limit", () => {
+  it("sends each venue id once, up to the stop limit", () => {
     const ids = Array.from({ length: 20 }, (_, index) => `venue-${index}`);
-    const message = crawlOfflinePackMessage(["venue-a", "venue-a", "../admin", "", ...ids]);
+    const message = crawlOfflinePackMessage(["venue-a", "venue-a", "../admin", "", ...ids], PLAN);
     expect(message?.type).toBe(CRAWL_OFFLINE_PACK_MESSAGE);
     expect(message?.venueIds[0]).toBe("venue-a");
     expect(message?.venueIds).not.toContain("../admin");
@@ -155,25 +156,25 @@ describe("crawlOfflinePackMessage", () => {
   });
 
   it("sends nothing when no stop has a usable id", () => {
-    expect(crawlOfflinePackMessage(["", "Venue A", "/pubs/x"])).toBeNull();
+    expect(crawlOfflinePackMessage(["", "Venue A", "/pubs/x"], PLAN)).toBeNull();
   });
 });
 
 describe("requestCrawlOfflinePack", () => {
   it("posts the pack to the controlling worker", () => {
     const postMessage = vi.fn();
-    expect(requestCrawlOfflinePack(["venue-a"], { serviceWorker: { controller: { postMessage } } })).toBe(true);
-    expect(postMessage).toHaveBeenCalledWith({ type: CRAWL_OFFLINE_PACK_MESSAGE, venueIds: ["venue-a"] });
+    expect(requestCrawlOfflinePack(["venue-a"], PLAN, { serviceWorker: { controller: { postMessage } } })).toBe(true);
+    expect(postMessage).toHaveBeenCalledWith({ type: CRAWL_OFFLINE_PACK_MESSAGE, venueIds: ["venue-a"], planId: PLAN });
   });
 
   it("sends nothing with data saver on, or with no worker in control", () => {
     const postMessage = vi.fn();
-    expect(requestCrawlOfflinePack(["venue-a"], {
+    expect(requestCrawlOfflinePack(["venue-a"], PLAN, {
       serviceWorker: { controller: { postMessage } },
       connection: { saveData: true },
     })).toBe(false);
-    expect(requestCrawlOfflinePack(["venue-a"], { serviceWorker: { controller: null } })).toBe(false);
-    expect(requestCrawlOfflinePack(["venue-a"], undefined)).toBe(false);
+    expect(requestCrawlOfflinePack(["venue-a"], PLAN, { serviceWorker: { controller: null } })).toBe(false);
+    expect(requestCrawlOfflinePack(["venue-a"], PLAN, undefined)).toBe(false);
     expect(postMessage).not.toHaveBeenCalled();
   });
 });
@@ -185,7 +186,7 @@ describe("service worker crawl offline pack", () => {
       "/pubs/venue-b": () => pubPage("venue-b"),
       ...CSS_ROUTE,
     });
-    await sendPack(listeners, { type: CRAWL_OFFLINE_PACK_MESSAGE, venueIds: ["venue-a", "venue-b"] });
+    await sendPack(listeners, { type: CRAWL_OFFLINE_PACK_MESSAGE, planId: PLAN, venueIds: ["venue-a", "venue-b"] });
 
     expect([...stores.get(PUB_CACHE)!.keys()]).toEqual([
       `${ORIGIN}/pubs/venue-a`,
@@ -213,11 +214,26 @@ describe("service worker crawl offline pack", () => {
     expect((await navigate(listeners, `${ORIGIN}/pubs/venue-a`)).status).toBe(503);
 
     online = true;
-    await sendPack(listeners, { type: CRAWL_OFFLINE_PACK_MESSAGE, venueIds: ["venue-a"] });
+    await sendPack(listeners, { type: CRAWL_OFFLINE_PACK_MESSAGE, planId: PLAN, venueIds: ["venue-a"] });
     online = false;
     const response = await navigate(listeners, `${ORIGIN}/pubs/venue-a?from=crawl`);
     expect(response.status).toBe(200);
     expect(await response.text()).toContain("venue-a");
+  });
+
+  it("opens the plan's own page without signal, from a copy that no cookie asked for, and says when it has none", async () => {
+    let online = true;
+    const page = (path: string, answer: () => unknown) => ({ [path]: () => { if (!online) throw new TypeError("offline"); return answer(); } });
+    const { listeners, requests } = workerHarness({
+      ...page("/pubs/venue-a", () => pubPage("venue-a")), ...page(`/plan/${PLAN}`, () => pubPage("the plan")), ...CSS_ROUTE,
+    });
+    const ask = (planId: string) => sendPack(listeners, { type: CRAWL_OFFLINE_PACK_MESSAGE, planId, venueIds: ["venue-a"] });
+    expect(crawlPackAnswer(["venue-a"], PLAN, await ask(PLAN))).toEqual({ saved: ["venue-a"], gone: [], plan: true });
+    expect(await ask("../admin")).toMatchObject({ planId: null, plan: false, saved: ["venue-a"] });
+    expect(requests.filter(({ url }) => !url.includes("/_next/")).map(({ url, credentials }) => [new URL(url).pathname, credentials]))
+      .toEqual([[`/plan/${PLAN}`, "omit"], ["/pubs/venue-a", "omit"]]);
+    online = false;
+    expect(await (await navigate(listeners, `${ORIGIN}/plan/${PLAN}#share`)).text()).toContain("the plan");
   });
 
   it("ignores any other message and any id that is not a venue id", async () => {
@@ -225,7 +241,7 @@ describe("service worker crawl offline pack", () => {
       "/pubs/venue-a": () => pubPage("venue-a"),
     });
     await sendPack(listeners, { type: "something-else", venueIds: ["venue-a"] });
-    await sendPack(listeners, { type: CRAWL_OFFLINE_PACK_MESSAGE, venueIds: ["../admin", "a/b", 7] });
+    await sendPack(listeners, { type: CRAWL_OFFLINE_PACK_MESSAGE, planId: PLAN, venueIds: ["../admin", "a/b", 7] });
     await sendPack(listeners, "venue-a");
     expect(requests).toHaveLength(0);
     expect(stores.get(PUB_CACHE)?.size ?? 0).toBe(0);
@@ -240,8 +256,8 @@ describe("service worker crawl offline pack", () => {
       "/pubs/venue-json": () => new Response("{}", { headers: { "content-type": "application/json" } }),
     });
     const ids = ["venue-moved", "venue-gone", "venue-broken", "venue-json"];
-    const answer = await sendPack(listeners, { type: CRAWL_OFFLINE_PACK_MESSAGE, venueIds: ids });
-    expect(crawlPackAnswer(ids, answer)).toEqual({ saved: [], gone: ["venue-gone"] });
+    const answer = await sendPack(listeners, { type: CRAWL_OFFLINE_PACK_MESSAGE, planId: PLAN, venueIds: ids });
+    expect(crawlPackAnswer(ids, PLAN, answer)).toEqual({ saved: [], gone: ["venue-gone"], plan: false });
     expect(stores.get(PUB_CACHE)?.size ?? 0).toBe(0);
   });
 
@@ -251,8 +267,8 @@ describe("service worker crawl offline pack", () => {
       ...CSS_ROUTE,
     };
     const { listeners } = workerHarness(routes);
-    const answer = await sendPack(listeners, { type: CRAWL_OFFLINE_PACK_MESSAGE, venueIds: ["venue-old"] });
-    expect(crawlPackAnswer(["venue-old"], answer)?.saved).toEqual(["venue-old"]);
+    const answer = await sendPack(listeners, { type: CRAWL_OFFLINE_PACK_MESSAGE, planId: PLAN, venueIds: ["venue-old"] });
+    expect(crawlPackAnswer(["venue-old"], PLAN, answer)?.saved).toEqual(["venue-old"]);
     delete routes["/pubs/venue-old"];
     const page = await navigate(listeners, `${ORIGIN}/pubs/venue-old`);
     // A browser refuses a redirected response for a page load.
@@ -262,7 +278,7 @@ describe("service worker crawl offline pack", () => {
 
   it("does not fetch a stop again while its saved page is fresh", async () => {
     const { listeners, requests } = workerHarness({ "/pubs/venue-a": () => pubPage("venue-a"), ...CSS_ROUTE });
-    const message = { type: CRAWL_OFFLINE_PACK_MESSAGE, venueIds: ["venue-a"] };
+    const message = { type: CRAWL_OFFLINE_PACK_MESSAGE, planId: PLAN, venueIds: ["venue-a"] };
     await sendPack(listeners, message);
     await sendPack(listeners, message);
     expect(requests.filter((request) => request.url.endsWith("/pubs/venue-a"))).toHaveLength(1);
@@ -282,8 +298,8 @@ describe("service worker crawl offline pack", () => {
       return buildFile(path);
     }]));
     const { listeners } = workerHarness({ "/pubs/venue-a": () => pubPage("venue-a", head), ...files, ...CSS_ROUTE });
-    const answer = await sendPack(listeners, { type: CRAWL_OFFLINE_PACK_MESSAGE, venueIds: ["venue-a"] });
-    expect(crawlPackAnswer(["venue-a"], answer)).toEqual({ saved: ["venue-a"], gone: [] });
+    const answer = await sendPack(listeners, { type: CRAWL_OFFLINE_PACK_MESSAGE, planId: PLAN, venueIds: ["venue-a"] });
+    expect(crawlPackAnswer(["venue-a"], PLAN, answer)).toEqual({ saved: ["venue-a"], gone: [], plan: false });
     online = false;
     for (const path of [...styles, ...scripts]) {
       expect(await (await load(listeners, `${path}?dpl=1`)).text(), path).toBe(path);
@@ -298,9 +314,9 @@ describe("service worker crawl offline pack", () => {
       ...CSS_ROUTE,
     });
     const ids = ["venue-a", "venue-b"];
-    const answer = await sendPack(listeners, { type: CRAWL_OFFLINE_PACK_MESSAGE, venueIds: ids });
-    expect(crawlPackAnswer(ids, answer)).toEqual({ saved: ["venue-b"], gone: [] });
-    expect(crawlPackAnswer(["venue-b"], answer)).toBeNull();
+    const answer = await sendPack(listeners, { type: CRAWL_OFFLINE_PACK_MESSAGE, planId: PLAN, venueIds: ids });
+    expect(crawlPackAnswer(ids, PLAN, answer)).toEqual({ saved: ["venue-b"], gone: [], plan: false });
+    expect(crawlPackAnswer(["venue-b"], PLAN, answer)).toBeNull();
     expect([...stores.get(PUB_CACHE)!.keys()]).toEqual([`${ORIGIN}/pubs/venue-b`]);
   });
 
@@ -313,8 +329,8 @@ describe("service worker crawl offline pack", () => {
       "/_next/static/chunks/new.js": () => megabytes(8),
       ...CSS_ROUTE,
     });
-    await sendPack(listeners, { type: CRAWL_OFFLINE_PACK_MESSAGE, venueIds: ["venue-old"] });
-    await sendPack(listeners, { type: CRAWL_OFFLINE_PACK_MESSAGE, venueIds: ["venue-new"] });
+    await sendPack(listeners, { type: CRAWL_OFFLINE_PACK_MESSAGE, planId: PLAN, venueIds: ["venue-old"] });
+    await sendPack(listeners, { type: CRAWL_OFFLINE_PACK_MESSAGE, planId: PLAN, venueIds: ["venue-new"] });
     expect([...stores.get(PUB_CACHE)!.keys()]).toEqual([`${ORIGIN}/pubs/venue-new`]);
     expect([...stores.get(FILE_CACHE)!.keys()].sort()).toEqual([
       `${ORIGIN}/_next/static/chunks/new.js`,
@@ -351,7 +367,7 @@ it.each(["error", "redirect", "non-html"])("releases a rejected %s body and stil
     "/pubs/venue-kept": () => pubPage("kept"),
     ...CSS_ROUTE,
   });
-  await sendPack(listeners, { type: CRAWL_OFFLINE_PACK_MESSAGE, venueIds: ["venue-rejected", "venue-kept"] });
+  await sendPack(listeners, { type: CRAWL_OFFLINE_PACK_MESSAGE, planId: PLAN, venueIds: ["venue-rejected", "venue-kept"] });
   expect(cancel).toHaveBeenCalledOnce();
   expect([...stores.get(PUB_CACHE)!.keys()]).toEqual([`${ORIGIN}/pubs/venue-kept`]);
 });
@@ -365,6 +381,6 @@ it.each(["null body", "failed cancellation"])("continues after rejecting a respo
     "/pubs/venue-kept": () => pubPage("kept"),
     ...CSS_ROUTE,
   });
-  await sendPack(listeners, { type: CRAWL_OFFLINE_PACK_MESSAGE, venueIds: ["venue-rejected", "venue-kept"] });
+  await sendPack(listeners, { type: CRAWL_OFFLINE_PACK_MESSAGE, planId: PLAN, venueIds: ["venue-rejected", "venue-kept"] });
   expect([...stores.get(PUB_CACHE)!.keys()]).toEqual([`${ORIGIN}/pubs/venue-kept`]);
 });
