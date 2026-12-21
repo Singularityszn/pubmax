@@ -5,6 +5,7 @@ import { useLayoutEffect } from "react";
 import type { ProviderAuthState } from "@/lib/authProviderRevision";
 import { DEVICE_ACCOUNT_OWNER_KEY, deviceAccountOwner, dropPlanOfDepartedGuest, markGuestTab } from "@/lib/deviceAccountIdentity";
 import { afterGuestPlanCheck } from "@/lib/guestPlanCheck";
+import { forgetAttemptAddress } from "@/lib/guestPlanProof";
 import { dropExpiredLinkPlan } from "@/lib/planSignIn";
 import { safeLocalStorage, safeSessionStorage } from "@/lib/safeStorage";
 
@@ -22,6 +23,7 @@ export function useGuestTab(state: ProviderAuthState): void {
     };
     drop(true);
     dropExpiredLinkPlan(safeLocalStorage());
+    forgetAttemptAddress(safeLocalStorage());
     const onStorage = (event: StorageEvent) => { if (event.key === DEVICE_ACCOUNT_OWNER_KEY) drop(); };
     const onShow = (event: PageTransitionEvent) => { if (event.persisted) drop(); };
     window.addEventListener("storage", onStorage);

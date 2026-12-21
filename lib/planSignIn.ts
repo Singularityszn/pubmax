@@ -88,7 +88,9 @@ export function showTabPlan(local: DraftStorage | null, session: DraftStorage | 
 /** The device's half, while it is still the save that this tab's own draft names. */
 function savedByThisTab(local: DraftStorage | null, session: DraftStorage): DeviceHalf | null {
   try {
-    const { savedAt, operationKey } = JSON.parse(session.getItem(PLAN_DRAFT_V2_KEY) ?? "null").draft.routeReference;
+    const reference = JSON.parse(session.getItem(PLAN_DRAFT_V2_KEY) ?? "null").draft.routeReference;
+    if (!reference) return {};
+    const { savedAt, operationKey } = reference;
     return Object.fromEntries(Object.entries(copy(local, PLAN_LOCAL_KEYS)).filter(([, raw]) => {
       const saved = JSON.parse(raw);
       return saved.savedAt === savedAt && (saved.operationKey ?? saved.createOperationKey ?? saved.routeReference?.operationKey) === operationKey;
@@ -126,6 +128,19 @@ export function keepGuestPlanForSignIn(
   } catch {
     return false;
   }
+}
+
+/**
+ * A person asks to sign in here, from whichever page. The Plan that this tab saved or showed waits for them,
+ * and so does an older one that an empty planner can still restore. Never replaces a pending Save.
+ */
+export function keepTabPlanForSignIn(local: DraftStorage | null, session: DraftStorage | null): void {
+  try {
+    if (!local || !session || hasPendingGuestSave(session, local.getItem("pubmax_account_owner"))) return;
+    // A new tab shows the device's route before it has a draft of its own.
+    if (isBlank(copy(session, PLAN_HANDOFF_SESSION_KEYS)) && !session.getItem(PLAN_ONBOARDING_ALTERNATIVE_KEY) && !tabShowsPlan(session)) return;
+    keepGuestPlanForSignIn(local, session);
+  } catch { /* Storage can be blocked. Sign-in must still open. */ }
 }
 
 export function preparePlanActionReturn(local: DraftStorage | null, session: DraftStorage | null, url: URL): string | null {

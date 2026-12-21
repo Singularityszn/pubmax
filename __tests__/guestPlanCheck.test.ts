@@ -5,12 +5,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useShownPlanRecords } from "@/components/plan/useTabPlan";
 import { prepareAuthCallbackSession } from "@/lib/authCallbackClient";
+import { beginAuthAttempt } from "@/lib/authRedirect";
 import { bindDeviceAccountOwner, DEVICE_ACCOUNT_OWNER_KEY, markGuestTab, releaseDeviceAccountOwner, setAsideDeviceOwnerPlan } from "@/lib/deviceAccountIdentity";
 import { GUEST_PLAN_CHECK_MS, guestPlanCheckedFirst, readGuestPlanCheck } from "@/lib/guestPlanCheck";
 import { LINK_SIGN_IN_KEY, noteLinkSignIn, noteTabAttempt, noteTabSignIn } from "@/lib/guestPlanProof";
 import { PLAN_ONBOARDING_ALTERNATIVE_KEY } from "@/lib/planDraftStorage";
-import { keepPlanAtHeaderSignIn } from "@/lib/planHeaderSignIn";
-import { holdGuestPlanForLink, keepGuestPlanForSignIn, notePlanLinkOpened, PLAN_LINK_SIGN_IN_KEY, showTabPlan } from "@/lib/planSignIn";
+import { holdGuestPlanForLink, keepGuestPlanForSignIn, keepTabPlanForSignIn, notePlanLinkOpened, PLAN_LINK_SIGN_IN_KEY, PLAN_SIGN_IN_KEY, showTabPlan } from "@/lib/planSignIn";
 
 const PLAN = "pubmax:plan-draft:v2";
 const ROUTE = "pubmax:plan-route-draft:v2";
@@ -66,7 +66,7 @@ it.each([["never comes", () => {}], ["names another account", () => proof("user-
 it.each(["this tab", "their own link"])("keeps an older plan that only 'Restore previous plan' still holds, when the guest signs in through %s", (door) => {
   sessionStorage.removeItem(PLAN);
   sessionStorage.setItem(PLAN_ONBOARDING_ALTERNATIVE_KEY, JSON.stringify({ owner: null }));
-  keepPlanAtHeaderSignIn("/plan");
+  keepTabPlanForSignIn(localStorage, sessionStorage);
   if (door === "this tab") noteTabSignIn(sessionStorage, token("user-a"));
   else noteTabAttempt(sessionStorage, "guest-link", Date.now() + 60 * 60_000);
   arrive("SIGNED_IN", { user: { id: "user-a" } });
@@ -194,10 +194,24 @@ describe("the device's half of the Plan, with no open form to save it again", ()
   it("stays when a new tab shows it, has no draft of its own yet, and signs in from the header", () => {
     sessionStorage.clear();
     save(sessionStorage, "guest route");
-    keepPlanAtHeaderSignIn("/plan");
+    keepTabPlanForSignIn(localStorage, sessionStorage);
     noteTabSignIn(sessionStorage, token("user-a"));
     bindDeviceAccountOwner("user-a", localStorage, sessionStorage);
     expect(localStorage.getItem(ROUTE)).toBe("guest route");
+  });
+
+  it("stays for a guest who asks to sign in on any other page, and is not what another guest saved later", () => {
+    save(otherTab(), "another guest's route");
+    sessionStorage.removeItem(PLAN_SIGN_IN_KEY);
+    const asked = beginAuthAttempt("https://pubmaxxing.com/today", undefined, {
+      persistentStorage: localStorage, tabStorage: sessionStorage, cryptoProvider: crypto, address: "hash-a",
+    });
+    expect(asked.ok).toBe(true);
+    noteTabSignIn(sessionStorage, token("user-a"));
+    bindDeviceAccountOwner("user-a", localStorage, sessionStorage);
+    expect([localStorage.getItem(ROUTE), sessionStorage.getItem(PLAN)]).toEqual(["guest route", "guest request"]);
+    releaseDeviceAccountOwner(localStorage, sessionStorage);
+    expect(JSON.stringify({ ...localStorage })).not.toContain("hash-a");
   });
 
   it.each([

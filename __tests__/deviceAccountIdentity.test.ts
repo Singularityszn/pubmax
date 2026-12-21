@@ -26,8 +26,7 @@ import { OPTIMISTIC_SPILL_STORAGE_KEY } from "@/lib/optimisticSpillPost";
 import { NIGHT_PROFILE_DEVICE_KEY } from "@/lib/nightProfileDeviceProvenance";
 import { markDeviceRsvpCommitted, readDeviceRsvpCommitment } from "@/lib/planInvite";
 import { readLegRouteOnMap, showLegRouteOnMap } from "@/lib/legRouteOnMap";
-import { bindPlanActionToSavedPlan, consumePlanActionReturn, finishPlanActionShare, keepGuestPlanForSignIn, ownedPlanActionReturn, planActionDefersHandleClaim, PLAN_ACTION_RETURN_PARAM, PLAN_SIGN_IN_KEY, preparePlanActionReturn, safePlanActionReturnTo, showTabPlan, subscribePlanAction } from "@/lib/planSignIn";
-import { keepPlanAtHeaderSignIn } from "@/lib/planHeaderSignIn";
+import { bindPlanActionToSavedPlan, consumePlanActionReturn, finishPlanActionShare, keepGuestPlanForSignIn, keepTabPlanForSignIn, ownedPlanActionReturn, planActionDefersHandleClaim, PLAN_ACTION_RETURN_PARAM, PLAN_SIGN_IN_KEY, preparePlanActionReturn, safePlanActionReturnTo, showTabPlan, subscribePlanAction } from "@/lib/planSignIn";
 import { chooseOwnerPlan, keepOpenRequestInFront, PLAN_OWNER_HOLD_KEY, readPlanOwnerHold, waitingOwnerPlan } from "@/lib/planOwnerHold";
 import { PLANNING_INTENT_STORAGE_KEY } from "@/lib/planStorageKeys";
 
@@ -257,8 +256,7 @@ describe("device account identity", () => {
     });
 
     function headerSignIn(local: Store, tab: Store) {
-      vi.stubGlobal("window", { localStorage: local, sessionStorage: tab });
-      try { keepPlanAtHeaderSignIn("/plan"); } finally { vi.unstubAllGlobals(); }
+      keepTabPlanForSignIn(local, tab);
       bindDeviceAccountOwner("user-a", local, tab);
     }
 

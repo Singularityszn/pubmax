@@ -30,6 +30,8 @@ type TabRecord = {
 };
 
 export const AUTH_ATTEMPT_TTL_MS = 60 * 60_000;
+/** Local storage: the one sign-in that this browser waits for. `lib/authRedirect.ts` writes it. */
+export const AUTH_ACTIVE_ATTEMPT_KEY = "pubmax_auth_active_attempt";
 /** Session storage: this tab's own sign-in, never another tab's. */
 export const TAB_SIGN_IN_KEY = "pubmax:tab-sign-in:v1";
 /** Local storage: the account that the last completed attempt signed in. */
@@ -98,6 +100,16 @@ export function noteGuestTab(session: WritableStorage | null, deviceOwner: strin
 export function guestTabIsFromBefore(session: ReadableStorage | null, lastChange: string | null): boolean {
   const { guestOf, since } = read<TabRecord>(session, TAB_SIGN_IN_KEY);
   return guestOf !== undefined && since !== (lastChange ?? "");
+}
+
+/** The hash of the address goes with its attempt: after its hour, or when an account leaves the device. That link still works. */
+export function forgetAttemptAddress(local: (WritableStorage & RemovableStorage) | null, departed = false, now = Date.now()): void {
+  const { address, ...attempt } = read<AskedLink & { expiresAt: number }>(local, AUTH_ACTIVE_ATTEMPT_KEY);
+  if (!address) return;
+  try {
+    if (!(Number(attempt.expiresAt) > now)) local?.removeItem(AUTH_ACTIVE_ATTEMPT_KEY);
+    else if (departed) local?.setItem(AUTH_ACTIVE_ATTEMPT_KEY, JSON.stringify(attempt));
+  } catch { /* The next page load tries again. */ }
 }
 
 export function noteTabAttempt(session: WritableStorage | null, id: string, expiresAt: number, address?: string): void {

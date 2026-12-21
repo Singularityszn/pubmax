@@ -1,8 +1,8 @@
-import { holdGuestPlanForLink, notePlanLinkOpened } from "@/lib/planSignIn";
+import { holdGuestPlanForLink, keepTabPlanForSignIn, notePlanLinkOpened } from "@/lib/planSignIn";
 import { bindPubVisitAttempt } from "@/lib/pubVisitReturn";
 import { canonicalAuthStartUrl, siteOrigin } from "@/lib/siteUrl";
 import { accountClaimReturnToFromUrl } from "@/lib/accountClaimReturnTo";
-import { AUTH_ATTEMPT_TTL_MS, noteTabAttempt } from "@/lib/guestPlanProof";
+import { AUTH_ACTIVE_ATTEMPT_KEY, AUTH_ATTEMPT_TTL_MS, noteTabAttempt } from "@/lib/guestPlanProof";
 import { applyStorageMutations, type AuthFragmentStorage, type StorageMutation } from "@/lib/authFragmentStorage";
 
 export type { AuthFragmentStorage } from "@/lib/authFragmentStorage";
@@ -35,7 +35,6 @@ export function safeAuthNext(raw: string | null | undefined, origin: string): st
   }
 }
 
-const AUTH_ACTIVE_ATTEMPT_KEY = "pubmax_auth_active_attempt";
 const AUTH_TAB_ATTEMPT_KEY = "pubmax_auth_tab_attempt";
 const AUTH_RETURN_FRAGMENT_PREFIX = "pubmax_auth_return_fragment:";
 const AUTH_ATTEMPT_LOCK_NAME = "pubmax-auth-attempt";
@@ -460,6 +459,7 @@ export function beginAuthAttempt(
     }
     bindPubVisitAttempt(persistentStorage, destination.pathname + destination.search, id);
     noteTabAttempt(tabStorage, id, expiresAt, options.address);
+    keepTabPlanForSignIn(persistentStorage, tabStorage);
     holdGuestPlanForLink(persistentStorage, tabStorage, id, expiresAt, options.address);
     return { ok: true, id, callbackUrl };
   } catch {
