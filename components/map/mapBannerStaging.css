@@ -215,6 +215,17 @@ body:has(.mapConciergeAsk--open) .palSummon {
   }
 }
 
+/* 2a. THE OPEN LAYERS PANEL. A story link opens it, and it stands over the end
+   of the banner lane up to the width where the lane ends left of it. The
+   banner waits there until the panel closes. */
+@media (min-width: 641px) and (max-width: 1639px) {
+  .mapStage:has(.mapLayersControl.isOpen) .citySuggestBanner,
+  .mapStage:has(.mapLayersControl.isOpen) .cityStatusStack,
+  .mapStage:has(.mapLayersControl.isOpen) .cityStatusBanner {
+    display: none;
+  }
+}
+
 /* 2b. THE READER'S OWN ANSWER HOLDS THE CENTRE SLOT. From 901px the transient
    lane (a tapped POI's name, "Updating map") sits one gap under the toolbar
    (--map-overlay-top in app/globals.css), which is the slot the location ask

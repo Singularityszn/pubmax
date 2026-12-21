@@ -11,7 +11,7 @@ import {
   mapReaderPositionInView,
   USER_LOCATION_ACCURACY_RADIUS_PX,
 } from "@/lib/mapReaderPosition";
-import { renewLocationWatches } from "@/lib/mapLocationExposure";
+import { renewLocationWatches, requestCurrentPosition } from "@/lib/mapLocationExposure";
 import type { MapReaderPosition } from "@/lib/mapReaderPosition";
 import { attachMapReaderPositionWatch } from "@/lib/mapReaderPositionWatch";
 import { syncReaderPositionOnMap } from "@/components/map/canvas/readerPositionProbe";
@@ -266,6 +266,22 @@ describe("attachMapReaderPositionWatch", () => {
     await Promise.resolve();
     expect(navigator.geolocation.watchPosition).toHaveBeenCalledTimes(2);
     expect(updates).toEqual([]);
+    detach();
+  });
+
+  it("lets go of the device for every new request, but not to read the stored position", async () => {
+    const detach = attachMapReaderPositionWatch(() => undefined);
+    latchMapReaderLocationWatch();
+    watchError?.({ code: 3, message: "timeout" } as GeolocationPositionError);
+    const { clearWatch, watchPosition } = navigator.geolocation;
+    const getCurrentPosition = vi.fn();
+    requestCurrentPosition(vi.fn(), null, { timeout: 0 }, { getCurrentPosition });
+    expect(clearWatch).not.toHaveBeenCalled();
+    getCurrentPosition.mockImplementation(() => expect(clearWatch).toHaveBeenCalledTimes(1));
+    requestCurrentPosition(vi.fn(), null, undefined, { getCurrentPosition });
+    expect(getCurrentPosition).toHaveBeenCalledTimes(2);
+    await Promise.resolve();
+    expect(watchPosition).toHaveBeenCalledTimes(2);
     detach();
   });
 });

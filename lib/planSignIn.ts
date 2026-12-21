@@ -1,8 +1,11 @@
 import { ASK_PLAN_DRAFT_STORAGE_KEY } from "@/lib/ask/types";
-import { AUTH_ATTEMPT_TTL_MS, linkSignedIn, noteLinkSignIn, tabAttemptId, tokenUserId } from "@/lib/guestPlanProof";
+import {
+  AUTH_ATTEMPT_TTL_MS, linkOf, linkSignedIn, noteLinkSignIn, noteOpenedLink, notePlanOf, tabAskedFor, tabOpenedLink, tabVisits, sameLink, tokenUserId, type AskedLink,
+} from "@/lib/guestPlanProof";
 import { isPlanId } from "@/lib/planId";
 import { PLAN_HANDOFF_PARAMS } from "@/lib/mapArrivalParams";
-import { PLAN_DRAFT_V2_KEY, PLAN_LOCAL_KEYS, PLAN_ONBOARDING_ALTERNATIVE_KEY } from "@/lib/planDraftStorage";
+import { PLAN_DRAFT_V2_KEY, PLAN_LOCAL_KEYS, PLAN_ONBOARDING_ALTERNATIVE_KEY, PLAN_SESSION_KEYS } from "@/lib/planDraftStorage";
+import { emptyDraft } from "@/lib/planOwnerHold";
 import { PLANNING_INTENT_STORAGE_KEY } from "@/lib/planStorageKeys";
 import { safeStorageGet } from "@/lib/safeStorage";
 import {
@@ -75,7 +78,11 @@ export function showTabPlan(local: DraftStorage | null, session: DraftStorage | 
     const marker = readMarker(session);
     if (marker) session.setItem(PLAN_SIGN_IN_KEY, JSON.stringify({ ...marker, plan } satisfies SignInMarker));
     const held = readLinkPlan(local);
-    if (held && held.attempt === tabAttemptId(session)) local?.setItem(PLAN_LINK_SIGN_IN_KEY, JSON.stringify({ ...held, plan } satisfies LinkPlan));
+    if (held && tabAskedFor(session, linkOfPlan(held))) {
+      // The tab of a link that did not work shows the route before it has any stops of its own.
+      const tab = copy(session, PLAN_HANDOFF_SESSION_KEYS);
+      local?.setItem(PLAN_LINK_SIGN_IN_KEY, JSON.stringify({ ...held, plan, tab: Object.keys(tab).length > 0 ? tab : held.tab } satisfies LinkPlan));
+    }
   } catch { /* A full storage keeps what this tab showed before. */ }
 }
 
@@ -210,7 +217,14 @@ export function putBackDeviceHalf(local: DraftStorage | null, plan: DeviceHalf |
   } catch { return false; }
 }
 
-type LinkPlan = { attempt: string; expiresAt: number; plan: DeviceHalf };
+/** `plan` is the device's half and `tab` is the half of the tab that asked. */
+type LinkPlan = { attempt: string; address?: string; expiresAt: number; plan: DeviceHalf; tab: Record<string, string> };
+
+const linkOfPlan = (held: LinkPlan): AskedLink => ({ id: held.attempt, address: held.address });
+const hasKeys = (values: object | null | undefined): boolean => Object.keys(values ?? {}).length > 0;
+const samePlan = (one: DeviceHalf, other: DeviceHalf): boolean => PLAN_LOCAL_KEYS.every((key) => one[key] === other[key]);
+/** A planner that was opened and left empty saves a draft too. */
+const isBlank = (tab: Record<string, string>): boolean => Object.entries(tab).every(([key, value]) => emptyDraft(key, value));
 
 function readLinkPlan(local: DraftStorage | null): LinkPlan | null {
   try {
@@ -222,15 +236,80 @@ function readLinkPlan(local: DraftStorage | null): LinkPlan | null {
 }
 
 /**
- * The tab that opens an emailed link signs in first, and it would clear the device's
- * half of the guest's Plan. This is that half as the asking tab showed it, under the one attempt that may keep it.
+ * An emailed link opens a new tab, which holds none of this tab's guest Plan and would
+ * clear the device's half. This is the Plan as the asking tab showed it, for the one address of that link.
+ *
+ * A link that did not work leaves its tab with that guest's Plan. When that tab asks again, the
+ * same address keeps the copy, and any other address gets nothing.
  */
-export function holdGuestPlanForLink(local: DraftStorage | null, session: DraftStorage | null, attempt: string, expiresAt: number): void {
+export function holdGuestPlanForLink(local: DraftStorage | null, session: DraftStorage | null, attempt: string, expiresAt: number, address?: string): void {
   try {
-    local?.removeItem(PLAN_LINK_SIGN_IN_KEY);
+    const held = readLinkPlan(local);
     const plan = readMarker(session)?.plan;
-    if (plan) local?.setItem(PLAN_LINK_SIGN_IN_KEY, JSON.stringify({ attempt, expiresAt, plan } satisfies LinkPlan));
+    const tab = copy(session, PLAN_HANDOFF_SESSION_KEYS);
+    const sameAddress = held !== null && address !== undefined && held.address === address;
+    // A Plan that was made in that tab since goes first.
+    const theirs = held !== null && tabVisits(session, held.address) && (!plan || samePlan(plan, held.plan)) && (isBlank(tab) || hasKeys(plan));
+    if (theirs && !sameAddress) return notePlanOf(session, held.address);
+    if (plan && !(theirs && isBlank(tab))) {
+      notePlanOf(session, undefined);
+      local?.setItem(PLAN_LINK_SIGN_IN_KEY, JSON.stringify({ attempt, address, expiresAt, plan, tab } satisfies LinkPlan));
+    } else if (sameAddress) local?.setItem(PLAN_LINK_SIGN_IN_KEY, JSON.stringify({ ...held, attempt, expiresAt } satisfies LinkPlan));
   } catch { /* The sign-in can still proceed. */ }
+}
+
+/** A link to the guest that a Plan waits for was opened in this tab. The Plan stays in the copy until an account comes through it. */
+export function notePlanLinkOpened(local: DraftStorage | null, session: DraftStorage | null, link: AskedLink): void {
+  const held = readLinkPlan(local);
+  if (held && sameLink(linkOfPlan(held), link)) noteOpenedLink(session, link);
+}
+
+/** No link can open a copy after its hour, so a page that loads then removes it. */
+export function dropExpiredLinkPlan(local: DraftStorage | null): void {
+  readLinkPlan(local);
+}
+
+/** Puts the Plan of a link behind "Restore previous plan" of a tab that has its own. Returns the way back, or null when it did not fit there. */
+function putBehind(session: DraftStorage | null, held: LinkPlan): (() => void) | null {
+  const records = (keys: readonly string[], values: Record<string, string>) => Object.fromEntries(keys.map((key) => [key, values[key] ?? null]));
+  const other = { session: records(PLAN_SESSION_KEYS, held.tab), local: records(PLAN_LOCAL_KEYS, held.plan) };
+  const before = session?.getItem(PLAN_ONBOARDING_ALTERNATIVE_KEY) ?? null;
+  const older = JSON.parse(before ?? "null");
+  if (older && !(older.version === 3 && older.phase === "ready" && older.owner === null)) return null;
+  session?.setItem(PLAN_ONBOARDING_ALTERNATIVE_KEY, JSON.stringify(older
+    ? { ...older, other, otherRequestId: null, archived: [...older.archived, { records: older.other, requestId: older.otherRequestId }] }
+    : { version: 3, phase: "ready", owner: null, requestId: null, currentRequestId: null, otherRequestId: null, other, archived: [] }));
+  return () => {
+    if (before === null) session?.removeItem(PLAN_ONBOARDING_ALTERNATIVE_KEY);
+    else session?.setItem(PLAN_ONBOARDING_ALTERNATIVE_KEY, before);
+  };
+}
+
+/** A link was opened in a tab where another Plan is on the screen. Both stay: that one in front, and the Plan of the link behind it. */
+function keepBothPlans(local: DraftStorage | null, session: DraftStorage | null, held: LinkPlan): () => void {
+  const nothing = () => {};
+  try {
+    const marker = readMarker(session);
+    const tab = copy(session, PLAN_HANDOFF_SESSION_KEYS);
+    if (tabAskedFor(session, linkOfPlan(held)) || (isBlank(tab) && (!hasKeys(marker?.plan) || samePlan(marker!.plan!, held.plan)))) return nothing;
+    if (!marker && !keepGuestPlanForSignIn(local, session)) return nothing;
+    const unmark = () => { if (!marker) session?.removeItem(PLAN_SIGN_IN_KEY); };
+    if (!hasKeys(held.plan) && isBlank(held.tab)) return unmark;
+    const takeBack = putBehind(session, held);
+    return () => { unmark(); takeBack?.(); };
+  } catch { return nothing; }
+}
+
+/**
+ * An emailed link opens on `/plan`, which already shows the device's route while the page asks who is here.
+ * When a guest with another address waits for that route, it is not this account's. Returns the way back.
+ */
+function leavePlanToItsGuest(local: DraftStorage | null, session: DraftStorage | null, held: LinkPlan | null, userId: string | null, address: string | undefined): () => void {
+  const shown = session && (shownPlans.get(session) ?? savedByThisTab(local, session));
+  if (!held?.address || !address || held.address === address || !userId || !linkOf(local, userId)) return () => {};
+  if (!shown || !hasKeys(held.plan) || !samePlan(shown, held.plan) || tabAskedFor(session, linkOfPlan(held))) return () => {};
+  notePlanOf(session, held.address);
+  return () => notePlanOf(session, undefined);
 }
 
 /**
@@ -238,18 +317,23 @@ export function holdGuestPlanForLink(local: DraftStorage | null, session: DraftS
  * device's half that this tab keeps. So a guest who signs in here leaves it under an attempt
  * that is already complete, before any tab can hear of them. Returns the way back.
  */
-export function holdGuestPlanForTabSignIn(local: DraftStorage | null, session: DraftStorage | null, accessToken: string): () => void {
-  const marker = readMarker(session);
+export function holdGuestPlanForTabSignIn(local: DraftStorage | null, session: DraftStorage | null, accessToken: string, address?: string): () => void {
   const userId = tokenUserId(accessToken);
-  if (!marker?.plan || marker.owner !== null || !userId) return () => {};
   const held = readLinkPlan(local);
   // The copy may be from before this tab's Plan. A link that this account came through stays its proof.
-  const id = held && linkSignedIn(local, null, held.attempt, userId) ? held.attempt : globalThis.crypto?.randomUUID?.();
-  if (!id) return () => {};
-  holdGuestPlanForLink(local, session, id, Date.now() + AUTH_ATTEMPT_TTL_MS);
-  const takeBackSignIn = noteLinkSignIn(local, id, accessToken);
+  const link = userId && held && linkSignedIn(local, null, linkOfPlan(held), userId) ? linkOf(local, userId) : null;
+  const takeBackBoth = held && tabOpenedLink(session, link) ? keepBothPlans(local, session, held) : leavePlanToItsGuest(local, session, held, userId, address);
+  const marker = readMarker(session);
+  const id = link ?? globalThis.crypto?.randomUUID?.();
+  if (!marker?.plan || marker.owner !== null || !userId || !id) return takeBackBoth;
+  holdGuestPlanForLink(local, session, id, Date.now() + AUTH_ATTEMPT_TTL_MS, address);
+  // This tab takes the copy back, and removes it, when it binds.
+  const takeBackOpened = noteOpenedLink(session, { id, address });
+  const takeBackSignIn = noteLinkSignIn(local, id, accessToken, address);
   return () => {
+    takeBackOpened();
     takeBackSignIn();
+    takeBackBoth();
     if (readLinkPlan(local)?.attempt !== id) return;
     local?.removeItem(PLAN_LINK_SIGN_IN_KEY);
     // A link that a guest still waits for has its copy again.
@@ -257,16 +341,21 @@ export function holdGuestPlanForTabSignIn(local: DraftStorage | null, session: D
   };
 }
 
-/** The device's half of the Plan, when `userId` came through the attempt that it waits for. */
-export function guestPlanFromLink(local: DraftStorage | null, session: DraftStorage | null, userId: string): DeviceHalf | null {
+/**
+ * The Plan that a link was asked for from, when `userId` came through that link. Only
+ * the tab that the link opened takes the tab's half. Every other tab leaves it the copy.
+ */
+export function guestPlanFromLink(local: DraftStorage | null, session: DraftStorage | null, userId: string): (GuestPlan & { opened: boolean }) | null {
   const held = readLinkPlan(local);
-  return held && linkSignedIn(local, session, held.attempt, userId) ? held.plan : null;
+  if (!held || !linkSignedIn(local, session, linkOfPlan(held), userId)) return null;
+  const opened = tabOpenedLink(session, linkOf(local, userId));
+  return { owner: null, local: held.plan, session: opened && isBlank(copy(session, PLAN_HANDOFF_SESSION_KEYS)) ? held.tab : {}, older: null, opened };
 }
 
 /** An account came from another tab, and this tab cannot tell yet whether it came through that link. */
 export function linkPlanAwaitsProof(local: DraftStorage | null, session: DraftStorage | null, userId: string): boolean {
   const held = readLinkPlan(local);
-  return held !== null && linkSignedIn(local, session, held.attempt, userId) === null;
+  return held !== null && linkSignedIn(local, session, linkOfPlan(held), userId) === null;
 }
 
 function ownedContinuation(session: DraftStorage | null, userId: string): PlanContinuation {
