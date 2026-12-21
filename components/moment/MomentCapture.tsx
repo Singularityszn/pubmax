@@ -28,6 +28,7 @@ import SiteNav from "@/components/nav/SiteNav";
 import { safeMomentReturnTo } from "@/components/nav/navigationModel";
 import { trackEvent } from "@/lib/analytics";
 import { MOBILE_MEDIA_QUERY } from "@/lib/breakpoints";
+import { photoWithoutMetadata } from "@/lib/attachPhotos";
 import { recordMomentNudgeTrigger } from "@/lib/identityNudge";
 import { authedActionFetch } from "@/lib/authedFetch";
 import { errorMessageFrom } from "@/lib/apiErrorMessage";
@@ -323,11 +324,12 @@ export default function MomentCapture(): React.JSX.Element {
     }
     if (decision.outcome === "keep") {
       // The request declares what the bytes are, not what the name said.
-      return file.type === decision.type
+      const bare = await photoWithoutMetadata(file.type === decision.type
         ? file
-        : new File([file], file.name, { type: decision.type, lastModified: file.lastModified });
+        : new File([file], file.name, { type: decision.type, lastModified: file.lastModified }));
+      if (bare) return bare;
     }
-    setMessage(decision.reason === "heic" ? "Converting photo..." : "Resizing photo...");
+    setMessage(decision.outcome === "fit" && decision.reason === "heic" ? "Converting photo..." : "Resizing photo...");
     const fitted = await fitMomentPhoto(file);
     if (fitted.outcome === "fitted") return fitted.file;
     setMessage(

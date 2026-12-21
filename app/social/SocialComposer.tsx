@@ -6,6 +6,7 @@ import { createPortal } from "react-dom";
 import { nightAreasByCity } from "@/lib/nightAreas";
 import { getCity } from "@/lib/cities";
 import { errorMessageFrom, offlineOrMessage } from "@/lib/apiErrorMessage";
+import { attachPhotos } from "@/lib/attachPhotos";
 import { authedActionJson } from "@/lib/authedFetch";
 import { readSocialDraftPhoto, saveSocialDraftPhoto } from "@/lib/socialComposerDrafts";
 import {
@@ -334,12 +335,12 @@ function newPostExtras(draft: Draft, video: StagedVideo | null): Record<string, 
   };
 }
 
-function socialPostRequestBody(data: unknown, photo: File | null, video: StagedVideo | null): string | FormData {
+async function socialPostRequestBody(data: unknown, photo: File | null, video: StagedVideo | null): Promise<string | FormData> {
   const json = JSON.stringify(data);
   if (!photo && !video) return json;
   const form = new FormData();
   form.set("post", json);
-  if (photo) form.set("photo", photo);
+  await attachPhotos(form, { photo });
   if (video) {
     form.set("poster", video.poster);
   }
@@ -818,10 +819,10 @@ export default function SocialComposer({
       ...(editing && removePhoto && !photo ? { removePhoto: true } : {}),
       ...(editing ? {} : newPostExtras(draft, media.video)),
     };
-    const requestBody = socialPostRequestBody(payload, photo, media.video);
-    const headers = new Headers({ "Idempotency-Key": draft.requestKey });
-    if (typeof requestBody === "string") headers.set("Content-Type", "application/json");
     try {
+      const requestBody = await socialPostRequestBody(payload, photo, media.video);
+      const headers = new Headers({ "Idempotency-Key": draft.requestKey });
+      if (typeof requestBody === "string") headers.set("Content-Type", "application/json");
       const { response, body: result } = await authedActionJson<{
         code?: string;
         error?: string;

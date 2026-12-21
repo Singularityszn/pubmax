@@ -1,7 +1,8 @@
 // Puts the photos of ONE request in its form, small enough to send. The host
 // refuses the whole body over its limit before our code runs, so the photos
-// share one budget. A photo that fits its share goes as it is. A heavier one is
-// redrawn as a smaller JPEG, without the location a phone writes in the file.
+// share one budget. No photo takes the location that a phone writes in the file:
+// one that fits its share goes without its metadata, with the same pixels, and a
+// heavier one is redrawn as a smaller JPEG.
 
 import {
   FUNCTION_REQUEST_BODY_LIMIT_BYTES,
@@ -26,9 +27,24 @@ export async function attachPhotos(form: FormData, photos: Readonly<Record<strin
   let left = PHOTOS_BUDGET_BYTES;
   for (const [index, [field, photo]] of lightestFirst.entries()) {
     const share = Math.min(UPLOAD_PHOTO_MAX_BYTES, Math.floor(left / (lightestFirst.length - index)));
-    const ready = photo.size <= share ? photo : await smallerPhoto(photo, share);
+    const ready = (photo.size <= share ? await photoWithoutMetadata(photo) : null) ?? await smallerPhoto(photo, share);
     form.set(field, ready);
     left -= ready.size;
+  }
+}
+
+/** Null when only a redraw can take the metadata out: another format, or a file that does not read. */
+export async function photoWithoutMetadata(photo: File): Promise<File | null> {
+  const { detectImageKind, stripMetadataKeepingTurn } = await import("@/lib/imageSafety");
+  const bytes = new Uint8Array(await photo.arrayBuffer());
+  const kind = detectImageKind(bytes);
+  if (!kind) return null;
+  try {
+    const bare = stripMetadataKeepingTurn(bytes, kind);
+    if (bare.length === bytes.length) return photo;
+    return new File([new Uint8Array(bare)], photo.name, { type: photo.type, lastModified: photo.lastModified });
+  } catch {
+    return null;
   }
 }
 

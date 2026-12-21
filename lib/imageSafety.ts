@@ -492,9 +492,42 @@ function tiffOrientation(tiff: Uint8Array): number | null {
  * tag leaves the decoded pixels unchanged.
  */
 export function readUprightTransform(bytes: Uint8Array, kind: ImageKind): UprightTransform {
+  return UPRIGHT_BY_ORIENTATION[readOrientation(bytes, kind)] ?? UPRIGHT;
+}
+
+function readOrientation(bytes: Uint8Array, kind: ImageKind): number {
   const exif = kind === "jpeg" ? jpegExif(bytes) : kind === "png" ? pngExif(bytes) : webpExif(bytes);
   const orientation = exif ? tiffOrientation(exif) : null;
-  return (orientation !== null && UPRIGHT_BY_ORIENTATION[orientation]) || UPRIGHT;
+  return orientation !== null && UPRIGHT_BY_ORIENTATION[orientation] ? orientation : 1;
+}
+
+/** An EXIF segment that says one thing: how the photo is turned. */
+function orientationSegment(orientation: number): number[] {
+  const tiff = [
+    0x4d, 0x4d, 0, 42, 0, 0, 0, 8, // big-endian, first directory at 8
+    0, 1, // one entry
+    TIFF_ORIENTATION_TAG >> 8, TIFF_ORIENTATION_TAG & 0xff, 0, TIFF_SHORT, 0, 0, 0, 1, 0, orientation, 0, 0,
+    0, 0, 0, 0, // no next directory
+  ];
+  return [0xff, JPEG_APP1, 0, 2 + EXIF_HEADER.length + tiff.length, ...EXIF_HEADER, ...tiff];
+}
+
+/**
+ * The strip for a photo that is still on the phone: the same metadata goes, and
+ * a turned JPEG keeps its turn, because the server has yet to read it. A turned
+ * PNG or WebP throws, so the caller redraws it.
+ */
+export function stripMetadataKeepingTurn(bytes: Uint8Array, kind: ImageKind): Uint8Array {
+  const stripped = stripImageMetadata(bytes, kind);
+  const orientation = readOrientation(bytes, kind);
+  if (orientation === 1) return stripped;
+  if (kind !== "jpeg") throw new Error(`A ${kind} cannot keep its turn without a redraw.`);
+  const segment = orientationSegment(orientation);
+  const out = new Uint8Array(stripped.length + segment.length);
+  out.set(stripped.subarray(0, 2));
+  out.set(segment, 2);
+  out.set(stripped.subarray(2), 2 + segment.length);
+  return out;
 }
 
 /**
