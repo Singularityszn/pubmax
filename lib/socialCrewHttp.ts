@@ -171,7 +171,7 @@ export function crawlAdmissionPreview(admission: Omit<SocialCrewPreviewDTO, "kin
   return {
     kind: "preview", nightArea: null, title: admission.title, hostHandle: admission.hostHandle,
     phase: admission.phase, startsAt: admission.startsAt, joinRequestState: admission.joinRequestState,
-    acceptsRequests: admission.acceptsRequests, stopVenueName: admission.stopVenueName,
+    acceptsRequests: admission.acceptsRequests, stopVenueId: admission.stopVenueId, stopVenueName: admission.stopVenueName,
   };
 }
 
