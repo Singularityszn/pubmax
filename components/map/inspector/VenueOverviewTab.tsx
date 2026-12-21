@@ -1181,7 +1181,7 @@ export default function VenueOverviewTab({
           />
         ) : null}
         {reportBelow ? (
-          <div className="contributorPrice">
+          <div className="contributorPrice venuePriceReportBelow">
             <LoggedPriceNote price={reportBelow} communityPrices={communityPrices} venueName={venue.name} />
           </div>
         ) : null}
