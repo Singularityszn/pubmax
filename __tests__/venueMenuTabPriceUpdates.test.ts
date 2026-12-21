@@ -152,8 +152,8 @@ function packReads(): string[] {
 
 describe("VenueMenuTab draws its venue's own price updates", () => {
   it.each([
-    ["Pint", true], ["Half pint", false], ["Bottle", false], [null, false],
-  ] as const)("offers an exact comparison for a named listed pint only (%s)", async (servingSize, showPint) => {
+    ["Pint", true, true], ["Draught", true, false], ["Half pint", false, false], ["Bottle", false, false], [null, false, false],
+  ] as const)("offers an exact comparison for a named listed pint only (%s)", async (servingSize, showPint, showComparison) => {
     const pub = {
       ...venue(null),
       bundlePrices: {
@@ -165,7 +165,7 @@ describe("VenueMenuTab draws its venue's own price updates", () => {
     const element = await render({ venue: pub, tab: "menu" });
     expect(element.textContent).not.toContain("£5.88");
     expect(element.textContent?.includes("£6.90")).toBe(showPint);
-    expect(Boolean(element.querySelector("a[href='/plan#compare-pubs']"))).toBe(showPint);
+    expect(Boolean(element.querySelector("a[href='/plan#compare-pubs']"))).toBe(showComparison);
     if (showPint) expect(element.textContent).toContain("Guinness");
     expect(packReads()).toEqual([]);
   });

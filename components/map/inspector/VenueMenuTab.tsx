@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import { formatPrice, type Venue } from "@/lib/venues";
 import { venueBundlePrices } from "@/lib/venuePriceLane";
-import { listedBeerPintRow } from "@/lib/beerPintServing";
+import { beerPintEvidence } from "@/lib/beerServingEvidence";
 import { isPintServingField } from "@/lib/comparablePint.mjs";
 import { headlineDrink } from "@/lib/headlineDrink";
 import PriceBadge from "@/components/PriceBadge";
@@ -37,14 +37,14 @@ function listedMenuPint(venue: Venue) {
   const listed = venueBundlePrices(venue).listed;
   const drinkLabel = headlineDrink(listed?.drinkLabel);
   if (!listed || !drinkLabel || !isPintServingField(listed.servingSize)
-    || !listedBeerPintRow({ category: "beer", drinkLabel, servingSize: listed.servingSize })) return null;
+    || !beerPintEvidence(listed.servingSize, drinkLabel)) return null;
   return (
     <>
       <p className="menuHubEmptyTitle">
         {drinkLabel} · Pint{" "}
         <PriceBadge variant="neutral">{formatPrice(listed.priceGbp)}</PriceBadge>
       </p>
-      {isPublicRankablePub(venue) ? <div><ComparisonEntry className="drinkComparisonEntry" seed={{ venueId: venue.id, category: "beer", drinkLabel, serving: "pint" }} /></div> : null}
+      {isPublicRankablePub(venue) ? <div><ComparisonEntry className="drinkComparisonEntry" seed={{ venueId: venue.id, category: "beer", drinkLabel, serving: listed.servingSize ?? undefined }} /></div> : null}
     </>
   );
 }

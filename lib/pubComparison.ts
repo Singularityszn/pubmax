@@ -1,4 +1,4 @@
-import { beerPintServing, effectiveBeerServing } from "@/lib/beerPintServing";
+import { beerPintEvidence, statedPintSize } from "@/lib/beerServingEvidence";
 import { namedComparisonDrinkKey } from "@/lib/namedComparisonDrinkKey";
 import type { DrinkCategory } from "@/lib/drinks";
 import { categoryLabel, isDrinkCategory } from "@/lib/drinks";
@@ -184,6 +184,7 @@ const ESPRESSO_SIZE = /^(?:single|double) espresso$/;
 
 function comparisonServingKey(row: ComparisonMenuItem, serving = row.serving): string {
   const key = comparisonTextKey(serving ?? "");
+  if (row.category === "beer" && statedPintSize(key)) return "pint";
   if (key === "half pint" || (row.category === "soft-drink" && /^(?:1\/2|½) pint$/.test(key))) return "half";
   if (row.category === "coffee" && key === "cup") {
     const label = comparisonTextKey(row.drinkLabel);
@@ -215,13 +216,16 @@ function comparisonServingIsExplicit(row: ComparisonMenuItem, serving: string | 
 }
 
 function evidenceServing(evidence: ComparisonMenuItem): string | null {
-  return effectiveBeerServing(evidence.category, evidence.serving, evidence.drinkLabel);
+  const { category, serving, drinkLabel } = evidence;
+  if (category !== "beer") return serving;
+  const pint = beerPintEvidence(serving, drinkLabel);
+  if (pint === "stated") return serving && statedPintSize(serving) ? serving : "pint";
+  if (pint === "inferred" || (serving && statedPintSize(serving))) return null;
+  return serving;
 }
 
 export function comparisonEvidenceEligible(evidence: PubComparisonEvidence): boolean {
   const serving = evidenceServing(evidence);
-  if (evidence.category === "beer" && serving !== null && comparisonServingKey(evidence, serving) === "pint"
-    && !beerPintServing(evidence.category, serving, evidence.drinkLabel)) return false;
   if (!namesComparisonDrink(evidence) || !comparisonServingIsExplicit(evidence, serving) || !evidence.sourceUrl
     || !Number.isSafeInteger(evidence.pricePence) || evidence.pricePence <= 0 || evidence.pricePence > 100_000) return false;
   try {
@@ -286,11 +290,9 @@ export function comparePubOrders(request: PubComparisonRequest, venues: readonly
 // A menu link and the planner must agree on the drink and its serving.
 export function comparisonCatalogueServing(row: ComparisonMenuItem): string | null {
   const serving = evidenceServing(row);
-  if (row.category === "beer" && serving !== null && comparisonServingKey(row, serving) === "pint"
-    && !beerPintServing(row.category, serving, row.drinkLabel)) return null;
   if (!namesComparisonDrink(row) || !text(row.drinkLabel, DRINK_LABEL_MAX) || !text(serving, SERVING_MAX)
     || !comparisonServingIsExplicit(row, serving)) return null;
-  return serving;
+  return row.category === "beer" && statedPintSize(serving) ? "pint" : serving;
 }
 
 export function comparisonCatalogueDrinks(venues: readonly PubComparisonVenueInput[]): PubComparisonDrink[] {

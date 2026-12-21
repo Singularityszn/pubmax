@@ -90,13 +90,13 @@ async function readComparisonVenues(ids: readonly string[], suppliedLookups?: re
     const venue = pricedById.get(lookup.canonicalId);
     const evidence: PubComparisonEvidence[] = [];
     if (venue && hasPintPriceSemantics(venue)) for (const price of venue.prices) {
-      if (!isLivePriceRow(price) || typeof price.price_gbp !== "number" || !price.pint_name?.trim()
-        || measureNamedInDrinkText(price.pint_name) !== null
-        || /\b(?:bottles?|bottled|cans?)\b|\d\s*(?:ml|cl|litres?)\b/i.test(price.pint_name)) continue;
-      const serving = price.measure === "half" ? "half" : isLivePintPriceRow(price) ? "pint" : null;
-      if (!serving) continue;
+      if (!isLivePriceRow(price) || typeof price.price_gbp !== "number" || !price.pint_name?.trim()) continue;
+      if (price.measure === "half") {
+        if (measureNamedInDrinkText(price.pint_name) !== null
+          || /\b(?:bottles?|bottled|cans?)\b|\d\s*(?:ml|cl|litres?)\b/i.test(price.pint_name)) continue;
+      } else if (!isLivePintPriceRow(price)) continue;
       const publisher = namedLegacyPintPriceSource(price);
-      evidence.push({ category: "beer", drinkLabel: price.pint_name.trim(), serving,
+      evidence.push({ category: "beer", drinkLabel: price.pint_name.trim(), serving: price.measure ?? null,
         pricePence: Math.round(price.price_gbp * 100), sourceClass: "listed", sourceKind: "directory",
         sourceUrl: sourceUrl(publisher?.url), publisher: publisher?.label ?? null,
         date: sourceDate(legacyPintPriceObservedAt(price)), dateMeaning: "source-read", eligible: false });

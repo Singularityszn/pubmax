@@ -27,7 +27,7 @@ import { streetRoundFor } from "@/lib/streetRound.server";
 import { buildStreetRound } from "@/lib/streetRoundBuild.server";
 
 const request = { venueIds: ["venue-a"], order: [{ category: "beer" as const, drinkLabel: "Guinness", serving: "pint", quantity: 1 }] };
-const price = { pint_name: "Guinness", price_gbp: 5, pub_url: "https://example.com/pub/a", scraped_at_values: "2026-10-01" };
+const price = { measure: "pint", pint_name: "Guinness", price_gbp: 5, pub_url: "https://example.com/pub/a", scraped_at_values: "2026-10-01" };
 const priced = [{ id: "venue-a", name: "The Crown", kind: "pub", address: "1 Upper Street", prices: [price] }];
 
 beforeEach(() => {
@@ -176,6 +176,11 @@ describe("comparison service", () => {
     const result = await loadPubComparison(request, undefined);
     expect(result.venues[0]).toMatchObject({ name: "The Crown", address: "1 Upper Street", totalPence: 500, mapHref: "/map?sel=venue-a" });
     expect(result.venues[0]?.items[0]?.evidence).toMatchObject({ date: "2026-10-01T00:00:00.000Z", dateMeaning: "source-read", sourceKind: "directory" });
+  });
+
+  it("does not turn a missing directory measure into an exact pint", async () => {
+    data.prices.mockResolvedValue([{ ...priced[0], prices: [{ ...price, measure: undefined }] }]);
+    expect((await loadPubComparison(request)).venues[0]?.totalPence).toBeNull();
   });
 
   it("does not convert a bottle or half in the legacy pint list into a pint", async () => {
