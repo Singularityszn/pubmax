@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type SetStateAction 
 import { isLatestCameraRequest, nextCameraRequestToken } from "@/lib/cameraIntent";
 import { canonicalBundledVenueId } from "@/lib/bundledVenueAliases";
 import type { CrawlMode } from "@/components/map/ControlRail";
+import type { ClosedStops } from "@/components/map/MapNotices";
 import { ownsCrawlUrlEntry } from "@/components/map/useCrawlUrl";
 import { readMapSurfaceHistory } from "@/lib/mapSurfaceHistory";
 import type { AltCrawlStyle, UnpricedPlan } from "@/lib/crawlUrl";
@@ -29,12 +30,17 @@ type InitialPlanState = {
   crawlId?: string;
   altStyle?: AltCrawlStyle;
   unpricedPlan?: UnpricedPlan;
+  closedStops?: string[];
 };
 
 type PlanRequest = Pick<InitialPlanState, "mode" | "builtIds" | "routeMapped" | "unpricedPlan">;
 
 function canonicalMapStops(ids: string[]): string[] {
   return [...new Set(ids.map(canonicalBundledVenueId))];
+}
+
+function linkedClosures({ closedStops, builtIds }: Pick<InitialPlanState, "closedStops" | "builtIds">): ClosedStops | null {
+  return closedStops ? { ids: closedStops, crawlClosed: builtIds.length === 0 } : null;
 }
 
 /** The ordered walk a map seed asks to draw, or "" when it asks for none. */
@@ -92,6 +98,8 @@ export function useMapPlanCoordinator(
   }, [setRouteMapped]);
   const [planningOpen, setPlanningOpen] = useState(initial.planningOpen);
   const [plannedNightArea, setPlannedNightArea] = useState<NightAreaSlug | null>(initial.nightArea);
+  const [closedStops, setClosedStops] = useState(() => linkedClosures(initial));
+  const dismissClosedStops = useCallback(() => setClosedStops(null), []);
   const [walkRequest, setWalkRequest] = useState<WalkRequest>({ count: 0, selectedVenueId: "" });
 
   // A map that stays mounted across client navigation still owes a new
@@ -119,8 +127,9 @@ export function useMapPlanCoordinator(
       if (cancelled
         || new URLSearchParams(search).toString() !== new URLSearchParams(window.location.search).toString()) return;
       observedEntry.current = entry;
-      if (!requestKey || ownsCrawlUrlEntry(window.history.state)
-        || readMapSurfaceHistory(window.history.state)) return;
+      if (ownsCrawlUrlEntry(window.history.state) || readMapSurfaceHistory(window.history.state)) return;
+      if (requestKey || request.closedStops) setClosedStops(linkedClosures(request));
+      if (!requestKey) return;
       setPlan((current) => ({ ...current, mode: "build", builtIds: canonicalMapStops(request.builtIds), unpricedPlan: request.unpricedPlan }));
       // A plain built Plan opens on the default pint lane, just as it does on a fresh map.
       if (request.mode === "build" && !request.crawlId) adoptDrink?.(request.filters, request.altStyle);
@@ -167,6 +176,8 @@ export function useMapPlanCoordinator(
     setPlannedNightArea,
     activateGeneratedPlan,
     walkRequest,
+    closedStops,
+    dismissClosedStops,
   };
 }
 

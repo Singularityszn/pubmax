@@ -251,7 +251,7 @@ import { FairPintMapBridge, OpenFairPint } from "@/components/map/fairpint/FairP
 import { supportsFairPint } from "@/lib/fairPint";
 import { mapAmbientBannersVisible, pickMapSurfaceToast } from "@/lib/mapSurfaceChrome";
 import MapSearchEmptyState from "@/components/map/MapSearchEmptyState";
-import { MarkSpotPrompt, SelectionNotice } from "@/components/map/MapNotices";
+import { ClosedStopsNotice, MarkSpotPrompt, SelectionNotice } from "@/components/map/MapNotices";
 import { requestCurrentPosition } from "@/lib/mapLocationExposure";
 import { useMapQueryArrival, useNamedMapAreaArrival } from "@/components/map/useMapOpeningArrival";
 import PourBudgetFilterChip from "@/components/map/PourBudgetFilterChip";
@@ -824,14 +824,14 @@ function MapApplication({ model }: { model: LiveMapModel }) {
     planningOpen,
     setPlanningOpen,
     plannedNightArea, activateGeneratedPlan, unpricedPlan, selectMapDrink,
-    walkRequest, altStyle, setAltStyle,
+    walkRequest, altStyle, setAltStyle, closedStops, dismissClosedStops,
   } = useMapPlanCoordinator({
     mode: seed.mode,
     builtIds: seed.builtIds,
     routeMapped: seed.routeMapped,
     nightArea: restoredSession.nightArea,
     planningOpen: restoredSession.plannerOpen,
-    crawlId: seed.crawlId, unpricedPlan: seed.unpricedPlan, altStyle: seed.altStyle,
+    crawlId: seed.crawlId, unpricedPlan: seed.unpricedPlan, altStyle: seed.altStyle, closedStops: seed.closedStops,
   }, reactiveAcceptanceSearch, adoptWalkDrink);
   // Live landmark selection for shareable ?landmark= URLs (seeded once, then
   // updated when the user opens/dismisses a landmark card on the map).
@@ -4141,7 +4141,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
       }) === "soft-retry" ? null : shownNotice ? (
         <SelectionNotice notice={shownNotice} retiredName={retiredSelectionName}
           onDismiss={() => { setArrivalSelectionNotice(null); setSelectionNotice(null); }} />
-      ) : (pintDrops.cityDropStatus === "unavailable" || pintDrops.cityDropStatus === "retrying") ? <MapPintDropsUnavailable retrying={pintDrops.cityDropStatus === "retrying"} onRetry={pintDrops.retryCityDrops} /> : !mapAmbientBannersVisible({ canvasUnavailable: mapCanvasUnavailable }) ? null : hiddenOverview ? <UkNationalBrowseBanner key={hiddenOverview.kinds.join()} hidden={hiddenOverview} /> : ukPlaceArrival ? (
+      ) : closedStops ? <ClosedStopsNotice closed={closedStops} onDismiss={dismissClosedStops} /> : (pintDrops.cityDropStatus === "unavailable" || pintDrops.cityDropStatus === "retrying") ? <MapPintDropsUnavailable retrying={pintDrops.cityDropStatus === "retrying"} onRetry={pintDrops.retryCityDrops} /> : !mapAmbientBannersVisible({ canvasUnavailable: mapCanvasUnavailable }) ? null : hiddenOverview ? <UkNationalBrowseBanner key={hiddenOverview.kinds.join()} hidden={hiddenOverview} /> : ukPlaceArrival ? (
         <UkPlaceArrivalBanner arrival={ukPlaceArrival} />
       ) : ukNationalBrowse ? (
         <UkNationalBrowseBanner variant="national" />
