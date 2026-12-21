@@ -2,7 +2,8 @@
 import { LiveMapFrame } from "@/components/map/pubmap/LiveMapFrame";
 import { useLiveMap, type LiveMapModel } from "@/components/map/pubmap/useLiveMap";
 import type { MapEntry } from "@/components/map/pubmap/useMapSession";
-import { loadMobileMapShell, readSavedVenueIds, currentSearch, isMobileViewport, type UserLocation } from "@/components/map/pubmap/mapSessionSupport";
+import { loadMobileMapShell } from "@/components/map/loadMapCanvas";
+import { readSavedVenueIds, currentSearch, isMobileViewport, type UserLocation } from "@/components/map/pubmap/mapSessionSupport";
 import { activeMapDrinkChip, isPintsChipPressed, pickMapDrinkChip } from "@/lib/mapDrinkChips";
 import { boundsForOpeningView } from "@/lib/mapOpeningBounds";
 import { nextCameraRequestToken } from "@/lib/cameraIntent";
@@ -22,7 +23,7 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useSunChaserEnabled } from "@/components/map/sunChaser/sunChaserStore";
-import { LandmarkStoryBody, LandmarkStoryHead, LogIntentFallback, MapPlannerPanel, VenuePeekPintPrice, warmIntentPanels } from "@/components/map/pubmap/intentPanels";
+import { LandmarkStoryBody, LandmarkStoryHead, LogIntentFallback, MapPlannerPanel, VenuePeekPintPrice, warmIntentPanels, warmVenueOnIntent } from "@/components/map/pubmap/intentPanels";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import MapLiveOverlays from "@/components/map/liveOverlays/MapLiveOverlays";
 import { DesktopMapSplitShell, buildDesktopLayersPriceFilter } from "@/components/desktop/DesktopMapSplitShell";
@@ -245,11 +246,9 @@ import {
 browserPrefersReducedMotion,
 requestLogIntentReveal,
 } from "@/lib/logIntentReveal";
-import { warmVenueDetail } from "@/lib/warmVenueDetail";
 import { useSelectedVenueDetail } from "@/components/map/pubmap/useSelectedVenueDetail";
 import SavedVenueNote from "@/components/map/SavedVenueNote";
 import DetailLoadNotice from "@/components/map/DetailLoadNotice";
-import { afterPinsVisible } from "@/lib/performanceMarks";
 import {
 createMapResumeWriter, isPersistableMapResumeViewport, scheduleMapResumeWrite
 } from "@/lib/mapResume";
@@ -702,7 +701,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
     activeLensPrices, activeLensNoun, mapVenueListVenues, mapVenueListInput, explorePin, setExplorePin,
     renderedBasePubs, ukBaseStatus, residentUkBasePubs,
   } = model.pins;
-  useEffect(() => afterPinsVisible(warmIntentPanels), []);
+  useEffect(warmIntentPanels, [cityId]);
   // National gazetteer for map search (same places.json as the /places town search).
   // Loaded once when the reader types two characters or arrives on a national
   // / uncovered surface — never on every keystroke.
@@ -1595,7 +1594,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
 
   const prefetchVenueDetail = useCallback((id: string) => {
     if (isRecordlessMapSelection(id)) return;
-    void warmVenueDetail(id);
+    warmVenueOnIntent(id);
   }, []);
 
   // ?sel= client-nav sync — verbatim in components/map/pubmap/useSelParamSync.ts.

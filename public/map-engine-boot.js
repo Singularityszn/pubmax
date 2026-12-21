@@ -9,6 +9,14 @@
   }
 
   function openEngine() {
+    // Start the shared code alongside the entry, before the browser can
+    // discover it from the entry's import statements.
+    if (!window.__pubmaxMapEngine && config.shared) {
+      var preload = document.createElement("link");
+      preload.rel = "modulepreload";
+      preload.href = config.shared;
+      document.head.append(preload);
+    }
     var pending = window.__pubmaxMapEngine ??= import(config.engine).catch(function (error) {
       if (window.__pubmaxMapEngine === pending) delete window.__pubmaxMapEngine;
       throw error;
@@ -267,10 +275,10 @@
   afterPrices(function () {
     if (window.__pubmaxMapBoot !== boot) return;
     var pending = openEngine();
-    var worker = document.createElement("link");
-    worker.rel = "modulepreload";
-    worker.href = config.worker;
-    document.head.append(worker);
+    // Warm the immutable worker file alongside the engine. Only the worker
+    // should parse it. Waiting for new Map() puts it behind the app scripts.
+    fetch(config.worker, { mode: "same-origin", priority: "high", signal: controller.signal })
+      .then((res) => res.blob()).catch(() => {});
     pubs = Promise.all([
       import(config.pubs),
       fetch(config.core, { priority: "high", signal: controller.signal }).then((res) => res.ok ? res.json() : null),

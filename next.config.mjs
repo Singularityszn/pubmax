@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { PHASE_DEVELOPMENT_SERVER, PHASE_PRODUCTION_BUILD } from "next/constants.js";
@@ -28,10 +28,12 @@ const distDir = process.env.NEXT_DIST_DIR ?? ".next";
 // Every response names the plain-text guides an AI agent should read first.
 const SERVICE_DOCS = `</llms.txt>; rel="service-doc", </llms-full.txt>; rel="service-doc"`;
 
+const mapLibreRoot = path.join(projectRoot, "public", "vendor", "maplibre");
+const mapLibreBuild = path.join(mapLibreRoot, `browser-${MAPLIBRE_VERSION}.txt`);
 // `next dev` serves public/ as it finds it, and a bare `next dev` skips the npm
 // step that writes the MapLibre worker there. Without the worker no map draws.
 if (process.env.NODE_ENV === "development") {
-  writeMapLibreWorkerModules(path.join(projectRoot, "public", "vendor", "maplibre"));
+  writeMapLibreWorkerModules(mapLibreRoot);
 }
 
 const ledgerAliasRedirects = [...flattenVenueAliasChains(
@@ -344,6 +346,7 @@ const nextConfig = {
     NEXT_PUBLIC_SW_VERSION: swVersion,
     // Names the MapLibre worker directory (lib/maplibreWorkerAssets.ts).
     NEXT_PUBLIC_MAPLIBRE_VERSION: MAPLIBRE_VERSION,
+    NEXT_PUBLIC_MAPLIBRE_BUNDLE: existsSync(mapLibreBuild) ? readFileSync(mapLibreBuild, "utf8") : "",
     // Inlined at build time and read back by app/api/version. Next replaces a
     // STATIC `process.env.NAME` member expression with the literal, so the
     // route must read these by name and never through a variable key.
@@ -611,6 +614,7 @@ const nextConfig = {
       // so a worker can never inherit the year-long edge window above.
       cacheRule("/:worker(sw\\.js|sw-plan-cache\\.js|sw-shelf\\.js)", WORKER_CACHE_CONTROL),
       cacheRule("/offline.html", WORKER_CACHE_CONTROL),
+      cacheRule("/offline-area.js", WORKER_CACHE_CONTROL),
     ];
   },
 };

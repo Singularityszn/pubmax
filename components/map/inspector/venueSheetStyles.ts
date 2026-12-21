@@ -1,0 +1,46 @@
+// The inspector imports these through its child components. On a cold phone
+// their small requests can fill the connection queue ahead of the actual tab.
+// Warm only the styles here. Each component still owns its stylesheet.
+import "@/components/identity/contributionGate.css";
+import "../accessibilityFilters.css";
+import "@/components/night/getHomeHandoff.css";
+import "@/components/night/routeEndingCard.css";
+import "@/components/night/safeNightStrip.css";
+import "@/components/ui/trustPill.css";
+import "@/components/savedpubs/saveToList.css";
+import "@/components/pubs/rankAfterVisit.css";
+import "@/components/brand/pixelMascot.css";
+import "@/components/wanted/wanted.css";
+import "@/components/profile/nextBadgeChips.css";
+import "../venueDrinkPrices.css";
+import "../dealPrices.css";
+import "./venueSpoonsValueRow.css";
+import "../measureChips.css";
+import "../venuePriceFarAsk.css";
+import "@/components/pal/palCheer.css";
+import "../venuePriceSubmit.css";
+import "./venueCorrectionDoor.css";
+import "@/components/nearme/priceEvidenceMission.css";
+import "@/components/share/sharePint.css";
+import "../venuePriceThen.css";
+import "../matesPricesLine.css";
+import "../venueAreaPriceCompare.css";
+import "../venuePintNeedle.css";
+import "../venueWeatherRecommendations.css";
+import "../venueActionStrip.css";
+import "../cityPlaceStrip.css";
+import "../venueBuzz.css";
+import "../venuePlacesDetails.css";
+import "@/components/areanews/publisherCredit.css";
+import "@/components/areanews/venueAwardBadge.css";
+import "../venueHygiene.css";
+import "../venueGettingThere.css";
+import "../venueOccupancy.css";
+import "../composer/withTagField.css";
+import "@/components/ratings/starRating.css";
+import "@/components/visits/visitReports.css";
+import "@/components/diary/diary.css";
+import "@/components/plan/matchFixturePicker.css";
+import "@/components/operators/operatorRail.css";
+import "@/components/operators/venueFromThePub.css";
+import "../sunChaser/sunChaser.css";
