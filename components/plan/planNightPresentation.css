@@ -25,7 +25,7 @@
   font: inherit;
   text-decoration: underline;
   text-decoration-thickness: 1px;
-  text-decoration-color: var(--hairline-strong);
+  text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
   text-underline-offset: 4px;
 }
 .planStopLink::after { content: ""; position: absolute; inset: -8px 0; border-radius: var(--radius-sm); }

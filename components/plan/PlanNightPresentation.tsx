@@ -185,7 +185,7 @@ export function PlanMysteryControls({ host = false }: { host?: boolean }) {
 
 /** A stop's name, open to its pub page. That page is the one the phone saves for a night without signal. */
 export function PlanStopLink({ venueId, name }: { venueId: string; name: string }) {
-  return <Link<string> className="planStopLink" prefetch={false} href={`/pubs/${encodeURIComponent(venueId)}`}>{name}</Link>;
+  return <Link className="planStopLink" prefetch={false} href={`/pubs/${encodeURIComponent(venueId)}`}>{name}</Link>;
 }
 
 export function MysteryStopTitle({ venueId, name, position, alreadyVisited = false }: {
