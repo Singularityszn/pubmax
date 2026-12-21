@@ -219,6 +219,7 @@
   font-weight: 600;
   overflow-wrap: anywhere;
 }
+.invite__stopName small { display: block; }
 
 /* Layout only: the figure is the one price look (components/PriceBadge.tsx). */
 .invite__stopPrice {

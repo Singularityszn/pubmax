@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 
 import type { CrewMemberDTO } from "@/lib/crew";
 import type { PlanState, PlanStopDTO } from "@/lib/plan";
@@ -101,7 +101,7 @@ export default function PlanRoundForecast({
   onPlan,
 }: {
   planId: string;
-  stops: readonly PlanStopDTO[];
+  stops: readonly (PlanStopDTO & { closure: string | null })[];
   crew: readonly CrewMemberDTO[];
   onPlan: (state: PlanState) => void;
 }) {
@@ -130,9 +130,8 @@ export default function PlanRoundForecast({
   const [error, setError] = useState("");
   const myPick = picked ?? remembered;
 
-  const ordered = useMemo(() => stops.slice().sort((a, b) => a.position - b.position), [stops]);
   const roundOn = crew.some((member) => Boolean(member.usualDrink));
-  const venues = useStopVenues(ordered.map((stop) => stop.venueId), roundOn);
+  const venues = useStopVenues(stops.map((stop) => stop.venueId), roundOn);
 
   async function pick(drink: PlanUsualDrink) {
     if (pending) return;
@@ -186,19 +185,19 @@ export default function PlanRoundForecast({
       {roundOn ? (
         <>
           <ol className="planRound__stops">
-            {ordered.map((stop) => {
+            {stops.map((stop) => {
               const round = stopRound(venues.get(stop.venueId) ?? null, crew);
               const total = stopRoundTotalLine(round);
               return (
                 <li key={`${stop.position}-${stop.venueId}`} className="planRound__stop">
                   <span className="planRound__stopName">{stop.venueName}</span>
-                  <ul className="planRound__lines">
+                  {stop.closure ? null : <ul className="planRound__lines">
                     {round.lines.map((line) => (
                       <li key={line.memberId}>{roundLineText(line)}</li>
                     ))}
-                  </ul>
+                  </ul>}
                   <p className="planRound__total">
-                    {total ?? `None of the ${round.drinkCount} ${round.drinkCount === 1 ? "drink is" : "drinks are"} listed here`}
+                    {stop.closure ?? total ?? `None of the ${round.drinkCount} ${round.drinkCount === 1 ? "drink is" : "drinks are"} listed here`}
                   </p>
                 </li>
               );

@@ -12,6 +12,8 @@ import { PLAN_BEACON_NOTE_MAX, PLAN_BEACON_SYMBOLS, type PlanBeacon, type PlanBe
 import { useDismissOnEscape } from "@/lib/useDismissOnEscape";
 import { useFocusTrap } from "@/lib/useFocusTrap";
 
+import { isVerifiedClosedVenue } from "@/lib/verifiedClosedPubs";
+
 import "./planTableBeacon.css";
 import { fetchPlanSeat } from "@/lib/planSessionCapability";
 
@@ -248,9 +250,11 @@ function TableBeaconMember({ planId, memberToken }: Pick<Props, "planId" | "memb
             </form>
           ) : null}
           <div className="tableBeacon__links">
-            <Link<string> href={`/map?sel=${encodeURIComponent(view.current.venueId)}` as Route}>Meet us at {view.current.venueName}</Link>
-            <Link<string> href={venuePriceContributionUrl(view.current.venueId)}>Log a price here</Link>
-            {view.next ? <Link<string> href={`/map?sel=${encodeURIComponent(view.next.venueId)}` as Route}>Meet us next at {view.next.venueName}</Link> : null}
+            {isVerifiedClosedVenue(view.current.venueId) ? null : <>
+              <Link<string> href={`/map?sel=${encodeURIComponent(view.current.venueId)}` as Route}>Meet us at {view.current.venueName}</Link>
+              <Link<string> href={venuePriceContributionUrl(view.current.venueId)}>Log a price here</Link>
+            </>}
+            {view.next && !isVerifiedClosedVenue(view.next.venueId) ? <Link<string> href={`/map?sel=${encodeURIComponent(view.next.venueId)}` as Route}>Meet us next at {view.next.venueName}</Link> : null}
           </div>
           {fullscreen && beacon ? <FullscreenSign beacon={beacon} pubName={view.current.venueName} onClose={closeSign} returnFocusRef={opener} /> : null}
         </>
