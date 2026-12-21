@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 
 import { messagePlanDetail, type MessagePlanDetail } from "@/lib/messagePlanDetail";
-import { restorePlanCapability } from "@/lib/planSessionCapability";
+import { readSupabaseSessionSignal, subscribeProviderIdentityRevision } from "@/lib/authProviderRevision";
+import { fetchPlanSeat, restorePlanCapability } from "@/lib/planSessionCapability";
 import { discardBody } from "@/lib/responseBody";
 
 /**
@@ -14,22 +15,23 @@ import { discardBody } from "@/lib/responseBody";
  * one name per line.
  */
 export function usePlanCardDetail(planId: string | null, leaveOut: string, reread: unknown = null): MessagePlanDetail | null {
-  const [read, setRead] = useState<{ planId: string; detail: MessagePlanDetail | null } | null>(null);
+  const viewer = useSyncExternalStore(subscribeProviderIdentityRevision, readSupabaseSessionSignal, readSupabaseSessionSignal);
+  const [read, setRead] = useState<{ viewer: AbortSignal; planId: string; detail: MessagePlanDetail | null } | null>(null);
   useEffect(() => {
     if (!planId) return;
     const controller = new AbortController();
     void (async () => {
       await restorePlanCapability(planId).catch(() => null);
-      if (controller.signal.aborted) return;
-      const response = await fetch(`/api/plans/${encodeURIComponent(planId)}`, { cache: "no-store", signal: controller.signal });
+      if (controller.signal.aborted || viewer.aborted) return;
+      const response = await fetchPlanSeat(`/api/plans/${encodeURIComponent(planId)}`, { cache: "no-store", signal: controller.signal });
       if (!response.ok) {
         discardBody(response);
         return;
       }
       const detail = messagePlanDetail(await response.json(), leaveOut.split("\n"));
-      if (!controller.signal.aborted) setRead({ planId, detail });
+      if (!controller.signal.aborted) setRead({ viewer, planId, detail });
     })().catch(() => undefined);
     return () => controller.abort();
-  }, [planId, leaveOut, reread]);
-  return read?.planId === planId ? read.detail : null;
+  }, [planId, leaveOut, reread, viewer]);
+  return read?.viewer === viewer && read.planId === planId ? read.detail : null;
 }

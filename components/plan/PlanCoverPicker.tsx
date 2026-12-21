@@ -2,7 +2,7 @@
 
 import { useEffect, useReducer, useRef } from "react";
 
-import Image from "next/image";
+import PlanCoverImage from "@/components/plan/PlanCoverImage";
 
 import { Button } from "@/components/ui/button";
 import { planCoverUrl } from "@/lib/planCover";
@@ -72,13 +72,12 @@ export default function PlanCoverPicker({ planId, alt, sizes, onCoverChange }: P
   return (
     <>
       {coverId ? (
-        <Image
+        <PlanCoverImage
           className="planCoverPicker__photo"
           src={planCoverUrl(planId, coverId)}
           alt={alt}
           fill
           sizes={sizes}
-          unoptimized
           priority
           onError={() => dispatch({ type: "photo_broken", coverId })}
         />

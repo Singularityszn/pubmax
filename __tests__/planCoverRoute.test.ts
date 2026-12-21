@@ -6,6 +6,10 @@ const state = vi.hoisted(() => ({
   identity: null as null | { memberId: string; role: "host" | "guest"; collaborationAuthorized: boolean },
 }));
 vi.mock("server-only", () => ({}));
+vi.mock("@/lib/authServer", async original => ({
+  ...await original<typeof import("@/lib/authServer")>(),
+  verifyCallerAuth: (await import("./helpers/inviteRsvpAccount")).testAccountVerification,
+}));
 vi.mock("@/lib/supabase", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/supabase")>();
   return { ...actual, isSupabaseConfigured: () => state.admin !== null, requireSupabaseAdmin: () => state.admin };
@@ -58,15 +62,18 @@ async function night() {
   const auth = (token?: string, signedOut = false): HeadersInit => (token
     ? { authorization: `Bearer ${token}`, ...(token === guest.memberToken && !signedOut ? { cookie: guestAccount } : {}) }
     : {});
+  const read = (token?: string) => token === guest.memberToken
+    ? { "x-test-account": "cover-guest-account", "x-plan-seat": token, cookie: guestAccount }
+    : auth(token);
   const context = (planId: string) => ({ params: Promise.resolve({ id: planId }) });
   return {
     id,
     host: created.memberToken,
     guest: guest.memberToken,
     invite: invite.ok ? invite.inviteToken : null,
-    meta: (token?: string, planId = id) => GET(new Request(url(planId, "?meta=1"), { headers: auth(token) }), context(planId)),
+    meta: (token?: string, planId = id) => GET(new Request(url(planId, "?meta=1"), { headers: read(token) }), context(planId)),
     signedOutBytes: (token: string) => GET(new Request(url(id), { headers: auth(token, true) }), context(id)),
-    bytes: (token?: string, query = "") => GET(new Request(url(id, query), { headers: auth(token) }), context(id)),
+    bytes: (token?: string, query = "") => GET(new Request(url(id, query), { headers: read(token) }), context(id)),
     async upload(token: string | undefined, file: File | string) {
       const form = new FormData();
       form.set("photo", file);

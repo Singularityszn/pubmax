@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { expect, type APIResponse, type Page, type Route } from "@playwright/test";
 import { test } from "../helpers/ownClientIp";
-import { seedRealPlanHost, completeRealPlanHostOnboarding } from "../helpers/realPlanAuth";
+import { seedRealPlanHost, completeRealPlanHostOnboarding, planReadHeaders } from "../helpers/realPlanAuth";
 import { sortDescribeFirst } from "../helpers/planDescribeFirst";
 import { setFirstPintIn } from "../helpers/planFirstPint";
 import { mobileMapShellControl } from "../helpers/mobileMapShell";
@@ -124,7 +124,7 @@ test("a host and guest complete the dogfood night with real local persistence", 
 
     const invite = await test.step("Share a real invitation", async () => {
       await expect(page.getByRole("button", { name: "Copy invite link" })).toBeVisible();
-      const state = await contract(await page.request.get(`/api/plans/${planId}`), 200, { inviteToken: expect.any(String) });
+      const state = await contract(await page.request.get(`/api/plans/${planId}`, { headers: planReadHeaders(hostAccount.accessToken) }), 200, { inviteToken: expect.any(String) });
       await expect(page.getByRole("link", { name: "Send on WhatsApp" })).toHaveAttribute("href", /wa\.me|whatsapp/);
       await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
       await page.getByRole("button", { name: "Copy invite link" }).click();

@@ -3,9 +3,8 @@ import { randomUUID } from "node:crypto";
 
 import { test, expect } from "./helpers/ownClientIp";
 import { assertPrivateResponses } from "./helpers/privacyResponse";
-import { completeRealPlanHostOnboarding, expectRealPlanAccountReadCookie, seedRealPlanHost } from "./helpers/realPlanAuth";
+import { completeRealPlanHostOnboarding, planReadHeaders, expectRealPlanAccountReadCookie, seedRealPlanHost } from "./helpers/realPlanAuth";
 
-// Both the claimed seat and its account read credential are required.
 // The anonymous half stays in plan-privacy-boundary.spec.ts.
 
 test("host and joined guest both see the route; a stranger sees the preview", async ({ page, browser, playwright, ownClientIp }, info) => {
@@ -31,8 +30,7 @@ test("host and joined guest both see the route; a stranger sees the preview", as
     const creation = await created.json() as { memberToken: string; plan: { plan: { id: string } } };
     const id = creation.plan.plan.id;
 
-    // The host reads through the server-issued account and member cookies.
-    const hostBody = await (await request.get(`/api/plans/${id}`)).text();
+    const hostBody = await (await request.get(`/api/plans/${id}`, { headers: planReadHeaders(hostAccount.accessToken) })).text();
     const host = JSON.parse(hostBody);
     expect(host.visibility).toBeUndefined();
     expect(Array.isArray(host.stops)).toBe(true);
@@ -42,8 +40,8 @@ test("host and joined guest both see the route; a stranger sees the preview", as
     expect(host.crew.map((member: { name: string }) => member.name)).toContain(`@${hostHandle}`);
     const forbidden = ["Members see the route", hostAccount.userId, creation.memberToken, host.inviteToken,
       ...venues.flatMap((venue) => [venue.id, venue.name])];
-    const assertPreview = async (api: typeof request, label: string) => {
-      const response = await api.get(`/api/plans/${id}`);
+    const assertPreview = async (api: typeof request, label: string, accessToken?: string) => {
+      const response = await api.get(`/api/plans/${id}`, { headers: accessToken ? planReadHeaders(accessToken) : {} });
       expect(response.status()).toBe(200);
       expect(response.headers()["cache-control"]).toContain("no-store");
       const body = await response.text();
@@ -55,6 +53,7 @@ test("host and joined guest both see the route; a stranger sees the preview", as
     const stranger = await playwright.request.newContext({ baseURL: info.project.use.baseURL });
     try {
       await assertPreview(stranger, "stranger");
+      await assertPreview(request, "both-stale-cookies");
       // A leftover claimed seat alone cannot expose its former account's Plan.
       const memberCookies = (await page.context().cookies()).filter((cookie) => cookie.name === `pubmax_plan_member_${id}`);
       expect(memberCookies).toHaveLength(1);
@@ -78,7 +77,7 @@ test("host and joined guest both see the route; a stranger sees the preview", as
           await expectRealPlanAccountReadCookie(guestContext);
           const guest = guestContext.request;
           await guestContext.addCookies(memberCookies);
-          await assertPreview(guest, "other-account-seat");
+          await assertPreview(guest, "other-account-seat", guestAccount.accessToken);
           await guestContext.clearCookies({ name: `pubmax_plan_member_${id}` });
 
           const joined = await guest.post(`/api/plans/${id}/join`, {
@@ -88,12 +87,12 @@ test("host and joined guest both see the route; a stranger sees the preview", as
           expect(joined.status()).toBe(200);
           expect((await guestContext.cookies()).some((cookie) => cookie.name === `pubmax_plan_member_${id}`)).toBe(true);
 
-          const guestBody = await (await guest.get(`/api/plans/${id}`)).text();
+          const guestBody = await (await guest.get(`/api/plans/${id}`, { headers: planReadHeaders(guestAccount.accessToken) })).text();
           const guestState = JSON.parse(guestBody);
           expect(guestState.visibility).toBeUndefined();
           expect(guestState.stops.length).toBe(3);
           expect(guestBody).toContain(venues[0].name);
-          const afterJoin = await (await request.get(`/api/plans/${id}`)).json();
+          const afterJoin = await (await request.get(`/api/plans/${id}`, { headers: planReadHeaders(hostAccount.accessToken) })).json();
           expect(afterJoin.crew.map((member: { name: string }) => member.name)).toContain(`@${guestHandle}`);
           forbidden.push(guestAccount.userId, `@${guestHandle}`);
           await assertPreview(stranger, "stranger-after-join");

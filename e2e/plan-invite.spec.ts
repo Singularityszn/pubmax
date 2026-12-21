@@ -3,7 +3,7 @@ import type { Browser, BrowserContext, Page, Response } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 
-import { completeRealPlanHostOnboarding, expectRealPlanAccountReadCookie, seedRealPlanHost } from "./helpers/realPlanAuth";
+import { completeRealPlanHostOnboarding, planReadHeaders, expectRealPlanAccountReadCookie, seedRealPlanHost } from "./helpers/realPlanAuth";
 import { expect, test } from "./helpers/ownClientIp";
 import { chooseDescribeFirstStopCount, describeFirstQuery, describeFirstSubmit } from "./helpers/planDescribeFirst";
 import { setFirstPintIn } from "./helpers/planFirstPint";
@@ -55,7 +55,7 @@ async function createInvite(browser: Browser, baseURL: string, ownClientIp: stri
   // The creating request context keeps the HttpOnly plan-member-session
   // cookie, so this read comes back on the "member" branch of
   // resolvePlanProjection and carries the real inviteToken.
-  const state = await (await request.get(`/api/plans/${id}`)).json() as { inviteToken?: string | null };
+  const state = await (await request.get(`/api/plans/${id}`, { headers: planReadHeaders(host.accessToken) })).json() as { inviteToken?: string | null };
   expect(state.inviteToken).toBeTruthy();
   return { token: state.inviteToken as string, venues, startTime, hostHandle: host.handle };
 }

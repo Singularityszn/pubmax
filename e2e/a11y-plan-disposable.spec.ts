@@ -4,7 +4,7 @@ import type { Page } from "@playwright/test";
 import { runAccessibilityGate } from "./accessibilityGate";
 import { readFocus, type FocusReport } from "./helpers/keyboardFocus";
 import { expect, test } from "./helpers/ownClientIp";
-import { completeRealPlanHostOnboarding, seedRealPlanHost } from "./helpers/realPlanAuth";
+import { completeRealPlanHostOnboarding, isSignedInPlanSessionRead, seedRealPlanHost } from "./helpers/realPlanAuth";
 import { storeThemeChoice } from "./helpers/themeClock";
 
 const VIEWPORTS = [{ width: 390, height: 844 }, { width: 1440, height: 900 }];
@@ -67,8 +67,11 @@ test.describe("axe: a shared Plan reads for its host and for a guest", () => {
               try {
                 const target = guestContext ? await guestContext.newPage() : page;
                 if (guestContext) await storeThemeChoice(target, theme);
-                const session = target.waitForResponse((response) => response.request().method() === "GET"
-                  && new URL(response.url()).pathname === `/api/plans/${planId}/session`);
+                const session = target.waitForResponse(async (response) => role === "host"
+                  ? isSignedInPlanSessionRead(response, planId)
+                  : response.request().method() === "GET"
+                    && new URL(response.url()).pathname === `/api/plans/${planId}/session`
+                    && await response.finished() === null);
                 await target.goto(`/plan/${planId}`);
                 expect(await (await session).json()).toMatchObject(
                   role === "host" ? { active: true, role: "host" } : { active: false },
@@ -106,11 +109,7 @@ test("share and join: a Plan's own page is operable from the keyboard", async ({
   try {
     await completeRealPlanHostOnboarding(page);
     const planId = await createPlan(page, host.accessToken, ownClientIp);
-    const session = page.waitForResponse(
-      (response) =>
-        response.request().method() === "GET" &&
-        new URL(response.url()).pathname === `/api/plans/${planId}/session`,
-    );
+    const session = page.waitForResponse((response) => isSignedInPlanSessionRead(response, planId));
     await page.goto(`/plan/${planId}`);
     expect(await (await session).json()).toMatchObject({
       active: true,

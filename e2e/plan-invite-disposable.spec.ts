@@ -3,7 +3,7 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "./helpers/ownClientIp";
 import { setFirstPintIn } from "./helpers/planFirstPint";
 import { chooseDescribeFirstStopCount, describeFirstQuery, describeFirstSubmit } from "./helpers/planDescribeFirst";
-import { completeRealPlanHostOnboarding, seedRealPlanHost, trackRealPlanSessionPersistence } from "./helpers/realPlanAuth";
+import { completeRealPlanHostOnboarding, planReadHeaders, seedRealPlanHost, trackRealPlanSessionPersistence } from "./helpers/realPlanAuth";
 import { storeThemeChoice } from "./helpers/themeClock";
 
 // The invite loop against the real server and a real database: two real
@@ -25,11 +25,11 @@ async function lockInAPlan(page: Page): Promise<string> {
   return page.url().replace(/#.*$/, "").split("/plan/")[1]!;
 }
 
-async function seat(page: Page, planId: string): Promise<{ active?: boolean; role?: string }> {
-  return page.evaluate(async (id) => {
-    const response = await fetch(`/api/plans/${id}/session`, { cache: "no-store" });
+async function seat(page: Page, planId: string, accessToken: string): Promise<{ active?: boolean; role?: string }> {
+  return page.evaluate(async ({ id, headers }) => {
+    const response = await fetch(`/api/plans/${id}/session`, { cache: "no-store", headers });
     return response.json() as Promise<{ active?: boolean; role?: string }>;
-  }, planId);
+  }, { id: planId, headers: planReadHeaders(accessToken) });
 }
 
 async function reply(page: Page, status: "Going" | "Maybe"): Promise<void> {
@@ -74,7 +74,7 @@ for (const consent of ["granted", "denied"] as const) {
     }, host.userId);
     const id = await lockInAPlan(page);
     await expect(page.locator(".lastCrewInvite")).toContainText("Test Ada, Test Ravi");
-    const token = await page.evaluate(async planId => (await (await fetch(`/api/plans/${planId}`)).json()).inviteToken, id);
+    const token = await page.evaluate(async ({ id, headers }) => (await (await fetch(`/api/plans/${id}`, { headers })).json()).inviteToken, { id, headers: planReadHeaders(host.accessToken) });
     expect(token).toMatch(/^[a-f0-9]{32}$/);
     await page.getByRole("button", { name: "Invite the usual lot", exact: true }).click();
     await expect(page.locator(".lastCrewInvite__status")).toHaveText("Invite copied. Paste it to the usual lot.");
@@ -97,10 +97,11 @@ for (const consent of ["granted", "denied"] as const) {
 }
 
 test("invite loop: a guest account replies, leaves, is removed by the host and rejoins", async ({ page, browser, ownClientIp }, testInfo) => {
-  accounts.push(await seedRealPlanHost(page));
+  const host = await seedRealPlanHost(page);
+  accounts.push(host);
   await completeRealPlanHostOnboarding(page);
   const planId = await lockInAPlan(page);
-  const state = await page.evaluate(async (id) => (await fetch(`/api/plans/${id}`)).json() as Promise<{ inviteToken?: string | null }>, planId);
+  const state = await page.evaluate(async ({ id, headers }) => (await fetch(`/api/plans/${id}`, { headers })).json() as Promise<{ inviteToken?: string | null }>, { id: planId, headers: planReadHeaders(host.accessToken) });
   expect(state.inviteToken).toBeTruthy();
   const token = state.inviteToken as string;
 
@@ -110,7 +111,8 @@ test("invite loop: a guest account replies, leaves, is removed by the host and r
   });
   try {
     const guestPage = await guestContext.newPage();
-    accounts.push(await seedRealPlanHost(guestPage));
+    const guest = await seedRealPlanHost(guestPage);
+    accounts.push(guest);
     await completeRealPlanHostOnboarding(guestPage);
     await guestPage.goto(`/invite/${token}`);
     const replyingAs = guestPage.locator(".inviteRsvp__as");
@@ -120,14 +122,14 @@ test("invite loop: a guest account replies, leaves, is removed by the host and r
 
     await reply(guestPage, "Going");
     await expect(guestRow.locator(".inviteRsvp__guestStatus")).toHaveText("Going");
-    expect(await seat(guestPage, planId)).toMatchObject({ active: true, role: "guest" });
+    expect(await seat(guestPage, planId, guest.accessToken)).toMatchObject({ active: true, role: "guest" });
 
     await reply(guestPage, "Maybe");
     await expect(guestRow.locator(".inviteRsvp__guestStatus")).toHaveText("Maybe");
-    expect((await seat(guestPage, planId)).active).toBe(false);
+    expect((await seat(guestPage, planId, guest.accessToken)).active).toBe(false);
 
     await reply(guestPage, "Going");
-    expect(await seat(guestPage, planId)).toMatchObject({ active: true, role: "guest" });
+    expect(await seat(guestPage, planId, guest.accessToken)).toMatchObject({ active: true, role: "guest" });
     await guestPage.reload();
     await expect(guestRow.locator(".inviteRsvp__guestStatus")).toHaveText("Going");
 
@@ -142,13 +144,13 @@ test("invite loop: a guest account replies, leaves, is removed by the host and r
     await expect(page.locator(".inviteRsvp__guest", { hasText: handle })).toHaveCount(0);
     await page.reload();
     await expect(page.locator(".inviteRsvp__guest", { hasText: handle })).toHaveCount(0);
-    expect((await seat(guestPage, planId)).active).toBe(false);
+    expect((await seat(guestPage, planId, guest.accessToken)).active).toBe(false);
 
     // The removed guest can answer again and takes a fresh seat.
     await guestPage.goto(`/invite/${token}`);
     await reply(guestPage, "Going");
     await expect(guestRow.locator(".inviteRsvp__guestStatus")).toHaveText("Going");
-    expect(await seat(guestPage, planId)).toMatchObject({ active: true, role: "guest" });
+    expect(await seat(guestPage, planId, guest.accessToken)).toMatchObject({ active: true, role: "guest" });
   } finally {
     await guestContext.close();
   }

@@ -29,7 +29,7 @@
 // (`lib/planInviteTokenClient.ts`), and it is the ONE place that fetch is
 // written down.
 
-import { useEffect, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore, type Dispatch, type SetStateAction } from "react";
 
 import {
   parsePlanCapabilitySnapshot,
@@ -37,12 +37,17 @@ import {
   readPlanCapabilitySnapshot,
   fetchPlanSeat,
 } from "@/lib/planSessionCapability";
+import {
+  readProviderAnsweredAccountSignal,
+  readSupabaseSessionSignal,
+  subscribeProviderIdentityRevision,
+} from "@/lib/authProviderRevision";
 import { discardBody } from "@/lib/responseBody";
 
 type MemberResult = { state: "received"; body: unknown } | { state: "unavailable" | "refused" };
-const inFlight = new Map<string, Promise<MemberResult>>();
+const inFlight = new Map<string, { viewer: AbortSignal; capability: string; request: Promise<MemberResult> }>();
 
-async function requestMember(planId: string): Promise<MemberResult> {
+async function requestMember(planId: string, viewer: AbortSignal): Promise<MemberResult> {
   try {
     const response = await fetchPlanSeat(`/api/plans/${planId}`, { cache: "no-store" });
     if (!response.ok) {
@@ -50,7 +55,8 @@ async function requestMember(planId: string): Promise<MemberResult> {
       const temporary = response.status >= 500 || response.status === 408 || response.status === 429;
       return { state: temporary ? "unavailable" : "refused" };
     }
-    return { state: "received", body: await response.json() };
+    const body: unknown = await response.json();
+    return viewer.aborted ? { state: "unavailable" } : { state: "received", body };
   } catch {
     return { state: "unavailable" };
   }
@@ -58,13 +64,15 @@ async function requestMember(planId: string): Promise<MemberResult> {
 
 /** Share the initial member read. A realtime notification needs a fresh answer. */
 export function readPlanMemberResult(planId: string, mode: "shared" | "refresh" = "shared"): Promise<MemberResult> {
-  if (mode === "refresh") return requestMember(planId);
+  const viewer = readSupabaseSessionSignal();
+  if (mode === "refresh") return requestMember(planId, viewer);
+  const capability = readPlanCapabilitySnapshot(planId);
   const pending = inFlight.get(planId);
-  if (pending) return pending;
-  const request = requestMember(planId).finally(() => {
-    if (inFlight.get(planId) === request) inFlight.delete(planId);
+  if (pending?.viewer === viewer && pending.capability === capability) return pending.request;
+  const request = requestMember(planId, viewer).finally(() => {
+    if (inFlight.get(planId)?.request === request) inFlight.delete(planId);
   });
-  inFlight.set(planId, request);
+  inFlight.set(planId, { viewer, capability, request });
   return request;
 }
 
@@ -106,11 +114,35 @@ export function usePlanMemberRead(
   read: (isActive: () => boolean) => void,
 ): void {
   const capabilityToken = usePlanCapabilityToken(planId);
+  const viewer = useSyncExternalStore(subscribeProviderIdentityRevision, readSupabaseSessionSignal, readSupabaseSessionSignal);
   useEffect(() => {
     let active = true;
-    read(() => active);
+    read(() => active && !viewer.aborted);
     return () => {
       active = false;
     };
-  }, [capabilityToken, planId, read]);
+  }, [capabilityToken, planId, read, viewer]);
+}
+
+/**
+ * Member data that belongs to the account that read it. After an account
+ * change it reads as null until the new account's own read lands, so a failed
+ * or slow read never leaves the previous member's Plan on screen.
+ */
+export function useAccountScopedState<T>(): [T | null, Dispatch<SetStateAction<T | null>>] {
+  const account = useSyncExternalStore(
+    subscribeProviderIdentityRevision,
+    readProviderAnsweredAccountSignal,
+    readProviderAnsweredAccountSignal,
+  );
+  const [held, setHeld] = useState<{ account: AbortSignal; value: T | null }>({ account, value: null });
+  const set = useCallback((next: SetStateAction<T | null>) => {
+    const owner = readProviderAnsweredAccountSignal();
+    setHeld((current) => {
+      const previous = current.account === owner ? current.value : null;
+      const value = typeof next === "function" ? (next as (value: T | null) => T | null)(previous) : next;
+      return { account: owner, value };
+    });
+  }, []);
+  return [held.account === account ? held.value : null, set];
 }

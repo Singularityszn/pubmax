@@ -17,6 +17,7 @@ import {
   watchInviteRotations,
   writePlanInviteToken,
 } from "@/lib/planInviteTokenClient";
+import { setProviderIdentity } from "@/lib/authProviderRevision";
 
 const PLAN = "6a7d6f2e-0c1a-4c4b-9c3d-1f2a3b4c5d6e";
 const FIRST = "693fb655a1c34e7d8b0f2a1c4d5e6f70";
@@ -116,6 +117,33 @@ describe("the live invite token", () => {
       expect(snapshot().token).toBeNull();
     } finally {
       back.close();
+    }
+  });
+
+  it("retires every copy and holds no token when the viewer changes during a rotation", async () => {
+    const sent = Promise.withResolvers<void>();
+    const pending = Promise.withResolvers<Response>();
+    vi.stubGlobal("fetch", vi.fn(() => { sent.resolve(); return pending.promise; }));
+    vi.stubGlobal("BroadcastChannel", undefined);
+    const notices: string[] = [];
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation((key, value) => { notices.push(`${key}=${value}`); });
+    writePlanInviteToken(PLAN, FIRST);
+    const issuing = watchInviteRotations(PLAN, vi.fn());
+    const changed = vi.fn();
+    const other = watchInviteRotations(PLAN, changed);
+    try {
+      const rotating = issuing.rotate();
+      await sent.promise;
+      setProviderIdentity("supabase", "rotation-next-viewer");
+      pending.resolve(Response.json({ inviteToken: ROTATED }));
+      await expect(rotating).resolves.toEqual({ state: "unconfirmed" });
+      expect(changed).toHaveBeenCalledOnce();
+      expect(notices).toEqual([`${planInviteTokenEvent(PLAN)}=rotated`]);
+      expect(readPlanInviteTokenSnapshot(PLAN)).not.toContain(ROTATED);
+    } finally {
+      setProviderIdentity("supabase", null);
+      issuing.close();
+      other.close();
     }
   });
 

@@ -25,6 +25,7 @@ import PlanNightClues from "@/components/plan/PlanNightClues";
 import PlanLiveLocation from "@/components/plan/PlanLiveLocation";
 import OutingSteps from "@/components/plan/OutingSteps";
 import PlanTableBeacon from "@/components/plan/PlanTableBeacon";
+import { useAccountScopedState } from "@/components/plan/usePlanMemberRead";
 import { planNightRefreshKey, planVisitedRevealPositions } from "@/lib/planPresentation";
 import { crewPresence, type CrewMemberDTO, type CrewPresenceChip } from "@/lib/crew";
 import type { PlanState } from "@/lib/plan";
@@ -33,6 +34,7 @@ import {
   clampStopIndex,
   isPlanActiveNow,
   readActivePlan,
+  readOwnedActivePlan,
   setActivePlanStopIndex,
   subscribeActivePlan,
 } from "@/lib/activePlan";
@@ -87,10 +89,12 @@ function initial(name: string): string {
 
 export default function NightCrawlMode({ planId, initialState }: { planId: string; initialState: Omit<PlanState, "stops" | "crew"> }) {
   const { user, accountRevision } = useAuth();
-  const ownerKey = `${user?.id ?? "guest"}:${accountRevision ?? 0}`;
+  const accountId = user?.id ?? null;
+  const ownerKey = `${accountId ?? "guest"}:${accountRevision ?? 0}`;
   const collapseKey = `pubmax:night-crawl-collapsed:${planId}`;
   const emptyState = useMemo<PlanState>(() => ({ stops: [], crew: [], ...initialState }), [initialState]);
-  const [plan, setPlan] = useState<PlanState>(emptyState);
+  const [memberPlan, setPlan] = useAccountScopedState<PlanState>();
+  const plan = memberPlan ?? emptyState;
   const [optimistic, setOptimistic] = useState<Record<number, NightCrawlActionType>>({});
   const [busy, setBusy] = useState<NightCrawlActionType | null>(null);
   const [note, setNote] = useState<{ text: string; tone: NoteTone } | null>(null);
@@ -103,7 +107,7 @@ export default function NightCrawlMode({ planId, initialState }: { planId: strin
   const cursor = useSyncExternalStore(
     subscribeActivePlan,
     () => {
-      const ref = readActivePlan();
+      const ref = readOwnedActivePlan(accountId);
       return ref && ref.id === planId ? ref.stopIndex : 0;
     },
     () => 0,
@@ -138,7 +142,7 @@ export default function NightCrawlMode({ planId, initialState }: { planId: strin
   // slow tick so the surface retires when the window closes (edges are hours).
   useEffect(() => {
     const recompute = () => {
-      const ref = readActivePlan();
+      const ref = readOwnedActivePlan(accountId);
       setActiveNow(Boolean(ref && ref.id === planId && isPlanActiveNow(ref, Date.now())));
     };
     recompute();
@@ -148,7 +152,7 @@ export default function NightCrawlMode({ planId, initialState }: { planId: strin
       unsub();
       window.clearInterval(timer);
     };
-  }, [planId]);
+  }, [accountId, planId]);
 
   // Default surface on mobile while the night is on, unless collapsed this
   // session. Desktop / off-window falls to the inline entry banner. Lock lands
@@ -274,7 +278,7 @@ export default function NightCrawlMode({ planId, initialState }: { planId: strin
         return next;
       });
     },
-    [handOffConfirmedStop, planId],
+    [handOffConfirmedStop, planId, setPlan],
   );
 
   // Restore pending hold marks after reload so the advanced cursor stays honest.
@@ -368,7 +372,7 @@ export default function NightCrawlMode({ planId, initialState }: { planId: strin
     return () => {
       active = false;
     };
-  }, [activeNow, planId, capabilitySnapshot, emptyState]);
+  }, [activeNow, planId, capabilitySnapshot, emptyState, setPlan]);
 
   const visitedPositions = planVisitedRevealPositions(plan);
   const stops = plan.stops;

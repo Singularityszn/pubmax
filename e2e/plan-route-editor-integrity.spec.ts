@@ -1,7 +1,7 @@
 import { type APIRequestContext, type Page } from "@playwright/test";
 import { expect, test as base } from "./helpers/ownClientIp";
 
-import { completeRealPlanHostOnboarding, createReadyPlan, seedRealPlanHost } from "./helpers/realPlanAuth";
+import { completeRealPlanHostOnboarding, createReadyPlan, planReadHeaders, seedRealPlanHost } from "./helpers/realPlanAuth";
 
 const test = base.extend<{ planHost: Awaited<ReturnType<typeof seedRealPlanHost>> }>({
   planHost: async ({ page }, provide) => {
@@ -46,8 +46,8 @@ function createPlan(page: Page, ownClientIp: string, accessToken: string) {
   return createReadyPlan(page.context(), ownClientIp, accessToken, "Route editor integrity", STORED);
 }
 
-async function storedStops(api: APIRequestContext, planId: string): Promise<{ names: string[]; revision: number }> {
-  const response = await api.get(`/api/plans/${planId}`);
+async function storedStops(api: APIRequestContext, planId: string, accessToken: string): Promise<{ names: string[]; revision: number }> {
+  const response = await api.get(`/api/plans/${planId}`, { headers: planReadHeaders(accessToken) });
   expect(response.ok()).toBeTruthy();
   const body = (await response.json()) as { stops: Array<{ venueName: string; position: number }>; plan: { routeRevision: number } };
   return {
@@ -143,7 +143,7 @@ test("a host can save hand-picked stops in a saved crawl", { tag: "@disposable-p
   await page.screenshot({ path: testInfo.outputPath("after-saved-editor.png"), fullPage: true });
   await page.getByRole("button", { name: "Save route changes", exact: true }).click();
   await expect(statusLine(page)).toContainText("Route saved.");
-  expect((await storedStops(api, planId)).names).toEqual(["Arnos Arms", "The Black Heart", "The Oxford Arms"]);
+  expect((await storedStops(api, planId, planHost.accessToken)).names).toEqual(["Arnos Arms", "The Black Heart", "The Oxford Arms"]);
 });
 
 test("the editor opens on the stored route, a save clears the draft, and a second save never loses a stop", { tag: "@disposable-plan-auth" }, async ({ page, ownClientIp, planHost }) => {
@@ -166,7 +166,7 @@ test("the editor opens on the stored route, a save clears the draft, and a secon
   await expect(statusLine(page)).toHaveText("Route saved. The new order is the plan's route now.");
   await expect(alertLine(page)).toHaveCount(0);
   expect(await pendingDraft(page, planId)).toBeNull();
-  expect((await storedStops(api, planId)).names).toEqual([ARNOS.venueName, BOHEMIA.venueName, GEORGE.venueName]);
+  expect((await storedStops(api, planId, planHost.accessToken)).names).toEqual([ARNOS.venueName, BOHEMIA.venueName, GEORGE.venueName]);
 
   // Reload: the saved stops, no editor, no recovered draft.
   await page.reload();
@@ -187,7 +187,7 @@ test("the editor opens on the stored route, a save clears the draft, and a secon
   await expect(statusLine(page)).toHaveText("Route saved. The new order is the plan's route now.");
 
   // George, saved a moment ago, survives the second save.
-  const final = await storedStops(api, planId);
+  const final = await storedStops(api, planId, planHost.accessToken);
   expect(final.names).toEqual([ARNOS.venueName, ELEPHANT.venueName, GEORGE.venueName]);
   expect(final.revision).toBe(3);
 });
@@ -255,7 +255,7 @@ test("a stale save re-seeds the editor from the stored route and prints one line
   await expect(routeRegion(page).getByText(HAZINE.venueName, { exact: true })).toBeVisible();
   await expect(routeRegion(page).getByText(GEORGE.venueName, { exact: true })).toHaveCount(0);
   expect(await pendingDraft(page, planId)).toBeNull();
-  expect((await storedStops(api, planId)).names).toEqual([ARNOS.venueName, BOHEMIA.venueName, HAZINE.venueName]);
+  expect((await storedStops(api, planId, planHost.accessToken)).names).toEqual([ARNOS.venueName, BOHEMIA.venueName, HAZINE.venueName]);
 
   // The editor now opens on the route the other tab saved.
   await openEditor(page);
@@ -310,5 +310,5 @@ test("a triple-clicked Save sends one PATCH and leaves one line on screen", { ta
   await expect(alertLine(page)).toHaveCount(0);
   await expect(editorLines(page)).toHaveCount(1);
   expect(patches).toHaveLength(1);
-  expect((await storedStops(api, planId)).revision).toBe(2);
+  expect((await storedStops(api, planId, planHost.accessToken)).revision).toBe(2);
 });

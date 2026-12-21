@@ -73,6 +73,7 @@ export async function GET(request: Request, context: Context): Promise<Response>
   if (!planLookup.ok || !completionLookup.ok) return publicApiError("Plan completion data is temporarily unavailable.", "PLAN_COMPLETION_UNAVAILABLE", 503, { retryable: true });
   if (!planLookup.plan) return publicApiError("That Plan doesn't exist.", "PLAN_NOT_FOUND", 404);
   const projection = await resolvePlanProjection({ request, planId: id, state: planLookup.plan });
+  if ("response" in projection) return projection.response;
   if (projection.visibility !== "member") {
     return jsonNoStore({ visibility: "preview", completed: completionLookup.completion !== null });
   }

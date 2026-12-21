@@ -6,6 +6,7 @@ import type { Page } from "@playwright/test";
 import { expect, test } from "./helpers/ownClientIp";
 import {
   completeRealPlanHostOnboarding,
+  planReadHeaders,
   seedRealPlanHost,
   trackRealPlanSessionPersistence,
 } from "./helpers/realPlanAuth";
@@ -71,7 +72,7 @@ async function seedPlan(
   expect(created.status()).toBe(201);
   const planId: string = (await created.json()).plan.plan.id;
 
-  const state = (await (await request.get(`/api/plans/${planId}`)).json()) as {
+  const state = (await (await request.get(`/api/plans/${planId}`, { headers: planReadHeaders(accessToken) })).json()) as {
     inviteToken?: string | null;
   };
   expect(state.inviteToken).toBeTruthy();
@@ -166,7 +167,7 @@ test("M02: a guest who taps I'm in sees the route without reloading", async ({
       navigations(),
       "joining reveals the route without a document navigation",
     ).toBe(1);
-    const seat = await page.request.get(`/api/plans/${planId}/session`);
+    const seat = await page.request.get(`/api/plans/${planId}/session`, { headers: planReadHeaders(guestAccount.accessToken) });
     expect(await seat.json()).toMatchObject({ active: true, role: "guest" });
   } finally {
     try {

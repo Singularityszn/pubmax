@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import Image from "next/image";
+import PlanCoverImage from "@/components/plan/PlanCoverImage";
 import { X } from "lucide-react";
 
 import PlanCoverSlot from "@/components/plan/PlanCoverSlot";
@@ -159,19 +159,13 @@ export default function PlanEditModal({ planId, inviteToken, lockedFirstVenueId,
     setLoading(true);
     setNotice("");
     try {
-      const response = await fetchPlanSeat(`/api/plans/${planId}`, {
-        cache: "no-store",
-        headers: { authorization: `Bearer ${memberToken}` },
-      });
+      const response = await fetchPlanSeat(`/api/plans/${planId}`, { cache: "no-store" }, { seat: memberToken });
       if (!response.ok) {
         throw new Error(errorMessageFrom(await readApiJson(response), "Could not load the latest crawl."));
       }
       const body = await response.json() as { inviteToken?: unknown };
       if (!isPlanState(body)) throw new Error("Could not read the crawl details.");
-      const coverResponse = await fetchPlanSeat(`/api/plans/${planId}/cover?meta=1`, {
-        cache: "no-store",
-        headers: { authorization: `Bearer ${memberToken}` },
-      });
+      const coverResponse = await fetchPlanSeat(`/api/plans/${planId}/cover?meta=1`, { cache: "no-store" }, { seat: memberToken });
       const cover = coverResponse.ok ? await coverResponse.json().catch(() => null) as { available?: unknown; coverId?: unknown } | null : null;
       if (attempt !== attemptRef.current) return;
       setState(body);
@@ -243,9 +237,7 @@ export default function PlanEditModal({ planId, inviteToken, lockedFirstVenueId,
       } else {
         if (stillOwner() && ownerRef.current.onSaved) {
           const refresh = ++parentRefreshRef.current;
-          void fetchPlanSeat(`/api/plans/${planId}`, {
-            cache: "no-store", headers: { authorization: `Bearer ${memberToken}` },
-          }).then(async (response) => {
+          void fetchPlanSeat(`/api/plans/${planId}`, { cache: "no-store" }, { seat: memberToken }).then(async (response) => {
             const canonical = await readApiJson(response);
             if (response.ok && isPlanState(canonical) && stillOwner() && refresh === parentRefreshRef.current) {
               ownerRef.current.onSaved?.(canonical);
@@ -311,7 +303,7 @@ export default function PlanEditModal({ planId, inviteToken, lockedFirstVenueId,
                   {DRINK_CATEGORIES.map((category) => <option key={category} value={category}>{categoryLabel(category)}</option>)}
                 </select>
               </label> : null}
-              {currentCoverUrl ? <Image className="planEditModal__currentCover" src={currentCoverUrl} alt="Current crawl cover" width={640} height={280} unoptimized /> : null}
+              {currentCoverUrl ? <PlanCoverImage className="planEditModal__currentCover" src={currentCoverUrl} alt="Current crawl cover" width={640} height={280} /> : null}
               <PlanCoverSlot key={coverSlotKey} disabled={editingDisabled} onPendingCover={(cover) => { if (!planEditSaveInFlight(saveLifecycleRef.current)) coverRef.current.cover = cover; }} />
               {currentInviteToken ? <a className="planEditModal__invite" href={saving ? undefined : `/invite/${currentInviteToken}`} aria-disabled={saving || undefined} tabIndex={saving ? -1 : undefined}>Your current invite link stays live</a> : null}
             </> : <p>Could not load the crawl. Close this window and try again.</p>}

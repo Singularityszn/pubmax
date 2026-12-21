@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { completeRealPlanHostOnboarding, seedRealPlanHost } from "./helpers/realPlanAuth";
+import { completeRealPlanHostOnboarding, isSignedInPlanSessionRead, seedRealPlanHost } from "./helpers/realPlanAuth";
 import { setFirstPintIn } from "./helpers/planFirstPint";
 import { chooseDescribeFirstStopCount, describeFirstQuery, describeFirstSubmit } from "./helpers/planDescribeFirst";
 
@@ -121,9 +121,7 @@ test.describe("signed-in Plan capability recovery", () => {
     try {
       await test.step("Complete genuine handle onboarding", () => completeRealPlanHostOnboarding(page));
       const planId = await test.step("Create and claim the Plan", () => lockInAPlan(page, { waitForAccountClaim: true }));
-      const cookieSession = page.waitForResponse((response) =>
-        response.request().method() === "GET"
-          && new URL(response.url()).pathname === `/api/plans/${planId}/session`,
+      const cookieSession = page.waitForResponse((response) => isSignedInPlanSessionRead(response, planId),
       { timeout: RECOVERY_OBSERVATION_BUDGET_MS });
       await test.step("Reload the Plan for cookie-based entry", () => page.reload());
       const restored = await test.step("Observe cookie-backed host restoration", () => cookieSession);

@@ -109,7 +109,7 @@ function TableBeaconMember({ planId, memberToken }: Pick<Props, "planId" | "memb
       }
     }, 8_000);
     try {
-      const response = await fetchPlanSeat(endpoint, { cache: "no-store", credentials: "same-origin", headers: { authorization: `Bearer ${memberToken}` }, signal: request.signal });
+      const response = await fetchPlanSeat(endpoint, { cache: "no-store", credentials: "same-origin", signal: request.signal }, { seat: memberToken });
       const body: unknown = await response.json();
       if (request.signal.aborted || !alive.current || serial !== generation.current) return;
       if (!response.ok) throw new Error(errorMessageFrom(body, "The table sign could not be read. Try again."));

@@ -1,9 +1,10 @@
 import type { PlanMemberRole } from "@/lib/plan";
-import { signedInActionFetch } from "@/lib/authedFetch";
+import { getAccessToken } from "@/lib/authClient";
+import { compositeActionSignal, signedInActionFetch } from "@/lib/authedFetch";
 import {
   providerHasAnswered,
   providerOwnsSession,
-  readProviderAccountSignal,
+  readSupabaseSessionSignal,
   readProviderAnsweredAccountSignal,
   readProviderAuthState,
 } from "@/lib/authProviderRevision";
@@ -17,6 +18,7 @@ const volatile = new Map<string, VolatileCapability>();
 const restoration = new Map<string, Promise<VolatileCapability | null>>();
 const restorationAbort = new Map<string, AbortController>();
 const legacyRecovery = new Map<string, string>();
+export const PLAN_SEAT_HEADER = "x-plan-seat";
 export const PLAN_HTTP_ONLY_SESSION = "__pubmax_http_only_plan_session__";
 /** Keep invite and route surfaces from waiting forever on a stalled session read. */
 export const PLAN_SESSION_RESTORE_TIMEOUT_MS = 5_000;
@@ -38,13 +40,8 @@ function deviceStorage(): Storage | null {
   }
 }
 
-/**
- * A Plan seat request speaks for the account its read credential names, so it
- * waits until that credential names this device's account, or nobody. An
- * account change starts the new account's save at once; a save that failed
- * leaves the previous account's credential, which is cleared first.
- */
-async function settlePlanAccountCookie(): Promise<void> {
+async function settlePlanAccountCookie(read: boolean): Promise<void> {
+  if (read && readProviderAuthState("supabase") !== "authenticated") return;
   const answered = () => providerHasAnswered(readProviderAuthState("supabase"));
   const named = () => readResumePersistedAccount(deviceStorage());
   const saved = named();
@@ -53,11 +50,11 @@ async function settlePlanAccountCookie(): Promise<void> {
   if (!answered()) return;
   const current = named();
   if (current === null || providerOwnsSession("supabase", current)) return;
-  if (!(await browserResumePersistence.clearCookie())) throw new PlanSessionUnavailableError();
+  if (!(await browserResumePersistence.clearCookie()) && !read) throw new PlanSessionUnavailableError();
 }
 
 /** The account wait has its own cap, so a stalled save cannot hold a Plan request. */
-async function settlePlanAccountCookieCapped(signal?: AbortSignal): Promise<void> {
+async function settlePlanAccountCookieCapped(signal?: AbortSignal, read = false): Promise<void> {
   const deadline = planSessionDeadline();
   let onAbort: (() => void) | null = null;
   const aborted = new Promise<never>((_, reject) => {
@@ -68,7 +65,7 @@ async function settlePlanAccountCookieCapped(signal?: AbortSignal): Promise<void
   });
   aborted.catch(() => undefined);
   try {
-    await Promise.race([settlePlanAccountCookie(), deadline.timeout, aborted]);
+    await Promise.race([settlePlanAccountCookie(read), deadline.timeout, aborted]);
   } finally {
     deadline.stop();
     if (onAbort) signal?.removeEventListener("abort", onAbort);
@@ -87,21 +84,54 @@ function planSessionDeadline(onTimeout?: () => void): { timeout: Promise<never>;
   return { timeout, stop: () => { if (timeoutId !== null) clearTimeout(timeoutId); } };
 }
 
+/** A seat rides the Authorization header unless that header carries the account. */
+function seatHeaders(init: RequestInit, seat: string | undefined): Headers {
+  const headers = new Headers(init.headers);
+  if (seat) headers.set("authorization", `Bearer ${seat}`);
+  return headers;
+}
+
+async function sendPlanRead(input: string, init: RequestInit, viewer: AbortSignal, seat: string | undefined): Promise<Response> {
+  const signal = init.signal ? compositeActionSignal([viewer, init.signal]) : viewer;
+  const headers = seatHeaders(init, seat);
+  if (readProviderAuthState("supabase") === "authenticated") {
+    const deadline = planSessionDeadline();
+    try {
+      const token = await Promise.race([getAccessToken(), deadline.timeout]);
+      // A signed-in viewer never asks as a stranger, or the answer is a preview it would keep.
+      if (!token) throw new PlanSessionUnavailableError();
+      headers.set(PLAN_SEAT_HEADER, seat || PLAN_HTTP_ONLY_SESSION);
+      headers.set("authorization", `Bearer ${token}`);
+    } finally {
+      deadline.stop();
+    }
+  }
+  if (signal.aborted) throw new PlanSessionUnavailableError();
+  const response = await fetch(input, { ...init, cache: "no-store", headers, signal, mode: "same-origin" });
+  if (viewer.aborted) {
+    discardBody(response);
+    throw new PlanSessionUnavailableError();
+  }
+  return response;
+}
+
 async function fetchPlanSession(
-  input: RequestInfo | URL,
-  init?: RequestInit,
-  cancellation?: AbortSignal,
+  input: string,
+  init: RequestInit,
+  cancellation: AbortSignal,
+  seat: string | undefined,
 ): Promise<Response> {
   const controller = new AbortController();
   const cancel = () => controller.abort();
   if (cancellation?.aborted) cancel();
   else cancellation?.addEventListener("abort", cancel, { once: true });
   try {
-    await settlePlanAccountCookieCapped();
+    const viewer = readSupabaseSessionSignal();
+    await settlePlanAccountCookieCapped(viewer, true);
     const deadline = planSessionDeadline(() => controller.abort());
     try {
       return await Promise.race([
-        fetch(input, { ...init, signal: controller.signal }),
+        sendPlanRead(input, { ...init, signal: controller.signal }, viewer, seat),
         deadline.timeout,
       ]);
     } finally {
@@ -198,18 +228,27 @@ export function clearPlanCapability(planId: string): void {
   window.dispatchEvent(new Event(planCapabilityEvent(planId)));
 }
 
-/** Drop every Plan's volatile authority. A seat belongs to an account, so a new account starts with none. */
-function clearAllPlanCapabilities(): void {
-  for (const planId of new Set([...volatile.keys(), ...restoration.keys(), ...legacyRecovery.keys()])) clearPlanCapability(planId);
+/**
+ * A seat belongs to an account, so a new account starts with none. A pending
+ * restoration is not cancelled: it asks again for the account that is here now.
+ */
+function forgetDepartedAccount(): void {
+  inviteMiss = null;
+  legacyRecovery.clear();
+  for (const planId of [...volatile.keys()]) {
+    volatile.delete(planId);
+    window.dispatchEvent(new Event(planCapabilityEvent(planId)));
+  }
 }
 
 let watchedAccount: AbortSignal | null = null;
 
+/** The first answer from a provider is not a departure, so it keeps work started before it. */
 function watchAccountBoundary(): void {
   const signal = readProviderAnsweredAccountSignal();
   if (signal === watchedAccount) return;
   watchedAccount = signal;
-  signal.addEventListener("abort", clearAllPlanCapabilities, { once: true });
+  signal.addEventListener("abort", forgetDepartedAccount, { once: true });
 }
 
 /** Recover script-inaccessible plan authority without exposing the bearer. */
@@ -228,12 +267,10 @@ export function restorePlanCapability(planId: string, reason?: "invite-open" | "
     });
   }
   if (pending) return pending;
-  let legacyToken = legacyRecovery.get(planId) ?? "";
   try {
-    legacyToken ||= sessionStorage.getItem(`pubmax-plan-member:${planId}`)
-      ?? sessionStorage.getItem(`pubmaxx:plan-creator-token:v1:${planId}`)
-      ?? "";
-    if (legacyToken) legacyRecovery.set(planId, legacyToken);
+    const stored = sessionStorage.getItem(`pubmax-plan-member:${planId}`)
+      ?? sessionStorage.getItem(`pubmaxx:plan-creator-token:v1:${planId}`);
+    if (stored && !legacyRecovery.has(planId)) legacyRecovery.set(planId, stored);
     sessionStorage.removeItem(`pubmax-plan-member:${planId}`);
     sessionStorage.removeItem(`pubmax-plan-collaboration:${planId}`);
     sessionStorage.removeItem(`pubmaxx:plan-creator-token:v1:${planId}`);
@@ -242,22 +279,21 @@ export function restorePlanCapability(planId: string, reason?: "invite-open" | "
   }
   const controller = new AbortController();
   restorationAbort.set(planId, controller);
-  let inactiveCookie = false;
-  const readResponse = async (response: Response, step: "exchange" | "cookie" | "recovery"): Promise<VolatileCapability | null> => {
-      if (controller.signal.aborted) {
-        discardBody(response);
-        throw new PlanSessionUnavailableError();
-      }
-      if (response.status >= 500) {
+  const attempt = async (viewer: AbortSignal): Promise<VolatileCapability | null> => {
+    const signal = compositeActionSignal([controller.signal, viewer]);
+    const legacyToken = legacyRecovery.get(planId) ?? "";
+    let inactiveCookie = false;
+    const readResponse = async (response: Response, step: "exchange" | "cookie" | "recovery"): Promise<VolatileCapability | null> => {
+      if (signal.aborted || response.status >= 500) {
         discardBody(response);
         throw new PlanSessionUnavailableError();
       }
       const body = await response.json().catch(() => null) as { active?: unknown; role?: unknown; collaborationAuthorized?: unknown; code?: unknown } | null;
-      if (controller.signal.aborted) throw new PlanSessionUnavailableError();
+      if (signal.aborted) throw new PlanSessionUnavailableError();
       if (step === "cookie") inactiveCookie = response.status === 200 && body?.active === false;
       if (step === "recovery" && reason === "invite-open" && inactiveCookie
         && response.status === 404 && body?.code === "PLAN_ACCOUNT_MEMBERSHIP_NOT_FOUND") {
-        inviteMiss = { planId, account: readProviderAccountSignal(), at: Date.now() };
+        inviteMiss = { planId, account: viewer, at: Date.now() };
       }
       if (body?.active !== true || (body.role !== "host" && body.role !== "guest")) return null;
       const capability: VolatileCapability = {
@@ -267,61 +303,59 @@ export function restorePlanCapability(planId: string, reason?: "invite-open" | "
       };
       writePlanCapability(planId, capability);
       return capability;
+    };
+    if (legacyToken) {
+      const exchange = await fetchPlanSession(`/api/plans/${planId}/session`, {
+        method: "POST",
+        cache: "no-store",
+      }, signal, legacyToken);
+      const exchanged = await readResponse(exchange, "exchange");
+      if (exchanged) {
+        legacyRecovery.delete(planId);
+        return exchanged;
+      }
+      if (exchange.status !== 401 && exchange.status !== 403) return null;
+      legacyRecovery.delete(planId);
+    }
+    // The read comes first, and the signal rides it: main threads one abort
+    // signal through every plan-session fetch so a superseded read cannot
+    // land after the one that replaced it.
+    const currentResponse = await fetchPlanSession(`/api/plans/${planId}/session`, { cache: "no-store" }, signal, undefined);
+    const current = await readResponse(currentResponse, "cookie");
+    if (current || !currentResponse.ok) return current;
+    // A new cookie always wins. Only the immediate reply can reuse the
+    // account's explicit no-membership answer from opening this invitation.
+    if (reason === "invite-reply" && inactiveCookie && !legacyToken && inviteMiss?.planId === planId) {
+      const { account, at } = inviteMiss;
+      const age = Date.now() - at;
+      if (!account.aborted && age >= 0 && age < INVITE_MISS_WINDOW_MS) return null;
+    }
+    const state = readProviderAuthState("supabase");
+    if (viewer.aborted) throw new PlanSessionUnavailableError();
+    if (state === "signed-out" || state === "unavailable") return null;
+    const recoveryResponse = await fetchSignedInPlanSession(
+      `/api/plans/${planId}/session`,
+      {
+        method: "PATCH",
+        cache: "no-store",
+        headers: { "idempotency-key": globalThis.crypto?.randomUUID?.() ?? `plan-recovery-${Date.now().toString(36)}` },
+      },
+      signal,
+    );
+    return recoveryResponse ? await readResponse(recoveryResponse, "recovery") : null;
   };
   const request: Promise<VolatileCapability | null> = (async () => {
-    try {
-      if (legacyToken) {
-        const exchange = await fetchPlanSession(`/api/plans/${planId}/session`, {
-          method: "POST",
-          cache: "no-store",
-          headers: { authorization: `Bearer ${legacyToken}` },
-        }, controller.signal);
-        const exchanged = await readResponse(exchange, "exchange");
-        if (exchanged) {
-          legacyRecovery.delete(planId);
-          return exchanged;
+    // A read that the viewer outlived, including the first answer from
+    // Supabase, is asked again for the viewer who is here now.
+    for (;;) {
+      const viewer = readSupabaseSessionSignal();
+      try {
+        return await attempt(viewer);
+      } catch (error) {
+        if (controller.signal.aborted || !viewer.aborted) {
+          throw error instanceof PlanSessionUnavailableError ? error : new PlanSessionUnavailableError();
         }
-        if (exchange.status !== 401 && exchange.status !== 403) return null;
-        legacyRecovery.delete(planId);
       }
-      // The read comes first, and the signal rides it: main threads one abort
-      // signal through every plan-session fetch so a superseded read cannot
-      // land after the one that replaced it.
-      const currentResponse = await fetchPlanSession(
-        `/api/plans/${planId}/session`,
-        { cache: "no-store" },
-        controller.signal,
-      );
-      const current = await readResponse(currentResponse, "cookie");
-      if (current || !currentResponse.ok) return current;
-      // A new cookie always wins. Only the immediate reply can reuse the
-      // account's explicit no-membership answer from opening this invitation.
-      if (reason === "invite-reply" && inactiveCookie && !legacyToken && inviteMiss?.planId === planId) {
-        const { account, at } = inviteMiss;
-        const age = Date.now() - at;
-        if (!account.aborted && age >= 0 && age < INVITE_MISS_WINDOW_MS) return null;
-      }
-      // A signed-in browser that lost its cookie capability recovers it here,
-      // once, under one idempotency key. A signed-out caller gets null from
-      // fetchSignedInPlanSession and spends no write.
-      const recoveryKey = globalThis.crypto?.randomUUID?.()
-        ?? `plan-recovery-${Date.now().toString(36)}`;
-      const recoveryResponse = await fetchSignedInPlanSession(
-        `/api/plans/${planId}/session`,
-        {
-          method: "PATCH",
-          cache: "no-store",
-          headers: { "idempotency-key": recoveryKey },
-        },
-        controller.signal,
-      );
-      if (!recoveryResponse) {
-        return null;
-      }
-      return await readResponse(recoveryResponse, "recovery");
-    } catch (error) {
-      if (error instanceof PlanSessionUnavailableError) throw error;
-      throw new PlanSessionUnavailableError();
     }
   })().finally(() => {
     if (restoration.get(planId) === request) {
@@ -353,7 +387,7 @@ async function renewPlanSeatAccount(planId: string, signal?: AbortSignal): Promi
       return false;
     }
     const body = await response.json().catch(() => null) as { active?: unknown; role?: unknown; collaborationAuthorized?: unknown } | null;
-    if (body?.active !== true || (body.role !== "host" && body.role !== "guest")) return false;
+    if (signal?.aborted || body?.active !== true || (body.role !== "host" && body.role !== "guest")) return false;
     writePlanCapability(planId, { token: PLAN_HTTP_ONLY_SESSION, collaborationAuthorized: body.collaborationAuthorized === true, role: body.role });
     return true;
   } catch {
@@ -368,28 +402,34 @@ type PlanSeatSendOptions = {
   onStep?: () => void;
   /** A departing account still owns its seat, so its Stop does not wait for a save. */
   skipAccountWait?: boolean;
+  /**
+   * The Plan capability this request speaks for. Name it here, not in the
+   * Authorization header: a signed-in read sends the account there and the seat
+   * beside it. Omit it to use the HTTP-only member cookie.
+   */
+  seat?: string;
 };
 
-/**
- * Every browser request that a Plan seat authorizes. It goes only on this
- * account's read credential, and a write refused because that credential
- * lapsed renews the signed-in account once and is sent once more.
- */
 export async function fetchPlanSeat(input: string, init?: RequestInit, options: PlanSeatSendOptions = {}): Promise<Response> {
+  const viewer = readSupabaseSessionSignal();
   const signal = init?.signal ?? undefined;
-  if (!options.skipAccountWait) await settlePlanAccountCookieCapped(signal);
+  const method = init?.method?.toUpperCase() ?? "GET";
+  const read = method === "GET" || method === "HEAD";
+  if (!options.skipAccountWait) await settlePlanAccountCookieCapped(signal, read);
   const send = () => {
+    if (viewer.aborted && !options.skipAccountWait) throw new PlanSessionUnavailableError();
     options.beforeSend?.();
     options.onStep?.();
-    return fetch(input, init);
+    if (read) return sendPlanRead(input, init ?? {}, viewer, options.seat);
+    return fetch(input, options.seat ? { ...init, headers: seatHeaders(init ?? {}, options.seat) } : init);
   };
   const response = await send();
-  if (response.status !== 401) return response;
+  if (read || response.status !== 401) return response;
   const planId = /^\/api\/plans\/([^/?#]+)/.exec(input)?.[1];
   const body = await response.clone().json().catch(() => null) as { code?: unknown } | null;
-  if (!planId || body?.code !== "PLAN_SIGN_IN_REQUIRED") return response;
+  if (viewer.aborted || !planId || body?.code !== "PLAN_SIGN_IN_REQUIRED") return response;
   options.onStep?.();
-  if (!(await renewPlanSeatAccount(planId, signal))) return response;
+  if (!(await renewPlanSeatAccount(planId, signal ? compositeActionSignal([viewer, signal]) : viewer))) return response;
   discardBody(response);
   return send();
 }
