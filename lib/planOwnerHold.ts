@@ -8,10 +8,18 @@ import { PLAN_DRAFT_KEY, PLAN_DRAFT_V2_KEY, PLAN_LOCAL_KEYS, PLAN_SESSION_KEYS }
 // Every Plan has an id. The ordinary keys hold the Plan "in front"; every other
 // Plan keeps its raw values under its own id. The device's half and a tab's
 // half carry the same id, so two waiting Plans can never mix.
+//
+// Tabs share the device's half without a lock. A tab can still read the old
+// bytes for a moment after another tab exchanged the Plans, so:
+// - two tabs that act in that moment must reach the same ids and the same writes;
+// - a save that a tab made in that moment is moved to its own Plan when the tab
+//   hears of the exchange (`settleLateSave`).
 
 export const PLAN_OWNER_HOLD_KEY = "pubmax:plan-owner-hold:v1";
 /** Each waiting value sits under this prefix, then its Plan's id and its own key. */
 export const PLAN_OWNER_HOLD_PREFIX = `${PLAN_OWNER_HOLD_KEY}:`;
+/** Written last, with the id of the Plan that is now in front. A tab that hears of it reads the whole exchange. */
+export const PLAN_OWNER_HOLD_TURNED_KEY = `${PLAN_OWNER_HOLD_PREFIX}turned`;
 
 type HoldStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 type Write = readonly [storage: HoldStorage, key: string, value: string | null];
@@ -25,7 +33,12 @@ type Device = Tab & {
   back: boolean;
   /** The owner answered for the Plan in front, so the rest wait until it is done. Only an answer sets this. */
   settled: boolean;
+  /** How many times the owner left. Two tabs that see the same departure give the visitor's Plan the same id. */
+  departures?: number;
+  /** The device's half of the Plan in front, as the last exchange put it there. Absent when the browser had no room. */
+  opened?: Values;
 };
+type Values = Record<string, string | null>;
 type Half = readonly [storage: HoldStorage, keys: readonly string[], front: string];
 type HoldState = Readonly<{
   /** Changes when the Plan in front was exchanged, so an open form must read again. */
@@ -64,12 +77,11 @@ export function keepOpenRequestInFront(): () => void {
 
 const inFront = (key: string) => key;
 const under = (id: string) => (key: string) => `${PLAN_OWNER_HOLD_PREFIX}${id}:${key}`;
-const newId = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 
-function read<T extends Tab>(storage: HoldStorage | null, owner: string): T | null {
+function read<T extends Tab>(storage: HoldStorage | null, owner?: string): T | null {
   try {
     const value = JSON.parse(storage?.getItem(PLAN_OWNER_HOLD_KEY) ?? "null") as T | null;
-    return value?.owner === owner && typeof value.front === "string" ? value : null;
+    return value && (owner === undefined || value.owner === owner) && typeof value.front === "string" ? value : null;
   } catch { return null; }
 }
 
@@ -120,6 +132,13 @@ export function emptyDraft(key: string, value: string): boolean {
   } catch { return false; }
 }
 
+function tabHasWork(session: HoldStorage | null): boolean {
+  return PLAN_SESSION_KEYS.some((key) => {
+    const value = session?.getItem(key) ?? null;
+    return value !== null && !emptyDraft(key, value);
+  });
+}
+
 function holds(halves: readonly Half[], id: string): boolean {
   return halves.some(([storage, keys, front]) => keys.some((key) => {
     const value = storage.getItem((front === id ? inFront : under(id))(key));
@@ -137,25 +156,35 @@ function turnTo(local: HoldStorage, session: HoldStorage | null, device: Device,
     if (leaving.length > 0 && !waiting.includes(front)) waiting.unshift(front);
     return [...leaving, ...rename(half, under(id), inFront)];
   });
-  commit([
+  const opened = device.front === id ? device.opened
+    : Object.fromEntries(PLAN_LOCAL_KEYS.map((key) => [key, local.getItem(under(id)(key))]));
+  // The device's record goes first: a tab that reads halfway then sees who is in front, and moves nothing twice.
+  const write = (next: Device) => commit([
+    [local, PLAN_OWNER_HOLD_KEY, JSON.stringify(next)],
     ...moves,
-    [local, PLAN_OWNER_HOLD_KEY, JSON.stringify({ ...device, front: id, waiting })],
     ...(session ? [[session, PLAN_OWNER_HOLD_KEY, JSON.stringify({ owner: device.owner, front: id })] as const] : []),
+    ...(device.front === id ? [] : [[local, PLAN_OWNER_HOLD_TURNED_KEY, id] as const]),
   ]);
+  const next = { ...device, front: id, waiting };
+  try { write({ ...next, opened }); }
+  catch { write({ ...next, opened: undefined }); }
   return moves.length > 0;
 }
 
 /** The owner is not here: set their Plan aside, once for each departure. */
 export function setAsideOwnerPlan(
   local: HoldStorage | null, session: HoldStorage | null, owner: string | null, ownsTab: boolean,
+  /** Changes with each account that comes or goes on this device. */
+  lastChange: string | null = null,
 ): void {
   if (!owner || !local) return;
   try {
     const held = read<Device>(local, owner);
     const leaves = !held || held.back;
-    const left = held?.front ?? newId();
-    const device = leaves ? { owner, front: left, left, waiting: held?.waiting ?? [], back: false, settled: held?.settled ?? false } : held;
-    const id = leaves ? newId() : held.front;
+    const departures = (held?.departures ?? 0) + 1;
+    const left = held?.front ?? `${lastChange}-0`;
+    const device = leaves ? { owner, front: left, left, waiting: held?.waiting ?? [], back: false, settled: held?.settled ?? false, departures } : held;
+    const id = leaves ? `${lastChange}-${departures}` : held.front;
     // A tab the owner never used holds only a visitor's work.
     const tabFront = read<Tab>(session, owner)?.front ?? (ownsTab ? device.left : id);
     if (turnTo(local, session, device, tabFront, id) || state.withheld || state.backTo) exchanged(null);
@@ -168,10 +197,11 @@ export function setAsideOwnerPlan(
  * The owner is signed in again. Their Plan returns when nothing is in front.
  * Otherwise both stay, and the page asks. The one in this tab is in front of
  * the question if they signed in from it, as that tab `shows` it and not as another visitor left the device.
+ * `onScreen` is the device's half that this page last read, so an open form that never read this Plan reads it now.
  */
 export function giveBackOwnerPlan(
   local: HoldStorage | null, session: HoldStorage | null, owner: string, keepCurrent: boolean, ownsTab: boolean,
-  shows: Readonly<Record<string, string>> | null = null,
+  shows: Readonly<Record<string, string>> | null = null, onScreen: Readonly<Record<string, string>> = {},
 ): void {
   try {
     const held = local ? read<Device>(local, owner) : null;
@@ -180,7 +210,8 @@ export function giveBackOwnerPlan(
     let moved = false;
     if (local && held) {
       const before = local.getItem(PLAN_OWNER_HOLD_KEY);
-      const tabFront = read<Tab>(session, owner)?.front ?? (ownsTab && !held.back ? held.left : held.front);
+      // The owner's tab can miss their departure. Its Plan is then still the one they left, also when another tab saw them return first.
+      const tabFront = read<Tab>(session, owner)?.front ?? (ownsTab ? held.left : held.front);
       const halves = halvesOf(local, session, held, tabFront);
       const tabWorks = PLAN_SESSION_KEYS.some((key) => session?.getItem(key) != null);
       // Another tab may have exchanged the device's half already. This tab's half follows it.
@@ -189,10 +220,53 @@ export function giveBackOwnerPlan(
       const returns = older !== undefined && openRequests === 0 && !holds(halves, current);
       const settled = held.settled && (returns || (held.back && (tabFront === current || !tabWorks)));
       moved = turnTo(local, session, { ...held, back: true, settled }, tabFront, returns ? older : current);
+      if (!moved && openRequests === 0 && !tabHasWork(session)) {
+        moved = PLAN_LOCAL_KEYS.some((key) => local.getItem(key) !== null && local.getItem(key) !== onScreen[key]);
+      }
       if (!moved && before !== local.getItem(PLAN_OWNER_HOLD_KEY)) publish({});
     }
     if (moved || state.withheld) exchanged(owner);
   } catch { /* A failed return must never interrupt sign-in. */ }
+}
+
+/** What each tab last saved in the device's half, and for which Plan. */
+const tabSaves = new WeakMap<object, { front: string | null; values: Values }>();
+
+export function noteTabSave(session: HoldStorage | null, key: string, value: string | null): void {
+  if (!session) return;
+  const front = read<Tab>(session)?.front ?? null;
+  const last = tabSaves.get(session);
+  tabSaves.set(session, { front, values: { ...(last?.front === front ? last.values : null), [key]: value } });
+}
+
+const savedAt = (value: string): number => {
+  try { return Date.parse(JSON.parse(value).savedAt) || 0; } catch { return 0; }
+};
+
+/**
+ * Another tab exchanged the Plans. A save that this tab made before it could see that is still its own Plan's:
+ * the Plan it covered comes back in front, and the save goes to where its own Plan waits.
+ */
+export function settleLateSave(local: HoldStorage | null, session: HoldStorage | null, ownsTab: boolean): void {
+  try {
+    const device = read<Device>(local);
+    const saved = session && tabSaves.get(session);
+    if (!local || !device || !saved) return;
+    const tab = read<Tab>(session, device.owner);
+    const own = tab?.front ?? (ownsTab ? device.left : device.front);
+    if (own === device.front || saved.front !== (tab?.front ?? null)) return;
+    const waits = under(own);
+    const writes = Object.entries(saved.values).flatMap(([key, value]): Write[] => {
+      const front = device.opened?.[key] ?? null;
+      const other = local.getItem(waits(key));
+      if (device.opened && value !== front && local.getItem(key) === value) return [[local, key, front], [local, waits(key), value]];
+      // The other tab moved an older save than this one.
+      return value !== null && other !== null && savedAt(value) > savedAt(other) ? [[local, waits(key), value]] : [];
+    });
+    if (writes.length === 0) return;
+    const waiting = device.waiting.includes(own) ? device.waiting : [own, ...device.waiting];
+    commit([[local, PLAN_OWNER_HOLD_KEY, JSON.stringify({ ...device, waiting })], ...writes]);
+  } catch { /* Without room, the page still says that this save is not kept. */ }
 }
 
 /** False while this tab holds another Plan than the device, because another tab saved or answered since. */
@@ -211,9 +285,8 @@ function question(local: HoldStorage | null, session: HoldStorage | null, owner:
   return id === undefined ? null : { local, device, tabFront, id };
 }
 
-type PlanRecords = Record<string, string | null>;
 /** One Plan as the question found it. Its button opens this Plan, whatever another tab did since. */
-export type OwnerPlan = Readonly<{ id: string; saved: boolean; records: PlanRecords }>;
+export type OwnerPlan = Readonly<{ id: string; saved: boolean; records: Values }>;
 /** Both Plans while the owner has not said which one to use. */
 export function ownerPlansToChoose(
   local: HoldStorage | null, session: HoldStorage | null, owner: string | null,

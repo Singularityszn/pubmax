@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 
-import { expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { bindDeviceAccountOwner, DEVICE_ACCOUNT_OWNER_KEY, setAsideDeviceOwnerPlan } from "@/lib/deviceAccountIdentity";
+import { bindDeviceAccountOwner, DEVICE_ACCOUNT_OWNER_KEY, setAsideDeviceOwnerPlan, settleOwnerPlanSave } from "@/lib/deviceAccountIdentity";
 import { composerAcceptanceStorage, readComposerAcceptanceRecords } from "@/lib/planComposerHandoff";
-import { chooseOwnerPlan, PLAN_OWNER_HOLD_KEY, ownerPlansToChoose, tabHoldsDevicePlan } from "@/lib/planOwnerHold";
+import { chooseOwnerPlan, PLAN_OWNER_HOLD_KEY, PLAN_OWNER_HOLD_TURNED_KEY, ownerPlansToChoose, readPlanOwnerHold, tabHoldsDevicePlan } from "@/lib/planOwnerHold";
 
 const ROUTE = "pubmax:plan-route-draft:v2";
 const DRAFT = "pubmax:plan-draft:v2";
@@ -105,4 +105,168 @@ it("changes nothing when another tab finished the plan that the button names", (
 it("holds no save back for a damaged record", () => {
   localStorage.setItem(PLAN_OWNER_HOLD_KEY, JSON.stringify({ owner: "user-a" }));
   expect(tabHoldsDevicePlan(localStorage, sessionStorage)).toBe(true);
+});
+
+/**
+ * Tabs with one device storage, as a browser gives it to them: a tab reads its own writes at once, and the writes
+ * of another tab only when they reach it. A later write of its own hides an earlier one that comes late.
+ */
+function browser() {
+  let writes = 0;
+  type Entry = { order: number; value: string | null };
+  type Tab = { late: (() => void)[]; hear: (order: number, key: string, value: string | null) => void; catchUp: (count?: number) => void; do: <T>(act: () => T) => T };
+  const tabs: Tab[] = [];
+  const views: Map<string, Entry>[] = [];
+  const saved = () => {
+    const last = new Map<string, Entry & { key: string }>();
+    for (const view of views) for (const [key, entry] of view) if (entry.order > (last.get(key)?.order ?? 0)) last.set(key, { key, ...entry });
+    return [...last.values()];
+  };
+  const settle = () => { while (tabs.some((tab) => tab.late.length > 0)) for (const tab of tabs) tab.catchUp(); };
+  function openTab() {
+    const view = new Map<string, Entry>();
+    const own = new Map<string, string>();
+    const late: (() => void)[] = [];
+    const tab: Tab = {
+      late,
+      hear: (order, key, value) => {
+        late.push(() => {
+          if (order > (view.get(key)?.order ?? 0)) view.set(key, { order, value });
+          if (key === PLAN_OWNER_HOLD_TURNED_KEY) tab.do(() => settleOwnerPlanSave(localStorage, sessionStorage));
+        });
+      },
+      /** The first `count` writes of the other tabs reach this one. */
+      catchUp: (count = Infinity) => { for (let done = 0; done < count && late.length > 0; done += 1) late.shift()!(); },
+      do: (act) => {
+        vi.stubGlobal("localStorage", device);
+        vi.stubGlobal("sessionStorage", session);
+        return act();
+      },
+    };
+    const session = store(() => own.keys(), (key) => own.get(key) ?? null, (key, value) => { if (value === null) own.delete(key); else own.set(key, value); });
+    const device = store(
+      () => [...view].filter(([, { value }]) => value !== null).map(([key]) => key)[Symbol.iterator](),
+      (key) => view.get(key)?.value ?? null,
+      (key, value) => {
+        writes += 1;
+        view.set(key, { order: writes, value });
+        for (const other of tabs) if (other !== tab) other.hear(writes, key, value);
+      },
+    );
+    for (const { key, value, order } of saved()) view.set(key, { order, value });
+    tabs.push(tab);
+    views.push(view);
+    return tab;
+  }
+  return { openTab, settle, saved };
+}
+
+function store(keys: () => Iterator<string>, get: (key: string) => string | null, set: (key: string, value: string | null) => void): Storage {
+  const list = () => [...{ [Symbol.iterator]: keys }];
+  return {
+    getItem: get, setItem: (key, value) => { set(key, value); }, removeItem: (key) => { if (get(key) !== null) set(key, null); },
+    key: (index) => list()[index] ?? null, get length() { return list().length; }, clear: () => list().forEach((key) => set(key, null)),
+  };
+}
+
+const route = (pub: string, savedAt = "2026-12-21T18:00:00Z") => JSON.stringify({ pub, savedAt });
+const save = (value: string) => composerAcceptanceStorage(localStorage, { ...readComposerAcceptanceRecords(), identity: null }, "local")!.setItem(ROUTE, value);
+const devicePlans = (at: ReturnType<typeof browser>) => at.saved().filter(({ key, value }) => key.endsWith(ROUTE) && value !== null).map(({ value }) => value).sort();
+const leave = () => setAsideDeviceOwnerPlan(localStorage, sessionStorage);
+
+describe("two tabs that do not hear each other at once", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  /** The owner's Soho Plan in both tabs, with a request in the first. */
+  function ownerInTwoTabs() {
+    const at = browser();
+    const one = at.openTab();
+    one.do(() => { bind(); save(route("Soho")); sessionStorage.setItem(DRAFT, "Soho request"); });
+    const two = at.openTab();
+    two.do(bind);
+    at.settle();
+    return { at, one, two };
+  }
+
+  /** Then a visitor's Camden Plan from the second tab, and the owner is back in both. */
+  function questionInTwoTabs() {
+    const tabs = ownerInTwoTabs();
+    for (const tab of [tabs.one, tabs.two]) { tab.do(leave); tabs.at.settle(); }
+    tabs.two.do(() => save(route("Camden")));
+    tabs.at.settle();
+    for (const tab of [tabs.two, tabs.one]) { tab.do(bind); tabs.at.settle(); }
+    return tabs;
+  }
+
+  it("shows the newest plan in a tab that missed the owner's departure, and keeps its older request with the older plan", () => {
+    const { at, one, two } = ownerInTwoTabs();
+    two.do(() => { leave(); save(route("Camden")); bind(); });
+    at.settle();
+    const before = readPlanOwnerHold().revision;
+    one.do(() => {
+      bind();
+      expect(inFront()).toEqual([route("Camden"), null]);
+      expect(asked()?.waiting.records).toMatchObject({ [ROUTE]: route("Soho"), [DRAFT]: "Soho request" });
+    });
+    // The open form reads the plan that the question names.
+    expect(readPlanOwnerHold().revision).toBeGreaterThan(before);
+  });
+
+  it("reads the newest plan in a tab that was emptied when the owner left", () => {
+    const { at, one, two } = ownerInTwoTabs();
+    one.do(leave);
+    at.settle();
+    two.do(() => { leave(); save(route("Camden")); bind(); });
+    at.settle();
+    const before = readPlanOwnerHold().revision;
+    one.do(bind);
+    expect(readPlanOwnerHold().revision).toBeGreaterThan(before);
+  });
+
+  it("keeps both plans when one tab edits the newest while the other opens the older one", () => {
+    const { at, one, two } = questionInTwoTabs();
+    const edited = route("Camden, one stop less", "2026-12-21T18:05:00Z");
+    two.do(() => expect(answer("waiting")).toBe("opened"));
+    one.do(() => save(edited));
+    at.settle();
+    expect(devicePlans(at)).toEqual([edited, route("Soho")].sort());
+    two.do(() => expect([localStorage.getItem(ROUTE), readComposerAcceptanceRecords().local![ROUTE]]).toEqual([route("Soho"), route("Soho")]));
+  });
+
+  it("keeps the edit when the other tab opens the older plan before it hears of that edit", () => {
+    const { at, one, two } = questionInTwoTabs();
+    const edited = route("Camden, one stop less", "2026-12-21T18:05:00Z");
+    one.do(() => save(edited));
+    two.do(() => expect(answer("waiting")).toBe("opened"));
+    at.settle();
+    expect(devicePlans(at)).toEqual([edited, route("Soho")].sort());
+    two.do(() => expect(localStorage.getItem(ROUTE)).toBe(route("Soho")));
+  });
+
+  it("leaves the older plan alone in a tab that slept while the other one opened it and edited it", () => {
+    const { at, one, two } = questionInTwoTabs();
+    one.do(() => save(route("Camden, edited", "2026-12-21T18:05:00Z")));
+    at.settle();
+    const edited = route("Soho, edited", "2026-12-21T18:10:00Z");
+    two.do(() => { expect(answer("waiting")).toBe("opened"); save(edited); });
+    at.settle();
+    expect(devicePlans(at)).toEqual([route("Camden, edited", "2026-12-21T18:05:00Z"), edited].sort());
+  });
+
+  it("loses no plan when both tabs hear of a sign-out, and then of the return, in the same moment", () => {
+    for (let heard = 0; heard < 8; heard += 1) {
+      const { at, one, two } = ownerInTwoTabs();
+      one.do(leave);
+      two.catchUp(heard);
+      two.do(leave);
+      at.settle();
+      for (const tab of [one, two]) tab.do(() => expect([localStorage.getItem(ROUTE), tabHoldsDevicePlan(localStorage, sessionStorage)], `left, ${heard} heard`).toEqual([null, true]));
+      two.do(bind);
+      one.catchUp(heard);
+      one.do(bind);
+      at.settle();
+      expect(devicePlans(at), `back, ${heard} heard`).toEqual([route("Soho")]);
+      one.do(() => expect(inFront(), `back, ${heard} heard`).toEqual([route("Soho"), "Soho request"]));
+    }
+  });
 });

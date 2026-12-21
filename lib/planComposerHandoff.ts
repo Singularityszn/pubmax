@@ -25,7 +25,7 @@ import {
   type ParsedPlanRouteDraft,
 } from "@/lib/planRouteDraft";
 import { parsePlanningIntent, settlePlanningIntent, writePlanningIntent, type PlanningIntentInput, type PlanningIntentArea, type PlanningIntentSource, type PlanningIntentStorage, type PlanningIntentV1 } from "@/lib/planningIntent";
-import { tabHoldsDevicePlan } from "@/lib/planOwnerHold";
+import { noteTabSave, tabHoldsDevicePlan } from "@/lib/planOwnerHold";
 import { showTabPlan } from "@/lib/planSignIn";
 import { PLANNING_INTENT_STORAGE_KEY } from "@/lib/planStorageKeys";
 import type { CityId } from "@/lib/cities";
@@ -489,6 +489,7 @@ export function composerAcceptanceStorage(
     if (!ownsAcceptance(owner)) throw new Error(COMPOSER_OWNERSHIP_CHANGED);
     if (value === null) storage!.removeItem(key);
     else storage!.setItem(key, value);
+    if (scope === "local") noteTabSave(safeSessionStorage(), key, value);
     const expected = owner![scope];
     if (expected && Object.hasOwn(expected, key) && storage!.getItem(key) === value) expected[key] = value;
     showTabPlan(safeLocalStorage(), safeSessionStorage(), owner!.local);

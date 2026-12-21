@@ -1,11 +1,12 @@
 "use client";
 
-import { useLayoutEffect } from "react";
+import { useEffect, useLayoutEffect } from "react";
 
 import { useGuestTab } from "@/components/auth/useGuestTab";
 import { hasStoredBrowserSession } from "@/lib/authClient";
 import type { ProviderAuthState } from "@/lib/authProviderRevision";
-import { setAsideDeviceOwnerPlan } from "@/lib/deviceAccountIdentity";
+import { setAsideDeviceOwnerPlan, settleOwnerPlanSave } from "@/lib/deviceAccountIdentity";
+import { PLAN_OWNER_HOLD_TURNED_KEY } from "@/lib/planOwnerHold";
 import { safeLocalStorage, safeSessionStorage } from "@/lib/safeStorage";
 
 /**
@@ -20,4 +21,11 @@ export function useOwnerPlanHold(state: ProviderAuthState): void {
     if (state !== "signed-out" && (state !== "unresolved" || hasStoredBrowserSession(local))) return;
     setAsideDeviceOwnerPlan(local, safeSessionStorage());
   }, [state]);
+  useEffect(() => {
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === PLAN_OWNER_HOLD_TURNED_KEY) settleOwnerPlanSave(safeLocalStorage(), safeSessionStorage());
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, []);
 }
