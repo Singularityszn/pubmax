@@ -9,6 +9,7 @@ import {
   mapReaderPositionFromGeolocation,
   mapReaderPositionGeoJSON,
   mapReaderPositionInView,
+  renewMapReaderLocationWatch,
   USER_LOCATION_ACCURACY_RADIUS_PX,
 } from "@/lib/mapReaderPosition";
 import type { MapReaderPosition } from "@/lib/mapReaderPosition";
@@ -175,9 +176,10 @@ describe("attachMapReaderPositionWatch", () => {
       removeEventListener: vi.fn(),
     } as unknown as PermissionStatus);
 
-    attachMapReaderPositionWatch(() => {});
+    const detach = attachMapReaderPositionWatch(() => {});
     await Promise.resolve();
     expect(navigator.geolocation.watchPosition).toHaveBeenCalled();
+    detach();
   });
 
   it("starts no watch when the watcher detaches before the permission query answers", async () => {
@@ -243,6 +245,24 @@ describe("attachMapReaderPositionWatch", () => {
 
     expect(navigator.geolocation.clearWatch).toHaveBeenCalledWith(1);
     expect(updates.at(-1)).toBeNull();
+    detach();
+  });
+
+  it("lets go of the device while a new position is asked for, and keeps the dot", async () => {
+    const updates: Array<MapReaderPosition | null> = [];
+    const detach = attachMapReaderPositionWatch((position) => updates.push(position));
+    renewMapReaderLocationWatch();
+    await Promise.resolve();
+    expect(navigator.geolocation.watchPosition).not.toHaveBeenCalled();
+
+    latchMapReaderLocationWatch();
+    renewMapReaderLocationWatch();
+    expect(navigator.geolocation.clearWatch).toHaveBeenCalledTimes(1);
+    expect(navigator.geolocation.watchPosition).toHaveBeenCalledTimes(1);
+
+    await Promise.resolve();
+    expect(navigator.geolocation.watchPosition).toHaveBeenCalledTimes(2);
+    expect(updates).toEqual([]);
     detach();
   });
 });

@@ -5,8 +5,10 @@ import type { CityId } from "@/lib/cities";
 import { haversineKm } from "@/lib/haversine";
 import { requestCurrentPosition } from "@/lib/mapLocationExposure";
 import { writeMapChosenArea } from "@/lib/mapChosenArea";
-import { latchMapReaderLocationWatch } from "@/lib/mapReaderPosition";
-import { NEAR_ME_LOCATION_OPTIONS, nearMeLocationFailure, nearMeLocationMessage } from "@/lib/nearMeLocation";
+import { latchMapReaderLocationWatch, renewMapReaderLocationWatch } from "@/lib/mapReaderPosition";
+import {
+  NEAR_ME_LOCATION_OPTIONS, NEAR_ME_UPDATE_OPTIONS, nearMeLocationFailure, nearMeLocationMessage, nearMeUpdateMessage,
+} from "@/lib/nearMeLocation";
 
 type UserLocation = { lat: number; lng: number };
 type NearMeMode = "tap" | "arrival" | "resume" | "update";
@@ -16,6 +18,12 @@ export type PendingNearMeRequest = NearMeRequest & { location: UserLocation } & 
   | { kind: "map"; mode: NearMeMode }
   | { kind: "crawl"; stopCount: number }
 );
+
+/** A page that already has the reader's place asks the device again. A first answer may be a recent position. */
+function requestPosition(askAgain: boolean, onPosition: PositionCallback, onError: PositionErrorCallback): void {
+  if (askAgain) renewMapReaderLocationWatch();
+  requestCurrentPosition(onPosition, onError, askAgain ? NEAR_ME_UPDATE_OPTIONS : NEAR_ME_LOCATION_OPTIONS);
+}
 
 /** Two fixes this close are one place: a phone that lies still drifts by a few metres. */
 const SAME_PLACE_KM = 0.025;
@@ -37,6 +45,8 @@ export function useNearMeRequests({
   openChooseAreaRef: RefObject<(note?: string | null, openingFlow?: boolean) => void>;
 }) {
   const activeRequest = useRef<NearMeRequest | null>(null);
+  /** An earlier press already placed the reader, so the next one must ask the device again. */
+  const placed = useRef(false);
   const beginRequest = useCallback((requestToken: number) => {
     const request: NearMeRequest = {
       requestToken,
@@ -67,9 +77,10 @@ export function useNearMeRequests({
       setNearbyError(nearMeLocationMessage("unsupported"));
       return;
     }
-    requestCurrentPosition((position) => {
+    requestPosition(placed.current, (position) => {
       if (!request.isCurrent()) return;
       const location = { lat: position.coords.latitude, lng: position.coords.longitude };
+      placed.current = true;
       setUserLocation(location);
       latchMapReaderLocationWatch();
       invalidatePrivateCamera();
@@ -78,7 +89,7 @@ export function useNearMeRequests({
       if (!request.isCurrent()) return;
       request.finish();
       setNearbyError(nearMeLocationMessage(nearMeLocationFailure(error)));
-    }, NEAR_ME_LOCATION_OPTIONS);
+    });
   }, [stopCount, beginRequest, invalidatePrivateCamera, setNearbyError, setPendingNearMeRequest, setUserLocation]);
 
   const runNearMe = useCallback((mode: NearMeMode, refused?: LocationRefused) => {
@@ -96,8 +107,9 @@ export function useNearMeRequests({
       refuse(nearMeLocationMessage("unsupported"));
       return;
     }
-    requestCurrentPosition((position) => {
+    requestPosition(mode === "update" || (mode === "tap" && placed.current), (position) => {
       if (!request.isCurrent()) return;
+      placed.current = true;
       const location = { lat: position.coords.latitude, lng: position.coords.longitude };
       if (mode === "update" && answeredLocation &&
         haversineKm([answeredLocation.lng, answeredLocation.lat], [location.lng, location.lat]) <= SAME_PLACE_KM) {
@@ -115,8 +127,8 @@ export function useNearMeRequests({
       if (!request.isCurrent()) return;
       request.finish();
       if (refused?.(error)) return;
-      refuse(nearMeLocationMessage(nearMeLocationFailure(error)));
-    }, NEAR_ME_LOCATION_OPTIONS);
+      refuse((answeredLocation ? nearMeUpdateMessage : nearMeLocationMessage)(nearMeLocationFailure(error)));
+    });
   }, [answeredLocation, cityId, beginRequest, invalidatePrivateCamera, setNearbyError, setNearbyRequestToken, setPendingNearMeRequest, setUserLocation, openChooseAreaRef]);
   const showNearbyMap = useCallback(() => runNearMe("tap"), [runNearMe]);
   /** The open sheet's "Update location". A sheet closed during the wait stays closed. */

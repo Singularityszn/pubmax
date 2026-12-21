@@ -20,6 +20,12 @@ export const NEAR_ME_LOCATION_OPTIONS: PositionOptions = {
   maximumAge: 60_000,
 };
 
+/**
+ * A press on a page that already has your place asks the device again. A stored
+ * position would answer with the place you have left.
+ */
+export const NEAR_ME_UPDATE_OPTIONS: PositionOptions = { ...NEAR_ME_LOCATION_OPTIONS, maximumAge: 0 };
+
 export type NearMeLocationFailure =
   /** The reader refused the browser prompt, or the site is blocked. */
   | "denied"
@@ -59,4 +65,11 @@ export function nearMeLocationMessage(failure: NearMeLocationFailure): string {
     default:
       return "We could not find your location. Check your signal or pick an area.";
   }
+}
+
+/** The same failures on a page that keeps the answer it already has. */
+export function nearMeUpdateMessage(failure: NearMeLocationFailure): string {
+  return failure === "denied"
+    ? "Location's off. Still showing your last position."
+    : "We couldn't get your new position. Still showing your last one.";
 }

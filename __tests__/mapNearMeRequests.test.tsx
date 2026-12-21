@@ -11,7 +11,7 @@ import { lastMapView, rememberMapView } from "@/lib/mapHistoryCamera";
 import { readMapChosenArea, writeMapChosenArea } from "@/lib/mapChosenArea";
 import type { Venue } from "@/lib/venues";
 
-vi.mock("@/lib/mapReaderPosition", () => ({ latchMapReaderLocationWatch: vi.fn() }));
+vi.mock("@/lib/mapReaderPosition", () => ({ latchMapReaderLocationWatch: vi.fn(), renewMapReaderLocationWatch: vi.fn() }));
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 let root: Root;
@@ -134,6 +134,13 @@ it.each(["tap", "arrival", "resume", "crawl"] as const)("publishes current %s lo
   expect(readMapChosenArea()).toEqual(mode === "crawl" ? area : {
     cityId: "london", label: "Near me", slug: "near-me", kind: "near-me",
   });
+});
+
+it.each(["tap", "update", "crawl"] as const)("asks the device for a new position when a %s follows an answer", (mode) => {
+  act(() => actions.runNearMe("tap"));
+  act(() => callbacks[0]!.success(position));
+  act(() => mode === "crawl" ? actions.startNearbyCrawl() : actions.runNearMe(mode));
+  expect(callbacks[1]!.options).toEqual({ enableHighAccuracy: false, timeout: 7000, maximumAge: 0 });
 });
 
 const failures = [
