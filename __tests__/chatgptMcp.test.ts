@@ -540,9 +540,9 @@ it("keeps coffee and large packs behind the menu checks and recognises cider pin
 it("keeps alcohol out of ordinary drink searches but finds named spirits and cocktails", async () => {
   useMenuDate();
   const client = await connect();
-  async function drinks(drink: string, location: string | { lat: number; lng: number } = "London") {
+  async function drinks(drink: string, location: string | { lat: number; lng: number } = "London", limit = 5) {
     const result = await client.callTool({ name: "find_cheap_drinks", arguments: {
-      ...(typeof location === "string" ? { place: location } : location), drink, serving: "any", limit: 5,
+      ...(typeof location === "string" ? { place: location } : location), drink, serving: "any", limit,
     } });
     expect(result.isError).not.toBe(true);
     return (result.structuredContent as { pubs: Array<{ drink: string; category: string }> }).pubs;
@@ -557,6 +557,13 @@ it("keeps alcohol out of ordinary drink searches but finds named spirits and coc
   for (const row of [...tea, ...await drinks("iced tea")]) {
     expect(["other", "soft-drink", "alcohol-free"]).toContain(row.category);
   }
+  const manchester = { lat: 53.48075, lng: -2.24832 };
+  const hotTea = await drinks("tea", manchester, 10);
+  expect(hotTea.length).toBeGreaterThan(0);
+  for (const row of hotTea) expect(row.drink).not.toMatch(/\biced?\b/i);
+  expect(await drinks("iced tea", manchester, 10)).toContainEqual(expect.objectContaining({
+    id: "venue-mcr-19gim6q", drink: "PEACH ICED TEA", priceGbp: 3.95,
+  }));
   const espresso = await drinks("espresso");
   expect(espresso.length).toBeGreaterThan(0);
   for (const row of espresso) expect(row.category).toBe("coffee");
