@@ -1053,19 +1053,6 @@ function MapApplication({ model }: { model: LiveMapModel }) {
   // The planner's own exits go Back when it is the top entry, so its browser entry goes too.
   const exitPlanning = useCallback(() => surfaceLeaveRef.current("planner", closePlanning), [closePlanning]);
   const togglePlanning = useCallback(() => (planningOpen ? exitPlanning() : openPlanning()), [exitPlanning, openPlanning, planningOpen]);
-  // The ambient lane describes the MAP. With the map's own venue view in the
-  // canvas's place, a road-closure or another-city banner is a claim about
-  // something the reader cannot see, and at 1440 it landed straight over the
-  // card's sentence and first pub row.
-  // ONE BANNER AT A TIME, and while the first-visit strip is up the strip IS
-  // it (captain, 7 Sep 2026, over walk finding B9: eighteen controls, a closure
-  // banner and the card at 1440 before a pin was tapped). The closure banner
-  // is not lost, only deferred: it arrives the moment the ask is answered, and
-  // on this surface the reader's own first move answers it.
-  const ambientBannerLaneOpen =
-    ambientBannerLane
-    && !showMapArrivalCard && !(curatedWalk && planningOpen)
-    && mapAmbientBannersVisible({ canvasUnavailable: mapCanvasUnavailable });
 
   // Greater London locality gazetteer (public/data/london_localities.json) —
   // hundreds of neighbourhood names the basemap paints, so map search can fly to
@@ -1287,6 +1274,19 @@ function MapApplication({ model }: { model: LiveMapModel }) {
     // camera had drawn anything.
     viewportSettled: mapBounds !== null,
   });
+  // The ambient lane describes the MAP. With the map's own venue view in the
+  // canvas's place, a road-closure or another-city banner is a claim about
+  // something the reader cannot see, and at 1440 it landed straight over the
+  // card's sentence and first pub row.
+  // ONE BANNER AT A TIME, and while the first-visit strip is up the strip IS
+  // it (captain, 7 Sep 2026, over walk finding B9: eighteen controls, a closure
+  // banner and the card at 1440 before a pin was tapped). The closure banner
+  // is not lost, only deferred: it arrives the moment the ask is answered, and
+  // on this surface the reader's own first move answers it.
+  const ambientBannerLaneOpen =
+    ambientBannerLane && !baseLedChrome
+    && !showMapArrivalCard && !(curatedWalk && planningOpen)
+    && mapAmbientBannersVisible({ canvasUnavailable: mapCanvasUnavailable });
 
   const shouldBuildSuggestedRoute = suggestedRouteWanted({
     hasFixedWalk: Boolean(curatedWalk), hasReactiveLogIntent: hasReactiveLogIntent || hasCategoryPriceIntent,
@@ -4296,7 +4296,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
           view (design judgement 2026-08-01,
           finding 2.15). They used to park in the exact centre of the
           viewport, over the pins the map exists to show. */}
-      {ambientBannerLaneOpen && !baseLedChrome ? (
+      {ambientBannerLaneOpen ? (
         <CitySuggestBanner
           cityId={cityId}
           onLocationFound={(location) => {
@@ -4312,7 +4312,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
           viewedArea={mapBounds && settledMapBoundsCityId === cityId
             ? cityStatusArea
             : null}
-          allowCitywideStatus={ambientBannerLaneOpen && !baseLedChrome}
+          allowCitywideStatus={ambientBannerLaneOpen}
         />
       ) : null}
       {/* F3: concierge as map home — a first-class grounded ask affordance in
