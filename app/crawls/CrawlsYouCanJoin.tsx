@@ -14,6 +14,7 @@ import {
   type OpenCrawlListing,
 } from "@/lib/openCrawl";
 import SampleSkeleton from "@/components/ui/sample-skeleton";
+import { crawlMeetingClosure, crawlMeetingLine } from "@/lib/crawlMeetingPlace";
 import { crewPath } from "@/lib/socialCrewsUi";
 import { authedActionFetch } from "@/lib/authedFetch";
 import { loadSurfaceJson } from "@/lib/surfaceDataCache";
@@ -130,7 +131,7 @@ export default function CrawlsYouCanJoin() {
                   {`@${crawl.hostHandle}, ${WHEN.format(new Date(Date.parse(crawl.startTime)))}`}
                 </p>
                 <p className="openCrawlsMeta">
-                  {`Meet at ${crawl.meetingVenueName}. ${openCrawlPlacesLine(left)}.`}
+                  {`${crawlMeetingLine(crawl.meetingVenueName, crawlMeetingClosure(crawl.meetingVenueId, crawl.startTime))} ${openCrawlPlacesLine(left)}.`}
                 </p>
                 <OpenCrawlSignals tags={crawl.tags} newFacesWelcome={crawl.newFacesWelcome} className="openCrawlsMeta" />
                 <Link<string>
