@@ -1,12 +1,12 @@
 {
   "source": "PubWatch UK",
   "sourceId": "pubwatch-uk",
-  "readAt": "2026-12-18T04:22:48.429Z",
+  "readAt": "2026-12-19T16:52:29.843Z",
   "counts": {
-    "pagesRead": 142,
-    "pricedPages": 118,
+    "pagesRead": 143,
+    "pricedPages": 119,
     "droppedUnnamed": 0,
-    "rows": 349
+    "rows": 352
   },
   "rows": [
     {
@@ -3314,6 +3314,33 @@
       "servingSize": "Pint",
       "priceGbp": 4.6,
       "observedAt": "2026-10-19"
+    },
+    {
+      "venueId": "venue-uk-w1306109179",
+      "sourceUrl": "https://pubwatchuk.co.uk/east-of-england/venue/rural-east-of-england--overstrand-bar-club--w1306109179",
+      "priceGbp": 4,
+      "observedAt": "2026-12-15",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint"
+    },
+    {
+      "venueId": "venue-uk-w1306109179",
+      "sourceUrl": "https://pubwatchuk.co.uk/east-of-england/venue/rural-east-of-england--overstrand-bar-club--w1306109179",
+      "priceGbp": 4,
+      "observedAt": "2026-12-15",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint"
+    },
+    {
+      "venueId": "venue-uk-w1306109179",
+      "sourceUrl": "https://pubwatchuk.co.uk/east-of-england/venue/rural-east-of-england--overstrand-bar-club--w1306109179",
+      "priceGbp": 4.5,
+      "observedAt": "2026-12-15",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint"
     }
   ]
 }
