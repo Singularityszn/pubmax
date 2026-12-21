@@ -76,7 +76,7 @@ const grill = {
 let container: HTMLDivElement;
 let root: Root;
 let food: () => Response | Promise<Response>;
-let save: (ending: string) => Response;
+let save: (ending: string, endingSelection?: unknown) => Response;
 let stops: { venueId: string; venueName: string; position: number }[];
 
 const show = (screen: ReactNode) => act(async () => root.render(screen));
@@ -96,14 +96,17 @@ beforeEach(() => {
   food = () => Response.json({ terminals: [grill] });
   stops = night.stops;
   writeActivePlan({ id: PLAN, startTime: night.plan.startTime, stopIndex: 0, endingPreview: "food" });
-  save = (ending) => Response.json({
+  save = (ending, endingSelection) => Response.json({
     ...night, ending,
-    completion: { id: "completion-1", planId: PLAN, ending, completedAt: "2026-07-13T23:00:00.000Z", routeSnapshot: night.stops },
+    completion: { id: "completion-1", planId: PLAN, ending, endingSelection, completedAt: "2026-07-13T23:00:00.000Z", routeSnapshot: night.stops },
     eventTokens: { planCompleted: "token-1", meaningfulCoreAction: "token-2" },
   });
   vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
-    if (url.includes("/complete")) return save(JSON.parse(String(init?.body)).ending);
+    if (url.includes("/complete")) {
+      const { ending, endingSelection } = JSON.parse(String(init?.body));
+      return save(ending, endingSelection);
+    }
     if (url.includes("/getin")) return Response.json({ planId: PLAN, stops: [] });
     if (url.includes(`/api/plans/${PLAN}`)) return Response.json({ ...night, stops });
     if (url.includes("/api/late-food")) return food();
@@ -206,7 +209,7 @@ describe("a food read that has not answered, or that failed", () => {
     expect(said).toEqual([
       "Checking late food…", "We couldn't check late food.Retry",
       "Checking late food…", "We couldn't check late food.Retry",
-      "Checking late food…", "Late food nearby: 1 open now",
+      "Checking late food…", "Late food nearby: 1 place",
     ]);
   });
 
@@ -234,22 +237,91 @@ describe("a food read that has not answered, or that failed", () => {
     expect(moments("late_food_viewed")).toEqual([]);
   });
 
-  it.each([
-    ["the check fails", () => Response.json({ error: "Down" }, { status: 503 }), "We couldn't check late food.", ["1-3"]],
-    ["the check finds none", () => Response.json({ terminals: [] }), "No late food worth", ["1-3", "0"]],
-  ])("takes a place off the list when it closes, and checks again: %s", async (_case, then, words, bands) => {
-    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-07-13T20:30:00.000Z") });
+  describe("when a place closes while the card is open", () => {
     const tenPm = [{ open: "12:00", close: "22:00", closesNextDay: false }];
-    food = () => Response.json({ terminals: [{ ...grill, hours: { service: "Open until 22:00", weekly: { ...weekly, monday: tenPm, sunday: tenPm } } }] });
+    const early = { ...grill, id: "burger-1", name: "The Early Burger", hours: { service: "Open until 22:00", weekly: { ...weekly, monday: tenPm, sunday: tenPm } } };
+    const rows = () => [...container.querySelectorAll<HTMLButtonElement>('[aria-label^="Confirm food ending"]')];
+    const at = (time: string) => act(async () => {
+      vi.setSystemTime(new Date(`2026-07-13T${time}:00.000Z`));
+      window.dispatchEvent(new Event("focus"));
+    });
+    let reads: number;
+    let answer: unknown[];
+
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-07-13T20:30:00.000Z") });
+      reads = 0;
+      food = () => { reads += 1; return Response.json({ terminals: answer }); };
+    });
+
+    it("keeps every row in its place, and does not let the person choose the closed one", async () => {
+      answer = [early, grill];
+      await show(<NightModeCard />);
+      await shows("The Early Burger");
+      const before = rows();
+      before[0]!.focus();
+
+      await at("21:00");
+      expect(rows()).toEqual(before);
+      expect(before.map((row) => row.getAttribute("aria-label"))).toEqual([
+        "Confirm food ending with The Early Burger. Closed now", "Confirm food ending with The Late Grill",
+      ]);
+      expect(before[0]!.closest("li")!.textContent).toContain("Closed now");
+      expect(document.activeElement).toBe(before[0]);
+      expect(before[0]!.disabled, "a disabled button drops the focus in a browser").toBe(false);
+      expect(reads).toBe(1);
+
+      await act(async () => before[0]!.click());
+      expect(moments("late_food_added", "plan_completed")).toEqual([]);
+      await act(async () => before[1]!.click());
+      expect(moments("late_food_added")).toHaveLength(1);
+    });
+
+    it("reads again only when the person asks, after every place has closed", async () => {
+      answer = [early];
+      await show(<NightModeCard />);
+      await shows("The Early Burger");
+      expect(container.textContent).not.toContain("Check for food that is open");
+
+      await at("21:00");
+      expect(rows()).toHaveLength(1);
+      expect(reads).toBe(1);
+      answer = [];
+      await tap("Check for food that is open");
+      await shows("No late food worth");
+      expect(rows()).toHaveLength(0);
+      expect(moments("late_food_viewed")).toEqual([["late_food_viewed", { resultBand: "1-3" }], ["late_food_viewed", { resultBand: "0" }]]);
+    });
+
+    it("keeps the chosen place on the finished night, from the saved ending", async () => {
+      answer = [early, grill];
+      await show(<NightModeCard />);
+      await shows("The Early Burger");
+      await act(async () => rows()[0]!.click());
+      const finished = () => container.querySelector(".nightCard__endingResult")?.textContent;
+      await vi.waitFor(() => expect(finished()).toContain("The Early Burger"));
+      const saved = finished();
+      expect(saved).not.toContain("The Late Grill");
+
+      answer = [];
+      await at("23:00");
+      await tap("Discard local recap");
+      expect(finished()).toBe(saved);
+    });
+  });
+
+  it("puts a place that arrives later below the places that already show", async () => {
+    const { loadSlimVenues } = await import("@/lib/venuesSlim");
+    let arrive!: (rows: unknown[]) => void;
+    vi.mocked(loadSlimVenues).mockReturnValueOnce(new Promise((resolve) => { arrive = resolve as typeof arrive; }) as never);
     await show(<NightModeCard />);
     await shows("The Late Grill");
-
-    food = then;
-    vi.setSystemTime(new Date("2026-07-13T21:00:00.000Z"));
-    await act(async () => { window.dispatchEvent(new Event("focus")); });
-    expect(container.textContent).not.toContain("The Late Grill");
-    await shows(words);
-    expect(moments("late_food_viewed")).toEqual(bands.map((resultBand) => ["late_food_viewed", { resultBand }]));
+    food = () => Response.json({ terminals: [{ ...grill, id: "noodles-1", name: "Near Noodles" }, { ...grill, walkingDetour: { minutes: 9 } }] });
+    await act(async () => arrive([{ id: "venue-122cuu1", name: "The George", lat: 51.46, lng: -0.13 }]));
+    await shows("Near Noodles");
+    expect([...container.querySelectorAll(".nightCard__foodList li")].map((row) => row.textContent)).toEqual([
+      expect.stringMatching(/The Late Grill.*9 min/), expect.stringContaining("Near Noodles"),
+    ]);
   });
 });
 
