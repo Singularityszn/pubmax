@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import { londonFamousPubs, londonWeekNumber, pickPubOfTheWeek } from "@/lib/guides";
 import type { HistoricPub } from "@/lib/historic";
+import type { CuratedCrawl } from "@/lib/curatedCrawls";
+import { openWalks } from "@/lib/openWalks";
 
 function pub(overrides: Partial<HistoricPub> & { name: string }): HistoricPub {
   const slug = overrides.slug ?? overrides.name.toLowerCase().replace(/[^a-z0-9]+/g, "-");
@@ -120,5 +122,24 @@ describe("londonFamousPubs", () => {
       }),
     ]);
     expect(famous.map((row) => row.name)).toEqual(["Old Wharf", "Century Arms", "Warehouse Inn", "Victorian Vaults"]);
+  });
+});
+
+describe("openWalks", () => {
+  const demolished = "venue-t4fgwh";
+  const alsoGone = "venue-11sd2zf";
+  const walk = (id: string, venueIds: string[]): CuratedCrawl =>
+    ({ id, name: id, blurb: "A walk.", crawlStyle: "heritage", venueIds });
+
+  it("leaves a closed pub out of a walk, and drops a walk with fewer than two open pubs", () => {
+    const walks = openWalks([
+      walk("one-gone", ["venue-a", demolished, "venue-b"]),
+      walk("one-left", [demolished, "venue-a", alsoGone]),
+      walk("all-open", ["venue-a", "venue-b"]),
+    ]);
+    expect(walks.map(({ id, venueIds }) => [id, venueIds])).toEqual([
+      ["one-gone", ["venue-a", "venue-b"]],
+      ["all-open", ["venue-a", "venue-b"]],
+    ]);
   });
 });

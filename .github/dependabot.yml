@@ -23,6 +23,10 @@ updates:
         versions: [">=1.10.0"]
       - dependency-name: "@opentelemetry/exporter-trace-otlp-proto"
         versions: [">=0.300.0"]
+      # jsdom 31.3 moved a file that Vitest reads for the bytes of a Blob, so
+      # photo tests fail on Node 24 and 26. Issue #5315 says when to remove this.
+      - dependency-name: "jsdom"
+        versions: [">=31.3.0"]
     groups:
       # The test-only @elevenlabs/client pin must equal the exact client that
       # @elevenlabs/react depends on, or the voice SDK tests see two copies.

@@ -8,11 +8,11 @@ import { useNearbyCameraFraming } from "@/components/map/canvas/useMapCamera";
 import { useNearMeRequests, type PendingNearMeRequest } from "@/components/map/pubmap/useNearMeRequests";
 import { currentCameraRequestToken, nextCameraRequestToken } from "@/lib/cameraIntent";
 import { lastMapView, rememberMapView } from "@/lib/mapHistoryCamera";
-import { renewMapReaderLocationWatch } from "@/lib/mapReaderPosition";
+import { watchCurrentPosition } from "@/lib/mapLocationExposure";
 import { readMapChosenArea, writeMapChosenArea } from "@/lib/mapChosenArea";
 import type { Venue } from "@/lib/venues";
 
-vi.mock("@/lib/mapReaderPosition", () => ({ latchMapReaderLocationWatch: vi.fn(), renewMapReaderLocationWatch: vi.fn() }));
+vi.mock("@/lib/mapReaderPosition", () => ({ latchMapReaderLocationWatch: vi.fn() }));
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 let root: Root;
@@ -53,7 +53,6 @@ beforeEach(() => {
   root = createRoot(host);
   callbacks.length = 0;
   answered = null;
-  vi.mocked(renewMapReaderLocationWatch).mockClear();
   vi.stubGlobal("navigator", { geolocation: {
     getCurrentPosition: (success: PositionCallback, error?: PositionErrorCallback | null, options?: PositionOptions) => callbacks.push({ success, error, options }),
   } });
@@ -143,10 +142,28 @@ it.each(["tap", "arrival", "resume", "crawl"] as const)("publishes current %s lo
 it.each(["tap", "update", "crawl"] as const)("asks the device for a new position when a %s follows an answer", (mode) => {
   act(() => actions.runNearMe("tap"));
   act(() => callbacks[0]!.success(position));
-  expect(renewMapReaderLocationWatch).not.toHaveBeenCalled();
   act(() => mode === "crawl" ? actions.startNearbyCrawl() : actions.runNearMe(mode));
-  expect(renewMapReaderLocationWatch).toHaveBeenCalledTimes(1);
   expect(callbacks[1]!.options).toEqual({ enableHighAccuracy: false, timeout: 7000, maximumAge: 0 });
+});
+
+it("every running watch lets go before each press, the first one too, and starts again after it", async () => {
+  const steps: string[] = [];
+  const request = vi.spyOn(navigator.geolocation, "getCurrentPosition").mockImplementation(() => { steps.push("ask"); });
+  const watch = (name: string) => ({
+    watchPosition: (success: PositionCallback) => { steps.push(`${name} on`); success(position); return 1; },
+    clearWatch: () => { steps.push(`${name} off`); },
+  });
+  const stops = ["dot", "share"].map((name) => watchCurrentPosition(() => {}, null, {}, watch(name)));
+  steps.length = 0;
+  for (let press = 0; press < 2; press += 1) {
+    await act(async () => actions.runNearMe("tap"));
+    expect(steps.splice(0)).toEqual(["dot off", "share off", "ask", "dot on", "share on"]);
+  }
+  for (const stop of stops) stop();
+  steps.length = 0;
+  await act(async () => actions.runNearMe("tap"));
+  expect(steps).toEqual(["ask"]);
+  request.mockRestore();
 });
 
 it.each([
