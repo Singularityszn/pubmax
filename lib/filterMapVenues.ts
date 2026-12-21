@@ -64,6 +64,18 @@ export function mapFiltersSuspendUkBasePubs(filters: Filters): boolean {
 }
 
 /**
+ * True while a filter asks for a fact that only a loaded venue row carries. A
+ * pub known by its name, place and price alone cannot pass such a filter.
+ */
+export function mapFiltersNeedVenueFacts(filters: Filters): boolean {
+  return mapFiltersSuspendUkBasePubs(filters)
+    || Boolean((filters.drinkCategory && filters.drinkCategory !== "beer") || filters.drinkBrand || filters.drinkSubtype
+      || filters.topShelfOnly || filters.requirePintDrops || filters.requireFood || filters.requireCocktails
+      || filters.requireNonAlcoholic || filters.requireWater || filters.requireHeritage || filters.canonicalOnly
+      || (filters.zone && filters.zone !== "all"));
+}
+
+/**
  * Keep a deep-linked / selected venue on the canvas even if filters exclude it.
  *
  * Returns `filtered` ITSELF whenever nothing has to be added. The canvas

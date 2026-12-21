@@ -70,6 +70,7 @@ import { CLUSTER_PRICE_NONE, CLUSTER_RADIUS_PX } from "@/lib/mapClusterSource";
 import { raisePalPicksScrim } from "./palPicksScrim";
 import { buildLegRoute } from "./legRouteScene";
 import { buildUkBaseOverview } from "./ukBaseOverviewLayers";
+import { buildUkBaseSelectedPill, ukBaseRingFilter } from "./ukBaseSelectedPin";
 
 // The two zooms that shape pub density. They are deliberately NOT the same
 // number any more:
@@ -1093,7 +1094,7 @@ export function buildUkBase(ctx: SceneCtx) {
       attribution: OSM_ATTRIBUTION,
     });
   }
-  // The tapped base pub. A quieter ring than the curated `pubs-selected` double
+  // The tapped base pub with no price. A quieter ring than the curated `pubs-selected` double
   // ring (this pin has nothing to be proud of yet), but a tap must always be
   // answered on the map, not only in the sheet. Ink, like every selection.
   addLayerOnce({
@@ -1101,7 +1102,7 @@ export function buildUkBase(ctx: SceneCtx) {
     type: "circle",
     source: "uk-base",
     minzoom: UK_BASE_MIN_ZOOM,
-    filter: ["==", ["get", "id"], selectedId],
+    filter: ukBaseRingFilter(selectedId),
     paint: {
       "circle-color": "rgba(0,0,0,0)",
       "circle-radius": ["interpolate", ["linear"], ["zoom"], 12, 7, 17, 12],
@@ -2134,6 +2135,7 @@ export function assembleSceneCritical(ctx: SceneCtx) {
   buildLegRoute(ctx);
   buildBandCorridor(ctx);
   buildPubs(ctx);
+  buildUkBaseSelectedPill(ctx, SELECTED_PRICE_PILL_TEXT_SIZE_EXPR, PIN_PRICE_PILL_FIT_PADDING);
   buildCoffeePilot(ctx);
   buildRouteLegTimes(ctx);
   buildRouteStops(ctx);

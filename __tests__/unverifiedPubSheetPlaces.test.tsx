@@ -154,7 +154,7 @@ it.each([new Date().toISOString(), "2020-01-01T00:00:00.000Z"])("keeps a listed 
     expect(container.textContent).toContain("£6.50");
     expect(container.textContent).not.toMatch(/Guinndex|recorded|may have changed/i);
     expect(container.querySelector('a[href*="guinndex.co.uk"]')).toBeNull();
-    expect(container.querySelector(".unverifiedPubTag")?.textContent).toBe("Price");
+    expect(container.querySelector(".unverifiedPubTag")).toBeNull();
     vi.stubGlobal("fetch", vi.fn(() => new Promise<Response>(() => {})));
     const nextPub = { ...pub, id: "venue-osm-n2" };
     const nextPrices = { ...communityPrices, venuePriceStatus: new Map([[nextPub.id, "ready" as const]]) };
