@@ -38,9 +38,9 @@ import { COMMENT_DRAFT_PREFIX } from "@/lib/socialDrafts";
 import { showLegRouteOnMap } from "@/lib/legRouteOnMap";
 import { forgetOutingSteps } from "@/lib/outingStepsSession";
 import { guestPlanIsSomebodyElses, noteGuestTab, LINK_SIGN_IN_KEY, TAB_SIGN_IN_KEY } from "@/lib/guestPlanProof";
-import { PLAN_DRAFT_KEY, PLAN_DRAFT_V2_KEY, PLAN_ONBOARDING_ALTERNATIVE_KEY } from "@/lib/planDraftStorage";
+import { PLAN_ONBOARDING_ALTERNATIVE_KEY } from "@/lib/planDraftStorage";
 import { giveBackOwnerPlan, PLAN_OWNER_HOLD_KEY, PLAN_OWNER_HOLD_PREFIX, setAsideOwnerPlan } from "@/lib/planOwnerHold";
-import { PLAN_ACTION_RETURN_KEY, PLAN_SIGN_IN_KEY, PLAN_HANDOFF_SESSION_KEYS, PUB_IMPORT_REVIEW_KEY, takeGuestPlanForSignIn, restoreGuestPlanAfterSignIn } from "@/lib/planSignIn";
+import { PLAN_ACTION_RETURN_KEY, PLAN_SIGN_IN_KEY, PLAN_HANDOFF_SESSION_KEYS, takeGuestPlanForSignIn, restoreGuestPlanAfterSignIn } from "@/lib/planSignIn";
 import { claimPubImportReview, putBackPubImportReview } from "@/lib/pubImportReview";
 import { safeLocalStorage, safeSessionStorage } from "@/lib/safeStorage";
 import { ASK_PLAN_DRAFT_STORAGE_KEY } from "@/lib/ask/types";
@@ -236,21 +236,26 @@ export function liveAccountDeparted(
   return previousUserId !== null && previousUserId !== nextUserId;
 }
 
-/** How many times an account reached this page and found somebody else's work in it. */
+/** How many times an account reached this page and found somebody else's Plan in it. */
 export function readStrangerArrivals(): number {
   return strangerArrivals;
 }
 
-/** Drops a guest's work before the account that reached this tab can read it. */
+/** A guest's Plan in this tab: its request, its stops, an imported list, and whatever would resume or restore it. */
+const GUEST_PLAN_SESSION_KEYS = [
+  ...PLAN_HANDOFF_SESSION_KEYS, PLAN_SIGN_IN_KEY, PLAN_ACTION_RETURN_KEY, PLAN_ONBOARDING_ALTERNATIVE_KEY, PLAN_OWNER_HOLD_KEY, TAB_SIGN_IN_KEY,
+] as const;
+
+/** Drops a guest's Plan before the account that reached this tab can read it. Their other drafts are not its business. */
 function dropSomebodyElsesPlan(userId: string, local: SweepableStorage | null, session: SweepableStorage | null, openPage: boolean): boolean {
   if (!guestPlanIsSomebodyElses(local, session, userId)) return false;
-  const hadPlan = [PLAN_DRAFT_KEY, PLAN_DRAFT_V2_KEY, PUB_IMPORT_REVIEW_KEY].some((key) => readKey(session, key) !== null);
+  const hadPlan = PLAN_HANDOFF_SESSION_KEYS.some((key) => readKey(session, key) !== null);
   if (openPage) strangerArrivals += 1;
-  clearDeviceAccountSessionArtifacts(session);
-  if (hadPlan) {
-    writeKey(session, GUEST_PLAN_CLEARED_KEY, "1");
-    announceSessionChange();
-  }
+  showLegRouteOnMap(null);
+  for (const key of GUEST_PLAN_SESSION_KEYS) removeKey(session, key);
+  removePrefixed(session, [PLAN_OWNER_HOLD_PREFIX]);
+  if (hadPlan) writeKey(session, GUEST_PLAN_CLEARED_KEY, "1");
+  announceSessionChange();
   return true;
 }
 

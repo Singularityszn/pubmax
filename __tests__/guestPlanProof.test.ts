@@ -61,6 +61,16 @@ describe("a guest's Plan in this tab", () => {
     expect(readPubImportReview(session, "user-b") !== null).toBe(given);
   });
 
+  it("clears a stranger's Plan, and leaves their other unfinished work as it was", () => {
+    const { local, session } = guestTab(false);
+    const others = { "pubmax_pint_drop_draft:pub-1": "6.40", "pubmax:referral-follow-handle": "sam" };
+    for (const [key, value] of Object.entries(others)) session.setItem(key, value);
+    otherTabBinds(local, "user-b", true);
+    bindDeviceAccountOwner("user-b", local, session);
+    expect(session.getItem("pubmax:plan-draft:v2")).toBeNull();
+    for (const [key, value] of Object.entries(others)) expect(session.getItem(key)).toBe(value);
+  });
+
   it("stays with the guest who signs in on this tab", () => {
     const { local, session } = guestTab(true);
     noteTabSignIn(session, token("user-a"));

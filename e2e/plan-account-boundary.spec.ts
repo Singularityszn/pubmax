@@ -88,7 +88,7 @@ async function shot(page: Page, name: string) {
 async function signedIn(page: Page, account: 'A' | 'B', accounts: BoundaryAccounts = ACCOUNTS) {
   await expect(page.getByRole('button', { name: `Account options for ${accounts[account].name}`, exact: true })).toBeVisible();
 }
-async function providerEvent(page: Page, account: 'A' | 'B' | null, event?: string) {
+async function providerSignsIn(page: Page, account: 'A' | 'B' | null, event?: string) {
   const user = account ? ACCOUNTS[account] : null;
   await page.evaluate(({ key, user, jwt, event }) => {
     const session = user ? { access_token: jwt, refresh_token: user.refreshToken, expires_in: 3600,
@@ -105,6 +105,9 @@ async function providerEvent(page: Page, account: 'A' | 'B' | null, event?: stri
     channel.postMessage({ event: event ?? (session ? 'SIGNED_IN' : 'SIGNED_OUT'), session });
     setTimeout(() => channel.close(), 100);
   }, { key: AUTH_STORAGE_KEY, user, jwt: user ? accessJwt(user) : null, event });
+}
+async function providerEvent(page: Page, account: 'A' | 'B' | null, event?: string) {
+  await providerSignsIn(page, account, event);
   if (account) await signedIn(page, account);
   else await expect(page.getByRole('button', { name: /Account options/ })).toHaveCount(0);
 }
@@ -521,6 +524,32 @@ test('a guest Plan open in this tab never shows for an account that signs in fro
   await signedIn(page, 'B');
   await expect(planner(page)).toBeVisible();
   await expect(page.locator('.planStop')).toHaveCount(0);
+});
+
+test('a guest who opens their own emailed link keeps the Plan when the proof comes after the account', async ({ page, baseURL }) => {
+  await page.setViewportSize({ width: 1024, height: 844 });
+  await seed(page, null);
+  await serveAsPublicSite(page, baseURL!);
+  await page.goto(`${PUBLIC_SITE}/plan`);
+  await generate(page);
+  const stops = await page.locator('.planStop__name').allTextContents();
+  await page.route('**/auth/v1/otp**', route => route.fulfill({ json: {} }));
+  await page.locator('.authUserNav .authCompactTrigger:visible').click();
+  const email = page.getByPlaceholder('you@example.com').and(page.locator(':visible'));
+  await email.fill('guest@example.test');
+  const asked = page.waitForRequest('**/auth/v1/otp**');
+  await email.press('Enter');
+  const attemptId = new URL(new URL((await asked).url()).searchParams.get('redirect_to')!).searchParams.get('_authAttempt');
+  await providerSignsIn(page, 'A');
+  await expect(page.getByText('Checking your saved plan…', { exact: true })).toBeVisible();
+  await expect(page.locator('.planStop')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Lock it in', exact: true })).toHaveCount(0);
+  await page.evaluate(proof => {
+    localStorage.setItem('pubmax:link-sign-in:v1', proof);
+    window.dispatchEvent(new StorageEvent('storage', { key: 'pubmax:link-sign-in:v1', newValue: proof, storageArea: localStorage }));
+  }, JSON.stringify({ attemptId, userId: ACCOUNTS.A.id }));
+  await signedIn(page, 'A');
+  await expect(page.locator('.planStop__name')).toHaveText(stops);
 });
 
 for (const door of ['provider return', 'login page'] as const) {

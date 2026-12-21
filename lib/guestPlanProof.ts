@@ -7,6 +7,7 @@
 
 type ReadableStorage = Pick<Storage, "getItem">;
 type WritableStorage = Pick<Storage, "getItem" | "setItem">;
+type RemovableStorage = Pick<Storage, "getItem" | "removeItem">;
 
 type TabRecord = {
   /** The device's owner when this tab last had no account. Empty means nobody. */
@@ -63,6 +64,12 @@ export function noteTabSignIn(session: WritableStorage | null, accessToken: stri
   if (userId) note(session, { signedIn: { userId, expiresAt: now + AUTH_ATTEMPT_TTL_MS } });
 }
 
+/** A sign-in that did not finish proves nothing. */
+export function forgetTabSignIn(session: WritableStorage | null, accessToken: string): void {
+  const { signedIn } = read<TabRecord>(session, TAB_SIGN_IN_KEY);
+  if (signedIn && signedIn.userId === tokenUserId(accessToken)) note(session, { signedIn: undefined });
+}
+
 /** Written before the session is installed, so the tab that asked can read it when the account arrives. */
 export function noteLinkSignIn(local: WritableStorage | null, attemptId: string | null, accessToken: string): void {
   const userId = tokenUserId(accessToken);
@@ -71,6 +78,14 @@ export function noteLinkSignIn(local: WritableStorage | null, attemptId: string 
     local?.setItem(LINK_SIGN_IN_KEY, JSON.stringify({ attemptId, userId }));
   } catch {
     // The tab that asked then treats the arrival as somebody else's.
+  }
+}
+
+export function forgetLinkSignIn(local: RemovableStorage | null, attemptId: string | null): void {
+  try {
+    if (attemptId && read<{ attemptId: string }>(local, LINK_SIGN_IN_KEY).attemptId === attemptId) local?.removeItem(LINK_SIGN_IN_KEY);
+  } catch {
+    // Storage that cannot be changed did not keep the proof either.
   }
 }
 
@@ -87,4 +102,10 @@ export function guestPlanIsSomebodyElses(
   if (!attempt || !(attempt.expiresAt > now)) return true;
   const link = read<{ attemptId: string; userId: string }>(local, LINK_SIGN_IN_KEY);
   return link.attemptId !== attempt.id || link.userId !== userId;
+}
+
+/** This tab asked for a link that can still be opened, so the proof for `userId` may be on its way. */
+export function guestPlanAwaitsProof(local: ReadableStorage | null, session: ReadableStorage | null, userId: string, now = Date.now()): boolean {
+  const { attempt } = read<TabRecord>(session, TAB_SIGN_IN_KEY);
+  return Boolean(attempt && attempt.expiresAt > now) && guestPlanIsSomebodyElses(local, session, userId, now);
 }

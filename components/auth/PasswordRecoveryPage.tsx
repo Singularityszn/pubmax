@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import Screen from "@/components/ui/screen";
 import { captureRecoverySessionBaseline, installRecoveredSession, preloadPasswordRecoveryAuth } from "@/lib/authClient";
 import { readProviderAccountSignal } from "@/lib/authProviderRevision";
-import { noteTabSignIn } from "@/lib/guestPlanProof";
+import { forgetTabSignIn, noteTabSignIn } from "@/lib/guestPlanProof";
 import { safeSessionStorage } from "@/lib/safeStorage";
 import { useClientReady } from "@/lib/useClientReady";
 import { parseEmail, MAX_EMAIL_LENGTH } from "@/lib/emailAddress";
@@ -20,6 +20,18 @@ import "./passwordRecovery.css";
 
 function disposeFinisher(pending: ReturnType<typeof createPasswordRecoveryFinisher> | null): void {
   void pending?.then(finisher => finisher.dispose()).catch(() => {});
+}
+
+/** The person is on this tab, so a finished install proves the guest here is them. A failed one proves nothing. */
+async function installHere(...args: Parameters<typeof installRecoveredSession>): ReturnType<typeof installRecoveredSession> {
+  const token = args[0].access_token;
+  noteTabSignIn(safeSessionStorage(), token);
+  let installed: Awaited<ReturnType<typeof installRecoveredSession>> | null = null;
+  try {
+    return installed = await installRecoveredSession(...args);
+  } finally {
+    if (installed !== "installed") forgetTabSignIn(safeSessionStorage(), token);
+  }
 }
 
 function recoveryPresentation(state: RecoveryFormState) {
@@ -198,8 +210,7 @@ export default function PasswordRecoveryPage({ reset = false }: { reset?: boolea
           return;
         }
         if (accountSignal.aborted) throw new Error();
-        noteTabSignIn(safeSessionStorage(), result.session.access_token);
-        const installed = await installRecoveredSession(result.session, () => ownsOperation() && !accountSignal.aborted, baseline);
+        const installed = await installHere(result.session, () => ownsOperation() && !accountSignal.aborted, baseline);
         if (!ownsOperation()) return;
         if (installed === "unavailable") {
           clearRecovery();

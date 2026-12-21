@@ -3,10 +3,16 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 
 import { forgetGuestPlanWasCleared, guestPlanWasCleared, subscribeDeviceAccountSession } from "@/lib/deviceAccountIdentity";
+import { readGuestPlanCheck, subscribeGuestPlanCheck } from "@/lib/guestPlanCheck";
 
 import "./planDraftBack.css";
 
 const notCleared = () => false;
+
+/** True while an account has arrived and this tab waits for the proof that the guest is that person. */
+export function useGuestPlanChecking(): boolean {
+  return useSyncExternalStore(subscribeGuestPlanCheck, readGuestPlanCheck, notCleared);
+}
 
 /** True for the rest of this visit once a guest's Plan went when an account signed in. */
 export function useGuestPlanCleared(): boolean {
