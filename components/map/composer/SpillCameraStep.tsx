@@ -65,6 +65,7 @@ export function SpillCameraStep({
                 ref={pintInputRef}
                 type="file"
                 accept="image/*"
+                // eslint-disable-next-line no-restricted-syntax -- this is a camera button
                 capture="environment"
                 aria-label="Snap the pour: snap or upload a pint photo"
                 onChange={(event) =>
@@ -81,6 +82,7 @@ export function SpillCameraStep({
                 ref={venueInputRef}
                 type="file"
                 accept="image/*"
+                // eslint-disable-next-line no-restricted-syntax -- this is a front camera button
                 capture="user"
                 aria-label="Flip. You at the bar: snap or upload a selfie"
                 onChange={(event) =>
