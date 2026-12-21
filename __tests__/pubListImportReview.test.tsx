@@ -8,6 +8,9 @@ vi.mock("@/lib/authedFetch", () => ({ authedActionJson: api.json }));
 vi.mock("@/lib/analytics", () => ({ trackEvent: api.track }));
 vi.mock("next/dynamic", () => ({ default: () => () => null }));
 import { ImportSession } from "@/components/plan/PubListImportSession";
+import { bindDeviceAccountOwner, DEVICE_ACCOUNT_OWNER_KEY } from "@/lib/deviceAccountIdentity";
+import { PUB_IMPORT_REVIEW_KEY } from "@/lib/planSignIn";
+import { forgetPubImportReview, keepPubImportReview, readPubImportReview } from "@/lib/pubImportReview";
 
 let host: HTMLDivElement;
 let root: Root;
@@ -49,7 +52,7 @@ async function fill(selector: string, value: string) {
   });
 }
 async function open() {
-  await act(async () => root.render(<ImportSession phase="signed-in" onClose={() => {}} />));
+  await act(async () => root.render(<ImportSession phase="signed-in" viewer="user-a" onClose={() => {}} />));
   await fill("#pub-import-text", "A private group chat\nThe Crown");
   await click("Match these pubs");
 }
@@ -105,7 +108,7 @@ describe("pub list review", () => {
   });
 
   it("lets a signed-out person match and review a list before saving", async () => {
-    await act(async () => root.render(<ImportSession phase="signed-out" onClose={() => {}} />));
+    await act(async () => root.render(<ImportSession phase="signed-out" viewer={null} onClose={() => {}} />));
     expect(api.json).not.toHaveBeenCalled();
     await fill("#pub-import-text", "The Harp\nThe Crown");
     await click("Match these pubs");
@@ -114,7 +117,7 @@ describe("pub list review", () => {
   });
 
   it("offers no sign-in door before the live session answers", async () => {
-    await act(async () => root.render(<ImportSession phase="unresolved" onClose={() => {}} />));
+    await act(async () => root.render(<ImportSession phase="unresolved" viewer={undefined} onClose={() => {}} />));
     expect(document.body.textContent).not.toContain("Sign in to import a pub list");
     expect(api.json).not.toHaveBeenCalled();
     expect(document.querySelector("textarea")).toBeNull();
@@ -161,4 +164,31 @@ it("keeps an edited line credited to the user after resolving its ambiguous matc
   const quote = document.querySelector(".pubImport__lines > li:nth-child(3) blockquote")!;
   expect(quote.textContent).toContain("Your edited line");
   expect(quote.textContent).not.toContain("Quoted from @pubmate");
+});
+
+describe("the list kept through sign-in", () => {
+  beforeEach(() => localStorage.clear());
+
+  it("goes to the account that signs in next, and to nobody else", () => {
+    const list = { importId: id, source: null, truncated: false, items: [] };
+    localStorage.setItem(DEVICE_ACCOUNT_OWNER_KEY, "earlier-account");
+    keepPubImportReview(sessionStorage, list);
+    expect(readPubImportReview(sessionStorage, null)).toMatchObject(list);
+    bindDeviceAccountOwner("user-a", localStorage, sessionStorage);
+    bindDeviceAccountOwner("user-a", localStorage, sessionStorage);
+    for (const viewer of [null, undefined, "user-b"]) {
+      expect(readPubImportReview(sessionStorage, viewer)).toBeNull();
+      forgetPubImportReview(sessionStorage, viewer);
+    }
+    expect(readPubImportReview(sessionStorage, "user-a")).toMatchObject(list);
+    bindDeviceAccountOwner("user-b", localStorage, sessionStorage);
+    expect(sessionStorage.getItem(PUB_IMPORT_REVIEW_KEY)).toBeNull();
+  });
+
+  it("opens for nobody when it has no recorded owner", () => {
+    sessionStorage.setItem(PUB_IMPORT_REVIEW_KEY, JSON.stringify({ at: Date.now(), review: { items: [] } }));
+    expect(readPubImportReview(sessionStorage, null)).toBeNull();
+    bindDeviceAccountOwner("user-a", localStorage, sessionStorage);
+    expect(readPubImportReview(sessionStorage, "user-a")).toBeNull();
+  });
 });
