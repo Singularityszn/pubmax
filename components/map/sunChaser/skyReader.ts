@@ -3,7 +3,7 @@
 // from the network, replaces the one before and its expiry timer with it, and
 // closing the reader cancels both.
 
-import { DEFAULT_CITY_ID } from "@/lib/cities";
+import { DEFAULT_CITY_ID, getCity, pointInCityBounds } from "@/lib/cities";
 import { nearestNightAreaForViewport } from "@/lib/nightAreas";
 import { SKY_READING_MAX_AGE_MS, type SkyReading } from "@/lib/sunChaser";
 
@@ -40,6 +40,8 @@ export function createSkyReader(deps: SkyReaderDeps) {
       controller = current;
       // Until an answer lands, no cloud claim at all.
       deps.update({ sky: null });
+      // The weather feed covers London only, so another city gets no cloud claim.
+      if (!pointInCityBounds(lat, lng, getCity(DEFAULT_CITY_ID))) return;
       // The route reads the weather of the nearest night area. The browser picks
       // that area with the same rule and sends its public centre, because the map
       // centre can be where the reader stands.

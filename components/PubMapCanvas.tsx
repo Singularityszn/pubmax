@@ -4983,7 +4983,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
       {!hideLayersControl ? (
         <MapLayersControl
           cameraActions={mapViewActions}
-          conditions={<ConditionsChip />}
+          conditions={cityId === DEFAULT_CITY_ID ? <ConditionsChip /> : null}
           poiHidden={poiHidden}
           onPoiHiddenChange={setPoiHidden}
           activeBandId={activeBandId}

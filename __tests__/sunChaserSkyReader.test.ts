@@ -77,6 +77,16 @@ describe("Sun Chaser's weather reading", () => {
     }
   });
 
+  it("asks nothing and drops London's reading when the map moves to another city", () => {
+    const load = vi.fn((_url: string, _signal: AbortSignal, onData: (b: ReturnType<typeof body>) => void) => onData(body("Rain", NOW)));
+    const reader = createSkyReader({ ...timers, update, load });
+    reader.read(51.5, -0.1);
+    expect(sky).not.toBeNull();
+    reader.read(53.7965, -1.5437);
+    expect(sky).toBeNull();
+    expect(load).toHaveBeenCalledTimes(1);
+  });
+
   it("cancels its timer and any late answer when it closes", () => {
     const held: { late: ((b: ReturnType<typeof body>) => void) | null } = { late: null };
     let updates = 0;
