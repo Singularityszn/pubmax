@@ -115,7 +115,7 @@ it("keeps a guest's own copy while nobody is signed in", async () => {
 });
 
 it("opens the copy when a file of the live page is not on the device", async () => {
-  const Missing = () => { throw new Error("ChunkLoadError"); };
+  const Missing = () => { throw Object.assign(new Error("Failed to load chunk"), { name: "ChunkLoadError" }); };
   const failed = vi.spyOn(console, "error").mockImplementation(() => undefined);
   await openLive();
   await openWithoutSignal(<Missing />);
