@@ -118,8 +118,9 @@ describe("curated crawls", () => {
     const crawls = cities.flat();
     expect(crawls).toEqual(expect.arrayContaining(curatedCrawls));
     expect(crawls.length).toBeGreaterThan(curatedCrawls.length);
-    expect(crawls.flatMap(({ id, venueIds }) =>
-      venueIds.filter(isVerifiedClosedVenue).map((venueId) => `${id}: ${venueId}`))).toEqual([]);
+    const closed = crawls.flatMap(({ id, venueIds }) =>
+      venueIds.filter(isVerifiedClosedVenue).map((venueId) => `${id}: ${venueId}`));
+    expect(closed, "Take the closed pub out of the written walk, and correct the number of pubs in its words. Until then the map skips a stop number and draws no line.").toEqual([]);
   });
 
   it("every startLandmarkId, when set, resolves to a real landmark (story 27)", () => {
