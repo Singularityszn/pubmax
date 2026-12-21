@@ -20,7 +20,7 @@ import { writeDeviceNightProfile } from "@/lib/nightProfileClient";
 
 vi.mock("next/navigation", async (importOriginal) => ({
   ...await importOriginal<typeof import("next/navigation")>(),
-  usePathname: () => "/map",
+  usePathname: () => window.location.pathname,
 }));
 
 (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -191,6 +191,16 @@ it("leaves a clean phone map open and shows the tips only when asked", async () 
     await act(async () => (host.querySelector<HTMLButtonElement>(".tourClose"))?.click());
     await vi.waitFor(() => expect(host.querySelector(".tourScrim")).toBeNull());
     expect(firstRunTourRequested()).toBe(false);
+
+    await act(async () => requestFirstRunTour());
+    expect(host.querySelector(".tourScrim")).not.toBeNull();
+    window.history.replaceState(null, "", "/borough");
+    await act(async () => root.render(createElement(FirstRunTour)));
+    expect(host.querySelector(".tourScrim")).toBeNull();
+    expect(firstRunTourRequested()).toBe(false);
+    window.history.replaceState(null, "", "/map");
+    await act(async () => root.render(createElement(FirstRunTour)));
+    expect(host.querySelector(".tourScrim")).toBeNull();
   } finally {
     await act(async () => root.unmount());
     host.remove();

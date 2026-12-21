@@ -20,6 +20,7 @@ import {
   claimTourPromptBudget,
   getTourSeenServerSnapshot,
   getTourSeenSnapshot,
+  isTourEligiblePathname,
   markTourSeen,
   shouldShowFirstRunTour,
   subscribeTour,
@@ -139,7 +140,12 @@ export default function FirstRunTour(): React.JSX.Element | null {
   // map's Key until the reader asks. The first run still counts as seen, so
   // the prompts that wait for it behave as if the reader chose Explore map.
   const interrupt = firstRun && !phone;
-  const active = mounted && (requested || interrupt);
+  const onMap = isTourEligiblePathname(pathname);
+  const active = mounted && onMap && (requested || interrupt);
+
+  useEffect(() => {
+    if (requested && !onMap) clearFirstRunTourRequest();
+  }, [requested, onMap]);
 
   // Claim the shared budget at the moment the tour actually interrupts, so an
   // eligible-but-hidden tour never starves a sibling. Idempotent for the tour.

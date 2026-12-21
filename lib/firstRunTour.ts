@@ -190,7 +190,7 @@ export function getTourSeenServerSnapshot(): boolean {
  * the tour is allowed to render. Other routes must render without the map's
  * tour so it cannot cover their own onboarding or an intentional arrival.
  */
-function isTourEligiblePathname(pathname: string): boolean {
+export function isTourEligiblePathname(pathname: string): boolean {
   return pathname === "/map" || pathname.startsWith("/map/");
 }
 
