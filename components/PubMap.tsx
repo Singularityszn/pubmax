@@ -4355,11 +4355,11 @@ function MapApplication({ model }: { model: LiveMapModel }) {
       {/* G3: Place story deep-link chip when `?band=` resolves. Distinct
           dismiss key from curated onboarding; suppresses that overlay while
           visible. */}
-      {showBandChip ? (
+      {showBandChip && activeBand ? (
         <BandOnboardingChip
-          title={activeBand?.title ?? "Place story"}
-          copy={activeBand?.copy ?? "Loading place story."}
-          onWalkStory={dismissBandChip}
+          band={activeBand}
+          crawls={cityCuratedCrawls} activeCrawl={activeCrawl}
+          onWalkStory={loadCuratedCrawl}
           onDismiss={dismissBandChip}
         />
       ) : null}
