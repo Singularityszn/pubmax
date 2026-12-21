@@ -49,7 +49,14 @@ export function nearMeAnswerHeadline(input: {
   scope: NearMeScope;
   borough?: string | null;
   patchLabel?: string | null;
+  /** The map's filters were checked only on the pubs it has loaded. */
+  loadedOnly?: boolean;
 }): string {
+  if (input.loadedOnly) {
+    if (input.borough) return `Cheapest matches on the map in ${input.borough}`;
+    if (input.patchLabel) return `Cheapest matches on the map around ${input.patchLabel}`;
+    return input.scope === "widened" ? "Nearest matches on the map" : "Cheapest matches on the map near you";
+  }
   if (input.borough) return `Cheapest listed in ${input.borough}`;
   if (input.patchLabel) return `Cheapest listed around ${input.patchLabel}`;
   return input.scope === "widened"

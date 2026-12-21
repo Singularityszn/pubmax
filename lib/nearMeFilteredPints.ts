@@ -8,6 +8,9 @@ import { isPubVenue } from "@/lib/venueKindFilters";
 import type { VenueSignal } from "@/lib/venueSignal";
 import type { Venue } from "@/lib/venues";
 
+/** A read that a filter waits on, or null when the filters can answer now. */
+export type NearMeFilterRead = { of: "hours" | "drinks"; state: "reading" | "failed" } | null;
+
 export type NearMeSignals = ReadonlyMap<string, VenueSignal>;
 
 /** What the Near me sheet needs to follow the filters its button count follows. */
@@ -26,12 +29,17 @@ export type NearMeFilters = {
   maxPrice: number;
   /** The saved pubs while Saved only is on. */
   savedIds: ReadonlySet<string> | null;
+  read: NearMeFilterRead;
 };
 
 /** True while a filter can hide a pub, so the sheet never reads a short list as thin coverage. */
 export function nearMeFiltersNarrow(filters: NearMeFilters): boolean {
-  return filters.needsLoadedFacts || filters.openNow || filters.savedIds !== null ||
-    filters.experienceLens !== "all" || (filters.priceBand ?? "all") !== "all" || hasPintPriceCap(filters.maxPrice);
+  return nearMeLoadedOnly(filters) || filters.openNow || filters.savedIds !== null || hasPintPriceCap(filters.maxPrice);
+}
+
+/** True when a pub the map has not loaded cannot answer the active filters, so the sheet leaves it out. */
+export function nearMeLoadedOnly(filters: NearMeFilters): boolean {
+  return filters.needsLoadedFacts || filters.experienceLens !== "all" || (filters.priceBand ?? "all") !== "all";
 }
 
 /** The loaded pubs the sheet may name under the active filters. */
@@ -51,8 +59,7 @@ export function pintsUnderFilters(
   filters: NearMeFilters,
 ): PricedPoint[] {
   const matchingIds = new Set(matching.map((venue) => venue.id));
-  const unloadedMayPass = !filters.needsLoadedFacts && filters.experienceLens === "all" &&
-    (filters.priceBand ?? "all") === "all";
+  const unloadedMayPass = !nearMeLoadedOnly(filters);
   return points.filter((point) => {
     if (filters.loaded.has(point.id)) return matchingIds.has(point.id);
     return unloadedMayPass &&

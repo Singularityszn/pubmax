@@ -6,7 +6,8 @@ import { cheapestPintPoints } from "@/lib/cheapestPintScope";
 import type { CityId } from "@/lib/cities";
 import { livePintsToday } from "@/lib/goldenPint";
 import { venueToPricedPoint } from "@/lib/nearMeAnswer";
-import { nearMeFiltersNarrow, nearMeMatchingPubs, pintsUnderFilters, type NearMeFilters, type NearMeSignals } from "@/lib/nearMeFilteredPints";
+import { setMapPriceBandChoice } from "@/lib/mapPriceBandFilter";
+import { nearMeFiltersNarrow, nearMeLoadedOnly, nearMeMatchingPubs, pintsUnderFilters, type NearMeFilters, type NearMeSignals } from "@/lib/nearMeFilteredPints";
 import { nearestPubPrice } from "@/lib/nearestPubPrice";
 import type { UkBaseRestore } from "@/lib/pubMap";
 import { isUkBaseId } from "@/lib/ukBasePubs";
@@ -31,6 +32,7 @@ export default function MapNearMe({
   signals,
   zoneIndex,
   near,
+  onClearFilters,
   onSelectVenue,
   onRestoreBasePub,
 }: {
@@ -42,6 +44,7 @@ export default function MapNearMe({
   /** The published zone medians the pins take their area estimates from. */
   zoneIndex: ZonePintIndex | null;
   near: { lat: number; lng: number } | null;
+  onClearFilters: () => void;
   onSelectVenue: (id: string) => void;
   /** A national base pub has no record until the map restores it from its point. */
   onRestoreBasePub: (restore: UkBaseRestore) => void;
@@ -74,6 +77,10 @@ export default function MapNearMe({
     const venue = filters.loaded.get(id);
     return venue ? nearestPubPrice(venue, signals, zoneIndex, filters.maxPrice) : null;
   };
+  const clear = () => {
+    setMapPriceBandChoice("all");
+    onClearFilters();
+  };
   return (
     <NearMeNow
       cityId={cityId}
@@ -82,7 +89,9 @@ export default function MapNearMe({
       initialLocation={near}
       venues={points}
       loadPints={loadPints}
-      filtered={nearMeFiltersNarrow(filters)}
+      filter={nearMeFiltersNarrow(filters)
+        ? { loadedOnly: nearMeLoadedOnly(filters), read: filters.read, onClear: clear }
+        : null}
       priceForNearest={priceForNearest}
     />
   );
