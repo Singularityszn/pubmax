@@ -14,9 +14,9 @@ test("a newer destination preserves the old wizard until the first edit", async 
   const original = await savedWizard();
 
   await page.goto("/plan?city=durham");
-  await expect(page.getByText("Find pubs in Durham below. Areas are not available here yet.")).toBeVisible();
+  await expect(page.getByText("Find pubs in Durham by name. Areas are not available here yet.")).toBeVisible();
   await page.reload();
-  await expect(page.getByText("Find pubs in Durham below. Areas are not available here yet.")).toBeVisible();
+  await expect(page.getByText("Find pubs in Durham by name. Areas are not available here yet.")).toBeVisible();
   expect(await savedWizard()).toBe(original);
 
   const title = page.getByRole("textbox", { name: "Name the crawl" });
