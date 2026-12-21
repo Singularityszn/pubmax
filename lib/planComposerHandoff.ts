@@ -1,3 +1,4 @@
+import { planCommunityCategory } from "@/lib/planDrinkServing";
 import { cleanSelectedDrinkPriceEvidence } from "@/lib/planSelectedDrinkPriceEvidence";
 import type { NightContext } from "@/lib/nightPlanning";
 import {
@@ -418,8 +419,7 @@ export function composerCreatePayload(input: {
       return {
         venueId,
         venueName,
-        ...(evidence && input.context && !input.context.zeroProof
-          && evidence.category === input.context.drinkCategory
+        ...(evidence && evidence.category === planCommunityCategory(input.context)
           ? { selectedDrinkPriceEvidence: evidence } : {}),
       };
     }),

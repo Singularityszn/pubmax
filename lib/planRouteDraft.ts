@@ -1,4 +1,5 @@
 import type { PlanningConfidence, PlanningEvidenceSource, PlanRouteTotals } from "@/lib/planIntelligence";
+import { planCommunityCategory } from "@/lib/planDrinkServing";
 import { cleanNightContext, type NightContext } from "@/lib/nightPlanning";
 import {
   PLANNING_INTENT_SOURCES,
@@ -17,6 +18,8 @@ import { isRecord } from "@/lib/isRecord";
 export { PLAN_ROUTE_DRAFT_KEY, PLAN_ROUTE_DRAFT_V2_KEY } from "@/lib/planDraftStorage";
 const PLAN_ROUTE_DRAFT_STORAGE_VERSION = 2 as const;
 const PLAN_ROUTE_DRAFT_MAX_RAW_BYTES = 40 * 1024;
+// Older responses can contain eleven separate checks plus price and dietary notices.
+const MAX_ROUTE_WARNINGS = 13;
 export const PLAN_ROUTE_DRAFT_TTL_MS = DAY_MS;
 const PLAN_ROUTE_DRAFT_MAX_FUTURE_SKEW_MS = 5 * 60 * 1000;
 
@@ -159,7 +162,7 @@ function revision(value: unknown): RouteRevision | null | undefined {
   return undefined;
 }
 
-function cleanStringList(value: unknown, maxItems = 12, maxLength = 240): string[] | null {
+function cleanStringList(value: unknown, maxItems: number, maxLength = 240): string[] | null {
   if (!Array.isArray(value) || value.length > maxItems) return null;
   const values = value.map((item) => text(item, maxLength));
   return values.some((item) => item === null) ? null : values as string[];
@@ -174,7 +177,7 @@ export function cleanRoutePrice(
 ) {
   if (context && !planUsesPintPrices(context)) {
     const price = cleanSelectedDrinkPriceEvidence(row.selectedDrinkPriceEvidence);
-    return price && !context.zeroProof && price.category === context.drinkCategory && Date.parse(price.reportedAt) <= now
+    return price && price.category === planCommunityCategory(context) && Date.parse(price.reportedAt) <= now
       ? { selectedDrinkPriceEvidence: price } : {};
   }
   if (row.priceCategory != null && row.priceCategory !== "beer") return {};
@@ -297,7 +300,7 @@ function cleanPlanningConfidence(value: unknown): PlanningConfidence | null | un
   if (typeof value.routeReady !== "boolean") return undefined;
   // A route can carry 11 area checks, 5 request checks, 4 operational checks and the drink price index.
   const missingEvidence = cleanStringList(value.missingEvidence, 21);
-  const warnings = cleanStringList(value.warnings);
+  const warnings = cleanStringList(value.warnings, MAX_ROUTE_WARNINGS);
   const provenance = cleanProvenance(value.provenance);
   if (!missingEvidence || !warnings || !provenance) return undefined;
   return {
@@ -371,7 +374,7 @@ function cleanRouteFields(
   const routeTotals = cleanRouteTotals(value.routeTotals ?? null);
   const planningConfidence = cleanPlanningConfidence(value.planningConfidence ?? null);
   const transportBasis = nullableText(value.transportBasis ?? null, 200);
-  const warnings = cleanStringList(value.warnings ?? []);
+  const warnings = cleanStringList(value.warnings ?? [], MAX_ROUTE_WARNINGS);
   const operationKey = nullableText(value.operationKey ?? value.createOperationKey ?? null, 120);
   const routeRevision = revision(value.routeRevision ?? null);
   if (

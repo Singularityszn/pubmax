@@ -1,15 +1,18 @@
+import { formatObservedDate } from "@/lib/dataFreshnessFormat";
 import { findBrand } from "@/lib/drinkBrands";
 import { parseDrinkSubtypeParam } from "@/lib/drinkSubtypes";
 import { categoryLabel, isMapLensDrinkCategory, type DrinkCategory } from "@/lib/drinks";
+import { withoutSearchDrinkWords } from "@/lib/mapSearchView";
 import { drinkLensPriceNoun, drinkLensUnknownRowLabel, trustedDrinkLensPrices, type CategoryPriceIndexStatus, type MapLensPrice } from "@/lib/mapExperienceLens";
 import { selectedDrinkPriceDescription, selectedDrinkPriceEvidenceForPrice } from "@/lib/planSelectedDrinkPriceEvidence";
 import { formatPrice, type Filters } from "@/lib/venues";
 import type { InferredNightContext, NightContext } from "@/lib/nightPlanning";
-import type { AltCrawlStyle } from "@/lib/crawlUrl";
+import { appendCrawlStyle, appendUnpricedPlanDrink, type AltCrawlStyle, type UnpricedPlan } from "@/lib/crawlUrl";
 import type { CommunityPrice } from "@/lib/communityPrice";
 
 export type MapPlanDrinkSelection = Pick<Filters, "drinkCategory" | "drinkSubtype" | "drinkBrand">
-  & Partial<Pick<Filters, "topShelfOnly">>;
+  & Partial<Pick<Filters, "topShelfOnly" | "requireCocktails">>
+  & { unpricedPlan?: UnpricedPlan };
 
 export type MapPlanDrinkPresentation = {
   category: DrinkCategory;
@@ -60,7 +63,7 @@ export function mapPlanDrinkPricePence(
   venueId: string,
   prices?: ReadonlyMap<string, MapLensPrice> | null,
 ): number | null {
-  if (presentation.refined) return null;
+  if (presentation.refined || presentation.category === "other") return null;
   const price = prices?.get(venueId);
   if (price?.venueId !== venueId || price.category !== presentation.category) return null;
   // A community report without a serving belongs on its stop only.
@@ -85,6 +88,18 @@ export function mapPlanDrinkPresentation(
   selection?: MapPlanDrinkSelection,
 ): MapPlanDrinkPresentation | null {
   if (!selection) return null;
+  if (selection.unpricedPlan) {
+    const measured = typeof selection.unpricedPlan === "object" ? selection.unpricedPlan : null;
+    const lane = measured?.drinkCategory ?? selection.drinkCategory;
+    const category = (measured || lane !== "beer") && isMapLensDrinkCategory(lane) ? lane : null;
+    const serving = measured?.drinkServing;
+    const measure = serving === "half" ? "half pint" : serving && serving !== "other" ? serving : null;
+    const name = category ? categoryLabel(category) : "Drinks";
+    const label = measure ? `${name} · ${measure}` : name;
+    const noun = category ? drinkLensPriceNoun(category) : "drink";
+    const stopNoun = `${noun} stop`;
+    return { category: "other", label, priceNoun: "drink", stopNoun, refined: false };
+  }
   const category = !selection.drinkCategory ? "beer" : isMapLensDrinkCategory(selection.drinkCategory) ? selection.drinkCategory : "other";
   const refined = category === "other" || Boolean(selection.drinkSubtype || selection.drinkBrand || selection.topShelfOnly);
   if (category === "beer" && !refined) return null;
@@ -111,6 +126,7 @@ export function mapPlanDrinkPriceDescription(
   prices?: ReadonlyMap<string, MapLensPrice> | null,
   status: CategoryPriceIndexStatus = "idle",
 ): string {
+  if (presentation.category === "other") return "Drink prices unknown. Ask at the bar.";
   // Category reports have no brand, subtype, top-shelf or serving identity.
   if (presentation.refined) return `${presentation.label} price unknown here. Ask at the bar.`;
   const price = prices?.get(venueId);
@@ -121,8 +137,10 @@ export function mapPlanDrinkPriceDescription(
     const description = selectedDrinkPriceDescription(evidence);
     if (description) return description;
   }
-  if (price?.venueId === venueId && listedMenuPricePence(presentation, price) !== null) {
-    return `${price.drinkLabel} ${formatPrice(price.priceGbp)}.`;
+  if (price?.venueId === venueId && price.observedAt && listedMenuPricePence(presentation, price) !== null) {
+    const serving = price.servingSize?.trim();
+    const date = formatObservedDate(new Date(price.observedAt));
+    return `${price.drinkLabel} ${formatPrice(price.priceGbp)}. ${serving ? `${serving} · ` : ""}${date}.`;
   }
   return drinkLensUnknownRowLabel(presentation.priceNoun, status);
 }
@@ -153,25 +171,45 @@ export function appendMapPlanDrinkSelection(
   selection?: MapPlanDrinkSelection,
 ): void {
   if (!selection) return;
+  if (selection.requireCocktails) params.set("cocktails", "1");
+  else if (selection.requireCocktails === false) params.delete("cocktails");
+  if (selection.unpricedPlan) {
+    appendUnpricedPlanDrink(params, selection.drinkCategory, selection.unpricedPlan);
+    return;
+  }
   const category = selection.drinkCategory || "beer";
   if (!isMapLensDrinkCategory(category)) return;
   const subtype = parseDrinkSubtypeParam(selection.drinkSubtype, category);
   const brand = findBrand(selection.drinkBrand);
-  params.set("drink", category);
+  if (selection.drinkCategory || subtype || brand?.category === category || selection.topShelfOnly) params.set("drink", category);
   if (subtype) params.set("sub", subtype.id);
   if (brand?.category === category) params.set("brand", brand.brand.id);
   if (selection.topShelfOnly) params.set("topshelf", "1");
 }
 
-const MAP_PLAN_DRINK_PARAMS = ["drink", "sub", "brand", "topshelf"] as const;
+const MAP_PLAN_DRINK_PARAMS = ["drink", "sub", "brand", "topshelf", "routeDrink", "routeServing"] as const;
 
 /** A page link that carries the plan's drink while a view holds the map's drink down. */
 export function linkWithMapPlanDrinkSelection(
   href: string,
-  selection: MapPlanDrinkSelection,
+  selection: MapPlanDrinkSelection | null | undefined,
+  stopIds?: readonly string[],
+  searchQuery?: string,
+  altStyle?: AltCrawlStyle,
 ): string {
   const url = new URL(href);
+  appendCrawlStyle(url.searchParams, altStyle);
+  if (stopIds?.length) {
+    const pubs = stopIds.join(",");
+    if (selection?.unpricedPlan || url.searchParams.get("pubs") !== pubs) url.searchParams.delete("crawl");
+    url.searchParams.set("mode", "build");
+    url.searchParams.set("pubs", pubs);
+    const query = withoutSearchDrinkWords(searchQuery ?? url.searchParams.get("q") ?? "");
+    if (query) url.searchParams.set("q", query);
+    else url.searchParams.delete("q");
+    if (selection?.unpricedPlan || url.searchParams.get("drink") !== selection?.drinkCategory) url.searchParams.delete("drinkMax");
+  }
   for (const key of MAP_PLAN_DRINK_PARAMS) url.searchParams.delete(key);
-  appendMapPlanDrinkSelection(url.searchParams, selection);
+  if (selection) appendMapPlanDrinkSelection(url.searchParams, selection);
   return url.toString();
 }

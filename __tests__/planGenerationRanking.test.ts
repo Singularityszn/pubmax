@@ -7,6 +7,7 @@ import { planGenerationRefusalMessage } from "@/lib/planGenerationSelection.serv
 import {
   planDietaryMenuWarning,
   planGenerationEvidenceGaps,
+  planScoringDrinkCategory,
   scoreVenueForPlan,
   WETHERSPOONS_DIRECTORY_PREFER_BOOST,
 } from "@/lib/planGenerationRanking";
@@ -297,10 +298,12 @@ describe("Plan generation ranking evidence", () => {
     for (const context of [
       { ...AFTER_WORK_GROUP, zeroProof: true },
       { ...AFTER_WORK_GROUP, drinkCategory: "wine" as const },
+      { ...AFTER_WORK_GROUP, drinkCategory: "other" as const },
     ]) {
       expect(scoreVenueForPlan(priced, context, 0.5, [], [], null).score)
         .toBe(scoreVenueForPlan(unpriced, context, 0.5, [], [], null).score);
     }
+    expect(planScoringDrinkCategory({ zeroProof: false, drinkCategory: "other" })).toBeNull();
   });
 
   it("soft-boosts a directory-matched Spoons when preferred, without inventing a price", () => {

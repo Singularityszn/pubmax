@@ -4,6 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, use
 import dynamic from "next/dynamic";
 
 import { planMemberMountFor, usePlanMapAccountKey, usePlanMapScope, useRegisterPlanMapRoute, type PlanMemberMount } from "@/components/nav/PlanMapNavigation";
+import { savedPlanDrink } from "@/lib/planStopDrinkPrice";
 import { buildCrawlMapHref } from "@/lib/crawlUrl";
 
 import type { PlanState } from "@/lib/plan";
@@ -289,7 +290,8 @@ function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId:
   const initialStops = orderedRouteStops(cleanStops(view.stops));
   const [canonicalStops, setCanonicalStops] = useState<EditableStop[]>(initialStops);
   const displayedStops = finished ? initialStops : canonicalStops;
-  useRegisterPlanMapRoute(planId, scope, buildCrawlMapHref(displayedStops.map((stop) => stop.venueId)));
+  const drink = savedPlanDrink(state);
+  useRegisterPlanMapRoute(planId, scope, buildCrawlMapHref(displayedStops.map((stop) => stop.venueId), drink));
   const [localStops, setLocalStops] = useState<EditableStop[]>(initialStops);
   const [editing, setEditing] = useState(false);
   const [showSuggestions, setShowSuggestions] = useState(false);
@@ -639,7 +641,7 @@ function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId:
         {canEditByHand && !showSuggestions ? (
           <PlanSavedStopEditor lockedFirstVenueId={state.plan.anchorVenueId} stops={draftStops} disabled={saving || loadingPreview || refreshingRoute}
             cityId={planCityId(state) ?? undefined}
-            allowPintPrices={!state.context || planUsesPintPrices(state.context)}
+            allowPintPrices={planUsesPintPrices(drink)}
             onChange={updateManualStops} />
         ) : <ol className="planSummary__editStops">
           {draftStops.map((stop, index) => (
@@ -702,7 +704,7 @@ function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId:
       startTime={state.plan.startTime}
       stops={canonicalRouteStops}
       visitedPositions={planVisitedRevealPositions(currentPlanState)}
-      drink={state.context}
+      drink={drink}
       cityId={planCityId(state)}
       listedPints={listedPints}
       receiptTitle={state.plan.title}
@@ -713,7 +715,7 @@ function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId:
   function renderRouteHeading() {
     return (
       <div className="planSummary__heading">
-        <p className="planPage__eyebrow">{state.context && !planUsesPintPrices(state.context) ? "First stop" : "First pint"} · {view.startLabel}</p>
+        <p className="planPage__eyebrow">{!planUsesPintPrices(drink) ? "First stop" : "First pint"} · {view.startLabel}</p>
         <div className="planSummary__headingRow">
           <h2 ref={routeHeading} tabIndex={-1} id="plan-stops-title">The route</h2>
           {canBeginEditing ? (
