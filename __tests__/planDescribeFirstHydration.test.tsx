@@ -657,40 +657,75 @@ describe("PlanComposer's hydration remount", () => {
     });
   });
 
-  it.each([
-    ["the account that saved the request", true, false],
-    ["the account that saved the request, with an older plan", true, true],
-    ["a guest", false, false],
-    ["a guest with an older plan", false, true],
-  ])("keeps an open Plan when a failed account check recovers for %s", async (_reader, account, olderPlan) => {
+  async function openWithFailedCheck(account: boolean, olderPlan: boolean) {
     savePalRequest(account ? signedIn.accountId : null);
-    if (olderPlan) {
-      writePlanDraftEnvelope({
-        title: "Friday plan", creatorName: "Karan", startTime: "", conciergeQuery: "Pints in Soho", stops: [],
-      }, "manual", window.sessionStorage);
-    }
+    if (olderPlan) writePlanDraftEnvelope({
+      title: "Friday in Soho", creatorName: "Karan", startTime: "", conciergeQuery: "Pints in Soho",
+      stops: [{ key: 1, venueId: "venue-soho", venueName: "The Soho Arms" }],
+    }, "manual", window.sessionStorage);
     signedIn.unavailable = true;
     setProviderAuthState("supabase", "unavailable");
     await hydrateAt("?query=Quiet%20in%20Clapham%20for%204", false);
+    await act(async () => {});
+  }
+
+  // A retry asks again before it answers.
+  async function recoverCheck(account: boolean) {
+    signedIn.unavailable = false;
+    setProviderAuthState("supabase", "unresolved");
+    await act(async () => root!.render(createElement(PlanComposer)));
+    signedIn.current = account;
+    signedIn.resolved = !account;
+    if (account) setProviderIdentity("supabase", signedIn.accountId);
+    else setProviderAuthState("supabase", "signed-out");
+    await act(async () => root!.render(createElement(PlanComposer)));
+  }
+  const question = () => host!.querySelector('[aria-label="Choose a planning request"]');
+  const planTitle = () => host!.querySelector<HTMLInputElement>("#plan-title")!;
+
+  it.each([["the owner", true], ["a guest", false]])("keeps an open Plan when a failed account check recovers for %s", async (_reader, account) => {
+    await openWithFailedCheck(account, false);
     await vi.waitFor(() => expect(generated()).not.toHaveLength(0));
     expect(JSON.stringify(generated())).not.toContain("venue-a");
     const sent = generated().length;
     const typed = host!.querySelector<HTMLInputElement>("#plan-concierge-query")!;
     await act(async () => typeInto(typed, "Birthday for Sam"));
 
-    // A retry asks again before it answers.
-    signedIn.unavailable = false;
-    setProviderAuthState("supabase", "unresolved");
-    await act(async () => root!.render(createElement(PlanComposer)));
-    expect(typed.isConnected).toBe(true);
-
-    signedIn.current = account;
-    signedIn.resolved = !account;
-    if (account) setProviderIdentity("supabase", signedIn.accountId);
-    else setProviderAuthState("supabase", "signed-out");
-    await act(async () => root!.render(createElement(PlanComposer)));
+    await recoverCheck(account);
     expect(typed.isConnected).toBe(true);
     expect(typed.value).toBe("Birthday for Sam");
+    expect(question()).toBeNull();
     expect(generated()).toHaveLength(sent);
+  });
+
+  it.each([["the owner", true], ["a guest", false]])("asks before a Pal request replaces the older plan of %s", async (_reader, account) => {
+    await openWithFailedCheck(account, true);
+    expect(generated()).toHaveLength(0);
+    expect(host!.textContent).toContain("The Soho Arms");
+    await act(async () => typeInto(planTitle(), "Birthday for Sam"));
+
+    await recoverCheck(account);
+    expect(question()?.textContent).toContain("The Soho Arms");
+    expect(generated()).toHaveLength(0);
+    await act(async () => button("Keep your existing plan").click());
+    expect(planTitle().value).toBe("Birthday for Sam");
+    expect(window.sessionStorage.getItem(PLAN_DRAFT_KEY)).toContain("The Soho Arms");
+    expect(generated()).toHaveLength(0);
+  });
+
+  it.each([["the owner", true], ["a guest", false]])("starts the new route by hand for %s while the account check still fails", async (_reader, account) => {
+    await openWithFailedCheck(account, true);
+    await act(async () => button("Start the new request").click());
+    expect(generated()).toHaveLength(0);
+    expect(document.activeElement).toBe(button("Keep your existing plan"));
+
+    await act(async () => button("Start the new request").click());
+    await vi.waitFor(() => expect(generated()).not.toHaveLength(0));
+    const sent = generated().length;
+    await recoverCheck(account);
+    expect(question()).toBeNull();
+    expect(generated()).toHaveLength(sent);
+    await act(async () => button("Restore previous plan").click());
+    expect(host!.textContent).toContain("The Soho Arms");
   });
 });
