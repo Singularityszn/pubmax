@@ -135,6 +135,30 @@ it.each([
   expect((found.results ?? found.venues ?? found.pubs).length).toBeGreaterThan(0);
 });
 
+it("keeps the same local results when London follows the place without a comma", async () => {
+  async function pints(place: string) {
+    const response = await POST(request({
+      jsonrpc: "2.0", id: 9, method: "tools/call",
+      params: { name: "find_cheap_pints", arguments: { place, limit: 2 } },
+    }));
+    const { result } = await response.json();
+    if (result.isError) return null;
+    const answer = result.structuredContent ?? JSON.parse(result.content[0].text);
+    return answer.pubs.map((pub: { id: string }) => pub.id);
+  }
+
+  const islington = await pints("Islington, London");
+  expect(islington?.length).toBeGreaterThan(0);
+  expect(await pints("Islington London")).toEqual(islington);
+  expect(await pints("Islington Greater London UK")).toEqual(islington);
+  const station = await pints("Waterloo Station, London");
+  expect(station?.length).toBeGreaterThan(0);
+  expect(await pints("Waterloo Station London")).toEqual(station);
+  expect(await pints("Manchester London")).toBeNull();
+  expect((await pints("City of London"))?.length).toBeGreaterThan(0);
+  expect((await pints("Tower of London"))?.length).toBeGreaterThan(0);
+});
+
 it("finds a named pub before reading its name as a place", async () => {
   const response = await POST(request({ jsonrpc: "2.0", id: 5, method: "tools/call", params: {
     name: "pubmaxx_search_venues", arguments: { query: "The Victoria", limit: 3 },

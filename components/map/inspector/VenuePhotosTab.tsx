@@ -1,6 +1,8 @@
-import VenuePhotoWall from "@/components/venue/VenuePhotoWall";
+import { lazyPanel } from "@/components/map/lazyPanel";
 import type { Venue } from "@/lib/venues";
 import type { TabKey } from "@/lib/venueInspectorTabs";
+
+const VenuePhotoWall = lazyPanel(() => import("@/components/venue/VenuePhotoWall"), "Couldn't load photos.");
 
 /** The pub's community photo wall, at the foot of Overview. */
 export default function VenuePhotosTab({ venue, tab }: { venue: Venue; tab: TabKey }) {

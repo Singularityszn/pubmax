@@ -1,9 +1,11 @@
 "use client";
 
-import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type ComponentProps } from "react";
+import { Suspense, useEffect, useLayoutEffect, useRef, useState, type ComponentProps } from "react";
 import { createPortal } from "react-dom";
 
 import VenueHero from "./inspector/VenueHero";
+import { loadVenueSheet } from "./loadVenueSheet";
+import { lazyPanel, PARENT_SUSPENSE } from "./lazyPanel";
 import { VenueHeroPriceSlotContext } from "./inspector/venueHeroPriceSlot";
 import { isPubVenue } from "@/lib/venueKindFilters";
 import { tabsForVenue } from "@/lib/venueInspectorTabs";
@@ -17,7 +19,7 @@ import "./inspector/venueActionCard.css";
 // out, in the card's own frame, and the real card replaces it in place. The
 // pub's price read starts here too: an estimate reads "Loading prices…" until
 // it lands, and inside the chunk it started 12 s after the tap.
-const VenueInspector = lazy(() => import("@/components/map/VenueInspector"));
+const VenueInspector = lazyPanel(loadVenueSheet, "Couldn't load this place.", PARENT_SUSPENSE);
 
 type Props = ComponentProps<typeof VenueInspector>;
 

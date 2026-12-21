@@ -51,6 +51,37 @@ async function settle() {
 }
 
 describe("Map search index retry", () => {
+  it("keeps an unpriced duplicate out of reach while its London venue is loading", async () => {
+    const pending = Promise.withResolvers<MapSearchIndex>();
+    loadMapSearchIndex.mockReturnValueOnce(pending.promise);
+    const onSelectVenue = vi.fn();
+    const onSelectUkBasePub = vi.fn();
+    const pub = {
+      id: "venue-uk-n1", name: "The Blackfriar", address: "174 Queen Victoria Street",
+      kind: "pub" as const, lat: 51.5116, lng: -0.1042, curatedVenueId: "venue-eltcmh",
+    };
+    container = document.createElement("div");
+    document.body.append(container);
+    await act(async () => {
+      root = createRoot(container);
+      root.render(createElement(MapSearchSuggest, {
+        id: "map-search", mode: "overlay", cityId: "london", query: "Blackfriar",
+        onQueryChange: vi.fn(), venues: [], localities: [], userLocation: null,
+        mapCenter: [-0.1276, 51.5072], placeholder: "Search the map", onSelectVenue,
+        onFlyToArea: vi.fn(), onSelectUkBasePub,
+        ukBasePubs: [pub, { ...pub, id: "venue-uk-n2", address: "Another street", curatedVenueId: "" }],
+      }));
+    });
+    expect(container.querySelector('[data-venue-id="venue-uk-n1"]')).toBeNull();
+    expect(container.querySelector('[data-venue-id="venue-uk-n2"]')).not.toBeNull();
+    await act(async () => pending.resolve(COMPLETE_INDEX));
+    await settle();
+    const option = container.querySelector<HTMLElement>('[data-venue-id="venue-eltcmh"]')!;
+    act(() => option.click());
+    expect(onSelectVenue).toHaveBeenCalledWith("venue-eltcmh", "london");
+    expect(onSelectUkBasePub).not.toHaveBeenCalled();
+  });
+
   it.each(["SE1 9AA", "N1", "SE1"])("recovers an unsupported postcode as an area search, never a pub submission: %s", async (query) => {
     loadMapSearchIndex.mockResolvedValue(COMPLETE_INDEX);
     const onQueryChange = vi.fn();

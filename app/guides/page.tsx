@@ -4,6 +4,7 @@ import { cache } from "react";
 
 import GuidePubClicks from "@/app/borough/GuidePubClicks";
 import GuideShare from "@/components/GuideShare";
+import FactCreditLine from "@/components/listing/FactCreditLine";
 import SiteNav from "@/components/nav/SiteNav";
 import { RowList, RowListItem } from "@/components/ui/row-list";
 import Screen from "@/components/ui/screen";
@@ -28,7 +29,7 @@ import {
   weekStartLabel,
 } from "@/lib/guides";
 import { loadHistoricPubs, type HistoricPub } from "@/lib/historic";
-import { citationLabel, listedBadge } from "@/lib/historicFilter";
+import { listedBadge } from "@/lib/historicFilter";
 
 import { signTrails } from "@/lib/signTrails.server";
 import LondonNights, { londonNights } from "./LondonNights";
@@ -105,11 +106,7 @@ export default async function GuidesPage() {
                 {pubMeta(pick.pub) ? <p className="guidesPickMeta">{pubMeta(pick.pub)}</p> : null}
                 <p className="guidesPickHook">{pick.pub.hook}</p>
                 <p className="guidesNote">
-                  Source:{" "}
-                  <a href={pick.sourceHref} target="_blank" rel="noopener noreferrer">
-                    {citationLabel(pick.sourceHref)}
-                  </a>
-                  . Each Monday we move to the next pub on our cited history list. It&rsquo;s
+                  <FactCreditLine credit={pick.credit} />. Each Monday we move to the next pub on our cited history list. It&rsquo;s
                   a turn, not a ranking.
                 </p>
               </article>

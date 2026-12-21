@@ -174,19 +174,18 @@ describe("the label always states what the date is of", () => {
 });
 
 describe("the shipped index", () => {
-  it("no longer dates The Captain Kidd to the pirate's hanging", () => {
-    const kidd = byName("The Captain Kidd");
-    expect(kidd.era).toBeNull();
-    expect(kidd.dateValue).toBe("1701");
-    expect(kidd.dateType).toBe("associated_event");
-    expect(kidd.dateLabel).toBe("Linked to 1701");
+  it("keeps a date linked to the name out of the pub's age", () => {
+    const dolphin = byName("The Dolphin Tavern");
+    expect(dolphin.era).toBeNull();
+    expect(dolphin.dateType).toBe("associated_event");
+    expect(dolphin.dateLabel).toBe("Linked to 1915");
   });
 
   it("keeps a founding date where the source states one", () => {
-    const grapes = byName("The Grapes");
-    expect(grapes.era).toBe("1583");
-    expect(grapes.dateType).toBe("founding");
-    expect(grapes.dateLabel).toBe("Founded 1583");
+    const prospect = byName("Prospect of Whitby");
+    expect(prospect.era).toBe("1520");
+    expect(prospect.dateType).toBe("founding");
+    expect(prospect.dateLabel).toBe("Founded 1520");
   });
 
   it("never carries an era whose type is not age evidence", () => {
@@ -205,6 +204,8 @@ describe("the shipped index", () => {
 
   it("still dates the pubs whose sources really state an age", () => {
     const dated = historicRows().filter((r) => r.era !== null);
-    expect(dated.length).toBeGreaterThanOrEqual(25);
+    // Sentences filed as Wikipedia's words wait for a word-for-word check before
+    // they date anything, so the floor counts only what is published today.
+    expect(dated.length).toBeGreaterThanOrEqual(12);
   });
 });

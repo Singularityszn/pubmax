@@ -450,6 +450,7 @@ export default function UnverifiedPubSheet({
       communityPrices={communityPrices}
       canSubmitPrice={!authConfigured || Boolean(user)}
       showSignInGate
+      focusSignIn={priceRequested}
       authLoading={authLoading}
       mapReach="mark"
       laneCategory={drinkLensCategory ?? DEFAULT_DRINK_LANE}

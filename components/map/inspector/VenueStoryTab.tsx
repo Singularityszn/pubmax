@@ -8,7 +8,7 @@ import { ClaimBadge } from "@/components/map/venueInspectorBits";
 import { discardBody } from "@/lib/responseBody";
 import { formatPrice, type Venue } from "@/lib/venues";
 import { buildVenueClaims } from "@/lib/curation";
-import { heritageSourceLabel } from "@/lib/historicFilter";
+import { factCredit, heritageSourceLabel, isOurNote, OUR_NOTE } from "@/lib/historicFilter";
 import DataCreditsLink from "@/components/legal/DataCreditsLink";
 import { heritageReadLabel, sanitizeHeritageFacts, type HeritageFact } from "@/lib/heritageFacts";
 import { presentableNightOutPlaceDescription as presentableDescription } from "@/lib/nightOutPlaceContract.mjs";
@@ -55,7 +55,6 @@ export default function VenueStoryTab({
   cityCuratedCrawls: CuratedCrawl[];
   revealRecord?: boolean;
   revealRecordLate?: boolean;
-  /** The Ask section: a question about the pub sits with its history. */
   ask?: React.ReactNode;
 }) {
   // The distinct, provenance-stamped claim list for the inspected venue.
@@ -137,13 +136,7 @@ export default function VenueStoryTab({
   }, [tab, venue.id, heritageFacts]);
 
   return (
-    <div
-      role="tabpanel"
-      id="venuePanel-story"
-      aria-labelledby="venueTab-story"
-      className="venueTabPanel"
-      hidden={tab !== "story"}
-    >
+    <>
       <VisitReportPanel
         venueId={venue.id}
         venueName={venue.name}
@@ -169,7 +162,7 @@ export default function VenueStoryTab({
                 <p className="heritageFactText">{fact.fact}</p>
                 <div className="heritageFactMeta">
                   <span className="heritageSourceChip" data-source={fact.source}>
-                    {heritageSourceLabel(fact.source)}
+                    {isOurNote(fact) ? OUR_NOTE : heritageSourceLabel(fact.source)}
                   </span>
                   {heritageReadLabel(fact.observedAt) ? (
                     <span className="heritageFactRead">{heritageReadLabel(fact.observedAt)}</span>
@@ -182,7 +175,9 @@ export default function VenueStoryTab({
                       rel="noopener noreferrer"
                       onClick={fact.source === "nhle" ? () => noteCrawlBingoAction("listed", venue.id) : undefined}
                     >
-                      Source
+                      {(isOurNote(fact) || fact.source === "wikidata") && factCredit(fact).kind !== "cited"
+                        ? "Read more"
+                        : "Source"}
                       <ExternalLink size={14} />
                     </a>
                   ) : null}
@@ -216,9 +211,7 @@ export default function VenueStoryTab({
       ) : heritageFacts.length === 0 && heritage.status === "ready" ? (
         <p className="description muted">
           {isPubVenueKind(venue.kind)
-            ? // The Pint Drop door is on the Prices tab, not below this line, so
-              // the sentence names the tab (launch UX micro-fix 6).
-              `No heritage note for ${venue.name} yet. Know a story passed down about it? Open the Prices tab and log it with a Pint Drop.`
+            ? `No heritage note for ${venue.name} yet. Add a story in Prices.`
             : `No sourced story has been added for this ${venueNoun}.`}
         </p>
       ) : null}
@@ -338,6 +331,6 @@ export default function VenueStoryTab({
           </div>
         ))}
       </div>
-    </div>
+    </>
   );
 }
