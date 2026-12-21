@@ -1,8 +1,29 @@
 import { effectiveBeerServing } from "@/lib/beerPintServing";
+import type { DrinkPriceUpdate } from "@/lib/drinkPriceUpdates";
+import type { ListedPriceInput } from "@/lib/priceTier";
 
 /** The position distinguishes two published amounts without assigning a volume. */
 export function columnPriceLabel(position: number): string {
   return `Price ${position} · size not stated`;
+}
+
+function unstatedPint(serving: string | null, publisher?: string | null): boolean {
+  return serving?.trim().toLowerCase() === "unknown" || (publisher === "Pint Prices" && serving === null);
+}
+
+/** The price reader resolves an assumed pint to "pint". The selected menu still has the original measure. */
+export function listedPintIsAssumed(listed: ListedPriceInput, menu?: readonly DrinkPriceUpdate[]): boolean {
+  if (!listed.drinkLabel || listed.servingSize?.toLowerCase() !== "pint" || !menu?.length) return false;
+  let inferred = false;
+  for (const row of menu) {
+    if (row.category !== "beer" || row.menuOnly || row.priceColumn !== undefined ||
+        row.drinkName !== listed.drinkLabel || row.priceGbp !== listed.priceGbp ||
+        row.source.url !== listed.sourceUrl || row.observedAt !== listed.observedAt) continue;
+    // A real measure takes precedence over an unmeasured copy of the same quote.
+    if (/^(?:pint|568 ?ml|(?:1\s*)?pt)$/i.test(row.servingSize?.trim() ?? "")) return false;
+    if (unstatedPint(row.servingSize ?? null, row.source.label)) inferred = true;
+  }
+  return inferred;
 }
 
 /** A Pint Prices table heading describes the table, not the size of each drink. */
@@ -10,7 +31,8 @@ export function menuServingLabel(
   category: string, serving: string | null, name: string | null | undefined, publisher: string | null,
 ): string | null {
   const size = effectiveBeerServing(category, serving, name);
-  // Some operator menus state draught without stating a measure.
-  if (size === "pint" && serving?.trim().toLowerCase() === "unknown") return "pint (assumed)";
-  return publisher === "Pint Prices" && serving === null && size === "pint" ? "Pint (assumed)" : size;
+  if (size === "pint" && unstatedPint(serving, publisher)) {
+    return serving === null ? "Pint (assumed)" : "pint (assumed)";
+  }
+  return size;
 }
