@@ -769,7 +769,7 @@ export default function MapSearchSuggest({
               {/* Empty state lives inside the listbox so the combobox panel keeps a
                   non-zero accessible surface on a miss (Enter must not collapse it). */}
               {showEmptyLine && readFailed ? (
-                <div id={emptyStateId} className="mapSearchSuggestEmpty" role="presentation">
+                <div id={emptyStateId} className="mapSearchSuggestEmpty" role="presentation" onMouseDown={(event) => event.preventDefault()}>
                   <ReadUnavailable subject={UNREAD_SEARCH_SUBJECT} onRetry={retrySearch} />
                 </div>
               ) : showEmptyLine ? (

@@ -154,6 +154,34 @@ describe("Map search index retry", () => {
     expect(container.textContent).not.toContain(NOT_CHECKED);
   });
 
+  it("reads again on the desktop toolbar when a click on Retry gives the button no focus", async () => {
+    loadMapSearchIndex.mockResolvedValueOnce(PARTIAL_INDEX).mockResolvedValueOnce(COMPLETE_INDEX);
+    container = document.createElement("div");
+    document.body.append(container);
+    await act(async () => {
+      root = createRoot(container);
+      root.render(createElement(MapSearchSuggest, {
+        id: "map-search", mode: "toolbar", cityId: "london", query: "Dark Horse", onQueryChange: vi.fn(),
+        venues: [], localities: [], userLocation: null, mapCenter: [-0.1276, 51.5072],
+        placeholder: "Search the map", onSelectVenue: vi.fn(), onFlyToArea: vi.fn(),
+      }));
+    });
+    const input = container.querySelector("input")!;
+    act(() => { input.focus(); input.click(); });
+    await settle();
+    expect(container.textContent).toContain(NOT_CHECKED);
+    act(() => {
+      const press = new MouseEvent("mousedown", { bubbles: true, cancelable: true });
+      retryButton()!.dispatchEvent(press);
+      // Safari moves no focus to a clicked button, so an unstopped press only blurs the field.
+      if (!press.defaultPrevented) input.blur();
+    });
+    act(() => retryButton()?.click());
+    await settle();
+    expect(loadMapSearchIndex).toHaveBeenCalledTimes(2);
+    expect(container.textContent).toContain(NO_MATCH);
+  });
+
   it("asks again on the next focus after an index missing a city pack", async () => {
     loadMapSearchIndex
       .mockResolvedValueOnce(PARTIAL_INDEX)

@@ -84,6 +84,20 @@ describe("GET /api/citymcp/status", () => {
     expect(res.headers.get("cache-control")).toMatch(/public/);
   });
 
+  it("does not claim clear lines, or keep the answer, when the upstream sends no lines", async () => {
+    const signals = [{ headline: "Victoria line part closure", severity: "major" }];
+    global.fetch = vi.fn(async () =>
+      new Response(sseFrame({ jsonrpc: "2.0", id: 1, result: { structuredContent: { asOf: "2026-07-11T00:00:00Z", signals } } })),
+    );
+    const res = await GET(new Request("http://localhost/api/citymcp/status"));
+    const body = await res.json();
+    expect(body).not.toHaveProperty("tubeLines");
+    expect(body.signals).toHaveLength(1);
+    expect(res.headers.get("cache-control")).toBe("no-store");
+    await GET(new Request("http://localhost/api/citymcp/status"));
+    expect(global.fetch).toHaveBeenCalledTimes(2);
+  });
+
   it("drops flight-side aviation noise before trimming, keeping ground-transport signals", async () => {
     const signals = [
       { headline: "Victoria line part closure", severity: "major" },
@@ -197,6 +211,7 @@ describe("GET /api/citymcp/status", () => {
               structuredContent: {
                 asOf: "2026-07-11T00:00:00Z",
                 signals: [{ headline: "Roadworks", severity: "notable" }],
+                tubeLines: [],
               },
             },
           }),
