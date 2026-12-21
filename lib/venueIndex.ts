@@ -97,7 +97,7 @@ export function buildVenueIndex(venues: Venue[]): Map<string, VenueRef> {
   return index;
 }
 
-function pintEvidence(row: SlimRow, recorded: ReadonlySet<string> | null): Pick<SlimVenue, "hasRecordedPrice" | "fairPint" | "cheapestPint" | "measure" | "priceSource" | "priceObservedAt"> {
+function pintEvidence(row: SlimRow): Pick<SlimVenue, "fairPint" | "cheapestPint" | "measure" | "priceSource" | "priceObservedAt"> {
   return {
     ...(Array.isArray(row.fairPint) && row.fairPint.length === 3
       ? { fairPint: row.fairPint as unknown as SlimVenue["fairPint"] }
@@ -108,12 +108,12 @@ function pintEvidence(row: SlimRow, recorded: ReadonlySet<string> | null): Pick<
     ...(typeof row.priceObservedAt === "string" && row.priceObservedAt
       ? { priceObservedAt: row.priceObservedAt }
       : {}),
-    ...(recorded && row.cheapestPrice === null ? { hasRecordedPrice: recorded.has(String(row.id)) } : {}),
   };
 }
 
 function buildVenueIndexFromSlim(rows: SlimRow[], recordedPintIds?: readonly string[]): Map<string, IndexedVenue> {
-  const recorded = recordedPintIds ? new Set(recordedPintIds) : null;
+  const recorded = new Set(recordedPintIds);
+  const recordedPint = (id: string) => (recordedPintIds ? { hasRecordedPrice: recorded.has(id) } : {});
   const index = new Map<string, IndexedVenue>();
   for (const row of rows) {
     if (typeof row.id !== "string" || !row.id) continue;
@@ -145,7 +145,8 @@ function buildVenueIndexFromSlim(rows: SlimRow[], recordedPintIds?: readonly str
       lat,
       lng,
       cheapestPrice,
-      ...pintEvidence(row, recorded),
+      ...pintEvidence(row),
+      ...(cheapestPrice === null ? recordedPint(row.id) : {}),
       ...(typeof row.locality === "string" ? { locality: row.locality } : {}),
       ...(typeof row.zone === "number" &&
       Number.isInteger(row.zone) &&
