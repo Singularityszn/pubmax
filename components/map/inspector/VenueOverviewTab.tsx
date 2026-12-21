@@ -961,6 +961,8 @@ export default function VenueOverviewTab({
   // joins two categories, so it keeps its own shared noun rather than naming
   // one of them and hiding the other.
   const leadLaneNoun = overviewLeadLaneNoun(experienceLens, leadLane);
+  // Community reports cover a category, never a narrower choice such as tea.
+  const specificDrink = drinkLensCategory && lensNoun !== drinkLensPriceNoun(drinkLensCategory) ? lensNoun : null;
   const drinkReadStatus = drinkLensCategory && lensPriceStatus !== "ready"
     ? lensPriceStatus === "degraded" ? "degraded" : "loading"
     : overviewDrinkPriceReadStatus(pub, leadLane, venueReadStatus, dropReadStatus);
@@ -1051,8 +1053,8 @@ export default function VenueOverviewTab({
         venueId={venue.id}
         venueName={venue.name}
         rows={drinkPriceRows}
-        activeLane={leadLane}
-        laneNoun={`regular ${leadLaneNoun}`}
+        activeLane={specificDrink ? null : leadLane}
+        laneNoun={specificDrink ?? `regular ${leadLaneNoun}`}
         readStatus={drinkReadStatus}
         laneLoggedPriceShown={laneLoggedPriceShown || lensPriceShown}
         absenceBelowPrice={priceShownFromAnotherLane}
