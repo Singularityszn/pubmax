@@ -1336,7 +1336,7 @@ function LateFoodStatus({ lateFood, press, title, none }: {
   return (
     <div className="nightCard__foodStatus" role="status">
       {title}
-      {terminals?.length ? <span className="sr-only">{terminals.length} open now</span>
+      {terminals?.length ? <span className="sr-only">: {terminals.length} open now</span>
         : terminals ? <p className="nightCard__endingHint">{none}</p>
         : failed && !pending ? <ReadUnavailable subject="late food" onRetry={(event) => press(event, retry)} />
         : <p className="nightCard__endingHint">Checking late food…</p>}

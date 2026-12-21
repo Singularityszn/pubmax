@@ -206,7 +206,7 @@ describe("a food read that has not answered, or that failed", () => {
     expect(said).toEqual([
       "Checking late food…", "We couldn't check late food.Retry",
       "Checking late food…", "We couldn't check late food.Retry",
-      "Checking late food…", "Late food nearby1 open now",
+      "Checking late food…", "Late food nearby: 1 open now",
     ]);
   });
 
