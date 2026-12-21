@@ -3648,7 +3648,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
   function renderMobileLayersPanel() {
     const door = mobilePlanDoor();
     return (
-      <Tabs className="mobileLayersPanel" value={!isLondon && mobileLayersTab === "transit" ? "key" : mobileLayersTab} onValueChange={(value) => setMobileLayersTab(value as typeof mobileLayersTab)}>
+      <Tabs className="mobileLayersPanel" value={(!isLondon || baseLedChrome) && mobileLayersTab === "transit" ? "key" : mobileLayersTab} onValueChange={(value) => setMobileLayersTab(value as typeof mobileLayersTab)}>
         <TabsList
           className="mobileMapControlTabs"
           aria-label="Map control sections"
@@ -3659,7 +3659,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
             <TabsTrigger value="prices">Prices</TabsTrigger>
           ) : null}
           <TabsTrigger value="events">Events</TabsTrigger>
-          {isLondon ? <TabsTrigger value="transit">Transit</TabsTrigger> : null}
+          {isLondon && !baseLedChrome ? <TabsTrigger value="transit">Transit</TabsTrigger> : null}
         </TabsList>
         <TabsContent value="key" className="mobileLayersPanel">
           {renderClearDrink()}
@@ -3778,7 +3778,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
             onDismissOverlay={dismissTonightOverlay}
           />
         </TabsContent>
-        {isLondon ? <TabsContent value="transit"><MobileTflPanel status={tflStatus} /></TabsContent> : null}
+        {isLondon && !baseLedChrome ? <TabsContent value="transit"><MobileTflPanel status={tflStatus} /></TabsContent> : null}
       </Tabs>
     );
   }
@@ -4312,7 +4312,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
           viewedArea={mapBounds && settledMapBoundsCityId === cityId
             ? cityStatusArea
             : null}
-          allowCitywideStatus={ambientBannerLaneOpen}
+          allowCitywideStatus={ambientBannerLaneOpen && !baseLedChrome}
         />
       ) : null}
       {/* F3: concierge as map home — a first-class grounded ask affordance in
