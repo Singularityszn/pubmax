@@ -22,6 +22,7 @@ import {
   type AskCard,
 } from "@/lib/conciergeAskClient";
 import type { AskProposal } from "@/lib/ask/types";
+import { PLAN_QUERY_PARAM } from "@/lib/mapArrivalParams";
 import { PLAN_FIELD_LABEL } from "@/lib/planCopy";
 import { confirmOccupancyProposal } from "@/components/map/useVenueOccupancy";
 import { useDismissOnEscape } from "@/lib/useDismissOnEscape";
@@ -152,6 +153,11 @@ export default function MapConciergeAsk({
           origin: "map",
         }, user?.id ?? null, state.access);
         if (!saved) {
+          // After a lost session the tab still belongs to the last account, so a guest's ask travels in the address.
+          if (!user && state.access.sameSession()) {
+            router.push(`/plan?city=${encodeURIComponent(cityId)}&${PLAN_QUERY_PARAM}=${encodeURIComponent(proposal.query)}`);
+            return;
+          }
           setProposalError("This plan could not be saved. Ask again.");
           return;
         }
@@ -180,7 +186,7 @@ export default function MapConciergeAsk({
         })();
       }
     },
-    [auth, cityId, dismissProposal, onFlyTo, onSelectVenue, router, state, user?.id],
+    [auth, cityId, dismissProposal, onFlyTo, onSelectVenue, router, state, user],
   );
 
   if (!open) {
