@@ -126,7 +126,7 @@ describe("the device's half of the Plan, with no open form to save it again", ()
 
   it("stays when the tab that opened the link signs in first", () => {
     const opened = otherTab();
-    notePlanLinkOpened(localStorage, opened, "guest-link");
+    notePlanLinkOpened(localStorage, opened, { id: "guest-link" });
     noteLinkSignIn(localStorage, "guest-link", token("user-a"));
     bindDeviceAccountOwner("user-a", localStorage, opened);
     expect(localStorage.getItem(ROUTE)).toBe("guest route");

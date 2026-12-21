@@ -4,20 +4,29 @@
 // tab, only a sign-in made from the tab itself proves the guest is that person:
 // a sign-in completed here, or the emailed link this tab asked for, completed
 // in another tab. Any other arrival is somebody else until shown otherwise.
+//
+// An emailed link belongs to one address, so every link for that address proves the
+// same person. Only a hash of the address is kept, never the address.
 
 type ReadableStorage = Pick<Storage, "getItem">;
 type WritableStorage = Pick<Storage, "getItem" | "setItem">;
 type RemovableStorage = Pick<Storage, "getItem" | "removeItem">;
+
+/** What a tab asked for: one attempt, and the hash of the address its email went to. A provider sign-in names no address. */
+export type AskedLink = { id: string; address?: string };
+type LinkNote = { attemptId: string; address?: string; userId: string };
 
 type TabRecord = {
   /** The device's owner when this tab last had no account. Empty means nobody. */
   guestOf?: string;
   /** The device's last change of account at that moment. A tab that was closed or asleep through another one holds an old Plan. */
   since?: string;
-  attempt?: { id: string; expiresAt: number };
-  /** The attempt whose link was opened here. */
-  opened?: string;
-  signedIn?: { userId: string; expiresAt: number };
+  attempt?: AskedLink & { expiresAt: number };
+  /** The link that was opened here. A visitor is a tab that had not asked for a link to that address. */
+  opened?: AskedLink & { visitor: boolean };
+  signedIn?: { userId: string; address?: string; expiresAt: number };
+  /** The Plan on this tab's screen is the one of the guest with this address. */
+  planOf?: string;
 };
 
 export const AUTH_ATTEMPT_TTL_MS = 60 * 60_000;
@@ -43,15 +52,41 @@ function note(session: WritableStorage | null, part: Partial<TabRecord>): void {
   }
 }
 
-/** The account a token names. The auth server checks the token itself. */
-export function tokenUserId(accessToken: string): string | null {
+function claim(accessToken: string, name: "sub" | "email"): string | null {
   try {
     const payload = accessToken.split(".")[1];
-    const claims = payload ? JSON.parse(atob(payload.replace(/-/g, "+").replace(/_/g, "/"))) as { sub?: unknown } : null;
-    return typeof claims?.sub === "string" && claims.sub ? claims.sub : null;
+    const claims = payload ? JSON.parse(atob(payload.replace(/-/g, "+").replace(/_/g, "/"))) as Record<string, unknown> : null;
+    const value = claims?.[name];
+    return typeof value === "string" && value ? value : null;
   } catch {
     return null;
   }
+}
+
+/** The account a token names. The auth server checks the token itself. */
+export const tokenUserId = (accessToken: string): string | null => claim(accessToken, "sub");
+
+export async function addressHash(email: string | null | undefined): Promise<string | undefined> {
+  if (!email) return undefined;
+  try {
+    const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`pubmax:sign-in-address:${email.trim().toLowerCase()}`));
+    return Array.from(new Uint8Array(bytes), (byte) => byte.toString(16).padStart(2, "0")).join("");
+  } catch {
+    return undefined;
+  }
+}
+
+export const tokenAddress = (accessToken: string): Promise<string | undefined> => addressHash(claim(accessToken, "email"));
+
+/** The same attempt, or two attempts for one address. */
+export function sameLink(link: Partial<AskedLink>, asked: AskedLink): boolean {
+  return link.id === asked.id || (asked.address !== undefined && link.address === asked.address);
+}
+
+/** The link that `userId` came through last. */
+function linkNote(local: ReadableStorage | null, userId: string): Partial<AskedLink> | null {
+  const link = read<LinkNote>(local, LINK_SIGN_IN_KEY);
+  return link.userId === userId ? { id: link.attemptId, address: link.address } : null;
 }
 
 /** Nobody is signed in here, so from now on what this tab holds is a guest's. */
@@ -65,25 +100,29 @@ export function guestTabIsFromBefore(session: ReadableStorage | null, lastChange
   return guestOf !== undefined && since !== (lastChange ?? "");
 }
 
-export function noteTabAttempt(session: WritableStorage | null, id: string, expiresAt: number): void {
-  note(session, { attempt: { id, expiresAt } });
+export function noteTabAttempt(session: WritableStorage | null, id: string, expiresAt: number, address?: string): void {
+  note(session, { attempt: { id, address, expiresAt } });
 }
 
-/** The emailed link or provider sign-in this tab last asked for. */
-export function tabAttemptId(session: ReadableStorage | null): string | null {
-  return read<TabRecord>(session, TAB_SIGN_IN_KEY).attempt?.id ?? null;
+/** This tab last asked for that link, or for another one to the same address. */
+export function tabAskedFor(session: ReadableStorage | null, asked: AskedLink): boolean {
+  const { attempt } = read<TabRecord>(session, TAB_SIGN_IN_KEY);
+  return attempt !== undefined && sameLink(attempt, asked);
 }
 
-/** Whether `userId` came through the link of `attemptId`. Null means that this tab cannot tell yet. */
-export function linkSignedIn(local: ReadableStorage | null, session: ReadableStorage | null, attemptId: string, userId: string): boolean | null {
-  const link = read<{ attemptId: string; userId: string }>(local, LINK_SIGN_IN_KEY);
-  if (link.userId === userId) return link.attemptId === attemptId;
+/** Whether `userId` came through `asked`, or through another link to its address. Null means that this tab cannot tell yet. */
+export function linkSignedIn(local: ReadableStorage | null, session: ReadableStorage | null, asked: AskedLink, userId: string): boolean | null {
+  const link = linkNote(local, userId);
+  if (link) return sameLink(link, asked);
   return read<TabRecord>(session, TAB_SIGN_IN_KEY).signedIn?.userId === userId ? false : null;
 }
 
-export function noteTabSignIn(session: WritableStorage | null, accessToken: string, now = Date.now()): void {
+/** The attempt of the link that `userId` came through last. */
+export const linkOf = (local: ReadableStorage | null, userId: string): string | null => linkNote(local, userId)?.id ?? null;
+
+export function noteTabSignIn(session: WritableStorage | null, accessToken: string, address?: string, now = Date.now()): void {
   const userId = tokenUserId(accessToken);
-  if (userId) note(session, { signedIn: { userId, expiresAt: now + AUTH_ATTEMPT_TTL_MS } });
+  if (userId) note(session, { signedIn: { userId, address, expiresAt: now + AUTH_ATTEMPT_TTL_MS } });
 }
 
 function madeBy(signedIn: TabRecord["signedIn"], userId: string, now: number): boolean {
@@ -102,21 +141,38 @@ export function forgetTabSignIn(session: WritableStorage | null, accessToken: st
 }
 
 /** True in the tab that a link opened, which holds none of the Plan it was asked for from. */
-export function tabOpenedLink(session: ReadableStorage | null, attemptId: string): boolean {
-  return read<TabRecord>(session, TAB_SIGN_IN_KEY).opened === attemptId;
+export function tabOpenedLink(session: ReadableStorage | null, attemptId: string | null): boolean {
+  return attemptId !== null && read<TabRecord>(session, TAB_SIGN_IN_KEY).opened?.id === attemptId;
 }
 
-export function noteOpenedLink(session: WritableStorage | null, attemptId: string): void {
-  note(session, { opened: attemptId });
+/** Returns the way back. */
+export function noteOpenedLink(session: WritableStorage | null, link: AskedLink): () => void {
+  const { opened } = read<TabRecord>(session, TAB_SIGN_IN_KEY);
+  const visitor = opened?.visitor && opened.address === link.address || !tabAskedFor(session, link);
+  note(session, { opened: { ...link, visitor } });
+  return () => note(session, { opened });
+}
+
+/** This tab came here through a link of the guest with that address, and did not make their Plan. */
+export function tabVisits(session: ReadableStorage | null, address: string | undefined): boolean {
+  const { opened } = read<TabRecord>(session, TAB_SIGN_IN_KEY);
+  return address !== undefined && opened?.visitor === true && opened.address === address;
+}
+
+/** From now on only the account of that address keeps the Plan in this tab. */
+export function notePlanOf(session: WritableStorage | null, address: string | undefined): void {
+  note(session, { planOf: address });
 }
 
 /** Written before the session is installed, so the tab that asked can read it when the account arrives. Returns the way back. */
-export function noteLinkSignIn(local: (WritableStorage & RemovableStorage) | null, attemptId: string | null, accessToken: string): () => void {
+export function noteLinkSignIn(
+  local: (WritableStorage & RemovableStorage) | null, attemptId: string | null, accessToken: string, address?: string,
+): () => void {
   const userId = tokenUserId(accessToken);
   if (!attemptId || !userId) return () => {};
   try {
     const before = local?.getItem(LINK_SIGN_IN_KEY) ?? null;
-    local?.setItem(LINK_SIGN_IN_KEY, JSON.stringify({ attemptId, userId }));
+    local?.setItem(LINK_SIGN_IN_KEY, JSON.stringify({ attemptId, address, userId } satisfies LinkNote));
     return () => takeBackLinkSignIn(local, attemptId, before);
   } catch {
     // The tab that asked then treats the arrival as somebody else's.
@@ -127,7 +183,7 @@ export function noteLinkSignIn(local: (WritableStorage & RemovableStorage) | nul
 /** Takes back the note of `attemptId` and leaves `before`, the note that it replaced. */
 function takeBackLinkSignIn(local: (WritableStorage & RemovableStorage) | null, attemptId: string, before: string | null): void {
   try {
-    if (read<{ attemptId: string }>(local, LINK_SIGN_IN_KEY).attemptId !== attemptId) return;
+    if (read<LinkNote>(local, LINK_SIGN_IN_KEY).attemptId !== attemptId) return;
     local?.removeItem(LINK_SIGN_IN_KEY);
     if (before) local?.setItem(LINK_SIGN_IN_KEY, before);
   } catch {
@@ -142,12 +198,13 @@ export function guestPlanIsSomebodyElses(
   userId: string,
   now = Date.now(),
 ): boolean {
-  const { guestOf, attempt, signedIn } = read<TabRecord>(session, TAB_SIGN_IN_KEY);
+  const { guestOf, attempt, signedIn, planOf } = read<TabRecord>(session, TAB_SIGN_IN_KEY);
   if (guestOf === undefined || guestOf === userId) return false;
+  const link = linkNote(local, userId);
+  if (planOf !== undefined) return !(madeBy(signedIn, userId, now) && signedIn?.address === planOf) && link?.address !== planOf;
   if (madeBy(signedIn, userId, now)) return false;
   if (!attempt || !(attempt.expiresAt > now)) return true;
-  const link = read<{ attemptId: string; userId: string }>(local, LINK_SIGN_IN_KEY);
-  return link.attemptId !== attempt.id || link.userId !== userId;
+  return !link || !sameLink(link, attempt);
 }
 
 /** This tab asked for a link that can still be opened, so the proof for `userId` may be on its way. */
