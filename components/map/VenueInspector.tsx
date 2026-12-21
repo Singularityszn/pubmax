@@ -23,7 +23,7 @@ import { isPubVenue } from "@/lib/venueKindFilters";
 import { confirmPintPriceSeed } from "@/lib/pintDropSecondDrinker";
 import type { JourneyPoint } from "@/lib/venueJourney";
 import type { LocationRequestStatus } from "@/components/map/VenueGettingThere";
-import type { CategoryPriceIndexStatus, MapExperienceLens } from "@/lib/mapExperienceLens";
+import type { CategoryPriceIndexStatus, MapExperienceLens, MapLensPrice } from "@/lib/mapExperienceLens";
 import type { ConfirmedPriceInput } from "@/lib/priceTier";
 import type { DisputedPriceInput, ProvisionalPriceInput } from "@/lib/venuePriceLane";
 import type { DrinkCategory } from "@/lib/drinks";
@@ -148,7 +148,8 @@ type VenueInspectorProps = {
   experienceLens?: MapExperienceLens;
   /** Selected-drink map lens (e.g. coffee). Never the no-alcohol experience. */
   drinkLensCategory?: DrinkCategory | null;
-  lensPriceShown?: boolean;
+  /** The lens figure the sheet's price shows for this venue, or null. */
+  lensPrice?: MapLensPrice | null;
   lensPriceStatus?: CategoryPriceIndexStatus;
   /** Per-zone median pint index for the Overview area-price compare line. */
   zoneIndex?: ZonePintIndex | null;
@@ -247,7 +248,7 @@ export default function VenueInspector({
   onClearLocation,
   experienceLens = "all",
   drinkLensCategory = null,
-  lensPriceShown = false,
+  lensPrice = null,
   lensPriceStatus = "ready",
   zoneIndex = null,
   onLogged,
@@ -357,10 +358,14 @@ export default function VenueInspector({
   );
   const menuOpened = useTabOpened(tab === "menu");
   const pintsOpened = useTabOpened(tab === "pints");
+  const shareLens = useMemo(
+    () => ({ experienceLens, drinkLensCategory, lensPrice }),
+    [experienceLens, drinkLensCategory, lensPrice],
+  );
   const { currentShareFeedback, shareVenue } = useVenueShare(venue, {
     priceGbp: shareLoggedPintGbp,
     atMs: shareLoggedAt,
-  });
+  }, "", shareLens);
 
   function startPintDrop() {
     if (!pubVenue) return;
@@ -549,7 +554,7 @@ export default function VenueInspector({
         communityPrices={communityPrices}
         experienceLens={experienceLens}
         drinkLensCategory={drinkLensCategory}
-        lensPriceShown={lensPriceShown}
+        lensPriceShown={Boolean(lensPrice)}
         lensPriceStatus={lensPriceStatus}
         presenceState={presenceState}
         markPresenceHere={markPresenceHere}

@@ -3,7 +3,6 @@
 import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
 
-import { listedPourDrinkLabel } from "@/lib/landingNonBeerEligibility";
 import PriceBadge from "@/components/PriceBadge";
 import { favoritePintPriceEvidence, type Beer } from "@/lib/beers";
 import type { CommunityPrice } from "@/lib/communityPrice";
@@ -13,6 +12,7 @@ import { drinkLensUnknownRowLabel, drinkLensUnknownSentence, type CategoryPriceI
 import { priceBand, priceBandAreaForVenue } from "@/lib/priceBand";
 import type { VenueActionCardWalk } from "@/lib/venueActionCard";
 import { formatPrice, type Venue } from "@/lib/venues";
+import { lensPriceLabel } from "@/lib/venueShareLens";
 
 import { useVenueHeroPriceSlot } from "./venueHeroPriceSlot";
 import "./venueActionLensPrice.css";
@@ -51,7 +51,7 @@ export function VenueActionLensPrice({ venueId, price, noun, status, compact = f
           {formatPrice(price.priceGbp)}
         </PriceBadge>
       ) : <strong>Unknown</strong>}
-      {price?.drinkLabel ? <small>{listedPourDrinkLabel({ drink: price.drinkLabel, servingSize: price.servingSize ?? null })}</small> : !compact || !price ? <small>{price?.categoryLabel ?? drinkLensUnknownRowLabel(noun?.toLowerCase() ?? "this view", status)}</small> : null}
+      {price && (price.drinkLabel || !compact) ? <small>{lensPriceLabel(price)}</small> : !price ? <small>{drinkLensUnknownRowLabel(noun?.toLowerCase() ?? "this view", status)}</small> : null}
     </span>
   );
 }
