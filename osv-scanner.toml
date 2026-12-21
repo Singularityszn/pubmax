@@ -1,1 +1,6 @@
 # osv-scanner reads this file for advisory exceptions.
+
+[[IgnoredVulns]]
+id = "GHSA-rwwr-mcmf-whxp"
+ignoreUntil = 2027-01-31
+reason = "The advisory is about the binary parser of plist, and our plist 3.1.1 has no binary parser. plist 5 breaks native-run on a real iPhone, because it returns Uint8Array instead of Buffer (issue #5394)."
