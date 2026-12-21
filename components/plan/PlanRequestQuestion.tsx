@@ -54,7 +54,7 @@ export function PlanSwitchOffer({ alternative, requestId, freshRequest, error, o
   onReview: () => void;
 }) {
   const canStart = useCanSetPlanAside();
-  const showsNewest = alternative && !freshRequest && (!requestId || alternative.currentRequestId === requestId);
+  const onlyPlansHere = alternative && !freshRequest && (!requestId || alternative.currentRequestId === requestId);
   const startsRequest = !alternative || freshRequest || (requestId && alternative.otherRequestId === requestId);
   if (!alternative && !canStart) return (
     <section className="planComposerRecovery" aria-label="Switch planning request">
@@ -64,7 +64,7 @@ export function PlanSwitchOffer({ alternative, requestId, freshRequest, error, o
   return (
     <section className="planComposerRecovery" aria-label="Switch planning request">
       <p>{alternative?.phase === "deferred" ? "This plan is read-only while both plans wait for review."
-        : showsNewest ? "Your previous plan is kept until you close this tab." : "Your new request is separate from this plan."}</p>
+        : onlyPlansHere ? "Your previous plan is kept until you close this tab." : "Your new request is separate from this plan."}</p>
       {alternative?.phase === "deferred" && freshRequest ? <p>Your new request is waiting: {requestId}</p> : null}
       <div className="planComposerRecovery__actions">
         {alternative?.phase === "deferred"
