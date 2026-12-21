@@ -284,7 +284,8 @@ test("phone Map includes the known unpriced pub from the committed London index 
   const answer = await openMapAnswer(page);
   await expect(nearest(answer)).toContainText(UNPRICED.name);
   await expect(nearest(answer)).toContainText("right here");
-  await expect(nearest(answer)).not.toContainText("£");
+  // No price is recorded here, so the card wears the area estimate its pin wears.
+  await expect(nearest(answer)).toContainText(/£\d+\.\d{2}/);
   await expect(answer.locator(".nmnList > li").first()).toContainText("£");
   await page.screenshot({ path: testInfo.outputPath("map-committed-index-nearest.png") });
   await nearest(answer).getByRole("button", { name: /View pub/ }).tap();

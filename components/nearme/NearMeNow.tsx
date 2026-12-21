@@ -40,6 +40,7 @@ import {
   type NearestPub,
   type PricedPoint,
 } from "@/lib/nearMeAnswer";
+import type { NearestPubPrice } from "@/lib/nearestPubPrice";
 import { NEAR_ME_LOCATION_OPTIONS } from "@/lib/nearMeLocation";
 import {
   CENTRAL_PATCH,
@@ -114,6 +115,8 @@ export type NearMeNowProps = {
    * makes the sheet answer again. It must not reject.
    */
   loadPints?: () => Promise<PricedPoint[] | null>;
+  /** Map mode: the figure the nearest pub's pin wears, or null when it wears none. */
+  priceForNearest?: (id: string) => NearestPubPrice | null;
   /**
    * Map mode: true while the map's filters hide pubs. A short or empty list then
    * names the filters, because it says nothing about how many pubs we hold.
@@ -331,6 +334,7 @@ export default function NearMeNow({
   venues,
   loadPints,
   filtered = false,
+  priceForNearest,
   initialLocation = null,
   initialPatchId = null,
   syncPatchToUrl = false,
@@ -812,6 +816,7 @@ export default function NearMeNow({
       ) : null}
 
       <NearestPubAnswer
+        priceFor={priceForNearest}
         pub={nearestPubOnScreen(state, nearestPub, answerContext, activeAnswerGeneration, borough, patch)}
         onOpen={openVenue}
         titledByHost={titledByHost}
@@ -1053,14 +1058,17 @@ function answerPubIds(answer: NearMeAnswer): string[] {
 
 function NearestPubAnswer({
   pub,
+  priceFor,
   onOpen,
   titledByHost,
 }: {
   pub: NearestPub | null;
+  priceFor?: (id: string) => NearestPubPrice | null;
   onOpen: (id: string) => void;
   titledByHost: boolean;
 }) {
   if (!pub) return null;
+  const price = priceFor?.(pub.id);
   return (
     <section className="nmnNearest" aria-label="Nearest listed pub">
       <header className="nmnHead">
@@ -1077,8 +1085,11 @@ function NearestPubAnswer({
             </span>
           </span>
         </span>
-        <span className="nmnCardView">
-          {NEAR_ME_VIEW_LABEL}<ChevronRight size={14} aria-hidden="true" />
+        <span className="nmnCardPrice">
+          {price ? <PriceBadge className="nmnCardPriceValue" band={price.band}>{price.label}</PriceBadge> : null}
+          <span className="nmnCardView">
+            {NEAR_ME_VIEW_LABEL}<ChevronRight size={14} aria-hidden="true" />
+          </span>
         </span>
       </ReadyButton>
       <p className="nmnHint">

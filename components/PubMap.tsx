@@ -4064,7 +4064,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
               />
               <MapNearMe
                 cityId={cityId}
-                filters={nearMeFilters} livePubs={canvasVenues} signals={venueSignals}
+                filters={nearMeFilters} livePubs={canvasVenues} signals={venueSignals} zoneIndex={zoneIndex}
                 near={userLocation}
                 onSelectVenue={selectVenue}
                 onRestoreBasePub={setUkBaseRestore}
