@@ -1,3 +1,4 @@
+import { ASK_PLAN_DRAFT_STORAGE_KEY } from "@/lib/ask/types";
 import { isPlanId } from "@/lib/planId";
 import { PLAN_HANDOFF_PARAMS } from "@/lib/mapArrivalParams";
 import { PLANNING_INTENT_STORAGE_KEY } from "@/lib/planStorageKeys";
@@ -27,14 +28,16 @@ export const PLAN_ACTION_RETURN_PARAM = "resumePlanAction";
 const PLAN_ACTION_SHARE_OPENED = "pubmax:plan-action-share-opened";
 export const PUB_IMPORT_REVIEW_KEY = "pubmax:pub-import-review:v1";
 const LOCAL_KEYS = ["pubmaxx:plan-route-draft:v1", "pubmax:plan-route-draft:v2", "pubmax:plan-intake:v1"];
-const SESSION_KEYS = ["pubmaxx:plan-draft:v1", "pubmax:plan-draft:v2", PUB_IMPORT_REVIEW_KEY, "pubmax:ask-plan-draft:v1", PLANNING_INTENT_STORAGE_KEY];
+export const PLAN_HANDOFF_SESSION_KEYS = [
+  "pubmaxx:plan-draft:v1", "pubmax:plan-draft:v2", PUB_IMPORT_REVIEW_KEY, ASK_PLAN_DRAFT_STORAGE_KEY, PLANNING_INTENT_STORAGE_KEY,
+] as const;
 const MAX_AGE = PLAN_CONTINUATION_MAX_AGE_MS;
 
 export function openPlanSignIn(href: string): void {
   window.location.assign(href);
 }
 
-function copy(storage: DraftStorage | null, keys: string[]): Record<string, string> {
+function copy(storage: DraftStorage | null, keys: readonly string[]): Record<string, string> {
   return Object.fromEntries(keys.flatMap((key) => {
     const value = storage?.getItem(key);
     return value == null ? [] : [[key, value]];
@@ -107,7 +110,7 @@ export function takeGuestPlanForSignIn(local: DraftStorage | null, session: Draf
     session?.removeItem(PLAN_SIGN_IN_KEY);
     const marker = raw ? JSON.parse(raw) : null;
     if (!marker || !recent(marker.at) || (marker.owner ?? null) !== owner) return null;
-    return { local: copy(local, LOCAL_KEYS), session: copy(session, SESSION_KEYS), action: marker.action };
+    return { local: copy(local, LOCAL_KEYS), session: copy(session, PLAN_HANDOFF_SESSION_KEYS), action: marker.action };
   } catch { return null; }
 }
 

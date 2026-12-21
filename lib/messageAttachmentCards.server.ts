@@ -144,7 +144,10 @@ export async function resolveMessageEventCard(
     startLabel: preview.startLabel,
     stopCount: preview.stopCount,
     routeReady: preview.routeReady,
-    drinkName: planDrinkName(state.context),
+    drinkName: planDrinkName(state.context && {
+      drinkCategory: state.context.drinkCategory,
+      zeroProof: state.context.zeroProof,
+    }),
     planUrl: messageEventPlanUrl(planId),
   };
 }

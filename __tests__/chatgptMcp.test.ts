@@ -199,15 +199,18 @@ it("enforces the planner's street walking time when it exceeds the straight-line
   const result = await client.callTool({ name: "pubmaxx_plan_evening", arguments: { request: "Camden pubs", maxWalkingMinutes: 15 } });
   expect(result.isError).toBe(true);
 });
-it("does not replace alcohol-free route costs with beer prices", async () => {
+it.each([
+  { drinkCategory: "soft-drink", zeroProof: true },
+  { drinkCategory: "beer", zeroProof: false, drinkServing: "half" },
+])("preserves the original drink and serving when replacing a stop in a $drinkCategory route", async (drink) => {
   const client = await planner();
   const result = await client.callTool({ name: "pubmaxx_replace_stop", arguments: {
     venueIds: ["venue-one", "venue-two", "venue-three"], position: 2, replacementVenueId: "venue-four",
-    drinkCategory: "soft-drink", zeroProof: true,
+    ...drink,
   } });
   expect(result.isError).not.toBe(true);
   expect(result.structuredContent).toMatchObject({
-    budget: { knownPence: 0, missingPrices: 3 }, zeroProof: true,
+    budget: { knownPence: 0, missingPrices: 3 }, ...drink,
     venues: [1, 2, 3].map(() => ({ prices: [] })),
   });
 });
@@ -350,15 +353,17 @@ it.each(["unattributed", "missing", "modelled"])("refuses a generated ceiling wi
 });
 
 it.each([
-  { category: "wine", zeroProof: false, evidenceCategory: "wine", expected: 2400 },
-  { category: "wine", zeroProof: false, evidenceCategory: "cider", expected: 0 },
-  { category: "soft-drink", zeroProof: true, evidenceCategory: "soft-drink", expected: 0 },
-])("preserves selected-drink costs for $category with zeroProof=$zeroProof and evidence=$evidenceCategory", async ({ category, zeroProof, evidenceCategory, expected }) => {
+  { category: "wine", zeroProof: false, evidenceCategory: "wine", show: true },
+  { category: "wine", zeroProof: false, evidenceCategory: "wine", drinkServing: "glass", show: false },
+  { category: "wine", zeroProof: false, evidenceCategory: "cider", show: false },
+  { category: "soft-drink", zeroProof: true, evidenceCategory: "soft-drink", show: false },
+  { category: "beer", zeroProof: false, evidenceCategory: "wine", drinkServing: "half", show: false },
+])("keeps only matching $category reports without pricing an unmeasured serving ($drinkServing)", async ({ category, zeroProof, evidenceCategory, drinkServing, show }) => {
   const ids = ["venue-one", "venue-two", "venue-three"];
   const client = await connect({
     detail: async (id) => ({ ...pubs[0]!, id }),
     generate: async () => ({
-      grounded: true, inferredContext: { drinkCategory: category, zeroProof },
+      grounded: true, inferredContext: { drinkCategory: category, zeroProof, drinkServing },
       stops: ids.map((venueId) => ({
         venueId, estimatedPintPricePence: 500,
         selectedDrinkPriceEvidence: { category: evidenceCategory, pence: 800, serving: null, source: "community", reportedAt: "2026-10-01T12:00:00.000Z" },
@@ -368,9 +373,9 @@ it.each([
   const result = await client.callTool({ name: "pubmaxx_plan_evening", arguments: { request: "Camden pubs" } });
   expect(result.isError).not.toBe(true);
   expect(result.structuredContent).toMatchObject({
-    budget: { knownPence: expected, missingPrices: expected ? 0 : 3, priceBasis: "selected-drink" },
-    venues: ids.map(() => ({ prices: expected ? [{ drink: "Wine", priceGbp: 8, observedAt: "2026-10-01T12:00:00.000Z" }] : [] })),
-    stopEvidence: ids.map(() => ({ pintPrice: null, priceEvidence: null, selectedDrinkPriceEvidence: expected ? { category, pence: 800 } : null })),
+    budget: { knownPence: 0, missingPrices: 3, priceBasis: "selected-drink" },
+    venues: ids.map(() => ({ prices: show ? [{ drink: "Wine", priceGbp: 8, observedAt: "2026-10-01T12:00:00.000Z" }] : [] })),
+    stopEvidence: ids.map(() => ({ pintPrice: null, priceEvidence: null, selectedDrinkPriceEvidence: show ? { category, pence: 800 } : null })),
   });
 });
 

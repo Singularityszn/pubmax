@@ -979,15 +979,16 @@ function PalChatBody({ owner }: { owner: string }) {
                           <IntentLink
                             className="palChatPlanHandoff pressable"
                             href={planPalRouteHandoffHref(proposal.query)}
-                            onClick={() => {
+                            onClick={(event) => {
                               trackEvent("concierge_result_tap");
-                              writeAskPlanDraft({
+                              const saved = writeAskPlanDraft({
                                 query: proposal.query,
                                 stopIds: proposal.stopIds,
                                 stopNames: proposal.stopNames,
                                 createdAt: new Date().toISOString(),
                                 origin: "pal",
-                              });
+                              }, owner);
+                              if (!saved) event.preventDefault();
                             }}
                           >
                             Open in Plan

@@ -6,11 +6,16 @@ import { trackEvent } from "@/lib/analytics";
 import { buildCrawlMapHref } from "@/lib/crawlUrl";
 import { venueMapUrl } from "@/lib/venueMapUrl";
 
+export type InviteMapLinkProps = {
+  venueIds: string[];
+  drink?: Parameters<typeof buildCrawlMapHref>[1];
+};
+
 /**
  * Guest handoff from the invite card to the map. One stop opens with `?sel=`;
  * two or more open the ordered crawl in build mode (`buildCrawlMapHref`).
  */
-export default function InviteMapLink({ venueIds }: { venueIds: string[] }) {
+export default function InviteMapLink({ venueIds, drink }: InviteMapLinkProps) {
   const ids = venueIds
     .map((venueId) => venueId.trim())
     .filter((venueId) => venueId.length > 0);
@@ -18,7 +23,7 @@ export default function InviteMapLink({ venueIds }: { venueIds: string[] }) {
 
   const href =
     ids.length >= 2
-      ? buildCrawlMapHref(ids) ?? venueMapUrl(ids[0]!)
+      ? buildCrawlMapHref(ids, drink) ?? venueMapUrl(ids[0]!)
       : venueMapUrl(ids[0]!);
 
   return (

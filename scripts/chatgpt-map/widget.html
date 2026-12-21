@@ -339,7 +339,7 @@
       try {
         const result = await request("ui/message", {
           role: "user",
-          content: [{ type: "text", text: `Find an alternative for stop ${position + 1} in this evening and replace it. Keep my budget, time and walking preferences. Explain any evidence gaps.` }],
+          content: [{ type: "text", text: `Find an alternative for stop ${position + 1} in this evening and replace it. Keep my drink, serving size, budget, time and walking preferences. Explain any evidence gaps.` }],
         });
         if (result?.isError) throw new Error("Message refused");
         updateStatus("Alternative requested in the conversation.");

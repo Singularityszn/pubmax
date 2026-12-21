@@ -45,7 +45,7 @@ export async function buildMapSeedWithCuratedCrawl(
   if (isDrinkShapeArrival(search)) {
     return { ...seeded, activeCrawl: null, routeMapped: false };
   }
-  const activeCrawl = await resolveSeededCuratedCrawl(cityId, seeded.crawlId, seeded.builtIds);
+  const activeCrawl = seeded.unpricedPlan ? null : await resolveSeededCuratedCrawl(cityId, seeded.crawlId, seeded.builtIds);
   if (activeCrawl) {
     return {
       ...seeded,
@@ -100,6 +100,7 @@ export async function curatedCrawlHydrationFromSeed(
   const seeded = new URLSearchParams(search).get("drink") === "beer" && !isDrinkShapeArrival(search)
     ? buildMapSeed(search, cityId)
     : seedCrawlState(search);
+  if (seeded.unpricedPlan) return null;
   const crawl = await resolveSeededCuratedCrawl(cityId, seeded.crawlId, seeded.builtIds);
   if (!crawl) return null;
   return {

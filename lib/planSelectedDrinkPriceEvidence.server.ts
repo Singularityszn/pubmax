@@ -1,5 +1,6 @@
 import "server-only";
 
+import { planCommunityCategory, type PlanDrink } from "@/lib/planDrinkServing";
 import { canonicalBundledVenueId } from "@/lib/bundledVenueAliases";
 import type { CommunityPrice } from "@/lib/communityPrice";
 import { readCommunityPriceCategoryIndex, readCommunityPricesWithStatus } from "@/lib/communityPriceStore";
@@ -23,7 +24,8 @@ function withoutSelectedDrinkEvidence(stop: PlanStopDTO): PlanStopDTO {
 }
 
 /** Keep a saved claim only while the current public price still supports it. */
-export async function revalidateSavedDrinkEvidence(stops: readonly PlanStopDTO[]): Promise<PlanStopDTO[]> {
+export async function revalidateSavedDrinkEvidence(stops: readonly PlanStopDTO[], context?: PlanDrink | null): Promise<PlanStopDTO[]> {
+  if (context?.drinkServing) return stops.map(withoutSelectedDrinkEvidence);
   const categories = [...new Set(stops.flatMap((stop) => stop.selectedDrinkPriceEvidence ? [stop.selectedDrinkPriceEvidence.category] : []))];
   if (categories.length === 0) return [...stops];
   try {
@@ -56,8 +58,8 @@ export async function resolvePlanSelectedDrinkPriceEvidence(
 ): Promise<PricedPlanStopTarget[]> {
   const targets = stops.map(({ venueId, venueName }) => ({ venueId, venueName }));
   const context = cleanNightContext(rawContext);
-  const category = context?.zeroProof ? null : context?.drinkCategory;
-  if (!category || category === "beer") return targets;
+  const category = planCommunityCategory(context);
+  if (!category) return targets;
   const requested = submitted.map((raw) => cleanSelectedDrinkPriceEvidence(
     raw && typeof raw === "object" ? (raw as Record<string, unknown>).selectedDrinkPriceEvidence : null,
   ));

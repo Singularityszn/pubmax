@@ -2,12 +2,12 @@
 // Latest-wins, timeout, curated errors. Hits POST /api/ask.
 
 import {
-  ASK_PLAN_DRAFT_STORAGE_KEY,
   type AskPlanDraft,
   type AskProposal,
   type AskTurn,
   type AskMenuEvidence,
 } from "@/lib/ask/types";
+import { planStorageAccess } from "@/lib/deviceAccountIdentity";
 import { isPubPalMemoryKind } from "@/lib/palMemoryKinds.mjs";
 
 export type AskCard = {
@@ -228,12 +228,8 @@ export function answerFromBody(body: unknown): AskResult {
   };
 }
 
-export function writeAskPlanDraft(draft: AskPlanDraft): void {
-  try {
-    sessionStorage.setItem(ASK_PLAN_DRAFT_STORAGE_KEY, JSON.stringify(draft));
-  } catch {
-    /* private mode */
-  }
+export function writeAskPlanDraft(draft: AskPlanDraft, viewerId: string | null = null, access = planStorageAccess("ask")): boolean {
+  return viewerId === access.owner && access.write(JSON.stringify(draft));
 }
 
 export function createAskSession(options: AskOptions = {}) {

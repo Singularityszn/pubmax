@@ -689,12 +689,13 @@ test("London dry gin plan keeps its proper name in stop counts and the calendar"
 });
 
 for (const scenario of [
-  { name: "Alcohol-free in the No alcohol view", query: "Alcohol-free in Soho", view: "No alcohol", drink: "alcohol-free", heading: "Alcohol-free plan", noun: "alcohol-free drink" },
-  { name: "Wine in the Food view", query: "Soho", view: "Food", drink: "wine", heading: "Wine plan", noun: "wine" },
-  { name: "Soft drinks in the Food view", query: "Soft drinks in Soho", view: "Food", drink: "soft-drink", heading: "Soft drinks plan", noun: "soft drink" },
-  { name: "Soft drinks in the No alcohol view", query: "Soft drinks in Soho", view: "No alcohol", drink: "soft-drink", heading: "Soft drinks plan", noun: "soft drink" },
+  { name: "Alcohol-free in the No alcohol view", unpriced: true, query: "Alcohol-free in Soho", view: "No alcohol", drink: "alcohol-free", heading: "Alcohol-free plan", noun: "alcohol-free drink" },
+  { name: "Wine in the Food view", unpriced: false, query: "Soho", view: "Food", drink: "wine", heading: "Wine plan", noun: "wine" },
+  { name: "Soft drinks in the Food view", unpriced: true, query: "Soft drinks in Soho", view: "Food", drink: "soft-drink", heading: "Soft drinks plan", noun: "soft drink" },
+  { name: "Soft drinks in the No alcohol view", unpriced: true, query: "Soft drinks in Soho", view: "No alcohol", drink: "soft-drink", heading: "Soft drinks plan", noun: "soft drink" },
+  { name: "Lemonade in the Food view", unpriced: false, query: "Lemonade in Soho", view: "Food", drink: "soft-drink", heading: "Soft drinks plan", noun: "soft drink" },
 ] as const) {
-  test(`generated ${scenario.name} keeps its drink, report and Copy link`, async ({ page }, testInfo) => {
+  test(`generated ${scenario.name} keeps its drink, price decision and Copy link`, async ({ page }, testInfo) => {
     // Local mocked boundary evidence: the keyless store holds no trusted report,
     // so the category index answers one corroborated report for the first stop.
     const reportedAt = Date.now() - 60 * 60 * 1000;
@@ -723,7 +724,9 @@ for (const scenario of [
     await expect(route.getByRole("heading", { name: scenario.heading, exact: true })).toBeVisible();
     const reportedPrice = rows.first().locator("button p");
     const reportDate = new Date(reportedAt).toLocaleDateString("en-GB", { dateStyle: "long", timeZone: "Europe/London" });
-    const priceLabel = `${scenario.heading.replace(/ plan$/, "")} £4.60. Reported ${reportDate}.`;
+    const priceLabel = scenario.unpriced
+      ? "Drink prices unknown. Ask at the bar."
+      : `${scenario.heading.replace(/ plan$/, "")} £4.60. Reported ${reportDate}.`;
     await expect(reportedPrice).toHaveText(priceLabel);
     const names = [await rows.nth(0).locator("strong").innerText(), await rows.nth(1).locator("strong").innerText()];
     await page.getByRole("button", { name: "Close and return to the map", exact: true }).click();
@@ -741,9 +744,15 @@ for (const scenario of [
     await expect(rows.nth(0)).toContainText(names[0]!);
     await expect(rows.nth(1)).toContainText(names[1]!);
     await expect(reportedPrice).toHaveText(priceLabel);
-    await expect(rows.nth(1)).toContainText(drinkLensUnknownRowLabel(scenario.noun, "ready"));
+    // The report has no serving, so it can label a matching stop but cannot supply a subtotal.
     await expect(route.locator(".routeMetrics")).toContainText("Not recorded");
     await expect(route.locator(".routeMetrics")).not.toContainText("£4.60");
+    if (scenario.unpriced) {
+      await expect(rows.nth(1)).toContainText(priceLabel);
+      await expect(route).not.toContainText("£4.60");
+    } else {
+      await expect(rows.nth(1)).toContainText(drinkLensUnknownRowLabel(scenario.noun, "ready"));
+    }
     await expect(route.locator(".routeMetrics")).not.toContainText("estimated round");
     await expect(route).not.toContainText("pint stop");
     await expect(route.locator(".routeList")).not.toContainText("AMSTEL");
@@ -763,6 +772,7 @@ for (const scenario of [
     const copied = new URL(await page.evaluate(() => navigator.clipboard.readText()));
     await testInfo.attach("copied-link", { body: copied.href, contentType: "text/plain" });
     expect(copied.searchParams.get("drink")).toBe(scenario.drink);
+    expect(copied.searchParams.get("routeDrink")).toBe(scenario.unpriced ? "other" : null);
     expect(copied.searchParams.get("pubs")).toBe(stops.join(","));
     await route.getByRole("button", { name: "Start this crawl", exact: true }).click();
     const progress = route.getByTestId("crawl-progress");
@@ -770,6 +780,7 @@ for (const scenario of [
     await expect(progress.getByRole("status").filter({ hasText: /^Crawl complete: 2\/2 stops$/ })).toHaveText("Crawl complete: 2/2 stops");
     const params = new URL((await route.getByTestId("crawl-share-open").getAttribute("href"))!, "http://localhost").searchParams;
     expect(params.get("drink")).toBe(scenario.drink);
+    expect(params.get("routeDrink")).toBe(scenario.unpriced ? "other" : null);
     expect(params.get("pubs")).toBe(stops.join(","));
     expect((await page.goto(copied.href))?.status()).toBe(200);
     await page.reload();

@@ -1,15 +1,10 @@
-import {
-  PLAN_DRAFT_KEY, PLAN_DRAFT_V2_KEY, PLAN_INTAKE_STORAGE_KEY, PLAN_ROUTE_DRAFT_KEY, PLAN_ROUTE_DRAFT_V2_KEY,
-} from "@/lib/planDraftStorage";
-import { PLANNING_INTENT_STORAGE_KEY } from "@/lib/planStorageKeys";
+import { PLAN_LOCAL_KEYS, PLAN_SESSION_KEYS } from "@/lib/planDraftStorage";
 
 // While a device's owner is signed out, their saved Plan waits here and the
 // ordinary Plan keys belong to whoever is using the device. A visitor's Plan
 // can then neither show the owner's records nor replace them.
 
 export const PLAN_OWNER_HOLD_KEY = "pubmax:plan-owner-hold:v1";
-const LOCAL_KEYS = [PLAN_INTAKE_STORAGE_KEY, PLAN_ROUTE_DRAFT_KEY, PLAN_ROUTE_DRAFT_V2_KEY];
-const SESSION_KEYS = [PLAN_DRAFT_KEY, PLAN_DRAFT_V2_KEY, PLANNING_INTENT_STORAGE_KEY];
 
 type HoldStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 type Records = Record<string, string>;
@@ -51,7 +46,7 @@ function write(storage: HoldStorage, hold: Hold): void {
   storage.setItem(PLAN_OWNER_HOLD_KEY, JSON.stringify(hold));
 }
 
-function take(storage: HoldStorage, keys: string[]): Records {
+function take(storage: HoldStorage, keys: readonly string[]): Records {
   const records: Records = {};
   for (const key of keys) {
     const value = storage.getItem(key);
@@ -65,7 +60,7 @@ function put(storage: HoldStorage, records: Records = {}): void {
   for (const [key, value] of Object.entries(records)) storage.setItem(key, value);
 }
 
-function setAside(storage: HoldStorage | null, keys: string[], owner: string, deviceWaits: boolean): Hold | null {
+function setAside(storage: HoldStorage | null, keys: readonly string[], owner: string, deviceWaits: boolean): Hold | null {
   const hold = read(storage, owner);
   // The owner's records already wait, so what is stored now is a visitor's.
   if (!storage || (hold && !hold.back)) return hold;
@@ -88,9 +83,9 @@ export function setAsideOwnerPlan(
 ): void {
   if (!owner) return;
   try {
-    const device = setAside(local, LOCAL_KEYS, owner, false);
+    const device = setAside(local, PLAN_LOCAL_KEYS, owner, false);
     // A tab the owner never used holds only a visitor's work.
-    setAside(session, ownsTab ? SESSION_KEYS : [], owner, device?.waiting ?? false);
+    setAside(session, ownsTab ? PLAN_SESSION_KEYS : [], owner, device?.waiting ?? false);
   } catch { /* Blocked storage holds no Plan to set aside. */ }
 }
 
@@ -106,7 +101,7 @@ export function giveBackOwnerPlan(
     const device = read(local, owner);
     const tab = read(session, owner);
     if (!device && !tab) return;
-    const scopes = [[local, LOCAL_KEYS, device], [session, SESSION_KEYS, tab]] as const;
+    const scopes = [[local, PLAN_LOCAL_KEYS, device], [session, PLAN_SESSION_KEYS, tab]] as const;
     const working = scopes.some(([storage, keys]) => keys.some((key) => storage?.getItem(key) != null));
     const waiting = Boolean((tab && !tab.back ? tab : device)?.waiting);
     const returns = waiting && (!working || (!keepCurrent && !device?.back && !tab?.back));

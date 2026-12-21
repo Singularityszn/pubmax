@@ -272,8 +272,12 @@ afterEach(async () => {
 });
 
 describe("PlanComposer describe prefill", () => {
-  it("keeps a wine ask editable as a drink category through route refresh", async () => {
-    const inferredContext = inferNightContext("cheap wine in Soho for 2").context;
+  it.each([
+    ["cheap wine in Soho for 2", "wine"],
+    ["Lemonade without alcohol in Soho", "soft-drink"],
+    ["Lager and wine in Soho", "other"],
+  ])("keeps the drink in %s editable through route refresh", async (query, category) => {
+    const inferredContext = inferNightContext(query).context;
     vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo) => {
       const url = typeof input === "string" ? input : input.url;
       return new Response(JSON.stringify(url.includes("/api/plans/generate")
@@ -283,7 +287,7 @@ describe("PlanComposer describe prefill", () => {
     await mountComposer();
 
     await act(async () => {
-      typeInto("#plan-describe-first-query", "cheap wine in Soho for 2");
+      typeInto("#plan-describe-first-query", query);
       clickButton("Plan it");
       await Promise.resolve();
     });
@@ -292,7 +296,7 @@ describe("PlanComposer describe prefill", () => {
 
     await openTuneDetails();
     const drinks = document.querySelector<HTMLSelectElement>("#plan-context-zero-proof");
-    expect(drinks?.value).toBe("wine");
+    expect(drinks?.value).toBe(category);
     expect(document.querySelector('label[for="plan-time"]')?.textContent).toBe("First stop");
     expect(Array.from(drinks?.options ?? []).map((option) => option.value)).toEqual(
       expect.arrayContaining(["beer", "wine", "cocktail", "whisky", "gin", "vodka", "rum", "shot"]),

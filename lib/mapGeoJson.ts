@@ -429,7 +429,7 @@ export function routeToLine(route: MapRouteStop[]): GeoJSON.FeatureCollection {
   return {
     type: "FeatureCollection",
     features:
-      route.length > 1
+      route.length > 1 && !route.some((stop) => stop.partialRouteNumber !== undefined)
         ? [
             {
               type: "Feature" as const,
@@ -479,6 +479,7 @@ export function routeLegTimes(legs: readonly Partial<LegTime>[]): GeoJSON.Featur
 // The instant bubbles for the instant straight line (routeToLine), until
 // /api/walk-route answers with the routed legs.
 export function routeToLegTimes(route: MapRouteStop[]): GeoJSON.FeatureCollection {
+  if (route.some((stop) => stop.partialRouteNumber !== undefined)) return { type: "FeatureCollection", features: [] };
   return routeLegTimes(legDistances(straightLegs(route.map((venue) => [venue.longitude, venue.latitude]))));
 }
 
@@ -493,7 +494,7 @@ export function routeToStops(route: MapRouteStop[], walk = false): GeoJSON.Featu
       properties: {
         id: venue.id,
         walk,
-        label: String(index + 1),
+        label: String(venue.partialRouteNumber ?? index + 1),
         // Full name kept for downstream reads; `stopName` is the truncated
         // plaque text the map draws beside the numbered disc.
         name: venue.name,

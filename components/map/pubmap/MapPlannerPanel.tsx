@@ -116,6 +116,7 @@ export default function MapPlannerPanel({
         <p className="description muted" role="status">Finding pubs for your route…</p>
       ) : <RoutePanel
         {...panel}
+        searchQuery={filters.query}
         onAltStyleChange={onAltStyleChange}
         activeVenueId={selectedVenue?.id}
         crawlBlurb={activeCrawl?.blurb}
