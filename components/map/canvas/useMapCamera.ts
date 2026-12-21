@@ -17,7 +17,7 @@ import { mapArrivalBearingPlan } from "@/lib/mapArrivalBearing";
 import { cameraIntentBlocked, type GestureCameraState } from "@/lib/mapGestureGuard";
 import type { MapCameraFocus } from "@/lib/mapCameraFocus";
 import { SHEET_SNAP_ORDER, mobileSelectCameraOffset, sheetTopReserveY, sheetTranslateY } from "@/lib/sheetSnap";
-import { mapVisibleBand, nearMeCameraFrame, nearestVenueKm } from "@/lib/nearMeMapFrame";
+import { mapVisibleBand, nearMeCameraFrame, nearMeMapVenues, nearestVenueKm } from "@/lib/nearMeMapFrame";
 
 type MapView = { center: [number, number]; zoom: number; pitch: number; bearing: number };
 
@@ -142,7 +142,7 @@ export function useRouteCameraFraming({
 const NEARBY_PUBS_WAIT_MS = 500;
 
 export function useNearbyCameraFraming({
-  mapReady, userLocation, pubsPending = false, answeredLocation = null, routeLength, nearbyMapVenues, fitNearby,
+  mapReady, userLocation, pubsPending = false, answeredLocation = null, routeLength, venues, fitNearby,
   framingOwedRef, requestToken, gestureCameraRef,
 }: {
   mapReady: boolean;
@@ -152,12 +152,17 @@ export function useNearbyCameraFraming({
   /** The place that the Near me pins answer for. */
   answeredLocation?: { lat: number; lng: number } | null;
   routeLength: number;
-  nearbyMapVenues: Venue[];
+  venues: Venue[];
   fitNearby: ReturnType<typeof useMapCamera>["fitNearby"];
   framingOwedRef: MutableRefObject<boolean>;
   requestToken: number;
   gestureCameraRef?: MutableRefObject<GestureCameraState>;
 }) {
+  // Same selector the near-me chip counts, so the camera and the chip's number can never drift apart.
+  const nearbyMapVenues = useMemo(
+    () => (userLocation ? nearMeMapVenues(userLocation.lat, userLocation.lng, venues) : []),
+    [userLocation, venues],
+  );
   const didFitRef = useRef("");
   const consumedRequest = useRef(0);
   const key = `${userLocation?.lat.toFixed(5)},${userLocation?.lng.toFixed(5)}:${requestToken}`;
