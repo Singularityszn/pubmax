@@ -11,7 +11,7 @@ import { trackEvent } from "@/lib/analytics";
 import { CULTURE_CRAWL_CHIPS } from "@/lib/cultureCrawl";
 import { DESCRIBE_FIRST_CHIPS } from "@/lib/describeFirstChips";
 import { DRY_ROUND_LABEL, DRY_ROUND_NOTE, dryRoundFromSearch, dryRoundQuery } from "@/lib/dryRound";
-import { tryGetNightArea } from "@/lib/nightAreas";
+import { tryGetNightArea, type NightArea } from "@/lib/nightAreas";
 import { readRememberedArea } from "@/lib/nightPatches";
 import { NEAR_ME_LOCATION_OPTIONS, nearMeLocationFailure } from "@/lib/nearMeLocation";
 import {
@@ -216,13 +216,18 @@ export default function PlanDescribeFirst({
     onSubmit(withOptions(value), requestedCountForQuery(value));
   }
 
+  const submitArea = (area: NightArea) => onSubmit(withOptions(oneTapQuery(area)), requestedCountForQuery(oneTapQuery(area)));
+  // The position can take seconds: plan with the options as they are when it arrives.
+  const submitAreaRef = useRef(submitArea);
+  useEffect(() => { submitAreaRef.current = submitArea; });
+
   // Location is requested only after a tap, when no remembered area is available.
   function submitOneTap() {
     if (!ready || locating) return;
     setOneTapNote("");
     if (rememberedArea) {
       trackEvent("plan_one_tap", { outcome: "remembered" });
-      onSubmit(withOptions(oneTapQuery(rememberedArea)), requestedCountForQuery(oneTapQuery(rememberedArea)));
+      submitArea(rememberedArea);
       return;
     }
     if (typeof navigator === "undefined" || !navigator.geolocation) {
@@ -234,15 +239,17 @@ export default function PlanDescribeFirst({
     requestCurrentPosition(
       ({ coords }) => {
         setLocating(false);
+        // Words typed since the tap win, and a page that has moved on plans nothing.
+        if (!queryInput.current || queryInput.current.value.trim()) return;
         const area = locatedOneTapArea(coords.latitude, coords.longitude);
         if (!area) {
           trackEvent("plan_one_tap", { outcome: "out-of-range" });
           setOneTapNote(oneTapMessage("out-of-range"));
-          queryInput.current?.focus();
+          queryInput.current.focus();
           return;
         }
         trackEvent("plan_one_tap", { outcome: "located" });
-        onSubmit(withOptions(oneTapQuery(area)), requestedCountForQuery(oneTapQuery(area)));
+        submitAreaRef.current(area);
       },
       (error) => {
         setLocating(false);
