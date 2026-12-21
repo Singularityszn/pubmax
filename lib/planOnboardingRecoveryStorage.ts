@@ -11,6 +11,16 @@ function writeState(session: Storage, value: OnboardingAlternative): void {
 export function hasOnboardingAlternative(session: Storage | null): boolean {
   try { return Boolean(session?.getItem(KEY)); } catch { return false; }
 }
+/** A switch keeps the plan it sets aside in this tab, so a tab that cannot store offers none. */
+export function canSetPlanAside(session: Storage | null): boolean {
+  if (!session) return false;
+  const probe = `${KEY}:probe`;
+  try {
+    session.setItem(probe, "1");
+    session.removeItem(probe);
+    return true;
+  } catch { return false; }
+}
 function readRecords(session: Storage, local: Storage): PlanRecoveryRecords {
   return { session: Object.fromEntries(PLAN_SESSION_KEYS.map((key) => [key, session.getItem(key)])), local: Object.fromEntries(PLAN_LOCAL_KEYS.map((key) => [key, local.getItem(key)])) };
 }
