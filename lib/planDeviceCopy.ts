@@ -20,7 +20,7 @@ const KEPT_AFTER_THE_NIGHT_MS = 48 * 60 * 60 * 1000;
 
 type CopyStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 
-export type PlanCopyStop = Pick<PlanStopDTO, "venueId" | "venueName" | "position" | "selectedDrinkPriceEvidence" | "listedPint"> & {
+type PlanCopyStop = Pick<PlanStopDTO, "venueId" | "venueName" | "position" | "selectedDrinkPriceEvidence" | "listedPint"> & {
   estimatedPintPricePence?: number;
 };
 
