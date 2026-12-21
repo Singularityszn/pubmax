@@ -17,7 +17,7 @@ const RANKING_ACCESS_REFUSED = "We could not confirm access to your ranking.";
 const ComparePubFlow = lazyPanel(
   () => import("@/components/social/ComparePubFlow"),
   "The ranking did not open.",
-  <p className="pubPage__note" role="status">Opening your ranking…</p>,
+  <p className="pubPage__rankingStatus pubPage__note" role="status">Opening your ranking…</p>,
 );
 
 type Props = { venueId: string; venueName: string; returnTo: string };
