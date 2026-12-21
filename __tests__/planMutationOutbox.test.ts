@@ -470,6 +470,60 @@ describe("planMutationOutbox", () => {
       expect(window.localStorage.getItem(PLAN_MUTATION_OUTBOX_KEY)).toBeNull();
     });
 
+    it.each([
+      { first: "user-a", later: "user-a", sent: 1 },
+      { first: "user-b", later: "user-b", sent: 0 },
+      { first: "user-a", later: "user-b", sent: 0 },
+      { first: null, later: "user-a", sent: 0 },
+    ])("made before the page knows who is here waits for its own person: first $first, then $later", async ({ first, later, sent }) => {
+      vi.resetModules();
+      const provider = await import("@/lib/authProviderRevision");
+      const outbox = await import("@/lib/planMutationOutbox");
+      const { planCopyOwner } = await import("@/lib/planCopyOwner");
+      const answer = (user: string | null) => {
+        provider.setProviderIdentity("supabase", user);
+        provider.setProviderAuthState("supabase", user ? "authenticated" : "signed-out");
+        if (user) window.localStorage.setItem(DEVICE_ACCOUNT_OWNER_KEY, user);
+      };
+      // The device holds a session of user-a, and the stamp that names its owner is missing.
+      window.localStorage.removeItem(DEVICE_ACCOUNT_OWNER_KEY);
+      window.localStorage.setItem("pubmax:resume-persisted:v2", JSON.stringify({ userId: "user-a" }));
+      expect(planCopyOwner()).toBeUndefined();
+      await outbox.enqueueNightCrawlAction({
+        planId: "plan-1", type: "arrived", stop, expectedRouteRevision: 1, idempotencyKey: "key-1", fingerprint: "fp-1", previousCursor: 0, optimisticCursor: 1,
+      });
+      await outbox.flushPlanMutationOutbox();
+      expect(fetch).not.toHaveBeenCalled();
+      expect(outbox.listPlanMutationOutbox()).toHaveLength(1);
+      expect(window.localStorage.getItem(PLAN_MUTATION_OUTBOX_KEY)).toBeNull();
+      const online = vi.mocked(fetch);
+      vi.stubGlobal("fetch", vi.fn(async () => { throw new TypeError("offline"); }));
+      answer(first);
+      await outbox.flushPlanMutationOutbox();
+      const stored = JSON.parse(window.localStorage.getItem(PLAN_MUTATION_OUTBOX_KEY) ?? "[]") as { owner: string }[];
+      expect(stored.map((row) => row.owner)).toEqual(first === "user-a" ? ["user-a"] : []);
+      vi.stubGlobal("fetch", online);
+      answer(later);
+      await outbox.flushPlanMutationOutbox();
+      await outbox.flushPlanMutationOutbox();
+      expect(fetch).toHaveBeenCalledTimes(sent);
+      outbox.__resetPlanMutationOutboxForTests();
+    });
+
+    it("made in a tab that another account has replaced on the device is never sent or stored", async () => {
+      window.localStorage.setItem(DEVICE_ACCOUNT_OWNER_KEY, "user-b");
+      window.localStorage.setItem("pubmax:resume-persisted:v2", JSON.stringify({ userId: "user-b" }));
+      await tap();
+      await flushPlanMutationOutbox();
+      // This tab loses its own session first, and then learns who is here.
+      setProviderAuthState("supabase", "unavailable");
+      await flushPlanMutationOutbox();
+      signIn("user-b");
+      await flushPlanMutationOutbox();
+      expect(fetch).not.toHaveBeenCalled();
+      expect(window.localStorage.getItem(PLAN_MUTATION_OUTBOX_KEY)).toBeNull();
+    });
+
     it("still goes out from a browser that stores nothing, and never for the next account", async () => {
       for (const next of ["user-a", "user-b"]) {
         __resetPlanMutationOutboxForTests();
