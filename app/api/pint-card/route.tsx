@@ -4,7 +4,6 @@ import { ogCardRateLimitedResponse } from "@/lib/ogCardRateLimit";
 import {
   CardShell,
   OG,
-  OG_CACHE_HEADERS,
   OG_SIZE,
   Wordmark,
   loadOgFonts,
@@ -12,17 +11,16 @@ import {
 } from "@/lib/ogBrand";
 import { clampOgText } from "@/lib/ogCardText";
 
-import { resolvePintShare } from "@/lib/pintShare.server";
+import { readPintCard } from "@/lib/pintShare.server";
 
 // The pint share card: the preview behind "Share this pint" (lib/pintShare.ts).
 // One pub, its listed pint and its area. A route rather
 // than an `opengraph-image` file because the card belongs to a `/map` query
 // (`?sel=<id>&card=pint`) and an opengraph-image cannot read searchParams.
 //
-// The query names the pub and nothing else. The figure, the publisher and the
-// day are read from the venue dataset (`resolvePintShare`), and a pub whose
-// pint lacks any of the three is drawn with NO figure at all. The evidence
-// stays internal. An unknown id draws the plain map poster.
+// The query names the pub and nothing else. The figure is the one that the map
+// and the pub page show (`readPintCard`). A pub with only an estimate, or with
+// no price, is drawn with NO figure. An unknown id draws the plain map poster.
 //
 // runtime = "nodejs": the venue packs and the Space Grotesk fonts are read
 // from the filesystem.
@@ -31,6 +29,10 @@ export const runtime = "nodejs";
 
 const VENUE_PARAM = "venue";
 
+// A person can log a new price without a deploy, so the edge keeps a card for
+// two hours at most.
+const CACHE_HEADERS = { "cache-control": "public, max-age=0, s-maxage=3600, stale-while-revalidate=3600" };
+
 export async function GET(request: Request) {
   const limited = await ogCardRateLimitedResponse(request, "og-pint-card");
   if (limited) return limited;
@@ -38,7 +40,7 @@ export async function GET(request: Request) {
   const raw = clampOgText(new URL(request.url).searchParams.get(VENUE_PARAM), 96, "", {
     collapseWhitespace: true,
   });
-  const { venue, share } = raw ? await resolvePintShare(raw) : { venue: null, share: null };
+  const { venue, priceGbp } = raw ? await readPintCard(raw) : { venue: null, priceGbp: null };
 
   const name = clampOgText(venue?.name, 40, "Find a pub", {
     collapseWhitespace: true,
@@ -48,7 +50,7 @@ export async function GET(request: Request) {
     collapseWhitespace: true,
     collapseBeforeFilter: true,
   });
-  const figure = share ? priceStamp(share.priceGbp) : null;
+  const figure = priceGbp === null ? null : priceStamp(priceGbp);
   const showFigure = Boolean(figure);
   const nameSize = name.length > 26 ? 58 : name.length > 18 ? 70 : 84;
 
@@ -167,6 +169,6 @@ export async function GET(request: Request) {
         </div>
       </CardShell>
     ),
-    { ...OG_SIZE, fonts: loadOgFonts(), headers: OG_CACHE_HEADERS },
+    { ...OG_SIZE, fonts: loadOgFonts(), headers: CACHE_HEADERS },
   );
 }

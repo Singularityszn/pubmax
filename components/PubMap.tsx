@@ -70,12 +70,7 @@ import {
 filterMapVenues, createMemberStabilizer
 } from "@/lib/filterMapVenues";
 import { nearestVenueIds } from "@/lib/nearby";
-import {
-NEAR_ME_MAP_MIN_VENUES,
-NEAR_ME_MAP_RADIUS_KM,
-nearMeMapVenues,
-withinNearMeRing,
-} from "@/lib/nearMeMapFrame";
+import { nearMeMapResult } from "@/lib/nearMeMapFrame";
 import {
 buildLondonRestaurantListModel,
 buildUkBasePubListModel
@@ -1713,14 +1708,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
         slimLoaderGenerationRef.current !== loaderGeneration
       ) return;
       if (request.kind === "map") {
-        const nearby = nearMeMapVenues(location.lat, location.lng, filteredVenues);
-        const withinRing = withinNearMeRing(location, filteredVenues);
-        setNearbyMapResult({
-          location,
-          venueIds: nearby.map((venue) => venue.id),
-          radiusKm: NEAR_ME_MAP_RADIUS_KM,
-          strategy: withinRing >= NEAR_ME_MAP_MIN_VENUES ? "within-radius" : "nearest-20",
-        });
+        setNearbyMapResult(nearMeMapResult(location, filteredVenues));
         request.finish();
         if (request.mode === "tap" || request.mode === "arrival") setMapOverlay("near-me");
         return;
@@ -4638,6 +4626,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
           selectedRouteStopId: selectedWalkStopId,
           routeRequestToken,
           routePending,
+          nearbyPubsPending: pendingNearMeRequest?.kind === "map" && pendingNearMeRequest.mode !== "arrival",
           crewPals: routeIsActivePlan ? crewPals : undefined,
           palNextStop,
           onVenueClick: handleVenueClick,

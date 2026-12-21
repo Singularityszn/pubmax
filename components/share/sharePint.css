@@ -20,7 +20,7 @@
   color: var(--color-text);
 }
 
-/* In a pub sheet's price block it takes its own line under the source note. */
+/* In a pub sheet's price block it takes its own line under the price row. */
 .contributorPrice .sharePint {
   flex: 1 1 100%;
 }
