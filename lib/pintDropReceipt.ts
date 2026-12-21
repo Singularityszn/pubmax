@@ -107,7 +107,7 @@ export const OPTIONAL_BILL_LINE = "A photo of the bill is optional.";
  * lib/communityPrice.ts).
  */
 export const RECEIPT_OPTIONAL_LINE =
-  "Optional. If the bill shows your price, the map marks it once we read it.";
+  "A photo of the bill is optional. The map can mark your price once we read it.";
 
 /**
  * What the composer's receipt adds after an UNCHECKED price lands, when the
