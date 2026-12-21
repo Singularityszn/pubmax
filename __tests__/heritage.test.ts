@@ -54,7 +54,7 @@ function post(body: unknown): Promise<Response> {
 const SOURCED_SOURCES = new Set(["osm", "wikidata", "wikipedia", "seed"]);
 
 describe("retrieveHeritage — trust boundary", () => {
-  it("reads a repeated fact once while keeping both source citations", async () => {
+  it("reads a repeated fact once and keeps separate credits for a quote and our note on the same page", async () => {
     const cacheFact = "The Black Friar was built about 1875.";
     const [record] = await historic.loadHistoricPubs();
     if (!record) throw new Error("The heritage fixture is missing.");
@@ -63,6 +63,7 @@ describe("retrieveHeritage — trust boundary", () => {
       venueId: "venue-eltcmh",
       facts: [
         { source: "wikipedia", fact: cacheFact, sourceRef: "https://example.org/history" },
+        { source: "wikipedia", fact: "Our note on the same page.", sourceRef: "https://example.org/history", paraphrase: true },
         { source: "seed", fact: ` ${cacheFact} `, sourceRef: "https://example.org/archive" },
       ],
     }] });
@@ -71,6 +72,7 @@ describe("retrieveHeritage — trust boundary", () => {
       expect(result.answer.match(/built about 1875/g)).toHaveLength(1);
       expect(result.citations).toEqual([
         { source: "wikipedia", ref: "https://example.org/history" },
+        { source: "wikipedia", ref: "https://example.org/history", paraphrase: true },
         { source: "seed", ref: "https://example.org/archive" },
       ]);
     } finally {
@@ -105,9 +107,9 @@ describe("retrieveHeritage — trust boundary", () => {
     const facts = await retrieveHeritage({ venueName: "Prospect of Whitby" });
     const sourced = facts.filter((f) => SOURCED_SOURCES.has(f.source));
     expect(sourced.length).toBeGreaterThanOrEqual(2);
-    // The shipped seed/wikipedia cache facts are present and trusted.
+    // The shipped seed/wikidata cache facts are present and trusted.
     expect(sourced.some((f) => f.source === "seed")).toBe(true);
-    expect(facts.some((f) => f.fact.includes("Grade II* listed"))).toBe(true);
+    expect(facts.some((f) => f.fact.includes("on the banks of the Thames at Wapping"))).toBe(true);
   });
 
   it("does not combine caller name facts with an OSM-specific request", async () => {
@@ -235,7 +237,7 @@ describe("answerHeritage (no key — grounded only)", () => {
     // The forged content is never echoed and there is no contributor citation.
     expect(res.answer).not.toContain("Roman");
     expect(res.citations).toHaveLength(0);
-    expect(res.citations.some((c) => c.source === "contributor")).toBe(false);
+    expect(res.citations).not.toContainEqual(expect.objectContaining({ source: "contributor" }));
   });
 
   it("cites server facts as sourced", async () => {

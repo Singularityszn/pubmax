@@ -3,7 +3,7 @@ import "server-only";
 import { promises as fs } from "fs";
 import path from "path";
 
-import type { ShardEntry } from "@/lib/slimShards";
+import { bboxIntersects, type MapBounds, type ShardEntry } from "@/lib/slimShards";
 import {
   UK_BASE_MANIFEST_PATH,
   UK_BASE_SHARD_VERSION,
@@ -14,7 +14,7 @@ import {
 } from "@/lib/ukBasePubs";
 import { lookupCanonicalVenueId } from "@/lib/venueAliases";
 import { verifiedClosedOsmRefs, isVerifiedClosedPub } from "@/lib/verifiedClosedPubs";
-import { resolveReviewedPin } from "@/lib/ukBaseReviewedPins";
+import { resolveReviewedPin, withoutReviewedDuplicates } from "@/lib/ukBaseReviewedPins";
 
 // Server-only membership index for the UK BASE layer, the sibling of
 // lib/venueIndex.ts for `venue-uk-…` ids. Base pubs deliberately live OUTSIDE
@@ -107,6 +107,24 @@ async function readShardPubs(shard: ShardEntry, estimateComputedAt: string | und
     shard.url,
     pubs.map((pub) => pub.id),
   );
+  return pubs;
+}
+
+/** Read just the cells that intersect the area, without building the national ID index. */
+export async function ukBasePubsInBounds(bounds: MapBounds): Promise<UkBasePub[]> {
+  const manifest = await readManifest();
+  if (!manifestIsUsable(manifest)) throw new Error("UK pub index unavailable");
+  const closed = verifiedClosedOsmRefs();
+  const pubs: UkBasePub[] = [];
+  for (const shard of manifest.shards) {
+    if (!bboxIntersects(shard.bbox, bounds)) continue;
+    const rows = await readShardPubs(shard, manifest.estimateComputedAt);
+    if (!rows) throw new Error("UK pub data unavailable");
+    for (const pub of withoutReviewedDuplicates(rows)) {
+      if (pub.lat >= bounds.south && pub.lat <= bounds.north && pub.lng >= bounds.west &&
+          pub.lng <= bounds.east && !isVerifiedClosedPub(pub.id, closed)) pubs.push(pub);
+    }
+  }
   return pubs;
 }
 

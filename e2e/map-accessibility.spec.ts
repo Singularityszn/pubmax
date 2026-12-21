@@ -114,9 +114,8 @@ test.describe("map keyboard and screen-reader venue path", () => {
     expect(venueName.length).toBeGreaterThan(0);
     expect(venueId).toBeTruthy();
     expect(accessibleName).toBeNull();
-    // The row's own words carry the price, its standing or its absence.
-    await expect(firstVenue.locator(".mapSplitListRowTrust")).not.toHaveText("");
-    await expect(firstVenue).toContainText(/£|price/i);
+    // A screen reader hears the row's price in its name.
+    await expect(firstVenue).toHaveAccessibleName(/£\d+\.\d{2}/);
 
     await page.keyboard.press("Enter");
 
@@ -143,6 +142,12 @@ test.describe("map keyboard and screen-reader venue path", () => {
     const beforeBaseCount = Number(await wrap.getAttribute("data-uk-base-count"));
     expect(beforeBaseCount).toBeGreaterThan(0);
     const rows = page.locator(".mapVenueListItem");
+    // The list counts the unlisted pubs only once their rows have joined it.
+    await expect(rows.and(page.locator('[data-venue-id^="venue-uk-"]')).first()).toBeAttached();
+    const venuesInView = page.getByRole("group", { name: /venues on the map$/ }).getByRole("status");
+    const inViewCount = async () => Number((await venuesInView.innerText()).match(/^(\d+) venues?$/)?.[1] ?? NaN);
+    const beforeInView = await inViewCount();
+    expect(beforeInView).toBeGreaterThan(0);
     const beforeMoveIds = await rows.evaluateAll((items) =>
       items.map((item) => item.getAttribute("data-venue-id")),
     );
@@ -164,24 +169,13 @@ test.describe("map keyboard and screen-reader venue path", () => {
         { timeout: 20_000 },
       )
       .toEqual({ ready: true, narrowed: true });
-    await expect
-      .poll(() => rows.count(), { timeout: 20_000 })
-      .toBeLessThan(beforeMove);
-    await expect
-      .poll(
-        () =>
-          rows.evaluateAll((items) =>
-            items.map((item) => item.getAttribute("data-venue-id")),
-          ),
-        { timeout: 20_000 },
-      )
-      .not.toEqual(beforeMoveIds);
+    await expect.poll(inViewCount, { timeout: 20_000 }).toBeLessThan(beforeInView);
 
     const barRows = rows.filter({
       has: page.locator(".mapVenueListItemMeta > span", { hasText: /^Bar$/ }),
     });
     await expect.poll(() => barRows.count()).toBeGreaterThan(0);
-    const beforeFilter = await rows.count();
+    const beforeFilter = await inViewCount();
     // The venue-type chips live in the toolbar's Filters panel (#1631).
     await page.getByRole("button", { name: /^Filters:/ }).click();
     const bars = page
@@ -190,8 +184,17 @@ test.describe("map keyboard and screen-reader venue path", () => {
     await expect(bars).toHaveAttribute("aria-pressed", "true");
     await bars.click();
     await expect(bars).toHaveAttribute("aria-pressed", "false");
-    await expect.poll(() => rows.count()).toBeLessThan(beforeFilter);
+    await expect.poll(inViewCount).toBeLessThan(beforeFilter);
     await expect(barRows).toHaveCount(0);
+
+    // Nearest first from the same centre keeps the same top rows, so a pan proves the rows follow.
+    await page.getByRole("button", { name: /^Filters:/ }).click();
+    await expect(page.getByRole("dialog", { name: "Filters" })).toBeHidden();
+    const rowIds = () => rows.evaluateAll((items) => items.map((item) => item.getAttribute("data-venue-id")));
+    const beforePanIds = await rowIds();
+    await page.locator(".maplibregl-canvas").first().focus();
+    for (let press = 0; press < 3; press += 1) await page.keyboard.press("ArrowLeft");
+    await expect.poll(rowIds, { timeout: 20_000 }).not.toEqual(beforePanIds);
   });
 
   test("drops old base-pub rows during a disjoint pan before the next shard fetch", async ({
@@ -426,7 +429,8 @@ test.describe("map keyboard and screen-reader venue path", () => {
       .getByRole("option", { name: /The Blackfriar/i });
     const area = listbox
       .getByRole("group", { name: "Areas", exact: true })
-      .getByRole("option", { name: /Blackfriars/i });
+      // The Areas group also lists Blackfriars station.
+      .getByRole("option", { name: /^Blackfriars City of London\b/i });
     await expect(venue).toBeVisible();
     await expect(area).toBeVisible();
     const venueId = await venue.getAttribute("data-venue-id");
@@ -474,48 +478,45 @@ test.describe("map keyboard and screen-reader venue path", () => {
     // opens below 1024px only.
     await page.setViewportSize(NARROW_DESKTOP);
     await page.goto("/map");
+    // Let one frame elapse between requesting Back and the browser traversal.
     await page.evaluate(() => {
       const back = window.history.back.bind(window.history);
-      window.history.back = () => {
-        window.setTimeout(back, 250);
-      };
+      window.history.back = () => { window.requestAnimationFrame(back); };
     });
 
     const firstVenue = await openVenueListWithKeyboard(page);
     const firstVenueId = await firstVenue.getAttribute("data-venue-id");
     expect(firstVenueId).toBeTruthy();
-    const secondVenueCandidate = page.locator(
-      `.mapVenueListItem:not([data-venue-id=${JSON.stringify(firstVenueId)}])`,
-    ).first();
-    const secondVenueId = await secondVenueCandidate.getAttribute("data-venue-id");
-    expect(secondVenueId).toBeTruthy();
-    expect(secondVenueId).not.toBe(firstVenueId);
-    const secondVenue = page.locator(
-      `.mapVenueListItem[data-venue-id="${secondVenueId}"]`,
-    );
-
     await page.keyboard.press("Enter");
     const drawer = page.locator(".mapDrawer.right.open");
     await expect(drawer).toBeVisible();
+    await expect(page).toHaveURL((url) => url.searchParams.get("sel") === firstVenueId);
+    const closed = page.waitForURL((url) => !url.searchParams.has("sel"));
     await page.keyboard.press("Escape");
     await expect(drawer).toBeHidden();
     await expect(firstVenue).toBeFocused();
-    await secondVenue.focus();
+    await expect(firstVenue).toBeInViewport({ ratio: 1 });
+    // Closing the drawer restores the camera and can replace the first page.
+    const nextRow = page.locator(
+      `.mapVenueListItem:not([data-venue-id=${JSON.stringify(firstVenueId)}])`,
+    ).first();
+    await nextRow.focus();
+    const secondVenueId = await page.locator(".mapVenueListItem:focus").getAttribute("data-venue-id");
+    expect(secondVenueId).toBeTruthy();
+    expect(secondVenueId).not.toBe(firstVenueId);
     await page.keyboard.press("Enter");
 
+    // Reselect as soon as focus returns, then check the result after Back.
+    await closed;
     await expect(drawer).toBeVisible();
-    await expect
-      .poll(() => new URL(page.url()).searchParams.get("sel"))
-      .toBe(secondVenueId);
-    await page.waitForTimeout(350);
-    await expect(drawer).toBeVisible();
-    expect(new URL(page.url()).searchParams.get("sel")).toBe(secondVenueId);
+    await expect(page).toHaveURL((url) => url.searchParams.get("sel") === secondVenueId);
 
     await page.keyboard.press("Escape");
     await expect(drawer).toBeHidden();
     await expect
       .poll(() => page.evaluate(() => document.activeElement?.id ?? ""))
       .toBe(`map-venue-list-item-${secondVenueId}`);
+    await expect(page.locator(".mapVenueListItem:focus")).toBeInViewport({ ratio: 1 });
   });
 
 });

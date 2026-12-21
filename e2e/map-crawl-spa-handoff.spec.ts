@@ -1,16 +1,10 @@
-import { expect, test } from "@playwright/test";
-import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
+import { UI_UX_CHROMIUM_ARGS } from "../scripts/lib/uiUxBattleTestBrowser.mjs";
 import { openPlanSuggestions, describeFirstQuery, describeFirstSubmit } from "./helpers/planDescribeFirst";
+import { expect, test } from "./helpers/realPlanHost";
 
-// A plain /map that stays mounted while the reader plans a night must still
-// draw the walk the locked plan sends back. Runs in chromium-gl so the map has
-// a real WebGL context. data-route-stops is the stop count the map passes to
-// its canvas wrapper, not painted geometry; the screenshot is attached for an
-// independent visual check of the drawn walk.
-test("a reused plain map adopts the saved walking route without reloading", async ({ page }, testInfo) => {
-  test.setTimeout(120_000);
-  await installAuthDoubles(page);
-  await seedSignedIn(page, "A");
+test.use({ serviceWorkers: "block", launchOptions: { args: [...UI_UX_CHROMIUM_ARGS] } });
+
+test("a reused plain map adopts the saved walking route without reloading", { tag: "@disposable-plan-auth" }, async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem("pubmax-tour-v1-done", "1");
     localStorage.setItem("pubmax-tour-v2-done", "1");
@@ -21,6 +15,7 @@ test("a reused plain map adopts the saved walking route without reloading", asyn
   });
   const routeStops = page.locator(".mapCanvasWrap[data-route-stops]");
   await page.goto("/map");
+  const openedAt = await page.evaluate(() => performance.timeOrigin);
   await expect(routeStops).toHaveAttribute("data-route-stops", "0", { timeout: 60_000 });
   await expect(page.locator(".mapLoading")).toHaveCount(0, { timeout: 60_000 });
   // Plan has no desktop tab. The command palette is a client-side door, so the map stays mounted.
@@ -55,8 +50,5 @@ test("a reused plain map adopts the saved walking route without reloading", asyn
   // The map's own URL sync keeps the ordered stops it adopted.
   await expect.poll(() => new URL(page.url()).searchParams.get("pubs")).toBe(ids.join(","));
   await expect(routeStops).toHaveAttribute("data-route-stops", String(ids.length));
-  await testInfo.attach("reused-map-walking-route", {
-    body: await page.screenshot(),
-    contentType: "image/png",
-  });
+  expect(await page.evaluate(() => performance.timeOrigin)).toBe(openedAt);
 });

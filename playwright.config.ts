@@ -294,7 +294,9 @@ export default defineConfig({
         }],
       }],
     },
-    trace: "on-first-retry",
+    // The scheduled nightly sets PW_FAILURE_EVIDENCE: it runs no retries, so on-first-retry never records.
+    trace: process.env.PW_FAILURE_EVIDENCE === "1" ? "retain-on-failure" : "on-first-retry",
+    screenshot: process.env.PW_FAILURE_EVIDENCE === "1" ? "only-on-failure" : "off",
     video: process.env.PUBMAX_GATE_Z_VIDEO ? "on" : "off",
   },
   // Screenshot projects produce design-QA artifacts and assert each journey's
@@ -363,7 +365,6 @@ export default defineConfig({
         "**/map-london-restaurants.spec.ts",
         "**/map-live-qa-0924.spec.ts",
         "**/plan-route-strip.spec.ts",
-        "**/map-crawl-spa-handoff.spec.ts",
         "**/signed-in-review.spec.ts",
         // The Core Web Vitals sweep owns its own project: it needs a real GL
         // context for the map routes, and it re-emulates device, CPU and
@@ -474,8 +475,6 @@ export default defineConfig({
         "**/map-gl.spec.ts",
         "**/map-price-zoom.spec.ts",
         "**/christmas-walk.spec.ts",
-        // A plain map that stays mounted draws the walk a locked plan links to.
-        "**/map-crawl-spa-handoff.spec.ts",
         // Two-finger rotate and tilt against a real MapLibre canvas.
         "**/map-gestures.spec.ts",
         "**/map-short-walk-framing.spec.ts",

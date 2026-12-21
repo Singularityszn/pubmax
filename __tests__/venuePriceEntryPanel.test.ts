@@ -65,7 +65,7 @@ function renderEntry({
 }
 
 describe("price contribution auth destination", () => {
-  it("takes a signed-out drinker to an account-first gate before the form", () => {
+  it("allows a price draft before sign-in but withholds submission", () => {
     authState.current = {
       user: null,
       loading: false,
@@ -88,8 +88,9 @@ describe("price contribution auth destination", () => {
       showSignInGate: true,
     });
 
-    expect(html).toContain("Sign in to add a price");
-    expect(html).toContain("We’ll bring you back to Fixture Arms.");
+    expect(html).toContain("What did you pay?");
+    expect(html).toContain('inputMode="decimal"');
+    expect(html).toContain("Sign in to save");
     expect(html).toContain("Email me a link");
     expect(html).not.toContain("venuePriceSubmit");
     expect(html).toContain("What drinkers noticed");
@@ -121,7 +122,7 @@ describe("price contribution auth destination", () => {
     expect(html).toContain(">Alcohol-free<");
     expect(html).toContain("What drinkers noticed");
     expect(html).toContain("Add what you noticed");
-    expect(html).not.toContain("Sign in to add a price");
+    expect(html).not.toContain("What did you pay?");
     expect(html).not.toContain("Sign in to add what you noticed.");
   });
 
@@ -134,7 +135,7 @@ describe("price contribution auth destination", () => {
     expect(html).toContain("What drinkers noticed");
     expect(html).toContain("One drinker called it rough.");
     expect(html).not.toContain("venuePriceSubmit");
-    expect(html).not.toContain("Sign in to add a price");
+    expect(html).not.toContain("What did you pay?");
     expect(html).not.toContain("Add what you noticed");
   });
 

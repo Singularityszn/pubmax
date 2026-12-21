@@ -25,6 +25,8 @@ export type HeritageFact = {
   sourceRef?: string;
   /** ISO day the source was read, where the pack records one; the sheet prints it. */
   observedAt?: string;
+  /** Our own wording of what `sourceRef` says, checked against it. The source supports it but did not write it. */
+  paraphrase?: true;
 };
 
 // Sources that count as trusted/sourced facts (server-retrieved). "nhle" is
@@ -48,7 +50,7 @@ export function storedFactSource(value: unknown): HeritageFact["source"] | null 
 
 export type HeritageResponse = {
   answer: string;
-  citations: { source: string; ref?: string }[];
+  citations: Array<Pick<HeritageFact, "source" | "paraphrase"> & { ref?: string }>;
   clarifyingQuestion?: string;
 };
 
@@ -70,7 +72,7 @@ async function readHistoricHeritage(venueId: string): Promise<HeritageReadResult
       if (!entry || typeof entry.fact !== "string" || !entry.fact.trim()) continue;
       const source = storedFactSource(entry.source);
       if (!source) continue;
-      facts.push({ source, fact: entry.fact, sourceRef: entry.sourceRef });
+      facts.push({ source, fact: entry.fact, sourceRef: entry.sourceRef, ...(entry.paraphrase === true ? { paraphrase: true } : {}) });
     }
   }
   return { status: historicRead.status, facts };
@@ -166,16 +168,14 @@ export async function retrieveHeritage(input: {
   return (await retrieveHeritageWithStatus(input)).facts;
 }
 
-function dedupeCitations(
-  facts: HeritageFact[],
-): { source: string; ref?: string }[] {
+function dedupeCitations(facts: HeritageFact[]): HeritageResponse["citations"] {
   const seen = new Set<string>();
-  const citations: { source: string; ref?: string }[] = [];
-  for (const fact of facts) {
-    const key = `${fact.source}::${fact.sourceRef ?? ""}`;
+  const citations: HeritageResponse["citations"] = [];
+  for (const { source, sourceRef, paraphrase } of facts) {
+    const key = `${source}::${paraphrase === true}::${sourceRef ?? ""}`;
     if (seen.has(key)) continue;
     seen.add(key);
-    citations.push(fact.sourceRef ? { source: fact.source, ref: fact.sourceRef } : { source: fact.source });
+    citations.push({ source, ...(sourceRef && { ref: sourceRef }), ...(paraphrase && { paraphrase }) });
   }
   return citations;
 }

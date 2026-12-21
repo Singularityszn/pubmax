@@ -65,7 +65,7 @@ export function openDataSourceUrl(id: string, pathAndQuery: string): URL {
   }
   const base = new URL(source.url);
   const url = new URL(pathAndQuery, base);
-  if (url.protocol !== "https:" || url.host !== base.host) {
+  if (url.protocol !== "https:" || url.host !== base.host || url.username || url.password) {
     throw new Error(`sourcePolicy: ${url.href} is not ${source.id}'s ${base.origin}`);
   }
   let path: string;
@@ -78,6 +78,9 @@ export function openDataSourceUrl(id: string, pathAndQuery: string): URL {
   const disallowed = (source.disallowedPaths ?? []).find((prefix) => path.startsWith(prefix.toLowerCase()));
   if (disallowed) {
     throw new Error(`sourcePolicy: ${source.id}'s robots.txt disallows ${disallowed}`);
+  }
+  if (source.publicListingPath && !source.publicListingPath.test(path)) {
+    throw new Error(`sourcePolicy: outside ${source.id}'s public price listings`);
   }
   return url;
 }
@@ -443,7 +446,11 @@ export function isPublicHttpUrl(value: unknown): value is string {
 }
 
 export function isHarvestableOperatorUrl(value: unknown): value is string {
-  return isPublicHttpUrl(value) && !underRefusedHost(new URL(value.trim()).hostname);
+  if (!isPublicHttpUrl(value)) return false;
+  const url = new URL(value.trim());
+  if (underRefusedHost(url.hostname)) return false;
+  const source = recordedSource(url);
+  return !source || permitsPage(source, url);
 }
 
 /**
@@ -458,16 +465,35 @@ export function isHarvestableOperatorUrl(value: unknown): value is string {
  * for `publishes-no-web-price` alike fall to the live check rather than
  * inheriting a permission the table never granted them.
  */
-const PERMITTED_SOURCE_HOSTS: ReadonlySet<string> = new Set(
+const PERMITTED_SOURCE_HOSTS = new Map(
   HARVEST_SOURCES.filter(isHarvestSourceAllowed).flatMap((source) => {
     try {
       const host = normalizeHarvestHostname(new URL(source.url).hostname)?.replace(/^www\./, "");
-      return host ? [host] : [];
+      return host ? [[host, source] as const] : [];
     } catch {
       return [];
     }
   }),
 );
+
+const SCOPED_DIRECTORIES = [...PERMITTED_SOURCE_HOSTS].filter(([, source]) => source.publicListingPath);
+
+function recordedSource(url: URL): HarvestSource | undefined {
+  const host = normalizeHarvestHostname(url.hostname)?.replace(/^www\./, "");
+  if (!host) return undefined;
+  return PERMITTED_SOURCE_HOSTS.get(host) ??
+    SCOPED_DIRECTORIES.find(([domain]) => host.endsWith(`.${domain}`))?.[1];
+}
+
+function permitsPage(source: HarvestSource, url: URL): boolean {
+  if (source.kind !== "price-listing") return true;
+  try {
+    openDataSourceUrl(source.id, url.href);
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 /**
  * True when this table already holds a recorded permission for the URL's host.
@@ -478,15 +504,8 @@ const PERMITTED_SOURCE_HOSTS: ReadonlySet<string> = new Set(
  * all.
  */
 export function hasRecordedHarvestPermission(value: unknown): boolean {
-  if (typeof value !== "string" || value.trim().length === 0) return false;
-  let url: URL;
-  try {
-    url = new URL(value.trim());
-  } catch {
-    return false;
-  }
-  if (url.protocol !== "http:" && url.protocol !== "https:") return false;
-  const host = normalizeHarvestHostname(url.hostname);
-  if (!host) return false;
-  return PERMITTED_SOURCE_HOSTS.has(host.replace(/^www\./, ""));
+  if (!isPublicHttpUrl(value)) return false;
+  const url = new URL(value.trim());
+  const source = recordedSource(url);
+  return !!source && permitsPage(source, url);
 }

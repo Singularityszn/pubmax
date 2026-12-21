@@ -6,6 +6,7 @@ import { discardBody } from "@/lib/responseBody";
 import { venueKindNoun } from "@/lib/venueKindFilters";
 import type { VenueKind } from "@/lib/venues";
 import { citationSourceLabel } from "@/lib/citationSourceLabel";
+import type { HeritageResponse } from "@/lib/heritage";
 import { noteCrawlBingoAction } from "@/lib/crawlBingoNightLog";
 
 type Context = {
@@ -13,14 +14,6 @@ type Context = {
   heritageNote?: string;
   address?: string;
   borough?: string;
-};
-
-type Citation = { source: string; ref?: string };
-
-type HeritageResponse = {
-  answer: string;
-  citations: Citation[];
-  clarifyingQuestion?: string;
 };
 
 const SUGGESTIONS = ["How old is it?", "Is it listed?", "What's the story?"];
@@ -140,12 +133,12 @@ export default function LandlordPanel(props: {
                       rel="noreferrer"
                     >
                       <BookOpen size={14} />
-                      {citationSourceLabel(c.source)}
+                      {citationSourceLabel({ ...c, sourceRef: c.ref })}
                     </a>
                   ) : (
                     <span key={`${c.source}-${i}`} className="citationChip">
                       <BookOpen size={14} />
-                      {citationSourceLabel(c.source)}
+                      {citationSourceLabel(c)}
                     </span>
                   ),
                 )}

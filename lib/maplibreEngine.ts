@@ -4,7 +4,7 @@
 // document built is a map the canvas can adopt (components/map/canvas/bootMap.ts).
 import { MAPLIBRE_ENGINE_URL, MAPLIBRE_SHARED_URL } from "@/lib/maplibreWorkerAssets";
 
-type Engine = typeof import("maplibre-gl");
+type Engine = typeof import("../scripts/lib/maplibreBrowserEntry");
 
 const holder = globalThis as typeof globalThis & { __pubmaxMapEngine?: Promise<Engine> };
 
@@ -35,6 +35,8 @@ export const {
   LngLat,
   LngLatBounds,
   MercatorCoordinate,
+  addProtocol,
+  removeProtocol,
   setWorkerUrl,
   prewarm,
   clearPrewarmedResources,

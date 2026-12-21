@@ -1,14 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 
-import { MAP_SPLIT_LIST_DEBOUNCE_MS, type MapSplitListGroups } from "@/lib/mapSplitList";
-
-export type MapSplitListPointerView = {
-  groups: MapSplitListGroups;
-  key: string;
-  order: string;
-  coverageNote: string | null;
-  heldIsStale: boolean;
-};
+import { MAP_SPLIT_LIST_DEBOUNCE_MS } from "@/lib/mapSplitList";
 
 export function useMapSplitListPointerHold<View extends { groups: { total: number } }>({
   current,

@@ -220,7 +220,7 @@ describe("interrupted native onboarding", () => {
   it("asks for location again when an interrupted result cannot be rebuilt", async () => {
     native.enabled = true;
     await reachLocation();
-    await tap("Pick a London patch instead");
+    await tap("Choose a London area instead");
     await tap("Soho");
     await settle();
     expect(container.querySelector("h1")?.textContent).toContain("The Crown");
@@ -232,7 +232,7 @@ describe("interrupted native onboarding", () => {
 
   it("omits price attribution from the first answer and list", async () => {
     await reachLocation();
-    await tap("Pick a London patch instead");
+    await tap("Choose a London area instead");
     await tap("Soho");
     await settle();
     expect(container.textContent).not.toContain("Fixture publisher · read 1 Jan 2026");
@@ -244,7 +244,7 @@ describe("interrupted native onboarding", () => {
   it("keeps the companion choice on relaunch, and Plan my night completes the journey", async () => {
     native.enabled = true;
     await reachLocation();
-    await tap("Pick a London patch instead");
+    await tap("Choose a London area instead");
     await tap("Soho");
     await settle();
     await tap("Choose a Pub Pal");
@@ -278,7 +278,7 @@ describe("first-run budget question", () => {
     await tap("Use London");
 
     expect(container.querySelector("h1")?.textContent).toBe("What's a fair pint to you?");
-    expect(container.textContent).toContain("We use this to count the pubs near you that come in under it.");
+    expect(container.textContent).toContain("We'll count nearby pubs with a pint at or below your limit.");
     expect(container.textContent).toContain("Your budget is saved on this device. When you plan a night, it goes in the planner link and to our server.");
     expect(buttonContaining("Continue").disabled).toBe(true);
 
@@ -287,6 +287,14 @@ describe("first-run budget question", () => {
     expect(buttonContaining("£6 or less").getAttribute("aria-pressed")).toBe("true");
     expect(buttonContaining("Continue").disabled).toBe(false);
     expect(readBudgetChoice()).toBe("six");
+
+    buttonContaining("Continue").focus();
+    await tap("Continue");
+    expect(document.activeElement).toBe(container.querySelector("h1"));
+    expect(document.activeElement?.textContent).toBe("Find the cheapest pint near you.");
+
+    await tap("Choose a London area instead");
+    expect(document.activeElement).toBe(buttonContaining("Soho"));
   });
 
   it("remembers the answer for the next visit", async () => {
@@ -401,7 +409,7 @@ describe("first-run location ask", () => {
     await tap("Use my location");
     await settle();
 
-    expect(container.textContent).toContain("We don't list prices where you are yet. Pick a London patch.");
+    expect(container.textContent).toContain("We don't list prices where you are yet. Choose a London area.");
     expect(buttonContaining("Camden")).toBeTruthy();
   });
 
@@ -414,7 +422,7 @@ describe("first-run location ask", () => {
     await settle();
 
     expect(container.querySelector("h1")?.textContent).toBe("Find the cheapest pint near you.");
-    expect(container.textContent).toContain("We don't list prices where you are yet. Pick a London patch.");
+    expect(container.textContent).toContain("We don't list prices where you are yet. Choose a London area.");
     expect(container.textContent).not.toContain("The Crown");
 
     // The answer that never landed leaves no screen behind browser Back.
@@ -507,7 +515,7 @@ describe("first-run answers that arrive late or not at all", () => {
     await reachLocation();
     await tap("Use my location");
     expect(buttonContaining("Finding your location").disabled).toBe(true);
-    await tap("Pick a London patch instead");
+    await tap("Choose a London area instead");
     await tap("Soho");
     await settle();
     expect(container.textContent).toContain("Cheapest listed around Soho");
@@ -861,7 +869,7 @@ describe("first-run handoff to the planner", () => {
     });
     try {
       await reachLocation();
-      await tap("Pick a London patch instead");
+      await tap("Choose a London area instead");
       await tap("Soho");
       await settle();
       await tap("Choose a Pub Pal");
