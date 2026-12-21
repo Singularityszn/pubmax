@@ -4130,14 +4130,16 @@ function MapApplication({ model }: { model: LiveMapModel }) {
   /* One toast at a time. A soft retry owns the surface outright, so the arrival and
      national-browse banners stand down with the selection note rather than stacking under it. */
   function renderMapSurfaceToast() {
+    // The open sheet says itself that the read of its pub failed.
+    const shownNotice = selectionNotice === "lookup-failed" && selectedVenueResolvable ? null : selectionNotice;
     return (
       pickMapSurfaceToast({
-        selectionNotice: selectionNotice !== null,
+        selectionNotice: shownNotice !== null,
         selectionNoticePriority: arrivalSelectionNotice !== null,
         softRetry: mapSoftRetryActive,
         canvasUnavailable: mapCanvasUnavailable,
-      }) === "soft-retry" ? null : selectionNotice ? (
-        <SelectionNotice notice={selectionNotice} retiredName={retiredSelectionName}
+      }) === "soft-retry" ? null : shownNotice ? (
+        <SelectionNotice notice={shownNotice} retiredName={retiredSelectionName}
           onDismiss={() => { setArrivalSelectionNotice(null); setSelectionNotice(null); }} />
       ) : (pintDrops.cityDropStatus === "unavailable" || pintDrops.cityDropStatus === "retrying") ? <MapPintDropsUnavailable retrying={pintDrops.cityDropStatus === "retrying"} onRetry={pintDrops.retryCityDrops} /> : !mapAmbientBannersVisible({ canvasUnavailable: mapCanvasUnavailable }) ? null : hiddenOverview ? <UkNationalBrowseBanner key={hiddenOverview.kinds.join()} hidden={hiddenOverview} /> : ukPlaceArrival ? (
         <UkPlaceArrivalBanner arrival={ukPlaceArrival} />
