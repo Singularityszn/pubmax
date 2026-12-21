@@ -8,6 +8,7 @@ import { haversineKm } from "@/lib/haversine";
 import { isLastRideLimited } from "@/lib/lastRideRateLimit";
 import { rowsFromSlimPayload } from "@/lib/slimPayload";
 import { displayVenueName } from "@/lib/venueDisplay";
+import { isVerifiedClosedVenue } from "@/lib/verifiedClosedPubs";
 import type { NearestPub } from "@/lib/tfl";
 
 const NEAREST_PUB_COUNT = 3;
@@ -74,6 +75,7 @@ async function nearestPubsToStation(
     .filter(
       (v) =>
         typeof v.id === "string" &&
+        !isVerifiedClosedVenue(v.id) &&
         typeof v.name === "string" &&
         Number.isFinite(v.lat) &&
         Number.isFinite(v.lng),

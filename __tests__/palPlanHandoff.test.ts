@@ -13,6 +13,7 @@ import {
   handPickedRouteNote,
   stopOneAnchor,
   type PalPlanDraft,
+  waitingDraftWords,
 } from "@/lib/palPlanHandoff";
 import { buildPlanGenerationIntakeBody, createPlanIntakeDraft, type PlanGenerationAnchorInput } from "@/lib/planIntake";
 
@@ -44,6 +45,11 @@ describe("palPlanDraftFor: the drafted crawl rides only with its own ask", () =>
     expect(palPlanDraftFor(raw(), "  ")).toBeNull();
     expect(palPlanDraftFor(null, ASK)).toBeNull();
     expect(palPlanDraftFor("{not json", ASK)).toBeNull();
+  });
+
+  it("fills an empty planner with the Pal's words, and never an open route", () => {
+    expect(waitingDraftWords(raw(), null, false)).toBe(ASK);
+    expect(waitingDraftWords(raw(), null, true)).toBeNull();
   });
 
   it("refuses a draft the anchored generator would refuse", () => {

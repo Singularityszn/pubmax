@@ -42,6 +42,7 @@ import type { PriceSubmitFailureReason } from "@/lib/analyticsEvents";
 import type { AccountAuthSnapshot } from "@/lib/accountBoundFetch";
 import { discardBody } from "@/lib/responseBody";
 import { errorMessageFrom, offlineOrMessage } from "@/lib/apiErrorMessage";
+import { photoFitMessage } from "@/lib/attachPhotos";
 import { postCommunityContribution } from "@/lib/communityContributionClient";
 import { readAwardedPricePoints } from "@/lib/pintDropReceipt";
 import {
@@ -1126,13 +1127,10 @@ export function useCommunityPrices(beerCityAfterPaint: CityId | null = null): Co
           confirmationOutcome: parseConfirmationOutcome(data?.confirmationOutcome),
           pointsEarned: readAwardedPricePoints(data?.pointsEarned),
         };
-      } catch {
+      } catch (error) {
         rollback();
-        return {
-          ok: false,
-          error: "No signal for that one. Try again in a moment.",
-          reason: "offline",
-        };
+        const line = photoFitMessage(error, "No signal for that one. Try again in a moment.");
+        return { ok: false, error: line, reason: "offline" };
       } finally {
         setSubmitting(false);
       }

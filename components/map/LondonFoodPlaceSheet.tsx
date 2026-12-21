@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Camera, Check, CupSoda, MapPin } from "lucide-react";
+import { Check, CupSoda, MapPin } from "lucide-react";
 
 import DataCreditsLink from "@/components/legal/DataCreditsLink";
 import { useContributionGate } from "@/components/identity/ContributionGateDialog";
+import { PhotoChoice } from "@/components/map/PhotoChoice";
 import type { CommunityPricesState } from "@/components/map/useCommunityPrices";
 import { trackEvent } from "@/lib/analytics";
 import {
@@ -17,10 +18,9 @@ import {
   type LondonFoodPlace,
 } from "@/lib/londonFoodPlaces";
 import {
-  PHOTO_ACCEPT,
-  RECEIPT_PHOTO_ACTION,
+  BILL_READY_LINE,
   OPTIONAL_BILL_LINE,
-  photoRefusal,
+  chosenPhotoRefusal,
 } from "@/lib/pintDropReceipt";
 import { formatPrice } from "@/lib/venues";
 
@@ -124,7 +124,6 @@ function FoodPlacePriceLog({
   const [error, setError] = useState<string | null>(null);
   const [loggedPrice, setLoggedPrice] = useState<number | null>(null);
   const priceInputRef = useRef<HTMLInputElement>(null);
-  const receiptInputRef = useRef<HTMLInputElement>(null);
   // Claimed before the first await, so two taps in one tick log once (D10).
   const logInFlight = useRef(false);
 
@@ -146,13 +145,11 @@ function FoodPlacePriceLog({
     error ?? (price.trim() !== "" && !validation.ok ? validation.error : null);
   const titleId = `foodPlaceLogTitle-${place.id}`;
 
-  function chooseReceipt(file: File | undefined) {
-    if (!file) return;
-    const refusal = photoRefusal(file);
+  function chooseReceipt(file: File) {
+    const refusal = chosenPhotoRefusal(file);
     if (refusal) {
       setError(refusal);
       setReceipt(null);
-      if (receiptInputRef.current) receiptInputRef.current.value = "";
       return;
     }
     setError(null);
@@ -243,26 +240,16 @@ function FoodPlacePriceLog({
         </button>
       </div>
 
-      <div className="vpsubPhotoRow">
-        <input
-          ref={receiptInputRef}
-          className="vpsubPhotoInput"
-          type="file"
-          accept={PHOTO_ACCEPT}
-          aria-label={`Photo of the bill at ${place.name}`}
-          onChange={(event) => chooseReceipt(event.target.files?.[0])}
-        />
-        <button
-          type="button"
-          className="vpsubPhotoBtn"
-          onClick={() => receiptInputRef.current?.click()}
-          disabled={submitting}
-        >
-          <Camera size={16} aria-hidden="true" />
-          {receipt ? "Change the bill" : RECEIPT_PHOTO_ACTION}
-        </button>
-      </div>
-      {receipt ? null : <p className="vpsubPhotoWhy">{OPTIONAL_BILL_LINE}</p>}
+      <PhotoChoice
+        subject={`the bill at ${place.name}`}
+        why={OPTIONAL_BILL_LINE}
+        ready={receipt ? BILL_READY_LINE : null}
+        disabled={submitting}
+        testId="receipt-photo"
+        onPhoto={chooseReceipt}
+        onRemove={() => setReceipt(null)}
+        onProblem={setError}
+      />
 
       {visibleError ? (
         <p id={`foodPlaceLogError-${place.id}`} className="vpsubError" role="alert">

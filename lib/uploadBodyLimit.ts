@@ -12,7 +12,8 @@
 //
 // This module is a pure leaf so the browser and the server read ONE number.
 // The browser fits oversized Moment photos through `lib/momentPhotoFit.ts`
-// and prepares message photos through `lib/preparePhotoUpload.ts`. Wall and
+// and prepares message photos through `lib/preparePhotoUpload.ts`. The price
+// forms fit theirs through `lib/attachPhotos.ts`. Wall and
 // profile photos use the cropper. Each server allow-list reads the limit here
 // rather than restating a figure the platform will never let through.
 
@@ -31,6 +32,9 @@ export const UPLOAD_FIELDS_ALLOWANCE_BYTES = 64 * 1024;
 
 /** The most one photo may weigh in an upload body. */
 export const UPLOAD_PHOTO_MAX_BYTES = 4 * 1024 * 1024;
+
+/** The most a browser will try to open and make smaller. Above this a phone is not the source. */
+export const PHOTO_PICK_MAX_BYTES = 30 * 1024 * 1024;
 
 /**
  * A byte figure as a reader sees it, and the ONE spelling of it. A caller may

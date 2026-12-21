@@ -19,7 +19,7 @@ import { Button } from "@/components/ui/button";
 import { sameAccountAuth, accountComposerAuth, type AccountAuthSnapshot } from "@/lib/accountBoundFetch";
 import { categoryLabel } from "@/lib/drinks";
 import { DEFAULT_DRINK_MEASURE, DRINK_MEASURES, DRINK_MEASURE_LABEL } from "@/lib/drinkMeasure";
-import { UPLOAD_PHOTO_MAX_LABEL } from "@/lib/uploadBodyLimit";
+import { PHOTO_PICK_MAX_BYTES, uploadPhotoSizeLabel } from "@/lib/uploadBodyLimit";
 import {
   validateVenueSubmission,
   venueSubmissionStatusLabel,
@@ -27,7 +27,6 @@ import {
   VENUE_SUBMISSION_DRINK_CATEGORIES,
   VENUE_SUBMISSION_DRINK_NAME_MAX,
   VENUE_SUBMISSION_FILE_ACCEPT,
-  VENUE_SUBMISSION_FILE_MAX_BYTES,
   VENUE_SUBMISSION_FILE_TYPES,
   VENUE_SUBMISSION_MAX_FILES,
   VENUE_SUBMISSION_HOURS_MAX,
@@ -103,8 +102,8 @@ export default function AddPubForm({
         setError(`${file.name} isn't a photo. We take JPEG, PNG or WebP, not a PDF.`);
         continue;
       }
-      if (file.size > VENUE_SUBMISSION_FILE_MAX_BYTES) {
-        setError(`${file.name} is over ${UPLOAD_PHOTO_MAX_LABEL}.`);
+      if (file.size > PHOTO_PICK_MAX_BYTES) {
+        setError(`${file.name} is over ${uploadPhotoSizeLabel(PHOTO_PICK_MAX_BYTES)}.`);
         continue;
       }
       next.push(file);
@@ -249,7 +248,7 @@ export default function AddPubForm({
           />
         </label>
         <p className="addPubHint">
-          Up to {VENUE_SUBMISSION_MAX_FILES} photos, {UPLOAD_PHOTO_MAX_LABEL} each. A clear photo of the drinks board works.
+          Up to {VENUE_SUBMISSION_MAX_FILES} photos. A clear photo of the drinks board works.
         </p>
         {files.length > 0 ? (
           <ul className="addPubFiles">

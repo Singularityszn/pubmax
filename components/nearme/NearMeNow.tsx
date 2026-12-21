@@ -1,15 +1,14 @@
 "use client";
 
-import { requestCurrentPosition } from "@/lib/mapLocationExposure";
 import { ReadyButton } from "@/components/ui/ready-button";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import PriceBadge from "@/components/PriceBadge";
 import { samePathWithQuery } from "@/lib/appLink";
 import { priceBand, priceBandAreaForVenue } from "@/lib/priceBand";
 import { usePathname, useRouter } from "next/navigation";
-import { ChevronDown, ChevronRight, Footprints, LocateFixed, MapPin, RotateCw } from "lucide-react";
+import { ChevronDown, ChevronRight, Footprints, LocateFixed, MapPin } from "lucide-react";
 
 import { trackEvent } from "@/lib/analytics";
 import type { NearAnswerSource } from "@/lib/analyticsEvents";
@@ -41,7 +40,6 @@ import {
   type PricedPoint,
 } from "@/lib/nearMeAnswer";
 import type { NearestPubPrice } from "@/lib/nearestPubPrice";
-import { NEAR_ME_LOCATION_OPTIONS } from "@/lib/nearMeLocation";
 import {
   CENTRAL_PATCH,
   NIGHT_PATCHES,
@@ -69,6 +67,8 @@ import NearPriceEvidencePanel from "@/components/nearme/NearPriceEvidencePanel";
 import NearCheapestAnything from "@/components/nearme/NearCheapestAnything";
 import NearMeEmptyAnswer, { NearMeFilterNote, type NearMeFilterView, type PressHandler } from "@/components/nearme/NearMeEmptyAnswer";
 import { useAnswerHandoff } from "@/components/nearme/useAnswerHandoff";
+import { useNearMeLocate, type NearMeHostLocate, type NearMeUpdate } from "@/components/nearme/useNearMeLocate";
+import NearMeUpdateButton, { NearMeUpdateNote, nearMeUpdateLine } from "@/components/nearme/NearMeUpdateButton";
 import {
   nearGuinnessRows,
   type NearDrinkLanes,
@@ -129,6 +129,10 @@ export type NearMeNowProps = {
    * geolocation), so the sheet answers immediately without a second prompt.
    */
   initialLocation?: { lat: number; lng: number } | null;
+  /** Map mode: the map's own Near me request, so "Update location" moves the map as well. */
+  hostLocate?: NearMeHostLocate;
+  /** Map mode: whether the map holds every pub this near. A farther "nearest" pub would be a guess. */
+  pubsLoadedWithin?: (lat: number, lng: number, km: number) => boolean;
   /**
    * Shareable `/near?patch=soho` entry: answer from that patch centre without
    * prompting for geolocation. Invalid ids are ignored.
@@ -348,6 +352,8 @@ export default function NearMeNow({
   priceForNearest,
   onListed,
   initialLocation = null,
+  hostLocate,
+  pubsLoadedWithin,
   initialPatchId = null,
   syncPatchToUrl = false,
   allowVenueAcceptance = false,
@@ -426,16 +432,15 @@ export default function NearMeNow({
     mountedRef.current = true;
     return () => { mountedRef.current = false; };
   }, []);
-  const ownsAnswer = useCallback((generation: number) => (
-    mountedRef.current &&
-    generation === answerGenerationRef.current &&
-    window.location.pathname === pathname
-  ), [pathname]);
+  const isOpen = useCallback(() => mountedRef.current && window.location.pathname === pathname, [pathname]);
+  const ownsAnswer = useCallback((generation: number) => generation === answerGenerationRef.current && isOpen(), [isOpen]);
+  const askRef = useRef(0);
   const autoLocateStartedRef = useRef(false);
   const [activeAnswerGeneration, setActiveAnswerGeneration] = useState(0);
   const lastTrackedAnswerRef = useRef(0);
   const [answerContext, setAnswerContext] = useState<{ source: NearAnswerSource; generation: number } | null>(null);
   const beginAnswer = useCallback(() => {
+    askRef.current += 1;
     const generation = ++answerGenerationRef.current;
     setActiveAnswerGeneration(generation);
     setNearest(null);
@@ -596,7 +601,8 @@ export default function NearMeNow({
       setNearest(null);
       setNearestPub(null);
       const answer = rankNearMe(lat, lng, ranked);
-      setNearestPub(nearestListedPub(lat, lng, slim, answerPubIds(answer)));
+      const closest = nearestListedPub(lat, lng, slim, answerPubIds(answer));
+      setNearestPub(closest && (pubsLoadedWithin?.(lat, lng, closest.distanceKm) ?? true) ? closest : null);
       if (answer.scope === "none" && !loadPints && !unread) {
         // Located fine, but nothing priced in range — be honest that we do
         // not cover here yet, name the REAL nearest patch, and let them
@@ -630,7 +636,7 @@ export default function NearMeNow({
       setOutsideCoverage(null);
       setAnswerContext({ source: "location", generation });
     });
-  }, [answerWithoutFix, loadPints, loadRanked, ownsAnswer, setNearDrinks]);
+  }, [answerWithoutFix, loadPints, loadRanked, ownsAnswer, pubsLoadedWithin, setNearDrinks]);
 
   const refreshAnswer = useCallback(() => {
     const target = retryTargetRef.current;
@@ -657,31 +663,14 @@ export default function NearMeNow({
     refreshAnswer();
   }, [loadPints, refreshAnswer]);
 
-  const locate = useCallback(() => {
-    if (typeof navigator === "undefined" || !navigator.geolocation) {
-      setState("unavailable");
-      answerWithoutFix("unavailable");
-      return;
-    }
-    const generation = beginAnswer();
-    retryTargetRef.current = null;
-    setState("requesting");
-    requestCurrentPosition(
-      (position) => {
-        if (!ownsAnswer(generation)) return;
-        answerLocation(position.coords.latitude, position.coords.longitude);
-      },
-      (error) => {
-        if (!ownsAnswer(generation)) return;
-        // PERMISSION_DENIED === 1; anything else (timeout, position
-        // unavailable) is treated as unavailable — both answer from an area.
-        const reason = error.code === error.PERMISSION_DENIED ? "denied" : "unavailable";
-        setState(reason);
-        answerWithoutFix(reason);
-      },
-      NEAR_ME_LOCATION_OPTIONS,
-    );
-  }, [answerLocation, answerWithoutFix, beginAnswer, ownsAnswer]);
+  const showWait = useCallback((wait: "requesting" | "denied" | "unavailable") => {
+    if (wait === "requesting") retryTargetRef.current = null;
+    setState(wait);
+  }, []);
+  const { locate, awaitingHost, update } = useNearMeLocate({
+    host: hostLocate, near: initialLocation, held: state === "ready" && answerContext?.source === "location",
+    askRef, isOpen, beginAnswer, answerLocation, answerWithoutFix, showWait,
+  });
 
   useEffect(() => {
     const startAutoLocate = shouldStartNearAutoLocate({
@@ -691,7 +680,8 @@ export default function NearMeNow({
       bootPatchId: bootPatch?.id ?? null,
     });
     if (initialLocation) {
-      answerLocation(initialLocation.lat, initialLocation.lng);
+      // A new place without its pubs would name one from the old place.
+      if (awaitingHost.current === null) answerLocation(initialLocation.lat, initialLocation.lng);
       return;
     }
     // Shareable patch entry beats auto-locate so deep links stay honest.
@@ -790,11 +780,15 @@ export default function NearMeNow({
   const headline = landedHeadline(cards.length, { scope, borough, patchLabel: patch?.label }, areaLabel, filter, pintsUnread);
   const { sectionRef, press, announcement } = useAnswerHandoff(answerContext?.generation ?? 0, headline);
   const onRetryPints: PressHandler | null = pintsUnread ? (event) => press(event, refreshAnswer) : null;
+  const onUpdate: PressHandler = (event) => press(event, locate);
+  // An update that found no position keeps the answer and still offers another area.
+  const areaPicker = update && update !== "waiting"
+    ? <AreaPicker activeLabel="" loadSlim={loadSlim} onPickPatch={pickPatch} onPickBorough={pickBorough} /> : null;
   const onClearFilters: PressHandler = (event) => press(event, () => filter?.onClear());
 
   return (
     <section ref={sectionRef} tabIndex={-1} className="nmn" aria-label="Find nearby cheap pints">
-      <p className="sr-only" role="status">{announcement}</p>
+      <p className="sr-only" role="status">{nearMeUpdateLine(update) || announcement}</p>
       {state === "idle" ? (
         <NearMeIdleIntro
           onLocate={locate}
@@ -823,7 +817,8 @@ export default function NearMeNow({
         <NearMeOutsideCoverage
           outsideCoverage={outsideCoverage}
           onPickPatch={pickPatch}
-          onLocate={locate}
+          update={update}
+          onUpdate={onUpdate}
         />
       ) : null}
 
@@ -845,7 +840,9 @@ export default function NearMeNow({
           guinness={guinness}
           drinks={drinks}
           resolvedMapHref={resolvedMapHref}
-          onLocate={locate}
+          areaPicker={areaPicker}
+          update={update}
+          onUpdate={onUpdate}
         />
       ) : null}
 
@@ -986,11 +983,13 @@ function NearMeFallbackStatus() {
 function NearMeOutsideCoverage({
   outsideCoverage,
   onPickPatch,
-  onLocate,
+  update,
+  onUpdate,
 }: {
   outsideCoverage: NearestPatch;
   onPickPatch: (patch: NightPatch) => void;
-  onLocate: () => void;
+  update: NearMeUpdate;
+  onUpdate: PressHandler;
 }) {
   return (
     <div className="nmnOutside">
@@ -1000,9 +999,8 @@ function NearMeOutsideCoverage({
         onPickPatch={onPickPatch}
       />
       <footer className="nmnFoot nmnFootArea">
-        <ReadyButton type="button" className="nmnRetry nmnRetryGhost" onClick={onLocate}>
-          <LocateFixed size={16} aria-hidden="true" /> Try my location again
-        </ReadyButton>
+        <NearMeUpdateButton label="Try my location again" icon={LocateFixed} update={update} onPress={onUpdate} />
+        <NearMeUpdateNote update={update} />
       </footer>
     </div>
   );
@@ -1093,7 +1091,9 @@ function NearMeLocatedAnswer({
   guinness,
   drinks,
   resolvedMapHref,
-  onLocate,
+  areaPicker,
+  update,
+  onUpdate,
 }: {
   scope: NearMeScope;
   filter: NearMeFilterView | null;
@@ -1112,7 +1112,9 @@ function NearMeLocatedAnswer({
   guinness: NearGuinnessAnswer | null;
   drinks: NearDrinksView | null;
   resolvedMapHref: string;
-  onLocate: () => void;
+  areaPicker: ReactNode;
+  update: NearMeUpdate;
+  onUpdate: PressHandler;
 }) {
   const loadedOnly = filter?.loadedOnly ?? false;
   const unchecked = Boolean(filter?.read);
@@ -1156,13 +1158,13 @@ function NearMeLocatedAnswer({
         drinks={drinks}
       />
       {acceptanceError ? <p className="nmnAcceptError" role="alert">{acceptanceError}</p> : null}
-      <footer className="nmnFoot">
+      <footer className={areaPicker ? "nmnFoot nmnFootArea" : "nmnFoot"}>
         <a className="nmnRetry" href={resolvedMapHref}>
           <MapPin size={16} aria-hidden="true" /> Open the full map
         </a>
-        <ReadyButton type="button" className="nmnRetry nmnRetryGhost" onClick={onLocate}>
-          <RotateCw size={16} aria-hidden="true" /> Update location
-        </ReadyButton>
+        <NearMeUpdateButton label="Update location" update={update} onPress={onUpdate} />
+        <NearMeUpdateNote update={update} />
+        {areaPicker}
       </footer>
     </>
   );

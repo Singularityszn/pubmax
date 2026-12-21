@@ -42,6 +42,9 @@ import {
   type ActivePlanRef,
 } from "@/lib/activePlan";
 import { useLoopMoment } from "@/components/loop/useLoopMoment";
+import { lateFoodHasClosed, useLateFood, type LateFoodRead } from "@/components/night/useLateFood";
+import ReadUnavailable from "@/components/ui/read-unavailable";
+import { useFocusHandoff } from "@/components/ui/useFocusHandoff";
 import { useViewerSession } from "@/components/auth/useViewerSession";
 import EmptyState from "@/components/ui/empty-state";
 import { readPlanMemberProjection, usePlanMemberRead } from "@/components/plan/usePlanMemberRead";
@@ -73,7 +76,6 @@ import type { NightAreaSlug } from "@/lib/nightAreas";
 import {
   lateFoodHoursConfidenceLabel,
   lateFoodNearMapUrl,
-  type LateFoodApiResponse,
   type LateFoodTerminal,
 } from "@/lib/lateFood";
 import {
@@ -114,6 +116,7 @@ import {
   restorePlanCapability,
   fetchPlanSeat,
 } from "@/lib/planSessionCapability";
+import { useLiveClock } from "@/lib/useLiveClock";
 import { loadSlimVenues } from "@/lib/venuesSlim";
 import type { LastPintDecisionKind } from "@/lib/tfl";
 import {
@@ -128,6 +131,8 @@ import PalCheer from "@/components/pal/PalCheer";
 import RankAfterVisitCard from "@/components/pubs/RankAfterVisitCard";
 import { useAccountScopedState } from "@/components/plan/usePlanMemberRead";
 import { announcePalMoment } from "@/lib/palMoments";
+import { planStopsAhead } from "@/lib/planStopsAhead";
+import { isVerifiedClosedVenue } from "@/lib/verifiedClosedPubs";
 
 const SWIPE_DISMISS_PX = 72;
 
@@ -339,7 +344,8 @@ function endingOptionsForSignals({
   leaveByIso,
   extensionCount,
 }: {
-  lateFoodCount: number;
+  /** Null when no read has answered. */
+  lateFoodCount: number | null;
   stationName: string | null;
   leaveByIso: string | null;
   extensionCount: number;
@@ -349,7 +355,9 @@ function endingOptionsForSignals({
       id: "food",
       title: "Find food",
       description:
-        lateFoodCount > 0
+        lateFoodCount === null
+          ? "Late food near your last stop."
+          : lateFoodCount > 0
           ? `${lateFoodCount} reviewed nearby option${lateFoodCount === 1 ? "" : "s"}. Check tonight's hours.`
           : "No late food worth flagging here yet.",
       actionLabel: "See the food",
@@ -458,7 +466,6 @@ function NightModeSheet({
   const [routeFetchSettled, setRouteFetchSettled] = useState(false);
   const sessionAsked = useRef(false);
   const [coords, setCoords] = useState<VenueCoord[] | null>(null);
-  const [lateFood, setLateFood] = useState<LateFoodTerminal[]>([]);
   const chosenEnding = entry.endingPreview ?? null;
   const [chosenExtension, setChosenExtension] =
     useState<KeepGoingExtension | null>(null);
@@ -472,6 +479,9 @@ function NightModeSheet({
   // the honest "hold on, it's coming" state so a finished night never shows a
   // blank gap between the ending result and its recap invitation.
   const [recapSeeding, setRecapSeeding] = useState(false);
+  // What the person chose stays on the finished night after they discard the recap.
+  const [savedEnding, setSavedEnding] = useState(recap?.endingSelection ?? null);
+  if (recap?.endingSelection && recap.endingSelection !== savedEnding) setSavedEnding(recap.endingSelection);
   const [recapOpen, setRecapOpen] = useState(false);
   const [recapReviewed, setRecapReviewed] = useState(false);
   const [recapSaving, setRecapSaving] = useState(false);
@@ -495,8 +505,13 @@ function NightModeSheet({
   const [keepAwake, setKeepAwake] = useState(false);
   const wakeLock = useScreenWakeLock(keepAwake);
 
+  // Once, on open. The card draws again on a timer, and that must not move the
+  // keyboard.
   useEffect(() => {
     closeRef.current?.focus({ preventScroll: true });
+  }, []);
+
+  useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") onCollapse();
     };
@@ -630,6 +645,7 @@ function NightModeSheet({
             })
           : null;
         if (controller.signal.aborted || !body?.completion) return;
+        setSavedEnding(body.completion.endingSelection ?? null);
         const existing = readPendingPlanRecap(id);
         if (!existing || existing.completionId !== body.completion.id)
           setRecap(ensurePendingPlanRecap(body.completion, title));
@@ -691,6 +707,10 @@ function NightModeSheet({
     [coords, lastTrain, plan, report, stopIndex],
   );
 
+  const closures = new Map(plan ? planStopsAhead(plan, stops).map((stop) => [stop.position, stop.closure]) : []);
+  const currentClosure = currentStop ? closures.get(currentStop.position) : null;
+  const nextClosure = nextStop ? closures.get(nextStop.position) : null;
+
   // At the final stop there is no next leg, so a way chosen for the last one
   // leaves the map (the map also draws one only for tonight's current leg).
   const atFinalStop = currentStop !== null && currentStop !== undefined && !nextStop;
@@ -698,40 +718,7 @@ function NightModeSheet({
     if (atFinalStop && readLegRouteOnMap()) showLegRouteOnMap(null);
   }, [atFinalStop]);
 
-  useEffect(() => {
-    const area = plan?.context?.nightArea;
-    if (!area) {
-      void Promise.resolve().then(() => setLateFood([]));
-      return;
-    }
-    const params = new URLSearchParams({
-      area,
-      limit: "3",
-      at: new Date().toISOString(),
-    });
-    if (currentCoord) {
-      params.set("fromLat", String(currentCoord.lat));
-      params.set("fromLng", String(currentCoord.lng));
-    }
-    let active = true;
-    const controller = new AbortController();
-    fetch(`/api/late-food?${params}`, {
-      cache: "no-store",
-      signal: controller.signal,
-    })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((body: LateFoodApiResponse | null) => {
-        if (active)
-          setLateFood(Array.isArray(body?.terminals) ? body.terminals : []);
-      })
-      .catch(() => {
-        if (active) setLateFood([]);
-      });
-    return () => {
-      active = false;
-      controller.abort();
-    };
-  }, [currentCoord, plan?.context?.nightArea]);
+  const lateFood = useLateFood(plan?.context?.nightArea, currentStop?.venueId, currentCoord);
 
   // Last-train for the current venue (London last-ride feed) — omitted entirely
   // when we have no coords or the feed can't produce a station.
@@ -984,9 +971,9 @@ function NightModeSheet({
 
   const lastTrainLeaveBy = currentTrain?.decision?.leaveByIso ?? null;
   const activeEnding = confirmedEndingForPlan(plan, chosenEnding);
-  const recommendedEnding = recommendedEndingForPlan(plan, lateFood.length);
+  const recommendedEnding = recommendedEndingForPlan(plan, lateFood.terminals?.length ?? 0);
   const endingOptions = endingOptionsForSignals({
-    lateFoodCount: lateFood.length,
+    lateFoodCount: lateFood.terminals?.length ?? null,
     stationName: currentTrain?.station?.name ?? null,
     leaveByIso: lastTrainLeaveBy,
     extensionCount: keepGoingExtensions.length,
@@ -1031,7 +1018,7 @@ function NightModeSheet({
         <NightEndingResult
           ending={activeEnding}
           currentStop={currentStop}
-          lateFood={lateFood}
+          chosenFood={savedEnding?.kind === "food" ? savedEnding.evidenceSnapshot : null}
           stationName={currentTrain?.station?.name ?? null}
           leaveByIso={lastTrainLeaveBy}
           keepGoingExtension={chosenExtension}
@@ -1140,7 +1127,7 @@ function NightModeSheet({
         ) : null}
         {chosenEnding === "food" && !activeEnding ? (
           <FoodEndingPicker
-            terminals={lateFood}
+            lateFood={lateFood}
             lastStopVenueId={currentStop.venueId}
             saving={endingSaving}
             onChoose={onChooseFoodEnding}
@@ -1250,15 +1237,15 @@ function NightModeSheet({
           <span className="nightCard__marker">{cursor + 1}</span>
           <div className="nightCard__stopBody">
             <strong className="nightCard__now">{currentStop.venueName}</strong>
-            <NightStopSignal signal={currentSignal} />
+            {currentClosure ? <span className="nightCard__busy">{currentClosure}</span> : <NightStopSignal signal={currentSignal} />}
           </div>
-          <Link<string>
+          {isVerifiedClosedVenue(currentStop.venueId) ? null : <Link<string>
             href={venueMapUrl(currentStop.venueId)}
             className="nightCard__logBtn"
           >
             <PlusCircle size={16} aria-hidden="true" />
             Log this pint
-          </Link>
+          </Link>}
         </div>
       ) : routeFetchSettled ? (
         <div className="nightCard__routeEmpty" role="status">
@@ -1290,14 +1277,18 @@ function NightModeSheet({
           className="nightCard__next"
           onClick={advance}
           aria-label={`Next, ${nextStop.venueName}${
-            nextStopWalkMinutes !== null
-              ? `, ${nextStopWalkDescription(nextStopWalkMinutes)}`
-              : ""
+            nextClosure
+              ? `, ${nextClosure}`
+              : nextStopWalkMinutes !== null
+                ? `, ${nextStopWalkDescription(nextStopWalkMinutes)}`
+                : ""
           }. Mark here now.`}
         >
           <span className="nightCard__nextLabel">Next</span>
           <strong className="nightCard__nextName">{nextStop.venueName}</strong>
-          {nextStopWalkMinutes !== null ? (
+          {nextClosure ? (
+            <span className="nightCard__nextWalk">{nextClosure}</span>
+          ) : nextStopWalkMinutes !== null ? (
             <span className="nightCard__nextWalk">
               <Footprints size={16} aria-hidden="true" />
               {nextStopWalkDescription(nextStopWalkMinutes)}
@@ -1311,7 +1302,7 @@ function NightModeSheet({
         renderLastStop(currentStop)
       ) : null}
 
-      {nextStop && currentStop && currentCoord && nextCoord ? (
+      {nextStop && currentStop && currentCoord && nextCoord && !nextClosure ? (
         <NightWaysThere
           legKey={legKeyFor(currentStop.venueId, nextStop.venueId)}
           from={currentCoord}
@@ -1351,13 +1342,32 @@ function lateFoodResultBand(count: number): LateFoodResultBand {
   return count > 0 ? "1-3" : "0";
 }
 
+/**
+ * Says each outcome of a food read once to a screen reader. It stays on the page and only its words change.
+ * The places are outside it, so that they are not all read out.
+ */
+function LateFoodStatus({ lateFood, press }: { lateFood: LateFoodRead; press: ReturnType<typeof useFocusHandoff>["press"] }) {
+  const { terminals, failed, retry } = lateFood;
+  return (
+    <div className="nightCard__foodStatus" role="status">
+      {terminals?.length
+        ? <><strong>Late food nearby</strong><span className="sr-only">: {terminals.length === 1 ? "1 place" : `${terminals.length} places`}</span></>
+        : terminals ? <p className="nightCard__endingHint">No late food worth pointing you to round here yet.</p>
+        : failed ? <ReadUnavailable subject="late food" onRetry={(event) => press(event, retry)} />
+        : <p className="nightCard__endingHint">Checking late food…</p>}
+    </div>
+  );
+}
+
+const CLOSING_CHECK_MS = 30_000;
+
 function FoodEndingPicker({
-  terminals,
+  lateFood,
   lastStopVenueId,
   saving,
   onChoose,
 }: {
-  terminals: LateFoodTerminal[];
+  lateFood: LateFoodRead;
   lastStopVenueId: string;
   saving: boolean;
   onChoose: (terminal: LateFoodTerminal) => void;
@@ -1366,64 +1376,57 @@ function FoodEndingPicker({
   // The shortlist was offered. This is the denominator `late_food_added` is a
   // ratio against, so it is reported for an EMPTY list too: a night that asked
   // for food and was shown none is the finding, not the absence of an event.
-  const resultBand = lateFoodResultBand(terminals.length);
-  useLoopMoment("late_food_viewed", `${lastStopVenueId}:${resultBand}`, { resultBand });
-  if (terminals.length === 0) {
-    return (
-      <div className="nightCard__foodPicker" aria-label="Choose a food ending">
-        <p className="nightCard__endingHint">
-          No late food worth pointing you to round here yet.
-        </p>
-        <Link<string> className="nightCard__endingLink" href={mapHref}>
-          See late food near the last stop
-        </Link>
-        <p className="nightCard__endingFineprint">
-          Opens the map on food places near your last pub. Hours are not checked
-          on that view.
-        </p>
-      </div>
-    );
-  }
+  // A read that has not answered, or that failed, showed no list to count.
+  const { terminals, retry } = lateFood;
+  const { targetRef, press } = useFocusHandoff<HTMLDivElement>();
+  const resultBand = terminals ? lateFoodResultBand(terminals.length) : undefined;
+  useLoopMoment("late_food_viewed", resultBand ? `${lastStopVenueId}:${resultBand}` : null, resultBand && { resultBand });
+  const now = useLiveClock(CLOSING_CHECK_MS);
   return (
-    <div className="nightCard__foodPicker" aria-label="Choose a food ending">
-      <strong>Late food nearby</strong>
-      <ul>
-        {terminals.slice(0, 3).map((terminal) => (
-          <li key={terminal.id}>
-            <button
-              type="button"
-              className="nightCard__endingLink"
-              style={{
-                width: "100%",
-                justifyContent: "space-between",
-                border: 0,
-                font: "inherit",
-                textAlign: "left",
-                cursor: saving ? "wait" : "pointer",
-              }}
-              onClick={() => onChoose(terminal)}
-              disabled={saving}
-              aria-label={`Confirm food ending with ${terminal.name}`}
-            >
-              <span>Confirm food ending with {terminal.name}</span>
-              <small>
-                {terminal.walkingDetour.minutes === null
-                  ? "distance pending"
-                  : `${terminal.walkingDetour.minutes} min direct-distance estimate`}{" "}
-                · {terminal.anchor.label} {formatGbp(terminal.anchor.price)}
-              </small>
-            </button>
-            <small>{terminal.hours.service}</small>
-            <small>{lateFoodHoursConfidenceLabel(terminal.confidence)}</small>
-          </li>
-        ))}
-      </ul>
+    <div ref={targetRef} tabIndex={-1} className="nightCard__foodPicker" role="group" aria-label="Choose a food ending">
+      <LateFoodStatus lateFood={lateFood} press={press} />
+      {terminals?.length ? (
+        <ul className="nightCard__foodList">
+          {terminals.map((terminal) => {
+            const closed = lateFoodHasClosed(terminal, now);
+            return (
+              <li key={terminal.id}>
+                {/* A closed place keeps its row, its height and the focus, so nothing moves under a finger. */}
+                <button
+                  type="button"
+                  className="nightCard__endingLink"
+                  onClick={() => { if (!closed) onChoose(terminal); }}
+                  disabled={saving}
+                  aria-disabled={closed || undefined}
+                  aria-label={`Confirm food ending with ${terminal.name}${closed ? ". Closed now" : ""}`}
+                >
+                  <span>Confirm food ending with {terminal.name}</span>
+                  <small>
+                    {terminal.walkingDetour.minutes === null
+                      ? "distance pending"
+                      : `${terminal.walkingDetour.minutes} min direct-distance estimate`}{" "}
+                    · {terminal.anchor.label} {formatGbp(terminal.anchor.price)}
+                  </small>
+                </button>
+                <small>{terminal.hours.service}</small>
+                <small>{closed ? <strong>Closed now</strong> : lateFoodHoursConfidenceLabel(terminal.confidence)}</small>
+              </li>
+            );
+          })}
+        </ul>
+      ) : null}
+      {/* Always here with the list. If it came when a place closes, it would push the link below it down. */}
+      {terminals?.length ? (
+        <button type="button" className="nightCard__quietButton" onClick={(event) => press(event, retry)} disabled={saving}>
+          Check late food again
+        </button>
+      ) : null}
       <Link<string> className="nightCard__endingLink" href={mapHref}>
         See late food near the last stop
       </Link>
       <p className="nightCard__endingFineprint">
-        Opens the map on food places near your last pub. Check tonight&apos;s
-        hours before you leave.
+        Opens the map on food places near your last pub.{" "}
+        {terminals?.length ? "Check tonight's hours before you leave." : "Hours are not checked on that view."}
       </p>
     </div>
   );
@@ -1617,7 +1620,7 @@ function PlanRecapEditor({
 function NightEndingResult({
   ending,
   currentStop,
-  lateFood,
+  chosenFood,
   stationName,
   leaveByIso,
   keepGoingExtension,
@@ -1625,39 +1628,20 @@ function NightEndingResult({
 }: {
   ending: CrawlEnding;
   currentStop: PlanStopDTO;
-  lateFood: LateFoodTerminal[];
+  /** The place in the saved ending, never a new read. */
+  chosenFood: EndingSelection["evidenceSnapshot"] | null;
   stationName: string | null;
   leaveByIso: string | null;
   keepGoingExtension: KeepGoingExtension | null;
   nightArea: NightAreaSlug | null;
 }) {
+  const lastPubClosed = isVerifiedClosedVenue(currentStop.venueId);
   if (ending === "food") {
-    const mapHref = lateFoodNearMapUrl(currentStop.venueId);
+    const mapHref = lastPubClosed ? "/map" : lateFoodNearMapUrl(currentStop.venueId);
     return (
       <div className="nightCard__endingResult" data-ending="food">
-        <strong>Food nearby</strong>
-        {lateFood.length > 0 ? (
-          <ul className="nightCard__foodList">
-            {lateFood.slice(0, 3).map((terminal) => (
-              <li key={terminal.id}>
-                <span>{terminal.name}</span>
-                <small>
-                  {terminal.category} ·{" "}
-                  {terminal.walkingDetour.minutes === null
-                    ? "distance pending"
-                    : `${terminal.walkingDetour.minutes} min direct-distance estimate`}{" "}
-                  · {terminal.anchor.label} {formatGbp(terminal.anchor.price)}
-                </small>
-                <small>{terminal.hours.service}</small>
-                <small>{lateFoodHoursConfidenceLabel(terminal.confidence)}</small>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p>
-            No late food flagged round here yet. Check the map before you walk.
-          </p>
-        )}
+        <strong>{chosenFood ? chosenFood.label : "Food nearby"}</strong>
+        {chosenFood?.warnings?.map((hours) => <p key={hours}>{hours}</p>)}
         <Link<string> className="nightCard__endingLink" href={mapHref}>
           See late food near the last stop
         </Link>
@@ -1681,7 +1665,7 @@ function NightEndingResult({
         </p>
         <Link<string>
           className="nightCard__endingLink"
-          href={venueMapUrl(keepGoingExtension?.id ?? currentStop.venueId)}
+          href={!keepGoingExtension && lastPubClosed ? "/map" : venueMapUrl(keepGoingExtension?.id ?? currentStop.venueId)}
         >
           {keepGoingExtension
             ? `Open ${keepGoingExtension.name} on the map`

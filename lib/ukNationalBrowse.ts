@@ -39,6 +39,15 @@ export const UK_OUTSIDE_CITY_COPY = {
   body: "Zoom in to load pubs here. Prices show where available.",
 } as const;
 
+/** Below the pin zoom the map draws no count bubbles while pubs or bars are off. */
+export function hiddenOverviewCopy(hidden: readonly string[]) {
+  const pubs = hidden.includes("pub");
+  if (pubs && hidden.includes("bar")) return { title: "Pubs and bars are hidden", body: null, action: "Show both" };
+  return pubs
+    ? { title: "Pubs are hidden", body: "Zoom in to see bars.", action: "Show pubs" }
+    : { title: "Bars are hidden", body: "Zoom in to see pubs.", action: "Show bars" };
+}
+
 export function isUkNationalBrowse(search: string | URLSearchParams): boolean {
   const params =
     typeof search === "string"

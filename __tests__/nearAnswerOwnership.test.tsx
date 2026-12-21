@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, createElement, StrictMode } from "react";
+import { act, createElement, StrictMode, useEffect, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -186,6 +186,37 @@ describe("pint answer telemetry", () => {
     expect(boundary.slim).not.toHaveBeenCalled();
   });
 
+  it("asks the map for a new location and names no old pub before the map holds the new pubs", async () => {
+    const newPlace = { lat: 51.4847, lng: -0.0039 };
+    const newPubs = [...pints, { ...pints[0]!, id: "new-pub", name: "New Place Pub", ...newPlace }];
+    const asked = vi.fn();
+    let setMap!: (next: Partial<{ venues: PricedPoint[]; near: typeof newPlace; locating: boolean }>) => void;
+    function MapHost() {
+      const [map, setState] = useState({ venues: pints, near: { lat: 51.5136, lng: -0.1365 }, locating: false });
+      useEffect(() => { setMap = (next) => setState((held) => ({ ...held, ...next })); }, []);
+      const locate = () => { asked(); setMap({ locating: true }); };
+      return createElement(NearMeNow, {
+        venues: map.venues, initialLocation: map.near, hostLocate: { locating: map.locating, locate }, titledByHost: true,
+      });
+    }
+    const nearest = () => host.querySelector(".nmnNearest")?.textContent;
+    await act(async () => root?.render(createElement(MapHost)));
+    expect(nearest()).toContain("Test Pub");
+
+    const update = [...host.querySelectorAll("button")].find((button) => button.textContent?.includes("Update location"));
+    await act(async () => update?.click());
+    expect(asked).toHaveBeenCalledOnce();
+    expect(geolocate).not.toHaveBeenCalled();
+    expect(nearest()).toContain("Test Pub");
+
+    // The location arrives before the pubs around it.
+    await act(async () => setMap({ near: newPlace }));
+    expect(nearest()).toBeUndefined();
+    expect(host.textContent).toContain("Loading pint prices near you");
+    await act(async () => setMap({ venues: newPubs, locating: false }));
+    expect(nearest()).toContain("New Place Pub");
+  });
+
   it("does not re-answer the same supplied venue list on a host render", async () => {
     const venues = [...pints];
     const initialLocation = { lat: 51.5136, lng: -0.1365 };
@@ -342,6 +373,32 @@ describe.each(["pint", "desk"] as const)("%s answer ownership", (mode) => {
       expect(readRememberedArea()).toEqual({ kind: "patch", id: "central" });
       expect(boundary.replace).toHaveBeenCalledOnce();
     }
+  });
+
+  it.each(["success", "denied", "unavailable"] as const)("asks the device for a new position on an update, and keeps the answer until %s", async (outcome) => {
+    const pub = mode === "pint" ? "Test Pub" : "Test Desk";
+    render(mode, "", false, true);
+    await act(async () => completeLocation("success"));
+    await completeRead();
+    const button = () => [...host.querySelectorAll("button")].find((entry) => /Updat/.test(entry.textContent ?? ""));
+    await act(async () => button()?.click());
+    expect(locations[1]?.[2]).toMatchObject({ maximumAge: 0 });
+    expect(host.textContent).toContain(pub);
+    expect(button()?.textContent).toContain("Updating");
+    await act(async () => button()?.click());
+    expect(locations).toHaveLength(2);
+
+    locations.shift();
+    await act(async () => completeLocation(outcome));
+    if (outcome === "unavailable") {
+      // The browser's stored position is the last hope.
+      locations.shift();
+      await act(async () => completeLocation(outcome));
+    }
+    expect(host.textContent).toContain(pub);
+    expect(button()?.textContent).toContain("Update location");
+    expect(host.textContent?.includes("Still showing your last")).toBe(outcome !== "success");
+    expect(readRememberedArea()).toBeNull();
   });
 
   it("lets a newer patch win over an older location request", async () => {

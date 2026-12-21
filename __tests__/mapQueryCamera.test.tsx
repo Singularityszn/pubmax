@@ -121,7 +121,7 @@ function mount(queryVenuesRef: { current: Venue[] }, route: Venue[] = [], gestur
     });
     useNearbyCameraFraming({
       mapReady: readiness.current, userLocation: nearby ? { lat: 51.51, lng: -0.13 } : null,
-      routeLength: currentRoute.length, nearbyMapVenues: soho, fitNearby: camera.fitNearby,
+      routeLength: currentRoute.length, venues: soho, fitNearby: camera.fitNearby,
       framingOwedRef: { current: false }, requestToken: nearbyRequest.current,
     });
     useRouteCameraFraming({
@@ -1623,7 +1623,7 @@ describe("closing a route stop", () => {
         onVenueClose: setCloseToken,
       });
       ({ runNearMe } = useNearMeRequests({
-        cityId: "london", stopCount: 2, invalidatePrivateCamera: () => {},
+        cityId: "london", stopCount: 2, answeredLocation: null, invalidatePrivateCamera: () => {},
         setNearbyError: () => {}, setNearbyLoading: () => {}, setUserLocation: location,
         setNearbyRequestToken: nearbyToken, setPendingNearMeRequest: () => {},
         openChooseAreaRef: { current: () => {} },

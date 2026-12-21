@@ -4,6 +4,7 @@ import { GlassWater, Route } from "lucide-react";
 import {
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   useSyncExternalStore,
@@ -22,6 +23,8 @@ import PersonaLensPicker from "@/components/map/PersonaLensPicker";
 import PalHopGate from "@/components/wild/PalHopGate";
 import type { CityId } from "@/lib/cities";
 import { DEFAULT_CITY_ID } from "@/lib/cities";
+import { namesBasePlace } from "@/lib/mapSearchNameMatch";
+import type { UkBaseStreamStatus } from "@/lib/ukBasePubs";
 import { FINE_POINTER_QUERY } from "@/lib/useFinePointer";
 import {
   activeDrinkLane,
@@ -195,6 +198,8 @@ function planningControlLabel(open: boolean, walk: boolean, compact: boolean) {
   return open ? "Close plan" : PLAN_HEADING;
 }
 
+const UK_BASE_UNREAD: ReadonlySet<UkBaseStreamStatus> = new Set(["loading", "unavailable", "zoom_required"]);
+
 type MapToolbarProps = {
   restaurantLayerAvailable?: boolean;
   query: string;
@@ -250,6 +255,10 @@ type MapToolbarProps = {
   filteredVenueCount: number;
   /** Last orders is on and its hours could not be read. */
   lastOrdersFailed?: boolean;
+  /** The reader picked a place from the search list for the query in the box. */
+  searchPicked: boolean;
+  /** The read of `searchProps.ukBasePubs`: an empty list is an answer only once it is read. */
+  ukBaseStatus: UkBaseStreamStatus;
   /** Number of venues available to search; zero means the index is unavailable/empty. */
   searchableVenueCount: number;
   /** Per-zone median pint index for the zone picker's tappable detail. */
@@ -274,12 +283,13 @@ type MapToolbarProps = {
   experienceSummary: string;
   onExperienceLensChange: (lens: MapExperienceLens) => void;
   /**
-   * The venue-type toggles, at 641px and wider (PlanAstra item 9). Absent on a
-   * base-pub-only arrival, where no curated kind is on the map to filter, and
-   * absent on a phone, which reads the same toggles in its Filters sheet.
+   * The venue-type toggles, at 641px and wider (PlanAstra item 9). Off the
+   * curated city they stay only while they hide something. Absent on a phone,
+   * which reads the same toggles in its Filters sheet.
    */
-  venueKindVisibility?: VenueKindVisibility;
-  onVenueKindVisibilityChange?: (next: VenueKindVisibility) => void;
+  venueKindVisibility: VenueKindVisibility;
+  venueKindsOnlyWhileHiding?: boolean;
+  onVenueKindVisibilityChange: (next: VenueKindVisibility) => void;
 };
 
 export default function MapToolbar({
@@ -317,6 +327,8 @@ export default function MapToolbar({
   searchSettled,
   filteredVenueCount,
   lastOrdersFailed = false,
+  searchPicked,
+  ukBaseStatus,
   searchableVenueCount,
   zoneIndex,
   cityId = DEFAULT_CITY_ID,
@@ -330,6 +342,7 @@ export default function MapToolbar({
   experienceSummary,
   onExperienceLensChange,
   venueKindVisibility,
+  venueKindsOnlyWhileHiding,
   onVenueKindVisibilityChange,
 }: MapToolbarProps) {
   // Closed at rest (design judgement 2026-08-01, finding 2.15). The panel used
@@ -467,12 +480,19 @@ export default function MapToolbar({
   const laneAvailable = experienceLens === "all";
   const showPintBrand = laneAvailable && activeLane === "beer";
   const trimmedQuery = query.trim();
-  const showNoSearchMatches = !detailOpen && searchFoundNothing({
+  const noVenueMatches = !detailOpen && !searchPicked && !UK_BASE_UNREAD.has(ukBaseStatus) && searchFoundNothing({
     searchSettled,
     searchableVenueCount,
     trimmedQuery,
     filteredVenueCount,
   });
+  // The count holds our own venues only. The map and the search list also carry
+  // the OpenStreetMap pubs and bars.
+  const basePubs = searchProps?.ukBasePubs;
+  const showNoSearchMatches = useMemo(
+    () => noVenueMatches && !namesBasePlace(basePubs ?? [], trimmedQuery),
+    [basePubs, noVenueMatches, trimmedQuery],
+  );
   const changeExperienceLens = (next: MapExperienceLens) => {
     // An experience view stands every drink control down, so the drink panel
     // may not stay open under it.
@@ -520,12 +540,13 @@ export default function MapToolbar({
             as a permanent band at every width from 641px up; the reader opens
             them now (PlanAstra item 9). Held until the viewport has answered,
             because a phone reads the same toggles in its Filters sheet. */}
-        {isMobile === false && venueKindVisibility && onVenueKindVisibilityChange ? (
+        {isMobile === false ? (
           <MapVenueKindFilter
             restaurantLayerAvailable={restaurantLayerAvailable}
             featureFilterCount={activeVenueFeatureCount(filters)}
             featureFilters={<VenueFeatureFilters filters={filters} onChange={onFiltersChange} resultCount={searchSettled ? filteredVenueCount : null} lastOrdersFailed={lastOrdersFailed} />}
             visibility={venueKindVisibility}
+            onlyWhileHiding={venueKindsOnlyWhileHiding}
             experienceLens={experienceLens}
             experienceSummary={experienceSummary}
             lensAllSelected={!drinkFiltersActive}

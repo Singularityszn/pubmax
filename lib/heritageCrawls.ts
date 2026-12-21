@@ -16,7 +16,7 @@ import { loadHistoricPubs, type HistoricPub } from "@/lib/historic";
 // One shared era→year parser for every heritage surface. eraStartYear maps a
 // year to itself, "Nth century" to its opening year ((N-1)*100), and null /
 // unparseable eras to +Infinity (so undated pubs sort last) — see lib/historicFilter.
-import { eraStartYear } from "@/lib/historicFilter";
+import { eraStartYear, isOpenAndOnTheMap } from "@/lib/historicFilter";
 
 // A stop only qualifies if it can actually be routed: it needs a real venueId
 // AND real coordinates. Narrow to that shape once, up front.
@@ -24,8 +24,7 @@ type RoutablePub = HistoricPub & { venueId: string; lat: number; lng: number };
 
 function isRoutable(pub: HistoricPub): pub is RoutablePub {
   return (
-    typeof pub.venueId === "string" &&
-    pub.venueId.length > 0 &&
+    isOpenAndOnTheMap(pub) &&
     typeof pub.lat === "number" &&
     Number.isFinite(pub.lat) &&
     typeof pub.lng === "number" &&

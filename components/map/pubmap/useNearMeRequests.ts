@@ -2,13 +2,15 @@ import { useCallback, useRef, type RefObject } from "react";
 
 import { currentCameraRequestToken, isLatestCameraRequest, nextCameraRequestToken } from "@/lib/cameraIntent";
 import type { CityId } from "@/lib/cities";
-import { requestCurrentPosition } from "@/lib/mapLocationExposure";
 import { writeMapChosenArea } from "@/lib/mapChosenArea";
 import { latchMapReaderLocationWatch } from "@/lib/mapReaderPosition";
-import { NEAR_ME_LOCATION_OPTIONS, nearMeLocationFailure, nearMeLocationMessage } from "@/lib/nearMeLocation";
+import {
+  isSamePlace, nearMeLocationFailure, nearMeLocationMessage, nearMeUpdateMessage, requestNearMePosition, type NearMeFix,
+} from "@/lib/nearMeLocation";
 
 type UserLocation = { lat: number; lng: number };
-type NearMeMode = "tap" | "arrival" | "resume";
+type NearMeMode = "tap" | "arrival" | "resume" | "update";
+type LocationRefused = (error: Pick<GeolocationPositionError, "code">) => boolean;
 type NearMeRequest = { requestToken: number; isCurrent: () => boolean; finish: () => void };
 export type PendingNearMeRequest = NearMeRequest & { location: UserLocation } & (
   | { kind: "map"; mode: NearMeMode }
@@ -16,11 +18,13 @@ export type PendingNearMeRequest = NearMeRequest & { location: UserLocation } & 
 );
 
 export function useNearMeRequests({
-  cityId, stopCount, invalidatePrivateCamera, setNearbyError, setNearbyLoading,
+  cityId, stopCount, answeredLocation, invalidatePrivateCamera, setNearbyError, setNearbyLoading,
   setUserLocation, setNearbyRequestToken, setPendingNearMeRequest, openChooseAreaRef,
 }: {
   cityId: CityId;
   stopCount: number;
+  /** The place that the map's Near me pins answer for, or null when Near me is off. */
+  answeredLocation: UserLocation | null;
   invalidatePrivateCamera: () => void;
   setNearbyError: (error: string | null) => void;
   setNearbyLoading: (loading: boolean) => void;
@@ -30,6 +34,8 @@ export function useNearMeRequests({
   openChooseAreaRef: RefObject<(note?: string | null, openingFlow?: boolean) => void>;
 }) {
   const activeRequest = useRef<NearMeRequest | null>(null);
+  /** The last answer. An earlier press already placed the reader, so the next one must ask the device again. */
+  const answered = useRef<NearMeFix | null>(null);
   const beginRequest = useCallback((requestToken: number) => {
     const request: NearMeRequest = {
       requestToken,
@@ -60,9 +66,10 @@ export function useNearMeRequests({
       setNearbyError(nearMeLocationMessage("unsupported"));
       return;
     }
-    requestCurrentPosition((position) => {
+    requestNearMePosition(answered.current, (fix) => {
       if (!request.isCurrent()) return;
-      const location = { lat: position.coords.latitude, lng: position.coords.longitude };
+      const location = { lat: fix.lat, lng: fix.lng };
+      answered.current = fix;
       setUserLocation(location);
       latchMapReaderLocationWatch();
       invalidatePrivateCamera();
@@ -71,10 +78,10 @@ export function useNearMeRequests({
       if (!request.isCurrent()) return;
       request.finish();
       setNearbyError(nearMeLocationMessage(nearMeLocationFailure(error)));
-    }, NEAR_ME_LOCATION_OPTIONS);
+    });
   }, [stopCount, beginRequest, invalidatePrivateCamera, setNearbyError, setPendingNearMeRequest, setUserLocation]);
 
-  const runNearMe = useCallback((mode: NearMeMode) => {
+  const runNearMe = useCallback((mode: NearMeMode, refused?: LocationRefused) => {
     const request = beginRequest(mode === "resume" ? currentCameraRequestToken() : nextCameraRequestToken());
     const refuse = (message: string) => {
       if (mode === "resume") return;
@@ -89,9 +96,16 @@ export function useNearMeRequests({
       refuse(nearMeLocationMessage("unsupported"));
       return;
     }
-    requestCurrentPosition((position) => {
+    const last = answered.current ?? (mode === "update" && answeredLocation ? { ...answeredLocation, at: 0 } : null);
+    requestNearMePosition(mode === "update" || mode === "tap" ? last : null, (fix) => {
       if (!request.isCurrent()) return;
-      const location = { lat: position.coords.latitude, lng: position.coords.longitude };
+      answered.current = fix;
+      const location = { lat: fix.lat, lng: fix.lng };
+      if (mode === "update" && answeredLocation && isSamePlace(answeredLocation, location)) {
+        setUserLocation(answeredLocation);
+        request.finish();
+        return;
+      }
       setUserLocation(location);
       if (mode !== "resume") setNearbyRequestToken(request.requestToken);
       latchMapReaderLocationWatch();
@@ -101,8 +115,12 @@ export function useNearMeRequests({
     }, (error) => {
       if (!request.isCurrent()) return;
       request.finish();
-      refuse(nearMeLocationMessage(nearMeLocationFailure(error)));
-    }, NEAR_ME_LOCATION_OPTIONS);
-  }, [cityId, beginRequest, invalidatePrivateCamera, setNearbyError, setNearbyRequestToken, setPendingNearMeRequest, setUserLocation, openChooseAreaRef]);
-  return { startNearbyCrawl, runNearMe };
+      if (refused?.(error)) return;
+      refuse((answeredLocation ? nearMeUpdateMessage : nearMeLocationMessage)(nearMeLocationFailure(error)));
+    });
+  }, [answeredLocation, cityId, beginRequest, invalidatePrivateCamera, setNearbyError, setNearbyRequestToken, setPendingNearMeRequest, setUserLocation, openChooseAreaRef]);
+  const showNearbyMap = useCallback(() => runNearMe("tap"), [runNearMe]);
+  /** The open sheet's "Update location". A sheet closed during the wait stays closed. */
+  const updateNearMe = useCallback((refused: LocationRefused) => runNearMe("update", refused), [runNearMe]);
+  return { startNearbyCrawl, runNearMe, showNearbyMap, updateNearMe };
 }

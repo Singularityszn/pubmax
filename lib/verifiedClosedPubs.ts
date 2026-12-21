@@ -91,6 +91,11 @@ export function isVerifiedClosedVenue(id: string): boolean {
   return isVerifiedClosedCuratedVenue(id) || isVerifiedClosedPub(id);
 }
 
+/** What a screen says beside a closed pub's name, or null while no closure is on record. */
+export function pubClosureLabel(id: string): string | null {
+  return isVerifiedClosedVenue(id) ? confirmedPubClosure(id)?.label ?? "Closed" : null;
+}
+
 /**
  * Drop pubs with a verified or sourced closure. The OSM row stays in
  * the shard; this only decides what the existing map loader may draw.

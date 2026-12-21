@@ -1,4 +1,5 @@
 import { haversineKm } from "@/lib/haversine";
+import type { NearbyMapResult } from "@/lib/mobileShell";
 import { nearbyVenuesForMap } from "@/lib/nearby";
 import { WALKABLE_RADIUS_KM } from "@/lib/nearMeAnswer";
 import type { Venue } from "@/lib/venues";
@@ -25,7 +26,7 @@ import type { Venue } from "@/lib/venues";
  * ("Within about a 12-minute walk"), because a chip that counts a 2.5 km ring
  * beside a sentence naming a 1 km one is a contradiction the reader can see.
  */
-export const NEAR_ME_MAP_RADIUS_KM = WALKABLE_RADIUS_KM;
+const NEAR_ME_MAP_RADIUS_KM = WALKABLE_RADIUS_KM;
 
 /**
  * A thin area can hold no pub inside the ring at all. Top the set up to the
@@ -182,4 +183,17 @@ export function withinNearMeRing(
       haversineKm([location.lng, location.lat], [venue.longitude, venue.latitude]) <=
       NEAR_ME_MAP_RADIUS_KM,
   ).length;
+}
+
+/** What the map remembers of a Near me answer: the place, its venues and how far it reached. */
+export function nearMeMapResult(
+  location: { lat: number; lng: number },
+  venues: Venue[],
+): NearbyMapResult {
+  return {
+    location,
+    venueIds: nearMeMapVenues(location.lat, location.lng, venues).map((venue) => venue.id),
+    radiusKm: NEAR_ME_MAP_RADIUS_KM,
+    strategy: withinNearMeRing(location, venues) >= NEAR_ME_MAP_MIN_VENUES ? "within-radius" : "nearest-20",
+  };
 }

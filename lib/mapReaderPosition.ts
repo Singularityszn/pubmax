@@ -48,14 +48,18 @@ export function mapReaderPositionMeasures(
 
 export const MAP_READER_LOCATION_LATCH_EVENT = "pubmax:map-reader-location-latch";
 
-/** Signal that the reader granted location through an existing map ask. */
-export function latchMapReaderLocationWatch(): void {
+function signalWatch(name: string): void {
   if (typeof window === "undefined") return;
   try {
-    window.dispatchEvent(new Event(MAP_READER_LOCATION_LATCH_EVENT));
+    window.dispatchEvent(new Event(name));
   } catch {
     // Older environments: the permissions query on mount still covers granted.
   }
+}
+
+/** Signal that the reader granted location through an existing map ask. */
+export function latchMapReaderLocationWatch(): void {
+  signalWatch(MAP_READER_LOCATION_LATCH_EVENT);
 }
 
 /**
