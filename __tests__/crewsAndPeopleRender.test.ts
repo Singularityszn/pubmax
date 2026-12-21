@@ -109,7 +109,7 @@ describe("crews stay behind the Social gate", () => {
     expect(host.textContent).toBe("");
     expect(transport.action.mock.calls.map(([url]) => url)).toEqual(["/api/social/access"]);
     await act(async () => { resolveAccess(Response.json({ state: "verified" })); });
-    expect(host.querySelector('[role="status"]')?.textContent).toBe("No crews yet. Start one and your lot can join the night.");
+    expect(host.querySelector('[role="status"]')?.textContent).toBe("No crews yet.");
     expect(host.querySelector("button")?.textContent).toBe("Start a crew");
     expect(transport.action.mock.calls.map(([url]) => url)).toEqual(["/api/social/access", "/api/social/crews"]);
   });
@@ -139,6 +139,7 @@ describe("crews stay behind the Social gate", () => {
     expect(link?.textContent).toContain("Friday in Camden");
     expect(link?.getAttribute("href")).toBe("/social/crews/50000000-0000-4000-8000-000000000001");
     expect(host.textContent).not.toContain("No crews yet.");
+    expect(host.querySelector(".crews__note")).toBeNull();
   });
 
   it("offers retry after a failed list read instead of claiming there are no crews", async () => {

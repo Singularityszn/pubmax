@@ -254,8 +254,11 @@ test.describe("the stop cards under a thumb", () => {
     const stops = page.locator(".planStops");
     await expect(stops).toBeVisible();
     await stops.evaluate((node) => {
-      const top = node.getBoundingClientRect().top + window.scrollY;
-      window.scrollTo({ top: top - 150, behavior: "instant" });
+      let scroller = node.parentElement;
+      while (scroller && !(scroller.scrollHeight > scroller.clientHeight && /auto|scroll/.test(getComputedStyle(scroller).overflowY))) {
+        scroller = scroller.parentElement;
+      }
+      (scroller ?? document.scrollingElement!).scrollBy({ top: node.getBoundingClientRect().top - 150, behavior: "instant" });
     });
     await expect(stops).toBeInViewport();
     const touch = (type: string, x: number, y: number) =>

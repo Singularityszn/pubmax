@@ -174,10 +174,19 @@ describe("characterisation: map surface open, back, home and reorder", () => {
   let assembledState: MapSurfaceState;
   const viewport = { center: [-0.134, 51.511] as [number, number], zoom: 14, pitch: 38, bearing: -8 };
 
-  function Harness({ selectionHint = "", cameraOwnership, mappedRouteActive = false }: {
+  let readerMove: ((event: { originalEvent?: unknown }) => void) | null = null;
+  const mapContainer = document.createElement("div");
+  const listMap = {
+    getCanvasContainer: () => mapContainer, getPadding: () => ({ top: 112, bottom: 296 }),
+    on: (_type: "movestart", listener: (event: { originalEvent?: unknown }) => void) => { readerMove = listener; },
+    off: () => { readerMove = null; },
+  };
+
+  function Harness({ selectionHint = "", cameraOwnership, mappedRouteActive = false, splitList = false }: {
     selectionHint?: string;
     cameraOwnership?: ReturnType<typeof createMapCameraOwnership>;
     mappedRouteActive?: boolean;
+    splitList?: boolean;
   }) {
     const [defaultCameraOwnership] = useState(() => createMapCameraOwnership());
     assembledState = useMapSurfaceState({
@@ -193,7 +202,8 @@ describe("characterisation: map surface open, back, home and reorder", () => {
       onRestore,
       onReturnToMap,
       listViewport: viewport,
-      listMap: { getPadding: () => ({ top: 112, bottom: 296 }) },
+      listMap,
+      splitList,
       mappedRouteActive,
       onVenueClose,
       onHome,
@@ -407,6 +417,66 @@ describe("characterisation: map surface open, back, home and reorder", () => {
     expect(onReturnToMap).toHaveBeenCalledWith({ ...viewport, padded: true }, false);
     await traverse(() => navigation.back());
     expect(onReturnToMap).toHaveBeenCalledOnce();
+  });
+
+  it.each(["back", "home"])("returns a desktop list's camera after its pub closes by %s", async (exit) => {
+    await act(async () => root.render(createElement(Harness, { splitList: true })));
+    act(() => navigation.openingFromListRow(venue.state.venueId));
+    openSurfaces(venue);
+    expect(JSON.stringify(window.history.state)).not.toContain(String(viewport.center[0]));
+    // The app's own flight to the pub is not a reader move.
+    act(() => readerMove?.({}));
+    await traverse(() => exit === "home" ? navigation.home() : navigation.back());
+    expect(onReturnToMap).toHaveBeenCalledExactlyOnceWith({ ...viewport, padded: true }, false);
+  });
+
+  const otherVenue = { ...venue, state: { venueId: "venue-the-enterprise", tab: "pints" } };
+  const openFromList = (splitList: boolean) => {
+    act(() => navigation.openingFromListRow(venue.state.venueId));
+    if (splitList) openSurfaces(venue);
+    else openSurfaces({ id: "venue-list", title: "List view" }, venue);
+  };
+
+  it.each((["drag", "wheel", "pinch", "other pub"] as const).flatMap((change) => [false, true].map((split) => [split, change] as const)))("keeps the camera the reader chose while the pub was open, desktop list %s, %s", async (splitList, change) => {
+    await act(async () => root.render(createElement(Harness, { splitList })));
+    openFromList(splitList);
+    act(() => readerMove?.({}));
+    if (change === "drag") act(() => readerMove?.({ originalEvent: new MouseEvent("mousedown") }));
+    // While the pub renders, MapLibre's wheel zoom starts about 400 ms late with no originalEvent.
+    if (change === "wheel") mapContainer.dispatchEvent(new WheelEvent("wheel"));
+    if (change === "pinch") mapContainer.dispatchEvent(Object.assign(new Event("touchstart"), { touches: [{}, {}] }));
+    vi.spyOn(performance, "now").mockReturnValue(performance.now() + 400);
+    act(() => readerMove?.({}));
+    if (change === "other pub") openSurfaces(otherVenue);
+    await traverse(() => navigation.back());
+    expect(onReturnToMap).not.toHaveBeenCalled();
+  });
+
+  it.each(["another list row", "a tab change", "a one-finger touch"])("returns a desktop list's camera after %s", async (change) => {
+    await act(async () => root.render(createElement(Harness, { splitList: true })));
+    openFromList(true);
+    if (change === "another list row") act(() => navigation.openingFromListRow(otherVenue.state.venueId));
+    if (change === "a one-finger touch") mapContainer.dispatchEvent(Object.assign(new Event("touchstart"), { touches: [{}] }));
+    else openSurfaces(change === "a tab change" ? { ...venue, state: { ...venue.state, tab: "story" } } : otherVenue);
+    await traverse(() => navigation.back());
+    expect(onReturnToMap).toHaveBeenCalledExactlyOnceWith({ ...viewport, padded: true }, false);
+  });
+
+  it("spends a list row's mark on the one pub it opened", async () => {
+    await act(async () => root.render(createElement(Harness, { splitList: true })));
+    openFromList(true);
+    await traverse(() => navigation.back());
+    openSurfaces(venue);
+    await traverse(() => navigation.back());
+    expect(onReturnToMap).toHaveBeenCalledOnce();
+  });
+
+  it.each(["", "venue-other-pub"])("keeps the camera of a pub that no desktop list row opened (row mark %j)", async (marked) => {
+    await act(async () => root.render(createElement(Harness, { splitList: true })));
+    if (marked) act(() => navigation.openingFromListRow(marked));
+    openSurfaces(venue);
+    await traverse(() => navigation.back());
+    expect(onReturnToMap).not.toHaveBeenCalled();
   });
 
   it.each(["planner", "venue-list", "landmark", "layers", "choose-area"])("requests walk recovery when a venue returns to %s", async (parent) => {

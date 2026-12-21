@@ -51,7 +51,7 @@ SELECT visit_day, source, entry, count() AS arrivals, countIf(useful_at IS NOT N
   countIf(recovered>0) AS draft_recovered_days, countIf(saves>0) AS saved_plan_days,
   countIf(saved_on_return>0) AS resumed_save_days
 FROM visits
-WHERE source != '' AND entry IN ('/', '/map', '/map/[city]', '/guides', '/pint-index', '/pint-index/[month]', '/pubs', '/pubs/[id]', '/area/[slug]', '/area/[slug]/drink/[brand]', '/drink/[slug]', '/borough', '/borough/[slug]', '/stations', '/stations/[slug]', '/historic', '/historic/[slug]', '/landmark/[id]', '/places')
+WHERE source != '' AND entry IN ('/', '/map', '/map/[city]', '/guides', '/pint-index', '/pint-index/[month]', '/pubs', '/pubs/[id]', '/area/[slug]', '/area/[slug]/drink/[brand]', '/drink/[slug]', '/borough', '/borough/[slug]', '/borough/[slug]/drink/[brand]', '/stations', '/stations/[slug]', '/stations/[slug]/drink/[brand]', '/historic', '/historic/[slug]', '/landmark/[id]', '/places', '/places/[city]', '/places/[city]/drink/[brand]', '/routes/[slug]', '/time-machine', '/spoons-value', '/price-pulse', '/how-we-estimate', '/pub-crawl-cost')
 GROUP BY visit_day, source, entry
 ORDER BY visit_day DESC, arrivals DESC, entry
 LIMIT 5000

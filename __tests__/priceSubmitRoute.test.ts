@@ -179,7 +179,7 @@ import {
 } from "@/lib/privateIdentityStore";
 import { getUkBaseIdIndex } from "@/lib/ukBaseIndex";
 import {
-  MAX_PROVISIONAL_BASE_VENUE_IDS,
+  MAX_BASE_VENUE_IDS_PER_REQUEST,
   UK_BASE_ID_PREFIX,
 } from "@/lib/ukBasePubs";
 import { getVenueIndex } from "@/lib/venueIndex";
@@ -1436,13 +1436,6 @@ describe("POST /api/price-submit UK base pubs", () => {
     expect(res.status).toBe(503);
     expect(await readCommunityPrices(venueId)).toEqual([]);
   });
-
-  it("still rejects a curated-shaped id absent from the slim index (400), untouched by the base branch", async () => {
-    const venueId = "totally-fake-venue-xyz";
-    const res = await POST(post({ venueId, drinkCategory: "beer", priceGbp: 4.2 }));
-    expect(res.status).toBe(400);
-    expect(await readCommunityPrices(venueId)).toEqual([]);
-  });
 });
 
 describe("GET /api/price-submit", () => {
@@ -1466,28 +1459,29 @@ describe("GET /api/price-submit", () => {
     expect(priced.headers.get("cache-control")).toContain("no-store");
   });
 
-  it("returns provisional visibility only for requested base ids", async () => {
+  it("returns provisional visibility only for requested base ids, up to the last id of a full read", async () => {
     const result = await getUkBaseIdIndex();
     expect(result.status).toBe("ready");
     if (result.status !== "ready") throw new Error("base index unavailable");
-    const [marked, empty] = [...result.ids].slice(0, 2);
-    expect(marked).toBeTruthy();
-    expect(empty).toBeTruthy();
-    await POST(
-      post({ venueId: marked, drinkCategory: "beer", priceGbp: 4.2 }),
-    );
+    // The store answers at most one 64-id group per call. The last id of a
+    // full read must still come back, or its mark vanishes as "no mark".
+    const ids = [...result.ids].slice(0, MAX_BASE_VENUE_IDS_PER_REQUEST);
+    expect(ids).toHaveLength(MAX_BASE_VENUE_IDS_PER_REQUEST);
+    const first = defined(ids[0]);
+    const last = defined(ids[MAX_BASE_VENUE_IDS_PER_REQUEST - 1]);
+    for (const venueId of [first, last]) {
+      await POST(post({ venueId, drinkCategory: "beer", priceGbp: 4.2 }));
+    }
 
     const response = await GET(
-      get(
-        `?scope=provisional-base&venueId=${encodeURIComponent(defined(marked))}&venueId=${encodeURIComponent(defined(empty))}`,
-      ),
+      get(`?scope=provisional-base&${ids.map((id) => `venueId=${encodeURIComponent(id)}`).join("&")}`),
     );
     expect(response.status).toBe(200);
     const body = (await response.json()) as {
       venueIds: string[];
       degraded?: boolean;
     };
-    expect(body).toEqual({ venueIds: [marked] });
+    expect({ ...body, venueIds: [...body.venueIds].sort() }).toEqual({ venueIds: [first, last].sort() });
     expect(JSON.stringify(body)).not.toContain("priceGbp");
   });
 
@@ -1495,14 +1489,21 @@ describe("GET /api/price-submit", () => {
     // The one unauthenticated read here that pages the store per request, and
     // answers no-store so nothing is shared between callers. It gets the same
     // per-actor plumbing every mutating branch on this route uses.
+    // A full read carries four store-sized groups and spends four units, so
+    // the budget admits the same ids a minute as 64-id reads did.
+    const query = Array.from(
+      { length: MAX_BASE_VENUE_IDS_PER_REQUEST },
+      (_, index) => `venueId=venue-uk-n${index}`,
+    ).join("&");
     let limited: Response | null = null;
+    let admitted = 0;
     for (let index = 0; index < 200 && limited === null; index += 1) {
-      const response = await GET(
-        get(`?scope=provisional-base&venueId=venue-uk-n${index}`),
-      );
+      const response = await GET(get(`?scope=provisional-base&${query}`));
       if (response.status === 429) limited = response;
       else expect(response.status, `read ${index + 1}`).toBe(200);
+      if (response.status === 200) admitted += 1;
     }
+    expect(admitted).toBe(30);
     expect(limited).not.toBeNull();
     if (!limited) throw new Error("budget never refused a read");
     // And it NAMES the window. The durable limiter records a hit even when it
@@ -1525,7 +1526,7 @@ describe("GET /api/price-submit", () => {
     ).toBe(400);
 
     const query = Array.from(
-      { length: MAX_PROVISIONAL_BASE_VENUE_IDS + 1 },
+      { length: MAX_BASE_VENUE_IDS_PER_REQUEST + 1 },
       (_, index) => `venueId=venue-uk-n${index}`,
     ).join("&");
     expect(

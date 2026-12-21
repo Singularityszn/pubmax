@@ -20,6 +20,7 @@ import { loadPintPriceLandingVenuesOrThrow } from "@/lib/pintPriceLandingDataset
 import { readCityVenueIndex } from "@/lib/venueIndex";
 import { newestRead } from "@/lib/answerFirst";
 import { landmarks } from "@/lib/landmarks";
+import { searchableLondonMenus } from "@/lib/londonMenuSearch.server";
 import { loadHistoricPubs } from "@/lib/historic";
 import { loadPintIndexArchive } from "@/lib/pintIndexSnapshot.server";
 import {
@@ -127,7 +128,7 @@ async function expectedCounts(): Promise<ExpectedCounts> {
     boroughs,
     landmarks: landmarks.length,
     historic,
-    venues: venues.length + regions.flatMap(({ pubs }) => pubs).length,
+    venues: venues.length + regions.flatMap(({ pubs }) => pubs).length + (await searchableLondonMenus()).length,
     editions,
     drinkBrands,
     drinkBrandAreas,
