@@ -135,7 +135,7 @@ test("a worker-controlled shell never serves an old account's /tonight, even off
     const response = await relaunch.goto("/tonight");
     expect(response?.fromServiceWorker()).toBe(true);
     await expect(relaunch.getByRole("heading", { level: 1 })).toHaveText(
-      "You're offline. The map remembers what it can.",
+      "You're offline.",
     );
     await expect(relaunch.locator(".screenActions", { hasText: "stale" })).toHaveCount(0);
   } finally {
