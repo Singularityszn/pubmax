@@ -555,6 +555,7 @@ describe("serve-last-known-on-error (stale-serve)", () => {
             asOf,
             weather: { condition: "clear", tempC: 18 },
             signals: [{ headline: "Roadworks", severity: "notable" }],
+            tubeLines: [],
           },
         },
       }),
