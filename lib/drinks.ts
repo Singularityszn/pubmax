@@ -58,6 +58,8 @@ export type DrinkProvenance = {
   observedAt: string | null;
   /** A menu-only listing cannot seed an order or price a comparison. */
   menuOnly?: true;
+  /** Position in the published list of amounts when the menu omits sizes. */
+  priceColumn?: number;
   /** Explicit where a publisher label alone cannot identify the price lane. */
   lane?: "dataset" | "drink-price-update" | "demo";
 };
@@ -177,10 +179,20 @@ export type DrinkCategoryGroup = {
   drinks: Drink[];
 };
 
+// Measured drinks retain their usual price order. List unmeasured columns
+// together by drink, in print order, after the ordinary menu.
+function compareMenuDrinks(a: Drink, b: Drink): number {
+  const left = a.provenance.priceColumn;
+  const right = b.provenance.priceColumn;
+  if (left === undefined && right === undefined) return a.priceGbp - b.priceGbp || a.name.localeCompare(b.name);
+  if (left === undefined) return -1;
+  if (right === undefined) return 1;
+  return a.name.localeCompare(b.name) || left - right;
+}
+
 // Group a flat drink list into ordered category sections. Ordering:
 //   1. sections follow CATEGORY_META.order (beer first, other last);
-//   2. within a section, cheapest priced drink first, then by name for a
-//      stable, deterministic render (unit-tested).
+//   2. compareMenuDrinks orders the ordinary prices and the separate columns.
 // Empty categories are omitted — the menu only renders sections that have
 // drinks. Pure: does not mutate the input.
 export function groupDrinksByCategory(drinks: Drink[]): DrinkCategoryGroup[] {
@@ -195,9 +207,7 @@ export function groupDrinksByCategory(drinks: Drink[]): DrinkCategoryGroup[] {
     .map(([category, list]) => ({
       category,
       label: CATEGORY_META[category].label,
-      drinks: [...list].sort(
-        (a, b) => a.priceGbp - b.priceGbp || a.name.localeCompare(b.name),
-      ),
+      drinks: [...list].sort(compareMenuDrinks),
     }))
     .sort(
       (a, b) => CATEGORY_META[a.category].order - CATEGORY_META[b.category].order,

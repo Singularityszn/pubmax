@@ -61,12 +61,13 @@ describe("reviewed serving labels in the real Menu renderer", () => {
   });
 });
 
-it("shows an unrecorded published beer as a pint and keeps a chosen half", () => {
+it("labels an inferred pint while keeping a stated pint and chosen half", () => {
   const drinks = [{ id: "published", category: "beer", name: "Amstel", priceGbp: 6, servingSize: "unknown", provenance: { source: "Menu", licence: "facts", observedAt: "2026-11-22", lane: "drink-price-update" } },
+    { id: "draught", category: "beer", name: "Guinness", priceGbp: 6.7, servingSize: "pint", provenance: { source: "Menu", licence: "facts", observedAt: "2026-11-22", lane: "drink-price-update" } },
     { id: "drop", category: "beer", name: "Lager", priceGbp: 3, servingSize: "half", provenance: { source: "Pint Drop", licence: "community", observedAt: "2026-11-22" } }] as const;
   document.body.innerHTML = renderToStaticMarkup(createElement(DrinkMenu, { drinks: [...drinks], venueId: "venue-1137z1c", venueName: "The Lexington" }));
   const rows = Array.from(document.querySelectorAll("li.drinkRow"));
-  expect(Object.fromEntries(rows.map((row) => [row.querySelector(".drinkName")?.textContent, row.querySelector(".drinkServing")?.textContent]))).toEqual({ Amstel: "pint", Lager: "half" });
+  expect(Object.fromEntries(rows.map((row) => [row.querySelector(".drinkName")?.textContent, row.querySelector(".drinkServing")?.textContent]))).toEqual({ Amstel: "pint (assumed)", Guinness: "pint", Lager: "half" });
 });
 
 it("gives each published measure a separate disclosure even when its rating is shared", () => {
