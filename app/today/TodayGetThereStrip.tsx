@@ -46,7 +46,7 @@ import {
   locationDisclosureLines,
 } from "@/lib/locationDisclosure";
 import { CENTRAL_PATCH, NIGHT_PATCHES, type NightPatch } from "@/lib/nightPatches";
-import { loadSurfaceJson } from "@/lib/surfaceDataCache";
+import { forgetSurfaceSnapshot, loadSurfaceJson } from "@/lib/surfaceDataCache";
 import { summariseGetHome, type GetHomeSummary } from "@/lib/tonightGetHome";
 import type { LastTrainResult } from "@/lib/tfl";
 
@@ -108,11 +108,12 @@ export default function TodayGetThereStrip() {
   }, []);
 
   const clearOrigin = useCallback(() => {
+    for (const path of ["last-train", "tfl-disruption"]) forgetSurfaceSnapshot(`/api/${path}?lat=${lat}&lng=${lng}`);
     setOrigin(null);
     setResult(null);
     setLocationStatus("idle");
     setAreaPickerAsked(false);
-  }, []);
+  }, [lat, lng]);
 
   useEffect(() => {
     if (lat === null || lng === null) return;
