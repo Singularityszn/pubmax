@@ -1,12 +1,12 @@
 {
   "source": "PubWatch UK",
   "sourceId": "pubwatch-uk",
-  "readAt": "2026-12-18T04:22:47.313Z",
+  "readAt": "2026-12-19T16:52:41.201Z",
   "counts": {
-    "pagesRead": 166,
-    "pricedPages": 136,
+    "pagesRead": 169,
+    "pricedPages": 138,
     "droppedUnnamed": 0,
-    "rows": 456
+    "rows": 467
   },
   "rows": [
     {
@@ -4319,6 +4319,105 @@
       "servingSize": "125ml",
       "priceGbp": 5.5,
       "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n10638201775",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-west/venue/rural-barnstaple--bar-62--n10638201775",
+      "priceGbp": 6.1,
+      "observedAt": "2026-12-15",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint"
+    },
+    {
+      "venueId": "venue-uk-n10638201775",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-west/venue/rural-barnstaple--bar-62--n10638201775",
+      "priceGbp": 7.3,
+      "observedAt": "2026-12-15",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint"
+    },
+    {
+      "venueId": "venue-uk-n10638201775",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-west/venue/rural-barnstaple--bar-62--n10638201775",
+      "priceGbp": 6.5,
+      "observedAt": "2026-12-15",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint"
+    },
+    {
+      "venueId": "venue-uk-n10638201775",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-west/venue/rural-barnstaple--bar-62--n10638201775",
+      "priceGbp": 7.5,
+      "observedAt": "2026-12-15",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint"
+    },
+    {
+      "venueId": "venue-uk-n10638201775",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-west/venue/rural-barnstaple--bar-62--n10638201775",
+      "priceGbp": 5.7,
+      "observedAt": "2026-12-15",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint"
+    },
+    {
+      "venueId": "venue-uk-w135114703",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-west/venue/rural-bridgwater--the-lions-club--w135114703",
+      "priceGbp": 4.4,
+      "observedAt": "2026-09-16",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint"
+    },
+    {
+      "venueId": "venue-uk-w135114703",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-west/venue/rural-bridgwater--the-lions-club--w135114703",
+      "priceGbp": 4.3,
+      "observedAt": "2026-09-16",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint"
+    },
+    {
+      "venueId": "venue-uk-w135114703",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-west/venue/rural-bridgwater--the-lions-club--w135114703",
+      "priceGbp": 4.7,
+      "observedAt": "2026-09-16",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint"
+    },
+    {
+      "venueId": "venue-uk-w135114703",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-west/venue/rural-bridgwater--the-lions-club--w135114703",
+      "priceGbp": 4,
+      "observedAt": "2026-09-16",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint"
+    },
+    {
+      "venueId": "venue-uk-n1782767182",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-west/venue/rural-hindon--the-grosvenor-arms--n1782767182",
+      "priceGbp": 7.3,
+      "observedAt": "2026-11-05",
+      "category": "beer",
+      "drinkLabel": "Guinness",
+      "servingSize": "Pint"
+    },
+    {
+      "venueId": "venue-uk-n1782767182",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-west/venue/rural-hindon--the-grosvenor-arms--n1782767182",
+      "priceGbp": 6,
+      "observedAt": "2026-11-05",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint"
     }
   ]
 }

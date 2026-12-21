@@ -433,14 +433,14 @@ describe("permitted harvest fetch: a redirect hop is asked before it is sent", (
 // ---------------------------------------------------------------------------
 
 describe("pint-prices.com: a non-first-party aggregator needs a policy row", () => {
-  it("has no allowed sourcePolicy row today, so it refuses before any fetch", async () => {
-    expect(harvestSource(PINT_PRICES_SOURCE_ID)).toBeUndefined();
-    expect(() => permittedPintPricesSource()).toThrow(/nonFirstPartyException.*captain's call/);
-
+  it("requires the confirmed public listings grant and still refuses a missing row", async () => {
+    const source = harvestSource(PINT_PRICES_SOURCE_ID);
+    expect(permittedPintPricesSource()).toBe(source);
+    expect(source?.kind).toBe("price-listing");
+    expect(() => permittedPintPricesSource(null)).toThrow(/nonFirstPartyException.*captain's call/);
     const fetchImpl = vi.fn();
-    await expect(collectPintPrices({ fetchImpl, robots: allowAll, sleepImpl: noSleep })).rejects.toThrow(
-      /Nothing was fetched/,
-    );
+    await expect(collectPintPrices({ source: null, fetchImpl, robots: allowAll, sleepImpl: noSleep }))
+      .rejects.toThrow(/Nothing was fetched/);
     expect(fetchImpl).not.toHaveBeenCalled();
     expect(allowAll).not.toHaveBeenCalled();
   });

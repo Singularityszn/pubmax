@@ -22,10 +22,15 @@ describe("reviewed individual pint archive", () => {
     }
   });
 
-  it("allows no network harvest of the archive publisher", () => {
-    expect(() => permittedPintPricesSource()).toThrow();
+  it("keeps the July archive offline under the separate live collection permission", () => {
+    const live = permittedPintPricesSource();
+    expect(live.id).toBe("pint-prices-com");
+    expect(live.id).not.toBe(PINT_PRICE_ARCHIVE.sourceId);
+    expect(() => permittedPintPricesSource({ ...live, id: PINT_PRICE_ARCHIVE.sourceId })).toThrow();
+    expect(() => permittedPintPricesSource({ ...live, url: "https://example.com/" })).toThrow();
     expect(() => openDataSourceUrl(PINT_PRICE_ARCHIVE.sourceId, "/")).toThrow();
-    expect(hasRecordedHarvestPermission(PINT_PRICE_ARCHIVE.url)).toBe(false);
+    expect(hasRecordedHarvestPermission(live.url)).toBe(true);
+    expect(hasRecordedHarvestPermission(live.url + "add-your-local")).toBe(false);
   });
 
   it("uses a read-dated entry only when no pint has priority", () => {

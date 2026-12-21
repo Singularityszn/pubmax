@@ -25,6 +25,7 @@
 // docs/rules/lib-prices-trust-and-drinks.md owns the ranking contract.
 
 import type { Route } from "next";
+import { isWetherspoonPricePage } from "@/lib/branchPriceSource";
 import { recentCheapestPintPrice } from "@/lib/cheapestPintFreshness";
 import { comparablePint } from "@/lib/comparablePint.mjs";
 import { isVerifiedClosedCuratedVenue, isVerifiedClosedPub } from "@/lib/verifiedClosedPubs";
@@ -196,7 +197,7 @@ export function tonightCheapPintCandidates(
       chain: tonightCheapPintChain(
         venue ?? { id: pint.venueId, website: "", prices: [] },
         matchedWetherspoonVenueIds,
-      ),
+      ) ?? (isWetherspoonPricePage(pint.publisher.url) ? "wetherspoon" : null),
       mapHref: pint.mapHref,
     };
   });

@@ -4,6 +4,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { comparablePint } from "@/lib/comparablePint.mjs";
+import { ukPriceBundleRowsFor } from "@/lib/ukPriceBundle.server";
 import { defined } from "@/__tests__/helpers/defined";
 import { buildCitySlim } from "@/scripts/build_city_slim_index.mjs";
 import { CITIES } from "@/scripts/fetch_city_osm_pubs.mjs";
@@ -102,14 +103,23 @@ describe("manchester city slim index", () => {
     expect(ids.size).toBe(rows.length);
   });
 
-  it("publishes the reviewed Ford Madox Brown price from B3", () => {
+  it("publishes the Ford Madox Brown full pint and keeps its cheaper half off the pin", async () => {
+    const id = "venue-mcr-h1zk6u";
+    const { rows } = await ukPriceBundleRowsFor(id);
+    const bud = rows.filter((row) => row.drinkLabel === "Bud Light" &&
+      row.sourceUrl === "https://chneau.github.io/spooners/?venue=5613");
+    expect(bud).toHaveLength(2);
+    expect(bud).toEqual(expect.arrayContaining([
+      expect.objectContaining({ servingSize: "Half pint", priceGbp: 1 }),
+      expect.objectContaining({ servingSize: "Pint", priceGbp: 1.99 }),
+    ]));
     const payload = JSON.parse(readFileSync(SLIM_PATH, "utf8")) as { rows: SlimRow[] };
-    expect(payload.rows.find((row) => row.id === "venue-mcr-h1zk6u")).toMatchObject({
-      cheapestPrice: 3.5,
-      cheapestPint: "Guinness",
+    expect(payload.rows.find((row) => row.id === id)).toMatchObject({
+      cheapestPrice: 1.99,
+      cheapestPint: "Bud Light",
       measure: "pint",
-      priceSource: "Guinndex",
-      priceObservedAt: "2026-04-12",
+      priceSource: "Spooners",
+      priceObservedAt: "2026-11-19",
     });
   });
 
