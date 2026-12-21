@@ -118,7 +118,7 @@ describe("public discovery access", () => {
 describe("a sign-in that returns to Social", () => {
   const post = "3f1c2d4e-5a6b-4c7d-8e9f-0a1b2c3d4e5f";
   const back = { _authCallback: "1", _authAttempt: "0".repeat(32) };
-  const open = (query: Record<string, string>) => SocialPage({ searchParams: Promise.resolve(query) });
+  const open = (query: Record<string, string | undefined>) => SocialPage({ searchParams: Promise.resolve(query) });
 
   beforeEach(() => vi.mocked(redirect).mockClear());
 
