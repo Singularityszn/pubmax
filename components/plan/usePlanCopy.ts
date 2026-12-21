@@ -15,7 +15,7 @@ import { discardBody } from "@/lib/responseBody";
 import { safeLocalStorage } from "@/lib/safeStorage";
 import { subscribeToReconnectRecovery } from "@/lib/useReconnectRecovery";
 
-const ASK_AGAIN_MS = 20_000;
+const ASK_AGAIN_MS = 10_000;
 
 /**
  * Whose copies this page may read or write: an account, a guest (null), or
@@ -63,7 +63,7 @@ async function askWhetherGone(planId: string): Promise<void> {
  * as soon as the live plan is here, and when this person has no copy.
  */
 export function usePlanCopy(planId: string): PlanCopy | null {
-  const { identityResolved } = useAuth();
+  const { identityResolved, identityUnavailable, retryIdentity } = useAuth();
   const { reach, retry } = useMemberPlanReach();
   const raw = useSyncExternalStore(subscribe, () => heldCopy(planId), () => null);
   const copy = useMemo(() => raw ? JSON.parse(raw) as PlanCopy : null, [raw]);
@@ -92,20 +92,22 @@ export function usePlanCopy(planId: string): PlanCopy | null {
   }, [wanted]);
 
   useEffect(() => {
-    if (!wanted || !identityResolved) return;
+    if (!wanted || (!identityResolved && !identityUnavailable)) return;
     let active = true;
     const ask = () => {
+      // Who is here was asked without signal, and nothing else asks again.
+      if (!identityResolved) { retryIdentity(); return; }
       void restorePlanCapability(planId).then(async (seat) => {
         if (!active) return;
         if (!seat) await askWhetherGone(planId);
         else if (reachNow.current === "unreached") retry();
       }).catch(() => { if (active) setUnreached(true); });
     };
-    ask();
+    if (identityResolved) ask();
     const again = window.setInterval(() => { if (document.visibilityState === "visible") ask(); }, ASK_AGAIN_MS);
     const stop = subscribeToReconnectRecovery(ask, { events: ["online", "visible", "focus"] });
     return () => { active = false; window.clearInterval(again); stop(); };
-  }, [identityResolved, planId, retry, wanted]);
+  }, [identityResolved, identityUnavailable, planId, retry, retryIdentity, wanted]);
 
   return wanted && unreached && reach !== "refused" ? copy : null;
 }
