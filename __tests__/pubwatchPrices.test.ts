@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { PUBWATCH_PACKS, pubWatchPageNamesPub, pubWatchPriceRows, pubWatchVenueRef, readPubWatchVenue } from "@/lib/harvest/pubwatch";
+import {
+  PUBWATCH_PACKS, isPubWatchMenuWine, pubWatchPageNamesPub, pubWatchPriceRows, pubWatchRecordedRows,
+  pubWatchVenueRef, publishablePubWatchRows, readPubWatchVenue,
+} from "@/lib/harvest/pubwatch";
 import { applySlimListingPrices } from "@/lib/slimListedPints";
 import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
 import type { SlimVenue } from "@/lib/venuesSlim";
@@ -420,5 +423,51 @@ describe("addListingSiteRows for PubWatch UK", () => {
     expect(baseline.get(ownReadingKey("venue-curated-nine", "beer"))).toBe("2026-10-10");
     expect(run(rows, baseline).pushed.map((row) => row.drinkLabel)).toEqual(["Guinness"]);
     expect(curatedBaselineDays(slim)).toEqual(new Map([[ownReadingKey("venue-curated-ten", "beer"), "2026-10-01"]]));
+  });
+});
+
+describe("revised PubWatch wine glasses", () => {
+  const wine = {
+    venueId: "venue-uk-w354954257",
+    sourceUrl: "https://pubwatchuk.co.uk/south-west/venue/rural-poole--poole-arms--w354954257",
+    category: "wine", drinkSubtype: "wine-red",
+    drinkLabel: "Jolaseta Tempranillo, Spain (Bin 22)", servingSize: "125ml",
+    priceGbp: 6.1, observedAt: "2026-12-15",
+  } as const;
+  const full = { source: "PubWatch UK", sourceId: "pubwatch-uk", readAt: "2026-12-16T10:30:00Z" };
+  const readAt = "2026-12-19T12:00:00Z";
+
+  it("rejects a calculated 125ml price in stored packs, fresh reads and menu supplements", () => {
+    const derived = { ...wine, drinkLabel: "Jolaseta Tempranillo, Spain (Bin 22; derived from 175ml pric" };
+    const glass = { ...wine, servingSize: "175ml" };
+    const rows = [derived, glass];
+    expect(pubWatchRecordedRows({ ...full, rows }, rows, null)).toEqual([glass]);
+    expect(publishablePubWatchRows(rows)).toEqual([glass]);
+    expect(isPubWatchMenuWine({ ...derived, printedMeasure: "125ml" }, readAt)).toBe(false);
+    expect(isPubWatchMenuWine({ ...glass, printedMeasure: "175ml" }, readAt)).toBe(true);
+  });
+
+  it("retires only a reviewed earlier name of the same priced glass on its own page", () => {
+    const old = { ...wine, drinkLabel: "El Ninot de Paper, Tinto", priceGbp: 7.4 };
+    const other = { ...old, servingSize: "175ml" };
+    const next = {
+      ...old, drinkLabel: "El Ninot de Paper Tinto", priceGbp: 8, observedAt: "2026-12-17",
+      replaces: { drinkLabel: old.drinkLabel, observedAt: old.observedAt, priceGbp: old.priceGbp },
+    };
+    const rows = [old, other];
+    type Price = Parameters<typeof pubWatchRecordedRows>[1][number];
+    const read = (item: Price, initial: Price[] = rows) => pubWatchRecordedRows(
+      { ...full, rows: initial }, initial, { ...full, readAt, rows: [item] },
+    );
+    expect(read(next)).toEqual([other, next]);
+    for (const change of [
+      { replaces: undefined }, { observedAt: old.observedAt }, { observedAt: "2026-12-20" },
+      { sourceUrl: old.sourceUrl + "-elsewhere" }, { venueId: "venue-uk-n2" }, { drinkSubtype: "wine-white" },
+      { priceGbp: -2 }, { replaces: { ...next.replaces, priceGbp: 4 } },
+      { replaces: { ...next.replaces, observedAt: "2026-01-01" } },
+    ] as const) expect(read({ ...next, ...change })).toContain(old);
+    const untyped = { ...old, drinkSubtype: undefined };
+    expect(read(next, [untyped])).toEqual([next]);
+    expect(read(next, [old, { ...old }])).toContain(old);
   });
 });

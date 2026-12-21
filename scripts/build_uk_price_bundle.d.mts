@@ -1,3 +1,4 @@
+import type { PartialBeerList } from "./lib/ownReadings.mjs";
 import type { BranchIdentity } from "../lib/harvest/ukPriceCrawl.ts";
 import type { UkPriceBundleRow } from "../lib/ukPriceBundle.ts";
 
@@ -47,7 +48,7 @@ export declare function addListingSiteRows(
     servedRefs: ReadonlySet<string>;
     venueAliases?: Record<string, string>;
     baselineDays?: ReadonlyMap<string, string>;
-    beerBoards?: ReadonlyMap<string, ReadonlySet<string>>;
+    beerBoards?: ReadonlyMap<string, PartialBeerList>;
     listing?: { sourceId: string; publisher: string };
     pubIdentities?: ReadonlyMap<string, BranchIdentity>;
     leftDays?: ReadonlyMap<string, string>;

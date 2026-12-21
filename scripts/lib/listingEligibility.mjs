@@ -12,6 +12,9 @@ export function allowedListingUrl(row, source, host, isAllowed) {
 
 export function listingPredatesOperator(row, url, leftOn) {
   const day = typeof row.observedAt === "string" ? row.observedAt.slice(0, 10) : "";
+  // Reading a London Pint Finder page today cannot date an undated quote
+  // after a change of operator. Its dated menus still use the normal cutoff.
+  if (leftOn && row.dateBasis === "read" && url.hostname === "londonpintfinder.com") return true;
   if (!day) return false;
   if (url.href === "https://guinndex.co.uk/pub/the-savoy-jd-wetherspoon-swindon" && day <= "2026-11-08") return true;
   return Boolean(leftOn && day <= leftOn);
