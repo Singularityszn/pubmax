@@ -10,6 +10,8 @@ import { expectedClosedIds } from "@/__tests__/helpers/expectedClosures";
 
 import type { WeeklyOpeningHours } from "@/lib/busyness";
 
+import closureRows from "@/data/confirmed_pub_closures.json";
+import { currentClosureRecord } from "@/lib/closureEvidence.mjs";
 import { haversineMeters } from "@/lib/greatCircle.mjs";
 import { parseOsmOpeningHours } from "@/lib/osmOpeningHours";
 import { loadHistoricPubs } from "@/lib/historic";
@@ -160,6 +162,15 @@ it("keeps a pub that cannot come back closed for good", () => {
   } finally {
     vi.useRealTimers();
   }
+});
+
+it("has only known fields in the closure list, and only known reasons to close a pub for good", () => {
+  const fields = ["venueId", "osmRef", "name", "observedAt", "sourceUrl", "sourceName", "reopensBy", "longTerm", "goneForGood"];
+  const wrong = (closureRows as Array<Record<string, unknown>>).filter((row) =>
+    Object.keys(row).some((key) => !fields.includes(key))
+    || ("goneForGood" in row && (!currentClosureRecord({ goneForGood: row.goneForGood }) || "longTerm" in row || "reopensBy" in row)));
+  expect(wrong.map(({ name }) => name)).toEqual([]);
+  expect(currentClosureRecord({ goneForGood: "maybe" })).toBe(false);
 });
 
 const ROOT = path.resolve(__dirname, "..");
