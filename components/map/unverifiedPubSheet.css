@@ -14,6 +14,20 @@
   gap: 6px;
 }
 
+/* At 641-768 the drawer is a bottom sheet, and its head held only the close
+   button over a bare row. The name shares that row. A Back button takes the
+   row's other end, so the name then stays under it. */
+@media (min-width: 641px) and (max-width: 768px) {
+  .mapDrawerHead:not(:has(> .surfaceNavBack:not(.surfaceNavBack--desktop-list))):has(+ .unverifiedPub) {
+    margin-bottom: -44px;
+    background: none;
+  }
+
+  .mapDrawerHead:not(:has(> .surfaceNavBack:not(.surfaceNavBack--desktop-list))) + .unverifiedPub .unverifiedPubHead {
+    padding-right: 48px;
+  }
+}
+
 /* The status the whole sheet exists to state - quiet, not a warning. */
 .unverifiedPubTag {
   align-self: flex-start;
