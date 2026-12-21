@@ -16,6 +16,11 @@
 import PintLoader from "@/components/ui/pint-loader";
 import { mapLoadingPrimaryLine } from "@/lib/mapLoadingCopy";
 
+// Only the dynamic routes wait for a city. The static map already has its prices.
+export function MapRouteLoading() {
+  return <MapLoadingSkeleton routeLevel />;
+}
+
 type MapLoadingSkeletonProps = {
   /**
    * What this map is about to show. The route-level boundary cannot know it
@@ -25,14 +30,11 @@ type MapLoadingSkeletonProps = {
   cityDisplayName?: string;
   /** The route-level frame, which stands in for a page that owns its <main>. */
   routeLevel?: boolean;
-  /** The bundled London pint snapshot's date line, or null off London's bundled prices. */
-  pricesReadLine?: string | null;
 };
 
 export default function MapLoadingSkeleton({
   cityDisplayName = "",
   routeLevel = false,
-  pricesReadLine = null,
 }: MapLoadingSkeletonProps) {
   const Frame = routeLevel ? "section" : "main";
   return (
@@ -46,10 +48,7 @@ export default function MapLoadingSkeleton({
       <div className="mapSkeletonInner">
         <div className="mapSkeletonCopy" id="mapSkeletonStatus" role="status">
           <PintLoader size="sm" />
-          <div>
-            <p>{mapLoadingPrimaryLine(cityDisplayName)}</p>
-            {pricesReadLine ? <p className="mapSkeletonReads">{pricesReadLine}</p> : null}
-          </div>
+          <p>{mapLoadingPrimaryLine(cityDisplayName)}</p>
         </div>
       </div>
     </Frame>

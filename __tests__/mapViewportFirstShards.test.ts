@@ -26,6 +26,8 @@ import { join } from "node:path";
 
 import { describe, expect, it, vi } from "vitest";
 
+import { boundsForOpeningView } from "@/lib/mapOpeningBounds";
+
 import {
   NEIGHBOUR_SHARD_RING,
   openingLoadViewportFor,
@@ -39,24 +41,6 @@ import {
 
 const HOLD_VIEW = { center: [0, 0] as [number, number], zoom: 0 };
 const LONDON_VIEW = { center: [-0.12, 51.52] as [number, number], zoom: 12 };
-
-/** The bounds rule the map uses, restated here only to feed the manifest. */
-function boundsForOpeningView(
-  viewport: { center: [number, number]; zoom: number },
-  width = 390,
-  height = 844,
-) {
-  const scale = 512 * 2 ** viewport.zoom;
-  const longitudeDelta = (width * 180) / scale;
-  const latitudeDelta = (height * 180 * 1.4) / scale;
-  const [lng, lat] = viewport.center;
-  return {
-    west: lng - longitudeDelta,
-    south: Math.max(-85, lat - latitudeDelta),
-    east: lng + longitudeDelta,
-    north: Math.min(85, lat + latitudeDelta),
-  };
-}
 
 /** The shipped London manifest: the real 244 cells this defect was measured on. */
 function londonManifest(): ShardManifest {
@@ -104,6 +88,18 @@ describe("a viewport that names nowhere may not be read from", () => {
     );
     expect(onScreen.length).toBeLessThan(40);
     expect(onScreen.length).toBeGreaterThan(0);
+  });
+
+  it("reopens the same phone view without asking for uncached rows beyond its neighbours", () => {
+    const manifest = londonManifest();
+    // MapLibre bounds at 390 × 844 with the opening camera, before its turn.
+    const view = { west: -0.162, south: 51.4671, east: -0.078, north: 51.5761 };
+    const saved = shardsForBounds(manifest, view, NEIGHBOUR_SHARD_RING, true);
+    const visible = shardsForBounds(manifest, view, VIEWPORT_SHARD_RING, true);
+    const opening = shardsForBounds(manifest, boundsForOpeningView(LONDON_VIEW), 0, true);
+    expect(visible.length).toBeGreaterThan(0);
+    expect(visible.filter((shard) => !opening.includes(shard))).toEqual([]);
+    expect(opening.filter((shard) => !saved.includes(shard))).toEqual([]);
   });
 });
 

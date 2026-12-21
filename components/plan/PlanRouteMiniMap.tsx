@@ -21,6 +21,7 @@ import {
 import { discardBody } from "@/lib/responseBody";
 import { venueAreaLabel } from "@/lib/venueDisplay";
 import { probeWebGl2 } from "@/components/map/canvas/webgl";
+import CrawlPresentationBoundary from "@/components/wild/CrawlPresentationBoundary";
 
 const PlanCrawlRouteMapCanvas = dynamic(
   () => import("@/components/map/canvas/PlanCrawlRouteMapCanvas"),
@@ -290,7 +291,7 @@ export default function PlanRouteMiniMap({
     </>
   );
 
-  return (
+  const map = (
     <div
       className={`planRouteMiniMap planRouteMiniMap--in${variant === "strip" ? " planRouteMiniMap--strip" : ""}`}
       data-source={activeDrawn.source}
@@ -310,4 +311,5 @@ export default function PlanRouteMiniMap({
       <div ref={attributionSlotRef} className="planRouteMiniMap__attrib" />
     </div>
   );
+  return <CrawlPresentationBoundary fallback={null}>{map}</CrawlPresentationBoundary>;
 }
