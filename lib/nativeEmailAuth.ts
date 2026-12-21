@@ -82,7 +82,7 @@ function verifiedEmailUserMatches(user: Session["user"] & { banned_until?: strin
     (expectedEmail === null || (typeof user.email === "string" && normalizeNativeEmail(user.email) === expectedEmail));
 }
 export type NativeEmailCompletion =
-  | { status: "established"; session: Session; captured: CapturedAuthCallback }
+  | { status: "established"; session: Session; captured: CapturedAuthCallback; priceDraft?: string }
   | { status: "ignored" | "failed" };
 export async function completeNativeEmailLink(raw: string, deps: {
   storage: AuthFragmentStorage | null; origin: string; ownership: AuthCallbackCaptureOptions;
@@ -98,6 +98,8 @@ export async function completeNativeEmailLink(raw: string, deps: {
     return { status: "failed" };
   }
   let captured: CapturedAuthCallback | null = null;
+  let installedSession: Session;
+  let priceDraft: string | undefined;
   try {
     captured = await captureAuthCallback(nativeAuthLandingUrl(receipt.callbackUrl), deps.ownership);
     if (!captured?.localAttemptOwned || !deps.current()) return { status: "ignored" };
@@ -123,13 +125,14 @@ export async function completeNativeEmailLink(raw: string, deps: {
     if (!verifiedEmailUserMatches(user, session.user.id, receipt.expectedEmail)) return { status: "failed" };
     const installed = await deps.install({ ...session, user });
     if (!installed || installed.error || installed.data.session?.user.id !== user.id) return { status: "failed" };
-    return { status: "established", session: installed.data.session, captured };
+    installedSession = installed.data.session;
   } catch { return { status: "failed" }; }
   finally {
     if (captured?.localAttemptOwned) {
       removeNativeEmailReceipt(deps.storage, receipt.id);
-      releaseAuthAttempt(receipt.id, deps.storage, deps.ownership.tabStorage);
+      priceDraft = releaseAuthAttempt(receipt.id, deps.storage, deps.ownership.tabStorage);
     }
     captured?.releaseCoordination();
   }
+  return { status: "established", session: installedSession, captured, ...(priceDraft && { priceDraft }) };
 }

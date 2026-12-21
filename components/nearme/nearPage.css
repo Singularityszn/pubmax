@@ -200,6 +200,16 @@
     font-family: var(--font-body);
   }
 
+  .nmnPageBody .nmnCardRow {
+    align-items: center;
+  }
+
+  .nmnPageBody .nmnAccept {
+    max-width: 100%;
+    padding-block: var(--space-2);
+    white-space: normal;
+  }
+
   .nmnPageBody:has(.nmnScreen) .nmnFirstRunChip {
     max-width: 52rem;
   }
@@ -208,5 +218,15 @@
 @media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
   .nmnPageBody:has(.nmnScreen) .nmnBoroughChip:hover {
     background: var(--panel);
+  }
+}
+
+@media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
+  .nmnPageBody:has(.nmnScreen) .nmnBoroughChip::after {
+    transition: translate var(--duration-base) var(--ease-out-strong);
+  }
+
+  .nmnPageBody:has(.nmnScreen) .nmnBoroughChip:is(:hover, :focus-visible)::after {
+    translate: 3px;
   }
 }

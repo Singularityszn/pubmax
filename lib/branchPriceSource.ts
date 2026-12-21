@@ -21,3 +21,25 @@ export function isNamedDirectoryPint(row: Record<string, unknown>): boolean {
   }
   return row.publisher === "Cheapest Pint" && /^https:\/\/www\.cheapestpint\.uk\/pub\/[a-z0-9,-]+\/?$/.test(row.sourceUrl);
 }
+
+type DirectoryDrink = { publisher?: unknown; sourceUrl?: unknown; servingSize?: unknown };
+
+/** PinPint names drinks separately from its pint headline, without a measure. */
+export function isUnmeasuredPinPint(row: DirectoryDrink): boolean {
+  return row.publisher === "PinPint" && row.servingSize === "Not stated" && typeof row.sourceUrl === "string" &&
+    /^https:\/\/pinpint\.io\/pint-prices\/pub\/[a-z0-9-]+-osm[nwr]\d+\/$/.test(row.sourceUrl);
+}
+
+/** A branch can have both a published bottle price and an estimated pint. */
+export function isLondonPintFinderPrice(row: DirectoryDrink): boolean {
+  return row.publisher === "London Pint Finder" && typeof row.sourceUrl === "string" &&
+    /^https:\/\/londonpintfinder\.com\/pub\/[a-z0-9-]+-(?:node|way|relation)[1-9]\d*\/$/.test(row.sourceUrl);
+}
+
+/** A glass without a volume and a flight or paddle cannot price an individual serving. */
+export function isMenuOnlyDirectoryDrink(row: DirectoryDrink, additional = false): boolean {
+  if (isUnmeasuredPinPint(row)) return true;
+  if (!isLondonPintFinderPrice(row)) return false;
+  const size = row.servingSize;
+  return additional || size === "Not stated" || size === "Glass" || size === "Flight" || size === "Paddle";
+}

@@ -50,6 +50,7 @@ import PalPortrait from "./PalPortrait";
 import PalMeetingAsk from "./PalMeetingAsk";
 import PalNightQuestion from "./PalNightQuestion";
 import PalSignInGate from "./PalSignInGate";
+import SiteNav from "@/components/nav/SiteNav";
 import PalQuestStamps from "./PalQuestStamps";
 import PalYear from "./PalYear";
 import PalPrint from "./PalPrint";
@@ -1057,76 +1058,90 @@ export default function PalExperience() {
   );
   if (loading || !ready || ownerTransitioning) {
     return (
-      <PalMeetingScreen
-        pending={mode === "onboarding"}
-        appearance={draft.appearance}
-        onMeet={() => setMode("onboarding")}
-      />
+      <>
+        <SiteNav />
+        <PalMeetingScreen
+          pending={mode === "onboarding"}
+          appearance={draft.appearance}
+          onMeet={() => setMode("onboarding")}
+        />
+      </>
     );
   }
 
   if (mode === "home" && pal && user && pal.ownerId === user.id) {
     return (
-      <PalHomeScreen
-        pal={pal}
-        palAnimationState={palAnimationState}
-        setPalAnimationState={setPalAnimationState}
-        controlSaving={controlSaving}
-        saving={saving}
-        updateControl={updateControl}
-        updateProposalPreference={updateProposalPreference}
-        removePal={removePal}
-        exportMemories={exportMemories}
-        memories={memories}
-        onMemoryChange={() => {
-          const ownerId = user.id;
-          const auth = captureAccountAuth(ownerId, session);
-          void accountBoundFetch(auth, "/api/pub-pal/memories").then(async (response) => {
-            const body = await response.json() as { memories?: PubPalMemory[] };
-            if (response.ok && activeOwnerRef.current === ownerId) setMemories(body.memories ?? []);
-          }).catch(() => {});
-        }}
-        editingMemoryId={editingMemoryId}
-        editingMemoryValue={editingMemoryValue}
-        setEditingMemoryValue={setEditingMemoryValue}
-        saveMemoryCorrection={saveMemoryCorrection}
-        setEditingMemoryId={setEditingMemoryId}
-        beginMemoryCorrection={beginMemoryCorrection}
-        removeMemory={removeMemory}
-        error={error}
-      />
+      <>
+        <SiteNav />
+        <PalHomeScreen
+          pal={pal}
+          palAnimationState={palAnimationState}
+          setPalAnimationState={setPalAnimationState}
+          controlSaving={controlSaving}
+          saving={saving}
+          updateControl={updateControl}
+          updateProposalPreference={updateProposalPreference}
+          removePal={removePal}
+          exportMemories={exportMemories}
+          memories={memories}
+          onMemoryChange={() => {
+            const ownerId = user.id;
+            const auth = captureAccountAuth(ownerId, session);
+            void accountBoundFetch(auth, "/api/pub-pal/memories").then(async (response) => {
+              const body = await response.json() as { memories?: PubPalMemory[] };
+              if (response.ok && activeOwnerRef.current === ownerId) setMemories(body.memories ?? []);
+            }).catch(() => {});
+          }}
+          editingMemoryId={editingMemoryId}
+          editingMemoryValue={editingMemoryValue}
+          setEditingMemoryValue={setEditingMemoryValue}
+          saveMemoryCorrection={saveMemoryCorrection}
+          setEditingMemoryId={setEditingMemoryId}
+          beginMemoryCorrection={beginMemoryCorrection}
+          removeMemory={removeMemory}
+          error={error}
+        />
+      </>
     );
   }
 
   if (mode === "meeting" && showPalAccountGate && !user && clientReady) {
-    return <PalSignInGate />;
+    return <><SiteNav showSignIn={false} /><PalSignInGate /></>;
   }
 
   if (mode === "meeting") {
     return (
-      <PalMeetingScreen
-        appearance={draft.appearance}
-        onMeet={() => setMode("onboarding")}
-      />
+      <>
+        <SiteNav />
+        <PalMeetingScreen
+          appearance={draft.appearance}
+          onMeet={() => setMode("onboarding")}
+        />
+      </>
     );
   }
 
+  // Steps 1 and 4 carry their own Sign in for a signed-out visitor, so the nav leaves its one out.
+  const stepHasSignIn = showPalAccountGate && configured && (step === 1 || step === 4);
   return (
-    <PalOnboardingScreen
-      step={step}
-      setMode={setMode}
-      setStep={setStep}
-      draft={draft}
-      setDraft={setDraft}
-      privacy={privacy}
-      setPrivacy={setPrivacy}
-      updateAppearance={updateAppearance}
-      showPalAccountGate={showPalAccountGate}
-      configured={configured}
-      error={error}
-      signedIn={Boolean(user)}
-      saving={saving}
-      createPal={createPal}
-    />
+    <>
+      <SiteNav showSignIn={!stepHasSignIn} />
+      <PalOnboardingScreen
+        step={step}
+        setMode={setMode}
+        setStep={setStep}
+        draft={draft}
+        setDraft={setDraft}
+        privacy={privacy}
+        setPrivacy={setPrivacy}
+        updateAppearance={updateAppearance}
+        showPalAccountGate={showPalAccountGate}
+        configured={configured}
+        error={error}
+        signedIn={Boolean(user)}
+        saving={saving}
+        createPal={createPal}
+      />
+    </>
   );
 }
