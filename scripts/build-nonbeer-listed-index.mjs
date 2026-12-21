@@ -6,6 +6,7 @@ import { isPublicHttpUrl } from "../lib/harvest/sourcePolicy.ts";
 import { isNonPublicVenue } from "../lib/venueKindFilters.ts";
 import { selectListedPourObservations } from "../lib/landingNonBeerEligibility.ts";
 import { genuineTeaListing } from "../lib/genuineTea.ts";
+import { formatDrinkTagName } from "../lib/drinkTagName.ts";
 import { cheapestDrinkOfNewestReading } from "../lib/priceObservationDate.ts";
 import { recentCheapestPintPrice } from "../lib/cheapestPintFreshness.ts";
 import { authoritativeBundleRows, bundleRowSupersedes, parseUkPriceBundleRows } from "../lib/ukPriceBundle.ts";
@@ -43,8 +44,7 @@ for (const row of rows) {
   if (!venue || isNonPublicVenue(venue) || !isPublicHttpUrl(row.sourceUrl) || !recent(row.observedAt)) continue;
   const pricePence = Math.round(row.priceGbp * 100);
   if (!Number.isSafeInteger(pricePence) || pricePence <= 0 || pricePence / 100 !== row.priceGbp) continue;
-  const label = row.drinkLabel.trim();
-  const drink = label === label.toUpperCase() ? label.toLowerCase().replace(/\b[a-z]/g, (letter) => letter.toUpperCase()) : label;
+  const drink = formatDrinkTagName(row.drinkLabel.trim());
   const list = teaRows.get(row.venueId) ?? [];
   list.push({ priceColumn: row.priceColumn, observation: {
     pricePence, drink, servingSize: tea.serving, sourceUrl: row.sourceUrl, observedAt: row.observedAt,

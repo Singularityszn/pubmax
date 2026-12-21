@@ -84,5 +84,5 @@ export function useNonBeerListedPrices(category: DrinkCategory | null, cityId: s
     }
     return matches;
   }, [active, read, lane, subtype]);
-  return { prices, status: active ? read.phase : "idle", retry, subtypeOnly: !!active && !!subtype } as const;
+  return { prices, status: active ? read.phase : "idle", retry, subtypeOnly: !!subtype } as const;
 }
