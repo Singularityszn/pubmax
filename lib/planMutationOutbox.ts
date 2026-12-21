@@ -8,9 +8,9 @@
 
 import { readActivePlan, setActivePlanStopIndex } from "@/lib/activePlan";
 import { PLAN_HTTP_ONLY_SESSION, fetchPlanSeat } from "@/lib/planSessionCapability";
-import { captureProviderAccount, subscribeProviderIdentityRevision } from "@/lib/authProviderRevision";
-import { subscribeDeviceIdentity } from "@/lib/deviceAccountIdentity";
-import { planCopyOwner } from "@/lib/planCopyOwner";
+import { providerOwnsSession, readProviderAnsweredAccountSignal, readProviderAuthState, subscribeProviderIdentityRevision } from "@/lib/authProviderRevision";
+import { deviceAccountOwner, subscribeDeviceIdentity } from "@/lib/deviceAccountIdentity";
+import { heldSessionAccount, planCopyOwner } from "@/lib/planCopyOwner";
 import {
   PLAN_MUTATION_OUTBOX_EVENT, PLAN_MUTATION_OUTBOX_KEY, readHeldCheckIns, writeHeldCheckIns, type PlanMutationOutboxEntry,
 } from "@/lib/planHeldCheckIns";
@@ -37,8 +37,17 @@ export type PlanMutationFlushResult = {
   venueName: string;
 };
 
-/** Rows that storage did not take. This page holds them, and `account` says whether their account is still here. */
-let unsaved: { row: PlanMutationOutboxEntry; account: ReturnType<typeof captureProviderAccount> }[] = [];
+/** A row that only this page holds: storage took none, or the page could not name the account at the tap. */
+type UnsavedRow = {
+  row: PlanMutationOutboxEntry;
+  /** The page's session had its answer at the tap. */
+  answered: boolean;
+  /** The account of the session that the device held at the tap, unless the page's answer named another one. */
+  expected: string | null;
+  /** Aborts when an answered account changes. A first answer does not abort it. */
+  account: AbortSignal;
+};
+let unsaved: UnsavedRow[] = [];
 let flushPromise: Promise<PlanMutationFlushResult[]> | null = null;
 
 let retryTimer: ReturnType<typeof setTimeout> | undefined;
@@ -69,8 +78,25 @@ function notify(): void {
   }
 }
 
+function holdInPage(row: PlanMutationOutboxEntry): UnsavedRow {
+  const answered = readProviderAuthState("supabase") === "authenticated";
+  const session = heldSessionAccount();
+  const expected = answered && !providerOwnsSession("supabase", session) ? null : session;
+  return { row, answered, expected, account: readProviderAnsweredAccountSignal() };
+}
+
+/** A row without an owner gets one when the page can name the account, and only when that is the person of the tap. */
+function settleOwner({ row, answered, expected, account }: UnsavedRow): PlanMutationOutboxEntry[] {
+  if (row.owner !== undefined) return [row];
+  if (account.aborted) return [];
+  const owner = planCopyOwner();
+  if (owner === undefined) return [row];
+  const samePerson = owner === expected || (answered && readProviderAuthState("supabase") === "authenticated");
+  return owner !== null && samePerson ? [{ ...row, owner }] : [];
+}
+
 function readAll(): PlanMutationOutboxEntry[] {
-  const here = unsaved.filter((held) => held.row.owner !== undefined || held.account.same()).map((held) => held.row);
+  const here = unsaved.flatMap(settleOwner);
   const stored = readHeldCheckIns(safeLocalStorage()).filter((row) => !here.some((held) => held.id === row.id));
   return [...stored, ...here].sort((a, b) => a.createdAt - b.createdAt);
 }
@@ -79,15 +105,24 @@ function readAll(): PlanMutationOutboxEntry[] {
 function writeAll(rows: PlanMutationOutboxEntry[]): void {
   const kept = rows.sort((a, b) => a.createdAt - b.createdAt).slice(-MAX_ENTRIES);
   const written = writeHeldCheckIns(safeLocalStorage(), kept.filter((row) => row.owner !== undefined));
-  unsaved = kept.filter((row) => !written || row.owner === undefined).map((row) => ({
-    row, account: unsaved.find((held) => held.row.id === row.id)?.account ?? captureProviderAccount(),
-  }));
+  unsaved = kept.filter((row) => !written || row.owner === undefined)
+    .map((row) => ({ ...(unsaved.find((held) => held.row.id === row.id) ?? holdInPage(row)), row }));
   notify();
 }
 
-/** Only the person who made a tap may see it or send it. */
+/** Only the person who made a tap may see it. */
 function isMine(row: PlanMutationOutboxEntry): boolean {
   return row.owner === planCopyOwner();
+}
+
+/**
+ * Only that person may send it. A browser that stores nothing never names an owner. There, a row leaves only from
+ * a page that knew its account at the tap and still has it.
+ */
+function maySend(row: PlanMutationOutboxEntry): boolean {
+  if (row.owner !== undefined) return isMine(row);
+  if (deviceAccountOwner(safeLocalStorage()) !== null) return false;
+  return unsaved.some((held) => held.row.id === row.id && held.answered && !held.account.aborted);
 }
 
 function resultFromEntry(
@@ -188,7 +223,10 @@ async function enqueuePlanMutation(input: {
     attempts: 0,
     status: "pending",
   };
-  writeAll([...readAll().filter((row) => row.id !== entry.id), entry]);
+  const others = readAll().filter((row) => row.id !== entry.id);
+  // A new tap on the same stop is this person's, whoever made the one before it.
+  unsaved = unsaved.filter((held) => held.row.id !== entry.id);
+  writeAll([...others, entry]);
   return entry;
 }
 
@@ -249,7 +287,7 @@ export function flushPlanMutationOutbox(options?: {
         for (const entry of pending) {
           if (options?.signal?.aborted) break;
           if (!listPlanMutationOutbox().some((row) => row.id === entry.id)) continue;
-          if (entry.retryAt && entry.retryAt > Date.now()) continue;
+          if (!maySend(entry) || (entry.retryAt && entry.retryAt > Date.now())) continue;
           markEntry(entry, { attempts: entry.attempts + 1, lastAttemptAt: Date.now(), retryAt: undefined });
           try {
             const response = await fetchPlanSeat(entry.path, {
@@ -261,8 +299,8 @@ export function flushPlanMutationOutbox(options?: {
               body: JSON.stringify(entry.body),
               keepalive: true,
               signal: options?.signal,
-            }, { beforeSend: () => { if (!isMine(entry)) throw new Error("The person who made this tap has left."); } });
-            if (!isMine(entry)) continue;
+            }, { beforeSend: () => { if (!maySend(entry)) throw new Error("The person who made this tap has left."); } });
+            if (!maySend(entry)) continue;
             const status = response.status;
             const body = (await response.json().catch(() => null)) as PlanState | null;
             if (status === 409) {
