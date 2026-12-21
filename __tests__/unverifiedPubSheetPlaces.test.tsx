@@ -279,6 +279,7 @@ it.each([
   ["keeps the estimate above a report that nobody confirmed", {}, "absent", /^£5\.20.*A drinker logged £4\.10\./],
   ["names the drink when the report is not a pint", { drinkCategory: "wine" as const }, "absent", /^£5\.20.*A drinker logged £4\.10 for wine\./],
   ["gives the place to a signed-in drinker's report", { accountVerified: true as const }, "present", /^£4\.10/],
+  ["gives the place to that report before the held map read knows it", { accountVerified: true as const }, "absent", /^£4\.10/],
 ])("%s", async (_name, fields, presence, shown) => {
   const row = { id: "row", venueId: pub.id, drinkCategory: "beer" as const, priceGbp: 4.1, submittedAt: Date.now() - 60_000, source: "community" as const, ...fields };
   vi.stubGlobal("fetch", vi.fn(async (url: string) => Response.json(url.includes("base-price-presence")
