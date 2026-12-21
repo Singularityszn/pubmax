@@ -5,7 +5,7 @@ import { createRoot, hydrateRoot, type Root } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-const signedIn = vi.hoisted(() => ({ current: false, accountId: "account-a", resolved: false }));
+const signedIn = vi.hoisted(() => ({ current: false, accountId: "account-a", resolved: false, unavailable: false }));
 
 vi.mock("@/components/auth/AuthProvider", async (importOriginal) => {
   const original = await importOriginal<typeof import("@/components/auth/AuthProvider")>();
@@ -13,7 +13,7 @@ vi.mock("@/components/auth/AuthProvider", async (importOriginal) => {
     ...original,
     useAuth: () => signedIn.current
       ? { ...original.useAuth(), identityResolved: true, user: { id: signedIn.accountId } }
-      : signedIn.resolved ? { ...original.useAuth(), identityResolved: true, user: null } : original.useAuth(),
+      : { ...original.useAuth(), identityUnavailable: signedIn.unavailable, ...(signedIn.resolved ? { identityResolved: true, user: null } : {}) },
   };
 });
 
@@ -45,6 +45,8 @@ import PlanStarterRoute from "@/components/plan/PlanStarterRoute";
 import { PLAN_DRAFT_KEY, PLAN_DRAFT_V2_KEY, writePlanDraftEnvelope } from "@/lib/planDraft";
 import { PLAN_INTAKE_STORAGE_KEY, createPlanIntakeDraft, readPlanIntakeDraft, skipRemainingPlanIntake } from "@/lib/planIntake";
 import { ASK_PLAN_DRAFT_STORAGE_KEY } from "@/lib/ask/types";
+import { setProviderAuthState, setProviderIdentity } from "@/lib/authProviderRevision";
+import { bindDeviceAccountOwner } from "@/lib/deviceAccountIdentity";
 import { writePlanningIntent } from "@/lib/planningIntent";
 import { readOnboardingAlternative, switchOnboardingPlan } from "@/lib/planOnboardingRecoveryStorage";
 
@@ -65,6 +67,9 @@ afterEach(async () => {
   signedIn.current = false;
   signedIn.accountId = "account-a";
   signedIn.resolved = false;
+  signedIn.unavailable = false;
+  setProviderIdentity("supabase", null);
+  setProviderAuthState("supabase", "unresolved");
   vi.unstubAllGlobals();
 });
 
@@ -625,5 +630,102 @@ describe("PlanComposer's hydration remount", () => {
 
     expect(field().value).toBe("Quiet pints in Clapham");
     expect(window.sessionStorage.getItem(ASK_PLAN_DRAFT_STORAGE_KEY)).toBeNull();
+  });
+
+  function savePalRequest(owner: string | null) {
+    window.localStorage.clear();
+    window.sessionStorage.clear();
+    if (owner) bindDeviceAccountOwner(owner, window.localStorage, window.sessionStorage);
+    window.sessionStorage.setItem(ASK_PLAN_DRAFT_STORAGE_KEY, JSON.stringify({
+      query: "Quiet in Clapham for 4", stopIds: ["venue-a", "venue-b", "venue-c"], stopNames: ["Pub A", "Pub B", "Pub C"],
+      createdAt: new Date().toISOString(), origin: "pal",
+    }));
+  }
+  const generated = () => vi.mocked(fetch).mock.calls.filter(([url]) => String(url).includes("/api/plans/generate"));
+
+  it("keeps the Pal's pubs when the account answers after Plan opens", async () => {
+    savePalRequest(signedIn.accountId);
+    await hydrateAt("?query=Quiet%20in%20Clapham%20for%204", false);
+    expect(generated()).toHaveLength(0);
+
+    signedIn.current = true;
+    setProviderIdentity("supabase", signedIn.accountId);
+    await act(async () => root!.render(createElement(PlanComposer)));
+    await vi.waitFor(() => expect(generated()).not.toHaveLength(0));
+    expect(JSON.parse(String(generated()[0]![1]?.body)).anchor).toMatchObject({
+      source: "pal", venueId: "venue-a", venueIds: ["venue-a", "venue-b", "venue-c"],
+    });
+  });
+
+  async function openWithFailedCheck(account: boolean, olderPlan: boolean) {
+    savePalRequest(account ? signedIn.accountId : null);
+    if (olderPlan) writePlanDraftEnvelope({
+      title: "Friday in Soho", creatorName: "Karan", startTime: "", conciergeQuery: "Pints in Soho",
+      stops: [{ key: 1, venueId: "venue-soho", venueName: "The Soho Arms" }],
+    }, "manual", window.sessionStorage);
+    signedIn.unavailable = true;
+    setProviderAuthState("supabase", "unavailable");
+    await hydrateAt("?query=Quiet%20in%20Clapham%20for%204", false);
+    await act(async () => {});
+  }
+
+  // A retry asks again before it answers.
+  async function recoverCheck(account: boolean) {
+    signedIn.unavailable = false;
+    setProviderAuthState("supabase", "unresolved");
+    await act(async () => root!.render(createElement(PlanComposer)));
+    signedIn.current = account;
+    signedIn.resolved = !account;
+    if (account) setProviderIdentity("supabase", signedIn.accountId);
+    else setProviderAuthState("supabase", "signed-out");
+    await act(async () => root!.render(createElement(PlanComposer)));
+  }
+  const question = () => host!.querySelector('[aria-label="Choose a planning request"]');
+  const planTitle = () => host!.querySelector<HTMLInputElement>("#plan-title")!;
+
+  it.each([["the owner", true], ["a guest", false]])("keeps an open Plan when a failed account check recovers for %s", async (_reader, account) => {
+    await openWithFailedCheck(account, false);
+    await vi.waitFor(() => expect(generated()).not.toHaveLength(0));
+    expect(JSON.stringify(generated())).not.toContain("venue-a");
+    const sent = generated().length;
+    const typed = host!.querySelector<HTMLInputElement>("#plan-concierge-query")!;
+    await act(async () => typeInto(typed, "Birthday for Sam"));
+
+    await recoverCheck(account);
+    expect(typed.isConnected).toBe(true);
+    expect(typed.value).toBe("Birthday for Sam");
+    expect(question()).toBeNull();
+    expect(generated()).toHaveLength(sent);
+  });
+
+  it.each([["the owner", true], ["a guest", false]])("asks before a Pal request replaces the older plan of %s", async (_reader, account) => {
+    await openWithFailedCheck(account, true);
+    expect(generated()).toHaveLength(0);
+    expect(host!.textContent).toContain("The Soho Arms");
+    await act(async () => typeInto(planTitle(), "Birthday for Sam"));
+
+    await recoverCheck(account);
+    expect(question()?.textContent).toContain("The Soho Arms");
+    expect(generated()).toHaveLength(0);
+    await act(async () => button("Keep your existing plan").click());
+    expect(planTitle().value).toBe("Birthday for Sam");
+    expect(window.sessionStorage.getItem(PLAN_DRAFT_KEY)).toContain("The Soho Arms");
+    expect(generated()).toHaveLength(0);
+  });
+
+  it.each([["the owner", true], ["a guest", false]])("starts the new route by hand for %s while the account check still fails", async (_reader, account) => {
+    await openWithFailedCheck(account, true);
+    await act(async () => button("Start the new request").click());
+    expect(generated()).toHaveLength(0);
+    expect(document.activeElement).toBe(button("Keep your existing plan"));
+
+    await act(async () => button("Start the new request").click());
+    await vi.waitFor(() => expect(generated()).not.toHaveLength(0));
+    const sent = generated().length;
+    await recoverCheck(account);
+    expect(question()).toBeNull();
+    expect(generated()).toHaveLength(sent);
+    await act(async () => button("Restore previous plan").click());
+    expect(host!.textContent).toContain("The Soho Arms");
   });
 });
