@@ -5,6 +5,8 @@ import { Component, type ReactNode } from "react";
 import { loadMapCanvas } from "@/components/map/loadMapCanvas";
 import { hasPintPriceCap } from "@/lib/pintPriceCapValue";
 import { mapFiltersSuspendUkBasePubs } from "@/lib/filterMapVenues";
+import { PIN_MIN_ZOOM } from "@/components/map/canvas/pinZoom";
+import type { UkBasePub } from "@/lib/ukBasePubs";
 import { UK_BOUNDS } from "@/components/map/canvas/mapBounds";
 import MapFallbackCard from "@/components/map/MapFallbackCard";
 import { selectMapFallbackPubs } from "@/lib/mapFallbackVenues";
@@ -102,6 +104,7 @@ type MapControls = Pick<CanvasProps,
 >;
 
 type MapAppView = {
+  selectedBasePub: UkBasePub | null;
   className: string;
   walkOpen: boolean;
   navigation: ReactNode;
@@ -125,7 +128,7 @@ export function LiveMapFrame({ model, app }: { model: LiveMapModel; app: MapAppV
     selectedVenueRequestToken, closeVenueRequestToken,
   } = model.session;
   const {
-    filters, spoonsValueLane, experienceLens, setMapViewport, areaFocus, setAreaFocus, poiHidden,
+    filters, savedOnly, savedIds, spoonsValueLane, experienceLens, setMapViewport, areaFocus, setAreaFocus, poiHidden,
     setPoiHidden, nearbyRequestToken, activeBandId, setActiveBandId, favoritePint, nearbyLoading,
     userLocation, readerPosition, mapListOpen, setBasemapProvider, handleRenderedMapStateChange,
     loadNoAlcoholPriceIndex, loadDrinkCategoryIndex, mapDrinkLensCategory, coffeePilotLensOn, coffeePilot,
@@ -139,8 +142,24 @@ export function LiveMapFrame({ model, app }: { model: LiveMapModel; app: MapAppV
   const {
     venueSignals, provisionalVenueIds, effectiveMapFilters, kindVisibleMapVenues, priceBanded,
     canvasVenues, pinPriceStandings, activeLensPrices, activeLensNoun, mapVenueListInput, setExplorePin,
-    setRenderedBasePubs, setUkBaseStatus, setResidentUkBasePubs,
+    renderedBasePubs, setRenderedBasePubs, setUkBaseStatus, setResidentUkBasePubs,
   } = model.pins;
+
+  const baseSuspended = priceBanded.narrowed || mapFiltersSuspendUkBasePubs(effectiveMapFilters);
+  const maxBasePrice = hasPintPriceCap(effectiveMapFilters.maxPrice) ? effectiveMapFilters.maxPrice : null;
+  const selected = app.selectedBasePub;
+  const uk = (ukNationalBrowse || model.session.ukPlaceArrival || selected) && app.controls.onUkBasePubClick ? {
+    local: !!selected || recoveryView.zoom >= PIN_MIN_ZOOM,
+    enabled: !baseSuspended && !spoonsValueLane && !favoritePint && !namedServingBudget && experienceLens === "all"
+      && !activeLensPrices && (!filters.drinkCategory || filters.drinkCategory === "beer")
+      && !filters.drinkBrand && !filters.drinkSubtype && !filters.topShelfOnly
+      && !filters.requirePintDrops && !filters.requireFood && !filters.requireCocktails && !filters.requireNonAlcoholic
+      && !filters.requireWater && !filters.requireHeritage && !filters.canonicalOnly && (!filters.zone || filters.zone === "all"),
+    savedIds: savedOnly ? savedIds : null,
+    pubs: renderedBasePubs,
+    maxPrice: maxBasePrice,
+    onSelect: app.controls.onUkBasePubClick,
+  } : undefined;
 
   /* Hold the pitched-London loading chrome until the canvas announces painted,
      tappable pins. A canvas error lifts it immediately so the fallback card is
@@ -216,8 +235,8 @@ export function LiveMapFrame({ model, app }: { model: LiveMapModel; app: MapAppV
         provisionalVenueIds={provisionalVenueIds}
         lensPrices={activeLensPrices}
         priceStandings={pinPriceStandings}
-        ukBaseSuspended={priceBanded.narrowed || mapFiltersSuspendUkBasePubs(effectiveMapFilters)}
-        maxUkBasePrice={hasPintPriceCap(effectiveMapFilters.maxPrice) ? effectiveMapFilters.maxPrice : null}
+        ukBaseSuspended={baseSuspended}
+        maxUkBasePrice={maxBasePrice}
         spoonsValue={spoonsValueLane}
         lensNoun={activeLensNoun?.toLowerCase() ?? null}
         lensIndexStatus={drinkIndexStatus}
@@ -283,10 +302,14 @@ export function LiveMapFrame({ model, app }: { model: LiveMapModel; app: MapAppV
       {app.list}
       <section className="mapStage" data-curated-walk-open={app.walkOpen} aria-label={`Interactive pub map of ${mapDisplayName}`}>
         {app.notice}
-        <MapRecoveryProvider value={{ venues: kindVisibleMapVenues, input: mapVenueListInput, center: recoveryView.center, centerLabel: recoveryView.centerLabel, ready: venueDataReady, initialShardReady, nearbyLoading, openingLocationPromptActive, pending: viewShardsLanding, failed: venueIndexFailed, onSelect: app.controls.onVenueClick, onRetry: retryMapRecoveryPrices({ venueFailed: venueIndexFailed, namedServing: namedServingBudget, listedFailed: listedStatus === "degraded", category: mapDrinkLensCategory, noAlcohol: experienceLens === "no-alcohol", reloadVenues: reloadVenueIndex, retryListed: retryListedPrices, loadCategory: loadDrinkCategoryIndex, loadNoAlcohol: loadNoAlcoholPriceIndex }), onRetryMap: retryMapCanvas }}>
+        <MapRecoveryProvider value={{
+          uk, venues: kindVisibleMapVenues, input: mapVenueListInput,
+          center: selected ? [selected.lng, selected.lat] : recoveryView.center,
+          centerLabel: selected ? "the selected pub" : recoveryView.centerLabel,
+          ready: venueDataReady, initialShardReady, nearbyLoading, openingLocationPromptActive, pending: viewShardsLanding, failed: venueIndexFailed, onSelect: app.controls.onVenueClick, onRetry: retryMapRecoveryPrices({ venueFailed: venueIndexFailed, namedServing: namedServingBudget, listedFailed: listedStatus === "degraded", category: mapDrinkLensCategory, noAlcohol: experienceLens === "no-alcohol", reloadVenues: reloadVenueIndex, retryListed: retryListedPrices, loadCategory: loadDrinkCategoryIndex, loadNoAlcohol: loadNoAlcoholPriceIndex }), onRetryMap: retryMapCanvas }}>
           {renderMapLoadingChrome()}{renderMapCanvas()}
+          {app.overlays}
         </MapRecoveryProvider>
-        {app.overlays}
       </section>
       {app.panels}
     </main>

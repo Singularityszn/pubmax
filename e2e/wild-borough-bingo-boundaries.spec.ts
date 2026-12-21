@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import {
   ACCOUNTS, installAuthDoubles, readDeviceIdentity, seedSignedIn,
-  expectBothAccountsRemembered, switchRememberedAccount,
+  expectBothAccountsRemembered, switchAccountOnOwnPhoneProfile,
 } from "./helpers/authDoubles";
 import { storeThemeChoice } from "./helpers/themeClock";
 
@@ -135,7 +135,7 @@ test("loaded old-owner marks disappear during a mounted account switch", async (
   await page.goto(`/u/${ACCOUNTS.A.handle}`);
   await expect(page.locator(CARD).getByRole("link", { name: /Camden.*The Lamb/ })).toBeVisible();
   await page.locator(CARD).screenshot({ path: info.outputPath("loaded-before-switch.png") });
-  await switchRememberedAccount(page, "A", "B");
+  await switchAccountOnOwnPhoneProfile(page, "A", "B");
   await expect.poll(async () => (await readDeviceIdentity(page)).handle).toBe(ACCOUNTS.B.handle);
   await expect(page.locator(CARD)).toHaveCount(0);
   await expect(page.getByText("Loading London boroughs…")).toHaveCount(0);
@@ -231,6 +231,8 @@ test("leaving the private card keeps its pending index request usable by map sea
   page.on("requestfailed", (request) => {
     if (new URL(request.url()).pathname === "/data/venues_slim.json") failedIndexReads.push(request.failure()?.errorText ?? "unknown");
   });
+  // Map search reads its prebuilt index first. Without it, search falls back to the same London read the card holds.
+  await page.route("**/data/map-search-index.json*", (route) => route.fulfill({ status: 404, body: "" }));
   await page.route("**/data/venues_slim.json*", async (route) => {
     indexReads += 1;
     await held;

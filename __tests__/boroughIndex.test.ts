@@ -63,13 +63,14 @@ describe("getBoroughSummaries", () => {
     loadPintPriceLandingVenues.mockResolvedValue([
       venue({ id: "a", name: "A", primaryBorough: "Camden", cheapestPrice: 5.4 }),
       venue({ id: "b", name: "B", primaryBorough: "Camden", cheapestPrice: 4.9 }),
-      venue({ id: "c", name: "C", primaryBorough: "Hackney", cheapestPrice: 6 }),
+      venue({ id: "c", name: "C", primaryBorough: "Hackney", cheapestPrice: 4 }),
+      venue({ id: "d", name: "D", primaryBorough: "Barnet" }),
     ]);
 
     const boroughs = await getBoroughSummaries();
 
-    expect(boroughs.map((borough) => borough.slug)).toEqual(["camden", "hackney"]);
-    expect(boroughs[0]).toMatchObject({ name: "Camden", pubCount: 2, cheapestGbp: 4.9 });
+    expect(boroughs.map((borough) => borough.slug)).toEqual(["hackney", "camden", "barnet"]);
+    expect(boroughs[1]).toMatchObject({ name: "Camden", pubCount: 2, cheapestGbp: 4.9 });
   });
 
   it("reads the dataset once however many renders ask for it", async () => {
