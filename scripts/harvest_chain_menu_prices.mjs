@@ -88,17 +88,17 @@ async function readChainPintPricesMaybeJudged(html, ctx) {
  * Read one page of a chain source.
  *
  * Redirects are followed BY HAND, and each hop is asked before it is requested:
- * `harvestRedirectLanding` refuses a hop onto a refused estate or our own
- * network, the chain's own allow-list refuses a hop onto any host this source
- * row does not cover, and robots must permit the hop's path. A refused hop is
+ * The menu guard checks the public origin and the chain allow-list on each
+ * hop. The target host must allow the path in robots.txt. A refused hop is
  * never sent. The final response is asked the same landing questions again, as
  * a second fence, and either way a refused body is never read.
  */
 export async function fetchText(url, { sourceId, robots, fetchImpl = fetch } = {}) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), PAGE_TIMEOUT_MS);
-  const leftSource = (to) =>
-    harvestRedirectLanding(url, to).outcome === "refused" || !isHarvestableChainMenuUrl(to, sourceId);
+  // The price check contains the general host guard and the scoped permission
+  // for Stonegate menus. The generic event guard has no menu permission.
+  const leftSource = (to) => !isHarvestableChainMenuUrl(to, sourceId);
   try {
     const followed = await fetchFollowingPermittedRedirects(
       url,
