@@ -16,13 +16,13 @@ import YouAvatarLink from "@/components/nav/YouAvatarLink";
 const SignedInDoors = dynamic(() => import("./MapSignedInDoors"), { ssr: false, loading: () => null });
 
 export default function MapTopBar({
-  searchLabel,
+  query,
   searchOpen,
   onSearch,
   onClear,
   children,
 }: {
-  searchLabel: string;
+  query?: string;
   searchOpen: boolean;
   onSearch: () => void;
   onClear?: () => void;
@@ -35,10 +35,10 @@ export default function MapTopBar({
     <div className="mapTopBar">
       <nav className="mapTopRow" aria-label="Search and account">
         <div className="mapTopSearch">
-          <button type="button" className="mapTopSearchTrigger" aria-expanded={searchOpen} onClick={onSearch}>
+          <button type="button" className="mapTopSearchTrigger" aria-expanded={searchOpen}
+            aria-label={`${query || "Search pubs or areas"}, search the map`} onClick={onSearch}>
             <Search size={20} aria-hidden="true" />
-            <span>{searchLabel}</span>
-            <span className="sr-only">, search the map</span>
+            <span>{query || <>Search<span className="mapTopSearchHint"> pubs or areas</span></>}</span>
           </button>
           {onClear ? (
             <button type="button" className="mapTopSearchClear" aria-label="Clear pub search" onClick={onClear}>
