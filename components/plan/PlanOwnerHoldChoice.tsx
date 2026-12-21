@@ -12,6 +12,8 @@ import { parsePlanRouteDraftEnvelope, PLAN_ROUTE_DRAFT_KEY, PLAN_ROUTE_DRAFT_V2_
 import { PLANNING_INTENT_STORAGE_KEY } from "@/lib/planStorageKeys";
 import { safeLocalStorage, safeSessionStorage } from "@/lib/safeStorage";
 
+import "./planComposerRecovery.css";
+
 /** Takes the request out of the address, so the page cannot start it again. */
 export function dropPlanRequestFromAddress(): void {
   const url = new URL(window.location.href);
