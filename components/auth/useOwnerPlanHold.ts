@@ -22,10 +22,17 @@ export function useOwnerPlanHold(state: ProviderAuthState): void {
     setAsideDeviceOwnerPlan(local, safeSessionStorage());
   }, [state]);
   useEffect(() => {
+    let heard: ReturnType<typeof setTimeout> | undefined;
     const onStorage = (event: StorageEvent) => {
-      if (event.key === PLAN_OWNER_HOLD_TURNED_KEY) settleOwnerPlanSave(safeLocalStorage(), safeSessionStorage());
+      if (event.key !== PLAN_OWNER_HOLD_TURNED_KEY) return;
+      clearTimeout(heard);
+      // A tab that slept hears old changes first. The ones after this exchange that wait behind it go first.
+      heard = setTimeout(() => settleOwnerPlanSave(safeLocalStorage(), safeSessionStorage()), 0);
     };
     window.addEventListener("storage", onStorage);
-    return () => window.removeEventListener("storage", onStorage);
+    return () => {
+      clearTimeout(heard);
+      window.removeEventListener("storage", onStorage);
+    };
   }, []);
 }
