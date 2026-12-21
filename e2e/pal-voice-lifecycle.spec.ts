@@ -64,7 +64,7 @@ test("a missing start chime file does not prevent the greeting or ending the cal
 });
 
 // Full Chromium supports the fake microphone on macOS. The headless shell does not.
-test.use({ channel: "chromium", launchOptions: { args: ["--use-fake-device-for-media-stream"] } });
+test.use({ channel: "chromium", serviceWorkers: "block", launchOptions: { args: ["--use-fake-device-for-media-stream"] } }); // A service worker fetches chunks past page.route().
 
 type Probe = {
   microphoneCalls: number;
@@ -262,29 +262,24 @@ test("Carry on without earlier asks uses the normal opening and sends no resume 
   await stopped(page); await app.save("resume-normal-opener");
 });
 
-test.describe("without the service worker", () => {
-  // A worker that controls the page fetches the chunk itself, past page.route().
-  test.use({ serviceWorkers: "block" });
-
-  test("Carry on uses the normal opener if the earlier-asks chunk cannot load", async ({ page, context }) => {
-    await context.grantPermissions(["microphone"]);
-    const app = await setup(page);
-    await app.start(); await app.connected();
-    app.hear("Cheap pints in Soho");
-    await expect(page.getByRole("log", { name: "Voice chat transcript" })).toContainText("Cheap pints in Soho");
-    app.send({ type: "agent_tool_response", agent_tool_response: { tool_name: "end_call", is_error: false, is_called: true } });
-    await expect(page.getByRole("button", { name: "Carry on", exact: true })).toBeVisible();
-    let blockedScripts = 0;
-    await page.route("**/_next/static/chunks/*.js*", route => { blockedScripts++; return route.abort("failed"); });
-    await page.getByRole("button", { name: "Carry on", exact: true }).click();
-    await app.connected();
-    expect(blockedScripts).toBeGreaterThan(0);
-    expect(app.sent().filter(event => event.type === "conversation_initiation_client_data").at(-1)?.conversation_config_override?.agent?.first_message).toBe("Evening. Where are we drinking?");
-    expect(app.sent().filter(event => event.type === "contextual_update")).toEqual([]);
-    await page.screenshot({ path: `${evidence}/resume-summary-unavailable.png`, fullPage: true });
-    await page.getByRole("button", { name: "End", exact: true }).click();
-    await stopped(page); await app.save("resume-summary-unavailable");
-  });
+test("Carry on uses the normal opener if the earlier-asks chunk cannot load", async ({ page, context }) => {
+  await context.grantPermissions(["microphone"]);
+  const app = await setup(page);
+  await app.start(); await app.connected();
+  app.hear("Cheap pints in Soho");
+  await expect(page.getByRole("log", { name: "Voice chat transcript" })).toContainText("Cheap pints in Soho");
+  app.send({ type: "agent_tool_response", agent_tool_response: { tool_name: "end_call", is_error: false, is_called: true } });
+  await expect(page.getByRole("button", { name: "Carry on", exact: true })).toBeVisible();
+  let blockedScripts = 0;
+  await page.route("**/_next/static/chunks/*.js*", route => { blockedScripts++; return route.abort("failed"); });
+  await page.getByRole("button", { name: "Carry on", exact: true }).click();
+  await app.connected();
+  expect(blockedScripts).toBeGreaterThan(0);
+  expect(app.sent().filter(event => event.type === "conversation_initiation_client_data").at(-1)?.conversation_config_override?.agent?.first_message).toBe("Evening. Where are we drinking?");
+  expect(app.sent().filter(event => event.type === "contextual_update")).toEqual([]);
+  await page.screenshot({ path: `${evidence}/resume-summary-unavailable.png`, fullPage: true });
+  await page.getByRole("button", { name: "End", exact: true }).click();
+  await stopped(page); await app.save("resume-summary-unavailable");
 });
 
 // The audit requires immediate tap feedback and no second cue at connection.
