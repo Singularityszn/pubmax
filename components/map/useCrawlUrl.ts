@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useRef } from "react";
 
-import { encodeCrawl, isClosedLinkedStop, seedCrawlState, type CrawlUrlState } from "@/lib/crawlUrl";
+import { isClosedLinkedStop, seedCrawlState } from "@/lib/crawlSeed";
+import { encodeCrawl, type CrawlUrlState } from "@/lib/crawlUrl";
 import { mapSurfaceSearch } from "@/lib/mapSurfaceState";
 import { currentSurface } from "@/lib/surfaceStack";
 import { readEntriesAboveRoot, readMapSurfaceHistory } from "@/lib/mapSurfaceHistory";

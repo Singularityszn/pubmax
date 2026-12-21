@@ -4,7 +4,7 @@ import { canonicalBundledVenueId } from "@/lib/bundledVenueAliases";
 //
 // Server-safe: NO "use client", no window/DOM reads, no React. These live off
 // PubMap's complexity budget and are unit-tested in __tests__/pubMap.test.ts.
-// seedCrawlState is imported from the pure @/lib/crawlUrl (NOT the client
+// seedCrawlState is imported from the pure @/lib/crawlSeed (NOT the client
 // @/components/map/useCrawlUrl re-export) so this module never pulls a client
 // boundary in.
 
@@ -20,7 +20,7 @@ import { CATEGORY_META, isMapLensDrinkCategory, type DrinkCategory } from "@/lib
 import type { CategoryPriceIndexStatus, MapExperienceLens } from "@/lib/mapExperienceLens";
 import type { MapPlanDrinkSelection } from "@/lib/mapPlanDrinkPresentation";
 import type { MapOverlay, MapSheetKind, MapViewportSnapshot } from "@/lib/mobileShell";
-import { seedCrawlState } from "@/lib/crawlUrl";
+import { seedCrawlState } from "@/lib/crawlSeed";
 import { WALK_ROUTE_MAX_STOPS } from "@/lib/walkRoute";
 import { isDrinkShapeArrival } from "@/lib/mapArrival";
 import { applyDrinkLane, DEFAULT_DRINK_LANE } from "@/lib/drinkLanes";

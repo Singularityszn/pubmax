@@ -1,10 +1,10 @@
 import { describe, it, expect } from "vitest";
 
+import { seedCrawlState } from "@/lib/crawlSeed";
 import {
   buildCrawlMapHref,
   encodeCrawl,
   decodeCrawl,
-  seedCrawlState,
   type CrawlUrlState,
 } from "@/lib/crawlUrl";
 import { drinkSelectionChanged } from "@/lib/drinkLanes";
