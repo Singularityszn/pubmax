@@ -18,6 +18,7 @@ import type { Venue } from "@/lib/venues";
 import type { ZonePintIndex } from "@/lib/zones";
 
 import NearMeNow from "./NearMeNow";
+import type { NearMeHostLocate } from "./useNearMeLocate";
 
 /**
  * The map's Near me sheet. Its price list ranks the city's pack, the list the
@@ -36,6 +37,9 @@ export default function MapNearMe({
   favoriteBeer,
   spoonsValue,
   near,
+  locating,
+  onLocate,
+  pubsLoadedWithin,
   onListed,
   onClearFilters,
   onSelectVenue,
@@ -53,6 +57,10 @@ export default function MapNearMe({
   /** The Spoons value view: its pins count units. */
   spoonsValue: boolean;
   near: { lat: number; lng: number } | null;
+  /** The map's Near me request: "Update location" runs it, so the sheet and the map answer for one place. */
+  locating: NearMeHostLocate["locating"];
+  onLocate: NearMeHostLocate["locate"];
+  pubsLoadedWithin: (lat: number, lng: number, km: number) => boolean;
   /** Told which pubs the price list names, so that the map draws them all. */
   onListed: (ids: readonly string[]) => void;
   onClearFilters: () => void;
@@ -99,6 +107,8 @@ export default function MapNearMe({
       onSelectVenue={select}
       titledByHost
       initialLocation={near}
+      hostLocate={{ locating, locate: onLocate }}
+      pubsLoadedWithin={pubsLoadedWithin}
       venues={points}
       loadPints={loadPints}
       filter={nearMeFiltersNarrow(filters)

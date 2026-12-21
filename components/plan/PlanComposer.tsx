@@ -13,6 +13,7 @@ import {
   useEffect,
   useLayoutEffect,
   useMemo,
+  useReducer,
   useRef,
   useState,
   useSyncExternalStore,
@@ -87,11 +88,8 @@ import {
   type PalDraftAttempt,
   type PalPlanDraft,
 } from "@/lib/palPlanHandoff";
-import {
-  parsePlanDescribeFromSearch,
-  parsePlanHandoffQueryFromSearch,
-  shouldAutoGeneratePalHandoffPlan,
-} from "@/lib/planOccasion";
+import { shouldAutoGeneratePalHandoffPlan } from "@/lib/planOccasion";
+import { describeAskFromLocation, holdPlanLinkCity, markPlanLink, NO_URL_PREFILL, planLinkKept, planLinkOverSavedRoute, startPlanLink } from "@/components/plan/planLinkRequest";
 import { recordPlanNudgeTrigger } from "@/lib/identityNudge";
 import { cleanCultureOpener, type CultureOpenerDTO } from "@/lib/cultureCrawl";
 import { readLastCrew, subscribeLastCrew } from "@/lib/lastCrew";
@@ -139,7 +137,6 @@ import {
 import { DEFAULT_PLAN_COMPOSER_TITLE, planHasRoute, type PlanState } from "@/lib/plan";
 import { canonicalPlanDraftForWrite, planDraftCityId, parsePlanDraft, parsePlanDraftEnvelope, PLAN_DRAFT_KEY, PLAN_DRAFT_V2_KEY, readPlanDraftEnvelope, writePlanDraftEnvelope, type PlanDraftWriteResult, type StoredPlanDraft } from "@/lib/planDraft";
 import { consumePlanManualArrivalIntent, initialPlanManualArrivalStops, resolvePlanManualArrival } from "@/lib/planManualArrival";
-import { requestsManualPlanEntry } from "@/lib/mapArrivalParams";
 import { parsePlanRouteDraftV2, reconcilePlanRouteDrafts, PLAN_ROUTE_DRAFT_V2_KEY, type ParsedPlanRouteDraft } from "@/lib/planRouteDraft";
 import { PLANNING_INTENT_SOURCES, parsePlanningIntent, readPlanningIntent, settlePlanningIntent, type PlanningIntentSource } from "@/lib/planningIntent";
 import { PLANNING_INTENT_STORAGE_KEY } from "@/lib/planStorageKeys";
@@ -1968,16 +1965,6 @@ function initialComposerRouteDraft(
   };
 }
 
-type UrlPrefill = {
-  /** Any prefill the address carries: `occasion`, `describe` or `query`. */
-  ask: string | null;
-  /** The Pub Pal handoff `query` alone, which is the narrower question. */
-  handoffAsk: string | null;
-  manualCrawl: boolean;
-};
-
-const NO_URL_PREFILL: UrlPrefill = { ask: null, handoffAsk: null, manualCrawl: false };
-
 function reconcilePlanStart(draft: PlanIntakeDraft, value: string): PlanIntakeDraft {
   if (!draft.answers.timeWindow) return draft;
   const exactStartIso = londonDateTimeInputToIso(value, new Date());
@@ -2011,31 +1998,6 @@ function tuneTimeAnswers(daypart: NightContext["daypart"], displayedStart: strin
   const input = exactStartIso && londonDateTimeInputFromIso(exactStartIso);
   const nextStart = input && londonDateTimeInputToIso(`${input.slice(0, 10)}T${option.start}`, now);
   return { timeWindow: option.id, exactStartIso: nextStart || nextLondonOccurrenceIso(option.id, now) };
-}
-
-/**
- * The ask a `/plan` URL carries, both the wide answer and the narrow one.
- *
- * Only read once the page can persist: the server knows no address, so a read
- * during the hydration render would paint a field the server left empty and
- * mismatch it. `PlanComposerForm` is remounted under a fresh key the moment
- * hydration lands. On a client-side navigation the render-phase read can still
- * see the previous route, so `PlanComposerForm` re-reads in `useLayoutEffect`
- * after the router commits the new address. Nothing but `window.location` is
- * touched.
- */
-function describeAskFromLocation(): UrlPrefill {
-  if (typeof window === "undefined") return NO_URL_PREFILL;
-  try {
-    const { search } = window.location;
-    return {
-      ask: parsePlanDescribeFromSearch(search),
-      handoffAsk: parsePlanHandoffQueryFromSearch(search),
-      manualCrawl: requestsManualPlanEntry(search),
-    };
-  } catch {
-    return NO_URL_PREFILL;
-  }
 }
 
 // The form owns several independent draft and route transitions; keep this
@@ -2887,6 +2849,7 @@ function PlanComposerForm({
     void Promise.resolve().then(() => {
       const handoffAsk = describeAskFromLocation().handoffAsk ?? liveHandoff;
       if (!handoffAsk?.trim()) return;
+      markPlanLink(handoffAsk, "sent");
       submitFromEntry(
         handoffAsk.trim(),
         undefined,
@@ -4234,7 +4197,6 @@ export default function PlanComposer({ starter = null, areaTimeFits = null, more
 }) {
   const { user, identityResolved, identityUnavailable } = useAuth();
   const [recoveryVersion, setRecoveryVersion] = useState(0);
-  const [keptRequest, setKeptRequest] = useState<string | null>(null);
   const [switchError, setSwitchError] = useState("");
   const [startedOver, setStartedOver] = useState(false);
   const [openedAsk, setOpenedAsk] = useState<string | null>(null);
@@ -4247,10 +4209,14 @@ export default function PlanComposer({ starter = null, areaTimeFits = null, more
     () => false,
   );
   const [earlyChoice, setEarlyChoice] = useState(false);
+  const [, readAnswerAgain] = useReducer((reads: number) => reads + 1, 0);
+  // A tap inside the app renders once before the router writes the new address.
+  const [addressLanded, setAddressLanded] = useState(false);
   useLayoutEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setAddressLanded(true);
     const choice = takePlanEarlyChoice(document);
     // Adopted in the hydration commit, so the first live paint keeps the reader's choice.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     if (choice) setEarlyChoice(choice);
   }, []);
   // A departure must discard both mounted inputs and recovery candidates.
@@ -4303,7 +4269,12 @@ export default function PlanComposer({ starter = null, areaTimeFits = null, more
     && Boolean(describeAskFromLocation().ask);
   const handoffAsk = hydrated && accountGeneration === 0 ? describeAskFromLocation().handoffAsk : null;
   const ownedAsk = readTabOwnedAskPlanDraft(hydrated ? safeSessionStorage() : null, identityResolved ? user?.id ?? null : undefined);
-  const incomingRequest = onboarding || Boolean(palPlanDraftFor(ownedAsk.raw, handoffAsk));
+  const palRequest = onboarding || Boolean(palPlanDraftFor(ownedAsk.raw, handoffAsk));
+  const savedStops = recovery?.recoveredDraft?.stops.length ? recovery.recoveredDraft.stops : recovery?.route.route?.stops ?? [];
+  const link = palRequest ? null : planLinkOverSavedRoute({
+    ask: handoffAsk, savedAsk: recovery?.intent.conciergeQuery ?? "", stops: savedStops, acceptedVenueId: recovery?.handoff?.heldVenueId ?? null, otherCity: conflict,
+  });
+  const incomingRequest = palRequest || link === "ask";
   // The composer sends the handoff ask as soon as it mounts, so it waits until the held request's owner is known.
   // Once open for that ask it stays mounted: a later account answer must not replace the reader's work.
   const openedForAsk = handoffAsk !== null && openedAsk === handoffAsk;
@@ -4312,12 +4283,21 @@ export default function PlanComposer({ starter = null, areaTimeFits = null, more
   const alternative = hydrated && accountGeneration === 0 && planOwner !== undefined
     ? readOnboardingAlternative(safeSessionStorage(), planOwner) : null;
   const requestId = hydrated && accountGeneration === 0 ? describeAskFromLocation().ask || null : null;
-  const keepExisting = requestId !== null && keptRequest === requestId;
-  const freshRequest = Boolean(alternative && requestId && requestId !== alternative.requestId);
-  const hasExisting = Boolean(handoff?.heldVenueId || recoveredDraft || recoveredRouteDraft || recoveredIntake.hasDurableDraft);
+  const linkAsk = handoffAsk ?? requestId;
+  const keepExisting = planLinkKept(linkAsk);
+  const freshRequest = Boolean(alternative && requestId && link !== "open" && (requestId !== alternative.requestId || (link === "ask" && requestId !== alternative.otherRequestId)));
+  const hasExisting = Boolean(link || handoff?.heldVenueId || recoveredDraft || recoveredRouteDraft || recoveredIntake.hasDurableDraft);
   const choosing = (incomingRequest || freshRequest) && identityResolved && (hasExisting || Boolean(alternative)) && (!alternative || freshRequest) && !keepExisting && alternative?.phase !== "deferred";
   // Without the account, a Pal request waits beside an older plan and never replaces it.
   const requestWaits = Boolean(handoffAsk) && planOwner === undefined && hasExisting && (incomingRequest || ownedAsk.held);
+  const savedPlanOpen = alternative?.phase === "ready" && requestId !== null && !freshRequest && (link === "ask" || alternative.currentRequestId !== requestId);
+  const holdsLinkCity = conflict && (link === "open" || savedPlanOpen || (incomingRequest && (keepExisting || requestWaits)));
+  useLayoutEffect(() => {
+    if (!holdsLinkCity) return;
+    holdPlanLinkCity(linkAsk);
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setRecoveryVersion((version) => version + 1);
+  }, [holdsLinkCity, linkAsk]);
   const askBesideForm = (openedForAsk && choosing && !alternative) || (requestWaits && askedByHand);
   function switchPlan(archiveIndex?: number) {
     const owner = planOwner === undefined ? deviceAccountOwner(safeLocalStorage()) : planOwner;
@@ -4329,8 +4309,8 @@ export default function PlanComposer({ starter = null, areaTimeFits = null, more
       return;
     }
     if (planOwner === undefined) setUnverified({ owner });
+    startPlanLink(linkAsk);
     setSwitchError("");
-    setKeptRequest(null);
     setAskedByHand(false);
     setRecoveryVersion((version) => version + 1);
   }
@@ -4374,6 +4354,7 @@ export default function PlanComposer({ starter = null, areaTimeFits = null, more
   }, [hydrated, conflict, handoff, recoveredDraft, recoveredRouteDraft, recoveredIntake]);
   // A full browser could not set the device owner's Plan aside, so nobody else opens Plan over it.
   if (ownerHold.withheld) return <p className="planComposer" role="status">This browser is out of space to save a plan. Clear some space, then open Plan again.</p>;
+  if ((hydrated && !addressLanded) || holdsLinkCity) return null;
   const draftBack = remount && !startedOver && !alternative && !incomingRequest && !describeAskFromLocation().ask && !describeAskFromLocation().handoffAsk
     && Boolean(recoveredRouteDraft?.stops.length || recoveredDraft?.stops.length);
   if (hydrated && !identityResolved && (waitsForAccount || (!unverified && hasOnboardingAlternative(safeSessionStorage())))) {
@@ -4384,9 +4365,9 @@ export default function PlanComposer({ starter = null, areaTimeFits = null, more
       onRestore={() => recoverSwitch(false)} onContinue={() => recoverSwitch(true)} onOpenCurrent={() => deferSwitch()} />;
   }
   const question = choosing || askBesideForm ? <PlanRequestQuestion
-    existing={`${recoveredDraft?.stops[0]?.venueName || "your kept pub"}${handoff?.area ? ` · ${acceptedPlanAreaLabel(handoff.area)}` : ""}`}
+    existing={`${savedStops[0]?.venueName || "your kept pub"}${handoff?.area ? ` · ${acceptedPlanAreaLabel(handoff.area)}` : ""}`}
     request={describeAskFromLocation().ask} error={switchError} focusFirst={askedByHand}
-    onKeep={() => { setKeptRequest(requestId); setAskedByHand(false); }} onStart={() => switchPlan()}
+    onKeep={() => { markPlanLink(linkAsk, "kept"); readAnswerAgain(); setAskedByHand(false); }} onStart={() => switchPlan()}
   /> : null;
   // An open form stays mounted under the question, so an answer never costs the reader their edits.
   if (question && !askBesideForm) return question;
@@ -4424,7 +4405,7 @@ export default function PlanComposer({ starter = null, areaTimeFits = null, more
       earlyChoice={accountGeneration === 0 && !remount && earlyChoice}
       canPersist={hydrated && alternative?.phase !== "deferred"}
       readOnly={alternative?.phase === "deferred"}
-      allowUrlPrefill={accountGeneration === 0 && alternative?.phase !== "deferred" && !keepExisting && !requestWaits && !question
+      allowUrlPrefill={accountGeneration === 0 && alternative?.phase !== "deferred" && !keepExisting && !requestWaits && !question && link !== "open"
         && (!alternative || (requestId !== null && alternative.currentRequestId === requestId))
         && !(alternative && Boolean(recoveredDraft || recoveredRouteDraft || recoveredIntake.hasDurableDraft))}
     />
