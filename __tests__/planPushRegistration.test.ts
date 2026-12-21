@@ -117,7 +117,7 @@ it("counts a sign-in on this tab as the guest's proof, and a session restored wi
   leaveForSignIn();
   // Another tab can bind this account before this one does, so it must find the route already waiting.
   await withTabSignIn(token, async () => {
-    expect(guestPlanFromLink(localStorage, null, "fake-b")).toEqual(GUEST_ROUTE);
+    expect(guestPlanFromLink(localStorage, null, "fake-b")?.local).toEqual(GUEST_ROUTE);
     return { ok: true };
   });
   expect(guestPlanIsSomebodyElses(localStorage, sessionStorage, "fake-b")).toBe(false);

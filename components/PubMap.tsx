@@ -243,7 +243,6 @@ requestLogIntentReveal,
 } from "@/lib/logIntentReveal";
 import { useSelectedVenueDetail } from "@/components/map/pubmap/useSelectedVenueDetail";
 import SavedVenueNote from "@/components/map/SavedVenueNote";
-import DetailLoadNotice from "@/components/map/DetailLoadNotice";
 import {
 createMapResumeWriter, isPersistableMapResumeViewport, scheduleMapResumeWrite
 } from "@/lib/mapResume";
@@ -3477,7 +3476,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
     );
     // The favourite-pint view prices one beer, and the comparison prices the cheapest pint, so it stays hidden there.
     const cheaperNearby = pairedPint || experienceLens === "food" || (activeLensPrices === null && favoriteBeer) ? null : <VenueCheaperNearby venue={selectedVenue} venues={canvasVenues} lensPrices={activeLensPrices} signals={venueSignals} zoneIndex={zoneIndex} onSelectVenue={selectVenue} />;
-    return { actionSummary, phonePrice, cheaperNearby, retryDetail: selectedDetailStatus === "unavailable" ? retrySelectedVenueDetail : undefined };
+    return { actionSummary, phonePrice, cheaperNearby, detailStatus: selectedDetailStatus, retryDetail: retrySelectedVenueDetail };
   }
 
   function renderVenuePanel() {
@@ -3531,9 +3530,6 @@ function MapApplication({ model }: { model: LiveMapModel }) {
                   revealForm={skeletonRevealRequest?.form ?? null}
                   revealStartedAt={skeletonRevealRequest?.startedAt ?? null}
                 />
-              )}
-              {selectedDetailStatus === "unavailable" && (
-                <DetailLoadNotice label={selectedVenueLabels.unavailableLabel} onRetry={retrySelectedVenueDetail} />
               )}
               <SavedVenueNote savedAt={savedVenueCopyAt} />
             </>
@@ -4134,14 +4130,16 @@ function MapApplication({ model }: { model: LiveMapModel }) {
   /* One toast at a time. A soft retry owns the surface outright, so the arrival and
      national-browse banners stand down with the selection note rather than stacking under it. */
   function renderMapSurfaceToast() {
+    // The open sheet says itself that the read of its pub failed.
+    const shownNotice = selectionNotice === "lookup-failed" && selectedVenueResolvable ? null : selectionNotice;
     return (
       pickMapSurfaceToast({
-        selectionNotice: selectionNotice !== null,
+        selectionNotice: shownNotice !== null,
         selectionNoticePriority: arrivalSelectionNotice !== null,
         softRetry: mapSoftRetryActive,
         canvasUnavailable: mapCanvasUnavailable,
-      }) === "soft-retry" ? null : selectionNotice ? (
-        <SelectionNotice notice={selectionNotice} retiredName={retiredSelectionName}
+      }) === "soft-retry" ? null : shownNotice ? (
+        <SelectionNotice notice={shownNotice} retiredName={retiredSelectionName}
           onDismiss={() => { setArrivalSelectionNotice(null); setSelectionNotice(null); }} />
       ) : (pintDrops.cityDropStatus === "unavailable" || pintDrops.cityDropStatus === "retrying") ? <MapPintDropsUnavailable retrying={pintDrops.cityDropStatus === "retrying"} onRetry={pintDrops.retryCityDrops} /> : !mapAmbientBannersVisible({ canvasUnavailable: mapCanvasUnavailable }) ? null : hiddenOverview ? <UkNationalBrowseBanner key={hiddenOverview.kinds.join()} hidden={hiddenOverview} /> : ukPlaceArrival ? (
         <UkPlaceArrivalBanner arrival={ukPlaceArrival} />
@@ -4261,7 +4259,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
         filteredVenueCount={filteredVenueCount}
         lastOrdersFailed={lastOrdersFailed}
         searchableVenueCount={venues.length}
-        searchPicked={Boolean(searchPickedVenueId)} ukBaseStatus={ukBaseStatus}
+        searchPicked={Boolean(searchPickedVenueId)} ukBaseStatus={ukBaseStatus} savedOnly={savedOnly}
         zoneIndex={zoneIndex}
         cityId={cityId}
         onUseMyLocation={showNearbyMap}

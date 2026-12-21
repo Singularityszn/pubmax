@@ -3600,7 +3600,7 @@ function PlanComposerForm({
 
   const saveSignIn = <>
     {signInDialog}
-    <ResumePlanAction ready={canPersist && !readOnly && identityResolved} onReturn={() => void lockPlan(true)} />
+    <ResumePlanAction ready={canPersist && !readOnly && identityResolved} planHere={stops.length > 0} onReturn={() => void lockPlan(true)} />
   </>;
 
   const routeStaleNotice = routeStale && stops.length && (!provisionalStop || !heldVenueId) ? (
@@ -4231,7 +4231,10 @@ export default function PlanComposer({ starter = null, areaTimeFits = null, more
   const onboarding = hydrated && accountGeneration === 0
     && new URLSearchParams(window.location.search).get("from") === "onboarding"
     && Boolean(describeAskFromLocation().ask);
-  const waitsForOwner = planChecking || (hydrated && !identityResolved && (onboarding || (!unverified && hasOnboardingAlternative(safeSessionStorage()))));
+  const switchSaved = hydrated && !identityResolved && !unverified && hasOnboardingAlternative(safeSessionStorage());
+  // A reload forgets whose plans the switch moved. Until the check recovers, they are the device owner's.
+  if (switchSaved && identityUnavailable) setUnverified({ owner: deviceAccountOwner(safeLocalStorage()) });
+  const waitsForOwner = planChecking || switchSaved || (hydrated && !identityResolved && !unverified && onboarding);
   const records = useShownPlanRecords(hydrated, !waitsForOwner && !discarded, `${accountGeneration}:${recoveryVersion}:${ownerHold.revision}`);
   const recovery = useMemo(() => {
     if (!records || discarded) return null;
@@ -4367,7 +4370,7 @@ export default function PlanComposer({ starter = null, areaTimeFits = null, more
   }
   const question = choosing || askBesideForm ? <PlanRequestQuestion
     existing={`${savedStops[0]?.venueName || (!recovery?.handoff?.heldVenueId && recovery?.intent.conciergeQuery) || "your kept pub"}${handoff?.area ? ` · ${acceptedPlanAreaLabel(handoff.area)}` : ""}`}
-    request={waitingWords ?? requestId} error={switchError} focusFirst={askedByHand}
+    request={waitingWords ?? requestId} error={switchError} focusFirst={askedByHand} besideForm={askBesideForm}
     onKeep={() => { markPlanLink(linkAsk, "kept"); readAnswerAgain(); setAskedByHand(false); }} onStart={() => switchPlan()}
   /> : null;
   // An open form stays mounted under the question, so an answer never costs the reader their edits.
@@ -4384,7 +4387,7 @@ export default function PlanComposer({ starter = null, areaTimeFits = null, more
       {switchError ? <p role="alert">{switchError}</p> : null}
     </section> : null)}
     {draftBack ? <PlanDraftBack owner={acceptedOwner} onStartOver={() => { setStartedOver(true); setRecoveryVersion((version) => version + 1); }} /> : null}
-    <PlanOwnerHoldChoice owner={identityResolved ? user?.id ?? null : null} openRequest={hydrated && accountGeneration === 0 && Boolean(describeAskFromLocation().ask || describeAskFromLocation().handoffAsk)} />
+    <PlanOwnerHoldChoice requestAsks={question !== null && !askedByHand} owner={identityResolved ? user?.id ?? null : null} openRequest={hydrated && accountGeneration === 0 && Boolean(describeAskFromLocation().ask || describeAskFromLocation().handoffAsk)} />
     <div inert={alternative?.phase === "deferred" ? true : undefined}>
     <PlanComposerForm
       key={`${remount ? "hydrated" : "server"}:${accountGeneration}:${discarded}:${recoveryVersion}:${ownerHold.revision}`}

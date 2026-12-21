@@ -83,8 +83,11 @@ function commit(writes: readonly Write[]): void {
   const undo: Write[] = [];
   try {
     for (const write of writes) {
-      const [storage, key] = write;
-      undo.unshift([storage, key, storage.getItem(key)]);
+      const [storage, key, value] = write;
+      const before = storage.getItem(key);
+      // Another tab may have changed this in the same moment, and an unchanged write would hide its move.
+      if (before === value) continue;
+      undo.unshift([storage, key, before]);
       put(write);
     }
   } catch (error) {
@@ -106,7 +109,7 @@ function halvesOf(local: HoldStorage, session: HoldStorage | null, device: Devic
 }
 
 /** A form that was opened and left empty saves a draft too, and that is not a Plan. */
-function emptyDraft(key: string, value: string): boolean {
+export function emptyDraft(key: string, value: string): boolean {
   if (key !== PLAN_DRAFT_KEY && key !== PLAN_DRAFT_V2_KEY) return false;
   try {
     const saved = JSON.parse(value);
@@ -190,6 +193,14 @@ export function giveBackOwnerPlan(
     }
     if (moved || state.withheld) exchanged(owner);
   } catch { /* A failed return must never interrupt sign-in. */ }
+}
+
+/** False while this tab holds another Plan than the device, because another tab saved or answered since. */
+export function tabHoldsDevicePlan(local: HoldStorage | null, session: HoldStorage | null): boolean {
+  try {
+    const [device, tab] = [local, session].map((storage) => JSON.parse(storage?.getItem(PLAN_OWNER_HOLD_KEY) ?? "null") as Tab | null);
+    return !device || !tab || device.owner !== tab.owner || device.front === tab.front;
+  } catch { return true; }
 }
 
 function question(local: HoldStorage | null, session: HoldStorage | null, owner: string | null) {
