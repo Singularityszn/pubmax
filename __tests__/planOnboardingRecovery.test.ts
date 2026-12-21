@@ -1,11 +1,12 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { readEarlierPlans, readOnboardingAlternative, recoverOnboardingSwitch, switchOnboardingPlan } from "@/lib/planOnboardingRecoveryStorage";
 import { planEarlierKey, PLAN_DRAFT_KEY, PLAN_INTAKE_STORAGE_KEY, PLAN_ONBOARDING_ALTERNATIVE_KEY, PLAN_DRAFT_V2_KEY, PLAN_ROUTE_DRAFT_KEY, PLAN_ROUTE_DRAFT_V2_KEY } from "@/lib/planDraftStorage";
 import { PLANNING_INTENT_STORAGE_KEY } from "@/lib/planStorageKeys";
 import { bindDeviceAccountOwner, clearDeviceAccountSessionArtifacts, DEVICE_ACCOUNT_OWNER_KEY } from "@/lib/deviceAccountIdentity";
 import { writePlanDraftEnvelope } from "@/lib/planDraft";
-import { keepGuestPlanForSignIn } from "@/lib/planSignIn";
-import { noteTabSignIn } from "@/lib/guestPlanProof";
+import { keepPlanAtHeaderSignIn } from "@/lib/planHeaderSignIn";
+import { holdGuestPlanForLink, holdGuestPlanForTabSignIn, keepGuestPlanForSignIn, showTabPlan } from "@/lib/planSignIn";
+import { noteLinkSignIn, noteTabAttempt, noteTabSignIn } from "@/lib/guestPlanProof";
 import { transitionPlanRecovery, type OnboardingAlternative } from "@/lib/planOnboardingRecovery";
 
 function storage(): Storage {
@@ -199,7 +200,7 @@ describe("switching onboarding plans", () => {
     expect(local.getItem(planEarlierKey("account-a"))).toBeNull();
   });
 
-  it.each([[true, null], [false, null], [false, "account-a"]])("gives a guest's earlier plan to an account only when the guest signed in here (%s, device of %s)", (guest, deviceOwner) => {
+  it.each([[true, null], [true, "account-a"], [false, null], [false, "account-a"]])("gives a guest's earlier plan to an account only when the guest signed in here (%s, device of %s)", (guest, deviceOwner) => {
     const local = storage();
     if (deviceOwner) local.setItem(DEVICE_ACCOUNT_OWNER_KEY, deviceOwner);
     const closed = storage();
@@ -214,5 +215,59 @@ describe("switching onboarding plans", () => {
     bindDeviceAccountOwner("account-a", local, tab);
     expect(earlier(local, "account-a")).toEqual(guest ? ["Soho"] : []);
     expect(local.getItem(planEarlierKey(null))).toBeNull();
+  });
+
+  const HOUR = 60 * 60_000;
+  const token = (userId: string) => `h.${btoa(JSON.stringify({ sub: userId }))}.s`;
+  /** A guest's tab that closed left Soho on the device. A new tab is empty, and its header opens sign-in. */
+  function emptyPlanner(deviceOwner: string | null = null) {
+    const local = storage();
+    if (deviceOwner) local.setItem(DEVICE_ACCOUNT_OWNER_KEY, deviceOwner);
+    const closed = storage();
+    planOf(closed, "Soho");
+    switchOnboardingPlan(closed, local, null, "a new request", true);
+    const tab = storage();
+    vi.stubGlobal("window", { localStorage: local, sessionStorage: tab });
+    keepPlanAtHeaderSignIn("/plan");
+    return { local, tab };
+  }
+  afterEach(() => vi.unstubAllGlobals());
+
+  it.each([
+    ["the account of that link", "account-a", "guest-link", HOUR, null, ["Soho"]],
+    ["the account that used this device before", "account-a", "guest-link", HOUR, "account-a", ["Soho"]],
+    ["another account on a device of the first", "account-b", "guest-link", HOUR, "account-a", []],
+    ["an account that came through another link", "account-b", "another-link", HOUR, null, []],
+    ["an account after the hour of the link", "account-a", "guest-link", -1, null, []],
+  ])("an emailed link that opens in a new tab gives the earlier plan to %s: %#", (_, userId, link, age, deviceOwner, given) => {
+    const { local, tab } = emptyPlanner(deviceOwner);
+    noteTabAttempt(tab, "guest-link", Date.now() + age);
+    holdGuestPlanForLink(local, tab, "guest-link", Date.now() + age);
+    noteLinkSignIn(local, link, token(userId));
+    bindDeviceAccountOwner(userId, local, storage());
+    bindDeviceAccountOwner(userId, local, tab);
+    expect(earlier(local, userId)).toEqual(given);
+    const left = Array.from({ length: local.length }, (_, index) => local.getItem(local.key(index)!)).join();
+    expect(left.includes("Soho")).toBe(given.length > 0);
+  });
+
+  it("keeps the earlier plan when a tab without proof binds before the tab that signs in", () => {
+    const { local, tab } = emptyPlanner();
+    noteTabSignIn(tab, token("account-a"));
+    holdGuestPlanForTabSignIn(local, tab, token("account-a"));
+    bindDeviceAccountOwner("account-a", local, storage());
+    bindDeviceAccountOwner("account-a", local, tab);
+    expect(earlier(local, "account-a")).toEqual(["Soho"]);
+  });
+
+  it("waits for the link without the earlier plan when the device has no room for both", () => {
+    const { local, tab } = emptyPlanner();
+    keepGuestPlanForSignIn(local, tab);
+    showTabPlan(local, tab, { [PLAN_INTAKE_STORAGE_KEY]: "the plan on the page" });
+    const small = { ...local, setItem: (key: string, value: string) => { if (value.includes("Soho")) throw new DOMException("full", "QuotaExceededError"); local.setItem(key, value); } };
+    holdGuestPlanForLink(small, tab, "guest-link", Date.now() + HOUR);
+    noteLinkSignIn(local, "guest-link", token("account-a"));
+    bindDeviceAccountOwner("account-a", local, storage());
+    expect(local.getItem(PLAN_INTAKE_STORAGE_KEY)).toBe("the plan on the page");
   });
 });

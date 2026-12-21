@@ -144,7 +144,7 @@ describe("a guest's Plan in this tab", () => {
     keepGuestPlanForSignIn(local, next);
     noteTabSignIn(next, token("user-b"));
     holdGuestPlanForTabSignIn(local, next, token("user-b"));
-    expect(guestPlanFromLink(local, next, "user-b")).toEqual({ [ROUTE]: "next route" });
+    expect(guestPlanFromLink(local, next, "user-b")?.local).toEqual({ [ROUTE]: "next route" });
     const other = sweepableStorage();
     bindDeviceAccountOwner("user-b", local, other);
     expect(local.getItem(ROUTE)).toBe("next route");
@@ -240,7 +240,7 @@ describe("a guest's Plan in this tab", () => {
     expect(local.getItem("pubmax:link-sign-in:v1")).toBe(before);
     expect(guestPlanFromLink(local, null, "user-b")).toBeNull();
     noteLinkSignIn(local, "guest-link", token("user-a"));
-    expect(guestPlanFromLink(local, null, "user-a")).toEqual({ [ROUTE]: "guest route" });
+    expect(guestPlanFromLink(local, null, "user-a")?.local).toEqual({ [ROUTE]: "guest route" });
   });
 
   it("is not in a copied tab that never showed it, even when that tab signs in", () => {

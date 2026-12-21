@@ -199,7 +199,7 @@ export function giveBackOwnerPlan(
 export function tabHoldsDevicePlan(local: HoldStorage | null, session: HoldStorage | null): boolean {
   try {
     const [device, tab] = [local, session].map((storage) => JSON.parse(storage?.getItem(PLAN_OWNER_HOLD_KEY) ?? "null") as Tab | null);
-    return !device || !tab || device.owner !== tab.owner || device.front === tab.front;
+    return typeof device?.front !== "string" || !tab || device.owner !== tab.owner || device.front === tab.front;
   } catch { return true; }
 }
 
@@ -231,9 +231,11 @@ export function chooseOwnerPlan(
 ): boolean {
   try {
     const asked = question(local, session, owner);
-    if (!asked) return true;
-    const device = { ...asked.device, settled: true };
-    if (turnTo(asked.local, session, device, asked.tabFront, choice === "waiting" ? asked.id : device.front)) exchanged(owner);
+    const held = local && read<Device>(local, owner);
+    // Another tab answered first, so this one follows the device, as a reload does.
+    const device = held?.back ? { ...held, settled: held.settled || asked !== null } : null;
+    const tabFront = device && (read<Tab>(session, owner)?.front ?? device.front);
+    if (local && device && tabFront && turnTo(local, session, device, tabFront, asked && choice === "waiting" ? asked.id : device.front)) exchanged(owner);
     else publish({});
     return true;
   } catch { return false; }

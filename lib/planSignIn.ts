@@ -75,7 +75,7 @@ export function showTabPlan(local: DraftStorage | null, session: DraftStorage | 
     const marker = readMarker(session);
     if (marker) session.setItem(PLAN_SIGN_IN_KEY, JSON.stringify({ ...marker, plan } satisfies SignInMarker));
     const held = readLinkPlan(local);
-    if (held && held.attempt === tabAttemptId(session)) local?.setItem(PLAN_LINK_SIGN_IN_KEY, JSON.stringify({ ...held, plan } satisfies LinkPlan));
+    if (held && held.attempt === tabAttemptId(session)) writeLinkPlan(local, { ...held, plan, older: olderPlansForLink(local, session) ?? held.older });
   } catch { /* A full storage keeps what this tab showed before. */ }
 }
 
@@ -160,6 +160,7 @@ export function hasPendingGuestSave(session: Pick<Storage, "getItem">, owner: st
 /**
  * Reads this tab's guest Plan as it stands at sign-in, not as it stood at the tap.
  * A mounted composer may have saved it since, and it must get its own bytes back.
+ * With `local`, the earlier Plans that a guest's closed tab left on the device come too. Pass it only for a guest who signs in here.
  */
 export function takeGuestPlanForSignIn(session: DraftStorage | null, owners: readonly (string | null)[] = [null], local: DraftStorage | null = null): GuestPlan | null {
   try {
@@ -168,7 +169,7 @@ export function takeGuestPlanForSignIn(session: DraftStorage | null, owners: rea
     if (!marker || !owners.includes(marker.owner)) return null;
     return {
       owner: marker.owner, local: marker.plan, session: copy(session, PLAN_HANDOFF_SESSION_KEYS),
-      older: session?.getItem(PLAN_ONBOARDING_ALTERNATIVE_KEY) ?? (marker.owner === null ? local?.getItem(planEarlierKey(null)) : null) ?? null, action: marker.action,
+      older: session?.getItem(PLAN_ONBOARDING_ALTERNATIVE_KEY) ?? local?.getItem(planEarlierKey(null)) ?? null, action: marker.action,
     };
   } catch { return null; }
 }
@@ -213,7 +214,8 @@ export function putBackDeviceHalf(local: DraftStorage | null, plan: DeviceHalf |
   } catch { return false; }
 }
 
-type LinkPlan = { attempt: string; expiresAt: number; plan: DeviceHalf };
+/** `plan` is the device's half, or null when the tab showed none. `older` holds the guest's earlier Plans. */
+type LinkPlan = { attempt: string; expiresAt: number; plan: DeviceHalf | null; older: string | null };
 
 function readLinkPlan(local: DraftStorage | null): LinkPlan | null {
   try {
@@ -224,15 +226,36 @@ function readLinkPlan(local: DraftStorage | null): LinkPlan | null {
   return null;
 }
 
+function writeLinkPlan(local: DraftStorage | null, held: LinkPlan): void {
+  try {
+    local?.setItem(PLAN_LINK_SIGN_IN_KEY, JSON.stringify(held));
+  } catch (error) {
+    if (held.older === null) throw error;
+    // Without room for both, the Plan on the page goes first.
+    local?.setItem(PLAN_LINK_SIGN_IN_KEY, JSON.stringify({ ...held, older: null } satisfies LinkPlan));
+  }
+}
+
+/** This tab's own, unless a switch is not finished here, and else what a closed tab left on the device. */
+function olderPlansForLink(local: DraftStorage | null, session: DraftStorage | null): string | null {
+  const raw = safeStorageGet(session, PLAN_ONBOARDING_ALTERNATIVE_KEY);
+  try {
+    if (raw && JSON.parse(raw).phase === "ready") return raw;
+  } catch { /* The copy on the device can still be read. */ }
+  return safeStorageGet(local, planEarlierKey(null));
+}
+
 /**
- * The tab that opens an emailed link signs in first, and it would clear the device's
- * half of the guest's Plan. This is that half as the asking tab showed it, under the one attempt that may keep it.
+ * The tab that opens an emailed link signs in first, and it would clear the device's half
+ * of the guest's Plan and the earlier Plans there. This is that half as the asking tab
+ * showed it, with those Plans, under the one attempt that may keep them.
  */
 export function holdGuestPlanForLink(local: DraftStorage | null, session: DraftStorage | null, attempt: string, expiresAt: number): void {
   try {
     local?.removeItem(PLAN_LINK_SIGN_IN_KEY);
-    const plan = readMarker(session)?.plan;
-    if (plan) local?.setItem(PLAN_LINK_SIGN_IN_KEY, JSON.stringify({ attempt, expiresAt, plan } satisfies LinkPlan));
+    const marker = readMarker(session);
+    const older = marker && olderPlansForLink(local, session);
+    if (marker?.plan || older) writeLinkPlan(local, { attempt, expiresAt, plan: marker?.plan ?? null, older });
   } catch { /* The sign-in can still proceed. */ }
 }
 
@@ -244,7 +267,7 @@ export function holdGuestPlanForLink(local: DraftStorage | null, session: DraftS
 export function holdGuestPlanForTabSignIn(local: DraftStorage | null, session: DraftStorage | null, accessToken: string): () => void {
   const marker = readMarker(session);
   const userId = tokenUserId(accessToken);
-  if (!marker?.plan || marker.owner !== null || !userId) return () => {};
+  if (marker?.owner !== null || !(marker.plan || olderPlansForLink(local, session)) || !userId) return () => {};
   const held = readLinkPlan(local);
   // The copy may be from before this tab's Plan. A link that this account came through stays its proof.
   const id = held && linkSignedIn(local, null, held.attempt, userId) ? held.attempt : globalThis.crypto?.randomUUID?.();
@@ -260,10 +283,10 @@ export function holdGuestPlanForTabSignIn(local: DraftStorage | null, session: D
   };
 }
 
-/** The device's half of the Plan, when `userId` came through the attempt that it waits for. */
-export function guestPlanFromLink(local: DraftStorage | null, session: DraftStorage | null, userId: string): DeviceHalf | null {
+/** The device's half of the Plan and the earlier Plans, when `userId` came through the attempt that they wait for. */
+export function guestPlanFromLink(local: DraftStorage | null, session: DraftStorage | null, userId: string): GuestPlan | null {
   const held = readLinkPlan(local);
-  return held && linkSignedIn(local, session, held.attempt, userId) ? held.plan : null;
+  return held && linkSignedIn(local, session, held.attempt, userId) ? { owner: null, local: held.plan, session: {}, older: held.older } : null;
 }
 
 /** An account came from another tab, and this tab cannot tell yet whether it came through that link. */

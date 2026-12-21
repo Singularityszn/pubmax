@@ -42,7 +42,7 @@ import { PLAN_EARLIER_PREFIX, PLAN_ONBOARDING_ALTERNATIVE_KEY, planEarlierKey } 
 import { giveBackOwnerPlan, PLAN_OWNER_HOLD_KEY, PLAN_OWNER_HOLD_PREFIX, setAsideOwnerPlan } from "@/lib/planOwnerHold";
 import { forgetTabPlan, giveOlderPlan, guestPlanFromLink, PLAN_ACTION_RETURN_KEY, PLAN_LINK_SIGN_IN_KEY, PLAN_SIGN_IN_KEY, PLAN_HANDOFF_SESSION_KEYS, putBackDeviceHalf, takeGuestPlanForSignIn, restoreGuestPlanAfterSignIn } from "@/lib/planSignIn";
 import { claimPubImportReview, putBackPubImportReview } from "@/lib/pubImportReview";
-import { safeLocalStorage, safeSessionStorage } from "@/lib/safeStorage";
+import { safeLocalStorage, safeSessionStorage, safeStorageGet } from "@/lib/safeStorage";
 import { ASK_PLAN_DRAFT_STORAGE_KEY } from "@/lib/ask/types";
 
 /** Which account the device-cached identity artifacts below belong to. */
@@ -321,8 +321,9 @@ export function bindDeviceAccountOwner(
   if (!userId) return false;
   const guestDropped = dropSomebodyElsesPlan(userId, local, session, true);
   // Read before the stamp: the tab that binds first removes this copy only after it wrote the stamp.
-  const linkPlan = guestPlanFromLink(local, session, userId);
+  const heldPlan = guestPlanFromLink(local, session, userId);
   const previousOwner = readKey(local, DEVICE_ACCOUNT_OWNER_KEY);
+  const linkPlan = previousOwner === null || previousOwner === userId ? heldPlan : null;
   const tabOwner = readKey(session, TAB_ACCOUNT_OWNER_KEY);
   const importedList = claimPubImportReview(session, userId);
   if (previousOwner === userId) {
@@ -333,15 +334,15 @@ export function bindDeviceAccountOwner(
     removeKey(local, PLAN_LINK_SIGN_IN_KEY);
     putBackPubImportReview(session, importedList);
     writeKey(session, TAB_ACCOUNT_OWNER_KEY, userId);
-    const current = takeGuestPlanForSignIn(session, guestSignedInHere ? [userId, null] : [userId], local);
-    giveBackOwnerPlan(local, session, userId, current !== null, tabOwner === userId, current?.local ?? linkPlan);
+    const current = takeGuestPlanForSignIn(session, guestSignedInHere ? [userId, null] : [userId], guestSignedInHere ? local : null);
+    giveBackOwnerPlan(local, session, userId, current !== null, tabOwner === userId, current?.local ?? linkPlan?.local);
     const wasGuest = current?.owner === null;
     // A pending Save must never send another Plan than the one this tab showed.
     const action = !wasGuest || putBackDeviceHalf(local, current.local) ? current?.action : undefined;
     // This tab's half is still here. The copied one may be from before another tab's answer.
     restoreGuestPlanAfterSignIn(current && { ...current, action, local: {}, session: {} }, local, session, userId);
     // The tab that opened the guest's link bound the device first.
-    if (tabOwner === null) giveOlderPlan(local, session, userId);
+    if (tabOwner === null) giveOlderPlan(local, session, userId, safeStorageGet(session, PLAN_ONBOARDING_ALTERNATIVE_KEY) ?? linkPlan?.older);
     // Without that proof, a guest's earlier Plan is nobody's here.
     removeKey(local, planEarlierKey(null));
     return tabOwnerChanged || guestDropped || wasGuest;
@@ -352,14 +353,14 @@ export function bindDeviceAccountOwner(
     removePrefixed(local, [PLAN_INVITE_RSVP_DOOR_PREFIX, PLAN_SHORTLIST_VOTE_DOOR_PREFIX, ADD_LINK_DOOR_PREFIX, PUB_VISIT_DOOR_PREFIX]);
     removePrefixed(session, [PLAN_INVITE_JOIN_HOLD_PREFIX]);
   }
-  clearDeviceAccountArtifacts(local, session, guestPlan?.local ?? (previousOwner === null ? linkPlan : null) ?? {});
+  clearDeviceAccountArtifacts(local, session, guestPlan?.local ?? linkPlan?.local ?? {});
   putBackPubImportReview(session, importedList);
   noteAccountChange(local);
   writeKey(local, DEVICE_ACCOUNT_OWNER_KEY, userId);
   // Only after the stamp: a tab that waits for this answer then finds the device already bound.
   removeKey(local, PLAN_LINK_SIGN_IN_KEY);
   if (bookmark?.owner === null) writeKey(local, PUB_SAVE_KEY, JSON.stringify(bookmark));
-  restoreGuestPlanAfterSignIn(guestPlan, local, session, userId);
+  restoreGuestPlanAfterSignIn(guestPlan ?? linkPlan, local, session, userId);
   writeKey(session, TAB_ACCOUNT_OWNER_KEY, userId);
   return true;
 }
