@@ -16,6 +16,7 @@ import { auditFailureExitCode, classifyFindings } from "../scripts/resilient-aud
 const WAIVED_URL = "https://github.com/advisories/GHSA-xxxx-waived-zzzz";
 const OTHER_URL = "https://github.com/advisories/GHSA-xxxx-yyyy-zzzz";
 const PICOMATCH_URL = "https://github.com/advisories/GHSA-fc5q-39xc-vjpf";
+const PLIST_URL = "https://github.com/advisories/GHSA-rwwr-mcmf-whxp";
 
 const EXAMPLE_WAIVERS = new Map([[WAIVED_URL, "high"]]);
 
@@ -27,6 +28,15 @@ function auditReport(url?: string, severity = "high") {
   return JSON.stringify({
     vulnerabilities: url ? { picomatch: { name: "picomatch", severity, via: [advisory(url, severity)] } } : {},
     metadata: { vulnerabilities: { high: url && severity === "high" ? 1 : 0, critical: url && severity === "critical" ? 1 : 0 } },
+  });
+}
+
+// The chain that npm reports for plist, with any further advisories on plist.
+function plistReport(...others: ReturnType<typeof advisory>[]) {
+  const chain = { plist: [advisory(PLIST_URL), ...others], "simple-plist": ["plist"], xcode: ["simple-plist"], "native-run": ["plist"], "@capacitor/cli": ["native-run", "plist", "xcode"] };
+  return JSON.stringify({
+    vulnerabilities: Object.fromEntries(Object.entries(chain).map(([name, via]) => [name, { name, severity: "high", via }])),
+    metadata: { vulnerabilities: { high: 5, critical: 0 } },
   });
 }
 
@@ -56,6 +66,17 @@ try {
 }
 
 describe("resilient-audit waivers", () => {
+  // Remove with the plist exception (issue #5394).
+  it.each([
+    ["passes the plist advisory alone", 0, plistReport(), auditReport(), "2027-01-30T23:59:59.999Z"],
+    ["fails on its expiry date", 1, plistReport(), auditReport(), "2027-01-31T00:00:00.000Z"],
+    ["fails a second advisory on plist", 1, plistReport(advisory(OTHER_URL)), auditReport(), undefined],
+    ["fails when plist reaches production", 1, plistReport(), plistReport(), undefined],
+    ["fails without production evidence", 1, plistReport(), "{}", undefined],
+  ])("%s", (_label, status, full, production, now) => {
+    expect(runGate(full, production, now).status).toBe(status);
+  });
+
   it.each(["2026-11-23T23:59:59.999Z", "2026-11-24T00:00:00.000Z"])("rejects the withdrawn advisory at %s", (now) => {
     expect(runGate(auditReport(PICOMATCH_URL), auditReport(), now).status).toBe(1);
   });
