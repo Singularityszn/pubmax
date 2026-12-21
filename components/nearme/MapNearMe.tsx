@@ -6,7 +6,8 @@ import { cheapestPintPoints } from "@/lib/cheapestPintScope";
 import type { CityId } from "@/lib/cities";
 import { livePintsToday } from "@/lib/goldenPint";
 import { venueToPricedPoint } from "@/lib/nearMeAnswer";
-import { nearMeFiltersNarrow, nearMeMatchingPubs, pintsUnderFilters, type NearMeFilters, type NearMeSignals } from "@/lib/nearMeFilteredPints";
+import { setMapPriceBandChoice } from "@/lib/mapPriceBandFilter";
+import { nearMeFiltersNarrow, nearMeLoadedOnly, nearMeMatchingPubs, pintsUnderFilters, type NearMeFilters, type NearMeSignals } from "@/lib/nearMeFilteredPints";
 import type { UkBaseRestore } from "@/lib/pubMap";
 import { isUkBaseId } from "@/lib/ukBasePubs";
 import { readCheapestPintPack } from "@/lib/useCheapestPintPack";
@@ -28,6 +29,7 @@ export default function MapNearMe({
   livePubs,
   signals,
   near,
+  onClearFilters,
   onSelectVenue,
   onRestoreBasePub,
 }: {
@@ -37,6 +39,7 @@ export default function MapNearMe({
   livePubs: readonly Venue[];
   signals: NearMeSignals;
   near: { lat: number; lng: number } | null;
+  onClearFilters: () => void;
   onSelectVenue: (id: string) => void;
   /** A national base pub has no record until the map restores it from its point. */
   onRestoreBasePub: (restore: UkBaseRestore) => void;
@@ -65,6 +68,10 @@ export default function MapNearMe({
     },
     [cityId, onRestoreBasePub, onSelectVenue],
   );
+  const clear = () => {
+    setMapPriceBandChoice("all");
+    onClearFilters();
+  };
   return (
     <NearMeNow
       cityId={cityId}
@@ -73,7 +80,9 @@ export default function MapNearMe({
       initialLocation={near}
       venues={points}
       loadPints={loadPints}
-      filtered={nearMeFiltersNarrow(filters)}
+      filter={nearMeFiltersNarrow(filters)
+        ? { loadedOnly: nearMeLoadedOnly(filters), read: filters.read, onClear: clear }
+        : null}
     />
   );
 }

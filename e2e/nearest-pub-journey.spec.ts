@@ -113,7 +113,7 @@ async function prepare(page: Page, width: number, options: {
 }
 
 function nearest(answer: Locator) {
-  return answer.getByRole("region", { name: "Nearest listed pub", exact: true });
+  return answer.getByRole("region", { name: /^Nearest (listed pub|match on the map)$/ });
 }
 
 async function refreshBrowserPosition(page: Page) {
@@ -136,13 +136,18 @@ async function openMap(page: Page) {
   await expect(filters).toBeVisible();
 }
 
-async function openMapAnswer(page: Page) {
+async function openNearMeSheet(page: Page) {
   const control = await mobileMapShellControl(page, "nearMe");
   const sheet = page.locator('.mobileSheetPortal[data-sheet-kind="near-me"]');
   await expect(async () => {
     if (!(await sheet.isVisible())) await control.tap();
     await expect(sheet).toBeVisible({ timeout: 1_000 });
   }).toPass({ timeout: 30_000 });
+  return sheet;
+}
+
+async function openMapAnswer(page: Page) {
+  const sheet = await openNearMeSheet(page);
   await expect(nearest(sheet)).toBeVisible({ timeout: 30_000 });
   return sheet;
 }
@@ -254,13 +259,18 @@ test("phone Map refreshes its nearest supplied pub after Saved only and feature 
   await expect(nearest(answer)).not.toContainText(UNPRICED.name);
   await expect(answer.locator(".nmnList > li")).toHaveCount(1);
   await expect(answer.locator(".nmnList > li")).toContainText(CHEAP.name);
+  // A garden is known only for loaded pubs, so the answer claims no more than those.
+  await expect(answer.getByText("We've only checked pubs loaded on the map.")).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath("map-garden-nearest.png") });
   await closeSheet(page, answer);
 
   filters = await openFilters(page);
-  await filters.getByRole("button", { name: "Clear features", exact: true }).click();
+  await filters.getByRole("button", { name: "Darts", exact: true }).click();
   await closeSheet(page, filters);
-  answer = await openMapAnswer(page);
+  answer = await openNearMeSheet(page);
+  await expect(answer.getByText("No recent pint prices near you match your filters.")).toBeVisible();
+  await expect(nearest(answer)).toHaveCount(0);
+  await answer.getByRole("button", { name: "Clear filters", exact: true }).click();
   await expectSeparateAnswers(answer);
   await page.screenshot({ path: testInfo.outputPath("map-cleared-nearest.png") });
   expect(errors).toEqual([]);
