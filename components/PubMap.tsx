@@ -4260,7 +4260,8 @@ function MapApplication({ model }: { model: LiveMapModel }) {
         searchSettled={mapResultsSettled}
         filteredVenueCount={filteredVenueCount}
         lastOrdersFailed={lastOrdersFailed}
-        searchableVenueCount={venues.length} searchPicked={Boolean(searchPickedVenueId)}
+        searchableVenueCount={venues.length}
+        searchPicked={Boolean(searchPickedVenueId)} ukBaseStatus={ukBaseStatus}
         zoneIndex={zoneIndex}
         cityId={cityId}
         onUseMyLocation={showNearbyMap}

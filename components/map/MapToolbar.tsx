@@ -24,6 +24,7 @@ import PalHopGate from "@/components/wild/PalHopGate";
 import type { CityId } from "@/lib/cities";
 import { DEFAULT_CITY_ID } from "@/lib/cities";
 import { namesBasePlace } from "@/lib/mapSearchNameMatch";
+import type { UkBaseStreamStatus } from "@/lib/ukBasePubs";
 import { FINE_POINTER_QUERY } from "@/lib/useFinePointer";
 import {
   activeDrinkLane,
@@ -197,6 +198,8 @@ function planningControlLabel(open: boolean, walk: boolean, compact: boolean) {
   return open ? "Close plan" : PLAN_HEADING;
 }
 
+const UK_BASE_UNREAD: ReadonlySet<UkBaseStreamStatus> = new Set(["loading", "unavailable", "zoom_required"]);
+
 type MapToolbarProps = {
   restaurantLayerAvailable?: boolean;
   query: string;
@@ -254,6 +257,8 @@ type MapToolbarProps = {
   lastOrdersFailed?: boolean;
   /** The reader picked a place from the search list for the query in the box. */
   searchPicked: boolean;
+  /** The read of `searchProps.ukBasePubs`: an empty list is an answer only once it is read. */
+  ukBaseStatus: UkBaseStreamStatus;
   /** Number of venues available to search; zero means the index is unavailable/empty. */
   searchableVenueCount: number;
   /** Per-zone median pint index for the zone picker's tappable detail. */
@@ -323,6 +328,7 @@ export default function MapToolbar({
   filteredVenueCount,
   lastOrdersFailed = false,
   searchPicked,
+  ukBaseStatus,
   searchableVenueCount,
   zoneIndex,
   cityId = DEFAULT_CITY_ID,
@@ -474,7 +480,7 @@ export default function MapToolbar({
   const laneAvailable = experienceLens === "all";
   const showPintBrand = laneAvailable && activeLane === "beer";
   const trimmedQuery = query.trim();
-  const noVenueMatches = !detailOpen && !searchPicked && searchFoundNothing({
+  const noVenueMatches = !detailOpen && !searchPicked && !UK_BASE_UNREAD.has(ukBaseStatus) && searchFoundNothing({
     searchSettled,
     searchableVenueCount,
     trimmedQuery,

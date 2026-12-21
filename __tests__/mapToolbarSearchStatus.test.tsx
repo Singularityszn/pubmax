@@ -4,7 +4,7 @@ import { expect, it } from "vitest";
 
 import MapToolbar from "@/components/map/MapToolbar";
 import { SPOONS_VALUE_LENS_OFF } from "@/lib/spoonsValue";
-import type { UkBasePub } from "@/lib/ukBasePubs";
+import type { UkBasePub, UkBaseStreamStatus } from "@/lib/ukBasePubs";
 import { defaultVenueKindVisibility } from "@/lib/venueKindFilters";
 import { initialFilters } from "@/lib/venues";
 import { computeZonePintIndex } from "@/lib/zones";
@@ -16,7 +16,7 @@ const POLISH_BAR: UkBasePub = {
   id: "venue-uk-n1", name: "Polish Bar", address: "", lat: 51.52, lng: -0.12, curatedVenueId: "", kind: "bar",
 };
 
-function noneMatch(query: string, ukBasePubs: UkBasePub[], searchPicked = false): boolean {
+function noneMatch(query: string, ukBasePubs: UkBasePub[], searchPicked = false, ukBaseStatus: UkBaseStreamStatus = "ready"): boolean {
   return renderToStaticMarkup(
     <MapToolbar
       query={query} onQueryChange={noop} searchContent={<input aria-label="Search pubs" />}
@@ -27,7 +27,7 @@ function noneMatch(query: string, ukBasePubs: UkBasePub[], searchPicked = false)
       personaId={null} onPersonaSelect={noop} personaTonightCategory={null}
       planningOpen={false} detailOpen={false} desktopLaneActive drawerBesideMap onTogglePlanning={noop}
       filters={{ ...initialFilters, query }} onFiltersChange={noop}
-      searchSettled filteredVenueCount={0} searchPicked={searchPicked} searchableVenueCount={10}
+      searchSettled filteredVenueCount={0} searchPicked={searchPicked} ukBaseStatus={ukBaseStatus} searchableVenueCount={10}
       zoneIndex={computeZonePintIndex([])} experienceLens="all" experienceSummary="" onExperienceLensChange={noop}
       venueKindVisibility={defaultVenueKindVisibility()} onVenueKindVisibilityChange={noop}
     />,
@@ -39,4 +39,10 @@ it("denies a match only when no place on the map has the name and the reader pic
   expect(noneMatch("Polish Bar", [])).toBe(true);
   expect(noneMatch("Polish Bar", [POLISH_BAR])).toBe(false);
   expect(noneMatch("Polish Bar", [], true)).toBe(false);
+});
+
+it("denies nothing while the UK pubs are not read", () => {
+  for (const status of ["loading", "unavailable", "zoom_required"] as const) {
+    expect(noneMatch("Polish Bar", [], false, status), status).toBe(false);
+  }
 });
