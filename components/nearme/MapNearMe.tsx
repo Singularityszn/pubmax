@@ -91,7 +91,7 @@ export default function MapNearMe({
 }) {
   // One array per filter change lets the sheet answer again when the filters change and not on every map render.
   const matching = useMemo(() => nearMeMatchingPubs(filters, signals), [filters, signals]);
-  const { uncovered, pubs: around, read: readAround } = useUncoveredPubs(near);
+  const { uncovered, pubs: around, read: readAround } = useUncoveredPubs(near, cityId);
   const points = useMemo(() => [
     ...matching.map(venueToPricedPoint),
     ...pintsUnderFilters(unheldPubs(around, (id) => filters.loaded.has(id)).map(basePubPoint), matching, filters),
@@ -100,8 +100,8 @@ export default function MapNearMe({
   // A string, so the sheet answers again only when a confirmed pint changes.
   const live = useMemo(() => (day ? JSON.stringify(livePintsToday(livePubs, signals, day)) : null), [day, livePubs, signals]);
   const loadPints = useCallback(
-    () => Promise.all([readCheapestPintPack(cityId, "all"), readAround()]).then(([pack, pubs]) => (pack && pubs
-      ? pintsUnderFilters(cheapestPintPoints(withPubsAround(pack, pubs), day, live ? JSON.parse(live) : null), matching, filters)
+    () => Promise.all([readCheapestPintPack(cityId, "all"), readAround()]).then(([pack, local]) => (pack && local
+      ? pintsUnderFilters(cheapestPintPoints(withPubsAround(pack, local.pubs), day, live ? JSON.parse(live) : null), matching, filters)
       : null)),
     [cityId, day, filters, live, matching, readAround],
   );

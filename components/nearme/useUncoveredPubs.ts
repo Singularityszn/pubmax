@@ -1,45 +1,59 @@
 import { useCallback, useEffect, useState } from "react";
 
+import type { CityId } from "@/lib/cities";
+import { haversineKm } from "@/lib/haversine";
+import { WIDENED_RADIUS_KM } from "@/lib/nearMeAnswer";
 import { nearMePlace } from "@/lib/nearMePlace";
 import type { UkBasePub } from "@/lib/ukBasePubs";
 import { readBasePubsNear } from "@/lib/ukBasePubsNear";
+import { readCheapestPintPack } from "@/lib/useCheapestPintPack";
 import { LONGEST_SHOWN_WALK_KM } from "@/lib/walkMinutes";
 
 type Place = { lat: number; lng: number };
+type Around = { uncovered: boolean; pubs: readonly UkBasePub[] };
 
-const NO_PUBS: readonly UkBasePub[] = [];
+const COVERED: Around = { uncovered: false, pubs: [] };
 
-let last: { place: Place; pubs: Promise<UkBasePub[] | null> } | null = null;
+/** A city's box reaches past its pubs. A reader at its edge can have none of them near. */
+async function cityCovers(place: Place, cityId: CityId): Promise<boolean | null> {
+  if (nearMePlace(place) === "uncovered") return false;
+  const pack = await readCheapestPintPack(cityId, "all");
+  return pack && pack.rows.some(({ at }) => at && haversineKm([place.lng, place.lat], [at[1], at[0]]) <= WIDENED_RADIUS_KM);
+}
+
+let last: { place: Place; cityId: CityId; around: Promise<Around | null> } | null = null;
 
 /** One read per place. A failed read is dropped, so the next answer tries again. */
-function readPubsAround(place: Place): Promise<UkBasePub[] | null> {
-  if (last?.place.lat !== place.lat || last.place.lng !== place.lng) {
-    const read = { place, pubs: readBasePubsNear(place.lat, place.lng, LONGEST_SHOWN_WALK_KM).catch(() => null) };
+function readAround(place: Place, cityId: CityId): Promise<Around | null> {
+  if (last?.place.lat !== place.lat || last.place.lng !== place.lng || last.cityId !== cityId) {
+    const around = cityCovers(place, cityId).then(async (covered) => {
+      if (covered !== false) return covered && COVERED;
+      const pubs = await readBasePubsNear(place.lat, place.lng, LONGEST_SHOWN_WALK_KM);
+      return pubs && { uncovered: true, pubs };
+    }).catch(() => null);
+    const read = { place, cityId, around };
     last = read;
-    void read.pubs.then((pubs) => { if (!pubs && last === read) last = null; });
+    void around.then((answer) => { if (!answer && last === read) last = null; });
   }
-  return last.pubs;
+  return last.around;
 }
 
 /**
- * The pubs that the map draws around a reader outside our cities. No city list
- * holds them. In a city the read does nothing.
+ * The pubs that the map draws around a reader whom no city list covers. For a
+ * reader in a city the answer is empty and costs no read of its own.
  */
-export function useUncoveredPubs(near: Place | null) {
-  const place = near && nearMePlace(near) === "uncovered" ? near : null;
-  const [held, setHeld] = useState<{ place: Place; pubs: readonly UkBasePub[] } | null>(null);
-  const read = useCallback((): Promise<readonly UkBasePub[] | null> => {
-    if (!place) return Promise.resolve(NO_PUBS);
-    return readPubsAround(place).then((pubs) => {
-      if (pubs) setHeld((now) => (now?.pubs === pubs ? now : { place, pubs }));
-      return pubs;
-    });
-  }, [place]);
+export function useUncoveredPubs(near: Place | null, cityId: CityId) {
+  const [held, setHeld] = useState<{ place: Place; around: Around } | null>(null);
+  const read = useCallback(async (): Promise<Around | null> => {
+    if (!near) return COVERED;
+    const around = await readAround(near, cityId);
+    if (around) setHeld((now) => (now?.place === near && now.around === around ? now : { place: near, around }));
+    return around;
+  }, [cityId, near]);
   useEffect(() => {
-    if (!place) return;
     let current = true;
-    void readPubsAround(place).then((pubs) => { if (current && pubs) setHeld({ place, pubs }); });
+    if (near) void readAround(near, cityId).then((around) => { if (current && around) setHeld({ place: near, around }); });
     return () => { current = false; };
-  }, [place]);
-  return { uncovered: place !== null, pubs: place && held?.place === place ? held.pubs : NO_PUBS, read };
+  }, [cityId, near]);
+  return { ...(near && held?.place === near ? held.around : COVERED), read };
 }
