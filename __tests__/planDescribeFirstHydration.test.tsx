@@ -56,7 +56,7 @@ import { readOnboardingAlternative, switchOnboardingPlan } from "@/lib/planOnboa
 // painted entry opens suggestions natively and its field takes the reader's
 // words before hydration. The painted form offers no action until it is live.
 
-let host: HTMLDivElement | null = null;
+let host: HTMLElement | null = null;
 let root: Root | null = null;
 
 afterEach(async () => {
