@@ -274,12 +274,13 @@ type MapToolbarProps = {
   experienceSummary: string;
   onExperienceLensChange: (lens: MapExperienceLens) => void;
   /**
-   * The venue-type toggles, at 641px and wider (PlanAstra item 9). Absent on a
-   * base-pub-only arrival, where no curated kind is on the map to filter, and
-   * absent on a phone, which reads the same toggles in its Filters sheet.
+   * The venue-type toggles, at 641px and wider (PlanAstra item 9). Off the
+   * curated city they stay only while they hide something. Absent on a phone,
+   * which reads the same toggles in its Filters sheet.
    */
-  venueKindVisibility?: VenueKindVisibility;
-  onVenueKindVisibilityChange?: (next: VenueKindVisibility) => void;
+  venueKindVisibility: VenueKindVisibility;
+  venueKindsOnlyWhileHiding?: boolean;
+  onVenueKindVisibilityChange: (next: VenueKindVisibility) => void;
 };
 
 export default function MapToolbar({
@@ -330,6 +331,7 @@ export default function MapToolbar({
   experienceSummary,
   onExperienceLensChange,
   venueKindVisibility,
+  venueKindsOnlyWhileHiding,
   onVenueKindVisibilityChange,
 }: MapToolbarProps) {
   // Closed at rest (design judgement 2026-08-01, finding 2.15). The panel used
@@ -520,12 +522,13 @@ export default function MapToolbar({
             as a permanent band at every width from 641px up; the reader opens
             them now (PlanAstra item 9). Held until the viewport has answered,
             because a phone reads the same toggles in its Filters sheet. */}
-        {isMobile === false && venueKindVisibility && onVenueKindVisibilityChange ? (
+        {isMobile === false ? (
           <MapVenueKindFilter
             restaurantLayerAvailable={restaurantLayerAvailable}
             featureFilterCount={activeVenueFeatureCount(filters)}
             featureFilters={<VenueFeatureFilters filters={filters} onChange={onFiltersChange} resultCount={searchSettled ? filteredVenueCount : null} lastOrdersFailed={lastOrdersFailed} />}
             visibility={venueKindVisibility}
+            onlyWhileHiding={venueKindsOnlyWhileHiding}
             experienceLens={experienceLens}
             experienceSummary={experienceSummary}
             lensAllSelected={!drinkFiltersActive}

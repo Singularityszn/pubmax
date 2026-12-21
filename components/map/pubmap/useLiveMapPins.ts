@@ -20,10 +20,11 @@ import { useMapPriceBandVenues } from "@/components/map/pubmap/useMapPriceBandVe
 import { venuesInNearbyMembership } from "@/lib/mapNearbyMembership";
 import { useMapVenueListVenues } from "@/components/map/pubmap/useMapVenueListVenues";
 import { type CityId } from "@/lib/cities";
-import { type UkBasePub, type UkBaseStreamStatus } from "@/lib/ukBasePubs";
+import { isUkBaseId, type UkBasePub, type UkBaseStreamStatus } from "@/lib/ukBasePubs";
 import { publishedOrLoadedZoneIndex } from "@/lib/zones";
 import { filtersForDrinkPriceLens, filtersForExperienceLens, filterVenuesForExperienceLens, lensPricesForVenues } from "@/lib/mapExperienceLens";
-import { filterVenuesByKind, isPubVenue } from "@/lib/venueKindFilters";
+import { ukBaseKindFilter } from "@/lib/ukBaseKindFilter";
+import { filterVenuesByKind, hiddenVenueKinds, isPubVenue } from "@/lib/venueKindFilters";
 import { type ExplorePin } from "@/components/mobile/ExploreMapDock";
 import { activeLensPricesFor, mapPinFilters } from "@/lib/pubMap";
 import { activeLensNounFor } from "@/components/map/pubmap/mapSessionSupport";
@@ -49,10 +50,10 @@ export function useLiveMapPins(
   viewport: ReturnType<typeof useMapViewportData>,
 ) {
   const {
-    mobileViewport, ukBaseRestore, selectedVenueId, searchPickedVenueId,
+    mobileViewport, ukBaseRestore, selectedVenueId, searchPickedVenueId, liveMap,
   } = session;
   const {
-    filters, lastOrdersIds, lastOrdersReading, lastOrdersFailed, wetherspoonsDirectoryPubs, experienceLens, mapViewport, venueKindVisibility,
+    filters, lastOrdersIds, lastOrdersReading, lastOrdersFailed, wetherspoonsDirectoryPubs, experienceLens, mapViewport, venueKindVisibility, setVenueKindVisibility,
     nearbyMapResult, favoritePint, savedOnly, savedIds, mapListSortMode, visibleVenueState, baseVenues,
     dropsByVenueId, dropSignals, communityPrices, loadProvisionalBaseVenues, mapDrinkLensCategory,
     activeMapDrinkLane, drinkLensPrices, filterDrinkBudgetVenues, namedServingBudget, capActive, activeBudgetPence,
@@ -231,6 +232,12 @@ export function useLiveMapPins(
     () => filterVenuesByKind(experienceVisibleMapVenues, venueKindVisibility),
     [experienceVisibleMapVenues, venueKindVisibility],
   );
+  const openedVenueId = selectedVenueId || (filters.query.trim() ? searchPickedVenueId : "");
+  const openedBaseId = isUkBaseId(openedVenueId) ? openedVenueId : "";
+  const baseKindFilter = useMemo(
+    () => ukBaseKindFilter(venueKindVisibility, experienceLens, venueById, openedBaseId),
+    [experienceLens, openedBaseId, venueById, venueKindVisibility],
+  );
   const priceBanded = useMapPriceBandVenues(kindVisibleMapVenues, mobileViewport && experienceLens === "all" && mapDrinkLensCategory === null && !favoritePint, venueSignals);
   const waitsOnDrinks = namedServingBudget || experienceLens === "no-alcohol";
   const nearMeRead = useMemo<NearMeFilterRead>(() => {
@@ -266,8 +273,8 @@ export function useLiveMapPins(
   );
   const nearMeCount = useMapPriceBandVenues(countedNearMe, priceBanded.choice !== null, venueSignals).venues.length;
   const canvasVenues = useMemo(
-    () => withForcedVenue(priceBanded.venues, venueById, selectedVenueId || (filters.query.trim() ? searchPickedVenueId : "")),
-    [priceBanded.venues, venueById, selectedVenueId, filters.query, searchPickedVenueId],
+    () => withForcedVenue(priceBanded.venues, venueById, openedVenueId),
+    [priceBanded.venues, venueById, openedVenueId],
   );
   const pinPriceStandings = usePinPriceStandings(canvasVenues, venueSignals, zoneIndex, favoritePint, capActive, effectiveMapFilters.maxPrice);
   const experienceLensPrices = useMemo(
@@ -294,6 +301,14 @@ export function useLiveMapPins(
     useState<UkBaseStreamStatus>("loading");
   /** Resident streamed base pubs (padded viewport), for map-search name match. */
   const [residentUkBasePubs, setResidentUkBasePubs] = useState<UkBasePub[]>([]);
+  const hiddenOverview = ukBaseStatus === "zoom_required" && baseKindFilter?.hidesOverview ? {
+    kinds: hiddenVenueKinds(venueKindVisibility, experienceLens),
+    onShow: () => {
+      setVenueKindVisibility((held) => ({ ...held, pub: true, bar: true }));
+      // The note leaves with its button, so the focus goes to the map.
+      liveMap?.getCanvas().focus({ preventScroll: true });
+    },
+  } : null;
   const provisionalRestoreResolved = useRef(!ukBaseRestore);
   useEffect(() => {
     if (
@@ -329,7 +344,7 @@ export function useLiveMapPins(
 
   return {
     venues, pubVenues, venueById, zoneIndex, venueSignals, provisionalVenueIds, effectiveMapFilters,
-    openNowStateById, nearbyMapResultForView, nearMeFilters, nearMeCount, setNearMeListed, kindVisibleMapVenues, priceBanded, canvasVenues,
+    openNowStateById, nearbyMapResultForView, nearMeFilters, nearMeCount, setNearMeListed, kindVisibleMapVenues, baseKindFilter, hiddenOverview, priceBanded, canvasVenues,
     pinPriceStandings, experienceLensPrices, activeLensPrices, activeLensNoun, mapVenueListVenues,
     mapVenueListInput, explorePin, setExplorePin, renderedBasePubs, setRenderedBasePubs, ukBaseStatus,
     setUkBaseStatus, residentUkBasePubs, setResidentUkBasePubs,

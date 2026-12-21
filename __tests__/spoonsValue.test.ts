@@ -413,7 +413,7 @@ describe("a malformed body reads as absent, never as an empty ranking", () => {
           "nonsense",
         ],
       }),
-    ).toEqual([{ venueId: "venue-uk-n1", milliunits: 12_785, pence: 995, rankNumber: 1 }]);
+    ).toEqual([{ venueId: "venue-uk-n1", milliunits: 12_785, pence: 995 }]);
     expect(parseSpoonsValueMapLane(null)).toEqual([]);
   });
 });

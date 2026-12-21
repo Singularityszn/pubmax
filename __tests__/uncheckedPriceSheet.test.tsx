@@ -146,15 +146,15 @@ describe("what the composer's receipt waits on", () => {
 describe("the Pint Drop composer's bill step", () => {
   const props = {
     receiptPhoto: null,
-    receiptInputRef: { current: null },
     pickPhoto: () => {},
     removePhoto: () => {},
+    setDropMsg: () => {},
   } as unknown as Parameters<typeof SpillReceiptStep>[0];
 
   it("offers the bill in one optional line, and never asks for it", () => {
     const html = renderToStaticMarkup(createElement(SpillReceiptStep, props));
     expect(html).toContain(RECEIPT_OPTIONAL_LINE);
     // Log it is the form's one primary; an optional photo may not look like it.
-    expect(html).not.toMatch(/spillCameraBtn primary/);
+    expect(html).not.toMatch(/uiButton--primary/);
   });
 });

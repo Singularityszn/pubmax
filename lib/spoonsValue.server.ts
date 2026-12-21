@@ -9,6 +9,8 @@ import {
   type SpoonsValuePack,
   type SpoonsValueRow,
 } from "@/lib/spoonsValue";
+import { rankByUnits } from "@/lib/spoonsValueRank";
+import { isVerifiedClosedVenue } from "@/lib/verifiedClosedPubs";
 
 // The imported edition, read once per process.
 //
@@ -48,8 +50,8 @@ async function load(): Promise<SpoonsValueRead> {
   try {
     /* turbopackIgnore: true */
     const raw = await fs.readFile(PACK_PATH, "utf8");
-    const pack = parseSpoonsValuePack(JSON.parse(raw));
-    if (!pack) {
+    const edition = parseSpoonsValuePack(JSON.parse(raw));
+    if (!edition) {
       const empty: SpoonsValueRead = {
         status: "empty",
         pack: null,
@@ -59,8 +61,12 @@ async function load(): Promise<SpoonsValueRead> {
       cached = empty;
       return empty;
     }
+    const open = edition.rows.filter((row) => !row.venueId || !isVerifiedClosedVenue(row.venueId));
+    const ranks = rankByUnits(open.map((row) => ({ ...row, id: row.spoonmeId })));
+    const rows = open.map((row) => ({ ...row, rankNumber: ranks.get(row.spoonmeId) ?? row.rankNumber }));
+    const pack = { ...edition, rows, count: rows.length };
     const byVenueId = new Map<string, SpoonsValueRow>();
-    for (const row of pack.rows) {
+    for (const row of rows) {
       // The first row wins: rows arrive best first, so a pin two pubs somehow
       // joined to keeps the better-ranked one rather than the later one.
       if (row.venueId && !byVenueId.has(row.venueId)) byVenueId.set(row.venueId, row);
@@ -68,7 +74,7 @@ async function load(): Promise<SpoonsValueRead> {
     const read: SpoonsValueRead = {
       status: "ready",
       pack,
-      modalMilliunits: modalMilliunits(pack.rows),
+      modalMilliunits: modalMilliunits(rows),
       byVenueId,
     };
     cached = read;

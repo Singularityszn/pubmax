@@ -207,6 +207,7 @@ import {
   type UkBasePub,
   type UkBaseStreamStatus,
 } from "@/lib/ukBasePubs";
+import type { UkBaseKindFilter } from "@/lib/ukBaseKindFilter";
 import {
   useUkBaseStreaming,
   type UkBaseRestoreFailure,
@@ -394,6 +395,7 @@ type PubMapCanvasProps = {
   priceStandings?: ReadonlyMap<string, PriceStandingDecision> | null;
   ukBaseSuspended?: boolean;
   maxUkBasePrice?: number | null;
+  ukBaseKindFilter?: UkBaseKindFilter | null;
   /**
    * A non-null lane means the Spoons value lens owns the map: the pins in the
    * ranking wear a value band and print the units the best £10 round holds.
@@ -812,6 +814,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
     priceStandings,
     ukBaseSuspended,
     maxUkBasePrice,
+    ukBaseKindFilter,
     spoonsValue,
     lensNoun,
     lensIndexStatus,
@@ -4004,6 +4007,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
     drawableVenueIds,
     provisionalVenueIds, venueSignals, showEstimates: priceStandings != null,
     maxListedPrice: maxUkBasePrice,
+    kindFilter: ukBaseKindFilter,
     drinkCategory, favoritePint,
     spoonsValue,
     suspended: lensPrices !== null || ukBaseSuspended === true,
@@ -4013,15 +4017,10 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
     restoreHint: ukBaseRestore?.hint ?? null,
     onRestorePub: handleRestoredBasePub,
     onRestoreFailed: handleUkBaseRestoreFailed,
+    searchableRef: ukBaseResidentPubsRef,
+    onSearchableChange: onUkBaseResidentPubsChange,
+    onStatusChange: onUkBaseStatusChange,
   });
-
-  useEffect(() => {
-    ukBaseResidentPubsRef.current = ukBase.pubs;
-    onUkBaseResidentPubsChange?.(ukBase.pubs);
-  }, [onUkBaseResidentPubsChange, ukBase.pubs]);
-  useEffect(() => {
-    onUkBaseStatusChange?.(ukBase.status);
-  }, [onUkBaseStatusChange, ukBase.status]);
 
   // Project coordinates through MapLibre rather than using getBounds(): at a
   // pitch or bearing, getBounds() is the enclosing rectangle and includes
