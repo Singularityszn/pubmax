@@ -9,13 +9,19 @@
  */
 
 import { formatPence } from "@/lib/formatGbp";
+import type { PlanState } from "@/lib/plan";
+import { planUsesPintPrices } from "@/lib/planGenerationDto";
+import { cleanSelectedDrinkPriceEvidence } from "@/lib/planSelectedDrinkPriceEvidence";
+import type { PlanDrink } from "@/lib/planDrinkServing";
+import { planStopDrinkPence, savedPlanDrink, type PlanStopListedPint } from "@/lib/planStopDrinkPrice";
+import { planStopsAhead, type PlanNight } from "@/lib/planStopsAhead";
 
-type MessagePlanStop = { name: string; price: string | null };
+type MessagePlanStop = { name: string; price: string | null; closure: string | null };
 
 export type MessagePlanDetail = {
   title: string;
   stops: MessagePlanStop[];
-  /** "£13.25", a round of one pint at every stop, only when the plan holds a price for every stop. */
+  /** "£13.25", a pint at every stop that is open, only when the plan holds a price for each of them. */
   perHead: string | null;
   /** The people who joined, oldest first, without the names left out. */
   joined: string[];
@@ -32,9 +38,12 @@ function text(value: unknown): string {
   return typeof value === "string" ? value.trim() : "";
 }
 
-/** "£4.20" from a plan's own recorded price for the stop, else null. Never a guess. */
-function stopPence(evidence: unknown): number | null {
-  const pence = record(evidence)?.pence;
+/** The price the plan page shows for the stop, else null. Never a guess. */
+function stopPence(stop: Record<string, unknown>, drink: PlanDrink): number | null {
+  const pence = planStopDrinkPence({
+    selectedDrinkPriceEvidence: cleanSelectedDrinkPriceEvidence(stop.selectedDrinkPriceEvidence),
+    listedPint: record(stop.listedPint) as PlanStopListedPint | null,
+  }, drink);
   return typeof pence === "number" && Number.isSafeInteger(pence) && pence > 0 ? pence : null;
 }
 
@@ -45,12 +54,17 @@ export function messagePlanDetail(body: unknown, leaveOut: readonly string[]): M
   if (!state || !plan || !Array.isArray(state.stops)) return null;
   const title = text(plan.title);
   if (!title) return null;
-  const stops = state.stops
+  const drink = savedPlanDrink({ context: record(state.context), plan } as PlanState);
+  const stops = planStopsAhead({
+    plan: { startTime: text(plan.startTime), status: plan.status as PlanNight["plan"]["status"] },
+    actions: Array.isArray(state.actions) ? state.actions.filter(record) : null,
+    ending: state.ending,
+  }, state.stops
     .map(record)
     .filter((stop): stop is Record<string, unknown> => Boolean(stop) && Boolean(text(stop?.venueName)) && typeof stop?.position === "number")
-    .sort((a, b) => (a.position as number) - (b.position as number))
-    .map((stop) => ({ name: text(stop.venueName), pence: stopPence(stop.selectedDrinkPriceEvidence) }));
-  const priced = stops.length > 0 && stops.every((stop) => stop.pence !== null);
+    .map((stop) => ({ venueId: text(stop.venueId), position: stop.position as number, name: text(stop.venueName), pence: stopPence(stop, drink) })));
+  const open = stops.filter((stop) => !stop.closure);
+  const priced = planUsesPintPrices(drink) && open.length > 0 && open.every((stop) => stop.pence !== null);
   const seen = new Set(leaveOut.map((name) => name.trim().toLocaleLowerCase("en-GB")).filter(Boolean));
   const joined = (Array.isArray(state.crew) ? state.crew : [])
     .map(record)
@@ -65,8 +79,8 @@ export function messagePlanDetail(body: unknown, leaveOut: readonly string[]): M
     });
   return {
     title,
-    stops: stops.map(({ name, pence }) => ({ name, price: pence === null ? null : formatPence(pence) })),
-    perHead: priced ? formatPence(stops.reduce((sum, stop) => sum + (stop.pence ?? 0), 0)) : null,
+    stops: stops.map(({ name, pence, closure }) => ({ name, price: pence === null || closure ? null : formatPence(pence), closure })),
+    perHead: priced ? formatPence(open.reduce((sum, stop) => sum + (stop.pence ?? 0), 0)) : null,
     joined,
   };
 }

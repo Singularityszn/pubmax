@@ -264,6 +264,10 @@
   text-wrap: balance;
 }
 
+.nightCrawl__closed { margin: 8px 0 0; color: var(--nc-ink-soft); font-size: var(--text-sm); line-height: 1.4; }
+.nightCrawl__closed strong { color: var(--nc-ink); }
+.nightCrawl__upcomingClosed { display: block; color: var(--nc-ink-soft); font-size: var(--text-xs); font-weight: 400; }
+
 /* Crew "who is where" — real presence, glance chips. */
 .nightCrawl__crew { margin-top: 16px; }
 .nightCrawl__crewLabel {

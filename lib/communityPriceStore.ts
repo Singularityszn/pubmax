@@ -2226,7 +2226,10 @@ type CategoryIndexMemo = {
   pending: Promise<CommunityPriceCategoryIndexResult>;
 };
 
-const categoryIndexMemo = new Map<string, CategoryIndexMemo>();
+// On the process, because a build gives each page and route its own copy of this module.
+const categoryIndexMemo = ((globalThis as typeof globalThis & {
+  __pubmaxCategoryIndexMemo?: Map<string, CategoryIndexMemo>;
+}).__pubmaxCategoryIndexMemo ??= new Map());
 
 /** Current rows for selected categories across venues. NEVER throws. */
 export function readCommunityPriceCategoryIndex(
