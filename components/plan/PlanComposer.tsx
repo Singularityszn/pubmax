@@ -4289,7 +4289,7 @@ export default function PlanComposer({ starter = null, areaTimeFits = null, more
   // Without the account, a request waits beside an older plan and never replaces it.
   const requestWaits = Boolean(handoffAsk || link) && planOwner === undefined && hasExisting && (incomingRequest || ownedAsk.held);
   const savedPlanOpen = alternative?.phase === "ready" && requestId !== null && !freshRequest && (link === "ask" || alternative.currentRequestId !== requestId);
-  const holdsLinkCity = conflict && (link === "open" || savedPlanOpen || (incomingRequest && (keepExisting || requestWaits)));
+  const holdsLinkCity = conflict && (link === "open" || savedPlanOpen || keepExisting || (incomingRequest && requestWaits));
   useLayoutEffect(() => {
     if (!holdsLinkCity) return;
     holdPlanLinkCity(linkAsk);
@@ -4363,7 +4363,7 @@ export default function PlanComposer({ starter = null, areaTimeFits = null, more
       onRestore={() => recoverSwitch(false)} onContinue={() => recoverSwitch(true)} onOpenCurrent={() => deferSwitch()} />;
   }
   const question = choosing || askBesideForm ? <PlanRequestQuestion
-    existing={`${savedStops[0]?.venueName || "your kept pub"}${handoff?.area ? ` · ${acceptedPlanAreaLabel(handoff.area)}` : ""}`}
+    existing={`${savedStops[0]?.venueName || (!recovery?.handoff?.heldVenueId && recovery?.intent.conciergeQuery) || "your kept pub"}${handoff?.area ? ` · ${acceptedPlanAreaLabel(handoff.area)}` : ""}`}
     request={waitingWords ?? requestId} error={switchError} focusFirst={askedByHand}
     onKeep={() => { markPlanLink(linkAsk, "kept"); readAnswerAgain(); setAskedByHand(false); }} onStart={() => switchPlan()}
   /> : null;

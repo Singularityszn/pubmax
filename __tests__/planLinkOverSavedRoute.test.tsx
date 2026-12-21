@@ -284,6 +284,29 @@ it("keeps the words of a map question for the new request, and an area picked by
   expect(document.body.textContent).not.toContain(FRESH_ROUTE);
 });
 
+it("keeps an open plan that holds only words when the map asks about the plan set aside", async () => {
+  pinClock();
+  seedStaleRoute();
+  askTheMap("Two pubs with a garden");
+  await mountComposer();
+  await pressStartNewRequest();
+  saveManchesterPlan();
+  askTheMap("Darts in Leeds", "leeds");
+  await remountComposer();
+  await pressStartNewRequest();
+
+  askTheMap("A quiz tonight");
+  await remountComposer();
+  expect(planRequestQuestion()?.textContent).toContain("Existing plan: Darts in Leeds");
+  await keepExistingPlan();
+  expect(describedNight()).toBe("Darts in Leeds");
+  await remountComposer();
+  expect(planRequestQuestion()).toBeNull();
+  expect(describedNight()).toBe("Darts in Leeds");
+  await pressStartNewRequest();
+  expect(describedNight()).toBe("A quiz tonight");
+});
+
 it("leaves the saved route alone when this browser cannot hold both plans", async () => {
   pinClock();
   seedStaleRoute();
