@@ -40,6 +40,7 @@ export default function MapNearMe({
   locating,
   onLocate,
   pubsLoadedWithin,
+  onListed,
   onClearFilters,
   onSelectVenue,
   onRestoreBasePub,
@@ -60,6 +61,8 @@ export default function MapNearMe({
   locating: NearMeHostLocate["locating"];
   onLocate: NearMeHostLocate["locate"];
   pubsLoadedWithin: (lat: number, lng: number, km: number) => boolean;
+  /** Told which pubs the price list names, so that the map draws them all. */
+  onListed: (ids: readonly string[]) => void;
   onClearFilters: () => void;
   onSelectVenue: (id: string) => void;
   /** A national base pub has no record until the map restores it from its point. */
@@ -112,6 +115,7 @@ export default function MapNearMe({
         ? { loadedOnly: nearMeLoadedOnly(filters), read: filters.read, onClear: clear }
         : null}
       priceForNearest={priceForNearest}
+      onListed={onListed}
     />
   );
 }
