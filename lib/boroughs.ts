@@ -96,6 +96,11 @@ function boroughNames(venues: Venue[]): string[] {
   return names;
 }
 
+// A price tie goes to the pub pubsInBorough lists first, so the index and the page agree.
+function tieOrder(a: Pick<Venue, "id" | "name">, b: Pick<Venue, "id" | "name">): number {
+  return a.name.localeCompare(b.name) || a.id.localeCompare(b.id);
+}
+
 // All boroughs as summaries for the index page: name, how many pubs sit in it,
 // and its cheapest pint. Sorted by pubCount descending (busiest areas lead),
 // ties broken on name so the order is deterministic across renders.
@@ -113,10 +118,10 @@ export function listBoroughs(venues: Venue[]): BoroughSummary[] {
     entry.pubCount += 1;
     const price = comparableVenuePint(venue, null, false);
     if (price !== null && !isNonPublicVenue(venue)) {
-      // A tie goes to the name pubsInBorough lists first, so the index and the page agree.
+      const held = entry.cheapestPint;
       if (
-        entry.cheapestPint === null || entry.cheapestGbp === null || price < entry.cheapestGbp ||
-        (price === entry.cheapestGbp && venue.name.localeCompare(entry.cheapestPint.venueName) < 0)
+        held === null || entry.cheapestGbp === null || price < entry.cheapestGbp ||
+        (price === entry.cheapestGbp && tieOrder(venue, { id: held.venueId, name: held.venueName }) < 0)
       ) {
         entry.cheapestGbp = price;
         entry.cheapestPint = { venueId: venue.id, venueName: venue.name, evidence: venuePriceEvidence(venue, price, false) };
@@ -155,6 +160,6 @@ export function pubsInBorough(venues: Venue[], slug: string): Venue[] {
     .sort((a, b) => {
       const left = rankablePrice(a);
       const right = rankablePrice(b);
-      return left - right || a.name.localeCompare(b.name);
+      return left - right || tieOrder(a, b);
     });
 }
