@@ -99,7 +99,7 @@ export default function MobileMapShell({
   onBack, onHome, activeQuery, onClearQuery, onNearMe, nearMeStatus, nearMeError,
   onDismissNearMeError, nearbyCount, pin, onDismissPin, drinkFiltersActive,
   drinkLaneLabel, experienceFilterLabel, priceCap, zoneActive, savedOnlyActive = false,
-  openNowActive, lastOrdersActive, beerGardenActive, outdoorSeatingActive, onOpenControls, mapNotice, rouletteControl,
+  openNowActive, lastOrdersActive, beerGardenActive, outdoorSeatingActive, hiddenKinds, onOpenControls, mapNotice, rouletteControl,
   searchProps, searchContent, filtersContent, drinkContent, tflContent, tonightContent,
   layersContent, palContent, momentContent, nearMeContent, areaContent, chooseAreaContent,
   chooseAreaOpening = false, sheetsEnabled = true, drinkChip = null, pintsActive, onDrinkChip, onList, listOpen = false, budgetChip,
@@ -153,6 +153,7 @@ export default function MobileMapShell({
   lastOrdersActive?: boolean;
   beerGardenActive?: boolean;
   outdoorSeatingActive?: boolean;
+  hiddenKinds?: number;
   /** The pint price cap in pounds, or null with no cap. It counts as a filters refinement. */
   priceCap: number | null;
   onOpenControls: (tab: "prices" | "key") => void;
@@ -250,6 +251,7 @@ export default function MobileMapShell({
     lastOrdersActive,
     beerGardenActive,
     outdoorSeatingActive,
+    hiddenKinds,
   });
   const requestedSheet = contextualSheetKind(overlay, sheetsEnabled, cityId);
   const pickerReady = useLogIntentFallbackReady(requestedSheet === "moment");
