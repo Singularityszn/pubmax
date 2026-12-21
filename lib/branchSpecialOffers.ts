@@ -1,5 +1,6 @@
 import chain from "@/data/winter_chain_offers.json";
 import independent from "@/data/independent_pub_offers.json";
+import craftUnion from "@/data/craft_union_offers.json";
 
 type SpecialOfferBranch = {
   name: string;
@@ -17,5 +18,7 @@ export const specialOfferEntries: [string, SpecialOfferBranch][] = [
     venueId, { name, address, source, checkedAt, offers: chain.bottleAndSpiritOffers },
   ]),
 ];
+
+export const untimedDealVenueIds = [...Object.keys(craftUnion.branches), ...specialOfferEntries.map(([id]) => id)];
 
 export const specialOfferNotice = independent.notice;

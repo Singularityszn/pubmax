@@ -2,6 +2,8 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
+import MapLayout from "@/app/map/layout";
+import { PubHappyHour as MapPubHappyHour } from "@/components/offers/MapOfferIndex";
 import { PubHappyHour } from "@/components/offers/OfferWindow";
 import craftUnion from "@/data/craft_union_offers.json";
 import { specialOfferEntries } from "@/lib/branchSpecialOffers";
@@ -15,8 +17,8 @@ it("shows only branch-specific terms and never promises a time or a calendar eve
   vi.setSystemTime(new Date("2026-12-19T16:00:00Z"));
   const host = document.createElement("div");
   const root = createRoot(host);
-  async function view(venueId: string, enabled = true) {
-    await act(async () => root.render(<PubHappyHour venueId={venueId} enabled={enabled} />));
+  async function view(venueId: string) {
+    await act(async () => root.render(<PubHappyHour venueId={venueId} />));
     await act(async () => { vi.advanceTimersByTime(1); });
   }
   try {
@@ -37,10 +39,32 @@ it("shows only branch-specific terms and never promises a time or a calendar eve
     await view("venue-mcr-1v8tw6a");
     expect(host.textContent).toContain("Two bottled ciders for £7");
     expect(host.textContent).not.toContain("more");
-    await view("venue-lds-4hm7zo", false);
-    expect(host.textContent).toBe("");
     await view("The Crown");
     expect(host.textContent).toBe("");
+  } finally {
+    await act(async () => root.unmount());
+    vi.useRealTimers();
+  }
+});
+
+it("opens an untimed deal on the map at a pub with no timed offer", async () => {
+  const id = "venue-lds-4hm7zo";
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date("2026-12-19T16:00:00Z"));
+  const host = document.createElement("div");
+  const root = createRoot(host);
+  async function open(enabled: boolean) {
+    await act(async () => {
+      root.render(<MapLayout><MapPubHappyHour venueId={id} enabled={enabled} /></MapLayout>);
+      await vi.dynamicImportSettled();
+    });
+    await act(async () => { vi.advanceTimersByTime(1); });
+  }
+  try {
+    await open(true);
+    expect(host.textContent).toContain("Two bottled lagers for £7");
+    await open(false);
+    expect(host.textContent).not.toContain("Two bottled lagers");
   } finally {
     await act(async () => root.unmount());
     vi.useRealTimers();
