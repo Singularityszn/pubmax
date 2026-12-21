@@ -1,0 +1,67 @@
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+
+import { setProviderIdentity } from "@/lib/authProviderRevision";
+import { renewLocationWatches } from "@/lib/mapLocationExposure";
+import { liveShareSnapshot, reconcileLiveLocationShare, startLiveLocationShare, stopLiveLocationShare } from "@/lib/planLiveLocationShare";
+
+vi.mock("@/lib/authClient", () => ({ getAccessToken: vi.fn(async () => "crew-account-token") }));
+
+const SEAT = { planId: "11111111-1111-4111-8111-111111111111", via: "plan" as const };
+const request = vi.fn(async () => new Response("{}"));
+
+let onFix: PositionCallback;
+let onError: PositionErrorCallback;
+const watchPosition = vi.fn((success: PositionCallback, error: PositionErrorCallback) => {
+  onFix = success;
+  onError = error;
+  return 7;
+});
+const clearWatch = vi.fn();
+const fix = () =>
+  onFix({ coords: { latitude: 51.5, longitude: -0.1, accuracy: 9.6 }, timestamp: Date.now() } as GeolocationPosition);
+
+async function pressNearMe(during?: () => void) {
+  renewLocationWatches();
+  during?.();
+  await Promise.resolve();
+}
+
+beforeEach(async () => {
+  vi.stubGlobal("document", { visibilityState: "visible" });
+  setProviderIdentity("supabase", "sharer");
+  startLiveLocationShare(SEAT, {
+    geolocation: { watchPosition, clearWatch, getCurrentPosition: vi.fn() } as unknown as Geolocation,
+    request,
+  });
+  fix();
+  await vi.waitFor(() => expect(liveShareSnapshot(SEAT.planId).status).toBe("on"));
+});
+
+afterEach(async () => {
+  await stopLiveLocationShare(SEAT, { request });
+  setProviderIdentity("supabase", null);
+  vi.unstubAllGlobals();
+  vi.clearAllMocks();
+});
+
+it("keeps sharing through ten Near me presses and sends nothing more", async () => {
+  for (let press = 0; press < 10; press += 1) {
+    await pressNearMe();
+    fix();
+  }
+  expect(watchPosition).toHaveBeenCalledTimes(11);
+  expect(clearWatch).toHaveBeenCalledTimes(10);
+  expect(request).toHaveBeenCalledTimes(1);
+  expect(liveShareSnapshot(SEAT.planId).status).toBe("on");
+});
+
+it.each([
+  ["Stop", () => { void stopLiveLocationShare(SEAT, { request }); }],
+  ["a sign-out", () => setProviderIdentity("supabase", null)],
+  ["the end of the night", () => reconcileLiveLocationShare(SEAT, { visibility: "member", live: false, sharing: false, endsAt: null, people: [] })],
+  ["a refusal", () => onError({ code: 1 } as GeolocationPositionError)],
+])("%s during a press ends the share, and no later press starts it again", async (_name, end) => {
+  await pressNearMe(end);
+  await pressNearMe();
+  expect(watchPosition).toHaveBeenCalledTimes(1);
+});

@@ -3,7 +3,7 @@ import { useCallback, useRef, type RefObject } from "react";
 import { currentCameraRequestToken, isLatestCameraRequest, nextCameraRequestToken } from "@/lib/cameraIntent";
 import type { CityId } from "@/lib/cities";
 import { writeMapChosenArea } from "@/lib/mapChosenArea";
-import { latchMapReaderLocationWatch, renewMapReaderLocationWatch } from "@/lib/mapReaderPosition";
+import { latchMapReaderLocationWatch } from "@/lib/mapReaderPosition";
 import {
   isSamePlace, nearMeLocationFailure, nearMeLocationMessage, nearMeUpdateMessage, requestNearMePosition, type NearMeFix,
 } from "@/lib/nearMeLocation";
@@ -16,12 +16,6 @@ export type PendingNearMeRequest = NearMeRequest & { location: UserLocation } & 
   | { kind: "map"; mode: NearMeMode }
   | { kind: "crawl"; stopCount: number }
 );
-
-/** After an answer the map asks the device again. A first answer may be a recent position. */
-function requestPosition(last: NearMeFix | null, onFix: (fix: NearMeFix) => void, onError: PositionErrorCallback): void {
-  renewMapReaderLocationWatch();
-  requestNearMePosition(last, onFix, onError);
-}
 
 export function useNearMeRequests({
   cityId, stopCount, answeredLocation, invalidatePrivateCamera, setNearbyError, setNearbyLoading,
@@ -72,7 +66,7 @@ export function useNearMeRequests({
       setNearbyError(nearMeLocationMessage("unsupported"));
       return;
     }
-    requestPosition(answered.current, (fix) => {
+    requestNearMePosition(answered.current, (fix) => {
       if (!request.isCurrent()) return;
       const location = { lat: fix.lat, lng: fix.lng };
       answered.current = fix;
@@ -103,7 +97,7 @@ export function useNearMeRequests({
       return;
     }
     const last = answered.current ?? (mode === "update" && answeredLocation ? { ...answeredLocation, at: 0 } : null);
-    requestPosition(mode === "update" || mode === "tap" ? last : null, (fix) => {
+    requestNearMePosition(mode === "update" || mode === "tap" ? last : null, (fix) => {
       if (!request.isCurrent()) return;
       answered.current = fix;
       const location = { lat: fix.lat, lng: fix.lng };

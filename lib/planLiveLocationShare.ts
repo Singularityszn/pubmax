@@ -52,7 +52,7 @@ type Session = Expiry & {
   geolocation: Geolocation;
   request: Request;
   now: () => number;
-  watchId: number | null;
+  endWatch: (() => void) | null;
   heartbeat: ReturnType<typeof setInterval> | null;
   sent: { at: number; fix: PlanLiveLocationFix } | null;
   pending: PlanLiveLocationFix | null;
@@ -142,10 +142,10 @@ export function liveShareCrewStopSeat(): LiveLocationSeat | null {
 
 function halt(current: Session): void {
   current.ownerSignal.removeEventListener("abort", current.onOwnerChange);
-  if (current.watchId !== null) current.geolocation.clearWatch(current.watchId);
+  current.endWatch?.();
   if (current.heartbeat !== null) clearInterval(current.heartbeat);
   if (current.expiry !== null) clearTimeout(current.expiry);
-  current.watchId = null;
+  current.endWatch = null;
   current.heartbeat = null;
   current.expiry = null;
   current.pending = null;
@@ -314,14 +314,14 @@ export function startLiveLocationShare(seat: LiveLocationSeat, deps: Deps = {}):
       return request(target, method, body, signal, options);
     },
     now,
-    watchId: null, heartbeat: null, sent: null, pending: null, inFlight: null, startAt: now(), endsAt: null, expiry: null,
+    endWatch: null, heartbeat: null, sent: null, pending: null, inFlight: null, startAt: now(), endsAt: null, expiry: null,
   };
   session = current;
   ownerSignal.addEventListener("abort", current.onOwnerChange, { once: true });
   setExpiry(seat.planId, current, deps.endsAt ? Date.parse(deps.endsAt) : null, now());
   if (session !== current) return;
   publish(seat.planId, "asking", seat);
-  current.watchId = watchCurrentPosition((position) => onFix(current, position), (error) => onError(current, error), WATCH_OPTIONS, geolocation);
+  current.endWatch = watchCurrentPosition((position) => onFix(current, position), (error) => onError(current, error), WATCH_OPTIONS, geolocation);
   // A phone standing still may report nothing. Ask again so the crew sees a fresh dot.
   current.heartbeat = setInterval(() => {
     if (session !== current || document.visibilityState !== "visible" || (current.sent && current.now() - current.sent.at < LIVE_LOCATION_HEARTBEAT_MS)) return;
