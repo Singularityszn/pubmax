@@ -2,7 +2,10 @@ import { describe, expect, it } from "vitest";
 
 import { crawlShareMapHref, curatedCrawlMapHref, curatedCrawls, curatedCrawlsForBand, discoveredCuratedCrawls, placeStoryMapHref } from "@/lib/curatedCrawls";
 import { curatedWalkKm } from "@/lib/curatedWalk";
+import { listEnabledCities } from "@/lib/cities";
+import { curatedCrawlsForCityAsync } from "@/lib/cityStoryCatalog.async";
 import { landmarks } from "@/lib/landmarks";
+import { isVerifiedClosedVenue } from "@/lib/verifiedClosedPubs";
 import { ALT_CRAWL_STYLES, seedCrawlState } from "@/lib/crawlUrl";
 import { groupVenuePrices, type CrawlStyle, type VenuePrice } from "@/lib/venues";
 import { PINT_DATASET as dataset } from "./helpers/bundledData";
@@ -108,6 +111,16 @@ describe("curated crawls", () => {
         crawl.venueIds.length,
       );
     }
+  });
+
+  it("sends nobody to a pub on our closure list, in any city", async () => {
+    const cities = await Promise.all(listEnabledCities().map(({ id }) => curatedCrawlsForCityAsync(id)));
+    const crawls = cities.flat();
+    expect(crawls).toEqual(expect.arrayContaining(curatedCrawls));
+    expect(crawls.length).toBeGreaterThan(curatedCrawls.length);
+    const closed = crawls.flatMap(({ id, venueIds }) =>
+      venueIds.filter(isVerifiedClosedVenue).map((venueId) => `${id}: ${venueId}`));
+    expect(closed, "Take the closed pub out of the written walk, and correct the number of pubs in its words. Until then the map skips a stop number and draws no line.").toEqual([]);
   });
 
   it("every startLandmarkId, when set, resolves to a real landmark (story 27)", () => {
