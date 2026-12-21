@@ -204,6 +204,10 @@
   white-space: normal;
 }
 
+.mapToolbarSearchQuoted {
+  white-space: nowrap;
+}
+
 .mapToolbarSearchQuery {
   display: inline-block;
   max-width: min(20ch, 45%);
@@ -214,10 +218,10 @@
   vertical-align: bottom;
 }
 
-.mapToolbarSearchQualifier {
-  min-width: 0;
-  overflow-wrap: break-word;
-  white-space: normal;
+.mapToolbarSearchActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .mapToolbarSearchRecovery {

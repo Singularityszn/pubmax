@@ -664,26 +664,30 @@ export default function MapToolbar({
           aria-atomic="true"
         >
           <span className="mapToolbarSearchStatusCopy">
-            <span>No venues on this map match “</span>
-            <span className="mapToolbarSearchQuery" title={trimmedQuery}>
-              {trimmedQuery}
+            No venues on this map match{" "}
+            <span className="mapToolbarSearchQuoted">
+              “
+              <span className="mapToolbarSearchQuery" title={trimmedQuery}>
+                {trimmedQuery}
+              </span>
+              ”
             </span>
-            <span className="mapToolbarSearchQualifier">
-              ”{narrowed ? " with your current filters" : ""}.
-            </span>
+            {narrowed ? " with your current filters" : ""}.
           </span>
-          {searchProps ? (
-            <button type="button" className="mapToolbarSearchRecovery" onClick={openSearchList}>
-              Search all places
+          <span className="mapToolbarSearchActions">
+            {searchProps ? (
+              <button type="button" className="mapToolbarSearchRecovery" onClick={openSearchList}>
+                Search all places
+              </button>
+            ) : null}
+            <button
+              type="button"
+              className="mapToolbarSearchRecovery"
+              onClick={() => onQueryChange("")}
+            >
+              Clear search
             </button>
-          ) : null}
-          <button
-            type="button"
-            className="mapToolbarSearchRecovery"
-            onClick={() => onQueryChange("")}
-          >
-            Clear search
-          </button>
+          </span>
         </div>
       ) : null}
 
