@@ -16,6 +16,7 @@ import { useEffect, useId, useState, type FormEvent } from "react";
 import { useViewerSession } from "@/components/auth/useViewerSession";
 import SignInButton from "@/components/auth/SignInButton";
 import { errorMessageFrom, offlineOrMessage } from "@/lib/apiErrorMessage";
+import { attachPhotos, photoFitMessage } from "@/lib/attachPhotos";
 import { authedActionFetch } from "@/lib/authedFetch";
 import {
   REGULAR_NIGHT_REPORT_INVITE,
@@ -122,10 +123,10 @@ export default function AddRegularNight({
     body.set("weekday", String(checked.weekday));
     if (checked.startTime) body.set("startTime", checked.startTime);
     if (checked.note) body.set("note", checked.note);
-    body.set("photo", photo);
     setPhase("sending");
     setError("");
     try {
+      await attachPhotos(body, { photo });
       const response = await authedActionFetch(
         "/api/regular-nights",
         { method: "POST", body },
@@ -138,8 +139,8 @@ export default function AddRegularNight({
         return;
       }
       setPhase("sent");
-    } catch {
-      setError(offlineOrMessage(FAILED));
+    } catch (error) {
+      setError(photoFitMessage(error, offlineOrMessage(FAILED)));
       setPhase("open");
     }
   }

@@ -30,6 +30,7 @@ import {
   buildOptimisticSpillDrop, buildOptimisticSpillRetryPayload, createOptimisticSpillPhotoPreview,
   failOptimisticSpill, readOptimisticSpills, upsertOptimisticSpill, writeOptimisticSpills,
 } from "@/lib/optimisticSpillPost";
+import { jpegFile } from "@/__tests__/helpers/jpegFile";
 
 type Request = { body: FormData; resolve: (response: Response) => void; reject: (error: Error) => void };
 let requests: Request[];
@@ -168,7 +169,7 @@ it("sends a conflicted retry as a new drop under one fresh key that later retrie
     createObjectURL: vi.fn(() => "blob:bill"),
     revokeObjectURL: vi.fn(),
   }));
-  const bill = new Blob(["bill"], { type: "image/jpeg" });
+  const bill = new Blob([jpegFile("bill.jpg")], { type: "image/jpeg" });
   seed("request-1", createOptimisticSpillPhotoPreview(bill));
   const entry = () => readOptimisticSpills(localStorage).find((stored) => stored.clientRequestId === "request-1");
 
