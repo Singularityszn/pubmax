@@ -22,6 +22,7 @@
 // allowed states its own exception in `nonFirstPartyException`, naming what it
 // may take, so the permission is as narrow as the decision that granted it.
 
+import { areaNewsSources } from "./areaNewsSources.ts";
 import { pubPintSources } from "./pubPintSources.ts";
 
 /** Why a source is not read this run. */
@@ -72,7 +73,13 @@ export type HarvestSourceKind =
   | "price-listing"
   // A listings site's public city pages, read by one structured reader into
   // What's-On rows. Never a venue's own page, so never the Context.dev lane.
-  | "event-listing";
+  | "event-listing"
+  // A search or page-reading service that a job asks instead of the publisher.
+  // Its own terms bind, beside the terms of each page it reads for us.
+  | "search-service"
+  // A news publisher the area-news job may read, one row for each. Only
+  // `isHarvestableAreaNewsUrl` grants it, so no other lane may read its pages.
+  | "area-news";
 
 type HarvestSourceAccess =
   | { allowed: true; evidence: string; checkedOn: string }
@@ -626,6 +633,7 @@ export const HARVEST_SOURCES: readonly HarvestSource[] = [
     access: { allowed: true, evidence: "Captain decision, 5 Dec 2026. robots.txt allows all.", checkedOn: "2026-12-05" },
     notes: "Read by scripts/build_pubexchange_prices.py into data/uk_prices/pubexchange.json, carried into the bundle as `listing-site` rows.",
   },
+  ...areaNewsSources,
   ...pubPintSources,
   {
     id: "pint-prices-com",

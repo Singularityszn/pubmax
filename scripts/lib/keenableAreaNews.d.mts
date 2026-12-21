@@ -30,7 +30,7 @@ export type ExtractedFactClassification =
   | { status: "expired" }
   | { status: "invalid" };
 
-export const KEENABLE_API_BASE: string;
+export const KEENABLE_SOURCE_ID: string;
 export const KEENABLE_TITLE: string;
 export const KNOWN_AREA_SLUGS: ReadonlySet<string>;
 export const AREA_NEWS_EXTRACT_PROMPT: string;

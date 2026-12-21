@@ -1,5 +1,6 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { openDataSourceUrl } from "@/lib/harvest/sourcePolicy";
 import {
   buildAreaNewsEntry,
   classifyExtractedFact,
@@ -9,6 +10,11 @@ import {
   searchKeenable,
 } from "../scripts/lib/keenableAreaNews.mjs";
 import { defined } from "@/__tests__/helpers/defined";
+
+vi.mock("@/lib/harvest/sourcePolicy", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/harvest/sourcePolicy")>();
+  return { ...actual, openDataSourceUrl: vi.fn(actual.openDataSourceUrl) };
+});
 
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -28,7 +34,30 @@ const FACT = {
 // dated 27 August 2026 must be judged against a pinned clock, never the wall clock.
 const NOW = Date.parse("2026-08-28T12:00:00Z");
 
-describe("Keenable area-news client", () => {
+describe("Keenable area-news fence", () => {
+  it("asks Keenable nothing while the source table refuses it", async () => {
+    const fetchImpl = vi.fn();
+    await expect(searchKeenable("pubs", { env: {}, fetchImpl })).rejects.toThrow("sourcePolicy refuses keenable-search");
+    await expect(
+      fetchKeenable("https://catererlicensee.com/article", { env: {}, fetchImpl }),
+    ).rejects.toThrow("sourcePolicy refuses keenable-search");
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+});
+
+describe("Keenable area-news client, when the source table allows it", () => {
+  beforeEach(() => {
+    vi.mocked(openDataSourceUrl).mockImplementation((_id, path) => new URL(path, "https://api.keenable.ai/"));
+  });
+
+  it("asks for no page outside the registered publishers", async () => {
+    const fetchImpl = vi.fn();
+    await expect(fetchKeenable("https://example.com/article", { env: {}, fetchImpl })).rejects.toThrow(
+      "requires a page of a registered news publisher",
+    );
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
   it("uses the keyless public search endpoint when no API key is configured", async () => {
     const fetchImpl = vi.fn().mockResolvedValue(jsonResponse({ query: "pubs", results: [] }));
 
@@ -81,7 +110,7 @@ describe("Keenable area-news client", () => {
   it("fetches a page and fails loudly when content is absent", async () => {
     const fetchImpl = vi.fn().mockResolvedValue(
       jsonResponse({
-        url: "https://example.com/article",
+        url: "https://catererlicensee.com/article",
         title: "Article",
         content: "# Article\n\nA real page.",
         published_at: 1_787_000_000,
@@ -89,12 +118,12 @@ describe("Keenable area-news client", () => {
     );
 
     await expect(
-      fetchKeenable("https://example.com/article", { env: {}, fetchImpl }),
+      fetchKeenable("https://catererlicensee.com/article", { env: {}, fetchImpl }),
     ).resolves.toMatchObject({ content: "# Article\n\nA real page." });
     expect(defined(fetchImpl.mock.calls[0])[0]).toContain("/v1/fetch/public?url=");
 
     const emptyFetch = vi.fn().mockResolvedValue(jsonResponse({ content: "" }));
-    await expect(fetchKeenable("https://example.com/article", { env: {}, fetchImpl: emptyFetch })).rejects.toThrow(
+    await expect(fetchKeenable("https://catererlicensee.com/article", { env: {}, fetchImpl: emptyFetch })).rejects.toThrow(
       "Keenable fetch response did not contain content",
     );
   });
