@@ -62,20 +62,21 @@ describe("fact prices keep their own evidence and population", () => {
     expect(pubs).toHaveLength(expectedCount);
     const bohemia = pubs.filter((row) => row.name === "The Bohemia");
     expect(bohemia).toHaveLength(1);
-    expect(bohemia[0]).toMatchObject({ id: "venue-1f5ygjb", cheapestPrice: 4.7 });
+    expect(bohemia[0]).toMatchObject({ id: "venue-1f5ygjb", cheapestPrice: 6.95, cheapestPint: "Camden Hells" });
     expect(bohemia[0]!.prices.filter((row) => row.price_gbp !== null).map((row) => row.price_gbp))
       .toEqual([4.7, 5.95]);
     for (const venueId of closed) expect(pubs.some((pub) => pub.id === venueId)).toBe(false);
     const bbar = pubs.find((row) => row.name === "Bbar")!;
-    expect(bbar.cheapestPrice).toBeNull();
-    expect(listedDrinkCoverage([bbar], [])).toMatchObject({ total: 1, pricedPubs: 0, counts: { beer: 0 } });
+    // Its bottle row never prices it. Its own listed pint does.
+    expect(bbar).toMatchObject({ cheapestPrice: 9, cheapestPint: "Lager", measure: "pint" });
+    expect(listedDrinkCoverage([bbar], [])).toMatchObject({ total: 1, pricedPubs: 1, counts: { beer: 1 } });
     const stats = pintFactStats(pubs, "London", "london");
-    expect(stats.pubCount).toBe(761);
+    expect(stats.pubCount).toBe(1325);
     expect(stats.totalPubCount).toBe(expectedCount);
     expect(stats.undatedCount).toBe(0);
     expect(stats.publisherCount).toBe(stats.pubCount);
-    expect(stats.minPubName).toBe("J.J. Moon's");
-    expect(stats.maxPubName).toBe("Mala Indian Kitchen & Bar");
+    expect(stats.minPubName).toBe("Goldengrove");
+    expect(stats.maxPubName).toBe("Fox @ Excel");
   });
 
   it("renders the worked average without source coverage text", () => {

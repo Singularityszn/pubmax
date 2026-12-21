@@ -113,7 +113,11 @@ export function listBoroughs(venues: Venue[]): BoroughSummary[] {
     entry.pubCount += 1;
     const price = comparableVenuePint(venue, null, false);
     if (price !== null && !isNonPublicVenue(venue)) {
-      if (entry.cheapestGbp === null || price < entry.cheapestGbp) {
+      // A tie goes to the name pubsInBorough lists first, so the index and the page agree.
+      if (
+        entry.cheapestPint === null || entry.cheapestGbp === null || price < entry.cheapestGbp ||
+        (price === entry.cheapestGbp && venue.name.localeCompare(entry.cheapestPint.venueName) < 0)
+      ) {
         entry.cheapestGbp = price;
         entry.cheapestPint = { venueId: venue.id, venueName: venue.name, evidence: venuePriceEvidence(venue, price, false) };
       }

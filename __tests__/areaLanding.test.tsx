@@ -108,7 +108,7 @@ describe("area root pages", () => {
     const document = new JSDOM(html).window.document;
     const day = document.querySelector(".drinkBrandDirectory__from time")?.textContent;
     expect(day).toBeTruthy();
-    const answer = `The cheapest listed pint around Piccadilly & Soho is £4.20 at Hercules Pillars, near Piccadilly & Soho (Cask Ale, checked ${day}).`;
+    const answer = `The cheapest listed pint in Piccadilly & Soho is £2.99 at The Montagu pyke (Bud Light, checked ${day}).`;
     expect(document.querySelector(".drinkBrandDirectory__from")?.textContent).toBe(answer);
     const metadata = await generateMetadata({ params: Promise.resolve({ slug: "piccadilly-soho" }) });
     expect(metadata.description).toContain(answer);

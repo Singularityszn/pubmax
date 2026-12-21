@@ -200,7 +200,7 @@ describe("borough price evidence", () => {
     expect(listBoroughs(dataset.venues)[0]?.cheapestGbp).toBe(3.5);
   });
 
-  it("preserves the first index tie, alphabetical chapter ties and non-public exclusion", () => {
+  it("breaks index and chapter ties on the same name, and excludes non-public bars", () => {
     dataset.venues = groupVenuePrices([
       price(),
       price({ pub_name: "Alpha Arms", address: "2 Test Street" }),
@@ -208,7 +208,7 @@ describe("borough price evidence", () => {
     ]);
     const summary = listBoroughs(dataset.venues)[0]!;
     expect(summary.cheapestGbp).toBe(3.5);
-    expect(summary.cheapestPint?.venueName).toBe("The Selected Arms");
+    expect(summary.cheapestPint?.venueName).toBe("Alpha Arms");
     expect(pubsInBorough(dataset.venues, "westminster").map((pub) => pub.name)).toEqual(["Alpha Arms", "The Selected Arms", "UCL Students' Union"]);
   });
 
