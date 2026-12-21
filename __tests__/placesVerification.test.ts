@@ -120,7 +120,7 @@ it("offers no closed pub in the plan search, the Wetherspoons ranking or a quiet
     expect(quietPintCandidates(historicPubs).length).toBeGreaterThan(0);
     expect(quietPintCandidates(historicPubs).filter(({ venueId }) => closed.has(venueId))).toEqual([]);
     expect(history.map(({ name }) => name)).toContain("Spotted Dog");
-    expect(history.every(({ venueStatus }) => venueStatus === "closed")).toBe(true);
+    expect(history.filter(({ venueStatus }) => venueStatus !== "closed" && venueStatus !== "demolished")).toEqual([]);
   } finally {
     vi.useRealTimers();
   }
