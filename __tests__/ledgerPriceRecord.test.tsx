@@ -49,8 +49,8 @@ function view(listedPint: VenueListedPint | null = null, venueId = "venue-1vle94
   );
 }
 async function render() { await act(async () => root.render(view())); }
-function answer(pintPrice: LedgerPintPrice | null) {
-  return new Response(JSON.stringify({ pintPrice, publicPricePresence: pintPrice ? "present" : "absent", claims: [], entries: [], familyEntries: [] }));
+function answer(pintPrice: LedgerPintPrice | null, publicPricePresence = pintPrice ? "present" : "absent") {
+  return new Response(JSON.stringify({ pintPrice, publicPricePresence, claims: [], entries: [], familyEntries: [] }));
 }
 beforeEach(() => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -71,13 +71,18 @@ describe("Ledger price record", () => {
     expect(container.textContent).not.toContain("Over 30 days old");
     expect(container.textContent).not.toContain("No pint price");
   });
-  it("keeps Hatton's dated report without a competing modelled figure", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => answer(report)));
-    await act(async () => root.render(view(null, "venue-1vle947", { estimate: {
-      priceGbp: 6.5, basis: "regional_baseline", sampleSize: 120, computedAt: "2026-10-01T12:00:00Z",
-    } })));
+  it("keeps the estimate that the map shows, with an unconfirmed report below it", async () => {
+    const estimate = { priceGbp: 6.5, basis: "regional_baseline", sampleSize: 120, computedAt: "2026-10-01T12:00:00Z" };
+    vi.stubGlobal("fetch", vi.fn(async () => answer(report, "absent")));
+    await act(async () => root.render(view(null, "venue-1vle947", { estimate })));
+    expect(container.textContent).toMatch(/£6\.50.*A drinker logged £4\.70\./);
+    expect(container.querySelector("a")?.getAttribute("href")).toBe("/p/hatton-report");
+  });
+  it("shows a confirmed report and no estimate", async () => {
+    const estimate = { priceGbp: 6.5, basis: "regional_baseline", sampleSize: 120, computedAt: "2026-10-01T12:00:00Z" };
+    vi.stubGlobal("fetch", vi.fn(async () => answer({ ...report, state: "confirmed" })));
+    await act(async () => root.render(view(null, "venue-1vle947", { estimate })));
     expect(container.textContent).toContain("£4.70");
-    expect(container.textContent).not.toContain("Over 30 days old");
     expect(container.textContent).not.toContain("£6.50");
   });
   it("keeps the cached server document neutral until public reports are read", () => {

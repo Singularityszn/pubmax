@@ -275,6 +275,29 @@ it("reuses the map's confirmed absence when an estimated pub opens with no repor
   }
 });
 
+it.each([
+  ["keeps the estimate above a report that nobody confirmed", {}, "absent", /^£5\.20.*A drinker logged £4\.10\./],
+  ["names the drink when the report is not a pint", { drinkCategory: "wine" as const }, "absent", /^£5\.20.*A drinker logged £4\.10 for wine\./],
+  ["gives the place to a signed-in drinker's report", { accountVerified: true as const }, "present", /^£4\.10/],
+])("%s", async (_name, fields, presence, shown) => {
+  const row = { id: "row", venueId: pub.id, drinkCategory: "beer" as const, priceGbp: 4.1, submittedAt: Date.now() - 60_000, source: "community" as const, ...fields };
+  vi.stubGlobal("fetch", vi.fn(async (url: string) => Response.json(url.includes("base-price-presence")
+    ? { presence: { [pub.id]: presence } } : { listedPriceStatus: "empty" })));
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  const estimate = { basis: "locality" as const, detail: "Test Street", sampleSize: 12, priceGbp: 5.2, computedAt: "2026-12-16T12:00:00Z" };
+  try {
+    await act(async () => root.render(createElement(UnverifiedPubSheet, {
+      pub: { ...pub, estimate }, communityPrices: { ...communityPrices, byVenueId: new Map([[pub.id, [row]]]) },
+    })));
+    const block = container.querySelector(".contributorPrice");
+    expect(block?.textContent).toMatch(shown);
+    expect(block?.querySelector(".reportBtn")).not.toBeNull();
+  } finally {
+    await act(async () => root.unmount());
+  }
+});
+
 it("points to the menu at a wine-only bar and clears the tag on an empty neighbour", async () => {
   const bar = { ...pub, kind: "bar" as const };
   const wine = {

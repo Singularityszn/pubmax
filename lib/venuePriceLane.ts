@@ -157,7 +157,7 @@ export function venuePriceFallbackPending(
   priceReadStatus: VenuePriceReadStatus,
   dropReadStatus: VenueDropReadStatus = "ready",
 ): boolean {
-  if (lane && lane.lane !== "estimate") return false;
+  if (lane && (lane.lane !== "estimate" || lane.report)) return false;
   return priceReadStatus === "idle" || priceReadStatus === "loading" || dropReadStatus === "idle";
 }
 

@@ -16,7 +16,7 @@ import { VenuePriceHistory } from "@/components/map/VenuePriceThen";
 import { displayDrinkName } from "@/components/listing/displayCase";
 import { formatGbp } from "@/lib/formatGbp";
 import { type LedgerPintPrice } from "@/lib/ledger";
-import { joinPriceFigures } from "@/lib/pintDropAgreement";
+import { joinPriceFigures, loggedPricesSentence } from "@/lib/pintDropAgreement";
 import { venuePriceLane, venuePriceLaneIsDrinkerLog, venuePriceLaneObservedGbp, type VenueBundlePrices, type VenuePriceLane } from "@/lib/venuePriceLane";
 import type { VenueListedPint } from "@/lib/venueListedPint";
 import type { LedgerPublishedPrice } from "@/lib/ledgerPublishedPrice";
@@ -218,10 +218,13 @@ export function LedgerPriceRecord({ venueId, sourcedPrice, bundle, publishedPric
   const publishedLane = publishedPrice.publishedLane?.lane === "estimate" && !readableBundle.estimate
     ? null : publishedPrice.publishedLane;
   const currentPriceGbp = priceLane ? venuePriceLaneObservedGbp(priceLane) : undefined;
-  const publishedRecord = publicPint && publishedLane?.lane === "estimate" ? null
+  const keepsEstimate = priceLane?.lane === "estimate";
+  const publishedRecord = publicPint && publishedLane?.lane === "estimate" && !keepsEstimate ? null
     : <LedgerPublishedPriceRecord publishedLane={publishedLane} listedPint={listedPint} venueId={venueId} />;
   const reportRecord = publicPint ? <>
-    {publicPint.split ? <p>{joinPriceFigures(publicPint.split.prices)}</p> : publicPint.priceGbp !== null ? (
+    {keepsEstimate && (publicPint.split || publicPint.priceGbp !== null) ? (
+      <p>{loggedPricesSentence(publicPint.split?.prices ?? [publicPint.priceGbp!])}</p>
+    ) : publicPint.split ? <p>{joinPriceFigures(publicPint.split.prices)}</p> : publicPint.priceGbp !== null ? (
       <p><PriceBadge>{formatGbp(publicPint.priceGbp)}</PriceBadge>{" "}{displayDrinkName(publicPint.drink) || "Beer"} · Pint</p>
     ) : null}
     <p>
@@ -232,7 +235,7 @@ export function LedgerPriceRecord({ venueId, sourcedPrice, bundle, publishedPric
   return (
     <section className="ledgerSection" aria-labelledby="ledgerPriceHeading">
       <h2 className="ledgerSectionTitle" id="ledgerPriceHeading">Price record</h2>
-      {priceLane && venuePriceLaneIsDrinkerLog(priceLane) ? <>{reportRecord}{publishedRecord}</> : <>{publishedRecord}{reportRecord}</>}
+      {priceLane && !keepsEstimate && venuePriceLaneIsDrinkerLog(priceLane) ? <>{reportRecord}{publishedRecord}</> : <>{publishedRecord}{reportRecord}</>}
       {!priceLane && state.status === "ready" && state.log.publicPricePresence === "absent" ? <p>No pint price is on record yet.</p>
         : !priceLane && state.status === "ready" && state.log.publicPricePresence === "present" ? <p>A public price is on record.</p>
         : !priceLane && (state.status === "unavailable" || state.status === "ready") ? <p role="status">

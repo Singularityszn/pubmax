@@ -346,7 +346,7 @@ describe("renewed venue price reads", () => {
     vi.unstubAllGlobals();
   });
 
-  it("suppresses the estimate on reselection until the new observed drop arrives", async () => {
+  it("holds the estimate on reselection until the new drop arrives, then shows both", async () => {
     await loadInitial();
     expect(output().pending).toBe(false);
     expect(output().html).toContain("£6.50");
@@ -361,8 +361,8 @@ describe("renewed venue price reads", () => {
     expect(output().html).not.toContain("£6.50");
     await answer(takeRead("/api/pint-drops"), [observed()]);
     expect(output().pending).toBe(false);
-    expect(output().html).toContain("£4.70");
-    expect(output().html).not.toContain("£6.50");
+    expect(output().html).toContain("£6.50");
+    expect(output().html).toContain("A drinker logged £4.70.");
     await act(async () => { drops.refreshVenueDrops(VENUE_ID); });
     expect(output().pending).toBe(false);
     expect(output().html).toContain("£4.70");
@@ -621,20 +621,6 @@ describe("the rendered Overview carries exactly one price door", () => {
     expect(html).not.toContain("Test menu");
     expect(html).not.toContain(firstDropNudgeCopy(VENUE_ID).line);
     expect(doorCount(html)).toBe(1);
-  });
-
-  it("withholds an estimate once a public price is known to be present", () => {
-    const estimated = venue({ publicPricePresence: "present",
-      bundlePrices: { estimate: { priceGbp: 6.5, computedAt: daysAgo(1), basis: "regional_baseline:camden", sampleSize: 8 } },
-    });
-    expect(renderOverview([], estimated)).not.toContain("£6.50");
-  });
-
-  it.each([undefined, "unknown"] as const)("labels the estimate when shared price presence is %s", (publicPricePresence) => {
-    const estimated = venue({ publicPricePresence,
-      bundlePrices: { estimate: { priceGbp: 6.5, computedAt: daysAgo(1), basis: "regional_baseline:camden", sampleSize: 8 } },
-    });
-    expect(renderOverview([], estimated)).toContain("£6.50");
   });
 
   it("holds an estimate during either read, then renders it after settlement", () => {

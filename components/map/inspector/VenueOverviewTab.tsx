@@ -11,7 +11,7 @@ import {
   priceStandingFor,
   type ConfirmedPriceInput,
 } from "@/lib/priceTier";
-import { joinPriceFigures, pintPriceSplitRange } from "@/lib/pintDropAgreement";
+import { loggedPricesSentence, pintPriceSplitRange } from "@/lib/pintDropAgreement";
 import { priceBand, priceBandAreaForVenue, type PriceBandArea } from "@/lib/priceBand";
 import { Amenity } from "@/components/map/venueInspectorBits";
 import type { AmenityStatus } from "@/lib/venueTruth";
@@ -427,9 +427,7 @@ function DrinkerReportNote({ lane }: { lane: VenuePriceLane }) {
   if (!report) return null;
   return (
     <small className="drinkerReportNote">
-      {report.lane === "disputed"
-        ? `Drinkers logged ${joinPriceFigures(report.split.prices)}.`
-        : `A drinker logged ${formatPrice(report.provisionalPrice)}.`}
+      {loggedPricesSentence(report.lane === "disputed" ? report.split.prices : [report.provisionalPrice])}
     </small>
   );
 }
