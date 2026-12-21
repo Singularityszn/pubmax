@@ -172,5 +172,168 @@
     "sourceUrl": "https://www.overdraftbars.co.uk/overdraft-shirley",
     "observedAt": "2026-12-19",
     "sourceName": "Overdraft Shirley"
+  },
+  {
+    "venueId": "venue-1d3sbn2",
+    "name": "Bull and Crown",
+    "observedAt": "2026-12-21",
+    "sourceUrl": "https://camra.org.uk/pubs/bull-on-the-green-chingford-155811",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-xwevxs",
+    "name": "Chalk Farm Tavern",
+    "observedAt": "2026-12-21",
+    "sourceUrl": "https://camra.org.uk/pubs/chalk-farm-tavern-london-124506",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-f59rhx",
+    "name": "Coachmakers Arms",
+    "observedAt": "2026-12-21",
+    "sourceUrl": "https://camra.org.uk/pubs/autumn-house-hammersmith-129590",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-1oxw0cl",
+    "name": "Swan Inn",
+    "observedAt": "2026-12-21",
+    "sourceUrl": "https://camra.org.uk/pubs/cafe-rouge-at-the-swan-ruislip-164546",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-jowqfg",
+    "name": "The Intrepid Fox",
+    "observedAt": "2026-12-21",
+    "sourceUrl": "https://camra.org.uk/pubs/intrepid-fox-london-129506",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-1n8iy76",
+    "name": "The Joiners Arms",
+    "longTerm": true,
+    "observedAt": "2026-12-21",
+    "sourceUrl": "https://camra.org.uk/pubs/joiners-arms-bethnal-green-155580",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-1tbwjr1",
+    "name": "The Montague Arms",
+    "longTerm": true,
+    "observedAt": "2026-12-21",
+    "sourceUrl": "https://camra.org.uk/pubs/montague-arms-peckham-158327",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-1as2p9w",
+    "name": "Windsor Castle",
+    "longTerm": true,
+    "observedAt": "2026-12-21",
+    "sourceUrl": "https://camra.org.uk/pubs/windsor-castle-maida-vale-129434",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-t4fgwh",
+    "name": "Denbigh Arms",
+    "goneForGood": "Homes since 2000",
+    "observedAt": "2026-12-21",
+    "sourceUrl": "https://camra.org.uk/pubs/denbigh-arms-london-129699",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-11sd2zf",
+    "name": "The Falcon",
+    "goneForGood": "Homes since 2010",
+    "observedAt": "2026-12-21",
+    "sourceUrl": "https://camra.org.uk/pubs/camden-falcon-london-125241",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-eo59g5",
+    "name": "The Tea Clipper",
+    "goneForGood": "Homes since 2016",
+    "observedAt": "2026-12-21",
+    "sourceUrl": "https://camra.org.uk/pubs/tea-clipper-knightsbridge-129068",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-nnvqqv",
+    "name": "The Colony Room",
+    "goneForGood": "Homes, read in 2024",
+    "observedAt": "2026-12-21",
+    "sourceUrl": "https://mysohotimes.co.uk/2024/02/26/the-colony-green-club-my-soho-times/",
+    "sourceName": "My Soho Times"
+  },
+  {
+    "venueId": "venue-174vln0",
+    "name": "Half-Way House",
+    "goneForGood": "A hotel",
+    "observedAt": "2026-12-21",
+    "sourceUrl": "https://pubology.co.uk/pubs/4442.html",
+    "sourceName": "London Pubology"
+  },
+  {
+    "venueId": "venue-3tf617",
+    "name": "The Alchemist",
+    "goneForGood": "Demolished in 2015",
+    "observedAt": "2026-12-21",
+    "sourceUrl": "https://camra.org.uk/pubs/stencil-bar-battersea-140140",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-1oon45a",
+    "name": "The Alexandra",
+    "goneForGood": "Demolished in 2015",
+    "observedAt": "2026-12-21",
+    "sourceUrl": "https://camra.org.uk/pubs/alexandra-new-barnet-157872",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-kgju04",
+    "name": "The Sir George Robey",
+    "goneForGood": "Demolished in 2015",
+    "observedAt": "2026-12-21",
+    "sourceUrl": "https://camra.org.uk/pubs/robey-finsbury-park-124822",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-1k89h7u",
+    "name": "The Paviours Arms",
+    "goneForGood": "Demolished in 2003",
+    "observedAt": "2026-12-21",
+    "sourceUrl": "https://camra.org.uk/pubs/paviours-arms-london-129693",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-1rqt57p",
+    "name": "Yorkshire Stingo",
+    "goneForGood": "Demolished in 1964",
+    "observedAt": "2026-12-21",
+    "sourceUrl": "https://pubology.co.uk/pubs/8401.html",
+    "sourceName": "London Pubology"
+  },
+  {
+    "venueId": "venue-bf0meh",
+    "name": "White Hart",
+    "goneForGood": "Demolished in 1889",
+    "observedAt": "2026-12-21",
+    "sourceUrl": "https://heritage.southwark.gov.uk/objects/3763/white-hart-inn",
+    "sourceName": "Southwark Heritage"
+  },
+  {
+    "venueId": "venue-3monbj",
+    "name": "Belle Sauvage",
+    "goneForGood": "Demolished in 1873",
+    "observedAt": "2026-12-21",
+    "sourceUrl": "https://en.wikipedia.org/wiki/Bell_Savage_Inn",
+    "sourceName": "Wikipedia"
+  },
+  {
+    "venueId": "venue-1ac6f6u",
+    "name": "Thatched House Tavern",
+    "goneForGood": "Demolished in 1862",
+    "observedAt": "2026-12-21",
+    "sourceUrl": "https://british-history.ac.uk/survey-london/vols29-30/pt1/pp459-471",
+    "sourceName": "Survey of London"
   }
 ]

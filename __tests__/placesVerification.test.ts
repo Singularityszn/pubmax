@@ -114,6 +114,26 @@ it("expires a sourced closure across both identities and the detail notice", () 
   }
 });
 
+it("keeps a pub that cannot come back closed for good", () => {
+  const paviours = { id: "venue-1k89h7u" };
+  const denbigh = { id: "venue-t4fgwh" };
+  const montague = { id: "venue-1tbwjr1" };
+  const chalkFarm = { id: "venue-xwevxs" };
+  const all = [paviours, denbigh, montague, chalkFarm];
+  vi.useFakeTimers();
+  try {
+    vi.setSystemTime(new Date("2026-12-21T12:00:00Z"));
+    expect(omitClosedCuratedVenues(all)).toEqual([]);
+    expect(confirmedPubClosure(paviours.id)?.label).toBe("Permanently closed");
+    expect(confirmedPubClosure(montague.id)?.label).toBe("Closed long term");
+    vi.setSystemTime(new Date("2036-12-21T12:00:00Z"));
+    expect(omitClosedCuratedVenues(all)).toEqual([montague, chalkFarm]);
+    expect(confirmedPubClosure(denbigh.id)?.label).toBe("Permanently closed");
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
 const ROOT = path.resolve(__dirname, "..");
 const FORBIDDEN_KEYS = [
   "displayName",
