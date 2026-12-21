@@ -154,5 +154,26 @@
     "sourceName": "Black Prince, Bexley",
     "sourceAddress": "Bexley, Greater London",
     "displayAddress": "Holiday Inn, Southwold Road, Bexley, DA5 1ND"
+  },
+  {
+    "osmId": "node/387542886",
+    "name": "Corners",
+    "address": "75, Maple Road, Surbiton, KT6 4AG",
+    "id": "venue-ze4pj1",
+    "ownerName": "corners",
+    "metres": 10,
+    "sourceName": "Gordon Bennett (closed)",
+    "sourceAddress": "75, Maple Road, Surbiton, KT6 4AG"
+  },
+  {
+    "osmId": "node/13537189301",
+    "name": "Cornerstone",
+    "address": "The Rotunda, Clarence Street, Kingston, KT1 1QJ",
+    "id": "venue-15iodj9",
+    "ownerName": "cornerstone",
+    "metres": 10,
+    "sourceName": "vacant",
+    "sourceAddress": "Kingston upon Thames",
+    "displayAddress": "The Rotunda, Clarence Street, Kingston, KT1 1QJ"
   }
 ]
