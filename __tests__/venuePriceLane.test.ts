@@ -818,7 +818,7 @@ describe("the base-pub price summary", () => {
   it("shows a lone community report before no-price framing", () => {
     const view = renderPrice([price], "ready");
     expect(view.textContent).toContain("£4.60");
-    expect(view.querySelector(".unverifiedPubTag")?.textContent).toBe("Price");
+    expect(view.querySelector(".unverifiedPubTag")).toBeNull();
     expect(view.textContent).not.toContain("No price yet");
     expect(view.textContent).not.toContain("Nobody has logged");
   });

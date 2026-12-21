@@ -13,7 +13,7 @@ import { CLUSTER_FIGURE_EXPR } from "@/components/map/canvas/filters";
 import type { DrinkCategory } from "@/lib/drinks";
 import { TWENTY_BUYS_BUDGET_PENCE, takeTwentyBuysCountUp, twentyBuysUnits } from "@/lib/twentyBuys";
 
-const PIN_LAYERS = ["pubs-point", "pubs-point-selected", "pubs-price-pill", "pubs-price-pill-selected", "uk-base-point", "uk-base-unnamed-point", "coffee-pilot-point"] as const;
+const PIN_LAYERS = ["pubs-point", "pubs-point-selected", "pubs-price-pill", "pubs-price-pill-selected", "uk-base-point", "uk-base-unnamed-point", "uk-base-pill-selected", "coffee-pilot-point"] as const;
 const CLUSTER_LAYER = "cluster-count";
 const MARK = "__twentyBuys";
 const COUNT_UP_MS = 650;
