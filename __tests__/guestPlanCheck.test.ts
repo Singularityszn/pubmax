@@ -10,7 +10,7 @@ import { GUEST_PLAN_CHECK_MS, guestPlanCheckedFirst, readGuestPlanCheck } from "
 import { LINK_SIGN_IN_KEY, noteLinkSignIn, noteTabAttempt, noteTabSignIn } from "@/lib/guestPlanProof";
 import { PLAN_ONBOARDING_ALTERNATIVE_KEY } from "@/lib/planDraftStorage";
 import { keepPlanAtHeaderSignIn } from "@/lib/planHeaderSignIn";
-import { holdGuestPlanForLink, keepGuestPlanForSignIn, PLAN_LINK_SIGN_IN_KEY, showTabPlan } from "@/lib/planSignIn";
+import { holdGuestPlanForLink, keepGuestPlanForSignIn, notePlanLinkOpened, PLAN_LINK_SIGN_IN_KEY, showTabPlan } from "@/lib/planSignIn";
 
 const PLAN = "pubmax:plan-draft:v2";
 const ROUTE = "pubmax:plan-route-draft:v2";
@@ -125,8 +125,10 @@ describe("the device's half of the Plan, with no open form to save it again", ()
   });
 
   it("stays when the tab that opened the link signs in first", () => {
+    const opened = otherTab();
+    notePlanLinkOpened(localStorage, opened, { id: "guest-link" });
     noteLinkSignIn(localStorage, "guest-link", token("user-a"));
-    bindDeviceAccountOwner("user-a", localStorage, otherTab());
+    bindDeviceAccountOwner("user-a", localStorage, opened);
     expect(localStorage.getItem(ROUTE)).toBe("guest route");
     expect(localStorage.getItem(PLAN_LINK_SIGN_IN_KEY)).toBeNull();
     arrive("SIGNED_IN", { user: { id: "user-a" } });

@@ -138,11 +138,11 @@ function PlanActionElsewhere() {
   );
 }
 
-export function ResumePlanAction({ ready, onReturn }: { ready: boolean; onReturn: () => void }) {
+export function ResumePlanAction({ ready, planHere = false, onReturn }: { ready: boolean; planHere?: boolean; onReturn: () => void }) {
   const { user } = useAuth();
   if (!user) return null;
   if (!planActionDefersHandleClaim(safeSessionStorage(), user.id)) {
-    return <Suspense fallback={null}><PlanActionElsewhere /></Suspense>;
+    return planHere ? null : <Suspense fallback={null}><PlanActionElsewhere /></Suspense>;
   }
   if (!ready) return null;
   return <Suspense fallback={null}><PlanActionReturn userId={user.id} onReturn={onReturn} /></Suspense>;
