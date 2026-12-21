@@ -28,12 +28,18 @@ function readPubsAround(place: Place): Promise<UkBasePub[] | null> {
 export function useUncoveredPubs(near: Place | null) {
   const place = near && nearMePlace(near) === "uncovered" ? near : null;
   const [held, setHeld] = useState<{ place: Place; pubs: readonly UkBasePub[] } | null>(null);
-  const read = useCallback(async (): Promise<readonly UkBasePub[] | null> => {
-    if (!place) return NO_PUBS;
-    const pubs = await readPubsAround(place);
-    if (pubs) setHeld((now) => (now?.pubs === pubs ? now : { place, pubs }));
-    return pubs;
+  const read = useCallback((): Promise<readonly UkBasePub[] | null> => {
+    if (!place) return Promise.resolve(NO_PUBS);
+    return readPubsAround(place).then((pubs) => {
+      if (pubs) setHeld((now) => (now?.pubs === pubs ? now : { place, pubs }));
+      return pubs;
+    });
   }, [place]);
-  useEffect(() => { void read(); }, [read]);
+  useEffect(() => {
+    if (!place) return;
+    let current = true;
+    void readPubsAround(place).then((pubs) => { if (current && pubs) setHeld({ place, pubs }); });
+    return () => { current = false; };
+  }, [place]);
   return { uncovered: place !== null, pubs: place && held?.place === place ? held.pubs : NO_PUBS, read };
 }

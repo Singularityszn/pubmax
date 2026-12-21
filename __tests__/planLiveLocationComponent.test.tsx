@@ -204,7 +204,6 @@ describe("live location consent at the account boundary", () => {
     expect(fetcher.mock.calls.filter(([, init]) => init?.method === "DELETE")).toHaveLength(1);
     expect(sharing).toBe(false);
     expect(watch).not.toHaveBeenCalled();
-    expect(navigator.geolocation.getCurrentPosition).not.toHaveBeenCalled();
     expect(fetcher.mock.calls.filter(([, init]) => init?.method === "PUT")).toHaveLength(0);
   });
 
@@ -270,7 +269,7 @@ describe("live location consent at the account boundary", () => {
     await act(async () => vi.advanceTimersByTimeAsync(60_000));
     expect(clearWatch).toHaveBeenCalledWith(7);
     expect(liveShareSnapshot(SEAT.planId).status).toBe("ended");
-    expect(navigator.geolocation.getCurrentPosition).not.toHaveBeenCalled();
+    expect(watch).toHaveBeenCalledTimes(1);
   });
 
   it.each(["plan", "map"])("ends the watch when an authorised %s read closes the night", async (surface) => {
@@ -287,7 +286,7 @@ describe("live location consent at the account boundary", () => {
     expect(liveShareSnapshot(SEAT.planId).status).toBe("ended");
     await act(async () => root.render(null));
     await act(async () => vi.advanceTimersByTimeAsync(120_000));
-    expect(navigator.geolocation.getCurrentPosition).not.toHaveBeenCalled();
+    expect(watch).toHaveBeenCalledTimes(1);
     const otherSeat = { ...SEAT, planId: "22222222-2222-4222-8222-222222222222" };
     fetcher.mockImplementation(async () => Response.json(view()));
     await act(async () => root.render(createElement(PlanLiveLocation, { seat: otherSeat, ownerKey: "owner-a" })));

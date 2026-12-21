@@ -10,6 +10,8 @@ import { expectedClosedIds } from "@/__tests__/helpers/expectedClosures";
 
 import type { WeeklyOpeningHours } from "@/lib/busyness";
 
+import closureRows from "@/data/confirmed_pub_closures.json";
+import { currentClosureRecord } from "@/lib/closureEvidence.mjs";
 import { haversineMeters } from "@/lib/greatCircle.mjs";
 import { parseOsmOpeningHours } from "@/lib/osmOpeningHours";
 import { loadHistoricPubs } from "@/lib/historic";
@@ -120,7 +122,7 @@ it("offers no closed pub in the plan search, the Wetherspoons ranking or a quiet
     expect(quietPintCandidates(historicPubs).length).toBeGreaterThan(0);
     expect(quietPintCandidates(historicPubs).filter(({ venueId }) => closed.has(venueId))).toEqual([]);
     expect(history.map(({ name }) => name)).toContain("Spotted Dog");
-    expect(history.every(({ venueStatus }) => venueStatus === "closed")).toBe(true);
+    expect(history.filter(({ venueStatus }) => venueStatus !== "closed" && venueStatus !== "demolished")).toEqual([]);
   } finally {
     vi.useRealTimers();
   }
@@ -140,6 +142,35 @@ it("expires a sourced closure across both identities and the detail notice", () 
   } finally {
     vi.useRealTimers();
   }
+});
+
+it("keeps a pub that cannot come back closed for good", () => {
+  const paviours = { id: "venue-1k89h7u" };
+  const denbigh = { id: "venue-t4fgwh" };
+  const montague = { id: "venue-1tbwjr1" };
+  const chalkFarm = { id: "venue-xwevxs" };
+  const all = [paviours, denbigh, montague, chalkFarm];
+  vi.useFakeTimers();
+  try {
+    vi.setSystemTime(new Date("2026-12-21T12:00:00Z"));
+    expect(omitClosedCuratedVenues(all)).toEqual([]);
+    expect(confirmedPubClosure(paviours.id)?.label).toBe("Permanently closed");
+    expect(confirmedPubClosure(montague.id)?.label).toBe("Closed long term");
+    vi.setSystemTime(new Date("2036-12-21T12:00:00Z"));
+    expect(omitClosedCuratedVenues(all)).toEqual([montague, chalkFarm]);
+    expect(confirmedPubClosure(denbigh.id)?.label).toBe("Permanently closed");
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it("has only known fields in the closure list, and only known reasons to close a pub for good", () => {
+  const fields = ["venueId", "osmRef", "name", "observedAt", "sourceUrl", "sourceName", "reopensBy", "longTerm", "goneForGood"];
+  const wrong = (closureRows as Array<Record<string, unknown>>).filter((row) =>
+    Object.keys(row).some((key) => !fields.includes(key))
+    || ("goneForGood" in row && (!currentClosureRecord({ goneForGood: row.goneForGood }) || "longTerm" in row || "reopensBy" in row)));
+  expect(wrong.map(({ name }) => name)).toEqual([]);
+  expect(currentClosureRecord({ goneForGood: "maybe" })).toBe(false);
 });
 
 const ROOT = path.resolve(__dirname, "..");

@@ -5,7 +5,7 @@ import { currentCameraRequestToken, isLatestCameraRequest, nextCameraRequestToke
 import type { CityId } from "@/lib/cities";
 import { cityMapShareUrl } from "@/lib/cityMapHref";
 import { writeMapChosenArea } from "@/lib/mapChosenArea";
-import { latchMapReaderLocationWatch, renewMapReaderLocationWatch } from "@/lib/mapReaderPosition";
+import { latchMapReaderLocationWatch } from "@/lib/mapReaderPosition";
 import {
   isSamePlace, nearMeLocationFailure, nearMeLocationMessage, nearMeUpdateMessage, requestNearMePosition, type NearMeFix,
 } from "@/lib/nearMeLocation";
@@ -22,12 +22,6 @@ export type PendingNearMeRequest = NearMeRequest & { location: UserLocation } & 
 
 /** A reader in another of our cities goes to that city's map. It answers from this fix, once, and never asks again. */
 let carriedFix: { cityId: CityId; fix: NearMeFix } | null = null;
-
-/** After an answer the map asks the device again. A first answer may be a recent position. */
-function requestPosition(last: NearMeFix | null, onFix: (fix: NearMeFix) => void, onError: PositionErrorCallback): void {
-  if (last) renewMapReaderLocationWatch();
-  requestNearMePosition(last, onFix, onError);
-}
 
 export function useNearMeRequests({
   cityId, stopCount, answeredLocation, invalidatePrivateCamera, setNearbyError, setNearbyLoading,
@@ -66,6 +60,7 @@ export function useNearMeRequests({
       },
     };
     activeRequest.current = request;
+    carriedFix = null;
     setPendingNearMeRequest(null);
     setNearbyError(null);
     setNearbyLoading(true);
@@ -73,16 +68,21 @@ export function useNearMeRequests({
   }, [setNearbyError, setNearbyLoading, setPendingNearMeRequest]);
 
   /** True when this map cannot answer from `fix`: another city's map does, or the reader is outside the UK. */
-  const answeredElsewhere = useCallback((fix: NearMeFix, request: NearMeRequest, refuse: (message: string) => void) => {
+  const answeredElsewhere = useCallback((fix: NearMeFix, request: NearMeRequest, refuse: (message: string) => void, tapped = true) => {
     const place = nearMePlace(fix);
     if (place === cityId || place === "uncovered") return false;
+    if (!tapped) {
+      // A map that only opens again never sends its reader to another one.
+      request.finish();
+      return true;
+    }
     if (place === "outside-uk") {
       request.finish();
       refuse(OUTSIDE_UK_COPY);
       return true;
     }
     carriedFix = { cityId: place, fix };
-    router.push(cityMapShareUrl(place));
+    router.push<string>(cityMapShareUrl(place));
     return true;
   }, [cityId, router]);
 
@@ -93,7 +93,7 @@ export function useNearMeRequests({
       setNearbyError(nearMeLocationMessage("unsupported"));
       return;
     }
-    requestPosition(answered.current, (fix) => {
+    requestNearMePosition(answered.current, (fix) => {
       if (!request.isCurrent() || answeredElsewhere(fix, request, setNearbyError)) return;
       const location = { lat: fix.lat, lng: fix.lng };
       answered.current = fix;
@@ -146,8 +146,8 @@ export function useNearMeRequests({
       return;
     }
     const last = answered.current ?? (mode === "update" && answeredLocation ? { ...answeredLocation, at: 0 } : null);
-    requestPosition(mode === "update" || mode === "tap" ? last : null, (fix) => {
-      if (!request.isCurrent() || answeredElsewhere(fix, request, refuse)) return;
+    requestNearMePosition(mode === "update" || mode === "tap" ? last : null, (fix) => {
+      if (!request.isCurrent() || answeredElsewhere(fix, request, refuse, mode !== "resume")) return;
       answerFrom(fix, mode, request);
     }, (error) => {
       if (!request.isCurrent()) return;

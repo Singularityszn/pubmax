@@ -8,11 +8,14 @@ import { useNearbyCameraFraming } from "@/components/map/canvas/useMapCamera";
 import { useNearMeRequests, type PendingNearMeRequest } from "@/components/map/pubmap/useNearMeRequests";
 import { currentCameraRequestToken, nextCameraRequestToken } from "@/lib/cameraIntent";
 import { lastMapView, rememberMapView } from "@/lib/mapHistoryCamera";
-import { renewMapReaderLocationWatch } from "@/lib/mapReaderPosition";
+import { watchCurrentPosition } from "@/lib/mapLocationExposure";
 import { readMapChosenArea, writeMapChosenArea } from "@/lib/mapChosenArea";
+import type { CityId } from "@/lib/cities";
 import type { Venue } from "@/lib/venues";
 
-vi.mock("@/lib/mapReaderPosition", () => ({ latchMapReaderLocationWatch: vi.fn(), renewMapReaderLocationWatch: vi.fn() }));
+const push = vi.hoisted(() => vi.fn());
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
+vi.mock("@/lib/mapReaderPosition", () => ({ latchMapReaderLocationWatch: vi.fn() }));
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 let root: Root;
@@ -28,7 +31,7 @@ const position: GeolocationPosition = {
 const error: GeolocationPositionError = { code: 1, message: "denied", PERMISSION_DENIED: 1, POSITION_UNAVAILABLE: 2, TIMEOUT: 3 };
 const area = { cityId: "london", label: "Soho", slug: "soho", kind: "night-area", center: [-0.13, 51.51] } satisfies Parameters<typeof writeMapChosenArea>[0];
 
-function Probe() {
+function Probe({ cityId = "london" }: { cityId?: CityId }) {
   const [request, setRequest] = useState<PendingNearMeRequest | null>(null);
   const [location, setLocation] = useState<{ lat: number; lng: number } | null>(null);
   const [token, setToken] = useState(0);
@@ -36,7 +39,7 @@ function Probe() {
   const [loading, setLoading] = useState(false);
   const [picker, setPicker] = useState<string | null>(null);
   const requests = useNearMeRequests({
-    cityId: "london", stopCount: 3, answeredLocation: answered, invalidatePrivateCamera: () => {},
+    cityId, stopCount: 3, answeredLocation: answered, invalidatePrivateCamera: () => {},
     setNearbyError: setError, setNearbyLoading: setLoading, setUserLocation: setLocation,
     setNearbyRequestToken: setToken, setPendingNearMeRequest: setRequest,
     openChooseAreaRef: useRef((note?: string | null) => setPicker(note ?? null)),
@@ -52,8 +55,8 @@ beforeEach(() => {
   host = document.createElement("div");
   root = createRoot(host);
   callbacks.length = 0;
+  push.mockReset();
   answered = null;
-  vi.mocked(renewMapReaderLocationWatch).mockClear();
   vi.stubGlobal("navigator", { geolocation: {
     getCurrentPosition: (success: PositionCallback, error?: PositionErrorCallback | null, options?: PositionOptions) => callbacks.push({ success, error, options }),
   } });
@@ -143,10 +146,28 @@ it.each(["tap", "arrival", "resume", "crawl"] as const)("publishes current %s lo
 it.each(["tap", "update", "crawl"] as const)("asks the device for a new position when a %s follows an answer", (mode) => {
   act(() => actions.runNearMe("tap"));
   act(() => callbacks[0]!.success(position));
-  expect(renewMapReaderLocationWatch).not.toHaveBeenCalled();
   act(() => mode === "crawl" ? actions.startNearbyCrawl() : actions.runNearMe(mode));
-  expect(renewMapReaderLocationWatch).toHaveBeenCalledTimes(1);
   expect(callbacks[1]!.options).toEqual({ enableHighAccuracy: false, timeout: 7000, maximumAge: 0 });
+});
+
+it("every running watch lets go before each press, the first one too, and starts again after it", async () => {
+  const steps: string[] = [];
+  const request = vi.spyOn(navigator.geolocation, "getCurrentPosition").mockImplementation(() => { steps.push("ask"); });
+  const watch = (name: string) => ({
+    watchPosition: (success: PositionCallback) => { steps.push(`${name} on`); success(position); return 1; },
+    clearWatch: () => { steps.push(`${name} off`); },
+  });
+  const stops = ["dot", "share"].map((name) => watchCurrentPosition(() => {}, null, {}, watch(name)));
+  steps.length = 0;
+  for (let press = 0; press < 2; press += 1) {
+    await act(async () => actions.runNearMe("tap"));
+    expect(steps.splice(0)).toEqual(["dot off", "share off", "ask", "dot on", "share on"]);
+  }
+  for (const stop of stops) stop();
+  steps.length = 0;
+  await act(async () => actions.runNearMe("tap"));
+  expect(steps).toEqual(["ask"]);
+  request.mockRestore();
 });
 
 it.each([
@@ -238,4 +259,34 @@ it.each(["loaded", "slow", "moved by hand"] as const)("frames a new place once, 
   } finally {
     vi.useRealTimers();
   }
+});
+
+const at = (latitude: number, longitude: number) => ({ ...position, coords: { ...position.coords, latitude, longitude } });
+
+it.each(["tap", "crawl"] as const)("a %s in another of our cities opens that city's map, which answers once from the same place", (mode) => {
+  act(() => mode === "crawl" ? actions.startNearbyCrawl() : actions.runNearMe(mode));
+  act(() => callbacks[0]!.success(at(53.7965, -1.5478)));
+  expect(push).toHaveBeenCalledExactlyOnceWith("/map/leeds");
+  expect(pendingRequest).toBeNull();
+  for (const answers of [true, false]) {
+    act(() => root.unmount());
+    root = createRoot(host);
+    act(() => root.render(createElement(Probe, { cityId: "leeds" })));
+    expect(pendingRequest?.location).toEqual(answers ? { lat: 53.7965, lng: -1.5478 } : undefined);
+  }
+  expect([callbacks.length, push.mock.calls.length]).toEqual([1, 1]);
+});
+
+it("a map that opens again on its own does not send the person to another city", () => {
+  act(() => actions.runNearMe("resume"));
+  act(() => callbacks[0]!.success(at(53.7965, -1.5478)));
+  expect(push).not.toHaveBeenCalled();
+  expect(JSON.parse(host.textContent ?? "{}")).toMatchObject({ error: null, location: null, loading: false, request: null });
+});
+
+it("says that the map covers the UK only, and moves nothing, for a person in Dublin", () => {
+  act(() => actions.runNearMe("tap"));
+  act(() => callbacks[0]!.success(at(53.3498, -6.2603)));
+  expect(JSON.parse(host.textContent ?? "{}")).toMatchObject({ error: "You are outside the UK. This map covers UK pubs only.", location: null, loading: false, request: null });
+  expect(push).not.toHaveBeenCalled();
 });
