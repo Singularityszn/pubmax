@@ -27,7 +27,7 @@ import type { CityId } from "@/lib/cities";
 import { planUsesPintPrices } from "@/lib/planGenerationDto";
 import { formatPence } from "@/lib/formatGbp";
 import { routePriceLabel, routePriceTotals } from "@/lib/planRouteView";
-import { cleanSelectedDrinkPriceEvidence, type SelectedDrinkPriceEvidence } from "@/lib/planSelectedDrinkPriceEvidence";
+import { cleanSelectedDrinkPriceEvidence, selectedDrinkReportDate, type SelectedDrinkPriceEvidence } from "@/lib/planSelectedDrinkPriceEvidence";
 import { fetchPlanSeat } from "@/lib/planSessionCapability";
 import { NO_PRICE_YET, NO_PRICES_YET, planDrinkName, planStopDrinkPence, type PlanStopListedPint } from "@/lib/planStopDrinkPrice";
 
@@ -133,16 +133,19 @@ export default function PlanRoute({
   // back to individual venue links rather than implying a walk between cities.
   const walkRouteHref = buildCrawlMapHref(stops.map((stop) => stop.venueId));
   const drinkName = planDrinkName(drink);
+  const usesPints = !drink || planUsesPintPrices(drink);
   const priceEstimates = usePlanRoutePriceEstimates(stops.map((stop) => ({
     venueId: stop.venueId,
     hasSelectedDrinkPriceEvidence: Boolean(stop.selectedDrinkPriceEvidence),
     listedPint: listedPints.get(stop.venueId),
-  })), cityId, !drink || planUsesPintPrices(drink));
+  })), cityId, usesPints);
   const prices = stops.map((stop) => planStopDrinkPence({
     selectedDrinkPriceEvidence: cleanSelectedDrinkPriceEvidence(stop.selectedDrinkPriceEvidence),
     listedPint: listedPints.get(stop.venueId),
     estimatedPintPricePence: priceEstimates.estimates.get(stop.venueId),
   }, drink));
+  const comparablePrices = usesPints ? prices : prices.map(() => null);
+  const hasReports = !usesPints && prices.some((pence) => pence !== null);
   const priceCheckPending = priceEstimates.loadingVenueIds.size > 0;
 
   return (
@@ -180,6 +183,7 @@ export default function PlanRoute({
                   <MysteryStopTitle venueId={stop.venueId} name={stop.venueName} position={stop.position} alreadyVisited={visitedPositions.includes(stop.position)} />
                   <small className="planRoute__price" data-priced={pence !== null ? "true" : undefined}>
                     {drinkName} · {pence !== null ? <b>{formatPence(pence)}</b> : priceEstimates.loadingVenueIds.has(stop.venueId) ? <PriceLoading label="Checking price" /> : NO_PRICE_YET}
+                    {!usesPints && pence !== null && stop.selectedDrinkPriceEvidence ? ` · ${selectedDrinkReportDate(stop.selectedDrinkPriceEvidence)}` : null}
                   </small>
                   <StopEventBadge event={events.get(stop.venueId)} />
                   <Link<string> href={walkRouteHref
@@ -193,11 +197,11 @@ export default function PlanRoute({
         </ol>
         {stops.length > 0 ? (
           <p className="planRoute__total" data-testid="plan-route-total">
-            {drinkName} · {priceCheckPending ? <PriceLoading label="Checking prices" /> : routePriceLabel(routePriceTotals(prices)) ?? NO_PRICES_YET}
+            {drinkName} · {priceCheckPending ? <PriceLoading label="Checking prices" /> : routePriceLabel(routePriceTotals(comparablePrices)) ?? (hasReports ? "Total unavailable" : NO_PRICES_YET)}
           </p>
         ) : null}
         {receiptTitle && stops.length > 0 && !priceCheckPending ? (
-          <PlanReceipt title={receiptTitle} drinkName={drinkName} stops={stops} prices={prices} />
+          <PlanReceipt title={receiptTitle} drinkName={drinkName} stops={stops} prices={comparablePrices} />
         ) : receiptTitle && stops.length > 0 ? <span className="planRoute__signal--loading" role="status" aria-label="Preparing receipt" /> : null}
       </div>
     </div>

@@ -326,6 +326,7 @@ function normaliseFact(fact) {
   // leading/trailing whitespace can skew the hook and text-scan matches.
   const out = { source: fact.source, fact: String(fact.fact).trim() };
   if (fact.sourceRef != null && fact.sourceRef !== "") out.sourceRef = fact.sourceRef;
+  if (fact.paraphrase === true) out.paraphrase = true;
   return out;
 }
 
@@ -366,6 +367,14 @@ export function buildHistoricPublication({
     const byVenue = new Map();
     for (const entry of raw) {
       const fact = normaliseFact(entry);
+      // A sentence filed as a source's own words that nobody has checked word
+      // for word against that source. It stays in the cache for a checked pass
+      // to restore, and is never published as the source's or as ours.
+      if (entry.unverifiedQuote === true) {
+        quarantined.push({ cacheKey, name: titleCase(cacheKey), reason: "unverified-quote",
+          detail: `not confirmed against ${fact.sourceRef ?? "its source"}`, fact: fact.fact });
+        continue;
+      }
       const evidence = entry.sourceRef
         ? raw.filter((other) => other.sourceRef === entry.sourceRef)
         : [entry];

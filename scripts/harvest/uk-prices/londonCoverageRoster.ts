@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
+import { expandUkPriceBundleRows } from "@/lib/ukPriceBundleStorage";
 import { boroughNameForPoint } from "@/lib/londonBoroughPoint.mjs";
 import { hostOfUrl, NOT_A_PUBS_OWN_SITE } from "./exaSites.mjs";
 
@@ -53,7 +54,8 @@ function normalisedUrl(value: string): string | null {
 export function readCoverageInputs(excludedHosts: ReadonlySet<string>) {
   const snapshots = json<{ pubs: SnapshotVenue[] }>("data/osm/uk/uk_osm_pubs.json");
   const boundaries = json<Parameters<typeof boroughNameForPoint>[2]>("data/london_boroughs_simplified.json");
-  const known = json<KnownRow[]>("public/data/uk_prices/rows.json").filter((row) => row.standing !== "estimate");
+  const prices = expandUkPriceBundleRows(json<unknown>("public/data/uk_prices/rows.json")) as KnownRow[];
+  const known = prices.filter((row) => row.standing !== "estimate");
   const base = json<{ urlPrefix: string; shards: { id: string }[] }>("public/data/uk_base/manifest.json");
   type Shard = { pubs: Array<[ref: string, name: string, type: string, lat: number, lng: number, owner?: string]> };
   const identity = new Map<string, string>();

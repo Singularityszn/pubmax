@@ -7,6 +7,8 @@ import { normaliseUkPlaceQuery } from "@/lib/ukPlaceSearch";
 import { locate, londonMenus, nearby, nearbyFrom, resolvePubs } from "./places.server";
 import { byName, drinkSearchTerms, identity, listedMenu, namedMenuPrices, searchOffers } from "./drinks.server";
 import { isNationalBaseVenueId } from "@/lib/cityVenueIds";
+import { reportedPintEvidence } from "@/lib/reportedPintEvidence.server";
+import type { Venue } from "@/lib/venues";
 import { lookupVenueDetail } from "@/lib/venueDetailIndex";
 import { isDemoDrinkProvenance } from "@/lib/drinks";
 import { venueMenuForInspector, venueMenuLookupKeys } from "@/lib/venueMenu";
@@ -86,7 +88,7 @@ export async function searchMcpPubs(query: string, limit: number) {
   const view: PubView = drink ? { drink, maxPriceGbp, exactPrice } : item ? "menu" : "pints";
   if (maxPriceGbp !== undefined) {
     if (!drink) return { found: [], qualified: true };
-    const cards = await Promise.all(matches.map(pub => publicPubDetails(pub.id, false, view)));
+    const cards = await publicPubsById(matches.map(pub => pub.id), false, view);
     const venues = cards.filter((pub): pub is PublicPub => !!pub?.prices.length);
     return { found: venues, venues, qualified: true };
   }
@@ -94,8 +96,24 @@ export async function searchMcpPubs(query: string, limit: number) {
 }
 
 export async function publicPubDetails(id: string, includeHistory: boolean, request: PubView = "pints"): Promise<PublicPub | null> {
-  const [matched] = await resolvePubs([id]);
-  if (!matched || id !== matched.id) return null;
+  return (await publicPubsById([id], includeHistory, request))[0] ?? null;
+}
+
+export async function publicPubsById(ids: string[], includeHistory: boolean, request: PubView = "pints") {
+  const found = await resolvePubs(ids);
+  const pubs = new Map(found.map((pub) => [pub.id, pub]));
+  const reports = request === "pints" && found.length ? await reportedPintEvidence([...pubs.keys()], Date.now()) : null;
+  return Promise.all(ids.map((id) => {
+    const pub = pubs.get(id);
+    return pub ? readPublicPub(pub, includeHistory, request, reports) : null;
+  }));
+}
+
+async function readPublicPub(
+  matched: Venue, includeHistory: boolean, request: PubView,
+  reports: Awaited<ReturnType<typeof reportedPintEvidence>> | null,
+): Promise<PublicPub> {
+  const id = matched.id;
   const detail = isNationalBaseVenueId(id) ? null : await lookupVenueDetail(id);
   if (detail?.status === "unavailable") throw new NightArchitectError("Pub records could not be read. Try again shortly.", true);
   const pub = detail?.status === "found" ? detail.venue : matched;
@@ -130,6 +148,14 @@ export async function publicPubDetails(id: string, includeHistory: boolean, requ
   });
   prices.sort((left, right) => (Date.parse(right.observedAt ?? "") || 0) - (Date.parse(left.observedAt ?? "") || 0)
     || left.priceGbp - right.priceGbp);
+  const report = reports?.(pub);
+  if (report?.pence && report.source) {
+    prices.unshift({
+      drink: "Pint", category: "beer", measure: "pint", priceGbp: report.pence / 100,
+      observedAt: report.source.observedAt, status: "recorded",
+      publisher: { label: report.source.label, url: report.source.url },
+    });
+  }
   let history: PublicPub["history"] = [];
   if (includeHistory) {
     try {
@@ -199,6 +225,6 @@ export async function searchPublicPubs(query: string, limit: number): Promise<Pu
     view = search.view ?? "pints";
   }
   if (!ids.length) ids = await placed(true);
-  const pubs = await Promise.all(ids.slice(0, limit * 2).map(id => publicPubDetails(id, false, view)));
+  const pubs = await publicPubsById(ids.slice(0, limit * 2), false, view);
   return pubs.filter((pub): pub is PublicPub => pub !== null).slice(0,limit);
 }

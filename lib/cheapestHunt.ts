@@ -88,6 +88,7 @@
 import type { Route } from "next";
 
 import { beerPintServing, effectiveBeerServing, isBeerPintBundleRow, isCiderLabel } from "@/lib/beerPintServing";
+import { meetsPublishedPintBand } from "@/lib/priceRowEligibility.mjs";
 import { headlineDrink } from "@/lib/headlineDrink";
 import { isNonAlcoholicDrink } from "@/lib/nonAlcoholicDrinks";
 
@@ -460,6 +461,7 @@ function huntPintRows(
   originalServings?: Map<UkPriceBundleRow, string | null | undefined>,
 ): UkPriceBundleRow[] {
   return authoritativeBundleRows(rows).flatMap((row) => {
+    if (!meetsPublishedPintBand(row)) return [];
     if (!beerPintServing(row.category, row.servingSize, row.drinkLabel, true) || isNonAlcoholicDrink(row.drinkLabel ?? "")) return [];
     const servingSize = effectiveBeerServing(row.category, row.servingSize ?? null, row.drinkLabel);
     const normalized = { ...row, servingSize: servingSize ?? undefined };

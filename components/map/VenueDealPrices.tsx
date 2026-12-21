@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { PubHappyHour } from "@/components/offers/OfferWindow";
+import { PubHappyHour } from "@/components/offers/MapOfferIndex";
 import { Button } from "@/components/ui/button";
 import { useDealPrices, type DealPriceRead } from "@/components/map/useDealPrices";
 import { drinkMeasureName } from "@/lib/drinkMeasure";

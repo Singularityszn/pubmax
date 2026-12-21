@@ -731,9 +731,9 @@ describe("PlanComposer route preview seam", () => {
       alternatives: [{ venueId: "b", venueName: "B", selectedDrinkPriceEvidence: cocktail }],
     }]);
 
-    expect(selectedDrinkPriceDescription(stop?.selectedDrinkPriceEvidence)).toBe("Wine £5.50.");
+    expect(selectedDrinkPriceDescription(stop?.selectedDrinkPriceEvidence)).toBe("Wine £5.50. Reported 25 September 2026.");
     const swapped = swapDraftStop(stop!);
-    expect(selectedDrinkPriceDescription(swapped.selectedDrinkPriceEvidence)).toBe("Cocktails £8.50.");
+    expect(selectedDrinkPriceDescription(swapped.selectedDrinkPriceEvidence)).toBe("Cocktails £8.50. Reported 26 September 2026.");
     expect(swapped.reason).not.toContain("Wine price reported at A");
     expect(swapped.alternatives).toContainEqual({
       venueId: "a", venueName: "A", selectedDrinkPriceEvidence: wine,
@@ -742,7 +742,7 @@ describe("PlanComposer route preview seam", () => {
     // The report date is the London calendar day, not the UTC one (LIB-D8): a
     // report at 23:30Z on a BST night was made after midnight in London.
     expect(selectedDrinkPriceDescription({ category: "wine", pence: 550, serving: null, source: "community", reportedAt: "2026-09-25T23:30:00.000Z" }))
-      .toBe("Wine £5.50.");
+      .toBe("Wine £5.50. Reported 26 September 2026.");
   });
 
   it("cycles a grounded swap while retaining the previous venue as an alternative", () => {

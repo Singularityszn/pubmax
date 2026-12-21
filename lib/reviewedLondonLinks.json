@@ -1,5 +1,13 @@
 [
   {
+    "osmId": "node/2316821043",
+    "name": "Friend at Hand",
+    "address": "2-4, Herbrand Street, London, WC1N 1HX",
+    "id": "venue-yl1a48",
+    "ownerName": "friend at hand",
+    "metres": 10
+  },
+  {
     "osmId": "node/30793153",
     "name": "Tommy Flynns",
     "address": "504, Holloway Road, London, N7 6JA",

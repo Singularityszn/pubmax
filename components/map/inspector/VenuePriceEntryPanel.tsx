@@ -30,6 +30,7 @@ type VenuePriceEntryPanelProps = {
   communityPrices: CommunityPricesState;
   canSubmitPrice: boolean;
   showSignInGate: boolean;
+  focusSignIn?: boolean;
   authLoading: boolean;
   baselinePriceGbp?: number | null;
   replaceEstimate?: boolean;
@@ -89,6 +90,7 @@ export default function VenuePriceEntryPanel({
   communityPrices,
   canSubmitPrice,
   showSignInGate,
+  focusSignIn = false,
   authLoading,
   baselinePriceGbp = null,
   replaceEstimate = false,
@@ -167,6 +169,7 @@ export default function VenuePriceEntryPanel({
       venueId={venueId}
       venueName={venueName}
       loading={authLoading}
+      focusOnOpen={focusSignIn}
     />
   ) : null;
 

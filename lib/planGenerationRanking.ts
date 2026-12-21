@@ -273,40 +273,56 @@ export function planGenerationEvidenceGaps(input: {
   return { contextEvidenceGaps, operationalEvidenceGaps };
 }
 
-export function planEvidenceWarning(code: string): string {
+function routeCheck(code: string): string | null {
   switch (code) {
+    case "selected_drink_price_index":
+    case "price_coverage":
+    case "price_evidence":
+      return null;
     case "venue_density":
+      return "backup pubs";
     case "route_feasibility":
-      return "Check walking distances and pick a backup pub nearby.";
+      return "walking distances";
     case "identity_conflict":
     case "stale_review":
     case "unreviewed_source":
-      return "Some details are unverified. Check each pub’s name and address.";
+      return "names and addresses";
     case "opening_hours":
     case "current_opening_hours":
-      return "Look up opening times for each stop.";
+      return "opening times";
     case "amenity_coverage":
-      return "Check each pub has the facilities you need.";
+      return "facilities";
     case "venue_accessibility":
-      return "Ask each pub about access before you go.";
+      return "access at each pub";
     case "transport_anchor":
     case "per_venue_transport":
+      return "local transport";
     case "terminal_get_home":
-      return "Find the nearest stops or stations and check the last service home.";
+      return "last services home";
     case "terminal_food":
+      return "kitchen hours";
     case "food_terminal_specificity":
-      return "For food after the last pub, check the menu and kitchen hours.";
+      return "menus";
     case "zero_proof_options":
-      return "Ask each pub which alcohol-free drinks it serves.";
+      return "alcohol-free drinks";
     case "get_in_estimates":
-      return "Ask if there’s room for your group when you plan to arrive.";
+      return "room for your group";
     case "tonight_event_evidence":
-      return "Check what’s on at each pub tonight.";
+      return "tonight’s events";
     case "live_weather":
-      return "Check the forecast if you’re counting on a beer garden.";
+      return "weather";
     default:
-      return "Some details are unverified. Check the stops before you set off.";
+      return "the stops";
   }
+}
+
+export function planEvidenceWarnings(missing: readonly string[]): string[] {
+  const checks = new Set<string>();
+  for (const code of missing) {
+    const check = routeCheck(code);
+    if (check) checks.add(check);
+  }
+  return checks.size ? [`Check ${new Intl.ListFormat("en-GB").format(checks)}.`] : [];
 }
 
 /**

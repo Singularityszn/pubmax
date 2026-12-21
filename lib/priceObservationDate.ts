@@ -30,20 +30,27 @@ export function priceObservationSupersedes(
 /**
  * The cheapest of DIFFERENT drinks in a pub's newest reading. Each drink first
  * keeps its one price by `priceObservationSupersedes`, so a cheaper duplicate of
- * one drink never sets the figure. Only a different drink can be cheaper.
+ * one drink never sets the figure. A full menu starts a reading. Later checks
+ * of individual drinks update that reading until the next menu replaces it.
+ * Without a full menu marker the latest observation time still wins.
  */
 export function cheapestDrinkOfNewestReading<T>(
   rows: Iterable<T>,
   drinkKey: (row: T) => string,
   observation: (row: T) => PriceObservation,
   now: number = Date.now(),
+  isFullMenu?: (row: T) => boolean,
 ): T | undefined {
+  let menuTime = Number.NEGATIVE_INFINITY;
   const perDrink = new Map<string, T>();
   for (const row of rows) {
+    if (isFullMenu?.(row)) menuTime = Math.max(menuTime, observationOrderOf(observation(row).observedAt, now));
     const key = drinkKey(row);
     const held = perDrink.get(key);
     if (held === undefined || priceObservationSupersedes(observation(row), observation(held), now)) perDrink.set(key, row);
   }
+  // Compare the actual dates above before grouping the current menu and its updates.
+  const newest = Number.isFinite(menuTime) ? menuTime : Number.POSITIVE_INFINITY;
   let best: T | undefined;
   for (const row of perDrink.values()) {
     if (best === undefined) {
@@ -52,8 +59,8 @@ export function cheapestDrinkOfNewestReading<T>(
     }
     const candidate = observation(row);
     const held = observation(best);
-    const candidateOrder = observationOrderOf(candidate.observedAt, now);
-    const heldOrder = observationOrderOf(held.observedAt, now);
+    const candidateOrder = Math.min(newest, observationOrderOf(candidate.observedAt, now));
+    const heldOrder = Math.min(newest, observationOrderOf(held.observedAt, now));
     if (candidateOrder > heldOrder || (candidateOrder === heldOrder && candidate.priceGbp < held.priceGbp)) best = row;
   }
   return best;

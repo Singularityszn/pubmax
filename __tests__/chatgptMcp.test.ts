@@ -23,12 +23,13 @@ function useMenuDate() {
   vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-19T12:00:00Z") });
 }
 
-async function connect(overrides: Partial<NightArchitectData> = {}) {
+async function connect(overrides: Partial<NightArchitectData> & { detail?: typeof publicPubDetails } = {}) {
+  const { detail = async (id: string) => id === venue.id ? venue : null, ...data } = overrides;
   const server = createNightArchitectServer({
     search: async () => [venue],
-    detail: async (id) => id === venue.id ? venue : null,
+    details: (ids, history, view) => Promise.all(ids.map((id) => detail(id, history, view))),
     generate: async () => ({ grounded: true, stops: [], planningConfidence: null }),
-    ...overrides,
+    ...data,
   }, "<html>Map</html>");
   const client = new Client({ name: "pubmaxx-test", version: "1" });
   const [host, service] = InMemoryTransport.createLinkedPair();
@@ -631,14 +632,21 @@ it("keeps the lowest menu price per drink group even if another item at that pub
     pubs: Array<{ category: string; drink: string; measure: string | null; priceGbp: number; observedAt: string }>;
   };
   const categories = pubs.map(row => row.category);
-  expect(categories).toEqual(expect.arrayContaining(["coffee", "soft-drink", "alcohol-free", "beer", "wine"]));
-  for (const drink of ["coffee", "wine"]) {
-    const named = await find(drink);
-    expect(pubs.find(row => row.category === drink)).toEqual((named.structuredContent as { pubs: unknown[] }).pubs[0]);
-  }
-  expect(groupCount).toBeGreaterThanOrEqual(pubs.length);
-  expect(pubs.some(row => /\btea$/i.test(row.drink))).toBe(true);
+  expect(categories).toEqual(expect.arrayContaining(["coffee", "soft-drink", "alcohol-free", "beer"]));
+  expect(pubs).toHaveLength(Math.min(groupCount, 10));
   expect(pubs.map(row => row.priceGbp)).toEqual(pubs.map(row => row.priceGbp).sort((a, b) => a - b));
+  // The answer holds at most 10 groups. A group may be missing only when 10 cheaper groups fill it.
+  for (const drink of ["coffee", "wine", "tea"]) {
+    const [cheapest] = ((await find(drink)).structuredContent as { pubs: Array<{ priceGbp: number }> }).pubs;
+    expect(cheapest, drink).toBeDefined();
+    const shown = pubs.find(row => drink === "tea" ? /\btea$/i.test(row.drink) : row.category === drink);
+    if (shown) {
+      expect(shown).toEqual(cheapest);
+    } else {
+      expect(groupCount, drink).toBeGreaterThan(pubs.length);
+      expect(cheapest!.priceGbp, drink).toBeGreaterThanOrEqual(pubs.at(-1)!.priceGbp);
+    }
+  }
   for (const term of [undefined, "the cheapest drink", "any", "any drink", "all drinks"]) {
     expect((await find(term)).structuredContent).toEqual(result.structuredContent);
   }

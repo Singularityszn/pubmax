@@ -22,6 +22,8 @@ const REVIEWED = [
   ["n2999937288", "The Bell", "w1411163287", "The Bell Inn"],
   ["n2346543034", "Peacock", "w1564972045", "The Peacock Inn"],
   ["n412832664", "Swan, Rowberrow", "w1160886593", "The Swan Inn, Rowberrow"],
+  // Warlingham: the node links to the Vintage Inns branch at the way’s 309 Farleigh Road, CR6 9EL.
+  ["n90322956", "The Harrow", "w1253959956", "The Harrow Inn"],
   ["n977661486", "Kings Arms Hotel", "w827852197", "King's Arms"],
 ];
 

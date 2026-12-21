@@ -7,11 +7,16 @@ import { socialLazy } from "@/app/social/SocialLazy";
 import { useAuth } from "@/components/auth/authContext";
 import { useViewerSession } from "@/components/auth/useViewerSession";
 import ReelsPending from "@/components/social/ReelsPending";
-import SocialPostCard from "@/components/social/SocialPostCard";
 import { authedActionFetch } from "@/lib/authedFetch";
 import { discardBody } from "@/lib/responseBody";
 import { isSocialPostId, socialPostPermalink, type SocialPostView } from "@/lib/socialPostPermalink";
 import type { SocialPostDTO } from "@/lib/socialPosts";
+
+const SocialPostCard = socialLazy(
+  () => import("@/components/social/SocialPostCard"),
+  "Post",
+  <p role="status">Loading post…</p>,
+);
 
 const ReelsViewer = socialLazy(
   () => import("@/components/social/ReelsViewer"),
@@ -28,6 +33,7 @@ function SharedPostContent({ postId, view }: { postId: string; view: SocialPostV
 
   useEffect(() => {
     const controller = new AbortController();
+    void SocialPostCard.preload();
     void authedActionFetch(`/api/social/posts/${encodeURIComponent(postId)}?view=${view}`, {
       cache: "no-store",
       signal: controller.signal,

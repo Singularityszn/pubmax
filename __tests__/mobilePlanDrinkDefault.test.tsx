@@ -1,12 +1,13 @@
 // @vitest-environment jsdom
 
-import { act, createElement } from "react";
+import { act, createElement, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("@/components/auth/AuthProvider", () => ({ useAuth: () => ({ user: null }) }));
 
+import { generatedMapDrinkLane } from "@/lib/pubMap";
 import { MobilePlanActivation } from "@/components/plan/MobilePlanActivation";
 import type { MapPlanDrinkSelection } from "@/lib/mapPlanDrinkPresentation";
 import { inferNightContext } from "@/lib/nightPlanning";
@@ -59,10 +60,20 @@ afterEach(async () => {
   vi.restoreAllMocks();
 });
 
+function PhonePlanner({ selection }: { selection: MapPlanDrinkSelection }) {
+  const [route, setRoute] = useState({ stopIds: [] as string[], drink: selection });
+  return createElement(MobilePlanActivation, {
+    cityId: "london", initialNightArea: "clapham", defaultDrinkSelection: route.drink,
+    currentRoute: { ...route, style: "pint" },
+    onGenerated: ({ stops, context }) => setRoute({
+      stopIds: stops.map((stop) => stop.venueId),
+      drink: { drinkCategory: generatedMapDrinkLane(context), drinkBrand: "", drinkSubtype: "" },
+    }),
+  });
+}
+
 async function render(selection = wine, query = "") {
-  await act(async () => root.render(createElement(MobilePlanActivation, {
-    cityId: "london", initialNightArea: "clapham", defaultDrinkSelection: selection, onGenerated: vi.fn(),
-  })));
+  await act(async () => root.render(createElement(PhonePlanner, { selection })));
   if (query) {
     const input = container.querySelector<HTMLInputElement>("#mobile-plan-query")!;
     await act(async () => {
@@ -88,7 +99,7 @@ describe("map drink default in the phone planner", () => {
     await render();
     await generate();
     expect(container.querySelector(".mobilePlannerConfidence strong")).toBeNull();
-    expect(container.querySelector(".mobilePlannerConfidence")?.textContent).toContain("We don't have prices for the drink you picked.");
+    expect(container.querySelector(".mobilePlannerConfidence")?.textContent).toContain("No total for this drink.");
   });
   it("keeps an onboarding pint cap separate from the night budget", async () => {
     writePlannerHandoff({ patch: null, budget: "six" });
@@ -147,6 +158,7 @@ describe("map drink default in the phone planner", () => {
     expect(requests[0]!.query).toBe("Gin in Soho");
     expect(requests[0]!.context).not.toHaveProperty("drinkCategory");
     expect(inferNightContext(requests[0]!.query).context.drinkCategory).toBe("gin");
+    expect(container.querySelector(".mobilePlannerResult")).not.toBeNull();
   });
 
   it.each(["Soft drinks in Soho", "Coke in Soho", "Soda in Soho", "Root beer in Soho"])(
@@ -306,6 +318,7 @@ describe("phone planner with no crawl-ready area", () => {
     writePlannerHandoff({ patch: { lat: 51.5136, lng: -0.1365 }, budget: "five" });
     await act(async () => root.render(createElement(MobilePlanActivation, {
       cityId: "london", initialNightArea: null, defaultDrinkSelection: wine, onGenerated: vi.fn(),
+      currentRoute: { stopIds: [], style: "pint", drink: wine },
     })));
 
     const area = container.querySelector<HTMLSelectElement>("select")!;
@@ -324,15 +337,40 @@ describe("phone planner with no crawl-ready area", () => {
 });
 
 describe("the route preview next step", () => {
-  it("says Lock it in on Plan as a link to Plan, the same door the transfer button opens", async () => {
+  it("withdraws the old quote and transfer when the drink or request changes at the same stops", async () => {
+    const showRoute = async (drink: MapPlanDrinkSelection) => {
+      await act(async () => root.render(createElement(MobilePlanActivation, {
+        cityId: "london", initialNightArea: "clapham", defaultDrinkSelection: drink, onGenerated: vi.fn(),
+        currentRoute: { stopIds: ["venue-a"], drink, style: "pint" },
+      })));
+    };
+    const quote = () => container.querySelector(".mobilePlannerConfidence");
+    const transfer = () => container.querySelector('a[href="/plan?src=mobile-route-preview"]');
+    await showRoute(wine);
+    await generate();
+    expect(transfer()).not.toBeNull();
+    await showRoute({ ...wine, drinkCategory: "coffee" });
+    expect(quote()).toBeNull();
+    expect(transfer()).toBeNull();
+    await generate();
+    expect(transfer()).not.toBeNull();
+    await act(async () => button("Step-free").click());
+    expect(quote()).toBeNull();
+    expect(transfer()).toBeNull();
+  });
+
+  it("offers one Plan transfer and keeps all three endings available on request", async () => {
     await render(wine, "Quiet in Soho");
     await generate();
-    const sentence = container.querySelector(".mobilePlannerNextStep")!;
-    expect(sentence.textContent).toBe("Route preview stays on this device. Lock it in on Plan when you want a shareable crew link.");
-    const link = sentence.querySelector("a")!;
-    expect(link.textContent).toBe("Lock it in on Plan");
-    expect(link.getAttribute("href")).toBe("/plan?src=mobile-route-preview");
-    const transfer = [...container.querySelectorAll("a")].find((item) => item.textContent === "Open Plan to lock it in")!;
-    expect(transfer.getAttribute("href")).toBe(link.getAttribute("href"));
+    const preview = container.querySelector(".mobilePlannerResult")!;
+    const links = preview.querySelectorAll('a[href="/plan?src=mobile-route-preview"]');
+    expect(links).toHaveLength(1);
+    expect(links[0]?.textContent).toBe("Open in Plan");
+    expect(preview.textContent).toContain("Only on this device.");
+    const endings = preview.querySelector("details")!;
+    expect(endings.open).toBe(false);
+    await act(async () => endings.querySelector("summary")!.click());
+    expect(endings.open).toBe(true);
+    expect(endings.querySelectorAll(".mobilePlannerEndings > div")).toHaveLength(3);
   });
 });
