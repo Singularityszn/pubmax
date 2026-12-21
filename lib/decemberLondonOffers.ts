@@ -288,11 +288,17 @@ export const decemberLondonOffers: PubOffer[] = [
     area: "Fitzrovia", town: "London",
     address: "119, Tottenham Court Road, London, W1T 5AW",
     lat: 51.5235026, lng: -0.1373876,
-    checkedAt: "2026-12-16T07:30:17.650Z",
+    checkedAt: "2026-12-18T13:43:45.977Z",
     source: "https://www.northumberland-arms.com/",
     title: "£5 happy hour",
     terms: "Grab a pint of Prava, a 175ml glass of wine or a 125ml glass of Prosecco for £5 each.",
-    windows: [{ days: [1, 2, 3, 4, 5], start: "15:00", end: "20:00" }],
+    windows: [
+      { days: [1, 2, 3, 4, 5], start: "15:00", end: "20:00" },
+      {
+        days: [1, 2, 3, 4, 5], start: "15:00", end: "20:00", dealId: "student",
+        title: "10% off drinks for students", terms: "Show valid student ID when ordering.",
+      },
+    ],
     exceptions: holidays,
   },
   {
@@ -403,6 +409,26 @@ export const decemberLondonOffers: PubOffer[] = [
     title: "Any pint for £4",
     terms: "Happy hour covers any pint in the taproom.",
     windows: [{ days: [3, 4, 5], start: "17:00", end: "18:00" }],
+    exceptions: holidays,
+  },
+  {
+    venueId: "venue-uk-w171081629",
+    name: "The Kennington",
+    area: "Kennington", town: "London",
+    address: "60, Camberwell New Road, London, SE5 0RS",
+    lat: 51.4799808, lng: -0.107944,
+    checkedAt: "2026-12-17T10:59:03.447Z",
+    source: "https://www.thekennington.com/events/happy-hour-mon-weds-5-til-7pm-2026-12-21-17-00",
+    title: "Two cocktails for £15",
+    terms: "Or £17.90 for a bottle of wine or five bottles of Cruzcampo, Sol or Heineken. Children leave by 19:00. Terms apply.",
+    windows: [{ days: [1, 2, 3], start: "17:00", end: "19:00" }],
+    // The Saturday listing was read on 18 December. Keep the earlier expiry of the shared schedule.
+    dayDeals: [{
+      days: [6], source: "https://www.thekennington.com/",
+      title: "Steak and a glass of wine for £19.90",
+      terms: "Saturday night. Choose a 6oz bavette steak or upgrade to sirloin for £8 extra.",
+    }],
+    endDate: "2026-12-23",
     exceptions: holidays,
   },
 ];

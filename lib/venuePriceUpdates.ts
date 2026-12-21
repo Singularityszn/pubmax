@@ -73,7 +73,8 @@ export function venueDisplayMenuUpdates(rows: readonly UkPriceBundleRow[], now =
 function isMenuDrinkName(row: UkPriceBundleRow, label: string): boolean {
   // The operators print these spellings in their coffee sections. Keep each
   // ambiguous label tied to the exact menu and branch that supplied it.
-  if (row.category === "coffee" && !plainCoffeeLabel(label)) {
+  // Ignore a final (V) only for this check. Keep the printed label on the menu.
+  if (row.category === "coffee" && !plainCoffeeLabel(label) && !plainCoffeeLabel(label.replace(/\s+\(V\)$/i, ""))) {
     if (row.lane !== "site-harvest") return false;
     if (label === "Cafeteria") return row.venueId === "venue-uk-n956476073" &&
       row.sourceUrl === "https://menus.the-roseandcrown.co.uk/menu/dessert-menu/";
@@ -135,5 +136,6 @@ function plainCoffeeLabel(label: string): boolean {
   if (/^(?:mochaccino|(?:black|white) coffee|instant coffee|taylor['’]s coffee|cafeti[èe]re for (?:one|two))$/i.test(name)) return true;
   if (/^(?:coffee \(cafeti[èe]re\)|selections of coffees)$/i.test(name)) return true;
   if (/^(?:fresh filter coffee|caf[ée] (?:latte|mocha(?: \(no cream\))?))$/i.test(name)) return true;
+  if (/^(?:(?:black|white) americano|americano (?:black|white)|iced black coffee)$/i.test(name)) return true;
   return /^(?:(?:single|double|iced|filter|decaf|oat)\s+){0,2}(?:espresso|americano|cappuccino|latte|flat white|mocha|matcha(?: latte)?|macchiato|cortado|coffee)$/i.test(name);
 }

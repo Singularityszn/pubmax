@@ -10,3 +10,8 @@ export declare function listingPredatesOperator(
   url: URL,
   leftOn: string | undefined,
 ): boolean;
+
+export declare function listingUrlReader(
+  source: { url: string; access: { allowed: boolean } } | undefined,
+  isAllowed: (url: string) => boolean,
+): (row: { sourceUrl?: unknown }) => URL | null;

@@ -12,7 +12,7 @@ import {
   bundleDrinkFieldsFromPrintedName,
   listingBundleDrinkFields,
 } from "@/lib/bundleDrinkFields";
-import { addReviewedTwinOwners, baseRefForPrice, ukBaseVenueId } from "./lib/ukBasePriceOwners.mjs";
+import { addReviewedTwinOwners, baseRefForPrice, redrawnBasePub, REDRAWN_PUB_METERS, ukBaseVenueId } from "./lib/ukBasePriceOwners.mjs";
 import { comparablePint } from "@/lib/comparablePint.mjs";
 import { isDemoDrinkProvenance } from "@/lib/drinks";
 import { PINT_PAGES } from "@/lib/harvest/pintPageListings";
@@ -33,7 +33,7 @@ import { newestVenuePints } from "@/lib/newestBeerPrice";
 import { buildSlimPriceEvidence } from "./lib/slimPriceEvidence.mjs";
 import { buildClock } from "./lib/buildClock.mjs";
 import { beerBoardServings, datedListing, ownReadingDays, ownReadingKey, pinnedReadingKeys, pricesAPin } from "./lib/ownReadings.mjs";
-import { allowedListingUrl, listingPredatesOperator } from "./lib/listingEligibility.mjs";
+import { listingUrlReader, listingPredatesOperator } from "./lib/listingEligibility.mjs";
 import { CITIES } from "./fetch_city_osm_pubs.mjs";
 import {
   bundleRowSupersedes,
@@ -46,11 +46,6 @@ import {
 import { packUkPriceBundleRows } from "@/lib/ukPriceBundleStorage";
 import { stableVenueIdFromKey } from "@/lib/venues";
 import { boroughLookup } from "./lib/boroughFromPoint.mjs";
-import {
-  haversineMeters,
-  namesLikelySamePub,
-  normalizeVenueIdentityName,
-} from "./lib/venueCanonicalization.mjs";
 import { isLondonPintFinderPrice, isMenuOnlyDirectoryDrink } from "@/lib/branchPriceSource";
 import { resolvePubWatchListing, pubWatchMenuFields } from "./lib/pubWatchListing.mjs";
 const ROOT = process.cwd();
@@ -126,35 +121,6 @@ export function curatedOwners(pubs) {
     }
   }
   return owners;
-}
-
-// A pub OSM redrew as a new object is the same pub only this close and under
-// the same name: the radius scripts/fetch_city_osm_pubs.mjs collapses two
-// objects of one pub at.
-const REDRAWN_PUB_METERS = 30;
-
-/**
- * The base pub a harvested row's pub was redrawn as. A row is keyed by the OSM
- * object it was read against, and when OSM redraws that pub as a new object
- * the old ref leaves the base layer, so the row follows the same pub to its
- * new object: the same name within REDRAWN_PUB_METERS of the row's own point.
- * Null when the pub left OSM altogether.
- */
-function redrawnBasePub(row, pubs) {
-  const name = normalizeVenueIdentityName(row.name);
-  const lat = Number(row.lat);
-  const lng = Number(row.lng);
-  if (!name || !Number.isFinite(lat) || !Number.isFinite(lng)) return null;
-  let best = null;
-  let bestMetres = Number.POSITIVE_INFINITY;
-  for (const pub of pubs) {
-    const metres = haversineMeters(lat, lng, pub.lat, pub.lng);
-    if (metres > REDRAWN_PUB_METERS || metres >= bestMetres) continue;
-    if (!namesLikelySamePub(name, normalizeVenueIdentityName(pub.name))) continue;
-    best = pub;
-    bestMetres = metres;
-  }
-  return best;
 }
 
 /**
@@ -392,9 +358,13 @@ export function addSiteHarvestRows(
 ) {
   const findBorough = boundaries ? boroughLookup(boundaries) : null;
   const subtypeCache = new Map();
+  // A menu may have hundreds of prices. Only the URL decision is shared.
+  const checkedUrls = new Map();
   for (const ledgerRow of harvestRows) {
     const row = normalizeSiteHarvestLedgerRow(ledgerRow);
-    if (!isHarvestableDrinkUpdateUrl(row.sourceUrl ?? "")) {
+    const url = row.sourceUrl ?? "";
+    if (!checkedUrls.has(url)) checkedUrls.set(url, isHarvestableDrinkUpdateUrl(url));
+    if (!checkedUrls.get(url)) {
       report.droppedRefusedHost += 1;
       continue;
     }
@@ -532,10 +502,10 @@ export function addListingSiteRows(
   const readDated = [];
   for (const { listing, rows } of packs) {
     const source = listing === PINT_PRICE_ARCHIVE ? PINT_PRICE_ARCHIVE : harvestSource(listing.sourceId);
-    const host = source ? new URL(source.url).host : null;
+    const readUrl = listingUrlReader(source, isHarvestableDrinkUpdateUrl);
     for (const row of rows) {
       if (listing === PINT_PRICE_ARCHIVE && !isArchivedPint(row)) continue;
-      const url = allowedListingUrl(row, source, host, isHarvestableDrinkUpdateUrl);
+      const url = readUrl(row);
       if (!url) {
         report.droppedRefusedHost += 1;
         continue;
