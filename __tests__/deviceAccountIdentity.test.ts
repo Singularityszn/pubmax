@@ -27,6 +27,8 @@ import { NIGHT_PROFILE_DEVICE_KEY } from "@/lib/nightProfileDeviceProvenance";
 import { markDeviceRsvpCommitted, readDeviceRsvpCommitment } from "@/lib/planInvite";
 import { readLegRouteOnMap, showLegRouteOnMap } from "@/lib/legRouteOnMap";
 import { bindPlanActionToSavedPlan, consumePlanActionReturn, finishPlanActionShare, keepGuestPlanForSignIn, ownedPlanActionReturn, planActionDefersHandleClaim, PLAN_ACTION_RETURN_PARAM, PLAN_SIGN_IN_KEY, preparePlanActionReturn, safePlanActionReturnTo, subscribePlanAction } from "@/lib/planSignIn";
+import { keepPlanAtHeaderSignIn } from "@/lib/planHeaderSignIn";
+import { chooseOwnerPlan, keepOpenRequestInFront, PLAN_OWNER_HOLD_KEY, readPlanOwnerHold, waitingOwnerPlan } from "@/lib/planOwnerHold";
 import { PLANNING_INTENT_STORAGE_KEY } from "@/lib/planStorageKeys";
 
 function fakeStorage(initial: Record<string, string> = {}) {
@@ -193,39 +195,100 @@ describe("device account identity", () => {
   describe("the owner's Plan while a visitor uses the device", () => {
     const ROUTE = "pubmax:plan-route-draft:v2";
     const DRAFT = "pubmax:plan-draft:v2";
-    function deviceWithoutA() {
-      const local = sweepableStorage({ [DEVICE_ACCOUNT_OWNER_KEY]: "user-a", [ROUTE]: "A route" });
-      const tab = sweepableStorage({ "pubmax:tab-account-owner:v1": "user-a", [DRAFT]: "A request" });
+    type Store = ReturnType<typeof sweepableStorage>;
+    function deviceWithoutA(route = "A route", draft = "A request") {
+      const local = sweepableStorage({ [DEVICE_ACCOUNT_OWNER_KEY]: "user-a", [ROUTE]: route });
+      const tab = sweepableStorage({ "pubmax:tab-account-owner:v1": "user-a", [DRAFT]: draft });
       setAsideDeviceOwnerPlan(local, tab);
       return { local, tab };
     }
-    function visitorPlans(local: ReturnType<typeof sweepableStorage>, tab: ReturnType<typeof sweepableStorage>) {
-      expect([local.getItem(ROUTE), tab.getItem(DRAFT)]).toEqual([null, null]);
+    const front = (local: Store, tab: Store) => [local.getItem(ROUTE), tab.getItem(DRAFT)];
+    const asked = (local: Store, tab: Store) => waitingOwnerPlan(local, tab, "user-a")?.[ROUTE] ?? null;
+    function visitorPlans(local: Store, tab: Store) {
+      expect(front(local, tab)).toEqual([null, null]);
       local.setItem(ROUTE, "visitor route");
       tab.setItem(DRAFT, "visitor request");
       // Another load, and another tab, must not take the visitor's Plan for A's.
       setAsideDeviceOwnerPlan(local, tab);
       setAsideDeviceOwnerPlan(local, sweepableStorage());
-      expect([local.getItem(ROUTE), tab.getItem(DRAFT)]).toEqual(["visitor route", "visitor request"]);
+      expect(front(local, tab)).toEqual(["visitor route", "visitor request"]);
+      expect(asked(local, tab)).toBeNull();
     }
 
-    it("returns A's Plan in every tab, whatever the visitor saved", () => {
+    it("returns A's Plan without a question when nothing newer is in front", () => {
+      const { local, tab } = deviceWithoutA();
+      expect(front(local, tab)).toEqual([null, null]);
+      bindDeviceAccountOwner("user-a", local, tab);
+      expect(front(local, tab)).toEqual(["A route", "A request"]);
+      expect(asked(local, tab)).toBeNull();
+    });
+
+    it.each([
+      ["older", ["A route", "A request"], ["visitor route", "visitor request"]],
+      ["newer", ["visitor route", "visitor request"], ["A route", "A request"]],
+    ] as const)("asks before a newer Plan gives way, and keeps both when A picks the %s one", (choice, picked, waits) => {
       const { local, tab } = deviceWithoutA();
       visitorPlans(local, tab);
-      const other = sweepableStorage();
+      bindDeviceAccountOwner("user-a", local, tab);
+      bindDeviceAccountOwner("user-a", local, tab);
+      expect(front(local, tab)).toEqual(["visitor route", "visitor request"]);
+      expect(asked(local, tab)).toBe("A route");
+      expect(chooseOwnerPlan(local, tab, "user-a", choice)).toBe(true);
+      expect(front(local, tab)).toEqual(picked);
+      expect(asked(local, tab)).toBeNull();
+      // The chosen Plan is saved or cleared, and the other one returns.
+      local.removeItem(ROUTE);
+      tab.removeItem(DRAFT);
+      bindDeviceAccountOwner("user-a", local, tab);
+      expect(front(local, tab)).toEqual(waits);
+    });
+
+    it("leaves a form that is open for a request in front, and asks", () => {
+      const { local, tab } = deviceWithoutA();
+      const closes = keepOpenRequestInFront();
+      try {
+        bindDeviceAccountOwner("user-a", local, tab);
+        expect(front(local, tab)).toEqual([null, null]);
+        expect(asked(local, tab)).toBe("A route");
+      } finally { closes(); }
+      bindDeviceAccountOwner("user-a", local, tab);
+      expect(front(local, tab)).toEqual(["A route", "A request"]);
+    });
+
+    it("keeps the Plan in front of A's header sign-in", () => {
+      const { local, tab } = deviceWithoutA();
+      visitorPlans(local, tab);
+      vi.stubGlobal("window", { localStorage: local, sessionStorage: tab });
+      try { keepPlanAtHeaderSignIn("/plan"); } finally { vi.unstubAllGlobals(); }
+      bindDeviceAccountOwner("user-a", local, tab);
+      expect(front(local, tab)).toEqual(["visitor route", "visitor request"]);
+      expect(asked(local, tab)).toBeNull();
+    });
+
+    it("never mixes two Plans across the device and its tabs", () => {
+      const { local, tab } = deviceWithoutA();
+      const other = sweepableStorage({ "pubmax:tab-account-owner:v1": "user-a", [DRAFT]: "A request in another tab" });
       setAsideDeviceOwnerPlan(local, other);
+      // The visitor's Plan has a request in the other tab only, and no route.
       other.setItem(DRAFT, "visitor request in another tab");
       bindDeviceAccountOwner("user-a", local, tab);
+      expect(front(local, tab)).toEqual(["A route", "A request"]);
       bindDeviceAccountOwner("user-a", local, other);
-      expect([local.getItem(ROUTE), tab.getItem(DRAFT), other.getItem(DRAFT)]).toEqual(["A route", "A request", null]);
+      expect(front(local, other)).toEqual(["A route", "A request in another tab"]);
+      expect(waitingOwnerPlan(local, other, "user-a")).toMatchObject({ [ROUTE]: null, [DRAFT]: "visitor request in another tab" });
+      expect(chooseOwnerPlan(local, other, "user-a", "older")).toBe(true);
+      expect(front(local, other)).toEqual([null, "visitor request in another tab"]);
+      bindDeviceAccountOwner("user-a", local, tab);
+      expect(front(local, tab)).toEqual(["A route", "A request"]);
     });
 
     it("clears both Plans for a different account", () => {
       const { local, tab } = deviceWithoutA();
       visitorPlans(local, tab);
       bindDeviceAccountOwner("user-b", local, tab);
-      bindDeviceAccountOwner("user-a", local, tab);
-      expect([local.getItem(ROUTE), tab.getItem(DRAFT)]).toEqual([null, null]);
+      for (const store of [local, tab]) {
+        expect(Array.from({ length: store.length }, (_, index) => store.getItem(store.key(index)!)).join()).not.toMatch(/A r|visitor/);
+      }
     });
 
     it("lets A save the Plan they signed in for, then returns the one that waited", () => {
@@ -234,16 +297,32 @@ describe("device account identity", () => {
       expect(keepGuestPlanForSignIn(local, tab)).toBe(true);
       bindDeviceAccountOwner("user-a", local, tab);
       bindDeviceAccountOwner("user-a", local, tab);
-      expect([local.getItem(ROUTE), tab.getItem(DRAFT)]).toEqual(["visitor route", "visitor request"]);
+      expect(front(local, tab)).toEqual(["visitor route", "visitor request"]);
       // A second departure before the Save keeps both Plans.
       setAsideDeviceOwnerPlan(local, tab);
-      expect([local.getItem(ROUTE), tab.getItem(DRAFT)]).toEqual([null, null]);
+      expect(front(local, tab)).toEqual([null, null]);
       bindDeviceAccountOwner("user-a", local, tab);
       expect(local.getItem(ROUTE)).toBe("visitor route");
       local.removeItem(ROUTE);
       tab.removeItem(DRAFT);
       bindDeviceAccountOwner("user-a", local, tab);
-      expect([local.getItem(ROUTE), tab.getItem(DRAFT)]).toEqual(["A route", "A request"]);
+      expect(front(local, tab)).toEqual(["A route", "A request"]);
+    });
+
+    it("keeps A's bytes in place, and from the visitor, when the browser is full", () => {
+      const local = sweepableStorage({ [DEVICE_ACCOUNT_OWNER_KEY]: "user-a", [ROUTE]: "A route" });
+      const tab = sweepableStorage({ "pubmax:tab-account-owner:v1": "user-a", [DRAFT]: "A request" });
+      const write = tab.setItem;
+      tab.setItem = (key, value) => {
+        if (key.startsWith(PLAN_OWNER_HOLD_KEY)) throw new DOMException("full", "QuotaExceededError");
+        write.call(tab, key, value);
+      };
+      setAsideDeviceOwnerPlan(local, tab);
+      expect(readPlanOwnerHold().withheld).toBe(true);
+      expect(front(local, tab)).toEqual(["A route", "A request"]);
+      bindDeviceAccountOwner("user-a", local, tab);
+      expect(readPlanOwnerHold().withheld).toBe(false);
+      expect(front(local, tab)).toEqual(["A route", "A request"]);
     });
   });
 

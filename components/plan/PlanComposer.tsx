@@ -39,6 +39,7 @@ import { totalPlanPricePence } from "@/lib/planPerHead";
 import { planWindowContainsStart } from "@/lib/planWindowContainsStart";
 import PlanDescribeFirst, { type PlanEntryStarter } from "@/components/plan/PlanDescribeFirst";
 import PlanDraftBack from "@/components/plan/PlanDraftBack";
+import PlanOwnerHoldChoice, { dropPlanRequestFromAddress } from "@/components/plan/PlanOwnerHoldChoice";
 import { PLAN_EARLY_SUGGEST_ID, takePlanEarlyChoice } from "@/components/plan/planEarlyChoice";
 import { Button } from "@/components/ui/button";
 import PlanEventChoice, { eventStopBlock } from "@/components/plan/PlanEventChoice";
@@ -86,9 +87,6 @@ import {
   type PalPlanDraft,
 } from "@/lib/palPlanHandoff";
 import {
-  PLAN_DESCRIBE_PARAM,
-  PLAN_OCCASION_PARAM,
-  PLAN_QUERY_PARAM,
   parsePlanDescribeFromSearch,
   parsePlanHandoffQueryFromSearch,
   shouldAutoGeneratePalHandoffPlan,
@@ -140,7 +138,7 @@ import {
 import { DEFAULT_PLAN_COMPOSER_TITLE, planHasRoute, type PlanState } from "@/lib/plan";
 import { canonicalPlanDraftForWrite, planDraftCityId, parsePlanDraft, parsePlanDraftEnvelope, PLAN_DRAFT_KEY, PLAN_DRAFT_V2_KEY, readPlanDraftEnvelope, writePlanDraftEnvelope, type PlanDraftWriteResult, type StoredPlanDraft } from "@/lib/planDraft";
 import { consumePlanManualArrivalIntent, initialPlanManualArrivalStops, resolvePlanManualArrival } from "@/lib/planManualArrival";
-import { PLAN_MANUAL_ENTRY_PARAM, requestsManualPlanEntry } from "@/lib/mapArrivalParams";
+import { requestsManualPlanEntry } from "@/lib/mapArrivalParams";
 import { parsePlanRouteDraftV2, reconcilePlanRouteDrafts, PLAN_ROUTE_DRAFT_V2_KEY, type ParsedPlanRouteDraft } from "@/lib/planRouteDraft";
 import { PLANNING_INTENT_SOURCES, parsePlanningIntent, readPlanningIntent, settlePlanningIntent, type PlanningIntentSource } from "@/lib/planningIntent";
 import { PLANNING_INTENT_STORAGE_KEY } from "@/lib/planStorageKeys";
@@ -4257,16 +4255,11 @@ export default function PlanComposer({ starter = null, areaTimeFits = null, more
   // Only the owner's own Plan, given back while this page stayed open, reopens recovery.
   const discarded = accountGeneration > 0 && (!user || ownerHold.backTo !== user.id);
   useLayoutEffect(() => {
-    if (accountGeneration === 0) return;
-    const url = new URL(window.location.href);
-    for (const parameter of [PLAN_QUERY_PARAM, PLAN_DESCRIBE_PARAM, PLAN_OCCASION_PARAM, PLAN_MANUAL_ENTRY_PARAM]) {
-      url.searchParams.delete(parameter);
-    }
-    window.history.replaceState(window.history.state, "", url);
+    if (accountGeneration > 0) dropPlanRequestFromAddress();
   }, [accountGeneration]);
   // Account resets must read ownership again even when hydration is unchanged.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const records = useMemo(() => hydrated ? readComposerAcceptanceRecords() : null, [hydrated, accountGeneration, recoveryVersion, ownerHold]);
+  const records = useMemo(() => hydrated ? readComposerAcceptanceRecords() : null, [hydrated, accountGeneration, recoveryVersion, ownerHold.revision]);
   const recovery = useMemo(() => {
     if (!records || discarded) return null;
     try {
@@ -4363,6 +4356,8 @@ export default function PlanComposer({ starter = null, areaTimeFits = null, more
   }, [hydrated, conflict, handoff, recoveredDraft, recoveredRouteDraft, recoveredIntake]);
   const draftBack = remount && !startedOver && !alternative && !incomingRequest && !describeAskFromLocation().ask && !describeAskFromLocation().handoffAsk
     && Boolean(recoveredRouteDraft?.stops.length || recoveredDraft?.stops.length);
+  // A full browser could not set the device owner's Plan aside, so nobody else opens Plan over it.
+  if (ownerHold.withheld) return <p className="planComposer" role="status">This browser is out of space to save a plan. Clear some space, then open Plan again.</p>;
   if (hydrated && !identityResolved && (incomingRequest || hasOnboardingAlternative(safeSessionStorage()))) {
     return <p className="planComposer" role="status">Checking your saved plan…</p>;
   }
@@ -4402,6 +4397,7 @@ export default function PlanComposer({ starter = null, areaTimeFits = null, more
       </div>
       {switchError ? <p role="alert">{switchError}</p> : null}
     </section> : null}
+    <PlanOwnerHoldChoice owner={identityResolved ? user?.id ?? null : null} openRequest={hydrated && accountGeneration === 0 && Boolean(describeAskFromLocation().ask || describeAskFromLocation().handoffAsk)} />
     {draftBack ? <PlanDraftBack owner={acceptedOwner} onStartOver={() => { setStartedOver(true); setRecoveryVersion((version) => version + 1); }} /> : null}
     <div inert={alternative?.phase === "deferred" ? true : undefined}>
     <PlanComposerForm

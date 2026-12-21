@@ -38,7 +38,7 @@ import { COMMENT_DRAFT_PREFIX } from "@/lib/socialDrafts";
 import { showLegRouteOnMap } from "@/lib/legRouteOnMap";
 import { forgetOutingSteps } from "@/lib/outingStepsSession";
 import { PLAN_ONBOARDING_ALTERNATIVE_KEY } from "@/lib/planDraftStorage";
-import { giveBackOwnerPlan, PLAN_OWNER_HOLD_KEY, setAsideOwnerPlan } from "@/lib/planOwnerHold";
+import { giveBackOwnerPlan, PLAN_OWNER_HOLD_KEY, PLAN_OWNER_HOLD_PREFIX, setAsideOwnerPlan } from "@/lib/planOwnerHold";
 import { PLAN_ACTION_RETURN_KEY, PLAN_SIGN_IN_KEY, PLAN_HANDOFF_SESSION_KEYS, takeGuestPlanForSignIn, restoreGuestPlanAfterSignIn } from "@/lib/planSignIn";
 import { safeLocalStorage, safeSessionStorage } from "@/lib/safeStorage";
 import { ASK_PLAN_DRAFT_STORAGE_KEY } from "@/lib/ask/types";
@@ -185,7 +185,7 @@ export function clearDeviceAccountArtifacts(
 ): void {
   for (const key of DEVICE_IDENTITY_LOCAL_KEYS) removeKey(local, key);
   removeKey(local, LAST_CREW_STORAGE_KEY);
-  removePrefixed(local, [INVITE_RSVP_DEVICE_PREFIX, COMMENT_DRAFT_PREFIX]);
+  removePrefixed(local, [INVITE_RSVP_DEVICE_PREFIX, COMMENT_DRAFT_PREFIX, PLAN_OWNER_HOLD_PREFIX]);
   forgetOutingSteps();
   clearDeviceAccountSessionArtifacts(session);
   // A Night Profile mirrored off an account is that account's answer wearing a
@@ -203,7 +203,7 @@ export function clearDeviceAccountSessionArtifacts(session: SweepableStorage | n
     if (preservePlan && (key === PLAN_ONBOARDING_ALTERNATIVE_KEY || key === PLAN_OWNER_HOLD_KEY || PLAN_HANDOFF_SESSION_KEYS.some((item) => key === item))) continue;
     removeKey(session, key);
   }
-  removePrefixed(session, DEVICE_IDENTITY_SESSION_PREFIXES);
+  removePrefixed(session, preservePlan ? DEVICE_IDENTITY_SESSION_PREFIXES : [...DEVICE_IDENTITY_SESSION_PREFIXES, PLAN_OWNER_HOLD_PREFIX]);
   sessionRevision += 1;
   for (const listener of [...sessionListeners]) listener();
 }
@@ -248,7 +248,7 @@ export function bindDeviceAccountOwner(
     if (tabOwnerChanged) clearDepartedTabSession(session);
     writeKey(session, TAB_ACCOUNT_OWNER_KEY, userId);
     const current = takeGuestPlanForSignIn(local, session, userId);
-    giveBackOwnerPlan(local, session, userId, current !== null);
+    giveBackOwnerPlan(local, session, userId, current !== null, tabOwner === userId);
     restoreGuestPlanAfterSignIn(current, local, session, userId);
     return tabOwnerChanged;
   }

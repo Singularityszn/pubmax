@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { PLAN_OWNER_HOLD_KEY } from "@/lib/planOwnerHold";
+import { PLAN_OWNER_HOLD_PREFIX } from "@/lib/planOwnerHold";
 import { priceDraftForSignIn, takePriceAfterSignIn } from "@/lib/priceSignInDraft";
 import { act, createElement, useEffect } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -241,7 +241,8 @@ describe("tab-local private state across account events", () => {
     await act(async () => { h.session = null; h.subscriber?.("SIGNED_OUT", null); });
     // The inputs wait for account A, out of reach of whoever uses the device next.
     for (const key of planKeys) expect(localStorage.getItem(key)).toBeNull();
-    expect(JSON.parse(localStorage.getItem(PLAN_OWNER_HOLD_KEY)!).plans).toEqual([Object.fromEntries(planKeys.map((key) => [key, "account-a-plan-input"]))]);
+    const waiting = () => Object.keys(localStorage).filter((key) => key.startsWith(PLAN_OWNER_HOLD_PREFIX));
+    expect(waiting().map((key) => localStorage.getItem(key))).toEqual(planKeys.map(() => "account-a-plan-input"));
     for (const [key, value] of Object.entries(retained)) expect(localStorage.getItem(key)).toBe(value);
     expect(deviceAccountOwner(localStorage)).toBe(original.user.id);
     await act(async () => { h.session = replacement; h.subscriber?.("SIGNED_IN", replacement); });
@@ -249,7 +250,7 @@ describe("tab-local private state across account events", () => {
     expect(readRememberedPlanHostName(localStorage)).toBe("");
     expect(localStorage.getItem("pubmaxx:plan-route-draft:v1")).toBeNull();
     expect(localStorage.getItem("pubmax:plan-intake:v1")).toBeNull();
-    expect(localStorage.getItem(PLAN_OWNER_HOLD_KEY)).toBeNull();
+    expect(waiting()).toEqual([]);
   });
 
   it("signs out of this device only, never the account's other devices", async () => {

@@ -651,11 +651,12 @@
   max-width: var(--content-max);
   min-width: 0;
   margin: 0 auto var(--space-5);
+  padding-block-start: var(--space-4);
   display: grid;
   gap: var(--space-3);
   overflow-wrap: anywhere;
 }
-.planComposerRecovery h1 { margin: 0; font-size: clamp(1.5rem, 2.5vw, 2rem); line-height: 1.15; }
+.planComposerRecovery :is(h1, h2) { margin: 0; font-size: clamp(1.5rem, 2.5vw, 2rem); line-height: 1.15; }
 .planComposerRecovery p { margin: 0; }
 .planComposerRecovery__actions { display: flex; flex-wrap: wrap; gap: var(--space-3); }
 .planComposerRecovery__actions > .uiButton { flex: 0 1 auto; max-width: 100%; min-width: min(100%, 13rem); }
