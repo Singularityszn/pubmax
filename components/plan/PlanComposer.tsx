@@ -6,7 +6,7 @@ import { PlanMapRecoveryLink } from "@/components/plan/PlanMapRecoveryLink";
 import PlanComposerErrorNotice from "@/components/plan/PlanComposerErrorNotice";
 import PlanGenerationAreaPicker from "@/components/plan/PlanGenerationAreaPicker";
 import { isProoflessReleasedRoute, recoverPlanDrafts, resolveRequestedPlanIntent } from "@/lib/planDraftArbitration";
-import { deferOnboardingSwitch, hasOnboardingAlternative, readOnboardingAlternative, recoverOnboardingSwitch, switchOnboardingPlan } from "@/lib/planOnboardingRecoveryStorage";
+import { deferOnboardingSwitch, hasOnboardingAlternative, previousPlanIsOnDevice, readEarlierPlans, readOnboardingAlternative, recoverOnboardingSwitch, recoveryHoldsPlan, switchOnboardingPlan } from "@/lib/planOnboardingRecoveryStorage";
 import {
   FormEvent,
   useCallback,
@@ -4274,9 +4274,13 @@ export default function PlanComposer({ starter = null, areaTimeFits = null, more
   const savedStops = recovery?.recoveredDraft?.stops.length ? recovery.recoveredDraft.stops : recovery?.route.route?.stops ?? [];
   const savedRoute = hasSavedRoute(savedStops, recovery?.handoff?.heldVenueId ?? null);
   const planOwner = identityResolved ? user?.id ?? null : unverified?.owner;
-  const alternative = hydrated && accountGeneration === 0 && planOwner !== undefined
+  const tabAlternative = hydrated && accountGeneration === 0 && planOwner !== undefined
     ? readOnboardingAlternative(safeSessionStorage(), planOwner) : null;
-  const requestId = hydrated && accountGeneration === 0 ? planLinkRequest({ ask: describeAskFromLocation().ask, city: destinationCity, otherCity: conflict, savedRoute, alternative }) : null;
+  const requestId = hydrated && accountGeneration === 0 ? planLinkRequest({ ask: describeAskFromLocation().ask, city: destinationCity, otherCity: conflict, savedRoute, alternative: tabAlternative }) : null;
+  // A tab that was opened without a request offers what an earlier tab left on the device.
+  const alternative = tabAlternative ?? (hydrated && accountGeneration === 0 && planOwner !== undefined && !requestId && !hasOnboardingAlternative(safeSessionStorage())
+    ? readEarlierPlans(safeLocalStorage(), planOwner) : null);
+  const offersPlan = alternative && (requestId || alternative.phase !== "ready" || alternative.archived.length > 0 || recoveryHoldsPlan(alternative.other));
   const linkAsk = handoffAsk ?? requestId;
   const link = palRequest ? null : planLinkOverSavedRoute({ ask: linkAsk, sends: handoffAsk !== null, savedAsk: recovery?.intent.conciergeQuery ?? "", savedRoute, otherCity: conflict });
   const waitingWords = hydrated && accountGeneration === 0 ? planLinkWords(ownedAsk.raw, destinationCity) : null;
@@ -4357,7 +4361,7 @@ export default function PlanComposer({ starter = null, areaTimeFits = null, more
   // A full browser could not set the device owner's Plan aside, so nobody else opens Plan over it.
   if (ownerHold.withheld) return <p className="planComposer" role="status">This browser is out of space to save a plan. Clear some space, then open Plan again.</p>;
   if ((hydrated && !addressLanded) || holdsLinkCity) return null;
-  const draftBack = remount && !startedOver && !alternative && !incomingRequest && !describeAskFromLocation().ask && !describeAskFromLocation().handoffAsk
+  const draftBack = remount && !startedOver && !tabAlternative && !incomingRequest && !describeAskFromLocation().ask && !describeAskFromLocation().handoffAsk
     && Boolean(recoveredRouteDraft?.stops.length || recoveredDraft?.stops.length);
   if (waitsForOwner || (hydrated && !identityResolved && waitsForAccount)) {
     return <p className="planComposer" role="status">Checking your saved plan…</p>;
@@ -4367,6 +4371,7 @@ export default function PlanComposer({ starter = null, areaTimeFits = null, more
       onRestore={() => recoverSwitch(false)} onContinue={() => recoverSwitch(true)} onOpenCurrent={() => deferSwitch()} />;
   }
   const question = choosing || askBesideForm ? <PlanRequestQuestion
+    savedPub={Boolean(savedStops.length || recovery?.handoff?.heldVenueId)}
     existing={`${savedStops[0]?.venueName || (!recovery?.handoff?.heldVenueId && recovery?.intent.conciergeQuery) || "your kept pub"}${handoff?.area ? ` · ${acceptedPlanAreaLabel(handoff.area)}` : ""}`}
     request={waitingWords ?? requestId} error={switchError} focusFirst={askedByHand} besideForm={askBesideForm}
     onKeep={() => { markPlanLink(linkAsk, "kept"); readAnswerAgain(); setAskedByHand(false); }} onStart={() => switchPlan()}
@@ -4375,8 +4380,8 @@ export default function PlanComposer({ starter = null, areaTimeFits = null, more
   if (question && !askBesideForm) return question;
   if (linkAsk !== null && !openedForAsk) setOpenedAsk(linkAsk);
   return <>
-    {question ?? ((alternative || requestWaits || (incomingRequest && keepExisting)) ? <section className="planComposerRecovery" aria-label="Switch planning request">
-      <p>{alternative?.phase === "deferred" ? "This plan is read-only while both saved plans wait for review." : requestId && alternative?.currentRequestId === requestId && !freshRequest ? "Your previous plan is saved." : "Your new request is separate from this plan."}</p>
+    {question ?? ((offersPlan || requestWaits || (incomingRequest && keepExisting)) ? <section className="planComposerRecovery" aria-label="Switch planning request">
+      <p>{alternative?.phase === "deferred" ? "This plan is read-only while both saved plans wait for review." : alternative && !freshRequest && (!requestId || alternative.currentRequestId === requestId) ? previousPlanIsOnDevice(safeLocalStorage(), alternative) ? "Your previous plan is saved." : "Your previous plan is kept only while this tab stays open." : "Your new request is separate from this plan."}</p>
       {alternative?.phase === "deferred" && freshRequest ? <p>Your new request is waiting: {requestId}</p> : null}
       <div className="planComposerRecovery__actions">
         {alternative?.phase === "deferred" ? <Button type="button" variant="secondary" onClick={() => deferSwitch(true)}>Review saved plans</Button> : <Button type="button" variant="secondary" onClick={() => requestWaits ? setAskedByHand(true) : switchPlan()}>{!alternative || freshRequest || (requestId && alternative.otherRequestId === requestId) ? "Start the new request" : "Restore previous plan"}</Button>}

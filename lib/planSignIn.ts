@@ -2,7 +2,7 @@ import { ASK_PLAN_DRAFT_STORAGE_KEY } from "@/lib/ask/types";
 import { AUTH_ATTEMPT_TTL_MS, linkSignedIn, noteLinkSignIn, tabAttemptId, tokenUserId } from "@/lib/guestPlanProof";
 import { isPlanId } from "@/lib/planId";
 import { PLAN_HANDOFF_PARAMS } from "@/lib/mapArrivalParams";
-import { PLAN_DRAFT_V2_KEY, PLAN_LOCAL_KEYS, PLAN_ONBOARDING_ALTERNATIVE_KEY } from "@/lib/planDraftStorage";
+import { PLAN_DRAFT_V2_KEY, PLAN_LOCAL_KEYS, PLAN_ONBOARDING_ALTERNATIVE_KEY, planEarlierKey } from "@/lib/planDraftStorage";
 import { PLANNING_INTENT_STORAGE_KEY } from "@/lib/planStorageKeys";
 import {
   IDLE_PLAN_CONTINUATION,
@@ -160,25 +160,28 @@ export function hasPendingGuestSave(session: Pick<Storage, "getItem">, owner: st
  * Reads this tab's guest Plan as it stands at sign-in, not as it stood at the tap.
  * A mounted composer may have saved it since, and it must get its own bytes back.
  */
-export function takeGuestPlanForSignIn(session: DraftStorage | null, owners: readonly (string | null)[] = [null]): GuestPlan | null {
+export function takeGuestPlanForSignIn(session: DraftStorage | null, owners: readonly (string | null)[] = [null], local: DraftStorage | null = null): GuestPlan | null {
   try {
     const marker = readMarker(session);
     session?.removeItem(PLAN_SIGN_IN_KEY);
     if (!marker || !owners.includes(marker.owner)) return null;
     return {
       owner: marker.owner, local: marker.plan, session: copy(session, PLAN_HANDOFF_SESSION_KEYS),
-      older: session?.getItem(PLAN_ONBOARDING_ALTERNATIVE_KEY) ?? null, action: marker.action,
+      older: session?.getItem(PLAN_ONBOARDING_ALTERNATIVE_KEY) ?? (marker.owner === null ? local?.getItem(planEarlierKey(null)) : null) ?? null, action: marker.action,
     };
   } catch { return null; }
 }
 
 /** The older Plan names its owner, and only that owner can restore it. It goes with the guest's Plan, on the same proof. */
-export function giveOlderPlan(session: DraftStorage | null, userId: string, raw = session?.getItem(PLAN_ONBOARDING_ALTERNATIVE_KEY) ?? null): void {
+export function giveOlderPlan(local: DraftStorage | null, session: DraftStorage | null, userId: string, raw = session?.getItem(PLAN_ONBOARDING_ALTERNATIVE_KEY) ?? null): void {
   try {
     const older = JSON.parse(raw ?? "null");
     if (older?.owner !== null) return;
     const rollback = older.rollback && { rollback: { ...older.rollback, owner: userId } };
-    session?.setItem(PLAN_ONBOARDING_ALTERNATIVE_KEY, JSON.stringify({ ...older, ...rollback, owner: userId }));
+    const given = JSON.stringify({ ...older, ...rollback, owner: userId });
+    session?.setItem(PLAN_ONBOARDING_ALTERNATIVE_KEY, given);
+    // Plans that this account already has on the device stay there, and the next switch keeps both.
+    if (older.phase === "ready" && local?.getItem(planEarlierKey(userId)) == null) local?.setItem(planEarlierKey(userId), given);
   } catch { /* Without room for it, only the Plan on the page stays. */ }
 }
 
@@ -188,7 +191,7 @@ export function restoreGuestPlanAfterSignIn(held: GuestPlan | null, local: Draft
     for (const [storage, values] of [[local, held.local ?? {}], [session, held.session]] as const) {
       for (const [key, value] of Object.entries(values)) storage?.setItem(key, value);
     }
-    giveOlderPlan(session, userId, held.older);
+    giveOlderPlan(local, session, userId, held.older);
     if (held.action) {
       const ready = transitionPlanContinuation({ phase: "awaiting_sign_in", ...held.action }, { type: "signed_in", userId });
       writeContinuation(session, ready);

@@ -7,6 +7,9 @@ export const PLAN_ROUTE_DRAFT_KEY = "pubmaxx:plan-route-draft:v1";
 export const PLAN_ROUTE_DRAFT_V2_KEY = "pubmax:plan-route-draft:v2";
 export const PLAN_INTAKE_STORAGE_KEY = "pubmax:plan-intake:v1";
 export const PLAN_ONBOARDING_ALTERNATIVE_KEY = "pubmax:plan-onboarding-alternative:v1";
+/** Local storage: the earlier Plans that each owner can still restore, so a closed tab does not take them along. */
+export const PLAN_EARLIER_PREFIX = "pubmax:plan-earlier:v1:";
+export const planEarlierKey = (owner: string | null) => `${PLAN_EARLIER_PREFIX}${owner ?? "guest"}`;
 /** Together these hold one unfinished Plan: this tab's half and the device's half. */
 export const PLAN_SESSION_KEYS = [PLAN_DRAFT_KEY, PLAN_DRAFT_V2_KEY, PLANNING_INTENT_STORAGE_KEY] as const;
 export const PLAN_LOCAL_KEYS = [PLAN_INTAKE_STORAGE_KEY, PLAN_ROUTE_DRAFT_KEY, PLAN_ROUTE_DRAFT_V2_KEY] as const;

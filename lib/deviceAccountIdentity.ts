@@ -38,7 +38,7 @@ import { COMMENT_DRAFT_PREFIX } from "@/lib/socialDrafts";
 import { showLegRouteOnMap } from "@/lib/legRouteOnMap";
 import { forgetOutingSteps } from "@/lib/outingStepsSession";
 import { guestPlanIsSomebodyElses, guestTabIsFromBefore, noteGuestTab, LINK_SIGN_IN_KEY, tabMadeSignIn, TAB_SIGN_IN_KEY } from "@/lib/guestPlanProof";
-import { PLAN_ONBOARDING_ALTERNATIVE_KEY } from "@/lib/planDraftStorage";
+import { PLAN_EARLIER_PREFIX, PLAN_ONBOARDING_ALTERNATIVE_KEY, planEarlierKey } from "@/lib/planDraftStorage";
 import { giveBackOwnerPlan, PLAN_OWNER_HOLD_KEY, PLAN_OWNER_HOLD_PREFIX, setAsideOwnerPlan } from "@/lib/planOwnerHold";
 import { forgetTabPlan, giveOlderPlan, guestPlanFromLink, PLAN_ACTION_RETURN_KEY, PLAN_LINK_SIGN_IN_KEY, PLAN_SIGN_IN_KEY, PLAN_HANDOFF_SESSION_KEYS, putBackDeviceHalf, takeGuestPlanForSignIn, restoreGuestPlanAfterSignIn } from "@/lib/planSignIn";
 import { claimPubImportReview, putBackPubImportReview } from "@/lib/pubImportReview";
@@ -199,7 +199,7 @@ export function clearDeviceAccountArtifacts(
     else writeKey(local, key, kept);
   }
   removeKey(local, LAST_CREW_STORAGE_KEY);
-  removePrefixed(local, [INVITE_RSVP_DEVICE_PREFIX, COMMENT_DRAFT_PREFIX, PLAN_OWNER_HOLD_PREFIX]);
+  removePrefixed(local, [INVITE_RSVP_DEVICE_PREFIX, COMMENT_DRAFT_PREFIX, PLAN_OWNER_HOLD_PREFIX, PLAN_EARLIER_PREFIX]);
   forgetOutingSteps();
   clearDeviceAccountSessionArtifacts(session);
   // A Night Profile mirrored off an account is that account's answer wearing a
@@ -333,7 +333,7 @@ export function bindDeviceAccountOwner(
     removeKey(local, PLAN_LINK_SIGN_IN_KEY);
     putBackPubImportReview(session, importedList);
     writeKey(session, TAB_ACCOUNT_OWNER_KEY, userId);
-    const current = takeGuestPlanForSignIn(session, guestSignedInHere ? [userId, null] : [userId]);
+    const current = takeGuestPlanForSignIn(session, guestSignedInHere ? [userId, null] : [userId], local);
     giveBackOwnerPlan(local, session, userId, current !== null, tabOwner === userId, current?.local ?? linkPlan);
     const wasGuest = current?.owner === null;
     // A pending Save must never send another Plan than the one this tab showed.
@@ -341,11 +341,13 @@ export function bindDeviceAccountOwner(
     // This tab's half is still here. The copied one may be from before another tab's answer.
     restoreGuestPlanAfterSignIn(current && { ...current, action, local: {}, session: {} }, local, session, userId);
     // The tab that opened the guest's link bound the device first.
-    if (tabOwner === null) giveOlderPlan(session, userId);
+    if (tabOwner === null) giveOlderPlan(local, session, userId);
+    // Without that proof, a guest's earlier Plan is nobody's here.
+    removeKey(local, planEarlierKey(null));
     return tabOwnerChanged || guestDropped || wasGuest;
   }
   const bookmark = previousOwner === null ? readPubSave(local) : null;
-  const guestPlan = previousOwner === null && tabOwner === null ? takeGuestPlanForSignIn(session) : null;
+  const guestPlan = previousOwner === null && tabOwner === null ? takeGuestPlanForSignIn(session, [null], local) : null;
   if (previousOwner !== null) {
     removePrefixed(local, [PLAN_INVITE_RSVP_DOOR_PREFIX, PLAN_SHORTLIST_VOTE_DOOR_PREFIX, ADD_LINK_DOOR_PREFIX, PUB_VISIT_DOOR_PREFIX]);
     removePrefixed(session, [PLAN_INVITE_JOIN_HOLD_PREFIX]);

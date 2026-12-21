@@ -1,5 +1,11 @@
-import { PLAN_LOCAL_KEYS, PLAN_ONBOARDING_ALTERNATIVE_KEY, PLAN_SESSION_KEYS } from "@/lib/planDraftStorage";
+import { parsePlanDraftEnvelope } from "@/lib/planDraft";
+import { PLAN_DRAFT_KEY, PLAN_DRAFT_V2_KEY, PLAN_INTAKE_STORAGE_KEY, PLAN_LOCAL_KEYS, PLAN_ONBOARDING_ALTERNATIVE_KEY, PLAN_ROUTE_DRAFT_KEY, PLAN_ROUTE_DRAFT_V2_KEY, PLAN_SESSION_KEYS, planEarlierKey } from "@/lib/planDraftStorage";
+import { parsePlanIntakeDraft } from "@/lib/planIntake";
+import { parsePlanningIntent } from "@/lib/planningIntent";
 import { transitionPlanRecovery, type OnboardingAlternative, type PlanRecoveryRecords } from "@/lib/planOnboardingRecovery";
+import { emptyDraft } from "@/lib/planOwnerHold";
+import { parsePlanRouteDraftEnvelope } from "@/lib/planRouteDraft";
+import { PLANNING_INTENT_STORAGE_KEY } from "@/lib/planStorageKeys";
 
 const KEY = PLAN_ONBOARDING_ALTERNATIVE_KEY;
 function serialize(value: OnboardingAlternative): string { return JSON.stringify({ version: 3, ...value }); }
@@ -20,6 +26,20 @@ function emptyRecords(): PlanRecoveryRecords {
 function record(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
+type Ready = Extract<OnboardingAlternative, { phase: "ready" }>;
+const plansOf = ({ other, otherRequestId, archived }: Ready) => [{ records: other, requestId: otherRequestId }, ...archived];
+const same = (a: PlanRecoveryRecords, b: PlanRecoveryRecords) => JSON.stringify(a) === JSON.stringify(b);
+/** False for a form that was left empty. */
+export function recoveryHoldsPlan({ session, local }: PlanRecoveryRecords): boolean {
+  return Object.entries({ ...session, ...local }).some(([key, value]) => value !== null && !emptyDraft(key, value));
+}
+/** Drafts end after a day, and then there is nothing left to restore. */
+function opens(records: PlanRecoveryRecords): boolean {
+  const { session, local } = records;
+  return recoveryHoldsPlan(records) && Boolean(parsePlanRouteDraftEnvelope(local[PLAN_ROUTE_DRAFT_V2_KEY]!, local[PLAN_ROUTE_DRAFT_KEY]!)
+    || parsePlanDraftEnvelope(session[PLAN_DRAFT_V2_KEY]!, session[PLAN_DRAFT_KEY]!)
+    || parsePlanIntakeDraft(local[PLAN_INTAKE_STORAGE_KEY]!) || parsePlanningIntent(session[PLANNING_INTENT_STORAGE_KEY] ?? ""));
+}
 function requestId(value: unknown): value is string | null {
   return value === null || typeof value === "string";
 }
@@ -30,7 +50,7 @@ function valid(records: unknown): records is PlanRecoveryRecords {
   return [...PLAN_SESSION_KEYS.map((key) => session[key]), ...PLAN_LOCAL_KEYS.map((key) => local[key])]
     .every((item) => item === null || typeof item === "string");
 }
-function readReady(value: unknown, owner: string | null, legacy: boolean): Extract<OnboardingAlternative, { phase: "ready" }> | null {
+function readReady(value: unknown, owner: string | null, legacy: boolean): Ready | null {
   if (!record(value) || value.owner !== owner || !valid(value.other)) return null;
   if (legacy && value.active !== "old" && value.active !== "new") return null;
   const ids = legacy
@@ -58,9 +78,9 @@ function writeRecords(records: PlanRecoveryRecords, session: Storage, local: Sto
     }
   }
 }
-export function readOnboardingAlternative(session: Storage | null, owner: string | null): OnboardingAlternative | null {
+export function readOnboardingAlternative(session: Storage | null, owner: string | null, key: string = KEY): OnboardingAlternative | null {
   try {
-    const raw: unknown = JSON.parse(session?.getItem(KEY) ?? "null");
+    const raw: unknown = JSON.parse(session?.getItem(key) ?? "null");
     if (!record(raw) || (raw.version !== undefined && raw.version !== 2 && raw.version !== 3)) return null;
     const legacy = raw.version !== 3;
     const base = readReady(raw, owner, legacy);
@@ -77,6 +97,23 @@ export function readOnboardingAlternative(session: Storage | null, owner: string
     return rollback ? { ...base, phase: raw.phase, before: raw.before, target: raw.target, rollback } : null;
   } catch { return null; }
 }
+/** The earlier Plans that any tab of this owner left on the device, or null when none of them opens. */
+export function readEarlierPlans(local: Storage | null, owner: string | null): Ready | null {
+  const kept = readOnboardingAlternative(local, owner, planEarlierKey(owner));
+  if (kept?.phase !== "ready") return null;
+  const [first, ...archived] = plansOf(kept).filter(({ records }) => opens(records));
+  return first ? { ...kept, other: first.records, otherRequestId: first.requestId, archived } : null;
+}
+/** Whether the Plan that "Restore previous plan" opens stays when this tab closes. */
+export function previousPlanIsOnDevice(local: Storage | null, value: OnboardingAlternative): boolean {
+  const kept = readEarlierPlans(local, value.owner);
+  return Boolean(kept && plansOf(kept).some(({ records }) => same(records, value.other)));
+}
+/** A full device keeps what it has, and the page then does not call the Plan saved. */
+function keepOnDevice(local: Storage, value: OnboardingAlternative): void {
+  if (value.phase !== "ready") return;
+  try { local.setItem(planEarlierKey(value.owner), serialize(value)); } catch {}
+}
 function execute(session: Storage, local: Storage, effect: ReturnType<typeof transitionPlanRecovery>["effect"]): boolean {
   if (!effect) return false;
   try {
@@ -85,6 +122,7 @@ function execute(session: Storage, local: Storage, effect: ReturnType<typeof tra
     if (!readOnboardingAlternative(session, effect.staged.owner)) return false;
     writeRecords(effect.target, session, local, effect.expected);
     writeState(session, effect.completed);
+    keepOnDevice(local, effect.completed);
     return true;
   } catch { return false; }
 }
@@ -92,11 +130,17 @@ export function switchOnboardingPlan(session: Storage | null, local: Storage | n
   if (!session || !local) return false;
   try {
     const previous = session.getItem(KEY);
-    const existing = readOnboardingAlternative(session, owner);
+    const kept = readEarlierPlans(local, owner);
+    // Without a request, a tab that switches for the first time restores what another tab left.
+    const existing = readOnboardingAlternative(session, owner) ?? (previous || requestId ? null : kept);
     if (previous && !existing) return false;
     const empty = emptyRecords();
-    const state: OnboardingAlternative = existing ?? { phase: "ready", owner, requestId: null, currentRequestId: null, otherRequestId: null, other: empty, archived: [] };
-    const transition = transitionPlanRecovery(state, { type: "switch", current: readRecords(session, local), empty, requestId, fresh: !existing || fresh, initial: !existing, archiveIndex });
+    const current = readRecords(session, local);
+    const base: OnboardingAlternative = existing ?? { phase: "ready", owner, requestId: null, currentRequestId: null, otherRequestId: null, other: empty, archived: [] };
+    // This tab writes the device's copy again, so it takes along what another tab put there.
+    const known = [current, base.other, ...base.archived.map(({ records }) => records)];
+    const state = { ...base, archived: [...base.archived, ...(kept ? plansOf(kept) : []).filter(({ records }) => !known.some((plan) => same(plan, records)))] };
+    const transition = transitionPlanRecovery(state, { type: "switch", current, empty, requestId, fresh: !existing || fresh, initial: !existing, archiveIndex });
     const ok = execute(session, local, transition.effect);
     if (!ok) recoverOnboardingSwitch(session, local, owner, false);
     return ok;

@@ -6,8 +6,10 @@ import { Button } from "@/components/ui/button";
 const focusOnMount = (button: HTMLButtonElement | null) => button?.focus();
 
 /** A new request never replaces a saved plan until the reader answers this. */
-export default function PlanRequestQuestion({ existing, request, error, focusFirst, besideForm, onKeep, onStart }: {
+export default function PlanRequestQuestion({ existing, savedPub, request, error, focusFirst, besideForm, onKeep, onStart }: {
   existing: string;
+  /** False for a plan that holds only words. */
+  savedPub: boolean;
   request: string | null;
   error: string;
   /** The reader opened the question, so it takes the focus of the button they pressed. */
@@ -23,7 +25,7 @@ export default function PlanRequestQuestion({ existing, request, error, focusFir
   return (
     <section className="planComposerRecovery" aria-label="Choose a planning request">
       <Heading>Which plan would you like to use?</Heading>
-      <p>You have a saved plan and a new request. Your saved pub and requirements stay with your saved plan.</p>
+      <p>You have a saved plan and a new request. {savedPub ? "Your saved pub and requirements stay" : "Your requirements stay"} with your saved plan.</p>
       <p>Existing plan: {existing}</p>
       <p>New request: {request}</p>
       <div className="planComposerRecovery__actions">
