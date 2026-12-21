@@ -24,6 +24,7 @@ export type SiteHarvestLedgerRow = {
   drinkName?: string;
   servingSize?: string;
   priceColumn?: number;
+  menuOnly?: true;
   robotsDisallowed?: boolean;
 };
 
@@ -79,6 +80,32 @@ function withoutMenuText(row: SiteHarvestLedgerRow): SiteHarvestLedgerRow {
   return item ? { ...row, [field]: item.drink } : row;
 }
 
+// The archived Lexington list has two “Bottled & Canned Beer” headings.
+// Neither names individual containers or volumes. The three drinks which
+// also appear on draught already have separate, menu-only column numbers.
+const LEXINGTON_PAIRED = new Set(["Signature Haze Machine", "Jubel Peach", "Lucky Saint"]);
+const LEXINGTON_PACKAGED = new Set([
+  "Augustiner", "Bulmers", "Desperados", "Old Mout", "Schofferhofer Grapefruit", "Warsteiner", "Sol",
+  "Arbor Helles", "Signature Studio", "Signature Roadie", "Blue Moon", "Brooklyn Lager", "Pabst Blue Ribbon",
+  "Athletic Lager", "Brooklyn Special Effects", "Guinness 0.0%", "Heineken 0.0%", "Lucky Saint IPA",
+  "Heaps Normal Another Lager", "Heaps Normal Half Day Hazy", "Heaps Normal Quiet XPA",
+]);
+
+function withPublishedPackaging(row: SiteHarvestLedgerRow): SiteHarvestLedgerRow {
+  if (row.venueId !== "venue-uk-w119476480" || row.observedAt !== "2026-11-22T18:50:55.569Z" ||
+      row.sourceUrl !== "https://thelexington.co.uk/pdfs/Lexington-Drinks-Menu-JAN-26.pdf" ||
+      row.servingSize !== "unknown" ||
+      (row.category !== "beer" && row.category !== "alcohol-free") ||
+      !row.drinkLabel) return row;
+  if (row.priceColumn !== undefined) {
+    // Neither amount from a draught / packaged pair can set a budget.
+    return LEXINGTON_PAIRED.has(row.drinkLabel) && (row.priceColumn === 1 || row.priceColumn === 2)
+      ? { ...row, menuOnly: true }
+      : row;
+  }
+  return LEXINGTON_PACKAGED.has(row.drinkLabel) ? { ...row, servingSize: "Bottle or can" } : row;
+}
+
 /**
  * A wine row harvested before servings were read apart carries its glass
  * measure in its name ("Merlot 175ml"). Split it the way the harvester now
@@ -92,7 +119,7 @@ export function normalizeSiteHarvestLedgerRow(input: SiteHarvestLedgerRow): Site
     input.sourceUrl === "https://www.bunchofgrapesborough.co.uk/foodanddrink"
     ? { ...input, venueId: "venue-9x822c", name: "Bunch of Grapes" }
     : input;
-  const unmarked = withoutMenuText(withoutHeadingMarks(owner));
+  const unmarked = withPublishedPackaging(withoutMenuText(withoutHeadingMarks(owner)));
   const label = unmarked.drinkLabel ?? unmarked.drinkName;
   const notBeer = unmarked.category === "beer" &&
     NOT_BEER.find((entry) => entry.sourceUrl === unmarked.sourceUrl && entry.printed === label);
@@ -174,6 +201,7 @@ function ledgerRowAsBundleRow(
       : {}),
     ...(row.servingSize !== undefined ? { servingSize: row.servingSize } : {}),
     ...(row.priceColumn !== undefined ? { priceColumn: row.priceColumn } : {}),
+    ...(row.menuOnly !== undefined ? { menuOnly: row.menuOnly } : {}),
   };
 }
 

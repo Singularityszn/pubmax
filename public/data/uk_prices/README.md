@@ -94,6 +94,26 @@ basis and sample behind it, a `drinkLabel` over 80 characters, or a
 | `estimate` | `estimate` | Existing baselines and the sampled UK model in `scripts/lib/ukEstimateModel.mjs` |
 
 The `listing-site` lane holds third-party listed prices. From Guinndex it uses the newest dated record that supports the headline Guinness price for a matched pub.
+The Pint Prices import uses individual public pub pages. Each receipt keeps
+the page URL, row number, digest, read time and the earliest matching date.
+A later read of an unchanged July quote keeps its July date. The original
+July archive stays separate. A leaderboard position gives no serving size.
+The importer uses named beer prices to fill gaps. An extra beer at a priced
+venue carries `menuOnly: true` and cannot replace the recorded pint or
+contribute to comparisons or estimates.
+
+Spooners and the Guinness Index use the same Wetherspoon outlet numbers.
+Each source pack keeps the source URL, receipt hash, check time, matched
+venue and original branch observation time. Each branch's `prices` array
+alternates a zero-based product index with an integer amount in pence.
+The product table preserves the printed name and portion when the display
+fields differ.
+
+A Spooners beer menu starts a full reading. A later check of one beer,
+such as a Guinness Index price, updates that beer. Other beers from the menu
+remain comparable at their own dates. The next full menu replaces that
+reading. The rule for an older listing below still applies.
+
 UniPints and WhoozGot supply individual drink prices matched to the venue and its location. Each source file retains the printed age and the time of the page read. The observation day is the conservative end of the reported age range. If the same venue and age span two collection days, the earlier bound applies to the group. A newer operator menu keeps priority.
 PubWatch UK supplies dated pint and wine prices from individual venue pages. The page must identify the pub by its OSM reference.
 The supplement in `data/uk_prices/pubwatch_menu_wines.json` keeps the printed serving for each wine. If the listing omits the size, the menu omits it too. Glasses that pass the existing PubWatch checks keep their usual eligibility. The builder marks the other wine listings with `menuOnly: true`. These appear on the venue menu. Price comparisons and estimates exclude them.
@@ -230,6 +250,16 @@ historical source pages.
 The venue-menu reader adds eligible `site-harvest` rows to `priceUpdates` on
 `GET /api/venue/[id]`. Publisher-update rows already arrive through their own
 pack. The adapter preserves printed names, source dates and recorded serving
-sizes. The menu excludes rows with price columns because their servings are unstated.
+sizes. Where a reviewed operator menu gives several amounts without naming
+the sizes, retain the order of the printed amounts in `priceColumn`. Set
+`servingSize` to `"unknown"` and `menuOnly` to `true`. The venue shows each
+amount with its position and labels the size as unstated. It groups those
+amounts by drink after the ordinary prices. A column cannot supply a pint.
+For older operator menus without that flag, the map accepts a sequence of
+two or more prices numbered from one with no gaps or repetitions. They must
+share a venue, drink, category, publisher, URL and reading time. The menu
+keeps each size unstated. If the first amount repeats an earlier unsized
+quote from the same page, show the amount once and keep its rating ID.
+The shared comparison adapter excludes all numbered columns.
 An unavailable bundle makes this read return `null`. A successful read
 with no matching rows returns `{ drink: [], food: [] }`.
