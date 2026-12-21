@@ -25,6 +25,7 @@ import { useAuth } from "@/components/auth/AuthProvider";
 import { useViewerSession } from "@/components/auth/useViewerSession";
 import { readPlanOwnerHold, readServerPlanOwnerHold, subscribePlanOwnerHold } from "@/lib/planOwnerHold";
 import { explicitPlanCity, matchingPlanArea, planBuilderCity, planCityHasAreas, planIntentForCity, planRecoveryConflicts, planComposerVenueIndexPath, venueNightArea, replacePlanCityInLocation, planIntakePatchCity } from "@/lib/planDestinationCity";
+import PlanRequestQuestion, { PlanInterruptedSwitch } from "@/components/plan/PlanRequestQuestion";
 import { planRouteHasDetails } from "@/components/plan/planRouteHasDetails";
 import { usePlanDestinationPrefill } from "@/components/plan/usePlanDestinationPrefill";
 import { ResumePlanAction, usePlanActionSignIn } from "@/components/plan/PlanActionSignIn";
@@ -4231,11 +4232,15 @@ export default function PlanComposer({ starter = null, areaTimeFits = null, more
   /** Which times each area's listed opening hours can meet, read with the page. */
   areaTimeFits?: PlanAreaTimeFits | null;
 }) {
-  const { user, identityResolved } = useAuth();
+  const { user, identityResolved, identityUnavailable } = useAuth();
   const [recoveryVersion, setRecoveryVersion] = useState(0);
   const [keptRequest, setKeptRequest] = useState<string | null>(null);
   const [switchError, setSwitchError] = useState("");
   const [startedOver, setStartedOver] = useState(false);
+  const [openedAsk, setOpenedAsk] = useState<string | null>(null);
+  const [askedByHand, setAskedByHand] = useState(false);
+  /** Whose plans a switch by hand moved while the account check had failed. */
+  const [unverified, setUnverified] = useState<{ owner: string | null } | null>(null);
   const hydrated = useSyncExternalStore(
     () => () => {},
     () => true,
@@ -4296,28 +4301,41 @@ export default function PlanComposer({ starter = null, areaTimeFits = null, more
   const onboarding = hydrated && accountGeneration === 0
     && new URLSearchParams(window.location.search).get("from") === "onboarding"
     && Boolean(describeAskFromLocation().ask);
-  const incomingRequest = onboarding || (hydrated && accountGeneration === 0
-    && Boolean(palPlanDraftFor(readTabOwnedAskPlanDraft(safeSessionStorage(), identityResolved ? user?.id ?? null : undefined).raw,
-      describeAskFromLocation().handoffAsk)));
-  const alternative = hydrated && accountGeneration === 0 && identityResolved
-    ? readOnboardingAlternative(safeSessionStorage(), user?.id ?? null) : null;
+  const handoffAsk = hydrated && accountGeneration === 0 ? describeAskFromLocation().handoffAsk : null;
+  const ownedAsk = readTabOwnedAskPlanDraft(hydrated ? safeSessionStorage() : null, identityResolved ? user?.id ?? null : undefined);
+  const incomingRequest = onboarding || Boolean(palPlanDraftFor(ownedAsk.raw, handoffAsk));
+  // The composer sends the handoff ask as soon as it mounts, so it waits until the held request's owner is known.
+  // Once open for that ask it stays mounted: a later account answer must not replace the reader's work.
+  const openedForAsk = handoffAsk !== null && openedAsk === handoffAsk;
+  const waitsForAccount = onboarding || (!openedForAsk && !identityUnavailable && (incomingRequest || (Boolean(handoffAsk) && ownedAsk.held)));
+  const planOwner = identityResolved ? user?.id ?? null : unverified?.owner;
+  const alternative = hydrated && accountGeneration === 0 && planOwner !== undefined
+    ? readOnboardingAlternative(safeSessionStorage(), planOwner) : null;
   const requestId = hydrated && accountGeneration === 0 ? describeAskFromLocation().ask || null : null;
   const keepExisting = requestId !== null && keptRequest === requestId;
   const freshRequest = Boolean(alternative && requestId && requestId !== alternative.requestId);
   const hasExisting = Boolean(handoff?.heldVenueId || recoveredDraft || recoveredRouteDraft || recoveredIntake.hasDurableDraft);
   const choosing = (incomingRequest || freshRequest) && identityResolved && (hasExisting || Boolean(alternative)) && (!alternative || freshRequest) && !keepExisting && alternative?.phase !== "deferred";
+  // Without the account, a Pal request waits beside an older plan and never replaces it.
+  const requestWaits = Boolean(handoffAsk) && planOwner === undefined && hasExisting && (incomingRequest || ownedAsk.held);
+  const askBesideForm = (openedForAsk && choosing && !alternative) || (requestWaits && askedByHand);
   function switchPlan(archiveIndex?: number) {
-    if (!ownsAcceptance(acceptedOwner) || !switchOnboardingPlan(safeSessionStorage(), safeLocalStorage(), user?.id ?? null, requestId, archiveIndex === undefined && freshRequest, archiveIndex)) {
+    const owner = planOwner === undefined ? deviceAccountOwner(safeLocalStorage()) : planOwner;
+    if (!ownsAcceptance(acceptedOwner) || !switchOnboardingPlan(safeSessionStorage(), safeLocalStorage(), owner, requestId, archiveIndex === undefined && freshRequest, archiveIndex)) {
+      // An interrupted switch leaves both plans saved, and its own screen offers them.
+      if (planOwner === undefined && hasOnboardingAlternative(safeSessionStorage())) setUnverified({ owner });
       setSwitchError("We could not switch plans. Check any other open Plan tab, then try again.");
       setRecoveryVersion((version) => version + 1);
       return;
     }
+    if (planOwner === undefined) setUnverified({ owner });
     setSwitchError("");
     setKeptRequest(null);
+    setAskedByHand(false);
     setRecoveryVersion((version) => version + 1);
   }
   function deferSwitch(review = false) {
-    if (!deferOnboardingSwitch(safeSessionStorage(), user?.id ?? null, review)) {
+    if (!deferOnboardingSwitch(safeSessionStorage(), planOwner ?? null, review)) {
       setSwitchError("We could not keep the saved plans. Try again.");
       return;
     }
@@ -4325,7 +4343,7 @@ export default function PlanComposer({ starter = null, areaTimeFits = null, more
     setRecoveryVersion((version) => version + 1);
   }
   function recoverSwitch(finish: boolean) {
-    if (!recoverOnboardingSwitch(safeSessionStorage(), safeLocalStorage(), user?.id ?? null, finish)) {
+    if (!recoverOnboardingSwitch(safeSessionStorage(), safeLocalStorage(), planOwner ?? null, finish)) {
       setSwitchError("We could not restore the plans. Check any other open Plan tab, then try again.");
       return;
     }
@@ -4358,45 +4376,31 @@ export default function PlanComposer({ starter = null, areaTimeFits = null, more
   if (ownerHold.withheld) return <p className="planComposer" role="status">This browser is out of space to save a plan. Clear some space, then open Plan again.</p>;
   const draftBack = remount && !startedOver && !alternative && !incomingRequest && !describeAskFromLocation().ask && !describeAskFromLocation().handoffAsk
     && Boolean(recoveredRouteDraft?.stops.length || recoveredDraft?.stops.length);
-  if (hydrated && !identityResolved && (incomingRequest || hasOnboardingAlternative(safeSessionStorage()))) {
+  if (hydrated && !identityResolved && (waitsForAccount || (!unverified && hasOnboardingAlternative(safeSessionStorage())))) {
     return <p className="planComposer" role="status">Checking your saved plan…</p>;
   }
   if (alternative?.phase === "pending") {
-    return <section className="planComposerRecovery" aria-label="Recover planning requests">
-      <h1>Your plan switch was interrupted.</h1>
-      <p>Both requests are saved. Choose which one to open.</p>
-      {freshRequest ? <p>Your new request is waiting: {requestId}</p> : null}
-      <div className="planComposerRecovery__actions">
-        <Button type="button" onClick={() => recoverSwitch(false)}>Restore the plan before the switch</Button>
-        <Button type="button" variant="secondary" onClick={() => recoverSwitch(true)}>Continue switching plans</Button>
-        <Button type="button" variant="secondary" onClick={() => deferSwitch()}>Open current plan</Button>
-      </div>
-      {switchError ? <p role="alert">{switchError}</p> : null}
-    </section>;
+    return <PlanInterruptedSwitch waiting={freshRequest ? requestId : null} error={switchError}
+      onRestore={() => recoverSwitch(false)} onContinue={() => recoverSwitch(true)} onOpenCurrent={() => deferSwitch()} />;
   }
-  if (choosing) {
-    return <section className="planComposerRecovery" aria-label="Choose a planning request">
-      <h1>Which plan would you like to use?</h1>
-      <p>You have a saved plan and a new request. Your saved pub and requirements stay with your saved plan.</p>
-      <p>Existing plan: {recoveredDraft?.stops[0]?.venueName || "your kept pub"}{handoff?.area ? ` · ${acceptedPlanAreaLabel(handoff.area)}` : ""}</p>
-      <p>New request: {describeAskFromLocation().ask}</p>
-      <div className="planComposerRecovery__actions">
-        <Button type="button" onClick={() => setKeptRequest(requestId)}>Keep your existing plan</Button>
-        <Button type="button" variant="secondary" onClick={() => switchPlan()}>Start the new request</Button>
-      </div>
-      {switchError ? <p role="alert">{switchError}</p> : null}
-    </section>;
-  }
+  const question = choosing || askBesideForm ? <PlanRequestQuestion
+    existing={`${recoveredDraft?.stops[0]?.venueName || "your kept pub"}${handoff?.area ? ` · ${acceptedPlanAreaLabel(handoff.area)}` : ""}`}
+    request={describeAskFromLocation().ask} error={switchError} focusFirst={askedByHand}
+    onKeep={() => { setKeptRequest(requestId); setAskedByHand(false); }} onStart={() => switchPlan()}
+  /> : null;
+  // An open form stays mounted under the question, so an answer never costs the reader their edits.
+  if (question && !askBesideForm) return question;
+  if (handoffAsk !== null && !openedForAsk) setOpenedAsk(handoffAsk);
   return <>
-    {(alternative || (incomingRequest && keepExisting)) ? <section className="planComposerRecovery" aria-label="Switch planning request">
+    {question ?? ((alternative || requestWaits || (incomingRequest && keepExisting)) ? <section className="planComposerRecovery" aria-label="Switch planning request">
       <p>{alternative?.phase === "deferred" ? "This plan is read-only while both saved plans wait for review." : requestId && alternative?.currentRequestId === requestId && !freshRequest ? "Your previous plan is saved." : "Your new request is separate from this plan."}</p>
       {alternative?.phase === "deferred" && freshRequest ? <p>Your new request is waiting: {requestId}</p> : null}
       <div className="planComposerRecovery__actions">
-        {alternative?.phase === "deferred" ? <Button type="button" variant="secondary" onClick={() => deferSwitch(true)}>Review saved plans</Button> : <Button type="button" variant="secondary" onClick={() => switchPlan()}>{!alternative || freshRequest || (requestId && alternative.otherRequestId === requestId) ? "Start the new request" : "Restore previous plan"}</Button>}
+        {alternative?.phase === "deferred" ? <Button type="button" variant="secondary" onClick={() => deferSwitch(true)}>Review saved plans</Button> : <Button type="button" variant="secondary" onClick={() => requestWaits ? setAskedByHand(true) : switchPlan()}>{!alternative || freshRequest || (requestId && alternative.otherRequestId === requestId) ? "Start the new request" : "Restore previous plan"}</Button>}
         {alternative?.phase === "ready" ? alternative.archived.map((_, index) => <Button key={index} type="button" variant="secondary" onClick={() => switchPlan(index)}>Restore saved plan {index + 1}</Button>) : null}
       </div>
       {switchError ? <p role="alert">{switchError}</p> : null}
-    </section> : null}
+    </section> : null)}
     {draftBack ? <PlanDraftBack owner={acceptedOwner} onStartOver={() => { setStartedOver(true); setRecoveryVersion((version) => version + 1); }} /> : null}
     <PlanOwnerHoldChoice owner={identityResolved ? user?.id ?? null : null} openRequest={hydrated && accountGeneration === 0 && Boolean(describeAskFromLocation().ask || describeAskFromLocation().handoffAsk)} />
     <div inert={alternative?.phase === "deferred" ? true : undefined}>
@@ -4420,7 +4424,7 @@ export default function PlanComposer({ starter = null, areaTimeFits = null, more
       earlyChoice={accountGeneration === 0 && !remount && earlyChoice}
       canPersist={hydrated && alternative?.phase !== "deferred"}
       readOnly={alternative?.phase === "deferred"}
-      allowUrlPrefill={accountGeneration === 0 && alternative?.phase !== "deferred" && !keepExisting
+      allowUrlPrefill={accountGeneration === 0 && alternative?.phase !== "deferred" && !keepExisting && !requestWaits && !question
         && (!alternative || (requestId !== null && alternative.currentRequestId === requestId))
         && !(alternative && Boolean(recoveredDraft || recoveredRouteDraft || recoveredIntake.hasDurableDraft))}
     />

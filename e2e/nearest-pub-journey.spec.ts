@@ -113,7 +113,7 @@ async function prepare(page: Page, width: number, options: {
 }
 
 function nearest(answer: Locator) {
-  return answer.getByRole("region", { name: "Nearest listed pub", exact: true });
+  return answer.getByRole("region", { name: /^Nearest (listed pub|match on the map)$/ });
 }
 
 async function refreshBrowserPosition(page: Page) {
@@ -136,13 +136,18 @@ async function openMap(page: Page) {
   await expect(filters).toBeVisible();
 }
 
-async function openMapAnswer(page: Page) {
+async function openNearMeSheet(page: Page) {
   const control = await mobileMapShellControl(page, "nearMe");
   const sheet = page.locator('.mobileSheetPortal[data-sheet-kind="near-me"]');
   await expect(async () => {
     if (!(await sheet.isVisible())) await control.tap();
     await expect(sheet).toBeVisible({ timeout: 1_000 });
   }).toPass({ timeout: 30_000 });
+  return sheet;
+}
+
+async function openMapAnswer(page: Page) {
+  const sheet = await openNearMeSheet(page);
   await expect(nearest(sheet)).toBeVisible({ timeout: 30_000 });
   return sheet;
 }
@@ -231,6 +236,8 @@ test("phone Map refreshes its nearest supplied pub after Saved only and feature 
   answer = await openMapAnswer(page);
   await expect(nearest(answer)).toContainText(CHEAP.name);
   await expect(nearest(answer)).not.toContainText(UNPRICED.name);
+  await expect(answer.locator(".nmnList > li")).toHaveCount(1);
+  await expect(answer.locator(".nmnList > li")).toContainText(CHEAP.name);
   await page.screenshot({ path: testInfo.outputPath("map-saved-only-nearest.png") });
   await closeSheet(page, answer);
 
@@ -250,14 +257,24 @@ test("phone Map refreshes its nearest supplied pub after Saved only and feature 
   answer = await openMapAnswer(page);
   await expect(nearest(answer)).toContainText(CHEAP.name);
   await expect(nearest(answer)).not.toContainText(UNPRICED.name);
+  await expect(answer.locator(".nmnList > li")).toHaveCount(1);
+  await expect(answer.locator(".nmnList > li")).toContainText(CHEAP.name);
+  // A garden is known only for loaded pubs, so the answer claims no more than those.
+  await expect(answer.getByText("We've only checked pubs loaded on the map.")).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath("map-garden-nearest.png") });
   await closeSheet(page, answer);
 
   filters = await openFilters(page);
-  await filters.getByRole("button", { name: "Clear features", exact: true }).click();
+  await filters.getByRole("button", { name: "Darts", exact: true }).click();
   await closeSheet(page, filters);
-  answer = await openMapAnswer(page);
+  answer = await openNearMeSheet(page);
+  await expect(answer.getByText("No recent pint prices near you match your filters.")).toBeVisible();
+  await expect(nearest(answer)).toHaveCount(0);
+  await answer.getByRole("button", { name: "Clear filters", exact: true }).click();
   await expectSeparateAnswers(answer);
+  // The pressed button left the page, so focus stays in the sheet and the new headline is announced.
+  await expect(answer.locator(".nmn")).toBeFocused();
+  await expect(answer.locator('.nmn > [role="status"]')).toHaveText(await answer.locator(".nmnHeadline").last().innerText());
   await page.screenshot({ path: testInfo.outputPath("map-cleared-nearest.png") });
   expect(errors).toEqual([]);
 });
@@ -407,8 +424,9 @@ const CAMDEN = { latitude: 51.539, longitude: -0.1426 };
 const REFRESH_ROWS = [
   fixturePub("start-dear", "Start Dear Pub", 0, 7),
   fixturePub("start-cheap", "Start Cheap Pub", 0.001, 4),
-  ...[0, 0.001, 0.002].map((offset, index) => ({
-    ...fixturePub(`camden-${index}`, ["Camden Doorstep", "Camden Cheap", "Camden Middle"][index]!, 0, [7, 4.5, 4.8][index]!),
+  // Three Camden pubs pass the £5 cap, so the answer stays walkable before and after the cap goes.
+  ...[0, 0.001, 0.002, 0.003].map((offset, index) => ({
+    ...fixturePub(`camden-${index}`, ["Camden Doorstep", "Camden Cheap", "Camden Middle", "Camden Far"][index]!, 0, [7, 4.5, 4.8, 4.9][index]!),
     lat: CAMDEN.latitude + offset, lng: CAMDEN.longitude, borough: "Camden",
   })),
 ];
@@ -484,6 +502,9 @@ for (const area of ["patch", "borough", "denied", "unavailable"] as const) {
     const heading = await answer.locator(".nmnHeadline").innerText();
     const reason = await answer.locator(".nmnSub").allTextContents();
     if (area === "patch" || area === "borough") expect(heading).toContain("Camden");
+    // The cap hides Camden Doorstep, and a short filtered list is not thin coverage.
+    await expect(answer.locator(".nmnList")).not.toContainText("Camden Doorstep");
+    await expect(answer).not.toContainText("logged");
     await answer.getByRole("button", { name: "Show Cocktails on the map", exact: true }).click();
     await expect(answer.locator(".nmnHeadline")).toHaveText(heading);
     await expect(answer.locator(".nmnSub")).toHaveText(reason);
