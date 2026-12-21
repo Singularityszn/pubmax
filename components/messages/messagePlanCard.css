@@ -90,7 +90,7 @@ html[data-theme="dark"] .messagePlanCard {
 .messagePlanCardClosed {
   grid-column: 1 / -1;
   /* In line with the name. Large text takes the indent back, so a word stays whole. */
-  padding-inline-start: clamp(0px, calc(100% - 7em), calc(22px + var(--space-2)));
+  padding-inline-start: clamp(0px, calc(100% - 6.4em), calc(22px + var(--space-2)));
   font-size: var(--text-xs);
   opacity: 0.75;
 }
