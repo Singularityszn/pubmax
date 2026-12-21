@@ -22,6 +22,7 @@ async function cityCovers(place: Place, cityId: CityId): Promise<boolean | null>
 }
 
 let last: { place: Place; cityId: CityId; around: Promise<Around | null> } | null = null;
+const watchers = new Set<(place: Place, cityId: CityId, around: Around | null) => void>();
 
 /** One read per place. A failed read is dropped, so the next answer tries again. */
 export function readAround(place: Place, cityId: CityId): Promise<Around | null> {
@@ -33,9 +34,23 @@ export function readAround(place: Place, cityId: CityId): Promise<Around | null>
     }).catch(() => null);
     const read = { place, cityId, around };
     last = read;
-    void around.then((answer) => { if (!answer && last === read) last = null; });
+    void around.then((answer) => {
+      if (!answer && last === read) last = null;
+      for (const tell of watchers) tell(place, cityId, answer);
+    });
   }
   return last.around;
+}
+
+/** Reads a place, and hears each later answer for it: a retry in the sheet also reaches the camera. Null is a failed read. */
+export function watchAround(place: Place, cityId: CityId, onAnswer: (around: Around | null) => void): () => void {
+  let watching = true;
+  const tell = (at: Place, city: CityId, around: Around | null) => {
+    if (watching && city === cityId && at.lat === place.lat && at.lng === place.lng) onAnswer(around);
+  };
+  watchers.add(tell);
+  void readAround(place, cityId).then((around) => tell(place, cityId, around));
+  return () => { watching = false; watchers.delete(tell); };
 }
 
 /**
@@ -51,9 +66,7 @@ export function useUncoveredPubs(near: Place | null, cityId: CityId) {
     return around;
   }, [cityId, near]);
   useEffect(() => {
-    let current = true;
-    if (near) void readAround(near, cityId).then((around) => { if (current && around) setHeld({ place: near, around }); });
-    return () => { current = false; };
+    if (near) return watchAround(near, cityId, (around) => { if (around) setHeld({ place: near, around }); });
   }, [cityId, near]);
   return { ...(near && held?.place === near ? held.around : COVERED), read };
 }

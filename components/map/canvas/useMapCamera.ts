@@ -166,7 +166,7 @@ export function useNearbyCameraFraming({
     () => (userLocation ? nearMeMapVenues(userLocation.lat, userLocation.lng, venues, Infinity) : []),
     [userLocation, venues],
   );
-  const around = usePubsAroundReader(userLocation ?? null, nearbyMapVenues, cityId);
+  const around = usePubsAroundReader(userLocation ?? null, nearbyMapVenues, cityId, requestToken);
   const didFitRef = useRef("");
   const fitRef = useRef<{ movementSerial: number; pubs: number } | null>(null);
   const consumedRequest = useRef(0);

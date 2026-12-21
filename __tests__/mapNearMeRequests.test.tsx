@@ -16,8 +16,8 @@ import type { Venue } from "@/lib/venues";
 
 const push = vi.hoisted(() => vi.fn());
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
-const readAround = vi.hoisted(() => vi.fn());
-vi.mock("@/components/nearme/useUncoveredPubs", () => ({ readAround }));
+const watchAround = vi.hoisted(() => vi.fn());
+vi.mock("@/components/nearme/useUncoveredPubs", () => ({ watchAround }));
 vi.mock("@/lib/mapReaderPosition", () => ({ latchMapReaderLocationWatch: vi.fn() }));
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -264,19 +264,26 @@ it.each(["loaded", "slow", "moved by hand"] as const)("frames a new place once, 
   }
 });
 
-it("reaches for the pub that only the UK layer holds, in a place that no city list serves", async () => {
+it.each(["the first read", "the next press after a failed read", "Try again in the sheet"])("reaches for the pub that only the UK layer holds, with %s", async (from) => {
   const swanley = { lat: 51.3975, lng: 0.1735 };
-  readAround.mockResolvedValue({ pubs: [{ id: "cotton-mill", lat: 51.3953, lng: 0.1761 }] });
+  const cottonMill = { pubs: [{ id: "cotton-mill", lat: 51.3953, lng: 0.1761 }] };
+  const answers = from === "the first read" ? [cottonMill] : [null, cottonMill];
+  watchAround.mockReset().mockImplementation((_place, _city, tell) => { tell(answers.shift()); return () => {}; });
   const fitNearby = vi.fn();
   const listed = [{ id: "far-pub", latitude: 51.42, longitude: 0.1 } as Venue];
   const refs = { framingOwedRef: { current: false }, gestureCameraRef: { current: { active: false, endedAt: null, movementSerial: 1 } } };
-  function Camera() {
-    useNearbyCameraFraming({ mapReady: true, cityId: "london", userLocation: swanley, answeredLocation: swanley, routeLength: 0, requestToken: 1, venues: listed, fitNearby, ...refs });
+  function Camera({ requestToken = 1 }) {
+    useNearbyCameraFraming({ mapReady: true, cityId: "london", userLocation: swanley, answeredLocation: swanley, routeLength: 0, requestToken, venues: listed, fitNearby, ...refs });
     return null;
   }
   await act(async () => root.render(createElement(Camera)));
   await vi.waitFor(() => expect(fitNearby).toHaveBeenCalledOnce());
-  expect(nearestPlace(swanley, fitNearby.mock.calls[0]![1])?.km).toBeLessThan(0.4);
+  if (answers.length) {
+    expect(nearestPlace(swanley, fitNearby.mock.calls[0]![1])?.km).toBeGreaterThan(5);
+    await act(async () => from === "Try again in the sheet" ? watchAround.mock.calls[0]![2](cottonMill) : root.render(createElement(Camera, { requestToken: 2 })));
+    await vi.waitFor(() => expect(fitNearby).toHaveBeenCalledTimes(2));
+  }
+  expect(nearestPlace(swanley, fitNearby.mock.lastCall![1])?.km).toBeLessThan(0.4);
 });
 
 it.each([0.05, 0.3, 2.3, 3.5, 4.6])("holds the person and a nearest pub %s km away in the open map of a phone", (km) => {
