@@ -97,6 +97,7 @@ afterEach(async () => {
 });
 async function render(overrides: Partial<Props> = {}) {
   await act(async () => root.render(createElement(VenueInspector, { ...props, ...overrides })));
+  await act(async () => vi.dynamicImportSettled());
 }
 async function click(selector: string) {
   const button = host.querySelector<HTMLButtonElement>(selector);

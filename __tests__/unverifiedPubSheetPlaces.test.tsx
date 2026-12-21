@@ -169,9 +169,14 @@ it("keeps known identity, directions and sharing available without an account or
   auth.user = null;
   vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ overlay: null, listedPriceStatus: "empty" }))));
   const container = document.createElement("div");
+  document.body.append(container);
   const root = createRoot(container);
   try {
     await act(async () => root.render(createElement(UnverifiedPubSheet, { pub, communityPrices })));
+    await act(async () => { await new Promise(requestAnimationFrame); });
+    const gate = container.querySelector(".venuePriceSignInGate");
+    expect(gate).not.toBeNull();
+    expect(gate!.contains(document.activeElement)).toBe(false);
     expect(container.querySelector("h2")?.textContent).toBe(pub.name);
     const directions = container.querySelector<HTMLAnchorElement>('a[aria-label="Directions to The Test Arms"]');
     expect(new URL(directions!.href).searchParams.get("destination")).toBe("51.5,-0.1");
@@ -185,6 +190,7 @@ it("keeps known identity, directions and sharing available without an account or
     expect(payload.text).not.toContain("£");
   } finally {
     await act(async () => root.unmount());
+    container.remove();
     auth.user = { id: "signed-in-drinker" };
   }
 });

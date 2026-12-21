@@ -399,6 +399,35 @@ export async function waitForQuietNetwork(
   }
 }
 
+// Chrome reports the worker warmup and each subsequent module cache hit.
+// Keep the requests, but charge the bytes once unless the file transfers again.
+export function readPageCosts(boundary: number | null) {
+  const [navigation] = performance.getEntriesByType("navigation") as PerformanceNavigationTiming[];
+  const modules = new Set<string>();
+  let jsBytes = 0;
+  let requests = 1; // The document.
+  for (const entry of performance.getEntriesByType("resource") as PerformanceResourceTiming[]) {
+    if (boundary !== null && entry.startTime > boundary) continue;
+    const url = new URL(entry.name);
+    if (url.origin !== location.origin) continue;
+    requests += 1;
+    const moduleScript = url.pathname.endsWith(".mjs");
+    if (entry.initiatorType !== "script" && !moduleScript && !url.pathname.endsWith(".js")) continue;
+    if (moduleScript && entry.decodedBodySize) {
+      if (!entry.transferSize && modules.has(entry.name)) continue;
+      modules.add(entry.name);
+    }
+    jsBytes += entry.decodedBodySize || 0;
+  }
+  return {
+    requests,
+    jsDecodedKB: Math.round(jsBytes / 1024),
+    serverRenderMs: navigation
+      ? Math.round(navigation.responseStart - navigation.requestStart)
+      : Number.NaN,
+  };
+}
+
 /** One load, measured. */
 export async function samplePerfRoute(
   page: Page,
@@ -432,33 +461,7 @@ export async function samplePerfRoute(
     harnessReadyAtMs,
   });
 
-  const counted = await page.evaluate((boundary) => {
-    const origin = location.origin;
-    const [navigation] = performance.getEntriesByType(
-      "navigation",
-    ) as PerformanceNavigationTiming[];
-    let jsBytes = 0;
-    let requests = 0;
-    for (const entry of performance.getEntriesByType(
-      "resource",
-    ) as PerformanceResourceTiming[]) {
-      if (!entry.name.startsWith(origin)) continue;
-      // Asked for before the route was interactive, whenever it finished.
-      if (entry.startTime > boundary) continue;
-      requests += 1;
-      const isJs = entry.initiatorType === "script" || /\.js(\?|$)/.test(entry.name);
-      if (isJs) jsBytes += entry.decodedBodySize || 0;
-    }
-    return {
-      // The document itself is a request too, and it is the one that pays the
-      // server render, so it counts.
-      requests: requests + 1,
-      jsDecodedKB: Math.round(jsBytes / 1024),
-      serverRenderMs: navigation
-        ? Math.round(navigation.responseStart - navigation.requestStart)
-        : Number.NaN,
-    };
-  }, boundaryMs);
+  const counted = await page.evaluate(readPageCosts, boundaryMs);
 
   return {
     ...counted,
