@@ -3,7 +3,7 @@ import { messageNotificationSessionFromToken } from "@/lib/messageNotificationSe
 import { deviceAccountOwner } from "@/lib/deviceAccountIdentity";
 import { authedActionFetch } from "@/lib/authedFetch";
 import { clearDeliveredNativeMessagePush } from "@/lib/nativePush";
-import { forgetTabSignIn, noteTabSignIn } from "@/lib/guestPlanProof";
+import { forgetTabSignIn, noteTabSignIn, tokenAddress } from "@/lib/guestPlanProof";
 import { holdGuestPlanForTabSignIn } from "@/lib/planSignIn";
 import { discardBody } from "@/lib/responseBody";
 import { safeLocalStorage, safeSessionStorage } from "@/lib/safeStorage";
@@ -289,8 +289,9 @@ function sessionInstalled(result: InstalledSession): boolean {
  */
 export async function withTabSignIn<T extends InstalledSession>(accessToken: string, install: () => Promise<T>): Promise<T> {
   return withPlanPushAccount(accessToken, async () => {
-    noteTabSignIn(safeSessionStorage(), accessToken);
-    const takeBackPlan = holdGuestPlanForTabSignIn(safeLocalStorage(), safeSessionStorage(), accessToken);
+    const address = await tokenAddress(accessToken);
+    noteTabSignIn(safeSessionStorage(), accessToken, address);
+    const takeBackPlan = holdGuestPlanForTabSignIn(safeLocalStorage(), safeSessionStorage(), accessToken, address);
     let installed = false;
     try {
       const result = await install();
