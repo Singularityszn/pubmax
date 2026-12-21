@@ -1,3 +1,4 @@
+import { expandUkPriceBundleRows } from "@/lib/ukPriceBundleStorage";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -21,7 +22,7 @@ describe("site-harvest re-read reconciliation", () => {
   ) as { laterPublications: Array<{ sourceObservedAt: string; sourceUrl: string }> };
 
   it("publishes a re-read drink once, not beside its older described label", () => {
-    const bundleRows = JSON.parse(readFileSync(join(ROOT, "public/data/uk_prices/rows.json"), "utf8")) as UkPriceBundleRow[];
+    const bundleRows = expandUkPriceBundleRows(JSON.parse(readFileSync(join(ROOT, "public/data/uk_prices/rows.json"), "utf8"))) as UkPriceBundleRow[];
     const greeneKingRereads = new Set(reconciliation.laterPublications
       .filter((later) => later.sourceObservedAt.startsWith("2026-12-02") && hostOf(later.sourceUrl) === "greeneking.co.uk")
       .map((later) => later.sourceUrl));

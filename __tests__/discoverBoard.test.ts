@@ -38,14 +38,18 @@ describe("the shipped Discover board", () => {
     });
   });
 
-  it("keeps Tonight's order, excludes the uncorroborated branch and retains its baseline", async () => {
+  it("keeps Tonight's order, ranks one Wetherspoon and retains the historic baseline", async () => {
     const tonight = await loadLondonPintRanking(TONIGHT_CHEAP_PINTS_LIMIT, shipped.rankedOn);
     expect(shipped.cheapest.slice(0, TONIGHT_CHEAP_PINTS_LIMIT).map((row) => ({
       id: row.venue.id, area: row.area, price: row.venue.cheapestPrice,
     }))).toEqual(tonight.map((row) => ({
       id: row.venueId, area: row.borough, price: row.priceGbp,
     })));
-    expect(shipped.cheapest.filter((row) => row.venue.name === "J.J. Moon's")).toHaveLength(1);
+    expect(tonight.filter((row) => row.chain === "wetherspoon")).toEqual([
+      expect.objectContaining({ venueId: "venue-c7h9v4", priceGbp: 1.99, name: "Goldengrove" }),
+    ]);
+    expect(shipped.cheapest.filter((row) => row.publisher?.label === "Spooners")).toHaveLength(1);
+    expect(shipped.cheapest.some((row) => row.venue.id === "venue-uk-w569138325")).toBe(false);
     expect(shipped.cheapest.some((row) => row.venue.id === "venue-o98nz5")).toBe(false);
     expect(shipped.baselines).toContainEqual(expect.objectContaining({
       id: "venue-o98nz5", cheapestPrice: 2.43,

@@ -204,6 +204,31 @@ describe("comparison evidence", () => {
     expect(comparePubOrders(request, [venue("a", prices)]).venues[0]?.totalPence).toBe(1300);
   });
 
+  it("keeps named espresso shots and half pints separate from other drinks and sizes", () => {
+    const single = { category: "coffee" as const, drinkLabel: "SINGLE ESPRESSO", serving: "Cup", quantity: 2 };
+    const double = { ...single, drinkLabel: "DOUBLE ESPRESSO" };
+    const half = { category: "soft-drink" as const, drinkLabel: "LEMONADE", serving: "1/2 Pint", quantity: 2 };
+    const pint = { ...half, serving: "Pint" };
+    const other = venue("other", [
+      evidence({ ...double, pricePence: 285 }), evidence({ ...pint, pricePence: 460 }),
+      evidence({ ...half, drinkLabel: "Schweppes Lemonade" }),
+    ]);
+    const menu = venue("menu", [
+      evidence({ ...single, pricePence: 245 }), evidence({ ...half, pricePence: 235 }),
+      evidence({ ...single, drinkLabel: "Espresso" }), evidence({ ...single, drinkLabel: "Latte" }),
+      evidence({ ...single, serving: "double espresso" }), evidence({ ...half, serving: "Glass" }),
+    ]);
+    expect(comparisonCatalogueDrinks([menu]).map(({ serving }) => serving)).toEqual(["Cup", "1/2 Pint"]);
+    const request = { venueIds: ["menu", "other"], order: [single, half] };
+    const result = comparePubOrders(request, [menu, other]);
+    expect(result.venues.map((pub) => pub.totalPence)).toEqual([960, null]);
+    expect(result.venues[1]?.knownSubtotalPence).toBe(0);
+    const larger = comparePubOrders({ ...request, order: [double, pint] }, [menu, other]);
+    expect(larger.venues.map((pub) => pub.totalPence)).toEqual([null, 1490]);
+    expect(parsePubComparisonRequest({ ...request, order: [half, { ...half, serving: "half pint" }] })).toBeNull();
+    expect(parsePubComparisonRequest({ ...request, order: [single, { ...single, serving: "single espresso" }] })).toBeNull();
+  });
+
   it.each([
     ["beer", "Fixture Moon Ale", "half", "half pint", "pint"],
     ["alcohol-free", "Fixture Zero", "330 ml can", "330ml can", "330ml bottle"],
@@ -211,6 +236,7 @@ describe("comparison evidence", () => {
     ["gin", "Fixture Gin", "25 ml", "25ml", "50ml"],
     ["cocktail", "Fixture Gin and Tonic", "150 ml", "150ml", "200ml"],
     ["soft-drink", "Fixture Tonic", "200 ml bottle", "200ml bottle", "200 ml can"],
+    ["soft-drink", "Lemonade", "1/2 Pint", "½ pint", "pint"],
   ] as const)("matches equivalent %s servings and keeps different servings unknown", (category, drinkLabel, a, b, different) => {
     const line = { category, drinkLabel, serving: a, quantity: 1 };
     const pubs = [a, b, different].map((serving, index) => venue(String(index), [

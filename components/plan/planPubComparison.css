@@ -22,13 +22,25 @@
 .pubToolsPage h3 { font-size: var(--text-md); }
 .pubToolsPage p { margin-block: var(--space-3); line-height: 1.6; }
 .pubToolsPage label { display: block; margin-block: var(--space-3) var(--space-2); }
-.pubToolsPage input, .pubToolsPage select, .pubToolsPage textarea {
+.pubToolsPage input, .pubToolsPage select, .pubToolsPage textarea, .pubComparisonDrinkSelect {
   width: 100%; min-height: var(--control-height); padding: var(--space-3);
   font: inherit; font-size: var(--text-base); color: var(--ink); background: var(--paper);
   border: 1px solid var(--line); border-radius: var(--control-radius); box-sizing: border-box;
 }
 .pubToolsPage input[type="number"] { max-width: 8rem; }
 .pubToolsPage select { text-overflow: ellipsis; }
+.pubComparisonDrinkSelect {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2);
+  overflow-wrap: anywhere;
+}
+.pubComparisonDrinkSelect select { position: absolute; inset: 0; height: 100%; opacity: 0; cursor: pointer; }
+.pubComparisonDrinkSelect:focus-within { outline: 2px solid var(--brass-ink); outline-offset: 3px; }
+.pubComparisonDrinkSelect:has(select:disabled) { opacity: 0.5; }
+.pubComparisonDrinkSelect select:disabled { cursor: default; }
 .pubToolsPage textarea { resize: vertical; }
 .pubComparisonShare textarea { field-sizing: content; overflow-wrap: anywhere; }
 .pubToolsPage :is(summary, a, button, input, select, textarea):focus-visible { outline: 2px solid var(--brass-ink); outline-offset: 3px; }

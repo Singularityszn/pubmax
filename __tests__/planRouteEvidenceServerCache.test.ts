@@ -43,8 +43,8 @@ describe("plan price evidence cache", () => {
 
     const afterRetry = await planPriceEvidenceForVenues([ICE_WHARF], now);
     expect(afterRetry.get(ICE_WHARF.id)).toMatchObject({
-      pence: 366,
-      source: { label: "Pint Prices" },
+      pence: 220,
+      source: { label: "Spooners" },
     });
     expect(readFileMock).toHaveBeenCalledTimes(2);
   });
@@ -62,7 +62,7 @@ describe("plan price evidence cache", () => {
       planPriceEvidenceForVenues([ICE_WHARF], now),
     ]);
     for (const result of results) {
-      expect(result.get(ICE_WHARF.id)).toMatchObject({ pence: 366 });
+      expect(result.get(ICE_WHARF.id)).toMatchObject({ pence: 220 });
     }
     expect(readFileMock).toHaveBeenCalledTimes(1);
   });

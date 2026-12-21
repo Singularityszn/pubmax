@@ -147,7 +147,8 @@ describe("the always-mounted plan outbox chunk", () => {
 // components/wild/PourLoaderSlot.tsx asks for.
 describe("the loading frames' eager import graph", () => {
   const FRAMES = [
-    "app/map/loading.tsx",
+    "app/map/[city]/loading.tsx",
+    "app/map/arrival/loading.tsx",
     "app/feed/loading.tsx",
     "app/social/loading.tsx",
     "components/map/MapLoadingFrame.tsx",
