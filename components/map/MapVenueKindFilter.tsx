@@ -57,6 +57,7 @@ export default function MapVenueKindFilter({
   zoneIndex,
   onZoneChange,
   onChange,
+  onlyWhileHiding = false,
 }: {
   visibility: VenueKindVisibility;
   restaurantLayerAvailable?: boolean;
@@ -76,8 +77,11 @@ export default function MapVenueKindFilter({
   zoneIndex?: ZonePintIndex;
   onZoneChange?: (zone: string) => void;
   onChange: (next: VenueKindVisibility) => void;
+  /** Off the curated city the control is there only to undo what it hides. */
+  onlyWhileHiding?: boolean;
 }) {
   const [open, setOpen] = useState(false);
+  const [focused, setFocused] = useState(false);
   const panelId = useId();
   const rootRef = useRef<HTMLDivElement | null>(null);
   const buttonRef = useRef<HTMLButtonElement | null>(null);
@@ -110,10 +114,18 @@ export default function MapVenueKindFilter({
     };
   }, [open]);
 
+  // An open panel, or a button that holds the focus, never leaves under the reader's hand.
+  if (onlyWhileHiding && hidden === 0 && !open && !focused) return null;
+
   return (
     <div
       className={open ? "mapVenueKindFilter isOpen" : "mapVenueKindFilter"}
       ref={rootRef}
+      onFocus={() => setFocused(true)}
+      onBlur={(event) => {
+        const next = event.relatedTarget ?? document.activeElement;
+        if (!event.currentTarget.contains(next)) setFocused(false);
+      }}
     >
       <button
         type="button"
@@ -174,7 +186,11 @@ export default function MapVenueKindFilter({
             <button
               type="button"
               className="mapVenueKindFilterReset"
-              onClick={() => onChange(showAllVenueKinds(visibility, experienceLens))}
+              onClick={() => {
+                // The button leaves with its last hidden type, so the focus goes first.
+                buttonRef.current?.focus();
+                onChange(showAllVenueKinds(visibility, experienceLens));
+              }}
             >
               Show all types
             </button>

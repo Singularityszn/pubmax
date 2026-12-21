@@ -207,6 +207,7 @@ describe("pint answer telemetry", () => {
     await act(async () => update?.click());
     expect(asked).toHaveBeenCalledOnce();
     expect(geolocate).not.toHaveBeenCalled();
+    expect(nearest()).toContain("Test Pub");
 
     // The location arrives before the pubs around it.
     await act(async () => setMap({ near: newPlace }));
@@ -372,6 +373,32 @@ describe.each(["pint", "desk"] as const)("%s answer ownership", (mode) => {
       expect(readRememberedArea()).toEqual({ kind: "patch", id: "central" });
       expect(boundary.replace).toHaveBeenCalledOnce();
     }
+  });
+
+  it.each(["success", "denied", "unavailable"] as const)("asks the device for a new position on an update, and keeps the answer until %s", async (outcome) => {
+    const pub = mode === "pint" ? "Test Pub" : "Test Desk";
+    render(mode, "", false, true);
+    await act(async () => completeLocation("success"));
+    await completeRead();
+    const button = () => [...host.querySelectorAll("button")].find((entry) => /Updat/.test(entry.textContent ?? ""));
+    await act(async () => button()?.click());
+    expect(locations[1]?.[2]).toMatchObject({ maximumAge: 0 });
+    expect(host.textContent).toContain(pub);
+    expect(button()?.textContent).toContain("Updating");
+    await act(async () => button()?.click());
+    expect(locations).toHaveLength(2);
+
+    locations.shift();
+    await act(async () => completeLocation(outcome));
+    if (outcome === "unavailable") {
+      // The browser's stored position is the last hope.
+      locations.shift();
+      await act(async () => completeLocation(outcome));
+    }
+    expect(host.textContent).toContain(pub);
+    expect(button()?.textContent).toContain("Update location");
+    expect(host.textContent?.includes("Still showing your last")).toBe(outcome !== "success");
+    expect(readRememberedArea()).toBeNull();
   });
 
   it("lets a newer patch win over an older location request", async () => {

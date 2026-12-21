@@ -7,8 +7,6 @@ import { stubSocialAuthProviders } from "./helpers/authDoubles";
 
 test.setTimeout(60_000);
 
-const READ = "2026-10-02T10:00:00.000Z";
-
 async function prepareReturningVisitor(page: Page): Promise<void> {
   await page.clock.setFixedTime(new Date("2026-11-22T12:00:00.000Z"));
   await stubSocialAuthProviders(page);
@@ -27,20 +25,6 @@ test("the /near top answer shares a priced pub page with a map link", async ({
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.setViewportSize({ width: 390, height: 844 });
   await prepareReturningVisitor(page);
-  // Name a publisher and a read for every row, so the top card has both halves
-  // whatever today's dataset says about it.
-  await page.route("**/api/near-price-trust**", async (route) => {
-    const response = await route.fetch();
-    const body = (await response.json()) as {
-      results: { publisher: string | null; observedAt: string | null }[];
-    };
-    for (const row of body.results) {
-      row.publisher = "Pint Prices";
-      row.observedAt = READ;
-    }
-    await route.fulfill({ response, json: body });
-  });
-
   await page.goto("/near?patch=soho", { waitUntil: "commit" });
   await expect(page.locator(".nmnCardTrust")).toHaveCount(0);
 
@@ -64,7 +48,7 @@ test("the /near top answer shares a priced pub page with a map link", async ({
   await expect(page.locator(".pubPage__price").first()).toContainText(copied.split(" ")[0]!);
   const id = shareUrl.pathname.split("/").at(-1)!;
   await expect(page.locator('[data-pub-action="map"]')).toHaveAttribute("href", new RegExp("[?&]sel=" + id + "$"));
-  await expect(page.locator('meta[property="og:image"]').first()).toHaveAttribute("content", new RegExp("/api/pint-card[?]venue=" + id + "$"));
+  await expect(page.locator('meta[property="og:image"]').first()).toHaveAttribute("content", new RegExp("/api/pint-card[?]v=2&venue=" + id + "$"));
 });
 
 test("a pint share link previews that pub's own card", async ({ page, request }) => {
@@ -82,9 +66,10 @@ test("a pint share link previews that pub's own card", async ({ page, request })
   expect(documentResponse.status()).toBe(200);
   const html = await documentResponse.text();
   const ogImage = html.match(/<meta property="og:image" content="([^"]+)"/)?.[1] ?? "";
-  expect(ogImage).toContain(`/api/pint-card?venue=${encodeURIComponent(venueId!)}`);
+  expect(ogImage.replaceAll("&amp;", "&")).toContain(`/api/pint-card?v=2&venue=${encodeURIComponent(venueId!)}`);
 
-  const card = await request.get(new URL(ogImage).pathname + new URL(ogImage).search);
+  const image = new URL(ogImage.replaceAll("&amp;", "&"));
+  const card = await request.get(image.pathname + image.search);
   expect(card.status()).toBe(200);
   expect(card.headers()["content-type"]).toBe("image/png");
 });

@@ -24,6 +24,7 @@ import path from "node:path";
 
 import type { HeritageFact } from "@/lib/heritage";
 import { displayVenueName } from "@/lib/venueDisplay";
+import { isVerifiedClosedVenue } from "@/lib/verifiedClosedPubs";
 import type {
   HeritageDatePrecision,
   HeritageDateType,
@@ -80,7 +81,15 @@ export async function loadHistoricPubsWithStatus(): Promise<{ status: "ready" | 
     if (!Array.isArray(parsed)) return { status: "degraded", pubs: [] };
     // The reader-facing name drops an operator suffix; the slug is untouched.
     cached = (parsed as HistoricPub[]).map((pub) =>
-      typeof pub?.name === "string" ? { ...pub, name: displayVenueName(pub.name) } : pub,
+      typeof pub?.name === "string"
+        ? {
+            ...pub,
+            name: displayVenueName(pub.name),
+            ...(!pub.venueStatus && pub.venueId && isVerifiedClosedVenue(pub.venueId)
+              ? { venueStatus: "closed" as const }
+              : {}),
+          }
+        : pub,
     );
   } catch {
     return { status: "degraded", pubs: [] };

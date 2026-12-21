@@ -9,7 +9,7 @@ import type { Route } from "next";
 import { curatedCrawlMapHref, type CuratedCrawl } from "@/lib/curatedCrawls";
 import { DAY_MS } from "@/lib/dayMs";
 import type { HistoricPub } from "@/lib/historic";
-import { factCredit, filterAndSortHistoric, type FactCredit } from "@/lib/historicFilter";
+import { factCredit, filterAndSortHistoric, isOpenAndOnTheMap, type FactCredit } from "@/lib/historicFilter";
 import { londonDayKey } from "@/lib/londonHour";
 import { londonWeekOfDay } from "@/lib/londonWeek";
 
@@ -35,10 +35,6 @@ export type ShortGuide = {
   stops: number;
   href: Route;
 };
-
-function isOpenAndOnTheMap(pub: HistoricPub): pub is HistoricPub & { venueId: string } {
-  return typeof pub.venueId === "string" && pub.venueId.length > 0 && !pub.venueStatus;
-}
 
 /**
  * Words that say a hook describes a pub that has stopped pouring. "A former

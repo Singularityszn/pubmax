@@ -70,12 +70,7 @@ import {
 filterMapVenues, createMemberStabilizer
 } from "@/lib/filterMapVenues";
 import { nearestVenueIds } from "@/lib/nearby";
-import {
-NEAR_ME_MAP_MIN_VENUES,
-NEAR_ME_MAP_RADIUS_KM,
-nearMeMapVenues,
-withinNearMeRing,
-} from "@/lib/nearMeMapFrame";
+import { nearMeMapResult } from "@/lib/nearMeMapFrame";
 import {
 buildLondonRestaurantListModel,
 buildUkBasePubListModel
@@ -699,7 +694,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
     venues, pubVenues, venueById, zoneIndex, venueSignals, effectiveMapFilters, openNowStateById,
     nearbyMapResultForView, nearMeFilters, nearMeCount, setNearMeListed, kindVisibleMapVenues, priceBanded, canvasVenues, experienceLensPrices,
     activeLensPrices, activeLensNoun, mapVenueListVenues, mapVenueListInput, explorePin, setExplorePin,
-    renderedBasePubs, ukBaseStatus, residentUkBasePubs,
+    baseKindFilter, hiddenOverview, renderedBasePubs, ukBaseStatus, residentUkBasePubs,
   } = model.pins;
   useEffect(warmIntentPanels, [cityId]);
   // National gazetteer for map search (same places.json as the /places town search).
@@ -1263,11 +1258,11 @@ function MapApplication({ model }: { model: LiveMapModel }) {
       }
       const visibleIds = new Set(visibleVenueState.ukBasePubIds);
       return buildUkBasePubListModel(
-        renderedBasePubs.filter((pub) => visibleIds.has(pub.id)),
+        renderedBasePubs.filter((pub) => visibleIds.has(pub.id) && !baseKindFilter?.hides(pub)),
         mapViewport.center,
       );
     },
-    [cityId, mapViewport.center, renderedBasePubs, visibleVenueState],
+    [baseKindFilter, cityId, mapViewport.center, renderedBasePubs, visibleVenueState],
   );
   // The list makes visible restaurant pins reachable without the canvas.
   const londonRestaurantListModel = useMemo(() => {
@@ -1713,14 +1708,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
         slimLoaderGenerationRef.current !== loaderGeneration
       ) return;
       if (request.kind === "map") {
-        const nearby = nearMeMapVenues(location.lat, location.lng, filteredVenues);
-        const withinRing = withinNearMeRing(location, filteredVenues);
-        setNearbyMapResult({
-          location,
-          venueIds: nearby.map((venue) => venue.id),
-          radiusKm: NEAR_ME_MAP_RADIUS_KM,
-          strategy: withinRing >= NEAR_ME_MAP_MIN_VENUES ? "within-radius" : "nearest-20",
-        });
+        setNearbyMapResult(nearMeMapResult(location, filteredVenues));
         request.finish();
         if (request.mode === "tap" || request.mode === "arrival") setMapOverlay("near-me");
         return;
@@ -2683,10 +2671,11 @@ function MapApplication({ model }: { model: LiveMapModel }) {
   const selectUkBasePubFromSearch = useCallback(
     (pub: UkBasePub) => {
       searchQueryCameraOwnedRef.current = trimmedMapQuery;
+      setSearchPickedVenueId(pub.id);
       setSelectedBasePub(pub);
       selectVenue(pub.id, "overview");
     },
-    [selectVenue, trimmedMapQuery],
+    [selectVenue, setSearchPickedVenueId, trimmedMapQuery],
   );
   const selectPlaceFromSearch = useCallback(
     (place: PlaceSuggestion) => {
@@ -3942,7 +3931,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
         openNowActive={filters.openNow}
         lastOrdersActive={filters.lastOrders === true}
         beerGardenActive={filters.requireBeerGarden}
-        outdoorSeatingActive={filters.requireOutdoorSeating}
+        outdoorSeatingActive={filters.requireOutdoorSeating} hiddenKinds={hiddenVenueKindCount(venueKindVisibility, experienceLens)}
         savedOnlyActive={savedOnly}
         priceCap={experienceLens === "all" && mapDrinkLensCategory === null && hasPintPriceCap(filters.maxPrice) ? filters.maxPrice : null}
         pin={explorePin && {
@@ -4156,7 +4145,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
       }) === "soft-retry" ? null : selectionNotice ? (
         <SelectionNotice notice={selectionNotice} retiredName={retiredSelectionName}
           onDismiss={() => { setArrivalSelectionNotice(null); setSelectionNotice(null); }} />
-      ) : (pintDrops.cityDropStatus === "unavailable" || pintDrops.cityDropStatus === "retrying") ? <MapPintDropsUnavailable retrying={pintDrops.cityDropStatus === "retrying"} onRetry={pintDrops.retryCityDrops} /> : !mapAmbientBannersVisible({ canvasUnavailable: mapCanvasUnavailable }) ? null : ukPlaceArrival ? (
+      ) : (pintDrops.cityDropStatus === "unavailable" || pintDrops.cityDropStatus === "retrying") ? <MapPintDropsUnavailable retrying={pintDrops.cityDropStatus === "retrying"} onRetry={pintDrops.retryCityDrops} /> : !mapAmbientBannersVisible({ canvasUnavailable: mapCanvasUnavailable }) ? null : hiddenOverview ? <UkNationalBrowseBanner key={hiddenOverview.kinds.join()} hidden={hiddenOverview} /> : ukPlaceArrival ? (
         <UkPlaceArrivalBanner arrival={ukPlaceArrival} />
       ) : ukNationalBrowse ? (
         <UkNationalBrowseBanner variant="national" />
@@ -4283,10 +4272,9 @@ function MapApplication({ model }: { model: LiveMapModel }) {
         experienceLens={experienceLens}
         experienceSummary={experienceSummary}
         onExperienceLensChange={changeExperienceLens}
-        venueKindVisibility={baseLedChrome ? undefined : venueKindVisibility}
-        onVenueKindVisibilityChange={
-          baseLedChrome ? undefined : setVenueKindVisibility
-        }
+        venueKindVisibility={venueKindVisibility}
+        venueKindsOnlyWhileHiding={baseLedChrome}
+        onVenueKindVisibilityChange={setVenueKindVisibility}
         desktopDiscovery={railViewport ? <DesktopMapDiscoveryControls map={liveMap} venues={canvasVenues} drink={activeMapDrinkLane} onOpen={selectVenue} /> : null}
       /> : null
     );
@@ -4638,6 +4626,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
           selectedRouteStopId: selectedWalkStopId,
           routeRequestToken,
           routePending,
+          nearbyPubsPending: pendingNearMeRequest?.kind === "map" && pendingNearMeRequest.mode !== "arrival",
           crewPals: routeIsActivePlan ? crewPals : undefined,
           palNextStop,
           onVenueClick: handleVenueClick,
