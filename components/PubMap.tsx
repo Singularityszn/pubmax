@@ -692,7 +692,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
   } = model.filters;
   const {
     slimLoaderRef, slimLoaderGenerationRef, liveShardLoadStatusRef, completeCountSlugs,
-    refreshCountCoverage, mergeSlimVenues, mapCanvasUnavailable,
+    refreshCountCoverage, pubsLoadedWithin, mergeSlimVenues, mapCanvasUnavailable,
     secondaryStreamsHeld, viewShardsLanding, mapRecoverySlow, mapLoadingActive,
   } = model.viewport;
   const {
@@ -1722,7 +1722,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
           strategy: withinRing >= NEAR_ME_MAP_MIN_VENUES ? "within-radius" : "nearest-20",
         });
         request.finish();
-        if (request.mode !== "resume") setMapOverlay("near-me");
+        if (request.mode === "tap" || request.mode === "arrival") setMapOverlay("near-me");
         return;
       }
       const ids = nearestVenueIds(
@@ -2426,9 +2426,10 @@ function MapApplication({ model }: { model: LiveMapModel }) {
     setLocationRequestStatus("idle");
   }, []);
 
-  const { startNearbyCrawl, runNearMe } = useNearMeRequests({
+  const { startNearbyCrawl, runNearMe, showNearbyMap, updateNearMe } = useNearMeRequests({
     cityId,
     stopCount: filters.stopCount,
+    answeredLocation: nearbyMapResultForView?.location ?? null,
     invalidatePrivateCamera,
     setNearbyError,
     setNearbyLoading,
@@ -2438,7 +2439,6 @@ function MapApplication({ model }: { model: LiveMapModel }) {
     openChooseAreaRef,
   });
 
-  const showNearbyMap = useCallback(() => runNearMe("tap"), [runNearMe]);
   const useLocationFromArrivalCard = useCallback(
     () => runNearMe("arrival"),
     [runNearMe],
@@ -4061,7 +4061,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
               <MapNearMe
                 cityId={cityId}
                 filters={nearMeFilters} onListed={setNearMeListed} onClearFilters={clearMobileFilters} livePubs={canvasVenues} signals={venueSignals} zoneIndex={zoneIndex} lensPrices={activeLensPrices} favoriteBeer={favoriteBeer} spoonsValue={Boolean(spoonsValueLane)}
-                near={userLocation}
+                near={userLocation} locating={nearbyLoading} onLocate={updateNearMe} pubsLoadedWithin={pubsLoadedWithin}
                 onSelectVenue={selectVenue}
                 onRestoreBasePub={setUkBaseRestore}
               />

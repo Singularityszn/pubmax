@@ -702,6 +702,8 @@ html:has(.appShell) {
   .mobileLayersTheme small { color: var(--color-text-muted); line-height: 1.35; }
   .mobileLayersTheme .themeToggle { flex: 0 0 44px; width: 44px; height: 44px; }
 
+  /* Focus lands here only when Retry leaves with its answer. It is no control, so it wears no ring. */
+  .mobileTflPanel:focus { outline: none; }
   .mobileTflGroups { display: grid; gap: 16px; }
   /* Transit is TfL's everyday home now, so it reads as a list: a heading and
      hairlines between the lines, never a box round each group. */

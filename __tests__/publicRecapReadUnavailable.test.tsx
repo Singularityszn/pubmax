@@ -424,21 +424,24 @@ describe("the public recap page words a failed read as ours", () => {
     expect(markup).not.toMatch(/check back later|try again later|please try again/i);
   });
 
-  it("shows no total for the night when one pub's pints could not be read", async () => {
+  it.each(["read failed", "pint missing from the answer"])("shows no total for the night when one pub's %s", async (fault) => {
     seedPublishedStory();
     const pint = (id: string, venue_id: string) => ({ ...momentRow(id), kind: "pint_drop", venue_id, pint_drop_id: `drop-${id}` });
     store.answers.set("night_story_moments", { data: [{ moment_id: "m1" }, { moment_id: "m2" }], error: null });
     store.answers.set("night_moments", { data: [pint("m1", "venue-a"), pint("m2", "venue-b")], error: null });
-    const outage = { venueB: false };
+    const lost = { venueB: false };
     const listVisible = vi.spyOn(pintDropsStore(), "listVisible").mockImplementation(async (venueId) => {
-      if (outage.venueB && venueId === "venue-b") throw new Error(OUTAGE.message);
+      if (lost.venueB && venueId === "venue-b") {
+        if (fault === "read failed") throw new Error(OUTAGE.message);
+        return [];
+      }
       return [{ id: venueId === "venue-a" ? "drop-m1" : "drop-m2", venueId, priceGbp: 5, drink: "Bitter" }] as never;
     });
 
     const whole = await renderPage();
     expect(whole).toContain("£10.00");
     expect(whole).not.toContain("left out the total");
-    outage.venueB = true;
+    lost.venueB = true;
     const markup = await renderPage();
     listVisible.mockRestore();
     // The pint we read keeps its price. It is not the night's total.

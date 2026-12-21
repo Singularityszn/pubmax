@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, createElement, StrictMode } from "react";
+import { act, createElement, StrictMode, useEffect, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -24,7 +24,9 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: boundary.replace, push: boundary.push }),
 }));
 vi.mock("@/components/nav/SiteNav", () => ({ default: () => null }));
-vi.mock("@/lib/venuesSlim", () => ({ loadSlimVenuesForCity: boundary.slim }));
+vi.mock("@/lib/venuesSlim", () => ({
+  loadSlimVenuesForCityResult: async (city: string) => ({ rows: await boundary.slim(city), status: "ready" }),
+}));
 vi.mock("@/lib/nearDeskVenues", () => ({ loadDeskVenues: boundary.desks }));
 vi.mock("@/lib/analytics", () => ({ trackEvent: boundary.track }));
 vi.mock("@/components/nearme/useNearPriceTrust", () => ({ useNearPriceTrust: () => undefined }));
@@ -64,7 +66,7 @@ beforeEach(() => {
   boundary.pathname = "/near";
   slimRead = deferred<PricedPoint[]>();
   deskRead = deferred<DeskVenueLoad>();
-  boundary.slim.mockReturnValue(slimRead.promise);
+  boundary.slim.mockReset().mockReturnValue(slimRead.promise);
   boundary.desks.mockReturnValue(deskRead.promise);
   locations = [];
   geolocate = vi.fn<Geolocation["getCurrentPosition"]>((...request) => {
@@ -116,6 +118,56 @@ it("drops a loaded regional pack when a London patch replaces the location searc
   expect(host.textContent).not.toContain("Leeds pub");
 });
 
+const inSoho = { initialLocation: { lat: 51.5136, lng: -0.1365 } };
+
+it.each([
+  ["the location", inSoho, "near you"],
+  ["the area", { initialPatchId: "soho" }, "around Soho"],
+])("says once that a failed read is a failed read, and Try again answers %s", async (_, asked, place) => {
+  boundary.slim.mockRejectedValueOnce(new Error("offline")).mockResolvedValueOnce(pints);
+  await act(async () => root?.render(createElement(NearMeNow, asked)));
+  expect(host.textContent).toContain(`We could not read the pint prices ${place} just now.`);
+  expect(host.textContent).not.toMatch(/priced pubs|mapped|No recent|No priced/);
+
+  const retries = Array.from(host.querySelectorAll("button")).filter((button) => button.textContent?.trim() === "Try again");
+  expect(retries).toHaveLength(1);
+  await act(async () => retries[0]?.click());
+  expect(host.querySelector(".nmnList")?.textContent).toContain("Test Pub");
+  expect(host.textContent).not.toContain("could not read");
+  expect(geolocate).not.toHaveBeenCalled();
+});
+
+it("answers a remembered borough again after a failed read", async () => {
+  writeRememberedArea({ kind: "borough", name: "Westminster" });
+  boundary.slim.mockRejectedValueOnce(new Error("offline")).mockResolvedValueOnce(pints);
+  render("pint", "", false, true);
+  await act(async () => completeLocation("denied"));
+  expect(host.textContent).toContain("We could not read the pint prices around Westminster just now.");
+  const retry = Array.from(host.querySelectorAll("button")).find((button) => button.textContent?.trim() === "Try again");
+  await act(async () => retry?.click());
+  expect(host.querySelector(".nmnList")?.textContent).toContain("Test Pub");
+  expect(geolocate).toHaveBeenCalledOnce();
+});
+
+it("reads the pub list again for the next area after a failed read", async () => {
+  boundary.slim.mockRejectedValueOnce(new Error("offline")).mockResolvedValueOnce(pints);
+  render("pint", "camden");
+  await act(async () => {});
+  render("pint", "soho");
+  await act(async () => {});
+  expect(host.querySelector(".nmnList")?.textContent).toContain("Test Pub");
+});
+
+it.each([
+  ["a location", inSoho, "We don't have priced pubs right where you are yet"],
+  ["an area", { initialPatchId: "soho" }, "No priced pubs logged around Soho yet."],
+])("keeps its words for %s that really has no priced pub", async (_, asked, words) => {
+  boundary.slim.mockResolvedValueOnce([]);
+  await act(async () => root?.render(createElement(NearMeNow, asked)));
+  expect(host.textContent?.replaceAll("\u2019", "'")).toContain(words);
+  expect(host.textContent).not.toContain("could not read");
+});
+
 describe("pint answer telemetry", () => {
   it("shows a valid pint when the map supplies its resident venue projection", async () => {
     const venues = [
@@ -132,6 +184,36 @@ describe("pint answer telemetry", () => {
     expect(list).not.toContain("Bottle Venue");
     expect(host.textContent).not.toContain("£2.49");
     expect(boundary.slim).not.toHaveBeenCalled();
+  });
+
+  it("asks the map for a new location and names no old pub before the map holds the new pubs", async () => {
+    const newPlace = { lat: 51.4847, lng: -0.0039 };
+    const newPubs = [...pints, { ...pints[0]!, id: "new-pub", name: "New Place Pub", ...newPlace }];
+    const asked = vi.fn();
+    let setMap!: (next: Partial<{ venues: PricedPoint[]; near: typeof newPlace; locating: boolean }>) => void;
+    function MapHost() {
+      const [map, setState] = useState({ venues: pints, near: { lat: 51.5136, lng: -0.1365 }, locating: false });
+      useEffect(() => { setMap = (next) => setState((held) => ({ ...held, ...next })); }, []);
+      const locate = () => { asked(); setMap({ locating: true }); };
+      return createElement(NearMeNow, {
+        venues: map.venues, initialLocation: map.near, hostLocate: { locating: map.locating, locate }, titledByHost: true,
+      });
+    }
+    const nearest = () => host.querySelector(".nmnNearest")?.textContent;
+    await act(async () => root?.render(createElement(MapHost)));
+    expect(nearest()).toContain("Test Pub");
+
+    const update = [...host.querySelectorAll("button")].find((button) => button.textContent?.includes("Update location"));
+    await act(async () => update?.click());
+    expect(asked).toHaveBeenCalledOnce();
+    expect(geolocate).not.toHaveBeenCalled();
+
+    // The location arrives before the pubs around it.
+    await act(async () => setMap({ near: newPlace }));
+    expect(nearest()).toBeUndefined();
+    expect(host.textContent).toContain("Loading pint prices near you");
+    await act(async () => setMap({ venues: newPubs, locating: false }));
+    expect(nearest()).toContain("New Place Pub");
   });
 
   it("does not re-answer the same supplied venue list on a host render", async () => {
