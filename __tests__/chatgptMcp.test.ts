@@ -553,7 +553,7 @@ it("keeps alcohol out of ordinary drink searches but finds named spirits and coc
   const cider = await drinks("cider", { lat: 53.37627, lng: -4.39303 });
   expect(cider.some(row => row.category === "cocktail")).toBe(false);
   const tea = await drinks("tea", "cheapest tea in London");
-  expect(tea).toContainEqual(expect.objectContaining({ drink: "Tea", measure: "Pot" }));
+  expect(tea).toContainEqual(expect.objectContaining({ drink: "Tea - free refills", measure: "Cup", priceGbp: 1.49 }));
   for (const row of [...tea, ...await drinks("iced tea")]) {
     expect(["other", "soft-drink", "alcohol-free"]).toContain(row.category);
   }
@@ -644,7 +644,7 @@ it("keeps the lowest menu price per drink group even if another item at that pub
   for (const drink of ["coffee", "wine", "tea"]) {
     const [cheapest] = ((await find(drink)).structuredContent as { pubs: Array<{ priceGbp: number }> }).pubs;
     expect(cheapest, drink).toBeDefined();
-    const shown = pubs.find(row => drink === "tea" ? /\btea$/i.test(row.drink) : row.category === drink);
+    const shown = pubs.find(row => drink === "tea" ? /\btea(?: - free refills)?$/i.test(row.drink) : row.category === drink);
     if (shown) {
       expect(shown).toEqual(cheapest);
     } else {
@@ -670,7 +670,7 @@ it("finds tea and coffee for hot and non-alcoholic drinks without substituting a
     } });
     const { pubs } = result.structuredContent as { pubs: Array<{ drink: string; category: string }> };
     expect(pubs.some(row => row.category === "coffee")).toBe(true);
-    expect(pubs.some(row => /\btea$/i.test(row.drink))).toBe(true);
+    expect(pubs.some(row => /\btea(?: - free refills)?$/i.test(row.drink))).toBe(true);
     for (const row of pubs) {
       expect(["coffee", "other", "soft-drink", "alcohol-free"]).toContain(row.category);
       expect(row.drink).not.toMatch(/\bmartini\b|0\.5%|\biced coffee\b/i);

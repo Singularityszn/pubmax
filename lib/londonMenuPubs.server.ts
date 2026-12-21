@@ -10,6 +10,7 @@ import { NEAR_NAME_OWNER_RADIUS_M } from "@/lib/outerLondonOwnership.mjs";
 import { loadPintPriceLandingVenuesOrThrow } from "@/lib/pintPriceLandingDataset.server";
 import { slimVenueToPin } from "@/lib/slimPins";
 import { ukBasePubsInBounds } from "@/lib/ukBaseIndex";
+import { teaLabelWithoutRefills } from "@/lib/teaLabel";
 import { ukPriceBundleRowsByVenue } from "@/lib/ukPriceBundle.server";
 import { loadVenueAliasResolver } from "@/lib/venueAliases";
 import { namedBundleMenuUpdates } from "@/lib/venuePriceUpdates";
@@ -23,7 +24,7 @@ export function menuBorough(lat: number, lng: number) {
 export function londonMenuDrinkType({ category, drinkName }: DrinkPriceUpdate) {
   if (category === "coffee") return "coffee";
   if (category === "soft-drink") return "soft drinks";
-  if (category === "other" && /\btea$/i.test(drinkName)) return "tea";
+  if (category === "other" && /\btea$/i.test(teaLabelWithoutRefills(drinkName))) return "tea";
   if (category === "other" && /^hot chocolate$/i.test(drinkName)) return "hot chocolate";
   return null;
 }

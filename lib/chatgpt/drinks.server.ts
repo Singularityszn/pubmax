@@ -16,6 +16,7 @@ import { DRINK_CATEGORIES, isDemoDrinkProvenance } from "@/lib/drinks";
 import { venuePriceUpdatesFor } from "@/lib/priceUpdates.server";
 import { namedBundleMenuUpdates } from "@/lib/venuePriceUpdates";
 import { isPintServingField as isPintOrDispenseField, pintObservationTime } from "@/lib/comparablePint.mjs";
+import { teaLabelWithoutRefills } from "@/lib/teaLabel";
 import { ukPriceBundleRowsFor } from "@/lib/ukPriceBundle.server";
 import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
 import { venueMenuForInspector, venueMenuLookupKeys } from "@/lib/venueMenu";
@@ -139,7 +140,7 @@ const pintPrice = matches("", "pint");
 
 function teaPrice(price: Price, query = "tea") {
   return ["other", "soft-drink"].includes(price.category)
-    && (" " + key(price.drink)).endsWith(" " + query.replace(/teas$/, "tea"));
+    && (" " + key(teaLabelWithoutRefills(price.drink))).endsWith(" " + query.replace(/teas$/, "tea"));
 }
 
 function drinkGroup(price: Price) {
