@@ -4,6 +4,7 @@ import { isPlanId } from "@/lib/planId";
 import { PLAN_HANDOFF_PARAMS } from "@/lib/mapArrivalParams";
 import { PLAN_DRAFT_V2_KEY, PLAN_LOCAL_KEYS, PLAN_ONBOARDING_ALTERNATIVE_KEY } from "@/lib/planDraftStorage";
 import { PLANNING_INTENT_STORAGE_KEY } from "@/lib/planStorageKeys";
+import { safeStorageGet } from "@/lib/safeStorage";
 import {
   IDLE_PLAN_CONTINUATION,
   PLAN_CONTINUATION_MAX_AGE_MS,
@@ -295,7 +296,7 @@ export function guestPlanFromLink(local: DraftStorage | null, session: DraftStor
   const held = readLinkPlan(local);
   if (!held || !linkSignedIn(local, session, held.attempt, userId)) return null;
   const opened = tabOpenedLink(session, held.attempt);
-  const empty = PLAN_HANDOFF_SESSION_KEYS.every((key) => session?.getItem(key) == null);
+  const empty = PLAN_HANDOFF_SESSION_KEYS.every((key) => safeStorageGet(session, key) === null);
   return { owner: null, local: held.plan, session: opened && empty ? held.tab : {}, older: null, opened };
 }
 
