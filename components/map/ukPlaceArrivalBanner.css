@@ -19,9 +19,17 @@
   transform: translateX(-50%);
 }
 
-.ukPlaceArrival[data-variant="hidden"] {
-  grid-template-columns: 22px minmax(0, 1fr) max-content max-content;
+/* The button drops under the words when they no longer have room beside it. */
+.ukPlaceArrivalAsk {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+
+.ukPlaceArrivalAsk .ukPlaceArrivalCopy {
+  flex: 1 1 7rem;
 }
 
 .ukPlaceArrivalIcon {
