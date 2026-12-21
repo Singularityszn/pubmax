@@ -107,7 +107,7 @@ export const OPTIONAL_BILL_LINE = "A photo of the bill is optional.";
  * lib/communityPrice.ts).
  */
 export const RECEIPT_OPTIONAL_LINE =
-  "Optional. If the bill shows your price, the map marks it once we read it.";
+  "A photo of the bill is optional. The map can mark your price once we read it.";
 
 /**
  * What the composer's receipt adds after an UNCHECKED price lands, when the
@@ -125,14 +125,11 @@ export const UNCHECKED_RECEIPT_LINE =
 export const BILL_READING_RECEIPT_LINE =
   "We're reading your bill. If it shows this price, the map marks it.";
 
-/** The button that opens the bill picker, before one has been chosen. */
-export const RECEIPT_PHOTO_ACTION = "Photo of the bill";
+/** What each price form says once the bill is in. */
+export const BILL_READY_LINE = "Bill ready";
 
 /** What the drop's own row calls the photo when it prints its thumbnail. */
 export const RECEIPT_PHOTO_LABEL = "Receipt";
 
 /** The optional second photo, offered right after the bill. One line, playful. */
 export const PINT_PHOTO_FUN_LINE = "A photo of your pint, if you fancy.";
-
-/** The button beside that line. */
-export const PINT_PHOTO_ACTION = "Photo of your pint";

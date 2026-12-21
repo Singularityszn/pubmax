@@ -1,10 +1,13 @@
 // @vitest-environment jsdom
-import { act, createElement } from "react";
+import { act, createElement, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type * as maplibregl from "maplibre-gl";
 
+import { ukBaseKindFilter, type UkBaseKindFilter } from "@/lib/ukBaseKindFilter";
 import type { UkBasePub } from "@/lib/ukBasePubs";
+import { defaultVenueKindVisibility } from "@/lib/venueKindFilters";
+import type { Venue } from "@/lib/venues";
 
 const { viewportPubs } = vi.hoisted(() => ({ viewportPubs: { current: [] as UkBasePub[] } }));
 vi.mock("@/lib/ukBasePubs", async (importOriginal) => ({
@@ -53,6 +56,7 @@ describe("visibleUkBaseStreamState", () => {
     status: "ready" as const,
     count: 2,
     pubs: [],
+    searchable: [],
   };
 
   it("reports loading with no old rows while a new city scope takes over", () => {
@@ -60,6 +64,7 @@ describe("visibleUkBaseStreamState", () => {
       status: "loading",
       count: 0,
       pubs: [],
+      searchable: [],
     });
   });
 
@@ -68,7 +73,7 @@ describe("visibleUkBaseStreamState", () => {
     const second = visibleUkBaseStreamState(published, "london", true);
 
     expect(first).toBe(second);
-    expect(first).toEqual({ status: "suspended", count: 0, pubs: [] });
+    expect(first).toEqual({ status: "suspended", count: 0, pubs: [], searchable: [] });
   });
 });
 
@@ -131,8 +136,10 @@ describe("useUkBaseStreaming source updates", () => {
   const dataRef = { current: { type: "FeatureCollection", features: [] } as GeoJSON.FeatureCollection };
   const overviewRef = { current: { type: "FeatureCollection", features: [] } as GeoJSON.FeatureCollection };
 
-  function Harness({ drawableVenueIds }: { drawableVenueIds: ReadonlySet<string> }) {
-    useUkBaseStreaming({ mapRef, mapReady: true, applyToMap, ukBaseDataRef: dataRef, ukBaseOverviewDataRef: overviewRef, drawableVenueIds, scopeKey: "london" });
+  let state: ReturnType<typeof useUkBaseStreaming>;
+  function Harness({ drawableVenueIds, kindFilter }: { drawableVenueIds: ReadonlySet<string>; kindFilter?: UkBaseKindFilter | null }) {
+    const next = useUkBaseStreaming({ kindFilter, mapRef, mapReady: true, applyToMap, ukBaseDataRef: dataRef, ukBaseOverviewDataRef: overviewRef, drawableVenueIds, scopeKey: "london" });
+    useEffect(() => { state = next; });
     return null;
   }
 
@@ -168,6 +175,33 @@ describe("useUkBaseStreaming source updates", () => {
     await render(["venue-a", "venue-b", "venue-c", "venue-priced"]);
     expect(setData.mock.calls.length).toBe(settled + 1);
     expect(drawn()).toEqual(["venue-uk-n1"]);
+    act(() => root.unmount());
+  });
+
+  // OpenStreetMap calls the second one a pub. Our own record calls it a bar, and it decides.
+  it.each([
+    ["a bar that only OpenStreetMap holds", { ...basePub("venue-uk-n2"), kind: "bar" as const }],
+    ["a bar that we hold too", basePub("venue-uk-n3", "our-bar")],
+  ])("leaves %s to the search while Bars is off, and draws it once it is opened", async (_name, hidden) => {
+    viewportPubs.current = [basePub("venue-uk-n1"), hidden];
+    const ours = new Map([["our-bar", { id: "our-bar", kind: "bar" } as Venue]]);
+    const off = { ...defaultVenueKindVisibility("london"), bar: false };
+    const none = new Set<string>();
+    const root = createRoot(document.createElement("div"));
+    const render = async (openedId: string) => {
+      await act(async () => root.render(createElement(Harness, { drawableVenueIds: none, kindFilter: filters[openedId] })));
+      await act(async () => vi.advanceTimersByTimeAsync(400));
+    };
+    const filters: Record<string, UkBaseKindFilter | null> = {
+      "": ukBaseKindFilter(off, "all", ours), [hidden.id]: ukBaseKindFilter(off, "all", ours, hidden.id),
+    };
+    const ids = (pubs: UkBasePub[]) => pubs.map((pub) => pub.id);
+
+    await render("");
+    expect(ids(state.pubs)).toEqual(["venue-uk-n1"]);
+    expect(ids(state.searchable)).toEqual(["venue-uk-n1", hidden.id]);
+    await render(hidden.id);
+    expect(ids(state.pubs)).toEqual(["venue-uk-n1", hidden.id]);
     act(() => root.unmount());
   });
 });

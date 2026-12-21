@@ -12,7 +12,7 @@ import { getNightAreasForCity } from "@/lib/nightAreas";
 import { MAX_PLAN_STOP_COUNT } from "@/lib/planStopCount";
 import { moveItem } from "@/lib/planStopReorder";
 import { usePhoneLayout } from "@/lib/usePhoneLayout";
-import type { PlanVenueOption } from "@/lib/planVenueOptions";
+import { offeredPlanPubs, type PlanVenueOption } from "@/lib/planVenueOptions";
 
 type Prices = Pick<PlanStopListProps, "publicPriceAbsent" | "zoneIndex" | "allowPintPrices">;
 
@@ -37,6 +37,7 @@ export default function PlanManualStops({
   const [replacementKey, setReplacementKey] = useState<number | null>(null);
   const [areaSlug, setAreaSlug] = useState<string | null>(null);
   const areas = useMemo(() => areaCityId ? getNightAreasForCity(areaCityId) : null, [areaCityId]);
+  const offered = useMemo(() => offeredPlanPubs(venues), [venues]);
   const finder = useRef<HTMLDivElement>(null);
   const routeRef = useRef<HTMLFieldSetElement>(null);
   const replacement = stops.find((stop) => stop.key === replacementKey);
@@ -90,7 +91,7 @@ export default function PlanManualStops({
     <Fragment key="area">
       {areas?.length === 0 && areaCityId ? <p className="planOwnCrawl__dragHint">Find pubs in {CITIES[areaCityId].displayName} by name. Areas are not available here yet.</p> : null}
       {areas ? (
-        <PlanAreaStep areas={areas} pubs={venues} indexStatus={indexStatus} chosen={stops.map((stop) => stop.venueId)}
+        <PlanAreaStep areas={areas} pubs={offered} indexStatus={indexStatus} chosen={stops.map((stop) => stop.venueId)}
           selected={areaSlug ?? initialArea ?? null} initialArea={areaSlug === null ? initialArea : null} canAdd={canAdd} allowPintPrices={allowPintPrices}
           renderPicker={(area, options) => (
             <PlanPubPicker key={area.slug} area={area.name} pubs={options} venues={venues} measured={measured} stops={stops} perHead={perHead}
@@ -107,7 +108,7 @@ export default function PlanManualStops({
   );
   const pubPicker = canAdd ? (
     <div key="finder" ref={finder}>
-      <PlanOwnCrawlSearch key={replacement?.key ?? "add"} pubs={venues} selected={selected}
+      <PlanOwnCrawlSearch key={replacement?.key ?? "add"} pubs={offered} selected={selected}
         lastStop={last} indexStatus={indexStatus} onRetry={onRetry} onPick={choose}
         replacing={replacement?.venueName}
         onCancel={replacement ? () => setReplacementKey(null) : undefined} />

@@ -9,7 +9,7 @@ vi.mock("@/lib/nativePlatform", () => ({
 vi.mock("@capacitor/camera", () => ({
   Camera: camera,
   CameraResultType: { Uri: "uri", Base64: "base64" },
-  CameraSource: { Prompt: "prompt" },
+  CameraSource: { Prompt: "prompt", Camera: "camera", Photos: "photos" },
 }));
 import { pickNativePhoto } from "@/lib/nativeCamera";
 
@@ -56,6 +56,24 @@ describe("native photo permission and picker contract", () => {
     shell.platform = "ios";
     camera.getPhoto.mockRejectedValue(new Error("User cancelled photos app"));
     expect(await pickNativePhoto()).toEqual({ outcome: "cancelled" });
+  });
+
+  it.each(["android", "ios"])("opens the camera on %s, and says when it is switched off", async (platform) => {
+    shell.platform = platform;
+    camera.getPhoto.mockRejectedValue(new Error("User denied access to camera"));
+    expect(await pickNativePhoto("pint", "camera")).toEqual({
+      outcome: "blocked", message: expect.stringContaining("The camera is switched off"),
+    });
+    expect(camera.getPhoto).toHaveBeenCalledWith(expect.objectContaining({ source: "camera" }));
+  });
+
+  it("opens the saved photos, and says when they are switched off", async () => {
+    camera.getPhoto.mockRejectedValue(new Error("User denied access to photos"));
+    camera.checkPermissions.mockResolvedValue({ camera: "granted", photos: "denied" });
+    expect(await pickNativePhoto("pint", "library")).toEqual({
+      outcome: "blocked", message: expect.stringContaining("Photos are switched off"),
+    });
+    expect(camera.getPhoto).toHaveBeenCalledWith(expect.objectContaining({ source: "photos" }));
   });
 
   it("does not open a native picker on the web", async () => {

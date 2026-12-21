@@ -1,6 +1,7 @@
 import { watchCurrentPosition } from "@/lib/mapLocationExposure";
 import {
   MAP_READER_LOCATION_LATCH_EVENT,
+  MAP_READER_LOCATION_RENEW_EVENT,
   MAP_READER_POSITION_WATCH_OPTIONS,
   mapReaderPositionFromGeolocation,
   type MapReaderPosition,
@@ -86,13 +87,20 @@ export function attachMapReaderPositionWatch(
   };
 
   const onLatch = () => startWatch();
+  const onRenew = () => {
+    if (watchId === null) return;
+    stopWatch();
+    queueMicrotask(startWatch);
+  };
 
   void bindPermission();
   window.addEventListener(MAP_READER_LOCATION_LATCH_EVENT, onLatch);
+  window.addEventListener(MAP_READER_LOCATION_RENEW_EVENT, onRenew);
 
   return () => {
     detached = true;
     window.removeEventListener(MAP_READER_LOCATION_LATCH_EVENT, onLatch);
+    window.removeEventListener(MAP_READER_LOCATION_RENEW_EVENT, onRenew);
     permissionStatus?.removeEventListener("change", onPermissionChange);
     permissionStatus = null;
     stopWatch();

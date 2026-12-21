@@ -14,12 +14,13 @@ export type UkRecovery = {
   enabled: boolean;
   pubs: UkBasePub[];
   maxPrice: number | null;
+  hides?: (pub: UkBasePub) => boolean;
   savedIds: ReadonlySet<string> | null;
   onSelect: (pub: UkBasePub) => void;
 };
 
-function nearby(pubs: UkBasePub[], center: [number, number], { maxPrice, savedIds }: UkRecovery) {
-  const drawn = ukBasePubsForDrawableVenues(pubs, new Set(), maxPrice);
+function nearby(pubs: UkBasePub[], center: [number, number], { maxPrice, hides, savedIds }: UkRecovery) {
+  const drawn = ukBasePubsForDrawableVenues(hides ? pubs.filter((pub) => !hides(pub)) : pubs, new Set(), maxPrice);
   const eligible = drawn.filter((pub) => pub.listedPint &&
     (!savedIds || savedIds.has(pub.id) || (pub.curatedVenueId && savedIds.has(pub.curatedVenueId))));
   return buildUkBasePubListModel(eligible, center, RECOVERY_LIMIT)

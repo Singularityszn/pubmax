@@ -203,11 +203,11 @@ import {
   restingRightDrawerLeft,
   TABLET_SHEET_QUERY,
 } from "@/lib/sheetSnap";
-import { nearMeMapVenues } from "@/lib/nearMeMapFrame";
 import {
   type UkBasePub,
   type UkBaseStreamStatus,
 } from "@/lib/ukBasePubs";
+import type { UkBaseKindFilter } from "@/lib/ukBaseKindFilter";
 import {
   useUkBaseStreaming,
   type UkBaseRestoreFailure,
@@ -395,6 +395,7 @@ type PubMapCanvasProps = {
   priceStandings?: ReadonlyMap<string, PriceStandingDecision> | null;
   ukBaseSuspended?: boolean;
   maxUkBasePrice?: number | null;
+  ukBaseKindFilter?: UkBaseKindFilter | null;
   /**
    * A non-null lane means the Spoons value lens owns the map: the pins in the
    * ranking wear a value band and print the units the best £10 round holds.
@@ -510,6 +511,10 @@ type PubMapCanvasProps = {
   /** Precise location retained only in memory after explicit permission. */
   userLocation?: { lat: number; lng: number } | null;
   nearbyRequestToken?: number;
+  /** A Near me press has its location, but the pubs around it are still loading. */
+  nearbyPubsPending?: boolean;
+  /** The place that the Near me pins answer for. */
+  nearbyAnsweredLocation?: { lat: number; lng: number } | null;
   readerPosition?: MapReaderPosition | null;
   poiHidden?: Record<PoiCategory, boolean>;
   onPoiHiddenChange?: (next: PoiHiddenChange) => void;
@@ -809,6 +814,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
     priceStandings,
     ukBaseSuspended,
     maxUkBasePrice,
+    ukBaseKindFilter,
     spoonsValue,
     lensNoun,
     lensIndexStatus,
@@ -842,6 +848,8 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
     searchMatchIds = null,
     userLocation,
     nearbyRequestToken,
+    nearbyPubsPending,
+    nearbyAnsweredLocation,
     readerPosition,
     poiHidden: controlledPoiHidden,
     onPoiHiddenChange,
@@ -881,12 +889,6 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
   const landmarksGeoJSON = useMemo(
     () => landmarksToGeoJSON(cityLandmarks),
     [cityLandmarks],
-  );
-  // Same selector the near-me chip counts, so the highlighted pins and the
-  // chip's number can never drift apart.
-  const nearbyMapVenues = useMemo(
-    () => (userLocation ? nearMeMapVenues(userLocation.lat, userLocation.lng, venues) : []),
-    [userLocation, venues],
   );
   const readerPositionGeoJSON = useMemo(
     () => mapReaderPositionGeoJSON(readerPosition),
@@ -4005,6 +4007,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
     drawableVenueIds,
     provisionalVenueIds, venueSignals, showEstimates: priceStandings != null,
     maxListedPrice: maxUkBasePrice,
+    kindFilter: ukBaseKindFilter,
     drinkCategory, favoritePint,
     spoonsValue,
     suspended: lensPrices !== null || ukBaseSuspended === true,
@@ -4014,15 +4017,10 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
     restoreHint: ukBaseRestore?.hint ?? null,
     onRestorePub: handleRestoredBasePub,
     onRestoreFailed: handleUkBaseRestoreFailed,
+    searchableRef: ukBaseResidentPubsRef,
+    onSearchableChange: onUkBaseResidentPubsChange,
+    onStatusChange: onUkBaseStatusChange,
   });
-
-  useEffect(() => {
-    ukBaseResidentPubsRef.current = ukBase.pubs;
-    onUkBaseResidentPubsChange?.(ukBase.pubs);
-  }, [onUkBaseResidentPubsChange, ukBase.pubs]);
-  useEffect(() => {
-    onUkBaseStatusChange?.(ukBase.status);
-  }, [onUkBaseStatusChange, ukBase.status]);
 
   // Project coordinates through MapLibre rather than using getBounds(): at a
   // pitch or bearing, getBounds() is the enclosing rectangle and includes
@@ -4479,8 +4477,9 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
   }, [searchRecoveryToken, mapReady, fitQueryVenues]);
 
   useNearbyCameraFraming({
-    mapReady, userLocation, routeLength: route.length, nearbyMapVenues, fitNearby,
-    framingOwedRef: nearbyFramingOwedRef, requestToken: nearbyRequestToken,
+    mapReady, userLocation, pubsPending: nearbyPubsPending, answeredLocation: nearbyAnsweredLocation,
+    routeLength: route.length, venues, fitNearby,
+    framingOwedRef: nearbyFramingOwedRef, requestToken: nearbyRequestToken, gestureCameraRef,
   });
 
   // The reader's dot is a CANVAS layer under the pins (see buildUserLocation),

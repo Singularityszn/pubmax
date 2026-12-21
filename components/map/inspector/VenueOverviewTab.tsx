@@ -564,12 +564,14 @@ function VenuePriceSummary({
   }
 
   if (lane?.lane === "listed") {
+    const pintShare = listedCheapPintShare(venue, { standing: "listed", cheapestPrice: lane.listed.priceGbp }, bandArea);
     return (
       <div className="contributorPrice">
         <PriceBadge band={priceBand(lane.listed.priceGbp, bandArea)}>
           {formatPrice(lane.listed.priceGbp)}
         </PriceBadge>
         {door}
+        {pintShare ? <SharePintButton share={pintShare} className="venuePintShare" /> : null}
       </div>
     );
   }
@@ -602,8 +604,8 @@ function VenuePriceSummary({
         >
           {formatPrice(venue.cheapestPrice)}
         </PriceBadge>
-        {pintShare ? <SharePintButton share={pintShare} className="venuePintShare" /> : null}
         {door}
+        {pintShare ? <SharePintButton share={pintShare} className="venuePintShare" /> : null}
       </div>
     );
   }

@@ -14,13 +14,15 @@ const PLAN = "11111111-1111-4111-8111-111111111111";
 const LONDON_VENUE = "venue-122cuu1";
 const MANCHESTER_VENUE = "venue-mcr-abc123";
 
+const { collapseNightCard } = vi.hoisted(() => ({ collapseNightCard: vi.fn() }));
+
 vi.mock("next/navigation", () => ({ usePathname: () => "/tonight" }));
 vi.mock("@/components/plan/PlanRouteMiniMap", () => ({ default: () => null }));
 vi.mock("@/components/night/useActivePlan", () => ({
   useActivePlan: () => ({ ref: { id: PLAN, stopIndex: 0 } }),
 }));
 vi.mock("@/lib/nightModeHandoff", () => ({
-  useNightModeEndingOwner: () => ({ expanded: true, open: vi.fn(), collapse: vi.fn() }),
+  useNightModeEndingOwner: () => ({ expanded: true, open: vi.fn(), collapse: collapseNightCard }),
 }));
 vi.mock("@/lib/planSessionCapability", () => ({
   fetchPlanSeat: (input: string, init?: RequestInit, options?: { seat?: string }) => fetch(input, options?.seat ? { ...init, headers: { ...Object.fromEntries(new Headers(init?.headers)), authorization: `Bearer ${options.seat}` } } : init),
@@ -145,4 +147,19 @@ describe("Map links from a plan stop", () => {
     expect(hrefOf(container, ".nightCard__logBtn", "Log this pint")).toBe(expected);
     expect(hrefOf(container, ".nightCard__endingLink", "Find nearby pubs")).toBe(expected);
   });
+});
+
+it("leaves the keyboard where the reader put it when the night card draws again", async () => {
+  const draw = () => act(async () => root.render(createElement(NightModeCard)));
+  await draw();
+  await vi.waitFor(() => expect(container.querySelector(".nightCard__logBtn")).not.toBeNull());
+  expect(document.activeElement?.className).toContain("nightCard__close");
+
+  const link = container.querySelector<HTMLElement>(".nightCard__logBtn")!;
+  link.focus();
+  await draw();
+  expect(document.activeElement).toBe(link);
+
+  link.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+  expect(collapseNightCard).toHaveBeenCalledTimes(1);
 });
