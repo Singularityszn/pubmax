@@ -2,14 +2,15 @@ import { useCallback, useEffect, useRef, type RefObject } from "react";
 import { useRouter } from "next/navigation";
 
 import { currentCameraRequestToken, isLatestCameraRequest, nextCameraRequestToken } from "@/lib/cameraIntent";
-import type { CityId } from "@/lib/cities";
-import { cityMapShareUrl } from "@/lib/cityMapHref";
+import { getCity, type CityId } from "@/lib/cities";
+import { cityAwareMapPath } from "@/lib/cityMapHref";
 import { writeMapChosenArea } from "@/lib/mapChosenArea";
 import { latchMapReaderLocationWatch } from "@/lib/mapReaderPosition";
 import {
   isSamePlace, nearMeLocationFailure, nearMeLocationMessage, nearMeUpdateMessage, requestNearMePosition, type NearMeFix,
 } from "@/lib/nearMeLocation";
 import { nearMePlace, OUTSIDE_UK_COPY } from "@/lib/nearMePlace";
+import { initialFilters } from "@/lib/venues";
 
 type UserLocation = { lat: number; lng: number };
 type NearMeMode = "tap" | "arrival" | "resume" | "update";
@@ -22,6 +23,23 @@ export type PendingNearMeRequest = NearMeRequest & { location: UserLocation } & 
 
 /** A reader in another of our cities goes to that city's map. It answers the same request from this fix, once, and never asks again. */
 let carriedFix: { cityId: CityId; fix: NearMeFix; crawlStops: number | null } | null = null;
+
+/**
+ * A page that fails to load makes the browser open it again, and the fix is lost with the old page.
+ * This tab keeps which city it was going to, never the place, so that the new page can say so.
+ */
+const TRIP_KEY = "pubmaxx:near-me-trip:v1";
+const TRIP_LASTS_MS = 60_000;
+function noteTrip(cityId: CityId, control: string) {
+  try { sessionStorage.setItem(TRIP_KEY, JSON.stringify({ cityId, control, at: Date.now() })); } catch { /* the page then opens without the words */ }
+}
+function takeTrip(): { cityId?: unknown; control?: unknown; at?: unknown } | null {
+  try {
+    const kept = sessionStorage.getItem(TRIP_KEY);
+    sessionStorage.removeItem(TRIP_KEY);
+    return kept ? JSON.parse(kept) : null;
+  } catch { return null; }
+}
 
 export function useNearMeRequests({
   cityId, stopCount, answeredLocation, invalidatePrivateCamera, setNearbyError, setNearbyLoading,
@@ -83,7 +101,8 @@ export function useNearMeRequests({
       return true;
     }
     carriedFix = { cityId: place, fix, crawlStops };
-    router.push<string>(cityMapShareUrl(place));
+    noteTrip(place, crawlStops === null ? "Near me" : "Pubs near me");
+    router.push<string>(cityAwareMapPath(place, crawlStops === null || crawlStops === initialFilters.stopCount ? null : `stops=${crawlStops}`));
     return true;
   }, [cityId, router]);
 
@@ -132,11 +151,17 @@ export function useNearMeRequests({
   useEffect(() => {
     const carried = carriedFix;
     carriedFix = null;
-    if (carried?.cityId !== cityId) return;
+    const trip = takeTrip();
+    if (carried?.cityId !== cityId) {
+      if (trip?.cityId === cityId && Date.now() - Number(trip.at) < TRIP_LASTS_MS) {
+        setNearbyError(`${getCity(cityId).displayName} didn’t load the first time. Press “${trip.control}” again.`);
+      }
+      return;
+    }
     const request = beginRequest(nextCameraRequestToken());
     if (carried.crawlStops === null) answerFrom(carried.fix, "tap", request);
     else crawlFrom(carried.fix, carried.crawlStops, request);
-  }, [answerFrom, beginRequest, cityId, crawlFrom]);
+  }, [answerFrom, beginRequest, cityId, crawlFrom, setNearbyError]);
 
   const runNearMe = useCallback((mode: NearMeMode, refused?: LocationRefused) => {
     const request = beginRequest(mode === "resume" ? currentCameraRequestToken() : nextCameraRequestToken());

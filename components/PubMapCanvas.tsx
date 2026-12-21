@@ -4478,7 +4478,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
 
   useNearbyCameraFraming({
     mapReady, userLocation, pubsPending: nearbyPubsPending, answeredLocation: nearbyAnsweredLocation,
-    routeLength: route.length, venues, fitNearby,
+    routeLength: route.length, venues, cityId, fitNearby,
     framingOwedRef: nearbyFramingOwedRef, requestToken: nearbyRequestToken, gestureCameraRef,
   });
 

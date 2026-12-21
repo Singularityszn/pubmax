@@ -24,7 +24,7 @@ async function cityCovers(place: Place, cityId: CityId): Promise<boolean | null>
 let last: { place: Place; cityId: CityId; around: Promise<Around | null> } | null = null;
 
 /** One read per place. A failed read is dropped, so the next answer tries again. */
-function readAround(place: Place, cityId: CityId): Promise<Around | null> {
+export function readAround(place: Place, cityId: CityId): Promise<Around | null> {
   if (last?.place.lat !== place.lat || last.place.lng !== place.lng || last.cityId !== cityId) {
     const around = cityCovers(place, cityId).then(async (covered) => {
       if (covered !== false) return covered && COVERED;

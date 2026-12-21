@@ -10,6 +10,7 @@ import { boroughBoundsForQuery } from "@/lib/queryBoroughBounds";
 import { PHONE_MAP_QUERY } from "@/lib/phoneOpeningFrame";
 import type { MutableRefObject } from "react";
 import * as maplibregl from "maplibre-gl";
+import type { CityId } from "@/lib/cities";
 import type { Venue } from "@/lib/venues";
 import { LONG_JUMP_CURVE, easeOutCubic } from "./easing";
 import { createCameraIntentCoordinator, nextCameraRequestToken, type CameraIntentKind, type CameraIntentOwner } from "@/lib/cameraIntent";
@@ -17,7 +18,8 @@ import { mapArrivalBearingPlan } from "@/lib/mapArrivalBearing";
 import { cameraIntentBlocked, type GestureCameraState } from "@/lib/mapGestureGuard";
 import type { MapCameraFocus } from "@/lib/mapCameraFocus";
 import { SHEET_SNAP_ORDER, mobileSelectCameraOffset, sheetTopReserveY, sheetTranslateY } from "@/lib/sheetSnap";
-import { mapVisibleBand, nearMeCameraFrame, nearMeMapVenues, nearestVenueKm } from "@/lib/nearMeMapFrame";
+import { mapVisibleBand, nearMeCameraFrame, nearMeMapVenues, nearestPlace } from "@/lib/nearMeMapFrame";
+import { usePubsAroundReader, type PubPoint } from "./usePubsAroundReader";
 
 type MapView = { center: [number, number]; zoom: number; pitch: number; bearing: number };
 
@@ -142,11 +144,12 @@ export function useRouteCameraFraming({
 const NEARBY_PUBS_WAIT_MS = 500;
 
 export function useNearbyCameraFraming({
-  mapReady, userLocation, pubsPending = false, answeredLocation = null, routeLength, venues, fitNearby,
+  mapReady, userLocation, cityId, pubsPending = false, answeredLocation = null, routeLength, venues, fitNearby,
   framingOwedRef, requestToken, gestureCameraRef,
 }: {
   mapReady: boolean;
   userLocation: { lat: number; lng: number } | null | undefined;
+  cityId?: CityId;
   /** A Near me press has its location, but the pubs around it are still loading. */
   pubsPending?: boolean;
   /** The place that the Near me pins answer for. */
@@ -163,19 +166,22 @@ export function useNearbyCameraFraming({
     () => (userLocation ? nearMeMapVenues(userLocation.lat, userLocation.lng, venues, Infinity) : []),
     [userLocation, venues],
   );
+  const around = usePubsAroundReader(userLocation ?? null, nearbyMapVenues, cityId);
   const didFitRef = useRef("");
+  const fitRef = useRef<{ movementSerial: number; pubs: number } | null>(null);
   const consumedRequest = useRef(0);
   const key = `${userLocation?.lat.toFixed(5)},${userLocation?.lng.toFixed(5)}:${requestToken}`;
   const [timedOutKey, setTimedOutKey] = useState("");
-  const waitRef = useRef<{ key: string; movementSerial: number; underSheet: boolean } | null>(null);
+  const waitRef = useRef<{ key: string; movementSerial: number; underSheet?: boolean } | null>(null);
   // Until its pubs load, a new place would be measured against the pubs of the old one.
-  const waiting = pubsPending && timedOutKey !== key;
+  const waiting = (pubsPending || (Boolean(userLocation) && !around.read)) && timedOutKey !== key;
   useEffect(() => {
     if (!waiting) return;
     // A press on the map opens its sheet with the answer. The move still aims at the open map.
-    waitRef.current = { key, movementSerial: gestureCameraRef?.current.movementSerial ?? 0, underSheet: measureBottomSheetTop(0) !== null };
+    waitRef.current = { key, movementSerial: gestureCameraRef?.current.movementSerial ?? 0, underSheet: pubsPending ? measureBottomSheetTop(0) !== null : undefined };
     const timer = window.setTimeout(() => setTimedOutKey(key), NEARBY_PUBS_WAIT_MS);
     return () => window.clearTimeout(timer);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- the wait keeps what its start saw
   }, [waiting, key, gestureCameraRef]);
   const answered = Boolean(userLocation && answeredLocation?.lat === userLocation.lat && answeredLocation.lng === userLocation.lng);
   useEffect(() => {
@@ -184,13 +190,18 @@ export function useNearbyCameraFraming({
     if (!waited && nearbyMapVenues.length === 0) return;
     const userOwned = consumedRequest.current !== requestToken;
     if (routeLength >= 2 && !userOwned) return;
-    if (didFitRef.current === key) return;
+    const movementSerial = gestureCameraRef?.current.movementSerial ?? 0;
+    // The pubs came after the wait: aim once more, unless the reader moved the map.
+    const late = fitRef.current?.movementSerial === movementSerial && around.pubs.length > fitRef.current.pubs;
+    if (didFitRef.current === key && !late) return;
     didFitRef.current = key;
+    fitRef.current = { movementSerial, pubs: around.pubs.length };
     const owner = userOwned ? "user" : "automatic";
     consumedRequest.current = requestToken;
-    if (waited && waited.movementSerial !== (gestureCameraRef?.current.movementSerial ?? 0)) return;
-    fitNearby(userLocation, waited && !answered ? [] : nearbyMapVenues, owner, requestToken, waited?.underSheet);
-  }, [mapReady, userLocation, waiting, answered, routeLength, nearbyMapVenues, fitNearby, key, requestToken, gestureCameraRef]);
+    if (waited && waited.movementSerial !== movementSerial) return;
+    const listed = waited?.underSheet !== undefined && !answered ? [] : nearbyMapVenues;
+    fitNearby(userLocation, around.pubs.length ? [...listed, ...around.pubs] : listed, owner, requestToken, waited?.underSheet);
+  }, [mapReady, userLocation, waiting, answered, routeLength, nearbyMapVenues, around.pubs, fitNearby, key, requestToken, gestureCameraRef]);
   useEffect(() => {
     framingOwedRef.current = Boolean(userLocation) && routeLength < 2 && (waiting || nearbyMapVenues.length > 0) && didFitRef.current !== key;
   }, [mapReady, userLocation, waiting, routeLength, nearbyMapVenues, framingOwedRef, key]);
@@ -719,14 +730,14 @@ export function useMapCamera(refs: CameraRefs) {
   // geometry leaves them — on a phone, under the near-me sheet. `nearMeCameraFrame`
   // keeps the centre on the reader and lets only zoom and screen offset move.
   const fitNearby = useCallback(
-    (location: { lat: number; lng: number }, nearbyVenues: Venue[], owner: CameraIntentOwner = "automatic", requestToken = owner === "user" ? nextCameraRequestToken() : 0, underSheet = true) => {
+    (location: { lat: number; lng: number }, nearbyVenues: readonly PubPoint[], owner: CameraIntentOwner = "automatic", requestToken = owner === "user" ? nextCameraRequestToken() : 0, underSheet = true) => {
       if (!claimCamera(owner, requestToken)) return;
       const map = mapRef.current;
       if (!map) return;
       const isPhone = window.matchMedia("(max-width: 640px)").matches;
       const container = map.getContainer().getBoundingClientRect();
       const viewport = { width: container.width, height: container.height };
-      const reach = nearestVenueKm(location, nearbyVenues);
+      const nearest = nearestPlace(location, nearbyVenues);
       const venueKey = nearbyVenues.map((venue) => venue.id).join(">");
       const locationKey = `${location.lat.toFixed(4)},${location.lng.toFixed(4)}`;
       // One move, aimed at the band the reader actually ends up with. See
@@ -745,7 +756,7 @@ export function useMapCamera(refs: CameraRefs) {
           coverTop,
           bottomInset: isPhone ? PHONE_BOTTOM_INSET : DESKTOP_BOTTOM_INSET,
         });
-        const frame = nearMeCameraFrame({ location, nearestVenueKm: reach, viewport, band });
+        const frame = nearMeCameraFrame({ location, nearest, viewport, band });
         scheduleCamera(owner, "nearby", `nearby:${locationKey}:${band.bottom}:${venueKey}`, (target) => target.easeTo({
           center: frame.center,
           zoom: frame.zoom,
