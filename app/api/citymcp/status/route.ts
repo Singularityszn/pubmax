@@ -48,8 +48,7 @@ function jsonResponse(body: unknown, opts: { status?: number; cache?: boolean } 
   });
 }
 
-function trimTubeLines(lines: readonly CityStatusTubeLine[] | undefined): CityStatusTubeLine[] {
-  if (!Array.isArray(lines)) return [];
+function trimTubeLines(lines: readonly CityStatusTubeLine[]): CityStatusTubeLine[] {
   return lines.filter((l) => {
     const status = String(l?.status ?? "").toLowerCase();
     // "Good Service" is the null signal; drop it so the banner focuses on
@@ -99,7 +98,8 @@ async function getHandler(request: Request): Promise<Response> {
     unlinkUngroundedEventSignals(filterNightShapingSignals(status.signals)),
   );
   const trimmedSignals = trimSignals(nightShapingSignals, SIGNAL_CAP);
-  const trimmedLines = trimTubeLines(status.tubeLines);
+  // An answer without its lines is not an answer that every line is good.
+  const trimmedLines = status.tubeLines ? trimTubeLines(status.tubeLines) : undefined;
 
   // A stale (last-known-good) answer must never be pinned at the edge — serve it
   // no-store so the next request re-attempts a live refresh (mirrors last-train's
@@ -113,6 +113,6 @@ async function getHandler(request: Request): Promise<Response> {
       signals: trimmedSignals,
       ...(stale ? { stale: true } : {}),
     },
-    { cache: !stale },
+    { cache: !stale && trimmedLines !== undefined },
   );
 }

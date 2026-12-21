@@ -188,6 +188,12 @@ describe("the Moment pub", () => {
 });
 
 describe("what the composer admits", () => {
+  it("offers the photo library and an iPhone's HEIC, not the camera alone", async () => {
+    await mount();
+    expect(input().hasAttribute("capture")).toBe(false);
+    expect(input().accept.split(",")).toEqual(expect.arrayContaining(["image/jpeg", "image/heic"]));
+  });
+
   it("refuses a text file named .jpg by its bytes, before it reaches the draft", async () => {
     await mount();
     await choose(textFileNamedJpeg());

@@ -64,7 +64,7 @@ test("a missing start chime file does not prevent the greeting or ending the cal
 });
 
 // Full Chromium supports the fake microphone on macOS. The headless shell does not.
-test.use({ channel: "chromium", launchOptions: { args: ["--use-fake-device-for-media-stream"] } });
+test.use({ channel: "chromium", serviceWorkers: "block", launchOptions: { args: ["--use-fake-device-for-media-stream"] } }); // A service worker fetches chunks past page.route().
 
 type Probe = {
   microphoneCalls: number;

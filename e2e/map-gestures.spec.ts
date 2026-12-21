@@ -108,7 +108,8 @@ for (const exit of ["close button", "direct dismiss"] as const) {
         const close = page.getByRole("button", { name: "Close pub detail", exact: true });
         await expect(close).toBeVisible();
         await expect.poll(() => requested).toBe(true);
-        await expect(page.locator(".mapCanvasWrap")).toHaveAttribute("data-route-stops", "0");
+        // The map draws the stop it has while the other one loads.
+        await expect(page.locator(".mapCanvasWrap")).toHaveAttribute("data-route-stops", "1");
         await expectMapLoadingFrameReleased(page);
         await expect.poll(async () => {
           const state = await readCamera(page);

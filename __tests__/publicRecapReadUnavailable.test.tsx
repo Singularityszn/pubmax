@@ -67,6 +67,7 @@ import { GET as GET_STORY } from "@/app/api/night-stories/[id]/route";
 import OpenGraphImage from "@/app/recap/[storyId]/opengraph-image";
 import PublicRecapPage, { generateMetadata } from "@/app/recap/[storyId]/page";
 import { getNightStory, readNightStory, readPublishedRecapSource } from "@/lib/nightMemoryStore";
+import { pintDropsStore } from "@/lib/pintDropsStore";
 import { RECAP_OG_CACHE_HEADERS } from "@/lib/recapCard";
 import { defined } from "@/__tests__/helpers/defined";
 
@@ -421,6 +422,31 @@ describe("the public recap page words a failed read as ours", () => {
     expect(markup).toContain("Try again");
     // docs/VOICE.md: never a closed door.
     expect(markup).not.toMatch(/check back later|try again later|please try again/i);
+  });
+
+  it.each(["read failed", "pint missing from the answer"])("shows no total for the night when one pub's %s", async (fault) => {
+    seedPublishedStory();
+    const pint = (id: string, venue_id: string) => ({ ...momentRow(id), kind: "pint_drop", venue_id, pint_drop_id: `drop-${id}` });
+    store.answers.set("night_story_moments", { data: [{ moment_id: "m1" }, { moment_id: "m2" }], error: null });
+    store.answers.set("night_moments", { data: [pint("m1", "venue-a"), pint("m2", "venue-b")], error: null });
+    const lost = { venueB: false };
+    const listVisible = vi.spyOn(pintDropsStore(), "listVisible").mockImplementation(async (venueId) => {
+      if (lost.venueB && venueId === "venue-b") {
+        if (fault === "read failed") throw new Error(OUTAGE.message);
+        return [];
+      }
+      return [{ id: venueId === "venue-a" ? "drop-m1" : "drop-m2", venueId, priceGbp: 5, drink: "Bitter" }] as never;
+    });
+
+    const whole = await renderPage();
+    expect(whole).toContain("£10.00");
+    expect(whole).not.toContain("left out the total");
+    lost.venueB = true;
+    const markup = await renderPage();
+    listVisible.mockRestore();
+    // The pint we read keeps its price. It is not the night's total.
+    expect(markup.match(/£5\.00/g)).toHaveLength(1);
+    expect(markup).toContain("We could not read every pint price, so we have left out the total.");
   });
 
   it("renders the unavailable surface over a mocked night_stories error too", async () => {

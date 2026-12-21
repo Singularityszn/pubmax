@@ -59,7 +59,7 @@ type TtlCacheEntry<V> = { value: V; expiresAt: number };
  *
  *   fresh hit (within TTL)  → return the cached value as-is.
  *   expired / cold          → refetch (with the client's transient retry).
- *     success               → cache + return the fresh value.
+ *     success               → cache + return the fresh value (an incomplete one is not kept).
  *     failure + last-known  → return the *expired* value stamped `stale:true`.
  *     failure + cold        → propagate the error (route still fail-soft empty).
  *
@@ -75,13 +75,14 @@ async function fetchWithStaleServe<V extends object>(
   key: string,
   ttlMs: number,
   fetcher: () => Promise<V>,
+  isComplete: (value: V) => boolean = () => true,
 ): Promise<V> {
   const now = Date.now();
   const cached = cache.get(key);
   if (cached && cached.expiresAt > now) return cached.value;
   try {
     const value = await fetcher();
-    setCappedCache(cache, key, { value, expiresAt: now + ttlMs });
+    if (isComplete(value)) setCappedCache(cache, key, { value, expiresAt: now + ttlMs });
     return value;
   } catch (err) {
     const lastKnown = cache.get(key);
@@ -444,7 +445,7 @@ export async function fetchCityStatus(
       signals: Array.isArray(structured.signals) ? structured.signals : [],
     };
     return normalised;
-  });
+  }, (status) => status.tubeLines !== undefined);
 }
 
 // ---------- search_places convenience ----------
