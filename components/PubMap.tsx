@@ -697,7 +697,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
   } = model.viewport;
   const {
     venues, pubVenues, venueById, zoneIndex, venueSignals, effectiveMapFilters, openNowStateById,
-    nearbyMapResultForView, kindVisibleMapVenues, priceBanded, canvasVenues, experienceLensPrices,
+    nearbyMapResultForView, nearMeFilters, kindVisibleMapVenues, priceBanded, canvasVenues, experienceLensPrices,
     activeLensPrices, activeLensNoun, mapVenueListVenues, mapVenueListInput, explorePin, setExplorePin,
     renderedBasePubs, ukBaseStatus, residentUkBasePubs,
   } = model.pins;
@@ -3922,7 +3922,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
         nearMeStatus={nearbyLoading ? "requesting" : nearbyMapResultForView ? "ready" : nearbyError ? "error" : "idle"}
         nearMeError={nearbyError}
         onDismissNearMeError={() => setNearbyError(null)}
-        nearbyCount={nearbyMapResultForView?.venueIds.length ?? 0}
+        nearbyCount={nearbyMapResultForView ? priceBanded.venues.length : 0}
         drinkFiltersActive={drinkFiltersActive}
         drinkLaneLabel={drinkLaneLabel(activeMapDrinkLane)} listOpen={mapListOpen} onList={toggleMobileMapList}
         drinkChip={activeMapDrinkChip(filters)} pintsActive={isPintsChipPressed(filters)}
@@ -4060,7 +4060,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
               />
               <MapNearMe
                 cityId={cityId}
-                venues={filteredPubVenues} livePubs={canvasVenues} signals={venueSignals}
+                filters={nearMeFilters} onClearFilters={clearMobileFilters} livePubs={canvasVenues} signals={venueSignals} zoneIndex={zoneIndex} lensPrices={activeLensPrices} favoriteBeer={favoriteBeer} spoonsValue={Boolean(spoonsValueLane)}
                 near={userLocation}
                 onSelectVenue={selectVenue}
                 onRestoreBasePub={setUkBaseRestore}

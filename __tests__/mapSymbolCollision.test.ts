@@ -1,3 +1,4 @@
+import { buildUkBaseSelectedPill } from "@/components/map/canvas/ukBaseSelectedPin";
 import { createExpression, featureFilter } from "@maplibre/maplibre-gl-style-spec";
 import type * as maplibregl from "maplibre-gl";
 import { describe, expect, it } from "vitest";
@@ -135,6 +136,7 @@ function buildScenePieces(selectedId = "", tokenOverrides: Partial<Record<keyof 
   buildLondonRestaurants(ctx);
   buildUkBase(ctx);
   buildPubs(ctx);
+  buildUkBaseSelectedPill(ctx, ["literal", 12] as never, [0, 0, 0, 0]);
   return { layers, sources };
 }
 
@@ -376,6 +378,11 @@ describe("unnamed base pubs (street zoom only)", () => {
       expect(drawsAt(deepLinked, "uk-base-unnamed-point", neighbour, zoom)).toBe(false);
       expect(drawsAt(deepLinked, "uk-base-unnamed-provisional-badge", neighbour, zoom)).toBe(false);
     }
+    // With no price it keeps the ring. A price turns it into the selected pill.
+    const priced = baseFeature("venue-uk-w2", { listedPriceLabel: "£7.00", listedPriceBucket: 2 });
+    expect(drawsAt(deepLinked, "uk-base-pill-selected", selected, 14)).toBe(false);
+    expect(drawsAt(deepLinked, "uk-base-pill-selected", priced, 14)).toBe(true);
+    expect(drawsAt(deepLinked, "uk-base-selected", priced, 14)).toBe(false);
     // The pin is on one layer only, so it never draws twice.
     expect(drawsAt(deepLinked, "uk-base-point", selected, 14)).toBe(false);
   });
