@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 
 import { usePlanNightPresentation } from "@/components/plan/PlanNightPresentation";
-import { planCopyOwner } from "@/components/plan/usePlanCopy";
+import { planCopyOwner } from "@/lib/planCopyOwner";
 import type { PlanState } from "@/lib/plan";
 import { planReadAt, savePlanCopy } from "@/lib/planDeviceCopy";
 import { parsePlanCapabilitySnapshot, readPlanCapabilitySnapshot } from "@/lib/planSessionCapability";

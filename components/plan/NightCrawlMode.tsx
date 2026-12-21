@@ -27,7 +27,7 @@ import PlanLiveLocation from "@/components/plan/PlanLiveLocation";
 import OutingSteps from "@/components/plan/OutingSteps";
 import PlanTableBeacon from "@/components/plan/PlanTableBeacon";
 import { useAccountScopedState } from "@/components/plan/usePlanMemberRead";
-import { planCopyOwner } from "@/components/plan/usePlanCopy";
+import { planCopyOwner } from "@/lib/planCopyOwner";
 import { planCopyMystery, savePlanCopyActions, type PlanCopy } from "@/lib/planDeviceCopy";
 import { formatPlanStartLabel, planNightRefreshKey, planVisitedRevealPositions } from "@/lib/planPresentation";
 import { safeLocalStorage } from "@/lib/safeStorage";

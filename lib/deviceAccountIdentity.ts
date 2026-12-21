@@ -31,6 +31,7 @@ import {
 import { PUB_SAVE_KEY, readPubSave } from "@/lib/pubSaveIntent";
 import { PINT_DROP_SIGN_IN_HANDOFF_KEY } from "@/lib/pintDropSignInKeys";
 import { dropPlanCopiesOfOthers, PLAN_COPIES_KEY } from "@/lib/planDeviceCopy";
+import { PLAN_MUTATION_OUTBOX_KEY } from "@/lib/planHeldCheckIns";
 import { PLAN_INVITE_JOIN_HOLD_PREFIX } from "@/lib/planInviteJoinHold";
 import { INVITE_RSVP_DEVICE_PREFIX } from "@/lib/planInvite";
 import { PLAN_INVITE_RSVP_DOOR_PREFIX } from "@/lib/planInviteRsvpReturn";
@@ -90,6 +91,8 @@ export const DEVICE_IDENTITY_LOCAL_KEYS = [
   PLAN_OWNER_HOLD_KEY,
   // The plans this member can open without signal.
   PLAN_COPIES_KEY,
+  // Check-ins that the server does not have yet, with their pubs.
+  PLAN_MUTATION_OUTBOX_KEY,
   // The Pub Pal this browser last saved (lib/localPal.ts): its name and
   // portrait stand in the dock, on the map and on the recap postcard.
   "pubmax_pub_pal_v1",

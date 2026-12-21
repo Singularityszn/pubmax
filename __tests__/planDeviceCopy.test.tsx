@@ -23,6 +23,8 @@ import { MemberPlanProvider } from "@/components/plan/useMemberPlanForShare";
 import { bindDeviceAccountOwner, DEVICE_ACCOUNT_OWNER_KEY, releaseDeviceAccountOwner } from "@/lib/deviceAccountIdentity";
 import type { PlanState } from "@/lib/plan";
 import { dropEndedPlanCopies, PLAN_COPIES_KEY, readPlanCopy, savePlanCopy, type PlanCopy } from "@/lib/planDeviceCopy";
+import { PLAN_MUTATION_OUTBOX_KEY } from "@/lib/planHeldCheckIns";
+import { enqueueNightCrawlAction } from "@/lib/planMutationOutbox";
 import { clearPlanCapability, writePlanCapability } from "@/lib/planSessionCapability";
 
 const ID = "3f0c1b8e-2a4d-4c6e-9b7f-1d2e3f4a5b6c";
@@ -53,6 +55,10 @@ async function openWithoutSignal(live: ReactNode = "preview") {
   await show(<MemberPlanProvider planId={ID}><PlanLiveOrSaved planId={ID}>{live}</PlanLiveOrSaved></MemberPlanProvider>);
 }
 
+const checkIn = () => enqueueNightCrawlAction({
+  planId: ID, type: "arrived", stop: stops[0]!, expectedRouteRevision: 1, idempotencyKey: "key", fingerprint: "print", previousCursor: 0, optimisticCursor: 1,
+});
+
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   localStorage.clear(); sessionStorage.clear();
@@ -73,13 +79,16 @@ it("opens the member's plan without signal, says that it is a copy, and keeps a 
   expect(host.innerHTML).not.toMatch(/The Crown|The Lamb|preview/);
 });
 
-it.each(["signs out", "is another account", "is a visitor after a guest seat"])("shows no copy to the next person when the member %s", async (then) => {
+it.each(["signs out", "is another account", "is a visitor after a guest seat"])("leaves no copy and no unsent check-in to the next person when the member %s", async (then) => {
   if (then.endsWith("guest seat")) { Object.assign(session, { state: "signed-out", owner: null }); localStorage.removeItem(DEVICE_ACCOUNT_OWNER_KEY); }
   await openLive();
+  await checkIn();
   expect(localStorage.getItem(PLAN_COPIES_KEY)).not.toBeNull();
+  expect(localStorage.getItem(PLAN_MUTATION_OUTBOX_KEY)).toContain("The Harp");
   if (then === "signs out") { releaseDeviceAccountOwner(localStorage, sessionStorage); Object.assign(session, { state: "signed-out", owner: null }); }
   else { bindDeviceAccountOwner("user-b", localStorage, sessionStorage); Object.assign(session, { state: "authenticated", owner: "user-b" }); }
   expect(localStorage.getItem(PLAN_COPIES_KEY)).toBeNull();
+  expect(localStorage.getItem(PLAN_MUTATION_OUTBOX_KEY)).toBeNull();
   await openWithoutSignal();
   expect(host.textContent).toBe("preview");
 });
@@ -98,6 +107,7 @@ it("shows and keeps no copy for a session of another account, also when that ses
   vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "sb_publishable_test");
   const store = (id: string) => localStorage.setItem("sb-project-auth-token", JSON.stringify({ access_token: "expired", expires_at: 1, user: { id } }));
   await openLive();
+  await checkIn();
   Object.assign(session, { state: "unavailable", owner: null, identityUnavailable: true });
   const Tab = () => { useGuestTab("unavailable"); return null; };
   for (const [user, seen] of [["user-a", "Saved on this device"], ["user-b", "preview"]] as const) {
@@ -108,13 +118,15 @@ it("shows and keeps no copy for a session of another account, also when that ses
     root = createRoot(host);
     await show(<Tab />);
     expect(localStorage.getItem(PLAN_COPIES_KEY) !== null).toBe(user === "user-a");
+    expect(localStorage.getItem(PLAN_MUTATION_OUTBOX_KEY) !== null).toBe(user === "user-a");
   }
   vi.unstubAllEnvs();
 });
 
-it("keeps the copy after a failed read, and drops it in an open page when the plan is deleted", async () => {
+it("keeps the copy after a failed read, and drops it with its unsent check-in when the plan is deleted", async () => {
   const state = night();
   await openLive(state);
+  await checkIn();
   vi.stubGlobal("fetch", vi.fn(async () => Response.json(state)));
   await show(<MemberPlanProvider planId={ID}><PlanLiveOrSaved planId={ID}>live</PlanLiveOrSaved></MemberPlanProvider>);
   for (const [status, kept] of [[503, true], [404, false]] as const) {
@@ -123,8 +135,9 @@ it("keeps the copy after a failed read, and drops it in an open page when the pl
     window.dispatchEvent(new Event("focus"));
     await vi.waitFor(() => expect(read).toHaveBeenCalled());
     await act(async () => { await Promise.resolve(); });
-    if (kept) expect(localStorage.getItem(PLAN_COPIES_KEY)).not.toBeNull();
-    else await vi.waitFor(() => expect(localStorage.getItem(PLAN_COPIES_KEY)).toBeNull());
+    const held = () => [PLAN_COPIES_KEY, PLAN_MUTATION_OUTBOX_KEY].map((key) => localStorage.getItem(key) !== null);
+    if (kept) expect(held()).toEqual([true, true]);
+    else await vi.waitFor(() => expect(held()).toEqual([false, false]));
   }
 });
 

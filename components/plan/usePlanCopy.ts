@@ -4,10 +4,9 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "reac
 
 import { useAuth } from "@/components/auth/authContext";
 import { useMemberPlanReach, planIsGone } from "@/components/plan/useMemberPlanForShare";
-import { hasStoredBrowserSession, storedBrowserSessionUser } from "@/lib/authClient";
-import { providerOwnsSession, readProviderAuthState, subscribeProviderIdentityRevision } from "@/lib/authProviderRevision";
-import { readResumePersistedAccount } from "@/lib/authSessionResumeClient";
-import { deviceAccountOwner, subscribeDeviceIdentity } from "@/lib/deviceAccountIdentity";
+import { readProviderAuthState, subscribeProviderIdentityRevision } from "@/lib/authProviderRevision";
+import { subscribeDeviceIdentity } from "@/lib/deviceAccountIdentity";
+import { planCopyOwner } from "@/lib/planCopyOwner";
 import { dropEndedPlanCopies, dropPlanCopy, readPlanCopy, subscribePlanCopies, type PlanCopy } from "@/lib/planDeviceCopy";
 import { isPlanPreviewProjection } from "@/lib/planPrivacy";
 import { fetchPlanSeat, PLAN_SESSION_RESTORE_TIMEOUT_MS, restorePlanCapability } from "@/lib/planSessionCapability";
@@ -17,23 +16,6 @@ import { subscribeToReconnectRecovery } from "@/lib/useReconnectRecovery";
 
 const ASK_AGAIN_MS = 10_000;
 const CHECK_COPY_MS = 60_000;
-
-/**
- * Whose copies this page may read or write: an account, a guest (null), or
- * nobody yet (undefined). Without signal the session check never answers, so
- * the session that this device still holds says who is here.
- */
-export function planCopyOwner(): string | null | undefined {
-  const local = safeLocalStorage();
-  const stamp = deviceAccountOwner(local);
-  const state = readProviderAuthState("supabase");
-  if (state === "authenticated") return providerOwnsSession("supabase", stamp) ? stamp : undefined;
-  if (state === "signed-out") return null;
-  const stored = hasStoredBrowserSession(local);
-  const account = stored ? storedBrowserSessionUser(local) : readResumePersistedAccount(local);
-  if (!stored && account === null) return null;
-  return stamp !== null && account === stamp ? stamp : undefined;
-}
 
 function heldCopy(planId: string): string | null {
   const owner = planCopyOwner();

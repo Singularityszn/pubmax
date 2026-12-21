@@ -1,0 +1,92 @@
+// The check-ins and skips that this device holds until the server has them.
+// Only their place in storage lives here. lib/planMutationOutbox.ts sends them.
+//
+// A held check-in names a pub and belongs to one owner, as the saved copy of
+// the plan does (lib/planDeviceCopy.ts), and it leaves the device with that copy.
+
+import type { NightCrawlActionType } from "@/lib/nightCrawl";
+import { PLAN_HTTP_ONLY_SESSION } from "@/lib/planSessionCapability";
+
+export const PLAN_MUTATION_OUTBOX_KEY = "pubmaxx:plan-mutation-outbox:v1";
+export const PLAN_MUTATION_OUTBOX_EVENT = "pubmaxx:plan-mutation-outbox";
+
+type CheckInStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">;
+
+export type PlanMutationOutboxEntry = {
+  version: 1;
+  /** The account that made the tap, or null for a guest seat. Undefined: this page could not name the account, so the tap is never stored. */
+  owner: string | null | undefined;
+  id: string;
+  planId: string;
+  scope: string;
+  idempotencyKey: string;
+  method: "POST";
+  path: string;
+  body: { type: NightCrawlActionType; stopPosition: number; memberToken: string; expectedRouteRevision?: number; venueId?: string };
+  /** Cursor before the optimistic advance — needed to roll back after a failed replay. */
+  previousCursor: number;
+  /** Cursor after the optimistic advance. */
+  optimisticCursor: number;
+  venueName: string;
+  fingerprint: string;
+  createdAt: number;
+  attempts: number;
+  lastAttemptAt?: number;
+  status: "pending" | "conflict" | "forbidden" | "rejected";
+  lastHttpStatus?: number;
+  retryAt?: number;
+  /** The replay was refused because the route changed after the tap. */
+  routeChanged?: true;
+};
+
+/** A row with no owner is from before rows had one. Nobody may send it. */
+function isHeldCheckIn(value: unknown): value is PlanMutationOutboxEntry {
+  if (!value || typeof value !== "object") return false;
+  const row = value as PlanMutationOutboxEntry;
+  return row.version === 1 &&
+    (row.owner === null || typeof row.owner === "string") &&
+    typeof row.id === "string" &&
+    typeof row.planId === "string" &&
+    typeof row.scope === "string" &&
+    typeof row.idempotencyKey === "string" &&
+    typeof row.path === "string" &&
+    row.body?.memberToken === PLAN_HTTP_ONLY_SESSION &&
+    (row.body.type === "arrived" || row.body.type === "skipped") &&
+    typeof row.body.stopPosition === "number" &&
+    typeof row.previousCursor === "number" &&
+    typeof row.optimisticCursor === "number" &&
+    typeof row.venueName === "string";
+}
+
+function parse(local: CheckInStorage | null): unknown[] {
+  try {
+    const rows: unknown = JSON.parse(local?.getItem(PLAN_MUTATION_OUTBOX_KEY) ?? "[]");
+    return Array.isArray(rows) ? rows : [];
+  } catch {
+    return [];
+  }
+}
+
+export function readHeldCheckIns(local: CheckInStorage | null): PlanMutationOutboxEntry[] {
+  return parse(local).filter(isHeldCheckIn);
+}
+
+/** False when this storage takes nothing. */
+export function writeHeldCheckIns(local: CheckInStorage | null, rows: readonly PlanMutationOutboxEntry[]): boolean {
+  if (!local) return false;
+  try {
+    if (rows.length > 0) local.setItem(PLAN_MUTATION_OUTBOX_KEY, JSON.stringify(rows));
+    else local.removeItem(PLAN_MUTATION_OUTBOX_KEY);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Drops every row that fails `keep`, and every row that names no owner. */
+export function keepHeldCheckIns(local: CheckInStorage | null, keep: (row: PlanMutationOutboxEntry) => boolean): void {
+  const rows = parse(local);
+  const kept = rows.filter(isHeldCheckIn).filter(keep);
+  if (kept.length === rows.length || !writeHeldCheckIns(local, kept)) return;
+  if (typeof window !== "undefined") window.dispatchEvent(new Event(PLAN_MUTATION_OUTBOX_EVENT));
+}
