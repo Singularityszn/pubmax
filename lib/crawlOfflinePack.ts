@@ -52,14 +52,16 @@ export function crawlPackAnswer(venueIds: readonly string[], planId: string, dat
   return { saved: ids(answer.saved), gone: ids(answer.gone), plan: answer.plan === true };
 }
 
+type PackWorker = { postMessage: (message: unknown) => void };
 type PackNavigator = {
-  serviceWorker?: { controller?: { postMessage: (message: unknown) => void } | null };
+  serviceWorker?: { controller?: PackWorker | null };
   connection?: { saveData?: boolean };
 };
 
 /**
- * Ask the worker to save the pack. False when nothing was sent: no worker
- * controls the page yet, the reader turned data saver on, or no stop has an id.
+ * Ask the worker to save the pack: the one that controls this page, unless the
+ * caller names another. False when nothing was sent: there is no worker, the
+ * reader turned data saver on, or no stop has an id.
  */
 export function requestCrawlOfflinePack(
   venueIds: readonly string[],
@@ -67,13 +69,13 @@ export function requestCrawlOfflinePack(
   nav: PackNavigator | undefined = typeof navigator === "undefined"
     ? undefined
     : (navigator as unknown as PackNavigator),
+  worker: PackWorker | null | undefined = nav?.serviceWorker?.controller,
 ): boolean {
-  const controller = nav?.serviceWorker?.controller;
-  if (!controller || nav?.connection?.saveData === true) return false;
+  if (!worker || nav?.connection?.saveData === true) return false;
   const message = crawlOfflinePackMessage(venueIds, planId);
   if (!message) return false;
   try {
-    controller.postMessage(message);
+    worker.postMessage(message);
     return true;
   } catch {
     return false;
