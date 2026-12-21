@@ -400,7 +400,6 @@ export function usePintDrops(
   );
   const pintInputRef = useRef<HTMLInputElement>(null);
   const venueInputRef = useRef<HTMLInputElement>(null);
-  const receiptInputRef = useRef<HTMLInputElement>(null);
   // EVERY PREVIEW URL THIS HOOK HAS MINTED AND NOT YET REVOKED. A slot's URL
   // is revoked when the slot is replaced or removed; a URL handed to an
   // optimistic row (map drop, feed spill) outlives the composer and is revoked
@@ -541,7 +540,7 @@ export function usePintDrops(
   const photoSlots = {
     pint: { value: pintPhoto, set: setPintPhoto, input: pintInputRef },
     venue: { value: venuePhoto, set: setVenuePhoto, input: venueInputRef },
-    receipt: { value: receiptPhoto, set: setReceiptPhoto, input: receiptInputRef },
+    receipt: { value: receiptPhoto, set: setReceiptPhoto, input: null },
   } as const;
 
   function revokePreview(url: string) {
@@ -581,7 +580,7 @@ export function usePintDrops(
   function removePhoto(slot: PhotoSlotName) {
     const current = photoSlots[slot].value;
     const setSlot = photoSlots[slot].set;
-    const inputEl = photoSlots[slot].input.current;
+    const inputEl = photoSlots[slot].input?.current;
     if (current) revokePreview(current.previewUrl);
     setSlot(null);
     if (inputEl) inputEl.value = "";
@@ -618,7 +617,6 @@ export function usePintDrops(
     setVisibility(DEFAULT_VISIBILITY);
     if (pintInputRef.current) pintInputRef.current.value = "";
     if (venueInputRef.current) venueInputRef.current.value = "";
-    if (receiptInputRef.current) receiptInputRef.current.value = "";
   }, [setDropMsg]);
 
   // A different account does not inherit an unsent draft: its text, price and
@@ -1195,7 +1193,7 @@ export function usePintDrops(
     receiptPhoto,
     pintInputRef,
     venueInputRef,
-    receiptInputRef,
+    setDropMsg,
     pickPhoto,
     removePhoto,
     resetComposer,

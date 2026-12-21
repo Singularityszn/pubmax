@@ -4,6 +4,7 @@
 import { readFile } from "node:fs/promises";
 import { beforeEach, describe, expect, it } from "vitest";
 
+import { parseSpoonsValuePack } from "@/lib/spoonsValue";
 import { readSpoonsValue } from "@/lib/spoonsValue.server";
 import {
   tonightCheapPintChain,
@@ -28,6 +29,13 @@ function decoded(value: string): string {
   }
 }
 
+const readEdition = async () =>
+  defined(
+    parseSpoonsValuePack(
+      JSON.parse(await readFile(new URL("../public/data/spoonme/rows.json", import.meta.url), "utf8")),
+    ) ?? undefined,
+  );
+
 async function tonightInputs() {
   const [venues, spoonsValue] = await Promise.all([getPricedVenues(), readSpoonsValue()]);
   expect(spoonsValue.status).toBe("ready");
@@ -39,17 +47,20 @@ async function tonightInputs() {
       lng: venue.longitude,
     })),
   );
-  const packRows = spoonsValue.pack?.rows ?? [];
+  const packRows = (await readEdition()).rows;
   const spoonMeIds: ReadonlySet<string> = new Set(spoonsValue.byVenueId.keys());
 
-  // The pub is found through the PACK by name and postcode, because the priced
-  // index's own address for it carries no postcode.
+  // The pub is found through the imported edition by name and postcode, because
+  // the priced index's own address for it carries no postcode.
   const kentishPackRows = packRows.filter(
     (row) =>
       row.name === KENTISH_DROVERS.name &&
       compactPostcode(row.postcode) === compactPostcode(KENTISH_DROVERS.postcode),
   );
   expect(kentishPackRows).toHaveLength(1);
+  const historicSpoonMeIds: ReadonlySet<string> = new Set(
+    packRows.flatMap((row) => (row.venueId ? [row.venueId] : [])),
+  );
   const historicRows = JSON.parse(await readFile(new URL("../public/data/pint_prices_app_dataset.json", import.meta.url), "utf8")) as VenuePrice[];
   const kentish = groupVenuePrices(historicRows).find((venue) => venue.id === defined(kentishPackRows[0]).venueId);
   expect(kentish?.name).toBe(KENTISH_DROVERS.name);
@@ -65,7 +76,7 @@ async function tonightInputs() {
   };
   expect(kentishUnlabelled.prices.length).toBeGreaterThan(0);
 
-  return { venues, directoryIds, spoonMeIds, kentishUnlabelled };
+  return { venues, directoryIds, spoonMeIds, historicSpoonMeIds, kentishUnlabelled };
 }
 
 describe("Tonight's Wetherspoon lane reads the directory join and the SpoonMe pack", () => {
@@ -74,8 +85,8 @@ describe("Tonight's Wetherspoon lane reads the directory join and the SpoonMe pa
   });
 
   it("labels The Kentish Drovers a Wetherspoon on its unlabelled listing rows", async () => {
-    const { directoryIds, spoonMeIds, kentishUnlabelled } = await tonightInputs();
-    const wetherspoonIds = tonightWetherspoonVenueIds(directoryIds, spoonMeIds);
+    const { directoryIds, historicSpoonMeIds, kentishUnlabelled } = await tonightInputs();
+    const wetherspoonIds = tonightWetherspoonVenueIds(directoryIds, historicSpoonMeIds);
     expect(tonightCheapPintChain(kentishUnlabelled, wetherspoonIds)).toBe("wetherspoon");
   });
 
@@ -83,6 +94,7 @@ describe("Tonight's Wetherspoon lane reads the directory join and the SpoonMe pa
     const today = "2026-12-06";
     const { venues, directoryIds, spoonMeIds, kentishUnlabelled } = await tonightInputs();
     const wetherspoonIds = tonightWetherspoonVenueIds(directoryIds, spoonMeIds);
+    expect(spoonMeIds.has(kentishUnlabelled.id)).toBe(false);
 
     const candidates = venues.map((venue) => {
       const source = venue.id === kentishUnlabelled.id ? kentishUnlabelled : venue;
@@ -109,6 +121,19 @@ describe("Tonight's Wetherspoon lane reads the directory join and the SpoonMe pa
         expect(spoonMeIds.has(row.venueId)).toBe(false);
         expect(directoryIds.has(row.venueId)).toBe(false);
       }
+    }
+  });
+
+  it("ranks the open pubs without a gap where the closed one was", async () => {
+    const [edition, { pack, byVenueId }] = await Promise.all([readEdition(), readSpoonsValue()]);
+    const rows = defined(pack ?? undefined).rows;
+    const closed = edition.rows.filter((row) => row.venueId && !byVenueId.has(row.venueId));
+    expect(closed.map((row) => row.name)).toContain(KENTISH_DROVERS.name);
+    for (const row of rows) {
+      expect(row.rankNumber).toBe(1 + rows.filter((other) => other.milliunits > row.milliunits).length);
+      expect(row.sourceRankNumber).toBe(
+        defined(edition.rows.find((source) => source.spoonmeId === row.spoonmeId)).sourceRankNumber,
+      );
     }
   });
 
