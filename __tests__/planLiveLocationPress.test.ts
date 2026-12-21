@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import { setProviderIdentity } from "@/lib/authProviderRevision";
-import { renewLocationWatches } from "@/lib/mapLocationExposure";
+import { renewLocationWatches, watchCurrentPosition } from "@/lib/mapLocationExposure";
 import { liveShareSnapshot, reconcileLiveLocationShare, startLiveLocationShare, stopLiveLocationShare } from "@/lib/planLiveLocationShare";
 
 vi.mock("@/lib/authClient", () => ({ getAccessToken: vi.fn(async () => "crew-account-token") }));
@@ -42,6 +42,19 @@ afterEach(async () => {
   setProviderIdentity("supabase", null);
   vi.unstubAllGlobals();
   vi.clearAllMocks();
+});
+
+it("starts one watch again when two requests come in one turn", async () => {
+  await pressNearMe(renewLocationWatches);
+  expect(watchPosition).toHaveBeenCalledTimes(2);
+});
+
+it("does not ask again for a watch that was refused", async () => {
+  await stopLiveLocationShare(SEAT, { request });
+  watchCurrentPosition(vi.fn(), null, undefined, { watchPosition, clearWatch } as unknown as Geolocation);
+  onError({ code: 1 } as GeolocationPositionError);
+  await pressNearMe();
+  expect(watchPosition).toHaveBeenCalledTimes(2);
 });
 
 it("keeps sharing through ten Near me presses and sends nothing more", async () => {
