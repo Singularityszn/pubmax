@@ -336,6 +336,8 @@ export function bindDeviceAccountOwner(
     writeKey(session, TAB_ACCOUNT_OWNER_KEY, userId);
     const current = takeGuestPlanForSignIn(session, guestSignedInHere ? [userId, null] : [userId]);
     restoreGuestPlanAfterSignIn(linkPlan && { ...linkPlan, local: {} }, local, session, userId);
+    // The copy of the list still names no owner.
+    if (linkPlan) claimPubImportReview(session, userId);
     giveBackOwnerPlan(local, session, userId, current !== null || Object.keys(linkPlan?.session ?? {}).length > 0, tabOwner === userId, current?.local ?? linkPlan?.local);
     const wasGuest = current?.owner === null;
     // A pending Save must never send another Plan than the one this tab showed.
@@ -360,6 +362,7 @@ export function bindDeviceAccountOwner(
   if (!linkPlan || linkPlan.opened) removeKey(local, PLAN_LINK_SIGN_IN_KEY);
   if (bookmark?.owner === null) writeKey(local, PUB_SAVE_KEY, JSON.stringify(bookmark));
   restoreGuestPlanAfterSignIn(guestPlan ?? linkPlan, local, session, userId);
+  if (linkPlan) claimPubImportReview(session, userId);
   writeKey(session, TAB_ACCOUNT_OWNER_KEY, userId);
   return true;
 }

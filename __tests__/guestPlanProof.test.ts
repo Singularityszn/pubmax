@@ -10,9 +10,10 @@ import {
   setAsideDeviceOwnerPlan,
 } from "@/lib/deviceAccountIdentity";
 import { beginAuthAttempt, captureAuthCallback, releaseAuthAttempt } from "@/lib/authRedirect";
-import { noteLinkSignIn, noteTabAttempt, noteTabSignIn } from "@/lib/guestPlanProof";
+import { addressHash, noteLinkSignIn, noteTabAttempt, noteTabSignIn } from "@/lib/guestPlanProof";
 import { guestPlanFromLink, holdGuestPlanForLink, holdGuestPlanForTabSignIn, keepGuestPlanForSignIn, notePlanLinkOpened, planActionDefersHandleClaim, PLAN_LINK_SIGN_IN_KEY, preparePlanActionReturn, showTabPlan } from "@/lib/planSignIn";
 import { noteResetAsked, noteResetSignIn } from "@/lib/passwordResetProof";
+import { readOnboardingAlternative } from "@/lib/planOnboardingRecoveryStorage";
 import { keepPubImportReview, readPubImportReview } from "@/lib/pubImportReview";
 
 function sweepableStorage(initial: Record<string, string> = {}) {
@@ -254,7 +255,7 @@ describe("a guest's Plan in this tab", () => {
     keepGuestPlanForSignIn(local, other);
     holdGuestPlanForTabSignIn(local, other, token("user-b"));
     const opened = sweepableStorage();
-    notePlanLinkOpened(local, opened, "guest-link");
+    notePlanLinkOpened(local, opened, { id: "guest-link" });
     noteLinkSignIn(local, "guest-link", token("user-a"));
     bindDeviceAccountOwner("user-a", local, opened);
     expect([opened.getItem("pubmax:plan-draft:v2"), local.getItem(ROUTE)]).toEqual([null, null]);
@@ -316,17 +317,21 @@ describe("a guest's Plan in this tab", () => {
     const REQUEST = "pubmax:plan-draft:v2";
     const lockManager = { request: async (_name: string, run: () => void) => run() } as unknown as LockManager;
     type Store = ReturnType<typeof sweepableStorage>;
-    function askForLink(local: Store, session: Store, from = "Lock it in") {
+    const list = { importId: "list", source: null, items: [], truncated: false };
+    const addressOf = (userId: string) => `address of ${userId}`;
+    function askForLink(local: Store, session: Store, from = "Lock it in", address = addressOf("user-a")) {
       const next = from === "Lock it in" ? preparePlanActionReturn(local, session, new URL("https://pubmaxxing.com/plan"))! : "/plan";
-      const attempt = beginAuthAttempt("https://pubmaxxing.com/login", next, { persistentStorage: local, tabStorage: session, cryptoProvider: crypto });
+      const attempt = beginAuthAttempt("https://pubmaxxing.com/login", next, { persistentStorage: local, tabStorage: session, cryptoProvider: crypto, address });
       if (!attempt.ok) throw new Error(attempt.message);
       return attempt.id;
     }
-    async function openLink(local: Store, attempt: string, userId: string | null, tab = sweepableStorage()) {
+    async function openLink(local: Store, attempt: string, userId: string | null, tab = sweepableStorage(), address = addressOf(userId ?? "")) {
       const answer = userId ? `access_token=${token(userId)}&refresh_token=r` : "error=access_denied&error_code=otp_expired";
       const captured = await captureAuthCallback(`https://pubmaxxing.com/plan?_authCallback=1&_authAttempt=${attempt}#${answer}`, { persistentStorage: local, tabStorage: tab, lockManager });
       if (userId) {
-        noteLinkSignIn(local, attempt, token(userId));
+        noteLinkSignIn(local, attempt, token(userId), address);
+        noteTabSignIn(tab, token(userId), address);
+        holdGuestPlanForTabSignIn(local, tab, token(userId), address);
         bindDeviceAccountOwner(userId, local, tab);
       }
       captured?.releaseCoordination();
@@ -334,8 +339,9 @@ describe("a guest's Plan in this tab", () => {
       return tab;
     }
 
-    it("is there as the guest last left it, in both tabs", async () => {
+    it("is there as the guest last left it, with their imported pub list, in both tabs", async () => {
       const { local, session } = guestTab(false);
+      keepPubImportReview(session, list);
       const link = askForLink(local, session);
       session.setItem(REQUEST, "guest request, changed since");
       showTabPlan(local, session, { "pubmax:plan-route-draft:v2": "guest route" });
@@ -343,6 +349,7 @@ describe("a guest's Plan in this tab", () => {
       const opened = await openLink(local, link, "user-a");
       bindDeviceAccountOwner("user-a", local, session);
       expect([opened.getItem(REQUEST), session.getItem(REQUEST)]).toEqual(["guest request, changed since", "guest request, changed since"]);
+      expect([opened, session].map((tab) => readPubImportReview(tab, "user-a")?.importId)).toEqual(["list", "list"]);
       expect(local.getItem("pubmax:plan-route-draft:v2")).toBe("guest route");
       expect(local.getItem(PLAN_LINK_SIGN_IN_KEY)).toBeNull();
       // Only the tab that asked owes the pending Save.
@@ -377,13 +384,15 @@ describe("a guest's Plan in this tab", () => {
 
     it("is there whichever tab signs in first, and a stranger in the tab of a failed link gets nothing", async () => {
       const { local, session } = guestTab(false);
+      keepPubImportReview(session, list);
       const link = askForLink(local, session);
       const opened = sweepableStorage();
-      notePlanLinkOpened(local, opened, link);
+      notePlanLinkOpened(local, opened, { id: link });
       noteLinkSignIn(local, link, token("user-a"));
       bindDeviceAccountOwner("user-a", local, session);
       bindDeviceAccountOwner("user-a", local, opened);
       expect([opened.getItem(REQUEST), local.getItem(PLAN_LINK_SIGN_IN_KEY)]).toEqual(["guest request", null]);
+      expect(readPubImportReview(opened, "user-a")?.importId).toBe("list");
 
       const later = guestTab(false);
       const failed = await openLink(later.local, askForLink(later.local, later.session), null);
@@ -392,21 +401,47 @@ describe("a guest's Plan in this tab", () => {
       expect([failed.getItem(REQUEST), later.local.getItem("pubmax:plan-route-draft:v2")]).toEqual([null, null]);
     });
 
-    it.each(["another account's link", "the first of two links", "a link more than an hour old", "the guest's link after another account signed in"])("is not there for %s", async (which) => {
+    it.each(["another account's link", "a link more than an hour old", "the guest's link after another account signed in"])("is not there for %s", async (which) => {
       const { local, session } = guestTab(false);
       const first = askForLink(local, session);
       if (which === "another account's link") expect((await openLink(local, "f".repeat(32), "user-b")).getItem(REQUEST)).toBeNull();
-      if (which === "the first of two links") askForLink(local, session);
       if (which === "a link more than an hour old") local.setItem(PLAN_LINK_SIGN_IN_KEY, JSON.stringify({ ...JSON.parse(local.getItem(PLAN_LINK_SIGN_IN_KEY)!), expiresAt: Date.now() - 1 }));
       if (which === "the guest's link after another account signed in") bindDeviceAccountOwner("user-b", local, sweepableStorage());
       expect((await openLink(local, first, "user-a")).getItem(REQUEST)).toBeNull();
     });
 
+    it.each([["a Plan made by hand", null], ["a generated Plan", ROUTE]])("is never there for another address that the tab of a failed link asks for, and still opens for the guest (%s)", async (_, route) => {
+      const { local, session } = guestTab(false);
+      if (!route) { local.removeItem(ROUTE); showTabPlan(local, session, {}); }
+      const failed = await openLink(local, askForLink(local, session), null);
+      if (route) { showTabPlan(local, failed, { [ROUTE]: "guest route" }); keepGuestPlanForSignIn(local, failed); }
+      const other = askForLink(local, failed, "the failed link", addressOf("user-b"));
+      expect(session.getItem(REQUEST)).toBe("guest request");
+      const clone = (store: Store) => sweepableStorage(Object.fromEntries([...Array(store.length).keys()].map((index) => [store.key(index)!, store.getItem(store.key(index)!)!])));
+      const [device, retyped] = [clone(local), clone(failed)];
+      const opened = await openLink(local, other, "user-b");
+      bindDeviceAccountOwner("user-b", local, failed);
+      expect([opened, failed].map((tab) => tab.getItem(REQUEST))).toEqual([null, null]);
+      expect([local.getItem(ROUTE), local.getItem(PLAN_LINK_SIGN_IN_KEY)]).toEqual([null, null]);
+      // The same device, when the guest types their own address again.
+      const own = await openLink(device, askForLink(device, retyped, "the failed link"), "user-a");
+      expect([own.getItem(REQUEST), device.getItem(ROUTE)]).toEqual(["guest request", route && "guest route"]);
+    });
+
+    it("goes behind the Plan of the tab that its link is pasted into, and both stay", async () => {
+      const { local, session } = guestTab(false);
+      const link = askForLink(local, session);
+      const pasted = sweepableStorage({ [REQUEST]: "their other request" });
+      markGuestTab(local, pasted);
+      await openLink(local, link, "user-a", pasted);
+      expect(pasted.getItem(REQUEST)).toBe("their other request");
+      const behind = readOnboardingAlternative(pasted as unknown as Storage, "user-a");
+      expect([behind?.other.session[REQUEST], behind?.other.local[ROUTE]]).toEqual(["guest request", "guest route"]);
+    });
+
     /** The reset page finishes in a tab that the link opened. */
-    async function resetIn(local: Store, email: string, userId: string) {
-      const tab = sweepableStorage();
+    async function resetIn(local: Store, email: string, userId: string, tab = sweepableStorage()) {
       await noteResetSignIn(local, tab, { access_token: token(userId), user: { email } });
-      noteTabSignIn(tab, token(userId));
       return tab;
     }
 
@@ -421,14 +456,28 @@ describe("a guest's Plan in this tab", () => {
       expect(local.getItem(PLAN_LINK_SIGN_IN_KEY)).toBeNull();
     });
 
-    it.each(["another account's reset", "a reset from before this request"])("is not there for %s", async (which) => {
+    it.each([["link", "link"], ["link", "reset"], ["reset", "link"], ["reset", "reset"]])("is there when the guest asked for a sign-in link and a reset for one address (last asked: %s, opened: %s)", async (last, used) => {
+      const { local, session } = guestTab(false);
+      const email = "guest@example.test";
+      const address = (await addressHash(email))!;
+      if (last === "link") await noteResetAsked(local, session, email);
+      const link = askForLink(local, session, "Lock it in", address);
+      if (last === "reset") await noteResetAsked(local, session, email);
+      const opened = used === "link" ? await openLink(local, link, "user-a", sweepableStorage(), address) : await resetIn(local, email, "user-a");
+      for (const tab of [opened, session]) bindDeviceAccountOwner("user-a", local, tab);
+      expect([opened.getItem(REQUEST), session.getItem(REQUEST), local.getItem(ROUTE)]).toEqual(["guest request", "guest request", "guest route"]);
+    });
+
+    it.each(["another account's reset", "a reset from before this request", "a reset that the tab of a failed link asks for"])("is not there for %s", async (which) => {
       const { local, session } = guestTab(false);
       keepGuestPlanForSignIn(local, session);
+      let other = sweepableStorage();
       if (which === "a reset from before this request") await resetIn(local, "guest@example.test", "user-a");
-      await noteResetAsked(local, session, "guest@example.test");
-      const other = which === "another account's reset" ? await resetIn(local, "other@example.test", "user-b") : sweepableStorage();
-      const userId = which === "another account's reset" ? "user-b" : "user-a";
-      for (const tab of [other, session]) bindDeviceAccountOwner(userId, local, tab);
+      if (which === "a reset that the tab of a failed link asks for") {
+        await noteResetAsked(local, await openLink(local, askForLink(local, session), null), "other@example.test");
+      } else await noteResetAsked(local, session, "guest@example.test");
+      if (which !== "a reset from before this request") other = await resetIn(local, "other@example.test", "user-b");
+      for (const tab of [other, session]) bindDeviceAccountOwner(which === "a reset from before this request" ? "user-a" : "user-b", local, tab);
       expect([other.getItem(REQUEST), session.getItem(REQUEST), local.getItem(ROUTE)]).toEqual([null, null, null]);
     });
   });

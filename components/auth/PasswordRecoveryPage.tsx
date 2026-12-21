@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import Screen from "@/components/ui/screen";
 import { captureRecoverySessionBaseline, installRecoveredSession, preloadPasswordRecoveryAuth } from "@/lib/authClient";
 import { readProviderAccountSignal } from "@/lib/authProviderRevision";
-import { forgetTabSignIn, noteTabSignIn } from "@/lib/guestPlanProof";
+import { forgetTabSignIn } from "@/lib/guestPlanProof";
 import { noteResetAsked, noteResetSignIn } from "@/lib/passwordResetProof";
 import { safeLocalStorage, safeSessionStorage } from "@/lib/safeStorage";
 import { useClientReady } from "@/lib/useClientReady";
@@ -24,23 +24,19 @@ function disposeFinisher(pending: ReturnType<typeof createPasswordRecoveryFinish
   void pending?.then(finisher => finisher.dispose()).catch(() => {});
 }
 
-/**
- * The person is on this tab, so a finished install proves the guest here is them, and the guest
- * whose tab asked for this link. A failed one proves nothing.
- */
+/** A finished install proves who the guest is, here and in the tab that asked for this link. A failed one proves nothing. */
 async function installHere(
   session: Session, current: () => boolean, baseline: Parameters<typeof installRecoveredSession>[2],
 ): ReturnType<typeof installRecoveredSession> {
   const token = session.access_token;
-  const takeBackLink = await noteResetSignIn(safeLocalStorage(), safeSessionStorage(), session);
-  noteTabSignIn(safeSessionStorage(), token);
+  const takeBack = await noteResetSignIn(safeLocalStorage(), safeSessionStorage(), session);
   let installed: Awaited<ReturnType<typeof installRecoveredSession>> | null = null;
   try {
     return installed = await installRecoveredSession(session, current, baseline);
   } finally {
     if (installed !== "installed") {
       forgetTabSignIn(safeSessionStorage(), token);
-      takeBackLink();
+      takeBack();
     }
   }
 }

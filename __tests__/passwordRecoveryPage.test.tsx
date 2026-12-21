@@ -9,7 +9,7 @@ vi.mock("@/lib/authClient", () => ({ captureRecoverySessionBaseline: vi.fn(() =>
 vi.mock("@/lib/passwordRecoveryClient", () => ({ createPasswordRecoveryFinisher: vi.fn() }));
 
 import PasswordRecoveryPage from "@/components/auth/PasswordRecoveryPage";
-import { LINK_SIGN_IN_KEY, linkSignedIn, tabAttemptId } from "@/lib/guestPlanProof";
+import { addressHash, LINK_SIGN_IN_KEY, linkSignedIn, tabAskedFor } from "@/lib/guestPlanProof";
 
 let host: HTMLDivElement;
 let root: Root;
@@ -234,8 +234,9 @@ it.each([["the account this tab asked for", "Guest@example.test", "installed", t
     act(() => fillPassword("#recovery-email", asked));
     await act(async () => { host.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })); });
     await vi.waitFor(() => expect(host.querySelector("h1")?.textContent).toBe("Check your inbox"));
-    const attempt = tabAttemptId(window.sessionStorage)!;
-    expect(attempt).not.toBeNull();
+    const address = (await addressHash(asked))!;
+    const link = { id: address, address };
+    expect(tabAskedFor(window.sessionStorage, link)).toBe(true);
 
     const { createPasswordRecoveryFinisher } = await import("@/lib/passwordRecoveryClient");
     const { installRecoveredSession } = await import("@/lib/authClient");
@@ -251,6 +252,6 @@ it.each([["the account this tab asked for", "Guest@example.test", "installed", t
     await act(async () => { host.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })); });
     await vi.waitFor(() => expect(duringInstall).not.toBeNull());
     await vi.waitFor(() => expect(host.querySelector("h1")?.textContent).toBe(outcome === "installed" ? "Password saved" : "Finish signing in"));
-    expect(linkSignedIn(window.localStorage, null, attempt, "owner") === true).toBe(proved);
+    expect(linkSignedIn(window.localStorage, null, link, "owner") === true).toBe(proved);
   },
 );
