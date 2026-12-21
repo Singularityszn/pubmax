@@ -49,7 +49,6 @@ import { getListedBuilding } from "@/lib/heritageListings";
 import { priceBandLabel, type PriceBand } from "@/lib/priceBand";
 import { pintDisplayName, pubPintRows } from "@/lib/pubPintRows";
 import { pintShareCardVenue, pintShareMetadata, PINT_SHARE_CARD_PARAM } from "@/lib/pintShare";
-import { pubPagePintShare } from "@/lib/pintShare.server";
 import { lookupUkBasePub } from "@/lib/ukBaseIndex";
 import { ukBaseIdFor, type UkBasePub } from "@/lib/ukBasePubs";
 import { lookupCanonicalVenueId } from "@/lib/venueAliases";
@@ -466,10 +465,10 @@ export default async function PubPage({ params, searchParams }: PageProps) {
   const query = await searchParams;
   redirectLegacyVenuePage(venue.id, query);
   redirectMergedVenueId("/pubs", id, venue.id);
-  return renderPub(venue, requestsPintCard(query, venue.id));
+  return renderPub(venue);
 }
 
-async function renderPub(venue: Venue, pintCard: boolean) {
+async function renderPub(venue: Venue) {
   const pageUrl = `/pubs/${encodeURIComponent(venue.id)}`;
   const [listed, record, nearby] = await Promise.all([
     getListedBuilding(venue.id), resolvePublishedPrice(venue), nearbyPubs(venue),
@@ -482,7 +481,6 @@ async function renderPub(venue: Venue, pintCard: boolean) {
   const { priceVenue, bundle, publishedPrice, prices, shownPints } = record;
   const priceLink = pubPriceLink(prices, shownPints.length > 0);
   const listedPint = publishedPrice.publishedPint;
-  const sharedPint = pintCard ? await pubPagePintShare(venue, record) : null;
   const band = venue.priceBand === undefined ? null : BANDS[venue.priceBand];
   const hours = venue.openingHours;
   const story = venueStory(venue);
@@ -508,12 +506,6 @@ async function renderPub(venue: Venue, pintCard: boolean) {
           titleId="pub-title"
           answer={
             <div className="pubPage__answer">
-              {sharedPint && sharedPint.priceGbp !== listedPint?.priceGbp ? (
-                <div className="pubPage__price">
-                  <PintPriceBadge size="display" priceGbp={sharedPint.priceGbp} venueId={venue.id} />
-                  <p className="pubPage__priceLabel">Shared pint</p>
-                </div>
-              ) : null}
               {listedPint && <PubPintHeading venueId={venue.id} {...listedPint} />}
               {isPub && <PubPageActions key={venue.id} pub={{
                 id: venue.id, name: venue.name, latitude: venue.latitude, longitude: venue.longitude,
