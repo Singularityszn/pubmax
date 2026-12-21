@@ -28,11 +28,7 @@ const STREET_ROUND_ACTIONS = [
 ] as const;
 export type StreetRoundAction = (typeof STREET_ROUND_ACTIONS)[number];
 
-/**
- * Allowed prop keys per event. An empty list means the event carries no props.
- *
- * Register names with their emitters. The analytics emitter fence rejects unused events.
- */
+// Allowed prop keys per event. An empty list means none. The emitter fence rejects unused events.
 export const ANALYTICS_EVENTS = {
   street_round_interaction: ["roundAction"],
   pub_comparison_viewed: [],
