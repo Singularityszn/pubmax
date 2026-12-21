@@ -77,7 +77,6 @@ vi.mock("@/lib/supabase", () => ({
 
 import { validatePhoto, magicBytesOk, toDTO, toDTOWithPhotos, deletePhotos, pintDropReportCountFromRow, memoryPintDropStore, supabasePintDropStore, MAX_PUBLIC_DROPS, PintDropDailyCapError, PintDropReplayConflictError } from "@/lib/pintDropsStore";
 import { UPLOAD_PHOTO_MAX_BYTES, UPLOAD_PHOTO_MAX_LABEL } from "@/lib/uploadBodyLimit";
-import { heldLoggedPrices } from "@/lib/heldLoggedPrices";
 import { publicPricedDropsByVenue } from "@/lib/publicPintDropPrices.server";
 import type { PersistableDrop } from "@/lib/pintDropsStore";
 import { replayBeforeCap } from "@/lib/pintDropReplay";
@@ -182,7 +181,10 @@ it.each([
   ["a report that can hide it", () => supabasePintDropStore.report("d1", undefined, verifiedReportIdentity("actor"))],
   ["a checked bill", () => supabasePintDropStore.grantBillMatch("d1")],
 ])("%s takes the old prices off the pub page at once, also those read during the write", async (_, write) => {
-  const read = (rows: string) => heldLoggedPrices(async () => rows);
+  // A build gives the page its own copy of the module.
+  vi.resetModules();
+  const page = await import("@/lib/heldLoggedPrices");
+  const read = (rows: string) => page.heldLoggedPrices(async () => rows);
   await read("before");
   const writing = write().catch(() => null);
   expect(await read("during")).toBe("during");
