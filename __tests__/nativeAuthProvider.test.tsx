@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { PLAN_OWNER_HOLD_PREFIX } from "@/lib/planOwnerHold";
+import { PLAN_OWNER_HOLD_PREFIX, PLAN_OWNER_HOLD_TURNED_KEY } from "@/lib/planOwnerHold";
 import { priceDraftForSignIn, takePriceAfterSignIn } from "@/lib/priceSignInDraft";
 import { act, createElement, useEffect } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -242,7 +242,7 @@ describe("tab-local private state across account events", () => {
     // The inputs wait for account A, out of reach of whoever uses the device next.
     for (const key of planKeys) expect(localStorage.getItem(key)).toBeNull();
     const waiting = () => Object.keys(localStorage).filter((key) => key.startsWith(PLAN_OWNER_HOLD_PREFIX));
-    expect(waiting().map((key) => localStorage.getItem(key))).toEqual(planKeys.map(() => "account-a-plan-input"));
+    expect(waiting().filter((key) => key !== PLAN_OWNER_HOLD_TURNED_KEY).map((key) => localStorage.getItem(key))).toEqual(planKeys.map(() => "account-a-plan-input"));
     for (const [key, value] of Object.entries(retained)) expect(localStorage.getItem(key)).toBe(value);
     expect(deviceAccountOwner(localStorage)).toBe(original.user.id);
     await act(async () => { h.session = replacement; h.subscriber?.("SIGNED_IN", replacement); });
