@@ -7,7 +7,7 @@ import { deviceAccountOwner, dropSomebodyElsesPlan } from "@/lib/deviceAccountId
 import { guestPlanAwaitsProof } from "@/lib/guestPlanProof";
 import { PLAN_ONBOARDING_ALTERNATIVE_KEY } from "@/lib/planDraftStorage";
 import { linkPlanAwaitsProof, PLAN_HANDOFF_SESSION_KEYS } from "@/lib/planSignIn";
-import { safeLocalStorage, safeSessionStorage } from "@/lib/safeStorage";
+import { safeLocalStorage, safeSessionStorage, safeStorageGet } from "@/lib/safeStorage";
 
 /** A proof took up to one second to arrive in a busy browser. A proof that comes later than this is ignored. */
 export const GUEST_PLAN_CHECK_MS = 3_000;
@@ -31,7 +31,7 @@ function publish(next: Check | null): void {
 /** This tab holds the Plan, or only the older one that it can restore, and asked for the link. */
 function tabAwaitsProof(userId: string): boolean {
   const session = safeSessionStorage();
-  return [...PLAN_HANDOFF_SESSION_KEYS, PLAN_ONBOARDING_ALTERNATIVE_KEY].some((key) => session?.getItem(key) != null)
+  return [...PLAN_HANDOFF_SESSION_KEYS, PLAN_ONBOARDING_ALTERNATIVE_KEY].some((key) => safeStorageGet(session, key) !== null)
     && guestPlanAwaitsProof(safeLocalStorage(), session, userId);
 }
 
