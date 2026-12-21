@@ -9,6 +9,7 @@ vi.mock("@/lib/authClient", () => ({ captureRecoverySessionBaseline: vi.fn(() =>
 vi.mock("@/lib/passwordRecoveryClient", () => ({ createPasswordRecoveryFinisher: vi.fn() }));
 
 import PasswordRecoveryPage from "@/components/auth/PasswordRecoveryPage";
+import { addressHash, LINK_SIGN_IN_KEY, linkSignedIn, tabAskedFor } from "@/lib/guestPlanProof";
 
 let host: HTMLDivElement;
 let root: Root;
@@ -166,7 +167,7 @@ it("keeps request entry focusable during submission and restores it after failur
   await act(async () => { release(success); });
   expect(success.bodyUsed).toBe(true);
   expect(await success.body!.getReader().read()).toEqual({ done: true, value: undefined });
-  expect(host.querySelector("form")).toBeNull();
+  await vi.waitFor(() => expect(host.querySelector("form")).toBeNull());
   expect(request).toHaveBeenCalledTimes(2);
 });
 
@@ -223,3 +224,34 @@ it("offers sign-in if storage becomes unreadable after a saved-password retry", 
   expect(host.querySelector(".passwordRecoveryBody a")?.getAttribute("href")).toBe("/login");
   expect(finish).toHaveBeenCalledTimes(1);
 });
+
+it.each([["the account this tab asked for", "Guest@example.test", "installed", true], ["another account", "other@example.test", "installed", false], ["a sign-in that failed", "guest@example.test", "retry", false]] as const)(
+  "proves the reset to the tab that asked for it only for %s", async (_, asked, outcome, proved) => {
+    window.localStorage.clear();
+    window.sessionStorage.clear();
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("{}")));
+    act(() => root.render(createElement(PasswordRecoveryPage)));
+    act(() => fillPassword("#recovery-email", asked));
+    await act(async () => { host.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })); });
+    await vi.waitFor(() => expect(host.querySelector("h1")?.textContent).toBe("Check your inbox"));
+    const address = (await addressHash(asked))!;
+    const link = { id: address, address };
+    expect(tabAskedFor(window.sessionStorage, link)).toBe(true);
+
+    const { createPasswordRecoveryFinisher } = await import("@/lib/passwordRecoveryClient");
+    const { installRecoveredSession } = await import("@/lib/authClient");
+    const session = { access_token: `h.${btoa(JSON.stringify({ sub: "owner" }))}.s`, refresh_token: "r", user: { id: "owner", email: "guest@example.test" } };
+    vi.mocked(createPasswordRecoveryFinisher).mockResolvedValue(Object.assign(vi.fn().mockResolvedValue({ status: "saved", session }), { dispose: vi.fn() }));
+    let duringInstall: string | null = null;
+    vi.mocked(installRecoveredSession).mockImplementation(async () => { duringInstall = window.localStorage.getItem(LINK_SIGN_IN_KEY); return outcome; });
+    window.history.replaceState(null, "", `/auth/reset-password#token_hash=${token}`);
+    act(() => root.unmount());
+    root = createRoot(host);
+    act(() => root.render(createElement(PasswordRecoveryPage, { reset: true })));
+    act(() => { fillPassword("#recovery-password", "London123!"); fillPassword("#recovery-confirm", "London123!"); });
+    await act(async () => { host.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })); });
+    await vi.waitFor(() => expect(duringInstall).not.toBeNull());
+    await vi.waitFor(() => expect(host.querySelector("h1")?.textContent).toBe(outcome === "installed" ? "Password saved" : "Finish signing in"));
+    expect(linkSignedIn(window.localStorage, null, link, "owner") === true).toBe(proved);
+  },
+);
