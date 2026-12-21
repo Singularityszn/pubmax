@@ -55,12 +55,39 @@ const KIND_RANK: Record<UkPlaceKind, number> = {
   suburb: 4,
 };
 
+/**
+ * Rough outlines, as [lat, lng], of the land inside that box that is not the
+ * UK: Ireland south of the border, then the French coast. A place within a
+ * kilometre or two of the border can fall on the UK side, never the reverse.
+ */
+const NOT_UK: readonly (readonly (readonly [number, number])[])[] = [
+  [
+    [55.5, -9], [55.5, -6.98], [55.12, -7.19], [55.045, -7.38], [54.95, -7.45], [54.87, -7.47],
+    [54.83, -7.49], [54.8, -7.56], [54.75, -7.6], [54.7, -7.72], [54.62, -7.86], [54.53, -7.86], [54.53, -8.03],
+    [54.47, -8.19], [54.4, -8.16], [54.31, -7.99], [54.29, -7.89], [54.21, -7.86], [54.21, -7.72],
+    [54.13, -7.62], [54.12, -7.31], [54.2, -7.24], [54.22, -7.15], [54.33, -7.2], [54.42, -7.05],
+    [54.37, -6.92], [54.26, -6.84], [54.18, -6.74], [54.06, -6.68], [54.04, -6.58], [54.05, -6.43],
+    [54.09, -6.33], [54.096, -6.27], [54.05, -6.17], [53.98, -6], [52, -5.8], [49, -6.9], [49, -9],
+  ],
+  [[51, 1.45], [51.2, 2.2], [49, 2.2], [49, 0], [50, 0], [50.35, 1.2]],
+];
+
+function insideOutline(lat: number, lng: number, outline: (typeof NOT_UK)[number]): boolean {
+  let inside = false;
+  outline.forEach(([aLat, aLng], index) => {
+    const [bLat, bLng] = outline.at(index - 1)!;
+    if (aLng > lng !== bLng > lng && lat < ((bLat - aLat) * (lng - aLng)) / (bLng - aLng) + aLat) inside = !inside;
+  });
+  return inside;
+}
+
 export function inUkBounds(lat: number, lng: number): boolean {
   return (
     lat >= UK_LAT_MIN &&
     lat <= UK_LAT_MAX &&
     lng >= UK_LNG_MIN &&
-    lng <= UK_LNG_MAX
+    lng <= UK_LNG_MAX &&
+    !NOT_UK.some((outline) => insideOutline(lat, lng, outline))
   );
 }
 

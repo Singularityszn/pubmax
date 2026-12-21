@@ -69,7 +69,7 @@ TYPED_SEARCH_MIN_QUERY,
 import {
 filterMapVenues, createMemberStabilizer
 } from "@/lib/filterMapVenues";
-import { nearestVenueIds } from "@/lib/nearby";
+import { crawlVenueIdsNear } from "@/lib/nearby";
 import { nearMeMapResult } from "@/lib/nearMeMapFrame";
 import {
 buildLondonRestaurantListModel,
@@ -1713,7 +1713,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
         if (request.mode === "tap" || request.mode === "arrival") setMapOverlay("near-me");
         return;
       }
-      const ids = nearestVenueIds(
+      const ids = crawlVenueIdsNear(
         location.lat,
         location.lng,
         filteredPubVenues,
