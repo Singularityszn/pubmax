@@ -13,8 +13,8 @@ import {
   checkRowText,
   extractReportData,
   isCreditUrl,
-  rankByUnits,
 } from "@/scripts/spoonme/import-report.mjs";
+import { rankByUnits } from "@/lib/spoonsValueRank";
 
 const ROOT = process.cwd();
 

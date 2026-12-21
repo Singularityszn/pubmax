@@ -29,6 +29,13 @@ function decoded(value: string): string {
   }
 }
 
+const readEdition = async () =>
+  defined(
+    parseSpoonsValuePack(
+      JSON.parse(await readFile(new URL("../public/data/spoonme/rows.json", import.meta.url), "utf8")),
+    ) ?? undefined,
+  );
+
 async function tonightInputs() {
   const [venues, spoonsValue] = await Promise.all([getPricedVenues(), readSpoonsValue()]);
   expect(spoonsValue.status).toBe("ready");
@@ -40,10 +47,7 @@ async function tonightInputs() {
       lng: venue.longitude,
     })),
   );
-  const edition = parseSpoonsValuePack(
-    JSON.parse(await readFile(new URL("../public/data/spoonme/rows.json", import.meta.url), "utf8")),
-  );
-  const packRows = edition?.rows ?? [];
+  const packRows = (await readEdition()).rows;
   const spoonMeIds: ReadonlySet<string> = new Set(spoonsValue.byVenueId.keys());
 
   // The pub is found through the imported edition by name and postcode, because
@@ -117,6 +121,19 @@ describe("Tonight's Wetherspoon lane reads the directory join and the SpoonMe pa
         expect(spoonMeIds.has(row.venueId)).toBe(false);
         expect(directoryIds.has(row.venueId)).toBe(false);
       }
+    }
+  });
+
+  it("ranks the open pubs without a gap where the closed one was", async () => {
+    const [edition, { pack, byVenueId }] = await Promise.all([readEdition(), readSpoonsValue()]);
+    const rows = defined(pack ?? undefined).rows;
+    const closed = edition.rows.filter((row) => row.venueId && !byVenueId.has(row.venueId));
+    expect(closed.map((row) => row.name)).toContain(KENTISH_DROVERS.name);
+    for (const row of rows) {
+      expect(row.rankNumber).toBe(1 + rows.filter((other) => other.milliunits > row.milliunits).length);
+      expect(row.sourceRankNumber).toBe(
+        defined(edition.rows.find((source) => source.spoonmeId === row.spoonmeId)).sourceRankNumber,
+      );
     }
   });
 

@@ -9,6 +9,7 @@ import {
   type SpoonsValuePack,
   type SpoonsValueRow,
 } from "@/lib/spoonsValue";
+import { rankByUnits } from "@/lib/spoonsValueRank";
 import { isVerifiedClosedVenue } from "@/lib/verifiedClosedPubs";
 
 // The imported edition, read once per process.
@@ -60,7 +61,9 @@ async function load(): Promise<SpoonsValueRead> {
       cached = empty;
       return empty;
     }
-    const rows = edition.rows.filter((row) => !row.venueId || !isVerifiedClosedVenue(row.venueId));
+    const open = edition.rows.filter((row) => !row.venueId || !isVerifiedClosedVenue(row.venueId));
+    const ranks = rankByUnits(open.map((row) => ({ ...row, id: row.spoonmeId })));
+    const rows = open.map((row) => ({ ...row, rankNumber: ranks.get(row.spoonmeId) ?? row.rankNumber }));
     const pack = { ...edition, rows, count: rows.length };
     const byVenueId = new Map<string, SpoonsValueRow>();
     for (const row of rows) {
