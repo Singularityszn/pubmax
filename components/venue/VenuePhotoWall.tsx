@@ -18,6 +18,7 @@ import { categoryLabel } from "@/lib/drinks";
 
 import { useAuth } from "@/components/auth/AuthProvider";
 import FoundingMemberMark from "@/components/founding/FoundingMemberMark";
+import { lazyPanel } from "@/components/map/lazyPanel";
 import { errorMessageFrom, offlineOrMessage } from "@/lib/apiErrorMessage";
 import { authedActionFetch, authedFetch } from "@/lib/authedFetch";
 import { drinkWallRemoveConfirmLine } from "@/lib/drinkWall";
@@ -33,8 +34,13 @@ import {
   type VenuePhotoReadStatus,
 } from "@/lib/venuePhotos";
 
-import VenuePhotoComposer from "./VenuePhotoComposer";
 import "./venuePhotoWall.css";
+
+const VenuePhotoComposer = lazyPanel(
+  () => import("./VenuePhotoComposer"),
+  "The photo form did not open.",
+  <p className="venuePhotoWallStatus" role="status">Opening the photo form…</p>,
+);
 
 type VenuePhotoWallProps = {
   venueId: string;

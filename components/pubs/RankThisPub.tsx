@@ -5,7 +5,7 @@ import { useEffect, useReducer } from "react";
 
 import { useLiveAccountGeneration } from "@/components/auth/useLiveAccountGeneration";
 import { useViewerSession } from "@/components/auth/useViewerSession";
-import ComparePubFlow from "@/components/social/ComparePubFlow";
+import { lazyPanel } from "@/components/map/lazyPanel";
 import { errorMessageFrom, offlineOrMessage } from "@/lib/apiErrorMessage";
 import { AuthActionJsonParseError, AuthActionSessionError, authedActionJson } from "@/lib/authedFetch";
 import { initialPubPageRanking, transitionPubPageRanking, type PubPageRankingRead } from "@/lib/pubPageRankingSession";
@@ -13,6 +13,12 @@ import { socialPubRankingPayload, socialPubRankingReadFailure } from "@/lib/soci
 
 const RANKING_UNAVAILABLE = "Your ranking is unavailable right now.";
 const RANKING_ACCESS_REFUSED = "We could not confirm access to your ranking.";
+
+const ComparePubFlow = lazyPanel(
+  () => import("@/components/social/ComparePubFlow"),
+  "The ranking did not open.",
+  <p className="pubPage__note" role="status">Opening your ranking…</p>,
+);
 
 type Props = { venueId: string; venueName: string; returnTo: string };
 
@@ -87,6 +93,13 @@ function RankIt({ venueId, venueName, scope, sessionPending }: Props & { scope: 
     return () => { active = false; };
   }, [state, sessionPending]);
 
+  function open() {
+    // The flow arrives while the ranking is read. A failed fetch here is
+    // answered by the panel's own error line when the flow opens.
+    void ComparePubFlow.preload().catch(() => undefined);
+    send({ type: "open" });
+  }
+
   function close(value?: unknown, reason?: "refused") {
     if (reason === "refused") {
       send({ type: "refused", scope, requestId: state.requestId, message: RANKING_ACCESS_REFUSED });
@@ -99,7 +112,7 @@ function RankIt({ venueId, venueName, scope, sessionPending }: Props & { scope: 
 
   return (
     <>
-      <button type="button" className="pubPage__action" onClick={() => send({ type: "open" })} aria-busy={state.kind === "loading"} aria-disabled={state.kind === "loading" || state.kind === "comparing"}>
+      <button type="button" className="pubPage__action" onClick={open} aria-busy={state.kind === "loading"} aria-disabled={state.kind === "loading" || state.kind === "comparing"}>
         {placed ? `Ranked #${placed.place}` : state.kind === "failed" ? "Try ranking again" : "Rank it"}
       </button>
       <p className={`pubPage__rankingStatus ${state.kind === "failed" || state.kind === "refused" || (state.kind === "loading" && state.origin === "closed") ? "pubPage__note" : "sr-only"}`} role="status">
