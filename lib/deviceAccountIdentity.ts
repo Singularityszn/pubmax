@@ -38,6 +38,7 @@ import { COMMENT_DRAFT_PREFIX } from "@/lib/socialDrafts";
 import { showLegRouteOnMap } from "@/lib/legRouteOnMap";
 import { forgetOutingSteps } from "@/lib/outingStepsSession";
 import { PLAN_ONBOARDING_ALTERNATIVE_KEY } from "@/lib/planDraftStorage";
+import { giveBackOwnerPlan, PLAN_OWNER_HOLD_KEY, PLAN_OWNER_HOLD_PREFIX, setAsideOwnerPlan } from "@/lib/planOwnerHold";
 import { PLAN_ACTION_RETURN_KEY, PLAN_SIGN_IN_KEY, PLAN_HANDOFF_SESSION_KEYS, takeGuestPlanForSignIn, restoreGuestPlanAfterSignIn } from "@/lib/planSignIn";
 import { claimPubImportReview, putBackPubImportReview } from "@/lib/pubImportReview";
 import { safeLocalStorage, safeSessionStorage } from "@/lib/safeStorage";
@@ -80,6 +81,7 @@ export const DEVICE_IDENTITY_LOCAL_KEYS = [
   "pubmaxx:plan-route-draft:v1",
   "pubmax:plan-route-draft:v2",
   "pubmax:plan-intake:v1",
+  PLAN_OWNER_HOLD_KEY,
   // The Pub Pal this browser last saved (lib/localPal.ts): its name and
   // portrait stand in the dock, on the map and on the recap postcard.
   "pubmax_pub_pal_v1",
@@ -103,6 +105,7 @@ export const DEVICE_IDENTITY_SESSION_KEYS = [
   PLAN_SIGN_IN_KEY,
   PLAN_ACTION_RETURN_KEY,
   PLAN_ONBOARDING_ALTERNATIVE_KEY,
+  PLAN_OWNER_HOLD_KEY,
   // Private turn orders for this account's Rounds, kept only in this tab.
   "pubmax:wild-round-rota:v1",
   // Who a referral asked the arriving account to follow back.
@@ -183,7 +186,7 @@ export function clearDeviceAccountArtifacts(
 ): void {
   for (const key of DEVICE_IDENTITY_LOCAL_KEYS) removeKey(local, key);
   removeKey(local, LAST_CREW_STORAGE_KEY);
-  removePrefixed(local, [INVITE_RSVP_DEVICE_PREFIX, COMMENT_DRAFT_PREFIX]);
+  removePrefixed(local, [INVITE_RSVP_DEVICE_PREFIX, COMMENT_DRAFT_PREFIX, PLAN_OWNER_HOLD_PREFIX]);
   forgetOutingSteps();
   clearDeviceAccountSessionArtifacts(session);
   // A Night Profile mirrored off an account is that account's answer wearing a
@@ -198,10 +201,10 @@ export function clearDeviceAccountSessionArtifacts(session: SweepableStorage | n
   showLegRouteOnMap(null);
   if (!preservePlan) removeKey(session, TAB_ACCOUNT_OWNER_KEY);
   for (const key of DEVICE_IDENTITY_SESSION_KEYS) {
-    if (preservePlan && (key === PLAN_ONBOARDING_ALTERNATIVE_KEY || PLAN_HANDOFF_SESSION_KEYS.some((item) => key === item))) continue;
+    if (preservePlan && (key === PLAN_ONBOARDING_ALTERNATIVE_KEY || key === PLAN_OWNER_HOLD_KEY || PLAN_HANDOFF_SESSION_KEYS.some((item) => key === item))) continue;
     removeKey(session, key);
   }
-  removePrefixed(session, DEVICE_IDENTITY_SESSION_PREFIXES);
+  removePrefixed(session, preservePlan ? DEVICE_IDENTITY_SESSION_PREFIXES : [...DEVICE_IDENTITY_SESSION_PREFIXES, PLAN_OWNER_HOLD_PREFIX]);
   sessionRevision += 1;
   for (const listener of [...sessionListeners]) listener();
 }
@@ -247,7 +250,10 @@ export function bindDeviceAccountOwner(
     if (tabOwnerChanged) clearDepartedTabSession(session);
     putBackPubImportReview(session, importedList);
     writeKey(session, TAB_ACCOUNT_OWNER_KEY, userId);
-    restoreGuestPlanAfterSignIn(takeGuestPlanForSignIn(local, session, userId), local, session, userId);
+    const current = takeGuestPlanForSignIn(local, session, userId);
+    giveBackOwnerPlan(local, session, userId, current !== null, tabOwner === userId);
+    // Nothing was cleared, so only the pending action is owed. The copied Plan may be from before another tab's answer.
+    restoreGuestPlanAfterSignIn(current && { ...current, local: {}, session: {} }, local, session, userId);
     return tabOwnerChanged;
   }
   const bookmark = previousOwner === null ? readPubSave(local) : null;
@@ -346,6 +352,11 @@ export function readTabOwnedAskPlanDraft(
 export function deviceAccountOwner(local: WritableStorage | null): string | null {
   const owner = readKey(local, DEVICE_ACCOUNT_OWNER_KEY);
   return owner ? owner : null;
+}
+
+/** Nobody is signed in here: the ordinary Plan keys now belong to a visitor. */
+export function setAsideDeviceOwnerPlan(local: WritableStorage | null, session: WritableStorage | null): void {
+  setAsideOwnerPlan(local, session, deviceAccountOwner(local), readKey(session, TAB_ACCOUNT_OWNER_KEY) !== null);
 }
 
 /** Another tab can change the shared owner before this tab's provider catches up. */

@@ -51,6 +51,7 @@ import {
   rememberedPatchId,
 } from "@/lib/nightPatches";
 import { PLAN_INTAKE_STORAGE_KEY, parsePlanIntakeDraft } from "@/lib/planIntake";
+import { readPlanOwnerHold } from "@/lib/planOwnerHold";
 import { weatherBriefAt, type WeatherBrief } from "@/lib/todayBrief";
 import { STALE_WEATHER_LINE } from "@/lib/conditionsFormat";
 import type { PubOfTheDayCard } from "@/lib/pubOfTheDay";
@@ -134,7 +135,7 @@ function WeatherCard({ weather }: { weather: WeatherBrief | null }) {
 
 /** Read and validate the resumable Plan intake without cleaning up its storage. */
 function readPlanIntakeDraftReadonly() {
-  if (typeof window === "undefined") return null;
+  if (typeof window === "undefined" || readPlanOwnerHold().withheld) return null;
   try {
     return parsePlanIntakeDraft(window.localStorage.getItem(PLAN_INTAKE_STORAGE_KEY));
   } catch {
