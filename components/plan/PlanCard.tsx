@@ -28,6 +28,7 @@ import { parsePlanCapabilitySnapshot, planCapabilityEvent, planCapabilityOnItsWa
 import { loadSurfaceJson } from "@/lib/surfaceDataCache";
 import { venueDirectionsUrl } from "@/lib/venueJourney";
 import { directVenueImageUrl } from "@/lib/venueImages";
+import { pubClosureLabel } from "@/lib/verifiedClosedPubs";
 
 // THE PLAN AS ONE CARD (PlanAstra 7.4; launch UX variations, V2 "Plan").
 //
@@ -177,6 +178,7 @@ function PlanCardCover({
   cover: Cover | null | undefined;
   onCoverChange: (planId: string, hasCover: boolean) => void;
 }) {
+  const closure = openStop ? pubClosureLabel(openStop.venueId) : null;
   const placeholder = <div className="planCard__placeholder" aria-hidden="true" data-testid="plan-card-placeholder" />;
   const artworkFallback = <div className="planCard__placeholder" data-testid="plan-card-placeholder"><PlanCoverArtwork /></div>;
 
@@ -204,7 +206,7 @@ function PlanCardCover({
       />
       {openStop ? (
         <figcaption className="planCard__firstStop">
-          {hasVisited ? "Next up" : "First up"}: {openStop.venueName}
+          {hasVisited ? "Next up" : "First up"}: {openStop.venueName}{closure ? ` · ${closure}` : null}
         </figcaption>
       ) : null}
     </figure>

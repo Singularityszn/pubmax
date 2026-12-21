@@ -30,6 +30,7 @@ import { routePriceLabel, routePriceTotals } from "@/lib/planRouteView";
 import { cleanSelectedDrinkPriceEvidence, selectedDrinkReportDate, type SelectedDrinkPriceEvidence } from "@/lib/planSelectedDrinkPriceEvidence";
 import { fetchPlanSeat } from "@/lib/planSessionCapability";
 import { NO_PRICE_YET, NO_PRICES_YET, planDrinkName, planStopDrinkPence, type PlanStopListedPint } from "@/lib/planStopDrinkPrice";
+import { pubClosureLabel } from "@/lib/verifiedClosedPubs";
 
 type RouteStop = { venueId: string; venueName: string; position: number; selectedDrinkPriceEvidence?: SelectedDrinkPriceEvidence };
 const NO_LISTED_PINTS: ReadonlyMap<string, PlanStopListedPint> = new Map();
@@ -66,6 +67,9 @@ export default function PlanRoute({
   cityId = null,
   listedPints = NO_LISTED_PINTS,
   receiptTitle,
+  finished = false,
+  anchorVenueId,
+  onSwapStop,
 }: {
   planId: string;
   startTime: string;
@@ -76,6 +80,12 @@ export default function PlanRoute({
   listedPints?: ReadonlyMap<string, PlanStopListedPint>;
   /** The plan's name: shows Get the receipt under the total. */
   receiptTitle?: string;
+  /** A finished night keeps its stops as they were, also when a pub has closed since. */
+  finished?: boolean;
+  /** The pub the plan was made around, which stays Stop 1. */
+  anchorVenueId?: string | null;
+  /** Present for a member who can change the route. */
+  onSwapStop?: (venueId: string) => void;
 }) {
   const [report, setReport] = useState<GetInReport | null>(null);
   const [state, setState] = useState<FetchState>("loading");
@@ -134,7 +144,9 @@ export default function PlanRoute({
   const walkRouteHref = buildCrawlMapHref(stops.map((stop) => stop.venueId), drink);
   const drinkName = planDrinkName(drink);
   const usesPints = !drink || planUsesPintPrices(drink);
-  const priceEstimates = usePlanRoutePriceEstimates(stops.map((stop) => ({
+  const closures = stops.map((stop) => pubClosureLabel(stop.venueId));
+  const planned = <T,>(rows: readonly T[]) => finished ? [...rows] : rows.filter((_, index) => !closures[index]);
+  const priceEstimates = usePlanRoutePriceEstimates(planned(stops).map((stop) => ({
     venueId: stop.venueId,
     hasSelectedDrinkPriceEvidence: Boolean(stop.selectedDrinkPriceEvidence),
     listedPint: listedPints.get(stop.venueId),
@@ -155,7 +167,7 @@ export default function PlanRoute({
           solid/dashed honesty rule as the big map. Tapping it opens the same
           map deep link. Degrades to nothing when it can't locate ≥2 stops or
           WebGL2 is unavailable, so the deep link below always stands on its own. */}
-      {stops.length >= 2 ? (
+      {stops.length >= 2 && !closures.some(Boolean) ? (
         <PlanRouteMiniMap stops={stops} mapHref={walkRouteHref} />
       ) : null}
       {walkRouteHref ? (
@@ -176,35 +188,57 @@ export default function PlanRoute({
           {stops.map((stop, index) => {
             const signal = signals.get(stop.venueId);
             const pence = prices[index] ?? null;
+            const closure = closures[index];
             return (
               <li key={`${stop.position}-${stop.venueId}`} style={{ "--i": index } as CSSProperties}>
                 <span className="planSummary__marker">{index + 1}</span>
                 <div className="planRoute__body">
                   <MysteryStopTitle venueId={stop.venueId} name={stop.venueName} position={stop.position} alreadyVisited={visitedPositions.includes(stop.position)} />
-                  <small className="planRoute__price" data-priced={pence !== null ? "true" : undefined}>
-                    {drinkName} · {pence !== null ? <b>{formatPence(pence)}</b> : priceEstimates.loadingVenueIds.has(stop.venueId) ? <PriceLoading label="Checking price" /> : NO_PRICE_YET}
-                    {!usesPints && pence !== null && stop.selectedDrinkPriceEvidence ? ` · ${selectedDrinkReportDate(stop.selectedDrinkPriceEvidence)}` : null}
-                  </small>
-                  <StopEventBadge event={events.get(stop.venueId)} />
-                  <Link<string> href={walkRouteHref
-                    ? `${walkRouteHref}&sel=${encodeURIComponent(stop.venueId)}` as Route
-                    : venueMapUrl(stop.venueId)}>Open on the map</Link>
-                  <StopGetIn state={state} signal={signal} />
+                  {closure && !finished ? (
+                    <ClosedStop label={closure} number={index + 1} anchored={index === 0 && stop.venueId === anchorVenueId}
+                      onSwap={onSwapStop ? () => onSwapStop(stop.venueId) : undefined} />
+                  ) : (
+                    <>
+                      <small className="planRoute__price" data-priced={pence !== null ? "true" : undefined}>
+                        {drinkName} · {pence !== null ? <b>{formatPence(pence)}</b> : priceEstimates.loadingVenueIds.has(stop.venueId) ? <PriceLoading label="Checking price" /> : NO_PRICE_YET}
+                        {!usesPints && pence !== null && stop.selectedDrinkPriceEvidence ? ` · ${selectedDrinkReportDate(stop.selectedDrinkPriceEvidence)}` : null}
+                      </small>
+                      <StopEventBadge event={events.get(stop.venueId)} />
+                      {closure ? null : <Link<string> href={walkRouteHref
+                        ? `${walkRouteHref}&sel=${encodeURIComponent(stop.venueId)}` as Route
+                        : venueMapUrl(stop.venueId)}>Open on the map</Link>}
+                      <StopGetIn state={state} signal={signal} />
+                    </>
+                  )}
                 </div>
               </li>
             );
           })}
         </ol>
-        {stops.length > 0 ? (
+        {planned(stops).length > 0 ? (
           <p className="planRoute__total" data-testid="plan-route-total">
-            {drinkName} · {priceCheckPending ? <PriceLoading label="Checking prices" /> : routePriceLabel(routePriceTotals(comparablePrices)) ?? (hasReports ? "Total unavailable" : NO_PRICES_YET)}
+            {drinkName} · {priceCheckPending ? <PriceLoading label="Checking prices" /> : routePriceLabel(routePriceTotals(planned(comparablePrices))) ?? (hasReports ? "Total unavailable" : NO_PRICES_YET)}
           </p>
         ) : null}
-        {receiptTitle && stops.length > 0 && !priceCheckPending ? (
-          <PlanReceipt title={receiptTitle} drinkName={drinkName} stops={stops} prices={comparablePrices} />
-        ) : receiptTitle && stops.length > 0 ? <span className="planRoute__signal--loading" role="status" aria-label="Preparing receipt" /> : null}
+        {receiptTitle && planned(stops).length > 0 && !priceCheckPending ? (
+          <PlanReceipt title={receiptTitle} drinkName={drinkName} stops={planned(stops)} prices={planned(comparablePrices)} />
+        ) : receiptTitle && planned(stops).length > 0 ? <span className="planRoute__signal--loading" role="status" aria-label="Preparing receipt" /> : null}
       </div>
     </div>
+  );
+}
+
+/** A stop whose pub has closed keeps its place. Only a member who can edit the route can swap it. */
+function ClosedStop({ label, number, anchored, onSwap }: { label: string; number: number; anchored: boolean; onSwap?: () => void }) {
+  const wayOut = anchored ? " This plan starts here, so make a new plan to meet somewhere else."
+    : onSwap ? "" : " Ask the host to swap it.";
+  return (
+    <>
+      <p className="planRoute__closed"><b>{label}</b>{wayOut ? `.${wayOut}` : null}</p>
+      {onSwap && !anchored ? (
+        <Button type="button" variant="secondary" className="planRoute__swap" onClick={onSwap}>Swap stop {number}</Button>
+      ) : null}
+    </>
   );
 }
 

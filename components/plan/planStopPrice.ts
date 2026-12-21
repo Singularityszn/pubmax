@@ -4,6 +4,7 @@ import { formatPence } from "@/lib/formatGbp";
 import { matchingPlanPintPriceEvidence, planStopListedPintFallback } from "@/lib/planPintPrice";
 import type { PlanVenueOption } from "@/lib/planVenueOptions";
 import { priceBand, priceBandAreaForVenue, priceBandClass } from "@/lib/priceBand";
+import { isVerifiedClosedVenue } from "@/lib/verifiedClosedPubs";
 
 type StopPrice = {
   text: string;
@@ -18,6 +19,7 @@ export function planStopPrice(
   estimate: StopZoneEstimate,
   allowPintPrices: boolean,
 ): StopPrice | null {
+  if (isVerifiedClosedVenue(stop.venueId)) return null;
   const drink = stop.selectedDrinkPriceEvidence;
   if (drink) return { text: formatPence(drink.pence), bandClass: "", pence: drink.pence, pint: false };
   if (!allowPintPrices) return null;

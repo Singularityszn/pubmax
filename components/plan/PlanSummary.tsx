@@ -22,6 +22,7 @@ import { planViewModel } from "@/components/plan/planPresentation";
 import { anchorConflictMessage, routeStopsFromGenerated } from "@/components/plan/PlanComposer";
 import { parsePlanCapabilitySnapshot, planCapabilityEvent, readPlanCapabilitySnapshot, restorePlanCapability, fetchPlanSeat } from "@/lib/planSessionCapability";
 import { clearPlanMemberProjectionRead, readPlanMemberProjection, useAccountScopedState, usePlanMemberRead } from "@/components/plan/usePlanMemberRead";
+import { pubClosureLabel } from "@/lib/verifiedClosedPubs";
 import { setActivePlanRole } from "@/lib/activePlan";
 import { isPlanPreviewProjection, type PlanPrivacyPreviewDTO } from "@/lib/planPrivacy";
 import { planUsesPintPrices } from "@/lib/planGenerationDto";
@@ -295,6 +296,7 @@ function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId:
   const [localStops, setLocalStops] = useState<EditableStop[]>(initialStops);
   const [editing, setEditing] = useState(false);
   const [showSuggestions, setShowSuggestions] = useState(false);
+  const [swapVenueId, setSwapVenueId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   // The rendered `saving` flag lags the click that set it, and a second tap
   // inside that lag used to send a second PATCH (M03). The ref is claimed
@@ -314,6 +316,7 @@ function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId:
     restoreEditFocus.current = true;
     setEditing(false);
     setShowSuggestions(false);
+    setSwapVenueId(null);
   };
   const [loadingPreview, setLoadingPreview] = useState(false);
   const [localAuthority, setLocalAuthority] = useState<RouteGenerationAuthority | null>(null);
@@ -529,6 +532,12 @@ function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId:
     editControl.current?.focus();
   }
 
+  function swapClosedStop(venueId: string) {
+    setSwapVenueId(venueId);
+    editControl.current?.focus();
+    void beginEditing();
+  }
+
   function swapStop(index: number) {
     if (!memberToken || routeRefreshBlocked.current || (anchoredPlan && index === 0)) return;
     const current = draftStops[index];
@@ -639,7 +648,7 @@ function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId:
         <h3 id="plan-route-editor-title">Route preview</h3>
         <p>{anchoredPlan ? "Review the new route. Stop 1 stays put." : canEditByHand && !showSuggestions ? null : "Swap a stop to try a different pub."} {isHost ? "Nothing changes for the crew until you save." : "The route stays unchanged until the host accepts your proposal."}</p>
         {canEditByHand && !showSuggestions ? (
-          <PlanSavedStopEditor lockedFirstVenueId={state.plan.anchorVenueId} stops={draftStops} disabled={saving || loadingPreview || refreshingRoute}
+          <PlanSavedStopEditor lockedFirstVenueId={state.plan.anchorVenueId} swapVenueId={swapVenueId} stops={draftStops} disabled={saving || loadingPreview || refreshingRoute}
             cityId={planCityId(state) ?? undefined}
             allowPintPrices={planUsesPintPrices(drink)}
             onChange={updateManualStops} />
@@ -649,6 +658,7 @@ function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId:
               <span className="planSummary__editMarker" aria-hidden="true">{index + 1}</span>
               <span>
                 <strong>{stop.venueName}</strong>
+                {pubClosureLabel(stop.venueId) ? <small>{pubClosureLabel(stop.venueId)}</small> : null}
                 {stop.alternatives?.length ? <small>{stop.alternatives.length} backup{stop.alternatives.length === 1 ? "" : "s"} ready</small> : null}
               </span>
               {(!anchoredPlan || index > 0) ? (
@@ -708,6 +718,9 @@ function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId:
       cityId={planCityId(state)}
       listedPints={listedPints}
       receiptTitle={state.plan.title}
+      finished={finished}
+      anchorVenueId={state.plan.anchorVenueId}
+      onSwapStop={canBeginEditing ? swapClosedStop : undefined}
     />
   );
   const liveLocation = <PlanLiveLocation stopOnly={finished} seat={{ planId, via: "plan", memberToken: memberToken ?? undefined }} ownerKey={ownerKey} />;

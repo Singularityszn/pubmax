@@ -57,6 +57,7 @@ export default function PlanInviteCard({ initial, hostHandle, token, hasCover, s
           <div className="invite__meet">
             <InviteMeetingChange key={plan.id} planId={plan.id} venueId={meet.venueId} startTime={plan.startTime} />
             <p className="invite__meetName">Meet at {meet.venueName}</p>
+            {meet.closure ? <p className="invite__meetAddress"><strong>{meet.closure}.</strong> Ask your host where to meet instead.</p> : null}
             {meet.address ? <p className="invite__meetAddress">{meet.address}</p> : null}
             {meet.coordinates ? (
               <a
@@ -119,6 +120,7 @@ export default function PlanInviteCard({ initial, hostHandle, token, hasCover, s
               <span className="invite__stopPosition">{stop.number}</span>
               <div className="invite__stopName">
                 <span>{stop.venueName}</span>
+                {stop.closure ? <small>{stop.closure}</small> : null}
                 {stop.drinkReport ? <small>{stop.drinkReport}</small> : null}
                 {stop.listedPint?.observedAt && Number.isFinite(Date.parse(stop.listedPint.observedAt)) ? (
                   <small>Pint · <time dateTime={stop.listedPint.observedAt}>{formatObservedDate(new Date(stop.listedPint.observedAt))}</time></small>

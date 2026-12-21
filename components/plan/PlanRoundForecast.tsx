@@ -21,6 +21,7 @@ import { discardBody } from "@/lib/responseBody";
 import { loadSurfaceJson } from "@/lib/surfaceDataCache";
 
 import type { Venue } from "@/lib/venues";
+import { pubClosureLabel } from "@/lib/verifiedClosedPubs";
 
 // WHAT'S OUR ROUND HERE? (review item B6), and the planner's report line.
 //
@@ -189,16 +190,17 @@ export default function PlanRoundForecast({
             {ordered.map((stop) => {
               const round = stopRound(venues.get(stop.venueId) ?? null, crew);
               const total = stopRoundTotalLine(round);
+              const closure = pubClosureLabel(stop.venueId);
               return (
                 <li key={`${stop.position}-${stop.venueId}`} className="planRound__stop">
                   <span className="planRound__stopName">{stop.venueName}</span>
-                  <ul className="planRound__lines">
+                  {closure ? null : <ul className="planRound__lines">
                     {round.lines.map((line) => (
                       <li key={line.memberId}>{roundLineText(line)}</li>
                     ))}
-                  </ul>
+                  </ul>}
                   <p className="planRound__total">
-                    {total ?? `None of the ${round.drinkCount} ${round.drinkCount === 1 ? "drink is" : "drinks are"} listed here`}
+                    {closure ?? total ?? `None of the ${round.drinkCount} ${round.drinkCount === 1 ? "drink is" : "drinks are"} listed here`}
                   </p>
                 </li>
               );

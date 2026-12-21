@@ -6,6 +6,7 @@ import { planCommunityCategory } from "@/lib/planDrinkServing";
 import { cleanSelectedDrinkPriceEvidence, selectedDrinkPriceDescription } from "@/lib/planSelectedDrinkPriceEvidence";
 import { savedPlanDrink, type PlanStopListedPint } from "@/lib/planStopDrinkPrice";
 import { isPlanTerminal } from "@/lib/planTerminal";
+import { pubClosureLabel } from "@/lib/verifiedClosedPubs";
 
 export type InviteStop = {
   venueId: string;
@@ -19,8 +20,10 @@ export type InviteStop = {
 
 export function inviteCostPerHead(state: PlanState, stops: readonly InviteStop[]): string | null {
   if (!planUsesPintPrices(savedPlanDrink(state)) || !stops.length) return null;
+  const priced = isPlanTerminal(state.plan.status) ? stops : stops.filter((stop) => !pubClosureLabel(stop.venueId));
+  if (!priced.length) return null;
   let pence = 0;
-  for (const stop of stops) {
+  for (const stop of priced) {
     if (!stop.listedPint) return null;
     pence += stop.listedPint.pence;
   }
@@ -36,12 +39,13 @@ export function inviteDetails(state: PlanState, venues: readonly InviteStop[], s
   const known = new Map(venues.map(stop => [stop.venueId, stop]));
   const stops = [...state.stops].sort((a, b) => a.position - b.position).slice(0, PLAN_STOP_MAX).map(stop => {
     const venue = known.get(stop.venueId);
+    const closure = isPlanTerminal(status) ? null : pubClosureLabel(stop.venueId);
     const report = cleanSelectedDrinkPriceEvidence(stop.selectedDrinkPriceEvidence);
     const pint = source === "initial" ? venue?.listedPint : stop.listedPint;
     return {
-      venueId: stop.venueId, venueName: stop.venueName, position: stop.position,
-      listedPint: usesPints && pint ? { pence: pint.pence, observedAt: pint.observedAt } : null,
-      drinkReport: report && report.category === reportCategory ? selectedDrinkPriceDescription(report) : null,
+      venueId: stop.venueId, venueName: stop.venueName, position: stop.position, closure,
+      listedPint: usesPints && pint && !closure ? { pence: pint.pence, observedAt: pint.observedAt } : null,
+      drinkReport: report && !closure && report.category === reportCategory ? selectedDrinkPriceDescription(report) : null,
       coordinates: venue?.coordinates ?? null,
       address: venue?.address ?? null,
       imageUrl: venue?.imageUrl ?? null,

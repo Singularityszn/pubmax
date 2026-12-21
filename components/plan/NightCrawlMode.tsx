@@ -77,6 +77,7 @@ import {
   restorePlanCapability,
   fetchPlanSeat,
 } from "@/lib/planSessionCapability";
+import { pubClosureLabel } from "@/lib/verifiedClosedPubs";
 import "./nightCrawl.css";
 
 const TFL_JOURNEY_PLANNER = "https://tfl.gov.uk/plan-a-journey/";
@@ -580,6 +581,7 @@ export default function NightCrawlMode({ planId, initialState }: { planId: strin
             );
           }
 
+          const closure = pubClosureLabel(view.stop.venueId);
           if (view.slot === "current") {
             return (
               <div key={`hero-${view.stop.venueId}`} className="nightCrawl__hero">
@@ -590,8 +592,9 @@ export default function NightCrawlMode({ planId, initialState }: { planId: strin
                     {glance.homeLine}
                   </a>
                 </div>
-                <p className="nightCrawl__eyebrow">{finalStop ? "Last stop · head here" : "Next up · head here"}</p>
+                <p className="nightCrawl__eyebrow">{finalStop ? "Last stop" : "Next up"}{closure ? null : " · head here"}</p>
                 <h2 id="night-crawl-stop-name" className="nightCrawl__heroName"><MysteryStopTitle venueId={view.stop.venueId} name={view.stop.venueName} position={view.stop.position} alreadyVisited={visitedPositions.includes(view.stop.position)} /></h2>
+                {closure ? <p className="nightCrawl__closed"><strong>{closure}.</strong> Skip it, or change the route in the full plan.</p> : null}
 
                 {crewChips.length > 0 ? (
                   <div className="nightCrawl__crew">
@@ -644,7 +647,7 @@ export default function NightCrawlMode({ planId, initialState }: { planId: strin
           return (
             <div key={`up-${view.stop.venueId}`} className="nightCrawl__upcoming">
               <span className="nightCrawl__mark" aria-hidden="true">{view.index + 1}</span>
-              <div className="nightCrawl__upcomingName"><MysteryStopTitle venueId={view.stop.venueId} name={view.stop.venueName} position={view.stop.position} alreadyVisited={visitedPositions.includes(view.stop.position)} /></div>
+              <div className="nightCrawl__upcomingName"><MysteryStopTitle venueId={view.stop.venueId} name={view.stop.venueName} position={view.stop.position} alreadyVisited={visitedPositions.includes(view.stop.position)} />{closure ? <small className="nightCrawl__upcomingClosed">{closure}</small> : null}</div>
             </div>
           );
         })}

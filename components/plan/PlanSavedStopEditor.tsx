@@ -12,9 +12,10 @@ import { discardBody } from "@/lib/responseBody";
 
 const NO_MEASURED_LEGS: MeasuredLegMinutes = new Map();
 
-export default function PlanSavedStopEditor({ stops, cityId = DEFAULT_CITY_ID, allowPintPrices, disabled, onChange, lockedFirstVenueId }: {
+export default function PlanSavedStopEditor({ stops, cityId = DEFAULT_CITY_ID, allowPintPrices, disabled, onChange, lockedFirstVenueId, swapVenueId }: {
   stops: EditableStop[];
   lockedFirstVenueId?: string | null;
+  swapVenueId?: string | null;
   cityId?: CityId;
   allowPintPrices: boolean;
   disabled: boolean;
@@ -49,7 +50,7 @@ export default function PlanSavedStopEditor({ stops, cityId = DEFAULT_CITY_ID, a
 
   return (
     <fieldset className="planOwnCrawl planOwnCrawl__controls" disabled={disabled}>
-      <PlanManualStops lockedFirstVenueId={lockedFirstVenueId} stops={draftStops} venues={index.pubs} measured={NO_MEASURED_LEGS} indexStatus={index.status}
+      <PlanManualStops lockedFirstVenueId={lockedFirstVenueId} swapVenueId={swapVenueId} stops={draftStops} venues={index.pubs} measured={NO_MEASURED_LEGS} indexStatus={index.status}
         prices={{ allowPintPrices }} onRetry={() => {
           setIndex({ pubs: [], status: "reading" });
           setAttempt(attempt + 1);

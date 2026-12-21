@@ -345,6 +345,9 @@
   letter-spacing: 0.01em;
 }
 .planRoute__body { display: grid; gap: 6px; min-width: 0; }
+.planRoute__closed { margin: 0; color: var(--ink-soft); font-size: var(--text-sm); line-height: 1.4; }
+.planRoute__closed b { color: var(--ink); }
+.planRoute__swap { justify-self: start; }
 .planRoute__price { color: var(--ink-soft); font-size: var(--text-sm); line-height: 1.4; }
 .planRoute__price b { color: var(--ink); font-family: var(--font-data); font-weight: 600; font-variant-numeric: tabular-nums; }
 .planRoute__priceLoading { display: inline-block; width: 74px; height: 11px; vertical-align: -1px; border-radius: var(--radius-sm); background: var(--line-soft); }
