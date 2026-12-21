@@ -403,7 +403,7 @@ jobs:
           PUBMAX_E2E_KEYLESS: "1"
           PW_SKIP_KEYLESS_WEBSERVER: "1"
           PLAYWRIGHT_JSON_OUTPUT_NAME: "playwright-default-${{ matrix.shard }}.json"
-          PW_FAILURE_EVIDENCE: ${{ github.event_name == 'schedule' && '1' || '' }}
+          PW_FAILURE_EVIDENCE: "1"
         run: |
           set -euo pipefail
           list="$(mktemp)"
@@ -424,7 +424,7 @@ jobs:
       # and traces. These runs are keyless with auth doubles, so no real account
       # or key reaches the files.
       - name: Upload the failed tests' evidence
-        if: ${{ failure() && github.event_name == 'schedule' }}
+        if: ${{ failure() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: e2e-failures-full-${{ matrix.shard }}

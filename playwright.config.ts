@@ -294,7 +294,7 @@ export default defineConfig({
         }],
       }],
     },
-    // The scheduled nightly sets PW_FAILURE_EVIDENCE: it runs no retries, so on-first-retry never records.
+    // The nightly shards set PW_FAILURE_EVIDENCE: they run no retries, so on-first-retry never records.
     trace: process.env.PW_FAILURE_EVIDENCE === "1" ? "retain-on-failure" : "on-first-retry",
     screenshot: process.env.PW_FAILURE_EVIDENCE === "1" ? "only-on-failure" : "off",
     video: process.env.PUBMAX_GATE_Z_VIDEO ? "on" : "off",
