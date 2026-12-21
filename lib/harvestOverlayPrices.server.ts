@@ -6,7 +6,7 @@ import { isUkBaseId } from "@/lib/ukBasePubs";
 import { currentBaseListedPint, ukBasePriceRows } from "@/lib/ukBasePublishedPrices";
 import { BUNDLE_DEFAULT_CATEGORY } from "@/lib/ukPriceBundle";
 import { ukPriceBundleReader } from "@/lib/ukPriceBundle.server";
-import { namedBundleMenuUpdates } from "@/lib/venuePriceUpdates";
+import { venueDisplayMenuUpdates } from "@/lib/venuePriceUpdates";
 import { applyDrinkPriceUpdatesToMenu } from "@/lib/drinkPriceUpdates";
 import { newestMenuBeerPrices } from "@/lib/newestBeerPrice";
 
@@ -23,7 +23,7 @@ export async function readHarvestOverlayPrices(venueId: string) {
   const listedPrice = isBase
     ? currentBaseListedPint(rows)
     : runtimeBundlePricesForCategory(direct, BUNDLE_DEFAULT_CATEGORY).listed;
-  const updates = isBase ? namedBundleMenuUpdates(rows) : [];
+  const updates = isBase ? venueDisplayMenuUpdates(rows) : [];
   const drinkMenu = newestMenuBeerPrices(applyDrinkPriceUpdatesToMenu(venueId, [], updates, updates.map((update) => update.venueKey)));
   return {
     listedPriceStatus: lookup?.status === "unavailable" ? "unavailable" as const : bundle.status,

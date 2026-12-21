@@ -85,15 +85,98 @@ afterEach(() => {
 });
 
 describe("GET /api/venue/[id] carries this pub's own price updates", () => {
-  it("adds the seven reviewed Tim Bobbin servings, keeps its prior menu and rejects altered price or source", async () => {
+  it("shows The Court's two reviewed pints with their individual pages and amounts", async () => {
+    const id = "venue-fxo0mh";
+    const { byVenue } = await bundles.ukPriceBundleRowsByVenue();
+    const drinks = (await detail(id)).body.venue.priceUpdates!.drink;
+    expect(drinks.filter((row) => row.category === "beer")).toHaveLength(2);
+    expect(drinks).toEqual(expect.arrayContaining([
+      expect.objectContaining({
+        drinkName: "Jubel", servingSize: "Pint", priceGbp: 6.48, observedAt: "2026-11-09",
+        source: expect.objectContaining({ label: "Cheapest Pint", url: "https://www.cheapestpint.uk/pub/the-court,-tottenham-court-road,-london,-w1t-5aa" }),
+      }),
+      expect.objectContaining({
+        drinkName: "Guinness", servingSize: "Pint", priceGbp: 5.5, observedAt: "2026-11-17T19:47:54.498Z",
+        source: expect.objectContaining({ label: "Guinndex", url: "https://guinndex.co.uk/pub/the-court-london" }),
+      }),
+    ]));
+
+    const rows = byVenue.get(id)!.filter((row) => row.publisher === "Cheapest Pint" || row.publisher === "Guinndex");
+    expect(rows).toHaveLength(2);
+    const changed = rows.flatMap((row) => [
+      { ...row, sourceUrl: row.sourceUrl + "-other" },
+      { ...row, priceGbp: 4.7 },
+      { ...row, observedAt: "2025-01-01" },
+      { ...row, servingSize: "Half pint" },
+    ]);
+    vi.spyOn(bundles, "ukPriceBundleRowsByVenue").mockResolvedValue({ status: "ready", byVenue: new Map([[id, changed]]) });
+    expect((await detail(id)).body.venue.priceUpdates!.drink).toEqual([]);
+  });
+
+  it("shows the newly complete white wine at Redmond's without the truncated name", async () => {
+    const menu = (await detail("venue-glw-rizw6c")).body.venue.priceUpdates!.drink;
+    expect(menu.map((row) => row.drinkName).sort()).toEqual([
+      "Guinness", "Lager", "Pale Ale & IPA", "Sollazzo Bianco d'Italia (Pinot/Trebbiano, ITA)",
+      "Sollazzo Rosso d'Italia (Sangiovese/Cab Sauv/Barbera)", "Stout",
+    ]);
+    expect(menu.find((row) => row.drinkName.startsWith("Sollazzo Bianco"))).toMatchObject({
+      servingSize: "175ml", priceGbp: 4.9, observedAt: "2026-12-15",
+      source: { label: "PubWatch UK", url: "https://pubwatchuk.co.uk/scotland/venue/glasgow--redmond-s-of-dennistoun--n3068344681" },
+    });
+  });
+
+  it("keeps the original page read at The Constitution for an otherwise absent Guinness", async () => {
+    const menu = (await detail("venue-fejqqd")).body.venue.priceUpdates!.drink;
+    expect(menu).toMatchObject([{
+      drinkName: "Guinness", servingSize: "Pint", priceGbp: 7.6, observedAt: "2026-12-01T03:19:47.851Z",
+      source: { label: "Guinndex", url: "https://guinndex.co.uk/pub/the-constitution-london" },
+    }]);
+  });
+
+  it("shows each original Pub Exchange pint at the Oxnoble", async () => {
+    const menu = (await detail("venue-mcr-nth3d8")).body.venue.priceUpdates!.drink;
+    expect(menu.map((row) => [row.drinkName, row.priceGbp]).sort()).toEqual([
+      ["Guinness", 6.5], ["Peroni", 6.2], ["San Miguel", 6], ["Timothy Taylor Landlord", 5.2],
+    ]);
+    for (const row of menu) {
+      expect(row.servingSize).toBe("Pint");
+      expect(row.source).toMatchObject({ label: "The Pub Exchange", url: "https://thepubexchange.com/pubs/the-oxnoble" });
+    }
+  });
+
+  it("matches the Oxford Porterhouse to its own full pack and keeps both printed wine labels", async () => {
+    const id = "venue-oxf-1lzyo20";
+    const updates = (await detail(id)).body.venue.priceUpdates!.drink;
+    const prices = updates.filter(drink => drink.source.label === "PubWatch UK");
+    expect(prices).toHaveLength(7);
+    expect(prices.every(drink => drink.source.url ===
+      "https://pubwatchuk.co.uk/south-east/venue/oxford--the-porterhouse--w98112940")).toBe(true);
+    expect(prices.filter(drink => drink.category === "wine")
+      .map(drink => [drink.drinkName, drink.servingSize, drink.priceGbp]).sort()).toEqual([
+      ["cara amica pinot grigio", "175ml", 7.5],
+      ["whale merlot", "175ml", 7.5],
+    ]);
+    expect(prices.find(drink => drink.drinkName === "Guinness")).toMatchObject({ priceGbp: 7.1, servingSize: "Pint" });
+  });
+
+  it("adds two dated Tim Bobbin glasses to the seven original servings, keeps its prior menu and rejects altered price or source", async () => {
     const id = "venue-1vj21fw";
     type Fact = { venueId: string; sourceUrl: string; category: string; drinkLabel: string; servingSize: string; priceGbp: number; observedAt: string };
-    const pack = JSON.parse(readFileSync(path.join(ROOT, "data", "uk_prices", "pubwatch.json"), "utf8")) as { rows: Fact[] };
-    const facts = pack.rows.filter((fact) => fact.venueId === "venue-uk-w481010121");
-    expect(facts).toHaveLength(7);
+    const glasses = (file: string) => {
+      const pack = JSON.parse(readFileSync(path.join(ROOT, "data", "uk_prices", file), "utf8")) as { rows: Fact[] };
+      return pack.rows.filter((fact) => fact.venueId === "venue-uk-w481010121");
+    };
+    const original = glasses("pubwatch.json");
+    expect(original).toHaveLength(7);
+    const revisit = glasses("pubwatch_revisits.json");
+    expect(revisit.map((fact) => [fact.drinkLabel, fact.servingSize, fact.priceGbp, fact.observedAt]).sort()).toEqual([
+      ["Molinico Loco Macabeo, Bodegas Castaño, Yecla, Spain 2024", "175ml", 7.4, "2026-12-15"],
+      ["Molinico Loco Monastrell, Bodegas Castaño, Yecla, Spain 2024", "175ml", 7.7, "2026-12-15"],
+    ]);
+    const facts = [...original, ...revisit];
     const { byVenue } = await bundles.ukPriceBundleRowsByVenue();
     const listed = byVenue.get(id)!.filter((row) => row.publisher === "PubWatch UK");
-    expect(listed).toHaveLength(7);
+    expect(listed).toHaveLength(9);
 
     const real = (await detail(id)).body.venue;
     const shown = real.priceUpdates!.drink;
@@ -124,13 +207,19 @@ describe("GET /api/venue/[id] carries this pub's own price updates", () => {
 
   it("shows the same published full pint on the Great Harry card and its drinks menu", async () => {
     const { body } = await detail("venue-1mgvg3y");
+    const sourceUrl = "https://chneau.github.io/spooners/?venue=1139";
+    const observedAt = "2026-11-19T22:09:03.125+00:00";
     expect(body.venue).toMatchObject({ bundlePrices: { listed: {
-      drinkLabel: "Ruddles County", servingSize: "Pint", priceGbp: 1.79,
-      publisher: "Cheapest Pint", observedAt: "2024-09-14",
-      sourceUrl: "https://www.cheapestpint.uk/pub/the-great-harry-(wetherspoon),-7-9-wellington-st,-london,-england-se18-6hl,-uk",
+      drinkLabel: "Bud Light", servingSize: "Pint", priceGbp: 1.99, publisher: "Spooners", observedAt, sourceUrl,
     } } });
     const venue = venueFromDetailPayload(body.venue);
     const menu = venueMenuForInspector(venue, venuePriceUpdatesOf(venue).drink);
+    const bud = menu.filter(drink => drink.name.toLowerCase() === "bud light");
+    expect(bud.find(drink => drink.servingSize === "Pint")).toMatchObject({
+      category: "beer", priceGbp: 1.99, provenance: { source: "Spooners", sourceUrl, observedAt },
+    });
+    expect(bud.find(drink => drink.servingSize === "Half pint")?.priceGbp).toBe(1);
+    // The older Ruddles quote remains available under its own name and date.
     expect(menu.filter((drink) => drink.provenance.source === "Cheapest Pint")).toMatchObject([{
       name: "Ruddles County", category: "beer", servingSize: "Pint", priceGbp: 1.79,
       provenance: {
@@ -250,7 +339,7 @@ describe("GET /api/venue/[id] carries this pub's own price updates", () => {
     expect((await detail(id)).body.venue.priceUpdates?.drink).toEqual([]);
   });
 
-  it("adds only the reviewed PubWatch servings to the curated menu and keeps older listings out", async () => {
+  it("keeps four current PubWatch pints alongside two distinct wine servings", async () => {
     const { body } = await detail("venue-40kkuj");
     const venue = venueFromDetailPayload(body.venue);
     const updates = venuePriceUpdatesOf(venue).drink;
@@ -260,12 +349,14 @@ describe("GET /api/venue/[id] carries this pub's own price updates", () => {
       ["Pale Ale & IPA", "beer", "Pint", 7],
       ["Stout", "beer", "Pint", 7],
       ["Cider", "other", "Pint", 6.5],
+      ["Il Traliccio Sangiovese", "wine", "125ml", 5.8],
+      ["Il Traliccio Trebbiano", "wine", "125ml", 5.5],
     ]);
     for (const drink of menu) {
       expect(drink.provenance).toMatchObject({
         source: "PubWatch UK",
         sourceUrl: "https://pubwatchuk.co.uk/london/venue/london--never-for-ever--n2561724243",
-        observedAt: "2026-12-15",
+        observedAt: drink.category === "wine" ? "2026-08-05" : "2026-12-15",
       });
     }
   });
@@ -282,12 +373,19 @@ describe("GET /api/venue/[id] carries this pub's own price updates", () => {
     }]);
   });
 
-  it("adds the reviewed wine without replacing the Brown Cow's own menu", async () => {
+  it("adds three reviewed wines without replacing the Brown Cow's own menu", async () => {
     const { body } = await detail("venue-1p1qx50");
     const drinks = body.venue.priceUpdates!.drink;
     expect(drinks.filter((drink) => drink.category === "cocktail")).toHaveLength(7);
     expect(drinks.filter((drink) => drink.category === "wine")).toMatchObject([{
+      drinkName: "Malbec, Cambalache, Bodegas Salentein", servingSize: "175ml", priceGbp: 10.3,
+      observedAt: "2026-11-02", source: { label: "PubWatch UK" },
+    }, {
+      drinkName: "Pinot Grigio, Castel de Lupo", servingSize: "175ml", priceGbp: 9.5,
+      observedAt: "2026-11-02", source: { label: "PubWatch UK" },
+    }, {
       drinkName: "Merlot, Kleine Oranjerie Flora and Fauna", servingSize: "175ml", priceGbp: 9,
+      observedAt: "2026-12-15",
       source: { label: "PubWatch UK" },
     }]);
   });
