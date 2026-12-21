@@ -4,7 +4,7 @@ import { boundsForOpeningView } from "@/lib/mapOpeningBounds";
 import { shouldWarmMapIntent } from "@/lib/mapWarmup";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { type Venue } from "@/lib/venues";
-import { createSlimShardLoader, boundsNameNowhere, openingLoadViewportFor, type MapBounds, type SlimShardLoader } from "@/lib/slimShards";
+import { createSlimShardLoader, boundsForRadius, boundsNameNowhere, openingLoadViewportFor, type MapBounds, type SlimShardLoader } from "@/lib/slimShards";
 import { useInitialSlimShardStart } from "@/components/map/useInitialSlimShardStart";
 import { useCanvaslessShardBounds } from "@/components/map/pubmap/useCanvaslessShardBounds";
 import { mapRecoveryView } from "@/lib/mapRecovery";
@@ -110,6 +110,9 @@ export function useMapViewportData(
     );
     setCompleteCountSlugs((held) => (sameSlugSet(held, next) ? held : next));
   }, [cityId]);
+
+  const pubsLoadedWithin = useCallback((lat: number, lng: number, km: number) =>
+    slimLoaderRef.current?.coverageComplete(boundsForRadius(lat, lng, km)) === true, []);
 
   const mergeSlimVenues = useCallback((rows: SlimVenue[]) => {
     if (rows.length === 0) return;
@@ -568,7 +571,7 @@ export function useMapViewportData(
 
   return {
     slimLoaderRef, slimLoaderGenerationRef, liveShardLoadStatusRef, initialShardReady, recoveryView,
-    completeCountSlugs, refreshCountCoverage, mergeSlimVenues, handleMapCanvasReady, mapLoadingProgress,
+    completeCountSlugs, refreshCountCoverage, pubsLoadedWithin, mergeSlimVenues, handleMapCanvasReady, mapLoadingProgress,
     mapCanvasAvailabilityState, mapCanvasUnavailable, secondaryStreamsHeld, viewShardsLanding,
     handleMapCanvasConstructed, handleMapCanvasModuleFailed, retryMapCanvas, mapRecoverySlow,
     handleMapBoundsChange, handleVisibleVenueIdsChange, mapLoadingActive,

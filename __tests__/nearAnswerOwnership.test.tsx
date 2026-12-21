@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, createElement, StrictMode } from "react";
+import { act, createElement, StrictMode, useEffect, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -132,6 +132,36 @@ describe("pint answer telemetry", () => {
     expect(list).not.toContain("Bottle Venue");
     expect(host.textContent).not.toContain("£2.49");
     expect(boundary.slim).not.toHaveBeenCalled();
+  });
+
+  it("asks the map for a new location and names no old pub before the map holds the new pubs", async () => {
+    const newPlace = { lat: 51.4847, lng: -0.0039 };
+    const newPubs = [...pints, { ...pints[0]!, id: "new-pub", name: "New Place Pub", ...newPlace }];
+    const asked = vi.fn();
+    let setMap!: (next: Partial<{ venues: PricedPoint[]; near: typeof newPlace; locating: boolean }>) => void;
+    function MapHost() {
+      const [map, setState] = useState({ venues: pints, near: { lat: 51.5136, lng: -0.1365 }, locating: false });
+      useEffect(() => { setMap = (next) => setState((held) => ({ ...held, ...next })); }, []);
+      const locate = () => { asked(); setMap({ locating: true }); };
+      return createElement(NearMeNow, {
+        venues: map.venues, initialLocation: map.near, hostLocate: { locating: map.locating, locate }, titledByHost: true,
+      });
+    }
+    const nearest = () => host.querySelector(".nmnNearest")?.textContent;
+    await act(async () => root?.render(createElement(MapHost)));
+    expect(nearest()).toContain("Test Pub");
+
+    const update = [...host.querySelectorAll("button")].find((button) => button.textContent?.includes("Update location"));
+    await act(async () => update?.click());
+    expect(asked).toHaveBeenCalledOnce();
+    expect(geolocate).not.toHaveBeenCalled();
+
+    // The location arrives before the pubs around it.
+    await act(async () => setMap({ near: newPlace }));
+    expect(nearest()).toBeUndefined();
+    expect(host.textContent).toContain("Loading pint prices near you");
+    await act(async () => setMap({ venues: newPubs, locating: false }));
+    expect(nearest()).toContain("New Place Pub");
   });
 
   it("does not re-answer the same supplied venue list on a host render", async () => {

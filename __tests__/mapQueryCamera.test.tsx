@@ -1623,7 +1623,7 @@ describe("closing a route stop", () => {
         onVenueClose: setCloseToken,
       });
       ({ runNearMe } = useNearMeRequests({
-        cityId: "london", stopCount: 2, invalidatePrivateCamera: () => {},
+        cityId: "london", stopCount: 2, answeredLocation: null, invalidatePrivateCamera: () => {},
         setNearbyError: () => {}, setNearbyLoading: () => {}, setUserLocation: location,
         setNearbyRequestToken: nearbyToken, setPendingNearMeRequest: () => {},
         openChooseAreaRef: { current: () => {} },
