@@ -44,12 +44,52 @@ export function requestCurrentPosition(
   geolocation.getCurrentPosition(success, error, options);
 }
 
+const runningWatches = new Set<() => void>();
+
+/** Starts a watch and returns its stop. */
 export function watchCurrentPosition(
   success: PositionCallback,
   error?: PositionErrorCallback | null,
   options?: PositionOptions,
-  geolocation: Pick<Geolocation, "watchPosition"> = navigator.geolocation,
-): number {
+  geolocation: Pick<Geolocation, "watchPosition" | "clearWatch"> = navigator.geolocation,
+): () => void {
   markMapLocationExposure();
-  return geolocation.watchPosition(success, error, options);
+  let id: number | null = null;
+  // Until the first answer the browser may still be asking the person, so the watch stays as it is.
+  let heard = false;
+  const start = () => {
+    id = geolocation.watchPosition(
+      (position) => { heard = true; success(position); },
+      (failure) => {
+        heard = true;
+        if (failure.code === 1) runningWatches.delete(renew);
+        error?.(failure);
+      },
+      options,
+    );
+  };
+  const letGo = () => {
+    if (id !== null) geolocation.clearWatch(id);
+    id = null;
+  };
+  const renew = () => {
+    if (!heard) return;
+    letGo();
+    queueMicrotask(() => { if (id === null && runningWatches.has(renew)) start(); });
+  };
+  runningWatches.add(renew);
+  start();
+  return () => {
+    runningWatches.delete(renew);
+    letGo();
+  };
+}
+
+/**
+ * Call this directly before a request for a new position. While any watch runs,
+ * Chrome holds such a request until the reader moves, so a reader who stands
+ * still would only get a timeout. Every watch lets go, then starts again.
+ */
+export function renewLocationWatches(): void {
+  for (const renew of [...runningWatches]) renew();
 }
