@@ -30,10 +30,10 @@ let carriedFix: { cityId: CityId; fix: NearMeFix; crawlStops: number | null } | 
  */
 const TRIP_KEY = "pubmaxx:near-me-trip:v1";
 const TRIP_LASTS_MS = 60_000;
-function noteTrip(cityId: CityId, control: string) {
-  try { sessionStorage.setItem(TRIP_KEY, JSON.stringify({ cityId, control, at: Date.now() })); } catch { /* the page then opens without the words */ }
+function noteTrip(cityId: CityId, crawl: boolean) {
+  try { sessionStorage.setItem(TRIP_KEY, JSON.stringify({ cityId, crawl, at: Date.now() })); } catch { /* the page then opens without the words */ }
 }
-function takeTrip(): { cityId?: unknown; control?: unknown; at?: unknown } | null {
+function takeTrip(): { cityId?: unknown; crawl?: unknown; at?: unknown } | null {
   try {
     const kept = sessionStorage.getItem(TRIP_KEY);
     sessionStorage.removeItem(TRIP_KEY);
@@ -43,7 +43,7 @@ function takeTrip(): { cityId?: unknown; control?: unknown; at?: unknown } | nul
 
 export function useNearMeRequests({
   cityId, stopCount, answeredLocation, invalidatePrivateCamera, setNearbyError, setNearbyLoading,
-  setUserLocation, setNearbyRequestToken, setPendingNearMeRequest, openChooseAreaRef,
+  setUserLocation, setNearbyRequestToken, setPendingNearMeRequest, openChooseAreaRef, openPlanning,
 }: {
   cityId: CityId;
   stopCount: number;
@@ -56,6 +56,8 @@ export function useNearMeRequests({
   setNearbyRequestToken: (token: number) => void;
   setPendingNearMeRequest: (request: PendingNearMeRequest | null) => void;
   openChooseAreaRef: RefObject<(note?: string | null, openingFlow?: boolean) => void>;
+  /** The planner holds "Pubs near me" and the words beside it. */
+  openPlanning: () => void;
 }) {
   const router = useRouter();
   const activeRequest = useRef<NearMeRequest | null>(null);
@@ -101,7 +103,7 @@ export function useNearMeRequests({
       return true;
     }
     carriedFix = { cityId: place, fix, crawlStops };
-    noteTrip(place, crawlStops === null ? "Near me" : "Pubs near me");
+    noteTrip(place, crawlStops !== null);
     router.push<string>(cityAwareMapPath(place, crawlStops === null || crawlStops === initialFilters.stopCount ? null : `stops=${crawlStops}`));
     return true;
   }, [cityId, router]);
@@ -154,14 +156,15 @@ export function useNearMeRequests({
     const trip = takeTrip();
     if (carried?.cityId !== cityId) {
       if (trip?.cityId === cityId && Date.now() - Number(trip.at) < TRIP_LASTS_MS) {
-        setNearbyError(`${getCity(cityId).displayName} didn’t load the first time. Press “${trip.control}” again.`);
+        setNearbyError(`${getCity(cityId).displayName} didn’t load the first time. Press “${trip.crawl ? "Pubs near me" : "Near me"}” again.`);
+        if (trip.crawl) openPlanning();
       }
       return;
     }
     const request = beginRequest(nextCameraRequestToken());
     if (carried.crawlStops === null) answerFrom(carried.fix, "tap", request);
     else crawlFrom(carried.fix, carried.crawlStops, request);
-  }, [answerFrom, beginRequest, cityId, crawlFrom, setNearbyError]);
+  }, [answerFrom, beginRequest, cityId, crawlFrom, openPlanning, setNearbyError]);
 
   const runNearMe = useCallback((mode: NearMeMode, refused?: LocationRefused) => {
     const request = beginRequest(mode === "resume" ? currentCameraRequestToken() : nextCameraRequestToken());

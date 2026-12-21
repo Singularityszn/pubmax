@@ -45,7 +45,7 @@ function Probe({ cityId = "london", stopCount = cityId === "london" ? 4 : 6 }: {
     cityId, stopCount, answeredLocation: answered, invalidatePrivateCamera: () => {},
     setNearbyError: setError, setNearbyLoading: setLoading, setUserLocation: setLocation,
     setNearbyRequestToken: setToken, setPendingNearMeRequest: setRequest,
-    openChooseAreaRef: useRef((note?: string | null) => setPicker(note ?? null)),
+    openChooseAreaRef: useRef((note?: string | null) => setPicker(note ?? null)), openPlanning: () => {},
   });
   useEffect(() => {
     pendingRequest = request;
@@ -325,11 +325,11 @@ it.each(["tap", "crawl"] as const)("says that the city did not load when the bro
   vi.resetModules();
   const { useNearMeRequests: useReopened } = await import("@/components/map/pubmap/useNearMeRequests");
   const setNearbyError = vi.fn();
-  const none = () => {};
+  const [none, openPlanning] = [() => {}, vi.fn()];
   function Leeds() {
     useReopened({
       cityId: "leeds", stopCount: 4, answeredLocation: null, invalidatePrivateCamera: none, setNearbyError, setNearbyLoading: none,
-      setUserLocation: none, setNearbyRequestToken: none, setPendingNearMeRequest: none, openChooseAreaRef: useRef(none),
+      setUserLocation: none, setNearbyRequestToken: none, setPendingNearMeRequest: none, openChooseAreaRef: useRef(none), openPlanning,
     });
     return null;
   }
@@ -340,6 +340,7 @@ it.each(["tap", "crawl"] as const)("says that the city did not load when the bro
     expect(setNearbyError.mock.calls).toEqual(says);
     if (says.length) act(() => root.unmount());
   }
+  expect(openPlanning).toHaveBeenCalledTimes(mode === "crawl" ? 1 : 0);
 });
 
 it("forgets the place when another map opens first", () => {
