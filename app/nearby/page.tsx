@@ -8,6 +8,7 @@ import { nearbyPints } from "@/lib/nearbyPints";
 import { CENTRAL_PATCH } from "@/lib/nightPatches";
 import { rowsFromSlimPayload } from "@/lib/slimPayload";
 import { readVenueDetailBase } from "@/lib/venueDetailArtifact.server";
+import { omitClosedCuratedVenues } from "@/lib/verifiedClosedPubs";
 import type { SlimVenue } from "@/lib/venuesSlim";
 
 export const dynamic = "force-static";
@@ -20,7 +21,7 @@ export const metadata: Metadata = {
 export default async function NearbyPage() {
   const raw = await readFile(join(process.cwd(), "public", "data", "venues_slim.json"), "utf8");
   const payload = JSON.parse(raw) as { d?: string };
-  const venues = (rowsFromSlimPayload(payload) ?? []) as SlimVenue[];
+  const venues = omitClosedCuratedVenues((rowsFromSlimPayload(payload) ?? []) as SlimVenue[]);
   const venueById = new Map(venues.map((venue) => [venue.id, venue]));
   const initialRows = await Promise.all(nearbyPints(venues, CENTRAL_PATCH).map(async (row) => {
     const venue = venueById.get(row.id);

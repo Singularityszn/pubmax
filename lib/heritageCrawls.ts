@@ -28,6 +28,7 @@ function isRoutable(pub: HistoricPub): pub is RoutablePub {
     pub.venueId.length > 0 &&
     typeof pub.lat === "number" &&
     Number.isFinite(pub.lat) &&
+    !pub.venueStatus &&
     typeof pub.lng === "number" &&
     Number.isFinite(pub.lng)
   );

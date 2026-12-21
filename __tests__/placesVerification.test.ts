@@ -6,10 +6,15 @@ import path from "node:path";
 
 import { describe, expect, it, vi } from "vitest";
 
+import { expectedClosedIds } from "@/__tests__/helpers/expectedClosures";
+
 import type { WeeklyOpeningHours } from "@/lib/busyness";
 
 import { haversineMeters } from "@/lib/greatCircle.mjs";
 import { parseOsmOpeningHours } from "@/lib/osmOpeningHours";
+import { loadHistoricPubs } from "@/lib/historic";
+import { offeredPlanPubs, planVenueOptions } from "@/lib/planVenueOptions";
+import { readSpoonsValue } from "@/lib/spoonsValue.server";
 import { confirmedPubClosure, isVerifiedClosedCuratedVenue, isVerifiedClosedPub, omitClosedCuratedVenues, omitVerifiedClosedPubs } from "@/lib/verifiedClosedPubs";
 import {
   PLACES_CAFE_DETAILS_FIELD_MASK,
@@ -93,6 +98,25 @@ it("excludes the long-closed Forest Gate pub without hiding its Barking namesake
     expect(isVerifiedClosedPub("venue-uk-w65382138")).toBe(true);
     vi.setSystemTime(new Date("2027-12-15T12:00:00Z"));
     expect(confirmedPubClosure("venue-s3qcbm")).toBeNull();
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it("offers no closed pub in the plan search or the Wetherspoons ranking, and marks its history closed", async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  try {
+    vi.setSystemTime(new Date("2026-12-21T12:00:00Z"));
+    const closed = expectedClosedIds();
+    const slim = JSON.parse(readFileSync(path.join(process.cwd(), "public/data/venues_slim.json"), "utf8")) as { rows: { id: string }[] };
+    expect(slim.rows.some(({ id }) => closed.has(id))).toBe(true);
+    expect(offeredPlanPubs(planVenueOptions(slim)).filter(({ id }) => closed.has(id))).toEqual([]);
+    const { pack } = await readSpoonsValue();
+    expect(pack?.rows.length).toBeGreaterThan(0);
+    expect(pack?.rows.filter(({ venueId }) => venueId && closed.has(venueId))).toEqual([]);
+    const history = (await loadHistoricPubs()).filter(({ venueId }) => venueId && closed.has(venueId));
+    expect(history.map(({ name }) => name)).toContain("Spotted Dog");
+    expect(history.every(({ venueStatus }) => venueStatus === "closed")).toBe(true);
   } finally {
     vi.useRealTimers();
   }

@@ -21,7 +21,7 @@ import {
   routeStopPricePence,
   type MeasuredLegMinutes,
 } from "@/lib/planRouteView";
-import type { PlanVenueOption } from "@/lib/planVenueOptions";
+import { offeredPlanPubs, type PlanVenueOption } from "@/lib/planVenueOptions";
 import { venueMapUrl } from "@/lib/venueMapUrl";
 import type { ZonePintIndex } from "@/lib/zones";
 
@@ -242,7 +242,8 @@ export default function PlanStopList({
     swipeable,
     refreshKey,
   });
-  const options = useMemo(() => ownCrawl ? [] : finderOptions(venues), [ownCrawl, venues]);
+  const offered = useMemo(() => ownCrawl ? [] : offeredPlanPubs(venues), [ownCrawl, venues]);
+  const options = useMemo(() => finderOptions(offered), [offered]);
   const venueById = useMemo(() => new Map(venues.map((venue) => [venue.id, venue])), [venues]);
   const byValue = useMemo(
     () => new Map(options.map((option) => [option.value.toLocaleLowerCase(), option.venue])),
@@ -474,7 +475,7 @@ export default function PlanStopList({
         <PlanAddMorePubs
           stops={stops.filter((stop, index) => isCard(stop, index))}
           venueById={venueById}
-          pubs={venues}
+          pubs={offered}
           measured={measured}
           canAdd={canAdd}
           allowPintPrices={allowPintPrices}
