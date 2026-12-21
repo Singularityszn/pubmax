@@ -1694,6 +1694,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
     [openPlanning, selectVenue],
   );
 
+  const { replaceRoute, replaceRouteQuestion } = useReplaceRouteQuestion({ builtIds, activeCrawl });
   useEffect(() => {
     const request = pendingNearMeRequest;
     if (request && !request.isCurrent()) return;
@@ -1725,11 +1726,13 @@ function MapApplication({ model }: { model: LiveMapModel }) {
         setNearbyError(noCrawlNearCopy(location.lat, location.lng, pubVenues));
         return;
       }
-      setMode("build");
-      setBuiltIds(ids);
-      mapRoute(request.requestToken);
-      setActiveCrawl(null);
-      showLoadedRoute(first, request.requestToken);
+      replaceRoute("Pubs near me", ids, () => {
+        setMode("build");
+        setBuiltIds(ids);
+        mapRoute(request.requestToken);
+        setActiveCrawl(null);
+        showLoadedRoute(first, request.requestToken);
+      });
     };
     if (!loader) {
       return;
@@ -1792,11 +1795,8 @@ function MapApplication({ model }: { model: LiveMapModel }) {
     openingLocationResolved,
     pendingNearMeRequest,
     refreshCountCoverage,
-    setActiveCrawl,
-    setBuiltIds,
-    setMode,
-    mapRoute,
-    showLoadedRoute,
+    setActiveCrawl, setBuiltIds, setMode,
+    mapRoute, showLoadedRoute, replaceRoute,
     logPickerLocation,
     logPickerActive,
     userLocation,
@@ -2363,7 +2363,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
       showLoadedRoute, openPlanning,
     ],
   );
-  const { loadCuratedCrawl, replaceRouteQuestion } = useReplaceRouteQuestion({ builtIds, activeCrawl, onLoad: openCuratedCrawl });
+  const loadCuratedCrawl = useCallback((crawl: CuratedCrawl) => replaceRoute(crawl.name, crawl.venueIds, () => openCuratedCrawl(crawl)), [openCuratedCrawl, replaceRoute]);
 
   // Issue #15: "Start a crawl here" from a landmark card. The canvas hands us the
   // nearest pub ids (2-3, already resolved via lib/haversine); we drop them into
@@ -2425,7 +2425,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
     setUserLocation,
     setNearbyRequestToken,
     setPendingNearMeRequest,
-    openChooseAreaRef, openPlanning,
+    openChooseAreaRef, openPlanning, replaceRoute,
   });
 
   const useLocationFromArrivalCard = useCallback(

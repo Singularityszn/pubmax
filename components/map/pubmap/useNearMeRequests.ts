@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, type RefObject } from "react";
 import { useRouter } from "next/navigation";
 
+import type { ReplaceRoute } from "@/components/map/pubmap/useReplaceRouteQuestion";
 import { currentCameraRequestToken, isLatestCameraRequest, nextCameraRequestToken } from "@/lib/cameraIntent";
 import { getCity, type CityId } from "@/lib/cities";
 import { cityAwareMapPath } from "@/lib/cityMapHref";
@@ -43,7 +44,7 @@ function takeTrip(): { cityId?: unknown; crawl?: unknown; at?: unknown } | null 
 
 export function useNearMeRequests({
   cityId, stopCount, answeredLocation, invalidatePrivateCamera, setNearbyError, setNearbyLoading,
-  setUserLocation, setNearbyRequestToken, setPendingNearMeRequest, openChooseAreaRef, openPlanning,
+  setUserLocation, setNearbyRequestToken, setPendingNearMeRequest, openChooseAreaRef, openPlanning, replaceRoute,
 }: {
   cityId: CityId;
   stopCount: number;
@@ -58,6 +59,7 @@ export function useNearMeRequests({
   openChooseAreaRef: RefObject<(note?: string | null, openingFlow?: boolean) => void>;
   /** The planner holds "Pubs near me" and the words beside it. */
   openPlanning: () => void;
+  replaceRoute: ReplaceRoute;
 }) {
   const router = useRouter();
   const activeRequest = useRef<NearMeRequest | null>(null);
@@ -102,11 +104,16 @@ export function useNearMeRequests({
       refuse(OUTSIDE_UK_COPY);
       return true;
     }
-    carriedFix = { cityId: place, fix, crawlStops };
-    noteTrip(place, crawlStops !== null);
-    router.push<string>(cityAwareMapPath(place, crawlStops === null || crawlStops === initialFilters.stopCount ? null : `stops=${crawlStops}`));
+    const go = () => {
+      carriedFix = { cityId: place, fix, crawlStops };
+      noteTrip(place, crawlStops !== null);
+      router.push<string>(cityAwareMapPath(place, crawlStops === null || crawlStops === initialFilters.stopCount ? null : `stops=${crawlStops}`));
+    };
+    if (crawlStops === null) go();
+    // The stops of this city do not go along, so a crawl in another city replaces them too.
+    else if (replaceRoute("Pubs near me", [], go)) request.finish();
     return true;
-  }, [cityId, router]);
+  }, [cityId, replaceRoute, router]);
 
   const crawlFrom = useCallback((fix: NearMeFix, stops: number, request: NearMeRequest) => {
     const location = { lat: fix.lat, lng: fix.lng };
