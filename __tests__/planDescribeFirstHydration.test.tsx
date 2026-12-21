@@ -45,6 +45,7 @@ import PlanStarterRoute from "@/components/plan/PlanStarterRoute";
 import { PLAN_DRAFT_KEY, PLAN_DRAFT_V2_KEY, writePlanDraftEnvelope } from "@/lib/planDraft";
 import { PLAN_INTAKE_STORAGE_KEY, createPlanIntakeDraft, readPlanIntakeDraft, skipRemainingPlanIntake } from "@/lib/planIntake";
 import { ASK_PLAN_DRAFT_STORAGE_KEY } from "@/lib/ask/types";
+import { bindDeviceAccountOwner } from "@/lib/deviceAccountIdentity";
 import { writePlanningIntent } from "@/lib/planningIntent";
 import { readOnboardingAlternative, switchOnboardingPlan } from "@/lib/planOnboardingRecoveryStorage";
 
@@ -625,5 +626,25 @@ describe("PlanComposer's hydration remount", () => {
 
     expect(field().value).toBe("Quiet pints in Clapham");
     expect(window.sessionStorage.getItem(ASK_PLAN_DRAFT_STORAGE_KEY)).toBeNull();
+  });
+
+  it("keeps the Pal's pubs when the account answers after Plan opens", async () => {
+    window.localStorage.clear();
+    window.sessionStorage.clear();
+    bindDeviceAccountOwner(signedIn.accountId, window.localStorage, window.sessionStorage);
+    window.sessionStorage.setItem(ASK_PLAN_DRAFT_STORAGE_KEY, JSON.stringify({
+      query: "Quiet in Clapham for 4", stopIds: ["venue-a", "venue-b", "venue-c"], stopNames: ["Pub A", "Pub B", "Pub C"],
+      createdAt: new Date().toISOString(), origin: "pal",
+    }));
+    await hydrateAt("?query=Quiet%20in%20Clapham%20for%204", false);
+    const generated = () => vi.mocked(fetch).mock.calls.filter(([url]) => String(url).includes("/api/plans/generate"));
+    expect(generated()).toHaveLength(0);
+
+    signedIn.current = true;
+    await act(async () => root!.render(createElement(PlanComposer)));
+    await vi.waitFor(() => expect(generated()).not.toHaveLength(0));
+    expect(JSON.parse(String(generated()[0]![1]?.body)).anchor).toMatchObject({
+      source: "pal", venueId: "venue-a", venueIds: ["venue-a", "venue-b", "venue-c"],
+    });
   });
 });
