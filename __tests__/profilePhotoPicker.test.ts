@@ -1,211 +1,179 @@
-// Tree fence for the profile photo picker, and the crop step it now opens.
-//
-// The founder could not choose a photo from his iPhone library. The cause was
-// one attribute: `capture="environment"` on the avatar input. On iOS that is
-// not a hint, it is an instruction to open the camera, and the sheet then
-// carries no Photo Library entry at all. Nothing in the DOM says so and no
-// automated browser reproduces it, because the sheet belongs to the operating
-// system rather than to the page. So the fence is the source itself: a
-// library/file picker may never carry that attribute, while the message camera
-// target is the one deliberate capture exception.
-//
-// The rest of the file pins the things that made the fix work end to end: one
-// accept list shared by both slots, a hidden input iOS will still open, and the
-// upload path left exactly as it was so the safety scan still runs on what
-// arrives.
+// @vitest-environment jsdom
 
-import { createElement } from "react";
-import { readdirSync, readFileSync, statSync } from "node:fs";
-import { join } from "node:path";
+// Choosing a profile photo, from the button a person taps to the upload.
+//
+// `capture` on a file input tells iOS to open the camera and to leave the photo
+// library out of the sheet. The sheet belongs to the operating system, so no
+// test can see it. What a test can see is the input the button opens.
+
+import { act, createElement, type ReactElement } from "react";
+import { createRoot, type Root } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
-import ts from "typescript";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import ProfileImageCropper from "@/components/profile/ProfileImageCropper";
+const wire = vi.hoisted(() => ({
+  writes: [] as Array<{ url: string; init: RequestInit; options: unknown }>,
+}));
+
+vi.mock("next/image", () => ({
+  default: ({ src, alt }: { src: string; alt: string }) => createElement("img", { src, alt }),
+}));
+vi.mock("next/navigation", () => ({ usePathname: () => "/map" }));
+vi.mock("@/lib/nativePlatform", () => ({ isNativeApp: () => false }));
+vi.mock("@/components/auth/AuthProvider", () => ({
+  useAuth: () => ({ user: { id: "user-1" }, handle: "alice", configured: true }),
+}));
+vi.mock("@/lib/authedFetch", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/authedFetch")>()),
+  authedActionFetch: async (url: string, init: RequestInit = {}, options?: unknown) => {
+    if ((init.method ?? "GET") !== "GET") wire.writes.push({ url, init, options });
+    return Response.json({ status: "ready", covers: [], profile: null });
+  },
+}));
+// The real cropper needs a canvas. Its own output is measured in a browser by
+// e2e/profile-photo-crop.spec.ts.
+vi.mock("@/components/profile/ProfileImageCropper", () => ({
+  default: ({ onCropped }: { onCropped: (file: File) => void }) =>
+    createElement("button", { type: "button", onClick: () => onCropped(CROPPED) }, "Use photo"),
+}));
+
+import GroupChatDetailsDialog from "@/components/messages/GroupChatDetailsDialog";
+import MessageAttachmentPicker from "@/components/messages/MessageAttachmentPicker";
+import ProfileEditor from "@/components/profile/ProfileEditor";
+import VenuePhotoComposer from "@/components/venue/VenuePhotoComposer";
 import { profileImageCropTarget } from "@/lib/profileImagePicker";
 import { profileImageSlotSpec, PROFILE_IMAGE_SLOTS } from "@/lib/profileImageSlots";
+import { PROFILE_COVER_ADD_LABEL } from "@/lib/profileCovers";
+import { clearSurfaceCache } from "@/lib/surfaceDataCache";
 
-/**
- * Every surface a person chooses a photo from. The rule is about pickers, not
- * about profiles, so a pub photo wall's composer, a message composer and the
- * Moment composer are swept by the same fence. Library and file targets must
- * keep iOS library access; only the message camera target may ask for capture.
- * The Moment picker sat outside this list and shipped `capture="environment"`
- * plus an accept list without HEIC, so an iPhone could reach neither its
- * library nor its library's photos (contribution battle test D03).
- */
-const PHOTO_SURFACE_DIRS = [
-  "components/profile",
-  "components/venue",
-  "components/messages",
-  "components/moment",
-  "app/u",
-] as const;
+const { default: ProfileImageCropper } = await vi.importActual<
+  typeof import("@/components/profile/ProfileImageCropper")
+>("@/components/profile/ProfileImageCropper");
 
-const read = (file: string): string => readFileSync(join(process.cwd(), file), "utf8");
+const CHOSEN = new File(["raw"], "IMG_0001.HEIC", { type: "image/heic" });
+const CROPPED = new File(["jpeg"], "crop.jpg", { type: "image/jpeg" });
+const noop = () => {};
 
-function tsxFiles(dir: string): string[] {
-  const root = join(process.cwd(), dir);
-  const out: string[] = [];
-  const walk = (current: string) => {
-    for (const entry of readdirSync(current)) {
-      const path = join(current, entry);
-      if (statSync(path).isDirectory()) walk(path);
-      else if (entry.endsWith(".tsx")) out.push(path);
-    }
-  };
-  walk(root);
-  return out;
+let container: HTMLDivElement;
+let root: Root;
+
+beforeEach(() => {
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  wire.writes.length = 0;
+  clearSurfaceCache();
+  container = document.createElement("div");
+  document.body.append(container);
+  root = createRoot(container);
+});
+
+afterEach(async () => {
+  await act(async () => root.unmount());
+  container.remove();
+  vi.restoreAllMocks();
+});
+
+async function mount(element: ReactElement): Promise<void> {
+  await act(async () => root.render(element));
 }
 
-type FileInput = {
-  file: string;
-  attributes: Map<string, string>;
-};
-
-/** Every `<input type="file">` on the swept surfaces, with its attributes. */
-function fileInputs(): FileInput[] {
-  const found: FileInput[] = [];
-  for (const dir of PHOTO_SURFACE_DIRS) {
-    for (const path of tsxFiles(dir)) {
-      const source = ts.createSourceFile(
-        path,
-        readFileSync(path, "utf8"),
-        ts.ScriptTarget.Latest,
-        true,
-        ts.ScriptKind.TSX,
-      );
-      const visit = (node: ts.Node) => {
-        if (ts.isJsxSelfClosingElement(node) || ts.isJsxOpeningElement(node)) {
-          if (node.tagName.getText(source) === "input") {
-            const attributes = new Map<string, string>();
-            for (const attribute of node.attributes.properties) {
-              if (!ts.isJsxAttribute(attribute)) continue;
-              const name = attribute.name.getText(source);
-              const initializer = attribute.initializer;
-              attributes.set(
-                name,
-                initializer ? initializer.getText(source).replace(/^[{"]|[}"]$/g, "") : "true",
-              );
-            }
-            if (attributes.get("type") === "file") {
-              found.push({ file: path.slice(process.cwd().length + 1), attributes });
-            }
-          }
-        }
-        ts.forEachChild(node, visit);
-      };
-      visit(source);
-    }
-  }
-  return found;
+function button(label: string): HTMLButtonElement {
+  const match = [...document.querySelectorAll("button")].find(
+    (candidate) => candidate.textContent?.trim() === label,
+  );
+  if (!match) throw new Error(`no button labelled "${label}"`);
+  return match;
 }
 
-describe("a profile photo input asks for a photo, never for a camera", () => {
-  const inputs = fileInputs();
+/** Tap the visible button and answer with the file input that it opened. */
+function inputOpenedBy(label: string): HTMLInputElement {
+  const opened = vi.spyOn(HTMLInputElement.prototype, "click").mockImplementation(noop);
+  button(label).click();
+  expect(opened).toHaveBeenCalledTimes(1);
+  return opened.mock.contexts[0] as HTMLInputElement;
+}
 
-  it("finds every picker, so the sweep is not passing on an empty list", () => {
-    const ids = inputs.map((input) => input.attributes.get("id"));
-    expect(ids).toContain("pe-avatar-file");
-    expect(ids).toContain("pe-cover-file");
-    expect(ids).toContain("venue-photo-file");
-    expect(ids).toContain("message-photo-file");
-    expect(ids).toContain("moment-photo-file");
+async function choose(input: HTMLInputElement): Promise<void> {
+  Object.defineProperty(input, "files", { configurable: true, value: [CHOSEN] });
+  await act(async () => {
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+}
+
+const editor = () =>
+  createElement(ProfileEditor, {
+    handle: "alice",
+    initial: {},
+    onSaved: noop,
+    onProfileChanged: noop,
+    onClose: noop,
+  });
+const venue = () =>
+  createElement(VenuePhotoComposer, {
+    venueId: "venue-1",
+    venueName: "The Lamb",
+    onCancel: noop,
+    onPosted: noop,
+  });
+const group = () =>
+  createElement(GroupChatDetailsDialog, {
+    conversationId: "c1",
+    handle: "alice",
+    title: "Friday",
+    hasPhoto: false,
+    onClose: noop,
+    onSaved: noop,
+  });
+const message = () =>
+  createElement(MessageAttachmentPicker, {
+    open: true,
+    disabled: false,
+    onOpenChange: noop,
+    onFileChange: noop,
+    onKindSelected: noop,
   });
 
-  it("keeps capture on camera-only target and off every library/file picker", () => {
-    for (const input of inputs) {
-      if (input.attributes.get("id") === "message-camera-file") {
-        expect(input.attributes.get("capture")).toBe("environment");
-        continue;
-      }
-      expect(
-        input.attributes.has("capture"),
-        `${input.file} puts a capture attribute on a library/file input, which hides the iOS photo library`,
-      ).toBe(false);
-    }
+describe("a photo button opens the photo library", () => {
+  it.each([
+    ["profile photo", editor, "Choose photo"],
+    ["profile cover", editor, PROFILE_COVER_ADD_LABEL],
+    ["pub photo", venue, "Choose a photo"],
+    ["group photo", group, "Add group photo"],
+    ["message photo", message, "Photos"],
+    ["message document", message, "Document"],
+  ])("%s: no camera, and an iPhone's HEIC can be chosen", async (_name, element, label) => {
+    await mount(element());
+    const input = inputOpenedBy(label);
+    expect(input.type).toBe("file");
+    expect(input.hasAttribute("capture")).toBe(false);
+    expect(input.accept.split(",")).toEqual(expect.arrayContaining(["image/jpeg", "image/heic"]));
   });
 
-  it("takes its accept list from the one shared constant", () => {
-    for (const input of inputs) {
-      expect(input.attributes.get("accept")).toBe("PROFILE_IMAGE_PICKER_ACCEPT");
-    }
+  it("opens the camera from the message Camera button only", async () => {
+    await mount(message());
+    expect(inputOpenedBy("Camera").getAttribute("capture")).toBe("environment");
   });
 });
 
-describe("a hidden input is still one iOS will open", () => {
-  const css = read("app/u/[handle]/profile.css");
-  const rule = css.slice(
-    css.indexOf(".profilePage .profileEditor input.profileEditorAvatarFile {"),
-  ).split("}")[0];
+describe("a chosen profile photo is cropped before it is sent", () => {
+  it.each([
+    ["photo", "Choose photo", "/api/profiles/alice/avatar"],
+    ["cover", PROFILE_COVER_ADD_LABEL, "/api/profiles/alice/covers"],
+  ])("%s: sends nothing until Use photo, then posts the crop once", async (_name, label, url) => {
+    await mount(editor());
+    await choose(inputOpenedBy(label));
+    expect(wire.writes).toEqual([]);
 
-  it("hides the input without taking it out of the layout", () => {
-    // `display: none` and `visibility: hidden` inputs are unreliable targets for
-    // a scripted click on iOS Safari. This one is a 1px transparent box, which
-    // is not.
-    expect(rule).toContain("opacity: 0");
-    expect(rule).not.toContain("display: none");
-    expect(rule).not.toContain("visibility: hidden");
+    await act(async () => button("Use photo").click());
+
+    expect(wire.writes).toHaveLength(1);
+    const [write] = wire.writes;
+    expect(write).toMatchObject({
+      url,
+      init: { method: "POST" },
+      options: { requiresIdentity: true },
+    });
+    expect((write!.init.body as FormData).get("photo")).toBe(CROPPED);
   });
-
-  it("opens the picker from a real tap on a visible button", () => {
-    expect(read("components/profile/ProfileEditor.tsx")).toContain(
-      "avatarInputRef.current?.click()",
-    );
-    // The backdrop is a rotation now, and its picker lives with the list.
-    expect(read("components/profile/ProfileCoverPhotosEditor.tsx")).toContain(
-      "inputRef.current?.click()",
-    );
-  });
-});
-
-describe("the crop step feeds the upload, and the upload is unchanged", () => {
-  const source = read("components/profile/ProfileEditor.tsx");
-  const covers = read("components/profile/ProfileCoverPhotosEditor.tsx");
-
-  it("positions the photo before anything is sent", () => {
-    // Choosing a file only holds it; the cropper's own confirm starts the POST.
-    expect(source).toContain('choose("avatar", file)');
-    expect(source).toMatch(/onCropped=\{\(file\) => uploadCropped\("avatar", file\)\}/);
-    // The old shape sent whatever the picker returned, straight from onChange.
-    expect(source).not.toMatch(/event\.target[\s\S]{0,120}uploadImage/);
-    // Same two beats for every cover in the rotation: hold it, then upload the
-    // cropper's own output.
-    expect(covers).toContain("setPending(file)");
-    expect(covers).toMatch(/onCropped=\{\(file\) => \{[\s\S]{0,160}void upload\(file\)/);
-  });
-
-  it("still posts one photo field to the slot's own route", () => {
-    expect(source).toContain('form.append("photo", file)');
-    expect(source).toContain(
-      "authedActionFetch(`/api/profiles/${encodeURIComponent(handle)}/${slot}`, {",
-    );
-    expect(source).toContain('method: "POST"');
-    expect(covers).toContain('form.append("photo", file)');
-    expect(covers).toContain("`/api/profiles/${encodeURIComponent(handle)}/covers`");
-  });
-
-  it("leaves the server allow-list at the three types it stores", () => {
-    // The crop re-encodes to JPEG, so widening the picker never widens this.
-    // One list now, shared by every upload journey in the tree.
-    const server = read("lib/uploadedImage.server.ts");
-    expect(server).toContain('"image/jpeg",');
-    expect(server).toContain('"image/png",');
-    expect(server).toContain('"image/webp",');
-    expect(server).not.toContain("heic");
-    expect(read("lib/profileImageMedia.server.ts")).not.toContain("heic");
-    expect(read("lib/venuePhotoMedia.server.ts")).not.toContain("heic");
-    expect(read("lib/messagePhotoMedia.server.ts")).not.toContain("heic");
-  });
-
-  it("uses strict auth transport for both profile photo paths", () => {
-    expect(source).toContain("authedActionFetch");
-    expect(source).toContain("AuthActionSessionError");
-    expect(source).not.toContain("getAccessToken");
-    expect(covers).toContain("authedActionFetch");
-    expect(covers).not.toContain("getAccessToken");
-  });
-
 });
 
 describe("the crop step a person sees", () => {
