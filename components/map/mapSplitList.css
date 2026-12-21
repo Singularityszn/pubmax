@@ -45,6 +45,14 @@
     z-index: calc(var(--z-map-panel) + 2);
   }
 
+  /* The venue springs into the column from its right edge. While it travels,
+     the part past the column edge is clipped, so the sheet never sweeps over
+     the map. At rest SpringDrawer leaves the variable unset, the declaration
+     is invalid, and nothing is clipped. */
+  .appShell:has(> .mapSplitList).detail-open > .mapDrawer.right.open {
+    clip-path: inset(-100vh calc(var(--drawer-spring-x) * 1%) -100vh -100vw);
+  }
+
   .appShell:has(> .mapSplitList).detail-open > .mapDrawer.right.open .mapDrawerHead > .surfaceNavBack--desktop-list {
     display: inline-flex;
   }
@@ -146,7 +154,7 @@
     display: none;
   }
 
-  .appShell:has(> .mapSplitList):is(.planning-open, .story-open):has(.mapRail) .mapStage .maplibregl-ctrl-top-right {
+  .appShell:has(> .mapSplitList):is(.planning-open, .story-open):has(.mapRail:not(:empty)) .mapStage .maplibregl-ctrl-top-right {
     right: var(--map-chrome-inset, 10px);
   }
 

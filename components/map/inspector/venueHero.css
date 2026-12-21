@@ -171,15 +171,6 @@
   display: none;
 }
 
-/* The price beside the name is the sheet's display figure, set at the badge's
-   own display size (PriceBadge.module.css). */
-.venueHeroPrice .priceBadge {
-  min-block-size: 3.25rem;
-  padding-inline: var(--space-3);
-  font-size: var(--text-2xl);
-  letter-spacing: var(--tracking-tight);
-}
-
 /* An estimate keeps no badge, but it is the same display figure. */
 .venueHeroPrice [data-price-estimate] {
   font-size: var(--text-2xl);
@@ -193,8 +184,8 @@
    hidden, so the head keeps its title there. */
 @media (max-width: 640px) {
   .mobileSharedSheet .venueHero {
-    min-height: 150px;
-    height: 150px;
+    min-height: var(--venue-cover-height);
+    height: var(--venue-cover-height);
     margin: -8px -16px var(--space-2);
     border-radius: 0;
   }
@@ -205,7 +196,83 @@
   }
 
   .mobileSharedSheet .venueHeroHead {
+    container: venue-intro / inline-size;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
     margin-bottom: var(--space-2);
+  }
+
+  .mobileSharedSheet .venueHeroHead .venueHeroName {
+    flex: 1 1 9rem;
+    overflow-wrap: anywhere;
+  }
+
+  .mobileSharedSheet .venueHeroName h3 {
+    font-size: var(--text-lg);
+  }
+
+  .mobileSharedSheet .venueHeroPriceActions {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  @container venue-intro (max-width: 20rem) {
+    .mobileSharedSheet .venueHeroHead .venueHeroName {
+      display: contents;
+    }
+
+    .mobileSharedSheet .venueHeroName h3 {
+      flex-basis: 100%;
+    }
+
+    .mobileSharedSheet .venueHeroMeta {
+      margin: 0;
+    }
+
+    .mobileSharedSheet .venueHeroWhere {
+      order: 1;
+      margin-top: 0;
+    }
+
+    .mobileSharedSheet .venueHeroPriceActions {
+      display: flex;
+      flex: 1 1 100%;
+      align-items: center;
+      flex-wrap: wrap;
+      justify-content: space-between;
+    }
+
+    .mobileSharedSheet .venueHeroPrice,
+    .mobileSharedSheet .venueHeroPrice > span {
+      justify-items: start;
+      text-align: start;
+    }
+  }
+
+  .mobileSharedSheet .venueHeroPrice [data-price-estimate] {
+    font-size: var(--text-xl);
+    min-block-size: 2.5rem;
+  }
+
+  .mobileSharedSheet .venueHeroPrice small.venuePeekDrink {
+    max-inline-size: 11rem;
+    justify-content: end;
+    white-space: normal;
+  }
+
+  .mobileSharedSheet .venueHeroPrice .venuePeekDrink > span:first-child {
+    overflow: visible;
+  }
+
+  .mobileSharedSheet .venueInspector > .venueTabPanel {
+    margin-top: var(--space-2);
+    padding-top: var(--space-1);
+  }
+
+  .mobileSharedSheet:has(.venueHero) .mobileSharedSheetGrab {
+    background: var(--color-surface-raised);
+    box-shadow: 0 0 0 1px var(--hairline-strong), var(--shadow-sm);
   }
 
   /* At night the sign hangs on the sheet's own surface, not on a second grey. */
@@ -214,11 +281,12 @@
   }
 
   .mobileSharedSheet {
+    --venue-cover-height: clamp(124px, 18dvh, 150px);
     --venue-actions-edge: var(--space-3);
     --venue-actions-gap: var(--space-2);
   }
 
-  /* Like, Want to try and Share sit in the head's row, across from the way
+  /* Been here, Want to visit and Share sit in the head's row, across from the way
      out. They stack above the floating head, or it takes their taps. */
   .mobileSharedSheet .venueHeroActions {
     top: 10px;
@@ -240,7 +308,7 @@
   }
 
   .mobileSharedSheet .venueHero > .venueImage--sign .pubSign--compact .pubSign__art {
-    max-height: 60px;
+    max-height: calc(var(--venue-cover-height) - 90px);
   }
 
   .mobileSharedSheet .venueHero .pubSign__tag {
@@ -251,21 +319,38 @@
     text-align: center;
   }
 
+  /* A sheet still waiting for its pub keeps the photo's room and the floating
+     head, so nothing moves when the photo arrives. */
+  .mobileSharedSheet.right:not(.sheet-peek) .mobileSharedSheetBody > .venueSheetSkeleton {
+    align-content: start;
+  }
+
+  .mobileSharedSheet.right:not(.sheet-peek) .mobileSharedSheetBody > .venueSheetSkeleton::before {
+    content: "";
+    height: var(--venue-cover-height);
+    margin: -20px -34px 0;
+    background: var(--color-surface-panel);
+  }
+
+  html[data-theme="dark"] .mobileSharedSheet.right:not(.sheet-peek) .mobileSharedSheetBody > .venueSheetSkeleton::before {
+    background: transparent;
+  }
+
   /* The way out moves to the left of the head. */
-  .mobileSharedSheet.right:not(.sheet-peek):has(.venueHero) > .mobileSharedSheetHeader .surfaceNavHome {
+  .mobileSharedSheet.right:not(.sheet-peek):has(.venueHero, .venueSheetSkeleton) > .mobileSharedSheetHeader .surfaceNavHome {
     grid-column: 1;
     grid-row: 1;
   }
 
   /* A sheet opened over another sheet has a Back in that cell. The way out
      stands beside it, never on it. */
-  .mobileSharedSheet.right:not(.sheet-peek):has(.venueHero) > .mobileSharedSheetHeader .surfaceNavBack + .surfaceNavHome {
+  .mobileSharedSheet.right:not(.sheet-peek):has(.venueHero, .venueSheetSkeleton) > .mobileSharedSheetHeader .surfaceNavBack + .surfaceNavHome {
     grid-column: 2;
     justify-self: start;
     margin-left: var(--space-2);
   }
 
-  .mobileSharedSheet.right:not(.sheet-peek):has(.venueHero) > .mobileSharedSheetHeader {
+  .mobileSharedSheet.right:not(.sheet-peek):has(.venueHero, .venueSheetSkeleton) > .mobileSharedSheetHeader {
     position: absolute;
     inset: 0 0 auto;
     z-index: 2;
@@ -274,19 +359,19 @@
     animation: none;
   }
 
-  /* The name starts 158px below the sheet top. Finish the solid 66px
+  /* The name starts 8px below the photo. Finish the solid 66px
      header before the name passes under the close button. */
   @supports (animation-timeline: scroll()) {
-    .mobileSharedSheet.right:not(.sheet-peek):has(.venueHero) > .mobileSharedSheetHeader {
+    .mobileSharedSheet.right:not(.sheet-peek):has(.venueHero, .venueSheetSkeleton) > .mobileSharedSheetHeader {
       animation: venueHeroHeadFill linear both;
       animation-timeline: --sheet-body;
-      animation-range: 68px 92px;
+      animation-range: calc(var(--venue-cover-height) - 82px) calc(var(--venue-cover-height) - 58px);
     }
 
-    .mobileSharedSheet.right:not(.sheet-peek):has(.venueHero) > .mobileSharedSheetHeader h2 {
+    .mobileSharedSheet.right:not(.sheet-peek):has(.venueHero, .venueSheetSkeleton) > .mobileSharedSheetHeader h2 {
       animation: venueHeroTitleFade linear both;
       animation-timeline: --sheet-body;
-      animation-range: 92px 116px;
+      animation-range: calc(var(--venue-cover-height) - 58px) calc(var(--venue-cover-height) - 34px);
     }
   }
 
@@ -319,22 +404,26 @@
     }
   }
 
-  .mobileSharedSheet.right:not(.sheet-peek):has(.venueHero) > .mobileSharedSheetHeader h2 {
+  .mobileSharedSheet.right:not(.sheet-peek):has(.venueHero, .venueSheetSkeleton) > .mobileSharedSheetHeader h2 {
     min-width: 0;
     opacity: 0;
     visibility: hidden;
     pointer-events: none;
-    white-space: nowrap;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow-wrap: anywhere;
     overflow: hidden;
-    text-overflow: ellipsis;
-    font-size: var(--text-base);
+    /* This repeat of the full title gets two lines inside the 66px bar. */
+    font-size: min(var(--text-base), 24px);
   }
 
-  .mobileSharedSheet.right:not(.sheet-peek):has(.venueHero) > .mobileSharedSheetHeader:has(.surfaceNavBack + .surfaceNavHome) h2 {
+  .mobileSharedSheet.right:not(.sheet-peek):has(.venueHero, .venueSheetSkeleton) > .mobileSharedSheetHeader:has(.surfaceNavBack + .surfaceNavHome) h2 {
     margin-left: 52px;
   }
 
-  .mobileSharedSheet.right:not(.sheet-peek):has(.venueHero) > .mobileSharedSheetHeader :is(.surfaceNavBack, .surfaceNavHome) {
+  .mobileSharedSheet.right:not(.sheet-peek):has(.venueHero, .venueSheetSkeleton) > .mobileSharedSheetHeader :is(.surfaceNavBack, .surfaceNavHome) {
     background: var(--control-secondary-surface);
     color: var(--color-text);
     box-shadow: var(--shadow-sm);

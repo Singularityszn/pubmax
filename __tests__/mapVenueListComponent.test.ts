@@ -113,20 +113,27 @@ describe("MapVenueList", () => {
     } finally { act(() => root.unmount()); host.remove(); vi.unstubAllGlobals(); vi.useRealTimers(); }
   });
 
-  it("shows a listed price without its source or date on a phone", () => {
+  it("shows one listed price on a phone while the linked base pin retires, and keeps a different pub with the same name", () => {
     (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     vi.stubGlobal("matchMedia", () => ({ matches: true, addEventListener: () => {}, removeEventListener: () => {} }));
     const host = document.createElement("div");
     document.body.append(host);
     const root = createRoot(host);
+    const base = ["venue-example", "venue-elsewhere"].map((curatedVenueId, index) => {
+      const id = `base-${index}`;
+      const name = "Example pub";
+      return { id, name, priceLabel: "Other pub", pub: { id, name, lng: -1.55, lat: 53.8, address: "", curatedVenueId, kind: "pub" as const } };
+    });
     act(() => root.render(createElement(MapVenueList, {
-      model: { rows: [{ id: "venue-example", name: "Example pub", typeLabel: "Pub", priceLabel: "£5.00", anchor: null,
+      model: { uncappedPints: true, rows: [{ id: "venue-example", name: "Example pub", typeLabel: "Pub", priceLabel: "£5.00", anchor: null,
         priceEvidence: { priceGbp: 5, priceLabel: "£5.00" } }], total: 1, shown: 1, truncated: false, coverageNote: null },
-      phone: true, ukBaseModel: emptyBase, cityName: "Leeds", open: true, loaded: true,
+      phone: true, ukBaseModel: { rows: base, total: 2, shown: 2, truncated: false }, cityName: "Leeds", open: true, loaded: true,
       onOpenChange: () => {}, onSelectVenue: () => {}, onSelectUkBasePub: () => {}, onPrefetchVenue: () => {},
     })));
     try {
       expect(document.body.textContent).toContain("£5.00");
+      const ids = Array.from(document.querySelectorAll<HTMLElement>(".mapVenueListItem"), (row) => row.dataset.venueId);
+      expect(ids.sort()).toEqual(["base-1", "venue-example"]);
       expect(document.body.textContent).not.toContain("Example source");
       expect(document.body.textContent).not.toContain("26 Jul 2026");
     } finally {
