@@ -44,7 +44,17 @@ beforeAll(async () => {
 }, 600_000);
 afterAll(async () => { if (database) await database.stop(); });
 beforeEach(() => {
-  if (!skip) database.sql("truncate public.pint_drops, public.community_prices, pubmax_private.price_point_writes cascade");
+  if (skip) return;
+  // Awards use the database clock. Start the fixture after the reset if a
+  // sequence of writes could straddle London midnight, including during BST.
+  database.sql(`
+    with reset as (
+      select ((statement_timestamp() at time zone 'Europe/London')::date + 1)::timestamp
+        at time zone 'Europe/London' as midnight
+    )
+    select pg_sleep_until(midnight) from reset where midnight <= clock_timestamp() + interval '5 seconds';
+    truncate public.pint_drops, public.community_prices, pubmax_private.price_point_writes cascade;
+  `);
 });
 
 describe.skipIf(skip !== null)("price points", () => {
