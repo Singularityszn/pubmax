@@ -66,6 +66,7 @@ function MapJourney() {
         onFiltersChange={noop}
         searchSettled
         filteredVenueCount={10}
+        searchPicked={false}
         searchableVenueCount={10}
         zoneIndex={computeZonePintIndex([])}
         experienceLens="all"
