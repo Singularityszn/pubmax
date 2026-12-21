@@ -26,7 +26,7 @@ import {
 
 export { POINT_ROW_GRACE_MS } from "@/lib/whatsOnRowShape.mjs";
 
-export type WhatsOnListedWindow = "tonight" | "tomorrow_night" | "this_weekend";
+type WhatsOnListedWindow = "tonight" | "tomorrow_night" | "this_weekend";
 
 export const WHATS_ON_KINDS = ["sport", "quiz", "deal", "music", "event"] as const;
 export type WhatsOnKind = (typeof WHATS_ON_KINDS)[number];

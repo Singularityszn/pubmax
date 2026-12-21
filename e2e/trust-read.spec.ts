@@ -174,10 +174,12 @@ for (const viewport of [
 
         if (viewport.name === "phone") {
           // The peek chip a phone shows over the sheet carries the same state.
-          const peek = page.locator(`[data-venue-hero-price] [data-pint-trust="${state}"]`);
+          // Neighbouring pubs' sheets stay mounted out of view, so read the selected one.
+          const hero = page.getByRole("dialog", { name: COMMUNITY_SHEET_FIXTURE_VENUE_NAME, exact: true }).locator("[data-venue-hero-price]");
+          const peek = hero.locator(`[data-pint-trust="${state}"]`);
           await expect(peek).toBeVisible({ timeout: 15_000 });
           await expect(peek).toContainText("£4.50");
-          await expect(page.locator("[data-venue-hero-price]")).not.toContainText("No price yet");
+          await expect(hero).not.toContainText("No price yet");
         } else {
           // The action card at the top of the desktop sheet carries the same
           // state, so the two prices on one sheet can never disagree.
