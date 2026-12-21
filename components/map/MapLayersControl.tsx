@@ -150,16 +150,19 @@ export default function MapLayersControl({
     if (!open) return;
     function onPointer(event: MouseEvent | TouchEvent) {
       const root = rootRef.current;
-      if (!root) return;
-      if (event.target instanceof Node && !root.contains(event.target)) {
-        closePanel();
-      }
+      window.removeEventListener("click", closePanel);
+      if (!root || !(event.target instanceof Element) || root.contains(event.target)) return;
+      // The story card moves when this panel closes, so a press on its buttons ends first.
+      if (!event.target.closest(".bandOnboardingChip")) closePanel();
+      // Only the main button, or a touch, ends in a click.
+      else if (!("button" in event) || (event.button === 0 && !event.ctrlKey)) window.addEventListener("click", closePanel, { once: true });
     }
     window.addEventListener("mousedown", onPointer);
     window.addEventListener("touchstart", onPointer, { passive: true });
     return () => {
       window.removeEventListener("mousedown", onPointer);
       window.removeEventListener("touchstart", onPointer);
+      window.removeEventListener("click", closePanel);
     };
     // closePanel closes over activeBandId; rebind when open/band changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps -- intentional close capture

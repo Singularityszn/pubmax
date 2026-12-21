@@ -597,7 +597,7 @@ describe("service worker map cache", () => {
       } as Request,
     );
     await expect(planNavigation.response).resolves.toBe(planResponse);
-    expect(importScripts).toHaveBeenCalledWith("/sw-plan-cache.js?v=target", "/sw-shelf.js?v=target");
+    expect(importScripts).toHaveBeenCalledWith("/sw-plan-cache.js?v=target", "/sw-shelf.js?v=target", "/sw-crawl-pack.js?v=target");
   });
 
   it.each([

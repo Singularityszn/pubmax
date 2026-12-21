@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { isPlanPresentation, planRevealScope, type PlanPresentation } from "@/lib/planPresentation";
 import { discardBody } from "@/lib/responseBody";
@@ -182,22 +183,33 @@ export function PlanMysteryControls({ host = false }: { host?: boolean }) {
   </section>;
 }
 
+/** A stop's name, open to its pub page. That page is the one the phone saves for a night without signal. */
+export function PlanStopLink({ venueId, name }: { venueId: string; name: string }) {
+  return <Link className="planStopLink" prefetch={false} href={`/pubs/${encodeURIComponent(venueId)}`}>{name}</Link>;
+}
+
 export function MysteryStopTitle({ venueId, name, position, alreadyVisited = false }: {
   venueId: string; name: string; position: number; alreadyVisited?: boolean;
 }) {
   const context = usePlanNightPresentation();
   const hidden = context?.value?.mysteryEnabled && position > 0 && !alreadyVisited
     && !context.revealed.includes("*") && !context.revealed.includes(venueId);
-  if (!hidden) return <strong className="planMystery__revealed">{name}</strong>;
+  if (!hidden) return <strong className="planMystery__revealed"><PlanStopLink venueId={venueId} name={name} /></strong>;
   return <Button type="button" variant="secondary" className="planMystery__envelope" onClick={() => context.reveal(venueId)}>
     <Mail size={20} aria-hidden="true" /> Open stop {position + 1}
   </Button>;
 }
 
 export function MysteryGlanceLine({ venueId, position, alreadyVisited = false, children }: { venueId?: string; position: number; alreadyVisited?: boolean; children: ReactNode }) {
-  const context = usePlanNightPresentation();
-  if (venueId && position > 0 && !alreadyVisited && context?.value?.mysteryEnabled && !context.revealed.includes("*") && !context.revealed.includes(venueId)) {
-    return <>Stop {position + 1} is sealed below.</>;
-  }
+  const isSealed = useSealedStops();
+  if (venueId && !alreadyVisited && isSealed({ venueId, position })) return <>Stop {position + 1} is sealed below.</>;
   return <>{children}</>;
+}
+
+/** Tells whether a stop is still in its envelope, by the same rule as MysteryStopTitle. */
+export function useSealedStops(visitedPositions: readonly number[] = []) {
+  const context = usePlanNightPresentation();
+  return ({ venueId, position }: { venueId: string; position: number }): boolean =>
+    Boolean(context?.value?.mysteryEnabled) && position > 0 && !visitedPositions.includes(position)
+    && !context?.revealed.includes("*") && !context?.revealed.includes(venueId);
 }

@@ -704,10 +704,11 @@ export default function SocialComposer({
   }, [open]);
 
   useEffect(() => {
-    if (!feedback || feedbackIsStatus) return;
+    if (!feedback) return;
     window.requestAnimationFrame(() => {
-      feedbackRef.current?.focus();
-      feedbackRef.current?.scrollIntoView({ block: "nearest" });
+      if (!feedbackIsStatus) feedbackRef.current?.focus();
+      // "nearest" stops with the message under the sticky header.
+      feedbackRef.current?.scrollIntoView({ block: "center" });
     });
   }, [feedback, feedbackIsStatus]);
 

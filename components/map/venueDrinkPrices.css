@@ -188,3 +188,9 @@
   font-size: var(--text-xs);
   font-weight: 400;
 }
+
+/* The report joins the price block above it: one line between the two, not two. */
+.venueTabPanel .contributorPrice + .venuePriceReportBelow {
+  margin-top: 0;
+  border-top: 0;
+}

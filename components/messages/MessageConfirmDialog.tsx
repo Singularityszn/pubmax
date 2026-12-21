@@ -19,6 +19,7 @@ export default function MessageConfirmDialog({
   title,
   line,
   confirmLabel,
+  cancelLabel = "Cancel",
   busy,
   error,
   onConfirm,
@@ -27,6 +28,7 @@ export default function MessageConfirmDialog({
   title: string;
   line: string;
   confirmLabel: string;
+  cancelLabel?: string;
   busy: boolean;
   error: string;
   onConfirm: () => void;
@@ -71,7 +73,7 @@ export default function MessageConfirmDialog({
         ) : null}
         <div className="messageConfirmActions">
           <Button ref={cancelRef} variant="secondary" disabled={busy} onClick={onCancel}>
-            Cancel
+            {cancelLabel}
           </Button>
           <Button variant="danger" disabled={busy} onClick={onConfirm}>
             {confirmLabel}
