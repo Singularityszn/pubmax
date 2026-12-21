@@ -60,7 +60,7 @@ afterEach(async () => { await act(async () => root.unmount()); container.remove(
 
 describe("Ledger price record", () => {
   it("shows Hatton's public price and serving without attribution after the live read", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => answer(report)));
+    vi.stubGlobal("fetch", vi.fn(async () => answer(report, "absent")));
     await render();
     expect(container.textContent).toContain("£4.70");
     expect(container.textContent).toContain("Lager · Pint");
@@ -77,6 +77,17 @@ describe("Ledger price record", () => {
     await act(async () => root.render(view(null, "venue-1vle947", { estimate })));
     expect(container.textContent).toMatch(/£6\.50.*A drinker logged £4\.70\./);
     expect(container.querySelector("a")?.getAttribute("href")).toBe("/p/hatton-report");
+  });
+  it.each([
+    ["unknown", /did not answer just now\. Try again.*A drinker logged £4\.70\./],
+    ["present", /A public price is on record\..*A drinker logged £4\.70\./],
+  ])("does not give an unconfirmed report the price's place while another price is %s", async (presence, shown) => {
+    const estimate = { priceGbp: 6.5, basis: "regional_baseline", sampleSize: 120, computedAt: "2026-10-01T12:00:00Z" };
+    vi.stubGlobal("fetch", vi.fn(async () => answer(report, presence)));
+    await act(async () => root.render(view(null, "venue-1vle947", { estimate })));
+    expect(container.textContent).toMatch(shown);
+    expect(container.querySelector(".priceBadge")).toBeNull();
+    expect(container.querySelector("[data-current-price]")?.getAttribute("data-current-price")).toBe("none");
   });
   it("shows a confirmed report and no estimate", async () => {
     const estimate = { priceGbp: 6.5, basis: "regional_baseline", sampleSize: 120, computedAt: "2026-10-01T12:00:00Z" };

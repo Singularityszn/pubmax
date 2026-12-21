@@ -640,6 +640,19 @@ describe("the rendered Overview carries exactly one price door", () => {
     expect(doorCount(html)).toBe(1);
   });
 
+  it.each([
+    ["an estimate", {}, "£6.50"],
+    ["a listed price", { cheapestPrice: 5.9 }, "£5.90"],
+  ])("puts a report that nobody confirmed below %s", (_name, fields, figure) => {
+    const priced = venue({ ...fields, bundlePrices: { estimate: { priceGbp: 6.5, computedAt: daysAgo(1), basis: "regional_baseline:camden", sampleSize: 8 } } });
+    const state = communityPrices(VENUE_ID);
+    const row = { id: "row", venueId: VENUE_ID, drinkCategory: "beer" as const, priceGbp: 3.13, submittedAt: NOW - DAY_MS, source: "community" as const };
+    const html = renderOverview([], priced, { dropReadStatus: "ready", communityState: { ...state, byVenueId: new Map([[VENUE_ID, [row]]]) } });
+    expect(html.indexOf(figure)).toBeGreaterThan(-1);
+    expect(html.indexOf("A drinker logged £3.13.")).toBeGreaterThan(html.indexOf(figure));
+    expect(html.split("£3.13")).toHaveLength(2);
+  });
+
   it("retains a drinker's figure during refresh and distinguishes failed reads from an empty pub", () => {
     const held = renderOverview(FIXTURES.corroborated(), venue(), { dropReadStatus: "idle", priceReadStatus: "loading" });
     expect(held).toContain("£4.50");

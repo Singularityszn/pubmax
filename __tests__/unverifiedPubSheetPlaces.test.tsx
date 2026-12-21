@@ -299,6 +299,28 @@ it.each([
   }
 });
 
+it.each([
+  ["puts a confirmed Pint Drop above a report that nobody confirmed", { dropPrice: { latestContributorPrice: 3.93, latestContributorAt: Date.now() } }, "empty", /^£3\.93.*A drinker logged £4\.10\./],
+  ["waits for the Pint Drops before a report can lead", { dropReadStatus: "idle" as const }, "empty", /^Loading prices….*A drinker logged £4\.10\./],
+  ["keeps the report below when the Pint Drops did not answer", { dropReadStatus: "unavailable" as const }, "empty", /^A drinker logged £4\.10\./],
+  ["keeps the report below when the listed price did not answer", {}, "unavailable", /^A drinker logged £4\.10\./],
+  ["shows the report as the price when every read says that there is no other", {}, "empty", /^£4\.10/],
+])("%s", async (_name, props, listedPriceStatus, shown) => {
+  const row = { id: "row", venueId: pub.id, drinkCategory: "beer" as const, priceGbp: 4.1, submittedAt: Date.now() - 60_000, source: "community" as const };
+  vi.stubGlobal("fetch", vi.fn(async () => Response.json({ listedPriceStatus })));
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  try {
+    await act(async () => root.render(createElement(UnverifiedPubSheet, {
+      pub, communityPrices: { ...communityPrices, byVenueId: new Map([[pub.id, [row]]]) }, ...props,
+    })));
+    expect(container.querySelector(".contributorPrice")?.textContent).toMatch(shown);
+    expect(container.querySelector(".unverifiedPubLead")?.textContent ?? "").not.toContain("No regular drink price");
+  } finally {
+    await act(async () => root.unmount());
+  }
+});
+
 it("points to the menu at a wine-only bar and clears the tag on an empty neighbour", async () => {
   const bar = { ...pub, kind: "bar" as const };
   const wine = {

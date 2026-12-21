@@ -207,7 +207,7 @@ export function LedgerPriceRecord({ venueId, sourcedPrice, bundle, publishedPric
   // A cached document cannot establish complete public-price absence.
   const readableBundle = state.status === "ready" && state.log.publicPricePresence === "absent" ? bundle : { ...bundle, estimate: null };
   const reportLanes = ledgerReportLanes(publicPint);
-  const priceLane = venuePriceLane(
+  const decidedLane = venuePriceLane(
     pintVenue,
     reportLanes.contributor,
     sourcedPrice,
@@ -215,6 +215,12 @@ export function LedgerPriceRecord({ venueId, sourcedPrice, bundle, publishedPric
     reportLanes.provisional,
     reportLanes.disputed,
   );
+  // This page holds no price of its own, and the presence read did not say "absent". Another price can exist, so an
+  // unconfirmed report does not take its place.
+  const holdsReport = state.status === "ready" && state.log.publicPricePresence !== "absent"
+    && (publishedPrice.publishedLane === null || publishedPrice.publishedLane.lane === "estimate")
+    && (decidedLane?.lane === "provisional" || decidedLane?.lane === "disputed");
+  const priceLane = holdsReport ? null : decidedLane;
   const publishedLane = publishedPrice.publishedLane?.lane === "estimate" && !readableBundle.estimate
     ? null : publishedPrice.publishedLane;
   const currentPriceGbp = priceLane ? venuePriceLaneObservedGbp(priceLane) : undefined;
@@ -222,7 +228,7 @@ export function LedgerPriceRecord({ venueId, sourcedPrice, bundle, publishedPric
   const publishedRecord = publicPint && publishedLane?.lane === "estimate" && !keepsEstimate ? null
     : <LedgerPublishedPriceRecord publishedLane={publishedLane} listedPint={listedPint} venueId={venueId} />;
   const reportRecord = publicPint ? <>
-    {keepsEstimate && (publicPint.split || publicPint.priceGbp !== null) ? (
+    {(keepsEstimate || holdsReport) && (publicPint.split || publicPint.priceGbp !== null) ? (
       <p>{loggedPricesSentence(publicPint.split?.prices ?? [publicPint.priceGbp!])}</p>
     ) : publicPint.split ? <p>{joinPriceFigures(publicPint.split.prices)}</p> : publicPint.priceGbp !== null ? (
       <p><PriceBadge>{formatGbp(publicPint.priceGbp)}</PriceBadge>{" "}{displayDrinkName(publicPint.drink) || "Beer"} · Pint</p>
@@ -235,13 +241,14 @@ export function LedgerPriceRecord({ venueId, sourcedPrice, bundle, publishedPric
   return (
     <section className="ledgerSection" aria-labelledby="ledgerPriceHeading">
       <h2 className="ledgerSectionTitle" id="ledgerPriceHeading">Price record</h2>
-      {priceLane && !keepsEstimate && venuePriceLaneIsDrinkerLog(priceLane) ? <>{reportRecord}{publishedRecord}</> : <>{publishedRecord}{reportRecord}</>}
+      {priceLane && !keepsEstimate && venuePriceLaneIsDrinkerLog(priceLane) ? <>{reportRecord}{publishedRecord}</> : <>{publishedRecord}{holdsReport ? null : reportRecord}</>}
       {!priceLane && state.status === "ready" && state.log.publicPricePresence === "absent" ? <p>No pint price is on record yet.</p>
         : !priceLane && state.status === "ready" && state.log.publicPricePresence === "present" ? <p>A public price is on record.</p>
         : !priceLane && (state.status === "unavailable" || state.status === "ready") ? <p role="status">
           The price record did not answer just now.{" "}
           <button type="button" className="ledgerMapLink" onClick={reload}>Try again</button>
         </p> : !priceLane ? <p role="status">Loading…</p> : null}
+      {holdsReport ? reportRecord : null}
       <VenuePriceHistory venueId={venueId} currentPriceGbp={currentPriceGbp} history={history} />
     </section>
   );

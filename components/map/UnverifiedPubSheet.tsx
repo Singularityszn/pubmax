@@ -16,6 +16,7 @@ import { venueDirectionsUrl } from "@/lib/venueJourney";
 import { Button } from "@/components/ui/button";
 import PriceBadge from "@/components/PriceBadge";
 import CommunityPriceReport from "@/components/map/CommunityPriceReport";
+import LoggedPriceNote from "@/components/map/LoggedPriceNote";
 import DataCreditsLink from "@/components/legal/DataCreditsLink";
 import VenueHygiene from "@/components/map/VenueHygiene";
 import VenueListedBuilding from "@/components/map/VenueListedBuilding";
@@ -33,11 +34,11 @@ import {
   type CommunityPricesState,
 } from "@/components/map/useCommunityPrices";
 
-import {
-  mapPintOf,
-  type CommunityPrice,
-} from "@/lib/communityPrice";
-import { loggedPricesSentence } from "@/lib/pintDropAgreement";
+import type { CommunityPrice } from "@/lib/communityPrice";
+import { basePubPrice } from "@/lib/basePubPrice";
+import type { PintTrustSignalFields } from "@/lib/pintTrust";
+import type { VenueDropReadStatus } from "@/lib/venueDropRead";
+import { PRICE_PENDING_LINE } from "@/lib/venuePriceLane";
 import { DEFAULT_DRINK_LANE } from "@/lib/drinkLanes";
 import type { Drink, DrinkCategory } from "@/lib/drinks";
 import { parsePublicOverlay, type PublicHarvestOverlay } from "@/lib/harvestFold";
@@ -74,6 +75,9 @@ type UnverifiedPubSheetProps = {
   pub: UkBasePub;
   priceRequested?: boolean;
   communityPrices: CommunityPricesState;
+  /** This pub's Pint Drops, read once by `usePintDrops`. */
+  dropPrice?: Pick<PintTrustSignalFields, "latestContributorPrice" | "latestContributorAt"> | null;
+  dropReadStatus?: VenueDropReadStatus;
   experienceLens?: MapExperienceLens;
   /** Selected-drink map lens (e.g. coffee). Never the no-alcohol experience. */
   drinkLensCategory?: DrinkCategory | null;
@@ -180,21 +184,22 @@ function sheetReadStatus(
   listed: { id: string; status: VenuePriceReadStatus } | null,
   pubId: string,
   experienceLens: MapExperienceLens,
+  dropReadStatus: VenueDropReadStatus,
 ): VenuePriceReadStatus {
   if (experienceLens === "food") return communityStatus;
-  const listedStatus = listed?.id === pubId ? listed.status : "loading";
-  if (communityStatus === "degraded" || listedStatus === "degraded") return "degraded";
-  return communityStatus === "ready" ? listedStatus : communityStatus;
+  const statuses = [
+    communityStatus,
+    listed?.id === pubId ? listed.status : "loading",
+    dropReadStatus === "idle" ? "loading" : dropReadStatus === "unavailable" ? "degraded" : "ready",
+  ] as const;
+  return statuses.find((status) => status === "degraded") ?? statuses.find((status) => status !== "ready") ?? "ready";
 }
 
 function visibleListedPint(
   listed: { id: string; price: ListedPriceInput | null } | null,
   pubId: string,
-  rows: readonly CommunityPrice[] | undefined,
-  experienceLens: MapExperienceLens,
-  drinkLensCategory: DrinkCategory | null,
 ): ListedPriceInput | null {
-  if (!listed?.price || listed.id !== pubId || rows?.some((row) => mapPintOf(row, () => false)) || experienceLens !== "all" || drinkLensCategory) return null;
+  if (!listed?.price || listed.id !== pubId) return null;
   const decision = priceStandingFor({ listed: listed.price });
   return decision.standing === "listed" ? listed.price : null;
 }
@@ -383,20 +388,6 @@ function PublishedBaseMenu({ pub, drinks, open, onToggle }: {
   );
 }
 
-/** What a drinker logged here, below the price that the pin shows. */
-function LoggedPriceNote({ price, communityPrices, venueName }: {
-  price: CommunityPrice; communityPrices: CommunityPricesState; venueName: string;
-}) {
-  return (
-    <>
-      <small>
-        {loggedPricesSentence([price.priceGbp], price.drinkCategory === "beer" ? undefined : drinkLensPriceNoun(price.drinkCategory))}
-      </small>
-      <CommunityPriceReport price={price} communityPrices={communityPrices} venueName={venueName} />
-    </>
-  );
-}
-
 function supportsInvitation(pub: UkBasePub): boolean {
   return !pub.unnamed && Boolean(pub.name.trim()) && !pub.curatedVenueId
     && isNationalBaseVenueId(pub.id) && isPublicRankablePub(pub);
@@ -406,6 +397,8 @@ export default function UnverifiedPubSheet({
   pub,
   priceRequested = false,
   communityPrices,
+  dropPrice = null,
+  dropReadStatus = "ready",
   experienceLens = "all",
   drinkLensCategory = null,
 }: UnverifiedPubSheetProps) {
@@ -429,35 +422,34 @@ export default function UnverifiedPubSheet({
   }, places?.id === pub.id ? places.record : null);
   const { currentShareFeedback, shareVenue } = useVenueShare(detailVenue, null, formatSelectionHint(pub.lat, pub.lng));
   const communityStatus = communityPrices.venuePriceStatus.get(pub.id) ?? "idle";
-  const readStatus = sheetReadStatus(communityStatus, listed, pub.id, experienceLens);
-  const pricesKnown = readStatus === "ready";
+  // The pint view reads every source. A drink lens asks for one drink, and its reports are the answer.
+  const pintView = experienceLens === "all" && !drinkLensCategory;
+  const readStatus = sheetReadStatus(communityStatus, listed, pub.id, experienceLens, pintView ? dropReadStatus : "ready");
   const rows = communityPrices.byVenueId.get(pub.id);
   const estimateIds = useMemo(() => pub.estimate ? [pub.id] : [], [pub.id, pub.estimate]);
   const estimateEvidence = useMemo(() => rows?.length ? new Map([[pub.id, JSON.stringify(rows)]]) : new Map<string, string>(), [pub.id, rows]);
   const presence = useBasePricePresence(estimateIds, estimateEvidence);
-  const communityPrice = freshestCommunityPrice(lensCommunityRows(rows, experienceLens, drinkLensCategory));
+  const lensReport = freshestCommunityPrice(lensCommunityRows(rows, experienceLens, drinkLensCategory));
+  const { lead, note } = pintView
+    ? basePubPrice({
+        rows, drop: dropPrice, presence: presence.get(pub.id), readsAnswered: readStatus === "ready",
+        listed: visibleListedPint(listed, pub.id), listedOnRecord: Boolean(pub.listedPint),
+        estimate: pub.estimate ? { ...pub.estimate, basis: `${pub.estimate.basis}:${pub.estimate.detail}` } : null,
+      })
+    : { lead: lensReport ? { kind: "logged" as const, priceGbp: lensReport.priceGbp, report: lensReport } : { kind: "none" as const }, note: null };
   // A base pub's id names no city, so the area answers null and the band is cut
   // from the whole dataset (review finding F-21). Taken once, so the plaque's
   // colour and its own sentence cannot come from two readings.
   const baseBandArea = priceBandAreaForVenue(pub.id);
-  const basePriceBand =
-    communityPrice && communityPrice.drinkCategory === "beer"
-      ? priceBand(communityPrice.priceGbp, baseBandArea)
-      : null;
-  const listedPrice = visibleListedPint(listed, pub.id, rows, experienceLens, drinkLensCategory);
+  const basePriceBand = lead.kind === "logged" && (lead.report?.drinkCategory ?? "beer") === "beer"
+    ? priceBand(lead.priceGbp, baseBandArea) : null;
   const menuDrinks = menuInView(menu, pub.id, experienceLens, drinkLensCategory);
   const hasMenu = menuDrinks.length > 0;
-  // The pin keeps the estimate until a report can take its place.
-  const keepsEstimate = Boolean(pub.estimate) && !listedPrice && experienceLens === "all" && !drinkLensCategory
-    && presence.get(pub.id) !== "present" && !rows?.some((row) => mapPintOf(row, () => true));
-  const estimate = pub.estimate && keepsEstimate && pricesKnown && presence.get(pub.id) === "absent"
-    ? { ...pub.estimate, basis: `${pub.estimate.basis}:${pub.estimate.detail}` } : null;
   // OSM states a pub or a bar, and the sheet says which. Calling a bar a pub is
   // a claim a reader can check on the pavement outside.
   const placeNoun = pub.kind === "bar" ? "bar" : "pub";
-  const loggedNote = communityPrice && (listedPrice || keepsEstimate)
-    ? <LoggedPriceNote price={communityPrice} communityPrices={communityPrices} venueName={pub.name} /> : null;
-  const tag = sheetTag(Boolean(communityPrice || listedPrice || estimate), hasMenu, readStatus);
+  const loggedNote = note ? <LoggedPriceNote price={note} communityPrices={communityPrices} venueName={pub.name} /> : null;
+  const tag = sheetTag(lead.kind !== "none" || Boolean(note), hasMenu, readStatus);
 
   const priceEntry = (
     <VenueSheetPriceEntry
@@ -508,7 +500,7 @@ export default function UnverifiedPubSheet({
       {inviteOpen ? <NationalPubInvite pub={{ ...pub, address: detailVenue.address }} /> : null}
       {currentShareFeedback ? <p role={currentShareFeedback.tone === "error" ? "alert" : "status"}>{currentShareFeedback.text}</p> : null}
 
-      {communityPrice && !loggedNote ? (
+      {lead.kind === "logged" ? (
         <>
           <p className="unverifiedPubLead">
             We know this {placeNoun} from OpenStreetMap. Here are the prices we hold.
@@ -523,22 +515,25 @@ export default function UnverifiedPubSheet({
               // this pub's own town (review finding F-21).
               title={basePriceBand ? priceBandNote(basePriceBand, baseBandArea) : undefined}
             >
-              {formatPrice(communityPrice.priceGbp)}
+              {formatPrice(lead.priceGbp)}
             </PriceBadge>
-            <CommunityPriceReport
-              price={communityPrice}
-              communityPrices={communityPrices}
-              venueName={pub.name}
-            />
+            {lead.report ? <CommunityPriceReport price={lead.report} communityPrices={communityPrices} venueName={pub.name} /> : null}
+            {loggedNote}
           </div>
         </>
-      ) : listedPrice && !menuOpen ? (
-        <BaseListedPint listed={listedPrice} placeNoun={placeNoun} area={baseBandArea} note={loggedNote} />
-      ) : estimate || (loggedNote && !listedPrice) ? (
-        <div className="contributorPrice">
-          {estimate ? <TrustPill decision={priceStandingFor({ estimate })} area={baseBandArea} /> : null}
-          {loggedNote}
-        </div>
+      ) : lead.kind === "listed" && !menuOpen ? (
+        <BaseListedPint listed={lead.listed} placeNoun={placeNoun} area={baseBandArea} note={loggedNote} />
+      ) : lead.kind === "estimate" || (loggedNote && lead.kind === "none") ? (
+        <>
+          {lead.kind === "none" && readStatus === "degraded" ? (
+            <p className="unverifiedPubLead">We could not read every price here just now. You can still add tonight&rsquo;s price below.</p>
+          ) : null}
+          <div className="contributorPrice">
+            {lead.kind === "estimate" ? <TrustPill decision={priceStandingFor({ estimate: lead.estimate })} area={baseBandArea} />
+              : readStatus === "ready" || readStatus === "degraded" ? null : <span role="status">{PRICE_PENDING_LINE}</span>}
+            {loggedNote}
+          </div>
+        </>
       ) : hasMenu ? null : (
         <NoPriceLead
           readStatus={readStatus}
