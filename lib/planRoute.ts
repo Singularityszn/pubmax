@@ -6,6 +6,7 @@ import { classifyOpenMeetingPoint, OPEN_PLAN_PLACE_PREFIX } from "@/lib/openSoci
 import type { PlanStopDTO } from "@/lib/plan";
 import { isPlanStopCount } from "@/lib/planStopCount";
 import { isNonPublicVenue } from "@/lib/venueKindFilters";
+import { confirmedPubClosure } from "@/lib/verifiedClosedPubs";
 
 export type PlanStopTarget = { venueId: string; venueName: string };
 
@@ -68,6 +69,17 @@ export async function canonicalPlanRoute(raw: unknown): Promise<PlanStopDTO[] | 
   const resolved = stops as PlanStopDTO[];
   const ids = resolved.map((stop) => canonicalBundledVenueId(stop.venueId));
   return new Set(ids).size === ids.length ? resolved : null;
+}
+
+/** Why a route was refused, when one of its pubs has closed. */
+export function closedStopLine(raw: unknown): string | null {
+  if (!Array.isArray(raw)) return null;
+  for (const stop of raw) {
+    const id = stop && typeof stop === "object" ? (stop as Record<string, unknown>).venueId : stop;
+    const closed = typeof id === "string" ? confirmedPubClosure(id) : null;
+    if (closed) return `${closed.name} is closed. Swap it for another pub, then save.`;
+  }
+  return null;
 }
 
 export function startStopChanged(

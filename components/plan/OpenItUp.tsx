@@ -31,6 +31,7 @@ import {
 import { crewIdempotencyKey, crewPath, parseCrewMutation } from "@/lib/socialCrewsUi";
 
 import "./openItUp.css";
+import { isVerifiedClosedVenue } from "@/lib/verifiedClosedPubs";
 import "@/components/profile/openToNewPeoplePref.css";
 
 // E1 "OPEN IT UP" (launch review 4.5). On a locked plan the host sees one
@@ -65,9 +66,10 @@ export default function OpenItUp({ planId, state }: { planId: string; state: Pla
   const viewer = useViewerSession();
   const { token, isHost } = useHostSeat(planId);
   const stops = state.stops.slice().sort((left, right) => left.position - right.position);
+  const meetable = stops.filter((stop) => !isVerifiedClosedVenue(stop.venueId));
   const [open, setOpen] = useState(false);
   const [capacity, setCapacity] = useState(String(OPEN_CRAWL_CAPACITY_DEFAULT));
-  const [meetingVenueId, setMeetingVenueId] = useState(() => defaultMeetingVenueId(stops) ?? "");
+  const [meetingVenueId, setMeetingVenueId] = useState(() => defaultMeetingVenueId(meetable) ?? "");
   const [tags, setTags] = useState<OpenCrawlTag[]>([]);
   const [newFacesWelcome, setNewFacesWelcome] = useState(false);
   const [description, setDescription] = useState("");
@@ -77,7 +79,7 @@ export default function OpenItUp({ planId, state }: { planId: string; state: Pla
   const openToNewPeople = useOpenToNewPeople(open && isHost);
 
   const status = state.plan.status ?? "draft";
-  if (!isHost || !OPENABLE.has(status) || stops.length === 0 || viewer.unresolved) return null;
+  if (!isHost || !OPENABLE.has(status) || meetable.length === 0 || viewer.unresolved) return null;
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -152,7 +154,7 @@ export default function OpenItUp({ planId, state }: { planId: string; state: Pla
       <label className="openItUp__field" htmlFor={`${ids}-meet`}>
         <span>Meet at</span>
         <select id={`${ids}-meet`} value={meetingVenueId} onChange={(event) => setMeetingVenueId(event.target.value)}>
-          {stops.map((stop) => (
+          {meetable.map((stop) => (
             <option key={stop.venueId} value={stop.venueId}>{stop.venueName}</option>
           ))}
         </select>
