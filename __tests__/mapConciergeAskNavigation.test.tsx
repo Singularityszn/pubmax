@@ -20,6 +20,7 @@ vi.mock("@/lib/conciergeAskClient", async (importOriginal) => ({
   createAskSession: () => askSession,
 }));
 
+import { setProviderIdentity } from "@/lib/authProviderRevision";
 import MapConciergeAsk from "@/components/map/MapConciergeAsk";
 
 let container: HTMLDivElement;
@@ -61,7 +62,7 @@ afterEach(async () => {
 });
 
 describe("map Ask proposal navigation", () => {
-  it("writes the confirmed draft before client-side Plan navigation", async () => {
+  it.each(["current", "signed back out"])("opens a confirmed draft only for the original session (%s)", async (session) => {
     const expand = container.querySelector<HTMLButtonElement>(".mapConciergeAskPill");
     if (!expand) throw new Error("Map Ask control not found");
     await act(async () => expand.click());
@@ -73,6 +74,14 @@ describe("map Ask proposal navigation", () => {
 
     const confirm = container.querySelector<HTMLButtonElement>(".mapConciergeAskProposalConfirm");
     if (!confirm) throw new Error("Plan proposal not found");
+    if (session === "signed back out") {
+      setProviderIdentity("supabase", "other");
+      setProviderIdentity("supabase", null);
+      await act(async () => confirm.click());
+      expect(sessionStorage.getItem("pubmax:ask-plan-draft:v1")).toBeNull();
+      expect(router.push).not.toHaveBeenCalled();
+      return;
+    }
     await act(async () => confirm.click());
 
     expect(router.push).toHaveBeenCalledWith("/plan?city=london");
