@@ -6,7 +6,7 @@
 import { authedFetch, compositeActionSignal } from "@/lib/authedFetch";
 import { readProviderAccountSignal } from "@/lib/authProviderRevision";
 import { haversineKm } from "@/lib/haversine";
-import { requestCurrentPosition, watchCurrentPosition } from "@/lib/mapLocationExposure";
+import { renewLocationWatches, watchCurrentPosition } from "@/lib/mapLocationExposure";
 import { forgetLiveLocationNight } from "@/lib/liveLocationNight";
 import { LIVE_LOCATION_HEARTBEAT_MS, LIVE_LOCATION_SEND_MS, parsePlanLiveLocationView, type PlanLiveLocationFix, type PlanLiveLocationView } from "@/lib/planLiveLocation";
 import { fetchPlanSeat, PLAN_HTTP_ONLY_SESSION } from "@/lib/planSessionCapability";
@@ -52,7 +52,7 @@ type Session = Expiry & {
   geolocation: Geolocation;
   request: Request;
   now: () => number;
-  watchId: number | null;
+  endWatch: (() => void) | null;
   heartbeat: ReturnType<typeof setInterval> | null;
   sent: { at: number; fix: PlanLiveLocationFix } | null;
   pending: PlanLiveLocationFix | null;
@@ -142,10 +142,10 @@ export function liveShareCrewStopSeat(): LiveLocationSeat | null {
 
 function halt(current: Session): void {
   current.ownerSignal.removeEventListener("abort", current.onOwnerChange);
-  if (current.watchId !== null) current.geolocation.clearWatch(current.watchId);
+  current.endWatch?.();
   if (current.heartbeat !== null) clearInterval(current.heartbeat);
   if (current.expiry !== null) clearTimeout(current.expiry);
-  current.watchId = null;
+  current.endWatch = null;
   current.heartbeat = null;
   current.expiry = null;
   current.pending = null;
@@ -219,6 +219,7 @@ async function send(current: Session, fix: PlanLiveLocationFix): Promise<void> {
       if (view) reconcileLiveLocationShare(current.seat, view);
       if (session !== current) return;
       current.sent = { at: current.now(), fix };
+      startHeartbeat(current);
       publish(current.seat.planId, "on");
     } else if (response.status === 409) {
       const error: unknown = await response.json().catch(() => null);
@@ -314,18 +315,25 @@ export function startLiveLocationShare(seat: LiveLocationSeat, deps: Deps = {}):
       return request(target, method, body, signal, options);
     },
     now,
-    watchId: null, heartbeat: null, sent: null, pending: null, inFlight: null, startAt: now(), endsAt: null, expiry: null,
+    endWatch: null, heartbeat: null, sent: null, pending: null, inFlight: null, startAt: now(), endsAt: null, expiry: null,
   };
   session = current;
   ownerSignal.addEventListener("abort", current.onOwnerChange, { once: true });
   setExpiry(seat.planId, current, deps.endsAt ? Date.parse(deps.endsAt) : null, now());
   if (session !== current) return;
   publish(seat.planId, "asking", seat);
-  current.watchId = watchCurrentPosition((position) => onFix(current, position), (error) => onError(current, error), WATCH_OPTIONS, geolocation);
-  // A phone standing still may report nothing. Ask again so the crew sees a fresh dot.
+  current.endWatch = watchCurrentPosition((position) => onFix(current, position), (error) => onError(current, error), WATCH_OPTIONS, geolocation);
+  startHeartbeat(current);
+}
+
+/**
+ * A phone standing still reports nothing, so the crew would see an old dot. A watch that starts
+ * again reports at once. Counted from the last send: a fixed minute finds that send too recent.
+ */
+function startHeartbeat(current: Session): void {
+  if (current.heartbeat !== null) clearInterval(current.heartbeat);
   current.heartbeat = setInterval(() => {
-    if (session !== current || document.visibilityState !== "visible" || (current.sent && current.now() - current.sent.at < LIVE_LOCATION_HEARTBEAT_MS)) return;
-    requestCurrentPosition((position) => onFix(current, position), (error) => onError(current, error), WATCH_OPTIONS, geolocation);
+    if (session === current && document.visibilityState === "visible") renewLocationWatches();
   }, LIVE_LOCATION_HEARTBEAT_MS);
 }
 
