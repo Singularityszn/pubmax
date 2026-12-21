@@ -6,6 +6,7 @@ import { provisionalPintDropVenueIds } from "@/lib/venues";
 import { mapFiltersNeedVenueFacts, withForcedVenue } from "@/lib/filterMapVenues";
 import type { NearMeFilterRead, NearMeFilters } from "@/lib/nearMeFilteredPints";
 import { openNowStatesForVenues } from "@/lib/openNow";
+import { venuesWithinPintCap } from "@/lib/pintCapMatches";
 import { type WetherspoonsMatchVenue } from "@/lib/wetherspoonsMatch";
 import { parsePriceUpdates, type PriceUpdate } from "@/lib/priceUpdates";
 import { NEAR_ME_MAP_MIN_VENUES, nearMeMapVenues, withinNearMeRing } from "@/lib/nearMeMapFrame";
@@ -179,11 +180,21 @@ export function useLiveMapPins(
   });
   const budgetPinVenues = useMemo(() => filterDrinkBudgetVenues(pinVenues), [filterDrinkBudgetVenues, pinVenues]);
 
+  const nearMeVenues = useMemo(
+    () => venuesWithinPintCap(budgetPinVenues, effectiveMapFilters.maxPrice, venueSignals),
+    [budgetPinVenues, effectiveMapFilters.maxPrice, venueSignals],
+  );
+  const nearMeAround = useMemo(
+    () => nearbyMapResult ? nearMeMapVenues(nearbyMapResult.location.lat, nearbyMapResult.location.lng, nearMeVenues) : [],
+    [nearMeVenues, nearbyMapResult],
+  );
+
   const nearbyMapResultForView = useMemo(() => {
     if (!nearbyMapResult) return null;
     const { location } = nearbyMapResult;
-    const nextVenues = nearMeMapVenues(location.lat, location.lng, budgetPinVenues);
-    const nextIds = nextVenues.map((venue) => venue.id);
+    // Pubs over the budget can fill the ring. The counted pubs are drawn as well, however far out they are.
+    const nextVenues = [...nearMeMapVenues(location.lat, location.lng, budgetPinVenues), ...nearMeAround];
+    const nextIds = [...new Set(nextVenues.map((venue) => venue.id))];
     const nextStrategy = withinNearMeRing(location, budgetPinVenues) >= NEAR_ME_MAP_MIN_VENUES
       ? "within-radius"
       : "nearest-20";
@@ -191,7 +202,7 @@ export function useLiveMapPins(
       nearbyMapResult.venueIds.every((id, index) => id === nextIds[index]);
     if (sameIds && nearbyMapResult.strategy === nextStrategy) return nearbyMapResult;
     return { ...nearbyMapResult, venueIds: nextIds, strategy: nextStrategy };
-  }, [budgetPinVenues, nearbyMapResult]);
+  }, [budgetPinVenues, nearMeAround, nearbyMapResult]);
 
   // Deep-links from /pubs (?sel=) must still paint the pin even if a filter
   // would otherwise hide a scraped gazetteer pub.
@@ -220,7 +231,7 @@ export function useLiveMapPins(
     return { of: "drinks", state: drinkIndexStatus === "degraded" ? "failed" : "reading" };
   }, [drinkIndexStatus, lastOrdersFailed, lastOrdersReading, waitsOnDrinks]);
   const nearMeFilters = useMemo<NearMeFilters>(() => ({
-    matching: budgetPinVenues,
+    matching: nearMeVenues,
     loaded: venueById,
     experienceLens,
     noAlcoholPrices: noAlcoholLensPrices,
@@ -231,7 +242,12 @@ export function useLiveMapPins(
     savedIds: savedOnly ? savedIds : null,
     pubsShown: venueKindVisibility.pub,
     read: nearMeRead,
-  }), [budgetPinVenues, effectiveMapFilters, experienceLens, namedServingBudget, nearMeRead, noAlcoholLensPrices, priceBanded.choice, savedIds, savedOnly, venueById, venueKindVisibility.pub]);
+  }), [effectiveMapFilters, experienceLens, namedServingBudget, nearMeRead, nearMeVenues, noAlcoholLensPrices, priceBanded.choice, savedIds, savedOnly, venueById, venueKindVisibility.pub]);
+  const countedNearMe = useMemo(
+    () => filterVenuesByKind(filterVenuesForExperienceLens(nearMeAround, experienceLens, noAlcoholLensPrices), venueKindVisibility),
+    [experienceLens, nearMeAround, noAlcoholLensPrices, venueKindVisibility],
+  );
+  const nearMeCount = useMapPriceBandVenues(countedNearMe, priceBanded.choice !== null, venueSignals).venues.length;
   const canvasVenues = useMemo(
     () => withForcedVenue(priceBanded.venues, venueById, selectedVenueId || (filters.query.trim() ? searchPickedVenueId : "")),
     [priceBanded.venues, venueById, selectedVenueId, filters.query, searchPickedVenueId],
@@ -296,7 +312,7 @@ export function useLiveMapPins(
 
   return {
     venues, pubVenues, venueById, zoneIndex, venueSignals, provisionalVenueIds, effectiveMapFilters,
-    openNowStateById, nearbyMapResultForView, nearMeFilters, kindVisibleMapVenues, priceBanded, canvasVenues,
+    openNowStateById, nearbyMapResultForView, nearMeFilters, nearMeCount, kindVisibleMapVenues, priceBanded, canvasVenues,
     pinPriceStandings, experienceLensPrices, activeLensPrices, activeLensNoun, mapVenueListVenues,
     mapVenueListInput, explorePin, setExplorePin, renderedBasePubs, setRenderedBasePubs, ukBaseStatus,
     setUkBaseStatus, residentUkBasePubs, setResidentUkBasePubs,

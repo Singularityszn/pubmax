@@ -697,7 +697,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
   } = model.viewport;
   const {
     venues, pubVenues, venueById, zoneIndex, venueSignals, effectiveMapFilters, openNowStateById,
-    nearbyMapResultForView, nearMeFilters, kindVisibleMapVenues, priceBanded, canvasVenues, experienceLensPrices,
+    nearbyMapResultForView, nearMeFilters, nearMeCount, kindVisibleMapVenues, priceBanded, canvasVenues, experienceLensPrices,
     activeLensPrices, activeLensNoun, mapVenueListVenues, mapVenueListInput, explorePin, setExplorePin,
     renderedBasePubs, ukBaseStatus, residentUkBasePubs,
   } = model.pins;
@@ -3922,7 +3922,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
         nearMeStatus={nearbyLoading ? "requesting" : nearbyMapResultForView ? "ready" : nearbyError ? "error" : "idle"}
         nearMeError={nearbyError}
         onDismissNearMeError={() => setNearbyError(null)}
-        nearbyCount={nearbyMapResultForView ? priceBanded.venues.length : 0}
+        nearbyCount={nearMeCount}
         drinkFiltersActive={drinkFiltersActive}
         drinkLaneLabel={drinkLaneLabel(activeMapDrinkLane)} listOpen={mapListOpen} onList={toggleMobileMapList}
         drinkChip={activeMapDrinkChip(filters)} pintsActive={isPintsChipPressed(filters)}
