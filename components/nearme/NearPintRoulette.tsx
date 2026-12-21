@@ -24,7 +24,7 @@ import {
 } from "@/lib/pintRoulette";
 import { priceBand, priceBandAreaForVenue } from "@/lib/priceBand";
 import { venueMapUrl } from "@/lib/venueMapUrl";
-import { loadSlimVenuesForCityResult } from "@/lib/venuesSlim";
+import { loadNearVenues } from "./loadNearVenues";
 
 import "./nearPlayful.css";
 
@@ -156,7 +156,7 @@ export default function NearPintRoulette({
     if (venuesRef.current) return venuesRef.current;
     try {
       // A read we could not run is not an empty wheel: it is said as such.
-      const read = await loadSlimVenuesForCityResult(cityId);
+      const read = await loadNearVenues(cityId);
       if (read.status !== "ready") return null;
       venuesRef.current = read.rows;
       return venuesRef.current;

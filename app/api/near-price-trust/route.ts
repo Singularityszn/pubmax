@@ -8,6 +8,7 @@ import {
   type NearPriceTrustItem,
   type NearPriceTrustResponse,
 } from "@/lib/nearPriceTrust";
+import { readLoggedPints } from "@/lib/loggedPints.server";
 import { isVenueDetailId } from "@/lib/venueDetailArtifact.server";
 import { lookupCanonicalVenue } from "@/lib/venueIndex";
 
@@ -31,7 +32,13 @@ function badRequest(): Response {
 }
 
 export async function GET(request: Request): Promise<Response> {
-  const rawIds = new URL(request.url).searchParams.getAll("venueId");
+  const params = new URL(request.url).searchParams;
+  // Drinkers' prices change between deploys, so this answer is never held at the edge.
+  if (params.has("logged")) {
+    const results = await readLoggedPints().catch(() => null);
+    return json({ status: results ? "ready" : "degraded", collectedAt: NEAR_PRICE_TRUST_COLLECTED_DATE, results: results ?? [] });
+  }
+  const rawIds = params.getAll("venueId");
   if (rawIds.length === 0 || rawIds.length > MAX_VENUE_IDS) return badRequest();
   const ids = [...new Set(rawIds.map((id) => id.trim()))];
   if (ids.some((id) => !isVenueDetailId(id))) return badRequest();

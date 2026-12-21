@@ -1,0 +1,82 @@
+/** @vitest-environment jsdom */
+import { act, createElement } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+
+vi.mock("server-only", () => ({}));
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/near",
+  useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
+}));
+const index = vi.hoisted(() => ({ rows: [] as unknown[] }));
+vi.mock("@/lib/venuesSlim", async (original) => ({
+  ...(await original<object>()),
+  loadSlimVenuesForCityResult: async () => ({ rows: index.rows, status: "ready" }),
+}));
+
+import { GET } from "@/app/api/near-price-trust/route";
+import NearMeNow from "@/components/nearme/NearMeNow";
+import { addPintDrop, __resetPintDrops } from "@/lib/pintDrops";
+import { lookupCanonicalVenue } from "@/lib/venueIndex";
+
+const PRICED = "venue-19vregq";
+let host: HTMLDivElement;
+let root: Root;
+let loggedAnswer: (request: Request) => Promise<Response>;
+
+beforeEach(async () => {
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  window.history.replaceState(null, "", "/near");
+  localStorage.clear();
+  const pin = await lookupCanonicalVenue(PRICED);
+  if (pin.status !== "found") throw new Error("the test pub left the index");
+  index.rows = [pin.slimVenue];
+  loggedAnswer = GET;
+  vi.stubGlobal("fetch", async (input: RequestInfo | URL) => {
+    const request = new Request(new URL(String(input), "http://localhost"));
+    if (!request.url.includes("/api/near-price-trust")) return new Response(null, { status: 404 });
+    return request.url.includes("logged") ? loggedAnswer(request) : GET(request);
+  });
+  host = document.createElement("div");
+  document.body.append(host);
+  root = createRoot(host);
+  const confirmedAt = new Date(Date.now() - 60_000).toISOString();
+  for (const id of ["a", "b"]) {
+    addPintDrop({
+      id, venueId: PRICED, handle: `drinker-${id}`, drink: "Lager", priceGbp: 5.55, passedDownNote: "", era: "",
+      provenance: "contributor", status: "visible", visibility: "public", createdAt: confirmedAt,
+      confirmation: { confirmationId: "pair", confirmedAt, basis: "second_reporter", confirmingDropId: "b" },
+    });
+  }
+});
+
+afterEach(() => {
+  act(() => root.unmount());
+  host.remove();
+  __resetPintDrops();
+  vi.unstubAllGlobals();
+});
+
+async function openNear() {
+  const { lat, lng } = index.rows[0] as { lat: number; lng: number };
+  await act(async () => root.render(createElement(NearMeNow, {
+    initialPatchId: "", showPriceTrust: true, initialLocation: { lat, lng },
+  })));
+  await vi.waitFor(async () => {
+    await act(async () => {});
+    expect(host.querySelector(".nmnSharePint")).not.toBeNull();
+  });
+  return host.querySelector(".nmnCardPriceValue")?.textContent;
+}
+
+it("shows and shares a price that two drinkers logged, as the map does", async () => {
+  const answer = await GET(new Request("http://localhost/api/near-price-trust?logged=1"));
+  expect(answer.headers.get("cache-control")).toContain("no-store");
+  expect((await answer.json()).results).toMatchObject([{ venueId: PRICED, price: 5.55 }]);
+  expect(await openNear()).toBe("£5.55");
+});
+
+it("keeps the listed price when the logged prices cannot be read", async () => {
+  loggedAnswer = async () => new Response(null, { status: 503 });
+  expect(await openNear()).toBe("£4.19");
+});
