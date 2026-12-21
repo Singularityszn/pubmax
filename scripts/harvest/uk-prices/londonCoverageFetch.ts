@@ -82,7 +82,8 @@ export function coverageFetcher(sourceId?: "stonegate-menu-prices") {
       requestDelayMs: () => reserve(host),
       fetchImpl: checkedFetch,
       expectedContentTypes: asset ? ["application/pdf"] : CONTENT_TYPES,
-      maxBytes: asset ? MAX_PDF_BYTES : 4 * 1024 * 1024,
+      maxBytes: 4 * 1024 * 1024,
+      maxPdfBytes: MAX_PDF_BYTES,
       timeoutMs: 18_000,
     });
     const document = await fetchDocument(url).catch(async (error: unknown) => {
@@ -100,9 +101,9 @@ export function coverageFetcher(sourceId?: "stonegate-menu-prices") {
     });
     const { bytes, finalUrl, contentType } = document;
     if (contentType === "application/pdf") {
-      // PDF.js transfers its input. Keep the linked menu bytes for the receipt.
-      const text = await readPdfText(asset ? Uint8Array.from(bytes) : bytes);
-      return { body: text, finalUrl, format: "text" as const, ...(asset ? { bytes } : {}) };
+      // PDF.js transfers its input. Keep the original menu bytes for the receipt.
+      const text = await readPdfText(Uint8Array.from(bytes));
+      return { body: text, finalUrl, format: "text" as const, bytes };
     }
     const body = new TextDecoder().decode(bytes);
     if (looksLikeChallengePage(body)) {

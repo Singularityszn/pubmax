@@ -13,6 +13,10 @@ describe("links from a verified Stonegate branch", () => {
       "https://www.craftunionpubs.com/pubs/crown-pub-sutton",
       branch + "/offers/2-for-1-cocktails",
       branch + "/offers/lunch-and-a-drink",
+      "https://www.popworldparty.co.uk/clubs/newcastle",
+      ...["bottled-lager-offer", "double-up", "newcastle-brown-ale-offer", "shots-and-bombs"].map(
+        path => "https://www.craftunionpubs.com/pubs/star-wallington/offers/" + path,
+      ),
       "https://www.craftunionpubs.com/pubs/crown-pub-sutton/offers/bottled-cider-offer",
     ]) expect(isHarvestableChainMenuUrl(path, "stonegate-menu-prices")).toBe(true);
     expect(isHarvestableChainMenuUrl(branch + "/offers/order/basket", "stonegate-menu-prices")).toBe(false);
