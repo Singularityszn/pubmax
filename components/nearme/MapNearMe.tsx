@@ -2,16 +2,17 @@
 
 import { useCallback, useMemo, useSyncExternalStore } from "react";
 
-import { cheapestPintPoints } from "@/lib/cheapestPintScope";
+import { cheapestPintPoints, listedPintEvidence, type CheapestPintPack } from "@/lib/cheapestPintScope";
 import type { CityId } from "@/lib/cities";
 import { livePintsToday } from "@/lib/goldenPint";
-import { venueToPricedPoint } from "@/lib/nearMeAnswer";
+import { venueToPricedPoint, type PricedPoint } from "@/lib/nearMeAnswer";
 import { setMapPriceBandChoice } from "@/lib/mapPriceBandFilter";
 import { nearMeFiltersNarrow, nearMeLoadedOnly, nearMeMatchingPubs, pintsUnderFilters, type NearMeFilters, type NearMeSignals } from "@/lib/nearMeFilteredPints";
-import { nearestPubPrice, type NearestPubPriceView } from "@/lib/nearestPubPrice";
+import { nearestPubPrice, unloadedPubPrice, type NearestPubPriceView } from "@/lib/nearestPubPrice";
 import type { UkBaseRestore } from "@/lib/pubMap";
 import { subscribeTwentyBuys, twentyBuysOn } from "@/lib/twentyBuys";
-import { isUkBaseId } from "@/lib/ukBasePubs";
+import { isUkBaseId, type UkBasePub } from "@/lib/ukBasePubs";
+import { basePubPintRow } from "@/lib/ukBasePubsNear";
 import { readCheapestPintPack } from "@/lib/useCheapestPintPack";
 import { useLondonDay } from "@/lib/useLondonDay";
 import type { Venue } from "@/lib/venues";
@@ -19,6 +20,26 @@ import type { ZonePintIndex } from "@/lib/zones";
 
 import NearMeNow from "./NearMeNow";
 import type { NearMeHostLocate } from "./useNearMeLocate";
+import { useUncoveredPubs } from "./useUncoveredPubs";
+
+/** The base pubs that no other list names. A pub the map holds keeps its own row. */
+function unheldPubs(pubs: readonly UkBasePub[], holds: (id: string) => boolean): UkBasePub[] {
+  return pubs.filter((pub) => !holds(pub.id) && !(pub.curatedVenueId && holds(pub.curatedVenueId)));
+}
+
+function withPubsAround(pack: CheapestPintPack, pubs: readonly UkBasePub[]): CheapestPintPack {
+  if (pubs.length === 0) return pack;
+  const listed = new Set(pack.rows.map((row) => row.id));
+  return { ...pack, rows: [...pack.rows, ...unheldPubs(pubs, (id) => listed.has(id)).flatMap((pub) => basePubPintRow(pub) ?? [])] };
+}
+
+function basePubPoint(pub: UkBasePub): PricedPoint {
+  const row = basePubPintRow(pub);
+  return {
+    id: pub.id, name: pub.name, address: pub.address, lat: pub.lat, lng: pub.lng, borough: pub.address, kind: pub.kind,
+    ...(row ? listedPintEvidence(row) : { cheapestPrice: null }),
+  };
+}
 
 /**
  * The map's Near me sheet. Its price list ranks the city's pack, the list the
@@ -70,32 +91,41 @@ export default function MapNearMe({
 }) {
   // One array per filter change lets the sheet answer again when the filters change and not on every map render.
   const matching = useMemo(() => nearMeMatchingPubs(filters, signals), [filters, signals]);
-  const points = useMemo(() => matching.map(venueToPricedPoint), [matching]);
+  const { uncovered, pubs: around, read: readAround } = useUncoveredPubs(near, cityId);
+  const points = useMemo(() => [
+    ...matching.map(venueToPricedPoint),
+    ...pintsUnderFilters(unheldPubs(around, (id) => filters.loaded.has(id)).map(basePubPoint), matching, filters),
+  ], [around, filters, matching]);
   const day = useLondonDay();
   // A string, so the sheet answers again only when a confirmed pint changes.
   const live = useMemo(() => (day ? JSON.stringify(livePintsToday(livePubs, signals, day)) : null), [day, livePubs, signals]);
   const loadPints = useCallback(
-    () => readCheapestPintPack(cityId, "all").then((pack) => (pack
-      ? pintsUnderFilters(cheapestPintPoints(pack, day, live ? JSON.parse(live) : null), matching, filters)
+    () => Promise.all([readCheapestPintPack(cityId, "all"), readAround()]).then(([pack, local]) => (pack && local
+      ? pintsUnderFilters(cheapestPintPoints(withPubsAround(pack, local.pubs), day, live ? JSON.parse(live) : null), matching, filters)
       : null)),
-    [cityId, day, filters, live, matching],
+    [cityId, day, filters, live, matching, readAround],
   );
   const select = useCallback(
     (id: string) => {
       if (isUkBaseId(id)) {
-        void readCheapestPintPack(cityId, "all").then((pack) => {
+        const pub = around.find((entry) => entry.id === id);
+        if (pub) onRestoreBasePub({ id, hint: { lat: pub.lat, lng: pub.lng } });
+        else void readCheapestPintPack(cityId, "all").then((pack) => {
           const at = pack?.rows.find((row) => row.id === id)?.at;
           onRestoreBasePub({ id, hint: at ? { lat: at[0], lng: at[1] } : null });
         });
       }
       onSelectVenue(id);
     },
-    [cityId, onRestoreBasePub, onSelectVenue],
+    [around, cityId, onRestoreBasePub, onSelectVenue],
   );
   const twentyBuys = useSyncExternalStore(subscribeTwentyBuys, twentyBuysOn, () => false);
-  const priceForNearest = (id: string) => {
+  const priceForNearest = (id: string, listedGbp?: number) => {
+    const counting = twentyBuys || spoonsValue;
     const venue = filters.loaded.get(id);
-    return venue ? nearestPubPrice(venue, signals, { lensPrices, favoriteBeer, counting: twentyBuys || spoonsValue, zoneIndex, maxPrice: filters.maxPrice }) : null;
+    if (venue) return nearestPubPrice(venue, signals, { lensPrices, favoriteBeer, counting, zoneIndex, maxPrice: filters.maxPrice });
+    if (counting || lensPrices || favoriteBeer) return null;
+    return unloadedPubPrice(id, listedGbp, around.find((pub) => pub.id === id)?.estimate);
   };
   const clear = () => {
     setMapPriceBandChoice("all");
@@ -116,6 +146,7 @@ export default function MapNearMe({
         : null}
       priceForNearest={priceForNearest}
       onListed={onListed}
+      uncovered={uncovered}
     />
   );
 }

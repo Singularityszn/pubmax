@@ -233,7 +233,7 @@ describe("phone list price evidence", () => {
   });
   it("shows estimates after recorded prices on phone and desktop", () => {
     const pubs = [venue({ id: "listed", cheapestPrice: 5 }),
-      venue({ id: "estimate", cheapestPrice: null, zone: 1, publicPricePresence: "absent", hasRecordedPrice: false }),
+      venue({ id: "estimate", cheapestPrice: null, zone: 1, hasRecordedPrice: false }),
       venue({ id: "undated", cheapestPrice: 2, priceObservedAt: undefined })];
     const zoneIndex = { rows: [{ zone: 1 as const, medianGbp: 4.5, pricedCount: 50, enough: true }],
       ranked: [], dearest: null, cheapest: null, taxGbp: null, computedAt: "2026-11-10T00:00:00Z" };
@@ -258,7 +258,7 @@ describe("phone list price evidence", () => {
     { lane: "bundle listed years ago", pub: { ...venue({ id: "bundle-old", prices: [] }), bundlePrices: { listed: {
       priceGbp: 4.1, sourceUrl: "https://example.com/menu", publisher: "Pub menu", observedAt: "2020-01-01",
     } } }, figure: "£4.10" },
-    { lane: "estimate", pub: venue({ id: "estimate", cheapestPrice: null, prices: [], zone: 1, publicPricePresence: "absent", hasRecordedPrice: false }), figure: "£4.50" },
+    { lane: "estimate", pub: venue({ id: "estimate", cheapestPrice: null, prices: [], zone: 1, hasRecordedPrice: false }), figure: "£4.50" },
   ])("prints the pin's figure and band on the phone and desktop rows for a $lane price", ({ pub, figure }) => {
     const zoneIndex = { rows: [{ zone: 1 as const, medianGbp: 4.5, pricedCount: 50, enough: true }],
       ranked: [], dearest: null, cheapest: null, taxGbp: null, computedAt: "2026-11-10T00:00:00Z" };

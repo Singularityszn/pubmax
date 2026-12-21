@@ -11,7 +11,7 @@ import { trackEvent } from "@/lib/analytics";
 import { CULTURE_CRAWL_CHIPS } from "@/lib/cultureCrawl";
 import { DESCRIBE_FIRST_CHIPS } from "@/lib/describeFirstChips";
 import { DRY_ROUND_LABEL, DRY_ROUND_NOTE, dryRoundFromSearch, dryRoundQuery } from "@/lib/dryRound";
-import { tryGetNightArea } from "@/lib/nightAreas";
+import { tryGetNightArea, type NightArea } from "@/lib/nightAreas";
 import { readRememberedArea } from "@/lib/nightPatches";
 import { NEAR_ME_LOCATION_OPTIONS, nearMeLocationFailure } from "@/lib/nearMeLocation";
 import {
@@ -216,39 +216,51 @@ export default function PlanDescribeFirst({
     onSubmit(withOptions(value), requestedCountForQuery(value));
   }
 
+  const submitArea = (area: NightArea) => onSubmit(withOptions(oneTapQuery(area)), requestedCountForQuery(oneTapQuery(area)));
+  // The position can take seconds: plan with the options as they are when it arrives.
+  const submitAreaRef = useRef(submitArea);
+  useEffect(() => { submitAreaRef.current = submitArea; });
+
+  // The note stands at the field that takes the focus: on a phone the button is out of sight by then.
+  function explainOneTap(reason: Parameters<typeof oneTapMessage>[0]) {
+    setEmptyAsk(false);
+    setOneTapNote(oneTapMessage(reason));
+    queryInput.current?.focus();
+  }
+
   // Location is requested only after a tap, when no remembered area is available.
   function submitOneTap() {
     if (!ready || locating) return;
     setOneTapNote("");
     if (rememberedArea) {
       trackEvent("plan_one_tap", { outcome: "remembered" });
-      onSubmit(withOptions(oneTapQuery(rememberedArea)), requestedCountForQuery(oneTapQuery(rememberedArea)));
+      submitArea(rememberedArea);
       return;
     }
     if (typeof navigator === "undefined" || !navigator.geolocation) {
       trackEvent("plan_one_tap", { outcome: "no-location" });
-      setOneTapNote(oneTapMessage("unsupported"));
+      explainOneTap("unsupported");
       return;
     }
     setLocating(true);
     requestCurrentPosition(
       ({ coords }) => {
         setLocating(false);
+        // Words typed since the tap win, and a page that has moved on plans nothing.
+        if (!queryInput.current || queryInput.current.value.trim()) return;
         const area = locatedOneTapArea(coords.latitude, coords.longitude);
         if (!area) {
           trackEvent("plan_one_tap", { outcome: "out-of-range" });
-          setOneTapNote(oneTapMessage("out-of-range"));
-          queryInput.current?.focus();
+          explainOneTap("out-of-range");
           return;
         }
         trackEvent("plan_one_tap", { outcome: "located" });
-        onSubmit(withOptions(oneTapQuery(area)), requestedCountForQuery(oneTapQuery(area)));
+        submitAreaRef.current(area);
       },
       (error) => {
         setLocating(false);
         trackEvent("plan_one_tap", { outcome: "no-location" });
-        setOneTapNote(oneTapMessage(nearMeLocationFailure(error)));
-        queryInput.current?.focus();
+        explainOneTap(nearMeLocationFailure(error));
       },
       NEAR_ME_LOCATION_OPTIONS,
     );
@@ -313,7 +325,7 @@ export default function PlanDescribeFirst({
           // Until live the field belongs to no form, so Enter cannot submit the page natively.
           form={ready ? undefined : "plan-describe-first-painted"}
           aria-invalid={emptyAsk && !query.trim() ? true : undefined}
-          aria-describedby={emptyAsk && !query.trim() ? "plan-describe-first-empty" : undefined}
+          aria-describedby={query.trim() ? undefined : emptyAsk ? "plan-describe-first-empty" : oneTapNote ? "plan-describe-first-one-tap-note" : undefined}
           onChange={(event) => {
             setTouched(true);
             setEmptyAsk(false);
@@ -329,6 +341,8 @@ export default function PlanDescribeFirst({
           <p id="plan-describe-first-empty" className="planDescribeFirst__empty" role="alert">
             Add an area, group size and budget.
           </p>
+        ) : oneTapNote && !query.trim() ? (
+          <p id="plan-describe-first-one-tap-note" className="planDescribeFirst__oneTapNote" role="status">{oneTapNote}</p>
         ) : null}
       </div>
       {/* The row names active options because they change the next request
@@ -392,9 +406,6 @@ export default function PlanDescribeFirst({
                 {rememberedArea ? <MapPin size={16} aria-hidden="true" /> : <LocateFixed size={16} aria-hidden="true" />}
                 {locating ? "Finding where you are…" : oneTapLabel(rememberedArea)}
               </button>
-              {oneTapNote ? (
-                <p className="planDescribeFirst__oneTapNote" role="status">{oneTapNote}</p>
-              ) : null}
             </div>
           )}
           <WantedPlanChips ready={ready} onPick={submitChip} />

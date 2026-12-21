@@ -159,9 +159,9 @@ export function useNearbyCameraFraming({
   requestToken: number;
   gestureCameraRef?: MutableRefObject<GestureCameraState>;
 }) {
-  // Same selector the near-me chip counts, so the camera and the chip's number can never drift apart.
+  // Same selector the near-me chip counts, but with no limit: the map goes to the reader also where no pub is near.
   const nearbyMapVenues = useMemo(
-    () => (userLocation ? nearMeMapVenues(userLocation.lat, userLocation.lng, venues) : []),
+    () => (userLocation ? nearMeMapVenues(userLocation.lat, userLocation.lng, venues, Infinity) : []),
     [userLocation, venues],
   );
   const didFitRef = useRef("");

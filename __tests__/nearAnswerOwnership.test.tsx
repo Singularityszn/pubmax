@@ -29,7 +29,7 @@ vi.mock("@/lib/venuesSlim", () => ({
 }));
 vi.mock("@/lib/nearDeskVenues", () => ({ loadDeskVenues: boundary.desks }));
 vi.mock("@/lib/analytics", () => ({ trackEvent: boundary.track }));
-vi.mock("@/components/nearme/useNearPriceTrust", () => ({ useNearPriceTrust: () => undefined }));
+vi.mock("@/components/nearme/useNearPriceTrust", async (original) => ({ ...(await original<object>()), useNearPriceTrust: () => undefined }));
 
 function deferred<T>() {
   let resolve!: (value: T) => void;
@@ -106,9 +106,9 @@ it("drops a loaded regional pack when a London patch replaces the location searc
     window.history.replaceState(null, "", `/near?${query}`);
     await act(async () => root?.render(createElement(NearPageClient, {})));
   };
-  boundary.slim.mockResolvedValueOnce(pints.map((pub) => ({ ...pub, name: "Leeds pub" })));
+  boundary.slim.mockResolvedValueOnce(pints.map((pub) => ({ ...pub, name: "Leeds pub", lat: 53.7965, lng: -1.5478 })));
   await open("locate=1");
-  await act(async () => completeLocation("success"));
+  await act(async () => completeLocation("success", 53.7965, -1.5478));
   expect(host.textContent).toContain("Leeds pub");
 
   await open("patch=soho");
@@ -116,6 +116,21 @@ it("drops a loaded regional pack when a London patch replaces the location searc
   expect(boundary.slim.mock.calls.map(([city]) => city)).toEqual(["leeds", "london"]);
   expect(host.textContent).toContain("Test Pub");
   expect(host.textContent).not.toContain("Leeds pub");
+});
+
+it("answers for the city that the person stands in, until they pick an area", async () => {
+  const open = async (query: string) => {
+    window.history.replaceState(null, "", `/near?${query}`);
+    await act(async () => root?.render(createElement(NearPageClient, {})));
+  };
+  boundary.slim.mockImplementation(async (city) => city === "leeds"
+    ? pints.map((pub) => ({ ...pub, name: "Leeds pub", lat: 53.7965, lng: -1.5478 })) : pints);
+  await open("locate=1");
+  await act(async () => completeLocation("success", 53.7965, -1.5478));
+  expect(host.querySelector(".nmnList")?.textContent).toContain("Leeds pub");
+  expect(geolocate).toHaveBeenCalledOnce();
+  await open("patch=soho");
+  expect(host.querySelector(".nmnList")?.textContent).toContain("Test Pub");
 });
 
 const inSoho = { initialLocation: { lat: 51.5136, lng: -0.1365 } };
@@ -161,6 +176,8 @@ it("reads the pub list again for the next area after a failed read", async () =>
 it.each([
   ["a location", inSoho, "We don't have priced pubs right where you are yet"],
   ["an area", { initialPatchId: "soho" }, "No priced pubs logged around Soho yet."],
+  ["a place outside our cities", { initialLocation: { lat: 57.4778, lng: -4.2247 } }, "We don't cover this area yet.Tap Near me on the map"],
+  ["a place outside the UK", { initialLocation: { lat: 53.3498, lng: -6.2603 } }, "You are outside the UK."],
 ])("keeps its words for %s that really has no priced pub", async (_, asked, words) => {
   boundary.slim.mockResolvedValueOnce([]);
   await act(async () => root?.render(createElement(NearMeNow, asked)));
@@ -449,12 +466,12 @@ describe.each(["pint", "desk"] as const)("%s answer ownership", (mode) => {
   });
 });
 
-function completeLocation(outcome: "success" | "denied" | "unavailable") {
+function completeLocation(outcome: "success" | "denied" | "unavailable", latitude = 51.5136, longitude = -0.1365) {
   const request = locations[0];
   if (!request) throw new Error("Expected a pending geolocation request");
   const [success, failure] = request;
   if (outcome === "success") {
-    success({ coords: { latitude: 51.5136, longitude: -0.1365 } } as GeolocationPosition);
+    success({ coords: { latitude, longitude } } as GeolocationPosition);
   } else {
     if (!failure) throw new Error("Expected a geolocation error callback");
     failure({ code: outcome === "denied" ? 1 : 2, PERMISSION_DENIED: 1 } as GeolocationPositionError);
@@ -490,4 +507,16 @@ it("keeps a remembered borough fallback without syncing a patch URL", async () =
   expect(readRememberedArea()).toEqual({ kind: "borough", name: "Westminster" });
   expect(boundary.replace).not.toHaveBeenCalled();
   expect(boundary.track).toHaveBeenCalledOnce();
+});
+
+it("reads the work spots again after a failed read, and keeps the reader's place on the page", async () => {
+  boundary.desks.mockResolvedValueOnce({ status: "failed", source: "osm", observedAt: null, venues: [] }).mockResolvedValueOnce(desks);
+  await act(async () => render("desk"));
+  expect(host.querySelector("[role=alert]")?.textContent).toContain("We couldn't check work spots near here.");
+  const retry = host.querySelector<HTMLButtonElement>("[role=alert] button")!;
+  retry.focus();
+  await act(async () => retry.click());
+  expect(host.querySelector("[role=alert]")).toBeNull();
+  expect(host.textContent).toContain("Test Desk");
+  expect(host.contains(document.activeElement)).toBe(true);
 });

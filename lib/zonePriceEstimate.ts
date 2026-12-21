@@ -116,7 +116,7 @@ export function withZoneEstimate<Bundle extends { estimate?: EstimatedPriceInput
  */
 export function zoneEstimatePinStandings(
   venues: readonly Venue[],
-  signals: ReadonlyMap<string, { latestContributorPrice: number | null; pintTrust?: unknown }>,
+  signals: ReadonlyMap<string, { latestContributorPrice: number | null }>,
   index: ZonePintIndex | null | undefined,
   pintCap: number = NO_PINT_PRICE_CAP,
 ): ReadonlyMap<string, PriceStandingDecision> | null {
@@ -124,10 +124,7 @@ export function zoneEstimatePinStandings(
   const standings = new Map<string, PriceStandingDecision>();
   for (const venue of venues) {
     if (!isPubVenueKind(venue.kind)) continue;
-    const signal = signals.get(venue.id);
-    const lane = venuePriceLane(venue, signal?.latestContributorPrice, venueSourcedPrice(venue), venueBundlePrices(venue, index));
-    if (lane && lane.lane !== "estimate") continue;
-    if (signal?.pintTrust && signal.pintTrust !== "none") continue;
+    const lane = venuePriceLane(venue, signals.get(venue.id)?.latestContributorPrice, venueSourcedPrice(venue), venueBundlePrices(venue, index));
     if (lane?.lane === "estimate") standings.set(venue.id, priceStandingFor({ estimate: lane.estimate }));
   }
   return standings;

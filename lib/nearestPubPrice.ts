@@ -5,6 +5,8 @@ import { mapVenueListPriceEvidence } from "@/lib/mapVenueListPrice";
 import { priceBand, priceBandAreaForVenue, type PriceBand } from "@/lib/priceBand";
 import type { VenueSignal } from "@/lib/venueSignal";
 import type { Venue } from "@/lib/venues";
+import { priceStandingFigure, priceStandingFor } from "@/lib/priceTier";
+import type { UkBasePub } from "@/lib/ukBasePubs";
 import { zoneEstimatePinStandings } from "@/lib/zonePriceEstimate";
 import type { ZonePintIndex } from "@/lib/zones";
 
@@ -44,4 +46,11 @@ export function nearestPubPrice(
   if (!evidence) return null;
   const recordedPint = lensPrices === null && !zoneEstimatePinStandings([venue], signals, zoneIndex, maxPrice)?.has(venue.id);
   return { label: evidence.priceLabel, band: recordedPint ? priceBand(evidence.priceGbp, priceBandAreaForVenue(venue.id)) : null };
+}
+
+/** The same figure for a pub that the map has not loaded: its listed pint, else its area estimate. */
+export function unloadedPubPrice(id: string, listedGbp: number | undefined, estimate: UkBasePub["estimate"]): NearestPubPrice | null {
+  if (listedGbp !== undefined) return { label: formatGbp(listedGbp), band: priceBand(listedGbp, priceBandAreaForVenue(id)) };
+  const label = priceStandingFigure(priceStandingFor({ estimate }));
+  return label ? { label, band: null } : null;
 }
