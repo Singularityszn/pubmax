@@ -9,6 +9,7 @@ import path from "node:path";
 
 import { firstBookingUrl } from "@/lib/bookingUrl";
 import { firstHttp, firstHttps } from "@/lib/httpUrl";
+import { mapSearchPostcode } from "@/lib/mapSearchIndex";
 import type { Venue } from "@/lib/venues";
 import { VENUE_MENU_ENRICHMENT_FILE } from "@/lib/venueMenuEnrichmentFile.mjs";
 
@@ -182,7 +183,18 @@ export function applyVenueMenuEnrichment(
 
 // Link-only editorial checks. The harvested menu index also marks pubs as scraped
 // in the slim map and seeds future crawls. A link alone establishes neither.
-const officialMenus = new Map([
+const officialMenus = new Map<string, { postcode: string; streetNumber?: string; url: string }>([
+  ["venue-o6mz8c", { postcode: "E15 4BQ", streetNumber: "47", url: "https://kingeddies.co.uk/home/menu/" }],
+  ["venue-jo9s88", { postcode: "E11 3AA", streetNumber: "692", url: "https://www.theoldcrownleytonstone.co.uk/drink/" }],
+  ["venue-ocw2c1", { postcode: "SE1 7DZ", streetNumber: "53", url: "https://www.thepineapple.pub/menu-1" }],
+  ["venue-q92xb4", { postcode: "HA1 3EF", streetNumber: "30", url: "https://www.castleharrow.com/main-menu" }],
+  ["venue-16xmzi7", { postcode: "EC4M 7DE", streetNumber: "42", url: "https://www.greeneking.co.uk/pubs/greater-london/ye-olde-london/menu" }],
+  ["venue-15v64k2", { postcode: "SW5 9RL", streetNumber: "123", url: "https://www.greeneking.co.uk/pubs/greater-london/earls-court-tavern/menu" }],
+  ["venue-qky1h5", { postcode: "N1 1RL", streetNumber: "207", url: "https://www.greeneking.co.uk/pubs/greater-london/hope-and-anchor/menu" }],
+  ["venue-w9me9i", { postcode: "SW3 4PL", streetNumber: "119", url: "https://www.greeneking.co.uk/pubs/greater-london/chelsea-potter/menu" }],
+  ["venue-11bllvc", { postcode: "WC2E 8RF", streetNumber: "40", url: "https://www.greeneking.co.uk/pubs/greater-london/punch-and-judy/menu" }],
+  ["venue-1qwm0di", { postcode: "EC1A 4ER", streetNumber: "61", url: "https://www.greeneking.co.uk/pubs/greater-london/lord-raglan/menu" }],
+  ["venue-fr71bp", { postcode: "WC1B 3BA", streetNumber: "49", url: "https://www.greeneking.co.uk/pubs/greater-london/museum-tavern/menu" }],
   ["venue-11lxzu", { postcode: "SE10 9PD", url: "https://www.cuttysarkse10.co.uk/food-drink" }],
   ["venue-1sbjuy5", { postcode: "KT2 7PX", url: "https://www.thealbertkingston.co.uk/menus" }],
   ["venue-1hz0avt", { postcode: "W12 9AZ", url: "https://www.theeaglew12.co.uk/food-drink" }],
@@ -251,7 +263,9 @@ export async function enrichVenueForDetail(venue: Venue): Promise<Venue> {
 
 export function officialMenuUrl(venue: Venue): string | undefined {
   const menu = officialMenus.get(venue.id);
-  return menu && venue.address?.toUpperCase().includes(menu.postcode) ? menu.url : undefined;
+  if (!menu || mapSearchPostcode(venue.address) !== menu.postcode) return undefined;
+  if (menu.streetNumber && venue.address.trim().split(/[\s,]/, 1)[0] !== menu.streetNumber) return undefined;
+  return menu.url;
 }
 
 function withoutOtherGardenDetails(venue: Venue): Venue {

@@ -351,6 +351,9 @@ describe("cleanVenueName", () => {
 
 describe("reviewedVenueAddress", () => {
   it("shows the reviewed OSM address for its own curated id, source name and source address", () => {
+    expect(reviewedVenueAddress("Newham, Greater London", "venue-o6mz8c", "King Edward VII, Stratford")).toBe(
+      "47 Broadway, London, E15 4BQ",
+    );
     expect(reviewedVenueAddress("2 Shepherd MArket, W1J 7QA", "venue-64ymvx", "Kings Arms (Mayfair)")).toBe(
       "2 Shepherd Market, W1J 7QA",
     );
@@ -360,6 +363,9 @@ describe("reviewedVenueAddress", () => {
   });
 
   it("leaves every other combination as it was", () => {
+    expect(reviewedVenueAddress("13 Broadway, E15 4BQ", "venue-o6mz8c", "King Edward VII, Stratford")).toBe(
+      "13 Broadway, E15 4BQ",
+    );
     expect(reviewedVenueAddress("2 Shepherd MArket, W1J 7QA", "venue-ra82d1", "Kings Arms (Mayfair)")).toBe(
       "2 Shepherd MArket, W1J 7QA",
     );

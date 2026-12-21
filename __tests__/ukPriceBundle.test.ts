@@ -591,8 +591,10 @@ describe("which price a reader is handed for one pub and one drink", () => {
     expect(bundlePricesForCategory([wine], "wine").listed).toMatchObject({ drinkLabel: "House red", servingSize: "175ml" });
   });
 
-  it("withholds the two spirits the harvest filed as beer", () => {
+  it("withholds spirits filed as beer and the Hand in Hand lager filed as a soft drink", () => {
     const published = parseUkPriceBundleRows(JSON.parse(readFileSync("public/data/uk_prices/rows.json", "utf8")));
+    expect(published.some((row) => row.venueId === "venue-1pfypco" && row.category === "soft-drink" &&
+      row.drinkLabel === "Corona 4.5% Mexico")).toBe(false);
     const beer = (venueId: string) => published.filter((row) => row.venueId === venueId && row.category === "beer" && row.standing === "listed");
     // The Bull's Head printed a £12 Negroni, and The Bell Inn a £2.20 Baby Guinness shot.
     expect(beer("venue-ege2qq")).toEqual([]);

@@ -26693,6 +26693,33 @@
         "rowCount": 56999,
         "siteHarvestRows": 14816
       }
+    },
+    {
+      "decidedOn": "2026-12-19",
+      "rule": "isCategoryQuarantined (lib/ukPriceBundle.ts)",
+      "reason": "category-contradicts-the-page",
+      "note": "The Hand in Hand menu names Corona 4.5% Mexico. This is not a soft drink. Keep the original observation in the ledger without guessing a serving or assigning a new category.",
+      "afterLaterPublications": 446,
+      "rows": [
+        {
+          "sha256": "6c3eebff1ecd14d09650c4ab4ad5ae39c5fdfcf3a370fa8999704b8b6106b1e2",
+          "host": "thehandinhandwimbledon.co.uk",
+          "venueId": "venue-uk-w450830263",
+          "category": "soft-drink",
+          "drinkLabel": "Corona 4.5% Mexico",
+          "priceGbp": 5.65,
+          "sourceUrl": "https://www.thehandinhandwimbledon.co.uk/food-drink/",
+          "observedAt": "2026-09-21T18:22:05.247Z"
+        }
+      ],
+      "historicalBundle": {
+        "rowCount": 6240,
+        "siteHarvestRows": 2125
+      },
+      "currentBundle": {
+        "rowCount": 56998,
+        "siteHarvestRows": 14815
+      }
     }
   ],
   "bundleReconciliations": [
@@ -30580,6 +30607,24 @@
         "siteHarvestRows": 15405
       },
       "bundleSha256": "ea9897f569e3abc82c7d11d61471d387ac3ccda523a2b8eee94b4ad5fca9ae55"
+    },
+    {
+      "afterLaterPublications": 446,
+      "afterBundleWithdrawals": 31,
+      "currentLedger": {
+        "sha256": "94f8d7c8dcf627e6959c8551da82a24dfa4340b6f6bd4cf3038fbd0e5e2305f5",
+        "rowCount": 16985,
+        "rowIdentitySetSha256": "c8996929041213196a88acb8e5705ecee7424c4b4792e9a98679c41f36fb11de"
+      },
+      "previousBundle": {
+        "rowCount": 56998,
+        "siteHarvestRows": 14815
+      },
+      "currentBundle": {
+        "rowCount": 617562,
+        "siteHarvestRows": 15404
+      },
+      "bundleSha256": "0b352fb3bb19ff9d3ea490945a419b33f0bd38247272f8c93cc43a5ee510d936"
     }
   ]
 }

@@ -405,14 +405,13 @@ export default function NightCrawlMode({ planId, initialState }: { planId: strin
     if (!want || busy) return;
     refocus.current = null;
     if (document.activeElement && document.activeElement !== document.body) return;
-    const surface = document.querySelector<HTMLElement>("section.nightCrawl");
+    const surface = surfaceRef.current;
     const same = surface?.querySelector<HTMLButtonElement>(want === "arrived" ? ".nightCrawl__arrive" : ".nightCrawl__skip");
     (same && !same.disabled ? same : surface?.querySelector<HTMLElement>(".nightCrawl__exit"))?.focus({ preventScroll: true });
   }, [busy, heroPosition]);
 
   const runAction = async (type: NightCrawlActionType) => {
     if (busy || !hero || !canUpdatePlan) return;
-    refocus.current = type;
     const stopPosition = hero.position;
     const heroName = hero.venueName;
     const previousCursor = cursor;
@@ -451,6 +450,7 @@ export default function NightCrawlMode({ planId, initialState }: { planId: strin
       setBusy(null);
       return;
     }
+    refocus.current = type;
 
     const scope = nightCrawlIdempotencyScope(planId, type, stopPosition);
     const payload = nightCrawlActionPayload(type, hero, Number(plan.plan.routeRevision ?? 1));
@@ -591,7 +591,7 @@ export default function NightCrawlMode({ planId, initialState }: { planId: strin
                   </a>
                 </div>
                 <p className="nightCrawl__eyebrow">{finalStop ? "Last stop · head here" : "Next up · head here"}</p>
-                <h2 className="nightCrawl__heroName"><MysteryStopTitle venueId={view.stop.venueId} name={view.stop.venueName} position={view.stop.position} alreadyVisited={visitedPositions.includes(view.stop.position)} /></h2>
+                <h2 id="night-crawl-stop-name" className="nightCrawl__heroName"><MysteryStopTitle venueId={view.stop.venueId} name={view.stop.venueName} position={view.stop.position} alreadyVisited={visitedPositions.includes(view.stop.position)} /></h2>
 
                 {crewChips.length > 0 ? (
                   <div className="nightCrawl__crew">
@@ -611,6 +611,7 @@ export default function NightCrawlMode({ planId, initialState }: { planId: strin
                   <button
                     type="button"
                     className="nightCrawl__arrive"
+                    aria-describedby="night-crawl-stop-name"
                     onClick={() => void runAction("arrived")}
                     disabled={busy !== null}
                   >
@@ -620,6 +621,7 @@ export default function NightCrawlMode({ planId, initialState }: { planId: strin
                   <button
                     type="button"
                     className="nightCrawl__skip"
+                    aria-describedby="night-crawl-stop-name"
                     onClick={() => void runAction("skipped")}
                     disabled={busy !== null}
                   >

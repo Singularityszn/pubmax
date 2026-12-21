@@ -5,6 +5,7 @@ import { needsNearbyArea } from "./placeQuery";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { registerAppResource, registerAppTool, RESOURCE_MIME_TYPE } from "@modelcontextprotocol/ext-apps/server";
 import { z } from "zod";
+import { canonicalBorough } from "@/lib/boroughs";
 import { categoryLabel, DRINK_CATEGORIES, isDrinkCategory } from "@/lib/drinks";
 import { PLAN_SERVINGS, planServing } from "@/lib/planDrinkServing";
 import { planUsesPintPrices } from "@/lib/planGenerationDto";
@@ -211,7 +212,9 @@ export function createNightArchitectServer(data: NightArchitectData, widget: str
       return result({ areaPicker, question: "Which UK town, area or station should I use?", venues: [] });
     }
     const venues = (await data.search(query, limit)).map(publicVenue);
-    const area = venues.find(pub => pub.area)?.area || "the area";
+    const first = venues[0]?.area;
+    const area = first && venues.every(pub => pub.area === first) ? first
+      : venues.length && venues.every(pub => canonicalBorough({ primaryBorough: pub.area })) ? "London" : "the area";
     return result({ area, venues, priceNotice: NOTICE, contentTrust: "untrusted_external_evidence" });
   }));
   registerAppTool(server, "pubmaxx_venue_details", {
