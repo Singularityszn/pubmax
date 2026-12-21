@@ -16,109 +16,61 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
+// The real plan store reads this stand-in database, so each test starts from what the database said.
+const database = vi.hoisted(() => ({ answer: { data: null, error: null } as { data: null; error: { message: string } | null } }));
 vi.mock("server-only", () => ({}));
+vi.mock("@/components/nav/SiteNav", () => ({ default: () => null }));
+vi.mock("@/lib/supabase", async (original) => {
+  const query = { select: () => query, eq: () => query, is: () => query, maybeSingle: async () => database.answer };
+  return {
+    ...await original<typeof import("@/lib/supabase")>(),
+    isSupabaseConfigured: () => true,
+    requireSupabaseAdmin: () => ({ from: () => query }),
+  };
+});
 
+import PlanPage, { generateMetadata as planMetadata } from "@/app/plan/[id]/page";
+import PlanRecapPage from "@/app/plan/[id]/recap/page";
+import { GET as readRecap } from "@/app/api/plans/[id]/recap/route";
 import { NearMeReadUnavailable } from "@/components/nearme/NearMeEmptyAnswer";
 import { photoRefusal } from "@/lib/pintDropReceipt";
 import { UPLOAD_PHOTO_MAX_LABEL } from "@/lib/uploadBodyLimit";
 
 const read = (file: string): string => readFileSync(join(process.cwd(), file), "utf8");
+const id = "0b6d6f4e-3f6f-4d0a-9d2e-3c1f0d2a5b7c";
+const props = { params: Promise.resolve({ id }), searchParams: Promise.resolve({}) };
+const recapApi = () => readRecap(new Request(`https://pubmaxxing.com/api/plans/${id}/recap`), props);
 
 describe("a plan we could not read has not closed", () => {
-  const store = read("lib/planStore.ts");
-  const page = read("app/plan/[id]/page.tsx");
-  // ONE surface for the whole segment: the plan page, the recap page and both
-  // sets of metadata word this outcome the same way rather than each deciding
-  // again, which is how the recap was left behind when #1594 fixed the page.
-  const surface = read("components/plan/PlanReadUnavailable.tsx");
-  const recapPage = read("app/plan/[id]/recap/page.tsx");
-  const recapView = read("lib/planRecapView.server.ts");
-  const recapRoute = read("app/api/plans/[id]/recap/route.ts");
+  it("says we could not read it, and tries the same address again", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    database.answer = { data: null, error: { message: "connection reset" } };
 
-  it("gives the store read three answers rather than two", () => {
-    expect(store).toContain('export type PlanReadResult =');
-    expect(store).toContain('| { status: "found"; state: PlanState }');
-    expect(store).toContain('| { status: "absent" }');
-    expect(store).toContain('| { status: "unavailable" }');
-  });
-
-  it("answers unavailable where the Supabase read threw, and absent where it did not", () => {
-    const supabaseRead = store.slice(store.indexOf("  async read(id) {"));
-    const body = supabaseRead.slice(0, supabaseRead.indexOf("\n  },"));
-    expect(body).toContain('return state ? { status: "found", state } : { status: "absent" };');
-    expect(body).toContain('return { status: "unavailable" };');
-  });
-
-  it("keeps `get` as the two-way reading, derived from the three-way one", () => {
-    expect(store).toContain('return result.status === "found" ? result.state : null;');
-  });
-
-  it("sends the page's unavailable answer somewhere other than the closed surface", () => {
-    // The order is the assertion: an unavailable read must be answered BEFORE
-    // notFound(), or the 404 swallows it exactly as it used to.
-    const unavailable = page.indexOf('read.status === "unavailable"');
-    const absent = page.indexOf('read.status === "absent"');
-    expect(unavailable).toBeGreaterThan(-1);
-    expect(absent).toBeGreaterThan(unavailable);
-    expect(page).toContain("PlanReadUnavailable");
-  });
-
-  it("says what happened and claims nothing about the plan itself", () => {
-    // The surface says what happened, and its way onward is the same address.
-    expect(surface).toContain("We could not load this plan");
-    expect(surface).toContain("Try again");
-    // Never the not-found sentence, which is about a link that expired.
-    expect(surface).not.toContain("closed");
-    // AND NEVER A FACT ABOUT THE PLAN. The first cut opened "The plan is still
-    // there", one clause before the sentence saying we could not read it: a
-    // claim about a plan the store had just failed to read, which is the very
-    // defect this file exists to refuse.
-    expect(surface).not.toContain("The plan is still there");
-    expect(surface).toContain("could not answer just now");
-  });
-
-  it("gives the recap page the same three answers as the plan page", () => {
-    // /plan/[id]/recap sits inside the same segment, so it inherits the same
-    // not-found copy: `get` collapsed absent and unavailable into one null and
-    // the recap rendered the expired-link surface over a live plan the crew
-    // was standing in.
-    for (const source of [recapPage, recapView, recapRoute]) {
-      expect(source).not.toContain("planStore().get(");
+    for (const [page, title, address] of [
+      [PlanPage, "We could not load this plan", `/plan/${id}`],
+      [PlanRecapPage, "We could not load this recap", `/plan/${id}/recap`],
+    ] as const) {
+      const markup = renderToStaticMarkup(await page(props));
+      expect(markup).toContain(title);
+      expect(markup).toContain(`<a href="${address}">Try again</a>`);
+      // A failed read knows nothing about the plan, in either direction.
+      expect(markup).not.toMatch(/closed|expired|still there/);
     }
-    const unavailable = recapPage.indexOf('read.status === "unavailable"');
-    const absent = recapPage.indexOf('read.status === "absent"');
-    expect(unavailable).toBeGreaterThan(-1);
-    expect(absent).toBeGreaterThan(unavailable);
-    expect(recapPage).toContain("PlanReadUnavailable");
-    // The retry lands on the reader's own address, not the plan's.
-    expect(recapPage).toContain("/recap`");
+    expect((await planMetadata(props)).title).toBe("Plan");
+
+    const answer = await recapApi();
+    expect(answer.status).toBe(503);
+    expect(await answer.json()).toMatchObject({ code: "PLAN_STORE_UNAVAILABLE", retryable: true });
   });
 
-  it("makes the recap read three-way at the API too, and 503 rather than 404", () => {
-    expect(recapView).toContain("export type RecapAssemblyResult");
-    expect(recapView).toContain('| { status: "unavailable" }');
-    expect(recapRoute).toContain("PLAN_STORE_UNAVAILABLE");
-    expect(recapRoute).toContain("503");
-    // Each read answers its unavailable case BEFORE its absent one, or the 404
-    // keeps swallowing it. Measured from the read itself, because the handler's
-    // first PLAN_NOT_FOUND is the id-shape guard and runs before any read.
-    const afterRead = recapRoute.slice(recapRoute.indexOf("planStore().read(id)"));
-    const unavailable = afterRead.indexOf('read.status === "unavailable"');
-    const absent = afterRead.indexOf('read.status === "absent"');
-    expect(unavailable).toBeGreaterThan(-1);
-    expect(absent).toBeGreaterThan(unavailable);
+  it("still answers not found when the database has no such plan", async () => {
+    database.answer = { data: null, error: null };
 
-    const afterAssembly = recapRoute.slice(recapRoute.indexOf("assembleMemberRecap(id)"));
-    const assemblyUnavailable = afterAssembly.indexOf('assembled.status === "unavailable"');
-    const assemblyAbsent = afterAssembly.indexOf('assembled.status === "absent"');
-    expect(assemblyUnavailable).toBeGreaterThan(-1);
-    expect(assemblyAbsent).toBeGreaterThan(assemblyUnavailable);
-  });
-
-  it("does not let the unfurl call it a plan that was never here", () => {
-    // The refusal also carries PLAN_INVITE_ROBOTS (Astra F09), so the pin is the
-    // sentence rather than the whole object literal.
-    expect(page).toContain('if (read.status === "unavailable") return { title: "Plan"');
+    const notFound = { digest: "NEXT_HTTP_ERROR_FALLBACK;404" };
+    await expect(PlanPage(props)).rejects.toMatchObject(notFound);
+    await expect(PlanRecapPage(props)).rejects.toMatchObject(notFound);
+    expect((await planMetadata(props)).title).toBe("Plan not found");
+    expect((await recapApi()).status).toBe(404);
   });
 });
 

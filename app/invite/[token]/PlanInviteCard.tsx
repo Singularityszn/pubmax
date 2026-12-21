@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type CSSProperties } from "react";
-import RouteThumbnail from "@/app/crawls/RouteThumbnail";
+import RouteThumbnail from "@/components/crawls/RouteThumbnail";
 import WalkFrame from "./WalkFrame";
 import InvitePageView from "@/components/plan/InvitePageView";
 import { PintPriceBadge } from "@/components/PriceBadge";

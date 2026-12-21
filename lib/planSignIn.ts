@@ -90,11 +90,11 @@ function recent(at: number): boolean {
 
 /** A pending Save owns the return, but an abandoned or expired marker must
  * not block a new login from the header. */
-export function hasPendingGuestSave(session: Pick<Storage, "getItem">): boolean {
+export function hasPendingGuestSave(session: Pick<Storage, "getItem">, owner: string | null = null): boolean {
   try {
     const raw = session.getItem(PLAN_SIGN_IN_KEY);
     const marker = raw ? JSON.parse(raw) : null;
-    return Boolean(marker?.action && marker.owner == null && recent(marker.at));
+    return Boolean(marker?.action && (marker.owner ?? null) === owner && recent(marker.at));
   } catch {
     return false;
   }

@@ -2,7 +2,7 @@
 import { LiveMapFrame } from "@/components/map/pubmap/LiveMapFrame";
 import { useLiveMap, type LiveMapModel } from "@/components/map/pubmap/useLiveMap";
 import type { MapEntry } from "@/components/map/pubmap/useMapSession";
-import { loadMobileMapShell } from "@/components/map/loadMapCanvas";
+import { loadMobileMapShell } from "@/components/map/pubmap/loadMobileMapShell";
 import { readSavedVenueIds, currentSearch, isMobileViewport, type UserLocation } from "@/components/map/pubmap/mapSessionSupport";
 import { activeMapDrinkChip, isPintsChipPressed, pickMapDrinkChip } from "@/lib/mapDrinkChips";
 import { boundsForOpeningView } from "@/lib/mapOpeningBounds";
@@ -697,7 +697,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
   } = model.viewport;
   const {
     venues, pubVenues, venueById, zoneIndex, venueSignals, effectiveMapFilters, openNowStateById,
-    nearbyMapResultForView, nearMeFilters, kindVisibleMapVenues, priceBanded, canvasVenues, experienceLensPrices,
+    nearbyMapResultForView, nearMeFilters, nearMeCount, setNearMeListed, kindVisibleMapVenues, priceBanded, canvasVenues, experienceLensPrices,
     activeLensPrices, activeLensNoun, mapVenueListVenues, mapVenueListInput, explorePin, setExplorePin,
     renderedBasePubs, ukBaseStatus, residentUkBasePubs,
   } = model.pins;
@@ -3922,7 +3922,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
         nearMeStatus={nearbyLoading ? "requesting" : nearbyMapResultForView ? "ready" : nearbyError ? "error" : "idle"}
         nearMeError={nearbyError}
         onDismissNearMeError={() => setNearbyError(null)}
-        nearbyCount={nearbyMapResultForView ? priceBanded.venues.length : 0}
+        nearbyCount={nearMeCount}
         drinkFiltersActive={drinkFiltersActive}
         drinkLaneLabel={drinkLaneLabel(activeMapDrinkLane)} listOpen={mapListOpen} onList={toggleMobileMapList}
         drinkChip={activeMapDrinkChip(filters)} pintsActive={isPintsChipPressed(filters)}
@@ -4060,7 +4060,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
               />
               <MapNearMe
                 cityId={cityId}
-                filters={nearMeFilters} onClearFilters={clearMobileFilters} livePubs={canvasVenues} signals={venueSignals} zoneIndex={zoneIndex} lensPrices={activeLensPrices} favoriteBeer={favoriteBeer} spoonsValue={Boolean(spoonsValueLane)}
+                filters={nearMeFilters} onListed={setNearMeListed} onClearFilters={clearMobileFilters} livePubs={canvasVenues} signals={venueSignals} zoneIndex={zoneIndex} lensPrices={activeLensPrices} favoriteBeer={favoriteBeer} spoonsValue={Boolean(spoonsValueLane)}
                 near={userLocation}
                 onSelectVenue={selectVenue}
                 onRestoreBasePub={setUkBaseRestore}

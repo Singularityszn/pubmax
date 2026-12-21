@@ -4,7 +4,3 @@ import { afterBootEngine } from "@/components/map/bootEngineHold";
 export function loadMapCanvas() {
   return afterBootEngine().then(() => import("@/components/map/mapCanvasEntry"));
 }
-
-export function loadMobileMapShell() {
-  return import("@/components/mobile/MobileMapShell");
-}

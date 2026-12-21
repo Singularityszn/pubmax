@@ -26,6 +26,8 @@ it("waits for the pins on desktop, then fetches the panel and its pint price tog
     return 0;
   });
   await import("@/components/PubMaxingShell");
+  const { warmIntentPanels } = await import("@/components/map/pubmap/intentPanels");
+  warmIntentPanels();
   expect(inspectorLoads).toEqual({ count: 0, price: 0 });
   window.dispatchEvent(new Event("pubmax:pins-visible"));
   await vi.waitFor(() => expect(inspectorLoads).toEqual({ count: 1, price: 1 }));

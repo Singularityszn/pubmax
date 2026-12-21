@@ -20,7 +20,7 @@ import { useMapSecondaryStreamHold } from "@/components/map/useMapSecondaryStrea
 import { useMapRingLoads } from "@/components/map/pubmap/useMapRingLoads";
 import { MAP_OPENING_PREVIEW_RETRACT_EVENT } from "@/lib/mapOpeningPreview";
 import { settledBoundsFor } from "@/lib/pubMap";
-import { loadMobileMapShell } from "@/components/map/loadMapCanvas";
+import { loadMobileMapShell } from "@/components/map/pubmap/loadMobileMapShell";
 import { isMobileViewport, sameSlugSet } from "@/components/map/pubmap/mapSessionSupport";
 import type { useMapSession } from "./useMapSession";
 import type { useMapPriceInputs } from "./useMapPriceInputs";

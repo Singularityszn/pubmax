@@ -335,6 +335,24 @@ describe("persistent session snapshots", () => {
     expect(reloaded.readSurfaceSnapshot(key, 10_000, 5_000)).toBeUndefined();
   });
 
+  it.each([
+    "/api/last-train?lat=51.514&lng=-0.131",
+    "/api/whats-on?window=tonight&limit=60&near=51.514,-0.131",
+    "/api/a-new-caller?around=51.514%2C-0.131",
+  ])("keeps an answer for a reader's point out of tab storage and the disk cache: %s", async (key) => {
+    const sessionStorage = makeSessionStorage();
+    stubBrowserWithSessionStorage(sessionStorage);
+    const fresh = await importFreshSurfaceDataCache();
+    const fetchImpl = vi.fn<typeof fetch>().mockImplementation(async () => Response.json({ rows: [1] }));
+
+    await fresh.loadSurfaceJson(key, { fetchImpl }, () => {});
+
+    expect(sessionStorage.length).toBe(0);
+    expect(fetchImpl.mock.calls[0]![1]).toMatchObject({ cache: "no-store" });
+    // Moving between tabs in the app still reads the copy in memory.
+    expect(fresh.readSurfaceSnapshot(key)).toEqual({ rows: [1] });
+  });
+
   it("rehydrates a last-good answer after module state is reset", async () => {
     const sessionStorage = makeSessionStorage();
     stubBrowserWithSessionStorage(sessionStorage);
