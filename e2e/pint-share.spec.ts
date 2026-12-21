@@ -3,8 +3,7 @@ import { expect, test, type Page } from "./helpers/routeTeardown";
 import { stubSocialAuthProviders } from "./helpers/authDoubles";
 
 // "Share this pint" (P2-C, docs/rules/app-landing-city-and-listing-pages.md):
-// one quiet action on the /near top answer, a share text that never drops the
-// source or the day, and a link whose preview is that pub's own pint card.
+// one quiet action on the /near top answer, a price with internal evidence, and a link whose preview is that pub's own pint card.
 
 test.setTimeout(60_000);
 
@@ -21,7 +20,7 @@ async function prepareReturningVisitor(page: Page): Promise<void> {
   });
 }
 
-test("the /near top answer offers one share that carries its source and day", async ({
+test("the /near top answer shares a priced pub page with a map link", async ({
   page,
   context,
 }) => {
@@ -57,9 +56,15 @@ test("the /near top answer offers one share that carries its source and day", as
   );
   const copied = await page.evaluate(() => navigator.clipboard.readText());
   expect(copied).toMatch(
-    /^£\d+\.\d{2} a pint at .+\. https?:\/\/[^ ]+\/map(\/[a-z-]+)?\?sel=[^&]+&card=pint$/,
+    /^£\d+\.\d{2} a pint at .+\. https?:\/\/[^ ]+\/pubs\/[^/?&]+\?card=pint$/,
   );
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+  const shareUrl = new URL(copied.slice(copied.lastIndexOf(" ") + 1));
+  await page.goto(shareUrl.pathname + shareUrl.search);
+  await expect(page.locator(".pubPage__price").first()).toContainText(copied.split(" ")[0]!);
+  const id = shareUrl.pathname.split("/").at(-1)!;
+  await expect(page.locator('[data-pub-action="map"]')).toHaveAttribute("href", new RegExp("[?&]sel=" + id + "$"));
+  await expect(page.locator('meta[property="og:image"]').first()).toHaveAttribute("content", new RegExp("/api/pint-card[?]venue=" + id + "$"));
 });
 
 test("a pint share link previews that pub's own card", async ({ page, request }) => {

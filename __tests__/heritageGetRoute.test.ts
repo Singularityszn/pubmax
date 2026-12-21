@@ -41,9 +41,9 @@ describe("GET /api/heritage — cited heritage facts", () => {
       expect(typeof fact.fact).toBe("string");
       expect(fact.fact.length).toBeGreaterThan(0);
     }
-    // The shipped Whitby cache carries the Grade II* listing fact.
+    // The shipped Whitby cache carries its Wikidata description.
     expect(
-      body.facts.some((f: { fact: string }) => f.fact.includes("Grade II* listed")),
+      body.facts.some((f: { fact: string }) => f.fact.includes("on the banks of the Thames at Wapping")),
     ).toBe(true);
   });
 

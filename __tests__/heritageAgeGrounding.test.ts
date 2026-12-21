@@ -14,16 +14,18 @@ import * as historic from "@/lib/historic";
 // turned "the current building dates from 1897" into "approximately 127 years
 // old". The Landlord now calls no model, so the answer can only read back the
 // cited facts on record.
-const BUILDING_FACT = "The Dog and Duck at 18 Bateman Street, Soho, is a Grade II listed pub; the current building dates from 1897 and its upstairs dining room is named after the writer George Orwell, who was a regular.";
+// The shipped date is now The Old Pack Horse's, the one building sentence checked
+// word for word against its article.
+const OLD_PACK_HORSE_BUILT = "The current structure was built in 1910 by the architect Nowell Parr, the house architect of Fuller, Smith & Turner, who ran the local brewery.";
 const WIKIPEDIA = "https://en.wikipedia.org/wiki/Dog_and_Duck,_Soho";
 const network = vi.fn<typeof fetch>(async () => {
   throw new Error("The Landlord must not reach the network.");
 });
 
-async function ask() {
+async function ask(venueId = "venue-xiesdn", venueName = "The Dog & Duck") {
   const response = await POST(new Request("http://localhost/api/heritage", {
     method: "POST",
-    body: JSON.stringify({ venueId: "venue-xiesdn", venueName: "The Dog & Duck", question: "How old is it?" }),
+    body: JSON.stringify({ venueId, venueName, question: "How old is it?" }),
   }));
   expect(response.status).toBe(200);
   return response.json();
@@ -46,13 +48,12 @@ afterEach(() => {
 });
 
 it("answers an age question with the cited building date through the real route and calls no model", async () => {
-  const result = await ask();
+  const result = await ask("venue-1yylwyg", "The Old Pack Horse");
   expect(network).not.toHaveBeenCalled();
   expect(result.answer).toContain("Here's what's on record");
-  expect(result.answer).toContain(BUILDING_FACT.slice(0, -1));
-  expect(result.answer).not.toMatch(/years old|127/);
-  expect(result.citations).toContainEqual({ source: "wikipedia", ref: WIKIPEDIA });
-  expect(result.citations).toContainEqual({ source: "nhle", ref: "https://historicengland.org.uk/listing/the-list/list-entry/1264051" });
+  expect(result.answer).toContain(OLD_PACK_HORSE_BUILT.slice(0, -1));
+  expect(result.answer).not.toMatch(/years old|116/);
+  expect(result.citations).toContainEqual({ source: "wikipedia", ref: "https://en.wikipedia.org/wiki/Old_Pack_Horse" });
 });
 
 it.each([

@@ -1,15 +1,32 @@
 import "server-only";
 
-import type { PintShare } from "@/lib/pintShare";
+import { pintShareFrom, type PintShare } from "@/lib/pintShare";
+import { readPublishedPubPrice } from "@/lib/publishedPubPrice.server";
 import { isVenueDetailId, lookupVenueDetail } from "@/lib/venueDetailIndex";
 import { venueAreaLabel } from "@/lib/venueDisplay";
 import { venuePintShare } from "@/lib/venuePintShare";
+import type { Venue } from "@/lib/venues";
 
-// The server half of the pint share (lib/pintShare.ts owns the rules). The
-// card route reads the pint from the venue dataset through `venuePintShare`,
-// the same exact-figure reading the /near answer and the pub's own sheet make,
-// so a preview cannot show a pint the app would not. Only the card route reads
-// it: the `/map` document twin stays free of the venue packs.
+// Keep the exact pint offered by the sheet or Nearby. A city pub can have
+// only a published menu listing, with no entry in the older price dataset.
+export async function pubPagePintShare(
+  venue: Venue,
+  record?: Awaited<ReturnType<typeof readPublishedPubPrice>>,
+): Promise<PintShare | null> {
+  const existing = venuePintShare(venue);
+  if (existing) return existing;
+  const { priceVenue, publishedPrice } = record ?? await readPublishedPubPrice(venue);
+  const { publishedLane, publishedPint } = publishedPrice;
+  if (priceVenue.id !== venue.id || publishedLane?.lane !== "listed" || !publishedPint) return null;
+  return pintShareFrom({
+    venueId: venue.id,
+    name: venue.name,
+    area: venueAreaLabel(venue),
+    priceGbp: publishedPint.priceGbp,
+    publisher: publishedPint.publisher?.label,
+    observedAt: publishedPint.observedOn,
+  });
+}
 
 export type ResolvedPintShare = {
   /** The pub, when the id names one. */
@@ -29,7 +46,7 @@ export async function resolvePintShare(venueId: string): Promise<ResolvedPintSha
     if (read.status !== "found") return NOTHING;
     const { venue } = read;
     const area = venueAreaLabel(venue);
-    const share = venuePintShare(venue);
+    const share = await pubPagePintShare(venue).catch(() => null);
     return { venue: { id: venue.id, name: venue.name, area }, share };
   } catch {
     return NOTHING;

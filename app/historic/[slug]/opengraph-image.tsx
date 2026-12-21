@@ -1,7 +1,7 @@
 import { ImageResponse } from "next/og";
 
 import { getHistoricPubBySlug, loadHistoricPubs } from "@/lib/historic";
-import { listedBadge } from "@/lib/historicFilter";
+import { creditText, hookCredit, listedBadge } from "@/lib/historicFilter";
 import { CrossingMark, OG_DEPLOY_STABLE_CACHE_HEADERS } from "@/lib/ogBrand";
 import { clampOgText } from "@/lib/ogCardText";
 
@@ -9,8 +9,8 @@ import { clampOgText } from "@/lib/ogCardText";
 // Renders the cited heritage of a single pub as a collectible "field-guide
 // plate" in the app's printed-guidebook palette: the pub name as the one clear
 // focal point, honest era / Grade / borough chips (each omitted when absent),
-// the cited hook as the story teaser, and a "Cited from Wikipedia" provenance
-// stamp. Provenance-honest and deterministic — nothing is invented, and an
+// the cited hook as the story teaser, and a provenance stamp naming who wrote
+// it. Provenance-honest and deterministic — nothing is invented, and an
 // unknown slug falls back to a clean generic poster rather than throwing.
 //
 // runtime = "nodejs" (matches the sibling OG routes and is required here:
@@ -69,6 +69,10 @@ export default async function Image({
     "Cited history from London's oldest pubs.",
     { collapseWhitespace: true, collapseBeforeFilter: true },
   );
+
+  // Who wrote the teaser: the source only when it wrote these words.
+  const credit = pub ? hookCredit(pub) : null;
+  const creditLine = credit ? creditText(credit) : "Cited from Wikipedia and Wikidata";
 
   // Chips: only present, cited facts. Omit anything the pub doesn't have.
   const chips: string[] = [];
@@ -237,7 +241,7 @@ export default async function Image({
               }}
             >
               <div style={{ width: 40, height: 2, background: BRASS, marginRight: 16 }} />
-              Cited from Wikipedia · PUBMAXX
+              {`${creditLine} · PUBMAXX`}
             </div>
             <div
               style={{

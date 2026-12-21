@@ -26,6 +26,7 @@ vi.mock("react", async (importOriginal) => {
     useCallback: <T,>(callback: T) => callback,
     useEffect: () => undefined,
     useMemo: <T,>(factory: () => T) => factory(),
+    useRef: <T,>(current: T) => ({ current }),
     useState: <T,>(initial: T | (() => T)) => {
       const index = harness.stateCursor;
       harness.stateCursor += 1;

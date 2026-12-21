@@ -12,17 +12,23 @@ async function main() {
   const [
     { DISCOVER_BOARD_LIMIT, DISCOVER_BOARD_PATH, discoverBoardFromVenues },
     { PINT_DATASET_OBSERVED_AT },
+    { buildDrinkBrandPlaceLanding },
     { loadLondonPintCandidates },
     { londonDayKey },
     { loadSocialAlternatives },
+    { STREET_ROUND_PLACES },
+    { buildStreetRound },
     { tonightCheapPints },
     { getPricedVenues },
   ] = await Promise.all([
     import("../lib/discoverBoard.ts"),
     import("../lib/dataFreshness.ts"),
+    import("../lib/drinkBrandPlaceLanding.ts"),
     import("../lib/londonPintRanking.server.ts"),
     import("../lib/londonHour.ts"),
     import("../lib/socialAlternatives.server.ts"),
+    import("../lib/streetRound.server.ts"),
+    import("../lib/streetRoundBuild.server.ts"),
     import("../lib/tonightCheapPints.ts"),
     import("../lib/venuePriceIndex.ts"),
   ]);
@@ -44,6 +50,15 @@ async function main() {
   const socialPath = path.join("data", "generated", "social_feed_prices.json");
   await mkdir(path.dirname(socialPath), { recursive: true });
   await writeFile(socialPath, `${JSON.stringify(social)}\n`, "utf8");
+
+  const rounds = {};
+  for (const { borough } of STREET_ROUND_PLACES) {
+    const landing = buildDrinkBrandPlaceLanding("borough", borough, "guinness", venues);
+    const round = landing && await buildStreetRound(landing);
+    if (round) rounds[borough] = round;
+  }
+  const streetPack = { revision: process.env.NEXT_PUBLIC_SW_VERSION, rounds };
+  await writeFile(path.join("data", "generated", "street_rounds.json"), `${JSON.stringify(streetPack)}\n`, "utf8");
 
   const out = path.join(process.cwd(), output);
   await mkdir(path.dirname(out), { recursive: true });
