@@ -109,6 +109,18 @@ describe("trackEvent", () => {
     expect(payload).not.toContain("southwark");
   });
 
+  it("sends only a recognised street round action without the street, pub or referrer", async () => {
+    setWindow({}, "/borough/islington");
+    setAnalyticsConsent(true);
+    trackEvent("street_round_interaction", { roundAction: "islington" });
+    trackEvent("street_round_interaction", { roundAction: "directions", venueId: "venue-private", order: "Guinness" });
+    const beacon = vi.mocked(navigator.sendBeacon);
+    expect(beacon).toHaveBeenCalledTimes(1);
+    const payload = await (beacon.mock.calls[0]?.[1] as Blob).text();
+    expect(JSON.parse(payload)).toMatchObject({ name: "street_round_interaction", props: { roundAction: "directions" }, path: null });
+    expect(payload).not.toMatch(/islington|venue-private|Guinness|example.com|referrer/);
+  });
+
   it("adds bounded screen, viewport, and original referrer context to a known event", async () => {
     setWindow();
     Object.assign(window.location, { href: "https://pubmaxxing.com/map?utm_source=poster" });
