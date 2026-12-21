@@ -130,13 +130,6 @@ export type DropMsg = {
   retry?: { venueId: string; send: () => Promise<void> };
 };
 
-// ONE NUMBER ON BOTH SIDES OF THE WIRE, and ONE PLACE THAT ASKS. This gate
-// said 5 MB while the platform refuses any body over 4.5 MB with a plain-text
-// 413 before a handler runs, so a 4.5 MB phone photo passed the check the
-// browser made and came back as "Could not save that drop." with nothing about
-// its size (PlanAstra, section 2.4). `chosenPhotoRefusal` (lib/pintDropReceipt.ts) is
-// the browser's whole half of that rule, quoting lib/uploadBodyLimit.ts's own
-// figure, and both composers ask it rather than each keeping a copy.
 const VENUE_DROP_READ_TIMEOUT_MS = 8_000;
 const MAX_VIBE_TAGS = 4; // mirrors the server cap in lib/pintDrops.ts.
 
