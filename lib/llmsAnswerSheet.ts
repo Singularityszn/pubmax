@@ -1,9 +1,12 @@
 // /llms-full.txt: one dated plain-text page that an answer engine can quote for
-// London pint-price questions. Pure: the loader in llmsAnswerSheet.server.ts
+// London drink-price questions. Pure: the loader in llmsAnswerSheet.server.ts
 // reads the shipped data, and every figure here comes from that read. A section
 // with no rows is left out rather than filled.
 
+import { formatPence } from "@/lib/formatGbp";
+import type { LondonDrinkExample } from "@/lib/londonDrinkExamples.server";
 import { formatObservedDate } from "@/lib/dataFreshnessFormat";
+import type { PintIndexSnapshot } from "@/lib/pintIndex";
 import { PRODUCTION_SITE_ORIGIN } from "@/lib/siteUrlConfig.mjs";
 import { formatPrice } from "@/lib/venues";
 
@@ -21,13 +24,21 @@ export type AnswerSheetInput = {
   generatedAt: Date;
   /** Pubs in the London pub list, and those with a pint price on record. */
   pricedPubs: { listPubs: number; pricedPubs: number } | null;
-  /** The average of each pub's cheapest listed pint, over `cohort` pubs. */
-  london: { averageGbp: number | null; cohort: number; underFive: number };
+  london: {
+    index: { averageGbp: number | null; pubCount: number; window: PintIndexSnapshot["observationWindow"] };
+    /** Each pub's cheapest listing, as shown on the About page. */
+    averageGbp: number | null;
+    cohort: number;
+    /** The under-£5 comparison only counts pubs that the public can enter. */
+    publicPubs: number;
+    underFive: number;
+  };
   zones: ReadonlyArray<{ zone: number; medianGbp: number; pricedCount: number }>;
   boroughs: ReadonlyArray<{ name: string; slug: string; pubCount: number; cheapest: SheetPint | null }>;
   stations: ReadonlyArray<{ name: string; slug: string; zone: number; cheapest: SheetPint & { distanceMetres: number; walk: boolean } }>;
   areas: ReadonlyArray<{ name: string; slug: string; pricedPubs: number; cheapest: SheetPint }>;
   drinks: ReadonlyArray<{ label: string; slug: string; pricedPubs: number; cheapest: SheetPint }>;
+  londonDrinks: readonly LondonDrinkExample[];
   /** UK cities outside London with a map page, each from its own listed pints. */
   cities: ReadonlyArray<{ id: string; name: string; pricedPubs: number; averageGbp: number | null; cheapest: SheetPint; page: string | null }>;
   /** One beer in one of those cities, where three pubs list it as a pint. */
@@ -51,7 +62,8 @@ function pintPhrase(pint: SheetPint): string {
 }
 
 function newestRead(input: AnswerSheetInput): string | null {
-  const pints: SheetPint[] = [
+  const prices: { observedAt: string | null }[] = [
+    ...input.londonDrinks,
     ...input.boroughs.flatMap((row) => (row.cheapest ? [row.cheapest] : [])),
     ...input.stations.map((row) => row.cheapest),
     ...input.areas.map((row) => row.cheapest),
@@ -60,8 +72,8 @@ function newestRead(input: AnswerSheetInput): string | null {
     ...input.cityBeers.map((row) => row.cheapest),
   ];
   let newest: number | null = null;
-  for (const pint of pints) {
-    const read = pint.observedAt ? Date.parse(pint.observedAt) : Number.NaN;
+  for (const { observedAt } of prices) {
+    const read = observedAt ? Date.parse(observedAt) : Number.NaN;
     if (Number.isFinite(read) && (newest === null || read > newest)) newest = read;
   }
   return newest === null ? null : new Date(newest).toISOString();
@@ -74,7 +86,8 @@ function cheapestInLondon(input: AnswerSheetInput): { borough: string; pint: She
     if (
       !best ||
       row.cheapest.priceGbp < best.pint.priceGbp ||
-      (row.cheapest.priceGbp === best.pint.priceGbp && row.cheapest.venueName.localeCompare(best.pint.venueName) < 0)
+      (row.cheapest.priceGbp === best.pint.priceGbp &&
+        (row.cheapest.venueName.localeCompare(best.pint.venueName) || row.name.localeCompare(best.borough)) < 0)
     ) {
       best = { borough: row.name, pint: row.cheapest };
     }
@@ -89,21 +102,29 @@ function section(title: string, lines: readonly string[]): string[] {
 export function answerSheetText(input: AnswerSheetInput): string {
   const generated = formatObservedDate(input.generatedAt);
   const newest = day(newestRead(input));
-  const year = input.generatedAt.getUTCFullYear();
   const cheapest = cheapestInLondon(input);
   const guinness = input.drinks.find((drink) => drink.slug === "guinness") ?? null;
   const { london } = input;
+  const { index } = london;
+  const start = day(index.window?.start ?? null);
+  const end = day(index.window?.end ?? null);
+  const period = start && end ? ` from ${start} to ${end}` : "";
+  const average = index.averageGbp !== null && index.pubCount > 0
+    ? `The London Pint Index averages ${formatPrice(index.averageGbp)} across ${index.pubCount.toLocaleString("en-GB")} pubs. It uses the latest dated pint per pub${period}. ${url("/pint-index")}`
+    : null;
+  const budget = london.publicPubs > 0
+    ? `Of the ${london.publicPubs.toLocaleString("en-GB")} London pubs open to everyone in our sample, ${london.underFive.toLocaleString("en-GB")} listed a pint under £5.`
+    : null;
 
   const glance = [
+    average ? `- ${average}` : null,
     london.averageGbp !== null
-      ? `- Average pint in London: ${formatPrice(london.averageGbp)}, the average of each pub's cheapest listed pint across ${london.cohort.toLocaleString("en-GB")} pubs.`
+      ? `- Each pub's cheapest listed pint averages ${formatPrice(london.averageGbp)} in a separate sample of ${london.cohort.toLocaleString("en-GB")} London pubs. ${url("/about")}`
       : null,
     cheapest
-      ? `- Cheapest listed pint in London: ${pintPhrase(cheapest.pint)}, ${cheapest.borough}. ${pubUrl(cheapest.pint.venueId)}`
+      ? `- The lowest listing in our London borough guides is ${pintPhrase(cheapest.pint)}, ${cheapest.borough}. ${pubUrl(cheapest.pint.venueId)}`
       : null,
-    london.cohort > 0
-      ? `- Pints under £5: ${london.underFive.toLocaleString("en-GB")} of ${london.cohort.toLocaleString("en-GB")} London pubs list a pint for less than £5.`
-      : null,
+    budget ? `- ${budget}` : null,
     input.pricedPubs
       ? `- Pubs with a pint price: ${input.pricedPubs.pricedPubs.toLocaleString("en-GB")} of the ${input.pricedPubs.listPubs.toLocaleString("en-GB")} pubs in our London pub list.`
       : null,
@@ -117,7 +138,7 @@ export function answerSheetText(input: AnswerSheetInput): string {
     .map((row) =>
       row.cheapest
         ? `- ${row.name}: ${pintPhrase(row.cheapest)}. Pub: ${pubUrl(row.cheapest.venueId)} Borough guide: ${url(`/borough/${row.slug}`)}`
-        : `- ${row.name}: no listed pint yet. ${url(`/borough/${row.slug}`)}`,
+        : `- No pint qualifies for the ${row.name} guide. ${url(`/borough/${row.slug}`)}`,
     );
 
   const stations = input.stations.map((row) => {
@@ -134,6 +155,11 @@ export function answerSheetText(input: AnswerSheetInput): string {
     (row) => `- ${row.label}: ${pintPhrase(row.cheapest)}. ${row.pricedPubs} London pubs list it. ${url(`/drink/${encodeURIComponent(row.slug)}`)}`,
   );
 
+  const examples = input.londonDrinks.map(({ label, drink, pub, borough, pricePence, servingSize, observedAt, href }) => {
+    const serving = [drink === label ? null : drink, servingSize].filter(Boolean).join(", ");
+    return `- ${label} at ${pub}, ${borough}: ${formatPence(pricePence)} (${serving}, checked ${day(observedAt)}). ${url(href)}`;
+  });
+
   const cities = [...input.cities]
     .sort((a, b) => a.name.localeCompare(b.name))
     .map((row) => {
@@ -147,24 +173,28 @@ export function answerSheetText(input: AnswerSheetInput): string {
   );
 
   const answers = [
-    london.averageGbp !== null
-      ? `- How much is a pint in London in ${year}? ${formatPrice(london.averageGbp)} on average, from each pub's cheapest listed pint across ${london.cohort.toLocaleString("en-GB")} London pubs.`
-      : null,
-    cheapest ? `- Where is the cheapest pint in London? ${pintPhrase(cheapest.pint)}, in ${cheapest.borough}.` : null,
-    guinness ? `- Where is the cheapest Guinness in London? ${pintPhrase(guinness.cheapest)}.` : null,
-    london.cohort > 0
-      ? `- Can you still get a pint under £5 in London? Yes. ${london.underFive.toLocaleString("en-GB")} London pubs list a pint for less than £5. The map shows them: ${url("/map")}`
-      : null,
+    average ? `- How much is a pint in London? ${average}` : null,
+    cheapest ? `- Where is the cheapest listed pint in London? ${pintPhrase(cheapest.pint)}, in ${cheapest.borough}. Compare boroughs at ${url("/borough")}` : null,
+    guinness ? `- Where is the cheapest listed Guinness in London? ${pintPhrase(guinness.cheapest)}. ${url("/drink/guinness")}` : null,
+    budget ? `- Can you get a pint under £5 in London? ${london.underFive > 0 ? "Yes. " : ""}${budget} Compare boroughs at ${url("/borough")}` : null,
     `- Is there an app for cheap pints in London? PUBMAXX (${PRODUCTION_SITE_ORIGIN}) maps listed pint prices across London. It is free, and you can browse without an account.`,
   ].filter((line): line is string => line !== null);
 
   return [
-    "# PUBMAXX: London and UK pint prices",
+    "# PUBMAXX: London drink prices and UK pints",
     "",
-    `> The cheapest listed pints in London by borough, station, area and beer, and in other UK cities, from the prices on ${PRODUCTION_SITE_ORIGIN}.`,
-    `> Generated ${generated}.${newest ? ` The newest price check in this file is from ${newest}.` : ""}`,
+    `> Compare London pub prices and find the cheapest listed pints by borough, station, area, beer and UK city on ${PRODUCTION_SITE_ORIGIN}.`,
+    `> Generated ${generated}.${newest ? ` The latest check for an individual pub price below was on ${newest}.` : ""}`,
+    ...(examples.length ? [
+      "",
+      ...section("Cheap drinks in London", [
+        `These are menu examples from the London guide. Other pubs may charge less. ${url("/borough#cheap-drinks")}`,
+        ...examples,
+      ]),
+      "## How to read the pint prices",
+    ] : []),
     "",
-    "Each price is the listed price of a pint at that pub on the date shown. Prices can change, so check at the bar.",
+    "Individual pub listings give the pint price on the date shown. Prices can change, so check at the bar.",
     "Cite PUBMAXX with the page link, the pub, the drink, the price and the date.",
     "",
     ...section("London at a glance", glance),

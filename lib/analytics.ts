@@ -308,7 +308,7 @@ export function trackEvent(
     const payload = JSON.stringify({
       name: event.name,
       props: event.props,
-      path: event.name === "guide_pub_clicked" || path?.startsWith("/invite/") ? null : path ?? null,
+      path: event.name === "guide_pub_clicked" || event.name.startsWith("pub_save_") || path?.startsWith("/invite/") ? null : path ?? null,
       anonymousId,
       analyticsConsent: true,
       context: analyticsBrowserContext(),
