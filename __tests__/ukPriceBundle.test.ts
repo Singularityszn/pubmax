@@ -669,3 +669,24 @@ it("withdraws the Pressure Drop online-shop row without discarding other drinks"
   const another = { ...shop, priceGbp: 6, drinkLabel: "Other beer" };
   expect(authoritativeBundleRows([shop, another])).toEqual([another]);
 });
+
+it("keeps the Fordwich Arms sample drinks out of ordinary prices and preserves other readings", () => {
+  const sample = {
+    ...listed, venueId: "venue-uk-w188821488", name: "Fordwich Arms", priceGbp: 15, servingSize: "Not stated",
+    sourceUrl: "https://fordwicharms.co.uk/", publisher: "fordwicharms.co.uk", observedAt: "2026-12-19T15:49:00.163Z",
+  };
+  for (const [drinkLabel, category] of [
+    ["2021 Fordwich Arms Reserve", "other"], ["Whiskey Apple", "cocktail"], ["Lemon Drop", "cocktail"],
+  ] as const) {
+    const quote = { ...sample, drinkLabel, category };
+    expect(authoritativeBundleRows([quote])).toEqual([]);
+    expect(bundlePricesForCategory([quote], category).listed).toBeNull();
+    for (const change of [
+      { priceGbp: 14 }, { sourceUrl: "https://fordwicharms.co.uk/drinks/" }, { observedAt: "2026-12-20" },
+      { servingSize: "125ml" }, { drinkLabel: "A different drink" }, { venueId: "another-pub" },
+    ]) {
+      const independent = { ...quote, ...change };
+      expect(authoritativeBundleRows([quote, independent])).toEqual([independent]);
+    }
+  }
+});
