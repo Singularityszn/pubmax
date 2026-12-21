@@ -43,6 +43,7 @@ vi.mock("@/components/plan/PlanRouteMiniMap", () => ({ default: () => null }));
 vi.mock("@/lib/analytics", () => ({ trackEvent: () => undefined, trackMeaningfulCoreAction: () => undefined, laneSourceFromSearch: () => null }));
 import PlanComposer from "@/components/plan/PlanComposer";
 import { readPlanDraftEnvelope } from "@/lib/planDraft";
+import { PLAN_LOCAL_KEYS, PLAN_SESSION_KEYS } from "@/lib/planDraftStorage";
 import { settlePlanComposer as settle } from "./helpers/planComposerHarness";
 import { planRequestQuestion, pressStartNewRequest, startNewRequest } from "./helpers/planRequestQuestion";
 import { registerPlanSaveSuite, blockStorageWrites, fetchMock, generateFromDescription, mountComposer, pinClock, remountComposer, seedStaleRoute } from "./helpers/planRequestSaveHarness";
@@ -138,11 +139,38 @@ it("brings a saved plan back in its own city after a link for another city", asy
   expect(window.location.search).toContain("city=manchester");
   expect(sent()).toHaveLength(1);
 
-  // The same choice under an address that names a city and no request.
+  // The same choice while the new plan is empty, under an address that names a city and no request.
+  for (const key of PLAN_SESSION_KEYS) sessionStorage.removeItem(key);
+  for (const key of PLAN_LOCAL_KEYS) localStorage.removeItem(key);
   openLink("city=manchester");
   await remountComposer();
   await press("Restore previous plan");
   await vi.waitFor(() => expect(firstStop()).toBe("Pub A"));
+});
+
+it("asks before a link that only names another city replaces a saved plan", async () => {
+  pinClock();
+  seedStaleRoute();
+  openLink("city=manchester");
+  await mountComposer();
+  expect(planRequestQuestion()?.textContent).toContain("New request: A plan in Manchester");
+  await remountComposer();
+  await keepExistingPlan();
+  await vi.waitFor(() => expect(firstStop()).toBe("Pub A"));
+  await remountComposer();
+  expect(planRequestQuestion()).toBeNull();
+  expect(firstStop()).toBe("Pub A");
+
+  await pressStartNewRequest();
+  expect(window.location.search).toBe("?city=manchester");
+  await remountComposer();
+  expect(planRequestQuestion()).toBeNull();
+  expect(firstStop()).toBeUndefined();
+
+  await press("Restore previous plan");
+  await vi.waitFor(() => expect(firstStop()).toBe("Pub A"));
+  expect(readPlanDraftEnvelope(sessionStorage)?.draft.stops[0]?.venueName).toBe("Pub A");
+  expect(sent()).toHaveLength(0);
 });
 
 it("leaves the saved route alone when this browser cannot hold both plans", async () => {
