@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import { isMapPostcodeQuery } from "@/lib/mapSearchRecovery";
 import type { UkNationalPubHit } from "@/lib/ukNationalPubSearch.server";
@@ -6,8 +6,10 @@ import type { UkNationalPubHit } from "@/lib/ukNationalPubSearch.server";
 export type NationalSuggestion = Pick<UkNationalPubHit, "id" | "name" | "address"> & { href: string };
 const EMPTY: NationalSuggestion[] = [];
 
-function suggestions(data: unknown): NationalSuggestion[] {
-  if (!data || typeof data !== "object" || !("nationalPubs" in data) || !Array.isArray(data.nationalPubs)) return EMPTY;
+/** Null when the search did not run, which is not the same as no match. */
+function suggestions(data: unknown): NationalSuggestion[] | null {
+  if (!data || typeof data !== "object" || !("nationalPubs" in data) || !Array.isArray(data.nationalPubs)) return null;
+  if ("nationalStatus" in data && data.nationalStatus === "degraded") return null;
   return data.nationalPubs.slice(0, 8).flatMap((row: UkNationalPubHit | null) => {
     if (!row || typeof row.id !== "string" || !/^venue-uk-[nwr]\d+$/.test(row.id) ||
         typeof row.name !== "string" || !row.name.trim() || typeof row.address !== "string" ||
@@ -22,7 +24,8 @@ function suggestions(data: unknown): NationalSuggestion[] {
 /** Only search outside the viewport after the local search has settled with no results. */
 export function useNationalPubFallback(miss: string) {
   const query = miss.length >= 3 && !isMapPostcodeQuery(miss) ? miss : "";
-  const [answer, setAnswer] = useState<{ query: string; rows: NationalSuggestion[] } | null>(null);
+  const [answer, setAnswer] = useState<{ query: string; rows: NationalSuggestion[] | null } | null>(null);
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     if (!query) return;
     const controller = new AbortController();
@@ -31,14 +34,14 @@ export function useNationalPubFallback(miss: string) {
     const start = window.setTimeout(async () => {
       timeout = window.setTimeout(() => {
         controller.abort();
-        setAnswer({ query, rows: EMPTY });
+        setAnswer({ query, rows: null });
       }, 4000);
       try {
         const response = await fetch(`/api/map-search?q=${encodeURIComponent(query)}`, { signal });
-        const rows = response.ok ? suggestions(await response.json()) : EMPTY;
+        const rows = response.ok ? suggestions(await response.json()) : null;
         if (!signal.aborted) setAnswer({ query, rows });
       } catch {
-        if (!signal.aborted) setAnswer({ query, rows: EMPTY });
+        if (!signal.aborted) setAnswer({ query, rows: null });
       } finally {
         window.clearTimeout(timeout);
       }
@@ -48,9 +51,16 @@ export function useNationalPubFallback(miss: string) {
       window.clearTimeout(timeout);
       controller.abort();
     };
-  }, [query]);
+  }, [attempt, query]);
+  const retry = useCallback(() => {
+    setAnswer(null);
+    setAttempt((value) => value + 1);
+  }, []);
+  const current = query && answer?.query === query ? answer : null;
   return {
-    rows: query && answer?.query === query ? answer.rows : EMPTY,
-    loading: !!query && answer?.query !== query,
+    rows: current?.rows ?? EMPTY,
+    loading: !!query && !current,
+    failed: current?.rows === null,
+    retry,
   };
 }

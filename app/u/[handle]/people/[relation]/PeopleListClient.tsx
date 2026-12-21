@@ -17,6 +17,8 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
 import { useAuth } from "@/components/auth/AuthProvider";
+import ReadUnavailable from "@/components/ui/read-unavailable";
+import { useFocusHandoff } from "@/components/ui/useFocusHandoff";
 import { authedFetch } from "@/lib/authedFetch";
 import { followRelationHint, resolveFollowRelation } from "@/lib/followRelation";
 import { displayHandle } from "@/lib/handleDisplay";
@@ -70,7 +72,7 @@ export default function PeopleListClient({
   const { accountRevision } = useAuth();
   const [status, setStatus] = useState<LoadState>("loading");
   const [people, setPeople] = useState<FollowListEntry[]>([]);
-  const [mutuals, setMutuals] = useState<Set<string>>(new Set());
+  const [mutuals, setMutuals] = useState<Set<string> | null>(null);
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
@@ -82,7 +84,7 @@ export default function PeopleListClient({
     void Promise.resolve().then(() => {
       setStatus("loading");
       setPeople([]);
-      setMutuals(new Set());
+      setMutuals(null);
     });
     void (async () => {
       const listKey = `/api/profiles/${encodeURIComponent(handle)}/${relation}`;
@@ -135,6 +137,7 @@ export default function PeopleListClient({
   }, [socialFriendsLaunchEnabled]);
 
   useReconnectRecovery(status === "error", retry);
+  const { targetRef, press } = useFocusHandoff<HTMLElement>();
 
   const offline = typeof window !== "undefined" && window.navigator?.onLine === false;
 
@@ -143,7 +146,7 @@ export default function PeopleListClient({
   }
 
   return (
-    <section className="peopleDir" aria-labelledby="people-list-title">
+    <section ref={targetRef} tabIndex={-1} className="peopleDir" aria-labelledby="people-list-title">
       <h1 id="people-list-title" className="peopleDir__title">
         {TITLE[relation]}
       </h1>
@@ -161,14 +164,7 @@ export default function PeopleListClient({
         </div>
       ) : status === "error" ? (
         <div className="peopleDir__notice" role="alert">
-          <p>{offline ? OFFLINE_ERROR : "Could not load this list. That's on us, not you."}</p>
-          <button
-            type="button"
-            className="peopleDir__button"
-            onClick={retry}
-          >
-            Try again
-          </button>
+          {offline ? <p>{OFFLINE_ERROR}</p> : <ReadUnavailable subject="this list" onRetry={(event) => press(event, retry)} />}
         </div>
       ) : people.length === 0 ? (
         <p className="peopleDir__body" role="status">
@@ -180,13 +176,12 @@ export default function PeopleListClient({
             const clean = entry.handle;
             // Seen from THIS profile: a row in Followers already follows it, a
             // row in Following is already followed by it, and /lot decides the
-            // other edge.
-            const rowRelation = resolveFollowRelation({
-              viewerFollowing:
-                relation === "following" || mutuals.has(clean),
-              followsViewer: relation === "followers" || mutuals.has(clean),
-            });
-            const hint = followRelationHint(rowRelation);
+            // other edge. Until /lot answers, the row says nothing about it.
+            const mate = mutuals?.has(clean) ?? false;
+            const hint = mutuals && followRelationHint(resolveFollowRelation({
+              viewerFollowing: relation === "following" || mate,
+              followsViewer: relation === "followers" || mate,
+            }));
             return (
               <li key={clean} className="peopleDir__card">
                 <Link
@@ -210,7 +205,7 @@ export default function PeopleListClient({
                     ) : null}
                   </span>
                 </Link>
-                {mutuals.has(clean) ? (
+                {mate ? (
                   <span className="peopleDir__self">Mates</span>
                 ) : null}
               </li>

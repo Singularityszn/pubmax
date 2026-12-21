@@ -4,12 +4,14 @@
 // Renders only when the viewer has a claimed handle; empty when the lot is quiet.
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import { discardBody } from "@/lib/responseBody";
 import { authedFetch } from "@/lib/authedFetch";
 import { displayHandle } from "@/lib/handleDisplay";
 import HandleAvatar from "@/components/profile/HandleAvatar";
+import ReadUnavailable from "@/components/ui/read-unavailable";
+import { useFocusHandoff } from "@/components/ui/useFocusHandoff";
 import { tryGetNightArea, type NightAreaSlug } from "@/lib/nightAreas";
 import { normalizeHandle } from "@/lib/profiles";
 import { relativeTime } from "@/lib/relativeTime";
@@ -69,6 +71,9 @@ export default function OutTonightBoard({ viewerHandle }: Props) {
   const socialFriendsLaunchEnabled = useSocialFriendsLaunch();
   const viewer = normalizeHandle(viewerHandle);
   const [state, setState] = useState<State>({ kind: "loading" });
+  const [attempt, setAttempt] = useState(0);
+  const retry = useCallback(() => setAttempt((value) => value + 1), []);
+  const { targetRef, press } = useFocusHandoff<HTMLElement>();
 
   useEffect(() => {
     if (!socialFriendsLaunchEnabled || !viewer) return;
@@ -100,13 +105,13 @@ export default function OutTonightBoard({ viewerHandle }: Props) {
       cancelled = true;
       controller.abort();
     };
-  }, [socialFriendsLaunchEnabled, viewer]);
+  }, [attempt, socialFriendsLaunchEnabled, viewer]);
 
   if (!socialFriendsLaunchEnabled || !viewer || state.kind === "hidden") return null;
 
   if (state.kind === "loading") {
     return (
-      <section className="beaconCard beaconBoard" aria-labelledby="beacon-board-title" aria-busy="true">
+      <section ref={targetRef} tabIndex={-1} className="beaconCard beaconBoard" aria-labelledby="beacon-board-title" aria-busy="true">
         <p className="beaconKicker" id="beacon-board-title">Your lot tonight</p>
         <p className="beaconMuted">Checking who&rsquo;s out&hellip;</p>
       </section>
@@ -115,16 +120,18 @@ export default function OutTonightBoard({ viewerHandle }: Props) {
 
   if (state.kind === "error") {
     return (
-      <section className="beaconCard beaconBoard" aria-labelledby="beacon-board-title">
+      <section ref={targetRef} tabIndex={-1} className="beaconCard beaconBoard" aria-labelledby="beacon-board-title">
         <p className="beaconKicker" id="beacon-board-title">Your lot tonight</p>
-        <p className="beaconMuted">Couldn&rsquo;t load who&rsquo;s out right now.</p>
+        <div role="alert">
+          <ReadUnavailable subject="who's out tonight" onRetry={(event) => press(event, retry)} />
+        </div>
       </section>
     );
   }
 
   if (state.kind === "empty") {
     return (
-      <section className="beaconCard beaconBoard" aria-labelledby="beacon-board-title">
+      <section ref={targetRef} tabIndex={-1} className="beaconCard beaconBoard" aria-labelledby="beacon-board-title">
         <p className="beaconKicker" id="beacon-board-title">Your lot tonight</p>
         <p className="beaconMuted">Nobody in your lot is out tonight yet.</p>
         <p className="beaconPrivacy">
@@ -142,7 +149,7 @@ export default function OutTonightBoard({ viewerHandle }: Props) {
   }
 
   return (
-    <section className="beaconCard beaconBoard" aria-labelledby="beacon-board-title">
+    <section ref={targetRef} tabIndex={-1} className="beaconCard beaconBoard" aria-labelledby="beacon-board-title">
       <p className="beaconKicker" id="beacon-board-title">Your lot tonight</p>
       <ul className="beaconBoardList">
         {state.rows.map((row) => (

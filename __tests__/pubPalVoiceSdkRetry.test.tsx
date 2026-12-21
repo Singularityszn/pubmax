@@ -46,6 +46,7 @@ vi.mock("@/lib/analytics", async (importOriginal) => ({
 
 import PubPalVoiceSession from "@/components/pubpal/PubPalVoiceSession";
 import PalVoiceHost from "@/components/pubpal/PalVoiceHost";
+import { trackEvent } from "@/lib/analytics";
 import { registerPalVoicePanel, revokePalVoiceCall } from "@/lib/palVoiceHost";
 import { defined } from "@/__tests__/helpers/defined";
 import { PAL_VOICE_START_TIMEOUT_ERROR, PAL_VOICE_START_TIMEOUT_MS } from "@/lib/pubPalVoiceSession";
@@ -112,7 +113,10 @@ async function writeDraft(text: string): Promise<void> {
   });
 }
 
+const voiceStarts = () => vi.mocked(trackEvent).mock.calls.filter(([name]) => name === "voice_started").length;
+
 beforeEach(() => {
+  vi.mocked(trackEvent).mockClear();
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   issuedGrants = 0;
   releasedIds = [];
@@ -258,6 +262,9 @@ describe("Pub Pal startup with the installed React SDK", () => {
     await click("Start voice chat");
 
     expect(client.startSession).toHaveBeenCalledTimes(1);
+    expect(voiceStarts()).toBe(1);
+    await act(async () => defined(client.startSession.mock.calls[0])[0].onConnect?.({ conversationId: "conv_sdkfixture01" }));
+    expect(voiceStarts()).toBe(1);
     // The SDK's own default holds every Android start for 3 s.
     expect(defined(client.startSession.mock.calls[0])[0].connectionDelay).toEqual(expect.objectContaining({ default: 0, android: 0 }));
     // AirPods on an iPhone take the call, not the phone's own microphone.
@@ -289,6 +296,7 @@ describe("Pub Pal startup with the installed React SDK", () => {
       .toBe("Wine at The Lamb");
 
     await click("Cancel");
+    expect(voiceStarts()).toBe(0);
     expect(releasedIds).toEqual(["conv_sdkfixture01"]);
     expect(container.querySelector<HTMLInputElement>("input")?.value).toBe("Wine at The Lamb");
     await click("Start voice chat");
@@ -325,6 +333,7 @@ describe("Pub Pal startup with the installed React SDK", () => {
     await settle();
 
     expect(container.querySelector('[role="alert"]')?.textContent).toBe(PAL_VOICE_START_TIMEOUT_ERROR);
+    expect(voiceStarts()).toBe(0);
     expect(container.querySelector<HTMLInputElement>("input")?.value).toBe("Find a quiet pub");
     const writingLink = container.querySelector<HTMLAnchorElement>("a");
     if (!writingLink) throw new Error("Voice writing link is missing");

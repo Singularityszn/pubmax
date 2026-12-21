@@ -55,7 +55,7 @@ const KIND_RANK: Record<UkPlaceKind, number> = {
   suburb: 4,
 };
 
-function inUkBounds(lat: number, lng: number): boolean {
+export function inUkBounds(lat: number, lng: number): boolean {
   return (
     lat >= UK_LAT_MIN &&
     lat <= UK_LAT_MAX &&

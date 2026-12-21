@@ -286,6 +286,9 @@
   color: var(--color-text-soft);
 }
 
+.mapSearchSuggestEmpty > .emptyState {
+  padding: 0;
+}
 .mapSearchSuggestEmptyTitle,
 .mapSearchSuggestEmptyHint {
   margin: 0;

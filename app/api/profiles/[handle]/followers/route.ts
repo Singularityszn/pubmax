@@ -2,18 +2,16 @@
 // has always been here; the reverse direction had no read at all, so a
 // "Followers: 14" figure on a profile could be printed and never opened.
 //
-// Same store seam, same projection and the same fail-soft posture as its
+// Same store seam and the same projection as its
 // sibling: every row is one `FollowListEntry` (handle, plus a display name and
 // an approved owned avatar when the profile read offers them, and nothing else
-// about the person), built in ONE round trip by `followListEntries`. This is a
-// pure read and MUST never 500. A bad handle or a backend hiccup degrades to an
-// empty list so the list surface still renders its own empty state, and a
-// failed enrichment costs a name and a face rather than the list.
+// about the person), built in ONE round trip by `followListEntries`. A bad
+// handle is an empty list. A read that failed is a retryable 503, never an empty
+// list, and a failed enrichment costs a name and a face rather than the list.
 
 import { jsonNoStore } from "@/lib/apiResponses";
-import { followListEntries } from "@/lib/followListProjection.server";
+import { followListEntries, handleToReadFor } from "@/lib/followListProjection.server";
 import { normalizeHandle } from "@/lib/profiles";
-import { handleWithdrawnFromCaller } from "@/lib/profileOwnership";
 import { followStore } from "@/lib/followStore";
 import { assertServerEnv } from "@/lib/serverEnv";
 import { requireVerifiedSocialActor } from "@/lib/socialAccessServer";
@@ -45,14 +43,10 @@ export async function GET(
   if (!handle) return jsonNoStore({ followers: [] }, { status: 200 });
 
   try {
-    // A withdrawn handle reads like an unknown one, except to its own owner.
-    if (await handleWithdrawnFromCaller(request, handle)) {
-      return jsonNoStore({ followers: [] }, { status: 200 });
-    }
-    const handles = await followStore().listFollowers(handle);
+    const handles = await followStore().listFollowers(await handleToReadFor(access.actor, handle));
     const followers = await followListEntries(handles);
     return jsonNoStore({ followers }, { status: 200 });
   } catch {
-    return jsonNoStore({ followers: [] }, { status: 200 });
+    return publicApiError("Could not read who follows this handle. Try again.", "STORE_UNAVAILABLE", 503, { retryable: true });
   }
 }
