@@ -14,6 +14,7 @@ vi.mock("@/lib/authProviderRevision", async (original) => ({
   providerOwnsSession: (_provider: string, owner: string | null) => session.state === "authenticated" && owner === session.owner,
 }));
 
+import { useGuestTab } from "@/components/auth/useGuestTab";
 import DropPlanCopy from "@/components/plan/DropPlanCopy";
 import KeepPlanCopy from "@/components/plan/KeepPlanCopy";
 import PlanNightPresentation from "@/components/plan/PlanNightPresentation";
@@ -83,20 +84,22 @@ it.each(["signs out", "is another account", "is a visitor after a guest seat"])(
   expect(host.textContent).toBe("preview");
 });
 
-it("shows no copy to a session of another account, also when that session has expired", async () => {
+it("shows and keeps no copy for a session of another account, also when that session has expired", async () => {
   vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://project.supabase.co");
   vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "sb_publishable_test");
   const store = (id: string) => localStorage.setItem("sb-project-auth-token", JSON.stringify({ access_token: "expired", expires_at: 1, user: { id } }));
   await openLive();
   Object.assign(session, { state: "unavailable", owner: null, identityUnavailable: true });
-  store("user-b");
-  await openWithoutSignal();
-  expect(host.textContent).toBe("preview");
-  await act(async () => root.unmount());
-  root = createRoot(host);
-  store("user-a");
-  await openWithoutSignal();
-  expect(host.textContent).toContain("Saved on this device");
+  const Tab = () => { useGuestTab("unavailable"); return null; };
+  for (const [user, seen] of [["user-a", "Saved on this device"], ["user-b", "preview"]] as const) {
+    store(user);
+    await openWithoutSignal();
+    expect(host.textContent).toContain(seen);
+    await act(async () => root.unmount());
+    root = createRoot(host);
+    await show(<Tab />);
+    expect(localStorage.getItem(PLAN_COPIES_KEY) !== null).toBe(user === "user-a");
+  }
   vi.unstubAllEnvs();
 });
 
