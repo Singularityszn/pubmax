@@ -3,6 +3,7 @@ import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import CrawlOfflineNote from "@/components/plan/CrawlOfflineNote";
 import { useCrawlOfflinePack } from "@/components/plan/useCrawlOfflinePack";
 import { CRAWL_OFFLINE_PACK_MESSAGE } from "@/lib/crawlOfflinePack";
 
@@ -18,8 +19,7 @@ let root: Root | null = null;
 let host: HTMLDivElement;
 
 function Crawl({ ids }: { ids: string[] }) {
-  useCrawlOfflinePack(ids);
-  return null;
+  return createElement(CrawlOfflineNote, { gap: useCrawlOfflinePack(ids) });
 }
 
 function render(ids: string[]) {
@@ -79,6 +79,26 @@ describe("useCrawlOfflinePack", () => {
     container.controller = { postMessage };
     container.dispatchEvent(new Event("controllerchange"));
     expect(postMessage).not.toHaveBeenCalled();
+  });
+
+  it("says how many stops the worker could not save, and asks again on Try again", () => {
+    const postMessage = vi.fn();
+    container.controller = { postMessage };
+    const ids = ["venue-a", "venue-b", "venue-c"];
+    const answer = (saved: string[]) => act(() => {
+      container.dispatchEvent(new MessageEvent("message", {
+        data: { type: "pubmax:crawl-offline-pack-result", venueIds: ids, saved },
+      }));
+    });
+    render(ids);
+    expect(host.textContent).toBe("");
+    answer(["venue-a", "venue-c"]);
+    expect(host.textContent).toContain("1 of 3 stops is not saved on this device");
+    act(() => host.querySelector("button")!.click());
+    expect(host.textContent).toBe("");
+    expect(postMessage).toHaveBeenCalledTimes(2);
+    answer(ids);
+    expect(host.textContent).toBe("");
   });
 
   it("still sends nothing with data saver on, even after control arrives", () => {

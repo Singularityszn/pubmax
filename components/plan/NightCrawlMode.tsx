@@ -18,6 +18,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 
+import CrawlOfflineNote from "@/components/plan/CrawlOfflineNote";
 import { useCrawlOfflinePack } from "@/components/plan/useCrawlOfflinePack";
 import { useAuth } from "@/components/auth/AuthProvider";
 import PlanNightPresentation, { MysteryGlanceLine, MysteryStopTitle, PlanMysteryControls } from "@/components/plan/PlanNightPresentation";
@@ -376,7 +377,7 @@ export default function NightCrawlMode({ planId, initialState }: { planId: strin
 
   const visitedPositions = planVisitedRevealPositions(plan);
   const stops = plan.stops;
-  useCrawlOfflinePack(stops.map((stop) => stop.venueId));
+  const offlineNote = <CrawlOfflineNote gap={useCrawlOfflinePack(stops.map((stop) => stop.venueId))} />;
   const stack = useMemo(
     () => nightCrawlStack(stops, cursor, plan.actions, optimistic),
     [stops, cursor, plan.actions, optimistic],
@@ -517,18 +518,20 @@ export default function NightCrawlMode({ planId, initialState }: { planId: strin
       {enterText}
       <span className="nightCrawl__enterBtn">Night mode</span>
     </div>
+    {offlineNote}
     <OutingSteps planId={planId} savedOnly />
   </>;
 
   if (!showSurface) {
-    return (
+    return <>
       <div className="nightCrawl__enter" role="region" aria-label="Night mode">
         {enterText}
         <button ref={entryRef} type="button" className="nightCrawl__enterBtn" onClick={engage}>
           Night mode
         </button>
       </div>
-    );
+      {offlineNote}
+    </>;
   }
 
   const doneMeta: Record<"arrived" | "skipped" | "none", string> = {
@@ -652,6 +655,7 @@ export default function NightCrawlMode({ planId, initialState }: { planId: strin
         {/* The current stop's actions come first: the table beacon and the
             clues sit below the route so they never push We are here and
             Skip it under the pinned Get me home on a short phone. */}
+        {offlineNote}
         <PlanTableBeacon planId={planId} memberToken={memberToken} ownerKey={ownerKey} refreshKey={planNightRefreshKey(plan)} />
         <PlanLiveLocation seat={{ planId, via: "plan", memberToken: memberToken ?? undefined }} ownerKey={ownerKey} />
         <OutingSteps planId={planId} />

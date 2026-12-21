@@ -8,11 +8,12 @@ import {
   CRAWL_OFFLINE_PACK_MESSAGE,
   crawlOfflinePackMessage,
   requestCrawlOfflinePack,
+  savedCrawlStops,
 } from "@/lib/crawlOfflinePack";
 
 const ORIGIN = "https://pubmaxxing.com";
 const PUB_CACHE = "pubmax-sw-crawl-pubs-v1-test";
-const SWR_CACHE = "pubmax-sw-swr-test";
+const FILE_CACHE = "pubmax-sw-crawl-files-v1-test";
 
 type Listener = (event: unknown) => void;
 
@@ -23,12 +24,10 @@ function pubPage(id: string, extraHead = ""): Response {
   );
 }
 
-// A stylesheet the worker's isCacheable accepts: Node's Response reports type
+// A build file the worker's isCacheable accepts: Node's Response reports type
 // "default", which a browser never does for a same-origin fetch.
-function stylesheet() {
-  const headers = new Headers({ "content-type": "text/css" });
-  const response = { ok: true, type: "basic" as const, headers, clone: () => response };
-  return response;
+function buildFile(body: BodyInit = "x") {
+  return Object.defineProperty(new Response(body), "type", { value: "basic" });
 }
 
 /** The real public/sw.js over a Map-backed Cache Storage and a scripted fetch. */
@@ -50,7 +49,9 @@ function workerHarness(routes: Record<string, () => unknown>) {
       const entries = store;
       return {
         async match(request: RequestInfo, options?: { ignoreSearch?: boolean }) {
-          return entries.get(keyOf(request, options?.ignoreSearch)) ?? undefined;
+          const wanted = keyOf(request, options?.ignoreSearch);
+          const hit = [...entries].find(([key]) => (options?.ignoreSearch ? keyOf(key, true) : key) === wanted);
+          return (hit?.[1] as Response | undefined)?.clone();
         },
         async put(request: RequestInfo, response: unknown) {
           const key = keyOf(request);
@@ -89,25 +90,42 @@ function workerHarness(routes: Record<string, () => unknown>) {
       listeners.set(type, listener);
     },
   };
-  const source = readFileSync(join(process.cwd(), "public", "sw.js"), "utf8");
-  Function("self", "caches", "fetch", "importScripts", source)(
+  const run = (file: string) => Function("self", "caches", "fetch", "importScripts",
+    readFileSync(join(process.cwd(), "public", file), "utf8"))(
     fakeSelf,
     fakeCaches,
     doFetch,
-    () => undefined,
+    () => run("sw-crawl-pack.js"),
   );
+  run("sw.js");
   return { listeners, stores, requests };
 }
 
-async function sendPack(listeners: Map<string, Listener>, data: unknown): Promise<void> {
+/** Sends the pack message and returns the worker's answer to the page. */
+async function sendPack(listeners: Map<string, Listener>, data: unknown): Promise<unknown> {
   const lifetime: Promise<unknown>[] = [];
+  const postMessage = vi.fn();
   listeners.get("message")!({
     data,
+    source: { postMessage },
     waitUntil(value: Promise<unknown>) {
       lifetime.push(Promise.resolve(value));
     },
   });
   await Promise.all(lifetime);
+  return postMessage.mock.lastCall?.[0];
+}
+
+const CSS_ROUTE = { "/_next/static/css/pub.css": () => buildFile() };
+
+async function load(listeners: Map<string, Listener>, url: string): Promise<Response> {
+  let answer: Promise<Response> | undefined;
+  listeners.get("fetch")!({
+    request: { method: "GET", mode: "no-cors", url: `${ORIGIN}${url}` },
+    respondWith(value: Promise<Response>) { answer = value; },
+    waitUntil() {},
+  });
+  return answer!;
 }
 
 async function navigate(listeners: Map<string, Listener>, url: string): Promise<Response> {
@@ -161,7 +179,7 @@ describe("service worker crawl offline pack", () => {
     const { listeners, stores, requests } = workerHarness({
       "/pubs/venue-a": () => pubPage("venue-a"),
       "/pubs/venue-b": () => pubPage("venue-b"),
-      "/_next/static/css/pub.css": stylesheet,
+      ...CSS_ROUTE,
     });
     await sendPack(listeners, { type: CRAWL_OFFLINE_PACK_MESSAGE, venueIds: ["venue-a", "venue-b"] });
 
@@ -174,7 +192,7 @@ describe("service worker crawl offline pack", () => {
     )).toBe(true);
     // One stylesheet shared by both pages is fetched once.
     expect(requests.filter((request) => request.url.endsWith(".css"))).toHaveLength(1);
-    expect(stores.get(SWR_CACHE)!.has(`${ORIGIN}/_next/static/css/pub.css`)).toBe(true);
+    expect(stores.get(FILE_CACHE)!.has(`${ORIGIN}/_next/static/css/pub.css`)).toBe(true);
   });
 
   it("serves a saved stop when the network is gone", async () => {
@@ -184,6 +202,7 @@ describe("service worker crawl offline pack", () => {
         if (!online) throw new TypeError("offline");
         return pubPage("venue-a");
       },
+      ...CSS_ROUTE,
     });
     // With nothing saved, an offline stop has no page to show.
     online = false;
@@ -224,15 +243,69 @@ describe("service worker crawl offline pack", () => {
   });
 
   it("does not fetch a stop again while its saved page is fresh", async () => {
-    const { listeners, requests } = workerHarness({ "/pubs/venue-a": () => pubPage("venue-a") });
+    const { listeners, requests } = workerHarness({ "/pubs/venue-a": () => pubPage("venue-a"), ...CSS_ROUTE });
     const message = { type: CRAWL_OFFLINE_PACK_MESSAGE, venueIds: ["venue-a"] };
     await sendPack(listeners, message);
     await sendPack(listeners, message);
     expect(requests.filter((request) => request.url.endsWith("/pubs/venue-a"))).toHaveLength(1);
   });
 
-  it("keeps the pack bounded", async () => {
-    const routes: Record<string, () => Response> = {};
+  it("saves every file a stop's page names, and answers from the pack offline", async () => {
+    // As Next writes them: hashed tags with a deployment query, and Flight data
+    // that escapes its quotes and leaves out the /_next/ prefix.
+    const styles = Array.from({ length: 32 }, (_, index) => `/_next/static/chunks/s${index}.css`);
+    const scripts = ["/_next/static/chunks/tag.js", "/_next/static/chunks/flight.js", "/_next/static/immutable/chunks/bare.js"];
+    const head = `${styles.map((href) => `<link rel="stylesheet" href="${href}?dpl=1"/>`).join("")}
+      <script src="/_next/static/chunks/tag.js?dpl=1" async=""></script><script src="/_next/static/chunks/old.js?dpl=1" noModule=""></script>
+      <script>self.__next_f.push([1,"a:\\"/_next/static/chunks/flight.js?dpl=2\\"\\nb:\\"static/immutable/chunks/bare.js\\""])</script>`;
+    let online = true;
+    const files = Object.fromEntries([...styles, ...scripts].map((path) => [path, () => {
+      if (!online) throw new TypeError("offline");
+      return buildFile(path);
+    }]));
+    const { listeners } = workerHarness({ "/pubs/venue-a": () => pubPage("venue-a", head), ...files, ...CSS_ROUTE });
+    const answer = await sendPack(listeners, { type: CRAWL_OFFLINE_PACK_MESSAGE, venueIds: ["venue-a"] });
+    expect(savedCrawlStops(["venue-a"], answer)).toEqual(["venue-a"]);
+    online = false;
+    for (const path of [...styles, ...scripts]) {
+      expect(await (await load(listeners, `${path}?dpl=1`)).text(), path).toBe(path);
+    }
+  });
+
+  it("does not save a stop with a missing file, and tells the page", async () => {
+    const { listeners, stores } = workerHarness({
+      "/pubs/venue-a": () => pubPage("venue-a", '<script src="/_next/static/chunks/gone.js"></script>'),
+      "/pubs/venue-b": () => pubPage("venue-b"),
+      "/_next/static/chunks/gone.js": () => new Response("", { status: 404 }),
+      ...CSS_ROUTE,
+    });
+    const ids = ["venue-a", "venue-b"];
+    const answer = await sendPack(listeners, { type: CRAWL_OFFLINE_PACK_MESSAGE, venueIds: ids });
+    expect(savedCrawlStops(ids, answer)).toEqual(["venue-b"]);
+    expect(savedCrawlStops(["venue-b"], answer)).toBeNull();
+    expect([...stores.get(PUB_CACHE)!.keys()]).toEqual([`${ORIGIN}/pubs/venue-b`]);
+  });
+
+  it("keeps the pack under its size, this crawl first, and drops files no saved stop names", async () => {
+    const megabytes = (count: number) => buildFile("x".repeat(count * 1024 * 1024));
+    const { listeners, stores } = workerHarness({
+      "/pubs/venue-old": () => pubPage("old", '<script src="/_next/static/chunks/old.js"></script>'),
+      "/pubs/venue-new": () => pubPage("new", '<script src="/_next/static/chunks/new.js"></script>'),
+      "/_next/static/chunks/old.js": () => megabytes(5),
+      "/_next/static/chunks/new.js": () => megabytes(8),
+      ...CSS_ROUTE,
+    });
+    await sendPack(listeners, { type: CRAWL_OFFLINE_PACK_MESSAGE, venueIds: ["venue-old"] });
+    await sendPack(listeners, { type: CRAWL_OFFLINE_PACK_MESSAGE, venueIds: ["venue-new"] });
+    expect([...stores.get(PUB_CACHE)!.keys()]).toEqual([`${ORIGIN}/pubs/venue-new`]);
+    expect([...stores.get(FILE_CACHE)!.keys()].sort()).toEqual([
+      `${ORIGIN}/_next/static/chunks/new.js`,
+      `${ORIGIN}/_next/static/css/pub.css`,
+    ]);
+  });
+
+  it("holds at most 24 stops", async () => {
+    const routes: Record<string, () => Response> = { ...CSS_ROUTE };
     for (let index = 0; index < 30; index += 1) routes[`/pubs/venue-${index}`] = () => pubPage(String(index));
     const { listeners, stores } = workerHarness(routes);
     for (let start = 0; start < 30; start += 10) {
@@ -258,6 +331,7 @@ it.each(["error", "redirect", "non-html"])("releases a rejected %s body and stil
   const { listeners, stores } = workerHarness({
     "/pubs/venue-rejected": () => rejected,
     "/pubs/venue-kept": () => pubPage("kept"),
+    ...CSS_ROUTE,
   });
   await sendPack(listeners, { type: CRAWL_OFFLINE_PACK_MESSAGE, venueIds: ["venue-rejected", "venue-kept"] });
   expect(cancel).toHaveBeenCalledOnce();
@@ -271,6 +345,7 @@ it.each(["null body", "failed cancellation"])("continues after rejecting a respo
   const { listeners, stores } = workerHarness({
     "/pubs/venue-rejected": () => response,
     "/pubs/venue-kept": () => pubPage("kept"),
+    ...CSS_ROUTE,
   });
   await sendPack(listeners, { type: CRAWL_OFFLINE_PACK_MESSAGE, venueIds: ["venue-rejected", "venue-kept"] });
   expect([...stores.get(PUB_CACHE)!.keys()]).toEqual([`${ORIGIN}/pubs/venue-kept`]);

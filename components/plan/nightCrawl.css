@@ -467,6 +467,21 @@
 /* Hidden by default: plan.css gives it a box only while the card says pending or on, so a browser without :has() gets 0 px. */
 .nightCrawl__enter.nightCrawl__enter--hold { display: none; visibility: hidden; }
 
+/* The stops that will not open without signal: on the plan page before the night, and under the route in night mode. */
+.nightCrawl__offline {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 14px;
+  margin: 0 auto var(--space-8);
+  max-width: 1160px;
+  font-size: var(--text-sm);
+  color: var(--color-text-soft);
+}
+.nightCrawl__offline p { flex: 1 1 14rem; min-width: 0; margin: 0; }
+.nightCrawl__stack .nightCrawl__offline { margin: 14px 2px 0; }
+
 /* The surface takes focus when it opens; the screen is the focus target, not a control. */
 .nightCrawl:focus { outline: none; }
 /* Large text at phone width puts the button under the lede, not beside a one-word column. */
