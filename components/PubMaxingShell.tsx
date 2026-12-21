@@ -5,7 +5,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from "
 
 import { afterPinsVisible } from "@/lib/performanceMarks";
 import { getOpenEarlyDetail } from "@/components/map/getOpenEarlyDetail";
-import { loadMapCanvas, loadMobileMapShell } from "@/components/map/loadMapCanvas";
+import { loadMapCanvas } from "@/components/map/loadMapCanvas";
 import { loadVenueSheet } from "@/components/map/loadVenueSheet";
 import MapLoadingSkeleton from "@/components/map/MapLoadingSkeleton";
 import { MapPricesReadContext } from "@/components/map/mapPricesReadContext";
@@ -45,12 +45,8 @@ if (typeof window !== "undefined") {
   afterPinsVisible(() => {
     if (document.hidden || mapPanelWarmup(navigator) !== "parallel") return;
     // A phone pin opens a price preview first. A press can prepare the full sheet.
-    if (opensOnPhoneMap()) {
-      void loadMobileMapShell().catch(() => {});
-    } else {
-      void loadVenueSheet().catch(() => {});
-    }
-    void import("@/components/map/VenuePeekPintPrice").catch(() => {});
+    // PubMap warms the phone shell and the preview price: from here they would carry its modules again.
+    if (!opensOnPhoneMap()) void loadVenueSheet().catch(() => {});
   });
   const path = window.location.pathname;
   // A direct pub link has already asked for its price. The rest of the
