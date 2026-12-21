@@ -143,7 +143,7 @@ describe("a food read that has not answered, or that failed", () => {
   const tap = async (label: string) => {
     const button = [...container.querySelectorAll("button")].find((candidate) => candidate.textContent?.includes(label));
     expect(button, label).toBeDefined();
-    await act(async () => button!.click());
+    await act(async () => { button!.focus(); button!.click(); });
   };
   const shows = (text: string) => vi.waitFor(async () => {
     await act(async () => undefined);
@@ -179,6 +179,7 @@ describe("a food read that has not answered, or that failed", () => {
     await tap("Retry");
     await shows(words);
     expect(moments("late_food_viewed")).toEqual([["late_food_viewed", { resultBand }]]);
+    expect(document.activeElement).toBe(container.querySelector('[aria-label="Choose a food ending"]'));
   });
 });
 

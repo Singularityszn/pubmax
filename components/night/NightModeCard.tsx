@@ -44,6 +44,7 @@ import {
 import { useLoopMoment } from "@/components/loop/useLoopMoment";
 import { useLateFood, type LateFoodRead } from "@/components/night/useLateFood";
 import ReadUnavailable from "@/components/ui/read-unavailable";
+import { useFocusHandoff } from "@/components/ui/useFocusHandoff";
 import { useViewerSession } from "@/components/auth/useViewerSession";
 import EmptyState from "@/components/ui/empty-state";
 import { readPlanMemberProjection, usePlanMemberRead } from "@/components/plan/usePlanMemberRead";
@@ -1322,9 +1323,9 @@ function lateFoodResultBand(count: number): LateFoodResultBand {
 }
 
 /** What a food list says before a read answers, and after one fails. */
-function LateFoodUnread({ lateFood }: { lateFood: LateFoodRead }) {
-  if (lateFood.failed)
-    return <ReadUnavailable subject="late food" onRetry={lateFood.retry} pending={lateFood.pending} />;
+function LateFoodUnread({ lateFood, press }: { lateFood: LateFoodRead; press: ReturnType<typeof useFocusHandoff>["press"] }) {
+  if (lateFood.failed && !lateFood.pending)
+    return <ReadUnavailable subject="late food" onRetry={(event) => press(event, lateFood.retry)} />;
   return (
     <p className="nightCard__endingHint" role="status">
       Checking late food…
@@ -1349,17 +1350,18 @@ function FoodEndingPicker({
   // for food and was shown none is the finding, not the absence of an event.
   // A read that has not answered, or that failed, showed no list to count.
   const { terminals } = lateFood;
+  const { targetRef, press } = useFocusHandoff<HTMLDivElement>();
   const resultBand = terminals ? lateFoodResultBand(terminals.length) : undefined;
   useLoopMoment("late_food_viewed", resultBand ? `${lastStopVenueId}:${resultBand}` : null, resultBand && { resultBand });
   if (!terminals?.length) {
     return (
-      <div className="nightCard__foodPicker" aria-label="Choose a food ending">
+      <div ref={targetRef} tabIndex={-1} className="nightCard__foodPicker" role="group" aria-label="Choose a food ending">
         {terminals ? (
           <p className="nightCard__endingHint">
             No late food worth pointing you to round here yet.
           </p>
         ) : (
-          <LateFoodUnread lateFood={lateFood} />
+          <LateFoodUnread lateFood={lateFood} press={press} />
         )}
         <Link<string> className="nightCard__endingLink" href={mapHref}>
           See late food near the last stop
@@ -1372,7 +1374,7 @@ function FoodEndingPicker({
     );
   }
   return (
-    <div className="nightCard__foodPicker" aria-label="Choose a food ending">
+    <div ref={targetRef} tabIndex={-1} className="nightCard__foodPicker" role="group" aria-label="Choose a food ending">
       <strong>Late food nearby</strong>
       <ul>
         {terminals.slice(0, 3).map((terminal) => (
@@ -1618,13 +1620,14 @@ function NightEndingResult({
   keepGoingExtension: KeepGoingExtension | null;
   nightArea: NightAreaSlug | null;
 }) {
+  const { targetRef, press } = useFocusHandoff<HTMLDivElement>();
   if (ending === "food") {
     const mapHref = lateFoodNearMapUrl(currentStop.venueId);
     return (
-      <div className="nightCard__endingResult" data-ending="food">
+      <div ref={targetRef} tabIndex={-1} className="nightCard__endingResult" data-ending="food">
         <strong>Food nearby</strong>
         {!lateFood.terminals ? (
-          <LateFoodUnread lateFood={lateFood} />
+          <LateFoodUnread lateFood={lateFood} press={press} />
         ) : lateFood.terminals.length > 0 ? (
           <ul className="nightCard__foodList">
             {lateFood.terminals.slice(0, 3).map((terminal) => (

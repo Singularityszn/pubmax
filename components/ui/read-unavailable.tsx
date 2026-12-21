@@ -1,9 +1,11 @@
 "use client";
 
+import type { MouseEvent } from "react";
+
 import { Button } from "./button";
 import EmptyState from "./empty-state";
 
-export default function ReadUnavailable({ subject, onRetry, pending = false }: { subject: string; onRetry: () => void; pending?: boolean }) {
+export default function ReadUnavailable({ subject, onRetry, pending = false }: { subject: string; onRetry: (event: MouseEvent<HTMLButtonElement>) => void; pending?: boolean }) {
   return (
     <EmptyState
       title={`We couldn't check ${subject}.`}
