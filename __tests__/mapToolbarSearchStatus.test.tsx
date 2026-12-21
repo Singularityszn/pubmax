@@ -9,7 +9,7 @@ import { defaultVenueKindVisibility } from "@/lib/venueKindFilters";
 import { initialFilters } from "@/lib/venues";
 import { computeZonePintIndex } from "@/lib/zones";
 
-type ToolbarProps = ComponentProps<typeof MapToolbar>;
+type SearchProps = NonNullable<ComponentProps<typeof MapToolbar>["searchProps"]>;
 
 const noop = () => undefined;
 const POLISH_BAR: UkBasePub = {
@@ -20,7 +20,7 @@ function noneMatch(query: string, ukBasePubs: UkBasePub[], searchPicked = false)
   return renderToStaticMarkup(
     <MapToolbar
       query={query} onQueryChange={noop} searchContent={<input aria-label="Search pubs" />}
-      searchProps={{ ukBasePubs } as ToolbarProps["searchProps"]}
+      searchProps={{ ukBasePubs } as Partial<SearchProps> as SearchProps}
       favoritePint={null} onFavoritePintChange={noop} drinkFiltersActive={false} drinkCategory="" drinkBrand=""
       onDrinkBrandChange={noop} onDrinkLaneChange={noop} drinkLaneStatus="ready"
       spoonsValueOn={false} spoonsValueLens={SPOONS_VALUE_LENS_OFF} onSpoonsValueChange={noop}
