@@ -1,6 +1,5 @@
 "use client";
 
-import { requestCurrentPosition } from "@/lib/mapLocationExposure";
 import { ReadyButton } from "@/components/ui/ready-button";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -41,7 +40,6 @@ import {
   type PricedPoint,
 } from "@/lib/nearMeAnswer";
 import type { NearestPubPrice } from "@/lib/nearestPubPrice";
-import { NEAR_ME_LOCATION_OPTIONS } from "@/lib/nearMeLocation";
 import {
   CENTRAL_PATCH,
   NIGHT_PATCHES,
@@ -69,6 +67,7 @@ import NearPriceEvidencePanel from "@/components/nearme/NearPriceEvidencePanel";
 import NearCheapestAnything from "@/components/nearme/NearCheapestAnything";
 import NearMeEmptyAnswer, { NearMeFilterNote, type NearMeFilterView, type PressHandler } from "@/components/nearme/NearMeEmptyAnswer";
 import { useAnswerHandoff } from "@/components/nearme/useAnswerHandoff";
+import { useNearMeLocate, type NearMeHostLocate } from "@/components/nearme/useNearMeLocate";
 import {
   nearGuinnessRows,
   type NearDrinkLanes,
@@ -129,6 +128,10 @@ export type NearMeNowProps = {
    * geolocation), so the sheet answers immediately without a second prompt.
    */
   initialLocation?: { lat: number; lng: number } | null;
+  /** Map mode: the map's own Near me request, so "Update location" moves the map as well. */
+  hostLocate?: NearMeHostLocate;
+  /** Map mode: whether the map holds every pub this near. A farther "nearest" pub would be a guess. */
+  pubsLoadedWithin?: (lat: number, lng: number, km: number) => boolean;
   /**
    * Shareable `/near?patch=soho` entry: answer from that patch centre without
    * prompting for geolocation. Invalid ids are ignored.
@@ -348,6 +351,8 @@ export default function NearMeNow({
   priceForNearest,
   onListed,
   initialLocation = null,
+  hostLocate,
+  pubsLoadedWithin,
   initialPatchId = null,
   syncPatchToUrl = false,
   allowVenueAcceptance = false,
@@ -596,7 +601,8 @@ export default function NearMeNow({
       setNearest(null);
       setNearestPub(null);
       const answer = rankNearMe(lat, lng, ranked);
-      setNearestPub(nearestListedPub(lat, lng, slim, answerPubIds(answer)));
+      const closest = nearestListedPub(lat, lng, slim, answerPubIds(answer));
+      setNearestPub(closest && (pubsLoadedWithin?.(lat, lng, closest.distanceKm) ?? true) ? closest : null);
       if (answer.scope === "none" && !loadPints && !unread) {
         // Located fine, but nothing priced in range — be honest that we do
         // not cover here yet, name the REAL nearest patch, and let them
@@ -630,7 +636,7 @@ export default function NearMeNow({
       setOutsideCoverage(null);
       setAnswerContext({ source: "location", generation });
     });
-  }, [answerWithoutFix, loadPints, loadRanked, ownsAnswer, setNearDrinks]);
+  }, [answerWithoutFix, loadPints, loadRanked, ownsAnswer, pubsLoadedWithin, setNearDrinks]);
 
   const refreshAnswer = useCallback(() => {
     const target = retryTargetRef.current;
@@ -657,31 +663,13 @@ export default function NearMeNow({
     refreshAnswer();
   }, [loadPints, refreshAnswer]);
 
-  const locate = useCallback(() => {
-    if (typeof navigator === "undefined" || !navigator.geolocation) {
-      setState("unavailable");
-      answerWithoutFix("unavailable");
-      return;
-    }
-    const generation = beginAnswer();
-    retryTargetRef.current = null;
-    setState("requesting");
-    requestCurrentPosition(
-      (position) => {
-        if (!ownsAnswer(generation)) return;
-        answerLocation(position.coords.latitude, position.coords.longitude);
-      },
-      (error) => {
-        if (!ownsAnswer(generation)) return;
-        // PERMISSION_DENIED === 1; anything else (timeout, position
-        // unavailable) is treated as unavailable — both answer from an area.
-        const reason = error.code === error.PERMISSION_DENIED ? "denied" : "unavailable";
-        setState(reason);
-        answerWithoutFix(reason);
-      },
-      NEAR_ME_LOCATION_OPTIONS,
-    );
-  }, [answerLocation, answerWithoutFix, beginAnswer, ownsAnswer]);
+  const showWait = useCallback((wait: "requesting" | "denied" | "unavailable") => {
+    if (wait === "requesting") retryTargetRef.current = null;
+    setState(wait);
+  }, []);
+  const { locate, awaitingHost } = useNearMeLocate({
+    host: hostLocate, near: initialLocation, beginAnswer, ownsAnswer, answerLocation, answerWithoutFix, showWait,
+  });
 
   useEffect(() => {
     const startAutoLocate = shouldStartNearAutoLocate({
@@ -691,7 +679,8 @@ export default function NearMeNow({
       bootPatchId: bootPatch?.id ?? null,
     });
     if (initialLocation) {
-      answerLocation(initialLocation.lat, initialLocation.lng);
+      // A new place without its pubs would name one from the old place.
+      if (awaitingHost.current === null) answerLocation(initialLocation.lat, initialLocation.lng);
       return;
     }
     // Shareable patch entry beats auto-locate so deep links stay honest.

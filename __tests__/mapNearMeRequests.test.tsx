@@ -32,7 +32,7 @@ function Probe() {
   const [loading, setLoading] = useState(false);
   const [picker, setPicker] = useState<string | null>(null);
   const requests = useNearMeRequests({
-    cityId: "london", stopCount: 3, invalidatePrivateCamera: () => {},
+    cityId: "london", stopCount: 3, answeredLocation: null, invalidatePrivateCamera: () => {},
     setNearbyError: setError, setNearbyLoading: setLoading, setUserLocation: setLocation,
     setNearbyRequestToken: setToken, setPendingNearMeRequest: setRequest,
     openChooseAreaRef: useRef((note?: string | null) => setPicker(note ?? null)),
