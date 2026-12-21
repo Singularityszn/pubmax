@@ -30,6 +30,7 @@ import type { Session, User } from "@supabase/supabase-js";
 
 import AuthAccountBannedNotice from "@/components/auth/AuthAccountBannedNotice";
 import { useOwnerPlanHold } from "@/components/auth/useOwnerPlanHold";
+import { useUnconfirmedSignOut } from "@/components/auth/useUnconfirmedSignOut";
 import { afterGuestPlanCheck, guestPlanCheckedFirst } from "@/lib/guestPlanCheck";
 import { addressHash } from "@/lib/guestPlanProof";
 import IdentityNudge from "@/components/identity/IdentityNudge";
@@ -145,6 +146,7 @@ import {
   type ResumeHint,
 } from "@/lib/authSessionResumeClient";
 import { browserResumePersistence } from "@/lib/authResumePersistence";
+import { markSignOut } from "@/lib/signOutMark";
 import { authAccountBanMessageFromError } from "@/lib/authAccountBan";
 import { subscribeToReconnectRecovery } from "@/lib/useReconnectRecovery";
 import { requestMagicLink, type MagicLinkResult } from "@/lib/passwordlessAuth";
@@ -429,6 +431,7 @@ export function AuthProvider({
     setProviderAuthState("supabase", configured ? "unresolved" : "signed-out");
   }, [configured]);
   useOwnerPlanHold(providerAuthState);
+  useUnconfirmedSignOut();
   useEffect(() => {
     if (!session || !nativePlatform() || !planPushEnabled(session.user.id)) return;
     void import("@/lib/nativePush").then(({ refreshNativePlanPushRegistration }) => refreshNativePlanPushRegistration()).catch(() => undefined);
@@ -1596,6 +1599,7 @@ export function AuthProvider({
         await releaseMessagePush().catch(() => undefined);
         await stopLiveLocationBeforeAccountDeparture();
         releaseDeviceAccountOwner(browserLocalStorage(), browserSessionStorage());
+        markSignOut();
         updateSession(null, "SIGNED_OUT");
         emitDeviceIdentityChanged();
         // A redeem response can still set a cookie after its install is cancelled.
@@ -1609,11 +1613,7 @@ export function AuthProvider({
         // Local scope: signing out here ends this device's session, not the
         // account's sessions on its other devices.
         await supabase.auth.signOut({ scope: "local" });
-        // Keep the cookie through transient SDK SIGNED_OUT events for recovery.
-        // Explicit sign-out removes it before another account takes over.
-        // AWAITED, because an account sign-out may hand the device straight to the
-        // next remembered account: a DELETE still in flight would land after that
-        // account's persist and leave the device with no durable session at all.
+        // Only an explicit sign-out removes the cookie. Recovery needs it after any other SIGNED_OUT.
         await browserResumePersistence.clear();
         await browserResumePersistence.clearCookie();
         // The same set the account boundary clears, and the owner stamp with it.

@@ -68,6 +68,7 @@ vi.mock("@/lib/identityClient", async (original) => ({
 import { PINT_DROP_SIGN_IN_HANDOFF_KEY } from "@/lib/pintDropDraft";
 import { deviceAccountOwner } from "@/lib/deviceAccountIdentity";
 import { readDeviceAccounts, rememberDeviceAccount } from "@/lib/deviceAccountSessions";
+import { SIGN_OUT_MARK_CLEAR } from "@/lib/signOutMark";
 import { AuthProvider, useAuth } from "@/components/auth/AuthProvider";
 
 const SUPABASE_URL = "https://handoff.supabase.co";
@@ -93,10 +94,10 @@ let container: HTMLDivElement;
 
 beforeEach(() => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
-  localStorage.clear(); sessionStorage.clear();
+  localStorage.clear(); sessionStorage.clear(); document.cookie = SIGN_OUT_MARK_CLEAR;
   vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", SUPABASE_URL);
   vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "publishable-key");
-  Object.defineProperty(navigator, "locks", { configurable: true, value: { request: async (_name: string, callback: () => Promise<unknown>) => callback() } });
+  Object.defineProperty(navigator, "locks", { configurable: true, value: { request: async (...args: unknown[]) => (args.at(-1) as () => Promise<unknown>)() } });
   window.history.replaceState(null, "", "/map");
   h.session = leaving; h.log = [];
   h.refusal = null;

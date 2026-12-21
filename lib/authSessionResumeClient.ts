@@ -3,6 +3,7 @@
 // belong to lib/authResumePersistence.ts.
 
 import type { MagicLinkResult } from "@/lib/passwordlessAuth";
+import { signOutUnconfirmed } from "@/lib/signOutMark";
 
 const ENDPOINT = "/api/auth/session";
 const REQUEST_TIMEOUT_MS = 8_000;
@@ -31,10 +32,27 @@ function timeoutSignal(): AbortSignal | undefined {
   }
 }
 
+let pageTurn: Promise<unknown> = Promise.resolve();
+
+/**
+ * Requests that change the sign-in cookies take turns, across every tab. A
+ * browser applies cookie changes in the order that the answers arrive, so a
+ * late DELETE could otherwise remove the cookies of a newer sign-in.
+ */
+async function inCookieTurn<T>(run: () => Promise<T>): Promise<T> {
+  const locks = typeof navigator === "undefined" ? undefined : navigator.locks;
+  if (locks) return locks.request("pubmax-sign-in-cookies", { signal: timeoutSignal() }, run);
+  // Without Web Locks the order holds inside this page only.
+  const turn = pageTurn.then(run);
+  pageTurn = turn.catch(() => undefined);
+  return turn;
+}
+
 /** Cheap boot probe: is there a resume cookie on this device at all? */
 export async function fetchResumeHint(
   fetchImpl: FetchLike = fetch,
 ): Promise<ResumeHintReadOutcome> {
+  if (signOutUnconfirmed()) return { status: "absent" };
   try {
     const response = await fetchImpl(ENDPOINT, {
       cache: "no-store",
@@ -79,7 +97,7 @@ export async function persistSessionForResume(
   fetchImpl: FetchLike = fetch,
 ): Promise<PersistResumeOutcome> {
   try {
-    const response = await fetchImpl(ENDPOINT, {
+    const response = await inCookieTurn(() => fetchImpl(ENDPOINT, {
       method: "POST",
       headers: {
         "content-type": "application/json",
@@ -93,7 +111,7 @@ export async function persistSessionForResume(
       // lets the cookie write outlive the page that started it.
       keepalive: true,
       signal: timeoutSignal(),
-    });
+    }));
     if (response.ok) return "stored";
     if (response.status === 403) {
       const body: unknown = await response.json().catch(() => null);
@@ -130,14 +148,15 @@ function tokenFingerprint(refreshToken: string): string {
 /**
  * Is the cookie already holding this exact session's token, written recently?
  * A new sign-in or a rotated token is never "already persisted", so those still
- * write at once. Unreadable storage answers no, and the write goes ahead.
+ * write at once. Unreadable storage answers no, and the write goes ahead. An
+ * unconfirmed sign-out answers no too, because the cookies speak for nobody.
  */
 export function resumeAlreadyPersisted(
   storage: Pick<Storage, "getItem"> | null,
   session: { user: { id: string }; refresh_token: string },
   now: number = Date.now(),
 ): boolean {
-  if (!storage) return false;
+  if (!storage || signOutUnconfirmed()) return false;
   try {
     const raw = storage.getItem(PERSISTED_KEY);
     if (!raw) return false;
@@ -159,7 +178,7 @@ export function resumeAlreadyPersisted(
  * The read credential names the same account, because both cookies travel together.
  */
 export function readResumePersistedAccount(storage: Pick<Storage, "getItem"> | null): string | null {
-  if (!storage) return null;
+  if (!storage || signOutUnconfirmed()) return null;
   try {
     const raw = storage.getItem(PERSISTED_KEY);
     const userId = raw ? (JSON.parse(raw) as { userId?: unknown }).userId : null;
@@ -190,10 +209,25 @@ export function markResumePersisted(
   }
 }
 
-/** Exchange the durable cookie for a fresh session after storage loss. */
+/**
+ * Exchange the durable cookie for a fresh session after storage loss. A sign-out
+ * wins over this, also one that another tab makes before the answer arrives.
+ */
 export async function redeemPersistedSession(
   fetchImpl: FetchLike = fetch,
 ): Promise<RedeemResult> {
+  try {
+    return await inCookieTurn(async () => {
+      if (signOutUnconfirmed()) return { status: "none" };
+      const result = await requestRedeem(fetchImpl);
+      return signOutUnconfirmed() ? { status: "none" } : result;
+    });
+  } catch {
+    return { status: "unavailable" };
+  }
+}
+
+async function requestRedeem(fetchImpl: FetchLike): Promise<RedeemResult> {
   try {
     const response = await fetchImpl(ENDPOINT, {
       method: "POST",
@@ -269,10 +303,23 @@ export async function requestResumeLink(
   }
 }
 
-/** Remove the durable cookie (sign-out). */
+/**
+ * Remove the durable cookie (sign-out). When the mark of the sign-out is gone by
+ * the time this request may leave, a new sign-in owns the cookies and they stay.
+ */
 export async function clearPersistedSession(
   fetchImpl: FetchLike = fetch,
 ): Promise<boolean> {
+  const signedOut = signOutUnconfirmed();
+  try {
+    return await inCookieTurn(async () =>
+      signedOut && !signOutUnconfirmed() ? true : requestClear(fetchImpl));
+  } catch {
+    return false;
+  }
+}
+
+async function requestClear(fetchImpl: FetchLike): Promise<boolean> {
   try {
     const response = await fetchImpl(ENDPOINT, { method: "DELETE", signal: timeoutSignal() });
     if (!response.ok) return false;
@@ -283,7 +330,7 @@ export async function clearPersistedSession(
     }
     return true;
   } catch {
-    // Best-effort: an orphaned cookie dies at its Max-Age.
+    // After a sign-out the mark stays, so the page asks again.
     return false;
   }
 }

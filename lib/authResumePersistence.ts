@@ -5,6 +5,7 @@ import {
   resumeAlreadyPersisted,
   type PersistResumeOutcome,
 } from "@/lib/authSessionResumeClient";
+import { markSignOut, signOutUnconfirmed } from "@/lib/signOutMark";
 
 type ResumeSession = {
   access_token: string;
@@ -13,7 +14,8 @@ type ResumeSession = {
 };
 
 export function createResumePersistence() {
-  let pending: { session: ResumeSession; storage: Storage | null } | null = null;
+  type Save = { session: ResumeSession; storage: Storage | null; afterSignOut: boolean };
+  let pending: Save | null = null;
   let inFlight: Promise<PersistResumeOutcome> | null = null;
   let clearing: Promise<boolean> | null = null;
   let refreshing = false;
@@ -25,7 +27,9 @@ export function createResumePersistence() {
       if (clearing) await clearing;
       for (const delay of [0, 1_000, 2_000, 4_000]) {
         if (delay && pending) await new Promise<void>((resolve) => setTimeout(resolve, delay));
-        const attempt: { session: ResumeSession; storage: Storage | null } | null = pending;
+        // A sign-out, here or in another tab, ends every save that waited before it.
+        if (pending && !pending.afterSignOut && signOutUnconfirmed()) pending = null;
+        const attempt: Save | null = pending;
         if (!attempt) return "stored";
         const outcome = await persistSessionForResume(attempt.session);
         if (outcome === "stored") {
@@ -47,7 +51,7 @@ export function createResumePersistence() {
   function remember(session: ResumeSession, storage: Storage | null): void {
     if (!pending || pending.session.access_token !== session.access_token ||
         pending.session.refresh_token !== session.refresh_token || pending.session.user.id !== session.user.id) {
-      pending = { session, storage };
+      pending = { session, storage, afterSignOut: signOutUnconfirmed() };
     }
   }
 
@@ -77,9 +81,11 @@ export function createResumePersistence() {
       }
       return clearing;
     },
+    /** A sign-out ends every save. The last one in flight can have lifted the mark. */
     async clear(): Promise<void> {
       pending = null;
       await inFlight;
+      markSignOut();
     },
     wrapFetch(fetchImpl: typeof fetch, storage: Storage | null, activeSession = true): typeof fetch {
       return async (input, init) => {
