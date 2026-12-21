@@ -1158,7 +1158,7 @@ function NearMeLocatedAnswer({
         drinks={drinks}
       />
       {acceptanceError ? <p className="nmnAcceptError" role="alert">{acceptanceError}</p> : null}
-      <footer className="nmnFoot nmnFootArea">
+      <footer className={areaPicker ? "nmnFoot nmnFootArea" : "nmnFoot"}>
         <a className="nmnRetry" href={resolvedMapHref}>
           <MapPin size={16} aria-hidden="true" /> Open the full map
         </a>
