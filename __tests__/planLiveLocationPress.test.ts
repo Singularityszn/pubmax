@@ -38,6 +38,7 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
+  vi.useRealTimers();
   await stopLiveLocationShare(SEAT, { request });
   setProviderIdentity("supabase", null);
   vi.unstubAllGlobals();
@@ -77,4 +78,23 @@ it.each([
   await pressNearMe(end);
   await pressNearMe();
   expect(watchPosition).toHaveBeenCalledTimes(1);
+});
+
+it("keeps a still phone fresh with one send a minute, until Stop", async () => {
+  vi.useFakeTimers();
+  await stopLiveLocationShare(SEAT, { request });
+  request.mockClear();
+  const slow = vi.fn(() => new Promise<Response>((resolve) => setTimeout(() => resolve(new Response("{}")), 300)));
+  startLiveLocationShare(SEAT, {
+    geolocation: { watchPosition: (...watch: Parameters<typeof watchPosition>) => { const id = watchPosition(...watch); setTimeout(fix, 100); return id; }, clearWatch } as unknown as Geolocation,
+    request: slow,
+  });
+  await vi.advanceTimersByTimeAsync(5 * 60_400);
+  expect(slow).toHaveBeenCalledTimes(5);
+  const stopped = stopLiveLocationShare(SEAT);
+  await vi.advanceTimersByTimeAsync(300);
+  await stopped;
+  slow.mockClear();
+  await vi.advanceTimersByTimeAsync(5 * 60_000);
+  expect(slow).not.toHaveBeenCalled();
 });

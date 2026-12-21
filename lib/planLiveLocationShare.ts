@@ -6,7 +6,7 @@
 import { authedFetch, compositeActionSignal } from "@/lib/authedFetch";
 import { readProviderAccountSignal } from "@/lib/authProviderRevision";
 import { haversineKm } from "@/lib/haversine";
-import { requestCurrentPosition, watchCurrentPosition } from "@/lib/mapLocationExposure";
+import { renewLocationWatches, watchCurrentPosition } from "@/lib/mapLocationExposure";
 import { forgetLiveLocationNight } from "@/lib/liveLocationNight";
 import { LIVE_LOCATION_HEARTBEAT_MS, LIVE_LOCATION_SEND_MS, parsePlanLiveLocationView, type PlanLiveLocationFix, type PlanLiveLocationView } from "@/lib/planLiveLocation";
 import { fetchPlanSeat, PLAN_HTTP_ONLY_SESSION } from "@/lib/planSessionCapability";
@@ -219,6 +219,7 @@ async function send(current: Session, fix: PlanLiveLocationFix): Promise<void> {
       if (view) reconcileLiveLocationShare(current.seat, view);
       if (session !== current) return;
       current.sent = { at: current.now(), fix };
+      startHeartbeat(current);
       publish(current.seat.planId, "on");
     } else if (response.status === 409) {
       const error: unknown = await response.json().catch(() => null);
@@ -322,10 +323,17 @@ export function startLiveLocationShare(seat: LiveLocationSeat, deps: Deps = {}):
   if (session !== current) return;
   publish(seat.planId, "asking", seat);
   current.endWatch = watchCurrentPosition((position) => onFix(current, position), (error) => onError(current, error), WATCH_OPTIONS, geolocation);
-  // A phone standing still may report nothing. Ask again so the crew sees a fresh dot.
+  startHeartbeat(current);
+}
+
+/**
+ * A phone standing still reports nothing, so the crew would see an old dot. A watch that starts
+ * again reports at once. Counted from the last send: a fixed minute finds that send too recent.
+ */
+function startHeartbeat(current: Session): void {
+  if (current.heartbeat !== null) clearInterval(current.heartbeat);
   current.heartbeat = setInterval(() => {
-    if (session !== current || document.visibilityState !== "visible" || (current.sent && current.now() - current.sent.at < LIVE_LOCATION_HEARTBEAT_MS)) return;
-    requestCurrentPosition((position) => onFix(current, position), (error) => onError(current, error), WATCH_OPTIONS, geolocation);
+    if (session === current && document.visibilityState === "visible") renewLocationWatches();
   }, LIVE_LOCATION_HEARTBEAT_MS);
 }
 
