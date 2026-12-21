@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalS
 
 import { Button } from "@/components/ui/button";
 import { PLAN_DESCRIBE_PARAM, PLAN_MANUAL_ENTRY_PARAM, PLAN_OCCASION_PARAM, PLAN_QUERY_PARAM } from "@/lib/mapArrivalParams";
+import { replacePlanCityInLocation } from "@/lib/planDestinationCity";
 import { parsePlanDraftEnvelope, PLAN_DRAFT_KEY, PLAN_DRAFT_V2_KEY } from "@/lib/planDraft";
 import { parsePlanIntakeDraft, PLAN_INTAKE_STORAGE_KEY } from "@/lib/planIntake";
 import { parsePlanningIntent } from "@/lib/planningIntent";
@@ -67,7 +68,10 @@ export default function PlanOwnerHoldChoice({ owner, openRequest, requestAsks }:
     focusPlanHeading();
   }, [line, requestAsks]);
   function choose(choice: "newer" | "older") {
-    if (choice === "older") dropPlanRequestFromAddress();
+    if (choice === "older") {
+      dropPlanRequestFromAddress();
+      replacePlanCityInLocation(null);
+    }
     answered.current = chooseOwnerPlan(safeLocalStorage(), safeSessionStorage(), owner!, choice);
     setFailed(!answered.current);
   }
