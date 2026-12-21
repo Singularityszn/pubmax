@@ -9,7 +9,7 @@ import { createPlanIntakeDraft, skipRemainingPlanIntake } from '../lib/planIntak
 import { DEFAULT_PAL_DRAFT } from '../lib/pubPal';
 import { MAGIC_LINK_SENT_MESSAGE } from '../lib/passwordlessAuth';
 
-import { completeRealPlanHostOnboarding, expectRealPlanAccountReadCookie, seedRealPlanHost } from './helpers/realPlanAuth';
+import { claimPublicHandle, completeRealPlanHostOnboarding, expectRealPlanAccountReadCookie, seedRealPlanHost } from './helpers/realPlanAuth';
 import { emailedSignInLink } from "./helpers/emailedSignInLink";
 import { openPlanSuggestions } from "./helpers/planDescribeFirst";
 import { expectHydrated } from "./helpers/streamedPage";
@@ -629,14 +629,22 @@ async function guestAsksForEmailedLink(page: Page, door: 'header' | 'Lock it in'
   return { link: await askForEmailedLink(page), names };
 }
 
+async function finishNewAccount(page: Page) {
+  await claimPublicHandle(page);
+  for (const step of ['What should we call you?', "When's your birthday?", "You're in."]) {
+    await page.getByRole('dialog', { name: step, exact: true }).getByRole('button', { name: 'Skip', exact: true }).click();
+  }
+}
+
 for (const door of ['header', 'Lock it in'] as const) {
   test(`a guest Plan is waiting in the new tab that the emailed link from ${door} opens`, { tag: '@disposable-plan-auth' }, async ({ page }) => {
     const { link, names } = await guestAsksForEmailedLink(page, door);
     const opened = await page.context().newPage();
     await opened.goto(link);
-    await expect(opened.getByRole('dialog', { name: "Let's get you in", exact: true })).toBeVisible({ timeout: 30_000 });
-    await shot(opened, `emailed-${door}-new-tab`);
+    await finishNewAccount(opened);
+    await expect(opened).toHaveURL(/\/plan(\?|$)/, { timeout: 30_000 });
     await expect(opened.locator('.planStop__name')).toHaveText(names);
+    await shot(opened, `emailed-${door}-new-tab`);
   });
 }
 
@@ -652,7 +660,9 @@ test("another account's emailed link opened on the guest's device never receives
   const opened = await page.context().newPage();
   await opened.goto(link);
   await opened.getByRole('button', { name: 'Continue', exact: true }).click();
-  await expect(opened.getByRole('dialog', { name: "Let's get you in", exact: true })).toBeVisible({ timeout: 30_000 });
+  await finishNewAccount(opened);
+  await expect(opened).toHaveURL(/\/plan(\?|$)/, { timeout: 30_000 });
+  await expect(opened.getByRole('searchbox', { name: 'Find a pub', exact: true })).toBeVisible();
   await shot(opened, 'emailed-other-account-new-tab');
   await expect(opened.locator('.planStop__name')).toHaveCount(0);
   for (const name of names) await expect(opened.locator('body')).not.toContainText(name);
