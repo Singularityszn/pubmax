@@ -11,7 +11,7 @@ export async function buildMapLibreBrowser(target) {
   const root = dirname(fileURLToPath(import.meta.resolve("maplibre-gl/package.json")));
   const bundle = await rolldown({
     input: {
-      "maplibre-gl": fileURLToPath(new URL("./maplibreBrowserEntry.mjs", import.meta.url)),
+      "maplibre-gl": fileURLToPath(new URL("./maplibreBrowserEntry.ts", import.meta.url)),
       "maplibre-gl-worker": join(root, "src/source/worker.ts"),
     },
     resolve: { alias: { "maplibre-gl": join(root, "src/index.ts") } },
