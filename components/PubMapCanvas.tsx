@@ -1,6 +1,7 @@
 "use client";
 import { curatedWalkLine, type CuratedWalk, type MapRouteStop } from "@/lib/curatedWalk";
 import { selectedPlaceIsDrawn } from "@/components/map/canvas/selectedPlaceIsDrawn";
+import { selectUkBasePin } from "@/components/map/canvas/ukBaseSelectedPin";
 import { writeOverlayData, writeSourceData } from "@/components/map/canvas/sourceData";
 import { useBasemapSpriteHold } from "@/components/map/canvas/useBasemapSpriteHold";
 import { useRouteStopSelection } from "@/components/map/canvas/useRouteStopSelection";
@@ -4221,11 +4222,8 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
       if (map.getLayer("pubs-price-pill-selected")) {
         map.setFilter("pubs-price-pill-selected", selectedPricePillFilter(selectedIdRef.current));
       }
-      // The UK base layer answers a tap with its own quieter ring; the same
-      // selected id drives it, so exactly one of the two ever matches.
-      if (map.getLayer("uk-base-selected")) {
-        map.setFilter("uk-base-selected", selectedFilter);
-      }
+      // The same id drives the UK base layer, so only one of the two matches.
+      selectUkBasePin(map, selectedIdRef.current);
       // An unnamed base pub waits for street zoom, except the selected one.
       if (map.getLayer("uk-base-unnamed-point")) {
         map.setFilter("uk-base-unnamed-point", ukBaseUnnamedFilter(selectedIdRef.current));

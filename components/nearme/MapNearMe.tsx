@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo } from "react";
+import { useCallback, useMemo, useSyncExternalStore } from "react";
 
 import { cheapestPintPoints } from "@/lib/cheapestPintScope";
 import type { CityId } from "@/lib/cities";
@@ -8,11 +8,14 @@ import { livePintsToday } from "@/lib/goldenPint";
 import { venueToPricedPoint } from "@/lib/nearMeAnswer";
 import { setMapPriceBandChoice } from "@/lib/mapPriceBandFilter";
 import { nearMeFiltersNarrow, nearMeLoadedOnly, nearMeMatchingPubs, pintsUnderFilters, type NearMeFilters, type NearMeSignals } from "@/lib/nearMeFilteredPints";
+import { nearestPubPrice, type NearestPubPriceView } from "@/lib/nearestPubPrice";
 import type { UkBaseRestore } from "@/lib/pubMap";
+import { subscribeTwentyBuys, twentyBuysOn } from "@/lib/twentyBuys";
 import { isUkBaseId } from "@/lib/ukBasePubs";
 import { readCheapestPintPack } from "@/lib/useCheapestPintPack";
 import { useLondonDay } from "@/lib/useLondonDay";
 import type { Venue } from "@/lib/venues";
+import type { ZonePintIndex } from "@/lib/zones";
 
 import NearMeNow from "./NearMeNow";
 
@@ -28,6 +31,10 @@ export default function MapNearMe({
   filters,
   livePubs,
   signals,
+  zoneIndex,
+  lensPrices,
+  favoriteBeer,
+  spoonsValue,
   near,
   onClearFilters,
   onSelectVenue,
@@ -38,6 +45,12 @@ export default function MapNearMe({
   /** The pubs and signals used to select today's confirmed pint in this scope. */
   livePubs: readonly Venue[];
   signals: NearMeSignals;
+  /** The published zone medians the pins take their area estimates from. */
+  zoneIndex: ZonePintIndex | null;
+  lensPrices: NearestPubPriceView["lensPrices"];
+  favoriteBeer: NearestPubPriceView["favoriteBeer"];
+  /** The Spoons value view: its pins count units. */
+  spoonsValue: boolean;
   near: { lat: number; lng: number } | null;
   onClearFilters: () => void;
   onSelectVenue: (id: string) => void;
@@ -68,6 +81,11 @@ export default function MapNearMe({
     },
     [cityId, onRestoreBasePub, onSelectVenue],
   );
+  const twentyBuys = useSyncExternalStore(subscribeTwentyBuys, twentyBuysOn, () => false);
+  const priceForNearest = (id: string) => {
+    const venue = filters.loaded.get(id);
+    return venue ? nearestPubPrice(venue, signals, { lensPrices, favoriteBeer, counting: twentyBuys || spoonsValue, zoneIndex, maxPrice: filters.maxPrice }) : null;
+  };
   const clear = () => {
     setMapPriceBandChoice("all");
     onClearFilters();
@@ -83,6 +101,7 @@ export default function MapNearMe({
       filter={nearMeFiltersNarrow(filters)
         ? { loadedOnly: nearMeLoadedOnly(filters), read: filters.read, onClear: clear }
         : null}
+      priceForNearest={priceForNearest}
     />
   );
 }

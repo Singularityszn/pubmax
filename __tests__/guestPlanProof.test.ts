@@ -10,6 +10,7 @@ import {
 } from "@/lib/deviceAccountIdentity";
 import { noteLinkSignIn, noteTabAttempt, noteTabSignIn } from "@/lib/guestPlanProof";
 import { keepGuestPlanForSignIn } from "@/lib/planSignIn";
+import { keepPubImportReview, readPubImportReview } from "@/lib/pubImportReview";
 
 function sweepableStorage(initial: Record<string, string> = {}) {
   const values = new Map(Object.entries(initial));
@@ -51,6 +52,14 @@ describe("a guest's Plan in this tab", () => {
       expect(local.getItem("pubmax:plan-route-draft:v2")).toBeNull();
     },
   );
+
+  it.each([[true, true], [false, false]])("gives the pub list a guest imported only to the account this tab signs in (this tab: %s)", (here, given) => {
+    const { local, session } = guestTab(true);
+    keepPubImportReview(session, { importId: "list", source: null, items: [], truncated: false });
+    if (here) noteTabSignIn(session, token("user-b"));
+    bindDeviceAccountOwner("user-b", local, session);
+    expect(readPubImportReview(session, "user-b") !== null).toBe(given);
+  });
 
   it("stays with the guest who signs in on this tab", () => {
     const { local, session } = guestTab(true);

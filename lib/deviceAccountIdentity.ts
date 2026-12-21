@@ -40,7 +40,8 @@ import { forgetOutingSteps } from "@/lib/outingStepsSession";
 import { guestPlanIsSomebodyElses, noteGuestTab, LINK_SIGN_IN_KEY, TAB_SIGN_IN_KEY } from "@/lib/guestPlanProof";
 import { PLAN_DRAFT_KEY, PLAN_DRAFT_V2_KEY, PLAN_ONBOARDING_ALTERNATIVE_KEY } from "@/lib/planDraftStorage";
 import { giveBackOwnerPlan, PLAN_OWNER_HOLD_KEY, PLAN_OWNER_HOLD_PREFIX, setAsideOwnerPlan } from "@/lib/planOwnerHold";
-import { PLAN_ACTION_RETURN_KEY, PLAN_SIGN_IN_KEY, PLAN_HANDOFF_SESSION_KEYS, takeGuestPlanForSignIn, restoreGuestPlanAfterSignIn } from "@/lib/planSignIn";
+import { PLAN_ACTION_RETURN_KEY, PLAN_SIGN_IN_KEY, PLAN_HANDOFF_SESSION_KEYS, PUB_IMPORT_REVIEW_KEY, takeGuestPlanForSignIn, restoreGuestPlanAfterSignIn } from "@/lib/planSignIn";
+import { claimPubImportReview, putBackPubImportReview } from "@/lib/pubImportReview";
 import { safeLocalStorage, safeSessionStorage } from "@/lib/safeStorage";
 import { ASK_PLAN_DRAFT_STORAGE_KEY } from "@/lib/ask/types";
 
@@ -243,7 +244,7 @@ export function readStrangerArrivals(): number {
 /** Drops a guest's work before the account that reached this tab can read it. */
 function dropSomebodyElsesPlan(userId: string, local: SweepableStorage | null, session: SweepableStorage | null, openPage: boolean): boolean {
   if (!guestPlanIsSomebodyElses(local, session, userId)) return false;
-  const hadPlan = [PLAN_DRAFT_KEY, PLAN_DRAFT_V2_KEY].some((key) => readKey(session, key) !== null);
+  const hadPlan = [PLAN_DRAFT_KEY, PLAN_DRAFT_V2_KEY, PUB_IMPORT_REVIEW_KEY].some((key) => readKey(session, key) !== null);
   if (openPage) strangerArrivals += 1;
   clearDeviceAccountSessionArtifacts(session);
   if (hadPlan) {
@@ -293,10 +294,12 @@ export function bindDeviceAccountOwner(
   const guestDropped = dropSomebodyElsesPlan(userId, local, session, true);
   const previousOwner = readKey(local, DEVICE_ACCOUNT_OWNER_KEY);
   const tabOwner = readKey(session, TAB_ACCOUNT_OWNER_KEY);
+  const importedList = claimPubImportReview(session, userId);
   if (previousOwner === userId) {
     const tabOwnerChanged = tabOwner !== null && tabOwner !== userId;
     if (tabOwnerChanged) clearDepartedTabSession(session);
     removeKey(session, TAB_SIGN_IN_KEY);
+    putBackPubImportReview(session, importedList);
     writeKey(session, TAB_ACCOUNT_OWNER_KEY, userId);
     const current = takeGuestPlanForSignIn(local, session, userId);
     giveBackOwnerPlan(local, session, userId, current !== null, tabOwner === userId);
@@ -311,6 +314,7 @@ export function bindDeviceAccountOwner(
     removePrefixed(session, [PLAN_INVITE_JOIN_HOLD_PREFIX]);
   }
   clearDeviceAccountArtifacts(local, session);
+  putBackPubImportReview(session, importedList);
   writeKey(local, DEVICE_ACCOUNT_OWNER_KEY, userId);
   if (bookmark?.owner === null) writeKey(local, PUB_SAVE_KEY, JSON.stringify(bookmark));
   restoreGuestPlanAfterSignIn(guestPlan, local, session, userId);

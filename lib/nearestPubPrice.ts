@@ -1,0 +1,47 @@
+import { favoritePintPriceEvidence, type Beer } from "@/lib/beers";
+import { formatGbp } from "@/lib/formatGbp";
+import type { MapLensPrice } from "@/lib/mapExperienceLens";
+import { mapVenueListPriceEvidence } from "@/lib/mapVenueListPrice";
+import { priceBand, priceBandAreaForVenue, type PriceBand } from "@/lib/priceBand";
+import type { VenueSignal } from "@/lib/venueSignal";
+import type { Venue } from "@/lib/venues";
+import { zoneEstimatePinStandings } from "@/lib/zonePriceEstimate";
+import type { ZonePintIndex } from "@/lib/zones";
+
+/** `band` is null for an area estimate and for any drink that is not a pint. */
+export type NearestPubPrice = { label: string; band: PriceBand | null };
+
+/** What the map's pins price by. */
+export type NearestPubPriceView = {
+  /** The chosen drink, food or no-alcohol prices, or null while the pint is in view. */
+  lensPrices: ReadonlyMap<string, MapLensPrice> | null;
+  favoriteBeer: Beer | undefined;
+  /** The pins count drinks or units, so no pin wears a price. */
+  counting: boolean;
+  zoneIndex: ZonePintIndex | null;
+  maxPrice: number;
+};
+
+/**
+ * The figure the Near me sheet prints for its nearest pub: its price for the
+ * drink in view, as the map's list names it. Null when the pub has none. An
+ * area estimate is a pint price, so it never answers for another drink.
+ */
+export function nearestPubPrice(
+  venue: Venue,
+  signals: ReadonlyMap<string, VenueSignal>,
+  { lensPrices, favoriteBeer, counting, zoneIndex, maxPrice }: NearestPubPriceView,
+): NearestPubPrice | null {
+  if (counting) return null;
+  if (favoriteBeer) {
+    const favorite = favoritePintPriceEvidence(venue, favoriteBeer.id);
+    return favorite && {
+      label: `${favoriteBeer.label} · ${formatGbp(favorite.priceGbp)}`,
+      band: priceBand(favorite.priceGbp, priceBandAreaForVenue(venue.id)),
+    };
+  }
+  const evidence = mapVenueListPriceEvidence(venue, signals, lensPrices, zoneIndex, maxPrice);
+  if (!evidence) return null;
+  const recordedPint = lensPrices === null && !zoneEstimatePinStandings([venue], signals, zoneIndex, maxPrice)?.has(venue.id);
+  return { label: evidence.priceLabel, band: recordedPint ? priceBand(evidence.priceGbp, priceBandAreaForVenue(venue.id)) : null };
+}
