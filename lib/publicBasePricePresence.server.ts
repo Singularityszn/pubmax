@@ -11,11 +11,19 @@ import { readPublicPricePresence } from "@/lib/publicPricePresence.server";
 import { venuePriceUpdatesFor } from "@/lib/priceUpdates.server";
 import { venueMenuLookupKeys } from "@/lib/venueMenu";
 import { parsePriceUpdates } from "@/lib/priceUpdates";
+import { MAX_PUBLIC_PRICE_VENUES } from "@/lib/publicPricePresence";
+import { groupsOf } from "@/lib/groupsOf";
 import rawPriceUpdates from "@/public/data/price_updates/latest.json";
 
 const priceUpdates = parsePriceUpdates(rawPriceUpdates);
 
+/** Each id answers on its own, so a large request reads in the store-sized groups. */
 export async function readPublicBasePricePresence(ids: readonly string[]): Promise<Record<string, PublicPricePresence>> {
+  const groups = await Promise.all(groupsOf(ids, MAX_PUBLIC_PRICE_VENUES).map(readGroup));
+  return Object.assign({}, ...groups);
+}
+
+async function readGroup(ids: readonly string[]): Promise<Record<string, PublicPricePresence>> {
   const result = Object.fromEntries(ids.map((id) => [id, "unknown" as PublicPricePresence]));
   try {
     const [pubs, aliases] = await Promise.all([lookupUkBasePubs(ids), loadVenueAliasResolver()]);

@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { buttonVariants } from "@/components/ui/buttonVariants";
 import { IconButton } from "@/components/ui/icon-button";
 import { PLAN_CREATE_SAVING_LABEL, PLAN_CREATE_SAVE_LABEL, PLAN_HEADING } from "@/lib/planCopy";
+import { usePhoneLayout } from "@/lib/usePhoneLayout";
 
 /**
  * The one create sheet (issue #3913): the way out, the name of the screen and
@@ -36,6 +37,13 @@ export default function PlanCreateSheet({ saveDisabled, isSaving, notice, detail
   meetName: string | null;
 }) {
   const router = useRouter();
+  const phone = usePhoneLayout();
+  const cost = perHead ? (
+    <div className="planCreateSheet__cost">
+      <p>{perHead.amount} a head</p>
+      <p>{perHead.isPint ? "One pint per person at each stop." : "One drink per person at each stop."}</p>
+    </div>
+  ) : null;
   function goBack() {
     if (window.history.length > 1) {
       router.back();
@@ -57,7 +65,7 @@ export default function PlanCreateSheet({ saveDisabled, isSaving, notice, detail
           <section className="planOwnCrawl__details" aria-label="Crawl details">{details}</section>
           {meetName ? <p className="planCreateSheet__meet"><strong>Meet ·</strong> {meetName}</p> : null}
           {children}
-          {perHead ? <div className="planCreateSheet__cost"><p>{perHead.amount} a head</p><p>{perHead.isPint ? "One pint per person at each stop." : "One drink per person at each stop."}</p></div> : null}
+          {!phone && cost}
           {showAsk ? <PlanQuickAskBar disabled={askDisabled} onAsk={onAsk} /> : null}
           {foot}
         </div>
@@ -65,6 +73,7 @@ export default function PlanCreateSheet({ saveDisabled, isSaving, notice, detail
           <PlanCoverSlot onPendingCover={onPendingCover} />
         </div>
         <div className="planCreateSheet__save planComposer__lock">
+          {phone && cost}
           <Button type="submit" shape="pill" disabled={saveDisabled}>{isSaving ? PLAN_CREATE_SAVING_LABEL : PLAN_CREATE_SAVE_LABEL}</Button>
         </div>
       </div>
