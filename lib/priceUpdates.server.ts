@@ -11,6 +11,7 @@ import {
   parseFoodPriceUpdates,
   type FoodPriceUpdate,
 } from "@/lib/foodPriceUpdates";
+import { combineVenueMenuUpdates } from "@/lib/menuPriceColumns";
 import { venueDisplayMenuUpdates, type VenuePriceUpdates } from "@/lib/venuePriceUpdates";
 import { ukPriceBundleRowsByVenue } from "@/lib/ukPriceBundle.server";
 
@@ -125,10 +126,10 @@ export async function venuePriceUpdatesFor(
   }
   const bundle = await ukPriceBundleRowsByVenue();
   if (bundle.status === "unavailable") return null;
-  for (const key of new Set(keys)) {
-    drink.push(...venueDisplayMenuUpdates((bundle.byVenue.get(key) ?? []).filter((row) => row.lane === "site-harvest")));
-  }
-  return { drink, food };
+  const operator = [...new Set(keys)].flatMap((key) =>
+    venueDisplayMenuUpdates((bundle.byVenue.get(key) ?? []).filter((row) => row.lane === "site-harvest")),
+  );
+  return { drink: combineVenueMenuUpdates(drink.concat(operator)), food };
 }
 
 export function resetVenuePriceUpdatesForTests(): void {

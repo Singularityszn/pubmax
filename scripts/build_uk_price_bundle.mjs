@@ -46,6 +46,7 @@ import {
 import { packUkPriceBundleRows } from "@/lib/ukPriceBundleStorage";
 import { stableVenueIdFromKey } from "@/lib/venues";
 import { boroughLookup } from "./lib/boroughFromPoint.mjs";
+import { isLondonPintFinderPrice, isMenuOnlyDirectoryDrink } from "@/lib/branchPriceSource";
 import { resolvePubWatchListing, pubWatchMenuFields } from "./lib/pubWatchListing.mjs";
 const ROOT = process.cwd();
 const OSM_DRINK_VENUES = path.join(ROOT, "data/osm/uk/uk_osm_venues_drink.json");
@@ -205,7 +206,7 @@ export async function collectRows(report, computedAt) {
       return;
     }
     const key = ukPriceBundleCollectKey(row);
-    if (row.menuOnly && row.publisher === PINT_PAGES.publisher && held.has(key)) return;
+    if (row.menuOnly && (row.publisher === PINT_PAGES.publisher || isLondonPintFinderPrice(row)) && held.has(key)) return;
     if (!bundleRowSupersedes(row, held.get(key), now)) return;
     held.set(key, row);
   };
@@ -480,8 +481,8 @@ const UNSOURCED_READ_DATED = new Set(["crowdsourced", null]);
  * names its drink category, and a Guinndex row, which names none, is beer.
  * A PRICE ON RECORD THAT IS NEWER WINS. A row older than the day the pub's own
  * prices of the same drink category were last read (`ownReadingDays`) is
- * dropped. A rotating cask board can keep missing branch beers on the menu
- * only. A newer wine read never drops an older pint.
+ * dropped. A partial list of rotating or featured beers can keep missing
+ * named servings on the menu only. A newer wine read never drops an older pint.
  * A READ DAY ONLY FILLS A GAP. A row dated by our read of the page
  * (`dateBasis: "read"`) waits until every pack is in, and prices the pub only
  * when no price on record (`pinnedKeys`) or dated pack row could already price
@@ -551,6 +552,7 @@ export function addListingSiteRows(
         ...(typeof row.servingSize === "string" ? { servingSize: row.servingSize } : {}),
         ...pubWatchMenuFields(row), ...listingBundleDrinkFields(row, category, subtypeCache),
       };
+      if (isMenuOnlyDirectoryDrink(bundleRow, row.additional)) bundleRow.menuOnly = true;
       if (row.dateBasis === "read") {
         readDated.push({ bundleRow, row, sourceId: listing.sourceId });
         continue;
@@ -583,7 +585,11 @@ function fillUnpricedGaps(readDated, priced, push, report) {
   for (const { bundleRow, row, sourceId } of readDated) {
     // A named extra drink from a public pub page can appear on the menu
     // without replacing the dated pint or contributing to estimates.
-    if (sourceId === PINT_PAGES.sourceId && row.priceSource === PINT_PAGES.publisher &&
+    if (sourceId === "london-pint-finder" && isLondonPintFinderPrice(bundleRow)) {
+      const key = ownReadingKey(bundleRow.venueId, bundleRow.category);
+      if (bundleRow.menuOnly || priced.has(key) || readPins.has(key)) push({ ...bundleRow, menuOnly: true });
+      else fill(bundleRow, () => false);
+    } else if (sourceId === PINT_PAGES.sourceId && row.priceSource === PINT_PAGES.publisher &&
         (row.additional || (bundleRow.category === "beer" && priced.has(ownReadingKey(bundleRow.venueId, "beer"))))) {
       push({ ...bundleRow, menuOnly: true });
     } else if (sourceId === GUINNDEX_SOURCE_ID && isReviewedGapRead(row)) gapReads.push(bundleRow);
