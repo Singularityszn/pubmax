@@ -6,6 +6,8 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@/components/pubs/PubMapClickScript", () => ({ default: () => null }));
 vi.mock("server-only", () => ({}));
+const reader = vi.hoisted(() => ({ userAgent: "" }));
+vi.mock("next/headers", () => ({ headers: async () => new Headers({ "user-agent": reader.userAgent }) }));
 vi.mock("@/components/nav/SiteNav", () => ({ default: () => null }));
 const plan = vi.hoisted(() => ({ stops: [] as Array<{ venueId: string; venueName: string; position: number }> }));
 vi.mock("@/lib/planStore", () => ({
@@ -36,7 +38,7 @@ import * as venueDetails from "@/lib/venueDetailIndex";
 import { venueListedPint } from "@/lib/venueListedPint";
 import { bundledReadDay } from "@/__tests__/helpers/pintDatasetClock";
 import * as drops from "@/lib/publicPintDropPrices.server";
-import { addPintDrop, __resetPintDrops } from "@/lib/pintDrops";
+import { addPintDrop, __resetPintDrops, type PintDrop } from "@/lib/pintDrops";
 import { omitClosedCuratedVenues, isVerifiedClosedPub } from "@/lib/verifiedClosedPubs";
 
 describe("the pint price on a pub page is the price on the map", () => {
@@ -44,17 +46,20 @@ describe("the pint price on a pub page is the price on the map", () => {
   const ESTIMATED = "venue-1jybl1w";
 
   /** The heading once the logged prices have loaded, and the share description. */
-  async function pubPage(id: string) {
+  async function pubPage(id: string, userAgent = "") {
+    reader.userAgent = userAgent;
     const props = { params: Promise.resolve({ id }) };
     const { prelude } = await prerenderToNodeStream(await PubPage(props));
     const root = document.createElement("div");
     for await (const chunk of prelude) root.innerHTML += chunk;
     // The streamed answer comes after the stored price it takes the place of.
-    const heading = Array.from(root.querySelectorAll(".pubPage__price")).at(-1);
+    const headings = Array.from(root.querySelectorAll(".pubPage__price"));
+    const heading = headings.at(-1);
     const buttons = Array.from(root.querySelectorAll("button"));
     const heldLines = heading?.querySelectorAll<HTMLElement>("[data-room] [data-line]") ?? [];
     return {
       heading: heading?.textContent ?? null,
+      prices: headings.map((each) => each.querySelector(".priceBadge")?.textContent),
       comparesPrice: buttons.some((button) => button.textContent === "Find cheaper nearby"),
       heldLines: Array.from(heldLines, ({ dataset }) => dataset.line).join(""),
       schema: root.querySelector('script[type="application/ld+json"]')?.textContent,
@@ -62,18 +67,22 @@ describe("the pint price on a pub page is the price on the map", () => {
     };
   }
 
+  function oneDrinkerLogs(venueId: string, id = "a", confirmation?: PintDrop["confirmation"]) {
+    addPintDrop({
+      id, venueId, handle: `drinker-${id}`, drink: "Lager", priceGbp: 5.55, passedDownNote: "", era: "",
+      provenance: "contributor", status: "visible", visibility: "public",
+      createdAt: new Date(Date.now() - 60_000).toISOString(), confirmation,
+    });
+  }
+
   function twoDrinkersLog(venueId: string) {
-    const at = new Date(Date.now() - 60_000).toISOString();
+    const confirmedAt = new Date(Date.now() - 60_000).toISOString();
     for (const id of ["a", "b"]) {
-      addPintDrop({
-        id, venueId, handle: `drinker-${id}`, drink: "Lager", priceGbp: 5.55, passedDownNote: "", era: "",
-        provenance: "contributor", status: "visible", visibility: "public", createdAt: at,
-        confirmation: { confirmationId: "pair", confirmedAt: at, basis: "second_reporter", confirmingDropId: "b" },
-      });
+      oneDrinkerLogs(venueId, id, { confirmationId: "pair", confirmedAt, basis: "second_reporter", confirmingDropId: "b" });
     }
   }
 
-  it("shows a newer price that two drinkers logged, and drops the older one from the description", async () => {
+  it("shows a newer price that two drinkers logged, and a robot reads that price alone", async () => {
     const before = await pubPage(PRICED);
     expect(before.heading).toContain("£4.19");
     expect(before.description).toContain("Listed pint £4.19");
@@ -82,9 +91,34 @@ describe("the pint price on a pub page is the price on the map", () => {
       const after = await pubPage(PRICED);
       expect(after.heading).toBe("£5.55Pint price");
       expect(before.heading).toBe(`£4.19${after.heldLines}`);
-      expect(after.description).not.toContain("£");
+      expect(after.prices).toEqual(["£4.19", "£5.55"]);
+      const robot = await pubPage(PRICED, "Googlebot/2.1");
+      expect(robot.prices).toEqual(["£5.55"]);
+      expect(robot.description).not.toContain("£");
     } finally {
       __resetPintDrops();
+    }
+  });
+
+  it("keeps the estimate when one drinker logs a price that nobody confirmed", async () => {
+    const before = await pubPage(ESTIMATED);
+    oneDrinkerLogs(ESTIMATED);
+    try {
+      expect((await pubPage(ESTIMATED)).heading).toBe(before.heading);
+    } finally {
+      __resetPintDrops();
+    }
+  });
+
+  it("gives a person the title and the description without the logged prices", async () => {
+    reader.userAgent = "";
+    const read = vi.spyOn(drops, "heldPricedDropsByVenue").mockReturnValue(new Promise(() => {}));
+    try {
+      const { title, description } = await pubMetadata({ params: Promise.resolve({ id: PRICED }) });
+      expect(title).toMatch(/pint prices/i);
+      expect(description).toContain("Listed pint £4.19");
+    } finally {
+      read.mockRestore();
     }
   });
 
@@ -107,7 +141,7 @@ describe("the pint price on a pub page is the price on the map", () => {
   });
 
   it("keeps the price it holds when the logged prices do not load", async () => {
-    const read = vi.spyOn(drops, "publicPricedDropsByVenue").mockRejectedValue(new Error("store down"));
+    const read = vi.spyOn(drops, "heldPricedDropsByVenue").mockRejectedValue(new Error("store down"));
     try {
       expect((await pubPage(PRICED)).heading).toContain("£4.19");
       expect((await pubPage(ESTIMATED)).heading).toMatch(/^£\d+\.\d\dPint price$/);

@@ -46,25 +46,24 @@ function PubPintHeading({ venueId, pint, replaces }: { venueId: string; pint: St
   );
 }
 
-async function ShownPint({ venueId, stored, shown }: {
-  venueId: string;
-  stored: StoredPint | null;
-  shown: Promise<ShownPintRead>;
-}) {
-  const read = await shown;
-  if (!read.answered) return stored && <PubPintHeading venueId={venueId} pint={stored} />;
-  const { pint } = read;
-  if (!pint) return stored && !stored.estimated ? <PubPintHeading venueId={venueId} pint={stored} /> : null;
-  if (pint.priceGbp === stored?.priceGbp) return <PubPintHeading venueId={venueId} pint={stored} />;
+type PubPintProps<Shown> = { venueId: string; stored: StoredPint | null; shown: Shown };
+
+function ReadPint({ venueId, stored, shown }: PubPintProps<ShownPintRead>) {
+  const pint = shown.answered ? shown.pint : null;
+  if (!pint || pint.priceGbp === stored?.priceGbp) return stored && <PubPintHeading venueId={venueId} pint={stored} />;
   return <PubPintHeading venueId={venueId} pint={{ ...pint, observedOn: null }} replaces={stored} />;
 }
 
-/** The pint price that the map shows. The stored price stands while the logged prices load, and when they do not. */
-export function PubPint({ venueId, stored, shown }: {
-  venueId: string;
-  stored: StoredPint | null;
-  shown: Promise<ShownPintRead>;
-}) {
+async function ShownPint({ shown, ...pub }: PubPintProps<Promise<ShownPintRead>>) {
+  return <ReadPint {...pub} shown={await shown} />;
+}
+
+/**
+ * The pint price of the page. The stored price stands while the logged prices load, and when they give no figure.
+ * With `finished` there is one price and no fallback, so a robot never reads two.
+ */
+export function PubPint({ venueId, stored, shown, finished }: PubPintProps<Promise<ShownPintRead>> & { finished: ShownPintRead | null }) {
+  if (finished) return <ReadPint venueId={venueId} stored={stored} shown={finished} />;
   return (
     <Suspense fallback={stored && <PubPintHeading venueId={venueId} pint={stored} />}>
       <ShownPint venueId={venueId} stored={stored} shown={shown} />

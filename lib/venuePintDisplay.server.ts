@@ -8,7 +8,7 @@ import { comparablePint } from "@/lib/comparablePint.mjs";
 import { pintTrustFor, pintTrustSignalFields } from "@/lib/pintTrust";
 import { priceStandingFor } from "@/lib/priceTier";
 import { mergePriceUpdates, parsePriceUpdates } from "@/lib/priceUpdates";
-import { publicPricedDropsByVenue } from "@/lib/publicPintDropPrices.server";
+import { heldPricedDropsByVenue, publicPricedDropsByVenue } from "@/lib/publicPintDropPrices.server";
 import { slimVenueToPin } from "@/lib/slimPins";
 import { BUNDLE_DEFAULT_CATEGORY } from "@/lib/ukPriceBundle";
 import { ukPriceBundleReader } from "@/lib/ukPriceBundle.server";
@@ -20,10 +20,13 @@ import priceUpdates from "@/public/data/price_updates/latest.json";
 
 export type VenuePintDisplay = { priceGbp: number; estimated: boolean };
 
-/** `needsLogged` rejects when the logged prices cannot be read. Without it the listed prices still answer. */
+/**
+ * `heldLogs` is for a page that many people view: it takes the logged prices from a copy up to a minute old, and
+ * rejects when they cannot be read. Without it they are read now, and the listed prices still answer when that fails.
+ */
 export async function readVenuePintDisplays(
   venues: readonly SlimVenue[],
-  { needsLogged = false }: { needsLogged?: boolean } = {},
+  { heldLogs = false }: { heldLogs?: boolean } = {},
 ): Promise<Map<string, VenuePintDisplay>> {
   const displays = new Map<string, VenuePintDisplay>();
   if (venues.length === 0) return displays;
@@ -32,10 +35,10 @@ export async function readVenuePintDisplays(
   const [bundle, zoneIndex, drops, community] = await Promise.all([
     ukPriceBundleReader(),
     ids.some(usesLondonPriceIndex) ? loadZonePintIndex() : null,
-    publicPricedDropsByVenue(ids).catch(() => null),
+    (heldLogs ? heldPricedDropsByVenue : publicPricedDropsByVenue)(ids).catch(() => null),
     readCommunityPriceCategoryIndex([BUNDLE_DEFAULT_CATEGORY], now).catch(() => null),
   ]);
-  if (needsLogged && (!drops || !community || community.degraded)) throw new Error("Logged pint prices unavailable");
+  if (heldLogs && (!drops || !community || community.degraded)) throw new Error("Logged pint prices unavailable");
   const beerByVenue = new Map(community?.prices.map((price) => [price.venueId, price]));
   const pins = venues.map((slim) => {
     const pin = slimVenueToPin(slim);
@@ -74,7 +77,7 @@ export async function readVenuePintDisplays(
 /** The price of one curated pub by its id. Null when the map shows none. */
 export async function readVenuePintDisplay(
   venueId: string,
-  options?: { needsLogged?: boolean },
+  options?: { heldLogs?: boolean },
 ): Promise<VenuePintDisplay | null> {
   const pin = await lookupCanonicalVenue(venueId);
   if (pin.status === "unavailable") throw new Error("Venue index unavailable");

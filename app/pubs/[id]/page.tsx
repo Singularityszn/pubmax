@@ -2,6 +2,7 @@ import { listedZeroDrink } from "@/lib/listedZeroDrink";
 import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
 import type { Metadata, Route } from "next";
 import Link from "next/link";
+import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { cache, Suspense } from "react";
 import { PubHappyHour } from "@/components/offers/OfferWindow";
@@ -46,6 +47,7 @@ import { formatSelectionHint } from "@/lib/mapSelectionHistory";
 import { isListedMenuRow } from "@/lib/ukPriceBundle";
 import { ukPriceBundleRowsFor } from "@/lib/ukPriceBundle.server";
 import { getListedBuilding } from "@/lib/heritageListings";
+import { HTML_LIMITED_BOTS } from "@/lib/htmlLimitedBots.mjs";
 import { priceBandLabel, type PriceBand } from "@/lib/priceBand";
 import { priceStandingFor } from "@/lib/priceTier";
 import { pintDisplayName, pubPintRows } from "@/lib/pubPintRows";
@@ -149,13 +151,18 @@ async function withinWait(read: Promise<VenuePintDisplay | null>): Promise<Shown
   return Promise.race([answer, tooLong]).finally(() => clearTimeout(timer));
 }
 
-const shownPint = cache((venueId: string) => withinWait(readVenuePintDisplay(venueId, { needsLogged: true })));
+const shownPint = cache((venueId: string) => withinWait(readVenuePintDisplay(venueId, { heldLogs: true })));
+
+/** The answer, for a robot that reads one finished page. Null for all others, who never wait for it. */
+async function readForRobot(read: Promise<ShownPintRead>) {
+  return HTML_LIMITED_BOTS.test((await headers()).get("user-agent") ?? "") ? read : null;
+}
 
 function shownBasePint(pub: UkBasePub) {
   return withinWait(readVenuePintDisplays([{
     id: pub.id, name: pub.name, borough: "", lat: pub.lat, lng: pub.lng, kind: pub.kind,
     cheapestPrice: pub.listedPint ? pub.listedPint[0] / 100 : null,
-  }], { needsLogged: true }).then((shown) => shown.get(pub.id) ?? null));
+  }], { heldLogs: true }).then((shown) => shown.get(pub.id) ?? null));
 }
 
 function storedPint(recorded: StoredPint | null, estimateGbp: number | null | undefined): StoredPint | null {
@@ -230,7 +237,7 @@ function PubDeals({ venueId }: { venueId: string }) {
   return <Suspense fallback={null}><PubHappyHour venueId={venueId} /></Suspense>;
 }
 
-function BasePubPage({ pub, prices }: {
+async function BasePubPage({ pub, prices }: {
   pub: UkBasePub;
   prices: Awaited<ReturnType<typeof ukPriceBundleRowsFor>>;
 }) {
@@ -239,6 +246,7 @@ function BasePubPage({ pub, prices }: {
   const pint = pub.listedPint;
   const priceGbp = pint ? pint[0] / 100 : null;
   const shown = shownBasePint(pub);
+  const finished = await readForRobot(shown);
   const mapHref = venueShareMapUrl(pub.id, formatSelectionHint(pub.lat, pub.lng));
   return (
     <main id="main" className="pubPage">
@@ -251,7 +259,7 @@ function BasePubPage({ pub, prices }: {
           title={pub.name}
           titleId="pub-title"
           answer={<div className="pubPage__answer">
-            <PubPint venueId={pub.id} shown={shown} stored={storedPint(
+            <PubPint venueId={pub.id} shown={shown} finished={finished} stored={storedPint(
               pint && priceGbp !== null ? { priceGbp, observedOn: pint[1] } : null, pub.estimate?.priceGbp,
             )} />
             {pub.kind === "pub" && !pub.unnamed && (
@@ -313,10 +321,10 @@ function menuExamples(rows: readonly UkPriceBundleRow[]) {
 
 async function pubSearchDetails(venue: Venue, location: string) {
   const [{ shownPints, publishedPrice, prices, zero, branchMenu }, read] = await Promise.all([
-    resolvePublishedPrice(venue), shownPint(venue.id),
+    resolvePublishedPrice(venue), readForRobot(shownPint(venue.id)),
   ]);
   const pint = publishedPrice.publishedPint;
-  const shown = read.answered ? read.pint : null;
+  const shown = read?.answered ? read.pint : null;
   const day = formatRecordedPriceDay(pint?.observedOn ?? null, true);
   const rows = prices.status === "ready" ? prices.rows.filter(isListedMenuRow) : [];
   const hasPints = shownPints.length > 0 || Boolean(pint) || shown?.estimated === false;
@@ -479,8 +487,8 @@ export default async function PubPage({ params, searchParams }: PageProps) {
 async function renderPub(venue: Venue) {
   const shown = shownPint(venue.id);
   const pageUrl = `/pubs/${encodeURIComponent(venue.id)}`;
-  const [listed, record, nearby] = await Promise.all([
-    getListedBuilding(venue.id), resolvePublishedPrice(venue), nearbyPubs(venue),
+  const [listed, record, nearby, finished] = await Promise.all([
+    getListedBuilding(venue.id), resolvePublishedPrice(venue), nearbyPubs(venue), readForRobot(shown),
   ]);
   const shortlistArea = shortlistAreaForVenue(venue);
   const status = venueAmenityStatus(venue);
@@ -515,7 +523,7 @@ async function renderPub(venue: Venue) {
           titleId="pub-title"
           answer={
             <div className="pubPage__answer">
-              <PubPint venueId={venue.id} shown={shown} stored={storedPint(listedPint, publishedLane?.lane === "estimate"
+              <PubPint venueId={venue.id} shown={shown} finished={finished} stored={storedPint(listedPint, publishedLane?.lane === "estimate"
                 ? priceStandingFor({ estimate: publishedLane.estimate }).priceGbp : null)} />
               {isPub && <PubPageActions key={venue.id} pub={{
                 id: venue.id, name: venue.name, latitude: venue.latitude, longitude: venue.longitude,
