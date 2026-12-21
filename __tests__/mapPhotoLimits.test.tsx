@@ -69,8 +69,15 @@ async function choose(slot: "receipt" | "pint", file: File, source: "camera" | "
   } else {
     const input = control(slot).querySelector<HTMLInputElement>(`input[data-photo-source=${source}]`);
     if (!input) throw new Error("Photo input did not render");
+    expect(input.getAttribute("capture")).toBe(source === "camera" ? "environment" : null);
+    const opened = vi.spyOn(input, "click").mockReturnValue();
+    await act(async () => { button(slot, source === "camera" ? "Take a photo" : "Choose a saved photo")!.click(); });
+    expect(opened).toHaveBeenCalledOnce();
+    opened.mockRestore();
     Object.defineProperty(input, "files", { value: [file], configurable: true });
+    Object.defineProperty(input, "value", { value: "bill.jpg", writable: true, configurable: true });
     await act(async () => { input.dispatchEvent(new Event("change", { bubbles: true })); });
+    expect(input.value).toBe("");
   }
 }
 
