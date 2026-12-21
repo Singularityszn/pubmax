@@ -2083,13 +2083,11 @@ function MapApplication({ model }: { model: LiveMapModel }) {
       const label = op.place?.name?.trim() || op.title.trim();
       if (!label) return;
       const venueId = venueIdByNormalisedName.get(normaliseTonightVenueLookup(label));
-      if (venueId) {
-        selectVenue(venueId);
-        return;
-      }
+      if (venueId) return selectVenue(venueId);
+      setSearchPickedVenueId("");
       setFilters((current) => ({ ...current, query: label }));
     },
-    [selectVenue, venueIdByNormalisedName, setFilters],
+    [selectVenue, venueIdByNormalisedName, setFilters, setSearchPickedVenueId],
   );
 
   const dismissTonightOverlay = useCallback(() => {
@@ -4263,6 +4261,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
         filteredVenueCount={filteredVenueCount}
         lastOrdersFailed={lastOrdersFailed}
         searchableVenueCount={venues.length}
+        searchPicked={Boolean(searchPickedVenueId)} ukBaseStatus={ukBaseStatus}
         zoneIndex={zoneIndex}
         cityId={cityId}
         onUseMyLocation={showNearbyMap}

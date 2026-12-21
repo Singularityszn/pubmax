@@ -31,10 +31,9 @@
 import { detectImageKind } from "@/lib/imageSafety";
 import { MOMENT_PHOTO_TYPES } from "@/lib/momentPhotoEditor";
 import { isLikelyHeic } from "@/lib/profileImagePicker";
-import { UPLOAD_PHOTO_MAX_BYTES, UPLOAD_PHOTO_MAX_LABEL, uploadPhotoSizeLabel } from "@/lib/uploadBodyLimit";
+import { PHOTO_PICK_MAX_BYTES, UPLOAD_PHOTO_MAX_BYTES, UPLOAD_PHOTO_MAX_LABEL, uploadPhotoSizeLabel } from "@/lib/uploadBodyLimit";
 
-/** The most the composer will try to open. Above this a phone is not the source. */
-export const MOMENT_PICK_MAX_BYTES = 30 * 1024 * 1024;
+export const MOMENT_PICK_MAX_BYTES = PHOTO_PICK_MAX_BYTES;
 
 export type MomentPhotoIntakeDecision =
   /** `type` is what the bytes are, which is what the request declares. */

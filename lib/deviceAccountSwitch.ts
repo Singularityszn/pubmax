@@ -202,8 +202,8 @@ export function browserDeviceAccountSwitchDeps(): DeviceAccountSwitchDeps {
       const supabase = await ensureSupabaseBrowser().catch(() => null);
       if (!supabase) return { ok: false };
       try {
-        const { withPlanPushAccount } = await import("@/lib/planPushRegistration");
-        return await withPlanPushAccount(session.access_token, async () => {
+        const { withTabSignIn } = await import("@/lib/planPushRegistration");
+        return await withTabSignIn(session.access_token, async () => {
           await stopLiveLocationBeforeAccountDeparture();
           const { error } = await supabase.auth.setSession({ access_token: session.access_token, refresh_token: session.refresh_token });
           return { ok: !error };

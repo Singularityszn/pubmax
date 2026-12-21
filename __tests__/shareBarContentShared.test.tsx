@@ -154,7 +154,7 @@ describe("the first successful Plan invite releases handle deferral", () => {
     localStorage.clear();
     sessionStorage.clear();
     preparePlanActionReturn(localStorage, sessionStorage, new URL("https://pubmaxxing.com/plan/6a7d6f2e-0c1a-4c4b-9c3d-1f2a3b4c5d6e"));
-    restoreGuestPlanAfterSignIn(takeGuestPlanForSignIn(localStorage, sessionStorage), localStorage, sessionStorage, "host");
+    restoreGuestPlanAfterSignIn(takeGuestPlanForSignIn(sessionStorage), localStorage, sessionStorage, "host");
     Object.defineProperty(navigator, "share", { configurable: true, value: vi.fn().mockResolvedValue(undefined) });
     await act(async () => root.render(createElement(PlanInviteShareBar, {
       planId: "6a7d6f2e-0c1a-4c4b-9c3d-1f2a3b4c5d6e",

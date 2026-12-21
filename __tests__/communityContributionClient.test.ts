@@ -1,6 +1,11 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { photoFitMessage } from "@/lib/attachPhotos";
 import { postCommunityContribution } from "@/lib/communityContributionClient";
+import { FUNCTION_REQUEST_BODY_LIMIT_BYTES } from "@/lib/uploadBodyLimit";
+
+const fitMomentPhoto = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/momentPhotoFit", () => ({ fitMomentPhoto }));
 
 describe("community contribution client", () => {
   it.each([
@@ -61,5 +66,41 @@ describe("community contribution client", () => {
     expect(form.get("drinkCategory")).toBe("beer");
     expect(form.get("priceGbp")).toBe("5.8");
     expect(form.get("pint_photo")).toBe(pintPhoto);
+  });
+
+  describe("photos of a phone's own size", () => {
+    const MB = 1024 * 1024;
+    const photo = (name: string, size: number) => new File([new Uint8Array(size)], name, { type: "image/jpeg" });
+    const post = (photos: { pintPhoto?: File; receiptPhoto?: File }, request: typeof fetch) => postCommunityContribution(
+      { userId: "user-a", accessToken: "token-a" },
+      { venueId: "venue-1", drinkCategory: "beer", priceGbp: 5.8 },
+      photos,
+      request,
+    );
+    beforeEach(() => {
+      fitMomentPhoto.mockReset().mockImplementation(async (file: File, budget: number) =>
+        ({ outcome: "fitted", file: photo(`smaller-${file.name}`, budget) }));
+    });
+
+    it.each([
+      { bill: 8, pint: 0.5, names: ["smaller-bill.jpg", "pint.jpg"] },
+      { bill: 3, pint: 3, names: ["smaller-bill.jpg", "smaller-pint.jpg"] },
+      { bill: 3, pint: 1, names: ["bill.jpg", "pint.jpg"] },
+    ])("sends a $bill MB bill and a $pint MB pint photo inside one request", async ({ bill, pint, names }) => {
+      const request = vi.fn().mockResolvedValue(new Response("ok"));
+      await post({ receiptPhoto: photo("bill.jpg", bill * MB), pintPhoto: photo("pint.jpg", pint * MB) }, request);
+      const form = request.mock.calls[0]?.[1]?.body as FormData;
+      const sent = ["receipt_photo", "pint_photo"].map((field) => form.get(field) as File);
+      expect(sent.map(({ name }) => name)).toEqual(names);
+      expect(sent[0]!.size + sent[1]!.size).toBeLessThan(FUNCTION_REQUEST_BODY_LIMIT_BYTES);
+    });
+
+    it("sends nothing and says why when a heavy photo does not open", async () => {
+      fitMomentPhoto.mockResolvedValue({ outcome: "unreadable" });
+      const request = vi.fn();
+      const error = await post({ receiptPhoto: photo("bill.jpg", 8 * MB) }, request).catch((thrown: unknown) => thrown);
+      expect(photoFitMessage(error, "")).toBe("Could not open that photo. Remove it, then choose another one.");
+      expect(request).not.toHaveBeenCalled();
+    });
   });
 });
