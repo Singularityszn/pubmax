@@ -76,6 +76,7 @@ export async function fetchBoundedHarvestResource({
   requestDelayMs,
   expectedContentTypes,
   maxBytes,
+  maxPdfBytes = maxBytes,
   timeoutMs = 20_000,
   maxRedirects = 3,
   headers = {},
@@ -87,6 +88,8 @@ export async function fetchBoundedHarvestResource({
     expectedContentTypes.length === 0 ||
     !Number.isSafeInteger(maxBytes) ||
     maxBytes < 1 ||
+    !Number.isSafeInteger(maxPdfBytes) ||
+    maxPdfBytes < 1 ||
     !Number.isSafeInteger(timeoutMs) ||
     timeoutMs < 1
   ) {
@@ -208,7 +211,8 @@ export async function fetchBoundedHarvestResource({
         );
       }
 
-      const bytes = await readBoundedBody(response, maxBytes);
+      const limit = contentType === "application/pdf" ? maxPdfBytes : maxBytes;
+      const bytes = await readBoundedBody(response, limit);
       return { bytes, finalUrl: currentUrl.href, contentType };
     }
     throw new BoundedHarvestResourceError("redirect-refused", `resource redirect limit exceeded for ${url}`);

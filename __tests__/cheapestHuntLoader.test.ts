@@ -74,7 +74,7 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers());
 
 describe("Regional pint rankings", () => {
-  it("fills only the missing pub name from the exact current public pin, keeping pint evidence intact", async () => {
+  it.each([3, 1.79])("fills the missing pub name for a £%s pint from the exact public pin", async (priceGbp) => {
     const id = "venue-dur-1qeutjf";
     const venue = { id, name: "The Water House", kind: "pub" };
     reads.cityIndex.mockResolvedValue(new Map([
@@ -86,24 +86,26 @@ describe("Regional pint rankings", () => {
       status: "ready", canonical: (key: string) => key === "venue-dur-old" ? id : key, retired: () => null,
     });
     setBundle([
-      row({ venueId: id, name: null }),
+      row({ venueId: id, name: null, priceGbp }),
       row({ venueId: id, name: "Wrong pub", priceGbp: 1.5, servingSize: "half" }),
+      row({ venueId: id, name: "Unclear serving", priceGbp: 1.5, servingSize: "unknown" }),
       ...["venue-dur-old", "venue-dur-club", "venue-dur-absent"].map((venueId) =>
         row({ venueId, name: null, priceGbp: 1 })),
     ]);
     const { loadRecentCityPintsOrNull } = await import("@/lib/cheapestHunt.server");
     expect(await loadRecentCityPintsOrNull("durham")).toMatchObject([{
-      venueId: id, name: venue.name, priceGbp: 3, drinkLabel: "Selected lager", servingSize: "568ml",
+      venueId: id, name: venue.name, priceGbp, drinkLabel: "Selected lager", servingSize: "568ml",
       observedAt: "2026-10-02T12:00:00.000Z", publisher: { url: "https://winner.example/menu" },
     }]);
   });
 
-  it("keeps a named pint available when only a half or an estimate lacks a pub name", async () => {
+  it("does not look up names for halves, estimates or ambiguous prices below £2", async () => {
     const venueId = "venue-dur-another";
     setBundle([
       row({ venueId }),
       row({ venueId, name: null, servingSize: "half", priceGbp: 1 }),
       row({ venueId, name: null, standing: "estimate", lane: "estimate", priceGbp: 2 }),
+      row({ venueId: "venue-dur-unknown", name: null, priceGbp: 1.5, servingSize: "unknown" }),
     ]);
     const { loadRecentCityPintsOrNull } = await import("@/lib/cheapestHunt.server");
     expect((await loadRecentCityPintsOrNull("durham"))?.[0]?.priceGbp).toBe(3);

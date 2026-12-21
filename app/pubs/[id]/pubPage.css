@@ -398,6 +398,22 @@
   min-width: 0;
 }
 
+.pubPage__drinkGroup {
+  max-width: 40rem;
+  border-top: 1px solid var(--line-soft);
+}
+
+.pubPage__drinkGroup summary {
+  min-height: var(--control-height);
+  padding-block: var(--space-3);
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.pubPage__drinkGroup summary::marker {
+  color: var(--ink-soft);
+}
+
 .pubPage__drinks .pubPage__priceSource a {
   max-width: 100%;
   overflow-wrap: anywhere;

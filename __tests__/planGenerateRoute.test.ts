@@ -596,7 +596,7 @@ describe("POST /api/plans/generate", () => {
     }), PLAN_GENERATION_TEST_NOW);
     if (!("prepared" in result)) throw new Error("Expected canonical price filtering");
     expect(result.prepared.candidates.map(({ venue }) => venue.name).sort()).toEqual(["Effra Social", "Feeley's", "The Beehive"]);
-    expect(result.prepared.candidates.map(({ venue }) => venue.cheapestPrice).sort()).toEqual([2.89, 4.2, 4.7]);
+    expect(result.prepared.candidates.map(({ venue }) => venue.cheapestPrice).sort()).toEqual([2.19, 4.2, 4.7]);
   });
 
   it.each([
@@ -1581,35 +1581,35 @@ describe("POST /api/plans/generate", () => {
     }
   });
 
-  it("plans a £20 crawl inside its total, and names the cheapest route found when a crawl budget fits nothing", async () => {
+  it("fits a three-stop Clapham crawl under £10 and suggests a shorter route under £8", async () => {
     const pack = readBundledJson<{ generatedAt: string }>("public/data/venues_slim.json");
     const clock = vi.spyOn(Date, "now").mockReturnValue(Math.max(PLAN_GENERATION_TEST_NOW, Date.parse(pack.generatedAt)));
     const generate = (query: string) => POST(new Request("http://localhost/api/plans/generate", {
       method: "POST", body: JSON.stringify({ query }),
     }));
     try {
-      const fits = await generate("Clapham, a £20 crawl");
-      expect(fits.status).toBe(200);
-      const route = await fits.json();
-      expect(route.inferredContext.budgetLimitPence).toBe(2000);
-      expect(route.budgetSummary).toMatchObject({ limitPence: 2000, withinLimit: true });
-      expect(route.budgetSummary.estimatedPerPersonPence).toBeLessThanOrEqual(2000);
-      for (const stop of route.stops) {
-        expect(stop.priceEvidence?.source?.observedAt).toEqual(expect.any(String));
+      for (const limit of [20, 10]) {
+        const fits = await generate(`Clapham, a £${limit} crawl`);
+        expect(fits.status).toBe(200);
+        const route = await fits.json();
+        expect(route.inferredContext.budgetLimitPence).toBe(limit * 100);
+        expect(route.budgetSummary).toMatchObject({ limitPence: limit * 100, withinLimit: true });
+        expect(route.budgetSummary.estimatedPerPersonPence).toBeLessThanOrEqual(limit * 100);
+        expect(route.stops).toHaveLength(3);
+        for (const stop of route.stops) expect(stop.priceEvidence?.source?.observedAt).toEqual(expect.any(String));
       }
-
-      const tight = await generate("Clapham, a £10 crawl");
+      const tight = await generate("Clapham, an £8 crawl");
       expect(tight.status).toBe(422);
       const body = await tight.json();
       expect(body.code).toBe("GROUNDED_CONSTRAINTS_UNSATISFIED");
       const cheapest = body.details.cheapestRoute;
       expect(cheapest.stops).toHaveLength(3);
-      expect(cheapest.totalPence).toBeGreaterThan(1000);
+      expect(cheapest.totalPence).toBeGreaterThan(800);
       expect(cheapest.totalPence).toBe(cheapest.stops.reduce((sum: number, stop: { pricePence: number }) => sum + stop.pricePence, 0));
-      expect(body.error).toContain("No 3-stop route in Clapham fits £10.00 for one listed pint at each stop.");
+      expect(body.error).toContain("No 3-stop route in Clapham fits £8.00 for one listed pint at each stop.");
       expect(body.error).toContain(`The cheapest we found is £${(cheapest.totalPence / 100).toFixed(2)}`);
       const shorter = body.details.shorterRoute;
-      expect(shorter.totalPence).toBeLessThanOrEqual(1000);
+      expect(shorter.totalPence).toBeLessThanOrEqual(800);
       expect(shorter.stops.length).toBeGreaterThan(0);
       expect(shorter.stops.length).toBeLessThan(3);
       expect(body.error).toContain(shorter.stops[0].venueName);

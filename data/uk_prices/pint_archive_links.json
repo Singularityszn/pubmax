@@ -294,5 +294,15 @@
     "osmId": "node/2627195714",
     "venueName": "The Ossory Arms",
     "postcode": "MK45 2QG"
+  },
+  {
+    "sourceUrl": "https://www.pint-prices.com/pub/9%20Weekday%20Cross,%20Nottingham%20NG1%202GB/The%20Blind%20Rabbit",
+    "drinkLabel": "MAHOU",
+    "priceGbp": 3.95,
+    "osmId": "way/252425014",
+    "venueName": "The Blind Rabbit",
+    "postcode": "NG1 2GB",
+    "barAddress": "9, Weekday Cross, Nottingham, NG1 2GB",
+    "archiveAddress": "9 Weekday Cross, Nottingham NG1 2GB"
   }
 ]

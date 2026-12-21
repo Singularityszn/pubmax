@@ -7,8 +7,10 @@
 // rounded age, never a day, so the observed day is the OLDEST day that age can
 // mean: the price is never made to look newer than the page says. A row with
 // only a freshness badge, a happy-hour or day deal, a label that names no drink
-// or a figure outside the beer band is skipped.
+// or a figure above the beer ceiling is skipped. A cheap full pint has its own serving check.
 
+import { listedBeerPintRow } from "@/lib/beerPintServing";
+import { namesSinglePint } from "@/lib/priceRowEligibility.mjs";
 import { CATEGORY_PRICE_BANDS } from "@/lib/harvest/ukPriceCrawl";
 import { normalizeSiteHarvestLedgerRow } from "@/lib/siteHarvestLedgerCore";
 
@@ -88,8 +90,12 @@ export function readCheapestPintPub(rows: readonly CheapestPintPriceRow[], readA
     const observedAt = cheapestPintObservedDay(row.age, readAt);
     if (!/\p{L}/u.test(label) || DEAL_LABEL.test(label) || !price || !observedAt || row.happyHour) continue;
     const priceGbp = Number(price[1]);
-    if (!band || priceGbp < band.minGbp || priceGbp > band.maxGbp) continue;
+    if (!band || priceGbp <= 0 || priceGbp > band.maxGbp) continue;
     const category = normalizeSiteHarvestLedgerRow({ category: "beer", drinkLabel: label }).category === "other" ? "other" : "beer";
+    if (priceGbp < band.minGbp && (
+      !listedBeerPintRow({ category, drinkLabel: label, servingSize: "Pint" }) ||
+      !namesSinglePint(label)
+    )) continue;
     observations.push({ category, drinkLabel: label, servingSize: "Pint", priceGbp, observedAt });
   }
   return observations;

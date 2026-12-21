@@ -1,3 +1,4 @@
+import { expandUkPriceBundleRows } from "@/lib/ukPriceBundleStorage";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
@@ -188,7 +189,7 @@ describe("a pub OpenStreetMap maps twice, as a node and its building's way", () 
       ["n977661486", "Kings Arms Hotel", "w827852197", "King's Arms", 52.85905, -2.25138],
     ] as const;
     const aliases = readJson("public/data/uk_base_venue_id_aliases.json").aliases;
-    const listed = readJson("public/data/uk_prices/rows.json") as { venueId: string; standing: string; category: string }[];
+    const listed = expandUkPriceBundleRows(readJson("public/data/uk_prices/rows.json")) as { venueId: string; standing: string; category: string }[];
     for (const [node, name, way, building, lat, lng] of pairs) {
       const pin = [node, name, "", lat, lng, ""];
       const shape = [way, building, "Street", lat, lng, ""];

@@ -27,6 +27,7 @@ describe("isNonAlcoholicDrink", () => {
       "BECK'S BLUE",
       "Punk AF",
       "Big Drop Pale Ale",
+      "Nosecco",
       "Erdinger Alkoholfrei",
     ]) {
       expect(isNonAlcoholicDrink(name), name).toBe(true);
@@ -38,6 +39,8 @@ describe("isNonAlcoholicDrink", () => {
       "ERDINGER",
       "GUINNESS",
       "HEINEKEN",
+      "Prosecco",
+      "Gin and Nosecco",
       "LANDLORD",
       "NECK OIL",
       "CARLING",

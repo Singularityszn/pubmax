@@ -45,7 +45,7 @@ import { isVerifiedClosedPub, omitVerifiedClosedPubs } from "@/lib/verifiedClose
 import { priceStandingFor, priceStandingFigure } from "@/lib/priceTier";
 import { priceBandAreaForVenue, priceBandBucket } from "@/lib/priceBand";
 import { formatPence } from "@/lib/formatGbp";
-import { isUkBaseListedPint } from "@/lib/ukBaseListedPrice.mjs";
+import { isUkBaseListedPint, type ListedPint } from "@/lib/ukBaseListedPrice.mjs";
 import type { PublicPricePresence } from "@/lib/publicPricePresence";
 import { MAP_DATA_REVISION } from "@/lib/mapDataRevision";
 import { resolveReviewedPin, withoutReviewedDuplicates } from "@/lib/ukBaseReviewedPins";
@@ -107,7 +107,7 @@ export type UkBasePub = {
   lng: number;
   curatedVenueId: string;
   kind: UkBaseVenueKind;
-  listedPint?: [pence: number, observedAt: string];
+  listedPint?: ListedPint;
   estimate?: { priceGbp: number; basis: "nearby" | "locality" | "postcode_area" | "nearest_region" | "uk_median" | "regional_baseline" | "chain_menu"; sampleSize: number; detail: string | number; computedAt: string };
   mapEstimateLabel?: string;
 };
@@ -120,6 +120,7 @@ const reviewedNames = new Map<string, readonly [string, string]>([
   ["n583285623", ["Number 15", "Fifteens of St Annes"]], // 42 St Annes Road West, FHRS 109694
   ["n3098361757", ["The Old Falcon", "The Butchers Dog"]], // 57 Market Place, FHRS 1254890
   ["n429269516", ["The Pike & Heron", "New Inn"]], // Market Place, Hornsea, Historic England 1249384
+  ["w156734417", ["The Craft Beer Co", "The Catherine Eddowes"]], // 29-31 Mitre Street, London CAMRA update 292133
 ]);
 
 export function currentUkPubName(osmRef: string, mappedName: string): string {

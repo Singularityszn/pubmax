@@ -6,6 +6,7 @@
 // These cases pin that the landing is asked about (source policy, then robots)
 // and that the read answers the landing as `evidenceUrl`.
 
+import { expandUkPriceBundleRows } from "@/lib/ukPriceBundleStorage";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { constants, cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
@@ -393,8 +394,8 @@ describe("saved publication replay ledger preservation", () => {
         expect(build.status, build.stderr).toBe(0);
         const audit = runScript("scripts/harvest/uk-prices/record-later-publications.mjs");
         expect(audit.status, audit.stderr).toBe(0);
-        const bundle = JSON.parse(readFileSync(join(root, "public/data/uk_prices/rows.json"), "utf8"));
-        expect(bundle.find((row: { drinkLabel: string }) => row.drinkLabel === "Negroni").priceGbp)
+        const bundle = expandUkPriceBundleRows(JSON.parse(readFileSync(join(root, "public/data/uk_prices/rows.json"), "utf8")));
+        expect((bundle as { drinkLabel: string; priceGbp: number }[]).find(row => row.drinkLabel === "Negroni")?.priceGbp)
           .toBe(observedAt.startsWith("2026-11-23") ? 15 : 12);
         if (observedAt.startsWith("2026-11-23")) {
           const reportPath = join(root, "data/uk_prices/site_harvest_reconciliation.json");
@@ -455,7 +456,7 @@ describe("saved publication replay ledger preservation", () => {
       expect(audit.status).toBe(0);
       const audited = JSON.parse(readFileSync(join(root, "data/uk_prices/site_harvest_reconciliation.json"), "utf8"));
       expect(audited.bundleReconciliations.at(-1).currentLedger).toEqual(report.laterPublications[0].currentLedger);
-      const bundle = JSON.parse(readFileSync(join(root, "public/data/uk_prices/rows.json"), "utf8"));
+      const bundle = expandUkPriceBundleRows(JSON.parse(readFileSync(join(root, "public/data/uk_prices/rows.json"), "utf8")));
       expect(bundle).toEqual(expect.arrayContaining([expect.objectContaining({ drinkLabel: "Jungle Bird", priceGbp: 13 })]));
       const saved = JSON.parse(readFileSync(join(root, "data/uk_prices/later_publications/menu.json"), "utf8"));
       expect(saved.pricedFigureOmissions).toEqual([
@@ -499,7 +500,15 @@ describe("bundle reconciliation without new ledger rows", () => {
       expect(run().status).toBe(0);
       expect(JSON.parse(readFileSync(reportPath, "utf8")).bundleReconciliations).toHaveLength(1);
       const recorded = readFileSync(reportPath, "utf8");
+      const compactText = JSON.stringify([{ ...published, basis: undefined, sampleSize: undefined }]) + "\n";
+      writeFileSync(join(root, "public/data/uk_prices/rows.json"), compactText);
+      expect(run().status).toBe(0);
+      const compactAudit = JSON.parse(readFileSync(reportPath, "utf8")).bundleReconciliations;
+      expect(compactAudit).toHaveLength(2);
+      expect(compactAudit[1].bundleSha256).toBe(createHash("sha256").update(compactText).digest("hex"));
+      writeFileSync(reportPath, recorded);
       for (const mutation of [
+        { basis: "unexpected" }, { sampleSize: 1 },
         { sourceUrl: "https://other.example/menu" }, { venueId: "venue-other" },
         { category: "wine" }, { drinkLabel: "Stout" }, { servingSize: "pint" },
         { drinkSubtype: "beer-stout" }, { lat: 51.5 }, { lng: -0.1 }, { name: "Changed" },
