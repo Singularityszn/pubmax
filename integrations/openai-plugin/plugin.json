@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "pubmaxx",
-  "version": "1.0.0",
-  "description": "Compare UK pub prices and plan a walk between pubs.",
+  "version": "1.0.3",
+  "description": "Compare coffee, tea, soft drinks, alcohol-free options and other drinks at UK pubs. Check a menu or plan a walk.",
   "author": {
     "name": "PubMaxx",
     "email": "hello@pubmaxxing.com",
@@ -15,8 +15,8 @@
         "displayName": "PUBMAXX",
         "developerName": "PubMaxx",
         "category": "Travel",
-        "shortDescription": "Cheap pints and UK pub crawls",
-        "longDescription": "Compare listed drinks by price and serving, check a pub by area and plan a walk within budget. Open the pub pages to see more. Coverage varies by place.",
+        "shortDescription": "Compare UK drink prices",
+        "longDescription": "Compare coffee, tea, soft drinks, alcohol-free options, pints and more at UK pubs. Check the serving, see a pub’s menu or plan a walk. Coverage varies by place.",
         "websiteURL": "https://pubmaxxing.com",
         "supportURL": "https://pubmaxxing.com/about",
         "privacyPolicyURL": "https://pubmaxxing.com/privacy#ai-assistants",
@@ -24,9 +24,9 @@
         "logo": "./icon-512.png",
         "composerIcon": "./icon-512.png",
         "defaultPrompt": [
-          "Where is the cheapest Guinness near London Bridge?",
-          "Plan a £40 crawl in Camden with three stops.",
-          "What does the Black Cap in Camden Town charge?"
+          "What’s the cheapest drink in London?",
+          "Where can I get a flat white in Haringey?",
+          "Which soft drinks cost under £3 in London?"
         ],
         "capabilities": [
           "Compare drink prices",
@@ -39,34 +39,34 @@
         "test_cases": {
           "positive": [
             {
-              "description": "Compare pints",
-              "prompt": "Where is the cheapest Guinness near London Bridge?",
+              "description": "Compare the menu",
+              "prompt": "What’s the cheapest drink in London?",
               "tools_triggered": "find_cheap_drinks",
-              "expected_behavior": "List Guinness pints in price order with dates and pub links."
+              "expected_behavior": "Include hot and soft drinks. Give the lowest listed option found, its serving and the search area. Avoid claiming full coverage."
+            },
+            {
+              "description": "Find a coffee",
+              "prompt": "Where can I get a flat white in Haringey?",
+              "tools_triggered": "find_cheap_drinks",
+              "expected_behavior": "Show matching flat whites with listed prices and pub links. Exclude cocktails."
+            },
+            {
+              "description": "Compare soft drinks",
+              "prompt": "Which soft drinks cost under £3 in London?",
+              "tools_triggered": "find_cheap_drinks",
+              "expected_behavior": "Show only listed soft drinks below £3. Keep the serving with each price."
             },
             {
               "description": "Plan a walk",
               "prompt": "Plan a £40 crawl in Camden with three stops.",
               "tools_triggered": "plan_crawl",
-              "expected_behavior": "Return three stops within budget and a link, or explain the shortfall."
+              "expected_behavior": "Show the three stops, total for one pint per stop and map link, or explain why no walk fits."
             },
             {
-              "description": "Find a branch",
-              "prompt": "What does the Black Cap in Camden Town charge?",
+              "description": "Check hot drinks and a half pint of lemonade at one branch",
+              "prompt": "Find The Salisbury in Haringey. What do a single espresso, English breakfast tea and half a pint of lemonade cost?",
               "tools_triggered": "pub_details",
               "expected_behavior": "Match the location before showing the menu and pub page."
-            },
-            {
-              "description": "Compare boroughs",
-              "prompt": "Compare London pint prices by borough.",
-              "tools_triggered": "pint_index",
-              "expected_behavior": "Give the average and the basis and dates of the comparison."
-            },
-            {
-              "description": "Find a regional pub",
-              "prompt": "Where can I get a pint under £5 in York?",
-              "tools_triggered": "find_cheap_pints",
-              "expected_behavior": "Show only qualifying pubs in York, or report no matches."
             }
           ],
           "negative": [
@@ -87,7 +87,7 @@
         "commerce": false
       },
       "publication": {
-        "release_notes": "First release with UK pub search, drink comparisons and budget crawls."
+        "release_notes": "Compare hot and cold drinks, check pub menus and plan walks across the UK."
       }
     }
   }

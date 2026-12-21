@@ -104,8 +104,9 @@ test("once tonight's plan is saved, the Pal hands out the crew link", async ({ p
     }));
     // Tonight's answer, and the plan the host locked in for half eight.
     window.localStorage.setItem("pubmax:pal-night-answer:v1", JSON.stringify({ evening: "2026-10-19", answer: "big" }));
+    // The Pal reads only the signed-in account's own active plan.
     window.localStorage.setItem("pubmax_active_plan", JSON.stringify({
-      version: 1, id, startTime: "2026-10-19T19:30:00.000Z", stopIndex: 0, role: "host",
+      version: 1, ownerId, id, startTime: "2026-10-19T19:30:00.000Z", stopIndex: 0, role: "host",
     }));
     // Capture the share sheet instead of opening it.
     const shared: unknown[] = [];

@@ -1,25 +1,27 @@
 "use client";
 
 import Link from "next/link";
-import { useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore } from "react";
+import { Check, Plus } from "lucide-react";
 
+import { Button } from "@/components/ui/button";
 import Screen from "@/components/ui/screen";
 import { DEFAULT_PAL_DRAFT } from "@/lib/pubPal";
+import { usePhoneLayout } from "@/lib/usePhoneLayout";
 import PalPortrait from "./PalPortrait";
 import { PubPalMascot } from "./PubPalMascot";
 import "./palSignInGate.css";
 
 /**
- * Where sign-in returns a signed-out visitor: the chat, holding any question
- * they had started (a search hand-off or a linked ask) as an unsent draft.
+ * A linked ask also comes back as an unsent draft after sign-in.
  */
-function palSignInReturn(search: string): string {
+function startedQuestion(search: string): string {
   const params = new URLSearchParams(search);
   const started = (params.get("draft") ?? params.get("ask") ?? "").trim();
-  if (!started || started.length > 500) return "/pal/chat";
-  return `/pal/chat?${new URLSearchParams({ draft: started })}`;
+  return started.length <= 500 ? started : "";
 }
 
+const EXAMPLE = "Can we do three pubs in Soho for £20 each, with short walks between them?";
 const noSubscription = () => () => {};
 
 /**
@@ -28,7 +30,11 @@ const noSubscription = () => () => {};
  */
 export default function PalSignInGate({ onDismiss }: { onDismiss?: () => void }) {
   const search = useSyncExternalStore(noSubscription, () => window.location.search, () => "");
-  const returnTo = palSignInReturn(search);
+  const phone = usePhoneLayout();
+  const [exampleSelected, setExampleSelected] = useState(false);
+  const started = startedQuestion(search);
+  const draft = started || (exampleSelected ? EXAMPLE : "");
+  const returnTo = draft ? `/pal/chat?${new URLSearchParams({ draft })}` : "/pal/chat";
   return (
     <Screen
       as={onDismiss ? "div" : "main"}
@@ -38,6 +44,29 @@ export default function PalSignInGate({ onDismiss }: { onDismiss?: () => void })
       title="Sign in to ask Pal"
       titleId="pal-sign-in-title"
       lede="Pal plans a crawl from listed prices."
+      answer={!onDismiss || phone || exampleSelected ? (
+        <div className="palSignInPreview" data-picked={!started && exampleSelected}>
+          {!started ? (
+            <>
+              {!phone ? <p>Try asking</p> : null}
+              <blockquote>“{EXAMPLE}”</blockquote>
+              <Button
+                type="button"
+                variant="secondary"
+                size={phone ? undefined : "sm"}
+                shape="pill"
+                aria-pressed={exampleSelected}
+                onClick={() => setExampleSelected((chosen) => !chosen)}
+              >
+                {exampleSelected ? <Check size={16} aria-hidden="true" /> : <Plus size={16} aria-hidden="true" />}
+                {phone ? (exampleSelected ? "Draft selected" : "Use this draft after sign-in") : "Use as a draft after sign-in"}
+              </Button>
+            </>
+          ) : (
+            <p>Your question will open as a draft. You can edit it before sending.</p>
+          )}
+        </div>
+      ) : null}
       primary={<Link prefetch={false} href={`/login?mode=signin&from=${encodeURIComponent(returnTo)}`}>Sign in</Link>}
       primaryShape="pill"
       secondary={onDismiss
@@ -46,7 +75,7 @@ export default function PalSignInGate({ onDismiss }: { onDismiss?: () => void })
     >
       <div className="palSignInGatePortrait">
         {onDismiss
-          ? <PubPalMascot size={128} circular priority />
+          ? <PubPalMascot size={phone ? 80 : 128} circular priority />
           : <PalPortrait appearance={DEFAULT_PAL_DRAFT.appearance} name="Pub Pal" state="noticing" />}
       </div>
     </Screen>
