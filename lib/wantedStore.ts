@@ -26,7 +26,7 @@ const TABLE = "wanteds";
 const MIGRATION_HINT = "apply migration 0093";
 
 export type WantedStore = {
-  create(fields: WantedFields, now?: number): Promise<WantedDTO>;
+  create(fields: WantedFields, now?: number, requestRowId?: string): Promise<WantedDTO>;
   listForOwner(ownerActor: string): Promise<{ status: "ready" | "degraded"; wanteds: WantedDTO[] }>;
   listOpenForOwner(ownerActor: string): Promise<{ status: "ready" | "degraded"; wanteds: WantedDTO[] }>;
   /** Mark open Wanteds for this owner+venue fulfilled. Returns fulfilled rows. */
@@ -66,9 +66,14 @@ function memoryList(ownerActor: string, openOnly: boolean): WantedDTO[] {
 }
 
 export const memoryWantedStore: WantedStore = {
-  async create(fields, now = Date.now()) {
+  async create(fields, now = Date.now(), requestRowId) {
+    const prior = requestRowId ? byId.get(requestRowId) : null;
+    if (prior) {
+      if (prior.ownerActor !== fields.ownerActor || prior.venueId !== fields.venueId) throw new Error("Save request mismatch");
+      return toDTO(prior);
+    }
     const wanted: Wanted = {
-      id: randomUUID(),
+      id: requestRowId ?? randomUUID(),
       ...fields,
       status: "open",
       createdAt: new Date(now).toISOString(),
@@ -206,9 +211,9 @@ function fromRow(row: Record<string, unknown>): Wanted | null {
 }
 
 const supabaseWantedStore: WantedStore = {
-  async create(fields, now = Date.now()) {
+  async create(fields, now = Date.now(), requestRowId) {
     const wanted: Wanted = {
-      id: randomUUID(),
+      id: requestRowId ?? randomUUID(),
       ...fields,
       status: "open",
       createdAt: new Date(now).toISOString(),
@@ -222,10 +227,14 @@ const supabaseWantedStore: WantedStore = {
         onMissingDurableWrite({
           storeTag: "wanteds",
           migrationHint: MIGRATION_HINT,
-          fallback: () => memoryWantedStore.create(fields, now),
+          fallback: () => memoryWantedStore.create(fields, now, requestRowId),
         }),
       run: async () => {
         const { error } = await admin().from(TABLE).insert(toRow(wanted));
+        if (requestRowId && error?.code === "23505") {
+          const prior = await this.getById(fields.ownerActor, requestRowId);
+          if (prior?.venueId === fields.venueId) return prior;
+        }
         if (error) throw new Error(error.message);
         return toDTO(wanted);
       },
