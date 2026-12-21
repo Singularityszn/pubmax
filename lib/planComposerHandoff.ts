@@ -491,7 +491,7 @@ export function composerAcceptanceStorage(
     else storage!.setItem(key, value);
     const expected = owner![scope];
     if (expected && Object.hasOwn(expected, key) && storage!.getItem(key) === value) expected[key] = value;
-    if (scope === "local") showTabPlan(storage, safeSessionStorage(), expected);
+    showTabPlan(safeLocalStorage(), safeSessionStorage(), owner!.local);
   }
   return {
     getItem: (key) => storage.getItem(key),

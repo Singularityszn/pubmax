@@ -3600,7 +3600,7 @@ function PlanComposerForm({
 
   const saveSignIn = <>
     {signInDialog}
-    <ResumePlanAction ready={canPersist && !readOnly && identityResolved} onReturn={() => void lockPlan(true)} />
+    <ResumePlanAction ready={canPersist && !readOnly && identityResolved} planHere={stops.length > 0} onReturn={() => void lockPlan(true)} />
   </>;
 
   const routeStaleNotice = routeStale && stops.length && (!provisionalStop || !heldVenueId) ? (

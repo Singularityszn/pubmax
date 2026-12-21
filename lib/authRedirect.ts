@@ -1,4 +1,4 @@
-import { holdGuestPlanForLink } from "@/lib/planSignIn";
+import { holdGuestPlanForLink, notePlanLinkOpened } from "@/lib/planSignIn";
 import { bindPubVisitAttempt } from "@/lib/pubVisitReturn";
 import { canonicalAuthStartUrl, siteOrigin } from "@/lib/siteUrl";
 import { accountClaimReturnToFromUrl } from "@/lib/accountClaimReturnTo";
@@ -61,7 +61,7 @@ type StoredAttemptRef = {
 
 type StoredActiveAttempt = StoredAttemptRef & {
   callbackClaimed: boolean;
-  priceDraft?: string;
+  priceDraft?: string; address?: string;
 };
 
 type StoredTabAttempt = StoredAttemptRef;
@@ -77,6 +77,8 @@ type AuthLockManager = Pick<LockManager, "request">;
 
 export type AuthAttemptOptions = {
   priceDraft?: string;
+  /** A hash of the address that the link is sent to. */
+  address?: string;
   /** Browser-wide attempt claim. This must be localStorage in production. */
   persistentStorage?: AuthFragmentStorage | null;
   /** Initiating-tab ownership marker. This must be sessionStorage. */
@@ -284,7 +286,7 @@ function readActiveAttempt(storage: AuthFragmentStorage): StoredActiveAttempt | 
   try {
     const record = JSON.parse(raw ?? "null") as Partial<StoredActiveAttempt> | null;
     return { ...attempt, callbackClaimed: record?.callbackClaimed === true,
-      ...(typeof record?.priceDraft === "string" && { priceDraft: record.priceDraft }) };
+      ...(typeof record?.priceDraft === "string" && { priceDraft: record.priceDraft }), ...(typeof record?.address === "string" && { address: record.address }) };
   } catch {
     return null;
   }
@@ -412,7 +414,7 @@ export function beginAuthAttempt(
       id,
       expiresAt,
       callbackClaimed: false,
-      ...(options.priceDraft && { priceDraft: options.priceDraft }),
+      ...(options.priceDraft && { priceDraft: options.priceDraft }), ...(options.address && { address: options.address }),
     } satisfies StoredActiveAttempt);
     const storedTabAttempt = JSON.stringify({ id, expiresAt } satisfies StoredTabAttempt);
     const mutations: StorageMutation[] = [
@@ -457,8 +459,8 @@ export function beginAuthAttempt(
       return { ok: false, message: AUTH_STORAGE_UNAVAILABLE_MESSAGE };
     }
     bindPubVisitAttempt(persistentStorage, destination.pathname + destination.search, id);
-    noteTabAttempt(tabStorage, id, expiresAt);
-    holdGuestPlanForLink(persistentStorage, tabStorage, id, expiresAt);
+    noteTabAttempt(tabStorage, id, expiresAt, options.address);
+    holdGuestPlanForLink(persistentStorage, tabStorage, id, expiresAt, options.address);
     return { ok: true, id, callbackUrl };
   } catch {
     return { ok: false, message: AUTH_STORAGE_UNAVAILABLE_MESSAGE };
@@ -693,7 +695,7 @@ function claimAuthCallback(
       id: active.id,
       expiresAt: active.expiresAt,
       callbackClaimed: true,
-      ...(active.priceDraft && { priceDraft: active.priceDraft }),
+      ...(active.priceDraft && { priceDraft: active.priceDraft }), ...(active.address && { address: active.address }),
     } satisfies StoredActiveAttempt);
     const ok = applyStorageMutations([
       { storage: persistentStorage, key: AUTH_ACTIVE_ATTEMPT_KEY, value: claimedAttempt },
@@ -790,6 +792,7 @@ async function capturePreparedAuthCallback(
             resolveOnce(captured);
             return;
           }
+          if (captured.localAttemptOwned) notePlanLinkOpened(persistentStorage, options.tabStorage ?? null, { id: captured.attempt.attemptId, address: readActiveAttempt(persistentStorage)?.address });
 
           let releaseLease = () => {};
           let released = false;
