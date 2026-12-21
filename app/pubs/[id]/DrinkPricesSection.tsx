@@ -85,9 +85,11 @@ export function branchMenuWithPints(prices: readonly UkPriceBundleRow[], pints: 
   return rows;
 }
 
-function DrinkList({ rows }: { rows: Rows }) {
+const PINTS_ANCHOR = "pub-pints-title";
+
+function DrinkList({ rows, id, label }: { rows: Rows; id?: string; label?: string }) {
   return (
-    <ul className="pubPage__pints">
+    <ul className="pubPage__pints" id={id} aria-label={label}>
       {rows.map(({ id, name, serving, price }, index) => (
         <li key={index} id={id}>
           <div>
@@ -101,8 +103,10 @@ function DrinkList({ rows }: { rows: Rows }) {
   );
 }
 
-function DrinkMenu({ rows }: { rows: Rows }) {
-  if (rows.length <= 24) return <DrinkList rows={rows} />;
+// Older links name the pint list. A combined menu holds the pints, so the anchor
+// moves to the first visible place that shows them.
+function DrinkMenu({ rows, pintAnchor }: { rows: Rows; pintAnchor: boolean }) {
+  if (rows.length <= 24) return <DrinkList rows={rows} id={pintAnchor ? PINTS_ANCHOR : undefined} />;
   const firstPints = rows.filter((row) => row.pintPrice !== null)
     .sort((a, b) => a.pintPrice! - b.pintPrice!).slice(0, 6);
   const groups = new Map<DrinkCategory, Rows>();
@@ -112,14 +116,18 @@ function DrinkMenu({ rows }: { rows: Rows }) {
     group.push(row);
     groups.set(row.category, group);
   }
+  const pintGroup = pintAnchor && !firstPints.length && groups.has("beer");
   return (
     <>
-      {firstPints.length > 0 && <DrinkList rows={firstPints} />}
+      {firstPints.length > 0 && (
+        <DrinkList rows={firstPints} id={pintAnchor ? PINTS_ANCHOR : undefined} label="Pint prices" />
+      )}
       {DRINK_CATEGORIES.map((category) => {
         const group = groups.get(category);
         if (!group) return null;
+        const pints = pintGroup && category === "beer";
         return (
-          <details key={category} className="pubPage__drinkGroup">
+          <details key={category} className="pubPage__drinkGroup" id={pints ? PINTS_ANCHOR : undefined} open={pints || undefined}>
             <summary>
               {category === "beer" && firstPints.length ? "More beer" : categoryLabel(category)} ({group.length})
             </summary>
@@ -142,12 +150,14 @@ function withAnchors(rows: Rows): Rows {
   });
 }
 
-export function DrinkPricesSection({ prices, branchMenu, mapLink, hasPriceRecord = false }: {
+export function DrinkPricesSection({ prices, branchMenu, mapLink, hasPriceRecord = false, pintAnchor = false }: {
   branchMenu?: Rows;
   mapLink?: { venueName: string; href: Route };
   prices: Awaited<ReturnType<typeof ukPriceBundleRowsFor>>;
   /** The page's price record already explains an empty read. */
   hasPriceRecord?: boolean;
+  /** No separate pint list is shown, so this menu answers links to it. */
+  pintAnchor?: boolean;
 }) {
   const rows = withAnchors(branchMenu ?? menuRows(prices.rows));
   if (prices.status !== "unavailable" && rows.length === 0 && hasPriceRecord) return null;
@@ -161,7 +171,7 @@ export function DrinkPricesSection({ prices, branchMenu, mapLink, hasPriceRecord
       )}
       {prices.status === "unavailable" ? (
         <p role="status">The price record did not answer just now.</p>
-      ) : rows.length ? <DrinkMenu rows={rows} /> : <p>No drink prices here yet.</p>}
+      ) : rows.length ? <DrinkMenu rows={rows} pintAnchor={pintAnchor} /> : <p>No drink prices here yet.</p>}
     </section>
   );
 }
