@@ -13,8 +13,8 @@ import { useAuth } from "@/components/auth/AuthProvider";
 import { useTransientSpeechInput } from "@/components/plan/useTransientSpeechInput";
 import AreaNewsBlock from "@/components/areanews/AreaNewsBlock";
 import type { CityId } from "@/lib/cities";
-import type { AltCrawlStyle } from "@/lib/crawlUrl";
-import { DEFAULT_DRINK_LANE } from "@/lib/drinkLanes";
+import { unpricedPlanDrink, type AltCrawlStyle } from "@/lib/crawlUrl";
+import { activeDrinkLane } from "@/lib/drinkLanes";
 import { routePriceLabel, routePriceTotals } from "@/lib/planRouteView";
 import { planUsesPintPrices } from "@/lib/planGenerationDto";
 import { generatedMapDrinkLane } from "@/lib/pubMap";
@@ -63,16 +63,18 @@ const PACES = ["easy pace", "balanced pace", "fast pace"] as const;
 type CurrentRoute = { stopIds: readonly string[]; style: AltCrawlStyle; drink?: MapPlanDrinkSelection };
 
 function routeKey({ stopIds, style, drink }: CurrentRoute) {
-  return JSON.stringify([stopIds, style, drink?.drinkCategory || DEFAULT_DRINK_LANE,
-    drink?.drinkBrand ?? "", drink?.drinkSubtype ?? "", !!drink?.topShelfOnly]);
+  const order = drink?.unpricedPlan;
+  const unpriced = typeof order === "object" ? [order.drinkCategory, order.drinkServing] : !!order;
+  return JSON.stringify([stopIds, style, activeDrinkLane(drink?.drinkCategory ?? ""),
+    drink?.drinkBrand ?? "", drink?.drinkSubtype ?? "", !!drink?.topShelfOnly, unpriced]);
 }
 
-function generatedRouteKey(stopIds: string[], context: NightContext, style: AltCrawlStyle) {
+function generatedRouteKey(stopIds: string[], context: NightContext) {
   const lane = generatedMapDrinkLane(context);
   return routeKey({
     stopIds,
-    style: lane === DEFAULT_DRINK_LANE ? "pint" : style,
-    drink: { drinkCategory: lane, drinkBrand: "", drinkSubtype: "" },
+    style: "pint",
+    drink: { drinkCategory: activeDrinkLane(lane), drinkBrand: "", drinkSubtype: "", unpricedPlan: unpricedPlanDrink(context) },
   });
 }
 
@@ -246,7 +248,7 @@ export function MobilePlanActivation({
       const stopIds = generated.stops.map((stop) => stop.venueId);
       setPreview({
         request,
-        route: generatedRouteKey(stopIds, generated.context, currentRoute.style),
+        route: generatedRouteKey(stopIds, generated.context),
         confidence: generated.confidence,
         budgetLabel: budgetLabel(generated),
         routeTotalLabel: planRouteTotalsFallbackLabel(generated.routeTotals),

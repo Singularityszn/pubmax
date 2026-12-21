@@ -946,11 +946,12 @@ jobs:
     # the pubmax-linux Mac runner. See docs/CI_RUNBOOK.md, "Runners".
     runs-on: ubuntu-latest
     timeout-minutes: 45
-    # Git aborts an HTTP transfer that stays below 1000 bytes a second for 60
+    # Git aborts an HTTP transfer that stays below 1000 bytes a second for 180
     # seconds, so a stalled fetch fails the step instead of the job limit.
+    # GitHub can send nothing for over a minute while it packs a long history.
     env:
       GIT_HTTP_LOW_SPEED_LIMIT: "1000"
-      GIT_HTTP_LOW_SPEED_TIME: "60"
+      GIT_HTTP_LOW_SPEED_TIME: "180"
     steps:
       - name: Checkout
         if: ${{ !cancelled() && needs.queue-proof.outputs.passed != 'true' }}
@@ -1088,10 +1089,11 @@ jobs:
       # the step limit. When an end still cannot be fetched, the step fails with
       # an error. It never falls back to the whole history: that scan does
       # not finish inside the step limit, and the range must stay base..head.
-      # When the shallow edge falls inside the range, it fetches the whole
-      # history, with three tries of at most 240 seconds each. A base of all zeros (a new branch) scans everything the head
-      # reaches. The weekly and manual runs read every ref, so a secret on
-      # any branch is still found.
+      # When the shallow edge falls inside the range, it fetches 200 more
+      # commits, and the whole history only if the edge is still inside. Each
+      # gets three tries of at most 240 seconds. A base of all zeros (a new
+      # branch) scans everything the head reaches. The weekly and manual runs
+      # read every ref, so a secret on any branch is still found.
       - name: gitleaks
         if: ${{ !cancelled() && needs.queue-proof.outputs.passed != 'true' }}
         timeout-minutes: 15
@@ -1118,15 +1120,21 @@ jobs:
             exit 1
           }
           fetch_end() { fetch_retried "$1" 120 --depth=100 origin "$1"; }
+          edge_in_range() { [ -s "$shallow" ] && grep -qxFf "$shallow" < <(git rev-list "$range"); }
           case "$EVENT_NAME" in
             pull_request|merge_group|push)
               fetch_end "$HEAD_SHA"
               range="$HEAD_SHA"
+              ends=("$HEAD_SHA")
               if [[ ! "$BASE_SHA" =~ ^0*$ ]]; then
                 fetch_end "$BASE_SHA"
                 range="$BASE_SHA..$HEAD_SHA"
+                ends+=("$BASE_SHA")
               fi
-              if [ -s "$shallow" ] && grep -qxFf "$shallow" < <(git rev-list "$range"); then
+              if edge_in_range; then
+                fetch_retried "200 more commits" 240 --deepen=200 origin "${ends[@]}"
+              fi
+              if edge_in_range; then
                 fetch_retried "the full history" 240 --unshallow origin
               fi
               ;;

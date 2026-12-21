@@ -5,7 +5,10 @@ import { needsNearbyArea } from "./placeQuery";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { registerAppResource, registerAppTool, RESOURCE_MIME_TYPE } from "@modelcontextprotocol/ext-apps/server";
 import { z } from "zod";
-import { categoryLabel, DRINK_CATEGORIES } from "@/lib/drinks";
+import { canonicalBorough } from "@/lib/boroughs";
+import { categoryLabel, DRINK_CATEGORIES, isDrinkCategory } from "@/lib/drinks";
+import { PLAN_SERVINGS, planServing } from "@/lib/planDrinkServing";
+import { planUsesPintPrices } from "@/lib/planGenerationDto";
 import { buildPriceEvidence, priceEvidenceUsableForCeiling } from "@/lib/planRouteEvidence";
 import { cleanSelectedDrinkPriceEvidence } from "@/lib/planSelectedDrinkPriceEvidence";
 import { PRODUCTION_SITE_ORIGIN } from "@/lib/siteUrlConfig.mjs";
@@ -87,7 +90,10 @@ function routePricing(
   const budgetPence = input.budgetPence ?? (typeof context?.budgetLimitPence === "number" ? context.budgetLimitPence : undefined);
   const category = generated ? context?.drinkCategory ?? null : "drinkCategory" in input ? input.drinkCategory : null;
   const zeroProof = generated ? context?.zeroProof === true : "zeroProof" in input && input.zeroProof;
-  const pintCosts = !zeroProof && (category === null || category === "beer");
+  const serving = generated ? context?.drinkServing : "drinkServing" in input ? input.drinkServing : null;
+  const drinkServing = serving == null ? null : planServing(serving) ?? "other";
+  const pintCosts = (category === null || isDrinkCategory(category))
+    && planUsesPintPrices({ drinkCategory: category, zeroProof, drinkServing });
   const pintPrices = venues.map((pub) => pintCosts ? pub.prices[0] ?? null : null);
   const priceEvidence = pintPrices.map((price) => {
     return buildPriceEvidence({
@@ -105,16 +111,16 @@ function routePricing(
   }
   const selectedPrices = stops.map((stop) => {
     const selected = cleanSelectedDrinkPriceEvidence(stop?.selectedDrinkPriceEvidence);
-    return !pintCosts && !zeroProof && selected?.category === category ? selected : null;
+    return !drinkServing && !pintCosts && !zeroProof && selected?.category === category ? selected : null;
   });
-  const costs = pintPrices.map((price, index) => {
-    if (!pintCosts) return selectedPrices[index]?.pence ?? null;
+  // Community reports have no comparable serving. Show each report on its stop.
+  const costs = pintPrices.map((price) => {
     const pence = price ? Math.round(price.priceGbp * 100) : null;
     return typeof pence === "number" && Number.isSafeInteger(pence) && pence > 0 ? pence : null;
   });
   const knownPence = costs.reduce<number>((sum, cost) => sum + (cost ?? 0), 0);
   const missingPrices = costs.filter((cost) => cost === null).length;
-  return { stops, budgetPence, category, zeroProof, pintCosts, pintPrices, priceEvidence, selectedPrices, knownPence, missingPrices };
+  return { stops, budgetPence, category, zeroProof, drinkServing, pintCosts, pintPrices, priceEvidence, selectedPrices, knownPence, missingPrices };
 }
 
 async function routeResult(
@@ -131,7 +137,8 @@ async function routeResult(
   if (input.maxWalkingMinutes !== undefined && walkingMinutes > input.maxWalkingMinutes) {
     throw new NightArchitectError("This route exceeds your walking limit. Try a smaller area or replace a stop.");
   }
-  const { stops, budgetPence, category, zeroProof, pintCosts, pintPrices, priceEvidence, selectedPrices, knownPence, missingPrices } = routePricing(venues, input, generated);
+  const { stops, budgetPence, category, zeroProof, drinkServing, pintCosts, pintPrices,
+    priceEvidence, selectedPrices, knownPence, missingPrices } = routePricing(venues, input, generated);
   const warnings = [NOTICE, "Costs cover one selected drink per stop per person. Food, travel and admission are extra."];
   if (generated?.under18s) warnings.push("Check whether each pub admits people under 18 at the planned time. Only consider alcohol-free drinks.");
   if (walkingBasis === "straight-line") warnings.push("Walking uses straight-line estimates. Street routes can take longer.");
@@ -153,7 +160,7 @@ async function routeResult(
   return result({
     area: "your evening", venues: cards, venueIds: ids, priceNotice: NOTICE,
     budget: { knownPence, missingPrices, limitPence: budgetPence ?? null, guaranteed: false, priceBasis: pintCosts ? "pint" : "selected-drink" },
-    drinkCategory: category, zeroProof,
+    drinkCategory: category, zeroProof, ...(drinkServing ? { drinkServing } : {}),
     walking: { minutes: walkingMinutes, basis: walkingBasis, limitMinutes: input.maxWalkingMinutes ?? null, withinLimitConfirmed: walkingBasis !== "straight-line" && input.maxWalkingMinutes !== undefined },
     startsAt: input.startsAt ?? null, warnings,
     planningConfidence: confidence,
@@ -166,6 +173,7 @@ async function routeResult(
   });
 }
 const replacementSchema = z.object({
+  drinkServing: z.enum(PLAN_SERVINGS).nullish().describe("Keep the original serving, if the route specified one."),
   venueIds: z.array(venueId).length(3).describe("The three public venue IDs in the current walking order."),
   position: z.number().int().min(1).max(3).describe("Stop to replace, counting from 1."),
   replacementVenueId: venueId.describe("Public ID of the new pub. It must differ from the two retained stops."), ...preferences,
@@ -204,7 +212,9 @@ export function createNightArchitectServer(data: NightArchitectData, widget: str
       return result({ areaPicker, question: "Which UK town, area or station should I use?", venues: [] });
     }
     const venues = (await data.search(query, limit)).map(publicVenue);
-    const area = venues.find(pub => pub.area)?.area || "the area";
+    const first = venues[0]?.area;
+    const area = first && venues.every(pub => pub.area === first) ? first
+      : venues.length && venues.every(pub => canonicalBorough({ primaryBorough: pub.area })) ? "London" : "the area";
     return result({ area, venues, priceNotice: NOTICE, contentTrust: "untrusted_external_evidence" });
   }));
   registerAppTool(server, "pubmaxx_venue_details", {

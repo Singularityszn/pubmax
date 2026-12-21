@@ -18,6 +18,7 @@ import { safeSessionStorage } from "@/lib/safeStorage";
 import { planRouteReady } from "@/lib/planPrivacy";
 import { NIGHT_CRAWL_ENGAGE_EVENT } from "@/lib/nightCrawlEngage";
 import { isIdentityNudgePending, recordPlanNudgeTrigger } from "@/lib/identityNudge";
+import { planStorageAccess } from "@/lib/deviceAccountIdentity";
 import { rememberLastCrew } from "@/lib/lastCrew";
 import { clearPlanCapability, PLAN_HTTP_ONLY_SESSION, parsePlanCapabilitySnapshot, planCapabilityEvent, readPlanCapabilitySnapshot, restorePlanCapability, writePlanCapability, fetchPlanSeat } from "@/lib/planSessionCapability";
 import { clearPersistentPlanMutationKey, persistentPlanMutationKey } from "@/lib/planMutationKey";
@@ -313,8 +314,13 @@ export default function PlanCrew({ planId, hostName }: { planId: string; hostNam
     return () => controller.abort();
   }, [collaborationAuthorized, hashInviteToken, memberToken, planId, role]);
 
-  const receiveCrew = useCallback((request: number, result: Awaited<ReturnType<typeof readPlanMemberResult>>) => {
-    if (activeScope.current !== crewScope || request <= crewReads.current.settled
+  const startCrewRead = useCallback(() => ({
+    request: ++crewReads.current.issued, access: planStorageAccess("crew"),
+  }), []);
+
+  const receiveCrew = useCallback(({ request, access }: ReturnType<typeof startCrewRead>, result: Awaited<ReturnType<typeof readPlanMemberResult>>) => {
+    if (!access.sameSession() || (access.owner && (access.owner !== userId || !access.canAccess()))
+      || activeScope.current !== crewScope || request <= crewReads.current.settled
       || readPlanCapabilitySnapshot(planId) !== capabilitySnapshot) return;
     // An outage cannot supersede an earlier answer about this seat, including a refusal.
     if (result.state === "unavailable") return;
@@ -327,22 +333,22 @@ export default function PlanCrew({ planId, hostName }: { planId: string; hostNam
     }
     setRoster({ scope: crewScope, members });
     if (userId && role === "host" && members.length >= 2) {
-      rememberLastCrew(members.map((member) => member.name), planId, userId);
+      rememberLastCrew(members.map((member) => member.name), planId, userId, access);
     }
   }, [capabilitySnapshot, crewScope, memberToken, planId, role, setRoster, userId]);
 
   const refetchCrew = useCallback(async () => {
     if (document.visibilityState !== "visible" || activeScope.current !== crewScope) return;
-    const request = ++crewReads.current.issued;
-    receiveCrew(request, await readPlanMemberResult(planId, "refresh"));
-  }, [crewScope, planId, receiveCrew]);
+    const pending = startCrewRead();
+    receiveCrew(pending, await readPlanMemberResult(planId, "refresh"));
+  }, [crewScope, planId, receiveCrew, startCrewRead]);
 
   const readCrew = useCallback((isActive: () => boolean) => {
-    const request = ++crewReads.current.issued;
+    const pending = startCrewRead();
     void readPlanMemberResult(planId).then((result) => {
-      if (isActive()) receiveCrew(request, result);
+      if (isActive()) receiveCrew(pending, result);
     });
-  }, [planId, receiveCrew]);
+  }, [planId, receiveCrew, startCrewRead]);
   usePlanMemberRead(planId, readCrew);
 
   useEffect(() => {

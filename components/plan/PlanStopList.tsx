@@ -10,17 +10,15 @@ import type { DraftStop } from "@/components/plan/PlanComposer";
 import { useStopGestures } from "@/components/plan/useStopGestures";
 import { stopZoneEstimate } from "@/components/plan/usePlanPriceAbsence";
 import { categoryLabel } from "@/lib/drinks";
+import { crawlWalkSummary, planWalkLeg, planWalkText } from "@/components/plan/planWalkLeg";
 import { selectedDrinkReportDate } from "@/lib/planSelectedDrinkPriceEvidence";
-import { haversineKm } from "@/lib/haversine";
 import { UNRESOLVED_ACCEPTED_STOP_LABEL } from "@/lib/planComposerHandoff";
 import { priceStandingLabel } from "@/lib/priceTier";
-import { LONG_WALK_MINUTES, legMinutes } from "@/lib/routeLegs";
+import { LONG_WALK_MINUTES } from "@/lib/routeLegs";
 import {
   routePriceLabel,
   routePriceTotals,
   routeStopPricePence,
-  walkLabel,
-  walkMinutesBetween,
   type MeasuredLegMinutes,
 } from "@/lib/planRouteView";
 import type { PlanVenueOption } from "@/lib/planVenueOptions";
@@ -74,24 +72,6 @@ const NO_MISSING_PRICES: ReadonlySet<string> = new Set();
 
 function placeOf(venue: PlanVenueOption): string | undefined {
   return venue.address ?? venue.locality ?? venue.borough;
-}
-
-function straightWalkMinutes(from?: PlanVenueOption, to?: PlanVenueOption): number | null {
-  if (from?.lat === undefined || from.lng === undefined || to?.lat === undefined || to.lng === undefined) return null;
-  const minutes = legMinutes(haversineKm([from.lng, from.lat], [to.lng, to.lat]));
-  return minutes > 0 ? minutes : null;
-}
-
-function crawlWalkSummary(legs: readonly ({ minutes: number; straight: boolean } | null)[]): string | null {
-  if (legs.length === 0) return null;
-  let minutes = 0;
-  let straight = false;
-  for (const leg of legs) {
-    if (!leg) return null;
-    minutes += leg.minutes;
-    straight ||= leg.straight;
-  }
-  return straight ? `About ${walkLabel(minutes)} · includes straight-line estimates` : walkLabel(minutes);
 }
 
 function counted(values: readonly string[]): Map<string, number> {
@@ -298,10 +278,7 @@ export default function PlanStopList({
   const legs = stops.slice(1).map((stop, previousIndex) => {
     const previous = stops[previousIndex]!;
     if (!isCard(previous, previousIndex) || !isCard(stop, previousIndex + 1)) return null;
-    const minutes = walkMinutesBetween(previous, stop, measured);
-    if (minutes !== null) return { minutes, straight: false };
-    const straight = ownCrawl ? straightWalkMinutes(venueById.get(previous.venueId), venueById.get(stop.venueId)) : null;
-    return straight === null ? null : { minutes: straight, straight: true };
+    return planWalkLeg(previous, stop, measured, ownCrawl ? venueById : undefined);
   });
   const walking = ownCrawl ? crawlWalkSummary(legs) : null;
   const cost = ownCrawl ? routePriceLabel(routePriceTotals(stops.map((stop, index) => routeStopPricePence(stop, prices[index])))) : null;
@@ -328,7 +305,7 @@ export default function PlanStopList({
           const resolved = isCard(stop, index);
           const leg = legs[index - 1];
           const venue = venueById.get(stop.venueId);
-          const walk = leg ? walkLabel(leg.minutes) : null;
+          const walk = planWalkText(leg);
           const longWalk = (leg?.minutes ?? 0) > LONG_WALK_MINUTES;
           const shownStamp = prices[index];
           const lifted = gestures.liftedIndex === index;
@@ -347,7 +324,7 @@ export default function PlanStopList({
                 <div className="planStop__walk" aria-hidden={walk === null ? true : undefined}>
                   <span className="planStop__walkLine" aria-hidden="true" />
                   {walk ? <span className="planStop__walkLabel">
-                    {leg?.straight ? `About ${walk} · straight line` : walk}
+                    {walk}
                     {longWalk ? <strong className="planStop__walkWarning">Long walk. Check transport.</strong> : null}
                   </span> : null}
                 </div>

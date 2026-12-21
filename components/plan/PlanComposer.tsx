@@ -724,6 +724,7 @@ export function nightContextChanged(before: NightContext | null, after: NightCon
     || before.budgetLimitPence !== after.budgetLimitPence
     || before.zeroProof !== after.zeroProof
     || before.drinkCategory !== after.drinkCategory
+    || before.drinkServing !== after.drinkServing
     || before.wetherspoonsPreferred !== after.wetherspoonsPreferred
     || normalizePlanStopCount(before.stopCount) !== normalizePlanStopCount(after.stopCount)
     || !sameList(before.atmosphere, after.atmosphere)
@@ -2382,6 +2383,8 @@ function PlanComposerForm({
     stopCount: normalizePlanStopCount(requestedStopCount),
   } : null);
   const editableContext = editableBase ? { ...editableBase, ...explicitNightContext, ...(areaMismatch ? { nightArea: null } : {}) } : null;
+  const selectedDrink = editableContext?.zeroProof && editableContext.drinkCategory !== "soft-drink"
+    ? "zero-proof" : editableContext?.drinkCategory ?? "any";
   const [routeRevision, setRouteRevision] = useState<RouteRevision | null>(routeDraftFields.routeRevision);
   const [routeNight, setRouteNight] = useState<RouteNight | null>(routeDraftFields.routeNight);
   const requestContext = {
@@ -3725,18 +3728,17 @@ function PlanComposerForm({
             <option value="value">Value</option><option value="standard">Standard</option><option value="treat">Treat</option>
           </select></label>
           <label htmlFor="plan-context-budget-limit">Max per person<input id="plan-context-budget-limit" aria-describedby="plan-route-status" type="number" inputMode="decimal" min="5" max="500" step="1" value={editableContext.budgetLimitPence === null ? "" : editableContext.budgetLimitPence / 100} onChange={(event) => updateNightContext({ budgetLimitPence: event.target.value ? Math.round(Number(event.target.value) * 100) : null })} /></label>
-          <label htmlFor="plan-context-zero-proof">Drinks<select id="plan-context-zero-proof" aria-describedby="plan-route-status" value={editableContext.zeroProof ? "zero-proof" : editableContext.drinkCategory ?? "any"} onChange={(event) => {
+          <label htmlFor="plan-context-zero-proof">Drinks<select id="plan-context-zero-proof" aria-describedby="plan-route-status" value={selectedDrink} onChange={(event) => {
             const choice = event.target.value;
             updateNightContext({
               zeroProof: choice === "zero-proof",
+              drinkServing: null,
               drinkCategory: choice === "any" || choice === "zero-proof" ? null : choice as DrinkCategory,
             });
           }}>
-            {/* "0.0 options" read as broken number formatting, not as a drink.
-                The option names the drink the way the rest of the app does. */}
             <option value="any">Any drinks</option><option value="zero-proof">Alcohol-free</option>
             {DRINK_CATEGORIES.filter((category) =>
-              category !== "alcohol-free" && category !== "soft-drink" && category !== "coffee" && category !== "other"
+              category === selectedDrink || !["alcohol-free", "soft-drink", "coffee", "other"].includes(category)
             ).map((category) => <option key={category} value={category}>{categoryLabel(category)}</option>)}
           </select></label>
         </fieldset>
@@ -3961,7 +3963,7 @@ function PlanComposerForm({
   const resultStrip = stripStops.length >= 2 ? (
       <PlanRouteMiniMap
         stops={stripStops}
-        mapHref={buildCrawlMapHref(stripStops.map((stop) => stop.venueId))}
+        mapHref={buildCrawlMapHref(stripStops.map((stop) => stop.venueId), nightContext)}
         variant="strip"
         drawKey={routeDrawKey ?? undefined}
         onLegs={onMeasuredLegs}
@@ -3981,8 +3983,6 @@ function PlanComposerForm({
       {routeStaleNotice}
     </section>
   );
-  // The listed prices and their evidence sit under the stops with a running
-  // subtotal against the per-person budget.
   const budgetLimitPence = nightContext && planUsesPintPrices(nightContext)
     && typeof nightContext.budgetLimitPence === "number" ? nightContext.budgetLimitPence : null;
   const budgetLedger = budgetLimitPence !== null && viewStops.length > 0 ? (
@@ -4025,6 +4025,7 @@ function PlanComposerForm({
   }
 
   const moreDoor = <PlanMoreDoor live={canPersist} ask={building && stops.length === 0 && planCityHasAreas(acceptedCityId) ? openSuggestions : undefined}>{more}</PlanMoreDoor>;
+  const perHead = summaryStops.length && summaryStops.every((stop) => routeStopPricePence(stop) !== null) ? { amount: formatPence(totalPlanPricePence(summaryStops)), isPint: summaryStops.every((stop) => stop.displayPrice?.pint) } : null;
   const sheet = (
     <PlanCreateSheet
       askDisabled={!canPersist || sorting || submitting} showAsk={planCityHasAreas(acceptedCityId)} onAsk={(query) => { openSuggestions(); submitFromEntry(query); }}
@@ -4032,7 +4033,7 @@ function PlanComposerForm({
       meetName={stops[0]?.venueName ?? null}
       saveDisabled={!canPersist || lockBusy || stops.length === 0} isSaving={submitting}
       notice={<PlanManualArrivalNotice arrival={manualArrival} owner={requestOwner}>{draftSaveNotice}</PlanManualArrivalNotice>} details={fieldsBlock}
-      perHead={summaryStops.length && summaryStops.every((stop) => routeStopPricePence(stop) !== null) ? { amount: formatPence(totalPlanPricePence(summaryStops)), isPint: summaryStops.every((stop) => stop.displayPrice?.pint) } : null}
+      perHead={perHead}
       foot={<>
         <p className="planComposer__srOnly" role="status">{routeStatus}</p>
         {resultStrip}
@@ -4043,9 +4044,8 @@ function PlanComposerForm({
         <PlanManualStops
           stops={stops}
           lockedFirstVenueId={manualMapArrival ? null : heldVenueId ?? planAnchor?.venueId}
-          displayStops={priceStops}
-          venues={venues} areaCityId={acceptedCityId} initialArea={builderArea}
-          measured={measured}
+          displayStops={priceStops} perHead={perHead?.amount}
+          venues={venues} areaCityId={acceptedCityId} initialArea={builderArea} measured={measured}
           onChange={updateOwnStops}
           indexStatus={venueIndexStatus}
           onRetry={() => {
