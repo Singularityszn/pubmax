@@ -315,6 +315,7 @@ describe("a guest's Plan in this tab", () => {
     const REQUEST = "pubmax:plan-draft:v2";
     const lockManager = { request: async (_name: string, run: () => void) => run() } as unknown as LockManager;
     type Store = ReturnType<typeof sweepableStorage>;
+    const list = { importId: "list", source: null, items: [], truncated: false };
     function askForLink(local: Store, session: Store, from = "Lock it in") {
       const next = from === "Lock it in" ? preparePlanActionReturn(local, session, new URL("https://pubmaxxing.com/plan"))! : "/plan";
       const attempt = beginAuthAttempt("https://pubmaxxing.com/login", next, { persistentStorage: local, tabStorage: session, cryptoProvider: crypto });
@@ -333,8 +334,9 @@ describe("a guest's Plan in this tab", () => {
       return tab;
     }
 
-    it("is there as the guest last left it, in both tabs", async () => {
+    it("is there as the guest last left it, with their imported pub list, in both tabs", async () => {
       const { local, session } = guestTab(false);
+      keepPubImportReview(session, list);
       const link = askForLink(local, session);
       session.setItem(REQUEST, "guest request, changed since");
       showTabPlan(local, session, { "pubmax:plan-route-draft:v2": "guest route" });
@@ -342,6 +344,7 @@ describe("a guest's Plan in this tab", () => {
       const opened = await openLink(local, link, "user-a");
       bindDeviceAccountOwner("user-a", local, session);
       expect([opened.getItem(REQUEST), session.getItem(REQUEST)]).toEqual(["guest request, changed since", "guest request, changed since"]);
+      expect([opened, session].map((tab) => readPubImportReview(tab, "user-a")?.importId)).toEqual(["list", "list"]);
       expect(local.getItem("pubmax:plan-route-draft:v2")).toBe("guest route");
       expect(local.getItem(PLAN_LINK_SIGN_IN_KEY)).toBeNull();
       // Only the tab that asked owes the pending Save.
@@ -376,6 +379,7 @@ describe("a guest's Plan in this tab", () => {
 
     it("is there whichever tab signs in first, and a stranger in the tab of a failed link gets nothing", async () => {
       const { local, session } = guestTab(false);
+      keepPubImportReview(session, list);
       const link = askForLink(local, session);
       const opened = sweepableStorage();
       notePlanLinkOpened(local, opened, link);
@@ -383,6 +387,7 @@ describe("a guest's Plan in this tab", () => {
       bindDeviceAccountOwner("user-a", local, session);
       bindDeviceAccountOwner("user-a", local, opened);
       expect([opened.getItem(REQUEST), local.getItem(PLAN_LINK_SIGN_IN_KEY)]).toEqual(["guest request", null]);
+      expect(readPubImportReview(opened, "user-a")?.importId).toBe("list");
 
       const later = guestTab(false);
       const failed = await openLink(later.local, askForLink(later.local, later.session), null);
