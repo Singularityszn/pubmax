@@ -61,8 +61,9 @@ const REDACTIONS: readonly [RegExp, string][] = [
   [/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g, "<email>"],
   // Any absolute URL loses its query, its fragment and its path.
   [/\b(?:https?|file|blob|capacitor|ionic):\/\/[^\s"')]+/gi, "<url>"],
-  // A bare query string or fragment left behind by a relative path.
-  [/[?#][^\s"')]*/g, ""],
+  // A bare query string or fragment left behind by a relative path. The number
+  // of a minified React error looks like a fragment and is the whole report.
+  [/(\bMinified React error #\d{1,4}(?=;|\s|$))|[?#][^\s"')]*/g, "$1"],
   // Bearer tokens, JWTs and anything else long enough to be a secret.
   [/\b(?:bearer|token|key|secret|password|authorization)\b\s*[:=]?\s*\S+/gi, "<redacted>"],
   [/\beyJ[\w-]{6,}\.[\w-]{6,}\.[\w-]+/g, "<token>"],
