@@ -392,8 +392,23 @@ export default function NightCrawlMode({ planId, initialState }: { planId: strin
     .filter((entry): entry is { member: CrewMemberDTO; chip: CrewPresenceChip } => entry.chip !== null)
     .slice(0, 5);
 
+  // A check-in or skip rebuilds the current stop's card, so the pressed button
+  // goes away. Once the action settles, focus moves to the same control on the
+  // new card, or to View full plan when there is none. Never to body.
+  const refocus = useRef<NightCrawlActionType | null>(null);
+  useEffect(() => {
+    const want = refocus.current;
+    if (!want || busy) return;
+    refocus.current = null;
+    if (document.activeElement && document.activeElement !== document.body) return;
+    const surface = document.querySelector<HTMLElement>("section.nightCrawl");
+    const same = surface?.querySelector<HTMLButtonElement>(want === "arrived" ? ".nightCrawl__arrive" : ".nightCrawl__skip");
+    (same && !same.disabled ? same : surface?.querySelector<HTMLElement>(".nightCrawl__exit"))?.focus({ preventScroll: true });
+  }, [busy, heroPosition]);
+
   const runAction = async (type: NightCrawlActionType) => {
     if (busy || !hero || !canUpdatePlan) return;
+    refocus.current = type;
     const stopPosition = hero.position;
     const heroName = hero.venueName;
     const previousCursor = cursor;
