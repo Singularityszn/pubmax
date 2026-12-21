@@ -237,10 +237,7 @@ function PubDeals({ venueId }: { venueId: string }) {
   return <Suspense fallback={null}><PubHappyHour venueId={venueId} /></Suspense>;
 }
 
-async function BasePubPage({ pub, prices }: {
-  pub: UkBasePub;
-  prices: Awaited<ReturnType<typeof ukPriceBundleRowsFor>>;
-}) {
+async function renderBasePub(pub: UkBasePub, prices: Awaited<ReturnType<typeof ukPriceBundleRowsFor>>) {
   const zero = prices.status === "ready" ? listedZeroDrink(prices.rows) : null;
   const priceLink = pubPriceLink(prices);
   const pint = pub.listedPint;
@@ -474,7 +471,7 @@ export default async function PubPage({ params, searchParams }: PageProps) {
   if (read.status === "base") {
     redirectMergedVenueId("/pubs", id, read.pub.id);
     const prices = await basePubPrices(read.pub.id);
-    return <BasePubPage pub={read.pub} prices={prices} />;
+    return renderBasePub(read.pub, prices);
   }
   if (read.status !== "found") notFound();
   const { venue } = read;
