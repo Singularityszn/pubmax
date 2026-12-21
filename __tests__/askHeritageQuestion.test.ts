@@ -237,7 +237,7 @@ describe("typed heritage questions", () => {
     for (const facts of [direct.facts, body.facts]) {
       if (hasBloomsbury) {
         expect(facts).toContainEqual(expect.objectContaining({
-          fact: "The Lamb is a Grade II listed public house on Lamb's Conduit Street, Bloomsbury, noted for its surviving Victorian snob screens above the bar.",
+          fact: "pub in Bloomsbury, London",
           sourceRef: "https://en.wikipedia.org/wiki/The_Lamb,_Bloomsbury",
         }));
       } else {

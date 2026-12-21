@@ -29,7 +29,7 @@ import { cityIdFromVenueId } from "@/lib/cityVenueIds";
 import { formatGbp } from "@/lib/formatGbp";
 import { formatTrustDate } from "@/lib/trustPill";
 
-/** The `/map` query key that asks the document for a pint card. */
+/** The query key that asks the document for a pint card. */
 export const PINT_SHARE_CARD_PARAM = "card";
 /** Its one value. Any other value is no card at all. */
 export const PINT_SHARE_CARD_VALUE = "pint";
@@ -96,8 +96,12 @@ export function buildPintShareText(share: PintShare): string {
   return `${formatGbp(share.priceGbp)} a pint at ${share.name}.`;
 }
 
-/** The pub's own map link, asking the document for this pint's card. */
+/** The pub page can show a pint before the interactive map loads. */
 export function pintShareUrl(venueId: string): Route {
+  return `/pubs/${encodeURIComponent(venueId)}?${PINT_SHARE_CARD_PARAM}=${PINT_SHARE_CARD_VALUE}` as Route;
+}
+
+function legacyPintMapUrl(venueId: string): Route {
   return cityAwareMapPath(
     cityIdFromVenueId(venueId),
     `sel=${encodeURIComponent(venueId)}&${PINT_SHARE_CARD_PARAM}=${PINT_SHARE_CARD_VALUE}`,
@@ -109,7 +113,7 @@ export function pintShareCardImageUrl(venueId: string): string {
   return `/api/pint-card?venue=${encodeURIComponent(venueId)}`;
 }
 
-/** Whether a `/map` query asks for a pint card, and for which venue. */
+/** Whether a query asks for a pint card, and for which venue. */
 export function pintShareCardVenue(
   card: string | null | undefined,
   sel: string | null | undefined,
@@ -119,33 +123,28 @@ export function pintShareCardVenue(
   return id || null;
 }
 
-const PINT_SHARE_TITLE = "A pint on the PUBMAXX map";
-const PINT_SHARE_DESCRIPTION =
-  "The price and the pub. Open it on the PUBMAXX map.";
-
-/**
- * The `/map` document's metadata for a pint share link. It reads NOTHING: the
- * words name no figure, and the card (`/api/pint-card`) is the one place the
- * pint is read and drawn, so the per-request map document carries no venue
- * pack into its function (`__tests__/mapPlaceTracing.test.ts`).
- */
-export function pintShareMetadata(venueId: string): Metadata {
-  const url = pintShareUrl(venueId);
+/** Existing map links keep their preview without loading the venue packs. */
+export function pintShareMetadata(venueId: string, pub?: { name: string }): Metadata {
+  const url = pub ? pintShareUrl(venueId) : legacyPintMapUrl(venueId);
+  const title = pub ? `A pint at ${pub.name}` : "A pint on the PUBMAXX map";
+  const description = pub
+    ? "See the price and get directions to the pub."
+    : "The price and the pub. Open it on the PUBMAXX map.";
   const image = pintShareCardImageUrl(venueId);
   return {
-    title: PINT_SHARE_TITLE,
-    description: PINT_SHARE_DESCRIPTION,
+    title,
+    description,
     openGraph: {
-      title: PINT_SHARE_TITLE,
-      description: PINT_SHARE_DESCRIPTION,
+      title,
+      description,
       type: "website",
       url,
-      images: [{ url: image, width: 1200, height: 630, alt: PINT_SHARE_TITLE }],
+      images: [{ url: image, width: 1200, height: 630, alt: title }],
     },
     twitter: {
       card: "summary_large_image",
-      title: PINT_SHARE_TITLE,
-      description: PINT_SHARE_DESCRIPTION,
+      title,
+      description,
       images: [image],
     },
   };

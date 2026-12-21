@@ -3080,7 +3080,6 @@ function MapApplication({ model }: { model: LiveMapModel }) {
   const closeStory = useCallback(() => setActiveLandmarkId(""), []);
   const storyDrawerOpen = storyOpen && !planningOpen && !detailOpen;
 
-  const ukBaseRestoreMissing = selectedDetailStatus === "missing";
   const reviewedOwnerId = reviewedLondonOwnerFor(selectedVenueId, selectedBasePub, venueById);
   useEffect(() => {
     if (!selectedVenueId || !isUkBaseId(selectedVenueId)) return;
@@ -3090,7 +3089,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
       if (cancelled) return;
       const successor = ukBaseSelectionSuccessor(maps, requestedVenueId, reviewedOwnerId);
       if (!successor) {
-        if (!ukBaseRestoreMissing) return;
+        if (selectedDetailStatus !== "missing") return;
         if (!maps.read) {
           handleUkBaseRestoreFailed("unavailable", requestedVenueId);
           return;
@@ -3103,6 +3102,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
       }
       if (successor.kind === "curated") {
         resolveMapSelection(requestedVenueId, successor.venueId);
+        if (sheetSnap === "peek") setSheetSnap("half");
         setSelectedVenueId((id) => (id === requestedVenueId ? successor.venueId : id));
         return;
       }
@@ -3113,13 +3113,13 @@ function MapApplication({ model }: { model: LiveMapModel }) {
     });
     return () => { cancelled = true; };
   }, [
-       setSelectedVenueId,
+    setSelectedVenueId, setSheetSnap, sheetSnap,
     handleUkBaseRestoreFailed,
     rejectMapSelection,
     resolveMapSelection,
     reviewedOwnerId,
     selectedVenueId,
-    ukBaseRestoreMissing,
+    selectedDetailStatus,
   ]);
 
   const { savedAt: savedVenueCopyAt, retryDetail: retrySelectedVenueDetail } =
@@ -4092,8 +4092,8 @@ function MapApplication({ model }: { model: LiveMapModel }) {
         ukBaseStatus={ukBaseStatus}
         cityName={mapContextName}
         open={mapListOpen && (!mobileViewport || mapSurfaceId === "venue-list")}
-        phone={mobileViewport}
-        onOpenChange={setMapListOpen}
+        phone={mobileViewport} onOpenChange={setMapListOpen}
+        detailOpen={detailOpen} map={liveMap} viewLanding={viewShardsLanding}
         loaded={ukNationalBrowse || (loaded && loadedCityId === cityId && visibleVenueState?.cityId === cityId)}
         venueDataFailed={venueIndexFailed}
         onRetryVenueData={reloadVenueIndex}

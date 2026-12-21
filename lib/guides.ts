@@ -9,7 +9,7 @@ import type { Route } from "next";
 import { curatedCrawlMapHref, type CuratedCrawl } from "@/lib/curatedCrawls";
 import { DAY_MS } from "@/lib/dayMs";
 import type { HistoricPub } from "@/lib/historic";
-import { filterAndSortHistoric } from "@/lib/historicFilter";
+import { factCredit, filterAndSortHistoric, type FactCredit } from "@/lib/historicFilter";
 import { londonDayKey } from "@/lib/londonHour";
 import { londonWeekOfDay } from "@/lib/londonWeek";
 
@@ -22,8 +22,8 @@ const FAMOUS_PUB_LIMIT = 10;
 
 export type PubOfTheWeek = {
   pub: HistoricPub & { venueId: string };
-  /** The citation of the sentence the hook is. A pub without one is passed over. */
-  sourceHref: string;
+  /** Who wrote the sentence the hook is, with its link. A pub without a link is passed over. */
+  credit: FactCredit;
   /** Monday of the London week the pick belongs to, as YYYY-MM-DD. */
   weekStartsOn: string;
 };
@@ -52,13 +52,13 @@ const GONE_PUB_RE = /\bformer(?:ly)?\s+(?:\w+\s+)?(?:pub|public house|tavern|inn
  * week: a Wikipedia sentence or our own cited line. A Wikidata description
  * ("building in United Kingdom") is a label, not a story, so it never leads.
  */
-function storyFact(pub: HistoricPub): { sourceRef: string } | null {
+function storyFact(pub: HistoricPub): HistoricPub["facts"][number] | null {
   const hook = pub.hook.trim();
   if (!hook || GONE_PUB_RE.test(hook)) return null;
   const fact = pub.facts.find(
     (candidate) => candidate.fact.trim() === hook && candidate.source !== "wikidata",
   );
-  return fact?.sourceRef ? { sourceRef: fact.sourceRef } : null;
+  return fact?.sourceRef ? fact : null;
 }
 
 /**
@@ -84,7 +84,7 @@ export function pickPubOfTheWeek(pubs: readonly HistoricPub[], now: Date): PubOf
     .filter(isOpenAndOnTheMap)
     .flatMap((pub) => {
       const fact = storyFact(pub);
-      return fact ? [{ pub, sourceHref: fact.sourceRef }] : [];
+      return fact ? [{ pub, credit: factCredit(fact) }] : [];
     })
     .sort((a, b) => (a.pub.slug < b.pub.slug ? -1 : a.pub.slug > b.pub.slug ? 1 : 0));
   if (eligible.length === 0) return null;
