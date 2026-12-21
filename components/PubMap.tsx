@@ -3562,7 +3562,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
           pintDrops={pintDrops}
           communityPrices={communityPrices}
           experienceLens={experienceLens}
-          drinkLensCategory={pairedPint ? null : mapDrinkLensCategory} lensPriceShown={!pairedPint && Boolean(activeLensPrices?.get(selectedVenue.id))} lensPriceStatus={drinkIndexStatus}
+          drinkLensCategory={pairedPint ? null : mapDrinkLensCategory} lensPrice={pairedPint ? null : activeLensPrices?.get(selectedVenue.id) ?? null} lensPriceStatus={drinkIndexStatus}
           onGrabDragStart={mobileViewport ? undefined : onVenueSheetDragStart}
           onGrabDragMove={mobileViewport ? undefined : onVenueSheetDragMove}
           onGrabDragEnd={mobileViewport ? undefined : onVenueSheetDragEnd}

@@ -76,6 +76,59 @@ it("announces equal prices without identifying the reporter", () => {
   }
 });
 
+describe("a selected drink's price story", () => {
+  const flatWhite = {
+    venueId: "v1", category: "coffee", categoryLabel: "Coffee", priceGbp: 2.2, source: "listed-menu",
+    drinkLabel: "Flat White", servingSize: null, observedAt: "2026-10-01T12:00:00Z",
+  } as const;
+  const tea = {
+    venueId: "v1", category: "soft-drink", categoryLabel: "Soft drinks", priceGbp: 1.49, source: "listed-menu",
+    drinkLabel: "Tea - free refills", servingSize: "Cup", observedAt: "2026-10-01T12:00:00Z",
+  } as const;
+  type Listed = typeof flatWhite | typeof tea;
+  const story = (price: Listed | null, drops: VenuePriceStoryDrop[] = []) => renderToStaticMarkup(createElement(VenuePriceStory, {
+    venue: listedVenue(), drops, onPriceChanged: () => {},
+    lens: { category: price?.category ?? "coffee", price, status: "ready" },
+  }));
+
+  it("names the selected drink and never shows the pint", () => {
+    const markup = story(flatWhite, [pricedReport({ priceGbp: 4 })]);
+    expect(markup).toContain("£2.20");
+    expect(markup).toContain('class="vpsPriceDrink">Flat White<');
+    expect(markup).toContain("No earlier price for this drink on record here.");
+    expect(markup).not.toMatch(/£4\.00|£5\.00|It&#x27;s changed|It’s changed/);
+  });
+
+  it("says so when the drink has no price here", () => {
+    const markup = story(null, [pricedReport({ drink: "Flat White", measure: null })]);
+    expect(markup).toContain("No matching coffee price here yet.");
+    expect(markup).not.toContain("£");
+  });
+
+  it("never puts another drink of the same kind beside it", () => {
+    const markup = story(flatWhite, [pricedReport({ priceGbp: 3.1, drink: "Latte", measure: null })]);
+    expect(markup).not.toContain("Latte");
+    expect(markup).toContain("No earlier price for this drink on record here.");
+    const teaOnly = story(tea, [pricedReport({ priceGbp: 3.5, drink: "Coca-Cola", measure: "pint" })]);
+    expect(teaOnly).toContain('class="vpsPriceDrink">Tea - free refills, Cup<');
+    expect(teaOnly).toContain("No earlier price for this drink on record here.");
+    expect(teaOnly).not.toMatch(/Coca-Cola|£3\.50|soft drink/);
+  });
+
+  it("puts the newest Pint Drop of the same drink and serving beside it", () => {
+    const markup = story(tea, [
+      pricedReport({ priceGbp: 1.2, drink: "Tea - free refills", measure: "other", measureLabel: "Cup", createdAt: "2026-10-12T12:00:00Z" }),
+      pricedReport({ priceGbp: 1.6, drink: "Tea - free refills", measure: "other", measureLabel: "Cup", createdAt: "2026-10-13T12:00:00Z" }),
+      pricedReport({ priceGbp: 1.9, drink: "Tea - free refills", measure: "other", measureLabel: "Mug", createdAt: "2026-10-14T10:00:00Z" }),
+      pricedReport({ priceGbp: 3.5, drink: "Coca-Cola", measure: "pint", createdAt: "2026-10-14T11:00:00Z" }),
+    ]);
+    expect(markup).toContain("£1.49");
+    expect(markup).toContain("£1.60");
+    expect(markup).not.toMatch(/£1\.20|£1\.90|£3\.50|Coca-Cola|Mug/);
+    expect(markup).not.toContain("No earlier");
+  });
+});
+
 describe("parseEraYear", () => {
   it("pulls a bare 4-digit year out of a free-text era", () => {
     expect(parseEraYear("The wedding, 1971")).toBe(1971);

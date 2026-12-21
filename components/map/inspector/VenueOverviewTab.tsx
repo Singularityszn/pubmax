@@ -102,6 +102,7 @@ import type { PresenceState } from "./usePresence";
 import { useSheetPromptSlot } from "./useSheetPromptSlot";
 import {
   NO_ALCOHOL_LENS_PRICE_NOUN,
+  drinkLensPriceNoun,
   type CategoryPriceIndexStatus,
   type MapExperienceLens,
   type VenuePriceReadStatus,
@@ -1110,6 +1111,7 @@ export default function VenueOverviewTab({
         venueKind={venue.kind}
         present={priceFoldPresent}
         compact={phonePrice}
+        drinkNoun={drinkLensCategory ? drinkLensPriceNoun(drinkLensCategory) : null}
       >
         {/* Tonight's community prices sit ATOP the price on record, never
             instead of it: their own rows, their own dated badges, and the
