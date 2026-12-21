@@ -1,6 +1,7 @@
 import { getCity } from "@/lib/cities";
 import { requestsManualPlanEntry } from "@/lib/mapArrivalParams";
-import { explicitPlanCity, replacePlanCityInLocation } from "@/lib/planDestinationCity";
+import { explicitPlanArea, explicitPlanCity, replacePlanCityInLocation } from "@/lib/planDestinationCity";
+import { waitingDraftWords } from "@/lib/palPlanHandoff";
 import { parsePlanDescribeFromSearch, parsePlanHandoffQueryFromSearch } from "@/lib/planOccasion";
 import type { OnboardingAlternative } from "@/lib/planOnboardingRecovery";
 
@@ -49,6 +50,8 @@ type PlanLinkAnswer = {
   answer: "kept" | "sent" | null;
   /** The link's own city, held back while the saved plan of another city is open. */
   city: LinkCity;
+  /** The night area that named the city, when the link asked for one. */
+  area: string | null;
 };
 
 type SavedStop = { venueId?: string; venueName?: string };
@@ -56,7 +59,7 @@ type SavedStop = { venueId?: string; venueName?: string };
 function readEntry(): PlanLinkAnswer | null {
   if (typeof window === "undefined") return null;
   const saved = (window.history.state as Record<string, unknown> | null)?.[ANSWER_KEY] as Partial<PlanLinkAnswer> | null | undefined;
-  return saved?.ask ? { ask: saved.ask, answer: saved.answer ?? null, city: saved.city ?? null } : null;
+  return saved?.ask ? { ask: saved.ask, answer: saved.answer ?? null, city: saved.city ?? null, area: saved.area ?? null } : null;
 }
 
 function readAnswer(ask: string | null): PlanLinkAnswer | null {
@@ -73,13 +76,14 @@ export function planLinkKept(ask: string | null): boolean {
 }
 
 export function markPlanLink(ask: string | null, answer: "kept" | "sent"): void {
-  if (ask) writeAnswer({ ask, answer, city: readAnswer(ask)?.city ?? null });
+  const held = readAnswer(ask);
+  if (ask) writeAnswer({ ask, answer, city: held?.city ?? null, area: held?.area ?? null });
 }
 
-/** A saved plan opens only without another city in the address, so the link's city waits with its request. */
+/** A saved plan opens only without another city in the address, so the link's city and area wait with its request. */
 export function holdPlanLinkCity(ask: string | null): void {
   const city = explicitPlanCity(window.location.search);
-  if (ask && city) writeAnswer({ ask, answer: readAnswer(ask)?.answer ?? null, city });
+  if (ask && city) writeAnswer({ ask, answer: readAnswer(ask)?.answer ?? null, city, area: explicitPlanArea(window.location.search) });
   replacePlanCityInLocation(null);
 }
 
@@ -89,7 +93,7 @@ export function startPlanLink(ask: string | null): void {
   const held = readAnswer(ask);
   if (!held) return;
   writeAnswer(null);
-  if (held.city) replacePlanCityInLocation(held.city);
+  if (held.city) replacePlanCityInLocation(held.city, held.area);
 }
 
 const cityRequest = (city: NonNullable<LinkCity>) => `A plan in ${getCity(city).displayName}`;
@@ -99,6 +103,11 @@ export function pickPlanCity(city: LinkCity): void {
   replacePlanCityInLocation(city);
   const { ask, handoffAsk } = describeAskFromLocation();
   if (city && !handoffAsk) markPlanLink(ask || cityRequest(city), "sent");
+}
+
+/** The words a map question left in the tab for the city this address asks for, or asked for before the saved plan opened. */
+export function planLinkWords(draft: string | null, city: LinkCity): string | null {
+  return describeAskFromLocation().ask ? null : waitingDraftWords(draft, city ?? readEntry()?.city ?? null);
 }
 
 /** A pub the reader only accepted is not a route. */
@@ -120,7 +129,8 @@ export function planLinkRequest({ ask, city, otherCity, savedRoute, alternative 
   if (ask) return ask;
   if (!city) {
     const held = readEntry();
-    return held?.city && held.answer !== "sent" && held.ask === cityRequest(held.city) ? held.ask : null;
+    const waits = held?.city && held.answer !== "sent" && held.ask === cityRequest(held.city);
+    return waits && alternative?.currentRequestId !== held.ask ? held.ask : null;
   }
   const request = cityRequest(city);
   const open = alternative?.currentRequestId === request && alternative.requestId === request;

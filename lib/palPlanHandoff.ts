@@ -75,6 +75,21 @@ export function palPlanDraftFor(raw: string | null, ask: string | null): PalPlan
 }
 
 /**
+ * The words a draft gives an address that carries none. The Pal's draft always
+ * comes with its own ask, and a map draft comes with its own city, so under any
+ * other address the words wait and never reach the plan that is open there.
+ */
+export function waitingDraftWords(raw: string | null, city: string | null): string | null {
+  try {
+    const draft = JSON.parse(raw ?? "null") as { query?: unknown; origin?: unknown; cityId?: unknown } | null;
+    if (typeof draft?.query !== "string" || draft.origin === "pal" || (draft.cityId && draft.cityId !== city)) return null;
+    return draft.query.trim().slice(0, 500) || null;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * The generation attempts for one ask, in order. Without a draft it is the one
  * attempt Plan always made. With one: keep every drafted pub, then keep the
  * first and choose the rest, then plan from the ask as before. An accepted

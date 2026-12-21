@@ -42,11 +42,13 @@ vi.mock("@/components/wanted/WantedPlanChips", () => ({ default: () => null }));
 vi.mock("@/components/plan/PlanRouteMiniMap", () => ({ default: () => null }));
 vi.mock("@/lib/analytics", () => ({ trackEvent: () => undefined, trackMeaningfulCoreAction: () => undefined, laneSourceFromSearch: () => null }));
 import PlanComposer from "@/components/plan/PlanComposer";
-import { readPlanDraftEnvelope } from "@/lib/planDraft";
+import { ASK_PLAN_DRAFT_STORAGE_KEY } from "@/lib/ask/types";
+import { readPlanDraftEnvelope, writePlanDraftEnvelope } from "@/lib/planDraft";
 import { PLAN_LOCAL_KEYS, PLAN_SESSION_KEYS } from "@/lib/planDraftStorage";
+import { giveBackOwnerPlan, setAsideOwnerPlan } from "@/lib/planOwnerHold";
 import { settlePlanComposer as settle } from "./helpers/planComposerHarness";
 import { planRequestQuestion, pressStartNewRequest, startNewRequest } from "./helpers/planRequestQuestion";
-import { registerPlanSaveSuite, blockStorageWrites, fetchMock, generateFromDescription, mountComposer, pinClock, remountComposer, seedStaleRoute } from "./helpers/planRequestSaveHarness";
+import { registerPlanSaveSuite, blockStorageWrites, editTuneControl, fetchMock, generateFromDescription, mountComposer, openTune, pinClock, remountComposer, seedStaleRoute, START, T0 } from "./helpers/planRequestSaveHarness";
 
 registerPlanSaveSuite(authSeedFixture);
 
@@ -61,6 +63,10 @@ async function press(label: string): Promise<void> {
   });
   await settle();
 }
+const saveManchesterPlan = () => writePlanDraftEnvelope({
+  title: "Night", creatorName: "Captain", startTime: START, conciergeQuery: "", cityId: "manchester",
+  stops: [{ key: 1, venueId: "venue-manchester-b", venueName: "Pub B" }],
+}, "manual", sessionStorage, T0);
 const keepExistingPlan = () => press("Keep your existing plan");
 
 it("asks before a link sends anything, and each answer outlives a reload", async () => {
@@ -78,6 +84,15 @@ it("asks before a link sends anything, and each answer outlives a reload", async
   expect(planRequestQuestion()).toBeNull();
   expect(firstStop()).toBe("Pub A");
   expect(sent()).toHaveLength(0);
+
+  // The Pal leaves its draft in the tab too, and a plain visit never gives it to the saved plan.
+  const keptEntry = window.history.state;
+  sessionStorage.setItem(ASK_PLAN_DRAFT_STORAGE_KEY, JSON.stringify({ query: NEW_REQUEST, stopIds: [], stopNames: [], origin: "pal" }));
+  openLink("");
+  await remountComposer();
+  expect(readPlanDraftEnvelope(sessionStorage)?.draft.conciergeQuery).toBe("");
+  window.history.replaceState(keptEntry, "", `/plan?query=${encodeURIComponent(NEW_REQUEST)}`);
+  await remountComposer();
 
   await pressStartNewRequest();
   expect(sent()).toHaveLength(1);
@@ -146,12 +161,21 @@ it("brings a saved plan back in its own city after a link for another city", asy
   await remountComposer();
   await press("Restore previous plan");
   await vi.waitFor(() => expect(firstStop()).toBe("Pub A"));
+
+  // Another city's link never hides the older plan the reader asks for by name.
+  setAsideOwnerPlan(localStorage, sessionStorage, "private-test-account", true);
+  saveManchesterPlan();
+  giveBackOwnerPlan(localStorage, sessionStorage, "private-test-account", true, true);
+  openLink("city=manchester");
+  await remountComposer();
+  await press("Open the older plan");
+  await vi.waitFor(() => expect(firstStop()).toBe("Pub A"));
 });
 
 it("asks before a link that only names another city replaces a saved plan", async () => {
   pinClock();
   seedStaleRoute();
-  openLink("city=manchester");
+  openLink("to=manchester-city-centre");
   await mountComposer();
   expect(planRequestQuestion()?.textContent).toContain("New request: A plan in Manchester");
   await remountComposer();
@@ -162,15 +186,67 @@ it("asks before a link that only names another city replaces a saved plan", asyn
   expect(firstStop()).toBe("Pub A");
 
   await pressStartNewRequest();
-  expect(window.location.search).toBe("?city=manchester");
+  expect(window.location.search).toBe("?to=manchester-city-centre");
   await remountComposer();
   expect(planRequestQuestion()).toBeNull();
   expect(firstStop()).toBeUndefined();
+  saveManchesterPlan();
+  await remountComposer();
+  expect(firstStop()).toBe("Pub B");
 
   await press("Restore previous plan");
   await vi.waitFor(() => expect(firstStop()).toBe("Pub A"));
   expect(readPlanDraftEnvelope(sessionStorage)?.draft.stops[0]?.venueName).toBe("Pub A");
+  const restoredEntry = window.history.state;
+  await pressStartNewRequest();
+  expect(window.location.search).toBe("?to=manchester-city-centre");
+  expect(firstStop()).toBe("Pub B");
+
+  // Back to the entry of the restored plan: its request is the plan that is open now.
+  window.history.replaceState(restoredEntry, "", "/plan");
+  await remountComposer();
+  expect(planRequestQuestion()).toBeNull();
+  expect(firstStop()).toBe("Pub B");
   expect(sent()).toHaveLength(0);
+});
+
+it("keeps the words of a map question for the new request, and an area picked by hand for the saved plan", async () => {
+  pinClock();
+  seedStaleRoute();
+  const words = "Two pubs with a garden";
+  const askTheMap = (query: string) => {
+    sessionStorage.setItem(ASK_PLAN_DRAFT_STORAGE_KEY, JSON.stringify({ query, stopIds: [], stopNames: [], cityId: "manchester", origin: "map" }));
+    openLink("city=manchester");
+  };
+  askTheMap(words);
+  await mountComposer();
+  expect(planRequestQuestion()?.textContent).toContain(`New request: ${words}`);
+  await keepExistingPlan();
+  const keptEntry = window.history.state;
+
+  openLink("");
+  await remountComposer();
+  expect(firstStop()).toBe("Pub A");
+  expect(readPlanDraftEnvelope(sessionStorage)?.draft.conciergeQuery).toBe("");
+  await openTune();
+  await editTuneControl("area", "leeds-city-centre");
+  expect(window.location.search).toBe("?city=leeds");
+  await remountComposer();
+  expect(planRequestQuestion()).toBeNull();
+  expect(firstStop()).toBe("Pub A");
+
+  window.history.replaceState(keptEntry, "", "/plan");
+  await remountComposer();
+  await pressStartNewRequest();
+  expect(document.querySelector<HTMLTextAreaElement>("#plan-describe-first-query, #plan-concierge-query")?.value).toBe(words);
+
+  // A second question is a request of its own, not the plan that already waits for that city.
+  saveManchesterPlan();
+  await remountComposer();
+  await press("Restore previous plan");
+  askTheMap("A quiz tonight");
+  await remountComposer();
+  expect(planRequestQuestion()?.textContent).toContain("New request: A quiz tonight");
 });
 
 it("leaves the saved route alone when this browser cannot hold both plans", async () => {

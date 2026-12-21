@@ -73,7 +73,7 @@ import { discardBody } from "@/lib/responseBody";
 import { laneSourceFromSearch, trackEvent, trackMeaningfulCoreAction } from "@/lib/analytics";
 import { planAccountProp } from "@/lib/analyticsEvents";
 import { errorShownKindFromStatus, trackErrorShown } from "@/lib/analyticsErrorShown";
-import { ASK_PLAN_DRAFT_STORAGE_KEY, type AskPlanDraft } from "@/lib/ask/types";
+import { ASK_PLAN_DRAFT_STORAGE_KEY } from "@/lib/ask/types";
 import {
   palDraftAnswers,
   palDraftAttemptKept,
@@ -87,9 +87,10 @@ import {
   stopOneAnchor,
   type PalDraftAttempt,
   type PalPlanDraft,
+  waitingDraftWords,
 } from "@/lib/palPlanHandoff";
 import { shouldAutoGeneratePalHandoffPlan } from "@/lib/planOccasion";
-import { describeAskFromLocation, hasSavedRoute, holdPlanLinkCity, markPlanLink, NO_URL_PREFILL, pickPlanCity, planLinkKept, planLinkOverSavedRoute, planLinkRequest, startPlanLink } from "@/components/plan/planLinkRequest";
+import { describeAskFromLocation, hasSavedRoute, holdPlanLinkCity, markPlanLink, NO_URL_PREFILL, pickPlanCity, planLinkKept, planLinkOverSavedRoute, planLinkRequest, planLinkWords, startPlanLink } from "@/components/plan/planLinkRequest";
 import { recordPlanNudgeTrigger } from "@/lib/identityNudge";
 import { cleanCultureOpener, type CultureOpenerDTO } from "@/lib/cultureCrawl";
 import { readLastCrew, subscribeLastCrew } from "@/lib/lastCrew";
@@ -2277,11 +2278,7 @@ function PlanComposerForm({
     if (askDraftConsumedRef.current || ownedAsk.held) return;
     askDraftConsumedRef.current = true;
     try {
-      // The session copy is read once and REMOVED whichever prefill wins: a
-      // URL that carries its own describe used to leave the draft behind for
-      // the next /plan visit to open on somebody's earlier ask.
       const raw = ownedAsk.raw;
-      if (raw) safeSessionStorage()?.removeItem(ASK_PLAN_DRAFT_STORAGE_KEY);
       // The address is re-read HERE rather than closed over: this effect is
       // scheduled by the mount render, which on a client-side navigation
       // still saw the previous route, so a captured ask would read as none
@@ -2290,15 +2287,14 @@ function PlanComposerForm({
       // The Pal's "Open in Plan" puts its ask in the address; Ask the map
       // leaves it to prefill the field. Either way the drafted pubs ride
       // with that ask, and only with it.
-      if (askOnScreen) {
-        palDraftRef.current = palPlanDraftFor(raw, askOnScreen);
-        return;
-      }
-      if (!raw) return;
-      const parsed = JSON.parse(raw) as AskPlanDraft;
-      const query = typeof parsed?.query === "string" ? parsed.query.trim().slice(0, 500) : "";
+      const query = askOnScreen ?? waitingDraftWords(raw, explicitPlanCity(window.location.search));
       if (!query) return;
+      // The session copy is read once and REMOVED whichever prefill wins: a
+      // URL that carries its own describe used to leave the draft behind for
+      // the next /plan visit to open on somebody's earlier ask.
+      if (raw) safeSessionStorage()?.removeItem(ASK_PLAN_DRAFT_STORAGE_KEY);
       palDraftRef.current = palPlanDraftFor(raw, query);
+      if (askOnScreen) return;
       routeSaveRevoked.current = true;
       void Promise.resolve().then(() => {
         adoptFreshAsk(query);
@@ -4279,13 +4275,14 @@ export default function PlanComposer({ starter = null, areaTimeFits = null, more
   const requestId = hydrated && accountGeneration === 0 ? planLinkRequest({ ask: describeAskFromLocation().ask, city: destinationCity, otherCity: conflict, savedRoute, alternative }) : null;
   const linkAsk = handoffAsk ?? requestId;
   const link = palRequest ? null : planLinkOverSavedRoute({ ask: linkAsk, sends: handoffAsk !== null, savedAsk: recovery?.intent.conciergeQuery ?? "", savedRoute, otherCity: conflict });
+  const waitingWords = hydrated && accountGeneration === 0 ? planLinkWords(ownedAsk.raw, destinationCity) : null;
   const incomingRequest = palRequest || link === "ask";
   // The composer sends the handoff ask as soon as it mounts, so it waits until the held request's owner is known.
   // Once open for that ask it stays mounted: a later account answer must not replace the reader's work.
   const openedForAsk = linkAsk !== null && openedAsk === linkAsk;
   const waitsForAccount = onboarding || (!openedForAsk && !identityUnavailable && (incomingRequest || (Boolean(handoffAsk) && ownedAsk.held)));
   const keepExisting = planLinkKept(linkAsk);
-  const freshRequest = Boolean(alternative && requestId && link !== "open" && (requestId !== alternative.requestId || (link === "ask" && requestId !== alternative.otherRequestId)));
+  const freshRequest = Boolean(alternative && requestId && link !== "open" && (requestId !== alternative.requestId || (link === "ask" && (waitingWords !== null || requestId !== alternative.otherRequestId))));
   const hasExisting = Boolean(link || handoff?.heldVenueId || recoveredDraft || recoveredRouteDraft || recoveredIntake.hasDurableDraft);
   const choosing = (incomingRequest || freshRequest) && identityResolved && (hasExisting || Boolean(alternative)) && (!alternative || freshRequest) && !keepExisting && alternative?.phase !== "deferred";
   // Without the account, a request waits beside an older plan and never replaces it.
@@ -4366,7 +4363,7 @@ export default function PlanComposer({ starter = null, areaTimeFits = null, more
   }
   const question = choosing || askBesideForm ? <PlanRequestQuestion
     existing={`${savedStops[0]?.venueName || "your kept pub"}${handoff?.area ? ` · ${acceptedPlanAreaLabel(handoff.area)}` : ""}`}
-    request={requestId} error={switchError} focusFirst={askedByHand}
+    request={waitingWords ?? requestId} error={switchError} focusFirst={askedByHand}
     onKeep={() => { markPlanLink(linkAsk, "kept"); readAnswerAgain(); setAskedByHand(false); }} onStart={() => switchPlan()}
   /> : null;
   // An open form stays mounted under the question, so an answer never costs the reader their edits.
