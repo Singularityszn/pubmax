@@ -394,6 +394,8 @@ export default function NightCrawlMode({ planId, initialState, savedStops = [], 
 
   const copyMystery = useMemo(() => copy ? planCopyMystery(copy) : null, [copy]);
   const visitedPositions = planVisitedRevealPositions(plan);
+  /** From the copy, a tap is done only once the server has it. */
+  const waitsForSignal = (position: number) => Boolean(copy && optimistic[position] && !visitedPositions.includes(position));
   const stops = plan.stops;
   const closures = new Map(planStopsAhead(plan, stops).map((stop) => [stop.position, stop.closure]));
   const offlineNote = <CrawlOfflineNote gap={useCrawlOfflinePack((stops.length > 0 ? stops : savedStops).map((stop) => stop.venueId), planId)} />;
@@ -575,7 +577,7 @@ export default function NightCrawlMode({ planId, initialState, savedStops = [], 
                 <span
                   key={`pip-${view.stop.venueId}-${view.index}`}
                   className="nightCrawl__pip"
-                  data-state={view.slot === "done" ? "done" : view.slot === "current" ? "now" : "todo"}
+                  data-state={view.slot === "done" ? waitsForSignal(view.stop.position) ? "todo" : "done" : view.slot === "current" ? "now" : "todo"}
                 />
               ))}
             </div>
@@ -590,7 +592,7 @@ export default function NightCrawlMode({ planId, initialState, savedStops = [], 
         {stack.map((view) => {
           if (view.slot === "done") {
             const disposition = view.disposition ?? "none";
-            const waiting = Boolean(copy && optimistic[view.stop.position] && !visitedPositions.includes(view.stop.position));
+            const waiting = waitsForSignal(view.stop.position);
             const mark = waiting ? String(view.index + 1) : disposition === "arrived" ? "✓" : disposition === "skipped" ? "→" : String(view.index + 1);
             return (
               <div key={`done-${view.stop.venueId}`} className="nightCrawl__done" data-disposition={waiting ? "none" : disposition}>
