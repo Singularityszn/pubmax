@@ -121,6 +121,11 @@
   margin: 0;
 }
 
+/* A one-line answer leaves the open area panel (35vh) no room above its button. */
+.nmnStatusFail:has(+ .nmnFootArea .nmnAreaPanelOpen) {
+  min-height: 35vh;
+}
+
 .nmnSpinner {
   width: 18px;
   height: 18px;
