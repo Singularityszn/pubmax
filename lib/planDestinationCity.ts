@@ -61,11 +61,18 @@ export function planComposerVenueIndexPath(cityId?: CityId | null): string {
   return CITIES[cityId ?? DEFAULT_CITY_ID].slimVenuesPath;
 }
 
-export function replacePlanCityInLocation(city: CityId | null): void {
+/** The night area an address asks for, which also decides its city. */
+export function explicitPlanArea(search: string): string | null {
+  const area = new URLSearchParams(search).get("to");
+  return nightAreaCityIdForSlug(area) ? area : null;
+}
+
+export function replacePlanCityInLocation(city: CityId | null, area: string | null = null): void {
   const url = new URL(window.location.href);
   url.searchParams.delete("to");
-  if (city) url.searchParams.set("city", city);
-  else url.searchParams.delete("city");
+  url.searchParams.delete("city");
+  if (area) url.searchParams.set("to", area);
+  else if (city) url.searchParams.set("city", city);
   window.history.replaceState(window.history.state, "", url);
 }
 
