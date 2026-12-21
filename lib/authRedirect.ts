@@ -1,6 +1,8 @@
+import { holdGuestPlanForLink } from "@/lib/planSignIn";
 import { bindPubVisitAttempt } from "@/lib/pubVisitReturn";
 import { canonicalAuthStartUrl, siteOrigin } from "@/lib/siteUrl";
 import { accountClaimReturnToFromUrl } from "@/lib/accountClaimReturnTo";
+import { AUTH_ATTEMPT_TTL_MS, noteTabAttempt } from "@/lib/guestPlanProof";
 import { applyStorageMutations, type AuthFragmentStorage, type StorageMutation } from "@/lib/authFragmentStorage";
 
 export type { AuthFragmentStorage } from "@/lib/authFragmentStorage";
@@ -37,7 +39,6 @@ const AUTH_ACTIVE_ATTEMPT_KEY = "pubmax_auth_active_attempt";
 const AUTH_TAB_ATTEMPT_KEY = "pubmax_auth_tab_attempt";
 const AUTH_RETURN_FRAGMENT_PREFIX = "pubmax_auth_return_fragment:";
 const AUTH_ATTEMPT_LOCK_NAME = "pubmax-auth-attempt";
-const AUTH_ATTEMPT_TTL_MS = 60 * 60 * 1000;
 const AUTH_ATTEMPT_ID_PATTERN = /^[0-9a-f]{32}$/;
 
 export const AUTH_CALLBACK_MARKER = "_authCallback";
@@ -456,6 +457,8 @@ export function beginAuthAttempt(
       return { ok: false, message: AUTH_STORAGE_UNAVAILABLE_MESSAGE };
     }
     bindPubVisitAttempt(persistentStorage, destination.pathname + destination.search, id);
+    noteTabAttempt(tabStorage, id, expiresAt);
+    holdGuestPlanForLink(persistentStorage, tabStorage, id, expiresAt);
     return { ok: true, id, callbackUrl };
   } catch {
     return { ok: false, message: AUTH_STORAGE_UNAVAILABLE_MESSAGE };
