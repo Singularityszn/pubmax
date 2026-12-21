@@ -82,28 +82,3 @@ export default function NearMeEmptyAnswer({ place, filter, onRetry, onClear }: {
     </div>
   );
 }
-
-/**
- * The index would not answer.
- *
- * NOT the coverage card: that one says "We haven't mapped pubs in {area} yet"
- * and offers a form asking us to map it, which over a borough we have mapped
- * for a year is a claim about the AREA made from a fact about US (PlanAstra,
- * section 2.4). This says what happened and offers the one thing that helps.
- */
-export function NearMeReadUnavailable({
-  areaLabel,
-  onRetry,
-}: {
-  areaLabel: string;
-  onRetry: PressHandler;
-}) {
-  return (
-    <div className="nmnStatus nmnStatusFail" role="status">
-      <p>We could not read the pub list for {areaLabel} just now.</p>
-      <ReadyButton type="button" className="nmnRetry nmnRetryGhost" onClick={onRetry}>
-        <RotateCw size={16} aria-hidden="true" /> Try again
-      </ReadyButton>
-    </div>
-  );
-}

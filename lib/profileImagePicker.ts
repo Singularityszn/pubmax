@@ -11,7 +11,7 @@
 //    they already took. The avatar input carried `capture="environment"` and
 //    the founder could therefore never choose an existing picture. There is no
 //    seam for it here: nothing exports a capture attribute, and
-//    `__tests__/profilePhotoPicker.test.ts` fails the tree if one comes back.
+//    `__tests__/profilePhotoPicker.test.ts` opens each picker and checks it.
 //
 // 2. The accept list has to name what an iPhone actually holds. iOS stores
 //    photos as HEIC, and Safari matches the accept list against the library's

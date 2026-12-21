@@ -4,11 +4,20 @@ vi.mock("@/lib/supabase", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/supabase")>();
   return { ...actual, isSupabaseConfigured: () => false };
 });
+const completionRead = vi.hoisted(() => ({ fails: false }));
+vi.mock("@/lib/planStore", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/planStore")>();
+  return {
+    ...actual,
+    planCompletionResult: async (id: string) =>
+      completionRead.fails ? { ok: false, error: "error" } : actual.planCompletionResult(id),
+  };
+});
 vi.mock("@/lib/authServer", () => ({
   callerUserId: async (request: Request) => request.headers.get("x-test-user"),
 }));
 
-import { POST as SAVE_RECAP } from "@/app/api/plans/[id]/recap/route";
+import { GET as READ_RECAP, POST as SAVE_RECAP } from "@/app/api/plans/[id]/recap/route";
 import { __resetNightMemoryStore, listNightMemories, listNightMoments } from "@/lib/nightMemoryStore";
 import { pendingPlanRecapFromCompletion } from "@/lib/planRecap";
 import { __resetPendingPlanRecapStore } from "@/lib/pendingPlanRecapStore";
@@ -53,6 +62,22 @@ describe("completed Plan recap promotion", () => {
     if (!completed.ok) throw new Error("completion fixture failed");
     return { ...created, completion: completed.completion };
   }
+
+  it("never calls a finished night unfinished when the completion read fails", async () => {
+    const { plan: { plan: { id } }, memberToken } = await completedPlan();
+    const readAsMember = () => READ_RECAP(new Request(`http://localhost/api/plans/${id}/recap`, {
+      headers: { cookie: `pubmax_plan_member_${id}=${encodeURIComponent(memberToken)}` },
+    }), ctx(id));
+
+    completionRead.fails = true;
+    const failed = await readAsMember();
+    completionRead.fails = false;
+    expect(failed.status).toBe(503);
+    expect(await failed.json()).toMatchObject({ code: "PLAN_STORE_UNAVAILABLE", retryable: true });
+
+    const retried = await readAsMember();
+    expect(await retried.json()).toMatchObject({ visibility: "member", completed: true, stopCount: 3 });
+  });
 
   it("returns a bad request for a signed-in recap without a JSON object", async () => {
     const id = "11111111-1111-4111-8111-111111111111";

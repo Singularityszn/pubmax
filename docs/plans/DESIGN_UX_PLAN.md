@@ -190,7 +190,7 @@ Sizes: S is up to one day, M is two to three days, L is about one week.
 |---|---|---|
 | 3.1 | **Three page shapes, not one.** An answer page (Near, Today, Tonight): the answer card first, then the list. A place page (Borough, Area, Drink, Historic list): a photo or map header, then a ranked list with badges. A data page (Pint Index, Price Pulse, Spoons value, Time machine): a chart or map first. This changes `docs/design/LAUNCH_SCREENS.md`. | M |
 | 3.2 | **Charts on data pages.** Pint Index: a borough map shaded by price and a bar chart by fare zone. Price Pulse already has one bar; give it the same chart style. | M |
-| 3.3 | **A map on each crawl route page.** Put the route picture at the top (`app/crawls/RouteThumbnail.tsx` exists), show the stops as a timeline, and show prices as price badges. | S |
+| 3.3 | **A map on each crawl route page.** Put the route picture at the top (`components/crawls/RouteThumbnail.tsx` exists), show the stops as a timeline, and show prices as price badges. | S |
 | 3.4 | **Bring `/ledger`, `/area` and `/drink` onto the shared shell.** The same menu, buttons, corners and price badges as the rest. | S |
 | 3.5 | **Answer first, sources last.** Move "Page prepared ..." and other source notes to one "Sources and dates" fold at the foot of each page. Nothing is removed. | S |
 

@@ -19,7 +19,7 @@ import { nearPriceTrustObservedAt } from "@/lib/nearPriceTrust";
 import { formatPrice } from "@/lib/venues";
 import { acceptNearVenue, VENUE_ACCEPTANCE_STORAGE_ERROR, type RawAcceptedArea } from "@/lib/venueAcceptance";
 import { venueMapUrl } from "@/lib/venueMapUrl";
-import { loadSlimVenuesForCity } from "@/lib/venuesSlim";
+import { loadSlimVenuesForCityResult } from "@/lib/venuesSlim";
 import {
   boroughsWithPrices,
   cheapestGuinnessNearby,
@@ -67,7 +67,7 @@ import {
 } from "@/components/nearme/useNearPriceTrust";
 import NearPriceEvidencePanel from "@/components/nearme/NearPriceEvidencePanel";
 import NearCheapestAnything from "@/components/nearme/NearCheapestAnything";
-import NearMeEmptyAnswer, { NearMeFilterNote, NearMeReadUnavailable, type NearMeFilterView, type PressHandler } from "@/components/nearme/NearMeEmptyAnswer";
+import NearMeEmptyAnswer, { NearMeFilterNote, type NearMeFilterView, type PressHandler } from "@/components/nearme/NearMeEmptyAnswer";
 import { useAnswerHandoff } from "@/components/nearme/useAnswerHandoff";
 import {
   nearGuinnessRows,
@@ -86,8 +86,6 @@ type LocateState = "idle" | "requesting" | "ready" | "denied" | "unavailable";
 
 /** Why we're answering from a patch instead of the viewer's own spot. */
 type PatchReason = "denied" | "unavailable" | "none" | null;
-/** Whether the priced index answered: absent rows and a failed read are two findings. */
-type SlimReadState = "unknown" | "ready" | "unavailable";
 /** The ask a retry re-runs, recorded by whichever answer path served it. */
 type RetryTarget =
   | { kind: "patch"; patch: NightPatch; reason: PatchReason; source: NearAnswerSource }
@@ -119,6 +117,8 @@ export type NearMeNowProps = {
   loadPints?: () => Promise<PricedPoint[] | null>;
   /** Map mode: the nearest pub's price for the drink in view, or null when it has none. */
   priceForNearest?: (id: string) => NearestPubPrice | null;
+  /** Map mode: told which pubs the price list names. */
+  onListed?: (ids: readonly string[]) => void;
   /**
    * Map mode: set while the map's filters hide pubs. A short or empty list then
    * names the filters, because it says nothing about how many pubs we hold.
@@ -346,6 +346,7 @@ export default function NearMeNow({
   loadPints,
   filter = null,
   priceForNearest,
+  onListed,
   initialLocation = null,
   initialPatchId = null,
   syncPatchToUrl = false,
@@ -412,11 +413,8 @@ export default function NearMeNow({
       ? { centre: drinkCentre, venues: drinkVenues, lanes: drinkLanesWithGuinness }
       : null;
   const slimRef = useRef<PricedPoint[] | null>(venues ?? null);
-  const loadingSlimRef = useRef<Promise<PricedPoint[]> | null>(null);
-  // Whether the priced index ANSWERED. A caller in map mode is handed the rows
-  // already in memory, so that read has plainly run.
-  const [slimRead, setSlimRead] = useState<SlimReadState>(venues ? "ready" : "unknown");
-  /** The price list was asked for and did not answer, which is not an empty list. */
+  const loadingSlimRef = useRef<Promise<PricedPoint[] | null> | null>(null);
+  /** The pub list or the price list did not answer, which is not an empty list. */
   const [pintsUnread, setPintsUnread] = useState(false);
   // What the reader last asked for, so a retry re-answers THAT rather than
   // dropping them back on the idle screen. Store the target instead of a
@@ -436,10 +434,7 @@ export default function NearMeNow({
   const autoLocateStartedRef = useRef(false);
   const [activeAnswerGeneration, setActiveAnswerGeneration] = useState(0);
   const lastTrackedAnswerRef = useRef(0);
-  const [answerContext, setAnswerContext] = useState<{
-    source: NearAnswerSource;
-    generation: number;
-  } | null>(null);
+  const [answerContext, setAnswerContext] = useState<{ source: NearAnswerSource; generation: number } | null>(null);
   const beginAnswer = useCallback(() => {
     const generation = ++answerGenerationRef.current;
     setActiveAnswerGeneration(generation);
@@ -453,44 +448,31 @@ export default function NearMeNow({
     activeAnswerGeneration,
     answerContext?.generation ?? null,
   );
+  useEffect(() => { if (state === "ready") onListed?.(cards.map((card) => card.id)); }, [cards, onListed, state]);
   const savingLine = showPriceTrust ? nearSavingLine(cards, nearest) : null;
 
   const resolvedMapHref = mapHref ?? mapHrefForCity(cityId);
 
   // Cache the city index on this instance. In map mode, supplied venues replace
   // that cache when filters change, so each answer uses the current pub list.
-  // Never throws to the caller — a miss yields an empty list so the surface
-  // degrades to the patch answer rather than a crash.
-  const loadSlim = useCallback(async (): Promise<PricedPoint[]> => {
+  // Never throws to the caller. A read that failed answers null and is not kept,
+  // so the next answer reads again and no answer mistakes it for an empty area.
+  const loadSlim = useCallback(async (): Promise<PricedPoint[] | null> => {
     if (slimRef.current) return slimRef.current;
-    if (!loadingSlimRef.current) {
-      loadingSlimRef.current = loadSlimVenuesForCity(cityId)
-        .then((rows) => {
-          setSlimRead("ready");
-          return rows;
-        })
-        // A READ WE COULD NOT RUN IS NOT AN EMPTY AREA. The empty list stays,
-        // because every caller here answers with an area rather than hanging on
-        // the locate spinner, but the FAILURE is now recorded beside it: without
-        // it, a shard miss printed "We haven't mapped pubs in Clapham yet" with
-        // a demand form under it, over a borough this product has mapped for a
-        // year (PlanAstra, section 2.4).
-        .catch(() => {
-          setSlimRead("unavailable");
-          return [] as PricedPoint[];
-        })
-        .then((rows) => {
-          slimRef.current = rows;
-          return rows;
-        });
-    }
+    loadingSlimRef.current ??= loadSlimVenuesForCityResult(cityId)
+      .then(({ rows, status }) => (status === "ready" || rows.length > 0 ? rows : null), () => null)
+      .then((rows) => {
+        loadingSlimRef.current = null;
+        if (rows) slimRef.current = rows;
+        return rows;
+      });
     return loadingSlimRef.current;
   }, [cityId]);
   // `ranked` is the list the price rows come from. `slim` answers the rest.
   const loadRanked = useCallback(async () => {
     const [slim, pints] = await Promise.all([loadSlim(), loadPints?.() ?? null]);
-    setPintsUnread(Boolean(loadPints) && pints === null);
-    return { slim, ranked: loadPints ? (pints ?? []) : slim };
+    const ranked = loadPints ? pints : slim;
+    return { slim: slim ?? [], ranked: ranked ?? [], unread: ranked === null };
   }, [loadPints, loadSlim]);
 
   // Answer from a patch centre with the same ranker the located path uses, so
@@ -509,8 +491,9 @@ export default function NearMeNow({
       setOutsideCoverage(null);
       if (reason !== null) setPatchReason(reason);
       void loadRanked()
-        .then(({ slim, ranked }) => {
+        .then(({ slim, ranked, unread }) => {
           if (!ownsAnswer(generation)) return;
+          setPintsUnread(unread);
           try {
             const answer = rankNearMe(next.lat, next.lng, ranked);
             // A centre the reader fell back to (location off or unavailable)
@@ -521,7 +504,7 @@ export default function NearMeNow({
             setScope(answer.scope);
             // Derive this patch's honest coverage tier from the priced pubs actually
             // in the slim index (real counts, no uniform claim).
-            setPatchProfile(derivePatchProfile(next, { venues: slim }));
+            setPatchProfile(unread ? null : derivePatchProfile(next, { venues: slim }));
           } catch {
             setCards([]);
             setNearDrinks(null, []);
@@ -563,8 +546,9 @@ export default function NearMeNow({
     (name: string, answerSource: NearAnswerSource = "picked-area") => {
       const generation = beginAnswer();
       retryTargetRef.current = { kind: "borough", name, source: answerSource };
-      void loadRanked().then(({ ranked }) => {
+      void loadRanked().then(({ ranked, unread }) => {
         if (!ownsAnswer(generation)) return;
+        setPintsUnread(unread);
         setCards(rankBoroughCheapest(ranked, name));
         setNearDrinks(null, []);
         setBorough(name);
@@ -605,14 +589,15 @@ export default function NearMeNow({
   const answerLocation = useCallback((lat: number, lng: number) => {
     const generation = ++answerGenerationRef.current;
     retryTargetRef.current = { kind: "location", lat, lng };
-    void loadRanked().then(({ slim, ranked }) => {
+    void loadRanked().then(({ slim, ranked, unread }) => {
       if (!ownsAnswer(generation)) return;
+      setPintsUnread(unread);
       setActiveAnswerGeneration(generation);
       setNearest(null);
       setNearestPub(null);
       const answer = rankNearMe(lat, lng, ranked);
       setNearestPub(nearestListedPub(lat, lng, slim, answerPubIds(answer)));
-      if (answer.scope === "none" && !loadPints) {
+      if (answer.scope === "none" && !loadPints && !unread) {
         // Located fine, but nothing priced in range — be honest that we do
         // not cover here yet, name the REAL nearest patch, and let them
         // register demand, instead of silently pretending central London.
@@ -655,20 +640,12 @@ export default function NearMeNow({
     else pickBorough(target.name, target.source);
   }, [answerLocation, pickBorough, pickPatch]);
 
-  const retrySlim = useCallback(() => {
-    slimRef.current = null;
-    loadingSlimRef.current = null;
-    setSlimRead("unknown");
-    refreshAnswer();
-  }, [refreshAnswer]);
-
   useEffect(() => {
     if (!venues || slimRef.current === venues) return;
     slimRef.current = venues;
     const generation = answerGenerationRef.current;
     void loadSlim().then(() => {
       if (!ownsAnswer(generation)) return;
-      setSlimRead("ready");
       refreshAnswer();
     });
   }, [loadSlim, ownsAnswer, refreshAnswer, venues]);
@@ -895,12 +872,10 @@ export default function NearMeNow({
           priceTrust={priceTrust}
           guinness={guinness}
           drinks={drinks}
-          slimRead={slimRead}
           loadSlim={loadSlim}
           onPickPatch={pickPatch}
           onPickBorough={pickBorough}
           onLocate={locate}
-          onRetrySlim={(event) => press(event, retrySlim)}
         />
       ) : null}
     </section>
@@ -1215,12 +1190,10 @@ function NearMeAreaAnswer({
   priceTrust,
   guinness,
   drinks,
-  slimRead,
   loadSlim,
   onPickPatch,
   onPickBorough,
   onLocate,
-  onRetrySlim,
 }: {
   scope: NearMeScope;
   filter: NearMeFilterView | null;
@@ -1243,12 +1216,10 @@ function NearMeAreaAnswer({
   priceTrust?: NearPriceTrustView;
   guinness: NearGuinnessAnswer | null;
   drinks: NearDrinksView | null;
-  slimRead: SlimReadState;
-  loadSlim: () => Promise<PricedPoint[]>;
+  loadSlim: () => Promise<PricedPoint[] | null>;
   onPickPatch: (patch: NightPatch) => void;
   onPickBorough: (name: string) => void;
   onLocate: () => void;
-  onRetrySlim: PressHandler;
 }) {
   const loadedOnly = filter?.loadedOnly ?? false;
   const unchecked = Boolean(filter?.read);
@@ -1289,9 +1260,7 @@ function NearMeAreaAnswer({
         drinks={drinks}
       />
       {acceptanceError ? <p className="nmnAcceptError" role="alert">{acceptanceError}</p> : null}
-      {cards.length === 0 && slimRead === "unavailable" ? (
-        <NearMeReadUnavailable areaLabel={areaLabel} onRetry={onRetrySlim} />
-      ) : cards.length === 0 && (filter || onRetryPints) ? (
+      {cards.length === 0 && (filter || onRetryPints) ? (
         <NearMeEmptyAnswer place={`around ${areaLabel}`} filter={filter} onRetry={onRetryPints} onClear={onClearFilters} />
       ) : cards.length === 0 ? (
         <div className="nmnOutside">
@@ -1459,7 +1428,7 @@ function AreaPicker({
   onPickBorough,
 }: {
   activeLabel: string;
-  loadSlim: () => Promise<PricedPoint[]>;
+  loadSlim: () => Promise<PricedPoint[] | null>;
   onPickPatch: (patch: NightPatch) => void;
   onPickBorough: (name: string) => void;
 }) {
@@ -1476,7 +1445,7 @@ function AreaPicker({
     if (!showBoroughs || boroughs.length > 0) return;
     let alive = true;
     void loadSlim().then((slim) => {
-      if (alive) setBoroughs(boroughsWithPrices(slim));
+      if (alive && slim) setBoroughs(boroughsWithPrices(slim));
     });
     return () => {
       alive = false;
@@ -1487,7 +1456,7 @@ function AreaPicker({
     if (!open || patchProfiles) return;
     let alive = true;
     void loadSlim().then((slim) => {
-      if (alive) setPatchProfiles(derivePatchCapabilities({ venues: slim }));
+      if (alive && slim) setPatchProfiles(derivePatchCapabilities({ venues: slim }));
     });
     return () => {
       alive = false;

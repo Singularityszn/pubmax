@@ -3,6 +3,7 @@ import { mkdir } from "node:fs/promises";
 
 import { COMMUNITY_SHEET_FIXTURE_VENUE_ID } from "./helpers/communitySheetFixture";
 import { expectLayoutSettled } from "./helpers/layoutSettled";
+import { interceptMapEngine } from "./helpers/mapEngineRequests";
 
 /**
  * F08/J33 - a blocked map still gets the reader to the venue.
@@ -33,18 +34,12 @@ async function quietFirstRun(page: Page): Promise<void> {
 
 // Block the versioned engine and its retry, including requests made by the opening document.
 test.use({ serviceWorkers: "block" });
-const mapEngine = /\/vendor\/maplibre\/[^/]+\/maplibre-gl\.mjs(?:\?.*)?$/;
 
-async function blockMapLibrary(page: Page): Promise<() => number> {
-  let aborted = 0;
-  await page.route(
-    mapEngine,
-    async (route) => {
-      aborted += 1;
-      await route.abort("failed");
-    },
-  );
-  return () => aborted;
+/** Opens a page with every engine request failed, and proves that one was. */
+async function openWithoutMapLibrary(page: Page, path: string): Promise<void> {
+  const engine = await interceptMapEngine(page, (route) => route.abort("failed"));
+  await page.goto(path);
+  await engine.expectIntercepted();
 }
 
 const fallback = (page: Page) => page.locator(".mapFallback");
@@ -89,12 +84,9 @@ test.describe("a blocked map library keeps the pubs reachable", () => {
       await page.setViewportSize(viewport);
       await page.emulateMedia({ reducedMotion: "reduce" });
       await quietFirstRun(page);
-      const aborted = await blockMapLibrary(page);
-
-      await page.goto("/map");
+      await openWithoutMapLibrary(page, "/map");
 
       await expect(fallback(page)).toBeVisible({ timeout: 45_000 });
-      expect(aborted(), "the map engine was never actually blocked").toBeGreaterThan(0);
       // Opening prices must leave when the map cannot load, so the fallback
       // pub names and directory link stay readable.
       await expect(page.locator(".mapOpeningPreview")).toBeHidden();
@@ -165,9 +157,7 @@ test.describe("a blocked map library keeps the pubs reachable", () => {
     await page.setViewportSize(PHONE);
     await page.emulateMedia({ reducedMotion: "reduce" });
     await quietFirstRun(page);
-    await blockMapLibrary(page);
-
-    await page.goto("/map");
+    await openWithoutMapLibrary(page, "/map");
     await expect(fallback(page)).toBeVisible({ timeout: 45_000 });
     // Nearby prices can reorder while Playwright waits for the first button to settle.
     const clicked = await page.evaluateHandle(() => {
@@ -191,9 +181,7 @@ test.describe("a blocked map library keeps the pubs reachable", () => {
     await page.setViewportSize(PHONE);
     await page.emulateMedia({ reducedMotion: "reduce" });
     await quietFirstRun(page);
-    await blockMapLibrary(page);
-
-    await page.goto(`/map?sel=${VENUE_ID}`);
+    await openWithoutMapLibrary(page, `/map?sel=${VENUE_ID}`);
 
     await expect(spilled(page)).toHaveCount(0);
     await expect(
@@ -206,9 +194,7 @@ test.describe("a blocked map library keeps the pubs reachable", () => {
     await page.setViewportSize(PHONE);
     await page.emulateMedia({ reducedMotion: "reduce" });
     await quietFirstRun(page);
-    await blockMapLibrary(page);
-
-    await page.goto(`/map?sel=${VENUE_ID}&log=1`);
+    await openWithoutMapLibrary(page, `/map?sel=${VENUE_ID}&log=1`);
 
     await expect(spilled(page)).toHaveCount(0);
     // §log-drop intent resolves off the slim index and the venue sheet, and
@@ -224,15 +210,13 @@ test.describe("a blocked map library keeps the pubs reachable", () => {
     await quietFirstRun(page);
     let release!: () => void;
     const held = new Promise<void>((resolve) => { release = resolve; });
-    let requests = 0;
-    await page.route(mapEngine, async (route) => {
-      requests += 1;
+    const engine = await interceptMapEngine(page, async (route) => {
       await held;
       await route.continue();
     });
     try {
       await page.goto("/map", { waitUntil: "domcontentloaded" });
-      await expect.poll(() => requests).toBeGreaterThan(0);
+      await engine.expectRequested();
       await expect(page.locator('[data-map-canvas="unavailable-timeout"]')).toBeVisible({ timeout: 30_000 });
       await expect(fallback(page)).toContainText("Map didn't finish loading");
       await expect(page.locator(".mapLoading")).toHaveCount(0);
@@ -252,9 +236,7 @@ test.describe("a blocked map library keeps the pubs reachable", () => {
     await quietFirstRun(page);
 
     let blocking = true;
-    let requests = 0;
-    await page.route(mapEngine, async (route) => {
-      requests += 1;
+    const engine = await interceptMapEngine(page, async (route) => {
       if (blocking) {
         await route.abort("failed");
         return;
@@ -263,8 +245,9 @@ test.describe("a blocked map library keeps the pubs reachable", () => {
     });
 
     await page.goto("/map");
+    await engine.expectIntercepted();
     await expect(fallback(page)).toBeVisible({ timeout: 45_000 });
-    const blockedRequests = requests;
+    const blockedRequests = engine.requests();
 
     blocking = false;
 
@@ -275,7 +258,7 @@ test.describe("a blocked map library keeps the pubs reachable", () => {
     // a trace (e2e/AGENTS.md, "a lone click is not a wait for hydration").
     await expect(async () => {
       await page.locator(".mapFallbackRetry").click();
-      await expect.poll(() => requests, { timeout: 5_000 }).toBeGreaterThan(blockedRequests);
+      await expect.poll(engine.requests, { timeout: 5_000 }).toBeGreaterThan(blockedRequests);
     }).toPass({ timeout: 45_000 });
     await expect(page.locator(".maplibreMap")).toBeVisible({ timeout: 45_000 });
     await expect(fallback(page)).toHaveCount(0);
@@ -312,9 +295,7 @@ test.describe("a bad venue id lands somewhere a reader can act", () => {
     await page.setViewportSize(PHONE);
     await page.emulateMedia({ reducedMotion: "reduce" });
     await quietFirstRun(page);
-    await blockMapLibrary(page);
-
-    await page.goto(`/map?sel=${MISSING_VENUE_ID}`);
+    await openWithoutMapLibrary(page, `/map?sel=${MISSING_VENUE_ID}`);
 
     await expect(spilled(page)).toHaveCount(0);
     await expect(fallback(page)).toBeVisible({ timeout: 45_000 });
