@@ -285,6 +285,8 @@ export async function readVitals(page: Page): Promise<VitalsReading> {
 export type PrimaryInteraction = {
   /** Playwright selector for the control. */
   selector: string;
+  /** Used instead of `selector` at the desktop viewport. */
+  desktopSelector?: string;
   kind: "click" | "type";
   /** Typed when `kind` is "type". */
   text?: string;
@@ -292,19 +294,29 @@ export type PrimaryInteraction = {
   label: string;
 };
 
+/**
+ * A marked control, or the one control inside a marked slot such as Screen's.
+ * A loading sample is inert but still has a box, so it would pass as visible.
+ */
+const MARKED_PRIMARY =
+  ":is(:is(a, button)[data-primary-action], [data-primary-action] :is(a, button)):not([data-sample-skeleton] *)";
+
 export const PRIMARY_INTERACTIONS: Record<string, PrimaryInteraction> = {
   "/": {
-    selector: "[data-primary-action] a, [data-primary-action] button",
+    selector: MARKED_PRIMARY,
+    // From 768px the pour hero paints its own primary. The phone hero keeps its
+    // marked control in a 1px clipped box, which still counts as visible.
+    desktopSelector: ".dpCtaPrimary",
     kind: "click",
     label: "the landing's one painted primary",
   },
   "/tonight": {
-    selector: "[data-primary-action] a, [data-primary-action] button",
+    selector: MARKED_PRIMARY,
     kind: "click",
-    label: "Open the map",
+    label: "Plan a pub crawl",
   },
   "/today": {
-    selector: "[data-primary-action] a, [data-primary-action] button",
+    selector: MARKED_PRIMARY,
     kind: "click",
     label: "Find my pint",
   },
@@ -426,10 +438,14 @@ export async function exercisePrimaryAction(page: Page, routePath: string): Prom
     console.log(`[cwv][pal-question] ${Date.now() - started} ms from Ask to question or loading`);
     return true;
   }
-  const phoneMap = interactionPath === "/map" && page.viewportSize()?.width === VITALS_DEVICES.mobile.viewport.width;
+  const width = page.viewportSize()?.width;
+  const phoneMap = interactionPath === "/map" && width === VITALS_DEVICES.mobile.viewport.width;
+  const selector = width === VITALS_DEVICES.desktop.viewport.width
+    ? interaction.desktopSelector ?? interaction.selector
+    : interaction.selector;
   const control = phoneMap
     ? await mobileMapShellControl(page, "more")
-    : page.locator(interaction.selector).first();
+    : page.locator(selector).filter({ visible: true }).first();
   try {
     await control.waitFor({ state: "visible", timeout: 20_000 });
   } catch {

@@ -47,6 +47,7 @@ import {
 import { useInspectorTabs } from "./inspector/useInspectorTabs";
 import { usePresence } from "./inspector/usePresence";
 import { useVenueShare } from "./inspector/useVenueShare";
+import PubSaveReturn from "@/components/savedpubs/PubSaveReturn";
 import VenueInspectorHeader from "./inspector/VenueInspectorHeader";
 import VenueOverviewTab from "./inspector/VenueOverviewTab";
 import { useRecoveredPriceFocus } from "./inspector/PriceEditorHandoff";
@@ -494,7 +495,7 @@ export default function VenueInspector({
     setLastTrainDecision(null);
   }
 
-  return (
+  const inspector = (
     <section
       ref={revealRootRef}
       className={`venueInspector ${currentRevealRootClasses}${revealRecord ? " venueRevealRecords" : ""}`.trim()}
@@ -664,4 +665,5 @@ export default function VenueInspector({
       ) : null}
     </section>
   );
+  return <PubSaveReturn venueId={venue.id} kind={venue.kind} noticeInHeader>{inspector}</PubSaveReturn>;
 }

@@ -45,13 +45,14 @@ async function openVenueSheet(page: Page) {
 // A known seed venue id (lib/pintDropSeeds.ts) - the same pub the Golden
 // Thread spec drives, so the sheet reliably has content around the card.
 /**
- * The composer is FOLDED behind the Overview's one price door (lib/pintTrust.ts,
- * `overviewPriceDoor`): take the door, and the form it opens is the submit card.
- * A server-painted control can drop the first tap before hydration, so the tap
- * is retried until the form answers.
+ * The composer is FOLDED behind one price door: the Overview's
+ * (lib/pintTrust.ts, `overviewPriceDoor`), or on a phone the sheet header's
+ * (VenueHero), which then replaces it. Take the door, and the form it opens is
+ * the submit card. A server-painted control can drop the first tap before
+ * hydration, so the tap is retried until the form answers.
  */
 async function openPriceComposer(venueSheet: Locator): Promise<Locator> {
-  const door = venueSheet.locator('[data-price-door="log"]');
+  const door = venueSheet.locator('[data-price-door="log"], .venueHeroLog:not([disabled])').first();
   const submit = venueSheet.locator(".venuePriceSubmit");
   await expect(async () => {
     await door.click();
@@ -154,10 +155,8 @@ async function installContributorBoundary(
       "Bearer pubmaxx-e2e-access-token",
     );
     if (route.request().method() === "POST") {
-      expect(route.request().postDataJSON()).toEqual({
-        handle: "night_owl",
-        dateOfBirth: "2015-02-03",
-      });
+      // The claim card asks no date of birth (e2e/claim-no-birth-date.spec.ts).
+      expect(route.request().postDataJSON()).toEqual({ handle: "night_owl" });
       onboardingComplete = true;
       await route.fulfill({
         status: 201,
@@ -295,7 +294,8 @@ test("an over-limit drink price is blocked before any network attempt", async ({
   });
   await installContributorBoundary(page, { requireOnboarding: false });
 
-  const response = await page.goto(`/map?sel=${SEED_VENUE_ID}`);
+  // A beer price opens the Pint Drop composer; a drink lens opens this form.
+  const response = await page.goto(`/map?sel=${SEED_VENUE_ID}&drink=wine`);
   expect(response?.status()).toBe(200);
 
   const venueSheet = page.locator('.mobileSheetPortal[data-sheet-kind="venue"]');
@@ -375,30 +375,15 @@ test("a drinker logs tonight's price after completing private signup", async ({
     };
   });
 
-  const response = await page.goto(`/map?sel=${SEED_VENUE_ID}`);
-  expect(response?.status()).toBe(200);
-
-  // The claim card is a modal with a backdrop, so EXPANDING the sheet is not
-  // possible until it closes: every tap lands on the backdrop and the retry
-  // loop spends the whole test budget. The sheet is only needed here for the
-  // z-index comparison below, which its presence answers; it is expanded once
-  // the handle is claimed, through `openVenueSheet` further down.
-  const venueSheet = page.locator('.mobileSheetPortal[data-sheet-kind="venue"]');
-  await expect(venueSheet).toBeVisible();
-
+  // The claim card opens on the account routes, not over the map
+  // (components/identity/AccountOnboarding.tsx).
+  await page.goto("/today");
   const onboarding = page.getByRole("dialog", {
     name: "Let's get you in",
   });
   await expect(onboarding).toBeVisible();
   await expect(onboarding.getByLabel("Your handle")).toBeVisible();
   await expect(onboarding.getByLabel("Date of birth")).toHaveCount(0);
-  const onboardingZ = await onboarding.evaluate((element) =>
-    Number.parseInt(getComputedStyle(element.parentElement!).zIndex, 10),
-  );
-  const venueSheetZ = await venueSheet.evaluate((element) =>
-    Number.parseInt(getComputedStyle(element).zIndex, 10),
-  );
-  expect(onboardingZ).toBeGreaterThan(venueSheetZ);
   const handleField = onboarding.getByLabel("Your handle");
   await handleField.fill("night_owl");
   await expect(handleField).toHaveValue("night_owl");
@@ -409,10 +394,12 @@ test("a drinker logs tonight's price after completing private signup", async ({
   await expect(claimHandle).toBeEnabled();
   await claimHandle.click();
   await expect(onboarding).toHaveCount(0);
-  await openVenueSheet(page);
 
-  // The submit card lives on the Overview tab, the tab the sheet opens on,
-  // folded behind the one price door until the drinker takes it.
+  // A beer price opens the Pint Drop composer; a drink lens opens this form.
+  const response = await page.goto(`/map?sel=${SEED_VENUE_ID}&drink=wine`);
+  expect(response?.status()).toBe(200);
+  const venueSheet = await openVenueSheet(page);
+
   const submit = await openPriceComposer(venueSheet);
   // The copy uses a typographic apostrophe, so match the shape, not the glyph.
   await expect(submit.getByRole("heading", { name: /What.s it tonight\?/ })).toBeVisible();
@@ -450,6 +437,7 @@ test("a drinker logs tonight's price after completing private signup", async ({
 
   // First valid contribution proceeds directly after completed signup. Date of
   // birth is a private profile field, not a contribution gate.
+  await submit.getByRole("radio", { name: "Beer", exact: true }).click();
   await priceField.fill("4.20");
   await attachBill(submit);
   await logButton.click();
@@ -483,10 +471,10 @@ test("a drinker logs tonight's price after completing private signup", async ({
   await expect(submit.getByText("Its pin now shows this dot.")).toBeVisible();
   await expect(submit).not.toContainText(/second independent drinker/i);
 
-  // The venue card carries the same price on its own row.
-  const communityRow = venueSheet.locator(".communityPriceRow");
-  await expect(communityRow).toBeVisible();
-  await expect(communityRow).toContainText("£4.20");
+  // The venue card carries the same price among its drink prices.
+  const drinkPrices = venueSheet.getByRole("region", { name: /^Drink prices at / });
+  await expect(drinkPrices).toContainText("Beer");
+  await expect(drinkPrices).toContainText("£4.20");
 
   // And the number the map gate actually reads. Every submission in this test
   // came from one stable account, so however many times it tapped, the venue
@@ -502,17 +490,9 @@ test("a drinker logs tonight's price after completing private signup", async ({
     corroborations: 1,
   });
 
-  // Provenance is not flattened: whatever the pub had before the submission -
-  // a sourced/baseline price row, or the honest "no price yet" nudge - is still
-  // there underneath the new community row, not overwritten by it.
-  await expect
-    .poll(
-      async () =>
-        (await venueSheet.locator(".contributorPrice:not(.communityPriceRow)").count()) +
-        (await venueSheet.locator(".firstDropNudge").count()),
-      { message: "the price on record should survive a community submission" },
-    )
-    .toBeGreaterThan(0);
+  // Provenance is not flattened: the price the pub had before the submission
+  // is still on record, offered beside the new one, not overwritten by it.
+  await expect(submit.getByRole("button", { name: /^£5\.00\s*on record$/ })).toBeVisible();
 
   expect(errors).toEqual([]);
 
@@ -573,7 +553,7 @@ test("a person can log soft-drink, alcohol-free and coffee prices from the pub s
   const boundary = await installContributorBoundary(page, {
     requireOnboarding: false,
   });
-  const response = await page.goto(`/map?sel=${NO_ALCOHOL_VENUE_ID}`);
+  const response = await page.goto(`/map?sel=${NO_ALCOHOL_VENUE_ID}&drink=soft-drink`);
   expect(response?.status()).toBe(200);
 
   const venueSheet = await openVenueSheet(page);
@@ -606,12 +586,11 @@ test("a person can log soft-drink, alcohol-free and coffee prices from the pub s
     ).toBe(Number(entry.price));
   }
 
-  // The default pint lane has no submitted beer, so menu order leads with
-  // alcohol-free. Coffee remains its own row rather than replacing another
-  // category's observation.
+  // The Soft drinks lens leads the pub's price row with its own drink. Coffee
+  // remains its own row rather than replacing another category's observation.
   const communityRow = venueSheet.locator(".communityPriceRow");
-  await expect(communityRow).toContainText("Alcohol-free");
-  await expect(communityRow).toContainText("£4.60");
+  await expect(communityRow).toContainText("Soft drinks");
+  await expect(communityRow).toContainText("£2.80");
   const coffeeRow = venueSheet.locator(".venueDrinkPriceRow", {
     hasText: "Coffee",
   });

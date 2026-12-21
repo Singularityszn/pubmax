@@ -4,7 +4,7 @@
   align-items: baseline;
   justify-content: space-between;
   gap: var(--space-1) var(--space-2);
-  padding-inline: var(--space-3);
+  padding-inline: var(--space-1);
   color: var(--color-text-muted);
   font-size: var(--text-xs);
 }
@@ -19,14 +19,17 @@
 }
 
 .mapPhoneVenueList .mapVenueListSort {
-  padding-bottom: var(--space-2);
+  padding: var(--space-3) var(--space-1) var(--space-1);
+  flex-wrap: wrap;
 }
 
 .mapPhoneVenueList .mapVenueListItem {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  padding-inline: var(--space-1);
   gap: var(--space-1) var(--space-3);
   align-items: center;
+  align-content: center;
   padding-block: var(--space-3);
 }
 
@@ -36,13 +39,27 @@
 
 .mapPhoneVenueList .mapVenueListItemName,
 .mapPhoneVenueList .mapVenueListItemMeta {
-  grid-column: 1;
+  grid-column: 2;
+  padding-inline: 0;
   overflow-wrap: anywhere;
+}
+
+.mapPhoneVenueList .mapVenueThumbnail {
+  grid-column: 1;
+  grid-row: 1 / 3;
 }
 
 .mapPhoneVenueList .mapVenueListItemName {
   font-family: var(--font-display);
   font-size: var(--text-base);
+  align-self: end;
+  letter-spacing: var(--tracking-tight);
+}
+
+.mapPhoneVenueList .mapVenueListItemMeta {
+  align-self: start;
+  line-height: var(--leading-snug);
+  color: var(--color-text-muted);
 }
 
 .mapPhoneVenueList .mapVenueListItemMeta:empty {
@@ -50,12 +67,20 @@
 }
 
 .mapPhoneVenueAmount {
-  grid-column: 2;
+  grid-column: 3;
   grid-row: 1 / 3;
   font-family: var(--font-data);
   font-size: var(--text-base);
   font-variant-numeric: tabular-nums;
   font-weight: 700;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius);
+  background: var(--color-surface-panel);
+}
+
+@media (max-width: 360px) {
+  .mapPhoneVenueList .mapVenueListItem { column-gap: var(--space-2); }
+  .mapPhoneVenueList .mapVenueThumbnail { width: 44px; }
 }
 
 .mapPhoneVenueList .mapVenueListItem:active {

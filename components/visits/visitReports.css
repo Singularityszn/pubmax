@@ -231,7 +231,6 @@
 }
 
 .visitReportDate input,
-.visitReportHandle,
 .visitReportNote {
   box-sizing: border-box;
   width: 100%;
@@ -243,8 +242,7 @@
   font: inherit;
 }
 
-.visitReportDate input,
-.visitReportHandle {
+.visitReportDate input {
   min-height: 44px;
   padding: 0.55rem 0.65rem;
 }
@@ -328,7 +326,6 @@
 .visitChip:focus-visible,
 .visitReportSubmit:focus-visible,
 .visitReportDate input:focus-visible,
-.visitReportHandle:focus-visible,
 .visitReportNote:focus-visible {
   outline: 3px solid var(--color-focus);
   outline-offset: 2px;
