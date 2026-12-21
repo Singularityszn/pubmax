@@ -299,11 +299,16 @@ const FIND_DESK_RE =
 const REPORT_OCCUPANCY_RE =
   /\b(it'?s (?:empty|full|rammed|packed|heaving)|report (?:the )?(?:crowd|occupancy)|no seats|some seats|log how busy)\b/i;
 
+function trailingPlace(value: string | undefined): string | null {
+  const place = value ? stripTrailingPunctuation(stripTrailingQualifiers(value)) : "";
+  if (!place.includes("&")) return place || null;
+  return isKnownAskPlacePhrase(place) ? place.replace(/\s*&\s*/g, " and ") : null;
+}
+
 /** "in X" at the end of an ask: a PLACE, never a pub. */
 function extractInPlace(query: string): string | null {
-  const match = stripTrailingPunctuation(query).match(/\bin\s+([A-Za-z][A-Za-z\s'-]{1,40})$/i);
-  const place = match?.[1] ? stripTrailingPunctuation(stripTrailingQualifiers(match[1])) : "";
-  return place || null;
+  const match = stripTrailingPunctuation(query).match(/\bin\s+([A-Za-z][A-Za-z\s&'-]{1,40})$/i);
+  return trailingPlace(match?.[1]);
 }
 
 /**
@@ -315,10 +320,9 @@ function extractInPlace(query: string): string | null {
  */
 function extractNearAnchorName(query: string): string | null {
   const match = stripTrailingPunctuation(query).match(
-    /\b(?:near|nearby|around|round|close to|closest to)\s+([A-Za-z][A-Za-z\s'-]{1,40})$/i,
+    /\b(?:near|nearby|around|round|close to|closest to)\s+([A-Za-z][A-Za-z\s&'-]{1,40})$/i,
   );
-  const place = match?.[1] ? stripTrailingPunctuation(stripTrailingQualifiers(match[1])) : "";
-  return place || null;
+  return trailingPlace(match?.[1]);
 }
 
 export function extractArea(query: string): string | null {

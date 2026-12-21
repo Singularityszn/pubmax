@@ -790,17 +790,18 @@ describe("routeAskDeterministically: Pub Pal V0.1 concierge tools", () => {
   });
 
   it.each([
-    "Cheapest pint in Camden",
-    "Cheapest pint in Camden tonight",
-    "Where is the cheapest pint in Camden?",
-    "Where’s the cheapest pint in Camden?",
-    "Where are the cheapest pints in Camden?",
-    "Where can we find the cheapest pints in Camden?",
-    "Where can I get a cheap pint in Camden?",
-  ])("keeps the area on a cheapest-pint question: %s", (query) => {
-    expect(routeAskDeterministically(query)).toEqual([
-      { name: "cheapest_pint_near", args: { area: "Camden" } },
-    ]);
+    ["Cheapest pint in Camden", "Camden"],
+    ["Cheapest pint in Camden tonight", "Camden"],
+    ["Where is the cheapest pint in Enfield?", "Enfield"],
+    ["Where’s the cheapest pint in Camden?", "Camden"],
+    ["Where are the cheapest pints in Camden?", "Camden"],
+    ["Where can we find the cheapest pints in Camden?", "Camden"],
+    ["Where can I get a cheap pint in Camden?", "Camden"],
+    ["Where is the cheapest pint in Barking and Dagenham?", "Barking and Dagenham"],
+    ["Cheapest pint in Kensington and Chelsea", "Kensington and Chelsea"],
+    ["Where are the cheapest pints in Hammersmith & Fulham?", "Hammersmith and Fulham"],
+  ])("keeps the area on a cheapest-pint question: %s", (query, area) => {
+    expect(routeAskDeterministically(query)).toEqual([{ name: "cheapest_pint_near", args: { area } }]);
   });
 
   it("strips a trailing tonight from a now-ask so the area stays a place", () => {
