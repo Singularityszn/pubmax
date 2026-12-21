@@ -124,6 +124,11 @@ export function noteLinkSignIn(local: (WritableStorage & RemovableStorage) | nul
   }
 }
 
+/** A new request for `attemptId` starts without proof. */
+export function forgetLinkSignIn(local: (WritableStorage & RemovableStorage) | null, attemptId: string): void {
+  takeBackLinkSignIn(local, attemptId, null);
+}
+
 /** Takes back the note of `attemptId` and leaves `before`, the note that it replaced. */
 function takeBackLinkSignIn(local: (WritableStorage & RemovableStorage) | null, attemptId: string, before: string | null): void {
   try {

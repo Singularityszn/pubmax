@@ -12,6 +12,7 @@ import {
 import { beginAuthAttempt, captureAuthCallback, releaseAuthAttempt } from "@/lib/authRedirect";
 import { noteLinkSignIn, noteTabAttempt, noteTabSignIn } from "@/lib/guestPlanProof";
 import { guestPlanFromLink, holdGuestPlanForLink, holdGuestPlanForTabSignIn, keepGuestPlanForSignIn, notePlanLinkOpened, planActionDefersHandleClaim, PLAN_LINK_SIGN_IN_KEY, preparePlanActionReturn, showTabPlan } from "@/lib/planSignIn";
+import { noteResetAsked, noteResetSignIn } from "@/lib/passwordResetProof";
 import { keepPubImportReview, readPubImportReview } from "@/lib/pubImportReview";
 
 function sweepableStorage(initial: Record<string, string> = {}) {
@@ -399,6 +400,36 @@ describe("a guest's Plan in this tab", () => {
       if (which === "a link more than an hour old") local.setItem(PLAN_LINK_SIGN_IN_KEY, JSON.stringify({ ...JSON.parse(local.getItem(PLAN_LINK_SIGN_IN_KEY)!), expiresAt: Date.now() - 1 }));
       if (which === "the guest's link after another account signed in") bindDeviceAccountOwner("user-b", local, sweepableStorage());
       expect((await openLink(local, first, "user-a")).getItem(REQUEST)).toBeNull();
+    });
+
+    /** The reset page finishes in a tab that the link opened. */
+    async function resetIn(local: Store, email: string, userId: string) {
+      const tab = sweepableStorage();
+      await noteResetSignIn(local, tab, { access_token: token(userId), user: { email } });
+      noteTabSignIn(tab, token(userId));
+      return tab;
+    }
+
+    it.each([true, false])("is there for the account whose password reset this tab asked for, in both tabs (new tab first: %s)", async (first) => {
+      const { local, session } = guestTab(false);
+      keepGuestPlanForSignIn(local, session);
+      await noteResetAsked(local, session, "Guest@Example.test ");
+      expect(JSON.stringify([local.getItem(PLAN_LINK_SIGN_IN_KEY), session.getItem("pubmax:tab-sign-in:v1")])).not.toMatch(/example/i);
+      const opened = await resetIn(local, "guest@example.test", "user-a");
+      for (const tab of first ? [opened, session] : [session, opened]) bindDeviceAccountOwner("user-a", local, tab);
+      expect([opened.getItem(REQUEST), session.getItem(REQUEST), local.getItem(ROUTE)]).toEqual(["guest request", "guest request", "guest route"]);
+      expect(local.getItem(PLAN_LINK_SIGN_IN_KEY)).toBeNull();
+    });
+
+    it.each(["another account's reset", "a reset from before this request"])("is not there for %s", async (which) => {
+      const { local, session } = guestTab(false);
+      keepGuestPlanForSignIn(local, session);
+      if (which === "a reset from before this request") await resetIn(local, "guest@example.test", "user-a");
+      await noteResetAsked(local, session, "guest@example.test");
+      const other = which === "another account's reset" ? await resetIn(local, "other@example.test", "user-b") : sweepableStorage();
+      const userId = which === "another account's reset" ? "user-b" : "user-a";
+      for (const tab of [other, session]) bindDeviceAccountOwner(userId, local, tab);
+      expect([other.getItem(REQUEST), session.getItem(REQUEST), local.getItem(ROUTE)]).toEqual([null, null, null]);
     });
   });
 });

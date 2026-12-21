@@ -243,6 +243,12 @@ export function holdGuestPlanForLink(local: DraftStorage | null, session: DraftS
   } catch { /* The sign-in can still proceed. */ }
 }
 
+/** This tab keeps a guest's Plan for its sign-in, or holds the copy of a link that did not work. Any other tab leaves the copy alone. */
+export function tabHasPlanForLink(local: DraftStorage | null, session: DraftStorage | null): boolean {
+  const held = readLinkPlan(local);
+  return Boolean(readMarker(session)?.plan) || held !== null && tabOpenedLink(session, held.attempt);
+}
+
 /** The link that a Plan waits for was opened in this tab. The Plan stays in the copy until an account comes through it. */
 export function notePlanLinkOpened(local: DraftStorage | null, session: DraftStorage | null, attempt: string): void {
   if (readLinkPlan(local)?.attempt === attempt) noteOpenedLink(session, attempt);
