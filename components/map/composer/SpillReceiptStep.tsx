@@ -76,14 +76,12 @@ export function SpillReceiptStep({
       <label className="spillCameraBtn">
         <Receipt size={20} />
         <span>{RECEIPT_PHOTO_ACTION}</span>
-        {/* `capture` names the rear camera where there is one and is ignored on
-            a desktop, so one input serves the camera and the library both. */}
+        {/* No `capture`: on a phone it opens the camera and leaves the photo
+            library out. */}
         <input
           ref={receiptInputRef}
           type="file"
           accept={PHOTO_ACCEPT}
-          // eslint-disable-next-line no-restricted-syntax -- #5274 removes it
-          capture="environment"
           aria-label="The bill: snap or upload a photo of the bill"
           onChange={(event) => pickPhoto("receipt", event.target.files?.[0], event.target)}
         />
