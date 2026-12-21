@@ -14,7 +14,7 @@
 // house precedent for a denied browser permission.
 
 import { haversineKm } from "@/lib/haversine";
-import { requestCurrentPosition } from "@/lib/mapLocationExposure";
+import { renewLocationWatches, requestCurrentPosition } from "@/lib/mapLocationExposure";
 
 /** Shared request options. The timeout is what makes a failure ARRIVE. */
 export const NEAR_ME_LOCATION_OPTIONS: PositionOptions = {
@@ -48,17 +48,15 @@ function nearMeFix({ coords, timestamp }: GeolocationPosition): NearMeFix {
 
 /**
  * Asks for the reader's position. After an answer (`last`), only a new one will do.
- *
- * Chrome holds a request for a new position while a watch runs, such as the live
- * share, and the reader stands still. That request times out although the browser
- * knows where the reader went. The position it holds then answers, but only when
- * the reader has moved on since `last`. Otherwise the failure stands.
+ * When the device gives none, the position that the browser holds answers, but only
+ * when the reader has moved on since `last`. Otherwise the failure stands.
  */
 export function requestNearMePosition(
   last: NearMeFix | null,
   onFix: (fix: NearMeFix) => void,
   onError: PositionErrorCallback,
 ): void {
+  renewLocationWatches();
   if (!last) {
     requestCurrentPosition((position) => onFix(nearMeFix(position)), onError, NEAR_ME_LOCATION_OPTIONS);
     return;
