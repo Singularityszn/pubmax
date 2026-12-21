@@ -12,9 +12,12 @@
 // 200 + { rows: [], error }. Success separates servedAt from honest source
 // freshness: { rows, servedAt, sourceObservedAt, sourceFreshnessKind,
 // localityBasis, asOf } (asOf is a compatibility alias for sourceObservedAt).
+// A complete answer with no viewer point may sit at the edge for two minutes,
+// never past 04:00 London; `near` and every failure stay no-store.
 //
 // S2: per-IP rate limited (own key, isWhatsOnLimited) — the fail-soft "never
-// 500" contract above is unaffected; a 429 is the one allowed exception.
+// 500" contract above is unaffected; a 429 is the one allowed exception. The
+// limiter runs only on a CDN miss, so it guards the function, not each reader.
 
 import { loadOutVenueMatchIndex } from "@/lib/out/venueMatch.server";
 import { handleWhatsOnRequest } from "@/lib/whatsOnHandler";

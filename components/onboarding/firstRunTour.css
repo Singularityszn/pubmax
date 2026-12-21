@@ -193,6 +193,7 @@
 }
 
 .tourClose:focus-visible,
+.tourCard > [aria-live]:focus-visible,
 .tourDot:focus-visible,
 .tourSkip:focus-visible,
 .tourNext:focus-visible {
@@ -201,71 +202,133 @@
 }
 
 @media (max-width: 640px) {
-  /* Keep Westminster and the map's orientation layer visible on first open.
-     The modal stays modal, but becomes a compact dock above the real bottom
-     navigation instead of sitting across the geographic centre. */
   .tourScrim {
+    --tour-space-below: calc(env(safe-area-inset-bottom, 0px) + var(--tabbar-h, 64px) + var(--space-2));
+    --tour-space-above: max(env(safe-area-inset-top, 0px), var(--space-3));
     place-items: end center;
-    padding: var(--space-3) var(--space-3)
-      calc(
-        env(safe-area-inset-bottom, 0px) + var(--tabbar-h, 64px) +
-          var(--float-stack-gap, 12px)
-      );
+    grid-template-rows: minmax(0, 1fr);
+    padding: var(--tour-space-above) var(--space-3) var(--tour-space-below);
   }
 
   .tourCard {
+    display: flex;
+    flex-direction: column;
     width: 100%;
-    padding: var(--space-4);
+    max-height: 100%;
+    min-height: 0;
+    padding: 0 var(--space-5) var(--space-4);
     transform-origin: bottom center;
+    background: var(--color-surface-raised);
+  }
+
+  .tourClose {
+    top: var(--space-1);
+    right: var(--space-2);
+  }
+
+  .tourDots {
+    order: -1;
+    flex: none;
+    gap: 0;
+    margin: var(--space-1) 0;
+  }
+
+  .tourDot::before, .tourDot.isActive::before {
+    height: 4px;
+    width: 36px;
+    border-radius: var(--radius-pill);
+  }
+
+  .tourDot:not(.isActive)::before { background: var(--line); }
+  .tourDot.isActive::before { background: var(--ink); }
+
+  .tourCard > [aria-live] {
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    touch-action: pan-y pinch-zoom;
   }
 
   .tourStep {
     min-height: 0;
-    padding-right: 44px;
+    padding-bottom: var(--space-1);
   }
 
-  .tourEyebrow {
-    margin-bottom: var(--space-1);
-  }
+  .tourEyebrow { display: none; }
 
   .tourTitle {
-    margin-bottom: var(--space-1);
+    margin-bottom: var(--space-2);
+    font-family: var(--font-display);
     font-size: var(--text-lg);
+    font-weight: 740;
+    letter-spacing: var(--tracking-tight);
+    overflow-wrap: anywhere;
   }
 
   .tourBody {
     font-size: var(--text-sm);
-    line-height: 1.4;
+    line-height: var(--leading-snug);
+    color: var(--color-text-muted);
   }
 
   .tourLegend {
-    margin-top: var(--space-2);
-    gap: var(--space-1);
+    margin-top: var(--space-3);
+    gap: var(--space-2);
   }
 
   .tourLegendRow {
-    min-height: 24px;
-    font-size: var(--text-xs);
+    min-height: 0;
+    line-height: var(--leading-snug);
   }
 
+  .tourPriceKey {
+    --tour-tone: var(--muted);
+    min-width: 3rem;
+    padding: var(--space-1);
+    border-radius: var(--radius);
+    border: 1px solid var(--tour-tone);
+    font: 700 var(--text-xs) / 1 var(--font-data);
+    text-align: center;
+    background: color-mix(in srgb, var(--tour-tone) 11%, var(--panel-raised));
+  }
+
+  .tourPriceKey.green { --tour-tone: var(--price-band-cheap); }
+  .tourPriceKey.amber { --tour-tone: var(--price-band-average); }
+  .tourPriceKey.red { --tour-tone: var(--price-band-expensive); }
+
   .tourActions {
+    flex-wrap: wrap;
+    flex: none;
+    gap: var(--space-2);
     margin-top: var(--space-3);
   }
 
-  .tourDots {
-    margin: var(--space-3) 0;
+  .tourActions button {
+    flex: 1 1 auto;
+    line-height: var(--leading-tight);
   }
 
+  .tourActions[data-first="true"] .tourSkip {
+    border-color: var(--brass);
+    background: var(--brass);
+    color: var(--color-on-accent);
+  }
+
+  .tourActions[data-first="true"] .tourNext,
+  .tourActions[data-first="false"] .tourSkip {
+    flex-grow: 0;
+    background: transparent;
+    border-color: var(--line);
+    color: var(--ink);
+    padding-inline: var(--space-4);
+  }
 }
 
-/* Give the card a touch more room on narrow phones. */
-@media (max-width: 640px) {
-  .tourCard {
-    padding: var(--space-5) var(--space-5) var(--space-4);
+@media (max-width: 640px) and (max-height: 600px) {
+  .tourScrim {
+    --tour-space-below: max(env(safe-area-inset-bottom, 0px), var(--space-3));
   }
-  .tourTitle {
-    font-size: var(--text-lg);
-  }
+  .tourActions button { flex: 1 1 100%; }
 }
 
 /* Motion only runs for users who accept it. */

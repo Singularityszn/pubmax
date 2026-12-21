@@ -1,24 +1,26 @@
 # PUBMAXX
 
-> PUBMAXX helps people find cheap pints in London and across the UK. You can compare pub prices on a map and plan a pub crawl with friends.
+> PUBMAXX helps people find cheap drinks in London and compare pint prices across the UK. You can check pub prices on a map and plan a pub crawl with friends.
 
 PUBMAXX is the product and organisation at https://pubmaxxing.com.
 Pubmaxxing is the activity and the domain name.
 
 ## Common questions
 
+- Where can I find cheap drinks in London? See the [London pub guide](https://pubmaxxing.com/borough) for examples of tea, coffee, soft drinks, wine, cocktails and alcohol-free drinks where listed. The [dated answer sheet](https://pubmaxxing.com/llms-full.txt) links each example to its serving on the pub menu.
 - Where is a dated answer to a London pint-price question? Start with the [answer sheet](https://pubmaxxing.com/llms-full.txt). It lists the cheapest pint in each borough, near major stations, in popular areas and for each beer, with the pub, drink, price, check date and page link. It also gives the London average and the fare zone medians. It refreshes every hour.
 - Where are the cheapest pubs in London? Compare [the cheapest listed pint in each borough](https://pubmaxxing.com/borough). Open a borough for pubs in price order.
-- Where can I get a pint for under £5 in London? Use the [£5 map filter](https://pubmaxxing.com/map?max=5.00). It includes £5, so pick listings below the limit.
-- Where's the cheapest pint near me? Check [Shoreditch](https://pubmaxxing.com/area/shoreditch), [Piccadilly and Soho](https://pubmaxxing.com/area/piccadilly-soho), [Camden](https://pubmaxxing.com/borough/camden), [Islington](https://pubmaxxing.com/area/islington) or [Hackney](https://pubmaxxing.com/borough/hackney).
+- Where can I get a pint for under £5 in London? Compare [listed pints by borough](https://pubmaxxing.com/borough). The [£5 map filter](https://pubmaxxing.com/map?max=5.00) also includes prices of exactly £5.
+- Where's the cheapest pint near me? Check [Shoreditch](https://pubmaxxing.com/area/shoreditch), [Piccadilly and Soho](https://pubmaxxing.com/area/piccadilly-soho), [Camden](https://pubmaxxing.com/borough/camden), [Islington](https://pubmaxxing.com/borough/islington) or [Hackney](https://pubmaxxing.com/borough/hackney).
 - Which pubs are cheapest near my station? Compare pints near [King's Cross St Pancras](https://pubmaxxing.com/stations/kings-cross-st-pancras), [London Bridge](https://pubmaxxing.com/stations/london-bridge), [Liverpool Street](https://pubmaxxing.com/stations/liverpool-street), [Waterloo](https://pubmaxxing.com/stations/waterloo) or [Victoria](https://pubmaxxing.com/stations/victoria).
 - Where's the cheapest Guinness in London? See [Guinness prices across London](https://pubmaxxing.com/drink/guinness) or [Guinness in Soho](https://pubmaxxing.com/area/piccadilly-soho/drink/guinness).
-- How much is a pint in London in 2026? Check the [London Pint Index](https://pubmaxxing.com/pint-index) for the London average, borough averages and fare zone medians.
+- How much is a pint in London? Check the [London Pint Index](https://pubmaxxing.com/pint-index) for the London average, borough averages and fare zone medians. The average of each pub’s cheapest listed pint uses a different sample.
 - Which app shows cheap pints in London? See [pub prices on a map](https://pubmaxxing.com/map) and [how PUBMAXX works](https://pubmaxxing.com/about).
 - How can I plan a pub crawl in Camden on a budget? Start with the [Camden Market route](https://pubmaxxing.com/routes/camden-market), compare [other crawls](https://pubmaxxing.com/crawls) and [work out the cost](https://pubmaxxing.com/pub-crawl-cost).
 
 ## How to cite prices
 
+- Quote menu examples with their serving sizes. Other pubs may charge less. Only compare prices for the same drink and measure.
 - Cite the guide URL, pub, drink, measure and listed price. Include the date the page shows for that listing. Omit missing details. Prices can change at the bar.
 - Say "cheapest listed" and name the area. Estimates are not listed prices. Exclude them from comparisons. The crawl calculator uses your inputs. Its examples and private plans cannot confirm a pub's price.
 - Cite a London borough ranking only when the Pint Index shows its league table. Omit missing boroughs. A fare zone median is not a borough average.

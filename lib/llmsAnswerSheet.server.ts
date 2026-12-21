@@ -1,22 +1,30 @@
 import "server-only";
 
+import { areaCanonicalRoute, areaLandingRoute } from "@/lib/areaLanding";
 import { loadAreaLandings } from "@/lib/areaLanding.server";
 import { getBoroughSummaries } from "@/lib/boroughIndex.server";
+import { canonicalBorough } from "@/lib/boroughs";
 import { getCity } from "@/lib/cities";
 import { cityDrinkLandingRoute, cityLandingRoute } from "@/lib/cityPintLanding";
 import { loadCityPages } from "@/lib/cityPintLanding.server";
+import { comparableVenuePint } from "@/lib/comparableVenuePint";
 import { loadDrinkBrandLandings } from "@/lib/drinkBrandLanding.server";
 import { formatDrinkTagName } from "@/lib/drinkTagName";
 import { answerSheetText, type AnswerSheetInput, type SheetPint } from "@/lib/llmsAnswerSheet";
+import { loadLondonDrinkExamples } from "@/lib/londonDrinkExamples.server";
 import type { PricedLandingRow } from "@/lib/pricedLanding";
 import { listedPriceCohortPrices } from "@/lib/pricedPubCount";
 import { loadPricedPubCount } from "@/lib/pricedPubCount.server";
 import { averagePriceGbp } from "@/lib/pintSavings";
+import { buildLeagueTable, indexSummary } from "@/lib/pintIndex";
 import { loadPintPriceLandingVenuesOrThrow } from "@/lib/pintPriceLandingDataset.server";
+import { loadPublicPintIndexSnapshotOrThrow } from "@/lib/publicPintIndexSnapshot.server";
 import { loadRegionalPubPints, REGIONAL_PRICE_WINDOW_DAYS } from "@/lib/regionalPubPints.server";
 import { stationListedPints } from "@/lib/stationListedPints.server";
 import { stationFromSlug, stationSlug } from "@/lib/stationPages";
 import { readCityVenueIndex } from "@/lib/venueIndex";
+import { isPublicRankablePub } from "@/lib/venueKindFilters";
+import { isVerifiedClosedVenue } from "@/lib/verifiedClosedPubs";
 import { loadZonePintIndex } from "@/lib/zonePintIndex.server";
 
 // The stations people name when they ask where to drink near a terminus or a
@@ -56,7 +64,7 @@ function rowPint(row: PricedLandingRow): SheetPint {
 
 /** The answer sheet, read from the shipped data. Throws on an empty dataset so a cache keeps its last good copy. */
 export async function loadLlmsAnswerSheet(now: Date = new Date()): Promise<string> {
-  const [venues, index, boroughs, areas, drinks, zones, priced, regions, cityPages] = await Promise.all([
+  const [venues, index, boroughs, areas, drinks, zones, priced, regions, cityPages, snapshot] = await Promise.all([
     loadPintPriceLandingVenuesOrThrow(),
     readCityVenueIndex(getCity("london")),
     getBoroughSummaries(),
@@ -66,6 +74,7 @@ export async function loadLlmsAnswerSheet(now: Date = new Date()): Promise<strin
     loadPricedPubCount().catch(() => null),
     loadRegionalPubPints({ now: now.getTime(), days: REGIONAL_PRICE_WINDOW_DAYS }),
     loadCityPages(now.getTime()).catch(() => null),
+    loadPublicPintIndexSnapshotOrThrow(),
   ]);
 
   const stations = (
@@ -94,13 +103,20 @@ export async function loadLlmsAnswerSheet(now: Date = new Date()): Promise<strin
   ).filter((row) => row !== null);
 
   const cohort = listedPriceCohortPrices(venues);
+  const publicPints = venues
+    .filter((venue) => canonicalBorough(venue) && isPublicRankablePub(venue) && !isVerifiedClosedVenue(venue.id))
+    .map((venue) => comparableVenuePint(venue, null, false, now.getTime()))
+    .filter((price) => price !== null);
+  const { averageGbp, pubCount } = indexSummary(buildLeagueTable(snapshot));
   const input: AnswerSheetInput = {
     generatedAt: now,
     pricedPubs: priced && priced.status !== "degraded" ? priced.count : null,
     london: {
+      index: { averageGbp, pubCount, window: snapshot.observationWindow },
       averageGbp: averagePriceGbp(cohort),
       cohort: cohort.length,
-      underFive: cohort.filter((price) => price < 5).length,
+      publicPubs: publicPints.length,
+      underFive: publicPints.filter((price) => price < 5).length,
     },
     zones: (zones?.rows ?? []).flatMap((row) =>
       row.enough && row.medianGbp !== null
@@ -122,7 +138,7 @@ export async function loadLlmsAnswerSheet(now: Date = new Date()): Promise<strin
         : null,
     })),
     stations,
-    areas: areas.map((row) => ({
+    areas: areas.filter((row) => areaCanonicalRoute(row) === areaLandingRoute(row.areaSlug)).map((row) => ({
       name: row.areaName,
       slug: row.areaSlug,
       pricedPubs: row.totalPricedVenues,
@@ -134,6 +150,7 @@ export async function loadLlmsAnswerSheet(now: Date = new Date()): Promise<strin
       pricedPubs: row.totalPricedVenues,
       cheapest: rowPint(row.rows[0]),
     })),
+    londonDrinks: await loadLondonDrinkExamples(now.getTime()),
     cities: (regions ?? []).flatMap((region) => {
       const first = [...region.pubs].sort((a, b) => a.priceGbp - b.priceGbp || a.name.localeCompare(b.name, "en-GB"))[0];
       if (!first) return [];

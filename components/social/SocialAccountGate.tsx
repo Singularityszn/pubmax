@@ -66,7 +66,7 @@ function pageWasSent(server: SocialAccountState | undefined, clientShell: boolea
 }
 
 function needsServerRefresh(ready: boolean, pageSent: boolean, server: SocialAccountState | undefined): boolean {
-  return ready && !pageSent && (server === "signed_out" || server === "needs_handle");
+  return ready && !pageSent && (server === "signed_out" || server === "needs_handle" || server === "unavailable");
 }
 
 /**
@@ -74,7 +74,8 @@ function needsServerRefresh(ready: boolean, pageSent: boolean, server: SocialAcc
  * waits for the browser. The browser's own answer wins once it has one,
  * because the router cache can hold a page from before a sign-in or a
  * sign-out. When the server sent no page to an account that can have it, the
- * new session is persisted to its cookie and the page is loaded again.
+ * new session is persisted to its cookie and the page is loaded again. When
+ * the server could not read the account at all, the page is loaded again once.
  */
 export default function SocialAccountGate({
   children,
@@ -116,13 +117,17 @@ export default function SocialAccountGate({
   useEffect(() => {
     if (!staleServer || !session) return;
     let live = true;
-    void browserResumePersistence.persist(session, storage("localStorage")).then((stored) => {
+    // The cookie was read. Only the server's own read failed.
+    const cookie = server === "unavailable"
+      ? Promise.resolve(true)
+      : browserResumePersistence.persist(session, storage("localStorage"));
+    void cookie.then((stored) => {
       if (live && (!stored || !reloadOnce())) setStuck(true);
     });
     return () => {
       live = false;
     };
-  }, [staleServer, session]);
+  }, [staleServer, session, server]);
 
   let screen: SocialAccountState | "checking" =
     server === undefined ? "checking" : sendsSocialPage(server) ? "ready" : server;

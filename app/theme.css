@@ -210,14 +210,6 @@ html[data-theme="dark"] .siteNav {
   border-color: var(--hairline);
 }
 
-html[data-theme="dark"] .lpNav {
-  border-color: var(--hairline);
-  background: var(--panel-raised);
-  box-shadow: var(--map-overlay-shadow-tight);
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
-}
-
 /* Typography is theme-invariant. Dark mode changes contrast, never scale or
    weight; this prevents the same viewport reading larger at night. */
 
