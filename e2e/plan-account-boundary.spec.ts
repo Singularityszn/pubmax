@@ -120,14 +120,29 @@ async function signInWithPassword(page: Page, auth: Stub, account: 'A' | 'B', ha
   if (handle === null) auth.setServerHandle(null);
   await page.getByTestId('e2e-login-submit').click();
 }
+/**
+ * Provider sign-in starts only on the public address, so the local server answers for it.
+ * Playwright does not intercept what follows a redirect, so a page makes each move and nothing reaches the real site.
+ */
+const PUBLIC_SITE = 'https://pubmaxxing.com';
+const moveTo = (route: Route, url: string) => route.fulfill({ contentType: 'text/html', body: `<script>location.replace(${JSON.stringify(url)} + location.hash)</script>` });
+async function serveAsPublicSite(page: Page, local: string) {
+  await page.route(`${PUBLIC_SITE}/**`, async route => {
+    const asked = new URL(route.request().url());
+    const response = await route.fetch({ url: local + asked.pathname + asked.search, maxRedirects: 0 });
+    const next = response.headers().location;
+    if (!next) return route.fulfill({ response });
+    const to = new URL(next, local);
+    return moveTo(route, PUBLIC_SITE + to.pathname + to.search);
+  });
+}
 /** The provider sends this tab back to the app's own callback with the account's tokens. */
 async function providerReturns(page: Page, account: 'A' | 'B') {
   await page.route('**/auth/v1/authorize**', route => {
-    const asked = new URL(new URL(route.request().url()).searchParams.get('redirect_to')!);
-    const back = new URL(asked.pathname + asked.search, page.url());
+    const back = new URL(new URL(route.request().url()).searchParams.get('redirect_to')!);
     back.hash = new URLSearchParams({ access_token: accessJwt(ACCOUNTS[account]), refresh_token: ACCOUNTS[account].refreshToken,
       expires_in: '3600', token_type: 'bearer', type: 'signup' }).toString();
-    return route.fulfill({ status: 302, headers: { location: back.href } });
+    return moveTo(route, back.href);
   });
 }
 const savedQuery = (page: Page) => page.evaluate(() => {
@@ -467,7 +482,8 @@ for (const width of [390, 1440]) {
     const markerKey = "pubmax:plan-sign-in:v1";
     await page.evaluate(key => sessionStorage.setItem(key, JSON.stringify({ at: 1, owner: null })), markerKey);
     await page.locator(".authUserNav .authCompactTrigger:visible").click();
-    if (width !== 390) {
+    if (width === 390) await page.getByRole("link", { name: "More ways to sign in" }).click();
+    else {
       await expect(page.locator(".authMenu:visible")).toBeVisible();
       expect(await page.evaluate(key => JSON.parse(sessionStorage.getItem(key)!).at, markerKey)).toBe(1);
       await page.getByRole("link", { name: "Open full sign-in page" }).click();
@@ -482,7 +498,7 @@ for (const width of [390, 1440]) {
 }
 
 test('a guest Plan open in this tab never shows for an account that signs in from another tab', async ({ page }) => {
-  await seed(page, null);
+  const auth = await seed(page, null);
   await page.goto('/plan');
   await generate(page);
   await expect(page.getByText(GUEST_LINE, { exact: true })).toBeVisible();
@@ -500,6 +516,7 @@ test('a guest Plan open in this tab never shows for an account that signs in fro
   await expect(page.getByText('We cleared the plan started here before you signed in.', { exact: true })).toBeVisible();
   expect(await page.evaluate(() => (window as unknown as { mixedFrames: number }).mixedFrames)).toBe(0);
   await shot(page, 'guest-plan-cleared-for-another-account');
+  await auth.signedInAs('B');
   await page.reload();
   await signedIn(page, 'B');
   await expect(planner(page)).toBeVisible();
@@ -507,7 +524,9 @@ test('a guest Plan open in this tab never shows for an account that signs in fro
 });
 
 for (const door of ['provider return', 'login page'] as const) {
-test(`a guest draft survives the first sign-in from the Save door through the ${door}`, async ({ page }) => {
+test(`a guest draft survives the first sign-in from the Save door through the ${door}`, async ({ page, baseURL }) => {
+  const site = door === 'provider return' ? PUBLIC_SITE : '';
+  if (site) await serveAsPublicSite(page, baseURL!);
   const auth = await seed(page, null);
   // The keyless server keeps no handle for a doubled account. Count the Save and keep the draft.
   const creations: { stops?: unknown[] }[] = [];
@@ -517,7 +536,7 @@ test(`a guest draft survives the first sign-in from the Save door through the ${
     await route.fulfill({ status: 503, json: { error: 'Try again.', code: 'UNAVAILABLE', retryable: true } });
   });
   await page.route('**/api/auth/providers**', route => route.fulfill({ json: { google: true, apple: false, microsoft: false } }));
-  await page.goto('/plan');
+  await page.goto(`${site}/plan`);
   await generate(page);
   await expect(page.getByText(GUEST_LINE, { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Lock it in', exact: true }).click();
