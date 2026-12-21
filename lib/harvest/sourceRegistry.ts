@@ -22,6 +22,8 @@
 // allowed states its own exception in `nonFirstPartyException`, naming what it
 // may take, so the permission is as narrow as the decision that granted it.
 
+import { pubPintSources } from "./pubPintSources.ts";
+
 /** Why a source is not read this run. */
 export const HARVEST_SKIP_REASONS = [
   "robots-disallowed",
@@ -624,6 +626,7 @@ export const HARVEST_SOURCES: readonly HarvestSource[] = [
     access: { allowed: true, evidence: "Captain decision, 5 Dec 2026. robots.txt allows all.", checkedOn: "2026-12-05" },
     notes: "Read by scripts/build_pubexchange_prices.py into data/uk_prices/pubexchange.json, carried into the bundle as `listing-site` rows.",
   },
+  ...pubPintSources,
   {
     id: "pint-prices-com",
     label: "Pint Prices",

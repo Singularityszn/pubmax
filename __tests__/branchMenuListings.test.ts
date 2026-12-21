@@ -132,3 +132,63 @@ describe("reviewed branch menus", () => {
     ]) expect(isValidUkPriceBundleRow({ ...restricted, ...mutation })).toBe(false);
   });
 });
+
+describe("a pub page featuring a few named pints", () => {
+  const venueId = "venue-uk-n11587799385";
+  const featured: UkPriceBundleRow = {
+    ...product, venueId, name: "Counting House", standing: "listed", lane: "site-harvest",
+    publisher: "belhaven.co.uk", basis: null, sampleSize: null, observedAt: "2026-12-19",
+    sourceUrl: "https://www.belhaven.co.uk/pubs/dunbartonshire/counting-house",
+    drinkLabel: "Tennents", priceGbp: 4.05,
+  };
+  const guinness = {
+    venueId, ...product, observedAt: "2026-04-11T15:22:15.762Z",
+    sourceUrl: "https://guinndex.co.uk/pub/counting-house-dumbarton", priceGbp: 4.8,
+  };
+  function read(held: UkPriceBundleRow[], curated = new Map<string, string>()) {
+    const results: UkPriceBundleRow[] = [];
+    const pint = { ...guinness, sourceUrl: "https://www.cheapestpint.uk/pub/counting-house-dumbarton" };
+    addListingSiteRows([
+      { listing: { sourceId: "guinndex-uk", publisher: "Guinndex" }, rows: [guinness] },
+      { listing: { sourceId: "cheapestpint-uk", publisher: "Cheapest Pint" }, rows: [
+        { ...pint, drinkLabel: "Carling" },
+        { ...pint, drinkLabel: "Tennent's" },
+        { ...pint, drinkLabel: "Lager" },
+        { ...pint, drinkLabel: "Carling", servingSize: "Half pint" },
+        { ...pint, drinkLabel: "Strongbow" },
+      ] },
+    ], {
+      owners: new Map(), servedRefs: new Set(), baselineDays: ownReadingDays(held, curated),
+      beerBoards: beerBoardServings(held, curated),
+      report: { droppedRefusedHost: 0, droppedUnresolvedVenue: 0, droppedOlderThanOnRecord: 0 },
+      push: row => results.push(row),
+    });
+    expect(results.filter((row) => row.drinkLabel === "Strongbow")).toMatchObject([
+      { category: "other", drinkLabel: "Strongbow" },
+    ]);
+    return results.filter((row) => row.category === "beer");
+  }
+
+  it("keeps a differently named pint in its original menu slot without changing the pin", () => {
+    const rows = read([featured]);
+    expect(rows.map(row => [row.drinkLabel, row.menuOnly])).toEqual([["Guinness", true], ["Carling", true]]);
+    expect(rows.every(isValidUkPriceBundleRow)).toBe(true);
+    expect(authoritativeBundleRows([...rows, featured])).toEqual([featured]);
+    const [stout, lager] = rows;
+    expect(isValidUkPriceBundleRow({ ...stout, sourceUrl: "https://guinndex.co.uk/" })).toBe(false);
+    expect(isValidUkPriceBundleRow({ ...lager, sourceUrl: "https://www.cheapestpint.uk/pub/" })).toBe(false);
+    expect(isValidUkPriceBundleRow({ ...lager, servingSize: "Half pint" })).toBe(false);
+    expect(isValidUkPriceBundleRow({ ...lager, drinkLabel: "Lager" })).toBe(false);
+  });
+
+  it("keeps the original precedence for full menus, another source or curated prices", () => {
+    const menu = { ...featured, sourceUrl: featured.sourceUrl + "/menu" };
+    expect(read([{ ...featured, drinkLabel: "House beer" }])).toEqual([]);
+    expect(read([{ ...featured, sourceUrl: "https://www.belhaven.co.uk/pubs/dunbartonshire/counting-house/events" }])).toEqual([]);
+    expect(read([menu])).toEqual([]);
+    expect(read([featured, menu])).toEqual([]);
+    expect(read([menu, featured])).toEqual([]);
+    expect(read([{ ...featured, publisher: "Different pub" }])).toEqual([]);
+    expect(read([featured], new Map([[ownReadingKey(venueId, "beer"), "2026-12-18"]]))).toEqual([]);
+  });
+});
