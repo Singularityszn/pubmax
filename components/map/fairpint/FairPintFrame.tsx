@@ -10,6 +10,8 @@ import "@/components/ui/primitives.css";
 import "./fairPint.css";
 
 export const FAIR_PINT_LOADING_LINE = "Loading prices…";
+const MIN_PENCE = 300;
+const MAX_PENCE = 800;
 
 // On a phone the card spans the foot of the map, so the map-edge column parks
 // above its top edge (components/nav/mobileNav.css). From 641px the corner
@@ -77,24 +79,28 @@ export default function FairPintFrame({
       suppressHydrationWarning={prelude}
     >
       <div className="fairPintHead">
-        <h2>What&apos;s a fair pint to you?</h2>
+        <h2>Your pint budget</h2>
         <output className="fairPintFigure" aria-live="off" suppressHydrationWarning={prelude}>
           {formatPence(pence)}
         </output>
       </div>
-      <input
-        suppressHydrationWarning={prelude}
-        className="fairPintRange"
-        name="fair-pint-price"
-        type="range"
-        aria-label="Fair pint price"
-        min={300}
-        max={800}
-        step={10}
-        defaultValue={prelude ? pence : undefined}
-        {...slider}
-        aria-valuetext={`${fairPintValueText(pence)}, ${priceStatus}`}
-      />
+      <div className="fairPintScale">
+        <span aria-hidden="true">£{MIN_PENCE / 100}</span>
+        <input
+          suppressHydrationWarning={prelude}
+          className="fairPintRange"
+          name="fair-pint-price"
+          type="range"
+          aria-label="Fair pint price"
+          min={MIN_PENCE}
+          max={MAX_PENCE}
+          step={10}
+          defaultValue={prelude ? pence : undefined}
+          {...slider}
+          aria-valuetext={`${fairPintValueText(pence)}, ${priceStatus ?? FAIR_PINT_LOADING_LINE}`}
+        />
+        <span aria-hidden="true">£{MAX_PENCE / 100}</span>
+      </div>
       <div className="fairPintAnswer">
         <p className="fairPintCount">{countLine}</p>
         <span className="sr-only" aria-live="polite">{announcement}</span>
