@@ -460,7 +460,7 @@ export default function NearMeNow({
     activeAnswerGeneration,
     answerContext?.generation ?? null,
   );
-  useEffect(() => { if (state === "ready") onListed?.(cards.map((card) => card.id)); }, [cards, onListed, state]);
+  useEffect(() => { if (state === "ready") onListed?.([...cards, nearestPub].flatMap((pub) => pub?.id ?? [])); }, [cards, nearestPub, onListed, state]);
   const savingLine = showPriceTrust ? nearSavingLine(cards, nearest) : null;
 
   const resolvedMapHref = mapHref ?? mapHrefForCity(cityId);
@@ -788,6 +788,7 @@ export default function NearMeNow({
   const areaPicker = update && update !== "waiting"
     ? <AreaPicker activeLabel="" loadSlim={loadSlim} onPickPatch={pickPatch} onPickBorough={pickBorough} /> : null;
   const onClearFilters: PressHandler = (event) => press(event, () => filter?.onClear());
+  const nearestShown = nearestPubOnScreen(state, nearestPub, answerContext, activeAnswerGeneration, borough, patch);
 
   return (
     <section ref={sectionRef} tabIndex={-1} className="nmn" aria-label="Find nearby cheap pints">
@@ -808,9 +809,10 @@ export default function NearMeNow({
         <NearMeFallbackStatus />
       ) : null}
 
+      <UncoveredNote shown={uncovered} state={state} areaLabel={areaLabel} pubs={[...cards, nearestShown]} />
       <NearestPubAnswer
         priceFor={priceForNearest}
-        pub={nearestPubOnScreen(state, nearestPub, answerContext, activeAnswerGeneration, borough, patch)}
+        pub={nearestShown}
         onOpen={openVenue}
         titledByHost={titledByHost}
         filter={filter}
@@ -830,7 +832,6 @@ export default function NearMeNow({
         <NearMeLocatedAnswer
           scope={scope}
           filter={filter}
-          uncovered={uncovered}
           onRetryPints={onRetryPints}
           onClearFilters={onClearFilters}
           titledByHost={titledByHost}
@@ -1052,6 +1053,11 @@ function answerPubIds(answer: NearMeAnswer): string[] {
   return [...answer.cards.map((card) => card.id), ...(answer.nearest ? [answer.nearest.id] : [])];
 }
 
+function UncoveredNote({ shown, state, areaLabel, pubs }: { shown: boolean; state: LocateState; areaLabel: string | null; pubs: readonly unknown[] }) {
+  if (!shown || state !== "ready" || areaLabel) return null;
+  return <p className="nmnWiden">We don&rsquo;t cover this area yet.{pubs.some(Boolean) ? " This is what the map has here so far." : null}</p>;
+}
+
 function NearestPubAnswer({
   pub,
   priceFor,
@@ -1101,7 +1107,6 @@ function NearestPubAnswer({
 function NearMeLocatedAnswer({
   scope,
   filter,
-  uncovered,
   onRetryPints,
   onClearFilters,
   titledByHost,
@@ -1138,7 +1143,6 @@ function NearMeLocatedAnswer({
   drinks: NearDrinksView | null;
   resolvedMapHref: string;
   areaPicker: ReactNode;
-  uncovered: boolean;
   update: NearMeUpdate;
   onUpdate: PressHandler;
 }) {
@@ -1147,7 +1151,6 @@ function NearMeLocatedAnswer({
   const explained = scope === "none" && (filter !== null || onRetryPints !== null);
   return (
     <>
-      {uncovered ? <p className="nmnWiden">We don&rsquo;t cover this area yet. This is what the map has here so far.</p> : null}
       {explained ? <NearMeEmptyAnswer place="near you" filter={filter} onRetry={onRetryPints} onClear={onClearFilters} /> : (
         <header className="nmnHead">
           <AnswerHeadline
