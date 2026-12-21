@@ -55,8 +55,8 @@
   border-radius: 0;
   background: transparent;
   box-shadow: none;
-  backdrop-filter: none;
   -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 .planCreateOverlay .planOwnCrawl__heading h1 { font-weight: 600; }
 .planQuickAsk__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -72,4 +72,195 @@
 
 .planPage--composer:has(.planCreateOverlay) > .siteNavBar {
   z-index: calc(var(--z-tabbar) + 2);
+}
+
+.planStop__meet { display: none; }
+
+@media (max-width: 640px) {
+  .planCreateOverlay .planOwnCrawl__entry,
+  .planCreateOverlay .planCreateSheet__right,
+  .planCreateOverlay .planOwnCrawl__controls {
+    gap: var(--space-4);
+  }
+
+  .planCreateOverlay .planOwnCrawl__heading h1 {
+    font-weight: 740;
+    letter-spacing: var(--tracking-tight);
+  }
+
+  .planCreateOverlay .planOwnCrawl__details .planComposer__field > p {
+    margin: 0;
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+    line-height: var(--leading-snug);
+  }
+
+  .planCreateOverlay .planOwnCrawl__search { gap: var(--space-2); }
+
+  .planCreateOverlay .planWhen { container: plan-hours / inline-size; }
+
+  @container plan-hours (min-width: 20rem) {
+    .planCreateOverlay .planWhen__rows { display: flex; }
+    .planCreateOverlay .planWhen__rows::before, .planCreateOverlay .planWhen__dot { display: none; }
+    .planCreateOverlay .planWhen__row {
+      display: grid;
+      align-content: center;
+      flex: 1 1 50%;
+      min-width: 0;
+      gap: var(--space-1);
+      padding: var(--space-3);
+    }
+    .planCreateOverlay .planWhen__row + .planWhen__row {
+      border-block-start: 0;
+      border-inline-start: 1px solid var(--line);
+    }
+    .planCreateOverlay button.planWhen__row .planWhen__name {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .planCreateOverlay button.planWhen__row .planWhen__name::after {
+      content: "";
+      width: 7px;
+      height: 7px;
+      border-bottom: 1.5px solid currentColor;
+      border-right: 1.5px solid currentColor;
+      transform: rotate(45deg);
+    }
+    .planCreateOverlay button.planWhen__row[aria-expanded="true"] .planWhen__name::after {
+      transform: rotate(225deg);
+    }
+  }
+
+  .planCreateOverlay .planOwnCrawl__controls .planComposer__stops {
+    padding-top: var(--space-1);
+    min-inline-size: 0;
+  }
+
+  .planCreateOverlay .planStops { gap: var(--space-2); }
+
+  .planCreateOverlay .planOwnCrawl__summary {
+    margin-bottom: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font-size: var(--text-base);
+    font-variant-numeric: tabular-nums;
+    line-height: var(--leading-snug);
+  }
+
+  .planCreateOverlay .planOwnCrawl__dragHint {
+    margin-bottom: var(--space-2);
+  }
+
+  .planCreateOverlay .planStop__surface {
+    container: plan-stop / inline-size;
+    gap: var(--space-2);
+    padding: var(--space-3);
+  }
+
+  .planCreateOverlay .planStop__badge {
+    align-self: start;
+    background: var(--ink);
+    color: var(--paper);
+  }
+
+  .planCreateOverlay .planStop__main,
+  .planCreateOverlay .planStop__aside { column-gap: var(--space-2); }
+
+  @container plan-stop (min-width: 18rem) {
+    .planCreateOverlay .planStop__main {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+    .planCreateOverlay .planStop__aside {
+      display: grid;
+      grid-template-columns: repeat(2, 44px);
+    }
+    .planCreateOverlay :is(.planStop__price, .planStop__unpriced) {
+      grid-column: 1 / -1;
+      margin: 0;
+      text-align: end;
+      overflow-wrap: anywhere;
+    }
+  }
+
+  .planCreateOverlay .planStop__meet {
+    display: inline;
+    color: var(--color-text-muted);
+    font-weight: 650;
+  }
+
+  .planCreateOverlay .planCreateSheet__right:has(.planStop__meet) .planCreateSheet__meet {
+    display: none;
+  }
+
+  .planCreateOverlay .planCreateSheet__columns:has(.planCreateSheet__cost) .planStops:has(.planStop:only-child) .planOwnCrawl__summary {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .planCreateOverlay .planArea__card {
+    min-block-size: var(--control-height);
+    border-radius: var(--radius);
+    align-content: center;
+  }
+
+  .planCreateOverlay .planArea__emoji { display: none; }
+  .planCreateOverlay .planArea__card small { opacity: 1; }
+  .planCreateOverlay .planArea__card strong { overflow-wrap: anywhere; }
+
+  .planCreateSheet__save .planCreateSheet__cost {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--space-1) var(--space-2);
+    padding: 0;
+    background: transparent;
+  }
+
+  .planCreateSheet__save .planCreateSheet__cost p:first-child {
+    font-size: var(--text-base);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .planCreateSheet__save:has(.planCreateSheet__cost) {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+    align-items: center;
+  }
+
+  .planCreateOverlay:has(.planStop) {
+    scroll-padding-block-end: calc(8rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  :where(html:not([data-text-scale="large"])) .planCreateOverlay:has(.planStop):not(:has(input:focus, textarea:focus, :focus-visible:not([tabindex="-1"]))) .planCreateSheet__save {
+    position: sticky;
+    bottom: calc(-1 * max(var(--space-6), env(safe-area-inset-bottom, 0px)));
+    margin-inline: calc(-1 * var(--space-4));
+    padding-inline: var(--space-4);
+    z-index: 2;
+    padding-block: var(--space-3) max(env(safe-area-inset-bottom, 0px), var(--space-3));
+    background: var(--sheet-material-solid);
+    border-top: 1px solid var(--line);
+  }
+}
+
+@media (max-width: 640px) and (prefers-reduced-motion: no-preference) {
+  .planCreateOverlay .planStop__card {
+    animation: planStopIn var(--duration-base) var(--ease-out-strong);
+  }
+
+  .planCreateOverlay .planArea__card {
+    transition: transform var(--duration-fast) var(--ease-out-strong);
+  }
+  .planCreateOverlay .planArea__card:active { transform: scale(0.97); }
+
+  @keyframes planStopIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
 }

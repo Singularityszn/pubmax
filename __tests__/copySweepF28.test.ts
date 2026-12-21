@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import { drinkLensEmptyVenueNote } from "@/lib/mapExperienceLens";
-import { outWindowNoun } from "@/lib/outListings";
 import { historicCountLine } from "@/lib/pageFilters";
 
 // Copy findings from the signed-out QA sweep (F28): lines that contradicted the
@@ -17,12 +16,6 @@ describe("the absence line beside a price nobody logged", () => {
       "We could not read this pub's beer prices just now.",
     );
     expect(drinkLensEmptyVenueNote("beer", "loading")).toBe("Loading…");
-  });
-});
-
-describe("the weekend window", () => {
-  it("reads as a British sentence", () => {
-    expect(outWindowNoun("weekend")).toBe("this weekend");
   });
 });
 

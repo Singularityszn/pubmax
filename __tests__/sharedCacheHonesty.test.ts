@@ -15,7 +15,11 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+
+import { handleWhatsOnRequest, whatsOnSharedCacheWindow } from "@/lib/whatsOnHandler";
+import { buildOutVenueMatchIndex } from "@/lib/out/venueMatch";
+import type { WhatsOnRow } from "@/lib/whatsOn";
 
 const REPO_ROOT = join(__dirname, "..");
 const API_ROOT = join(REPO_ROOT, "app/api");
@@ -174,5 +178,117 @@ describe("the routes this unit classified", () => {
     const conditions = read("app/api/tonight-conditions/route.ts");
     expect(conditions).toContain("jsonNoStore");
     expect(conditions).not.toContain("jsonCached");
+  });
+});
+
+// The captain's named exception: What's-On's answer with no viewer point may
+// sit at the edge for two minutes, never past the 04:00 London rollover. The
+// handler lives in lib/, outside the route sweep above, so it is checked here
+// by asking it.
+describe("What's-On shares only the answer with no viewer point", () => {
+  const NOW = Date.parse("2026-12-20T21:00:00.000Z");
+  const CAPPED = "public, max-age=0, s-maxage=120, stale-while-revalidate=30";
+  const row: WhatsOnRow = {
+    id: "q1",
+    placeName: "The Test Arms",
+    kind: "quiz",
+    startsAt: "2026-12-20T22:00:00+00:00",
+    title: "Pub quiz",
+    source: { label: "Question One", url: "https://questionone.com/x/" },
+    observedAt: "2026-12-20T18:00:00.000Z",
+    confidence: "listed",
+    area: "soho",
+  };
+  const measured = {
+    now: NOW,
+    loadBaseline: () => [row],
+    fetchLive: async () => [],
+    loadVenueMatchIndex: async () => buildOutVenueMatchIndex([]),
+  };
+  const saved = { url: process.env.SUPABASE_URL, key: process.env.SUPABASE_SERVICE_ROLE_KEY };
+
+  beforeEach(() => {
+    delete process.env.SUPABASE_URL;
+    delete process.env.SUPABASE_SERVICE_ROLE_KEY;
+  });
+  afterEach(() => {
+    if (saved.url !== undefined) process.env.SUPABASE_URL = saved.url;
+    if (saved.key !== undefined) process.env.SUPABASE_SERVICE_ROLE_KEY = saved.key;
+  });
+
+  async function cacheControl(query: string, deps = measured, ip = "203.0.113.7") {
+    const res = await handleWhatsOnRequest(
+      new Request(`http://localhost/api/whats-on${query}`, { headers: { "x-forwarded-for": ip } }),
+      deps,
+    );
+    return { status: res.status, header: res.headers.get("Cache-Control") };
+  }
+
+  it("caches every URL the clients send without a point", async () => {
+    for (const query of [
+      "",
+      "?window=tonight&limit=60",
+      "?window=tonight&limit=60&pubOnly=1",
+      "?kind=music&window=tonight&limit=6",
+      "?kind=deal&window=tonight&limit=8",
+      "?kind=sport&window=tonight&limit=100",
+    ]) {
+      expect(await cacheControl(query), query).toEqual({ status: 200, header: CAPPED });
+    }
+  });
+
+  it("keeps near, a raw point and any rewritten query no-store", async () => {
+    for (const query of [
+      "?window=tonight&limit=60&near=51.513,-0.131",
+      "?window=tonight&limit=60&near=51.5131234,-0.1312345,9",
+      "?window=tonight&limit=60&lat=51.5131234&lng=-0.1312345",
+      "?window=tonight&limit=60&limit=60",
+      "?window=tomorrow&limit=60",
+      "?kind=Music&limit=6",
+      "?limit=060",
+      "?limit=500",
+      "?pubOnly=true",
+    ]) {
+      expect(await cacheControl(query), query).toEqual({ status: 200, header: "no-store" });
+    }
+  });
+
+  it("never shares a degraded answer, a failed live lane or a 429", async () => {
+    const degraded = {
+      ...measured,
+      loadBaseline: () => {
+        throw new Error("baseline corrupt");
+      },
+    };
+    const liveFailed = {
+      ...measured,
+      fetchLive: async () => {
+        throw new Error("upstream down");
+      },
+    };
+    expect((await cacheControl("?window=tonight&limit=60", degraded)).header).toBe("no-store");
+    expect((await cacheControl("?window=tonight&limit=60", liveFailed)).header).toBe("no-store");
+    let last = { status: 0, header: null as string | null };
+    for (let i = 0; i < 61; i++) last = await cacheControl("", measured, "198.51.100.77");
+    expect(last).toEqual({ status: 429, header: "no-store" });
+  });
+
+  it("caps both windows at the 04:00 London rollover", () => {
+    const at = (iso: string) => whatsOnSharedCacheWindow(Date.parse(iso));
+    expect(at("2026-12-21T03:57:00.000Z")).toEqual({ sMaxAge: 120, staleWhileRevalidate: 30 });
+    expect(at("2026-12-21T03:57:45.000Z")).toEqual({ sMaxAge: 120, staleWhileRevalidate: 14 });
+    expect(at("2026-12-21T03:58:00.000Z")).toEqual({ sMaxAge: 119, staleWhileRevalidate: 0 });
+    expect(at("2026-12-21T03:59:30.000Z")).toEqual({ sMaxAge: 29, staleWhileRevalidate: 0 });
+    expect(at("2026-12-21T03:59:59.000Z")).toBeNull();
+    expect(at("2026-12-21T04:00:00.000Z")).toEqual({ sMaxAge: 120, staleWhileRevalidate: 30 });
+    // British Summer Time: 03:58 London is 02:58 UTC.
+    expect(at("2026-07-12T02:58:00.000Z")).toEqual({ sMaxAge: 119, staleWhileRevalidate: 0 });
+    // Built before the rollover and sent after it: never shared.
+    expect(
+      whatsOnSharedCacheWindow(
+        Date.parse("2026-12-21T03:59:59.900Z"),
+        Date.parse("2026-12-21T04:00:00.200Z"),
+      ),
+    ).toBeNull();
   });
 });

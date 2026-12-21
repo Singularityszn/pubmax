@@ -65,8 +65,13 @@ const UK_BASE_URL_PREFIX =
 // what a venue id says about where it is, and re-exported here so this layer's
 // own callers keep their import (review finding F-21).
 export { UK_BASE_ID_PREFIX };
-/** Maximum stable base ids one viewport visibility read may carry. */
+/** Maximum stable base ids one store read and one budget unit may cover. */
 export const MAX_PROVISIONAL_BASE_VENUE_IDS = 64;
+/**
+ * Maximum base ids one map visibility request may carry. 256 base ids keep the
+ * URL under 8 KB. The server reads and budgets them in store-sized groups.
+ */
+export const MAX_BASE_VENUE_IDS_PER_REQUEST = 256;
 
 /**
  * What OSM states this place is. `amenity=pub` and `amenity=bar` are two
