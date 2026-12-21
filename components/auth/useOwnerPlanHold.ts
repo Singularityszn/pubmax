@@ -2,6 +2,7 @@
 
 import { useLayoutEffect } from "react";
 
+import { useGuestTab } from "@/components/auth/useGuestTab";
 import { hasStoredBrowserSession } from "@/lib/authClient";
 import type { ProviderAuthState } from "@/lib/authProviderRevision";
 import { setAsideDeviceOwnerPlan } from "@/lib/deviceAccountIdentity";
@@ -13,6 +14,7 @@ import { safeLocalStorage, safeSessionStorage } from "@/lib/safeStorage";
  * session check must not show their Plan. A stored session waits for its answer.
  */
 export function useOwnerPlanHold(state: ProviderAuthState): void {
+  useGuestTab(state);
   useLayoutEffect(() => {
     const local = safeLocalStorage();
     if (state !== "signed-out" && (state !== "unresolved" || hasStoredBrowserSession(local))) return;
