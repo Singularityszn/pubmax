@@ -20,7 +20,11 @@ import priceUpdates from "@/public/data/price_updates/latest.json";
 
 export type VenuePintDisplay = { priceGbp: number; estimated: boolean };
 
-export async function readVenuePintDisplays(venues: readonly SlimVenue[]): Promise<Map<string, VenuePintDisplay>> {
+/** `needsLogged` rejects when the logged prices cannot be read. Without it the listed prices still answer. */
+export async function readVenuePintDisplays(
+  venues: readonly SlimVenue[],
+  { needsLogged = false }: { needsLogged?: boolean } = {},
+): Promise<Map<string, VenuePintDisplay>> {
   const displays = new Map<string, VenuePintDisplay>();
   if (venues.length === 0) return displays;
   const now = Date.now();
@@ -31,6 +35,7 @@ export async function readVenuePintDisplays(venues: readonly SlimVenue[]): Promi
     publicPricedDropsByVenue(ids).catch(() => null),
     readCommunityPriceCategoryIndex([BUNDLE_DEFAULT_CATEGORY], now).catch(() => null),
   ]);
+  if (needsLogged && (!drops || !community || community.degraded)) throw new Error("Logged pint prices unavailable");
   const beerByVenue = new Map(community?.prices.map((price) => [price.venueId, price]));
   const pins = venues.map((slim) => {
     const pin = slimVenueToPin(slim);
@@ -67,8 +72,12 @@ export async function readVenuePintDisplays(venues: readonly SlimVenue[]): Promi
 }
 
 /** The price of one curated pub by its id. Null when the map shows none. */
-export async function readVenuePintDisplay(venueId: string): Promise<VenuePintDisplay | null> {
+export async function readVenuePintDisplay(
+  venueId: string,
+  options?: { needsLogged?: boolean },
+): Promise<VenuePintDisplay | null> {
   const pin = await lookupCanonicalVenue(venueId);
+  if (pin.status === "unavailable") throw new Error("Venue index unavailable");
   if (pin.status !== "found") return null;
-  return (await readVenuePintDisplays([pin.slimVenue])).get(pin.slimVenue.id) ?? null;
+  return (await readVenuePintDisplays([pin.slimVenue], options)).get(pin.slimVenue.id) ?? null;
 }

@@ -85,11 +85,11 @@ describe("the pint price on a pub page is the price on the map", () => {
     expect(page.description).not.toContain("£");
   });
 
-  it("keeps the listed price and claims no estimate when the logged prices do not load", async () => {
+  it("keeps the price it holds when the logged prices do not load", async () => {
     const read = vi.spyOn(drops, "publicPricedDropsByVenue").mockRejectedValue(new Error("store down"));
     try {
       expect((await pubPage(PRICED)).heading).toContain("£4.19");
-      expect((await pubPage(ESTIMATED)).heading).toBeNull();
+      expect((await pubPage(ESTIMATED)).heading).toMatch(/^£\d+\.\d\dPint price$/);
     } finally {
       read.mockRestore();
     }

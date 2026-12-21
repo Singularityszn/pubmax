@@ -47,6 +47,7 @@ import { isListedMenuRow } from "@/lib/ukPriceBundle";
 import { ukPriceBundleRowsFor } from "@/lib/ukPriceBundle.server";
 import { getListedBuilding } from "@/lib/heritageListings";
 import { priceBandLabel, type PriceBand } from "@/lib/priceBand";
+import { priceStandingFor } from "@/lib/priceTier";
 import { pintDisplayName, pubPintRows } from "@/lib/pubPintRows";
 import { pintShareCardVenue, pintShareMetadata, PINT_SHARE_CARD_PARAM } from "@/lib/pintShare";
 import { lookupUkBasePub } from "@/lib/ukBaseIndex";
@@ -66,7 +67,7 @@ import { venueJsonLd } from "./venueJsonLd";
 import BarTabSection from "./BarTabSection";
 import BoardSection from "./BoardSection";
 import PriceRecordSection from "./PriceRecordSection";
-import { formatRecordedPriceDay, PubPint } from "./PubPint";
+import { formatRecordedPriceDay, PubPint, type ShownPintRead, type StoredPint } from "./PubPint";
 import { venueDirectionsUrl } from "@/lib/venueJourney";
 import { LOG_WHAT_YOU_PAID_LABEL } from "@/lib/venuePlanDoor";
 import PubPriceAction from "./PubPriceAction";
@@ -139,26 +140,32 @@ const resolvePublishedPrice = cache(async (venue: Venue) => {
 
 const SHOWN_PINT_WAIT_MS = 2_000;
 
-/** The map's price read, or null when it fails or takes too long. Then the recorded pint stands. */
-function withinWait(read: Promise<VenuePintDisplay | null>): Promise<VenuePintDisplay | null> {
+async function withinWait(read: Promise<VenuePintDisplay | null>): Promise<ShownPintRead> {
   let timer: ReturnType<typeof setTimeout>;
-  const tooLong = new Promise<null>((resolve) => { timer = setTimeout(resolve, SHOWN_PINT_WAIT_MS, null); });
-  return Promise.race([read.catch(() => null), tooLong]).finally(() => clearTimeout(timer));
+  const tooLong = new Promise<ShownPintRead>((resolve) => {
+    timer = setTimeout(resolve, SHOWN_PINT_WAIT_MS, { answered: false });
+  });
+  const answer = read.then((pint): ShownPintRead => ({ answered: true, pint }), (): ShownPintRead => ({ answered: false }));
+  return Promise.race([answer, tooLong]).finally(() => clearTimeout(timer));
 }
 
-const shownPint = cache((venueId: string) => withinWait(readVenuePintDisplay(venueId)));
+const shownPint = cache((venueId: string) => withinWait(readVenuePintDisplay(venueId, { needsLogged: true })));
 
 function shownBasePint(pub: UkBasePub) {
   return withinWait(readVenuePintDisplays([{
     id: pub.id, name: pub.name, borough: "", lat: pub.lat, lng: pub.lng, kind: pub.kind,
     cheapestPrice: pub.listedPint ? pub.listedPint[0] / 100 : null,
-  }]).then((shown) => shown.get(pub.id) ?? null));
+  }], { needsLogged: true }).then((shown) => shown.get(pub.id) ?? null));
+}
+
+function storedPint(recorded: StoredPint | null, estimateGbp: number | null | undefined): StoredPint | null {
+  return recorded ?? (estimateGbp ? { priceGbp: estimateGbp, observedOn: null, estimated: true } : null);
 }
 
 /** The figure that a share or a comparison may use. An estimate is not one. */
-async function observedPint(shown: Promise<VenuePintDisplay | null>, recorded: number | null) {
-  const display = await shown;
-  return display && !display.estimated ? display.priceGbp : recorded;
+async function observedPint(shown: Promise<ShownPintRead>, recorded: number | null) {
+  const read = await shown;
+  return read.answered && read.pint && !read.pint.estimated ? read.pint.priceGbp : recorded;
 }
 
 const lookupPubPage = cache(async (id: string): Promise<VenueDetailLookupResult | { status: "base"; pub: UkBasePub }> => {
@@ -244,8 +251,9 @@ function BasePubPage({ pub, prices }: {
           title={pub.name}
           titleId="pub-title"
           answer={<div className="pubPage__answer">
-            <PubPint venueId={pub.id} shown={shown} hasEstimate={!!pub.estimate}
-              recorded={pint && priceGbp !== null ? { priceGbp, observedOn: pint[1] } : null} />
+            <PubPint venueId={pub.id} shown={shown} stored={storedPint(
+              pint && priceGbp !== null ? { priceGbp, observedOn: pint[1] } : null, pub.estimate?.priceGbp,
+            )} />
             {pub.kind === "pub" && !pub.unnamed && (
               <PubVisitProvider venueId={pub.id}>
                 <PubPageActions key={pub.id} pub={{
@@ -304,10 +312,11 @@ function menuExamples(rows: readonly UkPriceBundleRow[]) {
 }
 
 async function pubSearchDetails(venue: Venue, location: string) {
-  const [{ shownPints, publishedPrice, prices, zero, branchMenu }, shown] = await Promise.all([
+  const [{ shownPints, publishedPrice, prices, zero, branchMenu }, read] = await Promise.all([
     resolvePublishedPrice(venue), shownPint(venue.id),
   ]);
   const pint = publishedPrice.publishedPint;
+  const shown = read.answered ? read.pint : null;
   const day = formatRecordedPriceDay(pint?.observedOn ?? null, true);
   const rows = prices.status === "ready" ? prices.rows.filter(isListedMenuRow) : [];
   const hasPints = shownPints.length > 0 || Boolean(pint) || shown?.estimated === false;
@@ -480,7 +489,7 @@ async function renderPub(venue: Venue) {
   );
   const { priceVenue, bundle, publishedPrice, prices, shownPints } = record;
   const priceLink = pubPriceLink(prices, shownPints.length > 0);
-  const listedPint = publishedPrice.publishedPint;
+  const { publishedPint: listedPint, publishedLane } = publishedPrice;
   const band = venue.priceBand === undefined ? null : BANDS[venue.priceBand];
   const hours = venue.openingHours;
   const story = venueStory(venue);
@@ -506,8 +515,8 @@ async function renderPub(venue: Venue) {
           titleId="pub-title"
           answer={
             <div className="pubPage__answer">
-              <PubPint venueId={venue.id} recorded={listedPint} shown={shown}
-                hasEstimate={publishedPrice.publishedLane?.lane === "estimate"} />
+              <PubPint venueId={venue.id} shown={shown} stored={storedPint(listedPint, publishedLane?.lane === "estimate"
+                ? priceStandingFor({ estimate: publishedLane.estimate }).priceGbp : null)} />
               {isPub && <PubPageActions key={venue.id} pub={{
                 id: venue.id, name: venue.name, latitude: venue.latitude, longitude: venue.longitude,
                 priceGbp: listedPint?.priceGbp ?? null,

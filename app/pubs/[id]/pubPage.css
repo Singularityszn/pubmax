@@ -60,17 +60,6 @@
   gap: var(--space-3);
 }
 
-/* The height of the display badge, so the price moves nothing when it arrives. */
-.pubPage__price--pending {
-  min-block-size: 3.25rem;
-}
-
-@media (max-width: 640px) {
-  .pubPage__price--pending {
-    min-block-size: 2.5rem;
-  }
-}
-
 .pubPage__priceLabel {
   display: grid;
   flex: 1 1 10rem;

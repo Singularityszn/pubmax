@@ -5,7 +5,9 @@ import { formatObservedDate } from "@/lib/dataFreshnessFormat";
 import { pintDisplayName } from "@/lib/pubPintRows";
 import type { VenuePintDisplay } from "@/lib/venuePintDisplay.server";
 
-export type RecordedPint = { priceGbp: number; pintName?: string | null; observedOn: string | null };
+export type StoredPint = { priceGbp: number; pintName?: string | null; observedOn: string | null; estimated?: boolean };
+/** What the map shows once the logged prices are read, or no answer. */
+export type ShownPintRead = { answered: true; pint: VenuePintDisplay | null } | { answered: false };
 
 export function formatRecordedPriceDay(day: string | null, full = false): string | null {
   if (!day) return null;
@@ -18,7 +20,7 @@ export function formatRecordedPriceDay(day: string | null, full = false): string
   });
 }
 
-function PubPintHeading({ venueId, pint }: { venueId: string; pint: RecordedPint }) {
+function PubPintHeading({ venueId, pint }: { venueId: string; pint: StoredPint }) {
   const day = formatRecordedPriceDay(pint.observedOn);
   return (
     <div className="pubPage__price">
@@ -32,25 +34,27 @@ function PubPintHeading({ venueId, pint }: { venueId: string; pint: RecordedPint
   );
 }
 
-async function ShownPint({ venueId, recorded, shown }: {
+async function ShownPint({ venueId, stored, shown }: {
   venueId: string;
-  recorded: RecordedPint | null;
-  shown: Promise<VenuePintDisplay | null>;
+  stored: StoredPint | null;
+  shown: Promise<ShownPintRead>;
 }) {
-  const display = await shown;
-  const pint = display && display.priceGbp !== recorded?.priceGbp
-    ? { priceGbp: display.priceGbp, observedOn: null } : recorded;
-  return pint ? <PubPintHeading venueId={venueId} pint={pint} /> : null;
+  const read = await shown;
+  if (!read.answered) return stored && <PubPintHeading venueId={venueId} pint={stored} />;
+  const { pint } = read;
+  if (!pint) return stored && !stored.estimated ? <PubPintHeading venueId={venueId} pint={stored} /> : null;
+  return <PubPintHeading venueId={venueId} pint={pint.priceGbp === stored?.priceGbp ? stored : { ...pint, observedOn: null }} />;
 }
 
-/** The pint price that the map shows. The recorded pint stands while the logged prices load. */
-export function PubPint({ venueId, recorded, shown, hasEstimate }: {
+/** The pint price that the map shows. The stored price stands while the logged prices load, and when they do not. */
+export function PubPint({ venueId, stored, shown }: {
   venueId: string;
-  recorded: RecordedPint | null;
-  shown: Promise<VenuePintDisplay | null>;
-  hasEstimate: boolean;
+  stored: StoredPint | null;
+  shown: Promise<ShownPintRead>;
 }) {
-  const fallback = recorded ? <PubPintHeading venueId={venueId} pint={recorded} />
-    : hasEstimate ? <div className="pubPage__price pubPage__price--pending" aria-hidden="true" /> : null;
-  return <Suspense fallback={fallback}><ShownPint venueId={venueId} recorded={recorded} shown={shown} /></Suspense>;
+  return (
+    <Suspense fallback={stored && <PubPintHeading venueId={venueId} pint={stored} />}>
+      <ShownPint venueId={venueId} stored={stored} shown={shown} />
+    </Suspense>
+  );
 }
