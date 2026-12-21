@@ -179,7 +179,6 @@ const config: KnipConfig = {
 
     // Generators for committed assets and data, documented beside the output
     // they write.
-    "scripts/enrich_heritage.mjs",
     "scripts/enrich_landmark_attribution.mjs",
     "scripts/gen-native-app-icons.mjs",
     "scripts/gen-pubpal-mascot.mjs",

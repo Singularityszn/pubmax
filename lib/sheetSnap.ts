@@ -14,6 +14,7 @@ import { projectMomentum } from "@/lib/springMotion";
 // Snap points are expressed as a fraction of the viewport height (vh) so the
 // resolver doesn't need to know actual pixel heights of viewport or sheet —
 // callers convert to px against their own measured viewport height.
+export const TABLET_SHEET_QUERY = "(max-width: 768px)";
 export const SHEET_SNAP_FRACTIONS = {
   peek: 0.22,
   half: 0.55,
@@ -100,7 +101,7 @@ export function mobileSelectCameraOffset(
 }
 
 /**
- * The desktop twin of `mobileSelectCameraOffset`: from 1024px the venue opens
+ * The desktop twin of `mobileSelectCameraOffset`: from 769px the venue opens
  * as a drawer on the right of the map, and with the list beside the map
  * (components/map/MapSplitList.tsx) the map lane is narrow enough that a pin
  * flown to the container's centre lands UNDER that drawer (measured at 1440:

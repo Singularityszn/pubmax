@@ -83,21 +83,27 @@ test.describe("mobile bottom-tab navigation", () => {
     await expect(nav).toHaveCSS("opacity", "1");
   });
 
-  for (const width of [390, 440]) {
-    test(`a fresh phone visit opens Explore on the map at ${width}px`, async ({ page }) => {
-      await page.setViewportSize({ width, height: width === 390 ? 844 : 894 });
-      await installDeterministicMapBasemap(page);
-      await page.goto("/", { waitUntil: "commit" });
-      await expect(page).toHaveURL(/\/map#explore$/);
-      const dock = primaryNav(page);
-      await expect(dock.getByRole("link")).toHaveText(["Explore", "Vibes", "Social"]);
-      await expect(dock.getByRole("link", { name: "Explore" })).toHaveAttribute("aria-current", "page");
-      await openNearbyListFromMobileMap(page);
-      await expect(page.getByRole("searchbox", { name: "Search pubs or areas" })).toBeVisible();
-      await page.goBack();
-      await expect(page).toHaveURL(/\/map#explore$/);
-    });
-  }
+  test.describe("a touch phone", () => {
+    // The root sends a coarse-pointer phone to the map. A narrow desktop
+    // window keeps the landing page (public/theme-init.js).
+    test.use({ hasTouch: true });
+
+    for (const width of [390, 440]) {
+      test(`a fresh phone visit opens Explore on the map at ${width}px`, async ({ page }) => {
+        await page.setViewportSize({ width, height: width === 390 ? 844 : 894 });
+        await installDeterministicMapBasemap(page);
+        await page.goto("/", { waitUntil: "commit" });
+        await expect(page).toHaveURL(/\/map#explore$/);
+        const dock = primaryNav(page);
+        await expect(dock.getByRole("link")).toHaveText(["Explore", "Vibes", "Social"]);
+        await expect(dock.getByRole("link", { name: "Explore" })).toHaveAttribute("aria-current", "page");
+        await openNearbyListFromMobileMap(page);
+        await expect(page.getByRole("searchbox", { name: "Search pubs or areas" })).toBeVisible();
+        await page.goBack();
+        await expect(page).toHaveURL(/\/map#explore$/);
+      });
+    }
+  });
 
   test("the map opens the Nearby list and its optional map", async ({ page }) => {
     await installDeterministicMapBasemap(page);
@@ -148,7 +154,7 @@ test.describe("mobile bottom-tab navigation", () => {
   });
 
   for (const width of [390, 440]) {
-    test(`Tonight opens the crawl builder in one more tap at ${width}px`, async ({ page }) => {
+    test(`Vibes opens the crawl builder in one more tap at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 844 });
       // Sign in so the planner test can resume an account-owned draft.
       await installAuthDoubles(page);
@@ -169,10 +175,10 @@ test.describe("mobile bottom-tab navigation", () => {
       }
       await dock.getByRole("link", { name: "Vibes" }).click();
       await expect(page).toHaveURL(/\/tonight$/);
-      const entry = page.getByRole("link", { name: width === 440 ? /^Continue planning/ : /^Plan your pub crawl/ });
+      const entry = page.getByRole("link", { name: "Plan a pub crawl" }).first();
       await expect(entry).toBeInViewport();
       await entry.click();
-      await expect(page).toHaveURL(/\/plan$/);
+      await expect(page).toHaveURL(/\/plan(?:\?city=london)?$/);
       await expect(dock.locator('[aria-current="page"]')).toHaveText("Vibes");
       if (width === 440) await expect(page.locator("#plan-title")).toHaveValue("Dock fixture");
     });

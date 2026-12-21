@@ -1,4 +1,7 @@
+import Link from "next/link";
+import type { Route } from "next";
 import PriceBadge from "@/components/PriceBadge";
+import { pubDrinkAnchor } from "@/lib/pubDrinkAnchor.server";
 import { normalizeBeer } from "@/lib/beers";
 import { isBranchBeerMenu } from "@/lib/branchPriceSource";
 import { londonDayKey } from "@/lib/londonHour";
@@ -17,6 +20,7 @@ type Line = {
   price: string;
   category: DrinkCategory;
   pintPrice: number | null;
+  id?: string;
 };
 type Rows = Line[];
 
@@ -84,8 +88,8 @@ export function branchMenuWithPints(prices: readonly UkPriceBundleRow[], pints: 
 function DrinkList({ rows }: { rows: Rows }) {
   return (
     <ul className="pubPage__pints">
-      {rows.map(({ name, serving, price }, index) => (
-        <li key={index}>
+      {rows.map(({ id, name, serving, price }, index) => (
+        <li key={index} id={id}>
           <div>
             <span>{name}</span>
             {serving ? <p>{serving}</p> : null}
@@ -127,17 +131,34 @@ function DrinkMenu({ rows }: { rows: Rows }) {
   );
 }
 
-export function DrinkPricesSection({ prices, branchMenu, hasPriceRecord = false }: {
+// Each line keeps the first anchor its name, serving and price give.
+function withAnchors(rows: Rows): Rows {
+  const anchors = new Set<string>();
+  return rows.map((row) => {
+    const anchor = pubDrinkAnchor(row.name, row.serving, row.price);
+    const id = anchors.has(anchor) ? undefined : anchor;
+    anchors.add(anchor);
+    return { ...row, id };
+  });
+}
+
+export function DrinkPricesSection({ prices, branchMenu, mapLink, hasPriceRecord = false }: {
   branchMenu?: Rows;
+  mapLink?: { venueName: string; href: Route };
   prices: Awaited<ReturnType<typeof ukPriceBundleRowsFor>>;
   /** The page's price record already explains an empty read. */
   hasPriceRecord?: boolean;
 }) {
-  const rows = branchMenu ?? menuRows(prices.rows);
+  const rows = withAnchors(branchMenu ?? menuRows(prices.rows));
   if (prices.status !== "unavailable" && rows.length === 0 && hasPriceRecord) return null;
   return (
     <section className="pubPage__section pubPage__drinks" aria-labelledby="pub-drinks-title">
       <h2 id="pub-drinks-title">Drink prices</h2>
+      {rows.length > 0 && mapLink && (
+        <Link<string> className="pubPage__action pubPage__drinkMap" data-pub-action="map" href={mapLink.href} prefetch={false}>
+          See {mapLink.venueName} on the map
+        </Link>
+      )}
       {prices.status === "unavailable" ? (
         <p role="status">The price record did not answer just now.</p>
       ) : rows.length ? <DrinkMenu rows={rows} /> : <p>No drink prices here yet.</p>}

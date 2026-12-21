@@ -3,20 +3,8 @@ import { expect, test, type Page } from "@playwright/test";
 import { installAuthDoubles, seedSignedIn } from "./helpers/authDoubles";
 import { expectStreamedPageSettled } from "./helpers/streamedPage";
 
-// THE SHELL AND THE WEB MUST DRAW ONE /tonight.
-//
-// The 13 September 2026 audit caught the iOS shell drawing /tonight with its
-// way-onward doors ABOVE the listings while phone web drew them after
-// (`actionsAfterContent`, components/ui/screen.tsx). On a clean install of
-// main the shell drew the web's composition: the simulator binary under audit
-// was a 5 September build whose synced config loaded a preview deployment
-// from before #1575. So the root cause was a stale rig, not a shell defect,
-// and this spec is the fence that keeps it that way. It drives the ways the
-// shell opens Explore, then explicitly visits /tonight. The worker case checks
-// an explicit Tonight visit with a stale shell copy in its cache. Both visits
-// must match phone web drawing the same URL. Vibes needs a claimed account, and
-// the raw document holds the account check until the browser answers, so the
-// web order is read from the painted page, not from server HTML.
+// Vibes resolves the account in the browser. Compare the painted shell and
+// phone web after that check, including an upgrade with an old cached page.
 
 const VIEWPORT = { width: 390, height: 844 };
 const PARITY_VERSION = "parity";
@@ -88,8 +76,6 @@ async function plantStaleTonight(page: Page) {
   }, PARITY_VERSION);
 }
 
-test.describe.configure({ mode: "serial" });
-
 test.beforeEach(async ({ page }) => {
   await installAuthDoubles(page);
   await seedSignedIn(page, "A");
@@ -98,11 +84,7 @@ test.beforeEach(async ({ page }) => {
 test("a shell cold start opens Explore and an explicit Tonight visit matches the web", async ({
   page,
 }) => {
-  test.setTimeout(90_000);
   const plain = await webOrder(page);
-  // The head's action row follows its title. The stale copy planted below
-  // draws it first. What this spec holds is that the shell and the web draw
-  // ONE order.
   expect(plain).toEqual({ actionsAfterTitle: true, actionRows: 1 });
 
   await bootAsShell(page);
@@ -113,11 +95,10 @@ test("a shell cold start opens Explore and an explicit Tonight visit matches the
   expect(await orderInDom(page)).toEqual(plain);
 });
 
-test("a worker-controlled shell never serves a stale /tonight while the network answers", async ({
+test("a worker-controlled shell never serves an old account's /tonight, even offline", async ({
   context,
   page,
 }) => {
-  test.setTimeout(120_000);
   const plain = await webOrder(page);
 
   await bootAsShell(page);
@@ -146,12 +127,18 @@ test("a worker-controlled shell never serves a stale /tonight while the network 
   expect(await orderInDom(relaunch)).toEqual(plain);
   await expect(relaunch.locator(".screenActions", { hasText: "stale" })).toHaveCount(0);
 
-  // With the network gone the cached copy is the honest fallback, which is
-  // what the offline ladder in public/sw.js promises. The online launch above
-  // refreshed the shelf, so the stale copy is planted again first.
+  // A previous account's Vibes document must stay private even when the
+  // network fails and an older worker left a copy in the shell cache.
   await plantStaleTonight(relaunch);
   await context.setOffline(true);
-  await relaunch.reload();
-  await expect(relaunch.locator(".screenActions", { hasText: "stale" })).toHaveCount(1);
-  await context.setOffline(false);
+  try {
+    const response = await relaunch.goto("/tonight");
+    expect(response?.fromServiceWorker()).toBe(true);
+    await expect(relaunch.getByRole("heading", { level: 1 })).toHaveText(
+      "You're offline. The map remembers what it can.",
+    );
+    await expect(relaunch.locator(".screenActions", { hasText: "stale" })).toHaveCount(0);
+  } finally {
+    await context.setOffline(false);
+  }
 });
