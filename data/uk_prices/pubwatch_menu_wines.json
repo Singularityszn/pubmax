@@ -1772,26 +1772,6 @@
       "printedMeasure": "100ml"
     },
     {
-      "venueId": "venue-uk-w636377793",
-      "sourceUrl": "https://pubwatchuk.co.uk/south-west/venue/rural-nailsea--the-old-farmhouse--w636377793",
-      "category": "wine",
-      "drinkLabel": "Cadi Pointi Catarratto (Sicily)",
-      "drinkSubtype": "wine-white",
-      "priceGbp": 4.7,
-      "observedAt": "2026-12-15",
-      "printedMeasure": "unknown"
-    },
-    {
-      "venueId": "venue-uk-w636377793",
-      "sourceUrl": "https://pubwatchuk.co.uk/south-west/venue/rural-nailsea--the-old-farmhouse--w636377793",
-      "category": "wine",
-      "drinkLabel": "Cadi Pointi Nero d'Avola (Sicily)",
-      "drinkSubtype": "wine-red",
-      "priceGbp": 4.7,
-      "observedAt": "2026-12-15",
-      "printedMeasure": "unknown"
-    },
-    {
       "venueId": "venue-uk-w661229139",
       "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-alton--the-three-horseshoes-east-worldham--w661229139",
       "category": "wine",
