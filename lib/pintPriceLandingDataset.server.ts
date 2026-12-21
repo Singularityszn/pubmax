@@ -25,6 +25,8 @@ export async function loadPintPriceLandingVenues(): Promise<Venue[]> {
   if (published?.source === venues) return published.venues;
   if (venues.length === 0) return venues;
   const bundle = await ukPriceBundleReader().catch(() => null);
+  // Another guide can finish the same list while this request waits for the bundle.
+  if (published?.source === venues) return published.venues;
   if (!bundle || bundle.status === "unavailable") return venues;
   const now = Date.now();
   const listed = venues.map((venue) => {
