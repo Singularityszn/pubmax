@@ -11,12 +11,11 @@ import { trackEvent } from "@/lib/analytics";
 import { authedActionJson } from "@/lib/authedFetch";
 import { transferGeneratedRouteToDraft, type MapGeneratedRouteResponse } from "@/lib/mapRouteTransfer";
 import { planCrawlRouteGeoJSON } from "@/lib/planCrawlRouteMap";
-import type { ImportCandidate, ImportItem, ImportSource } from "@/lib/pubListImport";
-import type { PubListNightDraft } from "@/lib/pubListImport";
+import type { ImportCandidate, PubListNightDraft } from "@/lib/pubListImport";
 import type { LngLat } from "@/lib/routeMiniMap";
 import { safeLocalStorage } from "@/lib/safeStorage";
 import { safeSessionStorage } from "@/lib/safeStorage";
-import { PUB_IMPORT_REVIEW_KEY } from "@/lib/planSignIn";
+import { forgetPubImportReview, keepPubImportReview, readPubImportReview, type PubImportReview as Review, type PubImportReviewItem as ReviewItem, type PubImportViewer } from "@/lib/pubImportReview";
 import { usePlanActionAccount } from "@/components/plan/usePlanActionAccount";
 
 
@@ -34,20 +33,13 @@ function ListMap(props: ComponentProps<typeof ListMapCanvas>) {
   return canDraw ? <ListMapCanvas {...props} /> : <p>The map cannot load on this device. Your matched pubs are still listed above.</p>;
 }
 
-type ReviewItem = ImportItem & { edited?: true };
-type Review = { restored?: boolean; importId: string; source: ImportSource | null; items: ReviewItem[]; truncated: boolean; missingCount?: number };
 type Cluster = { venueIds: string[]; remainingIds: string[]; distanceBasis: string; nightArea: string | null };
 type Generated = MapGeneratedRouteResponse & { grounded?: boolean; error?: string; message?: string };
 
-export function ImportSession({ phase, onClose, returnFocusRef }: { phase: ViewerSession["phase"]; onClose: () => void; returnFocusRef?: RefObject<HTMLElement | null> }) {
+export function ImportSession({ phase, viewer, onClose, returnFocusRef }: { phase: ViewerSession["phase"]; viewer: PubImportViewer; onClose: () => void; returnFocusRef?: RefObject<HTMLElement | null> }) {
   const [text, setText] = useState("");
   const [sourceUrl, setSourceUrl] = useState("");
-  const [review, setReview] = useState<Review | null>(() => {
-    try {
-      const held = JSON.parse(safeSessionStorage()?.getItem(PUB_IMPORT_REVIEW_KEY) ?? "null");
-      return held && Date.now() - held.at < 30 * 60_000 && Array.isArray(held.review?.items) ? held.review : null;
-    } catch { return null; }
-  });
+  const [review, setReview] = useState<Review | null>(() => readPubImportReview(safeSessionStorage(), viewer));
   const requireAccount = usePlanActionAccount();
   const [drafts, setDrafts] = useState<PubListNightDraft[]>([]);
   const [busy, setBusy] = useState(false);
@@ -222,11 +214,11 @@ export function ImportSession({ phase, onClose, returnFocusRef }: { phase: Viewe
             <Button type="button" variant={route ? "secondary" : "primary"} disabled={busy || edit !== null || unresolved || routable.length < 3} onClick={() => void plan()}>Plan a crawl from these</Button>
             <Button type="button" variant="secondary" disabled={busy || edit !== null || unresolved || unique.length === 0} onClick={() => void act(async () => {
               if (!signedIn) {
-                safeSessionStorage()?.setItem(PUB_IMPORT_REVIEW_KEY, JSON.stringify({ at: Date.now(), review: { ...review, restored: true, items: review.items.map((item) => ({ ...item, rawLine: item.name })) } }));
+                keepPubImportReview(safeSessionStorage(), review);
                 if (!requireAccount()) return;
               }
               const { draft } = await request<{ draft: PubListNightDraft }>({ action: "save", importId: review.importId, venueIds: unique.map((venue) => venue.id), ...(review.source ? { sourceUrl: review.source.url } : {}) }, "/api/pub-list-import", true);
-              safeSessionStorage()?.removeItem(PUB_IMPORT_REVIEW_KEY);
+              forgetPubImportReview(safeSessionStorage(), viewer);
               setDrafts((current) => [draft, ...current.filter((held) => held.id !== draft.id)]);
               setMessage(`Saved as a night draft with ${draft.venueIds.length} matched pubs. Unmatched lines and pasted text are not saved.`);
             })}>Save</Button>
