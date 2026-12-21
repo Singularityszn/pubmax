@@ -94,6 +94,14 @@ basis and sample behind it, a `drinkLabel` over 80 characters, or a
 | `estimate` | `estimate` | Existing baselines and the sampled UK model in `scripts/lib/ukEstimateModel.mjs` |
 
 The `listing-site` lane holds third-party listed prices. From Guinndex it uses the newest dated record that supports the headline Guinness price for a matched pub.
+The Pint Prices import uses individual public pub pages. Each receipt keeps
+the page URL, row number, digest, read time and the earliest matching date.
+A later read of an unchanged July quote keeps its July date. The original
+July archive stays separate. A leaderboard position gives no serving size.
+The importer uses named beer prices to fill gaps. An extra beer at a priced
+venue carries `menuOnly: true` and cannot replace the recorded pint or
+contribute to comparisons or estimates.
+
 Spooners and the Guinness Index use the same Wetherspoon outlet numbers.
 Each source pack keeps the source URL, receipt hash, check time, matched
 venue and original branch observation time. Each branch's `prices` array
@@ -242,6 +250,16 @@ historical source pages.
 The venue-menu reader adds eligible `site-harvest` rows to `priceUpdates` on
 `GET /api/venue/[id]`. Publisher-update rows already arrive through their own
 pack. The adapter preserves printed names, source dates and recorded serving
-sizes. The menu excludes rows with price columns because their servings are unstated.
+sizes. Where a reviewed operator menu gives several amounts without naming
+the sizes, retain the order of the printed amounts in `priceColumn`. Set
+`servingSize` to `"unknown"` and `menuOnly` to `true`. The venue shows each
+amount with its position and labels the size as unstated. It groups those
+amounts by drink after the ordinary prices. A column cannot supply a pint.
+For older operator menus without that flag, the map accepts a sequence of
+two or more prices numbered from one with no gaps or repetitions. They must
+share a venue, drink, category, publisher, URL and reading time. The menu
+keeps each size unstated. If the first amount repeats an earlier unsized
+quote from the same page, show the amount once and keep its rating ID.
+The shared comparison adapter excludes all numbered columns.
 An unavailable bundle makes this read return `null`. A successful read
 with no matching rows returns `{ drink: [], food: [] }`.

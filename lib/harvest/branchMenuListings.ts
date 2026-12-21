@@ -30,6 +30,7 @@ export type BranchMenuPack = {
 };
 
 type BranchPrice = Product & {
+  previousSnapshot?: true;
   venueId: string;
   venueName: string;
   observedAt: string;
@@ -64,6 +65,8 @@ function checkSource(pack: BranchMenuPack, sourceId: string) {
 /** Each publisher uses the same operator reference. Only Spooners has branch links. */
 export function branchMenuRows(pack: BranchMenuPack, sourceId: string, curatedOnly = false): BranchPrice[] {
   const { index, readAt } = checkSource(pack, sourceId);
+  // Index snapshots are simultaneous. Spooners stamps each outlet independently.
+  const latest = index ? pack.branches.reduce((time, branch) => Math.max(time, Date.parse(branch.observedAt)), 0) : 0;
   const venues = new Set<string>();
   const refs = new Set<number>();
   const rows: BranchPrice[] = [];
@@ -88,6 +91,7 @@ export function branchMenuRows(pack: BranchMenuPack, sourceId: string, curatedOn
       seen.add(product);
       rows.push({
         venueId, venueName, observedAt, sourceUrl, priceGbp: pence / 100,
+        ...(index && Date.parse(observedAt) < latest ? { previousSnapshot: true } : {}),
         drinkLabel: item.drinkLabel, servingSize: item.servingSize, category: item.category,
       });
     }

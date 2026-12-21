@@ -24,7 +24,7 @@
 // nothing else, so a surface that needs to read the bundle does not pull the
 // venue index in behind it.
 
-import { isBranchBeerMenu } from "@/lib/branchPriceSource";
+import { isBranchBeerMenu, isLondonPintFinderPrice, isNamedDirectoryPint, isUnmeasuredPinPint, isWetherspoonPricePage } from "@/lib/branchPriceSource";
 import { cheapestDrinkOfNewestReading, priceObservationSupersedes } from "@/lib/priceObservationDate";
 import {
   UK_PRICE_BUNDLE_DRINK_LABEL_MAX,
@@ -42,6 +42,7 @@ import {
 } from "@/lib/priceTier";
 import { isBeerPintBundleRow } from "@/lib/beerPintServing";
 import { isCocktailRecipe, isNonDrinkMenuItem } from "@/lib/nonDrinkMenuItem.mjs";
+import { isExcludedOperatorReading } from "@/lib/excludedOperatorReadings";
 import { expandUkPriceBundleRows } from "@/lib/ukPriceBundleStorage";
 import { UNNAMED_BEER_LINES } from "@/lib/unnamedBeerLines";
 
@@ -95,7 +96,7 @@ export type UkPriceBundleRow = {
   /** Source-stated serving, such as 125ml or Btl; absence means unknown volume. */
   servingSize?: string;
   priceColumn?: number;
-  /** Reviewed PubWatch wines for the venue menu, never comparison inputs. */
+  /** Display-only listings do not supply price comparisons or estimates. */
   menuOnly?: true;
   /** Closed subtype from lib/drinkSubtypes.ts when the label classifies; never guessed. */
   drinkSubtype?: string;
@@ -437,40 +438,6 @@ const CATEGORY_QUARANTINE: ReadonlyArray<
 ];
 
 /**
- * The 2026-12-02 read of each of these menus states none of the lines the
- * 2026-09-21 read wrote, so that older reading no longer publishes.
- */
-const GREENE_KING_SUPERSEDED_READ_DAY = "2026-09-21";
-const GREENE_KING_REREAD_MENUS = new Set([
-  "https://www.greeneking.co.uk/pubs/greater-london/anchor-bankside/menu",
-  "https://www.greeneking.co.uk/pubs/greater-london/bag-o-nails/menu",
-  "https://www.greeneking.co.uk/pubs/greater-london/blue-posts/menu",
-  "https://www.greeneking.co.uk/pubs/greater-london/crown/menu",
-  "https://www.greeneking.co.uk/pubs/greater-london/goat-tavern/menu",
-  "https://www.greeneking.co.uk/pubs/greater-london/golden-lion-st-james-s/menu",
-  "https://www.greeneking.co.uk/pubs/greater-london/kings-head/menu",
-  "https://www.greeneking.co.uk/pubs/greater-london/lamb-and-flag/menu",
-  "https://www.greeneking.co.uk/pubs/greater-london/leicester-arms/menu",
-  "https://www.greeneking.co.uk/pubs/greater-london/museum-tavern/menu",
-  "https://www.greeneking.co.uk/pubs/greater-london/plumbers-arms/menu",
-  "https://www.greeneking.co.uk/pubs/greater-london/prospect-of-whitby/menu",
-  "https://www.greeneking.co.uk/pubs/greater-london/punch-and-judy/menu",
-  "https://www.greeneking.co.uk/pubs/greater-london/rising-sun/menu",
-  "https://www.greeneking.co.uk/pubs/greater-london/rutland-arms/menu",
-  "https://www.greeneking.co.uk/pubs/greater-london/salisbury/menu",
-  "https://www.greeneking.co.uk/pubs/greater-london/sawyers-arms/menu",
-  "https://www.greeneking.co.uk/pubs/greater-london/shakespeares-head/menu",
-  "https://www.greeneking.co.uk/pubs/greater-london/ship/menu",
-  "https://www.greeneking.co.uk/pubs/greater-london/swan/menu",
-  "https://www.greeneking.co.uk/pubs/greater-london/tabard/menu",
-  "https://www.greeneking.co.uk/pubs/greater-london/three-tuns/menu",
-  "https://www.greeneking.co.uk/pubs/greater-london/two-chairmen/menu",
-  "https://www.greeneking.co.uk/pubs/greater-london/yacht/menu",
-  "https://www.greeneking.co.uk/pubs/greater-london/ye-olde-cock-tavern/menu",
-  "https://www.greeneking.co.uk/pubs/surrey/druids-head/menu",
-]);
-
-/**
  * A leading decimal fragment can come from a legacy price split that also
  * misassigns the drink. Preserve the ledger evidence rather than infer a price
  * or drink from the fragment.
@@ -505,7 +472,7 @@ export function isCategoryQuarantined(row: UkPriceBundleRow): boolean {
   return row.lane === "site-harvest" && row.standing === "listed" &&
     (isNonDrinkMenuItem(row.drinkLabel) || (row.category === "beer" && isCocktailRecipe(row.drinkLabel)) || (row.category === "cocktail" && /^0(?:\.0+)?\s*%\s/.test(row.drinkLabel ?? "")) ||
     TRUNCATED_PRICE_LABEL.test(row.drinkLabel ?? "") || MENU_FRAGMENT.test(row.drinkLabel ?? "") ||
-    (GREENE_KING_REREAD_MENUS.has(row.sourceUrl ?? "") && row.observedAt?.startsWith(GREENE_KING_SUPERSEDED_READ_DAY)) ||
+    isExcludedOperatorReading(row) ||
     CATEGORY_QUARANTINE.some((item) =>
       item.sourceUrl === row.sourceUrl && item.category === row.category &&
       item.priceGbp === row.priceGbp && item.drinkLabel === row.drinkLabel &&
@@ -539,10 +506,30 @@ function hasValidEstimateArgument(row: Record<string, unknown>): boolean {
 }
 
 function hasValidMenuRestriction(row: Record<string, unknown>): boolean {
-  return row.menuOnly === undefined || (row.menuOnly === true && row.lane === "listing-site" &&
-    row.publisher === "PubWatch UK" && row.standing === "listed" && row.category === "wine" &&
-    isNonEmptyString(row.drinkLabel) && isMenuOnlyWineServing(row.servingSize) && isNonEmptyString(row.observedAt) &&
-    Number.isFinite(Date.parse(row.observedAt)));
+  if (row.menuOnly === undefined) return true;
+  if (row.menuOnly !== true || row.standing !== "listed" ||
+      !isNonEmptyString(row.drinkLabel) || !isNonEmptyString(row.observedAt) || !Number.isFinite(Date.parse(row.observedAt))) return false;
+  // A reviewed menu can print several prices without naming their sizes.
+  // Preserve their positions, but never use them as measured pours.
+  if (row.lane === "site-harvest") return isNonEmptyString(row.publisher) &&
+    row.priceColumn !== undefined && hasValidPriceColumn(row);
+  if (row.lane !== "listing-site") return false;
+  if (isNamedDirectoryPint(row) || isUnmeasuredPinPint(row)) return true;
+  if (isLondonPintFinderPrice(row)) return isNonEmptyString(row.servingSize);
+  if (row.publisher === "Spooners") {
+    return row.category === "beer" && isNonEmptyString(row.servingSize) &&
+      typeof row.sourceUrl === "string" && isBranchBeerMenu(row.sourceUrl);
+  }
+  if (row.publisher === "Guinness Index") {
+    return row.category === "beer" && row.drinkLabel === "Guinness" && row.servingSize === "Pint" &&
+      row.sourceUrl === "https://spoons.jackburgess.co.uk/";
+  }
+  if (row.publisher === "Pint Prices") {
+    const unmeasured = (row.category === "soft-drink" || row.category === "other") && row.servingSize === "Not stated";
+    return (row.category === "beer" || unmeasured) && typeof row.sourceUrl === "string" &&
+      /^https:\/\/www\.pint-prices\.com\/pub\/[^/?#]+\/[^/?#]+\/?$/.test(row.sourceUrl);
+  }
+  return row.publisher === "PubWatch UK" && row.category === "wine" && isMenuOnlyWineServing(row.servingSize);
 }
 
 function hasValidPriceColumn(row: Record<string, unknown>): boolean {
@@ -754,6 +741,9 @@ export function bundleRowSupersedes(
   now: number = Date.now(),
 ): boolean {
   if (!held) return true;
+  // An extra branch drink can fill a menu gap, never displace a comparable listing.
+  if (candidate.menuOnly && !held.menuOnly && isWetherspoonPricePage(candidate.sourceUrl)) return false;
+  if (held.menuOnly && !candidate.menuOnly && isWetherspoonPricePage(held.sourceUrl)) return true;
   return priceObservationSupersedes(candidate, held, now);
 }
 

@@ -9,6 +9,7 @@ import { parseSiteHarvestLedgerText, type SiteHarvestLedgerRow } from "@/lib/sit
 import {
   authoritativeBundleRows, bundlePricesForCategory, parseUkPriceBundleRows, type UkPriceBundleRow,
 } from "@/lib/ukPriceBundle";
+import { venueDisplayMenuUpdates } from "@/lib/venuePriceUpdates";
 import { isLivePintBundleRow } from "@/lib/priceRowEligibility.mjs";
 
 const ROOT = join(__dirname, "..");
@@ -128,4 +129,21 @@ describe("December menu refresh for four London pubs", () => {
       expect({ venueId, pint: bundlePricesForCategory(pub, "beer").listed?.priceGbp ?? null }).toEqual({ venueId, pint: menu.pint });
     }
   });
+});
+
+it("keeps the printed d’Iatra bottle at Church Street Tavern without accepting lowercase menu fragments", () => {
+  const bottle: UkPriceBundleRow = {
+    venueId: "venue-uk-w482267185", name: "Church Street Tavern", category: "wine", priceGbp: 52,
+    servingSize: "750ml Bottle", drinkLabel: "d’Iatra, Cal Batllet-Marc Ripoll",
+    lane: "site-harvest", standing: "listed", publisher: "churchstreettavern.co.uk",
+    observedAt: "2026-12-19T11:41:18.168Z", basis: null, sampleSize: null,
+    sourceUrl: "https://churchstreettavern.co.uk/wp-content/uploads/2026/11/CST-DrinksList-November26-Web.pdf",
+  };
+  const updates = venueDisplayMenuUpdates([
+    bottle, { ...bottle, drinkLabel: "drinks from the cellar" },
+    { ...bottle, drinkLabel: "d’house red" }, { ...bottle, category: "beer" },
+  ]);
+  expect(updates).toMatchObject([{
+    drinkName: "d’Iatra, Cal Batllet-Marc Ripoll", priceGbp: 52, servingSize: "750ml Bottle", category: "wine",
+  }]);
 });
