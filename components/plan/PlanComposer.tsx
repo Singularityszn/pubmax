@@ -4404,8 +4404,7 @@ export default function PlanComposer({ starter = null, areaTimeFits = null, more
       canPersist={hydrated && alternative?.phase !== "deferred"}
       readOnly={alternative?.phase === "deferred"}
       allowUrlPrefill={accountGeneration === 0 && alternative?.phase !== "deferred" && !keepExisting && !requestWaits && !question && link !== "open"
-        && (!alternative || (requestId !== null && alternative.currentRequestId === requestId))
-        && !(alternative && Boolean(recoveredDraft || recoveredRouteDraft || recoveredIntake.hasDurableDraft))}
+        && (!alternative || waitingWords !== null || (requestId !== null && alternative.currentRequestId === requestId && !(recoveredDraft || recoveredRouteDraft || recoveredIntake.hasDurableDraft)))}
     />
     </div>
   </>;

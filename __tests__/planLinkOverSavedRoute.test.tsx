@@ -48,11 +48,12 @@ import { PLAN_LOCAL_KEYS, PLAN_SESSION_KEYS } from "@/lib/planDraftStorage";
 import { giveBackOwnerPlan, setAsideOwnerPlan } from "@/lib/planOwnerHold";
 import { settlePlanComposer as settle } from "./helpers/planComposerHarness";
 import { planRequestQuestion, pressStartNewRequest, startNewRequest } from "./helpers/planRequestQuestion";
-import { registerPlanSaveSuite, blockStorageWrites, editTuneControl, fetchMock, generateFromDescription, mountComposer, openTune, pinClock, remountComposer, seedStaleRoute, START, T0 } from "./helpers/planRequestSaveHarness";
+import { registerPlanSaveSuite, blockStorageWrites, editInput, editTuneControl, fetchMock, generateFromDescription, mountComposer, openTune, pinClock, remountComposer, REQUEST_FIELDS, seedStaleRoute, START, T0 } from "./helpers/planRequestSaveHarness";
 
 registerPlanSaveSuite(authSeedFixture);
 
 const NEW_REQUEST = "One pub in Clapham tonight";
+const FRESH_ROUTE = "Your new description needs a fresh route";
 const openLink = (search: string) => window.history.replaceState({}, "", `/plan?${search}`);
 const sent = () => fetchMock.mock.calls.filter(([input]) => String(input).includes("/api/plans/generate"));
 const firstStop = () => document.querySelector(".planStop__name")?.textContent;
@@ -64,6 +65,10 @@ async function press(label: string): Promise<void> {
   await settle();
 }
 const leavePalDraft = () => sessionStorage.setItem(ASK_PLAN_DRAFT_STORAGE_KEY, JSON.stringify({ query: NEW_REQUEST, stopIds: [], stopNames: [], origin: "pal" }));
+const askTheMap = (query: string, cityId = "manchester") => {
+  sessionStorage.setItem(ASK_PLAN_DRAFT_STORAGE_KEY, JSON.stringify({ query, stopIds: [], stopNames: [], cityId, origin: "map" }));
+  openLink(`city=${cityId}`);
+};
 const describedNight = () => document.querySelector<HTMLTextAreaElement>("#plan-describe-first-query, #plan-concierge-query")?.value;
 const saveManchesterPlan = () => writePlanDraftEnvelope({
   title: "Night", creatorName: "Captain", startTime: START, conciergeQuery: "", cityId: "manchester",
@@ -211,6 +216,14 @@ it("asks before a link that only names another city replaces a saved plan", asyn
   await remountComposer();
   expect(planRequestQuestion()).toBeNull();
   expect(firstStop()).toBe("Pub B");
+
+  // A map question for the restored plan's own city goes to that plan, as it does without a second plan.
+  await press("Restore previous plan");
+  expect(document.body.textContent).not.toContain(FRESH_ROUTE);
+  askTheMap("Three pubs in Soho", "london");
+  await remountComposer();
+  expect(firstStop()).toBe("Pub A");
+  expect(document.body.textContent).toContain(FRESH_ROUTE);
   expect(sent()).toHaveLength(0);
 });
 
@@ -218,10 +231,6 @@ it("keeps the words of a map question for the new request, and an area picked by
   pinClock();
   seedStaleRoute();
   const words = "Two pubs with a garden";
-  const askTheMap = (query: string) => {
-    sessionStorage.setItem(ASK_PLAN_DRAFT_STORAGE_KEY, JSON.stringify({ query, stopIds: [], stopNames: [], cityId: "manchester", origin: "map" }));
-    openLink("city=manchester");
-  };
   askTheMap(words);
   await mountComposer();
   expect(planRequestQuestion()?.textContent).toContain(`New request: ${words}`);
@@ -244,9 +253,22 @@ it("keeps the words of a map question for the new request, and an area picked by
   await pressStartNewRequest();
   expect(describedNight()).toBe(words);
 
-  // A second question is a request of its own, not the plan that already waits for that city.
-  saveManchesterPlan();
+  // Only a new question replaces the words of the open plan. A link without one leaves them alone.
+  await editInput(REQUEST_FIELDS, "Typed by hand");
+  openLink("city=manchester");
   await remountComposer();
+  expect(describedNight()).toBe("Typed by hand");
+  for (const cityId of ["manchester", "leeds"]) {
+    askTheMap(`Darts in ${cityId}`, cityId);
+    await remountComposer();
+    expect(describedNight()).toBe(`Darts in ${cityId}`);
+  }
+  saveManchesterPlan();
+  askTheMap("A pub with a fire");
+  await remountComposer();
+  expect(document.body.textContent).toContain(FRESH_ROUTE);
+
+  // A second question is a request of its own, not the plan that already waits for that city.
   await press("Restore previous plan");
   askTheMap("A quiz tonight");
   await remountComposer();
