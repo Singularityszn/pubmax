@@ -1,6 +1,7 @@
 import "server-only";
 
 import { dropWithdrawnAuthors } from "@/lib/accountPublicAccess.server";
+import { heldLoggedPrices } from "@/lib/heldLoggedPrices";
 import { everyIdPage, KEYSET_PAGE } from "@/lib/keysetPages";
 import { PINT_DROPS_TABLE } from "@/lib/pintDropTable";
 import { isPubliclyReadableDrop, listAllStoredPintDrops, listVisiblePintDrops } from "@/lib/pintDrops";
@@ -22,22 +23,9 @@ async function readDurablePrices(ids: readonly string[] | null) {
   return rows.map(pintDropFromRow);
 }
 
-const HELD_PRICES_MS = 60_000;
-let heldPrices: { at: number; rows: ReturnType<typeof readDurablePrices> } | null = null;
-
-/** One read of every logged price serves all venues for a minute, as `readCommunityPriceCategoryIndex` does. A failed read is not held. */
-function readHeldPrices() {
-  if (heldPrices && Date.now() - heldPrices.at < HELD_PRICES_MS) return heldPrices.rows;
-  const held = { at: Date.now(), rows: readDurablePrices(null) };
-  heldPrices = held;
-  held.rows.catch(() => {
-    if (heldPrices === held) heldPrices = null;
-  });
-  return held.rows;
-}
-
+/** One read of every logged price serves all venues, as `readCommunityPriceCategoryIndex` does. */
 async function heldVenuePrices(ids: readonly string[] | null) {
-  const rows = await readHeldPrices();
+  const rows = await heldLoggedPrices(() => readDurablePrices(null));
   return ids ? rows.filter((drop) => ids.includes(drop.venueId)) : rows;
 }
 
@@ -48,7 +36,7 @@ export function publicPricedDropsByVenue(venueIds: VenueIds) {
   return pricedDropsByVenue(venueIds, readDurablePrices);
 }
 
-/** The prices as they stood up to a minute ago. */
+/** The prices as they stood up to a minute ago. A write on this server shows at once. */
 export function heldPricedDropsByVenue(venueIds: readonly string[]) {
   return pricedDropsByVenue(venueIds, heldVenuePrices);
 }

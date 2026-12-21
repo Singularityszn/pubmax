@@ -41,24 +41,9 @@ async function findCheaper(pub: Pub): Promise<CheaperNearby | "failed" | null> {
   }
 }
 
-const CHEAPER_LABEL = "Find cheaper nearby";
-
-/** Keeps the place and the height of a button that can come late, so the page around it stays still. */
-function CheaperRoom() {
-  return (
-    <Button asChild variant="ghost" size="sm">
-      <span className="pubPage__choiceRoom" aria-hidden="true">
-        <span className="pubPage__choice">
-          <CirclePoundSterling size={ICON_SIZE.control} />
-          <span data-line={CHEAPER_LABEL} />
-        </span>
-      </span>
-    </Button>
-  );
-}
-
+/** Shows a button only when there is a price to beat. It never shows beside an estimate. */
 function WithPrice({ priceGbp, children }: { priceGbp: Promise<number | null>; children: ReactNode }) {
-  return use(priceGbp) === null ? <CheaperRoom /> : children;
+  return use(priceGbp) === null ? null : children;
 }
 
 /** `shownPriceGbp` is the price that the map shows. A tap waits for it, so a share never states an older one. */
@@ -70,7 +55,7 @@ export default function PubPageActions({ pub, shownPriceGbp }: { pub: Pub; shown
     <Button type="button" variant="ghost" size="sm" disabled={searching} onClick={() => startTransition(search)}>
       <span className="pubPage__choice">
         <CirclePoundSterling aria-hidden="true" size={ICON_SIZE.control} />
-        {CHEAPER_LABEL}
+        Find cheaper nearby
       </span>
     </Button>
   );
@@ -93,7 +78,7 @@ export default function PubPageActions({ pub, shownPriceGbp }: { pub: Pub; shown
           </span>
         </Button>
         {pub.priceGbp !== null ? cheaper : (
-          <Suspense fallback={<CheaperRoom />}>
+          <Suspense fallback={null}>
             <WithPrice priceGbp={shownPriceGbp}>{cheaper}</WithPrice>
           </Suspense>
         )}

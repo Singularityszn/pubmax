@@ -51,7 +51,9 @@ describe("the pint price on a pub page is the price on the map", () => {
     const props = { params: Promise.resolve({ id }) };
     const { prelude } = await prerenderToNodeStream(await PubPage(props));
     const root = document.createElement("div");
-    for await (const chunk of prelude) root.innerHTML += chunk;
+    let html = "";
+    for await (const chunk of prelude) html += chunk;
+    root.innerHTML = html;
     // The streamed answer comes after the stored price it takes the place of.
     const headings = Array.from(root.querySelectorAll(".pubPage__price"));
     const heading = headings.at(-1);
