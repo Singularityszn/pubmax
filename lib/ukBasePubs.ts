@@ -726,12 +726,10 @@ export function ukBasePubsForDrawableVenues(
   drawableVenueIds: ReadonlySet<string>,
   maxPrice: number | null = null,
   showListedPints = true,
-  hides: ((pub: UkBasePub) => boolean) | null = null,
 ): UkBasePub[] {
   const maxPence = maxPrice === null ? null : Math.round(maxPrice * 100);
   const drawable = pubs.filter((pub) => {
     if (pub.curatedVenueId && drawableVenueIds.has(pub.curatedVenueId)) return false;
-    if (hides?.(pub)) return false;
     if (!showListedPints || maxPence === null) return true;
     return !pub.listedPint || pub.listedPint[0] <= maxPence;
   });

@@ -19,6 +19,11 @@
   transform: translateX(-50%);
 }
 
+.ukPlaceArrival[data-variant="hidden"] {
+  grid-template-columns: 22px minmax(0, 1fr) max-content max-content;
+  align-items: center;
+}
+
 .ukPlaceArrivalIcon {
   margin-top: 4px;
   color: var(--color-text-muted);

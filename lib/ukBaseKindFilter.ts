@@ -4,6 +4,8 @@ import type { Venue } from "@/lib/venues";
 
 export type UkBaseKindFilter = {
   hides: (pub: UkBasePub) => boolean;
+  /** The place the reader opened. It keeps its pin, as our own places do (`withForcedVenue`). */
+  openedId: string;
   /** One overview bubble counts pubs and bars together, so neither can leave it. */
   hidesOverview: boolean;
 };
@@ -17,10 +19,12 @@ export function ukBaseKindFilter(
   visibility: VenueKindVisibility,
   experienceLens: string,
   venueById: ReadonlyMap<string, Venue>,
+  openedId = "",
 ): UkBaseKindFilter | null {
   const hidden = new Set<string>(hiddenVenueKinds(visibility, experienceLens));
   if (hidden.size === 0) return null;
   return {
+    openedId,
     hides: (pub) => {
       const own = venueById.get(pub.curatedVenueId);
       return hidden.has(own ? (own.kind ?? "pub") : pub.kind);

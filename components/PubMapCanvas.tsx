@@ -4021,9 +4021,9 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
   });
 
   useEffect(() => {
-    ukBaseResidentPubsRef.current = ukBase.pubs;
-    onUkBaseResidentPubsChange?.(ukBase.pubs);
-  }, [onUkBaseResidentPubsChange, ukBase.pubs]);
+    ukBaseResidentPubsRef.current = ukBase.searchable;
+    onUkBaseResidentPubsChange?.(ukBase.searchable);
+  }, [onUkBaseResidentPubsChange, ukBase.searchable]);
   useEffect(() => {
     onUkBaseStatusChange?.(ukBase.status);
   }, [onUkBaseStatusChange, ukBase.status]);

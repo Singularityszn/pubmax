@@ -112,7 +112,10 @@ type Options = {
 export type UkBaseStreamState = {
   status: UkBaseStreamStatus;
   count: number;
+  /** What the map draws. */
   pubs: UkBasePub[];
+  /** What a name can find: `pubs` and the places that the kind switches hide. */
+  searchable: UkBasePub[];
 };
 type PublishedUkBaseStreamState = UkBaseStreamState & { scopeKey: string; visibleIds?: ReadonlySet<string> };
 export type UkBaseStreamMode = { scopeKey: string; suspended: boolean };
@@ -131,11 +134,13 @@ const LOADING_UK_BASE_STREAM_STATE: UkBaseStreamState = {
   status: "loading",
   count: 0,
   pubs: [],
+  searchable: [],
 };
 const SUSPENDED_UK_BASE_STREAM_STATE: UkBaseStreamState = {
   status: "suspended",
   count: 0,
   pubs: [],
+  searchable: [],
 };
 
 export function visibleUkBaseStreamState(
@@ -149,6 +154,7 @@ export function visibleUkBaseStreamState(
     status: published.status,
     count: published.count,
     pubs: published.pubs,
+    searchable: published.searchable,
   };
 }
 
@@ -284,7 +290,7 @@ export function useUkBaseStreaming({
     onRestoreFailedRef.current = onRestoreFailed;
   }, [onRestoreFailed]);
   const [published, setPublished] = useState<PublishedUkBaseStreamState>(
-    () => ({ scopeKey, status: "loading", count: 0, pubs: [] }),
+    () => ({ scopeKey, status: "loading", count: 0, pubs: [], searchable: [] }),
   );
   const publishedModeRef = useRef({ scopeKey, suspended });
   const estimateEvidence = useMemo(() => {
@@ -323,13 +329,15 @@ export function useUkBaseStreaming({
 
   const publish = useCallback(
     (nextPubs: UkBasePub[], status: UkBaseStreamStatus) => {
-      const drawablePubs = ukBasePubsForDrawableVenues(
+      const searchable = ukBasePubsForDrawableVenues(
         nextPubs,
         drawableVenueIds,
         maxListedPrice,
         showListedPints,
-        kindFilter?.hides,
       );
+      const drawablePubs = kindFilter
+        ? searchable.filter((pub) => pub.id === kindFilter.openedId || !kindFilter.hides(pub))
+        : searchable;
       const data =
         drawablePubs.length > 0
           ? ukBasePubsToGeoJSON(drawablePubs, provisionalVenueIds, spoonsValue)
@@ -353,12 +361,13 @@ export function useUkBaseStreaming({
         // rendered canvas, so stale AABB membership never reaches the DOM list
         // or provisional-mark reader while the next shard fetch is debounced.
         pubs: drawablePubs,
+        searchable,
         visibleIds,
       });
       applyToMap("uk-base:data", (map) => {
         writeSourceData(map, "uk-base", data);
       });
-      return drawablePubs;
+      return searchable;
     },
     [
       applyToMap,
@@ -471,10 +480,10 @@ export function useUkBaseStreaming({
               requestedMode,
             )
           ) return;
-          const drawablePubs = publish(read.pubs, read.status);
+          const searchable = publish(read.pubs, read.status);
           const wanted = restoreIdRef.current;
           if (!wanted) return;
-          const hit = drawablePubs.find((pub) => pub.id === wanted);
+          const hit = searchable.find((pub) => pub.id === wanted);
           if (!hit) return;
           restoreIdRef.current = null;
           onRestorePubRef.current?.(hit, wanted);
@@ -505,6 +514,8 @@ export function useUkBaseStreaming({
   return useMemo(() => {
     const state = visibleUkBaseStreamState(published, scopeKey, suspended);
     if (!showEstimates || !estimatePresence.size) return state;
-    return { ...state, pubs: ukBasePubsWithEstimateLabels(state.pubs, provisionalVenueIds, spoonsValue, estimatePresence) };
+    const labelled = (pubs: UkBasePub[]) => ukBasePubsWithEstimateLabels(pubs, provisionalVenueIds, spoonsValue, estimatePresence);
+    const pubs = labelled(state.pubs);
+    return { ...state, pubs, searchable: state.searchable === state.pubs ? pubs : labelled(state.searchable) };
   }, [published, scopeKey, suspended, showEstimates, estimatePresence, provisionalVenueIds, spoonsValue]);
 }

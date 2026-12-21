@@ -20,7 +20,7 @@ export type UkRecovery = {
 };
 
 function nearby(pubs: UkBasePub[], center: [number, number], { maxPrice, hides, savedIds }: UkRecovery) {
-  const drawn = ukBasePubsForDrawableVenues(pubs, new Set(), maxPrice, true, hides);
+  const drawn = ukBasePubsForDrawableVenues(hides ? pubs.filter((pub) => !hides(pub)) : pubs, new Set(), maxPrice);
   const eligible = drawn.filter((pub) => pub.listedPint &&
     (!savedIds || savedIds.has(pub.id) || (pub.curatedVenueId && savedIds.has(pub.curatedVenueId))));
   return buildUkBasePubListModel(eligible, center, RECOVERY_LIMIT)

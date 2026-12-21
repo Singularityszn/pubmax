@@ -12,7 +12,7 @@ import {
   type CuratedVenueKind,
 } from "@/lib/venueKindFilters";
 import { ukBaseKindFilter } from "@/lib/ukBaseKindFilter";
-import { ukBasePubsForDrawableVenues, type UkBasePub } from "@/lib/ukBasePubs";
+import { type UkBasePub } from "@/lib/ukBasePubs";
 import type { Venue } from "@/lib/venues";
 
 const venue = (id: string, kind?: Venue["kind"]) => ({ id, kind }) as Venue;
@@ -191,7 +191,7 @@ describe("the kind switches on the OpenStreetMap layer", () => {
   const all = defaultVenueKindVisibility("london");
   const off = (kind: CuratedVenueKind) => ukBaseKindFilter(toggleVenueKind(all, kind), "all", ours);
   const drawn = (kind: CuratedVenueKind) =>
-    ukBasePubsForDrawableVenues(held, new Set(), null, true, off(kind)?.hides).map((pub) => pub.id);
+    held.filter((pub) => !off(kind)?.hides(pub)).map((pub) => pub.id);
 
   it("hides every place of a kind, by our own record where we hold the place", () => {
     expect(ukBaseKindFilter(all, "all", ours)).toBeNull();
