@@ -15,17 +15,30 @@
 }
 
 /* At 641-768 the drawer is a bottom sheet, and its head held only the close
-   button over a bare row. The name shares that row. A Back button takes the
-   row's other end, so the name then stays under it. */
-@media (min-width: 641px) and (max-width: 768px) {
-  .mapDrawerHead:not(:has(> .surfaceNavBack:not(.surfaceNavBack--desktop-list))):has(+ .unverifiedPub) {
-    margin-bottom: -44px;
-    background: none;
-  }
+   button over a bare row. The name shares that row. The head stays on top as
+   the drag handle, so it takes every tap there: it turns solid as the name
+   scrolls away, before a button reaches it. A Back button takes the row's
+   other end, so the name then stays under it. */
+@supports (animation-timeline: scroll()) {
+  @media (min-width: 641px) and (max-width: 768px) {
+    .mapDrawer.right .mapDrawerHead:not(:has(> .surfaceNavBack:not(.surfaceNavBack--desktop-list))):has(+ .unverifiedPub) {
+      margin-bottom: -44px;
+      background: none;
+      animation: unverifiedPubHeadFill linear both;
+      animation-timeline: scroll();
+      animation-range: 0 16px;
+    }
 
-  .mapDrawerHead:not(:has(> .surfaceNavBack:not(.surfaceNavBack--desktop-list))) + .unverifiedPub .unverifiedPubHead {
-    padding-right: 48px;
+    .mapDrawerHead:not(:has(> .surfaceNavBack:not(.surfaceNavBack--desktop-list))) + .unverifiedPub .unverifiedPubHead {
+      min-height: 44px;
+      padding-right: 48px;
+    }
   }
+}
+
+@keyframes unverifiedPubHeadFill {
+  from { background-color: transparent; }
+  to { background-color: var(--sheet-material-solid); }
 }
 
 /* The status the whole sheet exists to state - quiet, not a warning. */
