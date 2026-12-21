@@ -24,7 +24,7 @@
 // nothing else, so a surface that needs to read the bundle does not pull the
 // venue index in behind it.
 
-import { isBranchBeerMenu, isNamedDirectoryPint, isWetherspoonPricePage } from "@/lib/branchPriceSource";
+import { isBranchBeerMenu, isLondonPintFinderPrice, isNamedDirectoryPint, isUnmeasuredPinPint, isWetherspoonPricePage } from "@/lib/branchPriceSource";
 import { cheapestDrinkOfNewestReading, priceObservationSupersedes } from "@/lib/priceObservationDate";
 import {
   UK_PRICE_BUNDLE_DRINK_LABEL_MAX,
@@ -44,6 +44,7 @@ import { isBeerPintBundleRow } from "@/lib/beerPintServing";
 import { isCocktailRecipe, isNonDrinkMenuItem } from "@/lib/nonDrinkMenuItem.mjs";
 import { isExcludedOperatorReading } from "@/lib/excludedOperatorReadings";
 import { expandUkPriceBundleRows } from "@/lib/ukPriceBundleStorage";
+import { UNNAMED_BEER_LINES } from "@/lib/unnamedBeerLines";
 
 export { UK_PRICE_BUNDLE_VERSION } from "@/lib/ukPriceBundleStorage";
 
@@ -464,6 +465,10 @@ export function isCategoryQuarantined(row: UkPriceBundleRow): boolean {
     return (row.observedAt === "2026-11-02" && row.drinkLabel === "Guinness" && row.priceGbp === 6.1) ||
       (row.observedAt === "2026-08-05" && row.drinkLabel === "Lager" && row.priceGbp === 5.95);
   }
+  if (row.lane === "site-harvest" && row.category === "beer" && !row.drinkLabel && !row.servingSize &&
+      row.priceGbp === UNNAMED_BEER_LINES.get(`${row.sourceUrl} ${row.observedAt}`)) {
+    return true;
+  }
   return row.lane === "site-harvest" && row.standing === "listed" &&
     (isNonDrinkMenuItem(row.drinkLabel) || (row.category === "beer" && isCocktailRecipe(row.drinkLabel)) || (row.category === "cocktail" && /^0(?:\.0+)?\s*%\s/.test(row.drinkLabel ?? "")) ||
     TRUNCATED_PRICE_LABEL.test(row.drinkLabel ?? "") || MENU_FRAGMENT.test(row.drinkLabel ?? "") ||
@@ -509,7 +514,8 @@ function hasValidMenuRestriction(row: Record<string, unknown>): boolean {
   if (row.lane === "site-harvest") return isNonEmptyString(row.publisher) &&
     row.priceColumn !== undefined && hasValidPriceColumn(row);
   if (row.lane !== "listing-site") return false;
-  if (isNamedDirectoryPint(row)) return true;
+  if (isNamedDirectoryPint(row) || isUnmeasuredPinPint(row)) return true;
+  if (isLondonPintFinderPrice(row)) return isNonEmptyString(row.servingSize);
   if (row.publisher === "Spooners") {
     return row.category === "beer" && isNonEmptyString(row.servingSize) &&
       typeof row.sourceUrl === "string" && isBranchBeerMenu(row.sourceUrl);

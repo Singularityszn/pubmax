@@ -90,7 +90,17 @@ function runSuites(suites, extraEnv = {}) {
   );
 }
 
-for (const run of POSTGRES_SUITE_RUNS) {
+// These exercise the routes and the underlying policies as different users.
+// A schema, harness or Postgres test change keeps all the migration proofs.
+const sessionSuites = ["__tests__/permissionMatrixEffective.test.ts", "__tests__/rlsWave2Session.test.ts"];
+const focused = process.argv.includes("--focused") && sessionSuites.every((test) => RLS_SUITES.includes(test)) && spawnSync("git", [
+  "diff", "--quiet", "--no-renames", "HEAD^1", "HEAD", "--",
+  "supabase", "scripts/rls", "scripts/db", "scripts/qa/migration-apply-list.mjs",
+  "types/database.ts", "__tests__/helpers/postgres.ts", ...RLS_SUITES,
+], { cwd: REPO_ROOT, stdio: "inherit" }).status === 0;
+const runs = focused ? [{ suites: sessionSuites }] : POSTGRES_SUITE_RUNS;
+
+for (const run of runs) {
   const result = runSuites(run.suites, run.env);
   if (result.status !== 0) process.exit(result.status ?? 1);
 }

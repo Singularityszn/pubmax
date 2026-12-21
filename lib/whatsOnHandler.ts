@@ -1,9 +1,14 @@
 import { publicApiError } from "@/lib/apiError";
-import { jsonNoStore } from "@/lib/apiResponses";
+import { jsonCached, jsonNoStore } from "@/lib/apiResponses";
 import { isWhatsOnLimited } from "@/lib/citymcpRateLimit";
 import { coarsenViewerPoint } from "@/lib/geo";
 import type { OutVenueMatchIndex } from "@/lib/out/venueMatch";
-import { isWhatsOnKind, type WhatsOnKind, type WhatsOnKindObservedAt } from "@/lib/whatsOn";
+import {
+  isWhatsOnKind,
+  tonightServiceWindow,
+  type WhatsOnKind,
+  type WhatsOnKindObservedAt,
+} from "@/lib/whatsOn";
 import {
   loadWhatsOn,
   type LoadWhatsOnDeps,
@@ -14,6 +19,51 @@ import {
 import type { WhatsOnRow } from "@/lib/whatsOn";
 
 const MAX_LIMIT = 100;
+
+// The captain's named exception in docs/PERFORMANCE_BUDGETS.md: the answer
+// with no viewer point may sit at the edge for two minutes, never across the
+// 04:00 London rollover. The per-IP limiter then counts only CDN misses.
+const SHARED_CACHE_MAX_S = 120;
+const SHARED_CACHE_STALE_S = 30;
+const SHARED_CACHE_PARAMS = new Set(["window", "kind", "limit", "pubOnly"]);
+
+/**
+ * Edge windows for an answer built at `servedAt` and sent at `sentAt`, or null
+ * when none fits. The rollover is the one ending `servedAt`'s service day, so
+ * an answer that straddles 04:00 is never shared. One second of margin covers
+ * the hop from the function to the CDN.
+ */
+export function whatsOnSharedCacheWindow(
+  servedAt: number,
+  sentAt: number = servedAt,
+): { sMaxAge: number; staleWhileRevalidate: number } | null {
+  const untilRollover = Math.floor((tonightServiceWindow(servedAt).endMs - sentAt) / 1000) - 1;
+  const sMaxAge = Math.min(SHARED_CACHE_MAX_S, untilRollover);
+  if (sMaxAge <= 0) return null;
+  return {
+    sMaxAge,
+    staleWhileRevalidate: Math.min(SHARED_CACHE_STALE_S, untilRollover - sMaxAge),
+  };
+}
+
+// The CDN keys on the whole URL, so only the exact query a client sends may be
+// shared. `near`, any unknown parameter, a repeat or a value the parsers would
+// rewrite is answered no-store: it cannot put a raw point in a key or fragment it.
+function isSharedCacheQuery(params: URLSearchParams): boolean {
+  for (const key of new Set(params.keys())) {
+    if (!SHARED_CACHE_PARAMS.has(key) || params.getAll(key).length !== 1) return false;
+  }
+  const windowParam = params.get("window");
+  const kind = params.get("kind");
+  const limit = params.get("limit");
+  const pubOnly = params.get("pubOnly");
+  return (
+    (windowParam === null || windowParam === "tonight") &&
+    (kind === null || isWhatsOnKind(kind)) &&
+    (limit === null || (/^[1-9][0-9]{0,2}$/.test(limit) && Number(limit) <= MAX_LIMIT)) &&
+    (pubOnly === null || pubOnly === "1")
+  );
+}
 
 type WhatsOnResponse = {
   rows: WhatsOnRow[];
@@ -111,7 +161,8 @@ export async function handleWhatsOnRequest(
       }
     }
 
-    const result = await loadWhatsOn(load, deps);
+    const now = deps.now ?? Date.now();
+    const result = await loadWhatsOn(load, { ...deps, now });
     const response: WhatsOnResponse = {
       rows: result.rows,
       servedAt: result.servedAt,
@@ -126,7 +177,13 @@ export async function handleWhatsOnRequest(
     if (result.readStatus === "degraded") {
       return jsonNoStore({ ...response, error: "Could not check listings." });
     }
-    return jsonNoStore(response);
+    // A live lane that failed, lapsed or fell back to its last copy is not
+    // pinned: the next reader should get the full answer.
+    const cacheWindow =
+      result.revalidation.status === "measured" && isSharedCacheQuery(params)
+        ? whatsOnSharedCacheWindow(now, deps.now ?? Date.now())
+        : null;
+    return cacheWindow ? jsonCached(response, cacheWindow) : jsonNoStore(response);
   } catch (err) {
     const message = err instanceof Error ? err.message : "What's-On request failed";
     return jsonNoStore({ rows: [], error: message });

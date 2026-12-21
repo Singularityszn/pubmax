@@ -5,6 +5,7 @@ import { currentAnalyticsAttributionProps } from "@/lib/analyticsAttribution.mjs
 import type { EntryDomain } from "@/lib/analyticsEntryDomain";
 import type { AnalyticsEvent } from "@/lib/analyticsEvents";
 import { isAnonymousAnalyticsId } from "@/lib/analyticsIdentity";
+import { analyticsReferrerProperties } from "@/lib/analyticsPath";
 import type { AppPlatform } from "@/lib/nativePlatform";
 
 const POSTHOG_EU_CAPTURE_URL = "https://eu.i.posthog.com/capture/";
@@ -84,7 +85,7 @@ export async function capturePosthogEvent(input: {
             : {}),
           ...(input.clientIp ? { $ip: input.clientIp } : {}),
           ...(input.userAgent ? { $raw_user_agent: input.userAgent } : {}),
-          ...(input.referrer ? { $referrer: input.referrer } : {}),
+          ...analyticsReferrerProperties(input.referrer, input.origin),
           ...(input.screenWidth ? { $screen_width: input.screenWidth } : {}),
           ...(input.screenHeight ? { $screen_height: input.screenHeight } : {}),
           ...(input.viewportWidth ? { $viewport_width: input.viewportWidth } : {}),
