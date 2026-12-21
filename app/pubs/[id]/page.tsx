@@ -33,6 +33,8 @@ import VenueReadUnavailable from "@/components/venue/VenueReadUnavailable";
 import LastOrdersBellSlot from "@/components/wild/LastOrdersBellSlot";
 import { BRAND_NAME } from "@/lib/brandNaming";
 import { branchMenuWithPints, DrinkPricesSection, pintsOutsideMenu } from "./DrinkPricesSection";
+import { CITIES, pointInCityBounds } from "@/lib/cities";
+import { searchableLondonMenu } from "@/lib/londonMenuSearch.server";
 import { PLAN_MANUAL_ENTRY_HREF } from "@/lib/mapArrivalParams";
 import { planPubReturnPath } from "@/lib/planAccountGate";
 import { cityIdFromVenueId, isNationalBaseVenueId } from "@/lib/cityVenueIds";
@@ -326,6 +328,8 @@ async function pubSearchDetails(venue: Venue, location: string) {
   };
 }
 
+const basePubPrices = cache(ukPriceBundleRowsFor);
+
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { id } = await params;
   const closure = confirmedPubClosure(id);
@@ -339,9 +343,21 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   }
   const read = await lookupPubPage(id);
   if (read.status === "base") {
+    const canonical = `/pubs/${encodeURIComponent(read.pub.id)}`;
+    const menu = id === read.pub.id && !read.pub.unnamed && pointInCityBounds(read.pub.lat, read.pub.lng, CITIES.london)
+      ? await searchableLondonMenu(id, (await basePubPrices(id)).rows).catch(() => null) : null;
+    if (menu) {
+      const { title, description } = menu;
+      return {
+        title, description,
+        alternates: { canonical },
+        openGraph: { title, description, type: "website", url: canonical },
+        twitter: { card: "summary", title, description },
+      };
+    }
     return {
       title: read.pub.name,
-      alternates: { canonical: `/pubs/${encodeURIComponent(read.pub.id)}` },
+      alternates: { canonical },
       robots: { index: false, follow: true },
     };
   }
@@ -419,7 +435,7 @@ export default async function PubPage({ params, searchParams }: PageProps) {
   }
   if (read.status === "base") {
     redirectMergedVenueId("/pubs", id, read.pub.id);
-    const prices = await ukPriceBundleRowsFor(read.pub.id);
+    const prices = await basePubPrices(read.pub.id);
     return <BasePubPage pub={read.pub} prices={prices} />;
   }
   if (read.status !== "found") notFound();

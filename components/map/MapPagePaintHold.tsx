@@ -1,6 +1,6 @@
 // A MAP DOCUMENT PAINTS ITS PAGE, NOT THE LOADING SHELL FIRST.
 //
-// The map page streams inside the route's loading boundary (app/map/loading.tsx),
+// Dynamic map pages stream inside a route loading boundary,
 // so the document carries the loading shell, then the page in a hidden segment
 // that an inline script reveals. Once a frame has painted, React reveals that
 // segment no sooner than 300 ms later. A cold phone painted the loading shell

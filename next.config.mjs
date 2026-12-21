@@ -611,6 +611,7 @@ const nextConfig = {
       // so a worker can never inherit the year-long edge window above.
       cacheRule("/:worker(sw\\.js|sw-plan-cache\\.js|sw-shelf\\.js)", WORKER_CACHE_CONTROL),
       cacheRule("/offline.html", WORKER_CACHE_CONTROL),
+      cacheRule("/offline-area.js", WORKER_CACHE_CONTROL),
     ];
   },
 };

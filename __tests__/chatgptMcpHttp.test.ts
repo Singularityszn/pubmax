@@ -57,6 +57,29 @@ describe("public MCP HTTP boundary", () => {
   });
 });
 
+it("returns a citable London pint comparison with separate pint and borough highs", async () => {
+  async function call(name: string, args: Record<string, string> = {}) {
+    const response = await POST(request({ jsonrpc: "2.0", id: 7, method: "tools/call", params: { name, arguments: args } }));
+    const { result } = await response.json();
+    expect(result.isError).not.toBe(true);
+    return result.structuredContent;
+  }
+  const { results } = await call("search", { query: "Where is the most expensive pint in London?" });
+  expect(results).toHaveLength(1);
+  expect(results[0].url).toBe("https://pubmaxxing.com/pint-index");
+  const document = await call("fetch", { id: results[0].id });
+  expect(document).toMatchObject(results[0]);
+  const report = JSON.parse(document.text);
+  const index = await call("pint_index");
+  expect(report.highestRecordedPint).toEqual(index.highestRecordedPint);
+  expect(report.highestRecordedPint).toMatchObject({
+    name: expect.any(String), priceGbp: expect.any(Number), observedAt: expect.stringMatching(/^\d{4}-\d\d-\d\d/),
+  });
+  expect(report.highestBoroughAverage.averageGbp).toBe(Math.max(...index.boroughs.map((row: { averageGbp: number }) => row.averageGbp)));
+  expect(report.highestRecordedPint.priceGbp).toBeGreaterThanOrEqual(report.highestBoroughAverage.averageGbp);
+  expect(report.observationWindow).toEqual(index.observationWindow);
+});
+
 it("searches a real district and returns only public sourced venue fields", async () => {
   const response = await POST(request({ jsonrpc: "2.0", id: 3, method: "tools/call", params: {
     name: "pubmaxx_search_venues", arguments: { query: "Soho", limit: 3 },

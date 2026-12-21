@@ -1,0 +1,71 @@
+.streetRound {
+  margin-block: var(--space-4) var(--space-8);
+  scroll-margin-block-start: var(--space-5);
+  overflow-wrap: anywhere;
+}
+
+.streetRound h2 {
+  margin: 0;
+  color: var(--ink);
+  font: 700 var(--text-lg) / var(--leading-tight) var(--font-display);
+  letter-spacing: var(--tracking-tight);
+  text-wrap: balance;
+}
+
+.streetRound p,
+.streetRound [role="status"] {
+  margin: var(--space-1) 0 0;
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+}
+
+.streetRoundPubs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: 0 var(--space-6);
+  margin-block: var(--space-3);
+  border-block-end: 1px solid var(--hairline);
+}
+
+.streetRoundPub {
+  padding-block: var(--space-3);
+  border-block-start: 1px solid var(--hairline);
+  font-variant-numeric: tabular-nums;
+}
+
+.streetRoundBill,
+.streetRoundActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+}
+
+.streetRoundBill {
+  justify-content: space-between;
+  font-size: var(--text-md);
+  font-weight: 700;
+}
+
+.streetRound a {
+  color: var(--ink);
+  text-underline-offset: 0.2em;
+}
+
+.streetRoundActions {
+  margin-top: var(--space-2);
+}
+
+.streetRoundActions a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-height);
+  font-size: var(--text-sm);
+  font-weight: 650;
+}
+
+.streetRoundMessage {
+  user-select: all;
+  white-space: pre-line;
+}
