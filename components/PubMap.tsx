@@ -3493,7 +3493,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
     );
     // The favourite-pint view prices one beer, and the comparison prices the cheapest pint, so it stays hidden there.
     const cheaperNearby = pairedPint || experienceLens === "food" || (activeLensPrices === null && favoriteBeer) ? null : <VenueCheaperNearby venue={selectedVenue} venues={canvasVenues} lensPrices={activeLensPrices} signals={venueSignals} zoneIndex={zoneIndex} onSelectVenue={selectVenue} />;
-    return { actionSummary, phonePrice, cheaperNearby };
+    return { actionSummary, phonePrice, cheaperNearby, retryDetail: selectedDetailStatus === "unavailable" ? retrySelectedVenueDetail : undefined };
   }
 
   function renderVenuePanel() {
