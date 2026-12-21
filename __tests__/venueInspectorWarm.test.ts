@@ -1,10 +1,7 @@
 // @vitest-environment jsdom
 
-// THE VENUE PANEL'S CHUNK IS FETCHED ONCE THE PINS SHOW, NOT AT THE TAP.
-//
-// A tap fetched the panel's chunk behind the basemap tiles, and on Slow 4G it
-// landed 4 to 12 s later. Fetched at the first idle moment after the pins
-// show, it is in hand for most taps.
+// Desktop opens the full inspector on a single tap. Plain phone maps open a
+// price preview first and can prepare the inspector when a pin is pressed.
 
 import { afterEach, expect, it, vi } from "vitest";
 
@@ -23,7 +20,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it("waits for the pins, then fetches the panel and its pint price together", async () => {
+it("waits for the pins on desktop, then fetches the panel and its pint price together", async () => {
   vi.stubGlobal("requestIdleCallback", (callback: () => void) => {
     callback();
     return 0;

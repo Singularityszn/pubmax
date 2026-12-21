@@ -1,6 +1,10 @@
 import { rolldown } from "rolldown";
 import { readWorkingTreeCommitSha, requireDataRevision } from "../lib/dataRevision.mjs";
 import { MAPLIBRE_VERSION } from "../lib/maplibreVendor.mjs";
+import { buildMapLibreBrowser } from "./lib/buildMapLibreBrowser.mjs";
+
+const target = `public/vendor/maplibre/${MAPLIBRE_VERSION}`;
+await buildMapLibreBrowser(target);
 
 // A standalone module for the prerendered phone map, with no React runtime.
 const revision = requireDataRevision(process.env, { workingTreeSha: readWorkingTreeCommitSha() });
@@ -16,7 +20,7 @@ const bundle = await rolldown({
   },
 });
 await bundle.write({
-  file: `public/vendor/maplibre/${MAPLIBRE_VERSION}/opening-pubs.mjs`,
+  file: `${target}/opening-pubs.mjs`,
   format: "esm",
   minify: true,
 });

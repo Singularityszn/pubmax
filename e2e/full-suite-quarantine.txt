@@ -20,10 +20,6 @@
 # https://github.com/Singularityszn/pubmax/issues/2701 plan-invite-surface.spec.ts
 [chromium] › plan-invite-surface.spec.ts › M04: rotating the invite link re-points the WhatsApp share href
 
-# https://github.com/Singularityszn/pubmax/issues/2701 save-list-alias-recovery.spec.ts
-[chromium] › save-list-alias-recovery.spec.ts › an explicit save after the alias lookup recovers keeps the old save and its note
-[chromium] › save-list-alias-recovery.spec.ts › Create & save after the alias lookup recovers keeps the old save and its note
-
 
 
 
