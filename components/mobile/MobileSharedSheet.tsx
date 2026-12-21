@@ -31,7 +31,6 @@ type SharedSheetKind = MapSheetKind | "venue-list" | "roulette";
 // test read its stacking as NaN (#1490). Next dedupes a global stylesheet by
 // module, so the shell's own import of the same file costs nothing twice.
 import "@/components/mobile/mobileMapShell.css";
-import "@/components/mobile/mobileSharedSheet.css";
 
 // Logical ownership and the retained exit presentation have separate lifetimes.
 function useSheetExit({ kind, title, kicker, children, sheetRef, sheetHeight, cancelDismiss }: {
@@ -117,12 +116,12 @@ function sheetCloseLabel({ backLabel, homeTitle, closeLabel, kind, title }: {
  *   header (auto) / body (flex-1, min-height:0, overflow-auto) / footer (auto)
  *
  * The CONTAINER height is content-driven with `max-height: <snap cap>` (CSS,
- * mobileMapShell.css), so the sheet's rendered height is min(natural content,
+ * mobileSharedSheet.css), so the sheet's rendered height is min(natural content,
  * cap): short content HUGS (no void) and tall content caps and scrolls inside
  * the body while header + footer stay pinned. `useSheetHeightDrag` measures
  * header and footer chrome for the snap caps, without measuring body content.
  * There is no translateY snap panel. Bottom clearance follows `.mobileSheetPortal` in
- * mobileMapShell.css, keeping a visible tab bar outside the scrollport.
+ * mobileSharedSheet.css. The tab bar hides while the sheet is open.
  * A drag grows/shrinks the box height directly
  * (useSheetHeightDrag writes an inline max-height in px); a release settles to a
  * snap cap. The footer slot holds the venue command bar (portaled in via

@@ -13,6 +13,7 @@ import { averageBasePhrase, pricedPubsSentence } from "@/lib/pricedPubCount";
 import { loadPricedPubCount } from "@/lib/pricedPubCount.server";
 import { priceBand } from "@/lib/priceBand";
 import { loadPublicPintIndexSnapshot } from "@/lib/publicPintIndexSnapshot.server";
+import { pintIndexMonthLabel } from "@/lib/pintIndexArchive";
 import { loadPintIndexArchive } from "@/lib/pintIndexSnapshot.server";
 import { HELLO_EMAIL, HELLO_MAILTO } from "@/lib/siteContact";
 import { SITE_ORGANIZATION_ID, SITE_WEBSITE_ID } from "@/lib/siteJsonLd";
@@ -103,7 +104,7 @@ export default async function AboutPage() {
     loadPintIndexArchive().catch(() => []),
   ]);
   const leagueReady = pintIndexLeagueReady(pintIndexSnapshot);
-  const editionReady = editions.some((edition) => edition.observations.length > 0);
+  const latestMonth = editions.find((edition) => edition.observations.length > 0)?.archive.month;
   const pintIndexRows = pintIndexSnapshot
     ? buildLeagueTable(pintIndexSnapshot)
     : [];
@@ -161,11 +162,12 @@ export default async function AboutPage() {
           put the pubs, their listed prices and a plan for your mates in one
           app.
         </p>
-        {round !== null ? (
+        {round !== null && stats ? (
           <p className="aboutBody">
-            A round of four at the average listed pint is{" "}
-            <Figure>{fmtGbp(round)}</Figure>. The map shows which pubs list a
-            pint for less, so you know before you get to the bar.
+            We checked the lowest listed pint price at{" "}
+            {fmtInt(stats.pubsTracked)} London {stats.pubsTracked === 1 ? "pub" : "pubs"}.
+            On average, a round of four comes to{" "}
+            <Figure>{fmtGbp(round)}</Figure>. The map shows where you can pay less.
           </p>
         ) : null}
         <p className="aboutBody">
@@ -196,8 +198,8 @@ export default async function AboutPage() {
         <h2 id="map" className="aboutH2">What the map does</h2>
         <p className="aboutBody">{SITE_PRODUCT_DESCRIPTION}</p>
         <p className="aboutBody">
-          Compare listed drink prices, read pub histories with references and
-          share a plan with the stops and walking route. PUBMAXX is free to use.
+          Read pub histories with references. Share a plan that shows each
+          stop and the walking route. PUBMAXX is free to use.
         </p>
         <p className="aboutBody">
           Browse pubs, save them and plan a crawl on this device without an
@@ -290,6 +292,12 @@ export default async function AboutPage() {
               {averageBasePhrase(stats.pubsTracked)} is{" "}
               <Pint gbp={stats.averagePint} />, taken from each pub&rsquo;s cheapest pint.
             </p>
+            {leagueReady ? (
+              <p className="aboutBody">
+                The <Link href="/pint-index" prefetch={false} className="aboutLink">London Pint Index</Link>{" "}
+                uses each pub&rsquo;s latest recorded pint price. It can include pubs outside this list.
+              </p>
+            ) : null}
           </>
         ) : (
           <p className="aboutBody">Price figures are temporarily unavailable.</p>
@@ -382,26 +390,25 @@ export default async function AboutPage() {
             coffee, food, or alcohol-free rounds, the same honesty rules apply.
           </p>
           <ul className="aboutEthos">
-            {leagueReady && pintIndexSnapshot ? (
-              <>
-                <li>
-                  <strong>London&rsquo;s pint price league table.</strong> The
-                  Pint Index currently ranks{" "}
-                  <strong>{fmtInt(pintIndexSummary.boroughCount)}</strong>{" "}
-                  boroughs from{" "}
-                  <strong>{fmtInt(pintIndexSnapshot.observations.length)}</strong>{" "}
-                  prices across{" "}
-                  <strong>{fmtInt(pintIndexSummary.pubCount)}</strong> pubs.
-                </li>
-                {editionReady ? (
-                  <li>
-                    <strong>Follow prices over time.</strong> Closed months keep
-                    their own frozen edition.
-                  </li>
-                ) : (
-                  <li>{PINT_INDEX_NOT_READY_LINE}</li>
-                )}
-              </>
+            {leagueReady && pintIndexSnapshot && (
+              <li>
+                <strong>London&rsquo;s pint price league table.</strong> The
+                Pint Index currently ranks{" "}
+                <strong>{fmtInt(pintIndexSummary.boroughCount)}</strong>{" "}
+                boroughs from{" "}
+                <strong>{fmtInt(pintIndexSnapshot.observations.length)}</strong>{" "}
+                prices across{" "}
+                <strong>{fmtInt(pintIndexSummary.pubCount)}</strong> pubs.
+              </li>
+            )}
+            {latestMonth ? (
+              <li>
+                <strong>Quoting a price?</strong> The{" "}
+                <Link href={`/pint-index/${latestMonth}`} prefetch={false} className="aboutLink">
+                  {pintIndexMonthLabel(latestMonth)} London Pint Index
+                </Link>{" "}
+                keeps that month&rsquo;s figures and the CSV together.
+              </li>
             ) : (
               <li>{PINT_INDEX_NOT_READY_LINE}</li>
             )}

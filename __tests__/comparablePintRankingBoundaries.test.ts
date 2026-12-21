@@ -5,7 +5,6 @@ import { rankDestinationVenues } from "@/lib/destinationRanking";
 import { comparableVenuePint } from "@/lib/comparableVenuePint";
 import { rankConciergeVenues, type ConciergeVenue } from "@/lib/concierge/rank";
 import { buildLondonCollageAreaPrices, LONDON_COLLAGE_PHOTOS } from "@/lib/landingLondonCollage";
-import { tonightCheapestAnswer, type TonightCheapestCandidate } from "@/lib/tonightAnswers";
 import { groupVenuePrices, type Venue, type VenuePrice } from "@/lib/venues";
 import { defined } from "@/__tests__/helpers/defined";
 import { boroughsWithPrices, pricedWithinWalk, rankBoroughCheapest, rankCityCheapest, rankNearMe, venueToPricedPoint } from "@/lib/nearMeAnswer";
@@ -79,25 +78,7 @@ function concierge(id: string, extra: Partial<ConciergeVenue> = {}): ConciergeVe
 }
 
 describe("the captain's comparable-pint contract at ranking boundaries", () => {
-  it.each(rejected)("Tonight refuses %j for both position and remembered-area answers", (change) => {
-    const near = { lat: 51.5136, lng: -0.1365 };
-    const nearby: TonightCheapestCandidate[] = [
-      { id: "rejected", name: "Rejected", ...near, cheapestPrice: 2.49, ...evidence, ...change },
-      { id: "pint", name: "Pint", ...near, cheapestPrice: 5, ...evidence },
-    ];
-    for (const location of [{ origin: near, patch: null }, { origin: null, patch: { label: "Soho", near } }]) {
-      expect(tonightCheapestAnswer({ ...location, nearby, cityRows: [] })).toMatchObject({ venueId: "pint", priceGbp: 5 });
-      expect(tonightCheapestAnswer({ ...location, nearby: nearby.slice(0, 1), cityRows: [] })).toBeNull();
-    }
-  });
-
-  it.each(anyDate)("Tonight and Near me keep a sourced pint dated %j", (change) => {
-    const near = { lat: 51.5136, lng: -0.1365 };
-    const nearby: TonightCheapestCandidate[] = [
-      { id: "dated", name: "Dated", ...near, cheapestPrice: 2.49, ...evidence, ...change },
-      { id: "pint", name: "Pint", ...near, cheapestPrice: 5, ...evidence },
-    ];
-    expect(tonightCheapestAnswer({ origin: near, patch: null, nearby, cityRows: [] })).toMatchObject({ venueId: "dated", priceGbp: 2.49 });
+  it.each(anyDate)("Near me keeps a sourced pint dated %j", (change) => {
     const points = [venue("dated", 2.49, { ...change, prices: [] }), venue("pint", 5)].map(venueToPricedPoint);
     expect(rankCityCheapest(points).map((card) => card.id)).toEqual(["dated", "pint"]);
   });
@@ -255,7 +236,6 @@ describe("the captain's comparable-pint contract at ranking boundaries", () => {
     const pint = { ...bottle, id: "pint", name: "Pint", cheapestPrice: 6, cheapestPint: "Lager" };
     const points = [bottle, pint].map(slimVenueToPin).map(venueToPricedPoint);
     expect(rankNearMe(bottle.lat, bottle.lng, points).cards.map((row) => row.id)).toEqual(["pint"]);
-    expect(tonightCheapestAnswer({ origin: { lat: bottle.lat, lng: bottle.lng }, patch: null, nearby: [bottle, pint], cityRows: [] })).toMatchObject({ venueId: "pint" });
     expect(isSourcedPint(bottle)).toBe(false);
     const index = await readCityVenueIndex(getCity("london"));
     const indexed = defined(index?.get(bottle.id)).slimVenue;

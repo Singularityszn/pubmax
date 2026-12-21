@@ -6,6 +6,7 @@ import { encodeCrawl, seedCrawlState, type CrawlUrlState } from "@/lib/crawlUrl"
 import { mapSurfaceSearch } from "@/lib/mapSurfaceState";
 import { currentSurface } from "@/lib/surfaceStack";
 import { readEntriesAboveRoot, readMapSurfaceHistory } from "@/lib/mapSurfaceHistory";
+import { PUB_SAVE_PARAM } from "@/lib/pubSaveIntent";
 import { PINT_DROP_SIGN_IN_RETURN_PARAM } from "@/lib/pintDropDraft";
 import { PINT_DROP_SERVING_PARAMS } from "@/lib/pintDropServing";
 import { isDrinkShapeArrival } from "@/lib/mapArrival";
@@ -72,7 +73,7 @@ export function mergeCrawlUrlSearch(
   if (sameSelection && params.get("drink") === "coffee" && live.get("pairedPint") === venueId) {
     params.set("pairedPint", venueId);
   }
-  for (const key of ["table", "meet", "offer", ...PINT_DROP_SERVING_PARAMS] as const) {
+  for (const key of ["table", "meet", "offer", PUB_SAVE_PARAM, ...PINT_DROP_SERVING_PARAMS] as const) {
     const value = live.get(key);
     if (value !== null && sameSelection) params.set(key, value);
   }

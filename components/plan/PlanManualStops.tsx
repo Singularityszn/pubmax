@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { Fragment, useMemo, useRef, useState } from "react";
 
 import PlanAreaStep from "@/components/plan/PlanAreaStep";
 import type { DraftStop } from "@/components/plan/PlanComposer";
@@ -10,6 +10,7 @@ import { CITIES, type CityId } from "@/lib/cities";
 import { getNightAreasForCity } from "@/lib/nightAreas";
 import { MAX_PLAN_STOP_COUNT } from "@/lib/planStopCount";
 import { moveItem } from "@/lib/planStopReorder";
+import { usePhoneLayout } from "@/lib/usePhoneLayout";
 import type { PlanVenueOption } from "@/lib/planVenueOptions";
 
 type Prices = Pick<PlanStopListProps, "publicPriceAbsent" | "zoneIndex" | "allowPintPrices">;
@@ -17,7 +18,7 @@ type Prices = Pick<PlanStopListProps, "publicPriceAbsent" | "zoneIndex" | "allow
 export default function PlanManualStops({
   stops, displayStops = stops, venues, measured, onChange, indexStatus, onRetry, prices, lockedFirstVenueId, areaCityId, initialArea,
 }: {
-  /** The create sheet passes its city, and that city's area step shows above the pub finder. */
+  /** The create sheet passes its city, which supplies the area choices. */
   areaCityId?: CityId;
   initialArea?: string | null;
   stops: DraftStop[];
@@ -30,6 +31,7 @@ export default function PlanManualStops({
   onRetry: () => void;
   prices: Prices;
 }) {
+  const phone = usePhoneLayout();
   const [replacementKey, setReplacementKey] = useState<number | null>(null);
   const [areaSlug, setAreaSlug] = useState<string | null>(null);
   const areas = useMemo(() => areaCityId ? getNightAreasForCity(areaCityId) : null, [areaCityId]);
@@ -68,40 +70,42 @@ export default function PlanManualStops({
     setReplacementKey(null);
   }
 
-  return (
-    <>
-      {areas?.length === 0 && areaCityId ? <p className="planOwnCrawl__dragHint">Find pubs in {CITIES[areaCityId].displayName} below. Areas are not available here yet.</p> : null}
+  const areaPicker = (
+    <Fragment key="area">
+      {areas?.length === 0 && areaCityId ? <p className="planOwnCrawl__dragHint">Find pubs in {CITIES[areaCityId].displayName} by name. Areas are not available here yet.</p> : null}
       {areas ? (
         <PlanAreaStep areas={areas} pubs={venues} indexStatus={indexStatus} chosen={stops.map((stop) => stop.venueId)}
           selected={areaSlug ?? initialArea ?? null} initialArea={areaSlug === null ? initialArea : null} canAdd={stops.length < MAX_PLAN_STOP_COUNT || Boolean(replacement)} allowPintPrices={prices.allowPintPrices !== false}
           onSelect={setAreaSlug} onToggle={toggle} onSuggest={suggest} />
       ) : null}
-      {stops.length < MAX_PLAN_STOP_COUNT || replacement ? (
-        <div ref={finder}>
-          <PlanOwnCrawlSearch key={replacement?.key ?? "add"} pubs={venues} selected={selected}
-            lastStop={last} indexStatus={indexStatus} onRetry={onRetry} onPick={choose}
-            replacing={replacement?.venueName}
-            onCancel={replacement ? () => setReplacementKey(null) : undefined} />
-        </div>
-      ) : <p className="planOwnCrawl__dragHint" role="status">A plan holds {MAX_PLAN_STOP_COUNT} stops at most. Remove one to add another.</p>}
-      {stops.length > 0 ? (
-        <fieldset className="planComposer__stops">
-          <legend>Stops</legend>
-          {stops.length > 1 ? <p className="planOwnCrawl__dragHint">Hold and drag to reorder.</p> : null}
-          <PlanStopList stops={displayStops} ownCrawl heldVenueId={lockedFirstVenueId} removeDisabled={(_, index) => Boolean(lockedFirstVenueId && index === 0)} measured={measured} venues={venues} refreshKey={0} removable {...prices}
-            onManualSwap={(key) => {
-              setReplacementKey(key);
-              requestAnimationFrame(() => finder.current?.querySelector("input")?.focus());
-            }}
-            onRemove={(key) => {
-              const removed = stops.find((stop) => stop.key === key);
-              if (!removed) return;
-              onChange(stops.filter((stop) => stop.key !== key), `${removed.venueName} removed.`);
-              if (key === replacementKey) setReplacementKey(null);
-            }}
-            onReorder={(from, to) => { if (lockedFirstVenueId && (from === 0 || to === 0)) return; onChange(moveItem(stops, from, to), `Stop moved to place ${to + 1}.`); }} />
-        </fieldset>
-      ) : null}
-    </>
+    </Fragment>
   );
+  const pubPicker = stops.length < MAX_PLAN_STOP_COUNT || replacement ? (
+    <div key="finder" ref={finder}>
+      <PlanOwnCrawlSearch key={replacement?.key ?? "add"} pubs={venues} selected={selected}
+        lastStop={last} indexStatus={indexStatus} onRetry={onRetry} onPick={choose}
+        replacing={replacement?.venueName}
+        onCancel={replacement ? () => setReplacementKey(null) : undefined} />
+    </div>
+  ) : <p className="planOwnCrawl__dragHint" role="status">A plan holds {MAX_PLAN_STOP_COUNT} stops at most. Remove one to add another.</p>;
+  const route = stops.length > 0 ? (
+    <fieldset key="route" className="planComposer__stops">
+      <legend>Stops</legend>
+      {stops.length > 1 ? <p className="planOwnCrawl__dragHint">Hold and drag to reorder.</p> : null}
+      <PlanStopList stops={displayStops} ownCrawl heldVenueId={lockedFirstVenueId} removeDisabled={(_, index) => Boolean(lockedFirstVenueId && index === 0)} measured={measured} venues={venues} refreshKey={0} removable {...prices}
+        onManualSwap={(key) => {
+          setReplacementKey(key);
+          requestAnimationFrame(() => finder.current?.querySelector("input")?.focus());
+        }}
+        onRemove={(key) => {
+          const removed = stops.find((stop) => stop.key === key);
+          if (!removed) return;
+          onChange(stops.filter((stop) => stop.key !== key), `${removed.venueName} removed.`);
+          if (key === replacementKey) setReplacementKey(null);
+        }}
+        onReorder={(from, to) => { if (lockedFirstVenueId && (from === 0 || to === 0)) return; onChange(moveItem(stops, from, to), `Stop moved to place ${to + 1}.`); }} />
+    </fieldset>
+  ) : null;
+
+  return phone ? <>{route}{pubPicker}{areaPicker}</> : <>{areaPicker}{pubPicker}{route}</>;
 }

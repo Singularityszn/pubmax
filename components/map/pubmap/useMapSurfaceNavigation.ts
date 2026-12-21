@@ -144,6 +144,18 @@ function openingTransition(
   return mapSurfaceOpenTransition(previous, entry);
 }
 
+/** The list camera a closing pub hands back, or null when the camera stays where it is. */
+function returningListCamera(
+  previous: SurfaceStack<MapSurfaceState>,
+  next: SurfaceStack<MapSurfaceState>,
+  list: ListCamera | null,
+  rootList: ListCamera | null,
+): ListCamera | null {
+  if (currentSurface(next)?.id === "venue-list" && currentSurface(previous)?.id === "venue"
+    && previous.at(-2)?.id === "venue-list") return list;
+  return next.length === 0 ? rootList : null;
+}
+
 function isSurfaceOpen(
   previous: SurfaceStack<MapSurfaceState>,
   next: SurfaceStack<MapSurfaceState>,
@@ -187,6 +199,14 @@ function urlForStack(
  * same state object. Back and Forward restore the landed snapshot directly.
  * No second listener derives depth or negotiates a pending traversal.
  */
+type ListMapMove = (event: { originalEvent?: unknown }) => void;
+type ListMap = {
+  getCanvasContainer(): HTMLElement;
+  getPadding(): { top?: number; bottom?: number };
+  on(type: "movestart", listener: ListMapMove): unknown;
+  off(type: "movestart", listener: ListMapMove): unknown;
+};
+
 export function useMapSurfaceNavigation({
   arrivalSearch,
   surfaceId,
@@ -197,6 +217,7 @@ export function useMapSurfaceNavigation({
   onReturnToMap,
   listViewport,
   listMap,
+  splitList = false,
   mappedRouteActive = false,
   mappedRoutePending = false,
   selectedVenueRequestToken = 0,
@@ -213,7 +234,9 @@ export function useMapSurfaceNavigation({
   onRestore: (entry: SurfaceEntry<MapSurfaceState> | null) => void;
   onReturnToMap?: (camera: NonNullable<MapSurfaceState["returnCamera"]> | ListCamera, persist?: boolean) => void;
   listViewport?: MapViewportSnapshot;
-  listMap?: { getPadding(): { top?: number; bottom?: number } } | null;
+  listMap?: ListMap | null;
+  /** The desktop list is the root surface, so a pub opened from it returns to its camera. */
+  splitList?: boolean;
   mappedRouteActive?: boolean;
   mappedRoutePending?: boolean;
   selectedVenueRequestToken?: number;
@@ -235,9 +258,36 @@ export function useMapSurfaceNavigation({
   const onRestoreRef = useRef(onRestore);
   const onReturnToMapRef = useRef(mappedWalk ? undefined : onReturnToMap);
   // The list may be centred on the reader. Its camera must never enter browser history or map resume.
-  const listRef = useRef({ listViewport, listMap });
+  const listRef = useRef({ listViewport, listMap, splitList });
   const listCameraRef = useRef<ListCamera | null>(null);
-  useLayoutEffect(() => { listRef.current = { listViewport, listMap }; }, [listViewport, listMap]);
+  const rootListCameraRef = useRef<ListCamera | null>(null);
+  // Only a pub opened from a desktop list row returns to the list's camera. A search pick or a pin keeps its camera.
+  const listRowVenueRef = useRef("");
+  useLayoutEffect(() => { listRef.current = { listViewport, listMap, splitList }; }, [listViewport, listMap, splitList]);
+  // A reader who moves the map while a pub is open keeps the camera they chose.
+  // MapLibre starts a wheel zoom on a later frame with no originalEvent, so the wheel and the pinch count at once.
+  useEffect(() => {
+    if (!listMap) return;
+    const container = listMap.getCanvasContainer();
+    const forget = () => {
+      listCameraRef.current = null;
+      rootListCameraRef.current = null;
+    };
+    const touch = (event: TouchEvent) => {
+      if (event.touches.length > 1) forget();
+    };
+    const moved = (event: { originalEvent?: unknown }) => {
+      if (event.originalEvent) forget();
+    };
+    container.addEventListener("wheel", forget, { passive: true, capture: true });
+    container.addEventListener("touchstart", touch, { passive: true, capture: true });
+    listMap.on("movestart", moved);
+    return () => {
+      container.removeEventListener("wheel", forget, true);
+      container.removeEventListener("touchstart", touch, true);
+      listMap.off("movestart", moved);
+    };
+  }, [listMap]);
   const venueCloseRef = useRef({ mappedWalk, selectedVenueRequestToken, onVenueClose });
   const onHomeRef = useRef(onHome);
   const onSurfaceCloseRef = useRef(onSurfaceClose);
@@ -271,12 +321,19 @@ export function useMapSurfaceNavigation({
     (entry: SurfaceEntry<MapSurfaceState>) => {
       if (typeof window === "undefined") return;
       if (stackRef.current.length === 0) rootStateRef.current = entry.state;
-      if (entry.id === "venue" && currentSurface(stackRef.current)?.id === "venue-list") {
-        const { listViewport: view, listMap: map } = listRef.current;
-        const padding = map?.getPadding();
-        const padded = padding?.top === PHONE_OPENING_PADDING.top && padding.bottom === PHONE_OPENING_PADDING.bottom;
-        listCameraRef.current = view && map ? { ...view, padded } : null;
-      }
+      const { listViewport: view, listMap: map, splitList: rootList } = listRef.current;
+      const padding = map?.getPadding();
+      const padded = padding?.top === PHONE_OPENING_PADDING.top && padding.bottom === PHONE_OPENING_PADDING.bottom;
+      const listCamera = view && map ? { ...view, padded } : null;
+      const shown = currentSurface(stackRef.current);
+      // A pub from another door (a search pick, a pin) keeps its own camera, even when it replaces a list's pub.
+      const otherPub = entry.id === "venue" && shown?.id === "venue" && entry.state?.venueId !== shown.state?.venueId;
+      if (entry.id === "venue" && shown?.id === "venue-list") listCameraRef.current = listCamera;
+      else if (otherPub) listCameraRef.current = null;
+      const fromListRow = entry.id === "venue" && Boolean(entry.state?.venueId) && entry.state?.venueId === listRowVenueRef.current;
+      listRowVenueRef.current = "";
+      if (stackRef.current.length === 0) rootListCameraRef.current = fromListRow && rootList ? listCamera : null;
+      else if (otherPub && !fromListRow) rootListCameraRef.current = null;
       const transition = openingTransition(stackRef.current, entry);
       const push = transition.kind === "push";
       if (push) onSurfaceCloseRef.current();
@@ -476,13 +533,16 @@ export function useMapSurfaceNavigation({
       publishStack(next);
       const destination = currentSurface(next);
       onRestoreRef.current(destination);
-      if (destination?.id === "venue-list" && currentSurface(previous)?.id === "venue"
-        && previous.at(-2)?.id === "venue-list" && listCameraRef.current && listRef.current.listMap) {
-        onReturnToMapRef.current?.(listCameraRef.current, false);
+      const listReturn = listRef.current.listMap
+        ? returningListCamera(previous, next, listCameraRef.current, rootListCameraRef.current)
+        : null;
+      if (listReturn) {
+        onReturnToMapRef.current?.(listReturn, false);
       } else if (next.length === 0 && rootStateRef.current?.returnCamera) {
         onReturnToMapRef.current?.(rootStateRef.current.returnCamera);
       }
       if (!next.some((entry) => entry.id === "venue-list")) listCameraRef.current = null;
+      if (next.length === 0) rootListCameraRef.current = null;
       if (window.location.pathname === ownedPathRef.current && landed !== null && next.length === 0) {
         navigate?.();
       }
@@ -612,6 +672,8 @@ export function useMapSurfaceNavigation({
     return () => window.removeEventListener(MOBILE_SHEET_DISMISS_EVENT, onDismiss);
   }, [publishStack]);
 
+  const openingFromListRow = useCallback((venueId: string) => { listRowVenueRef.current = venueId; }, []);
+
   /** Close `id` through Back when it is the top entry, otherwise with `close`. */
   const leave = useCallback((id: MapSurfaceId, close: () => void) => {
     if (currentSurface(stackRef.current)?.id === id) back();
@@ -630,7 +692,8 @@ export function useMapSurfaceNavigation({
       rejectSelection,
       resolveSelection,
       holdsSurface: (id: MapSurfaceId) => stack.some((entry) => entry.id === id),
+      openingFromListRow,
     }),
-    [back, complete, home, leave, open, rejectSelection, resolveSelection, stack],
+    [back, complete, home, leave, open, openingFromListRow, rejectSelection, resolveSelection, stack],
   );
 }

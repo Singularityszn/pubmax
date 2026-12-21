@@ -49,7 +49,7 @@ export const metadata: Metadata = {
   },
 };
 
-export default async function SpoonsValuePage({ searchParams }: { searchParams?: Promise<{ cut?: string; q?: string }> }) {
+export default async function SpoonsValuePage({ searchParams }: { searchParams?: Promise<{ cut?: string; q?: string; page?: string }> }) {
   // Per-request CSP nonce (proxy.ts) for the JSON-LD block, as every other
   // JsonLd call site passes: see components/seo/JsonLd.tsx for why a data
   // block takes one.
@@ -77,6 +77,7 @@ export default async function SpoonsValuePage({ searchParams }: { searchParams?:
   const params = await searchParams;
   const cut = cuts.find((option) => option.id === params?.cut)?.id ?? "all";
   const query = typeof params?.q === "string" ? params.q : "";
+  const page = Number.parseInt(typeof params?.page === "string" ? params.page : "1", 10);
   const best = rows[0];
   const worst = rows.at(-1);
   const pinned = rows.filter((row) => row.venueId).length;
@@ -128,7 +129,7 @@ export default async function SpoonsValuePage({ searchParams }: { searchParams?:
           <p className="spoonsSourceNote">
             <Link<string> prefetch={false} href={SPOONS_VALUE_MAP_HREF}>Open the Spoons map</Link>
           </p>
-          <SpoonsValueTable rows={rows} cuts={cuts} cut={cut} query={query} />
+          <SpoonsValueTable rows={rows} cuts={cuts} cut={cut} query={query} page={Number.isFinite(page) ? page : 1} />
 
           <SpoonsValueHistogram rows={rows} />
 
