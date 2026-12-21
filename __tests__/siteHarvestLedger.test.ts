@@ -3,6 +3,8 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
+import { selectListedPourObservations } from "@/lib/landingNonBeerEligibility";
+import { isRecordedPintPrice } from "@/lib/beerPintServing";
 import { isLivePintBundleRow } from "@/lib/priceRowEligibility.mjs";
 import {
   dedupeSiteHarvestLedgerRows,
@@ -16,6 +18,41 @@ import { defined } from "@/__tests__/helpers/defined";
 
 describe("site harvest ledger", () => {
   const owners = loadCuratedUkBaseOwners();
+
+  it("keeps The Lexington's mixed bottles and cans off the pint pin without inventing a volume", () => {
+    const receipt = JSON.parse(readFileSync(join(process.cwd(),
+      "data/uk_prices/later_publications/2026-11-22-thelexington-co-uk-pdfs-lexington-drinks-menu-jan-26-pdf.json"), "utf8"));
+    expect(receipt.evidence).toMatch(/BOTTLED & CANNED BEERS[\s\S]*?Sol\s+[^£]+£5\.5/);
+    const original = structuredClone(receipt.rows);
+    const rows = receipt.rows.slice(106, 130).map(normalizeSiteHarvestLedgerRow);
+    const packs = rows.filter((row: { servingSize: string }) => row.servingSize === "Bottle or can");
+    expect(packs).toHaveLength(21);
+    expect(packs.filter((row: { category: string }) => row.category === "beer")).toHaveLength(11);
+    for (const pack of packs) {
+      const listed = { ...pack, standing: "listed", lane: "site-harvest", publisher: pack.host };
+      expect(isLivePintBundleRow(listed)).toBe(false);
+      expect(isRecordedPintPrice(listed)).toBe(false);
+    }
+    const sol = receipt.rows[112];
+    expect(sol).toMatchObject({ drinkLabel: "Sol", servingSize: "unknown", priceGbp: 5.5 });
+    expect(normalizeSiteHarvestLedgerRow(sol)).toEqual({ ...sol, servingSize: "Bottle or can" });
+    for (const change of [
+      { sourceUrl: "https://example.org/beer" }, { venueId: "another-venue" }, { observedAt: "2026-11-23" },
+      { servingSize: "330ml" }, { priceColumn: 2 }, { drinkLabel: "Cruzcampo" },
+    ]) expect(normalizeSiteHarvestLedgerRow({ ...sol, ...change })).toEqual({ ...sol, ...change });
+    expect(receipt.rows).toEqual(original);
+    const pairs = receipt.rows.filter((row: { priceColumn?: number; drinkLabel: string }) => row.priceColumn &&
+      ["Signature Haze Machine", "Jubel Peach", "Lucky Saint"].includes(row.drinkLabel));
+    expect(pairs).toHaveLength(6);
+    const menu = pairs.map((row: typeof sol) => ({
+      ...normalizeSiteHarvestLedgerRow(row), standing: "listed", lane: "site-harvest", publisher: row.host,
+    }));
+    expect(selectListedPourObservations(menu, new Map([[sol.venueId, { borough: "Islington" }]]), () => true)
+      .af[sol.venueId]).toBeUndefined();
+    for (const [index, pair] of pairs.entries()) {
+      expect(menu[index]).toMatchObject({ priceColumn: pair.priceColumn, servingSize: "unknown", menuOnly: true });
+    }
+  });
 
   it("corrects the two recorded cocktail recipes without changing their evidence", () => {
     for (const drinkLabel of [

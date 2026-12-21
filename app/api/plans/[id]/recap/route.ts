@@ -41,6 +41,7 @@ export async function GET(request: Request, context: Context): Promise<Response>
   if (read.status === "absent") return error("That Plan doesn't exist.", "PLAN_NOT_FOUND", 404);
   const state = read.state;
   const projection = await resolvePlanProjection({ request, planId: id, state });
+  if ("response" in projection) return projection.response;
   if (projection.visibility !== "member") {
     return jsonNoStore({ visibility: "preview", stopCount: state.stops.length }, { status: 200 });
   }

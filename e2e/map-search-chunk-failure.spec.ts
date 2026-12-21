@@ -1,4 +1,5 @@
 import { expect, test } from "./helpers/routeTeardown";
+import { mobileMapShellControl } from "./helpers/mobileMapShell";
 
 // A lost chunk for the lazy Search panel stays inside the panel. It used to
 // reach app/error.tsx and replace the whole map with "Spilled." (QA finding F03).
@@ -45,9 +46,9 @@ for (const viewport of VIEWPORTS) {
       timeout: 45_000,
     });
     if (viewport.name === "phone") {
-      await page.waitForTimeout(3_000);
+      const search = await mobileMapShellControl(page, "search");
       refuse = true;
-      await page.getByRole("button", { name: /search/i }).first().click();
+      await search.click();
     }
 
     const failed = page.locator(".lazyPanelFailed");
@@ -59,10 +60,11 @@ for (const viewport of VIEWPORTS) {
     await expect(page.locator("canvas.maplibregl-canvas").first()).toBeVisible();
 
     refuse = false;
-    const reloaded = page.waitForEvent("load");
     await failed.getByRole("button", { name: "Try again" }).click();
-    await reloaded;
-    await expect(page.getByRole("combobox")).toBeVisible({ timeout: 20_000 });
+    const input = page.getByRole("combobox", { name: "Search pubs" });
+    await expect(input).toBeVisible({ timeout: 20_000 });
+    await input.fill("Whitechapel");
+    await expect(page.getByRole("listbox", { name: PANEL_MARKER }).getByRole("option").first()).toBeVisible();
     await expect(failed).toHaveCount(0);
   });
 }
@@ -98,11 +100,12 @@ for (const viewport of VIEWPORTS) {
     await expect(failed).toBeVisible();
     await expect(page).toHaveURL(url);
     refuse = false;
-    const recovered = page.waitForEvent("load");
     await failed.getByRole("button", { name: "Try again" }).click();
-    await recovered;
-    await expect(page.getByRole("combobox")).toBeVisible();
+    const input = page.getByRole("combobox", { name: "Search pubs" });
+    await expect(input).toBeVisible();
     await expect(failed).toHaveCount(0);
     await expect(page).toHaveURL(url);
+    await input.fill("Whitechapel");
+    await expect(page.getByRole("listbox", { name: PANEL_MARKER }).getByRole("option").first()).toBeVisible();
   });
 }

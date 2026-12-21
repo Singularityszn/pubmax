@@ -40,11 +40,11 @@ export async function GET(request: Request) {
   });
   const { venue, share } = raw ? await resolvePintShare(raw) : { venue: null, share: null };
 
-  const name = clampOgText(venue?.name, 40, "A London pub", {
+  const name = clampOgText(venue?.name, 40, "Find a pub", {
     collapseWhitespace: true,
     collapseBeforeFilter: true,
   });
-  const area = clampOgText(venue?.area, 32, "London", {
+  const area = clampOgText(venue?.area, 32, "", {
     collapseWhitespace: true,
     collapseBeforeFilter: true,
   });
@@ -133,30 +133,8 @@ export async function GET(request: Request) {
                   a pint
                 </div>
               </div>
-              <div
-                style={{
-                  display: "flex",
-                  fontSize: 28,
-                  color: OG.inkSoft,
-                  marginTop: 18,
-                  letterSpacing: 0.5,
-                }}
-              >
-                Cheapest pint on record
-              </div>
             </div>
-          ) : (
-            <div
-              style={{
-                display: "flex",
-                fontSize: 30,
-                color: OG.inkSoft,
-                marginTop: 30,
-              }}
-            >
-              Listed pint prices across London.
-            </div>
-          )}
+          ) : null}
         </div>
 
         <div

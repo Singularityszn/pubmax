@@ -27,7 +27,7 @@ for (const viewport of [
     const query = page.getByRole("textbox", { name: "Where, how many, what budget" });
     await query.fill("Quiet in Clapham for 4, not pricey");
     await page.getByRole("button", { name: "Plan it", exact: true }).click();
-    await expect(page.getByText("Route ready. Review the preview")).toBeVisible({
+    await expect(page.getByText("Route ready.")).toBeVisible({
       timeout: HOST_ACTION_BUDGET_MS,
     });
 

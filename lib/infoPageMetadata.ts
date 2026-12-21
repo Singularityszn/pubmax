@@ -28,3 +28,19 @@ export function infoPageMetadata(
     twitter: { ...preview, card: "summary_large_image", images: [IMAGE] },
   };
 }
+
+// Only the default listing has a sequence of distinct pages. Filter and sort
+// variants still consolidate at the start of that listing.
+export function indexPageMetadata(
+  path: "/historic" | "/pubs",
+  page: number,
+  title: string,
+  description: string,
+): Metadata {
+  return infoPageMetadata(
+    page > 1 ? `${path}?page=${page}` : path,
+    page > 1 ? `${title}, page ${page}` : title,
+    description,
+    ["/og.png"],
+  );
+}

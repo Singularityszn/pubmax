@@ -4,7 +4,7 @@
     "cheapest-camden": {
       "minCards": 1,
       "topVenueId": "venue-17u2i1w",
-      "topPrice": 3.66,
+      "topPrice": 2.2,
       "expectedTools": [
         "cheapest_pint_near"
       ],
@@ -211,7 +211,7 @@
     "desk-then-cheapest": {
       "minCards": 1,
       "topVenueId": "venue-17u2i1w",
-      "topPrice": 3.66,
+      "topPrice": 2.2,
       "expectedTools": [
         "cheapest_pint_near"
       ],

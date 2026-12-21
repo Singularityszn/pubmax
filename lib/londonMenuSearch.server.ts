@@ -27,15 +27,19 @@ export async function searchableLondonMenu(id: string, rows: readonly UkPriceBun
   const choices = new Intl.ListFormat("en-GB").format(types);
   return {
     id,
+    name: pub.name,
+    address: pub.address,
+    choices,
     lastModified,
     title: `${pub.name}, ${pub.primaryBorough} | Drink prices`,
     description: `See prices for ${choices} at ${pub.name} in ${pub.primaryBorough}, London. Find the pub on the map.`,
   };
 }
 
-export async function searchableLondonMenus() {
+export async function searchableLondonMenus(borough?: string) {
   const [pubs, bundle] = await Promise.all([nationalLondonMenuPubs(), ukPriceBundleReader()]);
   if (bundle.status !== "ready") throw new Error("London menu prices unavailable");
-  const menus = await Promise.all(pubs.map(({ id }) => searchableLondonMenu(id, bundle.rowsFor(id))));
+  const candidates = borough === undefined ? pubs : pubs.filter(pub => pub.primaryBorough === borough);
+  const menus = await Promise.all(candidates.map(({ id }) => searchableLondonMenu(id, bundle.rowsFor(id))));
   return menus.filter(menu => menu !== null);
 }

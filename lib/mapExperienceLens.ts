@@ -1,6 +1,5 @@
 import {
-  drivesMap,
-  mapCandidateOf,
+  acceptedMapPrice,
   NO_ALCOHOL_DRINK_CATEGORIES,
   type CommunityPrice,
 } from "@/lib/communityPrice";
@@ -72,13 +71,14 @@ export function filtersForDrinkPriceLens(
 export function trustedDrinkLensPrices(
   rowsByVenue: ReadonlyMap<string, readonly CommunityPrice[]>,
   category: DrinkCategory,
+  now = Date.now(),
 ): Map<string, MapLensPrice> {
   const out = new Map<string, MapLensPrice>();
   for (const [venueId, rows] of rowsByVenue) {
     const row = rows.find((candidate) => candidate.drinkCategory === category);
     if (!row) continue;
-    const candidate = mapCandidateOf(row);
-    if (!drivesMap(candidate)) continue;
+    const candidate = acceptedMapPrice(row, venueId, now);
+    if (!candidate) continue;
     out.set(venueId, {
       venueId,
       category,
@@ -136,14 +136,15 @@ function noAlcoholLabel(category: NoAlcoholDrinkCategory): string {
  */
 export function trustedNoAlcoholLensPrices(
   rowsByVenue: ReadonlyMap<string, readonly CommunityPrice[]>,
+  now = Date.now(),
 ): Map<string, MapLensPrice> {
   const out = new Map<string, MapLensPrice>();
   for (const [venueId, rows] of rowsByVenue) {
     let best: MapLensPrice | null = null;
     for (const row of rows) {
       if (!noAlcoholCategory(row.drinkCategory)) continue;
-      const candidate = mapCandidateOf(row);
-      if (!drivesMap(candidate)) continue;
+      const candidate = acceptedMapPrice(row, venueId, now);
+      if (!candidate) continue;
       const next: MapLensPrice = {
         venueId,
         category: row.drinkCategory,

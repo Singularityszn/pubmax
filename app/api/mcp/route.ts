@@ -2,7 +2,7 @@ import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/
 import { publicApiError } from "@/lib/apiError";
 import { boundedJson, RequestBodyTooLargeError } from "@/lib/boundedRequest.server";
 import { createNightArchitectServer } from "@/lib/chatgpt/server";
-import { publicPubDetails, searchPublicPubs } from "@/lib/chatgpt/data.server";
+import { publicPubsById, searchPublicPubs } from "@/lib/chatgpt/data.server";
 import { generatePublicEvening } from "@/lib/chatgpt/generation.server";
 import { nightArchitectWidget } from "@/lib/chatgpt/widget.server";
 import { isLimited } from "@/lib/pintDrops";
@@ -77,7 +77,7 @@ async function handlePost(request: Request): Promise<Response> {
   let onAbort: (() => void) | undefined;
   try {
     server = createNightArchitectServer({
-      search: searchPublicPubs, detail: publicPubDetails,
+      search: searchPublicPubs, details: publicPubsById,
       generate: (input) => generatePublicEvening(input, scoped, generate),
     }, await nightArchitectWidget());
     await server.connect(transport);

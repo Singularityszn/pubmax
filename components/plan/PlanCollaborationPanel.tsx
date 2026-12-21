@@ -85,8 +85,7 @@ function PlanCollaborationContent({ planId, memberToken, isHost, draftStops, rou
       const response = await fetchPlanSeat(`/api/plans/${planId}/collaboration`, {
         cache: "no-store",
         signal: controller.signal,
-        headers: { authorization: `Bearer ${memberToken}` },
-      });
+      }, { seat: memberToken });
       if (!response.ok) {
         discardBody(response);
         return;

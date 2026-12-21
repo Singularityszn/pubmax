@@ -2,9 +2,9 @@
 // native module at a versioned public URL, so the map document can start it
 // before the app's JavaScript and both hold the same instance: a map the
 // document built is a map the canvas can adopt (components/map/canvas/bootMap.ts).
-import { MAPLIBRE_ENGINE_URL } from "@/lib/maplibreWorkerAssets";
+import { MAPLIBRE_ENGINE_URL, MAPLIBRE_SHARED_URL } from "@/lib/maplibreWorkerAssets";
 
-type Engine = typeof import("maplibre-gl");
+type Engine = typeof import("../scripts/lib/maplibreBrowserEntry");
 
 const holder = globalThis as typeof globalThis & { __pubmaxMapEngine?: Promise<Engine> };
 
@@ -18,6 +18,11 @@ async function loadEngine(url: string): Promise<Engine> {
     if (holder.__pubmaxMapEngine === pending) delete holder.__pubmaxMapEngine;
     throw error;
   }
+}
+
+// A client navigation or a smaller map may have no document preload.
+if (!holder.__pubmaxMapEngine && MAPLIBRE_SHARED_URL) {
+  void import(/* webpackIgnore: true */ /* turbopackIgnore: true */ MAPLIBRE_SHARED_URL).catch(() => {});
 }
 
 // A failed module URL can stay in the browser's module map for this document.

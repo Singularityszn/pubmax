@@ -11,8 +11,6 @@ import { currentSurface } from "@/lib/surfaceStack";
 import { readMapSurfaceHistory } from "@/lib/mapSurfaceHistory";
 import { reactiveLogIntentActive } from "@/lib/pubMap";
 
-export const loadMobileMapShell = () => import("@/components/mobile/MobileMapShell");
-
 // Mobile venue-detail bottom sheet: the drag gesture + snap→px math live in
 // useSheetDrag (components/map/useSheetDrag.ts). PubMap only owns WHICH snap is
 // default on a fresh pick and renders the sheet chrome.

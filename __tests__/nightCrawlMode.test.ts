@@ -26,6 +26,7 @@ vi.mock("react", async (importOriginal) => {
     useCallback: <T,>(callback: T) => callback,
     useEffect: () => undefined,
     useMemo: <T,>(factory: () => T) => factory(),
+    useRef: <T,>(current: T) => ({ current }),
     useState: <T,>(initial: T | (() => T)) => {
       const index = harness.stateCursor;
       harness.stateCursor += 1;
@@ -56,6 +57,11 @@ vi.mock("@/lib/activePlan", async (importOriginal) => {
   return {
     ...actual,
     readActivePlan: () => ({
+      id: PLAN_ID,
+      startTime: "2026-08-05T20:00:00.000Z",
+      stopIndex: harness.activeCursor,
+    }),
+    readOwnedActivePlan: () => ({
       id: PLAN_ID,
       startTime: "2026-08-05T20:00:00.000Z",
       stopIndex: harness.activeCursor,

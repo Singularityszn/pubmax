@@ -22,6 +22,9 @@ import "./lazyPanel.css";
 
 type Loader<P> = () => Promise<{ default: ComponentType<P> }>;
 
+// Some callers already own a Suspense boundary that shows the selected pub.
+export const PARENT_SUSPENSE = Symbol("parent Suspense");
+
 export const SEARCH_CHUNK_RELOAD_KEY = "pubmax:search-chunk-reload";
 
 export const MAP_CONTROLS_CHUNK_RELOAD_KEY = "pubmax:map-controls-chunk-reload";
@@ -49,7 +52,7 @@ class PanelBoundary extends Component<BoundaryProps, BoundaryState> {
 export function lazyPanel<P extends object>(
   load: Loader<P>,
   failedLabel: string,
-  loading: ReactNode = null,
+  loading: ReactNode | typeof PARENT_SUSPENSE = null,
   reloadKey?: string,
 ): ComponentType<P> & { preload: () => Promise<unknown> } {
   let loaded: ComponentType<P> | null = null;
@@ -76,6 +79,7 @@ export function lazyPanel<P extends object>(
     // clean error state and renders the lazy component the failure swapped in.
     const [attempt, setAttempt] = useState(0);
     const retry = useCallback(() => setAttempt((count) => count + 1), []);
+    const panel = <PanelSlot panelProps={props} />;
     return (
       <PanelBoundary
         key={attempt}
@@ -96,9 +100,7 @@ export function lazyPanel<P extends object>(
           </div>
         }
       >
-        <Suspense fallback={loading}>
-          <PanelSlot panelProps={props} />
-        </Suspense>
+        {loading === PARENT_SUSPENSE ? panel : <Suspense fallback={loading}>{panel}</Suspense>}
       </PanelBoundary>
     );
   }

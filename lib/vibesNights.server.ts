@@ -57,7 +57,7 @@ export async function readVibesNights(userId: string, past: boolean, now: number
     const started = Date.parse(state.plan.startTime);
     const ended = state.plan.status === "completed" || started < now - 12 * 3_600_000;
     if (ended !== past) return null;
-    const token = seated ? await ownPlanInviteToken(id, { accountUserId: userId }) : null;
+    const token = seated ? await ownPlanInviteToken(id, userId) : null;
     const cover = token ? await readPlanCover(id, { inviteToken: token }) : null;
     const stop = seated ? [...state.stops].sort((a, b) => a.position - b.position)[0] : undefined;
     return {

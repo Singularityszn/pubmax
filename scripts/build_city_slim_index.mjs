@@ -46,6 +46,7 @@ import { bundleSlimHints, slimBundlePriceCoverage } from "./build_slim_index.mjs
 export { isBirminghamMembersClub } from "./lib/birminghamMemberClubs.mjs";
 
 const { parseUkPriceBundleRows, bundlePricesForCategory } = await tsImport("../lib/ukPriceBundle.ts", import.meta.url);
+const { expandUkPriceBundleRows } = await tsImport("../lib/ukPriceBundleStorage.ts", import.meta.url);
 const { stableVenueIdFromKey, venueCoordsGroupingKey } = await tsImport("../lib/venues.ts", import.meta.url);
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -272,7 +273,7 @@ async function main() {
     process.exit(1);
   }
 
-  const bundleRows = JSON.parse(await readFile(path.join(ROOT, "public/data/uk_prices/rows.json"), "utf8"));
+  const bundleRows = expandUkPriceBundleRows(JSON.parse(await readFile(path.join(ROOT, "public/data/uk_prices/rows.json"), "utf8")));
   const bundle = indexBundle(bundleRows);
   for (const city of targets) {
     await buildCity(city, bundle);

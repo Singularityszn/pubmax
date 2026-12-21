@@ -34,6 +34,16 @@
   h1, li { overflow-wrap: anywhere; }
   .venue-actions { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; margin-top: 12px; }
   footer { padding: 14px 20px; }
+  .needs-area header { padding-bottom: 0; }
+  .needs-area #sketch-note { display: none; }
+  .needs-area footer { display: flex; flex-direction: column-reverse; align-items: flex-start; gap: 16px; padding-top: 6px; }
+  .needs-area footer p { font-size: 12px; margin: 0; }
+  .needs-area footer a {
+    display: inline-flex; align-items: center; min-height: 44px; padding: 10px 16px;
+    border-radius: var(--radius-pill); background: var(--ink); color: var(--paper);
+    font-size: 14px; font-weight: 600; text-decoration: none;
+  }
+  .needs-area footer a:hover { text-decoration: underline; }
   @media (max-width: 760px) { main { grid-template-columns: minmax(0, 1fr); } #sketch { max-height: 240px; } }
   /* PUBMAXX_SHARED_STYLES */
 </style>
@@ -49,7 +59,7 @@
 </main>
 <footer>
   <p><span id="sketch-note">The sketch shows relative positions only. Open PUBMAXX for streets and directions. </span>Pub data © OpenStreetMap contributors (ODbL).</p>
-  <a href="https://pubmaxxing.com/map" target="_blank" rel="noopener noreferrer">Open PUBMAXX</a>
+  <a id="open-site" href="https://pubmaxxing.com/map" target="_blank" rel="noopener noreferrer">Open PUBMAXX</a>
 </footer>
 <script type="module">
   // This page talks to its host with the MCP Apps postMessage protocol (JSON-RPC 2.0).
@@ -57,6 +67,7 @@
   const PROTOCOL_VERSION = "2026-01-26";
   const REQUEST_TIMEOUT_MS = 10000;
   const MAX_URL_LENGTH = 2048;
+  const AREA_PICKER = "https://pubmaxxing.com/near";
   const SVG_NS = "http://www.w3.org/2000/svg";
   const priceDay = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/London", day: "numeric", month: "long", year: "numeric" });
   const money = new Intl.NumberFormat("en-GB", { style: "currency", currency: "GBP" });
@@ -433,11 +444,16 @@
 
   function render(result) {
     if (tornDown) return;
-    if (result?.isError) {
+    const data = result?.structuredContent;
+    const needsArea = !result?.isError && data?.areaPicker?.url === AREA_PICKER;
+    if (!result?.isError && !needsArea && (typeof data?.area !== "string" || data.area.length > 80)) return;
+    document.body.classList.toggle("needs-area", needsArea);
+    element("open-site").href = needsArea ? AREA_PICKER : "https://pubmaxxing.com/map";
+    element("open-site").textContent = needsArea ? "Choose an area on PUBMAXX" : "Open PUBMAXX";
+    if (result?.isError || needsArea) {
       isEvening = false;
       latestVenues = [];
       document.body.classList.remove("single");
-      element("heading").textContent = "Pubs near you";
       element("notice").textContent = "";
       element("evening").hidden = true;
       element("evening").replaceChildren();
@@ -445,9 +461,10 @@
       drawSketch();
       const error = result.structuredContent?.error;
       const missingPrice = error?.code === "PRICE_EVIDENCE_MISSING";
-      element("heading").textContent = missingPrice ? "Your pub evening" : "PUBMAXX";
-      element("notice").textContent = "";
-      if (missingPrice) {
+      element("heading").textContent = needsArea ? "Where should we look?" : missingPrice ? "Your pub evening" : "PUBMAXX";
+      if (needsArea) {
+        updateStatus("Reply in the chat with a UK town, area or station.");
+      } else if (missingPrice) {
         updateStatus("We can’t check your budget without a price for every stop. Ask for another route with listed prices for your drink.");
       } else if (error?.retryable === false) {
         updateStatus("We couldn’t complete that request. Ask for a different pub or route.");
@@ -456,8 +473,6 @@
       }
       return;
     }
-    const data = result?.structuredContent;
-    if (!data || typeof data.area !== "string" || data.area.length > 80) return;
     latestVenues = safeVenues(data.venues);
     document.body.classList.toggle("single", latestVenues.length === 1);
     isEvening = Array.isArray(data.venueIds) && data.venueIds.length === 3;
@@ -483,7 +498,8 @@
     const link = event.target instanceof Element ? event.target.closest("a[href]") : null;
     if (tornDown || !link || window.parent === window) return;
     event.preventDefault();
-    const url = safeHttpsUrl(safeLink(link.getAttribute("href")));
+    const url = link === element("open-site") && link.href === AREA_PICKER
+      ? new URL(AREA_PICKER) : safeHttpsUrl(safeLink(link.getAttribute("href")));
     if (!url) {
       updateStatus("Link could not open.");
       return;

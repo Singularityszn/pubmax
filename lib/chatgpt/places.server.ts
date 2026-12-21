@@ -1,4 +1,5 @@
 import "server-only";
+import { placeInRequest } from "./placeQuery";
 import glasgow from "@/public/data/cities/glasgow/subway_stations.json";
 import liverpool from "@/public/data/cities/liverpool/merseyrail_stations.json";
 import manchester from "@/public/data/cities/manchester/metrolink_stations.json";
@@ -30,13 +31,6 @@ type Origin = { lat: number; lng: number; radiusKm: number; borough?: string; ci
 export async function london() {
   const venues = await loadPintPriceLandingVenuesOrThrow();
   return venues.filter(pub => isPublicRankablePub(pub) && !isVerifiedClosedVenue(pub.id));
-}
-
-const requestWords = /\b(?:where|what|which|can|could|i|we|get|find|show|me|is|are|the|a|an|some|best|good|top|cheap|cheapest|cheaper|budget|pubs?|bars?|pints?|beers?|drinks?|lagers?|coffees?|teas?|prices?|crawl|for|under|below|around|near|nearby|in|at|by|of|to|on|tonight|today)\b/gi;
-
-function placeInRequest(place: string) {
-  const phrases = /\b(?:(?:hot|soft|any|all|non[ -]alcoholic|alcohol[ -]free|zero[ -]proof) drinks?|tea (?:and|or) coffee|coffee (?:and|or) tea)\b/gi;
-  return place.replace(/[£$]\s*\d+(?:\.\d+)?/g, " ").replace(/[?!.]/g, " ").replace(phrases, " ").replace(requestWords, " ").replace(/\s+/g, " ").trim();
 }
 
 export async function locate(input: Location, inferPlace = true): Promise<Origin> {
@@ -99,6 +93,10 @@ async function locateExact({ place: raw, lat, lng }: Location): Promise<Origin> 
   const [town, context] = place.split(/,\s*/);
   const matches = ukPlacesNamed(town!).filter(m => !context || m.context.toLowerCase() === context.toLowerCase());
   if (matches.length === 1) return { lat: matches[0]!.lat, lng: matches[0]!.lng, radiusKm: 2 };
+  // Exact names such as City of London and Tower of London take priority.
+  // Reuse the comma form so the same London boundary check still applies.
+  const qualified = /^([^,]+?)\s+(?:Greater\s+)?London(?:\s+(?:UK|United Kingdom))?$/i.exec(place);
+  if (qualified) return locateExact({ place: `${qualified[1]}, London` });
   if (/^[a-z]{1,2}\d[\da-z]?\s*(?:\d[a-z]{2})?$/i.test(place)) {
     const postcode = place.toLowerCase().replaceAll(" ", "");
     const catalog = getUkNationalPubCatalog();

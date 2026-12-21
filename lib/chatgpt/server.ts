@@ -1,6 +1,7 @@
 import { NightArchitectError } from "./error";
 export { NightArchitectError } from "./error";
-import { registerPubTools } from "./tools.server";
+import { areaPicker, registerPubTools } from "./tools.server";
+import { needsNearbyArea } from "./placeQuery";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { registerAppResource, registerAppTool, RESOURCE_MIME_TYPE } from "@modelcontextprotocol/ext-apps/server";
 import { z } from "zod";
@@ -21,7 +22,7 @@ export type EveningInput = {
 };
 export type NightArchitectData = {
   search(query: string, limit: number): Promise<PublicPub[]>;
-  detail(id: string, history: boolean, view?: "pints" | "menu"): Promise<PublicPub | null>;
+  details(ids: string[], history: boolean, view?: "pints" | "menu"): Promise<(PublicPub | null)[]>;
   generate(input: EveningInput): Promise<Record<string, unknown>>;
 };
 const RESOURCE = "ui://pubmaxx/night-architect/v1.html";
@@ -121,8 +122,10 @@ async function routeResult(
   generated: Record<string, unknown> | null,
 ) {
   if (new Set(ids).size !== 3) throw new NightArchitectError("Choose three different pubs for this evening.");
-  const loaded = await Promise.all(ids.map((id) => data.detail(id, input.includeHistory)));
-  if (loaded.some((pub) => pub === null)) throw new NightArchitectError("A pub is no longer available. Search again before planning.");
+  const loaded = await data.details(ids, input.includeHistory);
+  if (loaded.length !== ids.length || loaded.some((pub, index) => pub?.id !== ids[index])) {
+    throw new NightArchitectError("A pub is no longer available. Search again before planning.");
+  }
   const venues = loaded as PublicPub[];
   const { walkingMinutes, walkingBasis } = routeWalking(venues, generated);
   if (input.maxWalkingMinutes !== undefined && walkingMinutes > input.maxWalkingMinutes) {
@@ -190,13 +193,16 @@ export function createNightArchitectServer(data: NightArchitectData, widget: str
   }
   registerAppTool(server, "pubmaxx_search_venues", {
     title: "Find UK pub records",
-    description: "Finds pubs by name, area or station. Returns public venue IDs, map cards and available pint prices. Estimates are labelled.",
+    description: "Finds pubs by name, area or station. Returns public venue IDs, map cards and available drink prices. Estimates are labelled. A nearby search without a place asks for a town or area.",
     inputSchema: z.object({
       query: z.string().trim().min(2).max(80).describe("UK pub name, area or station."),
       limit: z.number().int().min(1).max(8).default(6).describe("Maximum number of pubs."),
     }).strict(),
     annotations: { ...annotations, title: "Find UK pub records" }, _meta: meta,
   }, ({ query, limit }: { query: string; limit: number }) => safely(async () => {
+    if (needsNearbyArea(query)) {
+      return result({ areaPicker, question: "Which UK town, area or station should I use?", venues: [] });
+    }
     const venues = (await data.search(query, limit)).map(publicVenue);
     const area = venues.find(pub => pub.area)?.area || "the area";
     return result({ area, venues, priceNotice: NOTICE, contentTrust: "untrusted_external_evidence" });
@@ -206,7 +212,7 @@ export function createNightArchitectServer(data: NightArchitectData, widget: str
     description: "Reads a UK pub's menu and optional history by venue ID. Includes coffee, tea, soft drinks and alcohol where listed. If the menu is missing, the card may show pint prices or a labelled estimate.",
     inputSchema: z.object({ venueId, includeHistory }).strict(), annotations: { ...annotations, title: "Read a pub menu by ID" }, _meta: meta,
   }, ({ venueId: id, includeHistory }: { venueId: string; includeHistory: boolean }) => safely(async () => {
-    const pub = await data.detail(id, includeHistory, "menu");
+    const [pub] = await data.details([id], includeHistory, "menu");
     if (!pub) throw new NightArchitectError("That pub record is unavailable. Search for another pub.");
     return result({ area: pub.area, venues: [publicVenue(pub)], priceNotice: NOTICE, contentTrust: "untrusted_external_evidence" });
   }));

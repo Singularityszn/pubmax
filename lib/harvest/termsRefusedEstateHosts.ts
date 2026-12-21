@@ -1,6 +1,7 @@
-// Stonegate finder and app-support evidence, read 12 Nov 2026, ties these hosts
-// to Stonegate's terms, which forbid scraping and commercial use.
+// Stonegate finder and app support linked these brands on 12 November 2026.
+// The 19 December agreement covers price collection only. Other uses remain excluded.
 export const STONEGATE_ESTATE_HOSTS: readonly string[] = [
+  "slugandlettuce.co.uk",
   "admiral-duncan.co.uk",
   "barsandvenues.co.uk",
   "barsoho.co.uk",

@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { expect, test as base } from "./helpers/ownClientIp";
-import { completeRealPlanHostOnboarding, seedRealPlanHost } from "./helpers/realPlanAuth";
+import { completeRealPlanHostOnboarding, planReadHeaders, seedRealPlanHost } from "./helpers/realPlanAuth";
 
 const test = base.extend<{ realHost: Awaited<ReturnType<typeof seedRealPlanHost>> }>({
   realHost: async ({ page }, provide) => {
@@ -43,7 +43,7 @@ test("a legacy arrival retry proves neither a table location nor a completed rev
   expect(replay.actions).toEqual(initial.actions);
   expect(replay.actions[0].venueId).toBeUndefined();
   expect(replay.actions[0].routeRevision).toBeUndefined();
-  const beaconResponse = await page.request.get(`/api/plans/${id}/beacon`, { headers });
+  const beaconResponse = await page.request.get(`/api/plans/${id}/beacon`, { headers: { ...headers, ...planReadHeaders(realHost.accessToken, host.memberToken) } });
   expect(beaconResponse.status()).toBe(200);
   const beacon = await beaconResponse.json();
   expect(beacon.current).toBeNull();
@@ -61,7 +61,7 @@ test("a legacy arrival retry proves neither a table location nor a completed rev
   const screenshot = testInfo.outputPath("legacy-arrival.png");
   await page.screenshot({ path: screenshot, fullPage: true });
   await testInfo.attach("legacy-arrival-browser", { path: screenshot, contentType: "image/png" });
-  const after = await (await page.request.get(`/api/plans/${id}`, { headers })).json();
+  const after = await (await page.request.get(`/api/plans/${id}`, { headers: { ...headers, ...planReadHeaders(realHost.accessToken, host.memberToken) } })).json();
   expect(after.actions).toEqual(replay.actions);
   expect(after.plan.routeRevision).toBe(host.plan.plan.routeRevision);
 });
@@ -110,7 +110,7 @@ for (const viewport of [{ width: 1440, height: 1000 }, { width: 390, height: 844
       await expect(beacon.getByRole("button", { name: "Show table sign full screen" })).toBeFocused();
       await testInfo.attach("host-plan", { body: await page.screenshot({ fullPage: true }), contentType: "image/png" });
 
-      const canonical = await (await page.request.get(`/api/plans/${id}`)).json();
+      const canonical = await (await page.request.get(`/api/plans/${id}`, { headers: planReadHeaders(realHost.accessToken) })).json();
       const base = new URL(page.url()).origin;
       const guestContext = await browser.newContext({ viewport, baseURL: base, extraHTTPHeaders: { "x-real-ip": ownClientIp } });
       try {
@@ -122,7 +122,7 @@ for (const viewport of [{ width: 1440, height: 1000 }, { width: 390, height: 844
             headers: { authorization: `Bearer ${guest.accessToken}`, "idempotency-key": randomUUID() }, data: { name: "Guest", inviteToken: canonical.inviteToken },
           });
           expect(joined.status()).toBe(200);
-          const guestSession = await guestContext.request.get(`${base}/api/plans/${id}/session`);
+          const guestSession = await guestContext.request.get(`${base}/api/plans/${id}/session`, { headers: planReadHeaders(guest.accessToken) });
           expect(await guestSession.json()).toMatchObject({ active: true, role: "guest" });
           await guestPage.goto(`${base}/plan/${id}`);
           if (viewport.width < 768) {
@@ -144,7 +144,7 @@ for (const viewport of [{ width: 1440, height: 1000 }, { width: 390, height: 844
         expect((await stranger.request.get(`${base}/api/plans/${id}/beacon`)).status()).toBe(404);
         expect((await stranger.request.get(`${base}/api/plans/${id}/presentation`)).status()).toBe(403);
       } finally { await stranger.close(); }
-      const after = await (await page.request.get(`/api/plans/${id}`)).json();
+      const after = await (await page.request.get(`/api/plans/${id}`, { headers: planReadHeaders(realHost.accessToken) })).json();
       expect(after.plan.routeRevision).toBe(canonical.plan.routeRevision);
       expect(after.actions).toEqual(canonical.actions);
     });

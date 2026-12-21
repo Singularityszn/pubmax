@@ -12,6 +12,7 @@ type RealPlanHost = Awaited<ReturnType<typeof seedRealPlanHost>> & { handle: str
 // auth runner (scripts/e2e/run-disposable-plan-auth.mjs) and starts on /plan as
 // a genuine account with a claimed handle. `planHost` names that account.
 export const test = base.extend<{ realPlanAccount: RealPlanHost | null; planHost: RealPlanHost }>({
+  // Setup and cleanup have their own budget, so a slow runner cannot spend the journey's time.
   realPlanAccount: [async ({ page }, provide, testInfo) => {
     if (!testInfo.tags.includes(REAL_PLAN_AUTH_TAG)) {
       await provide(null);
@@ -24,7 +25,7 @@ export const test = base.extend<{ realPlanAccount: RealPlanHost | null; planHost
     } finally {
       await host.cleanup();
     }
-  }, { auto: true }],
+  }, { auto: true, timeout: 30_000 }],
   planHost: async ({ realPlanAccount }, provide) => {
     if (!realPlanAccount) throw new Error(`planHost needs the ${REAL_PLAN_AUTH_TAG} tag.`);
     await provide(realPlanAccount);

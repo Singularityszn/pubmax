@@ -1,3 +1,4 @@
+import { expandUkPriceBundleRows } from "@/lib/ukPriceBundleStorage";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -25,7 +26,7 @@ const slimPayload = JSON.parse(readFileSync(join(process.cwd(), "public/data/ven
 };
 const slimRows = slimPayload.rows;
 const chainIds = new Set(slimPayload.chainPintVenueIds ?? []);
-const bundleRows = JSON.parse(readFileSync(join(process.cwd(), "public/data/uk_prices/rows.json"), "utf8")) as UkPriceBundleRow[];
+const bundleRows = expandUkPriceBundleRows(JSON.parse(readFileSync(join(process.cwd(), "public/data/uk_prices/rows.json"), "utf8"))) as UkPriceBundleRow[];
 
 /** The figure the pin and sheet show: the bundle's nearby median, else the fare-zone median (lib/zonePriceEstimate.ts). */
 function mapEstimate(venueId: string): { priceGbp: number; basis: string; sampleSize: number } {

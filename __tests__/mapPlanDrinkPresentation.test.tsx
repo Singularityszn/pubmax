@@ -13,6 +13,7 @@ vi.mock("@/components/auth/AuthProvider", () => ({
   useAuth: () => ({ user: null, session: null, loading: false, identityResolved: true, getCurrentUserId: () => null }),
 }));
 
+import { mergeCommunityPriceSignals } from "@/components/map/communityPriceSignals";
 import RoutePanel from "@/components/map/RoutePanel";
 import { planDrinkCategoryForAltStyle, type MapPlanDrinkSelection } from "@/lib/mapPlanDrinkPresentation";
 import type { MapLensPrice } from "@/lib/mapExperienceLens";
@@ -208,6 +209,20 @@ describe("planner city catalogue", () => {
 });
 
 describe("Beer round total price coverage", () => {
+  it("uses the same corroborated pint in the picker, route, total and subtotal", async () => {
+    const hatton = { ...dove, id: "venue-1vle947", name: "The Sir Christopher Hatton", cheapestPrice: 6.3 };
+    const venueSignals = mergeCommunityPriceSignals(new Map(), new Map([[hatton.id, {
+      venueId: hatton.id, drinkCategory: "beer", priceGbp: 8, submittedAt: Date.now(), source: "community",
+      mapCandidate: { priceGbp: 5, submittedAt: Date.now() - 1000, corroborations: 2 },
+    }]]));
+    await render({ route: [duke, hatton], filteredVenues: [duke, hatton], venueSignals });
+    expect(container.querySelector(".routeList li:nth-child(2) button p")?.textContent).toBe("£5.00");
+    expect(container.querySelector(".venuePickerList")?.textContent).toContain("£5.00");
+    expect(container.querySelector(".routeMetrics")?.textContent).toContain("£11.15round total");
+    await render({ route: [unpricedDuke, hatton], venueSignals });
+    expect(container.querySelector(".routeMetrics")?.textContent).toContain("£5.00known subtotal · 1 of 2 stops priced");
+  });
+
   it("labels a partial amount as a known subtotal and names its coverage", async () => {
     await render({ route: [duke, unpricedDove] });
     const total = container.querySelector(".routeMetrics > div");
@@ -280,11 +295,11 @@ describe("selected-drink hand-built Plan", () => {
     expect(container.querySelector(".venuePickerList")?.textContent).not.toContain("£6.15");
   });
 
-  it("shows and totals the selected drink price", async () => {
+  it("dates a selected drink report without assuming a serving for the total", async () => {
     await render({ drinkSelection: wine, drinkPrices: new Map([[duke.id, wineQuote]]), drinkPriceStatus: "ready" });
-    expect(container.querySelector(".routeList")?.textContent).toContain("Wine £5.50.");
-    expect(container.querySelector(".routeMetrics")?.textContent).toContain("£5.50round total");
-    expect(container.querySelector(".venuePickerList")?.textContent).toContain("Wine £5.50.");
+    expect(container.querySelector(".routeMetrics")?.textContent).toContain("Not recordedround total");
+    expect(container.querySelector(".routeList")?.textContent).toContain("Wine £5.50. Reported 25 September 2026.");
+    expect(container.querySelector(".venuePickerList")?.textContent).toContain("Wine £5.50. Reported 25 September 2026.");
     expect(container.textContent).not.toContain("Serving size not recorded");
   });
 

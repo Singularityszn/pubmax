@@ -4,7 +4,7 @@ import { expect, test } from "./helpers/realPlanHost";
 
 test.use({ serviceWorkers: "block", launchOptions: { args: [...UI_UX_CHROMIUM_ARGS] } });
 
-test("a reused plain map adopts the saved walking route without reloading", { tag: "@disposable-plan-auth" }, async ({ page }, testInfo) => {
+test("a reused plain map adopts the saved walking route without reloading", { tag: "@disposable-plan-auth" }, async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem("pubmax-tour-v1-done", "1");
     localStorage.setItem("pubmax-tour-v2-done", "1");
@@ -26,7 +26,7 @@ test("a reused plain map adopts the saved walking route without reloading", { ta
   await openPlanSuggestions(page);
   await describeFirstQuery(page).fill("Quiet in Clapham for 4, not pricey");
   await describeFirstSubmit(page).click();
-  await expect(page.getByText("Route ready. Review the preview")).toBeVisible();
+  await expect(page.getByText("Route ready.")).toBeVisible();
   const tomorrow = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
   await page.getByLabel("First pint").fill(`${tomorrow}T18:00`);
   await page.getByRole("button", { name: "Regenerate route" }).click();
@@ -51,8 +51,4 @@ test("a reused plain map adopts the saved walking route without reloading", { ta
   await expect.poll(() => new URL(page.url()).searchParams.get("pubs")).toBe(ids.join(","));
   await expect(routeStops).toHaveAttribute("data-route-stops", String(ids.length));
   expect(await page.evaluate(() => performance.timeOrigin)).toBe(openedAt);
-  await testInfo.attach("reused-map-walking-route", {
-    body: await page.screenshot(),
-    contentType: "image/png",
-  });
 });

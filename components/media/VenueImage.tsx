@@ -136,7 +136,7 @@ export default function VenueImage({
         <Image
           key={frame === "cover" ? src : undefined}
           src={src}
-          alt={alt}
+          alt={waitingForCover ? "" : alt}
           fill
           sizes={sizes ?? "(max-width: 640px) 100vw, 420px"}
           className="venueImage__img"
