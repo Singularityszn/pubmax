@@ -8,18 +8,21 @@ import {
   clearDeviceAccountSessionArtifacts,
   clearDepartedTabSession,
   deviceAccountOwner,
+  dropPlanOfDepartedGuest,
   DEVICE_ACCOUNT_OWNER_KEY,
   NEAR_DRINK_FILTERS_KEY,
   DEVICE_IDENTITY_CHANGED_EVENT,
   DEVICE_IDENTITY_LOCAL_KEYS,
   DEVICE_IDENTITY_SESSION_KEYS,
   liveAccountDeparted,
+  markGuestTab,
   readTabOwnedAskPlanDraft,
   releaseDeviceAccountOwner,
   readDeviceAccountSessionRevision,
   subscribeDeviceAccountSession,
   subscribeDeviceIdentity,
 } from "@/lib/deviceAccountIdentity";
+import { noteLinkSignIn, noteTabAttempt, noteTabSignIn } from "@/lib/guestPlanProof";
 import { LOCAL_PAL_KEY } from "@/lib/localPal";
 import { OPTIMISTIC_SPILL_STORAGE_KEY } from "@/lib/optimisticSpillPost";
 import { NIGHT_PROFILE_DEVICE_KEY } from "@/lib/nightProfileDeviceProvenance";
@@ -187,6 +190,68 @@ describe("device account identity", () => {
     expect(session.getItem(PLANNING_INTENT_STORAGE_KEY)).toBe("guest intent");
     expect(local.getItem("pubmax_handle")).toBeNull();
     expect(session.getItem("pubmax:plan-sign-in:v1")).toBeNull();
+  });
+
+  describe("a guest's Plan in this tab", () => {
+    const token = (userId: string) => `h.${btoa(JSON.stringify({ sub: userId }))}.s`;
+    const hour = 60 * 60_000;
+    function guestTab(asked: boolean) {
+      const local = sweepableStorage({ "pubmax:plan-route-draft:v2": "guest route" });
+      const session = sweepableStorage({ "pubmax:plan-draft:v2": "guest request" });
+      markGuestTab(local, session);
+      if (asked) {
+        keepGuestPlanForSignIn(local, session);
+        noteTabAttempt(session, "guest-link", Date.now() + hour);
+      }
+      return { local, session };
+    }
+    /** Another tab on the device signs `userId` in and binds first, or has not bound yet. */
+    function otherTabBinds(local: ReturnType<typeof sweepableStorage>, userId: string, first: boolean) {
+      if (first) bindDeviceAccountOwner(userId, local, sweepableStorage());
+    }
+
+    it.each([[false, true], [false, false], [true, true], [true, false]])(
+      "never reaches an account that signs in from another tab (asked to sign in: %s, that tab binds first: %s)",
+      (asked, first) => {
+        const { local, session } = guestTab(asked);
+        noteLinkSignIn(local, "somebody-elses-link", token("user-b"));
+        otherTabBinds(local, "user-b", first);
+        expect(bindDeviceAccountOwner("user-b", local, session)).toBe(true);
+        expect(session.getItem("pubmax:plan-draft:v2")).toBeNull();
+        expect(local.getItem("pubmax:plan-route-draft:v2")).toBeNull();
+      },
+    );
+
+    it("stays with the guest who signs in on this tab", () => {
+      const { local, session } = guestTab(true);
+      noteTabSignIn(session, token("user-a"));
+      bindDeviceAccountOwner("user-a", local, session);
+      expect(session.getItem("pubmax:plan-draft:v2")).toBe("guest request");
+      expect(local.getItem("pubmax:plan-route-draft:v2")).toBe("guest route");
+    });
+
+    it.each([true, false])("stays with the guest whose own emailed link opens in another tab (that tab binds first: %s)", (first) => {
+      const { local, session } = guestTab(true);
+      noteLinkSignIn(local, "guest-link", token("user-a"));
+      otherTabBinds(local, "user-a", first);
+      bindDeviceAccountOwner("user-a", local, session);
+      expect(session.getItem("pubmax:plan-draft:v2")).toBe("guest request");
+    });
+
+    it("does not count a link that this tab asked for more than an hour ago", () => {
+      const { local, session } = guestTab(true);
+      noteTabAttempt(session, "guest-link", Date.now() - 1);
+      noteLinkSignIn(local, "guest-link", token("user-a"));
+      bindDeviceAccountOwner("user-a", local, session);
+      expect(session.getItem("pubmax:plan-draft:v2")).toBeNull();
+    });
+
+    it("goes as soon as another tab stamps the device, before this tab hears of the session", () => {
+      const { local, session } = guestTab(false);
+      otherTabBinds(local, "user-b", true);
+      dropPlanOfDepartedGuest(local, session, true);
+      expect(session.getItem("pubmax:plan-draft:v2")).toBeNull();
+    });
   });
 
   it("resumes the Plan action only for the intended tab, account and destination", () => {

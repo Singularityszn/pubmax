@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import { type Session, type SupabaseClient } from '@supabase/supabase-js';
 import { type Page, type Route } from '@playwright/test';
 import { test, expect } from './helpers/ownClientIp';
-import { ACCOUNTS, AUTH_STORAGE_KEY, DEVICE_ACCOUNTS_KEY, accessJwt, installAuthDoubles, seedSignedIn, signInForPlanner, switchRememberedAccount } from './helpers/authDoubles';
+import { type Stub, ACCOUNTS, AUTH_STORAGE_KEY, DEVICE_ACCOUNTS_KEY, accessJwt, installAuthDoubles, seedSignedIn, signInForPlanner, switchRememberedAccount } from './helpers/authDoubles';
 import { createPlanIntakeDraft, skipRemainingPlanIntake } from '../lib/planIntake';
 import { DEFAULT_PAL_DRAFT } from '../lib/pubPal';
 
@@ -107,6 +107,28 @@ async function providerEvent(page: Page, account: 'A' | 'B' | null, event?: stri
   }, { key: AUTH_STORAGE_KEY, user, jwt: user ? accessJwt(user) : null, event });
   if (account) await signedIn(page, account);
   else await expect(page.getByRole('button', { name: /Account options/ })).toHaveCount(0);
+}
+/** The real password form on /login. Only its server answer is doubled. */
+async function signInWithPassword(page: Page, auth: Stub, account: 'A' | 'B', handle?: null) {
+  await page.route('**/api/auth/handle-password', route => route.fulfill({ json: { status: 'signed_in',
+    session: { access_token: accessJwt(ACCOUNTS[account]), refresh_token: ACCOUNTS[account].refreshToken } } }));
+  await page.getByRole('tab', { name: 'Sign in', exact: true }).click();
+  await page.getByTestId('e2e-login-toggle').click();
+  await page.getByTestId('e2e-login-handle').fill(ACCOUNTS[account].handle);
+  await page.getByTestId('e2e-login-password').fill('a-disposable-password');
+  await auth.signedInAs(account);
+  if (handle === null) auth.setServerHandle(null);
+  await page.getByTestId('e2e-login-submit').click();
+}
+/** The provider sends this tab back to the app's own callback with the account's tokens. */
+async function providerReturns(page: Page, account: 'A' | 'B') {
+  await page.route('**/auth/v1/authorize**', route => {
+    const asked = new URL(new URL(route.request().url()).searchParams.get('redirect_to')!);
+    const back = new URL(asked.pathname + asked.search, page.url());
+    back.hash = new URLSearchParams({ access_token: accessJwt(ACCOUNTS[account]), refresh_token: ACCOUNTS[account].refreshToken,
+      expires_in: '3600', token_type: 'bearer', type: 'signup' }).toString();
+    return route.fulfill({ status: 302, headers: { location: back.href } });
+  });
 }
 const savedQuery = (page: Page) => page.evaluate(() => {
   const raw = sessionStorage.getItem('pubmax:plan-draft:v2');
@@ -451,14 +473,38 @@ for (const width of [390, 1440]) {
       await page.getByRole("link", { name: "Open full sign-in page" }).click();
     }
     await expect(page).toHaveURL(/\/login\?/);
-    await auth.signedInAs("A");
-    await page.goto("/plan");
+    await signInWithPassword(page, auth, "A");
     await expect(page.getByText(`Shown on the invite as @${ACCOUNTS.A.handle}`, { exact: true })).toBeVisible();
     await expect(stops).toHaveText(names);
     await shot(page, `guest-after-header-${width}`);
     expect(saves).toBe(0);
   });
 }
+
+test('a guest Plan open in this tab never shows for an account that signs in from another tab', async ({ page }) => {
+  await seed(page, null);
+  await page.goto('/plan');
+  await generate(page);
+  await expect(page.getByText(GUEST_LINE, { exact: true })).toBeVisible();
+  await page.evaluate(() => {
+    const seen = window as unknown as { mixedFrames: number };
+    seen.mixedFrames = 0;
+    const watch = () => {
+      if (document.querySelector('[aria-label^="Account options for"]') && document.querySelector('.planStop')) seen.mixedFrames += 1;
+      requestAnimationFrame(watch);
+    };
+    watch();
+  });
+  await providerEvent(page, 'B');
+  await expect(page.locator('.planStop')).toHaveCount(0);
+  await expect(page.getByText('We cleared the plan started here before you signed in.', { exact: true })).toBeVisible();
+  expect(await page.evaluate(() => (window as unknown as { mixedFrames: number }).mixedFrames)).toBe(0);
+  await shot(page, 'guest-plan-cleared-for-another-account');
+  await page.reload();
+  await signedIn(page, 'B');
+  await expect(planner(page)).toBeVisible();
+  await expect(page.locator('.planStop')).toHaveCount(0);
+});
 
 for (const door of ['provider return', 'login page'] as const) {
 test(`a guest draft survives the first sign-in from the Save door through the ${door}`, async ({ page }) => {
@@ -480,12 +526,13 @@ test(`a guest draft survives the first sign-in from the Save door through the ${
   await shot(page, `${door}-guest-save-asks-for-sign-in`);
   await sheet.getByRole('button', { name: 'More sign-in options', exact: true }).click();
   await expect(page).toHaveURL(/\/login\?from=%2Fplan%3FresumePlanAction%3D/);
-  const from = new URL(page.url()).searchParams.get('from')!;
   expect(creations).toHaveLength(0);
   expect(await page.evaluate(() => sessionStorage.getItem('pubmax:plan-sign-in:v1'))).not.toBeNull();
-  await auth.signedInAs('A');
-  if (door === 'login page') await providerEvent(page, 'A');
-  else await page.goto(from);
+  if (door === 'login page') await signInWithPassword(page, auth, 'A');
+  else {
+    await providerReturns(page, 'A');
+    await page.getByRole('button', { name: /Google/ }).click();
+  }
   await expect(page).toHaveURL(/\/plan$/);
   await signedIn(page, 'A');
   expect(await page.evaluate(() => sessionStorage.getItem('pubmax:plan-sign-in:v1'))).toBeNull();
@@ -570,10 +617,7 @@ test('a new account with no handle that signs in at Save is sent to choose a han
   await expect(page.locator('#plan-lock-hint')).toHaveCount(0);
   await page.getByRole('button', { name: 'Lock it in', exact: true }).click();
   await expect(page).toHaveURL(/\/login\?from=%2Fplan%3FresumePlanAction%3D/);
-  const from = new URL(page.url()).searchParams.get('from')!;
-  await auth.signedInAs('A');
-  auth.setServerHandle(null);
-  await page.goto(from);
+  await signInWithPassword(page, auth, 'A', null);
   await expect(page).toHaveURL(/\/u\/you\?returnTo=%2Fplan$/);
   await expect(page.getByRole('button', { name: 'Claim handle', exact: true })).toBeVisible();
   expect(creations).toBe(0);

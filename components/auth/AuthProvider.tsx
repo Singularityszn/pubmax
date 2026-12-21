@@ -144,6 +144,7 @@ import {
 import { browserResumePersistence } from "@/lib/authResumePersistence";
 import { authAccountBanMessageFromError } from "@/lib/authAccountBan";
 import { subscribeToReconnectRecovery } from "@/lib/useReconnectRecovery";
+import { useGuestTab } from "@/components/auth/useGuestTab";
 import { requestMagicLink, type MagicLinkResult } from "@/lib/passwordlessAuth";
 import {
   readProviderAccountSignal,
@@ -330,6 +331,7 @@ export function AuthProvider({
   const loading = configured && sessionLoading;
   const supabaseProviderState = readProviderAuthState("supabase");
   const clerkProviderState = readProviderAuthState("clerk");
+  useGuestTab(supabaseProviderState);
   const providerAuthState =
     (configured && supabaseProviderState === "unresolved") ||
     (clerkIntegrationConfigured && clerkProviderState === "unresolved")
@@ -1002,6 +1004,7 @@ export function AuthProvider({
                     browserDeviceAccountSwitchDeps(),
                   ),
                 (accessToken) => fetchAuthCallbackUser(accessToken, browserDeviceAccountSwitchDeps()),
+                callbackAttempt.attemptId,
               );
             }
             const prepared = await callbackSessionInFlight.current;

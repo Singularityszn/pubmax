@@ -2,6 +2,8 @@ import type { AuthCallbackTokens } from "@/lib/authRedirect";
 import { isGoTrueUserBannedError } from "@/lib/authAccountBan";
 import { withAuthFetchTimeout } from "@/lib/authFetch";
 import type { DeviceAccountSwitchDeps, MintOutcome } from "@/lib/deviceAccountSwitch";
+import { noteLinkSignIn } from "@/lib/guestPlanProof";
+import { safeLocalStorage } from "@/lib/safeStorage";
 
 export type AuthSessionEstablishClient<SessionValue> = {
   setSession: (tokens: { access_token: string; refresh_token: string }) => Promise<{
@@ -152,8 +154,10 @@ export async function prepareAuthCallbackSession<SessionValue>(
   localAttemptOwned: boolean,
   mintSession: (refreshToken: string) => Promise<MintOutcome>,
   getUser: AuthCallbackUserLookup,
+  attemptId: string | null = null,
 ): Promise<PreparedAuthCallbackSession<SessionValue>> {
   if (localAttemptOwned) {
+    noteLinkSignIn(safeLocalStorage(), attemptId, tokens.accessToken);
     return {
       status: "established",
       result: await establishAuthCallbackSession(auth, tokens),
@@ -191,7 +195,10 @@ export async function prepareAuthCallbackSession<SessionValue>(
     return {
       status: "confirmation-required",
       identity: { userId, label },
-      confirm: () => (inFlight ??= establishAuthCallbackSession(auth, verifiedTokens)),
+      confirm: () => {
+        noteLinkSignIn(safeLocalStorage(), attemptId, verifiedTokens.accessToken);
+        return inFlight ??= establishAuthCallbackSession(auth, verifiedTokens);
+      },
     };
   } catch {
     return { status: "verification-failed" };

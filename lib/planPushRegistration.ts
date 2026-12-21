@@ -3,6 +3,7 @@ import { messageNotificationSessionFromToken } from "@/lib/messageNotificationSe
 import { deviceAccountOwner } from "@/lib/deviceAccountIdentity";
 import { authedActionFetch } from "@/lib/authedFetch";
 import { clearDeliveredNativeMessagePush } from "@/lib/nativePush";
+import { noteTabSignIn } from "@/lib/guestPlanProof";
 import { discardBody } from "@/lib/responseBody";
 import { safeLocalStorage, safeSessionStorage } from "@/lib/safeStorage";
 import type { PushPlatform } from "@/lib/pushTokenStore";
@@ -270,6 +271,8 @@ export async function withPlanPushAccount<T>(accessToken: string, install: () =>
   const endDeparture = beginPlanPushDeparture();
   try {
     await preparePlanPushAccount(accessToken);
+    // Every session this tab installs itself passes here, so the guest is this account.
+    noteTabSignIn(safeSessionStorage(), accessToken);
     return await install();
   } finally { endDeparture(); }
 }
