@@ -3,6 +3,7 @@ import type { NearbyMapResult } from "@/lib/mobileShell";
 import { nearbyVenuesForMap } from "@/lib/nearby";
 import { WALKABLE_RADIUS_KM } from "@/lib/nearMeAnswer";
 import type { Venue } from "@/lib/venues";
+import { LONGEST_SHOWN_WALK_KM } from "@/lib/walkMinutes";
 
 /**
  * Near me answers one question: what is around ME, right now.
@@ -147,16 +148,18 @@ export function nearMeCameraFrame(input: {
 
 /**
  * The venues the near-me answer is about: every venue inside the walk ring, or
- * the nearest few when the ring is thin.
+ * the nearest few when the ring is thin. None is farther than the longest walk
+ * the app shows, so the chip never counts pubs in another town.
  *
  * The ring is NOT truncated. A cap would make the chip's count smaller than the
  * ring it names, which is the kind of quiet shortfall a reader cannot detect.
  */
-export function nearMeMapVenues(lat: number, lng: number, venues: Venue[]): Venue[] {
+export function nearMeMapVenues(lat: number, lng: number, venues: Venue[], farthestKm = LONGEST_SHOWN_WALK_KM): Venue[] {
   return nearbyVenuesForMap(lat, lng, venues, {
     radiusKm: NEAR_ME_MAP_RADIUS_KM,
     minCount: NEAR_ME_MAP_MIN_VENUES,
     maxCount: Math.max(NEAR_ME_MAP_MIN_VENUES, venues.length),
+    farthestKm,
   });
 }
 
