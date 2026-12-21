@@ -40,6 +40,13 @@ describe("a photo that leaves the phone", () => {
     expect(fitMomentPhoto).not.toHaveBeenCalled();
   });
 
+  it.each([1, 6])("keeps its Display P3 colours (%i)", async (orientation) => {
+    const original = await sharp(await phonePhoto("jpeg", orientation)).keepExif().withIccProfile("p3").jpeg().toBuffer();
+    const out = Buffer.from(await (await sent(original, "image/jpeg")).arrayBuffer());
+    expect((await sharp(out).metadata()).icc).toEqual((await sharp(original).metadata()).icc);
+    expect(out.includes("Phone")).toBe(false);
+  });
+
   it.each(["png", "webp"] as const)("is redrawn when it is a turned %s, which cannot keep its turn", async (format) => {
     fitMomentPhoto.mockResolvedValue({ outcome: "fitted", file: jpegFile("redrawn.jpg") });
     expect((await sent(await phonePhoto(format, 6), `image/${format}`)).name).toBe("redrawn.jpg");

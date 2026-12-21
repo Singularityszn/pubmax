@@ -64,7 +64,9 @@ describe("community contribution client", () => {
     expect(form.get("venueId")).toBe("venue-1");
     expect(form.get("drinkCategory")).toBe("beer");
     expect(form.get("priceGbp")).toBe("5.8");
-    expect(form.get("pint_photo")).toBe(pintPhoto);
+    const sent = form.get("pint_photo") as File;
+    expect(sent.name).toBe("pint.jpg");
+    expect(new Uint8Array(await sent.arrayBuffer())).toEqual(new Uint8Array(await pintPhoto.arrayBuffer()));
   });
 
   describe("photos of a phone's own size", () => {

@@ -41,7 +41,6 @@ export async function photoWithoutMetadata(photo: File): Promise<File | null> {
   if (!kind) return null;
   try {
     const bare = stripMetadataKeepingTurn(bytes, kind);
-    if (bare.length === bytes.length) return photo;
     return new File([new Uint8Array(bare)], photo.name, { type: photo.type, lastModified: photo.lastModified });
   } catch {
     return null;

@@ -69,7 +69,7 @@ TYPED_SEARCH_MIN_QUERY,
 import {
 filterMapVenues, createMemberStabilizer
 } from "@/lib/filterMapVenues";
-import { nearestVenueIds } from "@/lib/nearby";
+import { crawlVenueIdsNear, noCrawlNearCopy } from "@/lib/nearby";
 import { nearMeMapResult } from "@/lib/nearMeMapFrame";
 import {
 buildLondonRestaurantListModel,
@@ -1712,7 +1712,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
         if (request.mode === "tap" || request.mode === "arrival") setMapOverlay("near-me");
         return;
       }
-      const ids = nearestVenueIds(
+      const ids = crawlVenueIdsNear(
         location.lat,
         location.lng,
         filteredPubVenues,
@@ -1721,7 +1721,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
       request.finish();
       const [first] = ids;
       if (first === undefined) {
-        setNearbyError("Nothing within reach matches those filters. Loosen one and the map fills back up.");
+        setNearbyError(noCrawlNearCopy(location.lat, location.lng, pubVenues));
         return;
       }
       setMode("build");
@@ -1781,7 +1781,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
       cancelled = true;
     };
   }, [
-       setNearbyLoadedPoint, setNearbyMapResult, slimLoaderGenerationRef, slimLoaderRef,
+       setNearbyLoadedPoint, setNearbyMapResult, slimLoaderGenerationRef, slimLoaderRef, pubVenues,
     cityId,
     filteredPubVenues,
     filteredVenues,

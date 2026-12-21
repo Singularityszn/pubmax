@@ -433,7 +433,9 @@ export default function PrivacyPage() {
           <li>
             <strong>Photos you send:</strong>{" "}a camera can save the place
             inside a photo file. The app removes that, and the other details
-            the camera saved, before the photo leaves your device.
+            the camera saved, before the photo leaves your device. A video keeps
+            them until our server makes the copy for your post without them. We
+            then delete the original.
           </li>
           <li>
             <strong>Getting to a pub:</strong>{" "}sharing location for travel
