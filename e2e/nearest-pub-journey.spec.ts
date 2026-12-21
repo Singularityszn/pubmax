@@ -458,11 +458,13 @@ for (const area of ["patch", "borough", "denied", "unavailable"] as const) {
     const cdp = await page.context().newCDPSession(page);
     if (area === "unavailable") {
       await page.context().setGeolocation(null);
-      // Ask the browser for a new position so this request cannot reuse the Map's cached fix.
+      // Chromium does not always report a missing fix on the map page, so answer "unavailable" at once.
       await page.evaluate(() => {
-        const locate = navigator.geolocation.getCurrentPosition.bind(navigator.geolocation);
-        navigator.geolocation.getCurrentPosition = (success, error, options) =>
-          locate(success, error, { ...options, maximumAge: 0 });
+        navigator.geolocation.getCurrentPosition = (_success, error) => {
+          queueMicrotask(() => error?.({
+            code: 2, message: "Position unavailable", PERMISSION_DENIED: 1, POSITION_UNAVAILABLE: 2, TIMEOUT: 3,
+          }));
+        };
       });
     }
     else {
