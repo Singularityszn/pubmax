@@ -2,7 +2,7 @@
 
 import { useLayoutEffect } from "react";
 
-import { storedBrowserSessionUser } from "@/lib/authClient";
+import { hasStoredBrowserSession, storedBrowserSessionUser } from "@/lib/authClient";
 import type { ProviderAuthState } from "@/lib/authProviderRevision";
 import { DEVICE_ACCOUNT_OWNER_KEY, deviceAccountOwner, dropPlanOfDepartedGuest, markGuestTab } from "@/lib/deviceAccountIdentity";
 import { afterGuestPlanCheck } from "@/lib/guestPlanCheck";
@@ -46,6 +46,10 @@ export function useGuestTab(state: ProviderAuthState): void {
     };
   }, []);
   useLayoutEffect(() => {
-    if (state === "signed-out" || state === "unavailable") markGuestTab(safeLocalStorage(), safeSessionStorage());
+    const local = safeLocalStorage();
+    if (state === "signed-out" || state === "unavailable") markGuestTab(local, safeSessionStorage());
+    // The server can end a session without a sign-out here. "unavailable" is a check that failed, and it ends nothing.
+    // A stored session is another tab's sign-in that this tab has not read yet.
+    if (state === "signed-out" && !hasStoredBrowserSession(local)) dropPlanCopiesOfOthers(local, null);
   }, [state]);
 }

@@ -34,14 +34,40 @@ class LivePlan extends Component<{ children: ReactNode; onBroken: (error: Error)
  * need a file that is not on the device, so without signal it can break before it knows that.
  */
 export default function PlanLiveOrSaved({ planId, children }: { planId: string; children: ReactNode }) {
-  const [broken, setBroken] = useState<Error | null>(null);
+  const [broken, setBroken] = useState<{ error: Error; offline: boolean } | null>(null);
   const { copy, unreached } = usePlanCopy(planId, broken !== null);
   // A file that failed is not asked for again, so the live plan needs a new page.
-  const signalIsBack = broken !== null && copy === null && unreached;
+  const signalIsBack = broken !== null && !broken.offline && copy === null && unreached;
   useEffect(() => { if (signalIsBack) window.location.reload(); }, [signalIsBack]);
   if (copy) return <PlanSavedCopy copy={copy} />;
-  if (broken && !signalIsBack) throw broken;
-  return broken ? null : <LivePlan onBroken={setBroken}>{children}</LivePlan>;
+  if (broken?.offline) return <PlanNeedsSignal />;
+  if (broken && !signalIsBack) throw broken.error;
+  return broken ? null : <LivePlan onBroken={(error) => setBroken({ error, offline: !navigator.onLine })}>{children}</LivePlan>;
+}
+
+function subscribeOnline(onChange: () => void): () => void {
+  window.addEventListener("online", onChange);
+  window.addEventListener("offline", onChange);
+  return () => {
+    window.removeEventListener("online", onChange);
+    window.removeEventListener("offline", onChange);
+  };
+}
+
+/** The live page broke without signal, and nobody here has a copy: a visitor, or a member who signed out in another tab. */
+function PlanNeedsSignal() {
+  const online = useSyncExternalStore(subscribeOnline, () => navigator.onLine, () => true);
+  useEffect(() => { if (online) window.location.reload(); }, [online]);
+  if (online) return null;
+  return (
+    <Screen
+      className="planDetailScreen"
+      kicker="The plan"
+      title="This plan needs signal"
+      titleId="plan-title"
+      lede={<span role="status">No copy is saved here for you. The plan opens when you are back online.</span>}
+    />
+  );
 }
 
 /** Check-ins and skips that this device still holds for the server. */
