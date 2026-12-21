@@ -84,6 +84,31 @@ describe("cleanVisibility", () => {
 });
 
 describe("createCrawlStory + getCrawlStoryBySlug (in-memory)", () => {
+  it("keeps a reported pint only when the public amount and date still match", async () => {
+    const { __resetCommunityPrices, submitMemoryCommunityPrice } = await import("@/lib/communityPriceStore");
+    const { REPORTED_PINT_LABEL } = await import("@/lib/overviewDisplayablePint");
+    const venueId = "venue-1vle947";
+    const at = Date.now() - 60_000;
+    const report = { venueId, drinkCategory: "beer" as const, priceGbp: 5 };
+    try {
+      submitMemoryCommunityPrice({ ...report, actor: "drinker-a" }, at - 1);
+      submitMemoryCommunityPrice({ ...report, actor: "drinker-b" }, at);
+      const save = async (priceGbp: number, time: number) => {
+        const priceEvidence = { source: REPORTED_PINT_LABEL, observedAt: new Date(time).toISOString() };
+        const created = await createCrawlStory({ title: "Two reports", stops: [{ venueId, priceGbp, priceEvidence }] });
+        const story = await getCrawlStoryBySlug(defined(created?.slug));
+        return defined(story?.stops[0]).priceSnapshot;
+      };
+      expect(await save(5, at)).toMatchObject({
+        priceGbp: 5, source: REPORTED_PINT_LABEL, observedOn: new Date(at).toISOString().slice(0, 10),
+      });
+      expect(await save(4.25, at)).toBeNull();
+      expect(await save(5, at - 1)).toBeNull();
+    } finally {
+      __resetCommunityPrices();
+    }
+  });
+
   it.each([6.00, 4.25])("keeps a planner Pint Drop over a £%s indexed menu", async (indexedPrice) => {
     const venue = { id: "venue-fixture", name: "Fixture Arms", lat: 51.5, lng: -0.1, borough: "Fixture" };
     const observedAt = new Date(Date.now() - 60_000).toISOString();

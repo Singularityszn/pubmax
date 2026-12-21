@@ -4,6 +4,7 @@ import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 import RouteList from "@/components/map/route/RouteList";
+import { pinPriceStack } from "@/lib/mapPinPrice";
 import { slimVenueToPin } from "@/lib/slimPins";
 import type { Venue } from "@/lib/venues";
 
@@ -29,10 +30,11 @@ async function stopLine(stop: Venue, latestContributorPrice: number | null): Pro
   document.body.append(host);
   hosts.push(host);
   const root = createRoot(host);
+  const { sourcedPrice } = pinPriceStack(stop, { hasPintDrops: latestContributorPrice !== null, latestContributorPrice }, null, null);
   await act(async () => root.render(createElement(RouteList, {
     route: [stop],
     activeVenueId: undefined,
-    venueSignals: new Map([[stop.id, { hasPintDrops: latestContributorPrice !== null, latestContributorPrice }]]),
+    stopPrices: [sourcedPrice === null ? null : Math.round(sourcedPrice * 100)],
     legSummary: { legs: [], totalKm: 0, totalMinutes: 0, pace: "walk" },
     onTheWayByLeg: new Map(),
     onSelectVenue: () => {},

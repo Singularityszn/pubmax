@@ -9,9 +9,9 @@ const base = { venueId: "venue-a", venueName: "The George", position: 0 };
 
 describe("saved Plan route price display", () => {
   it.each([
-    ["wine", 550, "2026-09-25T12:00:00.000Z", "Wine · <b>£5.50</b>", "Wine · £5.50 a head"],
-    ["cocktail", 850, "2026-09-26T12:00:00.000Z", "Cocktails · <b>£8.50</b>", "Cocktails · £8.50 a head"],
-  ] as const)("shows saved %s and its price", (category, pence, reportedAt, expected, total) => {
+    ["wine", 550, "2026-09-25T12:00:00.000Z", "Wine · <b>£5.50</b>", "Reported 25 September 2026"],
+    ["cocktail", 850, "2026-09-26T12:00:00.000Z", "Cocktails · <b>£8.50</b>", "Reported 26 September 2026"],
+  ] as const)("dates a saved %s report without treating an unknown serving as a total", (category, pence, reportedAt, expected, report) => {
     const html = renderToStaticMarkup(<PlanRoute
       planId="6ab5ca40-836b-4970-9477-d1779fdd31ab"
       startTime="2026-09-30T18:00:00.000Z"
@@ -22,7 +22,8 @@ describe("saved Plan route price display", () => {
     />);
 
     expect(html).toContain(expected);
-    expect(html).toContain(total);
+    expect(html).not.toContain("a head");
+    expect(html).toContain(report);
     expect(html).not.toContain("Serving size not recorded");
   });
 

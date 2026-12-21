@@ -2771,7 +2771,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
     setPersonaLensId(null);
     const lane = generatedMapDrinkLane(generated.context);
     if (lane !== DEFAULT_DRINK_LANE) setFavoritePintState(null);
-    setFilters((current) => applyDrinkLane(current, lane, { clearRefinements: true }));
+    setFilters((current) => applyDrinkLane({ ...current, query: withoutSearchDrinkWords(current.query) }, lane, { clearRefinements: true }));
     if (lane === DEFAULT_DRINK_LANE) setAltStyle("pint");
     activateGeneratedPlan(generated.context.nightArea, ids);
     markPalRouteActivation();

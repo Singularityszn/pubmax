@@ -1,6 +1,7 @@
 import "server-only";
 
 import { canonicalBundledVenueId } from "@/lib/bundledVenueAliases";
+import type { CommunityPrice } from "@/lib/communityPrice";
 import { readCommunityPriceCategoryIndex, readCommunityPricesWithStatus } from "@/lib/communityPriceStore";
 import { trustedDrinkLensPrices } from "@/lib/mapExperienceLens";
 import { cleanNightContext } from "@/lib/nightPlanning";
@@ -9,6 +10,11 @@ import type { PlanStopDTO } from "@/lib/plan";
 import { cleanSelectedDrinkPriceEvidence, selectedDrinkPriceEvidenceForPrice, type SelectedDrinkPriceEvidence } from "@/lib/planSelectedDrinkPriceEvidence";
 
 type PricedPlanStopTarget = PlanStopTarget & { selectedDrinkPriceEvidence?: SelectedDrinkPriceEvidence };
+
+function canonicalPriceRow(row: CommunityPrice): CommunityPrice {
+  const venueId = canonicalBundledVenueId(row.venueId);
+  return venueId === row.venueId ? row : { ...row, venueId };
+}
 
 function withoutSelectedDrinkEvidence(stop: PlanStopDTO): PlanStopDTO {
   const copy = { ...stop };
@@ -24,7 +30,10 @@ export async function revalidateSavedDrinkEvidence(stops: readonly PlanStopDTO[]
     const now = Date.now();
     const ids = [...new Set(stops.filter((stop) => stop.selectedDrinkPriceEvidence).map((stop) => canonicalBundledVenueId(stop.venueId)))];
     const reads = await Promise.all(ids.map((id) => readCommunityPricesWithStatus(id, now)));
-    const rowsByVenue = new Map(ids.map((id, index) => [id, reads[index]?.degraded ? [] : reads[index]?.prices ?? []]));
+    const rowsByVenue = new Map(ids.map((id, index) => {
+      const read = reads[index];
+      return [id, !read || read.degraded ? [] : read.prices.map(canonicalPriceRow)] as const;
+    }));
     const trusted = new Map(categories.map((category) => [category, trustedDrinkLensPrices(rowsByVenue, category)]));
     return stops.map((stop) => {
       const evidence = stop.selectedDrinkPriceEvidence;
@@ -59,10 +68,10 @@ export async function resolvePlanSelectedDrinkPriceEvidence(
     const index = await readCommunityPriceCategoryIndex([category], now);
     if (index.degraded || index.truncated) return targets;
     const rowsByVenue = new Map<string, typeof index.prices>();
-    for (const row of index.prices) {
-      const venueId = canonicalBundledVenueId(row.venueId);
-      const rows = rowsByVenue.get(venueId) ?? [];
-      rowsByVenue.set(venueId, [...rows, row]);
+    for (const price of index.prices) {
+      const row = canonicalPriceRow(price);
+      const rows = rowsByVenue.get(row.venueId) ?? [];
+      rowsByVenue.set(row.venueId, [...rows, row]);
     }
     const trusted = trustedDrinkLensPrices(rowsByVenue, category);
     return targets.map((stop, position) => {
