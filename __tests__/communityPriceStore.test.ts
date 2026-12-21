@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   __resetCommunityPrices,
@@ -308,6 +308,10 @@ describe("communityPriceStore (memory backend)", () => {
     const concurrent = readCommunityPriceCategoryIndex(["soft-drink"], 10_000);
     expect(concurrent).toBe(first);
     expect(readCommunityPriceCategoryIndex(["soft-drink"], 10_500)).toBe(first);
+    // A build gives each page its own copy of the module, and all share the scan that a write drops.
+    vi.resetModules();
+    const page = await import("@/lib/communityPriceStore");
+    expect(page.readCommunityPriceCategoryIndex(["soft-drink"], 10_500)).toBe(first);
     expect((await first).prices).toHaveLength(1);
 
     await submitCommunityPrice(

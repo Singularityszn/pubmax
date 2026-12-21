@@ -10,6 +10,7 @@ import {
   type BoardReadProposal,
 } from "@/lib/boardRead";
 import { validateCommunityPrice } from "@/lib/communityPrice";
+import { attachPhotos, photoFitMessage } from "@/lib/attachPhotos";
 import type { BoardRowDraft } from "@/lib/menuScan";
 import type { MenuCheckReceipt } from "@/lib/menuCheck";
 import {
@@ -35,12 +36,12 @@ export async function readBoard(
 ): Promise<BoardReadResult> {
   const form = new FormData();
   form.set("venueId", venueId);
-  form.set("photo", photo);
   let res: Response;
   try {
+    await attachPhotos(form, { photo });
     res = await accountBoundFetch(auth, "/api/board-reads", { method: "POST", body: form });
-  } catch {
-    return { ok: false, kind: "error", error: offlineOrMessage(READ_FAILED) };
+  } catch (error) {
+    return { ok: false, kind: "error", error: photoFitMessage(error, offlineOrMessage(READ_FAILED)) };
   }
   const body = (await res.json().catch(() => ({}))) as ErrorBody & {
     photo?: { sha256?: unknown };
@@ -100,16 +101,16 @@ export async function confirmBoardRows(
   form.set("kind", "menu-check");
   form.set("venueId", venueId);
   form.set("rows", JSON.stringify(lines));
-  form.set("menu_photo", photo);
   form.set("clientRequestId", requestId);
   try {
+    await attachPhotos(form, { menu_photo: photo });
     const response = await accountBoundFetch(auth, "/api/price-submit", { method: "POST", body: form });
     const body = await response.json();
     if (response.ok && typeof body.id === "string" && typeof body.checkedAt === "string" && Number.isFinite(Date.parse(body.checkedAt))) {
       return { ok: true, receipt: { id: body.id, checkedAt: body.checkedAt } };
     }
     return { ok: false, status: readContributionGateStatus(body.status) ?? undefined, error: errorMessageFrom(body, WRITE_FAILED) };
-  } catch {
-    return { ok: false, error: offlineOrMessage(WRITE_FAILED) };
+  } catch (error) {
+    return { ok: false, error: photoFitMessage(error, offlineOrMessage(WRITE_FAILED)) };
   }
 }

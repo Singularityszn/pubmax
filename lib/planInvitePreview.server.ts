@@ -4,6 +4,7 @@ import { cache } from "react";
 
 import { PLAN_STOP_MAX, type PlanState, type PlanStopDTO } from "@/lib/plan";
 import { formatPlanStartLabel } from "@/lib/planPresentation";
+import { planStopsAhead } from "@/lib/planStopsAhead";
 import { inviteCostPerHead, type InviteStop } from "@/lib/planInviteDetails";
 import { lookupVenueDetail } from "@/lib/venueDetailIndex";
 import { listedStopPint } from "@/lib/planStopListedPint.server";
@@ -35,14 +36,15 @@ export const loadInviteStops = cache(async (stops: PlanStopDTO[]): Promise<Invit
 // the meeting pub, with the image adding only the known per-head cost.
 export async function buildPlanInviteLinkPreview(state: PlanState) {
   const stops = await loadInviteStops(state.stops);
-  const metadataTitle = stops[0]?.venueName || "You’re invited";
+  const meet = planStopsAhead(state, stops).find((stop) => !stop.closure);
+  const metadataTitle = meet?.venueName || "You’re invited";
   const start = formatPlanStartLabel(state.plan.startTime);
   const details = inviteCostPerHead(state, stops);
   return {
     metadataTitle,
     start,
     details,
-    firstStopImageUrl: stops[0]?.imageUrl ?? null,
+    firstStopImageUrl: meet?.imageUrl ?? null,
     description: [start, details].filter(Boolean).join(" · "),
   };
 }

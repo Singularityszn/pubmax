@@ -42,6 +42,7 @@ export default function PlanInviteCard({ initial, hostHandle, token, hasCover, s
   const routePoints = routeStops.map((entry) => entry.point);
   const usesPintPrices = planUsesPintPrices(drink);
   const meet = numbered[0] ?? null;
+  const open = numbered.filter((stop) => !stop.closure);
 
   return (
     <div className="invite__mat invite__mat--plan">
@@ -57,8 +58,9 @@ export default function PlanInviteCard({ initial, hostHandle, token, hasCover, s
           <div className="invite__meet">
             <InviteMeetingChange key={plan.id} planId={plan.id} venueId={meet.venueId} startTime={plan.startTime} />
             <p className="invite__meetName">Meet at {meet.venueName}</p>
-            {meet.address ? <p className="invite__meetAddress">{meet.address}</p> : null}
-            {meet.coordinates ? (
+            {meet.closure ? <p className="invite__meetAddress"><strong>{meet.closure}.</strong> Ask your host where to meet instead.</p> : null}
+            {meet.address && !meet.closure ? <p className="invite__meetAddress">{meet.address}</p> : null}
+            {meet.coordinates && !meet.closure ? (
               <a
                 className="invite__meetDirections"
                 href={venueDirectionsUrl({ lat: meet.coordinates[1], lng: meet.coordinates[0] }, null)}
@@ -71,17 +73,17 @@ export default function PlanInviteCard({ initial, hostHandle, token, hasCover, s
           </div>
         ) : null}
         {costPerHead ? <p className="invite__spend">{costPerHead}</p> : null}
-        {costPerHead ? <p className="invite__softNote">One pint per person at each stop.</p> : null}
+        {costPerHead ? <p className="invite__softNote">One pint per person at each {open.length < numbered.length ? "pub that is open" : "stop"}.</p> : null}
         {alcoholOptionalLine ? (
           <p className="invite__softNote">{alcoholOptionalLine}</p>
         ) : null}
-        {plan.canAddToCalendar ? (
+        {plan.canAddToCalendar && open.length > 0 ? (
           <PlanInviteCalendar
             startTime={plan.startTime}
             plan={{
               id: plan.id,
               title: plan.title,
-              stops: numbered.map(({ venueName, address }) => ({
+              stops: open.map(({ venueName, address }) => ({
                 name: venueName,
                 address: address ?? undefined,
               })),
@@ -119,6 +121,7 @@ export default function PlanInviteCard({ initial, hostHandle, token, hasCover, s
               <span className="invite__stopPosition">{stop.number}</span>
               <div className="invite__stopName">
                 <span>{stop.venueName}</span>
+                {stop.closure ? <small>{stop.closure}</small> : null}
                 {stop.drinkReport ? <small>{stop.drinkReport}</small> : null}
                 {stop.listedPint?.observedAt && Number.isFinite(Date.parse(stop.listedPint.observedAt)) ? (
                   <small>Pint · <time dateTime={stop.listedPint.observedAt}>{formatObservedDate(new Date(stop.listedPint.observedAt))}</time></small>

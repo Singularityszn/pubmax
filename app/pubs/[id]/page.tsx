@@ -1,8 +1,8 @@
 import { listedZeroDrink } from "@/lib/listedZeroDrink";
-import { formatObservedDate } from "@/lib/dataFreshnessFormat";
 import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
 import type { Metadata, Route } from "next";
 import Link from "next/link";
+import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { cache, Suspense } from "react";
 import { PubHappyHour } from "@/components/offers/OfferWindow";
@@ -40,13 +40,16 @@ import { planPubReturnPath } from "@/lib/planAccountGate";
 import { cityIdFromVenueId, isNationalBaseVenueId } from "@/lib/cityVenueIds";
 import { canonicalOsmId } from "@/lib/harvestFold";
 import { readPublishedPubPrice } from "@/lib/publishedPubPrice.server";
+import { readVenuePintDisplay, readVenuePintDisplays, type VenuePintDisplay } from "@/lib/venuePintDisplay.server";
 
 import { isLondonVenueId, LONDON_VENUE_ID_PREFIX } from "@/lib/londonVenueShards";
 import { formatSelectionHint } from "@/lib/mapSelectionHistory";
 import { isListedMenuRow } from "@/lib/ukPriceBundle";
 import { ukPriceBundleRowsFor } from "@/lib/ukPriceBundle.server";
 import { getListedBuilding } from "@/lib/heritageListings";
+import { HTML_LIMITED_BOTS } from "@/lib/htmlLimitedBots.mjs";
 import { priceBandLabel, type PriceBand } from "@/lib/priceBand";
+import { priceStandingFor } from "@/lib/priceTier";
 import { pintDisplayName, pubPintRows } from "@/lib/pubPintRows";
 import { pintShareCardVenue, pintShareMetadata, PINT_SHARE_CARD_PARAM } from "@/lib/pintShare";
 import { lookupUkBasePub } from "@/lib/ukBaseIndex";
@@ -66,6 +69,7 @@ import { venueJsonLd } from "./venueJsonLd";
 import BarTabSection from "./BarTabSection";
 import BoardSection from "./BoardSection";
 import PriceRecordSection from "./PriceRecordSection";
+import { formatRecordedPriceDay, PubPint, type ShownPintRead, type StoredPint } from "./PubPint";
 import { venueDirectionsUrl } from "@/lib/venueJourney";
 import { LOG_WHAT_YOU_PAID_LABEL } from "@/lib/venuePlanDoor";
 import PubPriceAction from "./PubPriceAction";
@@ -136,6 +140,41 @@ const resolvePublishedPrice = cache(async (venue: Venue) => {
   return { ...record, zero, branchMenu, shownPints, more: pints.length - shownPints.length };
 });
 
+const SHOWN_PINT_WAIT_MS = 2_000;
+
+async function withinWait(read: Promise<VenuePintDisplay | null>): Promise<ShownPintRead> {
+  let timer: ReturnType<typeof setTimeout>;
+  const tooLong = new Promise<ShownPintRead>((resolve) => {
+    timer = setTimeout(resolve, SHOWN_PINT_WAIT_MS, { answered: false });
+  });
+  const answer = read.then((pint): ShownPintRead => ({ answered: true, pint }), (): ShownPintRead => ({ answered: false }));
+  return Promise.race([answer, tooLong]).finally(() => clearTimeout(timer));
+}
+
+const shownPint = cache((venueId: string) => withinWait(readVenuePintDisplay(venueId, { heldLogs: true })));
+
+/** The answer, for a robot that reads one finished page. Null for all others, who never wait for it. */
+async function readForRobot(read: Promise<ShownPintRead>) {
+  return HTML_LIMITED_BOTS.test((await headers()).get("user-agent") ?? "") ? read : null;
+}
+
+function shownBasePint(pub: UkBasePub) {
+  return withinWait(readVenuePintDisplays([{
+    id: pub.id, name: pub.name, borough: "", lat: pub.lat, lng: pub.lng, kind: pub.kind,
+    cheapestPrice: pub.listedPint ? pub.listedPint[0] / 100 : null,
+  }], { heldLogs: true }).then((shown) => shown.get(pub.id) ?? null));
+}
+
+function storedPint(recorded: StoredPint | null, estimateGbp: number | null | undefined): StoredPint | null {
+  return recorded ?? (estimateGbp ? { priceGbp: estimateGbp, observedOn: null, estimated: true } : null);
+}
+
+/** The figure that a share or a comparison may use. An estimate is not one. */
+async function observedPint(shown: Promise<ShownPintRead>, recorded: number | null) {
+  const read = await shown;
+  return read.answered && read.pint && !read.pint.estimated ? read.pint.priceGbp : recorded;
+}
+
 const lookupPubPage = cache(async (id: string): Promise<VenueDetailLookupResult | { status: "base"; pub: UkBasePub }> => {
   const londonId = isLondonVenueId(id);
   if (!londonId && !isNationalBaseVenueId(id)) return lookupVenueDetail(id);
@@ -186,17 +225,6 @@ function PubPriceSections({ venueId, record }: {
   );
 }
 
-function formatRecordedPriceDay(day: string | null, full = false): string | null {
-  if (!day) return null;
-  const date = new Date(`${day}T12:00:00Z`);
-  if (Number.isNaN(date.getTime())) return null;
-  if (full) return formatObservedDate(date);
-  const year = date.getFullYear() === new Date().getFullYear() ? undefined : "numeric";
-  return date.toLocaleDateString("en-GB", {
-    timeZone: "Europe/London", day: "numeric", month: "short", year,
-  });
-}
-
 function pubPriceLink(prices: Awaited<ReturnType<typeof ukPriceBundleRowsFor>>, hasPints = false) {
   if (prices.status === "ready" && prices.rows.some(isListedMenuRow)) {
     return <a data-pub-action="prices" href="#pub-drinks-title">Drink prices</a>;
@@ -209,33 +237,13 @@ function PubDeals({ venueId }: { venueId: string }) {
   return <Suspense fallback={null}><PubHappyHour venueId={venueId} /></Suspense>;
 }
 
-function PubPintHeading({ venueId, priceGbp, pintName, observedOn }: {
-  venueId: string;
-  priceGbp: number;
-  pintName?: string | null;
-  observedOn: string | null;
-}) {
-  const day = formatRecordedPriceDay(observedOn);
-  return (
-    <div className="pubPage__price">
-      <PintPriceBadge size="display" priceGbp={priceGbp} venueId={venueId} />
-      <p className="pubPage__priceLabel">
-        <span>Pint price</span>
-        {pintName ? <strong>{pintDisplayName(pintName)}</strong> : null}
-        {day ? <time dateTime={observedOn ?? undefined} data-price-day="">{day}</time> : null}
-      </p>
-    </div>
-  );
-}
-
-function BasePubPage({ pub, prices }: {
-  pub: UkBasePub;
-  prices: Awaited<ReturnType<typeof ukPriceBundleRowsFor>>;
-}) {
+async function renderBasePub(pub: UkBasePub, prices: Awaited<ReturnType<typeof ukPriceBundleRowsFor>>) {
   const zero = prices.status === "ready" ? listedZeroDrink(prices.rows) : null;
   const priceLink = pubPriceLink(prices);
-  const pint = pub.kind === "pub" && !pub.unnamed ? pub.listedPint : null;
+  const pint = pub.listedPint;
   const priceGbp = pint ? pint[0] / 100 : null;
+  const shown = shownBasePint(pub);
+  const finished = await readForRobot(shown);
   const mapHref = venueShareMapUrl(pub.id, formatSelectionHint(pub.lat, pub.lng));
   return (
     <main id="main" className="pubPage">
@@ -248,12 +256,14 @@ function BasePubPage({ pub, prices }: {
           title={pub.name}
           titleId="pub-title"
           answer={<div className="pubPage__answer">
-            {pint && priceGbp !== null && <PubPintHeading venueId={pub.id} priceGbp={priceGbp} observedOn={pint[1]} />}
+            <PubPint venueId={pub.id} shown={shown} finished={finished} stored={storedPint(
+              pint && priceGbp !== null ? { priceGbp, observedOn: pint[1] } : null, pub.estimate?.priceGbp,
+            )} />
             {pub.kind === "pub" && !pub.unnamed && (
               <PubVisitProvider venueId={pub.id}>
                 <PubPageActions key={pub.id} pub={{
                   id: pub.id, name: pub.name, latitude: pub.lat, longitude: pub.lng, priceGbp,
-                }} />
+                }} shownPriceGbp={observedPint(shown, priceGbp)} />
               </PubVisitProvider>
             )}
             {priceLink ? (
@@ -307,11 +317,14 @@ function menuExamples(rows: readonly UkPriceBundleRow[]) {
 }
 
 async function pubSearchDetails(venue: Venue, location: string) {
-  const { shownPints, publishedPrice, prices, zero, branchMenu } = await resolvePublishedPrice(venue);
+  const [{ shownPints, publishedPrice, prices, zero, branchMenu }, read] = await Promise.all([
+    resolvePublishedPrice(venue), readForRobot(shownPint(venue.id)),
+  ]);
   const pint = publishedPrice.publishedPint;
+  const shown = read?.answered ? read.pint : null;
   const day = formatRecordedPriceDay(pint?.observedOn ?? null, true);
   const rows = prices.status === "ready" ? prices.rows.filter(isListedMenuRow) : [];
-  const hasPints = shownPints.length > 0 || Boolean(pint);
+  const hasPints = shownPints.length > 0 || Boolean(pint) || shown?.estimated === false;
   const labels = branchMenu ? [] : shownPints.map((row) => row.name);
   if (!labels.length && pint?.pintName) labels.push(pintDisplayName(pint.pintName));
   const names = labels.filter((name) =>
@@ -320,7 +333,7 @@ async function pubSearchDetails(venue: Venue, location: string) {
   ).slice(0, 2);
 
   const summary = [`${location}.`];
-  if (pint && day) summary.push(`Listed pint ${formatPrice(pint.priceGbp)} on ${day}.`);
+  if (pint && day && (!shown || shown.priceGbp === pint.priceGbp)) summary.push(`Listed pint ${formatPrice(pint.priceGbp)} on ${day}.`);
   const examples = menuExamples(rows);
   if (examples.length) summary.push(`See prices for ${englishList.format([...names, ...examples])}.`);
   else if (names.length) summary.push(`See pint prices for ${englishList.format(names)}.`);
@@ -458,7 +471,7 @@ export default async function PubPage({ params, searchParams }: PageProps) {
   if (read.status === "base") {
     redirectMergedVenueId("/pubs", id, read.pub.id);
     const prices = await basePubPrices(read.pub.id);
-    return <BasePubPage pub={read.pub} prices={prices} />;
+    return renderBasePub(read.pub, prices);
   }
   if (read.status !== "found") notFound();
   const { venue } = read;
@@ -469,9 +482,10 @@ export default async function PubPage({ params, searchParams }: PageProps) {
 }
 
 async function renderPub(venue: Venue) {
+  const shown = shownPint(venue.id);
   const pageUrl = `/pubs/${encodeURIComponent(venue.id)}`;
-  const [listed, record, nearby] = await Promise.all([
-    getListedBuilding(venue.id), resolvePublishedPrice(venue), nearbyPubs(venue),
+  const [listed, record, nearby, finished] = await Promise.all([
+    getListedBuilding(venue.id), resolvePublishedPrice(venue), nearbyPubs(venue), readForRobot(shown),
   ]);
   const shortlistArea = shortlistAreaForVenue(venue);
   const status = venueAmenityStatus(venue);
@@ -480,7 +494,7 @@ async function renderPub(venue: Venue) {
   );
   const { priceVenue, bundle, publishedPrice, prices, shownPints } = record;
   const priceLink = pubPriceLink(prices, shownPints.length > 0);
-  const listedPint = publishedPrice.publishedPint;
+  const { publishedPint: listedPint, publishedLane } = publishedPrice;
   const band = venue.priceBand === undefined ? null : BANDS[venue.priceBand];
   const hours = venue.openingHours;
   const story = venueStory(venue);
@@ -506,11 +520,12 @@ async function renderPub(venue: Venue) {
           titleId="pub-title"
           answer={
             <div className="pubPage__answer">
-              {listedPint && <PubPintHeading venueId={venue.id} {...listedPint} />}
+              <PubPint venueId={venue.id} shown={shown} finished={finished} stored={storedPint(listedPint, publishedLane?.lane === "estimate"
+                ? priceStandingFor({ estimate: publishedLane.estimate }).priceGbp : null)} />
               {isPub && <PubPageActions key={venue.id} pub={{
                 id: venue.id, name: venue.name, latitude: venue.latitude, longitude: venue.longitude,
                 priceGbp: listedPint?.priceGbp ?? null,
-              }} />}
+              }} shownPriceGbp={observedPint(shown, listedPint?.priceGbp ?? null)} />}
               {priceLink || venue.menuUrl || band || listed || venue.address ? (
                 <ul className="pubPage__facts" aria-label="At a glance">
                   {priceLink ? <li>{priceLink}</li> : null}

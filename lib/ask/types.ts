@@ -170,6 +170,8 @@ export type AskPlanDraft = {
   stopIds: string[];
   stopNames: string[];
   createdAt: string;
+  /** The city Ask the map answered for. The draft waits in the tab for an address of that city. */
+  cityId?: string;
   /** Who drafted it; Plan keeps the pubs and names whose they were (lib/palPlanHandoff.ts). */
   origin?: "pal" | "map";
 };

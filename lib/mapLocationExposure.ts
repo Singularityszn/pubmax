@@ -41,6 +41,8 @@ export function requestCurrentPosition(
   geolocation: Pick<Geolocation, "getCurrentPosition"> = navigator.geolocation,
 ): void {
   markMapLocationExposure();
+  // A request with no time to wait reads the stored position, so the watches can go on.
+  if (options?.timeout !== 0) renewLocationWatches();
   geolocation.getCurrentPosition(success, error, options);
 }
 
@@ -86,9 +88,9 @@ export function watchCurrentPosition(
 }
 
 /**
- * Call this directly before a request for a new position. While any watch runs,
- * Chrome holds such a request until the reader moves, so a reader who stands
- * still would only get a timeout. Every watch lets go, then starts again.
+ * While any watch runs, Chrome holds a request for a new position until the
+ * reader moves, so a reader who stands still would only get a timeout. Every
+ * watch lets go, then starts again after the request.
  */
 export function renewLocationWatches(): void {
   for (const renew of [...runningWatches]) renew();
