@@ -8,6 +8,7 @@
 // data/uk_prices/site_harvest.jsonl, and the pub details are the OSM snapshot's
 // own (data/osm/uk/uk_osm_pubs.json).
 
+import { expandUkPriceBundleRows } from "@/lib/ukPriceBundleStorage";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
@@ -115,7 +116,7 @@ describe("the bundle builder's site-harvest lane, on a page that names another b
 });
 
 describe("the committed UK price bundle", () => {
-  const rows = JSON.parse(readFileSync("public/data/uk_prices/rows.json", "utf8")) as UkPriceBundleRow[];
+  const rows = expandUkPriceBundleRows(JSON.parse(readFileSync("public/data/uk_prices/rows.json", "utf8"))) as UkPriceBundleRow[];
 
   it("carries no price read off another branch's page for either known case", () => {
     const wrong = rows.filter(

@@ -6,7 +6,7 @@ export declare function allowedListingUrl(
 ): URL | null;
 
 export declare function listingPredatesOperator(
-  row: { observedAt?: unknown },
+  row: { observedAt?: unknown; dateBasis?: string },
   url: URL,
   leftOn: string | undefined,
 ): boolean;

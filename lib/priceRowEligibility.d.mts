@@ -25,6 +25,7 @@ export function isCurrentVenueRow(row: { price_superseded?: unknown } | null | u
 export function isLivePriceRow(row: EligibilityRow): boolean;
 export function isLivePintPriceRow(row: EligibilityRow & { pint_name?: unknown; measure?: unknown }): boolean;
 type PublishedPintRow = {
+  menuOnly?: unknown;
   category?: unknown;
   priceGbp?: unknown;
   drinkLabel?: unknown;

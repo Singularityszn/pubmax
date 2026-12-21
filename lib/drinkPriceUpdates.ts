@@ -50,6 +50,9 @@ export type DrinkPriceUpdate = {
   style?: string;
   region?: string;
   servingSize?: string;
+  menuOnly?: true;
+  /** Position in the published list of amounts when the menu omits sizes. */
+  priceColumn?: number;
   /** Reviewed menu-row identity. Legacy rows retain their existing rating IDs. */
   itemId?: string;
   source: { label: string; url: string; licence: string };
@@ -96,6 +99,12 @@ function isValidOptionalAbv(value: unknown): boolean {
   return value === undefined || (isFiniteNumber(value) && value >= 0 && value <= 100);
 }
 
+function validMenuFields(row: Record<string, unknown>): boolean {
+  if (row.menuOnly !== undefined && row.menuOnly !== true) return false;
+  return row.priceColumn === undefined || (row.menuOnly === true && typeof row.priceColumn === "number"
+    && Number.isSafeInteger(row.priceColumn) && row.priceColumn > 0);
+}
+
 // Hand-rolled row guard — drop malformed rows rather than throw. `now` is
 // injectable for deterministic tests.
 export function isValidDrinkPriceUpdate(value: unknown, now: number = Date.now(), allowUndated = false): boolean {
@@ -112,6 +121,7 @@ export function isValidDrinkPriceUpdate(value: unknown, now: number = Date.now()
   if (!isValidOptionalString(row.style)) return false;
   if (!isValidOptionalString(row.region)) return false;
   if (!isValidOptionalString(row.servingSize)) return false;
+  if (!validMenuFields(row)) return false;
   if (row.itemId !== undefined) {
     const identityText = [
       [row.venueKey as string, 300],
@@ -179,6 +189,8 @@ function updateProvenance(update: DrinkPriceUpdate): DrinkProvenance {
     licence: update.source.licence,
     observedAt: update.observedAt,
     lane: update.lane === "demo" ? "demo" : "drink-price-update",
+    ...(update.menuOnly ? { menuOnly: true } : {}),
+    ...(update.priceColumn !== undefined ? { priceColumn: update.priceColumn } : {}),
   };
 }
 

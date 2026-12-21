@@ -1,12 +1,12 @@
 {
   "source": "PubWatch UK",
   "sourceId": "pubwatch-uk",
-  "readAt": "2026-12-18T13:18:30.956Z",
+  "readAt": "2026-12-19T16:52:44.375Z",
   "counts": {
-    "pagesRead": 38,
+    "pagesRead": 39,
     "pricedPages": 33,
     "droppedUnnamed": 0,
-    "rows": 99
+    "rows": 100
   },
   "rows": [
     {
@@ -943,6 +943,15 @@
       "servingSize": "Pint",
       "priceGbp": 3.65,
       "observedAt": "2026-08-05"
+    },
+    {
+      "venueId": "venue-uk-n11459457018",
+      "sourceUrl": "https://pubwatchuk.co.uk/wales/venue/rural-caerphilly--three-horseshoes--n11459457018",
+      "priceGbp": 4.6,
+      "observedAt": "2026-11-02",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint"
     }
   ]
 }
