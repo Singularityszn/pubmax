@@ -16,7 +16,7 @@ type PagePrice = {
   readAt: string;
   receiptSha256: string;
   position: number;
-  /** An extra beer for an already priced venue. A page read cannot replace that pub's pint. */
+  /** An extra menu serving cannot set the price on the map or enter comparisons. */
   additional?: boolean;
 };
 
@@ -36,15 +36,17 @@ export function pintPageListings(pack: PintPagePack) {
     const url = openDataSourceUrl(pack.sourceId, sourceUrl);
     const page = JSON.stringify([venueId, row.receiptSha256, row.readAt]);
     const cell = sourceUrl + "|" + position;
+    const unmeasuredExtra = servingSize === "Not stated" && (category === "other" || category === "soft-drink");
     const allowedSize = category === "beer"
       ? servingSize === undefined || servingSize === "Pint" || servingSize === "330ml"
-      : (category === "other" || category === "alcohol-free") && servingSize === "Not stated";
+      : (category === "other" || category === "alcohol-free" || (category === "soft-drink" && row.additional === true)) &&
+        servingSize === "Not stated";
     if (!url.pathname.startsWith("/pub/") || url.href !== sourceUrl ||
         !venueId?.trim() || !row.venueName?.trim() || !row.drinkLabel?.trim() ||
         !isValidObservedAt(row.readAt, Date.parse(pack.readAt)) || !isValidObservedAt(row.observedAt, Date.parse(row.readAt)) ||
         !/^[0-9a-f]{64}$/.test(row.receiptSha256) || !Number.isSafeInteger(position) || position <= 0 ||
         (pages.has(sourceUrl) && pages.get(sourceUrl) !== page) || positions.has(cell) ||
-        !allowedSize || (row.additional !== undefined && (row.additional !== true || category !== "beer")) ||
+        !allowedSize || (row.additional !== undefined && (row.additional !== true || (category !== "beer" && !unmeasuredExtra))) ||
         !Number.isFinite(priceGbp) || priceGbp <= 0 || Math.round(priceGbp * 100) / 100 !== priceGbp ||
         (priceGbp < 2 && category === "beer" && !isBeerPintBundleRow({
           ...row, standing: "listed", publisher: source.label, lane: "listing-site",
