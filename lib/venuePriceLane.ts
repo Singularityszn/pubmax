@@ -103,18 +103,7 @@ export type VenuePriceLane =
       cheapestPrice: number | null;
     }
   | { lane: "listed"; listed: ListedPriceInput; assumedPint?: true }
-  | {
-      lane: "provisional";
-      provisionalPrice: number;
-      observedAt: string | number | null;
-      /** Present when this report is unchecked (see `ProvisionalPriceInput`). */
-      uncheckedBy?: string;
-    }
-  | {
-      lane: "disputed";
-      split: PintPriceSplit;
-      observedAt: string | number | null;
-    }
+  | DrinkerReportLane
   | {
       lane: "baseline";
       cheapestPrice: number;
@@ -141,7 +130,26 @@ export type VenuePriceLane =
        */
       listedIndex?: { label: string; observedOn: string } | null;
     }
-  | { lane: "estimate"; estimate: EstimatedPriceInput };
+  | {
+      lane: "estimate";
+      estimate: EstimatedPriceInput;
+      /** What drinkers logged here that nobody has confirmed. The estimate stays the price until then. */
+      report?: DrinkerReportLane;
+    };
+
+type DrinkerReportLane =
+  | {
+      lane: "provisional";
+      provisionalPrice: number;
+      observedAt: string | number | null;
+      /** Present when this report is unchecked (see `ProvisionalPriceInput`). */
+      uncheckedBy?: string;
+    }
+  | {
+      lane: "disputed";
+      split: PintPriceSplit;
+      observedAt: string | number | null;
+    };
 
 /** Hold an estimate or an absence until the pub's price reads settle. */
 export function venuePriceFallbackPending(
@@ -196,31 +204,9 @@ export function venuePriceLane(
   // a reader can open and this carries a drinker. Above, because a report from
   // this month is about tonight and a hand-stamped dataset row is not. It never
   // reaches a band, a bucket or a pin figure; only this area.
-  // A SPLIT SITS IN THE PROVISIONAL LANE'S OWN SLOT, and is asked first, because
-  // the two are one question about one pub: what this month's drinkers reported.
-  // They are disjoint by construction (lib/pintTrust.ts asks the split lane
-  // before the provisional one), and asking it first here means a surface can
-  // never print one of two disagreeing figures as the pub's single report.
-  if (disputed && disputed.split.prices.length > 1) {
-    return { lane: "disputed", split: disputed.split, observedAt: disputed.observedAt };
-  }
-  if (
-    provisional &&
-    typeof provisional.priceGbp === "number" &&
-    Number.isFinite(provisional.priceGbp)
-  ) {
-    // AN UNCHECKED REPORT TAKES THIS SAME SLOT (captain decision 9): it is
-    // this month's drinker saying what they paid, so it outranks a
-    // hand-stamped baseline exactly as one with a bill does. What it does not
-    // get is the band or the provisional mark, and the lane says so by
-    // carrying `uncheckedBy` for every surface that prints it.
-    return {
-      lane: "provisional",
-      provisionalPrice: provisional.priceGbp,
-      observedAt: provisional.observedAt,
-      ...uncheckedField(provisional),
-    };
-  }
+  // Where nothing else is recorded, the pin prints the estimate, so the estimate leads here too and the report rides with it.
+  const report = drinkerReport(provisional, disputed);
+  if (report && (cheapestPrice !== null || !bundle.estimate)) return report;
   if (cheapestPrice !== null) {
     // Lazy detail can contain a different drink at the same price. The pin carries its own serving.
     const name = venue.cheapestPint?.trim();
@@ -231,8 +217,36 @@ export function venuePriceLane(
   // AND A MODELLED FIGURE IS LAST, below every price somebody observed. It is
   // still a lane rather than nothing, because a pub we can say something honest
   // about is better than a blank.
-  if (bundle.estimate) return { lane: "estimate", estimate: bundle.estimate };
+  if (bundle.estimate) return { lane: "estimate", estimate: bundle.estimate, ...(report ? { report } : {}) };
   return null;
+}
+
+/**
+ * What this month's drinkers logged here and nobody has confirmed. A split is
+ * asked first, so a surface can never print one of two disagreeing figures as
+ * the pub's single report. An unchecked report carries `uncheckedBy`, which
+ * keeps the band and the provisional mark off it (captain decision 9).
+ */
+function drinkerReport(
+  provisional: ProvisionalPriceInput | null | undefined,
+  disputed: DisputedPriceInput | null | undefined,
+): DrinkerReportLane | null {
+  if (disputed && disputed.split.prices.length > 1) {
+    return { lane: "disputed", split: disputed.split, observedAt: disputed.observedAt };
+  }
+  if (!provisional || !Number.isFinite(provisional.priceGbp)) return null;
+  return {
+    lane: "provisional",
+    provisionalPrice: provisional.priceGbp,
+    observedAt: provisional.observedAt,
+    ...uncheckedField(provisional),
+  };
+}
+
+/** The unconfirmed report a lane prints, as the price or below an estimate. */
+export function venuePriceLaneReport(lane: VenuePriceLane | null): DrinkerReportLane | null {
+  if (lane?.lane === "estimate") return lane.report ?? null;
+  return lane?.lane === "provisional" || lane?.lane === "disputed" ? lane : null;
 }
 
 /** The modelled figure a surface shows: the decided lane's own, else the bundle's. */
@@ -260,7 +274,7 @@ export function venueBundlePrices(
   const bundle = read ?? {};
   const hasRecordedPrice = venueHasRecordedPint(venue, zoneIndex);
   // A slim pin can already carry a nearby estimate while its listed pint is still loading.
-  if (venue.publicPricePresence === "present" || hasRecordedPrice === true) {
+  if (hasRecordedPrice === true) {
     return bundle.estimate ? { ...bundle, estimate: null } : bundle;
   }
   if (read == null && hasRecordedPrice !== false) return bundle;
@@ -321,11 +335,7 @@ export function venuePriceLaneObservedGbp(lane: VenuePriceLane): number | null {
  * so the line stays true beside those, and an anchor is not a pint at all.
  */
 export function venuePriceLaneIsDrinkerLog(lane: VenuePriceLane): boolean {
-  return (
-    lane.lane === "contributor" ||
-    lane.lane === "provisional" ||
-    lane.lane === "disputed"
-  );
+  return lane.lane === "contributor" || venuePriceLaneReport(lane) !== null;
 }
 
 /**
@@ -335,6 +345,6 @@ export function venuePriceLaneIsDrinkerLog(lane: VenuePriceLane): boolean {
  * prints the figure keeps the band off it the same way.
  */
 export function venuePriceLaneUncheckedBy(lane: VenuePriceLane | null): string | null {
-  if (lane?.lane !== "provisional") return null;
-  return typeof lane.uncheckedBy === "string" ? lane.uncheckedBy : null;
+  const report = venuePriceLaneReport(lane);
+  return report?.lane === "provisional" && typeof report.uncheckedBy === "string" ? report.uncheckedBy : null;
 }

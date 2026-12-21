@@ -11,7 +11,7 @@ import {
   priceStandingFor,
   type ConfirmedPriceInput,
 } from "@/lib/priceTier";
-import { pintPriceSplitRange } from "@/lib/pintDropAgreement";
+import { joinPriceFigures, pintPriceSplitRange } from "@/lib/pintDropAgreement";
 import { priceBand, priceBandAreaForVenue, type PriceBandArea } from "@/lib/priceBand";
 import { Amenity } from "@/components/map/venueInspectorBits";
 import type { AmenityStatus } from "@/lib/venueTruth";
@@ -36,6 +36,7 @@ import {
   venuePriceLane,
   venuePriceFallbackPending,
   venuePriceLaneIsDrinkerLog,
+  venuePriceLaneReport,
   venuePriceLaneObservedGbp,
   venuePriceLaneUncheckedBy,
   type DisputedPriceInput,
@@ -420,6 +421,19 @@ function DrinkerLogBlock({
   );
 }
 
+/** Below an estimate: the price that a drinker logged and nobody has confirmed yet. */
+function DrinkerReportNote({ lane }: { lane: VenuePriceLane }) {
+  const report = venuePriceLaneReport(lane);
+  if (!report) return null;
+  return (
+    <small className="drinkerReportNote">
+      {report.lane === "disputed"
+        ? `Drinkers logged ${joinPriceFigures(report.split.prices)}.`
+        : `A drinker logged ${formatPrice(report.provisionalPrice)}.`}
+    </small>
+  );
+}
+
 /**
  * What the price area says over a pub with no lane to render.
  *
@@ -576,6 +590,16 @@ function VenuePriceSummary({
     );
   }
 
+  if (lane?.lane === "estimate") {
+    return (
+      <div className="contributorPrice" {...trustChipAttrs}>
+        <TrustPill decision={priceStanding} area={bandArea} />
+        <DrinkerReportNote lane={lane} />
+        {door}
+      </div>
+    );
+  }
+
   // A DRINKER'S OWN LOG, in its two honest endings: one report, or two reports
   // that disagree. One branch and one block, because it is one claim about one
   // pub, and sibling branches here are what let the split arrive worded as a
@@ -606,18 +630,6 @@ function VenuePriceSummary({
         </PriceBadge>
         {door}
         {pintShare ? <SharePintButton share={pintShare} className="venuePintShare" /> : null}
-      </div>
-    );
-  }
-
-  if (lane?.lane === "estimate") {
-    return (
-      <div className="contributorPrice">
-        <TrustPill
-          decision={priceStanding}
-          area={bandArea}
-        />
-        {door}
       </div>
     );
   }
