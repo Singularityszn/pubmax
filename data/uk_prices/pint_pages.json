@@ -915,6 +915,19 @@
       "venueId": "venue-19cd28t",
       "venueName": "The Sea Horse",
       "sourceUrl": "https://www.pint-prices.com/pub/64%20Queen%20Victoria%20Street%2C%20Fleet%20Street%2C%20London%2C%20United%20Kingdom/Sea%20Horse%20Fleet%20Street",
+      "priceGbp": 7.3,
+      "category": "beer",
+      "drinkLabel": "ASAHI SUPER DRY DRAUGHT",
+      "observedAt": "2026-11-09T13:07:13+00:00",
+      "readAt": "2026-12-19T13:19:36.931Z",
+      "receiptSha256": "2b607e9302b7c2d29a245a13e9063ad3a1337ec74c11a719172b6ced00a4123b",
+      "position": 8,
+      "additional": true
+    },
+    {
+      "venueId": "venue-19cd28t",
+      "venueName": "The Sea Horse",
+      "sourceUrl": "https://www.pint-prices.com/pub/64%20Queen%20Victoria%20Street%2C%20Fleet%20Street%2C%20London%2C%20United%20Kingdom/Sea%20Horse%20Fleet%20Street",
       "priceGbp": 7.45,
       "category": "beer",
       "drinkLabel": "BEVERTOWN NECK OIL",
@@ -3903,6 +3916,20 @@
       "additional": true
     },
     {
+      "venueId": "venue-mcr-ib873t",
+      "venueName": "Ye Olde Cock Inn",
+      "sourceUrl": "https://www.pint-prices.com/pub/Didsbury/Ye%20olde%20cock%20inn",
+      "priceGbp": 2.0,
+      "category": "soft-drink",
+      "drinkLabel": "COKE",
+      "observedAt": "2026-12-19T13:20:15.288Z",
+      "servingSize": "Not stated",
+      "readAt": "2026-12-19T13:20:15.288Z",
+      "receiptSha256": "df315766a78ff2e8247f1832a5413f176b9a328e366d573361dbd41336e8366e",
+      "position": 1,
+      "additional": true
+    },
+    {
       "venueId": "venue-mcr-rvuav7",
       "venueName": "Union Tavern",
       "sourceUrl": "https://www.pint-prices.com/pub/Liverpool%20Street%2C%20Salford/Union%20Tavern",
@@ -4317,6 +4344,19 @@
       "venueId": "venue-uk-n11199630616",
       "venueName": "The Farmhouse",
       "sourceUrl": "https://www.pint-prices.com/pub/Station%20Road%20%2C%20%2C%20Grimsby%2C%20United%20Kingdom/Farmhouse",
+      "priceGbp": 6.05,
+      "category": "beer",
+      "drinkLabel": "ASAHI SUPER DRY DRAUGHT",
+      "observedAt": "2026-12-19T13:21:44.987Z",
+      "readAt": "2026-12-19T13:21:44.987Z",
+      "receiptSha256": "33912826519e301086e073c991354fd341e7de1231ac70a4bf3de22a8bd2852f",
+      "position": 6,
+      "additional": true
+    },
+    {
+      "venueId": "venue-uk-n11199630616",
+      "venueName": "The Farmhouse",
+      "sourceUrl": "https://www.pint-prices.com/pub/Station%20Road%20%2C%20%2C%20Grimsby%2C%20United%20Kingdom/Farmhouse",
       "priceGbp": 6.2,
       "category": "beer",
       "drinkLabel": "BEVERTOWN NECK OIL",
@@ -4575,6 +4615,33 @@
       "position": 3
     },
     {
+      "venueId": "venue-uk-n288853745",
+      "venueName": "The Haywain",
+      "sourceUrl": "https://www.pint-prices.com/pub/Constable%20Road%2C%20Burleigh%20Hill%20Estate%2C%20St.%20Ives%2C%20UK/The%20Haywain%2C%20St%20Ives",
+      "priceGbp": 4.3,
+      "category": "other",
+      "drinkLabel": "STRONGBOW CIDER",
+      "observedAt": "2026-12-19T13:20:10.558Z",
+      "servingSize": "Not stated",
+      "readAt": "2026-12-19T13:20:10.558Z",
+      "receiptSha256": "73582570af6d91c5db08d4cf6317abecccc7fed3e94666b7d2dc07b3be04bf4a",
+      "position": 4,
+      "additional": true
+    },
+    {
+      "venueId": "venue-uk-n288853745",
+      "venueName": "The Haywain",
+      "sourceUrl": "https://www.pint-prices.com/pub/Constable%20Road%2C%20Burleigh%20Hill%20Estate%2C%20St.%20Ives%2C%20UK/The%20Haywain%2C%20St%20Ives",
+      "priceGbp": 4.7,
+      "category": "beer",
+      "drinkLabel": "TIMOTHY TAYLOR LANDLORD",
+      "observedAt": "2026-12-19T13:20:10.558Z",
+      "readAt": "2026-12-19T13:20:10.558Z",
+      "receiptSha256": "73582570af6d91c5db08d4cf6317abecccc7fed3e94666b7d2dc07b3be04bf4a",
+      "position": 6,
+      "additional": true
+    },
+    {
       "venueId": "venue-uk-n3276964882",
       "venueName": "Barley Mow",
       "sourceUrl": "https://www.pint-prices.com/pub/LE16FE/Barley%20Mow",
@@ -4657,6 +4724,19 @@
       "readAt": "2026-12-19T12:49:51.298Z",
       "receiptSha256": "4771b539eb9b86d10695177b3a58315b12329d92df70a9d528e639caa60455c3",
       "position": 1,
+      "additional": true
+    },
+    {
+      "venueId": "venue-uk-n467926948",
+      "venueName": "The Bridge",
+      "sourceUrl": "https://www.pint-prices.com/pub/CB25%209HZ/The%20bridge",
+      "priceGbp": 6.65,
+      "category": "beer",
+      "drinkLabel": "ESTRELLA GALICIA",
+      "observedAt": "2026-12-19T12:49:51.298Z",
+      "readAt": "2026-12-19T12:49:51.298Z",
+      "receiptSha256": "4771b539eb9b86d10695177b3a58315b12329d92df70a9d528e639caa60455c3",
+      "position": 2,
       "additional": true
     },
     {
@@ -5088,6 +5168,18 @@
       "observedAt": "2026-12-19T12:50:05.713Z",
       "readAt": "2026-12-19T12:50:05.713Z",
       "receiptSha256": "e4b1ada1e9a1748aa21d151e4fcd5bbea6bd81419591903783087aaa6ee783b4",
+      "position": 1
+    },
+    {
+      "venueId": "venue-uk-w361337827",
+      "venueName": "Air Hostess",
+      "sourceUrl": "https://www.pint-prices.com/pub/NG12%204EA/The%20Air%20Hostess",
+      "priceGbp": 4.8,
+      "category": "beer",
+      "drinkLabel": "AMSTEL",
+      "observedAt": "2026-07-03T23:10:47+00:00",
+      "readAt": "2026-12-19T12:48:40.937Z",
+      "receiptSha256": "d9a0af56c1a20c2f979ba9536482f6c3ff91c9be1b0b8ae58be6bc285f7ce430",
       "position": 1
     },
     {

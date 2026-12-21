@@ -37,6 +37,7 @@ function drinkMeta(drink: Drink): string {
 
 function DrinkRow({ drink, venueId, canCompare }: { drink: Drink; venueId?: string; canCompare: boolean }) {
   const meta = drinkMeta(drink);
+  const comparable = !drink.provenance.menuOnly && !isDemoDrinkProvenance(drink.provenance);
   const pint = drink.provenance.lane === "drink-price-update"
     ? beerPintServing(drink.category, drink.servingSize, drink.name)
     : drink.category === "beer" && isPintDrinkServing(drink.name, drink.servingSize);
@@ -50,12 +51,12 @@ function DrinkRow({ drink, venueId, canCompare }: { drink: Drink; venueId?: stri
         <PriceBadge
           variant="neutral"
           className="drinkPrice"
-          band={pint ? priceBand(drink.priceGbp, priceBandAreaForVenue(venueId)) : null}
+          band={pint && !drink.provenance.menuOnly ? priceBand(drink.priceGbp, priceBandAreaForVenue(venueId)) : null}
         >
           {formatPrice(drink.priceGbp)}
         </PriceBadge>
         {isDemoDrinkProvenance(drink.provenance) ? <span className="drinkProvChip demo">Demo</span> : null}
-        {canCompare && venueId && !isDemoDrinkProvenance(drink.provenance) ? <ComparisonEntry className="drinkComparisonEntry"
+        {canCompare && venueId && comparable ? <ComparisonEntry className="drinkComparisonEntry"
           seed={{ venueId, category: drink.category, drinkLabel: drink.name, ...(drink.servingSize ? { serving: drink.servingSize } : {}) }} /> : null}
       </div>
     </li>

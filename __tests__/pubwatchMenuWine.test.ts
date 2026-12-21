@@ -16,10 +16,11 @@ it("shows a named bottle on its UK pub menu without creating a listed pint", asy
 });
 
 it("keeps an unstated pour off glass comparisons and preserves its printed price", async () => {
-  const { drinkMenu = [] } = await readHarvestOverlayPrices("venue-uk-n11658441");
-  const wine = drinkMenu.find((drink) => drink.name === "Verdejo");
-  expect(wine?.priceGbp).toBe(8);
+  const { drinkMenu = [] } = await readHarvestOverlayPrices("venue-uk-w409891416");
+  const wine = drinkMenu.find((drink) => drink.name === "Macabeo, Borsao 2023");
+  expect(wine?.priceGbp).toBe(4.5);
   expect(wine?.servingSize).toBeUndefined();
+  expect(wine?.provenance.source).toBe("PubWatch UK");
   expect(venueListedDrinkRows(drinkMenu)).toEqual([]);
   const updates = await curatedVenuePriceUpdatesFor({ id: "venue-4k7ida", prices: [] });
   const curated = updates?.drink.find((drink) => drink.drinkName === "Giotti Pinot Grigio");
@@ -125,4 +126,48 @@ it("preserves the printed wine name and colour when removing paired quotes for d
       name: `Petit Paul ${colour}, Pays d'Oc`, servingSize: "125ml", priceGbp: 5.15,
     }));
   }
+});
+
+it("keeps the printed case of a reviewed wine beside the correct serving", async () => {
+  const result = await readHarvestOverlayPrices("venue-uk-n10873747539");
+  expect(result.drinkMenu).toContainEqual(expect.objectContaining({
+    name: "house white", category: "wine", servingSize: "175ml", priceGbp: 5,
+  }));
+  const { byVenue } = await ukPriceBundleRowsByVenue();
+  const row = byVenue.get("venue-uk-n10873747539")!.find(r => r.drinkLabel === "house white")!;
+  expect(namedBundleMenuUpdates([row])).toHaveLength(1);
+  for (const invalid of [
+    { sourceUrl: "https://pubwatchuk.co.uk.example.org/venue/the-pub" },
+    { sourceUrl: "https://pubwatchuk.co.uk/" },
+    { publisher: "Other" }, { lane: "site-harvest" as const },
+    { category: "other" }, { drinkLabel: "burger and chips" },
+  ]) expect(namedBundleMenuUpdates([{ ...row, ...invalid }])).toEqual([]);
+});
+
+it("does not infer a glass or enable a comparison for an unmeasured lowercase wine", async () => {
+  const { drinkMenu = [] } = await readHarvestOverlayPrices("venue-uk-n1581329423");
+  const wine = drinkMenu.find(drink => drink.name === "le wine merlot");
+  expect(wine).toMatchObject({ category: "wine", priceGbp: 6, provenance: { menuOnly: true } });
+  expect(wine?.servingSize).toBeUndefined();
+  expect(venueListedDrinkRows(drinkMenu).some(row => row.id === "wine")).toBe(false);
+});
+
+it("keeps The Bull’s £8 Verdejo alongside its second price and out of glass comparisons", async () => {
+  const { drinkMenu = [] } = await readHarvestOverlayPrices("venue-uk-n11658441");
+  const wines = drinkMenu.filter((drink) => /Verdejo|Monastrell/.test(drink.name));
+  expect(wines).toHaveLength(4);
+  for (const name of ["Verdejo", "Monastrell"]) {
+    const pair = wines.filter((wine) => wine.name.includes(name));
+    expect(pair.every((wine) => wine.provenance.menuOnly && wine.provenance.source === "thebullcharlbury.com")).toBe(true);
+    expect(pair.map((wine) => [wine.provenance.priceColumn, wine.priceGbp])).toEqual([[1, 8], [2, 36]]);
+  }
+  expect(venueListedDrinkRows(wines)).toEqual([]);
+});
+
+it("shows each £4.70 Cadi Pointi once after the full Nailsea menu supersedes the short listings", async () => {
+  const { drinkMenu = [] } = await readHarvestOverlayPrices("venue-uk-w636377793");
+  const wines = drinkMenu.filter((drink) => drink.name.startsWith("Cadi Pointi"));
+  expect(wines).toHaveLength(6);
+  expect(wines.filter((wine) => wine.priceGbp === 4.7)).toHaveLength(2);
+  expect(venueListedDrinkRows(wines)).toEqual([]);
 });
