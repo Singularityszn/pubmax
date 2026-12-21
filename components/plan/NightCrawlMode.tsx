@@ -88,7 +88,12 @@ function initial(name: string): string {
   return (name.trim()[0] ?? "?").toUpperCase();
 }
 
-export default function NightCrawlMode({ planId, initialState }: { planId: string; initialState: Omit<PlanState, "stops" | "crew"> }) {
+export default function NightCrawlMode({ planId, initialState, savedStops = [] }: {
+  planId: string;
+  initialState: Omit<PlanState, "stops" | "crew">;
+  /** The route as the page read it. This surface reads its own only once the night is on, and the offline pack cannot wait for that. */
+  savedStops?: PlanState["stops"];
+}) {
   const { user, accountRevision } = useAuth();
   const accountId = user?.id ?? null;
   const ownerKey = `${accountId ?? "guest"}:${accountRevision ?? 0}`;
@@ -377,7 +382,7 @@ export default function NightCrawlMode({ planId, initialState }: { planId: strin
 
   const visitedPositions = planVisitedRevealPositions(plan);
   const stops = plan.stops;
-  const offlineNote = <CrawlOfflineNote gap={useCrawlOfflinePack(stops.map((stop) => stop.venueId))} />;
+  const offlineNote = <CrawlOfflineNote gap={useCrawlOfflinePack((stops.length > 0 ? stops : savedStops).map((stop) => stop.venueId))} />;
   const stack = useMemo(
     () => nightCrawlStack(stops, cursor, plan.actions, optimistic),
     [stops, cursor, plan.actions, optimistic],

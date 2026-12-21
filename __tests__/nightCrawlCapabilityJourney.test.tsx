@@ -305,6 +305,20 @@ it.each([0, 1])("reveals the stamped completed pub with a stale device cursor at
   expect(readActivePlan()?.stopIndex).toBe(cursor);
 });
 
+it("asks to save the stops for offline before the night is on", async () => {
+  const startTime = new Date(Date.now() + 24 * 60 * 60_000).toISOString();
+  markActivePlan(planId, startTime);
+  const postMessage = vi.fn();
+  Object.defineProperty(navigator, "serviceWorker", {
+    value: Object.assign(new EventTarget(), { controller: { postMessage } }), configurable: true,
+  });
+  await act(async () => root.render(createElement(NightCrawlMode, {
+    planId, initialState: { plan: { ...plan.plan, startTime }, actions: [] }, savedStops: plan.stops,
+  })));
+  Reflect.deleteProperty(navigator, "serviceWorker");
+  expect(postMessage).toHaveBeenCalledWith(expect.objectContaining({ venueIds: ["first", "second"] }));
+});
+
 describe("Night mode after Lock", () => {
   // Lock sends the host to /plan/{id}#share. At 22:00 London the first pint is
   // 15 minutes out, so the night is already on when the share step loads.
