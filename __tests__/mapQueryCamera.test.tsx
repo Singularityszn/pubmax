@@ -779,9 +779,8 @@ describe("query camera with contextual price pins", () => {
           readiness.current = true;
           rerender();
           flush();
-          const framesPub = releaseNewest && change === "one stop";
-          expect(fitBounds.mock.calls.length + easeTo.mock.calls.length).toBe(releaseNewest && !framesPub ? 0 : 1);
-          if (framesPub) expect((fitBounds.mock.calls[0]![0] as LngLatBounds).getCenter().toArray()).toEqual([soho[0]!.longitude, soho[0]!.latitude]);
+          expect(fitBounds.mock.calls.length + easeTo.mock.calls.length).toBe(releaseNewest && change !== "one stop" ? 0 : 1);
+          if (releaseNewest && change === "one stop") expect((fitBounds.mock.calls[0]![0] as LngLatBounds).getCenter().toArray()).toEqual([soho[0]!.longitude, soho[0]!.latitude]);
           if (!releaseNewest && action === "search") {
             expect((fitBounds.mock.calls[0]![0] as LngLatBounds).toArray())
               .toEqual([[-0.139, 51.514], [-0.129, 51.516]]);
