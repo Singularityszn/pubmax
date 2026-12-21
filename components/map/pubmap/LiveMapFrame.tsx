@@ -4,7 +4,7 @@ import dynamic from "next/dynamic";
 import { Component, type ReactNode } from "react";
 import { loadMapCanvas } from "@/components/map/loadMapCanvas";
 import { hasPintPriceCap } from "@/lib/pintPriceCapValue";
-import { mapFiltersSuspendUkBasePubs } from "@/lib/filterMapVenues";
+import { mapFiltersNeedVenueFacts, mapFiltersSuspendUkBasePubs } from "@/lib/filterMapVenues";
 import { PIN_MIN_ZOOM } from "@/components/map/canvas/pinZoom";
 import type { UkBasePub } from "@/lib/ukBasePubs";
 import { UK_BOUNDS } from "@/components/map/canvas/mapBounds";
@@ -151,10 +151,7 @@ export function LiveMapFrame({ model, app }: { model: LiveMapModel; app: MapAppV
   const uk = (ukNationalBrowse || model.session.ukPlaceArrival || selected) && app.controls.onUkBasePubClick ? {
     local: !!selected || recoveryView.zoom >= PIN_MIN_ZOOM,
     enabled: !baseSuspended && !spoonsValueLane && !favoritePint && !namedServingBudget && experienceLens === "all"
-      && !activeLensPrices && (!filters.drinkCategory || filters.drinkCategory === "beer")
-      && !filters.drinkBrand && !filters.drinkSubtype && !filters.topShelfOnly
-      && !filters.requirePintDrops && !filters.requireFood && !filters.requireCocktails && !filters.requireNonAlcoholic
-      && !filters.requireWater && !filters.requireHeritage && !filters.canonicalOnly && (!filters.zone || filters.zone === "all"),
+      && !activeLensPrices && !mapFiltersNeedVenueFacts(filters),
     savedIds: savedOnly ? savedIds : null,
     pubs: renderedBasePubs,
     maxPrice: maxBasePrice,

@@ -9,6 +9,11 @@
   width: 100%;
 }
 
+/* Focus lands here only when a pressed button leaves with its answer. It is no control, so it wears no ring. */
+.nmn:focus {
+  outline: none;
+}
+
 /* — Idle / call to action — */
 .nmnIntro {
   display: flex;
@@ -121,6 +126,11 @@
   margin: 0;
 }
 
+/* A one-line answer leaves the open area panel (35vh) no room above its button. */
+.nmnStatusFail:has(+ .nmnFootArea .nmnAreaPanelOpen) {
+  min-height: 35vh;
+}
+
 .nmnSpinner {
   width: 18px;
   height: 18px;
@@ -144,9 +154,20 @@
   gap: var(--space-2);
 }
 
+/* A drink name widens the badge, so large text drops it under the pub name
+   instead of splitting the name. */
 .nmnNearest > .nmnCard {
   border-block: 1px solid var(--line-soft);
   border-radius: 0;
+  flex-wrap: wrap;
+}
+
+.nmnNearest .nmnCardMain {
+  flex: 1 1 8.5rem;
+}
+
+.nmnNearest .nmnCardPrice {
+  margin-left: auto;
 }
 
 .nmnNearest .nmnCardMeta {
