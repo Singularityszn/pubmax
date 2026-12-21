@@ -423,5 +423,12 @@ describe("crawlUrl", () => {
       expect(buildCrawlMapHref(["venue-abc"])).toBeNull();
       expect(buildCrawlMapHref(["", ""])).toBeNull();
     });
+
+    it("leaves a closed pub out of the walk", () => {
+      const closed = "venue-1fabngq";
+      const href = buildCrawlMapHref(["venue-abc", closed, "venue-def"]);
+      expect(decodeCrawl(new URLSearchParams(href!.split("?")[1])).builtIds).toEqual(["venue-abc", "venue-def"]);
+      expect(buildCrawlMapHref(["venue-abc", closed])).toBeNull();
+    });
   });
 });

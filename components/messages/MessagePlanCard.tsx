@@ -32,7 +32,8 @@ export default function MessagePlanCard({ planId, card, threadRead }: {
               <li key={`${index}-${stop.name}`} className="messagePlanCardStop">
                 <span className="messagePlanCardRank" aria-hidden="true">{index + 1}</span>
                 <span className="messagePlanCardName">{stop.name}</span>
-                {stop.price ? <span className="messagePlanCardPrice">{stop.price}</span> : null}
+                {stop.closure ? <span className="messagePlanCardClosed">{stop.closure}</span>
+                  : stop.price ? <span className="messagePlanCardPrice">{stop.price}</span> : null}
               </li>
             ))}
           </ol>
