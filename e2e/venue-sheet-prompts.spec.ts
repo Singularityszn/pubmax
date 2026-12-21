@@ -1,6 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { openOverviewFold } from "./helpers/overviewFolds";
+import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
+import { installAuthDoubles } from "./helpers/authDoubles";
 
 // Signed out, the venue sheet used to stack its prompts: the list picker stayed
 // open under a "Saving..." button and a "Claim a handle" line. One prompt now
@@ -16,6 +18,8 @@ async function openPromptFolds(page: Page): Promise<void> {
 }
 
 test.beforeEach(async ({ page }) => {
+  await installDeterministicMapBasemap(page);
+  await installAuthDoubles(page);
   await page.addInitScript(() => {
     window.localStorage.setItem("pubmax-tour-v1-done", "1");
     window.sessionStorage.setItem("pubmax_onboarding_dismissed", "1");
@@ -44,5 +48,5 @@ test("the price door opens the composer without an account prompt", async ({ pag
   await openOverviewFold(page, "price", 60_000);
   await page.getByRole("button", { name: /Log what you paid at/i }).first().click();
   await expect(page.getByTestId("spill-price-step")).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Sign in to add a price" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "What did you pay?" })).toHaveCount(0);
 });

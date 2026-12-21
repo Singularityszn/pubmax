@@ -11,6 +11,10 @@ import { getPricedVenues } from "@/lib/venuePriceIndex";
 import { matchedWetherspoonsVenueIds } from "@/lib/wetherspoonsMatch.server";
 
 export async function loadLondonPintRanking(limit: number, today?: string) {
+  return tonightCheapPints(await loadLondonPintCandidates(), limit, today);
+}
+
+export async function loadLondonPintCandidates() {
   const [pints, spoons] = await Promise.all([
     loadLondonHuntPints(),
     readSpoonsValue(),
@@ -27,9 +31,9 @@ export async function loadLondonPintRanking(limit: number, today?: string) {
     directoryMatches,
     new Set(spoons.byVenueId.keys()),
   );
-  return tonightCheapPints(tonightCheapPintCandidates(
+  return tonightCheapPintCandidates(
     pints,
     new Map(venues.map((venue) => [venue.id, venue])),
     wetherspoonIds,
-  ), limit, today);
+  );
 }

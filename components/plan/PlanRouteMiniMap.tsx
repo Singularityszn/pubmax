@@ -239,14 +239,19 @@ export default function PlanRouteMiniMap({
   }, [activeResolved, activeDrawn]);
 
   if (!activeResolved || !activeDrawn || !geo) {
-    // The strip holds its height while the stops are located, so the cards
-    // under it do not jump when the map arrives. It gives the space back only
+    // The map holds its height while the stops are located, so the content
+    // under it does not jump when the map arrives. It gives the space back only
     // once there is nothing to draw (no WebGL, or fewer than two located stops).
     const settled = noWebGl || resolvedKey === stopsKey;
-    if (variant !== "strip" || settled) return null;
+    if (settled) return null;
     return (
-      <div className="planRouteMiniMap planRouteMiniMap--strip" aria-hidden="true" data-testid="plan-route-strip-pending">
-        <div className="planRouteMiniMap__canvas planRouteMiniMap__canvas--loading" />
+      <div className={`planRouteMiniMap${variant === "strip" ? " planRouteMiniMap--strip" : ""}`} aria-hidden="true"
+        data-testid={variant === "strip" ? "plan-route-strip-pending" : "plan-route-card-pending"}>
+        <div>
+          <p className="planRouteMiniMap__title">{"\u00a0"}</p>
+          <p className="planRouteMiniMap__accuracy">{"\u00a0"}</p>
+          <div className="planRouteMiniMap__canvas planRouteMiniMap__canvas--loading" />
+        </div>
       </div>
     );
   }
@@ -269,9 +274,7 @@ export default function PlanRouteMiniMap({
       <p id={titleId} className="planRouteMiniMap__title">
         {title}
       </p>{" "}
-      {activeDrawn.source === "straight" ? (
-        <p id={accuracyId} className="planRouteMiniMap__accuracy">{mixed ? "Dashed legs are straight-line estimates." : "Dashed lines show stop order only."}</p>
-      ) : null}
+      <p id={accuracyId} className="planRouteMiniMap__accuracy">{activeDrawn.source === "ors" ? "Solid lines follow the walking route." : mixed ? "Dashed legs are straight-line estimates." : "Dashed lines show stop order only."}</p>
       {" "}
       <p id={descId} className="planRouteMiniMap__srOnly">
         {description}

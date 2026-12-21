@@ -109,10 +109,18 @@ Four facts that decide how every query below is written.
    sent from the server and carries the original site host for hashing. A row with no `schema_version` is
    version 1 and is unattributed, so it may not be read as production.
 
-Station directory and station guide pageviews use `/stations` and
-`/stations/[slug]`. The `guide_pub_clicked` event counts a tap on a pub page
-link or a map link that selects a venue. Borough, station, occasion, area,
-drink, landmark and historic guides and the pub directory use this event.
+A relayed event or an early page exit can start a session before the browser
+SDK loads. Both send `$referring_domain` from the same safe URL as `$referrer`.
+External links keep only their origin. Missing or invalid referrers set neither field.
+
+The station directory uses `/stations`. Station, borough, area and city
+guides use a page template. Their drink pages add `/drink/[brand]` to
+that template. Named crawls use `/routes/[slug]`. These page views keep
+the route shape and omit the actual place, drink and route names.
+
+The `guide_pub_clicked` event counts a tap on a pub page link or a map link
+that selects a venue. Borough, station, city, occasion, area, drink, landmark
+and historic guides, named crawls and the pub directory use this event.
 It carries no properties. Map browsing, price logging, pub page arrivals
 and automatic sheet opens do not count. Directory menu links use
 `pub_menu_clicked` separately.
@@ -355,6 +363,11 @@ vocabularies. The column here is the question the event exists to answer.
 
 | Event | Answers |
 |---|---|
+| `pub_save_requested` | Someone chose a pub bookmark or a list, or needed an account to save a pub for a night. Removals do not count. |
+| `pub_save_sign_in_required` | The browser kept the choice and offered sign-in. |
+| `pub_save_resumed` | The authenticated account returned to the chosen pub with a matching save request. |
+| `pub_save_confirmed` | The account confirmed the pub is on the chosen list. Includes an existing bookmark and a private save resumed after sign-in. |
+| `pub_save_failed` | The browser could not keep the choice or confirm the account save. A retry can still succeed. |
 | `venue_sheet_opened` | A pub sheet opened on the Map, and on which pub layer. Step 3 of the release funnel. |
 | `pub_viewed` | The same pub sheet read under the product-journey name, with its layer. Never summed with `venue_sheet_opened`. |
 | `map_search_no_results` | A search found nothing. |
@@ -501,11 +514,13 @@ vocabularies. The column here is the question the event exists to answer.
 | Event | Answers |
 |---|---|
 | `sign_in_initiated` | Which door a sign-in started at. |
-| `user_signed_up` | A sign-in landed within five minutes of the account's first verification (`confirmed_at`). |
+| `user_signed_up` | A sign-in landed within five minutes of the account's first verification (`confirmed_at`). Only the tab completing the active callback reports it. Outside that exchange, a tab skips the report if the browser already holds the account. |
 | `user_signed_in` | A person signed in. A session restored on a page load does not count. |
 | `user_signed_out` | A session ended. |
 | `account_switched` | A device moved between accounts it already holds. |
-| `account_claimed` | A handle was claimed. |
+| `account_claimed` | A handle was claimed. The source is `pub` when the reader has a pending Want to Visit request for this pub. Otherwise it is `auth`. |
+| `pub_visit_save_requested` | A reader asked to add a pub to Want to Visit on its page. `account` is `guest` or `signed_in`. |
+| `pub_visit_saved` | The server confirmed a new addition. `resumed` means the reader returned from sign-in or handle setup. Repeat confirmations and removals do not count. |
 | `social_account_connected` | A public social handle was linked, and how. |
 | `founding_grant` | A claim landed inside the first hundred. |
 | `message_attach_selected` | Which attachment door a message used. |

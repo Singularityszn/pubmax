@@ -1,15 +1,25 @@
 import "server-only";
 import { beerPintServing, isCiderLabel } from "@/lib/beerPintServing";
+import { loadRecentCityPintsOrNull } from "@/lib/cheapestHunt.server";
+import { CHEAPEST_PINT_WINDOW_MONTHS, recentCheapestPintPrice } from "@/lib/cheapestPintFreshness";
+import type { CityConfig } from "@/lib/cities";
+import { cityMapShareUrl } from "@/lib/cityMapHref";
+import { haversineKm } from "@/lib/haversine";
+import { londonDayKey } from "@/lib/londonHour";
+import { priceConfidence } from "@/lib/priceConfidence";
 import { normalizeDrinkHaystack as normal } from "@/lib/drinkBrands";
 import { drinkCategoryFromText } from "@/lib/drinkCategoryFromText";
-import { DRINK_SUBTYPES, haystackMatchesSubtype } from "@/lib/drinkSubtypes";
+import type { DrinkPriceUpdate } from "@/lib/drinkPriceUpdates";
+import { DRINK_SUBTYPES, drinkSubtypeFromText, haystackMatchesSubtype } from "@/lib/drinkSubtypes";
 import { DRINK_CATEGORIES, isDemoDrinkProvenance } from "@/lib/drinks";
 import { venuePriceUpdatesFor } from "@/lib/priceUpdates.server";
 import { namedBundleMenuUpdates } from "@/lib/venuePriceUpdates";
-import { isPintServingField } from "@/lib/comparablePint.mjs";
+import { isPintServingField as isPintOrDispenseField, pintObservationTime } from "@/lib/comparablePint.mjs";
 import { ukPriceBundleRowsFor } from "@/lib/ukPriceBundle.server";
+import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
 import { venueMenuForInspector, venueMenuLookupKeys } from "@/lib/venueMenu";
-import { nearby, type Location } from "./places.server";
+import { NightArchitectError } from "./error";
+import { locatePriceSearch, londonMenus, nearbyFrom, resolvePubs, type Location } from "./places.server";
 import type { Venue } from "@/lib/venues";
 
 export const site = "https://pubmaxxing.com";
@@ -22,8 +32,12 @@ export function identity(pub: Venue) {
 async function menu(pub: Venue) {
   const [updates, bundle] = await Promise.all([venuePriceUpdatesFor(venueMenuLookupKeys(pub)), ukPriceBundleRowsFor(pub.id)]);
   if (!updates || bundle.status === "unavailable") throw new Error("Missing price data");
-  const additional = namedBundleMenuUpdates(bundle.rows.filter(row => row.lane !== "site-harvest"));
-  const prices = venueMenuForInspector(pub, [...updates.drink, ...additional])
+  return listedMenu(pub, updates.drink, bundle.rows);
+}
+
+export function listedMenu(pub: Venue, updates: readonly DrinkPriceUpdate[], rows: readonly UkPriceBundleRow[]) {
+  const additional = namedBundleMenuUpdates(rows.filter(row => row.lane !== "site-harvest"));
+  const prices = venueMenuForInspector(pub, [...updates, ...additional])
     .filter(d => !isDemoDrinkProvenance(d.provenance) && Number.isFinite(d.priceGbp) && d.priceGbp > 0)
     .map(d => ({ drink: d.name, category: String(d.category), priceGbp: d.priceGbp,
       measure: d.servingSize || null, observedAt: d.provenance.observedAt || null }));
@@ -41,15 +55,46 @@ export function pricesFor(pub: Venue) {
 }
 
 type Price = Awaited<ReturnType<typeof menu>>[number];
+
+function explicitlyZero(price: Price) {
+  return price.category === "alcohol-free" && /(?<![\d.,])0(?:[.,]0+\b|\s*%)/.test(price.drink);
+}
+
+function zeroAlcoholMatch(q: string, pint: boolean) {
+  const name = /^(?:alcohol free|non alcoholic|zero proof|zero alcohol|zero|0(?: 0+)?) (.+)$/.exec(q)?.[1]
+    ?? /^(.+) (?:zero|0(?: 0+)?)$/.exec(q)?.[1];
+  const genericBeer = !!name && /^(?:beers?|lagers?|pints?)$/.test(name);
+  if (q !== "alcohol free" && !genericBeer && !(name && drinkSubtypeFromText(name, "beer"))) return;
+  const requirePint = pint || name === "pint" || name === "pints";
+  return (price: Price) => {
+    if (!explicitlyZero(price) || (requirePint && !isPintServingField(price.measure))) return false;
+    if (!name) return true;
+    if (!genericBeer) return (" " + key(price.drink) + " ").includes(" " + name + " ");
+    const style = drinkSubtypeFromText(price.drink, "beer");
+    return name.startsWith("lager") ? style?.id === "beer-lager" : !!style && style.id !== "beer-cider";
+  };
+}
+
+const softDrink = /^(?:milk|milkshake|water|tonic|ginger ale|elderflower|cordial|cream soda)$/;
+
 function matches(query: string, serving: "any" | "pint" | undefined) {
   const q = key(query);
+  const zero = zeroAlcoholMatch(q, serving === "pint");
+  if (zero) return zero;
   const category = DRINK_CATEGORIES.find(c => q === normal(c) || q === normal(c) + "s");
   const subtype = DRINK_SUBTYPES.find(s => key(s.label) === q);
-  const pint = serving === "pint" || (!serving && drinkCategoryFromText(query) === "beer" && q !== "cider");
+  const tea = /^(?:(?:green|black|iced|herbal|mint|english breakfast) )?teas?$/.test(q);
+  const requested = softDrink.test(q) ? "soft-drink" : category ?? subtype?.category ?? drinkCategoryFromText(query);
+  const pint = serving === "pint" || (!serving && requested === "beer" && q !== "cider");
+  const nonBeer = requested === "soft-drink" || requested === "alcohol-free" || requested === "coffee";
   return (p: Price) => {
+    if (tea || q === "cider" || q === "hot chocolate") {
+      if (pint && !isPintServingField(p.measure)) return false;
+      return tea ? teaPrice(p, q) : drinkGroup(p) === q;
+    }
     const cider = isCiderLabel(p.drink);
-    if (q === "cider") return cider && (!pint || isPintServingField(p.measure));
-    if (pint && (cider || !beerPintServing(p.category, p.measure, p.drink))) return false;
+    if (nonBeer && p.category !== requested) return false;
+    if (pint && (nonBeer ? !isPintServingField(p.measure) : cider || !beerPintServing(p.category, p.measure, p.drink))) return false;
     if (!query) return true;
     if (category) return category === p.category && !(category === "beer" && cider);
     if (subtype) return p.category === subtype.category && haystackMatchesSubtype(p.drink, subtype);
@@ -57,18 +102,151 @@ function matches(query: string, serving: "any" | "pint" | undefined) {
   };
 }
 
-export async function offers(input: Location & { drink?: string; maxPriceGbp?: number; serving?: "any" | "pint" }) {
-  const match = matches(input.drink ?? "", input.serving);
-  const candidates = await nearby(input);
-  return pricedOffers(candidates, match, input.maxPriceGbp);
+type OfferQuery = Location & { drink?: string; maxPriceGbp?: number; serving?: "any" | "pint"; limit: number };
+
+const pintPrice = matches("", "pint");
+
+function teaPrice(price: Price, query = "tea") {
+  return ["other", "soft-drink"].includes(price.category)
+    && (" " + key(price.drink)).endsWith(" " + query.replace(/teas$/, "tea"));
 }
 
-export async function pricedOffers(candidates: Awaited<ReturnType<typeof nearby>>, match = matches("", "pint"), maxPriceGbp = Infinity) {
-  const results = await Promise.all(candidates.map(async ({pub, distanceMetres}) => {
-    const price = (await pricesFor(pub)).find(p => match(p) && p.priceGbp <= maxPriceGbp);
-    return price ? [{ ...identity(pub), distanceMetres, ...price }] : [];
-  }));
-  return results.flat().sort((a,b) => a.priceGbp - b.priceGbp || a.distanceMetres - b.distanceMetres);
+function drinkGroup(price: Price) {
+  if (teaPrice(price)) return "tea";
+  if (["soft-drink", "other", "coffee"].includes(price.category) && /^hot chocolate$/i.test(price.drink)) return "hot chocolate";
+  if (["beer", "other"].includes(price.category) && isCiderLabel(price.drink)) return "cider";
+  return price.category;
+}
+
+// Only beer can use a dispense method such as "draught" in place of a size.
+function isPintServingField(measure: Price["measure"], group?: string) {
+  if (group === "beer") return isPintOrDispenseField(measure);
+  return !!measure && /^(?:pint|568\s*ml)$/i.test(measure.trim());
+}
+
+function groupedRequest(query: string) {
+  if (/^(?:any|all|anything|(?:(?:any|all|a) )?(?:drinks?|beverages?))$/.test(query)) return () => true;
+  if (/^(?:tea (?:or|and) coffee|coffee (?:or|and) tea|hot drinks?)$/.test(query)) {
+    return (price: Price) => {
+      const group = drinkGroup(price);
+      return !/\b(?:iced|cold)\b/i.test(price.drink) &&
+        (group === "coffee" || group === "tea" || (query.startsWith("hot ") && group === "hot chocolate"));
+    };
+  }
+  if (/^(?:(?:non alcoholic|zero proof|zero alcohol)(?: drinks?)?|alcohol free drinks?)$/.test(query)) {
+    return (price: Price) => ["coffee", "tea", "hot chocolate", "soft-drink"].includes(drinkGroup(price)) ||
+      explicitlyZero(price);
+  }
+}
+
+function drinkRequest({ drink, serving }: OfferQuery) {
+  const query = key(drink ?? "").replace(/^(?:the )?cheap(?:est)? /, "");
+  if (drink && !query) throw new NightArchitectError("Give a drink name or category.");
+  if (!drink || /^pints?$/.test(query) || (/^beers?$/.test(query) && serving !== "any")) {
+    return { kind: "pints", match: pintPrice };
+  }
+  const group = groupedRequest(query);
+  if (group) return { kind: "groups", match: (p: Price) =>
+    !!p.observedAt && (serving !== "pint" || isPintServingField(p.measure, drinkGroup(p))) && group(p) };
+  if (serving !== "pint" && /^(?:pot of tea|tea pot)$/.test(query)) {
+    const tea = matches("tea", serving);
+    return { kind: "menu", match: (p: Price) => tea(p) && p.measure?.toLowerCase() === "pot" };
+  }
+  const pint = /^pints? of (.+)$/.exec(query);
+  const item = (pint?.[1] ?? query).replace(/^(coffee|tea|juice) drinks?$/, "$1");
+  return { kind: "menu", namedPint: !!pint, match: matches(item, pint ? "pint" : serving) };
+}
+
+async function cityPints(city: CityConfig, { limit, maxPriceGbp = Infinity }: OfferQuery) {
+  const ranked = await loadRecentCityPintsOrNull(city.id);
+  if (!ranked) throw new Error("City pint ranking unavailable");
+  const rows = ranked.filter(row => row.priceGbp <= maxPriceGbp);
+  const pubs = [];
+  // Some map venues are not public comparison pubs. Never transfer their price to a resolved alias.
+  const batchSize = 10;
+  for (let start = 0; start < rows.length && pubs.length < limit; start += batchSize) {
+    const batch = rows.slice(start, start + batchSize);
+    const venues = await resolvePubs(batch.map(row => row.venueId));
+    for (const row of batch) {
+      const pub = venues.find(venue => venue.id === row.venueId);
+      if (!pub) continue;
+      pubs.push({
+        ...identity(pub), distanceMetres: Math.round(1000 * haversineKm(city.mapView.center, [pub.longitude, pub.latitude])),
+        drink: row.drinkLabel ?? null, category: "beer", priceGbp: row.priceGbp,
+        measure: row.servingSize ?? null, observedAt: row.observedAt?.slice(0, 10) ?? null,
+      });
+      if (pubs.length === limit) break;
+    }
+  }
+  return pubs;
+}
+
+export async function offers(input: OfferQuery) {
+  const { kind, match, namedPint } = drinkRequest(input);
+  const origin = await locatePriceSearch(input);
+  const city = kind === "pints" || origin.city?.id === "london" ? origin.city : undefined;
+  const now = Date.now();
+  const scope = city ? { kind: "city", city: city.displayName,
+    basis: kind === "pints" ? "City map pint ranking" : "Public pub menus in London boroughs" }
+    : origin.borough ? { kind: "borough", borough: origin.borough } : {
+      kind: "radius", radiusKm: origin.radiusKm,
+      ...(origin.postcodeDistrict && {
+        approximate: true, postcodeDistrict: origin.postcodeDistrict,
+        basis: "The exact postcode was unavailable. Distances use the centre of listed venues in the postcode district.",
+      }),
+    };
+  const includeNational = kind !== "pints" && input.serving !== "pint" && !namedPint;
+  const ranked = city && kind === "pints"
+    ? await cityPints(city, input)
+    : await pricedOffers(city || origin.borough ? await londonMenus(origin, includeNational) : await nearbyFrom(origin),
+      match, input.maxPriceGbp, kind === "groups");
+  const pubs = [];
+  for (const pub of ranked) {
+    const priceObservedAt = pintObservationTime(pub.observedAt, now);
+    pubs.push({ ...pub, confidenceState: priceConfidence({ priceObservedAt }, now).state });
+    if (pubs.length === input.limit) break;
+  }
+  return {
+    url: site + cityMapShareUrl(origin.city?.id),
+    ...(city?.id === "london" && kind !== "menu" && { guideUrl: site + "/borough" }),
+    scope: {
+      ...scope, windowMonths: CHEAPEST_PINT_WINDOW_MONTHS,
+      ...(includeNational && (city || origin.borough) && {
+        additionalCoverage: "London comparisons also check national pub listings for coffee, tea, hot chocolate and soft drinks.",
+      }),
+    },
+    pubs,
+    ...(kind === "groups" && pubs.length > 0 && {
+      groupCount: ranked.length,
+      message: "Lowest listed price per drink group. Serving sizes can differ or be unknown.",
+    }),
+    ...(!pubs.length && { message: city && kind === "pints" ? "No matching pints in the recent city ranking." : "No matching recent listings here." }),
+  };
+}
+
+type Offer = Price & ReturnType<typeof identity> & { distanceMetres: number };
+
+export async function pricedOffers(candidates: Awaited<ReturnType<typeof nearbyFrom>>, match = pintPrice, maxPriceGbp = Infinity, byGroup = false) {
+  const recent = recentCheapestPintPrice(londonDayKey(Date.now()));
+  const menus = await Promise.all(candidates.map(({ pub }) => pricesFor(pub)));
+  const best = new Map<string, Offer>();
+  for (const [index, candidate] of candidates.entries()) {
+    const { pub, distanceMetres } = candidate;
+    for (const price of menus[index]!) {
+      if (price.priceGbp > maxPriceGbp) break;
+      if ("supplementalMenu" in candidate && candidate.supplementalMenu &&
+          (price.category === "alcohol-free" || !["coffee", "tea", "hot chocolate", "soft-drink"].includes(drinkGroup(price)))) continue;
+      if (!recent(price.observedAt) || !match(price)) continue;
+      const group = byGroup ? drinkGroup(price) : pub.id;
+      const current = best.get(group);
+      if (!current || price.priceGbp < current.priceGbp ||
+        (price.priceGbp === current.priceGbp && distanceMetres < current.distanceMetres)) {
+        best.set(group, { ...identity(pub), distanceMetres, ...price });
+      }
+      if (!byGroup) break;
+    }
+  }
+  return [...best.values()].sort((a,b) => a.priceGbp - b.priceGbp || a.distanceMetres - b.distanceMetres);
 }
 
 export function byName(name: string, pubs: Venue[]) {
