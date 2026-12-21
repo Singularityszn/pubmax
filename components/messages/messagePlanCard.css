@@ -56,7 +56,7 @@ html[data-theme="dark"] .messagePlanCard {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: var(--space-2);
+  gap: 0 var(--space-2);
   font-size: var(--text-sm);
   font-weight: 600;
 }
@@ -88,6 +88,7 @@ html[data-theme="dark"] .messagePlanCard {
 }
 
 .messagePlanCardClosed {
+  grid-column: 2 / -1;
   font-size: var(--text-xs);
   opacity: 0.75;
 }
