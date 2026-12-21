@@ -18,8 +18,8 @@
   {
     "venueId": "venue-sg2al9",
     "name": "Brewers Fayre (Winsor House)",
-    "longTerm": true,
-    "observedAt": "2026-12-16",
+    "reopensBy": "2027-03-31",
+    "observedAt": "2026-12-19",
     "sourceUrl": "https://camra.org.uk/pubs/winsor-house-east-ham-155976",
     "sourceName": "CAMRA"
   },
@@ -147,5 +147,14 @@
     "sourceUrl": "https://www.ratracealehouse.co.uk/",
     "observedAt": "2026-12-18",
     "sourceName": "Rat Race Ale House"
+  },
+  {
+    "venueId": "venue-uk-w333515294",
+    "osmRef": "w333515294",
+    "name": "The Tram Inn",
+    "longTerm": true,
+    "sourceUrl": "https://camra.org.uk/pubs/tram-inn-eardisley-181911",
+    "observedAt": "2026-12-19",
+    "sourceName": "CAMRA"
   }
 ]

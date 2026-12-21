@@ -48,8 +48,7 @@ export function readMinPriceBand(
   return band === 0 || band === 1 || band === 2 ? band : null;
 }
 
-export type DonutMarkerSvgParams = {
-  counts: DonutCounts;
+export type DonutMarkerSvgParams = ({ counts: DonutCounts } | { total: number }) & {
   /** The paper the disc is filled with. */
   discColor: string;
   /** The ink hairline round the outside, which edges the disc on any basemap. */
@@ -177,7 +176,7 @@ export function clusterLabelText(figure: string | null, total: number): string {
  *  colour on the disc is the figure's band and nothing else, so a cheap figure
  *  can never stand in a dear ring. */
 export function buildDonutMarkerSvg(params: DonutMarkerSvgParams): string {
-  const total = donutTotal(params.counts);
+  const total = "counts" in params ? donutTotal(params.counts) : params.total;
   const outerRadius = params.outerRadius;
   const ringRadius = outerRadius - DONUT_CASING_PX - DONUT_RING_PX / 2;
   const discRadius = outerRadius - DONUT_CASING_PX;

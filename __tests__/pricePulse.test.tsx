@@ -1,7 +1,8 @@
-import { readdirSync, readFileSync, statSync } from "node:fs";
-import { join, relative, resolve } from "node:path";
+import { readdirSync, readFileSync } from "node:fs";
+import { join, resolve } from "node:path";
 
-import { createElement } from "react";
+import { ESLint } from "eslint";
+import { createElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -13,6 +14,7 @@ import {
   publishedEditions,
   type PricePulseEdition,
 } from "@/lib/pricePulse";
+import * as explainer from "@/lib/pricePulseExplainer";
 import {
   DRAUGHT_BEER_DUTY_PER_LITRE_ALCOHOL_GBP,
   EXAMPLE_PINT_GBP,
@@ -31,6 +33,12 @@ import {
 //    username and no more than a short quote.
 // 3. NOTHING HERE FEEDS A PRICE SURFACE. No item has a number to read, and no
 //    module that answers "what does a pint cost here now" imports this lane.
+//    The import fence is lint (lib/pricePulseLint.mjs); this file proves it fires.
+
+vi.mock("next/link", () => ({
+  default: ({ href, prefetch, children, ...rest }: { href: string; prefetch?: boolean; children: ReactNode }) =>
+    createElement("a", { ...rest, href, "data-prefetch": String(prefetch) }, children),
+}));
 
 const ROOT = resolve(__dirname, "..");
 const EDITIONS_DIR = join(ROOT, "data/price-pulse");
@@ -41,17 +49,14 @@ const rawEditions = editionFiles.map((file) => ({
   raw: JSON.parse(readFileSync(join(EDITIONS_DIR, file), "utf8")) as unknown,
 }));
 
-function walkSource(dir: string, out: string[] = []): string[] {
-  for (const entry of readdirSync(dir)) {
-    if (entry === "node_modules" || entry.startsWith(".")) continue;
-    const full = join(dir, entry);
-    if (statSync(full).isDirectory()) walkSource(full, out);
-    else if (/\.(ts|tsx|mts|mjs)$/.test(entry)) out.push(full);
-  }
-  return out;
-}
+const eslint = new ESLint({ cwd: ROOT });
 
-const sourceFiles = ["app", "components", "lib", "scripts"].flatMap((dir) => walkSource(join(ROOT, dir)));
+async function fenceErrors(file: string, code: string): Promise<number> {
+  const [result] = await eslint.lintText(code, { filePath: join(ROOT, file) });
+  const fatal = result!.messages.find((message) => message.fatal);
+  if (fatal) throw new Error(`${file} did not parse: ${fatal.message}`);
+  return result!.messages.filter((message) => message.ruleId === "price-pulse/imports").length;
+}
 
 function item(overrides: Record<string, unknown> = {}) {
   return {
@@ -114,13 +119,14 @@ async function renderPage(): Promise<string> {
 }
 
 describe("Price Pulse: the shipped editions", () => {
-  it("ships at least one edition, and every file is registered", () => {
+  it("ships at least one edition, and every file is registered", async () => {
+    // The page tests below mock the registry, so this reads the real one.
+    const { PRICE_PULSE_EDITION_FILES: registered } =
+      await vi.importActual<typeof import("@/lib/pricePulseEditions")>("@/lib/pricePulseEditions");
     expect(editionFiles.length).toBeGreaterThan(0);
-    const registry = readFileSync(join(ROOT, "lib/pricePulseEditions.ts"), "utf8");
-    for (const file of editionFiles) {
-      expect(registry, `${file} is not in lib/pricePulseEditions.ts`).toContain(
-        `@/data/price-pulse/${file}"`,
-      );
+    expect(registered).toHaveLength(editionFiles.length);
+    for (const { file, raw } of rawEditions) {
+      expect(registered, `${file} is not in lib/pricePulseEditions.ts`).toContainEqual(raw);
     }
   });
 
@@ -291,9 +297,11 @@ describe("Price Pulse: an unapproved edition never renders", () => {
     expect(html.indexOf('id="where-your-6-goes"')).toBeLessThan(html.indexOf("once each is checked by hand"));
   });
 
-  it("the share card carries no edition at all", () => {
-    const card = readFileSync(join(ROOT, "app/price-pulse/opengraph-image.tsx"), "utf8");
-    expect(card).not.toMatch(/pricePulseEditions|publishedEditions|data\/price-pulse/);
+  it("the share card carries no edition at all", async () => {
+    const card = "app/price-pulse/opengraph-image.tsx";
+    expect(await fenceErrors(card, 'import { splitPintPrice } from "@/lib/pricePulseExplainer";\nexport const a = splitPintPrice;\n')).toBe(0);
+    expect(await fenceErrors(card, 'import { PRICE_PULSE_EDITION_FILES } from "@/lib/pricePulseEditions";\nexport const a = PRICE_PULSE_EDITION_FILES;\n')).toBe(1);
+    expect(await fenceErrors(card, 'import { publishedEditions } from "@/lib/pricePulse";\nexport const a = publishedEditions;\n')).toBe(1);
   });
 
   it("shows a held price without adding a missing-price hedge to other news", async () => {
@@ -327,61 +335,20 @@ describe("Price Pulse: an unapproved edition never renders", () => {
 });
 
 describe("Price Pulse: nothing feeds a price surface", () => {
-  // The only files allowed to know Price Pulse exists. A new importer is a
-  // review question, so it fails here until it is named.
-  const ALLOWED_IMPORTERS = new Set([
-    "app/price-pulse/page.tsx",
-    "app/price-pulse/opengraph-image.tsx",
-    "app/sitemap.ts",
-    "lib/pricePulse.server.ts",
-    "lib/pricePulseExplainer.ts",
-  ]);
-
-  it("is imported by its own route and nothing else", () => {
-    const importers = sourceFiles
-      .filter((file) => /from\s+["']@\/lib\/pricePulse(Editions|Explainer|\.server)?["']/.test(readFileSync(file, "utf8")))
-      .map((file) => relative(ROOT, file));
-    expect(new Set(importers)).toEqual(ALLOWED_IMPORTERS);
-  });
-
-  it("its edition files are read by the registry and the draft script alone", () => {
-    const readers = sourceFiles
-      .filter((file) => readFileSync(file, "utf8").includes("data/price-pulse"))
-      .map((file) => relative(ROOT, file));
-    expect(new Set(readers)).toEqual(
-      new Set(["lib/pricePulseEditions.ts", "lib/pricePulse.ts", "scripts/price-pulse/draft-edition.mjs"]),
-    );
-  });
-
-  it("is not reached by any module that answers a price today", () => {
-    const CURRENT_PRICE_MODULES = [
-      "lib/mapGeoJson.ts",
-      "components/map/canvas/buildScene.ts",
-      "components/map/canvas/filters.ts",
-      "components/map/communityPriceSignals.ts",
-      "lib/venues.ts",
-      "lib/venuePriceLane.ts",
-      "lib/venuePriceIndex.ts",
-      "lib/priceTier.ts",
-      "lib/pintTrust.ts",
-      "lib/pintDropsStore.ts",
-      "lib/pintDropConfirmation.ts",
-      "lib/communityPrice.ts",
-      "lib/mapPriceLegend.ts",
-      "lib/pintIndex.ts",
-      "lib/pintIndexBuilder.ts",
-      "lib/ukPriceBundle.ts",
-      "lib/freshness.ts",
-    ];
-    for (const modulePath of CURRENT_PRICE_MODULES) {
-      let source: string;
-      try {
-        source = readFileSync(join(ROOT, modulePath), "utf8");
-      } catch {
-        continue;
-      }
-      expect(source, `${modulePath} must not read Price Pulse`).not.toMatch(/pricePulse|price-pulse/);
+  it("is imported by its own route and nothing else", async () => {
+    const importIt = 'import { publishedEditions } from "@/lib/pricePulse";\nexport const a = publishedEditions;\n';
+    expect(await fenceErrors("app/price-pulse/page.tsx", importIt)).toBe(0);
+    expect(await fenceErrors("app/sitemap.ts", importIt)).toBe(0);
+    for (const file of ["lib/venuePriceIndex.ts", "components/map/canvas/buildScene.ts", "app/today/TodayPintsCard.tsx"]) {
+      expect(await fenceErrors(file, 'import { splitPintPrice } from "@/lib/pricePulseExplainer";\nexport const a = splitPintPrice;\n'), file).toBe(1);
+      expect(await fenceErrors(file, 'export const load = () => import("../lib/pricePulse.server");\n'), file).toBe(1);
     }
+  });
+
+  it("its edition files are read by the registry alone", async () => {
+    const readEdition = 'import edition from "@/data/price-pulse/2026-10-16.json";\nexport default edition;\n';
+    expect(await fenceErrors("lib/pricePulseEditions.ts", readEdition)).toBe(0);
+    expect(await fenceErrors("lib/pintIndex.ts", readEdition)).toBe(1);
   });
 
   it("an item holds no number, so a merge has no figure to take", () => {
@@ -453,8 +420,18 @@ describe("Where your £6 goes", () => {
   });
 
   it("estimates no margin for any pub", () => {
-    const source = readFileSync(join(ROOT, "lib/pricePulseExplainer.ts"), "utf8");
-    expect(source).not.toMatch(/venueId|marginGbp|profitGbp/);
+    const keys = new Set<string>();
+    const walk = (value: unknown) => {
+      if (!value || typeof value !== "object") return;
+      for (const [key, child] of Object.entries(value)) {
+        keys.add(key);
+        walk(child);
+      }
+    };
+    walk(Object.values(explainer).filter((value) => typeof value !== "function"));
+    walk(splitPintPrice(EXAMPLE_PINT_GBP));
+    expect(keys.size).toBeGreaterThan(0);
+    for (const fenced of ["venueId", "marginGbp", "profitGbp"]) expect(keys).not.toContain(fenced);
   });
 });
 
@@ -473,10 +450,14 @@ describe("Price Pulse: the doors in", () => {
     expect(html).toContain('href="/price-pulse"');
   });
 
-  it("/today's pint card links to it", () => {
-    const card = readFileSync(join(ROOT, "app/today/TodayPintsCard.tsx"), "utf8");
+  it("/today's pint card links to it", async () => {
+    const { default: TodayPintsCard } = await import("@/app/today/TodayPintsCard");
+    const { TODAY_PINTS_DEFAULT_PATCH_ID } = await import("@/app/today/todayPints");
+    const html = renderToStaticMarkup(createElement(TodayPintsCard, {
+      index: { [TODAY_PINTS_DEFAULT_PATCH_ID]: { patchId: TODAY_PINTS_DEFAULT_PATCH_ID, areaName: "Soho", rows: [] } },
+    }));
     // Warmed on intent, never on sight: /today's own budget pays for nothing.
-    expect(card).toContain('<Link prefetch={false} href="/price-pulse"');
+    expect(html).toMatch(/<a [^>]*href="\/price-pulse" data-prefetch="false"[^>]*>Price Pulse/);
   });
 
   it("the sitemap dates it by its newest approval", () => {

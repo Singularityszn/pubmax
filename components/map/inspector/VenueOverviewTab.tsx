@@ -14,8 +14,9 @@ import {
 import { pintPriceSplitRange } from "@/lib/pintDropAgreement";
 import { priceBand, priceBandAreaForVenue, type PriceBandArea } from "@/lib/priceBand";
 import { Amenity } from "@/components/map/venueInspectorBits";
-import { derivedAmenityStatus, type AmenityStatus } from "@/lib/venueTruth";
-import { venueAmenityStatus, type VenueAmenityStatus } from "@/lib/venues";
+import type { AmenityStatus } from "@/lib/venueTruth";
+import { amenityChipsFor } from "./amenityChipsFor";
+import { venueAmenityStatus } from "@/lib/venues";
 import {
   formatPrice,
   type Venue,
@@ -109,6 +110,7 @@ import { drinkLaneNoun, venueDrinkPriceView } from "@/lib/drinkLanes";
 import { type DrinkCategory } from "@/lib/drinks";
 import { mapPaintedPint } from "@/lib/overviewDisplayablePint";
 import { confirmPintActionName } from "@/lib/pintDropSecondDrinker";
+import { readableVenueAddress } from "@/lib/venueDisplay";
 import type { ZonePintIndex } from "@/lib/zones";
 import SunChaserVenueLine from "@/components/map/sunChaser/SunChaserVenueLine";
 
@@ -637,32 +639,6 @@ function overviewPriceAnswered(
 }
 
 /**
- * The amenity chips this tab may print, in the order a drinker cares about.
- *
- * A curation mark is evidence when it is there and nothing at all when it is
- * not, so it takes `derivedAmenityStatus` rather than a boolean; the pub's own
- * columns take `venueAmenityStatus`, the ONE reading of them. Everything that
- * comes back `unknown` is dropped here, so the row holds only what somebody
- * stated.
- */
-function amenityChipsFor(
-  venue: Venue,
-  status: VenueAmenityStatus,
-): Array<{ key: string; label: string; status: AmenityStatus }> {
-  return [
-    { key: "nearWater", label: "Near water", status: derivedAmenityStatus(Boolean(venue.curation.nearWater)) },
-    { key: "heritage", label: "Heritage", status: derivedAmenityStatus(venue.hasStory) },
-    { key: "writerPick", label: "Writer's pick", status: derivedAmenityStatus(Boolean(venue.curation.writerPick)) },
-    { key: "beerGarden", label: "Beer garden", status: status.beerGarden },
-    { key: "nonAlcoholic", label: "Low or no alcohol", status: status.nonAlcoholic },
-    { key: "liveSports", label: "Live sports", status: status.liveSports },
-    { key: "food", label: "Serves food", status: status.food },
-    { key: "cocktails", label: "Cocktails", status: status.cocktails },
-    { key: "pubQuiz", label: "Pub quiz", status: status.pubQuiz },
-  ].filter((chip) => chip.status !== "unknown");
-}
-
-/**
  * The amenity row, or nothing. A venue nobody stated an amenity for renders no
  * row at all rather than an empty box.
  *
@@ -1108,6 +1084,8 @@ export default function VenueOverviewTab({
           never behind a closed summary; the address it used to sit under now
           lives in The pub fold. */}
       <SunChaserVenueLine venueId={venue.id} />
+      {phonePrice ? priceEntry : null}
+      {phonePrice ? areaCompare : null}
       {/* A price mission can arrive while someone is comparing. Only an
           explicit request to log a price takes the comparison out of the way. */}
       {tab === "overview" && restingPintView && !priceFocusRequest && !priceSignInRequested && cityId === "london"
@@ -1118,11 +1096,9 @@ export default function VenueOverviewTab({
           <NearbyPints key={venue.id} venueId={venue.id} rows={pubPintRows(venue.prices)} />
         </div>
       ) : null}
-      {phonePrice ? priceEntry : null}
-      {phonePrice ? areaCompare : null}
       {phonePrice ? drinkPrices("others") : null}
       {cheaperNearby}
-      <PubHappyHour venueId={venue.id} enabled={pubPintView} />
+      <PubHappyHour venueId={venue.id} enabled={restingPintView} />
       {/* The phone already shows a price in the footer. Keep the
           breakdown closed on arrival and open the form above it. */}
       <OverviewFold
@@ -1257,7 +1233,7 @@ export default function VenueOverviewTab({
         {gettingHome}
       </OverviewFold>
       <OverviewFold foldKey="pub" venueKind={venue.kind} compact={phonePrice}>
-        <p className="venueAddress">{venue.address}</p>
+        <p className="venueAddress">{readableVenueAddress(venue.address)}</p>
         {/* The pub's own page: prices, hours, what's there and what your lot
             said, laid out on one screen (app/pubs/[id]). */}
         <PubPageLink venue={venue} />
@@ -1349,6 +1325,7 @@ export default function VenueOverviewTab({
           onOpenChange={(open) => promptSlot.claim(open ? "list" : null)}
         />
         <SaveForNightButton
+          key={venue.id}
           venueId={venue.id}
           venueName={venue.name}
           active={promptSlot.allows("night")}

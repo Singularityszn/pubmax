@@ -10,7 +10,7 @@
 // it was given and how many commits that range holds.
 
 import { spawnSync } from "node:child_process";
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -70,6 +70,19 @@ beforeAll(() => {
       'printf "count=%s\\n" "$(git rev-list --count $range)"\n',
   );
   chmodSync(join(bin, "gitleaks"), 0o755);
+  // A stand-in `timeout` that logs each fetch and fails the first
+  // $FAIL_TRIES fetches of $FAIL_SHA as a network fault would, and a `sleep`
+  // that does not wait.
+  writeFileSync(
+    join(bin, "timeout"),
+    '#!/bin/sh\nshift\nlast=""; for arg in "$@"; do last="$arg"; done\necho "$last" >> "$FETCH_LOG"\n' +
+      'tries="$(grep -cxF "$last" "$FETCH_LOG")"\n' +
+      'if [ "$last" = "$FAIL_SHA" ] && [ "$tries" -le "${FAIL_TRIES:-0}" ]; then\n' +
+      '  echo "fatal: unable to access: Connection timed out" >&2; exit 124\nfi\nexec "$@"\n',
+  );
+  writeFileSync(join(bin, "sleep"), "#!/bin/sh\nexit 0\n");
+  chmodSync(join(bin, "timeout"), 0o755);
+  chmodSync(join(bin, "sleep"), 0o755);
 });
 afterAll(() => rmSync(scratch, { recursive: true, force: true }));
 
@@ -83,13 +96,29 @@ function shallowClone(checkout: string): string {
   return clone;
 }
 
-function scan(env: { EVENT_NAME: string; BASE_SHA?: string; HEAD_SHA: string }) {
+type ScanEnv = { EVENT_NAME: string; BASE_SHA?: string; HEAD_SHA: string; FAIL_SHA?: string; FAIL_TRIES?: string };
+
+function runStep(env: ScanEnv) {
   const clone = shallowClone(env.HEAD_SHA);
+  const fetchLog = join(clone, ".fetch-log");
   const result = spawnSync("bash", ["-c", RUN], {
     cwd: clone,
     encoding: "utf8",
-    env: { ...process.env, PATH: `${bin}:${process.env.PATH ?? ""}`, GH_TOKEN: "test-token", BASE_SHA: "", ...env },
+    env: {
+      ...process.env,
+      PATH: `${bin}:${process.env.PATH ?? ""}`,
+      GH_TOKEN: "test-token",
+      BASE_SHA: "",
+      FETCH_LOG: fetchLog,
+      ...env,
+    },
   });
+  const fetches = existsSync(fetchLog) ? readFileSync(fetchLog, "utf8").trim().split("\n") : [];
+  return { ...result, fetches };
+}
+
+function scan(env: ScanEnv) {
+  const result = runStep(env);
   expect(result.status, result.stderr).toBe(0);
   const args = result.stdout.split("\n");
   expect(args).toContain("--redact");
@@ -117,12 +146,32 @@ describe("the gitleaks step", () => {
   it.each([
     ["the branch is new", "0000000000000000000000000000000000000000"],
     ["the base is missing", ""],
-    ["the previous head cannot be fetched", "1234567890abcdef1234567890abcdef12345678"],
   ])("scans the head's complete history when %s", (_, before) => {
     expect(scan({ EVENT_NAME: "push", BASE_SHA: before, HEAD_SHA: commits.pushed })).toEqual({
       opts: `--full-history ${commits.pushed}`,
       count: 6,
     });
+  });
+
+  it("tries a failed base fetch again and still scans only base..head", () => {
+    const env = { EVENT_NAME: "pull_request", BASE_SHA: commits.base, HEAD_SHA: commits.pushed };
+    expect(scan({ ...env, FAIL_SHA: commits.base, FAIL_TRIES: "2" })).toEqual({
+      opts: `--full-history ${commits.base}..${commits.pushed}`,
+      count: 1,
+    });
+  });
+
+  // The table is read before beforeAll makes the commits, so each row is a function.
+  it.each([
+    ["the base fetch fails three times", () => ({ BASE_SHA: commits.base, FAIL_SHA: commits.base, FAIL_TRIES: "3" })],
+    ["the previous head is not on the server", () => ({ BASE_SHA: "1234567890abcdef1234567890abcdef12345678" })],
+  ])("fails with an error and scans nothing when %s", (_, baseEnv) => {
+    const base = baseEnv();
+    const result = runStep({ EVENT_NAME: "push", HEAD_SHA: commits.pushed, ...base });
+    expect(result.status).toBe(1);
+    expect(result.stdout).toContain(`::error::gitleaks could not fetch ${base.BASE_SHA} from GitHub after 3 tries`);
+    expect(result.stdout).not.toContain("--log-opts=");
+    expect(result.fetches).toEqual([commits.pushed, base.BASE_SHA, base.BASE_SHA, base.BASE_SHA]);
   });
 
   it("scans only the pushed range after a force push", () => {

@@ -349,7 +349,7 @@ export function topTenTitle(handle: string): string {
 export const PASSPORT_COPY = {
   cover: "Passport",
   been: "Been",
-  wantToTry: "Want to try",
+  wantToTry: "Want to visit",
   patch: "Patch",
   beenTitle: "Been",
   beenEmptyOwner: "Log a visit in your diary or drop a pint, and the pub lands here.",

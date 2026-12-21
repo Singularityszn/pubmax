@@ -184,6 +184,16 @@ describe("post-callback handle claim routing", () => {
     expect(accountClaimReturnToFromUrl(`https://pubmaxxing.com${destination}`)).toBe(door);
   });
 
+  it("keeps a single pub save through sign-in and handle setup", async () => {
+    const door = "/pubs/venue-11wwbzz?wantToVisit=01234567-89ab-4def-8abc-012345678901";
+    const claim = (url: string) => handleClaimRouteAfterSignIn(
+      SESSION, url, storageWith(new Map()), requestAnswering(null),
+    );
+    const destination = await claim(door);
+    expect(accountClaimReturnToFromUrl(`https://pubmaxxing.com${destination}`)).toBe(door);
+    expect(await claim(`${door}&wantToVisit=second`)).toBe("/u/you");
+  });
+
   it("returns a new account to the selected pub and explicit alert area", async () => {
     const door = priceAlertSignInReturnTo("venue-11wwbzz", "camden")!;
     const destination = await handleClaimRouteAfterSignIn(

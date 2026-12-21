@@ -19,7 +19,7 @@ import { fullPostcodeOutward } from "@/lib/venuePermalinkSlug";
 import { isNationalBaseVenueId } from "@/lib/cityVenueIds";
 import { isPublicRankablePub } from "@/lib/venueKindFilters";
 import { isVerifiedClosedVenue } from "@/lib/verifiedClosedPubs";
-import { nationalLondonMenuPubs } from "./londonMenuPubs.server";
+import { menuBorough, nationalLondonMenuPubs } from "@/lib/londonMenuPubs.server";
 import { NightArchitectError } from "./error";
 
 export const regionalStations = Object.entries({ glasgow, liverpool, manchester })
@@ -63,13 +63,13 @@ export async function locatePriceSearch(input: Location): Promise<Origin & { pos
 
 async function locateExact({ place: raw, lat, lng }: Location): Promise<Origin> {
   if (!raw && lat !== undefined && lng !== undefined) return { lat, lng, radiusKm: 1 };
-  if (!raw || lat !== undefined || lng !== undefined) throw new NightArchitectError("Give one UK place or both coordinates.");
+  if (!raw || lat !== undefined || lng !== undefined) throw new NightArchitectError("Give a single UK town, area or station.");
   const place = raw.replace(/,\s*(?:UK|United Kingdom)$/i, "").replace(/^Greater London$/i, "London");
   const inLondon = /^([^,]+),\s*(?:Greater )?London$/i.exec(place);
   if (inLondon) {
     const local = await locateExact({ place: inLondon[1]!.trim() });
     if (enabledCityContainingPoint(local.lat, local.lng)?.id === "london") return local;
-    throw new NightArchitectError("We could not identify that place in London. Give a postcode or coordinates.");
+    throw new NightArchitectError("We could not identify that place in London. Try a London area or station.");
   }
   const borough = canonicalBorough({ primaryBorough: place.replace(/&/g, "and") });
   if (borough && !nightAreaOverBorough("london", place)) {
@@ -112,7 +112,7 @@ async function locateExact({ place: raw, lat, lng }: Location): Promise<Origin> 
       lng: entries.reduce((sum,p) => sum+p.lng,0)/entries.length, radiusKm: 1,
     };
   }
-  throw new NightArchitectError("We could not identify one place. Give a UK postcode or coordinates.");
+  throw new NightArchitectError("We could not identify one place. Try a UK town, area or station.");
 }
 
 type Found = Extract<Awaited<ReturnType<typeof comparisonPubs>>[number], {status:"found"}>;
@@ -122,8 +122,10 @@ async function toVenues(matches: Found[]) {
   return Promise.all(matches.map(async ({venue, address}) => {
     const local = byId.get(venue.id);
     if (local) return local;
-    const indexed = isNationalBaseVenueId(venue.id) ? null : await lookupCanonicalVenue(venue.id);
-    const pin = slimVenueToPin(indexed?.status === "found" ? indexed.slimVenue : {...venue, cheapestPrice: null});
+    const national = isNationalBaseVenueId(venue.id);
+    const indexed = national ? null : await lookupCanonicalVenue(venue.id);
+    const borough = national ? menuBorough(venue.lat, venue.lng) ?? venue.borough : venue.borough;
+    const pin = slimVenueToPin(indexed?.status === "found" ? indexed.slimVenue : {...venue, borough, cheapestPrice: null});
     return {...pin, address: address || pin.address || addresses.get(venue.id) || ""};
   }));
 }

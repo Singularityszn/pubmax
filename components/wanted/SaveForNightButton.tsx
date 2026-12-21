@@ -1,18 +1,20 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { useAuth } from "@/components/auth/AuthProvider";
 import SignInButton from "@/components/auth/SignInButton";
 import { useViewerHandle } from "@/components/auth/useViewerHandle";
 import { useViewerSession } from "@/components/auth/useViewerSession";
+import { usePubSaveFeedback } from "@/components/savedpubs/PubSaveReturn";
+import { guestPubSaveReturn, usePubSaveAccount } from "@/components/savedpubs/usePubSaveAccount";
 import ContributionGateDoor from "@/components/identity/ContributionGateDoor";
 import { trackEvent } from "@/lib/analytics";
 import { haptic } from "@/lib/nativeHaptics";
 import { authedActionFetch } from "@/lib/authedFetch";
 import { errorMessageFrom } from "@/lib/apiErrorMessage";
 import { readContributionDoor, type ContributionDoorStatus } from "@/lib/contributionGateStatus";
-import { isUkBaseVenueId, type WantedDTO } from "@/lib/wanted";
+import { nightSaveInput, type WantedDTO } from "@/lib/wanted";
 
 import "./wanted.css";
 
@@ -32,27 +34,40 @@ export default function SaveForNightButton({
   /** Called when a tap makes this control the one that speaks. */
   onActivate?: () => void;
 }): React.JSX.Element {
-  const { identityResolved } = useAuth();
+  const { identityResolved, user } = useAuth();
+  const requestId = useRef<string | null>(null);
   const viewerSession = useViewerSession();
   const handle = useViewerHandle();
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [door, setDoor] = useState<ContributionDoorStatus | null>(null);
   const [canRetry, setCanRetry] = useState(false);
+  const [next, setNext] = useState<string>();
+  const { saving } = usePubSaveFeedback();
+  const requireAccount = usePubSaveAccount(venueId, venueName, setToast);
+
+  function offerSignIn() {
+    trackEvent("pub_save_requested");
+    const from = guestPubSaveReturn(venueId, venueName, null);
+    setNext(from ?? undefined);
+    setDoor(null);
+    setToast(from ? "Sign in to save for a night." : "Sign in first, then choose the pub again.");
+  }
 
   function tap() {
     onActivate?.();
     setCanRetry(false);
     if (viewerSession.signedOut) {
-      setDoor(null);
-      setToast("Sign in to save for a night.");
+      offerSignIn();
       return;
     }
     if (viewerSession.signedIn && identityResolved && !handle) {
+      if (!requireAccount(null)) return;
       setToast(null);
       setDoor("onboarding_required");
       return;
     }
+    if (!canRetry) requestId.current = user && handle ? globalThis.crypto?.randomUUID?.() ?? null : null;
     void save();
   }
 
@@ -65,10 +80,8 @@ export default function SaveForNightButton({
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
-          venueId,
-          venueName,
-          venueKind: isUkBaseVenueId(venueId) ? "uk_base" : "curated",
-          rawPaste: venueName,
+          ...nightSaveInput(venueId, venueName),
+          ...(requestId.current && user && handle ? { action: "saveForNight", handle, clientRequestId: requestId.current } : {}),
         }),
       }, { requiresIdentity: true });
       const body = (await res.json().catch(() => null)) as {
@@ -81,7 +94,8 @@ export default function SaveForNightButton({
         if (gate) {
           setDoor(gate);
         } else if (body.status === "sign_in_required") {
-          setToast("Sign in to save for a night.");
+          if (viewerSession.unresolved) offerSignIn();
+          else setToast("Sign in to save for a night.");
         } else {
           setToast(errorMessageFrom(body, SAVE_RETRY_MESSAGE));
           setCanRetry(true);
@@ -110,7 +124,7 @@ export default function SaveForNightButton({
         type="button"
         className="wantedSaveBtn"
         onClick={tap}
-        disabled={busy}
+        disabled={busy || saving}
         aria-label={`Save ${venueName} for a night`}
       >
         {busy ? "Saving…" : "Save for a night"}
@@ -120,9 +134,9 @@ export default function SaveForNightButton({
           {toast}
         </p>
       ) : null}
-      {toast && active && viewerSession.signedOut ? <SignInButton /> : null}
+      {toast && active && viewerSession.signedOut ? <SignInButton next={next} /> : null}
       {canRetry && active ? (
-        <button type="button" className="wantedCapture__secondary" onClick={tap} disabled={busy}>
+        <button type="button" className="wantedCapture__secondary" onClick={tap} disabled={busy || saving}>
           Try again
         </button>
       ) : null}

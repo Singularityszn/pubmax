@@ -9,10 +9,11 @@ function request(body: unknown, headers: Record<string, string> = {}) {
 describe("public MCP HTTP boundary", () => {
   it("rejects a foreign Host even when the request URL and forwarded host are allowed", async () => {
     const input = request({ jsonrpc: "2.0", id: 1, method: "tools/list", params: {} }, {
-      host: "attacker.example", "x-forwarded-host": "pubmaxxing.com",
+      host: "attacker.example", "x-forwarded-host": "pubmaxxing.com", origin: "https://chatgpt.com",
     });
     const response = await POST(input);
     expect(response.status).toBe(403);
+    expect(response.headers.has("Access-Control-Allow-Origin")).toBe(false);
     expect(await response.json()).toMatchObject({ code: "FORBIDDEN", retryable: false });
     expect((await OPTIONS(input)).status).toBe(403);
   });
@@ -46,15 +47,37 @@ describe("public MCP HTTP boundary", () => {
       expect(tool.annotations).toMatchObject({ readOnlyHint: true, destructiveHint: false });
     }
   });
-  it("refuses foreign origins, malformed JSON, excessive bodies and unsupported methods", async () => {
+  it("refuses foreign origins, malformed JSON and excessive bodies", async () => {
     expect((await POST(request({}, { origin: "https://attacker.example" }))).status).toBe(403);
     expect((await POST(request({ text: "x".repeat(33_000) }))).status).toBe(413);
     const malformed = await POST(new Request("http://localhost:38761/api/mcp", { method: "POST", headers: { host: "localhost:38761", "content-type": "application/json" }, body: "{" }));
     expect(malformed.status).toBe(400);
     expect(await malformed.json()).toMatchObject({ code: "MALFORMED_REQUEST", retryable: false });
-    expect((await GET()).status).toBe(405);
     expect((await OPTIONS(request({}, { origin: "https://attacker.example" }))).status).toBe(403);
   });
+});
+
+it("returns a citable London pint comparison with separate pint and borough highs", async () => {
+  async function call(name: string, args: Record<string, string> = {}) {
+    const response = await POST(request({ jsonrpc: "2.0", id: 7, method: "tools/call", params: { name, arguments: args } }));
+    const { result } = await response.json();
+    expect(result.isError).not.toBe(true);
+    return result.structuredContent;
+  }
+  const { results } = await call("search", { query: "Where is the most expensive pint in London?" });
+  expect(results).toHaveLength(1);
+  expect(results[0].url).toBe("https://pubmaxxing.com/pint-index");
+  const document = await call("fetch", { id: results[0].id });
+  expect(document).toMatchObject(results[0]);
+  const report = JSON.parse(document.text);
+  const index = await call("pint_index");
+  expect(report.highestRecordedPint).toEqual(index.highestRecordedPint);
+  expect(report.highestRecordedPint).toMatchObject({
+    name: expect.any(String), priceGbp: expect.any(Number), observedAt: expect.stringMatching(/^\d{4}-\d\d-\d\d/),
+  });
+  expect(report.highestBoroughAverage.averageGbp).toBe(Math.max(...index.boroughs.map((row: { averageGbp: number }) => row.averageGbp)));
+  expect(report.highestRecordedPint.priceGbp).toBeGreaterThanOrEqual(report.highestBoroughAverage.averageGbp);
+  expect(report.observationWindow).toEqual(index.observationWindow);
 });
 
 it("searches a real district and returns only public sourced venue fields", async () => {
@@ -73,11 +96,30 @@ it("searches a real district and returns only public sourced venue fields", asyn
   }
 });
 
-it.each(["https://claude.ai", "https://chatgpt.com"])("allows anonymous MCP reads from %s", async origin => {
+it.each(["https://claude.ai", "https://chatgpt.com"])("allows anonymous MCP negotiation and reads from %s", async origin => {
   const input = request({ jsonrpc: "2.0", id: 4, method: "tools/list" }, { origin });
-  for (const response of [await OPTIONS(input), await POST(input)]) {
+  const probe = request({ jsonrpc: "2.0", id: 1, method: "server/discover" }, {
+    origin, "MCP-Protocol-Version": "unsupported", "MCP-Method": "server/discover",
+  });
+  const preflight = await OPTIONS(new Request(input.url, {
+    method: "OPTIONS", headers: {
+      host: new URL(input.url).host, origin, "Access-Control-Request-Method": "POST",
+      "Access-Control-Request-Headers": "content-type,mcp-protocol-version,mcp-method,mcp-name",
+    },
+  }));
+  expect(preflight.status).toBe(204);
+  const headers = preflight.headers.get("Access-Control-Allow-Headers")?.toLowerCase().split(/,\s*/);
+  expect(headers).toEqual(expect.arrayContaining(["mcp-protocol-version", "mcp-method", "mcp-name"]));
+  const unsupported = await POST(probe);
+  expect(unsupported.status).toBe(400);
+  const stream = await GET(new Request(input.url, { headers: input.headers }));
+  expect(stream.status).toBe(405);
+  expect(stream.headers.get("Allow")).toBe("POST, OPTIONS");
+  for (const response of [preflight, unsupported, stream, await POST(input)]) {
     expect(response.headers.get("Access-Control-Allow-Origin")).toBe(origin);
     expect(response.headers.has("Access-Control-Allow-Credentials")).toBe(false);
+    expect(response.headers.get("Vary")).toContain("Origin");
+    expect(response.headers.get("Cache-Control")).toBe("no-store");
   }
 });
 

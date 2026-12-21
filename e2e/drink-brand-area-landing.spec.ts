@@ -18,11 +18,12 @@ const CHECKED_VICTORIA_GUINNESS_FIXTURE = {
   },
   orderedVenueIds: [
     "venue-s4j91a",
-    "venue-ra82d1",
     "venue-pelryu",
     "venue-18vbvjc",
     "venue-brpr9s",
     "venue-1rvq067",
+    // Ties sort by name (lib/pricedLanding.ts): this pub is "The Pineapple".
+    "venue-ra82d1",
     "venue-vpuut8",
     "venue-1gefp76",
     "venue-1rrqimj",
@@ -106,7 +107,11 @@ async function assertLandingContract(page: Page, theme: Theme): Promise<void> {
   await expect(page.locator(".drinkBrandDirectory__fromPublisher, .drinkBrandDirectory__publisher")).toHaveCount(0);
   await expect(summary).toBeVisible();
   await expect(primaryAction).toBeVisible();
-  await expect(fromPrice).toHaveText(`From ${CHECKED_VICTORIA_GUINNESS_FIXTURE.firstRow.priceLabel}`);
+  // The page answers first: "... is <strong>£6.35</strong> at <pub> (checked <date>)."
+  await expect(fromPrice).toHaveText(CHECKED_VICTORIA_GUINNESS_FIXTURE.firstRow.priceLabel);
+  await expect(page.locator(".drinkBrandDirectory__from")).toContainText(
+    `${CHECKED_VICTORIA_GUINNESS_FIXTURE.firstRow.priceLabel} at ${CHECKED_VICTORIA_GUINNESS_FIXTURE.firstRow.venueName}`,
+  );
   await expect(summary).toHaveText(
     `${CHECKED_VICTORIA_GUINNESS_FIXTURE.totalPricedVenues} pubs with listed ${BRAND_LABEL} pints.`,
   );
@@ -145,7 +150,7 @@ async function assertLandingContract(page: Page, theme: Theme): Promise<void> {
       `row ${index + 1} price should not be below row ${index} price`,
     ).toBeGreaterThanOrEqual(prices[index - 1]!);
   }
-  await expect(fromPrice).toHaveText(`From ${CHECKED_VICTORIA_GUINNESS_FIXTURE.firstRow.priceLabel}`);
+  await expect(fromPrice).toHaveText(CHECKED_VICTORIA_GUINNESS_FIXTURE.firstRow.priceLabel);
 
   // A pub here with no listed price reads the area price: the middle of the
   // listed prices, every one of them on the page, printed plainly.

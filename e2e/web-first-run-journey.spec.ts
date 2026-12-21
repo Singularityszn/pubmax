@@ -146,7 +146,7 @@ for (const size of SIZES) {
 
     await page.getByRole("button", { name: "Use London" }).click();
     await expect(page.getByRole("heading", { name: "What's a fair pint to you?" })).toBeVisible();
-    await expect(page.getByText("We use this to count the pubs near you that come in under it.")).toBeVisible();
+    await expect(page.getByText("We'll count nearby pubs with a pint at or below your limit.")).toBeVisible();
     await expect(page.getByText("Your budget is saved on this device. When you plan a night, it goes in the planner link and to our server.")).toBeVisible();
     const next = page.getByRole("button", { name: "Continue" });
     await expect(next).toBeDisabled();
@@ -167,7 +167,7 @@ for (const size of SIZES) {
     await expectTouchTarget(page.getByRole("button", { name: "Use my location" }));
     await saveShot(page, `web-4-location-${size.name}`);
 
-    await page.getByRole("button", { name: "Pick a London patch instead" }).click();
+    await page.getByRole("button", { name: "Choose a London area instead" }).click();
     await saveShot(page, `web-5-patches-${size.name}`);
     await page.getByRole("button", { name: "Soho" }).click();
 
@@ -242,7 +242,7 @@ for (const size of SIZES) {
       await page.getByRole("button", { name: "Use London" }).click();
       await page.getByRole("button", { name: "£6 or less" }).click();
       await page.getByRole("button", { name: "Continue" }).click();
-      await page.getByRole("button", { name: "Pick a London patch instead" }).click();
+      await page.getByRole("button", { name: "Choose a London area instead" }).click();
       await page.getByRole("button", { name: "Soho" }).click();
       await page.getByRole("button", { name: "Choose a Pub Pal" }).click({ timeout: 45_000 });
       const fox = page.getByRole("button", { name: /^Fox/ });
