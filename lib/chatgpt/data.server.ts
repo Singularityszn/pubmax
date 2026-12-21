@@ -1,7 +1,7 @@
 import "server-only";
 import { beerPintServing } from "@/lib/beerPintServing";
 import { searchComparisonPubs } from "@/lib/comparisonPubs.server";
-import { menuBorough } from "./londonMenuPubs.server";
+import { menuBorough } from "@/lib/londonMenuPubs.server";
 import { enabledCityContainingPoint } from "@/lib/cities";
 import { normaliseUkPlaceQuery } from "@/lib/ukPlaceSearch";
 import { locate, londonMenus, nearby, nearbyFrom, resolvePubs } from "./places.server";
