@@ -1,5 +1,5 @@
 import { ASK_PLAN_DRAFT_STORAGE_KEY } from "@/lib/ask/types";
-import { linkSignedIn, tabAttemptId } from "@/lib/guestPlanProof";
+import { AUTH_ATTEMPT_TTL_MS, completedAttemptId, forgetLinkSignIn, linkSignedIn, noteLinkSignIn, tabAttemptId } from "@/lib/guestPlanProof";
 import { isPlanId } from "@/lib/planId";
 import { PLAN_HANDOFF_PARAMS } from "@/lib/mapArrivalParams";
 import { PLAN_DRAFT_V2_KEY, PLAN_LOCAL_KEYS, PLAN_ONBOARDING_ALTERNATIVE_KEY } from "@/lib/planDraftStorage";
@@ -22,6 +22,8 @@ type PendingPlanAction = { at: number; id: string; path: string };
 export type DeviceHalf = Record<string, string>;
 type SignInMarker = { at: number; owner: string | null; plan: DeviceHalf | null; action?: PendingPlanAction };
 type GuestPlan = {
+  /** The device's owner when the tab went to sign in. Null for a guest. */
+  owner: string | null;
   local: DeviceHalf | null;
   session: Record<string, string>;
   /** The older Plan behind "Restore previous plan". */
@@ -158,13 +160,13 @@ export function hasPendingGuestSave(session: Pick<Storage, "getItem">, owner: st
  * Reads this tab's guest Plan as it stands at sign-in, not as it stood at the tap.
  * A mounted composer may have saved it since, and it must get its own bytes back.
  */
-export function takeGuestPlanForSignIn(session: DraftStorage | null, owner: string | null = null): GuestPlan | null {
+export function takeGuestPlanForSignIn(session: DraftStorage | null, owners: readonly (string | null)[] = [null]): GuestPlan | null {
   try {
     const marker = readMarker(session);
     session?.removeItem(PLAN_SIGN_IN_KEY);
-    if (!marker || marker.owner !== owner) return null;
+    if (!marker || !owners.includes(marker.owner)) return null;
     return {
-      local: marker.plan, session: copy(session, PLAN_HANDOFF_SESSION_KEYS),
+      owner: marker.owner, local: marker.plan, session: copy(session, PLAN_HANDOFF_SESSION_KEYS),
       older: session?.getItem(PLAN_ONBOARDING_ALTERNATIVE_KEY) ?? null, action: marker.action,
     };
   } catch { return null; }
@@ -194,6 +196,19 @@ export function restoreGuestPlanAfterSignIn(held: GuestPlan | null, local: Draft
   } catch {}
 }
 
+/**
+ * Another tab without proof bound the device first, and cleared this guest's route there.
+ * True when the device holds this tab's Plan. A route that the account already has stays.
+ */
+export function putBackDeviceHalf(local: DraftStorage | null, plan: DeviceHalf | null): boolean {
+  try {
+    if (Object.keys(copy(local, PLAN_LOCAL_KEYS)).length === 0) {
+      for (const [key, value] of Object.entries(plan ?? {})) local?.setItem(key, value);
+    }
+    return PLAN_LOCAL_KEYS.every((key) => (local?.getItem(key) ?? null) === (plan?.[key] ?? null));
+  } catch { return false; }
+}
+
 type LinkPlan = { attempt: string; expiresAt: number; plan: DeviceHalf };
 
 function readLinkPlan(local: DraftStorage | null): LinkPlan | null {
@@ -217,7 +232,26 @@ export function holdGuestPlanForLink(local: DraftStorage | null, session: DraftS
   } catch { /* The sign-in can still proceed. */ }
 }
 
-/** The device's half of the Plan, when `userId` came through the link that was asked for from it. */
+/**
+ * Every tab hears of an account at the same moment, and one without a Plan would clear the
+ * device's half that this tab keeps. So a guest who signs in here leaves it under an attempt
+ * that is already complete, before any tab can hear of them. Returns the way back.
+ */
+export function holdGuestPlanForTabSignIn(local: DraftStorage | null, session: DraftStorage | null, accessToken: string): () => void {
+  const marker = readMarker(session);
+  const id = globalThis.crypto?.randomUUID?.();
+  // The attempt of a link or a provider already has its copy.
+  const held = readLinkPlan(local);
+  if (!id || !marker?.plan || marker.owner !== null || (held && held.attempt === completedAttemptId(local))) return () => {};
+  holdGuestPlanForLink(local, session, id, Date.now() + AUTH_ATTEMPT_TTL_MS);
+  noteLinkSignIn(local, id, accessToken);
+  return () => {
+    forgetLinkSignIn(local, id);
+    if (readLinkPlan(local)?.attempt === id) local?.removeItem(PLAN_LINK_SIGN_IN_KEY);
+  };
+}
+
+/** The device's half of the Plan, when `userId` came through the attempt that it waits for. */
 export function guestPlanFromLink(local: DraftStorage | null, session: DraftStorage | null, userId: string): DeviceHalf | null {
   const held = readLinkPlan(local);
   return held && linkSignedIn(local, session, held.attempt, userId) ? held.plan : null;

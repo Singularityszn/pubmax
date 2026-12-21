@@ -21,7 +21,7 @@ type TabRecord = {
 export const AUTH_ATTEMPT_TTL_MS = 60 * 60_000;
 /** Session storage: this tab's own sign-in, never another tab's. */
 export const TAB_SIGN_IN_KEY = "pubmax:tab-sign-in:v1";
-/** Local storage: the account the last emailed or provider link signed in. */
+/** Local storage: the account that the last completed attempt signed in. */
 export const LINK_SIGN_IN_KEY = "pubmax:link-sign-in:v1";
 
 function read<T>(storage: ReadableStorage | null, key: string): Partial<T> {
@@ -72,6 +72,11 @@ export function tabAttemptId(session: ReadableStorage | null): string | null {
   return read<TabRecord>(session, TAB_SIGN_IN_KEY).attempt?.id ?? null;
 }
 
+/** The attempt that last signed an account in on this device. */
+export function completedAttemptId(local: ReadableStorage | null): string | null {
+  return read<{ attemptId: string }>(local, LINK_SIGN_IN_KEY).attemptId ?? null;
+}
+
 /** Whether `userId` came through the link of `attemptId`. Null means that this tab cannot tell yet. */
 export function linkSignedIn(local: ReadableStorage | null, session: ReadableStorage | null, attemptId: string, userId: string): boolean | null {
   const link = read<{ attemptId: string; userId: string }>(local, LINK_SIGN_IN_KEY);
@@ -82,6 +87,15 @@ export function linkSignedIn(local: ReadableStorage | null, session: ReadableSto
 export function noteTabSignIn(session: WritableStorage | null, accessToken: string, now = Date.now()): void {
   const userId = tokenUserId(accessToken);
   if (userId) note(session, { signedIn: { userId, expiresAt: now + AUTH_ATTEMPT_TTL_MS } });
+}
+
+function madeBy(signedIn: TabRecord["signedIn"], userId: string, now: number): boolean {
+  return signedIn?.userId === userId && signedIn.expiresAt > now;
+}
+
+/** `userId` signed in from this tab itself. A link that opened in another tab does not count. */
+export function tabMadeSignIn(session: ReadableStorage | null, userId: string, now = Date.now()): boolean {
+  return madeBy(read<TabRecord>(session, TAB_SIGN_IN_KEY).signedIn, userId, now);
 }
 
 /** A sign-in that did not finish proves nothing. */
@@ -118,7 +132,7 @@ export function guestPlanIsSomebodyElses(
 ): boolean {
   const { guestOf, attempt, signedIn } = read<TabRecord>(session, TAB_SIGN_IN_KEY);
   if (guestOf === undefined || guestOf === userId) return false;
-  if (signedIn?.userId === userId && signedIn.expiresAt > now) return false;
+  if (madeBy(signedIn, userId, now)) return false;
   if (!attempt || !(attempt.expiresAt > now)) return true;
   const link = read<{ attemptId: string; userId: string }>(local, LINK_SIGN_IN_KEY);
   return link.attemptId !== attempt.id || link.userId !== userId;
