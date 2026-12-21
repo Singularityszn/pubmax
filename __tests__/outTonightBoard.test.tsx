@@ -13,14 +13,16 @@ let host: HTMLDivElement;
 let root: Root;
 let requested: string[];
 let checkIns: unknown[];
+let down: boolean;
 
 beforeEach(() => {
   (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   requested = [];
   checkIns = [];
+  down = false;
   vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
     requested.push(String(input));
-    return Response.json({ checkIns });
+    return down ? Response.json({ error: "Down" }, { status: 503 }) : Response.json({ checkIns });
   }));
   host = document.createElement("div");
   document.body.append(host);
@@ -69,6 +71,23 @@ describe("OutTonightBoard", () => {
     expect(links[0]?.textContent).toContain("@pal_one is out in Clapham");
     expect(host.textContent).toContain("Your lot tonight");
     expect(host.textContent).toContain("Mutual follows only.");
+  });
+
+  it("does not call a failed read a quiet night, and reads again on Retry", async () => {
+    down = true;
+    await board("host_mate");
+    expect(host.textContent).toContain("We couldn't check who's out tonight.");
+    expect(host.textContent).not.toContain("Nobody in your lot");
+    expect(host.querySelector('[role="alert"]')?.textContent).toContain("We couldn't check");
+
+    down = false;
+    checkIns = [{ handle: "pal_one", createdAt: new Date().toISOString() }];
+    const retry = host.querySelector("button")!;
+    await act(async () => { retry.focus(); retry.click(); });
+    await act(async () => {});
+    expect(host.textContent).toContain("@pal_one is out");
+    expect(host.textContent).not.toContain("couldn't check");
+    expect(document.activeElement).toBe(host.querySelector("section"));
   });
 
   it("points a quiet night to Find your lot rather than a dead end", async () => {

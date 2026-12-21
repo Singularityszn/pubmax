@@ -21,7 +21,7 @@
 
 import { activeCheckIns, type CheckIn } from "@/lib/checkIn";
 import { checkInStore } from "@/lib/checkInStore";
-import { presenceHandlesForViewer } from "@/lib/presenceAudience.server";
+import { checkedPresenceHandlesForViewer } from "@/lib/presenceAudience.server";
 import { normalizeHandle } from "@/lib/profiles";
 import type { MutualViewer } from "@/lib/socialMutual.server";
 
@@ -43,12 +43,13 @@ export async function ownCheckInsForHandle(
  * This is the ONLY path the "Your lot" surface uses to read check-ins. It never
  * returns a check-in whose author is not a mate (or the viewer), so a
  * friends-only post cannot leak to someone outside the two-party relationship.
+ * It throws when any mate cannot be checked: a shorter list would say that they are not out.
  */
 export async function visibleCheckInsForViewer(
   viewer: MutualViewer,
   now: number = Date.now(),
 ): Promise<CheckIn[]> {
-  const audience = new Set((await presenceHandlesForViewer(viewer)).map(normalizeHandle));
+  const audience = new Set((await checkedPresenceHandlesForViewer(viewer)).map(normalizeHandle));
   if (audience.size === 0) return [];
 
   const rows = await checkInStore().listByHandles([...audience], now);

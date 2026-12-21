@@ -9,13 +9,13 @@
 // THREE RULES.
 //   1. SHARE ELIGIBILITY REQUIRES INTERNAL SOURCE AND DATE EVIDENCE. `pintShareFrom`
 //      answers null unless it holds a positive price, a named publisher AND the
-//      day that publisher's row was read. No share is offered on null, and the
-//      card draws no figure on null. Nothing here invents either half.
+//      day that publisher's row was read. No share is offered on null. Nothing
+//      here invents either half.
 //   2. THE CARD READS THE PINT, NEVER THE LINK. The share URL carries the venue
 //      id and a card flag, never a price: a figure in a query string is a
-//      figure anybody can type. The card route resolves the price from the
-//      venue dataset through the same reading /near and the sheet make
-//      (`resolveNearPriceTrust`).
+//      figure anybody can type. The card route draws the price that the map
+//      and the pub page show (`readVenuePintDisplays`), or no figure for an
+//      estimate.
 //   3. THIS IS A PUB'S CARD, NOT THE HOMEPAGE'S. The homepage share card holds
 //      no figure of its own (docs/rules/app-landing-city-and-listing-pages.md);
 //      that rule is about the invite preview and is untouched by this one.
@@ -108,9 +108,12 @@ function legacyPintMapUrl(venueId: string): Route {
   );
 }
 
-/** The card image a pint share link previews. The id is all it is told. */
+/**
+ * The card image a pint share link previews. The id is all it is told. Apps
+ * keep a picture by its address. Raise `v` when the pictures they hold are wrong.
+ */
 export function pintShareCardImageUrl(venueId: string): string {
-  return `/api/pint-card?venue=${encodeURIComponent(venueId)}`;
+  return `/api/pint-card?v=2&venue=${encodeURIComponent(venueId)}`;
 }
 
 /** Whether a query asks for a pint card, and for which venue. */

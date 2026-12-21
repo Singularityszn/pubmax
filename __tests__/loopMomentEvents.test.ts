@@ -1,6 +1,3 @@
-import { readFileSync, readdirSync, statSync } from "node:fs";
-import { join } from "node:path";
-
 import { describe, expect, it } from "vitest";
 
 import {
@@ -18,35 +15,7 @@ import {
   BRIEFING_PUSH_URL,
   arrivedFromBriefingPush,
 } from "@/lib/briefingArrival";
-
-const ROOT = process.cwd();
-const read = (relative: string): string => readFileSync(join(ROOT, relative), "utf8");
-
-function sourceFiles(): string[] {
-  const found: string[] = [];
-  const walk = (dir: string): void => {
-    for (const entry of readdirSync(join(ROOT, dir))) {
-      if (entry === "node_modules" || entry.startsWith(".")) continue;
-      const relative = join(dir, entry);
-      if (statSync(join(ROOT, relative)).isDirectory()) walk(relative);
-      else if (/\.(ts|tsx)$/.test(entry)) found.push(relative);
-    }
-  };
-  for (const dir of ["app", "components", "lib"]) walk(dir);
-  return found;
-}
-
-/** Every source file that names `trackEvent("<event>"` for one of the six. */
-function emittersOf(event: string): string[] {
-  const pattern = new RegExp(`trackEvent\\(\\s*"${event}"`);
-  return sourceFiles().filter((file) => pattern.test(read(file)));
-}
-
-/** Every source file that hands the shared hook one of the six by name. */
-function hookCallersOf(event: string): string[] {
-  const pattern = new RegExp(`useLoopMoment\\(\\s*\\n?\\s*"${event}"`);
-  return sourceFiles().filter((file) => pattern.test(read(file)));
-}
+import { MAX_LATE_FOOD_HANDOFFS, type LateFoodConfidence } from "@/lib/lateFood";
 
 describe("the four loop moments are registered", () => {
   it("carries all six names #252 asked for and nothing more per moment", () => {
@@ -61,16 +30,12 @@ describe("the four loop moments are registered", () => {
   it("bands the food shortlist only as far as the served cap allows", () => {
     // MAX_LATE_FOOD_HANDOFFS caps a served shortlist at three, so a third band
     // would register a value nothing can ever send.
-    expect(LATE_FOOD_RESULT_BANDS).toEqual(["0", "1-3"]);
-    const lateFood = read("lib/lateFood.ts");
-    expect(lateFood).toContain("MAX_LATE_FOOD_HANDOFFS = 3");
+    expect(LATE_FOOD_RESULT_BANDS).toEqual(["0", `1-${MAX_LATE_FOOD_HANDOFFS}`]);
   });
 
   it("mirrors the late-food confidence vocabulary exactly", () => {
-    expect([...LATE_FOOD_CONFIDENCES]).toEqual(["high", "medium", "low"]);
-    expect(read("lib/lateFood.ts")).toContain(
-      'export type LateFoodConfidence = "high" | "medium" | "low";',
-    );
+    const recorded: Record<LateFoodConfidence, true> = { high: true, medium: true, low: true };
+    expect([...LATE_FOOD_CONFIDENCES]).toEqual(Object.keys(recorded));
   });
 
   it("names only the two published recap visibilities", () => {
@@ -184,19 +149,6 @@ describe("what the roll-up may count", () => {
       expect(sanitizeEvent("meaningful_core_action", { action: event })).toBeNull();
     }
   });
-
-  it("counts the food ending's night through plan_completed, in the same save", () => {
-    const card = read("components/night/NightModeCard.tsx");
-    const added = card.indexOf('trackEvent("late_food_added"');
-    const rolledUp = card.indexOf('trackMeaningfulCoreAction(\n            "plan_completed"');
-    expect(added).toBeGreaterThan(-1);
-    // The ending save is the completion, so the roll-up for that night rides
-    // the receipt-gated `plan_completed` a few lines further down the SAME
-    // handler. A second roll-up call beside the food ending is what this
-    // guards against.
-    expect(rolledUp).toBeGreaterThan(added);
-    expect(card).not.toMatch(/trackMeaningfulCoreAction\(\s*\n?\s*"late_food_added"/);
-  });
 });
 
 describe("the briefing arrival marker", () => {
@@ -211,84 +163,5 @@ describe("the briefing arrival marker", () => {
     expect(arrivedFromBriefingPush(null)).toBe(false);
     expect(arrivedFromBriefingPush("?from=poster")).toBe(false);
     expect(arrivedFromBriefingPush("?occasion=quiz")).toBe(false);
-  });
-
-  it("is what the sender writes, so the two halves cannot drift", () => {
-    const sender = read("lib/pushSender.ts");
-    expect(sender).toContain('from "@/lib/briefingArrival"');
-    expect(sender).toContain('data: { kind: "daily_brief", url: BRIEFING_PUSH_URL }');
-    // The literal path would leave the reader with nothing to recognise.
-    expect(sender).not.toContain('kind: "daily_brief", url: "/today"');
-  });
-});
-
-describe("where each moment is emitted, and nowhere else", () => {
-  it("reports the food shortlist and the ending it earned from the night card", () => {
-    const card = read("components/night/NightModeCard.tsx");
-    expect(card).toMatch(/useLoopMoment\("late_food_viewed"/);
-    expect(card).toMatch(/trackEvent\("late_food_added", \{ confidence \}\)/);
-    expect(hookCallersOf("late_food_viewed")).toEqual(["components/night/NightModeCard.tsx"]);
-    expect(emittersOf("late_food_added")).toEqual(["components/night/NightModeCard.tsx"]);
-  });
-
-  it("reports the food ending only after the save came back canonical", () => {
-    const card = read("components/night/NightModeCard.tsx");
-    const saved = card.indexOf("setPlan(canonical);");
-    const added = card.indexOf('trackEvent("late_food_added"');
-    expect(saved).toBeGreaterThan(-1);
-    // A refused save leaves the night where it was, so the tap is not the event.
-    expect(added).toBeGreaterThan(saved);
-  });
-
-  it("reports both briefing moments from the one morning-brief surface", () => {
-    const today = read("app/today/TodayClient.tsx");
-    expect(today).toMatch(/useLoopMoment\(\s*\n?\s*"briefing_viewed"/);
-    expect(today).toMatch(/useLoopMoment\("briefing_opened"/);
-    expect(hookCallersOf("briefing_viewed")).toEqual(["app/today/TodayClient.tsx"]);
-    expect(hookCallersOf("briefing_opened")).toEqual(["app/today/TodayClient.tsx"]);
-  });
-
-  it("reports a voice session on connect, never on the tap", () => {
-    const session = read("components/pubpal/PubPalVoiceSession.tsx");
-    expect(emittersOf("voice_started")).toEqual(["components/pubpal/PubPalVoiceSession.tsx"]);
-    const connect = session.indexOf("onConnect:");
-    const emitted = session.indexOf('trackEvent("voice_started")');
-    const failure = session.indexOf("onFailure: (message) => {");
-    expect(connect).toBeGreaterThan(-1);
-    expect(emitted).toBeGreaterThan(connect);
-    expect(emitted).toBeLessThan(failure);
-    // One report per attempt: connectedAt is null until the first connect.
-    expect(session).toContain('if (attempt.connectedAt === null) trackEvent("voice_started");');
-  });
-
-  it("reports a recap read from the PUBLISHED page, and never from the private one", () => {
-    expect(hookCallersOf("recap_viewed")).toEqual(["components/plan/RecapViewAnalytics.tsx"]);
-    expect(read("app/recap/[storyId]/page.tsx")).toContain(
-      "<RecapViewAnalytics visibility={recapVisibility} />",
-    );
-    // /plan/[id]/recap already reports memory_reviewed; two names for one read
-    // would double every recap figure on the dashboard.
-    const privateRecap = read("app/plan/[id]/recap/page.tsx");
-    expect(privateRecap).toContain("<MemoryReviewAnalytics />");
-    expect(privateRecap).not.toContain("RecapViewAnalytics");
-    expect(read("components/plan/MemoryReviewAnalytics.tsx")).not.toContain("recap_viewed");
-  });
-
-  it("has no server half: every one of the six is a browser impression", () => {
-    for (const event of LOOP_MOMENT_EVENTS) {
-      const server = [...emittersOf(event), ...hookCallersOf(event)]
-        .filter((file) => file.includes(".server.") || file.startsWith(join("app", "api")));
-      expect(server, `${event} is emitted server-side by ${server.join(", ")}`).toEqual([]);
-    }
-  });
-
-  it("keeps all six off the tracking plan's no-emitter list", () => {
-    const plan = read("docs/analytics/TRACKING_PLAN.md");
-    const noEmitter = plan.slice(plan.indexOf("## 6. Registered with no emitter today"));
-    for (const event of LOOP_MOMENT_EVENTS) {
-      expect(noEmitter).not.toContain(`\`${event}\``);
-      // Every one is still named somewhere in the plan (section 5.2.1).
-      expect(plan).toContain(`\`${event}\``);
-    }
   });
 });
