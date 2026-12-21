@@ -2,12 +2,10 @@ import { useCallback, useRef, type RefObject } from "react";
 
 import { currentCameraRequestToken, isLatestCameraRequest, nextCameraRequestToken } from "@/lib/cameraIntent";
 import type { CityId } from "@/lib/cities";
-import { haversineKm } from "@/lib/haversine";
-import { requestCurrentPosition } from "@/lib/mapLocationExposure";
 import { writeMapChosenArea } from "@/lib/mapChosenArea";
 import { latchMapReaderLocationWatch, renewMapReaderLocationWatch } from "@/lib/mapReaderPosition";
 import {
-  NEAR_ME_LOCATION_OPTIONS, NEAR_ME_UPDATE_OPTIONS, nearMeLocationFailure, nearMeLocationMessage, nearMeUpdateMessage,
+  isSamePlace, nearMeLocationFailure, nearMeLocationMessage, nearMeUpdateMessage, requestNearMePosition, type NearMeFix,
 } from "@/lib/nearMeLocation";
 
 type UserLocation = { lat: number; lng: number };
@@ -19,14 +17,11 @@ export type PendingNearMeRequest = NearMeRequest & { location: UserLocation } & 
   | { kind: "crawl"; stopCount: number }
 );
 
-/** A page that already has the reader's place asks the device again. A first answer may be a recent position. */
-function requestPosition(askAgain: boolean, onPosition: PositionCallback, onError: PositionErrorCallback): void {
-  if (askAgain) renewMapReaderLocationWatch();
-  requestCurrentPosition(onPosition, onError, askAgain ? NEAR_ME_UPDATE_OPTIONS : NEAR_ME_LOCATION_OPTIONS);
+/** After an answer the map asks the device again. A first answer may be a recent position. */
+function requestPosition(last: NearMeFix | null, onFix: (fix: NearMeFix) => void, onError: PositionErrorCallback): void {
+  if (last) renewMapReaderLocationWatch();
+  requestNearMePosition(last, onFix, onError);
 }
-
-/** Two fixes this close are one place: a phone that lies still drifts by a few metres. */
-const SAME_PLACE_KM = 0.025;
 
 export function useNearMeRequests({
   cityId, stopCount, answeredLocation, invalidatePrivateCamera, setNearbyError, setNearbyLoading,
@@ -45,8 +40,8 @@ export function useNearMeRequests({
   openChooseAreaRef: RefObject<(note?: string | null, openingFlow?: boolean) => void>;
 }) {
   const activeRequest = useRef<NearMeRequest | null>(null);
-  /** An earlier press already placed the reader, so the next one must ask the device again. */
-  const placed = useRef(false);
+  /** The last answer. An earlier press already placed the reader, so the next one must ask the device again. */
+  const answered = useRef<NearMeFix | null>(null);
   const beginRequest = useCallback((requestToken: number) => {
     const request: NearMeRequest = {
       requestToken,
@@ -77,10 +72,10 @@ export function useNearMeRequests({
       setNearbyError(nearMeLocationMessage("unsupported"));
       return;
     }
-    requestPosition(placed.current, (position) => {
+    requestPosition(answered.current, (fix) => {
       if (!request.isCurrent()) return;
-      const location = { lat: position.coords.latitude, lng: position.coords.longitude };
-      placed.current = true;
+      const location = { lat: fix.lat, lng: fix.lng };
+      answered.current = fix;
       setUserLocation(location);
       latchMapReaderLocationWatch();
       invalidatePrivateCamera();
@@ -107,12 +102,12 @@ export function useNearMeRequests({
       refuse(nearMeLocationMessage("unsupported"));
       return;
     }
-    requestPosition(mode === "update" || (mode === "tap" && placed.current), (position) => {
+    const last = answered.current ?? (mode === "update" && answeredLocation ? { ...answeredLocation, at: 0 } : null);
+    requestPosition(mode === "update" || mode === "tap" ? last : null, (fix) => {
       if (!request.isCurrent()) return;
-      placed.current = true;
-      const location = { lat: position.coords.latitude, lng: position.coords.longitude };
-      if (mode === "update" && answeredLocation &&
-        haversineKm([answeredLocation.lng, answeredLocation.lat], [location.lng, location.lat]) <= SAME_PLACE_KM) {
+      answered.current = fix;
+      const location = { lat: fix.lat, lng: fix.lng };
+      if (mode === "update" && answeredLocation && isSamePlace(answeredLocation, location)) {
         setUserLocation(answeredLocation);
         request.finish();
         return;

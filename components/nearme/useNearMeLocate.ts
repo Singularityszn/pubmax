@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 
-import { requestCurrentPosition } from "@/lib/mapLocationExposure";
-import { NEAR_ME_LOCATION_OPTIONS, NEAR_ME_UPDATE_OPTIONS } from "@/lib/nearMeLocation";
+import { requestNearMePosition, type NearMeFix } from "@/lib/nearMeLocation";
 
 type NearMeRefusal = "denied" | "unavailable";
 type LocationError = Pick<GeolocationPositionError, "code">;
@@ -38,6 +37,7 @@ export function useNearMeLocate({
 }): { locate: () => void; awaitingHost: RefObject<number | null>; update: NearMeUpdate } {
   const awaitingHost = useRef<number | null>(null);
   const askedFrom = useRef(near);
+  const answered = useRef<NearMeFix | null>(null);
   const [update, setUpdate] = useState<NearMeUpdate>(null);
   const hostLocate = host?.locate;
   const locating = host?.locating ?? false;
@@ -75,15 +75,12 @@ export function useNearMeLocate({
       hostLocate(refused);
       return;
     }
-    requestCurrentPosition(
-      (position) => {
-        if (!ownsAsk()) return;
-        setUpdate(null);
-        answerLocation(position.coords.latitude, position.coords.longitude);
-      },
-      refused,
-      held ? NEAR_ME_UPDATE_OPTIONS : NEAR_ME_LOCATION_OPTIONS,
-    );
+    requestNearMePosition(held ? answered.current : null, (fix) => {
+      if (!ownsAsk()) return;
+      answered.current = fix;
+      setUpdate(null);
+      answerLocation(fix.lat, fix.lng);
+    }, refused);
   }, [answerLocation, answerWithoutFix, askRef, beginAnswer, held, hostLocate, isOpen, near, showWait]);
 
   useEffect(() => {

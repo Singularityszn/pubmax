@@ -1,7 +1,6 @@
 "use client";
 
-import { requestCurrentPosition } from "@/lib/mapLocationExposure";
-import { NEAR_ME_LOCATION_OPTIONS, NEAR_ME_UPDATE_OPTIONS } from "@/lib/nearMeLocation";
+import { requestNearMePosition, type NearMeFix } from "@/lib/nearMeLocation";
 import type { NearMeUpdate } from "@/components/nearme/useNearMeLocate";
 import NearMeUpdateButton, { NearMeUpdateNote, nearMeUpdateLine } from "@/components/nearme/NearMeUpdateButton";
 import { ReadyButton } from "@/components/ui/ready-button";
@@ -327,6 +326,7 @@ export default function NearDeskNow({
     pickPatch(rememberedPatch ?? CENTRAL_PATCH, reason);
   }, [pickPatch]);
 
+  const answered = useRef<NearMeFix | null>(null);
   const locate = useCallback(() => {
     const refuse = (reason: Exclude<PatchReason, null>) => {
       if (held) setUpdate(reason === "denied" ? "denied" : "unavailable");
@@ -338,9 +338,11 @@ export default function NearDeskNow({
     }
     const generation = beginAnswer(held ? "waiting" : null);
     if (!held) setState("requesting");
-    requestCurrentPosition(
-      (position) => {
+    requestNearMePosition(
+      held ? answered.current : null,
+      (fix) => {
         if (!ownsAnswer(generation)) return;
+        answered.current = fix;
         void loadPack().then((loaded) => {
           if (!ownsAnswer(generation)) return;
           if (loaded.status === "failed") {
@@ -353,10 +355,7 @@ export default function NearDeskNow({
             }, null, null, null);
             return;
           }
-          const anchor = {
-            lat: position.coords.latitude,
-            lng: position.coords.longitude,
-          };
+          const anchor = { lat: fix.lat, lng: fix.lng };
           const ranked = rankDeskNearMe(
             anchor.lat,
             anchor.lng,
@@ -375,7 +374,6 @@ export default function NearDeskNow({
         if (!ownsAnswer(generation)) return;
         refuse(error.code === error.PERMISSION_DENIED ? "denied" : "unavailable");
       },
-      held ? NEAR_ME_UPDATE_OPTIONS : NEAR_ME_LOCATION_OPTIONS,
     );
   }, [answerWithoutFix, applyAnswer, beginAnswer, held, loadPack, ownsAnswer]);
 

@@ -390,6 +390,11 @@ describe.each(["pint", "desk"] as const)("%s answer ownership", (mode) => {
 
     locations.shift();
     await act(async () => completeLocation(outcome));
+    if (outcome === "unavailable") {
+      // The browser's stored position is the last hope.
+      locations.shift();
+      await act(async () => completeLocation(outcome));
+    }
     expect(host.textContent).toContain(pub);
     expect(button()?.textContent).toContain("Update location");
     expect(host.textContent?.includes("Still showing your last")).toBe(outcome !== "success");
