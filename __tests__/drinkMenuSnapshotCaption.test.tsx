@@ -20,6 +20,7 @@ import { describe, expect, it, onTestFinished, vi } from "vitest";
 
 import { venueDisplayMenuUpdates } from "@/lib/venuePriceUpdates";
 import { applyDrinkPriceUpdatesToMenu } from "@/lib/drinkPriceUpdates";
+import { DrinkPricesSection } from "@/app/pubs/[id]/DrinkPricesSection";
 import DrinkMenu from "@/components/drinks/DrinkMenu";
 
 import type { Drink } from "@/lib/drinks";
@@ -161,4 +162,30 @@ it("shows the restricted branch serving but only offers comparisons for the ordi
   expect(extra).toContain("£3.99");
   expect(extra).not.toContain("Compare nearby pubs");
   expect(line("Sharp's Doom Bar")).toContain("Compare nearby pubs");
+});
+
+it.each([
+  [undefined, "Pint (assumed)"],
+  ["Pint", "Pint"],
+  ["330ml", "330ml"],
+] as const)("distinguishes a Pint Prices table from its stated serving of %s in both menus", (servingSize, text) => {
+  const venueId = "venue-uk-w361337827";
+  const beer = {
+    venueId, name: "Air Hostess", lane: "listing-site" as const, standing: "listed" as const,
+    category: "beer", servingSize, drinkLabel: "AMSTEL", priceGbp: 4.8,
+    sourceUrl: "https://www.pint-prices.com/pub/NG12%204EA/The%20Air%20Hostess", publisher: "Pint Prices",
+    observedAt: "2026-07-03T23:10:47+00:00", basis: null, sampleSize: null,
+  };
+  const drinks = applyDrinkPriceUpdatesToMenu(venueId, [], venueDisplayMenuUpdates([beer]));
+  const map = renderToStaticMarkup(createElement(DrinkMenu, {
+    venueId, venueKind: "pub", venueName: beer.name, drinks,
+  }));
+  const page = renderToStaticMarkup(createElement(DrinkPricesSection, {
+    prices: { status: "ready", rows: [beer] },
+  }));
+  for (const menu of [map, page]) {
+    expect(menu).toContain("£4.80");
+    expect(menu).toContain(">" + text + "<");
+  }
+  expect(drinks[0]?.servingSize).toBe(servingSize);
 });

@@ -6,7 +6,9 @@ import { normalizeBeer } from "@/lib/beers";
 import { isBranchBeerMenu } from "@/lib/branchPriceSource";
 import { londonDayKey } from "@/lib/londonHour";
 import type { PubPintRow } from "@/lib/pubPintRows";
-import { effectiveBeerServing, isBeerPintBundleRow } from "@/lib/beerPintServing";
+import { effectiveBeerServing, isBeerPintBundleRow, isRecordedPintPrice } from "@/lib/beerPintServing";
+import { withoutEarlierMenuCopies } from "@/lib/menuPriceColumns";
+import { columnPriceLabel, menuServingLabel } from "@/lib/menuServingLabel";
 import { categoryLabel, DRINK_CATEGORIES, isDrinkCategory, type DrinkCategory } from "@/lib/drinks";
 import { isListedMenuRow, type UkPriceBundleRow } from "@/lib/ukPriceBundle";
 import type { ukPriceBundleRowsFor } from "@/lib/ukPriceBundle.server";
@@ -24,10 +26,12 @@ type Rows = Line[];
 
 function menuRows(prices: readonly UkPriceBundleRow[]): Rows {
   const seen = new Set<string>();
-  return prices.filter(isListedMenuRow).flatMap((row) => {
+  return withoutEarlierMenuCopies(prices.filter(isListedMenuRow)).flatMap((row) => {
     const category = isDrinkCategory(row.category) ? row.category : "other";
     const name = row.drinkLabel ?? (isDrinkCategory(row.category) ? categoryLabel(row.category) : row.category);
-    const size = effectiveBeerServing(row.category, row.servingSize ?? null, row.drinkLabel);
+    const size = row.priceColumn === undefined
+      ? menuServingLabel(row.category, row.servingSize ?? null, row.drinkLabel, row.publisher)
+      : columnPriceLabel(row.priceColumn);
     const serving = size && size.toLowerCase() !== "unknown" && size.toLowerCase() !== name.trim().toLowerCase() ? size : null;
     const price = formatPrice(row.priceGbp);
     const key = JSON.stringify([name, serving?.toLowerCase(), price]);
@@ -36,6 +40,30 @@ function menuRows(prices: readonly UkPriceBundleRow[]): Rows {
     const pint = !row.menuOnly && isBeerPintBundleRow(row);
     return [{ name, serving, price, category, pintPrice: pint ? row.priceGbp : null }];
   });
+}
+
+// Match the whole name on individual menus. A brand search can match a
+// different beer from the same brewery, such as Camden Pale and Camden Hells.
+function pourName(name: string): string {
+  return name.trim().toLowerCase().replace(/\s+/g, " ")
+    .replace(/^birra moretti$/, "moretti")
+    .replace(/^inch(?:['’]s)?(?: cider)?$/, "inch");
+}
+
+export function pintsOutsideMenu(prices: readonly UkPriceBundleRow[], pints: PubPintRow[]): PubPintRow[] {
+  if (!pints.length) return pints;
+  const listed = prices.filter((row) => row.drinkLabel && !row.menuOnly && isListedMenuRow(row) &&
+    (isBeerPintBundleRow(row) || (row.servingSize === "unknown" && isRecordedPintPrice(row)) ||
+      (row.category === "other" && pourName(row.drinkLabel) === "inch")));
+  return pints.filter((pint) => !listed.some((row) => {
+    if (pourName(row.drinkLabel!) !== pourName(pint.name)) return false;
+    const serving = effectiveBeerServing(row.category, row.servingSize ?? null, row.drinkLabel);
+    if (!/^(?:pint|568 ?ml)$/i.test(serving ?? "")) return false;
+    if (row.priceGbp === pint.price) return true;
+    // A defaulted size can repeat the same amount, but cannot retire a different price.
+    return /^(?:pint|568 ?ml|(?:1\s*)?pt)$/i.test(row.servingSize?.trim() ?? "") && !!pint.receipt.observedOn &&
+      londonDayKey(Date.parse(row.observedAt)) > pint.receipt.observedOn;
+  }));
 }
 
 // The older London price list and the new branch menu can name the same
