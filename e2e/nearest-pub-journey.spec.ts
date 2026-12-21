@@ -272,6 +272,9 @@ test("phone Map refreshes its nearest supplied pub after Saved only and feature 
   await expect(nearest(answer)).toHaveCount(0);
   await answer.getByRole("button", { name: "Clear filters", exact: true }).click();
   await expectSeparateAnswers(answer);
+  // The pressed button left the page, so focus stays in the sheet and the new headline is announced.
+  await expect(answer.locator(".nmn")).toBeFocused();
+  await expect(answer.locator('.nmn > [role="status"]')).toHaveText(await answer.locator(".nmnHeadline").last().innerText());
   await page.screenshot({ path: testInfo.outputPath("map-cleared-nearest.png") });
   expect(errors).toEqual([]);
 });
