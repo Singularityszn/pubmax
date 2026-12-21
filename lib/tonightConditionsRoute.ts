@@ -1,4 +1,4 @@
-import { DEFAULT_CITY_ID, getCity, pointInCityBounds, type CityId } from "@/lib/cities";
+import { DEFAULT_CITY_ID, type CityId } from "@/lib/cities";
 import { loadConciergeVenues } from "@/lib/concierge/venues.server";
 import type { ConciergeVenue } from "@/lib/concierge/rank";
 import {
@@ -7,6 +7,7 @@ import {
   type NightAreaSlug,
 } from "@/lib/nightAreas";
 import { latestWeatherForArea } from "@/lib/weatherSnapshots";
+import { londonWeatherCovers } from "@/lib/weatherAreaCoords";
 import { loadFreshWeatherSnapshot } from "@/lib/weatherFreshness.server";
 import { evaluateDrinkWeather } from "@/lib/drinkWeather";
 import { observationFacts } from "@/lib/weatherObservationCopy";
@@ -33,8 +34,7 @@ export async function resolveTonightConditions(
   options: ResolveConditionsOptions,
 ): Promise<TonightConditionsSummary | null> {
   const { point, now } = options;
-  // The weather feed covers London only. Another city gets no reading, never London's.
-  if (point && !pointInCityBounds(point[1], point[0], getCity(DEFAULT_CITY_ID))) return null;
+  if (point && !londonWeatherCovers(point[1], point[0])) return null;
   // The read Today makes: the cached reading when it is recent, else one live
   // top-up, else the cached or committed one. Two loaders gave two forecasts.
   const snapshot = options.snapshot ?? (await loadFreshWeatherSnapshot({ now })) ?? weatherSnapshot;

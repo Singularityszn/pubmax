@@ -519,6 +519,8 @@ type PubMapCanvasProps = {
   poiHidden?: Record<PoiCategory, boolean>;
   onPoiHiddenChange?: (next: PoiHiddenChange) => void;
   hideLayersControl?: boolean;
+  /** The weather is London's, so the line shows only while the map does. */
+  showConditions?: boolean;
   /**
    * Hands the owner the compass reset while the camera is off the city's
    * designed attitude, and null once it is back. The phone has no Layers
@@ -673,6 +675,7 @@ function withPubMapCanvasDefaults({
   userLocation = null,
   readerPosition = null,
   hideLayersControl = false,
+  showConditions,
   onCameraResetChange,
   venueDataFailed = false,
   listOpen = false,
@@ -714,6 +717,7 @@ function withPubMapCanvasDefaults({
     userLocation,
     readerPosition,
     hideLayersControl,
+    showConditions,
     onCameraResetChange,
     venueDataFailed,
     listOpen,
@@ -854,6 +858,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
     poiHidden: controlledPoiHidden,
     onPoiHiddenChange,
     hideLayersControl,
+    showConditions,
     onCameraResetChange,
     layersReaderKey,
     layersReaderPriceFilter,
@@ -4983,7 +4988,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
       {!hideLayersControl ? (
         <MapLayersControl
           cameraActions={mapViewActions}
-          conditions={cityId === DEFAULT_CITY_ID ? <ConditionsChip /> : null}
+          conditions={showConditions ? <ConditionsChip /> : null}
           poiHidden={poiHidden}
           onPoiHiddenChange={setPoiHidden}
           activeBandId={activeBandId}
