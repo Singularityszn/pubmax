@@ -31,8 +31,9 @@ function routeStopDiscWidth(zoom: number, walk: boolean): number {
   return 2 * (radius + stroke);
 }
 
-/** "Cafe Sol & The Ox": one line where it fits, so the name stays beside its disc. */
-function sharedStopName(names: readonly string[]): string {
+/** "Cafe Sol & The Ox": one line where it fits, so the name stays beside its disc. A sealed stop has no name. */
+function sharedStopName(stopNames: readonly string[]): string {
+  const names = stopNames.filter(Boolean);
   return names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} & ${names.at(-1)}`;
 }
 
