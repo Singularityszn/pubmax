@@ -4261,7 +4261,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
         filteredVenueCount={filteredVenueCount}
         lastOrdersFailed={lastOrdersFailed}
         searchableVenueCount={venues.length}
-        searchPicked={Boolean(searchPickedVenueId)}
+        searchPicked={Boolean(searchPickedVenueId)} ukBaseStatus={ukBaseStatus} savedOnly={savedOnly}
         zoneIndex={zoneIndex}
         cityId={cityId}
         onUseMyLocation={showNearbyMap}

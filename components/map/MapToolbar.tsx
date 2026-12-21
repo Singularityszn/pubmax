@@ -2,9 +2,9 @@
 
 import { GlassWater, Route } from "lucide-react";
 import {
-  useCallback,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   useSyncExternalStore,
@@ -23,6 +23,9 @@ import PersonaLensPicker from "@/components/map/PersonaLensPicker";
 import PalHopGate from "@/components/wild/PalHopGate";
 import type { CityId } from "@/lib/cities";
 import { DEFAULT_CITY_ID } from "@/lib/cities";
+import { mapFiltersNarrow } from "@/lib/filterMapVenues";
+import { namesBasePlace } from "@/lib/mapSearchNameMatch";
+import type { UkBaseStreamStatus } from "@/lib/ukBasePubs";
 import { FINE_POINTER_QUERY } from "@/lib/useFinePointer";
 import {
   activeDrinkLane,
@@ -45,7 +48,6 @@ import { useSpringValue } from "@/lib/useSpringValue";
 import type { ZonePintIndex } from "@/lib/zones";
 import { lazyPanel, SEARCH_CHUNK_RELOAD_KEY } from "@/components/map/lazyPanel";
 import type { MapSearchSuggestProps } from "@/components/map/MapSearchSuggest";
-import type { MapSearchAnswer } from "@/components/map/useMapSearchMiss";
 import { PLAN_HEADING } from "@/lib/planCopy";
 import { subscribeTwentyBuys, twentyBuysOn } from "@/lib/twentyBuys";
 
@@ -197,6 +199,8 @@ function planningControlLabel(open: boolean, walk: boolean, compact: boolean) {
   return open ? "Close plan" : PLAN_HEADING;
 }
 
+const UK_BASE_UNREAD: ReadonlySet<UkBaseStreamStatus> = new Set(["loading", "unavailable", "zoom_required"]);
+
 type MapToolbarProps = {
   restaurantLayerAvailable?: boolean;
   query: string;
@@ -254,6 +258,9 @@ type MapToolbarProps = {
   lastOrdersFailed?: boolean;
   /** The reader picked a place from the search list for the query in the box. */
   searchPicked: boolean;
+  /** The read of `searchProps.ukBasePubs`: an empty list is an answer only once it is read. */
+  ukBaseStatus: UkBaseStreamStatus;
+  savedOnly: boolean;
   /** Number of venues available to search; zero means the index is unavailable/empty. */
   searchableVenueCount: number;
   /** Per-zone median pint index for the zone picker's tappable detail. */
@@ -323,6 +330,8 @@ export default function MapToolbar({
   filteredVenueCount,
   lastOrdersFailed = false,
   searchPicked,
+  ukBaseStatus,
+  savedOnly,
   searchableVenueCount,
   zoneIndex,
   cityId = DEFAULT_CITY_ID,
@@ -474,20 +483,26 @@ export default function MapToolbar({
   const laneAvailable = experienceLens === "all";
   const showPintBrand = laneAvailable && activeLane === "beer";
   const trimmedQuery = query.trim();
-  // The count holds our own venues of this city only. The list also reads the
-  // other cities, areas, stations and UK pubs, so only its answer can deny a match.
-  const listCityId = searchProps?.cityId;
-  const [answer, setAnswer] = useState<{ cityId?: CityId; query: string; hasRow: boolean } | null>(null);
-  const readAnswer = useCallback<MapSearchAnswer>((asked, hasRow) => {
-    setAnswer({ cityId: listCityId, query: asked, hasRow });
-  }, [listCityId]);
-  const listHasNone = answer?.query === trimmedQuery && answer.cityId === listCityId && !answer.hasRow;
-  const showNoSearchMatches = !detailOpen && !searchPicked && listHasNone && searchFoundNothing({
+  const noVenueMatches = !detailOpen && !searchPicked && !UK_BASE_UNREAD.has(ukBaseStatus) && searchFoundNothing({
     searchSettled,
     searchableVenueCount,
     trimmedQuery,
     filteredVenueCount,
   });
+  // The count holds our own venues only. The map and the search list also carry
+  // the OpenStreetMap pubs and bars.
+  const basePubs = searchProps?.ukBasePubs;
+  const showNoSearchMatches = useMemo(
+    () => noVenueMatches && !namesBasePlace(basePubs ?? [], trimmedQuery),
+    [basePubs, noVenueMatches, trimmedQuery],
+  );
+  const narrowed = savedOnly || Boolean(budgetChip) || experienceLens !== "all" || mapFiltersNarrow(filters);
+  // The list reads the other cities, areas and stations too, and loads them on this focus.
+  function openSearchList() {
+    const field = toolbarRef.current?.querySelector<HTMLInputElement>(".mapToolbarSearch input");
+    field?.focus();
+    field?.click();
+  }
   const changeExperienceLens = (next: MapExperienceLens) => {
     // An experience view stands every drink control down, so the drink panel
     // may not stay open under it.
@@ -526,7 +541,7 @@ export default function MapToolbar({
         {searchProps || searchContent ? (
           <div className="mapToolbarSearch">
             {searchProps ? (
-              <MapSearchSuggest {...searchProps} placeholder="Search" onAnswer={readAnswer} />
+              <MapSearchSuggest {...searchProps} placeholder="Search" />
             ) : searchContent}
           </div>
         ) : null}
@@ -649,14 +664,19 @@ export default function MapToolbar({
           aria-atomic="true"
         >
           <span className="mapToolbarSearchStatusCopy">
-            <span>No venues match &apos;</span>
+            <span>No venues on this map match “</span>
             <span className="mapToolbarSearchQuery" title={trimmedQuery}>
               {trimmedQuery}
             </span>
             <span className="mapToolbarSearchQualifier">
-              &apos; with your current filters.
+              ”{narrowed ? " with your current filters" : ""}.
             </span>
           </span>
+          {searchProps ? (
+            <button type="button" className="mapToolbarSearchRecovery" onClick={openSearchList}>
+              Search all places
+            </button>
+          ) : null}
           <button
             type="button"
             className="mapToolbarSearchRecovery"
