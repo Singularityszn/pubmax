@@ -90,6 +90,13 @@ const LOCATION_REQUEST_SYNTAX = [
   },
 ];
 
+const PHOTO_LIBRARY_SYNTAX = [
+  {
+    selector: "JSXOpeningElement[name.name='input'] > JSXAttribute[name.name='capture']",
+    message: "On an iPhone, capture opens the camera and hides the photo library. Only a button that names the camera may use it.",
+  },
+];
+
 // A typed-route call given a Route value names its type argument, so tsc
 // skips inferring it against every route. The inference cost about 2 s a call
 // and ran the full typecheck out of memory. A literal href keeps inference.
@@ -215,7 +222,7 @@ const eslintConfig = [
   {
     files: ["app/**/*.{jsx,tsx}", "components/**/*.{jsx,tsx}"],
     rules: {
-      "no-restricted-syntax": ["error", ...RETIRED_FLAG_SYNTAX, ...TYPED_ROUTE_SYNTAX, ...LOCATION_REQUEST_SYNTAX, ...PRICE_SOURCE_HREF_SYNTAX],
+      "no-restricted-syntax": ["error", ...RETIRED_FLAG_SYNTAX, ...TYPED_ROUTE_SYNTAX, ...LOCATION_REQUEST_SYNTAX, ...PRICE_SOURCE_HREF_SYNTAX, ...PHOTO_LIBRARY_SYNTAX],
     },
   },
   {

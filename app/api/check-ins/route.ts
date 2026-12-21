@@ -67,13 +67,17 @@ export async function GET(request: Request): Promise<Response> {
     const headers = new Headers(request.headers);
     headers.delete("cookie");
     const access = await requireVerifiedSocialActor(new Request(request.url, { headers }));
-    if (!access.ok) return jsonNoStore({ checkIns: [] }, { status: 200 });
+    if (!access.ok) return access.retryable ? unreadCheckIns() : jsonNoStore({ checkIns: [] }, { status: 200 });
     const checkIns = await projectPublicAuthors(await visibleCheckInsForViewer(access.actor));
     return jsonNoStore({ checkIns }, { status: 200 });
   } catch {
-    // Fail-soft read: an empty list keeps the feed tab honest, never a crash.
-    return jsonNoStore({ checkIns: [] }, { status: 200 });
+    return unreadCheckIns();
   }
+}
+
+/** An empty list says that nobody is out, so a read that failed never answers with one. */
+function unreadCheckIns(): Response {
+  return publicApiError("Could not check who is out. Try again.", "STORE_UNAVAILABLE", 503, { retryable: true });
 }
 
 async function ownCheckIn(request: Request): Promise<Response> {

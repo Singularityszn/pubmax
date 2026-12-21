@@ -22,8 +22,7 @@ import type { AnalyticsEventName, AnalyticsProps } from "@/lib/analyticsEvents";
  * which is what keeps a moment from being reported off a value still loading.
  *
  * There is no server half. Every one of these events is a browser impression,
- * so a route handler emitting the same name would be a second count of one
- * read; `__tests__/loopMomentEvents.test.ts` sweeps the tree for one.
+ * so a route handler emitting the same name would be a second count of one read.
  */
 export function useLoopMoment(
   name: AnalyticsEventName,

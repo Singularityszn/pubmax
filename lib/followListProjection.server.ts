@@ -1,10 +1,23 @@
 import "server-only";
 
+import { randomUUID } from "node:crypto";
+
 import { withdrawnHandles } from "@/lib/accountPublicAccess.server";
 import type { FollowListEntry } from "@/lib/followList";
 import { log } from "@/lib/log";
-import { normalizeHandle } from "@/lib/profiles";
+import { HANDLE_MAX, normalizeHandle } from "@/lib/profiles";
 import { profileStore, type ProfilePublicCard } from "@/lib/profileStore";
+
+/**
+ * The handle to read for this viewer. To everyone but its owner, a withdrawn
+ * handle becomes one that nobody has. The reads after this are then the reads of
+ * an unknown handle, so the answer, a failure and the time it takes are too.
+ */
+export async function handleToReadFor(viewer: { handle: string }, handle: string): Promise<string> {
+  if (normalizeHandle(viewer.handle) === handle) return handle;
+  if (!(await withdrawnHandles([handle])).has(handle)) return handle;
+  return randomUUID().replaceAll("-", "").slice(0, HANDLE_MAX);
+}
 
 /**
  * Public projection for the handles in a followers/following list.

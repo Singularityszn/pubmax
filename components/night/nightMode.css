@@ -326,6 +326,31 @@ html:has(.nightPill) {
   background: color-mix(in srgb, var(--ink) 5%, transparent);
 }
 
+.nightCard__foodPicker {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+}
+
+.nightCard__foodPicker > * {
+  margin: 0;
+}
+
+.nightCard__foodPicker > ul {
+  justify-self: stretch;
+}
+
+.nightCard__foodStatus {
+  display: grid;
+  gap: 6px;
+}
+
+/* Focus lands on these only when Retry leaves with its answer. They are no control, so they wear no ring. */
+.nightCard__foodPicker:focus,
+.nightCard__endingResult:focus {
+  outline: none;
+}
+
 .nightCard__endingResult strong {
   font-size: var(--text-sm);
 }
@@ -353,7 +378,7 @@ html:has(.nightPill) {
 
 .nightCard__foodList {
   display: grid;
-  gap: 6px;
+  gap: 10px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -361,17 +386,32 @@ html:has(.nightPill) {
 
 .nightCard__foodList li {
   display: grid;
-  gap: 2px;
-}
-
-.nightCard__foodList span {
-  font-weight: 700;
+  gap: 4px;
 }
 
 .nightCard__foodList small {
   color: var(--ink-soft);
   font-size: var(--text-xs);
-  text-transform: capitalize;
+}
+
+.nightCard__foodList .nightCard__endingLink {
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 8px 14px;
+  border-radius: var(--radius-sm);
+  text-align: left;
+  cursor: pointer;
+}
+
+.nightCard__foodList .nightCard__endingLink:disabled {
+  cursor: wait;
+}
+
+.nightCard__foodList .nightCard__endingLink[aria-disabled] {
+  border-style: dashed;
+  color: var(--ink-soft);
+  cursor: default;
 }
 
 .nightCard__endingLink {

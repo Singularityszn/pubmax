@@ -305,11 +305,9 @@ const nextConfig = {
     return config;
   },
   experimental: {
-    // Build CSS rides in the document, so the first paint does not wait for a
-    // stylesheet round trip. A document read from the network carries its CSS
-    // again on every visit. Needs `style-src 'unsafe-inline'`
-    // (lib/contentSecurityPolicy.mjs).
-    inlineCss: true,
+    // Leave `inlineCss` off. A prerendered page then carries its CSS as <style>
+    // and a page rendered per request links the same file. React crashes with
+    // error 137 when both forms meet in one navigation (vercel/next.js#102946).
     preloadEntriesOnStart: false,
     turbopackChunking: {
       minChunkSize: 200_000,

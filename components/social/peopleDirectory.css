@@ -6,6 +6,11 @@
   border-top: 1px solid var(--line);
 }
 
+/* Focus lands here only when Retry leaves with its answer. It is no control, so it wears no ring. */
+.peopleDir:focus {
+  outline: none;
+}
+
 .peopleDir__title {
   margin: 0;
   font-size: var(--text-lg);

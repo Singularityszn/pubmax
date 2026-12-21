@@ -6,14 +6,14 @@
 //
 // A one-way follow is NOT a friend here, which is why this is distinct from
 // /following. Same seam as the sibling routes (Supabase when configured, memory
-// otherwise) and the same fail-soft posture: a pure read that MUST never 500.
+// otherwise). A read that failed is a retryable 503, never an empty lot.
 
 import { jsonNoStore } from "@/lib/apiResponses";
 import { publicApiError } from "@/lib/apiError";
 import { withdrawnHandles } from "@/lib/accountPublicAccess.server";
+import { handleToReadFor } from "@/lib/followListProjection.server";
 import { followStore } from "@/lib/followStore";
 import { normalizeHandle } from "@/lib/profiles";
-import { handleWithdrawnFromCaller } from "@/lib/profileOwnership";
 import { assertServerEnv } from "@/lib/serverEnv";
 import { requireVerifiedSocialActor } from "@/lib/socialAccessServer";
 import {
@@ -43,19 +43,12 @@ export async function GET(
   if (!handle) return jsonNoStore({ lot: [] }, { status: 200 });
 
   try {
-    // The same gate as /followers and /following: a withdrawn handle reads
-    // like an unknown one, except to its own owner.
-    if (await handleWithdrawnFromCaller(request, handle)) {
-      return jsonNoStore({ lot: [] }, { status: 200 });
-    }
-    const mutuals = await followStore().listMutuals(handle);
+    const mutuals = await followStore().listMutuals(await handleToReadFor(access.actor, handle));
     // Withdrawn mutuals stay hidden from every reader, the owner included.
     const hidden = await withdrawnHandles(mutuals);
     const lot = mutuals.filter((entry) => !hidden.has(normalizeHandle(entry)));
     return jsonNoStore({ lot }, { status: 200 });
   } catch {
-    // Fail-soft: a backend error must not break the feed. The lane falls through
-    // to its "your lot is quiet" empty state.
-    return jsonNoStore({ lot: [] }, { status: 200 });
+    return publicApiError("Could not read this lot. Try again.", "STORE_UNAVAILABLE", 503, { retryable: true });
   }
 }

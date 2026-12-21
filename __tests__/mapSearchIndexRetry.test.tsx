@@ -34,6 +34,10 @@ vi.mock("@/lib/mapSearchIndexLoader", () => ({
 
 import MapSearchSuggest from "@/components/map/MapSearchSuggest";
 
+const NO_MATCH = "Nothing matching that";
+const NOT_CHECKED = "We couldn't check every pub.";
+const retryButton = () => [...container.querySelectorAll("button")].find((button) => button.textContent === "Retry");
+
 let container: HTMLDivElement;
 let root: Root | null = null;
 
@@ -122,6 +126,60 @@ describe("Map search index retry", () => {
     await act(async () => pending.resolve(COMPLETE_INDEX));
     await settle();
     expect(onSelectVenue.mock.calls).toEqual([["venue-eltcmh", "london"]]);
+  });
+
+  it.each([
+    ["is missing a city pack", () => Promise.resolve(PARTIAL_INDEX)],
+    ["did not load", () => Promise.reject(new Error("offline"))],
+  ])("does not call it a miss when the index %s, and reads it again on Retry", async (_case, unread) => {
+    loadMapSearchIndex.mockImplementationOnce(unread).mockResolvedValueOnce(COMPLETE_INDEX);
+    container = document.createElement("div");
+    document.body.append(container);
+    await act(async () => {
+      root = createRoot(container);
+      root.render(createElement(MapSearchSuggest, {
+        id: "map-search", mode: "overlay", cityId: "london", query: "Dark Horse", onQueryChange: vi.fn(),
+        venues: [], localities: [], userLocation: null, mapCenter: [-0.1276, 51.5072],
+        placeholder: "Search the map", onSelectVenue: vi.fn(), onFlyToArea: vi.fn(),
+      }));
+    });
+    await settle();
+    expect(container.textContent).toContain(NOT_CHECKED);
+    expect(container.textContent).not.toContain(NO_MATCH);
+
+    act(() => retryButton()!.click());
+    await settle();
+    expect(loadMapSearchIndex).toHaveBeenCalledTimes(2);
+    expect(container.textContent).toContain(NO_MATCH);
+    expect(container.textContent).not.toContain(NOT_CHECKED);
+  });
+
+  it("reads again on the desktop toolbar when a click on Retry gives the button no focus", async () => {
+    loadMapSearchIndex.mockResolvedValueOnce(PARTIAL_INDEX).mockResolvedValueOnce(COMPLETE_INDEX);
+    container = document.createElement("div");
+    document.body.append(container);
+    await act(async () => {
+      root = createRoot(container);
+      root.render(createElement(MapSearchSuggest, {
+        id: "map-search", mode: "toolbar", cityId: "london", query: "Dark Horse", onQueryChange: vi.fn(),
+        venues: [], localities: [], userLocation: null, mapCenter: [-0.1276, 51.5072],
+        placeholder: "Search the map", onSelectVenue: vi.fn(), onFlyToArea: vi.fn(),
+      }));
+    });
+    const input = container.querySelector("input")!;
+    act(() => { input.focus(); input.click(); });
+    await settle();
+    expect(container.textContent).toContain(NOT_CHECKED);
+    act(() => {
+      const press = new MouseEvent("mousedown", { bubbles: true, cancelable: true });
+      retryButton()!.dispatchEvent(press);
+      // Safari moves no focus to a clicked button, so an unstopped press only blurs the field.
+      if (!press.defaultPrevented) input.blur();
+    });
+    act(() => retryButton()?.click());
+    await settle();
+    expect(loadMapSearchIndex).toHaveBeenCalledTimes(2);
+    expect(container.textContent).toContain(NO_MATCH);
   });
 
   it("asks again on the next focus after an index missing a city pack", async () => {
@@ -260,10 +318,28 @@ it("recovers an off-screen UK pub only when the map has no match and discards a 
     expect(rows[0]?.getAttribute("data-venue-id")).toBe("venue-uk-n429269516");
     expect(rows[0]?.textContent).toContain("Market Place");
     expect(container.querySelector('[data-testid="map-search-no-results"]')).toBeNull();
-    request.mockRejectedValueOnce(new Error("offline"));
+    request.mockResolvedValueOnce(Response.json({ nationalStatus: "ready", nationalPubs: [] }));
     await show("Another pub");
     expect(container.querySelector('[data-venue-id="venue-uk-n429269516"]')).toBeNull();
-    expect(container.querySelector('[data-testid="map-search-no-results"]')).not.toBeNull();
+    expect(container.textContent).toContain(NO_MATCH);
+    expect(retryButton()).toBeUndefined();
+
+    // Offline, refused, and a 200 that says the national list did not load.
+    for (const [index, failed] of [
+      () => Promise.reject(new Error("offline")),
+      () => Promise.resolve(Response.json({ error: "Too many searches" }, { status: 429 })),
+      () => Promise.resolve(Response.json({ nationalStatus: "degraded", nationalPubs: [] })),
+    ].entries()) {
+      request.mockImplementationOnce(failed);
+      await show(`Unread pub ${index}`);
+      expect(container.textContent).toContain(NOT_CHECKED);
+      expect(container.textContent).not.toContain(NO_MATCH);
+    }
+    request.mockResolvedValueOnce(reply("venue-uk-n1", "Unread pub 2"));
+    act(() => retryButton()!.click());
+    await act(async () => vi.advanceTimersByTimeAsync(500).then(() => undefined));
+    expect(container.querySelector('[data-venue-id="venue-uk-n1"]')).not.toBeNull();
+    expect(container.textContent).not.toContain(NOT_CHECKED);
   } finally {
     vi.useRealTimers();
     vi.unstubAllGlobals();
