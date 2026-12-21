@@ -50,7 +50,7 @@ import type { Venue } from "@/lib/venues";
 import { venueKindLabel } from "@/lib/venueKindFilters";
 import { useDismissOnEscape } from "@/lib/useDismissOnEscape";
 import CompactVenuePrice from "@/components/map/CompactVenuePrice";
-import { NO_RESULTS_MESSAGE, UNREAD_SEARCH_SUBJECT, useMapSearchMiss } from "@/components/map/useMapSearchMiss";
+import { NO_RESULTS_MESSAGE, UNREAD_SEARCH_SUBJECT, useMapSearchMiss, type MapSearchAnswer } from "@/components/map/useMapSearchMiss";
 import MapSearchStatus from "@/components/map/MapSearchStatus";
 
 import "./mapSearchSuggest.css";
@@ -136,10 +136,11 @@ export type MapSearchSuggestProps = {
   onClose?: () => void;
   /** The answer to a drink or price question, shown above the name results. */
   priceResults?: ReactNode;
+  onAnswer?: MapSearchAnswer;
 };
 
 export default function MapSearchSuggest({
-  id, bindField, pendingEnter, openingMatches,
+  id, bindField, pendingEnter, openingMatches, onAnswer,
   mode = "overlay",
   cityId,
   query,
@@ -363,13 +364,8 @@ export default function MapSearchSuggest({
   const searchBusy = !querySettled || searchIndexLoading;
   const readFailed = indexUnread || national.failed;
   const { showEmptyLine, liveAnnouncement } = useMapSearchMiss({
-    showPanel,
-    trimmed,
-    deferredTrimmed,
-    querySettled,
-    searchIndexLoading,
-    hasResults,
-    readFailed,
+    showPanel, trimmed, deferredTrimmed, querySettled, searchIndexLoading, hasResults, readFailed, onAnswer,
+    hasRow: nearby || priceResults !== null || items.some((item) => item.type !== "pub"),
   });
 
   const activate = useCallback(

@@ -94,12 +94,6 @@ export function basePlaceNameTier(place: BasePlace, query: MapSearchQuery): Name
   return place.name && !place.unnamed ? placeNameTier(place, query, place.address) : null;
 }
 
-/** True when the search list would name one of these places for the query. */
-export function namesBasePlace(places: readonly BasePlace[], rawQuery: string): boolean {
-  const query = prepareMapSearchQuery(rawQuery);
-  return query !== null && places.some((place) => basePlaceNameTier(place, query) !== null);
-}
-
 export function mapSearchPreparedNameTier(names: readonly (string | PreparedName)[], query: MapSearchQuery): NameTier {
   let tier: 1 | 2 | 3 | 4 | null = null;
   for (const label of names) {

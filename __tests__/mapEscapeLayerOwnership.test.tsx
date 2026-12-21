@@ -67,7 +67,6 @@ function MapJourney() {
         searchSettled
         filteredVenueCount={10}
         searchPicked={false}
-        ukBaseStatus="ready"
         searchableVenueCount={10}
         zoneIndex={computeZonePintIndex([])}
         experienceLens="all"

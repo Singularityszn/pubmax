@@ -8,6 +8,9 @@ export const NO_RESULTS_MESSAGE = "Nothing matching that. Try a pub name or an a
 export const UNREAD_SEARCH_SUBJECT = "every pub";
 const NO_RESULTS_ANNOUNCE_DELAY_MS = 300;
 
+/** Whether the open list had a row, other than a pub that the map's own filters can hide. */
+export type MapSearchAnswer = (query: string, hasRow: boolean) => void;
+
 /**
  * A typed search that settled with nothing to show. The empty line shows at
  * once. The live region speaks it, and analytics counts it, only once the
@@ -22,6 +25,8 @@ export function useMapSearchMiss({
   searchIndexLoading,
   hasResults,
   readFailed,
+  hasRow,
+  onAnswer,
 }: {
   showPanel: boolean;
   trimmed: string;
@@ -30,15 +35,17 @@ export function useMapSearchMiss({
   searchIndexLoading: boolean;
   hasResults: boolean;
   readFailed: boolean;
+  hasRow: boolean;
+  onAnswer?: MapSearchAnswer;
 }): { showEmptyLine: boolean; liveAnnouncement: string } {
   const [announcedQuery, setAnnouncedQuery] = useState("");
   const lastAnnouncedQuery = useRef("");
-  const showEmptyLine =
-    showPanel &&
-    trimmed.length > 0 &&
-    querySettled &&
-    !searchIndexLoading &&
-    !hasResults;
+  const answered = showPanel && trimmed.length > 0 && querySettled && !searchIndexLoading;
+  const showEmptyLine = answered && !hasResults;
+
+  useEffect(() => {
+    if (answered && !readFailed) onAnswer?.(trimmed, hasRow);
+  }, [answered, hasRow, onAnswer, readFailed, trimmed]);
 
   const miss = `${readFailed ? "unread" : "none"}:${deferredTrimmed.toLocaleLowerCase()}`;
 
