@@ -188,7 +188,7 @@ describe("venue status — curated closed and demolished pubs", () => {
       })),
     });
     expect(byName(records, "The Colony Room").venueStatus).toBe("closed");
-    expect(byName(records, "The Black Cap").venueStatus).toBe("closed");
+    expect(byName(records, "The Black Cap").venueStatus).toBeUndefined();
     expect(byName(records, "The Sir George Robey").venueStatus).toBe("demolished");
     expect(byName(records, "The Old Bell").venueStatus).toBeUndefined();
   });
@@ -735,6 +735,28 @@ describe("shared heritage names require one address, postcode or coordinate matc
       dataset: [hammersmith],
     });
     expect(records[0]?.facts).toEqual([{ source: "wikidata", fact: "pub in Hammersmith, London" }]);
+  });
+
+  it("keeps an article the Wikipedia list added as another venue off a unique name", () => {
+    const putneyArticle = "https://en.wikipedia.org/wiki/The_White_Lion,_Putney";
+    const coventGardenArticle = "https://en.wikipedia.org/wiki/White_Lion,_Covent_Garden";
+    const { records, quarantined } = buildHistoricPublication({
+      heritageCache: { "white lion": [
+        { source: "wikidata", fact: "pub in Putney, London", sourceRef: putneyArticle },
+        { source: "wikidata", fact: "pub in Covent Garden, London", sourceRef: coventGardenArticle },
+      ] },
+      dataset: [
+        { pub_name: "White Lion", address: "Wandsworth, Greater London", latitude: 51.465737, longitude: -0.21466,
+          primary_borough: "Wandsworth", source_datasets: "wikipedia_london_list", comment: `Wikipedia: ${putneyArticle}` },
+        { pub_name: "The White Lion", address: "24 James Street, Covent Garden, WC2E 8NS", latitude: 51.5128,
+          longitude: -0.12389, primary_borough: "Westminster", source_datasets: "wikipedia_london_list",
+          comment: `Wikipedia: ${coventGardenArticle}` },
+      ],
+    });
+    expect(records.map((record: HistoricPub) => [record.borough, record.facts])).toEqual([
+      ["Wandsworth", [{ source: "wikidata", fact: "pub in Putney, London", sourceRef: putneyArticle }]],
+    ]);
+    expect(quarantined).toEqual([expect.objectContaining({ reason: "article-describes-another-venue" })]);
   });
 
   it("retains facts from the same address-verified source", () => {

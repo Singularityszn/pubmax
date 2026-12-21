@@ -41,9 +41,14 @@ export async function drinkIndex(index: string) {
     }
     case "spoons": {
       const { pack, status } = await readSpoonsValue();
-      return { url: site + "/spoons-value", status, publishedAt: pack?.provenance.publishedAt, budgetPence: pack?.budgetPence,
-        bestRounds: pack?.rows.slice(0,5).map(({ name, town, postcode, milliunits, pence }) =>
-          ({name, town, postcode, alcoholUnits: milliunits / 1000, pence})) };
+      const url = site + "/spoons-value";
+      if (!pack?.rows.length) return { url, status };
+      const costs = pack.rows.map(row => row.pence);
+      return {
+        url, status, publishedAt: pack.provenance.publishedAt, budgetPence: pack.budgetPence, venueCount: costs.length,
+        basketPence: { minimum: Math.min(...costs), maximum: Math.max(...costs) },
+        basis: "Historical totals for different baskets. Individual drink prices cannot be inferred.",
+      };
     }
     case "regional": {
       const regions = await loadRegionalPubPints({ days: 30 });
