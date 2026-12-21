@@ -25,7 +25,7 @@ let last: { place: Place; cityId: CityId; around: Promise<Around | null> } | nul
 const watchers = new Set<(place: Place, cityId: CityId, around: Around | null) => void>();
 
 /** One read per place. A failed read is dropped, so the next answer tries again. */
-export function readAround(place: Place, cityId: CityId): Promise<Around | null> {
+function readAround(place: Place, cityId: CityId): Promise<Around | null> {
   if (last?.place.lat !== place.lat || last.place.lng !== place.lng || last.cityId !== cityId) {
     const around = cityCovers(place, cityId).then(async (covered) => {
       if (covered !== false) return covered && COVERED;
