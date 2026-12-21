@@ -103,6 +103,12 @@ describe("a selected drink's price story", () => {
     const markup = story(null, [pricedReport({ drink: "Flat White", measure: null })]);
     expect(markup).toContain("No matching coffee price here yet.");
     expect(markup).not.toContain("£");
+
+    const teaView = renderToStaticMarkup(createElement(VenuePriceStory, {
+      venue: listedVenue(), drops: [],
+      lens: { category: "soft-drink", noun: "tea", price: null, status: "ready" },
+    }));
+    expect(teaView).toContain("No matching tea price here yet.");
   });
 
   it("never puts another drink of the same kind beside it", () => {

@@ -3505,8 +3505,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
         />
       );
     }
-    const showsAcceptedArrivalReceipt =
-      acceptedArrivalSource !== null
+    const showsAcceptedArrivalReceipt = acceptedArrivalSource !== null
       && selectedVenue.id === acceptanceQuery().selectedVenueId;
     const skeletonRevealRequest =
       venueRevealRequest?.venueId === selectedVenue.id &&
@@ -3560,6 +3559,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
           initialTab={venueInitialTab}
           gettingHomeRequestId={gettingHomeRequestId}
           pintDrops={pintDrops}
+          lensNoun={activeLensNoun}
           communityPrices={communityPrices}
           experienceLens={experienceLens}
           drinkLensCategory={pairedPint ? null : mapDrinkLensCategory} lensPrice={pairedPint ? null : activeLensPrices?.get(selectedVenue.id) ?? null} lensPriceStatus={drinkIndexStatus}

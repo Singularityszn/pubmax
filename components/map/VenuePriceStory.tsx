@@ -140,6 +140,7 @@ function StoryPriceGroup({ label, variant, className, stamp, named }: {
 
 export type VenuePriceStoryLens = {
   category: DrinkCategory;
+  noun?: string | null;
   /** The figure the sheet's header shows for this drink. */
   price: MapLensPrice | null;
   status: CategoryPriceIndexStatus;
@@ -174,7 +175,7 @@ function storyFor(venue: Venue, drops: VenuePriceStoryDrop[], lens: VenuePriceSt
   if (!lens) return { story: computeVenuePriceStory(venue, drops), emptyLine: emptyMessage };
   return {
     story: computeDrinkLensPriceStory(venue, drops, lens.price),
-    emptyLine: emptyMessage ?? lensEmptyLine(drinkLensPriceNoun(lens.category), lens.status),
+    emptyLine: emptyMessage ?? lensEmptyLine(lens.noun ?? drinkLensPriceNoun(lens.category), lens.status),
   };
 }
 

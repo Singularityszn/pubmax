@@ -151,6 +151,7 @@ type VenueInspectorProps = {
   /** The lens figure the sheet's price shows for this venue, or null. */
   lensPrice?: MapLensPrice | null;
   lensPriceStatus?: CategoryPriceIndexStatus;
+  lensNoun?: string | null;
   /** Per-zone median pint index for the Overview area-price compare line. */
   zoneIndex?: ZonePintIndex | null;
   /** Refresh this venue's Pint Drops after a successful Log it. */
@@ -250,6 +251,7 @@ export default function VenueInspector({
   drinkLensCategory = null,
   lensPrice = null,
   lensPriceStatus = "ready",
+  lensNoun = null,
   zoneIndex = null,
   onLogged,
   onOpenComposerForLog,
@@ -552,6 +554,7 @@ export default function VenueInspector({
         drinkLensCategory={drinkLensCategory}
         lensPriceShown={Boolean(lensPrice)}
         lensPriceStatus={lensPriceStatus}
+        lensNoun={lensNoun}
         presenceState={presenceState}
         markPresenceHere={markPresenceHere}
         leavePresenceHere={leavePresenceHere}
@@ -612,7 +615,7 @@ export default function VenueInspector({
             drops={drops}
             lastTrainDecision={lastTrainDecision}
             onComposerOpen={onComposerOpen}
-            lens={drinkLensCategory ? { category: drinkLensCategory, price: lensPrice, status: lensPriceStatus } : null}
+            lens={drinkLensCategory ? { category: drinkLensCategory, noun: lensNoun, price: lensPrice, status: lensPriceStatus } : null}
             isLondon={cityId === "london"}
             returnArea={returnArea}
           />

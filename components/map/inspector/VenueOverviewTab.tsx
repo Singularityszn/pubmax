@@ -791,6 +791,7 @@ export default function VenueOverviewTab({
   drinkLensCategory = null,
   lensPriceShown = false,
   lensPriceStatus = "ready",
+  lensNoun = null,
   presenceState,
   markPresenceHere,
   leavePresenceHere,
@@ -846,6 +847,7 @@ export default function VenueOverviewTab({
   drinkLensCategory?: DrinkCategory | null;
   lensPriceShown?: boolean;
   lensPriceStatus?: CategoryPriceIndexStatus;
+  lensNoun?: string | null;
   presenceState: PresenceState;
   markPresenceHere: () => void;
   leavePresenceHere: () => void;
@@ -1111,7 +1113,7 @@ export default function VenueOverviewTab({
         venueKind={venue.kind}
         present={priceFoldPresent}
         compact={phonePrice}
-        drinkNoun={drinkLensCategory ? drinkLensPriceNoun(drinkLensCategory) : null}
+        drinkNoun={drinkLensCategory ? lensNoun ?? drinkLensPriceNoun(drinkLensCategory) : null}
       >
         {/* Tonight's community prices sit ATOP the price on record, never
             instead of it: their own rows, their own dated badges, and the
