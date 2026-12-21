@@ -1,3 +1,4 @@
+import CityMapIdentity from "@/components/seo/CityMapIdentity";
 import MapEngineBoot from "@/components/map/MapEngineBoot";
 import MapOpeningLayers from "@/components/map/MapOpeningLayers";
 import { MapPageParsed } from "@/components/map/MapPagePaintHold";
@@ -86,6 +87,7 @@ export default async function MapPage() {
           owns no map state; it only reads its own arrival marker off the URL. */}
       <PintIndexMapArrival />
       <MapPageParsed />
+      <CityMapIdentity cityId="london" />
     </>
   );
 }

@@ -5,13 +5,13 @@ import Link from "next/link";
 import PubsGallery from "@/components/pubs/PubsGallery";
 import SiteNav from "@/components/nav/SiteNav";
 import Screen from "@/components/ui/screen";
-import { infoPageMetadata } from "@/lib/infoPageMetadata";
+import { indexPageMetadata } from "@/lib/infoPageMetadata";
 import {
   countScrapedPubsBySource,
   type ScrapedPubSourceId,
 } from "@/lib/scrapedPubs";
 import { readScrapedPubsForPage } from "@/lib/scrapedPubs.server";
-import { paginateIndexRows, parsePubsFilterQuery } from "@/lib/pageFilters";
+import { paginateIndexRows, parsePubsFilterQuery, pubsIndexHref } from "@/lib/pageFilters";
 import { venueMatchesZone, ZONE_IDS } from "@/lib/zones";
 
 import "@/components/listing/listing.css";
@@ -33,8 +33,12 @@ function pubsSubtitle(count: number | null): string {
     : `${count} ${chains} pubs in London.`;
 }
 
-export async function generateMetadata(): Promise<Metadata> {
-  return infoPageMetadata("/pubs", PUBS_HEADING, CHAINS_DESCRIPTION, ["/og.png"]);
+export async function generateMetadata({ searchParams }: PubsPageProps = {}): Promise<Metadata> {
+  const filters = parsePubsFilterQuery((await searchParams) ?? {});
+  const page = filters.page > 1 && pubsIndexHref(filters, 1) === "/pubs"
+    ? paginateIndexRows((await readScrapedPubsForPage()).pubs, filters.page).page
+    : 1;
+  return indexPageMetadata("/pubs", page, PUBS_HEADING, CHAINS_DESCRIPTION);
 }
 
 type PubsPageProps = {
