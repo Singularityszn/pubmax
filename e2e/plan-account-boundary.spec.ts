@@ -638,11 +638,13 @@ async function guestAsksForEmailedLink(page: Page, door: 'header' | 'Lock it in'
   return { link: await askForEmailedLink(page), names };
 }
 
+/** The last step opens the Plan with a full page load. Its scripts can arrive long after its URL. */
 async function finishNewAccount(page: Page) {
   await claimPublicHandle(page);
   for (const step of ['What should we call you?', "When's your birthday?", "You're in."]) {
     await page.getByRole('dialog', { name: step, exact: true }).getByRole('button', { name: 'Skip', exact: true }).click();
   }
+  await page.waitForURL(/\/plan(\?|$)/, { waitUntil: 'load', timeout: 30_000 });
 }
 
 for (const door of ['header', 'Lock it in'] as const) {
@@ -651,7 +653,6 @@ for (const door of ['header', 'Lock it in'] as const) {
     const opened = await page.context().newPage();
     await opened.goto(link);
     await finishNewAccount(opened);
-    await expect(opened).toHaveURL(/\/plan(\?|$)/, { timeout: 30_000 });
     await expect(opened.locator('.planStop__name')).toHaveText(names);
     await shot(opened, `emailed-${door}-new-tab`);
   });
@@ -670,7 +671,6 @@ test("another account's emailed link opened on the guest's device never receives
   await opened.goto(link);
   await opened.getByRole('button', { name: 'Continue', exact: true }).click();
   await finishNewAccount(opened);
-  await expect(opened).toHaveURL(/\/plan(\?|$)/, { timeout: 30_000 });
   await expect(opened.getByRole('searchbox', { name: 'Find a pub', exact: true })).toBeVisible();
   await shot(opened, 'emailed-other-account-new-tab');
   await expect(opened.locator('.planStop__name')).toHaveCount(0);

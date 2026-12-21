@@ -94,7 +94,7 @@ function input(overrides: Partial<MapSplitListInput>): MapSplitListInput {
     venues: [],
     basePubs: [],
     restaurants: [],
-    dropSignals: new Map(),
+    venueSignals: new Map(),
     viewportCenter: CENTRE,
     reader: null,
     sort: "cheapest",
@@ -365,7 +365,7 @@ describe("the list's order", () => {
     const once = venue({ id: "once", name: "Logged Once", cheapestPrice: 5.5, longitude: -0.2 });
     const none = venue({ id: "none", name: "No Price", longitude: -0.1301 });
     const groups = buildMapSplitListGroups(
-      input({ venues: [none, once], dropSignals: new Map([["once", signal]]) }),
+      input({ venues: [none, once], venueSignals: new Map([["once", signal]]) }),
     );
     expect(groups.venues.map((row) => row.id)).toEqual(["once", "none"]);
   });
