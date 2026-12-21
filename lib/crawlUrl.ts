@@ -14,8 +14,7 @@ import {
 } from "@/lib/drinkBrands";
 import { isMapLensDrinkCategory, type DrinkCategory } from "@/lib/drinks";
 import { parseDrinkMaxPence } from "@/lib/pourBudgetFilter";
-import { parseDrinkSubtypeParam } from "@/lib/drinkSubtypes";
-import { TEA_SUBTYPE_ID } from "@/lib/genuineTea";
+import { parseDrinkSubtypeParam, TEA_SUBTYPE_ID } from "@/lib/drinkSubtypes";
 import { parseZoneParam } from "@/lib/zones";
 import { clamp } from "@/lib/mathClamp";
 import { cityAwareMapPath } from "@/lib/cityMapHref";

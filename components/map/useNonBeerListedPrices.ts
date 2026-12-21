@@ -1,8 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useReducer } from "react";
-import { drinkSubtypeFromText, drinkSubtypeMembers, parseDrinkSubtypeParam } from "@/lib/drinkSubtypes";
-import { TEA_SUBTYPE_ID } from "@/lib/genuineTea";
+import { drinkSubtypeFromText, drinkSubtypeMembers, parseDrinkSubtypeParam, TEA_SUBTYPE_ID } from "@/lib/drinkSubtypes";
 import { isHttpUrl } from "@/lib/httpUrl.mjs";
 import type { DrinkCategory } from "@/lib/drinks";
 import { nonBeerPourLane, type ListedPourObservation, type NonBeerLane } from "@/lib/landingNonBeerEligibility";

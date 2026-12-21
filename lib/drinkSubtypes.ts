@@ -47,6 +47,9 @@ export type DrinkSubtype = {
 // Table order sets chip order and breaks equal-score ties.
 // When the best match is wine, sparkling and rosé tokens take precedence over
 // grape-variety matches, in that order.
+/** The query-only soft-drink refinement that puts the map under tea. */
+export const TEA_SUBTYPE_ID = "soft-drink-tea";
+
 const SUBTYPE_TABLE: DrinkSubtype[] = [
   // ── beer ──────────────────────────────────────────────────────────────────
   {
@@ -443,7 +446,7 @@ const SUBTYPE_TABLE: DrinkSubtype[] = [
   { id: "soft-drink-lucia-special", category: "soft-drink", label: "Lucia 🐐", longLabel: "Coke Zero and Diet Coke", tokens: [] },
   { id: "soft-drink-zero-sugar-cola", category: "soft-drink", label: "Zero-sugar cola", longLabel: "Zero-sugar cola", tokens: [] },
   // Tea reads lib/genuineTea.ts listings, so an iced tea or a tea cocktail never classifies here.
-  { id: "soft-drink-tea", category: "soft-drink", label: "Tea", longLabel: "Tea", tokens: [] },
+  { id: TEA_SUBTYPE_ID, category: "soft-drink", label: "Tea", longLabel: "Tea", tokens: [] },
 ];
 
 export const DRINK_SUBTYPES: readonly DrinkSubtype[] = SUBTYPE_TABLE;

@@ -10,7 +10,7 @@ import {
   type CategoryPriceIndexStatus,
   type MapExperienceLens,
 } from "@/lib/mapExperienceLens";
-import { TEA_SUBTYPE_ID } from "@/lib/genuineTea";
+import { TEA_SUBTYPE_ID } from "@/lib/drinkSubtypes";
 import { readMapSearchView, withoutSearchDrinkWords } from "@/lib/mapSearchView";
 import type { Filters } from "@/lib/venues";
 

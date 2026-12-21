@@ -13,9 +13,9 @@ import {
   drinkSubtypeMembers,
   findSubtype,
   subtypesForCategory,
+  TEA_SUBTYPE_ID,
   type DrinkSubtype,
 } from "@/lib/drinkSubtypes";
-import { TEA_SUBTYPE_ID } from "@/lib/genuineTea";
 import { legacyPintPriceObservedAt, namedLegacyPintPriceSource } from "@/lib/drinks";
 import type { PricedLandingPublisher } from "@/lib/pricedLanding";
 import { authoritativeBundleRows, type UkPriceBundleRow } from "@/lib/ukPriceBundle";

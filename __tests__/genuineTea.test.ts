@@ -9,6 +9,11 @@ describe("genuine tea listings", () => {
     [{ category: "other", drinkLabel: "Pot of English Breakfast Tea", servingSize: "Not stated" }, "Pot"],
     [{ category: "soft-drink", drinkLabel: "Lemon & Ginger Tea", servingSize: "Mug" }, "Cup"],
     [{ category: "coffee", drinkLabel: "Tea" }, null],
+    [{ category: "other", drinkLabel: "Tea", servingSize: "M" }, "M"],
+    [{ category: "other", drinkLabel: "Chai Tea", servingSize: "L" }, "L"],
+    [{ category: "other", drinkLabel: "Tea", servingSize: "Single drink" }, "Single drink"],
+    [{ category: "other", drinkLabel: "Breakfast Tea", servingSize: "Reg" }, "Reg"],
+    [{ category: "other", drinkLabel: "Tea", servingSize: "For one" }, "For one"],
   ])("keeps a hot tea for one: %j", (row, serving) => {
     expect(genuineTeaListing(row)).toEqual({ serving });
   });
@@ -21,6 +26,8 @@ describe("genuine tea listings", () => {
     { category: "gin", drinkLabel: "Masons of Yorkshire Tea", servingSize: "50ml" },
     { category: "other", drinkLabel: "Hogs Back TEA" },
     { category: "other", drinkLabel: "Passionfruit & Strawberry Bubble Tea" },
+    { category: "other", drinkLabel: "Fruitebubble Tea" },
+    { category: "soft-drink", drinkLabel: "Peach Tea Lemonade" },
     { category: "other", drinkLabel: "Afternoon tea" },
     { category: "other", drinkLabel: "Tea and Coffee" },
     { category: "other", drinkLabel: "Tea", servingSize: "Pot for two" },
