@@ -32,7 +32,7 @@ import VenueReadUnavailable from "@/components/venue/VenueReadUnavailable";
 
 import LastOrdersBellSlot from "@/components/wild/LastOrdersBellSlot";
 import { BRAND_NAME } from "@/lib/brandNaming";
-import { branchMenuWithPints, DrinkPricesSection } from "./DrinkPricesSection";
+import { branchMenuWithPints, DrinkPricesSection, pintsOutsideMenu } from "./DrinkPricesSection";
 import { PLAN_MANUAL_ENTRY_HREF } from "@/lib/mapArrivalParams";
 import { planPubReturnPath } from "@/lib/planAccountGate";
 import { cityIdFromVenueId, isNationalBaseVenueId } from "@/lib/cityVenueIds";
@@ -125,8 +125,9 @@ function shortlistAreaForVenue(venue: Venue) {
 // Metadata and the visible drink list must use the same read within a request.
 const resolvePublishedPrice = cache(async (venue: Venue) => {
   const record = await readPublishedPubPrice(venue);
-  const pints = pubPintRows(venue.prices);
-  const branchMenu = branchMenuWithPints(record.prices.rows, pints);
+  const recorded = pubPintRows(venue.prices);
+  const branchMenu = branchMenuWithPints(record.prices.rows, recorded);
+  const pints = branchMenu ? recorded : pintsOutsideMenu(record.prices.rows, recorded);
   const shownPints = pints.slice(0, SHOWN_PINTS);
   const zero = record.prices.status === "ready" ? listedZeroDrink(record.prices.rows) : null;
   return { ...record, zero, branchMenu, shownPints, more: pints.length - shownPints.length };

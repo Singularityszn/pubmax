@@ -1,3 +1,4 @@
+import { isNamedDirectoryPint, isUnmeasuredPinPint } from "@/lib/branchPriceSource";
 import { isPintServingField } from "../../lib/comparablePint.mjs";
 import { isLivePintBundleRow } from "../../lib/priceRowEligibility.mjs";
 import { isCiderLabel } from "@/lib/beerPintServing";
@@ -25,7 +26,7 @@ export function ownReadingDays(heldRows, curatedDays) {
     if (day && !(days.get(key) >= day)) days.set(key, day);
   }
   for (const row of heldRows) {
-    if (row.standing !== "listed" || (row.lane !== "site-harvest" && row.lane !== "drink-price-update")) continue;
+    if (row.menuOnly || row.standing !== "listed" || (row.lane !== "site-harvest" && row.lane !== "drink-price-update")) continue;
     if (row.category === "beer" && !pricesAPin(row)) continue;
     const day = typeof row.observedAt === "string" ? row.observedAt.slice(0, 10) : "";
     record(ownReadingKey(row.venueId, row.category), day);
@@ -64,8 +65,19 @@ function beerServingKey(row) {
   return label + "|" + row.servingSize.trim().toLowerCase();
 }
 
-/** A rotating cask board is a partial menu. A curated price, an unnamed
- * beer or any other menu at this pub keeps the usual precedence rule. */
+function partialBeerList(row) {
+  if (row.lane !== "site-harvest") return null;
+  if (row.publisher === "realalefinder.com" && /^https:\/\/www\.realalefinder\.com\/beerboard\/\?[a-z0-9-]+$/.test(row.sourceUrl)) {
+    return "rotating";
+  }
+  // Belhaven's pub landing page names its featured everyday pints. A drinks
+  // menu, a different product line or a missing measure is not that list.
+  if (row.publisher === "belhaven.co.uk" && /^https:\/\/www\.belhaven\.co\.uk\/pubs\/[a-z0-9-]+\/[a-z0-9-]+\/?$/.test(row.sourceUrl) &&
+      row.servingSize === "Pint" && /^(?:Carling|Belhaven Best|Tennent['’]?s)$/i.test(row.drinkLabel)) return "featured";
+  return null;
+}
+
+/** Only a partial list on its own can retain older prices for missing beers. */
 export function beerBoardServings(heldRows, curatedDays) {
   const boards = new Map();
   const other = new Set();
@@ -74,17 +86,33 @@ export function beerBoardServings(heldRows, curatedDays) {
     const id = row.venueId;
     if (other.has(id) || curatedDays.has(ownReadingKey(id, "beer"))) continue;
     const key = beerServingKey(row);
-    if (!key || row.lane !== "site-harvest" || row.publisher !== "realalefinder.com" ||
-        !/^https:\/\/www\.realalefinder\.com\/beerboard\/\?[a-z0-9-]+$/.test(row.sourceUrl)) {
+    const kind = partialBeerList(row);
+    const board = boards.get(id);
+    if (!key || !kind || (board && board.kind !== kind)) {
       other.add(id);
       boards.delete(id);
       continue;
     }
-    const servings = boards.get(id) ?? new Set();
+    const servings = board?.servings ?? new Set();
     servings.add(key);
-    boards.set(id, servings);
+    boards.set(id, { kind, servings });
   }
   return boards;
+}
+
+function canSupplement(board, sourceId, row) {
+  if (!board || row.category !== "beer") return false;
+  if (board.kind === "rotating") return sourceId === "spooners-uk" || sourceId === "guinness-index-uk";
+  if (board.kind !== "featured") return false;
+  // Every featured beer is a pint. An unmeasured menu row can fill a
+  // missing beer, but the same product must keep the operator's price.
+  if (sourceId === "pinpint-uk" && row.menuOnly && isUnmeasuredPinPint(row)) {
+    const pint = beerServingKey({ ...row, servingSize: "Pint" });
+    return !!pint && !board.servings.has(pint);
+  }
+  return isNamedDirectoryPint(row) &&
+    ((sourceId === "guinndex-uk" && row.publisher === "Guinndex") ||
+      (sourceId === "cheapestpint-uk" && row.publisher === "Cheapest Pint"));
 }
 
 /** Keep only the missing named branch servings. No supplemental amount can price a pin. */
@@ -92,9 +120,9 @@ export function datedListing(row, sourceId, previousSnapshot, baselineDays, beer
   const baseline = baselineDays.get(listingReadingKey(row));
   if (baseline && typeof row.observedAt === "string" && baseline > row.observedAt.slice(0, 10)) {
     const board = beerBoards.get(row.venueId);
-    if (!board || row.category !== "beer" || (sourceId !== "spooners-uk" && sourceId !== "guinness-index-uk")) return null;
+    if (!canSupplement(board, sourceId, row)) return null;
     const serving = beerServingKey(row);
-    if (!serving || board.has(serving)) return null;
+    if (!serving || board.servings.has(serving)) return null;
     return { ...row, menuOnly: true };
   }
   return sourceId === "guinness-index-uk" && previousSnapshot ? { ...row, menuOnly: true } : row;
