@@ -54,12 +54,13 @@ const openLink = (search: string) => window.history.replaceState({}, "", `/plan?
 const sent = () => fetchMock.mock.calls.filter(([input]) => String(input).includes("/api/plans/generate"));
 const firstStop = () => document.querySelector(".planStop__name")?.textContent;
 
-async function keepExistingPlan(): Promise<void> {
+async function press(label: string): Promise<void> {
   await act(async () => {
-    [...planRequestQuestion()!.querySelectorAll("button")].find((button) => button.textContent === "Keep your existing plan")!.click();
+    [...document.querySelectorAll("button")].find((button) => button.textContent === label)!.click();
   });
   await settle();
 }
+const keepExistingPlan = () => press("Keep your existing plan");
 
 it("asks before a link sends anything, and each answer outlives a reload", async () => {
   pinClock();
@@ -110,6 +111,38 @@ it("keeps a saved plan open when the link is for another city", async () => {
   await pressStartNewRequest();
   expect(window.location.search).toContain("city=manchester");
   expect(sent()).toHaveLength(1);
+
+  await press("Restore previous plan");
+  await vi.waitFor(() => expect(firstStop()).toBe("Pub A"));
+});
+
+it("brings a saved plan back in its own city after a link for another city", async () => {
+  pinClock();
+  seedStaleRoute();
+  const link = "city=manchester&query=Cheap%20pints%20tonight";
+  openLink(link);
+  await mountComposer();
+  await startNewRequest();
+  await press("Restore previous plan");
+  await vi.waitFor(() => expect(firstStop()).toBe("Pub A"));
+  await remountComposer();
+  expect(firstStop()).toBe("Pub A");
+
+  // A second visit to the link has no answer of its own.
+  openLink(link);
+  await remountComposer();
+  expect(firstStop()).toBe("Pub A");
+  expect(readPlanDraftEnvelope(sessionStorage)?.draft.stops[0]?.venueName).toBe("Pub A");
+
+  await pressStartNewRequest();
+  expect(window.location.search).toContain("city=manchester");
+  expect(sent()).toHaveLength(1);
+
+  // The same choice under an address that names a city and no request.
+  openLink("city=manchester");
+  await remountComposer();
+  await press("Restore previous plan");
+  await vi.waitFor(() => expect(firstStop()).toBe("Pub A"));
 });
 
 it("leaves the saved route alone when this browser cannot hold both plans", async () => {

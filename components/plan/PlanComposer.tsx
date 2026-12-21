@@ -4290,7 +4290,8 @@ export default function PlanComposer({ starter = null, areaTimeFits = null, more
   const choosing = (incomingRequest || freshRequest) && identityResolved && (hasExisting || Boolean(alternative)) && (!alternative || freshRequest) && !keepExisting && alternative?.phase !== "deferred";
   // Without the account, a Pal request waits beside an older plan and never replaces it.
   const requestWaits = Boolean(handoffAsk) && planOwner === undefined && hasExisting && (incomingRequest || ownedAsk.held);
-  const holdsLinkCity = conflict && (link === "open" || (incomingRequest && (keepExisting || requestWaits)));
+  const savedPlanOpen = alternative?.phase === "ready" && requestId !== null && !freshRequest && (link === "ask" || alternative.currentRequestId !== requestId);
+  const holdsLinkCity = conflict && (link === "open" || savedPlanOpen || (incomingRequest && (keepExisting || requestWaits)));
   useLayoutEffect(() => {
     if (!holdsLinkCity) return;
     holdPlanLinkCity(linkAsk);

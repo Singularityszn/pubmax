@@ -74,7 +74,9 @@ export function holdPlanLinkCity(ask: string | null): void {
   replacePlanCityInLocation(null);
 }
 
+/** Without a request the switch brought a saved plan back, and that plan decides the city. */
 export function startPlanLink(ask: string | null): void {
+  if (!ask) return replacePlanCityInLocation(null);
   const held = readAnswer(ask);
   if (!held) return;
   writeAnswer(null);
