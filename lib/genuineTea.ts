@@ -1,8 +1,5 @@
-/** The serving a tea listing names. `null` means the menu does not say. */
-export type TeaServing = "Cup" | "Pot";
-
-/** The query-only soft-drink refinement that puts the map under tea. */
-export const TEA_SUBTYPE_ID = "soft-drink-tea";
+const SINGLE_SIZES = ["Single drink", "Regular", "Reg", "Large", "M", "L", "For one", "Tea for one"] as const;
+type TeaServing = "Cup" | "Pot" | typeof SINGLE_SIZES[number];
 
 // Tea is filed as `other`, or now and then as a soft drink or coffee. A cocktail,
 // a shot, a spirit or a beer that names tea is never a cup of tea.
@@ -11,9 +8,9 @@ const TEA_WORD = /\b(?:tea|teas|chai)\b/i;
 // Iced and bubble teas are cold drinks, afternoon and cream teas are meals, and
 // Hogs Back TEA is a bitter. A line that also sells coffee is two drinks.
 const NOT_A_CUP_OF_TEA =
-  /\b(?:iced?|cold|bubble|boba|long island|afternoon|cream|high|kettle|hogs back|spritz|tea-quila|shot|coffee|espresso|latte|chocolate|cake|scones?|sandwich(?:es)?)\b/i;
-const SHARED = /\b(?:for two|for 2|serves|sharing|jug)\b/i;
-const POT = /\bpot\b|^(?:tea )?for one$/i;
+  /\b(?:iced?|cold|(?:fruite)?bubble|boba|lemonade|sparkling|kombucha|long island|afternoon|cream|high|kettle|hogs back|spritz|tea-quila|shot|coffee|espresso|latte|chocolate|cake|scones?|sandwich(?:es)?)\b/i;
+const SHARED = /\b(?:for (?:two|three|four|[2-9]|\d{2,})|serves|sharing|jug)\b/i;
+const POT = /^pot(?: of tea| for (?:one|1))?$/i;
 const CUP = /^(?:cup|mug)$/i;
 const NOT_STATED = /^(?:|unknown|not stated)$/i;
 
@@ -31,7 +28,9 @@ export function genuineTeaListing(row: {
   if (!TEA_CATEGORIES.has(row.category) || !TEA_WORD.test(label) || NOT_A_CUP_OF_TEA.test(label)) return null;
   const size = (row.servingSize ?? "").trim();
   if (SHARED.test(size) || SHARED.test(label)) return null;
-  if (POT.test(size) || (NOT_STATED.test(size) && /^pot of\b/i.test(label))) return { serving: "Pot" };
+  if (POT.test(size) || ((NOT_STATED.test(size) || /^for one$/i.test(size)) && /^pot of\b/i.test(label))) return { serving: "Pot" };
   if (CUP.test(size)) return { serving: "Cup" };
-  return NOT_STATED.test(size) ? { serving: null } : null;
+  if (NOT_STATED.test(size)) return { serving: null };
+  const serving = SINGLE_SIZES.find(s => s.toLowerCase() === size.toLowerCase());
+  return serving ? { serving } : null;
 }

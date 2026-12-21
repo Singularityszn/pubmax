@@ -22,9 +22,9 @@ export function menuBorough(lat: number, lng: number) {
 }
 
 export function londonMenuDrinkType({ category, drinkName, servingSize }: DrinkPriceUpdate) {
+  if (genuineTeaListing({ category, drinkLabel: drinkName, servingSize })) return "tea";
   if (category === "coffee") return "coffee";
   if (category === "soft-drink") return "soft drinks";
-  if (category === "other" && genuineTeaListing({ category, drinkLabel: drinkName, servingSize })) return "tea";
   if (category === "other" && /^hot chocolate$/i.test(drinkName)) return "hot chocolate";
   return null;
 }
