@@ -133,7 +133,7 @@ export default function HistoricPubDetail({
   const dateLabel = pub.dateLabel ?? pub.era;
   const grade = listedBadge(pub.listed);
   const status = venueStatusBadge(pub.venueStatus);
-  const actionVenueId = isMeetupPilot ? null : pub.venueId;
+  const actionVenueId = isMeetupPilot || pub.venueStatus ? null : pub.venueId;
   const boroughSlug = pub.borough ? slugifyBorough(pub.borough) : null;
   const mapHref: Route | null = actionVenueId ? `/map?sel=${actionVenueId}` : null;
   const canonical = `/historic/${pub.slug}`;

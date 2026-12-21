@@ -8,7 +8,7 @@ import { buildWeatherBrief, type WeatherBrief } from "@/lib/todayBrief";
 import { loadHistoricPubs } from "@/lib/historic";
 import { LONDON_NIGHT_AREA_SLUGS, type NightAreaSlug } from "@/lib/nightAreas";
 import { pickPubOfTheDay } from "@/lib/pubOfTheDay";
-import { buildQuietPint, quietPintPriceEvidence, quietPintRankingPrices } from "@/lib/quietPint";
+import { buildQuietPint, quietPintCandidates, quietPintPriceEvidence, quietPintRankingPrices } from "@/lib/quietPint";
 import { formatConditionDate } from "@/lib/tonightConditions";
 import { getPricedVenues } from "@/lib/venuePriceIndex";
 import type { Venue } from "@/lib/venues";
@@ -153,22 +153,7 @@ export default async function TodayPage() {
   // hour, or no cited candidates), and the card then renders nothing.
   const priceById = pricedVenuePriceById(pricedVenues);
   const quietPint = buildQuietPint({
-    candidates: historicPubs.flatMap((pub) =>
-      pub.venueId
-        ? [
-            {
-              venueId: pub.venueId,
-              name: pub.name,
-              slug: pub.slug,
-              hook: pub.hook,
-              facts: pub.facts,
-              era: pub.era,
-              dateLabel: pub.dateLabel,
-              listed: pub.listed,
-            },
-          ]
-        : [],
-    ),
+    candidates: quietPintCandidates(historicPubs),
     priceById,
     priceEvidenceById: quietPintPriceEvidence(pricedVenues),
     rankingPriceById: quietPintRankingPrices(pricedVenues),
