@@ -450,7 +450,7 @@ async function main() {
   // name-and-distance match the outer-London seed already uses. Without it a
   // curated cocktail bar would get a second, unpriced pin beside itself.
   for (const bar of renderableBars) {
-    const curatedVenueId = ownersByOsmId.get(String(bar.osmId)) ?? outerLondonOwnerForPub(bar, curatedVenues) ?? "";
+    const curatedVenueId = ownersByOsmId.get(String(bar.osmId)) ?? outerLondonOwnerForPub(bar, curatedVenues) ?? nearNameLondonOwner(bar) ?? "";
     if (curatedVenueId) matchedOwners += 1;
     addRow(bar, toRow(bar, curatedVenueId, "bar"));
   }

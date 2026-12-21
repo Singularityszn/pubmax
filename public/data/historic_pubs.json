@@ -6635,12 +6635,12 @@
     "sourced": true
   },
   {
-    "venueId": "venue-1n2k953",
+    "venueId": "venue-ozh4b2",
     "name": "Ye Olde Mitre Inne",
     "slug": "ye-olde-mitre-inne",
     "borough": "Barnet",
-    "lat": 51.6515,
-    "lng": -0.2005,
+    "lat": 51.6530747,
+    "lng": -0.199487,
     "hook": "pub in Barnet, London, England, UK",
     "facts": [
       {

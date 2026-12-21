@@ -31,6 +31,7 @@
 
 import { haversineMeters } from "./geo.mjs";
 import { OPERATOR_SUFFIX_RE, hasOperatorSuffix } from "../../lib/venueOperatorSuffix.mjs";
+import { VERIFIED_LOCATIONS } from "./verifiedVenueLocations.mjs";
 
 export { haversineMeters };
 
@@ -613,33 +614,6 @@ export function buildVenueGroupList(rows) {
     hasPostcode: postcodeOutward(g.address) != null,
   }));
 }
-
-const VERIFIED_LOCATIONS = {
-  "venue-7dqmn6": {
-    address: "High Street, Uxbridge, UB8 2NL",
-    source: "https://www.openstreetmap.org/node/26603929",
-  },
-  "venue-1n6ephn": {
-    address: "108A Tottenham Court Road, London, W1T 5AA",
-    latitude: 51.5229841,
-    longitude: -0.1369163,
-    primary_borough: "Camden",
-    boroughs_visible: "Camden",
-    locality: "Fitzrovia",
-    source: "https://ratings.food.gov.uk/business/424828",
-    coordinatesSource: "https://www.openstreetmap.org/way/294886275",
-  },
-  "venue-dzidk0": {
-    address: "2 Duke of York Street, London, SW1Y 6JP",
-    locality: "St James's",
-    source: "https://historicengland.org.uk/listing/the-list/list-entry/1066873",
-  },
-  "venue-1rmjqfw": {
-    address: "48 Parliament Street, London, SW1A 2NH",
-    locality: "Whitehall",
-    source: "https://www.redlionwestminster.co.uk/drink",
-  },
-};
 
 /**
  * Canonicalize a raw price-row dataset, including verified location corrections.
