@@ -271,10 +271,16 @@ export async function withPlanPushAccount<T>(accessToken: string, install: () =>
   const endDeparture = beginPlanPushDeparture();
   try {
     await preparePlanPushAccount(accessToken);
-    // Every session this tab installs itself passes here, so the guest is this account.
-    noteTabSignIn(safeSessionStorage(), accessToken);
     return await install();
   } finally { endDeparture(); }
+}
+
+/** A person signing in on this tab, so the guest here is this account. Never for a session restored without them. */
+export async function withTabSignIn<T>(accessToken: string, install: () => Promise<T>): Promise<T> {
+  return withPlanPushAccount(accessToken, () => {
+    noteTabSignIn(safeSessionStorage(), accessToken);
+    return install();
+  });
 }
 
 export async function refreshPlanPush(token: string, platform: PushPlatform): Promise<boolean> {

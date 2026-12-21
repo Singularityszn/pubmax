@@ -1,0 +1,99 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  bindDeviceAccountOwner,
+  DEVICE_ACCOUNT_OWNER_KEY,
+  dropPlanOfDepartedGuest,
+  markGuestTab,
+  readStrangerArrivals,
+  setAsideDeviceOwnerPlan,
+} from "@/lib/deviceAccountIdentity";
+import { noteLinkSignIn, noteTabAttempt, noteTabSignIn } from "@/lib/guestPlanProof";
+import { keepGuestPlanForSignIn } from "@/lib/planSignIn";
+
+function sweepableStorage(initial: Record<string, string> = {}) {
+  const values = new Map(Object.entries(initial));
+  return {
+    getItem: (key: string) => values.get(key) ?? null,
+    setItem: (key: string, value: string) => void values.set(key, value),
+    removeItem: (key: string) => void values.delete(key),
+    get length() { return values.size; },
+    key: (index: number) => [...values.keys()][index] ?? null,
+  };
+}
+
+describe("a guest's Plan in this tab", () => {
+  const token = (userId: string) => `h.${btoa(JSON.stringify({ sub: userId }))}.s`;
+  const hour = 60 * 60_000;
+  function guestTab(asked: boolean) {
+    const local = sweepableStorage({ "pubmax:plan-route-draft:v2": "guest route" });
+    const session = sweepableStorage({ "pubmax:plan-draft:v2": "guest request" });
+    markGuestTab(local, session);
+    if (asked) {
+      keepGuestPlanForSignIn(local, session);
+      noteTabAttempt(session, "guest-link", Date.now() + hour);
+    }
+    return { local, session };
+  }
+  /** Another tab on the device signs `userId` in and binds first, or has not bound yet. */
+  function otherTabBinds(local: ReturnType<typeof sweepableStorage>, userId: string, first: boolean) {
+    if (first) bindDeviceAccountOwner(userId, local, sweepableStorage());
+  }
+
+  it.each([[false, true], [false, false], [true, true], [true, false]])(
+    "never reaches an account that signs in from another tab (asked to sign in: %s, that tab binds first: %s)",
+    (asked, first) => {
+      const { local, session } = guestTab(asked);
+      noteLinkSignIn(local, "somebody-elses-link", token("user-b"));
+      otherTabBinds(local, "user-b", first);
+      expect(bindDeviceAccountOwner("user-b", local, session)).toBe(true);
+      expect(session.getItem("pubmax:plan-draft:v2")).toBeNull();
+      expect(local.getItem("pubmax:plan-route-draft:v2")).toBeNull();
+    },
+  );
+
+  it("stays with the guest who signs in on this tab", () => {
+    const { local, session } = guestTab(true);
+    noteTabSignIn(session, token("user-a"));
+    bindDeviceAccountOwner("user-a", local, session);
+    expect(session.getItem("pubmax:plan-draft:v2")).toBe("guest request");
+    expect(local.getItem("pubmax:plan-route-draft:v2")).toBe("guest route");
+  });
+
+  it.each([true, false])("stays with the guest whose own emailed link opens in another tab (that tab binds first: %s)", (first) => {
+    const { local, session } = guestTab(true);
+    noteLinkSignIn(local, "guest-link", token("user-a"));
+    otherTabBinds(local, "user-a", first);
+    bindDeviceAccountOwner("user-a", local, session);
+    expect(session.getItem("pubmax:plan-draft:v2")).toBe("guest request");
+  });
+
+  it("does not count a link that this tab asked for more than an hour ago", () => {
+    const { local, session } = guestTab(true);
+    noteTabAttempt(session, "guest-link", Date.now() - 1);
+    noteLinkSignIn(local, "guest-link", token("user-a"));
+    bindDeviceAccountOwner("user-a", local, session);
+    expect(session.getItem("pubmax:plan-draft:v2")).toBeNull();
+  });
+
+  it("goes as soon as another tab stamps the device, before this tab hears of the session", () => {
+    const { local, session } = guestTab(false);
+    otherTabBinds(local, "user-b", true);
+    dropPlanOfDepartedGuest(local, session, true);
+    expect(session.getItem("pubmax:plan-draft:v2")).toBeNull();
+  });
+
+  it("never reaches B when a visitor made it in a tab that the signed-out owner used before", () => {
+    const local = sweepableStorage({ [DEVICE_ACCOUNT_OWNER_KEY]: "user-a" });
+    const session = sweepableStorage({ "pubmax:tab-account-owner:v1": "user-a" });
+    markGuestTab(local, session);
+    setAsideDeviceOwnerPlan(local, session);
+    session.setItem("pubmax:plan-draft:v2", "visitor request");
+    const before = readStrangerArrivals();
+    otherTabBinds(local, "user-b", true);
+    bindDeviceAccountOwner("user-b", local, session);
+    expect(session.getItem("pubmax:plan-draft:v2")).toBeNull();
+    // The open form resets on this count, so B never sees the visitor's stops.
+    expect(readStrangerArrivals()).toBe(before + 1);
+  });
+});

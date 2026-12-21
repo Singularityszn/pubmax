@@ -29,6 +29,7 @@ import { usePathname, useRouter } from "next/navigation";
 import type { Session, User } from "@supabase/supabase-js";
 
 import AuthAccountBannedNotice from "@/components/auth/AuthAccountBannedNotice";
+import { useOwnerPlanHold } from "@/components/auth/useOwnerPlanHold";
 import IdentityNudge from "@/components/identity/IdentityNudge";
 import { LOGIN_ADD_ACCOUNT_PARAM, markArrival, parseAddAccount, takeChosenIntent } from "@/lib/arrivalWelcome";
 import { forgetCurrentIdentityRead } from "@/lib/currentIdentityRead";
@@ -144,7 +145,6 @@ import {
 import { browserResumePersistence } from "@/lib/authResumePersistence";
 import { authAccountBanMessageFromError } from "@/lib/authAccountBan";
 import { subscribeToReconnectRecovery } from "@/lib/useReconnectRecovery";
-import { useGuestTab } from "@/components/auth/useGuestTab";
 import { requestMagicLink, type MagicLinkResult } from "@/lib/passwordlessAuth";
 import {
   readProviderAccountSignal,
@@ -331,7 +331,6 @@ export function AuthProvider({
   const loading = configured && sessionLoading;
   const supabaseProviderState = readProviderAuthState("supabase");
   const clerkProviderState = readProviderAuthState("clerk");
-  useGuestTab(supabaseProviderState);
   const providerAuthState =
     (configured && supabaseProviderState === "unresolved") ||
     (clerkIntegrationConfigured && clerkProviderState === "unresolved")
@@ -427,6 +426,7 @@ export function AuthProvider({
   useEffect(() => {
     setProviderAuthState("supabase", configured ? "unresolved" : "signed-out");
   }, [configured]);
+  useOwnerPlanHold(providerAuthState);
   useEffect(() => {
     if (!session || !nativePlatform() || !planPushEnabled(session.user.id)) return;
     void import("@/lib/nativePush").then(({ refreshNativePlanPushRegistration }) => refreshNativePlanPushRegistration()).catch(() => undefined);

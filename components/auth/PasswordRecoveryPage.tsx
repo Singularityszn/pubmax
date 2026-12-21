@@ -8,6 +8,8 @@ import { Button } from "@/components/ui/button";
 import Screen from "@/components/ui/screen";
 import { captureRecoverySessionBaseline, installRecoveredSession, preloadPasswordRecoveryAuth } from "@/lib/authClient";
 import { readProviderAccountSignal } from "@/lib/authProviderRevision";
+import { noteTabSignIn } from "@/lib/guestPlanProof";
+import { safeSessionStorage } from "@/lib/safeStorage";
 import { useClientReady } from "@/lib/useClientReady";
 import { parseEmail, MAX_EMAIL_LENGTH } from "@/lib/emailAddress";
 import { PASSWORD_RECOVERY_MESSAGE, recoveryFormTransition, recoveryToken, type RecoveryFormState } from "@/lib/passwordRecovery";
@@ -196,6 +198,7 @@ export default function PasswordRecoveryPage({ reset = false }: { reset?: boolea
           return;
         }
         if (accountSignal.aborted) throw new Error();
+        noteTabSignIn(safeSessionStorage(), result.session.access_token);
         const installed = await installRecoveredSession(result.session, () => ownsOperation() && !accountSignal.aborted, baseline);
         if (!ownsOperation()) return;
         if (installed === "unavailable") {

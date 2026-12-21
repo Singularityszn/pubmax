@@ -1,6 +1,8 @@
-import { expect, test, type Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import { expect, test } from './helpers/ownClientIp';
 import { ACCOUNTS, AUTH_STORAGE_KEY, DEVICE_ACCOUNTS_KEY, accessJwt, addSessionHint, installAuthDoubles, seedSignedIn, switchRememberedAccount } from './helpers/authDoubles';
 import { installDeterministicMapBasemap } from './helpers/mapNetworkFixtures';
+import { openPlanSuggestions } from './helpers/planDescribeFirst';
 import type { SpeechRecognitionLike } from '../lib/pintDropSpeech';
 
 type HarnessWindow = typeof window & {
@@ -265,6 +267,158 @@ for (const width of [390, 1440]) {
     await assertPrivateArtifactsGone(page);
     await expect.poll(owners).toEqual({ tab: ACCOUNTS.B.id, device: ACCOUNTS.B.id });
     for (const path of PLAN_DOORS) await expectNoPlanRequest(page, path, 'B');
+  });
+}
+
+for (const width of [390, 1440]) {
+  test(`provider sign-out keeps A's Plan route for A only, whatever a visitor types, and B's sign-in clears it at ${width}px`, async ({ page }) => {
+    const auth = await setup(page, width);
+    const stops = page.locator('.planStop__name');
+    const field = page.getByRole('textbox', { name: PLAN_FIELD, exact: true });
+    await settledPlan(page, '/plan', 'A');
+    await openPlanSuggestions(page);
+    await field.fill('Three pubs in Soho');
+    await page.getByRole('button', { name: 'Plan it', exact: true }).click();
+    await expect(stops).toHaveCount(3);
+    const route = await stops.allTextContents();
+    await expect.poll(() => page.evaluate(() => localStorage.getItem('pubmaxx:plan-route-draft:v1'))).not.toBeNull();
+    await shot(page, `route-a-${width}`);
+    await page.addInitScript(() => {
+      const seen = () => { if (document.querySelector('.planStop__name')) document.documentElement.dataset.sawStop = 'yes'; };
+      new MutationObserver(seen).observe(document, { childList: true, subtree: true });
+    });
+    async function expectNothingOfA() {
+      await expect(stops).toHaveCount(0);
+      for (const name of route) await expect(page.locator('body')).not.toContainText(name);
+      await expect(page.locator('body')).not.toContainText('Your draft is back.');
+    }
+    async function visitorTypes(letter: string) {
+      await openPlanSuggestions(page);
+      await field.fill(letter);
+      await expect.poll(() => page.evaluate(() => sessionStorage.getItem('pubmax:plan-draft:v2'))).toContain(`"conciergeQuery":"${letter}"`);
+    }
+    // The visitor's words are in front when A returns, so the page asks before A's route takes their place.
+    async function expectRouteBack(name: string, letter: string) {
+      const question = page.getByRole('region', { name: 'Choose a plan', exact: true });
+      await expect(question).toContainText(`Your older plan starts at ${route[0]}.`);
+      await expect(field).toHaveValue(letter);
+      await shot(page, `${name}-question-${width}`);
+      await question.getByRole('button', { name: 'Open the older plan', exact: true }).click();
+      await expect(question).toHaveCount(0);
+      await expect(stops).toHaveText(route);
+      await expect(page.getByRole('alert').filter({ hasText: /restored|changed/ })).toHaveCount(0);
+      await shot(page, `${name}-${width}`);
+    }
+
+    await test.step('a visitor loads Plan, types and loads it again', async () => {
+      await signOutForReal(page, auth);
+      for (const letter of ['v', 'w']) {
+        await settledPlan(page, '/plan', null);
+        await expectNothingOfA();
+        expect(await page.evaluate(() => document.documentElement.dataset.sawStop)).toBeUndefined();
+        await shot(page, `route-signed-out-${width}`);
+        await visitorTypes(letter);
+      }
+      await signInAgain(page, auth, 'A');
+      await page.goto('/plan');
+      await expectTabOwner(page, 'A');
+      await expectRouteBack('route-back-for-a', 'w');
+    });
+    await test.step('the session ends and returns while Plan stays open', async () => {
+      await signOutForReal(page, auth);
+      await expectNothingOfA();
+      await visitorTypes('x');
+      await addSessionHint(page, page.url(), 'A');
+      await auth.signedInAs('A');
+      await provider(page, 'A');
+      await expectRouteBack('route-back-open-page', 'x');
+    });
+    await signOutForReal(page, auth);
+    await visitorTypes('y');
+    await signInAgain(page, auth, 'B');
+    await settledPlan(page, '/plan', 'B');
+    await expectNothingOfA();
+    expect(await page.evaluate(names => JSON.stringify([{ ...localStorage }, { ...sessionStorage }]).split(names[0]!).length, route)).toBe(1);
+    await shot(page, `route-b-${width}`);
+  });
+}
+
+async function planRoute(page: Page, words: string) {
+  await openPlanSuggestions(page);
+  await page.getByRole('textbox', { name: PLAN_FIELD, exact: true }).fill(words);
+  await page.getByRole('button', { name: 'Plan it', exact: true }).click();
+  const stops = page.locator('.planStop__name');
+  await expect(stops.first()).toBeVisible();
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('pubmaxx:plan-route-draft:v1'))).not.toBeNull();
+  return stops.allTextContents();
+}
+
+for (const planner of ['fails', 'answers'] as const) {
+  test(`a Pal request that ${planner} during a failed session check never replaces A's Plan`, async ({ page }) => {
+    const auth = await setup(page);
+    const stops = page.locator('.planStop__name');
+    await settledPlan(page, '/plan', 'A');
+    const route = await planRoute(page, 'Three pubs in Soho');
+    // The browser keeps only the resume cookie, as after its stored session is cleared.
+    await signOutForReal(page, auth);
+    let failing = true;
+    await page.route('**/api/auth/session', (r) => {
+      if (failing) return r.fulfill({ status: 503, json: {} });
+      if (r.request().method() === 'GET') return r.fulfill({ json: { hint: { maskedEmail: 'a***@example.com' } } });
+      if (r.request().postDataJSON()?.action !== 'redeem') return r.fallback();
+      return r.fulfill({ json: { status: 'restored', session: { access_token: accessJwt(ACCOUNTS.A), refresh_token: ACCOUNTS.A.refreshToken,
+        expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600, token_type: 'bearer' } } });
+    });
+    let sent = 0;
+    await page.route('**/api/plans/generate', (r) => {
+      sent++;
+      return failing && planner === 'fails' ? r.fulfill({ status: 503, json: { error: 'unavailable' } }) : r.fallback();
+    });
+    await page.goto('/plan?query=Three%20pubs%20in%20Clapham');
+    await expect.poll(() => sent).toBe(1);
+    if (planner === 'answers') await expect(stops).toHaveCount(3);
+    const question = page.getByRole('region', { name: 'Choose a plan', exact: true });
+    // A visitor would see the same page, so it says nothing of A's Plan yet.
+    await expect(question).toHaveCount(0);
+    for (const name of route) await expect(page.locator('body')).not.toContainText(name);
+    await shot(page, `pal-${planner}-before-recovery`);
+
+    failing = false;
+    await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+    await expect(question).toContainText(`Your older plan starts at ${route[0]}.`);
+    await shot(page, `pal-${planner}-question`);
+    await question.getByRole('button', { name: 'Open the older plan', exact: true }).click();
+    await expect(stops).toHaveText(route);
+    await page.evaluate(() => new Promise<void>(resolve => requestIdleCallback(() => resolve())));
+    await expect(stops).toHaveText(route);
+    expect(sent).toBe(1);
+    await shot(page, `pal-${planner}-older`);
+  });
+}
+
+for (const [door, asks] of [['/plan', false], ['/today', true]] as const) {
+  test(`A's newer Plan stays when A signs in from the header on ${door}`, async ({ page }) => {
+    const auth = await setup(page);
+    const stops = page.locator('.planStop__name');
+    const question = page.getByRole('region', { name: 'Choose a plan', exact: true });
+    await settledPlan(page, '/plan', 'A');
+    const older = await planRoute(page, 'Three pubs in Soho');
+    await signOutForReal(page, auth);
+    await settledPlan(page, '/plan', null);
+    const newer = await planRoute(page, 'Two pubs in Camden');
+    expect(newer).not.toEqual(older);
+    if (door !== '/plan') await page.goto(door);
+    await page.getByRole('link', { name: 'Sign in', exact: true }).or(page.getByRole('button', { name: 'Sign in', exact: true })).filter({ visible: true }).first().click();
+    await expect(page.getByRole('textbox', { name: /email/i }).filter({ visible: true }).first()).toBeVisible();
+    await signInAgain(page, auth, 'A');
+    await page.goto('/plan');
+    await expect(stops).toHaveText(newer);
+    await expect(question).toHaveCount(asks ? 1 : 0);
+    await shot(page, `header-${door.slice(1)}`);
+    if (!asks) return;
+    await question.getByRole('button', { name: 'Keep the newest plan', exact: true }).click();
+    await expect(question).toHaveCount(0);
+    await expect(stops).toHaveText(newer);
   });
 }
 
