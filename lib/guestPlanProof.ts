@@ -42,7 +42,7 @@ function note(session: WritableStorage | null, part: Partial<TabRecord>): void {
 }
 
 /** The account a token names. The auth server checks the token itself. */
-function tokenUserId(accessToken: string): string | null {
+export function tokenUserId(accessToken: string): string | null {
   try {
     const payload = accessToken.split(".")[1];
     const claims = payload ? JSON.parse(atob(payload.replace(/-/g, "+").replace(/_/g, "/"))) as { sub?: unknown } : null;
@@ -70,11 +70,6 @@ export function noteTabAttempt(session: WritableStorage | null, id: string, expi
 /** The emailed link or provider sign-in this tab last asked for. */
 export function tabAttemptId(session: ReadableStorage | null): string | null {
   return read<TabRecord>(session, TAB_SIGN_IN_KEY).attempt?.id ?? null;
-}
-
-/** The attempt that last signed an account in on this device. */
-export function completedAttemptId(local: ReadableStorage | null): string | null {
-  return read<{ attemptId: string }>(local, LINK_SIGN_IN_KEY).attemptId ?? null;
 }
 
 /** Whether `userId` came through the link of `attemptId`. Null means that this tab cannot tell yet. */

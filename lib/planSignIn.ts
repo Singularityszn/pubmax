@@ -1,5 +1,5 @@
 import { ASK_PLAN_DRAFT_STORAGE_KEY } from "@/lib/ask/types";
-import { AUTH_ATTEMPT_TTL_MS, completedAttemptId, forgetLinkSignIn, linkSignedIn, noteLinkSignIn, tabAttemptId } from "@/lib/guestPlanProof";
+import { AUTH_ATTEMPT_TTL_MS, forgetLinkSignIn, linkSignedIn, noteLinkSignIn, tabAttemptId, tokenUserId } from "@/lib/guestPlanProof";
 import { isPlanId } from "@/lib/planId";
 import { PLAN_HANDOFF_PARAMS } from "@/lib/mapArrivalParams";
 import { PLAN_DRAFT_V2_KEY, PLAN_LOCAL_KEYS, PLAN_ONBOARDING_ALTERNATIVE_KEY } from "@/lib/planDraftStorage";
@@ -209,6 +209,8 @@ export function putBackDeviceHalf(local: DraftStorage | null, plan: DeviceHalf |
   } catch { return false; }
 }
 
+/** A sign-in made in a tab itself, not through a link. */
+const TAB_ATTEMPT = "tab:";
 type LinkPlan = { attempt: string; expiresAt: number; plan: DeviceHalf };
 
 function readLinkPlan(local: DraftStorage | null): LinkPlan | null {
@@ -239,10 +241,12 @@ export function holdGuestPlanForLink(local: DraftStorage | null, session: DraftS
  */
 export function holdGuestPlanForTabSignIn(local: DraftStorage | null, session: DraftStorage | null, accessToken: string): () => void {
   const marker = readMarker(session);
-  const id = globalThis.crypto?.randomUUID?.();
-  // The attempt of a link or a provider already has its copy.
+  const userId = tokenUserId(accessToken);
+  if (!marker?.plan || marker.owner !== null || !userId) return () => {};
+  // The link or provider that this account came through already has its copy. One that a closed page left here does not count.
   const held = readLinkPlan(local);
-  if (!id || !marker?.plan || marker.owner !== null || (held && held.attempt === completedAttemptId(local))) return () => {};
+  if (held && !held.attempt.startsWith(TAB_ATTEMPT) && linkSignedIn(local, null, held.attempt, userId)) return () => {};
+  const id = `${TAB_ATTEMPT}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`;
   holdGuestPlanForLink(local, session, id, Date.now() + AUTH_ATTEMPT_TTL_MS);
   noteLinkSignIn(local, id, accessToken);
   return () => {
