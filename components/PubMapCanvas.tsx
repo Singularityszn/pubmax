@@ -510,6 +510,10 @@ type PubMapCanvasProps = {
   /** Precise location retained only in memory after explicit permission. */
   userLocation?: { lat: number; lng: number } | null;
   nearbyRequestToken?: number;
+  /** A Near me press has its location, but the pubs around it are still loading. */
+  nearbyPubsPending?: boolean;
+  /** The place that the Near me pins answer for. */
+  nearbyAnsweredLocation?: { lat: number; lng: number } | null;
   readerPosition?: MapReaderPosition | null;
   poiHidden?: Record<PoiCategory, boolean>;
   onPoiHiddenChange?: (next: PoiHiddenChange) => void;
@@ -842,6 +846,8 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
     searchMatchIds = null,
     userLocation,
     nearbyRequestToken,
+    nearbyPubsPending,
+    nearbyAnsweredLocation,
     readerPosition,
     poiHidden: controlledPoiHidden,
     onPoiHiddenChange,
@@ -4479,8 +4485,9 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
   }, [searchRecoveryToken, mapReady, fitQueryVenues]);
 
   useNearbyCameraFraming({
-    mapReady, userLocation, routeLength: route.length, nearbyMapVenues, fitNearby,
-    framingOwedRef: nearbyFramingOwedRef, requestToken: nearbyRequestToken,
+    mapReady, userLocation, pubsPending: nearbyPubsPending, answeredLocation: nearbyAnsweredLocation,
+    routeLength: route.length, nearbyMapVenues, fitNearby,
+    framingOwedRef: nearbyFramingOwedRef, requestToken: nearbyRequestToken, gestureCameraRef,
   });
 
   // The reader's dot is a CANVAS layer under the pins (see buildUserLocation),

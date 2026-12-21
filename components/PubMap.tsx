@@ -4637,7 +4637,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
           walkPanelOpen: Boolean(curatedWalk && planningOpen),
           selectedRouteStopId: selectedWalkStopId,
           routeRequestToken,
-          routePending,
+          routePending, nearbyPubsPending: pendingNearMeRequest?.kind === "map" && pendingNearMeRequest.mode !== "arrival",
           crewPals: routeIsActivePlan ? crewPals : undefined,
           palNextStop,
           onVenueClick: handleVenueClick,

@@ -4,10 +4,12 @@ import { act, createElement, useEffect, useRef, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
+import { useNearbyCameraFraming } from "@/components/map/canvas/useMapCamera";
 import { useNearMeRequests, type PendingNearMeRequest } from "@/components/map/pubmap/useNearMeRequests";
 import { currentCameraRequestToken, nextCameraRequestToken } from "@/lib/cameraIntent";
 import { lastMapView, rememberMapView } from "@/lib/mapHistoryCamera";
 import { readMapChosenArea, writeMapChosenArea } from "@/lib/mapChosenArea";
+import type { Venue } from "@/lib/venues";
 
 vi.mock("@/lib/mapReaderPosition", () => ({ latchMapReaderLocationWatch: vi.fn() }));
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -167,4 +169,35 @@ it("clears a pan before Near me asks and keeps it cleared after a refusal", () =
   act(() => callbacks[0]!.error?.(error));
   rememberMapView("london", view);
   expect(lastMapView("london")).toBeNull();
+});
+
+it.each(["loaded", "slow", "moved by hand"] as const)("frames a new place once, never by the pubs of the old one: %s", (pubs) => {
+  vi.useFakeTimers();
+  const greenwich = { lat: 51.4847, lng: -0.0039 };
+  const oldPubs = [{ id: "walthamstow", latitude: 51.5823, longitude: -0.0129 } as Venue];
+  const newPubs = [{ id: "greenwich", latitude: 51.4836, longitude: -0.0072 } as Venue];
+  const fitNearby = vi.fn();
+  const gestureCameraRef = { current: { active: false, endedAt: null, movementSerial: 1 } };
+  const framingOwedRef = { current: false };
+  function Camera({ answered }: { answered: boolean }) {
+    useNearbyCameraFraming({
+      mapReady: true, userLocation: greenwich, pubsPending: !answered, routeLength: 0, requestToken: 1, fitNearby,
+      answeredLocation: answered ? greenwich : { lat: 51.5823, lng: -0.0129 },
+      nearbyMapVenues: answered ? newPubs : oldPubs, framingOwedRef, gestureCameraRef,
+    });
+    return null;
+  }
+  try {
+    act(() => root.render(createElement(Camera, { answered: false })));
+    expect(fitNearby).not.toHaveBeenCalled();
+    if (pubs === "moved by hand") gestureCameraRef.current.movementSerial += 1;
+    if (pubs === "slow") act(() => vi.runAllTimers());
+    act(() => root.render(createElement(Camera, { answered: true })));
+    act(() => vi.runAllTimers());
+    expect(fitNearby.mock.calls.map(([, venues]) => venues)).toEqual(
+      pubs === "loaded" ? [newPubs] : pubs === "slow" ? [[]] : [],
+    );
+  } finally {
+    vi.useRealTimers();
+  }
 });
