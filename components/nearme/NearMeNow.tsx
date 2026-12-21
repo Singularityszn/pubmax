@@ -1270,7 +1270,9 @@ function NearMeAreaAnswer({
           <p className="nmnSub">Within 1 km of this area&rsquo;s centre.</p>
         ) : patch && scope === "widened" ? (
           <p className="nmnWiden">
-            {loadedOnly && !unchecked ? `Not many matches loaded around ${patch.label}, so these go further out.` : `The nearest prices are further out from ${patch.label}.`}
+            {unchecked ? "These pubs are further out."
+              : loadedOnly ? `Not many matches loaded around ${patch.label}, so these go further out.`
+              : `The nearest prices are further out from ${patch.label}.`}
           </p>
         ) : null}
         {cards.length > 0 ? <NearMeFilterNote filter={filter} /> : null}
