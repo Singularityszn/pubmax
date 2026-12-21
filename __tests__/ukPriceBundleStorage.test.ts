@@ -1,0 +1,68 @@
+import { spawnSync } from "node:child_process";
+import { describe, expect, it } from "vitest";
+import { authoritativeBundleRows, parseUkPriceBundleRows } from "@/lib/ukPriceBundle";
+import { expandUkPriceBundleRows, packUkPriceBundleRows } from "@/lib/ukPriceBundleStorage";
+
+const listed = {
+  venueId: "venue-uk-w100", name: "The Bell", category: "beer", priceGbp: 1.79,
+  lane: "site-harvest", standing: "listed", sourceUrl: "https://example.org/bell/menu",
+  publisher: "The Bell", observedAt: "2026-12-01", drinkLabel: "Café Ale", servingSize: "Pint",
+};
+const estimate = {
+  venueId: "venue-uk-w101", name: null, category: "beer", priceGbp: 5.2, lane: "estimate",
+  standing: "estimate", sourceUrl: null, publisher: null, observedAt: "2026-12-01",
+  basis: "Local median", sampleSize: 8,
+};
+
+describe("UK price storage", () => {
+  it("round-trips key order, repeated rows, nulls, optional fields and exact primitive types", () => {
+    const rows = [
+      listed, { ...listed, priceGbp: 0, drinkLabel: "0", servingSize: undefined, menuOnly: true },
+      estimate, { ...listed, sampleSize: null, basis: null, priceColumn: 1 }, listed,
+    ];
+    const packed = packUkPriceBundleRows(rows);
+    expect(packed.version).toBe(2);
+    expect(packed.values.venueId).toEqual(["venue-uk-w100", "venue-uk-w101"]);
+    expect(packed.values.sourceUrl).toEqual([listed.sourceUrl, null]);
+    const copy = JSON.parse(JSON.stringify(packed));
+    expect(JSON.stringify(expandUkPriceBundleRows(copy))).toBe(JSON.stringify(rows));
+    expect(packUkPriceBundleRows(JSON.parse(JSON.stringify(rows)))).toEqual(copy);
+    expect(expandUkPriceBundleRows(packUkPriceBundleRows([]))).toEqual([]);
+  });
+
+  it("reads the previous array and applies identical row checks and price authority to both formats", () => {
+    const rows = [listed, estimate, { ...listed, priceGbp: "1.79" }];
+    const original = parseUkPriceBundleRows(rows);
+    expect(original).toHaveLength(2);
+    expect(expandUkPriceBundleRows(rows)).toBe(rows);
+    const parsed = parseUkPriceBundleRows(packUkPriceBundleRows(rows));
+    expect(parsed).toStrictEqual(original);
+    expect(authoritativeBundleRows(parsed)).toEqual([expect.objectContaining(listed)]);
+    expect(parseUkPriceBundleRows({})).toEqual([]);
+  });
+
+  it("keeps the standalone Pub Exchange importer in sync with the app", () => {
+    const rows = [listed, estimate, { ...listed, menuOnly: true, servingSize: "Bottle" }];
+    const result = spawnSync("python3", ["-I", "-c", [
+      "import json, runpy, sys",
+      "unpack = runpy.run_path('scripts/build_pubexchange_prices.py')['bundle_rows']",
+      "json.dump([list(unpack(data)) for data in json.load(sys.stdin)], sys.stdout)",
+    ].join("\n")], { input: JSON.stringify([rows, packUkPriceBundleRows(rows)]), encoding: "utf8" });
+    expect(result.status, result.stderr).toBe(0);
+    expect(JSON.parse(result.stdout)).toStrictEqual([rows, rows]);
+  });
+
+  it("refuses a damaged compact file before it can return a partial menu", () => {
+    const valid = packUkPriceBundleRows([{ venueId: "one" }, { venueId: "two" }]);
+    for (const broken of [
+      { ...valid, version: 3 }, { ...valid, layouts: [["__proto__"]] },
+      { ...valid, layouts: [["venueId", "venueId"]], rows: [[0, 0, 1]] },
+      { ...valid, values: {} }, { ...valid, values: { venueId: [{}] } },
+      ...[[0], [0, 0, 1], [2, 0], [0, -1], [0, 2], [0, 0.5], [0, "0"], null]
+        .map(codes => ({ ...valid, rows: [[0, 0], codes] })),
+    ]) {
+      expect(() => expandUkPriceBundleRows(broken)).toThrow(/UK price bundle/);
+      expect(() => parseUkPriceBundleRows(broken)).toThrow(/UK price bundle/);
+    }
+  });
+});

@@ -98,6 +98,7 @@ describe("Today renders no row with zero items", () => {
       expect(html).not.toContain(`data-testid="${id}"`);
     }
     expect(html).not.toMatch(/>0</);
+    expect(html).not.toContain("data-picks-state");
     expect(html).not.toContain("Top picks for tonight");
     expect(html).toContain('href="/tonight"');
   });

@@ -7,7 +7,13 @@ import {
   type PlanOpeningSchedule,
   type PlanPriceEvidence,
 } from "@/lib/planRouteEvidence";
-import { getCity } from "@/lib/cities";
+import { getCity, type CityId } from "@/lib/cities";
+import type { CommunityPrice } from "@/lib/communityPrice";
+import { reportedPintEvidence } from "@/lib/reportedPintEvidence.server";
+import { runtimeBundlePricesForCategory } from "@/lib/runtimeBundlePrices";
+import { applyListedPint } from "@/lib/slimListedPints";
+import { ukPriceBundleReader } from "@/lib/ukPriceBundle.server";
+import { hasPintPriceSemantics } from "@/lib/venues";
 import { readCityVenueIndex } from "@/lib/venueIndex";
 import { isVerifiedClosedCuratedVenue } from "@/lib/verifiedClosedPubs";
 import { getVenueAccessibility } from "@/lib/venueAccessibilitySeeds";
@@ -22,10 +28,24 @@ type EvidenceVenue = { id: string; name: string; area: string; lat: number; lng:
 export async function planPriceEvidenceForVenues(
   venues: readonly EvidenceVenue[],
   now: number,
+  live?: { cityId: CityId; rows: ReadonlyMap<string, readonly CommunityPrice[]> },
 ): Promise<Map<string, PlanPriceEvidence>> {
-  const index = await readCityVenueIndex(getCity("london"));
+  const city = getCity(live?.cityId ?? "london");
+  const [index, reportedPint, bundle] = await Promise.all([
+    readCityVenueIndex(city),
+    live ? reportedPintEvidence(venues.map(({ id }) => id), now, live.rows) : null,
+    city.id === "london" ? null : ukPriceBundleReader(),
+  ]);
   return new Map(venues.map(({ id }) => {
     const pin = isVerifiedClosedCuratedVenue(id) ? undefined : index?.get(id)?.slimVenue;
+    if (!pin || pin.anchorLabel || !hasPintPriceSemantics(pin)) return [id, fairPintEvidence(undefined, now)];
+    const reported = reportedPint?.(pin);
+    if (reported) return [id, reported];
+    if (bundle?.status === "ready" && !pin.fairPint) {
+      const priced = { ...pin };
+      const { listed } = runtimeBundlePricesForCategory(bundle.rowsFor(id), "beer", now);
+      if (applyListedPint(priced, listed, now)) return [id, fairPintEvidence(priced, now)];
+    }
     return [id, fairPintEvidence(pin, now)];
   }));
 }

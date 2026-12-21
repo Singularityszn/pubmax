@@ -1,4 +1,42 @@
+import {
+  haversineMeters,
+  namesLikelySamePub,
+  normalizeVenueIdentityName,
+} from "./venueCanonicalization.mjs";
 import { reviewedOsmTwins } from "./ukBaseOsmTwins.mjs";
+
+// A pub OSM redrew as a new object is the same pub only this close and under
+// the same name: the radius scripts/fetch_city_osm_pubs.mjs collapses two
+// objects of one pub at.
+export const REDRAWN_PUB_METERS = 30;
+
+/**
+ * The base pub a harvested row's pub was redrawn as. A row is keyed by the OSM
+ * object it was read against, and when OSM redraws that pub as a new object
+ * the old ref leaves the base layer, so the row follows the same pub to its
+ * new object: the same name within REDRAWN_PUB_METERS of the row's own point.
+ * Null when the pub left OSM altogether.
+ */
+export function redrawnBasePub(row, pubs) {
+  const name = normalizeVenueIdentityName(row.name);
+  const lat = Number(row.lat);
+  const lng = Number(row.lng);
+  if (!name || !Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+  let best = null;
+  let bestMetres = Number.POSITIVE_INFINITY;
+  // A degree of latitude spans over 110 km. Reject only impossible matches
+  // before the exact distance and name checks, including at the 30 m boundary.
+  const latitudeSpan = REDRAWN_PUB_METERS / 110_000;
+  for (const pub of pubs) {
+    if (Math.abs(lat - pub.lat) > latitudeSpan) continue;
+    const metres = haversineMeters(lat, lng, pub.lat, pub.lng);
+    if (metres > REDRAWN_PUB_METERS || metres >= bestMetres) continue;
+    if (!namesLikelySamePub(name, normalizeVenueIdentityName(pub.name))) continue;
+    best = pub;
+    bestMetres = metres;
+  }
+  return best;
+}
 
 export function ukBaseVenueId(osmId) {
   if (typeof osmId !== "string") return null;
@@ -10,11 +48,15 @@ export function baseRefForPrice(id) {
   return typeof id === "string" && id.startsWith("venue-uk-") ? id.slice("venue-uk-".length) : null;
 }
 
-export function addReviewedTwinOwners(owners, servedRefs, snapshotPubs) {
+export function addReviewedTwinOwners(owners, servedRefs, snapshotPubs, pubIdentities) {
   // The source still identifies the original building. Carry the verified
   // listing to the surviving pin only after the shard build merged this pair.
   const snapshotByRef = new Map(snapshotPubs.map((pub) => [baseRefForPrice(ukBaseVenueId(pub.osmId)), pub]));
   for (const [way, node] of reviewedOsmTwins(snapshotByRef)) {
-    if (!servedRefs.has(way) && servedRefs.has(node)) owners.set(way, owners.get(node) ?? `venue-uk-${node}`);
+    if (servedRefs.has(way) || !servedRefs.has(node)) continue;
+    owners.set(way, owners.get(node) ?? `venue-uk-${node}`);
+    const building = pubIdentities.get(snapshotByRef.get(way).osmId);
+    const website = snapshotByRef.get(node).website;
+    if (building && !building.website && website) building.twinWebsite = website;
   }
 }

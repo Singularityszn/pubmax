@@ -1,3 +1,4 @@
+import { setProviderIdentity } from "@/lib/authProviderRevision";
 import { markAddLinkDoorTaken, peekAddLinkDoorTaken } from "@/lib/addLink";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -13,6 +14,7 @@ import {
   DEVICE_IDENTITY_LOCAL_KEYS,
   DEVICE_IDENTITY_SESSION_KEYS,
   liveAccountDeparted,
+  readTabOwnedAskPlanDraft,
   releaseDeviceAccountOwner,
   readDeviceAccountSessionRevision,
   subscribeDeviceAccountSession,
@@ -127,6 +129,42 @@ describe("device account identity", () => {
     const session = sweepableStorage({ [key]: "private invite" });
     clearDepartedTabSession(session);
     expect(session.getItem(key)).toBeNull();
+  });
+
+  // A's tab after a lost session: A's Pal request is kept for A (#3723), and nobody is signed in.
+  const tabKeptForA = () => ({
+    local: sweepableStorage({ [DEVICE_ACCOUNT_OWNER_KEY]: "user-a" }),
+    session: sweepableStorage({ "pubmax:tab-account-owner:v1": "user-a", "pubmax:ask-plan-draft:v1": '{"query":"A old"}' }),
+  });
+
+  it("holds A's kept Pal request from everyone but A", () => {
+    const { local, session } = tabKeptForA();
+    expect(readTabOwnedAskPlanDraft(session, null, local)).toEqual({ raw: null, held: true });
+    expect(readTabOwnedAskPlanDraft(session, undefined, local)).toEqual({ raw: null, held: true });
+    expect(readTabOwnedAskPlanDraft(session, "user-b", local)).toEqual({ raw: null, held: true });
+    setProviderIdentity("supabase", "user-a");
+    try {
+      expect(readTabOwnedAskPlanDraft(session, "user-a", local)).toEqual({ raw: '{"query":"A old"}', held: false });
+    } finally {
+      setProviderIdentity("supabase", null);
+    }
+    expect(session.getItem("pubmax:ask-plan-draft:v1")).toBe('{"query":"A old"}');
+    expect(readTabOwnedAskPlanDraft(sweepableStorage({ "pubmax:ask-plan-draft:v1": "guest" }), null, fakeStorage())).toEqual({ raw: "guest", held: false });
+  });
+
+  it("does not transfer a previous account's tab as a guest Plan", () => {
+    const { local, session } = tabKeptForA();
+    local.removeItem(DEVICE_ACCOUNT_OWNER_KEY);
+    expect(keepGuestPlanForSignIn(local, session)).toBe(true);
+    bindDeviceAccountOwner("user-b", local, session);
+    expect(session.getItem("pubmax:ask-plan-draft:v1")).toBeNull();
+  });
+
+  it("gives B nothing of A's kept Pal request", () => {
+    const { local, session } = tabKeptForA();
+    bindDeviceAccountOwner("user-b", local, session);
+    expect(session.getItem("pubmax:ask-plan-draft:v1")).toBeNull();
+    expect(readTabOwnedAskPlanDraft(session, "user-b", local)).toEqual({ raw: null, held: false });
   });
 
   it("keeps only an explicitly handed-off guest Plan through first sign-in, as the composer last wrote it", () => {

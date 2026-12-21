@@ -2,6 +2,7 @@ import GuidePubClicks from "@/components/guides/GuidePubClicks";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
+import { Fragment } from "react";
 
 import AreaPintAnswer, { areaPintDescription, areaPintFaq } from "@/components/drinks/AreaPintAnswer";
 import { checkedTitle } from "@/lib/answerFirst";
@@ -17,6 +18,8 @@ import { getNightAreasForCity, type NightArea } from "@/lib/nightAreas";
 import {
   pricedLandingCountLabel,
 } from "@/lib/pricedLanding";
+import { stations } from "@/lib/stationPageStations";
+import { stationLabels, stationQuery, stationSlug } from "@/lib/stationSearch";
 import { slugifyVenueName } from "@/lib/venuePermalinkSlug";
 
 import "@/components/drinks/drinkBrandDirectory.css";
@@ -40,6 +43,15 @@ export const revalidate = 3600;
 export const dynamicParams = false;
 
 type PageProps = { params: Promise<{ slug: string }> };
+
+const stationGuides = stations.map(({ name }) => ({ labels: stationLabels(name), slug: stationSlug(name) }));
+
+function stationAnchor(name: string) {
+  const { needle } = stationQuery(name);
+  const [guide, other] = stationGuides.filter(({ labels }) => labels.includes(needle));
+  if (!guide || other) return name;
+  return <Link prefetch={false} href={`/stations/${guide.slug}`}>{name}</Link>;
+}
 
 function areaNameSlugs(area: NightArea): string[] {
   return [area.slug, ...[area.name, ...area.aliases].map((name) => slugifyVenueName(name))];
@@ -122,7 +134,9 @@ export default async function AreaPage({ params }: PageProps) {
               <h2 id="area-stations-heading">Stations</h2>
             </div>
             <p className="drinkBrandDirectory__summary">
-              The area is planned around {landing.transportAnchors.join(", ")}.
+              The area is planned around {landing.transportAnchors.map((name, index) => (
+                <Fragment key={name}>{index > 0 ? ", " : null}{stationAnchor(name)}</Fragment>
+              ))}.
             </p>
           </section>
         ) : null}

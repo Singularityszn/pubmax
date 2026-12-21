@@ -23,6 +23,13 @@ it("shows harvested beer, wine and soft drinks in the venue sheet menu with thei
 it("carries a named coffee observation and its source date to the published menu lane", () => {
   expect(namedBundleMenuUpdates([coffee], Date.parse("2026-10-25T12:00:00Z"))).toEqual([{ venueKey: "pub-1", drinkName: "Single Espresso", category: "coffee", priceGbp: 2.5, source: { label: "example.com", url: "https://example.com/menu", licence: "Published menu price facts" }, observedAt: coffee.observedAt, lane: "publisher" }]);
 });
+it("keeps listed macchiatos and named Americanos separate from coffee liqueurs", () => {
+  const coffees = ["Caramel Macchiato", "Iced Caramel Macchiato", "Decaf White Americano", "Oat Drink Americano",
+    "Large Black Americano", "Large Cafe Latte", "Lavazza Decaf Coffee", "Decaf Cappucino",
+    "Iced Black Coffee", "Decaf Iced Milky Coffee", "Iced Biscoff Latte", "Iced Vanilla Latte - Oat Drink"];
+  const rows = [...coffees, "Caramel Macchiato Liqueur", "Iced Coffee Liqueur", "Irish Coffee", "Cazcabel Coffee"].map((drinkLabel) => ({ ...coffee, drinkLabel }));
+  expect(namedBundleMenuUpdates(rows).map((row) => row.drinkName)).toEqual(coffees);
+});
 it("keeps liqueurs, neighbouring spirits and unlabelled rows out of the menu adapter, and keeps old rows", () => {
   expect(namedBundleMenuUpdates([{ ...coffee, drinkLabel: "Cazcabel Coffee" }, { ...coffee, drinkLabel: "Patrón Silver" }, { ...coffee, drinkLabel: undefined }, { ...coffee, category: "alcohol-free", drinkLabel: "Espolon Reposado 40%" }], Date.parse("2026-10-25T12:00:00Z"))).toEqual([]);
   expect(namedBundleMenuUpdates([{ ...coffee, observedAt: "2024-01-01" }], Date.parse("2026-10-25T12:00:00Z"))).toHaveLength(1);
@@ -46,8 +53,11 @@ it("keeps unmeasured price columns out of the menu instead of merging them into 
 });
 
 it("keeps the printed names of filter coffee and café drinks without admitting liqueurs or mixed labels", () => {
-  const plain = ["Fresh Filter Coffee", "Café Latte", "Cafe Mocha", "Café Mocha", "Coffee (Cafetière)", "Selections of Coffees"];
-  const ambiguous = ["Irish Coffee", "Café Latte Liqueur", "Coffee & Brandy", "Mocha Martini", "Café Latte / Mocha", "Irish Coffee (Cafetière)", "Selections of Coffees with Liqueur"];
+  const plain = ["Fresh Filter Coffee", "Café Latte", "Cafe Mocha", "Café Mocha", "Coffee (Cafetière)", "Selections of Coffees",
+    "Flat White (V)", "White Americano (V)", "Black Americano (V)", "AMERICANO BLACK", "Iced Black Coffee (V)"];
+  const ambiguous = ["Irish Coffee", "Café Latte Liqueur", "Coffee & Brandy", "Mocha Martini", "Café Latte / Mocha",
+    "Irish Coffee (Cafetière)", "Selections of Coffees with Liqueur", "Irish Coffee (V)", "Espresso Martini (V)",
+    "Coffee & Cake (V)", "Flat White (V) with syrup", "Iced Black Coffee Liqueur (V)"];
   const rows = [...plain, ...ambiguous].map(drinkLabel => ({ ...coffee, drinkLabel }));
   expect(namedBundleMenuUpdates(rows).map(update => update.drinkName)).toEqual(plain);
 });
@@ -80,4 +90,33 @@ it("allows a quoted wine initial without accepting punctuation fragments", () =>
   const rows = [label, "'P'", "'P' 11", "' sample"].map(drinkLabel =>
     ({ ...coffee, category: "wine", drinkLabel, servingSize: "175ml", priceGbp: 9 }));
   expect(namedBundleMenuUpdates(rows).map(r => r.drinkName)).toEqual([label]);
+});
+
+it("keeps exact no-alcohol names in the operator menu without including the gin beside them", () => {
+  const names = ["Strykk Not Gin", "Botivo", "Tanqueray Zero Gin", "Tanqueray Gin", "Botivo with gin", "Strykk Not Gin 40%"];
+  const rows = names.map((drinkLabel) => ({ ...coffee, drinkLabel, category: "alcohol-free", servingSize: "25ml" }));
+  expect(namedBundleMenuUpdates(rows).map((item) => item.drinkName)).toEqual([
+    "Strykk Not Gin", "Botivo", "Tanqueray Zero Gin",
+  ]);
+});
+
+it("keeps the distillery spelling of anCnoc without accepting lower-case menu text", () => {
+  const rows: UkPriceBundleRow[] = ["anCnoc Peated Sherry", "a peated sherry", "anCnoc Peated Sherry with food"].map(
+    (drinkLabel) => ({ ...coffee, drinkLabel, category: "whisky", servingSize: "25ml", priceGbp: 3.9 }),
+  );
+  expect(namedBundleMenuUpdates(rows)).toMatchObject([
+    { drinkName: "anCnoc Peated Sherry", category: "whisky", servingSize: "25ml", priceGbp: 3.9 },
+  ]);
+});
+
+it("keeps the Stackpole Inn coffee spelling only for the reviewed menu", () => {
+  const drink: UkPriceBundleRow = {
+    ...coffee, venueId: "venue-uk-n531918990", publisher: "stackpoleinn.co.uk",
+    sourceUrl: "https://www.stackpoleinn.co.uk/pdf/5e269ef2578c2863aae6f5e6b445ac64.pdf",
+    drinkLabel: "Late", servingSize: "Not stated", priceGbp: 4,
+  };
+  const rows = [drink, { ...drink, venueId: "other" }, { ...drink, sourceUrl: "https://example.org/drinks" }];
+  expect(namedBundleMenuUpdates(rows)).toMatchObject([
+    { venueKey: drink.venueId, drinkName: "Late", category: "coffee", priceGbp: 4 },
+  ]);
 });

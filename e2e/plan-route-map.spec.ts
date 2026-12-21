@@ -1,29 +1,15 @@
 import { type Page } from "@playwright/test";
 
-import { createReadyPlan, futurePlanStart } from "./helpers/realPlanAuth";
+import { createReadyPlan, isSignedInPlanSessionRead } from "./helpers/realPlanAuth";
 import { expect, test } from "./helpers/realPlanHost";
 import { chooseDescribeFirstStopCount, describeFirstQuery, describeFirstSubmit } from "./helpers/planDescribeFirst";
+import { setFirstPintIn } from "./helpers/planFirstPint";
 import { expectLayoutSettled } from "./helpers/layoutSettled";
 import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
 import { expectMapLoadingFrameReleased, openNearbyListFromMobileMap } from "./helpers/mobileMapShell";
 import { UI_UX_CHROMIUM_ARGS } from "../scripts/lib/uiUxBattleTestBrowser.mjs";
 
 test.use({ serviceWorkers: "block", launchOptions: { args: [...UI_UX_CHROMIUM_ARGS] } });
-
-function futureLondonFirstPint(): string {
-  const when = futurePlanStart();
-  const parts = new Intl.DateTimeFormat("en-GB", {
-    timeZone: "Europe/London",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  }).formatToParts(when);
-  const lookup = (type: string) => parts.find((part) => part.type === type)?.value ?? "00";
-  return `${lookup("year")}-${lookup("month")}-${lookup("day")}T${lookup("hour")}:${lookup("minute")}`;
-}
 
 const SAVED_STOPS = [
   { venueId: "venue-yhodj6", venueName: "The Alexandra" },
@@ -33,10 +19,9 @@ const SAVED_STOPS = [
 ];
 
 async function openSavedPlan(page: Page, planUrl: string) {
-  const sessionPath = `/api/plans/${new URL(planUrl, page.url()).pathname.split("/").at(-1)}/session`;
+  const planId = new URL(planUrl, page.url()).pathname.split("/").at(-1)!;
   const [session] = await Promise.all([
-    page.waitForResponse(response => response.request().method() === "GET"
-      && new URL(response.url()).pathname === sessionPath),
+    page.waitForResponse(response => isSignedInPlanSessionRead(response, planId)),
     page.goto(planUrl, { waitUntil: "domcontentloaded" }),
   ]);
   expect(session.ok()).toBe(true);
@@ -93,8 +78,8 @@ test.describe("locked plan route map", { tag: "@disposable-plan-auth" }, () => {
     await chooseDescribeFirstStopCount(page, 4);
     await describeFirstQuery(page).fill("Quiet in Clapham for 4, not pricey");
     await describeFirstSubmit(page).click();
-    await expect(page.getByText("Route ready. Review the preview")).toBeVisible();
-    await page.getByLabel("First pint").fill(futureLondonFirstPint());
+    await expect(page.getByText("Route ready.")).toBeVisible();
+    await setFirstPintIn(page, 6 * 60);
     await page.getByRole("button", { name: "Regenerate route", exact: true }).click();
     const lock = page.getByRole("button", { name: "Lock it in", exact: true });
     await expect(lock).toBeEnabled();

@@ -1,4 +1,8 @@
+import { useEffect } from "react";
+
 import { headlineDrink } from "@/lib/headlineDrink";
+import { warmStreetLabelsForVenue } from "@/lib/mapEngineWarm";
+import { afterPinsVisible } from "@/lib/performanceMarks";
 import PriceBadge from "@/components/PriceBadge";
 import { useDealPrices } from "@/components/map/useDealPrices";
 import { DROP_READ_UNAVAILABLE_LINE, firstDropNudgeMayClaimAbsence } from "@/lib/firstDropNudge";
@@ -6,6 +10,7 @@ import type { VenuePriceReadStatus } from "@/lib/mapExperienceLens";
 import type { PintTrustState } from "@/lib/pintTrust";
 import { priceBand, priceBandAreaForVenue, priceBandClass } from "@/lib/priceBand";
 import { peekPriceChip } from "@/lib/pubMap";
+import { useVenueHeroPriceSlot } from "./inspector/venueHeroPriceSlot";
 import type { VenueDropReadStatus } from "@/lib/venueDropRead";
 import {
   PRICE_PENDING_LINE,
@@ -23,9 +28,10 @@ function PeekPriceFigure({ venueId, price, compact, noun, drink }: {
   price: Pick<NonNullable<ReturnType<typeof peekPriceChip>>, "figure" | "priceGbp" | "observed" | "trust">;
   compact: boolean;
 }) {
+  const hero = useVenueHeroPriceSlot();
   const band = priceBand(price.priceGbp, priceBandAreaForVenue(venueId));
   const figure = price.observed ? (
-    <PriceBadge band={band}>
+    <PriceBadge size={hero ? "display" : undefined} band={band}>
       {price.figure}
     </PriceBadge>
   ) : (
@@ -68,6 +74,7 @@ export default function VenuePeekPintPrice({
   compact?: boolean;
 }) {
   const deals = useDealPrices(venueId, isPub && lane === null && !detailLoading);
+  useEffect(() => afterPinsVisible(warmStreetLabelsForVenue), []);
   const hasDeals = deals.deals.length > 0;
   const pricePending = isPub && venuePriceFallbackPending(
     lane,
@@ -86,7 +93,8 @@ export default function VenuePeekPintPrice({
       : lane?.lane === "baseline"
         ? headlineDrink(lane.drinkLabel)
         : null;
-    return <PeekPriceFigure venueId={venueId} price={price} compact={compact} noun={isPub ? "Pint" : null} drink={drink} />;
+    const measure = lane?.lane === "listed" && lane.assumedPint ? "Pint (assumed)" : "Pint";
+    return <PeekPriceFigure venueId={venueId} price={price} compact={compact} noun={isPub ? measure : null} drink={drink} />;
   }
   if (!isPub) return null;
   if (deals.status !== "ready") {

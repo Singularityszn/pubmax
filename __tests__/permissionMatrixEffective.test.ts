@@ -214,6 +214,10 @@ function request(
   if (options.bearer) headers.set("authorization", `Bearer ${options.bearer}`);
   if (options.key) headers.set("idempotency-key", options.key);
   if (options.readAs) headers.set("cookie", `${AUTH_READ_COOKIE}=${encodeURIComponent(defined(mintAuthReadCredential(options.readAs) ?? undefined))}`);
+  if (options.readAs && options.bearer && !options.body && !options.form && !options.method) {
+    headers.set("x-plan-seat", options.bearer);
+    headers.set("authorization", `Bearer ${options.readAs === ACTORS.ALICE ? ACTORS.BEARER_ALICE : ACTORS.BEARER_BOB}`);
+  }
   return new Request(`http://localhost${path}`, {
     method: options.method ?? (options.body || options.form ? "POST" : "GET"),
     headers,
@@ -3046,35 +3050,31 @@ describe("saves: two lanes, two promises", () => {
     );
     expect(Number(savedCount)).toBeGreaterThan(0);
 
-    // An anonymous caller asserting a CLAIMED handle is refused: the handle
-    // belongs to an account and no bearer names it.
-    const anonymous = await defined(handlers.writeSavedPub)(
+    const saveSecondPub = (handle: string, bearer?: string) => defined(handlers.writeSavedPub)(
       request("/api/saved-pubs", {
-        bearer: undefined,
-        body: { handle: "alicepm", venueId: SECOND_PRICE_VENUE, listType: "favourites" },
+        bearer,
+        body: { handle, venueId: SECOND_PRICE_VENUE, listType: "favourites" },
       }),
       context({}),
     );
-    expect(anonymous.status).toBe(403);
+    const secondPubCount = (profile: string) => truth(
+      `select count(*) from public.saved_pubs where profile_id = '${profile}' and venue_id = '${SECOND_PRICE_VENUE}'`,
+    );
+    expect((await saveSecondPub("alicepm")).status).toBe(403);
 
-    // A signed-in caller naming Alice writes to their OWN list, because the
-    // linked handle wins over the asserted one. Nothing is refused and nothing
-    // of Alice's moves, which is the honest shape of this door.
-    for (const [bearer, profile] of [
-      [BEARER_BOB, BOB_PROFILE],
-      [BEARER_DAVE, DAVE_PROFILE],
+    // A tap made before an account switch must not save to either profile.
+    for (const [bearer, profile, handle] of [
+      [BEARER_BOB, BOB_PROFILE, "bobpm"],
+      [BEARER_DAVE, DAVE_PROFILE, "davepm"],
     ] as const) {
-      const response = await defined(handlers.writeSavedPub)(
-        request("/api/saved-pubs", {
-          bearer,
-          body: { handle: "alicepm", venueId: SECOND_PRICE_VENUE, listType: "favourites" },
-        }),
-        context({}),
-      );
-      expect(response.status, await response.clone().text()).toBe(200);
-      expect(
-        Number(truth(`select count(*) from public.saved_pubs where profile_id = '${profile}'`)),
-      ).toBeGreaterThan(0);
+      const stale = await saveSecondPub("alicepm", bearer);
+      expect(stale.status, await stale.clone().text()).toBe(409);
+      expect(secondPubCount(ALICE_PROFILE)).toBe("0");
+      expect(secondPubCount(profile)).toBe("0");
+
+      const own = await saveSecondPub(handle, bearer);
+      expect(own.status, await own.clone().text()).toBe(200);
+      expect(secondPubCount(profile)).toBe("1");
     }
     expect(
       truth(`select count(*) from public.saved_pubs where profile_id = '${ALICE_PROFILE}'`),

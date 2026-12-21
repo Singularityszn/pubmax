@@ -2,7 +2,7 @@ import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/
 import { publicApiError } from "@/lib/apiError";
 import { boundedJson, RequestBodyTooLargeError } from "@/lib/boundedRequest.server";
 import { createNightArchitectServer } from "@/lib/chatgpt/server";
-import { publicPubDetails, searchPublicPubs } from "@/lib/chatgpt/data.server";
+import { publicPubsById, searchPublicPubs } from "@/lib/chatgpt/data.server";
 import { generatePublicEvening } from "@/lib/chatgpt/generation.server";
 import { nightArchitectWidget } from "@/lib/chatgpt/widget.server";
 import { isLimited } from "@/lib/pintDrops";
@@ -14,16 +14,20 @@ export const runtime = "nodejs";
 export const maxDuration = 30;
 
 const connectorOrigins = new Set(["https://claude.ai", "https://chatgpt.com"]);
+const allowedMethods = "POST, OPTIONS";
 
-function cors(request: Request) {
+function connectorResponse(request: Request, response: Response): Response {
   const origin = request.headers.get("origin");
-  const headers = new Headers({ Vary: "Origin" });
+  const { headers } = response;
+  headers.append("Vary", "Origin");
+  headers.set("Cache-Control", "no-store");
   if (origin && connectorOrigins.has(origin)) {
     headers.set("Access-Control-Allow-Origin", origin);
-    headers.set("Access-Control-Allow-Methods", "POST, OPTIONS");
-    headers.set("Access-Control-Allow-Headers", "Content-Type, MCP-Protocol-Version, MCP-Session-Id, Last-Event-ID");
+    headers.set("Access-Control-Allow-Methods", allowedMethods);
+    headers.set("Access-Control-Allow-Headers", "Content-Type, MCP-Protocol-Version, MCP-Method, MCP-Name, MCP-Session-Id, Last-Event-ID");
+    if (headers.has("Retry-After")) headers.set("Access-Control-Expose-Headers", "Retry-After");
   }
-  return headers;
+  return response;
 }
 
 function allowedOrigin(request: Request): boolean {
@@ -41,8 +45,17 @@ function allowedHost(request: Request): boolean {
     || ((process.env.NODE_ENV !== "production" || (process.env.PUBMAX_E2E_KEYLESS === "1" && !process.env.VERCEL_ENV)) && ["localhost", "127.0.0.1", "[::1]"].includes(hostname));
 }
 
+function rejectUntrusted(request: Request): Response | null {
+  return allowedHost(request) && allowedOrigin(request)
+    ? null
+    : publicApiError("This request origin is not allowed.", "FORBIDDEN", 403);
+}
+
 export async function POST(request: Request): Promise<Response> {
-  if (!allowedHost(request) || !allowedOrigin(request)) return publicApiError("This request origin is not allowed.", "FORBIDDEN", 403);
+  return rejectUntrusted(request) ?? connectorResponse(request, await handlePost(request));
+}
+
+async function handlePost(request: Request): Promise<Response> {
   const key = `chatgpt-mcp:${hashIp(resolveClientIp((name) => request.headers.get(name)))}`;
   if (await isLimited(key, key, 120, 60_000)) {
     return publicApiError("Too many plugin requests. Try again shortly.", "RATE_LIMITED", 429, { retryable: true, headers: { "Retry-After": "60" } });
@@ -64,7 +77,7 @@ export async function POST(request: Request): Promise<Response> {
   let onAbort: (() => void) | undefined;
   try {
     server = createNightArchitectServer({
-      search: searchPublicPubs, detail: publicPubDetails,
+      search: searchPublicPubs, details: publicPubsById,
       generate: (input) => generatePublicEvening(input, scoped, generate),
     }, await nightArchitectWidget());
     await server.connect(transport);
@@ -78,8 +91,6 @@ export async function POST(request: Request): Promise<Response> {
       await response.body?.cancel();
       return publicApiError("The MCP request could not be accepted. Check the protocol headers and message.", "INVALID_REQUEST", response.status);
     }
-    cors(request).forEach((v,k) => response.headers.set(k,v));
-    response.headers.set("Cache-Control", "no-store");
     return response;
   } catch {
     return publicApiError("The plugin is unavailable. Try again shortly.", "UNAVAILABLE", 503, { retryable: true });
@@ -90,13 +101,14 @@ export async function POST(request: Request): Promise<Response> {
   }
 }
 
-export async function GET(): Promise<Response> {
-  return publicApiError("Use POST for this stateless MCP endpoint.", "METHOD_NOT_ALLOWED", 405, { headers: { Allow: "POST, OPTIONS" } });
+export async function GET(request: Request): Promise<Response> {
+  return rejectUntrusted(request) ?? connectorResponse(request, publicApiError(
+    "Use POST for this stateless MCP endpoint.", "METHOD_NOT_ALLOWED", 405, { headers: { Allow: allowedMethods } },
+  ));
 }
+
 export async function OPTIONS(request: Request): Promise<Response> {
-  if (!allowedHost(request) || !allowedOrigin(request)) return publicApiError("This request origin is not allowed.", "FORBIDDEN", 403);
-  const headers = cors(request);
-  headers.set("Allow", "POST, OPTIONS");
-  headers.set("Cache-Control", "no-store");
-  return new Response(null, { status: 204, headers });
+  return rejectUntrusted(request) ?? connectorResponse(request, new Response(null, {
+    status: 204, headers: { Allow: allowedMethods },
+  }));
 }

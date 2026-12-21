@@ -4,6 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, use
 import dynamic from "next/dynamic";
 
 import { planMemberMountFor, usePlanMapAccountKey, usePlanMapScope, useRegisterPlanMapRoute, type PlanMemberMount } from "@/components/nav/PlanMapNavigation";
+import { savedPlanDrink } from "@/lib/planStopDrinkPrice";
 import { buildCrawlMapHref } from "@/lib/crawlUrl";
 
 import type { PlanState } from "@/lib/plan";
@@ -20,7 +21,7 @@ import RoundStarter from "@/components/round/RoundStarter";
 import { planViewModel } from "@/components/plan/planPresentation";
 import { anchorConflictMessage, routeStopsFromGenerated } from "@/components/plan/PlanComposer";
 import { parsePlanCapabilitySnapshot, planCapabilityEvent, readPlanCapabilitySnapshot, restorePlanCapability, fetchPlanSeat } from "@/lib/planSessionCapability";
-import { clearPlanMemberProjectionRead, readPlanMemberProjection, usePlanMemberRead } from "@/components/plan/usePlanMemberRead";
+import { clearPlanMemberProjectionRead, readPlanMemberProjection, useAccountScopedState, usePlanMemberRead } from "@/components/plan/usePlanMemberRead";
 import { setActivePlanRole } from "@/lib/activePlan";
 import { isPlanPreviewProjection, type PlanPrivacyPreviewDTO } from "@/lib/planPrivacy";
 import { planUsesPintPrices } from "@/lib/planGenerationDto";
@@ -174,7 +175,7 @@ export default function PlanSummary({
 }) {
   const scope = usePlanMapScope(planId);
   const accountKey = usePlanMapAccountKey();
-  const [state, setState] = useState<PlanState | null>(null);
+  const [state, setState] = useAccountScopedState<PlanState>();
   const [memberScope, setMemberScope] = useState("");
   const [memberMount, setMemberMount] = useState<PlanMemberMount | null>(null);
   const readScope = `${accountKey}:${scope}`;
@@ -208,13 +209,13 @@ export default function PlanSummary({
         setState((current) => current && isFinished(current) ? null : current);
       }
     });
-  }, [planId, scope, accountKey, readScope]);
+  }, [planId, scope, accountKey, readScope, setState]);
   usePlanMemberRead(planId, readPlan);
 
   const adoptFromEditor = useCallback((next: PlanState) => {
     // A late save cannot reopen a finished route or restore a revoked member read.
     setState((current) => current && !isFinished(current) && current.plan.id === next.plan.id ? next : current);
-  }, []);
+  }, [setState]);
 
   const settling = !scope && !identityResolved && !identityUnavailable && (loading || Boolean(user));
   const checking = Boolean(state && isFinished(state) && (settling || state.plan.id !== planId
@@ -223,7 +224,7 @@ export default function PlanSummary({
     if (!checking) return;
     const timeout = window.setTimeout(() => setState(null), 8_000);
     return () => window.clearTimeout(timeout);
-  }, [checking, readScope]);
+  }, [checking, readScope, setState]);
 
   if (checking) return <section className="planSummary" aria-label="The route">
     <p role="status">Checking your route…</p>
@@ -289,7 +290,8 @@ function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId:
   const initialStops = orderedRouteStops(cleanStops(view.stops));
   const [canonicalStops, setCanonicalStops] = useState<EditableStop[]>(initialStops);
   const displayedStops = finished ? initialStops : canonicalStops;
-  useRegisterPlanMapRoute(planId, scope, buildCrawlMapHref(displayedStops.map((stop) => stop.venueId)));
+  const drink = savedPlanDrink(state);
+  useRegisterPlanMapRoute(planId, scope, buildCrawlMapHref(displayedStops.map((stop) => stop.venueId), drink));
   const [localStops, setLocalStops] = useState<EditableStop[]>(initialStops);
   const [editing, setEditing] = useState(false);
   const [showSuggestions, setShowSuggestions] = useState(false);
@@ -329,7 +331,7 @@ function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId:
         setRefreshingRoute(true);
         setLocalStops(canonicalStops);
         setLocalAuthority(null);
-        void fetchPlanSeat(`/api/plans/${planId}`, { cache: "no-store", headers: memberToken ? { authorization: `Bearer ${memberToken}` } : {} }).then(async (response) => {
+        void fetchPlanSeat(`/api/plans/${planId}`, { cache: "no-store" }, { seat: memberToken || undefined }).then(async (response) => {
           if (!response.ok) { discardBody(response); throw new Error(); }
           const canonical = canonicalStateFromBody(await response.json());
           const revision = routeRevisionFromPlanState(canonical);
@@ -548,7 +550,7 @@ function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId:
 
   async function reseedFromCanonical(): Promise<boolean> {
     try {
-      const response = await fetchPlanSeat(`/api/plans/${planId}`, { cache: "no-store", headers: memberToken ? { authorization: `Bearer ${memberToken}` } : {} });
+      const response = await fetchPlanSeat(`/api/plans/${planId}`, { cache: "no-store" }, { seat: memberToken || undefined });
       if (!response.ok) {
         discardBody(response);
         return false;
@@ -639,7 +641,7 @@ function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId:
         {canEditByHand && !showSuggestions ? (
           <PlanSavedStopEditor lockedFirstVenueId={state.plan.anchorVenueId} stops={draftStops} disabled={saving || loadingPreview || refreshingRoute}
             cityId={planCityId(state) ?? undefined}
-            allowPintPrices={!state.context || planUsesPintPrices(state.context)}
+            allowPintPrices={planUsesPintPrices(drink)}
             onChange={updateManualStops} />
         ) : <ol className="planSummary__editStops">
           {draftStops.map((stop, index) => (
@@ -702,7 +704,7 @@ function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId:
       startTime={state.plan.startTime}
       stops={canonicalRouteStops}
       visitedPositions={planVisitedRevealPositions(currentPlanState)}
-      drink={state.context}
+      drink={drink}
       cityId={planCityId(state)}
       listedPints={listedPints}
       receiptTitle={state.plan.title}
@@ -713,7 +715,7 @@ function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId:
   function renderRouteHeading() {
     return (
       <div className="planSummary__heading">
-        <p className="planPage__eyebrow">{state.context && !planUsesPintPrices(state.context) ? "First stop" : "First pint"} · {view.startLabel}</p>
+        <p className="planPage__eyebrow">{!planUsesPintPrices(drink) ? "First stop" : "First pint"} · {view.startLabel}</p>
         <div className="planSummary__headingRow">
           <h2 ref={routeHeading} tabIndex={-1} id="plan-stops-title">The route</h2>
           {canBeginEditing ? (
@@ -752,7 +754,7 @@ function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId:
       {renderNotice()}
       {!editing && !pending ? (
         <>
-          {canonicalRouteStops.length > 1 ? <PlanMysteryControls /> : null}
+          {canonicalRouteStops.length > 1 ? <PlanMysteryControls host={isHost} /> : null}
           {route}
           <PlanNightClues planId={planId} ownerKey={ownerKey} stops={canonicalRouteStops} />
           <PlanTableBeacon planId={planId} memberToken={memberToken} ownerKey={ownerKey} refreshKey={planNightRefreshKey(currentPlanState)} />

@@ -82,6 +82,7 @@ it("counts a soft drink with no ABV and totals only drinks in the no-alcohol men
     await act(async () => root.render(createElement(UnverifiedPubSheet, { pub, communityPrices, experienceLens: "no-alcohol" })));
     const toggle = [...container.querySelectorAll("button")].find((button) => button.textContent === "Drinks menu");
     expect(toggle).toBeDefined();
+    expect(container.querySelector(".unverifiedPubTag")?.textContent).toBe("Menu prices");
     expect(container.querySelector(".unverifiedPubLead")).toBeNull();
     expect(container.textContent).not.toContain("alcohol-free or soft drink price");
     expect(container.querySelector(".menuBasket")).toBeNull();
@@ -153,7 +154,7 @@ it.each([new Date().toISOString(), "2020-01-01T00:00:00.000Z"])("keeps a listed 
     expect(container.textContent).toContain("£6.50");
     expect(container.textContent).not.toMatch(/Guinndex|recorded|may have changed/i);
     expect(container.querySelector('a[href*="guinndex.co.uk"]')).toBeNull();
-    expect(container.querySelector(".unverifiedPubTag")?.textContent).toBe("Price");
+    expect(container.querySelector(".unverifiedPubTag")).toBeNull();
     vi.stubGlobal("fetch", vi.fn(() => new Promise<Response>(() => {})));
     const nextPub = { ...pub, id: "venue-osm-n2" };
     const nextPrices = { ...communityPrices, venuePriceStatus: new Map([[nextPub.id, "ready" as const]]) };
@@ -169,9 +170,14 @@ it("keeps known identity, directions and sharing available without an account or
   auth.user = null;
   vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ overlay: null, listedPriceStatus: "empty" }))));
   const container = document.createElement("div");
+  document.body.append(container);
   const root = createRoot(container);
   try {
     await act(async () => root.render(createElement(UnverifiedPubSheet, { pub, communityPrices })));
+    await act(async () => { await new Promise(requestAnimationFrame); });
+    const gate = container.querySelector(".venuePriceSignInGate");
+    expect(gate).not.toBeNull();
+    expect(gate!.contains(document.activeElement)).toBe(false);
     expect(container.querySelector("h2")?.textContent).toBe(pub.name);
     const directions = container.querySelector<HTMLAnchorElement>('a[aria-label="Directions to The Test Arms"]');
     expect(new URL(directions!.href).searchParams.get("destination")).toBe("51.5,-0.1");
@@ -185,6 +191,7 @@ it("keeps known identity, directions and sharing available without an account or
     expect(payload.text).not.toContain("£");
   } finally {
     await act(async () => root.unmount());
+    container.remove();
     auth.user = { id: "signed-in-drinker" };
   }
 });
@@ -265,5 +272,37 @@ it("reuses the map's confirmed absence when an estimated pub opens with no repor
     expect(fetcher.mock.calls.filter(([url]) => url.includes("base-price-presence"))).toHaveLength(1);
   } finally {
     await act(async () => root.unmount());
+  }
+});
+
+it("points to the menu at a wine-only bar and clears the tag on an empty neighbour", async () => {
+  const bar = { ...pub, kind: "bar" as const };
+  const wine = {
+    id: "house-red", name: "House Red", category: "wine", alcoholType: "alcoholic", servingSize: "125ml", priceGbp: 7,
+    provenance: { source: "House menu", licence: "publisher", observedAt: new Date().toISOString(), lane: "drink-price-update" },
+  };
+  const state = { overlay: null, listedPriceStatus: "ready", drinkMenu: [wine] };
+  vi.stubGlobal("fetch", vi.fn(async (url: string) => new Response(JSON.stringify(
+    url.startsWith("/api/harvest-overlay?") ? state : {},
+  ))));
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  try {
+    await act(async () => root.render(createElement(UnverifiedPubSheet, { pub: bar, communityPrices })));
+    expect(container.querySelector(".unverifiedPubTag")?.textContent).toBe("Menu prices");
+    expect(container.querySelector(".contributorPrice")).toBeNull();
+    const toggle = [...container.querySelectorAll("button")].find((button) => button.textContent === "Drinks menu");
+    await act(async () => toggle!.click());
+    expect(container.querySelector("#base-pub-drinks")?.textContent).toContain("125ml");
+    expect(container.querySelector("#base-pub-drinks")?.textContent).toContain("£7.00");
+    const next = { ...pub, id: "venue-osm-n2" };
+    const empty = { ...communityPrices, venuePriceStatus: new Map([[next.id, "ready" as const]]) };
+    state.drinkMenu = [];
+    state.listedPriceStatus = "empty";
+    await act(async () => root.render(createElement(UnverifiedPubSheet, { pub: next, communityPrices: empty })));
+    expect(container.querySelector(".unverifiedPubTag")?.textContent).toBe("No regular price yet");
+    expect(container.textContent).not.toContain("House Red");
+  } finally {
+    act(() => root.unmount());
   }
 });

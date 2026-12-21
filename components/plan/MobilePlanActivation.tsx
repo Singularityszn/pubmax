@@ -2,10 +2,9 @@
 
 import { PlanMapRecoveryLink } from "@/components/plan/PlanMapRecoveryLink";
 import { Mic, MicOff, ShieldCheck, Sparkles } from "lucide-react";
-import Link from "next/link";
 import { startTransition, useEffect, useRef, useState } from "react";
 
-import { MAP_ROUTE_PLAN_HREF, MapRouteTransferButton, carryRouteToPlan } from "@/components/plan/MapRouteTransferButton";
+import { MapRouteTransferButton } from "@/components/plan/MapRouteTransferButton";
 
 import PubmaxxLoadingEmber from "@/components/brand/PubmaxxLoadingEmber";
 import { Button } from "@/components/ui/button";
@@ -14,6 +13,11 @@ import { useAuth } from "@/components/auth/AuthProvider";
 import { useTransientSpeechInput } from "@/components/plan/useTransientSpeechInput";
 import AreaNewsBlock from "@/components/areanews/AreaNewsBlock";
 import type { CityId } from "@/lib/cities";
+import { unpricedPlanDrink, type AltCrawlStyle } from "@/lib/crawlUrl";
+import { activeDrinkLane } from "@/lib/drinkLanes";
+import { routePriceLabel, routePriceTotals } from "@/lib/planRouteView";
+import { planUsesPintPrices } from "@/lib/planGenerationDto";
+import { generatedMapDrinkLane } from "@/lib/pubMap";
 import { PLAN_FIELD_LABEL, PLAN_HEADING } from "@/lib/planCopy";
 import { getNightAreasForCity, nearestRouteReadyNightArea, type NightAreaSlug } from "@/lib/nightAreas";
 import { budgetCeiling, clearPlannerHandoff, readPlannerHandoff } from "@/lib/onboardingFlow";
@@ -27,7 +31,6 @@ import {
   isPlanStopCount,
   normalizePlanStopCount,
   DEFAULT_PLAN_STOP_COUNT,
-  PLAN_STOP_COUNT_RANGE_SENTENCE,
   PLAN_STOP_COUNTS,
   type PlanStopCount,
 } from "@/lib/planStopCount";
@@ -37,7 +40,7 @@ import type { Venue } from "@/lib/venues";
 import { errorMessageFrom, readApiJson } from "@/lib/apiErrorMessage";
 import { mapPlanDrinkDefaultContext, type MapPlanDrinkSelection } from "@/lib/mapPlanDrinkPresentation";
 
-type GeneratedStop = { venueId: string; venueName: string };
+type GeneratedStop = { venueId: string; venueName: string; estimatedPintPricePence?: number | null };
 
 export type GeneratedMobilePlan = {
   stops: GeneratedStop[];
@@ -48,17 +51,55 @@ export type GeneratedMobilePlan = {
   endings: PlanEndingRecommendation[];
 };
 
+function budgetLabel({ context, budget, stops }: GeneratedMobilePlan) {
+  if (!planUsesPintPrices(context) || budget.basis === "selected-drink-price-unavailable") return "No total for this drink.";
+  if (budget.estimatedPerPersonPence !== null) return `£${(budget.estimatedPerPersonPence / 100).toFixed(2)} each · one pint per stop`;
+  return routePriceLabel(routePriceTotals(stops.map((stop) => stop.estimatedPintPricePence))) ?? "Some prices are missing.";
+}
+
 const MOODS = ["quiet", "lively", "historic", "music", "garden"] as const;
 const PACES = ["easy pace", "balanced pace", "fast pace"] as const;
 
-function responseError(body: unknown): string {
-  return errorMessageFrom(body, "PUBMAXX could not build that route.");
+type CurrentRoute = { stopIds: readonly string[]; style: AltCrawlStyle; drink?: MapPlanDrinkSelection };
+
+function routeKey({ stopIds, style, drink }: CurrentRoute) {
+  const order = drink?.unpricedPlan;
+  const unpriced = typeof order === "object" ? [order.drinkCategory, order.drinkServing] : !!order;
+  return JSON.stringify([stopIds, style, activeDrinkLane(drink?.drinkCategory ?? ""),
+    drink?.drinkBrand ?? "", drink?.drinkSubtype ?? "", !!drink?.topShelfOnly, unpriced]);
+}
+
+function generatedRouteKey(stopIds: string[], context: NightContext) {
+  const lane = generatedMapDrinkLane(context);
+  return routeKey({
+    stopIds,
+    style: "pint",
+    drink: { drinkCategory: activeDrinkLane(lane), drinkBrand: "", drinkSubtype: "", unpricedPlan: unpricedPlanDrink(context) },
+  });
+}
+
+function planResponse(response: Response, data: unknown) {
+  const body = data as {
+    stops: GeneratedStop[];
+    inferredContext: NightContext;
+    planningConfidence: PlanningConfidence;
+    budgetSummary: PlanBudgetSummary;
+    routeTotals: PlanRouteTotals;
+    endingRecommendations: PlanEndingRecommendation[];
+  } | null;
+  if (!response.ok || !body || !Array.isArray(body.stops) || !isPlanStopCount(body.stops.length) ||
+    !body.inferredContext || !body.planningConfidence || !body.budgetSummary || !body.routeTotals ||
+    !Array.isArray(body.endingRecommendations) || body.endingRecommendations.length !== 3) {
+    throw new Error(errorMessageFrom(data, "PUBMAXX could not build that route."));
+  }
+  return body;
 }
 
 export function MobilePlanActivation({
   cityId,
   initialNightArea,
   venuesById,
+  currentRoute,
   defaultDrinkSelection,
   onGenerated,
 }: {
@@ -66,6 +107,7 @@ export function MobilePlanActivation({
   /** Null when no area is crawl-ready, so the reader picks one. */
   initialNightArea: NightAreaSlug | null;
   venuesById?: ReadonlyMap<string, Venue>;
+  currentRoute: CurrentRoute;
   defaultDrinkSelection?: MapPlanDrinkSelection;
   onGenerated: (plan: GeneratedMobilePlan) => void;
 }) {
@@ -99,14 +141,21 @@ export function MobilePlanActivation({
   const [zeroProof, setZeroProof] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [result, setResult] = useState<{
+  const [preview, setPreview] = useState<{
+    request: string;
+    route: string;
     confidence: PlanningConfidence;
-    budget: PlanBudgetSummary;
+    budgetLabel: string;
     routeTotalLabel: string;
     endings: PlanEndingRecommendation[];
-    // L12: full grounded response carried for a zero-regeneration Plan transfer.
-    mapRoute: MapGeneratedRouteResponse | null;
+    mapRoute: MapGeneratedRouteResponse;
   } | null>(null);
+  const request = JSON.stringify([
+    cityId, query.trim(), area, areaTouched, daypart, daypartTouched, groupSize, groupSizeTouched,
+    moodTouched && mood, paceTouched && pace, stopCount, budgetLimit, stepFree, zeroProof,
+  ]);
+  const route = routeKey(currentRoute);
+  const result = preview?.request === request && preview.route === route ? preview : null;
   const routeUpgradeRef = useRef<AbortController | null>(null);
   const requestRef = useRef<AbortController | null>(null);
   const speech = useTransientSpeechInput(query, setQuery);
@@ -114,6 +163,9 @@ export function MobilePlanActivation({
   useEffect(() => {
     clearPlannerHandoff();
   }, []);
+
+  // An edit made while the server is answering owns the next route.
+  useEffect(() => () => { requestRef.current?.abort(); }, [request, route]);
 
   useEffect(() => () => {
     requestRef.current?.abort();
@@ -183,18 +235,8 @@ export function MobilePlanActivation({
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ cityId, ...(query.trim() ? { query: query.trim() } : {}), context }),
       });
-      const body = await readApiJson(response) as {
-        stops?: GeneratedStop[];
-        inferredContext?: NightContext;
-        planningConfidence?: PlanningConfidence;
-        budgetSummary?: PlanBudgetSummary;
-        routeTotals?: PlanRouteTotals;
-        endingRecommendations?: PlanEndingRecommendation[];
-        error?: unknown;
-      } | null;
-      if (!response.ok || !body || !Array.isArray(body.stops) || !isPlanStopCount(body.stops.length) || !body.inferredContext || !body.planningConfidence || !body.budgetSummary || !body.routeTotals || body.endingRecommendations?.length !== 3) {
-        throw new Error(responseError(body));
-      }
+      const body = planResponse(response, await readApiJson(response));
+      if (controller.signal.aborted) return;
       const generated = {
         stops: body.stops,
         context: body.inferredContext,
@@ -204,14 +246,15 @@ export function MobilePlanActivation({
         endings: body.endingRecommendations,
       } satisfies GeneratedMobilePlan;
       const stopIds = generated.stops.map((stop) => stop.venueId);
-      setResult({
+      setPreview({
+        request,
+        route: generatedRouteKey(stopIds, generated.context),
         confidence: generated.confidence,
-        budget: generated.budget,
+        budgetLabel: budgetLabel(generated),
         routeTotalLabel: planRouteTotalsFallbackLabel(generated.routeTotals),
         endings: generated.endings,
-        // The narrow body type above omits proof/operationKey/alternatives; the
-        // runtime response carries them for the exact-Route transfer.
-        mapRoute: body as unknown as MapGeneratedRouteResponse,
+        // Keep the original grounding proof and alternatives for the Plan transfer.
+        mapRoute: body,
       });
       routeUpgradeRef.current?.abort();
       const routeController = new AbortController();
@@ -219,7 +262,7 @@ export function MobilePlanActivation({
       void resolvePlanRouteTotalLabel(stopIds, generated.routeTotals, venuesById, routeController.signal)
         .then((routeTotalLabel) => {
           if (routeController.signal.aborted) return;
-          setResult((current) => (current ? { ...current, routeTotalLabel } : current));
+          setPreview((current) => (current ? { ...current, routeTotalLabel } : current));
         })
         .catch(() => {
           /* fail-soft: keep the straight-line label already shown */
@@ -248,18 +291,11 @@ export function MobilePlanActivation({
   }
 
   return (
-    <form className="mobilePlannerIntent" aria-labelledby="mobile-plan-intent-title" noValidate onSubmit={(event) => { event.preventDefault(); requestPlan(); }}>
-      <div className="mobilePlannerIntentHeading">
-        <Sparkles size={20} aria-hidden="true" />
-        <div>
-          <h3 id="mobile-plan-intent-title">{PLAN_HEADING}</h3>
-          <p>Choose {PLAN_STOP_COUNT_RANGE_SENTENCE} stops, all straight off the map.</p>
-        </div>
-      </div>
+    <form className="mobilePlannerIntent" aria-label={PLAN_HEADING} noValidate onSubmit={(event) => { event.preventDefault(); requestPlan(); }}>
       <div className="mobilePlannerIntentInput">
-        <label htmlFor="mobile-plan-query">{PLAN_FIELD_LABEL}</label>
+        <label id="mobile-plan-intent-title" htmlFor="mobile-plan-query"><Sparkles size={16} aria-hidden="true" />{PLAN_FIELD_LABEL}</label>
         <div>
-          <input id="mobile-plan-query" type="text" enterKeyHint="go" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Quiet in Soho, four of us, under £25" maxLength={500} />
+          <input id="mobile-plan-query" type="text" enterKeyHint="go" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Soho, 4 of us, £25" maxLength={500} />
           {speech.supported ? <Button type="button" variant="ghost" size="icon" aria-label={speech.listening ? "Stop listening" : "Say it out loud"} aria-pressed={speech.listening} onClick={speech.toggle}>{speech.listening ? <MicOff size={20} /> : <Mic size={20} />}</Button> : null}
         </div>
         {speech.listening ? <small role="status">Listening. The transcript stays in this field only.</small> : null}
@@ -291,22 +327,28 @@ export function MobilePlanActivation({
       <Button type="submit" size="large" className="w-full" disabled={loading} aria-busy={loading}>{loading ? <span className="mobilePlannerIntentPending"><PubmaxxLoadingEmber size={15} />Planning…</span> : "Make a plan"}</Button>
       {error ? <><p className="mobilePlannerIntentError" role="alert">{error}</p><PlanMapRecoveryLink /></> : null}
       {result ? (
-        <div className="mobilePlannerResult" role="status">
-          <div className="mobilePlannerConfidence" data-level={result.confidence.level}>
+        <div className="mobilePlannerResult">
+          <div className="mobilePlannerConfidence" data-level={result.confidence.level} role="status">
             <ShieldCheck size={16} aria-hidden="true" />
-            <div><span>{result.budget.basis === "selected-drink-price-unavailable" ? "We don't have prices for the drink you picked." : result.budget.estimatedPerPersonPence === null ? "Some prices are missing." : `£${(result.budget.estimatedPerPersonPence / 100).toFixed(2)} each for one pint per stop.`}</span>{result.confidence.warnings.length ? <ul aria-label="Route warnings">{result.confidence.warnings.map((warning) => <li key={warning}><small>{warning}</small></li>)}</ul> : null}</div>
+            <div>
+              <span>{result.budgetLabel}</span>
+              {result.confidence.warnings.map((warning) => <small key={warning}>{warning}</small>)}
+            </div>
           </div>
           <p className="mobilePlannerRouteTotal">{result.routeTotalLabel}</p>
-          <p className="mobilePlannerNextStep">Route preview stays on this device. <Link<string> className="[color:inherit] underline underline-offset-2" href={MAP_ROUTE_PLAN_HREF} onClick={() => carryRouteToPlan(result.mapRoute)}>Lock it in on Plan</Link> when you want a shareable crew link.</p>
           <MapRouteTransferButton response={result.mapRoute} />
-          <div className="mobilePlannerEndings" aria-label="Ending recommendations">
-            {result.endings.map((ending) => (
-              <div key={ending.kind} data-recommended={ending.preselected ? "true" : undefined}>
-                <span><strong>{ending.label}</strong>{ending.preselected ? <small>Recommended</small> : null}</span>
-                <p>{ending.reason}</p>
-              </div>
-            ))}
-          </div>
+          <p className="mobilePlannerNextStep">Only on this device.</p>
+          <details>
+            <summary>After the last stop</summary>
+            <div className="mobilePlannerEndings">
+              {result.endings.map((ending) => (
+                <div key={ending.kind}>
+                  <span><strong>{ending.label}</strong>{ending.preselected ? <small>Recommended</small> : null}</span>
+                  <p>{ending.reason}</p>
+                </div>
+              ))}
+            </div>
+          </details>
         </div>
       ) : null}
     </form>

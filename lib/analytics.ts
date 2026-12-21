@@ -304,14 +304,15 @@ export function trackEvent(
 
     const anonymousId = anonymousAnalyticsId();
     if (!anonymousId) return;
-    const path = window.location?.pathname;
+    const streetRound = event.name === "street_round_interaction";
+    const path = streetRound ? null : window.location?.pathname;
     const payload = JSON.stringify({
       name: event.name,
       props: event.props,
-      path: event.name === "guide_pub_clicked" || path?.startsWith("/invite/") ? null : path ?? null,
+      path: event.name === "guide_pub_clicked" || event.name.startsWith("pub_save_") || path?.startsWith("/invite/") ? null : path ?? null,
       anonymousId,
       analyticsConsent: true,
-      context: analyticsBrowserContext(),
+      context: streetRound ? undefined : analyticsBrowserContext(),
       platform: appPlatform(),
       ...(options?.deliveryToken ? { deliveryToken: options.deliveryToken } : {}),
       ts: Date.now(),

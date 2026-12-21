@@ -2,7 +2,7 @@
 
 import { PintPriceBadge } from "@/components/PriceBadge";
 import { ChevronLeft, ChevronRight, Sparkles } from "lucide-react";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Chip } from "@/components/ui/chip";
@@ -85,7 +85,7 @@ const AREA_EMOJI: Record<string, string> = {
  * Add puts the pub on the route. A second tap takes it off.
  */
 export default function PlanAreaStep({
-  areas, pubs, indexStatus, chosen, selected, initialArea, canAdd, allowPintPrices, onSelect, onToggle, onSuggest,
+  areas, pubs, indexStatus, chosen, selected, initialArea, canAdd, allowPintPrices, renderPicker, onSelect, onToggle, onSuggest,
 }: {
   areas: readonly NightArea[];
   pubs: readonly PlanVenueOption[];
@@ -96,6 +96,7 @@ export default function PlanAreaStep({
   initialArea?: string | null;
   canAdd: boolean;
   allowPintPrices: boolean;
+  renderPicker: (area: NightArea, options: PlanVenueOption[]) => ReactNode;
   onSelect: (slug: string) => void;
   onToggle: (pub: PlanVenueOption) => void;
   onSuggest: (pubs: PlanVenueOption[]) => void;
@@ -192,6 +193,7 @@ export default function PlanAreaStep({
         <p className="planArea__status" role="status">No pubs listed in {area.name} yet. Find a pub by name.</p>
       ) : (
         <>
+          {renderPicker(area, list)}
           <h2 className="planArea__label">Pubs in {area.name} · tap a pin or Add</h2>
           <div ref={map} className="planArea__map" style={{ minHeight: minHeight + 2 }}>
             <svg viewBox={`0 0 ${MAP_FRAME.width} ${MAP_FRAME.height}`} preserveAspectRatio="none" aria-hidden="true">

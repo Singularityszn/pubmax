@@ -4,13 +4,9 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 import {
-  isLastOrdersHour,
-  lastOrdersCountdownLabel,
   lastOrdersMapRequested,
   lastOrdersOpenVenueIds,
   parseLastOrdersHoursPack,
-  parseLastOrdersPricesPack,
-  rankLastOrders,
   type LastOrdersPub,
 } from "@/lib/lastOrdersList";
 import { buildLastOrdersPacks, isSourcedPint } from "@/scripts/build_last_orders_pack.mjs";
@@ -29,69 +25,6 @@ function pub(venueId: string, openingHours: string, metresNorth: number): LastOr
   };
 }
 
-describe("rankLastOrders", () => {
-  const pubs = [
-    pub("venue-late-dear", "Mo-Su 12:00-01:00", 150),
-    pub("venue-late-cheap", "Mo-Su 12:00-01:00", 200),
-    pub("venue-closes-soon", "Mo-Su 12:00-23:10", 50),
-    pub("venue-closed", "Mo-Su 12:00-22:00", 50),
-    pub("venue-unknown", "Mo-Su 12:00-23:30; Dec 25 off", 50),
-    pub("venue-far", "Mo-Su 12:00-02:00", 4_000),
-    pub("venue-walk-too-long", "Mo-Su 12:00-23:20", 1_900),
-    pub("venue-all-night", "24/7", 900),
-  ];
-  const prices = new Map([
-    ["venue-late-dear", { priceGbp: 7.2, observedAt: "2026-10-02" }],
-    ["venue-late-cheap", { priceGbp: 5.1, observedAt: "2026-10-02" }],
-  ]);
-  const rows = rankLastOrders({ pubs, prices, from: FROM, now: FRIDAY_2245 });
-
-  it("lists only pubs whose sourced hours run at least 30 more minutes", () => {
-    const ids = rows.map((row) => row.venueId);
-    expect(ids).not.toContain("venue-closes-soon");
-    expect(ids).not.toContain("venue-closed");
-    expect(ids).not.toContain("venue-unknown");
-  });
-
-  it("leaves off a pub too far to walk to, or one that would close on arrival", () => {
-    const ids = rows.map((row) => row.venueId);
-    expect(ids).not.toContain("venue-far");
-    // 35 minutes left, but a 23-minute walk leaves less than a quarter of an hour.
-    expect(ids).not.toContain("venue-walk-too-long");
-  });
-
-  it("puts the cheaper pint first at the same walk, and carries the countdown", () => {
-    expect(rows.map((row) => row.venueId)).toEqual(["venue-late-cheap", "venue-late-dear", "venue-all-night"]);
-    expect(rows[0]).toMatchObject({ minutesLeft: 135, closesAt: "01:00" });
-    expect(rows[0]?.walkMinutes).toBeLessThanOrEqual(3);
-    expect(rows[2]).toMatchObject({ minutesLeft: null, closesAt: null, price: null });
-  });
-});
-
-describe("the order the list promises", () => {
-  // 80 m is a 1-minute walk, 380 m a 5-minute one, 480 m a 6-minute one.
-  const pubs = [
-    pub("venue-one-min-dear", "Mo-Su 12:00-01:00", 80),
-    pub("venue-five-min-cheap", "Mo-Su 12:00-01:00", 380),
-    pub("venue-six-min-cheapest", "Mo-Su 12:00-01:00", 480),
-  ];
-  const prices = new Map([
-    ["venue-one-min-dear", { priceGbp: 7.5, observedAt: null }],
-    ["venue-five-min-cheap", { priceGbp: 5, observedAt: null }],
-    ["venue-six-min-cheapest", { priceGbp: 3.5, observedAt: null }],
-  ]);
-
-  it("puts the cheaper pint first inside a five-minute step, and a nearer step first", () => {
-    const rows = rankLastOrders({ pubs, prices, from: FROM, now: FRIDAY_2245 });
-    expect(rows.map((row) => [row.venueId, row.walkMinutes])).toEqual([
-      ["venue-five-min-cheap", 5],
-      ["venue-one-min-dear", 1],
-      ["venue-six-min-cheapest", 6],
-    ]);
-  });
-
-});
-
 describe("lastOrdersOpenVenueIds", () => {
   it("uses only hours observed within the last 30 days", () => {
     const pack = parseLastOrdersHoursPack({
@@ -104,8 +37,6 @@ describe("lastOrdersOpenVenueIds", () => {
       ],
     });
     expect([...lastOrdersOpenVenueIds(pack!.pubs, FRIDAY_2245)]).toEqual(["venue-current", "venue-undated"]);
-    expect(rankLastOrders({ pubs: pack!.pubs, prices: new Map(), from: FROM, now: FRIDAY_2245 }).map((row) => row.venueId))
-      .toEqual(["venue-current", "venue-undated"]);
   });
 
   it("keeps only pubs open 30 more minutes or all night, however far away", () => {
@@ -131,26 +62,6 @@ describe("lastOrdersOpenVenueIds", () => {
   });
 });
 
-describe("lastOrdersCountdownLabel", () => {
-  it("reads minutes inside two hours, the close past that, and all night for 24/7", () => {
-    expect(lastOrdersCountdownLabel({ minutesLeft: 41, closesAt: "23:30" })).toBe("Open 41 more min");
-    expect(lastOrdersCountdownLabel({ minutesLeft: 135, closesAt: "01:00" })).toBe("Open until 01:00");
-    expect(lastOrdersCountdownLabel({ minutesLeft: null, closesAt: null })).toBe("Open all night");
-  });
-});
-
-describe("isLastOrdersHour", () => {
-  it("is the London late window, 21:30 to 03:59", () => {
-    expect(isLastOrdersHour(new Date("2026-10-30T21:29:00Z"))).toBe(false);
-    expect(isLastOrdersHour(new Date("2026-10-30T21:30:00Z"))).toBe(true);
-    expect(isLastOrdersHour(FRIDAY_2245)).toBe(true);
-    expect(isLastOrdersHour(new Date("2026-10-31T03:59:00Z"))).toBe(true);
-    expect(isLastOrdersHour(new Date("2026-10-31T04:00:00Z"))).toBe(false);
-    // BST: 20:30 UTC on 31 August is 21:30 in London.
-    expect(isLastOrdersHour(new Date("2026-08-31T20:30:00Z"))).toBe(true);
-  });
-});
-
 describe("the packs", () => {
   const read = (file: string) =>
     JSON.parse(readFileSync(path.join(process.cwd(), "public", "data", "last_orders", file), "utf8"));
@@ -168,12 +79,6 @@ describe("the packs", () => {
     expect(parsed?.pubs.map((row) => row.venueId)).toEqual(["venue-a"]);
     expect(parsed?.pubs[0]?.hoursCheckDate).toBe("2025-04");
     expect(parseLastOrdersHoursPack({ version: 2, rows: [] })).toBeNull();
-    expect(
-      parseLastOrdersPricesPack({
-        version: 1,
-        rows: { "venue-a": [5.5, "2026-10-02"], "venue-b": [0, ""], "venue-undated": [4.2, ""] },
-      }),
-    ).toEqual(new Map([["venue-a", { priceGbp: 5.5, observedAt: "2026-10-02" }]]));
   });
 
   it("are what the builder makes from the committed sources", () => {

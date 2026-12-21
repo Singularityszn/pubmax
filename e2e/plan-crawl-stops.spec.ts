@@ -58,7 +58,7 @@ for (const scenario of SCENARIOS) {
 
     const plannerStops = page.locator(".planComposer__stop");
     await expect(plannerStops).toHaveCount(scenario.stopCount, { timeout: 150_000 });
-    await expect(page.getByText(`${scenario.stopCount} stops we can stand behind`)).toBeVisible();
+    await expect(page.getByText(`${scenario.stopCount} stops planned.`)).toBeVisible();
     await page.screenshot({
       path: testInfo.outputPath(`crawl-${scenario.stopCount}-${scenario.width}-planner.png`),
       fullPage: true,

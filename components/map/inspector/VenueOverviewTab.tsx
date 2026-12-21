@@ -52,7 +52,7 @@ import {
 } from "@/lib/firstDropNudge";
 import type { VenueDropReadStatus } from "@/components/map/usePintDrops";
 import VenueDrinkPrices, { VenueDrinkAbsence } from "@/components/map/VenueDrinkPrices";
-import { PubHappyHour } from "@/components/offers/OfferWindow";
+import { PubHappyHour } from "@/components/offers/MapOfferIndex";
 import { VenueDealPricesView } from "@/components/map/VenueDealPrices";
 import { useDealPrices } from "@/components/map/useDealPrices";
 import VenuePriceEntryPanel from "./VenuePriceEntryPanel";
@@ -1019,6 +1019,7 @@ export default function VenueOverviewTab({
       communityPrices={communityPrices}
       canSubmitPrice={priceEntryAllowed}
       showSignInGate={priceSignInRequested}
+      focusSignIn={priceSignInRequested}
       authLoading={priceAuthLoading}
       baselinePriceGbp={latestContributorPrice ?? venue.cheapestPrice}
       replaceEstimate={replacesEstimate}
@@ -1084,6 +1085,8 @@ export default function VenueOverviewTab({
           never behind a closed summary; the address it used to sit under now
           lives in The pub fold. */}
       <SunChaserVenueLine venueId={venue.id} />
+      {phonePrice ? priceEntry : null}
+      {phonePrice ? areaCompare : null}
       {/* A price mission can arrive while someone is comparing. Only an
           explicit request to log a price takes the comparison out of the way. */}
       {tab === "overview" && restingPintView && !priceFocusRequest && !priceSignInRequested && cityId === "london"
@@ -1094,8 +1097,6 @@ export default function VenueOverviewTab({
           <NearbyPints key={venue.id} venueId={venue.id} rows={pubPintRows(venue.prices)} />
         </div>
       ) : null}
-      {phonePrice ? priceEntry : null}
-      {phonePrice ? areaCompare : null}
       {phonePrice ? drinkPrices("others") : null}
       {cheaperNearby}
       <PubHappyHour venueId={venue.id} enabled={restingPintView} />
@@ -1325,6 +1326,7 @@ export default function VenueOverviewTab({
           onOpenChange={(open) => promptSlot.claim(open ? "list" : null)}
         />
         <SaveForNightButton
+          key={venue.id}
           venueId={venue.id}
           venueName={venue.name}
           active={promptSlot.allows("night")}

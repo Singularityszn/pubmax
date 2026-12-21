@@ -5,7 +5,14 @@ import { PRODUCTION_SITE_ORIGIN } from "@/lib/siteUrlConfig.mjs";
 const IMAGE = "/og.png?v=20260715-coral";
 
 // Next adds the document suffix. The two share previews need their own title.
-export function infoPageMetadata(path: `/${string}`, title: string, description: string): Metadata {
+export function infoPageMetadata(
+  path: `/${string}`,
+  title: string,
+  description: string,
+  openGraphImages: NonNullable<Metadata["openGraph"]>["images"] | null = [
+    { url: IMAGE, width: 1200, height: 630, alt: "PUBMAXX nightlife map and planner" },
+  ],
+): Metadata {
   const preview = { title: appPageTitle(title), description };
   return {
     title,
@@ -16,8 +23,24 @@ export function infoPageMetadata(path: `/${string}`, title: string, description:
       url: `${PRODUCTION_SITE_ORIGIN}${path}`,
       siteName: metadataSiteName(),
       type: "website",
-      images: [{ url: IMAGE, width: 1200, height: 630, alt: "PUBMAXX nightlife map and planner" }],
+      images: openGraphImages ?? undefined,
     },
     twitter: { ...preview, card: "summary_large_image", images: [IMAGE] },
   };
+}
+
+// Only the default listing has a sequence of distinct pages. Filter and sort
+// variants still consolidate at the start of that listing.
+export function indexPageMetadata(
+  path: "/historic" | "/pubs",
+  page: number,
+  title: string,
+  description: string,
+): Metadata {
+  return infoPageMetadata(
+    page > 1 ? `${path}?page=${page}` : path,
+    page > 1 ? `${title}, page ${page}` : title,
+    description,
+    ["/og.png"],
+  );
 }

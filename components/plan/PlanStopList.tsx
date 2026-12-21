@@ -10,15 +10,15 @@ import type { DraftStop } from "@/components/plan/PlanComposer";
 import { useStopGestures } from "@/components/plan/useStopGestures";
 import { stopZoneEstimate } from "@/components/plan/usePlanPriceAbsence";
 import { categoryLabel } from "@/lib/drinks";
-import { haversineKm } from "@/lib/haversine";
+import { crawlWalkSummary, planWalkLeg, planWalkText } from "@/components/plan/planWalkLeg";
+import { selectedDrinkReportDate } from "@/lib/planSelectedDrinkPriceEvidence";
 import { UNRESOLVED_ACCEPTED_STOP_LABEL } from "@/lib/planComposerHandoff";
 import { priceStandingLabel } from "@/lib/priceTier";
-import { LONG_WALK_MINUTES, legMinutes } from "@/lib/routeLegs";
+import { LONG_WALK_MINUTES } from "@/lib/routeLegs";
 import {
   routePriceLabel,
   routePriceTotals,
-  walkLabel,
-  walkMinutesBetween,
+  routeStopPricePence,
   type MeasuredLegMinutes,
 } from "@/lib/planRouteView";
 import type { PlanVenueOption } from "@/lib/planVenueOptions";
@@ -49,29 +49,29 @@ function stopKeyHints(
   return { shortcuts, howTo };
 }
 
+function StopMeta({ stop, areaName, venue, meet }: {
+  stop: DraftStop;
+  areaName?: string | null;
+  venue?: PlanVenueOption;
+  meet: boolean;
+}) {
+  const meta = stop.selectedDrinkPriceEvidence
+    ? `${categoryLabel(stop.selectedDrinkPriceEvidence.category)} · ${selectedDrinkReportDate(stop.selectedDrinkPriceEvidence)}`
+    : (stop.reason ? areaName : null) ?? venue?.borough ?? venue?.address;
+  if (!meet && !meta) return null;
+  return (
+    <span className="planStop__meta">
+      {meet ? <span className="planStop__meet">Meet here{meta ? " · " : ""}</span> : null}
+      {meta}
+    </span>
+  );
+}
+
 type FinderOption = { value: string; venue: PlanVenueOption };
 const NO_MISSING_PRICES: ReadonlySet<string> = new Set();
 
 function placeOf(venue: PlanVenueOption): string | undefined {
   return venue.address ?? venue.locality ?? venue.borough;
-}
-
-function straightWalkMinutes(from?: PlanVenueOption, to?: PlanVenueOption): number | null {
-  if (from?.lat === undefined || from.lng === undefined || to?.lat === undefined || to.lng === undefined) return null;
-  const minutes = legMinutes(haversineKm([from.lng, from.lat], [to.lng, to.lat]));
-  return minutes > 0 ? minutes : null;
-}
-
-function crawlWalkSummary(legs: readonly ({ minutes: number; straight: boolean } | null)[]): string | null {
-  if (legs.length === 0) return null;
-  let minutes = 0;
-  let straight = false;
-  for (const leg of legs) {
-    if (!leg) return null;
-    minutes += leg.minutes;
-    straight ||= leg.straight;
-  }
-  return straight ? `About ${walkLabel(minutes)} · includes straight-line estimates` : walkLabel(minutes);
 }
 
 function counted(values: readonly string[]): Map<string, number> {
@@ -278,13 +278,10 @@ export default function PlanStopList({
   const legs = stops.slice(1).map((stop, previousIndex) => {
     const previous = stops[previousIndex]!;
     if (!isCard(previous, previousIndex) || !isCard(stop, previousIndex + 1)) return null;
-    const minutes = walkMinutesBetween(previous, stop, measured);
-    if (minutes !== null) return { minutes, straight: false };
-    const straight = ownCrawl ? straightWalkMinutes(venueById.get(previous.venueId), venueById.get(stop.venueId)) : null;
-    return straight === null ? null : { minutes: straight, straight: true };
+    return planWalkLeg(previous, stop, measured, ownCrawl ? venueById : undefined);
   });
   const walking = ownCrawl ? crawlWalkSummary(legs) : null;
-  const cost = ownCrawl ? routePriceLabel(routePriceTotals(prices.map((price) => price?.pence))) : null;
+  const cost = ownCrawl ? routePriceLabel(routePriceTotals(stops.map((stop, index) => routeStopPricePence(stop, prices[index])))) : null;
 
   return (
     <div className="planStops">
@@ -308,12 +305,9 @@ export default function PlanStopList({
           const resolved = isCard(stop, index);
           const leg = legs[index - 1];
           const venue = venueById.get(stop.venueId);
-          const walk = leg ? walkLabel(leg.minutes) : null;
+          const walk = planWalkText(leg);
           const longWalk = (leg?.minutes ?? 0) > LONG_WALK_MINUTES;
           const shownStamp = prices[index];
-          const meta = stop.selectedDrinkPriceEvidence
-            ? categoryLabel(stop.selectedDrinkPriceEvidence.category)
-            : (stop.reason ? areaName : null) ?? venue?.borough ?? venue?.address;
           const lifted = gestures.liftedIndex === index;
           const canDelete = removable && !removeDisabled(stop, index);
           const { shortcuts, howTo } = stopKeyHints(index, lowest, stops.length, canDelete);
@@ -330,7 +324,7 @@ export default function PlanStopList({
                 <div className="planStop__walk" aria-hidden={walk === null ? true : undefined}>
                   <span className="planStop__walkLine" aria-hidden="true" />
                   {walk ? <span className="planStop__walkLabel">
-                    {leg?.straight ? `About ${walk} · straight line` : walk}
+                    {walk}
                     {longWalk ? <strong className="planStop__walkWarning">Long walk. Check transport.</strong> : null}
                   </span> : null}
                 </div>
@@ -369,7 +363,7 @@ export default function PlanStopList({
                         >
                           <span className="planStop__name">{stop.venueName.trim() || UNRESOLVED_ACCEPTED_STOP_LABEL}</span>
                         </Link>
-                        {meta ? <span className="planStop__meta">{meta}</span> : null}
+                        <StopMeta stop={stop} areaName={areaName} venue={venue} meet={ownCrawl && index === 0} />
                       </div>
                       <div className="planStop__aside">
                         {shownStamp ? (

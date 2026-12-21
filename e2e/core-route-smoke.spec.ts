@@ -99,7 +99,7 @@ test("the screen rules catch a page broken on purpose and clear when it is resto
     document.body.append(bar);
     document.querySelector("main")?.append(line);
   });
-  expect(await coveredControls(visit)).toEqual([expect.stringMatching(/Open on the map" <- div\.brokenBar/)]);
+  expect(await coveredControls(visit)).toEqual([expect.stringMatching(/Open on the map.*" <- div\.brokenBar/)]);
   expect(await priceContradictions(page)).toEqual([expect.stringMatching(/^"No drink prices here yet\." beside "£/)]);
   // Only the overlay a screen names may cover a control.
   expect(await coveredControls(visit, { openOverlay: ".siteNavBarFloating" })).toHaveLength(1);

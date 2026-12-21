@@ -13,6 +13,18 @@ import { priceStandingLabel } from "@/lib/priceTier";
 planStopListHooks();
 
 describe("PlanStopList prices", () => {
+  it("shows a dated drink report without adding it to a total", async () => {
+    await mount({
+      ownCrawl: true, allowPintPrices: false,
+      stops: [{ ...picked, selectedDrinkPriceEvidence: {
+        category: "wine", pence: 550, serving: null, source: "community", reportedAt: "2026-09-25T23:30:00.000Z",
+      } }],
+    });
+    expect(cards()[0]?.textContent).toContain("£5.50");
+    expect(dom.host!.querySelector('[role="status"]')?.textContent).not.toContain("£");
+    expect(cards()[0]?.textContent).toContain("Wine · Reported 26 September 2026");
+  });
+
   it("totals the displayed stops and flags a long walk", async () => {
     await mount({
       ownCrawl: true,

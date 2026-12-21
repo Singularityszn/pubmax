@@ -10,6 +10,19 @@ Authoritative registry and sanitization: `lib/analyticsEvents.ts`. This file is 
 | `user_signed_up` | _(none)_ |
 | `user_signed_in` | _(none)_ |
 | `user_signed_out` | _(none)_ |
+| `account_claimed` | `source` (`auth`, `pub`) |
+| `pub_visit_save_requested` | `account` (`guest`, `signed_in`) |
+| `pub_visit_saved` | `resumed` (boolean) |
+
+## Saving a pub
+
+| Event | Properties |
+| --- | --- |
+| `pub_save_requested` | _(none)_ |
+| `pub_save_sign_in_required` | _(none)_ |
+| `pub_save_resumed` | _(none)_ |
+| `pub_save_confirmed` | _(none)_ |
+| `pub_save_failed` | _(none)_ |
 
 ## Plan and crawl
 
@@ -26,6 +39,7 @@ Authoritative registry and sanitization: `lib/analyticsEvents.ts`. This file is 
 | Event | Properties |
 | --- | --- |
 | `pub_comparison_guest_result_viewed` | _(none)_ |
+| `street_round_interaction` | [`roundAction`](TRACKING_PLAN.md#public-street-round) |
 | `plan_shortlist_guest_previewed` | _(none)_ |
 | `plan_shortlist_auth_requested` | _(none)_ |
 | `plan_shortlist_created` | _(none)_ |

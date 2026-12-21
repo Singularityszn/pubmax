@@ -78,7 +78,94 @@ describe("pint receipts on venue pages", () => {
     expect(row?.textContent).toContain("pint");
     expect(row?.textContent).toContain("£6.00");
   });
-  it("shows one price list and the same recorded pint date without a false empty state", async () => {
+  it("keeps only the later full pint at The Albion and retains its half and other beers", async () => {
+    const root = document.createElement("div");
+    root.innerHTML = renderToStaticMarkup(await PubPage({ params: Promise.resolve({ id: "venue-1qge8u" }) }));
+    const rows = Array.from(root.querySelectorAll(".pubPage__pints li"), (item) => item.textContent?.toLowerCase());
+    expect(rows.filter((name) => name?.startsWith("amstel")).sort()).toEqual(["amstelhalf£3.20", "amstelpint£6.20"]);
+    expect(rows).toContain("landlordpint£6.70");
+    expect(rows).not.toContain("landlord£5.50");
+    expect(rows).not.toContain("heineken£6.50");
+    expect(rows).not.toContain("tribute£5.50");
+    expect(rows).not.toContain("birra moretti£6.50");
+    expect(rows).toContain("inchpint£6.20");
+    expect(rows).not.toContain("inch cider£5.40");
+    expect(rows).toContain("lagunitas ipa£7.00");
+  });
+
+  it("shows the identical Best Bitter price at Small Beer only once", async () => {
+    const root = document.createElement("div");
+    root.innerHTML = renderToStaticMarkup(await PubPage({ params: Promise.resolve({ id: "venue-19mn6ss" }) }));
+    const rows = Array.from(root.querySelectorAll(".pubPage__pints li"), (item) => item.textContent);
+    expect(rows.filter((row) => row?.startsWith("Best Bitter, 4.5%, Almasty (Newcastle)")))
+      .toEqual(["Best Bitter, 4.5%, Almasty (Newcastle)pint£5.50"]);
+    expect(root.querySelector("#pub-pints-title")).toBeNull();
+  });
+
+  it("keeps the recorded pint when the menu only has a different pour, name or earlier price", async () => {
+    const id = "venue-1qge8u";
+    const { rows } = await bundle.ukPriceBundleRowsFor(id);
+    const lager = rows.find((row) => row.drinkLabel === "AMSTEL" && row.servingSize === "pint");
+    if (!lager) throw new Error("Missing Albion pint");
+    const source = vi.spyOn(bundle, "ukPriceBundleRowsFor").mockResolvedValue({
+      status: "ready",
+      rows: [
+        { ...lager, servingSize: "half" },
+        { ...lager, servingSize: "330ml" },
+        { ...lager, servingSize: "unknown" },
+        { ...lager, drinkLabel: "Amstel Unfiltered" },
+        { ...lager, observedAt: "2026-11-08" },
+      ],
+    });
+    try {
+      const root = document.createElement("div");
+      root.innerHTML = renderToStaticMarkup(await PubPage({ params: Promise.resolve({ id }) }));
+      expect(root.querySelector('section[aria-labelledby="pub-pints-title"]')?.textContent).toContain("Amstel£5.50");
+    } finally {
+      source.mockRestore();
+    }
+  });
+
+  it("shows the updated branch price once, keeps half pints, and groups the full menu by drink", async () => {
+    const id = "venue-o98nz5";
+    const root = document.createElement("div");
+    root.innerHTML = renderToStaticMarkup(await PubPage({ params: Promise.resolve({ id }) }));
+    expect(root.querySelectorAll("#pub-drinks-title, #pub-pints-title")).toHaveLength(1);
+    expect(root.querySelector("[data-price-day]")?.textContent).toBe("19 Nov");
+    expect(root.querySelector(".pubPage__answer")?.textContent).toContain("£1.99");
+    const rows = Array.from(root.querySelectorAll(".pubPage__pints li"), (item) => item.textContent);
+    expect(rows.filter((row) => row?.includes("Bud Light"))).toEqual(["Bud LightPint£1.99", "Bud LightHalf pint£1.00"]);
+    expect(rows).toHaveLength(378);
+    expect(root.querySelector(".pubPage__drinks > ul li:first-child")?.textContent).toBe("Bud LightPint£1.99");
+    expect(root.querySelector(".pubPage__drinks details summary")?.textContent).toContain("More beer");
+    expect(root.textContent).not.toContain("No drink prices here yet.");
+  });
+
+  it("keeps an older different beer alongside the menu without reviving its superseded price", async () => {
+    const id = "venue-o98nz5";
+    const read = await lookupVenueDetail(id);
+    if (read.status !== "found") throw new Error("Missing London baseline");
+    const example = read.venue.prices[0]!;
+    const detail = vi.spyOn(venueDetails, "lookupVenueDetail").mockResolvedValue({
+      status: "found", venue: {
+        ...read.venue,
+        prices: [example, { ...example, pint_name: "Original house pale", price_gbp: 4.89 }],
+      },
+    });
+    try {
+      const root = document.createElement("div");
+      root.innerHTML = renderToStaticMarkup(await PubPage({ params: Promise.resolve({ id }) }));
+      expect(root.querySelectorAll("#pub-drinks-title, #pub-pints-title")).toHaveLength(1);
+      const menu = root.querySelector(".pubPage__drinks");
+      expect(menu?.textContent).toContain("Original house pale");
+      expect(menu?.textContent).toContain("£4.89");
+      expect(menu?.textContent).not.toContain("Bud Light£2.43");
+    } finally {
+      detail.mockRestore();
+    }
+  });
+
+  it("retains one dated, independently listed pint section when no branch menu is available", async () => {
     const id = "venue-o98nz5";
     const read = await lookupVenueDetail(id);
     if (read.status !== "found") throw new Error("J.J. Moon's record is unavailable");
@@ -86,7 +173,14 @@ describe("pint receipts on venue pages", () => {
     if (!listedPint?.observedOn) throw new Error("J.J. Moon's pint date is unavailable");
 
     const root = document.createElement("div");
-    root.innerHTML = renderToStaticMarkup(await PubPage({ params: Promise.resolve({ id }) }));
+    const prices = vi.spyOn(bundle, "ukPriceBundleRowsFor").mockResolvedValue({ status: "ready", rows: [] });
+    try {
+      root.innerHTML = renderToStaticMarkup(await PubPage({ params: Promise.resolve({ id }) }));
+    } finally {
+      prices.mockRestore();
+    }
+    expect(root.querySelector("#pub-pints-title")).not.toBeNull();
+    expect(root.querySelector(".pubPage__answer")?.textContent).toContain("£2.43");
     const date = new Date(`${listedPint.observedOn}T12:00:00Z`).toLocaleDateString("en-GB", {
       timeZone: "Europe/London", day: "numeric", month: "short",
     });
@@ -115,6 +209,14 @@ describe("pint receipts on venue pages", () => {
     expect(story?.textContent).toContain(read.venue.description);
     expect(story?.querySelector(`a[href="${read.venue.storySourceUrl}"]`)).not.toBeNull();
   });
+  it("leaves the closed Railway Hotel out of nearby pubs at The Three Wishes", async () => {
+    const root = document.createElement("div");
+    root.innerHTML = renderToStaticMarkup(await PubPage({ params: Promise.resolve({ id: "venue-togjfc" }) }));
+    const recommendations = root.querySelectorAll(".pubPage__nearby a");
+    expect(root.querySelector("h1")?.textContent).toContain("Three Wishes");
+    expect(Array.from(recommendations, (link) => link.getAttribute("href"))).not.toContain("/pubs/venue-1ye0ic4");
+  });
+
   it("marks the Kentish Drovers closed and excludes both map identities", async () => {
     const root = document.createElement("div");
     root.innerHTML = renderToStaticMarkup(await PubPage({ params: Promise.resolve({ id: "venue-1fabngq" }) }));
@@ -149,7 +251,8 @@ describe("pint receipts on venue pages", () => {
     const root = document.createElement("div");
     root.innerHTML = renderToStaticMarkup(await PubPage({ params }));
     expect(root.querySelector("[data-primary-action] a")?.getAttribute("href")).toBe("/map?sel=venue-dmtau6");
-    expect(root.querySelector('a[data-pub-action="menu"]')?.getAttribute("href")).toBe(read.venue.menuUrl);
+    expect(root.querySelectorAll('a[data-pub-action="menu"]')).toHaveLength(1);
+    expect(root.querySelector('.pubPage__answer a[data-pub-action="menu"]')?.getAttribute("href")).toBe(read.venue.menuUrl);
     const directions = root.querySelector<HTMLAnchorElement>(".pubPage__actions a");
     expect(directions?.textContent).toBe("Directions");
     expect(new URL(directions!.href).searchParams.get("destination")).toBe(
@@ -175,6 +278,38 @@ describe("pint receipts on venue pages", () => {
       }
     } finally {
       lookup.mockRestore();
+    }
+  });
+
+  it("names drinks from this venue's listed menu without promising a pint or an unpriced drink", async () => {
+    const id = "venue-7v3bma";
+    const params = Promise.resolve({ id });
+    const row = {
+      venueId: id, name: "Lush", category: "coffee", priceGbp: 3,
+      lane: "site-harvest", standing: "listed", publisher: "example.com",
+      sourceUrl: "https://example.com/menu", servingSize: "Cup",
+      observedAt: "2026-12-05T17:40:00.000Z", basis: null, sampleSize: null,
+    } as const;
+    const read = vi.spyOn(bundle, "ukPriceBundleRowsFor").mockResolvedValue({ status: "ready", rows: [
+      { ...row, drinkLabel: "Flat white", standing: "estimate" },
+      { ...row, drinkLabel: "Cappuccino", sourceUrl: null },
+      { ...row, drinkLabel: "Espresso Martini" },
+      { ...row, category: "other", drinkLabel: "Long Island Iced Tea" },
+      { ...row, drinkLabel: "Latte" },
+      { ...row, category: "other", drinkLabel: "Breakfast tea" },
+      { ...row, category: "soft-drink", drinkLabel: "Lemonade", servingSize: "330ml" },
+    ] });
+    try {
+      const metadata = await pubMetadata({ params });
+      expect(metadata.title).toContain("Drink prices");
+      expect(metadata.description).toMatch(/Latte.*Breakfast tea.*Lemonade/);
+      expect(metadata.description).not.toMatch(/flat white|martini|long island|cappuccino|pint/i);
+      read.mockResolvedValue({ status: "unavailable", rows: [] });
+      const unavailable = await pubMetadata({ params });
+      expect(unavailable.title).toContain("Bar");
+      expect(unavailable.description).not.toMatch(/latte|lemonade|tea|price|pint/i);
+    } finally {
+      read.mockRestore();
     }
   });
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from "react";
-import { Ellipsis, LocateOff, X } from "lucide-react";
+import { Beer, ChevronDown, Ellipsis, LocateOff, SlidersHorizontal, Wine, X } from "lucide-react";
 
 import DestinationMapChip from "@/components/map/DestinationMapChip";
 import CitySwitcher from "@/components/map/CitySwitcher";
@@ -20,15 +20,11 @@ import { MAP_DRINK_CHIPS, type MapDrinkChipId } from "@/lib/mapDrinkChips";
 import { MobileWildNightPreviewGate } from "@/components/wild/WildNightPreviewGate";
 import { useWildMode } from "@/lib/useWildMode";
 
-import { lazyPanel, MAP_CONTROLS_CHUNK_RELOAD_KEY, SEARCH_CHUNK_RELOAD_KEY } from "@/components/map/lazyPanel";
+import { MAP_CONTROLS_CHUNK_RELOAD_KEY, SEARCH_CHUNK_RELOAD_KEY } from "@/components/map/lazyPanel";
 import { useLogIntentFallbackReady } from "@/components/map/pubmap/intentPanels";
 import type { MapSearchSuggestProps } from "@/components/map/MapSearchSuggest";
 
-const MapSearchSuggest = lazyPanel(
-  () => import("@/components/map/MapSearchSuggest"),
-  "Search did not open. Check your signal.",
-  null, SEARCH_CHUNK_RELOAD_KEY,
-);
+import MobileMapSearch from "./MobileMapSearch";
 
 const CONTEXTUAL_SHEETS: readonly MapSheetKind[] = [
   "filters",
@@ -288,27 +284,30 @@ export default function MobileMapShell({
             <div className="exploreSearchTop">
               <IconButton variant="ghost" aria-label="Close search" onClick={onBack}><X size={20} /></IconButton>
             </div>
-            {searchProps ? <MapSearchSuggest {...searchProps} /> : searchContent}
+            {searchProps ? <MobileMapSearch {...searchProps} /> : searchContent}
           </div>
         ) : (
           <MapTopBar
-            searchLabel={activeQuery || "Search"}
+            query={activeQuery}
             searchOpen={false}
             onSearch={() => set("search")}
             onClear={activeQuery ? onClearQuery : undefined}
           >
             {limitedCoverage || !onDrinkChip ? null : (
               <MapChipRow label="Drink">
-                <MapChip pressed={(pintsActive ?? (!drinkFiltersActive && drinkChip === null)) && !experienceFilterLabel} label="Pints" onClick={() => onDrinkChip("pints")}>Pints</MapChip>
+                <MapChip pressed={(pintsActive ?? (!drinkFiltersActive && drinkChip === null)) && !experienceFilterLabel} label="Pints" onClick={() => onDrinkChip("pints")}>
+                  <Beer size={16} aria-hidden="true" /> Pints
+                </MapChip>
                 {MAP_DRINK_CHIPS.filter((chip) => chip.id === "wine").map((chip) => (
                   <MapChip key={chip.id} pressed={drinkChip === chip.id} onClick={() => onDrinkChip(chip.id)}>
-                    {chip.label}
+                    <Wine size={16} aria-hidden="true" /> {chip.label}
                   </MapChip>
                 ))}
                 <ExploreFilter label={`More drinks. ${twentyBuys ? "£20 buys. " : ""}Drink shown on the map: ${drinkLaneLabel}`} expanded={overlay === "drink"} pressed={twentyBuys || Boolean(activeMoreDrinkLabel)} onClick={() => set("drink")}>
                   {twentyBuys ? (
                     <span className="mobileMapCountDrink"><strong>£20 buys</strong>{activeMoreDrinkLabel ?? "More drinks"}</span>
                   ) : activeMoreDrinkLabel ? <><span>More drinks</span><span className="mobileMapActiveDrink">{activeMoreDrinkLabel}</span></> : "More drinks"}
+                  <ChevronDown size={16} aria-hidden="true" />
                 </ExploreFilter>
               </MapChipRow>
             )}
@@ -316,6 +315,7 @@ export default function MobileMapShell({
               {budgetChip}
               {limitedCoverage ? null : <>
                 <ExploreFilter label={filtersChip.ariaLabel} expanded={overlay === "filters"} onClick={() => set("filters")}>
+                  <SlidersHorizontal size={16} aria-hidden="true" />
                   Filters{filtersChip.refinements ? ` · ${filtersChip.refinements}` : ""}
                 </ExploreFilter>
               </>}

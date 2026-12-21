@@ -58,6 +58,7 @@ function renderedInputs(): HTMLInputElement[] {
         onGuideMeInstead: () => undefined,
       }),
       createElement(MobilePlanActivation, {
+        currentRoute: { stopIds: [], style: "pint" },
         cityId: "london",
         initialNightArea: "clapham",
         onGenerated: () => undefined,

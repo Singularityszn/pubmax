@@ -90,6 +90,7 @@ const PIN_LAYERS = [
   "pubs-point-selected",
   "pubs-price-pill",
   "pubs-point",
+  "uk-base-pill-selected",
   "uk-base-point",
   "uk-base-unnamed-point",
 ] as const;

@@ -179,6 +179,7 @@ count is never reported as a rate.
 | Pint Drop price completion | `pint_drop_price_attempted` then `pint_drop_price_submitted` | Visitor-days attempting a priced Pint Drop | Use ordered steps within 30 minutes. This estimates conversion per visitor-day, not per request. |
 | Pint Drop prices | `pint_drop_price_submitted` | Not a rate | A successful full Pint Drop with a stored positive price. Note-only Moments are excluded. |
 | Guest comparison to published vote | Daily visitor estimates that reach `plan_shortlist_created` through the ordered steps | Daily visitor estimates with `pub_comparison_guest_result_viewed` | The ratio estimates same-day progress. It cannot establish account conversion. |
+| [Street round actions](TRACKING_PLAN.md#public-street-round) per 1,000 views | 1,000 times the count of one `roundAction` such as `requested`, `pick` or `directions` | `street_round_interaction` events with `roundAction = visible` in the same window | Report each action separately. Repeated taps count. No rate is available without recorded views. These counts cannot identify groups or recipients. |
 | Loop moments | Each of the six in TRACKING_PLAN 5.10 | Its own pair | Read as pairs. Neither line alone says anything |
 | Release health | `$web_vitals` p75 by `$pathname` | Not a rate | Compare across `release` to see what a deploy moved |
 
@@ -320,7 +321,16 @@ It excludes today. For each entry template and source, divide visitor-days with
 a guide pub, menu, directions or Plan tap or a venue acceptance by arrivals.
 The 60-second column counts the subset with a first such action within
 60 seconds of landing. A booking click counts separately and cannot confirm
-a reservation. Check that each emitter is live before interpreting zeros.
+a reservation. The query also reports visitor-days with a price list tap
+(`price_list_days`) or a pub map tap (`pub_map_days`). These columns can
+overlap. Neither tap changes the definition of `useful_days`. Check that
+each emitter is live before interpreting zeros.
+
+Both reports include local drink guides, city pages, named crawls and public
+price tools. Earlier builds dropped some of these page views. Compare the
+same entry templates across releases before attributing a rise to search.
+An inline `price_submit_opened` sign-in prompt can appear while browsing.
+Use `pub_price_sign_in_started` to measure a choice to sign in for a price.
 
 Measure answer citations separately. Generate a blank sheet with
 `npm run --silent report:answer-citations -- --template`. Use `--help` for the

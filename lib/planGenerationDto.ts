@@ -1,3 +1,4 @@
+import { unmatchedPlanServing, type PlanDrink } from "@/lib/planDrinkServing";
 import { selectedDrinkPriceEvidenceForPrice } from "@/lib/planSelectedDrinkPriceEvidence";
 import { byPriceThen, isPriceLedAsk } from "@/lib/planStopSwap";
 type PlanConstraintDisclosure = {
@@ -95,15 +96,15 @@ function venueDistanceKm(left: PlanGenerationDtoVenue, right: PlanGenerationDtoV
  * what that crew will drink, so a stated per-person ceiling on such a night
  * fails closed (422, budgetEvidence) rather than passing on alcoholic prices.
  */
-export function planUsesPintPrices(context: Pick<NightContext, "drinkCategory" | "zeroProof">): boolean {
-  return !context.zeroProof && (!context.drinkCategory || context.drinkCategory === "beer");
+export function planUsesPintPrices(context: PlanDrink): boolean {
+  return !context.zeroProof && !unmatchedPlanServing(context) && (!context.drinkCategory || context.drinkCategory === "beer");
 }
 
 function planAlternativeDto(
   origin: PlanGenerationDtoVenue,
   candidate: PlanGenerationDtoCandidate,
   grounded: PlanGenerationDtoGroundedStop | null,
-  priceContext: Pick<NightContext, "drinkCategory" | "zeroProof">,
+  priceContext: PlanDrink,
 ) {
   const alternative = candidate.venue;
   const usesPintPrices = planUsesPintPrices(priceContext);
@@ -154,7 +155,7 @@ export function buildPlanGenerationStops(params: {
   walkingEstimate: PlanGenerationDtoWalking;
   area: { name: string; lastReviewedAt: string | null };
   planningWeather: PlanGenerationDtoWeather | null;
-  priceContext: Pick<NightContext, "drinkCategory" | "zeroProof"> & Partial<Pick<NightContext, "budget" | "budgetLimitPence">>;
+  priceContext: PlanDrink & Partial<Pick<NightContext, "budget" | "budgetLimitPence">>;
 }) {
   const {
     chosen,

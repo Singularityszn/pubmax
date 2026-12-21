@@ -1,3 +1,4 @@
+import { isComparablePintServing } from "@/lib/comparablePint.mjs";
 import { priceBucket } from "@/lib/communityPrice";
 import { priceBandAreaForVenue } from "@/lib/priceBand";
 import { hasPintPriceSemantics, type Venue } from "@/lib/venues";
@@ -5,21 +6,12 @@ import { venueBundlePrices, venuePriceLane, venuePriceLaneObservedGbp, venueSour
 import type { VenueSignal } from "@/lib/venueSignal";
 
 /**
- * The two price reads a pin makes, from one stack, split at one point.
+ * `price` feeds the colour band. `sourcedPrice` supplies the displayed
+ * figure and the route's pint subtotal. A demo seed or a baseline for a
+ * different serving can colour a pin but cannot supply a pint price.
+ * Demo prices stay separate from venue.cheapestPrice.
  *
- * `price` feeds the colour band: contributor price wins; then slim-index
- * cheapestPrice; then an honest demo seed price so city packs with null
- * cheapestPrice still colour pins. Demo never merges into venue.cheapestPrice
- * (mergeVenueDrops ignores it).
- *
- * `sourcedPrice` is the price the pin is allowed to SAY, as opposed to the
- * band it is allowed to PAINT. Same stack, minus the demo seed: a seeded
- * figure may tint a pin (a colour band is a hint, and the seed exists so a
- * city pack with null cheapestPrice still reads as a map) but printing
- * "£5.40" over a pub is a claim about that pub, and we have no observation
- * behind it. So the seed lane stops here, deliberately.
- *
- * The sayable lane follows hasPintPriceSemantics, which preserves recorded
+ * `hasPintPriceSemantics` preserves recorded
  * legacy bar pints. A curated venue's item anchor would read as a pint if
  * printed bare. Anchors stay labelled and dated on the venue sheet, while
  * their type-relative band still paints. The shared price contract lives in
@@ -43,7 +35,8 @@ export function pinPriceStack(
   const bandPrice = selected ?? signals?.latestContributorPrice ?? venue.cheapestPrice ?? null;
   return {
     price: bandPrice ?? signals?.latestDemoPrice ?? null,
-    sourcedPrice: hasPintPriceSemantics(venue) ? bandPrice : null,
+    sourcedPrice: hasPintPriceSemantics(venue) && (lane?.lane !== "baseline" || isComparablePintServing(venue))
+      ? bandPrice : null,
   };
 }
 

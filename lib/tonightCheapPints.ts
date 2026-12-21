@@ -18,24 +18,24 @@
 // across every branch, so a list ordered by price is a list of that chain's
 // branches: the Spoons import put a dozen Wetherspoons at £1.99 and the list
 // read four of them and no other pub. The chain keeps its cheapest branch and
-// its name on that row, and the other rows go to other pubs. It is the lede's
-// demotion rule (`lib/tonightChainLanes.ts`) read for a price list: the chain
-// is shown and labelled, never allowed to fill the list.
+// its name on that row, and the other rows go to other pubs.
 //
 // Tonight and Discover read eligible London rows through
 // `loadLondonPintRanking` (lib/londonPintRanking.server.ts).
 // docs/rules/lib-prices-trust-and-drinks.md owns the ranking contract.
 
 import type { Route } from "next";
+import { isWetherspoonPricePage } from "@/lib/branchPriceSource";
 import { recentCheapestPintPrice } from "@/lib/cheapestPintFreshness";
 import { comparablePint } from "@/lib/comparablePint.mjs";
 import { isVerifiedClosedCuratedVenue, isVerifiedClosedPub } from "@/lib/verifiedClosedPubs";
 import type { HuntStanding } from "@/lib/cheapestHunt";
 import { londonDayKey } from "@/lib/londonHour";
 
-import type { TonightChainLaneKey } from "@/lib/tonightChainLanes";
 import { venueAreaLabel } from "@/lib/venueDisplay";
 import { isPublicRankablePub } from "@/lib/venueKindFilters";
+
+type TonightChainLaneKey = "wetherspoon" | "greene-king";
 
 export type TonightCheapPint = {
   venueId: string;
@@ -93,17 +93,6 @@ export function tonightCheapPintHref(row: Pick<TonightCheapPint, "venueId" | "ma
 
 /** How many rows the quiet page carries. Enough to choose from, short enough to read. */
 export const TONIGHT_CHEAP_PINTS_LIMIT = 4;
-
-
-const CHAIN_LABELS: Record<TonightChainLaneKey, string> = {
-  wetherspoon: "Wetherspoon",
-  "greene-king": "Greene King",
-};
-
-/** The name a cheap pint row prints for the chain that runs the pub. */
-export function tonightCheapPintChainLabel(chain: TonightChainLaneKey): string {
-  return CHAIN_LABELS[chain];
-}
 
 /** What a priced venue carries that can tie it to a chain. */
 export type TonightCheapPintSource = {
@@ -208,7 +197,7 @@ export function tonightCheapPintCandidates(
       chain: tonightCheapPintChain(
         venue ?? { id: pint.venueId, website: "", prices: [] },
         matchedWetherspoonVenueIds,
-      ),
+      ) ?? (isWetherspoonPricePage(pint.publisher.url) ? "wetherspoon" : null),
       mapHref: pint.mapHref,
     };
   });

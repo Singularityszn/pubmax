@@ -65,7 +65,7 @@ export function openDataSourceUrl(id: string, pathAndQuery: string): URL {
   }
   const base = new URL(source.url);
   const url = new URL(pathAndQuery, base);
-  if (url.protocol !== "https:" || url.host !== base.host) {
+  if (url.protocol !== "https:" || url.host !== base.host || url.username || url.password) {
     throw new Error(`sourcePolicy: ${url.href} is not ${source.id}'s ${base.origin}`);
   }
   let path: string;
@@ -78,6 +78,9 @@ export function openDataSourceUrl(id: string, pathAndQuery: string): URL {
   const disallowed = (source.disallowedPaths ?? []).find((prefix) => path.startsWith(prefix.toLowerCase()));
   if (disallowed) {
     throw new Error(`sourcePolicy: ${source.id}'s robots.txt disallows ${disallowed}`);
+  }
+  if (source.publicListingPath && (/[?#]/.test(path) || !source.publicListingPath.test(path + url.search + url.hash))) {
+    throw new Error(`sourcePolicy: outside ${source.id}'s public price listings`);
   }
   return url;
 }
@@ -131,7 +134,49 @@ export function isHarvestableDrinkUpdateUrl(value: unknown): boolean {
   }
   if (url.protocol !== "http:" && url.protocol !== "https:") return false;
   if (url.username || url.password || namesOurOwnNetwork(url.hostname)) return false;
-  return isHarvestableOperatorUrl(url.href);
+  return isHarvestableOperatorUrl(url.href) || isHarvestableChainMenuUrl(url.href, "stonegate-menu-prices");
+}
+
+const STONEGATE_PRICE_OFFERS = new Set([
+  "beer-and-wine-offers", "2-for-1-cocktails", "bottled-cider-offer", "bombs-bundle",
+  "wkd-offer", "pub-offers-near-me", "shots-offer", "bottomless-brunch", "lunch-and-a-drink",
+  "midweek-eats", "prosecco", "sharing-picky-bits", "double-up", "bottled-lager-offer",
+  "newcastle-brown-ale-offer", "shots-and-bombs",
+]);
+const STONEGATE_PREFIX = /^\/(?:bars|pubs|clubs)(?:\/|$)/;
+
+// This agreement is specific to menu prices. An unrelated caller cannot add
+// new domains through associatedHosts or inherit permission for general pages.
+function stonegateMenuUrl(url: URL): boolean {
+  if (url.protocol !== "https:" || url.port || url.search) return false;
+  const host = url.hostname.replace(/^www\./, "");
+  if (host === "stonegategroup.co.uk" || !STONEGATE_ESTATE_HOSTS.includes(host)) return false;
+  const rawPath = url.pathname.toLowerCase();
+  if (rawPath === "/" || rawPath === "/sitemap.xml") return true;
+  const path = rawPath.replace(STONEGATE_PREFIX, "/");
+  if (/^\/(?:admin|api|app|auth|basket|book(?:ing)?s?|cart|checkout|contact|dashboard|gift-?cards?|home|login|logout|(?:my-)?accounts?|order(?:s|ing)?|pay(?:ments?)?|privacy|profile|register|reservations?|reserve|sign-?(?:in|out|up)|terms|whats-on)(?:[-/]|$)/.test(path)) return false;
+  // The branch landing page establishes identity. Follow its public menu,
+  // price and offer links, never an interactive ordering or booking route.
+  const route = /^\/[a-z0-9][a-z0-9-]*(?:\/(?:menus?|food-and-drink|food-drink|drinks?|drink-menus?|deals|offers|food-and-drink-offers|opening-times|happy-hour))?\/?$/;
+  const special = /^\/[a-z0-9][a-z0-9-]*\/offers\/([a-z0-9-]+)\/?$/.exec(path);
+  return route.test(path) || STONEGATE_PRICE_OFFERS.has(special?.[1] ?? "");
+}
+
+function stonegateBranch(value: string, host: string): string | undefined {
+  if (!isHarvestableChainMenuUrl(value, "stonegate-menu-prices")) return;
+  const url = new URL(value);
+  if (url.hostname.replace(/^www\./, "") !== host) return;
+  const slug = url.pathname.toLowerCase().replace(STONEGATE_PREFIX, "/").split("/")[1];
+  return slug === "sitemap.xml" ? undefined : slug;
+}
+
+/** This document host serves many operators. Only the selected branch's exact link has permission. */
+export function isHarvestableStonegatePdf(
+  url: string, target: { url: string; host: string }, referrer: string, links: readonly string[],
+): boolean {
+  if (!/^https:\/\/24-social\.com\/stonegate\/[A-Za-z0-9]+\/domains\/\d+\/menus\/\d+\/[\w-][\w.-]*\.pdf$/i.test(url)) return false;
+  const branch = stonegateBranch(target.url, target.host);
+  return !!branch && stonegateBranch(referrer, target.host) === branch && links.includes(url);
 }
 
 /**
@@ -147,7 +192,9 @@ export function isHarvestableChainMenuUrl(
   const source = HARVEST_SOURCES.find(
     (row) => row.id === sourceId && row.kind === "chain-menu-prices",
   );
-  if (!source?.access.allowed || !isHarvestableDrinkUpdateUrl(value)) return false;
+  if (!source?.access.allowed || !isPublicHttpUrl(value)) return false;
+  if (source.id === "stonegate-menu-prices") return stonegateMenuUrl(new URL(value));
+  if (!isHarvestableOperatorUrl(value)) return false;
 
   let url: URL;
   try {
@@ -443,7 +490,13 @@ export function isPublicHttpUrl(value: unknown): value is string {
 }
 
 export function isHarvestableOperatorUrl(value: unknown): value is string {
-  return isPublicHttpUrl(value) && !underRefusedHost(new URL(value.trim()).hostname);
+  if (!isPublicHttpUrl(value)) return false;
+  const url = new URL(value.trim());
+  const host = normalizeHarvestHostname(url.hostname)?.replace(/^www\./, "");
+  if (host === "24-social.com" && /^\/stonegate(?:\/|$)/i.test(url.pathname)) return false;
+  if (underRefusedHost(url.hostname)) return false;
+  const source = recordedSource(url);
+  return !source || permitsPage(source, url);
 }
 
 /**
@@ -458,16 +511,35 @@ export function isHarvestableOperatorUrl(value: unknown): value is string {
  * for `publishes-no-web-price` alike fall to the live check rather than
  * inheriting a permission the table never granted them.
  */
-const PERMITTED_SOURCE_HOSTS: ReadonlySet<string> = new Set(
+const PERMITTED_SOURCE_HOSTS = new Map(
   HARVEST_SOURCES.filter(isHarvestSourceAllowed).flatMap((source) => {
     try {
       const host = normalizeHarvestHostname(new URL(source.url).hostname)?.replace(/^www\./, "");
-      return host ? [host] : [];
+      return host ? [[host, source] as const] : [];
     } catch {
       return [];
     }
   }),
 );
+
+const SCOPED_DIRECTORIES = [...PERMITTED_SOURCE_HOSTS].filter(([, source]) => source.publicListingPath);
+
+function recordedSource(url: URL): HarvestSource | undefined {
+  const host = normalizeHarvestHostname(url.hostname)?.replace(/^www\./, "");
+  if (!host) return undefined;
+  return PERMITTED_SOURCE_HOSTS.get(host) ??
+    SCOPED_DIRECTORIES.find(([domain]) => host.endsWith(`.${domain}`))?.[1];
+}
+
+function permitsPage(source: HarvestSource, url: URL): boolean {
+  if (source.kind !== "price-listing") return true;
+  try {
+    openDataSourceUrl(source.id, url.href);
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 /**
  * True when this table already holds a recorded permission for the URL's host.
@@ -478,15 +550,8 @@ const PERMITTED_SOURCE_HOSTS: ReadonlySet<string> = new Set(
  * all.
  */
 export function hasRecordedHarvestPermission(value: unknown): boolean {
-  if (typeof value !== "string" || value.trim().length === 0) return false;
-  let url: URL;
-  try {
-    url = new URL(value.trim());
-  } catch {
-    return false;
-  }
-  if (url.protocol !== "http:" && url.protocol !== "https:") return false;
-  const host = normalizeHarvestHostname(url.hostname);
-  if (!host) return false;
-  return PERMITTED_SOURCE_HOSTS.has(host.replace(/^www\./, ""));
+  if (!isPublicHttpUrl(value)) return false;
+  const url = new URL(value.trim());
+  const source = recordedSource(url);
+  return !!source && source.id !== "stonegate-menu-prices" && permitsPage(source, url);
 }

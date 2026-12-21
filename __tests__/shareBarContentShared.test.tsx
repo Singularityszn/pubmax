@@ -21,7 +21,9 @@ import { PlanInviteShareBar } from "@/components/plan/PlanVibe";
 import LastCrewInvite from "@/components/plan/LastCrewInvite";
 import PlanCollaborationPanel from "@/components/plan/PlanCollaborationPanel";
 import CrawlAdmissionSettings from "@/app/social/crews/[crewId]/CrawlAdmissionSettings";
-import { bindDeviceAccountOwner, DEVICE_ACCOUNT_OWNER_KEY, LAST_CREW_STORAGE_KEY, subscribeDeviceIdentity } from "@/lib/deviceAccountIdentity";
+import { bindDeviceAccountOwner, DEVICE_ACCOUNT_OWNER_KEY, LAST_CREW_STORAGE_KEY, readTabOwnedAskPlanDraft, subscribeDeviceIdentity } from "@/lib/deviceAccountIdentity";
+import { writeAskPlanDraft } from "@/lib/conciergeAskClient";
+import { ASK_PLAN_DRAFT_STORAGE_KEY } from "@/lib/ask/types";
 import { setProviderIdentity } from "@/lib/authProviderRevision";
 import { readLastCrew, rememberLastCrew, subscribeLastCrew } from "@/lib/lastCrew";
 import { clearPlanCapability, writePlanCapability } from "@/lib/planSessionCapability";
@@ -208,8 +210,7 @@ describe("other saved Plan invite handoffs", () => {
     localStorage.clear();
     sessionStorage.clear();
     preparePlanActionReturn(localStorage, sessionStorage, new URL(`https://pubmaxxing.com/plan/${planId}`));
-    restoreGuestPlanAfterSignIn(takeGuestPlanForSignIn(localStorage, sessionStorage), localStorage, sessionStorage, "host");
-    localStorage.setItem(DEVICE_ACCOUNT_OWNER_KEY, "host");
+    bindDeviceAccountOwner("host", localStorage, sessionStorage);
     setProviderIdentity("supabase", "host");
     writePlanCapability(planId, { token: "host-seat", collaborationAuthorized: true, role: "host" });
   });
@@ -247,6 +248,27 @@ describe("other saved Plan invite handoffs", () => {
       stopIdentity();
       stopRoster();
     }
+  });
+
+  it("holds the Pal request while another tab has changed the account", () => {
+    const draft = { query: "Friday", stopIds: [], stopNames: [], createdAt: new Date().toISOString() };
+    writeAskPlanDraft(draft, "host");
+    const original = sessionStorage.getItem(ASK_PLAN_DRAFT_STORAGE_KEY);
+    expect(original).toContain("Friday");
+    localStorage.setItem(DEVICE_ACCOUNT_OWNER_KEY, "next-host");
+    expect(readTabOwnedAskPlanDraft(sessionStorage, "host")).toEqual({ raw: null, held: true });
+    writeAskPlanDraft({ ...draft, query: "Saturday" }, "host");
+    expect(sessionStorage.getItem(ASK_PLAN_DRAFT_STORAGE_KEY)).toBe(original);
+  });
+
+  it("refuses crew reads and writes until this tab belongs to the current host", () => {
+    bindDeviceAccountOwner("old-host", localStorage, sessionStorage);
+    localStorage.setItem(DEVICE_ACCOUNT_OWNER_KEY, "host");
+    localStorage.setItem(LAST_CREW_STORAGE_KEY, JSON.stringify({ ownerId: "host", names: ["Sam", "Alex"] }));
+    expect(readLastCrew()).toBeNull();
+    expect(rememberLastCrew(["Sam", "Jo"], "new-plan", "host")).toBeNull();
+    bindDeviceAccountOwner("host", localStorage, sessionStorage);
+    expect(readLastCrew()?.names).toEqual(["Sam", "Alex"]);
   });
 
   it("hides a previous host’s crew after an account switch, even if another tab restores the old record", async () => {

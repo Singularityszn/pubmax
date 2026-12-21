@@ -1,3 +1,4 @@
+import { planReadHeaders } from "./helpers/realPlanAuth";
 import { expect, test } from "./helpers/realPlanHost";
 import { sortDescribeFirst } from "./helpers/planDescribeFirst";
 
@@ -5,7 +6,7 @@ for (const journey of [
   { category: "wine", query: "Quiet wine in Clapham for 2, not pricey" },
   { category: "cocktail", query: "Cheap cocktails in Clapham for 2" },
 ] as const) {
-  test(`${journey.category} intent generates, previews, saves, and reloads without inventing a community price`, { tag: "@disposable-plan-auth" }, async ({ page }, testInfo) => {
+  test(`${journey.category} intent generates, previews, saves, and reloads without inventing a community price`, { tag: "@disposable-plan-auth" }, async ({ page, planHost }, testInfo) => {
     test.setTimeout(120_000);
     await page.setViewportSize({ width: 390, height: 844 });
     await page.emulateMedia({ reducedMotion: "reduce" });
@@ -54,10 +55,10 @@ for (const journey of [
     const planId = new URL(page.url()).pathname.split("/").pop();
     await page.reload();
     await expect(page.getByRole("heading", { name: "The route" })).toBeVisible();
-    const read = await page.evaluate(async (id) => {
-      const response = await fetch(`/api/plans/${id}`, { cache: "no-store" });
+    const read = await page.evaluate(async ({ id, headers }) => {
+      const response = await fetch(`/api/plans/${id}`, { cache: "no-store", headers });
       return { status: response.status, body: await response.json() };
-    }, planId);
+    }, { id: planId, headers: planReadHeaders(planHost.accessToken) });
     expect(read.status).toBe(200);
     const reloaded = read.body as { context?: { drinkCategory?: string }; stops?: Array<{ selectedDrinkPriceEvidence?: unknown }> };
     expect(reloaded.context?.drinkCategory).toBe(journey.category);

@@ -4,6 +4,7 @@ import { cache } from "react";
 
 import GuidePubClicks from "@/components/guides/GuidePubClicks";
 import GuideShare from "@/components/GuideShare";
+import FactCreditLine from "@/components/listing/FactCreditLine";
 import SiteNav from "@/components/nav/SiteNav";
 import { RowList, RowListItem } from "@/components/ui/row-list";
 import Screen from "@/components/ui/screen";
@@ -12,7 +13,7 @@ import { CHALLENGE_COPY, CHALLENGE_IDS, challengeOfTheMonthAt } from "@/lib/chal
 import { listEnabledCities } from "@/lib/cities";
 import { cityMapShareUrl } from "@/lib/cityMapHref";
 import { loadDrinkBrandLandings } from "@/lib/drinkBrandLanding.server";
-import { loadRegionalPubPints, REGIONAL_PRICE_WINDOW_DAYS } from "@/lib/regionalPubPints.server";
+import { loadRegionalPubPints, REGIONAL_PRICE_WINDOW_DAYS, regionalWindowFirstDay } from "@/lib/regionalPubPints.server";
 import { cityLandingRoute } from "@/lib/cityPintLanding";
 import { loadCityPages } from "@/lib/cityPintLanding.server";
 import { pubSwaps } from "@/lib/pubSwaps.server";
@@ -28,7 +29,7 @@ import {
   weekStartLabel,
 } from "@/lib/guides";
 import { loadHistoricPubs, type HistoricPub } from "@/lib/historic";
-import { citationLabel, listedBadge } from "@/lib/historicFilter";
+import { listedBadge } from "@/lib/historicFilter";
 
 import { signTrails } from "@/lib/signTrails.server";
 import LondonNights, { londonNights } from "./LondonNights";
@@ -73,10 +74,11 @@ function pubMeta(pub: Pick<HistoricPub, "dateLabel" | "borough" | "listed">): st
 
 export default async function GuidesPage() {
   const [pubs, drinks, swaps, regions, trails, nights, cityPages] = await Promise.all([
-    loadHistoricPubs(), loadDrinkBrandLandings(), pubSwaps(), loadRegionalPubPints({ days: REGIONAL_PRICE_WINDOW_DAYS }), signTrails(), getNights(),
+    loadHistoricPubs(), loadDrinkBrandLandings(), pubSwaps(), loadRegionalPubPints(), signTrails(), getNights(),
     loadCityPages().catch(() => null),
   ]);
   const now = new Date();
+  const firstDay = regionalWindowFirstDay(now.getTime(), REGIONAL_PRICE_WINDOW_DAYS);
   const pick = pickPubOfTheWeek(pubs, now);
   const monthly = challengeOfTheMonthAt(now);
   const challenges = [...CHALLENGE_IDS].sort((a, b) => Number(b === monthly) - Number(a === monthly));
@@ -104,11 +106,7 @@ export default async function GuidesPage() {
                 {pubMeta(pick.pub) ? <p className="guidesPickMeta">{pubMeta(pick.pub)}</p> : null}
                 <p className="guidesPickHook">{pick.pub.hook}</p>
                 <p className="guidesNote">
-                  Source:{" "}
-                  <a href={pick.sourceHref} target="_blank" rel="noopener noreferrer">
-                    {citationLabel(pick.sourceHref)}
-                  </a>
-                  . Each Monday we move to the next pub on our cited history list. It&rsquo;s
+                  <FactCreditLine credit={pick.credit} />. Each Monday we move to the next pub on our cited history list. It&rsquo;s
                   a turn, not a ranking.
                 </p>
               </article>
@@ -271,7 +269,7 @@ export default async function GuidesPage() {
                       {cityPages?.has(city) ? (
                         <Link<string> prefetch={false} href={cityLandingRoute(city)}>Cheapest pints in {displayName}</Link>
                       ) : null}
-                      {pubs.slice(0, 3).map(({ id, name }) => (
+                      {(cityPages?.has(city) === false ? pubs : pubs.filter((pub) => pub.observedOn >= firstDay).slice(0, 3)).map(({ id, name }) => (
                         <Link key={id} prefetch={false} href={`/pubs/${encodeURIComponent(id)}`}>{name}</Link>
                       ))}
                     </div>

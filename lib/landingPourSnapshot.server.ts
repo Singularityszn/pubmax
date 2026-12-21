@@ -3,9 +3,10 @@ import "server-only";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 
-import { LONDON_BOROUGH_TILES, POUR_LANES, type PourDrinkRow, type PourLane, type PourLaneId } from "@/lib/landingPourData";
+import { LONDON_BOROUGH_TILES, POUR_LANES, POUR_PREVIEW_SIZE, type PourDrinkRow, type PourLane, type PourLaneId } from "@/lib/landingPourData";
 import { recentCheapestPintPrice } from "@/lib/cheapestPintFreshness";
 import { isBeerPintBundleRow, isBeerPintPriceRow } from "@/lib/beerPintServing";
+import { isBranchBeerMenu } from "@/lib/branchPriceSource";
 import { authoritativeBundleRows, parseUkPriceBundleRows } from "@/lib/ukPriceBundle";
 import { selectListedPourObservations, listedPourDrinkLabel } from "@/lib/landingNonBeerEligibility";
 import { cheapestDrinkOfNewestReading } from "@/lib/priceObservationDate";
@@ -83,10 +84,15 @@ export async function loadLandingPourLanes(): Promise<readonly PourLane[]> {
     }
   }
 
-  return POUR_LANES.map((lane) => summarizeLane(lane, rows[lane.id]));
+  return POUR_LANES.map((lane) => summarizeLane(lane, rows[lane.id], venues));
 }
 
-function summarizeLane(lane: PourLane, rows: readonly SnapshotRow[]): PourLane {
+function previewPoint(venue: SlimVenue | undefined): Pick<PourDrinkRow, "point"> {
+  if (!venue || !Number.isFinite(venue.lat) || !Number.isFinite(venue.lng)) return {};
+  return { point: [venue.lng, venue.lat] };
+}
+
+function summarizeLane(lane: PourLane, rows: readonly SnapshotRow[], venues: ReadonlyMap<string, SlimVenue>): PourLane {
   const byVenue = new Map<string, SnapshotRow[]>();
   for (const row of rows) {
     const venueRows = byVenue.get(row.venueId);
@@ -99,6 +105,8 @@ function summarizeLane(lane: PourLane, rows: readonly SnapshotRow[]): PourLane {
       venueRows,
       (row) => row.drink.toLowerCase(),
       (row) => ({ observedAt: row.observedAt, priceGbp: row.pricePence / 100 }),
+      Date.now(),
+      (row) => lane.id === "beer" && isBranchBeerMenu(row.source),
     );
     if (best) latest.push(best);
   }
@@ -110,7 +118,7 @@ function summarizeLane(lane: PourLane, rows: readonly SnapshotRow[]): PourLane {
     const bucket = Math.ceil(row.pricePence / 10) * 10;
     priceHistogram[bucket] = (priceHistogram[bucket] ?? 0) + 1;
   }
-  const sampled = new Map(sorted.slice(0, 4).map((row) => [row.venueId, row]));
+  const sampled = new Map(sorted.slice(0, POUR_PREVIEW_SIZE).map((row) => [row.venueId, row]));
   const tierBuckets = new Set<number>();
   for (const row of sorted) {
     const bucket = Math.ceil(row.pricePence / 10) * 10;
@@ -130,6 +138,7 @@ function summarizeLane(lane: PourLane, rows: readonly SnapshotRow[]): PourLane {
       drink,
       pub,
       borough,
+      ...(index < POUR_PREVIEW_SIZE ? previewPoint(venues.get(venueId)) : {}),
     })),
   };
 }

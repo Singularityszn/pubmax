@@ -3,7 +3,7 @@ import type { Browser, BrowserContext, Page, Response } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 
-import { completeRealPlanHostOnboarding, expectRealPlanAccountReadCookie, seedRealPlanHost } from "./helpers/realPlanAuth";
+import { completeRealPlanHostOnboarding, planReadHeaders, expectRealPlanAccountReadCookie, seedRealPlanHost } from "./helpers/realPlanAuth";
 import { expect, test } from "./helpers/ownClientIp";
 import { chooseDescribeFirstStopCount, describeFirstQuery, describeFirstSubmit } from "./helpers/planDescribeFirst";
 import { setFirstPintIn } from "./helpers/planFirstPint";
@@ -55,7 +55,7 @@ async function createInvite(browser: Browser, baseURL: string, ownClientIp: stri
   // The creating request context keeps the HttpOnly plan-member-session
   // cookie, so this read comes back on the "member" branch of
   // resolvePlanProjection and carries the real inviteToken.
-  const state = await (await request.get(`/api/plans/${id}`)).json() as { inviteToken?: string | null };
+  const state = await (await request.get(`/api/plans/${id}`, { headers: planReadHeaders(host.accessToken) })).json() as { inviteToken?: string | null };
   expect(state.inviteToken).toBeTruthy();
   return { token: state.inviteToken as string, venues, startTime, hostHandle: host.handle };
 }
@@ -198,13 +198,13 @@ test("Copy invite link shows for the host's own session and never for an anonymo
   await describeFirstSubmit(page).click();
   // The route names the area it understood (the area picker itself is behind Tune details).
   await expect(page.getByRole("heading", { name: /^(Tonight|Today|Tomorrow night) in Clapham$/ })).toBeVisible();
-  await expect(page.getByText("Route ready. Review the preview")).toBeVisible();
+  await expect(page.getByText("Route ready.")).toBeVisible();
   // Evening defaults can land in the past after ~19:00 London; a past First
   // pint keeps Lock disabled. Setting a future time marks the route stale, so
   // regenerate before locking.
   await setFirstPintIn(page, 3 * 60);
   await page.getByRole("button", { name: "Regenerate route" }).click();
-  await expect(page.getByText("Route refreshed. Review the preview")).toBeVisible();
+  await expect(page.getByText("Route refreshed.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Lock it in" })).toBeEnabled();
   await page.getByRole("button", { name: "Lock it in" }).click();
   await expect(page).toHaveURL(/\/plan\/[0-9a-f-]{36}(?:#share)?$/);

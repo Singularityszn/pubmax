@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 import { signInForPlanner } from "./helpers/authDoubles";
 import { openPlanSuggestions } from "./helpers/planDescribeFirst";
@@ -14,9 +14,9 @@ test("a newer destination preserves the old wizard until the first edit", async 
   const original = await savedWizard();
 
   await page.goto("/plan?city=durham");
-  await expect(page.getByText("Find pubs in Durham below. Areas are not available here yet.")).toBeVisible();
+  await expect(page.getByText("Find pubs in Durham by name. Areas are not available here yet.")).toBeVisible();
   await page.reload();
-  await expect(page.getByText("Find pubs in Durham below. Areas are not available here yet.")).toBeVisible();
+  await expect(page.getByText("Find pubs in Durham by name. Areas are not available here yet.")).toBeVisible();
   expect(await savedWizard()).toBe(original);
 
   const title = page.getByRole("textbox", { name: "Name the crawl" });
@@ -54,16 +54,20 @@ test("a selected city replaces the arrival destination before reload", async ({ 
   await expect(page.getByRole("button", { name: "Clapham", exact: true })).toHaveAttribute("aria-pressed", "true");
 });
 
+// The area list shows the cheapest few pubs, so which pubs it lists follows the prices.
+const addFirstListedPub = (page: Page) =>
+  page.getByRole("listitem").getByRole("button", { name: /^Add / }).first().click();
+
 test("the first edit keeps the new area's intake and route details", async ({ page }) => {
   await signInForPlanner(page);
   await page.goto("/plan?to=manchester-city-centre");
-  await page.getByRole("button", { name: "Add The Bank", exact: true }).click();
+  await addFirstListedPub(page);
   await expect.poll(() => page.evaluate(() => {
     const raw = sessionStorage.getItem("pubmax:plan-draft:v2");
     return raw ? JSON.parse(raw).draft.cityId : null;
   })).toBe("manchester");
   await page.goto("/plan?to=clapham");
-  await page.getByRole("button", { name: "Add The Hand in Hand", exact: true }).click();
+  await addFirstListedPub(page);
   await expect.poll(() => page.evaluate(() => {
     const raw = localStorage.getItem("pubmax:plan-intake:v1");
     return raw ? JSON.parse(raw).draft.answers.area : null;

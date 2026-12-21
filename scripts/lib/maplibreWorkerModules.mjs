@@ -19,7 +19,8 @@ export function writeMapLibreWorkerModules(vendorDir) {
   const targetDir = join(vendorDir, MAPLIBRE_VERSION);
   mkdirSync(targetDir, { recursive: true });
   for (const entry of readdirSync(vendorDir)) {
-    if (entry !== MAPLIBRE_VERSION) rmSync(join(vendorDir, entry), { recursive: true, force: true });
+    if (entry === MAPLIBRE_VERSION || entry === "LICENSE.txt" || entry === `browser-${MAPLIBRE_VERSION}.txt`) continue;
+    rmSync(join(vendorDir, entry), { recursive: true, force: true });
   }
   for (const file of WORKER_MODULES) {
     const bytes = readFileSync(join(sourceDir, file));

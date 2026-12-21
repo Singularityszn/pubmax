@@ -19,7 +19,7 @@ import {
 } from "@/lib/authorCrawlList";
 import { withdrawnHandles } from "@/lib/accountPublicAccess.server";
 import { totalGbp, VIBE_TAGS, type CrawlStory } from "@/lib/crawlStory";
-import { cleanCrawlStopPrice, readPriceSnapshot, snapshotStopPrice, withoutUndatedSnapshots, type CrawlPriceSnapshot } from "@/lib/crawlStopPrice.server";
+import { cleanCrawlStopPrice, readPriceSnapshot, snapshotCrawlStops, withoutUndatedSnapshots, type CrawlPriceSnapshot } from "@/lib/crawlStopPrice.server";
 import { crawlPriceEvidenceRef, type CrawlPriceEvidenceRef } from "@/lib/crawlPriceEvidence";
 import { identityHandleStore } from "@/lib/identityHandleStore";
 import { normalizeHandle } from "@/lib/profiles";
@@ -344,12 +344,7 @@ export async function createCrawlStory(
   const requestKey = input.requestKey ?? randomUUID();
   const requestHash = createHash("sha256").update(JSON.stringify({ title, summary, visibility, vibeTags, authorUserId: input.authorUserId ?? null, authorHandle: input.authorUserId ? null : authorHandle, stopsInput })).digest("hex");
 
-  const stops = await Promise.all(stopsInput.map(async (stop, position) => ({
-    venueId: stop.venueId,
-    note: stop.note,
-    priceSnapshot: await snapshotStopPrice(stop),
-    position,
-  })));
+  const stops = await snapshotCrawlStops(stopsInput);
   const parts = { title, summary, visibility, vibeTags, authorHandle, authorId, requestKey, requestHash, stops, stopIds, createdAt };
   return isSupabaseConfigured() ? createInSupabase(parts) : createInMemory(parts);
 }

@@ -2,7 +2,6 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import type { Route } from "next";
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from "react";
 import { Play, RefreshCw } from "lucide-react";
@@ -12,17 +11,12 @@ import { useViewerSession } from "@/components/auth/useViewerSession";
 import FoundersWallLink from "@/components/founding/FoundersWallLink";
 import IntentLink from "@/components/nav/IntentLink";
 import SiteNav from "@/components/nav/SiteNav";
-import CreatorListsLane from "@/components/social/CreatorListsLane";
-import FindYourLot from "@/components/social/FindYourLot";
 import CrewsPanelPlaceholder from "@/components/social/CrewsPanelPlaceholder";
-import PeopleDirectory from "@/components/social/PeopleDirectory";
 import ReelsPending from "@/components/social/ReelsPending";
 import SocialSectionTabs from "@/components/social/SocialSectionTabs";
-import SocialBeliHub from "@/components/social/SocialBeliHub";
 import SharedSocialPostCard from "@/components/social/SocialPostCard";
 import SocialFeedLoading from "@/components/social/SocialFeedLoading";
 import PubRankingPlaceholder from "@/components/social/PubRankingPlaceholder";
-import StarterPacks from "@/components/social/StarterPacks";
 import {
   SOCIAL_SIGN_IN_HREF,
   SocialViewerState,
@@ -37,8 +31,6 @@ import { subscribeDeviceIdentity } from "@/lib/deviceAccountIdentity";
 import type { CityRivalryEntry } from "@/lib/cityRivalry";
 import type { CuratedCrawl } from "@/lib/curatedCrawls";
 import { discardBody } from "@/lib/responseBody";
-import { getCity } from "@/lib/cities";
-import { nightAreasByCity } from "@/lib/nightAreas";
 import { normalizeHandle } from "@/lib/profiles";
 import { socialHandleClaimHref } from "@/lib/accountClaimReturnTo";
 import { relativeTime } from "@/lib/relativeTime";
@@ -52,15 +44,12 @@ import {
 } from "@/lib/socialLaunch";
 import {
   socialFeedRequestHref,
-  socialShellHref,
   type SocialShellState,
 } from "@/lib/socialShell";
 import type { SocialPostDTO } from "@/lib/socialPosts";
 import { matchesSocialPostFeedSelection } from "@/lib/socialPostFeedMembership";
 import type { SocialPostLane } from "@/lib/socialPostReason";
-import type { FeaturedOpenTableResult } from "@/lib/featuredOpenTable.server";
-import type { SocialAlternatives } from "@/lib/socialAlternatives";
-import type { TonightCheapPint } from "@/lib/tonightCheapPints";
+import type { PublicFeed } from "./SocialPublicPanels";
 import { askToRankAPub, clearSocialPubRankAfterSignIn, hasSocialPubRankAfterSignIn } from "@/lib/socialPubRankings";
 import { forgetSurfaceSnapshot, forgetSurfaceSnapshots, readSurfaceSnapshot, writeSurfaceSnapshot } from "@/lib/surfaceDataCache";
 import { chronological, mergeSocialPostHead, readSocialPostHead, readSocialPostWindow, SOCIAL_REFRESH_PAGE_CAP, type SocialPostPage, type SocialPostWindow } from "@/lib/socialPostWindow";
@@ -69,10 +58,8 @@ import { useLogInPublicDay } from "@/lib/useLogInPublicDay";
 import { londonDayKey } from "@/lib/londonHour";
 
 import "./social.css";
-import MatesActivity from "./MatesActivity";
 import PintDropRecovery from "./PintDropRecovery";
 import SocialFeedLead, { SocialTonight } from "./SocialFeedLead";
-import SocialLondonEmpty from "./SocialLondonEmpty";
 import { socialLazy } from "./SocialLazy";
 import { SocialPostEditor } from "./SocialPostEditor";
 import { isRecord } from "@/lib/isRecord";
@@ -87,7 +74,16 @@ const LogInPublicDay = dynamic(() => import("@/components/pintdrop/LogInPublicDa
 // The wait keeps the shape of what it stands for: the ask field keeps its
 // words and width, and tools that often draw nothing (an empty tag inbox, no
 // posts of your own) are announced, not drawn, so the feed never jumps.
-const SocialComposer = socialLazy(() => import("./SocialComposer"), "Post controls", <button type="button" className="socialAskField" disabled>Ask your mates for a pub rec</button>);
+const SocialAreaField = socialLazy(() => import("./SocialAreaField"), "Nearby area", <p role="status">Loading nearby area…</p>);
+const CreatorListsLane = socialLazy(() => import("@/components/social/CreatorListsLane"), "Lists", <p className="sr-only" role="status">Loading lists…</p>);
+const PeopleDirectory = socialLazy(() => import("@/components/social/PeopleDirectory"), "People", <p className="sr-only" role="status">Loading people…</p>);
+const SocialPublicPanels = socialLazy(() => import("./SocialPublicPanels"), "London pubs", <p className="sr-only" role="status">Loading pubs…</p>);
+const StarterPacks = socialLazy(() => import("@/components/social/StarterPacks"), "Starter packs", <p className="sr-only" role="status">Loading starter packs…</p>);
+const FindYourLot = socialLazy(() => import("@/components/social/FindYourLot"), "Find your mates", <p className="sr-only" role="status">Loading find your mates…</p>);
+const MatesActivity = socialLazy(() => import("./MatesActivity"), "Mates’ activity", <p className="sr-only" role="status">Loading mates’ activity…</p>);
+const POST_LABEL = "Write a post";
+const pendingComposer = <button type="button" className="socialAskField" disabled>{POST_LABEL}</button>;
+const SocialComposer = socialLazy(() => import("./SocialComposer"), "Post controls", pendingComposer);
 const CrewsPanel = socialLazy(() => import("@/components/social/CrewsPanel"), "Your crews", <p role="status">Loading your crews…</p>);
 const PubRankingPanel = socialLazy(() => import("@/components/social/PubRankingPanel"), "Your pub ranking", <p role="status">Loading your pub ranking…</p>);
 const SocialTagInbox = socialLazy(() => import("./SocialTagInbox"), "Tags", <p role="status" className="sr-only">Loading tags…</p>);
@@ -129,10 +125,7 @@ type SocialPageClientProps = {
   rivalry: CityRivalryEntry[];
   heritageCrawls: CuratedCrawl[];
   friendsLaunchEnabled?: boolean;
-  publicAlternatives?: SocialAlternatives;
-  featuredOpenTable?: FeaturedOpenTableResult;
-  publicPints?: readonly TonightCheapPint[];
-  publicCrawls?: readonly CuratedCrawl[];
+  publicFeed?: Promise<PublicFeed>;
   serverSignedOut?: boolean;
 };
 
@@ -226,9 +219,9 @@ function parseActivityPage(value: unknown): SocialActivityItem[] | null {
   return items;
 }
 
-async function readPostPage(href: string, signal: AbortSignal): Promise<SocialPostPage> {
+async function readPostPage(href: string, signal: AbortSignal, priority: RequestPriority = "auto"): Promise<SocialPostPage> {
   const response = await authedActionFetch(href, {
-    cache: "no-store", credentials: "same-origin", signal,
+    cache: "no-store", credentials: "same-origin", signal, priority,
   }, { requiresIdentity: true });
   if (!response.ok) {
     discardBody(response);
@@ -298,8 +291,6 @@ function PostsControls({
   state: Extract<SocialShellState, { tab: "posts" }>;
   refresh?: ReactNode;
 }) {
-  const router = useRouter();
-  const areaValue = state.feed === "nearby" ? (state.area ?? "") : "";
   return (
     <>
       <div className="socialLaneRow">
@@ -326,35 +317,7 @@ function PostsControls({
       {refresh}
       </div>
       {state.feed === "nearby" ? (
-        <label className="socialAreaField">
-          <span>Nearby area</span>
-          <select
-            name="area"
-            autoComplete="off"
-            value={areaValue}
-            onChange={(event) => {
-              const area = event.currentTarget.value;
-              router.push<string>(
-                socialShellHref({
-                  tab: "posts",
-                  feed: "nearby",
-                  area: area ? (area as NonNullable<typeof state.area>) : null,
-                }),
-              );
-            }}
-          >
-            <option value="">Choose area</option>
-            {nightAreasByCity().map((group) => (
-              <optgroup key={group.cityId} label={getCity(group.cityId).displayName}>
-                {group.areas.map((area) => (
-                  <option key={area.slug} value={area.slug}>
-                    {area.name}
-                  </option>
-                ))}
-              </optgroup>
-            ))}
-          </select>
-        </label>
+        <SocialAreaField area={state.area} />
       ) : null}
     </>
   );
@@ -421,10 +384,7 @@ function SocialPageAccountState({
   rivalry,
   heritageCrawls,
   friendsLaunchEnabled = true,
-  publicAlternatives,
-  featuredOpenTable,
-  publicPints = [],
-  publicCrawls = [],
+  publicFeed,
   serverSignedOut = false,
 }: SocialPageClientProps) {
   const surfaceName = socialSurfaceName(friendsLaunchEnabled);
@@ -553,6 +513,7 @@ function SocialPageAccountState({
       void Promise.resolve().then(() => setAccess("checking"));
     }
     authedActionFetch("/api/social/access", {
+      priority: "high",
       cache: "no-store",
       credentials: "same-origin",
       signal: controller.signal,
@@ -658,7 +619,7 @@ function SocialPageAccountState({
     readSocialPostWindow(async cursor => {
       const href = cursor ? socialFeedRequestHref(initialState, cursor) : feedHref;
       if (!href) throw new Error("Social feed unavailable");
-      return readPostPage(href, controller.signal);
+      return readPostPage(href, controller.signal, !cursor && !previous ? "high" : "auto");
     }, previous?.pages ?? 1)
       .then((page) => {
         if (controller.signal.aborted || feedRequestId.current !== requestId) return;
@@ -760,13 +721,14 @@ function SocialPageAccountState({
     };
   }, [access, feedHref, feedSnapshotKey, initialState, newPostsWaiting, denyFeed]);
 
+  const feedAnswered = !feedHref || feedStatus === "ready" || feedStatus === "error";
   useEffect(() => {
     const requestId = ++activityRequestId.current;
     void Promise.resolve().then(() => {
       if (activityRequestId.current !== requestId) return;
       setActivityRevision(accountRevision);
     });
-    if (access !== "verified" || initialState.tab !== "posts") {
+    if (access !== "verified" || initialState.tab !== "posts" || !feedAnswered) {
       void Promise.resolve().then(() => {
         if (activityRequestId.current !== requestId) return;
         setActivityStatus("idle");
@@ -802,7 +764,7 @@ function SocialPageAccountState({
         }
       });
     return () => controller.abort();
-  }, [accountRevision, access, initialState.tab]);
+  }, [accountRevision, access, initialState.tab, feedAnswered]);
 
   const refreshAfterSave = useCallback(() => {
     feedRequestId.current += 1;
@@ -887,9 +849,7 @@ function SocialPageAccountState({
     isPosts &&
     viewerPhase === "resolved" &&
     access === "verified";
-  const showViewerCards =
-    showPostsControls &&
-    (!feedHref || feedStatus === "ready" || feedStatus === "error");
+  const showViewerCards = showPostsControls && feedAnswered;
   const checkingPosts = friendsLaunchEnabled && isPosts && viewerPhase === "resolved" && access === "checking";
   const showPublicSocialHub = isPosts && !checkingPosts && (
     viewerPhase === "signed-out" ||
@@ -916,7 +876,7 @@ function SocialPageAccountState({
   const checkingTools = checkingPosts || (showPostsControls && !showViewerCards);
   // The head stays short on a phone: reels ride in the stories row and Refresh
   // is an icon on the lanes row, so the first post shows above the dock.
-  const storiesShown = Boolean(showPostsControls && viewerHandle);
+  const storiesShown = Boolean(showViewerCards && viewerHandle);
   const reelsEntry = reelPosts.length > 0 ? (
     <button type="button" className="socialReelsEntry" onClick={(event) => openReel(reelPosts[0]!.id, event.currentTarget)}>
       <span className="socialReelsEntry__ring" aria-hidden="true"><Play size={20} /></span>
@@ -934,18 +894,14 @@ function SocialPageAccountState({
     <SocialComposer
       key={draftScope}
       draftScope={draftScope}
-      triggerLabel="Write a post"
+      triggerLabel={POST_LABEL}
       triggerClassName="socialAskField"
       onSaved={(saved) => {
         if (saved) setSubmittedPost(saved);
         refreshAfterSave();
       }}
     />
-  ) : (
-    <button type="button" className="socialAskField" disabled>
-      Write a post
-    </button>
-  );
+  ) : pendingComposer;
   const primary: ReactElement | undefined = showPostsControls || (friendsLaunchEnabled && viewerPhase === "signed-out") ? undefined : identityUnavailable || viewerPhase === "signed-out" ? (
     <Link prefetch={false} href="/map">Open the map</Link>
   ) : !isPosts && viewerPhase === "resolved" ? (
@@ -962,19 +918,11 @@ function SocialPageAccountState({
     </header>
   ) : null;
   const emptyFeedState = initialState.tab === "posts" ? (
-    <EmptyState title="No posts here yet." action={
+    <EmptyState title={activeTag ? `No public posts tagged #${activeTag} yet.` : "No posts here yet."} action={
       initialState.feed === "following"
         ? <Link prefetch={false} href="/social?feed=discover">See posts across town</Link>
-        : <Link prefetch={false} href="/social">Back to your following feed</Link>
-    }>
-      {activeTag
-        ? `No public posts tagged #${activeTag} yet.`
-        : initialState.feed === "following"
-        ? "Your noticeboard is waiting for a good pub story. Find your lot below or share one of your own."
-        : initialState.feed === "nearby"
-          ? "No public posts in this patch yet. Pick another area or start the conversation."
-          : "A quiet noticeboard, for now. Share a pub you rate or a photo from your night."}
-    </EmptyState>
+        : <Link prefetch={false} href="/social">Back to Following</Link>
+    } />
   ) : null;
 
   // Until the account answers, the posts tab has no feed to lay beside a rail,
@@ -1007,7 +955,9 @@ function SocialPageAccountState({
         {doorMode ? (
           <div className="socialDoor">
             {identityRecovery}
-            {publicAlternatives ? <SocialLondonEmpty alternatives={publicAlternatives} openTable={featuredOpenTable} /> : null}
+            {publicFeed ? (
+              <SocialPublicPanels feed={publicFeed} checkingAccount={!identityUnavailable && viewerPhase === "unresolved"} />
+            ) : null}
             {!identityUnavailable ? (
             <section className="socialDoorSlot" aria-label={`${surfaceName} posts`} aria-busy={viewerPhase === "unresolved"}>
               {viewerPhase === "unresolved" ? (
@@ -1026,7 +976,7 @@ function SocialPageAccountState({
                   </div>
                 </>
               ) : null}
-              {showPublicSocialHub ? <SocialBeliHub crawls={publicCrawls} pints={publicPints} /> : null}
+              {showPublicSocialHub ? <SocialPublicPanels feed={publicFeed} hub /> : null}
             </section>
             ) : null}
             {friendsLaunchEnabled && isPosts && viewerPhase === "signed-out" ? (
@@ -1041,8 +991,8 @@ function SocialPageAccountState({
         <div className={isPosts ? "socialLayout" : "socialLayout socialLayout--discover"}>
           <div className="socialFeedColumn">
             {identityRecovery}
-            {showPublicSocialHub ? <SocialBeliHub crawls={publicCrawls} pints={publicPints} /> : null}
-            {isPosts && publicAlternatives && !showPostsControls && !checkingPosts ? <SocialLondonEmpty alternatives={publicAlternatives} openTable={featuredOpenTable} /> : null}
+            {showPublicSocialHub ? <SocialPublicPanels feed={publicFeed} hub /> : null}
+            {isPosts && friendsLaunchEnabled && publicFeed && !showPostsControls && !checkingPosts ? <SocialPublicPanels feed={publicFeed} /> : null}
             {showPostsControls ? <PostsControls state={initialState} refresh={refreshButton} /> : null}
             {checkingPosts && initialState.tab === "posts" ? (
               <SampleSkeleton label="Loading post lanes"><PostsControls state={initialState} /></SampleSkeleton>
@@ -1130,7 +1080,7 @@ function SocialPageAccountState({
                   <Button type="button" variant="secondary" aria-disabled={refreshing || loadingMore} aria-busy={refreshing} onClick={requestExplicitFeedRefresh}>Retry</Button>
                 </p>
               ) : null}
-              {feedStatus === "loading" && posts.length === 0 ? (
+              {!feedAnswered && posts.length === 0 ? (
                 <SocialFeedLoading />
               ) : feedStatus === "error" && posts.length === 0 ? (
                 <div className="socialFeedError" role="alert">
@@ -1182,7 +1132,7 @@ function SocialPageAccountState({
                 </Button>
               ) : null}
             </section> : null}
-            {initialState.feed === "following" ? <MatesActivity /> : null}
+            {showViewerCards && initialState.feed === "following" ? <MatesActivity /> : null}
             </>
           )}
 
@@ -1205,7 +1155,7 @@ function SocialPageAccountState({
                 posts={feedStatus === "ready" && !refreshing && !quietFeedFailure ? posts : undefined}
               />
             ) : null}
-            {isPosts ? <SocialTonight loadMates={showPostsControls} /> : null}
+            {isPosts ? <SocialTonight loadMates={showViewerCards} /> : null}
             {showViewerCards ? <SocialTagInbox /> : null}
 
             {/* Crews render their own neutral identity state before the
@@ -1223,7 +1173,7 @@ function SocialPageAccountState({
             {/* ONE live copy of the packs on this page. Signed-in cards keep
                 their follow results; stranger cards are read-only, and the
                 two render paths must never appear together. */}
-            {friendsLaunchEnabled && isPosts ? <StarterPacks compact /> : null}
+            {friendsLaunchEnabled && (showViewerCards || showPublicSocialHub) ? <StarterPacks compact /> : null}
             {/* The founders wall. Public, already sitemapped, and until now
                 reachable from nowhere inside the app. One quiet link, no
                 count, and no branch on whether this reader holds a number:
@@ -1236,8 +1186,8 @@ function SocialPageAccountState({
                 same invite button twice at 1440 and stacked at 390 - and both
                 copies carried `id="find-lot-title"`, which left every
                 `aria-labelledby` on the page pointing at the first. */}
-            {friendsLaunchEnabled && isPosts ? <FindYourLot myHandle={viewerHandle} compact query={findLotQuery} onQueryChange={setFindLotQuery} /> : null}
-            {showPostsControls ? (
+            {friendsLaunchEnabled && isPosts && (showViewerCards || showPublicSocialHub || findLotQuery) ? <FindYourLot myHandle={viewerHandle} compact query={findLotQuery} onQueryChange={setFindLotQuery} /> : null}
+            {showViewerCards ? (
               <SocialContextRail status={visibleActivityStatus} items={visibleActivityItems} />
             ) : null}
           </aside>

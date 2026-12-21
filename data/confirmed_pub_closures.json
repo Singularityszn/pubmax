@@ -147,5 +147,30 @@
     "sourceUrl": "https://www.ratracealehouse.co.uk/",
     "observedAt": "2026-12-18",
     "sourceName": "Rat Race Ale House"
+  },
+  {
+    "venueId": "venue-uk-w333515294",
+    "osmRef": "w333515294",
+    "name": "The Tram Inn",
+    "longTerm": true,
+    "sourceUrl": "https://camra.org.uk/pubs/tram-inn-eardisley-181911",
+    "observedAt": "2026-12-19",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-uk-w423564114",
+    "osmRef": "w423564114",
+    "name": "The Hanging Gate Inn",
+    "sourceUrl": "https://thehanginggate.com/",
+    "observedAt": "2026-12-19",
+    "sourceName": "The Hanging Gate Inn"
+  },
+  {
+    "venueId": "venue-uk-n3988299494",
+    "osmRef": "n3988299494",
+    "name": "Overdraft",
+    "sourceUrl": "https://www.overdraftbars.co.uk/overdraft-shirley",
+    "observedAt": "2026-12-19",
+    "sourceName": "Overdraft Shirley"
   }
 ]

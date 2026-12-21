@@ -64,11 +64,13 @@ export default function OpeningVenueInspector({ venue, index, drink, figure, dri
   const nearby = nearestLandmarksIn([longitude, latitude], 3, 0.75, landmarks);
   const story = presentableNightOutPlaceDescription(venue.description);
   const amenities = amenityChipsFor(venue, venueAmenityStatus(venue)).filter((chip) => chip.status === "known-true");
+  const addressText = readableVenueAddress(address).replace(/ (?=\d[a-z]{2}$)/i, "\u00a0");
+  const addressInOverview = !amenities.length && !links.length;
   const content: Record<TabKey, ReactNode> = {
     overview: (
       <>
         {amenities.length ? <p>{amenities.map((chip) => chip.label).join(" · ")}</p> : null}
-        <address>{readableVenueAddress(address) || venueAreaLabel(venue)}</address>
+        {addressInOverview ? <address>{addressText || venueAreaLabel(venue)}</address> : null}
         <div className="openingPubLinks">
           {links.map(({ kind, href, label }) => <a key={kind} href={href} target="_blank" rel="noopener noreferrer">{label}</a>)}
         </div>
@@ -110,7 +112,8 @@ export default function OpeningVenueInspector({ venue, index, drink, figure, dri
         <VenueHero
           venue={{ name, address, latitude, longitude, primaryBorough, locality, kind, imageUrl }}
           titleId={titleId}
-          photoFallback={<PubSignFallback name={name} area={venueAreaLabel(venue)}>{null}</PubSignFallback>}
+          directionsAddress={addressInOverview ? null : addressText}
+          photoFallback={<PubSignFallback name={name}>{null}</PubSignFallback>}
           actions={<div className="venueHeroActions">
             <button type="button" aria-label="Close pub details" className={iconButton}
               popoverTarget={panelId} popoverTargetAction="hide"><X size={20} aria-hidden="true" /></button>
@@ -119,7 +122,7 @@ export default function OpeningVenueInspector({ venue, index, drink, figure, dri
             </button>
           </div>}
           price={<span>
-            {headline ? <PintPriceBadge priceGbp={headline.price} venueId={id} label={figure} /> : <PriceBadge>{figure}</PriceBadge>}
+            {headline ? <PintPriceBadge size="display" priceGbp={headline.price} venueId={id} label={figure} /> : <PriceBadge size="display">{figure}</PriceBadge>}
             <small>{pintDisplayName(drink)} · Pint</small>
           </span>}
           logLink={<a href={venuePriceContributionUrl(id)} className={buttonVariants({ variant: "secondary", className: "venueHeroLog" })}>{LOG_PRICE_DOOR_LABEL}</a>}

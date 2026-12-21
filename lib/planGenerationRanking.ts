@@ -1,8 +1,10 @@
+import { planCommunityCategory, type PlanDrink } from "@/lib/planDrinkServing";
 import { comparablePint } from "@/lib/comparablePint.mjs";
 import type { ConciergeVenue } from "@/lib/concierge/rank";
 import { formatGbp } from "@/lib/formatGbp";
 import { canAffectRoute, type NightSignalClaim } from "@/lib/nightSignalClaims";
 import { CATEGORY_META, type DrinkCategory } from "@/lib/drinks";
+import { planUsesPintPrices } from "@/lib/planGenerationDto";
 import type { MapLensPrice } from "@/lib/mapExperienceLens";
 import type { NightContext } from "@/lib/nightPlanning";
 import type { PlanningWeather } from "@/lib/weatherSnapshots";
@@ -12,12 +14,10 @@ import { nearestStaticStation } from "@/lib/staticStations";
 type ScoreAccumulator = { score: number; reasons: string[] };
 
 export function planScoringDrinkCategory(
-  context: Pick<NightContext, "drinkCategory" | "zeroProof">,
+  context: PlanDrink,
 ): DrinkCategory | null {
-  const category = context.drinkCategory;
-  return category && category !== "beer" && (!context.zeroProof || category === "soft-drink")
-    ? category
-    : null;
+  if (!context.drinkServing && context.drinkCategory === "soft-drink") return "soft-drink";
+  return planCommunityCategory(context);
 }
 
 /**
@@ -37,7 +37,7 @@ function priceAndZeroProof(
   let score = 0;
   const category = planScoringDrinkCategory(context);
   let categoryPriceExplained = false;
-  const pint = !context.zeroProof && category === null ? comparablePint(venue) : null;
+  const pint = planUsesPintPrices(context) ? comparablePint(venue) : null;
   if (pint !== null) {
     score += PLAN_RECORDED_PINT_LIFT;
     reasons.push(`pints from ${formatGbp(pint)}`);
@@ -63,8 +63,8 @@ function priceAndZeroProof(
     // dataset amenity is a name-match guess, so it earns a weaker signal and
     // only when no corroborated price exists. A venue with neither stays
     // neutral - it never scores below a venue this style has no evidence on.
-    const explicitSoftDrink = category === "soft-drink";
-    const naPrice = explicitSoftDrink ? drinkLensPrices?.get(venue.id) : naLensPrices?.get(venue.id);
+    const explicitSoftDrink = context.drinkCategory === "soft-drink";
+    const naPrice = context.drinkServing ? undefined : (explicitSoftDrink ? drinkLensPrices : naLensPrices)?.get(venue.id);
     if (naPrice !== undefined && (!explicitSoftDrink || naPrice.category === category)) {
       score += 4;
       if (!explicitSoftDrink) reasons.push(`corroborated alcohol-free price from ${formatGbp(naPrice.priceGbp)}`);
@@ -273,8 +273,56 @@ export function planGenerationEvidenceGaps(input: {
   return { contextEvidenceGaps, operationalEvidenceGaps };
 }
 
-export function planEvidenceWarning(code: string): string {
-  return `Check ${code.replaceAll("_", " ")} before relying on this route.`;
+function routeCheck(code: string): string | null {
+  switch (code) {
+    case "selected_drink_price_index":
+    case "price_coverage":
+    case "price_evidence":
+      return null;
+    case "venue_density":
+      return "backup pubs";
+    case "route_feasibility":
+      return "walking distances";
+    case "identity_conflict":
+    case "stale_review":
+    case "unreviewed_source":
+      return "names and addresses";
+    case "opening_hours":
+    case "current_opening_hours":
+      return "opening times";
+    case "amenity_coverage":
+      return "facilities";
+    case "venue_accessibility":
+      return "access at each pub";
+    case "transport_anchor":
+    case "per_venue_transport":
+      return "local transport";
+    case "terminal_get_home":
+      return "last services home";
+    case "terminal_food":
+      return "kitchen hours";
+    case "food_terminal_specificity":
+      return "menus";
+    case "zero_proof_options":
+      return "alcohol-free drinks";
+    case "get_in_estimates":
+      return "room for your group";
+    case "tonight_event_evidence":
+      return "tonight’s events";
+    case "live_weather":
+      return "weather";
+    default:
+      return "the stops";
+  }
+}
+
+export function planEvidenceWarnings(missing: readonly string[]): string[] {
+  const checks = new Set<string>();
+  for (const code of missing) {
+    const check = routeCheck(code);
+    if (check) checks.add(check);
+  }
+  return checks.size ? [`Check ${new Intl.ListFormat("en-GB").format(checks)}.`] : [];
 }
 
 /**

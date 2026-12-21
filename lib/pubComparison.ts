@@ -179,14 +179,21 @@ export function parsePubComparisonRequest(value: unknown): PubComparisonRequest 
   return { venueIds, order, ...(typeof value.meetingPointId === "string" ? { meetingPointId: value.meetingPointId } : {}) };
 }
 
-function comparisonServingKey(serving: string): string {
-  const key = comparisonTextKey(serving);
-  if (key === "half pint") return "half";
+type ComparisonMenuItem = Pick<PubComparisonEvidence, "category" | "drinkLabel" | "serving">;
+const ESPRESSO_SIZE = /^(?:single|double) espresso$/;
+
+function comparisonServingKey(row: ComparisonMenuItem, serving = row.serving): string {
+  const key = comparisonTextKey(serving ?? "");
+  if (key === "half pint" || (row.category === "soft-drink" && /^(?:1\/2|½) pint$/.test(key))) return "half";
+  if (row.category === "coffee" && key === "cup") {
+    const label = comparisonTextKey(row.drinkLabel);
+    if (ESPRESSO_SIZE.test(label)) return label;
+  }
   return key.replace(/(\d)\s+(ml|cl|l|oz)\b/g, "$1$2");
 }
 
 export function comparisonDrinkKey(drink: Pick<PubComparisonOrderLine, "category" | "drinkLabel" | "serving">): string {
-  return JSON.stringify([drink.category, comparisonLabelKey(drink.category, drink.drinkLabel), comparisonServingKey(drink.serving)]);
+  return JSON.stringify([drink.category, comparisonLabelKey(drink.category, drink.drinkLabel), comparisonServingKey(drink)]);
 }
 
 function namesComparisonDrink({ category, drinkLabel }: Pick<PubComparisonEvidence, "category" | "drinkLabel">): boolean {
@@ -196,14 +203,16 @@ function namesComparisonDrink({ category, drinkLabel }: Pick<PubComparisonEviden
 }
 
 /** A label without a volume must not equate different bottles or glasses. */
-function comparisonServingIsExplicit(serving: string | null): serving is string {
+function comparisonServingIsExplicit(row: ComparisonMenuItem, serving: string | null): serving is string {
   if (!serving) return false;
-  const key = comparisonTextKey(serving);
-  return /^(?:pint|half|half pint|single espresso|double espresso)$/.test(key)
+  const key = comparisonServingKey(row, serving);
+  if (ESPRESSO_SIZE.test(key)) {
+    const label = comparisonTextKey(row.drinkLabel);
+    return row.category === "coffee" && (!ESPRESSO_SIZE.test(label) || label === key);
+  }
+  return /^(?:pint|half)$/.test(key)
     || /^(?:\d+(?:\.\d+)?\s*(?:ml|cl|l|oz))(?:\s+(?:bottle|can|glass|cup))?$/.test(key);
 }
-
-type ComparisonMenuItem = Pick<PubComparisonEvidence, "category" | "drinkLabel" | "serving">;
 
 function evidenceServing(evidence: ComparisonMenuItem): string | null {
   return effectiveBeerServing(evidence.category, evidence.serving, evidence.drinkLabel);
@@ -211,9 +220,9 @@ function evidenceServing(evidence: ComparisonMenuItem): string | null {
 
 export function comparisonEvidenceEligible(evidence: PubComparisonEvidence): boolean {
   const serving = evidenceServing(evidence);
-  if (evidence.category === "beer" && serving !== null && comparisonServingKey(serving) === "pint"
+  if (evidence.category === "beer" && serving !== null && comparisonServingKey(evidence, serving) === "pint"
     && !beerPintServing(evidence.category, serving, evidence.drinkLabel)) return false;
-  if (!namesComparisonDrink(evidence) || !comparisonServingIsExplicit(serving) || !evidence.sourceUrl
+  if (!namesComparisonDrink(evidence) || !comparisonServingIsExplicit(evidence, serving) || !evidence.sourceUrl
     || !Number.isSafeInteger(evidence.pricePence) || evidence.pricePence <= 0 || evidence.pricePence > 100_000) return false;
   try {
     const url = new URL(evidence.sourceUrl);
@@ -231,7 +240,7 @@ function compareItem(requested: PubComparisonOrderLine, venue: PubComparisonVenu
   const sameDrink = venue.evidence.filter((row) => row.category === requested.category
     && comparisonLabelKey(row.category, row.drinkLabel) === label);
   const exact = sameDrink.map((row) => ({ ...row, serving: evidenceServing(row) }))
-    .filter((row) => row.serving !== null && comparisonServingKey(row.serving) === comparisonServingKey(requested.serving))
+    .filter((row) => row.serving !== null && comparisonServingKey(row) === comparisonServingKey(requested))
     .map((row) => ({ ...row, eligible: comparisonEvidenceEligible(row) }))
     .sort((a, b) => Number(b.eligible) - Number(a.eligible)
       || observationOrderOf(b.date) - observationOrderOf(a.date)
@@ -243,7 +252,7 @@ function compareItem(requested: PubComparisonOrderLine, venue: PubComparisonVenu
   else if (sameDrink.length && !exact.length) reason = sameDrink.every((row) => !row.serving)
     ? "Serving size is not recorded." : "Serving size does not match.";
   else if (evidence) {
-    if (!comparisonServingIsExplicit(evidence.serving)) reason = "The serving label does not state a comparable size.";
+    if (!comparisonServingIsExplicit(evidence, evidence.serving)) reason = "The serving label does not state a comparable size.";
     else reason = "No price available for this order.";
   }
   return { requested, status: "missing", evidence, reason, lineTotalPence: null };
@@ -277,10 +286,10 @@ export function comparePubOrders(request: PubComparisonRequest, venues: readonly
 // A menu link and the planner must agree on the drink and its serving.
 export function comparisonCatalogueServing(row: ComparisonMenuItem): string | null {
   const serving = evidenceServing(row);
-  if (row.category === "beer" && serving !== null && comparisonServingKey(serving) === "pint"
+  if (row.category === "beer" && serving !== null && comparisonServingKey(row, serving) === "pint"
     && !beerPintServing(row.category, serving, row.drinkLabel)) return null;
   if (!namesComparisonDrink(row) || !text(row.drinkLabel, DRINK_LABEL_MAX) || !text(serving, SERVING_MAX)
-    || !comparisonServingIsExplicit(serving)) return null;
+    || !comparisonServingIsExplicit(row, serving)) return null;
   return serving;
 }
 

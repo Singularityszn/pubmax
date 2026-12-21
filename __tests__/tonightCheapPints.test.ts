@@ -1,11 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import { buildCheapestHunt, huntCityPints, type HuntPint } from "@/lib/cheapestHunt";
-import { tonightCheapestAnswer } from "@/lib/tonightAnswers";
 import {
   tonightCheapPintCandidates,
   tonightCheapPintChain,
-  tonightCheapPintChainLabel,
   tonightCheapPintHref,
   tonightCheapPints as rank,
   tonightCheapPintRows,
@@ -107,6 +105,19 @@ describe("tonight cheap pints, one row per chain", () => {
     { id: "ind-2", name: "The Local", primaryBorough: "Lambeth", cheapestPrice: 3.6 },
   ].map((venue) => ({ ...venue, observedAt: TODAY }));
 
+  it("identifies an outlet outside the London catalogue only from a verified outlet price URL", () => {
+    const pint = {
+      venueId: "venue-uk-w569138325", pubName: "The Sir John Oldcastle", placeName: "London",
+      priceGbp: 2.99, drinkLabel: "Bud Light", servingSize: "Pint", observedOn: TODAY, mapHref: "/map",
+    };
+    const candidates = tonightCheapPintCandidates([
+      { ...pint, publisher: { label: "Spooners", url: "https://chneau.github.io/spooners/?venue=430" } },
+      { ...pint, publisher: { label: "Spooners", url: "https://example.org/spooners/?venue=430" } },
+      { ...pint, publisher: { label: "Guinness Index", url: "https://spoons.jackburgess.co.uk/" } },
+    ], new Map(), new Set());
+    expect(candidates.map((row) => row.chain)).toEqual(["wetherspoon", null, "wetherspoon"]);
+  });
+
   it("keeps the cheapest branch of each chain and gives the other rows to other pubs", () => {
     expect(tonightCheapPints(SPOONS_NIGHT).map((row) => row.venueId)).toEqual([
       "jdw-1",
@@ -119,8 +130,6 @@ describe("tonight cheap pints, one row per chain", () => {
   it("names the chain on its row, and a pub no chain runs carries none", () => {
     const rows = tonightCheapPints(SPOONS_NIGHT);
     expect(rows.map((row) => row.chain)).toEqual(["wetherspoon", "greene-king", null, null]);
-    expect(tonightCheapPintChainLabel("wetherspoon")).toBe("Wetherspoon");
-    expect(tonightCheapPintChainLabel("greene-king")).toBe("Greene King");
   });
 
   it("never caps pubs no chain runs", () => {
@@ -277,11 +286,7 @@ describe("tonight cheap pints, the hunt's London list", () => {
   it("opens on the pub the front door's London row names", () => {
     const londonRow = buildCheapestHunt(PINTS).cities.find((city) => city.cityId === "london")?.pint;
     expect(rows[0]?.venueId).toBe(londonRow?.venueId);
-    expect(tonightCheapestAnswer({ origin: null, patch: null, nearby: [], cityRows: rows })).toMatchObject({
-      venueId: londonRow?.venueId,
-      priceGbp: londonRow?.priceGbp,
-      basis: "city",
-    });
+    expect(rows[0]?.priceGbp).toBe(londonRow?.priceGbp);
   });
 
   it("keeps the hunt's order and one row per chain", () => {
@@ -303,9 +308,6 @@ describe("tonight cheap pints, the hunt's London list", () => {
   it("opens a base pub from its own point, through the hunt's own map link", () => {
     expect(tonightCheapPintHref(rows[2]!)).toBe("/map?sel=venue-uk-w921298161&at=51.5,-0.1");
     expect(tonightCheapPintHref({ venueId: "venue-a" })).toBe("/map?sel=venue-a");
-    expect(
-      tonightCheapestAnswer({ origin: null, patch: null, nearby: [], cityRows: [rows[2]!] })?.mapHref,
-    ).toBe("/map?sel=venue-uk-w921298161&at=51.5,-0.1");
   });
 
   it("breaks a tie at one price by the freshest read before the name", () => {

@@ -32,7 +32,7 @@ export type PintShareActionDeps = {
 
 type ShareRequest = { path: Route; title: string; text: string; surface: ContentShareSurface };
 
-async function shareLinkOrCopy(
+export async function shareLinkOrCopy(
   request: ShareRequest,
   deps: PintShareActionDeps,
 ): Promise<PintShareOutcome> {

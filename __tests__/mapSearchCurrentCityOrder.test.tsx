@@ -66,6 +66,41 @@ function londonVenue(): Venue {
 }
 
 describe("Map search current-city priority", () => {
+  it.each(["Enter", "tap"])("keeps the pub I picked when a better match arrives before %s", async (action) => {
+    const index = Promise.withResolvers<MapSearchIndex>();
+    vi.mocked(loadMapSearchIndex).mockReturnValueOnce(index.promise);
+    const onSelectVenue = vi.fn();
+    const chosen = { ...londonVenue(), name: "Blackfriar Arms", id: "chosen" };
+    container = document.createElement("div");
+    document.body.append(container);
+    await act(async () => {
+      root = createRoot(container);
+      root.render(createElement(MapSearchSuggest, {
+        id: "map-search", cityId: "london", query: "Blackfriar", onQueryChange: () => {},
+        venues: [chosen], localities: [], userLocation: null, mapCenter: [-0.1, 51.5], placeholder: "Search",
+        onSelectVenue, onFlyToArea: () => {},
+      }));
+    });
+    const input = container.querySelector("input")!;
+    const first = () => container.querySelector<HTMLElement>("[data-venue-id]")!;
+    expect(first().dataset.venueId).toBe("chosen");
+    const press = (key: string) => act(() => { input.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true })); });
+    if (action === "Enter") press("ArrowDown");
+    else act(() => { first().dispatchEvent(new Event("pointerdown", { bubbles: true })); });
+    await act(async () => index.resolve(SEARCH_INDEX));
+    await act(async () => vi.dynamicImportSettled());
+    expect(input.getAttribute("aria-busy")).toBe("false");
+    if (action === "Enter") {
+      expect(first().dataset.venueId).toBe("venue-london-blackfriar");
+      expect(document.getElementById(input.getAttribute("aria-activedescendant")!)?.dataset.venueId).toBe("chosen");
+      press("Enter");
+    } else {
+      expect(first().dataset.venueId).toBe("chosen");
+      act(() => first().click());
+    }
+    expect(onSelectVenue.mock.calls).toEqual([["chosen"]]);
+  });
+
   it("opens the new pub when Enter arrives before its suggestions", async () => {
     vi.mocked(loadMapSearchIndex).mockResolvedValueOnce({ cities: [], venues: [] });
     const onSelectVenue = vi.fn();

@@ -52,7 +52,7 @@ test("mobile planner announces concierge progress while it finds a route", async
   await expect(concierge).toHaveAttribute("aria-busy", "true");
   await expect(page.getByRole("button", { name: "Planning…" })).toBeDisabled();
   await expect(page.locator("#plan-concierge-status")).toContainText(
-    "picking stops we can back up",
+    "Finding pubs…",
   );
   releaseGenerate();
   await expect(page.locator(".planComposer__error")).toContainText("The planner is unavailable right now.");
@@ -101,14 +101,17 @@ test("mobile planner keeps the inferred Night Area context editable", async ({ p
   // The route comes first; the inferred context is one tap away, in the sheet.
   await page.getByRole("button", { name: "Tune details" }).click();
   await expect(page.getByRole("combobox", { name: "Area" })).toHaveValue("clapham");
+  const time = page.getByRole("combobox", { name: "Time" });
+  await expect(time).toHaveValue("evening");
   await page.getByRole("combobox", { name: "Area" }).selectOption("victoria");
-  await page.getByRole("combobox", { name: "Time" }).selectOption("late_night");
+  // Unlike Late night, Daytime does not depend on local hours coverage.
+  await time.selectOption("daytime");
   await page.getByRole("combobox", { name: "Group" }).selectOption("work");
   await page.getByRole("spinbutton", { name: "People" }).fill("6");
   await page.getByRole("combobox", { name: "Budget" }).selectOption("treat");
 
   await expect(page.getByRole("combobox", { name: "Area" })).toHaveValue("victoria");
-  await expect(page.getByRole("combobox", { name: "Time" })).toHaveValue("late_night");
+  await expect(time).toHaveValue("daytime");
   await expect(page.getByRole("combobox", { name: "Group" })).toHaveValue("work");
   await expect(page.getByRole("spinbutton", { name: "People" })).toHaveValue("6");
   await expect(page.getByRole("combobox", { name: "Budget" })).toHaveValue("treat");

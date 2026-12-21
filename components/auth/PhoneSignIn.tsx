@@ -140,7 +140,7 @@ export default function PhoneSignIn({
         return;
       }
       const { withPlanPushAccount } = await import("@/lib/planPushRegistration");
-      const { error: sessionError } = await withPlanPushAccount(result.session.access_token, () => supabase.auth.setSession({
+      const { data, error: sessionError } = await withPlanPushAccount(result.session.access_token, () => supabase.auth.setSession({
         access_token: result.session.access_token,
         refresh_token: result.session.refresh_token,
       }));
@@ -152,7 +152,7 @@ export default function PhoneSignIn({
         access_token: result.session.access_token,
         refresh_token: result.session.refresh_token,
       });
-      navigateAfterHandlePasswordSignIn(redirectTo, window.location);
+      navigateAfterHandlePasswordSignIn(redirectTo, window.location, data?.session?.user.id);
     } catch {
       setError(offlineOrMessage("We could not check that code right now. Try again shortly."));
     } finally {

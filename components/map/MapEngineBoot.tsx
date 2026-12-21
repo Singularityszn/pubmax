@@ -3,7 +3,7 @@ import { MAX_MAP_PIXEL_RATIO } from "@/components/map/canvas/webgl";
 import { MAP_OPENING_PREVIEW_CAMERA, MAP_OPENING_PREVIEW_DONE_MARK } from "@/lib/mapOpeningPreview";
 import type { OpeningGround } from "@/lib/mapOpeningSnapshot";
 import { EXPECTED_MAP_DATA_REVISION, MAP_DATA_REVISION } from "@/lib/mapDataRevision";
-import { MAPLIBRE_ENGINE_URL, MAPLIBRE_WORKER_URL } from "@/lib/maplibreWorkerAssets";
+import { MAPLIBRE_ENGINE_URL, MAPLIBRE_SHARED_URL, MAPLIBRE_WORKER_URL } from "@/lib/maplibreWorkerAssets";
 import { readMapEngineBootSource } from "@/lib/themeInit.server";
 import { PHONE_OPENING_PADDING } from "@/lib/phoneOpeningFrame";
 
@@ -14,6 +14,7 @@ export default function MapEngineBoot({ ground, core }: { ground: OpeningGround;
   if (!core) return null;
   const config = {
     engine: MAPLIBRE_ENGINE_URL,
+    shared: MAPLIBRE_SHARED_URL,
     worker: MAPLIBRE_WORKER_URL,
     view: MAP_OPENING_PREVIEW_CAMERA,
     padding: PHONE_OPENING_PADDING,

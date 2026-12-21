@@ -24,6 +24,8 @@ WITH traffic AS (
     countIf(action='guide_pub_clicked' AND seen_at>landed_at) AS guide,
     countIf(action='booking_click' AND seen_at>landed_at) AS bookings,
     countIf(action='pub_menu_clicked' AND seen_at>landed_at) AS menu,
+    countIf(action='pub_price_list_clicked' AND seen_at>landed_at) AS price_list,
+    countIf(action='pub_map_clicked' AND seen_at>landed_at) AS pub_map,
     countIf(action='pub_directions_clicked' AND seen_at>landed_at) AS directions,
     countIf(action='pub_plan_clicked' AND seen_at>landed_at) AS add_click,
     countIf(action='plan_pub_loaded' AND seen_at>landed_at) AS loads,
@@ -42,13 +44,14 @@ SELECT visit_day, source, entry, count() AS arrivals, countIf(useful_at IS NOT N
   countIf(useful_at <= first_at + INTERVAL 60 SECOND) AS useful_within_60s,
   countIf(bookings>0) AS booking_click_days,
   countIf(guide>0) AS named_guide_pub, countIf(menu>0) AS menu_days,
+  countIf(price_list>0) AS price_list_days, countIf(pub_map>0) AS pub_map_days,
   countIf(directions>0) AS directions_days, countIf(add_click>0) AS add_click_days,
   countIf(loads>0) AS pub_load_days, countIf(adds>0) AS confirmed_stop_days, countIf(failures>0) AS load_failure_days,
   countIf(prompt_at IS NOT NULL) AS prompt_days, countIf(attempt_at>prompt_at) AS attempted_after_prompt,
   countIf(recovered>0) AS draft_recovered_days, countIf(saves>0) AS saved_plan_days,
   countIf(saved_on_return>0) AS resumed_save_days
 FROM visits
-WHERE source != '' AND entry IN ('/', '/map', '/map/[city]', '/guides', '/pint-index', '/pint-index/[month]', '/pubs', '/pubs/[id]', '/area/[slug]', '/area/[slug]/drink/[brand]', '/drink/[slug]', '/borough', '/borough/[slug]', '/stations', '/stations/[slug]', '/historic', '/historic/[slug]', '/landmark/[id]', '/places')
+WHERE source != '' AND entry IN ('/', '/map', '/map/[city]', '/guides', '/pint-index', '/pint-index/[month]', '/pubs', '/pubs/[id]', '/area/[slug]', '/area/[slug]/drink/[brand]', '/drink/[slug]', '/borough', '/borough/[slug]', '/borough/[slug]/drink/[brand]', '/stations', '/stations/[slug]', '/stations/[slug]/drink/[brand]', '/historic', '/historic/[slug]', '/landmark/[id]', '/places', '/places/[city]', '/places/[city]/drink/[brand]', '/routes/[slug]', '/time-machine', '/spoons-value', '/price-pulse', '/how-we-estimate', '/pub-crawl-cost')
 GROUP BY visit_day, source, entry
 ORDER BY visit_day DESC, arrivals DESC, entry
 LIMIT 5000

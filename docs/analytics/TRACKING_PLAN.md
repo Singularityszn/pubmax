@@ -25,6 +25,26 @@ calendar save nor redemption. Never report an absent exposure denominator as zer
 
 ## Pub comparisons
 
+### Public street round
+
+`street_round_interaction` records one `roundAction`. It omits the path,
+referrer, pub, prices, order, selected option and any share identifier.
+The usual analytics switch, Do Not Track and bot filters apply.
+
+| Action | What happened |
+|---|---|
+| `visible` | At least 1% of the section entered the viewport in a visible tab. Count once per mount. Without a viewport observer this count is unavailable. |
+| `pub`, `directions`, `compare` | The reader tapped a pub, directions or the comparison tool. |
+| `pick` | The reader selected a pub on this device. Changing the selection counts again. Clearing it does not. |
+| `requested` | The reader asked to share the standard comparison. |
+| `native_returned`, `copied` | The share sheet returned successfully or the clipboard accepted the message. Neither confirms delivery. |
+| `cancelled`, `failed` | The share attempt stopped or the available methods failed. |
+
+The same pub link can also trigger `guide_pub_clicked`. Do not add the two
+events together. A selection does not confirm a group decision or attendance.
+
+### Personal comparison
+
 These events use the shared off switch and carry no custom properties.
 They exclude venue IDs, orders, meeting points, conversation IDs and poll answers.
 
@@ -109,20 +129,31 @@ Four facts that decide how every query below is written.
    sent from the server and carries the original site host for hashing. A row with no `schema_version` is
    version 1 and is unattributed, so it may not be read as production.
 
-Station directory and station guide pageviews use `/stations` and
-`/stations/[slug]`. The `guide_pub_clicked` event counts a tap on a pub page
-link or a map link that selects a venue. Borough, station, occasion, area,
-drink, landmark and historic guides and the pub directory use this event.
+A relayed event or an early page exit can start a session before the browser
+SDK loads. Both send `$referring_domain` from the same safe URL as `$referrer`.
+External links keep only their origin. Missing or invalid referrers set neither field.
+
+The station directory uses `/stations`. Station, borough, area and city
+guides use a page template. Their drink pages add `/drink/[brand]` to
+that template. Named crawls use `/routes/[slug]`. These page views keep
+the route shape and omit the actual place, drink and route names.
+
+The `guide_pub_clicked` event counts a tap on a pub page link or a map link
+that selects a venue. Borough, station, city, occasion, area, drink, landmark
+and historic guides, named crawls and the pub directory use this event.
 It carries no properties. Map browsing, price logging, pub page arrivals
 and automatic sheet opens do not count. Directory menu links use
 `pub_menu_clicked` separately.
 
-`pub_map_clicked` records a pub page map-link tap. Before hydration, the inline
-script sends the event without `entryDomain` or `referrer`. The server supplies
-`platform`. After hydration, `BookingClickAnalytics` supplies the tracking callback.
-Curated and UK base pub pages share this event.
-It has no properties and proves intent, not map arrival. Use the subsequent
-`$pageview` on `/map` and `venue_sheet_opened` for arrival.
+Pub pages count three link actions separately. Each event has no custom properties.
+
+- `pub_price_list_clicked` counts a tap on **Drink prices** or **Pint prices**. Scrolling to a list or opening a shared fragment does not count.
+- `pub_menu_clicked` counts a tap on the pub's external menu. The directory and map also use this event.
+- `pub_map_clicked` counts a tap on the map link. Check the next `$pageview` on `/map` and `venue_sheet_opened` for arrival.
+
+On curated and UK base pub pages, the inline script handles early taps without
+`entryDomain` or `referrer`. The server supplies `platform`. After hydration,
+`BookingClickAnalytics` supplies the tracking callback to the same listener.
 
 The acquisition funnel has these live emitters: map open is `$pageview` on
 `/map` from `PosthogPageviews`, pub open is `venue_sheet_opened` from
@@ -355,6 +386,11 @@ vocabularies. The column here is the question the event exists to answer.
 
 | Event | Answers |
 |---|---|
+| `pub_save_requested` | Someone chose a pub bookmark or a list, or needed an account to save a pub for a night. Removals do not count. |
+| `pub_save_sign_in_required` | The browser kept the choice and offered sign-in. |
+| `pub_save_resumed` | The authenticated account returned to the chosen pub with a matching save request. |
+| `pub_save_confirmed` | The account confirmed the pub is on the chosen list. Includes an existing bookmark and a private save resumed after sign-in. |
+| `pub_save_failed` | The browser could not keep the choice or confirm the account save. A retry can still succeed. |
 | `venue_sheet_opened` | A pub sheet opened on the Map, and on which pub layer. Step 3 of the release funnel. |
 | `pub_viewed` | The same pub sheet read under the product-journey name, with its layer. Never summed with `venue_sheet_opened`. |
 | `map_search_no_results` | A search found nothing. |
@@ -501,11 +537,13 @@ vocabularies. The column here is the question the event exists to answer.
 | Event | Answers |
 |---|---|
 | `sign_in_initiated` | Which door a sign-in started at. |
-| `user_signed_up` | A sign-in landed within five minutes of the account's first verification (`confirmed_at`). |
+| `user_signed_up` | A sign-in landed within five minutes of the account's first verification (`confirmed_at`). Only the tab completing the active callback reports it. Outside that exchange, a tab skips the report if the browser already holds the account. |
 | `user_signed_in` | A person signed in. A session restored on a page load does not count. |
 | `user_signed_out` | A session ended. |
 | `account_switched` | A device moved between accounts it already holds. |
-| `account_claimed` | A handle was claimed. |
+| `account_claimed` | A handle was claimed. The source is `pub` when the reader has a pending Want to Visit request for this pub. Otherwise it is `auth`. |
+| `pub_visit_save_requested` | A reader asked to add a pub to Want to Visit on its page. `account` is `guest` or `signed_in`. |
+| `pub_visit_saved` | The server confirmed a new addition. `resumed` means the reader returned from sign-in or handle setup. Repeat confirmations and removals do not count. |
 | `social_account_connected` | A public social handle was linked, and how. |
 | `founding_grant` | A claim landed inside the first hundred. |
 | `message_attach_selected` | Which attachment door a message used. |

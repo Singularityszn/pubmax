@@ -90,6 +90,15 @@ describe("trackEvent", () => {
     expect(payload).not.toContain(token);
   });
 
+  it("keeps the pub and list out of save events, including on a public pub page", async () => {
+    setWindow({}, "/pubs/venue-1");
+    setAnalyticsConsent(true);
+    trackEvent("pub_save_requested", { venueId: "venue-1", listType: "Custom name" });
+    const beacon = (globalThis as { navigator: FakeNavigator }).navigator.sendBeacon as ReturnType<typeof vi.fn>;
+    const payload = await (beacon.mock.calls[0]![1] as Blob).text();
+    expect(JSON.parse(payload)).toMatchObject({ name: "pub_save_requested", path: null, props: {} });
+  });
+
   it("drops the station from a guide click before sending it", async () => {
     setWindow({}, "/stations/southwark");
     setAnalyticsConsent(true);
@@ -98,6 +107,18 @@ describe("trackEvent", () => {
     const payload = await (beacon.mock.calls[0]?.[1] as Blob).text();
     expect(JSON.parse(payload)).toMatchObject({ name: "guide_pub_clicked", path: null, props: {} });
     expect(payload).not.toContain("southwark");
+  });
+
+  it("sends only a recognised street round action without the street, pub or referrer", async () => {
+    setWindow({}, "/borough/islington");
+    setAnalyticsConsent(true);
+    trackEvent("street_round_interaction", { roundAction: "islington" });
+    trackEvent("street_round_interaction", { roundAction: "directions", venueId: "venue-private", order: "Guinness" });
+    const beacon = vi.mocked(navigator.sendBeacon);
+    expect(beacon).toHaveBeenCalledTimes(1);
+    const payload = await (beacon.mock.calls[0]?.[1] as Blob).text();
+    expect(JSON.parse(payload)).toMatchObject({ name: "street_round_interaction", props: { roundAction: "directions" }, path: null });
+    expect(payload).not.toMatch(/islington|venue-private|Guinness|example.com|referrer/);
   });
 
   it("adds bounded screen, viewport, and original referrer context to a known event", async () => {

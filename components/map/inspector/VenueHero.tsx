@@ -5,6 +5,7 @@ import type { Venue } from "@/lib/venues";
 import { venueKindLabel, venueKindNoun } from "@/lib/venueKindFilters";
 import { venueAreaLabel } from "@/lib/venueDisplay";
 import VenueImage from "@/components/media/VenueImage";
+import { PubSignFallbackSlot } from "@/components/wild/PubSignSlot";
 import { Button } from "@/components/ui/button";
 import { LOG_PRICE_DOOR_LABEL } from "@/lib/logPriceDoorLabel";
 import VenueDirectionsButton from "./VenueDirectionsButton";
@@ -14,13 +15,14 @@ import "./venueHero.css";
 export default function VenueHero({
   onGrabDragStart, onGrabDragMove, onGrabDragEnd,
   venue, actions, communityPhotoUrl, sheetNotices, priceSlotRef, priceFall, onLogPrice, reserveLogSpace, revealBloom,
-  titleId, price, logLink, photoFallback,
+  titleId, price, logLink, photoFallback, directionsAddress,
 }: {
   venue: Pick<Venue, "name" | "kind" | "primaryBorough" | "locality" | "latitude" | "longitude" | "address" | "imageUrl">;
   titleId?: string;
   price?: ReactNode;
   logLink?: ReactNode;
   photoFallback?: ReactNode;
+  directionsAddress?: string | null;
   onGrabDragStart?: (event: React.PointerEvent<HTMLElement>) => void;
   onGrabDragMove?: (event: React.PointerEvent<HTMLElement>) => void;
   onGrabDragEnd?: (event: React.PointerEvent<HTMLElement>) => void;
@@ -33,6 +35,7 @@ export default function VenueHero({
   reserveLogSpace?: boolean;
   revealBloom?: boolean;
 }) {
+  const area = venueAreaLabel(venue);
   return (
     <>
       {/* The grab handle is the primary drag surface on mobile — a generous
@@ -56,11 +59,17 @@ export default function VenueHero({
             { url: communityPhotoUrl, provenance: "community" },
           ]}
           alt={`${venue.name} exterior or ${venueKindNoun(venue.kind)} interior photo`}
-          venueName={venue.name}
-          venueArea={venueAreaLabel(venue)}
-          {...(photoFallback ? {
-            fill: true, frame: "cover", fit: "cover", unavailableFallback: photoFallback,
-          } : { width: 720, height: 420 })}
+          fill
+          frame="cover"
+          fit="cover"
+          sizes="(max-width: 1023px) 100vw, 420px"
+          unavailableFallback={photoFallback ?? (
+            <PubSignFallbackSlot name={venue.name} className="venueImage--header venueBaselinePhoto">
+              <div className="venueImage venueImage--empty venueImage--header venueImage--named">
+                <span>{venue.name}</span>
+              </div>
+            </PubSignFallbackSlot>
+          )}
         />
         {actions}
       </div>
@@ -72,10 +81,10 @@ export default function VenueHero({
       <div className="venueHeroHead">
         <div className="venueHeroName">
           <h3 id={titleId} tabIndex={-1}>{venue.name}</h3>
-          <p className="venueHeroMeta">{`${venueKindLabel(venue.kind)} · ${venueAreaLabel(venue)}`}</p>
-          <VenueDirectionsButton venue={venue} />
+          <p className="venueHeroMeta">{`${venueKindLabel(venue.kind)} · ${area}`}</p>
+          <VenueDirectionsButton venue={venue} address={directionsAddress} />
         </div>
-        <div className="venueHeroPriceActions">
+        <div className="venueHeroPriceActions" data-sheet-lead>
           <div className="venueHeroPrice" ref={priceSlotRef} data-venue-hero-price="">{price}</div>
           {priceFall}
           {logLink}

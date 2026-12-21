@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { readPageCosts } from "./helpers/perfMeasurement";
 import { expectMobileMapShellReady } from "./helpers/mobileMapShell";
 
 // Mobile map performance budget (perf/mobile-map-budget).
@@ -50,22 +51,7 @@ test("mobile /map stays within the eager-JS budget and boots", async ({ page }) 
   // Let any remaining eager first-load chunks settle before we weigh them.
   await page.waitForLoadState("networkidle").catch(() => {});
 
-  // Sum decoded (uncompressed = parse cost) bytes of the same-origin JavaScript
-  // the map route pulled in. Same-origin only, so third-party tiles/analytics
-  // never count. decodedBodySize is deterministic and GPU-independent.
-  const eagerJsDecodedKB = await page.evaluate(() => {
-    const origin = location.origin;
-    let bytes = 0;
-    for (const e of performance.getEntriesByType(
-      "resource",
-    ) as PerformanceResourceTiming[]) {
-      if (!e.name.startsWith(origin)) continue;
-      const isJs = e.initiatorType === "script" || /\.js(\?|$)/.test(e.name);
-      if (isJs) bytes += e.decodedBodySize || 0;
-    }
-    return Math.round(bytes / 1024);
-  });
-
+  const { jsDecodedKB: eagerJsDecodedKB } = await page.evaluate(readPageCosts, null);
   console.log(`[map-perf-budget] eager same-origin JS decoded: ${eagerJsDecodedKB} KB (budget ${EAGER_JS_DECODED_BUDGET_KB} KB)`);
   expect(eagerJsDecodedKB).toBeLessThan(EAGER_JS_DECODED_BUDGET_KB);
 });

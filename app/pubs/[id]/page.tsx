@@ -1,55 +1,68 @@
 import { listedZeroDrink } from "@/lib/listedZeroDrink";
 import { formatObservedDate } from "@/lib/dataFreshnessFormat";
-import { effectiveBeerServing } from "@/lib/beerPintServing";
+import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
 import type { Metadata, Route } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { cache } from "react";
+import { cache, Suspense } from "react";
+import { PubHappyHour } from "@/components/offers/OfferWindow";
+import { publishedOffers } from "@/lib/publishedOffers";
+import NearbyPubs, { nearbyPubs } from "./NearbyPubs";
 
+import { displayDrinkName } from "@/components/listing/displayCase";
 import DataCreditsLink from "@/components/legal/DataCreditsLink";
-import PriceBadge, { PintPriceBadge } from "@/components/PriceBadge";
+import { PintPriceBadge } from "@/components/PriceBadge";
 import { LedgerLiveProvider } from "@/components/ledger/LedgerLive";
 import VenueImage from "@/components/media/VenueImage";
 import SiteNav from "@/components/nav/SiteNav";
 import JsonLd from "@/components/seo/JsonLd";
 import PubMapClickScript from "@/components/pubs/PubMapClickScript";
+import PubPageActions from "@/components/pubs/PubPageActions";
+import PubVisitProvider from "@/components/pubs/PubVisitProvider";
 import BookingClickAnalytics from "@/components/pubs/BookingClickAnalytics";
 import PubLotReviews from "@/components/pubs/PubLotReviews";
 import PubSocialPosts from "@/components/pubs/PubSocialPosts";
 import RankThisPub from "@/components/pubs/RankThisPub";
+import PubPageSaveReturn from "@/components/savedpubs/PubSaveReturn";
 import SaveToListControl from "@/components/savedpubs/SaveToListControl";
 import AddRegularNight from "@/components/tonight/AddRegularNight";
+import { Button } from "@/components/ui/button";
 import Screen from "@/components/ui/screen";
 import VenueReadUnavailable from "@/components/venue/VenueReadUnavailable";
 
 import LastOrdersBellSlot from "@/components/wild/LastOrdersBellSlot";
 import { BRAND_NAME } from "@/lib/brandNaming";
-import { categoryLabel, isDrinkCategory } from "@/lib/drinks";
+import { branchMenuWithPints, DrinkPricesSection, pintsOutsideMenu } from "./DrinkPricesSection";
+import { CITIES, pointInCityBounds } from "@/lib/cities";
+import { searchableLondonMenu } from "@/lib/londonMenuSearch.server";
 import { PLAN_MANUAL_ENTRY_HREF } from "@/lib/mapArrivalParams";
 import { planPubReturnPath } from "@/lib/planAccountGate";
-import { pubDrinkAnchor } from "@/lib/pubDrinkAnchor.server";
 import { cityIdFromVenueId, isNationalBaseVenueId } from "@/lib/cityVenueIds";
 import { canonicalOsmId } from "@/lib/harvestFold";
 import { readPublishedPubPrice } from "@/lib/publishedPubPrice.server";
 
 import { isLondonVenueId, LONDON_VENUE_ID_PREFIX } from "@/lib/londonVenueShards";
 import { formatSelectionHint } from "@/lib/mapSelectionHistory";
-import { authoritativeBundleRows } from "@/lib/ukPriceBundle";
+import { isListedMenuRow } from "@/lib/ukPriceBundle";
 import { ukPriceBundleRowsFor } from "@/lib/ukPriceBundle.server";
 import { getListedBuilding } from "@/lib/heritageListings";
 import { priceBandLabel, type PriceBand } from "@/lib/priceBand";
 import { pintDisplayName, pubPintRows } from "@/lib/pubPintRows";
+import { pintShareCardVenue, pintShareMetadata, PINT_SHARE_CARD_PARAM } from "@/lib/pintShare";
+import { pubPagePintShare } from "@/lib/pintShare.server";
 import { lookupUkBasePub } from "@/lib/ukBaseIndex";
 import { ukBaseIdFor, type UkBasePub } from "@/lib/ukBasePubs";
 import { lookupCanonicalVenueId } from "@/lib/venueAliases";
 import { lookupVenueDetail, type VenueDetailLookupResult } from "@/lib/venueDetailIndex";
 import { redirectLegacyVenuePage, redirectMergedVenueId } from "@/lib/venuePermalinkRedirect";
 import { venueAreaLabel } from "@/lib/venueDisplay";
-import { mapSearchPostcode } from "@/lib/mapSearchIndex";
+import { mapSearchPostcode, mapSearchStreet } from "@/lib/mapSearchIndex";
+import { drinkCategoryFromText } from "@/lib/drinkCategoryFromText";
+import { isCoffeeLabel } from "@/lib/nearCheapestAnything.server";
 import { headlineDrink } from "@/lib/headlineDrink";
 import { namedComparisonDrinkKey } from "@/lib/namedComparisonDrinkKey";
 import { nearestNightAreaForViewport } from "@/lib/nightAreas";
-import { isPublicRankablePub, isPubVenueKind } from "@/lib/venueKindFilters";
+import { isPublicRankablePub, isPubVenueKind, venueKindLabel, venueKindNoun } from "@/lib/venueKindFilters";
 import { venueJsonLd } from "./venueJsonLd";
 import BarTabSection from "./BarTabSection";
 import BoardSection from "./BoardSection";
@@ -63,14 +76,6 @@ import { confirmedPubClosure } from "@/lib/verifiedClosedPubs";
 
 import "@/components/wild/pubSign.css";
 import "./pubPage.css";
-
-// The pub's own page, laid out the way a booking app lays out a restaurant:
-// the photo, the name and where it is, one thing to do (book, when the pub
-// takes bookings, otherwise open it on the map), then what a reader decides
-// on: the pints and what they cost, when it is open, what is there, the
-// story, and what your lot said. Every line is a fact the record already
-// holds; a fact it does not hold prints nothing rather than a guess. Booking
-// links out to the pub's own page, because PUBMAXX takes no payment.
 
 export const dynamic = "force-dynamic";
 
@@ -110,7 +115,7 @@ function PubPlanLink({ venue }: { venue: Venue }) {
   }) as Route;
   return (
     <Link<string> className="pubPage__action pubPage__action--visit" data-pub-action="plan" href={href} prefetch={false}>
-      Add to plan
+      Start a crawl
     </Link>
   );
 }
@@ -124,10 +129,12 @@ function shortlistAreaForVenue(venue: Venue) {
 // Metadata and the visible drink list must use the same read within a request.
 const resolvePublishedPrice = cache(async (venue: Venue) => {
   const record = await readPublishedPubPrice(venue);
-  const pints = pubPintRows(venue.prices);
+  const recorded = pubPintRows(venue.prices);
+  const branchMenu = branchMenuWithPints(record.prices.rows, recorded);
+  const pints = branchMenu ? recorded : pintsOutsideMenu(record.prices.rows, recorded);
   const shownPints = pints.slice(0, SHOWN_PINTS);
   const zero = record.prices.status === "ready" ? listedZeroDrink(record.prices.rows) : null;
-  return { ...record, zero, shownPints, more: pints.length - shownPints.length };
+  return { ...record, zero, branchMenu, shownPints, more: pints.length - shownPints.length };
 });
 
 const lookupPubPage = cache(async (id: string): Promise<VenueDetailLookupResult | { status: "base"; pub: UkBasePub }> => {
@@ -149,56 +156,12 @@ const lookupPubPage = cache(async (id: string): Promise<VenueDetailLookupResult 
   return { status: "base", pub };
 });
 
-function DrinkPricesSection({ prices, hasPriceRecord = false }: {
-  prices: Awaited<ReturnType<typeof ukPriceBundleRowsFor>>;
-  /** The page's Price record says whether the pub has a price, so this section never repeats that it has none. */
-  hasPriceRecord?: boolean;
-}) {
-  const seen = new Set<string>();
-  const anchors = new Set<string>();
-  const rows = authoritativeBundleRows(prices.rows).flatMap((row) => {
-    const name = row.drinkLabel ?? (isDrinkCategory(row.category) ? categoryLabel(row.category) : row.category);
-    const size = effectiveBeerServing(row.category, row.servingSize ?? null, row.drinkLabel);
-    const serving = size && size.toLowerCase() !== "unknown" && size.toLowerCase() !== name.trim().toLowerCase() ? size : null;
-    const price = formatPrice(row.priceGbp);
-    const key = JSON.stringify([name, serving?.toLowerCase(), price]);
-    if (seen.has(key)) return [];
-    seen.add(key);
-    const anchor = pubDrinkAnchor(name, serving, price);
-    const id = anchors.has(anchor) ? undefined : anchor;
-    anchors.add(anchor);
-    return [{ id, name, serving, price }];
-  });
-  if (prices.status !== "unavailable" && rows.length === 0 && hasPriceRecord) return null;
-  return (
-    <section className="pubPage__section pubPage__drinks" aria-labelledby="pub-drinks-title">
-      <h2 id="pub-drinks-title">Drink prices</h2>
-      {prices.status === "unavailable" ? (
-        <p role="status">The price record did not answer just now.</p>
-      ) : rows.length === 0 ? (
-        <p>No drink prices here yet.</p>
-      ) : (
-        <ul className="pubPage__pints">
-          {rows.map(({ id, name, serving, price }, index) => (
-            <li key={index} id={id}>
-              <div>
-                <span>{name}</span>
-                {serving ? <p>{serving}</p> : null}
-              </div>
-              <PriceBadge>{price}</PriceBadge>
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
-  );
-}
-
 function PubPriceSections({ venueId, record }: {
   venueId: string;
   record: Awaited<ReturnType<typeof resolvePublishedPrice>>;
 }) {
-  const { prices, shownPints, more } = record;
+  const { prices, shownPints, more, branchMenu } = record;
+  if (branchMenu) return <DrinkPricesSection prices={prices} branchMenu={branchMenu} hasPriceRecord />;
   return (
     <>
       <DrinkPricesSection prices={prices} hasPriceRecord />
@@ -235,11 +198,45 @@ function formatRecordedPriceDay(day: string | null, full = false): string | null
   });
 }
 
+function pubPriceLink(prices: Awaited<ReturnType<typeof ukPriceBundleRowsFor>>, hasPints = false) {
+  if (prices.status === "ready" && prices.rows.some(isListedMenuRow)) {
+    return <a data-pub-action="prices" href="#pub-drinks-title">Drink prices</a>;
+  }
+  return hasPints ? <a data-pub-action="prices" href="#pub-pints-title">Pint prices</a> : null;
+}
+
+function PubDeals({ venueId }: { venueId: string }) {
+  if (!publishedOffers.some((offer) => offer.venueId === venueId)) return null;
+  return <Suspense fallback={null}><PubHappyHour venueId={venueId} /></Suspense>;
+}
+
+function PubPintHeading({ venueId, priceGbp, pintName, observedOn }: {
+  venueId: string;
+  priceGbp: number;
+  pintName?: string | null;
+  observedOn: string | null;
+}) {
+  const day = formatRecordedPriceDay(observedOn);
+  return (
+    <div className="pubPage__price">
+      <PintPriceBadge size="display" priceGbp={priceGbp} venueId={venueId} />
+      <p className="pubPage__priceLabel">
+        <span>Pint price</span>
+        {pintName ? <strong>{pintDisplayName(pintName)}</strong> : null}
+        {day ? <time dateTime={observedOn ?? undefined} data-price-day="">{day}</time> : null}
+      </p>
+    </div>
+  );
+}
+
 function BasePubPage({ pub, prices }: {
   pub: UkBasePub;
   prices: Awaited<ReturnType<typeof ukPriceBundleRowsFor>>;
 }) {
   const zero = prices.status === "ready" ? listedZeroDrink(prices.rows) : null;
+  const priceLink = pubPriceLink(prices);
+  const pint = pub.kind === "pub" && !pub.unnamed ? pub.listedPint : null;
+  const priceGbp = pint ? pint[0] / 100 : null;
   const mapHref = venueShareMapUrl(pub.id, formatSelectionHint(pub.lat, pub.lng));
   return (
     <main id="main" className="pubPage">
@@ -247,18 +244,34 @@ function BasePubPage({ pub, prices }: {
       <PubMapClickScript />
       <BookingClickAnalytics />
       <div className="pubPage__inner">
-        {!pub.unnamed ? (
-          <VenueImage className="pubPage__hero venueImage--cover" sources={[]} alt="" venueName={pub.name} />
-        ) : null}
         <Screen
           as="section"
           title={pub.name}
           titleId="pub-title"
-          answer={pub.address ? <p>{pub.address}</p> : undefined}
+          answer={<div className="pubPage__answer">
+            {pint && priceGbp !== null && <PubPintHeading venueId={pub.id} priceGbp={priceGbp} observedOn={pint[1]} />}
+            {pub.kind === "pub" && !pub.unnamed && (
+              <PubVisitProvider venueId={pub.id}>
+                <PubPageActions key={pub.id} pub={{
+                  id: pub.id, name: pub.name, latitude: pub.lat, longitude: pub.lng, priceGbp,
+                }} />
+              </PubVisitProvider>
+            )}
+            {priceLink ? (
+              <ul className="pubPage__facts" aria-label="At a glance">
+                <li>{priceLink}</li>
+                {pub.address ? <li>{pub.address}</li> : null}
+              </ul>
+            ) : pub.address && <p>{pub.address}</p>}
+          </div>}
           primary={<Link<string> data-pub-action="map" href={mapHref} prefetch={false}>Open on the map</Link>}
         />
         {zero && <p className="pubPage__note">Alcohol-free option · {zero.name}</p>}
-        <DrinkPricesSection prices={prices} />
+        <PubDeals venueId={pub.id} />
+        <DrinkPricesSection prices={prices} mapLink={{ venueName: pub.name, href: mapHref }} hasPriceRecord={!!pint} />
+        {!pub.unnamed ? (
+          <VenueImage className="pubPage__hero venueImage--cover" sources={[]} alt="" venueName={pub.name} />
+        ) : null}
         <p className="pubPage__note">
           Location from OpenStreetMap contributors. <DataCreditsLink className="pubPage__more" />
         </p>
@@ -267,34 +280,77 @@ function BasePubPage({ pub, prices }: {
   );
 }
 
-async function pubSearchDetails(venue: Venue, area: string) {
-  const details: string[] = [];
-  const { shownPints, publishedPrice, prices, zero } = await resolvePublishedPrice(venue);
+const englishList = new Intl.ListFormat("en-GB");
+const alternatives = new Intl.ListFormat("en-GB", { type: "disjunction" });
+
+function searchLocation(venue: Venue, area: string, postcode: string | undefined) {
+  const place = [area, postcode].filter(Boolean).join(" ");
+  const street = mapSearchStreet(venue.address, area)?.replace(/\s+-$/, "");
+  const usefulStreet = street && street.length <= 46 && street.toLowerCase() !== venue.name.toLowerCase()
+    && !/^(?:the|(?:\d+[a-z]? )?london)$/i.test(street);
+  if (usefulStreet) return `${venue.name} at ${street}, ${place}`;
+  return /\bin\b/i.test(venue.name) ? `${venue.name}, ${place}` : `${venue.name} in ${place}`;
+}
+
+function menuExamples(rows: readonly UkPriceBundleRow[]) {
+  let coffee: string | undefined, tea: string | undefined, soft: string | undefined;
+  for (const row of rows) {
+    if (row.standing !== "listed" || !row.sourceUrl || !row.observedAt) continue;
+    const name = headlineDrink(row.drinkLabel);
+    if (!name || name.length > 28 || /[!\u2014|<>]|kcal|^\W|soft drinks|long island/i.test(name)) continue;
+    if (/^(?:coffee & tea|pint of|selection of|btl)\b/i.test(name)) continue;
+    if (row.category === "coffee" && isCoffeeLabel(name)) coffee ??= name;
+    else if ((row.category === "other" || row.category === "soft-drink") && /\btea$/i.test(name)) tea ??= name;
+    else if (row.category === "soft-drink" && drinkCategoryFromText(name) === "soft-drink") soft ??= name;
+    if (coffee && tea && soft) break;
+  }
+  return [coffee, tea, soft].filter((name): name is string => Boolean(name)).map(displayDrinkName);
+}
+
+async function pubSearchDetails(venue: Venue, location: string) {
+  const { shownPints, publishedPrice, prices, zero, branchMenu } = await resolvePublishedPrice(venue);
   const pint = publishedPrice.publishedPint;
   const day = formatRecordedPriceDay(pint?.observedOn ?? null, true);
-  const listed = pint && day ? ` Listed pint ${formatPrice(pint.priceGbp)} on ${day}.` : "";
-  if (venue.menuUrl) details.push("the menu link");
-  const labels = shownPints.map((row) => row.name);
+  const rows = prices.status === "ready" ? prices.rows.filter(isListedMenuRow) : [];
+  const hasPints = shownPints.length > 0 || Boolean(pint);
+  const labels = branchMenu ? [] : shownPints.map((row) => row.name);
   if (!labels.length && pint?.pintName) labels.push(pintDisplayName(pint.pintName));
   const names = labels.filter((name) =>
     name.length <= 30 && !/[!\u2014]/.test(name) && headlineDrink(name)
     && namedComparisonDrinkKey(name.replace(/^(?:a )?pint of /i, "")),
   ).slice(0, 2);
-  if (shownPints.length || pint) {
-    details.push(names.length ? `pint prices for ${names.join(" and ")}` : "pint prices");
-  } else if (prices.status !== "unavailable" && authoritativeBundleRows(prices.rows).length) {
-    details.push("drink prices");
-  }
-  if (venue.openingHours && WEEK_ORDER.some((day) => venue.openingHours?.[day]?.length)) details.push("opening hours");
-  const alcoholFree = zero ? ` Alcohol-free options include ${zero.name}.` : "";
-  const answer = details.length ? ` See ${new Intl.ListFormat("en-GB").format(details)}.` : "";
+
+  const summary = [`${location}.`];
+  if (pint && day) summary.push(`Listed pint ${formatPrice(pint.priceGbp)} on ${day}.`);
+  const examples = menuExamples(rows);
+  if (examples.length) summary.push(`See prices for ${englishList.format([...names, ...examples])}.`);
+  else if (names.length) summary.push(`See pint prices for ${englishList.format(names)}.`);
+  else if (hasPints || rows.length) summary.push(hasPints ? "See pint prices." : "See drink prices.");
+  if (zero) summary.push(`Alcohol-free options include ${displayDrinkName(zero.name)}.`);
+
+  const actions = [];
+  if (venue.menuUrl) actions.push("read the menu");
+  if (venue.openingHours && WEEK_ORDER.some((day) => venue.openingHours?.[day]?.length)) actions.push("check opening hours");
+  if (venue.bookingLink) actions.push("book a table");
+  if (isPubVenueKind(venue.kind)) actions.push("get walking directions");
+  actions.push("compare nearby places on the map", `save this ${venueKindNoun(venue.kind)} to a list`, "share its page");
+  const description = summary.join(" ");
+  const action = alternatives.format(actions.slice(0, description.length < 75 ? 3 : 2));
   return {
-    description: listed || zero ? `${venue.name} in ${area}.${listed}${alcoholFree}${answer}` : `Find ${venue.name} in ${area} on the map.${answer}`,
-    hasPints: shownPints.length > 0 || Boolean(pint),
+    description: description.length < 105 ? `${description} ${action.charAt(0).toUpperCase()}${action.slice(1)}.` : description,
+    hasPints,
+    hasDrinks: rows.length > 0,
   };
 }
 
-export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+const basePubPrices = cache(ukPriceBundleRowsFor);
+
+function requestsPintCard(query: Awaited<PageProps["searchParams"]>, id: string) {
+  const card = query?.[PINT_SHARE_CARD_PARAM];
+  return !!pintShareCardVenue(typeof card === "string" ? card : null, id);
+}
+
+export async function generateMetadata({ params, searchParams }: PageProps): Promise<Metadata> {
   const { id } = await params;
   const closure = confirmedPubClosure(id);
   if (closure) {
@@ -307,9 +363,21 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   }
   const read = await lookupPubPage(id);
   if (read.status === "base") {
+    const canonical = `/pubs/${encodeURIComponent(read.pub.id)}`;
+    const menu = id === read.pub.id && !read.pub.unnamed && pointInCityBounds(read.pub.lat, read.pub.lng, CITIES.london)
+      ? await searchableLondonMenu(id, (await basePubPrices(id)).rows).catch(() => null) : null;
+    if (menu) {
+      const { title, description } = menu;
+      return {
+        title, description,
+        alternates: { canonical },
+        openGraph: { title, description, type: "website", url: canonical },
+        twitter: { card: "summary", title, description },
+      };
+    }
     return {
       title: read.pub.name,
-      alternates: { canonical: `/pubs/${encodeURIComponent(read.pub.id)}` },
+      alternates: { canonical },
       robots: { index: false, follow: true },
     };
   }
@@ -320,23 +388,26 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     };
   }
   const { venue } = read;
+  const canonical = `/pubs/${encodeURIComponent(venue.id)}`;
+  if (requestsPintCard(await searchParams, venue.id)) {
+    return { ...pintShareMetadata(venue.id, venue), alternates: { canonical } };
+  }
   const area = venueAreaLabel(venue);
   const postcode = mapSearchPostcode(venue.address);
   const location = [area, postcode].filter(part => part && !venue.name.toLowerCase().includes(part.toLowerCase())).join(" ");
-  const { description: summary, hasPints } = await pubSearchDetails(venue, postcode ? `${area} ${postcode}` : area);
+  const { description: summary, hasPints, hasDrinks } = await pubSearchDetails(venue, searchLocation(venue, area, postcode));
   const branch = location ? `${venue.name}, ${location}` : venue.name;
   const menuTitle = hasPints ? "Menu & pint prices" : "Menu";
   const listing = !postcode && !venue.menuUrl && !hasPints && isPubVenueKind(venue.kind)
     ? await getListedBuilding(venue.id)
     : null;
   const description = listing ? `${summary} ${listing.fact}` : summary;
-  const fallback = listing ? `Grade ${listing.grade} listed` : "";
-  const subject = venue.menuUrl ? menuTitle : hasPints ? "Pint prices" : fallback;
-  const canonical = `/pubs/${encodeURIComponent(venue.id)}`;
+  const fallback = listing ? `Grade ${listing.grade} listed` : `${venueKindLabel(venue.kind)} on the map`;
+  const subject = venue.menuUrl ? menuTitle : hasPints ? "Pint prices" : hasDrinks ? "Drink prices" : fallback;
   const cardTitle = `${venue.name} · ${BRAND_NAME}`;
   const images = venue.imageUrl ? [{ url: venue.imageUrl, alt: venue.name }] : [];
   return {
-    title: subject && isPubVenueKind(venue.kind) ? `${branch} | ${subject}` : branch,
+    title: `${branch} | ${subject}`,
     description,
     alternates: { canonical },
     openGraph: { title: cardTitle, description, type: "website", url: canonical, images },
@@ -387,28 +458,31 @@ export default async function PubPage({ params, searchParams }: PageProps) {
   }
   if (read.status === "base") {
     redirectMergedVenueId("/pubs", id, read.pub.id);
-    const prices = await ukPriceBundleRowsFor(read.pub.id);
+    const prices = await basePubPrices(read.pub.id);
     return <BasePubPage pub={read.pub} prices={prices} />;
   }
   if (read.status !== "found") notFound();
   const { venue } = read;
-  redirectLegacyVenuePage(venue.id, await searchParams);
+  const query = await searchParams;
+  redirectLegacyVenuePage(venue.id, query);
   redirectMergedVenueId("/pubs", id, venue.id);
-  return renderPub(venue);
+  return renderPub(venue, requestsPintCard(query, venue.id));
 }
 
-async function renderPub(venue: Venue) {
+async function renderPub(venue: Venue, pintCard: boolean) {
   const pageUrl = `/pubs/${encodeURIComponent(venue.id)}`;
-  const listed = await getListedBuilding(venue.id);
+  const [listed, record, nearby] = await Promise.all([
+    getListedBuilding(venue.id), resolvePublishedPrice(venue), nearbyPubs(venue),
+  ]);
   const shortlistArea = shortlistAreaForVenue(venue);
   const status = venueAmenityStatus(venue);
-  const record = await resolvePublishedPrice(venue);
   const amenities = AMENITIES.filter(({ key }) =>
     status[key] === "known-true" || (key === "nonAlcoholic" && record.zero),
   );
-  const { priceVenue, bundle, publishedPrice } = record;
+  const { priceVenue, bundle, publishedPrice, prices, shownPints } = record;
+  const priceLink = pubPriceLink(prices, shownPints.length > 0);
   const listedPint = publishedPrice.publishedPint;
-  const recordedPriceDay = formatRecordedPriceDay(listedPint?.observedOn ?? null);
+  const sharedPint = pintCard ? await pubPagePintShare(venue, record) : null;
   const band = venue.priceBand === undefined ? null : BANDS[venue.priceBand];
   const hours = venue.openingHours;
   const story = venueStory(venue);
@@ -421,23 +495,12 @@ async function renderPub(venue: Venue) {
   const directions = venueDirectionsUrl({ lat: venue.latitude, lng: venue.longitude }, null, { mode: "walking" });
 
   return (
-    <LedgerLiveProvider venueId={venue.id}><main id="main" className="pubPage">
+    <LedgerLiveProvider venueId={venue.id}><PubVisitProvider venueId={isPub ? venue.id : null}><main id="main" className="pubPage">
       <SiteNav active="pubs" />
       {isPubVenueKind(venue.kind) || venue.kind === "bar" ? <JsonLd data={venueJsonLd(venue, listed)} /> : null}
       <PubMapClickScript />
       <BookingClickAnalytics />
-      <div className="pubPage__inner">
-        <VenueImage
-          className="pubPage__hero venueImage--cover"
-          sources={[{ url: venue.imageUrl, provenance: "chain" }]}
-          alt={`${venue.name}, outside or in`}
-          venueName={venue.name}
-          venueArea={venueAreaLabel(venue)}
-          width={960}
-          height={540}
-          sizes="(max-width: 760px) 100vw, 760px"
-          priority
-        />
+      <div className="pubPage__inner pubPage__inner--venue">
         <Screen
           as="section"
           kicker={venueAreaLabel(venue)}
@@ -445,18 +508,25 @@ async function renderPub(venue: Venue) {
           titleId="pub-title"
           answer={
             <div className="pubPage__answer">
-              {listedPint ? (
+              {sharedPint && sharedPint.priceGbp !== listedPint?.priceGbp ? (
                 <div className="pubPage__price">
-                  <PintPriceBadge size="display" priceGbp={listedPint.priceGbp} venueId={venue.id} />
-                  <p className="pubPage__priceLabel">
-                    <span>Pint price</span>
-                    {listedPint.pintName ? <strong>{pintDisplayName(listedPint.pintName)}</strong> : null}
-                    {recordedPriceDay ? <time dateTime={listedPint.observedOn ?? undefined} data-price-day="">{recordedPriceDay}</time> : null}
-                  </p>
+                  <PintPriceBadge size="display" priceGbp={sharedPint.priceGbp} venueId={venue.id} />
+                  <p className="pubPage__priceLabel">Shared pint</p>
                 </div>
               ) : null}
-              {band || listed || venue.address ? (
+              {listedPint && <PubPintHeading venueId={venue.id} {...listedPint} />}
+              {isPub && <PubPageActions key={venue.id} pub={{
+                id: venue.id, name: venue.name, latitude: venue.latitude, longitude: venue.longitude,
+                priceGbp: listedPint?.priceGbp ?? null,
+              }} />}
+              {priceLink || venue.menuUrl || band || listed || venue.address ? (
                 <ul className="pubPage__facts" aria-label="At a glance">
+                  {priceLink ? <li>{priceLink}</li> : null}
+                  {venue.menuUrl ? (
+                    <li>
+                      <a data-pub-action="menu" href={venue.menuUrl} target="_blank" rel="noopener noreferrer">Pub menu</a>
+                    </li>
+                  ) : null}
                   {band ? <li>{priceBandLabel(band)} for the area</li> : null}
                   {listed ? (
                     <li>
@@ -468,46 +538,65 @@ async function renderPub(venue: Venue) {
               ) : null}
             </div>
           }
-          primary={<Link<string> data-pub-action="map" href={mapHref} prefetch={false}>Open on the map</Link>}
+        />
+        <nav className="pubPage__visit" aria-label="Visit this pub">
+          <div className="pubPage__map" data-primary-action="">
+            <Button asChild size="large">
+              <Link<string> data-pub-action="map" href={mapHref} prefetch={false}>
+                <span className="pubPage__mapDefault">Open on the map</span>
+                <span className="pubPage__mapNamed">See {venue.name} on the map</span>
+              </Link>
+            </Button>
+          </div>
+          <PubPlanLink venue={venue} />
+        </nav>
+        <PubDeals venueId={venue.id} />
+        <VenueImage
+          className="pubPage__hero venueImage--cover"
+          sources={[{ url: venue.imageUrl, provenance: "chain" }]}
+          alt={`${venue.name}, outside or in`}
+          venueName={venue.name}
+          venueArea={venueAreaLabel(venue)}
+          width={960}
+          height={540}
+          sizes="(max-width: 700px) 100vw, 360px"
+          priority
         />
 
-        <LastOrdersBellSlot venueId={venue.id} venueName={venue.name} lat={venue.latitude} lng={venue.longitude} />
-
-        <div className="pubPage__actions pubPage__actions--details">
-          {isPub ? (
-            <a className="pubPage__action pubPage__action--visit" data-pub-action="directions" href={directions} target="_blank" rel="noopener noreferrer">Directions</a>
-          ) : null}
-          <PubPlanLink venue={venue} />
-          {venue.bookingLink ? (
-            <a className="pubPage__action pubPage__action--visit" href={venue.bookingLink} target="_blank" rel="noopener noreferrer" data-booking-link="true" data-tier="direct" data-venue-id={venue.id}>
-              Book a table
-            </a>
-          ) : null}
-          {isPub ? (
-            <PubPriceAction secondary>
-              <Link<string> className="pubPage__action pubPage__action--visit" href={logHref} prefetch={false}>
-                {LOG_WHAT_YOU_PAID_LABEL}
+        <PubPageSaveReturn venueId={venue.id} kind={venue.kind}>
+          <div className="pubPage__actions pubPage__actions--details">
+            {isPub ? (
+              <a className="pubPage__action pubPage__action--visit" data-pub-action="directions" href={directions} target="_blank" rel="noopener noreferrer">Directions</a>
+            ) : null}
+            {venue.bookingLink ? (
+              <a className="pubPage__action pubPage__action--visit" href={venue.bookingLink} target="_blank" rel="noopener noreferrer" data-booking-link="true" data-tier="direct" data-venue-id={venue.id}>
+                Book a table
+              </a>
+            ) : null}
+            {isPub ? (
+              <PubPriceAction secondary>
+                <Link<string> className="pubPage__action pubPage__action--visit" href={logHref} prefetch={false}>
+                  {LOG_WHAT_YOU_PAID_LABEL}
+                </Link>
+              </PubPriceAction>
+            ) : null}
+            <RankThisPub venueId={venue.id} venueName={venue.name} returnTo={pageUrl} />
+            {shortlistArea ? (
+              <Link className="pubPage__action" href={`/plan?shortlist&pub=${encodeURIComponent(venue.id)}&area=${shortlistArea.slug}`} prefetch={false} aria-label="Shortlist this pub">
+                Shortlist
               </Link>
-            </PubPriceAction>
-          ) : null}
-          <RankThisPub venueId={venue.id} venueName={venue.name} returnTo={pageUrl} />
-          {shortlistArea ? (
-            <Link className="pubPage__action" href={`/plan?shortlist&pub=${encodeURIComponent(venue.id)}&area=${shortlistArea.slug}`} prefetch={false} aria-label="Shortlist this pub">
-              Shortlist
-            </Link>
-          ) : null}
-          {venue.website ? (
-            <a className="pubPage__action" href={venue.website} target="_blank" rel="noopener noreferrer">Website</a>
-          ) : null}
-          {venue.menuUrl ? (
-            <a className="pubPage__action" data-pub-action="menu" href={venue.menuUrl} target="_blank" rel="noopener noreferrer">Menu</a>
-          ) : null}
-          <SaveToListControl key={venue.id} venueId={venue.id} venueKind={venue.kind} />
-        </div>
+            ) : null}
+            {venue.website ? (
+              <a className="pubPage__action" href={venue.website} target="_blank" rel="noopener noreferrer">Website</a>
+            ) : null}
+            <SaveToListControl key={venue.id} venueId={venue.id} venueName={venue.name} venueKind={venue.kind} compact />
+          </div>
+        </PubPageSaveReturn>
 
-        {priceRecord}
-
+        <NearbyPubs pubs={nearby} />
         <PubPriceSections venueId={venue.id} record={record} />
+        <LastOrdersBellSlot venueId={venue.id} venueName={venue.name} lat={venue.latitude} lng={venue.longitude} />
+        {priceRecord}
 
         {hours ? (
           <section className="pubPage__section" aria-labelledby="pub-hours-title">
@@ -552,6 +641,6 @@ async function renderPub(venue: Venue) {
           <AddRegularNight where="pub" venueId={venue.id} venueName={venue.name} />
         </section>
       </div>
-    </main></LedgerLiveProvider>
+    </main></PubVisitProvider></LedgerLiveProvider>
   );
 }

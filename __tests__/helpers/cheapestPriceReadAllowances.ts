@@ -195,9 +195,6 @@ export const PRICE_READ_ALLOWANCES: Record<string, readonly PriceReadAllowance[]
     {"owner": "computeThenVsNow", "count": 1, "reason": "Compares historical baselines with community reports."},
     {"owner": "selectedPriceRecord", "count": 1, "reason": "Builds a selected venue history without choosing a cheapest winner."},
   ],
-  "lib/tonightAnswers.ts": [
-    {"owner": "tonightCheapestAnswer", "count": 2, "reason": "Prints the qualified nearby winner."},
-  ],
   "lib/tonightCheapPints.ts": [
     {"owner": "tonightCheapPintRows", "count": 4, "reason": "Orders the stronger hunt output for Tonight and the map's cheapest pint card."},
   ],
@@ -253,9 +250,6 @@ export const PRICE_READ_ALLOWANCES: Record<string, readonly PriceReadAllowance[]
   "components/ledger/LedgerLive.tsx": [
     {"owner": "LedgerPublishedPriceRecord", "count": 2, "reason": "Displays the requested venue price and receipt."},
   ],
-  "components/map/RoutePanel.tsx": [
-    {"owner": "RoutePanel", "count": 2, "reason": "Displays reader-selected route prices."},
-  ],
   "lib/mapPinPrice.ts": [
     {"owner": "pinPriceStack", "count": 1, "reason": "Preserves ordinary pin price display and other lenses."},
   ],
@@ -271,12 +265,6 @@ export const PRICE_READ_ALLOWANCES: Record<string, readonly PriceReadAllowance[]
   ],
   "components/map/inspector/useVenueShare.ts": [
     {"owner": "useVenueShare", "count": 1, "reason": "Shares the explicitly selected venue price."},
-  ],
-  "components/map/route/RouteList.tsx": [
-    {"owner": "RouteList", "count": 1, "reason": "Displays prices for selected route stops."},
-  ],
-  "components/map/route/VenuePicker.tsx": [
-    {"owner": "VenuePicker", "count": 1, "reason": "Preserves user-selected general venue browsing."},
   ],
   "components/nearme/NearMeNow.tsx": [
     {"owner": "NearMeCardBody", "count": 2, "reason": "Renders an already qualified Near card."},
@@ -298,9 +286,6 @@ export const PRICE_READ_ALLOWANCES: Record<string, readonly PriceReadAllowance[]
   ],
   "components/wild/PalHop.tsx": [
     {"owner": "beerFor", "count": 2, "reason": "Names the beer for an already chosen hop without price ranking."},
-  ],
-  "app/api/plans/generate/route.ts": [
-    {"owner": "POST", "count": 2, "reason": "Serialises selected plan stop prices."},
   ],
   "app/api/social/rankings/route.ts": [
     {"owner": "venueFacts", "count": 1, "reason": "Displays venue facts for social rankings without choosing cheapest pints."},

@@ -2,6 +2,7 @@ import type { Metadata, Route } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import GuidePubClicks from "@/components/guides/GuidePubClicks";
 import SiteNav from "@/components/nav/SiteNav";
 import { displayDrinkName, plainDashes } from "@/components/listing/displayCase";
 import { RowList, RowListItem } from "@/components/ui/row-list";
@@ -108,7 +109,8 @@ export default async function NamedRoutePage({ params }: PageProps) {
   const wildCrawl = wildCrawlFromNamedRoute(route, venues, displayDrinkName);
 
   return (
-    <main id="main" className="routePage listingShell">
+    <main id="main" className="routePage listingShell" data-pub-guide="">
+      <GuidePubClicks />
       <SiteNav active="crawls" />
       <Screen
         kicker="Pub crawl route"

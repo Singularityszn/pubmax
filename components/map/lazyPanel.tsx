@@ -22,11 +22,14 @@ import "./lazyPanel.css";
 
 type Loader<P> = () => Promise<{ default: ComponentType<P> }>;
 
+// Some callers already own a Suspense boundary that shows the selected pub.
+export const PARENT_SUSPENSE = Symbol("parent Suspense");
+
 export const SEARCH_CHUNK_RELOAD_KEY = "pubmax:search-chunk-reload";
 
 export const MAP_CONTROLS_CHUNK_RELOAD_KEY = "pubmax:map-controls-chunk-reload";
 
-type BoundaryProps = { fallback: ReactNode; onFailed: (error: Error) => void; children: ReactNode };
+type BoundaryProps = { fallback: () => ReactNode; onFailed: (error: Error) => void; children: ReactNode };
 type BoundaryState = { failed: boolean };
 
 class PanelBoundary extends Component<BoundaryProps, BoundaryState> {
@@ -42,14 +45,14 @@ class PanelBoundary extends Component<BoundaryProps, BoundaryState> {
   }
 
   render() {
-    return this.state.failed ? this.props.fallback : this.props.children;
+    return this.state.failed ? this.props.fallback() : this.props.children;
   }
 }
 
 export function lazyPanel<P extends object>(
   load: Loader<P>,
-  failedLabel: string,
-  loading: ReactNode = null,
+  failure: string | ((props: P, retry: () => void) => ReactNode),
+  loading: ReactNode | typeof PARENT_SUSPENSE = null,
   reloadKey?: string,
 ): ComponentType<P> & { preload: () => Promise<unknown> } {
   let loaded: ComponentType<P> | null = null;
@@ -76,6 +79,7 @@ export function lazyPanel<P extends object>(
     // clean error state and renders the lazy component the failure swapped in.
     const [attempt, setAttempt] = useState(0);
     const retry = useCallback(() => setAttempt((count) => count + 1), []);
+    const panel = <PanelSlot panelProps={props} />;
     return (
       <PanelBoundary
         key={attempt}
@@ -87,18 +91,16 @@ export function lazyPanel<P extends object>(
           }
           location.reload();
         }}
-        fallback={
+        fallback={() => typeof failure === "function" ? failure(props, retry) : (
           <div className="lazyPanelFailed" role="alert">
-            <span className="lazyPanelFailedCopy">{failedLabel}</span>
+            <span className="lazyPanelFailedCopy">{failure}</span>
             <Button type="button" variant="secondary" onClick={retry}>
               Try again
             </Button>
           </div>
-        }
+        )}
       >
-        <Suspense fallback={loading}>
-          <PanelSlot panelProps={props} />
-        </Suspense>
+        {loading === PARENT_SUSPENSE ? panel : <Suspense fallback={loading}>{panel}</Suspense>}
       </PanelBoundary>
     );
   }

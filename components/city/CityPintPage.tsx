@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import GuidePubClicks from "@/components/guides/GuidePubClicks";
 import AreaPintAnswer, { areaPintDescription, areaPintFaq } from "@/components/drinks/AreaPintAnswer";
 import PricedLandingRows from "@/components/drinks/PricedLandingRows";
+import PubDirectory from "@/components/listing/PubDirectory";
 import SiteNav from "@/components/nav/SiteNav";
 import JsonLd from "@/components/seo/JsonLd";
 import Screen from "@/components/ui/screen";
@@ -36,13 +37,13 @@ export async function cityDrinkStaticParams(): Promise<Array<{ city: string; bra
   );
 }
 
-async function landingFor({ params }: CityPintParams): Promise<{ landing: CityPintLanding | CityDrinkLanding; beers: readonly CityDrinkLanding[] } | null> {
+async function landingFor({ params }: CityPintParams) {
   const { city, brand } = await params;
   const pages = await loadCityPintLanding(city);
   if (!pages) return null;
-  if (brand === undefined) return { landing: pages.city, beers: pages.drinks };
+  if (brand === undefined) return { landing: pages.city, beers: pages.drinks, directory: pages.directory };
   const landing = await loadCityDrinkLanding(city, brand);
-  return landing ? { landing, beers: pages.drinks.filter((page) => page.brandSlug !== brand) } : null;
+  return landing ? { landing, beers: pages.drinks.filter((page) => page.brandSlug !== brand), directory: null } : null;
 }
 
 function canonicalFor(landing: CityPintLanding | CityDrinkLanding): string {
@@ -108,6 +109,7 @@ export default async function CityPintPage(props: CityPintParams) {
             </span>
           </div>
           <PricedLandingRows rows={landing.rows} />
+          {page.directory ? <PubDirectory places={page.directory} area={landing.areaName} /> : null}
         </section>
 
         {beers.length > 0 ? (

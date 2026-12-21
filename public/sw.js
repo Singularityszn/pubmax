@@ -600,6 +600,15 @@ self.addEventListener("fetch", (event) => {
   // stale price or a train that already left.
   if (sameOrigin && url.pathname.startsWith("/api/")) return;
 
+  // A deliberate download must fail if the network is gone. A cached city
+  // pack must never acquire a new saved date just because it was read again.
+  if (sameOrigin && url.pathname.startsWith("/data/") && url.searchParams.get("offline-area") === "1") return;
+  const areaScript = sameOrigin && shelf?.areaScript(request, url);
+  if (areaScript) {
+    event.respondWith(areaScript);
+    return;
+  }
+
   // Navigations: network-first with an offline ladder.
   if (request.mode === "navigate") {
     event.respondWith(handleNavigation(event, request, url));
@@ -843,6 +852,8 @@ async function handleNavigation(event, request, url) {
     if (url.pathname === "/app-entry") {
       return Response.redirect(new URL("/", url).href, 302);
     }
+    const saved = await shelf?.offlineArea(url).catch(() => undefined);
+    if (saved) return saved;
     // Nearby results need a connection. Show the offline explanation rather
     // than unrelated homepage content under the nearby address.
     if (url.pathname !== "/near") {

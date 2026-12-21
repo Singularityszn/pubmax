@@ -18,7 +18,7 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
-import { NearMeReadUnavailable } from "@/components/nearme/NearMeNow";
+import { NearMeReadUnavailable } from "@/components/nearme/NearMeEmptyAnswer";
 import { photoRefusal } from "@/lib/pintDropReceipt";
 import { UPLOAD_PHOTO_MAX_LABEL } from "@/lib/uploadBodyLimit";
 

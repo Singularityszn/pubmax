@@ -1,4 +1,10 @@
-// Only map routes share this import. The tab bar enters through lib/mapWarmup.
+import { afterBootEngine } from "@/components/map/bootEngineHold";
+
+// Only map routes share these imports. The tab bar enters through lib/mapWarmup.
 export function loadMapCanvas() {
-  return import("@/components/map/mapCanvasEntry");
+  return afterBootEngine().then(() => import("@/components/map/mapCanvasEntry"));
+}
+
+export function loadMobileMapShell() {
+  return import("@/components/mobile/MobileMapShell");
 }

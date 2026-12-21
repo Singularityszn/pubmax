@@ -41,12 +41,13 @@ function createMcpServer(widget, loadVenues) {
 
 /** Local preview only. Published hosting requires a separate release decision. */
 export async function createPublicMapHttpServer({ loadVenues = loadPublicVenues } = {}) {
-  const [template, lightCss, darkCss] = await Promise.all([
+  const [template, lightCss, darkCss, materialsCss] = await Promise.all([
     readFile(WIDGET, "utf8"),
     readFile(new URL("../../app/globals.css", import.meta.url), "utf8"),
     readFile(new URL("../../app/theme.css", import.meta.url), "utf8"),
+    readFile(new URL("../../app/materials.css", import.meta.url), "utf8"),
   ]);
-  const widget = template.replace("/* PUBMAXX_SHARED_STYLES */", sharedWidgetStyles(lightCss, darkCss));
+  const widget = template.replace("/* PUBMAXX_SHARED_STYLES */", sharedWidgetStyles(lightCss, darkCss, materialsCss));
   return createServer(async (req, res) => {
     res.setHeader("Cache-Control", "no-store");
     const host = req.headers.host;

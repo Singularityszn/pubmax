@@ -10,9 +10,11 @@ import {
   HARVEST_SKIP_REASONS,
   HARVEST_SOURCES,
   harvestSource,
+  hasRecordedHarvestPermission,
   harvestRedirectLanding,
   harvestSourcesOfKind,
   isHarvestableChainMenuUrl,
+  isHarvestableDrinkUpdateUrl,
   isHarvestableOperatorUrl,
   openDataSourceUrl,
 } from "@/lib/harvest/sourcePolicy";
@@ -159,6 +161,49 @@ describe("every source is a decision with evidence", () => {
       expect(() => openDataSourceUrl("guinndex-uk", path), path).toThrow(/robots\.txt disallows/);
     }
     expect(() => openDataSourceUrl("guinndex-uk", "https://guinndex.ai/api/pub/x")).toThrow(/is not guinndex-uk/);
+  });
+
+  it.each([
+    ["pints-lol-uk", "www.pints.lol", "/"],
+    ["whoozgot-uk", "whoozgot.com", "/bars"],
+    ["unipints-uk", "www.unipints.com", "/pints"],
+  ])("binds the authorised %s listing to its publisher", (id, host, path) => {
+    expect(harvestSource(id)).toMatchObject({
+      kind: "price-listing",
+      firstParty: false,
+      access: { allowed: true, checkedOn: "2026-12-18" },
+      nonFirstPartyException: expect.stringContaining("commercial reuse"),
+    });
+    const index = openDataSourceUrl(id, path);
+    expect(index.href).toBe(`https://${host}${path}`);
+    expect(hasRecordedHarvestPermission(index.href)).toBe(true);
+    expect(isHarvestableOperatorUrl(index.href)).toBe(true);
+    for (const other of ["/account", "/reviews", "/private", "/api/drinks", "/admin"]) {
+      const url = new URL(other, index).href;
+      expect(() => openDataSourceUrl(id, other), other).toThrow();
+      expect(hasRecordedHarvestPermission(url), other).toBe(false);
+      expect(harvestRedirectLanding(index.href, url).outcome, other).toBe("refused");
+    }
+    for (const origin of [`http://${host}`, `https://${host}.example`, `https://${host}:8443`]) {
+      expect(() => openDataSourceUrl(id, origin + path)).toThrow(/is not/);
+    }
+  });
+
+  it.each([
+    ["whoozgot-uk", "/venue/the-paramount", ["/search", "/api/bars", "/%61pi/drinks", "/admin", "/dashboard", "/profile", "/saved"]],
+    ["unipints-uk", "/pints/cruzcampo", ["/api/pints", "/search"]],
+    ["unipints-uk", "/pubs/the-fenton", ["/admin", "/dashboard", "/api/pints", "/%61pi/drinks", "/login", "/search"]],
+  ] as const)("respects %s path restrictions on public reads", (id, pub, blocked) => {
+    const page = openDataSourceUrl(id, pub);
+    expect(page.pathname).toBe(pub);
+    expect(hasRecordedHarvestPermission(page.href)).toBe(true);
+    expect(isHarvestableOperatorUrl(page.href)).toBe(true);
+    expect(isHarvestableOperatorUrl(page.href + "/reviews")).toBe(false);
+    for (const path of blocked) {
+      expect(() => openDataSourceUrl(id, path), path).toThrow(/robots\.txt disallows/);
+      expect(hasRecordedHarvestPermission(new URL(path, page).href), path).toBe(false);
+      expect(isHarvestableOperatorUrl(new URL(path, page).href), path).toBe(false);
+    }
   });
 
   it("keeps Context.dev on FIRST-PARTY venue-events pages only", () => {
@@ -322,5 +367,43 @@ describe("the run report separates empty, skipped and failed", () => {
     expect(lines.some((line) => line.startsWith("empty b:"))).toBe(true);
     expect(lines.some((line) => line.startsWith("skipped c (robots-disallowed):"))).toBe(true);
     expect(lines.some((line) => line.startsWith("failed d (http-error):"))).toBe(true);
+  });
+});
+
+describe("Stonegate public menu permission", () => {
+  const source = "stonegate-menu-prices";
+  it.each([
+    "https://www.craftunionpubs.com/grapes-inn-falmouth",
+    "https://www.greatukpubs.co.uk/the-english-lounge-manchester/food-and-drink",
+    "https://www.slugandlettuce.co.uk/bars/soho/menus",
+    "https://www.crafted-social.co.uk/bobbin-aberdeen/menus",
+    "https://walkaboutbars.co.uk/leeds",
+  ])("admits %s for prices without extending unrelated permissions", url => {
+    expect(isHarvestableChainMenuUrl(url, source)).toBe(true);
+    expect(isHarvestableDrinkUpdateUrl(url)).toBe(true);
+    expect(isHarvestableOperatorUrl(url)).toBe(false);
+    expect(isHarvestableChainMenuUrl(url, "youngs-menu-prices", [new URL(url).hostname])).toBe(false);
+    expect(harvestRedirectLanding("https://www.arnosarms.co.uk/", url).outcome).toBe("refused");
+    expect(hasRecordedHarvestPermission(url)).toBe(false);
+  });
+
+  it.each([
+    "https://www.greatukpubs.co.uk/whats-on",
+    "https://www.slugandlettuce.co.uk/soho/booking",
+    "https://staff.craftunionpubs.com/grapes-inn-falmouth",
+    "https://www.craftunionpubs.com/grapes-inn-falmouth?user=1",
+    "https://www.craftunionpubs.com/account",
+    "https://www.craftunionpubs.com/api/menu",
+    "https://www.craftunionpubs.com:8443/grapes-inn-falmouth",
+    "https://user@www.craftunionpubs.com/grapes-inn-falmouth",
+    "http://www.craftunionpubs.com/grapes-inn-falmouth",
+    "https://www.stonegategroup.co.uk/pubs/the-feathers",
+  ])("keeps %s outside public menu permission", url => {
+    expect(isHarvestableChainMenuUrl(url, source)).toBe(false);
+    expect(isHarvestableDrinkUpdateUrl(url)).toBe(false);
+  });
+
+  it("rejects an unregistered branded host even if a caller passes it as an associated venue", () => {
+    expect(isHarvestableChainMenuUrl("https://another.example/menu", source, ["another.example"])).toBe(false);
   });
 });

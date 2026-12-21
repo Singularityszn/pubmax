@@ -75,6 +75,7 @@ import * as shortlistRoute from "@/app/api/plans/[id]/shortlist/route";
 import * as usualDrinkRoute from "@/app/api/plans/[id]/usual-drink/route";
 import * as vibeVotesRoute from "@/app/api/plans/[id]/vibe-votes/route";
 import { AUTH_READ_COOKIE, mintAuthReadCredential } from "@/lib/authReadCredential.server";
+import { PLAN_HTTP_ONLY_SESSION } from "@/lib/planSessionCapability";
 import { planMemberCookieName } from "@/lib/planMemberCapability";
 import { claimPlanMembership } from "@/lib/planCrewIdentity";
 import { __resetPlanCollaboration } from "@/lib/planCollaborationStore";
@@ -82,7 +83,7 @@ import { pendingPlanRecapFromCompletion, type PendingPlanRecap } from "@/lib/pla
 import { __resetMemoryPlans, planInviteToken, planMemberIdentity, planStore } from "@/lib/planStore";
 import { __resetMemoryRsvps } from "@/lib/planInviteRsvpStore";
 import { __resetMemoryProfiles } from "@/lib/profileStore";
-import { accountWithHandle } from "./helpers/inviteRsvpAccount";
+import { accountWithHandle, AUTH_UNAVAILABLE_HEADERS } from "./helpers/inviteRsvpAccount";
 
 const HOST = "hosta";
 const GUEST = "guesta";
@@ -224,7 +225,12 @@ function headersFor(row: Row, fixture: Fixture, caller: Caller, token: string): 
   if (row.bearer) {
     return { cookie: seatCookie, ...(account ? { "x-test-account": userOf(account) } : {}) };
   }
-  return { cookie: account && caller !== "unclaimed" ? `${seatCookie}; ${readCredential(account)}` : seatCookie };
+  if (!account || caller === "unclaimed") return { cookie: seatCookie };
+  const cookie = `${seatCookie}; ${readCredential(account)}`;
+  if (row.kind === "read" || row.route === "POST session") {
+    return { cookie, "x-plan-seat": PLAN_HTTP_ONLY_SESSION, "x-test-account": userOf(account) };
+  }
+  return { cookie };
 }
 
 async function signature(response: Response): Promise<string> {
@@ -270,6 +276,40 @@ describe.each(ROWS)("$route", (row) => {
     const { seat, wrongSeat } = await answer(row, "signedOut");
     if (row.kind === "write" && !row.bearer) expect(seat).toMatch(/^401 PLAN_SIGN_IN_REQUIRED /);
     else expect(seat).toBe(wrongSeat);
+  });
+});
+
+describe.each(ROWS.filter(row => row.kind === "read" || row.route === "POST session"))("$route with both old cookies", row => {
+  it("refuses the departing member after sign-out or a failed account save", async () => {
+    const current = await fixture(true, row.route === "GET recap");
+    const owner = row.seat === "host" ? HOST : GUEST;
+    const cookie = `${planMemberCookieName(current.planId)}=${current[row.seat]}; ${readCredential(owner)}`;
+    const refused = await signature(await row.call(current, { cookie: `${planMemberCookieName(current.planId)}=${GUESS_TOKEN}` }));
+    for (const headers of [
+      { cookie },
+      { cookie, "x-plan-seat": PLAN_HTTP_ONLY_SESSION, "x-test-account": userOf(OTHER) },
+      { cookie, "x-plan-seat": current[row.seat], authorization: `Bearer ${userOf(owner)}` },
+    ] as Record<string, string>[]) {
+      const response = await row.call(current, headers);
+      if (row.route === "POST session") expect(response.status).toBe(401);
+      else expect(await signature(response)).toBe(refused);
+      expect(response.headers.get("set-cookie")).toBeNull();
+    }
+  });
+});
+
+describe.each(ROWS.filter(row => row.kind === "read"))("$route while account verification is down", row => {
+  it("answers a claimed seat with a retryable 503 and no Plan data", async () => {
+    const current = await fixture(true, row.route === "GET recap");
+    const response = await row.call(current, {
+      cookie: `${planMemberCookieName(current.planId)}=${encodeURIComponent(current[row.seat])}`,
+      "x-plan-seat": PLAN_HTTP_ONLY_SESSION,
+      ...AUTH_UNAVAILABLE_HEADERS,
+    });
+    const body = await response.json() as { retryable?: unknown };
+    expect(response.status).toBe(503);
+    expect(body.retryable).toBe(true);
+    expect(JSON.stringify(body)).not.toMatch(/Friday crawl|First|Second|Third/);
   });
 });
 
