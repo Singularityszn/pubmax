@@ -152,6 +152,37 @@ describe("a guest's Plan in this tab", () => {
     expect(JSON.stringify([...Array(local.length).keys()].map((index) => local.getItem(local.key(index)!)))).not.toContain("guest route");
   });
 
+  it.each(["sign-in", "emailed link"])("is the newer one when the same person signs in after a closed page cut their %s short, and its Save goes out", (cut) => {
+    const { local, session } = guestTab(true);
+    if (cut === "sign-in") holdGuestPlanForTabSignIn(local, session, token("user-a"));
+    else {
+      holdGuestPlanForLink(local, session, "guest-link", Date.now() + hour);
+      noteLinkSignIn(local, "guest-link", token("user-a"));
+    }
+    const next = sweepableStorage({ "pubmax:plan-draft:v2": "newer request" });
+    markGuestTab(local, next);
+    showTabPlan(local, next, { [ROUTE]: "newer route" });
+    keepGuestPlanForSignIn(local, next, { id: "save", path: "/plan", at: Date.now() });
+    noteTabSignIn(next, token("user-a"));
+    holdGuestPlanForTabSignIn(local, next, token("user-a"));
+    bindDeviceAccountOwner("user-a", local, sweepableStorage());
+    bindDeviceAccountOwner("user-a", local, next);
+    expect([local.getItem(ROUTE), planActionDefersHandleClaim(next, "user-a")]).toEqual(["newer route", true]);
+  });
+
+  it("stays in the tab that asked for the link when the link opens in a tab with a Plan of its own", () => {
+    const { local, session } = guestTab(true);
+    holdGuestPlanForLink(local, session, "guest-link", Date.now() + hour);
+    noteLinkSignIn(local, "guest-link", token("user-a"));
+    const opened = sweepableStorage();
+    markGuestTab(local, opened);
+    showTabPlan(local, opened, { [ROUTE]: "opened route" });
+    keepGuestPlanForSignIn(local, opened);
+    holdGuestPlanForTabSignIn(local, opened, token("user-a"));
+    bindDeviceAccountOwner("user-a", local, session);
+    expect(session.getItem("pubmax:plan-draft:v2")).toBe("guest request");
+  });
+
   it("gives a tab without proof nothing on a device that the account already bound", () => {
     const { local, second } = firstTabBinds("nobody");
     bindDeviceAccountOwner("user-a", local, second);
@@ -311,19 +342,21 @@ describe("a guest's Plan in this tab", () => {
       expect(local.getItem("pubmax:plan-route-draft:v2")).toBe("guest route");
     });
 
-    it.each(["a link that failed", "a sign-in that a reload cut short"])("is the one that the asking tab shows now, not the one from before %s in it", async (earlier) => {
+    it.each(["a link that failed", "a link that failed, with no request yet", "a sign-in that a reload cut short"])("is the one that the asking tab shows now, not the one from before %s in it", async (earlier) => {
       const { local, session } = guestTab(false);
       let tab = session;
-      if (earlier === "a link that failed") tab = await openLink(local, askForLink(local, session), null);
+      if (earlier !== "a sign-in that a reload cut short") tab = await openLink(local, askForLink(local, session), null);
       else {
         keepGuestPlanForSignIn(local, session);
         holdGuestPlanForTabSignIn(local, session, token("user-a"));
       }
-      tab.setItem(REQUEST, "newer request");
+      const request = earlier.endsWith("no request yet") ? null : "newer request";
+      if (request) tab.setItem(REQUEST, request);
       local.setItem(ROUTE, "newer route");
       showTabPlan(local, tab, { [ROUTE]: "newer route" });
+      keepGuestPlanForSignIn(local, tab);
       const opened = await openLink(local, askForLink(local, tab), "user-a");
-      expect([opened.getItem(REQUEST), local.getItem(ROUTE)]).toEqual(["newer request", "newer route"]);
+      expect([opened.getItem(REQUEST), local.getItem(ROUTE)]).toEqual([request, "newer route"]);
     });
 
     it("is there whichever tab signs in first, and a stranger in the tab of a failed link gets nothing", async () => {
