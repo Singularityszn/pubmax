@@ -293,6 +293,12 @@ describe("rankNearMe — widening when nearby is thin", () => {
     expect([...prices]).toEqual([...prices].sort((a, b) => a - b));
   });
 
+  it.each([["within an hour's walk", 0.04, true], ["farther than an hour's walk", 0.05, false]])("names a pub as near or not: %s", (_, north, named) => {
+    const only = [at("only", north, 0, 5)];
+    expect(rankNearMe(here.lat, here.lng, only).cards.map((card) => card.id)).toEqual(named ? ["only"] : []);
+    expect(nearestListedPub(here.lat, here.lng, only)?.id).toBe(named ? "only" : undefined);
+  });
+
   it("reports scope none and no cards when nothing is priced anywhere", () => {
     const venues: PricedPoint[] = [at("a", 0.001, 0.001, null), at("b", 0.002, 0.002, null)];
     const answer = rankNearMe(here.lat, here.lng, venues);

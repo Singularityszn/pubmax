@@ -277,6 +277,17 @@ it.each(["tap", "crawl"] as const)("a %s in another of our cities opens that cit
   expect([callbacks.length, push.mock.calls.length]).toEqual([1, 1]);
 });
 
+it("forgets the place when another map opens first", () => {
+  act(() => actions.runNearMe("tap"));
+  act(() => callbacks[0]!.success(at(53.7965, -1.5478)));
+  for (const cityId of ["bristol", "leeds"] as const) {
+    act(() => root.unmount());
+    root = createRoot(host);
+    act(() => root.render(createElement(Probe, { cityId })));
+    expect(pendingRequest).toBeNull();
+  }
+});
+
 it("a map that opens again on its own does not send the person to another city", () => {
   act(() => actions.runNearMe("resume"));
   act(() => callbacks[0]!.success(at(53.7965, -1.5478)));
