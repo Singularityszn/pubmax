@@ -12,6 +12,8 @@ type RemovableStorage = Pick<Storage, "getItem" | "removeItem">;
 type TabRecord = {
   /** The device's owner when this tab last had no account. Empty means nobody. */
   guestOf?: string;
+  /** The device's last change of account at that moment. A tab that was closed or asleep through another one holds an old Plan. */
+  since?: string;
   attempt?: { id: string; expiresAt: number };
   /** The attempt whose link was opened here. */
   opened?: string;
@@ -53,8 +55,14 @@ function tokenUserId(accessToken: string): string | null {
 }
 
 /** Nobody is signed in here, so from now on what this tab holds is a guest's. */
-export function noteGuestTab(session: WritableStorage | null, deviceOwner: string | null): void {
-  if (read<TabRecord>(session, TAB_SIGN_IN_KEY).guestOf === undefined) note(session, { guestOf: deviceOwner ?? "" });
+export function noteGuestTab(session: WritableStorage | null, deviceOwner: string | null, lastChange: string | null): void {
+  if (read<TabRecord>(session, TAB_SIGN_IN_KEY).guestOf === undefined) note(session, { guestOf: deviceOwner ?? "", since: lastChange ?? "" });
+}
+
+/** An account came and went on this device after this tab's guest was here. */
+export function guestTabIsFromBefore(session: ReadableStorage | null, lastChange: string | null): boolean {
+  const { guestOf, since } = read<TabRecord>(session, TAB_SIGN_IN_KEY);
+  return guestOf !== undefined && since !== (lastChange ?? "");
 }
 
 export function noteTabAttempt(session: WritableStorage | null, id: string, expiresAt: number): void {

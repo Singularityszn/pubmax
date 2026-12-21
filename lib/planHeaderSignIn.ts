@@ -1,5 +1,5 @@
-import { PLAN_DRAFT_KEY, PLAN_DRAFT_V2_KEY, PLAN_ROUTE_DRAFT_KEY, PLAN_ROUTE_DRAFT_V2_KEY } from "@/lib/planDraftStorage";
-import { hasPendingGuestSave, keepGuestPlanForSignIn } from "@/lib/planSignIn";
+import { PLAN_DRAFT_KEY, PLAN_DRAFT_V2_KEY } from "@/lib/planDraftStorage";
+import { hasPendingGuestSave, keepGuestPlanForSignIn, tabShowsPlan } from "@/lib/planSignIn";
 import { safeLocalStorage, safeSessionStorage } from "@/lib/safeStorage";
 
 /** The header can leave Plan without going through Save. Keep the Plan in this
@@ -12,10 +12,8 @@ export function keepPlanAtHeaderSignIn(pathname: string | null): void {
   if (!local || !session) return;
   try {
     if (hasPendingGuestSave(session, local.getItem("pubmax_account_owner"))) return;
-    // A new tab shows the saved route from the device before it has a draft of its own.
-    const plans = [PLAN_DRAFT_V2_KEY, PLAN_DRAFT_KEY].some((key) => session.getItem(key))
-      || [PLAN_ROUTE_DRAFT_V2_KEY, PLAN_ROUTE_DRAFT_KEY].some((key) => local.getItem(key));
-    if (!plans) return;
+    // A new tab shows the device's route before it has a draft of its own.
+    if (!session.getItem(PLAN_DRAFT_V2_KEY) && !session.getItem(PLAN_DRAFT_KEY) && !tabShowsPlan(session)) return;
     keepGuestPlanForSignIn(local, session);
   } catch {
     // Storage can be blocked. The header must still open sign-in.

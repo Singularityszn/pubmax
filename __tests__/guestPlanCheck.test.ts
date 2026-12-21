@@ -2,10 +2,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { prepareAuthCallbackSession } from "@/lib/authCallbackClient";
-import { bindDeviceAccountOwner, markGuestTab } from "@/lib/deviceAccountIdentity";
+import { bindDeviceAccountOwner, markGuestTab, releaseDeviceAccountOwner } from "@/lib/deviceAccountIdentity";
 import { GUEST_PLAN_CHECK_MS, guestPlanCheckedFirst, readGuestPlanCheck } from "@/lib/guestPlanCheck";
 import { LINK_SIGN_IN_KEY, noteLinkSignIn, noteTabAttempt, noteTabSignIn } from "@/lib/guestPlanProof";
-import { holdGuestPlanForLink, keepGuestPlanForSignIn, notePlanLinkOpened, PLAN_LINK_SIGN_IN_KEY, refreshGuestPlanForLink } from "@/lib/planSignIn";
+import { keepPlanAtHeaderSignIn } from "@/lib/planHeaderSignIn";
+import { holdGuestPlanForLink, keepGuestPlanForSignIn, notePlanLinkOpened, PLAN_LINK_SIGN_IN_KEY, showTabPlan } from "@/lib/planSignIn";
 
 const PLAN = "pubmax:plan-draft:v2";
 const ROUTE = "pubmax:plan-route-draft:v2";
@@ -88,8 +89,14 @@ describe("the device's half of the Plan, with no open form to save it again", ()
       removeItem: (key: string) => { values.delete(key); },
     };
   }
+  type Tab = ReturnType<typeof otherTab>;
+  /** What a planner does when it saves: the device's half is one for every tab. */
+  function save(tab: Tab | Storage, route: string) {
+    localStorage.setItem(ROUTE, route);
+    showTabPlan(localStorage, tab, { [ROUTE]: route });
+  }
   beforeEach(() => {
-    localStorage.setItem(ROUTE, "guest route");
+    save(sessionStorage, "guest route");
     askForLink();
   });
 
@@ -106,11 +113,11 @@ describe("the device's half of the Plan, with no open form to save it again", ()
 
   it("goes at once when a stranger signs in, in their own tab or through a link of their own", () => {
     for (const signIn of [
-      (tab: ReturnType<typeof otherTab>) => noteTabSignIn(tab, token("user-b")),
+      (tab: Tab) => noteTabSignIn(tab, token("user-b")),
       () => noteLinkSignIn(localStorage, "stranger-link", token("user-b")),
     ]) {
       localStorage.clear();
-      localStorage.setItem(ROUTE, "guest route");
+      save(sessionStorage, "guest route");
       askForLink();
       const tab = otherTab();
       signIn(tab);
@@ -138,13 +145,32 @@ describe("the device's half of the Plan, with no open form to save it again", ()
     expect(JSON.stringify({ ...localStorage })).not.toContain("guest route");
   });
 
-  it("is the Plan of the tab that asked, not one that another guest made later", () => {
-    localStorage.setItem(ROUTE, "guest route, edited");
-    refreshGuestPlanForLink(localStorage, sessionStorage);
-    localStorage.setItem(ROUTE, "somebody else's route");
-    refreshGuestPlanForLink(localStorage, otherTab());
+  it.each(["the asking tab", "the link's tab"])("is the Plan that the asking tab shows, not the one another guest saved later (%s binds last)", (last) => {
+    save(sessionStorage, "guest route, edited");
+    const stranger = otherTab();
+    save(stranger, "somebody else's route");
+    noteLinkSignIn(localStorage, "guest-link", token("user-a"));
+    const tabs = [otherTab(), sessionStorage];
+    for (const tab of last === "the asking tab" ? tabs : tabs.reverse()) bindDeviceAccountOwner("user-a", localStorage, tab);
+    expect(localStorage.getItem(ROUTE)).toBe("guest route, edited");
+  });
+
+  it("stays when a new tab shows it, has no draft of its own yet, and signs in from the header", () => {
+    sessionStorage.clear();
+    save(sessionStorage, "guest route");
+    keepPlanAtHeaderSignIn("/plan");
+    noteTabSignIn(sessionStorage, token("user-a"));
+    bindDeviceAccountOwner("user-a", localStorage, sessionStorage);
+    expect(localStorage.getItem(ROUTE)).toBe("guest route");
+  });
+
+  it.each([
+    ["an hour", () => vi.setSystemTime(Date.now() + 61 * 60_000)],
+    ["a sign-out", () => releaseDeviceAccountOwner(localStorage, otherTab())],
+  ])("does not come back after %s", (_, pass) => {
+    pass();
     noteLinkSignIn(localStorage, "guest-link", token("user-a"));
     bindDeviceAccountOwner("user-a", localStorage, otherTab());
-    expect(localStorage.getItem(ROUTE)).toBe("guest route, edited");
+    expect(JSON.stringify({ ...localStorage })).not.toContain("guest route");
   });
 });

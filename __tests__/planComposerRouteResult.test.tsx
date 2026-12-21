@@ -73,6 +73,7 @@ import { registerPlanComposerSwapTest } from "./helpers/planComposerSwapTest";
 import { registerPlanComposerPriceEstimateTests } from "./helpers/planComposerPriceEstimateTest";
 import { registerPlanComposerAreaMismatchTest } from "./helpers/planComposerAreaMismatchTest";
 import { openPlanSuggestions, settlePlanComposer as settle } from "./helpers/planComposerHarness";
+import { pressStartNewRequest, startNewRequest } from "./helpers/planRequestQuestion";
 import { nightAreaSelectorGroups } from "@/lib/nightAreaPicker";
 import NearMeSavedDrink from "@/components/nearme/NearMeSavedDrink";
 import { DEFAULT_NIGHT_PROFILE_INPUT } from "@/lib/nightProfile";
@@ -189,10 +190,7 @@ describe("onboarding after a kept pub", () => {
     await settle();
     expect(readPlanningIntent()?.acceptedVenueId).toBe("garden-shed");
     expect(sessionStorage.getItem(ASK_PLAN_DRAFT_STORAGE_KEY)).toBe(pending);
-    await act(async () => {
-      [...document.querySelectorAll("button")].find((button) => button.textContent === "Start the new request")!.click();
-    });
-    await settle();
+    await pressStartNewRequest();
     const call = fetchMock.mock.calls.find(([url, init]) => String(url).includes("/api/plans/generate") && init?.method === "POST");
     expect(call).toBeDefined();
     expect(JSON.parse(String(call![1]?.body)).anchor).toMatchObject({
@@ -209,10 +207,7 @@ describe("onboarding after a kept pub", () => {
     expect(document.body.textContent).toContain("Start the new request");
     expect(sessionStorage.getItem("pubmax:planning-intent:v1")).toBe(before);
     expect(fetchMock.mock.calls.filter(([, init]) => init?.method === "POST")).toHaveLength(0);
-    await act(async () => {
-      [...document.querySelectorAll("button")].find((button) => button.textContent?.includes("Start the new request"))!.click();
-    });
-    await settle();
+    await pressStartNewRequest();
     expect(document.querySelector<HTMLInputElement>("#plan-describe-first-query")?.value).toContain("Soho");
     expect(document.querySelector("[aria-label='Accepted plan context']")).toBeNull();
     expect(readPlanningIntent()).toBeNull();
@@ -228,10 +223,7 @@ describe("onboarding after a kept pub", () => {
 
   it("restores both requests, including a new access need, across switches and reloads", async () => {
     await mountComposer();
-    await act(async () => {
-      [...document.querySelectorAll("button")].find((button) => button.textContent === "Start the new request")!.click();
-    });
-    await settle();
+    await pressStartNewRequest();
     const field = document.querySelector<HTMLInputElement>("#plan-describe-first-query")!;
     await act(async () => {
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(field, "Soho, step-free, maximum £6 per pint");
@@ -244,20 +236,14 @@ describe("onboarding after a kept pub", () => {
     await settle();
     expect(readPlanningIntent()?.acceptedVenueId).toBe("garden-shed");
     await remountComposer();
-    await act(async () => {
-      [...document.querySelectorAll("button")].find((button) => button.textContent === "Start the new request")!.click();
-    });
-    await settle();
+    await pressStartNewRequest();
     expect(document.querySelector<HTMLInputElement>("#plan-describe-first-query")?.value).toBe("Soho, step-free, maximum £6 per pint");
     expect(readPlanningIntent()).toBeNull();
   });
 
   it("submits the new area without carrying the earlier accepted pub", async () => {
     await mountComposer();
-    await act(async () => {
-      [...document.querySelectorAll("button")].find((button) => button.textContent === "Start the new request")!.click();
-    });
-    await settle();
+    await pressStartNewRequest();
     await act(async () => {
       [...document.querySelectorAll("button")].find((button) => button.textContent?.trim() === "Plan it")!.click();
     });
@@ -298,10 +284,7 @@ describe("onboarding after a kept pub", () => {
     { side: "new", from: "pal" }, { side: "old", from: "pal" },
   ])("asks about a different $from request when the $side side is active", async ({ side, from }) => {
     await mountComposer();
-    await act(async () => {
-      [...document.querySelectorAll("button")].find((button) => button.textContent === "Start the new request")!.click();
-    });
-    await settle();
+    await pressStartNewRequest();
     if (side === "old") {
       await act(async () => {
         [...document.querySelectorAll("button")].find((button) => button.textContent === "Restore previous plan")!.click();
@@ -326,10 +309,7 @@ describe("onboarding after a kept pub", () => {
     expect(fetchMock.mock.calls.filter(([, init]) => init?.method === "POST")).toHaveLength(0);
     if (from === "pal") expect(sessionStorage.getItem(ASK_PLAN_DRAFT_STORAGE_KEY)).toBe(pendingPalDraft);
     if (side === "old") expect(readPlanningIntent()?.acceptedVenueId).toBe("garden-shed");
-    await act(async () => {
-      [...document.querySelectorAll("button")].find((button) => button.textContent === "Start the new request")!.click();
-    });
-    await settle();
+    await pressStartNewRequest();
     if (from === "pal") {
       const call = fetchMock.mock.calls.find(([url, init]) => String(url).includes("/api/plans/generate") && init?.method === "POST");
       expect(call).toBeDefined();
@@ -871,6 +851,7 @@ describe("the Plan result", () => {
     if (source === "URL") window.history.replaceState({}, "", `/plan?query=${encodeURIComponent(query)}`);
     else writeAskPlanDraft({ query, stopIds: [], stopNames: [], createdAt: new Date().toISOString() });
     await mountComposer();
+    if (source === "URL") await startNewRequest();
     if (source === "Ask") {
       await openTune();
       await sortAgainFromTune();
@@ -1916,6 +1897,14 @@ describe("the Plan result", () => {
       seedCountRecovery(6);
       const oldDraft = { ...parsePlanDraft(sessionStorage.getItem(PLAN_DRAFT_KEY))!, conciergeQuery: "Six pubs in Clapham tonight" };
       const savedAt = now - 1000;
+      const sessionCanSave = available === "both" || available === "session";
+      // A link may replace a saved route only when this browser can hold both plans.
+      const replacesRoute = source === "URL" && sessionCanSave;
+      if (source === "URL" && !sessionCanSave) {
+        oldDraft.stops = [];
+        localStorage.removeItem(PLAN_ROUTE_DRAFT_KEY);
+      }
+      const olderCount = replacesRoute ? undefined : 6;
       expect(writePlanDraftEnvelope(oldDraft, "manual", sessionStorage, savedAt).v2).toBe(true);
       expect(writePlanIntakeDraft(readPlanIntakeDraft()!, localStorage, savedAt)).toBe(true);
       if (source === "Ask") {
@@ -1924,13 +1913,13 @@ describe("the Plan result", () => {
         window.history.replaceState({}, "", `/plan?query=${encodeURIComponent(query)}`);
       }
       const localCanSave = available === "both" || available === "local";
-      const sessionCanSave = available === "both" || available === "session";
       const local = localCanSave ? localStorage : blockStorageWrites("localStorage");
       const session = sessionCanSave ? sessionStorage : blockStorageWrites("sessionStorage");
       const notices = () => [...document.querySelectorAll('[role="alert"]')].map((node) => node.textContent);
       const generations = () => fetchMock.mock.calls.filter(([input]) => String(input).includes("/api/plans/generate"));
 
       await mountComposer();
+      if (replacesRoute) await startNewRequest();
       await openTune();
       expectTuneDescriptionAndCount(query, requested);
       expect(document.querySelectorAll(".planStop__name")).toHaveLength(2);
@@ -1943,7 +1932,7 @@ describe("the Plan result", () => {
       } else {
         expect(notices().some((notice) => notice?.includes("could not be saved"))).toBe(false);
       }
-      expect(readPlanIntakeDraft(local)?.answers.stopCount).toBe(localCanSave ? requested : 6);
+      expect(readPlanIntakeDraft(local)?.answers.stopCount).toBe(localCanSave ? requested : olderCount);
       expect(parsePlanDraft(session.getItem(PLAN_DRAFT_KEY))?.conciergeQuery).toBe(sessionCanSave ? query : oldDraft.conciergeQuery);
       if (available === "both") {
         expect(readPlanDraftEnvelope(session)?.savedAt).toBe(readPlanIntakeDraftWithMetadata(local)?.savedAt);
@@ -1963,22 +1952,24 @@ describe("the Plan result", () => {
       expect(immediate.query).toBe(query);
       expect(immediate.context.stopCount).toBe(requested);
       expect(immediate.intake.stopCount).toBe(requested);
-      expect(readPlanIntakeDraft(local)?.answers.stopCount).toBe(localCanSave ? requested : 6);
+      expect(readPlanIntakeDraft(local)?.answers.stopCount).toBe(localCanSave ? requested : olderCount);
       expect(parsePlanDraft(session.getItem(PLAN_DRAFT_KEY))?.requestedStopCount).toBe(sessionCanSave ? requested : 6);
 
       now += 1000;
       window.history.replaceState({}, "", "/plan");
       await remountComposer();
       expect(generations()).toHaveLength(initialGenerations);
-      expect(document.querySelectorAll(".planStop__name")).toHaveLength(2);
-      await openTune();
       const restoredQuery = available === "local" ? "" : available === "neither" ? oldDraft.conciergeQuery : query;
+      // The older route went with the older plan, so it never stands in for a new one that was not saved.
+      const withoutRoute = source === "URL" && !localCanSave;
+      expect(document.querySelectorAll(".planStop__name")).toHaveLength(withoutRoute && !sessionCanSave ? 0 : 2);
+      if (!withoutRoute) await openTune();
       const restoredCount = available === "neither" ? 6 : requested;
       expectTuneDescriptionAndCount(restoredQuery, restoredCount);
       if (available === "local") {
         expect(notices()).toContain("Your latest description could not be restored. Enter it again.");
       }
-      await sortAgainFromTune();
+      await (withoutRoute ? generateFromFullComposer() : sortAgainFromTune());
       expect(generations()).toHaveLength(initialGenerations + 1);
       const restored = JSON.parse(String(generations().at(-1)![1]?.body));
       expect(restored.query).toBe(restoredQuery || undefined);
@@ -2100,14 +2091,19 @@ describe("the Plan result", () => {
   it.each(["Ask", "URL"])("keeps a new unsized %s handoff authoritative over unwritable old intake", async (source) => {
     seedCountRecovery(6);
     const local = blockStorageWrites("localStorage");
+    // A link sets the older plan aside whole, and its count goes with it.
+    const olderCount = source === "URL" ? undefined : 6;
+    const tune = async () => { if (source === "Ask") await openTune(); };
+    const planAgain = () => source === "Ask" ? sortAgainFromTune() : generateFromFullComposer();
     if (source === "Ask") {
       writeAskPlanDraft({ query: "Clapham tonight", stopIds: [], stopNames: [], createdAt: new Date().toISOString() });
     } else {
       window.history.replaceState({}, "", "/plan?query=Clapham%20tonight");
     }
     await mountComposer();
+    if (source === "URL") await startNewRequest();
     expect(parsePlanDraft(sessionStorage.getItem(PLAN_DRAFT_KEY))?.requestedStopCount).toBeUndefined();
-    expect(readPlanIntakeDraft(local)?.answers.stopCount).toBe(6);
+    expect(readPlanIntakeDraft(local)?.answers.stopCount).toBe(olderCount);
     if (source === "URL") {
       const call = fetchMock.mock.calls.find(([input]) => String(input).includes("/api/plans/generate"))!;
       const sent = JSON.parse(String(call[1]?.body));
@@ -2116,23 +2112,23 @@ describe("the Plan result", () => {
     }
     window.history.replaceState({}, "", "/plan");
     await remountComposer();
-    await openTune();
-    expect(document.querySelector<HTMLSelectElement>("#plan-context-stops")?.value).toBe("3");
     expect(parsePlanDraft(sessionStorage.getItem(PLAN_DRAFT_KEY))?.requestedStopCount).toBeUndefined();
+    await tune();
+    expect(document.querySelector<HTMLSelectElement>("#plan-context-stops")?.value).toBe("3");
     await typeTuneQuery("One pub in Clapham tonight");
-    await sortAgainFromTune();
+    await planAgain();
     const generations = fetchMock.mock.calls.filter(([input]) => String(input).includes("/api/plans/generate"));
     const sent = JSON.parse(String(generations.at(-1)![1]?.body));
     expect(sent.context.stopCount).toBe(1);
     expect(sent.intake.stopCount).toBe(1);
     expect(parsePlanDraft(sessionStorage.getItem(PLAN_DRAFT_KEY))?.requestedStopCount).toBe(1);
-    expect(readPlanIntakeDraft(local)?.answers.stopCount).toBe(6);
+    expect(readPlanIntakeDraft(local)?.answers.stopCount).toBe(olderCount);
     expect(document.body.textContent).not.toContain("Your changes could not be saved");
     await remountComposer();
-    await openTune();
+    await tune();
     expect(document.querySelector<HTMLSelectElement>("#plan-context-stops")?.value).toBe("1");
     await typeTuneQuery("Clapham tonight");
-    await sortAgainFromTune();
+    await planAgain();
     const last = fetchMock.mock.calls.filter(([input]) => String(input).includes("/api/plans/generate")).at(-1)!;
     expect(JSON.parse(String(last[1]?.body)).context.stopCount).toBe(1);
   });
@@ -2279,6 +2275,7 @@ describe("the Plan result", () => {
     ), { status: 200, headers: { "content-type": "application/json" } }));
     window.history.replaceState({}, "", "/plan?query=Clapham%20tonight");
     await mountComposer();
+    await startNewRequest();
     const generations = () => fetchMock.mock.calls.filter(([input]) => String(input).includes("/api/plans/generate"));
     expect(generations()).toHaveLength(1);
     const sent = JSON.parse(String(generations()[0]![1]?.body));
@@ -2622,6 +2619,7 @@ describe("the Plan result", () => {
     sessionStorage.setItem(PLAN_DRAFT_KEY, JSON.stringify({ title: "Night", creatorName: "", startTime: "", conciergeQuery: "", stops: [{ key: 1, venueId: "venue-a", venueName: "Pub A" }], requestedStopCount: 1 }));
     window.history.replaceState({}, "", `/plan?query=${encodeURIComponent(`quiet in Soho for ${count} pubs`)}`);
     await mountComposer();
+    await startNewRequest();
     const generation = fetchMock.mock.calls.find(([input]) => String(input).includes("/api/plans/generate"));
     expect(generation).toBeDefined();
     const sent = JSON.parse(String(generation![1]?.body));
@@ -2634,6 +2632,7 @@ describe("the Plan result", () => {
     sessionStorage.setItem(PLAN_DRAFT_KEY, JSON.stringify({ title: "Night", creatorName: "", startTime: "", conciergeQuery: "", stops: [{ key: 1, venueId: "venue-a", venueName: "Pub A" }], requestedStopCount: 3 }));
     window.history.replaceState({}, "", "/plan?query=One%20pub%20in%20Clapham%20tonight");
     await mountComposer();
+    await startNewRequest();
     const generation = fetchMock.mock.calls.find(([input]) => String(input).includes("/api/plans/generate"));
     expect(generation).toBeDefined();
     const sent = JSON.parse(String(generation![1]?.body));
