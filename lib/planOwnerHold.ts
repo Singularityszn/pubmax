@@ -164,13 +164,16 @@ export function setAsideOwnerPlan(
 /**
  * The owner is signed in again. Their Plan returns when nothing is in front.
  * Otherwise both stay, and the page asks. The one in this tab is in front of
- * the question if they signed in from it.
+ * the question if they signed in from it, as that tab `shows` it and not as another visitor left the device.
  */
 export function giveBackOwnerPlan(
   local: HoldStorage | null, session: HoldStorage | null, owner: string, keepCurrent: boolean, ownsTab: boolean,
+  shows: Readonly<Record<string, string>> | null = null,
 ): void {
   try {
     const held = local ? read<Device>(local, owner) : null;
+    // Once the owner is back, the device's half is theirs, and a tab that comes later changes nothing in it.
+    if (local && held && !held.back && shows) commit(PLAN_LOCAL_KEYS.map((key) => [local, key, shows[key] ?? null] as const));
     let moved = false;
     if (local && held) {
       const before = local.getItem(PLAN_OWNER_HOLD_KEY);

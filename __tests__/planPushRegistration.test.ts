@@ -104,7 +104,7 @@ it.each(["getter", "read"])("allows authentication without a binding when storag
 it("counts a sign-in on this tab as the guest's proof, and a session restored without them as none", async () => {
   const { withPlanPushAccount, withTabSignIn } = await import("@/lib/planPushRegistration");
   const token = `fake.${btoa(JSON.stringify({ sub: "fake-b" }))}.fake`;
-  noteGuestTab(sessionStorage, null);
+  noteGuestTab(sessionStorage, null, null);
   await withPlanPushAccount(token, async () => undefined);
   expect(guestPlanIsSomebodyElses(localStorage, sessionStorage, "fake-b")).toBe(true);
   await withTabSignIn(token, async () => ({ ok: true }));
@@ -118,7 +118,7 @@ it.each<[string, () => Promise<{ data: { session: unknown }; error: unknown } | 
   ["throws", async () => { throw new Error("offline"); }],
 ])("counts no proof when the sign-in on this tab %s", async (_, install) => {
   const { withTabSignIn } = await import("@/lib/planPushRegistration");
-  noteGuestTab(sessionStorage, null);
+  noteGuestTab(sessionStorage, null, null);
   await withTabSignIn(`fake.${btoa(JSON.stringify({ sub: "fake-a" }))}.fake`, install).catch(() => null);
   // A stranger starts a Plan here, then A signs in from another tab.
   expect(guestPlanIsSomebodyElses(localStorage, sessionStorage, "fake-a")).toBe(true);

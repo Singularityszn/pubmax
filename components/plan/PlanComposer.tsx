@@ -33,7 +33,6 @@ import { ResumePlanAction, usePlanActionSignIn } from "@/components/plan/PlanAct
 import { bindPlanActionToSavedPlan } from "@/lib/planSignIn";
 import { planHandleClaimBeforeSave } from "@/lib/planAccountGate";
 import { deviceAccountOwner, readTabOwnedAskPlanDraft } from "@/lib/deviceAccountIdentity";
-import { usePlanAccountGeneration } from "@/components/auth/useLiveAccountGeneration";
 import { useViewerHandle } from "@/components/auth/useViewerHandle";
 import { AcceptedContextPanel, acceptedPlanAreaLabel } from "@/components/plan/PlanAcceptedContext";
 import { planStopPrice } from "@/components/plan/planStopPrice";
@@ -41,8 +40,9 @@ import { totalPlanPricePence } from "@/lib/planPerHead";
 import { planWindowContainsStart } from "@/lib/planWindowContainsStart";
 import PlanDescribeFirst, { type PlanEntryStarter } from "@/components/plan/PlanDescribeFirst";
 import PlanDraftBack from "@/components/plan/PlanDraftBack";
-import GuestPlanCleared, { useGuestPlanChecking, useGuestPlanCleared } from "@/components/plan/GuestPlanCleared";
-import PlanOwnerHoldChoice, { dropPlanRequestFromAddress } from "@/components/plan/PlanOwnerHoldChoice";
+import GuestPlanCleared from "@/components/plan/GuestPlanCleared";
+import { useShownPlanRecords, useTabPlanAccount } from "@/components/plan/useTabPlan";
+import PlanOwnerHoldChoice from "@/components/plan/PlanOwnerHoldChoice";
 import { PLAN_EARLY_SUGGEST_ID, takePlanEarlyChoice } from "@/components/plan/planEarlyChoice";
 import { Button } from "@/components/ui/button";
 import PlanEventChoice, { eventStopBlock } from "@/components/plan/PlanEventChoice";
@@ -2024,7 +2024,8 @@ function PlanComposerForm({
   starter,
   areaTimeFits,
   earlyChoice,
-  more, planCleared,
+  more,
+  planCleared,
 }: {
   recoveredDraft: ReturnType<typeof parsePlanDraft>;
   recoveredRouteDraft: StoredRouteDraft | null;
@@ -2045,7 +2046,8 @@ function PlanComposerForm({
   starter: PlanEntryStarter | null;
   areaTimeFits: PlanAreaTimeFits | null;
   earlyChoice: boolean;
-  more: ReactNode; planCleared: boolean;
+  more: ReactNode;
+  planCleared: boolean;
 }) {
   const router = useRouter();
   const formLifetime = useRef<AbortController | null>(null);
@@ -4223,17 +4225,15 @@ export default function PlanComposer({ starter = null, areaTimeFits = null, more
   }, []);
   // A departure must discard both mounted inputs and recovery candidates.
   // Ignore stored inputs and URL prefills for the rest of this composer's lifetime.
-  const accountGeneration = usePlanAccountGeneration(deviceAccountOwner(safeLocalStorage()));
-  const [planCleared, planChecking] = [useGuestPlanCleared(), useGuestPlanChecking()];
+  const { accountGeneration, planChecking, planCleared } = useTabPlanAccount();
   const ownerHold = useSyncExternalStore(subscribePlanOwnerHold, readPlanOwnerHold, readServerPlanOwnerHold);
   // Only the owner's own Plan, given back while this page stayed open, reopens recovery.
   const discarded = accountGeneration > 0 && (!user || ownerHold.backTo !== user.id);
-  useLayoutEffect(() => {
-    if (accountGeneration > 0) dropPlanRequestFromAddress();
-  }, [accountGeneration]);
-  // Account resets must read ownership again even when hydration is unchanged.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const records = useMemo(() => hydrated ? readComposerAcceptanceRecords() : null, [hydrated, accountGeneration, recoveryVersion, ownerHold.revision, planChecking]);
+  const onboarding = hydrated && accountGeneration === 0
+    && new URLSearchParams(window.location.search).get("from") === "onboarding"
+    && Boolean(describeAskFromLocation().ask);
+  const waitsForOwner = planChecking || (hydrated && !identityResolved && (onboarding || (!unverified && hasOnboardingAlternative(safeSessionStorage()))));
+  const records = useShownPlanRecords(hydrated, !waitsForOwner && !discarded, `${accountGeneration}:${recoveryVersion}:${ownerHold.revision}`);
   const recovery = useMemo(() => {
     if (!records || discarded) return null;
     try {
@@ -4267,9 +4267,6 @@ export default function PlanComposer({ starter = null, areaTimeFits = null, more
   const recoveredRouteDraft = conflict ? null : recovery?.route.route ?? null;
   const handoff = conflict ? null : recovery?.handoff ?? null;
   const recoveredIntake = useMemo(() => selectRecoveredComposerIntake(conflict ? null : recovery), [conflict, recovery]);
-  const onboarding = hydrated && accountGeneration === 0
-    && new URLSearchParams(window.location.search).get("from") === "onboarding"
-    && Boolean(describeAskFromLocation().ask);
   const handoffAsk = hydrated && accountGeneration === 0 ? describeAskFromLocation().handoffAsk : null;
   const ownedAsk = readTabOwnedAskPlanDraft(hydrated ? safeSessionStorage() : null, identityResolved ? user?.id ?? null : undefined);
   const palRequest = onboarding || Boolean(palPlanDraftFor(ownedAsk.raw, handoffAsk));
@@ -4281,7 +4278,7 @@ export default function PlanComposer({ starter = null, areaTimeFits = null, more
   // The composer sends the handoff ask as soon as it mounts, so it waits until the held request's owner is known.
   // Once open for that ask it stays mounted: a later account answer must not replace the reader's work.
   const openedForAsk = handoffAsk !== null && openedAsk === handoffAsk;
-  const waitsForAccount = onboarding || (!openedForAsk && !identityUnavailable && (incomingRequest || (Boolean(handoffAsk) && ownedAsk.held)));
+  const waitsForAccount = !openedForAsk && !identityUnavailable && (incomingRequest || (Boolean(handoffAsk) && ownedAsk.held));
   const planOwner = identityResolved ? user?.id ?? null : unverified?.owner;
   const alternative = hydrated && accountGeneration === 0 && planOwner !== undefined
     ? readOnboardingAlternative(safeSessionStorage(), planOwner) : null;
@@ -4360,7 +4357,7 @@ export default function PlanComposer({ starter = null, areaTimeFits = null, more
   if ((hydrated && !addressLanded) || holdsLinkCity) return null;
   const draftBack = remount && !startedOver && !alternative && !incomingRequest && !describeAskFromLocation().ask && !describeAskFromLocation().handoffAsk
     && Boolean(recoveredRouteDraft?.stops.length || recoveredDraft?.stops.length);
-  if (planChecking || (hydrated && !identityResolved && (waitsForAccount || (!unverified && hasOnboardingAlternative(safeSessionStorage()))))) {
+  if (waitsForOwner || (hydrated && !identityResolved && waitsForAccount)) {
     return <p className="planComposer" role="status">Checking your saved plan…</p>;
   }
   if (alternative?.phase === "pending") {
