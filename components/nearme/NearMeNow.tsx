@@ -115,6 +115,11 @@ export type NearMeNowProps = {
    */
   loadPints?: () => Promise<PricedPoint[] | null>;
   /**
+   * Map mode: true while the map's filters hide pubs. A short or empty list then
+   * names the filters, because it says nothing about how many pubs we hold.
+   */
+  filtered?: boolean;
+  /**
    * Map mode: a location the caller already resolved (the map's Near-me
    * geolocation), so the sheet answers immediately without a second prompt.
    */
@@ -325,6 +330,7 @@ export default function NearMeNow({
   autoLocate = false,
   venues,
   loadPints,
+  filtered = false,
   initialLocation = null,
   initialPatchId = null,
   syncPatchToUrl = false,
@@ -784,8 +790,8 @@ export default function NearMeNow({
   // priced-pub counts (slim index in memory); a "limited" patch also gets the
   // #474 demand-capture ask so a thin zone captures demand — value first, always
   // after the pints. Borough view carries no patch profile, so it is skipped.
-  const patchEvidenceNote = patchCoverageNote(patch, patchProfile);
-  const patchLimited = patchCoverageIsLimited(patch, patchProfile);
+  const patchEvidenceNote = filtered ? null : patchCoverageNote(patch, patchProfile);
+  const patchLimited = !filtered && patchCoverageIsLimited(patch, patchProfile);
 
   return (
     <section className="nmn" aria-label="Find nearby cheap pints">
@@ -822,6 +828,7 @@ export default function NearMeNow({
       {state === "ready" && !outsideCoverage && !borough && !patch ? (
         <NearMeLocatedAnswer
           scope={scope}
+          filtered={filtered}
           titledByHost={titledByHost}
           cards={cards}
           savingLine={savingLine}
@@ -841,6 +848,7 @@ export default function NearMeNow({
       {state === "ready" && areaLabel ? (
         <NearMeAreaAnswer
           scope={scope}
+          filtered={filtered}
           borough={borough}
           patch={patch}
           patchProfile={patchProfile}
@@ -1082,6 +1090,7 @@ function NearestPubAnswer({
 
 function NearMeLocatedAnswer({
   scope,
+  filtered,
   titledByHost,
   cards,
   savingLine,
@@ -1097,6 +1106,7 @@ function NearMeLocatedAnswer({
   onLocate,
 }: {
   scope: NearMeScope;
+  filtered: boolean;
   titledByHost: boolean;
   cards: NearMeCard[];
   /** The pounds the top answer is worth against the doorstep pub (nearSavingLine). */
@@ -1116,11 +1126,14 @@ function NearMeLocatedAnswer({
     <>
       <header className="nmnHead">
         <AnswerHeadline
-          text={scope === "none" ? "No recent pint prices to show near you" : nearMeAnswerHeadline({ scope })}
+          text={scope !== "none" ? nearMeAnswerHeadline({ scope })
+            : filtered ? "No priced pubs near you match your filters" : "No recent pint prices to show near you"}
           titledByHost={titledByHost}
         />
         {scope === "widened" ? (
-          <p className="nmnWiden">Not many priced pubs on your doorstep. These are the nearest, a bit further out.</p>
+          <p className="nmnWiden">
+            {filtered ? "Not many matches" : "Not many priced pubs"} on your doorstep. These are the nearest, a bit further out.
+          </p>
         ) : scope === "walkable" ? (
           <p className="nmnSub">Within about a 12-minute walk.</p>
         ) : null}
@@ -1158,6 +1171,7 @@ function NearMeLocatedAnswer({
 
 function NearMeAreaAnswer({
   scope,
+  filtered,
   borough,
   patch,
   patchProfile,
@@ -1183,6 +1197,7 @@ function NearMeAreaAnswer({
   onRetrySlim,
 }: {
   scope: NearMeScope;
+  filtered: boolean;
   borough: string | null;
   patch: NightPatch | null;
   patchProfile: PatchCapabilityProfile | null;
@@ -1239,6 +1254,8 @@ function NearMeAreaAnswer({
       {acceptanceError ? <p className="nmnAcceptError" role="alert">{acceptanceError}</p> : null}
       {cards.length === 0 && slimRead === "unavailable" ? (
         <NearMeReadUnavailable areaLabel={areaLabel} onRetry={onRetrySlim} />
+      ) : cards.length === 0 && filtered ? (
+        <p className="nmnWiden">No priced pubs around {areaLabel} match your filters.</p>
       ) : cards.length === 0 ? (
         <div className="nmnOutside">
           <UnsupportedAreaPreview

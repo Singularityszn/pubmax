@@ -697,7 +697,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
   } = model.viewport;
   const {
     venues, pubVenues, venueById, zoneIndex, venueSignals, effectiveMapFilters, openNowStateById,
-    nearbyMapResultForView, kindVisibleMapVenues, priceBanded, canvasVenues, experienceLensPrices,
+    nearbyMapResultForView, nearMeFilters, kindVisibleMapVenues, priceBanded, canvasVenues, experienceLensPrices,
     activeLensPrices, activeLensNoun, mapVenueListVenues, mapVenueListInput, explorePin, setExplorePin,
     renderedBasePubs, ukBaseStatus, residentUkBasePubs,
   } = model.pins;
@@ -4064,7 +4064,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
               />
               <MapNearMe
                 cityId={cityId}
-                venues={filteredPubVenues} livePubs={canvasVenues} signals={venueSignals}
+                filters={nearMeFilters} livePubs={canvasVenues} signals={venueSignals}
                 near={userLocation}
                 onSelectVenue={selectVenue}
                 onRestoreBasePub={setUkBaseRestore}

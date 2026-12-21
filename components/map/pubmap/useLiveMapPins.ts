@@ -3,7 +3,8 @@
 import { useMapPinVenues } from "@/components/map/pubmap/useMapPinVenues";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { provisionalPintDropVenueIds } from "@/lib/venues";
-import { withForcedVenue } from "@/lib/filterMapVenues";
+import { mapFiltersNeedVenueFacts, withForcedVenue } from "@/lib/filterMapVenues";
+import type { NearMeFilters } from "@/lib/nearMeFilteredPints";
 import { openNowStatesForVenues } from "@/lib/openNow";
 import { type WetherspoonsMatchVenue } from "@/lib/wetherspoonsMatch";
 import { parsePriceUpdates, type PriceUpdate } from "@/lib/priceUpdates";
@@ -53,7 +54,7 @@ export function useLiveMapPins(
     filters, lastOrdersIds, wetherspoonsDirectoryPubs, experienceLens, mapViewport, venueKindVisibility,
     nearbyMapResult, favoritePint, savedOnly, savedIds, mapListSortMode, visibleVenueState, baseVenues,
     dropsByVenueId, dropSignals, communityPrices, loadProvisionalBaseVenues, mapDrinkLensCategory,
-    activeMapDrinkLane, drinkLensPrices, filterDrinkBudgetVenues, capActive, activeBudgetPence,
+    activeMapDrinkLane, drinkLensPrices, filterDrinkBudgetVenues, namedServingBudget, capActive, activeBudgetPence,
     coffeeRowsInView, listLensStatus, noAlcoholLensPrices,
   } = inputs;
   const {
@@ -212,6 +213,17 @@ export function useLiveMapPins(
     [experienceVisibleMapVenues, venueKindVisibility],
   );
   const priceBanded = useMapPriceBandVenues(kindVisibleMapVenues, mobileViewport && experienceLens === "all" && mapDrinkLensCategory === null && !favoritePint, venueSignals);
+  const nearMeFilters = useMemo<NearMeFilters>(() => ({
+    matching: budgetPinVenues,
+    loaded: venueById,
+    experienceLens,
+    noAlcoholPrices: noAlcoholLensPrices,
+    priceBand: priceBanded.choice,
+    needsLoadedFacts: namedServingBudget || mapFiltersNeedVenueFacts(effectiveMapFilters),
+    openNow: effectiveMapFilters.openNow,
+    maxPrice: effectiveMapFilters.maxPrice,
+    savedIds: savedOnly ? savedIds : null,
+  }), [budgetPinVenues, effectiveMapFilters, experienceLens, namedServingBudget, noAlcoholLensPrices, priceBanded.choice, savedIds, savedOnly, venueById]);
   const canvasVenues = useMemo(
     () => withForcedVenue(priceBanded.venues, venueById, selectedVenueId || (filters.query.trim() ? searchPickedVenueId : "")),
     [priceBanded.venues, venueById, selectedVenueId, filters.query, searchPickedVenueId],
@@ -276,7 +288,7 @@ export function useLiveMapPins(
 
   return {
     venues, pubVenues, venueById, zoneIndex, venueSignals, provisionalVenueIds, effectiveMapFilters,
-    openNowStateById, nearbyMapResultForView, kindVisibleMapVenues, priceBanded, canvasVenues,
+    openNowStateById, nearbyMapResultForView, nearMeFilters, kindVisibleMapVenues, priceBanded, canvasVenues,
     pinPriceStandings, experienceLensPrices, activeLensPrices, activeLensNoun, mapVenueListVenues,
     mapVenueListInput, explorePin, setExplorePin, renderedBasePubs, setRenderedBasePubs, ukBaseStatus,
     setUkBaseStatus, residentUkBasePubs, setResidentUkBasePubs,
