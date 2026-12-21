@@ -311,11 +311,13 @@ describe("a row's price is the venue sheet's own reading", () => {
       provisionalContributorAt: Date.parse("2026-10-30T20:00:00.000Z"),
       pintTrust: "logged-once",
     } as VenueSignal;
-    const price = mapSplitListPrice(venue({ id: "venue-drop", cheapestPrice: 5.5 }), signal);
+    const price = mapSplitListPrice(venue({ id: "venue-drop" }), signal);
     expect(price.figure).toBe("£3.90");
     expect(price.caption).toBe("");
     expect(price.trust).toBe("logged-once");
     expect(price.rankGbp).toBeNull();
+    const listed = mapSplitListPrice(venue({ id: "venue-drop", cheapestPrice: 5.5 }), signal);
+    expect(listed.figure).toBe("£5.50");
   });
 
   it("says when the map holds no price at all", () => {

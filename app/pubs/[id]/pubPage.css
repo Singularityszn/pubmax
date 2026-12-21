@@ -76,6 +76,10 @@
   line-height: var(--leading-snug);
 }
 
+.pubPage__held {
+  visibility: hidden;
+}
+
 .pubPage__priceLabel[data-room] {
   visibility: hidden;
 }

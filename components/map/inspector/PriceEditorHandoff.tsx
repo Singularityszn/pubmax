@@ -37,6 +37,7 @@ function samePrice(a: CommunityPrice | undefined, b: CommunityPrice | undefined)
     a.mapCandidate?.priceGbp === b.mapCandidate?.priceGbp &&
     a.mapCandidate?.submittedAt === b.mapCandidate?.submittedAt &&
     a.mapCandidate?.corroborations === b.mapCandidate?.corroborations &&
+    a.mapCandidate?.accountVerified === b.mapCandidate?.accountVerified &&
     Boolean(a.mapCandidate) === Boolean(b.mapCandidate) && samePrice(a.confirmed, b.confirmed);
 }
 

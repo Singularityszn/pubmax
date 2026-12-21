@@ -266,6 +266,7 @@ function readMapCandidate(value: unknown): CommunityPriceMapCandidate | undefine
   return {
     priceGbp: candidate.priceGbp,
     submittedAt: candidate.submittedAt,
+    ...(candidate.accountVerified === true ? { accountVerified: true as const } : {}),
     corroborations:
       typeof candidate.corroborations === "number" && Number.isFinite(candidate.corroborations)
         ? Math.max(1, Math.floor(candidate.corroborations))

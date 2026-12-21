@@ -1500,7 +1500,7 @@ describe("venue_drinks", () => {
     }] });
   });
 
-  it.each(["How much is a pint at The Lamb?", "How much is a pint at The Lamb now?", "How much is a pint later at The Lamb?"])("preserves named pint prices and excludes wine evidence: %s", async (query) => {
+  it.each(["How much is a pint at The Lamb?", "How much is a pint at The Lamb now?", "How much is a pint later at The Lamb?"])("states the one pint price that the map shows and excludes wine evidence: %s", async (query) => {
     state.venues = [venue({ id: "v1", name: "The Lamb", cheapestPrice: 5 })];
     state.prices = {
       prices: [
@@ -1511,14 +1511,13 @@ describe("venue_drinks", () => {
     };
     const result = await runAskTool("venue_prices", { venueId: "v1" }, ctx({ query }));
     expect(result.tool).toBe("venue_prices");
-    expect(result.cards.map((card) => card.price)).toEqual([5.4, 5]);
+    expect(result.cards.map((card) => card.price)).toEqual([5.4]);
     expect(result.answerHint).toContain("£5.40");
-    expect(result.answerHint).toContain("£5.00");
+    expect(result.answerHint).not.toContain("£5.00");
     expect([result.answerHint, ...result.cards.map((card) => card.note)].join(" ")).not.toMatch(/people-logged|corroborated|listed index|Source read/);
-    expect(result).toMatchObject({ priceEvidence: [
+    expect(result.priceEvidence).toMatchObject([
       { kind: "community-category", category: "beer", priceGbp: 5.4, serving: null },
-      { kind: "listed-pint", category: "beer", priceGbp: 5, serving: "pint", reportedAt: null },
-    ] });
+    ]);
   });
 
   it("requires recorded food availability for a cheapest-pint request with food", async () => {

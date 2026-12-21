@@ -2,12 +2,15 @@ import { useCallback, useEffect, useState } from "react";
 
 import type { CityId } from "@/lib/cities";
 import { haversineKm } from "@/lib/haversine";
+import { basePubsWithLoggedPints } from "@/lib/loggedPints";
 import { WIDENED_RADIUS_KM } from "@/lib/nearMeAnswer";
 import { nearMePlace } from "@/lib/nearMePlace";
 import type { UkBasePub } from "@/lib/ukBasePubs";
 import { readBasePubsNear } from "@/lib/ukBasePubsNear";
 import { readCheapestPintPack } from "@/lib/useCheapestPintPack";
 import { LONGEST_SHOWN_WALK_KM } from "@/lib/walkMinutes";
+
+import { fetchLoggedPints } from "./fetchLoggedPints";
 
 type Place = { lat: number; lng: number };
 type Around = { uncovered: boolean; pubs: readonly UkBasePub[] };
@@ -28,8 +31,8 @@ function readAround(place: Place, cityId: CityId): Promise<Around | null> {
   if (last?.place.lat !== place.lat || last.place.lng !== place.lng || last.cityId !== cityId) {
     const around = cityCovers(place, cityId).then(async (covered) => {
       if (covered !== false) return covered && COVERED;
-      const pubs = await readBasePubsNear(place.lat, place.lng, LONGEST_SHOWN_WALK_KM);
-      return pubs && { uncovered: true, pubs };
+      const [pubs, logged] = await Promise.all([readBasePubsNear(place.lat, place.lng, LONGEST_SHOWN_WALK_KM), fetchLoggedPints()]);
+      return pubs && { uncovered: true, pubs: basePubsWithLoggedPints(pubs, new Map(logged?.map((pint) => [pint.venueId, pint]))) };
     }).catch(() => null);
     const read = { place, cityId, around };
     last = read;

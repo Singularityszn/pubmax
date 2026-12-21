@@ -224,11 +224,13 @@ export function LedgerPriceRecord({ venueId, sourcedPrice, bundle, publishedPric
   const publishedLane = publishedPrice.publishedLane?.lane === "estimate" && !readableBundle.estimate
     ? null : publishedPrice.publishedLane;
   const currentPriceGbp = priceLane ? venuePriceLaneObservedGbp(priceLane) : undefined;
+  // An unconfirmed report is the price only where no other price leads. Below another price it is one sentence.
+  const drinkerLeads = priceLane !== null && venuePriceLaneIsDrinkerLog(priceLane);
   const keepsEstimate = priceLane?.lane === "estimate";
   const publishedRecord = publicPint && publishedLane?.lane === "estimate" && !keepsEstimate ? null
     : <LedgerPublishedPriceRecord publishedLane={publishedLane} listedPint={listedPint} venueId={venueId} />;
   const reportRecord = publicPint ? <>
-    {(keepsEstimate || holdsReport) && (publicPint.split || publicPint.priceGbp !== null) ? (
+    {!drinkerLeads && (publicPint.split || publicPint.priceGbp !== null) ? (
       <p>{loggedPricesSentence(publicPint.split?.prices ?? [publicPint.priceGbp!])}</p>
     ) : publicPint.split ? <p>{joinPriceFigures(publicPint.split.prices)}</p> : publicPint.priceGbp !== null ? (
       <p><PriceBadge>{formatGbp(publicPint.priceGbp)}</PriceBadge>{" "}{displayDrinkName(publicPint.drink) || "Beer"} · Pint</p>
@@ -241,7 +243,7 @@ export function LedgerPriceRecord({ venueId, sourcedPrice, bundle, publishedPric
   return (
     <section className="ledgerSection" aria-labelledby="ledgerPriceHeading">
       <h2 className="ledgerSectionTitle" id="ledgerPriceHeading">Price record</h2>
-      {priceLane && !keepsEstimate && venuePriceLaneIsDrinkerLog(priceLane) ? <>{reportRecord}{publishedRecord}</> : <>{publishedRecord}{holdsReport ? null : reportRecord}</>}
+      {drinkerLeads ? <>{reportRecord}{publishedRecord}</> : <>{publishedRecord}{holdsReport ? null : reportRecord}</>}
       {!priceLane && state.status === "ready" && state.log.publicPricePresence === "absent" ? <p>No pint price is on record yet.</p>
         : !priceLane && state.status === "ready" && state.log.publicPricePresence === "present" ? <p>A public price is on record.</p>
         : !priceLane && (state.status === "unavailable" || state.status === "ready") ? <p role="status">

@@ -8,13 +8,15 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/near",
   useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
 }));
-const index = vi.hoisted(() => ({ rows: [] as unknown[] }));
+const index = vi.hoisted(() => ({ rows: [] as unknown[], listed: [] as unknown[] }));
 vi.mock("@/lib/venuesSlim", async (original) => ({
   ...(await original<object>()),
   loadSlimVenuesForCityResult: async () => ({ rows: index.rows, status: "ready" }),
+  loadNearbyPricedVenues: async () => ({ rows: index.listed, status: "ready" }),
 }));
 
 import { GET } from "@/app/api/near-price-trust/route";
+import { loadNearbyVenues } from "@/components/nearme/loadNearVenues";
 import NearMeNow from "@/components/nearme/NearMeNow";
 import RegionalPints from "@/components/nearme/RegionalPints";
 import { addPintDrop, __resetPintDrops } from "@/lib/pintDrops";
@@ -75,6 +77,28 @@ it("shows and shares a price that two drinkers logged, as the map does", async (
   expect(answer.headers.get("cache-control")).toContain("no-store");
   expect((await answer.json()).results).toMatchObject([{ venueId: PRICED, price: 5.55 }]);
   expect(await openNear()).toBe("£5.55");
+});
+
+it("adds a logged pub to the Nearby list, whose file holds only listed prices", async () => {
+  const listed = { id: "venue-listed", name: "Listed", lat: 51.5, lng: -0.1, cheapestPrice: 4.9, cheapestPint: "London Pride" };
+  index.listed = [listed];
+  const { rows } = await loadNearbyVenues("london");
+  expect(rows[0]).toBe(listed);
+  expect(rows.slice(1)).toMatchObject([{ id: PRICED, cheapestPrice: 5.55 }]);
+});
+
+it("holds the pubs that only the UK layer has", async () => {
+  const id = "venue-uk-w350053422";
+  const createdAt = new Date(Date.now() - 60_000).toISOString();
+  const confirmation = { confirmationId: "uk", confirmedAt: createdAt, basis: "second_reporter", confirmingDropId: "uk-b" } as const;
+  for (const drop of ["uk-a", "uk-b"]) {
+    addPintDrop({
+      id: drop, venueId: id, handle: drop, drink: "Lager", priceGbp: 4.49, passedDownNote: "", era: "",
+      provenance: "contributor", status: "visible", visibility: "public", createdAt, confirmation,
+    });
+  }
+  const answer = await GET(new Request("http://localhost/api/near-price-trust?logged=1"));
+  expect((await answer.json()).results).toContainEqual(expect.objectContaining({ venueId: id, price: 4.49 }));
 });
 
 it("keeps the listed price when the logged prices cannot be read", async () => {

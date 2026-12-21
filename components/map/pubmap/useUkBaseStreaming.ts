@@ -18,10 +18,12 @@ import {
   type UkBaseStreamStatus,
 } from "@/lib/ukBasePubs";
 import type { UkBaseKindFilter } from "@/lib/ukBaseKindFilter";
+import { basePubPint, basePubsWithLoggedPints } from "@/lib/loggedPints";
 import { isUkBaseListedPint } from "@/lib/ukBaseListedPrice.mjs";
 import { discardBody } from "@/lib/responseBody";
 import { useUkBaseOverview } from "./useUkBaseOverview";
 import { useBasePricePresence } from "./useBasePricePresence";
+import { useLoggedBasePints } from "./useLoggedBasePints";
 import type { VenueSignal } from "@/lib/venueSignal";
 
 // Streams the UK base layer (lib/ukBasePubs.ts) into the map's `uk-base`
@@ -286,6 +288,7 @@ export function useUkBaseStreaming({
   onStatusChange,
 }: Options): UkBaseStreamState {
   const showListedPints = !spoonsValue && !favoritePint && (!drinkCategory || drinkCategory === "beer");
+  const loggedPints = useLoggedBasePints(showListedPints && !held && !suspended, provisionalVenueIds);
   const loaderRef = useRef<UkBaseLoader | null>(null);
   const restoreIdRef = useRef<string | null>(restoreId);
   const onRestorePubRef = useRef(onRestorePub);
@@ -305,7 +308,7 @@ export function useUkBaseStreaming({
     const evidence = new Map<string, string>();
     if (showEstimates && !suspended && !spoonsValue && published.scopeKey === scopeKey) {
       for (const pub of published.pubs) {
-        if (!pub.estimate || pub.listedPint || !published.visibleIds?.has(pub.id)) continue;
+        if (!pub.estimate || basePubPint(pub) || !published.visibleIds?.has(pub.id)) continue;
         ids.push(pub.id);
         // No signal and no provisional report is the same evidence as an empty pub sheet.
         const signal = venueSignals?.get(pub.id);
@@ -337,7 +340,7 @@ export function useUkBaseStreaming({
   const publish = useCallback(
     (nextPubs: UkBasePub[], status: UkBaseStreamStatus) => {
       const searchable = ukBasePubsForDrawableVenues(
-        nextPubs,
+        basePubsWithLoggedPints(nextPubs, loggedPints),
         drawableVenueIds,
         maxListedPrice,
         showListedPints,
@@ -380,6 +383,7 @@ export function useUkBaseStreaming({
       applyToMap,
       drawableVenueIds,
       kindFilter,
+      loggedPints,
       mapRef,
       maxListedPrice,
       provisionalVenueIds,

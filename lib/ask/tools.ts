@@ -522,7 +522,9 @@ async function toolVenuePrices(
   }));
 
   curatedCard.priceContext = true;
-  const cards = [...communityCards, curatedCard];
+  // A logged pint is the price on the map, so the listed one does not stand beside it.
+  const listedPrice = trusted.some((price) => price.drinkCategory === "beer") ? null : recordedPrice;
+  const cards = listedPrice === recordedPrice ? [...communityCards, curatedCard] : communityCards;
   const provenance: AskProvenance[] = [
     directoryProvenance(),
     ...communityCards
@@ -540,7 +542,7 @@ async function toolVenuePrices(
 
   const priceAnswer =
     trusted.length > 0
-      ? `${venue.name}: ${[...trusted.map((price) => formatGbp(price.priceGbp)), ...(recordedPrice !== null ? [formatGbp(recordedPrice)] : [])].join(", ")}.`
+      ? `${venue.name}: ${[...trusted.map((price) => formatGbp(price.priceGbp)), ...(listedPrice !== null ? [formatGbp(listedPrice)] : [])].join(", ")}.`
       : recordedPrice !== null
         ? `${venue.name}: pint ${formatGbp(recordedPrice)}.`
         : estimate
@@ -571,7 +573,7 @@ async function toolVenuePrices(
     cards,
     priceEvidence: [
       ...trusted.map((price, index) => communityCategoryEvidence(`${venue.id}:c-${index}`, venue.id, price)),
-      ...(recordedPrice !== null ? [listedPintEvidence(`${venue.id}:curated`, venue.id, recordedPrice)] : []),
+      ...(listedPrice !== null ? [listedPintEvidence(`${venue.id}:curated`, venue.id, listedPrice)] : []),
     ],
     proposals,
     answerHint,

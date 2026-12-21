@@ -691,7 +691,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
     secondaryStreamsHeld, viewShardsLanding, mapRecoverySlow, mapLoadingActive,
   } = model.viewport;
   const {
-    venues, pubVenues, venueById, zoneIndex, venueSignals, effectiveMapFilters, openNowStateById,
+    venues, searchVenues, pubVenues, venueById, zoneIndex, venueSignals, effectiveMapFilters, openNowStateById,
     nearbyMapResultForView, nearMeFilters, nearMeCount, setNearMeListed, kindVisibleMapVenues, priceBanded, canvasVenues, experienceLensPrices,
     activeLensPrices, activeLensNoun, mapVenueListVenues, mapVenueListInput, explorePin, setExplorePin,
     baseKindFilter, hiddenOverview, renderedBasePubs, ukBaseStatus, residentUkBasePubs,
@@ -2732,7 +2732,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
       cityId,
       query: filters.query,
       onQueryChange: changeMapSearchQuery,
-      venues: limitedCoverageSearch ? NO_SEARCH_VENUES : venues,
+      venues: limitedCoverageSearch ? NO_SEARCH_VENUES : searchVenues,
       drinkCategory: filters.drinkCategory,
       localities: limitedCoverageSearch ? NO_LOCALITIES : localities,
       places: ukPlaces,

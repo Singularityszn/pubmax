@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import { currentBaseListedPint } from "@/lib/ukBasePublishedPrices";
+import { basePubsWithLoggedPints } from "@/lib/loggedPints";
+import { buildUkBasePubListModel } from "@/lib/mapVenueList";
 import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
 import { parseUkBaseShard, ukBasePubsForDrawableVenues, ukBasePubsToGeoJSON } from "@/lib/ukBasePubs";
 import { ukBaseListedPintsMatchShard } from "@/lib/ukBaseListedPrice.mjs";
@@ -16,6 +18,13 @@ describe("listed prices on UK base pubs", () => {
     expect(feature?.properties).toMatchObject({ listedPriceGbp: 5.35, listedPriceLabel: "£5.35" });
     expect(old?.properties).toMatchObject({ listedPriceGbp: 4.75, listedPriceLabel: "£4.75" });
     expect(ukBasePubsForDrawableVenues(pubs, new Set(), 5).map((pub) => pub.id)).toEqual(["venue-uk-n43"]);
+  });
+  it("paints the pint that drinkers logged in place of the listed one", () => {
+    const [anchor] = parseUkBaseShard({ pubs: [["n42", "The Anchor", "", 49.9, -6.3, ""]], listedPints: { n42: [535, "2026-01-01"] } });
+    const pubs = basePubsWithLoggedPints([anchor!], new Map([[anchor!.id, { venueId: anchor!.id, price: 4.49, publisher: null, observedAt: "2026-12-20T20:00:00Z" }]]));
+    expect(ukBasePubsToGeoJSON(pubs).features[0]?.properties).toMatchObject({ listedPriceGbp: 4.49, listedPriceLabel: "£4.49" });
+    expect(ukBasePubsForDrawableVenues(pubs, new Set(), 5)).toHaveLength(1);
+    expect(buildUkBasePubListModel(pubs, [-6.3, 49.9]).rows[0]).toMatchObject({ priceLabel: "£4.49" });
   });
   it("retains listed prices with empty or invalid dates through the shard", () => {
     for (const date of ["", "invalid", "2999-01-01"]) {

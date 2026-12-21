@@ -5,6 +5,7 @@ import { formatGbp, formatPence } from "@/lib/formatGbp";
 import { buildLogNearbyCandidates, type LogNearbyCandidate } from "@/lib/mapLogIntent";
 import { haversineKm } from "@/lib/haversine";
 import type { LondonVenue } from "@/lib/londonVenueShards";
+import { basePubPint } from "@/lib/loggedPints";
 import type { UkBasePub } from "@/lib/ukBasePubs";
 import { hasPintPriceSemantics, type Venue } from "@/lib/venues";
 import {
@@ -455,7 +456,7 @@ export function buildUkBasePubListModel(
   // street says nothing a reader can act on.
   const listed = pubs.filter((pub) => !pub.unnamed);
   const rows = listed.map<UkBasePubListRow>((pub) => {
-    const pint = pub.listedPint;
+    const pint = basePubPint(pub);
     return {
       id: pub.id,
       name: pub.name,

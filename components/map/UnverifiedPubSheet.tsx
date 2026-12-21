@@ -36,6 +36,7 @@ import {
 
 import type { CommunityPrice } from "@/lib/communityPrice";
 import { basePubPrice } from "@/lib/basePubPrice";
+import { loggedPricesSentence } from "@/lib/pintDropAgreement";
 import type { PintTrustSignalFields } from "@/lib/pintTrust";
 import type { VenueDropReadStatus } from "@/lib/venueDropRead";
 import { PRICE_PENDING_LINE } from "@/lib/venuePriceLane";
@@ -76,7 +77,7 @@ type UnverifiedPubSheetProps = {
   priceRequested?: boolean;
   communityPrices: CommunityPricesState;
   /** This pub's Pint Drops, read once by `usePintDrops`. */
-  dropPrice?: Pick<PintTrustSignalFields, "latestContributorPrice" | "latestContributorAt"> | null;
+  dropPrice?: Partial<PintTrustSignalFields> | null;
   dropReadStatus?: VenueDropReadStatus;
   experienceLens?: MapExperienceLens;
   /** Selected-drink map lens (e.g. coffee). Never the no-alcohol experience. */
@@ -430,13 +431,13 @@ export default function UnverifiedPubSheet({
   const estimateEvidence = useMemo(() => rows?.length ? new Map([[pub.id, JSON.stringify(rows)]]) : new Map<string, string>(), [pub.id, rows]);
   const presence = useBasePricePresence(estimateIds, estimateEvidence);
   const lensReport = freshestCommunityPrice(lensCommunityRows(rows, experienceLens, drinkLensCategory));
-  const { lead, note } = pintView
+  const { lead, note, dropNote } = pintView
     ? basePubPrice({
         rows, drop: dropPrice, presence: presence.get(pub.id), readsAnswered: readStatus === "ready",
         listed: visibleListedPint(listed, pub.id), listedOnRecord: Boolean(pub.listedPint),
         estimate: pub.estimate ? { ...pub.estimate, basis: `${pub.estimate.basis}:${pub.estimate.detail}` } : null,
       })
-    : { lead: lensReport ? { kind: "logged" as const, priceGbp: lensReport.priceGbp, report: lensReport } : { kind: "none" as const }, note: null };
+    : { lead: lensReport ? { kind: "logged" as const, priceGbp: lensReport.priceGbp, report: lensReport } : { kind: "none" as const }, note: null, dropNote: null };
   // A base pub's id names no city, so the area answers null and the band is cut
   // from the whole dataset (review finding F-21). Taken once, so the plaque's
   // colour and its own sentence cannot come from two readings.
@@ -448,8 +449,9 @@ export default function UnverifiedPubSheet({
   // OSM states a pub or a bar, and the sheet says which. Calling a bar a pub is
   // a claim a reader can check on the pavement outside.
   const placeNoun = pub.kind === "bar" ? "bar" : "pub";
-  const loggedNote = note ? <LoggedPriceNote price={note} communityPrices={communityPrices} venueName={pub.name} /> : null;
-  const tag = sheetTag(lead.kind !== "none" || Boolean(note), hasMenu, readStatus);
+  const loggedNote = note ? <LoggedPriceNote price={note} communityPrices={communityPrices} venueName={pub.name} />
+    : dropNote ? <small>{loggedPricesSentence(dropNote)}</small> : null;
+  const tag = sheetTag(lead.kind !== "none" || Boolean(loggedNote), hasMenu, readStatus);
 
   const priceEntry = (
     <VenueSheetPriceEntry
