@@ -109,7 +109,7 @@ function halvesOf(local: HoldStorage, session: HoldStorage | null, device: Devic
 }
 
 /** A form that was opened and left empty saves a draft too, and that is not a Plan. */
-function emptyDraft(key: string, value: string): boolean {
+export function emptyDraft(key: string, value: string): boolean {
   if (key !== PLAN_DRAFT_KEY && key !== PLAN_DRAFT_V2_KEY) return false;
   try {
     const saved = JSON.parse(value);
