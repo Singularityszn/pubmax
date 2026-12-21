@@ -5,7 +5,7 @@ import type { Route } from "next";
 
 export const MY_LIST_TABS = [
   { id: "been", label: "Been" },
-  { id: "want", label: "Want to try" },
+  { id: "want", label: "Want to visit" },
   { id: "crawls", label: "Crawls" },
 ] as const;
 

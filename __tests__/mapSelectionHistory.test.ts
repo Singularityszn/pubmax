@@ -66,6 +66,13 @@ describe("searchHasSelection", () => {
 });
 
 describe("cleanMapUrl", () => {
+  it("keeps a sign-in save only with the original selection", () => {
+    const search = "?sel=pub-a&savePub=receipt";
+    expect(cleanMapUrl("/map", search)).toBe("/map");
+    expect(browseSelectionUrl("/map", search, "pub-a")).toBe(`/map${search}`);
+    expect(browseSelectionUrl("/map", search, "pub-b")).toBe("/map?sel=pub-b");
+  });
+
   it("does not carry pub A's table ask or offer through Back and selection of pub B", () => {
     const back = new URL(cleanMapUrl("/map", "?sel=pub-a&table=8&offer=1797804000000&food=1"), "https://pubmaxxing.com");
     expect(back.pathname + back.search).toBe("/map?food=1");

@@ -15,15 +15,20 @@ export declare function pinnedReadingKeys(
   curatedPinned: Iterable<string>,
 ): Set<string>;
 
+export type PartialBeerList = {
+  kind: "rotating" | "featured";
+  servings: ReadonlySet<string>;
+};
+
 export declare function beerBoardServings(
   heldRows: Iterable<UkPriceBundleRow>,
   curatedDays: ReadonlyMap<string, string>,
-): Map<string, Set<string>>;
+): Map<string, PartialBeerList>;
 
 export declare function datedListing(
   row: UkPriceBundleRow,
   sourceId: string,
   previousSnapshot: boolean | undefined,
   baselineDays: ReadonlyMap<string, string>,
-  beerBoards: ReadonlyMap<string, ReadonlySet<string>>,
+  beerBoards: ReadonlyMap<string, PartialBeerList>,
 ): UkPriceBundleRow | null;

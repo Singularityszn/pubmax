@@ -23,6 +23,7 @@ import {
 import CommandPaletteProvider from "@/components/command/CommandPaletteProvider";
 import { PRODUCTION_SITE_ORIGIN } from "@/lib/siteUrlConfig.mjs";
 import { siteJsonLd } from "@/lib/siteJsonLd";
+import { SITE_PRODUCT_DESCRIPTION } from "@/lib/siteProductCopy";
 import JsonLd from "@/components/seo/JsonLd";
 import { serializeInlineScriptJson } from "@/lib/inlineScriptJson";
 import EntryBootStamp from "@/components/native/EntryBootStamp";
@@ -195,6 +196,8 @@ const rootFontFamilies = {
 // Share cards still stamp Bungee, from the vendored TTF satori reads
 // (lib/ogBrand.tsx), which no browser downloads.
 
+const SITE_TITLE = "PUBMAXX: London pub map and drink prices";
+
 export const metadata: Metadata = {
   // Single-owner production origin (lib/siteUrlConfig.mjs). Relative
   // alternates.canonical on every indexable page resolve here, so a preview
@@ -213,11 +216,10 @@ export const metadata: Metadata = {
     },
   },
   title: {
-    default: "PUBMAXX: listed pint prices on an interactive map",
+    default: SITE_TITLE,
     template: "%s | PUBMAXX",
   },
-  description:
-    "PUBMAXX is a price-aware London pub map: listed pint prices, what's on tonight, and crawl plans.",
+  description: SITE_PRODUCT_DESCRIPTION,
   manifest: "/manifest.webmanifest",
   appleWebApp: {
     capable: true,
@@ -229,9 +231,8 @@ export const metadata: Metadata = {
     statusBarStyle: "black-translucent",
   },
   openGraph: {
-    title: "PUBMAXX: listed pint prices on an interactive map",
-    description:
-      "Listed pint prices on an interactive map. Plan a crawl with your mates.",
+    title: SITE_TITLE,
+    description: SITE_PRODUCT_DESCRIPTION,
     url: PRODUCTION_SITE_ORIGIN,
     siteName: "PUBMAXX",
     type: "website",
@@ -246,9 +247,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "PUBMAXX: listed pint prices on an interactive map",
-    description:
-      "Listed pint prices on an interactive map. Plan a crawl with your mates.",
+    title: SITE_TITLE,
+    description: SITE_PRODUCT_DESCRIPTION,
     images: ["/og.png?v=20260715-coral"],
   },
   icons: {

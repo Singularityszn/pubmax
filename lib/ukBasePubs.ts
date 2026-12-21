@@ -65,8 +65,13 @@ const UK_BASE_URL_PREFIX =
 // what a venue id says about where it is, and re-exported here so this layer's
 // own callers keep their import (review finding F-21).
 export { UK_BASE_ID_PREFIX };
-/** Maximum stable base ids one viewport visibility read may carry. */
+/** Maximum stable base ids one store read and one budget unit may cover. */
 export const MAX_PROVISIONAL_BASE_VENUE_IDS = 64;
+/**
+ * Maximum base ids one map visibility request may carry. 256 base ids keep the
+ * URL under 8 KB. The server reads and budgets them in store-sized groups.
+ */
+export const MAX_BASE_VENUE_IDS_PER_REQUEST = 256;
 
 /**
  * What OSM states this place is. `amenity=pub` and `amenity=bar` are two
@@ -115,6 +120,7 @@ const reviewedNames = new Map<string, readonly [string, string]>([
   ["n583285623", ["Number 15", "Fifteens of St Annes"]], // 42 St Annes Road West, FHRS 109694
   ["n3098361757", ["The Old Falcon", "The Butchers Dog"]], // 57 Market Place, FHRS 1254890
   ["n429269516", ["The Pike & Heron", "New Inn"]], // Market Place, Hornsea, Historic England 1249384
+  ["w156734417", ["The Craft Beer Co", "The Catherine Eddowes"]], // 29-31 Mitre Street, London CAMRA update 292133
 ]);
 
 export function currentUkPubName(osmRef: string, mappedName: string): string {

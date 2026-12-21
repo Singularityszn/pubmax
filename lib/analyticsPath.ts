@@ -5,8 +5,12 @@ const PAGEVIEW_STATIC_SURFACES = new Set([
   "/borough",
   "/contributors",
   "/crawls",
+  "/credits",
+  "/feedback",
+  "/founders",
   "/guides",
   "/historic",
+  "/how-we-estimate",
   "/map",
   "/messages",
   "/moment",
@@ -17,16 +21,21 @@ const PAGEVIEW_STATIC_SURFACES = new Set([
   "/pint-index",
   "/places",
   "/plan",
+  "/price-pulse",
   "/privacy",
   "/profile",
+  "/pub-crawl-cost",
   "/pubs",
   "/rounds",
   "/social",
+  "/spoons-value",
   "/stations",
   "/terms",
+  "/time-machine",
   "/today",
   "/tonight",
   "/tools",
+  "/updates",
   "/we-are-out",
   "/you",
 ]);
@@ -37,6 +46,7 @@ const PAGEVIEW_DYNAMIC_SURFACES: readonly [RegExp, string][] = [
   [/^\/area\/[^/]+\/drink\/[^/]+$/, "/area/[slug]/drink/[brand]"],
   [/^\/bar-tab\/[^/]+$/, "/bar-tab/[id]"],
   [/^\/borough\/[^/]+$/, "/borough/[slug]"],
+  [/^\/borough\/[^/]+\/drink\/[^/]+$/, "/borough/[slug]/drink/[brand]"],
   [/^\/crawls\/[^/]+$/, "/crawls/[slug]"],
   [/^\/drink\/[^/]+$/, "/drink/[slug]"],
   [/^\/historic\/[^/]+$/, "/historic/[slug]"],
@@ -46,12 +56,16 @@ const PAGEVIEW_DYNAMIC_SURFACES: readonly [RegExp, string][] = [
   [/^\/messages\/[^/]+$/, "/messages/[id]"],
   [/^\/p\/[^/]+$/, "/p/[id]"],
   [/^\/pint-index\/[^/]+$/, "/pint-index/[month]"],
+  [/^\/places\/[^/]+$/, "/places/[city]"],
+  [/^\/places\/[^/]+\/drink\/[^/]+$/, "/places/[city]/drink/[brand]"],
   [/^\/plan\/[^/]+$/, "/plan/[id]"],
   [/^\/plan\/[^/]+\/recap$/, "/plan/[id]/recap"],
   [/^\/pubs\/[^/]+$/, "/pubs/[id]"],
   [/^\/recap\/[^/]+$/, "/recap/[storyId]"],
   [/^\/rounds\/[^/]+$/, "/rounds/[code]"],
+  [/^\/routes\/[^/]+$/, "/routes/[slug]"],
   [/^\/stations\/[^/]+$/, "/stations/[slug]"],
+  [/^\/stations\/[^/]+\/drink\/[^/]+$/, "/stations/[slug]/drink/[brand]"],
   [/^\/u\/[^/]+$/, "/u/[handle]"],
   [/^\/u\/[^/]+\/lists\/[^/]+$/, "/u/[handle]/lists/[listType]"],
 ];
@@ -79,6 +93,12 @@ export function analyticsReferrerFromUrl(value: unknown, currentUrl: unknown): s
   if (!current || referrer.origin !== current.origin) return referrer.origin;
   const surface = analyticsPageviewSurfaceFromPath(referrer.pathname);
   return surface ? `${referrer.origin}${surface}` : null;
+}
+
+/** A relay or early exit can start the session before the browser SDK does. */
+export function analyticsReferrerProperties(value: unknown, currentUrl: string) {
+  const referrer = analyticsReferrerFromUrl(value, currentUrl);
+  return referrer ? { $referrer: referrer, $referring_domain: new URL(referrer).hostname } : {};
 }
 
 /**

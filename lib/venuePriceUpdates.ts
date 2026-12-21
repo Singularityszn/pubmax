@@ -56,22 +56,7 @@ export function venueDisplayMenuUpdates(rows: readonly UkPriceBundleRow[], now =
     if (!isDrinkCategory(row.category) || !row.drinkLabel || !row.sourceUrl || !row.publisher || !isListedMenuRow(row)) return [];
     // A lone legacy column has no reliable menu context.
     if (row.priceColumn !== undefined && (!row.menuOnly || row.lane !== "site-harvest")) return [];
-    // The legacy reader can mistake a coffee liqueur or its neighbour for coffee.
-    // Only plain named coffee servings cross this display adapter.
-    if (row.category === "coffee" && !plainCoffeeLabel(row.drinkLabel)) return [];
-    const label = row.drinkLabel.trim();
-    // The leading hash is part of the printed wine name at Rumour.
-    const winePunctuation = row.category === "wine" && (
-      /^'[A-Z]' [A-Z][a-z]/.test(label) || (row.lane === "site-harvest" && label === "#Lou by Peyrassol Rosé")
-    );
-    // A reviewed wine table can give a complete name in lowercase, including iVersi.
-    const listedWine = row.category === "wine" && row.lane === "listing-site" && row.publisher === "PubWatch UK" && !hasFoodWords(label) &&
-      /^https:\/\/pubwatchuk\.co\.uk\/[a-z-]+\/venue\/[a-z0-9-]+--[nwr]\d+$/.test(row.sourceUrl);
-    // Some wine names begin with an elided particle, such as d’Iatra.
-    const wineName = row.lane === "site-harvest" && row.category === "wine" && /^d['’]\p{Lu}\p{Ll}/u.test(label) && !hasFoodWords(label);
-    if ((!winePunctuation && /^[^\p{L}\p{N}]/u.test(label)) || (!listedWine && !wineName && /^\p{Ll}/u.test(label)) ||
-        isNonDrinkMenuItem(label)) return [];
-    if (row.category === "alcohol-free" && !isEligibleNoLowLabel(label, row.servingSize)) return [];
+    if (!isMenuDrinkName(row, row.drinkLabel.trim())) return [];
     const servingSize = row.priceColumn === undefined ? row.servingSize : columnPriceLabel(row.priceColumn);
     const update: DrinkPriceUpdate = { venueKey: row.venueId, drinkName: row.drinkLabel, category: row.category, priceGbp: row.priceGbp, source: { label: row.publisher, url: row.sourceUrl, licence: "Published menu price facts" }, observedAt: row.observedAt ?? "", lane: "publisher", ...(servingSize ? { servingSize } : {}) };
     if (row.menuOnly) update.menuOnly = true;
@@ -85,12 +70,41 @@ export function venueDisplayMenuUpdates(rows: readonly UkPriceBundleRow[], now =
   });
 }
 
+function isMenuDrinkName(row: UkPriceBundleRow, label: string): boolean {
+  // The operators print these spellings in their coffee sections. Keep each
+  // ambiguous label tied to the exact menu and branch that supplied it.
+  // Ignore a final (V) only for this check. Keep the printed label on the menu.
+  if (row.category === "coffee" && !plainCoffeeLabel(label) && !plainCoffeeLabel(label.replace(/\s+\(V\)$/i, ""))) {
+    if (row.lane !== "site-harvest") return false;
+    if (label === "Cafeteria") return row.venueId === "venue-uk-n956476073" &&
+      row.sourceUrl === "https://menus.the-roseandcrown.co.uk/menu/dessert-menu/";
+    return label === "Late" && row.venueId === "venue-uk-n531918990" &&
+      row.sourceUrl === "https://www.stackpoleinn.co.uk/pdf/5e269ef2578c2863aae6f5e6b445ac64.pdf";
+  }
+  // The leading hash is part of the printed wine name at Rumour.
+  const winePunctuation = row.category === "wine" && (
+    /^'[A-Z]' [A-Z][a-z]/.test(label) || (row.lane === "site-harvest" && label === "#Lou by Peyrassol Rosé")
+  );
+  // A reviewed wine table can give a complete name in lowercase, including iVersi.
+  const listedWine = row.category === "wine" && row.lane === "listing-site" && row.publisher === "PubWatch UK" && !hasFoodWords(label) &&
+    /^https:\/\/pubwatchuk\.co\.uk\/[a-z-]+\/venue\/[a-z0-9-]+--[nwr]\d+$/.test(row.sourceUrl ?? "");
+  // Keep the operator's casing on d’Iatra wines and the anCnoc whisky.
+  const printedName = row.lane === "site-harvest" && (
+    (row.category === "wine" && /^d['’]\p{Lu}\p{Ll}/u.test(label) && !hasFoodWords(label)) ||
+    (row.category === "whisky" && label === "anCnoc Peated Sherry")
+  );
+  if ((!winePunctuation && /^[^\p{L}\p{N}]/u.test(label)) || (!listedWine && !printedName && /^\p{Ll}/u.test(label)) ||
+      isNonDrinkMenuItem(label)) return false;
+  if (row.category === "alcohol-free" && !isEligibleNoLowLabel(label, row.servingSize)) return false;
+  return true;
+}
+
 function isEligibleNoLowLabel(label: string, servingSize: string | undefined): boolean {
   // A large pack in a label does not establish the serving sold at this price.
   if (!servingSize && /\b(?:[7-9]\d\s*cl|[7-9]\d{2}\s*ml)\b/i.test(label)) return false;
   if (/^(?:non[- ]alcoholic|alcohol[- ]free)(?:\s+(?:bottles?|beers?|wines?|drinks?))*$/i.test(label) || /\b(?:price range|beer and cider|sparkling wines|mocktails)\b/i.test(label)) return false;
   // These exact names appear under no-alcohol headings on the operator menus.
-  const namedNoLow = /^(?:no-jito|marg-no-rita|nozeco|clean co clean t tequila)$/i.test(label);
+  const namedNoLow = /^(?:no-jito|marg-no-rita|nozeco|clean co clean t tequila|strykk not gin|botivo|tanqueray zero gin)$/i.test(label);
   if (!namedNoLow && !isNonAlcoholicDrink(label) &&
       (!/\s/.test(label) || /\b(?:sherry|liqueur|tequila|vodka|gin|rum|whisk[ey]+)\b/i.test(label))) return false;
   for (const match of label.matchAll(/(?:^|[^\d.])(\d+(?:[.,]\d+)?)\s*%/g)) {
@@ -103,9 +117,12 @@ function plainCoffeeLabel(label: string): boolean {
   const name = label.trim();
   if (/^(?:americano with pouring cream|flat black|black tonic|ristretto|iced (?:black|white)|mocca)$/i.test(name)) return true;
   // Keep the operator's spelling. A coffee section can also contain liqueurs.
+  if (/^(?:(?:black|white) coffee \((?:regular|decaf)\)|caramel iced coffee|cafeti[èe]re coffee)$/i.test(name)) return true;
+  if (/^(?:iced oat vanilla latte|(?:tiramisu iced coffee|vanilla iced latte|iced biscoff® latte) \(V\))$/i.test(name)) return true;
+  if (/^jimmy['’]s iced coffee (?:original|caramel) 275ml$/i.test(name)) return true;
   if (/^(?:ice coffee|dry or long macchiato|salted caramel iced latte|espresso (?:single|double|macchiato)|coffee latte)$/i.test(name)) return true;
   if (/^(?:(?:three peaks blend )?cafeti[èe]re|cup of coffee|capuccino|cappucino|decaff(?:e)?inated coffee|turkish coffee)$/i.test(name)) return true;
-  if (/^(?:black\/americano coffee|americano w\/milk)$/i.test(name)) return true;
+  if (/^(?:black\/americano coffee|americano (?:w\/|with )milk)$/i.test(name)) return true;
   if (/^(?:americano|floater) coffee$/i.test(name)) return true;
   if (/^pumpkin spice latte$/i.test(name)) return true;
   if (/^(?:iced )?caramel macchiato$/i.test(name)) return true;
@@ -113,11 +130,12 @@ function plainCoffeeLabel(label: string): boolean {
   if (/^iced (?:biscoff latte|vanilla latte - oat drink)$/i.test(name)) return true;
   if (/^(?:(?:decaf|large) )?(?:white|black|oat drink|decaff) americano$/i.test(name)) return true;
   if (/^(?:americano white|decaf cappucino|lavazza decaf coffee|large (?:cafe latte|cappuccino|mocha|espresso))$/i.test(name)) return true;
-  if (/^(?:latte macchiato|double espresso macchiato|café americano|caff[eé] latte)$/i.test(name)) return true;
+  if (/^(?:latte macchiato|double espresso macchiato|café americano|caff[eéè] latte)$/i.test(name)) return true;
   if (/^(?:hazelnut|toffee nut) latte$/i.test(name)) return true;
   if (/^(?:iced )?(?:caramel|vanilla) latte$/i.test(name)) return true;
   if (/^(?:mochaccino|(?:black|white) coffee|instant coffee|taylor['’]s coffee|cafeti[èe]re for (?:one|two))$/i.test(name)) return true;
   if (/^(?:coffee \(cafeti[èe]re\)|selections of coffees)$/i.test(name)) return true;
   if (/^(?:fresh filter coffee|caf[ée] (?:latte|mocha(?: \(no cream\))?))$/i.test(name)) return true;
+  if (/^(?:(?:black|white) americano|americano (?:black|white)|iced black coffee)$/i.test(name)) return true;
   return /^(?:(?:single|double|iced|filter|decaf|oat)\s+){0,2}(?:espresso|americano|cappuccino|latte|flat white|mocha|matcha(?: latte)?|macchiato|cortado|coffee)$/i.test(name);
 }
