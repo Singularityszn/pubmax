@@ -96,7 +96,6 @@ export type SpoonsValueMapPub = Readonly<{
   venueId: string;
   milliunits: number;
   pence: number;
-  rankNumber: number;
 }>;
 
 // ---------------------------------------------------------------------------
@@ -224,18 +223,21 @@ export function parseSpoonsValuePack(value: unknown): SpoonsValuePack | null {
   };
 }
 
-/** Read the slim map lane, or an empty list. Rows are `[id, mu, pence, rank]`. */
+/**
+ * Read the slim map lane, or an empty list. Rows are `[id, mu, pence, rank]`.
+ * The rank is the imported edition's and stays behind: a closed pub moves the
+ * others up, and only `lib/spoonsValue.server.ts` knows which ones closed.
+ */
 export function parseSpoonsValueMapLane(value: unknown): SpoonsValueMapPub[] {
   if (!isRecord(value) || !Array.isArray(value.pubs)) return [];
   const out: SpoonsValueMapPub[] = [];
   for (const raw of value.pubs) {
     if (!Array.isArray(raw) || raw.length !== 4) continue;
-    const [venueId, milliunits, pence, rankNumber] = raw;
+    const [venueId, milliunits, pence] = raw;
     if (typeof venueId !== "string" || venueId === "") continue;
     if (!finiteInt(milliunits) || milliunits <= 0) continue;
     if (!finiteInt(pence) || pence <= 0) continue;
-    if (!finiteInt(rankNumber) || rankNumber <= 0) continue;
-    out.push({ venueId, milliunits, pence, rankNumber });
+    out.push({ venueId, milliunits, pence });
   }
   return out;
 }

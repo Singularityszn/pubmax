@@ -15,6 +15,7 @@ import {
 } from "@/lib/nearDeskVenues";
 import { rowsFromSlimPayload } from "@/lib/slimPayload";
 import { displayVenueName } from "@/lib/venueDisplay";
+import { isVerifiedClosedVenue } from "@/lib/verifiedClosedPubs";
 
 // The city slim-pack fallback for `find_desk`. London uses the Work Finder pack
 // and its shared parser below, which also admits pubs only when the pack records
@@ -44,7 +45,7 @@ function toDeskVenue(value: unknown): DeskVenue | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   const row = value as Record<string, unknown>;
   if (!isWorkFriendlyVenueKind(row.kind)) return null;
-  if (typeof row.id !== "string" || !row.id) return null;
+  if (typeof row.id !== "string" || !row.id || isVerifiedClosedVenue(row.id)) return null;
   if (typeof row.name !== "string" || !row.name) return null;
   if (typeof row.lat !== "number" || !Number.isFinite(row.lat)) return null;
   if (typeof row.lng !== "number" || !Number.isFinite(row.lng)) return null;

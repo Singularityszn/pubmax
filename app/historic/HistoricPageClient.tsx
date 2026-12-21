@@ -256,7 +256,7 @@ export default function HistoricPageClient({
                                 <FactCreditLine credit={credit} linkClassName="historicCite" />
                               </span>
                             ) : null}
-                            {pub.venueId ? (
+                            {pub.venueId && !pub.venueStatus ? (
                               <Link prefetch={false}
                                 className="historicMapLink"
                                 href={`/map?sel=${pub.venueId}`}
