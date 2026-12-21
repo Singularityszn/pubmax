@@ -78,6 +78,7 @@ import {
   fetchPlanSeat,
 } from "@/lib/planSessionCapability";
 import { planStopsAhead } from "@/lib/planStopsAhead";
+import { usePlanScheduledEnd } from "@/lib/usePlanScheduledEnd";
 import "./nightCrawl.css";
 
 const TFL_JOURNEY_PLANNER = "https://tfl.gov.uk/plan-a-journey/";
@@ -377,6 +378,7 @@ export default function NightCrawlMode({ planId, initialState }: { planId: strin
 
   const visitedPositions = planVisitedRevealPositions(plan);
   const stops = plan.stops;
+  usePlanScheduledEnd(plan.plan.startTime);
   const closures = new Map(planStopsAhead(plan, stops).map((stop) => [stop.position, stop.closure]));
   useCrawlOfflinePack(stops.map((stop) => stop.venueId));
   const stack = useMemo(

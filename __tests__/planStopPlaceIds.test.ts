@@ -33,7 +33,8 @@ vi.mock("@/lib/cultureCrawl.server", () => ({
       : [],
 }));
 
-import { canonicalPlanRoute, planStopResolver } from "@/lib/planRoute";
+import type { PlanState } from "@/lib/plan";
+import { canonicalPlanRoute, closedStopLine, pastClosedStops, planStopResolver } from "@/lib/planRoute";
 
 describe("plan stop ids", () => {
   it("resolves legacy venue references without rewriting revision-bound identities", async () => {
@@ -100,5 +101,25 @@ describe("plan stop ids", () => {
         { venueId: "venue-soho-tavern" },
       ]),
     ).resolves.toBeNull();
+  });
+
+  it("lets a new route keep a closed pub only where the saved plan holds it as history", async () => {
+    const closed = "venue-1fabngq";
+    const stops = [closed, "venue-camden-arms", "venue-soho-tavern"].map((venueId, position) => ({ venueId, venueName: venueId, position }));
+    const saved = (startTime: string, skipped: boolean) => async () => ({
+      plan: { id: "p", title: "Night", startTime, createdAt: startTime }, stops, crew: [], context: null, ending: null,
+      actions: skipped ? [{ id: "a", type: "skipped", stopPosition: 0, ending: null, createdAt: startTime }] : [],
+    }) as PlanState;
+    const route = [closed, "venue-camden-arms", "venue-angel-islington"];
+    const answer = async (read: () => Promise<PlanState | null>) => {
+      const past = await pastClosedStops(route, read);
+      return [(await canonicalPlanRoute(route, past))?.map((stop) => stop.venueId) ?? null, closedStopLine(route, past)];
+    };
+    const soon = new Date(Date.now() + 3_600_000).toISOString();
+    const refused = [null, "The Kentish Drovers is closed. Swap it for another pub, then save."];
+    expect(await answer(saved(soon, false))).toEqual(refused);
+    expect(await answer(async () => null)).toEqual(refused);
+    expect(await answer(saved(soon, true))).toEqual([route, null]);
+    expect(await answer(saved("2026-08-23T19:00:00.000Z", false))).toEqual([route, null]);
   });
 });

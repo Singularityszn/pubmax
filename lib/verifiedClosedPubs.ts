@@ -96,6 +96,11 @@ export function pubClosureLabel(id: string): string | null {
   return isVerifiedClosedVenue(id) ? confirmedPubClosure(id)?.label ?? "Closed" : null;
 }
 
+/** The same label as a sentence, where "Meet at" would send a person there. */
+export function closedPubLine(name: string, label: string): string {
+  return `${name} is ${label.toLowerCase()}.`;
+}
+
 /**
  * Drop pubs with a verified or sourced closure. The OSM row stays in
  * the shard; this only decides what the existing map loader may draw.

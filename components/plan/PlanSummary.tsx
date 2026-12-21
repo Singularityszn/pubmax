@@ -23,6 +23,7 @@ import { anchorConflictMessage, routeStopsFromGenerated } from "@/components/pla
 import { parsePlanCapabilitySnapshot, planCapabilityEvent, readPlanCapabilitySnapshot, restorePlanCapability, fetchPlanSeat } from "@/lib/planSessionCapability";
 import { clearPlanMemberProjectionRead, readPlanMemberProjection, useAccountScopedState, usePlanMemberRead } from "@/components/plan/usePlanMemberRead";
 import { planStopsAhead } from "@/lib/planStopsAhead";
+import { usePlanScheduledEnd } from "@/lib/usePlanScheduledEnd";
 import { setActivePlanRole } from "@/lib/activePlan";
 import { isPlanPreviewProjection, type PlanPrivacyPreviewDTO } from "@/lib/planPrivacy";
 import { planUsesPintPrices } from "@/lib/planGenerationDto";
@@ -251,6 +252,7 @@ function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId:
   const ownerKey = `${user?.id ?? "guest"}:${accountRevision}`;
   const view = planViewModel(state);
   const finished = isFinished(state);
+  usePlanScheduledEnd(state.plan.startTime);
   const tokenEvent = planCapabilityEvent(planId);
   const pendingEvent = `pubmax:pending-route:${planId}`;
   const capabilitySnapshot = useSyncExternalStore(

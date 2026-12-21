@@ -4,9 +4,10 @@ import { clientIp, hashIp } from "@/lib/supabase";
 import { isLimited } from "@/lib/pintDrops";
 import { publicApiError } from "@/lib/apiError";
 import { isPlanId } from "@/lib/plan";
-import { canonicalPlanRoute, closedStopLine } from "@/lib/planRoute";
+import { canonicalPlanRoute, closedStopLine, pastClosedStops } from "@/lib/planRoute";
 import { collaborationErrorResponse, collaborationIdempotencyKey } from "@/lib/planCollaborationHttp";
 import { planCollaborationStore } from "@/lib/planCollaborationStore";
+import { planStore } from "@/lib/planStore";
 import { planSeatToken } from "@/lib/planSeatAccount.server";
 import { cleanSelectedDrinkPriceEvidence } from "@/lib/planSelectedDrinkPriceEvidence";
 
@@ -22,8 +23,9 @@ export async function POST(request: Request, context: Context): Promise<Response
   if (!isPlanId(id)) return publicApiError("That Plan doesn't exist.", "PLAN_NOT_FOUND", 404);
   let body: Record<string, unknown>;
   try { body = requireJsonObject(await request.json()); } catch { return publicApiError("Malformed request body.", "MALFORMED_REQUEST", 400); }
-  const stops = await canonicalPlanRoute(body.stops);
-  const closedLine = stops ? null : closedStopLine(body.stops);
+  const past = await pastClosedStops(body.stops, () => planStore().get(id));
+  const stops = await canonicalPlanRoute(body.stops, past);
+  const closedLine = stops ? null : closedStopLine(body.stops, past);
   if (closedLine) return publicApiError(closedLine, "PLAN_ROUTE_INVALID", 400);
   const submitted = Array.isArray(body.stops) ? body.stops : [];
   const hintedStops = stops?.map((stop, position) => {
