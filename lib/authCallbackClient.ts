@@ -2,6 +2,8 @@ import type { AuthCallbackTokens } from "@/lib/authRedirect";
 import { isGoTrueUserBannedError } from "@/lib/authAccountBan";
 import { withAuthFetchTimeout } from "@/lib/authFetch";
 import type { DeviceAccountSwitchDeps, MintOutcome } from "@/lib/deviceAccountSwitch";
+import { noteLinkSignIn } from "@/lib/guestPlanProof";
+import { safeLocalStorage } from "@/lib/safeStorage";
 
 export type AuthSessionEstablishClient<SessionValue> = {
   setSession: (tokens: { access_token: string; refresh_token: string }) => Promise<{
@@ -152,11 +154,12 @@ export async function prepareAuthCallbackSession<SessionValue>(
   localAttemptOwned: boolean,
   mintSession: (refreshToken: string) => Promise<MintOutcome>,
   getUser: AuthCallbackUserLookup,
+  attemptId: string | null = null,
 ): Promise<PreparedAuthCallbackSession<SessionValue>> {
   if (localAttemptOwned) {
     return {
       status: "established",
-      result: await establishAuthCallbackSession(auth, tokens),
+      result: await completeLink(auth, tokens, attemptId),
     };
   }
 
@@ -191,11 +194,23 @@ export async function prepareAuthCallbackSession<SessionValue>(
     return {
       status: "confirmation-required",
       identity: { userId, label },
-      confirm: () => (inFlight ??= establishAuthCallbackSession(auth, verifiedTokens)),
+      confirm: () => inFlight ??= completeLink(auth, verifiedTokens, attemptId),
     };
   } catch {
     return { status: "verification-failed" };
   }
+}
+
+/** The tab that asked for this link may be waiting for its proof. A link that signed nobody in leaves none. */
+async function completeLink<SessionValue>(
+  auth: AuthSessionEstablishClient<SessionValue>,
+  tokens: AuthCallbackTokens,
+  attemptId: string | null,
+): Promise<AuthCallbackSessionResult<SessionValue>> {
+  const takeBack = noteLinkSignIn(safeLocalStorage(), attemptId, tokens.accessToken);
+  const result = await establishAuthCallbackSession(auth, tokens);
+  if (!result.session) takeBack();
+  return result;
 }
 
 /**
@@ -208,8 +223,8 @@ export async function establishAuthCallbackSession<SessionValue>(
   tokens: AuthCallbackTokens,
 ): Promise<AuthCallbackSessionResult<SessionValue>> {
   try {
-    const { withPlanPushAccount } = await import("@/lib/planPushRegistration");
-    const { data, error } = await withPlanPushAccount(tokens.accessToken, () => auth.setSession({
+    const { withTabSignIn } = await import("@/lib/planPushRegistration");
+    const { data, error } = await withTabSignIn(tokens.accessToken, () => auth.setSession({
       access_token: tokens.accessToken,
       refresh_token: tokens.refreshToken,
     }));

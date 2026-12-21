@@ -1,7 +1,10 @@
 import { signInForPlanner } from "./helpers/authDoubles";
 import { expect, test } from "./helpers/ownClientIp";
 import { pinLondonEvening, setFirstPintIn } from "./helpers/planFirstPint";
-import { completeRealPlanHostOnboarding, seedRealPlanHost } from "./helpers/realPlanAuth";
+import { completeRealPlanHostOnboarding, seedRealPlanHost, signInRealAccount } from "./helpers/realPlanAuth";
+
+// A production build lets the browser reach only hosted account servers, never the local one that /login needs here.
+test.use({ bypassCSP: true });
 
 // Locking the Plan needs an account the server verifies, so the journey signs
 // in a genuine disposable account at the Sign in step.
@@ -12,6 +15,21 @@ test.afterEach(async () => {
 
 test("a phone guest checks a price, plans with the pub, signs in, corrects an incomplete plan, locks it, and invites a mate", { tag: "@disposable-plan-auth" }, async ({ page, browser, ownClientIp }, testInfo) => {
   testInfo.setTimeout(120_000);
+  const anotherDevice = {
+    ...testInfo.project.use,
+    viewport: { width: 390, height: 844 },
+    extraHTTPHeaders: { ...testInfo.project.use.extraHTTPHeaders, "x-real-ip": ownClientIp },
+  };
+  // The guest already has an account and its handle, from another device.
+  const firstDevice = await browser.newContext(anotherDevice);
+  const firstPage = await firstDevice.newPage();
+  const account = await seedRealPlanHost(firstPage);
+  accounts.push(account);
+  const handle = await completeRealPlanHostOnboarding(firstPage);
+  for (const step of ["What should we call you?", "When's your birthday?", "You're in."]) {
+    await firstPage.getByRole("dialog", { name: step, exact: true }).getByRole("button", { name: "Skip", exact: true }).click();
+  }
+  await firstDevice.close();
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await pinLondonEvening(page);
@@ -35,13 +53,11 @@ test("a phone guest checks a price, plans with the pub, signs in, corrects an in
   // The header Sign in keeps this tab's guest Plan through the sign-in.
   await page.locator(".authUserNav .authCompactTrigger:visible").click();
   await expect(page).toHaveURL(/\/login\?/);
-  const from = new URL(page.url()).searchParams.get("from");
-  expect(from).toMatch(/^\/plan/);
-  accounts.push(await seedRealPlanHost(page));
-  const handle = await completeRealPlanHostOnboarding(page, from!);
-  for (const step of ["What should we call you?", "When's your birthday?", "You're in."]) {
-    await page.getByRole("dialog", { name: step, exact: true }).getByRole("button", { name: "Skip", exact: true }).click();
-  }
+  expect(new URL(page.url()).searchParams.get("from")).toMatch(/^\/plan/);
+  // On a phone the header opens a sheet over the Plan. A password is one tap further.
+  await page.getByRole("link", { name: "More ways to sign in", exact: true }).click();
+  await signInRealAccount(page, handle, account.password);
+  await expect(page).toHaveURL(/\/plan(?:\?|$)/);
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByText(`Shown on the invite as @${handle}`, { exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: venueName, exact: true })).toBeVisible();
@@ -90,11 +106,7 @@ test("a phone guest checks a price, plans with the pub, signs in, corrects an in
   expect(invite.pathname).toMatch(/^\/invite\/[0-9a-f]{32}$/);
   const inviteToken = invite.pathname.split("/").pop()!;
 
-  const guestContext = await browser.newContext({
-    ...testInfo.project.use,
-    viewport: { width: 390, height: 844 },
-    extraHTTPHeaders: { ...testInfo.project.use.extraHTTPHeaders, "x-real-ip": ownClientIp },
-  });
+  const guestContext = await browser.newContext(anotherDevice);
   try {
     const guest = await guestContext.newPage();
     // Joining a crew needs an account, so the mate signs in first.
