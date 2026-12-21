@@ -273,6 +273,15 @@ it("keeps the words of a map question for the new request, and an area picked by
   askTheMap("A quiz tonight");
   await remountComposer();
   expect(planRequestQuestion()?.textContent).toContain("New request: A quiz tonight");
+
+  // "Keep" with a second plan set aside: the words stay out of the kept plan, also after a reload and on plain /plan.
+  await keepExistingPlan();
+  await remountComposer();
+  expect(document.body.textContent).not.toContain(FRESH_ROUTE);
+  openLink("");
+  await remountComposer();
+  expect(firstStop()).toBe("Pub A");
+  expect(document.body.textContent).not.toContain(FRESH_ROUTE);
 });
 
 it("leaves the saved route alone when this browser cannot hold both plans", async () => {
