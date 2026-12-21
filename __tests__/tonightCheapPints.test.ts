@@ -105,6 +105,19 @@ describe("tonight cheap pints, one row per chain", () => {
     { id: "ind-2", name: "The Local", primaryBorough: "Lambeth", cheapestPrice: 3.6 },
   ].map((venue) => ({ ...venue, observedAt: TODAY }));
 
+  it("identifies an outlet outside the London catalogue only from a verified outlet price URL", () => {
+    const pint = {
+      venueId: "venue-uk-w569138325", pubName: "The Sir John Oldcastle", placeName: "London",
+      priceGbp: 2.99, drinkLabel: "Bud Light", servingSize: "Pint", observedOn: TODAY, mapHref: "/map",
+    };
+    const candidates = tonightCheapPintCandidates([
+      { ...pint, publisher: { label: "Spooners", url: "https://chneau.github.io/spooners/?venue=430" } },
+      { ...pint, publisher: { label: "Spooners", url: "https://example.org/spooners/?venue=430" } },
+      { ...pint, publisher: { label: "Guinness Index", url: "https://spoons.jackburgess.co.uk/" } },
+    ], new Map(), new Set());
+    expect(candidates.map((row) => row.chain)).toEqual(["wetherspoon", null, "wetherspoon"]);
+  });
+
   it("keeps the cheapest branch of each chain and gives the other rows to other pubs", () => {
     expect(tonightCheapPints(SPOONS_NIGHT).map((row) => row.venueId)).toEqual([
       "jdw-1",

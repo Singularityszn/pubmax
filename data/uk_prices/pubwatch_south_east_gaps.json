@@ -1,12 +1,12 @@
 {
   "source": "PubWatch UK",
   "sourceId": "pubwatch-uk",
-  "readAt": "2026-12-18T13:18:35.116Z",
+  "readAt": "2026-12-19T16:52:39.750Z",
   "counts": {
-    "pagesRead": 393,
-    "pricedPages": 334,
+    "pagesRead": 395,
+    "pricedPages": 335,
     "droppedUnnamed": 0,
-    "rows": 1012
+    "rows": 1014
   },
   "rows": [
     {
@@ -9655,6 +9655,24 @@
       "servingSize": "Pint",
       "priceGbp": 4.2,
       "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n11426840542",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-calvert-green--the-brickworx--n11426840542",
+      "priceGbp": 3.5,
+      "observedAt": "2026-12-15",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint"
+    },
+    {
+      "venueId": "venue-uk-n3709477705",
+      "sourceUrl": "https://pubwatchuk.co.uk/south-east/venue/rural-aylesbury--the-rising-sun--n3709477705",
+      "priceGbp": 6.6,
+      "observedAt": "2026-11-02",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint"
     }
   ]
 }

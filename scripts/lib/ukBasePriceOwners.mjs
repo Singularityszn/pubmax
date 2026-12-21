@@ -48,11 +48,15 @@ export function baseRefForPrice(id) {
   return typeof id === "string" && id.startsWith("venue-uk-") ? id.slice("venue-uk-".length) : null;
 }
 
-export function addReviewedTwinOwners(owners, servedRefs, snapshotPubs) {
+export function addReviewedTwinOwners(owners, servedRefs, snapshotPubs, pubIdentities) {
   // The source still identifies the original building. Carry the verified
   // listing to the surviving pin only after the shard build merged this pair.
   const snapshotByRef = new Map(snapshotPubs.map((pub) => [baseRefForPrice(ukBaseVenueId(pub.osmId)), pub]));
   for (const [way, node] of reviewedOsmTwins(snapshotByRef)) {
-    if (!servedRefs.has(way) && servedRefs.has(node)) owners.set(way, owners.get(node) ?? `venue-uk-${node}`);
+    if (servedRefs.has(way) || !servedRefs.has(node)) continue;
+    owners.set(way, owners.get(node) ?? `venue-uk-${node}`);
+    const building = pubIdentities.get(snapshotByRef.get(way).osmId);
+    const website = snapshotByRef.get(node).website;
+    if (building && !building.website && website) building.twinWebsite = website;
   }
 }
