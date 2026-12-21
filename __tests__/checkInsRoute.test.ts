@@ -319,7 +319,7 @@ describe("GET /api/check-ins", () => {
     expect(await readHandles()).toEqual([]);
   });
 
-  it("shows nothing to a reader who is signed out, suspended or unverifiable", async () => {
+  it("shows nothing to a reader who is signed out or suspended", async () => {
     __seedMemoryOwnedProfile("ana", "user-ana");
     await mutual("ben", "ana");
     await friendsCheckIn("ana");
@@ -327,12 +327,24 @@ describe("GET /api/check-ins", () => {
     for (const access of [
       signedOut,
       { ok: false, status: 403, code: "SOCIAL_ACCOUNT_SUSPENDED", error: "Social access is suspended." },
-      { ok: false, status: 503, code: "SOCIAL_ACCESS_UNAVAILABLE", error: "Social is not open yet.", retryable: true },
     ]) {
       routeState.access = access;
       expect(await readHandles()).toEqual([]);
       expect(await readHandles("/api/check-ins?viewer=ben")).toEqual([]);
     }
+  });
+
+  it.each([
+    ["the reader could not be checked", "/api/check-ins", () => {
+      routeState.access = { ok: false, status: 503, code: "SOCIAL_ACCESS_UNAVAILABLE", error: "Social access checks are unavailable right now.", retryable: true };
+    }],
+    ["the lot read fails", "/api/check-ins", () => vi.spyOn(followStore(), "listMutuals").mockRejectedValueOnce(new Error("down"))],
+    ["the area read fails", "/api/check-ins?scope=area", () => vi.spyOn(checkInStore(), "listByVisibility").mockRejectedValueOnce(new Error("down"))],
+  ])("does not answer that nobody is out when %s", async (_case, path, fail) => {
+    fail();
+    const res = await GET(new Request(`http://localhost${path}`));
+    expect(res.status).toBe(503);
+    expect(await res.json()).toEqual({ error: "Could not check who is out. Try again.", code: "STORE_UNAVAILABLE", retryable: true });
   });
 
   it("scope=area returns only area-public check-ins", async () => {

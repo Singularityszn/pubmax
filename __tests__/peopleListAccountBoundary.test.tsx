@@ -142,6 +142,26 @@ describe("a suspended owner's people list at the account boundary", () => {
     expect(listedHandles().sort()).toEqual(["/u/alice", "/u/sam"]);
   });
 
+  it("does not say that the handle follows nobody when the read fails, and reads again on Retry", async () => {
+    session.userId = "user-suspended";
+    const read = vi.spyOn(followStore(), "listFollowing").mockRejectedValue(new Error("down"));
+    await renderFollowing();
+    await vi.waitFor(async () => {
+      await act(async () => undefined);
+      expect(host.textContent).toContain("We couldn't check this list.");
+    });
+    expect(host.textContent).not.toContain("follows nobody");
+
+    read.mockRestore();
+    const retry = host.querySelector("button")!;
+    await act(async () => { retry.focus(); retry.click(); });
+    await vi.waitFor(async () => {
+      await act(async () => undefined);
+      expect(listedHandles().sort()).toEqual(["/u/alice", "/u/sam"]);
+    });
+    expect(document.activeElement).toBe(host.querySelector("section"));
+  });
+
   it("drops the owner's graph when the owner signs out on the page", async () => {
     session.userId = "user-suspended";
     await renderFollowing();

@@ -17,6 +17,8 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
 import { useAuth } from "@/components/auth/AuthProvider";
+import ReadUnavailable from "@/components/ui/read-unavailable";
+import { useFocusHandoff } from "@/components/ui/useFocusHandoff";
 import { authedFetch } from "@/lib/authedFetch";
 import { followRelationHint, resolveFollowRelation } from "@/lib/followRelation";
 import { displayHandle } from "@/lib/handleDisplay";
@@ -135,6 +137,7 @@ export default function PeopleListClient({
   }, [socialFriendsLaunchEnabled]);
 
   useReconnectRecovery(status === "error", retry);
+  const { targetRef, press } = useFocusHandoff<HTMLElement>();
 
   const offline = typeof window !== "undefined" && window.navigator?.onLine === false;
 
@@ -143,7 +146,7 @@ export default function PeopleListClient({
   }
 
   return (
-    <section className="peopleDir" aria-labelledby="people-list-title">
+    <section ref={targetRef} tabIndex={-1} className="peopleDir" aria-labelledby="people-list-title">
       <h1 id="people-list-title" className="peopleDir__title">
         {TITLE[relation]}
       </h1>
@@ -161,14 +164,7 @@ export default function PeopleListClient({
         </div>
       ) : status === "error" ? (
         <div className="peopleDir__notice" role="alert">
-          <p>{offline ? OFFLINE_ERROR : "Could not load this list. That's on us, not you."}</p>
-          <button
-            type="button"
-            className="peopleDir__button"
-            onClick={retry}
-          >
-            Try again
-          </button>
+          {offline ? <p>{OFFLINE_ERROR}</p> : <ReadUnavailable subject="this list" onRetry={(event) => press(event, retry)} />}
         </div>
       ) : people.length === 0 ? (
         <p className="peopleDir__body" role="status">

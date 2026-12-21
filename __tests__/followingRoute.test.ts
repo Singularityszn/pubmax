@@ -5,8 +5,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 // Friends feed lane (lib/feed.ts fetches the viewer's followees, then keeps only
 // drops authored by a handle in the returned set).
 //
-// The route's whole contract is "a pure read that MUST NEVER 500": a bad handle
-// or a backend hiccup degrades to `{ following: [] }` so the feed still renders.
+// A bad handle degrades to `{ following: [] }`. A read that failed is a
+// retryable 503, so no caller can mistake it for "follows nobody".
 // We pin the process-memory backend so every case is deterministic and touches
 // no network — on Vercel vitest inherits the project env, so SUPABASE_URL /
 // SUPABASE_SERVICE_ROLE_KEY are cleared in beforeEach to force the memory path
@@ -29,7 +29,9 @@ vi.mock("@/lib/socialAccessServer", async (importOriginal) => ({
   }),
 }));
 
+import { GET as getFollowers } from "@/app/api/profiles/[handle]/followers/route";
 import { GET } from "@/app/api/profiles/[handle]/following/route";
+import { GET as getLot } from "@/app/api/profiles/[handle]/lot/route";
 import { memoryFollowStore, __resetMemoryFollows } from "@/lib/followStore";
 import {
   memoryProfileStore,
@@ -117,6 +119,17 @@ describe("GET /api/profiles/[handle]/following", () => {
         avatarUrl: `/api/avatar/${profile!.id}/${AVATAR_GENERATION}`,
       }),
     ]);
+  });
+
+  it.each([
+    ["following", GET, "listFollowing"],
+    ["followers", getFollowers, "listFollowers"],
+    ["lot", getLot, "listMutuals"],
+  ] as const)("/%s says that a failed read failed, never an empty list", async (relation, get, read) => {
+    vi.spyOn(memoryFollowStore, read).mockRejectedValueOnce(new Error("down"));
+    const res = await get(new Request(`${URL_BASE}/ken/${relation}`), { params: Promise.resolve({ handle: "ken" }) });
+    expect(res.status).toBe(503);
+    expect(await res.json()).toMatchObject({ code: "STORE_UNAVAILABLE", retryable: true });
   });
 
   it("returns { following: [] } for a handle that follows nobody", async () => {

@@ -6,7 +6,7 @@
 //
 // A one-way follow is NOT a friend here, which is why this is distinct from
 // /following. Same seam as the sibling routes (Supabase when configured, memory
-// otherwise) and the same fail-soft posture: a pure read that MUST never 500.
+// otherwise). A read that failed is a retryable 503, never an empty lot.
 
 import { jsonNoStore } from "@/lib/apiResponses";
 import { publicApiError } from "@/lib/apiError";
@@ -54,8 +54,6 @@ export async function GET(
     const lot = mutuals.filter((entry) => !hidden.has(normalizeHandle(entry)));
     return jsonNoStore({ lot }, { status: 200 });
   } catch {
-    // Fail-soft: a backend error must not break the feed. The lane falls through
-    // to its "your lot is quiet" empty state.
-    return jsonNoStore({ lot: [] }, { status: 200 });
+    return publicApiError("Could not read this lot. Try again.", "STORE_UNAVAILABLE", 503, { retryable: true });
   }
 }

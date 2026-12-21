@@ -7,9 +7,8 @@
 // bare string.
 //
 // Store choice is the same seam as the sibling routes: Supabase when configured,
-// process-memory otherwise. This is a pure read and MUST never 500 — a bad
-// handle or a backend hiccup degrades to an empty list so the feed still renders
-// (the Friends lane just falls through to its "follow people" empty state).
+// process-memory otherwise. A bad handle is an empty list. A read that failed is
+// a retryable 503, never an empty list.
 
 import { jsonNoStore } from "@/lib/apiResponses";
 import { followListEntries } from "@/lib/followListProjection.server";
@@ -56,8 +55,6 @@ export async function GET(
     const following = await followListEntries(handles);
     return jsonNoStore({ following }, { status: 200 });
   } catch {
-    // Fail-soft: a backend error must not break the feed. The Friends lane will
-    // simply show its "follow people" empty state.
-    return jsonNoStore({ following: [] }, { status: 200 });
+    return publicApiError("Could not read who this handle follows. Try again.", "STORE_UNAVAILABLE", 503, { retryable: true });
   }
 }
