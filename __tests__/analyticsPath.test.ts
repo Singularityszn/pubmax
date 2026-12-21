@@ -36,6 +36,11 @@ describe("analytics referrer boundary", () => {
 
   it.each([
     ["/stations/southwark", "/stations/[slug]"],
+    ["/stations/aldgate/drink/guinness", "/stations/[slug]/drink/[brand]"],
+    ["/borough/barnet/drink/guinness", "/borough/[slug]/drink/[brand]"],
+    ["/places/manchester", "/places/[city]"],
+    ["/places/manchester/drink/guinness", "/places/[city]/drink/[brand]"],
+    ["/routes/victorian-soho", "/routes/[slug]"],
     ["/pubs/venue-lds-102of38", "/pubs/[id]"],
     ["/drink/guinness", "/drink/[slug]"],
     ["/area/soho", "/area/[slug]"],
@@ -44,11 +49,15 @@ describe("analytics referrer boundary", () => {
   ])("keeps only the public page template for %s", (path, template) => {
     const origin = "https://pubmaxxing.com";
     expect(analyticsPageviewSurfaceFromPath(path)).toBe(template);
+    expect(analyticsPageviewSurfaceFromPath(template)).toBe(template);
+    expect(analyticsSurfaceFromPath(path)).toBeNull();
     expect(analyticsReferrerFromUrl(`${origin}${path}?q=private#sample`, origin)).toBe(origin + template);
     expect(analyticsPageviewSurfaceFromPath(`${path}/extra`)).toBeNull();
   });
 
   it("drops unrecognised same-origin paths", () => {
+    expect(analyticsPageviewSurfaceFromPath("/account/delete")).toBeNull();
+    expect(analyticsPageviewSurfaceFromPath("/places/unknown%2Fprivate/drink/guinness")).toBeNull();
     expect(
       analyticsReferrerFromUrl(
         "https://pubmaxxing.com/private/free-text?member=secret",

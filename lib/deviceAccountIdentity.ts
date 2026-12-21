@@ -1,5 +1,7 @@
 import { TAB_VIEW_KEY } from "@/lib/mapLocationExposure";
 import { ADD_LINK_DOOR_PREFIX } from "@/lib/addLinkToken";
+import { providerOwnsSession, readProviderAuthState } from "@/lib/authProviderRevision";
+import { PUB_VISIT_DOOR_PREFIX } from "@/lib/pubVisitReturn";
 import { DESTINATION_INTENT_KEY, DESTINATION_LEGACY_AREA_KEY } from "@/lib/destinationIntent";
 // The signed-in account is the only identity authority on a device.
 //
@@ -26,6 +28,7 @@ import {
   NIGHT_PROFILE_DEVICE_KEY,
   readDeviceNightProfileProvenance,
 } from "@/lib/nightProfileDeviceProvenance";
+import { PUB_SAVE_KEY, readPubSave } from "@/lib/pubSaveIntent";
 import { PINT_DROP_SIGN_IN_HANDOFF_KEY } from "@/lib/pintDropSignInKeys";
 import { PLAN_INVITE_JOIN_HOLD_PREFIX } from "@/lib/planInviteJoinHold";
 import { INVITE_RSVP_DEVICE_PREFIX } from "@/lib/planInvite";
@@ -36,6 +39,7 @@ import { showLegRouteOnMap } from "@/lib/legRouteOnMap";
 import { forgetOutingSteps } from "@/lib/outingStepsSession";
 import { PLAN_ONBOARDING_ALTERNATIVE_KEY } from "@/lib/planDraftStorage";
 import { PLAN_ACTION_RETURN_KEY, PLAN_SIGN_IN_KEY, PUB_IMPORT_REVIEW_KEY, takeGuestPlanForSignIn, restoreGuestPlanAfterSignIn } from "@/lib/planSignIn";
+import { ASK_PLAN_DRAFT_STORAGE_KEY } from "@/lib/ask/types";
 
 /** Which account the device-cached identity artifacts below belong to. */
 export const DEVICE_ACCOUNT_OWNER_KEY = "pubmax_account_owner";
@@ -52,6 +56,7 @@ export const DEVICE_IDENTITY_CHANGED_EVENT = "pubmax:device-identity-changed";
  * person - not merely when it is a preference the account happens to hold.
  */
 export const DEVICE_IDENTITY_LOCAL_KEYS = [
+  PUB_SAVE_KEY,
   NEAR_DRINK_FILTERS_KEY,
   DESTINATION_INTENT_KEY,
   DESTINATION_LEGACY_AREA_KEY,
@@ -245,13 +250,15 @@ export function bindDeviceAccountOwner(
     restoreGuestPlanAfterSignIn(takeGuestPlanForSignIn(local, session, userId), local, session, userId);
     return tabOwnerChanged;
   }
+  const bookmark = previousOwner === null ? readPubSave(local) : null;
   const guestPlan = previousOwner === null ? takeGuestPlanForSignIn(local, session) : null;
   if (previousOwner !== null) {
-    removePrefixed(local, [PLAN_INVITE_RSVP_DOOR_PREFIX, PLAN_SHORTLIST_VOTE_DOOR_PREFIX, ADD_LINK_DOOR_PREFIX]);
+    removePrefixed(local, [PLAN_INVITE_RSVP_DOOR_PREFIX, PLAN_SHORTLIST_VOTE_DOOR_PREFIX, ADD_LINK_DOOR_PREFIX, PUB_VISIT_DOOR_PREFIX]);
     removePrefixed(session, [PLAN_INVITE_JOIN_HOLD_PREFIX]);
   }
   clearDeviceAccountArtifacts(local, session);
   writeKey(local, DEVICE_ACCOUNT_OWNER_KEY, userId);
+  if (bookmark?.owner === null) writeKey(local, PUB_SAVE_KEY, JSON.stringify(bookmark));
   restoreGuestPlanAfterSignIn(guestPlan, local, session, userId);
   writeKey(session, TAB_ACCOUNT_OWNER_KEY, userId);
   return true;
@@ -267,16 +274,46 @@ export function releaseDeviceAccountOwner(
   session: SweepableStorage | null = null,
 ): void {
   removeKey(local, PINT_DROP_SIGN_IN_HANDOFF_KEY);
-  removePrefixed(local, [PLAN_INVITE_RSVP_DOOR_PREFIX, PLAN_SHORTLIST_VOTE_DOOR_PREFIX, ADD_LINK_DOOR_PREFIX]);
+  removePrefixed(local, [PLAN_INVITE_RSVP_DOOR_PREFIX, PLAN_SHORTLIST_VOTE_DOOR_PREFIX, ADD_LINK_DOOR_PREFIX, PUB_VISIT_DOOR_PREFIX]);
   removePrefixed(session, [PLAN_INVITE_JOIN_HOLD_PREFIX]);
   clearDeviceAccountArtifacts(local, session);
   removeKey(local, DEVICE_ACCOUNT_OWNER_KEY);
+}
+
+/**
+ * A Pal request kept across a lost session (#3723) is read into view only by
+ * the account that owns this tab. An unstamped tab holds a guest's own request.
+ * `viewerId` is undefined until identity resolves. `held` means the request
+ * waits in the tab for its owner: the caller must leave it in place.
+ */
+export function readTabOwnedAskPlanDraft(
+  session: WritableStorage | null,
+  viewerId: string | null | undefined,
+): { raw: string | null; held: boolean } {
+  const raw = readKey(session, ASK_PLAN_DRAFT_STORAGE_KEY);
+  if (!raw) return { raw: null, held: false };
+  const owner = readKey(session, TAB_ACCOUNT_OWNER_KEY);
+  return owner === null || owner === viewerId ? { raw, held: false } : { raw: null, held: true };
 }
 
 /** The account this device's cached identity was last stamped for. */
 export function deviceAccountOwner(local: WritableStorage | null): string | null {
   const owner = readKey(local, DEVICE_ACCOUNT_OWNER_KEY);
   return owner ? owner : null;
+}
+
+/** Another tab can change the shared owner before this tab's provider catches up. */
+export function captureDeviceAccount(
+  local: WritableStorage | null,
+  session: WritableStorage | null,
+): () => boolean {
+  if (!local) return () => true;
+  const owner = deviceAccountOwner(local);
+  const tabOwner = readKey(session, TAB_ACCOUNT_OWNER_KEY);
+  const staleTab = tabOwner !== null && tabOwner !== owner;
+  const staleSession = readProviderAuthState("supabase") === "authenticated" &&
+    !providerOwnsSession("supabase", owner);
+  return () => !staleTab && !staleSession && deviceAccountOwner(local) === owner;
 }
 
 /** Announce a device-identity change to same-tab readers. */

@@ -42,6 +42,7 @@ export default function PricedLandingRows({
             <div className="drinkBrandDirectory__details">
               <Link
                 className="drinkBrandDirectory__venue"
+                prefetch={false}
                 href={`/pubs/${encodeURIComponent(row.venueId)}#ledger`}
                 aria-label={row.branchAddress ? `${row.venueName}, ${row.branchAddress}` : undefined}
               >
@@ -66,6 +67,7 @@ export default function PricedLandingRows({
               {action ? (
                 <Link<string>
                   className="drinkBrandDirectory__contribution"
+                  prefetch={false}
                   href={action.href}
                 >
                   {action.label}

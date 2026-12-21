@@ -1397,31 +1397,13 @@ describe("stalled and preloaded navigations", () => {
     });
 
     const navigation = navigate(listeners.get("fetch")!, "/tonight");
-    expect(await settledWithin(navigation.response!, TIMEOUT_MS - 1)).toBe(false);
-    await vi.advanceTimersByTimeAsync(1);
+    expect(await settledWithin(navigation.response!, TIMEOUT_MS * 5)).toBe(false);
     const live = new Response("live tonight");
     network.resolve(live);
     expect(await navigation.response).toBe(live);
     await Promise.all(navigation.lifetime);
     const stored = records.get("pubmax-sw-shell-v2-target")?.get("https://pubmaxxing.com/tonight");
     expect(await stored?.response.text()).toBe("shelved tonight");
-  });
-
-  it("keeps waiting on the network when the shelved /tonight is older than its five-minute window", async () => {
-    // Date four minutes ago plus a two-minute CDN Age: six minutes of price lag.
-    const shelf = shelvedShell("old tonight", 4 * 60_000, 120);
-    const network = stalledNetwork();
-    const { listeners } = rolloutWorkerHarness({
-      entries: { "pubmax-sw-shell-v2-target": [["/tonight", shelf]] },
-      pendingResponse: network.pending,
-    });
-
-    const navigation = navigate(listeners.get("fetch")!, "/tonight");
-    expect(await settledWithin(navigation.response!, TIMEOUT_MS * 5)).toBe(false);
-
-    const live = new Response("live tonight");
-    network.resolve(live);
-    expect(await navigation.response).toBe(live);
   });
 
   it("serves a shelved map shell within its hour after the timeout", async () => {

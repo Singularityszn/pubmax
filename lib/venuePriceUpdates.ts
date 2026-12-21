@@ -71,10 +71,14 @@ export function venueDisplayMenuUpdates(rows: readonly UkPriceBundleRow[], now =
 }
 
 function isMenuDrinkName(row: UkPriceBundleRow, label: string): boolean {
-  // The Stackpole Inn prints "Late" alongside Cappuccino and Flat white.
-  // A stray word on another page cannot establish a coffee price.
-  if (row.category === "coffee" && !plainCoffeeLabel(label)) {
-    return label === "Late" && row.lane === "site-harvest" && row.venueId === "venue-uk-n531918990" &&
+  // The operators print these spellings in their coffee sections. Keep each
+  // ambiguous label tied to the exact menu and branch that supplied it.
+  // Ignore a final (V) only for this check. Keep the printed label on the menu.
+  if (row.category === "coffee" && !plainCoffeeLabel(label) && !plainCoffeeLabel(label.replace(/\s+\(V\)$/i, ""))) {
+    if (row.lane !== "site-harvest") return false;
+    if (label === "Cafeteria") return row.venueId === "venue-uk-n956476073" &&
+      row.sourceUrl === "https://menus.the-roseandcrown.co.uk/menu/dessert-menu/";
+    return label === "Late" && row.venueId === "venue-uk-n531918990" &&
       row.sourceUrl === "https://www.stackpoleinn.co.uk/pdf/5e269ef2578c2863aae6f5e6b445ac64.pdf";
   }
   // The leading hash is part of the printed wine name at Rumour.
@@ -113,11 +117,12 @@ function plainCoffeeLabel(label: string): boolean {
   const name = label.trim();
   if (/^(?:americano with pouring cream|flat black|black tonic|ristretto|iced (?:black|white)|mocca)$/i.test(name)) return true;
   // Keep the operator's spelling. A coffee section can also contain liqueurs.
+  if (/^(?:(?:black|white) coffee \((?:regular|decaf)\)|caramel iced coffee|cafeti[èe]re coffee)$/i.test(name)) return true;
   if (/^(?:iced oat vanilla latte|(?:tiramisu iced coffee|vanilla iced latte|iced biscoff® latte) \(V\))$/i.test(name)) return true;
   if (/^jimmy['’]s iced coffee (?:original|caramel) 275ml$/i.test(name)) return true;
   if (/^(?:ice coffee|dry or long macchiato|salted caramel iced latte|espresso (?:single|double|macchiato)|coffee latte)$/i.test(name)) return true;
   if (/^(?:(?:three peaks blend )?cafeti[èe]re|cup of coffee|capuccino|cappucino|decaff(?:e)?inated coffee|turkish coffee)$/i.test(name)) return true;
-  if (/^(?:black\/americano coffee|americano w\/milk)$/i.test(name)) return true;
+  if (/^(?:black\/americano coffee|americano (?:w\/|with )milk)$/i.test(name)) return true;
   if (/^(?:americano|floater) coffee$/i.test(name)) return true;
   if (/^pumpkin spice latte$/i.test(name)) return true;
   if (/^(?:iced )?caramel macchiato$/i.test(name)) return true;
@@ -131,5 +136,6 @@ function plainCoffeeLabel(label: string): boolean {
   if (/^(?:mochaccino|(?:black|white) coffee|instant coffee|taylor['’]s coffee|cafeti[èe]re for (?:one|two))$/i.test(name)) return true;
   if (/^(?:coffee \(cafeti[èe]re\)|selections of coffees)$/i.test(name)) return true;
   if (/^(?:fresh filter coffee|caf[ée] (?:latte|mocha(?: \(no cream\))?))$/i.test(name)) return true;
+  if (/^(?:(?:black|white) americano|americano (?:black|white)|iced black coffee)$/i.test(name)) return true;
   return /^(?:(?:single|double|iced|filter|decaf|oat)\s+){0,2}(?:espresso|americano|cappuccino|latte|flat white|mocha|matcha(?: latte)?|macchiato|cortado|coffee)$/i.test(name);
 }

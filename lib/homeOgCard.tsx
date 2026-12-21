@@ -188,7 +188,7 @@ export function HomeOgCard({ stats, pricedPubs = null }: { stats: AboutStats | n
                     height: 6,
                     borderRadius: 999,
                     background: HOME_PALETTE.muted,
-                    margin: "0 14px",
+                    margin: "0 12px",
                     display: "flex",
                   }}
                 />
@@ -197,7 +197,7 @@ export function HomeOgCard({ stats, pricedPubs = null }: { stats: AboutStats | n
                 style={{
                   display: "flex",
                   color: i === 0 ? HOME_PALETTE.inkSoft : HOME_PALETTE.muted,
-                  fontSize: 23,
+                  fontSize: 21,
                   fontWeight: i === 0 ? 700 : 500,
                 }}
               >
@@ -211,14 +211,14 @@ export function HomeOgCard({ stats, pricedPubs = null }: { stats: AboutStats | n
             display: "flex",
             alignItems: "center",
             color: HOME_PALETTE.ink,
-            fontSize: 26,
+            fontSize: 24,
             fontWeight: 700,
             letterSpacing: 1,
           }}
         >
           <div
             style={{
-              width: 44,
+              width: 32,
               height: 2,
               background: HOME_PALETTE.coral,
               marginRight: 16,
