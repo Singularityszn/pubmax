@@ -75,7 +75,7 @@
 
 .mapKeyClusterRow {
   display: grid;
-  grid-template-columns: 32px minmax(0, 1fr);
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
   gap: 9px;
 }
@@ -83,8 +83,9 @@
 .mapKeyClusterSample {
   display: grid;
   place-items: center;
-  width: 29px;
-  height: 29px;
+  /* Sized from its own figure, so "£4.00" stays inside at any text size. */
+  width: 3.75em;
+  height: 3.75em;
   /* The neutral disc the map draws: paper, a hairline ring that carries no
      band, and an ink casing. Only a price figure in it wears a band. */
   border: 3px solid var(--line);

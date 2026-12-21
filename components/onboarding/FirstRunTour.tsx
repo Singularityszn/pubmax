@@ -12,6 +12,11 @@ import {
 import { usePathname } from "next/navigation";
 
 import {
+  clearFirstRunTourRequest,
+  firstRunTourRequested,
+  subscribeFirstRunTourRequest,
+} from "@/lib/firstRunTourRequest";
+import {
   claimTourPromptBudget,
   getTourSeenServerSnapshot,
   getTourSeenSnapshot,
@@ -88,6 +93,7 @@ export default function FirstRunTour(): React.JSX.Element | null {
     getTourSeenSnapshot,
     getTourSeenServerSnapshot,
   );
+  const requested = useSyncExternalStore(subscribeFirstRunTourRequest, firstRunTourRequested, () => false);
   const hasPromptBudget = useSyncExternalStore(
     subscribePromptBudget,
     tourHasPromptBudget,
@@ -115,15 +121,6 @@ export default function FirstRunTour(): React.JSX.Element | null {
       restoredSessionHasExplicitIntent(readMobileMapSession())
     );
   });
-  const [closing, setClosing] = useState(false);
-  const [step, setStep] = useState(0);
-  // 1 = forward, -1 = back. Picks the slide direction in firstRunTour.css.
-  const [dir, setDir] = useState<1 | -1>(1);
-
-  const cardRef = useRef<HTMLDivElement | null>(null);
-  const restoreFocusRef = useRef<HTMLElement | null>(null);
-  const finalizedRef = useRef(false);
-  const swipeStartRef = useRef<{ x: number; y: number; pointerId: number } | null>(null);
 
   // Flip the mount gate from an async microtask (never the sync effect body) per
   // react-hooks/set-state-in-effect — the repo convention (see app/feed/page.tsx).
@@ -135,15 +132,40 @@ export default function FirstRunTour(): React.JSX.Element | null {
   // one-prompt-per-session budget: don't open if a sibling surface (A2HS /
   // identity / push) already holds it. See docs/PROMPT_ORCHESTRATION.md.
   const fairSuppressed = useSyncExternalStore(subscribeMapFirstVisitArrival, mapFirstVisitPromptsSuppressed, () => false);
-  const active = !fairSuppressed &&
+  const firstRun = !fairSuppressed &&
     shouldShowFirstRunTour({ mounted, seen, pathname, explicitIntent, isNativeShell: isNativeApp() }) &&
     hasPromptBudget;
+  // A phone opens on the map itself: the price key and these tips wait in the
+  // map's Key until the reader asks. The first run still counts as seen, so
+  // the prompts that wait for it behave as if the reader chose Explore map.
+  const interrupt = firstRun && !phone;
+  const active = mounted && (requested || interrupt);
 
-  // Claim the shared budget at the moment the tour actually shows, so an
+  // Claim the shared budget at the moment the tour actually interrupts, so an
   // eligible-but-hidden tour never starves a sibling. Idempotent for the tour.
   useEffect(() => {
-    if (active) claimTourPromptBudget();
-  }, [active]);
+    if (interrupt && !requested) claimTourPromptBudget();
+  }, [interrupt, requested]);
+  useEffect(() => {
+    if (firstRun && phone && !requested) markTourSeen();
+  }, [firstRun, phone, requested]);
+
+  if (!active) return null;
+  return <TourDialog phone={phone} legendRows={legendRows} />;
+}
+
+function TourDialog({ phone, legendRows }: {
+  phone: boolean;
+  legendRows: ReturnType<typeof orientationLegendRows>;
+}): React.JSX.Element {
+  const [closing, setClosing] = useState(false);
+  const [step, setStep] = useState(0);
+  // 1 = forward, -1 = back. Picks the slide direction in firstRunTour.css.
+  const [dir, setDir] = useState<1 | -1>(1);
+
+  const cardRef = useRef<HTMLDivElement | null>(null);
+  const finalizedRef = useRef(false);
+  const swipeStartRef = useRef<{ x: number; y: number; pointerId: number } | null>(null);
 
   // Dismiss → play exit, then persist. Idempotent via finalizedRef, with a
   // timer fallback so reduced-motion (no animationend) still finalizes.
@@ -157,6 +179,7 @@ export default function FirstRunTour(): React.JSX.Element | null {
       finalizedRef.current = true;
       trackEvent("tour_complete", { completed });
       markTourSeen();
+      clearFirstRunTourRequest();
     };
     window.setTimeout(finalize, prefersReducedMotion() ? 0 : EXIT_MS);
   }, []);
@@ -198,23 +221,20 @@ export default function FirstRunTour(): React.JSX.Element | null {
     if (dx > 0 && step > 0) goBack();
   }, [goBack, goNext, step]);
 
-  // Remember the pre-open focus so we can restore it on dismiss.
+  // Focus the card so the first Tab lands inside and a screen reader announces
+  // the dialog, and restore focus on close. The pre-open focus is read in the
+  // frame, after a sheet that opened the tips has returned focus to its door.
   useEffect(() => {
-    if (!active) return;
-    restoreFocusRef.current =
-      document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    // Focus the card so the first Tab lands inside and SR announces the dialog.
-    const id = window.requestAnimationFrame(() => cardRef.current?.focus());
-    return () => window.cancelAnimationFrame(id);
-  }, [active]);
-
-  // Restore focus once the overlay is gone (seen flips true → unmount).
-  useEffect(() => {
-    if (seen && restoreFocusRef.current) {
-      restoreFocusRef.current.focus?.();
-      restoreFocusRef.current = null;
-    }
-  }, [seen]);
+    let restore: HTMLElement | null = null;
+    const id = window.requestAnimationFrame(() => {
+      if (document.activeElement instanceof HTMLElement) restore = document.activeElement;
+      cardRef.current?.focus();
+    });
+    return () => {
+      window.cancelAnimationFrame(id);
+      if (restore?.isConnected) restore.focus();
+    };
+  }, []);
 
   // Esc closes, the arrow keys move between steps, Tab is trapped in the card.
   const onKeyDown = useCallback(
@@ -259,8 +279,6 @@ export default function FirstRunTour(): React.JSX.Element | null {
 
   const titleId = useId();
   const bodyId = useId();
-
-  if (!active) return null;
 
   const current = STEPS[step]!;
   const isLast = step === LAST_STEP;
