@@ -1,8 +1,7 @@
 import "server-only";
 
 import { isRecordedPintPrice } from "@/lib/beerPintServing";
-import { communityPriceStore } from "@/lib/communityPriceStore";
-import { pintDropsStore } from "@/lib/pintDropsStore";
+import { readLoggedPintVenueIds } from "@/lib/loggedPintPresence.server";
 import { loadVenueAliasResolver } from "@/lib/venueAliases";
 import { lookupVenueDetail } from "@/lib/venueDetailIndex";
 import { venueMenuLookupKeys } from "@/lib/venueMenu";
@@ -17,18 +16,15 @@ export async function readPublicPricePresence(venueIds: readonly string[]): Prom
   try {
     const aliases = await loadVenueAliasResolver();
     if (aliases.status !== "ready") return result;
-    const storedIds = [...new Set(venueIds.flatMap((id) => aliases.storedIds(id)))];
-    if (!storedIds.length) return result;
-    const [drops, community, bundle] = await Promise.allSettled([
-      Promise.resolve().then(() => pintDropsStore().publicPricedVenueIds(storedIds)),
-      Promise.resolve().then(() => communityPriceStore().publicPricedVenueIds(storedIds)),
+    if (!venueIds.length) return result;
+    const [logged, bundle] = await Promise.allSettled([
+      readLoggedPintVenueIds(venueIds),
       ukPriceBundleRowsByVenue(),
     ]);
     await Promise.all(venueIds.map(async (id) => {
       const keys = aliases.storedIds(id);
-      if (keys.some((key) => (drops.status === "fulfilled" && drops.value.has(key))
-        || (community.status === "fulfilled" && community.value.has(key))
-        || (bundle.status === "fulfilled" && bundle.value.byVenue.get(key)?.some((row) => isRecordedPintPrice(row))))) {
+      if ((logged.status === "fulfilled" && logged.value.has(aliases.canonical(id)))
+        || keys.some((key) => bundle.status === "fulfilled" && bundle.value.byVenue.get(key)?.some((row) => isRecordedPintPrice(row)))) {
         result[id] = "present";
         return;
       }
@@ -49,7 +45,7 @@ export async function readPublicPricePresence(venueIds: readonly string[]): Prom
           result[id] = "present";
           return;
         }
-        if (drops.status === "fulfilled" && community.status === "fulfilled" && updates !== null
+        if (logged.status === "fulfilled" && updates !== null
           && bundle.status === "fulfilled" && bundle.value.status !== "unavailable") result[id] = "absent";
       } catch {
         // An unread source leaves this pub unknown.

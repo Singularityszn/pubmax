@@ -51,6 +51,7 @@
 import type { ConfirmedPriceInput, PriceStanding } from "@/lib/priceTier";
 import {
   venuePriceLaneObservedGbp,
+  venuePriceLaneReport,
   venuePriceLaneUncheckedBy,
   type DisputedPriceInput,
   type ProvisionalPriceInput,
@@ -352,19 +353,13 @@ export function trustChipStateFor(
   lane: VenuePriceLane | null,
   standing: PriceStanding,
 ): PintTrustState | null {
-  if (!lane) return null;
-  switch (lane.lane) {
-    case "contributor":
-      return standing === "confirmed" ? "confirmed" : "corroborated";
-    // One slot carries both states. `uncheckedBy` preserves unchecked evidence
-    // from lib/pintDropReceipt.ts rather than inferring evidence from a photo.
-    case "provisional":
-      return venuePriceLaneUncheckedBy(lane) !== null ? "unchecked" : "logged-once";
-    case "disputed":
-      return "disputed";
-    default:
-      return null;
-  }
+  if (lane?.lane === "contributor") return standing === "confirmed" ? "confirmed" : "corroborated";
+  const report = venuePriceLaneReport(lane);
+  if (!report) return null;
+  if (report.lane === "disputed") return "disputed";
+  // One slot carries both states. `uncheckedBy` preserves unchecked evidence
+  // from lib/pintDropReceipt.ts rather than inferring evidence from a photo.
+  return venuePriceLaneUncheckedBy(report) !== null ? "unchecked" : "logged-once";
 }
 
 // ---------------------------------------------------------------------------
@@ -439,11 +434,12 @@ export function overviewPriceDoor(
 ): OverviewPriceDoor | null {
   if (lane?.lane === "anchor") return null;
   const kind = OVERVIEW_PRICE_DOOR_KIND[state ?? "none"];
-  if (kind === "choose" && lane?.lane === "disputed") {
-    return { kind: "choose", label: CHOOSE_PRICE_DOOR_LABEL, prices: lane.split.prices };
+  const report = venuePriceLaneReport(lane);
+  if (kind === "choose" && report?.lane === "disputed") {
+    return { kind: "choose", label: CHOOSE_PRICE_DOOR_LABEL, prices: report.split.prices };
   }
   if (kind === "confirm" && lane) {
-    const figure = venuePriceLaneObservedGbp(lane);
+    const figure = venuePriceLaneObservedGbp(report ?? lane);
     if (figure !== null) {
       return { kind: "confirm", label: confirmPintActionLabel(figure), priceGbp: figure };
     }

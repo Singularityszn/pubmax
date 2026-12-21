@@ -1061,16 +1061,13 @@ export function usePintDrops(
     setConfirmSeed(null);
   }, [setDropMsg, setComposerOpen]);
 
+  const shownDrops = useMemo(() => withoutReportedDrops(dropsByVenueId, reportedDropIds), [dropsByVenueId, reportedDropIds]);
   const mapDropsByVenueId = useMemo(
-    () =>
-      withoutReportedDrops(
-        mapVenues
-          ? filterMapPintDropEntries(mapVenues, dropsByVenueId)
-          : dropsByVenueId,
-        reportedDropIds,
-      ),
-    [dropsByVenueId, mapVenues, reportedDropIds],
+    () => (mapVenues ? filterMapPintDropEntries(mapVenues, shownDrops) : shownDrops),
+    [mapVenues, shownDrops],
   );
+  /** The drop lane of one pub, also of a national pub, which has no row in the map's own list. */
+  const dropTrustOf = useCallback((venueId: string) => pintTrustSignalFields(pintTrustFor(shownDrops.get(venueId) ?? [])), [shownDrops]);
 
   // A "Cheaper now" claim ends with its 24-hour window, not the next drop read.
   const [priceFallClock, setPriceFallClock] = useState(0);
@@ -1160,6 +1157,7 @@ export function usePintDrops(
     cityDropStatus,
     venueDropStatus,
     venueSignals,
+    dropTrustOf,
     refreshVenueDrops,
     refreshAllDrops,
     retryCityDrops,

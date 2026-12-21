@@ -4,8 +4,11 @@ import { cityAwareMapPath } from "@/lib/cityMapHref";
 import { cityIdFromVenueId } from "@/lib/cityVenueIds";
 import type { CuratedCrawl } from "@/lib/curatedCrawls";
 
+/** Every crawl of a story, with the one that is named after the story first. */
 export function curatedCrawlsForBandIn(bandId: string | null | undefined, crawls: readonly CuratedCrawl[]): CuratedCrawl[] {
-  return bandId ? crawls.filter((crawl) => crawl.placeStoryBandId === bandId) : [];
+  if (!bandId) return [];
+  const walks = crawls.filter((crawl) => crawl.placeStoryBandId === bandId);
+  return walks.sort((a, b) => Number(b.id.includes(bandId)) - Number(a.id.includes(bandId)));
 }
 
 export function resolveCrawlHrefCity(cityId: CityId | string | null | undefined, venueIds: readonly string[]): CityId {

@@ -642,22 +642,20 @@ export function createUkBaseLoader(options?: {
 
 function ukBaseEstimateLabel(
   pub: UkBasePub,
-  provisionalVenueIds: ReadonlySet<string> | null,
   spoonsValue: SpoonsValuePinLane | null,
   presence: ReadonlyMap<string, PublicPricePresence> | null,
 ): string | null {
-  return pub.estimate && !pub.listedPint && !spoonsValue && !provisionalVenueIds?.has(pub.id) && presence?.get(pub.id) === "absent"
+  return pub.estimate && !pub.listedPint && !spoonsValue && presence?.get(pub.id) === "absent"
     ? priceStandingFigure(priceStandingFor({ estimate: pub.estimate })) : null;
 }
 
 export function ukBasePubsWithEstimateLabels(
   pubs: UkBasePub[],
-  provisionalVenueIds: ReadonlySet<string> | null,
   spoonsValue: SpoonsValuePinLane | null,
   presence: ReadonlyMap<string, PublicPricePresence>,
 ): UkBasePub[] {
   return pubs.map((pub) => {
-    const label = ukBaseEstimateLabel(pub, provisionalVenueIds, spoonsValue, presence);
+    const label = ukBaseEstimateLabel(pub, spoonsValue, presence);
     return label || pub.mapEstimateLabel ? { ...pub, mapEstimateLabel: label ?? undefined } : pub;
   });
 }
@@ -688,7 +686,7 @@ export function ukBasePubsToGeoJSON(
       const spoons = spoonsValue ? spoonsValuePinFor(spoonsValue, pub.id) : null;
       const estimate = pub.estimate;
       const listed = spoonsValue ? null : pub.listedPint;
-      const estimateLabel = ukBaseEstimateLabel(pub, provisionalVenueIds, spoonsValue, presence);
+      const estimateLabel = ukBaseEstimateLabel(pub, spoonsValue, presence);
       return {
         type: "Feature" as const,
         properties: {

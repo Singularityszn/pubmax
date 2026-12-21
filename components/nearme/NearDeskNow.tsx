@@ -10,7 +10,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { LocateFixed } from "lucide-react";
 
+import ReadUnavailable from "@/components/ui/read-unavailable";
 import Screen from "@/components/ui/screen";
+import { useFocusHandoff } from "@/components/ui/useFocusHandoff";
 import { samePathWithQuery } from "@/lib/appLink";
 import { trackEvent } from "@/lib/analytics";
 import {
@@ -18,7 +20,6 @@ import {
   deskAnswerHeadline,
   deskCollapsedChainsAttributes,
   deskEmptyLine,
-  deskLoadFailedLine,
   deskWidenCaption,
   deskPatchQuery,
   deskPatchReasonLine,
@@ -247,7 +248,8 @@ export default function NearDeskNow({
     if (packRef.current) return packRef.current;
     if (!loadingRef.current) {
       loadingRef.current = loadDeskVenues().then((loaded) => {
-        packRef.current = loaded;
+        loadingRef.current = null;
+        if (loaded.status === "ready") packRef.current = loaded;
         return loaded;
       });
     }
@@ -412,6 +414,7 @@ export default function NearDeskNow({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autoLocate, bootPatch?.id]);
 
+  const { targetRef: sectionRef, press: pressRetry } = useFocusHandoff<HTMLElement>();
   const areaLabel = patch?.label ?? null;
   const headline = answer && answer.scope !== "none"
     ? deskAnswerHeadline({ scope: answer.scope, patchLabel: areaLabel, kindFilter })
@@ -420,6 +423,8 @@ export default function NearDeskNow({
 
   return (
     <section
+      ref={sectionRef}
+      tabIndex={-1}
       className="nmn"
       aria-label="Find a work spot nearby"
       {...deskCollapsedChainsAttributes(answer?.collapsedChains)}
@@ -460,7 +465,12 @@ export default function NearDeskNow({
       ) : null}
 
       {state === "ready" && packStatus === "failed" ? (
-        <p className="ndnEmpty" role="status">{deskLoadFailedLine()}</p>
+        <div role="alert">
+          <ReadUnavailable
+            subject="work spots near here"
+            onRetry={(event) => pressRetry(event, () => (patch ? pickPatch(patch, patchReason) : locate()))}
+          />
+        </div>
       ) : null}
 
       {state === "ready" && packStatus === "ready" && answer && answer.cards.length === 0 ? (

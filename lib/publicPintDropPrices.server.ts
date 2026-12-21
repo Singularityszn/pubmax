@@ -37,7 +37,7 @@ export function publicPricedDropsByVenue(venueIds: VenueIds) {
 }
 
 /** The prices as they stood up to a minute ago. A write on this server shows at once. */
-export function heldPricedDropsByVenue(venueIds: readonly string[]) {
+export function heldPricedDropsByVenue(venueIds: VenueIds) {
   return pricedDropsByVenue(venueIds, heldVenuePrices);
 }
 

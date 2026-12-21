@@ -20,10 +20,8 @@ import {
   subscribeMapLocationControl,
 } from "@/lib/mapLocationPrompt";
 import { NEAR_ME_LOCATION_OPTIONS, nearMeLocationFailure, nearMeLocationMessage } from "@/lib/nearMeLocation";
+import { nearMePlace, OUTSIDE_UK_COPY } from "@/lib/nearMePlace";
 import { nearestEnabledCity } from "@/lib/nearestCity";
-import { inUkBounds } from "@/lib/ukPlaceSearch";
-
-const OUTSIDE_UK_COPY = "You are outside the UK. This map covers UK pubs only.";
 
 type CitySuggestBannerProps = {
   cityId: CityId;
@@ -80,7 +78,7 @@ export default function CitySuggestBanner({
           setSuggested(nearestCity);
           return;
         }
-        if (!nearestCity && !inUkBounds(location.lat, location.lng)) {
+        if (!nearestCity && nearMePlace(location) === "outside-uk") {
           setProblem(OUTSIDE_UK_COPY);
           return;
         }
