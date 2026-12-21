@@ -106,6 +106,10 @@ type Options = {
   onRestorePub?: (pub: UkBasePub, requestedId: string) => void;
   /** Fail closed: id not in the pack, or the pack could not be read. */
   onRestoreFailed?: (reason: UkBaseRestoreFailure, requestedId: string) => void;
+  /** The latest `searchable`, for a tap that names a pub by its id. */
+  searchableRef?: React.MutableRefObject<UkBasePub[]>;
+  onSearchableChange?: (pubs: UkBasePub[]) => void;
+  onStatusChange?: (status: UkBaseStreamStatus) => void;
 };
 
 /** Current UK base read state and pubs held by the padded map source. */
@@ -277,6 +281,9 @@ export function useUkBaseStreaming({
   restoreHint = null,
   onRestorePub,
   onRestoreFailed,
+  searchableRef,
+  onSearchableChange,
+  onStatusChange,
 }: Options): UkBaseStreamState {
   const showListedPints = !spoonsValue && !favoritePint && (!drinkCategory || drinkCategory === "beer");
   const loaderRef = useRef<UkBaseLoader | null>(null);
@@ -511,11 +518,19 @@ export function useUkBaseStreaming({
 
   // Suspension answers zero the moment it is set, ahead of the debounce that
   // empties the source, so the list beside the map never outlives the pins.
-  return useMemo(() => {
+  const answer = useMemo(() => {
     const state = visibleUkBaseStreamState(published, scopeKey, suspended);
     if (!showEstimates || !estimatePresence.size) return state;
     const labelled = (pubs: UkBasePub[]) => ukBasePubsWithEstimateLabels(pubs, provisionalVenueIds, spoonsValue, estimatePresence);
     const pubs = labelled(state.pubs);
     return { ...state, pubs, searchable: state.searchable === state.pubs ? pubs : labelled(state.searchable) };
   }, [published, scopeKey, suspended, showEstimates, estimatePresence, provisionalVenueIds, spoonsValue]);
+  useEffect(() => {
+    if (searchableRef) searchableRef.current = answer.searchable;
+    onSearchableChange?.(answer.searchable);
+  }, [answer.searchable, onSearchableChange, searchableRef]);
+  useEffect(() => {
+    onStatusChange?.(answer.status);
+  }, [answer.status, onStatusChange]);
+  return answer;
 }
