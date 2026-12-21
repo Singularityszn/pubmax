@@ -8,6 +8,7 @@ import { PUB_PAL_MEMORY_KINDS } from "@/lib/palMemoryKinds.mjs";
 
 const fixtures = vi.hoisted(() => ({
   snapshot: null as unknown,
+  archive: vi.fn(async (): Promise<{ archive: { month: string }; observations: { pricePence: number }[] }[]> => []),
   stats: {
     pubsTracked: 2_796,
     pintPricesObserved: 2_796,
@@ -36,6 +37,10 @@ vi.mock("@/lib/aboutStats", () => ({
 
 vi.mock("@/lib/publicPintIndexSnapshot.server", () => ({
   loadPublicPintIndexSnapshot: async () => fixtures.snapshot,
+}));
+
+vi.mock("@/lib/pintIndexSnapshot.server", () => ({
+  loadPintIndexArchive: fixtures.archive,
 }));
 
 import AboutPage, { metadata } from "@/app/about/page";
@@ -136,7 +141,22 @@ describe("About Pint Index story", () => {
     expect(story).not.toContain("2,796");
     // A live league is not a dated edition. Until a month is frozen, say so.
     expect(story).toContain("The dated public edition of the borough league is not ready yet.");
-    expect(story).not.toContain("Closed months keep");
+    expect(story).not.toContain('href="/pint-index/');
+  });
+
+  it("links the latest month with prices even when the live league is unavailable", async () => {
+    fixtures.archive.mockResolvedValueOnce([
+      { archive: { month: "2026-10" }, observations: [] },
+      { archive: { month: "2026-09" }, observations: [{ pricePence: 550 }] },
+      { archive: { month: "2026-08" }, observations: [{ pricePence: 600 }] },
+    ]);
+    const story = await renderStoryHooks();
+    expect(story).toContain('href="/pint-index/2026-09"');
+    expect(story).toContain("September 2026");
+    expect(story).not.toContain('href="/pint-index/2026-10"');
+    expect(story).not.toContain('href="/pint-index/2026-08"');
+    expect(story).not.toContain("not ready yet");
+    expect(story).not.toContain("currently ranks");
   });
 });
 
@@ -268,7 +288,9 @@ describe("About founder story", () => {
     const start = html.indexOf('aria-labelledby="why"');
     const story = html.slice(start, html.indexOf("</section>", start));
     // Fixture: average £6, so a round of four is £24.
-    expect(story).toContain("A round of four at the average listed pint is");
+    expect(story).toContain("lowest listed pint price");
+    expect(story).toContain("2,796 London pubs");
+    expect(story).toContain("a round of four");
     expect(story).toContain("£24.00");
     expect(story).not.toContain("priceBadge");
     // No third answer to "the cheapest pint": the story names no cheapest or
