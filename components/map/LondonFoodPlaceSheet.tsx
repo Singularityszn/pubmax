@@ -20,7 +20,7 @@ import {
 import {
   BILL_READY_LINE,
   OPTIONAL_BILL_LINE,
-  photoRefusal,
+  chosenPhotoRefusal,
 } from "@/lib/pintDropReceipt";
 import { formatPrice } from "@/lib/venues";
 
@@ -146,7 +146,7 @@ function FoodPlacePriceLog({
   const titleId = `foodPlaceLogTitle-${place.id}`;
 
   function chooseReceipt(file: File) {
-    const refusal = photoRefusal(file);
+    const refusal = chosenPhotoRefusal(file);
     if (refusal) {
       setError(refusal);
       setReceipt(null);

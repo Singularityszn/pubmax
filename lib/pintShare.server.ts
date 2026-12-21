@@ -2,8 +2,7 @@ import "server-only";
 
 import { isVenueDetailId, lookupVenueDetail } from "@/lib/venueDetailIndex";
 import { venueAreaLabel } from "@/lib/venueDisplay";
-import { lookupCanonicalVenue } from "@/lib/venueIndex";
-import { readVenuePintDisplays } from "@/lib/venuePintDisplay.server";
+import { readVenuePintDisplay } from "@/lib/venuePintDisplay.server";
 
 export type PintCard = {
   /** The pub, when the id names one. */
@@ -30,8 +29,6 @@ export async function readPintCard(venueId: string): Promise<PintCard> {
 }
 
 async function shownPint(venueId: string): Promise<number | null> {
-  const pin = await lookupCanonicalVenue(venueId);
-  if (pin.status !== "found") return null;
-  const shown = (await readVenuePintDisplays([pin.slimVenue])).get(pin.slimVenue.id);
+  const shown = await readVenuePintDisplay(venueId);
   return shown && !shown.estimated ? shown.priceGbp : null;
 }

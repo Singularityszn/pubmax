@@ -7,6 +7,7 @@ import { PLAN_HANDOFF_PARAMS } from "@/lib/mapArrivalParams";
 import { PLAN_DRAFT_V2_KEY, PLAN_LOCAL_KEYS, PLAN_ONBOARDING_ALTERNATIVE_KEY, PLAN_SESSION_KEYS } from "@/lib/planDraftStorage";
 import { emptyDraft } from "@/lib/planOwnerHold";
 import { PLANNING_INTENT_STORAGE_KEY } from "@/lib/planStorageKeys";
+import { safeStorageGet } from "@/lib/safeStorage";
 import {
   IDLE_PLAN_CONTINUATION,
   PLAN_CONTINUATION_MAX_AGE_MS,
@@ -195,7 +196,7 @@ export function takeGuestPlanForSignIn(session: DraftStorage | null, owners: rea
 }
 
 /** The older Plan names its owner, and only that owner can restore it. It goes with the guest's Plan, on the same proof. */
-export function giveOlderPlan(session: DraftStorage | null, userId: string, raw = session?.getItem(PLAN_ONBOARDING_ALTERNATIVE_KEY) ?? null): void {
+export function giveOlderPlan(session: DraftStorage | null, userId: string, raw = safeStorageGet(session, PLAN_ONBOARDING_ALTERNATIVE_KEY)): void {
   try {
     const older = JSON.parse(raw ?? "null");
     if (older?.owner !== null) return;

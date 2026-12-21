@@ -19,9 +19,9 @@
       location ask, then the closure and area-news rail, then Tonight-nearby,
       then the concierge ask. Each banner renders its root only when eligible
       and UNMOUNTS it on dismissal, so answering the one on screen releases
-      exactly the next one down. An OPEN Tonight panel is the exception: it is
-      asked for rather than ambient, so it takes the surface off the two
-      banners above it for as long as it is open. */
+      exactly the next one down. An OPEN Tonight panel and an OPEN "Ask the
+      map" panel are the exception: they are asked for rather than ambient, so
+      each takes the surface off the banners for as long as it is open. */
 
 body:has(.mapConciergeAsk--open) .palSummon {
   display: none;
@@ -194,13 +194,34 @@ body:has(.mapConciergeAsk--open) .palSummon {
   }
 
   /* The concierge ask sits in the bottom map-home lane rather than the banner
-     stack, so it is scoped from the body the way rule 1b scopes it: the higher
-     three are inside .mapStage and it is not. */
-  body:has(.citySuggestBanner) .mapConciergeAsk,
-  body:has(.cityStatusBanner) .mapConciergeAsk,
-  body:has(.tonightLaneCollapsed) .mapConciergeAsk,
-  body:has(.tonightLane--error:not(.tonightLane--sheet)) .mapConciergeAsk,
+     stack, so it is scoped from the body the way rule 1b scopes it. Only the
+     PILL is ambient. The open panel holds the reader's question and its
+     answer, so a banner that arrives late waits until the panel closes. A
+     Tonight panel opened after it is the newer ask, so it comes first. */
+  body:has(.citySuggestBanner) .mapConciergeAsk--collapsed,
+  body:has(.cityStatusBanner) .mapConciergeAsk--collapsed,
+  body:has(.tonightLaneCollapsed) .mapConciergeAsk--collapsed,
+  body:has(.tonightLane--error:not(.tonightLane--sheet)) .mapConciergeAsk--collapsed,
   body:has(.tonightLane--open) .mapConciergeAsk {
+    display: none;
+  }
+
+  body:has(.mapConciergeAsk--open) .citySuggestBanner,
+  body:has(.mapConciergeAsk--open) .cityStatusStack,
+  body:has(.mapConciergeAsk--open) .cityStatusBanner,
+  body:has(.mapConciergeAsk--open) .tonightLaneCollapsed,
+  body:has(.mapConciergeAsk--open) .tonightLane--error:not(.tonightLane--sheet) {
+    display: none;
+  }
+}
+
+/* 2a. THE OPEN LAYERS PANEL. A story link opens it, and it stands over the end
+   of the banner lane up to the width where the lane ends left of it. The
+   banner waits there until the panel closes. */
+@media (min-width: 641px) and (max-width: 1639px) {
+  .mapStage:has(.mapLayersControl.isOpen) .citySuggestBanner,
+  .mapStage:has(.mapLayersControl.isOpen) .cityStatusStack,
+  .mapStage:has(.mapLayersControl.isOpen) .cityStatusBanner {
     display: none;
   }
 }

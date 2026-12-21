@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalS
 
 import { Button } from "@/components/ui/button";
 import { PLAN_DESCRIBE_PARAM, PLAN_MANUAL_ENTRY_PARAM, PLAN_OCCASION_PARAM, PLAN_QUERY_PARAM } from "@/lib/mapArrivalParams";
+import { replacePlanCityInLocation } from "@/lib/planDestinationCity";
 import { parsePlanDraftEnvelope, PLAN_DRAFT_KEY, PLAN_DRAFT_V2_KEY } from "@/lib/planDraft";
 import { parsePlanIntakeDraft, PLAN_INTAKE_STORAGE_KEY } from "@/lib/planIntake";
 import { parsePlanningIntent } from "@/lib/planningIntent";
@@ -25,6 +26,14 @@ export function dropPlanRequestFromAddress(): void {
   window.history.replaceState(window.history.state, "", url);
 }
 
+/** An answered question is gone, so the reader starts at the heading of the plan they chose. */
+export function focusPlanHeading(): void {
+  const heading = document.querySelector<HTMLElement>("main h1");
+  if (!heading) return;
+  heading.tabIndex = -1;
+  heading.focus();
+}
+
 /** What the older Plan is called here, or null when nothing in it can still be opened. */
 function olderPlanLine(records: Record<string, string | null> | null): string | null {
   if (!records) return null;
@@ -37,10 +46,12 @@ function olderPlanLine(records: Record<string, string | null> | null): string | 
 }
 
 /** The owner came back to a Plan that waited, with a newer one in front. The form below stays as it is until they answer. */
-export default function PlanOwnerHoldChoice({ owner, openRequest }: {
+export default function PlanOwnerHoldChoice({ owner, openRequest, requestAsks }: {
   owner: string | null;
   /** The form below was opened for a request in the address. */
   openRequest: boolean;
+  /** The same question about a new request came above the open form by itself. */
+  requestAsks: boolean;
 }) {
   const hold = useSyncExternalStore(subscribePlanOwnerHold, readPlanOwnerHold, readServerPlanOwnerHold);
   const [failed, setFailed] = useState(false);
@@ -51,17 +62,16 @@ export default function PlanOwnerHoldChoice({ owner, openRequest }: {
   const announcement = useRef<HTMLParagraphElement>(null);
   const answered = useRef(false);
   useEffect(() => {
-    if (announcement.current) announcement.current.textContent = line ? QUESTION : "";
+    if (announcement.current) announcement.current.textContent = line || requestAsks ? QUESTION : "";
     if (line || !answered.current) return;
-    // The buttons are gone, so the reader starts at the heading of the plan they chose.
     answered.current = false;
-    const heading = document.querySelector<HTMLElement>("main h1");
-    if (!heading) return;
-    heading.tabIndex = -1;
-    heading.focus();
-  }, [line]);
+    focusPlanHeading();
+  }, [line, requestAsks]);
   function choose(choice: "newer" | "older") {
-    if (choice === "older") dropPlanRequestFromAddress();
+    if (choice === "older") {
+      dropPlanRequestFromAddress();
+      replacePlanCityInLocation(null);
+    }
     answered.current = chooseOwnerPlan(safeLocalStorage(), safeSessionStorage(), owner!, choice);
     setFailed(!answered.current);
   }

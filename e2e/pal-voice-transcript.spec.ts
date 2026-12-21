@@ -1,7 +1,8 @@
-import { expect, test, type Page, type WebSocketRoute } from "./helpers/routeTeardown";
+import type { Page, WebSocketRoute } from "@playwright/test";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 
 import { projectOnMap } from "./helpers/mapCameraProbe";
+import { expect, test } from "./helpers/ownClientIp";
 import { formatGbp } from "../lib/formatGbp";
 import { observePalScripts, openPalForVoiceTest, openPalVoice } from "./helpers/palVoice";
 import { PAL_VOICE_MAP_DELAY_MS } from "../lib/palVoiceTranscript";
@@ -74,6 +75,27 @@ function hear(socket: WebSocketRoute, text: string, tentative = false): void {
     : { type: "user_transcript", user_transcription_event: { user_transcript: text, event_id: eventId } }));
 }
 
+/** The app's own answer with four pubs, which the stand-in provider then delivers. */
+async function askForFourPubs(page: Page, query: string) {
+  const response = await page.request.post("/api/pub-pal/chat", { data: { query } });
+  expect(response.ok()).toBe(true);
+  const answer = await response.json();
+  expect(answer.cards).toHaveLength(4);
+  return answer;
+}
+
+function requestTool(socket: WebSocketRoute, tool: string, id: string) {
+  const request = { tool_name: tool, tool_call_id: id, tool_type: "webhook", event_id: eventId };
+  socket.send(JSON.stringify({ type: "agent_tool_request", agent_tool_request: request }));
+  return request;
+}
+
+function answerTool(socket: WebSocketRoute, request: ReturnType<typeof requestTool>, result: unknown): void {
+  socket.send(JSON.stringify({ type: "agent_tool_response_full_payload", agent_tool_response_full_payload: {
+    ...request, is_error: false, is_called: true, full_tool_result: JSON.stringify({ requestedTool: request.tool_name, result }),
+  } }));
+}
+
 /** Every event the real SDK sent on a socket, from its first message. */
 const clientEvents = new WeakMap<WebSocketRoute, { type?: string; text?: string }[]>();
 
@@ -141,20 +163,10 @@ test.describe("phone voice map tap targets", () => {
       await page.setViewportSize({ width: 390, height: 844 });
       const socket = await openLiveVoice(page);
       hear(socket, "Find four pubs in Soho and check Tube delays.");
-      const response = await page.request.post("/api/pub-pal/chat", { data: {
-        query: "Find me four pubs in Soho and show them on the map.",
-      } });
-      expect(response.ok()).toBe(true);
-      const answer = await response.json();
-      expect(answer.cards).toHaveLength(4);
+      const answer = await askForFourPubs(page, "Find me four pubs in Soho and show them on the map.");
       let toolId = 0;
       const deliver = (tool: string, cards: unknown[]) => {
-        const request = { tool_name: tool, tool_call_id: `transport-${++toolId}`, tool_type: "webhook", event_id: eventId };
-        socket.send(JSON.stringify({ type: "agent_tool_request", agent_tool_request: request }));
-        socket.send(JSON.stringify({ type: "agent_tool_response_full_payload", agent_tool_response_full_payload: {
-          ...request, is_error: false, is_called: true,
-          full_tool_result: JSON.stringify({ requestedTool: tool, result: { ok: true, tool, answerHint: "Recorded results.", cards } }),
-        } }));
+        answerTool(socket, requestTool(socket, tool, `transport-${++toolId}`), { ok: true, tool, answerHint: "Recorded results.", cards });
       };
       const map = page.getByRole("region", { name: "4 pubs on the map" });
       const list = page.getByRole("list", { name: "Pubs from the voice answer" });
@@ -200,17 +212,8 @@ for (const width of [390, 1440]) {
     const socket = await openLiveVoice(page, true);
     const query = "Find me four pubs in Soho and show them on the map.";
     hear(socket, query);
-    const response = await page.request.post("/api/pub-pal/chat", { data: { query } });
-    expect(response.ok()).toBe(true);
-    const answer = await response.json();
-    expect(answer.cards).toHaveLength(4);
-    const deliver = (tool: string, result: unknown) => {
-      const request = { tool_name: tool, tool_call_id: `${tool}-${eventId}`, tool_type: "webhook", event_id: eventId };
-      socket.send(JSON.stringify({ type: "agent_tool_request", agent_tool_request: request }));
-      socket.send(JSON.stringify({ type: "agent_tool_response_full_payload", agent_tool_response_full_payload: {
-        ...request, is_error: false, is_called: true, full_tool_result: JSON.stringify({ requestedTool: tool, result }),
-      } }));
-    };
+    const answer = await askForFourPubs(page, query);
+    const deliver = (tool: string, result: unknown) => answerTool(socket, requestTool(socket, tool, `${tool}-${eventId}`), result);
     deliver("venue_prices", { ok: true, tool: "search_venues", answerHint: answer.answer, cards: answer.cards });
     await expect(page.getByRole("list", { name: "Pubs from the voice answer" }).locator("li")).toHaveCount(4);
     const map = page.getByRole("region", { name: "4 pubs on the map" });
@@ -378,40 +381,42 @@ for (const [width, theme] of [
 type PalPicksProbe = { sequence: number; scrim: boolean; speaking: number | null; picks: { number: number; venueId: string; x: number; y: number }[] };
 type CameraReading = { center: [number, number]; zoom: number; moving: boolean; settling: boolean };
 
-for (const width of [390, 1440]) {
-  test(`${width}px: a grounded voice answer draws numbered picks on the main map and frames them, unless a finger holds the map`, async ({ page }) => {
-    await page.setViewportSize({ width, height: 844 });
-    const socket = await openLiveVoice(page);
-    const response = await page.request.post("/api/pub-pal/chat", { data: { query: "Find me four pubs in Soho and show them on the map." } });
-    expect(response.ok()).toBe(true);
-    const answer = await response.json() as { answer: string; cards: { venueId: string; title: string; price: number; provenance: { label: string } }[] };
-    expect(answer.cards).toHaveLength(4);
-    const index = JSON.parse(await readFile("public/data/venues_slim.json", "utf8")) as { rows: { id: string; lat: number; lng: number }[] };
-    const deliver = (cards: unknown[]) => {
-      eventId += 1;
-      const request = { tool_name: "search_venues", tool_call_id: `search_venues-${eventId}`, tool_type: "webhook", event_id: eventId };
-      socket.send(JSON.stringify({ type: "agent_tool_request", agent_tool_request: request }));
-      socket.send(JSON.stringify({ type: "agent_tool_response_full_payload", agent_tool_response_full_payload: {
-        ...request, is_error: false, is_called: true,
-        full_tool_result: JSON.stringify({ requestedTool: "search_venues", result: { ok: true, tool: "search_venues", answerHint: answer.answer, cards,
-          data: { venues: index.rows.filter((venue) => answer.cards.some((card) => card.venueId === venue.id)).map(({ id, lat, lng }) => ({ id, lat, lng })) },
-        } }),
-      } }));
-    };
+/** A live call on the main map at rest, with a grounded four-pub answer ready to deliver. */
+async function openVoiceMap(page: Page, width: number) {
+  await page.setViewportSize({ width, height: 844 });
+  const socket = await openLiveVoice(page);
+  const answer = await askForFourPubs(page, "Find me four pubs in Soho and show them on the map.") as { answer: string; cards: { venueId: string; title: string; price: number; provenance: { label: string } }[] };
+  const index = JSON.parse(await readFile("public/data/venues_slim.json", "utf8")) as { rows: { id: string; lat: number; lng: number }[] };
+  const deliver = (cards: unknown[]) => {
+    eventId += 1;
+    answerTool(socket, requestTool(socket, "search_venues", `search_venues-${eventId}`), { ok: true, tool: "search_venues", answerHint: answer.answer, cards,
+      data: { venues: index.rows.filter((venue) => answer.cards.some((card) => card.venueId === venue.id)).map(({ id, lat, lng }) => ({ id, lat, lng })) },
+    });
+  };
 
-    hear(socket, "Show me the map");
-    await expect(page).toHaveURL(/\/map(?:\?|$)/, { timeout: 15_000 });
-    await expectMapLoadingFrameReleased(page);
-    await expect.poll(() => page.evaluate(() => Boolean(
-      (window as unknown as { __pubmaxMapCamera?: unknown }).__pubmaxMapCamera,
-    ))).toBe(true);
-    const camera = () => page.evaluate(() => (window as unknown as { __pubmaxMapCamera: { read: () => CameraReading } }).__pubmaxMapCamera.read());
-    const picks = () => page.evaluate(() => (window as unknown as { __pubmaxPalPicks?: () => PalPicksProbe }).__pubmaxPalPicks?.() ?? null);
-    await expect.poll(async () => { const reading = await camera(); return !reading.moving && !reading.settling; }, { timeout: 20_000 }).toBe(true);
-    const before = await camera();
-
+  hear(socket, "Show me the map");
+  await expect(page).toHaveURL(/\/map(?:\?|$)/, { timeout: 15_000 });
+  await expectMapLoadingFrameReleased(page);
+  await expect.poll(() => page.evaluate(() => Boolean(
+    (window as unknown as { __pubmaxMapCamera?: unknown }).__pubmaxMapCamera,
+  ))).toBe(true);
+  const camera = () => page.evaluate(() => (window as unknown as { __pubmaxMapCamera: { read: () => CameraReading } }).__pubmaxMapCamera.read());
+  const picks = () => page.evaluate(() => (window as unknown as { __pubmaxPalPicks?: () => PalPicksProbe }).__pubmaxPalPicks?.() ?? null);
+  const settled = (timeout = 10_000) => expect.poll(async () => { const reading = await camera(); return !reading.moving && !reading.settling; }, { timeout }).toBe(true);
+  await settled(20_000);
+  const drawPicks = async () => {
     deliver(answer.cards);
     await expect.poll(async () => (await picks())?.picks.map((pick) => pick.number), { timeout: 5_000 }).toEqual([1, 2, 3, 4]);
+  };
+  return { socket, answer, deliver, camera, picks, settled, drawPicks };
+}
+
+for (const width of [390, 1440]) {
+  test(`${width}px: a grounded voice answer draws numbered picks on the main map and frames them`, async ({ page }) => {
+    const { answer, camera, picks, settled, drawPicks } = await openVoiceMap(page, width);
+    const before = await camera();
+
+    await drawPicks();
     const painted = (await picks())!;
     expect(painted.scrim).toBe(true);
     expect(painted.picks.map((pick) => pick.venueId)).toEqual(answer.cards.map((card) => card.venueId));
@@ -428,7 +433,7 @@ for (const width of [390, 1440]) {
 
     // The `pal` intent frames the picks: the camera moves off the opening view
     // and every pick ends up inside the phone's viewport.
-    await expect.poll(async () => { const reading = await camera(); return !reading.moving && !reading.settling; }, { timeout: 10_000 }).toBe(true);
+    await settled();
     const framed = await camera();
     expect(framed.zoom).toBeGreaterThan(before.zoom);
     for (const pick of (await picks())!.picks) {
@@ -445,13 +450,18 @@ for (const width of [390, 1440]) {
       await canvas.press("Shift+-");
       await expect.poll(async () => (await camera()).zoom).toBeLessThan(framed.zoom - 1.9);
       await canvas.press("Shift+-");
-      await expect.poll(async () => { const reading = await camera(); return !reading.moving && !reading.settling; }).toBe(true);
+      await settled();
       await canvas.press("Shift+-");
       await expect(page.locator(".donut-cluster-marker").first()).toBeVisible();
-      await expect.poll(async () => { const reading = await camera(); return !reading.moving && !reading.settling; }).toBe(true);
+      await settled();
       await expect(page.locator(".donut-cluster-marker").first()).toHaveCSS("opacity", "0.45");
     }
+  });
 
+  test(`${width}px: a finger or a held mouse keeps the map still under a new voice answer`, async ({ page }) => {
+    const { answer, deliver, camera, picks, settled, drawPicks } = await openVoiceMap(page, width);
+    await drawPicks();
+    await settled();
     // A finger on the glass keeps the map: a new answer repaints the picks but
     // its framing stands down (lib/mapGestureGuard.ts).
     const canvas = page.locator(".mapCanvasWrap canvas").first();
@@ -466,7 +476,7 @@ for (const width of [390, 1440]) {
     deliver(answer.cards.slice(0, 2));
     await expect.poll(async () => (await picks())?.sequence).toBeGreaterThan(stationarySequence);
     await expect.poll(async () => (await picks())?.picks.length).toBe(2);
-    await expect.poll(async () => { const reading = await camera(); return !reading.moving && !reading.settling; }).toBe(true);
+    await settled();
     const whileStationary = await camera();
     expect(whileStationary.zoom).toBeCloseTo(stationary.zoom, 5);
     expect(whileStationary.center[0]).toBeCloseTo(stationary.center[0], 5);
@@ -494,7 +504,13 @@ for (const width of [390, 1440]) {
     await expect(page.locator(".palPicksActive")).toHaveCount(0);
     deliver(answer.cards);
     await expect.poll(async () => (await picks())?.picks.length).toBe(4);
+  });
 
+  test(`${width}px: the pick the Pal names pulses with its price, and a tap opens its pub`, async ({ page }) => {
+    const { socket, answer, picks, settled, drawPicks } = await openVoiceMap(page, width);
+    await drawPicks();
+    await settled();
+    await mkdir(SHOTS, { recursive: true });
     // The pick the Pal names pulses as its name plays, with its price card.
     // The camera keeps the answer's framing, and talking over the Pal stops it.
     const { sequence } = (await picks())!;
@@ -607,103 +623,95 @@ test("Stay here keeps the person on the Pal, and the Pal's own words never open 
 
 test.describe("repeated voice search", () => {
   test.use({ hasTouch: true });
-for (const detailFirst of [true, false]) {
-  test(`repeated voice searches replace old recommendations and preserve independent detail (${detailFirst})`, async ({ page }, testInfo) => {
-    await page.setViewportSize({ width: 390, height: 1000 });
-    const socket = await openLiveVoice(page);
-    hear(socket, "Find four pubs in Soho, then four near Bank.");
-    const results = [];
-    for (const query of ["Find four pubs in Soho", "Find four pubs near Bank"]) {
-      const response = await page.request.post("/api/pub-pal/chat", { data: { query } });
-      expect(response.ok()).toBe(true);
-      const answer = await response.json();
-      expect(answer.cards).toHaveLength(4);
-      results.push(answer.cards);
-    }
-    const [soho, bank] = results;
-    expect(bank.map((card: { venueId: string }) => card.venueId)).not.toEqual(soho.map((card: { venueId: string }) => card.venueId));
-    const request = (tool: string, id: string) => {
-      const event = { tool_name: tool, tool_call_id: id, tool_type: "webhook", event_id: eventId };
-      socket.send(JSON.stringify({ type: "agent_tool_request", agent_tool_request: event }));
-      return event;
-    };
-    const complete = (event: ReturnType<typeof request>, cards: unknown[], canonical = event.tool_name) => socket.send(JSON.stringify({
-      type: "agent_tool_response_full_payload", agent_tool_response_full_payload: {
-        ...event, is_error: false, is_called: true,
-        full_tool_result: JSON.stringify({ requestedTool: event.tool_name, result: { ok: true, tool: canonical, answerHint: "Recorded results.", cards } }),
-      },
-    }));
-    const first = request("search_venues", "first-search");
-    complete(first, soho);
-    const list = page.getByRole("list", { name: "Pubs from the voice answer" });
-    await expect(list.locator("li")).toHaveCount(4);
-    const menu = request("venue_drinks", "menu-old-pub");
-    const detail = [{ ...soho[0], key: "menu-detail", title: "Menu at the earlier pub" }];
-    if (detailFirst) complete(menu, detail);
-    const lateOld = request("search_venues", "late-old-search");
-    const latest = request("search_venues", "latest-search");
-    complete(latest, bank);
-    if (!detailFirst) complete(menu, detail);
-    complete(lateOld, soho);
-    complete(latest, bank);
-    complete(request("city_status", "status"), [{ key: "status", title: "Tube status", note: "No severe delays." }]);
-    await expect(list.locator("li")).toHaveCount(5);
-    await expect(list.getByRole("link", { name: "Menu at the earlier pub", exact: true })).toHaveCount(1);
-    for (const card of bank) await expect(list.getByRole("link", { name: card.title, exact: true })).toHaveCount(1);
-    const map = page.getByRole("region", { name: "4 pubs on the map", exact: true });
-    await map.scrollIntoViewIfNeeded();
-    await expect(map.locator('[data-map-ready="true"]')).toBeVisible({ timeout: 20_000 });
-    const pins = map.locator(".palChatMapPin");
-    await expect(pins).toHaveCount(4);
-    expect(await pins.evaluateAll(nodes => nodes.map(node => node.getAttribute("data-venue-id")))).toEqual(bank.map((card: { venueId: string }) => card.venueId));
-    const canvas = map.locator("canvas");
-    const identity = await canvas.elementHandle();
-    const before = await map.locator(".palChatMapAnchor").evaluateAll(nodes => nodes.map(node => (node as HTMLElement).style.transform));
-    const box = await canvas.boundingBox();
-    await page.mouse.move(box!.x + box!.width / 2, box!.y + box!.height / 2);
-    await page.mouse.down();
-    await page.mouse.move(box!.x + box!.width / 2 + 25, box!.y + box!.height / 2 + 15, { steps: 8 });
-    await page.mouse.up();
-    await expect.poll(() => map.locator(".palChatMapAnchor").evaluateAll(nodes => nodes.map(node => (node as HTMLElement).style.transform))).not.toEqual(before);
-    // Compare the next result only after the reader's pan stops moving the pins.
-    let previous = "";
-    let settled = 0;
-    await expect.poll(async () => {
-      const positions = JSON.stringify(await map.locator(".palChatMapAnchor").evaluateAll(nodes => nodes.map(node => (node as HTMLElement).style.transform)));
-      settled = positions === previous ? settled + 1 : 0;
-      previous = positions;
-      return settled;
-    }, { intervals: [100] }).toBeGreaterThanOrEqual(3);
-    const panned = await map.locator(".palChatMapAnchor").evaluateAll(nodes => nodes.map(node => (node as HTMLElement).style.transform));
-    complete(request("journey", "independent-journey"), [{ ...soho[0], key: "journey-detail", title: "Journey from the earlier pub" }]);
-    await expect(list.getByRole("link", { name: "Journey from the earlier pub", exact: true })).toBeVisible();
-    expect(await canvas.evaluate((node, old) => node === old, identity)).toBe(true);
-    expect(await map.locator(".palChatMapAnchor").evaluateAll(nodes => nodes.map(node => (node as HTMLElement).style.transform))).toEqual(panned);
-    await expect(pins).toHaveCount(4);
-    for (const width of [390, 1440]) {
-      await page.setViewportSize({ width, height: 1000 });
-      await map.screenshot({ path: testInfo.outputPath(`${width}-choices-before-map-followups.png`) });
-      for (const spoken of [true, false]) {
-        await map.scrollIntoViewIfNeeded();
-        for (const pin of await pins.all()) await pin.tap({ trial: true });
-        const camera = await map.locator(".palChatMapAnchor").evaluateAll(nodes => nodes.map(node => (node as HTMLElement).style.transform));
-        const thanks = page.getByRole("log", { name: "Voice chat transcript" }).locator(".palVoiceLine--you").filter({ hasText: "Thanks" });
-        const previousThanks = await thanks.count();
-        if (spoken) hear(socket, "Thanks");
-        else {
-          await page.getByPlaceholder("Or type the night you want…", { exact: true }).fill("Thanks");
-          await page.getByRole("button", { name: "Send message", exact: true }).click();
-        }
-        await expect(thanks).toHaveCount(previousThanks + 1);
-        say(socket, "You are welcome.");
-        await expect(page.getByRole("log", { name: "Voice chat transcript" })).toContainText("You are welcome.");
-        expect(await canvas.evaluate((node, old) => node === old, identity)).toBe(true);
-        expect(await map.locator(".palChatMapAnchor").evaluateAll(nodes => nodes.map(node => (node as HTMLElement).style.transform))).toEqual(camera);
-        expect(await pins.evaluateAll(nodes => nodes.map(node => node.getAttribute("data-venue-id")))).toEqual(bank.map((card: { venueId: string }) => card.venueId));
-        await map.screenshot({ path: testInfo.outputPath(`${width}-${spoken ? "spoken" : "typed"}-after-thanks.png`) });
+/** Repeated voice searches replace old recommendations, preserve independent detail and leave the reader's own view of the map alone. */
+async function openRepeatedSearch(page: Page, detailFirst: boolean) {
+  await page.setViewportSize({ width: 390, height: 1000 });
+  const socket = await openLiveVoice(page);
+  hear(socket, "Find four pubs in Soho, then four near Bank.");
+  const { cards: soho } = await askForFourPubs(page, "Find four pubs in Soho");
+  const { cards: bank } = await askForFourPubs(page, "Find four pubs near Bank");
+  expect(bank.map((card: { venueId: string }) => card.venueId)).not.toEqual(soho.map((card: { venueId: string }) => card.venueId));
+  const request = (tool: string, id: string) => requestTool(socket, tool, id);
+  const complete = (event: ReturnType<typeof request>, cards: unknown[], canonical = event.tool_name) =>
+    answerTool(socket, event, { ok: true, tool: canonical, answerHint: "Recorded results.", cards });
+  const first = request("search_venues", "first-search");
+  complete(first, soho);
+  const list = page.getByRole("list", { name: "Pubs from the voice answer" });
+  await expect(list.locator("li")).toHaveCount(4);
+  const menu = request("venue_drinks", "menu-old-pub");
+  const detail = [{ ...soho[0], key: "menu-detail", title: "Menu at the earlier pub" }];
+  if (detailFirst) complete(menu, detail);
+  const lateOld = request("search_venues", "late-old-search");
+  const latest = request("search_venues", "latest-search");
+  complete(latest, bank);
+  if (!detailFirst) complete(menu, detail);
+  complete(lateOld, soho);
+  complete(latest, bank);
+  complete(request("city_status", "status"), [{ key: "status", title: "Tube status", note: "No severe delays." }]);
+  await expect(list.locator("li")).toHaveCount(5);
+  await expect(list.getByRole("link", { name: "Menu at the earlier pub", exact: true })).toHaveCount(1);
+  for (const card of bank) await expect(list.getByRole("link", { name: card.title, exact: true })).toHaveCount(1);
+  const map = page.getByRole("region", { name: "4 pubs on the map", exact: true });
+  await map.scrollIntoViewIfNeeded();
+  await expect(map.locator('[data-map-ready="true"]')).toBeVisible({ timeout: 20_000 });
+  const pins = map.locator(".palChatMapPin");
+  await expect(pins).toHaveCount(4);
+  expect(await pins.evaluateAll(nodes => nodes.map(node => node.getAttribute("data-venue-id")))).toEqual(bank.map((card: { venueId: string }) => card.venueId));
+  const canvas = map.locator("canvas");
+  const identity = await canvas.elementHandle();
+  const before = await map.locator(".palChatMapAnchor").evaluateAll(nodes => nodes.map(node => (node as HTMLElement).style.transform));
+  const box = await canvas.boundingBox();
+  await page.mouse.move(box!.x + box!.width / 2, box!.y + box!.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box!.x + box!.width / 2 + 25, box!.y + box!.height / 2 + 15, { steps: 8 });
+  await page.mouse.up();
+  await expect.poll(() => map.locator(".palChatMapAnchor").evaluateAll(nodes => nodes.map(node => (node as HTMLElement).style.transform))).not.toEqual(before);
+  // Compare the next result only after the reader's pan stops moving the pins.
+  let previous = "";
+  let settled = 0;
+  await expect.poll(async () => {
+    const positions = JSON.stringify(await map.locator(".palChatMapAnchor").evaluateAll(nodes => nodes.map(node => (node as HTMLElement).style.transform)));
+    settled = positions === previous ? settled + 1 : 0;
+    previous = positions;
+    return settled;
+  }, { intervals: [100] }).toBeGreaterThanOrEqual(3);
+  const panned = await map.locator(".palChatMapAnchor").evaluateAll(nodes => nodes.map(node => (node as HTMLElement).style.transform));
+  complete(request("journey", "independent-journey"), [{ ...soho[0], key: "journey-detail", title: "Journey from the earlier pub" }]);
+  await expect(list.getByRole("link", { name: "Journey from the earlier pub", exact: true })).toBeVisible();
+  expect(await canvas.evaluate((node, old) => node === old, identity)).toBe(true);
+  expect(await map.locator(".palChatMapAnchor").evaluateAll(nodes => nodes.map(node => (node as HTMLElement).style.transform))).toEqual(panned);
+  await expect(pins).toHaveCount(4);
+  return { socket, soho, bank, request, complete, list, map, pins, canvas, identity };
+}
+for (const width of [390, 1440]) {
+  test(`${width}px: thanks after repeated voice searches, spoken or typed, leaves the recommendation map alone`, async ({ page }, testInfo) => {
+    const { socket, bank, map, pins, canvas, identity } = await openRepeatedSearch(page, width === 390);
+    await page.setViewportSize({ width, height: 1000 });
+    await map.screenshot({ path: testInfo.outputPath(`${width}-choices-before-map-followups.png`) });
+    for (const spoken of [true, false]) {
+      await map.scrollIntoViewIfNeeded();
+      for (const pin of await pins.all()) await pin.tap({ trial: true });
+      const camera = await map.locator(".palChatMapAnchor").evaluateAll(nodes => nodes.map(node => (node as HTMLElement).style.transform));
+      const thanks = page.getByRole("log", { name: "Voice chat transcript" }).locator(".palVoiceLine--you").filter({ hasText: "Thanks" });
+      const previousThanks = await thanks.count();
+      if (spoken) hear(socket, "Thanks");
+      else {
+        await page.getByPlaceholder("Or type the night you want…", { exact: true }).fill("Thanks");
+        await page.getByRole("button", { name: "Send message", exact: true }).click();
       }
+      await expect(thanks).toHaveCount(previousThanks + 1);
+      say(socket, "You are welcome.");
+      await expect(page.getByRole("log", { name: "Voice chat transcript" })).toContainText("You are welcome.");
+      expect(await canvas.evaluate((node, old) => node === old, identity)).toBe(true);
+      expect(await map.locator(".palChatMapAnchor").evaluateAll(nodes => nodes.map(node => (node as HTMLElement).style.transform))).toEqual(camera);
+      expect(await pins.evaluateAll(nodes => nodes.map(node => node.getAttribute("data-venue-id")))).toEqual(bank.map((card: { venueId: string }) => card.venueId));
+      await map.screenshot({ path: testInfo.outputPath(`${width}-${spoken ? "spoken" : "typed"}-after-thanks.png`) });
     }
-    await page.setViewportSize({ width: 390, height: 1000 });
+  });
+}
+for (const detailFirst of [true, false]) {
+  test(`one call with repeated voice searches spans /pal and /map, and a later search still replaces the choices (${detailFirst})`, async ({ page }) => {
+    const { socket, soho, bank, request, complete, list, map, pins } = await openRepeatedSearch(page, detailFirst);
     // One call spans /pal and /map: a map ask, spoken or typed, opens /map on
     // the same socket, and the way back to /pal keeps the answer.
     let socketClosed = false;
@@ -864,16 +872,9 @@ for (const [pending, width] of [["plan read", 1440], ["redirect timer", 1440], [
     let closed = false;
     socket.onClose(() => { closed = true; });
     hear(socket, "Find four pubs in Soho");
-    const response = await page.request.post("/api/pub-pal/chat", { data: { query: "Find four pubs in Soho" } });
-    expect(response.ok()).toBe(true);
-    const answer = await response.json();
-    expect(answer.cards).toHaveLength(4);
-    const request = { tool_name: "search_venues", tool_call_id: "manual-selection", tool_type: "webhook", event_id: ++eventId };
-    socket.send(JSON.stringify({ type: "agent_tool_request", agent_tool_request: request }));
-    socket.send(JSON.stringify({ type: "agent_tool_response_full_payload", agent_tool_response_full_payload: {
-      ...request, is_error: false, is_called: true,
-      full_tool_result: JSON.stringify({ requestedTool: "search_venues", result: { ok: true, tool: "search_venues", answerHint: "Recorded results.", cards: answer.cards } }),
-    } }));
+    const answer = await askForFourPubs(page, "Find four pubs in Soho");
+    eventId += 1;
+    answerTool(socket, requestTool(socket, "search_venues", "manual-selection"), { ok: true, tool: "search_venues", answerHint: "Recorded results.", cards: answer.cards });
     const list = page.getByRole("list", { name: "Pubs from the voice answer" });
     await expect(list.locator("li")).toHaveCount(4);
     let finishRead!: () => void;

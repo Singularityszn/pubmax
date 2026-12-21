@@ -182,6 +182,7 @@
 
 .mapToolbarSearchStatus {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   width: 100%;
@@ -197,10 +198,14 @@
 
 .mapToolbarSearchStatusCopy {
   display: block;
-  flex: 1 1 auto;
+  flex: 1 1 24ch;
   min-width: 0;
   overflow-wrap: break-word;
   white-space: normal;
+}
+
+.mapToolbarSearchQuoted {
+  white-space: nowrap;
 }
 
 .mapToolbarSearchQuery {
@@ -213,10 +218,10 @@
   vertical-align: bottom;
 }
 
-.mapToolbarSearchQualifier {
-  min-width: 0;
-  overflow-wrap: break-word;
-  white-space: normal;
+.mapToolbarSearchActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .mapToolbarSearchRecovery {

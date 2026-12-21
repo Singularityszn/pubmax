@@ -9,7 +9,7 @@
 // these models (same house pattern as lib/mapSearchSuggest.ts).
 
 import { haversineKm } from "@/lib/haversine";
-import { placeNameTier, prepareMapSearchQuery } from "@/lib/mapSearchNameMatch";
+import { basePlaceNameTier, prepareMapSearchQuery } from "@/lib/mapSearchNameMatch";
 import { normalizeSearchText } from "@/lib/textSlug";
 import {
   formatSuggestDistance,
@@ -91,9 +91,8 @@ export function searchUkBasePubsByName(
   const matches: { tier: number; suggestion: UkBasePubSuggestion }[] = [];
   const seen = new Set<string>();
   for (const pub of input.pubs) {
-    // An unnamed pub's "Pub" is a label, not a name a drinker can search for.
-    if (!pub.name || pub.unnamed || seen.has(pub.id)) continue;
-    const tier = placeNameTier(pub, query, pub.address);
+    if (seen.has(pub.id)) continue;
+    const tier = basePlaceNameTier(pub, query);
     if (tier === null) continue;
     seen.add(pub.id);
     const distanceKm = distanceKmFrom(originPoint, [pub.lng, pub.lat]);

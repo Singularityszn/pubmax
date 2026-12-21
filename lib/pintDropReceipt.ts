@@ -1,4 +1,4 @@
-import { UPLOAD_PHOTO_MAX_BYTES, UPLOAD_PHOTO_MAX_LABEL } from "@/lib/uploadBodyLimit";
+import { PHOTO_PICK_MAX_BYTES, UPLOAD_PHOTO_MAX_BYTES, uploadPhotoSizeLabel } from "@/lib/uploadBodyLimit";
 
 /** The three the upload path can strip, normalise and serve. */
 const PHOTO_ACCEPT_TYPES = ["image/jpeg", "image/png", "image/webp"] as const;
@@ -86,14 +86,19 @@ export function isUncheckedPrice(
  * beside a picker, so a file the platform would refuse with a bare 413 is
  * refused here in a sentence instead.
  */
-export function photoRefusal(file: File): string | null {
+export function photoRefusal(file: File, maxBytes: number = UPLOAD_PHOTO_MAX_BYTES): string | null {
   if (!(PHOTO_ACCEPT_TYPES as readonly string[]).includes(file.type)) {
     return "Photos must be JPEG, PNG, or WebP.";
   }
-  if (file.size > UPLOAD_PHOTO_MAX_BYTES) {
-    return `Each photo must be under ${UPLOAD_PHOTO_MAX_LABEL}.`;
+  if (file.size > maxBytes) {
+    return `Each photo must be under ${uploadPhotoSizeLabel(maxBytes)}.`;
   }
   return null;
+}
+
+/** The same question when a person picks the photo. A heavy one is made smaller before the send (lib/attachPhotos.ts). */
+export function chosenPhotoRefusal(file: File): string | null {
+  return photoRefusal(file, PHOTO_PICK_MAX_BYTES);
 }
 
 export const OPTIONAL_BILL_LINE = "A photo of the bill is optional.";
