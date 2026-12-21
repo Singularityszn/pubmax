@@ -1,12 +1,12 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // Handler-level coverage for the GET of
 // app/api/profiles/[handle]/following/route.ts — the read that powers the
 // Friends feed lane (lib/feed.ts fetches the viewer's followees, then keeps only
 // drops authored by a handle in the returned set).
 //
-// The route's whole contract is "a pure read that MUST NEVER 500": a bad handle
-// or a backend hiccup degrades to `{ following: [] }` so the feed still renders.
+// A bad handle degrades to `{ following: [] }`. A read that failed is a
+// retryable 503, so no caller can mistake it for "follows nobody".
 // We pin the process-memory backend so every case is deterministic and touches
 // no network — on Vercel vitest inherits the project env, so SUPABASE_URL /
 // SUPABASE_SERVICE_ROLE_KEY are cleared in beforeEach to force the memory path
@@ -29,7 +29,10 @@ vi.mock("@/lib/socialAccessServer", async (importOriginal) => ({
   }),
 }));
 
+import { GET as getFollowers } from "@/app/api/profiles/[handle]/followers/route";
 import { GET } from "@/app/api/profiles/[handle]/following/route";
+import { GET as getLot } from "@/app/api/profiles/[handle]/lot/route";
+import { __resetMemoryProfileWithdrawals, __setMemoryProfileWithdrawn } from "@/lib/accountPublicAccess.server";
 import { memoryFollowStore, __resetMemoryFollows } from "@/lib/followStore";
 import {
   memoryProfileStore,
@@ -117,6 +120,62 @@ describe("GET /api/profiles/[handle]/following", () => {
         avatarUrl: `/api/avatar/${profile!.id}/${AVATAR_GENERATION}`,
       }),
     ]);
+  });
+
+  it.each([
+    ["following", GET, "listFollowing"],
+    ["followers", getFollowers, "listFollowers"],
+    ["lot", getLot, "listMutuals"],
+  ] as const)("/%s says that a failed read failed, never an empty list", async (relation, get, read) => {
+    vi.spyOn(memoryFollowStore, read).mockRejectedValueOnce(new Error("down"));
+    const res = await get(new Request(`${URL_BASE}/ken/${relation}`), { params: Promise.resolve({ handle: "ken" }) });
+    expect(res.status).toBe(503);
+    expect(await res.json()).toMatchObject({ code: "STORE_UNAVAILABLE", retryable: true });
+  });
+
+  describe.each([
+    ["following", GET, "listFollowing"],
+    ["followers", getFollowers, "listFollowers"],
+    ["lot", getLot, "listMutuals"],
+  ] as const)("/%s and a withdrawn handle", (relation, get, list) => {
+    const read = async (handle: string) => {
+      const profileReads = vi.spyOn(memoryProfileStore, "getByHandle");
+      const before = profileReads.mock.calls.length;
+      const res = await get(new Request(`${URL_BASE}/${handle}/${relation}`), { params: Promise.resolve({ handle }) });
+      return { status: res.status, body: await res.json(), profileReads: profileReads.mock.calls.length - before };
+    };
+
+    beforeEach(async () => {
+      const gone = __seedMemoryOwnedProfile("gone_bob", "user-gone");
+      await memoryFollowStore.follow("gone_bob", "ken");
+      await memoryFollowStore.follow("ken", "gone_bob");
+      __setMemoryProfileWithdrawn(gone.id, true);
+    });
+    afterEach(() => {
+      vi.restoreAllMocks();
+      __resetMemoryProfileWithdrawals();
+    });
+
+    it("gives the answer and does the reads of an unknown handle", async () => {
+      const unknown = await read("nobody_here");
+      expect(unknown).toMatchObject({ status: 200, body: { [relation]: [] } });
+      expect(await read("gone_bob")).toEqual(unknown);
+    });
+
+    it.each([
+      ["the profile read", () => vi.spyOn(memoryProfileStore, "getByHandle").mockRejectedValue(new Error("down"))],
+      ["the whole list read", () => vi.spyOn(memoryFollowStore, list).mockRejectedValue(new Error("down"))],
+      ["only the follow rows, which an unknown handle never reaches", () => {
+        const real = memoryFollowStore[list];
+        vi.spyOn(memoryFollowStore, list).mockImplementation(async (handle) => {
+          if (await memoryProfileStore.getByHandle(handle)) throw new Error("down");
+          return real.call(memoryFollowStore, handle);
+        });
+      }],
+    ])("gives the same answer as an unknown handle when %s fails", async (_case, fail) => {
+      fail();
+      expect(await read("gone_bob")).toEqual(await read("nobody_here"));
+    });
   });
 
   it("returns { following: [] } for a handle that follows nobody", async () => {
