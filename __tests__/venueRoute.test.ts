@@ -134,6 +134,22 @@ describe("GET /api/venue/[id]", () => {
     }
   });
 
+  it("prices a shared stop from its own listed pint before the map cell arrives", async () => {
+    const id = "venue-1vle947";
+    const pin = defined(slim.find((row) => row.id === id));
+    expect(pin.bundlePint).toBe(true);
+    const response = await GET(new Request(`http://localhost/api/venue/${id}`), ctx(id));
+    const { venue } = await response.json();
+    expect(venue).toMatchObject({
+      id, bundlePint: true, measure: "pint",
+      cheapestPrice: pin.cheapestPrice,
+      cheapestPint: pin.cheapestPint,
+      priceSource: pin.priceSource,
+      priceObservedAt: pin.priceObservedAt,
+      fairPint: pin.fairPint,
+    });
+  });
+
   // THE VENUE TRUTH CONTRACT ON THE WIRE (Astra finding F03). The response used
   // to carry four unvalidated contact columns per source row, all-false
   // amenities over blank columns, and a "likely" get-in over an unknown door.

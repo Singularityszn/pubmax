@@ -861,6 +861,8 @@ describe("POST /api/plans/generate", () => {
     expect(body.contextEffects).toEqual(expect.arrayContaining(["budget", "daypart", "groupSize", "atmosphere"]));
     expect(body.contextEffects).not.toContain("drinkCategory");
     expect(body.missingContextEvidence).toEqual([]);
+    expect(body.planningConfidence.missingEvidence).toContain("opening_hours");
+    expect(body.planningConfidence.warnings).toEqual([expect.stringContaining("opening times")]);
     expect(body.explanations).toEqual(expect.arrayContaining([expect.objectContaining({ field: "nightArea" })]));
     expect(body).not.toHaveProperty("planId");
   });
@@ -1714,7 +1716,7 @@ describe("POST /api/plans/generate", () => {
 
     expect(food.preselected).toBe(false);
     expect(food.options).toEqual([]);
-    expect(food.warnings).toContain("No late food worth pointing you to round here yet.");
+    expect(food.warnings).toContain("Check kitchen hours before you leave the last pub.");
   });
 
   it("calculates evidenced food distance from the actual final route stop", async () => {

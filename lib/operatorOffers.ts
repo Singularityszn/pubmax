@@ -6,10 +6,14 @@ type OfferWindow = DealSchedule & {
   title?: string;
   terms?: string;
   source?: string;
+  // A separate source can have its own review clock without refreshing the venue.
+  checkedAt?: string;
 };
 // A seasonal deal can run alongside a pub's regular offer on the same night.
 // dealId is authored data that tells apart deals sharing one interval at the same pub.
 type TimedOffer = OfferWindow & { fromDate?: string; throughDate?: string; dealId?: string };
+
+type DayOffer = Pick<OfferWindow, "title" | "terms" | "source" | "checkedAt"> & { until?: string };
 
 export type PubOffer = {
   venueId: string;
@@ -25,7 +29,10 @@ export type PubOffer = {
   terms: string;
   windows: TimedOffer[];
   // Weekdays alone cannot establish a live offer or a calendar appointment.
-  dayDeals?: (Omit<OfferWindow, "start" | "end"> & { until?: string })[];
+  dayDeals?: (DayOffer & Pick<DealSchedule, "days">)[];
+  // An explicit date replaces the weekly day list, even on a bank holiday.
+  // It gives no evidence for a timed session or calendar appointment.
+  dayExceptions?: Record<string, DayOffer[]>;
   // A dated entry replaces every regular session that day. Empty means closed or uncertain.
   exceptions?: Record<string, TimedOffer[]>;
   endDate?: string;
@@ -40,6 +47,7 @@ export type OfferSlot = {
   title: string;
   terms: string;
   source: string;
+  checkedAt?: string;
   dealId?: string;
 };
 
@@ -70,20 +78,32 @@ export function offerInstant(date: string, time: string, extraDay = 0): number {
   return londonWallTimeToUtcMs(year!, month!, day! + extraDay, hour!) + minute! * 60_000;
 }
 
-function validUntil(pub: PubOffer, date: string, now: number): number {
-  const checked = Date.parse(pub.checkedAt);
-  const expires = checked + 30 * LONDON_DAY_MS;
+/** Discard a deal after 30 days without a new operator check. */
+export function offerReviewEndsAt(checkedAt: number): number {
+  return checkedAt + 30 * LONDON_DAY_MS;
+}
+
+function validUntil(pub: PubOffer, date: string, now: number, checkedAt = pub.checkedAt): number {
+  const checked = Date.parse(checkedAt);
+  const expires = offerReviewEndsAt(checked);
   if (!Number.isFinite(checked) || now < checked || now >= expires || (pub.endDate && date > pub.endDate)) return 0;
   return expires;
 }
 
 export function dayDealsForVisit(pub: PubOffer, date: string, now: number) {
-  if (!pub.dayDeals || pub.exceptions?.[date] || date < londonDayKey(now)
-    || offerInstant(date, "00:00", 1) > validUntil(pub, date, now)) return [];
+  const dated = pub.dayExceptions?.[date];
+  if (!dated && (!pub.dayDeals || pub.exceptions?.[date])) return [];
+  if (date < londonDayKey(now)) return [];
   const day = new Date(date).getUTCDay();
-  return pub.dayDeals.filter((deal) =>
-    deal.days.includes(day) && (!deal.until || now < offerInstant(date, deal.until))).map((deal) => ({
+  const deals = dated ?? pub.dayDeals?.filter((deal) => deal.days.includes(day)) ?? [];
+  if (!deals.length) return [];
+  const dayEnd = offerInstant(date, "00:00", 1);
+  return deals.filter((deal) =>
+    dayEnd <= validUntil(pub, date, now, deal.checkedAt)
+    && (!deal.until || now < offerInstant(date, deal.until))
+  ).map((deal) => ({
     pub, date, title: deal.title ?? pub.title, terms: deal.terms ?? pub.terms, source: deal.source ?? pub.source,
+    ...(deal.checkedAt ? { checkedAt: deal.checkedAt } : {}),
   }));
 }
 
@@ -107,11 +127,11 @@ export function weeklyDeals(pub: PubOffer, dates: string[], now: number, chosen:
 }
 
 export function offerSlots(pub: PubOffer, date: string, now: number): OfferSlot[] {
-  const expires = validUntil(pub, date, now);
-  if (!expires) return [];
   const day = new Date(date).getUTCDay();
   const windows = pub.exceptions?.[date] ?? pub.windows.filter((slot) => slot.days.includes(day));
   return windows.flatMap((window) => {
+    const expires = validUntil(pub, date, now, window.checkedAt);
+    if (!expires) return [];
     if ((window.fromDate && date < window.fromDate) || (window.throughDate && date > window.throughDate)) return [];
     const { start } = window;
     // An overnight offer cannot extend into an excluded date or replace that day's own hours.
@@ -123,7 +143,8 @@ export function offerSlots(pub: PubOffer, date: string, now: number): OfferSlot[
     if (!(startsAt < endsAt && endsAt > now && endsAt <= expires)) return [];
     const dealId = dealSlug(window.dealId);
     return [{ pub, date, start, end, startsAt, endsAt, title: window.title ?? pub.title,
-      terms: window.terms ?? pub.terms, source: window.source ?? pub.source, ...(dealId ? { dealId } : {}) }];
+      terms: window.terms ?? pub.terms, source: window.source ?? pub.source,
+      ...(window.checkedAt ? { checkedAt: window.checkedAt } : {}), ...(dealId ? { dealId } : {}) }];
   });
 }
 
