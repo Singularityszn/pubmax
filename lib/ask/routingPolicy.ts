@@ -70,6 +70,7 @@ const TONIGHT_NOW_RE =
 const VENUE_DRINKS_RE =
   /\b(what do they (?:pour|serve)|drinks? list|drink prices?|what'?s on tap|price of a (?:wine|cocktail|spirit))\b/i;
 const PRICE_COMPARISON_RE = /\b(cheapest|cheap|best value|lowest price|most affordable)\b/i;
+const WHERE_PRICE_QUESTION_RE = /^where(?:['’]s|\s+(?:is|are)|\s+(?:can|could|do)\s+(?:I|we)\s+(?:find|get|buy|grab))\s+/i;
 export const FOOD_RE = /\b(food|eat|eating|meals?|lunch|dinner|supper|breakfast|snacks?|burgers?|pizzas?|sandwich(?:es)?|restaurants?|kebabs?|cafes?|kitchens?)\b/i;
 const RECORDED_DRINK_COMPARISON_SUBJECT_RE = new RegExp(`^(?:(?:listed|recorded|decent|good|local)\\s+)*${NON_PINT_DRINK_RE.source}$`, "i");
 const PINT_COMPARISON_SUBJECT_RE = /^(?:(?:listed|recorded|decent|good|good[- ]value|local|nearby)\s+)*(?:pints?|beer)(?:\s+(?:and|with)\s+food)?$/i;
@@ -178,6 +179,7 @@ function priceComparisonSubject(query: string): string | null {
   ).replace(new RegExp(`^(?:(?:a|an|the)(?:\\s+|$))?(?:${ASK_COUNT}(?:\\s+|$))?`, "i"), "");
   let precedingItem = !/^how much/i.test(comparison[0])
     ? query.slice(0, comparison.index)
+      .replace(WHERE_PRICE_QUESTION_RE, "")
       .replace(/^(?:what(?:'s|\s+(?:is|are|does|do)\b)|can you tell me|tell me|(?:please\s+)?(?:help me\s+)?(?:find(?: me| us)?|show me|get(?: me| us)?))\s*/i, "")
     : "";
   if (!itemPrice) {
