@@ -39,7 +39,7 @@ function Probe({ cityId = "london" }: { cityId?: CityId }) {
   const [loading, setLoading] = useState(false);
   const [picker, setPicker] = useState<string | null>(null);
   const requests = useNearMeRequests({
-    cityId, stopCount: 3, answeredLocation: answered, invalidatePrivateCamera: () => {},
+    cityId, stopCount: cityId === "london" ? 3 : 6, answeredLocation: answered, invalidatePrivateCamera: () => {},
     setNearbyError: setError, setNearbyLoading: setLoading, setUserLocation: setLocation,
     setNearbyRequestToken: setToken, setPendingNearMeRequest: setRequest,
     openChooseAreaRef: useRef((note?: string | null) => setPicker(note ?? null)),
@@ -273,6 +273,7 @@ it.each(["tap", "crawl"] as const)("a %s in another of our cities opens that cit
     root = createRoot(host);
     act(() => root.render(createElement(Probe, { cityId: "leeds" })));
     expect(pendingRequest?.location).toEqual(answers ? { lat: 53.7965, lng: -1.5478 } : undefined);
+    if (answers) expect(pendingRequest).toMatchObject(mode === "crawl" ? { kind: "crawl", stopCount: 3 } : { kind: "map", mode: "tap" });
   }
   expect([callbacks.length, push.mock.calls.length]).toEqual([1, 1]);
 });

@@ -20,8 +20,8 @@ export type PendingNearMeRequest = NearMeRequest & { location: UserLocation } & 
   | { kind: "crawl"; stopCount: number }
 );
 
-/** A reader in another of our cities goes to that city's map. It answers from this fix, once, and never asks again. */
-let carriedFix: { cityId: CityId; fix: NearMeFix } | null = null;
+/** A reader in another of our cities goes to that city's map. It answers the same request from this fix, once, and never asks again. */
+let carriedFix: { cityId: CityId; fix: NearMeFix; crawlStops: number | null } | null = null;
 
 export function useNearMeRequests({
   cityId, stopCount, answeredLocation, invalidatePrivateCamera, setNearbyError, setNearbyLoading,
@@ -68,7 +68,8 @@ export function useNearMeRequests({
   }, [setNearbyError, setNearbyLoading, setPendingNearMeRequest]);
 
   /** True when this map cannot answer from `fix`: another city's map does, or the reader is outside the UK. */
-  const answeredElsewhere = useCallback((fix: NearMeFix, request: NearMeRequest, refuse: (message: string) => void, tapped = true) => {
+  const answeredElsewhere = useCallback((fix: NearMeFix, request: NearMeRequest, refuse: (message: string) => void,
+    { tapped = true, crawlStops = null }: { tapped?: boolean; crawlStops?: number | null } = {}) => {
     const place = nearMePlace(fix);
     if (place === cityId || place === "uncovered") return false;
     if (!tapped) {
@@ -81,10 +82,19 @@ export function useNearMeRequests({
       refuse(OUTSIDE_UK_COPY);
       return true;
     }
-    carriedFix = { cityId: place, fix };
+    carriedFix = { cityId: place, fix, crawlStops };
     router.push<string>(cityMapShareUrl(place));
     return true;
   }, [cityId, router]);
+
+  const crawlFrom = useCallback((fix: NearMeFix, stops: number, request: NearMeRequest) => {
+    const location = { lat: fix.lat, lng: fix.lng };
+    answered.current = fix;
+    setUserLocation(location);
+    latchMapReaderLocationWatch();
+    invalidatePrivateCamera();
+    setPendingNearMeRequest({ ...request, kind: "crawl", location, stopCount: stops });
+  }, [invalidatePrivateCamera, setPendingNearMeRequest, setUserLocation]);
 
   const startNearbyCrawl = useCallback(() => {
     const request = beginRequest(nextCameraRequestToken());
@@ -94,19 +104,14 @@ export function useNearMeRequests({
       return;
     }
     requestNearMePosition(answered.current, (fix) => {
-      if (!request.isCurrent() || answeredElsewhere(fix, request, setNearbyError)) return;
-      const location = { lat: fix.lat, lng: fix.lng };
-      answered.current = fix;
-      setUserLocation(location);
-      latchMapReaderLocationWatch();
-      invalidatePrivateCamera();
-      setPendingNearMeRequest({ ...request, kind: "crawl", location, stopCount });
+      if (!request.isCurrent() || answeredElsewhere(fix, request, setNearbyError, { crawlStops: stopCount })) return;
+      crawlFrom(fix, stopCount, request);
     }, (error) => {
       if (!request.isCurrent()) return;
       request.finish();
       setNearbyError(nearMeLocationMessage(nearMeLocationFailure(error)));
     });
-  }, [stopCount, answeredElsewhere, beginRequest, invalidatePrivateCamera, setNearbyError, setPendingNearMeRequest, setUserLocation]);
+  }, [stopCount, answeredElsewhere, beginRequest, crawlFrom, setNearbyError]);
 
   const answerFrom = useCallback((fix: NearMeFix, mode: NearMeMode, request: NearMeRequest) => {
     answered.current = fix;
@@ -127,8 +132,11 @@ export function useNearMeRequests({
   useEffect(() => {
     const carried = carriedFix;
     carriedFix = null;
-    if (carried?.cityId === cityId) answerFrom(carried.fix, "tap", beginRequest(nextCameraRequestToken()));
-  }, [answerFrom, beginRequest, cityId]);
+    if (carried?.cityId !== cityId) return;
+    const request = beginRequest(nextCameraRequestToken());
+    if (carried.crawlStops === null) answerFrom(carried.fix, "tap", request);
+    else crawlFrom(carried.fix, carried.crawlStops, request);
+  }, [answerFrom, beginRequest, cityId, crawlFrom]);
 
   const runNearMe = useCallback((mode: NearMeMode, refused?: LocationRefused) => {
     const request = beginRequest(mode === "resume" ? currentCameraRequestToken() : nextCameraRequestToken());
@@ -147,7 +155,7 @@ export function useNearMeRequests({
     }
     const last = answered.current ?? (mode === "update" && answeredLocation ? { ...answeredLocation, at: 0 } : null);
     requestNearMePosition(mode === "update" || mode === "tap" ? last : null, (fix) => {
-      if (!request.isCurrent() || answeredElsewhere(fix, request, refuse, mode !== "resume")) return;
+      if (!request.isCurrent() || answeredElsewhere(fix, request, refuse, { tapped: mode !== "resume" })) return;
       answerFrom(fix, mode, request);
     }, (error) => {
       if (!request.isCurrent()) return;

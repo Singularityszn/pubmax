@@ -10,6 +10,7 @@ import {
   walkMinutesFromKm,
   type PricedPoint,
 } from "@/lib/nearMeAnswer";
+import { noCrawlNearCopy } from "@/lib/nearby";
 import type { VenueKind } from "@/lib/venues";
 
 // A user standing at a central London point.
@@ -297,6 +298,9 @@ describe("rankNearMe — widening when nearby is thin", () => {
     const only = [at("only", north, 0, 5)];
     expect(rankNearMe(here.lat, here.lng, only).cards.map((card) => card.id)).toEqual(named ? ["only"] : []);
     expect(nearestListedPub(here.lat, here.lng, only)?.id).toBe(named ? "only" : undefined);
+    // A crawl blames the filters only where a pub of ours is near.
+    expect(noCrawlNearCopy(here.lat, here.lng, [{ id: "only", latitude: here.lat + north, longitude: here.lng }]))
+      .toMatch(named ? /those filters/ : /don’t plan crawls here yet/);
   });
 
   it("reports scope none and no cards when nothing is priced anywhere", () => {
