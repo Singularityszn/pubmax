@@ -36,6 +36,7 @@ export default function MapNearMe({
   favoriteBeer,
   spoonsValue,
   near,
+  onListed,
   onClearFilters,
   onSelectVenue,
   onRestoreBasePub,
@@ -52,6 +53,8 @@ export default function MapNearMe({
   /** The Spoons value view: its pins count units. */
   spoonsValue: boolean;
   near: { lat: number; lng: number } | null;
+  /** Told which pubs the price list names, so that the map draws them all. */
+  onListed: (ids: readonly string[]) => void;
   onClearFilters: () => void;
   onSelectVenue: (id: string) => void;
   /** A national base pub has no record until the map restores it from its point. */
@@ -102,6 +105,7 @@ export default function MapNearMe({
         ? { loadedOnly: nearMeLoadedOnly(filters), read: filters.read, onClear: clear }
         : null}
       priceForNearest={priceForNearest}
+      onListed={onListed}
     />
   );
 }
