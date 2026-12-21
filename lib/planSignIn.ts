@@ -115,7 +115,11 @@ function readMarker(session: Pick<Storage, "getItem"> | null): SignInMarker | nu
   } catch { return null; }
 }
 
-/** Marks this tab's guest Plan to survive the first sign-in. The draft itself stays where it is. */
+/**
+ * Marks this tab's guest Plan to survive the first sign-in. The draft itself stays where it is.
+ * A mark that waits already follows each Plan that this tab shows. So when another tab has replaced this tab's
+ * save on the device, a page that has shown no Plan since it loaded keeps that mark, with its time limit.
+ */
 export function keepGuestPlanForSignIn(
   local: DraftStorage | null,
   session: DraftStorage | null,
@@ -124,7 +128,10 @@ export function keepGuestPlanForSignIn(
   try {
     if (!session) return false;
     const owner = local?.getItem("pubmax_account_owner") ?? null;
-    session.setItem(PLAN_SIGN_IN_KEY, JSON.stringify({ at: Date.now(), action, owner, plan: shownPlans.get(session) ?? savedByThisTab(local, session) } satisfies SignInMarker));
+    const marker = readMarker(session);
+    const mine = shownPlans.get(session) ?? savedByThisTab(local, session);
+    const waits = !shownPlans.has(session) && marker?.plan && marker.owner === owner && !samePlan(marker.plan, mine ?? {}) ? marker : null;
+    session.setItem(PLAN_SIGN_IN_KEY, JSON.stringify({ at: waits?.at ?? Date.now(), action, owner, plan: waits?.plan ?? mine } satisfies SignInMarker));
     return true;
   } catch {
     return false;

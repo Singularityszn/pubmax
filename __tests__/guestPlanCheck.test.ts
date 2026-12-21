@@ -105,8 +105,8 @@ it.each([true, false])("leaves proof only for a link that signed someone in (%s)
 });
 
 describe("the device's half of the Plan, with no open form to save it again", () => {
-  function otherTab() {
-    const values = new Map<string, string>();
+  function otherTab(holds: Record<string, string> = {}) {
+    const values = new Map(Object.entries(holds));
     return {
       getItem: (key: string) => values.get(key) ?? null,
       setItem: (key: string, value: string) => { values.set(key, value); },
@@ -212,6 +212,59 @@ describe("the device's half of the Plan, with no open form to save it again", ()
     expect([localStorage.getItem(ROUTE), sessionStorage.getItem(PLAN)]).toEqual(["guest route", "guest request"]);
     releaseDeviceAccountOwner(localStorage, sessionStorage);
     expect(JSON.stringify({ ...localStorage })).not.toContain("hash-a");
+  });
+
+  /** The guest tapped "Sign in", which opened the sign-in page as a new document, and then another guest saved a route in another tab. */
+  function signInPageLoadsAgain() {
+    localStorage.removeItem(PLAN_LINK_SIGN_IN_KEY);
+    keepTabPlanForSignIn(localStorage, sessionStorage);
+    const tab = otherTab({ ...sessionStorage });
+    save(otherTab(), "another guest's route");
+    return tab;
+  }
+
+  it.each(["a link", "a password"])("stays after the sign-in page loads again and another guest saves a route, when the guest signs in with %s", (way) => {
+    const tab = signInPageLoadsAgain();
+    if (way === "a link") beginAuthAttempt("https://pubmaxxing.com/plan", undefined, { persistentStorage: localStorage, tabStorage: tab, cryptoProvider: crypto, address: "hash-a" });
+    else keepTabPlanForSignIn(localStorage, tab);
+    noteTabSignIn(tab, token("user-a"));
+    bindDeviceAccountOwner("user-a", localStorage, tab);
+    expect(localStorage.getItem(ROUTE)).toBe("guest route");
+  });
+
+  it("gets its full time again when the guest signs in later on that page, while the device still holds it", () => {
+    const route = JSON.stringify({ savedAt: 1, operationKey: "guest-save" });
+    save(sessionStorage, route);
+    sessionStorage.setItem("pubmax:plan-draft:v2", JSON.stringify({ draft: { routeReference: JSON.parse(route) } }));
+    keepTabPlanForSignIn(localStorage, sessionStorage);
+    const tab = otherTab({ ...sessionStorage });
+    vi.setSystemTime(Date.now() + 29 * 60_000);
+    keepTabPlanForSignIn(localStorage, tab);
+    vi.setSystemTime(Date.now() + 5 * 60_000);
+    noteTabSignIn(tab, token("user-a"));
+    bindDeviceAccountOwner("user-a", localStorage, tab);
+    expect(localStorage.getItem(ROUTE)).toBe(route);
+  });
+
+  it.each([
+    ["the mark's time, which a second ask does not extend", (tab: Tab) => {
+      vi.setSystemTime(Date.now() + 20 * 60_000);
+      keepTabPlanForSignIn(localStorage, tab);
+      vi.setSystemTime(Date.now() + 20 * 60_000);
+    }],
+    ["another account came and left in that tab", (tab: Tab) => {
+      noteTabSignIn(tab, token("user-b"));
+      bindDeviceAccountOwner("user-b", localStorage, tab);
+      releaseDeviceAccountOwner(localStorage, tab);
+    }],
+  ])("is not for a second guest in that tab after %s", (_, pass) => {
+    const tab = signInPageLoadsAgain();
+    keepTabPlanForSignIn(localStorage, tab);
+    pass(tab);
+    keepTabPlanForSignIn(localStorage, tab);
+    noteTabSignIn(tab, token("user-c"));
+    bindDeviceAccountOwner("user-c", localStorage, tab);
+    expect(JSON.stringify({ ...localStorage })).not.toContain("guest route");
   });
 
   it.each([
