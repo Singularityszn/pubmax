@@ -27,7 +27,7 @@ import { NIGHT_PROFILE_DEVICE_KEY } from "@/lib/nightProfileDeviceProvenance";
 import { markDeviceRsvpCommitted, readDeviceRsvpCommitment } from "@/lib/planInvite";
 import { readLegRouteOnMap, showLegRouteOnMap } from "@/lib/legRouteOnMap";
 import { bindPlanActionToSavedPlan, consumePlanActionReturn, finishPlanActionShare, keepGuestPlanForSignIn, keepTabPlanForSignIn, ownedPlanActionReturn, planActionDefersHandleClaim, PLAN_ACTION_RETURN_PARAM, PLAN_SIGN_IN_KEY, preparePlanActionReturn, safePlanActionReturnTo, showTabPlan, subscribePlanAction } from "@/lib/planSignIn";
-import { chooseOwnerPlan, keepOpenRequestInFront, PLAN_OWNER_HOLD_KEY, readPlanOwnerHold, waitingOwnerPlan } from "@/lib/planOwnerHold";
+import { chooseOwnerPlan, keepOpenRequestInFront, PLAN_OWNER_HOLD_KEY, readPlanOwnerHold, ownerPlansToChoose } from "@/lib/planOwnerHold";
 import { PLANNING_INTENT_STORAGE_KEY } from "@/lib/planStorageKeys";
 
 function fakeStorage(initial: Record<string, string> = {}) {
@@ -203,7 +203,8 @@ describe("device account identity", () => {
       return { local, tab };
     }
     const front = (local: Store, tab: Store) => [local.getItem(ROUTE), tab.getItem(DRAFT)];
-    const asked = (local: Store, tab: Store) => waitingOwnerPlan(local, tab, "user-a")?.[ROUTE] ?? null;
+    const asked = (local: Store, tab: Store) => ownerPlansToChoose(local, tab, "user-a")?.waiting.records[ROUTE] ?? null;
+    const answer = (local: Store, tab: Store, plan: "front" | "waiting") => chooseOwnerPlan(local, tab, "user-a", ownerPlansToChoose(local, tab, "user-a")![plan]);
     function visitorPlans(local: Store, tab: Store) {
       expect(front(local, tab)).toEqual([null, null]);
       local.setItem(ROUTE, "visitor route");
@@ -224,8 +225,8 @@ describe("device account identity", () => {
     });
 
     it.each([
-      ["older", ["A route", "A request"], ["visitor route", "visitor request"]],
-      ["newer", ["visitor route", "visitor request"], ["A route", "A request"]],
+      ["waiting", ["A route", "A request"], ["visitor route", "visitor request"]],
+      ["front", ["visitor route", "visitor request"], ["A route", "A request"]],
     ] as const)("asks before a newer Plan gives way, and keeps both when A picks the %s one", (choice, picked, waits) => {
       const { local, tab } = deviceWithoutA();
       visitorPlans(local, tab);
@@ -233,7 +234,7 @@ describe("device account identity", () => {
       bindDeviceAccountOwner("user-a", local, tab);
       expect(front(local, tab)).toEqual(["visitor route", "visitor request"]);
       expect(asked(local, tab)).toBe("A route");
-      expect(chooseOwnerPlan(local, tab, "user-a", choice)).toBe(true);
+      expect(answer(local, tab, choice)).toBe("opened");
       expect(front(local, tab)).toEqual(picked);
       expect(asked(local, tab)).toBeNull();
       // The chosen Plan is saved or cleared, and the other one returns.
@@ -300,7 +301,7 @@ describe("device account identity", () => {
       keepGuestPlanForSignIn(local, tab);
       const other = sweepableStorage();
       bindDeviceAccountOwner("user-a", local, other);
-      expect(chooseOwnerPlan(local, other, "user-a", "older")).toBe(true);
+      expect(answer(local, other, "waiting")).toBe("opened");
       expect(local.getItem(ROUTE)).toBe("A route");
       bindDeviceAccountOwner("user-a", local, tab);
       expect(front(local, tab)).toEqual(["visitor route", "visitor request"]);
@@ -316,8 +317,8 @@ describe("device account identity", () => {
       expect(front(local, tab)).toEqual(["A route", "A request"]);
       bindDeviceAccountOwner("user-a", local, other);
       expect(front(local, other)).toEqual(["A route", "A request in another tab"]);
-      expect(waitingOwnerPlan(local, other, "user-a")).toMatchObject({ [ROUTE]: null, [DRAFT]: "visitor request in another tab" });
-      expect(chooseOwnerPlan(local, other, "user-a", "older")).toBe(true);
+      expect(ownerPlansToChoose(local, other, "user-a")?.waiting.records).toMatchObject({ [ROUTE]: null, [DRAFT]: "visitor request in another tab" });
+      expect(answer(local, other, "waiting")).toBe("opened");
       expect(front(local, other)).toEqual([null, "visitor request in another tab"]);
       bindDeviceAccountOwner("user-a", local, tab);
       expect(front(local, tab)).toEqual(["A route", "A request"]);

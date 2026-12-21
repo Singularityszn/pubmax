@@ -127,6 +127,11 @@ export function cheapestPintAnswer(
   return row ? { row, scope, golden: golden !== undefined } : null;
 }
 
+/** A row's price as the Near me ranker reads it. */
+export function listedPintEvidence(row: CheapestPintRow) {
+  return { cheapestPrice: row.priceGbp, priceSource: "Cheapest pint list", priceObservedAt: row.on };
+}
+
 /**
  * The pints the card ranks, as the Near me ranker reads them
  * (lib/nearMeAnswer.ts): the pack with today's live pints laid over it, so the
@@ -141,10 +146,8 @@ export function cheapestPintPoints(pack: CheapestPintPack, today: string | null 
           name: row.name,
           lat: row.at[0],
           lng: row.at[1],
-          cheapestPrice: row.priceGbp,
           borough: row.area,
-          priceSource: "Cheapest pint list",
-          priceObservedAt: row.on,
+          ...listedPintEvidence(row),
         }]
       : [],
   );

@@ -10,8 +10,11 @@ import { currentCameraRequestToken, nextCameraRequestToken } from "@/lib/cameraI
 import { lastMapView, rememberMapView } from "@/lib/mapHistoryCamera";
 import { watchCurrentPosition } from "@/lib/mapLocationExposure";
 import { readMapChosenArea, writeMapChosenArea } from "@/lib/mapChosenArea";
+import type { CityId } from "@/lib/cities";
 import type { Venue } from "@/lib/venues";
 
+const push = vi.hoisted(() => vi.fn());
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 vi.mock("@/lib/mapReaderPosition", () => ({ latchMapReaderLocationWatch: vi.fn() }));
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -28,7 +31,7 @@ const position: GeolocationPosition = {
 const error: GeolocationPositionError = { code: 1, message: "denied", PERMISSION_DENIED: 1, POSITION_UNAVAILABLE: 2, TIMEOUT: 3 };
 const area = { cityId: "london", label: "Soho", slug: "soho", kind: "night-area", center: [-0.13, 51.51] } satisfies Parameters<typeof writeMapChosenArea>[0];
 
-function Probe() {
+function Probe({ cityId = "london" }: { cityId?: CityId }) {
   const [request, setRequest] = useState<PendingNearMeRequest | null>(null);
   const [location, setLocation] = useState<{ lat: number; lng: number } | null>(null);
   const [token, setToken] = useState(0);
@@ -36,7 +39,7 @@ function Probe() {
   const [loading, setLoading] = useState(false);
   const [picker, setPicker] = useState<string | null>(null);
   const requests = useNearMeRequests({
-    cityId: "london", stopCount: 3, answeredLocation: answered, invalidatePrivateCamera: () => {},
+    cityId, stopCount: cityId === "london" ? 3 : 6, answeredLocation: answered, invalidatePrivateCamera: () => {},
     setNearbyError: setError, setNearbyLoading: setLoading, setUserLocation: setLocation,
     setNearbyRequestToken: setToken, setPendingNearMeRequest: setRequest,
     openChooseAreaRef: useRef((note?: string | null) => setPicker(note ?? null)),
@@ -52,6 +55,7 @@ beforeEach(() => {
   host = document.createElement("div");
   root = createRoot(host);
   callbacks.length = 0;
+  push.mockReset();
   answered = null;
   vi.stubGlobal("navigator", { geolocation: {
     getCurrentPosition: (success: PositionCallback, error?: PositionErrorCallback | null, options?: PositionOptions) => callbacks.push({ success, error, options }),
@@ -255,4 +259,46 @@ it.each(["loaded", "slow", "moved by hand"] as const)("frames a new place once, 
   } finally {
     vi.useRealTimers();
   }
+});
+
+const at = (latitude: number, longitude: number) => ({ ...position, coords: { ...position.coords, latitude, longitude } });
+
+it.each(["tap", "crawl"] as const)("a %s in another of our cities opens that city's map, which answers once from the same place", (mode) => {
+  act(() => mode === "crawl" ? actions.startNearbyCrawl() : actions.runNearMe(mode));
+  act(() => callbacks[0]!.success(at(53.7965, -1.5478)));
+  expect(push).toHaveBeenCalledExactlyOnceWith("/map/leeds");
+  expect(pendingRequest).toBeNull();
+  for (const answers of [true, false]) {
+    act(() => root.unmount());
+    root = createRoot(host);
+    act(() => root.render(createElement(Probe, { cityId: "leeds" })));
+    expect(pendingRequest?.location).toEqual(answers ? { lat: 53.7965, lng: -1.5478 } : undefined);
+    if (answers) expect(pendingRequest).toMatchObject(mode === "crawl" ? { kind: "crawl", stopCount: 3 } : { kind: "map", mode: "tap" });
+  }
+  expect([callbacks.length, push.mock.calls.length]).toEqual([1, 1]);
+});
+
+it("forgets the place when another map opens first", () => {
+  act(() => actions.runNearMe("tap"));
+  act(() => callbacks[0]!.success(at(53.7965, -1.5478)));
+  for (const cityId of ["bristol", "leeds"] as const) {
+    act(() => root.unmount());
+    root = createRoot(host);
+    act(() => root.render(createElement(Probe, { cityId })));
+    expect(pendingRequest).toBeNull();
+  }
+});
+
+it("a map that opens again on its own does not send the person to another city", () => {
+  act(() => actions.runNearMe("resume"));
+  act(() => callbacks[0]!.success(at(53.7965, -1.5478)));
+  expect(push).not.toHaveBeenCalled();
+  expect(JSON.parse(host.textContent ?? "{}")).toMatchObject({ error: null, location: null, loading: false, request: null });
+});
+
+it("says that the map covers the UK only, and moves nothing, for a person in Dublin", () => {
+  act(() => actions.runNearMe("tap"));
+  act(() => callbacks[0]!.success(at(53.3498, -6.2603)));
+  expect(JSON.parse(host.textContent ?? "{}")).toMatchObject({ error: "You are outside the UK. This map covers UK pubs only.", location: null, loading: false, request: null });
+  expect(push).not.toHaveBeenCalled();
 });
