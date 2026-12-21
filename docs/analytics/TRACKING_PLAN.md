@@ -145,12 +145,15 @@ It carries no properties. Map browsing, price logging, pub page arrivals
 and automatic sheet opens do not count. Directory menu links use
 `pub_menu_clicked` separately.
 
-`pub_map_clicked` records a pub page map-link tap. Before hydration, the inline
-script sends the event without `entryDomain` or `referrer`. The server supplies
-`platform`. After hydration, `BookingClickAnalytics` supplies the tracking callback.
-Curated and UK base pub pages share this event.
-It has no properties and proves intent, not map arrival. Use the subsequent
-`$pageview` on `/map` and `venue_sheet_opened` for arrival.
+Pub pages count three link actions separately. Each event has no custom properties.
+
+- `pub_price_list_clicked` counts a tap on **Drink prices** or **Pint prices**. Scrolling to a list or opening a shared fragment does not count.
+- `pub_menu_clicked` counts a tap on the pub's external menu. The directory and map also use this event.
+- `pub_map_clicked` counts a tap on the map link. Check the next `$pageview` on `/map` and `venue_sheet_opened` for arrival.
+
+On curated and UK base pub pages, the inline script handles early taps without
+`entryDomain` or `referrer`. The server supplies `platform`. After hydration,
+`BookingClickAnalytics` supplies the tracking callback to the same listener.
 
 The acquisition funnel has these live emitters: map open is `$pageview` on
 `/map` from `PosthogPageviews`, pub open is `venue_sheet_opened` from

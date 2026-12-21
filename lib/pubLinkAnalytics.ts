@@ -1,32 +1,37 @@
 import { ANALYTICS_CONSENT_STORAGE_KEY, COOKIELESS_ANALYTICS_ID } from "@/lib/analyticsIdentity";
 
-export const pubMapClickConfig = {
+export const pubLinkConfig = {
   consentKey: ANALYTICS_CONSENT_STORAGE_KEY,
   anonymousId: COOKIELESS_ANALYTICS_ID,
   allowBot: process.env.NEXT_PUBLIC_POSTHOG_E2E_ALLOW_BOT === "1",
 };
 
-type MapClickWindow = Window & {
-  __pubmaxMapClickInstalled?: boolean;
-  __pubmaxTrackMapClick?: () => void;
+type PubLinkTracker = (name: "pub_map_clicked" | "pub_price_list_clicked" | "pub_menu_clicked") => void;
+type PubClickWindow = Window & {
+  __pubmaxPubClickInstalled?: boolean;
+  __pubmaxTrackPubClick?: PubLinkTracker;
 };
 
-// This function also runs inline before the first map link can receive a tap.
+// This function also runs inline before the first pub link can receive a tap.
 // Keep its body self-contained so the server can serialise it without a bundle.
-export function installPubMapClickAnalytics(config: typeof pubMapClickConfig): void {
-  const win = window as MapClickWindow;
-  if (win.__pubmaxMapClickInstalled) return;
-  win.__pubmaxMapClickInstalled = true;
+export function installPubLinkAnalytics(config: typeof pubLinkConfig): void {
+  const win = window as PubClickWindow;
+  if (win.__pubmaxPubClickInstalled) return;
+  win.__pubmaxPubClickInstalled = true;
   document.addEventListener("click", (event) => {
-    if (!(event.target instanceof Element)
-      || !event.target.closest('a[data-pub-action="map"]')) return;
+    if (!(event.target instanceof Element)) return;
+    const action = event.target.closest<HTMLAnchorElement>("a[data-pub-action]")?.dataset.pubAction;
+    const name = action === "map" ? "pub_map_clicked"
+      : action === "prices" ? "pub_price_list_clicked"
+      : action === "menu" ? "pub_menu_clicked" : null;
+    if (!name) return;
     try {
-      if (win.__pubmaxTrackMapClick) return win.__pubmaxTrackMapClick();
+      if (win.__pubmaxTrackPubClick) return win.__pubmaxTrackPubClick(name);
       const dnt = navigator.doNotTrack ?? (window as Window & { doNotTrack?: string }).doNotTrack;
       if (dnt === "1" || dnt === "yes" || (!config.allowBot && navigator.webdriver)
         || localStorage.getItem(config.consentKey) === "denied") return;
       const payload = JSON.stringify({
-        name: "pub_map_clicked", props: {}, path: location.pathname,
+        name, props: {}, path: location.pathname,
         anonymousId: config.anonymousId, analyticsConsent: true,
         context: {
           screenWidth: screen.width, screenHeight: screen.height,
@@ -44,7 +49,7 @@ export function installPubMapClickAnalytics(config: typeof pubMapClickConfig): v
   }, true);
 }
 
-export function setHydratedPubMapTracking(track: () => void): void {
-  installPubMapClickAnalytics(pubMapClickConfig);
-  (window as MapClickWindow).__pubmaxTrackMapClick = track;
+export function setHydratedPubTracking(track: PubLinkTracker): void {
+  installPubLinkAnalytics(pubLinkConfig);
+  (window as PubClickWindow).__pubmaxTrackPubClick = track;
 }

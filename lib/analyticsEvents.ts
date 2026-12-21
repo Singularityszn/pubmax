@@ -48,6 +48,7 @@ export const ANALYTICS_EVENTS = {
   // The daily landing template supplies context. Keep destinations and pub IDs out.
   guide_pub_clicked: [],
   pub_map_clicked: [],
+  pub_price_list_clicked: [],
   pub_menu_clicked: [],
   pub_directions_clicked: [],
   pub_plan_clicked: [],
