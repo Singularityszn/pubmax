@@ -1,4 +1,4 @@
-import { PLAN_LOCAL_KEYS, PLAN_SESSION_KEYS } from "@/lib/planDraftStorage";
+import { PLAN_DRAFT_KEY, PLAN_DRAFT_V2_KEY, PLAN_LOCAL_KEYS, PLAN_SESSION_KEYS } from "@/lib/planDraftStorage";
 
 // While a device's owner is signed out, their saved Plan waits here and the
 // ordinary Plan keys belong to whoever is using the device. Nothing a visitor
@@ -23,7 +23,7 @@ type Device = Tab & {
   waiting: string[];
   /** The owner is here again. */
   back: boolean;
-  /** The owner chose the Plan in front, so the rest wait until it is done. */
+  /** The owner answered for the Plan in front, so the rest wait until it is done. Only an answer sets this. */
   settled: boolean;
 };
 type Half = readonly [storage: HoldStorage, keys: readonly string[], front: string];
@@ -105,8 +105,23 @@ function halvesOf(local: HoldStorage, session: HoldStorage | null, device: Devic
   return [[local, PLAN_LOCAL_KEYS, device.front], ...(session ? [[session, PLAN_SESSION_KEYS, tabFront] as const] : [])];
 }
 
+/** A form that was opened and left empty saves a draft too, and that is not a Plan. */
+function emptyDraft(key: string, value: string): boolean {
+  if (key !== PLAN_DRAFT_KEY && key !== PLAN_DRAFT_V2_KEY) return false;
+  try {
+    const saved = JSON.parse(value);
+    const { title, entryMode, conciergeQuery, stops, requestIntake, explicitNightContext, acceptedAnchor } = saved.draft ?? saved;
+    // Only the create sheet starts with no name, so a name there is the person's own.
+    return !stops.length && !conciergeQuery.trim() && !(entryMode === "manual" && title.trim())
+      && !requestIntake?.settledSteps.length && !explicitNightContext && !acceptedAnchor;
+  } catch { return false; }
+}
+
 function holds(halves: readonly Half[], id: string): boolean {
-  return halves.some(([storage, keys, front]) => keys.some((key) => storage.getItem((front === id ? inFront : under(id))(key)) !== null));
+  return halves.some(([storage, keys, front]) => keys.some((key) => {
+    const value = storage.getItem((front === id ? inFront : under(id))(key));
+    return value !== null && !emptyDraft(key, value);
+  }));
 }
 
 /** Puts the Plan `id` in front, in both halves. What was there waits. True when a record moved. */
@@ -136,7 +151,7 @@ export function setAsideOwnerPlan(
     const held = read<Device>(local, owner);
     const leaves = !held || held.back;
     const left = held?.front ?? newId();
-    const device = leaves ? { owner, front: left, left, waiting: held?.waiting ?? [], back: false, settled: false } : held;
+    const device = leaves ? { owner, front: left, left, waiting: held?.waiting ?? [], back: false, settled: held?.settled ?? false } : held;
     const id = leaves ? newId() : held.front;
     // A tab the owner never used holds only a visitor's work.
     const tabFront = read<Tab>(session, owner)?.front ?? (ownsTab ? device.left : id);
@@ -148,8 +163,8 @@ export function setAsideOwnerPlan(
 
 /**
  * The owner is signed in again. Their Plan returns when nothing is in front.
- * Otherwise both stay: the one in front goes first if they signed in to keep
- * it, and the page asks if they did not.
+ * Otherwise both stay, and the page asks. The one in this tab is in front of
+ * the question if they signed in from it.
  */
 export function giveBackOwnerPlan(
   local: HoldStorage | null, session: HoldStorage | null, owner: string, keepCurrent: boolean, ownsTab: boolean,
@@ -166,7 +181,7 @@ export function giveBackOwnerPlan(
       const current = keepCurrent && tabWorks ? tabFront : held.front;
       const older = held.waiting.find((id) => id !== current && holds(halves, id));
       const returns = older !== undefined && openRequests === 0 && !holds(halves, current);
-      const settled = keepCurrent || returns || (held.back && held.settled && (tabFront === current || !tabWorks));
+      const settled = held.settled && (returns || (held.back && (tabFront === current || !tabWorks)));
       moved = turnTo(local, session, { ...held, back: true, settled }, tabFront, returns ? older : current);
       if (!moved && before !== local.getItem(PLAN_OWNER_HOLD_KEY)) publish({});
     }
