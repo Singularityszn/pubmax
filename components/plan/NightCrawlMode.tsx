@@ -27,7 +27,10 @@ import PlanLiveLocation from "@/components/plan/PlanLiveLocation";
 import OutingSteps from "@/components/plan/OutingSteps";
 import PlanTableBeacon from "@/components/plan/PlanTableBeacon";
 import { useAccountScopedState } from "@/components/plan/usePlanMemberRead";
-import { planNightRefreshKey, planVisitedRevealPositions } from "@/lib/planPresentation";
+import { planCopyOwner } from "@/components/plan/usePlanCopy";
+import { planCopyMystery, savePlanCopyActions, type PlanCopy } from "@/lib/planDeviceCopy";
+import { formatPlanStartLabel, planNightRefreshKey, planVisitedRevealPositions } from "@/lib/planPresentation";
+import { safeLocalStorage } from "@/lib/safeStorage";
 import { crewPresence, type CrewMemberDTO, type CrewPresenceChip } from "@/lib/crew";
 import type { PlanState } from "@/lib/plan";
 import { isPlanPreviewProjection, type PlanPrivacyPreviewDTO } from "@/lib/planPrivacy";
@@ -89,15 +92,17 @@ function initial(name: string): string {
   return (name.trim()[0] ?? "?").toUpperCase();
 }
 
-export default function NightCrawlMode({ planId, initialState, savedStops = [] }: {
+export default function NightCrawlMode({ planId, initialState, savedStops = [], copy = null }: {
   planId: string;
   initialState: Omit<PlanState, "stops" | "crew">;
   /** The route as the page read it. This surface reads its own only once the night is on, and the offline pack cannot wait for that. */
   savedStops?: PlanState["stops"];
+  /** Set when the night opens from this device's copy, with no live plan behind it. */
+  copy?: PlanCopy | null;
 }) {
   const { user, accountRevision } = useAuth();
-  const accountId = user?.id ?? null;
-  const ownerKey = `${accountId ?? "guest"}:${accountRevision ?? 0}`;
+  const accountId = copy ? copy.owner : user?.id ?? null;
+  const ownerKey = `${accountId ?? "guest"}:${copy ? "copy" : accountRevision ?? 0}`;
   const collapseKey = `pubmax:night-crawl-collapsed:${planId}`;
   const emptyState = useMemo<PlanState>(() => ({ stops: [], crew: [], ...initialState }), [initialState]);
   const [memberPlan, setPlan] = useAccountScopedState<PlanState>();
@@ -131,11 +136,11 @@ export default function NightCrawlMode({ planId, initialState, savedStops = [] }
     () => "|0|",
   );
   const { token: memberToken, collaborationAuthorized } = parsePlanCapabilitySnapshot(capabilitySnapshot);
-  const canUpdatePlan = Boolean(memberToken && collaborationAuthorized);
+  const canUpdatePlan = copy ? copy.canCheckIn : Boolean(memberToken && collaborationAuthorized);
 
   useEffect(() => {
-    if (!memberToken) void restorePlanCapability(planId).catch(() => undefined);
-  }, [memberToken, planId]);
+    if (!memberToken && !copy) void restorePlanCapability(planId).catch(() => undefined);
+  }, [copy, memberToken, planId]);
 
   useEffect(() => {
     const mq = window.matchMedia("(max-width: 640px)");
@@ -362,7 +367,7 @@ export default function NightCrawlMode({ planId, initialState, savedStops = [] }
   // action may have confirmed through the site-wide outbox on another route;
   // its canonical action log must still reopen the existing ending owner.
   useEffect(() => {
-    if (!activeNow) return;
+    if (!activeNow || copy) return;
     let active = true;
     fetchPlanSeat(`/api/plans/${planId}`, { cache: "no-store" })
       .then((response) => (response.ok ? response.json() : null))
@@ -379,12 +384,19 @@ export default function NightCrawlMode({ planId, initialState, savedStops = [] }
     return () => {
       active = false;
     };
-  }, [activeNow, planId, capabilitySnapshot, emptyState, setPlan]);
+  }, [activeNow, copy, planId, capabilitySnapshot, emptyState, setPlan]);
 
+  // The plan page keeps the copy. A check-in confirmed here is newer than its read.
+  useEffect(() => {
+    const owner = copy || !memberPlan ? undefined : planCopyOwner();
+    if (owner !== undefined && memberPlan) savePlanCopyActions(safeLocalStorage(), owner, memberPlan);
+  }, [copy, memberPlan]);
+
+  const copyMystery = useMemo(() => copy ? planCopyMystery(copy) : null, [copy]);
   const visitedPositions = planVisitedRevealPositions(plan);
   const stops = plan.stops;
   const closures = new Map(planStopsAhead(plan, stops).map((stop) => [stop.position, stop.closure]));
-  const offlineNote = <CrawlOfflineNote gap={useCrawlOfflinePack((stops.length > 0 ? stops : savedStops).map((stop) => stop.venueId))} />;
+  const offlineNote = <CrawlOfflineNote gap={useCrawlOfflinePack((stops.length > 0 ? stops : savedStops).map((stop) => stop.venueId), planId)} />;
   const stack = useMemo(
     () => nightCrawlStack(stops, cursor, plan.actions, optimistic),
     [stops, cursor, plan.actions, optimistic],
@@ -453,7 +465,7 @@ export default function NightCrawlMode({ planId, initialState, savedStops = [] }
     };
 
     const capability = parsePlanCapabilitySnapshot(readPlanCapabilitySnapshot(planId));
-    if (!capability.token || !capability.collaborationAuthorized) {
+    if (!copy && (!capability.token || !capability.collaborationAuthorized)) {
       reconcile("forbidden");
       setBusy(null);
       return;
@@ -526,7 +538,7 @@ export default function NightCrawlMode({ planId, initialState, savedStops = [] }
       <span className="nightCrawl__enterBtn">Night mode</span>
     </div>
     {offlineNote}
-    <OutingSteps planId={planId} savedOnly />
+    {copy ? null : <OutingSteps planId={planId} savedOnly />}
   </>;
 
   if (!showSurface) {
@@ -548,11 +560,12 @@ export default function NightCrawlMode({ planId, initialState, savedStops = [] }
   };
 
   return (
-    <PlanNightPresentation planId={planId} memberToken={memberToken ?? ""} ownerKey={ownerKey} revision={Number(plan.plan.routeRevision ?? 1)}>
+    <PlanNightPresentation planId={planId} memberToken={memberToken ?? ""} ownerKey={ownerKey} revision={Number(plan.plan.routeRevision ?? 1)} saved={copyMystery}>
     <section ref={surfaceRef} tabIndex={-1} className="nightCrawl" aria-label="Night mode" role="dialog" aria-modal="false">
       <div className="nightCrawl__head">
         <div className="nightCrawl__headText">
           <p className="nightCrawl__kicker">{plan.plan.title}</p>
+          {copy ? <p className="nightCrawl__saved" role="status">Saved copy, {formatPlanStartLabel(new Date(copy.savedAt).toISOString())}</p> : null}
           <p className="nightCrawl__count">
             {stops.length > 0 ? `Stop ${heroPosition + 1} of ${stops.length}` : "No stops yet"}
           </p>
@@ -577,13 +590,14 @@ export default function NightCrawlMode({ planId, initialState, savedStops = [] }
         {stack.map((view) => {
           if (view.slot === "done") {
             const disposition = view.disposition ?? "none";
-            const mark = disposition === "arrived" ? "✓" : disposition === "skipped" ? "→" : String(view.index + 1);
+            const waiting = Boolean(copy && optimistic[view.stop.position] && !visitedPositions.includes(view.stop.position));
+            const mark = waiting ? String(view.index + 1) : disposition === "arrived" ? "✓" : disposition === "skipped" ? "→" : String(view.index + 1);
             return (
-              <div key={`done-${view.stop.venueId}`} className="nightCrawl__done" data-disposition={disposition}>
+              <div key={`done-${view.stop.venueId}`} className="nightCrawl__done" data-disposition={waiting ? "none" : disposition}>
                 <span className="nightCrawl__mark" aria-hidden="true">{mark}</span>
                 <div className="nightCrawl__doneBody">
                   <div className="nightCrawl__doneName"><PlanStopLink venueId={view.stop.venueId} name={view.stop.venueName} /></div>
-                  <div className="nightCrawl__doneMeta">{doneMeta[disposition]}</div>
+                  <div className="nightCrawl__doneMeta">{waiting ? `${disposition === "arrived" ? "Check-in" : "Skip"} waits for signal` : doneMeta[disposition]}</div>
                 </div>
                 <span className="nightCrawl__idx">{String(view.index + 1).padStart(2, "0")}</span>
               </div>
@@ -597,13 +611,13 @@ export default function NightCrawlMode({ planId, initialState, savedStops = [] }
                 <div className="nightCrawl__glance" aria-label="Tonight at a glance">
                   <p className="nightCrawl__glanceNow"><MysteryGlanceLine venueId={hero?.venueId} position={heroPosition} alreadyVisited={visitedPositions.includes(heroPosition)}>{glance.currentLine}</MysteryGlanceLine></p>
                   {glance.nextLine ? <p className="nightCrawl__glanceNext"><MysteryGlanceLine venueId={nextStop?.venueId} position={heroPosition + 1} alreadyVisited={visitedPositions.includes(heroPosition + 1)}>{glance.nextLine}</MysteryGlanceLine></p> : null}
-                  <a className="nightCrawl__glanceHome" href={TFL_JOURNEY_PLANNER} target="_blank" rel="noreferrer">
+                  {copy ? null : <a className="nightCrawl__glanceHome" href={TFL_JOURNEY_PLANNER} target="_blank" rel="noreferrer">
                     {glance.homeLine}
-                  </a>
+                  </a>}
                 </div>
                 <p className="nightCrawl__eyebrow">{finalStop ? "Last stop" : "Next up"}{closure ? null : " · head here"}</p>
                 <h2 id="night-crawl-stop-name" className="nightCrawl__heroName"><MysteryStopTitle venueId={view.stop.venueId} name={view.stop.venueName} position={view.stop.position} alreadyVisited={visitedPositions.includes(view.stop.position)} /></h2>
-                {closure ? <p className="nightCrawl__closed"><strong>{closure}.</strong> Skip it, or change the route in the full plan.</p> : null}
+                {closure ? <p className="nightCrawl__closed"><strong>{closure}.</strong> {copy ? "Skip it." : "Skip it, or change the route in the full plan."}</p> : null}
 
                 {crewChips.length > 0 ? (
                   <div className="nightCrawl__crew">
@@ -665,6 +679,7 @@ export default function NightCrawlMode({ planId, initialState, savedStops = [] }
             clues sit below the route so they never push We are here and
             Skip it under the pinned Get me home on a short phone. */}
         {offlineNote}
+        {copy ? null : <>
         <PlanTableBeacon planId={planId} memberToken={memberToken} ownerKey={ownerKey} refreshKey={planNightRefreshKey(plan)} />
         <PlanLiveLocation seat={{ planId, via: "plan", memberToken: memberToken ?? undefined }} ownerKey={ownerKey} />
         <OutingSteps planId={planId} />
@@ -673,15 +688,16 @@ export default function NightCrawlMode({ planId, initialState, savedStops = [] }
           <PlanMysteryControls />
           <PlanNightClues planId={planId} ownerKey={ownerKey} stops={stops} />
         </details>
+        </>}
         {stops.length === 0 ? (
           <p className="nightCrawl__final">This plan has no stops yet. Open the full plan to build the route.</p>
         ) : null}
       </div>
 
-      <a className="nightCrawl__escape" href={TFL_JOURNEY_PLANNER} target="_blank" rel="noreferrer">
+      {copy ? null : <a className="nightCrawl__escape" href={TFL_JOURNEY_PLANNER} target="_blank" rel="noreferrer">
         <span aria-hidden="true">&#9166;</span> Get me home
         <small>last train or a cab</small>
-      </a>
+      </a>}
     </section>
     </PlanNightPresentation>
   );

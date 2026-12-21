@@ -30,6 +30,7 @@ import {
 } from "@/lib/nightProfileDeviceProvenance";
 import { PUB_SAVE_KEY, readPubSave } from "@/lib/pubSaveIntent";
 import { PINT_DROP_SIGN_IN_HANDOFF_KEY } from "@/lib/pintDropSignInKeys";
+import { dropPlanCopiesOfOthers, PLAN_COPIES_KEY } from "@/lib/planDeviceCopy";
 import { PLAN_INVITE_JOIN_HOLD_PREFIX } from "@/lib/planInviteJoinHold";
 import { INVITE_RSVP_DEVICE_PREFIX } from "@/lib/planInvite";
 import { PLAN_INVITE_RSVP_DOOR_PREFIX } from "@/lib/planInviteRsvpReturn";
@@ -87,6 +88,8 @@ export const DEVICE_IDENTITY_LOCAL_KEYS = [
   "pubmax:plan-route-draft:v2",
   "pubmax:plan-intake:v1",
   PLAN_OWNER_HOLD_KEY,
+  // The plans this member can open without signal.
+  PLAN_COPIES_KEY,
   // The Pub Pal this browser last saved (lib/localPal.ts): its name and
   // portrait stand in the dock, on the map and on the recap postcard.
   "pubmax_pub_pal_v1",
@@ -319,6 +322,7 @@ export function bindDeviceAccountOwner(
   session: SweepableStorage | null = null,
 ): boolean {
   if (!userId) return false;
+  dropPlanCopiesOfOthers(local, userId);
   const guestDropped = dropSomebodyElsesPlan(userId, local, session, true);
   // Read before the stamp: the tab that binds first removes this copy only after it wrote the stamp.
   const linkPlan = guestPlanFromLink(local, session, userId);

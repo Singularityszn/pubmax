@@ -13,6 +13,8 @@ import { usePlanRoutePriceEstimates } from "@/components/plan/usePlanRoutePriceE
 // source of truth (lib/planGetIn) so the shapes cannot drift. Erased at build,
 // so no server code reaches the client bundle.
 import type { PlanGetInReportDTO, PlanGetInStopDTO } from "@/lib/planGetIn";
+import KeepPlanCopy from "@/components/plan/KeepPlanCopy";
+import type { PlanState } from "@/lib/plan";
 import PlanReceipt from "@/components/plan/PlanReceipt";
 import PlanRouteMiniMap from "@/components/plan/PlanRouteMiniMap";
 import { MysteryStopTitle } from "@/components/plan/PlanNightPresentation";
@@ -69,6 +71,7 @@ export default function PlanRoute({
   receiptTitle,
   anchorVenueId,
   onSwapStop,
+  copyOf,
 }: {
   planId: string;
   startTime: string;
@@ -83,6 +86,8 @@ export default function PlanRoute({
   anchorVenueId?: string | null;
   /** Present for a member who can change the route. */
   onSwapStop?: (venueId: string) => void;
+  /** The member's plan, kept on this device for a night without signal. */
+  copyOf?: { night: PlanState; answer: object };
 }) {
   const [report, setReport] = useState<GetInReport | null>(null);
   const [state, setState] = useState<FetchState>("loading");
@@ -158,6 +163,7 @@ export default function PlanRoute({
 
   return (
     <div className="planRoute">
+      {copyOf ? <KeepPlanCopy {...copyOf} listedPints={listedPints} estimates={priceEstimates.estimates} /> : null}
       {/* Route card (T8): a read-only MapLibre preview of the crawl, numbered
           stops on the walking line, straight-then-routed with the same
           solid/dashed honesty rule as the big map. Tapping it opens the same
