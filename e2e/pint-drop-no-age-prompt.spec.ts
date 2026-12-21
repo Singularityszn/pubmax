@@ -100,7 +100,7 @@ async function submitPrice(page: Page) {
   await form.getByTestId("spill-price-step").locator("input").first().fill(PRICE);
   await form.getByLabel("Drink", { exact: true }).fill(DRINK);
   await attachSpillBill(form);
-  await expect.poll(() => form.getByRole("img", { name: "Preview of the bill behind your price", exact: true })
+  await expect.poll(() => form.getByRole("img", { name: "Preview of the bill", exact: true })
     .evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
   const button = form.getByRole("button", { name: "Log it", exact: true });
   await expect(button).toBeEnabled();
