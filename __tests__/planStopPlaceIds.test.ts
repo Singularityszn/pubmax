@@ -106,20 +106,20 @@ describe("plan stop ids", () => {
   it("lets a new route keep a closed pub only where the saved plan holds it as history", async () => {
     const closed = "venue-1fabngq";
     const stops = [closed, "venue-camden-arms", "venue-soho-tavern"].map((venueId, position) => ({ venueId, venueName: venueId, position }));
-    const saved = (startTime: string, skipped: boolean) => async () => ({
+    const saved = (startTime: string, skipped: boolean) => ({
       plan: { id: "p", title: "Night", startTime, createdAt: startTime }, stops, crew: [], context: null, ending: null,
       actions: skipped ? [{ id: "a", type: "skipped", stopPosition: 0, ending: null, createdAt: startTime }] : [],
     }) as PlanState;
     const route = [closed, "venue-camden-arms", "venue-angel-islington"];
-    const answer = async (read: () => Promise<PlanState | null>) => {
-      const past = await pastClosedStops(route, read);
+    const answer = async (state: PlanState, newStart?: string) => {
+      const past = pastClosedStops(state, newStart);
       return [(await canonicalPlanRoute(route, past))?.map((stop) => stop.venueId) ?? null, closedStopLine(route, past)];
     };
     const soon = new Date(Date.now() + 3_600_000).toISOString();
     const refused = [null, "The Kentish Drovers is closed. Swap it for another pub, then save."];
     expect(await answer(saved(soon, false))).toEqual(refused);
-    expect(await answer(async () => null)).toEqual(refused);
     expect(await answer(saved(soon, true))).toEqual([route, null]);
     expect(await answer(saved("2026-08-23T19:00:00.000Z", false))).toEqual([route, null]);
+    expect(await answer(saved("2026-08-23T19:00:00.000Z", false), soon)).toEqual(refused);
   });
 });

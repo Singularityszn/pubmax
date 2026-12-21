@@ -78,10 +78,13 @@ function submittedVenueId(stop: unknown): unknown {
   return stop && typeof stop === "object" ? (stop as Record<string, unknown>).venueId : stop;
 }
 
-/** The closed pubs that the saved plan holds as history, so a new route may keep them. */
-export async function pastClosedStops(raw: unknown, readSaved: () => Promise<PlanState | null>): Promise<PlanStopTarget[]> {
-  const saved = closedStopLine(raw) ? await readSaved() : null;
-  return saved ? planStopsAhead(saved, saved.stops).filter((stop) => !stop.closure && pubClosureLabel(stop.venueId)) : [];
+/**
+ * The closed pubs that the saved plan holds as history, so a new route may keep
+ * them. A save that also moves the plan passes the new start: a past plan that
+ * becomes a coming night keeps no closed pub.
+ */
+export function pastClosedStops(saved: PlanState, startTime = saved.plan.startTime): PlanStopTarget[] {
+  return planStopsAhead({ ...saved, plan: { ...saved.plan, startTime } }, saved.stops).filter((stop) => !stop.closure && pubClosureLabel(stop.venueId));
 }
 
 /** Why a route was refused, when one of its pubs has closed. */
