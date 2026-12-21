@@ -135,7 +135,7 @@ describe("/credits", () => {
     expect(view.textContent).not.toMatch(/Guinndex/i);
   });
 
-  it("credits published directories without claiming an unrecorded reuse licence", () => {
+  it("distinguishes directory permissions from open licences", () => {
     const view = document.createElement("div");
     view.innerHTML = renderToStaticMarkup(DataCreditsPage());
 
@@ -144,7 +144,11 @@ describe("/credits", () => {
     const row = view.querySelector('[data-credit="pint-prices"]');
     expect(row?.querySelector("dt")?.textContent).toBe("Pint Prices");
     expect(row?.querySelector('a[href="https://www.pint-prices.com/"]')?.textContent).toBe("Source");
-    expect(row?.textContent).toContain("No reuse licence is recorded in this source registry.");
+    for (const id of ["pint-prices", "spooners", "guinness-index"]) {
+      const credit = view.querySelector(`[data-credit="${id}"]`);
+      expect(credit?.textContent).toContain("Used with permission.");
+      expect(credit?.querySelectorAll("a")).toHaveLength(1);
+    }
     expect(row?.textContent).not.toContain("Used under the publisher's own terms.");
     expect(row?.querySelectorAll("a")).toHaveLength(1);
   });

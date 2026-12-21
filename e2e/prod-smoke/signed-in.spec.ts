@@ -136,7 +136,7 @@ test.describe("signed-in journeys", () => {
       ]);
     }).toPass({ timeout: 60_000 });
     await expect(
-      page.getByText("3 stops we can stand behind, shaped by the outing you set."),
+      page.getByText("3 stops planned."),
     ).toBeVisible({ timeout: 60_000 });
     await expect(page.getByText(`Shown on the invite as @${HANDLE}`, { exact: true })).toBeVisible();
     const [response] = await Promise.all([

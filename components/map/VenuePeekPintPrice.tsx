@@ -1,4 +1,8 @@
+import { useEffect } from "react";
+
 import { headlineDrink } from "@/lib/headlineDrink";
+import { warmStreetLabelsForVenue } from "@/lib/mapEngineWarm";
+import { afterPinsVisible } from "@/lib/performanceMarks";
 import PriceBadge from "@/components/PriceBadge";
 import { useDealPrices } from "@/components/map/useDealPrices";
 import { DROP_READ_UNAVAILABLE_LINE, firstDropNudgeMayClaimAbsence } from "@/lib/firstDropNudge";
@@ -70,6 +74,7 @@ export default function VenuePeekPintPrice({
   compact?: boolean;
 }) {
   const deals = useDealPrices(venueId, isPub && lane === null && !detailLoading);
+  useEffect(() => afterPinsVisible(warmStreetLabelsForVenue), []);
   const hasDeals = deals.deals.length > 0;
   const pricePending = isPub && venuePriceFallbackPending(
     lane,
@@ -88,7 +93,8 @@ export default function VenuePeekPintPrice({
       : lane?.lane === "baseline"
         ? headlineDrink(lane.drinkLabel)
         : null;
-    return <PeekPriceFigure venueId={venueId} price={price} compact={compact} noun={isPub ? "Pint" : null} drink={drink} />;
+    const measure = lane?.lane === "listed" && lane.assumedPint ? "Pint (assumed)" : "Pint";
+    return <PeekPriceFigure venueId={venueId} price={price} compact={compact} noun={isPub ? measure : null} drink={drink} />;
   }
   if (!isPub) return null;
   if (deals.status !== "ready") {

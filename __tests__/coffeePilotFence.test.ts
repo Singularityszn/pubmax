@@ -2,6 +2,7 @@
 // matcha is a coffee word; flat white, latte and matcha latte do not collapse.
 // The 85 legacy `category: coffee` bundle rows stay committed as evidence.
 
+import { expandUkPriceBundleRows } from "@/lib/ukPriceBundleStorage";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -273,7 +274,7 @@ describe("coffee pilot judged harvest fence", () => {
 
 describe("coffee pilot bundle regression fixture", () => {
   type EvidenceRow = { lane: string; category: string; sourceUrl: string | null; observedAt: string; drinkLabel?: string | null; priceGbp: number };
-  const rows = JSON.parse(readFileSync(BUNDLE_ROWS, "utf8")) as EvidenceRow[];
+  const rows = expandUkPriceBundleRows(JSON.parse(readFileSync(BUNDLE_ROWS, "utf8"))) as EvidenceRow[];
   const reconciliation = JSON.parse(readFileSync(
     join(process.cwd(), "data/uk_prices/site_harvest_reconciliation.json"), "utf8",
   )) as {
@@ -291,7 +292,9 @@ describe("coffee pilot bundle regression fixture", () => {
     const laterSources = new Set(reconciliation.laterPublications
       .filter((publication) => publication.sourceObservedAt > cutoff)
       .map((publication) => `${publication.sourceUrl}|${publication.sourceObservedAt}`));
+    // Directory prices do not belong to the operator harvest, even when the reported day is earlier.
     const cohort = coffeeEvidence.filter((row) =>
+      row.lane !== "listing-site" &&
       !(row.observedAt > cutoff && fromRegionPack(row)) &&
       !laterSources.has(`${row.sourceUrl}|${row.observedAt}`),
     );

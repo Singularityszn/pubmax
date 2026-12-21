@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { expect } from "vitest";
+import { isValidUkPriceBundleRow, ukPriceBundleStorageRow } from "../../lib/ukPriceBundle";
 import { collectRows, regionHarvestBundleRowTest } from "../../scripts/build_uk_price_bundle.mjs";
 
 type Bundle = { rowCount: number; siteHarvestRows: number };
@@ -48,7 +49,11 @@ export async function expectRegionHarvestRows(rows: readonly BundleRow[]): Promi
   const selected = await collectRows(report, new Date().toISOString());
   expect(report.droppedInvalidRow).toBe(0);
   const identities = (items: readonly BundleRow[]) => items.filter(fromRegionPack)
-    .map((row) => JSON.stringify(Object.fromEntries(Object.entries(row).sort(([a], [b]) => a.localeCompare(b)))))
+    .map((row) => {
+      if (!isValidUkPriceBundleRow(row)) throw new Error("Invalid region price row");
+      const entries = Object.entries(ukPriceBundleStorageRow(row));
+      return JSON.stringify(Object.fromEntries(entries.sort(([a], [b]) => a.localeCompare(b))));
+    })
     .sort();
   expect(identities(rows)).toEqual(identities(selected.rows));
 }

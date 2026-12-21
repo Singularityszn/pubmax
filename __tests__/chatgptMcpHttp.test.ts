@@ -57,20 +57,61 @@ describe("public MCP HTTP boundary", () => {
   });
 });
 
-it("returns a citable London pint comparison with separate pint and borough highs", async () => {
-  async function call(name: string, args: Record<string, string> = {}) {
-    const response = await POST(request({ jsonrpc: "2.0", id: 7, method: "tools/call", params: { name, arguments: args } }));
-    const { result } = await response.json();
-    expect(result.isError).not.toBe(true);
-    return result.structuredContent;
+async function callPageTool(name: string, args: Record<string, string> = {}) {
+  const response = await POST(request({ jsonrpc: "2.0", id: 7, method: "tools/call", params: { name, arguments: args } }));
+  const { result } = await response.json();
+  expect(result.isError, result.content[0]?.text).not.toBe(true);
+  expect(JSON.parse(result.content[0].text)).toEqual(result.structuredContent);
+  return result.structuredContent;
+}
+
+it("offers a place picker for near me and keeps a named area local", async () => {
+  const { results } = await callPageTool("search", { query: "pubs near me" });
+  expect(results).toMatchObject([{ url: "https://pubmaxxing.com/near" }]);
+  for (const query of [
+    "Where near me can I find coffee for less than £3?",
+    "Which pubs near me have coffee under £3?",
+    "Do any pubs nearby serve a flat white?",
+    "Where can I get lemonade near me?",
+  ]) {
+    expect((await callPageTool("search", { query })).results).toEqual(results);
+    const cards = await callPageTool("pubmaxx_search_venues", { query });
+    expect(cards).toMatchObject({ areaPicker: results[0], venues: [], question: expect.stringContaining("town") });
+    expect(cards.question).not.toMatch(/postcode|coordinates|£/i);
   }
-  const { results } = await call("search", { query: "Where is the most expensive pint in London?" });
+  const finder = await callPageTool("fetch", { id: results[0].id });
+  expect(finder).toMatchObject({ ...results[0], text: expect.stringContaining("town or area") });
+  expect(finder.text).not.toMatch(/postcode|coordinates|£/i);
+  const local = await callPageTool("search", { query: "pubs near me in Shoreditch" });
+  expect(local.results[0].url).toMatch(/^https:\/\/pubmaxxing\.com\/pubs\//);
+  const cards = await callPageTool("pubmaxx_search_venues", { query: "pubs near me in Shoreditch" });
+  expect(cards.areaPicker).toBeUndefined();
+  expect(cards.venues.length).toBeGreaterThan(0);
+});
+
+it("returns citable city guides for the cheapest pints without assuming the user's location", async () => {
+  const { results } = await callPageTool("search", { query: "the cheapest pints" });
+  expect(results.length).toBeGreaterThan(0);
+  expect(await callPageTool("search", { query: "Where are the cheapest pints in the UK?" })).toEqual({ results });
+  for (const page of results) {
+    expect(page.url).toMatch(/^https:\/\/pubmaxxing\.com\/(?:borough|places\/[a-z-]+)$/);
+    const document = await callPageTool("fetch", { id: page.id });
+    expect(document).toMatchObject(page);
+    const guide = JSON.parse(document.text);
+    expect(guide.pints[0]).toMatchObject({
+      pub: expect.any(String), priceGbp: expect.any(Number), url: expect.stringMatching(/^https:\/\/pubmaxxing\.com\/pubs\//),
+    });
+  }
+});
+
+it("returns a citable London pint comparison with separate pint and borough highs", async () => {
+  const { results } = await callPageTool("search", { query: "Where is the most expensive pint in London?" });
   expect(results).toHaveLength(1);
   expect(results[0].url).toBe("https://pubmaxxing.com/pint-index");
-  const document = await call("fetch", { id: results[0].id });
+  const document = await callPageTool("fetch", { id: results[0].id });
   expect(document).toMatchObject(results[0]);
   const report = JSON.parse(document.text);
-  const index = await call("pint_index");
+  const index = await callPageTool("pint_index");
   expect(report.highestRecordedPint).toEqual(index.highestRecordedPint);
   expect(report.highestRecordedPint).toMatchObject({
     name: expect.any(String), priceGbp: expect.any(Number), observedAt: expect.stringMatching(/^\d{4}-\d\d-\d\d/),
@@ -133,6 +174,30 @@ it.each([
   expect(body.result.isError).not.toBe(true);
   const found = body.result.structuredContent ?? JSON.parse(body.result.content[0].text);
   expect((found.results ?? found.venues ?? found.pubs).length).toBeGreaterThan(0);
+});
+
+it("keeps the same local results when London follows the place without a comma", async () => {
+  async function pints(place: string) {
+    const response = await POST(request({
+      jsonrpc: "2.0", id: 9, method: "tools/call",
+      params: { name: "find_cheap_pints", arguments: { place, limit: 2 } },
+    }));
+    const { result } = await response.json();
+    if (result.isError) return null;
+    const answer = result.structuredContent ?? JSON.parse(result.content[0].text);
+    return answer.pubs.map((pub: { id: string }) => pub.id);
+  }
+
+  const islington = await pints("Islington, London");
+  expect(islington?.length).toBeGreaterThan(0);
+  expect(await pints("Islington London")).toEqual(islington);
+  expect(await pints("Islington Greater London UK")).toEqual(islington);
+  const station = await pints("Waterloo Station, London");
+  expect(station?.length).toBeGreaterThan(0);
+  expect(await pints("Waterloo Station London")).toEqual(station);
+  expect(await pints("Manchester London")).toBeNull();
+  expect((await pints("City of London"))?.length).toBeGreaterThan(0);
+  expect((await pints("Tower of London"))?.length).toBeGreaterThan(0);
 });
 
 it("finds a named pub before reading its name as a place", async () => {

@@ -24,6 +24,8 @@ import SurfaceNav from "@/components/ui/surface-nav";
 import { Button } from "@/components/ui/button";
 import { homeActionLabel } from "@/lib/surfaceStack";
 import { useDismissOnEscape } from "@/lib/useDismissOnEscape";
+import type { MapSplitListMap } from "./MapSplitList";
+import { useMapSplitListInspectionHold } from "./useMapSplitListInspectionHold";
 import { useMapSplitListPointerHold } from "./useMapSplitListPointerHold";
 
 import "./mapVenueList.css";
@@ -145,6 +147,9 @@ function venueListStatus({
 export default function MapVenueList({
   model,
   phone = false,
+  detailOpen = false,
+  map = null,
+  viewLanding = false,
   ukBaseModel,
   restaurantModel = EMPTY_RESTAURANT_MODEL,
   ukBaseStatus = "ready",
@@ -170,6 +175,9 @@ export default function MapVenueList({
 }: {
   model: MapVenueListModel;
   phone?: boolean;
+  detailOpen?: boolean;
+  map?: MapSplitListMap | null;
+  viewLanding?: boolean;
   ukBaseModel: UkBasePubListModel;
   /** London restaurant pins in view (lib/londonRestaurants.ts). */
   restaurantModel?: LondonRestaurantListModel;
@@ -255,9 +263,17 @@ export default function MapVenueList({
   const groupsRef = useRef<HTMLDivElement>(null);
   const holdKey = useMemo(() => ({ sortMode, page, filterState, open, uncapped: model.uncappedPints }), [sortMode, page, filterState, open, model.uncappedPints]);
   const currentView = useMemo(() => ({ groups: { total: liveRowCount, rows: liveOrderedRows } }), [liveRowCount, liveOrderedRows]);
-  const { displayed, release: releaseRows } = useMapSplitListPointerHold({
+  const { displayed: pointerView, release: releaseRows } = useMapSplitListPointerHold({
     current: currentView, pointerInside: pointerOnRows || pressedRow !== null || keyboardInRows,
     loaded: loaded && open && model.uncappedPints === true, releaseKey: holdKey,
+  });
+  const { displayed, release: releaseInspection } = useMapSplitListInspectionHold({
+    current: pointerView,
+    detailOpen: open && !phone && detailOpen && !!map && !!model.uncappedPints,
+    map,
+    releaseKey: holdKey,
+    scrollRef: groupsRef,
+    viewSettled: !viewLanding && !keyboardInRows && pointerView === currentView,
   });
   const orderedRows = displayed.groups.rows;
   const rowCount = orderedRows?.length ?? liveRowCount;
@@ -371,6 +387,7 @@ export default function MapVenueList({
 
   const resetList = (keepPointer = false) => {
     releaseRows();
+    releaseInspection();
     if (!keepPointer) setPointerOnRows(false);
     setPressedRow(null);
     setKeyboardInRows(false);
@@ -432,6 +449,9 @@ export default function MapVenueList({
             <div className="mapVenueListGroups" ref={groupsRef}
               onFocusCapture={(event) => {
                 const row = (event.target as HTMLElement).closest<HTMLButtonElement>(".mapVenueListItem");
+                // Drawer focus restoration prevents page scrolling. Reveal the
+                // chosen row inside the list when the pub order has changed.
+                if (!phone && row?.matches(":focus-visible")) row.scrollIntoView?.({ block: "nearest" });
                 const groups = event.currentTarget;
                 const drawn = Array.from(groups.querySelectorAll(".mapVenueListItem"));
                 focusedRowRef.current = row?.dataset.venueId ? { id: row.dataset.venueId, index: drawn.indexOf(row), groups } : null;

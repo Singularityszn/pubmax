@@ -5,12 +5,13 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from "
 
 import { afterPinsVisible } from "@/lib/performanceMarks";
 import { getOpenEarlyDetail } from "@/components/map/getOpenEarlyDetail";
-import { loadMapCanvas } from "@/components/map/loadMapCanvas";
+import { loadMapCanvas, loadMobileMapShell } from "@/components/map/loadMapCanvas";
+import { loadVenueSheet } from "@/components/map/loadVenueSheet";
 import MapLoadingSkeleton from "@/components/map/MapLoadingSkeleton";
 import { MapPricesReadContext } from "@/components/map/mapPricesReadContext";
 import { BoroughBoundsContext } from "@/components/map/boroughBoundsContext";
 import type { BoroughBounds } from "@/lib/queryBoroughBounds";
-import { shouldWarmMapIntent, warmCityMapFirstPaint, warmMapFirstPaint } from "@/lib/mapWarmup";
+import { mapPanelWarmup, opensOnPhoneMap, shouldWarmMapIntent, warmCityMapFirstPaint, warmMapFirstPaint } from "@/lib/mapWarmup";
 import { resolveMapDisplayName } from "@/lib/mapDisplayName";
 import type { CityId } from "@/lib/cities";
 import { DEFAULT_CITY_ID, getCity } from "@/lib/cities";
@@ -42,11 +43,21 @@ function DynamicMapSkeleton() {
 if (typeof window !== "undefined") {
   // The opening canvas can show its pins before LazyVenueInspector loads.
   afterPinsVisible(() => {
-    if (!shouldWarmMapIntent(navigator)) return;
+    if (document.hidden || mapPanelWarmup(navigator) !== "parallel") return;
+    // A phone pin opens a price preview first. A press can prepare the full sheet.
+    if (opensOnPhoneMap()) {
+      void loadMobileMapShell().catch(() => {});
+    } else {
+      void loadVenueSheet().catch(() => {});
+    }
     void import("@/components/map/VenuePeekPintPrice").catch(() => {});
-    void import("@/components/map/VenueInspector").catch(() => {});
   });
   const path = window.location.pathname;
+  // A direct pub link has already asked for its price. The rest of the
+  // inspector still waits for the map.
+  if (new URLSearchParams(window.location.search).get("sel")) {
+    void import("@/components/map/VenuePeekPintPrice").catch(() => {});
+  }
   if (path === "/map" || path === "/map/") {
     warmMapFirstPaint(loadMapCanvas);
     if (shouldWarmMapIntent(window.navigator)) warmFairPintMap();
@@ -123,7 +134,7 @@ export default function PubMaxingShell({
     const warmPanel = () => {
       if (!getOpenEarlyDetail()) return;
       document.removeEventListener("toggle", warmPanel, true);
-      void import("@/components/map/VenueInspector").catch(() => {});
+      void loadVenueSheet().catch(() => {});
     };
     document.addEventListener("toggle", warmPanel, true);
     warmPanel();

@@ -60,7 +60,7 @@ test("mobile Plan flow stays tappable and usable at 390px", { tag: "@disposable-
   await page.getByLabel("Where, how many, what budget").fill("Quiet in Clapham for 4, not pricey");
   await page.getByRole("button", { name: "Make a plan" }).click();
 
-  await expect(page.locator("#plan-concierge-status")).toContainText("stops we can stand behind");
+  await expect(page.locator("#plan-concierge-status")).toContainText("stops planned.");
   // The route is the page. Every setting is one tap away, in the Tune details sheet.
   await expect(page.locator(".planComposer__context")).toHaveCount(0);
   await page.getByRole("button", { name: "Tune details" }).click();
@@ -195,7 +195,7 @@ for (const { viewport, submit } of BUDGET_PLAN_CASES) {
       await describeFirstQuery(page).fill("Camden 3 pubs budget £20");
       await describeFirstQuery(page).press("Enter");
     }
-    await expect(page.locator("#plan-concierge-status")).toContainText("stops we can stand behind");
+    await expect(page.locator("#plan-concierge-status")).toContainText("stops planned.");
     const stops = page.locator(".planStop__surface");
     await expect(stops).toHaveCount(3);
     await expect(page.locator(".planBudgetLedger")).toBeVisible();

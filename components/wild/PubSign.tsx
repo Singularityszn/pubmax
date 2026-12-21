@@ -19,7 +19,7 @@
 // Photo fallbacks load this drawing lazily for everyone. The historic cover
 // remains behind the wild switch (components/wild/PubSignSlot.tsx).
 
-import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, type ReactNode } from "react";
 
 import { PintPriceBadge } from "@/components/PriceBadge";
 
@@ -29,7 +29,6 @@ import { prefersReducedMotion } from "@/lib/reducedMotion";
 import {
   SIGN_AT_REST,
   SIGN_BOARD,
-  SIGN_MIN_NAME_SIZE,
   SIGN_PIVOT,
   SIGN_STAGE,
   pubSignSpec,
@@ -38,9 +37,7 @@ import {
   signBoardPath,
   signBottomCentre,
   signChainAnchors,
-  signLineLimit,
   signRows,
-  signSafeBox,
   signSeed,
   stepSignSwing,
   type PubSignSpec,
@@ -166,40 +163,6 @@ function useSignSwing(enabled: boolean, seed: number) {
   return { stageRef, swingRef, overlayRef, plaqueRef, onPointerDown };
 }
 
-/**
- * Steps the lettering down until every line of the name fits the board as the
- * reader's own serif draws it. The estimate in lib/wildPubSign.ts is a close
- * guess; Georgia, Times and an Android serif all run a little differently. The
- * whole lettering block scales about its centre, which is the size stepping
- * down; past the smallest size the name is narrowed instead, the way a sign
- * writer condenses a long name. Written straight to the drawing, no re-render.
- */
-function useFittedLettering(spec: PubSignSpec) {
-  const lettersRef = useRef<SVGGElement | null>(null);
-  useLayoutEffect(() => {
-    const group = lettersRef.current;
-    if (!group) return;
-    group.removeAttribute("transform");
-    let widest = 0;
-    for (const node of group.querySelectorAll<SVGTextElement>("text.pubSign__name")) {
-      if (typeof node.getComputedTextLength !== "function") continue;
-      widest = Math.max(widest, node.getComputedTextLength());
-    }
-    const limit = signLineLimit(spec.shape);
-    if (!widest || widest <= limit) return;
-    const scaleX = limit / widest;
-    const scaleY = Math.max(scaleX, Math.min(1, SIGN_MIN_NAME_SIZE / spec.nameSize));
-    const safe = signSafeBox(spec.shape);
-    const cx = safe.x + safe.width / 2;
-    const cy = safe.y + safe.height / 2;
-    group.setAttribute(
-      "transform",
-      `translate(${cx} ${cy}) scale(${scaleX.toFixed(4)} ${scaleY.toFixed(4)}) translate(${-cx} ${-cy})`,
-    );
-  }, [spec]);
-  return lettersRef;
-}
-
 function Ornaments({ spec, rows }: { spec: PubSignSpec; rows: SignRow[] }) {
   const cx = SIGN_BOARD.x + SIGN_BOARD.width / 2;
   const the = rows.find((row) => row.kind === "the");
@@ -265,7 +228,6 @@ function Bracket() {
 
 function Board({ spec, uid }: { spec: PubSignSpec; uid: string }) {
   const rows = useMemo(() => signRows(spec), [spec]);
-  const lettersRef = useFittedLettering(spec);
   const cx = SIGN_BOARD.x + SIGN_BOARD.width / 2;
   const anchors = signChainAnchors(spec.shape);
   const bottom = signBottomCentre(spec.shape);
@@ -301,7 +263,7 @@ function Board({ spec, uid }: { spec: PubSignSpec; uid: string }) {
       {spec.doubleFrame ? <path className="pubSign__frame pubSign__frame--fine" d={signBoardPath(spec.shape, 12.5)} /> : null}
       <circle className="pubSign__eye" cx={anchors.left[0]} cy={anchors.left[1]} r="3" />
       <circle className="pubSign__eye" cx={anchors.right[0]} cy={anchors.right[1]} r="3" />
-      <g className="pubSign__fit" ref={lettersRef}>
+      <g>
         <Ornaments spec={spec} rows={rows} />
         <g className="pubSign__letters">
           {rows.map((row) => {
@@ -310,6 +272,8 @@ function Board({ spec, uid }: { spec: PubSignSpec; uid: string }) {
               y: row.y,
               fontSize: row.size,
               letterSpacing: row.spacing,
+              textLength: row.textLength,
+              lengthAdjust: row.textLength ? "spacingAndGlyphs" : undefined,
               textAnchor: "middle" as const,
             };
             const kind = `pubSign__${row.kind}`;

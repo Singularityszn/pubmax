@@ -22,12 +22,15 @@ import { RSVP_STATUSES } from "@/lib/planInvite";
 import { REACTION_KEYS } from "@/lib/reactions";
 import type { DrinkCategory } from "@/lib/drinks";
 
-/**
- * Allowed prop keys per event. An empty list means the event carries no props.
- *
- * Register names with their emitters. The analytics emitter fence rejects unused events.
- */
+const STREET_ROUND_ACTIONS = [
+  "visible", "pub", "directions", "compare", "pick",
+  "requested", "copied", "native_returned", "cancelled", "failed",
+] as const;
+export type StreetRoundAction = (typeof STREET_ROUND_ACTIONS)[number];
+
+// Allowed prop keys per event. An empty list means none. The emitter fence rejects unused events.
 export const ANALYTICS_EVENTS = {
+  street_round_interaction: ["roundAction"],
   pub_comparison_viewed: [],
   pub_comparison_ready: [],
   pub_comparison_guest_result_viewed: [],
@@ -646,6 +649,7 @@ const SAFE_STRING_VALUES = new Set([
 ]);
 
 const TRUSTED_HANDOFF_REQUIRED_KEYS = {
+  street_round_interaction: ["roundAction"],
   table_request_sent: ["source", "outcome"],
   offer_interaction: ["offerType", "offerAction"],
   pub_list_import_started: ["input_kind"],
@@ -835,6 +839,7 @@ function isUuidLike(value: unknown): value is string {
 /** Per-prop-key validators that replace the generic enum check for that key. */
 const CUSTOM_PROP_VALIDATORS: Partial<Record<string, (value: unknown) => value is string | number | boolean>> = {
   inviteId: isUuidLike,
+  roundAction: (v): v is StreetRoundAction => typeof v === "string" && includesValue(STREET_ROUND_ACTIONS, v),
   demandArea: (v): v is string => typeof v === "string" && PINT_INDEX_AREA_CODES.includes(v),
   pinBand: (v): v is string => typeof v === "string" && ["cheap", "average", "expensive", "unknown"].includes(v),
   dealLane: (v): v is true => v === true,

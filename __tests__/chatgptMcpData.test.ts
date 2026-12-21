@@ -1,11 +1,30 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { publicPubDetails, searchPublicPubs } from "@/lib/chatgpt/data.server";
+import { __resetCommunityPrices, resetCommunityPriceCategoryIndexMemo, submitMemoryCommunityPrice } from "@/lib/communityPriceStore";
 import * as bundleReader from "@/lib/ukPriceBundle.server";
 import * as updatesReader from "@/lib/priceUpdates.server";
 import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
 
 const id = "venue-133bdp8";
 afterEach(() => { vi.restoreAllMocks(); });
+
+it("uses a corroborated pint for the public route and keeps the pub menu separate", async () => {
+  const report = { venueId: id, drinkCategory: "beer" as const, priceGbp: 5 };
+  const now = Date.now() - 1_000;
+  try {
+    const menu = await publicPubDetails(id, false, "menu");
+    submitMemoryCommunityPrice({ ...report, actor: "guest-a" }, now - 1);
+    expect((await publicPubDetails(id, false))?.prices[0]?.priceGbp).toBe(6.2);
+    submitMemoryCommunityPrice({ ...report, actor: "guest-b" }, now);
+    resetCommunityPriceCategoryIndexMemo();
+    expect((await publicPubDetails(id, false))?.prices[0]).toMatchObject({
+      measure: "pint", priceGbp: 5, observedAt: new Date(now).toISOString(),
+    });
+    expect((await publicPubDetails(id, false, "menu"))?.prices).toEqual(menu?.prices);
+  } finally {
+    __resetCommunityPrices();
+  }
+});
 
 it("returns the selected pint's name when a half pint has the same price", async () => {
   const pint: UkPriceBundleRow = {

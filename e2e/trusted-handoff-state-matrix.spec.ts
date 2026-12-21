@@ -19,7 +19,7 @@ const PLAN_DRAFT_V1 = "pubmaxx:plan-draft:v1";
 const PLAN_DRAFT_V2 = "pubmax:plan-draft:v2";
 const CONSENT_KEY = "pubmaxx:analytics-consent:v1";
 const COMPOSER_HEADING = "Plan a pub crawl";
-const CONCIERGE_HEADING = "Say what you need. Get a route you can stand behind.";
+const CONCIERGE_HEADING = "Describe your outing";
 
 type Seed = {
   session?: Record<string, string>;

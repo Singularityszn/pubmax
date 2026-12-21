@@ -3,20 +3,19 @@
 import { useCallback, useEffect, useLayoutEffect, useReducer, useRef, type RefObject } from "react";
 import { transitionMapSplitListInspection } from "@/lib/mapSplitListInspection";
 import type { MapSplitListMap } from "./MapSplitList";
-import type { MapSplitListPointerView } from "./useMapSplitListPointerHold";
 
 /** Keep the list a reader left until its map returns, or they choose a new view. */
-export function useMapSplitListInspectionHold({
+export function useMapSplitListInspectionHold<View extends { groups: { total: number } }>({
   current, detailOpen, releaseKey, map, viewSettled, scrollRef,
 }: {
-  current: MapSplitListPointerView;
+  current: View;
   detailOpen: boolean;
   releaseKey: unknown;
   map: MapSplitListMap | null;
   viewSettled: boolean;
   scrollRef: RefObject<HTMLDivElement | null>;
 }) {
-  const [inspection, dispatch] = useReducer(transitionMapSplitListInspection<MapSplitListPointerView>, { phase: "following" });
+  const [inspection, dispatch] = useReducer(transitionMapSplitListInspection<View>, { phase: "following" });
   const held = inspection.phase === "following" ? null : inspection.view;
   const restoreScrollTop = useRef<number | null>(null);
   const previousView = useRef(current);

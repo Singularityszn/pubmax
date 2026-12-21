@@ -1,4 +1,5 @@
 import type { Route } from "next";
+import { MOBILE_MEDIA_QUERY } from "@/lib/breakpoints";
 import { getCity, parseCityId } from "@/lib/cities";
 import { takeEarlyWarmJson } from "@/lib/mapEarlyWarm";
 import { MAP_DATA_REVISION } from "@/lib/mapDataRevision";
@@ -91,6 +92,16 @@ export function shouldWarmMapIntent(nav: unknown): boolean {
   return !(
     typeof effectiveType === "string" && BLOCKED_EFFECTIVE_TYPES.has(effectiveType)
   );
+}
+
+export function mapPanelWarmup(nav: Navigator): "off" | "serial" | "parallel" {
+  if (!nav.onLine || !shouldWarmMapIntent(nav)) return "off";
+  const { connection } = nav as Navigator & { connection?: MapWarmConnection };
+  return connection?.effectiveType === "3g" ? "serial" : "parallel";
+}
+
+export function opensOnPhoneMap(): boolean {
+  return !window.location.search && Boolean(window.matchMedia?.(MOBILE_MEDIA_QUERY).matches);
 }
 
 export function warmMapIntentData({

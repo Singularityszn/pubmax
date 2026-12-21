@@ -16,10 +16,10 @@ async function lockInAPlan(page: Page): Promise<string> {
   await chooseDescribeFirstStopCount(page, 4);
   await describeFirstQuery(page).fill("Quiet in Clapham for 4, not pricey");
   await describeFirstSubmit(page).click();
-  await expect(page.getByText("Route ready. Review the preview")).toBeVisible();
+  await expect(page.getByText("Route ready.")).toBeVisible();
   await setFirstPintIn(page, 2 * 60);
   await page.getByRole("button", { name: "Regenerate route" }).click();
-  await expect(page.getByText("Route refreshed. Review the preview")).toBeVisible();
+  await expect(page.getByText("Route refreshed.")).toBeVisible();
   await page.getByRole("button", { name: "Lock it in" }).click();
   await expect(page).toHaveURL(/\/plan\/[0-9a-f-]{36}/);
   return page.url().replace(/#.*$/, "").split("/plan/")[1]!;

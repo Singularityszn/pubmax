@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { ACCOUNTS, signInForPlanner } from "./helpers/authDoubles";
-import { openPlanSuggestions, openDescribeFirstOptions } from "./helpers/planDescribeFirst";
+import { describeFirstQuery, openPlanSuggestions, openDescribeFirstOptions } from "./helpers/planDescribeFirst";
 
 // #1402 seated /plan's opening question on the Screen primitive, which
 // renders the head this asserts. The old "What’s the plan?" h2 went with it.
@@ -16,6 +16,13 @@ async function continueIntake(page: Page): Promise<void> {
 async function openWizard(page: Page): Promise<void> {
   await openPlanSuggestions(page);
   await page.getByRole("button", { name: "Step by step" }).click();
+}
+
+async function chooseEveningWithoutArea(page: Page): Promise<void> {
+  await openWizard(page);
+  // Choosing an area would tie these clock checks to this week's verified opening hours.
+  await page.getByRole("button", { name: "Skip for now" }).click();
+  await page.getByRole("button", { name: /Evening/ }).click();
 }
 
 async function chooseClaphamAndContinue(page: Page): Promise<void> {
@@ -77,7 +84,7 @@ test("a suggestion chip generates a real priced route end to end, keyless", asyn
     .click();
 
   await expect(
-    page.getByText("3 stops we can stand behind, shaped by the outing you set."),
+    page.getByText("3 stops planned."),
   ).toBeVisible({ timeout: 15_000 });
   await expect(page.getByText("This route needs a refresh")).toHaveCount(0);
   await expect(page.locator(".planComposer__error")).toHaveCount(0);
@@ -100,10 +107,10 @@ test("reloading a recovered draft does not extend its near expiry", async ({ pag
         version: 1,
         currentStep: "time-window",
         settledSteps: ["area"],
-        skippedSteps: [],
+        skippedSteps: ["area"],
         completed: false,
         answers: {
-          area: "clapham",
+          area: null,
           timeWindow: null,
           exactStartIso: null,
           groupSize: null,
@@ -240,9 +247,7 @@ test("a delayed location result cannot overwrite the area after Continue", async
 test("a typed exact time rejects an autumn overlap once both occurrences have passed", async ({ page }) => {
   await page.clock.setFixedTime(new Date("2026-10-25T01:30:00.000Z"));
   await page.goto("/plan");
-  await openWizard(page);
-  await chooseClaphamAndContinue(page);
-  await page.getByRole("button", { name: /Evening/ }).click();
+  await chooseEveningWithoutArea(page);
 
   await page.getByLabel("Exact first pint").fill("2026-10-25T01:30");
   await expect(page.getByLabel("Exact first pint")).toHaveCount(0);
@@ -258,9 +263,7 @@ test("single-value intake fields advance with Enter without submitting the Plan"
   });
 
   await page.goto("/plan");
-  await openWizard(page);
-  await chooseClaphamAndContinue(page);
-  await page.getByRole("button", { name: /Evening/ }).click();
+  await chooseEveningWithoutArea(page);
 
   const exactTime = page.getByLabel("Exact first pint");
   await expect(exactTime).toBeVisible();
@@ -287,24 +290,27 @@ test("single-value intake fields advance with Enter without submitting the Plan"
   await expect(page.locator(".planComposer__error")).toHaveCount(0);
 });
 
-test("editing the exact start marks a generated preview stale", async ({ page }) => {
-  // Pinned so the edited exact start below stays in the future no matter
-  // when this suite actually runs; londonDateTimeInputToIso only accepts a
-  // candidate after "now".
+async function generateEveningPreview(page: Page): Promise<void> {
   await page.clock.setFixedTime(new Date("2026-07-20T17:00:00.000Z"));
+  const proof = Buffer.from(JSON.stringify({ expiresAt: Date.parse("2026-07-20T19:00:00.000Z") })).toString("base64url");
   await page.route("**/api/plans/generate", async (route) => {
     await route.fulfill({
       status: 200,
       contentType: "application/json",
       body: JSON.stringify({
+        grounded: true,
+        operationKey: "evening-preview",
+        groundingProof: `${proof}.fixture`,
         inferredContext: {
           nightArea: "clapham",
           daypart: "evening",
           partyType: "friends",
           groupSize: 4,
+          stopCount: 3,
           budget: "standard",
           budgetLimitPence: null,
           zeroProof: false,
+          drinkCategory: null,
           wetherspoonsPreferred: false,
           atmosphere: [],
           foodNeeds: [],
@@ -313,9 +319,9 @@ test("editing the exact start marks a generated preview stale", async ({ page })
         },
         routeRevision: 1,
         stops: [
-          { venueId: "v1", venueName: "One" },
-          { venueId: "v2", venueName: "Two" },
-          { venueId: "v3", venueName: "Three" },
+          { venueId: "venue-yhodj6", venueName: "The Alexandra" },
+          { venueId: "venue-11e0hkh", venueName: "The Belle Vue" },
+          { venueId: "venue-e7wfn7", venueName: "The Coach & Horses" },
         ],
         alternatives: [],
       }),
@@ -323,14 +329,17 @@ test("editing the exact start marks a generated preview stale", async ({ page })
   });
 
   await page.goto("/plan");
-  await openWizard(page);
-  await chooseClaphamAndContinue(page);
-  await page.getByRole("button", { name: /Evening/ }).click();
+  await chooseEveningWithoutArea(page);
   await continueIntake(page);
   await page.getByRole("button", { name: "Describe instead" }).click();
+  await describeFirstQuery(page).fill("Three pubs in Clapham");
   await page.getByRole("button", { name: "Make a plan" }).click();
-  await expect(page.getByText("3 stops we can stand behind, shaped by the outing you set.")).toBeVisible();
+  await expect(page.getByText("3 stops planned.")).toBeVisible();
+  await expect(page.locator(".planComposer__error")).toHaveCount(0);
+}
 
+test("editing the exact start marks a generated preview stale", async ({ page }) => {
+  await generateEveningPreview(page);
   const firstPint = page.getByLabel("First pint");
   await firstPint.fill("2026-07-22T20:00");
   await expect(page.getByText("This route needs a refresh")).toBeVisible();
@@ -344,46 +353,7 @@ test("submission revalidates that the exact start is still in the future", async
       createRequests += 1;
     }
   });
-  await page.clock.setFixedTime(new Date("2026-07-20T17:00:00.000Z"));
-  await page.route("**/api/plans/generate", async (route) => {
-    await route.fulfill({
-      status: 200,
-      contentType: "application/json",
-      body: JSON.stringify({
-        inferredContext: {
-          nightArea: "clapham",
-          daypart: "evening",
-          partyType: "friends",
-          groupSize: 4,
-          budget: "standard",
-          budgetLimitPence: null,
-          zeroProof: false,
-          wetherspoonsPreferred: false,
-          atmosphere: [],
-          foodNeeds: [],
-          accessibility: [],
-          transportConstraints: [],
-        },
-        routeRevision: 1,
-        stops: [
-          { venueId: "v1", venueName: "One" },
-          { venueId: "v2", venueName: "Two" },
-          { venueId: "v3", venueName: "Three" },
-        ],
-        alternatives: [],
-      }),
-    });
-  });
-
-  await page.goto("/plan");
-  await openWizard(page);
-  await chooseClaphamAndContinue(page);
-  await page.getByRole("button", { name: /Evening/ }).click();
-  await continueIntake(page);
-  await page.getByRole("button", { name: "Describe instead" }).click();
-  await page.getByRole("button", { name: "Make a plan" }).click();
-  await expect(page.getByText("3 stops we can stand behind, shaped by the outing you set.")).toBeVisible();
-
+  await generateEveningPreview(page);
   await page.clock.setFixedTime(new Date("2026-07-20T18:00:00.000Z"));
   await page.getByRole("button", { name: "Lock it in" }).click();
   await expect(page.locator(".planComposer__error")).toContainText("valid future London start time");

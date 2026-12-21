@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 
-import { PINT_DATASET_OBSERVED_AT } from "@/lib/dataFreshness";
 import { canonicalPintPriceInput } from "@/lib/canonicalPintPriceInput";
 import type { Venue } from "@/lib/venues";
 import {
@@ -33,24 +32,19 @@ describe("canonical Plan evidence adapters", () => {
     });
   });
   it("joins venue ids to attributable pence and confidence state", async () => {
-    // The clock is DERIVED from the bundle's own collection stamp, 17 days
-    // after it, so this keeps testing the "aging" band whenever the prices were
-    // re-collected. A fixed instant froze to the first extract's day and read
-    // the bundle as evidence from the future the moment it was refreshed.
+    // Date the confidence check from this branch menu, independent of the older London archive.
+    const observedAt = "2026-11-19T22:05:09.267Z";
     const seventeenDays = 17 * 24 * 60 * 60 * 1000;
-    const evidence = await planPriceEvidenceForVenues(
-      [ICE_WHARF],
-      PINT_DATASET_OBSERVED_AT.getTime() + seventeenDays,
-    );
+    const evidence = await planPriceEvidenceForVenues([ICE_WHARF], Date.parse(observedAt) + seventeenDays);
     expect(evidence.get(ICE_WHARF.id)).toMatchObject({
-      pence: 366,
+      pence: 220,
       confidenceState: "aging",
       source: {
         // The publisher's name alone. Raw dataset ids read as plumbing beside
         // a price, so they stay off the label (report D12).
-        label: "Pint Prices",
-        url: expect.stringMatching(/^https:\/\//),
-        observedAt: expect.any(String),
+        label: "Spooners",
+        url: "https://chneau.github.io/spooners/?venue=2450",
+        observedAt,
       },
     });
   });

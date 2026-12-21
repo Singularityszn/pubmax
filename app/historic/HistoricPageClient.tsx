@@ -19,19 +19,18 @@
 // the one primary action and a crawl is the quiet way onward.
 
 import Link from "next/link";
-import { ExternalLink } from "lucide-react";
 
 import DesktopRail from "@/components/desktop/DesktopRail";
 import DataCreditsLink from "@/components/legal/DataCreditsLink";
 import PlacePhoto from "@/components/listing/PlacePhoto";
 import { boroughPlacePhoto, pubPlacePhoto } from "@/components/listing/placePhotoRules";
+import FactCreditLine from "@/components/listing/FactCreditLine";
 import SiteNav from "@/components/nav/SiteNav";
 import EmptyState from "@/components/ui/empty-state";
 import Screen from "@/components/ui/screen";
 import type { HistoricPub } from "@/lib/historic";
 import {
-  citationHref,
-  citationLabel,
+  hookCredit,
   listedBadge,
   venueStatusBadge,
 } from "@/lib/historicFilter";
@@ -219,7 +218,7 @@ export default function HistoricPageClient({
               ) : (
                 <ol className="historicList">
                   {pubs.map((pub) => {
-                    const href = citationHref(pub);
+                    const credit = hookCredit(pub);
                     const date = dateParts(pub);
                     // A date the column cannot split keeps its whole label.
                     const looseDate = date ? null : (pub.dateLabel ?? pub.era);
@@ -252,16 +251,10 @@ export default function HistoricPageClient({
                             />
                           ) : null}
                           <p className="historicProvenance">
-                            {href ? (
-                              <a
-                                className="historicCite"
-                                href={href}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                              >
-                                {citationLabel(href)}
-                                <ExternalLink size={14} aria-hidden="true" />
-                              </a>
+                            {credit ? (
+                              <span>
+                                <FactCreditLine credit={credit} linkClassName="historicCite" />
+                              </span>
                             ) : null}
                             {pub.venueId ? (
                               <Link prefetch={false}

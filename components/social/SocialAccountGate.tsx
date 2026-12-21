@@ -10,6 +10,9 @@ import Screen from "@/components/ui/screen";
 import SocialSignInGate from "@/components/social/SocialSignInGate";
 import { safeSocialReturnTo, socialHandleClaimHref } from "@/lib/accountClaimReturnTo";
 import { browserResumePersistence } from "@/lib/authResumePersistence";
+import { hasStoredBrowserSession } from "@/lib/authClient";
+import { readConnection, shouldPrefetch } from "@/lib/prefetchVenue";
+import { safeLocalStorage } from "@/lib/safeStorage";
 import { sendsSocialPage, type SocialAccountState } from "@/lib/socialAccountState";
 
 const SURFACES = {
@@ -83,12 +86,14 @@ export default function SocialAccountGate({
   surface = "social",
   server: sentAnswer,
   clientShell = false,
+  warmFeed = false,
 }: {
   children?: ReactNode;
   returnTo: string;
   surface?: keyof typeof SURFACES;
   server?: SocialAccountState;
   clientShell?: boolean;
+  warmFeed?: boolean;
 }) {
   const { name, nav } = SURFACES[surface];
   const { signedOut, signedIn } = useViewerSession();
@@ -98,6 +103,13 @@ export default function SocialAccountGate({
   const pageSent = pageWasSent(server, clientShell);
   const staleServer = needsServerRefresh(ready, pageSent, server);
   const [stuck, setStuck] = useState(false);
+
+  // A stored session can prepare code while the gate checks the account.
+  // Only the mounted feed may start its reads.
+  useEffect(() => {
+    if (!warmFeed || document.hidden || !navigator.onLine || !shouldPrefetch(readConnection(navigator))) return;
+    if (hasStoredBrowserSession(safeLocalStorage())) void import("@/app/social/SocialPageClient").catch(() => {});
+  }, [warmFeed]);
 
   useEffect(() => {
     if (server !== "ready") return;

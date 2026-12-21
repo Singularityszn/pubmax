@@ -1,3 +1,4 @@
+import { expandUkPriceBundleRows } from "@/lib/ukPriceBundleStorage";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -111,9 +112,9 @@ describe("GET /api/venue/[id]", () => {
   // object or null and never absent, because a sheet that cannot tell "no price"
   // from "we could not look" words one as the other.
   it("carries what the UK price bundle holds about the pub", async () => {
-    const bundle = JSON.parse(
+    const bundle = expandUkPriceBundleRows(JSON.parse(
       readFileSync(path.join(ROOT, "public", "data", "uk_prices", "rows.json"), "utf8"),
-    ) as unknown[];
+    ));
     const priced = bundle.filter(isValidUkPriceBundleRow).find((row) => row.category === "beer");
     expect(priced, "the bundle must hold a beer row for this to mean anything").toBeTruthy();
 
@@ -131,6 +132,22 @@ describe("GET /api/venue/[id]", () => {
       expect(body.venue.bundlePrices.estimate.sampleSize).toBeGreaterThan(0);
       expect(body.venue.bundlePrices.estimate.basis.length).toBeGreaterThan(0);
     }
+  });
+
+  it("prices a shared stop from its own listed pint before the map cell arrives", async () => {
+    const id = "venue-1vle947";
+    const pin = defined(slim.find((row) => row.id === id));
+    expect(pin.bundlePint).toBe(true);
+    const response = await GET(new Request(`http://localhost/api/venue/${id}`), ctx(id));
+    const { venue } = await response.json();
+    expect(venue).toMatchObject({
+      id, bundlePint: true, measure: "pint",
+      cheapestPrice: pin.cheapestPrice,
+      cheapestPint: pin.cheapestPint,
+      priceSource: pin.priceSource,
+      priceObservedAt: pin.priceObservedAt,
+      fairPint: pin.fairPint,
+    });
   });
 
   // THE VENUE TRUTH CONTRACT ON THE WIRE (Astra finding F03). The response used

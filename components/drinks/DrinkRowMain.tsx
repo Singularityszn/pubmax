@@ -22,7 +22,7 @@ import DrinkRatingAction from "@/components/ratings/DrinkRatingAction";
 import DrinkRatingRow from "@/components/ratings/DrinkRatingRow";
 import { useDrinkRating } from "@/components/ratings/useDrinkRating";
 import type { Drink } from "@/lib/drinks";
-import { effectiveBeerServing } from "@/lib/beerPintServing";
+import { menuServingLabel } from "@/lib/menuServingLabel";
 
 export type DrinkRowMainProps = {
   drink: Drink;
@@ -34,7 +34,8 @@ export type DrinkRowMainProps = {
 export default function DrinkRowMain({ drink, meta, venueId }: DrinkRowMainProps) {
   const [open, setOpen] = useState(false);
   const serving = drink.provenance.lane === "drink-price-update"
-    ? effectiveBeerServing(drink.category, drink.servingSize ?? null, drink.name) : drink.servingSize;
+    ? menuServingLabel(drink.category, drink.servingSize ?? null, drink.name, drink.provenance.source)
+    : drink.servingSize;
   const rating = useDrinkRating(drink.id, venueId);
   const detailId = `drink-detail-${useId()}`;
 

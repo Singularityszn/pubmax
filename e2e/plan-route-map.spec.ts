@@ -93,7 +93,7 @@ test.describe("locked plan route map", { tag: "@disposable-plan-auth" }, () => {
     await chooseDescribeFirstStopCount(page, 4);
     await describeFirstQuery(page).fill("Quiet in Clapham for 4, not pricey");
     await describeFirstSubmit(page).click();
-    await expect(page.getByText("Route ready. Review the preview")).toBeVisible();
+    await expect(page.getByText("Route ready.")).toBeVisible();
     await page.getByLabel("First pint").fill(futureLondonFirstPint());
     await page.getByRole("button", { name: "Regenerate route", exact: true }).click();
     const lock = page.getByRole("button", { name: "Lock it in", exact: true });

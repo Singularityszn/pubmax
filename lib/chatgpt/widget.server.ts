@@ -9,10 +9,11 @@ export function nightArchitectWidget(): Promise<string> {
   return pending;
 }
 async function loadWidget() {
-  const [template, light, dark] = await Promise.all([
+  const [template, light, dark, materials] = await Promise.all([
     readFile(path.join(/* turbopackIgnore: true */ process.cwd(), "scripts/chatgpt-map/widget.html"), "utf8"),
     readFile(path.join(/* turbopackIgnore: true */ process.cwd(), "app/globals.css"), "utf8"),
     readFile(path.join(/* turbopackIgnore: true */ process.cwd(), "app/theme.css"), "utf8"),
+    readFile(path.join(/* turbopackIgnore: true */ process.cwd(), "app/materials.css"), "utf8"),
   ]);
-  return template.replace("/* PUBMAXX_SHARED_STYLES */", sharedWidgetStyles(light, dark));
+  return template.replace("/* PUBMAXX_SHARED_STYLES */", sharedWidgetStyles(light, dark, materials));
 }

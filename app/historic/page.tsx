@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
+import { cache } from "react";
 
 import { loadHistoricPubs } from "@/lib/historic";
-import { infoPageMetadata } from "@/lib/infoPageMetadata";
+import { indexPageMetadata } from "@/lib/infoPageMetadata";
 import {
   allBoroughHeritageCounts,
   boroughHeritageForSlug,
@@ -12,6 +13,7 @@ import {
   filterAndSortHistoric,
 } from "@/lib/historicFilter";
 import {
+  historicIndexHref,
   paginateIndexRows,
   parseHistoricFilterQuery,
 } from "@/lib/pageFilters";
@@ -39,7 +41,15 @@ const HISTORIC_TITLE = "London's historic pubs, cited from Wikipedia and Wikidat
 const HISTORIC_DESCRIPTION =
   "A browsable index of London's notable, historic pubs. Dates, listed-building grades, and one cited sentence each, sourced from Wikipedia and Wikidata. Filter by borough, jump straight onto the map.";
 
-export const metadata: Metadata = infoPageMetadata("/historic", HISTORIC_TITLE, HISTORIC_DESCRIPTION, ["/og.png"]);
+const readRegister = cache(loadHistoricPubs);
+
+export async function generateMetadata({ searchParams }: HistoricPageProps): Promise<Metadata> {
+  const filters = parseHistoricFilterQuery((await searchParams) ?? {});
+  const page = filters.page > 1 && historicIndexHref(filters, 1) === "/historic"
+    ? paginateIndexRows(await readRegister(), filters.page).page
+    : 1;
+  return indexPageMetadata("/historic", page, HISTORIC_TITLE, HISTORIC_DESCRIPTION);
+}
 
 // Build the "Oldest pubs in {borough}" rail (Wave S3.4). Only boroughs that
 // (a) hold cited historic pubs AND (b) resolve to a real borough page in the
@@ -108,7 +118,7 @@ export default async function HistoricPage({
   searchParams,
 }: HistoricPageProps) {
   const [pubs, venues] = await Promise.all([
-    loadHistoricPubs(),
+    readRegister(),
     loadGroupedVenues(),
   ]);
   const boroughs = availableBoroughs(pubs);

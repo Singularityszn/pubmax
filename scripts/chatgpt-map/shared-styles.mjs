@@ -1,7 +1,8 @@
 import postcss from "postcss";
 
 /** Project existing token owners and band classes into the standalone resource. */
-export function sharedWidgetStyles(lightCss, darkCss) {
+export function sharedWidgetStyles(lightCss, darkCss, materialsCss) {
+  const materials = postcss.parse(materialsCss);
   const light = postcss.parse(lightCss);
   const dark = postcss.parse(darkCss);
   const declarations = (tree, selector) => {
@@ -14,7 +15,7 @@ export function sharedWidgetStyles(lightCss, darkCss) {
     node.selector.split(",").every((selector) => /^\.priceBand-(cheap|average|expensive)$/.test(selector.trim())));
   if (bandRules.length !== 4) throw new TypeError("Shared price-band styles are unavailable.");
   const darkTokens = `${declarations(dark, 'html[data-theme="dark"]')}${declarations(dark, 'html[data-theme="dark"] body')}`;
-  return `:root{${declarations(light, ":root")}${declarations(light, "body")}}` +
+  return `:root{${declarations(materials, ":root")}${declarations(light, ":root")}${declarations(light, "body")}}` +
     `@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){${darkTokens}}}` +
     `:root[data-theme="dark"]{${darkTokens}}` +
     bandRules.map((rule) => rule.toString()).join("\n");

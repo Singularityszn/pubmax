@@ -32,12 +32,12 @@ async function palToLockedPlan(page: Page) {
   const answer = page.locator(".palChatRow--pal").last();
   await answer.getByRole("link", { name: "Open in Plan" }).click();
   await expect(page).toHaveURL(/\/plan\?/);
-  await expect(page.getByText("Route ready. Review the preview")).toBeVisible({
+  await expect(page.getByText("Route ready.")).toBeVisible({
     timeout: 30_000,
   });
   await setFirstPintIn(page, 3 * 60);
   await page.getByRole("button", { name: "Regenerate route" }).click();
-  await expect(page.getByText("Route refreshed. Review the preview")).toBeVisible();
+  await expect(page.getByText("Route refreshed.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Lock it in" })).toBeEnabled();
   await page.getByRole("button", { name: "Lock it in" }).click();
   await expect(page).toHaveURL(/\/plan\/[0-9a-f-]{36}/);

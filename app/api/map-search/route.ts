@@ -37,7 +37,8 @@ export async function GET(request: Request): Promise<Response> {
     }
 
     if (url.searchParams.get("opening") === "1") {
-      return Response.json({ results: await searchOpeningMap(q) }, {
+      const preferPints = url.searchParams.get("pints") === "1";
+      return Response.json({ results: await searchOpeningMap(q, preferPints) }, {
         headers: { "cache-control": CACHE_CONTROL },
       });
     }
