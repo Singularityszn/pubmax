@@ -244,6 +244,21 @@ describe("a guest's Plan in this tab", () => {
     expect(guestPlanFromLink(local, null, "user-a")?.local).toEqual({ [ROUTE]: "guest route" });
   });
 
+  it("of B never opens from the link that A still waits for, when B's page closes in the middle of their own sign-in", () => {
+    const { local, session } = guestTab(true);
+    holdGuestPlanForLink(local, session, "guest-link", Date.now() + hour);
+    const other = guestTab(false).session;
+    other.setItem("pubmax:plan-draft:v2", "B request");
+    showTabPlan(local, other, { [ROUTE]: "B route" });
+    keepGuestPlanForSignIn(local, other);
+    holdGuestPlanForTabSignIn(local, other, token("user-b"));
+    const opened = sweepableStorage();
+    notePlanLinkOpened(local, opened, "guest-link");
+    noteLinkSignIn(local, "guest-link", token("user-a"));
+    bindDeviceAccountOwner("user-a", local, opened);
+    expect([opened.getItem("pubmax:plan-draft:v2"), local.getItem(ROUTE)]).toEqual([null, null]);
+  });
+
   it("is not in a copied tab that never showed it, even when that tab signs in", () => {
     const { local, session } = guestTab(false);
     const copied = sweepableStorage({ "pubmax:tab-sign-in:v1": session.getItem("pubmax:tab-sign-in:v1")! });
