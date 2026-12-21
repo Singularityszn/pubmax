@@ -218,9 +218,11 @@ describe("a signed-out reader opening the map", () => {
       input.dispatchEvent(new Event("input", { bubbles: true }));
     });
     const form = container.querySelector("form")!;
-    await act(async () => { form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })); });
-    expect(h.signInWithOtp).toHaveBeenCalledOnce();
-    expect(container.textContent).toContain("Link sent");
+    await act(async () => {
+      form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+      await vi.waitFor(() => expect(h.signInWithOtp).toHaveBeenCalledOnce());
+    });
+    await vi.waitFor(() => expect(container.textContent).toContain("Link sent"));
 
     await act(async () => { h.initialEvent!("INITIAL_SESSION", null); });
     expect(container.querySelector("form")).toBe(form);

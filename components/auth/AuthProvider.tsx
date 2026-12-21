@@ -31,6 +31,7 @@ import type { Session, User } from "@supabase/supabase-js";
 import AuthAccountBannedNotice from "@/components/auth/AuthAccountBannedNotice";
 import { useOwnerPlanHold } from "@/components/auth/useOwnerPlanHold";
 import { afterGuestPlanCheck, guestPlanCheckedFirst } from "@/lib/guestPlanCheck";
+import { addressHash } from "@/lib/guestPlanProof";
 import IdentityNudge from "@/components/identity/IdentityNudge";
 import { LOGIN_ADD_ACCOUNT_PARAM, markArrival, parseAddAccount, takeChosenIntent } from "@/lib/arrivalWelcome";
 import { forgetCurrentIdentityRead } from "@/lib/currentIdentityRead";
@@ -223,7 +224,7 @@ async function prepareAuthCallback(
   currentUrl: string,
   requestedNext?: string,
   replacePendingAttemptIfCurrent?: () => boolean,
-  priceDraft?: string,
+  priceDraft?: string, email?: string,
 ): Promise<CanonicalAuthAttemptStart> {
   const attempt = await beginCanonicalAuthAttempt(
     currentUrl,
@@ -233,7 +234,7 @@ async function prepareAuthCallback(
       tabStorage: browserSessionStorage(),
       cryptoProvider: globalThis.crypto,
       lockManager: browserLockManager(),
-      replacePendingAttemptIfCurrent, priceDraft,
+      replacePendingAttemptIfCurrent, priceDraft, address: await addressHash(email),
     },
     (url) => window.location.assign(url),
   );
@@ -1551,7 +1552,7 @@ export function AuthProvider({
       }
       const attempt = await prepareAuthCallback(
         window.location.href,
-        next ?? defaultEmailAuthNext(window.location.href), undefined, priceDraft,
+        next ?? defaultEmailAuthNext(window.location.href), undefined, priceDraft, email,
       );
       if ("navigationStarted" in attempt) {
         return {

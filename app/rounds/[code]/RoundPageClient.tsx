@@ -14,6 +14,8 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import EmptyState from "@/components/ui/empty-state";
+import ReadUnavailable from "@/components/ui/read-unavailable";
+import { useFocusHandoff } from "@/components/ui/useFocusHandoff";
 import Screen from "@/components/ui/screen";
 import { useAuth } from "@/components/auth/AuthProvider";
 import SiteNav from "@/components/nav/SiteNav";
@@ -693,7 +695,9 @@ function RoundSpendComposer({
   const [items, setItems] = useState<DraftRoundItem[]>([]);
   const [knownDrinks, setKnownDrinks] = useState<Drink[]>([]);
   const [knownDrinkId, setKnownDrinkId] = useState("");
-  const [menuLoading, setMenuLoading] = useState(false);
+  const [menuRead, setMenuRead] = useState<"loading" | "ready" | "failed">("loading");
+  const [menuAttempt, setMenuAttempt] = useState(0);
+  const { targetRef: itemsRef, press: pressRetry } = useFocusHandoff<HTMLDivElement>();
   const [manualName, setManualName] = useState("");
   const [manualCategory, setManualCategory] = useState<DrinkCategory>("beer");
   const [manualPrice, setManualPrice] = useState("");
@@ -707,14 +711,17 @@ function RoundSpendComposer({
     if (!open || mode !== "items") return;
     let active = true;
     async function loadKnownDrinks() {
-      setMenuLoading(true);
+      setMenuRead("loading");
+      setKnownDrinks([]);
+      setKnownDrinkId("");
       try {
         const res = await fetch(`/api/venue/${encodeURIComponent(venueId)}`, {
           cache: "no-store",
         });
         if (!res.ok) {
           discardBody(res);
-          if (active) setKnownDrinks([]);
+          // A 404 is an answer: we hold nothing for this pub.
+          if (active) setMenuRead(res.status === 404 ? "ready" : "failed");
           return;
         }
         const data = (await res.json()) as { venue?: Venue };
@@ -731,18 +738,17 @@ function RoundSpendComposer({
         if (active) {
           setKnownDrinks(menu);
           setKnownDrinkId(menu[0]?.id ?? "");
+          setMenuRead("ready");
         }
       } catch {
-        if (active) setKnownDrinks([]);
-      } finally {
-        if (active) setMenuLoading(false);
+        if (active) setMenuRead("failed");
       }
     }
     void loadKnownDrinks();
     return () => {
       active = false;
     };
-  }, [mode, open, venueId]);
+  }, [menuAttempt, mode, open, venueId]);
 
   const itemTotal = items.reduce((sum, item) => sum + item.priceGbp, 0);
   const parsedTotal = readMoneyText(total);
@@ -1004,46 +1010,57 @@ function RoundSpendComposer({
             </span>
           </label>
         ) : (
-          <div className="roundItems">
-            <div className="roundKnownDrink">
-              <label className="roundField">
-                <span>Known prices here</span>
-                <select
-                  value={knownDrinkId}
-                  onChange={(event) => setKnownDrinkId(event.target.value)}
-                  disabled={menuLoading || knownDrinks.length === 0}
-                >
-                  {knownDrinks.length > 0 ? (
-                    knownDrinks.map((drink) => (
-                      <option key={drink.id} value={drink.id}>
-                        {drink.name} · {formatPrice(drink.priceGbp)}
-                        {drink.provenance.source === "seed" ? " · demo menu" : ""}
-                      </option>
-                    ))
-                  ) : (
-                    <option value="">
-                      {menuLoading ? "Finding known prices…" : "No known prices here"}
-                    </option>
-                  )}
-                </select>
-              </label>
-              <button
-                type="button"
-                className="roundSecondaryBtn"
-                onClick={fillFromKnownDrink}
-                disabled={!knownDrinkId}
-              >
-                <Plus size={16} aria-hidden="true" /> Fill in
-              </button>
-            </div>
+          <div className="roundItems" ref={itemsRef} tabIndex={-1}>
+            {menuRead === "failed" ? (
+              <div role="alert">
+                <ReadUnavailable
+                  subject="known prices here"
+                  onRetry={(event) => pressRetry(event, () => setMenuAttempt((n) => n + 1))}
+                />
+              </div>
+            ) : (
+              <>
+                <div className="roundKnownDrink">
+                  <label className="roundField">
+                    <span>Known prices here</span>
+                    <select
+                      value={knownDrinkId}
+                      onChange={(event) => setKnownDrinkId(event.target.value)}
+                      disabled={knownDrinks.length === 0}
+                    >
+                      {knownDrinks.length > 0 ? (
+                        knownDrinks.map((drink) => (
+                          <option key={drink.id} value={drink.id}>
+                            {drink.name} · {formatPrice(drink.priceGbp)}
+                            {drink.provenance.source === "seed" ? " · demo menu" : ""}
+                          </option>
+                        ))
+                      ) : (
+                        <option value="">
+                          {menuRead === "loading" ? "Finding known prices…" : "No known prices here"}
+                        </option>
+                      )}
+                    </select>
+                  </label>
+                  <button
+                    type="button"
+                    className="roundSecondaryBtn"
+                    onClick={fillFromKnownDrink}
+                    disabled={!knownDrinkId}
+                  >
+                    <Plus size={16} aria-hidden="true" /> Fill in
+                  </button>
+                </div>
 
-            <p className="roundKnownDrinkNote">
-              A known price only fills the line below. Check it against what you
-              paid, then add it.
-              {draftSource === "demo"
-                ? " This line still reads our demo menu. Change the figure to what you paid."
-                : ""}
-            </p>
+                <p className="roundKnownDrinkNote">
+                  A known price only fills the line below. Check it against what you
+                  paid, then add it.
+                  {draftSource === "demo"
+                    ? " This line still reads our demo menu. Change the figure to what you paid."
+                    : ""}
+                </p>
+              </>
+            )}
 
             <div className="roundManualDrink">
               <label className="roundField roundDrinkName">
