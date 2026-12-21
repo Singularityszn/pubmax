@@ -77,7 +77,7 @@ import {
   restorePlanCapability,
   fetchPlanSeat,
 } from "@/lib/planSessionCapability";
-import { pubClosureLabel } from "@/lib/verifiedClosedPubs";
+import { planStopsAhead } from "@/lib/planStopsAhead";
 import "./nightCrawl.css";
 
 const TFL_JOURNEY_PLANNER = "https://tfl.gov.uk/plan-a-journey/";
@@ -377,6 +377,7 @@ export default function NightCrawlMode({ planId, initialState }: { planId: strin
 
   const visitedPositions = planVisitedRevealPositions(plan);
   const stops = plan.stops;
+  const closures = new Map(planStopsAhead(plan, stops).map((stop) => [stop.position, stop.closure]));
   useCrawlOfflinePack(stops.map((stop) => stop.venueId));
   const stack = useMemo(
     () => nightCrawlStack(stops, cursor, plan.actions, optimistic),
@@ -581,7 +582,7 @@ export default function NightCrawlMode({ planId, initialState }: { planId: strin
             );
           }
 
-          const closure = pubClosureLabel(view.stop.venueId);
+          const closure = closures.get(view.stop.position);
           if (view.slot === "current") {
             return (
               <div key={`hero-${view.stop.venueId}`} className="nightCrawl__hero">

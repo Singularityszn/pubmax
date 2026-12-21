@@ -235,6 +235,8 @@ export type DraftStop = PlanPintPriceFields & {
   venueName: string;
   reason?: string;
   selectedDrinkPriceEvidence?: SelectedDrinkPriceEvidence;
+  /** Set by a saved plan, which knows where the group has been. A new route looks it up. */
+  closure?: string | null;
   /** The routed leg into this stop and the venue it was walked from. */
   walkingMinutesFromPrevious?: number | null;
   walkFromVenueId?: string;

@@ -22,7 +22,7 @@ import { planViewModel } from "@/components/plan/planPresentation";
 import { anchorConflictMessage, routeStopsFromGenerated } from "@/components/plan/PlanComposer";
 import { parsePlanCapabilitySnapshot, planCapabilityEvent, readPlanCapabilitySnapshot, restorePlanCapability, fetchPlanSeat } from "@/lib/planSessionCapability";
 import { clearPlanMemberProjectionRead, readPlanMemberProjection, useAccountScopedState, usePlanMemberRead } from "@/components/plan/usePlanMemberRead";
-import { pubClosureLabel } from "@/lib/verifiedClosedPubs";
+import { planStopsAhead } from "@/lib/planStopsAhead";
 import { setActivePlanRole } from "@/lib/activePlan";
 import { isPlanPreviewProjection, type PlanPrivacyPreviewDTO } from "@/lib/planPrivacy";
 import { planUsesPintPrices } from "@/lib/planGenerationDto";
@@ -648,17 +648,17 @@ function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId:
         <h3 id="plan-route-editor-title">Route preview</h3>
         <p>{anchoredPlan ? "Review the new route. Stop 1 stays put." : canEditByHand && !showSuggestions ? null : "Swap a stop to try a different pub."} {isHost ? "Nothing changes for the crew until you save." : "The route stays unchanged until the host accepts your proposal."}</p>
         {canEditByHand && !showSuggestions ? (
-          <PlanSavedStopEditor lockedFirstVenueId={state.plan.anchorVenueId} swapVenueId={swapVenueId} stops={draftStops} disabled={saving || loadingPreview || refreshingRoute}
+          <PlanSavedStopEditor night={state} lockedFirstVenueId={state.plan.anchorVenueId} swapVenueId={swapVenueId} stops={draftStops} disabled={saving || loadingPreview || refreshingRoute}
             cityId={planCityId(state) ?? undefined}
             allowPintPrices={planUsesPintPrices(drink)}
             onChange={updateManualStops} />
         ) : <ol className="planSummary__editStops">
-          {draftStops.map((stop, index) => (
+          {planStopsAhead(state, draftStops).map((stop, index) => (
             <li key={`${stop.position}-${stop.venueId}`}>
               <span className="planSummary__editMarker" aria-hidden="true">{index + 1}</span>
               <span>
                 <strong>{stop.venueName}</strong>
-                {pubClosureLabel(stop.venueId) ? <small>{pubClosureLabel(stop.venueId)}</small> : null}
+                {stop.closure ? <small>{stop.closure}</small> : null}
                 {stop.alternatives?.length ? <small>{stop.alternatives.length} backup{stop.alternatives.length === 1 ? "" : "s"} ready</small> : null}
               </span>
               {(!anchoredPlan || index > 0) ? (
@@ -712,13 +712,12 @@ function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId:
     <PlanRoute
       planId={planId}
       startTime={state.plan.startTime}
-      stops={canonicalRouteStops}
+      stops={planStopsAhead(currentPlanState, canonicalRouteStops)}
       visitedPositions={planVisitedRevealPositions(currentPlanState)}
       drink={drink}
       cityId={planCityId(state)}
       listedPints={listedPints}
       receiptTitle={state.plan.title}
-      finished={finished}
       anchorVenueId={state.plan.anchorVenueId}
       onSwapStop={canBeginEditing ? swapClosedStop : undefined}
     />

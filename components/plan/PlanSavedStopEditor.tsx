@@ -7,12 +7,14 @@ import PlanManualStops from "@/components/plan/PlanManualStops";
 import { CITIES, DEFAULT_CITY_ID, type CityId } from "@/lib/cities";
 import type { EditableStop } from "@/lib/planRouteEditor";
 import type { MeasuredLegMinutes } from "@/lib/planRouteView";
+import { planStopsAhead, type PlanNight } from "@/lib/planStopsAhead";
 import { planVenueOptions, type PlanVenueOption } from "@/lib/planVenueOptions";
 import { discardBody } from "@/lib/responseBody";
 
 const NO_MEASURED_LEGS: MeasuredLegMinutes = new Map();
 
-export default function PlanSavedStopEditor({ stops, cityId = DEFAULT_CITY_ID, allowPintPrices, disabled, onChange, lockedFirstVenueId, swapVenueId }: {
+export default function PlanSavedStopEditor({ night, stops, cityId = DEFAULT_CITY_ID, allowPintPrices, disabled, onChange, lockedFirstVenueId, swapVenueId }: {
+  night: PlanNight;
   stops: EditableStop[];
   lockedFirstVenueId?: string | null;
   swapVenueId?: string | null;
@@ -22,9 +24,9 @@ export default function PlanSavedStopEditor({ stops, cityId = DEFAULT_CITY_ID, a
   onChange: (stops: EditableStop[], status: string) => void;
 }) {
   const [keys] = useState(() => new Map<string, number>());
-  const draftStops: DraftStop[] = stops.map(({ venueId, venueName, selectedDrinkPriceEvidence, alternatives }) => {
+  const draftStops: DraftStop[] = planStopsAhead(night, stops).map(({ venueId, venueName, selectedDrinkPriceEvidence, alternatives, closure }) => {
     if (!keys.has(venueId)) keys.set(venueId, keys.size + 1);
-    return { key: keys.get(venueId) ?? 0, venueId, venueName, selectedDrinkPriceEvidence, alternatives: alternatives ?? [] };
+    return { key: keys.get(venueId) ?? 0, venueId, venueName, selectedDrinkPriceEvidence, closure, alternatives: alternatives ?? [] };
   });
   const [attempt, setAttempt] = useState(0);
   const [index, setIndex] = useState<{ pubs: PlanVenueOption[]; status: "reading" | "read" | "failed" }>({ pubs: [], status: "reading" });

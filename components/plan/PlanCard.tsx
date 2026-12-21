@@ -24,11 +24,11 @@ import type { PlanState } from "@/lib/plan";
 import { planChatHref } from "@/lib/planChatSent";
 import { planVisitedRevealPositions } from "@/lib/planPresentation";
 import { isPlanPreviewProjection } from "@/lib/planPrivacy";
+import { planStopsAhead } from "@/lib/planStopsAhead";
 import { parsePlanCapabilitySnapshot, planCapabilityEvent, planCapabilityOnItsWay, readPlanCapabilitySnapshot } from "@/lib/planSessionCapability";
 import { loadSurfaceJson } from "@/lib/surfaceDataCache";
 import { venueDirectionsUrl } from "@/lib/venueJourney";
 import { directVenueImageUrl } from "@/lib/venueImages";
-import { pubClosureLabel } from "@/lib/verifiedClosedPubs";
 
 // THE PLAN AS ONE CARD (PlanAstra 7.4; launch UX variations, V2 "Plan").
 //
@@ -173,12 +173,11 @@ function PlanCardCover({
   title: string;
   hasHostCover: boolean | null;
   firstStop: PlanState["stops"][number] | null;
-  openStop: PlanState["stops"][number] | null;
+  openStop: PlanState["stops"][number] & { closure: string | null } | null;
   hasVisited: boolean;
   cover: Cover | null | undefined;
   onCoverChange: (planId: string, hasCover: boolean) => void;
 }) {
-  const closure = openStop ? pubClosureLabel(openStop.venueId) : null;
   const placeholder = <div className="planCard__placeholder" aria-hidden="true" data-testid="plan-card-placeholder" />;
   const artworkFallback = <div className="planCard__placeholder" data-testid="plan-card-placeholder"><PlanCoverArtwork /></div>;
 
@@ -206,7 +205,7 @@ function PlanCardCover({
       />
       {openStop ? (
         <figcaption className="planCard__firstStop">
-          {hasVisited ? "Next up" : "First up"}: {openStop.venueName}{closure ? ` · ${closure}` : null}
+          {hasVisited ? "Next up" : "First up"}: {openStop.venueName}{openStop.closure ? ` · ${openStop.closure}` : null}
         </figcaption>
       ) : null}
     </figure>
@@ -250,12 +249,12 @@ export default function PlanCard({ planId, completed = false }: { planId: string
   // The card leads with the stop the crew goes to next: the first one in route
   // order with no check-in or skip recorded. Before the night that is Stop 1.
   // Once every stop is done it stays on the last one and says nothing more.
-  const orderedStops = state ? state.stops.slice().sort((a, b) => a.position - b.position) : [];
+  const orderedStops = state ? planStopsAhead(state, state.stops) : [];
   const visited = state ? planVisitedRevealPositions(state) : [];
   const openStop = orderedStops.find((stop) => !visited.includes(stop.position)) ?? null;
   const firstStop = orderedStops[0] ?? null;
   const cover = usePlanCover(firstStop?.venueId ?? null);
-  const directionCover = usePlanCover(openStop?.venueId ?? null);
+  const directionCover = usePlanCover(openStop && !openStop.closure ? openStop.venueId : null);
   const [hostCover, setHostCover] = useState<{ planId: string; hasCover: boolean } | null>(null);
   const hasHostCover = hostCover?.planId === planId ? hostCover.hasCover : null;
 
@@ -329,12 +328,12 @@ export default function PlanCard({ planId, completed = false }: { planId: string
                 Directions
               </a>
             </Button>
-          ) : openStop?.venueId && directionCover === undefined ? (
+          ) : openStop && !openStop.closure && directionCover === undefined ? (
             <span className={pendingAction("planCard__secondary")} inert data-testid="plan-card-action-pending" />
           ) : null}
         </div>
         <OpenItUp planId={planId} state={state} />
-        <PlanRoundForecast planId={planId} stops={state.stops} crew={state.crew} onPlan={setState} />
+        <PlanRoundForecast planId={planId} stops={orderedStops} crew={state.crew} onPlan={setState} />
       </div>
     </section>
   );

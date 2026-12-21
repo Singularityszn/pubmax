@@ -131,7 +131,8 @@ import PalCheer from "@/components/pal/PalCheer";
 import RankAfterVisitCard from "@/components/pubs/RankAfterVisitCard";
 import { useAccountScopedState } from "@/components/plan/usePlanMemberRead";
 import { announcePalMoment } from "@/lib/palMoments";
-import { pubClosureLabel } from "@/lib/verifiedClosedPubs";
+import { planStopsAhead } from "@/lib/planStopsAhead";
+import { isVerifiedClosedVenue } from "@/lib/verifiedClosedPubs";
 
 const SWIPE_DISMISS_PX = 72;
 
@@ -706,8 +707,9 @@ function NightModeSheet({
     [coords, lastTrain, plan, report, stopIndex],
   );
 
-  const currentClosure = currentStop ? pubClosureLabel(currentStop.venueId) : null;
-  const nextClosure = nextStop ? pubClosureLabel(nextStop.venueId) : null;
+  const closures = new Map(plan ? planStopsAhead(plan, stops).map((stop) => [stop.position, stop.closure]) : []);
+  const currentClosure = currentStop ? closures.get(currentStop.position) : null;
+  const nextClosure = nextStop ? closures.get(nextStop.position) : null;
 
   // At the final stop there is no next leg, so a way chosen for the last one
   // leaves the map (the map also draws one only for tonight's current leg).
@@ -1237,7 +1239,7 @@ function NightModeSheet({
             <strong className="nightCard__now">{currentStop.venueName}</strong>
             {currentClosure ? <span className="nightCard__busy">{currentClosure}</span> : <NightStopSignal signal={currentSignal} />}
           </div>
-          {currentClosure ? null : <Link<string>
+          {isVerifiedClosedVenue(currentStop.venueId) ? null : <Link<string>
             href={venueMapUrl(currentStop.venueId)}
             className="nightCard__logBtn"
           >
@@ -1633,7 +1635,7 @@ function NightEndingResult({
   keepGoingExtension: KeepGoingExtension | null;
   nightArea: NightAreaSlug | null;
 }) {
-  const lastPubClosed = pubClosureLabel(currentStop.venueId) !== null;
+  const lastPubClosed = isVerifiedClosedVenue(currentStop.venueId);
   if (ending === "food") {
     const mapHref = lastPubClosed ? "/map" : lateFoodNearMapUrl(currentStop.venueId);
     return (

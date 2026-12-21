@@ -84,7 +84,7 @@ function MemberMeeting({ active, retry }: { active: ActivePlanRef; retry: () => 
     return () => window.clearTimeout(timer);
   }, [answer]);
 
-  const closure = answer && typeof answer !== "string" ? pubClosureLabel(answer.pub.venueId) : null;
+  const closure = answer && typeof answer !== "string" && !answer.arrived ? pubClosureLabel(answer.pub.venueId) : null;
   if (answer === "loading") return <p role="status">Checking your Plan…</p>;
   return (
     <>

@@ -6,7 +6,7 @@ import { planCommunityCategory } from "@/lib/planDrinkServing";
 import { cleanSelectedDrinkPriceEvidence, selectedDrinkPriceDescription } from "@/lib/planSelectedDrinkPriceEvidence";
 import { savedPlanDrink, type PlanStopListedPint } from "@/lib/planStopDrinkPrice";
 import { isPlanTerminal } from "@/lib/planTerminal";
-import { pubClosureLabel } from "@/lib/verifiedClosedPubs";
+import { planStopsAhead } from "@/lib/planStopsAhead";
 
 export type InviteStop = {
   venueId: string;
@@ -20,7 +20,7 @@ export type InviteStop = {
 
 export function inviteCostPerHead(state: PlanState, stops: readonly InviteStop[]): string | null {
   if (!planUsesPintPrices(savedPlanDrink(state)) || !stops.length) return null;
-  const priced = isPlanTerminal(state.plan.status) ? stops : stops.filter((stop) => !pubClosureLabel(stop.venueId));
+  const priced = planStopsAhead(state, stops).filter((stop) => !stop.closure);
   if (!priced.length) return null;
   let pence = 0;
   for (const stop of priced) {
@@ -37,9 +37,9 @@ export function inviteDetails(state: PlanState, venues: readonly InviteStop[], s
   const usesPints = planUsesPintPrices(drink);
   const reportCategory = planCommunityCategory(drink);
   const known = new Map(venues.map(stop => [stop.venueId, stop]));
-  const stops = [...state.stops].sort((a, b) => a.position - b.position).slice(0, PLAN_STOP_MAX).map(stop => {
+  const stops = planStopsAhead(state, state.stops).slice(0, PLAN_STOP_MAX).map(stop => {
     const venue = known.get(stop.venueId);
-    const closure = isPlanTerminal(status) ? null : pubClosureLabel(stop.venueId);
+    const { closure } = stop;
     const report = cleanSelectedDrinkPriceEvidence(stop.selectedDrinkPriceEvidence);
     const pint = source === "initial" ? venue?.listedPint : stop.listedPint;
     return {
