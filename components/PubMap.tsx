@@ -2,7 +2,7 @@
 import { LiveMapFrame } from "@/components/map/pubmap/LiveMapFrame";
 import { useLiveMap, type LiveMapModel } from "@/components/map/pubmap/useLiveMap";
 import type { MapEntry } from "@/components/map/pubmap/useMapSession";
-import { loadMobileMapShell } from "@/components/map/loadMapCanvas";
+import { loadMobileMapShell } from "@/components/map/pubmap/loadMobileMapShell";
 import { readSavedVenueIds, currentSearch, isMobileViewport, type UserLocation } from "@/components/map/pubmap/mapSessionSupport";
 import { activeMapDrinkChip, isPintsChipPressed, pickMapDrinkChip } from "@/lib/mapDrinkChips";
 import { boundsForOpeningView } from "@/lib/mapOpeningBounds";

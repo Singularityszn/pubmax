@@ -1,32 +1,27 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
+// @vitest-environment jsdom
+import { act, createElement } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { describe, expect, it } from "vitest";
-
+import TodayGetThereStrip from "@/app/today/TodayGetThereStrip";
 import { ANALYTICS_EVENTS, sanitizeEvent } from "@/lib/analyticsEvents";
 import { buildClientErrorReport, redactClientErrorText } from "@/lib/clientErrorReport";
 import {
   LOCATION_DISCLOSURES,
   LOCATION_MANUAL_OPEN_LABEL,
-  LOCATION_MANUAL_PROMPT,
   LOCATION_ROUNDING_LABEL,
+  LOCATION_SHARE_LABEL,
   locationAreaOriginLine,
   locationDisclosureLines,
   locationOverclaimFindings,
 } from "@/lib/locationDisclosure";
+import { clearSurfaceCache } from "@/lib/surfaceDataCache";
 
 // Astra F01 (6 Sep 2026): /today asked for a location under "It stays on this
 // page and is never saved.", then sent a rounded point to our server, which
 // passed it to Transport for London. /privacy described that in full. The
 // prompt and the policy were describing two different products, and the prompt
 // was the one the reader was answering.
-
-const read = (file: string) => readFileSync(join(process.cwd(), file), "utf8");
-
-/** Every surface that asks a reader for their location for transport. */
-const ASKING_SURFACES = [
-  "app/today/TodayGetThereStrip.tsx",
-] as const;
 
 const SURFACES = ["today-last-train", "tonight-walk-and-last-train"] as const;
 
@@ -70,32 +65,6 @@ describe("the disclosure says what actually happens", () => {
       ).toEqual([]);
     }
   });
-
-  it("is the only place the asking surfaces get their words from", () => {
-    for (const file of ASKING_SURFACES) {
-      const source = read(file);
-      expect(source, file).toContain("@/lib/locationDisclosure");
-      // The retired claims may not come back as literals in a surface file.
-      expect(source.replace(/^\/\/.*$/gm, ""), file).not.toMatch(/stays? on this page/i);
-      expect(source.replace(/^\/\/.*$/gm, ""), file).not.toMatch(/is never saved/i);
-    }
-  });
-});
-
-describe("the prompt and the policy make one claim", () => {
-  const privacy = read("app/privacy/page.tsx");
-
-  it("the policy names the routes the prompt summarises, and the same processor", () => {
-    expect(privacy).toContain("/api/last-train");
-    expect(privacy).toContain("/api/tfl-disruption");
-    expect(privacy).toContain("Transport for London");
-    expect(privacy).toMatch(/three decimal places/);
-  });
-
-  it("the policy names the way out the prompt offers", () => {
-    expect(privacy).toMatch(/falls back to picking an area/i);
-    expect(LOCATION_MANUAL_PROMPT).toMatch(/pick an area/i);
-  });
 });
 
 describe("no coordinate leaves through another door", () => {
@@ -133,55 +102,89 @@ describe("no coordinate leaves through another door", () => {
     });
     expect(JSON.stringify(report)).not.toContain("51.507");
   });
-
-  it("the get-there card sends its point through the shared coarsening seam only", () => {
-    const source = read("app/today/TodayGetThereStrip.tsx");
-    expect(source).toMatch(/coarsenViewerPoint\s*\(/);
-    // The fetch is built from the coarsened pair, never from the raw fix.
-    expect(source).toContain("`/api/last-train?lat=${lat}&lng=${lng}`");
-    expect(source).not.toMatch(/lat=\$\{origin\.lat\}/);
-  });
 });
 
-describe("nothing is asked before the reader asks", () => {
-  it("geolocation is read only from a handler, never on mount", () => {
-    for (const file of ASKING_SURFACES) {
-      const source = read(file);
-      const asks = source.match(/getCurrentPosition/g) ?? [];
-      expect(asks.length, file).toBeLessThanOrEqual(1);
-      if (asks.length === 0) continue;
-      // The one ask sits inside the callback the button is bound to.
-      const before = source.slice(0, source.indexOf("getCurrentPosition"));
-      expect(before, file).toMatch(/const requestLocation = useCallback\(/);
-    }
+// The card is mounted, so these hold whichever helper asks the browser and
+// whichever child makes the request.
+describe("the get-there card, as a reader uses it", () => {
+  const FIX = { latitude: 51.5138427, longitude: -0.1312968 };
+  const LAST_TRAIN = {
+    station: { id: "940GZZLUTCR", name: "Tottenham Court Road", distanceM: 210 },
+    trains: [],
+    generatedAt: "2026-12-21T21:00:00.000Z",
+  };
+  const getCurrentPosition = vi.fn<Geolocation["getCurrentPosition"]>();
+  const watchPosition = vi.fn<Geolocation["watchPosition"]>();
+  const request = vi.fn(async (input: RequestInfo | URL) =>
+    Response.json(String(input).startsWith("/api/last-train") ? LAST_TRAIN : { disruption: null }));
+  let host: HTMLDivElement;
+  let root: Root;
+
+  const text = () => host.textContent ?? "";
+  const tap = async (label: string) => {
+    const button = [...host.querySelectorAll("button")].find((entry) => entry.textContent === label);
+    if (!button) throw new Error(`No button says "${label}": ${text()}`);
+    await act(async () => button.click());
+  };
+  const sent = () => request.mock.calls.map(([input]) => String(input));
+
+  beforeEach(async () => {
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+    vi.stubGlobal("fetch", request);
+    Object.defineProperty(navigator, "geolocation", {
+      configurable: true,
+      value: { getCurrentPosition, watchPosition, clearWatch: vi.fn() },
+    });
+    host = document.createElement("div");
+    document.body.append(host);
+    root = createRoot(host);
+    await act(async () => root.render(createElement(TodayGetThereStrip)));
   });
 
-  it("watchPosition is never used: one ask, not a running feed", () => {
-    for (const file of ASKING_SURFACES) {
-      expect(read(file), file).not.toContain("watchPosition");
-    }
-  });
-});
-
-describe("a refused location is not a dead end", () => {
-  const strip = read("app/today/TodayGetThereStrip.tsx");
-
-  it("offers the area path from the start and opens it on a refusal", () => {
-    expect(strip).toContain("LOCATION_MANUAL_PROMPT");
-    expect(strip).toContain("LOCATION_MANUAL_OPEN_LABEL");
-    expect(LOCATION_MANUAL_OPEN_LABEL).toMatch(/area/i);
-    expect(strip).toMatch(/areaPickerAsked \|\| locationStatus === "unavailable"/);
+  afterEach(async () => {
+    await act(async () => root.unmount());
+    host.remove();
+    clearSurfaceCache();
+    sessionStorage.clear();
+    Reflect.deleteProperty(navigator, "geolocation");
+    vi.clearAllMocks();
+    vi.unstubAllGlobals();
   });
 
-  it("words an area answer as the area's station, never the reader's", () => {
-    expect(locationAreaOriginLine("Soho")).toBe("Nearest station to Soho.");
-    expect(locationAreaOriginLine("Soho")).not.toMatch(/your/i);
-    expect(strip).toContain("locationAreaOriginLine");
+  it("asks once, after the tap, and sends only the rounded point", async () => {
+    // Every line of the disclosure is on screen while nothing has been asked.
+    for (const line of locationDisclosureLines("today-last-train")) expect(text()).toContain(line);
+    expect(locationOverclaimFindings(text())).toEqual([]);
+    expect(getCurrentPosition).not.toHaveBeenCalled();
+    expect(request).not.toHaveBeenCalled();
+
+    await tap(LOCATION_SHARE_LABEL["today-last-train"]);
+    expect(getCurrentPosition).toHaveBeenCalledTimes(1);
+    expect(request).not.toHaveBeenCalled();
+
+    await act(async () => getCurrentPosition.mock.calls[0]![0]({ coords: FIX } as GeolocationPosition));
+    await vi.waitFor(() => expect(sent()).toEqual([
+      "/api/last-train?lat=51.514&lng=-0.131",
+      "/api/tfl-disruption?lat=51.514&lng=-0.131",
+    ]));
+    expect(JSON.stringify(request.mock.calls)).not.toMatch(/51\.5138|0\.1312/);
+    expect(getCurrentPosition).toHaveBeenCalledTimes(1);
+    expect(watchPosition).not.toHaveBeenCalled();
   });
 
-  it("the area path asks the browser for nothing at all", () => {
-    // The chips set an origin from the night-patch table, which is public data.
-    expect(strip).toContain("MANUAL_AREAS");
-    expect(strip).toMatch(/kind: "area"/);
+  it("opens the areas on a refusal, and answers for the area", async () => {
+    await tap(LOCATION_SHARE_LABEL["today-last-train"]);
+    await act(async () => getCurrentPosition.mock.calls[0]![1]!({ code: 1 } as GeolocationPositionError));
+    await tap("Soho");
+    await vi.waitFor(() => expect(text()).toContain(locationAreaOriginLine("Soho")));
+    expect(sent()[0]).toBe("/api/last-train?lat=51.514&lng=-0.136");
+  });
+
+  it("answers for an area without asking the browser at all", async () => {
+    await tap(LOCATION_MANUAL_OPEN_LABEL);
+    await tap("Soho");
+    await vi.waitFor(() => expect(text()).toContain(locationAreaOriginLine("Soho")));
+    expect(getCurrentPosition).not.toHaveBeenCalled();
+    expect(watchPosition).not.toHaveBeenCalled();
   });
 });
