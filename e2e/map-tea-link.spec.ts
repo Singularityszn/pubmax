@@ -5,7 +5,6 @@ import { mobileMapShellControl, mobileVenueSheet } from "./helpers/mobileMapShel
 
 // A shared `drink=tea` link once dropped the drink and priced the pub by its cheapest pint.
 test("390px: a plain tea link keeps tea, prices the pub's tea and survives a reload", async ({ page }) => {
-  test.setTimeout(90_000);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.addInitScript(() => {
@@ -20,7 +19,7 @@ test("390px: a plain tea link keeps tea, prices the pub's tea and survives a rel
   const sheet = mobileVenueSheet(page);
   for (const pass of ["link", "reload"]) {
     if (pass === "reload") await page.reload();
-    await expect(sheet.getByRole("heading", { name: /J\.J\. Moon/ })).toBeVisible({ timeout: 30_000 });
+    await expect(sheet.getByRole("heading", { name: /J\.J\. Moon/ })).toBeVisible();
     await expect(page).toHaveURL(/[?&]drink=soft-drink&sub=soft-drink-tea(?:&|$)/);
     await expect(page).toHaveURL(/[?&]sel=venue-cbqtvi(?:&|$)/);
     await expect(sheet.getByText("Tea - free refills, Cup", { exact: true })).toBeVisible();
