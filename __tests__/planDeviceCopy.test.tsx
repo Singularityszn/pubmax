@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, type ReactElement } from "react";
+import { act, type ReactElement, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
@@ -46,11 +46,11 @@ async function openLive(state = night()) {
   </PlanNightPresentation>);
 }
 /** Opens the plan page on the same device with no signal and nothing in memory. */
-async function openWithoutSignal() {
+async function openWithoutSignal(live: ReactNode = "preview") {
   act(() => clearPlanCapability(ID));
   vi.stubGlobal("fetch", vi.fn(async () => { throw new TypeError("offline"); }));
   vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
-  await show(<MemberPlanProvider planId={ID}><PlanLiveOrSaved planId={ID}>preview</PlanLiveOrSaved></MemberPlanProvider>);
+  await show(<MemberPlanProvider planId={ID}><PlanLiveOrSaved planId={ID}>{live}</PlanLiveOrSaved></MemberPlanProvider>);
 }
 
 beforeEach(() => {
@@ -82,6 +82,15 @@ it.each(["signs out", "is another account", "is a visitor after a guest seat"])(
   expect(localStorage.getItem(PLAN_COPIES_KEY)).toBeNull();
   await openWithoutSignal();
   expect(host.textContent).toBe("preview");
+});
+
+it("opens the copy when a file of the live page is not on the device", async () => {
+  const Missing = () => { throw new Error("ChunkLoadError"); };
+  const failed = vi.spyOn(console, "error").mockImplementation(() => undefined);
+  await openLive();
+  await openWithoutSignal(<Missing />);
+  expect(host.textContent).toContain("Saved on this device");
+  failed.mockRestore();
 });
 
 it("shows and keeps no copy for a session of another account, also when that session has expired", async () => {

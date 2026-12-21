@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useMemo, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
+import { Component, useEffect, useMemo, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 
 import PlanNightPresentation, { MysteryStopTitle } from "@/components/plan/PlanNightPresentation";
 import { usePlanCopy } from "@/components/plan/usePlanCopy";
@@ -22,10 +22,26 @@ import { isPlanTerminal } from "@/lib/planTerminal";
 // The saved page does not name this file. Without it, the saved route below is the whole page.
 const NightCrawlMode = dynamic(() => import("@/components/plan/NightCrawlMode").catch(() => ({ default: () => null })));
 
-/** The live plan, or this member's own copy of it while the live plan cannot be reached. */
+class LivePlan extends Component<{ children: ReactNode; onBroken: (error: Error) => void }, { broken: boolean }> {
+  state = { broken: false };
+  static getDerivedStateFromError() { return { broken: true }; }
+  componentDidCatch(error: Error) { this.props.onBroken(error); }
+  render() { return this.state.broken ? null : this.props.children; }
+}
+
+/**
+ * The live plan, or this member's own copy of it while the live plan cannot be reached. The live page can
+ * need a file that is not on the device, so without signal it can break before it knows that.
+ */
 export default function PlanLiveOrSaved({ planId, children }: { planId: string; children: ReactNode }) {
-  const copy = usePlanCopy(planId);
-  return copy ? <PlanSavedCopy copy={copy} /> : children;
+  const [broken, setBroken] = useState<Error | null>(null);
+  const { copy, unreached } = usePlanCopy(planId, broken !== null);
+  // A file that failed is not asked for again, so the live plan needs a new page.
+  const signalIsBack = broken !== null && copy === null && unreached;
+  useEffect(() => { if (signalIsBack) window.location.reload(); }, [signalIsBack]);
+  if (copy) return <PlanSavedCopy copy={copy} />;
+  if (broken && !signalIsBack) throw broken;
+  return broken ? null : <LivePlan onBroken={setBroken}>{children}</LivePlan>;
 }
 
 /** Check-ins and skips that this device still holds for the server. */
