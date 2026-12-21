@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { cheapestOtherDrinkPrice, filtersForSearchView, storedFiltersFromView } from "@/lib/drinkLanes";
+import { activeMapDrinkPick, applyMapDrinkPick, cheapestOtherDrinkPrice, filtersForSearchView, storedFiltersFromView } from "@/lib/drinkLanes";
+import { decodeCrawl, encodeCrawl, seedCrawlState } from "@/lib/crawlUrl";
 import type { CommunityPrice } from "@/lib/communityPrice";
 import type { DrinkCategory } from "@/lib/drinks";
 import { initialFilters } from "@/lib/venues";
@@ -112,5 +113,20 @@ describe("the phone map's drink chips", () => {
     });
     expect(updated).toMatchObject({ drinkBrand: "", drinkSubtype: "", topShelfOnly: false });
     expect(changeFavoritePint).not.toHaveBeenCalled();
+  });
+});
+
+describe("the tea pick", () => {
+  it("is the soft-drink lane under the tea refinement, survives a link, and leaves cleanly", () => {
+    const tea = applyMapDrinkPick(initialFilters, "tea");
+    expect(tea).toMatchObject({ drinkCategory: "soft-drink", drinkSubtype: "soft-drink-tea" });
+    expect(activeMapDrinkPick(tea)).toBe("tea");
+    expect(applyMapDrinkPick(tea, "tea")).toBe(tea);
+    const link = encodeCrawl({ ...seedCrawlState(""), filters: tea });
+    expect(link).toBe("drink=soft-drink&sub=soft-drink-tea");
+    const linked = decodeCrawl(new URLSearchParams(link)).filters;
+    expect(linked).toMatchObject({ drinkCategory: "soft-drink", drinkSubtype: "soft-drink-tea" });
+    expect(applyMapDrinkPick(tea, "soft-drink")).toMatchObject({ drinkCategory: "soft-drink", drinkSubtype: "" });
+    expect(applyMapDrinkPick(tea, "coffee")).toMatchObject({ drinkCategory: "coffee", drinkSubtype: "" });
   });
 });

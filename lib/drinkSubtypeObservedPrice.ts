@@ -15,6 +15,7 @@ import {
   subtypesForCategory,
   type DrinkSubtype,
 } from "@/lib/drinkSubtypes";
+import { TEA_SUBTYPE_ID } from "@/lib/genuineTea";
 import { legacyPintPriceObservedAt, namedLegacyPintPriceSource } from "@/lib/drinks";
 import type { PricedLandingPublisher } from "@/lib/pricedLanding";
 import { authoritativeBundleRows, type UkPriceBundleRow } from "@/lib/ukPriceBundle";
@@ -63,7 +64,8 @@ export function softDrinksWaterChipSubtypes(
     .filter((hit): hit is DrinkSubtype => hit !== null);
   const rest = subtypesForCategory("soft-drink").filter(
     (subtype) =>
-      !launchSubtypeIds.includes(subtype.id) && !drinkSubtypeFamilyParentId(subtype.id),
+      !launchSubtypeIds.includes(subtype.id) && !drinkSubtypeFamilyParentId(subtype.id) &&
+      subtype.id !== TEA_SUBTYPE_ID,
   );
   return [...launch, ...rest];
 }

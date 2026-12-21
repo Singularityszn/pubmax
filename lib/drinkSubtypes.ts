@@ -440,20 +440,10 @@ const SUBTYPE_TABLE: DrinkSubtype[] = [
   },
   // The two family lenses below are query lenses only; never classify a printed
   // menu label as a brand family. Lucia's lens is the Coca-Cola pair alone.
-  {
-    id: "soft-drink-lucia-special",
-    category: "soft-drink",
-    label: "Lucia 🐐",
-    longLabel: "Coke Zero and Diet Coke",
-    tokens: [],
-  },
-  {
-    id: "soft-drink-zero-sugar-cola",
-    category: "soft-drink",
-    label: "Zero-sugar cola",
-    longLabel: "Zero-sugar cola",
-    tokens: [],
-  },
+  { id: "soft-drink-lucia-special", category: "soft-drink", label: "Lucia 🐐", longLabel: "Coke Zero and Diet Coke", tokens: [] },
+  { id: "soft-drink-zero-sugar-cola", category: "soft-drink", label: "Zero-sugar cola", longLabel: "Zero-sugar cola", tokens: [] },
+  // Tea reads lib/genuineTea.ts listings, so an iced tea or a tea cocktail never classifies here.
+  { id: "soft-drink-tea", category: "soft-drink", label: "Tea", longLabel: "Tea", tokens: [] },
 ];
 
 export const DRINK_SUBTYPES: readonly DrinkSubtype[] = SUBTYPE_TABLE;

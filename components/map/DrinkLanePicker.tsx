@@ -14,8 +14,7 @@ import TwentyBuysChip from "@/components/map/twentyBuys/TwentyBuysChip";
 import { GlassWater, X } from "lucide-react";
 
 import { IconButton } from "@/components/ui/icon-button";
-import { MAP_DRINK_LANES } from "@/lib/drinkLanes";
-import type { DrinkCategory } from "@/lib/drinks";
+import { MAP_DRINK_PICKS, mapDrinkPickLane, type MapDrinkPick } from "@/lib/drinkLanes";
 import {
   drinkLensCoverageNote,
   type CategoryPriceIndexStatus,
@@ -26,11 +25,11 @@ import { MORE_DRINK_PINT_CHIPS, type MapDrinkChipId } from "@/lib/mapDrinkChips"
 import "./drinkLanePicker.css";
 
 type TapHandlesProps = {
-  lane: DrinkCategory;
-  onChange: (lane: DrinkCategory) => void;
+  lane: MapDrinkPick;
+  onChange: (lane: MapDrinkPick) => void;
 };
 
-const TAP_ROW_MIN_WIDTH = MAP_DRINK_LANES.length * 52 + 120;
+const TAP_ROW_MIN_WIDTH = MAP_DRINK_PICKS.length * 52 + 120;
 
 let tapHandlesModule: Promise<{ default: ComponentType<TapHandlesProps> }> | null = null;
 
@@ -42,25 +41,26 @@ export function preloadDrinkLaneTapHandles(): Promise<{ default: ComponentType<T
   return tapHandlesModule;
 }
 
-const HOME_PAGE_DRINK_LANE_ORDER: readonly DrinkCategory[] = [
+const HOME_PAGE_DRINK_LANE_ORDER: readonly MapDrinkPick[] = [
   "beer",
   "wine",
   "cocktail",
   "alcohol-free",
   "coffee",
+  "tea",
 ];
 
-const DRINK_LANES_BY_CATEGORY = new Map(
-  MAP_DRINK_LANES.map((lane) => [lane.category, lane]),
+const DRINK_PICKS_BY_ID = new Map(
+  MAP_DRINK_PICKS.map((option) => [option.pick, option]),
 );
 
 const HOME_PAGE_ORDERED_DRINK_LANES = [
-  ...HOME_PAGE_DRINK_LANE_ORDER.flatMap((category) => {
-    const lane = DRINK_LANES_BY_CATEGORY.get(category);
-    return lane ? [lane] : [];
+  ...HOME_PAGE_DRINK_LANE_ORDER.flatMap((pick) => {
+    const option = DRINK_PICKS_BY_ID.get(pick);
+    return option ? [option] : [];
   }),
-  ...MAP_DRINK_LANES.filter(
-    (lane) => !HOME_PAGE_DRINK_LANE_ORDER.includes(lane.category),
+  ...MAP_DRINK_PICKS.filter(
+    (option) => !HOME_PAGE_DRINK_LANE_ORDER.includes(option.pick),
   ),
 ];
 
@@ -72,7 +72,7 @@ const HOME_PAGE_ORDERED_DRINK_LANES = [
  * is showing cocktail prices is a different map, so the choice is a named
  * control of its own at both sizes and its options are all visible at once.
  *
- * The table it renders is `MAP_DRINK_LANES`, so it cannot offer a drink the map
+ * The table it renders is `MAP_DRINK_PICKS`, so it cannot offer a drink the map
  * has no honest label or figure for, and it cannot name one differently from
  * the picker on the other viewport.
  */
@@ -87,14 +87,14 @@ export default function DrinkLanePicker({
   onMapChipChange,
   onClose,
 }: {
-  lane: DrinkCategory;
+  lane: MapDrinkPick;
   /** How complete the selected lane's cross-venue read was, for the note. */
   status?: CategoryPriceIndexStatus;
   coverage?: MapDrinkCoverage;
   variant?: "panel" | "sheet";
   /** False in a view where a price is not a drink (food, no alcohol), so the £20 lens has nothing to count. */
   twentyBuys?: boolean;
-  onChange: (lane: DrinkCategory) => void;
+  onChange: (lane: MapDrinkPick) => void;
   activeMapChip?: MapDrinkChipId | null;
   onMapChipChange?: (id: MapDrinkChipId) => void;
   onClose?: () => void;
@@ -130,7 +130,7 @@ export default function DrinkLanePicker({
     };
   }, [wantsTaps, TapHandles]);
 
-  const active = HOME_PAGE_ORDERED_DRINK_LANES.find((option) => option.category === lane);
+  const active = HOME_PAGE_ORDERED_DRINK_LANES.find((option) => option.pick === lane);
   // A lane still loading, or one we could not read, must not be worded as a
   // settled map. The default pint lane has no cross-venue index to report on.
   const note = active?.isDefault
@@ -170,10 +170,10 @@ export default function DrinkLanePicker({
           aria-label="Drink prices shown on the map"
         >
           {HOME_PAGE_ORDERED_DRINK_LANES.map((option) => {
-            const selected = option.category === lane;
+            const selected = option.pick === lane;
             return (
               <button
-                key={option.category}
+                key={option.pick}
                 type="button"
                 className={
                   selected
@@ -181,7 +181,7 @@ export default function DrinkLanePicker({
                     : "drinkLanePickerOption"
                 }
                 aria-pressed={selected}
-                onClick={() => onChange(option.category)}
+                onClick={() => onChange(option.pick)}
               >
                 {option.label}
               </button>
@@ -200,7 +200,7 @@ export default function DrinkLanePicker({
           ))}
         </div>
       ) : null}
-      {twentyBuys ? <TwentyBuysChip drink={lane} /> : null}
+      {twentyBuys && lane !== "tea" ? <TwentyBuysChip drink={mapDrinkPickLane(lane)} /> : null}
       <p className="drinkLanePickerNote">
         {active?.isDefault
           ? "Pin colours follow the cheapest pint on record."

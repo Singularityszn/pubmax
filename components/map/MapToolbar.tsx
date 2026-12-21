@@ -25,8 +25,10 @@ import { DEFAULT_CITY_ID } from "@/lib/cities";
 import { FINE_POINTER_QUERY } from "@/lib/useFinePointer";
 import {
   activeDrinkLane,
+  activeMapDrinkPick,
   DEFAULT_DRINK_LANE,
-  drinkLaneLabel,
+  mapDrinkPickOption,
+  type MapDrinkPick,
 } from "@/lib/drinkLanes";
 import type { SpoonsValueLensState } from "@/lib/spoonsValue";
 import type { DrinkCategory } from "@/lib/drinks";
@@ -215,7 +217,7 @@ type MapToolbarProps = {
   drinkBrand: string;
   onDrinkBrandChange: (drinkBrand: string) => void;
   /** Put the map under one drink. The parent owns the single filter write. */
-  onDrinkLaneChange: (lane: DrinkCategory) => void;
+  onDrinkLaneChange: (lane: MapDrinkPick) => void;
   /** Completeness of the active lane's cross-venue read, for its own note. */
   drinkLaneStatus: CategoryPriceIndexStatus;
   drinkCoverage?: MapDrinkCoverage;
@@ -461,7 +463,8 @@ export default function MapToolbar({
     return () => mq.removeEventListener("change", sync);
   }, []);
   const activeLane = activeDrinkLane(drinkCategory);
-  const laneLabel = drinkLaneLabel(activeLane);
+  const activePick = activeMapDrinkPick({ drinkCategory, drinkSubtype: filters.drinkSubtype });
+  const laneLabel = mapDrinkPickOption(activePick).label;
   // Every drink control is stood down while an experience view owns the map,
   // and brand is a pint-only refinement on top of that.
   const laneAvailable = experienceLens === "all";
@@ -584,7 +587,7 @@ export default function MapToolbar({
       {laneOpen && laneAvailable ? (
         <div ref={drinkChoicesRef} className="mapToolbarDrinkChoices" role="region" aria-label="Drink choices">
           <DrinkLanePicker
-            lane={activeLane}
+            lane={activePick}
             status={drinkLaneStatus}
             coverage={drinkCoverage}
             onClose={closeDrinkChoices}

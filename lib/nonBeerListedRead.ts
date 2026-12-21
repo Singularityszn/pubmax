@@ -3,6 +3,8 @@ import type { ListedPourObservation, NonBeerListedIndex } from "@/lib/landingNon
 export type MapListedIndex = NonBeerListedIndex & {
   /** Older cached indexes contain only the four budget lanes. */
   softDrinks?: Record<string, ListedPourObservation[]>;
+  /** The cheapest hot tea for one per pub, from lib/genuineTea.ts. */
+  tea?: Record<string, ListedPourObservation>;
 };
 
 export type NonBeerListedRead =
