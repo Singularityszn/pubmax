@@ -1,5 +1,6 @@
 "use client";
 
+import type { Session } from "@supabase/supabase-js";
 import Link from "next/link";
 import { useEffect, useId, useReducer, useRef, useState, type FormEvent } from "react";
 import { useAuth } from "@/components/auth/AuthProvider";
@@ -8,8 +9,9 @@ import { Button } from "@/components/ui/button";
 import Screen from "@/components/ui/screen";
 import { captureRecoverySessionBaseline, installRecoveredSession, preloadPasswordRecoveryAuth } from "@/lib/authClient";
 import { readProviderAccountSignal } from "@/lib/authProviderRevision";
-import { forgetTabSignIn, noteTabSignIn } from "@/lib/guestPlanProof";
-import { safeSessionStorage } from "@/lib/safeStorage";
+import { forgetTabSignIn } from "@/lib/guestPlanProof";
+import { noteResetAsked, noteResetSignIn } from "@/lib/passwordResetProof";
+import { safeLocalStorage, safeSessionStorage } from "@/lib/safeStorage";
 import { useClientReady } from "@/lib/useClientReady";
 import { parseEmail, MAX_EMAIL_LENGTH } from "@/lib/emailAddress";
 import { PASSWORD_RECOVERY_MESSAGE, recoveryFormTransition, recoveryToken, type RecoveryFormState } from "@/lib/passwordRecovery";
@@ -22,15 +24,20 @@ function disposeFinisher(pending: ReturnType<typeof createPasswordRecoveryFinish
   void pending?.then(finisher => finisher.dispose()).catch(() => {});
 }
 
-/** The person is on this tab, so a finished install proves the guest here is them. A failed one proves nothing. */
-async function installHere(...args: Parameters<typeof installRecoveredSession>): ReturnType<typeof installRecoveredSession> {
-  const token = args[0].access_token;
-  noteTabSignIn(safeSessionStorage(), token);
+/** A finished install proves who the guest is, here and in the tab that asked for this link. A failed one proves nothing. */
+async function installHere(
+  session: Session, current: () => boolean, baseline: Parameters<typeof installRecoveredSession>[2],
+): ReturnType<typeof installRecoveredSession> {
+  const token = session.access_token;
+  const takeBack = await noteResetSignIn(safeLocalStorage(), safeSessionStorage(), session);
   let installed: Awaited<ReturnType<typeof installRecoveredSession>> | null = null;
   try {
-    return installed = await installRecoveredSession(...args);
+    return installed = await installRecoveredSession(session, current, baseline);
   } finally {
-    if (installed !== "installed") forgetTabSignIn(safeSessionStorage(), token);
+    if (installed !== "installed") {
+      forgetTabSignIn(safeSessionStorage(), token);
+      takeBack();
+    }
   }
 }
 
@@ -189,6 +196,7 @@ export default function PasswordRecoveryPage({ reset = false }: { reset?: boolea
         });
         discardBody(response);
         if (!response.ok) throw new Error();
+        await noteResetAsked(safeLocalStorage(), safeSessionStorage(), email);
       } else {
         if (!token.current) { dispatch({ type: "invalid" }); return; }
         finisher.current ??= createPasswordRecoveryFinisher(token.current).catch(error => {
