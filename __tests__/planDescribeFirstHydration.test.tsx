@@ -728,7 +728,7 @@ describe("PlanComposer's hydration remount", () => {
     await vi.waitFor(() => expect(generated()).not.toHaveLength(0));
     // A reload has only storage to say whose plans the switch moved. It also starts a new request log.
     await reload();
-    expect(host!.textContent).toContain("Your previous plan is saved.");
+    expect(host!.textContent).toContain("Your previous plan is kept until you close this tab.");
     await recoverCheck(account);
     expect(question()).toBeNull();
     expect(generated()).toHaveLength(0);

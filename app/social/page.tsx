@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import SiteNav from "@/components/nav/SiteNav";
 import SharedSocialPost from "@/components/social/SharedSocialPost";
 import SocialAccountGate from "@/components/social/SocialAccountGate";
+import { withoutAuthReturnParams } from "@/lib/authRedirect";
 import { appPageTitle, metadataSiteName } from "@/lib/brandNaming";
 import { buildCityRivalrySnapshot } from "@/lib/cityRivalry";
 import { curatedCrawls } from "@/lib/curatedCrawls";
@@ -76,7 +77,7 @@ export async function generateMetadata(
   props: { searchParams: Promise<SearchParams> },
 ): Promise<Metadata> {
   const friendsLaunchEnabled = isSocialFriendsLaunchEnabled(process.env[SOCIAL_FRIENDS_LAUNCH_ENV]);
-  const input = props?.searchParams ? await props.searchParams : {};
+  const input = withoutAuthReturnParams(props?.searchParams ? await props.searchParams : {});
   const selection = selectedPost(input);
   if (selection) {
     return { title: selection.view === "gallery" ? "Social post" : "Shared post", description: "A post on PUBMAXX.", robots: { index: false, follow: false } };
@@ -107,7 +108,7 @@ export default async function SocialPage({
 }: {
   searchParams: Promise<SearchParams>;
 }) {
-  const input = await searchParams;
+  const input = withoutAuthReturnParams(await searchParams);
   const selection = selectedPost(input);
   if (selection) {
     const returnTo = socialPostPermalink(selection.postId, selection.view);

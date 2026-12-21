@@ -20,7 +20,8 @@ export type UnsupportedAreaPreviewProps = {
    *  they are outside coverage (e.g. geolocated with nothing priced nearby). */
   area?: string | null;
   /** The real nearest supported patch (with distance), when a coordinate is
-   *  known. Rendered first as the live alternative — value before the ask. */
+   *  known. Rendered first as the live alternative — value before the ask.
+   *  Null for a reader outside our cities, who hears that we do not cover them. */
   nearest?: NearestPatch | null;
   /** Supported areas offered as working alternatives. Defaults to NIGHT_PATCHES. */
   patches?: readonly NightPatch[];
@@ -88,7 +89,9 @@ export default function UnsupportedAreaPreview({
     ? `We've got ${knownArea ?? "this area"}, but it's still lightly mapped.`
     : knownArea
       ? `We haven't mapped pubs in ${knownArea} yet.`
-      : "We don't have priced pubs right where you are yet.";
+      : nearest
+        ? "We don't have priced pubs right where you are yet."
+        : "We don't cover this area yet.";
 
   const submit = useCallback(async () => {
     if (!effectiveArea || state === "sending") return;
