@@ -117,7 +117,7 @@ export type NearMeNowProps = {
    * makes the sheet answer again. It must not reject.
    */
   loadPints?: () => Promise<PricedPoint[] | null>;
-  /** Map mode: the figure the nearest pub's pin wears, or null when it wears none. */
+  /** Map mode: the nearest pub's price for the drink in view, or null when it has none. */
   priceForNearest?: (id: string) => NearestPubPrice | null;
   /**
    * Map mode: set while the map's filters hide pubs. A short or empty list then

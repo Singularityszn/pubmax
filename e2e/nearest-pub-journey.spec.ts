@@ -128,8 +128,8 @@ async function refreshBrowserPosition(page: Page) {
   }));
 }
 
-async function openMap(page: Page) {
-  const response = await page.goto("/map");
+async function openMap(page: Page, path = "/map") {
+  const response = await page.goto(path);
   expect(response?.status()).toBe(200);
   await expectMapLoadingFrameReleased(page);
   const filters = await mobileMapShellControl(page, "filters");
@@ -305,6 +305,11 @@ test("phone Map includes the known unpriced pub from the committed London index 
   await expect(page).toHaveURL((url) => url.pathname === "/map" && url.searchParams.get("sel") === UNPRICED.id);
   await expect(page.getByRole("dialog", { name: UNPRICED.name, exact: true })
     .getByRole("heading", { name: UNPRICED.name, exact: true })).toBeVisible({ timeout: 30_000 });
+  // The estimate is a pint price, so the card shows no price while wine is the drink in view.
+  await openMap(page, "/map?drink=wine");
+  const wineAnswer = await openMapAnswer(page);
+  await expect(nearest(wineAnswer)).toContainText(UNPRICED.name);
+  await expect(nearest(wineAnswer)).not.toContainText("£");
   expect(errors).toEqual([]);
 });
 
