@@ -9,9 +9,9 @@ import {
   mapReaderPositionFromGeolocation,
   mapReaderPositionGeoJSON,
   mapReaderPositionInView,
-  renewMapReaderLocationWatch,
   USER_LOCATION_ACCURACY_RADIUS_PX,
 } from "@/lib/mapReaderPosition";
+import { renewLocationWatches } from "@/lib/mapLocationExposure";
 import type { MapReaderPosition } from "@/lib/mapReaderPosition";
 import { attachMapReaderPositionWatch } from "@/lib/mapReaderPositionWatch";
 import { syncReaderPositionOnMap } from "@/components/map/canvas/readerPositionProbe";
@@ -251,12 +251,15 @@ describe("attachMapReaderPositionWatch", () => {
   it("lets go of the device while a new position is asked for, and keeps the dot", async () => {
     const updates: Array<MapReaderPosition | null> = [];
     const detach = attachMapReaderPositionWatch((position) => updates.push(position));
-    renewMapReaderLocationWatch();
+    renewLocationWatches();
     await Promise.resolve();
     expect(navigator.geolocation.watchPosition).not.toHaveBeenCalled();
 
     latchMapReaderLocationWatch();
-    renewMapReaderLocationWatch();
+    renewLocationWatches();
+    expect(navigator.geolocation.clearWatch, "the browser may still be asking the person").not.toHaveBeenCalled();
+    watchError?.({ code: 3, message: "timeout" } as GeolocationPositionError);
+    renewLocationWatches();
     expect(navigator.geolocation.clearWatch).toHaveBeenCalledTimes(1);
     expect(navigator.geolocation.watchPosition).toHaveBeenCalledTimes(1);
 

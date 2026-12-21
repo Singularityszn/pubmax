@@ -7,10 +7,10 @@
     { "id": "price-devereux", "venueId": "venue-gdct33", "query": "What is the pint price at The Devereux?", "value": null, "source": null },
     { "id": "price-amersham-arms", "venueId": "venue-suz5fl", "query": "How much is a pint at The Amersham Arms?", "value": null, "source": null },
     { "id": "price-palm-tree", "venueId": "venue-1e8i4nw", "query": "What is the pint price at The Palm Tree?", "value": null, "source": null },
-    { "id": "price-paviours-arms", "venueId": "venue-1k89h7u", "query": "How much is a pint at The Paviours Arms?", "value": null, "source": null },
-    { "id": "price-intrepid-fox", "venueId": "venue-jowqfg", "query": "What is the pint price at The Intrepid Fox?", "value": null, "source": null },
-    { "id": "price-devil-tavern", "venueId": "venue-1cq0vng", "query": "How much is a pint at The Devil Tavern?", "value": null, "source": null },
-    { "id": "price-chalk-farm-tavern", "venueId": "venue-xwevxs", "query": "What is the pint price at Chalk Farm Tavern?", "value": null, "source": null },
+    { "id": "price-golden-heart", "venueId": "venue-grg8ud", "query": "How much is a pint at Golden Heart?", "value": null, "source": null },
+    { "id": "price-cutty-sark", "venueId": "venue-11lxzu", "query": "What is the pint price at Cutty Sark?", "value": null, "source": null },
+    { "id": "price-crumpled-horn", "venueId": "venue-ojk440", "query": "How much is a pint at The Crumpled Horn?", "value": null, "source": null },
+    { "id": "price-holly-bush", "venueId": "venue-agudyf", "query": "What is the pint price at Holly Bush?", "value": null, "source": null },
     { "id": "price-arnos-arms", "venueId": "venue-xjf3n0", "query": "How much is a pint at Arnos Arms?", "value": 5.5, "source": "Pint Prices" },
     { "id": "price-finchley-club", "venueId": "venue-lrz4u2", "query": "What is the pint price at Finchley United Services Club Ltd?", "value": 3.2, "source": "Pint Prices" }
   ]
