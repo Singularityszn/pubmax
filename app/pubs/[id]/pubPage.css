@@ -76,11 +76,13 @@
   line-height: var(--leading-snug);
 }
 
-.pubPage__priceLabel[data-room] {
+.pubPage__priceLabel[data-room],
+.pubPage__choiceRoom {
   visibility: hidden;
 }
 
-.pubPage__priceLabel [data-line]::before {
+.pubPage__priceLabel [data-line]::before,
+.pubPage__choiceRoom [data-line]::before {
   content: attr(data-line);
 }
 

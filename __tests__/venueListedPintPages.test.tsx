@@ -51,27 +51,33 @@ describe("the pint price on a pub page is the price on the map", () => {
     for await (const chunk of prelude) root.innerHTML += chunk;
     // The streamed answer comes after the stored price it takes the place of.
     const heading = Array.from(root.querySelectorAll(".pubPage__price")).at(-1);
+    const buttons = Array.from(root.querySelectorAll("button"));
     const heldLines = heading?.querySelectorAll<HTMLElement>("[data-room] [data-line]") ?? [];
     return {
       heading: heading?.textContent ?? null,
+      comparesPrice: buttons.some((button) => button.textContent === "Find cheaper nearby"),
       heldLines: Array.from(heldLines, ({ dataset }) => dataset.line).join(""),
       schema: root.querySelector('script[type="application/ld+json"]')?.textContent,
       description: (await pubMetadata(props)).description,
     };
   }
 
-  it("shows a newer price that two drinkers logged, and drops the older one from the description", async () => {
-    const before = await pubPage(PRICED);
-    expect(before.heading).toContain("£4.19");
-    expect(before.description).toContain("Listed pint £4.19");
+  function twoDrinkersLog(venueId: string) {
     const at = new Date(Date.now() - 60_000).toISOString();
     for (const id of ["a", "b"]) {
       addPintDrop({
-        id, venueId: PRICED, handle: `drinker-${id}`, drink: "Lager", priceGbp: 5.55, passedDownNote: "", era: "",
+        id, venueId, handle: `drinker-${id}`, drink: "Lager", priceGbp: 5.55, passedDownNote: "", era: "",
         provenance: "contributor", status: "visible", visibility: "public", createdAt: at,
         confirmation: { confirmationId: "pair", confirmedAt: at, basis: "second_reporter", confirmingDropId: "b" },
       });
     }
+  }
+
+  it("shows a newer price that two drinkers logged, and drops the older one from the description", async () => {
+    const before = await pubPage(PRICED);
+    expect(before.heading).toContain("£4.19");
+    expect(before.description).toContain("Listed pint £4.19");
+    twoDrinkersLog(PRICED);
     try {
       const after = await pubPage(PRICED);
       expect(after.heading).toBe("£5.55Pint price");
@@ -88,6 +94,16 @@ describe("the pint price on a pub page is the price on the map", () => {
     expect(page.schema).toContain("BarOrPub");
     expect(page.schema).not.toMatch(/price|offer|£/i);
     expect(page.description).not.toContain("£");
+  });
+
+  it("offers a cheaper pint beside a logged price, and not beside an estimate", async () => {
+    expect((await pubPage(ESTIMATED)).comparesPrice).toBe(false);
+    twoDrinkersLog(ESTIMATED);
+    try {
+      expect(await pubPage(ESTIMATED)).toMatchObject({ heading: "£5.55Pint price", comparesPrice: true });
+    } finally {
+      __resetPintDrops();
+    }
   });
 
   it("keeps the price it holds when the logged prices do not load", async () => {
