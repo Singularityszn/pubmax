@@ -11,7 +11,7 @@ import {
 } from "@/lib/deviceAccountIdentity";
 import { beginAuthAttempt, captureAuthCallback, releaseAuthAttempt } from "@/lib/authRedirect";
 import { noteLinkSignIn, noteTabAttempt, noteTabSignIn } from "@/lib/guestPlanProof";
-import { holdGuestPlanForTabSignIn, keepGuestPlanForSignIn, notePlanLinkOpened, planActionDefersHandleClaim, PLAN_LINK_SIGN_IN_KEY, preparePlanActionReturn, showTabPlan } from "@/lib/planSignIn";
+import { guestPlanFromLink, holdGuestPlanForLink, holdGuestPlanForTabSignIn, keepGuestPlanForSignIn, notePlanLinkOpened, planActionDefersHandleClaim, PLAN_LINK_SIGN_IN_KEY, preparePlanActionReturn, showTabPlan } from "@/lib/planSignIn";
 import { keepPubImportReview, readPubImportReview } from "@/lib/pubImportReview";
 
 function sweepableStorage(initial: Record<string, string> = {}) {
@@ -134,6 +134,24 @@ describe("a guest's Plan in this tab", () => {
     expect(local.getItem(ROUTE)).toBe(other === "user-a" ? "guest route" : null);
   });
 
+  it("never passes the route of a sign-in that a closed page cut short to the next account, whose own route is held instead", () => {
+    const { local, session } = guestTab(true);
+    noteTabSignIn(session, token("user-a"));
+    holdGuestPlanForTabSignIn(local, session, token("user-a"));
+    // The page is gone before the session was installed, so nothing took the route back.
+    const next = sweepableStorage();
+    markGuestTab(local, next);
+    showTabPlan(local, next, { [ROUTE]: "next route" });
+    keepGuestPlanForSignIn(local, next);
+    noteTabSignIn(next, token("user-b"));
+    holdGuestPlanForTabSignIn(local, next, token("user-b"));
+    expect(guestPlanFromLink(local, next, "user-b")?.local).toEqual({ [ROUTE]: "next route" });
+    const other = sweepableStorage();
+    bindDeviceAccountOwner("user-b", local, other);
+    expect(local.getItem(ROUTE)).toBe("next route");
+    expect(JSON.stringify([...Array(local.length).keys()].map((index) => local.getItem(local.key(index)!)))).not.toContain("guest route");
+  });
+
   it("gives a tab without proof nothing on a device that the account already bound", () => {
     const { local, second } = firstTabBinds("nobody");
     bindDeviceAccountOwner("user-a", local, second);
@@ -179,6 +197,21 @@ describe("a guest's Plan in this tab", () => {
       expect([local.getItem("pubmaxx:plan-route-draft:v1"), local.getItem("pubmax:plan-intake:v1")]).toEqual(kept ? [route, answers] : [null, null]);
     },
   );
+
+  it("still waits for the link that A asked for when a sign-in in another tab fails", () => {
+    const { local, session } = guestTab(true);
+    holdGuestPlanForLink(local, session, "guest-link", Date.now() + hour);
+    noteLinkSignIn(local, "earlier-link", token("user-c"));
+    const before = local.getItem("pubmax:link-sign-in:v1");
+    const other = guestTab(false).session;
+    showTabPlan(local, other, { [ROUTE]: "other route" });
+    keepGuestPlanForSignIn(local, other);
+    holdGuestPlanForTabSignIn(local, other, token("user-b"))();
+    expect(local.getItem("pubmax:link-sign-in:v1")).toBe(before);
+    expect(guestPlanFromLink(local, null, "user-b")).toBeNull();
+    noteLinkSignIn(local, "guest-link", token("user-a"));
+    expect(guestPlanFromLink(local, null, "user-a")?.local).toEqual({ [ROUTE]: "guest route" });
+  });
 
   it("is not in a copied tab that never showed it, even when that tab signs in", () => {
     const { local, session } = guestTab(false);

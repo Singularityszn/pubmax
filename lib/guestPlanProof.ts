@@ -44,7 +44,7 @@ function note(session: WritableStorage | null, part: Partial<TabRecord>): void {
 }
 
 /** The account a token names. The auth server checks the token itself. */
-function tokenUserId(accessToken: string): string | null {
+export function tokenUserId(accessToken: string): string | null {
   try {
     const payload = accessToken.split(".")[1];
     const claims = payload ? JSON.parse(atob(payload.replace(/-/g, "+").replace(/_/g, "/"))) as { sub?: unknown } : null;
@@ -72,11 +72,6 @@ export function noteTabAttempt(session: WritableStorage | null, id: string, expi
 /** The emailed link or provider sign-in this tab last asked for. */
 export function tabAttemptId(session: ReadableStorage | null): string | null {
   return read<TabRecord>(session, TAB_SIGN_IN_KEY).attempt?.id ?? null;
-}
-
-/** The attempt that last signed an account in on this device. */
-export function completedAttemptId(local: ReadableStorage | null): string | null {
-  return read<{ attemptId: string }>(local, LINK_SIGN_IN_KEY).attemptId ?? null;
 }
 
 /** Whether `userId` came through the link of `attemptId`. Null means that this tab cannot tell yet. */
@@ -115,20 +110,26 @@ export function noteOpenedLink(session: WritableStorage | null, attemptId: strin
   note(session, { opened: attemptId });
 }
 
-/** Written before the session is installed, so the tab that asked can read it when the account arrives. */
-export function noteLinkSignIn(local: WritableStorage | null, attemptId: string | null, accessToken: string): void {
+/** Written before the session is installed, so the tab that asked can read it when the account arrives. Returns the way back. */
+export function noteLinkSignIn(local: (WritableStorage & RemovableStorage) | null, attemptId: string | null, accessToken: string): () => void {
   const userId = tokenUserId(accessToken);
-  if (!attemptId || !userId) return;
+  if (!attemptId || !userId) return () => {};
   try {
+    const before = local?.getItem(LINK_SIGN_IN_KEY) ?? null;
     local?.setItem(LINK_SIGN_IN_KEY, JSON.stringify({ attemptId, userId }));
+    return () => takeBackLinkSignIn(local, attemptId, before);
   } catch {
     // The tab that asked then treats the arrival as somebody else's.
+    return () => {};
   }
 }
 
-export function forgetLinkSignIn(local: RemovableStorage | null, attemptId: string | null): void {
+/** Takes back the note of `attemptId` and leaves `before`, the note that it replaced. */
+function takeBackLinkSignIn(local: (WritableStorage & RemovableStorage) | null, attemptId: string, before: string | null): void {
   try {
-    if (attemptId && read<{ attemptId: string }>(local, LINK_SIGN_IN_KEY).attemptId === attemptId) local?.removeItem(LINK_SIGN_IN_KEY);
+    if (read<{ attemptId: string }>(local, LINK_SIGN_IN_KEY).attemptId !== attemptId) return;
+    local?.removeItem(LINK_SIGN_IN_KEY);
+    if (before) local?.setItem(LINK_SIGN_IN_KEY, before);
   } catch {
     // Storage that cannot be changed did not keep the proof either.
   }

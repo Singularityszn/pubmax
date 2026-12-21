@@ -1,5 +1,5 @@
 import { ASK_PLAN_DRAFT_STORAGE_KEY } from "@/lib/ask/types";
-import { AUTH_ATTEMPT_TTL_MS, completedAttemptId, forgetLinkSignIn, linkSignedIn, noteLinkSignIn, noteOpenedLink, tabAttemptId, tabOpenedLink } from "@/lib/guestPlanProof";
+import { AUTH_ATTEMPT_TTL_MS, linkSignedIn, noteLinkSignIn, noteOpenedLink, tabAttemptId, tabOpenedLink, tokenUserId } from "@/lib/guestPlanProof";
 import { isPlanId } from "@/lib/planId";
 import { PLAN_HANDOFF_PARAMS } from "@/lib/mapArrivalParams";
 import { PLAN_DRAFT_V2_KEY, PLAN_LOCAL_KEYS, PLAN_ONBOARDING_ALTERNATIVE_KEY } from "@/lib/planDraftStorage";
@@ -213,6 +213,8 @@ export function putBackDeviceHalf(local: DraftStorage | null, plan: DeviceHalf |
   } catch { return false; }
 }
 
+/** A sign-in made in a tab itself, not through a link. */
+const TAB_ATTEMPT = "tab:";
 /** `plan` is the device's half and `tab` is the half of the tab that asked. */
 type LinkPlan = { attempt: string; expiresAt: number; plan: DeviceHalf; tab: Record<string, string> };
 
@@ -260,17 +262,24 @@ export function dropExpiredLinkPlan(local: DraftStorage | null): void {
  */
 export function holdGuestPlanForTabSignIn(local: DraftStorage | null, session: DraftStorage | null, accessToken: string): () => void {
   const marker = readMarker(session);
-  const id = globalThis.crypto?.randomUUID?.();
-  // The attempt of a link or a provider already has its copy.
+  const userId = tokenUserId(accessToken);
+  if (!marker?.plan || marker.owner !== null || !userId) return () => {};
+  // The link or provider that this account came through already has its copy. One that a closed page left here does not count.
   const held = readLinkPlan(local);
-  if (!id || !marker?.plan || marker.owner !== null || (held && held.attempt === completedAttemptId(local))) return () => {};
+  if (held && !held.attempt.startsWith(TAB_ATTEMPT) && linkSignedIn(local, null, held.attempt, userId)) return () => {};
+  const id = `${TAB_ATTEMPT}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`;
+  const openedHere = held !== null && tabOpenedLink(session, held.attempt);
   holdGuestPlanForLink(local, session, id, Date.now() + AUTH_ATTEMPT_TTL_MS);
   // This tab takes the copy back, and removes it, when it binds.
   noteOpenedLink(session, id);
-  noteLinkSignIn(local, id, accessToken);
+  const takeBackSignIn = noteLinkSignIn(local, id, accessToken);
   return () => {
-    forgetLinkSignIn(local, id);
-    if (readLinkPlan(local)?.attempt === id) local?.removeItem(PLAN_LINK_SIGN_IN_KEY);
+    takeBackSignIn();
+    if (readLinkPlan(local)?.attempt !== id) return;
+    local?.removeItem(PLAN_LINK_SIGN_IN_KEY);
+    // A link that a guest still waits for has its copy again.
+    if (held && openedHere) noteOpenedLink(session, held.attempt);
+    try { if (held) local?.setItem(PLAN_LINK_SIGN_IN_KEY, JSON.stringify(held)); } catch { /* That link then opens without the Plan. */ }
   };
 }
 
