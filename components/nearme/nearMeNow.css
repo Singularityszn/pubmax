@@ -9,6 +9,11 @@
   width: 100%;
 }
 
+/* Focus lands here only when a pressed button leaves with its answer. It is no control, so it wears no ring. */
+.nmn:focus {
+  outline: none;
+}
+
 /* — Idle / call to action — */
 .nmnIntro {
   display: flex;

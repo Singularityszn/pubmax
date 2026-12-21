@@ -67,7 +67,8 @@ import {
 } from "@/components/nearme/useNearPriceTrust";
 import NearPriceEvidencePanel from "@/components/nearme/NearPriceEvidencePanel";
 import NearCheapestAnything from "@/components/nearme/NearCheapestAnything";
-import NearMeEmptyAnswer, { NEAR_ME_LOADED_ONLY_NOTE, type NearMeFilterView } from "@/components/nearme/NearMeEmptyAnswer";
+import NearMeEmptyAnswer, { NearMeFilterNote, NearMeReadUnavailable, type NearMeFilterView, type PressHandler } from "@/components/nearme/NearMeEmptyAnswer";
+import { useAnswerHandoff } from "@/components/nearme/useAnswerHandoff";
 import {
   nearGuinnessRows,
   type NearDrinkLanes,
@@ -186,6 +187,15 @@ function AnswerHeadline({
 // so the launch table's shorter line is not swapped in.
 function nearIntroLede(): string {
   return "Compare listed pint prices near you, cheapest first.";
+}
+
+/** What a screen reader hears when an answer replaces a pressed button. An empty filtered answer speaks for itself. */
+function landedHeadline(
+  count: number, at: Pick<Parameters<typeof nearMeAnswerHeadline>[0], "scope" | "borough" | "patchLabel">,
+  areaLabel: string | null, filter: NearMeFilterView | null, unread: boolean,
+): string {
+  if (count > 0) return nearMeAnswerHeadline({ ...at, loadedOnly: filter?.loadedOnly, unchecked: Boolean(filter?.read) });
+  return filter || unread ? "" : `No recent pint prices to show ${areaLabel ? `around ${areaLabel}` : "near you"}`;
 }
 
 /** The active browse area as an acceptance area, or null for a located answer. */
@@ -798,12 +808,16 @@ export default function NearMeNow({
   // priced-pub counts (slim index in memory); a "limited" patch also gets the
   // #474 demand-capture ask so a thin zone captures demand — value first, always
   // after the pints. Borough view carries no patch profile, so it is skipped.
-  const onRetryPints = pintsUnread ? refreshAnswer : null;
   const patchEvidenceNote = filter ? null : patchCoverageNote(patch, patchProfile);
   const patchLimited = !filter && patchCoverageIsLimited(patch, patchProfile);
+  const headline = landedHeadline(cards.length, { scope, borough, patchLabel: patch?.label }, areaLabel, filter, pintsUnread);
+  const { sectionRef, press, announcement } = useAnswerHandoff(answerContext?.generation ?? 0, headline);
+  const onRetryPints: PressHandler | null = pintsUnread ? (event) => press(event, refreshAnswer) : null;
+  const onClearFilters: PressHandler = (event) => press(event, () => filter?.onClear());
 
   return (
-    <section className="nmn" aria-label="Find nearby cheap pints">
+    <section ref={sectionRef} tabIndex={-1} className="nmn" aria-label="Find nearby cheap pints">
+      <p className="sr-only" role="status">{announcement}</p>
       {state === "idle" ? (
         <NearMeIdleIntro
           onLocate={locate}
@@ -841,6 +855,7 @@ export default function NearMeNow({
           scope={scope}
           filter={filter}
           onRetryPints={onRetryPints}
+          onClearFilters={onClearFilters}
           titledByHost={titledByHost}
           cards={cards}
           savingLine={savingLine}
@@ -862,6 +877,7 @@ export default function NearMeNow({
           scope={scope}
           filter={filter}
           onRetryPints={onRetryPints}
+          onClearFilters={onClearFilters}
           borough={borough}
           patch={patch}
           patchProfile={patchProfile}
@@ -884,7 +900,7 @@ export default function NearMeNow({
           onPickPatch={pickPatch}
           onPickBorough={pickBorough}
           onLocate={locate}
-          onRetrySlim={retrySlim}
+          onRetrySlim={(event) => press(event, retrySlim)}
         />
       ) : null}
     </section>
@@ -983,31 +999,6 @@ function NearMeRequestingStatus({ patch }: { patch: NightPatch | null }) {
   );
 }
 
-/**
- * The index would not answer.
- *
- * NOT the coverage card: that one says "We haven't mapped pubs in {area} yet"
- * and offers a form asking us to map it, which over a borough we have mapped
- * for a year is a claim about the AREA made from a fact about US (PlanAstra,
- * section 2.4). This says what happened and offers the one thing that helps.
- */
-export function NearMeReadUnavailable({
-  areaLabel,
-  onRetry,
-}: {
-  areaLabel: string;
-  onRetry: () => void;
-}) {
-  return (
-    <div className="nmnStatus nmnStatusFail" role="status">
-      <p>We could not read the pub list for {areaLabel} just now.</p>
-      <ReadyButton type="button" className="nmnRetry nmnRetryGhost" onClick={onRetry}>
-        <RotateCw size={16} aria-hidden="true" /> Try again
-      </ReadyButton>
-    </div>
-  );
-}
-
 function NearMeFallbackStatus() {
   return (
     <div className="nmnStatus" role="status">
@@ -1078,8 +1069,8 @@ function NearestPubAnswer({
   filter: NearMeFilterView | null;
 }) {
   if (!pub) return null;
-  const title = filter?.loadedOnly ? "Nearest match on the map" : "Nearest listed pub";
   const price = priceFor?.(pub.id);
+  const title = filter?.loadedOnly ? `Nearest ${filter.read ? "pub" : "match"} on the map` : "Nearest listed pub";
   return (
     <section className="nmnNearest" aria-label={title}>
       <header className="nmnHead">
@@ -1114,6 +1105,7 @@ function NearMeLocatedAnswer({
   scope,
   filter,
   onRetryPints,
+  onClearFilters,
   titledByHost,
   cards,
   savingLine,
@@ -1130,7 +1122,8 @@ function NearMeLocatedAnswer({
 }: {
   scope: NearMeScope;
   filter: NearMeFilterView | null;
-  onRetryPints: (() => void) | null;
+  onRetryPints: PressHandler | null;
+  onClearFilters: PressHandler;
   titledByHost: boolean;
   cards: NearMeCard[];
   /** The pounds the top answer is worth against the doorstep pub (nearSavingLine). */
@@ -1147,24 +1140,26 @@ function NearMeLocatedAnswer({
   onLocate: () => void;
 }) {
   const loadedOnly = filter?.loadedOnly ?? false;
+  const unchecked = Boolean(filter?.read);
   const explained = scope === "none" && (filter !== null || onRetryPints !== null);
   return (
     <>
-      {explained ? <NearMeEmptyAnswer place="near you" filter={filter} onRetry={onRetryPints} /> : (
+      {explained ? <NearMeEmptyAnswer place="near you" filter={filter} onRetry={onRetryPints} onClear={onClearFilters} /> : (
         <header className="nmnHead">
           <AnswerHeadline
-            text={scope !== "none" ? nearMeAnswerHeadline({ scope, loadedOnly }) : "No recent pint prices to show near you"}
+            text={scope !== "none" ? nearMeAnswerHeadline({ scope, loadedOnly, unchecked }) : "No recent pint prices to show near you"}
             titledByHost={titledByHost}
           />
           {scope === "widened" ? (
             <p className="nmnWiden">
-              {loadedOnly ? "Not many matches loaded near you, so these go further out."
+              {unchecked ? "These pubs are further out."
+                : loadedOnly ? "Not many matches loaded near you, so these go further out."
                 : `${filter ? "Not many matches" : "Not many priced pubs"} on your doorstep. These are the nearest, a bit further out.`}
             </p>
           ) : scope === "walkable" ? (
             <p className="nmnSub">Within about a 12-minute walk.</p>
           ) : null}
-          {loadedOnly ? <p className="nmnSub">{NEAR_ME_LOADED_ONLY_NOTE}</p> : null}
+          <NearMeFilterNote filter={filter} />
           {savingLine ? (
             <>
               <p className="nmnSaving" data-testid="near-saving-line">
@@ -1202,6 +1197,7 @@ function NearMeAreaAnswer({
   scope,
   filter,
   onRetryPints,
+  onClearFilters,
   borough,
   patch,
   patchProfile,
@@ -1228,7 +1224,8 @@ function NearMeAreaAnswer({
 }: {
   scope: NearMeScope;
   filter: NearMeFilterView | null;
-  onRetryPints: (() => void) | null;
+  onRetryPints: PressHandler | null;
+  onClearFilters: PressHandler;
   borough: string | null;
   patch: NightPatch | null;
   patchProfile: PatchCapabilityProfile | null;
@@ -1251,9 +1248,10 @@ function NearMeAreaAnswer({
   onPickPatch: (patch: NightPatch) => void;
   onPickBorough: (name: string) => void;
   onLocate: () => void;
-  onRetrySlim: () => void;
+  onRetrySlim: PressHandler;
 }) {
   const loadedOnly = filter?.loadedOnly ?? false;
+  const unchecked = Boolean(filter?.read);
   return (
     <>
       <header className="nmnHead">
@@ -1263,6 +1261,7 @@ function NearMeAreaAnswer({
             borough,
             patchLabel: patch?.label ?? null,
             loadedOnly: loadedOnly && cards.length > 0,
+            unchecked,
           })}
           titledByHost={titledByHost}
         />
@@ -1271,10 +1270,10 @@ function NearMeAreaAnswer({
           <p className="nmnSub">Within 1 km of this area&rsquo;s centre.</p>
         ) : patch && scope === "widened" ? (
           <p className="nmnWiden">
-            {loadedOnly ? `Not many matches loaded around ${patch.label}, so these go further out.` : `The nearest prices are further out from ${patch.label}.`}
+            {loadedOnly && !unchecked ? `Not many matches loaded around ${patch.label}, so these go further out.` : `The nearest prices are further out from ${patch.label}.`}
           </p>
         ) : null}
-        {loadedOnly && cards.length > 0 ? <p className="nmnSub">{NEAR_ME_LOADED_ONLY_NOTE}</p> : null}
+        {cards.length > 0 ? <NearMeFilterNote filter={filter} /> : null}
         {patchEvidenceNote ? <p className="nmnPatchTier">{patchEvidenceNote}</p> : null}
       </header>
       <AnswerCards
@@ -1291,7 +1290,7 @@ function NearMeAreaAnswer({
       {cards.length === 0 && slimRead === "unavailable" ? (
         <NearMeReadUnavailable areaLabel={areaLabel} onRetry={onRetrySlim} />
       ) : cards.length === 0 && (filter || onRetryPints) ? (
-        <NearMeEmptyAnswer place={`around ${areaLabel}`} filter={filter} onRetry={onRetryPints} />
+        <NearMeEmptyAnswer place={`around ${areaLabel}`} filter={filter} onRetry={onRetryPints} onClear={onClearFilters} />
       ) : cards.length === 0 ? (
         <div className="nmnOutside">
           <UnsupportedAreaPreview

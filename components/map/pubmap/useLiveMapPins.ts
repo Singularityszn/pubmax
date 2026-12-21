@@ -229,8 +229,9 @@ export function useLiveMapPins(
     openNow: effectiveMapFilters.openNow,
     maxPrice: effectiveMapFilters.maxPrice,
     savedIds: savedOnly ? savedIds : null,
+    pubsShown: venueKindVisibility.pub,
     read: nearMeRead,
-  }), [budgetPinVenues, effectiveMapFilters, experienceLens, namedServingBudget, nearMeRead, noAlcoholLensPrices, priceBanded.choice, savedIds, savedOnly, venueById]);
+  }), [budgetPinVenues, effectiveMapFilters, experienceLens, namedServingBudget, nearMeRead, noAlcoholLensPrices, priceBanded.choice, savedIds, savedOnly, venueById, venueKindVisibility.pub]);
   const canvasVenues = useMemo(
     () => withForcedVenue(priceBanded.venues, venueById, selectedVenueId || (filters.query.trim() ? searchPickedVenueId : "")),
     [priceBanded.venues, venueById, selectedVenueId, filters.query, searchPickedVenueId],

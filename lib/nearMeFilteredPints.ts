@@ -29,12 +29,14 @@ export type NearMeFilters = {
   maxPrice: number;
   /** The saved pubs while Saved only is on. */
   savedIds: ReadonlySet<string> | null;
+  /** False while the reader has switched pubs off on the map. */
+  pubsShown: boolean;
   read: NearMeFilterRead;
 };
 
 /** True while a filter can hide a pub, so the sheet never reads a short list as thin coverage. */
 export function nearMeFiltersNarrow(filters: NearMeFilters): boolean {
-  return nearMeLoadedOnly(filters) || filters.openNow || filters.savedIds !== null || hasPintPriceCap(filters.maxPrice);
+  return !filters.pubsShown || nearMeLoadedOnly(filters) || filters.openNow || filters.savedIds !== null || hasPintPriceCap(filters.maxPrice);
 }
 
 /** True when a pub the map has not loaded cannot answer the active filters, so the sheet leaves it out. */
@@ -44,6 +46,7 @@ export function nearMeLoadedOnly(filters: NearMeFilters): boolean {
 
 /** The loaded pubs the sheet may name under the active filters. */
 export function nearMeMatchingPubs(filters: NearMeFilters, signals: NearMeSignals): Venue[] {
+  if (!filters.pubsShown) return [];
   const pubs = filterVenuesForExperienceLens(filters.matching, filters.experienceLens, filters.noAlcoholPrices).filter(isPubVenue);
   return filterVenuesByPriceBand(pubs, filters.priceBand ?? "all", (venue) => pintPinBucket(venue, signals.get(venue.id)));
 }
@@ -58,6 +61,7 @@ export function pintsUnderFilters(
   matching: readonly Venue[],
   filters: NearMeFilters,
 ): PricedPoint[] {
+  if (!filters.pubsShown) return [];
   const matchingIds = new Set(matching.map((venue) => venue.id));
   const unloadedMayPass = !nearMeLoadedOnly(filters);
   return points.filter((point) => {
