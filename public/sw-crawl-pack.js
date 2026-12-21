@@ -13,6 +13,9 @@
  *  - The bound is a size, not a count of files: MAX_PACK_BYTES for the saved
  *    pages and their files together. Every pub page of one build names the same
  *    files, so those are stored once.
+ *  - A pub that was merged into another answers with a redirect. Its page is saved
+ *    under the address the crawl uses. A pub that is gone (404) is named in the
+ *    answer, because another try cannot save it.
  *  - Pages and files are fetched without cookies, so the HTML is the page a
  *    stranger gets and no account is in it.
  */
@@ -82,17 +85,22 @@
 
     async function saveStop(pages, files, url) {
       const saved = await pages.match(url);
-      if (saved && deps.ageMs(saved, Date.now()) < FRESH_FOR_MS && await holdFiles(files, await saved.text())) return;
-      const response = await deps.fetch(new Request(url, {
+      if (saved && deps.ageMs(saved, Date.now()) < FRESH_FOR_MS && await holdFiles(files, await saved.text())) return undefined;
+      const answer = await deps.fetch(new Request(url, {
         credentials: "omit",
         headers: { Accept: "text/html" },
+        priority: "low",
       }));
-      const type = response.headers.get("content-type") ?? "";
-      if (!response.ok || response.redirected || !type.includes("text/html")) {
-        void response.body?.cancel().catch(() => {});
-        return;
+      const type = answer.headers.get("content-type") ?? "";
+      const moved = answer.redirected && !answer.url.startsWith(href("/pubs/"));
+      if (!answer.ok || moved || !type.includes("text/html")) {
+        void answer.body?.cancel().catch(() => {});
+        return answer.status === 404 || answer.status === 410 ? "gone" : undefined;
       }
-      if (await holdFiles(files, await response.clone().text())) await pages.put(url, response);
+      // A browser refuses a redirected response for a page load, so a merged pub's page is stored as a plain one.
+      const page = answer.redirected ? new Response(answer.body, answer) : answer;
+      if (await holdFiles(files, await page.clone().text())) await pages.put(url, page);
+      return undefined;
     }
 
     // Keep this crawl's stops first, then the newest others, while they fit.
@@ -129,12 +137,16 @@
       const pages = await deps.caches.open(deps.pageCache);
       const files = await deps.caches.open(deps.fileCache);
       const asked = ids.map((id) => href(`/pubs/${id}`));
+      const outcomes = [];
       for (const url of asked) {
         // One stop failing must not cost the others.
-        await saveStop(pages, files, url).catch(() => undefined);
+        outcomes.push(await saveStop(pages, files, url).catch(() => undefined));
       }
       const kept = await settle(pages, files, asked);
-      return ids.filter((id, index) => kept.has(asked[index]));
+      return {
+        saved: ids.filter((id, index) => kept.has(asked[index])),
+        gone: ids.filter((id, index) => outcomes[index] === "gone"),
+      };
     }
 
     // One pack at a time: settling one crawl must not drop files that another
@@ -144,8 +156,8 @@
       onMessage(event) {
         const venueIds = packVenueIds(event.data);
         if (venueIds.length === 0) return;
-        last = last.then(() => save(venueIds)).catch(() => [])
-          .then((saved) => { event.source?.postMessage({ type: PACK_RESULT, venueIds, saved }); })
+        last = last.then(() => save(venueIds)).catch(() => ({ saved: [], gone: [] }))
+          .then((result) => { event.source?.postMessage({ type: PACK_RESULT, venueIds, ...result }); })
           .catch(() => undefined);
         event.waitUntil(last);
       },

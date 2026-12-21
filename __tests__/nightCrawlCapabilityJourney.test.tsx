@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import NightCrawlMode from "@/components/plan/NightCrawlMode";
 import PlanMutationOutboxHost from "@/components/plan/PlanMutationOutboxHost";
+import { QUIET_FOR_MS } from "@/components/plan/useCrawlOfflinePack";
 import { markActivePlan, readActivePlan, setActivePlanStopIndex } from "@/lib/activePlan";
 import { NIGHT_CRAWL_ROUTE_CHANGED_NOTE } from "@/lib/nightCrawl";
 import { clearPlanCapability, PLAN_HTTP_ONLY_SESSION, writePlanCapability } from "@/lib/planSessionCapability";
@@ -312,9 +313,12 @@ it("asks to save the stops for offline before the night is on", async () => {
   Object.defineProperty(navigator, "serviceWorker", {
     value: Object.assign(new EventTarget(), { controller: { postMessage } }), configurable: true,
   });
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
   await act(async () => root.render(createElement(NightCrawlMode, {
     planId, initialState: { plan: { ...plan.plan, startTime }, actions: [] }, savedStops: plan.stops,
   })));
+  act(() => { vi.advanceTimersByTime(QUIET_FOR_MS); });
+  vi.useRealTimers();
   Reflect.deleteProperty(navigator, "serviceWorker");
   expect(postMessage).toHaveBeenCalledWith(expect.objectContaining({ venueIds: ["first", "second"] }));
 });

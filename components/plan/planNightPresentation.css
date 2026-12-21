@@ -14,3 +14,23 @@
   .planMystery__revealed { animation: planMysteryReveal var(--duration-fast) var(--ease-out); }
   @keyframes planMysteryReveal { from { opacity: 0.5; transform: translateY(3px); } to { opacity: 1; transform: none; } }
 }
+
+/* The name of a stop opens its pub page. The tap area is 44px high and adds no height to the row. */
+.planMystery__revealed .planStopLink,
+.planStopLink {
+  position: relative;
+  display: inline-block;
+  min-height: 0;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-decoration-color: var(--hairline-strong);
+  text-underline-offset: 4px;
+}
+.planStopLink::after { content: ""; position: absolute; inset: -8px 0; border-radius: var(--radius-sm); }
+.planStopLink:focus-visible { outline: none; }
+.planStopLink:focus-visible::after { outline: 2px solid currentColor; }
+@media (hover: hover) and (pointer: fine) {
+  .planStopLink:hover { text-decoration-color: currentColor; }
+}

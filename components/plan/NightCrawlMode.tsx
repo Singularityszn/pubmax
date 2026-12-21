@@ -21,7 +21,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import CrawlOfflineNote from "@/components/plan/CrawlOfflineNote";
 import { useCrawlOfflinePack } from "@/components/plan/useCrawlOfflinePack";
 import { useAuth } from "@/components/auth/AuthProvider";
-import PlanNightPresentation, { MysteryGlanceLine, MysteryStopTitle, PlanMysteryControls } from "@/components/plan/PlanNightPresentation";
+import PlanNightPresentation, { MysteryGlanceLine, MysteryStopTitle, PlanMysteryControls, PlanStopLink } from "@/components/plan/PlanNightPresentation";
 import PlanNightClues from "@/components/plan/PlanNightClues";
 import PlanLiveLocation from "@/components/plan/PlanLiveLocation";
 import OutingSteps from "@/components/plan/OutingSteps";
@@ -580,7 +580,7 @@ export default function NightCrawlMode({ planId, initialState, savedStops = [] }
               <div key={`done-${view.stop.venueId}`} className="nightCrawl__done" data-disposition={disposition}>
                 <span className="nightCrawl__mark" aria-hidden="true">{mark}</span>
                 <div className="nightCrawl__doneBody">
-                  <div className="nightCrawl__doneName">{view.stop.venueName}</div>
+                  <div className="nightCrawl__doneName"><PlanStopLink venueId={view.stop.venueId} name={view.stop.venueName} /></div>
                   <div className="nightCrawl__doneMeta">{doneMeta[disposition]}</div>
                 </div>
                 <span className="nightCrawl__idx">{String(view.index + 1).padStart(2, "0")}</span>

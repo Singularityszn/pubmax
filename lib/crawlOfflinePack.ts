@@ -29,13 +29,22 @@ export function crawlOfflinePackMessage(
   return ids.length > 0 ? { type: CRAWL_OFFLINE_PACK_MESSAGE, venueIds: ids } : null;
 }
 
-/** The ids of these stops that the worker holds in full, or null when the message answers something else. */
-export function savedCrawlStops(venueIds: readonly string[], data: unknown): string[] | null {
+const ids = (value: unknown): string[] => Array.isArray(value) ? value.filter((id): id is string => typeof id === "string") : [];
+
+export type CrawlPackAnswer = {
+  /** The stops that the worker holds in full. */
+  saved: string[];
+  /** The stops with no pub page any more. Another try cannot save them. */
+  gone: string[];
+};
+
+/** The worker's answer for these stops, or null when the message answers something else. */
+export function crawlPackAnswer(venueIds: readonly string[], data: unknown): CrawlPackAnswer | null {
   const asked = crawlOfflinePackMessage(venueIds)?.venueIds.join();
-  const answer = data as { type?: unknown; venueIds?: unknown; saved?: unknown } | null;
+  const answer = data as { type?: unknown; venueIds?: unknown; saved?: unknown; gone?: unknown } | null;
   if (answer?.type !== CRAWL_OFFLINE_PACK_RESULT || !Array.isArray(answer.venueIds)
     || answer.venueIds.join() !== asked || !Array.isArray(answer.saved)) return null;
-  return answer.saved.filter((id): id is string => typeof id === "string");
+  return { saved: ids(answer.saved), gone: ids(answer.gone) };
 }
 
 type PackNavigator = {

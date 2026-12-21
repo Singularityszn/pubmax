@@ -8,7 +8,7 @@ import {
   CRAWL_OFFLINE_PACK_MESSAGE,
   crawlOfflinePackMessage,
   requestCrawlOfflinePack,
-  savedCrawlStops,
+  crawlPackAnswer,
 } from "@/lib/crawlOfflinePack";
 
 const ORIGIN = "https://pubmaxxing.com";
@@ -22,6 +22,10 @@ function pubPage(id: string, extraHead = ""): Response {
     `<html><head>${extraHead}<link rel="stylesheet" href="/_next/static/css/pub.css"></head><body>${id}</body></html>`,
     { headers: { "content-type": "text/html; charset=utf-8", date: new Date().toUTCString() } },
   );
+}
+
+function redirectedTo(url: string, response: Response): Response {
+  return Object.defineProperties(response, { redirected: { value: true }, url: { value: url } });
 }
 
 // A build file the worker's isCacheable accepts: Node's Response reports type
@@ -227,19 +231,33 @@ describe("service worker crawl offline pack", () => {
     expect(stores.get(PUB_CACHE)?.size ?? 0).toBe(0);
   });
 
-  it("does not save a redirect, an error or a page that is not HTML", async () => {
-    const redirected = pubPage("moved");
-    Object.defineProperty(redirected, "redirected", { value: true });
+  it("does not save a page from another address, an error or a page that is not HTML, and names a pub that is gone", async () => {
+    const redirected = redirectedTo("https://elsewhere.example/pubs/moved", pubPage("moved"));
     const { listeners, stores } = workerHarness({
       "/pubs/venue-moved": () => redirected,
       "/pubs/venue-gone": () => new Response("gone", { status: 404, headers: { "content-type": "text/html" } }),
+      "/pubs/venue-broken": () => new Response("broken", { status: 503, headers: { "content-type": "text/html" } }),
       "/pubs/venue-json": () => new Response("{}", { headers: { "content-type": "application/json" } }),
     });
-    await sendPack(listeners, {
-      type: CRAWL_OFFLINE_PACK_MESSAGE,
-      venueIds: ["venue-moved", "venue-gone", "venue-json"],
-    });
+    const ids = ["venue-moved", "venue-gone", "venue-broken", "venue-json"];
+    const answer = await sendPack(listeners, { type: CRAWL_OFFLINE_PACK_MESSAGE, venueIds: ids });
+    expect(crawlPackAnswer(ids, answer)).toEqual({ saved: [], gone: ["venue-gone"] });
     expect(stores.get(PUB_CACHE)?.size ?? 0).toBe(0);
+  });
+
+  it("saves the page of a merged pub under the address that the crawl uses", async () => {
+    const routes: Record<string, () => unknown> = {
+      "/pubs/venue-old": () => redirectedTo(`${ORIGIN}/pubs/venue-new`, pubPage("venue-new")),
+      ...CSS_ROUTE,
+    };
+    const { listeners } = workerHarness(routes);
+    const answer = await sendPack(listeners, { type: CRAWL_OFFLINE_PACK_MESSAGE, venueIds: ["venue-old"] });
+    expect(crawlPackAnswer(["venue-old"], answer)?.saved).toEqual(["venue-old"]);
+    delete routes["/pubs/venue-old"];
+    const page = await navigate(listeners, `${ORIGIN}/pubs/venue-old`);
+    // A browser refuses a redirected response for a page load.
+    expect(page.redirected).toBe(false);
+    expect(await page.text()).toContain("venue-new");
   });
 
   it("does not fetch a stop again while its saved page is fresh", async () => {
@@ -265,7 +283,7 @@ describe("service worker crawl offline pack", () => {
     }]));
     const { listeners } = workerHarness({ "/pubs/venue-a": () => pubPage("venue-a", head), ...files, ...CSS_ROUTE });
     const answer = await sendPack(listeners, { type: CRAWL_OFFLINE_PACK_MESSAGE, venueIds: ["venue-a"] });
-    expect(savedCrawlStops(["venue-a"], answer)).toEqual(["venue-a"]);
+    expect(crawlPackAnswer(["venue-a"], answer)).toEqual({ saved: ["venue-a"], gone: [] });
     online = false;
     for (const path of [...styles, ...scripts]) {
       expect(await (await load(listeners, `${path}?dpl=1`)).text(), path).toBe(path);
@@ -281,8 +299,8 @@ describe("service worker crawl offline pack", () => {
     });
     const ids = ["venue-a", "venue-b"];
     const answer = await sendPack(listeners, { type: CRAWL_OFFLINE_PACK_MESSAGE, venueIds: ids });
-    expect(savedCrawlStops(ids, answer)).toEqual(["venue-b"]);
-    expect(savedCrawlStops(["venue-b"], answer)).toBeNull();
+    expect(crawlPackAnswer(ids, answer)).toEqual({ saved: ["venue-b"], gone: [] });
+    expect(crawlPackAnswer(["venue-b"], answer)).toBeNull();
     expect([...stores.get(PUB_CACHE)!.keys()]).toEqual([`${ORIGIN}/pubs/venue-b`]);
   });
 

@@ -146,6 +146,10 @@
   background: var(--nc-panel);
   border: 1px solid var(--nc-line);
 }
+/* The whole row opens the stop, and a long name still ends in dots. */
+.nightCrawl__done, .nightCrawl__upcoming { position: relative; }
+.nightCrawl__done .planStopLink, .nightCrawl__upcoming .planStopLink { position: static; display: inline; }
+.nightCrawl__done .planStopLink::after, .nightCrawl__upcoming .planStopLink::after { inset: 0; border-radius: inherit; }
 .nightCrawl__mark {
   width: 30px;
   height: 30px;
