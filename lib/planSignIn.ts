@@ -22,6 +22,7 @@ type GuestPlan = {
 };
 
 export const PLAN_SIGN_IN_KEY = "pubmax:plan-sign-in:v1";
+export const PLAN_LINK_SIGN_IN_KEY = "pubmax:plan-link-sign-in:v1";
 export const PLAN_ACTION_RETURN_KEY = "pubmax:plan-action-return:v1";
 export const PLAN_ACTION_RETURN_PARAM = "resumePlanAction";
 const PLAN_ACTION_SHARE_OPENED = "pubmax:plan-action-share-opened";
@@ -122,6 +123,37 @@ export function restoreGuestPlanAfterSignIn(held: GuestPlan | null, local: Draft
       writeContinuation(session, ready);
     }
   } catch {}
+}
+
+/**
+ * An emailed link opens a new tab, which holds none of this tab's guest Plan.
+ * The device keeps a copy for that one sign-in attempt. Any account that signs
+ * in or out first clears it with the rest of the device's private set.
+ */
+export function holdGuestPlanForLink(local: DraftStorage | null, session: DraftStorage | null, attempt: string): void {
+  try {
+    local?.removeItem(PLAN_LINK_SIGN_IN_KEY);
+    const marker = session?.getItem(PLAN_SIGN_IN_KEY);
+    if (!marker) return;
+    const plan = takeGuestPlanForSignIn(local, session);
+    session?.setItem(PLAN_SIGN_IN_KEY, marker);
+    if (plan) local?.setItem(PLAN_LINK_SIGN_IN_KEY, JSON.stringify({ attempt, session: plan.session }));
+  } catch { /* The sign-in can still proceed. */ }
+}
+
+/**
+ * Hands that copy, once, to the tab its own link opened. The tab that asked
+ * keeps its Plan and any pending Save, so one Save can never run in two tabs.
+ */
+export function openGuestPlanFromLink(local: DraftStorage | null, session: DraftStorage | null, attempt: string): void {
+  try {
+    const held = JSON.parse(local?.getItem(PLAN_LINK_SIGN_IN_KEY) ?? "null");
+    if (held?.attempt !== attempt) return;
+    local?.removeItem(PLAN_LINK_SIGN_IN_KEY);
+    if (!session || session.getItem(PLAN_SIGN_IN_KEY)) return;
+    for (const [key, value] of Object.entries(held.session as Record<string, string>)) session.setItem(key, value);
+    keepGuestPlanForSignIn(local, session);
+  } catch { /* A failed handoff must never interrupt sign-in. */ }
 }
 
 function ownedContinuation(session: DraftStorage | null, userId: string): PlanContinuation {

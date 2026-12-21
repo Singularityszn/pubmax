@@ -24,6 +24,7 @@ import { OPTIMISTIC_SPILL_STORAGE_KEY } from "@/lib/optimisticSpillPost";
 import { NIGHT_PROFILE_DEVICE_KEY } from "@/lib/nightProfileDeviceProvenance";
 import { markDeviceRsvpCommitted, readDeviceRsvpCommitment } from "@/lib/planInvite";
 import { readLegRouteOnMap, showLegRouteOnMap } from "@/lib/legRouteOnMap";
+import { beginAuthAttempt, captureAuthCallback } from "@/lib/authRedirect";
 import { bindPlanActionToSavedPlan, consumePlanActionReturn, finishPlanActionShare, keepGuestPlanForSignIn, ownedPlanActionReturn, planActionDefersHandleClaim, PLAN_ACTION_RETURN_PARAM, PLAN_SIGN_IN_KEY, preparePlanActionReturn, safePlanActionReturnTo, subscribePlanAction } from "@/lib/planSignIn";
 import { PLANNING_INTENT_STORAGE_KEY } from "@/lib/planStorageKeys";
 
@@ -173,6 +174,43 @@ describe("device account identity", () => {
     expect(session.getItem(PLANNING_INTENT_STORAGE_KEY)).toBe("guest intent");
     expect(local.getItem("pubmax_handle")).toBeNull();
     expect(session.getItem("pubmax:plan-sign-in:v1")).toBeNull();
+  });
+
+  it("opens the guest Plan in the new tab of its own emailed link, and never for another account", async () => {
+    async function guestAsksForLink() {
+      const local = fakeStorage({ "pubmaxx:plan-route-draft:v1": "guest route" });
+      const asking = fakeStorage({ "pubmax:plan-draft:v2": "guest request" });
+      const next = preparePlanActionReturn(local, asking, new URL("https://pubmaxxing.com/plan"))!;
+      const attempt = beginAuthAttempt("https://pubmaxxing.com/login", next, {
+        persistentStorage: local, tabStorage: asking, cryptoProvider: crypto,
+      });
+      if (!attempt.ok) throw new Error(attempt.message);
+      return { local, asking, id: attempt.id };
+    }
+    async function openLink(local: ReturnType<typeof fakeStorage>, attempt: string, userId: string) {
+      const tab = fakeStorage();
+      const captured = await captureAuthCallback(
+        `https://pubmaxxing.com/plan?_authCallback=1&_authAttempt=${attempt}#access_token=a&refresh_token=r`,
+        { persistentStorage: local, tabStorage: tab, lockManager: { request: async (_name: string, run: () => void) => run() } as unknown as LockManager },
+      );
+      bindDeviceAccountOwner(userId, local, tab);
+      captured?.releaseCoordination();
+      return { route: local.getItem("pubmaxx:plan-route-draft:v1"), request: tab.getItem("pubmax:plan-draft:v2"), tab };
+    }
+    const nothing = { route: null, request: null };
+
+    const own = await guestAsksForLink();
+    const opened = await openLink(own.local, own.id, "guest");
+    expect(opened).toMatchObject({ route: "guest route", request: "guest request" });
+    // The tab that asked keeps the pending Save, so it can never run twice.
+    expect(planActionDefersHandleClaim(opened.tab, "guest")).toBe(false);
+    expect(own.asking.getItem("pubmax:plan-draft:v2")).toBe("guest request");
+
+    const other = await guestAsksForLink();
+    expect(await openLink(other.local, crypto.randomUUID(), "stranger")).toMatchObject(nothing);
+    releaseDeviceAccountOwner(other.local, fakeStorage());
+    other.local.setItem("pubmaxx:plan-route-draft:v1", "a later guest's route");
+    expect(await openLink(other.local, other.id, "guest")).toMatchObject(nothing);
   });
 
   it("resumes the Plan action only for the intended tab, account and destination", () => {

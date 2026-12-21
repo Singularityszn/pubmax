@@ -519,6 +519,8 @@ async function guestAsksForEmailedLink(page: Page, door: 'header' | 'Lock it in'
     localStorage.setItem('pubmaxx:analytics-consent:v1', 'denied');
   });
   await page.goto('/plan');
+  // The next dev badge sits on the More door at this width.
+  await page.addStyleTag({ content: 'nextjs-portal { display: none; }' });
   await generate(page);
   const names = await page.locator('.planStop__name').allTextContents();
   if (door === 'header') await page.locator('.authUserNav .authCompactTrigger:visible').click();

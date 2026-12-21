@@ -1,3 +1,4 @@
+import { holdGuestPlanForLink, openGuestPlanFromLink } from "@/lib/planSignIn";
 import { bindPubVisitAttempt } from "@/lib/pubVisitReturn";
 import { canonicalAuthStartUrl, siteOrigin } from "@/lib/siteUrl";
 import { accountClaimReturnToFromUrl } from "@/lib/accountClaimReturnTo";
@@ -456,6 +457,7 @@ export function beginAuthAttempt(
       return { ok: false, message: AUTH_STORAGE_UNAVAILABLE_MESSAGE };
     }
     bindPubVisitAttempt(persistentStorage, destination.pathname + destination.search, id);
+    holdGuestPlanForLink(persistentStorage, tabStorage, id);
     return { ok: true, id, callbackUrl };
   } catch {
     return { ok: false, message: AUTH_STORAGE_UNAVAILABLE_MESSAGE };
@@ -786,6 +788,9 @@ async function capturePreparedAuthCallback(
           if (!captured.attempt.attemptId) {
             resolveOnce(captured);
             return;
+          }
+          if (captured.localAttemptOwned) {
+            openGuestPlanFromLink(persistentStorage, options.tabStorage ?? null, captured.attempt.attemptId);
           }
 
           let releaseLease = () => {};
