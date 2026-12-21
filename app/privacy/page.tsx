@@ -426,8 +426,8 @@ export default function PrivacyPage() {
           </li>
           <li>
             <strong>Photos near you:</strong>{" "}Near me on Photos rounds your
-            point and finds the 60 nearest pubs on your device. It sends the
-            list of those pubs, not the point, to our <code>/api/drink-wall</code>
+            point and finds the 60 nearest places on your device. It sends the
+            list of those places, not the point, to our <code>/api/drink-wall</code>
             {" "}route. The list still shows roughly where you are.
           </li>
           <li>
