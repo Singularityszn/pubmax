@@ -285,6 +285,7 @@
 
 .pubPage__section h2 {
   margin: 0;
+  scroll-margin-block-start: var(--space-5);
   font-size: var(--text-md);
 }
 

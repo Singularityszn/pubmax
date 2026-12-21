@@ -196,6 +196,13 @@ function formatRecordedPriceDay(day: string | null, full = false): string | null
   });
 }
 
+function pubPriceLink(prices: Awaited<ReturnType<typeof ukPriceBundleRowsFor>>, hasPints = false) {
+  if (prices.status === "ready" && authoritativeBundleRows(prices.rows).length > 0) {
+    return <a href="#pub-drinks-title">Drink prices</a>;
+  }
+  return hasPints ? <a href="#pub-pints-title">Pint prices</a> : null;
+}
+
 function PubDeals({ venueId }: { venueId: string }) {
   if (!publishedOffers.some((offer) => offer.venueId === venueId)) return null;
   return <Suspense fallback={null}><PubHappyHour venueId={venueId} /></Suspense>;
@@ -225,6 +232,7 @@ function BasePubPage({ pub, prices }: {
   prices: Awaited<ReturnType<typeof ukPriceBundleRowsFor>>;
 }) {
   const zero = prices.status === "ready" ? listedZeroDrink(prices.rows) : null;
+  const priceLink = pubPriceLink(prices);
   const pint = pub.kind === "pub" && !pub.unnamed ? pub.listedPint : null;
   const priceGbp = pint ? pint[0] / 100 : null;
   const mapHref = venueShareMapUrl(pub.id, formatSelectionHint(pub.lat, pub.lng));
@@ -247,7 +255,12 @@ function BasePubPage({ pub, prices }: {
                 }} />
               </PubVisitProvider>
             )}
-            {pub.address && <p>{pub.address}</p>}
+            {priceLink ? (
+              <ul className="pubPage__facts" aria-label="At a glance">
+                <li>{priceLink}</li>
+                {pub.address ? <li>{pub.address}</li> : null}
+              </ul>
+            ) : pub.address && <p>{pub.address}</p>}
           </div>}
           primary={<Link<string> data-pub-action="map" href={mapHref} prefetch={false}>Open on the map</Link>}
         />
@@ -455,7 +468,8 @@ async function renderPub(venue: Venue) {
   const amenities = AMENITIES.filter(({ key }) =>
     status[key] === "known-true" || (key === "nonAlcoholic" && record.zero),
   );
-  const { priceVenue, bundle, publishedPrice } = record;
+  const { priceVenue, bundle, publishedPrice, prices, shownPints } = record;
+  const priceLink = pubPriceLink(prices, shownPints.length > 0);
   const listedPint = publishedPrice.publishedPint;
   const band = venue.priceBand === undefined ? null : BANDS[venue.priceBand];
   const hours = venue.openingHours;
@@ -487,8 +501,14 @@ async function renderPub(venue: Venue) {
                 id: venue.id, name: venue.name, latitude: venue.latitude, longitude: venue.longitude,
                 priceGbp: listedPint?.priceGbp ?? null,
               }} />}
-              {band || listed || venue.address ? (
+              {priceLink || venue.menuUrl || band || listed || venue.address ? (
                 <ul className="pubPage__facts" aria-label="At a glance">
+                  {priceLink ? <li>{priceLink}</li> : null}
+                  {venue.menuUrl ? (
+                    <li>
+                      <a data-pub-action="menu" href={venue.menuUrl} target="_blank" rel="noopener noreferrer">Pub menu</a>
+                    </li>
+                  ) : null}
                   {band ? <li>{priceBandLabel(band)} for the area</li> : null}
                   {listed ? (
                     <li>
@@ -550,9 +570,6 @@ async function renderPub(venue: Venue) {
             ) : null}
             {venue.website ? (
               <a className="pubPage__action" href={venue.website} target="_blank" rel="noopener noreferrer">Website</a>
-            ) : null}
-            {venue.menuUrl ? (
-              <a className="pubPage__action" data-pub-action="menu" href={venue.menuUrl} target="_blank" rel="noopener noreferrer">Menu</a>
             ) : null}
             <SaveToListControl key={venue.id} venueId={venue.id} venueName={venue.name} venueKind={venue.kind} compact />
           </div>
