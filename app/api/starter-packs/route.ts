@@ -10,10 +10,8 @@
 //
 // The optional viewer makes the response personalised and `no-store`. The gate ("offer packs to somebody following
 // fewer than three accounts") has to be answered by the read that lists the
-// packs, because the fail-soft `/api/profiles/[handle]/following` returns an
-// empty list for BOTH "follows nobody" and "could not check", and a surface
-// that read the second as the first would push starter packs at a drinker with
-// a full lot. So `viewerFollowing` is TRI-STATE here: a number, or null meaning
+// packs: a surface that took "could not check" for "follows nobody" would push
+// starter packs at a drinker with a full lot. So `viewerFollowing` is TRI-STATE here: a number, or null meaning
 // nobody asked or the read could not answer. `viewerNeedsStarterPacks` renders
 // nothing for null.
 

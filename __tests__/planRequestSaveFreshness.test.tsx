@@ -41,6 +41,7 @@ vi.mock("@/components/wanted/WantedPlanChips", () => ({ default: () => null }));
 vi.mock("@/components/plan/PlanRouteMiniMap", () => ({ default: () => null }));
 vi.mock("@/lib/analytics", () => ({ trackEvent: () => undefined, trackMeaningfulCoreAction: () => undefined, laneSourceFromSearch: () => null }));
 import { settlePlanComposer as settle } from "./helpers/planComposerHarness";
+import { startNewRequest } from "./helpers/planRequestQuestion";
 import { defaultLondonStartInput, PLAN_INTAKE_STORAGE_KEY, readPlanIntakeDraftWithMetadata } from "@/lib/planIntake";
 import { PLAN_DRAFT_V2_KEY, readPlanDraftEnvelope, writePlanDraftEnvelope } from "@/lib/planDraft";
 import { PLAN_ROUTE_DRAFT_KEY, PLAN_ROUTE_DRAFT_V2_KEY } from "@/lib/planRouteDraft";
@@ -572,6 +573,7 @@ it("gives a fresh confirmed URL Ask priority over recovered Tune authority", asy
   window.history.replaceState({}, "", `/plan?query=${encodeURIComponent(query)}`);
   advance(2000);
   await remountComposer();
+  await startNewRequest();
   await openTune();
   expect(document.querySelector<HTMLInputElement>("#plan-concierge-query")?.value).toBe(query);
   await sortAgainFromTune();
@@ -688,6 +690,7 @@ it("clears recovered authority before the first automatic URL Ask generation", a
   window.history.replaceState({}, "", `/plan?query=${encodeURIComponent(query)}`);
   advance(2000);
   await remountComposer();
+  await startNewRequest();
   await vi.waitFor(() => expect(fetchMock.mock.calls.some(([input]) => String(input).includes("/api/plans/generate"))).toBe(true));
   const post = fetchMock.mock.calls.filter(([input]) => String(input).includes("/api/plans/generate"))[0]!;
   const request = JSON.parse(String(post[1]?.body));

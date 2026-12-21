@@ -5,6 +5,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, onTestFinished, vi } from "vitest";
 import PlanComposer from "@/components/plan/PlanComposer";
 import { openPlanSuggestions, settlePlanComposer as settle } from "./planComposerHarness";
+import { startNewRequest } from "./planRequestQuestion";
 import { createPlanIntakeDraft, nextLondonOccurrenceIso, PLAN_INTAKE_STORAGE_KEY, readPlanIntakeDraftWithMetadata, reopenPlanIntakeStep, skipRemainingPlanIntake, writePlanIntakeDraft } from "@/lib/planIntake";
 import { PLAN_DRAFT_KEY, PLAN_DRAFT_V2_KEY, readPlanDraftEnvelope, writePlanDraftEnvelope } from "@/lib/planDraft";
 import { rememberPlanHostName } from "@/lib/planHostName";
@@ -253,6 +254,7 @@ export async function confirmFreshAsk(channel: "url" | "session", query: string)
     sessionStorage.setItem(ASK_PLAN_DRAFT_STORAGE_KEY, JSON.stringify({ query }));
   }
   await remountComposer();
+  if (channel === "url") await startNewRequest();
 }
 
 export function seedTimedRoute(timeWindow: "after-work" | "evening" | "late", input: string): void {
