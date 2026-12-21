@@ -33,7 +33,7 @@ async function resolveFinalPint(
   terminalVenueId: string | null,
   fallbackVenueId: string | null,
   venueNames: Map<string, string>,
-): Promise<{ pints: RecapPint[]; lastTrain: RecapLastTrain | null }> {
+): Promise<{ pints: RecapPint[]; lastTrain: RecapLastTrain | null; pintUnread?: true }> {
   if (!finalPintDropId) return { pints: [], lastTrain: null };
   const venueId = terminalVenueId ?? fallbackVenueId;
   if (!venueId) return { pints: [], lastTrain: null };
@@ -56,14 +56,14 @@ async function resolveFinalPint(
       lastTrain: { dropCreatedAt: drop.createdAt, leaveByIso: drop.leaveByIso ?? null, decision: drop.lastTrainDecision ?? null },
     };
   } catch {
-    // A pint-store outage never blocks the memory — the section simply omits.
-    return { pints: [], lastTrain: null };
+    // A pint-store outage never blocks the memory. The recap says that it could not read the pint.
+    return { pints: [], lastTrain: null, pintUnread: true };
   }
 }
 
 type RecapAssembly =
   | { completed: false; stopCount: number }
-  | { completed: true; stopCount: number; view: RecapView; shareText: string };
+  | { completed: true; stopCount: number; view: RecapView; shareText: string; pintUnread?: true };
 
 /**
  * Three-way, for the same reason `planStore.read` is: a read we could not RUN
@@ -98,7 +98,7 @@ export async function assembleMemberRecap(id: string): Promise<RecapAssemblyResu
   const canonicalStops = completion.routeSnapshot.slice().sort((left, right) => left.position - right.position);
   const venueNames = new Map(canonicalStops.map((stop) => [stop.venueId, stop.venueName] as const));
   const fallbackVenueId = canonicalStops.at(-1)?.venueId ?? null;
-  const { pints, lastTrain } = await resolveFinalPint(
+  const { pints, lastTrain, pintUnread } = await resolveFinalPint(
     completion.finalPintDropId,
     completion.terminalVenueId,
     fallbackVenueId,
@@ -123,6 +123,6 @@ export async function assembleMemberRecap(id: string): Promise<RecapAssemblyResu
 
   return {
     status: "ready",
-    assembly: { completed: true, stopCount: canonicalStops.length, view, shareText },
+    assembly: { completed: true, stopCount: canonicalStops.length, view, shareText, ...(pintUnread ? { pintUnread } : {}) },
   };
 }

@@ -4,13 +4,17 @@ vi.mock("@/lib/supabase", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/supabase")>();
   return { ...actual, isSupabaseConfigured: () => false };
 });
-const completionRead = vi.hoisted(() => ({ fails: false }));
+const completionRead = vi.hoisted(() => ({ fails: false, finalPintDropId: null as string | null }));
 vi.mock("@/lib/planStore", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/planStore")>();
   return {
     ...actual,
-    planCompletionResult: async (id: string) =>
-      completionRead.fails ? { ok: false, error: "error" } : actual.planCompletionResult(id),
+    planCompletionResult: async (id: string) => {
+      if (completionRead.fails) return { ok: false, error: "error" };
+      const result = await actual.planCompletionResult(id);
+      if (!result.ok || !result.completion || !completionRead.finalPintDropId) return result;
+      return { ok: true, completion: { ...result.completion, finalPintDropId: completionRead.finalPintDropId } };
+    },
   };
 });
 vi.mock("@/lib/authServer", () => ({
@@ -19,6 +23,7 @@ vi.mock("@/lib/authServer", () => ({
 
 import { GET as READ_RECAP, POST as SAVE_RECAP } from "@/app/api/plans/[id]/recap/route";
 import { __resetNightMemoryStore, listNightMemories, listNightMoments } from "@/lib/nightMemoryStore";
+import { pintDropsStore } from "@/lib/pintDropsStore";
 import { pendingPlanRecapFromCompletion } from "@/lib/planRecap";
 import { __resetPendingPlanRecapStore } from "@/lib/pendingPlanRecapStore";
 import { __resetMemoryPlans, planStore } from "@/lib/planStore";
@@ -75,8 +80,16 @@ describe("completed Plan recap promotion", () => {
     expect(failed.status).toBe(503);
     expect(await failed.json()).toMatchObject({ code: "PLAN_STORE_UNAVAILABLE", retryable: true });
 
-    const retried = await readAsMember();
-    expect(await retried.json()).toMatchObject({ visibility: "member", completed: true, stopCount: 3 });
+    // The last pint of the night: a failed read says so, and the rest of the recap still opens.
+    completionRead.finalPintDropId = "drop-last";
+    const listVisible = vi.spyOn(pintDropsStore(), "listVisible").mockRejectedValueOnce(new Error("store down"));
+    expect(await (await readAsMember()).json()).toMatchObject({ completed: true, pintUnread: true, view: { pints: [] } });
+    listVisible.mockRestore();
+    completionRead.finalPintDropId = null;
+
+    const retried = await (await readAsMember()).json();
+    expect(retried).toMatchObject({ visibility: "member", completed: true, stopCount: 3 });
+    expect(retried).not.toHaveProperty("pintUnread");
   });
 
   it("returns a bad request for a signed-in recap without a JSON object", async () => {

@@ -104,13 +104,15 @@ export default async function PublicRecapPage({ params }: Props) {
     }),
   );
 
-  const pintVenueIds = src.moments.filter((m) => m.kind === "pint_drop" && m.venueId).map((m) => m.venueId as string);
-  const pintRead = await resolvePintDrops(pintVenueIds);
+  const pintMoments = src.moments.filter((m) => m.kind === "pint_drop");
+  const pintRead = await resolvePintDrops(pintMoments.map((m) => m.venueId ?? ""));
+  // A pint that the read did not return, such as a hidden one, is missing from the total too.
+  const everyPintRead = pintRead.complete && pintMoments.every((m) => pintRead.byId.has(m.pintDropId ?? ""));
 
   const view = composeRecapFromPublishedStory({ story: src.story, moments: src.moments, pintDropsById: pintRead.byId, venueNames });
   if (!view) notFound();
-  // A total that misses a pub we could not read would pass for the whole night's spend.
-  const totalGbp = pintRead.complete ? view.stats.totalGbp : null;
+  // A total that misses a pint would pass for the whole night's spend.
+  const totalGbp = everyPintRead ? view.stats.totalGbp : null;
 
   // composeRecapFromPublishedStory refuses a private story, so anything that
   // renders here is one of the two published visibilities. The narrowing is
@@ -255,7 +257,7 @@ export default async function PublicRecapPage({ params }: Props) {
               </li>
             ))}
           </ul>
-          {pintRead.complete ? null : (
+          {everyPintRead ? null : (
             <p className="recapPint__note">We could not read every pint price, so we have left out the total.</p>
           )}
         </section>
