@@ -29,6 +29,7 @@ import { usePathname, useRouter } from "next/navigation";
 import type { Session, User } from "@supabase/supabase-js";
 
 import AuthAccountBannedNotice from "@/components/auth/AuthAccountBannedNotice";
+import { useOwnerPlanHold } from "@/components/auth/useOwnerPlanHold";
 import IdentityNudge from "@/components/identity/IdentityNudge";
 import { LOGIN_ADD_ACCOUNT_PARAM, markArrival, parseAddAccount, takeChosenIntent } from "@/lib/arrivalWelcome";
 import { forgetCurrentIdentityRead } from "@/lib/currentIdentityRead";
@@ -85,7 +86,6 @@ import {
   bindDeviceAccountOwner,
   clearDepartedTabSession,
   deviceAccountOwner,
-  markDeviceOwnerAway,
   emitDeviceIdentityChanged,
   liveAccountDeparted,
   releaseDeviceAccountOwner,
@@ -426,7 +426,7 @@ export function AuthProvider({
   useEffect(() => {
     setProviderAuthState("supabase", configured ? "unresolved" : "signed-out");
   }, [configured]);
-  useEffect(() => { if (providerAuthState === "signed-out") markDeviceOwnerAway(browserLocalStorage()); }, [providerAuthState]);
+  useOwnerPlanHold(providerAuthState);
   useEffect(() => {
     if (!session || !nativePlatform() || !planPushEnabled(session.user.id)) return;
     void import("@/lib/nativePush").then(({ refreshNativePlanPushRegistration }) => refreshNativePlanPushRegistration()).catch(() => undefined);

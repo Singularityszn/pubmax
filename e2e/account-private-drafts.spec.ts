@@ -270,42 +270,67 @@ for (const width of [390, 1440]) {
 }
 
 for (const width of [390, 1440]) {
-  test(`provider sign-out keeps A's Plan route for A only, and B's sign-in clears it at ${width}px`, async ({ page }) => {
+  test(`provider sign-out keeps A's Plan route for A only, whatever a visitor types, and B's sign-in clears it at ${width}px`, async ({ page }) => {
     const auth = await setup(page, width);
     const stops = page.locator('.planStop__name');
+    const field = page.getByRole('textbox', { name: PLAN_FIELD, exact: true });
     await settledPlan(page, '/plan', 'A');
     await openPlanSuggestions(page);
-    await page.getByRole('textbox', { name: PLAN_FIELD, exact: true }).fill('Three pubs in Soho');
+    await field.fill('Three pubs in Soho');
     await page.getByRole('button', { name: 'Plan it', exact: true }).click();
     await expect(stops).toHaveCount(3);
     const route = await stops.allTextContents();
-    const saved = () => page.evaluate(() => ['pubmaxx:plan-route-draft:v1', 'pubmax:plan-route-draft:v2', 'pubmax:plan-intake:v1'].map(key => localStorage.getItem(key)));
-    await expect.poll(async () => (await saved())[0]).not.toBeNull();
+    await expect.poll(() => page.evaluate(() => localStorage.getItem('pubmaxx:plan-route-draft:v1'))).not.toBeNull();
     await shot(page, `route-a-${width}`);
-    await signOutForReal(page, auth);
-    const kept = await saved();
     await page.addInitScript(() => {
       const seen = () => { if (document.querySelector('.planStop__name')) document.documentElement.dataset.sawStop = 'yes'; };
       new MutationObserver(seen).observe(document, { childList: true, subtree: true });
     });
-    await settledPlan(page, '/plan', null);
-    await shot(page, `route-signed-out-${width}`);
-    await expect(stops).toHaveCount(0);
-    for (const name of route) await expect(page.locator('body')).not.toContainText(name);
-    await expect(page.locator('body')).not.toContainText('Your draft is back.');
-    expect(await page.evaluate(() => document.documentElement.dataset.sawStop)).toBeUndefined();
-    expect(await saved()).toEqual(kept);
-    await signInAgain(page, auth, 'A');
-    await page.goto('/plan');
-    await expectTabOwner(page, 'A');
-    await expect(stops).toHaveText(route);
-    await expect(page.getByRole('alert').filter({ hasText: /restored|changed/ })).toHaveCount(0);
-    await shot(page, `route-back-for-a-${width}`);
+    async function expectNothingOfA() {
+      await expect(stops).toHaveCount(0);
+      for (const name of route) await expect(page.locator('body')).not.toContainText(name);
+      await expect(page.locator('body')).not.toContainText('Your draft is back.');
+    }
+    async function visitorTypes(letter: string) {
+      await openPlanSuggestions(page);
+      await field.fill(letter);
+      await expect.poll(() => page.evaluate(() => sessionStorage.getItem('pubmax:plan-draft:v2'))).toContain(`"conciergeQuery":"${letter}"`);
+    }
+    async function expectRouteBack(name: string) {
+      await expect(stops).toHaveText(route);
+      await expect(page.getByRole('alert').filter({ hasText: /restored|changed/ })).toHaveCount(0);
+      await shot(page, `${name}-${width}`);
+    }
+
+    await test.step('a visitor loads Plan, types and loads it again', async () => {
+      await signOutForReal(page, auth);
+      for (const letter of ['v', 'w']) {
+        await settledPlan(page, '/plan', null);
+        await expectNothingOfA();
+        expect(await page.evaluate(() => document.documentElement.dataset.sawStop)).toBeUndefined();
+        await shot(page, `route-signed-out-${width}`);
+        await visitorTypes(letter);
+      }
+      await signInAgain(page, auth, 'A');
+      await page.goto('/plan');
+      await expectTabOwner(page, 'A');
+      await expectRouteBack('route-back-for-a');
+    });
+    await test.step('the session ends and returns while Plan stays open', async () => {
+      await signOutForReal(page, auth);
+      await expectNothingOfA();
+      await visitorTypes('x');
+      await addSessionHint(page, page.url(), 'A');
+      await auth.signedInAs('A');
+      await provider(page, 'A');
+      await expectRouteBack('route-back-open-page');
+    });
     await signOutForReal(page, auth);
+    await visitorTypes('y');
     await signInAgain(page, auth, 'B');
-    expect(await saved()).toEqual([null, null, null]);
     await settledPlan(page, '/plan', 'B');
-    await expect(stops).toHaveCount(0);
+    await expectNothingOfA();
+    expect(await page.evaluate(names => JSON.stringify([{ ...localStorage }, { ...sessionStorage }]).split(names[0]!).length, route)).toBe(1);
     await shot(page, `route-b-${width}`);
   });
 }

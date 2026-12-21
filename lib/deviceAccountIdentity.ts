@@ -38,6 +38,7 @@ import { COMMENT_DRAFT_PREFIX } from "@/lib/socialDrafts";
 import { showLegRouteOnMap } from "@/lib/legRouteOnMap";
 import { forgetOutingSteps } from "@/lib/outingStepsSession";
 import { PLAN_ONBOARDING_ALTERNATIVE_KEY } from "@/lib/planDraftStorage";
+import { giveBackOwnerPlan, PLAN_OWNER_HOLD_KEY, setAsideOwnerPlan } from "@/lib/planOwnerHold";
 import { PLAN_ACTION_RETURN_KEY, PLAN_SIGN_IN_KEY, PUB_IMPORT_REVIEW_KEY, takeGuestPlanForSignIn, restoreGuestPlanAfterSignIn } from "@/lib/planSignIn";
 import { ASK_PLAN_DRAFT_STORAGE_KEY } from "@/lib/ask/types";
 
@@ -46,7 +47,6 @@ export const DEVICE_ACCOUNT_OWNER_KEY = "pubmax_account_owner";
 export const LAST_CREW_STORAGE_KEY = "pubmax-last-crew-v1";
 export const NEAR_DRINK_FILTERS_KEY = "pubmax:near-drink:v1";
 const TAB_ACCOUNT_OWNER_KEY = "pubmax:tab-account-owner:v1";
-const DEVICE_OWNER_AWAY_KEY = "pubmax:account-owner-away:v1";
 
 /** Same-tab notice that the device identity set changed under a reader. */
 export const DEVICE_IDENTITY_CHANGED_EVENT = "pubmax:device-identity-changed";
@@ -79,6 +79,7 @@ export const DEVICE_IDENTITY_LOCAL_KEYS = [
   "pubmaxx:plan-route-draft:v1",
   "pubmax:plan-route-draft:v2",
   "pubmax:plan-intake:v1",
+  PLAN_OWNER_HOLD_KEY,
   // The Pub Pal this browser last saved (lib/localPal.ts): its name and
   // portrait stand in the dock, on the map and on the recap postcard.
   "pubmax_pub_pal_v1",
@@ -105,6 +106,7 @@ export const DEVICE_IDENTITY_SESSION_KEYS = [
   "pubmaxx:plan-draft:v1",
   "pubmax:plan-draft:v2",
   PLAN_ONBOARDING_ALTERNATIVE_KEY,
+  PLAN_OWNER_HOLD_KEY,
   // Private turn orders for this account's Rounds, kept only in this tab.
   "pubmax:wild-round-rota:v1",
   // Who a referral asked the arriving account to follow back.
@@ -201,7 +203,7 @@ export function clearDeviceAccountSessionArtifacts(session: SweepableStorage | n
   showLegRouteOnMap(null);
   if (!preservePlan) removeKey(session, TAB_ACCOUNT_OWNER_KEY);
   for (const key of DEVICE_IDENTITY_SESSION_KEYS) {
-    if (preservePlan && [PUB_IMPORT_REVIEW_KEY, "pubmaxx:plan-draft:v1", "pubmax:plan-draft:v2", PLAN_ONBOARDING_ALTERNATIVE_KEY, "pubmax:ask-plan-draft:v1", PLANNING_INTENT_STORAGE_KEY].includes(key)) continue;
+    if (preservePlan && [PUB_IMPORT_REVIEW_KEY, "pubmaxx:plan-draft:v1", "pubmax:plan-draft:v2", PLAN_ONBOARDING_ALTERNATIVE_KEY, PLAN_OWNER_HOLD_KEY, "pubmax:ask-plan-draft:v1", PLANNING_INTENT_STORAGE_KEY].includes(key)) continue;
     removeKey(session, key);
   }
   removePrefixed(session, DEVICE_IDENTITY_SESSION_PREFIXES);
@@ -242,14 +244,15 @@ export function bindDeviceAccountOwner(
   session: SweepableStorage | null = null,
 ): boolean {
   if (!userId) return false;
-  removeKey(local, DEVICE_OWNER_AWAY_KEY);
   const previousOwner = readKey(local, DEVICE_ACCOUNT_OWNER_KEY);
   const tabOwner = readKey(session, TAB_ACCOUNT_OWNER_KEY);
   if (previousOwner === userId) {
     const tabOwnerChanged = tabOwner !== null && tabOwner !== userId;
     if (tabOwnerChanged) clearDepartedTabSession(session);
     writeKey(session, TAB_ACCOUNT_OWNER_KEY, userId);
-    restoreGuestPlanAfterSignIn(takeGuestPlanForSignIn(local, session, userId), local, session, userId);
+    const current = takeGuestPlanForSignIn(local, session, userId);
+    giveBackOwnerPlan(local, session, userId, current !== null);
+    restoreGuestPlanAfterSignIn(current, local, session, userId);
     return tabOwnerChanged;
   }
   const bookmark = previousOwner === null ? readPubSave(local) : null;
@@ -280,7 +283,6 @@ export function releaseDeviceAccountOwner(
   removePrefixed(session, [PLAN_INVITE_JOIN_HOLD_PREFIX]);
   clearDeviceAccountArtifacts(local, session);
   removeKey(local, DEVICE_ACCOUNT_OWNER_KEY);
-  removeKey(local, DEVICE_OWNER_AWAY_KEY);
 }
 
 /**
@@ -305,19 +307,9 @@ export function deviceAccountOwner(local: WritableStorage | null): string | null
   return owner ? owner : null;
 }
 
-/** Records when the owner's session was first seen to have ended. */
-export function markDeviceOwnerAway(local: WritableStorage | null): void {
-  if (!deviceAccountOwner(local) || readKey(local, DEVICE_OWNER_AWAY_KEY)) return;
-  writeKey(local, DEVICE_OWNER_AWAY_KEY, String(Date.now()));
-}
-
-/**
- * When the owner left this device, or null when nobody owns it. An owner with
- * no recorded departure still owns everything stored up to this read.
- */
-export function deviceOwnerAwaySince(local: WritableStorage | null): number | null {
-  if (!deviceAccountOwner(local)) return null;
-  return Number(readKey(local, DEVICE_OWNER_AWAY_KEY)) || Date.now();
+/** Nobody is signed in here: the ordinary Plan keys now belong to a visitor. */
+export function setAsideDeviceOwnerPlan(local: WritableStorage | null, session: WritableStorage | null): void {
+  setAsideOwnerPlan(local, session, deviceAccountOwner(local), readKey(session, TAB_ACCOUNT_OWNER_KEY) !== null);
 }
 
 /** Another tab can change the shared owner before this tab's provider catches up. */
