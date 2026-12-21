@@ -1,8 +1,11 @@
 // @vitest-environment jsdom
+import { act, createElement } from "react";
+import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { useShownPlanRecords } from "@/components/plan/useTabPlan";
 import { prepareAuthCallbackSession } from "@/lib/authCallbackClient";
-import { bindDeviceAccountOwner, markGuestTab, releaseDeviceAccountOwner } from "@/lib/deviceAccountIdentity";
+import { bindDeviceAccountOwner, DEVICE_ACCOUNT_OWNER_KEY, markGuestTab, releaseDeviceAccountOwner, setAsideDeviceOwnerPlan } from "@/lib/deviceAccountIdentity";
 import { GUEST_PLAN_CHECK_MS, guestPlanCheckedFirst, readGuestPlanCheck } from "@/lib/guestPlanCheck";
 import { LINK_SIGN_IN_KEY, noteLinkSignIn, noteTabAttempt, noteTabSignIn } from "@/lib/guestPlanProof";
 import { PLAN_ONBOARDING_ALTERNATIVE_KEY } from "@/lib/planDraftStorage";
@@ -69,6 +72,15 @@ it.each(["this tab", "their own link"])("keeps an older plan that only 'Restore 
   arrive("SIGNED_IN", { user: { id: "user-a" } });
   if (door !== "this tab") proof("user-a");
   expect(JSON.parse(sessionStorage.getItem(PLAN_ONBOARDING_ALTERNATIVE_KEY) ?? "{}").owner).toBe("user-a");
+});
+
+it.each([false, true])("takes a route from the device only when the page shows it (%s), not while it still waits for the proof", (shown) => {
+  localStorage.setItem(ROUTE, "a route on the device");
+  const root = createRoot(document.createElement("div"));
+  act(() => root.render(createElement(function Page() { useShownPlanRecords(true, shown, "1"); return null; })));
+  act(() => root.unmount());
+  keepGuestPlanForSignIn(localStorage, sessionStorage);
+  expect(sessionStorage.getItem("pubmax:plan-sign-in:v1")?.includes("a route on the device")).toBe(shown);
 });
 
 it("gives a phone that slept through the wait one more", () => {
@@ -163,6 +175,18 @@ describe("the device's half of the Plan, with no open form to save it again", ()
     const tabs = [otherTab(), sessionStorage];
     for (const tab of last === "the asking tab" ? tabs : tabs.reverse()) bindDeviceAccountOwner("user-a", localStorage, tab);
     expect(localStorage.getItem(ROUTE)).toBe("guest route, edited");
+  });
+
+  it("is the asking tab's for an owner who comes back through the link, and not what a visitor left on the device", () => {
+    localStorage.clear();
+    localStorage.setItem(DEVICE_ACCOUNT_OWNER_KEY, "user-a");
+    setAsideDeviceOwnerPlan(localStorage, sessionStorage);
+    save(sessionStorage, "the owner's new route");
+    askForLink();
+    save(otherTab(), "a visitor's route");
+    noteLinkSignIn(localStorage, "guest-link", token("user-a"));
+    bindDeviceAccountOwner("user-a", localStorage, otherTab());
+    expect(localStorage.getItem(ROUTE)).toBe("the owner's new route");
   });
 
   it("stays when a new tab shows it, has no draft of its own yet, and signs in from the header", () => {

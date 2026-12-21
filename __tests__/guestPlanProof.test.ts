@@ -151,6 +151,37 @@ describe("a guest's Plan in this tab", () => {
     expect(JSON.stringify([...Array(local.length).keys()].map((index) => local.getItem(local.key(index)!)))).not.toContain("guest route");
   });
 
+  it.each(["sign-in", "emailed link"])("is the newer one when the same person signs in after a closed page cut their %s short, and its Save goes out", (cut) => {
+    const { local, session } = guestTab(true);
+    if (cut === "sign-in") holdGuestPlanForTabSignIn(local, session, token("user-a"));
+    else {
+      holdGuestPlanForLink(local, session, "guest-link", Date.now() + hour);
+      noteLinkSignIn(local, "guest-link", token("user-a"));
+    }
+    const next = sweepableStorage({ "pubmax:plan-draft:v2": "newer request" });
+    markGuestTab(local, next);
+    showTabPlan(local, next, { [ROUTE]: "newer route" });
+    keepGuestPlanForSignIn(local, next, { id: "save", path: "/plan", at: Date.now() });
+    noteTabSignIn(next, token("user-a"));
+    holdGuestPlanForTabSignIn(local, next, token("user-a"));
+    bindDeviceAccountOwner("user-a", local, sweepableStorage());
+    bindDeviceAccountOwner("user-a", local, next);
+    expect([local.getItem(ROUTE), planActionDefersHandleClaim(next, "user-a")]).toEqual(["newer route", true]);
+  });
+
+  it("stays in the tab that asked for the link when the link opens in a tab with a Plan of its own", () => {
+    const { local, session } = guestTab(true);
+    holdGuestPlanForLink(local, session, "guest-link", Date.now() + hour);
+    noteLinkSignIn(local, "guest-link", token("user-a"));
+    const opened = sweepableStorage();
+    markGuestTab(local, opened);
+    showTabPlan(local, opened, { [ROUTE]: "opened route" });
+    keepGuestPlanForSignIn(local, opened);
+    holdGuestPlanForTabSignIn(local, opened, token("user-a"));
+    bindDeviceAccountOwner("user-a", local, session);
+    expect(session.getItem("pubmax:plan-draft:v2")).toBe("guest request");
+  });
+
   it("gives a tab without proof nothing on a device that the account already bound", () => {
     const { local, second } = firstTabBinds("nobody");
     bindDeviceAccountOwner("user-a", local, second);

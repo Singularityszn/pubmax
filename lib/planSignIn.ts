@@ -209,8 +209,6 @@ export function putBackDeviceHalf(local: DraftStorage | null, plan: DeviceHalf |
   } catch { return false; }
 }
 
-/** A sign-in made in a tab itself, not through a link. */
-const TAB_ATTEMPT = "tab:";
 type LinkPlan = { attempt: string; expiresAt: number; plan: DeviceHalf };
 
 function readLinkPlan(local: DraftStorage | null): LinkPlan | null {
@@ -243,10 +241,10 @@ export function holdGuestPlanForTabSignIn(local: DraftStorage | null, session: D
   const marker = readMarker(session);
   const userId = tokenUserId(accessToken);
   if (!marker?.plan || marker.owner !== null || !userId) return () => {};
-  // The link or provider that this account came through already has its copy. One that a closed page left here does not count.
   const held = readLinkPlan(local);
-  if (held && !held.attempt.startsWith(TAB_ATTEMPT) && linkSignedIn(local, null, held.attempt, userId)) return () => {};
-  const id = `${TAB_ATTEMPT}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`;
+  // The copy may be from before this tab's Plan. A link that this account came through stays its proof.
+  const id = held && linkSignedIn(local, null, held.attempt, userId) ? held.attempt : globalThis.crypto?.randomUUID?.();
+  if (!id) return () => {};
   holdGuestPlanForLink(local, session, id, Date.now() + AUTH_ATTEMPT_TTL_MS);
   const takeBackSignIn = noteLinkSignIn(local, id, accessToken);
   return () => {
