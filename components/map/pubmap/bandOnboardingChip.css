@@ -84,9 +84,15 @@
     --band-story-bottom: 158px;
   }
 
-  /* The same link opens the Layers panel at the right edge (mapLayersControl.css). */
+  /* The same link opens the Layers panel at the right edge (mapLayersControl.css).
+     The Pub Pal chip stands there while the panel is closed (pubPal.css). */
   .mapStage:has(.mapLayersControl.isOpen) .bandOnboardingChip {
-    right: calc(14px + env(safe-area-inset-right, 0px) + 340px + 12px);
+    --band-story-lane: 340px;
+  }
+
+  .mapStage:has(.mapLayersControl.isOpen) .bandOnboardingChip,
+  body:has(.palSummon) .bandOnboardingChip {
+    right: calc(18px + env(safe-area-inset-right, 0px) + var(--band-story-lane, 240px) + 12px);
     left: 16px;
     width: auto;
     max-width: 420px;
