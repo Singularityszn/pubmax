@@ -16,6 +16,21 @@ const trackerTowns = [
 
 export const pubPintSources: readonly HarvestSource[] = [
   {
+    id: "london-pint-finder",
+    label: "London Pint Finder",
+    url: "https://londonpintfinder.com/",
+    publicListingPath: /^\/pub\/[a-z0-9-]+-(?:node|way|relation)[1-9]\d*\/$/,
+    kind: "price-listing",
+    firstParty: false,
+    nonFirstPartyException:
+      "The owner confirmed automated collection and commercial reuse of public UK price pages. Keep individual price facts only.",
+    access: {
+      allowed: true, checkedOn: "2026-12-20",
+      evidence: "Permission confirmed for this directory on 20 December 2026. The public pub pages passed the robots check.",
+    },
+    notes: "Use published menu prices. Never scale a bottle to a pint. Undated pint headlines can only fill a gap.",
+  },
+  {
     id: "pint-tracker-ni",
     label: "Pint Tracker",
     url: "https://www.pinttracker.com/pubs/northern-ireland",

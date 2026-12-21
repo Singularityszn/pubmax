@@ -551,15 +551,6 @@
   font-style: italic;
 }
 
-/* Photo — bounded, square-ish, lazy. */
-
-.feedPhoto {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
-
 /* Receipt fallback — a typographic card when there is no photo. Taste fix
    (feed card slim): the price used to be the ONLY thing you saw at a glance
    (3.05rem, centre stage); the pub identity now anchors the header above, so

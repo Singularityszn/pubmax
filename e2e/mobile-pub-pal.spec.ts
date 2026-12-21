@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 import { mkdir } from "node:fs/promises";
 
 import { PAL_ONBOARDING_SPECIES } from "../lib/pubPal";
+import { signInForPlanner } from "./helpers/authDoubles";
 
 // The chooser offers one button per onboarding species, so the spec reads the
 // closed list rather than restating it: adding the Circuit Robin to
@@ -19,6 +20,8 @@ const SPECIES_TITLES: Record<(typeof PAL_ONBOARDING_SPECIES)[number], string> = 
 test("route-first Pal chooser shows every companion and restores its five-step draft at 320px", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   await page.emulateMedia({ reducedMotion: "reduce" });
+  // A signed-out visitor meets "Sign in to ask Pal". The chooser is an account's.
+  await signInForPlanner(page);
   await page.goto("/pal");
 
   // The Pal is the front door (#1280): the meeting screen opens with its one

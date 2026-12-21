@@ -121,6 +121,7 @@ describe("discovery claims use complete same-row pint evidence", () => {
     expect(html).not.toContain("at null");
     const { generateMetadata } = await import("@/app/borough/[slug]/page");
     const metadata = await generateMetadata({ params: Promise.resolve({ slug: "havering" }) });
+    expect(metadata.title).toBe("Pubs in Havering");
     expect(metadata.description).not.toContain("Pints from");
     const { default: image } = await import("@/app/borough/[slug]/opengraph-image");
     const response = await image({ params: Promise.resolve({ slug: "havering" }) });

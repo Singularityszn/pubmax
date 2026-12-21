@@ -85,10 +85,10 @@
 //
 // Pure: no fs, no React. lib/cheapestHunt.server.ts wires the real reads.
 
-import { meetsPublishedPintBand } from "@/lib/priceRowEligibility.mjs";
 import type { Route } from "next";
 
 import { beerPintServing, effectiveBeerServing, isBeerPintBundleRow, isCiderLabel } from "@/lib/beerPintServing";
+import { meetsPublishedPintBand } from "@/lib/priceRowEligibility.mjs";
 import { headlineDrink } from "@/lib/headlineDrink";
 import { isNonAlcoholicDrink } from "@/lib/nonAlcoholicDrinks";
 
@@ -165,6 +165,8 @@ export type HuntPlaceResolver = (
 
 /** What the resolver reads, loaded by the server wiring. */
 export type HuntPlaceSources = {
+  /** Current public map names for regional price rows with no pub name. */
+  regionalPubNames?: ReadonlyMap<string, string>;
   /** Our London pub list, by venue id: the name a row may not state, the address and the point. */
   londonPubs: ReadonlyMap<string, { name: string; address: string; lat?: number; lng?: number }>;
   /** Every open national base pub, by venue id, with its own point and address. */
@@ -454,6 +456,25 @@ export function citiesWithUnnamedPints(
   return cities;
 }
 
+function huntPintRows(
+  rows: readonly UkPriceBundleRow[],
+  originalServings?: Map<UkPriceBundleRow, string | null | undefined>,
+): UkPriceBundleRow[] {
+  return authoritativeBundleRows(rows).flatMap((row) => {
+    if (!meetsPublishedPintBand(row)) return [];
+    if (!beerPintServing(row.category, row.servingSize, row.drinkLabel, true) || isNonAlcoholicDrink(row.drinkLabel ?? "")) return [];
+    const servingSize = effectiveBeerServing(row.category, row.servingSize ?? null, row.drinkLabel);
+    const normalized = { ...row, servingSize: servingSize ?? undefined };
+    originalServings?.set(normalized, row.servingSize);
+    return isBeerPintBundleRow(normalized) ? [normalized] : [];
+  });
+}
+
+export function huntNeedsPubName(rows: readonly UkPriceBundleRow[]): boolean {
+  const pints = huntPintRows(rows);
+  return pints.length > 0 && !pints.some((row) => row.name?.trim());
+}
+
 function bundlePubPints(
   byVenue: ReadonlyMap<string, readonly UkPriceBundleRow[]>,
   placeOf: HuntPlaceResolver,
@@ -462,14 +483,7 @@ function bundlePubPints(
   const pints: HuntPint[] = [];
   for (const [venueId, all] of byVenue) {
     const originalServings = new Map<UkPriceBundleRow, string | null | undefined>();
-    const pintRows = authoritativeBundleRows(all).flatMap((row) => {
-      if (!meetsPublishedPintBand(row)) return [];
-      if (!beerPintServing(row.category, row.servingSize, row.drinkLabel, true) || isNonAlcoholicDrink(row.drinkLabel ?? "")) return [];
-      const servingSize = effectiveBeerServing(row.category, row.servingSize ?? null, row.drinkLabel);
-      const normalized = { ...row, servingSize: servingSize ?? undefined };
-      originalServings.set(normalized, row.servingSize);
-      return isBeerPintBundleRow(normalized) ? [normalized] : [];
-    });
+    const pintRows = huntPintRows(all, originalServings);
     if (pintRows.length === 0) continue;
     const place = placeOf(venueId, pintRows);
     if (!place) continue;
@@ -537,7 +551,8 @@ export function huntPlaceResolver(sources: HuntPlaceSources): HuntPlaceResolver 
     }
     const cityId = cityIdFromVenueId(venueId);
     if (cityId) {
-      return { cityId, placeName: CITIES[cityId].displayName, pubName: null, address: null, point: null };
+      const pubName = sources.regionalPubNames?.get(venueId) ?? null;
+      return { cityId, placeName: CITIES[cityId].displayName, pubName, address: null, point: null };
     }
     const london = sources.londonPubs.get(venueId);
     const listed = typeof london?.lat === "number" && typeof london.lng === "number" ? { lat: london.lat, lng: london.lng } : null;

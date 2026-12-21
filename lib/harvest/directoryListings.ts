@@ -6,6 +6,7 @@ import { pintPageListings, type PintPagePack } from "@/lib/harvest/pintPageListi
 import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
 
 export const DIRECTORY_LISTINGS = [
+  { sourceId: "london-pint-finder", publisher: "London Pint Finder", file: "london_pint_finder.json" },
   { sourceId: "pint-tracker-ni", publisher: "Pint Tracker", file: "pint_tracker_ni.json" },
   { sourceId: "pinpint-uk", publisher: "PinPint", file: "pinpint_uk.json" },
   { sourceId: "unipints-uk", publisher: "UniPints", file: "unipints.json" },
@@ -24,12 +25,40 @@ type DirectoryPrice = {
   currency?: string;
   receiptSha256?: string;
   basis?: string;
+  dateBasis?: string;
+  headlineStatus?: string;
+  additional?: boolean;
   reportCount?: number;
   osmId?: string;
   readAt: string;
 };
 
 type DirectoryPack = { sourceId: string; source: string; readAt: string; rows: DirectoryPrice[] };
+
+function londonMenuMatches(row: DirectoryPrice, path: string) {
+  const osm = /^(node|way|relation)\/([1-9]\d*)$/.exec(row.osmId ?? "");
+  if (!osm || !path.endsWith("-" + osm[1] + osm[2] + "/")) return false;
+  const ref = osm[1]![0]! + osm[2]!;
+  // O'Neills at 37-38 Great Marlborough Street moved from its building to a
+  // venue node. The reviewed pair is the only exception to the exact OSM ID.
+  const redrawn = path === "/pub/oneills-way54666911/" && row.venueId === "venue-uk-n14178744656";
+  if (row.venueId.startsWith("venue-uk-") && row.venueId !== "venue-uk-" + ref && !redrawn) return false;
+  if (row.currency !== "GBP" || !/^[a-f0-9]{64}$/.test(row.receiptSha256 ?? "") ||
+      Math.round(row.priceGbp * 100) / 100 !== row.priceGbp) return false;
+  if (!/^(?:Pint|Glass|Bottle|Flight|Paddle|Cocktail|Not stated|(?:200|250|275|330|355|440|500|538|550)ml)$/.test(row.servingSize)) return false;
+  if (row.headlineStatus !== "exact" && row.headlineStatus !== "approx") return false;
+  const pint = row.servingSize === "Pint";
+  if (row.additional !== undefined && (row.additional !== true || !pint || row.category !== "beer")) return false;
+  if (pint && (row.headlineStatus !== "exact" || (row.category !== "beer" && row.category !== "other"))) return false;
+  if (row.basis === "headline" || row.basis === "other-drinks") {
+    return row.headlineStatus === "exact" && row.dateBasis === "read" && row.observedAt === row.readAt && row.checkedAge === "Page read" &&
+      (row.basis !== "headline" || pint);
+  }
+  // A packaged menu can carry an estimated headline, even in its structured data.
+  if (row.dateBasis !== undefined || !/^\d{4}-\d{2}-\d{2}$/.test(row.observedAt) ||
+      row.checkedAge !== "Menu as of " + row.observedAt) return false;
+  return row.basis === "packaged-menu" ? !pint : row.basis === "draught-menu" && row.headlineStatus === "exact";
+}
 
 function ukReportMatches(sourceId: string, row: DirectoryPrice, path: string) {
   if (row.currency !== "GBP" || !/^[a-f0-9]{64}$/.test(row.receiptSha256 ?? "")) return false;
@@ -59,6 +88,7 @@ export function directoryPriceRows(pack: DirectoryPack, sourceId: string): Direc
     try {
       const url = openDataSourceUrl(sourceId, row.sourceUrl);
       if (url.search || url.hash) return false;
+      if (sourceId === "london-pint-finder") return londonMenuMatches(row, url.pathname);
       if (sourceId === "pinpint-uk" || sourceId === "pint-tracker-ni") return ukReportMatches(sourceId, row, url.pathname);
       return sourceId === "unipints-uk"
         ? /^\/(?:pubs|pints)\/[a-z0-9-]+\/?$/.test(url.pathname) && row.servingSize === "Pint"

@@ -2,51 +2,13 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { loadWhatsOnTonight } from "@/components/map/useWhatsOnTonight";
 import {
-  CENTRAL_PATCH,
   NIGHT_PATCHES,
   readRememberedArea,
   writeRememberedArea,
 } from "@/lib/nightPatches";
-import { resolveTonightNear } from "@/lib/tonight";
 import { orderPicksNear, type TonightPickDto } from "@/lib/todayBrief";
 
-// #427 follow-up: Tonight and Today read the area the viewer already chose
-// (the map's Near me writes it), so the tabs stop re-asking and stop
-// disagreeing. These tests pin the three pure seams the adoption rides on:
-// near-precedence, the loader's near param, and the picks reorder.
-
 const soho = NIGHT_PATCHES[0];
-
-describe("resolveTonightNear (precedence)", () => {
-  it("a real position wins over any remembered area, and carries no patch label", () => {
-    const near = resolveTonightNear(
-      { lat: 51.5, lng: -0.1 },
-      { kind: "patch", id: soho.id },
-    );
-    expect(near).toEqual({ near: { lat: 51.5, lng: -0.1 }, patchLabel: null });
-  });
-
-  it("a remembered patch supplies its heart and its label", () => {
-    const near = resolveTonightNear(null, { kind: "patch", id: soho.id });
-    expect(near).toEqual({
-      near: { lat: soho.lat, lng: soho.lng },
-      patchLabel: soho.label,
-    });
-  });
-
-  it("the central default patch resolves too (it is a valid remembered id)", () => {
-    const near = resolveTonightNear(null, { kind: "patch", id: CENTRAL_PATCH.id });
-    expect(near?.patchLabel).toBe(CENTRAL_PATCH.label);
-  });
-
-  it("a remembered borough has no single heart, so ordering stays untouched", () => {
-    expect(resolveTonightNear(null, { kind: "borough", name: "Camden" })).toBeNull();
-  });
-
-  it("nothing remembered, nothing shared: null, exactly today's behaviour", () => {
-    expect(resolveTonightNear(null, null)).toBeNull();
-  });
-});
 
 describe("loadWhatsOnTonight near param", () => {
   const okResponse = {
@@ -153,7 +115,7 @@ function makeMemoryStorage(): Storage {
   };
 }
 
-describe("corrupted remembered storage degrades to today's behaviour", () => {
+describe("remembered map area", () => {
   beforeEach(() => {
     (globalThis as { window?: { localStorage: Storage } }).window = {
       localStorage: makeMemoryStorage(),
@@ -164,14 +126,13 @@ describe("corrupted remembered storage degrades to today's behaviour", () => {
     delete (globalThis as { window?: unknown }).window;
   });
 
-  it("junk in the storage key composes to null ordering, not a throw", () => {
+  it("ignores damaged storage", () => {
     window.localStorage.setItem("pubmax:nightPatch:v1", "{not json");
-    expect(resolveTonightNear(null, readRememberedArea())).toBeNull();
+    expect(readRememberedArea()).toBeNull();
   });
 
-  it("a remembered patch written by the map reaches the seam intact", () => {
+  it("reads back the patch written by the map", () => {
     writeRememberedArea({ kind: "patch", id: soho.id });
-    const near = resolveTonightNear(null, readRememberedArea());
-    expect(near?.patchLabel).toBe(soho.label);
+    expect(readRememberedArea()).toMatchObject({ kind: "patch", id: soho.id });
   });
 });

@@ -150,11 +150,11 @@ it("consumes a pending named area when the reader takes the camera before venue 
   }
 });
 
-it("keeps a deferred tour out of the pub list the reader already opened", async () => {
+it.each(["venue-list", "filters", "search", "drink", "layers"])("keeps the phone tour out of the open %s surface", async (id) => {
   localStorage.clear();
   sessionStorage.clear();
-  const list = { id: "venue-list", title: "List view" };
-  window.history.replaceState(stampMapSurfaceHistory(null, [list], ""), "", "/map");
+  vi.stubGlobal("matchMedia", () => ({ matches: true, addEventListener() {}, removeEventListener() {} }));
+  window.history.replaceState(stampMapSurfaceHistory(null, [{ id, title: id }], ""), "", "/map");
   const host = document.createElement("div");
   const root = createRoot(host);
   try {
@@ -164,6 +164,7 @@ it("keeps a deferred tour out of the pub list the reader already opened", async 
     expect(localStorage.getItem("pubmax-tour-v2-done")).toBeNull();
   } finally {
     await act(async () => root.unmount());
+    vi.unstubAllGlobals();
     localStorage.clear();
     sessionStorage.clear();
   }

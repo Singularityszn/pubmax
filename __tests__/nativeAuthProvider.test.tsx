@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { priceDraftForSignIn, takePriceAfterSignIn } from "@/lib/priceSignInDraft";
 import { act, createElement, useEffect } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import type { Session } from "@supabase/supabase-js";
@@ -437,6 +438,16 @@ describe("AuthProvider's installed iPhone OAuth consumer", () => {
     expect(container.textContent).toBe("signed-out");
   });
 
+  it("recovers the price draft only after the native provider installs its account", async () => {
+    const next = "/map/manchester?sel=venue-1&drink=wine&contribute=price";
+    const draft = priceDraftForSignIn("venue-1", "wine", "5.20", next);
+    await act(async () => { expect(await actions.signInWithGoogle(next, draft)).toEqual({ error: null }); });
+    expect(h.nativeOAuth.mock.calls[0]?.[0].options.redirectTo).not.toContain("5.20");
+    expect(h.navigate).toHaveBeenCalledWith(next);
+    expect(takePriceAfterSignIn("venue-1", "wine", replacement.user.id)).toBe("5.20");
+    expect(takePriceAfterSignIn("venue-1", "wine", replacement.user.id)).toBeNull();
+  });
+
   it("returns an existing account from the login page to its intended profile", async () => {
     window.history.replaceState(null, "", "/login?from=/u/you");
     await act(async () => { expect(await actions.signInWithGoogle("/u/you")).toEqual({ error: null }); });
@@ -605,10 +616,13 @@ describe("AuthProvider's installed iPhone OAuth consumer", () => {
   });
 
   it("keeps the signed-out state when the user cancels the native session", async () => {
+    const next = "/map/manchester?sel=venue-1&drink=wine&contribute=price";
+    const draft = priceDraftForSignIn("venue-1", "wine", "5.20", next);
     h.authenticate.mockRejectedValue(new Error("cancelled"));
-    await act(async () => { expect((await actions.signInWithGoogle()).error).toMatch(/could not be completed/); });
+    await act(async () => { expect((await actions.signInWithGoogle(next, draft)).error).toMatch(/could not be completed/); });
     expect(h.setSession).not.toHaveBeenCalled();
     expect(container.textContent).toBe("signed-out");
+    expect(takePriceAfterSignIn("venue-1", "wine", replacement.user.id)).toBeNull();
   });
 
   // A provider sign-in sends no link, so its failure may not blame one.

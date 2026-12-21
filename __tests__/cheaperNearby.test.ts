@@ -9,6 +9,7 @@ import {
   type CheaperNearbyEvidence,
 } from "@/lib/cheaperNearby";
 import { slimVenueToPin } from "@/lib/slimPins";
+import { cheaperListedPint } from "@/lib/cheaperListedPint";
 import type { VenuePriceLane } from "@/lib/venuePriceLane";
 import type { Venue } from "@/lib/venues";
 
@@ -31,6 +32,18 @@ function priced(prices: Record<string, number | null>) {
 
 describe("cheaperNearbyFor", () => {
   const harp = venue("harp", 0);
+
+  it("compares the page's listed pint with recent, located pints at other pubs", () => {
+    const row = { id: "here", name: "Here", priceGbp: 3, area: "Camden", on: "2026-12-01", at: [51.51, -0.1251] as [number, number] };
+    const here = { ...HERE, id: row.id, name: row.name, priceGbp: 5 };
+    const rows = [
+      row, { ...row, id: "old", on: "2023-01-01" }, { ...row, id: "unknown", at: undefined },
+      { ...row, id: "small", priceGbp: 4.81 }, { ...row, id: "missing", priceGbp: 0 },
+    ];
+    expect(cheaperListedPint(here, rows, "2026-12-05")).toBeNull();
+    expect(cheaperListedPint(here, [...rows, { ...row, id: "other", priceGbp: 4.8 }], "2026-12-05"))
+      .toMatchObject({ venueId: "other", evidence: { priceGbp: 4.8 } });
+  });
 
   it("does not recommend a permanently closed pub", () => {
     vi.useFakeTimers();

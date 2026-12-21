@@ -274,7 +274,39 @@ export function planGenerationEvidenceGaps(input: {
 }
 
 export function planEvidenceWarning(code: string): string {
-  return `Check ${code.replaceAll("_", " ")} before relying on this route.`;
+  switch (code) {
+    case "venue_density":
+    case "route_feasibility":
+      return "Check walking distances and pick a backup pub nearby.";
+    case "identity_conflict":
+    case "stale_review":
+    case "unreviewed_source":
+      return "Some details are unverified. Check each pub’s name and address.";
+    case "opening_hours":
+    case "current_opening_hours":
+      return "Look up opening times for each stop.";
+    case "amenity_coverage":
+      return "Check each pub has the facilities you need.";
+    case "venue_accessibility":
+      return "Ask each pub about access before you go.";
+    case "transport_anchor":
+    case "per_venue_transport":
+    case "terminal_get_home":
+      return "Find the nearest stops or stations and check the last service home.";
+    case "terminal_food":
+    case "food_terminal_specificity":
+      return "For food after the last pub, check the menu and kitchen hours.";
+    case "zero_proof_options":
+      return "Ask each pub which alcohol-free drinks it serves.";
+    case "get_in_estimates":
+      return "Ask if there’s room for your group when you plan to arrive.";
+    case "tonight_event_evidence":
+      return "Check what’s on at each pub tonight.";
+    case "live_weather":
+      return "Check the forecast if you’re counting on a beer garden.";
+    default:
+      return "Some details are unverified. Check the stops before you set off.";
+  }
 }
 
 /**

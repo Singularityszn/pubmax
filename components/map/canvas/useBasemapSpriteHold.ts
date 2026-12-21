@@ -6,17 +6,24 @@ type SpriteHoldMap = {
   getSprite(): readonly unknown[];
   setSprite(sprite: string): unknown;
   once(type: "style.load", listener: () => void): unknown;
+  hasImage(id: string): boolean;
+  removeImage(id: string): unknown;
+};
+
+type StandInMap = {
+  addImage(id: string, image: { width: number; height: number; data: Uint8Array }): unknown;
 };
 
 export type BasemapSpriteHold = {
   /** Wraps the map's own transformStyle and takes the sprite off a style loaded while the hold lasts. */
   transformStyle: (inner: maplibregl.TransformStyleFunction) => maplibregl.TransformStyleFunction;
   /**
-   * True while a taken sprite is not yet back. A missing basemap icon then gets
-   * no 1x1 stand-in: the sprite would later be written over that 1x1 atlas slot
-   * at full size. The tile still records the icon, and reloads when it lands.
+   * Answers a basemap image the style misses with a transparent pixel, so
+   * MapLibre does not warn. A stand-in added while the sprite is taken is
+   * removed before the sprite comes back: the sprite would otherwise be
+   * written over that 1x1 atlas slot at full size.
    */
-  holding: () => boolean;
+  standIn: (map: StandInMap, id: string) => void;
   /** Ends the hold and gives the taken sprite back to the map. */
   release: (map: SpriteHoldMap | null) => void;
 };
@@ -33,11 +40,14 @@ export type BasemapSpriteHold = {
 export function createBasemapSpriteHold(held: boolean): BasemapSpriteHold {
   let taken: string | null = null;
   let released = !held;
+  const heldStandIns = new Set<string>();
   const release: BasemapSpriteHold["release"] = (map) => {
     released = true;
     const sprite = taken;
     if (!sprite || !map) return;
     try {
+      for (const id of heldStandIns) if (map.hasImage(id)) map.removeImage(id);
+      heldStandIns.clear();
       // A theme swap since then loaded a style with its own sprite.
       if (map.getSprite().length === 0) map.setSprite(sprite);
       taken = null;
@@ -57,7 +67,10 @@ export function createBasemapSpriteHold(held: boolean): BasemapSpriteHold {
       delete rest.sprite;
       return rest;
     },
-    holding: () => taken !== null,
+    standIn: (map, id) => {
+      map.addImage(id, { width: 1, height: 1, data: new Uint8Array(4) });
+      if (taken !== null) heldStandIns.add(id);
+    },
     release,
   };
 }

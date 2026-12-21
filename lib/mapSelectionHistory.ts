@@ -1,3 +1,4 @@
+import { PUB_SAVE_PARAM } from "@/lib/pubSaveIntent";
 import { PINT_DROP_SERVING_PARAMS } from "@/lib/pintDropServing";
 
 // Selection-history sentinel model (trusted-handoff §4.6).
@@ -29,7 +30,7 @@ export type PubmaxSelectionHistory = {
 // Except for a named pub’s beer report, log is an independent map action.
 // Everything else (pubs, mode, plan, style, band, …) is owned passthrough
 // and is preserved on every rewrite.
-const SELECTION_PARAMS = ["sel", "accept", "src", "at", "table", "meet", "offer", "pairedPint", ...PINT_DROP_SERVING_PARAMS] as const;
+const SELECTION_PARAMS = ["sel", "accept", "src", "at", "table", "meet", "offer", PUB_SAVE_PARAM, "pairedPint", ...PINT_DROP_SERVING_PARAMS] as const;
 const ACCEPTANCE_PARAMS = ["accept", "src"] as const;
 
 export function isPairedPint(
@@ -157,6 +158,7 @@ export function browseSelectionUrl(
   if (params.get("pairedPint") !== venueId) params.delete("pairedPint");
   if (params.get("sel") !== venueId) {
     params.delete("offer");
+    params.delete(PUB_SAVE_PARAM);
     clearBrandReport(params);
     for (const key of PINT_DROP_SERVING_PARAMS) params.delete(key);
   }
