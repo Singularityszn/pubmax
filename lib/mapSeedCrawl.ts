@@ -59,7 +59,7 @@ export async function buildMapSeedWithCuratedCrawl(
   return {
     ...seeded,
     activeCrawl: null,
-    routeMapped: seeded.builtIds.length >= 2,
+    routeMapped: seeded.builtIds.length > 0,
   };
 }
 

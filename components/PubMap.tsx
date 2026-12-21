@@ -2979,7 +2979,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
     onRestore: restoreMapSurface,
     onReturnToMap: moveMapCameraTo,
     listViewport: mapViewport, listMap: liveMap, splitList: splitListShown(railViewport, mapCanvasErrored, mapCanvasUnavailable),
-    mappedRouteActive: routeForMap.length >= 2,
+    mappedRouteActive: routeForMap.length > 0,
     mappedRoutePending: routePending,
     selectedVenueRequestToken,
     onVenueClose: setCloseVenueRequestToken,

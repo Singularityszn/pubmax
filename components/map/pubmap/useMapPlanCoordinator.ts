@@ -47,7 +47,7 @@ function linkedClosures({ closedStops, builtIds }: Pick<InitialPlanState, "close
 function requestedWalk({ mode, builtIds, routeMapped, crawlId }: PlanRequest & { crawlId?: string }): string {
   if (mode !== "build") return "";
   if (crawlId) return `crawl:${crawlId}`;
-  return routeMapped && builtIds.length >= 2 ? builtIds.join(",") : "";
+  return routeMapped ? builtIds.join(",") : "";
 }
 
 /** How many walking-route links a mounted map adopted, and the pub the last one named. */
@@ -112,7 +112,7 @@ export function useMapPlanCoordinator(
   // sync never wrote; its own writes never overwrite the reader's stops or map
   // a walk they hid.
   const request = useMemo(() => buildMapSeed(search), [search]);
-  const requestKey = mapSeedNeedsCuratedCrawlLookup(search) ? requestedWalk(request) : "";
+  const requestKey = request.routeMapped || mapSeedNeedsCuratedCrawlLookup(search) ? requestedWalk(request) : "";
   const observedEntry = useRef<{ state: unknown; length: number; search: string } | null>(null);
   useEffect(() => {
     const entry = { state: window.history.state as unknown, length: window.history.length, search: window.location.search };
@@ -229,7 +229,7 @@ export function useMapPlanPresentation({
   const walk = mode === "build" ? activeCrawl?.walk : undefined;
   const routeIncomplete = mode === "build" && !walk && builtIds.length >= 2 && route.length < builtIds.length;
   const mappedWithGaps = routeMapped && routeIncomplete && (routePending || route.length > 0);
-  const routeMappedActive = mappedWithGaps || (routeMapped && (walk?.stops ?? route).length >= 2);
+  const routeMappedActive = mappedWithGaps || (routeMapped && (walk?.stops ?? route).length > 0);
   const walkForMap = routeMappedActive ? walk : undefined;
   const routeForMap = useMemo<MapRouteStop[]>(() => {
     if (!routeMappedActive) return activePlanRoute;

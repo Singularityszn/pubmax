@@ -133,7 +133,7 @@ export function buildMapSeed(search: string, _cityId: CityId = DEFAULT_CITY_ID):
     filters: filtersForCuratedCrawlHint(arrivalFilters, hintedAltStyle),
     altStyle: hintedAltStyle ?? seeded.altStyle,
     activeCrawl: null,
-    routeMapped: seeded.builtIds.length >= 2,
+    routeMapped: seeded.builtIds.length > 0,
   };
 }
 
@@ -1182,7 +1182,8 @@ export function builtStopCountFor(input: {
   routeMappedActive: boolean;
   builtCount: number;
 }): number {
-  return input.mode === "build" && !input.routeMappedActive ? input.builtCount : 0;
+  // One pub is still a crawl to add stops to, mapped or not.
+  return input.mode === "build" && (!input.routeMappedActive || input.builtCount === 1) ? input.builtCount : 0;
 }
 
 /**

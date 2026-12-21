@@ -1,6 +1,7 @@
 import type { MapRouteStop } from "@/lib/curatedWalk";
 import { MIN_ROUTE_CONTENT_PX, measureBottomSheetTop, whenBottomSheetSettles } from "./bottomSheetGeometry";
 import { projectedRouteCamera } from "./projectedRouteCamera";
+import { phoneDockHeight } from "./useOwnedRouteRefit";
 import { releaseOpeningFrame, restorePhoneOpeningPadding } from "./openingFrame";
 export { measureBottomSheetTop, whenBottomSheetSettles } from "./bottomSheetGeometry";
 import { fairPintRouteInsets } from "@/components/map/fairpint/fairPintRouteInsets";
@@ -111,7 +112,7 @@ export function useRouteCameraFraming({
     if (!mapReady || routePending) return;
     const userOwned = consumedRequest.current !== requestToken;
     consumedRequest.current = requestToken;
-    if (!selectedVenueId && !routeKey.includes(">")) {
+    if (!selectedVenueId && !routeKey) {
       selection.current = { id: "", movementSerial: null };
       consumedClose.current = closeRequestToken;
       if (userOwned) fitRoute("user", requestToken);
@@ -125,7 +126,7 @@ export function useRouteCameraFraming({
       } else if (closed) {
         consumedClose.current = closeRequestToken;
         selection.current = { id: "", movementSerial: null };
-        if (routeKey.includes(">") && previous.movementSerial === movementSerial) fitRoute("user", closeRequestToken);
+        if (routeKey && previous.movementSerial === movementSerial) fitRoute("user", closeRequestToken);
       }
       return;
     }
@@ -567,7 +568,7 @@ export function useMapCamera(refs: CameraRefs) {
   const fitRoute = useCallback((owner: CameraIntentOwner = "automatic", requestToken = owner === "user" ? nextCameraRequestToken() : 0, waitForPanel = false) => {
     if (!claimCamera(owner, requestToken)) return;
     const current = routeRef.current;
-    if (current.length < 2) {
+    if (current.length === 0) {
       routeFrameRef.current = null;
       return;
     }
@@ -598,7 +599,9 @@ export function useMapCamera(refs: CameraRefs) {
     const request = owner === "user" ? requestToken : 0;
     const routeKey = current.map((venue) => venue.id).join(">");
     const container = mapRef.current?.getContainer();
-    const viewportKey = `${container?.clientWidth}:${container?.clientHeight}`;
+    const viewportKey = `${container?.clientWidth}:${container?.clientHeight}:${phoneDockHeight()}`;
+    // One pub has no extent, so it takes a street view, not the closest zoom.
+    const maxZoom = current.length === 1 ? 16 : 18;
     const scheduleFit = () => scheduleCamera(owner, kind, `${kind}:${request}:${routeKey}:${boundsKey}:${viewportKey}`, (map) => {
       routeFrameRef.current = { key: routeKey, gestureEndedAt: gestureCameraRef.current.endedAt };
       // A road response can arrive after scheduling but before this frame.
@@ -615,13 +618,13 @@ export function useMapCamera(refs: CameraRefs) {
       map.fitBounds(bounds, {
         padding,
         ...(flatten ? { pitch: 0 } : {}),
-        maxZoom: 18,
+        maxZoom,
         duration: reducedRef.current ? 0 : 800,
         bearing,
         // Only the short landscape padding reserves each stop's full target,
         // so only there may the stops fill the padded room exactly.
         ...(isShortLandscape(map.getContainer(), isPhone) ? projectedRouteCamera(map, bounds, stops, line, {
-          padding, lineAllowance: STOP_TARGET_RADIUS_PX, bearing, pitch: flatten ? 0 : map.getPitch(), maxZoom: 18,
+          padding, lineAllowance: STOP_TARGET_RADIUS_PX, bearing, pitch: flatten ? 0 : map.getPitch(), maxZoom,
         }) : {}),
       });
     }, requestToken);

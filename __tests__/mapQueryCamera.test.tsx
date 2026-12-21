@@ -777,7 +777,9 @@ describe("query camera with contextual price pins", () => {
           readiness.current = true;
           rerender();
           flush();
-          expect(fitBounds.mock.calls.length + easeTo.mock.calls.length).toBe(releaseNewest ? 0 : 1);
+          const framesPub = releaseNewest && change === "one stop";
+          expect(fitBounds.mock.calls.length + easeTo.mock.calls.length).toBe(releaseNewest && !framesPub ? 0 : 1);
+          if (framesPub) expect((fitBounds.mock.calls[0]![0] as LngLatBounds).getCenter().toArray()).toEqual([soho[0]!.longitude, soho[0]!.latitude]);
           if (!releaseNewest && action === "search") {
             expect((fitBounds.mock.calls[0]![0] as LngLatBounds).toArray())
               .toEqual([[-0.139, 51.514], [-0.129, 51.516]]);
@@ -795,7 +797,7 @@ describe("query camera with contextual price pins", () => {
     });
   });
 
-  it("frames a newly adopted walking link after an earlier route and area request", async () => {
+  it.each([["two pubs", "soho-west,soho-east", [-0.129, 51.516]], ["one pub", "soho-west", [-0.139, 51.514]]])("frames a newly adopted walking link with %s after an earlier route and area request", async (_, pubs, end) => {
     const planRef: { current: ReturnType<typeof useMapPlanCoordinator> | null } = { current: null };
     const opening = { resolved: false, area: null as MapCameraFocus | null };
     const search = { current: "" };
@@ -808,14 +810,14 @@ describe("query camera with contextual price pins", () => {
     flush();
     fitBounds.mockClear();
     easeTo.mockClear();
-    search.current = "mode=build&pubs=soho-west,soho-east";
+    search.current = `mode=build&pubs=${pubs}`;
     window.history.pushState(null, "", `/map?${search.current}`);
     await act(async () => { rerender(); });
     flush();
     expect(easeTo).not.toHaveBeenCalled();
     expect(fitBounds).toHaveBeenCalledOnce();
     expect((fitBounds.mock.calls[0]![0] as LngLatBounds).toArray())
-      .toEqual([[-0.139, 51.514], [-0.129, 51.516]]);
+      .toEqual([[-0.139, 51.514], end]);
   });
 
   it.each([false, true])("retains a walking-link request during hydration with an active Plan: %s", async (activePlan) => {
@@ -1084,7 +1086,7 @@ describe("query camera with contextual price pins", () => {
       flush();
       camera.fitQueryVenues();
       flush();
-      expect(fitBounds).toHaveBeenCalledTimes(2);
+      expect(fitBounds).toHaveBeenCalledTimes(change === "one stop" ? 3 : 2);
       expect((fitBounds.mock.calls.at(-1)![0] as LngLatBounds).toArray())
         .toEqual([[-0.139, 51.514], [-0.129, 51.516]]);
     });
@@ -1364,7 +1366,7 @@ describe("closing a route stop", () => {
       navigation = useMapSurfaceNavigation({
         arrivalSearch: window.location.search, surfaceId: selected ? "venue" : "none", surfaceTitle: "Stop",
         surfaceState: { ...EMPTY_MAP_SURFACE_STATE, venueId: selected }, selectionHint: "",
-        mappedRouteActive: presentation.routeForMap.length >= 2,
+        mappedRouteActive: presentation.routeForMap.length > 0,
         mappedRoutePending: presentation.routePending,
         selectedVenueRequestToken: selectedToken, onVenueClose: setCloseToken,
         onRestore: entry => setSelected(entry?.id === "venue" ? entry.state?.venueId ?? "" : ""),
