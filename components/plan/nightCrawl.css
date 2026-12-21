@@ -150,6 +150,9 @@
 .nightCrawl__done, .nightCrawl__upcoming { position: relative; }
 .nightCrawl__done .planStopLink, .nightCrawl__upcoming .planStopLink { position: static; display: inline; text-underline-offset: 2px; }
 .nightCrawl__done .planStopLink::after, .nightCrawl__upcoming .planStopLink::after { inset: 0; border-radius: inherit; }
+/* The name is cut at its edge, so the row paints the ring of its link. */
+:is(.nightCrawl__done, .nightCrawl__upcoming):has(.planStopLink:focus-visible) { outline: 2px solid var(--nc-ink-soft); outline-offset: -2px; }
+:is(.nightCrawl__done, .nightCrawl__upcoming) .planStopLink:focus-visible { outline: none; }
 .nightCrawl__mark {
   width: 30px;
   height: 30px;
