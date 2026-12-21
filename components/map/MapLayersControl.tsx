@@ -153,8 +153,9 @@ export default function MapLayersControl({
       window.removeEventListener("click", closePanel);
       if (!root || !(event.target instanceof Element) || root.contains(event.target)) return;
       // The story card moves when this panel closes, so a press on its buttons ends first.
-      if (event.target.closest(".bandOnboardingChip")) window.addEventListener("click", closePanel, { once: true });
-      else closePanel();
+      if (!event.target.closest(".bandOnboardingChip")) closePanel();
+      // Only the main button, or a touch, ends in a click.
+      else if (!("button" in event) || (event.button === 0 && !event.ctrlKey)) window.addEventListener("click", closePanel, { once: true });
     }
     window.addEventListener("mousedown", onPointer);
     window.addEventListener("touchstart", onPointer, { passive: true });

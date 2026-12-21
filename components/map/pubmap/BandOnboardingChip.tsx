@@ -34,7 +34,7 @@ export function BandOnboardingChip({
         <span>{copy}</span>
       </div>
       {walk ? (
-        <button type="button" onClick={() => { onDismiss(); onWalkStory(walk); }}>
+        <button type="button" onClick={() => onWalkStory(walk)}>
           Walk this story
         </button>
       ) : null}
