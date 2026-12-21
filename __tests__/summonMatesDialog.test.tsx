@@ -439,6 +439,7 @@ describe("SummonMatesDialog", () => {
 
 
 it("keeps ranked pubs in order and opens the signed-out share flow only after a choice", async () => {
+  vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
   state.phase = "signed-out";
   const ranked = [
     { ...venue, id: "pub-second", name: "The Second" },

@@ -1,10 +1,7 @@
-import { PLAN_DRAFT_KEY, PLAN_DRAFT_V2_KEY, PLAN_INTAKE_STORAGE_KEY, PLAN_ONBOARDING_ALTERNATIVE_KEY, PLAN_ROUTE_DRAFT_KEY, PLAN_ROUTE_DRAFT_V2_KEY } from "@/lib/planDraftStorage";
-import { PLANNING_INTENT_STORAGE_KEY } from "@/lib/planStorageKeys";
+import { PLAN_LOCAL_KEYS, PLAN_ONBOARDING_ALTERNATIVE_KEY, PLAN_SESSION_KEYS } from "@/lib/planDraftStorage";
 import { transitionPlanRecovery, type OnboardingAlternative, type PlanRecoveryRecords } from "@/lib/planOnboardingRecovery";
 
 const KEY = PLAN_ONBOARDING_ALTERNATIVE_KEY;
-const SESSION_KEYS = [PLAN_DRAFT_KEY, PLAN_DRAFT_V2_KEY, PLANNING_INTENT_STORAGE_KEY] as const;
-const LOCAL_KEYS = [PLAN_INTAKE_STORAGE_KEY, PLAN_ROUTE_DRAFT_KEY, PLAN_ROUTE_DRAFT_V2_KEY] as const;
 function serialize(value: OnboardingAlternative): string { return JSON.stringify({ version: 3, ...value }); }
 function writeState(session: Storage, value: OnboardingAlternative): void {
   const encoded = serialize(value);
@@ -15,10 +12,10 @@ export function hasOnboardingAlternative(session: Storage | null): boolean {
   try { return Boolean(session?.getItem(KEY)); } catch { return false; }
 }
 function readRecords(session: Storage, local: Storage): PlanRecoveryRecords {
-  return { session: Object.fromEntries(SESSION_KEYS.map((key) => [key, session.getItem(key)])), local: Object.fromEntries(LOCAL_KEYS.map((key) => [key, local.getItem(key)])) };
+  return { session: Object.fromEntries(PLAN_SESSION_KEYS.map((key) => [key, session.getItem(key)])), local: Object.fromEntries(PLAN_LOCAL_KEYS.map((key) => [key, local.getItem(key)])) };
 }
 function emptyRecords(): PlanRecoveryRecords {
-  return { session: Object.fromEntries(SESSION_KEYS.map((key) => [key, null])), local: Object.fromEntries(LOCAL_KEYS.map((key) => [key, null])) };
+  return { session: Object.fromEntries(PLAN_SESSION_KEYS.map((key) => [key, null])), local: Object.fromEntries(PLAN_LOCAL_KEYS.map((key) => [key, null])) };
 }
 function record(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
@@ -30,7 +27,7 @@ function valid(records: unknown): records is PlanRecoveryRecords {
   if (!record(records) || !record(records.session) || !record(records.local)) return false;
   const session = records.session;
   const local = records.local;
-  return [...SESSION_KEYS.map((key) => session[key]), ...LOCAL_KEYS.map((key) => local[key])]
+  return [...PLAN_SESSION_KEYS.map((key) => session[key]), ...PLAN_LOCAL_KEYS.map((key) => local[key])]
     .every((item) => item === null || typeof item === "string");
 }
 function readReady(value: unknown, owner: string | null, legacy: boolean): Extract<OnboardingAlternative, { phase: "ready" }> | null {
@@ -52,7 +49,7 @@ function readReady(value: unknown, owner: string | null, legacy: boolean): Extra
   return { phase: "ready", owner, requestId: ids.requestId, currentRequestId: ids.currentRequestId, otherRequestId: ids.otherRequestId, other: value.other, archived };
 }
 function writeRecords(records: PlanRecoveryRecords, session: Storage, local: Storage, expected: PlanRecoveryRecords): void {
-  for (const [store, keys, values, prior] of [[session, SESSION_KEYS, records.session, expected.session], [local, LOCAL_KEYS, records.local, expected.local]] as const) {
+  for (const [store, keys, values, prior] of [[session, PLAN_SESSION_KEYS, records.session, expected.session], [local, PLAN_LOCAL_KEYS, records.local, expected.local]] as const) {
     for (const key of keys) {
       const value = values[key];
       if (value === undefined || store.getItem(key) !== prior[key]) throw new Error("The saved plan changed");

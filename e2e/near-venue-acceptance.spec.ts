@@ -122,7 +122,12 @@ test("Near separates browsing from permanent Venue acceptance", async ({ page },
   );
   expect(afterClick).toBeNull();
 
+  // Back closes the pub on the map first, then returns to Near.
+  await expect(page.locator(".venueInspector")).toBeVisible();
   await page.goBack();
+  await expect(page).toHaveURL((url) => /^\/map(\/[a-z-]+)?$/.test(url.pathname) && !url.searchParams.has("sel"));
+  await page.goBack();
+  await expect(page).toHaveURL(/\/near\?patch=soho$/);
   await expect(page.locator(".nmnAccept").first()).toBeVisible();
   await page.locator(".nmnAccept").first().click();
   await expect(page).toHaveURL(/\/map(\/[a-z-]+)?\?[^#]*\bsel=[^&]+&accept=1&src=near/);

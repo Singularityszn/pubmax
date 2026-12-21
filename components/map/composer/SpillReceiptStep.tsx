@@ -82,6 +82,7 @@ export function SpillReceiptStep({
           ref={receiptInputRef}
           type="file"
           accept={PHOTO_ACCEPT}
+          // eslint-disable-next-line no-restricted-syntax -- #5274 removes it
           capture="environment"
           aria-label="The bill: snap or upload a photo of the bill"
           onChange={(event) => pickPhoto("receipt", event.target.files?.[0], event.target)}

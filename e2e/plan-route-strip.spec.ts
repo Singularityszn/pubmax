@@ -1,5 +1,6 @@
 import { expect, test } from "./helpers/ownClientIp";
 
+import { interceptMapEngine } from "./helpers/mapEngineRequests";
 import { installDeterministicMapBasemap } from "./helpers/mapNetworkFixtures";
 import { openPlanSuggestions, sortDescribeFirst } from "./helpers/planDescribeFirst";
 import { signInForPlanner } from "./helpers/authDoubles";
@@ -10,16 +11,13 @@ test.use({ serviceWorkers: "block" });
 test("a failed route map leaves the generated stops editable", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const strip = page.getByTestId("plan-route-strip");
-  const engine = /\/vendor\/maplibre\/[^/]+\/maplibre-gl\.mjs(?:\?.*)?$/;
-  await page.route(engine, async (route) => {
+  const engine = await interceptMapEngine(page, async (route) => {
     await strip.waitFor({ state: "attached" });
     await route.abort("failed");
   });
   await page.goto("/plan");
-  const [result] = await Promise.all([
-    sortDescribeFirst(page, "Quiet in Clapham for 4, not pricey", { stopCount: 3 }),
-    page.waitForEvent("requestfailed", (request) => engine.test(request.url())),
-  ]);
+  const result = await sortDescribeFirst(page, "Quiet in Clapham for 4, not pricey", { stopCount: 3 });
+  await engine.expectIntercepted();
   expect(result.status()).toBe(200);
   const { stops } = await result.json() as { stops: { venueName: string }[] };
   const names = stops.map((stop) => stop.venueName);

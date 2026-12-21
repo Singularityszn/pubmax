@@ -202,6 +202,7 @@ const MessageAttachmentPicker = forwardRef<
         id="message-camera-file"
         type="file"
         accept={PROFILE_IMAGE_PICKER_ACCEPT}
+        // eslint-disable-next-line no-restricted-syntax -- this is the Camera button, with Photos beside it
         capture="environment"
         className="composerFileInput"
         aria-label="Take a photo with the camera"

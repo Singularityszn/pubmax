@@ -47,8 +47,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 /** Resolve the pint drops referenced by published pint moments, keyed by id. */
-async function resolvePintDrops(venueIds: string[]): Promise<Map<string, PintDrop>> {
+async function resolvePintDrops(venueIds: string[]): Promise<{ byId: Map<string, PintDrop>; complete: boolean }> {
   const byId = new Map<string, PintDrop>();
+  let complete = true;
   const unique = [...new Set(venueIds.filter(Boolean))];
   await Promise.all(
     unique.map(async (venueId) => {
@@ -69,11 +70,12 @@ async function resolvePintDrops(venueIds: string[]): Promise<Map<string, PintDro
           });
         }
       } catch {
-        // A pint-store outage never blocks the recap — pints simply omit.
+        // A pint-store outage never blocks the recap. Its pints show no price, and the night shows no total.
+        complete = false;
       }
     }),
   );
-  return byId;
+  return { byId, complete };
 }
 
 export default async function PublicRecapPage({ params }: Props) {
@@ -102,11 +104,15 @@ export default async function PublicRecapPage({ params }: Props) {
     }),
   );
 
-  const pintVenueIds = src.moments.filter((m) => m.kind === "pint_drop" && m.venueId).map((m) => m.venueId as string);
-  const pintDropsById = await resolvePintDrops(pintVenueIds);
+  const pintMoments = src.moments.filter((m) => m.kind === "pint_drop");
+  const pintRead = await resolvePintDrops(pintMoments.map((m) => m.venueId ?? ""));
+  // A pint that the read did not return, such as a hidden one, is missing from the total too.
+  const everyPintRead = pintRead.complete && pintMoments.every((m) => pintRead.byId.has(m.pintDropId ?? ""));
 
-  const view = composeRecapFromPublishedStory({ story: src.story, moments: src.moments, pintDropsById, venueNames });
+  const view = composeRecapFromPublishedStory({ story: src.story, moments: src.moments, pintDropsById: pintRead.byId, venueNames });
   if (!view) notFound();
+  // A total that misses a pint would pass for the whole night's spend.
+  const totalGbp = everyPintRead ? view.stats.totalGbp : null;
 
   // composeRecapFromPublishedStory refuses a private story, so anything that
   // renders here is one of the two published visibilities. The narrowing is
@@ -149,7 +155,7 @@ export default async function PublicRecapPage({ params }: Props) {
   const shareText = buildRecapShareText({
     title: view.title,
     stopCount: view.stats.stopCount,
-    totalGbp: view.stats.totalGbp,
+    totalGbp,
   });
   let section = 0;
   const step = () => ({ ["--recap-step" as string]: String(section++) });
@@ -173,9 +179,9 @@ export default async function PublicRecapPage({ params }: Props) {
               <b>{view.stats.pintCount}</b> {view.stats.pintCount === 1 ? "pint" : "pints"}
             </span>
           ) : null}
-          {view.stats.totalGbp !== null ? (
+          {totalGbp !== null ? (
             <PriceBadge variant="current" className="recapStat--price">
-              £{view.stats.totalGbp.toFixed(2)}
+              £{totalGbp.toFixed(2)}
             </PriceBadge>
           ) : null}
         </div>
@@ -251,6 +257,9 @@ export default async function PublicRecapPage({ params }: Props) {
               </li>
             ))}
           </ul>
+          {everyPintRead ? null : (
+            <p className="recapPint__note">We could not read every pint price, so we have left out the total.</p>
+          )}
         </section>
       ) : null}
 

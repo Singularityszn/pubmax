@@ -5,12 +5,14 @@ import { useEffect, useRef, useState } from "react";
 import { trackEvent } from "@/lib/analytics";
 
 export const NO_RESULTS_MESSAGE = "Nothing matching that. Try a pub name or an area.";
+export const UNREAD_SEARCH_SUBJECT = "every pub";
 const NO_RESULTS_ANNOUNCE_DELAY_MS = 300;
 
 /**
  * A typed search that settled with nothing to show. The empty line shows at
  * once. The live region speaks it, and analytics counts it, only once the
- * miss has held for a moment, and only once per query.
+ * miss has held for a moment, and only once per query. A search that could not
+ * read every pub list is not a miss: it says so, and analytics skips it.
  */
 export function useMapSearchMiss({
   showPanel,
@@ -19,6 +21,7 @@ export function useMapSearchMiss({
   querySettled,
   searchIndexLoading,
   hasResults,
+  readFailed,
 }: {
   showPanel: boolean;
   trimmed: string;
@@ -26,6 +29,7 @@ export function useMapSearchMiss({
   querySettled: boolean;
   searchIndexLoading: boolean;
   hasResults: boolean;
+  readFailed: boolean;
 }): { showEmptyLine: boolean; liveAnnouncement: string } {
   const [announcedQuery, setAnnouncedQuery] = useState("");
   const lastAnnouncedQuery = useRef("");
@@ -36,26 +40,27 @@ export function useMapSearchMiss({
     !searchIndexLoading &&
     !hasResults;
 
+  const miss = `${readFailed ? "unread" : "none"}:${deferredTrimmed.toLocaleLowerCase()}`;
+
   useEffect(() => {
     if (!showEmptyLine) {
       if (trimmed.length === 0 || hasResults) lastAnnouncedQuery.current = "";
       return;
     }
 
-    const normalized = deferredTrimmed.toLocaleLowerCase();
-    if (lastAnnouncedQuery.current === normalized) return;
+    if (lastAnnouncedQuery.current === miss) return;
 
     const timer = window.setTimeout(() => {
-      lastAnnouncedQuery.current = normalized;
-      setAnnouncedQuery(normalized);
+      lastAnnouncedQuery.current = miss;
+      setAnnouncedQuery(miss);
       // Fixed-schema, zero-property event: raw search text never enters telemetry.
-      trackEvent("map_search_no_results");
+      if (!readFailed) trackEvent("map_search_no_results");
     }, NO_RESULTS_ANNOUNCE_DELAY_MS);
 
     return () => window.clearTimeout(timer);
-  }, [deferredTrimmed, hasResults, showEmptyLine, trimmed.length]);
+  }, [hasResults, miss, readFailed, showEmptyLine, trimmed.length]);
 
-  const liveAnnouncement =
-    showEmptyLine && announcedQuery === deferredTrimmed.toLocaleLowerCase() ? NO_RESULTS_MESSAGE : "";
+  const message = readFailed ? `We couldn't check ${UNREAD_SEARCH_SUBJECT}.` : NO_RESULTS_MESSAGE;
+  const liveAnnouncement = showEmptyLine && announcedQuery === miss ? message : "";
   return { showEmptyLine, liveAnnouncement };
 }

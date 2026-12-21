@@ -353,6 +353,13 @@ for (const view of refreshViews) {
 }
 
 test("an absent drink lane stays neutral during a read despite a known pint price", async ({ page }) => {
+  // A price harvest can list a wine here, so the test takes the wine out of what the map reads.
+  await page.route("**/data/london-nonbeer-listed.json**", async (route) => {
+    const response = await route.fetch();
+    const pack = await response.json() as { prices: { wine: Record<string, unknown> } };
+    delete pack.prices.wine[LISTED_ONLY];
+    await route.fulfill({ response, json: pack });
+  });
   await page.route("**/api/price-submit**", (route) => route.fulfill({ json: { prices: [], signals: [] } }));
   let releaseRead!: () => void;
   const heldRead = new Promise<void>((resolve) => { releaseRead = resolve; });

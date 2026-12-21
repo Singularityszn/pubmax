@@ -15,13 +15,14 @@ import PubmaxxNightSeal from "@/components/brand/PubmaxxNightSeal";
 import PalPostcard from "@/components/pal/PalPostcard";
 import RecapShareButton from "@/components/plan/RecapShareButton";
 import { Button } from "@/components/ui/button";
+import ReadUnavailable from "@/components/ui/read-unavailable";
 import { providerHasAnswered } from "@/lib/authProviderRevision";
 import type { RecapView } from "@/lib/recapView";
 import { fetchPlanSeat } from "@/lib/planSessionCapability";
 
 type MemberRecap =
   | { visibility: "member"; completed: false; stopCount: number }
-  | { visibility: "member"; completed: true; stopCount: number; view: RecapView; shareText: string };
+  | { visibility: "member"; completed: true; stopCount: number; view: RecapView; shareText: string; pintUnread?: true };
 
 type RecapResponse = { visibility: "preview" } | MemberRecap;
 
@@ -101,13 +102,13 @@ function ViewerRecap({ planId }: { planId: string }) {
     );
   }
 
+  const retry = () => {
+    setState({ kind: "loading" });
+    setAttempt((value) => value + 1);
+  };
+
   if (state.kind === "missing") return <RecapError planId={planId} />;
-  if (state.kind === "unavailable") {
-    return <RecapError planId={planId} retry={() => {
-      setState({ kind: "loading" });
-      setAttempt((value) => value + 1);
-    }} />;
-  }
+  if (state.kind === "unavailable") return <RecapError planId={planId} retry={retry} />;
 
   const { recap } = state;
   if (!recap.completed) {
@@ -176,6 +177,12 @@ function ViewerRecap({ planId }: { planId: string }) {
             title={view.title}
             completedAt={view.completedAt}
           />
+        </section>
+      ) : null}
+
+      {recap.pintUnread ? (
+        <section className="recapSection" style={step()}>
+          <ReadUnavailable subject="the pint logged that night" onRetry={retry} />
         </section>
       ) : null}
 

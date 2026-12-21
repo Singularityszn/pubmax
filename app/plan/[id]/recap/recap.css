@@ -190,6 +190,9 @@
   font-size: var(--text-sm);
   color: var(--ink-soft);
 }
+.recapPints + .recapPint__note {
+  margin-top: 10px;
+}
 .recapPint__price {
   flex: 0 0 auto;
 }

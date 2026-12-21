@@ -15,9 +15,8 @@ import {
  * The index is the map's own base layer, two megabytes of place names, so it is
  * never part of a surface's first paint: a caller asks for it only once its own
  * answer has run out. It is NOT the only browser read of that file: the map's own search
- * (`components/PubMap.tsx`) and its suggestion banner
- * (`components/map/CitySuggestBanner.tsx`) read it on their own lanes, with
- * their own lifecycles, and converging those is a separate piece of work.
+ * (`components/PubMap.tsx`) reads it on its own lane, with its own lifecycle, and
+ * converging the two is a separate piece of work.
  *
  * `load` is IDEMPOTENT while a read is in flight or done, and it hands back the
  * parsed rows. A FAILED read clears the held promise, so the next call is the
