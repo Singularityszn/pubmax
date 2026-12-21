@@ -20,9 +20,9 @@ test("390px: a plain tea link keeps tea, prices the pub's tea and survives a rel
   const sheet = mobileVenueSheet(page);
   for (const pass of ["link", "reload"]) {
     if (pass === "reload") await page.reload();
+    await expect(sheet.getByRole("heading", { name: /J\.J\. Moon/ })).toBeVisible({ timeout: 30_000 });
     await expect(page).toHaveURL(/[?&]drink=soft-drink&sub=soft-drink-tea(?:&|$)/);
     await expect(page).toHaveURL(/[?&]sel=venue-cbqtvi(?:&|$)/);
-    await expect(sheet.getByRole("heading", { name: /J\.J\. Moon/ })).toBeVisible({ timeout: 30_000 });
     await expect(sheet.getByText("Tea - free refills, Cup", { exact: true })).toBeVisible();
     await expect(sheet.getByText("£1.49", { exact: true }).first()).toBeVisible();
     await expect(sheet.getByText(/Bud Light/)).toHaveCount(0);
