@@ -33,10 +33,10 @@ async function lockInAPlan(
   await test.step("Hydrate the Plan composer", () => openHydratedPlanComposer(page));
   await describeFirstQuery(page).fill("Quiet in Clapham for 4, not pricey");
   await describeFirstSubmit(page).click();
-  await expect(page.getByText("Route ready. Review the preview")).toBeVisible();
+  await expect(page.getByText("Route ready.")).toBeVisible();
   await setFirstPintIn(page, 2 * 60);
   await page.getByRole("button", { name: "Regenerate route" }).click();
-  await expect(page.getByText("Route refreshed. Review the preview")).toBeVisible();
+  await expect(page.getByText("Route refreshed.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Lock it in" })).toBeEnabled();
   const claim = options.waitForAccountClaim
     ? page.waitForResponse(

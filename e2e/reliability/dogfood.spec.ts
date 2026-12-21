@@ -106,10 +106,10 @@ test("a host and guest complete the dogfood night with real local persistence", 
       await contract(await sortDescribeFirst(page, "Quiet in Clapham for 4, not pricey", { stopCount: 3 }), 200, {
         stops: expect.any(Array),
       });
-      await expect(page.getByText("Route ready. Review the preview")).toBeVisible();
+      await expect(page.getByText("Route ready.")).toBeVisible();
       await setFirstPintIn(page, 120);
       await page.getByRole("button", { name: "Regenerate route" }).click();
-      await expect(page.getByText("Route refreshed. Review the preview")).toBeVisible();
+      await expect(page.getByText("Route refreshed.")).toBeVisible();
       const title = page.getByLabel("Name the night");
       await title.focus();
       await expect(title).toBeFocused();
