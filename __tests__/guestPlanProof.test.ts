@@ -10,7 +10,7 @@ import {
   setAsideDeviceOwnerPlan,
 } from "@/lib/deviceAccountIdentity";
 import { noteLinkSignIn, noteTabAttempt, noteTabSignIn } from "@/lib/guestPlanProof";
-import { guestPlanFromLink, holdGuestPlanForTabSignIn, keepGuestPlanForSignIn, planActionDefersHandleClaim, showTabPlan } from "@/lib/planSignIn";
+import { guestPlanFromLink, holdGuestPlanForLink, holdGuestPlanForTabSignIn, keepGuestPlanForSignIn, planActionDefersHandleClaim, showTabPlan } from "@/lib/planSignIn";
 import { keepPubImportReview, readPubImportReview } from "@/lib/pubImportReview";
 
 function sweepableStorage(initial: Record<string, string> = {}) {
@@ -196,6 +196,21 @@ describe("a guest's Plan in this tab", () => {
       expect([local.getItem("pubmaxx:plan-route-draft:v1"), local.getItem("pubmax:plan-intake:v1")]).toEqual(kept ? [route, answers] : [null, null]);
     },
   );
+
+  it("still waits for the link that A asked for when a sign-in in another tab fails", () => {
+    const { local, session } = guestTab(true);
+    holdGuestPlanForLink(local, session, "guest-link", Date.now() + hour);
+    noteLinkSignIn(local, "earlier-link", token("user-c"));
+    const before = local.getItem("pubmax:link-sign-in:v1");
+    const other = guestTab(false).session;
+    showTabPlan(local, other, { [ROUTE]: "other route" });
+    keepGuestPlanForSignIn(local, other);
+    holdGuestPlanForTabSignIn(local, other, token("user-b"))();
+    expect(local.getItem("pubmax:link-sign-in:v1")).toBe(before);
+    expect(guestPlanFromLink(local, null, "user-b")).toBeNull();
+    noteLinkSignIn(local, "guest-link", token("user-a"));
+    expect(guestPlanFromLink(local, null, "user-a")).toEqual({ [ROUTE]: "guest route" });
+  });
 
   it("is not in a copied tab that never showed it, even when that tab signs in", () => {
     const { local, session } = guestTab(false);

@@ -1,5 +1,5 @@
 import { ASK_PLAN_DRAFT_STORAGE_KEY } from "@/lib/ask/types";
-import { AUTH_ATTEMPT_TTL_MS, forgetLinkSignIn, linkSignedIn, noteLinkSignIn, tabAttemptId, tokenUserId } from "@/lib/guestPlanProof";
+import { AUTH_ATTEMPT_TTL_MS, linkSignedIn, noteLinkSignIn, tabAttemptId, tokenUserId } from "@/lib/guestPlanProof";
 import { isPlanId } from "@/lib/planId";
 import { PLAN_HANDOFF_PARAMS } from "@/lib/mapArrivalParams";
 import { PLAN_DRAFT_V2_KEY, PLAN_LOCAL_KEYS, PLAN_ONBOARDING_ALTERNATIVE_KEY } from "@/lib/planDraftStorage";
@@ -248,10 +248,13 @@ export function holdGuestPlanForTabSignIn(local: DraftStorage | null, session: D
   if (held && !held.attempt.startsWith(TAB_ATTEMPT) && linkSignedIn(local, null, held.attempt, userId)) return () => {};
   const id = `${TAB_ATTEMPT}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`;
   holdGuestPlanForLink(local, session, id, Date.now() + AUTH_ATTEMPT_TTL_MS);
-  noteLinkSignIn(local, id, accessToken);
+  const takeBackSignIn = noteLinkSignIn(local, id, accessToken);
   return () => {
-    forgetLinkSignIn(local, id);
-    if (readLinkPlan(local)?.attempt === id) local?.removeItem(PLAN_LINK_SIGN_IN_KEY);
+    takeBackSignIn();
+    if (readLinkPlan(local)?.attempt !== id) return;
+    local?.removeItem(PLAN_LINK_SIGN_IN_KEY);
+    // A link that a guest still waits for has its copy again.
+    try { if (held) local?.setItem(PLAN_LINK_SIGN_IN_KEY, JSON.stringify(held)); } catch { /* That link then opens without the Plan. */ }
   };
 }
 

@@ -99,20 +99,26 @@ export function forgetTabSignIn(session: WritableStorage | null, accessToken: st
   if (signedIn && signedIn.userId === tokenUserId(accessToken)) note(session, { signedIn: undefined });
 }
 
-/** Written before the session is installed, so the tab that asked can read it when the account arrives. */
-export function noteLinkSignIn(local: WritableStorage | null, attemptId: string | null, accessToken: string): void {
+/** Written before the session is installed, so the tab that asked can read it when the account arrives. Returns the way back. */
+export function noteLinkSignIn(local: (WritableStorage & RemovableStorage) | null, attemptId: string | null, accessToken: string): () => void {
   const userId = tokenUserId(accessToken);
-  if (!attemptId || !userId) return;
+  if (!attemptId || !userId) return () => {};
   try {
+    const before = local?.getItem(LINK_SIGN_IN_KEY) ?? null;
     local?.setItem(LINK_SIGN_IN_KEY, JSON.stringify({ attemptId, userId }));
+    return () => takeBackLinkSignIn(local, attemptId, before);
   } catch {
     // The tab that asked then treats the arrival as somebody else's.
+    return () => {};
   }
 }
 
-export function forgetLinkSignIn(local: RemovableStorage | null, attemptId: string | null): void {
+/** Takes back the note of `attemptId` and leaves `before`, the note that it replaced. */
+function takeBackLinkSignIn(local: (WritableStorage & RemovableStorage) | null, attemptId: string, before: string | null): void {
   try {
-    if (attemptId && read<{ attemptId: string }>(local, LINK_SIGN_IN_KEY).attemptId === attemptId) local?.removeItem(LINK_SIGN_IN_KEY);
+    if (read<{ attemptId: string }>(local, LINK_SIGN_IN_KEY).attemptId !== attemptId) return;
+    local?.removeItem(LINK_SIGN_IN_KEY);
+    if (before) local?.setItem(LINK_SIGN_IN_KEY, before);
   } catch {
     // Storage that cannot be changed did not keep the proof either.
   }
