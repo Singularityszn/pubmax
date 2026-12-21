@@ -51,11 +51,10 @@ describe("the pint price on a pub page is the price on the map", () => {
     for await (const chunk of prelude) root.innerHTML += chunk;
     // The streamed answer comes after the stored price it takes the place of.
     const heading = Array.from(root.querySelectorAll(".pubPage__price")).at(-1);
-    const held = heading?.querySelector("[data-room]");
-    held?.remove();
+    const heldLines = heading?.querySelectorAll<HTMLElement>("[data-room] [data-line]") ?? [];
     return {
       heading: heading?.textContent ?? null,
-      heldLines: held?.textContent ?? null,
+      heldLines: Array.from(heldLines, ({ dataset }) => dataset.line).join(""),
       schema: root.querySelector('script[type="application/ld+json"]')?.textContent,
       description: (await pubMetadata(props)).description,
     };

@@ -20,13 +20,15 @@ export function formatRecordedPriceDay(day: string | null, full = false): string
   });
 }
 
+/** With `room` the lines keep their height and hold no text, so no reader joins an old drink or day to a new price. */
 function PubPintLabel({ pint, room = false }: { pint: StoredPint; room?: boolean }) {
   const day = formatRecordedPriceDay(pint.observedOn);
+  const line = (text: string) => room ? { "data-line": text } : { children: text };
   return (
     <p className="pubPage__priceLabel" data-room={room || undefined} aria-hidden={room || undefined}>
-      <span>Pint price</span>
-      {pint.pintName ? <strong>{pintDisplayName(pint.pintName)}</strong> : null}
-      {day ? <time dateTime={pint.observedOn ?? undefined} data-price-day="">{day}</time> : null}
+      <span {...line("Pint price")} />
+      {pint.pintName ? <strong {...line(pintDisplayName(pint.pintName))} /> : null}
+      {day ? <time dateTime={room ? undefined : pint.observedOn ?? undefined} data-price-day={room ? undefined : ""} {...line(day)} /> : null}
     </p>
   );
 }

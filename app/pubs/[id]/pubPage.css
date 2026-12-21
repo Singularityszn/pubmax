@@ -80,6 +80,10 @@
   visibility: hidden;
 }
 
+.pubPage__priceLabel [data-line]::before {
+  content: attr(data-line);
+}
+
 .pubPage__priceLabel span {
   color: var(--ink-soft);
   font-size: var(--text-sm);
