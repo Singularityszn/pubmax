@@ -606,7 +606,16 @@ async function askForEmailedLink(page: Page): Promise<string> {
   return emailedSignInLink(page, email);
 }
 
-async function guestAsksForEmailedLink(page: Page, door: 'header' | 'Lock it in'): Promise<{ link: string; names: string[] }> {
+/** Only this tab holds a Plan that was built by hand. A generated route is on the device too. */
+async function buildByHand(page: Page) {
+  for (const pub of ['The Black Cap', 'The Dog & Duck']) {
+    await page.getByRole('searchbox', { name: 'Find a pub' }).fill(pub);
+    await page.getByRole('button', { name: `Add ${pub}`, exact: true }).first().click();
+    await expect(page.locator('.planStop__name').filter({ hasText: pub })).toBeVisible();
+  }
+}
+
+async function guestAsksForEmailedLink(page: Page, door: 'header' | 'Lock it in', build = generate): Promise<{ link: string; names: string[] }> {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.context().route(/^https:\/\/([a-z0-9-]+\.)*pubmaxxing\.com\//, route => route.abort());
   await page.context().addInitScript(() => {
@@ -616,7 +625,7 @@ async function guestAsksForEmailedLink(page: Page, door: 'header' | 'Lock it in'
   await page.goto('/plan');
   // The next dev badge sits on the More door at this width.
   await page.addStyleTag({ content: 'nextjs-portal { display: none; }' });
-  await generate(page);
+  await build(page);
   const names = await page.locator('.planStop__name').allTextContents();
   if (door === 'header') await page.locator('.authUserNav .authCompactTrigger:visible').click();
   else {
@@ -638,7 +647,7 @@ async function finishNewAccount(page: Page) {
 
 for (const door of ['header', 'Lock it in'] as const) {
   test(`a guest Plan is waiting in the new tab that the emailed link from ${door} opens`, { tag: '@disposable-plan-auth' }, async ({ page }) => {
-    const { link, names } = await guestAsksForEmailedLink(page, door);
+    const { link, names } = await guestAsksForEmailedLink(page, door, door === 'header' ? buildByHand : generate);
     const opened = await page.context().newPage();
     await opened.goto(link);
     await finishNewAccount(opened);
