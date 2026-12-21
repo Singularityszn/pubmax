@@ -115,7 +115,7 @@ describe("the proxy rewrite", () => {
 });
 
 describe("a /map/<city> address for a city we do not serve", () => {
-  // app/map/loading.tsx starts the stream before app/map/[city]/page.tsx can
+  // The city loading boundary starts the stream before app/map/[city]/page.tsx can
   // call notFound(), and a started stream has already answered 200. The proxy
   // must turn the request away before the render starts, to a path no route
   // serves. A rewrite to /_not-found itself matches that route, and on Vercel

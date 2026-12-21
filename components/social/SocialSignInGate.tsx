@@ -16,7 +16,7 @@ export default function SocialSignInGate({ signInHref, inbox = false }: { signIn
         as="div"
         title={inbox ? "Messages" : "Your mates, their pints"}
         titleId="social-gate-title"
-        lede={inbox ? "Sign in to read and send messages." : "See what your mates are up to, and share your own pub nights."}
+        lede={inbox ? "Sign in to read and send messages." : undefined}
         primary={<Link<string> prefetch={false} href={signInHref}>Sign in</Link>}
         primaryShape="pill"
         secondary={<Link prefetch={false} href="/map">Explore</Link>}

@@ -29,9 +29,9 @@ const STREET_ROUND_ACTIONS = [
 export type StreetRoundAction = (typeof STREET_ROUND_ACTIONS)[number];
 
 /**
- * Each event lands with its emitter. An empty list allows no properties.
- * The analyticsEmitterFence test rejects registered events with no producer.
- * Otherwise a dashboard can show zero for an action we never measured.
+ * Allowed prop keys per event. An empty list means the event carries no props.
+ *
+ * Register names with their emitters. The analytics emitter fence rejects unused events.
  */
 export const ANALYTICS_EVENTS = {
   street_round_interaction: ["roundAction"],
@@ -106,17 +106,22 @@ export const ANALYTICS_EVENTS = {
   open_crawl_opened: [],
   crew_join_requested: [],
   crew_join_accepted: [],
-  // A band avoids sending an exact roster size or a per-plan key.
-  // docs/analytics/METRICS.md section 3.3 owns the counting rules and limits.
+  // The guest band avoids sending the roster size or a plan key (METRICS.md section 3.3).
   crew_arrived: ["guestsArrived"],
   account_claimed: ["source"],
+  pub_visit_save_requested: ["account"],
+  pub_visit_saved: ["resumed"],
   social_account_connected: ["provider", "connectionType"],
-  // PostHog wizard adoption. Auth state and successful writes carry no account,
-  // contact, handle, area, or response data. Provider is a fixed button enum.
+  // Auth events carry only the provider enum. No account, contact, handle, area or response data.
   sign_in_initiated: ["provider"],
   user_signed_up: [],
   user_signed_in: [],
   user_signed_out: [],
+  pub_save_requested: [],
+  pub_save_sign_in_required: [],
+  pub_save_resumed: [],
+  pub_save_confirmed: [],
+  pub_save_failed: [],
   plan_started: ["account"],
   plan_one_tap: ["outcome"],
   stop_added: ["surface"],
@@ -379,7 +384,6 @@ const TONIGHT_LOCALITY_BASES = [
   "remembered-borough",
   "london-default",
 ] as const;
-export type TonightLocalityBasis = (typeof TONIGHT_LOCALITY_BASES)[number];
 
 const NEAR_ANSWER_SOURCES = [
   "location",
@@ -801,9 +805,9 @@ function isAllowedLoopEventProp(name: AnalyticsEventName, key: string, value: st
     if (key === "stops") return typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= 10;
     if (key === "grounded") return typeof value === "boolean";
   }
-  if (key === "account" && (name === "plan_started" || name === "plan_generated"))
+  if (key === "account" && (name === "plan_started" || name === "plan_generated" || name === "pub_visit_save_requested"))
     return value === "guest" || value === "signed_in";
-  if (name === "plan_saved" && key === "resumed") return typeof value === "boolean";
+  if ((name === "plan_saved" || name === "pub_visit_saved") && key === "resumed") return typeof value === "boolean";
   if (name === "plan_completed") {
     if (key === "ending") {
       return typeof value === "string" && ["food", "get_home", "keep_going"].includes(value);

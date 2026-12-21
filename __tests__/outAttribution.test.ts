@@ -1,9 +1,6 @@
-import { createElement } from "react";
-
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import { OutCard } from "@/components/out/OutCard";
 import { SourceCredit } from "@/components/out/SourceCredit";
 import { priceBucket, pubsToGeoJSON } from "@/lib/mapGeoJson";
 import type { VenueSignal } from "@/lib/venueSignal";
@@ -56,90 +53,7 @@ describe("Ticketmaster credit", () => {
   });
 });
 
-describe("the out card", () => {
-  // WHERE A CARD GOES IS THE ROW'S OWN ROUTE. The publisher's event page comes
-  // first, because the credit and the link are one claim and the attribution is
-  // owed either way; the pub keeps its own way in beside the card, which is the
-  // rule lib/tonightOutListings.ts already states for the same rows on Tonight.
-  it("opens the publisher's own event page, matched or not", () => {
-    const unmatched = renderToStaticMarkup(
-      createElement(OutCard, { row: eventRow({ venueId: "   " }) }),
-    );
-    expect(unmatched).toMatch(/<a[^>]*class="outCard"/);
-    expect(unmatched).toContain('href="https://www.ticketmaster.co.uk/event/1"');
-    expect(unmatched).toContain('class="outSourceCredit"');
-  });
-
-  it("falls back to the pub when the publisher published no event page", () => {
-    const html = renderToStaticMarkup(
-      createElement(OutCard, {
-        row: eventRow({
-          venueId: " venue-warehouse ",
-          source: { label: "Ticketmaster", url: "https://www.ticketmaster.co.uk/" },
-        }),
-      }),
-    );
-
-    expect(html).toContain('href="/map?sel=venue-warehouse"');
-    expect(html).toMatch(/<a[^>]*class="outCard"/);
-    // A front door is no event page, so the credit prints as text, not a link.
-    expect(html).toContain('class="outSourceCredit outSourceCredit--unlinked"');
-  });
-
-  it("stays visibly static when neither a pub nor an event page exists", () => {
-    const html = renderToStaticMarkup(
-      createElement(OutCard, {
-        row: eventRow({
-          venueId: "   ",
-          source: { label: "Ticketmaster", url: "https://www.ticketmaster.co.uk/" },
-        }),
-      }),
-    );
-
-    expect(html).toContain('class="outCard outCard--static"');
-    expect(html).not.toMatch(/<a[^>]*class="outCard(?:\s|")/);
-  });
-
-  it("keeps the source credit its own link, after the card and never inside it", () => {
-    const html = renderToStaticMarkup(createElement(OutCard, { row: eventRow() }));
-    const creditAnchorAt = html.indexOf('class="outSourceCredit"');
-    const cardAt = html.indexOf('class="outCard"');
-    expect(creditAnchorAt).toBeGreaterThan(-1);
-    expect(cardAt).toBeGreaterThan(-1);
-    expect(cardAt).toBeLessThan(creditAnchorAt);
-    // An anchor inside an anchor is invalid HTML the parser un-nests, so the
-    // card anchor must CLOSE before the credit anchor opens.
-    expect(html.indexOf("</a>")).toBeLessThan(creditAnchorAt);
-    expect(html).toContain("https://www.ticketmaster.co.uk/event/1");
-  });
-
-  it("prints a stated date with no clock time, and never invents one", () => {
-    const html = renderToStaticMarkup(
-      createElement(OutCard, {
-        row: eventRow({
-          startsAt: undefined,
-          startsDate: "2026-08-16",
-          timeEvidence: "Date listed, start time not published",
-          priceGbp: undefined,
-          source: { label: "common", url: "https://www.common-social.com/post/abc" },
-        }),
-      }),
-    );
-    expect(html).toContain("Sun 16 Aug");
-    expect(html).not.toMatch(/\d{2}:\d{2}/);
-  });
-
-  it("prints the exact clock time when the listing states one", () => {
-    const html = renderToStaticMarkup(createElement(OutCard, { row: eventRow() }));
-    expect(html).toContain("22:00");
-    expect(html).toContain("from £12");
-  });
-});
-
 describe("event ticket price stays off price lanes", () => {
-  // The event row and the pub it names, wired through the REAL adapters the map
-  // uses. A ticket price may print on the /out card and nowhere else, so each
-  // assertion below drives a production entry point rather than reading source.
   const TICKETED_VENUE_ID = "venue-ticketed";
 
   function ticketedEventRow(): WhatsOnRow {
@@ -186,7 +100,7 @@ describe("event ticket price stays off price lanes", () => {
     } as unknown as Venue;
   }
 
-  it("prints the ticket price on the out card and on nothing the map paints", () => {
+  it("keeps ticket prices off the map pin and its price band", () => {
     const row = ticketedEventRow();
     expect(row.priceGbp).toBe(12);
 

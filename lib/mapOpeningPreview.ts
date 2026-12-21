@@ -27,6 +27,7 @@
 // This module is PURE: no fs and no React, so the cluster port is testable.
 
 import { getCity } from "@/lib/cities";
+import { latFromMercator, mercatorY } from "@/lib/mapOpeningBounds";
 import { MAP_ARRIVAL_BEARING_DEG } from "@/lib/mapArrivalBearing";
 import { CLUSTER_MAX_ZOOM, CLUSTER_PRICE_KEY_NONE, CLUSTER_PRICE_NONE, CLUSTER_RADIUS_PX } from "@/lib/mapClusterSource";
 
@@ -61,19 +62,8 @@ function mercatorX(lng: number): number {
   return lng / 360 + 0.5;
 }
 
-function mercatorY(lat: number): number {
-  const sin = Math.sin((lat * Math.PI) / 180);
-  const y = 0.5 - (0.25 * Math.log((1 + sin) / (1 - sin))) / Math.PI;
-  return y < 0 ? 0 : y > 1 ? 1 : y;
-}
-
 function lngFromMercator(x: number): number {
   return (x - 0.5) * 360;
-}
-
-function latFromMercator(y: number): number {
-  const y2 = ((180 - y * 360) * Math.PI) / 180;
-  return (360 * Math.atan(Math.exp(y2))) / Math.PI - 90;
 }
 
 /** One point as the clusterer sees it: a projected position and its props. */
@@ -109,6 +99,8 @@ export type OpeningClusterOptions<T, P> = {
   map: (properties: T) => P;
   /** clusterProperties' `reduce` half: fold `next` into `into`. */
   reduce: (into: P, next: P) => void;
+  /** Also answer each point no cluster took, as a cluster of one. */
+  singles?: boolean;
 };
 
 /**
@@ -180,7 +172,7 @@ export function clusterAtZoom<T, P>(
     level = next;
   }
   return level
-    .filter((point) => point.count > 1)
+    .filter((point) => options.singles || point.count > 1)
     .map((point) => ({
       id: point.id,
       lng: lngFromMercator(point.x),
@@ -270,15 +262,26 @@ export type OpeningDiscClaim = {
   priceKey: number;
 };
 
-type ClaimProps = { minPrice: number; minPriceKey: number };
+/** What a mark reduces, as the source does, and the pub that says its figure. */
+export type OpeningMarkProps = {
+  minPrice: number;
+  /** pence x 10 + band of the pub saying the cheapest figure (CLUSTER_PRICE_KEY_PROPERTY). */
+  minPriceKey: number;
+  /** That pub: the first leaf with the lowest key. */
+  leafId: string;
+  leafName: string;
+  leafLabel: string;
+};
 
 /**
- * The priced clusters a set of pub features makes at the opening camera's
- * zoom, as the source makes them: the same clustering, the same `clusterPrice`
- * reduced by `min`.
+ * Every mark the source draws at the opening camera's zoom for these pub
+ * features: each cluster, and each pub no cluster took as a cluster of one.
+ * `clusterPrice` is reduced by `min`, as the source reduces it. This is the
+ * one clustering pass the opening discs, their claims and the early prices
+ * all read.
  */
-export function openingDiscClaims(features: readonly GeoJSON.Feature[]): OpeningDiscClaim[] {
-  const clusters = clusterAtZoom<GeoJSON.GeoJsonProperties, ClaimProps>(
+export function openingMarks(features: readonly GeoJSON.Feature[]): OpeningCluster<OpeningMarkProps>[] {
+  return clusterAtZoom<GeoJSON.GeoJsonProperties, OpeningMarkProps>(
     features.map((feature) => {
       const [lng, lat] = (feature.geometry as GeoJSON.Point).coordinates as [number, number];
       return { lng, lat, properties: feature.properties };
@@ -287,6 +290,7 @@ export function openingDiscClaims(features: readonly GeoJSON.Feature[]): Opening
       radiusPx: CLUSTER_RADIUS_PX,
       maxZoom: CLUSTER_MAX_ZOOM,
       zoom: Math.floor(MAP_OPENING_PREVIEW_CAMERA.zoom),
+      singles: true,
       map: (properties) => {
         const price = properties?.clusterPrice;
         const bucket = typeof properties?.bucket === "number" ? properties.bucket : 3;
@@ -296,21 +300,37 @@ export function openingDiscClaims(features: readonly GeoJSON.Feature[]): Opening
             typeof price === "number"
               ? Math.round(price * 100) * 10 + Math.min(bucket, 3)
               : CLUSTER_PRICE_KEY_NONE,
+          leafId: typeof properties?.id === "string" ? properties.id : "",
+          leafName: typeof properties?.name === "string" ? properties.name : "",
+          leafLabel: typeof properties?.priceLabel === "string" ? properties.priceLabel : "",
         };
       },
       reduce: (into, next) => {
         into.minPrice = Math.min(into.minPrice, next.minPrice);
-        into.minPriceKey = Math.min(into.minPriceKey, next.minPriceKey);
+        if (next.minPriceKey < into.minPriceKey) {
+          into.minPriceKey = next.minPriceKey;
+          into.leafId = next.leafId;
+          into.leafName = next.leafName;
+          into.leafLabel = next.leafLabel;
+        }
       },
     },
   );
-  return clusters
-    .filter((cluster) => cluster.props.minPrice < CLUSTER_PRICE_NONE)
-    .map((cluster) => ({
-      id: cluster.id,
-      count: cluster.count,
-      priceGbp: cluster.props.minPrice,
-      priceKey: cluster.props.minPriceKey,
+}
+
+/**
+ * The priced clusters a set of pub features makes at the opening camera's
+ * zoom, as the source makes them: the same clustering, the same `clusterPrice`
+ * reduced by `min`.
+ */
+export function openingDiscClaims(features: readonly GeoJSON.Feature[]): OpeningDiscClaim[] {
+  return openingMarks(features)
+    .filter((mark) => mark.count > 1 && mark.props.minPrice < CLUSTER_PRICE_NONE)
+    .map((mark) => ({
+      id: mark.id,
+      count: mark.count,
+      priceGbp: mark.props.minPrice,
+      priceKey: mark.props.minPriceKey,
     }));
 }
 

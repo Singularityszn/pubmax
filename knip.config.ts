@@ -54,6 +54,8 @@ const config: KnipConfig = {
     "lib/ukBasePublishedPrices.ts",
     // Loaded by the opening map document before React hydrates.
     "public/map-opening-search.js",
+    // The offline navigation document loads this without the Next.js runtime.
+    "public/offline-area.js",
     // Refreshes __tests__/fixtures/typesafe/pint-price-judgment-probabilities.json
     // and needs TYPESAFE_API_KEY. An entry rather than an ignore, so knip keeps
     // tracing what it imports: the judgment leaf it calls is reached from here
@@ -179,7 +181,6 @@ const config: KnipConfig = {
 
     // Generators for committed assets and data, documented beside the output
     // they write.
-    "scripts/enrich_heritage.mjs",
     "scripts/enrich_landmark_attribution.mjs",
     "scripts/gen-native-app-icons.mjs",
     "scripts/gen-pubpal-mascot.mjs",

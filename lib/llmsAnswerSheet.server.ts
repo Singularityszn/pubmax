@@ -11,6 +11,7 @@ import { comparableVenuePint } from "@/lib/comparableVenuePint";
 import { loadDrinkBrandLandings } from "@/lib/drinkBrandLanding.server";
 import { formatDrinkTagName } from "@/lib/drinkTagName";
 import { answerSheetText, type AnswerSheetInput, type SheetPint } from "@/lib/llmsAnswerSheet";
+import { loadLondonDrinkExamples } from "@/lib/londonDrinkExamples.server";
 import type { PricedLandingRow } from "@/lib/pricedLanding";
 import { listedPriceCohortPrices } from "@/lib/pricedPubCount";
 import { loadPricedPubCount } from "@/lib/pricedPubCount.server";
@@ -149,6 +150,7 @@ export async function loadLlmsAnswerSheet(now: Date = new Date()): Promise<strin
       pricedPubs: row.totalPricedVenues,
       cheapest: rowPint(row.rows[0]),
     })),
+    londonDrinks: await loadLondonDrinkExamples(now.getTime()),
     cities: (regions ?? []).flatMap((region) => {
       const first = [...region.pubs].sort((a, b) => a.priceGbp - b.priceGbp || a.name.localeCompare(b.name, "en-GB"))[0];
       if (!first) return [];

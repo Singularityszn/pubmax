@@ -50,11 +50,15 @@ async function assertLandingContract(page: Page): Promise<void> {
     page.getByRole("heading", { level: 1, name: `Cheapest ${BRAND} pints in London`, exact: true }),
   ).toBeVisible();
 
-  await expect(page.locator(".drinkBrandDirectory__from strong")).toHaveText("From £3.09");
+  const answer = page.locator(".drinkBrandDirectory__from");
+  await expect(answer).toContainText(`The cheapest listed ${BRAND} pint in London is £3.09 at `);
+  await expect(answer.locator("strong")).toHaveText("£3.09");
   await expect(page.locator(".drinkBrandDirectory__fromPublisher")).toHaveCount(0);
 
   const summary = page.locator(".drinkBrandDirectory__summary");
-  await expect(summary).toHaveText(/^[1-9]\d* pubs with listed Guinness pints\.$/);
+  await expect(summary).toHaveText(
+    /^[1-9]\d* pubs with listed Guinness pints\. The median is £\d+\.\d{2} using the lowest listing per pub\. Prices recorded (on \d{1,2} \w+ \d{4}|from \d{1,2} \w+ \d{4} to \d{1,2} \w+ \d{4})\.$/,
+  );
   const total = Number((await summary.innerText()).split(" ")[0]);
   expect(total).toBeGreaterThan(20);
   await expect(page.locator(".drinkBrandDirectory__sectionCount")).toHaveText(
@@ -62,7 +66,7 @@ async function assertLandingContract(page: Page): Promise<void> {
   );
   await expect(page.locator('meta[name="description"]')).toHaveAttribute(
     "content",
-    `${total} London pubs with listed Guinness pints from £3.09.`,
+    new RegExp(`^The cheapest listed ${BRAND} pint in London is £3\\.09 at .+\\. ${total} London pubs list a ${BRAND} pint\\.$`),
   );
 
   const actions = page.locator(".screenActions");
