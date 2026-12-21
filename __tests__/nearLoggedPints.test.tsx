@@ -16,6 +16,7 @@ vi.mock("@/lib/venuesSlim", async (original) => ({
 
 import { GET } from "@/app/api/near-price-trust/route";
 import NearMeNow from "@/components/nearme/NearMeNow";
+import RegionalPints from "@/components/nearme/RegionalPints";
 import { addPintDrop, __resetPintDrops } from "@/lib/pintDrops";
 import { lookupCanonicalVenue } from "@/lib/venueIndex";
 
@@ -79,4 +80,19 @@ it("shows and shares a price that two drinkers logged, as the map does", async (
 it("keeps the listed price when the logged prices cannot be read", async () => {
   loggedAnswer = async () => new Response(null, { status: 503 });
   expect(await openNear()).toBe("£4.19");
+});
+
+it("puts the logged price in the list of a chosen area", async () => {
+  const { lat, lng } = index.rows[0] as { lat: number; lng: number };
+  await act(async () => root.render(createElement(RegionalPints, {
+    area: { cityId: "birmingham", slug: "centre", label: "Centre", centre: { lat, lng } },
+  })));
+  await vi.waitFor(async () => {
+    await act(async () => {});
+    expect(host.querySelector(".nmnRegionalCard .nmnCardPrice")?.textContent).toContain("£5.55");
+  });
+});
+
+it.each(["logged=0", "logged=", "logged=1&venueId=nonsense", "logged=1&logged=1"])("refuses ?%s", async (query) => {
+  expect((await GET(new Request(`http://localhost/api/near-price-trust?${query}`))).status).toBe(400);
 });

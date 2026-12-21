@@ -35,6 +35,7 @@ export async function GET(request: Request): Promise<Response> {
   const params = new URL(request.url).searchParams;
   // Drinkers' prices change between deploys, so this answer is never held at the edge.
   if (params.has("logged")) {
+    if (params.toString() !== "logged=1") return badRequest();
     const results = await readLoggedPints().catch(() => null);
     return json({ status: results ? "ready" : "degraded", collectedAt: NEAR_PRICE_TRUST_COLLECTED_DATE, results: results ?? [] });
   }
