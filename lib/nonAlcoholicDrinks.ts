@@ -8,7 +8,7 @@
 // only match "Erdinger Alkoholfrei" — never the brand alone. Same idea for lager
 // names that only count when paired with a "0".
 
-const NA_BRANDS: readonly string[] = [
+export const NA_BRANDS: readonly string[] = [
   "lucky saint",
   "nanny state",
   "big drop",
@@ -25,10 +25,12 @@ const NA_BRANDS: readonly string[] = [
 
 export const NON_ALCOHOLIC_QUALIFIER = /\b(?:alcohol[\s-]?free|non[\s-]?alcoholic|low[\s-]alcohol|zero[\s-]alcohol|0[.,]0\b|0[.,]5\s*%|(?<![\d.,])0\s*%|AF\b)/i;
 
+export const ZERO_LABEL_BRAND = /(?:guinness|heineken|peroni|san miguel|corona|stella|birra moretti|estrella|madri|asahi)/;
+
 const NA_PATTERNS: readonly RegExp[] = [
   NON_ALCOHOLIC_QUALIFIER,
   /^\s*nosecco\s*$/i,
-  /(guinness|heineken|peroni|san miguel|corona|stella|birra moretti|estrella|madri|asahi)\s*0/i,
+  new RegExp(ZERO_LABEL_BRAND.source + "\\s*0", "i"),
 ];
 
 // Is a single drink name a non-alcoholic / low-no option?

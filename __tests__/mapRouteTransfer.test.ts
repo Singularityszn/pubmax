@@ -124,16 +124,26 @@ describe("mapGeneratedRouteDraftValue / transferMapRouteToDraft", () => {
     const missingEvidence = [
       "venue_density", "identity_conflict", "price_coverage", "amenity_coverage", "opening_hours",
       "transport_anchor", "route_feasibility", "terminal_get_home", "terminal_food", "unreviewed_source",
-      "zero_proof_options", "current_opening_hours", "get_in_estimates",
+      "venue_accessibility", "per_venue_transport", "zero_proof_options", "food_terminal_specificity",
+      "current_opening_hours", "get_in_estimates", "tonight_event_evidence", "live_weather", "selected_drink_price_index",
+    ];
+    // A response from before grouping can carry eleven individual checks and two notices.
+    const warnings = [
+      "Check walking distances.", "Check each address.", "Check facilities.", "Check opening times.",
+      "Check the last service.", "Check kitchen hours.", "Ask about access.", "Ask about alcohol-free drinks.",
+      "Ask about group entry.", "Check tonight’s events.", "Check the weather.",
+      "Some soft drink prices are missing.", "We can't check vegan menus or allergens.",
     ];
     const response = generateResponse({
       inferredContext: inferNightContext("Alcohol-free in Soho").context,
-      planningConfidence: { level: "low", score: 0, routeReady: false, missingEvidence, warnings: [], provenance: [] },
+      planningConfidence: { level: "low", score: 0, routeReady: false, missingEvidence, warnings, provenance: [] },
     });
     expect(transferMapRouteToDraft(response, storage, NOW)).toBe(true);
     const draft = readPlanRouteDraftEnvelope(storage, NOW);
     expect(draft?.value.nightContext?.zeroProof).toBe(true);
     expect(draft?.value.planningConfidence?.missingEvidence).toEqual(missingEvidence);
+    expect(draft?.value.planningConfidence?.warnings).toEqual(warnings);
+    expect(draft?.value.warnings).toEqual(warnings);
   });
 
   it("carries an anchored Route with the anchor kept at Stop 1", () => {

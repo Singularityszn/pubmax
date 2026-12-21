@@ -2,7 +2,7 @@ import type { Route } from "next";
 import type { CityId } from "@/lib/cities";
 import { cityAwareMapPath } from "@/lib/cityMapHref";
 import { curatedCrawlsForBandIn, placeStoryMapHrefIn, resolveCrawlHrefCity } from "@/lib/curatedCrawlStoryLinks";
-import type { AltCrawlStyle } from "@/lib/crawlUrl";
+import { appendCrawlStyle, type AltCrawlStyle } from "@/lib/crawlUrl";
 import type { CrawlStyle } from "@/lib/venues";
 import { appendMapPlanDrinkSelection, type MapPlanDrinkSelection } from "@/lib/mapPlanDrinkPresentation";
 import christmasWalk from "@/data/curated-walks/london-christmas.json";
@@ -384,6 +384,7 @@ const SHARE_MAP_STOP_CAP = 12;
 export function crawlShareMapHref(input: {
   venueIds: readonly string[];
   drinkSelection?: MapPlanDrinkSelection;
+  altStyle?: AltCrawlStyle;
   placeStoryBandId?: string | null;
   crawlId?: string | null;
   cityId?: CityId | string | null;
@@ -397,6 +398,7 @@ export function crawlShareMapHref(input: {
   const city = resolveCrawlHrefCity(input.cityId, ids);
   const params = new URLSearchParams();
   appendMapPlanDrinkSelection(params, input.drinkSelection);
+  appendCrawlStyle(params, input.altStyle);
   const curated = input.crawlId ? (input.crawls ?? curatedCrawls).find((crawl) => crawl.id === input.crawlId) : undefined;
   if (curated?.walk) return curatedCrawlMapHref(curated, city);
   if (ids.length === 0) {

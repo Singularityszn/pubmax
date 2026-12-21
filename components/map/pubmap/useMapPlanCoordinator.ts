@@ -7,6 +7,7 @@ import { canonicalBundledVenueId } from "@/lib/bundledVenueAliases";
 import type { CrawlMode } from "@/components/map/ControlRail";
 import { ownsCrawlUrlEntry } from "@/components/map/useCrawlUrl";
 import { readMapSurfaceHistory } from "@/lib/mapSurfaceHistory";
+import type { AltCrawlStyle, UnpricedPlan } from "@/lib/crawlUrl";
 import { buildMapSeed } from "@/lib/pubMap";
 import { mapSeedNeedsCuratedCrawlLookup } from "@/lib/mapSeedCrawlPolicy";
 import { buildRouteLegs } from "@/lib/routeLegs";
@@ -15,7 +16,7 @@ import { encodeStops } from "@/lib/walkRoute";
 import { useWalkRoute } from "./useWalkRoute";
 import type { NightAreaSlug } from "@/lib/nightAreas";
 import { isPubVenue } from "@/lib/venueKindFilters";
-import type { Venue } from "@/lib/venues";
+import type { Filters, Venue } from "@/lib/venues";
 import type { CuratedCrawl } from "@/lib/curatedCrawls";
 import { curatedWalkKm, curatedWalkMinutes, type MapRouteStop } from "@/lib/curatedWalk";
 
@@ -26,9 +27,11 @@ type InitialPlanState = {
   planningOpen: boolean;
   nightArea: NightAreaSlug | null;
   crawlId?: string;
+  altStyle?: AltCrawlStyle;
+  unpricedPlan?: UnpricedPlan;
 };
 
-type PlanRequest = Pick<InitialPlanState, "mode" | "builtIds" | "routeMapped">;
+type PlanRequest = Pick<InitialPlanState, "mode" | "builtIds" | "routeMapped" | "unpricedPlan">;
 
 function canonicalMapStops(ids: string[]): string[] {
   return [...new Set(ids.map(canonicalBundledVenueId))];
@@ -45,17 +48,34 @@ function requestedWalk({ mode, builtIds, routeMapped, crawlId }: PlanRequest & {
 export type WalkRequest = { count: number; selectedVenueId: string; search?: string };
 
 /** Owns mobile planning activation state so PubMap does not coordinate it piecemeal. */
-export function useMapPlanCoordinator(initial: InitialPlanState, search = "") {
-  const [{ mode, builtIds, routeMapped }, setPlan] = useState<PlanRequest>(() => ({
+export function useMapPlanCoordinator(
+  initial: InitialPlanState,
+  search = "",
+  adoptDrink?: (filters: Filters, style: ReturnType<typeof buildMapSeed>["altStyle"]) => void,
+) {
+  const [{ mode, builtIds, routeMapped, unpricedPlan }, setPlan] = useState<PlanRequest>(() => ({
     mode: initial.mode,
     builtIds: canonicalMapStops(initial.builtIds),
     routeMapped: initial.routeMapped,
+    unpricedPlan: initial.unpricedPlan,
   }));
   const setMode = useCallback((value: SetStateAction<CrawlMode>) => {
     setPlan((current) => ({ ...current, mode: typeof value === "function" ? value(current.mode) : value }));
   }, []);
   const setBuiltIds = useCallback((value: SetStateAction<string[]>) => {
-    setPlan((current) => ({ ...current, builtIds: canonicalMapStops(typeof value === "function" ? value(current.builtIds) : value) }));
+    setPlan((current) => {
+      const builtIds = canonicalMapStops(typeof value === "function" ? value(current.builtIds) : value);
+      return { ...current, builtIds, unpricedPlan: typeof value === "function" && builtIds.length > 0 && current.unpricedPlan };
+    });
+  }, []);
+  const [altStyle, setAltStyle] = useState<AltCrawlStyle>(initial.altStyle ?? "pint");
+  const selectMapDrink = useCallback((category?: string) => {
+    setAltStyle((style) => {
+      if (style === "coffee" && category !== "coffee") return "pint";
+      if (style === "mocktail" && category !== "alcohol-free") return "pint";
+      return style;
+    });
+    setPlan((current) => current.unpricedPlan ? { ...current, unpricedPlan: false } : current);
   }, []);
   const setRouteMapped = useCallback((value: SetStateAction<boolean>) => {
     setPlan((current) => ({ ...current, routeMapped: typeof value === "function" ? value(current.routeMapped) : value }));
@@ -101,8 +121,9 @@ export function useMapPlanCoordinator(initial: InitialPlanState, search = "") {
       observedEntry.current = entry;
       if (!requestKey || ownsCrawlUrlEntry(window.history.state)
         || readMapSurfaceHistory(window.history.state)) return;
-      setMode("build");
-      setBuiltIds(request.builtIds);
+      setPlan((current) => ({ ...current, mode: "build", builtIds: canonicalMapStops(request.builtIds), unpricedPlan: request.unpricedPlan }));
+      // A plain built Plan opens on the default pint lane, just as it does on a fresh map.
+      if (request.mode === "build" && !request.crawlId) adoptDrink?.(request.filters, request.altStyle);
       mapRoute();
       setWalkRequest((current) => ({
         count: current.count + 1,
@@ -115,12 +136,11 @@ export function useMapPlanCoordinator(initial: InitialPlanState, search = "") {
     };
   });
 
-  const activateGeneratedPlan = useCallback((nightArea: NightAreaSlug | null, venueIds: string[]) => {
-    setMode("build");
-    setBuiltIds(venueIds);
+  const activateGeneratedPlan = useCallback((nightArea: NightAreaSlug | null, venueIds: string[], unpricedPlan: UnpricedPlan = false) => {
+    setPlan((current) => ({ ...current, mode: "build", builtIds: canonicalMapStops(venueIds), unpricedPlan }));
     mapRoute();
     setPlannedNightArea(nightArea);
-  }, [mapRoute, setBuiltIds, setMode]);
+  }, [mapRoute]);
 
   const releasePlannerMode = useCallback((keepFixedWalk = false) => {
     setPlan((current) => keepFixedWalk !== true && current.builtIds.length === 0 && current.mode === "build"
@@ -134,6 +154,8 @@ export function useMapPlanCoordinator(initial: InitialPlanState, search = "") {
     releasePlannerMode,
     builtIds,
     setBuiltIds,
+    unpricedPlan: mode === "build" && unpricedPlan,
+    altStyle, setAltStyle, selectMapDrink,
     routeMapped,
     setRouteMapped,
     mapRoute,
@@ -185,40 +207,42 @@ export function useMapPlanPresentation({
 }) {
   // Crawl routes price stops as pints, so a bar/food id that sneaks into
   // builtIds (old URL, stale localStorage) must never resolve into the route.
-  const builtRoute = useMemo(
-    () =>
-      builtIds
-        .map((id) => venueById.get(canonicalBundledVenueId(id)))
-        .filter((venue): venue is Venue => venue !== undefined && isPubVenue(venue)),
-    [builtIds, venueById],
-  );
+  const slots = useMemo(() => builtIds.map((id) => {
+    const venue = venueById.get(canonicalBundledVenueId(id));
+    return venue && isPubVenue(venue) ? venue : undefined;
+  }), [builtIds, venueById]);
+  const builtRoute = useMemo(() => slots.filter((venue): venue is Venue => !!venue), [slots]);
   const route = mode === "suggest" ? suggestedRoute : builtRoute;
   const routePending = routeMapped && mode === "build" && builtIds.length >= 2
     && builtIds.some((id) => !venueById.has(canonicalBundledVenueId(id)) && !settledBuiltStopIds?.has(id));
   const walk = mode === "build" ? activeCrawl?.walk : undefined;
-  const routeMappedActive = routeMapped && (walk ? walk.stops.length >= 2 : route.length >= 2);
+  const routeIncomplete = mode === "build" && !walk && builtIds.length >= 2 && route.length < builtIds.length;
+  const mappedWithGaps = routeMapped && routeIncomplete && (routePending || route.length > 0);
+  const routeMappedActive = mappedWithGaps || (routeMapped && (walk?.stops ?? route).length >= 2);
   const walkForMap = routeMappedActive ? walk : undefined;
-  const routeForMap = useMemo<MapRouteStop[]>(
-    () => routeMappedActive ? walk?.stops ?? route : activePlanRoute,
-    [activePlanRoute, route, routeMappedActive, walk],
-  );
-  const crawlKey = encodeStops(route.map(({ longitude, latitude }) => [longitude, latitude]));
+  const routeForMap = useMemo<MapRouteStop[]>(() => {
+    if (!routeMappedActive) return activePlanRoute;
+    if (!routeIncomplete) return walk?.stops ?? route;
+    return slots.flatMap((venue, index) => venue ? [{ ...venue, partialRouteNumber: index + 1 }] : []);
+  }, [activePlanRoute, route, routeMappedActive, routeIncomplete, slots, walk]);
+  const crawlKey = routeIncomplete ? "" : encodeStops(route.map(({ longitude, latitude }) => [longitude, latitude]));
   const planKey = encodeStops(activePlanRoute.map(({ longitude, latitude }) => [longitude, latitude]));
-  const crawlRouting = useWalkRoute(crawlKey, routeMappedActive && !walk && !routePending);
+  const crawlRouting = useWalkRoute(crawlKey, routeMappedActive && !walk);
   const planRouting = useWalkRoute(planKey, !routeMappedActive);
   const mapRouting = routeMappedActive ? crawlRouting : planRouting;
   const routeForMapLegs = useMemo(() => {
+    if (mappedWithGaps) return buildRouteLegs([], "walk");
     const summary = buildRouteLegs(routeMappedActive ? route : activePlanRoute, "walk");
     if (!walk || !routeMappedActive) return mapRouting?.legs ? upgradeRouteSummary(summary, mapRouting.legs) : summary;
     const totalKm = curatedWalkKm(walk);
     return { ...summary, totalKm, totalMinutes: curatedWalkMinutes(walk) };
-  }, [activePlanRoute, route, routeMappedActive, walk, mapRouting]);
+  }, [activePlanRoute, route, routeMappedActive, walk, mapRouting, mappedWithGaps]);
 
-  const walkRouteNote = walkForMap || routeForMap.length < 2 ? undefined
+  const walkRouteNote = walkForMap || mappedWithGaps || routeForMap.length < 2 ? undefined
     : mapRouting === undefined ? "Finding walking route"
     : mapRouting?.source === "ors" ? undefined
     : mapRouting?.legs?.some((leg) => leg.source === "ors") ? "Dashed legs are straight-line estimates"
     : "Walking route unavailable";
 
-  return { route, routePending, routeMappedActive, routeForMap, routeForMapLegs, walkForMap, mapRouting, walkingLegs: crawlRouting?.legs, walkRouteNote };
+  return { route, routePending, routeIncomplete, routeMappedActive, routeForMap, routeForMapLegs, walkForMap, mapRouting, walkingLegs: crawlRouting?.legs, walkRouteNote };
 }

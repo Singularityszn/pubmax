@@ -225,12 +225,13 @@ describe("an event card is the plan's ANONYMOUS preview", () => {
   };
 
   it("carries the preview's fields and NEVER a venue, a stop or the crew", async () => {
-    plans.set(PLAN_ID, planState);
+    plans.set(PLAN_ID, { ...planState, context: { ...planState.context, drinkCategory: "wine", drinkServing: "glass", zeroProof: false } });
     const { resolveMessageEventCard } = await import("@/lib/messageAttachmentCards.server");
     const card = await resolveMessageEventCard(PLAN_ID);
     expect(card).toMatchObject({
       planId: PLAN_ID,
       hostDisplayName: "Ken",
+      drinkName: "Wine",
       stopCount: 2,
       planUrl: `/plan/${PLAN_ID}`,
     });
@@ -238,7 +239,7 @@ describe("an event card is the plan's ANONYMOUS preview", () => {
     // reader who only looked at the fields they remembered is how a venue name
     // reaches a card nobody meant to put it on.
     const serialized = JSON.stringify(card);
-    for (const withheld of ["venue-blackfriar", "The Blackfriar", "venue-harp", "The Harp"]) {
+    for (const withheld of ["venue-blackfriar", "The Blackfriar", "venue-harp", "The Harp", "glass"]) {
       expect(serialized).not.toContain(withheld);
     }
   });

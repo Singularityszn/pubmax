@@ -10,6 +10,7 @@ type RouteMetricsProps = {
   journeyTotalMinutes: number | null;
   journeyLoading: boolean;
   routeLength: number;
+  incomplete?: boolean;
   pricedStopCount: number;
   stopNoun: string;
   routeHeritageCount: number;
@@ -24,6 +25,7 @@ export default function RouteMetrics({
   journeyTotalMinutes,
   journeyLoading,
   routeLength,
+  incomplete,
   pricedStopCount,
   stopNoun,
   routeHeritageCount,
@@ -45,10 +47,10 @@ export default function RouteMetrics({
               : "round total"}
         </small>
       </div>
-      <div>
+      {!incomplete ? <div>
         <span>{legSummary.totalKm.toFixed(1)} km</span>
         <small>{basis}</small>
-      </div>
+      </div> : null}
       {legSummary.legs.length > 0 ? (
         <div>
           <span>{legSummary.totalMinutes} min</span>

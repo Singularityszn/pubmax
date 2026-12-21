@@ -31,6 +31,7 @@ try {
     venueIds: plan.structuredContent.venueIds, position: 2,
     replacementVenueId: alternative.id,
     drinkCategory: plan.structuredContent.drinkCategory, zeroProof: plan.structuredContent.zeroProof,
+    drinkServing: plan.structuredContent.drinkServing,
   } });
   assert.ok(!replaced.isError, JSON.stringify(replaced));
   assert.equal(replaced.structuredContent.routeChanged, true);
