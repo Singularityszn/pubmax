@@ -12,12 +12,13 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import process from "node:process";
 
+import { expandUkPriceBundleRows } from "../../../lib/ukPriceBundleStorage.ts";
 import { createRobotsChecker } from "../../../lib/harvest/robots.ts";
 import { harvestRedirectLanding, isHarvestableOperatorUrl } from "../../../lib/harvest/sourcePolicy.ts";
 import { loadCuratedUkBaseOwners, parseSiteHarvestLedgerText, siteHarvestLedgerCollectKey } from "../../../lib/siteHarvestLedgerCore.ts";
 import { categoryFor, findUkPriceCandidates, hasFoodWords, readVenueDrinkPrices } from "../../../lib/harvest/ukPriceCrawl.ts";
 import { COFFEE_PILOT_NAMED_DRINKS } from "../../../lib/coffeePricePilot.ts";
-import { addSiteHarvestRows, basePubs, curatedOwners, osmPubIdentities, regionHarvestBundleRowTest, regionHarvestRows, siteHarvestOwners } from "../../build_uk_price_bundle.mjs";
+import { addSiteHarvestRows, basePubs, curatedOwners, regionHarvestBundleRowTest, regionHarvestRows, siteHarvestContext } from "../../build_uk_price_bundle.mjs";
 import { bundleRowSupersedes, isCategoryQuarantined, isValidUkPriceBundleRow, ukPriceBundleCollectKey, ukPriceBundleStorageRow } from "../../../lib/ukPriceBundle.ts";
 import { readPdfText } from "../../../lib/harvest/pdfText.ts";
 
@@ -330,7 +331,7 @@ function replaySavedPublications(report, lines, date) {
   if (ledgerState(ordered).sha256 !== previousState.sha256) throw new Error("recorded ledger prefix has changed");
   const owners = loadCuratedUkBaseOwners();
   const seen = new Set(parseSiteHarvestLedgerText(`${lines.join("\n")}\n`).map((row) => siteHarvestLedgerCollectKey(row, owners)));
-  const bundle = JSON.parse(readFileSync(BUNDLE_ROWS, "utf8"));
+  const bundle = expandUkPriceBundleRows(JSON.parse(readFileSync(BUNDLE_ROWS, "utf8")));
   const evidenceWrites = [];
   for (const publication of publications) {
     const file = path.join(ROOT, publication.sourceEvidencePath);
@@ -448,11 +449,10 @@ export async function readEvidence(url, rows, robots, fetchImpl = fetch) {
 
 function reconcileRecordedBundle(report, head) {
   const bundleText = readFileSync(BUNDLE_ROWS, "utf8");
-  const bundle = JSON.parse(bundleText);
+  const bundle = expandUkPriceBundleRows(JSON.parse(bundleText));
   const ledger = parseSiteHarvestLedgerText(`${head.join("\n")}\n`);
   const laneRows = [...ledger, ...regionHarvestRows()];
   const pubs = basePubs();
-  const owners = siteHarvestOwners(laneRows, pubs, curatedOwners(pubs));
   const aliasPath = path.join(ROOT, "public/data/venue_id_aliases.json");
   const aliases = existsSync(aliasPath) ? JSON.parse(readFileSync(aliasPath, "utf8")).aliases ?? {} : {};
   const identity = (row) => JSON.stringify(Object.fromEntries(Object.entries(ukPriceBundleStorageRow(row)).sort(([a], [b]) => a.localeCompare(b))));
@@ -462,9 +462,9 @@ function reconcileRecordedBundle(report, head) {
   const boundariesPath = path.join(ROOT, "data/london_boroughs_simplified.json");
   const reportDrops = {};
   addSiteHarvestRows(laneRows, {
-    owners, servedRefs: new Set(pubs.map((pub) => pub.ref)), venueAliases: aliases,
+    ...siteHarvestContext(laneRows, pubs, curatedOwners(pubs), Array.isArray(snapshot) ? snapshot : snapshot.pubs ?? []),
+    venueAliases: aliases,
     boundaries: existsSync(boundariesPath) ? JSON.parse(readFileSync(boundariesPath, "utf8")) : null,
-    pubIdentities: osmPubIdentities(Array.isArray(snapshot) ? snapshot : snapshot.pubs ?? []),
     report: reportDrops,
     push: (row) => {
       if (isCategoryQuarantined(row) || !isValidUkPriceBundleRow(row)) return;
@@ -545,7 +545,7 @@ async function main() {
   }
 
   const robots = createRobotsChecker();
-  const bundle = JSON.parse(readFileSync(BUNDLE_ROWS, "utf8"));
+  const bundle = expandUkPriceBundleRows(JSON.parse(readFileSync(BUNDLE_ROWS, "utf8")));
   const currentBundle = bundleState(bundle);
   const ordered = [...head];
   const publications = [];

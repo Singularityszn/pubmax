@@ -84,6 +84,24 @@ def dist(a, b, c, d):
     return 12742000 * math.asin(math.sqrt(x))
 
 
+def bundle_rows(bundle):
+    """Decode the v2 dictionaries in lib/ukPriceBundleStorage.ts or a v1 row array."""
+    if isinstance(bundle, list):
+        yield from bundle
+        return
+    if bundle.get("version") != 2:
+        raise ValueError("Unknown UK price bundle version")
+    layouts = bundle["layouts"]
+    fields = bundle["values"]
+    for codes in bundle["rows"]:
+        if not codes or any(type(index) is not int or index < 0 for index in codes):
+            raise ValueError("Invalid UK price index")
+        keys = layouts[codes[0]]
+        if len(keys) != len(codes) - 1 or not keys or len(set(keys)) != len(keys):
+            raise ValueError("Invalid UK price layout")
+        yield {key: fields[key][index] for key, index in zip(keys, codes[1:])}
+
+
 def pins():
     """Every London pin: (lat, lng, name, id, postcode, priced, wetherspoon)."""
     owner, recorded = {}, {}
@@ -92,7 +110,9 @@ def pins():
             if len(p) > 5 and p[5]:
                 owner["venue-uk-" + p[0]] = p[5]
     priced = set()
-    for r in json.load(open("public/data/uk_prices/rows.json")):
+    with open("public/data/uk_prices/rows.json") as source:
+        bundle = json.load(source)
+    for r in bundle_rows(bundle):
         if r.get("publisher") == "The Pub Exchange":
             continue
         # A pub whose own menu was read is its own authority, pint or not.

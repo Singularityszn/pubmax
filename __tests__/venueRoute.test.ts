@@ -1,3 +1,4 @@
+import { expandUkPriceBundleRows } from "@/lib/ukPriceBundleStorage";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -111,9 +112,9 @@ describe("GET /api/venue/[id]", () => {
   // object or null and never absent, because a sheet that cannot tell "no price"
   // from "we could not look" words one as the other.
   it("carries what the UK price bundle holds about the pub", async () => {
-    const bundle = JSON.parse(
+    const bundle = expandUkPriceBundleRows(JSON.parse(
       readFileSync(path.join(ROOT, "public", "data", "uk_prices", "rows.json"), "utf8"),
-    ) as unknown[];
+    ));
     const priced = bundle.filter(isValidUkPriceBundleRow).find((row) => row.category === "beer");
     expect(priced, "the bundle must hold a beer row for this to mean anything").toBeTruthy();
 

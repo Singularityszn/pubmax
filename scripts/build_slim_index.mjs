@@ -50,6 +50,7 @@ import { UK_OSM_PUBS_FILE } from "../lib/ukOsmPubsFile.mjs";
 import { isManagedChainPub } from "./lib/chainPubClassifier.mjs";
 
 const { parseUkPriceBundleRows } = await tsImport("../lib/ukPriceBundle.ts", import.meta.url);
+const { expandUkPriceBundleRows } = await tsImport("../lib/ukPriceBundleStorage.ts", import.meta.url);
 const { LONDON_NEARBY_PRICES_FILE, londonNearbyPriceRows } = await tsImport("../lib/nearbyPricePack.ts", import.meta.url);
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -790,10 +791,11 @@ async function readBundleRows() {
     const bundle = JSON.parse(
       await readFile(path.join(DATA_DIR, "uk_prices", "rows.json"), "utf8"),
     );
-    if (Array.isArray(bundle)) return bundle;
-    return Array.isArray(bundle?.rows) ? bundle.rows : null;
-  } catch {
-    return null;
+    if (bundle?.version === undefined && Array.isArray(bundle?.rows)) return bundle.rows;
+    return expandUkPriceBundleRows(bundle);
+  } catch (error) {
+    if (error.code === "ENOENT") return null;
+    throw error;
   }
 }
 
@@ -903,6 +905,29 @@ export function priceDatasetDigestFor(slim, detailText, selectionSources) {
   return identity.digest("base64url").slice(0, 22);
 }
 
+async function loadFamousRows(now) {
+  const seeds = await Promise.all(FAMOUS_VENUE_PATHS.map(async file => JSON.parse(await readFile(file, "utf8"))));
+  // One clock for the filter and the stamp. The famous-venue tests read
+  // generatedAt back, so a later day cannot disagree with the rows this build kept.
+  // Famous-seed admission reuses the committed stamp unless --refresh advances it.
+  // A clock that would drop a shipped famous venue fails before any write.
+  let lastSlim = null;
+  try {
+    lastSlim = JSON.parse(await readFile(SLIM_PATH, "utf8"));
+  } catch (error) {
+    if (error?.code !== "ENOENT") throw error;
+  }
+  const venueAliases = JSON.parse(await readFile(path.join(ROOT, "public/data/venue_id_aliases.json"), "utf8")).aliases;
+  const { builtAt, rows: admittedFamousRows } = famousRowsForRebuild(seeds.flat(), {
+    lastSlim,
+    removedIds: JSON.parse(await readFile(FAMOUS_VENUE_REMOVED_PATH, "utf8")),
+    refreshAt: process.argv.includes("--refresh") ? now : null,
+    aliases: venueAliases,
+  });
+  const famousRows = canonicalFamousRows(admittedFamousRows, venueAliases);
+  return { builtAt, venueAliases, famousRows };
+}
+
 async function main() {
   const now = buildClock();
   const priceNow = now.getTime();
@@ -931,31 +956,7 @@ async function main() {
   // stamped with the zone of its nearest station — an honest approximation,
   // labelled as such in the UI. See scripts/lib/stationZones.mjs.
   const stationZones = await loadStationZones();
-  const famousSeedRows = (
-    await Promise.all(
-      FAMOUS_VENUE_PATHS.map(async (file) =>
-        JSON.parse(await readFile(file, "utf8")),
-      ),
-    )
-  ).flat();
-  // One clock for the filter and the stamp. The famous-venue tests read
-  // generatedAt back, so a later day cannot disagree with the rows this build kept.
-  // Famous-seed admission reuses the committed stamp unless --refresh advances it.
-  // A clock that would drop a shipped famous venue fails before any write.
-  let lastSlim = null;
-  try {
-    lastSlim = JSON.parse(await readFile(SLIM_PATH, "utf8"));
-  } catch (error) {
-    if (error?.code !== "ENOENT") throw error;
-  }
-  const venueAliases = JSON.parse(await readFile(path.join(ROOT, "public/data/venue_id_aliases.json"), "utf8")).aliases;
-  const { builtAt, rows: admittedFamousRows } = famousRowsForRebuild(famousSeedRows, {
-    lastSlim,
-    removedIds: JSON.parse(await readFile(FAMOUS_VENUE_REMOVED_PATH, "utf8")),
-    refreshAt: process.argv.includes("--refresh") ? now : null,
-    aliases: venueAliases,
-  });
-  const famousRows = canonicalFamousRows(admittedFamousRows, venueAliases);
+  const { builtAt, venueAliases, famousRows } = await loadFamousRows(now);
   const famousPriceBands = typeRelativePriceBands(famousRows);
 
   const slim = [];
