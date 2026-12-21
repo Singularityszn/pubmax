@@ -15,6 +15,7 @@ import {
 import { addReviewedTwinOwners, baseRefForPrice, redrawnBasePub, REDRAWN_PUB_METERS, ukBaseVenueId } from "./lib/ukBasePriceOwners.mjs";
 import { comparablePint } from "@/lib/comparablePint.mjs";
 import { isDemoDrinkProvenance } from "@/lib/drinks";
+import { PINT_PAGES } from "@/lib/harvest/pintPageListings";
 import { archiveListings, isArchivedPint, PINT_PRICE_ARCHIVE } from "@/lib/harvest/pintPriceArchive";
 import { isReviewedGapRead } from "@/lib/harvest/listingPackRows";
 import { GUINNDEX_SOURCE_ID } from "@/lib/harvest/guinndex";
@@ -31,7 +32,7 @@ import { loadUkEstimateModel } from "./lib/loadUkEstimateModel.mjs";
 import { newestVenuePints } from "@/lib/newestBeerPrice";
 import { buildSlimPriceEvidence } from "./lib/slimPriceEvidence.mjs";
 import { buildClock } from "./lib/buildClock.mjs";
-import { listingReadingKey, ownReadingDays, ownReadingKey, pinnedReadingKeys, pricesAPin } from "./lib/ownReadings.mjs";
+import { beerBoardServings, datedListing, ownReadingDays, ownReadingKey, pinnedReadingKeys, pricesAPin } from "./lib/ownReadings.mjs";
 import { listingUrlReader, listingPredatesOperator } from "./lib/listingEligibility.mjs";
 import { CITIES } from "./fetch_city_osm_pubs.mjs";
 import {
@@ -42,8 +43,10 @@ import {
   ukPriceBundleStorageRow,
   UK_PRICE_BUNDLE_VERSION,
 } from "@/lib/ukPriceBundle";
+import { packUkPriceBundleRows } from "@/lib/ukPriceBundleStorage";
 import { stableVenueIdFromKey } from "@/lib/venues";
 import { boroughLookup } from "./lib/boroughFromPoint.mjs";
+import { isLondonPintFinderPrice, isMenuOnlyDirectoryDrink } from "@/lib/branchPriceSource";
 import { resolvePubWatchListing, pubWatchMenuFields } from "./lib/pubWatchListing.mjs";
 const ROOT = process.cwd();
 const OSM_DRINK_VENUES = path.join(ROOT, "data/osm/uk/uk_osm_venues_drink.json");
@@ -203,6 +206,7 @@ export async function collectRows(report, computedAt) {
       return;
     }
     const key = ukPriceBundleCollectKey(row);
+    if (row.menuOnly && (row.publisher === PINT_PAGES.publisher || isLondonPintFinderPrice(row)) && held.has(key)) return;
     if (!bundleRowSupersedes(row, held.get(key), now)) return;
     held.set(key, row);
   };
@@ -239,7 +243,8 @@ export async function collectRows(report, computedAt) {
 
   // --- lane 3: third parties' price listings, each under its own exception --
   const listingPacks = readListingPacks();
-  listingPacks.push({ listing: PINT_PRICE_ARCHIVE, rows: archiveListings(snapshotPubs) });
+  const drinkVenues = read(OSM_DRINK_VENUES).venues ?? [];
+  listingPacks.push({ listing: PINT_PRICE_ARCHIVE, rows: archiveListings(snapshotPubs, drinkVenues) });
   const { leftDays, readings } = venueDetails();
   const curated = curatedBaseline(undefined, readings, now);
   addListingSiteRows(listingPacks, {
@@ -247,9 +252,10 @@ export async function collectRows(report, computedAt) {
     servedRefs,
     venueAliases: existsSync(VENUE_ALIASES) ? read(VENUE_ALIASES).aliases ?? {} : {},
     baselineDays: ownReadingDays(held.values(), curated.days),
+    beerBoards: beerBoardServings(held.values(), curated.days),
     pinnedKeys: pinnedReadingKeys(held.values(), curated.pinned),
     leftDays,
-    pubIdentities: osmPubIdentities(read(OSM_DRINK_VENUES).venues ?? []),
+    pubIdentities: osmPubIdentities(drinkVenues),
     push,
     report,
   });
@@ -406,6 +412,7 @@ export function addSiteHarvestRows(
       sampleSize: null,
       ...(row.servingSize !== undefined ? { servingSize: row.servingSize } : {}),
       ...(row.priceColumn !== undefined ? { priceColumn: row.priceColumn } : {}),
+      ...(row.menuOnly !== undefined ? { menuOnly: row.menuOnly } : {}),
       ...drinkFields,
       ...londonBasePlace(venueId, row, drinkFields, findBorough),
     });
@@ -444,7 +451,10 @@ function independentPint(pin, readings, now) {
 /** Only independent London readings can set a baseline for the next build. */
 function curatedBaseline(slimRows, readings, now) {
   const rows = slimRows ?? (existsSync(LONDON_SLIM) ? read(LONDON_SLIM).rows : []);
-  const listingPublishers = new Set(LISTING_PACKS.map(({ listing }) => listing.publisher));
+  // The independent London dataset is also labelled Pint Prices. The
+  // bundlePint flag above already separates page imports from that baseline.
+  const listingPublishers = new Set(LISTING_PACKS.filter(({ listing }) => listing !== PINT_PAGES)
+    .map(({ listing }) => listing.publisher));
   const days = new Map();
   const pinned = new Set();
   for (const pin of Array.isArray(rows) ? rows : []) {
@@ -471,8 +481,8 @@ const UNSOURCED_READ_DATED = new Set(["crowdsourced", null]);
  * names its drink category, and a Guinndex row, which names none, is beer.
  * A PRICE ON RECORD THAT IS NEWER WINS. A row older than the day the pub's own
  * prices of the same drink category were last read (`ownReadingDays`) is
- * dropped, so a listing snapshot never stands beside a fresher menu from the
- * pub itself. A newer wine read never drops an older pint.
+ * dropped. A partial list of rotating or featured beers can keep missing
+ * named servings on the menu only. A newer wine read never drops an older pint.
  * A READ DAY ONLY FILLS A GAP. A row dated by our read of the page
  * (`dateBasis: "read"`) waits until every pack is in, and prices the pub only
  * when no price on record (`pinnedKeys`) or dated pack row could already price
@@ -484,7 +494,7 @@ const UNSOURCED_READ_DATED = new Set(["crowdsourced", null]);
  */
 export function addListingSiteRows(
   packs,
-  { listing, owners, servedRefs, venueAliases = {}, baselineDays = new Map(), pinnedKeys = new Set(), pubIdentities = new Map(), leftDays = new Map(), push, report },
+  { listing, owners, servedRefs, venueAliases = {}, baselineDays = new Map(), beerBoards = new Map(), pinnedKeys = new Set(), pubIdentities = new Map(), leftDays = new Map(), push, report },
 ) {
   if (listing) packs = [{ listing, rows: packs }];
   const subtypeCache = new Map();
@@ -542,17 +552,18 @@ export function addListingSiteRows(
         ...(typeof row.servingSize === "string" ? { servingSize: row.servingSize } : {}),
         ...pubWatchMenuFields(row), ...listingBundleDrinkFields(row, category, subtypeCache),
       };
+      if (isMenuOnlyDirectoryDrink(bundleRow, row.additional)) bundleRow.menuOnly = true;
       if (row.dateBasis === "read") {
         readDated.push({ bundleRow, row, sourceId: listing.sourceId });
         continue;
       }
-      const baselineDay = baselineDays.get(listingReadingKey(bundleRow));
-      if (baselineDay && typeof row.observedAt === "string" && baselineDay > row.observedAt.slice(0, 10)) {
+      const dated = datedListing(bundleRow, listing.sourceId, row.previousSnapshot, baselineDays, beerBoards);
+      if (!dated) {
         report.droppedOlderThanOnRecord += 1;
         continue;
       }
-      push(bundleRow);
-      if (pricesAPin(bundleRow)) priced.add(ownReadingKey(venueId, category));
+      push(dated);
+      if (pricesAPin(dated)) priced.add(ownReadingKey(venueId, category));
     }
   }
   fillUnpricedGaps(readDated, priced, push, report);
@@ -572,7 +583,16 @@ function fillUnpricedGaps(readDated, priced, push, report) {
     if (pricesAPin(bundleRow)) readPins.add(key);
   };
   for (const { bundleRow, row, sourceId } of readDated) {
-    if (sourceId === GUINNDEX_SOURCE_ID && isReviewedGapRead(row)) gapReads.push(bundleRow);
+    // A named extra drink from a public pub page can appear on the menu
+    // without replacing the dated pint or contributing to estimates.
+    if (sourceId === "london-pint-finder" && isLondonPintFinderPrice(bundleRow)) {
+      const key = ownReadingKey(bundleRow.venueId, bundleRow.category);
+      if (bundleRow.menuOnly || priced.has(key) || readPins.has(key)) push({ ...bundleRow, menuOnly: true });
+      else fill(bundleRow, () => false);
+    } else if (sourceId === PINT_PAGES.sourceId && row.priceSource === PINT_PAGES.publisher &&
+        (row.additional || (bundleRow.category === "beer" && priced.has(ownReadingKey(bundleRow.venueId, "beer"))))) {
+      push({ ...bundleRow, menuOnly: true });
+    } else if (sourceId === GUINNDEX_SOURCE_ID && isReviewedGapRead(row)) gapReads.push(bundleRow);
     else if (UNSOURCED_READ_DATED.has(row.priceSource ?? null)) report.droppedReadDatedUnsourced = (report.droppedReadDatedUnsourced ?? 0) + 1;
     else fill(bundleRow, (key) => priced.has(key));
   }
@@ -721,7 +741,7 @@ async function main() {
   }
 
   mkdirSync(OUT_DIR, { recursive: true });
-  writeFileSync(path.join(OUT_DIR, "rows.json"), `${JSON.stringify(rows.map(ukPriceBundleStorageRow))}\n`);
+  writeFileSync(path.join(OUT_DIR, "rows.json"), `${JSON.stringify(packUkPriceBundleRows(rows.map(ukPriceBundleStorageRow)))}\n`);
   writeFileSync(
     path.join(OUT_DIR, "manifest.json"),
     `${JSON.stringify(manifest, null, 2)}\n`,

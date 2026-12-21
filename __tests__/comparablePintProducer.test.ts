@@ -1,3 +1,4 @@
+import { expandUkPriceBundleRows } from "@/lib/ukPriceBundleStorage";
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 
@@ -35,7 +36,7 @@ describe("selected serving evidence in the published price packs", () => {
 
   it("keeps the recorded Kings Head Guinness through detail loading and resume", () => {
     const row = unpriced();
-    const bundle = JSON.parse(readFileSync("public/data/uk_prices/rows.json", "utf8"));
+    const bundle = expandUkPriceBundleRows(JSON.parse(readFileSync("public/data/uk_prices/rows.json", "utf8"))) as UkPriceBundleRow[];
     applySlimListingPrices([row], bundle, listingNow);
     expect(row).toMatchObject({
       cheapestPrice: 6.45, cheapestPint: "Guinness", measure: "pint",
@@ -269,7 +270,7 @@ describe("slim bundle price availability", () => {
     expect(hints.softDrinkSubtypes).toEqual(new Map([["soft-drink", new Set(["soft-drink-coke-zero"])]]));
     expect(bundleSlimHints([]).recordedPintVenueIds).toEqual(new Set());
     expect(bundleSlimHints(null).recordedPintVenueIds).toBeNull();
-    const published = JSON.parse(readFileSync("public/data/uk_prices/rows.json", "utf8"));
+    const published = expandUkPriceBundleRows(JSON.parse(readFileSync("public/data/uk_prices/rows.json", "utf8"))) as UkPriceBundleRow[];
     expect(bundleSlimHints(published).recordedPintVenueIds?.has("venue-10x17k9")).toBe(true);
     expect(bundleSlimHints(published).recordedPintVenueIds?.has("venue-1eycmcw")).toBe(false);
   });

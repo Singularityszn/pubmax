@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { listingPackRows, pubWatchPageAdditions } from "@/lib/harvest/listingPackRows";
-import { isPubWatchMenuWine, PUBWATCH_PUBLISHER, publishablePubWatchRows, PUBWATCH_PACKS, pubWatchPageNamesPub, pubWatchVenueRef } from "@/lib/harvest/pubwatch";
+import { pubWatchRecordedRows, isPubWatchMenuWine, PUBWATCH_PUBLISHER, publishablePubWatchRows, PUBWATCH_PACKS, pubWatchPageNamesPub, pubWatchVenueRef } from "@/lib/harvest/pubwatch";
 import { haversineMeters, normalizeVenueIdentityName } from "./venueCanonicalization.mjs";
 
 const { pairs } = JSON.parse(readFileSync(new URL("../../data/uk_prices/pubwatch_redraws.json", import.meta.url), "utf8"));
@@ -49,7 +49,7 @@ export function pubWatchMenuFields(row) {
 }
 
 export function pubWatchListingRows(pack, rows, revisits, region) {
-  const checked = revisits ? rows.concat(publishablePubWatchRows(pubWatchPageAdditions(pack, revisits))) : rows;
+  const checked = pubWatchRecordedRows(pack, rows, revisits);
   if (menuWines.source !== PUBWATCH_PUBLISHER || pack.source !== menuWines.source) return checked;
   const supplement = { ...menuWines, rows: menuWines.rows.filter((row) =>
     isPubWatchMenuWine(row, menuWines.readAt) && URL.canParse(row.sourceUrl) &&

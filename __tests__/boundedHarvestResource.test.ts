@@ -10,6 +10,14 @@ const allowed = () => true;
 const robotsAllowed = async () => ({ allowed: true, reason: "allowed" as const, evidence: "fixture" });
 
 describe("bounded harvested resources", () => {
+  it.each([0, -1, 1.5, NaN, Infinity])("refuses a PDF byte limit of %s before fetching", async maxPdfBytes => {
+    const fetchImpl = vi.fn();
+    await expect(fetchBoundedHarvestResource({
+      url: URL, fetchImpl, isAllowedUrl: allowed, expectedContentTypes: ["application/pdf"], maxBytes: 100, maxPdfBytes,
+    })).rejects.toMatchObject({ code: "invalid-request" });
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
   it("requires a caller-supplied source policy before any request", async () => {
     const fetchImpl = vi.fn();
     await expect(
