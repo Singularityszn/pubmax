@@ -34,7 +34,7 @@ vi.mock("@/lib/nativeCamera", () => ({ pickNativePhoto: io.pickNativePhoto }));
 import VenuePriceSubmit from "@/components/map/VenuePriceSubmit";
 import { usePintDrops, type PintDropsState, type PhotoSlotName } from "@/components/map/usePintDrops";
 import type { CommunityPricesState } from "@/components/map/useCommunityPrices";
-import { UPLOAD_PHOTO_MAX_BYTES } from "@/lib/uploadBodyLimit";
+import { PHOTO_PICK_MAX_BYTES, UPLOAD_PHOTO_MAX_BYTES } from "@/lib/uploadBodyLimit";
 import {
   BILL_READY_LINE,
   PINT_PHOTO_FUN_LINE,
@@ -107,15 +107,15 @@ afterEach(async () => {
 describe("the full Pint Drop composer photo boundary", () => {
   it.each<PhotoSlotName>(["pint", "venue", "receipt"])("refuses oversized %s photos without replacing the accepted slot", async (slot) => {
     await act(async () => { root.render(createElement(DropProbe)); });
-    const accepted = photo(UPLOAD_PHOTO_MAX_BYTES);
+    const accepted = photo(2 * UPLOAD_PHOTO_MAX_BYTES);
     await act(async () => { drops.pickPhoto(slot, accepted, null); });
     expect(drops[`${slot}Photo`]?.file).toBe(accepted);
     expect(drops.dropMsg).toBeNull();
 
     const input = document.createElement("input");
     input.value = "selected-file";
-    await act(async () => { drops.pickPhoto(slot, photo(UPLOAD_PHOTO_MAX_BYTES + 1), input); });
-    expect(drops.dropMsg).toMatchObject({ ok: false, text: "Each photo must be under 4\u00a0MB." });
+    await act(async () => { drops.pickPhoto(slot, photo(PHOTO_PICK_MAX_BYTES + 1), input); });
+    expect(drops.dropMsg).toMatchObject({ ok: false, text: "Each photo must be under 30\u00a0MB." });
     expect(drops[`${slot}Photo`]?.file).toBe(accepted);
     expect(input.value).toBe("");
     expect(URL.createObjectURL).toHaveBeenCalledTimes(1);
@@ -154,7 +154,7 @@ describe.each([false, true])("the quick price composer with native=%s", (native)
     expect(names("receipt")).toEqual(both);
     expect(names("pint")).toEqual(both);
 
-    const accepted = photo(UPLOAD_PHOTO_MAX_BYTES);
+    const accepted = photo(2 * UPLOAD_PHOTO_MAX_BYTES);
     await choose("receipt", accepted, "camera");
     expect(control("receipt").textContent).toContain(BILL_READY_LINE);
     expect(names("receipt")).toEqual(["Remove"]);
@@ -173,10 +173,10 @@ describe.each([false, true])("the quick price composer with native=%s", (native)
   });
 
   it.each(["receipt", "pint"] as const)("refuses an oversized %s and recovers when a supported photo is chosen", async (slot) => {
-    const accepted = photo(UPLOAD_PHOTO_MAX_BYTES);
+    const accepted = photo(2 * UPLOAD_PHOTO_MAX_BYTES);
     if (slot === "pint") await choose("receipt", accepted);
-    await choose(slot, photo(UPLOAD_PHOTO_MAX_BYTES + 1));
-    expect(container.querySelector('[role="alert"]')?.textContent).toBe("Each photo must be under 4\u00a0MB.");
+    await choose(slot, photo(PHOTO_PICK_MAX_BYTES + 1));
+    expect(container.querySelector('[role="alert"]')?.textContent).toBe("Each photo must be under 30\u00a0MB.");
     expect(button(slot, "Remove")).toBeUndefined();
     expect(container.querySelector<HTMLButtonElement>(".vpsubLog")?.disabled).toBe(false);
     expect(io.submit).not.toHaveBeenCalled();

@@ -69,9 +69,10 @@ import {
   isPricedWrite,
   isUncheckedPrice,
   readAwardedPricePoints,
-  photoRefusal,
+  chosenPhotoRefusal,
   priceEvidenceFor,
 } from "@/lib/pintDropReceipt";
+import { attachPhotos, photoFitMessage } from "@/lib/attachPhotos";
 import { receiptShareFromSavedDrop, type ReceiptShare } from "@/lib/pintReceipt";
 import { pintTrustFor, pintTrustSignalFields, type PintTrustState } from "@/lib/pintTrust";
 import { isPintDropRating, PINT_DROP_STARS_NOT_SAVED } from "@/lib/pintDropRating";
@@ -133,7 +134,7 @@ export type DropMsg = {
 // said 5 MB while the platform refuses any body over 4.5 MB with a plain-text
 // 413 before a handler runs, so a 4.5 MB phone photo passed the check the
 // browser made and came back as "Could not save that drop." with nothing about
-// its size (PlanAstra, section 2.4). `photoRefusal` (lib/pintDropReceipt.ts) is
+// its size (PlanAstra, section 2.4). `chosenPhotoRefusal` (lib/pintDropReceipt.ts) is
 // the browser's whole half of that rule, quoting lib/uploadBodyLimit.ts's own
 // figure, and both composers ask it rather than each keeping a copy.
 const VENUE_DROP_READ_TIMEOUT_MS = 8_000;
@@ -552,7 +553,7 @@ export function usePintDrops(
     const current = photoSlots[slot].value;
     const setSlot = photoSlots[slot].set;
     if (!file) return;
-    const refusal = photoRefusal(file);
+    const refusal = chosenPhotoRefusal(file);
     if (refusal) {
       setDropMsg({ ok: false, text: refusal });
       if (inputEl) inputEl.value = "";
@@ -903,9 +904,6 @@ export function usePintDrops(
       body.set("leaveByIso", trainFields.leaveByIso);
       body.set("lastTrainDecision", trainFields.lastTrainDecision);
     }
-    if (submittedPintFile) body.set("pint_photo", submittedPintFile);
-    if (submittedVenueFile) body.set("venue_photo", submittedVenueFile);
-    if (submittedReceiptFile) body.set("receipt_photo", submittedReceiptFile);
 
     let sending = false;
     // The retry closure below reuses this submission.
@@ -918,6 +916,7 @@ export function usePintDrops(
       setDropMsg(savingMsg);
       submittedAccountSignal.addEventListener("abort", disposeAbandonedSubmission, { once: true });
       try {
+        await attachPhotos(body, { pint_photo: submittedPintFile, venue_photo: submittedVenueFile, receipt_photo: submittedReceiptFile });
         const response = await authedActionFetch("/api/pint-drops", { method: "POST", body }, { requiresIdentity: true });
         const data = await response.json().catch(() => null);
         const scope = { requestId: clientRequestId, accountRevision: readProviderAccountRevision() };
@@ -1006,8 +1005,8 @@ export function usePintDrops(
           receipt: receiptShareFromSavedDrop(data.drop, venueLabel),
           accountRevision: submittedAccountRevision,
         });
-      } catch {
-        markFailed("Network or storage error. Try again.");
+      } catch (error) {
+        markFailed(photoFitMessage(error, "Network or storage error. Try again."));
       } finally {
         sending = false;
         if (submittedRating !== null && submittedAccountRevision === readProviderAccountRevision() && ownsComposer()) setSubmitting(false);
