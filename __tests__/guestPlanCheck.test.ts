@@ -232,6 +232,16 @@ describe("the device's half of the Plan, with no open form to save it again", ()
     expect(localStorage.getItem(ROUTE)).toBe("guest route");
   });
 
+  it("stays after the sign-in page loads again when the guest changed the Plan, so its draft names no save", () => {
+    sessionStorage.setItem(PLAN, JSON.stringify({ draft: { stops: [{ venueId: "a pub" }] } }));
+    keepTabPlanForSignIn(localStorage, sessionStorage);
+    const tab = otherTab({ ...sessionStorage });
+    beginAuthAttempt("https://pubmaxxing.com/plan", undefined, { persistentStorage: localStorage, tabStorage: tab, cryptoProvider: crypto, address: "hash-a" });
+    noteTabSignIn(tab, token("user-a"));
+    bindDeviceAccountOwner("user-a", localStorage, tab);
+    expect(localStorage.getItem(ROUTE)).toBe("guest route");
+  });
+
   it("gets its full time again when the guest signs in later on that page, while the device still holds it", () => {
     const route = JSON.stringify({ savedAt: 1, operationKey: "guest-save" });
     save(sessionStorage, route);

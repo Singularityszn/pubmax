@@ -427,6 +427,37 @@ describe("a guest's Plan in this tab", () => {
       expect([own.getItem(REQUEST), device.getItem(ROUTE)]).toEqual(["guest request", route && "guest route"]);
     });
 
+    it.each([
+      ["another address asks for a link there", "user-b", false, [null, null]],
+      ["another address signs in there", "user-b", null, [null, null]],
+      ["the guest asks for another link there", "user-a", false, ["guest request", "guest route, one stop less"]],
+      ["another address asks after they made a Plan there", "user-b", true, [JSON.stringify({ draft: "their own request" }), "their own route"]],
+    ] as const)("knows whose Plan the tab of a failed link shows, also when the guest changed it in their own tab since: %s", async (_, userId, made, [request, route]) => {
+      const { local, session } = guestTab(false);
+      const failed = await openLink(local, askForLink(local, session), null);
+      markGuestTab(local, failed);
+      showTabPlan(local, failed, { [ROUTE]: "guest route" });
+      failed.setItem(REQUEST, JSON.stringify({ draft: { stops: [{ venueId: "the guest's pub" }] } }));
+      local.setItem(ROUTE, "guest route, one stop less");
+      showTabPlan(local, session, { [ROUTE]: "guest route, one stop less" }, true);
+      if (made) {
+        failed.setItem(REQUEST, JSON.stringify({ draft: "their own request" }));
+        local.setItem(ROUTE, "their own route");
+        showTabPlan(local, failed, { [ROUTE]: "their own route" }, true);
+      }
+      // `/tonight` loads as a new page, so the tab knows only what it stored.
+      const tab = sweepableStorage(Object.fromEntries([...Array(failed.length).keys()].map((index) => [failed.key(index)!, failed.getItem(failed.key(index)!)!])));
+      if (made) showTabPlan(local, tab, { [ROUTE]: "their own route" });
+      keepGuestPlanForSignIn(local, tab);
+      let opened = tab;
+      if (made === null) {
+        noteTabSignIn(tab, token(userId), addressOf(userId));
+        holdGuestPlanForTabSignIn(local, tab, token(userId), addressOf(userId));
+        bindDeviceAccountOwner(userId, local, tab);
+      } else opened = await openLink(local, askForLink(local, tab, "the failed link", addressOf(userId)), userId);
+      expect([opened.getItem(REQUEST), local.getItem(ROUTE)]).toEqual([request, route]);
+    });
+
     it.each([["the guest's route", "guest route", 1], ["a route of its own", "their route", 0]])("is not B's when B's link opens over %s, even though that tab shows it and signs in", async (_, shown, cleared) => {
       const { local, session } = guestTab(false);
       askForLink(local, session);
