@@ -195,9 +195,15 @@ export function MysteryStopTitle({ venueId, name, position, alreadyVisited = fal
 }
 
 export function MysteryGlanceLine({ venueId, position, alreadyVisited = false, children }: { venueId?: string; position: number; alreadyVisited?: boolean; children: ReactNode }) {
-  const context = usePlanNightPresentation();
-  if (venueId && position > 0 && !alreadyVisited && context?.value?.mysteryEnabled && !context.revealed.includes("*") && !context.revealed.includes(venueId)) {
-    return <>Stop {position + 1} is sealed below.</>;
-  }
+  const isSealed = useSealedStops();
+  if (venueId && !alreadyVisited && isSealed({ venueId, position })) return <>Stop {position + 1} is sealed below.</>;
   return <>{children}</>;
+}
+
+/** Tells whether a stop is still in its envelope, by the same rule as MysteryStopTitle. */
+export function useSealedStops(visitedPositions: readonly number[] = []) {
+  const context = usePlanNightPresentation();
+  return ({ venueId, position }: { venueId: string; position: number }): boolean =>
+    Boolean(context?.value?.mysteryEnabled) && position > 0 && !visitedPositions.includes(position)
+    && !context?.revealed.includes("*") && !context?.revealed.includes(venueId);
 }
