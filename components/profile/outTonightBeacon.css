@@ -10,6 +10,11 @@
   background: var(--panel-raised);
 }
 
+/* Focus lands here only when Retry leaves with its answer. It is no control, so it wears no ring. */
+.beaconBoard:focus {
+  outline: none;
+}
+
 .beaconKicker {
   font-size: var(--text-xs);
   font-weight: 700;

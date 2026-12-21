@@ -6,11 +6,11 @@ vi.mock("@/lib/socialAccountState.server", () => ({ readSocialAccountState: asyn
 // socialReadProtectionRoutes.test.ts; this file proves what the read answers.
 vi.mock("@/lib/socialAccessServer", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/socialAccessServer")>()),
-  requireVerifiedSocialActor: async () => ({
-    ok: true,
-    actor: { accountId: "account-viewer", profileId: "profile-viewer", handle: "viewer" },
-    authUserId: "user-viewer",
-  }),
+  // The same sign-in opens the gate and owns the handle.
+  requireVerifiedSocialActor: async () => {
+    const handle = authState.userId === "user-suspended" ? "suspendedbob" : "viewer";
+    return { ok: true, actor: { accountId: `account-${handle}`, profileId: `profile-${handle}`, handle }, authUserId: `user-${handle}` };
+  },
 }));
 vi.mock("@/lib/supabase", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/supabase")>();
