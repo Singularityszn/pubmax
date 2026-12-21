@@ -17,14 +17,13 @@ import {
   sheetClosedTranslateY,
   sheetTranslateY,
   sheetTopReserveY,
+  TABLET_SHEET_QUERY,
   SHEET_ENTRANCE_OVERSHOOT_DAMPING,
   type SheetSnap,
 } from "@/lib/sheetSnap";
 import { useSpringValue } from "@/lib/useSpringValue";
 import { FocusTrapOwner } from "@/lib/useFocusTrap";
 import { publishMapSheetClearance, releaseMapSheetClearance } from "@/lib/mapSheetClearance";
-
-const TABLET_SHEET_QUERY = "(max-width: 768px)";
 
 function subscribeTabletSheet(onChange: () => void): () => void {
   const query = window.matchMedia(TABLET_SHEET_QUERY);
@@ -64,6 +63,12 @@ type SpringDrawerStyle = CSSProperties & {
    * it (globals.css `--sheet-hidden-below`), never restated in dvh (#1516).
    */
   "--drawer-sheet-offset"?: string;
+  /**
+   * The horizontal translate in percent of the drawer's width, published only
+   * while the drawer is off its rest position, so a column that holds the
+   * drawer can clip what has travelled past its edge (mapSplitList.css).
+   */
+  "--drawer-spring-x"?: string;
 };
 
 /**
@@ -307,7 +312,7 @@ const SpringDrawer = forwardRef<HTMLDivElement, SpringDrawerProps>(
           "--drawer-spring-transform": transform,
           ...(tabletSheet
             ? { "--drawer-sheet-offset": `${verticalValue}px` }
-            : {}),
+            : horizontalValue !== 0 ? { "--drawer-spring-x": String(horizontalValue) } : {}),
           transform,
           opacity,
           transition: "none",

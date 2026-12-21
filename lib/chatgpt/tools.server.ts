@@ -3,6 +3,7 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { ToolAnnotations } from "@modelcontextprotocol/sdk/types.js";
 import { z } from "zod";
 import { buildCrawlMapHref, encodeCrawl } from "@/lib/crawlUrl";
+import { CHEAPEST_PINT_WINDOW_MONTHS } from "@/lib/cheapestPintFreshness";
 import { enabledCityContainingPoint } from "@/lib/cities";
 import { isNationalBaseVenueId } from "@/lib/cityVenueIds";
 import { cityAwareMapPath } from "@/lib/cityMapHref";
@@ -18,7 +19,7 @@ import { stationSlug } from "@/lib/stationSearch";
 import { getVenueDetail } from "@/lib/venueDetailIndex";
 import { buildCrawlRoute, initialFilters, type Venue } from "@/lib/venues";
 import { publicPubDetails } from "./data.server";
-import { locate, nearby, resolvePubs, regionalStations } from "./places.server";
+import { locate, londonMenus, nearby, nearbyFrom, resolvePubs, regionalStations } from "./places.server";
 import { searchComparisonPubs } from "@/lib/comparisonPubs.server";
 import { loadCityCrawlGroups } from "@/lib/cityCrawlDirectory.server";
 import { byName, identity, offers, pricedOffers, pricesFor, site } from "./drinks.server";
@@ -57,8 +58,14 @@ async function details(pub: Venue, full: boolean) {
 }
 
 async function lookupPub(input: { name: string; area: string }, full: boolean) {
-  const candidates = (await nearby({place: input.area})).map(p => p.pub);
-  const matches = byName(input.name, candidates);
+  const origin = await locate({ place: input.area });
+  const candidates = (origin.borough || origin.city?.id === "london"
+    ? await londonMenus(origin, true) : await nearbyFrom(origin)).map(p => p.pub);
+  if (origin.city?.id === "london") {
+    // The nearby pool also holds pubs with no coffee, tea or soft drink listing.
+    candidates.unshift(...(await nearbyFrom(origin)).map(p => p.pub));
+  }
+  const matches = [...new Map(byName(input.name, candidates).map(pub => [pub.id, pub])).values()];
   if (matches.length > 1) return { url: map, chooseByAddress: matches.map(identity) };
   if (!matches.length) return { url: map, pubs: [], message: "No matching pub in this area." };
   return { url: identity(matches[0]!).url, pubs: await Promise.all(matches.map(p => details(p, full))) };
@@ -80,7 +87,7 @@ async function plan({area, stops, budgetGbp}: {area: string; stops: number; budg
   const places = await nearby({place: area});
   const pubs = places.map(p => p.pub);
   const prices = await pricedOffers(places);
-  if (!prices.length) throw new NightArchitectError("No listed pint prices here yet.");
+  if (!prices.length) throw new NightArchitectError("No recent listed pint prices here.");
   const budget = Math.round(budgetGbp * 100);
   // Try the cheapest set first, then a local cluster when those pubs are too far apart.
   for (const count of new Set([stops, prices.length])) {
@@ -91,7 +98,10 @@ async function plan({area, stops, budgetGbp}: {area: string; stops: number; budg
     if (!href || route.length !== stops) continue;
     const ordered = route.map(pub => selected.find(p => p.id === pub.id)!);
     const totalPence = ordered.reduce((sum,p) => sum + Math.round(p.priceGbp * 100), 0);
-    if (totalPence <= budget) return { url: site + href, stops: ordered, totalPence, basis: "One listed pint per stop per person" };
+    if (totalPence <= budget) return {
+      url: site + href, stops: ordered, totalPence, basis: "One listed pint per stop per person",
+      windowMonths: CHEAPEST_PINT_WINDOW_MONTHS,
+    };
   }
   throw new NightArchitectError("No complete route found. Try fewer stops, another area or a higher budget.");
 }

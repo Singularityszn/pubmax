@@ -27,7 +27,7 @@ import { PROFILE_IMAGE_PICKER_ACCEPT } from "@/lib/profileImagePicker";
 import { useDismissOnEscape } from "@/lib/useDismissOnEscape";
 import { useFocusTrap } from "@/lib/useFocusTrap";
 
-import "@/components/mobile/mobileMapShell.css";
+import "@/components/mobile/mobileSharedSheet.css";
 
 export type MessageAttachKind = "photos" | "camera" | "document";
 
@@ -236,7 +236,7 @@ const MessageAttachmentPicker = forwardRef<
           />
           <section
             ref={sheetRef}
-            className="mapDrawer mobileSharedSheet contextual open sheet-half messageAttachSheet"
+            className="mapDrawer mobileSharedSheet contextual open sheet-full messageAttachSheet"
             role="dialog"
             aria-modal="true"
             aria-labelledby={titleId}
@@ -254,7 +254,7 @@ const MessageAttachmentPicker = forwardRef<
               onPointerCancel={onDragEnd}
             >
               <span className="mobileSharedSheetGrab" aria-hidden="true" />
-              <h2 id={titleId}>Add to message</h2>
+              <h2 id={titleId}>Attach</h2>
               <button
                 type="button"
                 className="messageAttachSheetClose"

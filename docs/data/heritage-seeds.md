@@ -30,9 +30,10 @@ for a heritage route.
 
 ## The Old Pack Horse
 
-On Chiswick High Road, The Old Pack Horse wears its Edwardian face proudly — the
-current building was put up in 1910 for the Isleworth Brewery and is Grade II
-listed. It's a good landmark stop when the crawl heads west out of the centre.
+On the corner of Chiswick High Road and Acton Lane, The Old Pack Horse wears its
+Edwardian face proudly. Nowell Parr built the current building in 1910 for
+Fuller, Smith & Turner, and it is Grade II listed. It's a good landmark stop
+when the crawl heads west out of the centre.
 — Source: seed note / Wikipedia
 
 ## The Lamb

@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { createNightArchitectServer, type NightArchitectData, type PublicPub } from "@/lib/chatgpt/server";
+import { generatePublicEvening } from "@/lib/chatgpt/generation.server";
 import { publicPubDetails } from "@/lib/chatgpt/data.server";
 import { loadRecentCityPintsOrNull } from "@/lib/cheapestHunt.server";
 import { CRAWL_LIMITS } from "@/lib/crawlCostCalculator";
@@ -91,6 +92,58 @@ async function planner() {
     ], planningConfidence: { warnings: ["Opening times need checking."] } }),
   });
 }
+it.each([
+  "adults excluding 16-year-olds but with a 17-year-old", "someone under 18", "adults without teenagers but with our 12-year-old", "children and no 16-year-olds",
+  "a walk with teenagers", "minors", "we are under 18", "our daughter is 16", "our under-18s", "my 16-year-old", "a group aged 15", "I’m 17", "two adults and children",
+  "a minor visiting London", "my son aged 16", "my 17yo son", "one of us is 16", "no teenagers but our daughter is 12",
+  "I’m 17 visiting London", "we are all under 18", "my brother is 16",
+  "we are both 17", "we are aged 17", "our daughter, 16, is joining us", "no 16-year-olds but with a 17-year-old",
+  "my daughter, 16 years old", "no 15, 16 or 17-year-olds but our son is 12",
+  "my son who is 16", "our daughter who’s 17", "my sister (aged 16)", "my daughter (16)", "my son who is aged 16",
+  "my son, who is 16, isn’t coming but my nephew (15) is",
+  "my son aged 16 stops for lunch", "my daughter is 16, free entry please",
+])("keeps a walk for %s alcohol-free even if the planner omits its drink context", async (audience) => {
+  const caller = new Request("http://localhost/api/mcp");
+  let context;
+  const client = await connect({
+    detail: async (id) => pubs.find((pub) => pub.id === id) ?? null,
+    generate: (input) => generatePublicEvening(input, caller, async (request) => {
+      context = (await request.json()).context;
+      return Response.json({ grounded: true, stops: pubs.slice(0, 3).map(({ id }) => ({ venueId: id })) });
+    }),
+  });
+  const result = await client.callTool({ name: "pubmaxx_plan_evening", arguments: {
+    request: `Plan a three-stop walk for ${audience} in Camden, London`,
+  } });
+  expect(context).toMatchObject({ zeroProof: true, drinkCategory: null });
+  expect(result.structuredContent).toMatchObject({
+    zeroProof: true, drinkCategory: null, budget: { knownPence: 0, missingPrices: 3, priceBasis: "selected-drink" },
+    venues: pubs.slice(0, 3).map(() => ({ prices: [] })),
+    stopEvidence: pubs.slice(0, 3).map(() => ({ pintPrice: null, priceEvidence: null })),
+    warnings: expect.arrayContaining([expect.stringMatching(/admit.*under 18/i)]),
+  });
+});
+
+it.each([
+  "under £18 for a group of 16", "beer under 18% ABV", "pubs under 18 years old", "under 18 minutes apart",
+  "a 16-year-old pub", "a pub that is 17 years old", "we are 16 adults", "my 18-year-old", "coffee", "a minor detour", "a kids-free evening",
+  "adults only, no 16-year-olds", "beer without anyone under 18", "adults excluding people aged 17",
+  "adults only, no teenagers", "a night without the kids", "no under-18s", "under 18.50 per round",
+  "we are 5 visiting London", "my friend, 3 pubs and real ale", "my friend, 12-year-old whisky and real ale",
+  "adults only, no 16 or 17-year-olds", "adults only, no 16-year-olds or 17-year-olds",
+  "adults only, no 15, 16 or 17-year-olds", "without 15-year-olds, 16-year-olds, or 17-year-olds",
+  "adults without my son who is 16", "my friend who is 16 minutes late", "my daughter (18)",
+  "my son, who is 16, isn’t coming", "my daughter (16) is not coming", "adults without my daughter (age 16)",
+  "my friend who is 2 stops away",
+])("keeps the original drink request for %s", async (detail) => {
+  const caller = new Request("http://localhost/api/mcp");
+  const request = `A Camden walk for ${detail}`;
+  const result = await generatePublicEvening({ request, includeHistory: false }, caller,
+    async (input) => Response.json(await input.json()));
+  expect(result.query).toBe(request);
+  expect(result.context).toEqual({ stopCount: 3 });
+});
+
 it("retains evidence gaps and never promises the full bill from a partial price total", async () => {
   const client = await planner();
   const result = await client.callTool({ name: "pubmaxx_plan_evening", arguments: { request: "Three pubs in Camden" } });
@@ -176,6 +229,7 @@ it.each(["unattributed", "missing", "modelled", "selected-drink"])("refuses a re
     ...replacement, ...(kind === "selected-drink" ? { drinkCategory: "wine" } : {}),
   } });
   expect(result.isError).toBe(true);
+  expect(result.structuredContent).toMatchObject({ error: { code: "PRICE_EVIDENCE_MISSING", retryable: false } });
 });
 it.each(["undated", "stale", "future"])("counts a %s attributable price toward a replacement ceiling", async (kind) => {
   const client = await connect({ detail: async (id) => ({
@@ -389,6 +443,7 @@ it("reports historical basket costs without ranking venues by alcohol quantity",
 });
 
 it("compares pints for Guinness and keeps the drink and price ceiling together", async () => {
+  useMenuDate();
   const client = await connect();
   const { structuredContent } = await client.callTool({ name: "find_cheap_drinks", arguments: {
     place: "London Bridge", drink: "Guinness", maxPriceGbp: 8, limit: 3,
@@ -405,6 +460,28 @@ it("compares pints for Guinness and keeps the drink and price ceiling together",
   for (const drink of ["pints", "beers"]) {
     const local = await client.callTool({ name: "find_cheap_drinks", arguments: { place: "London Bridge", drink, limit: 3 } });
     expect(local.structuredContent).toEqual(pints.structuredContent);
+  }
+});
+
+it("excludes historical listings from local rankings and walk budgets", async () => {
+  useMenuDate();
+  const client = await connect();
+  for (const [name, args] of [
+    ["find_cheap_pints", { place: "Holborn" }],
+    ["find_cheap_drinks", { place: "Haringey", drink: "drinks" }],
+    ["plan_crawl", { area: "Holborn", stops: 3, budgetGbp: 40 }],
+  ] as const) {
+    const response = await client.callTool({ name, arguments: args });
+    expect(response.isError).not.toBe(true);
+    expect(response.structuredContent).toMatchObject(name === "plan_crawl"
+      ? { windowMonths: 12 } : { scope: { windowMonths: 12 } });
+    const result = response.structuredContent as Partial<Record<"pubs" | "stops", Array<{ observedAt: string }>>>;
+    const prices = (name === "plan_crawl" ? result.stops : result.pubs) ?? [];
+    expect(prices.length).toBeGreaterThan(0);
+    for (const price of prices) {
+      expect(Date.parse(price.observedAt)).toBeGreaterThanOrEqual(Date.parse("2025-12-19"));
+      expect(Date.parse(price.observedAt)).toBeLessThan(Date.parse("2026-12-20"));
+    }
   }
 });
 
@@ -428,6 +505,7 @@ it("answers a city pint question from the map ranking and preserves the price ce
 });
 
 it("uses the national catalogue, refuses invented prices and returns a UK crawl in budget", async () => {
+  useMenuDate();
   const client = await connect();
   const result = await client.callTool({ name: "find_cheap_pints", arguments: { place: "York" } });
   expect(result.structuredContent).toMatchObject({ scope: { kind: "radius", radiusKm: 2 } });
@@ -442,6 +520,7 @@ it("uses the national catalogue, refuses invented prices and returns a UK crawl 
 });
 
 it("keeps coffee and large packs behind the menu checks and recognises cider pints", async () => {
+  useMenuDate();
   const client = await connect();
   const menu = await client.callTool({ name: "pub_prices", arguments: { name: "Black Cap", area: "Camden Town" } });
   expect(menu.isError).not.toBe(true);
@@ -452,16 +531,21 @@ it("keeps coffee and large packs behind the menu checks and recognises cider pin
   ]) });
 });
 
-it("keeps cocktails out of tea and espresso searches but finds them by name", async () => {
+it("keeps alcohol out of ordinary drink searches but finds named spirits and cocktails", async () => {
   useMenuDate();
   const client = await connect();
-  async function drinks(drink: string, place = "London") {
+  async function drinks(drink: string, location: string | { lat: number; lng: number } = "London") {
     const result = await client.callTool({ name: "find_cheap_drinks", arguments: {
-      place, drink, serving: "any", limit: 5,
+      ...(typeof location === "string" ? { place: location } : location), drink, serving: "any", limit: 5,
     } });
     expect(result.isError).not.toBe(true);
     return (result.structuredContent as { pubs: Array<{ drink: string; category: string }> }).pubs;
   }
+  const chocolate = await drinks("hot chocolate", { lat: 53.95479, lng: -1.07024 });
+  expect(chocolate).toContainEqual(expect.objectContaining({ drink: "Hot Chocolate" }));
+  expect(chocolate.some(row => row.category === "beer" || row.category === "cocktail")).toBe(false);
+  const cider = await drinks("cider", { lat: 53.37627, lng: -4.39303 });
+  expect(cider.some(row => row.category === "cocktail")).toBe(false);
   const tea = await drinks("tea", "cheapest tea in London");
   expect(tea).toContainEqual(expect.objectContaining({ drink: "Tea", measure: "Pot" }));
   for (const row of [...tea, ...await drinks("iced tea")]) {
@@ -470,9 +554,47 @@ it("keeps cocktails out of tea and espresso searches but finds them by name", as
   const espresso = await drinks("espresso");
   expect(espresso.length).toBeGreaterThan(0);
   for (const row of espresso) expect(row.category).toBe("coffee");
+  for (const drink of ["milk", "elderflower", "tonic"]) {
+    for (const row of await drinks(drink)) expect(row.category).toBe("soft-drink");
+  }
+  expect(await drinks("Black Cow Pure Milk Vodka")).toContainEqual(expect.objectContaining({ category: "vodka" }));
+  expect(await drinks("ginger ale")).toContainEqual(expect.objectContaining({ category: "soft-drink" }));
+  const guinness = await drinks("Guinness Zero");
+  expect(guinness.length).toBeGreaterThan(0);
+  for (const row of guinness) {
+    expect(row.category).toBe("alcohol-free");
+    expect(row.drink).toMatch(/Guinness/i);
+  }
   expect(await drinks("Bloomsbury Iced Tea")).toContainEqual(expect.objectContaining({
     drink: "Bloomsbury Iced Tea", category: "cocktail",
   }));
+});
+
+it("keeps nearby beer menus in exact London lookups alongside the extra coffee listings", async () => {
+  const client = await connect();
+  const result = await client.callTool({ name: "pub_prices", arguments: { name: "Penderel's Oak", area: "London" } });
+  expect(result.structuredContent).toMatchObject({
+    pubs: [{ id: "venue-uk-w1194233515", prices: expect.arrayContaining([
+      expect.objectContaining({ drink: "Guinness", measure: "Pint" }),
+    ]) }],
+  });
+});
+
+it("opens the same national pub menu from London and borough drink comparisons", async () => {
+  useMenuDate();
+  const client = await connect({ detail: publicPubDetails });
+  const id = "venue-uk-n12979925719";
+  const coffee = { drink: "Flat White", priceGbp: 3, measure: null };
+  for (const place of ["London", "Lambeth"]) {
+    const result = await client.callTool({ name: "find_cheap_drinks", arguments: { place, drink: "flat white" } });
+    expect(result.structuredContent).toMatchObject({
+      pubs: expect.arrayContaining([expect.objectContaining({ id, borough: "Lambeth", ...coffee })]),
+    });
+  }
+  const detail = await client.callTool({ name: "pubmaxx_venue_details", arguments: { venueId: id } });
+  expect(detail.structuredContent).toMatchObject({
+    area: "Lambeth", venues: [{ id, prices: expect.arrayContaining([expect.objectContaining(coffee)]) }],
+  });
 });
 
 it("keeps the selected coffee when Codex opens its venue by ID", async () => {
@@ -540,18 +662,48 @@ it("finds tea and coffee for hot and non-alcoholic drinks without substituting a
   }
 });
 
-it("keeps the requested serving for juice without mixing in wine or half pints", async () => {
+it("keeps requested servings and excludes low-alcohol beers from zero alcohol searches", async () => {
   useMenuDate();
   const client = await connect();
-  for (const drink of ["orange juice", "soft drinks", "alcohol-free"]) {
+  for (const drink of ["orange juice", "soft drinks", "alcohol-free", "non-alcoholic beer", "0% beer"]) {
     const result = await client.callTool({ name: "find_cheap_drinks", arguments: {
       place: "London", drink, serving: "pint",
     } });
-    const { pubs } = result.structuredContent as { pubs: Array<{ measure: string; category: string }> };
+    const { pubs } = result.structuredContent as { pubs: Array<{ drink: string; measure: string; category: string }> };
     expect(pubs.length).toBeGreaterThan(0);
     for (const row of pubs) {
-      expect(row.category).toBe(drink === "alcohol-free" ? "alcohol-free" : "soft-drink");
+      const softDrink = drink === "orange juice" || drink === "soft drinks";
+      expect(row.category).toBe(softDrink ? "soft-drink" : "alcohol-free");
+      if (!softDrink) expect(row.drink).toMatch(/\b0(?:\.0\b|\s*%)/);
       expect(row.measure).toMatch(/^(?:pint|568\s*ml)$/i);
+    }
+  }
+});
+
+it("does not count draught lemonade as a pint in named or grouped searches", async () => {
+  useMenuDate();
+  const client = await connect();
+  const edinburgh = { lat: 55.9571783, lng: -3.1850761 };
+  const dunblane = { lat: 56.17836, lng: -3.96389 };
+  const find = async (drink: string, serving: "any" | "pint", at = edinburgh) => {
+    const result = await client.callTool({ name: "find_cheap_drinks", arguments: {
+      ...at, drink, serving, limit: 10,
+    } });
+    expect(result.isError).not.toBe(true);
+    return (result.structuredContent as { pubs: Array<{ measure: string }> }).pubs;
+  };
+  expect(await find("diet coke", "any")).toContainEqual(expect.objectContaining({
+    name: "Theatre Royal", drink: "Diet Coke", measure: "Draught",
+  }));
+  expect(await find("alcohol-free", "pint")).toContainEqual(expect.objectContaining({
+    name: "Theatre Royal", measure: expect.stringMatching(/^568\s*ml$/i),
+  }));
+  expect(await find("drinks", "pint", dunblane)).toContainEqual(expect.objectContaining({
+    name: "The Riverside", category: "beer", measure: "Draught",
+  }));
+  for (const drink of ["lemonade", "non-alcoholic drinks", "alcohol-free", "cider"]) {
+    for (const pub of await find(drink, "pint", dunblane)) {
+      expect.soft(pub.measure).toMatch(/^(?:pint|568\s*ml)$/i);
     }
   }
 });

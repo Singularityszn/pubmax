@@ -24,6 +24,7 @@ export interface CanonicalizationStats {
   mergedRecords: number;
   venueIdentitiesAfter: number;
   borrowedWebsitesCleared: number;
+  obsoleteDescriptionsCleared: number;
 }
 
 export interface CanonicalizationResult<T> {

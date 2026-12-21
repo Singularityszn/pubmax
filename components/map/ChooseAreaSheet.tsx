@@ -7,6 +7,7 @@ import { LocateFixed } from "lucide-react";
 
 import { clearMapChosenArea } from "@/lib/mapChosenArea";
 import { useDestinationIntent } from "./useDestinationIntent";
+import { useOfflineAreas } from "./useOfflineAreas";
 import SheetStepProgress, { type SheetStep } from "@/components/ui/sheetStepProgress";
 import { isMapPostcodeQuery } from "@/lib/mapSearchRecovery";
 import { holdMapAreaPickerPrompts } from "@/lib/mapFirstVisitArrivalGate";
@@ -79,6 +80,7 @@ export default function ChooseAreaSheet({
 }: ChooseAreaSheetProps) {
   useEffect(() => holdMapAreaPickerPrompts(), []);
   const destination = useDestinationIntent();
+  const offline = useOfflineAreas();
   const [query, setQuery] = useState("");
   const neighbourhoods = useMemo(
     () => londonNeighbourhoodRows(venues, cityId, completeCountSlugs),
@@ -113,12 +115,13 @@ export default function ChooseAreaSheet({
       {query.trim() && filtered.length === 0 ? (
         <div className="chooseAreaNote" role="status">
           <p>{isMapPostcodeQuery(query)
-            ? "Postcode lookup is not available here. Search for a nearby named area, or choose an area below."
-            : "No matching area in this list. Try a nearby area or choose from all areas."}</p>
+            ? "Postcode search unavailable. Try an area name."
+            : "No match. Try a nearby area."}</p>
           <button type="button" className="chooseAreaRow" onClick={() => setQuery("")}>Show all areas</button>
         </div>
       ) : null}
       {locationNote ? <p className="chooseAreaNote">{locationNote}</p> : null}
+      {offline.status}
       <section aria-labelledby="choose-area-city">
         <h3 id="choose-area-city" className="chooseAreaSectionTitle">
           {CITIES[cityId].displayName}
@@ -138,7 +141,7 @@ export default function ChooseAreaSheet({
             </button>
           </li>
           {filtered.map((row) => (
-            <li key={row.slug}>
+            <li key={row.slug} className="chooseAreaOption">
               <button
                 type="button"
                 className="chooseAreaRow"
@@ -149,6 +152,7 @@ export default function ChooseAreaSheet({
                   <span className="chooseAreaRowMeta">{pubCountLabel(row.pubCount)}</span>
                 ) : null}
               </button>
+              {offline.control(row)}
             </li>
           ))}
         </ul>

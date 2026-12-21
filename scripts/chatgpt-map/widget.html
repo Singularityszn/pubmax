@@ -14,6 +14,7 @@
   #status { padding: 0 20px; overflow-wrap: anywhere; }
   main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 16px; padding: 0 20px; min-width: 0; }
   #sketch { width: 100%; height: auto; max-height: 360px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
+  body:has(#venues:empty) :is(main, footer p) { display: none; }
   #sketch .route { fill: none; stroke: var(--brass); stroke-width: 3; stroke-dasharray: 6 6; }
   #sketch .stop { fill: var(--brass); stroke: var(--paper); stroke-width: 2; }
   #sketch .label { fill: var(--color-on-accent); font: 700 12px Inter, system-ui, sans-serif; }
@@ -453,13 +454,23 @@
       isEvening = false;
       latestVenues = [];
       document.body.classList.remove("single");
-      element("heading").textContent = needsArea ? "Where should we look?" : "Pubs near you";
       element("notice").textContent = "";
       element("evening").hidden = true;
       element("evening").replaceChildren();
       element("venues").replaceChildren();
       drawSketch();
-      updateStatus(needsArea ? "Reply in the chat with a UK town, area or station." : "Could not read pubs. Ask to retry.");
+      const error = result.structuredContent?.error;
+      const missingPrice = error?.code === "PRICE_EVIDENCE_MISSING";
+      element("heading").textContent = needsArea ? "Where should we look?" : missingPrice ? "Your pub evening" : "PUBMAXX";
+      if (needsArea) {
+        updateStatus("Reply in the chat with a UK town, area or station.");
+      } else if (missingPrice) {
+        updateStatus("We can’t check your budget without a price for every stop. Ask for another route with listed prices for your drink.");
+      } else if (error?.retryable === false) {
+        updateStatus("We couldn’t complete that request. Ask for a different pub or route.");
+      } else {
+        updateStatus("Could not read pubs. Ask to retry.");
+      }
       return;
     }
     latestVenues = safeVenues(data.venues);
