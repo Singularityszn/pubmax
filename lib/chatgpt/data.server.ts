@@ -1,8 +1,11 @@
 import "server-only";
 import { beerPintServing } from "@/lib/beerPintServing";
 import { searchComparisonPubs } from "@/lib/comparisonPubs.server";
-import { nearby, resolvePubs } from "./places.server";
-import { listedMenu } from "./drinks.server";
+import { menuBorough } from "@/lib/londonMenuPubs.server";
+import { enabledCityContainingPoint } from "@/lib/cities";
+import { normaliseUkPlaceQuery } from "@/lib/ukPlaceSearch";
+import { locate, londonMenus, nearby, nearbyFrom, resolvePubs } from "./places.server";
+import { byName, drinkSearchTerms, identity, listedMenu, namedMenuPrices, searchOffers } from "./drinks.server";
 import { isNationalBaseVenueId } from "@/lib/cityVenueIds";
 import { reportedPintEvidence } from "@/lib/reportedPintEvidence.server";
 import type { Venue } from "@/lib/venues";
@@ -26,22 +29,88 @@ function httpsUrl(value: unknown): string | null {
   } catch { return null; }
 }
 
-export async function publicPubDetails(id: string, includeHistory: boolean, view: "pints" | "menu" = "pints"): Promise<PublicPub | null> {
-  return (await publicPubsById([id], includeHistory, view))[0] ?? null;
+type PubView = "pints" | "menu" | Parameters<typeof namedMenuPrices>[1];
+
+export async function namedBranches(name: string, place: string, origin: Awaited<ReturnType<typeof locate>>,
+  found: Awaited<ReturnType<typeof searchComparisonPubs>> = []) {
+  const candidates = (origin.borough || origin.city?.id === "london"
+    ? await londonMenus(origin, true) : await nearbyFrom(origin)).map(p => p.pub);
+  if (origin.city?.id === "london") {
+    candidates.unshift(...(await nearbyFrom(origin)).map(p => p.pub));
+  }
+  const local = byName(name, candidates);
+  if (local.length) return [...new Map(local.map(pub => [pub.id, pub])).values()];
+
+  // Keep hits from the full address query. A national name search can truncate
+  // common names before it reaches the right branch.
+  const namesakes = await searchComparisonPubs(name.replace(/^the /i, ""), 10);
+  const ids = new Set(byName(name, [...found, ...namesakes]).map(pub => pub.id));
+  if (!ids.size) return null;
+  const city = enabledCityContainingPoint(origin.lat, origin.lng);
+  if (!city) return [];
+  const district = normaliseUkPlaceQuery(place.replace(/,\s*(?:UK|United Kingdom)$/i, "").replace(/,\s*(?:Greater )?London$/i, ""));
+  return (await resolvePubs([...ids])).filter(pub => {
+    if (origin.borough) return menuBorough(pub.latitude, pub.longitude) === origin.borough;
+    if (enabledCityContainingPoint(pub.latitude, pub.longitude)?.id !== city.id) return false;
+    if (origin.city) return true;
+    // A district can extend beyond its station catchment.
+    const localities = [pub.locality ?? "", ...pub.address.split(",").slice(1, -1)];
+    return localities.some(value => {
+      const area = normaliseUkPlaceQuery(value);
+      return area === district || area.startsWith(district + " ");
+    });
+  });
 }
 
-export async function publicPubsById(ids: string[], includeHistory: boolean, view: "pints" | "menu" = "pints") {
+export async function searchMcpPubs(query: string, limit: number) {
+  const found = await searchComparisonPubs(query, limit);
+  const { comparison, maxPriceGbp, exactPrice } = drinkSearchTerms(query);
+  const text = comparison.replace(/, ?(?:UK|United Kingdom)$/i, "");
+  const branch = /^(.+)(?: in |, ?)([^,]+, ?(?:Greater )?London)$/i.exec(text)
+    ?? /^(.+)(?: in |, ?)(.+)$/i.exec(text);
+  if (!branch || byName(text, found).length) return { found };
+  const item = /^(.+) at (.+)$/i.exec(branch[1]!);
+  const name = item?.[2] ?? branch[1]!;
+  // A pub's name can contain the whole location, as in "The Salisbury in Salisbury".
+  let origin;
+  try {
+    origin = await locate({ place: branch[2] }, false);
+  } catch (error) {
+    if (!(error instanceof NightArchitectError)) throw error;
+    return { found };
+  }
+  const branches = await namedBranches(name, branch[2]!, origin, found);
+  if (!branches) return { found };
+  const matches = branches.slice(0, limit);
+  const drink = item?.[1]?.replace(/^(?:what|how much) does (.+) cost$/i, "$1")
+    .replace(/^(?:the )?price of /i, "")
+    .replace(/^(?:a|an|the) /i, "").replace(/^(?:menu|prices?)$/i, "");
+  const view: PubView = drink ? { drink, maxPriceGbp, exactPrice } : item ? "menu" : "pints";
+  if (maxPriceGbp !== undefined) {
+    if (!drink) return { found: [], qualified: true };
+    const cards = await publicPubsById(matches.map(pub => pub.id), false, view);
+    const venues = cards.filter((pub): pub is PublicPub => !!pub?.prices.length);
+    return { found: venues, venues, qualified: true };
+  }
+  return { found: matches, view, qualified: true };
+}
+
+export async function publicPubDetails(id: string, includeHistory: boolean, request: PubView = "pints"): Promise<PublicPub | null> {
+  return (await publicPubsById([id], includeHistory, request))[0] ?? null;
+}
+
+export async function publicPubsById(ids: string[], includeHistory: boolean, request: PubView = "pints") {
   const found = await resolvePubs(ids);
   const pubs = new Map(found.map((pub) => [pub.id, pub]));
-  const reports = view === "pints" && found.length ? await reportedPintEvidence([...pubs.keys()], Date.now()) : null;
+  const reports = request === "pints" && found.length ? await reportedPintEvidence([...pubs.keys()], Date.now()) : null;
   return Promise.all(ids.map((id) => {
     const pub = pubs.get(id);
-    return pub ? readPublicPub(pub, includeHistory, view, reports) : null;
+    return pub ? readPublicPub(pub, includeHistory, request, reports) : null;
   }));
 }
 
 async function readPublicPub(
-  matched: Venue, includeHistory: boolean, view: "pints" | "menu",
+  matched: Venue, includeHistory: boolean, request: PubView,
   reports: Awaited<ReturnType<typeof reportedPintEvidence>> | null,
 ): Promise<PublicPub> {
   const id = matched.id;
@@ -97,20 +166,47 @@ async function readPublicPub(
       }).slice(0, 6);
     } catch { /* An unavailable story must retain the pub and its price evidence. */ }
   }
+  const filtered = typeof request === "object";
+  const view = filtered ? "menu" : request;
   const menu = view === "menu" && updates && bundle.status !== "unavailable"
     ? listedMenu(matched, updates.drink, bundle.rows) : [];
+  const menuPrices = filtered ? namedMenuPrices(menu, request) : menu;
   return {
     id: pub.id, name: pub.name.slice(0, 160),
-    area: pub.primaryBorough,
+    area: isNationalBaseVenueId(id)
+      ? menuBorough(pub.latitude, pub.longitude) ?? pub.primaryBorough : pub.primaryBorough,
     latitude: pub.latitude, longitude: pub.longitude,
     href: `https://pubmaxxing.com/pubs/${encodeURIComponent(pub.id)}`,
-    prices: menu.length ? menu.map(price => ({ ...price, status: "recorded", publisher: null })) : prices.slice(0, 3),
+    prices: filtered || menuPrices.length ? menuPrices.map(price => ({ ...price, status: "recorded", publisher: null })) : prices.slice(0, 3),
     history,
     priceReads: { bundle: bundle.status, updates: updates === null ? "unavailable" : "ready" },
   };
 }
 
+// An empty price search is a real answer. Only an ordinary venue query may fall back to nearby pubs.
+export async function searchDrinkPrices(query: string, limit: number) {
+  const result = await searchOffers(query, limit);
+  if (!result) return null;
+  const { pubs } = result;
+  const ids = [...new Set(pubs.map(row => row.id))];
+  const venues = await resolvePubs(ids);
+  return ids.flatMap(id => {
+    const pub = venues.find(venue => venue.id === id);
+    if (!pub) return [];
+    const rows = pubs.filter(row => row.id === id);
+    const prices: PublicPub["prices"] = rows.map(({ drink, category, priceGbp, measure, observedAt }) => ({
+      drink: drink ?? "Pint", category, priceGbp, measure, observedAt, status: "recorded", publisher: null,
+    }));
+    return [{ pub, area: rows[0]!.borough, prices }];
+  });
+}
+
 export async function searchPublicPubs(query: string, limit: number): Promise<PublicPub[]> {
+  const priced = await searchDrinkPrices(query, limit);
+  if (priced) return priced.map(({ pub, area, prices }) => ({
+    id: pub.id, name: pub.name, area, latitude: pub.latitude, longitude: pub.longitude,
+    href: identity(pub).url, prices, history: [],
+  }));
   const placed = async (inferPlace: boolean) => {
     try {
       return (await nearby({place:query}, inferPlace)).map(p => p.pub.id);
@@ -120,8 +216,15 @@ export async function searchPublicPubs(query: string, limit: number): Promise<Pu
     }
   };
   let ids = await placed(false);
-  if (!ids.length) ids = (await searchComparisonPubs(query,limit * 2)).map(p => p.id);
+  let view: PubView = "pints";
+  if (!ids.length) {
+    const search = await searchMcpPubs(query, limit * 2);
+    if (search.venues) return search.venues.slice(0, limit);
+    if (search.qualified && !search.found.length) return [];
+    ids = search.found.map(p => p.id);
+    view = search.view ?? "pints";
+  }
   if (!ids.length) ids = await placed(true);
-  const pubs = await publicPubsById(ids.slice(0, limit * 2), false);
+  const pubs = await publicPubsById(ids.slice(0, limit * 2), false, view);
   return pubs.filter((pub): pub is PublicPub => pub !== null).slice(0,limit);
 }
