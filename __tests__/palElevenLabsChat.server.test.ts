@@ -2,6 +2,7 @@ import { CHAINED_ALCOHOL_FITNESS_QUESTIONS, QUANTITY_FITNESS_CASES } from "./fix
 import { offlineFetch } from "@/evals/pal/offlineFetch";
 import { NAMED_QUALIFIED_PRICE_REQUESTS, QUALIFIED_PRICE_REQUESTS } from "./fixtures/askPriceSubjects";
 import { INVENTED_VENUE_REPLIES } from "./fixtures/palInventedVenueReplies";
+import { settlePalRecordsLookups } from "./helpers/palRecordsLookups";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const PAL_GREETING = "Hello, I'm your Pub Pal. What kind of night are you planning?";
@@ -210,6 +211,8 @@ const tasteMocks = vi.hoisted(() => ({
 
 vi.mock("@/lib/palTaste.server", () => ({ readPalTaste: tasteMocks.readPalTaste, palOnlyNewScope: tasteMocks.palOnlyNewScope }));
 
+vi.mock("@/lib/ask/runAsk", async (importOriginal) => (await import("./helpers/palRecordsLookups")).trackPalRecordsLookups(await importOriginal<typeof import("@/lib/ask/runAsk")>()));
+
 import { VIBE_CHIPS } from "@/lib/vibeChips";
 import { runPalElevenLabsChatTurn } from "@/lib/palElevenLabsChat.server";
 import { pubPalGetHomeRegisterAnswer } from "@/lib/pubPalLlmFence";
@@ -259,7 +262,8 @@ describe("runPalElevenLabsChatTurn", () => {
     tasteMocks.readPalTaste.mockResolvedValue(null);
   });
 
-  afterEach(() => {
+  afterEach(async () => {
+    await settlePalRecordsLookups();
     __resetPubPalStore();
     vi.unstubAllEnvs();
     vi.unstubAllGlobals();
