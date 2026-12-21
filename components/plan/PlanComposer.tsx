@@ -4354,10 +4354,10 @@ export default function PlanComposer({ starter = null, areaTimeFits = null, more
         fromUrl.handoffAsk,
     );
   }, [hydrated, conflict, handoff, recoveredDraft, recoveredRouteDraft, recoveredIntake]);
-  const draftBack = remount && !startedOver && !alternative && !incomingRequest && !describeAskFromLocation().ask && !describeAskFromLocation().handoffAsk
-    && Boolean(recoveredRouteDraft?.stops.length || recoveredDraft?.stops.length);
   // A full browser could not set the device owner's Plan aside, so nobody else opens Plan over it.
   if (ownerHold.withheld) return <p className="planComposer" role="status">This browser is out of space to save a plan. Clear some space, then open Plan again.</p>;
+  const draftBack = remount && !startedOver && !alternative && !incomingRequest && !describeAskFromLocation().ask && !describeAskFromLocation().handoffAsk
+    && Boolean(recoveredRouteDraft?.stops.length || recoveredDraft?.stops.length);
   if (hydrated && !identityResolved && (incomingRequest || hasOnboardingAlternative(safeSessionStorage()))) {
     return <p className="planComposer" role="status">Checking your saved plan…</p>;
   }
@@ -4397,8 +4397,8 @@ export default function PlanComposer({ starter = null, areaTimeFits = null, more
       </div>
       {switchError ? <p role="alert">{switchError}</p> : null}
     </section> : null}
-    <PlanOwnerHoldChoice owner={identityResolved ? user?.id ?? null : null} openRequest={hydrated && accountGeneration === 0 && Boolean(describeAskFromLocation().ask || describeAskFromLocation().handoffAsk)} />
     {draftBack ? <PlanDraftBack owner={acceptedOwner} onStartOver={() => { setStartedOver(true); setRecoveryVersion((version) => version + 1); }} /> : null}
+    <PlanOwnerHoldChoice owner={identityResolved ? user?.id ?? null : null} openRequest={hydrated && accountGeneration === 0 && Boolean(describeAskFromLocation().ask || describeAskFromLocation().handoffAsk)} />
     <div inert={alternative?.phase === "deferred" ? true : undefined}>
     <PlanComposerForm
       key={`${remount ? "hydrated" : "server"}:${accountGeneration}:${discarded}:${recoveryVersion}:${ownerHold.revision}`}
