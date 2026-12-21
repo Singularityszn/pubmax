@@ -131,6 +131,7 @@ test("a voice session can end, restart, recover from transport loss, and start a
     agent_response_event: { agent_response: "We are connected again.", event_id: 2 },
   }));
   await expect(page.getByRole("log", { name: "Voice chat transcript" })).toContainText("We are connected again.");
+  await expect(page.locator(".palVoiceError")).toHaveCount(0);
   expect(sessions()).toBe(3);
 
   // A missing pick must return the refusal through the SDK tool result once.

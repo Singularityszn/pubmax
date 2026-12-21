@@ -1,7 +1,8 @@
-import { expect, test, type Page, type WebSocketRoute } from "./helpers/routeTeardown";
+import type { Page, WebSocketRoute } from "@playwright/test";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 
 import { projectOnMap } from "./helpers/mapCameraProbe";
+import { expect, test } from "./helpers/ownClientIp";
 import { formatGbp } from "../lib/formatGbp";
 import { observePalScripts, openPalForVoiceTest, openPalVoice } from "./helpers/palVoice";
 import { PAL_VOICE_MAP_DELAY_MS } from "../lib/palVoiceTranscript";
