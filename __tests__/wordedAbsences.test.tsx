@@ -1,24 +1,20 @@
-// THREE PLACES THAT PRINTED AN ABSENCE OVER A FAILURE.
+// TWO PLACES THAT PRINTED AN ABSENCE OVER A FAILURE.
 //
 // PlanAstra, section 2.4: `/plan/[id]` said "This plan has closed" when the
-// store could not be reached, `/near` said "We haven't mapped pubs in {area}
-// yet" when the priced shard read failed, and a 4.5 MB photo passed a 5 MB
-// browser gate to be refused by the platform's own 413, which the composer
-// could only word as "Could not save that drop."
+// store could not be reached, and a 4.5 MB photo passed a 5 MB browser gate to
+// be refused by the platform's own 413, which the composer could only word as
+// "Could not save that drop." The Near me case is in nearAnswerOwnership.
 //
 // Each is the same mistake: a fact about US, printed as a fact about the
-// reader's plan, their area, or their photo. This file holds all three to the
+// reader's plan or their photo. This file holds both to the
 // rule, because the rule is one rule.
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
-import { NearMeReadUnavailable } from "@/components/nearme/NearMeEmptyAnswer";
 import { photoRefusal } from "@/lib/pintDropReceipt";
 import { UPLOAD_PHOTO_MAX_LABEL } from "@/lib/uploadBodyLimit";
 
@@ -119,48 +115,6 @@ describe("a plan we could not read has not closed", () => {
     // The refusal also carries PLAN_INVITE_ROBOTS (Astra F09), so the pin is the
     // sentence rather than the whole object literal.
     expect(page).toContain('if (read.status === "unavailable") return { title: "Plan"');
-  });
-});
-
-describe("a shard read we could not run is not an unmapped area", () => {
-  const near = read("components/nearme/NearMeNow.tsx");
-
-  it("records the failure beside the empty list rather than instead of it", () => {
-    expect(near).toContain('type SlimReadState = "unknown" | "ready" | "unavailable";');
-    expect(near).toContain('setSlimRead("unavailable");');
-    expect(near).toContain('setSlimRead("ready");');
-  });
-
-  it("asks the read before it words the absence", () => {
-    // The coverage card carries "We haven't mapped pubs in {area} yet" plus a
-    // form asking us to map it. Over a borough we have mapped for a year that
-    // is a claim about the AREA made from a fact about us, so the failed-read
-    // branch is tested FIRST and the coverage card can never stand over one.
-    const branch = near.indexOf('{cards.length === 0 && slimRead === "unavailable" ? (');
-    const coverage = near.indexOf('cards.length === 0 ? (', branch);
-    expect(branch).toBeGreaterThan(-1);
-    expect(coverage).toBeGreaterThan(branch);
-  });
-
-  it("says what happened and offers the one thing that helps", () => {
-    const markup = renderToStaticMarkup(
-      createElement(NearMeReadUnavailable, {
-        areaLabel: "Clapham",
-        onRetry: () => undefined,
-      }),
-    );
-    expect(markup).toContain("could not read the pub list for Clapham");
-    expect(markup).toContain("Try again");
-    // docs/VOICE.md: never a closed door.
-    expect(markup).not.toMatch(/check back later|try again later|please try again/i);
-    // And never the coverage claim, which is what this replaces.
-    expect(markup).not.toContain("mapped");
-  });
-
-  it("re-answers the ask the reader made rather than dropping them on idle", () => {
-    expect(near).toContain('retryTargetRef.current = { kind: "patch"');
-    expect(near).toContain('retryTargetRef.current = { kind: "borough"');
-    expect(near).toContain("const retrySlim = useCallback(");
   });
 });
 
