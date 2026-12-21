@@ -1,3 +1,4 @@
+import CityMapIdentity from "@/components/seo/CityMapIdentity";
 import FairPintPrelude from "@/components/map/fairpint/FairPintPrelude";
 import { supportsFairPint } from "@/lib/fairPint";
 import type { Metadata } from "next";
@@ -82,6 +83,7 @@ export default async function CityMapPage({ params }: CityMapPageProps) {
         pricesReadLine={mapPricesReadLineFor(cityId, zonePintIndex)}
       />
       <MapPageParsed />
+      <CityMapIdentity cityId={cityId} nonce={nonce} />
     </>
   );
 }

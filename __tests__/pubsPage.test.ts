@@ -37,6 +37,15 @@ function pub(over: Partial<ScrapedPub>): ScrapedPub {
 }
 
 describe("/pubs head", () => {
+  it("uses the last available chain page for an out-of-range page number", async () => {
+    vi.mocked(readScrapedPubsForPage).mockResolvedValue({
+      pubs: Array.from({ length: 25 }, (_, i) => pub({ id: String(i) })),
+      complete: true,
+    });
+    const meta = await generateMetadata({ searchParams: Promise.resolve({ page: "999" }) });
+    expect(meta.alternates?.canonical).toBe("/pubs?page=2");
+  });
+
   it("names the page for a reader and carries the count as the subtitle", async () => {
     vi.mocked(readScrapedPubsForPage).mockResolvedValue({
       pubs: [
