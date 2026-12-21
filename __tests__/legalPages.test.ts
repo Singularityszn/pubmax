@@ -266,6 +266,7 @@ describe("legal content pages", () => {
     expect(privacy).toMatch(/\/api\/citymcp\/journey/);
     expect(privacy).not.toMatch(/without\s+rounding them first/);
     expect(privacy).toMatch(/rounds your\s+point to three decimal places/);
+    expect(privacyText).toMatch(/falls back to picking an area/);
     expect(privacy).toMatch(/public StopPoint API/);
     expect(privacy).toMatch(/pub(?:’|’)s public map coordinates/);
     expect(privacy).not.toMatch(/does not\s+write them to our database/);
