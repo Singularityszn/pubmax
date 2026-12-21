@@ -3,7 +3,7 @@ import type { APIRequestContext, BrowserContext, Page } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 
 import { expect, test } from "./helpers/ownClientIp";
-import { completeRealPlanHostOnboarding, seedRealPlanHost } from "./helpers/realPlanAuth";
+import { completeRealPlanHostOnboarding, planReadHeaders, seedRealPlanHost } from "./helpers/realPlanAuth";
 
 // Only the account bound to the completed Plan's host seat reads its receipt.
 // The disposable runner verifies both accounts through the real local GoTrue.
@@ -32,7 +32,7 @@ async function completedPlanWithGuest(
   const planId = created.plan.plan.id;
   const hostToken = created.memberToken;
   const hostRead = await (await host.get(`/api/plans/${planId}`, {
-    headers: { authorization: `Bearer ${hostToken}`, "x-real-ip": ownClientIp },
+    headers: { ...planReadHeaders(hostAccessToken, hostToken), "x-real-ip": ownClientIp },
   })).json() as { inviteToken: string };
   const joined = await guest.post(`/api/plans/${planId}/join`, {
     headers: { "idempotency-key": randomUUID(), authorization: `Bearer ${guestAccessToken}`, "x-real-ip": ownClientIp },

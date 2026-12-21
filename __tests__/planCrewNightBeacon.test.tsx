@@ -32,7 +32,7 @@ vi.mock("@/lib/planMutationKey", () => ({
   clearPersistentPlanMutationKey: () => {},
 }));
 vi.mock("@/lib/planSessionCapability", () => ({
-  fetchPlanSeat: (input: string, init?: RequestInit) => fetch(input, init),
+  fetchPlanSeat: (input: string, init?: RequestInit, options?: { seat?: string }) => fetch(input, options?.seat ? { ...init, headers: { ...Object.fromEntries(new Headers(init?.headers)), authorization: `Bearer ${options.seat}` } } : init),
   parsePlanCapabilitySnapshot: () => ({ token: "", collaborationAuthorized: false, role: null }),
   planCapabilityEvent: (planId: string) => `pubmax:plan-capability:${planId}`,
   readPlanCapabilitySnapshot: () => "|0|",

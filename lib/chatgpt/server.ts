@@ -1,6 +1,7 @@
 import { NightArchitectError } from "./error";
 export { NightArchitectError } from "./error";
-import { registerPubTools } from "./tools.server";
+import { areaPicker, registerPubTools } from "./tools.server";
+import { needsNearbyArea } from "./placeQuery";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { registerAppResource, registerAppTool, RESOURCE_MIME_TYPE } from "@modelcontextprotocol/ext-apps/server";
 import { z } from "zod";
@@ -199,13 +200,16 @@ export function createNightArchitectServer(data: NightArchitectData, widget: str
   }
   registerAppTool(server, "pubmaxx_search_venues", {
     title: "Find UK pub records",
-    description: "Finds pubs by name, area or station. Returns public venue IDs, map cards and available pint prices. Estimates are labelled.",
+    description: "Finds pubs by name, area or station. Returns public venue IDs, map cards and available drink prices. Estimates are labelled. A nearby search without a place asks for a town or area.",
     inputSchema: z.object({
       query: z.string().trim().min(2).max(80).describe("UK pub name, area or station."),
       limit: z.number().int().min(1).max(8).default(6).describe("Maximum number of pubs."),
     }).strict(),
     annotations: { ...annotations, title: "Find UK pub records" }, _meta: meta,
   }, ({ query, limit }: { query: string; limit: number }) => safely(async () => {
+    if (needsNearbyArea(query)) {
+      return result({ areaPicker, question: "Which UK town, area or station should I use?", venues: [] });
+    }
     const venues = (await data.search(query, limit)).map(publicVenue);
     const area = venues.find(pub => pub.area)?.area || "the area";
     return result({ area, venues, priceNotice: NOTICE, contentTrust: "untrusted_external_evidence" });

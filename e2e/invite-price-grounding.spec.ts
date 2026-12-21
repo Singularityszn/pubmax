@@ -2,7 +2,7 @@ import type { Browser, BrowserContext, Page, Request as PageRequest } from "@pla
 import { randomUUID } from "node:crypto";
 
 import { expect, test } from "./helpers/ownClientIp";
-import { completeRealPlanHostOnboarding, seedRealPlanHost } from "./helpers/realPlanAuth";
+import { completeRealPlanHostOnboarding, planReadHeaders, seedRealPlanHost } from "./helpers/realPlanAuth";
 import { slimListedPrice } from "./helpers/slimListedPrice";
 
 const SHAKESPEARES_HEAD = slimListedPrice("venue-e1srzr");
@@ -70,7 +70,7 @@ async function createPlan(browser: Browser, baseURL: string, ownClientIp: string
   });
   expect(created.status()).toBe(201);
   const id: string = (await created.json()).plan.plan.id;
-  const { inviteToken } = await (await context.request.get(`/api/plans/${id}`)).json() as { inviteToken?: string | null };
+  const { inviteToken } = await (await context.request.get(`/api/plans/${id}`, { headers: planReadHeaders(host.accessToken) })).json() as { inviteToken?: string | null };
   expect(inviteToken).toBeTruthy();
   return { id, inviteToken: inviteToken as string };
 }

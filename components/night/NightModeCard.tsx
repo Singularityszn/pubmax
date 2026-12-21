@@ -126,6 +126,7 @@ import NightWaysThere from "./NightWaysThere";
 import "./nightMode.css";
 import PalCheer from "@/components/pal/PalCheer";
 import RankAfterVisitCard from "@/components/pubs/RankAfterVisitCard";
+import { useAccountScopedState } from "@/components/plan/usePlanMemberRead";
 import { announcePalMoment } from "@/lib/palMoments";
 
 const SWIPE_DISMISS_PX = 72;
@@ -452,7 +453,7 @@ function NightModeSheet({
 }) {
   const { id, stopIndex } = entry;
   const { unresolved: sessionUnresolved } = useViewerSession();
-  const [plan, setPlan] = useState<PlanState | null>(null);
+  const [plan, setPlan] = useAccountScopedState<PlanState>();
   const [report, setReport] = useState<PlanGetInReportDTO | null>(null);
   const [routeFetchSettled, setRouteFetchSettled] = useState(false);
   const sessionAsked = useRef(false);
@@ -558,7 +559,7 @@ function NightModeSheet({
         if (isActive() && body && Array.isArray(body.stops)) setReport(body);
       })
       .catch(() => undefined);
-  }, [id]);
+  }, [id, setPlan]);
   usePlanMemberRead(id, readPlanState);
 
   useEffect(
@@ -621,9 +622,8 @@ function NightModeSheet({
         if (!memberToken) return;
         const response = await fetchPlanSeat(`/api/plans/${id}/complete`, {
           cache: "no-store",
-          headers: { authorization: `Bearer ${memberToken}` },
           signal: controller.signal,
-        });
+        }, { seat: memberToken });
         const body = response.ok
           ? ((await response.json()) as {
               completion?: PlanCompletionDTO | null;
@@ -892,7 +892,7 @@ function NightModeSheet({
         setEndingSaving(false);
       }
     },
-    [id, plan],
+    [id, plan, setPlan],
   );
 
   const savePrivateRecap = useCallback(async () => {

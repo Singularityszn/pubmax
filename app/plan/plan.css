@@ -1950,6 +1950,7 @@ html[data-theme="dark"] .planPage {
   display: grid;
   gap: var(--space-2);
   margin-top: var(--space-3);
+  scroll-margin-top: calc(var(--space-12) * 2 + var(--space-5));
 }
 .planComposer > .planRouteMiniMap,
 .planComposer > [data-testid="plan-route-strip-pending"],
@@ -2037,9 +2038,6 @@ html[data-theme="dark"] .planPage {
   color: var(--muted);
   font-size: var(--text-sm);
   line-height: 1.4;
-  /* A new route scrolls its status to the top; keep the heading and the
-     summary above it in view, under the floating top bar. */
-  scroll-margin-top: calc(var(--space-12) * 2 + var(--space-5));
 }
 .planResult__provenance {
   margin: 0;
@@ -2557,6 +2555,8 @@ html[data-text-scale="large"] .planComposer__lock[data-name-seat="true"] .planCo
    spends coral once. A non-member never gets the card, so the head and the
    privacy preview stay exactly as they were. */
 .planPage:has(.planCard) .planDetailScreen { display: none; }
+.planPage:has(.planCard[data-tonight="pending"], .planCard[data-tonight="on"]) .nightCrawl__enter--hold { display: flex; }
+.planPage:not(:has(.planCard)) .nightCrawl__enter { display: none; }
 
 .planCard {
   width: 100%;

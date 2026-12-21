@@ -16,7 +16,7 @@
 // outcome reconciles honestly - a confirmed write adopts the canonical plan;
 // offline failures keep the advance only when the client outbox queued them.
 
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 
 import { useCrawlOfflinePack } from "@/components/plan/useCrawlOfflinePack";
 import { useAuth } from "@/components/auth/AuthProvider";
@@ -25,6 +25,7 @@ import PlanNightClues from "@/components/plan/PlanNightClues";
 import PlanLiveLocation from "@/components/plan/PlanLiveLocation";
 import OutingSteps from "@/components/plan/OutingSteps";
 import PlanTableBeacon from "@/components/plan/PlanTableBeacon";
+import { useAccountScopedState } from "@/components/plan/usePlanMemberRead";
 import { planNightRefreshKey, planVisitedRevealPositions } from "@/lib/planPresentation";
 import { crewPresence, type CrewMemberDTO, type CrewPresenceChip } from "@/lib/crew";
 import type { PlanState } from "@/lib/plan";
@@ -33,6 +34,7 @@ import {
   clampStopIndex,
   isPlanActiveNow,
   readActivePlan,
+  readOwnedActivePlan,
   setActivePlanStopIndex,
   subscribeActivePlan,
 } from "@/lib/activePlan";
@@ -87,22 +89,25 @@ function initial(name: string): string {
 
 export default function NightCrawlMode({ planId, initialState }: { planId: string; initialState: Omit<PlanState, "stops" | "crew"> }) {
   const { user, accountRevision } = useAuth();
-  const ownerKey = `${user?.id ?? "guest"}:${accountRevision ?? 0}`;
+  const accountId = user?.id ?? null;
+  const ownerKey = `${accountId ?? "guest"}:${accountRevision ?? 0}`;
   const collapseKey = `pubmax:night-crawl-collapsed:${planId}`;
   const emptyState = useMemo<PlanState>(() => ({ stops: [], crew: [], ...initialState }), [initialState]);
-  const [plan, setPlan] = useState<PlanState>(emptyState);
+  const [memberPlan, setPlan] = useAccountScopedState<PlanState>();
+  const plan = memberPlan ?? emptyState;
   const [optimistic, setOptimistic] = useState<Record<number, NightCrawlActionType>>({});
   const [busy, setBusy] = useState<NightCrawlActionType | null>(null);
   const [note, setNote] = useState<{ text: string; tone: NoteTone } | null>(null);
   const [isMobile, setIsMobile] = useState(false);
   const [activeNow, setActiveNow] = useState(false);
   const [open, setOpen] = useState(false);
+  const opener = useRef<HTMLElement | "entry" | null>(null);
 
   // Cursor: the user-advanced "which stop are we at" pointer for THIS plan.
   const cursor = useSyncExternalStore(
     subscribeActivePlan,
     () => {
-      const ref = readActivePlan();
+      const ref = readOwnedActivePlan(accountId);
       return ref && ref.id === planId ? ref.stopIndex : 0;
     },
     () => 0,
@@ -137,7 +142,7 @@ export default function NightCrawlMode({ planId, initialState }: { planId: strin
   // slow tick so the surface retires when the window closes (edges are hours).
   useEffect(() => {
     const recompute = () => {
-      const ref = readActivePlan();
+      const ref = readOwnedActivePlan(accountId);
       setActiveNow(Boolean(ref && ref.id === planId && isPlanActiveNow(ref, Date.now())));
     };
     recompute();
@@ -147,7 +152,7 @@ export default function NightCrawlMode({ planId, initialState }: { planId: strin
       unsub();
       window.clearInterval(timer);
     };
-  }, [planId]);
+  }, [accountId, planId]);
 
   // Default surface on mobile while the night is on, unless collapsed this
   // session. Desktop / off-window falls to the inline entry banner. Lock lands
@@ -177,6 +182,8 @@ export default function NightCrawlMode({ planId, initialState }: { planId: strin
       } catch {
         // ignore
       }
+      const from = document.activeElement;
+      opener.current = from instanceof HTMLElement && from !== document.body ? from : null;
       setOpen(true);
     };
     window.addEventListener(NIGHT_CRAWL_ENGAGE_EVENT, onEngage);
@@ -185,7 +192,29 @@ export default function NightCrawlMode({ planId, initialState }: { planId: strin
 
   const showSurface = activeNow && open;
 
+  // The surface renders after the plan card in reading order, so a screen
+  // reader would meet the nav and the card first, hidden behind it. Focus
+  // moves into the surface once per open. On close it goes back to what
+  // opened it, or to the plan card's title, unless it already moved elsewhere.
+  const surfaceRef = useRef<HTMLElement>(null);
+  const entryRef = useRef<HTMLButtonElement>(null);
+  const wasShown = useRef(false);
+  useEffect(() => {
+    if (showSurface === wasShown.current) return;
+    wasShown.current = showSurface;
+    if (showSurface) {
+      surfaceRef.current?.focus({ preventScroll: true });
+      return;
+    }
+    const back = opener.current;
+    opener.current = null;
+    if (document.activeElement && document.activeElement !== document.body) return;
+    const target = (back === "entry" ? entryRef.current : back?.isConnected ? back : null) ?? document.getElementById("plan-card-title") ?? entryRef.current;
+    target?.focus({ preventScroll: true });
+  }, [showSurface]);
+
   const engage = useCallback(() => {
+    opener.current = "entry";
     try {
       sessionStorage.removeItem(collapseKey);
     } catch {
@@ -249,7 +278,7 @@ export default function NightCrawlMode({ planId, initialState }: { planId: strin
         return next;
       });
     },
-    [handOffConfirmedStop, planId],
+    [handOffConfirmedStop, planId, setPlan],
   );
 
   // Restore pending hold marks after reload so the advanced cursor stays honest.
@@ -343,7 +372,7 @@ export default function NightCrawlMode({ planId, initialState }: { planId: strin
     return () => {
       active = false;
     };
-  }, [activeNow, planId, capabilitySnapshot, emptyState]);
+  }, [activeNow, planId, capabilitySnapshot, emptyState, setPlan]);
 
   const visitedPositions = planVisitedRevealPositions(plan);
   const stops = plan.stops;
@@ -367,8 +396,23 @@ export default function NightCrawlMode({ planId, initialState }: { planId: strin
     .filter((entry): entry is { member: CrewMemberDTO; chip: CrewPresenceChip } => entry.chip !== null)
     .slice(0, 5);
 
+  // A check-in or skip rebuilds the current stop's card, so the pressed button
+  // goes away. Once the action settles, focus moves to the same control on the
+  // new card, or to View full plan when there is none. Never to body.
+  const refocus = useRef<NightCrawlActionType | null>(null);
+  useEffect(() => {
+    const want = refocus.current;
+    if (!want || busy) return;
+    refocus.current = null;
+    if (document.activeElement && document.activeElement !== document.body) return;
+    const surface = document.querySelector<HTMLElement>("section.nightCrawl");
+    const same = surface?.querySelector<HTMLButtonElement>(want === "arrived" ? ".nightCrawl__arrive" : ".nightCrawl__skip");
+    (same && !same.disabled ? same : surface?.querySelector<HTMLElement>(".nightCrawl__exit"))?.focus({ preventScroll: true });
+  }, [busy, heroPosition]);
+
   const runAction = async (type: NightCrawlActionType) => {
     if (busy || !hero || !canUpdatePlan) return;
+    refocus.current = type;
     const stopPosition = hero.position;
     const heroName = hero.venueName;
     const previousCursor = cursor;
@@ -456,18 +500,31 @@ export default function NightCrawlMode({ planId, initialState }: { planId: strin
     setBusy(null);
   };
 
-  if (!activeNow) return <OutingSteps planId={planId} savedOnly />;
+  const enterText = (
+    <div className="nightCrawl__enterText">
+      <p className="nightCrawl__enterKicker">It&rsquo;s on tonight</p>
+      <p className="nightCrawl__enterLede">{canUpdatePlan
+        ? "Big buttons, one thumb. Track the crawl and check in as you go."
+        : "Follow the route and crew. Join from your host’s invite link to check in as you go."}</p>
+    </div>
+  );
+
+  // While the plan card still waits on the night mark, an inert copy holds the
+  // entry's box (plan.css shows it from the card's data-tonight), so the route
+  // below does not jump when the entry lands.
+  if (!activeNow) return <>
+    <div className="nightCrawl__enter nightCrawl__enter--hold" inert aria-hidden="true" data-testid="night-entry-pending">
+      {enterText}
+      <span className="nightCrawl__enterBtn">Night mode</span>
+    </div>
+    <OutingSteps planId={planId} savedOnly />
+  </>;
 
   if (!showSurface) {
     return (
       <div className="nightCrawl__enter" role="region" aria-label="Night mode">
-        <div className="nightCrawl__enterText">
-          <p className="nightCrawl__enterKicker">It&rsquo;s on tonight</p>
-          <p className="nightCrawl__enterLede">{canUpdatePlan
-            ? "Big buttons, one thumb. Track the crawl and check in as you go."
-            : "Follow the route and crew. Join from your host’s invite link to check in as you go."}</p>
-        </div>
-        <button type="button" className="nightCrawl__enterBtn" onClick={engage}>
+        {enterText}
+        <button ref={entryRef} type="button" className="nightCrawl__enterBtn" onClick={engage}>
           Night mode
         </button>
       </div>
@@ -482,7 +539,7 @@ export default function NightCrawlMode({ planId, initialState }: { planId: strin
 
   return (
     <PlanNightPresentation planId={planId} memberToken={memberToken ?? ""} ownerKey={ownerKey} revision={Number(plan.plan.routeRevision ?? 1)}>
-    <section className="nightCrawl" aria-label="Night mode" role="dialog" aria-modal="false">
+    <section ref={surfaceRef} tabIndex={-1} className="nightCrawl" aria-label="Night mode" role="dialog" aria-modal="false">
       <div className="nightCrawl__head">
         <div className="nightCrawl__headText">
           <p className="nightCrawl__kicker">{plan.plan.title}</p>

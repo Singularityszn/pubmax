@@ -1,5 +1,5 @@
 import { isComparablePintServing, isPintServingField } from "@/lib/comparablePint.mjs";
-import { isLivePintBundleRow, isLivePintPriceRow, isOutOfBandPriceRow } from "@/lib/priceRowEligibility.mjs";
+import { isLivePintBundleRow, isLivePintPriceRow, meetsPublishedPintBand } from "@/lib/priceRowEligibility.mjs";
 import { isNonAlcoholicDrink } from "@/lib/nonAlcoholicDrinks";
 import { headlineDrink } from "@/lib/headlineDrink";
 import { drinkCategoriesInText } from "@/lib/drinkCategoryFromText";
@@ -96,24 +96,30 @@ export function effectiveBeerServing(category: unknown, serving: string | null, 
 }
 
 /** A published beer row that counts as a pint. A cider never does. */
-export function listedBeerPintRow(row: { category: string; servingSize?: string | null; drinkLabel?: string | null }): boolean {
-  return !isCiderLabel(row.drinkLabel) && beerPintServing(row.category, row.servingSize, row.drinkLabel);
+export function listedBeerPintRow(row: {
+  category: string; servingSize?: string | null; drinkLabel?: string | null; priceColumn?: number;
+}): boolean {
+  return row.priceColumn === undefined && !isCiderLabel(row.drinkLabel) && beerPintServing(row.category, row.servingSize, row.drinkLabel);
 }
 
 /**
  * A recorded price for a pint of beer. Wine, other drinks, a bottle or an estimate leave a pub on its area estimate.
- * A listed amount outside the headline band stays on the menu and leaves the estimate available.
+ * A published full pint can be below £2. An ambiguous price leaves the estimate available.
  * An old beer row with no label and no serving is a pint, as `runtimePintBundleRows` reads it.
  */
 export function isRecordedPintPrice(row: {
   category: string;
   servingSize?: string | null;
   drinkLabel?: string | null;
+  priceColumn?: number;
   standing?: string;
   lane?: string;
   priceGbp?: number;
+  sourceUrl?: string | null;
+  publisher?: string | null;
+  source?: { label: string; url: string };
 }): boolean {
   if (row.standing === "estimate" || row.category !== "beer") return false;
-  if ((row.standing === "listed" || row.lane === "publisher") && isOutOfBandPriceRow({ price_gbp: row.priceGbp })) return false;
+  if ((row.standing === "listed" || row.lane === "publisher") && !meetsPublishedPintBand(row)) return false;
   return (!row.drinkLabel?.trim() && row.servingSize == null) || listedBeerPintRow(row);
 }

@@ -11,7 +11,7 @@ import { formatGbp } from "@/lib/formatGbp";
 import { planInviteSharePath } from "@/lib/planCrewInviteUrl";
 import { watchInviteRotations } from "@/lib/planInviteTokenClient";
 import { defaultLondonStartInput, londonDateTimeInputToIso } from "@/lib/planIntake";
-import { clearPlanCapability, restorePlanCapability } from "@/lib/planSessionCapability";
+import { clearPlanCapability, fetchPlanSeat, restorePlanCapability } from "@/lib/planSessionCapability";
 import { DEFAULT_PLAN_SHORTLIST_TITLE, type ShortlistView } from "@/lib/planShortlist";
 import { whatsappShareHref } from "@/lib/shareArtifacts";
 import ActivePlanMarker, { PlanAccountClaim } from "./ActivePlanMarker";
@@ -21,8 +21,8 @@ import { ConfirmedShortlist, FixtureKickoff } from "./PlanShortlistCard";
 type HostShortlist = { shortlist: ShortlistView; token: string; title?: string; budgetLimitPence: number | null; expired: boolean };
 
 export default function PlanShortlistHost({ planId }: { planId: string }) {
-  const { identityResolved, user } = useAuth();
-  return <HostVote key={JSON.stringify([planId, user?.id, identityResolved])} planId={planId} identityResolved={identityResolved} />;
+  const { identityResolved, user, accountRevision, supabaseAuthState } = useAuth();
+  return <HostVote key={JSON.stringify([planId, user?.id, identityResolved, accountRevision, supabaseAuthState])} planId={planId} identityResolved={identityResolved} />;
 }
 
 function HostVote({ planId, identityResolved }: { planId: string; identityResolved: boolean }) {
@@ -46,7 +46,7 @@ function HostVote({ planId, identityResolved }: { planId: string; identityResolv
     const current = ++version.current;
     void restorePlanCapability(planId).then(async () => {
       if (signal?.aborted || version.current !== current) return;
-      const response = await fetch(endpoint, { signal });
+      const response = await fetchPlanSeat(endpoint, { signal, cache: "no-store" });
       const body = await readApiJson(response) as HostShortlist | null;
       if (signal?.aborted || version.current !== current) return;
       withdrawIfRefused(response);

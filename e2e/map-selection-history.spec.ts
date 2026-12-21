@@ -161,6 +161,7 @@ test.describe("§4.7 explicit Map arrival suppresses the first-run tour", () => 
 
     // A planner deep link is also explicit intent — no tour over it.
     await page.goto("/map?plan=1");
+    await expect(page.getByRole("form", { name: "Plan a pub crawl" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Plan a pub crawl" })).toBeVisible({
       timeout: 30_000,
     });

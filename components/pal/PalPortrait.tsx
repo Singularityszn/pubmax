@@ -57,10 +57,11 @@ function legacyIconFor(species: PubPalSpecies): { Icon: LucideIcon; description:
 const PORTRAIT_MASCOT_SIZES =
   "(max-width: 760px) min(10.44rem, 41.76vw), min(24.36rem, 42.92vw)";
 
-export default function PalPortrait({ appearance, name, compact = false, state = "idle", priority = false, genome, signal }: {
+export default function PalPortrait({ appearance, name, compact = false, state = "idle", priority = false, genome, signal, sizes }: {
   appearance: PubPalAppearance;
   name: string;
   compact?: boolean;
+  sizes?: string;
   state?: PalAnimationState;
   /** True where this portrait is the largest thing on the screen it opens. */
   priority?: boolean;
@@ -106,7 +107,7 @@ export default function PalPortrait({ appearance, name, compact = false, state =
             <PubPalMascot
               species={appearance.species}
               size={mascotSize}
-              sizes={compact ? undefined : PORTRAIT_MASCOT_SIZES}
+              sizes={sizes ?? (compact ? undefined : PORTRAIT_MASCOT_SIZES)}
               priority={priority}
               circular={false}
               className="palPortraitMascot"
@@ -116,7 +117,7 @@ export default function PalPortrait({ appearance, name, compact = false, state =
               <PubPalMascotMouth
                 species={appearance.species}
                 size={mascotSize}
-                sizes={compact ? undefined : PORTRAIT_MASCOT_SIZES}
+                sizes={sizes ?? (compact ? undefined : PORTRAIT_MASCOT_SIZES)}
                 circular={false}
                 className="palPortraitMascot"
               />

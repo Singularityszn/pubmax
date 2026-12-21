@@ -15,6 +15,7 @@ export default function VenueSheetPriceEntry({
   communityPrices,
   canSubmitPrice,
   showSignInGate,
+  focusSignIn,
   authLoading,
   baselinePriceGbp,
   latestPintDropAt,
@@ -30,6 +31,7 @@ export default function VenueSheetPriceEntry({
   communityPrices: CommunityPricesState;
   canSubmitPrice: boolean;
   showSignInGate: boolean;
+  focusSignIn: boolean;
   authLoading: boolean;
   baselinePriceGbp?: number | null;
   latestPintDropAt?: number | null;
@@ -53,6 +55,7 @@ export default function VenueSheetPriceEntry({
       communityPrices={communityPrices}
       canSubmitPrice={canSubmitPrice}
       showSignInGate={showSignInGate}
+      focusSignIn={focusSignIn}
       authLoading={authLoading}
       baselinePriceGbp={baselinePriceGbp}
       latestPintDropAt={latestPintDropAt}

@@ -33,6 +33,7 @@ import { GET as READ_RSVP, POST as RSVP } from "@/app/api/invite/[token]/rsvp/ro
 import { GET as READ_REACTIONS, POST as REACT } from "@/app/api/invite/[token]/reactions/route";
 import { DELETE as REMOVE_RSVP, POST as UPDATE_RSVP } from "@/app/api/plans/[id]/invite-rsvp/route";
 import { GET as SESSION } from "@/app/api/plans/[id]/session/route";
+import { PLAN_HTTP_ONLY_SESSION } from "@/lib/planSessionCapability";
 import { AUTH_READ_COOKIE, mintAuthReadCredential } from "@/lib/authReadCredential.server";
 import { __resetPlanCollaboration } from "@/lib/planCollaborationStore";
 import { __resetMemoryPlans, planMemberIdentity, planStore } from "@/lib/planStore";
@@ -80,7 +81,7 @@ async function createPlan() {
 
 async function ownInviteToken(planId: string, memberToken: string, hostUserId = "test-host"): Promise<string> {
   const response = await GET_PLAN(
-    new Request(`${PLANS_URL}/${planId}`, { headers: { authorization: `Bearer ${memberToken}`, cookie: await readCredentialCookie(hostUserId) } }),
+    new Request(`${PLANS_URL}/${planId}`, { headers: { "x-plan-seat": memberToken, ...signedInAs(hostUserId), cookie: await readCredentialCookie(hostUserId) } }),
     ctx(planId),
   );
   const body = (await response.json()) as { inviteToken?: string | null };
@@ -126,18 +127,18 @@ describe("a stale seat cookie on a shared device", () => {
     return going.headers.get("set-cookie")!.split(";")[0]!;
   }
 
-  function session(planId: string, cookie: string) {
-    return SESSION(new Request(`${PLANS_URL}/${planId}/session`, { headers: { cookie } }), ctx(planId));
+  function session(planId: string, cookie: string, userId: string) {
+    return SESSION(new Request(`${PLANS_URL}/${planId}/session`, { headers: { cookie, "x-plan-seat": PLAN_HTTP_ONLY_SESSION, ...signedInAs(userId) } }), ctx(planId));
   }
 
   it("does not restore another account's host or guest seat to the signed-in account", async () => {
     const plan = await hostedBy("user-a");
     const guestCookie = await guestSeat(plan.inviteToken, "guest_a");
 
-    expect(await (await session(plan.planId, `${plan.cookie}; ${readCredential("user-a")}`)).json()).toMatchObject({ active: true, role: "host" });
-    expect(await (await session(plan.planId, `${plan.cookie}; ${readCredential("user-b")}`)).json()).toEqual({ active: false });
-    expect(await (await session(plan.planId, `${guestCookie}; ${readCredential("user-guest_a")}`)).json()).toMatchObject({ active: true, role: "guest" });
-    expect(await (await session(plan.planId, `${guestCookie}; ${readCredential("user-b")}`)).json()).toEqual({ active: false });
+    expect(await (await session(plan.planId, `${plan.cookie}; ${readCredential("user-a")}`, "user-a")).json()).toMatchObject({ active: true, role: "host" });
+    expect(await (await session(plan.planId, `${plan.cookie}; ${readCredential("user-b")}`, "user-b")).json()).toEqual({ active: false });
+    expect(await (await session(plan.planId, `${guestCookie}; ${readCredential("user-guest_a")}`, "user-guest_a")).json()).toMatchObject({ active: true, role: "guest" });
+    expect(await (await session(plan.planId, `${guestCookie}; ${readCredential("user-b")}`, "user-b")).json()).toEqual({ active: false });
   });
 
   it("lets only the host account remove a reply with the host seat cookie", async () => {

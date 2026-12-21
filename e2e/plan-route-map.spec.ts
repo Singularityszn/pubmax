@@ -1,6 +1,6 @@
 import { type Page } from "@playwright/test";
 
-import { createReadyPlan, futurePlanStart } from "./helpers/realPlanAuth";
+import { createReadyPlan, futurePlanStart, isSignedInPlanSessionRead } from "./helpers/realPlanAuth";
 import { expect, test } from "./helpers/realPlanHost";
 import { chooseDescribeFirstStopCount, describeFirstQuery, describeFirstSubmit } from "./helpers/planDescribeFirst";
 import { expectLayoutSettled } from "./helpers/layoutSettled";
@@ -33,10 +33,9 @@ const SAVED_STOPS = [
 ];
 
 async function openSavedPlan(page: Page, planUrl: string) {
-  const sessionPath = `/api/plans/${new URL(planUrl, page.url()).pathname.split("/").at(-1)}/session`;
+  const planId = new URL(planUrl, page.url()).pathname.split("/").at(-1)!;
   const [session] = await Promise.all([
-    page.waitForResponse(response => response.request().method() === "GET"
-      && new URL(response.url()).pathname === sessionPath),
+    page.waitForResponse(response => isSignedInPlanSessionRead(response, planId)),
     page.goto(planUrl, { waitUntil: "domcontentloaded" }),
   ]);
   expect(session.ok()).toBe(true);
@@ -93,7 +92,7 @@ test.describe("locked plan route map", { tag: "@disposable-plan-auth" }, () => {
     await chooseDescribeFirstStopCount(page, 4);
     await describeFirstQuery(page).fill("Quiet in Clapham for 4, not pricey");
     await describeFirstSubmit(page).click();
-    await expect(page.getByText("Route ready. Review the preview")).toBeVisible();
+    await expect(page.getByText("Route ready.")).toBeVisible();
     await page.getByLabel("First pint").fill(futureLondonFirstPint());
     await page.getByRole("button", { name: "Regenerate route", exact: true }).click();
     const lock = page.getByRole("button", { name: "Lock it in", exact: true });

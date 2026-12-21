@@ -31,7 +31,6 @@ import {
   isPlanStopCount,
   normalizePlanStopCount,
   DEFAULT_PLAN_STOP_COUNT,
-  PLAN_STOP_COUNT_RANGE_SENTENCE,
   PLAN_STOP_COUNTS,
   type PlanStopCount,
 } from "@/lib/planStopCount";
@@ -292,18 +291,11 @@ export function MobilePlanActivation({
   }
 
   return (
-    <form className="mobilePlannerIntent" aria-labelledby="mobile-plan-intent-title" noValidate onSubmit={(event) => { event.preventDefault(); requestPlan(); }}>
-      <div className="mobilePlannerIntentHeading">
-        <Sparkles size={20} aria-hidden="true" />
-        <div>
-          <h3 id="mobile-plan-intent-title">{PLAN_HEADING}</h3>
-          <p>Choose {PLAN_STOP_COUNT_RANGE_SENTENCE} stops, all straight off the map.</p>
-        </div>
-      </div>
+    <form className="mobilePlannerIntent" aria-label={PLAN_HEADING} noValidate onSubmit={(event) => { event.preventDefault(); requestPlan(); }}>
       <div className="mobilePlannerIntentInput">
-        <label htmlFor="mobile-plan-query">{PLAN_FIELD_LABEL}</label>
+        <label id="mobile-plan-intent-title" htmlFor="mobile-plan-query"><Sparkles size={16} aria-hidden="true" />{PLAN_FIELD_LABEL}</label>
         <div>
-          <input id="mobile-plan-query" type="text" enterKeyHint="go" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Quiet in Soho, four of us, under £25" maxLength={500} />
+          <input id="mobile-plan-query" type="text" enterKeyHint="go" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Soho, 4 of us, £25" maxLength={500} />
           {speech.supported ? <Button type="button" variant="ghost" size="icon" aria-label={speech.listening ? "Stop listening" : "Say it out loud"} aria-pressed={speech.listening} onClick={speech.toggle}>{speech.listening ? <MicOff size={20} /> : <Mic size={20} />}</Button> : null}
         </div>
         {speech.listening ? <small role="status">Listening. The transcript stays in this field only.</small> : null}

@@ -10,6 +10,8 @@ import { checkedTitle } from "@/lib/answerFirst";
 import { drinkBrandPlaceRoute, drinkBrandPlaceTitle, type DrinkBrandPlaceKind } from "@/lib/drinkBrandPlaceLanding";
 import { drinkBrandPlaceJsonLd, loadDrinkBrandPlaceLanding, loadDrinkBrandPlaceLandings } from "@/lib/drinkBrandPlaceLanding.server";
 import { loadMapSelectableVenueIds } from "@/lib/mapEagerVenueIndex.server";
+import { streetRoundFor } from "@/lib/streetRound.server";
+import { streetRoundCopy } from "@/lib/streetRoundCopy";
 
 import "@/components/drinks/drinkBrandDirectory.css";
 import "@/components/listing/listing.css";
@@ -27,12 +29,17 @@ export async function drinkBrandPlaceMetadata(kind: DrinkBrandPlaceKind, { param
   const title = checkedTitle(drinkBrandPlaceTitle(landing), landing.rows.map((row) => row.observedAt));
   const description = areaPintDescription(landing);
   const canonical = drinkBrandPlaceRoute(landing);
+  const round = await streetRoundFor(landing);
+  const copy = round && streetRoundCopy(round);
+  const preview = copy
+    ? { title: copy.title, description: `${copy.totals} Prices listed ${copy.period}.` }
+    : { title, description };
   return {
     title,
     description,
     alternates: { canonical },
-    openGraph: { title, description, type: "website", url: canonical },
-    twitter: { card: "summary", title, description },
+    openGraph: { ...preview, type: "website", url: canonical },
+    twitter: { ...preview, card: kind === "borough" ? "summary_large_image" : "summary" },
   };
 }
 
@@ -41,13 +48,13 @@ export default async function DrinkBrandPlacePage({ kind, params }: DrinkBrandPl
   const { slug, brand } = await params;
   const landing = await loadDrinkBrandPlaceLanding(kind, slug, brand);
   if (!landing) notFound();
-  const mapSelectableVenueIds = await loadMapSelectableVenueIds();
+  const [mapSelectableVenueIds, round] = await Promise.all([loadMapSelectableVenueIds(), streetRoundFor(landing)]);
   return (
     <main id="main" className="drinkBrandAreaLanding listingShell" data-pub-guide="">
       <GuidePubClicks />
       <JsonLd data={drinkBrandPlaceJsonLd(landing, areaPintFaq(landing))} />
       <SiteNav />
-      <DrinkBrandPlaceLandingContent landing={landing} mapSelectableVenueIds={mapSelectableVenueIds} />
+      <DrinkBrandPlaceLandingContent landing={landing} mapSelectableVenueIds={mapSelectableVenueIds} round={round} />
     </main>
   );
 }

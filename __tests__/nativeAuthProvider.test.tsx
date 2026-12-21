@@ -47,6 +47,7 @@ vi.mock("@/lib/authClient", async (original) => {
     ...await original<typeof import("@/lib/authClient")>(),
     createNativeAuthClient: async () => ({ auth: { signInWithOAuth: h.nativeOAuth, exchangeCodeForSession: h.exchange, getUser: h.verify, stopAutoRefresh: async () => {} } }),
     isAuthConfigured: () => true,
+    getAccessToken: async () => h.session?.access_token ?? null,
     ensureSupabaseBrowser: vi.fn(async () => {
       if (h.clientOffline) throw new Error("offline");
       return browser();
@@ -172,7 +173,9 @@ describe("tab-local private state across account events", () => {
     const visibility = vi.spyOn(document, "visibilityState", "get").mockReturnValue("visible");
     const fetcher = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       if (String(input).includes("/live-location")) {
-        expect(new Headers(init?.headers).get("authorization")).toBe(`Bearer ${created.memberToken}`);
+        const headers = new Headers(init?.headers);
+        if (init?.method === "GET") expect(headers.get("x-plan-seat")).toBe(created.memberToken);
+        else expect(headers.get("authorization")).toBe(`Bearer ${created.memberToken}`);
         expect(h.session?.user.id).toBe(original.user.id);
         expect(ownerSignal.aborted).toBe(false);
         const result = await operatePlanLiveLocation(id, authority, init?.method === "DELETE" ? "stop" : init?.method === "GET" ? "read" : "share", init?.body ? JSON.parse(String(init.body)) : {});

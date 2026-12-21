@@ -39,16 +39,21 @@ const lookupReturning = (value: Seat): typeof planMemberSeatResult =>
 const identity = (role: "host" | "guest"): Seat =>
   ({ ok: true, seat: { identity: { memberId: "c1", role, collaborationAuthorized: role === "host" }, userId: null } }) as Seat;
 
-async function resolve(opts: {
-  cap: boolean;
-  lookup?: typeof planMemberSeatResult;
-}) {
+type ResolveOptions = { cap: boolean; lookup?: typeof planMemberSeatResult };
+
+function resolveOrFail(opts: ResolveOptions) {
   return resolvePlanProjection({
     request: request(opts.cap),
     planId: PLAN_ID,
     state: planState(),
     seatLookup: opts.lookup,
   });
+}
+
+async function resolve(opts: ResolveOptions) {
+  const p = await resolveOrFail(opts);
+  if ("response" in p) throw new Error(`unexpected ${p.response.status}`);
+  return p;
 }
 
 describe("resolvePlanProjection \u2014 a capability is the whole question", () => {
@@ -74,9 +79,11 @@ describe("resolvePlanProjection \u2014 a capability is the whole question", () =
     expect(p.visibility).toBe("preview");
   });
 
-  it("a store error returns preview (fail closed)", async () => {
-    const p = await resolve({ cap: true, lookup: lookupReturning({ ok: false } as Seat) });
-    expect(p.visibility).toBe("preview");
+  it("a store error answers its retryable 503 with no Plan data (fail closed)", async () => {
+    const p = await resolveOrFail({ cap: true, lookup: lookupReturning({ ok: false } as Seat) });
+    if (!("response" in p)) throw new Error("expected the retryable failure");
+    expect(p.response.status).toBe(503);
+    expect(await p.response.text()).not.toMatch(/Private stag route|The Dove/);
   });
 
   it("a lookup that throws returns preview (fail closed)", async () => {

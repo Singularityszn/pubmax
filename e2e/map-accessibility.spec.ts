@@ -478,48 +478,45 @@ test.describe("map keyboard and screen-reader venue path", () => {
     // opens below 1024px only.
     await page.setViewportSize(NARROW_DESKTOP);
     await page.goto("/map");
+    // Let one frame elapse between requesting Back and the browser traversal.
     await page.evaluate(() => {
       const back = window.history.back.bind(window.history);
-      window.history.back = () => {
-        window.setTimeout(back, 250);
-      };
+      window.history.back = () => { window.requestAnimationFrame(back); };
     });
 
     const firstVenue = await openVenueListWithKeyboard(page);
     const firstVenueId = await firstVenue.getAttribute("data-venue-id");
     expect(firstVenueId).toBeTruthy();
-    const secondVenueCandidate = page.locator(
-      `.mapVenueListItem:not([data-venue-id=${JSON.stringify(firstVenueId)}])`,
-    ).first();
-    const secondVenueId = await secondVenueCandidate.getAttribute("data-venue-id");
-    expect(secondVenueId).toBeTruthy();
-    expect(secondVenueId).not.toBe(firstVenueId);
-    const secondVenue = page.locator(
-      `.mapVenueListItem[data-venue-id="${secondVenueId}"]`,
-    );
-
     await page.keyboard.press("Enter");
     const drawer = page.locator(".mapDrawer.right.open");
     await expect(drawer).toBeVisible();
+    await expect(page).toHaveURL((url) => url.searchParams.get("sel") === firstVenueId);
+    const closed = page.waitForURL((url) => !url.searchParams.has("sel"));
     await page.keyboard.press("Escape");
     await expect(drawer).toBeHidden();
     await expect(firstVenue).toBeFocused();
-    await secondVenue.focus();
+    await expect(firstVenue).toBeInViewport({ ratio: 1 });
+    // Closing the drawer restores the camera and can replace the first page.
+    const nextRow = page.locator(
+      `.mapVenueListItem:not([data-venue-id=${JSON.stringify(firstVenueId)}])`,
+    ).first();
+    await nextRow.focus();
+    const secondVenueId = await page.locator(".mapVenueListItem:focus").getAttribute("data-venue-id");
+    expect(secondVenueId).toBeTruthy();
+    expect(secondVenueId).not.toBe(firstVenueId);
     await page.keyboard.press("Enter");
 
+    // Reselect as soon as focus returns, then check the result after Back.
+    await closed;
     await expect(drawer).toBeVisible();
-    await expect
-      .poll(() => new URL(page.url()).searchParams.get("sel"))
-      .toBe(secondVenueId);
-    await page.waitForTimeout(350);
-    await expect(drawer).toBeVisible();
-    expect(new URL(page.url()).searchParams.get("sel")).toBe(secondVenueId);
+    await expect(page).toHaveURL((url) => url.searchParams.get("sel") === secondVenueId);
 
     await page.keyboard.press("Escape");
     await expect(drawer).toBeHidden();
     await expect
       .poll(() => page.evaluate(() => document.activeElement?.id ?? ""))
       .toBe(`map-venue-list-item-${secondVenueId}`);
+    await expect(page.locator(".mapVenueListItem:focus")).toBeInViewport({ ratio: 1 });
   });
 
 });

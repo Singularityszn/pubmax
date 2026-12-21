@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { completeRealPlanHostOnboarding, seedRealPlanHost } from "./helpers/realPlanAuth";
+import { completeRealPlanHostOnboarding, isSignedInPlanSessionRead, seedRealPlanHost } from "./helpers/realPlanAuth";
 import { setFirstPintIn } from "./helpers/planFirstPint";
 import { chooseDescribeFirstStopCount, describeFirstQuery, describeFirstSubmit } from "./helpers/planDescribeFirst";
 
@@ -33,10 +33,10 @@ async function lockInAPlan(
   await test.step("Hydrate the Plan composer", () => openHydratedPlanComposer(page));
   await describeFirstQuery(page).fill("Quiet in Clapham for 4, not pricey");
   await describeFirstSubmit(page).click();
-  await expect(page.getByText("Route ready. Review the preview")).toBeVisible();
+  await expect(page.getByText("Route ready.")).toBeVisible();
   await setFirstPintIn(page, 2 * 60);
   await page.getByRole("button", { name: "Regenerate route" }).click();
-  await expect(page.getByText("Route refreshed. Review the preview")).toBeVisible();
+  await expect(page.getByText("Route refreshed.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Lock it in" })).toBeEnabled();
   const claim = options.waitForAccountClaim
     ? page.waitForResponse(
@@ -121,9 +121,7 @@ test.describe("signed-in Plan capability recovery", () => {
     try {
       await test.step("Complete genuine handle onboarding", () => completeRealPlanHostOnboarding(page));
       const planId = await test.step("Create and claim the Plan", () => lockInAPlan(page, { waitForAccountClaim: true }));
-      const cookieSession = page.waitForResponse((response) =>
-        response.request().method() === "GET"
-          && new URL(response.url()).pathname === `/api/plans/${planId}/session`,
+      const cookieSession = page.waitForResponse((response) => isSignedInPlanSessionRead(response, planId),
       { timeout: RECOVERY_OBSERVATION_BUDGET_MS });
       await test.step("Reload the Plan for cookie-based entry", () => page.reload());
       const restored = await test.step("Observe cookie-backed host restoration", () => cookieSession);

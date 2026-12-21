@@ -54,6 +54,7 @@ vi.mock("@/lib/authServer", () => ({
     : { status: auth.status },
 }));
 
+import { PLAN_HTTP_ONLY_SESSION } from "@/lib/planSessionCapability";
 import { readCredentialCookie } from "./helpers/planSeatAccount";
 import { GET } from "@/app/api/plans/[id]/route";
 import type { PlanMemberRole, PlanState } from "@/lib/plan";
@@ -433,11 +434,16 @@ describe("the account-bound Night Receipt read", () => {
     signedIn(ACCOUNT_B);
 
     const readCredential = await readCredentialCookie(ACCOUNT_A);
+    const stale = await GET(new Request(`http://localhost/api/plans/${planId}`, {
+      headers: { "x-plan-seat": hostToken, cookie: readCredential },
+    }), ctx(planId));
+    expect(await stale.json()).toMatchObject({ visibility: "preview" });
+    signedIn(ACCOUNT_A);
     const byCookie = await GET(new Request(`http://localhost/api/plans/${planId}`, {
-      headers: { cookie: `${planMemberCookieName(planId)}=${encodeURIComponent(hostToken)}; ${readCredential}` },
+      headers: { "x-plan-seat": PLAN_HTTP_ONLY_SESSION, cookie: `${planMemberCookieName(planId)}=${encodeURIComponent(hostToken)}; ${readCredential}` },
     }), ctx(planId));
     const byBearer = await GET(new Request(`http://localhost/api/plans/${planId}`, {
-      headers: { authorization: `Bearer ${hostToken}`, cookie: readCredential },
+      headers: { "x-plan-seat": hostToken, cookie: readCredential },
     }), ctx(planId));
     const preview = await GET(new Request(`http://localhost/api/plans/${planId}`), ctx(planId));
     for (const response of [byCookie, byBearer]) {

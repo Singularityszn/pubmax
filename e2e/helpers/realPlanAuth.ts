@@ -1,6 +1,21 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
-import { expect, type BrowserContext, type Page, type Request } from "@playwright/test";
+import { expect, type BrowserContext, type Page, type Request, type Response } from "@playwright/test";
+
+export function planReadHeaders(accessToken: string, seat = "__pubmax_http_only_plan_session__") {
+  return { authorization: `Bearer ${accessToken}`, "x-plan-seat": seat };
+}
+
+/**
+ * The Plan session read a signed-in page makes as its account. A read sent before
+ * Supabase answers carries no account and can finish first, or be cancelled.
+ */
+export async function isSignedInPlanSessionRead(response: Response, planId: string): Promise<boolean> {
+  return response.request().method() === "GET"
+    && new URL(response.url()).pathname === `/api/plans/${planId}/session`
+    && response.request().headers()["x-plan-seat"] !== undefined
+    && await response.finished() === null;
+}
 
 export async function expectRealPlanAccountReadCookie(context: BrowserContext): Promise<void> {
   await expect.poll(async () => (await context.cookies())
@@ -124,7 +139,7 @@ export async function createReadyPlan(
     },
   });
   expect(ready.ok()).toBeTruthy();
-  const session = await api.get(`/api/plans/${planId}/session`);
+  const session = await api.get(`/api/plans/${planId}/session`, { headers: planReadHeaders(accessToken) });
   expect(session.status()).toBe(200);
   expect(await session.json()).toMatchObject({ active: true, role: "host" });
   return { planId, memberToken: body.memberToken };

@@ -1,4 +1,6 @@
 import { MAP_LABEL_FONT, MAP_STYLES } from "@/lib/mapBasemapStyles";
+import { BASEMAP_DRAWN_EVENT, PINS_VISIBLE_EVENT } from "@/lib/performanceMarks";
+import { readConnection, shouldPrefetch } from "@/lib/prefetchVenue";
 import { discardBody } from "@/lib/responseBody";
 
 // The map shell starts the style, TileJSON and pin glyph reads before MapLibre
@@ -15,6 +17,11 @@ type BasemapTheme = keyof typeof MAP_STYLES;
 const OPENING_STYLE = "pubmax-opening-style";
 type StyleEngine = Pick<typeof import("maplibre-gl"), "addProtocol" | "removeProtocol">;
 let opening: { theme: BasemapTheme; read: Promise<object | null> } | null | undefined;
+let streetLabels: { theme: BasemapTheme; urls: string[] } | undefined;
+
+function currentTheme(): BasemapTheme {
+  return document.documentElement.dataset.theme === "dark" ? "dark" : "light";
+}
 
 function okResponse(request: Promise<Response>): Promise<Response | null> {
   return request.then(
@@ -33,6 +40,18 @@ function readToEnd(url: string): void {
     .catch(() => {});
 }
 
+// The worker discovers these glyphs after the road symbols arrive. Start them
+// once a selected pub has its price panel, without competing with its download.
+export function warmStreetLabelsForVenue(): void {
+  if (!streetLabels || document.hidden || !navigator.onLine || currentTheme() !== streetLabels.theme) return;
+  const connection = readConnection(navigator);
+  if (!shouldPrefetch(connection) || connection?.effectiveType === "3g") return;
+  if (!performance.getEntriesByName?.(PINS_VISIBLE_EVENT).length || performance.getEntriesByName(BASEMAP_DRAWN_EVENT).length) return;
+  const { urls } = streetLabels;
+  streetLabels = undefined;
+  for (const url of urls) readToEnd(url);
+}
+
 async function warmStyle(theme: BasemapTheme): Promise<object | null> {
   const response = await okResponse(fetch(MAP_STYLES[theme]));
   const style: unknown = await response?.json().catch(() => null);
@@ -41,6 +60,14 @@ async function warmStyle(theme: BasemapTheme): Promise<object | null> {
       !("layers" in style) || !Array.isArray(style.layers)) return null;
   if ("glyphs" in style && typeof style.glyphs === "string") {
     readToEnd(style.glyphs.replace("{fontstack}", MAP_LABEL_FONT).replace("{range}", PIN_GLYPH_RANGE));
+    const glyphs = style.glyphs;
+    const template = new URL(MAP_STYLES[theme]).origin + "/fonts/{fontstack}/{range}.pbf";
+    if (glyphs === template) {
+      const layers = style.layers;
+      const fonts = ["Noto Sans Regular", "Noto Sans Italic"].filter((font) =>
+        layers.some((layer) => layer?.layout?.["text-font"]?.[0] === font));
+      streetLabels = { theme, urls: fonts.map((font) => glyphs.replace("{fontstack}", font).replace("{range}", PIN_GLYPH_RANGE)) };
+    }
   }
   for (const source of Object.values(style.sources)) {
     if (source && typeof source === "object" && "url" in source && typeof source.url === "string") {
@@ -53,7 +80,7 @@ async function warmStyle(theme: BasemapTheme): Promise<object | null> {
 /** Start the map engine's own downloads. Once per page, and it never throws. */
 export function warmMapEngine(): void {
   if (opening !== undefined || typeof fetch !== "function" || typeof document === "undefined") return;
-  const theme: BasemapTheme = document.documentElement.dataset.theme === "dark" ? "dark" : "light";
+  const theme = currentTheme();
   opening = { theme, read: warmStyle(theme).catch(() => null) };
 }
 

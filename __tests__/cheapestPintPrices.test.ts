@@ -28,7 +28,7 @@ describe("cheapestPintObservedDay", () => {
 });
 
 describe("readCheapestPintPub", () => {
-  it("takes only a named pint with its own printed age, outside a happy hour or day deal and inside the beer band", () => {
+  it("takes only a named pint with its own printed age, outside a happy hour or day deal, including an exact price below £2", () => {
     expect(
       readCheapestPintPub(
         [
@@ -46,6 +46,7 @@ describe("readCheapestPintPub", () => {
     ).toEqual([
       { category: "beer", drinkLabel: "Guinness", servingSize: "Pint", priceGbp: 7.67, observedAt: "2026-09-03" },
       { category: "other", drinkLabel: "Strongbow Dark Fruit", servingSize: "Pint", priceGbp: 5.2, observedAt: "2026-01-29" },
+      { category: "beer", drinkLabel: "Tennent's", servingSize: "Pint", priceGbp: 1.69, observedAt: "2026-12-01" },
       { category: "beer", drinkLabel: "Young's - Special", servingSize: "Pint", priceGbp: 5.1, observedAt: "2026-12-01" },
     ]);
   });

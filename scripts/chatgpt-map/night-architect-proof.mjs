@@ -38,7 +38,9 @@ try {
   assert.equal(replaced.structuredContent.venueIds[1], alternative.id);
   const resource = await client.readResource({ uri: "ui://pubmaxx/night-architect/v1.html" });
   const widget = resource.contents[0].text;
-  assert.equal(resource.contents[0]._meta.ui.csp, undefined, "The page must declare no remote origins");
+  const { domain, csp } = resource.contents[0]._meta.ui;
+  assert.equal(domain, "https://pubmaxxing.com");
+  assert.deepEqual(csp, { connectDomains: [], resourceDomains: [] }, "The page must declare no remote origins");
   const policy = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; frame-src 'none'";
   const encoded = JSON.stringify(plan).replaceAll("<", "\\u003c");
   const html = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0}iframe{border:0;width:100%;height:100vh}</style><iframe title="Night Architect" src="/widget" sandbox="allow-scripts allow-same-origin"></iframe><script>
@@ -113,7 +115,7 @@ try {
   const receipt = {
     checkedAt: new Date().toISOString(), browser: browser.version(), elapsedMs: Math.round(performance.now() - started),
     boundary: "Real local MCP endpoint and dataset. Controlled iframe host. No authenticated ChatGPT or public deployment proof.",
-    widgetSha256: createHash("sha256").update(widget).digest("hex"), widgetBytes: Buffer.byteLength(widget),
+    domain, csp, widgetSha256: createHash("sha256").update(widget).digest("hex"), widgetBytes: Buffer.byteLength(widget),
     sourceSha256: createHash("sha256").update(await readFile(new URL("widget.html", import.meta.url))).digest("hex"),
     checks,
   };

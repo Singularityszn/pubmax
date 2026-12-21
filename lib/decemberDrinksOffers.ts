@@ -386,6 +386,16 @@ export const decemberDrinksOffers: PubOffer[] = [
     terms: "The bar may withdraw the offer, including during major sports events.",
     windows: [
       {days: [0, 2, 3, 4, 5, 6], start: "17:00", end: "19:00"},
+      {
+        days: [0, 2, 3, 4, 5, 6],
+        start: "17:00",
+        end: "19:00",
+        title: "Two Aperol Spritz for £10",
+        terms: "Order two together. The bar can withdraw happy hour, including during major sporting events. Wear suitable attire. No fancy dress, sportswear or beachwear.",
+        source: "https://www.eighteentwelve.co.uk/cocktail-menu",
+        checkedAt: "2026-12-18T13:25:06.142Z",
+        dealId: "aperol-pair",
+      },
     ],
     exceptions: { ...holidays, "2026-12-27": [], "2026-12-29": [], "2027-01-02": [], "2027-01-05": [] },
   },

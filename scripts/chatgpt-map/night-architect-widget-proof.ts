@@ -82,6 +82,24 @@ for (const width of [390, 1440]) test(`readable widget renders and talks to its 
     await frame.getByRole("button", { name: "Find another pub for stop 2" }).click();
     await frame.getByText("Alternative requested in the conversation.").waitFor();
 
+    const picker = { areaPicker: { url: "https://pubmaxxing.com/near" }, venues: [] };
+    await page.evaluate((data) => (window as unknown as { sendResult(r: unknown): void }).sendResult({ structuredContent: data }), picker);
+    const areaLink = frame.getByRole("link", { name: "Choose an area on PUBMAXX" });
+    await areaLink.waitFor();
+    expect(await frame.locator("#venues li, #sketch circle").count()).toBe(0);
+    expect(await frame.locator("#evening").isVisible()).toBe(false);
+    const colors = await areaLink.evaluate((node) => {
+      const { color, backgroundColor } = getComputedStyle(node);
+      return { color, backgroundColor };
+    });
+    expect(colors.color).not.toBe(colors.backgroundColor);
+    await areaLink.click();
+    await expect.poll(async () => (await received()).filter((m) => m.method === "ui/open-link").at(-1)?.params)
+      .toEqual({ url: picker.areaPicker.url });
+
+    await page.evaluate((result) => (window as unknown as { sendResult(r: unknown): void }).sendResult(result), evening("First stop"));
+    await frame.getByRole("heading", { name: "1. First stop", exact: true }).waitFor();
+    expect(await frame.locator("footer a").getAttribute("href")).toBe("https://pubmaxxing.com/map");
     await page.evaluate(() => (window as unknown as { sendTheme(t: string): void }).sendTheme("light"));
     await expect.poll(() => frame.evaluate(() => document.documentElement.dataset.theme)).toBe("light");
     await page.screenshot({ path: `artifacts/chatgpt-map/night-widget-${width}-light.png`, fullPage: true });

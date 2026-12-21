@@ -3,8 +3,10 @@ import Link from "next/link";
 
 import AreaPintAnswer from "@/components/drinks/AreaPintAnswer";
 import PricedLandingRows from "@/components/drinks/PricedLandingRows";
+import StreetRoundComparison from "@/components/drinks/StreetRoundComparison";
 import Screen from "@/components/ui/screen";
 import { drinkBrandPlaceTitle, type DrinkBrandPlaceLanding } from "@/lib/drinkBrandPlaceLanding";
+import { streetRoundPath, type StreetRound } from "@/lib/streetRound.server";
 import {
   pricedLandingAreaMapCta,
   pricedLandingCountLabel,
@@ -18,9 +20,11 @@ import {
 export default function DrinkBrandPlaceLandingContent({
   landing,
   mapSelectableVenueIds,
+  round,
 }: {
   landing: DrinkBrandPlaceLanding;
   mapSelectableVenueIds: MapSelectableVenueIds;
+  round: StreetRound | null;
 }) {
   const slug = encodeURIComponent(landing.placeSlug);
   const placeHref = (landing.kind === "borough" ? `/borough/${slug}` : `/stations/${slug}`) as Route;
@@ -46,6 +50,7 @@ export default function DrinkBrandPlaceLandingContent({
       answer={<AreaPintAnswer landing={landing} />}
       primary={<Link<string> href={arrival.href}>{arrival.label}</Link>}
     >
+      {round && <StreetRoundComparison key={round.street} round={round} path={streetRoundPath(landing)} />}
       <section className="drinkBrandDirectory__prices" aria-labelledby="drink-brand-place-price-heading">
         <div className="drinkBrandDirectory__sectionHead">
           <h2 id="drink-brand-place-price-heading">The pubs</h2>

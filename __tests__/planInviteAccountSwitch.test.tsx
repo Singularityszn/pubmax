@@ -29,7 +29,7 @@ vi.mock("@/lib/planAccountGate", async (importOriginal) => ({
 }));
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
 vi.mock("@/lib/planSessionCapability", () => ({
-  fetchPlanSeat: (input: string, init?: RequestInit) => fetch(input, init),
+  fetchPlanSeat: (input: string, init?: RequestInit, options?: { seat?: string }) => fetch(input, options?.seat ? { ...init, headers: { ...Object.fromEntries(new Headers(init?.headers)), authorization: `Bearer ${options.seat}` } } : init),
   planCapabilityEvent: () => "capability",
   readPlanCapabilitySnapshot: () => capability.token ? `${capability.token}|1|${capability.role ?? ""}` : "|0|",
   parsePlanCapabilitySnapshot: (snapshot: string) => {

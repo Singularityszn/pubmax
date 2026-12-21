@@ -6,10 +6,6 @@
 // the board. The same name always draws the same sign, on every device, so a
 // pub keeps its face.
 //
-// Pure and deterministic: no DOM, no clock, no randomness. The component
-// (components/wild/PubSign.tsx) measures the real lettering after it paints and
-// steps the size down when a reader's serif runs wider than this estimate.
-//
 // Honest by construction: a sign states the pub's NAME and nothing else it
 // does not hold. "Since <year>" is printed only when the record carries a
 // FOUNDING year (lib/heritageDate.mjs types every date), never a year that
@@ -35,8 +31,7 @@ export const SIGN_PIVOT = { x: 180, y: 36 } as const;
 
 const MAX_NAME_SIZE = 34;
 /** The smallest the name is ever lettered; below it the line is squeezed instead. */
-export const SIGN_MIN_NAME_SIZE = 13;
-const MIN_NAME_SIZE = SIGN_MIN_NAME_SIZE;
+const MIN_NAME_SIZE = 13;
 const LINE_HEIGHT = 1.04;
 
 type Box = { x: number; y: number; width: number; height: number };
@@ -49,6 +44,7 @@ export type SignRow = {
   size: number;
   /** Letter spacing, in stage units. */
   spacing: number;
+  textLength?: number;
 };
 
 export type PubSignSpec = {
@@ -65,7 +61,6 @@ export type PubSignSpec = {
   the: boolean;
   /** The rest of the name in one or two lines. */
   lines: string[];
-  /** The estimated name size; the component may step it down after measuring. */
   nameSize: number;
   since: string | null;
 };
@@ -98,7 +93,6 @@ export function signSeed(name: string): number {
 }
 
 // Advance widths of a classic text serif (Georgia's metrics, rounded), in em.
-// An estimate only: the component measures what the reader's font really draws.
 const WIDTHS: Record<string, number> = {
   A: 0.67, B: 0.65, C: 0.64, D: 0.73, E: 0.65, F: 0.6, G: 0.73, H: 0.82, I: 0.39, J: 0.51,
   K: 0.7, L: 0.6, M: 0.93, N: 0.77, O: 0.74, P: 0.61, Q: 0.74, R: 0.7, S: 0.56, T: 0.62,
@@ -126,7 +120,7 @@ const SAFE_INSETS: Record<SignShape, { top: number; bottom: number; side: number
   ogee: { top: 38, bottom: 20, side: 24 },
 };
 
-export function signSafeBox(shape: SignShape, board: Box = SIGN_BOARD): Box {
+function signSafeBox(shape: SignShape, board: Box = SIGN_BOARD): Box {
   const inset = SAFE_INSETS[shape];
   return {
     x: board.x + inset.side,
@@ -277,10 +271,14 @@ export function signRows(spec: PubSignSpec, nameSize: number = spec.nameSize): S
     rows.push({ kind: "the", text: "The", y, size, spacing: 0.5 });
     y += size * 0.14 + ROW_GAP;
   }
-  const spacing = (spec.caps ? 0.06 : 0.01) * nameSize;
+  const spacingEm = spec.caps ? 0.06 : 0.01;
+  const spacing = spacingEm * nameSize;
   for (const line of spec.lines) {
     y += nameSize * 0.78;
-    rows.push({ kind: "name", text: spec.caps ? line.toUpperCase() : line, y, size: nameSize, spacing });
+    const text = spec.caps ? line.toUpperCase() : line;
+    // Fit the first paint too. Leave two units per side for ink overhang and shadow.
+    const textLength = f(Math.min(safe.width - 4, estimateTextEm(text, spacingEm) * nameSize));
+    rows.push({ kind: "name", text, y, size: nameSize, spacing, textLength });
     y += nameSize * (LINE_HEIGHT - 0.78);
   }
   if (spec.since) {
@@ -288,11 +286,6 @@ export function signRows(spec: PubSignSpec, nameSize: number = spec.nameSize): S
     rows.push({ kind: "since", text: spec.since.toUpperCase(), y, size: SINCE_SIZE, spacing: SINCE_SIZE * 0.22 });
   }
   return rows;
-}
-
-/** The widest a line of lettering may draw on this board, in stage units. */
-export function signLineLimit(shape: SignShape): number {
-  return signSafeBox(shape).width;
 }
 
 const f = (n: number) => Number(n.toFixed(2));

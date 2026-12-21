@@ -610,13 +610,9 @@ html:has(.appShell) {
     line-height: 1.4;
   }
   .mobilePlannerIntent { display: grid; gap: 14px; margin: 0 0 18px; padding: 14px; border: 1px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-surface); }
-  .mobilePlannerIntentHeading { display: flex; align-items: flex-start; gap: 10px; color: var(--color-text-muted); }
-  .mobilePlannerIntentHeading > div { display: grid; gap: 3px; color: var(--color-text); }
-  .mobilePlannerIntentHeading h3, .mobilePlannerIntentHeading p { margin: 0; }
-  .mobilePlannerIntentHeading h3 { font-size: var(--text-lg); }
-  .mobilePlannerIntentHeading p { color: var(--color-text-soft); font-size: var(--text-sm); }
   .mobilePlannerIntentInput { display: grid; gap: 6px; }
   .mobilePlannerIntentInput > label, .mobilePlannerIntentGrid label { display: grid; gap: 5px; color: var(--color-text-soft); font-size: var(--text-xs); font-weight: 800; }
+  .mobilePlannerIntentInput > label { grid-template-columns: auto 1fr; align-items: center; }
   .mobilePlannerIntentInput > div { display: grid; grid-template-columns: minmax(0, 1fr) 44px; align-items: center; border: 1px solid var(--color-border-input); border-radius: var(--radius); background: var(--color-surface-raised); }
   .mobilePlannerIntentInput > div:focus-within { outline: 2px solid var(--color-focus); outline-offset: 2px; }
   .mobilePlannerIntentInput input { min-width: 0; min-height: 48px; padding: 0 12px; border: 0; background: transparent; color: var(--color-text); font: inherit; outline: none; }

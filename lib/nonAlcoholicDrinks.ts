@@ -29,6 +29,7 @@ export const ZERO_LABEL_BRAND = /(?:guinness|heineken|peroni|san miguel|corona|s
 
 const NA_PATTERNS: readonly RegExp[] = [
   NON_ALCOHOLIC_QUALIFIER,
+  /^\s*nosecco\s*$/i,
   new RegExp(ZERO_LABEL_BRAND.source + "\\s*0", "i"),
 ];
 

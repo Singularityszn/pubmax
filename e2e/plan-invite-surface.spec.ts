@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test";
 
 import { expect, test } from "./helpers/ownClientIp";
 
-import { completeRealPlanHostOnboarding, seedRealPlanHost } from "./helpers/realPlanAuth";
+import { completeRealPlanHostOnboarding, planReadHeaders, seedRealPlanHost } from "./helpers/realPlanAuth";
 import { setFirstPintIn } from "./helpers/planFirstPint";
 import { chooseDescribeFirstStopCount } from "./helpers/planDescribeFirst";
 
@@ -37,7 +37,7 @@ async function describeAPlan(page: Page): Promise<void> {
     .getByRole("textbox", { name: "Where, how many, what budget" })
     .fill("Quiet in Clapham for 4, not pricey");
   await page.getByRole("button", { name: "Plan it" }).click();
-  await expect(page.getByText("Route ready. Review the preview")).toBeVisible();
+  await expect(page.getByText("Route ready.")).toBeVisible();
 }
 
 test("M04: rotating the invite link re-points the WhatsApp share href", { tag: "@disposable-plan-auth" }, async ({ page }) => {
@@ -54,7 +54,7 @@ test("M04: rotating the invite link re-points the WhatsApp share href", { tag: "
   await expect(page.getByText(`Shown on the invite as @${handle}`, { exact: true })).toBeVisible();
   await setFirstPintIn(page, 3 * 60);
   await page.getByRole("button", { name: "Regenerate route" }).click();
-  await expect(page.getByText("Route refreshed. Review the preview")).toBeVisible();
+  await expect(page.getByText("Route refreshed.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Lock it in" })).toBeEnabled();
   await page.getByRole("button", { name: "Lock it in" }).click();
   await expect(page).toHaveURL(/\/plan\/[0-9a-f-]{36}/);
@@ -80,9 +80,9 @@ test("M04: rotating the invite link re-points the WhatsApp share href", { tag: "
     .not.toBe(before);
 
   const planId = page.url().replace(/#.*$/, "").split("/plan/")[1]!;
-  const live = await page.evaluate(async (id) => {
-    const response = await fetch(`/api/plans/${id}`, { cache: "no-store" });
+  const live = await page.evaluate(async ({ id, headers }) => {
+    const response = await fetch(`/api/plans/${id}`, { cache: "no-store", headers });
     return (await response.json()) as { inviteToken?: string | null };
-  }, planId);
+  }, { id: planId, headers: planReadHeaders(host.accessToken) });
   expect(inviteTokenFromHref(await share.getAttribute("href"))).toBe(live.inviteToken);
 });
