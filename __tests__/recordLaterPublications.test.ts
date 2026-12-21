@@ -358,7 +358,10 @@ describe("saved publication replay ledger preservation", () => {
       expect(files.length).toBeGreaterThan(0);
       const hashes = () => files.map((file) => createHash("sha256").update(readFileSync(join(root, file))).digest("hex"));
       const before = hashes();
-      const env = { ...process.env };
+      // tsx scans its whole cache folder in TMPDIR each time it starts. The shared one fills with
+      // entries for deleted copies like this one, so this copy keeps its own and removes it.
+      const env: NodeJS.ProcessEnv = { ...process.env, TMPDIR: join(root, "tmp") };
+      mkdirSync(join(root, "tmp"));
       for (const key of ["SOURCE_DATE_EPOCH", "NEXT_PUBLIC_SW_VERSION", "DEPLOYMENT_VERSION", "VERCEL_DEPLOYMENT_ID", "VERCEL_GIT_COMMIT_SHA", "GITHUB_SHA", "PUBMAX_VERIFY_COMMITTED_DATA"]) delete env[key];
       const result = spawnSync("npm", ["run", "validate-data"], { cwd: root, encoding: "utf8", env });
       expect(result.status, result.stderr).toBe(0);
