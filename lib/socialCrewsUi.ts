@@ -238,6 +238,7 @@ function parseCrewPreview(value: Record<string, unknown>): SocialCrewPreviewDTO 
     ...(value.stopVenueName === null || typeof value.stopVenueName === "string"
       ? { stopVenueName: value.stopVenueName }
       : {}),
+    ...(typeof value.meetingPubClosure === "string" ? { meetingPubClosure: value.meetingPubClosure } : {}),
     ...(Number.isInteger(value.memberCount) ? { memberCount: Number(value.memberCount) } : {}),
   };
 }

@@ -25,7 +25,7 @@ export function VibesMates({ handles }: { handles: string[] }) {
 
 export default function VibesNightRow({ night, now, mates, onChange, featured, past }: { featured: boolean; past: boolean; night: VibesNight; now: number; mates: Set<string>; onChange: () => void }) {
   const venue = useVibesVenue(featured ? null : night.venueId);
-  const closure = past ? null : crawlMeetingClosure(night.venueId, night.startsAt);
+  const closure = past ? null : night.venueClosure ?? crawlMeetingClosure(night.venueId, night.startsAt);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   // A sampled row (VibesNightsWait) has no night behind it, so it links nowhere.

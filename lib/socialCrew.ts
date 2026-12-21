@@ -135,6 +135,7 @@ export type SocialCrewPreviewDTO = {
   hostHandle?: string;
   stopVenueId?: string | null;
   stopVenueName?: string | null;
+  meetingPubClosure?: string;
   memberCount?: number;
   acceptsRequests?: boolean;
   canDecideInvitation?: boolean;

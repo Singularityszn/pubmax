@@ -25,7 +25,7 @@ async function crewNight(crewId: string, signal: AbortSignal, past: boolean, now
   if (crew.kind === "preview") return invitation && crew.canDecideInvitation ? {
     id: crewId, crewId, invitationId: invitation.invitationId,
     title: crew.title, startsAt: crew.startsAt, status: "invited", host: invitation.hostHandle,
-    venueId: crew.stopVenueId ?? null, venueName: crew.stopVenueName ?? null,
+    venueId: crew.stopVenueId ?? null, venueName: crew.stopVenueName ?? null, venueClosure: crew.meetingPubClosure,
     coverUrl: null, inviteToken: null, mates: [],
   } : null;
   const first = planMeetingStop(crew.plan, crew.plan.stops);

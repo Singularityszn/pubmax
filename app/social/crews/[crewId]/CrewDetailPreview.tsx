@@ -1,5 +1,5 @@
 import CrawlJoinAction from "@/components/social/CrawlJoinAction";
-import { crawlMeetingClosure, crawlMeetingLine } from "@/lib/crawlMeetingPlace";
+import { crawlMeetingLine } from "@/lib/crawlMeetingPlace";
 import { displayHandle } from "@/lib/handleDisplay";
 import type { SocialCrewPreviewDTO } from "@/lib/socialCrew";
 import { crewStartsCaption } from "@/lib/socialCrewsUi";
@@ -30,7 +30,7 @@ export default function CrewDetailPreview({
           {starts ? <time dateTime={crew.startsAt}>{starts}</time> : null}
         </p>
       </header>
-      {crew.stopVenueName ? <p className="crews__note">{crawlMeetingLine(crew.stopVenueName, crawlMeetingClosure(crew.stopVenueId, crew.startsAt))}</p> : null}
+      {crew.stopVenueName ? <p className="crews__note">{crawlMeetingLine(crew.stopVenueName, crew.meetingPubClosure)}</p> : null}
       {canDecideInvitation ? (
         <section className="crews__notice">
           <p>You were invited to this night.</p>

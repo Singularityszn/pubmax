@@ -3,7 +3,6 @@
 import type { SocialCrewPreviewDTO, SocialCrewPublicPreviewDTO } from "@/lib/socialCrew";
 import CrawlJoinAction, { type CrawlJoinState } from "@/components/social/CrawlJoinAction";
 import ReportPerson from "@/components/social/ReportPerson";
-import { crawlMeetingClosure } from "@/lib/crawlMeetingPlace";
 import { displayHandle } from "@/lib/handleDisplay";
 import {
   STILL_TRUE_JOIN_LABEL,
@@ -42,7 +41,7 @@ export default function PublicCrewPreview({
   const listedCrawl = preview.kind === "public" ? preview : null;
   const area = openCrawlShareAreaLine(listedCrawl?.area ?? null);
   const meetingName = preview.kind === "public" ? preview.meetingPoint.name : preview.stopVenueName;
-  const closure = preview.kind === "public" ? preview.meetingPubClosure : crawlMeetingClosure(preview.stopVenueId, preview.startsAt);
+  const closure = preview.meetingPubClosure;
   const night = listedCrawl?.stillTrue ?? null;
   const places = night ? null : openCrawlSharePlacesLine(listedCrawl?.placesLeft ?? null);
   const band = night || !listedCrawl?.spendBand ? null : formatOpenCrawlShareSpendBand(listedCrawl.spendBand);
