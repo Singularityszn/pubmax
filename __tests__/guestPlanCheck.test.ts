@@ -1,13 +1,14 @@
 // @vitest-environment jsdom
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { prepareAuthCallbackSession } from "@/lib/authCallbackClient";
 import { bindDeviceAccountOwner, markGuestTab } from "@/lib/deviceAccountIdentity";
 import { GUEST_PLAN_CHECK_MS, guestPlanCheckedFirst, readGuestPlanCheck } from "@/lib/guestPlanCheck";
-import { LINK_SIGN_IN_KEY, noteLinkSignIn, noteTabAttempt } from "@/lib/guestPlanProof";
-import { keepGuestPlanForSignIn } from "@/lib/planSignIn";
+import { LINK_SIGN_IN_KEY, noteLinkSignIn, noteTabAttempt, noteTabSignIn } from "@/lib/guestPlanProof";
+import { holdGuestPlanForLink, keepGuestPlanForSignIn, PLAN_LINK_SIGN_IN_KEY, refreshGuestPlanForLink } from "@/lib/planSignIn";
 
 const PLAN = "pubmax:plan-draft:v2";
+const ROUTE = "pubmax:plan-route-draft:v2";
 const token = (userId: string) => `h.${btoa(JSON.stringify({ sub: userId }))}.s`;
 const arrive = guestPlanCheckedFirst<{ user: { id: string } }>((_event, session) => {
   if (session) bindDeviceAccountOwner(session.user.id, localStorage, sessionStorage);
@@ -29,6 +30,7 @@ afterEach(() => { vi.runAllTimers(); vi.useRealTimers(); });
 function askForLink() {
   keepGuestPlanForSignIn(localStorage, sessionStorage);
   noteTabAttempt(sessionStorage, "guest-link", Date.now() + 60 * 60_000);
+  holdGuestPlanForLink(localStorage, sessionStorage, "guest-link", Date.now() + 60 * 60_000);
 }
 
 it.each([0, 400, 1_500])("keeps the guest's Plan when the proof of their link comes %s ms after the account", (delay) => {
@@ -75,4 +77,72 @@ it.each([true, false])("leaves proof only for a link that signed someone in (%s)
   const auth = { setSession: async () => ({ data: { session: works ? {} : null }, error: works ? null : new Error("offline") }) };
   await prepareAuthCallbackSession(auth as never, { accessToken: token("user-a"), refreshToken: "r" } as never, true, vi.fn(), vi.fn(), "guest-link");
   expect(localStorage.getItem(LINK_SIGN_IN_KEY) !== null).toBe(works);
+});
+
+describe("the device's half of the Plan, with no open form to save it again", () => {
+  function otherTab() {
+    const values = new Map<string, string>();
+    return {
+      getItem: (key: string) => values.get(key) ?? null,
+      setItem: (key: string, value: string) => { values.set(key, value); },
+      removeItem: (key: string) => { values.delete(key); },
+    };
+  }
+  beforeEach(() => {
+    localStorage.setItem(ROUTE, "guest route");
+    askForLink();
+  });
+
+  it("stays when the tab that opened the link signs in first", () => {
+    noteLinkSignIn(localStorage, "guest-link", token("user-a"));
+    bindDeviceAccountOwner("user-a", localStorage, otherTab());
+    expect(localStorage.getItem(ROUTE)).toBe("guest route");
+    expect(localStorage.getItem(PLAN_LINK_SIGN_IN_KEY)).toBeNull();
+    arrive("SIGNED_IN", { user: { id: "user-a" } });
+    expect([localStorage.getItem(ROUTE), sessionStorage.getItem(PLAN)]).toEqual(["guest route", "guest request"]);
+  });
+
+  it("goes at once when a stranger signs in, in their own tab or through a link of their own", () => {
+    for (const signIn of [
+      (tab: ReturnType<typeof otherTab>) => noteTabSignIn(tab, token("user-b")),
+      () => noteLinkSignIn(localStorage, "stranger-link", token("user-b")),
+    ]) {
+      localStorage.clear();
+      localStorage.setItem(ROUTE, "guest route");
+      askForLink();
+      const tab = otherTab();
+      signIn(tab);
+      bindDeviceAccountOwner("user-b", localStorage, tab);
+      expect(JSON.stringify({ ...localStorage })).not.toContain("guest route");
+    }
+  });
+
+  it("waits for the proof in a third tab, which clears its own Plan at once", () => {
+    sessionStorage.clear();
+    markGuestTab(localStorage, sessionStorage);
+    sessionStorage.setItem(PLAN, "another request");
+    arrive("SIGNED_IN", { user: { id: "user-a" } });
+    expect(sessionStorage.getItem(PLAN)).toBeNull();
+    expect(localStorage.getItem(ROUTE)).toBe("guest route");
+    proof("user-a");
+    expect(sessionStorage.getItem("pubmax:tab-account-owner:v1")).toBe("user-a");
+    expect(localStorage.getItem(ROUTE)).toBe("guest route");
+  });
+
+  it("goes when the wait of a third tab ends without proof", () => {
+    sessionStorage.clear();
+    arrive("SIGNED_IN", { user: { id: "user-b" } });
+    vi.advanceTimersByTime(GUEST_PLAN_CHECK_MS);
+    expect(JSON.stringify({ ...localStorage })).not.toContain("guest route");
+  });
+
+  it("is the Plan of the tab that asked, not one that another guest made later", () => {
+    localStorage.setItem(ROUTE, "guest route, edited");
+    refreshGuestPlanForLink(localStorage, sessionStorage);
+    localStorage.setItem(ROUTE, "somebody else's route");
+    refreshGuestPlanForLink(localStorage, otherTab());
+    noteLinkSignIn(localStorage, "guest-link", token("user-a"));
+    bindDeviceAccountOwner("user-a", localStorage, otherTab());
+    expect(localStorage.getItem(ROUTE)).toBe("guest route, edited");
+  });
 });

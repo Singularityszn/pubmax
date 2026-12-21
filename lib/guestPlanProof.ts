@@ -59,6 +59,18 @@ export function noteTabAttempt(session: WritableStorage | null, id: string, expi
   note(session, { attempt: { id, expiresAt } });
 }
 
+/** The emailed link or provider sign-in this tab last asked for. */
+export function tabAttemptId(session: ReadableStorage | null): string | null {
+  return read<TabRecord>(session, TAB_SIGN_IN_KEY).attempt?.id ?? null;
+}
+
+/** Whether `userId` came through the link of `attemptId`. Null means that this tab cannot tell yet. */
+export function linkSignedIn(local: ReadableStorage | null, session: ReadableStorage | null, attemptId: string, userId: string): boolean | null {
+  const link = read<{ attemptId: string; userId: string }>(local, LINK_SIGN_IN_KEY);
+  if (link.userId === userId) return link.attemptId === attemptId;
+  return read<TabRecord>(session, TAB_SIGN_IN_KEY).signedIn?.userId === userId ? false : null;
+}
+
 export function noteTabSignIn(session: WritableStorage | null, accessToken: string, now = Date.now()): void {
   const userId = tokenUserId(accessToken);
   if (userId) note(session, { signedIn: { userId, expiresAt: now + AUTH_ATTEMPT_TTL_MS } });

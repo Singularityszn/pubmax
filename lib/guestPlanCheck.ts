@@ -3,8 +3,9 @@
 // browser promises an order between them. So a tab that asked for a link holds
 // the arrival back for a moment. Its Plan is hidden until that moment ends.
 
+import { deviceAccountOwner, dropSomebodyElsesPlan } from "@/lib/deviceAccountIdentity";
 import { guestPlanAwaitsProof } from "@/lib/guestPlanProof";
-import { PLAN_HANDOFF_SESSION_KEYS } from "@/lib/planSignIn";
+import { linkPlanAwaitsProof, PLAN_HANDOFF_SESSION_KEYS } from "@/lib/planSignIn";
 import { safeLocalStorage, safeSessionStorage } from "@/lib/safeStorage";
 
 /** A proof took up to one second to arrive in a busy browser. A proof that comes later than this is ignored. */
@@ -26,11 +27,20 @@ function publish(next: Check | null): void {
   for (const listener of [...listeners]) listener();
 }
 
-function awaitsProof(userId: string): boolean {
+/** This tab holds the Plan and asked for the link. */
+function tabAwaitsProof(userId: string): boolean {
   const session = safeSessionStorage();
   return PLAN_HANDOFF_SESSION_KEYS.some((key) => session?.getItem(key) != null)
     && guestPlanAwaitsProof(safeLocalStorage(), session, userId);
 }
+
+/** Binding this tab first would clear the device's half of a Plan that another tab may prove. */
+function deviceAwaitsProof(userId: string): boolean {
+  const local = safeLocalStorage();
+  return deviceAccountOwner(local) === null && linkPlanAwaitsProof(local, safeSessionStorage(), userId);
+}
+
+const awaitsProof = (userId: string) => tabAwaitsProof(userId) || deviceAwaitsProof(userId);
 
 function startClock(current: Check): void {
   current.startedAt = Date.now();
@@ -80,6 +90,8 @@ export function afterGuestPlanCheck(userId: string, act: () => void): void {
   if (check && check.userId !== userId) abandonGuestPlanCheck();
   if (check) { check.held.push(act); return; }
   if (!awaitsProof(userId)) { act(); return; }
+  // A tab that asked for no link owes its own Plan no wait.
+  if (!tabAwaitsProof(userId)) dropSomebodyElsesPlan(userId, safeLocalStorage(), safeSessionStorage(), true);
   const next: Check = { userId, held: [act], startedAt: 0, slept: false };
   window.addEventListener("storage", recheckGuestPlan);
   startClock(next);

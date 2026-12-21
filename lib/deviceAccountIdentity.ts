@@ -40,7 +40,7 @@ import { forgetOutingSteps } from "@/lib/outingStepsSession";
 import { guestPlanIsSomebodyElses, noteGuestTab, LINK_SIGN_IN_KEY, TAB_SIGN_IN_KEY } from "@/lib/guestPlanProof";
 import { PLAN_ONBOARDING_ALTERNATIVE_KEY } from "@/lib/planDraftStorage";
 import { giveBackOwnerPlan, PLAN_OWNER_HOLD_KEY, PLAN_OWNER_HOLD_PREFIX, setAsideOwnerPlan } from "@/lib/planOwnerHold";
-import { PLAN_ACTION_RETURN_KEY, PLAN_SIGN_IN_KEY, PLAN_HANDOFF_SESSION_KEYS, takeGuestPlanForSignIn, restoreGuestPlanAfterSignIn } from "@/lib/planSignIn";
+import { guestPlanFromLink, PLAN_ACTION_RETURN_KEY, PLAN_LINK_SIGN_IN_KEY, PLAN_SIGN_IN_KEY, PLAN_HANDOFF_SESSION_KEYS, takeGuestPlanForSignIn, restoreGuestPlanAfterSignIn } from "@/lib/planSignIn";
 import { claimPubImportReview, putBackPubImportReview } from "@/lib/pubImportReview";
 import { safeLocalStorage, safeSessionStorage } from "@/lib/safeStorage";
 import { ASK_PLAN_DRAFT_STORAGE_KEY } from "@/lib/ask/types";
@@ -188,8 +188,14 @@ function writeKey(
 export function clearDeviceAccountArtifacts(
   local: SweepableStorage | null,
   session: SweepableStorage | null = null,
+  keptPlan: Record<string, string> = {},
 ): void {
-  for (const key of DEVICE_IDENTITY_LOCAL_KEYS) removeKey(local, key);
+  for (const key of DEVICE_IDENTITY_LOCAL_KEYS) {
+    // Never removed and written back: another tab could read the gap.
+    const kept = keptPlan[key];
+    if (kept === undefined) removeKey(local, key);
+    else writeKey(local, key, kept);
+  }
   removeKey(local, LAST_CREW_STORAGE_KEY);
   removePrefixed(local, [INVITE_RSVP_DEVICE_PREFIX, COMMENT_DRAFT_PREFIX, PLAN_OWNER_HOLD_PREFIX]);
   forgetOutingSteps();
@@ -247,7 +253,7 @@ const GUEST_PLAN_SESSION_KEYS = [
 ] as const;
 
 /** Drops a guest's Plan before the account that reached this tab can read it. Their other drafts are not its business. */
-function dropSomebodyElsesPlan(userId: string, local: SweepableStorage | null, session: SweepableStorage | null, openPage: boolean): boolean {
+export function dropSomebodyElsesPlan(userId: string, local: SweepableStorage | null, session: SweepableStorage | null, openPage: boolean): boolean {
   if (!guestPlanIsSomebodyElses(local, session, userId)) return false;
   const hadPlan = PLAN_HANDOFF_SESSION_KEYS.some((key) => readKey(session, key) !== null);
   if (openPage) strangerArrivals += 1;
@@ -304,6 +310,7 @@ export function bindDeviceAccountOwner(
     const tabOwnerChanged = tabOwner !== null && tabOwner !== userId;
     if (tabOwnerChanged) clearDepartedTabSession(session);
     removeKey(session, TAB_SIGN_IN_KEY);
+    removeKey(local, PLAN_LINK_SIGN_IN_KEY);
     putBackPubImportReview(session, importedList);
     writeKey(session, TAB_ACCOUNT_OWNER_KEY, userId);
     const current = takeGuestPlanForSignIn(local, session, userId);
@@ -314,13 +321,16 @@ export function bindDeviceAccountOwner(
   }
   const bookmark = previousOwner === null ? readPubSave(local) : null;
   const guestPlan = previousOwner === null && tabOwner === null ? takeGuestPlanForSignIn(local, session) : null;
+  const linkPlan = previousOwner === null ? guestPlanFromLink(local, session, userId) : null;
   if (previousOwner !== null) {
     removePrefixed(local, [PLAN_INVITE_RSVP_DOOR_PREFIX, PLAN_SHORTLIST_VOTE_DOOR_PREFIX, ADD_LINK_DOOR_PREFIX, PUB_VISIT_DOOR_PREFIX]);
     removePrefixed(session, [PLAN_INVITE_JOIN_HOLD_PREFIX]);
   }
-  clearDeviceAccountArtifacts(local, session);
+  clearDeviceAccountArtifacts(local, session, guestPlan?.local ?? linkPlan ?? {});
   putBackPubImportReview(session, importedList);
   writeKey(local, DEVICE_ACCOUNT_OWNER_KEY, userId);
+  // Only after the stamp: a tab that waits for this answer then finds the device already bound.
+  removeKey(local, PLAN_LINK_SIGN_IN_KEY);
   if (bookmark?.owner === null) writeKey(local, PUB_SAVE_KEY, JSON.stringify(bookmark));
   restoreGuestPlanAfterSignIn(guestPlan, local, session, userId);
   writeKey(session, TAB_ACCOUNT_OWNER_KEY, userId);
@@ -342,6 +352,7 @@ export function releaseDeviceAccountOwner(
   clearDeviceAccountArtifacts(local, session);
   removeKey(local, DEVICE_ACCOUNT_OWNER_KEY);
   removeKey(local, LINK_SIGN_IN_KEY);
+  removeKey(local, PLAN_LINK_SIGN_IN_KEY);
 }
 
 /** A pending operation must still own both this tab and the shared device when it finishes. */

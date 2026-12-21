@@ -1,3 +1,4 @@
+import { holdGuestPlanForLink } from "@/lib/planSignIn";
 import { bindPubVisitAttempt } from "@/lib/pubVisitReturn";
 import { canonicalAuthStartUrl, siteOrigin } from "@/lib/siteUrl";
 import { accountClaimReturnToFromUrl } from "@/lib/accountClaimReturnTo";
@@ -457,6 +458,7 @@ export function beginAuthAttempt(
     }
     bindPubVisitAttempt(persistentStorage, destination.pathname + destination.search, id);
     noteTabAttempt(tabStorage, id, expiresAt);
+    holdGuestPlanForLink(persistentStorage, tabStorage, id, expiresAt);
     return { ok: true, id, callbackUrl };
   } catch {
     return { ok: false, message: AUTH_STORAGE_UNAVAILABLE_MESSAGE };
