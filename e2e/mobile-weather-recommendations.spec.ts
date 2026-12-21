@@ -9,10 +9,9 @@ import { openOverviewFold } from "./helpers/overviewFolds";
 // The card is a WRITE surface on the venue sheet, so the browser evidence has
 // to be the real thing: a real venue sheet where signed-out visitors meet the
 // account gate before authoring fields mount. The matched-weather reading is a
-// second test because the committed snapshot the keyless build falls back to
-// is long expired, so the honest live answer here is "we couldn't check the
-// weather" - that half is stubbed at the route so the "Fits tonight" wording
-// is exercised rather than assumed.
+// second test because the live answer depends on whether the weather service
+// replies - that half is stubbed at the route so the "Fits tonight" wording is
+// exercised rather than assumed.
 
 const VIEWPORT = { width: 390, height: 844 };
 const ARNOS_ARMS_ID = "venue-xjf3n0";
@@ -80,7 +79,8 @@ test("the keyless venue returns no authored weather recommendations", async ({
     weatherStatus?: string;
     recommendations?: unknown[];
   };
-  expect(body.weatherStatus).toBe("unavailable");
+  // The server asks the live weather service, so either answer is honest here.
+  expect(["available", "unavailable"]).toContain(body.weatherStatus);
   expect(body.recommendations).toEqual([]);
 });
 

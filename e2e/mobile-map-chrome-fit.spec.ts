@@ -613,6 +613,12 @@ test.describe("story and credit placement", () => {
             await toggle.click();
           }
           await expect.poll(() => credit.evaluate((element) => element.getAnimations().length)).toBe(0);
+          // The map publishes the credit's new height after it changes, and the story's box follows that height.
+          await expect.poll(() => credit.evaluate((element) => {
+            const lane = element.closest(".maplibregl-ctrl-bottom-right")!.getBoundingClientRect().height;
+            const published = element.closest<HTMLElement>(".mapStage")!.style.getPropertyValue("--mobile-map-credit-stack-h");
+            return Math.abs(Number.parseFloat(published) - lane);
+          }), { message: "the story follows the credit's current height" }).toBeLessThan(0.5);
           const measure = () => page.evaluate(() => {
             const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect().toJSON() as Rect;
             const chip = document.querySelector(".bandOnboardingChip")!;
