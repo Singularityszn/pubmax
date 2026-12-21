@@ -38,10 +38,11 @@ function openPlan(records: Record<string, string | null>) {
   const route = parsePlanRouteDraftEnvelope(records[PLAN_ROUTE_DRAFT_V2_KEY]!, records[PLAN_ROUTE_DRAFT_KEY]!);
   const draft = parsePlanDraftEnvelope(records[PLAN_DRAFT_V2_KEY]!, records[PLAN_DRAFT_KEY]!);
   const intake = parsePlanIntakeDraftWithMetadata(records[PLAN_INTAKE_STORAGE_KEY]!);
+  const intent = parsePlanningIntent(records[PLANNING_INTENT_STORAGE_KEY] ?? "");
   return {
-    opens: Boolean(route || draft || intake || parsePlanningIntent(records[PLANNING_INTENT_STORAGE_KEY] ?? "")),
+    opens: Boolean(route || draft || intake || intent),
     pub: route?.value.stops[0]?.venueName || draft?.draft.stops[0]?.venueName,
-    savedAt: Math.max(0, ...[route, draft, intake].map((record) => Date.parse(record?.savedAt ?? "") || 0)),
+    savedAt: Math.max(0, ...[route?.savedAt, draft?.savedAt, intake?.savedAt, intent?.acceptedAt].map((at) => Date.parse(at ?? "") || 0)),
   };
 }
 
@@ -50,9 +51,23 @@ function planChoice(plans: ReturnType<typeof ownerPlansToChoose>) {
   if (!plans) return null;
   const [front, waiting] = [openPlan(plans.front), openPlan(plans.waiting)];
   if (!waiting.opens) return null;
-  // Another tab of the owner can bring their older Plan to the front. A form with nothing saved yet is the newest.
-  const names = front.savedAt && waiting.savedAt > front.savedAt ? { front: "older", waiting: "newest" } : { front: "newest", waiting: "older" };
-  return { ...names, line: waiting.pub ? `Your ${names.waiting} plan starts at ${waiting.pub}.` : `Your ${names.waiting} plan is saved too.` };
+  // A form with nothing in it yet is the newest.
+  const isNew = !front.opens;
+  if (isNew || (front.savedAt && waiting.savedAt && front.savedAt !== waiting.savedAt)) {
+    // Another tab of the owner can bring their older Plan to the front.
+    const [below, other] = isNew || front.savedAt > waiting.savedAt ? ["newest", "older"] : ["older", "newest"];
+    return {
+      line: `The plan below is your ${below === "newest" ? "newest" : "older one"}. Your ${other} plan ${waiting.pub ? `starts at ${waiting.pub}` : "is saved too"}.`,
+      keep: `Keep the ${below} plan`, open: `Open the ${other} plan`,
+    };
+  }
+  // An old record has no time, so each Plan has only the name of its first pub.
+  const named = front.pub !== waiting.pub;
+  return {
+    line: `${front.pub ? `The plan below starts at ${front.pub}. ` : ""}Your other plan ${waiting.pub ? `starts at ${waiting.pub}` : "is saved too"}.`,
+    keep: named && front.pub ? `Keep the plan from ${front.pub}` : "Keep the plan below",
+    open: named && waiting.pub ? `Open the plan from ${waiting.pub}` : "Open the other plan",
+  };
 }
 
 /** The owner came back to a Plan that waited, with another one in front. The form below stays as it is until they answer. */
@@ -89,10 +104,10 @@ export default function PlanOwnerHoldChoice({ owner, openRequest, requestAsks }:
   return <>
     {plans ? <section className="planComposerRecovery" aria-label="Choose a plan">
       <h2>{QUESTION}</h2>
-      <p>The plan below is your {plans.front === "newest" ? "newest" : "older one"}. {plans.line}</p>
+      <p>{plans.line}</p>
       <div className="planComposerRecovery__actions">
-        <Button type="button" onClick={() => choose("front")}>Keep the {plans.front} plan</Button>
-        <Button type="button" variant="secondary" onClick={() => choose("waiting")}>Open the {plans.waiting} plan</Button>
+        <Button type="button" onClick={() => choose("front")}>{plans.keep}</Button>
+        <Button type="button" variant="secondary" onClick={() => choose("waiting")}>{plans.open}</Button>
       </div>
       {failed ? <p role="alert">We could not switch plans. Try again.</p> : null}
     </section> : null}

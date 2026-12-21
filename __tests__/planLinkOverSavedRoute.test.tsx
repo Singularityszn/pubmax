@@ -178,8 +178,9 @@ it("brings a saved plan back in its own city after a link for another city", asy
   giveBackOwnerPlan(localStorage, sessionStorage, "private-test-account", true, true);
   openLink("city=manchester");
   await remountComposer();
-  expect(document.body.textContent).toContain("The plan below is your newest.");
-  await press("Open the older plan");
+  // Both were saved at the same moment, so neither is called the newest.
+  expect(document.body.textContent).toContain("The plan below starts at Pub B. Your other plan starts at Pub A.");
+  await press("Open the plan from Pub A");
   await vi.waitFor(() => expect(firstStop()).toBe("Pub A"));
 });
 
