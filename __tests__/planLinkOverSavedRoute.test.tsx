@@ -42,10 +42,13 @@ vi.mock("@/components/wanted/WantedPlanChips", () => ({ default: () => null }));
 vi.mock("@/components/plan/PlanRouteMiniMap", () => ({ default: () => null }));
 vi.mock("@/lib/analytics", () => ({ trackEvent: () => undefined, trackMeaningfulCoreAction: () => undefined, laneSourceFromSearch: () => null }));
 import PlanComposer from "@/components/plan/PlanComposer";
+import { bindDeviceAccountOwner, markGuestTab } from "@/lib/deviceAccountIdentity";
+import { noteLinkSignIn, noteTabAttempt } from "@/lib/guestPlanProof";
 import { readPlanDraftEnvelope } from "@/lib/planDraft";
+import { holdGuestPlanForLink, keepGuestPlanForSignIn } from "@/lib/planSignIn";
 import { settlePlanComposer as settle } from "./helpers/planComposerHarness";
 import { planRequestQuestion, pressStartNewRequest, startNewRequest } from "./helpers/planRequestQuestion";
-import { registerPlanSaveSuite, blockStorageWrites, fetchMock, generateFromDescription, mountComposer, pinClock, remountComposer, seedStaleRoute } from "./helpers/planRequestSaveHarness";
+import { registerPlanSaveSuite, blockStorageWrites, fetchMock, generatedProofFixture, generateFromDescription, mountComposer, pinClock, remountComposer, root, seedStaleRoute } from "./helpers/planRequestSaveHarness";
 
 registerPlanSaveSuite(authSeedFixture);
 
@@ -172,4 +175,90 @@ it("asks after a tap inside the app, where the first render still has the old ad
   await settle();
   expect(planRequestQuestion()).not.toBeNull();
   expect(sent()).toHaveLength(0);
+});
+
+/** The guest asks for an emailed link here, and an account signs in from another tab. */
+async function accountArrives(theirOwnLink: boolean): Promise<void> {
+  const hour = Date.now() + 60 * 60_000;
+  const values = new Map<string, string>();
+  const linkTab = {
+    getItem: (key: string) => values.get(key) ?? null,
+    setItem: (key: string, value: string) => { values.set(key, value); },
+    removeItem: (key: string) => { values.delete(key); },
+  };
+  await act(async () => {
+    markGuestTab(localStorage, sessionStorage);
+    keepGuestPlanForSignIn(localStorage, sessionStorage);
+    noteTabAttempt(sessionStorage, "guest-link", hour);
+    holdGuestPlanForLink(localStorage, sessionStorage, "guest-link", hour);
+    noteLinkSignIn(localStorage, theirOwnLink ? "guest-link" : "another-link", `h.${btoa(JSON.stringify({ sub: "user-a" }))}.s`);
+    bindDeviceAccountOwner("user-a", localStorage, linkTab);
+    bindDeviceAccountOwner("user-a", localStorage, sessionStorage);
+    authSeedFixture.user = { id: "user-a" };
+    // The page checks the account before it knows whose plans these are.
+    authSeedFixture.identityResolved = false;
+    root!.render(createElement(PlanComposer));
+  });
+  await settle();
+  await act(async () => {
+    authSeedFixture.handle = "ana";
+    authSeedFixture.identityResolved = true;
+    root!.render(createElement(PlanComposer));
+  });
+  await settle();
+}
+
+async function guestOpensQuestion(): Promise<void> {
+  authSeedFixture.user = null;
+  authSeedFixture.handle = null;
+  pinClock();
+  seedStaleRoute();
+  fetchMock.mockImplementation(async (input) => new Response(JSON.stringify(
+    String(input).includes("/api/plans/generate") ? { ...generatedProofFixture(), stops: [{ venueId: "venue-b", venueName: "Pub B" }] } : [],
+  ), { status: 200, headers: { "content-type": "application/json" } }));
+  openLink(`query=${encodeURIComponent(NEW_REQUEST)}`);
+  await mountComposer();
+  expect(planRequestQuestion()).not.toBeNull();
+}
+
+it.each(["Keep your existing plan", "Start the new request"])("still asks after the guest's own link signs them in, and '%s' works", async (answer) => {
+  await guestOpensQuestion();
+  await accountArrives(true);
+  expect(planRequestQuestion()?.textContent).toContain("Pub A");
+  await press(answer);
+  if (answer === "Start the new request") {
+    await vi.waitFor(() => expect(firstStop()).toBe("Pub B"));
+    await press("Restore previous plan");
+  }
+  await vi.waitFor(() => expect(firstStop()).toBe("Pub A"));
+  await remountComposer();
+  expect(firstStop()).toBe("Pub A");
+  expect(sent()).toHaveLength(answer === "Start the new request" ? 1 : 0);
+});
+
+it("keeps the new route and the older plan behind it when the guest signs in after they chose", async () => {
+  await guestOpensQuestion();
+  await pressStartNewRequest();
+  await accountArrives(true);
+  expect(firstStop()).toBe("Pub B");
+  await remountComposer();
+  expect(firstStop()).toBe("Pub B");
+  expect(sent()).toHaveLength(1);
+  await press("Restore previous plan");
+  await vi.waitFor(() => expect(firstStop()).toBe("Pub A"));
+  expect(sent()).toHaveLength(1);
+});
+
+it.each(["the question", "the new route"])("clears both plans when somebody else signs in over %s, and sends nothing", async (open) => {
+  await guestOpensQuestion();
+  if (open === "the new route") await pressStartNewRequest();
+  const before = sent().length;
+  await accountArrives(false);
+  for (const load of [async () => {}, remountComposer]) {
+    await load();
+    expect(planRequestQuestion()).toBeNull();
+    expect(document.body.textContent).not.toMatch(/Pub [AB]|Restore previous plan/);
+    expect(JSON.stringify([{ ...localStorage }, { ...sessionStorage }])).not.toMatch(/Pub [AB]/);
+  }
+  expect(sent()).toHaveLength(before);
 });

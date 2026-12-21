@@ -19,7 +19,6 @@ function fakeGeolocation() {
       return 7;
     }),
     clearWatch: vi.fn(),
-    getCurrentPosition: vi.fn(),
   };
   return {
     geolocation: geolocation as unknown as Geolocation,
@@ -156,21 +155,15 @@ describe("sharing a live location from the phone", () => {
       tokenRequested();
       return new Promise<string>((resolve) => { finishToken = resolve; });
     });
-    if (kind === "heartbeat") {
-      geo.spy.getCurrentPosition.mockImplementationOnce((success: PositionCallback) => {
-        success({ coords: { latitude: 51.6, longitude: -0.13, accuracy: 10 } } as GeolocationPosition);
-      });
-      await vi.advanceTimersByTimeAsync(60_000);
-    } else {
-      geo.fix(51.6, -0.13);
-      if (kind === "queued") finishUpload(new Response("{}"));
-    }
+    if (kind === "heartbeat") await vi.advanceTimersByTimeAsync(60_000);
+    geo.fix(51.6, -0.13);
+    if (kind === "queued") finishUpload(new Response("{}"));
     await waitingForToken;
     vi.stubGlobal("document", { visibilityState: "hidden" });
     finishToken("crew-account-token");
     await vi.advanceTimersByTimeAsync(0);
     expect(fetcher).toHaveBeenCalledTimes(kind === "initial" ? 0 : 1);
-    expect(geo.spy.clearWatch).not.toHaveBeenCalled();
+    expect(geo.spy.watchPosition).toHaveBeenCalledTimes(kind === "heartbeat" ? 2 : 1);
     vi.stubGlobal("document", { visibilityState: "visible" });
     now += 60_000;
     geo.fix(51.7, -0.13);
@@ -215,7 +208,7 @@ describe("sharing a live location from the phone", () => {
     expect(liveShareSnapshot(SEAT.planId).status).toBe("ended");
     geo.fix(51.5, -0.13);
     await vi.advanceTimersByTimeAsync(120_000);
-    expect(geo.spy.getCurrentPosition).not.toHaveBeenCalled();
+    expect(geo.spy.watchPosition).toHaveBeenCalledTimes(1);
     expect(route.request).toHaveBeenCalledTimes(status === "asking" ? 0 : 1);
     const otherSeat = { ...SEAT, planId: "other-plan" };
     startLiveLocationShare(otherSeat, { geolocation: geo.geolocation, request: route.request });
@@ -300,11 +293,11 @@ describe("sharing a live location from the phone", () => {
     expect(request).toHaveBeenCalledTimes(1);
     geo.fix(51.7, -0.13);
     await vi.advanceTimersByTimeAsync(60_000);
-    expect(geo.spy.getCurrentPosition).not.toHaveBeenCalled();
+    expect(geo.spy.watchPosition).toHaveBeenCalledTimes(1);
     expect(request).toHaveBeenCalledTimes(1);
     vi.stubGlobal("document", { visibilityState: "visible" });
     await vi.advanceTimersByTimeAsync(60_000);
-    expect(geo.spy.getCurrentPosition).toHaveBeenCalledTimes(1);
+    expect(geo.spy.watchPosition).toHaveBeenCalledTimes(2);
     expect(request).toHaveBeenCalledTimes(1);
     geo.fix(51.8, -0.13);
     expect(request).toHaveBeenCalledTimes(2);
@@ -332,7 +325,7 @@ describe("sharing a live location from the phone", () => {
     geo.fix(51.7, -0.13);
     await vi.advanceTimersByTimeAsync(120_000);
     expect(request).toHaveBeenCalledTimes(1);
-    expect(geo.spy.getCurrentPosition).not.toHaveBeenCalled();
+    expect(geo.spy.watchPosition).toHaveBeenCalledTimes(1);
     now = 2_000;
     startLiveLocationShare(SEAT, { geolocation: geo.geolocation, request, now: () => now });
     geo.fix(51.8, -0.13);

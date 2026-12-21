@@ -37,6 +37,7 @@ public class MainActivity extends BridgeActivity {
         EdgeToEdge.enable(this);
         if (bridge == null) return;
         bridge.setWebViewClient(new OfflineRetryWebViewClient(bridge));
+        bridge.getWebView().setWebChromeClient(new LocationWebChromeClient(bridge));
         OfflineSplashRelease release = new OfflineSplashRelease(
             bridge::getErrorUrl,
             () -> bridge.callPluginMethod("SplashScreen", "hide", new ShellCall("SplashScreen", "hide"))
