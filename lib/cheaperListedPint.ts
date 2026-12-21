@@ -37,16 +37,9 @@ export async function findCheaperListedPint(here: ListedPub) {
   }
 
   // Outside the city packs, read only the map cells around this pub.
-  const [{ createUkBaseLoader }, { boundsForRadius }] = await Promise.all([
-    import("@/lib/ukBasePubs"), import("@/lib/slimShards"),
-  ]);
-  const bounds = boundsForRadius(here.latitude, here.longitude, CHEAPER_NEARBY_KM);
-  const read = await createUkBaseLoader().pubsForBounds(bounds);
-  if (read.status !== "ready") return "failed" as const;
-  const rows = read.pubs.flatMap((pub): CheapestPintRow[] => {
-    if (pub.unnamed || pub.curatedVenueId || pub.kind !== "pub" || !pub.listedPint) return [];
-    const [pence, on] = pub.listedPint;
-    return [{ id: pub.id, name: pub.name, area: pub.address, priceGbp: pence / 100, on, at: [pub.lat, pub.lng] }];
-  });
+  const { basePubPintRow, readBasePubsNear } = await import("@/lib/ukBasePubsNear");
+  const pubs = await readBasePubsNear(here.latitude, here.longitude, CHEAPER_NEARBY_KM);
+  if (!pubs) return "failed" as const;
+  const rows = pubs.flatMap((pub) => (pub.curatedVenueId ? [] : basePubPintRow(pub) ?? []));
   return cheaperListedPint(here, rows, today);
 }
