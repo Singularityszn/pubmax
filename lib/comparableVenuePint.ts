@@ -14,9 +14,14 @@ export type ComparablePintVenue = Pick<Venue, "cheapestPrice"> & Partial<Pick<Ve
   | "cheapestPint" | "measure"
 >> & { prices?: readonly LegacyPriceEvidenceRow[]; sourcedPrice?: { sourceLabel: string; observedAt: string } | null };
 
+/** False when the pin's own listing names the pint, whatever older rows its record holds. */
+export function pintReadFromRows(venue: Pick<ComparablePintVenue, "bundlePint" | "prices">): boolean {
+  return !venue.bundlePint && Boolean(venue.prices?.some(({ price_gbp }) => price_gbp != null));
+}
+
 export function selectedVenuePintEvidence(venue: ComparablePintVenue, now?: number) {
-  return !venue.bundlePint && venue.prices?.some(({ price_gbp }) => price_gbp != null)
-    ? legacyCheapestPriceEvidence(venue.prices, venue.cheapestPrice, now)
+  return pintReadFromRows(venue)
+    ? legacyCheapestPriceEvidence(venue.prices ?? [], venue.cheapestPrice, now)
     : {
         priceSource: venue.priceSource,
         priceObservedAt: venue.priceObservedAt,

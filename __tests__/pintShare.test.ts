@@ -89,7 +89,7 @@ describe("the share link and its card", () => {
   });
 
   it("points the card at the venue id only", () => {
-    expect(pintShareCardImageUrl("venue-a b")).toBe("/api/pint-card?venue=venue-a%20b");
+    expect(pintShareCardImageUrl("venue-a b")).toBe("/api/pint-card?v=2&venue=venue-a%20b");
   });
 
   it("reads a card request only for the pint value and a named venue", () => {
@@ -101,7 +101,7 @@ describe("the share link and its card", () => {
   });
 });
 
-describe("venuePintShare: the one reading the sheet and the card share", () => {
+describe("venuePintShare: the publisher and the day of the sheet's pint", () => {
   const venue = {
     id: "venue-crosse-keys",
     name: "The Crosse Keys",
@@ -120,6 +120,17 @@ describe("venuePintShare: the one reading the sheet and the card share", () => {
     const share = venuePintShare(venue as never);
     expect(share).toMatchObject({ priceGbp: 2.99, readDay: "2 Oct 2026", area: "City of London" });
     expect(share?.publisher).toBeTruthy();
+  });
+
+  it("reads the pin's own listing before the older rows", () => {
+    const listed = {
+      ...venue, cheapestPrice: 6.95, bundlePint: true, priceSource: "Pub menu", priceObservedAt: "2026-11-19",
+      fairPint: [695, "https://example.org/menu", "2026-11-19T22:08:50.883Z"],
+    };
+    const share = { priceGbp: 6.95, publisher: "Pub menu", readDay: "19 Nov 2026" };
+    expect(venuePintShare(listed as never)).toMatchObject(share);
+    expect(venuePintShare({ ...listed, prices: [] } as never)).toMatchObject(share);
+    expect(venuePintShare({ ...listed, priceSource: undefined } as never)).toBeNull();
   });
 
   it("offers nothing for a pub with no price", () => {
