@@ -4,7 +4,7 @@ import { expect, it, vi } from "vitest";
 
 import { bindDeviceAccountOwner, DEVICE_ACCOUNT_OWNER_KEY, setAsideDeviceOwnerPlan } from "@/lib/deviceAccountIdentity";
 import { composerAcceptanceStorage, readComposerAcceptanceRecords } from "@/lib/planComposerHandoff";
-import { chooseOwnerPlan, PLAN_OWNER_HOLD_KEY, waitingOwnerPlan } from "@/lib/planOwnerHold";
+import { chooseOwnerPlan, PLAN_OWNER_HOLD_KEY, ownerPlansToChoose } from "@/lib/planOwnerHold";
 
 const ROUTE = "pubmax:plan-route-draft:v2";
 const DRAFT = "pubmax:plan-draft:v2";
@@ -17,7 +17,7 @@ it("never writes over the Plan that came back, from a tab that still holds the o
   localStorage.setItem(ROUTE, "Camden route");
   sessionStorage.setItem(DRAFT, "Camden request");
   bind();
-  expect(chooseOwnerPlan(localStorage, sessionStorage, "user-a", "newer")).toBe(true);
+  expect(chooseOwnerPlan(localStorage, sessionStorage, "user-a", "front")).toBe(true);
   const otherTab = { ...sessionStorage };
   // Two tabs bind in the same moment, and an unchanged write by one would hide the move by the other.
   const writes = vi.spyOn(Storage.prototype, "setItem");
@@ -41,5 +41,5 @@ it("never writes over the Plan that came back, from a tab that still holds the o
   // Once its account answers, the other tab follows the device, and its own request waits.
   bind();
   expect(sessionStorage.getItem(DRAFT)).toBeNull();
-  expect(waitingOwnerPlan(localStorage, sessionStorage, "user-a")).toMatchObject({ [DRAFT]: "Camden request" });
+  expect(ownerPlansToChoose(localStorage, sessionStorage, "user-a")?.waiting).toMatchObject({ [DRAFT]: "Camden request" });
 });

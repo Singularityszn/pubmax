@@ -211,27 +211,29 @@ function question(local: HoldStorage | null, session: HoldStorage | null, owner:
   return id === undefined ? null : { local, device, tabFront, id };
 }
 
-/** The older Plan's raw records while the owner has not said which Plan to use. */
-export function waitingOwnerPlan(
+type PlanRecords = Record<string, string | null>;
+/** The raw records of both Plans while the owner has not said which one to use. */
+export function ownerPlansToChoose(
   local: HoldStorage | null, session: HoldStorage | null, owner: string | null,
-): Record<string, string | null> | null {
+): { front: PlanRecords; waiting: PlanRecords } | null {
   try {
     const asked = question(local, session, owner);
     if (!asked) return null;
-    return Object.fromEntries([[asked.local, PLAN_LOCAL_KEYS] as const, [session, PLAN_SESSION_KEYS] as const]
-      .flatMap(([storage, keys]) => keys.map((key) => [key, storage?.getItem(under(asked.id)(key)) ?? null])));
+    const recordsAt = (at: (key: string) => string): PlanRecords => Object.fromEntries([[asked.local, PLAN_LOCAL_KEYS] as const, [session, PLAN_SESSION_KEYS] as const]
+      .flatMap(([storage, keys]) => keys.map((key) => [key, storage?.getItem(at(key)) ?? null])));
+    return { front: recordsAt(inFront), waiting: recordsAt(under(asked.id)) };
   } catch { return null; }
 }
 
 /** The owner's answer. The Plan they did not choose waits until the other one is done. */
 export function chooseOwnerPlan(
-  local: HoldStorage | null, session: HoldStorage | null, owner: string, choice: "newer" | "older",
+  local: HoldStorage | null, session: HoldStorage | null, owner: string, choice: "front" | "waiting",
 ): boolean {
   try {
     const asked = question(local, session, owner);
     if (!asked) return true;
     const device = { ...asked.device, settled: true };
-    if (turnTo(asked.local, session, device, asked.tabFront, choice === "older" ? asked.id : device.front)) exchanged(owner);
+    if (turnTo(asked.local, session, device, asked.tabFront, choice === "waiting" ? asked.id : device.front)) exchanged(owner);
     else publish({});
     return true;
   } catch { return false; }

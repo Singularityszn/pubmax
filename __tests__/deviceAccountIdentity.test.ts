@@ -28,7 +28,7 @@ import { markDeviceRsvpCommitted, readDeviceRsvpCommitment } from "@/lib/planInv
 import { readLegRouteOnMap, showLegRouteOnMap } from "@/lib/legRouteOnMap";
 import { bindPlanActionToSavedPlan, consumePlanActionReturn, finishPlanActionShare, keepGuestPlanForSignIn, ownedPlanActionReturn, planActionDefersHandleClaim, PLAN_ACTION_RETURN_PARAM, PLAN_SIGN_IN_KEY, preparePlanActionReturn, safePlanActionReturnTo, showTabPlan, subscribePlanAction } from "@/lib/planSignIn";
 import { keepPlanAtHeaderSignIn } from "@/lib/planHeaderSignIn";
-import { chooseOwnerPlan, keepOpenRequestInFront, PLAN_OWNER_HOLD_KEY, readPlanOwnerHold, waitingOwnerPlan } from "@/lib/planOwnerHold";
+import { chooseOwnerPlan, keepOpenRequestInFront, PLAN_OWNER_HOLD_KEY, readPlanOwnerHold, ownerPlansToChoose } from "@/lib/planOwnerHold";
 import { PLANNING_INTENT_STORAGE_KEY } from "@/lib/planStorageKeys";
 
 function fakeStorage(initial: Record<string, string> = {}) {
@@ -204,7 +204,7 @@ describe("device account identity", () => {
       return { local, tab };
     }
     const front = (local: Store, tab: Store) => [local.getItem(ROUTE), tab.getItem(DRAFT)];
-    const asked = (local: Store, tab: Store) => waitingOwnerPlan(local, tab, "user-a")?.[ROUTE] ?? null;
+    const asked = (local: Store, tab: Store) => ownerPlansToChoose(local, tab, "user-a")?.waiting[ROUTE] ?? null;
     function visitorPlans(local: Store, tab: Store) {
       expect(front(local, tab)).toEqual([null, null]);
       local.setItem(ROUTE, "visitor route");
@@ -225,8 +225,8 @@ describe("device account identity", () => {
     });
 
     it.each([
-      ["older", ["A route", "A request"], ["visitor route", "visitor request"]],
-      ["newer", ["visitor route", "visitor request"], ["A route", "A request"]],
+      ["waiting", ["A route", "A request"], ["visitor route", "visitor request"]],
+      ["front", ["visitor route", "visitor request"], ["A route", "A request"]],
     ] as const)("asks before a newer Plan gives way, and keeps both when A picks the %s one", (choice, picked, waits) => {
       const { local, tab } = deviceWithoutA();
       visitorPlans(local, tab);
@@ -302,7 +302,7 @@ describe("device account identity", () => {
       keepGuestPlanForSignIn(local, tab);
       const other = sweepableStorage();
       bindDeviceAccountOwner("user-a", local, other);
-      expect(chooseOwnerPlan(local, other, "user-a", "older")).toBe(true);
+      expect(chooseOwnerPlan(local, other, "user-a", "waiting")).toBe(true);
       expect(local.getItem(ROUTE)).toBe("A route");
       bindDeviceAccountOwner("user-a", local, tab);
       expect(front(local, tab)).toEqual(["visitor route", "visitor request"]);
@@ -318,8 +318,8 @@ describe("device account identity", () => {
       expect(front(local, tab)).toEqual(["A route", "A request"]);
       bindDeviceAccountOwner("user-a", local, other);
       expect(front(local, other)).toEqual(["A route", "A request in another tab"]);
-      expect(waitingOwnerPlan(local, other, "user-a")).toMatchObject({ [ROUTE]: null, [DRAFT]: "visitor request in another tab" });
-      expect(chooseOwnerPlan(local, other, "user-a", "older")).toBe(true);
+      expect(ownerPlansToChoose(local, other, "user-a")?.waiting).toMatchObject({ [ROUTE]: null, [DRAFT]: "visitor request in another tab" });
+      expect(chooseOwnerPlan(local, other, "user-a", "waiting")).toBe(true);
       expect(front(local, other)).toEqual([null, "visitor request in another tab"]);
       bindDeviceAccountOwner("user-a", local, tab);
       expect(front(local, tab)).toEqual(["A route", "A request"]);

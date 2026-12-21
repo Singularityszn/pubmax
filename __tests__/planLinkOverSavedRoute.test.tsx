@@ -73,10 +73,10 @@ const askTheMap = (query: string, cityId = "manchester") => {
   openLink(`city=${cityId}`);
 };
 const describedNight = () => document.querySelector<HTMLTextAreaElement>("#plan-describe-first-query, #plan-concierge-query")?.value;
-const saveManchesterPlan = () => writePlanDraftEnvelope({
+const saveManchesterPlan = (savedAt = T0) => writePlanDraftEnvelope({
   title: "Night", creatorName: "Captain", startTime: START, conciergeQuery: "", cityId: "manchester",
   stops: [{ key: 1, venueId: "venue-manchester-b", venueName: "Pub B" }],
-}, "manual", sessionStorage, T0);
+}, "manual", sessionStorage, savedAt);
 const keepExistingPlan = () => press("Keep your existing plan");
 
 it("asks before a link sends anything, and each answer outlives a reload", async () => {
@@ -178,8 +178,23 @@ it("brings a saved plan back in its own city after a link for another city", asy
   giveBackOwnerPlan(localStorage, sessionStorage, "private-test-account", true, true);
   openLink("city=manchester");
   await remountComposer();
+  expect(document.body.textContent).toContain("The plan below is your newest.");
   await press("Open the older plan");
   await vi.waitFor(() => expect(firstStop()).toBe("Pub A"));
+});
+
+it("names the owner's two plans by their times, also when another tab brought the older one to the front", async () => {
+  pinClock()(60_000);
+  saveManchesterPlan(T0 + 60_000);
+  setAsideOwnerPlan(localStorage, sessionStorage, "private-test-account", true);
+  seedStaleRoute();
+  giveBackOwnerPlan(localStorage, sessionStorage, "private-test-account", true, true);
+  openLink("");
+  await mountComposer();
+  expect(firstStop()).toBe("Pub A");
+  expect(document.body.textContent).toContain("The plan below is your older one. Your newest plan starts at Pub B.");
+  await press("Open the newest plan");
+  await vi.waitFor(() => expect(firstStop()).toBe("Pub B"));
 });
 
 it("asks before a link that only names another city replaces a saved plan", async () => {
