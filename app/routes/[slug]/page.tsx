@@ -2,7 +2,7 @@ import type { Metadata, Route } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import GuidePubClicks from "@/app/borough/GuidePubClicks";
+import GuidePubClicks from "@/components/guides/GuidePubClicks";
 import SiteNav from "@/components/nav/SiteNav";
 import { displayDrinkName, plainDashes } from "@/components/listing/displayCase";
 import { RowList, RowListItem } from "@/components/ui/row-list";

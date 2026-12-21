@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import GuidePubClicks from "@/app/borough/GuidePubClicks";
+import GuidePubClicks from "@/components/guides/GuidePubClicks";
 import AreaPintAnswer, { areaPintDescription, areaPintFaq } from "@/components/drinks/AreaPintAnswer";
 import PricedLandingRows from "@/components/drinks/PricedLandingRows";
 import PubDirectory from "@/components/listing/PubDirectory";
