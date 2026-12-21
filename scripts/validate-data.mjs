@@ -64,6 +64,7 @@ import { WITHDRAWN_HISTORIC_PAGES } from "../lib/historicWithdrawnRedirects.mjs"
 import { tsImport } from "tsx/esm/api";
 const { applySlimListingPrices } = await tsImport("../lib/slimListedPints.ts", import.meta.url);
 const { parseUkPriceBundleRows } = await tsImport("../lib/ukPriceBundle.ts", import.meta.url);
+const { expandUkPriceBundleRows } = await tsImport("../lib/ukPriceBundleStorage.ts", import.meta.url);
 const { newestVenuePints } = await tsImport("../lib/newestBeerPrice.ts", import.meta.url);
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -2924,7 +2925,10 @@ function validateUkPriceBundle() {
   let rows;
   try {
     manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
-    rows = JSON.parse(readFileSync(rowsPath, "utf8"));
+    const stored = JSON.parse(readFileSync(rowsPath, "utf8"));
+    rows = expandUkPriceBundleRows(stored);
+    const version = Array.isArray(stored) ? 1 : stored.version;
+    if (manifest?.version !== version) errs.add("manifest.json: version does not match rows.json");
   } catch (error) {
     console.log(`FAIL ${name}: not valid JSON (${error.message})`);
     return { ok: false, count: 0 };
@@ -2933,14 +2937,9 @@ function validateUkPriceBundle() {
     console.log(`FAIL ${name}manifest.json: must be an object`);
     return { ok: false, count: 0 };
   }
-  if (manifest.version !== 1) errs.add("manifest.json: version must be 1");
   if (!isIso(manifest.generatedAt)) errs.add("manifest.json: generatedAt must be an ISO timestamp");
   else if (Date.parse(manifest.generatedAt) > Date.now()) {
     errs.add("manifest.json: generatedAt is in the future");
-  }
-  if (!Array.isArray(rows)) {
-    console.log(`FAIL ${name}rows.json: must be an array`);
-    return { ok: false, count: 0 };
   }
   if (manifest?.counts?.rows !== rows.length) {
     errs.add(
