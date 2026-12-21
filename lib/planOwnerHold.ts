@@ -212,31 +212,42 @@ function question(local: HoldStorage | null, session: HoldStorage | null, owner:
 }
 
 type PlanRecords = Record<string, string | null>;
-/** The raw records of both Plans while the owner has not said which one to use. */
+/** One Plan as the question found it. Its button opens this Plan, whatever another tab did since. */
+export type OwnerPlan = Readonly<{ id: string; saved: boolean; records: PlanRecords }>;
+/** Both Plans while the owner has not said which one to use. */
 export function ownerPlansToChoose(
   local: HoldStorage | null, session: HoldStorage | null, owner: string | null,
-): { front: PlanRecords; waiting: PlanRecords } | null {
+): { front: OwnerPlan; waiting: OwnerPlan } | null {
   try {
     const asked = question(local, session, owner);
     if (!asked) return null;
-    const recordsAt = (at: (key: string) => string): PlanRecords => Object.fromEntries([[asked.local, PLAN_LOCAL_KEYS] as const, [session, PLAN_SESSION_KEYS] as const]
-      .flatMap(([storage, keys]) => keys.map((key) => [key, storage?.getItem(at(key)) ?? null])));
-    return { front: recordsAt(inFront), waiting: recordsAt(under(asked.id)) };
+    const halves = halvesOf(asked.local, session, asked.device, asked.tabFront);
+    const plan = (id: string, at: (key: string) => string): OwnerPlan => ({
+      id, saved: holds(halves, id),
+      records: Object.fromEntries([[asked.local, PLAN_LOCAL_KEYS] as const, [session, PLAN_SESSION_KEYS] as const]
+        .flatMap(([storage, keys]) => keys.map((key) => [key, storage?.getItem(at(key)) ?? null]))),
+    });
+    return { front: plan(asked.device.front, inFront), waiting: plan(asked.id, under(asked.id)) };
   } catch { return null; }
 }
 
 /** The owner's answer. The Plan they did not choose waits until the other one is done. */
 export function chooseOwnerPlan(
-  local: HoldStorage | null, session: HoldStorage | null, owner: string, choice: "front" | "waiting",
-): boolean {
+  local: HoldStorage | null, session: HoldStorage | null, owner: string, plan: OwnerPlan,
+): "opened" | "gone" | "failed" {
   try {
-    const asked = question(local, session, owner);
     const held = local && read<Device>(local, owner);
-    // Another tab answered first, so this one follows the device, as a reload does.
-    const device = held?.back ? { ...held, settled: held.settled || asked !== null } : null;
-    const tabFront = device && (read<Tab>(session, owner)?.front ?? device.front);
-    if (local && device && tabFront && turnTo(local, session, device, tabFront, asked && choice === "waiting" ? asked.id : device.front)) exchanged(owner);
-    else publish({});
-    return true;
-  } catch { return false; }
+    if (local && held?.back) {
+      const tabFront = read<Tab>(session, owner)?.front ?? held.front;
+      // Another tab may have answered since, and finished or removed this Plan.
+      if (plan.saved && !holds(halvesOf(local, session, held, tabFront), plan.id)) return "gone";
+      const device = { ...held, settled: held.settled || question(local, session, owner) !== null };
+      if (turnTo(local, session, device, tabFront, plan.id)) {
+        exchanged(owner);
+        return "opened";
+      }
+    }
+    publish({});
+    return "opened";
+  } catch { return "failed"; }
 }

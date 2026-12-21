@@ -4,11 +4,13 @@ import { expect, it, vi } from "vitest";
 
 import { bindDeviceAccountOwner, DEVICE_ACCOUNT_OWNER_KEY, setAsideDeviceOwnerPlan } from "@/lib/deviceAccountIdentity";
 import { composerAcceptanceStorage, readComposerAcceptanceRecords } from "@/lib/planComposerHandoff";
-import { chooseOwnerPlan, PLAN_OWNER_HOLD_KEY, ownerPlansToChoose, readPlanOwnerHold, tabHoldsDevicePlan } from "@/lib/planOwnerHold";
+import { chooseOwnerPlan, PLAN_OWNER_HOLD_KEY, ownerPlansToChoose, tabHoldsDevicePlan } from "@/lib/planOwnerHold";
 
 const ROUTE = "pubmax:plan-route-draft:v2";
 const DRAFT = "pubmax:plan-draft:v2";
 const bind = () => bindDeviceAccountOwner("user-a", localStorage, sessionStorage);
+const asked = () => ownerPlansToChoose(localStorage, sessionStorage, "user-a");
+const answer = (plan: "front" | "waiting", shown = asked()!) => chooseOwnerPlan(localStorage, sessionStorage, "user-a", shown[plan]);
 
 it("never writes over the Plan that came back, from a tab that still holds the one another tab saved", () => {
   localStorage.setItem(DEVICE_ACCOUNT_OWNER_KEY, "user-a");
@@ -17,7 +19,7 @@ it("never writes over the Plan that came back, from a tab that still holds the o
   localStorage.setItem(ROUTE, "Camden route");
   sessionStorage.setItem(DRAFT, "Camden request");
   bind();
-  expect(chooseOwnerPlan(localStorage, sessionStorage, "user-a", "front")).toBe(true);
+  expect(answer("front")).toBe("opened");
   const otherTab = { ...sessionStorage };
   // Two tabs bind in the same moment, and an unchanged write by one would hide the move by the other.
   const writes = vi.spyOn(Storage.prototype, "setItem");
@@ -41,10 +43,16 @@ it("never writes over the Plan that came back, from a tab that still holds the o
   // Once its account answers, the other tab follows the device, and its own request waits.
   bind();
   expect(sessionStorage.getItem(DRAFT)).toBeNull();
-  expect(ownerPlansToChoose(localStorage, sessionStorage, "user-a")?.waiting).toMatchObject({ [DRAFT]: "Camden request" });
+  expect(asked()?.waiting.records).toMatchObject({ [DRAFT]: "Camden request" });
 });
 
-it("closes the question in a tab where another tab answered it first, with the plan of that answer in front", () => {
+function showTab(tab: Record<string, string>) {
+  sessionStorage.clear();
+  for (const [key, value] of Object.entries(tab)) sessionStorage.setItem(key, value);
+}
+
+/** The account's older Soho Plan and newer Camden Plan, asked about in two tabs. */
+function askInTwoTabs() {
   localStorage.clear();
   sessionStorage.clear();
   localStorage.setItem(DEVICE_ACCOUNT_OWNER_KEY, "user-a");
@@ -53,25 +61,48 @@ it("closes the question in a tab where another tab answered it first, with the p
   localStorage.setItem(ROUTE, "Camden route");
   sessionStorage.setItem(DRAFT, "Camden request");
   bind();
-  const thisTab = { ...sessionStorage };
-  expect(chooseOwnerPlan(localStorage, sessionStorage, "user-a", "waiting")).toBe(true);
-
+  const one = { tab: { ...sessionStorage }, shown: asked()! };
   sessionStorage.clear();
-  for (const [key, value] of Object.entries(thisTab)) sessionStorage.setItem(key, value);
-  const before = readPlanOwnerHold();
-  expect(chooseOwnerPlan(localStorage, sessionStorage, "user-a", "front")).toBe(true);
-  // The page reads the storage again only on a new revision, and this tab's half then follows the device.
-  expect(readPlanOwnerHold().revision).toBe(before.revision + 1);
-  expect(ownerPlansToChoose(localStorage, sessionStorage, "user-a")).toBeNull();
-  expect([localStorage.getItem(ROUTE), sessionStorage.getItem(DRAFT), tabHoldsDevicePlan(localStorage, sessionStorage)]).toEqual(["Soho route", null, true]);
-  expect(Object.values(sessionStorage)).toContain("Camden request");
+  bind();
+  return { one, two: asked()! };
+}
 
-  // The same answer in both tabs changes no plan, and the question still goes.
-  const same = readPlanOwnerHold();
-  chooseOwnerPlan(localStorage, sessionStorage, "user-a", "front");
-  expect(readPlanOwnerHold()).not.toBe(same);
+const NAMED = { front: ["Camden route", "Camden request"], waiting: ["Soho route", null] } as const;
+const inFront = () => [localStorage.getItem(ROUTE), sessionStorage.getItem(DRAFT)];
 
-  // A damaged record holds no save back.
+it.each([["front", "front"], ["front", "waiting"], ["waiting", "front"], ["waiting", "waiting"]] as const)(
+  "opens the plan that the button names after another tab answered %s and this one answers %s", (first, second) => {
+    const { one, two } = askInTwoTabs();
+    expect(answer(first, two)).toBe("opened");
+    expect(localStorage.getItem(ROUTE)).toBe(NAMED[first][0]);
+
+    showTab(one.tab);
+    expect(answer(second, one.shown)).toBe("opened");
+    expect([inFront(), asked(), tabHoldsDevicePlan(localStorage, sessionStorage)]).toEqual([NAMED[second], null, true]);
+    bind();
+    expect([inFront(), asked()]).toEqual([NAMED[second], null]);
+
+    // The chosen plan is done, and the other one returns.
+    localStorage.removeItem(ROUTE);
+    sessionStorage.removeItem(DRAFT);
+    bind();
+    expect(inFront()).toEqual(NAMED[second === "front" ? "waiting" : "front"]);
+  });
+
+it("changes nothing when another tab finished the plan that the button names", () => {
+  const { one, two } = askInTwoTabs();
+  answer("waiting", two);
+  localStorage.removeItem(ROUTE);
+  bind();
+  showTab(one.tab);
+  const before = JSON.stringify([{ ...localStorage }, { ...sessionStorage }]);
+  expect(answer("waiting", one.shown)).toBe("gone");
+  expect(JSON.stringify([{ ...localStorage }, { ...sessionStorage }])).toBe(before);
+  expect(answer("front", one.shown)).toBe("opened");
+  expect(inFront()).toEqual(NAMED.front);
+});
+
+it("holds no save back for a damaged record", () => {
   localStorage.setItem(PLAN_OWNER_HOLD_KEY, JSON.stringify({ owner: "user-a" }));
   expect(tabHoldsDevicePlan(localStorage, sessionStorage)).toBe(true);
 });

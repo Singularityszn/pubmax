@@ -8,7 +8,7 @@ import { replacePlanCityInLocation } from "@/lib/planDestinationCity";
 import { parsePlanDraftEnvelope, PLAN_DRAFT_KEY, PLAN_DRAFT_V2_KEY } from "@/lib/planDraft";
 import { parsePlanIntakeDraftWithMetadata, PLAN_INTAKE_STORAGE_KEY } from "@/lib/planIntake";
 import { parsePlanningIntent } from "@/lib/planningIntent";
-import { chooseOwnerPlan, keepOpenRequestInFront, ownerPlansToChoose, readPlanOwnerHold, readServerPlanOwnerHold, subscribePlanOwnerHold } from "@/lib/planOwnerHold";
+import { chooseOwnerPlan, keepOpenRequestInFront, type OwnerPlan, ownerPlansToChoose, readPlanOwnerHold, readServerPlanOwnerHold, subscribePlanOwnerHold } from "@/lib/planOwnerHold";
 import { parsePlanRouteDraftEnvelope, PLAN_ROUTE_DRAFT_KEY, PLAN_ROUTE_DRAFT_V2_KEY } from "@/lib/planRouteDraft";
 import { PLANNING_INTENT_STORAGE_KEY } from "@/lib/planStorageKeys";
 import { safeLocalStorage, safeSessionStorage } from "@/lib/safeStorage";
@@ -34,7 +34,7 @@ export function focusPlanHeading(): void {
   heading.focus();
 }
 
-function openPlan(records: Record<string, string | null>) {
+function openPlan({ records }: OwnerPlan) {
   const route = parsePlanRouteDraftEnvelope(records[PLAN_ROUTE_DRAFT_V2_KEY]!, records[PLAN_ROUTE_DRAFT_KEY]!);
   const draft = parsePlanDraftEnvelope(records[PLAN_DRAFT_V2_KEY]!, records[PLAN_DRAFT_KEY]!);
   const intake = parsePlanIntakeDraftWithMetadata(records[PLAN_INTAKE_STORAGE_KEY]!);
@@ -57,6 +57,7 @@ function planChoice(plans: ReturnType<typeof ownerPlansToChoose>) {
     // Another tab of the owner can bring their older Plan to the front.
     const [below, other] = isNew || front.savedAt > waiting.savedAt ? ["newest", "older"] : ["older", "newest"];
     return {
+      ...plans,
       line: `The plan below is your ${below === "newest" ? "newest" : "older one"}. Your ${other} plan ${waiting.pub ? `starts at ${waiting.pub}` : "is here too"}.`,
       keep: `Keep the ${below} plan`, open: `Open the ${other} plan`,
     };
@@ -64,6 +65,7 @@ function planChoice(plans: ReturnType<typeof ownerPlansToChoose>) {
   // An old record has no time, so each Plan has only the name of its first pub.
   const named = front.pub !== waiting.pub;
   return {
+    ...plans,
     line: `${front.pub ? `The plan below starts at ${front.pub}. ` : ""}Your other plan ${waiting.pub ? `starts at ${waiting.pub}` : "is here too"}.`,
     keep: named && front.pub ? `Keep the plan from ${front.pub}` : "Keep the plan below",
     open: named && waiting.pub ? `Open the plan from ${waiting.pub}` : "Open the other plan",
@@ -79,7 +81,7 @@ export default function PlanOwnerHoldChoice({ owner, openRequest, requestAsks }:
   requestAsks: boolean;
 }) {
   const hold = useSyncExternalStore(subscribePlanOwnerHold, readPlanOwnerHold, readServerPlanOwnerHold);
-  const [failed, setFailed] = useState(false);
+  const [problem, setProblem] = useState("");
   useLayoutEffect(() => openRequest ? keepOpenRequestInFront() : undefined, [openRequest]);
   // The hold says when storage has to be read again.
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -93,23 +95,25 @@ export default function PlanOwnerHoldChoice({ owner, openRequest, requestAsks }:
     answered.current = false;
     focusPlanHeading();
   }, [asks, requestAsks]);
-  function choose(choice: "front" | "waiting") {
-    if (choice === "waiting") {
+  function choose(plan: OwnerPlan, opensOther: boolean) {
+    const outcome = chooseOwnerPlan(safeLocalStorage(), safeSessionStorage(), owner!, plan);
+    answered.current = outcome === "opened";
+    if (outcome === "opened" && opensOther) {
       dropPlanRequestFromAddress();
       replacePlanCityInLocation(null);
     }
-    answered.current = chooseOwnerPlan(safeLocalStorage(), safeSessionStorage(), owner!, choice);
-    setFailed(!answered.current);
+    setProblem(outcome === "gone" ? "That plan isn't on this device any more. Nothing here has changed."
+      : outcome === "failed" ? "We could not switch plans. Try again." : "");
   }
   return <>
     {plans ? <section className="planComposerRecovery" aria-label="Choose a plan">
       <h2>{QUESTION}</h2>
       <p>{plans.line}</p>
       <div className="planComposerRecovery__actions">
-        <Button type="button" onClick={() => choose("front")}>{plans.keep}</Button>
-        <Button type="button" variant="secondary" onClick={() => choose("waiting")}>{plans.open}</Button>
+        <Button type="button" onClick={() => choose(plans.front, false)}>{plans.keep}</Button>
+        <Button type="button" variant="secondary" onClick={() => choose(plans.waiting, true)}>{plans.open}</Button>
       </div>
-      {failed ? <p role="alert">We could not switch plans. Try again.</p> : null}
+      {problem ? <p role="alert">{problem}</p> : null}
     </section> : null}
     {/* Mounted before the question, because a live region speaks a change. */}
     <p ref={announcement} className="planComposer__srOnly" role="status" />

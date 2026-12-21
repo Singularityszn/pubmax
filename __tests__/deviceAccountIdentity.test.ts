@@ -204,7 +204,8 @@ describe("device account identity", () => {
       return { local, tab };
     }
     const front = (local: Store, tab: Store) => [local.getItem(ROUTE), tab.getItem(DRAFT)];
-    const asked = (local: Store, tab: Store) => ownerPlansToChoose(local, tab, "user-a")?.waiting[ROUTE] ?? null;
+    const asked = (local: Store, tab: Store) => ownerPlansToChoose(local, tab, "user-a")?.waiting.records[ROUTE] ?? null;
+    const answer = (local: Store, tab: Store, plan: "front" | "waiting") => chooseOwnerPlan(local, tab, "user-a", ownerPlansToChoose(local, tab, "user-a")![plan]);
     function visitorPlans(local: Store, tab: Store) {
       expect(front(local, tab)).toEqual([null, null]);
       local.setItem(ROUTE, "visitor route");
@@ -234,7 +235,7 @@ describe("device account identity", () => {
       bindDeviceAccountOwner("user-a", local, tab);
       expect(front(local, tab)).toEqual(["visitor route", "visitor request"]);
       expect(asked(local, tab)).toBe("A route");
-      expect(chooseOwnerPlan(local, tab, "user-a", choice)).toBe(true);
+      expect(answer(local, tab, choice)).toBe("opened");
       expect(front(local, tab)).toEqual(picked);
       expect(asked(local, tab)).toBeNull();
       // The chosen Plan is saved or cleared, and the other one returns.
@@ -302,7 +303,7 @@ describe("device account identity", () => {
       keepGuestPlanForSignIn(local, tab);
       const other = sweepableStorage();
       bindDeviceAccountOwner("user-a", local, other);
-      expect(chooseOwnerPlan(local, other, "user-a", "waiting")).toBe(true);
+      expect(answer(local, other, "waiting")).toBe("opened");
       expect(local.getItem(ROUTE)).toBe("A route");
       bindDeviceAccountOwner("user-a", local, tab);
       expect(front(local, tab)).toEqual(["visitor route", "visitor request"]);
@@ -318,8 +319,8 @@ describe("device account identity", () => {
       expect(front(local, tab)).toEqual(["A route", "A request"]);
       bindDeviceAccountOwner("user-a", local, other);
       expect(front(local, other)).toEqual(["A route", "A request in another tab"]);
-      expect(ownerPlansToChoose(local, other, "user-a")?.waiting).toMatchObject({ [ROUTE]: null, [DRAFT]: "visitor request in another tab" });
-      expect(chooseOwnerPlan(local, other, "user-a", "waiting")).toBe(true);
+      expect(ownerPlansToChoose(local, other, "user-a")?.waiting.records).toMatchObject({ [ROUTE]: null, [DRAFT]: "visitor request in another tab" });
+      expect(answer(local, other, "waiting")).toBe("opened");
       expect(front(local, other)).toEqual([null, "visitor request in another tab"]);
       bindDeviceAccountOwner("user-a", local, tab);
       expect(front(local, tab)).toEqual(["A route", "A request"]);
