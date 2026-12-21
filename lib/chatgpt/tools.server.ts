@@ -25,6 +25,8 @@ import { loadCityCrawlGroups } from "@/lib/cityCrawlDirectory.server";
 import { byName, identity, offers, pricedOffers, pricesFor, site } from "./drinks.server";
 import { NightArchitectError } from "./error";
 import { asksForLondonIndex, drinkIndex, londonPintPage, londonPintReport, pintIndex } from "./indices.server";
+import { asksForPintGuides, pintGuides } from "./pintGuides.server";
+import { needsNearbyArea } from "./placeQuery";
 
 const text = z.string().trim().min(1).max(120);
 const area = text.describe("UK town, area, station or public landmark.");
@@ -43,6 +45,7 @@ const filters = {
 const lookup = { name: text.describe("Pub name as listed."), area };
 const boundedInt = ({ min, max }: { min: number; max: number }) => z.int().min(min).max(max);
 const map = site + "/map";
+export const areaPicker = { id: "nearby-pub-prices", title: "Nearby UK pub prices by town or area", url: site + "/near" };
 
 async function details(pub: Venue, full: boolean) {
   const prices = await pricesFor(pub);
@@ -172,13 +175,23 @@ export function registerPubTools(server: McpServer, annotations: ToolAnnotations
       distanceMetres: Math.round(1000 * haversineKm([centre.lng, centre.lat],[s.lng,s.lat])) }));
     return { url: site + "/stations", stations: results.filter(s => s.distanceMetres <= 5000).sort((a,b) => a.distanceMetres-b.distanceMetres).slice(0,input.limit) };
   });
-  add("search", "Search", "Finds UK pub pages by name, area or station and the London Pint Index for average or expensive pint queries. Returns IDs, titles and canonical URLs.", {query: text}, async ({query}) => {
+  add("search", "Search", "Finds UK pub pages, city pint guides and the London Pint Index. A nearby search without a place returns an area picker. Returns IDs, titles and canonical URLs.", {query: text}, async ({query}) => {
+    if (needsNearbyArea(query)) return { results: [areaPicker] };
+    if (asksForPintGuides(query)) return { results: (await pintGuides()).map(guide => guide.page) };
     if (asksForLondonIndex(query)) return { results: await londonPintReport() ? [londonPintPage] : [] };
     const found = await searchComparisonPubs(query, 10);
     const hits = found.length ? await resolvePubs(found.map(p => p.id)) : (await nearby({place: query})).map(p => p.pub);
     return { results: hits.slice(0,10).map(p => ({ id: p.id, title: [p.name,p.address].filter(Boolean).join(", "), url: identity(p).url })) };
   });
-  add("fetch", "Fetch", "Returns the text, title and canonical URL of a UK pub page or the London Pint Index for an ID from search.", {id: text}, async ({id}) => {
+  add("fetch", "Fetch", "Returns the text, title and canonical URL of a pub page, area picker, city pint guide or London Pint Index for an ID from search.", {id: text}, async ({id}) => {
+    if (id === areaPicker.id) {
+      return { ...areaPicker, text: "Choose a UK town or area to compare nearby pub prices. No area has been selected yet." };
+    }
+    if (id.startsWith("pint-guide:")) {
+      const guide = (await pintGuides()).find(item => item.page.id === id);
+      if (!guide) throw new NightArchitectError("Unknown city guide. Use search first.");
+      return { ...guide.page, text: JSON.stringify({ scope: guide.scope, pints: guide.pints }) };
+    }
     if (id === londonPintPage.id) {
       const report = await londonPintReport();
       if (!report) throw new NightArchitectError("The London Pint Index has no published prices.");
