@@ -182,6 +182,7 @@ export type Venue = {
   cheapestPrice: number | null;
   hasRecordedPrice?: boolean;
   bundlePint?: true;
+  publicPricePresence?: import("@/lib/publicPricePresence").PublicPricePresence;
   cheapestPint: string;
   measure?: string;
   averagePrice: number | null;
