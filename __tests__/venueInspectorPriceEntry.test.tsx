@@ -144,3 +144,13 @@ it("returns a signed-out wine contributor to the chosen pub after sign-in", asyn
   const signIn = [...host.querySelectorAll("button")].find((button) => button.textContent === "Sign in");
   expect(signIn?.getAttribute("data-next")).toBe("/map/bristol?sel=synthetic-price-entry&drink=wine&contribute=price");
 });
+
+it("says once that the pub's record did not load, and leaves it to the Menu tab there", async () => {
+  const retryDetail = vi.fn();
+  await render({ detailStatus: "unavailable", retryDetail });
+  expect(host.querySelectorAll(".detailLoadNotice")).toHaveLength(1);
+  await click(".detailLoadNoticeRetry");
+  expect(retryDetail).toHaveBeenCalledOnce();
+  await click("#venueTab-menu");
+  expect(host.querySelector(".detailLoadNotice")).toBeNull();
+});

@@ -248,7 +248,6 @@ requestLogIntentReveal,
 } from "@/lib/logIntentReveal";
 import { useSelectedVenueDetail } from "@/components/map/pubmap/useSelectedVenueDetail";
 import SavedVenueNote from "@/components/map/SavedVenueNote";
-import DetailLoadNotice from "@/components/map/DetailLoadNotice";
 import {
 createMapResumeWriter, isPersistableMapResumeViewport, scheduleMapResumeWrite
 } from "@/lib/mapResume";
@@ -3490,7 +3489,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
     );
     // The favourite-pint view prices one beer, and the comparison prices the cheapest pint, so it stays hidden there.
     const cheaperNearby = pairedPint || experienceLens === "food" || (activeLensPrices === null && favoriteBeer) ? null : <VenueCheaperNearby venue={selectedVenue} venues={canvasVenues} lensPrices={activeLensPrices} signals={venueSignals} zoneIndex={zoneIndex} onSelectVenue={selectVenue} />;
-    return { actionSummary, phonePrice, cheaperNearby, retryDetail: selectedDetailStatus === "unavailable" ? retrySelectedVenueDetail : undefined };
+    return { actionSummary, phonePrice, cheaperNearby, detailStatus: selectedDetailStatus, retryDetail: retrySelectedVenueDetail };
   }
 
   function renderVenuePanel() {
@@ -3544,9 +3543,6 @@ function MapApplication({ model }: { model: LiveMapModel }) {
                   revealForm={skeletonRevealRequest?.form ?? null}
                   revealStartedAt={skeletonRevealRequest?.startedAt ?? null}
                 />
-              )}
-              {selectedDetailStatus === "unavailable" && (
-                <DetailLoadNotice label={selectedVenueLabels.unavailableLabel} onRetry={retrySelectedVenueDetail} />
               )}
               <SavedVenueNote savedAt={savedVenueCopyAt} />
             </>

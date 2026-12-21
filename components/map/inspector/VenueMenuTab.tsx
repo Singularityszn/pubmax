@@ -6,12 +6,15 @@ import { listedBeerPintRow } from "@/lib/beerPintServing";
 import { isPintServingField } from "@/lib/comparablePint.mjs";
 import { headlineDrink } from "@/lib/headlineDrink";
 import PriceBadge from "@/components/PriceBadge";
-import { isPublicRankablePub } from "@/lib/venueKindFilters";
+import { isPublicRankablePub, venueKindNoun } from "@/lib/venueKindFilters";
 import ComparisonEntry from "@/components/tools/ComparisonEntry";
 import { lazyPanel } from "@/components/map/lazyPanel";
 import DrinkMenu from "@/components/drinks/DrinkMenu";
 import FoodMenu from "@/components/food/FoodMenu";
 import MenuCategoryGrid from "@/components/drinks/MenuCategoryGrid";
+import ReadUnavailable from "@/components/ui/read-unavailable";
+import { useFocusHandoff } from "@/components/ui/useFocusHandoff";
+import type { VenueDetailStatus } from "@/lib/pubMap";
 import VenueActionStrip from "@/components/map/VenueActionStrip";
 import { venueMenuForInspector } from "@/lib/venueMenu";
 import { venueFoodMenuForInspector } from "@/lib/venueFoodMenu";
@@ -53,11 +56,15 @@ export default function VenueMenuTab({
   venue,
   tab,
   pintDrops = NO_PINT_DROPS,
+  detailStatus = "ready",
+  retryDetail,
   onAddDrink,
 }: {
   venue: Venue;
   tab: TabKey;
   pintDrops?: readonly PintDrop[];
+  detailStatus?: VenueDetailStatus;
+  retryDetail?: () => void;
   onAddDrink?: () => void;
 }) {
   // Observed price-update overlays, PER VENUE, off the detail the sheet already
@@ -94,7 +101,7 @@ export default function VenueMenuTab({
     | { mode: "hub" }
     | { mode: "food" }
     | { mode: "drinks"; category?: DrinkCategory };
-  const panelRef = useRef<HTMLDivElement>(null);
+  const { targetRef: panelRef, press } = useFocusHandoff<HTMLDivElement>();
   const menuDoorRef = useRef("all");
   const moveMenuFocusRef = useRef(false);
   const [menuView, setMenuView] = useState<MenuView>({ mode: "hub" });
@@ -119,10 +126,18 @@ export default function VenueMenuTab({
         `[data-menu-door="${menuDoorRef.current}"]`,
       )?.focus();
     }
-  }, [menuView.mode, tab]);
+  }, [menuView.mode, panelRef, tab]);
 
   return (
-    <div ref={panelRef}>
+    <div ref={panelRef} tabIndex={-1}>
+      {detailStatus === "unavailable" && retryDetail ? (
+        <div role="alert">
+          <ReadUnavailable
+            subject={`this ${venueKindNoun(venue.kind)}'s drinks`}
+            onRetry={(event) => press(event, retryDetail)}
+          />
+        </div>
+      ) : null}
       {menuView.mode === "hub" ? (
         <>
           {/* Booking lives on Overview only (finding 2.16). */}
@@ -130,6 +145,7 @@ export default function VenueMenuTab({
           <MenuCategoryGrid
             tiles={hubTiles}
             listedDrink={menuDrinks.length ? null : listedMenuPint(venue)}
+            drinksRead={detailStatus}
             venueKind={venue.kind}
             onAddDrink={onAddDrink}
             foodCount={menuFood.length}
