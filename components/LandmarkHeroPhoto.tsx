@@ -53,6 +53,10 @@ export default function LandmarkHeroPhoto({
         alt={name}
         loading={loading}
         decoding="async"
+        ref={(photo) => {
+          // An eager request can fail before hydration attaches onError.
+          if (photo?.complete && photo.naturalWidth === 0) setFailed(true);
+        }}
         onError={() => setFailed(true)}
       />
       <LandmarkPhotoCredit image={image} />

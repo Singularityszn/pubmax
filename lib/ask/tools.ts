@@ -59,7 +59,9 @@ import {
   formatJourneyPoint,
 } from "@/lib/citymcp/client";
 import { fetchCityArea } from "@/lib/citymcp/area";
-import { HERITAGE_UNAVAILABLE_LINE, retrieveHeritageWithStatus } from "@/lib/heritage";
+import { HERITAGE_UNAVAILABLE_LINE, retrieveHeritageWithStatus, type HeritageFact } from "@/lib/heritage";
+import { isOurNote } from "@/lib/historicFilter";
+import { citationSourceLabel } from "@/lib/citationSourceLabel";
 import { loadWhatsOn } from "@/lib/whatsOnStore";
 import { requirementContext } from "@/lib/ask/requirementContext.server";
 import {
@@ -407,11 +409,12 @@ async function toolVenueHeritage(
     venueName: name,
     ...(await retrieveHeritageWithStatus({ venueId: id, venueName: name })),
   })));
-  const provenance: AskProvenance[] = records.flatMap(({ facts }) => facts.map((f) => ({
-    label: f.source.toUpperCase(),
-    ...(f.sourceRef ? { url: f.sourceRef } : {}),
-    kind: "heritage" as const,
-  })));
+  const sourceFor = (fact: HeritageFact): AskProvenance => ({
+    label: isOurNote(fact) ? citationSourceLabel(fact) : fact.source.toUpperCase(),
+    ...(fact.sourceRef ? { url: fact.sourceRef } : {}),
+    kind: "heritage",
+  });
+  const provenance = records.flatMap(({ facts }) => facts.map(sourceFor));
   const missingStory = "I've got the basics but no fuller story on record yet. I won't make one up.";
   const cards: AskCard[] = records.map(({ venueId, venueName, facts, status }) => ({
     key: venueId,
@@ -425,9 +428,7 @@ async function toolVenueHeritage(
         .join(" ")
       : status === "ready" ? missingStory : "", status === "degraded" ? HERITAGE_UNAVAILABLE_LINE : ""].filter(Boolean).join(" "),
     price: null,
-    provenance: facts[0]
-      ? { label: facts[0].source.toUpperCase(), ...(facts[0].sourceRef ? { url: facts[0].sourceRef } : {}), kind: "heritage" }
-      : { label: "Heritage", kind: "heritage" },
+    provenance: facts[0] ? sourceFor(facts[0]) : { label: "Heritage", kind: "heritage" },
   }));
   const proposals: AskProposal[] = records.map(({ venueId, venueName }) => ({
     id: proposalId("open", venueId),
