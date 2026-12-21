@@ -189,12 +189,20 @@ export function useLiveMapPins(
     [nearMeVenues, nearbyMapResult],
   );
 
+  const nearMeIds = useMemo(() => {
+    if (!nearbyMapResult) return new Set<string>();
+    const { lat, lng } = nearbyMapResult.location;
+    // Pubs over the budget can fill the ring. The counted pubs are drawn as well, however far out they are.
+    return new Set([...nearMeMapVenues(lat, lng, budgetPinVenues), ...nearMeAround].map((venue) => venue.id));
+  }, [budgetPinVenues, nearMeAround, nearbyMapResult]);
+  const [nearMeListed, setNearMeListed] = useState<readonly string[]>([]);
+  // The price list can look past those pubs. A string, so a list that is already drawn changes no pin.
+  const listedFartherOut = nearMeListed.filter((id) => !nearMeIds.has(id)).join();
+
   const nearbyMapResultForView = useMemo(() => {
     if (!nearbyMapResult) return null;
     const { location } = nearbyMapResult;
-    // Pubs over the budget can fill the ring. The counted pubs are drawn as well, however far out they are.
-    const nextVenues = [...nearMeMapVenues(location.lat, location.lng, budgetPinVenues), ...nearMeAround];
-    const nextIds = [...new Set(nextVenues.map((venue) => venue.id))];
+    const nextIds = [...nearMeIds, ...(listedFartherOut ? listedFartherOut.split(",") : [])];
     const nextStrategy = withinNearMeRing(location, budgetPinVenues) >= NEAR_ME_MAP_MIN_VENUES
       ? "within-radius"
       : "nearest-20";
@@ -202,7 +210,7 @@ export function useLiveMapPins(
       nearbyMapResult.venueIds.every((id, index) => id === nextIds[index]);
     if (sameIds && nearbyMapResult.strategy === nextStrategy) return nearbyMapResult;
     return { ...nearbyMapResult, venueIds: nextIds, strategy: nextStrategy };
-  }, [budgetPinVenues, nearMeAround, nearbyMapResult]);
+  }, [budgetPinVenues, listedFartherOut, nearMeIds, nearbyMapResult]);
 
   // Deep-links from /pubs (?sel=) must still paint the pin even if a filter
   // would otherwise hide a scraped gazetteer pub.
@@ -312,7 +320,7 @@ export function useLiveMapPins(
 
   return {
     venues, pubVenues, venueById, zoneIndex, venueSignals, provisionalVenueIds, effectiveMapFilters,
-    openNowStateById, nearbyMapResultForView, nearMeFilters, nearMeCount, kindVisibleMapVenues, priceBanded, canvasVenues,
+    openNowStateById, nearbyMapResultForView, nearMeFilters, nearMeCount, setNearMeListed, kindVisibleMapVenues, priceBanded, canvasVenues,
     pinPriceStandings, experienceLensPrices, activeLensPrices, activeLensNoun, mapVenueListVenues,
     mapVenueListInput, explorePin, setExplorePin, renderedBasePubs, setRenderedBasePubs, ukBaseStatus,
     setUkBaseStatus, residentUkBasePubs, setResidentUkBasePubs,

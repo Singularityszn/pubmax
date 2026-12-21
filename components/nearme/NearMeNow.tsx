@@ -119,6 +119,8 @@ export type NearMeNowProps = {
   loadPints?: () => Promise<PricedPoint[] | null>;
   /** Map mode: the nearest pub's price for the drink in view, or null when it has none. */
   priceForNearest?: (id: string) => NearestPubPrice | null;
+  /** Map mode: told which pubs the price list names. */
+  onListed?: (ids: readonly string[]) => void;
   /**
    * Map mode: set while the map's filters hide pubs. A short or empty list then
    * names the filters, because it says nothing about how many pubs we hold.
@@ -346,6 +348,7 @@ export default function NearMeNow({
   loadPints,
   filter = null,
   priceForNearest,
+  onListed,
   initialLocation = null,
   initialPatchId = null,
   syncPatchToUrl = false,
@@ -436,10 +439,7 @@ export default function NearMeNow({
   const autoLocateStartedRef = useRef(false);
   const [activeAnswerGeneration, setActiveAnswerGeneration] = useState(0);
   const lastTrackedAnswerRef = useRef(0);
-  const [answerContext, setAnswerContext] = useState<{
-    source: NearAnswerSource;
-    generation: number;
-  } | null>(null);
+  const [answerContext, setAnswerContext] = useState<{ source: NearAnswerSource; generation: number } | null>(null);
   const beginAnswer = useCallback(() => {
     const generation = ++answerGenerationRef.current;
     setActiveAnswerGeneration(generation);
@@ -453,6 +453,7 @@ export default function NearMeNow({
     activeAnswerGeneration,
     answerContext?.generation ?? null,
   );
+  useEffect(() => { if (state === "ready") onListed?.(cards.map((card) => card.id)); }, [cards, onListed, state]);
   const savingLine = showPriceTrust ? nearSavingLine(cards, nearest) : null;
 
   const resolvedMapHref = mapHref ?? mapHrefForCity(cityId);
