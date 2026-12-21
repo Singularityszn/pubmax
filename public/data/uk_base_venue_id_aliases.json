@@ -2,7 +2,7 @@
   "version": 1,
   "generatedBy": "scripts/build_uk_base_shards.mjs",
   "note": "supersededVenueId -> currentVenueId. A UK base id is the pub's OpenStreetMap ref, so it only moves when OSM deletes the object. Every shard build records each id it dropped here: under `aliases` when OSM redrew the same pub as a new object (the same name within 50 m) or when a still-listed curated venue owned the row, or under `retired` with its name, address and last point when the pub left OSM with no successor, so a stored reference to it still names that pub, noted as possibly closed, while it stays off the map. A stored reference resolves via lib/venueAliases.ts; no id is ever deleted silently.",
-  "aliasCount": 140,
+  "aliasCount": 141,
   "aliases": {
     "venue-uk-n2140360931": "venue-uk-w1564937132",
     "venue-uk-n2245308130": "venue-uk-w1565157826",
@@ -33,6 +33,7 @@
     "venue-uk-w1221821815": "venue-uk-n471244333",
     "venue-uk-w1222897025": "venue-uk-n469751785",
     "venue-uk-w1232394923": "venue-uk-n32654858",
+    "venue-uk-w1253959956": "venue-uk-n90322956",
     "venue-uk-w127724416": "venue-uk-n10236338065",
     "venue-uk-w1289374543": "venue-uk-n7086376533",
     "venue-uk-w1290507413": "venue-uk-n2434591290",

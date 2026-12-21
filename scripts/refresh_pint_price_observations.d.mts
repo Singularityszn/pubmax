@@ -7,11 +7,11 @@ type RobotsAsk = (url: string) => Promise<{ allowed: boolean; reason: string; ev
 export declare const PINT_PRICES_SOURCE_ID: "pint-prices-com";
 
 /** The permitted source row, or a throw that names the captain's call. */
-export declare function permittedPintPricesSource(source?: HarvestSource): HarvestSource;
+export declare function permittedPintPricesSource(source?: HarvestSource | null): HarvestSource;
 
 /** Re-read the source, gated on its policy row, robots and its own host. */
 export declare function collect(options?: {
-  source?: HarvestSource;
+  source?: HarvestSource | null;
   fetchImpl?: typeof fetch;
   robots?: RobotsAsk;
   sleepImpl?: (ms: number) => Promise<void>;

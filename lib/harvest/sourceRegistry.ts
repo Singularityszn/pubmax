@@ -22,6 +22,8 @@
 // allowed states its own exception in `nonFirstPartyException`, naming what it
 // may take, so the permission is as narrow as the decision that granted it.
 
+import { pubPintSources } from "./pubPintSources.ts";
+
 /** Why a source is not read this run. */
 export const HARVEST_SKIP_REASONS = [
   "robots-disallowed",
@@ -117,7 +119,7 @@ export type HarvestSource = {
    * `openDataSourceUrl` refuses a URL under any of them before it is asked.
    */
   disallowedPaths?: readonly string[];
-  /** A directory can grant a narrower scope than its robots.txt allows. */
+  /** Match the decoded lowercase path plus any query and fragment on an approved directory. */
   publicListingPath?: RegExp;
   /** What this source is expected to yield, and what it plainly will not. */
   notes: string;
@@ -161,8 +163,6 @@ const LUMA_CHECKED_ON = "2026-12-05";
 // The Cheapest Pint site, read against its live robots.txt, sitemap and pub
 // pages on this day.
 const CHEAPEST_PINT_CHECKED_ON = "2026-12-05";
-// The Stonegate terms of use, read under the superseded 7 Nov 2026 ruling.
-const TERMS_CHECKED_ON = "2026-11-12";
 // The captain's ruling that public pub data is read regardless of robots.txt
 // or site terms. Other existing terms and robots refusals await removal.
 const PUBLIC_PUB_DATA_RULED_ON = "2026-12-03";
@@ -337,14 +337,13 @@ export const HARVEST_SOURCES: readonly HarvestSource[] = [
     kind: "chain-menu-prices",
     firstParty: true,
     access: {
-      allowed: false,
-      reason: "terms-forbid-commercial-use",
+      allowed: true,
+      checkedOn: "2026-12-19",
       evidence:
-        "The superseded 7 Nov 2026 ruling refused pub groups whose terms forbid commercial use or scraping. The 3 Dec 2026 ruling permits public pub data regardless of terms or robots.txt, but this refusal remains enforced pending removal. The Slug and Lettuce footer links its terms to the Stonegate Group terms (https://www.stonegategroup.co.uk/terms-conditions/), read live on 12 Nov 2026. They say `No text or data mining, or web scraping. You shall not conduct, facilitate, authorise or permit any text or data mining or web scraping in relation to our Websites and Apps`, name any `robot`, `bot`, `spider`, `scraper` or other automated tool, and say `You must not use any part of the content on our Websites and Apps for commercial purposes without obtaining a licence`. robots.txt re-read 2026-09-22 (HTTP 200, `User-agent: *` `Allow: /` with `Disallow: /home` only) would permit the menus.",
-      checkedOn: TERMS_CHECKED_ON,
+        "The Pubmaxxing owner confirmed separate Stonegate permission for automated collection and commercial reuse of public menu prices on 19 December 2026. Slug and Lettuce robots.txt re-read 2026-12-19 permits the sitemap and branch menus. Check each host and keep the offer conditions.",
     },
     notes:
-      "Slug and Lettuce /menus paths. The existing terms refusal remains enforced pending removal.",
+      "Only public price pages and menu links at verified branches. The separate agreement does not cover account, booking or ordering flows.",
   },
   {
     id: "brewdog-menu-prices",
@@ -626,6 +625,55 @@ export const HARVEST_SOURCES: readonly HarvestSource[] = [
     nonFirstPartyException: "Captain decision, 5 Dec 2026. Pint prices only.",
     access: { allowed: true, evidence: "Captain decision, 5 Dec 2026. robots.txt allows all.", checkedOn: "2026-12-05" },
     notes: "Read by scripts/build_pubexchange_prices.py into data/uk_prices/pubexchange.json, carried into the bundle as `listing-site` rows.",
+  },
+  ...pubPintSources,
+  {
+    id: "pint-prices-com",
+    label: "Pint Prices",
+    url: "https://www.pint-prices.com/",
+    publicListingPath: /^\/(?:static\/sitemap\.xml|borough-results\/[\p{L} -]+|pub\/[^/?#]+\/[^/?#]+\/?)?$/u,
+    kind: "price-listing",
+    firstParty: false,
+    nonFirstPartyException:
+      "Pint Prices authorised automated collection and commercial reuse of public pub prices. Keep the drink, amount, measure if stated, venue, source and date. Exclude reviews, personal data and images.",
+    access: {
+      allowed: true,
+      checkedOn: "2026-12-19",
+      evidence: "The owner confirmed the live permission on 19 December 2026. The public map, sitemap and individual pub pages passed the robots check.",
+    },
+    notes: "Match each pub to its own listing. A leaderboard position does not state a serving size. Keep the July archive and its dates separate.",
+  },
+  {
+    id: "spooners-uk",
+    label: "Spooners",
+    url: "https://chneau.github.io/spooners/",
+    publicListingPath: /^\/spooners\/(?:data\.json|\?venue=[1-9]\d*)?$/,
+    kind: "price-listing",
+    firstParty: false,
+    nonFirstPartyException:
+      "Spooners authorised automated collection and commercial reuse of its public pub prices. Use venue and drink facts only. Exclude other projects hosted on this domain.",
+    access: {
+      allowed: true,
+      checkedOn: "2026-12-19",
+      evidence: "The owner confirmed permission on 19 December 2026. The public map and its price file passed the robots check.",
+    },
+    notes: "Keep the outlet reference, GBP amount, printed portion and the branch snapshot date. Keep conditional offers separate from regular drinks.",
+  },
+  {
+    id: "guinness-index-uk",
+    label: "Guinness Index",
+    url: "https://spoons.jackburgess.co.uk/",
+    publicListingPath: /^\/(?:assets\/index-[a-z0-9_-]+\.js)?$/,
+    kind: "price-listing",
+    firstParty: false,
+    nonFirstPartyException:
+      "Jack Burgess's Guinness Index authorised automated collection and commercial reuse of public pub prices. Use only the outlet facts, dated snapshot and Guinness pint price.",
+    access: {
+      allowed: true,
+      checkedOn: "2026-12-19",
+      evidence: "The owner confirmed permission on 19 December 2026. The index permits public reads in robots.txt.",
+    },
+    notes: "Use each UK branch's own GBP price. Preserve the snapshot time. Never copy the application code.",
   },
   {
     id: "pints-lol-uk",

@@ -4,11 +4,11 @@
   "all": {
     "cheapMaxGbp": 5.35,
     "averageMaxGbp": 6.35,
-    "sampleSize": 1836
+    "sampleSize": 1890
   },
   "cities": {
     "birmingham": {
-      "cheapMaxGbp": 4.65,
+      "cheapMaxGbp": 4.35,
       "averageMaxGbp": 5.45,
       "sampleSize": 77
     },
@@ -20,12 +20,12 @@
     "cambridge": {
       "cheapMaxGbp": 5.8,
       "averageMaxGbp": 6.6,
-      "sampleSize": 36
+      "sampleSize": 37
     },
     "glasgow": {
-      "cheapMaxGbp": 4.65,
+      "cheapMaxGbp": 4.55,
       "averageMaxGbp": 5.5,
-      "sampleSize": 83
+      "sampleSize": 84
     },
     "leeds": {
       "cheapMaxGbp": 4.55,
@@ -33,19 +33,19 @@
       "sampleSize": 70
     },
     "liverpool": {
-      "cheapMaxGbp": 4.19,
+      "cheapMaxGbp": 4,
       "averageMaxGbp": 4.99,
       "sampleSize": 69
     },
     "london": {
       "cheapMaxGbp": 5.65,
       "averageMaxGbp": 6.5,
-      "sampleSize": 1256
+      "sampleSize": 1307
     },
     "manchester": {
       "cheapMaxGbp": 4.9,
       "averageMaxGbp": 6,
-      "sampleSize": 108
+      "sampleSize": 109
     },
     "oxford": {
       "cheapMaxGbp": 5.5,
@@ -57,14 +57,14 @@
     "bath": 21,
     "birmingham": 77,
     "bristol": 59,
-    "cambridge": 36,
+    "cambridge": 37,
     "durham": 10,
-    "glasgow": 83,
+    "glasgow": 84,
     "leeds": 70,
     "liverpool": 69,
     "llandudno": 14,
-    "london": 1256,
-    "manchester": 108,
+    "london": 1307,
+    "manchester": 109,
     "oxford": 33
   }
 }

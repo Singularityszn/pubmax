@@ -12,6 +12,7 @@ export function fetchBoundedHarvestResource(input: {
   requestDelayMs?: (url: string) => number;
   expectedContentTypes: readonly string[];
   maxBytes: number;
+  maxPdfBytes?: number;
   timeoutMs?: number;
   maxRedirects?: number;
   headers?: Record<string, string>;

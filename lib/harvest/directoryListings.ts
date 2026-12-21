@@ -1,9 +1,14 @@
 import { listingBundleDrinkFields } from "@/lib/bundleDrinkFields";
 import { harvestSource, isHarvestableDrinkUpdateUrl, openDataSourceUrl } from "@/lib/harvest/sourcePolicy";
 import { isValidObservedAt } from "@/lib/priceUpdateRowShape";
+import { branchMenuRows, type BranchMenuPack } from "@/lib/harvest/branchMenuListings";
+import { pintPageListings, type PintPagePack } from "@/lib/harvest/pintPageListings";
 import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
 
 export const DIRECTORY_LISTINGS = [
+  { sourceId: "london-pint-finder", publisher: "London Pint Finder", file: "london_pint_finder.json" },
+  { sourceId: "pint-tracker-ni", publisher: "Pint Tracker", file: "pint_tracker_ni.json" },
+  { sourceId: "pinpint-uk", publisher: "PinPint", file: "pinpint_uk.json" },
   { sourceId: "unipints-uk", publisher: "UniPints", file: "unipints.json" },
   { sourceId: "whoozgot-uk", publisher: "WhoozGot", file: "whoozgot.json" },
 ] as const;
@@ -17,12 +22,59 @@ type DirectoryPrice = {
   priceGbp: number;
   observedAt: string;
   checkedAge: string;
+  currency?: string;
+  receiptSha256?: string;
+  basis?: string;
+  dateBasis?: string;
+  headlineStatus?: string;
+  additional?: boolean;
+  reportCount?: number;
+  osmId?: string;
   readAt: string;
 };
 
 type DirectoryPack = { sourceId: string; source: string; readAt: string; rows: DirectoryPrice[] };
 
-/** The printed age is rounded. Keep the source read separate from the conservative price date. */
+function londonMenuMatches(row: DirectoryPrice, path: string) {
+  const osm = /^(node|way|relation)\/([1-9]\d*)$/.exec(row.osmId ?? "");
+  if (!osm || !path.endsWith("-" + osm[1] + osm[2] + "/")) return false;
+  const ref = osm[1]![0]! + osm[2]!;
+  // O'Neills at 37-38 Great Marlborough Street moved from its building to a
+  // venue node. The reviewed pair is the only exception to the exact OSM ID.
+  const redrawn = path === "/pub/oneills-way54666911/" && row.venueId === "venue-uk-n14178744656";
+  if (row.venueId.startsWith("venue-uk-") && row.venueId !== "venue-uk-" + ref && !redrawn) return false;
+  if (row.currency !== "GBP" || !/^[a-f0-9]{64}$/.test(row.receiptSha256 ?? "") ||
+      Math.round(row.priceGbp * 100) / 100 !== row.priceGbp) return false;
+  if (!/^(?:Pint|Glass|Bottle|Flight|Paddle|Cocktail|Not stated|(?:200|250|275|330|355|440|500|538|550)ml)$/.test(row.servingSize)) return false;
+  if (row.headlineStatus !== "exact" && row.headlineStatus !== "approx") return false;
+  const pint = row.servingSize === "Pint";
+  if (row.additional !== undefined && (row.additional !== true || !pint || row.category !== "beer")) return false;
+  if (pint && (row.headlineStatus !== "exact" || (row.category !== "beer" && row.category !== "other"))) return false;
+  if (row.basis === "headline" || row.basis === "other-drinks") {
+    return row.headlineStatus === "exact" && row.dateBasis === "read" && row.observedAt === row.readAt && row.checkedAge === "Page read" &&
+      (row.basis !== "headline" || pint);
+  }
+  // A packaged menu can carry an estimated headline, even in its structured data.
+  if (row.dateBasis !== undefined || !/^\d{4}-\d{2}-\d{2}$/.test(row.observedAt) ||
+      row.checkedAge !== "Menu as of " + row.observedAt) return false;
+  return row.basis === "packaged-menu" ? !pint : row.basis === "draught-menu" && row.headlineStatus === "exact";
+}
+
+function ukReportMatches(sourceId: string, row: DirectoryPrice, path: string) {
+  if (row.currency !== "GBP" || !/^[a-f0-9]{64}$/.test(row.receiptSha256 ?? "")) return false;
+  if (sourceId === "pint-tracker-ni") {
+    return path !== "/pubs/northern-ireland" && row.basis === "pint" && row.category === "beer" && row.servingSize === "Pint";
+  }
+  const osm = /^(node|way|relation)\/(\d+)$/.exec(row.osmId ?? "");
+  if (!osm) return false;
+  const ref = osm[1]![0]! + osm[2]!;
+  if (!path.endsWith("-osm" + ref + "/") || (row.venueId.startsWith("venue-uk-") && row.venueId !== "venue-uk-" + ref)) return false;
+  if (row.basis === "named") return row.servingSize === "Not stated";
+  return row.basis === "pint" && row.reportCount === 1 && row.category === "beer" &&
+    row.drinkLabel === "Beer" && row.servingSize === "Pint";
+}
+
+/** Keep the reported date or conservative age separate from the page read. */
 export function directoryPriceRows(pack: DirectoryPack, sourceId: string): DirectoryPrice[] {
   const source = harvestSource(sourceId);
   if (!source?.access.allowed || source.kind !== "price-listing" || pack.sourceId !== sourceId ||
@@ -36,6 +88,8 @@ export function directoryPriceRows(pack: DirectoryPack, sourceId: string): Direc
     try {
       const url = openDataSourceUrl(sourceId, row.sourceUrl);
       if (url.search || url.hash) return false;
+      if (sourceId === "london-pint-finder") return londonMenuMatches(row, url.pathname);
+      if (sourceId === "pinpint-uk" || sourceId === "pint-tracker-ni") return ukReportMatches(sourceId, row, url.pathname);
       return sourceId === "unipints-uk"
         ? /^\/(?:pubs|pints)\/[a-z0-9-]+\/?$/.test(url.pathname) && row.servingSize === "Pint"
         : sourceId === "whoozgot-uk" && /^\/venue\/[a-z0-9-]+\/?$/.test(url.pathname);
@@ -45,24 +99,37 @@ export function directoryPriceRows(pack: DirectoryPack, sourceId: string): Direc
   });
 }
 
-/** A curated menu can display only the exact observations reviewed for its own venue. */
-export function directoryMenuIndex(packs: DirectoryPack[]) {
-  const byVenue = new Map<string, { fact: DirectoryPrice; publisher: string }[]>();
-  for (const pack of packs) {
-    for (const fact of directoryPriceRows(pack, pack.sourceId)) {
+type MenuFact = Omit<DirectoryPrice, "readAt" | "checkedAge" | "servingSize"> & { servingSize?: string };
+
+type Quote = Pick<UkPriceBundleRow, "sourceUrl" | "drinkLabel" | "category" | "servingSize" | "priceGbp" | "observedAt">;
+
+function quoteKey(publisher: string, fact: Quote, subtype?: string): string {
+  return JSON.stringify([publisher, fact.sourceUrl, fact.drinkLabel, fact.category, fact.servingSize,
+    fact.priceGbp, fact.observedAt, subtype]);
+}
+
+/** Index the reviewed facts once, then match a venue's bundle rows in linear time. */
+export function directoryMenuIndex(packs: DirectoryPack[], menus: BranchMenuPack[] = [], pages?: PintPagePack) {
+  const byVenue = new Map<string, Set<string>>();
+  const subtypeCache = new Map<string, string | null>();
+  function add(publisher: string, rows: MenuFact[]) {
+    for (const fact of rows) {
       if (fact.venueId.startsWith("venue-uk-")) continue;
-      const rows = byVenue.get(fact.venueId) ?? [];
-      rows.push({ fact, publisher: pack.source });
-      byVenue.set(fact.venueId, rows);
+      const accepted = byVenue.get(fact.venueId) ?? new Set<string>();
+      const { drinkSubtype } = listingBundleDrinkFields(fact, fact.category, subtypeCache);
+      accepted.add(quoteKey(publisher, fact, drinkSubtype));
+      byVenue.set(fact.venueId, accepted);
     }
   }
+  for (const pack of packs) add(pack.source, directoryPriceRows(pack, pack.sourceId));
+  if (pages) add(pages.source, pintPageListings(pages));
+  for (const pack of menus) add(pack.source, branchMenuRows(pack, pack.sourceId, true));
   return {
     has: (venueId: string) => byVenue.has(venueId),
-    matches: (row: UkPriceBundleRow) => byVenue.get(row.venueId)?.some(({ fact, publisher }) =>
-      row.lane === "listing-site" && row.standing === "listed" && row.publisher === publisher &&
-      row.sourceUrl === fact.sourceUrl && row.drinkLabel === fact.drinkLabel && row.category === fact.category &&
-      row.priceGbp === fact.priceGbp && row.servingSize === fact.servingSize && row.observedAt === fact.observedAt &&
-      row.drinkSubtype === listingBundleDrinkFields(fact, fact.category).drinkSubtype,
-    ) ?? false,
+    matches: (row: UkPriceBundleRow) => {
+      if (row.lane !== "listing-site" || row.standing !== "listed" || !row.publisher ||
+          !row.sourceUrl || !row.drinkLabel) return false;
+      return byVenue.get(row.venueId)?.has(quoteKey(row.publisher, row, row.drinkSubtype)) ?? false;
+    },
   };
 }
