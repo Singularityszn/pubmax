@@ -29,8 +29,7 @@
   text-underline-offset: 4px;
 }
 .planStopLink::after { content: ""; position: absolute; inset: -8px 0; border-radius: var(--radius-sm); }
-.planStopLink:focus-visible { outline: none; }
-.planStopLink:focus-visible::after { outline: 2px solid currentColor; }
+.planStopLink:focus-visible { outline-color: currentColor; }
 @media (hover: hover) and (pointer: fine) {
   .planStopLink:hover { text-decoration-color: currentColor; }
 }
