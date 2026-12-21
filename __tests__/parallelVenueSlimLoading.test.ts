@@ -6,6 +6,7 @@ vi.mock("@/lib/offlineCache", () => ({
 }));
 
 import { bundlePricesForCategory, bundleRowsByVenue, parseUkPriceBundleRows } from "@/lib/ukPriceBundle";
+import { confirmedPubClosure } from "@/lib/verifiedClosedPubs";
 import { loadSlimVenuesFromPathResult } from "@/lib/venuesSlim";
 import { isBirminghamMembersClub } from "@/scripts/build_city_slim_index.mjs";
 
@@ -41,7 +42,8 @@ describe("Parallel venues in runtime city packs", () => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(pack))));
     const loaded = await loadSlimVenuesFromPathResult(`/parallel-test/${city}`, { expectedRevision: pack.revision });
     expect(loaded.status).toBe("ready");
-    expect(loaded.rows).toHaveLength(pack.rows.length);
+    const open = pack.rows.filter((row: { id: string }) => !confirmedPubClosure(row.id));
+    expect(loaded.rows).toHaveLength(open.length);
     for (const venue of discoveries.venues) {
       const match = loaded.rows.find((row) => row.id === venue.id);
       if (city === "birmingham" && isBirminghamMembersClub(venue)) {
