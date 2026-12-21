@@ -17,7 +17,9 @@ import LogInPublicDay from "@/components/pintdrop/LogInPublicDay";
 import { useVenueShare } from "@/components/map/inspector/useVenueShare";
 import { OgPintReceipt } from "@/lib/ogPintReceipt";
 import { buildPintReceipt, buildReceiptShareText, buildPersonalReceiptShareText } from "@/lib/pintReceipt";
-import type { Venue } from "@/lib/venues";
+import type { Filters, Venue } from "@/lib/venues";
+import { encodeDrinkLensSearch } from "@/lib/crawlUrl";
+import { venueShareLens } from "@/lib/venueShareLens";
 import { summonShareText, summonText } from "@/lib/summonMates";
 import { summonPriceSentence, type SummonPriceEvidence } from "@/lib/summonPrice";
 import { LOG_IN_PUBLIC_FEED_HREF } from "@/lib/logInPublicDrops";
@@ -166,7 +168,11 @@ describe("price views omit evidence while preserving their answer", () => {
       const logged = { priceGbp: 4.7, atMs: Date.now() - 86_400_000 };
       const venue = { id: "v", name: "The Dog", kind: "pub", cheapestPrice: 6.5 } as Venue;
       const { shareVenue } = useVenueShare(venue, logged);
-      const coffee = useVenueShare(venue, logged, "", { experienceLens: "all", drinkLensCategory: "coffee", lensPrice: flatWhite });
+      const typedFilters = { drinkCategory: "coffee", drinkBrand: "", drinkSubtype: "", topShelfOnly: false } as Filters;
+      const coffee = useVenueShare(venue, logged, "", venueShareLens({
+        experienceLens: "all", drinkLensCategory: "coffee", lensPrice: flatWhite,
+        drinkLensSearch: encodeDrinkLensSearch(typedFilters, 500),
+      }));
       return <><button onClick={shareVenue}>Share</button><button onClick={coffee.shareVenue}>Share coffee</button></>;
     }
     const startPath = `${window.location.pathname}${window.location.search}`;
@@ -178,7 +184,8 @@ describe("price views omit evidence while preserving their answer", () => {
         text: "The Dog. £4.70 a pint. On the PUBMAXX map.",
         url: new URL("/map?sel=v", window.location.origin).toString(),
       });
-      window.history.replaceState(null, "", "/map?drink=coffee&drinkMax=5.00&sel=v&q=dog&mode=build");
+      // The address lags the typed choice and holds keys the link must not carry.
+      window.history.replaceState(null, "", "/map?drink=soft-drink&sub=soft-drink-tea&drinkMax=9.00&sel=v&q=dog");
       await act(async () => host.querySelectorAll("button")[1]!.click());
       expect(share).toHaveBeenLastCalledWith({
         title: "The Dog",

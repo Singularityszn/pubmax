@@ -202,7 +202,7 @@ import { useCuratedCrawlHydration } from "@/components/map/pubmap/useCuratedCraw
 import type { CuratedCrawlHydration } from "@/lib/mapSeedCrawl";
 import { planStopsToRouteVenues } from "@/lib/activePlanRoute";
 import { explicitBeerForStops, seedCrawlState, useCrawlUrlSync } from "@/components/map/useCrawlUrl";
-import { unpricedPlanDrink, type AltCrawlStyle } from "@/lib/crawlUrl";
+import { encodeDrinkLensSearch, unpricedPlanDrink, type AltCrawlStyle } from "@/lib/crawlUrl";
 import {
 clearFavoritePint, setFavoritePint as persistFavoritePint
 } from "@/lib/favoritePint";
@@ -3478,7 +3478,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
     );
     // The favourite-pint view prices one beer, and the comparison prices the cheapest pint, so it stays hidden there.
     const cheaperNearby = pairedPint || experienceLens === "food" || (activeLensPrices === null && favoriteBeer) ? null : <VenueCheaperNearby venue={selectedVenue} venues={canvasVenues} lensPrices={activeLensPrices} signals={venueSignals} zoneIndex={zoneIndex} onSelectVenue={selectVenue} />;
-    return { actionSummary, phonePrice, cheaperNearby, retryDetail: selectedDetailStatus === "unavailable" ? retrySelectedVenueDetail : undefined };
+    return { actionSummary, phonePrice, cheaperNearby, retryDetail: selectedDetailStatus === "unavailable" ? retrySelectedVenueDetail : undefined, shareDrinkLensSearch: encodeDrinkLensSearch(filters, drinkMaxPence) };
   }
 
   function renderVenuePanel() {

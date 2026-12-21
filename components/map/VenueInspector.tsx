@@ -47,6 +47,7 @@ import {
 import { useInspectorTabs } from "./inspector/useInspectorTabs";
 import { usePresence } from "./inspector/usePresence";
 import { useVenueShare } from "./inspector/useVenueShare";
+import { venueShareLens } from "@/lib/venueShareLens";
 import PubSaveReturn from "@/components/savedpubs/PubSaveReturn";
 import VenueInspectorHeader from "./inspector/VenueInspectorHeader";
 import { loadVenueOverview } from "./loadVenueSheet";
@@ -111,6 +112,8 @@ type VenueInspectorProps = {
   shareLoggedPintGbp?: number | null;
   /** Epoch ms for shareLoggedPintGbp. */
   shareLoggedAt?: number | null;
+  /** The map's drink lens keys from typed state (encodeDrinkLensSearch), for the share link. */
+  shareDrinkLensSearch?: string;
   onSelectVenue?: (id: string) => void;
   /** Why the last "Make it Stop 1" could not hand the pub to Plan, or null. */
   acceptanceError?: string | null;
@@ -228,6 +231,7 @@ export default function VenueInspector({
   disputedPrice,
   shareLoggedPintGbp = null,
   shareLoggedAt = null,
+  shareDrinkLensSearch = "",
   onSelectVenue,
   acceptanceError = null,
   initialTab = DEFAULT_TAB,
@@ -359,8 +363,8 @@ export default function VenueInspector({
   const menuOpened = useTabOpened(tab === "menu");
   const pintsOpened = useTabOpened(tab === "pints");
   const shareLens = useMemo(
-    () => ({ experienceLens, drinkLensCategory, lensPrice }),
-    [experienceLens, drinkLensCategory, lensPrice],
+    () => venueShareLens({ experienceLens, drinkLensCategory, drinkLensSearch: shareDrinkLensSearch, lensPrice }),
+    [experienceLens, drinkLensCategory, shareDrinkLensSearch, lensPrice],
   );
   const { currentShareFeedback, shareVenue } = useVenueShare(venue, {
     priceGbp: shareLoggedPintGbp,

@@ -169,6 +169,13 @@ function encodeDrinkLens(params: URLSearchParams, state: CrawlUrlState) {
   encodeDrinkMax(params, encodedCategory, state.drinkMaxPence);
 }
 
+/** The drink lens keys alone, from typed state, as a shared map link encodes them. */
+export function encodeDrinkLensSearch(filters: Filters, drinkMaxPence: number | null): string {
+  const params = new URLSearchParams();
+  encodeDrinkLens(params, { mode: "suggest", filters, builtIds: [], selectedVenueId: "", drinkMaxPence });
+  return params.toString();
+}
+
 export function appendCrawlStyle(params: URLSearchParams, style?: AltCrawlStyle) {
   if (style && style !== "pint") params.set("alt", style);
   else params.delete("alt");
