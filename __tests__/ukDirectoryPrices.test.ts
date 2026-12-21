@@ -34,7 +34,8 @@ describe("UK directory prices", () => {
     const id = "venue-lds-18lkfa6";
     const { byVenue } = await ukPriceBundleRowsByVenue();
     expect(currentBaseListedPint(byVenue.get(id) ?? [])).toMatchObject({
-      drinkLabel: "Bud Light", priceGbp: 1.99, servingSize: "Pint", publisher: "UniPints", observedAt: "2026-08-16",
+      drinkLabel: "Bud Light", priceGbp: 1.99, servingSize: "Pint", publisher: "Spooners",
+      observedAt: "2026-11-19T22:04:14.107+00:00",
     });
     const updates = await curatedVenuePriceUpdatesFor({ id, prices: [] });
     expect(updates?.drink).toContainEqual(expect.objectContaining({
@@ -56,10 +57,17 @@ describe("UK directory prices", () => {
     }));
   });
 
-  it("binds the price, day, measure and drink to the reviewed owner", async () => {
+  it("binds the price, day, measure and drink to the reviewed owner", () => {
     const index = directoryMenuIndex([uniPints]);
-    const { byVenue } = await ukPriceBundleRowsByVenue();
-    const row = byVenue.get("venue-lds-18lkfa6")!.find((item) => item.drinkLabel === "Bud Light")!;
+    // The newer branch menu now supersedes this observation in the public bundle.
+    const rows: UkPriceBundleRow[] = [];
+    addListingSiteRows(directoryPriceRows(uniPints, uniPints.sourceId), {
+      owners: new Map(), servedRefs: new Set(),
+      report: { droppedRefusedHost: 0, droppedUnresolvedVenue: 0, droppedOlderThanOnRecord: 0 },
+      listing: { sourceId: uniPints.sourceId, publisher: uniPints.source }, push: row => rows.push(row),
+    });
+    const row = rows.find(item => item.venueId === "venue-lds-18lkfa6" && item.drinkLabel === "Bud Light")!;
+    expect(row).toMatchObject({ publisher: "UniPints", observedAt: "2026-08-16", priceGbp: 1.99, servingSize: "Pint" });
     expect(index.matches(row)).toBe(true);
     for (const change of [
       { venueId: "venue-lds-khovpd" }, { drinkLabel: "Budweiser" }, { servingSize: "Half pint" },
