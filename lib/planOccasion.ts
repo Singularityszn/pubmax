@@ -9,7 +9,7 @@ import { isSoftPlanOccasionId } from "@/lib/planOccasionIds";
 import { DESCRIBE_FIRST_CHIPS } from "@/lib/describeFirstChips";
 import { cleanText } from "@/lib/textClean";
 import { PLAN_DESCRIBE_PARAM, PLAN_OCCASION_PARAM, PLAN_QUERY_PARAM } from "@/lib/mapArrivalParams";
-export { PLAN_DESCRIBE_PARAM, PLAN_OCCASION_PARAM, PLAN_QUERY_PARAM } from "@/lib/mapArrivalParams";
+export { PLAN_QUERY_PARAM } from "@/lib/mapArrivalParams";
 
 import type { SoftPlanOccasionId } from "@/lib/planOccasionIds";
 export { SOFT_PLAN_OCCASION_IDS, type SoftPlanOccasionId } from "@/lib/planOccasionIds";

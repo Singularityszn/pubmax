@@ -16,8 +16,8 @@ import { runnerShotDir } from "./helpers/runnerShotDir";
 //
 // What no browser test can prove: that iOS now offers the photo library. The
 // sheet `capture` suppressed belongs to the operating system, and Playwright
-// never opens it. That half is fenced on the source in
-// __tests__/profilePhotoPicker.test.ts.
+// never opens it. __tests__/profilePhotoPicker.test.ts checks the input that
+// each photo button opens.
 
 const VIEWPORT = { width: 390, height: 844 };
 const SHOT_DIR = runnerShotDir("pubmax-photo-crop");
