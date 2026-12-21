@@ -1400,9 +1400,10 @@ function FoodEndingPicker({
           })}
         </ul>
       ) : null}
-      {terminals?.length && terminals.every((terminal) => lateFoodHasClosed(terminal, now)) ? (
-        <button type="button" className="nightCard__quietButton" onClick={(event) => press(event, retry)}>
-          Check for food that is open
+      {/* Always here with the list. If it came when a place closes, it would push the link below it down. */}
+      {terminals?.length ? (
+        <button type="button" className="nightCard__quietButton" onClick={(event) => press(event, retry)} disabled={saving}>
+          Check late food again
         </button>
       ) : null}
       <Link<string> className="nightCard__endingLink" href={mapHref}>

@@ -326,6 +326,20 @@ html:has(.nightPill) {
   background: color-mix(in srgb, var(--ink) 5%, transparent);
 }
 
+.nightCard__foodPicker {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+}
+
+.nightCard__foodPicker > * {
+  margin: 0;
+}
+
+.nightCard__foodPicker > ul {
+  justify-self: stretch;
+}
+
 .nightCard__foodStatus {
   display: grid;
   gap: 6px;

@@ -277,17 +277,16 @@ describe("a food read that has not answered, or that failed", () => {
       expect(moments("late_food_added")).toHaveLength(1);
     });
 
-    it("reads again only when the person asks, after every place has closed", async () => {
+    it("reads again only when the person asks", async () => {
       answer = [early];
       await show(<NightModeCard />);
       await shows("The Early Burger");
-      expect(container.textContent).not.toContain("Check for food that is open");
 
       await at("21:00");
       expect(rows()).toHaveLength(1);
       expect(reads).toBe(1);
       answer = [];
-      await tap("Check for food that is open");
+      await tap("Check late food again");
       await shows("No late food worth");
       expect(rows()).toHaveLength(0);
       expect(moments("late_food_viewed")).toEqual([["late_food_viewed", { resultBand: "1-3" }], ["late_food_viewed", { resultBand: "0" }]]);
