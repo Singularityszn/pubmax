@@ -235,13 +235,12 @@ export function holdGuestPlanForLink(local: DraftStorage | null, session: DraftS
   try {
     const failed = readLinkPlan(local);
     local?.removeItem(PLAN_LINK_SIGN_IN_KEY);
-    // The link did not work, and its own tab asks for another one.
-    if (failed && tabOpenedLink(session, failed.attempt)) {
-      local?.setItem(PLAN_LINK_SIGN_IN_KEY, JSON.stringify({ ...failed, attempt, expiresAt } satisfies LinkPlan));
-      return;
-    }
     const plan = readMarker(session)?.plan;
-    if (plan) local?.setItem(PLAN_LINK_SIGN_IN_KEY, JSON.stringify({ attempt, expiresAt, plan, tab: copy(session, PLAN_HANDOFF_SESSION_KEYS) } satisfies LinkPlan));
+    const tab = copy(session, PLAN_HANDOFF_SESSION_KEYS);
+    // The link did not work, and its own tab asks for another one. A Plan made in that tab since then goes first.
+    if (failed && tabOpenedLink(session, failed.attempt) && !(plan && Object.keys(tab).length > 0)) {
+      local?.setItem(PLAN_LINK_SIGN_IN_KEY, JSON.stringify({ ...failed, attempt, expiresAt } satisfies LinkPlan));
+    } else if (plan) local?.setItem(PLAN_LINK_SIGN_IN_KEY, JSON.stringify({ attempt, expiresAt, plan, tab } satisfies LinkPlan));
   } catch { /* The sign-in can still proceed. */ }
 }
 

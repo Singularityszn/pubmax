@@ -311,6 +311,21 @@ describe("a guest's Plan in this tab", () => {
       expect(local.getItem("pubmax:plan-route-draft:v2")).toBe("guest route");
     });
 
+    it.each(["a link that failed", "a sign-in that a reload cut short"])("is the one that the asking tab shows now, not the one from before %s in it", async (earlier) => {
+      const { local, session } = guestTab(false);
+      let tab = session;
+      if (earlier === "a link that failed") tab = await openLink(local, askForLink(local, session), null);
+      else {
+        keepGuestPlanForSignIn(local, session);
+        holdGuestPlanForTabSignIn(local, session, token("user-a"));
+      }
+      tab.setItem(REQUEST, "newer request");
+      local.setItem(ROUTE, "newer route");
+      showTabPlan(local, tab, { [ROUTE]: "newer route" });
+      const opened = await openLink(local, askForLink(local, tab), "user-a");
+      expect([opened.getItem(REQUEST), local.getItem(ROUTE)]).toEqual(["newer request", "newer route"]);
+    });
+
     it("is there whichever tab signs in first, and a stranger in the tab of a failed link gets nothing", async () => {
       const { local, session } = guestTab(false);
       const link = askForLink(local, session);
