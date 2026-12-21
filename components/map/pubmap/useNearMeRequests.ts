@@ -19,7 +19,7 @@ export type PendingNearMeRequest = NearMeRequest & { location: UserLocation } & 
 
 /** After an answer the map asks the device again. A first answer may be a recent position. */
 function requestPosition(last: NearMeFix | null, onFix: (fix: NearMeFix) => void, onError: PositionErrorCallback): void {
-  if (last) renewMapReaderLocationWatch();
+  renewMapReaderLocationWatch();
   requestNearMePosition(last, onFix, onError);
 }
 
