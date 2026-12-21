@@ -13,3 +13,6 @@
 .planComposerRecovery :is(h1, h2) { margin: 0; font-size: clamp(1.5rem, 2.5vw, 2rem); line-height: 1.15; }
 .planComposerRecovery p { margin: 0; }
 .planComposerRecovery__actions { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+/* The create sheet covers the page, so under a question it opens in the page instead. */
+.planComposerRecovery ~ div > .planCreateOverlay { position: static; }
+.planComposerRecovery:has(~ div > .planCreateOverlay) { width: 100%; max-width: 960px; }
