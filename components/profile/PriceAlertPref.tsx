@@ -100,7 +100,8 @@ function PriceAlertAreaSelect({
 
 function alertExplanation(areaSlug: string): string {
   const area = areaSlug ? AREAS.find((item) => item.slug === areaSlug) : null;
-  return `Get a notification when a new pint price is under £5 within about 10 minutes walk of ${area?.name ?? "your chosen area"} centre. You can get one alert per area each day. We store the area, not your location.`;
+  const place = area ? `in ${area.name}` : "in your chosen area";
+  return `This alert checks new pint prices below £5 ${place} within an estimated 10-minute walk from its centre. This is not a routed walk. The limit is one alert per selected area each London calendar day. It uses the area centre, not your live location. Your browser may block notifications.`;
 }
 
 function GuestPriceAlert({
@@ -117,12 +118,13 @@ function GuestPriceAlert({
   const next = area ? priceAlertSignInReturnTo(venueId, area) : null;
   return (
     <div className="priceAlertPreference">
-      <h3>Pints under £5 near you</h3>
+      <h3>Price alerts for local pints</h3>
+      <p>Choose a London area for the existing under-£5 pint alert. We do not use your live location.</p>
       <PriceAlertAreaSelect value={area} onChange={onAreaChange} />
-      <p>{alertExplanation(area)}</p>
+      {area ? <p>{alertExplanation(area)}</p> : <p>Choose an area to see how this alert works.</p>}
       {next ? (
         <>
-          <p>Sign in to keep this alert. We bring you back to {venueName} with {AREAS.find((item) => item.slug === area)?.name} picked, then you turn it on.</p>
+          <p>An account lets you keep and change this alert with your other preferences. Sign in or create an account to return to {venueName} with {AREAS.find((item) => item.slug === area)?.name} selected. The alert stays off until you choose Turn alert on.</p>
           <div className="priceAlertActions"><SignInButton next={next} /></div>
         </>
       ) : null}
@@ -199,17 +201,22 @@ function AccountPriceAlert({
       let body: object = { enabled: false };
       if (!turnOff) {
         if (isNativeApp()) {
-          setNotice("Price alerts are available on the web. On iPhone, add PUBMAXX to your Home Screen.");
+          setNotice("Price alerts need a supported web browser. You can still save pubs to Want to Visit.");
           return;
         }
-        if (webPushSupport() !== "supported") {
-          setNotice("Price alerts need web notifications. Check your browser and notification settings.");
+        const pushSupport = webPushSupport();
+        if (pushSupport === "unsupported") {
+          setNotice("Price alerts need a browser that supports notifications. You can still save pubs to Want to Visit.");
+          return;
+        }
+        if (pushSupport === "blocked") {
+          setNotice("Notifications are blocked in this browser. Change its settings to enable alerts. You can still save pubs to Want to Visit.");
           return;
         }
         const token = await registerWebPush(signal, undefined, async () => true);
         if (!ownsSession()) return;
         if (!token) {
-          setNotice("Could not enable notifications. Check this browser's notification settings.");
+          setNotice("Notification setup did not finish. Check this browser's settings. You can still save pubs to Want to Visit.");
           return;
         }
         body = { area, thresholdPence: PRICE_ALERT_THRESHOLD_PENCE, token };
@@ -225,7 +232,7 @@ function AccountPriceAlert({
       }
       setEnabled(!turnOff);
       setPending(!turnOff && result.status === "pending");
-      setNotice(turnOff ? "Price alert off." : result.status === "pending" ? "Alerts start shortly." : "Price alert on for this device.");
+      setNotice(turnOff ? "Price alert off." : result.status === "pending" ? "Alert setup is pending." : "Price alert is on for this device.");
     } catch {
       if (ownsSession()) setNotice("Could not save your price alert. Try again.");
     } finally {
@@ -250,7 +257,7 @@ function AccountPriceAlert({
           </div>
         </div>
       )}
-      {!gate && <p role="status">{readNotice || notice || (pending ? "Alerts start shortly." : enabled ? "Price alert on." : "Price alert off.")}</p>}
+      {!gate && <p role="status">{readNotice || notice || (pending ? "Alert setup is pending." : enabled ? "Price alert is on." : "Price alert off.")}</p>}
       {readState === "failed" && <Button variant="secondary" type="button" onClick={retryRead}>Try again</Button>}
     </div>
   );

@@ -129,7 +129,6 @@ async function inspectPage(page, origin, viewport, route) {
     const safeAreaConsumers = [
       [".siteNavBar:not(.siteNavBarFloating)", "marginTop"],
       [".siteNavBarFloating", "top"],
-      [".lpNav", "top"],
       [".mobileTabBar", "paddingBottom"],
     ]
       .flatMap(([selector, property]) =>

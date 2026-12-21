@@ -48,6 +48,7 @@ export function RowListItem({
   trailing,
   className,
   prefetch = false,
+  reloadDocument = false,
 }: {
   href?: Route;
   lead?: ReactNode;
@@ -58,12 +59,16 @@ export function RowListItem({
   trailing?: ReactNode;
   className?: string;
   prefetch?: boolean;
+  /** Let the browser handle a fragment that needs native :target behaviour. */
+  reloadDocument?: boolean;
 }) {
   return (
     <li className={["rowListItem", href ? "rowListItem--link" : null, className].filter(Boolean).join(" ")}>
       {lead ? <span className="rowListLead">{lead}</span> : null}
       <div className="rowListBody">
-        {href ? (
+        {href && reloadDocument ? (
+          <a href={href} className="rowListTitle rowListTitleLink">{title}</a>
+        ) : href ? (
           <Link<string> prefetch={prefetch} href={href} className="rowListTitle rowListTitleLink">
             {title}
           </Link>
