@@ -1,6 +1,9 @@
+import { getCity } from "@/lib/cities";
 import { requestsManualPlanEntry } from "@/lib/mapArrivalParams";
-import { explicitPlanCity, replacePlanCityInLocation } from "@/lib/planDestinationCity";
+import { explicitPlanArea, explicitPlanCity, replacePlanCityInLocation } from "@/lib/planDestinationCity";
+import { waitingDraftWords } from "@/lib/palPlanHandoff";
 import { parsePlanDescribeFromSearch, parsePlanHandoffQueryFromSearch } from "@/lib/planOccasion";
+import type { OnboardingAlternative } from "@/lib/planOnboardingRecovery";
 
 type UrlPrefill = {
   /** Any prefill the address carries: `occasion`, `describe` or `query`. */
@@ -40,19 +43,28 @@ export function describeAskFromLocation(): UrlPrefill {
 /** The reader's answer rides on the history entry, so a reload keeps it and a new link starts without one. */
 const ANSWER_KEY = "pubmaxPlanLink";
 
+type LinkCity = ReturnType<typeof explicitPlanCity>;
+
 type PlanLinkAnswer = {
   ask: string;
   answer: "kept" | "sent" | null;
   /** The link's own city, held back while the saved plan of another city is open. */
-  city: ReturnType<typeof explicitPlanCity>;
+  city: LinkCity;
+  /** The night area that named the city, when the link asked for one. */
+  area: string | null;
 };
 
 type SavedStop = { venueId?: string; venueName?: string };
 
-function readAnswer(ask: string | null): PlanLinkAnswer | null {
-  if (!ask || typeof window === "undefined") return null;
+function readEntry(): PlanLinkAnswer | null {
+  if (typeof window === "undefined") return null;
   const saved = (window.history.state as Record<string, unknown> | null)?.[ANSWER_KEY] as Partial<PlanLinkAnswer> | null | undefined;
-  return saved?.ask === ask ? { ask, answer: saved.answer ?? null, city: saved.city ?? null } : null;
+  return saved?.ask ? { ask: saved.ask, answer: saved.answer ?? null, city: saved.city ?? null, area: saved.area ?? null } : null;
+}
+
+function readAnswer(ask: string | null): PlanLinkAnswer | null {
+  const entry = readEntry();
+  return ask && entry?.ask === ask ? entry : null;
 }
 
 function writeAnswer(answer: PlanLinkAnswer | null): void {
@@ -64,13 +76,14 @@ export function planLinkKept(ask: string | null): boolean {
 }
 
 export function markPlanLink(ask: string | null, answer: "kept" | "sent"): void {
-  if (ask) writeAnswer({ ask, answer, city: readAnswer(ask)?.city ?? null });
+  const held = readAnswer(ask);
+  if (ask) writeAnswer({ ask, answer, city: held?.city ?? null, area: held?.area ?? null });
 }
 
-/** A saved plan opens only without another city in the address, so the link's city waits with its request. */
+/** A saved plan opens only without another city in the address, so the link's city and area wait with its request. */
 export function holdPlanLinkCity(ask: string | null): void {
   const city = explicitPlanCity(window.location.search);
-  if (ask && city) writeAnswer({ ask, answer: readAnswer(ask)?.answer ?? null, city });
+  if (ask && city) writeAnswer({ ask, answer: readAnswer(ask)?.answer ?? null, city, area: explicitPlanArea(window.location.search) });
   replacePlanCityInLocation(null);
 }
 
@@ -80,23 +93,71 @@ export function startPlanLink(ask: string | null): void {
   const held = readAnswer(ask);
   if (!held) return;
   writeAnswer(null);
-  if (held.city) replacePlanCityInLocation(held.city);
+  if (held.city) replacePlanCityInLocation(held.city, held.area);
+}
+
+/** A saved plan picked by name opens at once. A request that has not started goes on waiting beside it. */
+export function passPlanLink(waiting: string | null): void {
+  markPlanLink(waiting, "kept");
+  holdPlanLinkCity(waiting);
+}
+
+const cityRequest = (city: NonNullable<LinkCity>) => `A plan in ${getCity(city).displayName}`;
+
+/** The reader's own choice of city is already an answer, so a reload opens the plan it belongs to. */
+export function pickPlanCity(city: LinkCity): void {
+  replacePlanCityInLocation(city);
+  const { ask, handoffAsk } = describeAskFromLocation();
+  if (city && !handoffAsk) markPlanLink(ask || cityRequest(city), "sent");
+}
+
+/** The words a map question left in the tab for the city this address asks for, or asked for before the saved plan opened. */
+export function planLinkWords(draft: string | null, city: LinkCity): string | null {
+  return describeAskFromLocation().ask ? null : waitingDraftWords(draft, city ?? readEntry()?.city ?? null, true);
+}
+
+/** A pub the reader only accepted is not a route. */
+export function hasSavedRoute(stops: readonly SavedStop[], acceptedVenueId: string | null): boolean {
+  return stops.some((stop) => (stop.venueId || stop.venueName?.trim()) && stop.venueId !== acceptedVenueId);
 }
 
 /**
- * What a `/plan?query=` link does to the plan this browser holds: "ask" before
- * it replaces a saved route, or "open" the route it already made. Null when no
- * saved route is at stake. A pub the reader only accepted is not a route.
+ * What a `/plan` address asks for: its words, or its city alone when that city
+ * is not the saved plan's. A city that leaves every saved plan open asks nothing.
  */
-export function planLinkOverSavedRoute({ ask, savedAsk, stops, acceptedVenueId, otherCity }: {
+export function planLinkRequest({ ask, city, otherCity, savedRoute, alternative }: {
   ask: string | null;
+  city: LinkCity;
+  otherCity: boolean;
+  savedRoute: boolean;
+  alternative: OnboardingAlternative | null;
+}): string | null {
+  if (ask) return ask;
+  if (!city) {
+    const held = readEntry();
+    const waits = held?.city && held.answer !== "sent" && held.ask === cityRequest(held.city);
+    return waits && alternative?.currentRequestId !== held.ask ? held.ask : null;
+  }
+  const request = cityRequest(city);
+  const open = alternative?.currentRequestId === request && alternative.requestId === request;
+  return open || (otherCity && (savedRoute || alternative?.otherRequestId === request)) ? request : null;
+}
+
+/**
+ * What a `/plan` link does to the plan this browser holds: "ask" before it
+ * replaces a saved route, or "open" the route it already made. Null when no
+ * saved route is at stake.
+ */
+export function planLinkOverSavedRoute({ ask, sends, savedAsk, savedRoute, otherCity }: {
+  ask: string | null;
+  /** The planner starts on this ask by itself. Any other link only matters in another city. */
+  sends: boolean;
   savedAsk: string;
-  stops: readonly SavedStop[];
-  acceptedVenueId: string | null;
+  savedRoute: boolean;
   otherCity: boolean;
 }): "ask" | "open" | null {
-  if (!ask || !stops.some((stop) => (stop.venueId || stop.venueName?.trim()) && stop.venueId !== acceptedVenueId)) return null;
   const held = readAnswer(ask);
+  if (!ask || !savedRoute || !(sends || otherCity || held?.city)) return null;
   if (held?.answer === "sent") return "open";
   return savedAsk.trim() === ask && !otherCity && !held?.city ? "open" : "ask";
 }
