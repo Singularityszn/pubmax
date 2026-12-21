@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useReducer, useState, type ChangeEvent } from "react";
 
-import { authedActionFetch } from "@/lib/authedFetch";
+import { postMessage } from "@/lib/postMessage";
 import { readProviderAccountSignal } from "@/lib/authProviderRevision";
 import { errorMessageFrom, offlineOrMessage } from "@/lib/apiErrorMessage";
 import { MESSAGE_PHOTO_FAILED_LINE } from "@/lib/messageAttachments";
@@ -26,24 +26,9 @@ type Options = {
   onSignedOut: () => void;
 };
 
-function sendBody(post: object, attachment: PendingMessageAttachment | null): BodyInit {
-  if (attachment?.kind !== "photo") return JSON.stringify(post);
-  const form = new FormData();
-  form.append("post", JSON.stringify(post));
-  form.append("photo", attachment.file, "message-photo.jpg");
-  return form;
-}
-
-async function photoBytes(attachment: PendingMessageAttachment | null): Promise<Uint8Array | null> {
-  return attachment?.kind === "photo" ? new Uint8Array(await attachment.file.arrayBuffer()) : null;
-}
-
-function postMessage(address: string, post: object, attachment: PendingMessageAttachment | null, signal: AbortSignal) {
-  const body = sendBody(post, attachment);
-  return authedActionFetch(address, {
-    method: "POST", body, signal,
-    ...(typeof body === "string" ? { headers: { "content-type": "application/json" } } : {}),
-  }, { requiresIdentity: true });
+async function messagePhoto(attachment: PendingMessageAttachment | null) {
+  const file = attachment?.kind === "photo" ? attachment.file : null;
+  return { file, bytes: file ? new Uint8Array(await file.arrayBuffer()) : null };
 }
 
 export function useMessageComposer(options: Options) {
@@ -228,7 +213,7 @@ export function useMessageComposer(options: Options) {
         const row = rows[index]!;
         setOutbox(value => value.map(item => item.id === row.id ? { ...item, queued: false } : item));
         const { post, payload } = messageSendPayload({ conversationId, senderId: user.id, handle, body: row.body, attachment });
-        const bytes = await photoBytes(attachment);
+        const { file, bytes } = await messagePhoto(attachment);
         if (!current()) return;
         const clientMessageId = retainedMessageSendKey(unsentKey.current, payload, bytes) ?? newMessageClientId();
         unsentKey.current = { key: clientMessageId, payload, photo: bytes };
@@ -237,7 +222,7 @@ export function useMessageComposer(options: Options) {
           failure: null,
         }, signal);
         const keyedPost = { ...post, clientMessageId };
-        const response = await postMessage(`/api/messages/${encodeURIComponent(conversationId)}`, keyedPost, attachment, signal);
+        const response = await postMessage(`/api/messages/${encodeURIComponent(conversationId)}`, keyedPost, file, signal);
         if (!current()) { discardBody(response); return; }
         if (response.status === 401) { discardBody(response); takeBack(); onSignedOut(); return; }
         const result: unknown = await response.json().catch(() => null);

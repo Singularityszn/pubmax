@@ -1,0 +1,335 @@
+.matesBoardShell .screenHead:has(.sr-only:only-child) {
+  padding: 0;
+}
+
+.matesBoardShell {
+  background: linear-gradient(var(--color-surface) 5%, var(--board-sky) 38%, var(--color-surface) 66%);
+  --board-sky: color-mix(in srgb, var(--color-surface-raised) 91%, var(--color-info));
+}
+
+.boardScene {
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+}
+
+.podiumHead {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: var(--space-3);
+  align-items: center;
+  padding-top: var(--space-5);
+}
+
+.podiumTitle h2 {
+  font: 700 clamp(2rem, 3.8vw, 3.25rem)/1.04 var(--font-display);
+  letter-spacing: -.06em;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.podiumTitle p, .podiumCaption {
+  color: var(--color-text-soft);
+  font-size: var(--text-base);
+  line-height: var(--leading-snug);
+  margin: var(--space-1) 0 0;
+  overflow-wrap: anywhere;
+}
+
+.podiumCaption {
+  text-align: end;
+  font-size: var(--text-sm);
+}
+
+.podiumTools, .podiumPicker button, .podiumBack, .podiumPeriods {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.podiumTools { order: 3; }
+.podiumPicker { position: relative; z-index: 3; }
+.podiumPicker button, .podiumBack, .podiumPeriods button, :where(.badgePanel header, .badgePager, .badgeStage, .badgeRecipients) button, .badgeShelf > button, .badgeStrip button {
+  appearance: none;
+  font: inherit;
+  cursor: pointer;
+  color: inherit;
+  background: none;
+  padding: 0;
+  border: 0;
+  touch-action: manipulation;
+}
+
+.podiumPicker button, .podiumBack, .podiumPeriods {
+  min-height: var(--control-height);
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--color-text) 6%, transparent);
+  font-size: var(--text-sm);
+  padding-inline: var(--space-3);
+  font-weight: 600;
+}
+
+.podiumPicker button span {
+  max-width: min(16vw, 14rem);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.podiumPicker nav {
+  display: grid;
+  gap: var(--space-1);
+  position: absolute;
+  top: calc(100% + var(--space-2));
+  width: min(19rem, 78vw);
+  right: 0;
+  max-height: 50svh;
+  overflow: auto;
+  padding: var(--space-3);
+  background: var(--color-surface-overlay);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--sheet-material-shadow);
+  border: 1px solid var(--color-border);
+}
+
+.podiumPicker nav a, .podiumPicker nav p {
+  color: inherit;
+  font-weight: 600;
+  padding: var(--space-3);
+  overflow-wrap: anywhere;
+}
+
+.podiumPicker nav a:hover { background: var(--color-surface-panel); }
+
+.podiumPeriods {
+  gap: 0;
+  padding: 3px;
+}
+
+.podiumPeriods button {
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-pill);
+  flex: 1 0 auto;
+  font-size: var(--text-sm);
+  min-height: 38px;
+  line-height: 1.25;
+  transition: background .22s;
+}
+
+.podiumPeriods [aria-pressed=true], .podiumBack {
+  background: var(--color-surface-raised);
+  box-shadow: 0 1px 4px var(--hairline);
+}
+
+.podium {
+  position: relative;
+  margin: 0 calc(-1 * var(--page-gutter));
+}
+
+.podium::before {
+  content: "";
+  position: absolute;
+  inset: 10% 0 0;
+  background: center 20% / max(100%, 42rem) auto no-repeat url(/brand/board/horizon.svg);
+  opacity: .24;
+}
+
+.podium::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 10% 0 auto 9%;
+  width: clamp(3.8rem, 9vw, 8rem);
+  aspect-ratio: 2.5;
+  background: radial-gradient(ellipse 53% 31% at 50% 68%, currentColor 94%, transparent 100%),
+    radial-gradient(ellipse 24% 54% at 31% 60%, currentColor 93%, transparent 100%),
+    radial-gradient(ellipse 26% 68% at 63% 59%, currentColor 93%, transparent 100%);
+  color: var(--color-on-photo);
+  opacity: .84;
+  filter: drop-shadow(42vw 1.25rem currentColor) drop-shadow(25vw -1.25rem currentColor);
+}
+
+[data-theme="dark"] .podium::after { opacity: .09; }
+
+.podiumTrack {
+  --column: clamp(6.1rem, 26vw, 8.3rem);
+  --portrait: min(calc(var(--column) * .91), 7.3rem);
+  --foot: 9.8rem;
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  align-items: end;
+  justify-content: safe center;
+  gap: clamp(.62rem, 1vw, .95rem);
+  block-size: clamp(22rem, calc(100svh - 28rem), 36rem);
+  overflow: auto hidden;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  overflow-anchor: none;
+  scrollbar-width: none;
+  padding-inline: var(--page-gutter);
+  isolation: isolate;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.podiumTrack::-webkit-scrollbar, .badgeStrip::-webkit-scrollbar { display: none; }
+
+.podiumColumn {
+  --paint: #c9f13e;
+  --number: #597900;
+  position: relative;
+  display: flex;
+  flex: 0 0 var(--column);
+  align-self: flex-end;
+  text-align: center;
+  scroll-snap-align: center;
+  text-decoration: none;
+  color: var(--ink-deep);
+  min-width: 0;
+  height: calc(var(--foot) + (100% - var(--portrait) - var(--foot) - 1rem) * var(--rise));
+  border-radius: min(2.3rem, calc(var(--column) * .29)) min(2.3rem, calc(var(--column) * .29)) 0 0;
+}
+
+.podiumPaint {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  border-radius: inherit;
+  background: linear-gradient(var(--paint) 0 max(42%, 7.5rem), transparent 99%);
+  animation: podiumEnter .55s cubic-bezier(.2,.83,.24,1.04) var(--delay) backwards;
+}
+
+.podiumColumn[data-face="1"] { --paint: #ffcdaf; --number: #ac420e; }
+.podiumColumn[data-face="2"] { --paint: #ffc2dc; --number: #b32360; }
+.podiumColumn[data-face="3"] { --paint: #9fddc3; --number: #176449; }
+.podiumColumn[data-face="4"] { --paint: #ffbd48; --number: #8d4903; }
+.podiumColumn[data-face="5"] { --paint: #aee6ff; --number: #09688d; }
+.podiumColumn[data-face="6"] { --paint: #c5c6ff; --number: #4843a2; }
+.podiumColumn[data-face="7"] { --paint: #ffaea9; --number: #9c302d; }
+.podiumColumn[data-face="8"] { --paint: #ffda72; --number: #935305; }
+.podiumColumn[data-you] { flex-basis: calc(var(--column) * 1.09); }
+
+.podiumFace {
+  display: block;
+  position: relative;
+  width: var(--portrait);
+  aspect-ratio: 1;
+  background: center / contain no-repeat url(/brand/board/mate-0.svg);
+  filter: drop-shadow(0 1px 1px var(--hairline));
+  transform-origin: 50% 95%;
+}
+
+.podiumColumn .podiumFace {
+  position: absolute;
+  bottom: calc(100% - .2rem);
+  animation: podiumSmile 5s ease calc(var(--delay) * -10) infinite;
+  transition: scale .28s, translate .28s;
+}
+
+.podiumColumn[data-you] .podiumFace { scale: 1.09; }
+
+.podiumColumn:is(:hover,:focus-visible) .podiumFace {
+  scale: 1.09;
+  translate: 0 -4%;
+}
+
+.podiumName {
+  display: block;
+  font-weight: 650;
+  max-width: 100%;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+  background: var(--color-on-photo);
+  border-radius: var(--radius-pill);
+  padding: .32rem .54rem;
+  line-height: 1.25;
+  font-size: var(--text-sm);
+  box-shadow: 0 1px 2px var(--hairline);
+}
+
+.podiumColumn[data-you] .podiumName {
+  background: var(--ink-deep);
+  color: var(--color-on-photo);
+  padding-inline: var(--space-4);
+}
+
+.podiumPlace {
+  font: 700 clamp(2.45rem,4.2vw,3.55rem)/1 var(--font-display);
+  color: var(--number);
+  margin-top: var(--space-2);
+  letter-spacing: -.05em;
+}
+
+.podiumScore {
+  font-size: clamp(.95rem,1.36vw,1.18rem);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+  font-variant-numeric: tabular-nums;
+}
+
+.podiumBack { position: absolute; top: var(--space-3); }
+.podiumBack.left { left: var(--page-gutter); }
+.podiumBack.right { right: var(--page-gutter); }
+.podiumList { margin: var(--space-4) auto; max-width: 46rem; }
+
+.boardGuide {
+  display: grid;
+  align-items: start;
+  gap: var(--space-4);
+  grid-template-columns: 1.5fr 1fr;
+  margin-block: var(--space-6);
+}
+
+@keyframes podiumEnter {
+  from { transform: translateY(110%); opacity: .1; }
+}
+
+@keyframes podiumSmile {
+  0%, 35%, 65%, 100% { rotate: 0deg; }
+  47% { rotate: 3deg; }
+  55% { rotate: -2deg; }
+}
+
+@media (min-width: 980px) {
+  .podiumTrack { --column: clamp(5.85rem, 9.36vw, 7.22rem); }
+}
+
+@media (max-width: 979px) {
+  .podiumTrack { --column: clamp(6rem, 16.4vw, 8.15rem); }
+  .boardGuide { grid-template-columns: 1fr; }
+  .podiumHead { grid-template-columns: 1fr auto; }
+  .podiumTools { order: 0; }
+  .podiumPeriods { justify-self: start; }
+  .podiumCaption { text-align: start; }
+}
+
+@media (max-width: 680px) {
+  .podiumHead { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-3) var(--space-1); }
+  .podiumTitle { width: 100%; }
+  .podiumPicker button span { max-width: 18vw; }
+  .podiumPeriods { order: 2; }
+  .podiumTools { order: 3; gap: 0; }
+  .podiumPicker button { min-height: 40px; padding-inline: .45rem; gap: .22rem; }
+  .podiumPicker button > svg:first-child { display: none; }
+  .podiumPeriods button { padding: .4rem .65rem; min-height: 36px; }
+  .podiumTrack {
+    --column: clamp(5.8rem, 25.7vw, 8rem);
+    --foot: 8.6rem;
+    block-size: clamp(16rem, calc(100svh - 30.2rem), 30rem);
+    gap: .75rem;
+  }
+  .podiumPaint { background: linear-gradient(var(--paint) 0 max(45%, 6.8rem), transparent 99%); }
+  .boardGuide { margin-top: 5.6rem; }
+  .podiumName { font-size: .85rem; }
+  .podiumScore { font-size: .95rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .podiumPaint, .podiumColumn .podiumFace, .podiumPeriods button { animation: none; transition: none; }
+}
