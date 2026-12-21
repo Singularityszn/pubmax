@@ -68,6 +68,7 @@
 }
 
 .bandOnboardingChip > button:last-child {
+  grid-column: 2;
   padding-inline: 0;
 }
 

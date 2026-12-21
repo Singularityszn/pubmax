@@ -5,7 +5,7 @@ import type { Venue, VenueKind } from "@/lib/venues";
 import { comparablePint } from "@/lib/comparablePint.mjs";
 import { selectedVenuePintEvidence } from "@/lib/comparableVenuePint";
 import type { PricedVenue } from "@/lib/priceUpdates";
-import { walkMinutesFromKm } from "@/lib/walkMinutes";
+import { LONGEST_SHOWN_WALK_KM, walkMinutesFromKm } from "@/lib/walkMinutes";
 import { addressFromSlimSearchText } from "@/lib/slimPins";
 
 // Pure ranking core for the "Near me now" instant answer (Cycle 3, Lane 1).
@@ -154,10 +154,13 @@ export type NearMeCard = {
 export type NearestPub = Pick<NearMeCard, "id" | "name" | "borough"> & {
   distanceKm: number;
   walkMinutes: number;
+  /** Its listed pint, when the list that supplied it holds one. */
+  priceGbp?: number;
 };
 
 /**
  * The closest public pub in the supplied list, including pubs without a price.
+ * Null when every pub is farther away than the longest walk the app shows.
  * `shownIds` identifies the displayed price results. A matching name gives
  * the nearest pub a branch label without changing those results.
  */
@@ -176,6 +179,7 @@ export function nearestListedPub(
   for (const venue of venues) {
     if (!isPublicRankablePub(venue) || !validLocation(venue.lat, venue.lng)) continue;
     const distanceKm = haversineKm([lng, lat], [venue.lng, venue.lat]);
+    if (distanceKm > LONGEST_SHOWN_WALK_KM) continue;
     if (
       nearest && (distanceKm > nearest.distanceKm ||
         (distanceKm === nearest.distanceKm && venue.id >= nearest.venue.id))
@@ -187,12 +191,14 @@ export function nearestListedPub(
   const beside = venues.filter((venue) => shown.has(venue.id) && venue.id !== nearest.venue.id);
   const { venue, distanceKm } = nearest;
   const label = branchLabeller([...beside, venue].map(toBranchNamed));
+  const priceGbp = comparablePint(venue);
   return {
     id: venue.id,
     name: label(toBranchNamed(venue)).name,
     borough: venue.borough,
     distanceKm,
     walkMinutes: walkMinutesFromKm(distanceKm),
+    ...(priceGbp === null ? {} : { priceGbp }),
   };
 }
 
@@ -230,7 +236,8 @@ export type NearMeAnswer = {
   /**
    * "walkable"  — every card is inside the ~12 min ring (cheapest first).
    * "widened"   — too few priced pubs nearby; these are the nearest priced,
-   *               "a bit further". The surface must say so.
+   *               "a bit further", up to the longest walk the app shows.
+   *               The surface must say so.
    * "none"      — no priced pub anywhere in range; fall back to the borough
    *               picker rather than pretend.
    */
@@ -349,7 +356,7 @@ export function rankNearMe(
   // Too thin nearby. Widen to the nearest priced pubs (up to max), cheapest
   // first among them, and let the surface label it honestly.
   const widened = measured.filter((entry) => entry.km <= wideRadius);
-  const pool = widened.length > 0 ? widened : measured;
+  const pool = widened.length > 0 ? widened : measured.filter((entry) => entry.km <= LONGEST_SHOWN_WALK_KM);
   if (pool.length === 0) {
     return { cards: [], scope: "none", radiusKm: wideRadius, qualifyingWithinWalk: 0, nearest: null };
   }

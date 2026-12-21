@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useCallback, useEffect, useSyncExternalStore } from "react";
+import { Suspense, useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
 import SiteNav from "@/components/nav/SiteNav";
@@ -10,8 +10,8 @@ import {
   clearPosterLandingSession,
   isPosterLandingSrc,
 } from "@/lib/posterLanding";
-import { readPreferredCity, subscribePreferredCity } from "@/lib/cityPreference";
-import { DEFAULT_CITY_ID } from "@/lib/cities";
+import { readPreferredCity, subscribePreferredCity, writePreferredCity } from "@/lib/cityPreference";
+import { DEFAULT_CITY_ID, type CityId } from "@/lib/cities";
 import {
   NEAR_MODE_QUERY,
   nearUrlNamesContent,
@@ -100,9 +100,17 @@ function NearPageBody({ areas = [], guinnessPrices, drinkLanes, rouletteFacts = 
   const router = useRouter();
   const pathname = usePathname();
   const patchParam = searchParams.get("patch");
-  const initialPatchId = resolveNightPatch(patchParam)?.id ?? null;
-  const cityId = initialPatchId ? DEFAULT_CITY_ID : preferredCity ?? DEFAULT_CITY_ID;
-  const regional = hydrated && Boolean(patchParam && !initialPatchId);
+  // The reader stands in another of our cities than the one the page opened with.
+  // It stands until they pick an area.
+  const [answered, setAnswered] = useState<{ cityId: CityId; at: { lat: number; lng: number }; patchParam: string | null } | null>(null);
+  const found = answered?.patchParam === patchParam ? answered : null;
+  const answerInCity = useCallback((city: CityId, at: { lat: number; lng: number }) => {
+    writePreferredCity(city);
+    setAnswered({ cityId: city, at, patchParam });
+  }, [patchParam]);
+  const initialPatchId = found ? null : resolveNightPatch(patchParam)?.id ?? null;
+  const cityId = found?.cityId ?? (initialPatchId ? DEFAULT_CITY_ID : preferredCity ?? DEFAULT_CITY_ID);
+  const regional = hydrated && !found && Boolean(patchParam && !initialPatchId);
   const area = regional ? areas.find(({ slug }) => slug === patchParam) : undefined;
   const autoLocate = resolveNearAutoLocate(searchParams);
   const rememberedMode = useSyncExternalStore(
@@ -174,6 +182,8 @@ function NearPageBody({ areas = [], guinnessPrices, drinkLanes, rouletteFacts = 
             cityId={cityId}
             autoLocate={hydrated && autoLocate}
             initialPatchId={initialPatchId}
+            initialLocation={found?.at}
+            onOtherCity={answerInCity}
             syncPatchToUrl
             allowVenueAcceptance
             showPriceTrust

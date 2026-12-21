@@ -199,7 +199,7 @@ export function giveBackOwnerPlan(
 export function tabHoldsDevicePlan(local: HoldStorage | null, session: HoldStorage | null): boolean {
   try {
     const [device, tab] = [local, session].map((storage) => JSON.parse(storage?.getItem(PLAN_OWNER_HOLD_KEY) ?? "null") as Tab | null);
-    return !device || !tab || device.owner !== tab.owner || device.front === tab.front;
+    return typeof device?.front !== "string" || !tab || device.owner !== tab.owner || device.front === tab.front;
   } catch { return true; }
 }
 
@@ -211,28 +211,43 @@ function question(local: HoldStorage | null, session: HoldStorage | null, owner:
   return id === undefined ? null : { local, device, tabFront, id };
 }
 
-/** The older Plan's raw records while the owner has not said which Plan to use. */
-export function waitingOwnerPlan(
+type PlanRecords = Record<string, string | null>;
+/** One Plan as the question found it. Its button opens this Plan, whatever another tab did since. */
+export type OwnerPlan = Readonly<{ id: string; saved: boolean; records: PlanRecords }>;
+/** Both Plans while the owner has not said which one to use. */
+export function ownerPlansToChoose(
   local: HoldStorage | null, session: HoldStorage | null, owner: string | null,
-): Record<string, string | null> | null {
+): { front: OwnerPlan; waiting: OwnerPlan } | null {
   try {
     const asked = question(local, session, owner);
     if (!asked) return null;
-    return Object.fromEntries([[asked.local, PLAN_LOCAL_KEYS] as const, [session, PLAN_SESSION_KEYS] as const]
-      .flatMap(([storage, keys]) => keys.map((key) => [key, storage?.getItem(under(asked.id)(key)) ?? null])));
+    const halves = halvesOf(asked.local, session, asked.device, asked.tabFront);
+    const plan = (id: string, at: (key: string) => string): OwnerPlan => ({
+      id, saved: holds(halves, id),
+      records: Object.fromEntries([[asked.local, PLAN_LOCAL_KEYS] as const, [session, PLAN_SESSION_KEYS] as const]
+        .flatMap(([storage, keys]) => keys.map((key) => [key, storage?.getItem(at(key)) ?? null]))),
+    });
+    return { front: plan(asked.device.front, inFront), waiting: plan(asked.id, under(asked.id)) };
   } catch { return null; }
 }
 
 /** The owner's answer. The Plan they did not choose waits until the other one is done. */
 export function chooseOwnerPlan(
-  local: HoldStorage | null, session: HoldStorage | null, owner: string, choice: "newer" | "older",
-): boolean {
+  local: HoldStorage | null, session: HoldStorage | null, owner: string, plan: OwnerPlan,
+): "opened" | "gone" | "failed" {
   try {
-    const asked = question(local, session, owner);
-    if (!asked) return true;
-    const device = { ...asked.device, settled: true };
-    if (turnTo(asked.local, session, device, asked.tabFront, choice === "older" ? asked.id : device.front)) exchanged(owner);
-    else publish({});
-    return true;
-  } catch { return false; }
+    const held = local && read<Device>(local, owner);
+    if (local && held?.back) {
+      const tabFront = read<Tab>(session, owner)?.front ?? held.front;
+      // Another tab may have answered since, and finished or removed this Plan.
+      if (plan.saved && !holds(halvesOf(local, session, held, tabFront), plan.id)) return "gone";
+      const device = { ...held, settled: held.settled || question(local, session, owner) !== null };
+      if (turnTo(local, session, device, tabFront, plan.id)) {
+        exchanged(owner);
+        return "opened";
+      }
+    }
+    publish({});
+    return "opened";
+  } catch { return "failed"; }
 }
