@@ -3,6 +3,8 @@ import { messageNotificationSessionFromToken } from "@/lib/messageNotificationSe
 import { deviceAccountOwner } from "@/lib/deviceAccountIdentity";
 import { authedActionFetch } from "@/lib/authedFetch";
 import { clearDeliveredNativeMessagePush } from "@/lib/nativePush";
+import { forgetTabSignIn, noteTabSignIn } from "@/lib/guestPlanProof";
+import { holdGuestPlanForTabSignIn } from "@/lib/planSignIn";
 import { discardBody } from "@/lib/responseBody";
 import { safeLocalStorage, safeSessionStorage } from "@/lib/safeStorage";
 import type { PushPlatform } from "@/lib/pushTokenStore";
@@ -272,6 +274,35 @@ export async function withPlanPushAccount<T>(accessToken: string, install: () =>
     await preparePlanPushAccount(accessToken);
     return await install();
   } finally { endDeparture(); }
+}
+
+type InstalledSession = { ok: boolean } | { data?: { session: unknown }; error: unknown } | null;
+
+function sessionInstalled(result: InstalledSession): boolean {
+  if (!result) return false;
+  return "ok" in result ? result.ok : !result.error && Boolean(result.data?.session);
+}
+
+/**
+ * A person signing in on this tab, so the guest here is this account. Never for a session restored without them.
+ * The proof goes again when the session was not installed.
+ */
+export async function withTabSignIn<T extends InstalledSession>(accessToken: string, install: () => Promise<T>): Promise<T> {
+  return withPlanPushAccount(accessToken, async () => {
+    noteTabSignIn(safeSessionStorage(), accessToken);
+    const takeBackPlan = holdGuestPlanForTabSignIn(safeLocalStorage(), safeSessionStorage(), accessToken);
+    let installed = false;
+    try {
+      const result = await install();
+      installed = sessionInstalled(result);
+      return result;
+    } finally {
+      if (!installed) {
+        forgetTabSignIn(safeSessionStorage(), accessToken);
+        takeBackPlan();
+      }
+    }
+  });
 }
 
 export async function refreshPlanPush(token: string, platform: PushPlatform): Promise<boolean> {

@@ -30,6 +30,7 @@ import type { Session, User } from "@supabase/supabase-js";
 
 import AuthAccountBannedNotice from "@/components/auth/AuthAccountBannedNotice";
 import { useOwnerPlanHold } from "@/components/auth/useOwnerPlanHold";
+import { afterGuestPlanCheck, guestPlanCheckedFirst } from "@/lib/guestPlanCheck";
 import IdentityNudge from "@/components/identity/IdentityNudge";
 import { LOGIN_ADD_ACCOUNT_PARAM, markArrival, parseAddAccount, takeChosenIntent } from "@/lib/arrivalWelcome";
 import { forgetCurrentIdentityRead } from "@/lib/currentIdentityRead";
@@ -775,7 +776,7 @@ export function AuthProvider({
         lostSessionRecovery.current = recovery;
       };
       let returningAttempt: string | null = null;
-      const handleAuthEvent = (event: string, nextSession: Session | null) => {
+      const handleAuthEvent = guestPlanCheckedFirst((event: string, nextSession: Session | null) => {
         if (!active || nativeSessionInstallationPending(nextSession) || ignoreStaleRecoverySessionEvent(nextSession)) return;
         if (nextSession && accountActionInFlight.current > 0 && sessionBootstrapInFlight.current) return;
         const previousUserId = sessionTransitions.current.currentUserId();
@@ -862,7 +863,7 @@ export function AuthProvider({
         if (event === "SIGNED_OUT") {
           trackEvent("user_signed_out");
         }
-      };
+      });
       publishAuthEvent.current = handleAuthEvent;
       const registration = supabase.auth.onAuthStateChange(handleAuthEvent);
       subscription = registration.data.subscription;
@@ -943,10 +944,8 @@ export function AuthProvider({
         }
       };
 
-      const publishBootstrappedSession = (
-        bootstrapped: Awaited<ReturnType<typeof bootstrapAuthSession>>,
-        readVersion: number,
-      ) => {
+      const publishBootstrappedSession = (bootstrapped: Awaited<ReturnType<typeof bootstrapAuthSession>>, readVersion: number, checked = false): void => {
+        if (bootstrapped.status === "local" && !checked) return afterGuestPlanCheck(bootstrapped.session.user.id, () => { if (active) publishBootstrappedSession(bootstrapped, readVersion, true); });
         window.clearTimeout(loadingTimeout);
         if (readVersion !== sessionRecoveryVersion.current || accountActionInFlight.current > 0) {
           markBootstrapSettled();
@@ -1004,6 +1003,7 @@ export function AuthProvider({
                     browserDeviceAccountSwitchDeps(),
                   ),
                 (accessToken) => fetchAuthCallbackUser(accessToken, browserDeviceAccountSwitchDeps()),
+                callbackAttempt.attemptId,
               );
             }
             const prepared = await callbackSessionInFlight.current;
