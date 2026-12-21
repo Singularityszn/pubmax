@@ -10,6 +10,8 @@
 // nudge cannot stand over a recorded price or an unfinished read.
 
 import { listedBeerPintRow } from "@/lib/beerPintServing";
+import { listedPintIsAssumed } from "@/lib/menuServingLabel";
+import type { VenueWithPriceUpdates } from "@/lib/venuePriceUpdates";
 import type { PintPriceSplit } from "@/lib/pintDropAgreement";
 import type { AnswerPublisher } from "@/lib/landingHero";
 import { heldPriceEvidence, type HeldPrice } from "@/lib/heldPriceEvidence";
@@ -100,7 +102,7 @@ export type VenuePriceLane =
        *  own and a surface printing one number needs it here. */
       cheapestPrice: number | null;
     }
-  | { lane: "listed"; listed: ListedPriceInput }
+  | { lane: "listed"; listed: ListedPriceInput; assumedPint?: true }
   | {
       lane: "provisional";
       provisionalPrice: number;
@@ -163,7 +165,7 @@ export function venuePriceFallbackPending(
  * way, through `venueSourcedPrice`.
  */
 export function venuePriceLane(
-  venue: Pick<Venue, "cheapestPrice"> &
+  venue: Pick<VenueWithPriceUpdates, "cheapestPrice" | "priceUpdates"> &
     Partial<Pick<Venue, "kind" | "anchorLabel" | "prices" | "priceSource" | "priceObservedAt" | "cheapestPint" | "measure">>,
   latestContributorPrice: number | null | undefined,
   sourcedPrice: PricedVenue["sourcedPrice"],
@@ -185,7 +187,10 @@ export function venuePriceLane(
   // A LISTED BUNDLE ROW OUTRANKS THE BASELINE, because it carries the page it
   // was published at and the day it was read, and the baseline carries a
   // hand-maintained stamp and often no publisher at all.
-  if (bundle.listed) return { lane: "listed", listed: bundle.listed };
+  if (bundle.listed) {
+    const assumed = listedPintIsAssumed(bundle.listed, venue.priceUpdates?.drink);
+    return { lane: "listed", listed: bundle.listed, ...(assumed ? { assumedPint: true } : {}) };
+  }
   // ONE DRINKER'S REPORT SITS BELOW THE LISTED ROW AND ABOVE THE BASELINE. Below,
   // for the same reason the listed row outranks the baseline: it carries a page
   // a reader can open and this carries a drinker. Above, because a report from
