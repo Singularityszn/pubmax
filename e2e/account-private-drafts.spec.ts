@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { ACCOUNTS, AUTH_STORAGE_KEY, DEVICE_ACCOUNTS_KEY, accessJwt, addSessionHint, installAuthDoubles, seedSignedIn, switchRememberedAccount } from './helpers/authDoubles';
 import { installDeterministicMapBasemap } from './helpers/mapNetworkFixtures';
+import { openPlanSuggestions } from './helpers/planDescribeFirst';
 import type { SpeechRecognitionLike } from '../lib/pintDropSpeech';
 
 type HarnessWindow = typeof window & {
@@ -265,6 +266,47 @@ for (const width of [390, 1440]) {
     await assertPrivateArtifactsGone(page);
     await expect.poll(owners).toEqual({ tab: ACCOUNTS.B.id, device: ACCOUNTS.B.id });
     for (const path of PLAN_DOORS) await expectNoPlanRequest(page, path, 'B');
+  });
+}
+
+for (const width of [390, 1440]) {
+  test(`provider sign-out keeps A's Plan route for A only, and B's sign-in clears it at ${width}px`, async ({ page }) => {
+    const auth = await setup(page, width);
+    const stops = page.locator('.planStop__name');
+    await settledPlan(page, '/plan', 'A');
+    await openPlanSuggestions(page);
+    await page.getByRole('textbox', { name: PLAN_FIELD, exact: true }).fill('Three pubs in Soho');
+    await page.getByRole('button', { name: 'Plan it', exact: true }).click();
+    await expect(stops).toHaveCount(3);
+    const route = await stops.allTextContents();
+    const saved = () => page.evaluate(() => ['pubmaxx:plan-route-draft:v1', 'pubmax:plan-route-draft:v2', 'pubmax:plan-intake:v1'].map(key => localStorage.getItem(key)));
+    await expect.poll(async () => (await saved())[0]).not.toBeNull();
+    await shot(page, `route-a-${width}`);
+    await signOutForReal(page, auth);
+    const kept = await saved();
+    await page.addInitScript(() => {
+      const seen = () => { if (document.querySelector('.planStop__name')) document.documentElement.dataset.sawStop = 'yes'; };
+      new MutationObserver(seen).observe(document, { childList: true, subtree: true });
+    });
+    await settledPlan(page, '/plan', null);
+    await shot(page, `route-signed-out-${width}`);
+    await expect(stops).toHaveCount(0);
+    for (const name of route) await expect(page.locator('body')).not.toContainText(name);
+    await expect(page.locator('body')).not.toContainText('Your draft is back.');
+    expect(await page.evaluate(() => document.documentElement.dataset.sawStop)).toBeUndefined();
+    expect(await saved()).toEqual(kept);
+    await signInAgain(page, auth, 'A');
+    await page.goto('/plan');
+    await expectTabOwner(page, 'A');
+    await expect(stops).toHaveText(route);
+    await expect(page.getByRole('alert').filter({ hasText: /restored|changed/ })).toHaveCount(0);
+    await shot(page, `route-back-for-a-${width}`);
+    await signOutForReal(page, auth);
+    await signInAgain(page, auth, 'B');
+    expect(await saved()).toEqual([null, null, null]);
+    await settledPlan(page, '/plan', 'B');
+    await expect(stops).toHaveCount(0);
+    await shot(page, `route-b-${width}`);
   });
 }
 

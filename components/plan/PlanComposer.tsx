@@ -23,6 +23,8 @@ import { usePathname, useRouter } from "next/navigation";
 
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useViewerSession } from "@/components/auth/useViewerSession";
+import { useOwnerAwaySince } from "@/components/auth/useOwnerAwaySince";
+import { planRecordsForReader } from "@/lib/planHeldRecords";
 import { explicitPlanCity, matchingPlanArea, planBuilderCity, planCityHasAreas, planIntentForCity, planRecoveryConflicts, planComposerVenueIndexPath, venueNightArea, replacePlanCityInLocation, planIntakePatchCity } from "@/lib/planDestinationCity";
 import { planRouteHasDetails } from "@/components/plan/planRouteHasDetails";
 import { usePlanDestinationPrefill } from "@/components/plan/usePlanDestinationPrefill";
@@ -4252,6 +4254,7 @@ export default function PlanComposer({ starter = null, areaTimeFits = null, more
   // A departure must discard both mounted inputs and recovery candidates.
   // Ignore stored inputs and URL prefills for the rest of this composer's lifetime.
   const accountGeneration = useLiveAccountGeneration(deviceAccountOwner(safeLocalStorage()));
+  const ownerAwaySince = useOwnerAwaySince(hydrated);
   useLayoutEffect(() => {
     if (accountGeneration === 0) return;
     const url = new URL(window.location.href);
@@ -4263,13 +4266,14 @@ export default function PlanComposer({ starter = null, areaTimeFits = null, more
   // Account resets must read ownership again even when hydration is unchanged.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const records = useMemo(() => hydrated ? readComposerAcceptanceRecords() : null, [hydrated, accountGeneration, recoveryVersion]);
+  const readable = useMemo(() => records ? planRecordsForReader(records, ownerAwaySince) : null, [records, ownerAwaySince]);
   const recovery = useMemo(() => {
-    if (!records || accountGeneration > 0) return null;
+    if (!readable || accountGeneration > 0) return null;
     try {
-      const v1 = records.session?.[PLAN_DRAFT_KEY];
-      const v2 = records.session?.[PLAN_DRAFT_V2_KEY];
-      const routeV1 = records.local?.[PLAN_ROUTE_DRAFT_KEY];
-      const routeV2 = records.local?.[PLAN_ROUTE_DRAFT_V2_KEY];
+      const v1 = readable.session?.[PLAN_DRAFT_KEY];
+      const v2 = readable.session?.[PLAN_DRAFT_V2_KEY];
+      const routeV1 = readable.local?.[PLAN_ROUTE_DRAFT_KEY];
+      const routeV2 = readable.local?.[PLAN_ROUTE_DRAFT_V2_KEY];
       const routeRecovery = readComposerRouteDraft({
         v1: routeV1 ?? null, v2: routeV2 ?? null,
         pair: routeV1 !== undefined && routeV2 !== undefined ? { v1: routeV1, v2: routeV2 } : null,
@@ -4278,20 +4282,21 @@ export default function PlanComposer({ starter = null, areaTimeFits = null, more
         plan: v1 !== undefined && v2 !== undefined ? parsePlanDraftEnvelope(v2, v1) : null,
         legacyDraft: parsePlanDraft(v1 ?? null),
         legacyDraftMissing: v1 === null,
-        intake: parsePlanIntakeDraftWithMetadata(records.local?.[PLAN_INTAKE_STORAGE_KEY] ?? null),
-        planningIntent: parsePlanningIntent(records.session?.[PLANNING_INTENT_STORAGE_KEY] ?? ""),
+        intake: parsePlanIntakeDraftWithMetadata(readable.local?.[PLAN_INTAKE_STORAGE_KEY] ?? null),
+        planningIntent: parsePlanningIntent(readable.session?.[PLANNING_INTENT_STORAGE_KEY] ?? ""),
       }, routeRecovery);
       return {
         ...recovery,
         previewToCopy: recoveredPreviewForStorage(recovery, routeRecovery),
       };
     } catch { return null; }
-  }, [records, accountGeneration]);
+  }, [readable, accountGeneration]);
   const acceptedOwner = useMemo(() => records
     ? { ...records, identity: recovery?.routeWins && !recovery.route.route?.groundingProof
       ? null : recovery?.handoff?.acceptedAnchor ?? null } : null, [records, recovery]);
   const destinationCity = hydrated && accountGeneration === 0 ? explicitPlanCity(window.location.search) : null;
   const conflict = planRecoveryConflicts(destinationCity, { cities: [recovery?.recoveredDraft?.cityId, recovery?.handoff?.acceptedAnchor?.cityId], areas: [recovery?.intent.explicitNightContext?.nightArea, recovery?.route.route?.nightContext?.nightArea], intake: recovery?.requestIntake, venueIds: recovery?.route.route?.stops.map((stop) => stop.venueId).filter(Boolean) ?? [], hasWork: Boolean(recovery?.recoveredDraft || recovery?.route.route || recovery?.hasStoredIntake || recovery?.handoff?.heldVenueId) });
+  const protectStored = conflict || (readable?.held ?? false);
   const recoveredDraft = conflict ? null : recovery?.recoveredDraft ?? null;
   const recoveredRouteDraft = conflict ? null : recovery?.route.route ?? null;
   const handoff = conflict ? null : recovery?.handoff ?? null;
@@ -4349,14 +4354,14 @@ export default function PlanComposer({ starter = null, areaTimeFits = null, more
     if (!hydrated) return false;
     const fromUrl = describeAskFromLocation();
     return Boolean(
-      conflict || handoff ||
+      protectStored || handoff ||
         recoveredDraft ||
         recoveredRouteDraft ||
         recoveredIntake.hasDurableDraft ||
         fromUrl.ask ||
         fromUrl.handoffAsk,
     );
-  }, [hydrated, conflict, handoff, recoveredDraft, recoveredRouteDraft, recoveredIntake]);
+  }, [hydrated, protectStored, handoff, recoveredDraft, recoveredRouteDraft, recoveredIntake]);
   const draftBack = remount && !startedOver && !alternative && !incomingRequest && !describeAskFromLocation().ask && !describeAskFromLocation().handoffAsk
     && Boolean(recoveredRouteDraft?.stops.length || recoveredDraft?.stops.length);
   if (hydrated && !identityResolved && (incomingRequest || hasOnboardingAlternative(safeSessionStorage()))) {
@@ -4410,8 +4415,8 @@ export default function PlanComposer({ starter = null, areaTimeFits = null, more
       recoveredIntent={recoveredIntake.intent}
       hasDurableIntakeDraft={recoveredIntake.hasDurableDraft}
       requestAmbiguous={recovery?.requestAmbiguous ?? false}
-      preserveStoredDrafts={conflict || (recovery?.preserveStoredDrafts ?? false)}
-      protectStoredDrafts={conflict} provisionalRequest={conflict ? false : recovery?.provisionalRequest ?? false}
+      preserveStoredDrafts={protectStored || (recovery?.preserveStoredDrafts ?? false)}
+      protectStoredDrafts={protectStored} provisionalRequest={conflict ? false : recovery?.provisionalRequest ?? false}
       acceptedOwner={acceptedOwner}
       handoff={handoff}
       starter={starter}

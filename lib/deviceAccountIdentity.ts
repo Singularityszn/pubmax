@@ -46,6 +46,7 @@ export const DEVICE_ACCOUNT_OWNER_KEY = "pubmax_account_owner";
 export const LAST_CREW_STORAGE_KEY = "pubmax-last-crew-v1";
 export const NEAR_DRINK_FILTERS_KEY = "pubmax:near-drink:v1";
 const TAB_ACCOUNT_OWNER_KEY = "pubmax:tab-account-owner:v1";
+const DEVICE_OWNER_AWAY_KEY = "pubmax:account-owner-away:v1";
 
 /** Same-tab notice that the device identity set changed under a reader. */
 export const DEVICE_IDENTITY_CHANGED_EVENT = "pubmax:device-identity-changed";
@@ -241,6 +242,7 @@ export function bindDeviceAccountOwner(
   session: SweepableStorage | null = null,
 ): boolean {
   if (!userId) return false;
+  removeKey(local, DEVICE_OWNER_AWAY_KEY);
   const previousOwner = readKey(local, DEVICE_ACCOUNT_OWNER_KEY);
   const tabOwner = readKey(session, TAB_ACCOUNT_OWNER_KEY);
   if (previousOwner === userId) {
@@ -278,6 +280,7 @@ export function releaseDeviceAccountOwner(
   removePrefixed(session, [PLAN_INVITE_JOIN_HOLD_PREFIX]);
   clearDeviceAccountArtifacts(local, session);
   removeKey(local, DEVICE_ACCOUNT_OWNER_KEY);
+  removeKey(local, DEVICE_OWNER_AWAY_KEY);
 }
 
 /**
@@ -300,6 +303,21 @@ export function readTabOwnedAskPlanDraft(
 export function deviceAccountOwner(local: WritableStorage | null): string | null {
   const owner = readKey(local, DEVICE_ACCOUNT_OWNER_KEY);
   return owner ? owner : null;
+}
+
+/** Records when the owner's session was first seen to have ended. */
+export function markDeviceOwnerAway(local: WritableStorage | null): void {
+  if (!deviceAccountOwner(local) || readKey(local, DEVICE_OWNER_AWAY_KEY)) return;
+  writeKey(local, DEVICE_OWNER_AWAY_KEY, String(Date.now()));
+}
+
+/**
+ * When the owner left this device, or null when nobody owns it. An owner with
+ * no recorded departure still owns everything stored up to this read.
+ */
+export function deviceOwnerAwaySince(local: WritableStorage | null): number | null {
+  if (!deviceAccountOwner(local)) return null;
+  return Number(readKey(local, DEVICE_OWNER_AWAY_KEY)) || Date.now();
 }
 
 /** Another tab can change the shared owner before this tab's provider catches up. */

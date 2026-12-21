@@ -85,6 +85,7 @@ import {
   bindDeviceAccountOwner,
   clearDepartedTabSession,
   deviceAccountOwner,
+  markDeviceOwnerAway,
   emitDeviceIdentityChanged,
   liveAccountDeparted,
   releaseDeviceAccountOwner,
@@ -425,6 +426,7 @@ export function AuthProvider({
   useEffect(() => {
     setProviderAuthState("supabase", configured ? "unresolved" : "signed-out");
   }, [configured]);
+  useEffect(() => { if (providerAuthState === "signed-out") markDeviceOwnerAway(browserLocalStorage()); }, [providerAuthState]);
   useEffect(() => {
     if (!session || !nativePlatform() || !planPushEnabled(session.user.id)) return;
     void import("@/lib/nativePush").then(({ refreshNativePlanPushRegistration }) => refreshNativePlanPushRegistration()).catch(() => undefined);
