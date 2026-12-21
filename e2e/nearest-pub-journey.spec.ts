@@ -116,18 +116,6 @@ function nearest(answer: Locator) {
   return answer.getByRole("region", { name: /^Nearest (listed pub|match on the map)$/ });
 }
 
-async function refreshBrowserPosition(page: Page) {
-  // Chromium can reuse a previous fix for the product's allowed 60 seconds.
-  // Refresh the browser's sensor cache before testing a changed position.
-  return page.evaluate(() => new Promise<{ latitude: number; longitude: number }>((resolve, reject) => {
-    navigator.geolocation.getCurrentPosition(
-      ({ coords }) => resolve({ latitude: coords.latitude, longitude: coords.longitude }),
-      (error) => reject(new Error(error.message)),
-      { maximumAge: 0, timeout: 7_000 },
-    );
-  }));
-}
-
 async function openMap(page: Page, path = "/map") {
   const response = await page.goto(path);
   expect(response?.status()).toBe(200);
@@ -336,7 +324,6 @@ test("nearest boundary: changed location, denial and recovery keep the answer ho
 
   // At the middle pub's own point, it must replace the old nearest answer.
   await page.context().setGeolocation({ latitude: HERE.latitude + 0.003, longitude: HERE.longitude });
-  expect(await refreshBrowserPosition(page)).toEqual({ latitude: HERE.latitude + 0.003, longitude: HERE.longitude });
   await answer.getByRole("button", { name: "Update location", exact: true }).click();
   await expect(nearest(answer)).toContainText("Fixture Middle Pub");
   await expect(nearest(answer)).toContainText("right here");
@@ -350,8 +337,8 @@ test("nearest boundary: changed location, denial and recovery keep the answer ho
   });
   expect(await page.evaluate(async () => (await navigator.permissions.query({ name: "geolocation" })).state)).toBe("denied");
   await answer.getByRole("button", { name: "Update location", exact: true }).click();
-  await expect(answer.getByRole("button", { name: "Try my location again", exact: true })).toBeVisible();
-  await expect(nearest(answer)).toHaveCount(0);
+  await expect(answer.locator(".nmnUpdateNote")).toHaveText("Location's off. Still showing your last position.");
+  await expect(nearest(answer)).toContainText("Fixture Middle Pub");
   await page.screenshot({ path: testInfo.outputPath("near-denied-location.png"), fullPage: true });
 
   await cdp.send("Browser.setPermission", {
@@ -360,8 +347,7 @@ test("nearest boundary: changed location, denial and recovery keep the answer ho
   });
   expect(await page.evaluate(async () => (await navigator.permissions.query({ name: "geolocation" })).state)).toBe("granted");
   await page.context().setGeolocation(HERE);
-  expect(await refreshBrowserPosition(page)).toEqual(HERE);
-  await answer.getByRole("button", { name: "Try my location again", exact: true }).click({ timeout: 15_000 });
+  await answer.getByRole("button", { name: "Update location", exact: true }).click();
   await expectSeparateAnswers(answer);
   await page.screenshot({ path: testInfo.outputPath("near-location-recovered.png"), fullPage: true });
   await cdp.detach();
@@ -476,7 +462,8 @@ test("mounted Map answer keeps the updated location when a saved drink removes t
 });
 
 for (const area of ["patch", "borough", "denied", "unavailable"] as const) {
-  test(`mounted Map ${area} answer keeps its area when a saved drink changes the pub list`, async ({ page }, testInfo) => {
+  const picked = area === "patch" || area === "borough";
+  test(`mounted Map ${area} answer keeps its place when a saved drink changes the pub list`, async ({ page }, testInfo) => {
     const { answer, errors } = await openCappedRefreshAnswer(page);
     // Chromium supplies a real refusal or unavailable fix to the running app.
     const cdp = await page.context().newCDPSession(page);
@@ -499,26 +486,29 @@ for (const area of ["patch", "borough", "denied", "unavailable"] as const) {
       });
     }
     await answer.getByRole("button", { name: "Update location", exact: true }).click();
-    await expect(answer.getByRole("button", { name: "Try my location again", exact: true })).toBeVisible();
-    if (area === "patch" || area === "borough") {
+    const note = answer.locator(".nmnUpdateNote");
+    await expect(note).toContainText("Still showing your last");
+    await expect(nearest(answer)).toContainText("Start Cheap Pub");
+    if (picked) {
       await answer.getByRole("button", { name: "Change area", exact: true }).click();
       if (area === "borough") await answer.getByRole("button", { name: "More areas" }).click();
       const choices = answer.getByRole("list", { name: area === "patch" ? "Pick an area" : "All London boroughs", exact: true });
       await choices.getByRole("button", { name: /^Camden/ }).click();
+      await expect(nearest(answer)).toHaveCount(0);
+      await expect(answer.locator(".nmnHeadline")).toContainText("Camden");
+      // The cap hides Camden Doorstep, and a short filtered list is not thin coverage.
+      await expect(answer.locator(".nmnList")).not.toContainText("Camden Doorstep");
+      await expect(answer).not.toContainText("logged");
     }
-    await expect(nearest(answer)).toHaveCount(0);
-    const heading = await answer.locator(".nmnHeadline").innerText();
+    const headings = await answer.locator(".nmnHeadline").allTextContents();
     const reason = await answer.locator(".nmnSub").allTextContents();
-    if (area === "patch" || area === "borough") expect(heading).toContain("Camden");
-    // The cap hides Camden Doorstep, and a short filtered list is not thin coverage.
-    await expect(answer.locator(".nmnList")).not.toContainText("Camden Doorstep");
-    await expect(answer).not.toContainText("logged");
     await answer.getByRole("button", { name: "Show Cocktails on the map", exact: true }).click();
-    await expect(answer.locator(".nmnHeadline")).toHaveText(heading);
+    await expect(answer.locator(".nmnList")).toContainText(picked ? "Camden Doorstep" : "Start Dear Pub");
+    await expect(answer.locator(".nmnHeadline")).toHaveText(headings);
     await expect(answer.locator(".nmnSub")).toHaveText(reason);
-    await expect(nearest(answer)).toHaveCount(0);
-    await expect(answer.locator(".nmnList")).toContainText(area === "patch" || area === "borough" ? "Camden Doorstep" : "Start Dear Pub");
-    if (area !== "patch") await expect(answer.locator(".nmnList .nmnCardWalk")).toHaveCount(0);
+    await expect(nearest(answer)).toHaveCount(picked ? 0 : 1);
+    await expect(note).toHaveCount(picked ? 0 : 1);
+    if (area === "borough") await expect(answer.locator(".nmnList .nmnCardWalk")).toHaveCount(0);
     await page.screenshot({ path: testInfo.outputPath(`map-refresh-${area}-area.png`) });
     await cdp.detach();
     expect(errors).toEqual([]);
