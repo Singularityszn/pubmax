@@ -38,7 +38,8 @@ import BoroughPassportSlice from "@/components/borough/BoroughPassportSlice";
 import BoroughPintPriceCard from "@/components/borough/BoroughPintPriceCard";
 import AreaNewsList from "@/components/areanews/AreaNewsList";
 import PlaceBeerLinks from "@/components/drinks/PlaceBeerLinks";
-import { listDrinkBrandPlaceLandings } from "@/lib/drinkBrandPlaceLanding";
+import { listDrinkBrandPlaceLandings, type DrinkBrandPlaceLanding } from "@/lib/drinkBrandPlaceLanding";
+import { streetRoundFor, streetRoundPath } from "@/lib/streetRound.server";
 import { entriesForBorough, freshAreaNews, NEW_ROUND_HERE_CAP } from "@/lib/areaNews";
 import { loadAreaNews } from "@/lib/areaNews.server";
 import { searchableLondonMenus } from "@/lib/londonMenuSearch.server";
@@ -177,6 +178,13 @@ function boroughAnswer(name: string, cheapest: BoroughCheapest) {
   });
 }
 
+async function publishedComparison(beers: DrinkBrandPlaceLanding[]) {
+  const guinness = beers.find((landing) => landing.brandSlug === "guinness");
+  if (!guinness) return null;
+  const round = await streetRoundFor(guinness);
+  return round && { round, href: streetRoundPath(guinness) };
+}
+
 export default async function BoroughPage({ params }: PageProps) {
   const { slug } = await params;
   const venues = await loadVenues();
@@ -208,7 +216,9 @@ export default async function BoroughPage({ params }: PageProps) {
   // Honest stamp: the dataset's collection date, not the bundled file's mtime.
   const observedAt = PINT_DATASET_OBSERVED_AT;
   const boroughSlug = slugifyBorough(name);
-  const [badge, menus] = await Promise.all([
+  const beers = listDrinkBrandPlaceLandings("borough", venues, boroughSlug);
+  const [comparison, badge, menus] = await Promise.all([
+    publishedComparison(beers),
     readBadge("area", boroughSlug).catch(() => null),
     searchableLondonMenus(name).catch(() => []),
   ]);
@@ -267,7 +277,7 @@ export default async function BoroughPage({ params }: PageProps) {
         mapLabel={pubs.length > 0 ? "Open the map here" : "Open the map"}
         photo={boroughPlacePhoto(name) ?? londonPlacePhoto() ?? undefined}
       >
-        <BoroughRound pubs={pubs} />
+        <BoroughRound pubs={pubs} comparison={comparison} />
         <BoroughPintPriceCard boroughName={name} ourCheapestPint={ourCheapestPint} />
         {badge ? <EmbedPintBadge id={boroughSlug} /> : null}
         {pubs.length > 0 && pubs.length < BOROUGH_COVERAGE_FLOOR ? (
@@ -332,7 +342,7 @@ export default async function BoroughPage({ params }: PageProps) {
           </section>
         ) : null}
 
-        <PlaceBeerLinks className="boroughSection" landings={listDrinkBrandPlaceLandings("borough", venues, slug)} />
+        <PlaceBeerLinks className="boroughSection" landings={beers} />
 
         {storyPubs.length > 0 ? (
           <section className="boroughSection" aria-labelledby="boroughStoryHeading">
