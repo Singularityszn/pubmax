@@ -298,14 +298,15 @@ for (const width of [390, 1440]) {
       await expect.poll(() => page.evaluate(() => sessionStorage.getItem('pubmax:plan-draft:v2'))).toContain(`"conciergeQuery":"${letter}"`);
     }
     // The visitor's words are in front when A returns, so the page asks before A's route takes their place.
-    async function expectRouteBack(name: string, letter: string) {
+    async function expectRouteBack(name: string, letter?: string) {
       const question = page.getByRole('region', { name: 'Choose a plan', exact: true });
       await expect(question).toContainText(`Your older plan starts at ${route[0]}.`);
-      await expect(field).toHaveValue(letter);
+      if (letter) await expect(field).toHaveValue(letter);
       await shot(page, `${name}-question-${width}`);
       await question.getByRole('button', { name: 'Open the older plan', exact: true }).click();
       await expect(question).toHaveCount(0);
       await expect(stops).toHaveText(route);
+      await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
       await expect(page.getByRole('alert').filter({ hasText: /restored|changed/ })).toHaveCount(0);
       await shot(page, `${name}-${width}`);
     }
@@ -332,6 +333,16 @@ for (const width of [390, 1440]) {
       await auth.signedInAs('A');
       await provider(page, 'A');
       await expectRouteBack('route-back-open-page', 'x');
+    });
+    await test.step('the visitor built a crawl by hand, and its sheet leaves the question in reach', async () => {
+      await signOutForReal(page, auth);
+      await settledPlan(page, '/plan?build=1', null);
+      await page.getByRole('searchbox', { name: 'Find a pub' }).fill('The Black Cap');
+      await page.getByRole('button', { name: 'Add The Black Cap', exact: true }).click();
+      await expect.poll(() => page.evaluate(() => sessionStorage.getItem('pubmax:plan-draft:v2'))).toContain('The Black Cap');
+      await signInAgain(page, auth, 'A');
+      await page.goto('/plan');
+      await expectRouteBack('route-back-by-hand');
     });
     await signOutForReal(page, auth);
     await visitorTypes('y');
@@ -396,7 +407,7 @@ for (const planner of ['fails', 'answers'] as const) {
   });
 }
 
-for (const [door, asks] of [['/plan', false], ['/today', true]] as const) {
+for (const door of ['/plan', '/today']) {
   test(`A's newer Plan stays when A signs in from the header on ${door}`, async ({ page }) => {
     const auth = await setup(page);
     const stops = page.locator('.planStop__name');
@@ -413,9 +424,8 @@ for (const [door, asks] of [['/plan', false], ['/today', true]] as const) {
     await signInAgain(page, auth, 'A');
     await page.goto('/plan');
     await expect(stops).toHaveText(newer);
-    await expect(question).toHaveCount(asks ? 1 : 0);
+    await expect(question).toHaveCount(1);
     await shot(page, `header-${door.slice(1)}`);
-    if (!asks) return;
     await question.getByRole('button', { name: 'Keep the newest plan', exact: true }).click();
     await expect(question).toHaveCount(0);
     await expect(stops).toHaveText(newer);

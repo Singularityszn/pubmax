@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 
 import { Button } from "@/components/ui/button";
 import { PLAN_DESCRIBE_PARAM, PLAN_MANUAL_ENTRY_PARAM, PLAN_OCCASION_PARAM, PLAN_QUERY_PARAM } from "@/lib/mapArrivalParams";
@@ -13,6 +13,8 @@ import { PLANNING_INTENT_STORAGE_KEY } from "@/lib/planStorageKeys";
 import { safeLocalStorage, safeSessionStorage } from "@/lib/safeStorage";
 
 import "./planComposerRecovery.css";
+
+const QUESTION = "Which plan would you like to use?";
 
 /** Takes the request out of the address, so the page cannot start it again. */
 export function dropPlanRequestFromAddress(): void {
@@ -46,20 +48,34 @@ export default function PlanOwnerHoldChoice({ owner, openRequest }: {
   // The hold says when storage has to be read again.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const line = useMemo(() => owner ? olderPlanLine(waitingOwnerPlan(safeLocalStorage(), safeSessionStorage(), owner)) : null, [hold, owner]);
-  if (!owner || !line) return null;
+  const announcement = useRef<HTMLParagraphElement>(null);
+  const answered = useRef(false);
+  useEffect(() => {
+    if (announcement.current) announcement.current.textContent = line ? QUESTION : "";
+    if (line || !answered.current) return;
+    // The buttons are gone, so the reader starts at the heading of the plan they chose.
+    answered.current = false;
+    const heading = document.querySelector<HTMLElement>("main h1");
+    if (!heading) return;
+    heading.tabIndex = -1;
+    heading.focus();
+  }, [line]);
   function choose(choice: "newer" | "older") {
     if (choice === "older") dropPlanRequestFromAddress();
-    setFailed(!chooseOwnerPlan(safeLocalStorage(), safeSessionStorage(), owner!, choice));
+    answered.current = chooseOwnerPlan(safeLocalStorage(), safeSessionStorage(), owner!, choice);
+    setFailed(!answered.current);
   }
-  return (
-    <section className="planComposerRecovery" aria-label="Choose a plan">
-      <h2>Which plan would you like to use?</h2>
+  return <>
+    {line ? <section className="planComposerRecovery" aria-label="Choose a plan">
+      <h2>{QUESTION}</h2>
       <p>The plan below is your newest. {line}</p>
       <div className="planComposerRecovery__actions">
         <Button type="button" onClick={() => choose("newer")}>Keep the newest plan</Button>
         <Button type="button" variant="secondary" onClick={() => choose("older")}>Open the older plan</Button>
       </div>
       {failed ? <p role="alert">We could not switch plans. Try again.</p> : null}
-    </section>
-  );
+    </section> : null}
+    {/* Mounted before the question, because a live region speaks a change. */}
+    <p ref={announcement} className="planComposer__srOnly" role="status" />
+  </>;
 }

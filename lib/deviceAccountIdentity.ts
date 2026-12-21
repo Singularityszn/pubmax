@@ -300,7 +300,8 @@ export function bindDeviceAccountOwner(
     writeKey(session, TAB_ACCOUNT_OWNER_KEY, userId);
     const current = takeGuestPlanForSignIn(local, session, userId);
     giveBackOwnerPlan(local, session, userId, current !== null, tabOwner === userId);
-    restoreGuestPlanAfterSignIn(current, local, session, userId);
+    // Nothing was cleared, so only the pending action is owed. The copied Plan may be from before another tab's answer.
+    restoreGuestPlanAfterSignIn(current && { ...current, local: {}, session: {} }, local, session, userId);
     return tabOwnerChanged || guestDropped;
   }
   const bookmark = previousOwner === null ? readPubSave(local) : null;

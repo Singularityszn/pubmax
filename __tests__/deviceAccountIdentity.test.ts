@@ -255,14 +255,54 @@ describe("device account identity", () => {
       expect(front(local, tab)).toEqual(["A route", "A request"]);
     });
 
-    it("keeps the Plan in front of A's header sign-in", () => {
-      const { local, tab } = deviceWithoutA();
-      visitorPlans(local, tab);
+    function headerSignIn(local: Store, tab: Store) {
       vi.stubGlobal("window", { localStorage: local, sessionStorage: tab });
       try { keepPlanAtHeaderSignIn("/plan"); } finally { vi.unstubAllGlobals(); }
       bindDeviceAccountOwner("user-a", local, tab);
+    }
+
+    it("keeps the Plan in front of A's header sign-in, and asks until A answers", () => {
+      const { local, tab } = deviceWithoutA();
+      visitorPlans(local, tab);
+      headerSignIn(local, tab);
+      for (const leaves of [true, false]) {
+        expect(front(local, tab)).toEqual(["visitor route", "visitor request"]);
+        expect(asked(local, tab)).toBe("A route");
+        if (!leaves) continue;
+        setAsideDeviceOwnerPlan(local, tab);
+        expect(front(local, tab)).toEqual([null, null]);
+        bindDeviceAccountOwner("user-a", local, tab);
+      }
+    });
+
+    it.each([
+      ["words", { conciergeQuery: "Two" }, true],
+      ["a name", { title: "Sam's birthday", entryMode: "manual" }, true],
+      ["nothing", { title: "Tonight, sorted" }, false],
+      ["an empty create sheet", { entryMode: "manual" }, false],
+    ])("decides the same for a draft that holds %s, whichever door A signs in through", (_, fields, asks) => {
+      const link = (local: Store, tab: Store) => bindDeviceAccountOwner("user-a", local, tab);
+      const saveOrImport = (local: Store, tab: Store) => { keepGuestPlanForSignIn(local, tab); link(local, tab); };
+      for (const signIn of [headerSignIn, saveOrImport, link]) {
+        const { local, tab } = deviceWithoutA();
+        const draft = JSON.stringify({ draft: { title: "", conciergeQuery: "", stops: [], requestIntake: { settledSteps: [] }, ...fields } });
+        tab.setItem(DRAFT, draft);
+        signIn(local, tab);
+        expect(front(local, tab)).toEqual(asks ? [null, draft] : ["A route", "A request"]);
+        expect(asked(local, tab)).toBe(asks ? "A route" : null);
+      }
+    });
+
+    it("keeps a tab's own route after A answered in another tab", () => {
+      const { local, tab } = deviceWithoutA();
+      visitorPlans(local, tab);
+      keepGuestPlanForSignIn(local, tab);
+      const other = sweepableStorage();
+      bindDeviceAccountOwner("user-a", local, other);
+      expect(chooseOwnerPlan(local, other, "user-a", "older")).toBe(true);
+      expect(local.getItem(ROUTE)).toBe("A route");
+      bindDeviceAccountOwner("user-a", local, tab);
       expect(front(local, tab)).toEqual(["visitor route", "visitor request"]);
-      expect(asked(local, tab)).toBeNull();
     });
 
     it("never mixes two Plans across the device and its tabs", () => {
