@@ -131,7 +131,7 @@ export default function VenueMenuTab({
   return (
     <div ref={panelRef} tabIndex={-1}>
       {detailStatus === "unavailable" && retryDetail ? (
-        <div role="alert">
+        <div className="menuHubFailed" role="alert">
           <ReadUnavailable
             subject={`this ${venueKindNoun(venue.kind)}'s drinks`}
             onRetry={(event) => press(event, retryDetail)}

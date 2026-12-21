@@ -189,6 +189,14 @@
   padding: 16px 4px 8px;
 }
 
+.menuHubFailed {
+  padding: 16px 4px 0;
+}
+
+.menuHubFailed .emptyState {
+  padding: 0;
+}
+
 .menuHubEmptyTitle {
   margin: 0 0 6px;
   font-weight: 700;
