@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
-import GuestPlanCleared from "@/components/plan/GuestPlanCleared";
 import PubListImport from "@/components/plan/PubListImport";
 import PlanComposerEntry from "@/components/plan/PlanComposerEntry";
 import PlanPubReturn from "@/components/plan/PlanPubReturn";
@@ -107,7 +106,6 @@ export default async function NewPlanPage() {
           action) is the create sheet inside PlanComposer, so nothing
           is printed twice here. */}
       <SiteNav />
-      <GuestPlanCleared />
       <Suspense fallback={routePlanner}>
         <PlanShortlistEntry areas={nightAreasByCity().map(({ cityId, areas }) => ({
           city: getCity(cityId).displayName, options: areas.map(({ slug, name }) => ({ slug, name })),

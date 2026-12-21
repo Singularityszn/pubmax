@@ -40,6 +40,7 @@ import { totalPlanPricePence } from "@/lib/planPerHead";
 import { planWindowContainsStart } from "@/lib/planWindowContainsStart";
 import PlanDescribeFirst, { type PlanEntryStarter } from "@/components/plan/PlanDescribeFirst";
 import PlanDraftBack from "@/components/plan/PlanDraftBack";
+import GuestPlanCleared, { useGuestPlanCleared } from "@/components/plan/GuestPlanCleared";
 import PlanOwnerHoldChoice, { dropPlanRequestFromAddress } from "@/components/plan/PlanOwnerHoldChoice";
 import { PLAN_EARLY_SUGGEST_ID, takePlanEarlyChoice } from "@/components/plan/planEarlyChoice";
 import { Button } from "@/components/ui/button";
@@ -2061,7 +2062,7 @@ function PlanComposerForm({
   starter,
   areaTimeFits,
   earlyChoice,
-  more,
+  more, planCleared,
 }: {
   recoveredDraft: ReturnType<typeof parsePlanDraft>;
   recoveredRouteDraft: StoredRouteDraft | null;
@@ -2082,7 +2083,7 @@ function PlanComposerForm({
   starter: PlanEntryStarter | null;
   areaTimeFits: PlanAreaTimeFits | null;
   earlyChoice: boolean;
-  more: ReactNode;
+  more: ReactNode; planCleared: boolean;
 }) {
   const router = useRouter();
   const formLifetime = useRef<AbortController | null>(null);
@@ -4060,6 +4061,7 @@ function PlanComposerForm({
 
   return (
     <div className={building && !readOnly ? "planCreateOverlay" : undefined} inert={readOnly || undefined}>
+    {planCleared ? <GuestPlanCleared /> : null}
     <form id={showPlanEntry ? undefined : "plan-composer"} className={building ? "planComposer planOwnCrawl" : "planComposer"} data-plan-entry={showPlanEntry ? "" : undefined} data-result={resultMode ? "true" : undefined} onSubmit={submit} noValidate>
       {saveSignIn}
       {/* The painted describe-first form stays under the sheet, hidden, so
@@ -4256,6 +4258,7 @@ export default function PlanComposer({ starter = null, areaTimeFits = null, more
   // A departure must discard both mounted inputs and recovery candidates.
   // Ignore stored inputs and URL prefills for the rest of this composer's lifetime.
   const accountGeneration = useLiveAccountGeneration(deviceAccountOwner(safeLocalStorage()));
+  const planCleared = useGuestPlanCleared();
   const ownerHold = useSyncExternalStore(subscribePlanOwnerHold, readPlanOwnerHold, readServerPlanOwnerHold);
   // Only the owner's own Plan, given back while this page stayed open, reopens recovery.
   const discarded = accountGeneration > 0 && (!user || ownerHold.backTo !== user.id);
@@ -4420,7 +4423,7 @@ export default function PlanComposer({ starter = null, areaTimeFits = null, more
       handoff={handoff}
       starter={starter}
       areaTimeFits={areaTimeFits}
-      more={more}
+      more={more} planCleared={planCleared}
       earlyChoice={accountGeneration === 0 && !remount && earlyChoice}
       canPersist={hydrated && alternative?.phase !== "deferred"}
       readOnly={alternative?.phase === "deferred"}
