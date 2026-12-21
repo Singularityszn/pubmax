@@ -100,5 +100,59 @@
     "id": "venue-wtaou3",
     "ownerName": "beechwood sport pub and kitchen",
     "metres": 30
+  },
+  {
+    "osmId": "way/223966958",
+    "name": "The Dysart",
+    "address": "135, Petersham Road, Richmond, TW10 7AA",
+    "id": "venue-z09pc0",
+    "ownerName": "dysart",
+    "metres": 10,
+    "sourceName": "Dysart Arms",
+    "sourceAddress": "Richmond upon Thames, Greater London",
+    "displayAddress": "135 Petersham Road, Richmond, TW10 7AA"
+  },
+  {
+    "osmId": "way/279088481",
+    "name": "Simmons",
+    "address": "7, Greek Street, London, W1D 4DF",
+    "id": "venue-1tftr0s",
+    "ownerName": "simmons",
+    "metres": 10,
+    "sourceName": "Pillars of Hercules",
+    "sourceAddress": "Westminster, Greater London",
+    "displayAddress": "7 Greek Street, London, W1D 4DF"
+  },
+  {
+    "osmId": "way/968232534",
+    "name": "Melanzana",
+    "address": "140, Westbridge Road, London, SW11 3PF",
+    "id": "venue-twpl2w",
+    "ownerName": "melanzana",
+    "metres": 10,
+    "sourceName": "Raven Inn",
+    "sourceAddress": "Wandsworth, Greater London",
+    "displayAddress": "140 Westbridge Road, London, SW11 3PF"
+  },
+  {
+    "osmId": "node/11266512407",
+    "name": "Cococure Haus",
+    "address": "27, Broadway, London, E15 4BQ",
+    "id": "venue-ms6twf",
+    "ownerName": "cococure haus",
+    "metres": 10,
+    "sourceName": "The Two Puddings",
+    "sourceAddress": "Newham, Greater London",
+    "displayAddress": "27 Broadway, London, E15 4BQ"
+  },
+  {
+    "name": "Traders",
+    "address": "Southwold Road, Bexley, DA5 1ND",
+    "id": "venue-1msf4p9",
+    "ownerName": "traders",
+    "metres": 10,
+    "sourceName": "Black Prince, Bexley",
+    "sourceAddress": "Bexley, Greater London",
+    "displayAddress": "Holiday Inn, Southwold Road, Bexley, DA5 1ND"
   }
 ]
