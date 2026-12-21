@@ -34,6 +34,16 @@ const SITE_URL = "https://pubmaxxing.com";
 
 type EditionPageProps = { params: Promise<{ month: string }> };
 
+function venueCount(count: number) {
+  return `${count} ${count === 1 ? "venue" : "venues"}`;
+}
+
+function editionDescription(label: string, summary: ReturnType<typeof indexSummary>) {
+  if (summary.averageGbp === null) return `No London pint prices met the publication rules in ${label}.`;
+  const boroughs = summary.boroughCount === 1 ? "1 London borough" : `${summary.boroughCount} London boroughs`;
+  return `In ${label}, a pint averaged ${formatPrice(summary.averageGbp)} across ${venueCount(summary.pubCount)} in ${boroughs}.`;
+}
+
 // No generateStaticParams. The root layout reads headers() for the CSP nonce, so
 // this page renders per request. An empty params list marks the route static,
 // and then every month fails its render with a 500 instead of a 404.
@@ -44,7 +54,7 @@ export async function generateMetadata({ params }: EditionPageProps): Promise<Me
   if (!edition) return { title: "Edition not found" };
   const label = pintIndexMonthLabel(month);
   const title = `The London Pint Index: ${label}`;
-  const description = `The London Pint Index for ${label}.`;
+  const description = editionDescription(label, indexSummary(buildLeagueTable(edition)));
   return {
     title,
     description,
@@ -54,7 +64,7 @@ export async function generateMetadata({ params }: EditionPageProps): Promise<Me
   };
 }
 
-function datasetJsonLd(edition: ArchivedPintIndexSnapshot, boroughCount: number, pubCount: number) {
+function datasetJsonLd(edition: ArchivedPintIndexSnapshot, description: string) {
   // An edition that published no rows has nothing to download, so it advertises
   // no distribution rather than a file that holds only the header row.
   const { month, revision, publishedAt } = edition.archive;
@@ -63,9 +73,7 @@ function datasetJsonLd(edition: ArchivedPintIndexSnapshot, boroughCount: number,
     "@context": "https://schema.org",
     "@type": "Dataset",
     name: `The London Pint Index, ${label}`,
-    description: edition.observations.length === 0
-      ? `The ${label} edition of the London Pint Index. No pint price met the publication rules in this window, so the edition publishes none.`
-      : `A frozen ${label} edition covering ${pubCount} pubs across ${boroughCount} London boroughs.`,
+    description,
     url: `${SITE_URL}/pint-index/${month}`,
     identifier: edition.snapshotId,
     version: String(revision),
@@ -78,7 +86,7 @@ function datasetJsonLd(edition: ArchivedPintIndexSnapshot, boroughCount: number,
     measurementTechnique: "Pint prices assigned to London boroughs from map boundaries.",
     variableMeasured: "Pint price in GBP, grouped by London borough",
     isBasedOn: `${SITE_URL}/pint-index`,
-    ...(pubCount > 0
+    ...(edition.observations.length > 0
       ? {
           distribution: [{
             "@type": "DataDownload",
@@ -98,9 +106,10 @@ export default async function PintIndexEditionPage({ params }: EditionPageProps)
   const editions = await loadPintIndexArchive();
   const rows = buildLeagueTable(edition);
   const summary = indexSummary(rows);
-  const jsonLd = datasetJsonLd(edition, summary.boroughCount, summary.pubCount);
   const nonce = (await headers()).get("x-nonce") ?? undefined;
   const label = pintIndexMonthLabel(month);
+  const description = editionDescription(label, summary);
+  const jsonLd = datasetJsonLd(edition, description);
   const { corrections, revision, publishedAt } = edition.archive;
 
   return (
@@ -110,15 +119,29 @@ export default async function PintIndexEditionPage({ params }: EditionPageProps)
 
       <PintIndexScreen
         title={`London pint prices, ${label}`}
-        lede={`Frozen on ${formatPintIndexDate(publishedAt)}. These figures stay put whatever the live index says next month.`}
+        lede={`${description} Frozen on ${formatPintIndexDate(publishedAt)}.`}
         csvHref={rows.length > 0 ? `/pint-index/${month}/data.csv` : undefined}
       >
         {summary.averageGbp !== null ? (
           <dl className="pintIndexStats">
             <div className="pintIndexStat"><dt>Average pint</dt><dd>{formatPrice(summary.averageGbp)}</dd></div>
-            <div className="pintIndexStat"><dt>Cheapest borough</dt><dd>{formatPrice(summary.cheapestBorough?.averageGbp ?? null)}<small>{summary.cheapestBorough?.name}</small></dd></div>
-            <div className="pintIndexStat"><dt>Dearest borough</dt><dd>{formatPrice(summary.dearestBorough?.averageGbp ?? null)}<small>{summary.dearestBorough?.name}</small></dd></div>
-            <div className="pintIndexStat"><dt>Eligible pubs</dt><dd>{summary.pubCount}<small>across {summary.boroughCount} boroughs</small></dd></div>
+            {summary.cheapestBorough && (
+              <div className="pintIndexStat">
+                <dt>Lowest average</dt>
+                <dd>{formatPrice(summary.cheapestBorough.averageGbp)}
+                  <small>{summary.cheapestBorough.name}<br />{venueCount(summary.cheapestBorough.pubCount)}</small>
+                </dd>
+              </div>
+            )}
+            {summary.dearestBorough && (
+              <div className="pintIndexStat">
+                <dt>Highest average</dt>
+                <dd>{formatPrice(summary.dearestBorough.averageGbp)}
+                  <small>{summary.dearestBorough.name}<br />{venueCount(summary.dearestBorough.pubCount)}</small>
+                </dd>
+              </div>
+            )}
+            <div className="pintIndexStat"><dt>Venues</dt><dd>{summary.pubCount}</dd></div>
           </dl>
         ) : null}
 
@@ -150,10 +173,18 @@ export default async function PintIndexEditionPage({ params }: EditionPageProps)
               <strong>No prices in {label}.</strong>
             </p>
           ) : (
-            <PintIndexLeagueTable
-              rows={rows}
-              caption={`London boroughs ranked by average pint price, ${label}`}
-            />
+            <>
+              <p className="pintIndexSectionDek">
+                We took the last recorded price for a pint of beer at each venue that month.
+                If several prices shared the same date and time, we took the cheapest. We left out estimates.
+                Some boroughs have just a handful of prices.
+              </p>
+              <PintIndexLeagueTable
+                rows={rows}
+                countLabel="Venues"
+                caption={`London boroughs ranked by average pint price, ${label}`}
+              />
+            </>
           )}
           {rows.length > 0 ? (
             <a className="pintIndexDownload" href={`/pint-index/${month}/data.csv`} download>
@@ -170,13 +201,14 @@ export default async function PintIndexEditionPage({ params }: EditionPageProps)
           <section className="pintIndexSection" id="dearest" aria-labelledby="dearestHeading">
             <h2 id="dearestHeading" className="pintIndexSectionTitle">The dearest end</h2>
             <p className="pintIndexSectionDek">
-              The same table the other way up, ranked on the priciest pint each
-              borough had on record in {label}. Top of it:{" "}
+              Here’s the highest price in each borough from the same sample.
+              The dearest pint came to{" "}
               {formatPrice(summary.dearestPint.maxGbp)} at{" "}
               {summary.dearestPint.maxPubName}, {summary.dearestPint.name}.
             </p>
             <PintIndexLeagueTable
               rows={dearestFirst(rows)}
+              countLabel="Venues"
               caption={`London boroughs ranked by their dearest pint price, ${label}`}
               highlight="dearest"
             />
@@ -186,8 +218,7 @@ export default async function PintIndexEditionPage({ params }: EditionPageProps)
         <section className="pintIndexSection" aria-labelledby="editionsHeading">
           <h2 id="editionsHeading" className="pintIndexSectionTitle">Every dated edition</h2>
           <p className="pintIndexSectionDek">
-            Each closed month keeps its own page. Cite one and it still says the
-            same thing a year later.
+            These figures stay put. If we make a correction, we list it here with the date.
           </p>
           <PintIndexEditions editions={editions} current={month} />
         </section>

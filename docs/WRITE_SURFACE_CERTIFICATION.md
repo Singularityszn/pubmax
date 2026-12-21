@@ -1285,8 +1285,10 @@ commit.
   when either read could not be trusted, so "could not check" never reads as
   "none"), the cross-venue no-alcohol lens index (`?lens=no-alcohol`), and
   `?scope=provisional-base`, which answers which of up to
-  `MAX_PROVISIONAL_BASE_VENUE_IDS` on-screen `venue-uk-*` pins carry a fresh
-  uncorroborated pint report. Every id on that branch is validated as a stable
+  `MAX_BASE_VENUE_IDS_PER_REQUEST` on-screen `venue-uk-*` pins carry a fresh
+  uncorroborated pint report. The server reads and budgets those ids in groups
+  of `MAX_PROVISIONAL_BASE_VENUE_IDS`, one store call and one rate-limit unit
+  per group. Every id on that branch is validated as a stable
   salted base id server-side and the answer carries ids only, never a figure,
   so viewport visibility cannot reach the price merge. None of the three is a
   mutating verb and none is counted.
@@ -1330,7 +1332,7 @@ commit.
   answers 503 with `Retry-After` rather than 429, because a spent degraded
   allowance is our limiter being unreachable, not the drinker's doing). The
   `?scope=provisional-base` READ carries its own durable tier keyed
-  `provisional-base:${actor ?? "anon"}` (120 per minute, refused with
+  `provisional-base:${actor ?? "anon"}` (120 groups per minute, refused with
   `Retry-After`): unlike the other two GET branches it pages the durable store
   per request, so a scripted sweep of the country is budgeted while a session
   of panning - which asks only for ids it has not already read - sits well

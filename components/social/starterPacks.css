@@ -1,5 +1,6 @@
 /* Loaded with StarterPacks so mounts outside /social still style. */
 .starterPacks {
+  container-type: inline-size;
   margin-top: var(--space-4);
   padding: var(--space-4) 0 0;
   border-top: 1px solid var(--line);
@@ -139,7 +140,9 @@
   cursor: default;
 }
 
-@media (max-width: 640px) {
+/* A phone column or the desktop Social sidebar cannot hold the name, the faces
+   and the button on one row, so the button takes its own row. */
+@container (max-width: 480px) {
   .starterPacks__card {
     grid-template-columns: minmax(0, 1fr) auto;
   }
