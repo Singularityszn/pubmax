@@ -24,7 +24,8 @@ import { estimateBusyness } from "@/lib/busyness";
 import { comparableVenuePint, type ComparablePintVenue } from "@/lib/comparableVenuePint";
 import { formatGbp } from "@/lib/formatGbp";
 import { isFeaturedHeritageSource, type HeritageFact } from "@/lib/heritageFacts";
-import { eraStartYear, heritageSourceLabel, listedBadge } from "@/lib/historicFilter";
+import type { HistoricPub } from "@/lib/historic";
+import { eraStartYear, heritageSourceLabel, isOpenAndOnTheMap, listedBadge } from "@/lib/historicFilter";
 import { PROVENANCE_LABEL } from "@/lib/provenanceLabels";
 import { venueMapUrl } from "@/lib/venueMapUrl";
 import { venuePriceEvidence, type VenuePriceEvidence } from "@/lib/venuePriceEvidence";
@@ -90,6 +91,11 @@ type QuietPintRow = {
   /** Deep link to the venue on the map ({@link venueMapUrl}). */
   mapHref: Route;
 };
+
+/** The historic pubs the card may send a person to. */
+export function quietPintCandidates(pubs: readonly HistoricPub[]): QuietPintCandidate[] {
+  return pubs.filter(isOpenAndOnTheMap);
+}
 
 export type QuietPintModule = {
   /** London weekday the quiet read is for, e.g. "Tuesday". */
