@@ -1,4 +1,4 @@
 import { createContext } from "react";
 
-// The server supplies the same London comparison to loading and search.
+// Search gets the same zone comparison as the Pint Index.
 export const MapPricesReadContext = createContext<string | null>(null);

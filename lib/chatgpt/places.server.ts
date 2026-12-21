@@ -20,7 +20,7 @@ import { fullPostcodeOutward } from "@/lib/venuePermalinkSlug";
 import { isNationalBaseVenueId } from "@/lib/cityVenueIds";
 import { isPublicRankablePub } from "@/lib/venueKindFilters";
 import { isVerifiedClosedVenue } from "@/lib/verifiedClosedPubs";
-import { nationalLondonMenuPubs } from "./londonMenuPubs.server";
+import { menuBorough, nationalLondonMenuPubs } from "@/lib/londonMenuPubs.server";
 import { NightArchitectError } from "./error";
 
 export const regionalStations = Object.entries({ glasgow, liverpool, manchester })
@@ -116,8 +116,10 @@ async function toVenues(matches: Found[]) {
   return Promise.all(matches.map(async ({venue, address}) => {
     const local = byId.get(venue.id);
     if (local) return local;
-    const indexed = isNationalBaseVenueId(venue.id) ? null : await lookupCanonicalVenue(venue.id);
-    const pin = slimVenueToPin(indexed?.status === "found" ? indexed.slimVenue : {...venue, cheapestPrice: null});
+    const national = isNationalBaseVenueId(venue.id);
+    const indexed = national ? null : await lookupCanonicalVenue(venue.id);
+    const borough = national ? menuBorough(venue.lat, venue.lng) ?? venue.borough : venue.borough;
+    const pin = slimVenueToPin(indexed?.status === "found" ? indexed.slimVenue : {...venue, borough, cheapestPrice: null});
     return {...pin, address: address || pin.address || addresses.get(venue.id) || ""};
   }));
 }

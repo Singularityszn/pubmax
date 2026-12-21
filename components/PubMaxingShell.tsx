@@ -35,12 +35,7 @@ import "@/components/mobile/exploreMapDock.css";
 const MapSkeletonCityContext = createContext<string>("");
 
 function DynamicMapSkeleton() {
-  return (
-    <MapLoadingSkeleton
-      cityDisplayName={useContext(MapSkeletonCityContext)}
-      pricesReadLine={useContext(MapPricesReadContext)}
-    />
-  );
+  return <MapLoadingSkeleton cityDisplayName={useContext(MapSkeletonCityContext)} />;
 }
 
 // Start the map code while React hydrates. Fair Pint keeps its drag handoff.
@@ -101,10 +96,7 @@ type PubMaxingShellProps = {
   ukNationalBrowse?: boolean;
   /** The published fare-zone medians (`loadZonePintIndex`), so every surface prints one figure per zone. */
   zonePintIndex?: ZonePintIndex | null;
-  /**
-   * The city's price caption, built by the page on the server.
-   * Both loading screens print it; null prints nothing.
-   */
+  /** The London zone comparison for the search guides. */
   pricesReadLine?: string | null;
 };
 
