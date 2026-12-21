@@ -99,7 +99,7 @@ function savedByThisTab(local: DraftStorage | null, session: DraftStorage): Devi
   } catch { return null; }
 }
 
-export function tabShowsPlan(session: object): boolean {
+function tabShowsPlan(session: object): boolean {
   return Object.keys(shownPlans.get(session) ?? {}).length > 0;
 }
 
@@ -174,7 +174,7 @@ function recent(at: number): boolean {
 
 /** A pending Save owns the return, but an abandoned or expired marker must
  * not block a new login from the header. */
-export function hasPendingGuestSave(session: Pick<Storage, "getItem">, owner: string | null = null): boolean {
+function hasPendingGuestSave(session: Pick<Storage, "getItem">, owner: string | null = null): boolean {
   const marker = readMarker(session);
   return Boolean(marker?.action && marker.owner === owner);
 }
