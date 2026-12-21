@@ -203,7 +203,6 @@ import {
   restingRightDrawerLeft,
   TABLET_SHEET_QUERY,
 } from "@/lib/sheetSnap";
-import { nearMeMapVenues } from "@/lib/nearMeMapFrame";
 import {
   type UkBasePub,
   type UkBaseStreamStatus,
@@ -887,12 +886,6 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
   const landmarksGeoJSON = useMemo(
     () => landmarksToGeoJSON(cityLandmarks),
     [cityLandmarks],
-  );
-  // Same selector the near-me chip counts, so the highlighted pins and the
-  // chip's number can never drift apart.
-  const nearbyMapVenues = useMemo(
-    () => (userLocation ? nearMeMapVenues(userLocation.lat, userLocation.lng, venues) : []),
-    [userLocation, venues],
   );
   const readerPositionGeoJSON = useMemo(
     () => mapReaderPositionGeoJSON(readerPosition),
@@ -4486,7 +4479,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
 
   useNearbyCameraFraming({
     mapReady, userLocation, pubsPending: nearbyPubsPending, answeredLocation: nearbyAnsweredLocation,
-    routeLength: route.length, nearbyMapVenues, fitNearby,
+    routeLength: route.length, venues, fitNearby,
     framingOwedRef: nearbyFramingOwedRef, requestToken: nearbyRequestToken, gestureCameraRef,
   });
 

@@ -190,7 +190,7 @@ it.each(["loaded", "slow", "moved by hand"] as const)("frames a new place once, 
     useNearbyCameraFraming({
       mapReady: true, userLocation: greenwich, pubsPending: !answered, routeLength: 0, requestToken: 1, fitNearby,
       answeredLocation: answered ? greenwich : { lat: 51.5823, lng: -0.0129 },
-      nearbyMapVenues: answered ? newPubs : oldPubs, framingOwedRef, gestureCameraRef,
+      venues: answered ? newPubs : oldPubs, framingOwedRef, gestureCameraRef,
     });
     return null;
   }
