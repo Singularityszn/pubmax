@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 
 import { bindDeviceAccountOwner, DEVICE_ACCOUNT_OWNER_KEY, setAsideDeviceOwnerPlan } from "@/lib/deviceAccountIdentity";
 import { composerAcceptanceStorage, readComposerAcceptanceRecords } from "@/lib/planComposerHandoff";
-import { chooseOwnerPlan, waitingOwnerPlan } from "@/lib/planOwnerHold";
+import { chooseOwnerPlan, PLAN_OWNER_HOLD_KEY, waitingOwnerPlan } from "@/lib/planOwnerHold";
 
 const ROUTE = "pubmax:plan-route-draft:v2";
 const DRAFT = "pubmax:plan-draft:v2";
@@ -19,6 +19,11 @@ it("never writes over the Plan that came back, from a tab that still holds the o
   bind();
   expect(chooseOwnerPlan(localStorage, sessionStorage, "user-a", "newer")).toBe(true);
   const otherTab = { ...sessionStorage };
+  // Two tabs bind in the same moment, and an unchanged write by one would hide the move by the other.
+  const writes = vi.spyOn(Storage.prototype, "setItem");
+  bind();
+  expect(writes.mock.calls.map(([key]) => key)).not.toContain(PLAN_OWNER_HOLD_KEY);
+  writes.mockRestore();
 
   // This tab saves Camden, so the older Soho Plan returns to the device.
   localStorage.removeItem(ROUTE);

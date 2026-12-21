@@ -83,8 +83,11 @@ function commit(writes: readonly Write[]): void {
   const undo: Write[] = [];
   try {
     for (const write of writes) {
-      const [storage, key] = write;
-      undo.unshift([storage, key, storage.getItem(key)]);
+      const [storage, key, value] = write;
+      const before = storage.getItem(key);
+      // Another tab may have changed this in the same moment, and an unchanged write would hide its move.
+      if (before === value) continue;
+      undo.unshift([storage, key, before]);
       put(write);
     }
   } catch (error) {

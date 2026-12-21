@@ -489,7 +489,7 @@ describe("PlanComposer's hydration remount", () => {
       window.localStorage.clear();
       window.sessionStorage.clear();
     }
-    host = document.createElement("div");
+    host = document.createElement("main");
     host.innerHTML = renderToString(createElement(PlanComposer));
     document.body.append(host);
     const painted = host.querySelector(".planOwnCrawl__entry");
@@ -701,13 +701,18 @@ describe("PlanComposer's hydration remount", () => {
   it.each([["the owner", true], ["a guest", false]])("asks before a Pal request replaces the older plan of %s", async (_reader, account) => {
     await openWithFailedCheck(account, true);
     expect(generated()).toHaveLength(0);
-    expect(host!.textContent).toContain("The Soho Arms");
+    await vi.waitFor(() => expect(host!.textContent).toContain("The Soho Arms"));
     await act(async () => typeInto(planTitle(), "Birthday for Sam"));
 
+    planTitle().focus();
     await recoverCheck(account);
     expect(question()?.textContent).toContain("The Soho Arms");
+    expect(host!.querySelectorAll("h1")).toHaveLength(1);
+    expect(document.activeElement).toBe(planTitle());
+    expect([...host!.querySelectorAll('[role="status"]')].map((status) => status.textContent)).toContain("Which plan would you like to use?");
     expect(generated()).toHaveLength(0);
     await act(async () => button("Keep your existing plan").click());
+    expect(document.activeElement).toBe(host!.querySelector("h1"));
     expect(planTitle().value).toBe("Birthday for Sam");
     expect(window.sessionStorage.getItem(PLAN_DRAFT_KEY)).toContain("The Soho Arms");
     expect(generated()).toHaveLength(0);
