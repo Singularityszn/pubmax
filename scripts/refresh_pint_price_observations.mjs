@@ -24,9 +24,8 @@
 // NOTHING IS FETCHED WITHOUT PERMISSION, AND PERMISSION IS NOT A COMMENT.
 // pint-prices.com is a price AGGREGATOR, not the pubs' own publisher, so it is
 // read only under a `lib/harvest/sourceRegistry.ts` row (id `pint-prices-com`)
-// that is allowed AND states its own `nonFirstPartyException`. No such row
-// exists today, so this lane REFUSES before its first request. Adding the row
-// is the captain's call, not a code change. With a row, every URL is taken
+// that is allowed and states its own `nonFirstPartyException`. The owner
+// confirmed live collection on 19 December 2026. Every URL is taken
 // from the row's own origin, every sitemap entry must stay on that host and
 // pass `isHarvestableOperatorUrl`, robots.txt is asked live per page through
 // `createRobotsChecker()`, a redirect is re-asked through
@@ -136,8 +135,11 @@ export function permittedPintPricesSource(source = harvestSource(PINT_PRICES_SOU
     );
   };
   if (!source) refuse(`lib/harvest/sourcePolicy.ts has no \`${PINT_PRICES_SOURCE_ID}\` row`);
+  if (source.id !== PINT_PRICES_SOURCE_ID || source.url !== PINT_PRICES_ORIGIN + "/") {
+    refuse("the permission does not identify the live Pint Prices publisher");
+  }
   if (!source.access.allowed) refuse(`the \`${source.id}\` row is refused (${source.access.reason})`);
-  if (!source.firstParty && !source.nonFirstPartyException?.trim()) {
+  if (source.firstParty || !source.nonFirstPartyException?.trim()) {
     refuse(`the \`${source.id}\` row states no nonFirstPartyException`);
   }
   if (!isHarvestableOperatorUrl(source.url)) refuse(`the \`${source.id}\` row's url is not harvestable`);

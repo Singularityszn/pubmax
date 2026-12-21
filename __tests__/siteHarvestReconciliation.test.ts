@@ -1,3 +1,4 @@
+import { expandUkPriceBundleRows } from "@/lib/ukPriceBundleStorage";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -187,6 +188,8 @@ function hostOf(value: string | undefined): string | null {
 
 describe("site-harvest withdrawal reconciliation", () => {
   const ledgerText = readFileSync(LEDGER_PATH, "utf8");
+  const bundleText = readFileSync(join(ROOT, "public/data/uk_prices/rows.json"), "utf8");
+  const bundleRows = expandUkPriceBundleRows(JSON.parse(bundleText)) as UkPriceBundleRow[];
   const rows = parseSiteHarvestLedgerText(ledgerText);
   const reconciliation = JSON.parse(
     readFileSync(REPORT_PATH, "utf8"),
@@ -194,9 +197,6 @@ describe("site-harvest withdrawal reconciliation", () => {
   const currentIdentityHashes = new Set(rows.map(rowIdentitySha256));
 
   it("withdraws unbound and misclassified November menu observations from every published record", () => {
-    const bundleRows = JSON.parse(
-      readFileSync(join(ROOT, "public/data/uk_prices/rows.json"), "utf8"),
-    ) as UkPriceBundleRow[];
     const publications = reconciliation.laterPublications.filter(
       (publication) => publication.sourceObservedAt.startsWith("2026-11-22"),
     );
@@ -256,9 +256,6 @@ describe("site-harvest withdrawal reconciliation", () => {
     const evidence = JSON.parse(readFileSync(join(ROOT, publication.sourceEvidencePath), "utf8")) as {
       rows: Array<SiteHarvestLedgerRow & { renderer: string }>;
     };
-    const bundleRows = JSON.parse(
-      readFileSync(join(ROOT, "public/data/uk_prices/rows.json"), "utf8"),
-    ) as UkPriceBundleRow[];
     const identity = (row: Pick<SiteHarvestLedgerRow, "drinkLabel" | "priceGbp" | "servingSize" | "category">) => JSON.stringify({
       drinkLabel: row.drinkLabel, priceGbp: row.priceGbp, servingSize: row.servingSize, category: row.category,
     });
@@ -277,7 +274,6 @@ describe("site-harvest withdrawal reconciliation", () => {
     const saved = JSON.parse(readFileSync(join(ROOT, publication.sourceEvidencePath), "utf8")) as {
       rows: SiteHarvestLedgerRow[];
     };
-    const bundleRows = JSON.parse(readFileSync(join(ROOT, "public/data/uk_prices/rows.json"), "utf8")) as UkPriceBundleRow[];
     for (const representation of [rows, saved.rows, bundleRows]) {
       const bottles = representation.filter((row) => row.sourceUrl === sourceUrl &&
         row.observedAt?.startsWith("2026-11-22") && ["Guiness 0%", "Heineken", "Heineken 0%", "Koppaberg 0% (500ml)", "Peroni 0%", "Stella"].includes(row.drinkLabel ?? ""));
@@ -298,7 +294,6 @@ describe("site-harvest withdrawal reconciliation", () => {
     const evidence = JSON.parse(readFileSync(join(ROOT, publication.sourceEvidencePath), "utf8")) as {
       rows: SiteHarvestLedgerRow[];
     };
-    const bundleRows = JSON.parse(readFileSync(join(ROOT, "public/data/uk_prices/rows.json"), "utf8")) as UkPriceBundleRow[];
     for (const representation of [rows, evidence.rows, bundleRows]) {
       const sparkling = representation.filter((row) => row.sourceUrl === sourceUrl && row.observedAt === observedAt &&
         ["Steinbock, Riesling, Germany", "Nooh La Coste Sparkling Rosé, Provence"].includes(row.drinkLabel ?? ""));
@@ -324,7 +319,6 @@ describe("site-harvest withdrawal reconciliation", () => {
       ["richardthefirst.co.uk", "Yuzu Honeybee", "cocktail", 13],
       ["thebearoxshott.co.uk", "Winter Sangria", "cocktail", 12],
     ];
-    const bundleRows = JSON.parse(readFileSync(join(ROOT, "public/data/uk_prices/rows.json"), "utf8")) as UkPriceBundleRow[];
     for (const [host, drinkLabel, category, priceGbp] of expectations) {
       for (const representation of [rows, bundleRows]) {
         expect(representation.filter((row) => hostOf(row.sourceUrl ?? undefined) === host &&
@@ -646,8 +640,6 @@ describe("site-harvest withdrawal reconciliation", () => {
     const withdrawal = reconciliation.bundleWithdrawals?.at(-1);
     const priorBundle = withdrawal && withdrawal.afterLaterPublications === reconciliation.laterPublications.length
       ? withdrawal.currentBundle : latest?.currentBundle;
-    const bundleText = readFileSync(join(ROOT, "public/data/uk_prices/rows.json"), "utf8");
-    const bundleRows = JSON.parse(bundleText) as Array<{ lane: string; sourceUrl: string | null; observedAt: string }>;
     await expectRegionHarvestRows(bundleRows);
     const latestBundle = latestAuditedBundle(reconciliation.bundleReconciliations, reconciliation.laterPublications.length,
       reconciliation.bundleWithdrawals?.length ?? 0, latest?.currentLedger, priorBundle, bundleText);
@@ -686,16 +678,6 @@ describe("site-harvest withdrawal reconciliation", () => {
     expect(sourceRows.filter((row) => row.servingSize === "250ml")).toHaveLength(12);
     expect(new Set(sourceRows.map((row) => `${row.drinkLabel}|${row.servingSize}`)).size).toBe(24);
 
-    const bundleRows = JSON.parse(
-      readFileSync(join(ROOT, "public/data/uk_prices/rows.json"), "utf8"),
-    ) as Array<{
-      sourceUrl: string | null;
-      lane: string;
-      drinkLabel?: string;
-      servingSize?: string;
-      priceGbp: number;
-      observedAt: string;
-    }>;
     const bundledSourceRows = bundleRows.filter(
       (row) => row.sourceUrl === publication.sourceUrl && row.lane === "site-harvest",
     );
@@ -722,9 +704,6 @@ describe("site-harvest withdrawal reconciliation", () => {
 
   it("withdraws a bundle row only under a recorded rule, and keeps it in the ledger", () => {
     const ledgerByIdentity = new Map(rows.map((row) => [rowIdentitySha256(row), row]));
-    const bundleRows = JSON.parse(
-      readFileSync(join(ROOT, "public/data/uk_prices/rows.json"), "utf8"),
-    ) as UkPriceBundleRow[];
     const laterSources = new Set(
       reconciliation.laterPublications.map((later) => `${later.sourceUrl}|${later.sourceObservedAt}`),
     );

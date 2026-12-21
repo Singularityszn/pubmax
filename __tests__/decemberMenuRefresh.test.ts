@@ -1,3 +1,4 @@
+import { expandUkPriceBundleRows } from "@/lib/ukPriceBundleStorage";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -8,6 +9,7 @@ import { parseSiteHarvestLedgerText, type SiteHarvestLedgerRow } from "@/lib/sit
 import {
   authoritativeBundleRows, bundlePricesForCategory, parseUkPriceBundleRows, type UkPriceBundleRow,
 } from "@/lib/ukPriceBundle";
+import { venueDisplayMenuUpdates } from "@/lib/venuePriceUpdates";
 import { isLivePintBundleRow } from "@/lib/priceRowEligibility.mjs";
 
 const ROOT = join(__dirname, "..");
@@ -45,7 +47,7 @@ describe("December menu refresh for four London pubs", () => {
     expect(authoritativeBundleRows(candidates)).toEqual([]);
     expect(parseUkPriceBundleRows(candidates.map((row) => ({ ...row, priceGbp: 3.5 })))).toHaveLength(4);
     expect(parseUkPriceBundleRows(candidates.map((row) => ({ ...row, observedAt: "2026-11-22T18:00:00.000Z" })))).toHaveLength(4);
-    const bundleRows = JSON.parse(readFileSync(join(ROOT, "public/data/uk_prices/rows.json"), "utf8")) as UkPriceBundleRow[];
+    const bundleRows = expandUkPriceBundleRows(JSON.parse(readFileSync(join(ROOT, "public/data/uk_prices/rows.json"), "utf8"))) as UkPriceBundleRow[];
     expect(bundleRows.filter(isSurcharge)).toEqual([]);
     for (const path of ["public/data/venues_slim.json", "public/data/venues_slim.cell.51.475_-0.225.json"]) {
       const slim = JSON.parse(readFileSync(join(ROOT, path), "utf8")) as {
@@ -70,7 +72,7 @@ describe("December menu refresh for four London pubs", () => {
     const evidence = JSON.parse(readFileSync(join(ROOT, publication.sourceEvidencePath), "utf8")) as {
       rows: SiteHarvestLedgerRow[];
     };
-    const bundleRows = JSON.parse(readFileSync(join(ROOT, "public/data/uk_prices/rows.json"), "utf8")) as UkPriceBundleRow[];
+    const bundleRows = expandUkPriceBundleRows(JSON.parse(readFileSync(join(ROOT, "public/data/uk_prices/rows.json"), "utf8"))) as UkPriceBundleRow[];
     const isBeer = (row: { sourceUrl?: string | null; observedAt?: string; category?: string }) => row.sourceUrl === sourceUrl &&
       row.observedAt === observedAt && row.category === "beer";
     for (const representation of [rows, evidence.rows, bundleRows]) {
@@ -88,7 +90,7 @@ describe("December menu refresh for four London pubs", () => {
   });
 
   it("publishes no figure for the four refreshed pubs below what their December menus print", () => {
-    const bundleRows = JSON.parse(readFileSync(join(ROOT, "public/data/uk_prices/rows.json"), "utf8")) as UkPriceBundleRow[];
+    const bundleRows = expandUkPriceBundleRows(JSON.parse(readFileSync(join(ROOT, "public/data/uk_prices/rows.json"), "utf8"))) as UkPriceBundleRow[];
     // The cheapest line each December menu prints per category, read from the captured menu text.
     const menus: Record<string, { pint: number | null; cheapest: Record<string, number> }> = {
       // A PubWatch pint the December menu's unmeasured beers do not contradict.
@@ -127,4 +129,21 @@ describe("December menu refresh for four London pubs", () => {
       expect({ venueId, pint: bundlePricesForCategory(pub, "beer").listed?.priceGbp ?? null }).toEqual({ venueId, pint: menu.pint });
     }
   });
+});
+
+it("keeps the printed d’Iatra bottle at Church Street Tavern without accepting lowercase menu fragments", () => {
+  const bottle: UkPriceBundleRow = {
+    venueId: "venue-uk-w482267185", name: "Church Street Tavern", category: "wine", priceGbp: 52,
+    servingSize: "750ml Bottle", drinkLabel: "d’Iatra, Cal Batllet-Marc Ripoll",
+    lane: "site-harvest", standing: "listed", publisher: "churchstreettavern.co.uk",
+    observedAt: "2026-12-19T11:41:18.168Z", basis: null, sampleSize: null,
+    sourceUrl: "https://churchstreettavern.co.uk/wp-content/uploads/2026/11/CST-DrinksList-November26-Web.pdf",
+  };
+  const updates = venueDisplayMenuUpdates([
+    bottle, { ...bottle, drinkLabel: "drinks from the cellar" },
+    { ...bottle, drinkLabel: "d’house red" }, { ...bottle, category: "beer" },
+  ]);
+  expect(updates).toMatchObject([{
+    drinkName: "d’Iatra, Cal Batllet-Marc Ripoll", priceGbp: 52, servingSize: "750ml Bottle", category: "wine",
+  }]);
 });

@@ -4,6 +4,16 @@
 import type { DrinkCategory } from "@/lib/drinks";
 import { drinkSubtypeFromText, findSubtype } from "@/lib/drinkSubtypes";
 
+// Reviewed PubWatch menu servings are not shorthand for a standard glass.
+const MENU_WINE_SERVINGS = new Set([
+  "50ml", "70ml", "100ml", "187ml",
+  "bottle", "glass", "small", "medium", "regular", "M", "S", "Sml", "sml",
+]);
+
+export function isMenuOnlyWineServing(value: unknown): boolean {
+  return value === undefined || (typeof value === "string" && MENU_WINE_SERVINGS.has(value));
+}
+
 export const UK_PRICE_BUNDLE_DRINK_LABEL_MAX = 80;
 
 export function normalizeUkPriceBundleDrinkLabel(
