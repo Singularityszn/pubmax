@@ -569,7 +569,7 @@ half of a ratio, so they are read as pairs and never on their own.
 
 | Event | Answers |
 |---|---|
-| `late_food_viewed` | A night reached its last stop, asked for food, and was shown a shortlist. The denominator, reported for an empty shortlist too. |
+| `late_food_viewed` | A night reached its last stop, asked for food, and was shown a shortlist. The denominator, reported for an empty shortlist too. A read that failed, or has not answered, sends nothing. |
 | `late_food_added` | That shortlist was taken, and how confident the chosen place's hours were. |
 | `briefing_viewed` | The morning brief was on screen, whether a profile shaped it, and whether the reader's own mutes filtered a pick out. |
 | `briefing_opened` | The brief was reached from the daily-brief notification itself. A strict subset of `briefing_viewed`. |
