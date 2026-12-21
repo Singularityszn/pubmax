@@ -180,11 +180,21 @@ export function useLiveMapPins(
   });
   const budgetPinVenues = useMemo(() => filterDrinkBudgetVenues(pinVenues), [filterDrinkBudgetVenues, pinVenues]);
 
+  const nearMeVenues = useMemo(
+    () => venuesWithinPintCap(budgetPinVenues, effectiveMapFilters.maxPrice, venueSignals),
+    [budgetPinVenues, effectiveMapFilters.maxPrice, venueSignals],
+  );
+  const nearMeAround = useMemo(
+    () => nearbyMapResult ? nearMeMapVenues(nearbyMapResult.location.lat, nearbyMapResult.location.lng, nearMeVenues) : [],
+    [nearMeVenues, nearbyMapResult],
+  );
+
   const nearbyMapResultForView = useMemo(() => {
     if (!nearbyMapResult) return null;
     const { location } = nearbyMapResult;
-    const nextVenues = nearMeMapVenues(location.lat, location.lng, budgetPinVenues);
-    const nextIds = nextVenues.map((venue) => venue.id);
+    // Pubs over the budget can fill the ring. The counted pubs are drawn as well, however far out they are.
+    const nextVenues = [...nearMeMapVenues(location.lat, location.lng, budgetPinVenues), ...nearMeAround];
+    const nextIds = [...new Set(nextVenues.map((venue) => venue.id))];
     const nextStrategy = withinNearMeRing(location, budgetPinVenues) >= NEAR_ME_MAP_MIN_VENUES
       ? "within-radius"
       : "nearest-20";
@@ -192,7 +202,7 @@ export function useLiveMapPins(
       nearbyMapResult.venueIds.every((id, index) => id === nextIds[index]);
     if (sameIds && nearbyMapResult.strategy === nextStrategy) return nearbyMapResult;
     return { ...nearbyMapResult, venueIds: nextIds, strategy: nextStrategy };
-  }, [budgetPinVenues, nearbyMapResult]);
+  }, [budgetPinVenues, nearMeAround, nearbyMapResult]);
 
   // Deep-links from /pubs (?sel=) must still paint the pin even if a filter
   // would otherwise hide a scraped gazetteer pub.
@@ -220,10 +230,6 @@ export function useLiveMapPins(
     if (!waitsOnDrinks || drinkIndexStatus === "ready" || drinkIndexStatus === "partial") return null;
     return { of: "drinks", state: drinkIndexStatus === "degraded" ? "failed" : "reading" };
   }, [drinkIndexStatus, lastOrdersFailed, lastOrdersReading, waitsOnDrinks]);
-  const nearMeVenues = useMemo(
-    () => venuesWithinPintCap(budgetPinVenues, effectiveMapFilters.maxPrice, venueSignals),
-    [budgetPinVenues, effectiveMapFilters.maxPrice, venueSignals],
-  );
   const nearMeFilters = useMemo<NearMeFilters>(() => ({
     matching: nearMeVenues,
     loaded: venueById,
@@ -237,12 +243,10 @@ export function useLiveMapPins(
     pubsShown: venueKindVisibility.pub,
     read: nearMeRead,
   }), [effectiveMapFilters, experienceLens, namedServingBudget, nearMeRead, nearMeVenues, noAlcoholLensPrices, priceBanded.choice, savedIds, savedOnly, venueById, venueKindVisibility.pub]);
-  const countedNearMe = useMemo(() => {
-    if (!nearbyMapResult) return [];
-    const { lat, lng } = nearbyMapResult.location;
-    const around = nearMeMapVenues(lat, lng, nearMeVenues);
-    return filterVenuesByKind(filterVenuesForExperienceLens(around, experienceLens, noAlcoholLensPrices), venueKindVisibility);
-  }, [experienceLens, nearMeVenues, nearbyMapResult, noAlcoholLensPrices, venueKindVisibility]);
+  const countedNearMe = useMemo(
+    () => filterVenuesByKind(filterVenuesForExperienceLens(nearMeAround, experienceLens, noAlcoholLensPrices), venueKindVisibility),
+    [experienceLens, nearMeAround, noAlcoholLensPrices, venueKindVisibility],
+  );
   const nearMeCount = useMapPriceBandVenues(countedNearMe, priceBanded.choice !== null, venueSignals).venues.length;
   const canvasVenues = useMemo(
     () => withForcedVenue(priceBanded.venues, venueById, selectedVenueId || (filters.query.trim() ? searchPickedVenueId : "")),
