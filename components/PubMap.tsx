@@ -4283,10 +4283,9 @@ function MapApplication({ model }: { model: LiveMapModel }) {
         experienceLens={experienceLens}
         experienceSummary={experienceSummary}
         onExperienceLensChange={changeExperienceLens}
-        venueKindVisibility={baseLedChrome ? undefined : venueKindVisibility}
-        onVenueKindVisibilityChange={
-          baseLedChrome ? undefined : setVenueKindVisibility
-        }
+        // Off the curated city the control stays only while it hides something.
+        venueKindVisibility={baseLedChrome && !hiddenVenueKindCount(venueKindVisibility, experienceLens) ? undefined : venueKindVisibility}
+        onVenueKindVisibilityChange={setVenueKindVisibility}
         desktopDiscovery={railViewport ? <DesktopMapDiscoveryControls map={liveMap} venues={canvasVenues} drink={activeMapDrinkLane} onOpen={selectVenue} /> : null}
       /> : null
     );
