@@ -462,7 +462,8 @@ export function setAsideDeviceOwnerPlan(local: WritableStorage | null, session: 
 
 /** Another tab exchanged the owner's Plan and the one in front. */
 export function settleOwnerPlanSave(local: WritableStorage | null, session: WritableStorage | null): void {
-  settleLateSave(local, session, readKey(session, TAB_ACCOUNT_OWNER_KEY) !== null);
+  const owner = deviceAccountOwner(local);
+  settleLateSave(local, session, owner !== null && readKey(session, TAB_ACCOUNT_OWNER_KEY) === owner);
 }
 
 /** Another tab can change the shared owner before this tab's provider catches up. */

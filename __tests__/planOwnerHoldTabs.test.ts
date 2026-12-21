@@ -115,7 +115,7 @@ it("holds no save back for a damaged record", () => {
 function browser() {
   let writes = 0;
   type Entry = { order: number; value: string | null };
-  type Tab = { late: (() => void)[]; wake: () => void; hear: (order: number, key: string, value: string | null) => void; catchUp: (count?: number) => void; do: <T>(act: () => T) => T };
+  type Tab = { late: (() => void)[]; see: () => void; wake: () => void; hear: (order: number, key: string, value: string | null) => void; catchUp: (count?: number) => void; do: <T>(act: () => T) => T };
   const tabs: Tab[] = [];
   const views: Map<string, Entry>[] = [];
   const saved = () => {
@@ -138,7 +138,8 @@ function browser() {
         });
       },
       /** A tab that slept sees the newest storage before it hears of the first change. */
-      wake: () => { for (const { key, value, order } of saved()) view.set(key, { order, value }); tab.catchUp(); },
+      see: () => { for (const { key, value, order } of saved()) view.set(key, { order, value }); },
+      wake: () => { tab.see(); tab.catchUp(); },
       /** The first `count` writes of the other tabs reach this one. */
       catchUp: (count = Infinity) => { for (let done = 0; done < count && late.length > 0; done += 1) late.shift()!(); },
       do: (act) => {
@@ -288,6 +289,36 @@ describe("two tabs that do not hear each other at once", () => {
     one.do(() => save(edited));
     at.settle();
     expect(devicePlans(at)).toEqual([edited]);
+  });
+
+  it("puts the open plan back when the other tab finishes its own plan in the same moment", () => {
+    const { at, one, two } = questionInTwoTabs();
+    two.do(() => expect(answer("waiting")).toBe("opened"));
+    one.do(clear);
+    at.settle();
+    expect(devicePlans(at)).toEqual([route("Soho")]);
+    two.do(() => expect(localStorage.getItem(ROUTE)).toBe(route("Soho")));
+  });
+
+  it.each([["and heard of them", true], ["and has heard of none yet", false]] as const)(
+    "keeps the request of a tab that slept through two departures with its own plan, %s", (_, hears) => {
+      const { at, one, two } = ownerInTwoTabs();
+      for (const pub of ["Camden", "Clapham"]) two.do(() => { leave(); save(route(pub)); bind(); });
+      if (hears) at.settle(); else one.see();
+      one.do(() => {
+        bind();
+        expect(inFront()).toEqual([route("Clapham"), null]);
+        const soho = at.saved().find(({ value }) => value === route("Soho"))!.key;
+        expect(sessionStorage.getItem(soho.replace(ROUTE, DRAFT))).toBe("Soho request");
+      });
+    });
+
+  it("saves nothing over another plan from a tab that heard of a departure and has not followed it", () => {
+    const { at, one, two } = ownerInTwoTabs();
+    two.do(() => { leave(); save(route("Camden")); bind(); });
+    at.settle();
+    one.do(() => expect(() => save(route("Soho, edited"))).toThrow());
+    expect(devicePlans(at)).toEqual([route("Camden"), route("Soho")]);
   });
 
   it("puts the open plan back with its last edit when the other tab covered it", () => {
