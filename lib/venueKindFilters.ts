@@ -156,14 +156,21 @@ export function offeredVenueKinds(
   return CURATED_VENUE_KIND_ORDER;
 }
 
-/** How many normally visible kinds the reader has switched off. */
+/** The normally visible kinds the reader has switched off. */
+export function hiddenVenueKinds(
+  visibility: VenueKindVisibility,
+  experienceLens: string,
+): CuratedVenueKind[] {
+  return offeredVenueKinds(experienceLens).filter((kind) =>
+    kind === "club" ? !(visibility.club ?? visibility.bar) : !visibility[kind],
+  );
+}
+
 export function hiddenVenueKindCount(
   visibility: VenueKindVisibility,
   experienceLens: string,
 ): number {
-  return offeredVenueKinds(experienceLens).filter((kind) =>
-    kind === "club" ? !(visibility.club ?? visibility.bar) : !visibility[kind],
-  ).length;
+  return hiddenVenueKinds(visibility, experienceLens).length;
 }
 
 /**

@@ -17,6 +17,7 @@ import {
   type UkBasePub,
   type UkBaseStreamStatus,
 } from "@/lib/ukBasePubs";
+import type { UkBaseKindFilter } from "@/lib/ukBaseKindFilter";
 import { isUkBaseListedPint } from "@/lib/ukBaseListedPrice.mjs";
 import { discardBody } from "@/lib/responseBody";
 import { useUkBaseOverview } from "./useUkBaseOverview";
@@ -65,6 +66,8 @@ type Options = {
   drinkCategory?: string | null;
   favoritePint?: string | null;
   maxListedPrice?: number | null;
+  /** The reader's venue kind switches. Null while every kind is on. */
+  kindFilter?: UkBaseKindFilter | null;
   /**
    * A non-null lane means the Spoons value lens owns the map, and THIS layer
    * carries it. Most Wetherspoon pubs in the country are base pins rather than
@@ -259,6 +262,7 @@ export function useUkBaseStreaming({
   drinkCategory = null,
   favoritePint = null,
   maxListedPrice = null,
+  kindFilter = null,
   spoonsValue = null,
   suspended = false,
   held = false,
@@ -314,7 +318,7 @@ export function useUkBaseStreaming({
     dataRef: ukBaseOverviewDataRef,
     minZoom: UK_BASE_MIN_ZOOM,
     held,
-    suspended,
+    suspended: suspended || kindFilter?.hidesOverview === true,
   });
 
   const publish = useCallback(
@@ -324,6 +328,7 @@ export function useUkBaseStreaming({
         drawableVenueIds,
         maxListedPrice,
         showListedPints,
+        kindFilter?.hides,
       );
       const data =
         drawablePubs.length > 0
@@ -358,6 +363,7 @@ export function useUkBaseStreaming({
     [
       applyToMap,
       drawableVenueIds,
+      kindFilter,
       mapRef,
       maxListedPrice,
       provisionalVenueIds,

@@ -9,7 +9,10 @@ import {
   toggleVenueKind,
   venueKindLabel,
   venueKindNoun,
+  type CuratedVenueKind,
 } from "@/lib/venueKindFilters";
+import { ukBaseKindFilter } from "@/lib/ukBaseKindFilter";
+import { ukBasePubsForDrawableVenues, type UkBasePub } from "@/lib/ukBasePubs";
 import type { Venue } from "@/lib/venues";
 
 const venue = (id: string, kind?: Venue["kind"]) => ({ id, kind }) as Venue;
@@ -177,5 +180,27 @@ describe("venueKindFilters", () => {
     expect(venueKindNoun("food")).toBe("late-food venue");
     expect(venueKindNoun("club")).toBe("club");
     expect(venueKindNoun("restaurant")).toBe("restaurant");
+  });
+});
+
+describe("the kind switches on the OpenStreetMap layer", () => {
+  const place = (id: string, kind: UkBasePub["kind"], curatedVenueId = ""): UkBasePub =>
+    ({ id, name: id, address: "", lat: 51.5, lng: -0.1, kind, curatedVenueId });
+  const held = [place("osm-pub", "pub"), place("osm-bar", "bar"), place("our-pub", "bar", "p"), place("our-bar", "pub", "b")];
+  const ours = new Map([["p", venue("p")], ["b", venue("b", "bar")]]);
+  const all = defaultVenueKindVisibility("london");
+  const off = (kind: CuratedVenueKind) => ukBaseKindFilter(toggleVenueKind(all, kind), "all", ours);
+  const drawn = (kind: CuratedVenueKind) =>
+    ukBasePubsForDrawableVenues(held, new Set(), null, true, off(kind)?.hides).map((pub) => pub.id);
+
+  it("hides every place of a kind, by our own record where we hold the place", () => {
+    expect(ukBaseKindFilter(all, "all", ours)).toBeNull();
+    expect(drawn("pub")).toEqual(["osm-bar", "our-bar"]);
+    expect(drawn("bar")).toEqual(["osm-pub", "our-pub"]);
+    expect(drawn("restaurant")).toHaveLength(held.length);
+  });
+
+  it("drops the mixed count bubbles only for a kind they count", () => {
+    expect((["pub", "bar", "restaurant"] as const).map((kind) => off(kind)?.hidesOverview)).toEqual([true, true, false]);
   });
 });

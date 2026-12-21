@@ -141,7 +141,7 @@ export function LiveMapFrame({ model, app }: { model: LiveMapModel; app: MapAppV
   } = model.viewport;
   const {
     venueSignals, provisionalVenueIds, effectiveMapFilters, kindVisibleMapVenues, priceBanded,
-    canvasVenues, pinPriceStandings, activeLensPrices, activeLensNoun, mapVenueListInput, setExplorePin,
+    canvasVenues, baseKindFilter, pinPriceStandings, activeLensPrices, activeLensNoun, mapVenueListInput, setExplorePin,
     renderedBasePubs, setRenderedBasePubs, setUkBaseStatus, setResidentUkBasePubs,
   } = model.pins;
 
@@ -155,6 +155,7 @@ export function LiveMapFrame({ model, app }: { model: LiveMapModel; app: MapAppV
     savedIds: savedOnly ? savedIds : null,
     pubs: renderedBasePubs,
     maxPrice: maxBasePrice,
+    hides: baseKindFilter?.hides,
     onSelect: app.controls.onUkBasePubClick,
   } : undefined;
 
@@ -234,6 +235,7 @@ export function LiveMapFrame({ model, app }: { model: LiveMapModel; app: MapAppV
         priceStandings={pinPriceStandings}
         ukBaseSuspended={baseSuspended}
         maxUkBasePrice={maxBasePrice}
+        ukBaseKindFilter={baseKindFilter}
         spoonsValue={spoonsValueLane}
         lensNoun={activeLensNoun?.toLowerCase() ?? null}
         lensIndexStatus={drinkIndexStatus}

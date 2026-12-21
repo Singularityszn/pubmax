@@ -23,6 +23,7 @@ import { type CityId } from "@/lib/cities";
 import { type UkBasePub, type UkBaseStreamStatus } from "@/lib/ukBasePubs";
 import { publishedOrLoadedZoneIndex } from "@/lib/zones";
 import { filtersForDrinkPriceLens, filtersForExperienceLens, filterVenuesForExperienceLens, lensPricesForVenues } from "@/lib/mapExperienceLens";
+import { ukBaseKindFilter } from "@/lib/ukBaseKindFilter";
 import { filterVenuesByKind, isPubVenue } from "@/lib/venueKindFilters";
 import { type ExplorePin } from "@/components/mobile/ExploreMapDock";
 import { activeLensPricesFor, mapPinFilters } from "@/lib/pubMap";
@@ -231,6 +232,10 @@ export function useLiveMapPins(
     () => filterVenuesByKind(experienceVisibleMapVenues, venueKindVisibility),
     [experienceVisibleMapVenues, venueKindVisibility],
   );
+  const baseKindFilter = useMemo(
+    () => ukBaseKindFilter(venueKindVisibility, experienceLens, venueById),
+    [experienceLens, venueById, venueKindVisibility],
+  );
   const priceBanded = useMapPriceBandVenues(kindVisibleMapVenues, mobileViewport && experienceLens === "all" && mapDrinkLensCategory === null && !favoritePint, venueSignals);
   const waitsOnDrinks = namedServingBudget || experienceLens === "no-alcohol";
   const nearMeRead = useMemo<NearMeFilterRead>(() => {
@@ -329,7 +334,7 @@ export function useLiveMapPins(
 
   return {
     venues, pubVenues, venueById, zoneIndex, venueSignals, provisionalVenueIds, effectiveMapFilters,
-    openNowStateById, nearbyMapResultForView, nearMeFilters, nearMeCount, setNearMeListed, kindVisibleMapVenues, priceBanded, canvasVenues,
+    openNowStateById, nearbyMapResultForView, nearMeFilters, nearMeCount, setNearMeListed, kindVisibleMapVenues, baseKindFilter, priceBanded, canvasVenues,
     pinPriceStandings, experienceLensPrices, activeLensPrices, activeLensNoun, mapVenueListVenues,
     mapVenueListInput, explorePin, setExplorePin, renderedBasePubs, setRenderedBasePubs, ukBaseStatus,
     setUkBaseStatus, residentUkBasePubs, setResidentUkBasePubs,
