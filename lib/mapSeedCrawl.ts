@@ -5,7 +5,7 @@ import type { Filters } from "@/lib/venues";
 import type { CuratedCrawl } from "@/lib/curatedCrawls";
 import { DEFAULT_CITY_ID, type CityId } from "@/lib/cities";
 import { curatedCrawlsForCityAsync } from "@/lib/cityStoryCatalog.async";
-import { seedCrawlState } from "@/lib/crawlUrl";
+import { seedCrawlState } from "@/lib/crawlSeed";
 import { isDrinkShapeArrival } from "@/lib/mapArrival";
 import { buildMapSeed, filtersForCuratedCrawl, type MapSeed } from "@/lib/pubMap";
 import { mapSeedNeedsCuratedCrawlLookup } from "@/lib/mapSeedCrawlPolicy";
@@ -59,7 +59,7 @@ export async function buildMapSeedWithCuratedCrawl(
   return {
     ...seeded,
     activeCrawl: null,
-    routeMapped: seeded.builtIds.length >= 2,
+    routeMapped: seeded.builtIds.length > 0,
   };
 }
 

@@ -196,6 +196,7 @@ import {
   useRouteCameraFraming,
   whenBottomSheetSettles,
 } from "@/components/map/canvas/useMapCamera";
+import { useOwnedRouteRefit } from "@/components/map/canvas/useOwnedRouteRefit";
 import { easeOutCubic, PUB_SELECT_PITCH, PUB_SELECT_PITCH_MOBILE, PUB_SELECT_DURATION_MS } from "@/components/map/canvas/easing";
 import {
   deepLinkSelectionCamera,
@@ -4500,21 +4501,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
     closeRequestToken: closeVenueRequestToken, gestureCameraRef,
   });
 
-  useEffect(() => {
-    const map = mapRef.current;
-    if (!mapReady || !map) return;
-    const container = map.getContainer();
-    let width = container.clientWidth;
-    let height = container.clientHeight;
-    const refit = () => {
-      if (width === container.clientWidth && height === container.clientHeight) return;
-      width = container.clientWidth;
-      height = container.clientHeight;
-      if (!selectedIdRef.current) fitOwnedRoute();
-    };
-    map.on("resize", refit);
-    return () => { map.off("resize", refit); };
-  }, [mapReady, fitOwnedRoute]);
+  useOwnedRouteRefit({ mapRef, mapReady, selectedIdRef, fitOwnedRoute });
 
   // Cinematic fly-to on venue selection (after the route framing above).
   // `selectedPresent` closes the ?sel= deep-link race: on first load the
