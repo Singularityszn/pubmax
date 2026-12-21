@@ -197,7 +197,7 @@ function formatRecordedPriceDay(day: string | null, full = false): string | null
 }
 
 function pubPriceLink(prices: Awaited<ReturnType<typeof ukPriceBundleRowsFor>>, hasPints = false) {
-  if (prices.status === "ready" && authoritativeBundleRows(prices.rows).length > 0) {
+  if (prices.status === "ready" && prices.rows.some(isListedMenuRow)) {
     return <a href="#pub-drinks-title">Drink prices</a>;
   }
   return hasPints ? <a href="#pub-pints-title">Pint prices</a> : null;
