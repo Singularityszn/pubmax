@@ -71,7 +71,7 @@ async function locateExact({ place: raw, lat, lng }: Location): Promise<Origin> 
     if (enabledCityContainingPoint(local.lat, local.lng)?.id === "london") return local;
     throw new NightArchitectError("We could not identify that place in London. Try a London area or station.");
   }
-  const borough = canonicalBorough({ primaryBorough: place.replace(/&/g, "and") });
+  const borough = canonicalBorough({ primaryBorough: place.replace(/ borough$/i, "").replace(/&/g, "and") });
   if (borough && !nightAreaOverBorough("london", place)) {
     const members = (await london()).filter(pub => canonicalBorough(pub) === borough);
     if (members.length) return {
