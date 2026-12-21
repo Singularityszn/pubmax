@@ -21,7 +21,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   BookOpen,
   ChevronRight,
@@ -702,7 +702,7 @@ function NightModeSheet({
     if (atFinalStop && readLegRouteOnMap()) showLegRouteOnMap(null);
   }, [atFinalStop]);
 
-  const lateFood = useLateFood(plan?.context?.nightArea, currentCoord);
+  const lateFood = useLateFood(plan?.context?.nightArea, currentStop?.venueId, currentCoord);
 
   // Last-train for the current venue (London last-ride feed) — omitted entirely
   // when we have no coords or the feed can't produce a station.
@@ -1322,14 +1322,25 @@ function lateFoodResultBand(count: number): LateFoodResultBand {
   return count > 0 ? "1-3" : "0";
 }
 
-/** What a food list says before a read answers, and after one fails. */
-function LateFoodUnread({ lateFood, press }: { lateFood: LateFoodRead; press: ReturnType<typeof useFocusHandoff>["press"] }) {
-  if (lateFood.failed && !lateFood.pending)
-    return <ReadUnavailable subject="late food" onRetry={(event) => press(event, lateFood.retry)} />;
+/**
+ * Says each outcome of a food read once to a screen reader. It stays on the page and only its words change.
+ * The places are outside it, so that they are not all read out.
+ */
+function LateFoodStatus({ lateFood, press, title, none }: {
+  lateFood: LateFoodRead;
+  press: ReturnType<typeof useFocusHandoff>["press"];
+  title: ReactNode;
+  none: string;
+}) {
+  const { terminals, failed, pending, retry } = lateFood;
   return (
-    <p className="nightCard__endingHint" role="status">
-      Checking late food…
-    </p>
+    <div className="nightCard__foodStatus" role="status">
+      {title}
+      {terminals?.length ? <span className="sr-only">{terminals.length} open now</span>
+        : terminals ? <p className="nightCard__endingHint">{none}</p>
+        : failed && !pending ? <ReadUnavailable subject="late food" onRetry={(event) => press(event, retry)} />
+        : <p className="nightCard__endingHint">Checking late food…</p>}
+    </div>
   );
 }
 
@@ -1353,66 +1364,50 @@ function FoodEndingPicker({
   const { targetRef, press } = useFocusHandoff<HTMLDivElement>();
   const resultBand = terminals ? lateFoodResultBand(terminals.length) : undefined;
   useLoopMoment("late_food_viewed", resultBand ? `${lastStopVenueId}:${resultBand}` : null, resultBand && { resultBand });
-  if (!terminals?.length) {
-    return (
-      <div ref={targetRef} tabIndex={-1} className="nightCard__foodPicker" role="group" aria-label="Choose a food ending">
-        {terminals ? (
-          <p className="nightCard__endingHint">
-            No late food worth pointing you to round here yet.
-          </p>
-        ) : (
-          <LateFoodUnread lateFood={lateFood} press={press} />
-        )}
-        <Link<string> className="nightCard__endingLink" href={mapHref}>
-          See late food near the last stop
-        </Link>
-        <p className="nightCard__endingFineprint">
-          Opens the map on food places near your last pub. Hours are not checked
-          on that view.
-        </p>
-      </div>
-    );
-  }
+  const listed = Boolean(terminals?.length);
   return (
     <div ref={targetRef} tabIndex={-1} className="nightCard__foodPicker" role="group" aria-label="Choose a food ending">
-      <strong>Late food nearby</strong>
-      <ul>
-        {terminals.slice(0, 3).map((terminal) => (
-          <li key={terminal.id}>
-            <button
-              type="button"
-              className="nightCard__endingLink"
-              style={{
-                width: "100%",
-                justifyContent: "space-between",
-                border: 0,
-                font: "inherit",
-                textAlign: "left",
-                cursor: saving ? "wait" : "pointer",
-              }}
-              onClick={() => onChoose(terminal)}
-              disabled={saving}
-              aria-label={`Confirm food ending with ${terminal.name}`}
-            >
-              <span>Confirm food ending with {terminal.name}</span>
-              <small>
-                {terminal.walkingDetour.minutes === null
-                  ? "distance pending"
-                  : `${terminal.walkingDetour.minutes} min direct-distance estimate`}{" "}
-                · {terminal.anchor.label} {formatGbp(terminal.anchor.price)}
-              </small>
-            </button>
-            <small>{terminal.hours.service}</small>
-            <small>{lateFoodHoursConfidenceLabel(terminal.confidence)}</small>
-          </li>
-        ))}
-      </ul>
+      <LateFoodStatus lateFood={lateFood} press={press} title={listed ? <strong>Late food nearby</strong> : null}
+        none="No late food worth pointing you to round here yet." />
+      {terminals?.length ? (
+        <ul>
+          {terminals.slice(0, 3).map((terminal) => (
+            <li key={terminal.id}>
+              <button
+                type="button"
+                className="nightCard__endingLink"
+                style={{
+                  width: "100%",
+                  justifyContent: "space-between",
+                  border: 0,
+                  font: "inherit",
+                  textAlign: "left",
+                  cursor: saving ? "wait" : "pointer",
+                }}
+                onClick={() => onChoose(terminal)}
+                disabled={saving}
+                aria-label={`Confirm food ending with ${terminal.name}`}
+              >
+                <span>Confirm food ending with {terminal.name}</span>
+                <small>
+                  {terminal.walkingDetour.minutes === null
+                    ? "distance pending"
+                    : `${terminal.walkingDetour.minutes} min direct-distance estimate`}{" "}
+                  · {terminal.anchor.label} {formatGbp(terminal.anchor.price)}
+                </small>
+              </button>
+              <small>{terminal.hours.service}</small>
+              <small>{lateFoodHoursConfidenceLabel(terminal.confidence)}</small>
+            </li>
+          ))}
+        </ul>
+      ) : null}
       <Link<string> className="nightCard__endingLink" href={mapHref}>
         See late food near the last stop
       </Link>
       <p className="nightCard__endingFineprint">
-        Opens the map on food places near your last pub. Check tonight&apos;s
-        hours before you leave.
+        Opens the map on food places near your last pub.{" "}
+        {listed ? "Check tonight's hours before you leave." : "Hours are not checked on that view."}
       </p>
     </div>
   );
@@ -1625,10 +1620,9 @@ function NightEndingResult({
     const mapHref = lateFoodNearMapUrl(currentStop.venueId);
     return (
       <div ref={targetRef} tabIndex={-1} className="nightCard__endingResult" data-ending="food">
-        <strong>Food nearby</strong>
-        {!lateFood.terminals ? (
-          <LateFoodUnread lateFood={lateFood} press={press} />
-        ) : lateFood.terminals.length > 0 ? (
+        <LateFoodStatus lateFood={lateFood} press={press} title={<strong>Food nearby</strong>}
+          none="No late food flagged round here yet. Check the map before you walk." />
+        {lateFood.terminals?.length ? (
           <ul className="nightCard__foodList">
             {lateFood.terminals.slice(0, 3).map((terminal) => (
               <li key={terminal.id}>
@@ -1645,11 +1639,7 @@ function NightEndingResult({
               </li>
             ))}
           </ul>
-        ) : (
-          <p>
-            No late food flagged round here yet. Check the map before you walk.
-          </p>
-        )}
+        ) : null}
         <Link<string> className="nightCard__endingLink" href={mapHref}>
           See late food near the last stop
         </Link>

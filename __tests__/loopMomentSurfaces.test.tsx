@@ -64,9 +64,11 @@ const night = {
   crew: [],
   context: { nightArea: "clapham" },
 };
+const allDay = [{ open: "00:00", close: "00:00", closesNextDay: true }];
+const weekly = { monday: allDay, tuesday: allDay, wednesday: allDay, thursday: allDay, friday: allDay, saturday: allDay, sunday: allDay };
 const grill = {
   id: "kebab-1", name: "The Late Grill", category: "kebab", confidence: "medium",
-  hours: { service: "Open until 03:00" }, walkingDetour: { minutes: 4 },
+  hours: { service: "Open until 03:00", weekly }, walkingDetour: { minutes: 4 },
   provenance: { source: "The Late Grill", sourceUrl: "https://example.test/menu", observedAt: "2026-07-01" },
   anchor: { label: "Doner", price: 7 },
 };
@@ -75,6 +77,7 @@ let container: HTMLDivElement;
 let root: Root;
 let food: () => Response | Promise<Response>;
 let save: (ending: string) => Response;
+let stops: { venueId: string; venueName: string; position: number }[];
 
 const show = (screen: ReactNode) => act(async () => root.render(screen));
 const moments = (...names: string[]) => sent.events.filter(([name]) => names.includes(name));
@@ -91,6 +94,7 @@ beforeEach(() => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   sent.events = [];
   food = () => Response.json({ terminals: [grill] });
+  stops = night.stops;
   writeActivePlan({ id: PLAN, startTime: night.plan.startTime, stopIndex: 0, endingPreview: "food" });
   save = (ending) => Response.json({
     ...night, ending,
@@ -101,7 +105,7 @@ beforeEach(() => {
     const url = String(input);
     if (url.includes("/complete")) return save(JSON.parse(String(init?.body)).ending);
     if (url.includes("/getin")) return Response.json({ planId: PLAN, stops: [] });
-    if (url.includes(`/api/plans/${PLAN}`)) return Response.json(night);
+    if (url.includes(`/api/plans/${PLAN}`)) return Response.json({ ...night, stops });
     if (url.includes("/api/late-food")) return food();
     return Response.json({});
   });
@@ -117,6 +121,7 @@ afterEach(async () => {
   sessionStorage.clear();
   window.history.replaceState(null, "", "/");
   vi.unstubAllGlobals();
+  vi.useRealTimers();
 });
 
 describe("the food ending on the night card", () => {
@@ -180,6 +185,71 @@ describe("a food read that has not answered, or that failed", () => {
     await shows(words);
     expect(moments("late_food_viewed")).toEqual([["late_food_viewed", { resultBand }]]);
     expect(document.activeElement).toBe(container.querySelector('[aria-label="Choose a food ending"]'));
+  });
+
+  it("says each outcome in one status line that stays on the page", async () => {
+    let answer!: (response: Response) => void;
+    food = () => new Promise<Response>((resolve) => { answer = resolve; });
+    await show(<NightModeCard />);
+    await shows("Checking late food");
+    const line = [...container.querySelectorAll('[role="status"]')].find((status) => status.textContent === "Checking late food…")!;
+    const outcomes = [Response.json({ error: "Down" }, { status: 503 }), Response.json({ error: "Down" }, { status: 503 }), Response.json({ terminals: [grill] })];
+    const said: (string | null)[] = [];
+    for (const outcome of outcomes) {
+      if (said.length) await tap("Retry");
+      said.push(line.textContent);
+      await act(async () => answer(outcome));
+      await act(async () => undefined);
+      said.push(line.textContent);
+    }
+    expect(line.isConnected).toBe(true);
+    expect(said).toEqual([
+      "Checking late food…", "We couldn't check late food.Retry",
+      "Checking late food…", "We couldn't check late food.Retry",
+      "Checking late food…", "Late food nearby1 open now",
+    ]);
+  });
+
+  it.each([
+    ["was read before", true],
+    ["arrives late", false],
+  ])("never offers the food of an earlier stop, when that list %s", async (_case, readBefore) => {
+    stops = [{ venueId: "venue-landor", venueName: "The Landor", position: 1 }, { venueId: "venue-122cuu1", venueName: "The George", position: 2 }];
+    const answers: ((response: Response) => void)[] = [];
+    food = () => new Promise<Response>((resolve) => { answers.push(resolve); });
+    await show(<NightModeCard />);
+    await vi.waitFor(() => expect(answers).toHaveLength(1));
+    const landor = () => act(async () => answers[0]!(Response.json({ terminals: [grill] })));
+    if (readBefore) await landor();
+    const next = await vi.waitFor(() => container.querySelector<HTMLButtonElement>('[aria-label^="Next, The George"]')!);
+    await act(async () => next.click());
+    await tap("Find food");
+    await shows("Checking late food");
+    expect(container.textContent).not.toContain("The Late Grill");
+
+    await act(async () => answers[1]!(Response.json({ error: "Down" }, { status: 503 })));
+    if (!readBefore) await landor();
+    await shows("We couldn't check late food.");
+    expect(container.textContent).not.toContain("The Late Grill");
+    expect(moments("late_food_viewed")).toEqual([]);
+  });
+
+  it.each([
+    ["the check fails", () => Response.json({ error: "Down" }, { status: 503 }), "We couldn't check late food.", ["1-3"]],
+    ["the check finds none", () => Response.json({ terminals: [] }), "No late food worth", ["1-3", "0"]],
+  ])("takes a place off the list when it closes, and checks again: %s", async (_case, then, words, bands) => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-07-13T20:30:00.000Z") });
+    const tenPm = [{ open: "12:00", close: "22:00", closesNextDay: false }];
+    food = () => Response.json({ terminals: [{ ...grill, hours: { service: "Open until 22:00", weekly: { ...weekly, monday: tenPm, sunday: tenPm } } }] });
+    await show(<NightModeCard />);
+    await shows("The Late Grill");
+
+    food = then;
+    vi.setSystemTime(new Date("2026-07-13T21:00:00.000Z"));
+    await act(async () => { window.dispatchEvent(new Event("focus")); });
+    expect(container.textContent).not.toContain("The Late Grill");
+    await shows(words);
+    expect(moments("late_food_viewed")).toEqual(bands.map((resultBand) => ["late_food_viewed", { resultBand }]));
   });
 });
 

@@ -326,6 +326,11 @@ html:has(.nightPill) {
   background: color-mix(in srgb, var(--ink) 5%, transparent);
 }
 
+.nightCard__foodStatus {
+  display: grid;
+  gap: 6px;
+}
+
 /* Focus lands on these only when Retry leaves with its answer. They are no control, so they wear no ring. */
 .nightCard__foodPicker:focus,
 .nightCard__endingResult:focus {
