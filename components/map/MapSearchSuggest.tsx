@@ -9,6 +9,7 @@ import { useCallback, useContext, useDeferredValue, useEffect, useId, useImperat
 
 import { useMapSearchKeyboard, usePressedMapResults, type usePendingMapEnter } from "@/components/map/useMapSearchKeyboard";
 import { IconButton } from "@/components/ui/icon-button";
+import ReadUnavailable from "@/components/ui/read-unavailable";
 import { SearchField } from "@/components/ui/search-field";
 import DiscoveryIntentChoices from "@/components/discovery/DiscoveryIntentChoices";
 import { trackEvent } from "@/lib/analytics";
@@ -49,7 +50,7 @@ import type { Venue } from "@/lib/venues";
 import { venueKindLabel } from "@/lib/venueKindFilters";
 import { useDismissOnEscape } from "@/lib/useDismissOnEscape";
 import CompactVenuePrice from "@/components/map/CompactVenuePrice";
-import { NO_RESULTS_MESSAGE, useMapSearchMiss } from "@/components/map/useMapSearchMiss";
+import { NO_RESULTS_MESSAGE, UNREAD_SEARCH_SUBJECT, useMapSearchMiss } from "@/components/map/useMapSearchMiss";
 import MapSearchStatus from "@/components/map/MapSearchStatus";
 
 import "./mapSearchSuggest.css";
@@ -179,6 +180,7 @@ export default function MapSearchSuggest({
   const deferredQuery = useDeferredValue(query);
   const [searchIndex, setSearchIndex] = useState<MapSearchIndex | null>(null);
   const [venueIndexLoading, setSearchIndexLoading] = useState(mode === "overlay");
+  const [indexUnread, setIndexUnread] = useState(false);
   const panelEnabled = mode === "overlay" || toolbarFocused;
   const { stations, loading: stationsLoading } = useMapSearchStations({ cityId, includeLocalResults, panelEnabled, query });
   const localLoading = venueIndexLoading || stationsLoading;
@@ -195,10 +197,14 @@ export default function MapSearchSuggest({
     })
       .then((index) => {
         searchIndexCompleteRef.current = isCompleteMapSearchIndex(index);
+        setIndexUnread(!searchIndexCompleteRef.current);
         setSearchIndex(index);
         return index;
       })
-      .catch(() => null)
+      .catch(() => {
+        setIndexUnread(true);
+        return null;
+      })
       .finally(() => {
         searchIndexPromiseRef.current = null;
         setSearchIndexLoading(false);
@@ -355,6 +361,7 @@ export default function MapSearchSuggest({
     suggestions.hasResults ||
     [indexedCities, currentCityVenueItems, crossCityIndexedVenues, mergedUkBasePubs].some((rows) => rows.length > 0);
   const searchBusy = !querySettled || searchIndexLoading;
+  const readFailed = indexUnread || national.failed;
   const { showEmptyLine, liveAnnouncement } = useMapSearchMiss({
     showPanel,
     trimmed,
@@ -362,6 +369,7 @@ export default function MapSearchSuggest({
     querySettled,
     searchIndexLoading,
     hasResults,
+    readFailed,
   });
 
   const activate = useCallback(
@@ -434,6 +442,13 @@ export default function MapSearchSuggest({
     setToolbarFocused(false);
     document.getElementById(id)?.focus();
   }, [chooseActiveIndex, id]);
+  // The button leaves with the message, so focus goes back to the field first.
+  const retryNational = national.retry;
+  const retrySearch = useCallback(() => {
+    document.getElementById(id)?.focus();
+    ensureSearchIndex();
+    retryNational();
+  }, [ensureSearchIndex, id, retryNational]);
   useDismissOnEscape(mode === "toolbar" && showPanel, dismissToolbarResults, rootRef);
 
   // Keep option indices aligned with FlatItem order (venues ahead of areas when
@@ -753,7 +768,11 @@ export default function MapSearchSuggest({
 
               {/* Empty state lives inside the listbox so the combobox panel keeps a
                   non-zero accessible surface on a miss (Enter must not collapse it). */}
-              {showEmptyLine ? (
+              {showEmptyLine && readFailed ? (
+                <div id={emptyStateId} className="mapSearchSuggestEmpty" role="presentation">
+                  <ReadUnavailable subject={UNREAD_SEARCH_SUBJECT} onRetry={retrySearch} />
+                </div>
+              ) : showEmptyLine ? (
                 <div
                   id={emptyStateId}
                   className="mapSearchSuggestEmpty"

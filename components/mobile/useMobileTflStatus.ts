@@ -8,11 +8,20 @@ import type { CityId } from "@/lib/cities";
 
 export type Signal = { headline?: string; detail?: string; kind?: string; severity?: string; timeWindow?: string; areas?: string[]; sourceUrl?: string };
 type TubeLine = { line?: string; status?: string; disruption?: string };
-type TflPayload = { asOf?: string | null; signals?: Signal[]; tubeLines?: TubeLine[]; error?: string };
-export type MobileTflStatus = { payload: TflPayload | null; failed: boolean; issueCount: number; urgentCount: number };
+type TflPayload = { asOf?: string | null; signals?: Signal[]; tubeLines?: TubeLine[]; error?: string; stale?: boolean };
+export type MobileTflStatus = { payload: TflPayload | null; failed: boolean; issueCount: number; urgentCount: number; retry: () => void };
 
 const TFL_STATUS_SURFACE_KEY = "/api/citymcp/status";
 const TFL_STATUS_MAX_AGE_MS = 60_000;
+
+/**
+ * The route answers 200 when TfL does not. An error, or an old answer with
+ * nothing in it, cannot say that nothing is disrupted now.
+ */
+function isTflCheck(value: TflPayload): boolean {
+  if (!value || typeof value !== "object" || value.error) return false;
+  return !value.stale || Boolean(value.signals?.length || value.tubeLines?.length);
+}
 
 export function useMobileTflStatus(cityId: CityId): MobileTflStatus {
   const isLondon = cityId === "london";
@@ -29,7 +38,7 @@ export function useMobileTflStatus(cityId: CityId): MobileTflStatus {
         signal: controller.signal,
         init: { headers: { accept: "application/json" } },
         maxAgeMs: TFL_STATUS_MAX_AGE_MS,
-        validate: (value) => Boolean(value && typeof value === "object"),
+        validate: isTflCheck,
         freshForMs: SURFACE_JUST_READ_MS,
       },
       (value) => {
@@ -58,6 +67,6 @@ export function useMobileTflStatus(cityId: CityId): MobileTflStatus {
     [payload],
   );
   return isLondon
-    ? { payload, failed, issueCount, urgentCount }
-    : { payload: null, failed: false, issueCount: 0, urgentCount: 0 };
+    ? { payload, failed, issueCount, urgentCount, retry }
+    : { payload: null, failed: false, issueCount: 0, urgentCount: 0, retry };
 }

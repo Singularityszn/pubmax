@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import { AlertTriangle, CalendarClock, Info, TrainFront } from "lucide-react";
 
 import PublisherCredit from "@/components/areanews/PublisherCredit";
+import ReadUnavailable from "@/components/ui/read-unavailable";
 import type { MobileTflStatus, Signal } from "./useMobileTflStatus";
 
 const GROUPS = ["Alerts", "Transport", "Events", "Other"] as const;
@@ -18,14 +19,15 @@ function groupFor(signal: Signal): (typeof GROUPS)[number] {
 }
 
 export default function MobileTflPanel({ status }: { status: MobileTflStatus }) {
-  const { payload, failed } = status;
+  const { payload, failed, retry } = status;
 
   const disrupted = useMemo(() => payload?.tubeLines?.filter((line) => line.status && line.status.toLowerCase() !== "good service") ?? [], [payload]);
   const grouped = useMemo(() => GROUPS.map((label) => ({ label, rows: (payload?.signals ?? []).filter((signal) => groupFor(signal) === label) })).filter((group) => group.rows.length), [payload]);
 
   if (failed) {
     const offline = typeof window !== "undefined" && window.navigator?.onLine === false;
-    return <div className="mobileSheetEmpty" role="status"><Info /><strong>{offline ? OFFLINE_ERROR : "TfL updates are unavailable."}</strong><p>The map and venue details still work.</p></div>;
+    if (!offline) return <div className="mobileSheetEmpty" role="status"><ReadUnavailable subject="TfL updates" onRetry={retry} /></div>;
+    return <div className="mobileSheetEmpty" role="status"><Info /><strong>{OFFLINE_ERROR}</strong><p>The map and venue details still work.</p></div>;
   }
   if (!payload) return <div className="mobileSheetSkeleton" role="status">Checking TfL live status</div>;
   if (!disrupted.length && !grouped.length) return <div className="mobileSheetEmpty" role="status"><TrainFront /><strong>Nothing disrupting tonight.</strong><p>Checked live for this session.</p></div>;
