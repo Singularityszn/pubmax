@@ -18,7 +18,9 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/near",
   useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
 }));
-vi.mock("@/lib/venuesSlim", () => ({ loadSlimVenuesForCity: boundary.slim }));
+vi.mock("@/lib/venuesSlim", () => ({
+  loadSlimVenuesForCityResult: async () => ({ rows: await boundary.slim(), status: "ready" }),
+}));
 vi.mock("@/lib/analytics", () => ({ trackEvent: vi.fn() }));
 // Each read answers for exactly the ids it was asked for, so a price can only
 // wear evidence a read actually returned for it.
