@@ -300,6 +300,18 @@ function keepBothPlans(local: DraftStorage | null, session: DraftStorage | null,
 }
 
 /**
+ * An emailed link opens on `/plan`, which already shows the device's route while the page asks who is here.
+ * When a guest with another address waits for that route, it is not this account's. Returns the way back.
+ */
+function leavePlanToItsGuest(local: DraftStorage | null, session: DraftStorage | null, held: LinkPlan | null, userId: string | null, address: string | undefined): () => void {
+  const shown = session && (shownPlans.get(session) ?? savedByThisTab(local, session));
+  if (!held?.address || !address || held.address === address || !userId || !linkOf(local, userId)) return () => {};
+  if (!shown || !hasKeys(held.plan) || !samePlan(shown, held.plan) || tabAskedFor(session, linkOfPlan(held))) return () => {};
+  notePlanOf(session, held.address);
+  return () => notePlanOf(session, undefined);
+}
+
+/**
  * Every tab hears of an account at the same moment, and one without a Plan would clear the
  * device's half that this tab keeps. So a guest who signs in here leaves it under an attempt
  * that is already complete, before any tab can hear of them. Returns the way back.
@@ -309,7 +321,7 @@ export function holdGuestPlanForTabSignIn(local: DraftStorage | null, session: D
   const held = readLinkPlan(local);
   // The copy may be from before this tab's Plan. A link that this account came through stays its proof.
   const link = userId && held && linkSignedIn(local, null, linkOfPlan(held), userId) ? linkOf(local, userId) : null;
-  const takeBackBoth = held && tabOpenedLink(session, link) ? keepBothPlans(local, session, held) : () => {};
+  const takeBackBoth = held && tabOpenedLink(session, link) ? keepBothPlans(local, session, held) : leavePlanToItsGuest(local, session, held, userId, address);
   const marker = readMarker(session);
   const id = link ?? globalThis.crypto?.randomUUID?.();
   if (!marker?.plan || marker.owner !== null || !userId || !id) return takeBackBoth;

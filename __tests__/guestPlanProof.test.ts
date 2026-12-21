@@ -428,6 +428,18 @@ describe("a guest's Plan in this tab", () => {
       expect([own.getItem(REQUEST), device.getItem(ROUTE)]).toEqual(["guest request", route && "guest route"]);
     });
 
+    it.each([["the guest's route", "guest route", 1], ["a route of its own", "their route", 0]])("is not B's when B's link opens over %s, even though that tab shows it and signs in", async (_, shown, cleared) => {
+      const { local, session } = guestTab(false);
+      askForLink(local, session);
+      const tab = sweepableStorage({ [REQUEST]: "a draft of what the page shows" });
+      markGuestTab(local, tab);
+      showTabPlan(local, tab, { [ROUTE]: shown });
+      const before = readStrangerArrivals();
+      await openLink(local, "f".repeat(32), "user-b", tab);
+      // The open form resets on this count.
+      expect(readStrangerArrivals() - before).toBe(cleared);
+    });
+
     it("goes behind the Plan of the tab that its link is pasted into, and both stay", async () => {
       const { local, session } = guestTab(false);
       const link = askForLink(local, session);
