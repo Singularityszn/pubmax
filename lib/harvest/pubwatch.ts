@@ -8,6 +8,8 @@
 
 import { parseFragment, type DefaultTreeAdapterTypes as Html } from "parse5";
 
+import { pubWatchPageAdditions } from "@/lib/harvest/listingPackRows";
+import { isMenuOnlyWineServing } from "@/lib/bundleDrinkFields";
 import { type BranchIdentity, CATEGORY_PRICE_BANDS, GLASS_ML, pubNameSlug } from "@/lib/harvest/ukPriceCrawl";
 import { normalizeSiteHarvestLedgerRow } from "@/lib/siteHarvestLedgerCore";
 
@@ -200,11 +202,67 @@ const PLACEHOLDER_NAME = /^(?:unknown|n\/a|tbc|-+)$/i;
 /** The separator between a wine's name and its measure. A name can contain it too. */
 const WINE_MEASURE_SEPARATOR = " · ";
 
+/** An equivalent calculated from a different pour is not a sale price. */
+function isCalculatedPubWatchWine(row: Pick<PubWatchObservation, "category" | "drinkLabel">): boolean {
+  return row.category === "wine" && /\b(?:derived|calculated) from \d+(?:\.\d+)?\s*(?:cl|ml)\b/i.test(row.drinkLabel);
+}
+
 function isPublishable(observation: PubWatchObservation): boolean {
-  if (PLACEHOLDER_NAME.test(observation.drinkLabel.trim())) return false;
+  if (isCalculatedPubWatchWine(observation) || PLACEHOLDER_NAME.test(observation.drinkLabel.trim())) return false;
   if (observation.category === "wine" && !WINE_GLASS_ML.has(observation.servingSize)) return false;
   const band = CATEGORY_PRICE_BANDS[observation.category === "other" ? "beer" : observation.category];
   return band !== undefined && observation.priceGbp >= band.minGbp && observation.priceGbp <= band.maxGbp;
+}
+
+// Reviewed menu supplements preserve the printed descriptor, even when the
+// listing truncated it. Never infer a volume from a descriptive glass size.
+const MENU_MEASURES = new Map<string, string>([
+  ["12.5cl", "125ml"], ["unlabelled small gla", "small"],
+  ["small (ml not stated", "small"], ["small (S, glass size", "small"],
+  ["S (small, volume not", "S"], ["regular (volume not", "regular"],
+  ["medium (volume not s", "medium"], ["medium (ml not state", "medium"],
+  ["medium (unlabelled;", "medium"], ["medium (size not sta", "medium"],
+]);
+
+// PubWatch sometimes names a house wine and explicitly withholds the variety.
+// Preserve that description, including its qualification, without inferring a grape.
+function matchesPrintedWine(label: string, subtype: string, printedName?: string): boolean {
+  if (/^(?:unknown|n\/a|tbc)\b/i.test(label.trim()) || PLACEHOLDER_NAME.test(label.trim())) return false;
+  const qualified = /\(variety not listed\)/i.test(label);
+  if (printedName === undefined) return !qualified;
+  if (typeof printedName !== "string") return false;
+  // Quotation marks around a wine name are typography. Keep the source text
+  // and require the same name, colour and origin in the display label.
+  const quoted = /^'([\p{L} ]+)' (blanc|rouge), (.+)$/u.exec(printedName);
+  if (quoted) {
+    const colour = quoted[2] === "blanc" ? "white" : "red";
+    return subtype === `wine-${colour}` &&
+      label.toLowerCase() === `${quoted[1]} ${quoted[2]}, ${quoted[3]}`.toLowerCase();
+  }
+  const description = /^unknown \(house (white|red), variety not listed\)$/i.exec(printedName);
+  if (!description) return !qualified && label.toLowerCase() === printedName.toLowerCase();
+  const colour = description[1]!.toLowerCase();
+  return subtype === `wine-${colour}` && label.toLowerCase() === `house ${colour} (variety not listed)`;
+}
+
+/** Only the separate reviewed supplement can contribute non-comparable wines.
+ * An absent serving needs an explicit unknown marker in the printed evidence. */
+export function isPubWatchMenuWine(row: Omit<PubWatchObservation, "servingSize"> & {
+  servingSize?: string; printedMeasure: string; printedName?: string;
+}, readAt: string): boolean {
+  if (!Number.isFinite(Date.parse(readAt)) || row.category !== "wine" ||
+      (row.drinkSubtype !== "wine-red" && row.drinkSubtype !== "wine-white") ||
+      typeof row.drinkLabel !== "string" || !row.drinkLabel.trim() ||
+      isCalculatedPubWatchWine(row) || !matchesPrintedWine(row.drinkLabel, row.drinkSubtype, row.printedName) ||
+      !Number.isFinite(row.priceGbp) || !/^\d{4}-\d{2}-\d{2}$/.test(row.observedAt) ||
+      !Number.isFinite(Date.parse(row.observedAt)) || new Date(row.observedAt).toISOString().slice(0, 10) !== row.observedAt ||
+      row.observedAt > readAt.slice(0, 10)) return false;
+  const band = CATEGORY_PRICE_BANDS.wine!;
+  if (row.priceGbp < band.minGbp || row.priceGbp > band.maxGbp) return false;
+  if (row.printedMeasure === "unknown") return row.servingSize === undefined;
+  const serving = MENU_MEASURES.get(row.printedMeasure) ?? row.printedMeasure;
+  return typeof serving === "string" && serving === row.servingSize &&
+    (WINE_GLASS_ML.has(serving) || isMenuOnlyWineServing(serving));
 }
 
 /**
@@ -221,6 +279,32 @@ export function publishablePubWatchRows<T extends PubWatchObservation>(rows: rea
     seen.add(key);
     return true;
   });
+}
+
+type PagePrice = PubWatchObservation & {
+  venueId: string;
+  sourceUrl: string;
+  replaces?: Pick<PubWatchObservation, "drinkLabel" | "observedAt" | "priceGbp">;
+};
+
+type RegionRead = { sourceId: string; readAt: string; rows: readonly PagePrice[] };
+
+/** A changed name normally denotes a different wine. Only a reviewed link
+ * to one exact earlier glass on this pub page can retire the old spelling. */
+export function pubWatchRecordedRows(pack: RegionRead, rows: readonly PagePrice[], revisits: RegionRead | null): PagePrice[] {
+  const updates = revisits ? publishablePubWatchRows(pubWatchPageAdditions(pack, revisits)) : [];
+  const retired = new Set<PagePrice>();
+  for (const wine of updates) {
+    const prior = wine.replaces;
+    if (!prior || wine.category !== "wine" || !prior.drinkLabel || !prior.observedAt ||
+        !(prior.observedAt < wine.observedAt) || !Number.isFinite(prior.priceGbp)) continue;
+    const matches = rows.filter((row) =>
+      row.venueId === wine.venueId && row.sourceUrl === wine.sourceUrl && row.category === "wine" &&
+      row.servingSize === wine.servingSize && (!row.drinkSubtype || row.drinkSubtype === wine.drinkSubtype) &&
+      row.drinkLabel === prior.drinkLabel && row.priceGbp === prior.priceGbp && row.observedAt === prior.observedAt);
+    if (matches.length === 1 && matches[0]) retired.add(matches[0]);
+  }
+  return rows.filter((row) => !retired.has(row) && !isCalculatedPubWatchWine(row)).concat(updates);
 }
 
 /**

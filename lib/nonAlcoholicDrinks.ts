@@ -27,6 +27,7 @@ export const NON_ALCOHOLIC_QUALIFIER = /\b(?:alcohol[\s-]?free|non[\s-]?alcoholi
 
 const NA_PATTERNS: readonly RegExp[] = [
   NON_ALCOHOLIC_QUALIFIER,
+  /^\s*nosecco\s*$/i,
   /(guinness|heineken|peroni|san miguel|corona|stella|birra moretti|estrella|madri|asahi)\s*0/i,
 ];
 

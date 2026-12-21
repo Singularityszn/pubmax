@@ -1,12 +1,12 @@
 {
   "source": "PubWatch UK",
   "sourceId": "pubwatch-uk",
-  "readAt": "2026-12-17T05:49:59.335Z",
+  "readAt": "2026-12-19T16:55:17.901Z",
   "counts": {
-    "pagesRead": 457,
-    "pricedPages": 121,
+    "pagesRead": 458,
+    "pricedPages": 122,
     "droppedUnnamed": 0,
-    "rows": 346
+    "rows": 349
   },
   "rows": [
     {
@@ -3339,6 +3339,33 @@
       "servingSize": "175ml",
       "priceGbp": 7.25,
       "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n9829140325",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--abba-arena--n9829140325",
+      "priceGbp": 7.95,
+      "observedAt": "2026-12-15",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint"
+    },
+    {
+      "venueId": "venue-uk-n9829140325",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--abba-arena--n9829140325",
+      "priceGbp": 8.25,
+      "observedAt": "2026-12-15",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint"
+    },
+    {
+      "venueId": "venue-uk-n9829140325",
+      "sourceUrl": "https://pubwatchuk.co.uk/london/venue/london--abba-arena--n9829140325",
+      "priceGbp": 8.25,
+      "observedAt": "2026-12-15",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint"
     }
   ]
 }
