@@ -80,9 +80,7 @@ body:has(.palExperience) {
   align-items: center;
   gap: clamp(2rem, 7vw, 8rem);
 }
-/* The first meeting is a launch Screen (components/ui/screen.tsx): head first,
-   then the portrait. A desktop sets the portrait beside the head, the way the
-   landing sets its pub card; the DOM order is the phone order. */
+/* The written ask stays first in the tab order. */
 .palMeeting .palMeetingStage {
   /* The page width every other route uses, so the head lines up under the nav. */
   width: min(var(--content-max-wide), 100%);
@@ -115,7 +113,7 @@ body:has(.palExperience) {
   .palMeeting .palPortraitCore { width: 80%; }
 }
 /* No halo behind the portrait: the blurred coral disc was a glow. */
-.palMeetingPortrait, .palHomePortrait, .palOnboardingPreview { position: relative; display: grid; place-items: center; }
+.palMeetingPortrait, .palHomePortrait { position: relative; display: grid; place-items: center; }
 .palHomeCopy { position: relative; z-index: 1; min-width: 0; max-width: 35rem; }
 .palHomeCopy h1 { font-size: clamp(4rem, 8vw, 8rem); line-height: .86; overflow-wrap: anywhere; }
 /* Focus lands here once when the Pal is created (components/pal/PalExperience.tsx). It is where a keyboard reader now is, so it keeps a visible ring (focus-visible, so a pointer press never draws one). */
@@ -166,8 +164,8 @@ body:has(.palExperience) {
   line-height: 1.45;
 }
 
+.palPortrait, .palPortrait-beer { --signal: #e0a136; }
 .palPortrait {
-  --signal: #e0a136;
   position: relative;
   width: min(42rem, 74vw);
   aspect-ratio: 1;
@@ -231,18 +229,7 @@ body:has(.palExperience) {
   .palPortrait[data-pal-state="waking"] .palPortraitMascot img { animation: palMascotWakeLight .7s ease-out both; }
 }
 
-.palProgress { width: min(84rem, 100%); height: 1px; margin: .5rem auto 0; background: var(--pal-line); }
-.palProgress span { display: block; height: 100%; background: var(--pal-accent); transition: width .35s cubic-bezier(.16, 1, .3, 1); }
-.palOnboardingLayout { width: min(84rem, 100%); min-height: calc(100dvh - 10rem); margin: 0 auto; display: grid; grid-template-columns: minmax(20rem, .9fr) minmax(28rem, 1.1fr); align-items: center; gap: clamp(2rem, 7vw, 7rem); }
-.palOnboardingPreview { position: sticky; top: 5rem; }
-.palOnboardingPreview .palPortrait { width: min(36rem, 43vw); }
-.palOnboardingPanel { position: relative; z-index: 1; width: 100%; max-width: 44rem; padding: clamp(2rem, 4vw, 3.5rem) 0; }
-.palStep { animation: palStepIn .45s cubic-bezier(.16, 1, .3, 1) both; }
-.palStep h1 { max-width: 11ch; font-size: clamp(2.8rem, 5.2vw, 5.5rem); line-height: .92; }
-.palStep > p:not(.palEyebrow) { max-width: 35rem; margin-top: 1.25rem; color: var(--pal-soft); line-height: 1.6; }
-.palChoiceList, .palChoiceGrid { margin-top: 1.7rem; display: grid; gap: .65rem; }
-.palSpeciesGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.palChoiceGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.palChoiceList { margin-top: 1.7rem; display: grid; gap: .65rem; }
 .palChoice {
   position: relative;
   min-height: 4.75rem;
@@ -263,47 +250,11 @@ body:has(.palExperience) {
     background: color-mix(in srgb, var(--pal-accent) 6%, var(--panel-raised));
   }
 }
-.palChoice.isSelected { border-color: var(--pal-accent); background: color-mix(in srgb, var(--pal-accent) 16%, var(--panel-raised)); }
 .palChoice span { font-weight: 740; }
 .palChoice small { color: var(--pal-soft); font-size: var(--text-xs); line-height: 1.4; }
 .palChoice svg { position: absolute; top: 50%; right: 1rem; transform: translateY(-50%); color: var(--pal-accent); }
-.palStep fieldset { margin: 1.5rem 0 0; padding: 0; border: 0; }
-.palStep legend, .palField > span { margin-bottom: .65rem; color: var(--pal-soft); font-size: var(--text-xs); font-weight: 720; }
-
-.palField { margin-top: 1.8rem; display: grid; gap: .55rem; }
-.palField input { width: 100%; min-height: 4.25rem; padding: 0 1rem; border: 1px solid var(--pal-line); border-radius: var(--radius-lg); background: var(--panel-raised); color: var(--pal-paper); font-family: var(--font-display); font-size: var(--text-lg); font-weight: 650; }
-.palField input::placeholder { color: var(--muted); }
-.palField > small { color: var(--pal-soft); font-size: var(--text-xs); }
-.palNameIdeas { margin-top: 1.15rem; display: grid; gap: .85rem; }
-.palNameIdeas > div { display: grid; grid-template-columns: 4.5rem 1fr; align-items: start; gap: .65rem; }
-.palNameIdeas > div > span { color: var(--pal-soft); font: 650 var(--text-2xs)/2.75rem var(--font-body); letter-spacing: .01em; }
-.palNameIdeas > div > div { display: flex; flex-wrap: wrap; gap: .45rem; }
-.palNameIdeas button { flex: none; min-width: 3.8rem; min-height: 2.75rem; padding: 0 .8rem; border: 1px solid var(--pal-line); border-radius: var(--radius-pill); background: var(--panel-raised); color: var(--pal-paper); white-space: nowrap; cursor: pointer; }
-@media (hover: hover) and (pointer: fine) {
-  .palNameIdeas button:hover {
-    border-color: var(--pal-accent);
-    background: color-mix(in srgb, var(--pal-accent) 8%, var(--panel-raised));
-  }
-}
-
-.palToggleRow { margin-top: 1.5rem; min-height: 5.25rem; padding: 1rem; border: 1px solid var(--pal-line); border-radius: var(--radius-lg); display: grid; grid-template-columns: auto 1fr; align-items: center; gap: .9rem; background: var(--panel-raised); cursor: pointer; }
-.palToggleRow input { width: 1.35rem; height: 1.35rem; accent-color: var(--pal-accent); }
-.palToggleRow span { display: grid; gap: .25rem; }
-.palToggleRow strong { font-size: var(--text-sm); }
-.palToggleRow small { color: var(--pal-soft); font-size: var(--text-xs); line-height: 1.4; }
-.palPrivacyFacts, .palAccountGate { margin-top: 1rem; padding: 1rem; border-left: 2px solid var(--pal-accent); display: flex; align-items: flex-start; gap: .85rem; background: color-mix(in srgb, var(--pal-accent) 10%, var(--panel-raised)); color: var(--pal-soft); }
-.palPrivacyFacts svg, .palAccountGate > svg { flex: 0 0 auto; color: var(--pal-accent); }
-.palPrivacyFacts p, .palAccountGate p { line-height: 1.5; }
-.palAccountGate div { display: grid; gap: .6rem; }
-.palAccountGate a { color: var(--pal-paper); }
-.palReview { margin-top: 1.5rem; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; }
-.palReview > div { min-height: 4.6rem; padding: .9rem 1rem; border: 1px solid var(--pal-line); border-radius: var(--radius-lg); display: grid; gap: .2rem; }
-.palReview span { color: var(--pal-soft); font-size: var(--text-2xs); }
-.palReview strong { text-transform: capitalize; }
 .palError { margin-top: 1rem !important; color: var(--color-negative) !important; }
 
-.palOnboardingActions { margin-top: 2rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
-.palOnboardingActions > button:not(.palPrimary) { min-height: 2.75rem; padding: 0; border: 0; background: transparent; color: var(--pal-soft); cursor: pointer; }
 
 .palHomeHero { min-height: 68dvh; }
 .palHomePortrait .palPortrait { width: min(38rem, 55vw); }
@@ -481,7 +432,6 @@ body:has(.palExperience) {
   pointer-events: none;
 }
 
-@keyframes palStepIn { from { opacity: 0; transform: translateY(1rem); } }
 @keyframes palBreathe { 50% { transform: translateY(-.45rem) scale(1.015); } }
 @keyframes palMascotIdle { 50% { transform: translateY(-4px) rotate(1deg); } }
 @keyframes palMascotNotice { 40% { transform: rotate(-2deg); } 70% { transform: rotate(2deg); } }
@@ -507,28 +457,12 @@ body:has(.palOnboarding) .nightPill { display: none; }
      so the "Meet your Pub Pal" CTA always clears BOTH the tab bar and the pill
      instead of hiding behind either. */
   .palExperience { padding: 1.75rem var(--page-gutter) calc(var(--tabbar-h, 64px) + env(safe-area-inset-bottom, 0px) + 3.25rem + var(--night-pill-clearance, 0px)); }
-  .palTopbar { grid-template-columns: 1fr auto; }
-  .palOnboarding .palTopbar { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: clamp(4px, 2vw, 8px); }
-  .palHomeHero, .palOnboardingLayout, .palControls { grid-template-columns: 1fr; }
+  .palHomeHero, .palControls { grid-template-columns: 1fr; }
   .palMeeting .palMeetingStage { min-height: auto; align-content: start; gap: 1rem; }
-  .palMeetingPortrait, .palHomePortrait { min-height: 14rem; }
-  .palMeetingPortrait .palPortrait, .palHomePortrait .palPortrait { width: min(18rem, 72vw); }
+  .palHomePortrait { min-height: 14rem; }
+  .palHomePortrait .palPortrait { width: min(18rem, 72vw); }
   .palMeetingPortrait .palSpeech, .palHomePortrait .palSpeech { right: 0; bottom: 1%; }
-  .palOnboardingLayout { min-height: auto; display: block; }
-  .palOnboardingPreview { position: relative; top: auto; height: auto; min-height: 12rem; margin-top: .4rem; padding-bottom: .25rem; }
-  .palOnboardingPreview .palPortrait { width: min(16rem, 68vw); }
-  .palOnboardingPreview .palSpeech { position: relative; right: auto; bottom: auto; width: 100%; margin-top: -2.2rem; }
-  .palOnboardingPanel { padding: 1.25rem 0 .75rem; }
-  .palStep h1 { font-size: clamp(2.8rem, 13vw, 4.1rem); }
   .palChoice { min-height: 4.4rem; }
-  .palSpeciesGrid { gap: .55rem; }
-  .palSpeciesGrid .palChoice { min-height: 4.85rem; padding-right: 2.5rem; }
-  .palReview { grid-template-columns: 1fr; }
-  /* The bar sits in the flow here, so nothing scrolls under it, and a fill of
-     its own only drew a band across the page surface. */
-  .palOnboardingActions { position: relative; bottom: auto; z-index: 2; margin: 1.25rem -1rem 0; padding: .75rem 1rem; border-top: 1px solid var(--pal-line); }
-  .palOnboardingActions > button:not(.palPrimary) { display: none; }
-  .palOnboardingActions .palPrimary { width: 100%; }
   .palHomeHero { min-height: auto; padding-top: 1.5rem; }
   .palHomeCopy h1 { font-size: clamp(4rem, 20vw, 6rem); }
   .palHomeCopy .palPrimary { width: 100%; }
@@ -551,7 +485,7 @@ body:has(.palOnboarding) .nightPill { display: none; }
 
 @media (prefers-contrast: more) {
   .palExperience { --pal-line: currentColor; --pal-soft: currentColor; }
-  .palChoice.isSelected, .palToggleRow, .palSpeech { border-color: var(--pal-paper); }
+  .palToggleRow, .palSpeech { border-color: var(--pal-paper); }
 }
 
 /* The original photograph occupies the same box until the model draws. */
