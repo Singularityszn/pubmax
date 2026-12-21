@@ -80,11 +80,11 @@ it("keeps the wine price and bill when the layout changes", async () => {
   const amount = price.value;
   expect(amount).not.toBe("");
   await attachBill(host);
-  expect(host.textContent).toContain("Change the bill");
+  expect(host.textContent).toContain("Bill ready");
   mobile = false;
   await act(async () => root.render(renderLayout()));
   expect(host.querySelector<HTMLInputElement>('input[inputmode="decimal"]')?.value).toBe(amount);
-  expect(host.textContent).toContain("Change the bill");
+  expect(host.textContent).toContain("Bill ready");
   expect(submit).not.toHaveBeenCalled();
 });
 
@@ -98,20 +98,20 @@ it("clears a restored beer price and its bill when another account opens the sam
   await act(async () => { await new Promise(requestAnimationFrame); });
   expect(price()).toBe("5.20");
   await attachBill(host);
-  expect(host.textContent).toContain("Change the bill");
+  expect(host.textContent).toContain("Bill ready");
 
   account.user = { id: "account-a" };
   account.accountRevision++;
   await act(async () => root.render(renderLayout()));
   expect(price()).toBe("5.20");
-  expect(host.textContent).toContain("Change the bill");
+  expect(host.textContent).toContain("Bill ready");
 
   account.user = { id: "account-b" };
   account.accountRevision++;
   account.storeRevision++;
   await act(async () => root.render(renderLayout()));
   expect(price()).toBe("");
-  expect(host.textContent).not.toContain("Change the bill");
+  expect(host.textContent).not.toContain("Bill ready");
   expect(submit).not.toHaveBeenCalled();
 });
 
@@ -150,13 +150,13 @@ it("keeps one pending submission and its bill through resize", async () => {
   mobile = false; await act(async () => root.render(renderLayout()));
   expect(host.querySelector<HTMLInputElement>('input[inputmode="decimal"]')).toBe(input);
   expect(input.value).toBe(amount);
-  expect(host.textContent).toContain("Change the bill");
+  expect(host.textContent).toContain("Bill ready");
   await act(async () => host.querySelector<HTMLButtonElement>(".vpsubLog")!.click());
   expect(submit).toHaveBeenCalledTimes(1);
   await act(async () => finish({ ok: true, attribution: { status: "credited", handle: "alice" }, price: null }));
   expect(host.querySelector<HTMLInputElement>('input[inputmode="decimal"]')).toBe(input);
   expect(input.value).toBe("");
-  expect(host.textContent).not.toContain("Change the bill");
+  expect(host.textContent).not.toContain("Bill ready");
   mobile = true; await act(async () => root.render(renderLayout()));
   expect(host.querySelector<HTMLInputElement>('input[inputmode="decimal"]')?.value ?? "").toBe("");
 });
@@ -196,7 +196,7 @@ it("does not carry a wine amount or bill to another drink", async () => {
   expect(otherDrink).not.toBeNull();
   await act(async () => otherDrink!.click());
   expect(host.querySelector<HTMLInputElement>('input[inputmode="decimal"]')?.value).toBe("");
-  expect(host.textContent).not.toContain("Change the bill");
+  expect(host.textContent).not.toContain("Bill ready");
   expect(submit).not.toHaveBeenCalled();
 });
 

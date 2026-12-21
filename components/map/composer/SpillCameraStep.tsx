@@ -67,7 +67,7 @@ export function SpillCameraStep({
                 accept="image/*"
                 // eslint-disable-next-line no-restricted-syntax -- this is a camera button
                 capture="environment"
-                aria-label="Snap the pour: snap or upload a pint photo"
+                aria-label="Snap the pour: take a pint photo"
                 onChange={(event) =>
                   pickPhoto("pint", event.target.files?.[0], event.target)
                 }
@@ -84,7 +84,7 @@ export function SpillCameraStep({
                 accept="image/*"
                 // eslint-disable-next-line no-restricted-syntax -- this is a front camera button
                 capture="user"
-                aria-label="Flip. You at the bar: snap or upload a selfie"
+                aria-label="Flip. You at the bar: take a selfie"
                 onChange={(event) =>
                   pickPhoto("venue", event.target.files?.[0], event.target)
                 }
