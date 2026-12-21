@@ -25,6 +25,7 @@ import {
   type MomentFitAttempt,
   type MomentPhotoBox,
 } from "@/lib/momentPhotoIntake";
+import { photoIsCutOff } from "@/lib/photoIsCutOff";
 import { UPLOAD_PHOTO_MAX_BYTES } from "@/lib/uploadBodyLimit";
 
 export type DecodedMomentPhoto = MomentPhotoBox & {
@@ -86,6 +87,7 @@ function decodeWithImage(file: File): Promise<Drawable | null> {
 }
 
 async function browserDecode(file: File): Promise<DecodedMomentPhoto | null> {
+  if (photoIsCutOff(new Uint8Array(await file.arrayBuffer()))) return null;
   const source = (await decodeWithBitmap(file)) ?? (await decodeWithImage(file));
   if (!source) return null;
   return {
