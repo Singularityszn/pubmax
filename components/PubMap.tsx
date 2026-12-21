@@ -195,6 +195,7 @@ import { PlannerDrawerHeader } from "@/components/map/route/PlannerDrawerHeader"
 import { useCuratedWalkFocus } from "@/components/map/route/useCuratedWalkFocus";
 import { MappedRouteChip, showMappedRouteChip } from "@/components/map/pubmap/MappedRouteChip";
 import { BandOnboardingChip } from "@/components/map/pubmap/BandOnboardingChip";
+import { useReplaceRouteQuestion } from "@/components/map/pubmap/useReplaceRouteQuestion";
 import { useActivePlanPalNextStop, useActivePlanRoute } from "@/components/map/pubmap/useActivePlanRoute";
 import { useCrewPals } from "@/components/map/pubmap/useCrewPals";
 import { useActiveCuratedCrawl, useMapPlanCoordinator, useMapPlanPresentation } from "@/components/map/pubmap/useMapPlanCoordinator";
@@ -2338,8 +2339,9 @@ function MapApplication({ model }: { model: LiveMapModel }) {
   );
 
   // Load a named curated crawl into Build mode. URL-sync makes it shareable.
-  const loadCuratedCrawl = useCallback(
+  const openCuratedCrawl = useCallback(
     (crawl: CuratedCrawl) => {
+      if (crawl.placeStoryBandId === activeBandId) dismissBandChip();
       setMode("build");
       setBuiltIds(crawl.venueIds);
       mapRoute();
@@ -2350,6 +2352,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
       dismissOnboarding(); // picking a crawl from the overlay closes + remembers it
     },
     [
+      activeBandId, dismissBandChip,
       dismissOnboarding,
       setActiveCrawl,
       setAltStyle,
@@ -2360,6 +2363,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
       showLoadedRoute, openPlanning,
     ],
   );
+  const { loadCuratedCrawl, replaceRouteQuestion } = useReplaceRouteQuestion({ builtIds, activeCrawl, onLoad: openCuratedCrawl });
 
   // Issue #15: "Start a crawl here" from a landmark card. The canvas hands us the
   // nearest pub ids (2-3, already resolved via lib/haversine); we drop them into
@@ -4353,11 +4357,12 @@ function MapApplication({ model }: { model: LiveMapModel }) {
       {/* G3: Place story deep-link chip when `?band=` resolves. Distinct
           dismiss key from curated onboarding; suppresses that overlay while
           visible. */}
-      {showBandChip ? (
+      {replaceRouteQuestion}
+      {showBandChip && activeBand ? (
         <BandOnboardingChip
-          title={activeBand?.title ?? "Place story"}
-          copy={activeBand?.copy ?? "Loading place story."}
-          onWalkStory={dismissBandChip}
+          band={activeBand}
+          crawls={cityCuratedCrawls} activeCrawl={activeCrawl}
+          onWalkStory={loadCuratedCrawl}
           onDismiss={dismissBandChip}
         />
       ) : null}
