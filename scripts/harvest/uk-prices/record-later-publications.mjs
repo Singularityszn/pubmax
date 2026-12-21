@@ -12,6 +12,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import process from "node:process";
 
+import { expandUkPriceBundleRows } from "../../../lib/ukPriceBundleStorage.ts";
 import { createRobotsChecker } from "../../../lib/harvest/robots.ts";
 import { harvestRedirectLanding, isHarvestableOperatorUrl } from "../../../lib/harvest/sourcePolicy.ts";
 import { loadCuratedUkBaseOwners, parseSiteHarvestLedgerText, siteHarvestLedgerCollectKey } from "../../../lib/siteHarvestLedgerCore.ts";
@@ -330,7 +331,7 @@ function replaySavedPublications(report, lines, date) {
   if (ledgerState(ordered).sha256 !== previousState.sha256) throw new Error("recorded ledger prefix has changed");
   const owners = loadCuratedUkBaseOwners();
   const seen = new Set(parseSiteHarvestLedgerText(`${lines.join("\n")}\n`).map((row) => siteHarvestLedgerCollectKey(row, owners)));
-  const bundle = JSON.parse(readFileSync(BUNDLE_ROWS, "utf8"));
+  const bundle = expandUkPriceBundleRows(JSON.parse(readFileSync(BUNDLE_ROWS, "utf8")));
   const evidenceWrites = [];
   for (const publication of publications) {
     const file = path.join(ROOT, publication.sourceEvidencePath);
@@ -448,7 +449,7 @@ export async function readEvidence(url, rows, robots, fetchImpl = fetch) {
 
 function reconcileRecordedBundle(report, head) {
   const bundleText = readFileSync(BUNDLE_ROWS, "utf8");
-  const bundle = JSON.parse(bundleText);
+  const bundle = expandUkPriceBundleRows(JSON.parse(bundleText));
   const ledger = parseSiteHarvestLedgerText(`${head.join("\n")}\n`);
   const laneRows = [...ledger, ...regionHarvestRows()];
   const pubs = basePubs();
@@ -544,7 +545,7 @@ async function main() {
   }
 
   const robots = createRobotsChecker();
-  const bundle = JSON.parse(readFileSync(BUNDLE_ROWS, "utf8"));
+  const bundle = expandUkPriceBundleRows(JSON.parse(readFileSync(BUNDLE_ROWS, "utf8")));
   const currentBundle = bundleState(bundle);
   const ordered = [...head];
   const publications = [];

@@ -85,6 +85,7 @@ import { indexUkBeerEstimates } from "./lib/ukEstimateProjection.mjs";
 import { birminghamMemberClubOsmIds } from "./lib/birminghamMemberClubs.mjs";
 
 const { bundleRowsByVenue, parseUkPriceBundleRows } = await tsImport("../lib/ukPriceBundle.ts", import.meta.url);
+const { expandUkPriceBundleRows } = await tsImport("../lib/ukPriceBundleStorage.ts", import.meta.url);
 const { currentBaseListedPint, ukBasePriceRows, curatedReviewedPriceKeys } = await tsImport("../lib/ukBasePublishedPrices.ts", import.meta.url);
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -359,7 +360,7 @@ function median(values) {
 }
 
 async function main() {
-  const bundle = JSON.parse(await readFile(path.join(ROOT, "public/data/uk_prices/rows.json"), "utf8"));
+  const bundle = expandUkPriceBundleRows(JSON.parse(await readFile(path.join(ROOT, "public/data/uk_prices/rows.json"), "utf8")));
   const { generatedAt: computedAt } = JSON.parse(await readFile(path.join(ROOT, "public/data/uk_prices/manifest.json"), "utf8"));
   const estimates = indexUkBeerEstimates(bundle);
   const listedRows = bundleRowsByVenue(parseUkPriceBundleRows(bundle));

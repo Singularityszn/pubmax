@@ -32,6 +32,7 @@ describe("searchUkNationalPubs", () => {
     ["n583285623", "Number 15", "Fifteens of St Annes"],
     ["n3098361757", "The Old Falcon", "The Butchers Dog"],
     ["n429269516", "The Pike & Heron", "New Inn"],
+    ["w156734417", "The Craft Beer Co", "The Catherine Eddowes"],
   ])("keeps searches for the old and current name on %s", (ref, old, current) => {
     __setUkNationalPubSearchIndexForTests({ pubs: [
       [ref, old, "", 51.5, -0.1],
