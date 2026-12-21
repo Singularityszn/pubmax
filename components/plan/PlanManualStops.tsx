@@ -5,6 +5,7 @@ import { Fragment, useMemo, useRef, useState } from "react";
 import PlanAreaStep from "@/components/plan/PlanAreaStep";
 import type { DraftStop } from "@/components/plan/PlanComposer";
 import PlanOwnCrawlSearch from "@/components/plan/PlanOwnCrawlSearch";
+import PlanPubPicker from "@/components/plan/PlanPubPicker";
 import PlanStopList, { type PlanStopListProps } from "@/components/plan/PlanStopList";
 import { CITIES, type CityId } from "@/lib/cities";
 import { getNightAreasForCity } from "@/lib/nightAreas";
@@ -16,11 +17,12 @@ import type { PlanVenueOption } from "@/lib/planVenueOptions";
 type Prices = Pick<PlanStopListProps, "publicPriceAbsent" | "zoneIndex" | "allowPintPrices">;
 
 export default function PlanManualStops({
-  stops, displayStops = stops, venues, measured, onChange, indexStatus, onRetry, prices, lockedFirstVenueId, areaCityId, initialArea,
+  stops, displayStops = stops, venues, measured, onChange, indexStatus, onRetry, prices, lockedFirstVenueId, areaCityId, initialArea, perHead,
 }: {
   /** The create sheet passes its city, which supplies the area choices. */
   areaCityId?: CityId;
   initialArea?: string | null;
+  perHead?: string;
   stops: DraftStop[];
   lockedFirstVenueId?: string | null;
   displayStops?: readonly DraftStop[];
@@ -36,6 +38,7 @@ export default function PlanManualStops({
   const [areaSlug, setAreaSlug] = useState<string | null>(null);
   const areas = useMemo(() => areaCityId ? getNightAreasForCity(areaCityId) : null, [areaCityId]);
   const finder = useRef<HTMLDivElement>(null);
+  const routeRef = useRef<HTMLFieldSetElement>(null);
   const replacement = stops.find((stop) => stop.key === replacementKey);
   const selected = new Set(stops.map((stop) => stop.venueId));
   const last = venues.find((pub) => pub.id === (replacement ?? stops.at(-1))?.venueId);
@@ -52,11 +55,22 @@ export default function PlanManualStops({
 
   const nextKey = () => Math.max(0, ...stops.map((stop) => stop.key)) + 1;
 
+  function remove(key: number) {
+    const removed = stops.find((stop) => stop.key === key);
+    if (!removed || (lockedFirstVenueId && stops[0] === removed)) return;
+    onChange(stops.filter((stop) => stop.key !== key), `${removed.venueName} removed.`);
+    if (key === replacementKey) setReplacementKey(null);
+  }
+
+  function reorder(from: number, to: number) {
+    if (lockedFirstVenueId && (from === 0 || to === 0)) return;
+    onChange(moveItem(stops, from, to), `Stop moved to place ${to + 1}.`);
+  }
+
   function toggle(pub: PlanVenueOption) {
-    const index = stops.findIndex((stop) => stop.venueId === pub.id);
-    if (index === -1) return choose(pub);
-    if (lockedFirstVenueId && index === 0) return;
-    onChange(stops.filter((stop) => stop.venueId !== pub.id), `${pub.name} removed.`);
+    const stop = stops.find((item) => item.venueId === pub.id);
+    if (stop) remove(stop.key);
+    else choose(pub);
   }
 
   function suggest(route: PlanVenueOption[]) {
@@ -70,17 +84,28 @@ export default function PlanManualStops({
     setReplacementKey(null);
   }
 
+  const canAdd = stops.length < MAX_PLAN_STOP_COUNT || Boolean(replacement);
+  const allowPintPrices = prices.allowPintPrices !== false;
   const areaPicker = (
     <Fragment key="area">
       {areas?.length === 0 && areaCityId ? <p className="planOwnCrawl__dragHint">Find pubs in {CITIES[areaCityId].displayName} by name. Areas are not available here yet.</p> : null}
       {areas ? (
         <PlanAreaStep areas={areas} pubs={venues} indexStatus={indexStatus} chosen={stops.map((stop) => stop.venueId)}
-          selected={areaSlug ?? initialArea ?? null} initialArea={areaSlug === null ? initialArea : null} canAdd={stops.length < MAX_PLAN_STOP_COUNT || Boolean(replacement)} allowPintPrices={prices.allowPintPrices !== false}
+          selected={areaSlug ?? initialArea ?? null} initialArea={areaSlug === null ? initialArea : null} canAdd={canAdd} allowPintPrices={allowPintPrices}
+          renderPicker={(area, options) => (
+            <PlanPubPicker key={area.slug} area={area.name} pubs={options} venues={venues} measured={measured} stops={stops} perHead={perHead}
+              canAdd={canAdd} allowPintPrices={allowPintPrices} firstLocked={Boolean(lockedFirstVenueId)}
+              replacing={replacement?.venueName} onToggle={toggle} onRemove={remove} onReorder={reorder}
+              onReview={() => {
+                routeRef.current?.focus({ preventScroll: true });
+                routeRef.current?.scrollIntoView({ block: "center" });
+              }} />
+          )}
           onSelect={setAreaSlug} onToggle={toggle} onSuggest={suggest} />
       ) : null}
     </Fragment>
   );
-  const pubPicker = stops.length < MAX_PLAN_STOP_COUNT || replacement ? (
+  const pubPicker = canAdd ? (
     <div key="finder" ref={finder}>
       <PlanOwnCrawlSearch key={replacement?.key ?? "add"} pubs={venues} selected={selected}
         lastStop={last} indexStatus={indexStatus} onRetry={onRetry} onPick={choose}
@@ -89,7 +114,7 @@ export default function PlanManualStops({
     </div>
   ) : <p className="planOwnCrawl__dragHint" role="status">A plan holds {MAX_PLAN_STOP_COUNT} stops at most. Remove one to add another.</p>;
   const route = stops.length > 0 ? (
-    <fieldset key="route" className="planComposer__stops">
+    <fieldset key="route" ref={routeRef} tabIndex={-1} className="planComposer__stops">
       <legend>Stops</legend>
       {stops.length > 1 ? <p className="planOwnCrawl__dragHint">Hold and drag to reorder.</p> : null}
       <PlanStopList stops={displayStops} ownCrawl heldVenueId={lockedFirstVenueId} removeDisabled={(_, index) => Boolean(lockedFirstVenueId && index === 0)} measured={measured} venues={venues} refreshKey={0} removable {...prices}
@@ -97,13 +122,7 @@ export default function PlanManualStops({
           setReplacementKey(key);
           requestAnimationFrame(() => finder.current?.querySelector("input")?.focus());
         }}
-        onRemove={(key) => {
-          const removed = stops.find((stop) => stop.key === key);
-          if (!removed) return;
-          onChange(stops.filter((stop) => stop.key !== key), `${removed.venueName} removed.`);
-          if (key === replacementKey) setReplacementKey(null);
-        }}
-        onReorder={(from, to) => { if (lockedFirstVenueId && (from === 0 || to === 0)) return; onChange(moveItem(stops, from, to), `Stop moved to place ${to + 1}.`); }} />
+        onRemove={remove} onReorder={reorder} />
     </fieldset>
   ) : null;
 

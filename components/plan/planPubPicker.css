@@ -1,0 +1,240 @@
+html:has(dialog.planPick[open]) { overflow: hidden; }
+dialog.planPick {
+  width: min(880px, 100% - var(--space-6));
+  max-width: none;
+  max-height: calc(100dvh - var(--space-6));
+  padding: 0;
+  border: 0;
+  margin: auto;
+  background: transparent;
+  color: var(--ink);
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.planPick::backdrop { background: color-mix(in srgb, var(--ink-deep) 58%, transparent); backdrop-filter: blur(8px); }
+.planPick__panels { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
+.planPick__panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-width: 0;
+  padding-block: var(--space-4) var(--space-6);
+  border: 1px solid var(--line);
+  border-radius: calc(2 * var(--radius-lg));
+  background: var(--panel-raised);
+  text-align: center;
+}
+.planPick__bar, .planPick__actions {
+  display: flex;
+  width: 100%;
+  padding-inline: var(--space-4);
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-2);
+}
+.planPick__bar strong { display: flex; align-items: center; gap: var(--space-1); overflow-wrap: anywhere; }
+.planPick__bar svg, .planPick__actions svg { flex-shrink: 0; }
+.planPick__bar strong { flex: 1; justify-content: center; }
+.planPick__actions { flex-wrap: wrap; min-height: 52px; }
+.planPick__actions > * { flex: 1 1 auto; }
+.planPick__title { display: grid; justify-items: center; gap: var(--space-2); padding-inline: var(--space-3); }
+.planPick__title small, .planPick__stub {
+  font-size: var(--text-2xs);
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: .09em;
+  font-weight: 750;
+}
+.planPick__title h2 {
+  font: inherit;
+  font-size: var(--text-2xl);
+  font-weight: 820;
+  letter-spacing: -.055em;
+  line-height: 1.03;
+  max-width: 13ch;
+  margin: 0;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.planPick__hint { color: var(--muted); font-size: var(--text-sm); font-weight: 600; padding-inline: var(--space-4); }
+.planPick__cards {
+  display: grid;
+  width: 100%;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  padding-block: var(--space-3) var(--space-6);
+  margin-bottom: calc(-1 * var(--space-4));
+  overflow: clip;
+  touch-action: pan-y pinch-zoom;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.planPick__face {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-4);
+  border-radius: calc(var(--radius-lg) + var(--space-2));
+  overflow: hidden;
+  text-align: start;
+  color: var(--ink-deep);
+}
+.planPick__paper { position: absolute; inset: 0; z-index: -1; }
+.planPick__cards .planPick__face {
+  grid-area: 1/1;
+  width: 63%;
+  min-height: clamp(270px, 38dvh, 354px);
+  box-shadow: var(--shadow-sm);
+  border: 1px solid color-mix(in srgb, var(--color-on-inverse) 70%, transparent);
+  transform: translateX(var(--drag, 0px));
+}
+.planPick__hit {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  background: transparent;
+  border-radius: inherit;
+  border: 0;
+  cursor: pointer;
+  z-index: 1;
+}
+.planPick__hit:focus-visible { outline: 3px solid var(--ink-deep); outline-offset: -5px; }
+.planPick__cards:active { cursor: grabbing; }
+.planPick__face[data-side="0"] { z-index: 1; }
+.planPick__face[data-side="-1"] { transform: translate(calc(-99% + var(--drag, 0px)), 12%) rotate(-10deg) scale(.91); }
+.planPick__face[data-side="1"] { transform: translate(calc(99% + var(--drag, 0px)), 12%) rotate(10deg) scale(.91); }
+.planPick__labels { display: flex; justify-content: space-between; align-items: center; gap: var(--space-1); flex-wrap: wrap; }
+.planPick__labels > span:first-child {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  font-size: var(--text-xs);
+  font-weight: 750;
+  background: color-mix(in srgb, var(--color-on-inverse) 64%, transparent);
+  border-radius: var(--radius-pill);
+}
+.planPick__sign { width: 90%; height: clamp(124px, 21dvh, 186px); justify-self: center; }
+.planPick__name { display: grid; gap: var(--space-1); overflow-wrap: anywhere; }
+.planPick__name strong { font-size: var(--text-lg); font-weight: 820; letter-spacing: -.045em; line-height: 1.06; }
+.planPick__name small { font-size: var(--text-sm); font-weight: 550; }
+.planPick__nav { display: flex; align-items: center; }
+.planPick__nav > button[aria-current] {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: var(--control-height);
+  padding: 0;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+}
+.planPick__nav [aria-current]::before { content: ""; width: 6px; height: 6px; border-radius: var(--radius-pill); background: var(--line); }
+.planPick__nav [aria-current="true"]::before { width: 20px; background: var(--ink); }
+.planPick__ticket {
+  width: 78%;
+  border-radius: calc(var(--radius-lg) + var(--space-2));
+  box-shadow: var(--shadow-sm);
+  background: var(--panel-overlay);
+}
+.planPick__ticket .planPick__face { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+.planPick__stub {
+  position: relative;
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-5) var(--space-4);
+  border-top: 2px dashed var(--line);
+  color: var(--ink);
+}
+.planPick__stub::before, .planPick__stub::after {
+  content: "";
+  position: absolute;
+  top: -11px;
+  left: -10px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--panel-raised);
+}
+.planPick__stub::after { left: auto; right: -10px; }
+.planPick__stub span {
+  height: 26px;
+  background: repeating-linear-gradient(to right, var(--ink) 0 2px, transparent 2px 4px, var(--ink) 4px 5px, transparent 5px 7px, var(--ink) 7px 10px, transparent 10px 11px, var(--ink) 11px 12px, transparent 12px 15px);
+}
+.planPick__route {
+  width: calc(100% - var(--space-8));
+  max-height: 45dvh;
+  overflow: auto;
+  padding: var(--space-3);
+  margin: 0;
+  list-style: none;
+  background: var(--panel-overlay);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+.planPick__route li { display: flex; align-items: center; min-height: 68px; padding-block: var(--space-2); }
+.planPick__route li + li { border-top: 1px solid var(--line); }
+.planPick__number {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  width: 1.8em;
+  height: 1.8em;
+  overflow: hidden;
+  border-radius: 50%;
+  margin-inline-end: var(--space-2);
+  color: var(--ink-deep);
+  font-size: var(--text-sm);
+  font-weight: 750;
+}
+.planPick__stop { display: grid; gap: var(--space-1); flex: 1; font-size: var(--text-sm); text-align: start; overflow-wrap: anywhere; }
+.planPick__stop small { color: var(--muted); font-size: var(--text-2xs); }
+.planPick__hint strong { color: var(--ink); }
+.planPick__flight { position: fixed; z-index: 2; pointer-events: none; }
+
+@media (min-width: 641px) {
+  .planPick__browse .planPick__bar > :last-child, .planPick__preview .planPick__bar > :first-child { display: none; }
+  .planPick__bar::after, .planPick__preview .planPick__bar::before { content: ""; width: var(--control-height); }
+  .planPick__preview .planPick__bar::after { display: none; }
+}
+
+@media (max-width: 640px) {
+  dialog.planPick { width: 100%; max-height: 100dvh; }
+  .planPick__panels { grid-template-columns: minmax(0, 1fr); }
+  .planPick__panel {
+    border: 0;
+    border-radius: 0;
+    min-height: 100dvh;
+    padding-top: max(env(safe-area-inset-top), var(--space-4));
+    padding-bottom: max(env(safe-area-inset-bottom), var(--space-5));
+  }
+  .planPick__panels[data-preview="false"] .planPick__preview, .planPick__panels[data-preview="true"] .planPick__browse { display: none; }
+}
+@media (max-width: 360px), (max-height: 720px) {
+  .planPick__panel { gap: var(--space-2); }
+  .planPick__title h2 { font-size: var(--text-xl); }
+  .planPick__face { padding: var(--space-3); }
+  .planPick__actions { padding-inline: var(--space-2); }
+}
+@media (max-height: 640px) {
+  .planPick__panel { padding-block: max(var(--space-2), env(safe-area-inset-top)) max(var(--space-2), env(safe-area-inset-bottom)); }
+  .planPick__cards .planPick__face { min-height: 224px; }
+  .planPick__sign { height: 106px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .planPick__cards:not(:active) .planPick__face { transition: transform var(--duration-slow) var(--ease-out-strong); }
+  .planPick__ticket .planPick__face, .planPick__route { animation: planPickReveal var(--duration-slow) var(--ease-out-strong); }
+  .planPick__nav [aria-current]::before { transition: width var(--duration-base) var(--ease-out); }
+}
+@keyframes planPickReveal {
+  from { opacity: .4; transform: perspective(700px) rotateY(-19deg) translateY(5px); }
+}

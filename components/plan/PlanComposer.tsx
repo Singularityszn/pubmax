@@ -4028,6 +4028,7 @@ function PlanComposerForm({
   }
 
   const moreDoor = <PlanMoreDoor live={canPersist} ask={building && stops.length === 0 && planCityHasAreas(acceptedCityId) ? openSuggestions : undefined}>{more}</PlanMoreDoor>;
+  const perHead = summaryStops.length && summaryStops.every((stop) => stop.displayPrice) ? { amount: formatPence(totalPlanPricePence(summaryStops)), isPint: summaryStops.every((stop) => stop.displayPrice?.pint) } : null;
   const sheet = (
     <PlanCreateSheet
       askDisabled={!canPersist || sorting || submitting} showAsk={planCityHasAreas(acceptedCityId)} onAsk={(query) => { openSuggestions(); submitFromEntry(query); }}
@@ -4035,7 +4036,7 @@ function PlanComposerForm({
       meetName={stops[0]?.venueName ?? null}
       saveDisabled={!canPersist || lockBusy || stops.length === 0} isSaving={submitting}
       notice={<PlanManualArrivalNotice arrival={manualArrival} owner={requestOwner}>{draftSaveNotice}</PlanManualArrivalNotice>} details={fieldsBlock}
-      perHead={summaryStops.length && summaryStops.every((stop) => stop.displayPrice) ? { amount: formatPence(totalPlanPricePence(summaryStops)), isPint: summaryStops.every((stop) => stop.displayPrice?.pint) } : null}
+      perHead={perHead}
       foot={<>
         <p className="planComposer__srOnly" role="status">{routeStatus}</p>
         {resultStrip}
@@ -4046,9 +4047,8 @@ function PlanComposerForm({
         <PlanManualStops
           stops={stops}
           lockedFirstVenueId={manualMapArrival ? null : heldVenueId ?? planAnchor?.venueId}
-          displayStops={priceStops}
-          venues={venues} areaCityId={acceptedCityId} initialArea={builderArea}
-          measured={measured}
+          displayStops={priceStops} perHead={perHead?.amount}
+          venues={venues} areaCityId={acceptedCityId} initialArea={builderArea} measured={measured}
           onChange={updateOwnStops}
           indexStatus={venueIndexStatus}
           onRetry={() => {
