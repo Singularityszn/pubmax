@@ -1,4 +1,4 @@
-import { holdGuestPlanForLink, openGuestPlanFromLink } from "@/lib/planSignIn";
+import { holdGuestPlanForLink, notePlanLinkOpened } from "@/lib/planSignIn";
 import { bindPubVisitAttempt } from "@/lib/pubVisitReturn";
 import { canonicalAuthStartUrl, siteOrigin } from "@/lib/siteUrl";
 import { accountClaimReturnToFromUrl } from "@/lib/accountClaimReturnTo";
@@ -790,9 +790,7 @@ async function capturePreparedAuthCallback(
             resolveOnce(captured);
             return;
           }
-          if (captured.localAttemptOwned) {
-            openGuestPlanFromLink(persistentStorage, options.tabStorage ?? null, captured.attempt.attemptId);
-          }
+          if (captured.localAttemptOwned) notePlanLinkOpened(persistentStorage, options.tabStorage ?? null, captured.attempt.attemptId);
 
           let releaseLease = () => {};
           let released = false;

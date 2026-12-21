@@ -32,7 +32,7 @@ import { ResumePlanAction, usePlanActionSignIn } from "@/components/plan/PlanAct
 import { bindPlanActionToSavedPlan } from "@/lib/planSignIn";
 import { planHandleClaimBeforeSave } from "@/lib/planAccountGate";
 import { deviceAccountOwner, readTabOwnedAskPlanDraft } from "@/lib/deviceAccountIdentity";
-import { useLiveAccountGeneration } from "@/components/auth/useLiveAccountGeneration";
+import { usePlanAccountGeneration } from "@/components/auth/useLiveAccountGeneration";
 import { useViewerHandle } from "@/components/auth/useViewerHandle";
 import { AcceptedContextPanel, acceptedPlanAreaLabel } from "@/components/plan/PlanAcceptedContext";
 import { planStopPrice } from "@/components/plan/planStopPrice";
@@ -40,7 +40,7 @@ import { totalPlanPricePence } from "@/lib/planPerHead";
 import { planWindowContainsStart } from "@/lib/planWindowContainsStart";
 import PlanDescribeFirst, { type PlanEntryStarter } from "@/components/plan/PlanDescribeFirst";
 import PlanDraftBack from "@/components/plan/PlanDraftBack";
-import GuestPlanCleared, { useGuestPlanCleared } from "@/components/plan/GuestPlanCleared";
+import GuestPlanCleared, { useGuestPlanChecking, useGuestPlanCleared } from "@/components/plan/GuestPlanCleared";
 import PlanOwnerHoldChoice, { dropPlanRequestFromAddress } from "@/components/plan/PlanOwnerHoldChoice";
 import { PLAN_EARLY_SUGGEST_ID, takePlanEarlyChoice } from "@/components/plan/planEarlyChoice";
 import { Button } from "@/components/ui/button";
@@ -4257,8 +4257,8 @@ export default function PlanComposer({ starter = null, areaTimeFits = null, more
   }, []);
   // A departure must discard both mounted inputs and recovery candidates.
   // Ignore stored inputs and URL prefills for the rest of this composer's lifetime.
-  const accountGeneration = useLiveAccountGeneration(deviceAccountOwner(safeLocalStorage()));
-  const planCleared = useGuestPlanCleared();
+  const accountGeneration = usePlanAccountGeneration(deviceAccountOwner(safeLocalStorage()));
+  const [planCleared, planChecking] = [useGuestPlanCleared(), useGuestPlanChecking()];
   const ownerHold = useSyncExternalStore(subscribePlanOwnerHold, readPlanOwnerHold, readServerPlanOwnerHold);
   // Only the owner's own Plan, given back while this page stayed open, reopens recovery.
   const discarded = accountGeneration > 0 && (!user || ownerHold.backTo !== user.id);
@@ -4267,7 +4267,7 @@ export default function PlanComposer({ starter = null, areaTimeFits = null, more
   }, [accountGeneration]);
   // Account resets must read ownership again even when hydration is unchanged.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const records = useMemo(() => hydrated ? readComposerAcceptanceRecords() : null, [hydrated, accountGeneration, recoveryVersion, ownerHold.revision]);
+  const records = useMemo(() => hydrated ? readComposerAcceptanceRecords() : null, [hydrated, accountGeneration, recoveryVersion, ownerHold.revision, planChecking]);
   const recovery = useMemo(() => {
     if (!records || discarded) return null;
     try {
@@ -4379,7 +4379,7 @@ export default function PlanComposer({ starter = null, areaTimeFits = null, more
   if (ownerHold.withheld) return <p className="planComposer" role="status">This browser is out of space to save a plan. Clear some space, then open Plan again.</p>;
   const draftBack = remount && !startedOver && !alternative && !incomingRequest && !describeAskFromLocation().ask && !describeAskFromLocation().handoffAsk
     && Boolean(recoveredRouteDraft?.stops.length || recoveredDraft?.stops.length);
-  if (hydrated && !identityResolved && (waitsForAccount || (!unverified && hasOnboardingAlternative(safeSessionStorage())))) {
+  if (planChecking || (hydrated && !identityResolved && (waitsForAccount || (!unverified && hasOnboardingAlternative(safeSessionStorage()))))) {
     return <p className="planComposer" role="status">Checking your saved plan…</p>;
   }
   if (alternative?.phase === "pending") {

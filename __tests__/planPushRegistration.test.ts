@@ -107,8 +107,21 @@ it("counts a sign-in on this tab as the guest's proof, and a session restored wi
   noteGuestTab(sessionStorage, null);
   await withPlanPushAccount(token, async () => undefined);
   expect(guestPlanIsSomebodyElses(localStorage, sessionStorage, "fake-b")).toBe(true);
-  await withTabSignIn(token, async () => undefined);
+  await withTabSignIn(token, async () => ({ ok: true }));
   expect(guestPlanIsSomebodyElses(localStorage, sessionStorage, "fake-b")).toBe(false);
+});
+
+it.each<[string, () => Promise<{ data: { session: unknown }; error: unknown } | null>]>([
+  ["fails", async () => ({ data: { session: null }, error: new Error("refused") })],
+  ["returns no session", async () => ({ data: { session: null }, error: null })],
+  ["is cancelled", async () => null],
+  ["throws", async () => { throw new Error("offline"); }],
+])("counts no proof when the sign-in on this tab %s", async (_, install) => {
+  const { withTabSignIn } = await import("@/lib/planPushRegistration");
+  noteGuestTab(sessionStorage, null);
+  await withTabSignIn(`fake.${btoa(JSON.stringify({ sub: "fake-a" }))}.fake`, install).catch(() => null);
+  // A stranger starts a Plan here, then A signs in from another tab.
+  expect(guestPlanIsSomebodyElses(localStorage, sessionStorage, "fake-a")).toBe(true);
 });
 
 it.each([true, false])("reconciles a new session for the same account with session already started: %s", async started => {

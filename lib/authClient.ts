@@ -16,6 +16,8 @@
 import type { Session, SupabaseClient } from "@supabase/supabase-js";
 import { markPubmaxTiming } from "@/lib/performanceMarks";
 import { isAuthAttemptId } from "@/lib/authRedirect";
+import { forgetTabSignIn } from "@/lib/guestPlanProof";
+import { safeSessionStorage } from "@/lib/safeStorage";
 import { withAuthFetchTimeout } from "@/lib/authFetch";
 import { providerOwnsSession, readProviderAccountSignal } from "@/lib/authProviderRevision";
 import { discardBody } from "@/lib/responseBody";
@@ -69,6 +71,7 @@ export function discardCancelledNativeSessionInstallation(): void {
     const raw = storage.getItem(key);
     if (raw && sameNativeSession(JSON.parse(raw), pending.session)) storage.removeItem(key);
   } catch {}
+  forgetTabSignIn(safeSessionStorage(), pending.session.access_token);
   if (pending.settled && nativeInstallation === pending) nativeInstallation = null;
 }
 
@@ -96,6 +99,7 @@ export async function installNativeSession(
   } catch { return null; }
   finally {
     pending.settled = true;
+    if (!established) forgetTabSignIn(safeSessionStorage(), session.access_token);
     try { discardCancelledNativeSessionInstallation(); }
     finally { if (!established && nativeInstallation === pending) nativeInstallation = null; }
   }

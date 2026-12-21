@@ -13,12 +13,7 @@ import { liveAccountDeparted, readStrangerArrivals, subscribeDeviceAccountSessio
 
 type LiveAccountBoundary = Readonly<{ accountId: string | null; generation: number }>;
 
-const noArrivals = () => 0;
-
-/**
- * Changes when the live account leaves for another account or for nobody, and when
- * an account arrives that did not make what the guest has open.
- */
+/** Changes when the live account leaves for another account or for nobody. */
 export function useLiveAccountGeneration(retainedAccountId?: string | null): number {
   const liveAccountId = useAuth().user?.id;
   // A retained account stands in only until the session answers. A provider
@@ -26,15 +21,22 @@ export function useLiveAccountGeneration(retainedAccountId?: string | null): num
   const { signedOut } = useViewerSession();
   const accountId = liveAccountId ?? (signedOut ? null : retainedAccountId ?? null);
   const [boundary, setBoundary] = useState<LiveAccountBoundary>({ accountId, generation: 0 });
-  const arrivals = useSyncExternalStore(subscribeDeviceAccountSession, readStrangerArrivals, noArrivals);
-  const [arrivalsBefore] = useState(readStrangerArrivals);
-  const strangers = Math.max(0, arrivals - arrivalsBefore);
-  if (boundary.accountId === accountId) return boundary.generation + strangers;
+  if (boundary.accountId === accountId) return boundary.generation;
   // Adjusting state during render: React re-runs this render with the new
   // boundary before any child commits, so no child renders the old account.
   const generation = liveAccountDeparted(boundary.accountId, accountId)
     ? boundary.generation + 1
     : boundary.generation;
   setBoundary({ accountId, generation });
-  return generation + strangers;
+  return generation;
+}
+
+const noArrivals = () => 0;
+
+/** The same for a surface that holds a guest's Plan. It also changes when an account arrives that did not make the Plan. */
+export function usePlanAccountGeneration(retainedAccountId?: string | null): number {
+  const generation = useLiveAccountGeneration(retainedAccountId);
+  const arrivals = useSyncExternalStore(subscribeDeviceAccountSession, readStrangerArrivals, noArrivals);
+  const [arrivalsBefore] = useState(readStrangerArrivals);
+  return generation + Math.max(0, arrivals - arrivalsBefore);
 }
