@@ -849,10 +849,8 @@ export function ukBaseSelectionSuccessor(
 }
 
 const REVIEWED_LONDON_OWNERS: ReadonlyMap<string, string> = new Map(
-  reviewedLondonLinks.map(({ osmId, id }): [string, string] => [
-    ukBaseIdFor(osmId.replace(/^([nwr])[a-z]*\//, "$1")),
-    id,
-  ]),
+  reviewedLondonLinks.flatMap(({ osmId, id }): [string, string][] =>
+    osmId ? [[ukBaseIdFor(osmId.replace(/^([nwr])[a-z]*\//, "$1")), id]] : []),
 );
 
 export function reviewedLondonOwnerFor(
