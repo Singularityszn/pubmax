@@ -94,23 +94,17 @@ export function magicBytesOk(bytes: Uint8Array, mime: string): boolean {
 //
 // JPEG is a stream of marker segments: 0xFF followed by a marker byte, then
 // (for most markers) a big-endian 2-byte length INCLUDING the length field
-// itself, then that many bytes of payload. SOS (Start of Scan, 0xDA) is the
-// last segment with a length; everything after it (the entropy-coded scan
-// data, plus any trailing RST markers) runs to EOI (0xFF 0xD9) and is copied
-// through verbatim — we never try to parse compressed scan data.
+// itself, then that many bytes of payload. SOS (Start of Scan, 0xDA) has raw
+// scan data after its header, which is copied through as it is.
 //
-// We KEEP: SOI (D8), APP0/JFIF (E0), DQT (DB), SOF0-2 (C0-C2), DHT (C4), SOS
-// (DA) + its scan data, EOI (D9), and any other structural marker needed to
-// decode the image (DRI, etc).
-// We DROP: APP1 (E1 — Exif, incl. GPS), APP2 (E2 — often ICC/MPF but treated
-// as metadata here per the issue spec), COM (FE — free-text comments, which
-// have carried stray PII in the wild).
+// The lists below name what STAYS: the segments that a decoder needs, and three
+// application blocks. Every other block goes, whoever wrote it: Exif and XMP
+// (APP1), a second picture (APP2 MPF), Content Credentials (APP11), IPTC (APP13),
+// maker blocks and comments. All of these can hold the place.
 const JPEG_SOI = 0xd8;
 const JPEG_EOI = 0xd9;
 const JPEG_SOS = 0xda;
 const JPEG_APP1 = 0xe1;
-const JPEG_APP2 = 0xe2;
-const JPEG_COM = 0xfe;
 // Markers with no length/payload (standalone) — RST0-7 and a couple of others.
 // These are only ever seen inside/around scan data in practice; listed for
 // completeness/robustness of the walker, not because we expect to hit them
@@ -120,13 +114,46 @@ const JPEG_STANDALONE_MARKERS = new Set<number>([
   ...Array.from({ length: 8 }, (_, i) => 0xd0 + i), // RST0-7
 ]);
 
-const DROPPED_JPEG_MARKERS = new Set<number>([JPEG_APP1, JPEG_APP2, JPEG_COM]);
+/** The application blocks that change how the pixels look, by marker and opening bytes. */
+const KEPT_JPEG_APP_BLOCKS: Readonly<Record<number, string>> = {
+  0xe0: "JFIF\0",
+  0xe2: "ICC_PROFILE\0", // the colours, for example Display P3
+  0xee: "Adobe", // how the colours are stored
+};
+
+function keepsJpegSegment(bytes: Uint8Array, marker: number, payload: number, end: number): boolean {
+  // SOF0-15 with DHT and DAC, then DQT, DNL, DRI, DHP and EXP.
+  if ((marker >= 0xc0 && marker <= 0xcf) || (marker >= 0xdb && marker <= 0xdf)) return true;
+  const opening = KEPT_JPEG_APP_BLOCKS[marker];
+  return opening !== undefined && payload + opening.length <= end
+    && Array.from(opening).every((char, k) => bytes[payload + k] === char.charCodeAt(0));
+}
+
+function joinBytes(parts: readonly Uint8Array[]): Uint8Array {
+  const out = new Uint8Array(parts.reduce((sum, part) => sum + part.length, 0));
+  let offset = 0;
+  for (const part of parts) {
+    out.set(part, offset);
+    offset += part.length;
+  }
+  return out;
+}
+
+/** Where the scan data that starts at `from` ends: the next real marker, or the end of the buffer. */
+function endOfJpegScan(bytes: Uint8Array, from: number): number {
+  for (let p = bytes.indexOf(0xff, from); p !== -1; p = bytes.indexOf(0xff, p + 1)) {
+    const next = bytes[p + 1];
+    // FF 00 is a data byte, FF FF is padding, and RST0-7 stand inside the scan.
+    if (next !== undefined && next !== 0 && next !== 0xff && !(next >= 0xd0 && next <= 0xd7)) return p;
+  }
+  return bytes.length;
+}
 
 /**
- * Strip EXIF/GPS-bearing and free-text metadata segments from a JPEG byte
- * stream by rewriting the marker-segment sequence. Keeps SOI, APP0/JFIF, all
- * structural segments (DQT/SOF/DHT/DRI/...), SOS, the scan data, and EOI.
- * Drops APP1 (Exif), APP2, and COM segments entirely.
+ * Rewrite a JPEG byte stream with only its picture: the segments that a decoder
+ * needs, the scans, and the blocks in `KEPT_JPEG_APP_BLOCKS`. The stream ends at
+ * the first EOI, so a second picture, a depth map or a video that a phone adds
+ * after it goes too.
  *
  * Fails closed: throws on a malformed/truncated stream (no valid SOI, a
  * segment whose declared length runs past the buffer, no SOS ever found)
@@ -137,11 +164,14 @@ export function stripJpegMetadata(bytes: Uint8Array): Uint8Array {
   if (!isJpegSignature(bytes)) {
     throw new Error("Not a JPEG byte stream.");
   }
-  const out: number[] = [0xff, JPEG_SOI];
+  const kept: Uint8Array[] = [bytes.subarray(0, 2)];
   let i = 2;
+  let sawScan = false;
 
   for (;;) {
     if (i >= bytes.length) {
+      // Some producers leave out the EOI after the last scan.
+      if (sawScan) return joinBytes(kept);
       throw new Error("Truncated JPEG: no SOS/EOI found.");
     }
     if (bytes[i] !== 0xff) {
@@ -153,64 +183,23 @@ export function stripJpegMetadata(bytes: Uint8Array): Uint8Array {
     while (bytes[markerPos] === 0xff) markerPos++;
     const marker = bytes[markerPos];
     if (marker === undefined) {
+      if (sawScan) return joinBytes(kept);
       throw new Error("Truncated JPEG: marker byte missing.");
     }
 
     if (marker === JPEG_EOI) {
-      out.push(0xff, JPEG_EOI);
-      return Uint8Array.from(out);
+      kept.push(Uint8Array.of(0xff, JPEG_EOI));
+      return joinBytes(kept);
     }
+    // A second start before the end is another picture inside this one.
+    if (marker === JPEG_SOI) throw new Error("Malformed JPEG: a second start before the end.");
 
     if (JPEG_STANDALONE_MARKERS.has(marker)) {
-      out.push(0xff, marker);
+      kept.push(Uint8Array.of(0xff, marker));
       i = markerPos + 1;
       continue;
     }
 
-    if (marker === JPEG_SOS) {
-      // SOS has its own length-prefixed header, then raw entropy-coded scan
-      // data through to EOI (which may contain RST markers — 0xFF followed by
-      // a byte that is NOT a "real" marker in the entropy stream, but we don't
-      // need to distinguish: we scan for the next 0xFF byte that is EOI and
-      // copy everything else through verbatim, since we never re-encode).
-      const lenPos = markerPos + 1;
-      if (lenPos + 1 >= bytes.length) throw new Error("Truncated JPEG: SOS header cut off.");
-      const segLen = (bytes[lenPos]! << 8) | bytes[lenPos + 1]!;
-      const headerEnd = lenPos + segLen;
-      if (segLen < 2 || headerEnd > bytes.length) {
-        throw new Error("Malformed JPEG: SOS header length out of range.");
-      }
-      // Copy marker + full SOS header (length field included).
-      for (let p = i; p < headerEnd; p++) out.push(bytes[p]!);
-
-      // Copy scan data verbatim until we hit the real EOI marker. A 0xFF
-      // followed by 0x00 is a stuffed byte (part of the data); 0xFF followed
-      // by 0xD0-0xD7 is an RST marker (also part of the scan, keep as-is);
-      // 0xFF followed by 0xD9 is EOI, which ends the stream.
-      let p = headerEnd;
-      while (p < bytes.length) {
-        if (bytes[p] === 0xff) {
-          const next = bytes[p + 1];
-          if (next === JPEG_EOI) {
-            out.push(0xff, JPEG_EOI);
-            return Uint8Array.from(out);
-          }
-          // Stuffed 0x00 or an RST marker (or trailing 0xFF padding) — copy
-          // both bytes and continue.
-          out.push(bytes[p]!);
-          p++;
-          continue;
-        }
-        out.push(bytes[p]!);
-        p++;
-      }
-      // Ran off the end of the buffer without an EOI — tolerate it (some
-      // producers omit a trailing EOI) by treating end-of-buffer as the end
-      // of the stream, but only if we actually copied scan data.
-      return Uint8Array.from(out);
-    }
-
-    // Generic length-prefixed segment (APPn, COM, DQT, SOF, DHT, DRI, ...).
     const lenPos = markerPos + 1;
     if (lenPos + 1 >= bytes.length) {
       throw new Error("Truncated JPEG: segment length cut off.");
@@ -219,14 +208,16 @@ export function stripJpegMetadata(bytes: Uint8Array): Uint8Array {
     if (segLen < 2 || lenPos + segLen > bytes.length) {
       throw new Error("Malformed JPEG: segment length out of range.");
     }
-    const segmentEnd = lenPos + segLen;
-
-    if (!DROPPED_JPEG_MARKERS.has(marker)) {
-      for (let p = i; p < segmentEnd; p++) out.push(bytes[p]!);
+    let end = lenPos + segLen;
+    if (marker === JPEG_SOS) {
+      // A progressive file has more segments and scans after this one, so the walk goes on.
+      sawScan = true;
+      end = endOfJpegScan(bytes, end);
     }
-    // else: drop the whole segment (APP1/APP2/COM) — advance without copying.
-
-    i = segmentEnd;
+    if (marker === JPEG_SOS || keepsJpegSegment(bytes, marker, lenPos + 2, end)) {
+      kept.push(Uint8Array.of(0xff), bytes.subarray(markerPos, end));
+    }
+    i = end;
   }
 }
 
@@ -234,21 +225,23 @@ export function stripJpegMetadata(bytes: Uint8Array): Uint8Array {
 //
 // PNG is the 8-byte signature followed by a stream of chunks: 4-byte
 // big-endian length (payload only), 4-byte ASCII type, `length` bytes of
-// payload, 4-byte CRC. We drop ancillary text/metadata chunk types (tEXt,
-// iTXt, zTXt, eXIf) and keep everything else (IHDR, PLTE, IDAT, IEND, and any
-// other chunk we don't recognise — safest default for an unknown chunk is to
-// keep it, since dropping an unrecognised critical chunk could break
-// decoding).
+// payload, 4-byte CRC. We keep the chunks that make the picture and its colours.
+// Every other chunk goes: text and XMP, eXIf, the time, Content Credentials and
+// the private chunks of a camera or an editor.
 const PNG_SIGNATURE = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
-const DROPPED_PNG_CHUNK_TYPES = new Set(["tEXt", "iTXt", "zTXt", "eXIf"]);
+const KEPT_PNG_CHUNK_TYPES = new Set([
+  "IHDR", "PLTE", "IDAT", "IEND", "acTL", "fcTL", "fdAT",
+  "tRNS", "bKGD", "hIST", "sBIT", "pHYs",
+  "gAMA", "cHRM", "sRGB", "iCCP", "cICP", "mDCV", "cLLI",
+]);
 
 function chunkTypeString(bytes: Uint8Array, offset: number): string {
   return String.fromCharCode(bytes[offset]!, bytes[offset + 1]!, bytes[offset + 2]!, bytes[offset + 3]!);
 }
 
 /**
- * Strip ancillary text/EXIF chunks (tEXt/iTXt/zTXt/eXIf) from a PNG byte
- * stream by rewriting the chunk sequence. Fails closed on a malformed/
+ * Rewrite a PNG byte stream with only the chunks in `KEPT_PNG_CHUNK_TYPES`, up
+ * to its IEND. Fails closed on a malformed/
  * truncated stream (bad signature, a chunk whose length runs past the
  * buffer, no IEND found) — callers must treat a throw as "reject the upload".
  */
@@ -256,7 +249,7 @@ export function stripPngMetadata(bytes: Uint8Array): Uint8Array {
   if (!isPngSignature(bytes)) {
     throw new Error("Not a PNG byte stream.");
   }
-  const out: number[] = PNG_SIGNATURE.slice();
+  const kept: Uint8Array[] = [bytes.subarray(0, PNG_SIGNATURE.length)];
   let i = 8;
   let sawIend = false;
 
@@ -274,9 +267,7 @@ export function stripPngMetadata(bytes: Uint8Array): Uint8Array {
       throw new Error(`Truncated PNG: ${type} chunk runs past end of buffer.`);
     }
 
-    if (!DROPPED_PNG_CHUNK_TYPES.has(type)) {
-      for (let p = i; p < i + chunkTotal; p++) out.push(bytes[p]!);
-    }
+    if (KEPT_PNG_CHUNK_TYPES.has(type)) kept.push(bytes.subarray(i, i + chunkTotal));
     if (type === "IEND") sawIend = true;
 
     i += chunkTotal;
@@ -286,26 +277,15 @@ export function stripPngMetadata(bytes: Uint8Array): Uint8Array {
   if (!sawIend) {
     throw new Error("Malformed PNG: no IEND chunk found.");
   }
-  return Uint8Array.from(out);
+  return joinBytes(kept);
 }
 
-// ── WebP chunk walking (best-effort) ─────────────────────────────────────────
+// ── WebP chunk walking ───────────────────────────────────────────────────────
 //
-// A "simple" (non-extended) lossy/lossless WebP — RIFF/WEBP with a single
-// VP8/VP8L chunk and no EXIF/XMP — carries no metadata to strip; it is
-// returned unchanged. An EXTENDED WebP (VP8X container) CAN carry an "EXIF"
-// and/or "XMP " chunk alongside the image data chunks (VP8/VP8L/ALPH/ANIM/
-// ANMF); those two chunk types are stripped here the same way as the JPEG/PNG
-// paths. We do not attempt to renegotiate the VP8X flag bits that announce
-// EXIF/XMP presence (bits 3/2 of the flags byte) beyond clearing them when we
-// drop the corresponding chunk, since a stale "present" flag with no chunk is
-// a spec violation some decoders tolerate but should not be produced here.
-//
-// This is intentionally a straightforward RIFF walk (like the PNG chunk walk
-// above), not a full WebP/VP8X validator — anything we don't recognise as
-// EXIF/XMP is passed through untouched (documented pass-through), matching
-// the issue's guidance to keep WebP simple or explicitly document the gap.
-const DROPPED_WEBP_CHUNK_TYPES = new Set(["EXIF", "XMP "]);
+// WebP is a RIFF container. We keep the chunks that make the picture and its
+// colours. EXIF, XMP and every chunk we do not know go. The VP8X header says
+// whether EXIF and XMP are present, so those two flags are cleared.
+const KEPT_WEBP_CHUNK_TYPES = new Set(["VP8 ", "VP8L", "VP8X", "ALPH", "ANIM", "ANMF", "ICCP"]);
 const WEBP_VP8X_EXIF_FLAG = 0x08;
 const WEBP_VP8X_XMP_FLAG = 0x04;
 
@@ -318,8 +298,8 @@ function writeUint32LE(value: number): number[] {
 }
 
 /**
- * Strip EXIF/XMP RIFF sub-chunks from a WebP byte stream. Simple (VP8/VP8L,
- * no VP8X) WebPs carry no such chunks and pass through unchanged. Fails
+ * Rewrite a WebP byte stream with only the chunks in `KEPT_WEBP_CHUNK_TYPES`.
+ * Bytes after the container go too. Fails
  * closed on a malformed/truncated RIFF container.
  */
 export function stripWebpMetadata(bytes: Uint8Array): Uint8Array {
@@ -335,9 +315,8 @@ export function stripWebpMetadata(bytes: Uint8Array): Uint8Array {
     throw new Error("Malformed WebP: RIFF size runs past end of buffer.");
   }
 
-  const chunks: { type: string; start: number; total: number }[] = [];
+  const kept: Uint8Array[] = [];
   let i = 12; // past "RIFF" + size + "WEBP"
-  let sawAnyMetadata = false;
   while (i < declaredEnd) {
     if (i + 8 > declaredEnd) {
       throw new Error("Truncated WebP: chunk header cut off.");
@@ -349,42 +328,18 @@ export function stripWebpMetadata(bytes: Uint8Array): Uint8Array {
     if (i + total > declaredEnd) {
       throw new Error(`Truncated WebP: ${type} chunk runs past end of buffer.`);
     }
-    if (DROPPED_WEBP_CHUNK_TYPES.has(type)) sawAnyMetadata = true;
-    chunks.push({ type, start: i, total });
+    if (KEPT_WEBP_CHUNK_TYPES.has(type)) {
+      const chunk = bytes.slice(i, i + total);
+      if (type === "VP8X" && size > 0) chunk[8]! &= ~(WEBP_VP8X_EXIF_FLAG | WEBP_VP8X_XMP_FLAG);
+      kept.push(chunk);
+    }
     i += total;
   }
 
-  if (!sawAnyMetadata) {
-    // Nothing to strip (simple WebP, or an extended one with no EXIF/XMP) —
-    // pass through unchanged, byte-for-byte.
-    return bytes;
-  }
-
-  const removedExif = chunks.some((c) => c.type === "EXIF");
-  const removedXmp = chunks.some((c) => c.type === "XMP ");
-  const staleVp8xFlags =
-    (removedExif ? WEBP_VP8X_EXIF_FLAG : 0) | (removedXmp ? WEBP_VP8X_XMP_FLAG : 0);
-  const keptChunks = chunks.filter((c) => !DROPPED_WEBP_CHUNK_TYPES.has(c.type));
-  const bodyLength = keptChunks.reduce((sum, c) => sum + c.total, 0);
-  const newRiffSize = 4 + bodyLength; // "WEBP" + chunks
-  const out: number[] = [
-    0x52,
-    0x49,
-    0x46,
-    0x46, // "RIFF"
-    ...writeUint32LE(newRiffSize),
-    0x57,
-    0x45,
-    0x42,
-    0x50, // "WEBP"
-  ];
-  for (const c of keptChunks) {
-    const vp8xFlagsOffset = c.type === "VP8X" ? c.start + 8 : -1;
-    for (let p = c.start; p < c.start + c.total; p++) {
-      out.push(p === vp8xFlagsOffset ? bytes[p]! & ~staleVp8xFlags : bytes[p]!);
-    }
-  }
-  return Uint8Array.from(out);
+  const bodyLength = kept.reduce((sum, chunk) => sum + chunk.length, 0);
+  const head = bytes.slice(0, 12);
+  head.set(writeUint32LE(4 + bodyLength), 4); // "WEBP" + chunks
+  return joinBytes([head, ...kept]);
 }
 
 // ── Orientation ──────────────────────────────────────────────────────────────
