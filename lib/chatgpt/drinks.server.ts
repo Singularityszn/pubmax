@@ -15,7 +15,7 @@ import { DRINK_SUBTYPES, drinkSubtypeFromText, haystackMatchesSubtype } from "@/
 import { DRINK_CATEGORIES, isDemoDrinkProvenance } from "@/lib/drinks";
 import { genuineTeaListing } from "@/lib/genuineTea";
 import { venuePriceUpdatesFor } from "@/lib/priceUpdates.server";
-import { namedBundleMenuUpdates } from "@/lib/venuePriceUpdates";
+import { namedBundleMenuUpdates, venueDisplayMenuUpdates } from "@/lib/venuePriceUpdates";
 import { isPintServingField as isPintOrDispenseField, pintObservationTime } from "@/lib/comparablePint.mjs";
 import { ukPriceBundleRowsFor } from "@/lib/ukPriceBundle.server";
 import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
@@ -44,7 +44,11 @@ async function menu(pub: Venue) {
 
 export function listedMenu(pub: Venue, updates: readonly DrinkPriceUpdate[], rows: readonly UkPriceBundleRow[]) {
   const additional = namedBundleMenuUpdates(rows.filter(row => row.lane !== "site-harvest"));
-  const prices = venueMenuForInspector(pub, [...updates, ...additional])
+  // A pub's own menu can file a hot tea under coffee. Read it as tea under the same menu checks.
+  const teaFiledAsCoffee = venueDisplayMenuUpdates(rows.flatMap(row =>
+    row.lane === "site-harvest" && row.category === "coffee" && !row.menuOnly && row.priceColumn === undefined &&
+      genuineTeaListing(row) ? [{ ...row, category: "other" }] : []));
+  const prices = venueMenuForInspector(pub, [...updates, ...additional, ...teaFiledAsCoffee])
     .filter(d => !isDemoDrinkProvenance(d.provenance) && Number.isFinite(d.priceGbp) && d.priceGbp > 0)
     .map(d => ({ drink: d.name, category: String(d.category), priceGbp: d.priceGbp,
       measure: d.servingSize || null, observedAt: d.provenance.observedAt || null }));

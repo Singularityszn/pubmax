@@ -564,6 +564,9 @@ it("keeps alcohol out of ordinary drink searches but finds named spirits and coc
   expect(await drinks("iced tea", manchester, 10)).toContainEqual(expect.objectContaining({
     id: "venue-mcr-19gim6q", drink: "PEACH ICED TEA", priceGbp: 3.95,
   }));
+  expect(await drinks("tea", "Ealing", 10)).toContainEqual(expect.objectContaining({
+    id: "venue-5nr401", drink: "Tea", category: "other", measure: null, priceGbp: 2.5,
+  }));
   const espresso = await drinks("espresso");
   expect(espresso.length).toBeGreaterThan(0);
   for (const row of espresso) expect(row.category).toBe("coffee");
