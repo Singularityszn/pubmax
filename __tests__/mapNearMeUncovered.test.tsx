@@ -15,16 +15,17 @@ vi.mock("@/lib/useCheapestPintPack", () => ({ readCheapestPintPack: async () => 
 vi.mock("@/lib/ukBasePubsNear", async (original) => ({ ...await original<object>(), readBasePubsNear: pubs }));
 
 it.each([
-  ["the local pub in Inverness", { lat: 57.4778, lng: -4.2247 }, true],
-  ["the local pub in Addlestone, inside the London box and far from its pubs", { lat: 51.3727, lng: -0.4929 }, true],
-  ["no pub in the western Highlands", { lat: 57.6, lng: -5.3 }, false],
+  ["the local pub in Inverness", { lat: 57.4778, lng: -4.2247 }, "priced"],
+  ["the local pub in Addlestone, inside the London box and far from its pubs", { lat: 51.3727, lng: -0.4929 }, "priced"],
+  ["a pub with no listed price in the western Highlands", { lat: 57.6, lng: -5.3 }, "unpriced"],
+  ["no pub in Douglas", { lat: 54.1523, lng: -4.4861 }, "none"],
 ])("names %s, says that we do not cover the place, and tries a failed read again", async (_, near, held) => {
-  const localPub: UkBasePub = { id: "venue-uk-n1", name: "Local Pub", address: "High Street", curatedVenueId: "", kind: "pub", listedPint: [500, "2026-12-01"], ...near };
+  const localPub: UkBasePub = { id: "venue-uk-n1", name: "Local Pub", address: "High Street", curatedVenueId: "", kind: "pub", ...(held === "priced" ? { listedPint: [500, "2026-12-01"] } : {}), ...near };
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   window.history.replaceState(null, "", "/map");
   const host = document.body.appendChild(document.createElement("div"));
   const root = createRoot(host);
-  pubs.mockReset().mockResolvedValueOnce(null).mockResolvedValue(held ? [localPub] : []);
+  pubs.mockReset().mockResolvedValueOnce(null).mockResolvedValue(held === "none" ? [] : [localPub]);
   const props = {
     cityId: "london", livePubs: [], signals: new Map(), zoneIndex: null, lensPrices: null, favoriteBeer: undefined, spoonsValue: false,
     filters: { matching: [], loaded: new Map(), experienceLens: "all", noAlcoholPrices: new Map(), priceBand: null, needsLoadedFacts: false, openNow: false, maxPrice: Infinity, savedIds: null, pubsShown: true, read: null },
@@ -37,10 +38,10 @@ it.each([
   const retry = Array.from(host.querySelectorAll("button")).find((button) => button.textContent?.trim() === "Try again");
   await act(async () => retry?.click());
   await shows("We don’t cover this area yet.");
-  expect(host.textContent?.includes("This is what the map has here so far.")).toBe(held);
+  expect(host.textContent?.includes("This is what the map has here so far.")).toBe(held !== "none");
   // The map's Near me button counts the pubs that the sheet names.
-  expect(new Set(props.onListed.mock.lastCall?.[0])).toEqual(new Set(held ? [localPub.id] : []));
-  if (held) {
+  expect(new Set(props.onListed.mock.lastCall?.[0])).toEqual(new Set(held === "none" ? [] : [localPub.id]));
+  if (held === "priced") {
     expect(host.querySelector(".nmnList")?.textContent).toMatch(/Local Pub.*£5\.00/);
     expect(host.textContent).toMatch(/cover this area yet.*Nearest listed pub/);
   }
