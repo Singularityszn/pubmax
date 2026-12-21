@@ -6,6 +6,7 @@ import { provisionalPintDropVenueIds } from "@/lib/venues";
 import { mapFiltersNeedVenueFacts, withForcedVenue } from "@/lib/filterMapVenues";
 import type { NearMeFilterRead, NearMeFilters } from "@/lib/nearMeFilteredPints";
 import { openNowStatesForVenues } from "@/lib/openNow";
+import { venuesWithinPintCap } from "@/lib/pintCapMatches";
 import { type WetherspoonsMatchVenue } from "@/lib/wetherspoonsMatch";
 import { parsePriceUpdates, type PriceUpdate } from "@/lib/priceUpdates";
 import { NEAR_ME_MAP_MIN_VENUES, nearMeMapVenues, withinNearMeRing } from "@/lib/nearMeMapFrame";
@@ -219,8 +220,12 @@ export function useLiveMapPins(
     if (!waitsOnDrinks || drinkIndexStatus === "ready" || drinkIndexStatus === "partial") return null;
     return { of: "drinks", state: drinkIndexStatus === "degraded" ? "failed" : "reading" };
   }, [drinkIndexStatus, lastOrdersFailed, lastOrdersReading, waitsOnDrinks]);
+  const nearMeVenues = useMemo(
+    () => venuesWithinPintCap(budgetPinVenues, effectiveMapFilters.maxPrice, venueSignals),
+    [budgetPinVenues, effectiveMapFilters.maxPrice, venueSignals],
+  );
   const nearMeFilters = useMemo<NearMeFilters>(() => ({
-    matching: budgetPinVenues,
+    matching: nearMeVenues,
     loaded: venueById,
     experienceLens,
     noAlcoholPrices: noAlcoholLensPrices,
@@ -231,7 +236,14 @@ export function useLiveMapPins(
     savedIds: savedOnly ? savedIds : null,
     pubsShown: venueKindVisibility.pub,
     read: nearMeRead,
-  }), [budgetPinVenues, effectiveMapFilters, experienceLens, namedServingBudget, nearMeRead, noAlcoholLensPrices, priceBanded.choice, savedIds, savedOnly, venueById, venueKindVisibility.pub]);
+  }), [effectiveMapFilters, experienceLens, namedServingBudget, nearMeRead, nearMeVenues, noAlcoholLensPrices, priceBanded.choice, savedIds, savedOnly, venueById, venueKindVisibility.pub]);
+  const countedNearMe = useMemo(() => {
+    if (!nearbyMapResult) return [];
+    const { lat, lng } = nearbyMapResult.location;
+    const around = nearMeMapVenues(lat, lng, nearMeVenues);
+    return filterVenuesByKind(filterVenuesForExperienceLens(around, experienceLens, noAlcoholLensPrices), venueKindVisibility);
+  }, [experienceLens, nearMeVenues, nearbyMapResult, noAlcoholLensPrices, venueKindVisibility]);
+  const nearMeCount = useMapPriceBandVenues(countedNearMe, priceBanded.choice !== null, venueSignals).venues.length;
   const canvasVenues = useMemo(
     () => withForcedVenue(priceBanded.venues, venueById, selectedVenueId || (filters.query.trim() ? searchPickedVenueId : "")),
     [priceBanded.venues, venueById, selectedVenueId, filters.query, searchPickedVenueId],
@@ -296,7 +308,7 @@ export function useLiveMapPins(
 
   return {
     venues, pubVenues, venueById, zoneIndex, venueSignals, provisionalVenueIds, effectiveMapFilters,
-    openNowStateById, nearbyMapResultForView, nearMeFilters, kindVisibleMapVenues, priceBanded, canvasVenues,
+    openNowStateById, nearbyMapResultForView, nearMeFilters, nearMeCount, kindVisibleMapVenues, priceBanded, canvasVenues,
     pinPriceStandings, experienceLensPrices, activeLensPrices, activeLensNoun, mapVenueListVenues,
     mapVenueListInput, explorePin, setExplorePin, renderedBasePubs, setRenderedBasePubs, ukBaseStatus,
     setUkBaseStatus, residentUkBasePubs, setResidentUkBasePubs,

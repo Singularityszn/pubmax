@@ -12,6 +12,15 @@ export function pintCapQualification(
   return qualifyPintCap(venue, maxPrice, signal, false);
 }
 
+/**
+ * The pubs a pint price cap keeps. While the budget card is open the pins over
+ * the cap fade and stay drawn, but they do not match the filter.
+ */
+export function venuesWithinPintCap(venues: Venue[], maxPrice: number, pintSignals: PintCapSignals): Venue[] {
+  if (!hasPintPriceCap(maxPrice)) return venues;
+  return venues.filter((venue) => pintCapQualification(venue, maxPrice, pintSignals.get(venue.id)) !== "over");
+}
+
 export type PintCapMatches = {
   cap: number;
   priced: number;
