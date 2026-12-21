@@ -59,6 +59,11 @@ export const MAX_PERSISTED_SURFACE_ENTRY_BYTES = 256 * 1024;
 
 const SURFACE_CACHE_NAMESPACE_ROOT = "pubmax.surface.";
 
+// An address with a coordinate in it can say where the reader is, so its answer
+// stays in memory: never in tab storage, never in the browser's disk cache. The
+// address decides this, not the caller, so a new caller cannot forget it.
+const POINT_IN_ADDRESS = /[?&](?:lat|lng|lon|near)=|[=,/]-?\d{1,3}\.\d/;
+
 type Entry = { value: unknown; storedAt: number };
 
 // A "use client" module still EXECUTES on the server during SSR, so a module
@@ -335,13 +340,14 @@ export function writeSurfaceSnapshot<T>(
   assertCacheable(key);
   if (!inBrowser()) return;
   bindIdentityBoundary();
-  if (options.persist === false) {
+  const memoryOnly = options.persist === false || POINT_IN_ADDRESS.test(key);
+  if (memoryOnly) {
     prunePrivateSnapshots(now);
     if (options.preserveAge && !store.has(key)) return;
   }
   const storedAt = options.preserveAge ? store.get(key)?.storedAt ?? now : now;
   store.set(key, { value, storedAt });
-  if (options.persist === false) {
+  if (memoryOnly) {
     privateDeadlines.delete(key);
     privateDeadlines.set(key, storedAt + DEFAULT_SURFACE_SNAPSHOT_MAX_AGE_MS);
     while (privateDeadlines.size > PRIVATE_SNAPSHOT_CAPACITY) {
@@ -669,7 +675,7 @@ async function runSurfaceRequest<T>(
   for (let attempt = 0; attempt < 2; attempt += 1) {
     if (stopped()) return undefined;
     try {
-      const response = await doFetch(key, { ...init, signal });
+      const response = await doFetch(key, { ...init, ...(POINT_IN_ADDRESS.test(key) && { cache: "no-store" }), signal });
       if (!response.ok) {
         const retryable = isTransientResponse(response);
         discardBody(response);
