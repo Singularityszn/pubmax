@@ -25,6 +25,13 @@ describe("redactClientErrorText", () => {
     expect(redact("GET /api/venue?id=secret failed")).toBe("GET /api/venue failed");
   });
 
+  it("keeps the number of a minified React error through both redactions", () => {
+    const sent = redact("Minified React error #418; visit https://react.dev/errors/418?args[]=HTML for the full message");
+    expect(sent).toBe("Minified React error #418; visit <url> for the full message");
+    expect(redact(sent)).toBe(sent);
+    expect(redact("Minified React error #418-abc and /plan#418")).toBe("Minified React error and /plan");
+  });
+
   it("names an email rather than carrying one", () => {
     expect(redact("no account for drinker.name+tag@example.co.uk")).toBe("no account for <email>");
   });
