@@ -18,7 +18,7 @@
 // page. Whenever html[data-theme] is set or changes, both tags take that
 // theme's colour.
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 
 import { BROWSER_BAR_COLOR } from "@/lib/browserBarColor";
 import { isNativeApp } from "@/lib/nativePlatform";
@@ -56,7 +56,9 @@ function storedValue(storage: Storage | null, key: string): string | null {
   }
 }
 
-export default function ThemeAttribute(): null {
+export default function ThemeAttribute() {
+  const ruler = useRef<HTMLDivElement>(null);
+
   // The pre-paint script cannot observe a later browser font change. Refresh
   // its bucket on mount and page resume. The native lifecycle owns shell scale.
   useEffect(() => {
@@ -73,19 +75,12 @@ export default function ThemeAttribute(): null {
     reconcile();
     window.addEventListener("pageshow", reconcile);
     document.addEventListener("visibilitychange", onVisible);
-    const ruler = document.createElement("div");
-    ruler.setAttribute("aria-hidden", "true");
-    ruler.style.cssText = "position:fixed;top:0;left:0;width:1rem;height:0;visibility:hidden;pointer-events:none";
     const rootFont = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(reconcile);
-    if (rootFont) {
-      document.body.append(ruler);
-      rootFont.observe(ruler);
-    }
+    if (ruler.current) rootFont?.observe(ruler.current);
     return () => {
       window.removeEventListener("pageshow", reconcile);
       document.removeEventListener("visibilitychange", onVisible);
       rootFont?.disconnect();
-      ruler.remove();
     };
   }, []);
 
@@ -149,5 +144,13 @@ export default function ThemeAttribute(): null {
     };
   }, []);
 
-  return null;
+  // WebKit must lay out the ruler before observation starts. Appending it
+  // during the effect can report both zero and one rem in the same frame.
+  return (
+    <div
+      ref={ruler}
+      aria-hidden="true"
+      style={{ position: "fixed", top: 0, left: 0, width: "1rem", height: 0, visibility: "hidden", pointerEvents: "none" }}
+    />
+  );
 }

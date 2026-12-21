@@ -29,7 +29,7 @@ import { usePlanDestinationPrefill } from "@/components/plan/usePlanDestinationP
 import { ResumePlanAction, usePlanActionSignIn } from "@/components/plan/PlanActionSignIn";
 import { bindPlanActionToSavedPlan } from "@/lib/planSignIn";
 import { planHandleClaimBeforeSave } from "@/lib/planAccountGate";
-import { deviceAccountOwner } from "@/lib/deviceAccountIdentity";
+import { deviceAccountOwner, readTabOwnedAskPlanDraft } from "@/lib/deviceAccountIdentity";
 import { useLiveAccountGeneration } from "@/components/auth/useLiveAccountGeneration";
 import { useViewerHandle } from "@/components/auth/useViewerHandle";
 import { AcceptedContextPanel, acceptedPlanAreaLabel } from "@/components/plan/PlanAcceptedContext";
@@ -177,7 +177,7 @@ import { recordWebPushHighIntentAction } from "@/lib/webPushPrompt";
 import { clearPersistentPlanMutationKey, preparePlanMutationKey, rememberPlanMutationKey, type StoredMutationKey } from "@/lib/planMutationKey";
 import { writeDeviceNightContext } from "@/lib/nightProfileClient";
 import { errorMessageFrom, readApiJson } from "@/lib/apiErrorMessage";
-import { safeLocalStorage, safeSessionStorage, safeStorageGet } from "@/lib/safeStorage";
+import { safeLocalStorage, safeSessionStorage } from "@/lib/safeStorage";
 import {
   buildPlanGenerationIntakeBody,
   clearPlanIntakeDraft,
@@ -224,7 +224,7 @@ const PlanStopList = dynamic(() => import("@/components/plan/PlanStopList"), {
 const PlanTuneSheet = dynamic(() => import("@/components/plan/PlanTuneSheet"), { ssr: false });
 const PlanBudgetLedger = dynamic(() => import("@/components/plan/PlanBudgetLedger"), { ssr: false });
 const PlanDryRoundLedger = dynamic(() => import("@/components/plan/PlanDryRoundLedger"), { ssr: false });
-const PlanRouteMiniMap = dynamic(() => import("@/components/plan/PlanRouteMiniMap"), { ssr: false });
+const PlanRouteMiniMap = dynamic(() => import("@/components/plan/PlanRouteMiniMap").catch(() => () => null), { ssr: false });
 
 type RouteRevision = string | number;
 type RouteAlternative = PlanPintPriceFields & {
@@ -1699,13 +1699,13 @@ export function isMatchingAnchorOnlyPlan(input: {
  */
 function takePalDraft(
   held: { current: PalPlanDraft | null },
-  query: string,
+  query: string, viewerId: string | null | undefined,
 ): { draft: PalPlanDraft | null; giveBack: (owner: ComposerRequestOwner | null) => void } {
   let draft = held.current && palDraftAnswers(held.current, query) ? held.current : null;
   if (!draft && !held.current) {
     try {
       const store = safeSessionStorage();
-      draft = palPlanDraftFor(store?.getItem(ASK_PLAN_DRAFT_STORAGE_KEY) ?? null, query);
+      draft = palPlanDraftFor(readTabOwnedAskPlanDraft(store, viewerId).raw, query);
       if (draft) store?.removeItem(ASK_PLAN_DRAFT_STORAGE_KEY);
     } catch {
       draft = null;
@@ -2090,6 +2090,7 @@ function PlanComposerForm({
     return () => lifetime.abort();
   }, []);
   const { user, session, identityResolved, providerAuthState } = useAuth();
+  const viewerId = identityResolved ? user?.id ?? null : undefined;
   const lastOwner = useRef(user?.id ?? null);
   useLayoutEffect(() => {
     if (user?.id) lastOwner.current = user.id;
@@ -2307,20 +2308,15 @@ function PlanComposerForm({
     // The URL ask is already in state; this effect exists to SPEND the draft,
     // which is a storage write and waits for its request to be selected.
     if (!canPersist || !allowUrlPrefill) return;
-    if (askDraftConsumedRef.current) return;
+    const ownedAsk = readTabOwnedAskPlanDraft(safeSessionStorage(), viewerId);
+    if (askDraftConsumedRef.current || ownedAsk.held) return;
     askDraftConsumedRef.current = true;
     try {
       // The session copy is read once and REMOVED whichever prefill wins: a
       // URL that carries its own describe used to leave the draft behind for
       // the next /plan visit to open on somebody's earlier ask.
-      let raw: string | null = null;
-      try {
-        const askDraftStore = safeSessionStorage();
-        raw = askDraftStore?.getItem(ASK_PLAN_DRAFT_STORAGE_KEY) ?? null;
-        if (raw) askDraftStore?.removeItem(ASK_PLAN_DRAFT_STORAGE_KEY);
-      } catch {
-        raw = null;
-      }
+      const raw = ownedAsk.raw;
+      if (raw) safeSessionStorage()?.removeItem(ASK_PLAN_DRAFT_STORAGE_KEY);
       // The address is re-read HERE rather than closed over: this effect is
       // scheduled by the mount render, which on a client-side navigation
       // still saw the previous route, so a captured ask would read as none
@@ -2349,7 +2345,7 @@ function PlanComposerForm({
     } catch {
       /* private mode or bad JSON */
     }
-  }, [canPersist, allowUrlPrefill, hasDurableIntakeDraft, recoveredIntake.completed, adoptFreshAsk]);
+  }, [canPersist, allowUrlPrefill, hasDurableIntakeDraft, recoveredIntake.completed, adoptFreshAsk, viewerId]);
   const palHandoffAutoGenerateStartedRef = useRef(false);
   // D3: a generated route must be SEEN. The reveal is requested by the
   // generation success path and runs in an effect, because on a describe-first
@@ -3292,7 +3288,7 @@ function PlanComposerForm({
       firstAnchor: stopOneAnchor(handoff?.acceptedAnchor, planAnchor, completeStops[0]?.venueId),
       countFollowsCards: intake.answers.stopCountSource === "route-edit",
     }, intake.answers.stopCount ?? null);
-    const { draft: palDraft, giveBack: givePalDraftBack } = pinned ? { draft: null, giveBack: () => {} } : takePalDraft(palDraftRef, query);
+    const { draft: palDraft, giveBack: givePalDraftBack } = pinned ? { draft: null, giveBack: () => {} } : takePalDraft(palDraftRef, query, viewerId);
     // A start that passed while the page stayed open is not sent. The field
     // takes the current default, and that is the start the request carries.
     let submittedStart = startTime;
@@ -4307,7 +4303,7 @@ export default function PlanComposer({ starter = null, areaTimeFits = null, more
     && new URLSearchParams(window.location.search).get("from") === "onboarding"
     && Boolean(describeAskFromLocation().ask);
   const incomingRequest = onboarding || (hydrated && accountGeneration === 0
-    && Boolean(palPlanDraftFor(safeStorageGet(safeSessionStorage(), ASK_PLAN_DRAFT_STORAGE_KEY),
+    && Boolean(palPlanDraftFor(readTabOwnedAskPlanDraft(safeSessionStorage(), identityResolved ? user?.id ?? null : undefined).raw,
       describeAskFromLocation().handoffAsk)));
   const alternative = hydrated && accountGeneration === 0 && identityResolved
     ? readOnboardingAlternative(safeSessionStorage(), user?.id ?? null) : null;

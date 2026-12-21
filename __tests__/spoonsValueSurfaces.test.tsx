@@ -240,6 +240,12 @@ describe("the ranking table", () => {
     }));
     expect(html).toContain("Pub 24");
     expect(html).not.toContain("Pub 25");
+    const second = renderToStaticMarkup(createElement(SpoonsValueTable, {
+      rows: manyRows, cuts: spoonsValueCuts(manyRows), page: 2,
+    }));
+    expect(second).toContain("Showing 25 to 30 of 30 matching pubs.");
+    expect(second).toContain("Pub 30");
+    expect(second).not.toContain("Pub 24<");
   });
 
   it("filters on the server while keeping national ranks", () => {

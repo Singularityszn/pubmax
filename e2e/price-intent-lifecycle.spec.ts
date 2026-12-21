@@ -94,7 +94,7 @@ test("an anonymous price intent stays with the first pub and never gates another
   expect(otherVenue).toBeTruthy();
   await nearby.first().click();
 
-  const gate = mobileVenueSheet(page).getByRole("heading", { name: "Sign in to add a price" });
+  const gate = mobileVenueSheet(page).getByRole("heading", { name: "What did you pay?" });
   await expect(gate).toBeVisible();
   expect(contributeParam(page)).toBe("price");
 
@@ -127,7 +127,7 @@ test("an anonymous price intent retires when a client navigation opens another p
   await page.route(otherDetailUrl, (route) => route.abort());
   await nearby.first().click();
 
-  const gate = mobileVenueSheet(page).getByRole("heading", { name: "Sign in to add a price" });
+  const gate = mobileVenueSheet(page).getByRole("heading", { name: "What did you pay?" });
   await expect(gate).toBeVisible();
   const gatedVenueId = new URL(page.url()).searchParams.get("sel");
   expect(gatedVenueId).toBeTruthy();
@@ -158,7 +158,7 @@ test("Back from a gated pub returns to the price picker, which still opens anoth
   const firstVenue = (await nearby.first().locator("span").first().textContent())?.trim();
   expect(firstVenue).toBeTruthy();
   const picker = page.getByText("Pick a pub to log a price", { exact: true });
-  const gate = mobileVenueSheet(page).getByRole("heading", { name: "Sign in to add a price" });
+  const gate = mobileVenueSheet(page).getByRole("heading", { name: "What did you pay?" });
 
   await nearby.first().click();
   await expect(gate).toBeVisible();

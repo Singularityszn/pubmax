@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { expectHydrated } from './helpers/streamedPage';
 import { installDeterministicMapBasemap } from './helpers/mapNetworkFixtures';
 import { ACCOUNTS, accessJwt, installAuthDoubles, signInForPlanner } from './helpers/authDoubles';
 
@@ -106,4 +107,30 @@ test('a single first draft survives delayed client loading and submits once', as
   await expect(page.locator('.palChatRow--user')).toHaveCount(1);
   await expect.poll(() => posts).toBe(1);
   await expect(page.locator('.palChatBubble--pending')).toHaveCount(0);
+});
+
+test('a late Tonight card cannot move Ask out from under a press', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 960 });
+  await signInForPlanner(page);
+  let showTonight!: () => void;
+  const held = new Promise<void>(resolve => { showTonight = resolve; });
+  await page.route('**/api/whats-on?**', async route => {
+    await held;
+    await route.fulfill({ json: { rows: [], servedAt: new Date().toISOString() } });
+  });
+  const ask = page.getByRole('button', { name: 'Ask', exact: true });
+  const question = 'Plan a crawl in Soho for 4';
+  try {
+    await page.goto('/pal/chat');
+    await page.getByRole('textbox', { name: 'Where, how many, what budget' }).fill(question);
+    await expect(ask).toBeEnabled();
+    await expectHydrated(ask);
+    await ask.hover();
+    await page.mouse.down();
+  } finally {
+    showTonight();
+  }
+  await expect(page.getByRole('note', { name: 'Tonight at a glance' })).toBeVisible();
+  await page.mouse.up();
+  await expect(page.locator('.palChatRow--user')).toHaveText(question);
 });
