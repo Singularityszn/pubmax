@@ -104,7 +104,8 @@ test.describe("completed public discovery documents without JavaScript", () => {
     { slug: "prospect-of-whitby", sameAs: ["https://en.wikipedia.org/wiki/Prospect_of_Whitby"] },
     { slug: "the-grapes", sameAs: ["https://en.wikipedia.org/wiki/The_Grapes,_Limehouse"] },
     { slug: "black-lion", sameAs: ["https://en.wikipedia.org/wiki/Black_Lion,_Hammersmith"] },
-    { slug: "white-lion", sameAs: null },
+    { slug: "white-lion", sameAs: ["https://en.wikipedia.org/wiki/The_White_Lion,_Putney"] },
+    { slug: "the-old-pack-horse", sameAs: ["https://en.wikipedia.org/wiki/Old_Pack_Horse"] },
   ] as const) {
     test(`historic ${record.slug} serves its grounded identity and canonical without JavaScript`, async ({ page }) => {
       expect((await page.goto(`/historic/${record.slug}`))?.status()).toBe(200);
@@ -118,21 +119,9 @@ test.describe("completed public discovery documents without JavaScript", () => {
         return Array.isArray(parsed) ? parsed : [parsed];
       });
       const landmarks = nodes.filter((node) => node["@type"] === "LandmarksOrHistoricalBuildings");
-      if (record.sameAs === null) {
-        // The two cited identities remain unresolved. The served page must not
-        // assert that their descriptions or locations identify one building.
-        expect(landmarks).toHaveLength(0);
-        const pages = nodes.filter((node) => node["@type"] === "WebPage" && node.url === canonical);
-        expect(pages).toHaveLength(1);
-        expect(pages[0]?.name).toBe("White Lion");
-        for (const claim of ["sameAs", "description", "address", "geo"]) {
-          expect(pages[0]).not.toHaveProperty(claim);
-        }
-      } else {
-        expect(landmarks).toHaveLength(1);
-        expect(landmarks[0]?.url).toBe(canonical);
-        expect(landmarks[0]?.sameAs).toEqual(record.sameAs);
-      }
+      expect(landmarks).toHaveLength(1);
+      expect(landmarks[0]?.url).toBe(canonical);
+      expect(landmarks[0]?.sameAs).toEqual(record.sameAs);
       if (record.slug === "the-grapes") {
         await expect(page.locator('a[href="https://www.alastairhiltonphotographer.com/product-page/the-grapes"]').first()).toBeVisible();
       }
@@ -141,10 +130,15 @@ test.describe("completed public discovery documents without JavaScript", () => {
         await expect(page.locator('a[href="https://en.wikipedia.org/wiki/Black_Lion,_Hammersmith"]').first()).toBeVisible();
         await expect(page.locator('a[href="https://en.wikipedia.org/wiki/Black_Lion,_Kilburn"]')).toHaveCount(0);
       }
+      if (record.slug === "the-old-pack-horse") {
+        // The page cites the pub's real article, never a title that does not exist.
+        await expect(page.locator('a[href="https://en.wikipedia.org/wiki/Old_Pack_Horse"]').first()).toBeVisible();
+        await expect(page.locator('a[href="https://en.wikipedia.org/wiki/The_Old_Pack_Horse,_Chiswick"]')).toHaveCount(0);
+      }
       if (record.slug === "white-lion") {
-        for (const source of ["https://en.wikipedia.org/wiki/The_White_Lion,_Putney", "https://en.wikipedia.org/wiki/White_Lion,_Covent_Garden"]) {
-          await expect(page.locator(`a[href="${source}"]`).first()).toBeVisible();
-        }
+        // The Putney page cites only its own pub, never the Covent Garden namesake.
+        await expect(page.locator('a[href="https://en.wikipedia.org/wiki/The_White_Lion,_Putney"]').first()).toBeVisible();
+        await expect(page.locator('a[href="https://en.wikipedia.org/wiki/White_Lion,_Covent_Garden"]')).toHaveCount(0);
       }
     });
   }

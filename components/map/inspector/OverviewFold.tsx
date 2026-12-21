@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useDeferredValue, useState, type ReactNode } from "react";
 
 import type { VenueKind } from "@/lib/venueKinds";
 import { overviewFold, type OverviewFoldKey } from "@/lib/venueOverviewFolds";
@@ -8,9 +8,7 @@ import { overviewFold, type OverviewFoldKey } from "@/lib/venueOverviewFolds";
  * hint and default state come from the table. The compact phone version uses
  * short labels and starts closed because the price is already in the footer.
  *
- * The body stays mounted while the fold is shut, exactly as the old "Details
- * and practical info" disclosure kept its rows mounted: a block's own read and
- * its effects run as they did before the regroup. A fold with nothing to show
+ * The body stays mounted after the first render. A fold with nothing to show
  * renders nothing, summary included. `present` is the caller's answer for what
  * it knows at render; a body whose every block answered empty later is hidden
  * by `venueSheet.css` (`:has`), so a shut fold never names an empty room.
@@ -36,7 +34,11 @@ export default function OverviewFold({
 }) {
   const fold = overviewFold(foldKey, venueKind);
   const [open, setOpen] = useState(openOnMount || (!compact && fold.defaultOpen));
-  if (!present) return null;
+  // Keep closed phone details off the urgent pin tap. Open requests and
+  // price entry must work immediately, even before the background render.
+  const immediate = !compact || open || foldKey === "price";
+  const ready = useDeferredValue(true, immediate);
+  if (!present || (!immediate && !ready)) return null;
   return (
     <details
       id={`venueFold-${fold.key}`}

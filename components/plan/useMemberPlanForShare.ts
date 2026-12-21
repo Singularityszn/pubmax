@@ -4,12 +4,15 @@ import { createContext, createElement, useContext, useEffect, useState, useSyncE
 import { useAuth } from "@/components/auth/authContext";
 import type { PlanMemberRole, PlanState } from "@/lib/plan";
 import { isPlanPreviewProjection } from "@/lib/planPrivacy";
-import { fetchPlanSeat, parsePlanCapabilitySnapshot, planCapabilityEvent, readPlanCapabilitySnapshot } from "@/lib/planSessionCapability";
+import { fetchPlanSeat, parsePlanCapabilitySnapshot, PLAN_SESSION_RESTORE_TIMEOUT_MS, planCapabilityEvent, readPlanCapabilitySnapshot } from "@/lib/planSessionCapability";
 import { discardBody } from "@/lib/responseBody";
 import { subscribeToReconnectRecovery } from "@/lib/useReconnectRecovery";
 
 type Read = { key: string; status: "ready"; plan: PlanState } | { key: string; status: "transient" | "refused" };
 const MemberPlanContext = createContext<{ key: string; plan: PlanState | null; role: PlanMemberRole | null } | null>(null);
+/** "reading": a member token's read is on its way. "failed": it answered transient or refused. */
+export type MemberPlanReadStatus = "idle" | "reading" | "ready" | "failed";
+const MemberPlanReadStatusContext = createContext<MemberPlanReadStatus>("idle");
 
 export function MemberPlanProvider({ planId, children }: { planId: string; children?: ReactNode }) {
   const { user, accountRevision } = useAuth();
@@ -23,10 +26,19 @@ export function MemberPlanProvider({ planId, children }: { planId: string; child
   const key = JSON.stringify([planId, token, owner]);
   const [read, setRead] = useState<Read | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const settled = read?.key === key ? read.status : null;
+  const status: MemberPlanReadStatus = !token ? "idle" : !settled ? "reading" : settled === "ready" ? "ready" : "failed";
+  children = createElement(MemberPlanReadStatusContext.Provider, { value: status }, children);
   useEffect(() => {
     if (!token) return;
     const controller = new AbortController();
-    void fetchPlanSeat(`/api/plans/${planId}`, { cache: "no-store", headers: { authorization: `Bearer ${token}` }, signal: controller.signal })
+    // Each send gets the restore deadline, so a read that never answers settles as transient.
+    let deadline: ReturnType<typeof setTimeout> | undefined;
+    const arm = () => {
+      clearTimeout(deadline);
+      deadline = setTimeout(() => { controller.abort(); setRead({ key, status: "transient" }); }, PLAN_SESSION_RESTORE_TIMEOUT_MS);
+    };
+    void fetchPlanSeat(`/api/plans/${planId}`, { cache: "no-store", headers: { authorization: `Bearer ${token}` }, signal: controller.signal }, { onStep: arm })
       .then(async response => {
         if (!response.ok) {
           discardBody(response);
@@ -42,8 +54,9 @@ export function MemberPlanProvider({ planId, children }: { planId: string; child
         if (!controller.signal.aborted && parsePlanCapabilitySnapshot(readPlanCapabilitySnapshot(planId)).token === token) {
           setRead({ key, ...result });
         }
-      }).catch(() => { if (!controller.signal.aborted) setRead({ key, status: "transient" }); });
-    return () => controller.abort();
+      }).catch(() => { if (!controller.signal.aborted) setRead({ key, status: "transient" }); })
+      .finally(() => clearTimeout(deadline));
+    return () => { clearTimeout(deadline); controller.abort(); };
   }, [planId, token, key, attempt]);
   useEffect(() => {
     if (read?.key !== key || read.status !== "transient") return;
@@ -63,4 +76,9 @@ export function useCompletedMemberPlan() {
 export function useMemberPlanForShare(planId: string, token: string, owner: string): PlanState | null {
   const context = useContext(MemberPlanContext);
   return context?.key === JSON.stringify([planId, token, owner]) ? context.plan : null;
+}
+
+/** Where the page's member-token read stands, so a surface can wait on it and stop waiting when it settles. */
+export function useMemberPlanReadStatus(): MemberPlanReadStatus {
+  return useContext(MemberPlanReadStatusContext);
 }

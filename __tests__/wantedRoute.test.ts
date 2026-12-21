@@ -102,6 +102,19 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks());
 
 describe("GET/POST /api/wanted", () => {
+  it("keeps a private save private and returns one row if the email is opened twice", async () => {
+    const tap = {
+      action: "saveForNight", clientRequestId: crypto.randomUUID(), handle: "alice",
+      venueId: REAL_VENUE_ID, venueName: "Test venue", venueKind: "curated",
+    };
+    expect((await POST(post({ ...tap, handle: "another" }))).status).toBe(409);
+    const [first, retry] = await Promise.all([POST(post(tap)), POST(post(tap))]);
+    expect(first.ok && retry.ok).toBe(true);
+    expect((await first.json()).wanted.id).toBe((await retry.json()).wanted.id);
+    expect((await (await GET(get())).json()).wanteds).toHaveLength(1);
+    expect(await memorySavedPubsStore.listSaved({ handle: "alice" })).toEqual([]);
+  });
+
   it("requires auth for list", async () => {
     contributionIdentityState.resolution = {
       ok: false,

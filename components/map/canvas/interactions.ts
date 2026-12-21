@@ -15,6 +15,7 @@ import {
   UK_BASE_OVERVIEW_TAP_LAYERS,
 } from "./clickHitPriority";
 import { opportunityForFeature } from "./filters";
+import { keepTappedPinAboveCard } from "./pinCardCamera";
 import { pubHitOf } from "./pubHitPriority";
 import { recordPubHitClick } from "./pubHitTrace";
 import type { HoveredVenue } from "./types";
@@ -39,7 +40,7 @@ type ClickDeps = {
   setHoveredVenue: Dispatch<SetStateAction<HoveredVenue | null>>;
   setActivePoi: Dispatch<SetStateAction<ActivePoi | null>>;
   onVenueClickRef: MutableRefObject<(id: string, price?: string | null) => void>;
-  onUkBasePubClickRef: MutableRefObject<((pub: UkBasePub, fromPin?: boolean) => void) | undefined>;
+  onUkBasePubClickRef: MutableRefObject<((pub: UkBasePub, pinPrice?: string | null) => void) | undefined>;
   onRouteStopClickRef: MutableRefObject<(id: string) => void>;
   onTonightOpportunityClickRef: MutableRefObject<((op: ThingsToDoOpportunity) => void) | undefined>;
   cityLandmarksRef: MutableRefObject<Landmark[]>;
@@ -47,11 +48,21 @@ type ClickDeps = {
   cinematic: ReturnType<typeof useMapCamera>["cinematic"];
 };
 
+// The card names the price its pin draws, recorded or estimate, and nothing
+// else. Each list follows its layer's text-field: `priceLabel` for a curated
+// pin, and the uk-base coalesce in buildScene for a base pin. A Spoons units
+// label comes first there, and it is not a price, so that card names none.
+function drawnPinPrice(labels: readonly unknown[]): string | null {
+  const drawn = labels.find((label) => typeof label === "string" && label !== "");
+  return typeof drawn === "string" && /^£\d+(?:\.\d{2})?(?: |$)/.test(drawn) ? drawn : null;
+}
+
 function sayablePinPrice(properties: GeoJSON.GeoJsonProperties): string | null {
-  const label = properties?.priceLabel;
-  return properties?.estimated !== true && properties?.aging !== true && typeof label === "string" && /^£\d+(?:\.\d{2})?(?: |$)/.test(label)
-    ? label
-    : null;
+  return drawnPinPrice([properties?.priceLabel]);
+}
+
+function sayableBasePinPrice(properties: GeoJSON.GeoJsonProperties): string | null {
+  return drawnPinPrice([properties?.spoonsLabel, properties?.listedPriceLabel, properties?.estimateLabel]);
 }
 
 export function wireClickRouting(map: maplibregl.Map, deps: ClickDeps) {
@@ -105,6 +116,8 @@ export function wireClickRouting(map: maplibregl.Map, deps: ClickDeps) {
       setHoveredVenue(null);
       setActivePoi(null);
       onVenueClickRef.current(id, sayablePinPrice(pubHit.properties));
+      const at = pubHit.geometry?.type === "Point" ? lngLatOf(pubHit.geometry.coordinates) : null;
+      if (at) keepTappedPinAboveCard(map, at, cinematic);
       return;
     }
 
@@ -147,7 +160,8 @@ export function wireClickRouting(map: maplibregl.Map, deps: ClickDeps) {
       selectLandmark(null);
       setHoveredVenue(null);
       setActivePoi(null);
-      onUkBasePubClickRef.current?.(pub, true);
+      onUkBasePubClickRef.current?.(pub, sayableBasePinPrice(baseHit.properties));
+      keepTappedPinAboveCard(map, [pub.lng, pub.lat], cinematic);
       return;
     }
 

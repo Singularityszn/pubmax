@@ -172,7 +172,10 @@ test("a signed-in tap writes a receipt then an aged reading", async ({
   await openOverviewFold(sheet, "tonight");
   const row = sheet.locator(".venueOccupancy");
   await expect(row).toBeVisible();
-  await expect(row.getByText("No fresh reading")).toBeVisible();
+  // An empty row stays compact: one report button, no reading line.
+  await expect(row.locator(".venueOccupancyReading")).toHaveCount(0);
+  await row.getByRole("button", { name: "Report how busy it is" }).click();
+  await expect(row.getByText("How busy is it right now?")).toBeVisible();
 
   const tap = row.getByRole("button", { name: "Some seats" });
   await expect(tap).toBeVisible();

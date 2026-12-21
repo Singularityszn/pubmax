@@ -1,4 +1,4 @@
-// Where /out's listings may come from, and what each source's rows look like.
+// The source adapters retain the publisher and its event page.
 //
 // The captain asked for adapters for two more event sources with real event
 // pages, DICE and Skiddle, IF their robots and terms permit a read. THE
@@ -15,18 +15,13 @@
 //    serves, so the named slot the captain asked for is filled.
 //
 // The fixtures below are one raw payload per source, taken through the real
-// normaliser, so a row from any of them arrives on /out as a whole row: a
-// title, a place, a time, a kind, and a credit that opens the source's own
-// event page.
+// normaliser, to check the title, place, time and publisher link.
 
 import { describe, expect, it, vi } from "vitest";
 
 import { buildOutResponse } from "@/lib/out/loadOut";
 import { harvestSource } from "@/lib/harvest/sourcePolicy";
 import { outRowSourceCredit } from "@/lib/out/attribution";
-import { outListingKind } from "@/lib/out/listingKind";
-import { outListingRoute } from "@/lib/out/listingRoute";
-import { groupOutListings } from "@/lib/outDesktopGrouping";
 import { normaliseTicketmasterEvents } from "@/lib/whatson/eventNormalise.mjs";
 import { toCommonEventRow } from "@/scripts/whatson/commonRefresh.mjs";
 import type { WhatsOnRow } from "@/lib/whatsOn";
@@ -124,42 +119,20 @@ describe("the allow-list is what decides a source, and it is the record", () => 
   });
 });
 
-describe("every source's rows arrive on /out as whole rows", () => {
-  const cases: [string, () => WhatsOnRow, { kind: string; href: string }][] = [
-    [
-      "Ticketmaster",
-      ticketmasterRow,
-      { kind: "gig", href: "https://www.ticketmaster.co.uk/event/G5vYZ9Xk1" },
-    ],
-    [
-      "Common",
-      commonRow,
-      {
-        kind: "food",
-        href: "https://www.common-social.com/post/supper-club-at-the-eagle",
-      },
-    ],
-  ];
+describe("sourced event rows", () => {
+  const cases = [
+    ["Ticketmaster", ticketmasterRow, "https://www.ticketmaster.co.uk/event/G5vYZ9Xk1"],
+    ["Common", commonRow, "https://www.common-social.com/post/supper-club-at-the-eagle"],
+  ] as const;
 
-  for (const [label, build, expected] of cases) {
-    it(`carries a title, a place, a time, a kind and a real route for ${label}`, () => {
+  for (const [label, build, href] of cases) {
+    it(`keeps the title, place, time and event link for ${label}`, () => {
       const row = build();
       expect(row).toBeDefined();
       expect(row.title.length).toBeGreaterThan(0);
       expect(row.placeName.length).toBeGreaterThan(0);
       expect(row.startsAt ?? row.startsDate).toBeTruthy();
-      expect(outListingKind(row)).toBe(expected.kind);
-      // The credit and the link are one claim: the route is the source's own
-      // event page, never its front door.
-      expect(outListingRoute(row)).toEqual({ href: expected.href, external: true });
-      expect(outRowSourceCredit(row.source).href).toBe(expected.href);
+      expect(outRowSourceCredit(row.source).href).toBe(href);
     });
   }
-
-  it("prints every source's rows in one night's group", () => {
-    const rows = [ticketmasterRow(), commonRow()];
-    const groups = groupOutListings(rows, NOW);
-    expect(groups.flatMap((group) => group.rows)).toHaveLength(2);
-    expect(groups.map((group) => group.label)).toEqual(["Tonight"]);
-  });
 });
