@@ -38,6 +38,7 @@ import {
   supabaseIdentityHandleStore,
   type WornHandles,
 } from "@/lib/identityHandleStore";
+import { droppingHeldPrices } from "@/lib/heldLoggedPrices";
 import { log } from "@/lib/log";
 import { loadVenueAliasResolver, storedVenueIds } from "@/lib/venueAliases";
 import { demoDropsFor, demoPintDrops, demoPintDropsForCity } from "@/lib/pintDropSeeds";
@@ -1457,7 +1458,7 @@ async function durableAuthorVenueIds(
   return [...visited].sort();
 }
 
-export const supabasePintDropStore: PintDropStore = {
+const durablePintDropStore: PintDropStore = {
   async publicPricedVenueIds(storedIds) {
     const priced = new Set<string>();
     let afterId: string | undefined;
@@ -2111,6 +2112,11 @@ export const supabasePintDropStore: PintDropStore = {
     return londonDayKey(latest.created_at) === londonDayKey(new Date(now));
   },
 };
+
+export const supabasePintDropStore: PintDropStore = droppingHeldPrices(
+  durablePintDropStore,
+  ["create", "grantBillMatch", "confirm", "report", "moderate"],
+);
 
 // PRD §7.2: we normalize EVERY upload to JPEG, so the stored object is always
 // `.jpg` / `image/jpeg` regardless of what the client sent. One output format
