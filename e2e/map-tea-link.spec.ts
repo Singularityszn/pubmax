@@ -25,7 +25,8 @@ test("390px: a plain tea link keeps tea, prices the pub's tea and survives a rel
     await expect(page).toHaveURL(/[?&]sel=venue-cbqtvi(?:&|$)/);
     await expect(sheet.getByText("Tea - free refills, Cup", { exact: true })).toBeVisible();
     await expect(sheet.getByText("£1.49", { exact: true }).first()).toBeVisible();
-    await expect(sheet.getByText(/Bud Light/)).toHaveCount(0);
+    // The closed price details still list the pint. Only the shown price must not be one.
+    await expect(sheet.getByText(/Bud Light/).filter({ visible: true })).toHaveCount(0);
   }
 
   await page.keyboard.press("Escape");
