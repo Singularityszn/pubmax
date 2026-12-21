@@ -6,6 +6,7 @@ import { liveShareSnapshot, reconcileLiveLocationShare, startLiveLocationShare, 
 
 vi.mock("@/lib/authClient", () => ({ getAccessToken: vi.fn(async () => "crew-account-token") }));
 
+const NIGHT_OVER = { visibility: "member" as const, live: false, sharing: false, endsAt: null, people: [] };
 const SEAT = { planId: "11111111-1111-4111-8111-111111111111", via: "plan" as const };
 const request = vi.fn(async () => new Response("{}"));
 
@@ -72,7 +73,7 @@ it("keeps sharing through ten Near me presses and sends nothing more", async () 
 it.each([
   ["Stop", () => { void stopLiveLocationShare(SEAT, { request }); }],
   ["a sign-out", () => setProviderIdentity("supabase", null)],
-  ["the end of the night", () => reconcileLiveLocationShare(SEAT, { visibility: "member", live: false, sharing: false, endsAt: null, people: [] })],
+  ["the end of the night", () => reconcileLiveLocationShare(SEAT, NIGHT_OVER)],
   ["a refusal", () => onError({ code: 1 } as GeolocationPositionError)],
 ])("%s during a press ends the share, and no later press starts it again", async (_name, end) => {
   await pressNearMe(end);
@@ -97,4 +98,24 @@ it("keeps a still phone fresh with one send a minute, until Stop", async () => {
   slow.mockClear();
   await vi.advanceTimersByTimeAsync(5 * 60_000);
   expect(slow).not.toHaveBeenCalled();
+});
+
+it.each([
+  ["Stop while a send is open", {}, (): unknown => stopLiveLocationShare(SEAT, { request })],
+  ["a send answered with the end of the night", NIGHT_OVER, (): unknown => undefined],
+])("%s leaves no timer and no watch", async (_name, answer, end) => {
+  vi.useFakeTimers();
+  await stopLiveLocationShare(SEAT, { request });
+  let respond!: (response: Response) => void;
+  startLiveLocationShare(SEAT, {
+    geolocation: { watchPosition, clearWatch } as unknown as Geolocation,
+    request: (_seat, method) => method === "PUT" ? new Promise((resolve) => { respond = resolve; }) : request(),
+  });
+  fix();
+  await end();
+  respond(new Response(JSON.stringify(answer)));
+  await vi.advanceTimersByTimeAsync(0);
+  expect(vi.getTimerCount()).toBe(0);
+  await pressNearMe();
+  expect(watchPosition).toHaveBeenCalledTimes(clearWatch.mock.calls.length);
 });
