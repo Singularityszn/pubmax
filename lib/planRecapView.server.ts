@@ -88,7 +88,9 @@ export async function assembleMemberRecap(id: string): Promise<RecapAssemblyResu
   const state = read.state;
 
   const completionLookup = await planCompletionResult(id);
-  const completion = completionLookup.ok ? completionLookup.completion : null;
+  // "Not finished yet" is a fact about the night, so a failed read never says it.
+  if (!completionLookup.ok) return { status: "unavailable" };
+  const { completion } = completionLookup;
   if (!completion) {
     return { status: "ready", assembly: { completed: false, stopCount: state.stops.length } };
   }
