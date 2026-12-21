@@ -21,7 +21,10 @@ test("the Social launch flag controls actions and protected reads", async ({ pag
     await expect.poll(() => protectedReads).toBeGreaterThan(0);
     return;
   }
-  await expect(page.getByText("Social preview is invite-only for now. It opens more widely soon.", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Account options for Karan", exact: true })).toBeVisible();
+  await expect(page.getByRole("status").getByText(
+    "Social preview is invite-only for now. It opens more widely soon.", { exact: true },
+  )).toBeVisible();
   const post = page.getByRole("button", { name: "Post", exact: true });
   await expect(post).toBeDisabled();
   await post.evaluate((button: HTMLButtonElement) => button.click());

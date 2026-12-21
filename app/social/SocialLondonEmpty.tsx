@@ -16,12 +16,15 @@ const UNAVAILABLE: SocialAlternatives = { crawls: [], prices: [], priceRead: "un
 export default function SocialLondonEmpty({
   alternatives = UNAVAILABLE,
   openTable,
+  checkingAccount = false,
 }: {
   alternatives?: SocialAlternatives;
   openTable?: FeaturedOpenTableResult;
+  checkingAccount?: boolean;
 }) {
   const [crawlRead, setCrawlRead] = useState<"loading" | "available" | "empty" | "preview" | "unavailable">("loading");
   useEffect(() => {
+    if (checkingAccount) return;
     const controller = new AbortController();
     void fetch("/api/open-crawls", { signal: controller.signal })
       .then(async (response) => response.ok ? await response.json() as { status?: string; crawls?: unknown } : null)
@@ -43,7 +46,7 @@ export default function SocialLondonEmpty({
         if (!controller.signal.aborted) setCrawlRead("unavailable");
       });
     return () => controller.abort();
-  }, []);
+  }, [checkingAccount]);
   return (
     <div className="socialLondonEmpty">
       {crawlRead === "preview" ? null : openTable?.status === "upcoming" ? <OpenTableCard table={openTable.table} /> : (
