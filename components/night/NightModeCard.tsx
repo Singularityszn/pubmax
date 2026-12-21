@@ -503,8 +503,13 @@ function NightModeSheet({
   const [keepAwake, setKeepAwake] = useState(false);
   const wakeLock = useScreenWakeLock(keepAwake);
 
+  // Once, on open. The card draws again on a timer, and that must not move the
+  // keyboard.
   useEffect(() => {
     closeRef.current?.focus({ preventScroll: true });
+  }, []);
+
+  useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") onCollapse();
     };

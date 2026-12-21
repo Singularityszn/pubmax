@@ -95,7 +95,7 @@ type CanvasProps = ComponentProps<typeof import("@/components/PubMapCanvas").def
 
 type MapControls = Pick<CanvasProps,
   "route" | "walkRouting" | "walk" | "walkPanelOpen" | "selectedRouteStopId" | "routeRequestToken" |
-  "routePending" | "crewPals" | "palNextStop" | "onVenueClick" | "onUkBasePubClick" |
+  "routePending" | "nearbyPubsPending" | "crewPals" | "palNextStop" | "onVenueClick" | "onUkBasePubClick" |
   "onUkBaseRestoreFailed" | "onRouteStopClick" | "onVenuePrefetch" | "whatsOnByVenue" |
   "onLandmarkSelect" | "searchFitToken" | "searchRecoveryToken" | "queryVenues" | "searchMatchIds" |
   "tonightOpportunities" | "tonightOverlayVisible" | "onTonightOpportunityClick" |
@@ -141,7 +141,7 @@ export function LiveMapFrame({ model, app }: { model: LiveMapModel; app: MapAppV
   } = model.viewport;
   const {
     venueSignals, provisionalVenueIds, effectiveMapFilters, kindVisibleMapVenues, priceBanded,
-    canvasVenues, pinPriceStandings, activeLensPrices, activeLensNoun, mapVenueListInput, setExplorePin,
+    canvasVenues, nearbyMapResultForView, pinPriceStandings, activeLensPrices, activeLensNoun, mapVenueListInput, setExplorePin,
     renderedBasePubs, setRenderedBasePubs, setUkBaseStatus, setResidentUkBasePubs,
   } = model.pins;
 
@@ -252,6 +252,7 @@ export function LiveMapFrame({ model, app }: { model: LiveMapModel; app: MapAppV
         queryArrival={shouldFitQueryVenuesOnArrival(arrivalSearch) ? arrivalSearch : ""}
         userLocation={userLocation}
         nearbyRequestToken={nearbyRequestToken}
+        nearbyAnsweredLocation={nearbyMapResultForView?.location}
         nearMePending={nearbyLoading}
         readerPosition={readerPosition}
         poisPath={city.poisPath}

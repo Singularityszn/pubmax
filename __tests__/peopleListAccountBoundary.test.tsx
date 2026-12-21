@@ -50,6 +50,16 @@ vi.mock("@/lib/authClient", async (importOriginal) => {
     getAccessToken: async () => (session.userId ? `token-${session.userId}` : null),
   };
 });
+const pageReads = vi.hoisted(() => [] as Promise<unknown>[]);
+vi.mock("@/lib/surfaceDataCache", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/surfaceDataCache")>();
+  const loadSurfaceJson: typeof actual.loadSurfaceJson = (...args) => {
+    const read = actual.loadSurfaceJson(...args);
+    pageReads.push(read);
+    return read;
+  };
+  return { ...actual, loadSurfaceJson };
+});
 vi.mock("@/components/auth/AuthProvider", () => ({
   useAuth: () => ({
     accountRevision: session.accountRevision,
@@ -80,6 +90,7 @@ beforeEach(async () => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   session.userId = null;
   session.accountRevision = 0;
+  pageReads.length = 0;
   delete process.env.PUBMAX_SOCIAL_FRIENDS_LAUNCH;
   clearSurfaceCache();
   __resetMemoryFollows();
@@ -115,15 +126,18 @@ afterEach(async () => {
   vi.unstubAllGlobals();
 });
 
+// The page asks for the list and for the mates, and asks again when a read fails.
+// Both must be over before a case reads the page, or a check for an absence passes
+// on an answer still to come.
 async function renderFollowing(): Promise<void> {
+  pageReads.length = 0;
   await act(async () => {
     root.render(createElement(PeopleListClient, { handle: "suspendedbob", relation: "following" }));
   });
-  for (let i = 0; i < 20; i += 1) {
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 0));
-    });
-  }
+  expect(pageReads).toHaveLength(2);
+  await act(async () => {
+    await Promise.all(pageReads);
+  });
 }
 
 function listedHandles(): string[] {
@@ -145,10 +159,7 @@ describe("a suspended owner's people list at the account boundary", () => {
     session.userId = "user-suspended";
     const read = vi.spyOn(followStore(), "listFollowing").mockRejectedValue(new Error("down"));
     await renderFollowing();
-    await vi.waitFor(async () => {
-      await act(async () => undefined);
-      expect(host.textContent).toContain("We couldn't check this list.");
-    });
+    expect(host.textContent).toContain("We couldn't check this list.");
     expect(host.textContent).not.toContain("follows nobody");
 
     read.mockRestore();
@@ -186,6 +197,7 @@ describe("a suspended owner's people list at the account boundary", () => {
     await renderFollowing();
 
     expect(listedHandles()).toEqual([]);
+    expect(host.textContent).toContain("This handle follows nobody yet.");
   });
 
   it("drops the owner's graph when another account signs in on the page", async () => {
@@ -198,5 +210,6 @@ describe("a suspended owner's people list at the account boundary", () => {
     await renderFollowing();
 
     expect(listedHandles()).toEqual([]);
+    expect(host.textContent).toContain("This handle follows nobody yet.");
   });
 });
