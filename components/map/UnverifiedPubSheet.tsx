@@ -389,7 +389,7 @@ function LoggedPriceNote({ price, communityPrices, venueName }: {
 }) {
   return (
     <>
-      <small className="drinkerReportNote">
+      <small>
         {loggedPricesSentence([price.priceGbp], price.drinkCategory === "beer" ? undefined : drinkLensPriceNoun(price.drinkCategory))}
       </small>
       <CommunityPriceReport price={price} communityPrices={communityPrices} venueName={venueName} />

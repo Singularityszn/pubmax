@@ -426,7 +426,7 @@ function DrinkerReportNote({ lane }: { lane: VenuePriceLane }) {
   const report = venuePriceLaneReport(lane);
   if (!report) return null;
   return (
-    <small className="drinkerReportNote">
+    <small>
       {loggedPricesSentence(report.lane === "disputed" ? report.split.prices : [report.provisionalPrice])}
     </small>
   );
