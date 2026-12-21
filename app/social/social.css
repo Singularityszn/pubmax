@@ -793,6 +793,7 @@ span.socialPostAvatar {
 
 .socialComposer label > select {
   padding-right: 40px;
+  text-overflow: ellipsis;
 }
 
 .socialComposer :is(textarea, input, select):focus-visible {
