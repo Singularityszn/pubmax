@@ -18,11 +18,10 @@ import { stations } from "@/lib/stationPageStations";
 import { stationSlug } from "@/lib/stationSearch";
 import { getVenueDetail } from "@/lib/venueDetailIndex";
 import { buildCrawlRoute, initialFilters, type Venue } from "@/lib/venues";
-import { publicPubDetails } from "./data.server";
-import { locate, londonMenus, nearby, nearbyFrom, resolvePubs, regionalStations } from "./places.server";
-import { searchComparisonPubs } from "@/lib/comparisonPubs.server";
+import { namedBranches, publicPubDetails, searchDrinkPrices, searchMcpPubs } from "./data.server";
+import { locate, nearby, resolvePubs, regionalStations } from "./places.server";
 import { loadCityCrawlGroups } from "@/lib/cityCrawlDirectory.server";
-import { byName, identity, offers, pricedOffers, pricesFor, site } from "./drinks.server";
+import { identity, offers, pricedOffers, pricesFor, site } from "./drinks.server";
 import { NightArchitectError } from "./error";
 import { asksForLondonIndex, drinkIndex, londonPintPage, londonPintReport, pintIndex } from "./indices.server";
 import { asksForPintGuides, pintGuides } from "./pintGuides.server";
@@ -59,13 +58,7 @@ async function details(pub: Venue, full: boolean) {
 
 async function lookupPub(input: { name: string; area: string }, full: boolean) {
   const origin = await locate({ place: input.area });
-  const candidates = (origin.borough || origin.city?.id === "london"
-    ? await londonMenus(origin, true) : await nearbyFrom(origin)).map(p => p.pub);
-  if (origin.city?.id === "london") {
-    // The nearby pool also holds pubs with no coffee, tea or soft drink listing.
-    candidates.unshift(...(await nearbyFrom(origin)).map(p => p.pub));
-  }
-  const matches = [...new Map(byName(input.name, candidates).map(pub => [pub.id, pub])).values()];
+  const matches = await namedBranches(input.name, input.area, origin) ?? [];
   if (matches.length > 1) return { url: map, chooseByAddress: matches.map(identity) };
   if (!matches.length) return { url: map, pubs: [], message: "No matching pub in this area." };
   return { url: identity(matches[0]!).url, pubs: await Promise.all(matches.map(p => details(p, full))) };
@@ -179,9 +172,15 @@ export function registerPubTools(server: McpServer, annotations: ToolAnnotations
     if (needsNearbyArea(query)) return { results: [areaPicker] };
     if (asksForPintGuides(query)) return { results: (await pintGuides()).map(guide => guide.page) };
     if (asksForLondonIndex(query)) return { results: await londonPintReport() ? [londonPintPage] : [] };
-    const found = await searchComparisonPubs(query, 10);
+    const priced = await searchDrinkPrices(query, 10);
+    const page = (pub: Venue, area?: string) => ({
+      id: pub.id, title: [pub.name, pub.address || area].filter(Boolean).join(", "), url: identity(pub).url,
+    });
+    if (priced) return { results: priced.map(({ pub, area }) => page(pub, area)) };
+    const { found, qualified } = await searchMcpPubs(query, 10);
+    if (qualified && !found.length) return { results: [] };
     const hits = found.length ? await resolvePubs(found.map(p => p.id)) : (await nearby({place: query})).map(p => p.pub);
-    return { results: hits.slice(0,10).map(p => ({ id: p.id, title: [p.name,p.address].filter(Boolean).join(", "), url: identity(p).url })) };
+    return { results: hits.slice(0,10).map(pub => page(pub)) };
   });
   add("fetch", "Fetch", "Returns the text, title and canonical URL of a pub page, area picker, city pint guide or London Pint Index for an ID from search.", {id: text}, async ({id}) => {
     if (id === areaPicker.id) {

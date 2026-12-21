@@ -96,7 +96,7 @@ export async function completeRealPlanHostOnboarding(page: Page, path = "/plan")
 }
 
 // Keep the first pint far enough ahead that phones show the full Plan before Night mode starts.
-export function futurePlanStart(): Date {
+function futurePlanStart(): Date {
   return new Date(Date.now() + 6 * 60 * 60 * 1000);
 }
 

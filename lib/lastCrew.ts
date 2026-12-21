@@ -1,11 +1,6 @@
 import { cleanCrewName, CREW_NAME_MAX } from "@/lib/crew";
-import { providerOwnsSession, subscribeProviderIdentityRevision } from "@/lib/authProviderRevision";
-import { deviceAccountOwner, LAST_CREW_STORAGE_KEY, subscribeDeviceIdentity } from "@/lib/deviceAccountIdentity";
-
-function crewOwner(): string | null {
-  const owner = deviceAccountOwner(window.localStorage);
-  return providerOwnsSession("supabase", owner) ? owner : null;
-}
+import { subscribeProviderIdentityRevision } from "@/lib/authProviderRevision";
+import { planStorageAccess, LAST_CREW_STORAGE_KEY, subscribeDeviceIdentity } from "@/lib/deviceAccountIdentity";
 
 const LAST_CREW_CHANGED = "pubmax:last-crew-changed";
 const LAST_CREW_MAX_NAMES = 12;
@@ -66,9 +61,10 @@ function parseLastCrew(raw: unknown): LastCrew | null {
 export function readLastCrew(): LastCrew | null {
   if (typeof window === "undefined") return null;
   try {
-    const owner = crewOwner();
+    const access = planStorageAccess("crew");
+    const owner = access.owner;
     if (!owner) return null;
-    const raw = window.localStorage.getItem(LAST_CREW_STORAGE_KEY);
+    const raw = access.read();
     if (owner === lastCrewSnapshotOwner && raw === lastCrewSnapshotRaw) return lastCrewSnapshot;
     let next: LastCrew | null = null;
     if (raw) {
@@ -113,6 +109,7 @@ export function rememberLastCrew(
   names: readonly string[],
   sourcePlanId: string,
   ownerId: string,
+  access = planStorageAccess("crew"),
 ): LastCrew | null {
   const crew = parseLastCrew({
     names,
@@ -122,11 +119,11 @@ export function rememberLastCrew(
   if (!crew || crew.names.length < 2) return null;
   if (typeof window === "undefined") return null;
   try {
-    if (crewOwner() !== ownerId) return null;
+    if (access.owner !== ownerId || !access.canAccess()) return null;
     const previous = readLastCrew();
     if (previous?.sourcePlanId === sourcePlanId && previous.names.length === crew.names.length
       && previous.names.every((name, index) => name === crew.names[index])) return previous;
-    window.localStorage.setItem(LAST_CREW_STORAGE_KEY, JSON.stringify({ ...crew, ownerId }));
+    if (!access.write(JSON.stringify({ ...crew, ownerId }))) return null;
     window.dispatchEvent(new Event(LAST_CREW_CHANGED));
   } catch {
     // Private mode / quota — planning still works without persistence.

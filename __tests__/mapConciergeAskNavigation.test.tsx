@@ -20,7 +20,9 @@ vi.mock("@/lib/conciergeAskClient", async (importOriginal) => ({
   createAskSession: () => askSession,
 }));
 
+import { setProviderIdentity } from "@/lib/authProviderRevision";
 import MapConciergeAsk from "@/components/map/MapConciergeAsk";
+import { DEVICE_ACCOUNT_OWNER_KEY } from "@/lib/deviceAccountIdentity";
 
 let container: HTMLDivElement;
 let root: Root | null;
@@ -43,6 +45,7 @@ beforeEach(async () => {
     }],
   });
   sessionStorage.clear();
+  localStorage.clear();
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
@@ -61,7 +64,12 @@ afterEach(async () => {
 });
 
 describe("map Ask proposal navigation", () => {
-  it("writes the confirmed draft before client-side Plan navigation", async () => {
+  it.each(["current", "signed back out", "lost by the last account"])("opens a confirmed draft only for the original session (%s)", async (session) => {
+    if (session === "lost by the last account") {
+      localStorage.setItem(DEVICE_ACCOUNT_OWNER_KEY, "last-account");
+      sessionStorage.setItem("pubmax:tab-account-owner:v1", "last-account");
+      sessionStorage.setItem("pubmax:ask-plan-draft:v1", "last account's draft");
+    }
     const expand = container.querySelector<HTMLButtonElement>(".mapConciergeAskPill");
     if (!expand) throw new Error("Map Ask control not found");
     await act(async () => expand.click());
@@ -73,8 +81,21 @@ describe("map Ask proposal navigation", () => {
 
     const confirm = container.querySelector<HTMLButtonElement>(".mapConciergeAskProposalConfirm");
     if (!confirm) throw new Error("Plan proposal not found");
+    if (session === "signed back out") {
+      setProviderIdentity("supabase", "other");
+      setProviderIdentity("supabase", null);
+      await act(async () => confirm.click());
+      expect(sessionStorage.getItem("pubmax:ask-plan-draft:v1")).toBeNull();
+      expect(router.push).not.toHaveBeenCalled();
+      return;
+    }
     await act(async () => confirm.click());
 
+    if (session === "lost by the last account") {
+      expect(router.push).toHaveBeenCalledWith("/plan?city=london&query=Plan%20a%20crawl%20in%20Soho%20for%204");
+      expect(sessionStorage.getItem("pubmax:ask-plan-draft:v1")).toBe("last account's draft");
+      return;
+    }
     expect(router.push).toHaveBeenCalledWith("/plan?city=london");
     expect(sessionStorage.getItem("pubmax:ask-plan-draft:v1")).toContain("venue-a");
   });
