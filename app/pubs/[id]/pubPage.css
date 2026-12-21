@@ -60,13 +60,24 @@
   gap: var(--space-3);
 }
 
-.pubPage__priceLabel {
+.pubPage__priceLabels {
   display: grid;
   flex: 1 1 10rem;
+  align-items: center;
+  min-width: 0;
+}
+
+.pubPage__priceLabel {
+  display: grid;
+  grid-area: 1 / 1;
   gap: 2px;
   min-width: 0;
   margin: 0;
   line-height: var(--leading-snug);
+}
+
+.pubPage__priceLabel[data-room] {
+  visibility: hidden;
 }
 
 .pubPage__priceLabel span {

@@ -20,16 +20,26 @@ export function formatRecordedPriceDay(day: string | null, full = false): string
   });
 }
 
-function PubPintHeading({ venueId, pint }: { venueId: string; pint: StoredPint }) {
+function PubPintLabel({ pint, room = false }: { pint: StoredPint; room?: boolean }) {
   const day = formatRecordedPriceDay(pint.observedOn);
+  return (
+    <p className="pubPage__priceLabel" data-room={room || undefined} aria-hidden={room || undefined}>
+      <span>Pint price</span>
+      {pint.pintName ? <strong>{pintDisplayName(pint.pintName)}</strong> : null}
+      {day ? <time dateTime={pint.observedOn ?? undefined} data-price-day="">{day}</time> : null}
+    </p>
+  );
+}
+
+/** `replaces` holds the height of the lines it takes the place of, so the page under it stays still. */
+function PubPintHeading({ venueId, pint, replaces }: { venueId: string; pint: StoredPint; replaces?: StoredPint | null }) {
   return (
     <div className="pubPage__price">
       <PintPriceBadge size="display" priceGbp={pint.priceGbp} venueId={venueId} />
-      <p className="pubPage__priceLabel">
-        <span>Pint price</span>
-        {pint.pintName ? <strong>{pintDisplayName(pint.pintName)}</strong> : null}
-        {day ? <time dateTime={pint.observedOn ?? undefined} data-price-day="">{day}</time> : null}
-      </p>
+      <div className="pubPage__priceLabels">
+        <PubPintLabel pint={pint} />
+        {replaces ? <PubPintLabel pint={replaces} room /> : null}
+      </div>
     </div>
   );
 }
@@ -43,7 +53,8 @@ async function ShownPint({ venueId, stored, shown }: {
   if (!read.answered) return stored && <PubPintHeading venueId={venueId} pint={stored} />;
   const { pint } = read;
   if (!pint) return stored && !stored.estimated ? <PubPintHeading venueId={venueId} pint={stored} /> : null;
-  return <PubPintHeading venueId={venueId} pint={pint.priceGbp === stored?.priceGbp ? stored : { ...pint, observedOn: null }} />;
+  if (pint.priceGbp === stored?.priceGbp) return <PubPintHeading venueId={venueId} pint={stored} />;
+  return <PubPintHeading venueId={venueId} pint={{ ...pint, observedOn: null }} replaces={stored} />;
 }
 
 /** The pint price that the map shows. The stored price stands while the logged prices load, and when they do not. */

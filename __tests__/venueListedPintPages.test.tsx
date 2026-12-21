@@ -49,8 +49,13 @@ describe("the pint price on a pub page is the price on the map", () => {
     const { prelude } = await prerenderToNodeStream(await PubPage(props));
     const root = document.createElement("div");
     for await (const chunk of prelude) root.innerHTML += chunk;
+    // The streamed answer comes after the stored price it takes the place of.
+    const heading = Array.from(root.querySelectorAll(".pubPage__price")).at(-1);
+    const held = heading?.querySelector("[data-room]");
+    held?.remove();
     return {
-      heading: root.querySelector(".pubPage__price")?.textContent ?? null,
+      heading: heading?.textContent ?? null,
+      heldLines: held?.textContent ?? null,
       schema: root.querySelector('script[type="application/ld+json"]')?.textContent,
       description: (await pubMetadata(props)).description,
     };
@@ -71,6 +76,7 @@ describe("the pint price on a pub page is the price on the map", () => {
     try {
       const after = await pubPage(PRICED);
       expect(after.heading).toBe("£5.55Pint price");
+      expect(before.heading).toBe(`£4.19${after.heldLines}`);
       expect(after.description).not.toContain("£");
     } finally {
       __resetPintDrops();
