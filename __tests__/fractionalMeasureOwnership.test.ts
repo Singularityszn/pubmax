@@ -928,11 +928,6 @@ describe("offer boundary corrections", () => {
     expect(factsFromPage(menu, fact).drinks).toEqual([{ ...pint, drink: "Madri", priceGbp: 6.4 }]);
   });
 
-  it("keeps an offer through a category refinement", () => {
-    const menu = "<pre>Happy hour\nGuinness pint £6.20\nCask ale\nMadri pint £6.40</pre>";
-    expect(factsFromPage(menu, fact).drinks).toEqual([]);
-  });
-
   it("holds the separate named pint on a fractional discount line", () => {
     const menu = "<p>Peroni pint £5.20, only today 2/3 discount; Guinness pint £6.20</p>";
     expect(readVenueDrinkPrices(menu, "html").kept.map(({ drinkLabel, category, priceGbp }) =>

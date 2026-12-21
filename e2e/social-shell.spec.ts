@@ -5,6 +5,8 @@ import { expect, test, type Page, type Route } from "@playwright/test";
 
 import { addSessionHint } from "@/e2e/helpers/authDoubles";
 import { runnerShotDir } from "@/e2e/helpers/runnerShotDir";
+import { expectStreamedPageSettled } from "@/e2e/helpers/streamedPage";
+import { storeThemeChoice } from "@/e2e/helpers/themeClock";
 
 const SOCIAL_TITLE = "Social";
 const SOCIAL_PREVIEW_BOUNDARY =
@@ -357,8 +359,21 @@ test("stale lane responses cannot replace the active Across town lane", async ({
 });
 
 test("Discover embeds one body and passes keyboard and axe checks", async ({ page }) => {
+  await storeThemeChoice(page, "dark");
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.emulateMedia({ reducedMotion: "reduce", colorScheme: "dark" });
+  // An empty local Pint Drop store otherwise omits the comparison cards.
+  const board = await (await page.request.get("/data/discover/board.json?v=2")).json();
+  const baselines = [
+    { id: "venue-testup", name: "Test pub A", cheapestPrice: 5 },
+    { id: "venue-testdown", name: "Test pub B", cheapestPrice: 5 },
+  ];
+  await page.route("**/data/discover/board.json?**", (route) => route.fulfill({ json: { ...board, baselines } }));
+  await page.route("**/api/pint-drops", (route) => route.fulfill({ json: {
+    drops: baselines.map(({ id }, index) => ({
+      venueId: id, createdAt: "2025-01-01T12:00:00Z", priceGbp: index === 0 ? 6 : 4,
+    })),
+  } }));
   let accessReads = 0;
   await page.route("**/api/social/access", async (route) => {
     accessReads += 1;
@@ -369,9 +384,12 @@ test("Discover embeds one body and passes keyboard and axe checks", async ({ pag
   });
   await page.goto("/social?tab=discover");
 
+  await expectStreamedPageSettled(page);
   await expect(
     page.getByRole("heading", { name: "Choose your drink" }),
   ).toBeVisible();
+  await expect(page.getByRole("article").filter({ hasText: "Test pub A" })).toBeVisible();
+  await expect(page.getByRole("article").filter({ hasText: "Test pub B" })).toBeVisible();
   expect(await page.locator("main").count()).toBe(1);
   expect(await page.locator("h1").count()).toBe(1);
   expect(

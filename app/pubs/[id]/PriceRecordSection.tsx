@@ -31,7 +31,7 @@ export default function PriceRecordSection({ venue, bundle, publishedPrice }: {
           history={priceHistoryForVenue(id)}
         />
       ) : <><h2>Price record</h2><p role="status">The price record did not answer just now.</p></>}
-      <Link<string> className="pubPage__more" href={venuePriceContributionUrl(id)}>{LOG_PRICE_DOOR_LABEL}</Link>
+      <Link<string> className="pubPage__more" href={venuePriceContributionUrl(id)} prefetch={false}>{LOG_PRICE_DOOR_LABEL}</Link>
       {isPublicRankablePub(venue) && <NoiseNote key={id} venueId={id} venueName={venue.name} />}
       <details className="ledgerSecondaryActions">
         <summary>More actions</summary>

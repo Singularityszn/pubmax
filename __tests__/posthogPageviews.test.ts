@@ -68,7 +68,10 @@ describe("explicit PostHog pageviews", () => {
       localStorage: { getItem: (key: string) => values.get(key) ?? null },
     });
     vi.stubGlobal("window", win);
-    vi.stubGlobal("document", Object.assign(new EventTarget(), { visibilityState: "hidden", referrer: "" }));
+    vi.stubGlobal("document", Object.assign(new EventTarget(), {
+      visibilityState: "hidden",
+      referrer: "https://www.google.co.uk/search?q=private-search#secret",
+    }));
     const beacon = vi.fn<(url: string, body: Blob) => boolean>(() => true);
     vi.stubGlobal("navigator", { doNotTrack: "0", userAgent: "test browser", sendBeacon: beacon });
     const { syncPosthogConsent, capturePosthogPageview } = await import("@/lib/posthogClient");
@@ -85,6 +88,11 @@ describe("explicit PostHog pageviews", () => {
     const body = JSON.parse(await (beacon.mock.calls[0]![1] as Blob).text());
     expect(body.batch[0].properties).toMatchObject({ distinct_id: "$posthog_cookieless", $cookieless_mode: true, $raw_user_agent: "test browser", $host: "pubmaxxing.com", $pathname: "/map", utm_source: "poster" });
     expect(JSON.stringify(body)).not.toContain("gclid");
+    expect(body.batch[0].properties).toMatchObject({
+      $referrer: "https://www.google.co.uk",
+      $referring_domain: "www.google.co.uk",
+    });
+    expect(JSON.stringify(body)).not.toContain("private-search");
     expect(posthogState.moduleLoads).toBe(0);
     win.dispatchEvent(new Event("pagehide"));
     expect(beacon).toHaveBeenCalledOnce();

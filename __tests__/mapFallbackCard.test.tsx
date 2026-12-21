@@ -111,3 +111,40 @@ it("offers the directory and retry before venue rows and preserves all fallback 
     host.remove();
   }
 });
+
+it("recovers nearby listed UK pints without a city index and excludes estimates", () => {
+  const host = document.createElement("div");
+  const root = createRoot(host);
+  const select = vi.fn();
+  const pub = { id: "venue-uk-n123", lat: 57.3, lng: -6.35, name: "The Old Inn", address: "Skye", kind: "pub" as const, curatedVenueId: "", listedPint: [400, "2026-12-18"] as [number, string] };
+  const nearby = { ...pub, id: "venue-uk-n456", name: "Estimate only", listedPint: undefined, mapEstimateLabel: "£5.50" };
+  const value = {
+    venues: [], input: [[], [-2.5, 54.2]], center: [pub.lng, pub.lat], centerLabel: "the selected pub",
+    ready: true, initialShardReady: true, nearbyLoading: false, openingLocationPromptActive: false, pending: false, failed: false,
+    onSelect: vi.fn(), onRetry: vi.fn(), onRetryMap: vi.fn(),
+    uk: { enabled: true, local: true, savedIds: null, pubs: [nearby, pub, { ...pub, id: "venue-uk-n124", lat: 57.301, name: "Saved Inn" }, { ...pub, id: "venue-uk-n789", lat: 55, name: "Too far" }], maxPrice: null, onSelect: select },
+  } satisfies Parameters<typeof MapRecoveryProvider>[0]["value"];
+  const render = (enabled: boolean, local: boolean, savedIds: ReadonlySet<string> | null = null) => act(() => root.render(createElement(MapRecoveryProvider, {
+    value: { ...value, uk: { ...value.uk, enabled, local, savedIds } },
+  }, createElement(MapFallbackCard, { heading: "Map unavailable", message: "Try again.", venues: [], onSelectVenue: vi.fn() }))));
+  try {
+    render(true, true);
+    expect(host.querySelector(".mapFallbackVenue")?.textContent).toContain("£4.00");
+    expect(host.textContent).not.toMatch(/Estimate only|Too far|No prices/);
+    act(() => host.querySelector<HTMLButtonElement>(".mapFallbackVenue")!.click());
+    expect(select).toHaveBeenCalledWith(pub);
+    render(true, true, new Set(["venue-uk-n124"]));
+    expect(host.textContent).toContain("Saved Inn");
+    expect(host.textContent).not.toContain("The Old Inn");
+    render(true, true, new Set());
+    expect(host.textContent).toContain("No saved pubs yet");
+    expect(host.textContent).not.toContain("£4.00");
+    render(false, true);
+    expect(host.textContent).not.toContain("£4.00");
+    render(true, false);
+    expect(host.textContent).not.toMatch(/No prices|£4.00|Pick a pub/);
+    expect(host.querySelector('a[href="/places"]')).not.toBeNull();
+  } finally {
+    act(() => root.unmount());
+  }
+});
