@@ -1,10 +1,8 @@
 // A pub's own listed pint, as a share (lib/pintShare.ts owns the rules).
 //
-// ONE READING for the sheet and for the card: `resolveNearPriceTrust` finds the
-// row carrying the pub's exact cheapest figure and names its publisher and its
-// own read, the same reading the /near answer makes. The venue sheet asks it on
-// the client and the pint card route asks it on the server, so the figure a
-// reader shares and the figure the preview draws are one figure.
+// ONE READING for the sheet and for /near: `resolveNearPriceTrust` names the
+// publisher and the read of the pub's exact cheapest figure. The pin's own
+// listing comes first, then the older rows.
 //
 // Kept apart from lib/pintShare.ts because the price-row reading pulls the
 // drinks vocabulary behind it, and the share button needs none of that.

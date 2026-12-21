@@ -203,7 +203,6 @@ import {
   restingRightDrawerLeft,
   TABLET_SHEET_QUERY,
 } from "@/lib/sheetSnap";
-import { nearMeMapVenues } from "@/lib/nearMeMapFrame";
 import {
   type UkBasePub,
   type UkBaseStreamStatus,
@@ -510,6 +509,10 @@ type PubMapCanvasProps = {
   /** Precise location retained only in memory after explicit permission. */
   userLocation?: { lat: number; lng: number } | null;
   nearbyRequestToken?: number;
+  /** A Near me press has its location, but the pubs around it are still loading. */
+  nearbyPubsPending?: boolean;
+  /** The place that the Near me pins answer for. */
+  nearbyAnsweredLocation?: { lat: number; lng: number } | null;
   readerPosition?: MapReaderPosition | null;
   poiHidden?: Record<PoiCategory, boolean>;
   onPoiHiddenChange?: (next: PoiHiddenChange) => void;
@@ -842,6 +845,8 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
     searchMatchIds = null,
     userLocation,
     nearbyRequestToken,
+    nearbyPubsPending,
+    nearbyAnsweredLocation,
     readerPosition,
     poiHidden: controlledPoiHidden,
     onPoiHiddenChange,
@@ -881,12 +886,6 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
   const landmarksGeoJSON = useMemo(
     () => landmarksToGeoJSON(cityLandmarks),
     [cityLandmarks],
-  );
-  // Same selector the near-me chip counts, so the highlighted pins and the
-  // chip's number can never drift apart.
-  const nearbyMapVenues = useMemo(
-    () => (userLocation ? nearMeMapVenues(userLocation.lat, userLocation.lng, venues) : []),
-    [userLocation, venues],
   );
   const readerPositionGeoJSON = useMemo(
     () => mapReaderPositionGeoJSON(readerPosition),
@@ -4479,8 +4478,9 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
   }, [searchRecoveryToken, mapReady, fitQueryVenues]);
 
   useNearbyCameraFraming({
-    mapReady, userLocation, routeLength: route.length, nearbyMapVenues, fitNearby,
-    framingOwedRef: nearbyFramingOwedRef, requestToken: nearbyRequestToken,
+    mapReady, userLocation, pubsPending: nearbyPubsPending, answeredLocation: nearbyAnsweredLocation,
+    routeLength: route.length, venues, fitNearby,
+    framingOwedRef: nearbyFramingOwedRef, requestToken: nearbyRequestToken, gestureCameraRef,
   });
 
   // The reader's dot is a CANVAS layer under the pins (see buildUserLocation),

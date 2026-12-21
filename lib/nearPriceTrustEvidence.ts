@@ -1,11 +1,13 @@
+import { pintReadFromRows } from "@/lib/comparableVenuePint";
 import { legacyPintPriceObservedAt, namedLegacyPintPriceSource, type LegacyPintPrice } from "@/lib/drinks";
 import { legacyCheapestPriceRow } from "@/lib/legacyPriceEvidence.mjs";
+import type { SlimVenue } from "@/lib/venuesSlim";
 
 export type NearPriceTrustVenue = {
   id: string;
   cheapestPrice: number | null;
   prices: LegacyPintPrice[];
-};
+} & Pick<SlimVenue, "bundlePint" | "fairPint" | "priceSource" | "priceObservedAt">;
 
 export type NearPriceTrustItem = {
   venueId: string;
@@ -22,7 +24,7 @@ export type NearPriceTrustResponse = {
   results: NearPriceTrustItem[];
 };
 
-/** Same exact-price and first-row authority used by the Venue sheet. */
+/** The publisher and the day of the pint we show: the pin's own listing, or else the first row with that exact price. */
 export function resolveNearPriceTrust(
   venue: NearPriceTrustVenue,
   expectedPrice: number | null = venue.cheapestPrice,
@@ -34,6 +36,16 @@ export function resolveNearPriceTrust(
     venue.cheapestPrice !== expectedPrice
   ) {
     return null;
+  }
+  if (!pintReadFromRows(venue)) {
+    if (!venue.priceSource) return null;
+    const readAt = venue.fairPint?.[2];
+    return {
+      venueId: venue.id,
+      price: expectedPrice,
+      publisher: venue.priceSource,
+      observedAt: typeof readAt === "string" ? readAt : venue.priceObservedAt ?? null,
+    };
   }
   const row = legacyCheapestPriceRow(venue.prices, expectedPrice);
   if (!row) return null;

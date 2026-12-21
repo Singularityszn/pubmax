@@ -1,4 +1,4 @@
-import { PLAN_DRAFT_KEY, PLAN_DRAFT_V2_KEY } from "@/lib/planDraftStorage";
+import { PLAN_DRAFT_KEY, PLAN_DRAFT_V2_KEY, PLAN_ONBOARDING_ALTERNATIVE_KEY } from "@/lib/planDraftStorage";
 import { hasPendingGuestSave, keepGuestPlanForSignIn, tabShowsPlan } from "@/lib/planSignIn";
 import { safeLocalStorage, safeSessionStorage } from "@/lib/safeStorage";
 
@@ -12,8 +12,8 @@ export function keepPlanAtHeaderSignIn(pathname: string | null): void {
   if (!local || !session) return;
   try {
     if (hasPendingGuestSave(session, local.getItem("pubmax_account_owner"))) return;
-    // A new tab shows the device's route before it has a draft of its own.
-    if (!session.getItem(PLAN_DRAFT_V2_KEY) && !session.getItem(PLAN_DRAFT_KEY) && !tabShowsPlan(session)) return;
+    // A new tab shows the device's route before it has a draft of its own, and an empty planner can still restore an older Plan.
+    if ([PLAN_DRAFT_V2_KEY, PLAN_DRAFT_KEY, PLAN_ONBOARDING_ALTERNATIVE_KEY].every((key) => !session.getItem(key)) && !tabShowsPlan(session)) return;
     keepGuestPlanForSignIn(local, session);
   } catch {
     // Storage can be blocked. The header must still open sign-in.

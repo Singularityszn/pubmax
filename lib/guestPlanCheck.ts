@@ -5,6 +5,7 @@
 
 import { deviceAccountOwner, dropSomebodyElsesPlan } from "@/lib/deviceAccountIdentity";
 import { guestPlanAwaitsProof } from "@/lib/guestPlanProof";
+import { PLAN_ONBOARDING_ALTERNATIVE_KEY } from "@/lib/planDraftStorage";
 import { linkPlanAwaitsProof, PLAN_HANDOFF_SESSION_KEYS } from "@/lib/planSignIn";
 import { safeLocalStorage, safeSessionStorage } from "@/lib/safeStorage";
 
@@ -27,10 +28,10 @@ function publish(next: Check | null): void {
   for (const listener of [...listeners]) listener();
 }
 
-/** This tab holds the Plan and asked for the link. */
+/** This tab holds the Plan, or only the older one that it can restore, and asked for the link. */
 function tabAwaitsProof(userId: string): boolean {
   const session = safeSessionStorage();
-  return PLAN_HANDOFF_SESSION_KEYS.some((key) => session?.getItem(key) != null)
+  return [...PLAN_HANDOFF_SESSION_KEYS, PLAN_ONBOARDING_ALTERNATIVE_KEY].some((key) => session?.getItem(key) != null)
     && guestPlanAwaitsProof(safeLocalStorage(), session, userId);
 }
 

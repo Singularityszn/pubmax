@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { guestPlanIsSomebodyElses, noteGuestTab } from "@/lib/guestPlanProof";
+import { guestPlanFromLink, keepGuestPlanForSignIn, showTabPlan } from "@/lib/planSignIn";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const state = vi.hoisted(() => ({ realStore: false, failPost: false, user: "fake-a", session: "fake-session-a", pending: undefined as undefined | ((response: Response) => void), rejectPending: undefined as undefined | ((error: Error) => void), patchResponse: undefined as Promise<Response> | undefined, calls: [] as Array<{ method: string; sequence: number; generation?: number }> }));
@@ -101,13 +102,24 @@ it.each(["getter", "read"])("allows authentication without a binding when storag
   expect(state.calls).toEqual([]);
 });
 
+const GUEST_ROUTE = { "pubmax:plan-route-draft:v2": "guest route" };
+function leaveForSignIn() {
+  showTabPlan(localStorage, sessionStorage, GUEST_ROUTE);
+  keepGuestPlanForSignIn(localStorage, sessionStorage);
+}
+
 it("counts a sign-in on this tab as the guest's proof, and a session restored without them as none", async () => {
   const { withPlanPushAccount, withTabSignIn } = await import("@/lib/planPushRegistration");
   const token = `fake.${btoa(JSON.stringify({ sub: "fake-b" }))}.fake`;
   noteGuestTab(sessionStorage, null, null);
   await withPlanPushAccount(token, async () => undefined);
   expect(guestPlanIsSomebodyElses(localStorage, sessionStorage, "fake-b")).toBe(true);
-  await withTabSignIn(token, async () => ({ ok: true }));
+  leaveForSignIn();
+  // Another tab can bind this account before this one does, so it must find the route already waiting.
+  await withTabSignIn(token, async () => {
+    expect(guestPlanFromLink(localStorage, null, "fake-b")?.local).toEqual(GUEST_ROUTE);
+    return { ok: true };
+  });
   expect(guestPlanIsSomebodyElses(localStorage, sessionStorage, "fake-b")).toBe(false);
 });
 
@@ -119,7 +131,9 @@ it.each<[string, () => Promise<{ data: { session: unknown }; error: unknown } | 
 ])("counts no proof when the sign-in on this tab %s", async (_, install) => {
   const { withTabSignIn } = await import("@/lib/planPushRegistration");
   noteGuestTab(sessionStorage, null, null);
+  leaveForSignIn();
   await withTabSignIn(`fake.${btoa(JSON.stringify({ sub: "fake-a" }))}.fake`, install).catch(() => null);
+  expect(guestPlanFromLink(localStorage, null, "fake-a")).toBeNull();
   // A stranger starts a Plan here, then A signs in from another tab.
   expect(guestPlanIsSomebodyElses(localStorage, sessionStorage, "fake-a")).toBe(true);
 });

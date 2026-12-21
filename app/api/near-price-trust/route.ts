@@ -8,7 +8,8 @@ import {
   type NearPriceTrustItem,
   type NearPriceTrustResponse,
 } from "@/lib/nearPriceTrust";
-import { isVenueDetailId, lookupVenueDetail } from "@/lib/venueDetailIndex";
+import { isVenueDetailId } from "@/lib/venueDetailArtifact.server";
+import { lookupCanonicalVenue } from "@/lib/venueIndex";
 
 const MAX_VENUE_IDS = 5;
 const NO_STORE = "private, max-age=0, no-store";
@@ -35,7 +36,9 @@ export async function GET(request: Request): Promise<Response> {
   const ids = [...new Set(rawIds.map((id) => id.trim()))];
   if (ids.some((id) => !isVenueDetailId(id))) return badRequest();
 
-  const reads = await Promise.allSettled(ids.map((id) => lookupVenueDetail(id)));
+  // The pin holds the price that the Near card shows, with its publisher and
+  // day. No second record can fall behind it.
+  const reads = await Promise.allSettled(ids.map((id) => lookupCanonicalVenue(id)));
   const results: NearPriceTrustItem[] = [];
   let degraded = false;
   for (const read of reads) {
@@ -48,11 +51,11 @@ export async function GET(request: Request): Promise<Response> {
       continue;
     }
     if (read.value.status !== "found") continue;
-    const evidence = resolveNearPriceTrust(read.value.venue);
+    const evidence = resolveNearPriceTrust({ ...read.value.slimVenue, prices: [] });
     if (evidence) results.push(evidence);
   }
   if (degraded) return json({ status: "degraded", collectedAt: NEAR_PRICE_TRUST_COLLECTED_DATE, results });
-  // A ready answer comes only from the bundled Venue Dataset, so the edge may
+  // A ready answer comes only from the bundled pins, so the edge may
   // hold it until the next deploy. A degraded one stays no-store.
   const ready: NearPriceTrustResponse = { status: "ready", collectedAt: NEAR_PRICE_TRUST_COLLECTED_DATE, results };
   return jsonCached(ready);

@@ -5,6 +5,7 @@ import { prepareAuthCallbackSession } from "@/lib/authCallbackClient";
 import { bindDeviceAccountOwner, markGuestTab, releaseDeviceAccountOwner } from "@/lib/deviceAccountIdentity";
 import { GUEST_PLAN_CHECK_MS, guestPlanCheckedFirst, readGuestPlanCheck } from "@/lib/guestPlanCheck";
 import { LINK_SIGN_IN_KEY, noteLinkSignIn, noteTabAttempt, noteTabSignIn } from "@/lib/guestPlanProof";
+import { PLAN_ONBOARDING_ALTERNATIVE_KEY } from "@/lib/planDraftStorage";
 import { keepPlanAtHeaderSignIn } from "@/lib/planHeaderSignIn";
 import { holdGuestPlanForLink, keepGuestPlanForSignIn, notePlanLinkOpened, PLAN_LINK_SIGN_IN_KEY, showTabPlan } from "@/lib/planSignIn";
 
@@ -58,6 +59,17 @@ it.each([["never comes", () => {}], ["names another account", () => proof("user-
     expect(sessionStorage.getItem(PLAN)).toBeNull();
   },
 );
+
+it.each(["this tab", "their own link"])("keeps an older plan that only 'Restore previous plan' still holds, when the guest signs in through %s", (door) => {
+  sessionStorage.removeItem(PLAN);
+  sessionStorage.setItem(PLAN_ONBOARDING_ALTERNATIVE_KEY, JSON.stringify({ owner: null }));
+  keepPlanAtHeaderSignIn("/plan");
+  if (door === "this tab") noteTabSignIn(sessionStorage, token("user-a"));
+  else noteTabAttempt(sessionStorage, "guest-link", Date.now() + 60 * 60_000);
+  arrive("SIGNED_IN", { user: { id: "user-a" } });
+  if (door !== "this tab") proof("user-a");
+  expect(JSON.parse(sessionStorage.getItem(PLAN_ONBOARDING_ALTERNATIVE_KEY) ?? "{}").owner).toBe("user-a");
+});
 
 it("gives a phone that slept through the wait one more", () => {
   askForLink();
