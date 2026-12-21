@@ -192,6 +192,14 @@ export function giveBackOwnerPlan(
   } catch { /* A failed return must never interrupt sign-in. */ }
 }
 
+/** False while this tab holds another Plan than the device, because another tab saved or answered since. */
+export function tabHoldsDevicePlan(local: HoldStorage | null, session: HoldStorage | null): boolean {
+  try {
+    const [device, tab] = [local, session].map((storage) => JSON.parse(storage?.getItem(PLAN_OWNER_HOLD_KEY) ?? "null") as Tab | null);
+    return !device || !tab || device.owner !== tab.owner || device.front === tab.front;
+  } catch { return true; }
+}
+
 function question(local: HoldStorage | null, session: HoldStorage | null, owner: string | null) {
   const device = local && owner ? read<Device>(local, owner) : null;
   if (!local || !owner || !device?.back || device.settled) return null;

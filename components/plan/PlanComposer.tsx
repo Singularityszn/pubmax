@@ -4232,7 +4232,10 @@ export default function PlanComposer({ starter = null, areaTimeFits = null, more
   const onboarding = hydrated && accountGeneration === 0
     && new URLSearchParams(window.location.search).get("from") === "onboarding"
     && Boolean(describeAskFromLocation().ask);
-  const waitsForOwner = planChecking || (hydrated && !identityResolved && (onboarding || (!unverified && hasOnboardingAlternative(safeSessionStorage()))));
+  const switchSaved = hydrated && !identityResolved && !unverified && hasOnboardingAlternative(safeSessionStorage());
+  // A reload forgets whose plans the switch moved. Until the check recovers, they are the device owner's.
+  if (switchSaved && identityUnavailable) setUnverified({ owner: deviceAccountOwner(safeLocalStorage()) });
+  const waitsForOwner = planChecking || switchSaved || (hydrated && !identityResolved && !unverified && onboarding);
   const records = useShownPlanRecords(hydrated, !waitsForOwner && !discarded, `${accountGeneration}:${recoveryVersion}:${ownerHold.revision}`);
   const recovery = useMemo(() => {
     if (!records || discarded) return null;

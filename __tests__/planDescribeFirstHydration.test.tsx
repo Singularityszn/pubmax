@@ -721,10 +721,12 @@ describe("PlanComposer's hydration remount", () => {
 
     await act(async () => button("Start the new request").click());
     await vi.waitFor(() => expect(generated()).not.toHaveLength(0));
-    const sent = generated().length;
+    // A reload has only storage to say whose plans the switch moved. It also starts a new request log.
+    await reload();
+    expect(host!.textContent).toContain("Your previous plan is saved.");
     await recoverCheck(account);
     expect(question()).toBeNull();
-    expect(generated()).toHaveLength(sent);
+    expect(generated()).toHaveLength(0);
     await act(async () => button("Restore previous plan").click());
     expect(host!.textContent).toContain("The Soho Arms");
   });
