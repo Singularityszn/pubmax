@@ -1,3 +1,4 @@
+import { expandUkPriceBundleRows } from "@/lib/ukPriceBundleStorage";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -13,7 +14,7 @@ const reconciliation = JSON.parse(readFileSync(join(ROOT, "data/uk_prices/site_h
 
 describe("site-harvest cider classification", () => {
   it("publishes the three cited cider pints outside beer", () => {
-    const bundle = JSON.parse(readFileSync(join(ROOT, "public/data/uk_prices/rows.json"), "utf8")) as UkPriceBundleRow[];
+    const bundle = expandUkPriceBundleRows(JSON.parse(readFileSync(join(ROOT, "public/data/uk_prices/rows.json"), "utf8"))) as UkPriceBundleRow[];
     for (const [source, label, price] of [
       ["londonbeerlab.com", "Wood For the Trees", 6],
       ["thegreatnorthernrailway.co.uk", "Fire Dancer", 5.75],
@@ -40,7 +41,7 @@ describe("site-harvest cider classification", () => {
       rows: SiteHarvestLedgerRow[];
       priceEvidence: SiteHarvestLedgerRow[];
     };
-    const bundle = JSON.parse(readFileSync(join(ROOT, "public/data/uk_prices/rows.json"), "utf8")) as UkPriceBundleRow[];
+    const bundle = expandUkPriceBundleRows(JSON.parse(readFileSync(join(ROOT, "public/data/uk_prices/rows.json"), "utf8"))) as UkPriceBundleRow[];
     for (const representation of [rows, evidence.rows, evidence.priceEvidence, bundle]) {
       const matching = representation.filter((row) => row.drinkLabel === label);
       expect(matching).toHaveLength(1);

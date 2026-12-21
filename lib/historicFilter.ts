@@ -92,17 +92,43 @@ export function heritageSourceLabel(source: string): string {
   }
 }
 
-// The citation for a pub's hook. Prefer the sourceRef of the first fact whose
-// text *is* the hook (the hook is lifted verbatim from a cited fact); fall back
-// to the first wikipedia fact with a ref, then to any fact with a ref. Returns
-// null when nothing in the record carries a link — never a fabricated URL.
-export function citationHref(pub: HistoricPub): string | null {
-  const exact = pub.facts.find((f) => f.fact === pub.hook && f.sourceRef);
-  if (exact?.sourceRef) return exact.sourceRef;
-  const wiki = pub.facts.find((f) => f.source === "wikipedia" && f.sourceRef);
-  if (wiki?.sourceRef) return wiki.sourceRef;
-  const any = pub.facts.find((f) => f.sourceRef);
-  return any?.sourceRef ?? null;
+/**
+ * Who wrote a fact's words, and what its link is. A link CITES the fact only
+ * when the linked source wrote those words. Our own seed notes and a Wikidata
+ * description carry a link for further reading, never a citation, because the
+ * linked page does not say those words.
+ */
+export type FactCredit =
+  | { kind: "cited"; source: string; href: string }
+  | { kind: "attributed"; author: string; readMore: { label: string; href: string } | null };
+
+export const OUR_NOTE = "Our note";
+
+export function isOurNote(fact: Pick<HeritageFact, "source" | "paraphrase">): boolean {
+  return fact.source === "seed" || fact.paraphrase === true;
+}
+
+export function factCredit(fact: Pick<HeritageFact, "source" | "sourceRef" | "paraphrase">): FactCredit {
+  const ours = isOurNote(fact);
+  const author = ours ? OUR_NOTE : heritageSourceLabel(fact.source);
+  const href = fact.sourceRef || null;
+  if (href && !ours && citationLabel(href) === author) {
+    return { kind: "cited", source: author, href };
+  }
+  return { kind: "attributed", author, readMore: href ? { label: citationLabel(href), href } : null };
+}
+
+/** The credit of the fact a pub's intro repeats, or null when no fact is the intro. */
+export function hookCredit(pub: Pick<HistoricPub, "hook" | "facts">): FactCredit | null {
+  const hook = pub.hook?.trim();
+  const fact = hook ? pub.facts.find((f) => f.fact.trim() === hook) : undefined;
+  return fact ? factCredit(fact) : null;
+}
+
+/** The credit as plain text, for a surface that cannot hold a link. */
+export function creditText(credit: FactCredit): string {
+  if (credit.kind === "cited") return `Cited from ${credit.source}`;
+  return credit.author === OUR_NOTE ? OUR_NOTE : `From ${credit.author}`;
 }
 
 // THE RECORD SAYS EACH THING ONCE. A pub's cited facts arrive from several
@@ -209,17 +235,20 @@ export function historicRecord(pub: Pick<HistoricPub, "hook" | "facts">): Histor
 // A short, honest label for a citation link, derived from its host rather than
 // assumed — most refs are Wikipedia, but some point at Wikidata/CAMRA/WhatPub,
 // and we name what we actually link to.
-export function citationLabel(href: string): string {
+function citationLabel(href: string): string {
   let host = "";
   try {
     host = new URL(href).host.replace(/^www\./, "");
   } catch {
     return "Source";
   }
-  if (host.includes("wikipedia.org")) return "Wikipedia";
-  if (host.includes("wikidata.org")) return "Wikidata";
-  if (host.includes("camra.org.uk")) return "CAMRA";
-  if (host.includes("whatpub.com")) return "WhatPub";
+  const matches = (domain: string) => host === domain || host.endsWith(`.${domain}`);
+  if (matches("wikipedia.org")) return "Wikipedia";
+  if (matches("wikidata.org")) return "Wikidata";
+  if (matches("historicengland.org.uk")) return "Historic England";
+  if (matches("openstreetmap.org")) return "OpenStreetMap";
+  if (matches("camra.org.uk")) return "CAMRA";
+  if (matches("whatpub.com")) return "WhatPub";
   return host;
 }
 

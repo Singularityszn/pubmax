@@ -102,15 +102,17 @@ export function routePriceLabel(totals: ReturnType<typeof routePriceTotals>): st
   return `${formatPence(totals.subtotalPence)} for ${totals.pricedStops} priced ${totals.pricedStops === 1 ? "stop" : "stops"}`;
 }
 
+/** An unmeasured report belongs on its stop, never in a subtotal or budget. */
+export function routeStopPricePence(stop: RouteViewStop, displayPrice = stop.displayPrice): number | null {
+  if (stop.selectedDrinkPriceEvidence) return null;
+  return (displayPrice === undefined ? stop.estimatedPintPricePence : displayPrice?.pence) ?? null;
+}
+
 export function routeTotals(
   stops: readonly RouteViewStop[],
   measured?: MeasuredLegMinutes,
 ): ReturnType<typeof routePriceTotals> & { walkMinutes: number | null } {
-  const prices = routePriceTotals(stops.map((stop) =>
-    stop.displayPrice === undefined
-      ? stop.selectedDrinkPriceEvidence?.pence ?? stop.estimatedPintPricePence
-      : stop.displayPrice?.pence,
-  ));
+  const prices = routePriceTotals(stops.map((stop) => routeStopPricePence(stop)));
   let walkMinutes = 0;
   for (let index = 1; index < stops.length; index += 1) {
     const leg = walkMinutesBetween(stops[index - 1]!, stops[index]!, measured);

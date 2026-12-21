@@ -62,7 +62,7 @@ export function selectListedPourObservations(
   for (const row of rows) {
     const lane = nonBeerPourLane(row.category);
     const venue = venues.get(row.venueId);
-    if (!lane || !venue || row.standing !== "listed" || !row.sourceUrl || !recent(row.observedAt)) continue;
+    if (row.menuOnly || !lane || !venue || row.standing !== "listed" || !row.sourceUrl || !recent(row.observedAt)) continue;
     const eligible = eligibleLandingNonBeerRow({
       lane, drink: row.drinkLabel ?? "", servingSize: row.servingSize,
       isNonAlcoholicDrink: isNonAlcoholicDrink(row.drinkLabel ?? ""),

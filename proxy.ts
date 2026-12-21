@@ -153,7 +153,7 @@ function servesCdnCachedDocument(pathname: string): boolean {
   return false;
 }
 
-// app/map/loading.tsx starts the stream before app/map/[city]/page.tsx can
+// The city loading boundary starts the stream before app/map/[city]/page.tsx can
 // call notFound(), and a started stream has already answered 200. So the city
 // is checked here, before the render, against the same test the page makes.
 // A rewrite answers with the status of the route it lands on. Next's own

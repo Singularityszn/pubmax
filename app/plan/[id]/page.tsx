@@ -14,6 +14,7 @@ import PlanInviteOpened from "@/components/plan/PlanInviteOpened";
 import PlanReadUnavailable from "@/components/plan/PlanReadUnavailable";
 import LastCrewInvite from "@/components/plan/LastCrewInvite";
 import SiteNav from "@/components/nav/SiteNav";
+import CompletedPlanHead from "./CompletedPlanHead";
 import Screen from "@/components/ui/screen";
 import type { PlanState } from "@/lib/plan";
 import { canonicalBundledVenueId } from "@/lib/bundledVenueAliases";
@@ -25,7 +26,6 @@ import { loadGroupedVenues } from "@/lib/venueDataset";
 import { shareVibeSlug, VIBE_SLUGS } from "@/lib/vibeChips";
 import type { VibeTally } from "@/lib/vibeTally";
 import {
-  CompletedPlanNextLink,
   CompletedPlanUsualLot,
   PlanCard,
   PlanCrew,
@@ -152,12 +152,6 @@ async function planLeadPhoto(state: PlanState): Promise<PlacePhotoData | null> {
   return areaRoutePlacePhoto(area, points);
 }
 
-const ENDING_LABEL: Record<"food" | "get_home" | "keep_going", string> = {
-  food: "found food after",
-  get_home: "headed home",
-  keep_going: "kept it going",
-};
-
 export default async function PlanPage({ params }: Props) {
   const { id } = await params;
   const read = await readPlan(id);
@@ -193,14 +187,10 @@ export default async function PlanPage({ params }: Props) {
   // server's own completion state so re-opening the plan the morning after
   // acknowledges the night and points onward to the recap, instead of stopping.
   const completed = state.plan.status === "completed" || Boolean(state.ending);
-  const endingLabel = state.ending ? ENDING_LABEL[state.ending] : null;
 
   return (
     <main id="main" className="planPage">
       <MemberPlanProvider planId={id}>
-      {/* Marks this plan as "on tonight" so the shell's Night Mode card can
-          follow it across screens (client-only pointer, no backend). */}
-      <PlanMemberNight planId={id} title={safeTitle} completed={completed} />
       <PlanInviteOpened planId={id} />
       {/* Standard site navigation — a shared plan link is many people's first
           screen; it must route onward, not dead-end on a wordmark. SiteNav
@@ -209,35 +199,18 @@ export default async function PlanPage({ params }: Props) {
       {/* The launch head (docs/design/LAUNCH_SCREENS.md): kicker, the plan's
           own safe name, one lede and ONE primary. Sending the invite is the
           primary while the night is ahead; the morning after, the recap is. */}
-      <Screen
-        as="section"
-        className="planDetailScreen"
-        kicker={completed ? "That was the night" : "Your plan"}
-        title={safeTitle}
-        titleId="plan-title"
-        lede={
-          completed ? (
-            <>
-              {preview.stopCount} {preview.stopCount === 1 ? "pub" : "pubs"}
-              {endingLabel ? `, and you ${endingLabel}` : ""}. Your private recap
-              is in your Memories. We share nothing until you approve it.
-            </>
-          ) : (
-            <>
-              {preview.stopCount} {preview.stopCount === 1 ? "pub" : "pubs"} and one
-              link.
-            </>
-          )
-        }
-        primary={
-          completed ? (
-            <Link href="/u/you#night-memories">Open your Memories</Link>
-          ) : (
-            <a href="#share">Send to the crew</a>
-          )
-        }
-        secondary={completed ? <CompletedPlanNextLink /> : <Link prefetch={false} href="/plan">Make another plan</Link>}
-      />
+      {completed ? <CompletedPlanHead title={safeTitle} stopCount={preview.stopCount} /> : (
+        <Screen
+          as="section"
+          className="planDetailScreen"
+          kicker="The plan"
+          title={safeTitle}
+          titleId="plan-title"
+          lede={<>{preview.stopCount} {preview.stopCount === 1 ? "pub" : "pubs"} and one link.</>}
+          primary={<a href="#share">Send to the crew</a>}
+          secondary={<Link prefetch={false} href="/plan">Make another plan</Link>}
+        />
+      )}
       {/* The plan as one card (PlanAstra 7.4): a member's cover, name, time,
           crew and three actions, before the route. Client-only, because only
           the capability-gated member read may name the stops and the crew;
@@ -245,7 +218,11 @@ export default async function PlanPage({ params }: Props) {
       <PlanCard planId={id} completed={completed} />
       {/* Night-crawl mode (U7): while this plan's night is on, it becomes the
           default full-screen surface on mobile and offers an inline entry
-          otherwise. Client-only gating, no new route. */}
+          otherwise. Client-only gating, no new route. It also marks this plan
+          as "on tonight" so the shell's Night Mode card can follow it across
+          screens (client-only pointer, no backend). The entry sits under the
+          card, so nothing above it moves when the night mark lands. */}
+      <PlanMemberNight planId={id} title={safeTitle} completed={completed} />
       {completed ? <CompletedPlanUsualLot /> : null}
       <div className="planPage__grid">
         <PlanSummary planId={id} initialPreview={preview} vibeTally={vibeTally} />

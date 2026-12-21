@@ -19,6 +19,8 @@ export type HeritageFact = {
   sourceRef?: string;
   /** ISO day the source was read. Kept only when it parses as a date. */
   observedAt?: string;
+  /** Our own wording of what `sourceRef` says, checked against it. The source supports it but did not write it. */
+  paraphrase?: true;
 };
 
 // The only sources we render. An entry with any other (or missing) source is
@@ -68,6 +70,7 @@ export function sanitizeHeritageFacts(raw: unknown): HeritageFact[] {
     if (sourceRef) clean.sourceRef = sourceRef;
     const observedAt = typeof record.observedAt === "string" ? record.observedAt.trim() : "";
     if (observedAt && Number.isFinite(Date.parse(observedAt))) clean.observedAt = observedAt;
+    if (record.paraphrase === true) clean.paraphrase = true;
     out.push(clean);
   }
   return out;

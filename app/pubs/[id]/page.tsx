@@ -1,6 +1,5 @@
 import { listedZeroDrink } from "@/lib/listedZeroDrink";
 import { formatObservedDate } from "@/lib/dataFreshnessFormat";
-import { effectiveBeerServing } from "@/lib/beerPintServing";
 import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
 import type { Metadata, Route } from "next";
 import Link from "next/link";
@@ -12,7 +11,7 @@ import NearbyPubs, { nearbyPubs } from "./NearbyPubs";
 
 import { displayDrinkName } from "@/components/listing/displayCase";
 import DataCreditsLink from "@/components/legal/DataCreditsLink";
-import PriceBadge, { PintPriceBadge } from "@/components/PriceBadge";
+import { PintPriceBadge } from "@/components/PriceBadge";
 import { LedgerLiveProvider } from "@/components/ledger/LedgerLive";
 import VenueImage from "@/components/media/VenueImage";
 import SiteNav from "@/components/nav/SiteNav";
@@ -33,23 +32,24 @@ import VenueReadUnavailable from "@/components/venue/VenueReadUnavailable";
 
 import LastOrdersBellSlot from "@/components/wild/LastOrdersBellSlot";
 import { BRAND_NAME } from "@/lib/brandNaming";
-import { categoryLabel, isDrinkCategory } from "@/lib/drinks";
+import { branchMenuWithPints, DrinkPricesSection, pintsOutsideMenu } from "./DrinkPricesSection";
 import { CITIES, pointInCityBounds } from "@/lib/cities";
 import { searchableLondonMenu } from "@/lib/londonMenuSearch.server";
 import { PLAN_MANUAL_ENTRY_HREF } from "@/lib/mapArrivalParams";
 import { planPubReturnPath } from "@/lib/planAccountGate";
-import { pubDrinkAnchor } from "@/lib/pubDrinkAnchor.server";
 import { cityIdFromVenueId, isNationalBaseVenueId } from "@/lib/cityVenueIds";
 import { canonicalOsmId } from "@/lib/harvestFold";
 import { readPublishedPubPrice } from "@/lib/publishedPubPrice.server";
 
 import { isLondonVenueId, LONDON_VENUE_ID_PREFIX } from "@/lib/londonVenueShards";
 import { formatSelectionHint } from "@/lib/mapSelectionHistory";
-import { authoritativeBundleRows } from "@/lib/ukPriceBundle";
+import { isListedMenuRow } from "@/lib/ukPriceBundle";
 import { ukPriceBundleRowsFor } from "@/lib/ukPriceBundle.server";
 import { getListedBuilding } from "@/lib/heritageListings";
 import { priceBandLabel, type PriceBand } from "@/lib/priceBand";
 import { pintDisplayName, pubPintRows } from "@/lib/pubPintRows";
+import { pintShareCardVenue, pintShareMetadata, PINT_SHARE_CARD_PARAM } from "@/lib/pintShare";
+import { pubPagePintShare } from "@/lib/pintShare.server";
 import { lookupUkBasePub } from "@/lib/ukBaseIndex";
 import { ukBaseIdFor, type UkBasePub } from "@/lib/ukBasePubs";
 import { lookupCanonicalVenueId } from "@/lib/venueAliases";
@@ -129,10 +129,12 @@ function shortlistAreaForVenue(venue: Venue) {
 // Metadata and the visible drink list must use the same read within a request.
 const resolvePublishedPrice = cache(async (venue: Venue) => {
   const record = await readPublishedPubPrice(venue);
-  const pints = pubPintRows(venue.prices);
+  const recorded = pubPintRows(venue.prices);
+  const branchMenu = branchMenuWithPints(record.prices.rows, recorded);
+  const pints = branchMenu ? recorded : pintsOutsideMenu(record.prices.rows, recorded);
   const shownPints = pints.slice(0, SHOWN_PINTS);
   const zero = record.prices.status === "ready" ? listedZeroDrink(record.prices.rows) : null;
-  return { ...record, zero, shownPints, more: pints.length - shownPints.length };
+  return { ...record, zero, branchMenu, shownPints, more: pints.length - shownPints.length };
 });
 
 const lookupPubPage = cache(async (id: string): Promise<VenueDetailLookupResult | { status: "base"; pub: UkBasePub }> => {
@@ -154,62 +156,12 @@ const lookupPubPage = cache(async (id: string): Promise<VenueDetailLookupResult 
   return { status: "base", pub };
 });
 
-function DrinkPricesSection({ prices, mapLink, hasPriceRecord = false }: {
-  mapLink?: { venueName: string; href: Route };
-  prices: Awaited<ReturnType<typeof ukPriceBundleRowsFor>>;
-  /** The page's Price record says whether the pub has a price, so this section never repeats that it has none. */
-  hasPriceRecord?: boolean;
-}) {
-  const seen = new Set<string>();
-  const anchors = new Set<string>();
-  const rows = authoritativeBundleRows(prices.rows).flatMap((row) => {
-    const name = row.drinkLabel ?? (isDrinkCategory(row.category) ? categoryLabel(row.category) : row.category);
-    const size = effectiveBeerServing(row.category, row.servingSize ?? null, row.drinkLabel);
-    const serving = size && size.toLowerCase() !== "unknown" && size.toLowerCase() !== name.trim().toLowerCase() ? size : null;
-    const price = formatPrice(row.priceGbp);
-    const key = JSON.stringify([name, serving?.toLowerCase(), price]);
-    if (seen.has(key)) return [];
-    seen.add(key);
-    const anchor = pubDrinkAnchor(name, serving, price);
-    const id = anchors.has(anchor) ? undefined : anchor;
-    anchors.add(anchor);
-    return [{ id, name, serving, price }];
-  });
-  if (prices.status !== "unavailable" && rows.length === 0 && hasPriceRecord) return null;
-  return (
-    <section className="pubPage__section pubPage__drinks" aria-labelledby="pub-drinks-title">
-      <h2 id="pub-drinks-title">Drink prices</h2>
-      {rows.length > 0 && mapLink && (
-        <Link<string> className="pubPage__action pubPage__drinkMap" data-pub-action="map" href={mapLink.href} prefetch={false}>
-          See {mapLink.venueName} on the map
-        </Link>
-      )}
-      {prices.status === "unavailable" ? (
-        <p role="status">The price record did not answer just now.</p>
-      ) : rows.length === 0 ? (
-        <p>No drink prices here yet.</p>
-      ) : (
-        <ul className="pubPage__pints">
-          {rows.map(({ id, name, serving, price }, index) => (
-            <li key={index} id={id}>
-              <div>
-                <span>{name}</span>
-                {serving ? <p>{serving}</p> : null}
-              </div>
-              <PriceBadge>{price}</PriceBadge>
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
-  );
-}
-
 function PubPriceSections({ venueId, record }: {
   venueId: string;
   record: Awaited<ReturnType<typeof resolvePublishedPrice>>;
 }) {
-  const { prices, shownPints, more } = record;
+  const { prices, shownPints, more, branchMenu } = record;
+  if (branchMenu) return <DrinkPricesSection prices={prices} branchMenu={branchMenu} hasPriceRecord />;
   return (
     <>
       <DrinkPricesSection prices={prices} hasPriceRecord />
@@ -247,7 +199,7 @@ function formatRecordedPriceDay(day: string | null, full = false): string | null
 }
 
 function pubPriceLink(prices: Awaited<ReturnType<typeof ukPriceBundleRowsFor>>, hasPints = false) {
-  if (prices.status === "ready" && authoritativeBundleRows(prices.rows).length > 0) {
+  if (prices.status === "ready" && prices.rows.some(isListedMenuRow)) {
     return <a data-pub-action="prices" href="#pub-drinks-title">Drink prices</a>;
   }
   return hasPints ? <a data-pub-action="prices" href="#pub-pints-title">Pint prices</a> : null;
@@ -356,12 +308,12 @@ function menuExamples(rows: readonly UkPriceBundleRow[]) {
 }
 
 async function pubSearchDetails(venue: Venue, location: string) {
-  const { shownPints, publishedPrice, prices, zero } = await resolvePublishedPrice(venue);
+  const { shownPints, publishedPrice, prices, zero, branchMenu } = await resolvePublishedPrice(venue);
   const pint = publishedPrice.publishedPint;
   const day = formatRecordedPriceDay(pint?.observedOn ?? null, true);
-  const rows = prices.status === "ready" ? authoritativeBundleRows(prices.rows) : [];
+  const rows = prices.status === "ready" ? prices.rows.filter(isListedMenuRow) : [];
   const hasPints = shownPints.length > 0 || Boolean(pint);
-  const labels = shownPints.map((row) => row.name);
+  const labels = branchMenu ? [] : shownPints.map((row) => row.name);
   if (!labels.length && pint?.pintName) labels.push(pintDisplayName(pint.pintName));
   const names = labels.filter((name) =>
     name.length <= 30 && !/[!\u2014]/.test(name) && headlineDrink(name)
@@ -393,7 +345,12 @@ async function pubSearchDetails(venue: Venue, location: string) {
 
 const basePubPrices = cache(ukPriceBundleRowsFor);
 
-export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+function requestsPintCard(query: Awaited<PageProps["searchParams"]>, id: string) {
+  const card = query?.[PINT_SHARE_CARD_PARAM];
+  return !!pintShareCardVenue(typeof card === "string" ? card : null, id);
+}
+
+export async function generateMetadata({ params, searchParams }: PageProps): Promise<Metadata> {
   const { id } = await params;
   const closure = confirmedPubClosure(id);
   if (closure) {
@@ -431,6 +388,10 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     };
   }
   const { venue } = read;
+  const canonical = `/pubs/${encodeURIComponent(venue.id)}`;
+  if (requestsPintCard(await searchParams, venue.id)) {
+    return { ...pintShareMetadata(venue.id, venue), alternates: { canonical } };
+  }
   const area = venueAreaLabel(venue);
   const postcode = mapSearchPostcode(venue.address);
   const location = [area, postcode].filter(part => part && !venue.name.toLowerCase().includes(part.toLowerCase())).join(" ");
@@ -443,7 +404,6 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const description = listing ? `${summary} ${listing.fact}` : summary;
   const fallback = listing ? `Grade ${listing.grade} listed` : `${venueKindLabel(venue.kind)} on the map`;
   const subject = venue.menuUrl ? menuTitle : hasPints ? "Pint prices" : hasDrinks ? "Drink prices" : fallback;
-  const canonical = `/pubs/${encodeURIComponent(venue.id)}`;
   const cardTitle = `${venue.name} · ${BRAND_NAME}`;
   const images = venue.imageUrl ? [{ url: venue.imageUrl, alt: venue.name }] : [];
   return {
@@ -503,12 +463,13 @@ export default async function PubPage({ params, searchParams }: PageProps) {
   }
   if (read.status !== "found") notFound();
   const { venue } = read;
-  redirectLegacyVenuePage(venue.id, await searchParams);
+  const query = await searchParams;
+  redirectLegacyVenuePage(venue.id, query);
   redirectMergedVenueId("/pubs", id, venue.id);
-  return renderPub(venue);
+  return renderPub(venue, requestsPintCard(query, venue.id));
 }
 
-async function renderPub(venue: Venue) {
+async function renderPub(venue: Venue, pintCard: boolean) {
   const pageUrl = `/pubs/${encodeURIComponent(venue.id)}`;
   const [listed, record, nearby] = await Promise.all([
     getListedBuilding(venue.id), resolvePublishedPrice(venue), nearbyPubs(venue),
@@ -521,6 +482,7 @@ async function renderPub(venue: Venue) {
   const { priceVenue, bundle, publishedPrice, prices, shownPints } = record;
   const priceLink = pubPriceLink(prices, shownPints.length > 0);
   const listedPint = publishedPrice.publishedPint;
+  const sharedPint = pintCard ? await pubPagePintShare(venue, record) : null;
   const band = venue.priceBand === undefined ? null : BANDS[venue.priceBand];
   const hours = venue.openingHours;
   const story = venueStory(venue);
@@ -546,6 +508,12 @@ async function renderPub(venue: Venue) {
           titleId="pub-title"
           answer={
             <div className="pubPage__answer">
+              {sharedPint && sharedPint.priceGbp !== listedPint?.priceGbp ? (
+                <div className="pubPage__price">
+                  <PintPriceBadge size="display" priceGbp={sharedPint.priceGbp} venueId={venue.id} />
+                  <p className="pubPage__priceLabel">Shared pint</p>
+                </div>
+              ) : null}
               {listedPint && <PubPintHeading venueId={venue.id} {...listedPint} />}
               {isPub && <PubPageActions key={venue.id} pub={{
                 id: venue.id, name: venue.name, latitude: venue.latitude, longitude: venue.longitude,

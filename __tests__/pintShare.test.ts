@@ -77,14 +77,15 @@ describe("the share text", () => {
 });
 
 describe("the share link and its card", () => {
-  it("is the pub's own map link, asking for the pint card, with no figure in it", () => {
+  it("opens the pub page with the pint preview and no price in the link", () => {
     const url = pintShareUrl("venue-crosse-keys");
-    expect(url).toBe(`/map?sel=venue-crosse-keys&${PINT_SHARE_CARD_PARAM}=${PINT_SHARE_CARD_VALUE}`);
+    expect(url).toBe(`/pubs/venue-crosse-keys?${PINT_SHARE_CARD_PARAM}=${PINT_SHARE_CARD_VALUE}`);
     expect(url).not.toMatch(/2\.99|price|publisher/);
   });
 
-  it("takes the /map document twin, because its preview differs", () => {
-    expect(mapRequestNeedsDocumentTwin(pintShareUrl("venue-crosse-keys").split("?")[1]!)).toBe(true);
+  it("preserves the map document for existing share links", () => {
+    expect(mapRequestNeedsDocumentTwin("sel=venue-crosse-keys&card=pint")).toBe(true);
+    expect(pintShareUrl("venue-mcr-abc")).toBe("/pubs/venue-mcr-abc?card=pint");
   });
 
   it("points the card at the venue id only", () => {
@@ -247,7 +248,7 @@ describe("sharePint: the OS sheet first, then the clipboard", () => {
     expect(shareFn).toHaveBeenCalledWith({
       title: "The Crosse Keys",
       text: "£2.99 a pint at The Crosse Keys.",
-      url: "https://pubmaxxing.com/map?sel=venue-crosse-keys&card=pint",
+      url: "https://pubmaxxing.com/pubs/venue-crosse-keys?card=pint",
     });
     expect(track).toHaveBeenCalledWith("content_shared", { channel: "native", surface: "pint" });
   });
@@ -263,7 +264,7 @@ describe("sharePint: the OS sheet first, then the clipboard", () => {
     });
     expect(outcome).toBe("copied");
     expect(writeText).toHaveBeenCalledWith(
-      "£2.99 a pint at The Crosse Keys. https://pubmaxxing.com/map?sel=venue-crosse-keys&card=pint",
+      "£2.99 a pint at The Crosse Keys. https://pubmaxxing.com/pubs/venue-crosse-keys?card=pint",
     );
     expect(track).toHaveBeenCalledWith("content_shared", { channel: "copy", surface: "pint" });
   });

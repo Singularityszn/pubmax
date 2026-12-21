@@ -5,12 +5,13 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from "
 
 import { afterPinsVisible } from "@/lib/performanceMarks";
 import { getOpenEarlyDetail } from "@/components/map/getOpenEarlyDetail";
-import { loadMapCanvas } from "@/components/map/loadMapCanvas";
+import { loadMapCanvas, loadMobileMapShell } from "@/components/map/loadMapCanvas";
+import { loadVenueSheet } from "@/components/map/loadVenueSheet";
 import MapLoadingSkeleton from "@/components/map/MapLoadingSkeleton";
 import { MapPricesReadContext } from "@/components/map/mapPricesReadContext";
 import { BoroughBoundsContext } from "@/components/map/boroughBoundsContext";
 import type { BoroughBounds } from "@/lib/queryBoroughBounds";
-import { shouldWarmMapIntent, warmCityMapFirstPaint, warmMapFirstPaint } from "@/lib/mapWarmup";
+import { mapPanelWarmup, opensOnPhoneMap, shouldWarmMapIntent, warmCityMapFirstPaint, warmMapFirstPaint } from "@/lib/mapWarmup";
 import { resolveMapDisplayName } from "@/lib/mapDisplayName";
 import type { CityId } from "@/lib/cities";
 import { DEFAULT_CITY_ID, getCity } from "@/lib/cities";
@@ -35,21 +36,21 @@ import "@/components/mobile/exploreMapDock.css";
 const MapSkeletonCityContext = createContext<string>("");
 
 function DynamicMapSkeleton() {
-  return (
-    <MapLoadingSkeleton
-      cityDisplayName={useContext(MapSkeletonCityContext)}
-      pricesReadLine={useContext(MapPricesReadContext)}
-    />
-  );
+  return <MapLoadingSkeleton cityDisplayName={useContext(MapSkeletonCityContext)} />;
 }
 
 // Start the map code while React hydrates. Fair Pint keeps its drag handoff.
 if (typeof window !== "undefined") {
   // The opening canvas can show its pins before LazyVenueInspector loads.
   afterPinsVisible(() => {
-    if (!shouldWarmMapIntent(navigator)) return;
+    if (document.hidden || mapPanelWarmup(navigator) !== "parallel") return;
+    // A phone pin opens a price preview first. A press can prepare the full sheet.
+    if (opensOnPhoneMap()) {
+      void loadMobileMapShell().catch(() => {});
+    } else {
+      void loadVenueSheet().catch(() => {});
+    }
     void import("@/components/map/VenuePeekPintPrice").catch(() => {});
-    void import("@/components/map/VenueInspector").catch(() => {});
   });
   const path = window.location.pathname;
   if (path === "/map" || path === "/map/") {
@@ -101,10 +102,7 @@ type PubMaxingShellProps = {
   ukNationalBrowse?: boolean;
   /** The published fare-zone medians (`loadZonePintIndex`), so every surface prints one figure per zone. */
   zonePintIndex?: ZonePintIndex | null;
-  /**
-   * The city's price caption, built by the page on the server.
-   * Both loading screens print it; null prints nothing.
-   */
+  /** The London zone comparison for the search guides. */
   pricesReadLine?: string | null;
 };
 
@@ -131,7 +129,7 @@ export default function PubMaxingShell({
     const warmPanel = () => {
       if (!getOpenEarlyDetail()) return;
       document.removeEventListener("toggle", warmPanel, true);
-      void import("@/components/map/VenueInspector").catch(() => {});
+      void loadVenueSheet().catch(() => {});
     };
     document.addEventListener("toggle", warmPanel, true);
     warmPanel();

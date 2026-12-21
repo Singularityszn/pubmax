@@ -1,8 +1,7 @@
 "use client";
 
-import { useContext, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 
-import { MapPricesReadContext } from "@/components/map/mapPricesReadContext";
 import { MapRecoveryPanel, useMapRecovery } from "@/components/map/MapRecovery";
 import PintLoader from "@/components/ui/pint-loader";
 import {
@@ -24,7 +23,6 @@ export default function MapLoadingFrame({
   openingLocationPromptActive?: boolean;
 }) {
   const [slow, setSlow] = useState(false);
-  const pricesRead = useContext(MapPricesReadContext);
   const hasRecovery = useMapRecovery();
 
   useEffect(() => {
@@ -38,8 +36,6 @@ export default function MapLoadingFrame({
       role="status"
       aria-busy="true"
       aria-live="polite"
-      // Accessible name stays literal on purpose: the visible line below
-      // carries the dry aside, the announced one states the fact.
       aria-label={`Loading the ${mapDisplayName} pub map.`}
     >
       {/* A plain field, the pint glass and its one line. The frame used to
@@ -48,15 +44,11 @@ export default function MapLoadingFrame({
           to be it. */}
       <div className="mapLoadingCopy">
         <PintLoader size="sm" />
-        <div className="mapLoadingLines">
-          <span>
-            {openingLocationPromptActive
-              ? "Using your location to find nearby pints."
-              : mapLoadingPrimaryLine(mapDisplayName)}
-          </span>
-          {slow ? <span className="mapLoadingSlow">{MAP_LOADING_SLOW_LINE}</span> : null}
-          {pricesRead ? <span className="mapLoadingReads">{pricesRead}</span> : null}
-        </div>
+        <span className={slow ? "mapLoadingSlow" : undefined}>
+          {openingLocationPromptActive
+            ? "Using your location to find nearby pints."
+            : slow ? MAP_LOADING_SLOW_LINE : mapLoadingPrimaryLine(mapDisplayName)}
+        </span>
       </div>
       {/* Decorative: this sits inside a polite live region, and a stepping
           aria-valuenow would announce the same load four more times over the

@@ -5,6 +5,7 @@
 // be a modelled price wearing the authority of an observed one, so the reader
 // splits the two. These are the cases that hold that line.
 
+import { expandUkPriceBundleRows } from "@/lib/ukPriceBundleStorage";
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 
@@ -15,6 +16,7 @@ import {
   bundleRowSupersedes,
   bundleRowsByVenue,
   ukPriceBundleCollectKey,
+  ukPriceBundleStorageRow,
   isUkPriceBundleLane,
   isValidUkPriceBundleRow,
   parseUkPriceBundleRows,
@@ -53,6 +55,29 @@ const estimate: UkPriceBundleRow = {
 };
 
 describe("what a bundle row owes", () => {
+  it("omits only null estimate placeholders from listed prices on disk", () => {
+    const source = { ...listed, name: null, publisher: null, drinkLabel: "Lager", servingSize: "Pint" };
+    const withBasis = { ...source, basis: "retained" };
+    const withSample = { ...source, sampleSize: 3 };
+    const rows = [source, estimate, withBasis, withSample];
+    const raw = JSON.parse(JSON.stringify(rows.map(ukPriceBundleStorageRow)));
+    expect(raw[0]).not.toHaveProperty("basis");
+    expect(raw[0]).not.toHaveProperty("sampleSize");
+    expect(raw[1]).toStrictEqual(estimate);
+    expect(raw[2]).not.toHaveProperty("sampleSize");
+    expect(raw[3]).not.toHaveProperty("basis");
+    expect(parseUkPriceBundleRows(raw)).toStrictEqual(rows);
+    expect(source).toMatchObject({ basis: null, sampleSize: null });
+  });
+
+  it("restores omitted estimate placeholders only on valid listed rows", () => {
+    const full = { ...listed, drinkLabel: "Guinness", servingSize: "Half pint" };
+    const wire = { ...full, basis: undefined, sampleSize: undefined };
+    const raw = JSON.parse(JSON.stringify([wire, estimate, { ...wire, sourceUrl: null },
+      { ...estimate, basis: undefined }, { ...estimate, sampleSize: undefined }]));
+    expect(parseUkPriceBundleRows(raw)).toStrictEqual([full, estimate]);
+  });
+
   it("retains otherwise valid prices with missing, invalid or future dates", () => {
     for (const observedAt of [undefined, "invalid", "2999-01-01"]) {
       const row = { ...listed, category: "wine", drinkLabel: "House wine", observedAt };
@@ -196,7 +221,7 @@ describe("which rows a surface may treat as a fact", () => {
       .trim()
       .split("\n")
       .map((line) => JSON.parse(line));
-    const published: UkPriceBundleRow[] = JSON.parse(readFileSync("public/data/uk_prices/rows.json", "utf8"));
+    const published = expandUkPriceBundleRows(JSON.parse(readFileSync("public/data/uk_prices/rows.json", "utf8"))) as UkPriceBundleRow[];
     const evidence = [
       ["https://www.spreadeaglewandsworth.co.uk/food-drinks/", 5.4, "Raspberry Elderflower, apple juice, Fever-Tree raspberry & orange blossom soda"],
       ["https://www.kingsarmsoxford.co.uk/food-drink/", 4.85, ".85 Elderflower & Raspberry Orange Blossom, Raspberry, Elderflower, Soda 88kcal"],
@@ -230,7 +255,7 @@ describe("which rows a surface may treat as a fact", () => {
       .trim()
       .split("\n")
       .map((line) => JSON.parse(line));
-    const published: UkPriceBundleRow[] = JSON.parse(readFileSync("public/data/uk_prices/rows.json", "utf8"));
+    const published = expandUkPriceBundleRows(JSON.parse(readFileSync("public/data/uk_prices/rows.json", "utf8"))) as UkPriceBundleRow[];
     const evidence = [
       ["https://www.theploughstjohnshill.co.uk/the-bar/", "gin", 9, "0% Tropical Negroni Three Spirit Livener, Lyres Italian Spritz, Tanqueray 0.0%"],
       ["https://www.theploughstjohnshill.co.uk/the-bar/", "shot", 12, "1.50 Picante Spritz Altos Plata tequila, Beesou honey, green chilli, lime, soda"],
@@ -402,7 +427,7 @@ describe("which rows a surface may treat as a fact", () => {
   });
 
   it("lists Venue 5's draught pint, not the bottles its menu prints below it", () => {
-    const published: UkPriceBundleRow[] = JSON.parse(readFileSync("public/data/uk_prices/rows.json", "utf8"));
+    const published = expandUkPriceBundleRows(JSON.parse(readFileSync("public/data/uk_prices/rows.json", "utf8"))) as UkPriceBundleRow[];
     const venue = published.filter((row) => row.sourceUrl === "https://venue5.com/drinks-menu/");
     // "Bottle Beer" heads Peroni, Budweiser, Corona and Desperados at £4.95;
     // the draught list above it runs from Guinness at £5.75 to £6.20.
@@ -411,7 +436,7 @@ describe("which rows a surface may treat as a fact", () => {
   });
 
   it("models an estimate only under a pub's current id, never one the alias map retired", () => {
-    const published: UkPriceBundleRow[] = JSON.parse(readFileSync("public/data/uk_prices/rows.json", "utf8"));
+    const published = expandUkPriceBundleRows(JSON.parse(readFileSync("public/data/uk_prices/rows.json", "utf8"))) as UkPriceBundleRow[];
     const retired = JSON.parse(readFileSync("public/data/venue_id_aliases.json", "utf8")).aliases;
     const estimates = published.filter((row) => row.lane === "estimate");
     expect(estimates.length).toBeGreaterThan(30_000);
@@ -571,7 +596,13 @@ describe("which price a reader is handed for one pub and one drink", () => {
     const beer = (venueId: string) => published.filter((row) => row.venueId === venueId && row.category === "beer" && row.standing === "listed");
     // The Bull's Head printed a £12 Negroni, and The Bell Inn a £2.20 Baby Guinness shot.
     expect(beer("venue-ege2qq")).toEqual([]);
-    expect(beer("venue-uk-w343053676")).toEqual([]);
+    // The same pub now has separately listed, explicitly measured beers.
+    const bell = beer("venue-uk-w343053676");
+    expect(bell.some((row) => row.priceGbp === 2.2 || /baby guinness/i.test(row.drinkLabel ?? ""))).toBe(false);
+    expect(bell).toContainEqual(expect.objectContaining({
+      publisher: "WhoozGot", sourceUrl: "https://whoozgot.com/venue/the-bell-inn",
+      drinkLabel: "Budweiser", servingSize: "Pint", priceGbp: 3,
+    }));
   });
 
   it("takes the cheapest DIFFERENT drink of one reading, and the dearer line of one drink", () => {
@@ -622,7 +653,7 @@ describe("which price a reader is handed for one pub and one drink", () => {
 });
 
 it("preserves older differently named prices when a later menu extract omits them", () => {
-  const bundle = JSON.parse(readFileSync("public/data/uk_prices/rows.json", "utf8")) as UkPriceBundleRow[];
+  const bundle = expandUkPriceBundleRows(JSON.parse(readFileSync("public/data/uk_prices/rows.json", "utf8"))) as UkPriceBundleRow[];
   const pageRows = bundle.filter((row) => row.lane === "site-harvest" &&
     row.sourceUrl === "https://www.smallbeern8.co.uk/drinks");
   expect(pageRows).toContainEqual(expect.objectContaining({
@@ -637,4 +668,25 @@ it("withdraws the Pressure Drop online-shop row without discarding other drinks"
   const shop = { ...listed, lane: "site-harvest" as const, category: "beer" as const, sourceUrl: "https://pressuredropbrewing.co.uk/collections/beers", priceGbp: 3.85, drinkLabel: "Pale Fire 4.8% Pale Ale Pale Fire 4.8% Pale Ale" };
   const another = { ...shop, priceGbp: 6, drinkLabel: "Other beer" };
   expect(authoritativeBundleRows([shop, another])).toEqual([another]);
+});
+
+it("keeps the Fordwich Arms sample drinks out of ordinary prices and preserves other readings", () => {
+  const sample = {
+    ...listed, venueId: "venue-uk-w188821488", name: "Fordwich Arms", priceGbp: 15, servingSize: "Not stated",
+    sourceUrl: "https://fordwicharms.co.uk/", publisher: "fordwicharms.co.uk", observedAt: "2026-12-19T15:49:00.163Z",
+  };
+  for (const [drinkLabel, category] of [
+    ["2021 Fordwich Arms Reserve", "other"], ["Whiskey Apple", "cocktail"], ["Lemon Drop", "cocktail"],
+  ] as const) {
+    const quote = { ...sample, drinkLabel, category };
+    expect(authoritativeBundleRows([quote])).toEqual([]);
+    expect(bundlePricesForCategory([quote], category).listed).toBeNull();
+    for (const change of [
+      { priceGbp: 14 }, { sourceUrl: "https://fordwicharms.co.uk/drinks/" }, { observedAt: "2026-12-20" },
+      { servingSize: "125ml" }, { drinkLabel: "A different drink" }, { venueId: "another-pub" },
+    ]) {
+      const independent = { ...quote, ...change };
+      expect(authoritativeBundleRows([quote, independent])).toEqual([independent]);
+    }
+  }
 });

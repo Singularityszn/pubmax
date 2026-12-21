@@ -1,12 +1,12 @@
 {
   "source": "PubWatch UK",
   "sourceId": "pubwatch-uk",
-  "readAt": "2026-12-18T13:18:33.932Z",
+  "readAt": "2026-12-19T10:48:30.315Z",
   "counts": {
-    "pagesRead": 2106,
-    "pricedPages": 262,
+    "pagesRead": 2108,
+    "pricedPages": 264,
     "droppedUnnamed": 0,
-    "rows": 803
+    "rows": 808
   },
   "rows": [
     {
@@ -7698,6 +7698,51 @@
       "servingSize": "Pint",
       "priceGbp": 4,
       "observedAt": "2026-12-15"
+    },
+    {
+      "venueId": "venue-uk-n8390791314",
+      "sourceUrl": "https://pubwatchuk.co.uk/yorkshire/venue/rural-halifax--k-benhavn--n8390791314",
+      "priceGbp": 5.2,
+      "observedAt": "2026-12-15",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint"
+    },
+    {
+      "venueId": "venue-uk-w323322612",
+      "sourceUrl": "https://pubwatchuk.co.uk/north-west/venue/rural-grasmere--the-distiller-s-arms--w323322612",
+      "priceGbp": 6.7,
+      "observedAt": "2026-12-15",
+      "category": "beer",
+      "drinkLabel": "Lager",
+      "servingSize": "Pint"
+    },
+    {
+      "venueId": "venue-uk-w323322612",
+      "sourceUrl": "https://pubwatchuk.co.uk/north-west/venue/rural-grasmere--the-distiller-s-arms--w323322612",
+      "priceGbp": 4.5,
+      "observedAt": "2026-12-15",
+      "category": "beer",
+      "drinkLabel": "Pale Ale & IPA",
+      "servingSize": "Pint"
+    },
+    {
+      "venueId": "venue-uk-w323322612",
+      "sourceUrl": "https://pubwatchuk.co.uk/north-west/venue/rural-grasmere--the-distiller-s-arms--w323322612",
+      "priceGbp": 4.5,
+      "observedAt": "2026-12-15",
+      "category": "beer",
+      "drinkLabel": "Ale & Bitter",
+      "servingSize": "Pint"
+    },
+    {
+      "venueId": "venue-uk-w323322612",
+      "sourceUrl": "https://pubwatchuk.co.uk/north-west/venue/rural-grasmere--the-distiller-s-arms--w323322612",
+      "priceGbp": 4.5,
+      "observedAt": "2026-12-15",
+      "category": "other",
+      "drinkLabel": "Cider",
+      "servingSize": "Pint"
     }
   ]
 }

@@ -3,6 +3,10 @@
 import { createElement, useEffect, useState, type ComponentProps } from "react";
 
 import { lazyPanel } from "@/components/map/lazyPanel";
+import { loadVenueControls, loadVenueOverview, loadVenueSheet } from "@/components/map/loadVenueSheet";
+import { mapPanelWarmup, opensOnPhoneMap } from "@/lib/mapWarmup";
+import { warmVenueDetail } from "@/lib/warmVenueDetail";
+import { afterPinsVisible } from "@/lib/performanceMarks";
 import { PRICE_PENDING_LINE } from "@/lib/venuePriceLane";
 import type { LandmarkStoryHead as StoryHead } from "@/components/map/LandmarkStoryBody";
 import type { LogIntentFallback as LogFallback } from "@/components/map/pubmap/LogIntentFallback";
@@ -41,11 +45,33 @@ const preloadLogIntentFallback = () => LogIntentFallback.preload().finally(() =>
   logIntentFallbackSettled = true;
 });
 
-/** Fetch every intent panel so a first tap does not wait on the network. */
-export function warmIntentPanels(): void {
-  for (const load of [plannerPanel, peekPintPrice, landmarkStory, preloadLogIntentFallback]) {
-    void load().catch(() => {});
-  }
+export function warmVenueOnIntent(id: string): void {
+  if (document.hidden || mapPanelWarmup(navigator) === "off") return;
+  void warmVenueDetail(id);
+  void loadVenueSheet().catch(() => {});
+}
+
+/** An explicit tap always imports its panel directly, even during a slow warmup. */
+export function warmIntentPanels(): () => void {
+  let cancelled = false;
+  const mode = () => cancelled || document.hidden ? "off" : mapPanelWarmup(navigator);
+  const warm = async () => {
+    if (mode() === "off") return;
+    if (mode() === "parallel") {
+      await Promise.allSettled([plannerPanel(), peekPintPrice(), landmarkStory(), preloadLogIntentFallback()]);
+      if (mode() === "parallel" && opensOnPhoneMap()) {
+        void import("../inspector/venueSheetStyles").catch(() => {});
+      }
+      return;
+    }
+    const detail = opensOnPhoneMap() ? [] : [loadVenueControls, loadVenueOverview];
+    for (const load of [peekPintPrice, ...detail, plannerPanel, preloadLogIntentFallback, landmarkStory]) {
+      if (mode() === "off") return;
+      await load().catch(() => {});
+    }
+  };
+  const cancel = afterPinsVisible(() => { void warm(); });
+  return () => { cancelled = true; cancel(); };
 }
 
 /**

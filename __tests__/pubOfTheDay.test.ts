@@ -303,7 +303,7 @@ describe("the shipped historic index", () => {
     // description written beside a name being read as a claim about a venue.
     expect(
       card ? card.reason.toLowerCase() : "",
-    ).toContain(card ? card.pubName.replace(/^The /, "").toLowerCase().slice(0, 5) : "");
+    ).toContain(card ? card.pubName.replace(/^The /, "").replace(/&/g, "and").toLowerCase().slice(0, 5) : "");
 
     const sunInn = rows.find((row) => row.name === "Sun Inn");
     if (sunInn) {
@@ -311,14 +311,20 @@ describe("the shipped historic index", () => {
     }
   });
 
-  it("keeps a fortnight of distinct picks, so the card is not one stuck pub", () => {
+  it("rotates through every eligible pub before one repeats", () => {
+    // Only a sentence its source supports may headline, and the shipped pool
+    // is smaller than a fortnight. The floor is the shipped pool: raise it when
+    // the pool grows. The rotation must reach every eligible pub, up to a
+    // fortnight of distinct picks.
+    const eligible = rows.filter((row) => judgePubOfTheDay(row).ok).length;
+    expect(eligible).toBeGreaterThanOrEqual(9);
     const seen = new Set<string>();
     for (let day = 0; day < 14; day += 1) {
       const card = pickPubOfTheDay(rows, new Date(NOW.getTime() + day * DAY_MS));
       expect(card).not.toBeNull();
       if (card) seen.add(card.venueId);
     }
-    expect(seen.size).toBe(14);
+    expect(seen.size).toBe(Math.min(14, eligible));
   });
 
   it("names a reason for every refusal, so a person can fix the record", () => {

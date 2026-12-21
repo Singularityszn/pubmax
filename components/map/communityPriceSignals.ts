@@ -6,6 +6,7 @@ import {
   type CommunityPrice,
   type RecordedPriceFields,
 } from "@/lib/communityPrice";
+import { observationOrder } from "@/lib/priceObservationDate";
 import type { VenueSignal } from "@/lib/venueSignal";
 import type { ZonePintIndex } from "@/lib/zones";
 
@@ -60,7 +61,7 @@ export function mergeCommunityPriceSignals<S extends PricedVenueSignal>(
     // Defence in depth. The normal caller already supplies its beer-only
     // projection, but this seam itself must reject every non-pint category so
     // a future caller cannot route a soft drink into pint colour or buckets.
-    if (price.drinkCategory !== "beer") continue;
+    if (price.venueId !== venueId || price.drinkCategory !== "beer") continue;
     // What the map paints is the category's newest corroborated figure
     // (mapCandidateOf), not the freshest report - so a lone fresh disagreement
     // can neither repaint the map nor un-paint a corroborated price. The sheet
@@ -69,14 +70,13 @@ export function mergeCommunityPriceSignals<S extends PricedVenueSignal>(
     const candidate = mapPintOf(price, () => replacesEstimate(venueId, existing));
     if (!candidate) continue;
     const dropAt = existing?.latestContributorAt;
-    // Only step aside for a Pint Drop we KNOW is newer. An unknown drop age
-    // yields to the submission, which is the observation we can date.
-    if (typeof dropAt === "number" && dropAt > candidate.submittedAt) continue;
+    const observedAt = observationOrder(candidate.submittedAt);
+    if (typeof dropAt === "number" && dropAt > observedAt) continue;
     merged ??= new Map(signals);
     merged.set(venueId, {
       ...(existing ?? ({ hasPintDrops: false, latestContributorPrice: null } as S)),
       latestContributorPrice: candidate.priceGbp,
-      latestContributorAt: candidate.submittedAt,
+      latestContributorAt: Number.isFinite(observedAt) ? observedAt : null,
       communityCorroborated: drivesMap(candidate),
     });
   }
