@@ -25,7 +25,7 @@ vi.mock("@/lib/identityNudge", () => ({ isIdentityNudgePending: () => false, rec
 vi.mock("@/lib/webPushPrompt", () => ({ recordWebPushHighIntentAction: vi.fn() }));
 
 import { setProviderIdentity } from "@/lib/authProviderRevision";
-import { bindDeviceAccountOwner } from "@/lib/deviceAccountIdentity";
+import { bindDeviceAccountOwner, DEVICE_ACCOUNT_OWNER_KEY } from "@/lib/deviceAccountIdentity";
 import { readLastCrew, rememberLastCrew } from "@/lib/lastCrew";
 import PlanCrew from "@/components/plan/PlanCrew";
 import { clearPlanMemberProjectionRead } from "@/components/plan/usePlanMemberRead";
@@ -182,7 +182,7 @@ it.each([
   expect(host.textContent?.includes("Alex")).toBe(visible);
 });
 
-it.each(["unmount", "refresh"] as const)("ignores a late crew response after %s", async (change) => {
+it.each(["unmount", "refresh", "another tab signing in", "signing back in"] as const)("ignores a late crew response after %s", async (change) => {
   setProviderIdentity("supabase", viewer.id);
   try {
     bindDeviceAccountOwner(viewer.id, localStorage, sessionStorage);
@@ -194,7 +194,12 @@ it.each(["unmount", "refresh"] as const)("ignores a late crew response after %s"
     vi.mocked(fetch).mockImplementationOnce(() => { started.resolve(); return late.promise; });
     const first = viewer.reload();
     await started.promise;
-    if (change === "unmount") {
+    if (change === "another tab signing in") {
+      localStorage.setItem(DEVICE_ACCOUNT_OWNER_KEY, "another-host");
+    } else if (change === "signing back in") {
+      setProviderIdentity("supabase", null);
+      setProviderIdentity("supabase", viewer.id);
+    } else if (change === "unmount") {
       await act(async () => root.render(null));
       rememberLastCrew(["Sam", "Jo"], "another-plan", viewer.id);
     } else {
@@ -202,7 +207,9 @@ it.each(["unmount", "refresh"] as const)("ignores a late crew response after %s"
       await act(async () => viewer.reload());
     }
     await act(async () => { late.resolve(privateCrew("Alex")); await first; });
-    expect(readLastCrew()?.names).toEqual(["Sam", "Jo"]);
+    if (change === "another tab signing in") localStorage.setItem(DEVICE_ACCOUNT_OWNER_KEY, viewer.id);
+    if (change === "refresh" || change === "unmount") expect(readLastCrew()?.names).toEqual(["Sam", "Jo"]);
+    else expect(readLastCrew()).toBeNull();
     expect(host.textContent).not.toContain("Alex");
   } finally {
     await act(async () => { setProviderIdentity("supabase", null); });
