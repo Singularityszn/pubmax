@@ -5,15 +5,11 @@ import { useClientReady } from "@/lib/useClientReady";
 import { useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import Link from "next/link";
 import {
-  ArrowLeft,
   ArrowRight,
-  Check,
   Download,
   Eye,
   EyeOff,
-  LockKeyhole,
   MapPinned,
-  Mic,
   ShieldCheck,
   Sparkles,
   Trash2,
@@ -23,7 +19,6 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useViewerSession } from "@/components/auth/useViewerSession";
-import SignInButton from "@/components/auth/SignInButton";
 import { authedActionFetch } from "@/lib/authedFetch";
 import { accountBoundFetch, captureAccountAuth } from "@/lib/accountBoundFetch";
 import { errorMessageFrom, offlineOrMessage } from "@/lib/apiErrorMessage";
@@ -32,9 +27,6 @@ import {
   anonymousPalDraftOwner,
   clearPalOnboardingDraft,
   migrateLegacyPalOnboardingDraft,
-  PAL_ONBOARDING_SPECIES,
-  PAL_VOICES,
-  SIGNAL_FAMILIES,
   palTasteAllowed,
   readPalOnboardingDraft,
   subscribePalOnboardingDraft,
@@ -47,6 +39,7 @@ import {
   type PubPalMemory,
 } from "@/lib/pubPal";
 import PalPortrait from "./PalPortrait";
+import PalOnboardingScreen, { PAL_FIRST_STEP, PAL_SETUP_STEPS, signalCopy } from "./PalOnboardingScreen";
 import PalMeetingAsk from "./PalMeetingAsk";
 import PalNightQuestion from "./PalNightQuestion";
 import PalSignInGate from "./PalSignInGate";
@@ -59,7 +52,6 @@ import { palGenomeFor } from "@/lib/palGenome";
 import { createPalVoiceSignal } from "@/lib/palVoiceSignal";
 import PubPalVoice from "@/components/pubpal/PubPalVoice";
 import { revokePalVoiceCall } from "@/lib/palVoiceHost";
-import { Button } from "@/components/ui/button";
 import Screen from "@/components/ui/screen";
 import { setActivePlanPalContext } from "@/lib/activePlan";
 import { readFirstRunCompanion } from "@/lib/firstRunTour";
@@ -69,58 +61,7 @@ import { useStepHistory } from "@/lib/useStepHistory";
 
 // How long the wake-up stretch plays after the person unmutes their Pal.
 const PAL_WAKE_MS = 1_400;
-const PAL_WRITTEN_ASK_HREF = "/pal/chat";
 const PRIVACY_KEY = "pubmax_pub_pal_privacy_v1";
-
-const speciesCopy = {
-  robin: { title: "Circuit Robin", note: "Bright · grounded" },
-  greyhound: { title: "Greyhound", note: "Loyal · perceptive" },
-  cat: { title: "Black Cat", note: "Calm · mischievous" },
-  fox: { title: "Fox", note: "Curious · quick" },
-  pigeon: { title: "Pigeon", note: "Streetwise · social" },
-  badger: { title: "Badger", note: "Steady · protective" },
-  corgi: { title: "Corgi", note: "Bright · encouraging" },
-  hound: { title: "Signal Hound", note: "Legacy companion" },
-  raven: { title: "Raven", note: "Legacy companion" },
-  rabbit: { title: "Rabbit", note: "Alert · spontaneous" },
-  turtle: { title: "Turtle", note: "Steady · thoughtful" },
-  squirrel: { title: "Squirrel", note: "Social · excitable" },
-  bot: { title: "Night bot", note: "Precise · expressive" },
-} as const;
-
-const nameIdeas = {
-  "Gen Z": ["Miso", "Nova", "Pixel", "Chilli"],
-  "Gen X": ["Ripley", "Bowie", "Gizmo", "Trinity"],
-  Classic: ["Mabel", "Teddy", "Bonnie", "Arthur"],
-} as const;
-
-const voiceCopy = {
-  ember: "Warm and grounded",
-  velvet: "Calm and nocturnal",
-  signal: "Bright and synthetic",
-} as const;
-
-const signalCopy = {
-  beer: "Amber",
-  gin: "Crystal",
-  rum: "Copper",
-  whisky: "Faceted",
-  brandy: "Polished",
-  vodka: "Ice",
-} as const;
-
-const materialCopy: Record<PubPalAppearance["material"], string> = {
-  hologram: "Hologram",
-  chrome: "Chrome",
-  glass: "Glass",
-};
-
-const accessoryCopy: Record<PubPalAppearance["accessory"], string> = {
-  none: "None",
-  collar: "Signal collar",
-  monocle: "Data lens",
-  "signal-ring": "Signal ring",
-};
 
 type PrivacyState = PalOnboardingPrivacy;
 
@@ -141,15 +82,6 @@ const palStateSpeech: Record<PalAnimationState, string> = {
   waking: "Awake. I'll speak when you ask.",
   error: "That failed. Text chat still works, and nothing was saved.",
 };
-
-function previewSpeech(step: number, draft: PubPalDraft): string {
-  switch (step) {
-    case 1: return draft.name.trim() ? `${draft.name.trim()}. I like it.` : `A ${draft.appearance.species}. Give me a name.`;
-    case 2: return `${materialCopy[draft.appearance.material]} tuned to ${signalCopy[draft.appearance.signalAffinity].toLowerCase()}.`;
-    case 3: return "I'll speak only after you start voice chat.";
-    default: return "Nothing becomes a memory unless you approve it.";
-  }
-}
 
 // The stored Pal is a cached copy. A full or blocked localStorage costs that
 // copy and nothing else: a write that throws must never drop the server's Pal,
@@ -185,31 +117,6 @@ function readStoredPal(ownerId: string | null): PubPal | null {
   return value ? { ...value, proposalPreferences: value.proposalPreferences ?? { memories: true, routes: true } } : null;
 }
 
-function ChoiceButton({
-  selected,
-  title,
-  note,
-  onClick,
-}: {
-  selected: boolean;
-  title: string;
-  note?: string;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      className={`palChoice ${selected ? "isSelected" : ""}`}
-      aria-pressed={selected}
-      onClick={onClick}
-    >
-      <span>{title}</span>
-      {note && <small>{note}</small>}
-      {selected && <Check size={16} aria-hidden="true" />}
-    </button>
-  );
-}
-
 /** The taste-read opt-out. On means the Pal may read the owner's own logs. */
 function PalTasteToggle({
   on,
@@ -239,9 +146,7 @@ function PalTasteToggle({
  * own. The meeting copy names nobody, so the experience paints this screen on
  * the server rather than holding it behind the ready flag. Home and onboarding
  * still wait for that flag, because they name the Pal or the viewer. The
- * portrait rides beside the head on a desktop and under it on a phone, the
- * way the landing sets its pub card. The written ask sits with the head
- * so the portrait cannot push it behind the fixed consent banner.
+ * written ask stays with the heading at every width.
  */
 export function PalMeetingScreen({
   appearance,
@@ -288,9 +193,15 @@ export function PalMeetingScreen({
         }
       >
         <div className="palMeetingPortrait">
-          {/* The meeting screen's LCP element on a desktop: measured at 403 CSS
-              px square against a 288 px heading block. */}
-          <PalPortrait appearance={appearance} name="Unclaimed Pub Pal" state="noticing" priority />
+          <PalPortrait appearance={appearance} name="Unclaimed Pub Pal" state="noticing" priority sizes="(max-width: 1023px) 136px, min(25.6rem, 35.2vw)" />
+          <svg className="palNote" viewBox="0 0 84 80" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" fill="none" aria-hidden="true">
+            <path d="m15 29 20-6 6 32-15 5zM18 35l17-5m7-7 21 6-11 31-14-4m5-26 18 6M35 16l-4-5m11 4 1-8m5 10 5-4M19 69q22-4 44-1" />
+          </svg>
+          <svg className="palNote" viewBox="0 0 84 80" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" fill="none" aria-hidden="true">
+            <path d="M59 42Q36 15 59 13q23 2 0 29z" /><circle cx="59" cy="24" r="4" />
+            <path d="M18 57c-6-22 26-26 24-5-1 16-23 7-6-2 7-4 24 7 24-6" strokeDasharray="4 5" />
+            <circle cx="18" cy="60" r="4" />
+          </svg>
         </div>
       </Screen>
     </main>
@@ -301,10 +212,6 @@ export function PalMeetingScreen({
 function palMeetingSpeech(yearDoor: boolean): string {
   return yearDoor ? "There you are. Shall we read your year back?" : "There you are. What kind of night are we making?";
 }
-
-const PAL_SETUP_STEPS = [1, 2, 3, 4] as const;
-const PAL_FIRST_STEP = PAL_SETUP_STEPS[0];
-const PAL_STEP_COUNT = PAL_SETUP_STEPS.length;
 
 function PalHomeScreen({
   pal,
@@ -444,145 +351,6 @@ function PalHomeScreen({
         ) : <div className="palMemoryEmpty"><ShieldCheck /><p>No saved memories yet. {pal.name} can still help with tonight&apos;s route.</p></div>}
         {error ? <p className="palError" role="alert">{error}</p> : null}
       </section>
-    </main>
-  );
-}
-
-function PalAccountGate({ configured, title, body }: { configured: boolean; title: string; body: string }) {
-  return (
-    <div className="palAccountGate">
-      <LockKeyhole />
-      <div><strong>{title}</strong><p>{body}</p>{configured ? <SignInButton /> : <Link href="/map">Explore the map</Link>}</div>
-    </div>
-  );
-}
-
-function PalOnboardingScreen({
-  step,
-  setMode,
-  setStep,
-  draft,
-  setDraft,
-  privacy,
-  setPrivacy,
-  updateAppearance,
-  showPalAccountGate,
-  configured,
-  error,
-  signedIn,
-  saving,
-  createPal,
-}: {
-  step: number;
-  setMode: Dispatch<SetStateAction<"meeting" | "onboarding" | "home">>;
-  setStep: Dispatch<SetStateAction<number>>;
-  draft: PubPalDraft;
-  setDraft: Dispatch<SetStateAction<PubPalDraft>>;
-  privacy: PrivacyState;
-  setPrivacy: Dispatch<SetStateAction<PrivacyState>>;
-  updateAppearance: (patch: Partial<PubPalAppearance>) => void;
-  showPalAccountGate: boolean;
-  configured: boolean;
-  error: string | null;
-  signedIn: boolean;
-  saving: boolean;
-  createPal: () => Promise<void>;
-}) {
-  const previewName = draft.name.trim() || `Your ${speciesCopy[draft.appearance.species].title}`;
-  return (
-    <main id="main" className="palExperience palOnboarding">
-      <div className="palTopbar">
-        <button type="button" onClick={() => step <= PAL_FIRST_STEP ? setMode("meeting") : setStep((current) => current - 1)}><ArrowLeft size={16} /> Back</button>
-        <span>{step + 1 - PAL_FIRST_STEP} of {PAL_STEP_COUNT}</span>
-        <Link<string> href={PAL_WRITTEN_ASK_HREF} prefetch={false}>Ask in writing</Link>
-      </div>
-      <div className="palProgress" aria-hidden="true"><span style={{ width: `${((step + 1 - PAL_FIRST_STEP) / PAL_STEP_COUNT) * 100}%` }} /></div>
-      <div className="palOnboardingLayout">
-        <div className="palOnboardingPreview">
-          <PalPortrait
-            appearance={draft.appearance}
-            name={previewName}
-            state={(["listening", "noticing", "celebrating", "speaking", "thinking"] as PalAnimationState[])[step] ?? "idle"}
-          />
-          <p className="palSpeech" aria-live="polite">{previewSpeech(step, draft)}</p>
-        </div>
-        <section className="palOnboardingPanel" aria-live="polite">
-          {step === 1 && (
-            <div className="palStep">
-              <p className="palEyebrow">Form and name</p>
-              <h1>Choose your Pub Pal</h1>
-              <p>Every Pal plans the same way. Pick the one you want with you.</p>
-              {showPalAccountGate && <PalAccountGate configured={configured} title="Pub Pal needs an account" body="Sign in now or set it up first. Your choices stay on this device until you sign in." />}
-              <div className="palChoiceList palSpeciesGrid">{PAL_ONBOARDING_SPECIES.map((species) => <ChoiceButton key={species} selected={draft.appearance.species === species} title={speciesCopy[species].title} note={speciesCopy[species].note} onClick={() => updateAppearance({ species })} />)}</div>
-              <label className="palField"><span>Name</span><input value={draft.name} maxLength={32} autoComplete="off" placeholder="Any name you like" onChange={(event) => setDraft((current) => ({ ...current, name: event.target.value }))} /><small>This is yours. Change it whenever you want.</small></label>
-              <div className="palNameIdeas" aria-label="Name ideas">
-                {Object.entries(nameIdeas).map(([generation, names]) => (
-                  <div key={generation}>
-                    <span>{generation}</span>
-                    <div>{names.map((name) => <button key={name} type="button" onClick={() => setDraft((current) => ({ ...current, name }))}>{name}</button>)}</div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-          {step === 2 && (
-            <div className="palStep">
-              <p className="palEyebrow">Appearance</p>
-              <h1>Choose its look</h1>
-              <fieldset><legend>Colour</legend><div className="palChoiceGrid">{SIGNAL_FAMILIES.map((signal) => <ChoiceButton key={signal} selected={draft.appearance.signalAffinity === signal} title={signalCopy[signal]} onClick={() => updateAppearance({ signalAffinity: signal })} />)}</div></fieldset>
-              <fieldset><legend>Material</legend><div className="palChoiceGrid">{(["hologram", "chrome", "glass"] as const).map((material) => <ChoiceButton key={material} selected={draft.appearance.material === material} title={materialCopy[material]} onClick={() => updateAppearance({ material })} />)}</div></fieldset>
-              <fieldset><legend>Accessory</legend><div className="palChoiceGrid">{(["none", "collar", "monocle", "signal-ring"] as const).map((accessory) => <ChoiceButton key={accessory} selected={draft.appearance.accessory === accessory} title={accessoryCopy[accessory]} onClick={() => updateAppearance({ accessory })} />)}</div></fieldset>
-            </div>
-          )}
-          {step === 3 && (
-            <div className="palStep">
-              <p className="palEyebrow">Voice</p>
-              <h1>Choose a voice.</h1>
-              {(draft.personality.relationship !== DEFAULT_PAL_DRAFT.personality.relationship ||
-                draft.personality.playfulness !== DEFAULT_PAL_DRAFT.personality.playfulness ||
-                draft.personality.energy !== DEFAULT_PAL_DRAFT.personality.energy ||
-                draft.personality.storytelling !== DEFAULT_PAL_DRAFT.personality.storytelling) ? (
-                <p>Character settings do not change replies yet. Your saved choices stay with your Pal.</p>
-              ) : null}
-              <fieldset><legend>Voice</legend>
-              <div className="palChoiceList">{PAL_VOICES.map((voice) => <ChoiceButton key={voice} selected={draft.voice.id === voice} title={voice.charAt(0).toUpperCase() + voice.slice(1)} note={voiceCopy[voice]} onClick={() => setDraft((current) => ({ ...current, voice: { ...current.voice, id: voice } }))} />)}</div>
-              </fieldset>
-              <p>If this voice isn&apos;t available, your Pal uses its default voice.</p>
-            </div>
-          )}
-          {step === 4 && (
-            <div className="palStep">
-              <p className="palEyebrow">Privacy and review</p>
-              <h1>You decide what stays.</h1>
-              <p>Audio and transcripts aren&apos;t memories. Pub Pal can only suggest short, structured facts, and you approve each one.</p>
-              <label className="palToggleRow">
-                <input type="checkbox" checked={privacy.proposeMemories} onChange={(event) => setPrivacy((current) => ({ ...current, proposeMemories: event.target.checked }))} />
-                <span><strong>Allow memory proposals</strong><small>{privacy.proposeMemories ? "Show each suggested fact for approval" : "Never suggest facts to remember"}</small></span>
-              </label>
-              <div className="palPrivacyFacts"><ShieldCheck /><p>You can view, correct and delete every approved memory. You can&apos;t switch off the safety and accuracy controls.</p></div>
-              <div className="palReview">
-                <div><span>Name</span><strong>{draft.name.trim() || "Add a name"}</strong></div>
-                <div><span>Form</span><strong>{speciesCopy[draft.appearance.species].title}, {materialCopy[draft.appearance.material]}</strong></div>
-                <div><span>Voice</span><strong>{draft.voice.id}</strong></div>
-              </div>
-              <label className="palToggleRow"><input type="checkbox" checked={privacy.visible} onChange={(event) => setPrivacy((current) => ({ ...current, visible: event.target.checked }))} /><span><strong>Show Pal shortcuts</strong><small>You can hide the Pal from Home, Plan and Map at any time.</small></span></label>
-              <label className="palToggleRow"><input type="checkbox" checked={!privacy.muted} onChange={(event) => setPrivacy((current) => ({ ...current, muted: !event.target.checked }))} /><span><strong>Allow voice controls</strong><small>Your Pal still speaks only after you ask.</small></span></label>
-              {showPalAccountGate && <PalAccountGate configured={configured} title="Sign in to make this Pal yours" body="Your preview stays on this screen until you sign in. Nothing's saved to an account yet." />}
-              {error && <p className="palError" role="alert">{error}</p>}
-            </div>
-          )}
-          <div className="palOnboardingActions">
-            <button type="button" onClick={() => step <= PAL_FIRST_STEP ? setMode("meeting") : setStep((current) => current - 1)}>Back</button>
-            {step < 4 ? (
-              <Button className="palPrimary" size="large" type="button" disabled={step === 1 && !draft.name.trim()} onClick={() => setStep((current) => current + 1)}>Continue<ArrowRight size={16} /></Button>
-            ) : signedIn ? (
-              <Button className="palPrimary" size="large" type="button" disabled={saving || !draft.name.trim()} onClick={() => void createPal()}>{saving ? "Creating your Pal" : "Create my Pal"}<Mic size={16} /></Button>
-            ) : (
-              <button type="button" onClick={() => setStep(PAL_FIRST_STEP)}>Start over</button>
-            )}
-          </div>
-        </section>
-      </div>
     </main>
   );
 }
@@ -1038,7 +806,7 @@ export default function PalExperience() {
       setPal(null);
       setDraft(DEFAULT_PAL_DRAFT);
       setPrivacy(DEFAULT_PRIVACY);
-      setStep(0);
+      setStep(PAL_FIRST_STEP);
       setMode("meeting");
       clearPalOnboardingDraft(draftOwner);
     } catch (cause) {
