@@ -78,6 +78,7 @@ describe("OutTonightBoard", () => {
     await board("host_mate");
     expect(host.textContent).toContain("We couldn't check who's out tonight.");
     expect(host.textContent).not.toContain("Nobody in your lot");
+    expect(host.querySelector('[role="alert"]')?.textContent).toContain("We couldn't check");
 
     down = false;
     checkIns = [{ handle: "pal_one", createdAt: new Date().toISOString() }];

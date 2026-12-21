@@ -14,11 +14,10 @@ vi.mock("@/lib/serverEnv", () => ({ assertServerEnv: () => {} }));
 // socialReadProtectionRoutes.test.ts; this file proves what the read answers.
 vi.mock("@/lib/socialAccessServer", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/socialAccessServer")>()),
-  requireVerifiedSocialActor: async () => ({
-    ok: true,
-    actor: { accountId: "account-viewer", profileId: "profile-viewer", handle: "viewer" },
-    authUserId: "user-viewer",
-  }),
+  requireVerifiedSocialActor: async () => {
+    const handle = session.userId === "user-suspended" ? "suspendedbob" : "viewer";
+    return { ok: true, actor: { accountId: `account-${handle}`, profileId: `profile-${handle}`, handle }, authUserId: session.userId ?? "user-viewer" };
+  },
 }));
 vi.mock("@/lib/supabase", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/supabase")>();
@@ -160,6 +159,21 @@ describe("a suspended owner's people list at the account boundary", () => {
       expect(listedHandles().sort()).toEqual(["/u/alice", "/u/sam"]);
     });
     expect(document.activeElement).toBe(host.querySelector("section"));
+  });
+
+  it("says nothing about following back when it could not read who is a mate", async () => {
+    session.userId = "user-suspended";
+    const read = vi.spyOn(followStore(), "listMutuals").mockRejectedValue(new Error("down"));
+    await renderFollowing();
+    expect(listedHandles().sort()).toEqual(["/u/alice", "/u/sam"]);
+    expect(host.textContent).not.toMatch(/followed back|follow each other|Mates/);
+
+    read.mockRestore();
+    clearSurfaceCache();
+    session.accountRevision = 1;
+    await renderFollowing();
+    expect(host.textContent).toContain("You follow each other");
+    expect(host.textContent).toContain("They haven't followed back yet");
   });
 
   it("drops the owner's graph when the owner signs out on the page", async () => {

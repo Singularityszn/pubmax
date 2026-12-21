@@ -338,10 +338,17 @@ describe("GET /api/check-ins", () => {
     ["the reader could not be checked", "/api/check-ins", () => {
       routeState.access = { ok: false, status: 503, code: "SOCIAL_ACCESS_UNAVAILABLE", error: "Social access checks are unavailable right now.", retryable: true };
     }],
+    ["a mate cannot be checked", "/api/check-ins", async () => {
+      await mutual("reader", "amy");
+      const read = memoryProfileStore.getByHandle.bind(memoryProfileStore);
+      vi.spyOn(memoryProfileStore, "getByHandle").mockImplementation((handle) =>
+        handle === "amy" ? Promise.reject(new Error("down")) : read(handle));
+    }],
     ["the lot read fails", "/api/check-ins", () => vi.spyOn(followStore(), "listMutuals").mockRejectedValueOnce(new Error("down"))],
     ["the area read fails", "/api/check-ins?scope=area", () => vi.spyOn(checkInStore(), "listByVisibility").mockRejectedValueOnce(new Error("down"))],
   ])("does not answer that nobody is out when %s", async (_case, path, fail) => {
-    fail();
+    readAs((await memoryProfileStore.getByHandle("reader"))!);
+    await fail();
     const res = await GET(new Request(`http://localhost${path}`));
     expect(res.status).toBe(503);
     expect(await res.json()).toEqual({ error: "Could not check who is out. Try again.", code: "STORE_UNAVAILABLE", retryable: true });

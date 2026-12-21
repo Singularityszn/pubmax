@@ -11,9 +11,9 @@
 import { jsonNoStore } from "@/lib/apiResponses";
 import { publicApiError } from "@/lib/apiError";
 import { withdrawnHandles } from "@/lib/accountPublicAccess.server";
+import { handleToReadFor } from "@/lib/followListProjection.server";
 import { followStore } from "@/lib/followStore";
 import { normalizeHandle } from "@/lib/profiles";
-import { handleWithdrawnFromCaller } from "@/lib/profileOwnership";
 import { assertServerEnv } from "@/lib/serverEnv";
 import { requireVerifiedSocialActor } from "@/lib/socialAccessServer";
 import {
@@ -43,12 +43,7 @@ export async function GET(
   if (!handle) return jsonNoStore({ lot: [] }, { status: 200 });
 
   try {
-    // The same gate as /followers and /following: a withdrawn handle reads
-    // like an unknown one, except to its own owner.
-    if (await handleWithdrawnFromCaller(request, handle)) {
-      return jsonNoStore({ lot: [] }, { status: 200 });
-    }
-    const mutuals = await followStore().listMutuals(handle);
+    const mutuals = await followStore().listMutuals(await handleToReadFor(access.actor, handle));
     // Withdrawn mutuals stay hidden from every reader, the owner included.
     const hidden = await withdrawnHandles(mutuals);
     const lot = mutuals.filter((entry) => !hidden.has(normalizeHandle(entry)));

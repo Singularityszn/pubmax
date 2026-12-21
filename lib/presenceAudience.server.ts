@@ -15,7 +15,7 @@ import "server-only";
 
 import { followStore } from "@/lib/followStore";
 import { normalizeViewerHandle } from "@/lib/pintDrops";
-import { isLiveMutual, type MutualViewer } from "@/lib/socialMutual.server";
+import { isLiveMutual, isLiveMutualOrThrow, type MutualViewer } from "@/lib/socialMutual.server";
 
 export type PresenceAudienceDependencies = {
   listMutuals(handle: string): Promise<string[]>;
@@ -28,17 +28,28 @@ const defaultDependencies = (): PresenceAudienceDependencies => ({
   isLiveMutual,
 });
 
+/** A mate whose live check fails is left out. */
 export async function presenceHandlesForViewer(
   viewer: MutualViewer,
   dependencies: Partial<PresenceAudienceDependencies> = {},
 ): Promise<string[]> {
   const deps = { ...defaultDependencies(), ...dependencies };
+  return audience(viewer, {
+    listMutuals: deps.listMutuals,
+    isLiveMutual: (of, handle) => deps.isLiveMutual(of, handle).catch(() => false),
+  });
+}
+
+/** The same people, for an answer that says "nobody": throws when a mate cannot be checked. */
+export function checkedPresenceHandlesForViewer(viewer: MutualViewer): Promise<string[]> {
+  return audience(viewer, { ...defaultDependencies(), isLiveMutual: isLiveMutualOrThrow });
+}
+
+async function audience(viewer: MutualViewer, deps: PresenceAudienceDependencies): Promise<string[]> {
   const self = normalizeViewerHandle(viewer.handle);
   if (!self) return [];
   const mutuals = [...new Set((await deps.listMutuals(viewer.handle)).map(normalizeViewerHandle))]
     .filter((handle) => handle && handle !== self);
-  const allowed = await Promise.all(
-    mutuals.map((handle) => deps.isLiveMutual(viewer, handle).catch(() => false)),
-  );
+  const allowed = await Promise.all(mutuals.map((handle) => deps.isLiveMutual(viewer, handle)));
   return [self, ...mutuals.filter((_, index) => allowed[index])];
 }

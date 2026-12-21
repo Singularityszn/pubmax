@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // Handler-level coverage for the GET of
 // app/api/profiles/[handle]/following/route.ts — the read that powers the
@@ -32,6 +32,7 @@ vi.mock("@/lib/socialAccessServer", async (importOriginal) => ({
 import { GET as getFollowers } from "@/app/api/profiles/[handle]/followers/route";
 import { GET } from "@/app/api/profiles/[handle]/following/route";
 import { GET as getLot } from "@/app/api/profiles/[handle]/lot/route";
+import { __resetMemoryProfileWithdrawals, __setMemoryProfileWithdrawn } from "@/lib/accountPublicAccess.server";
 import { memoryFollowStore, __resetMemoryFollows } from "@/lib/followStore";
 import {
   memoryProfileStore,
@@ -130,6 +131,51 @@ describe("GET /api/profiles/[handle]/following", () => {
     const res = await get(new Request(`${URL_BASE}/ken/${relation}`), { params: Promise.resolve({ handle: "ken" }) });
     expect(res.status).toBe(503);
     expect(await res.json()).toMatchObject({ code: "STORE_UNAVAILABLE", retryable: true });
+  });
+
+  describe.each([
+    ["following", GET, "listFollowing"],
+    ["followers", getFollowers, "listFollowers"],
+    ["lot", getLot, "listMutuals"],
+  ] as const)("/%s and a withdrawn handle", (relation, get, list) => {
+    const read = async (handle: string) => {
+      const profileReads = vi.spyOn(memoryProfileStore, "getByHandle");
+      const before = profileReads.mock.calls.length;
+      const res = await get(new Request(`${URL_BASE}/${handle}/${relation}`), { params: Promise.resolve({ handle }) });
+      return { status: res.status, body: await res.json(), profileReads: profileReads.mock.calls.length - before };
+    };
+
+    beforeEach(async () => {
+      const gone = __seedMemoryOwnedProfile("gone_bob", "user-gone");
+      await memoryFollowStore.follow("gone_bob", "ken");
+      await memoryFollowStore.follow("ken", "gone_bob");
+      __setMemoryProfileWithdrawn(gone.id, true);
+    });
+    afterEach(() => {
+      vi.restoreAllMocks();
+      __resetMemoryProfileWithdrawals();
+    });
+
+    it("gives the answer and does the reads of an unknown handle", async () => {
+      const unknown = await read("nobody_here");
+      expect(unknown).toMatchObject({ status: 200, body: { [relation]: [] } });
+      expect(await read("gone_bob")).toEqual(unknown);
+    });
+
+    it.each([
+      ["the profile read", () => vi.spyOn(memoryProfileStore, "getByHandle").mockRejectedValue(new Error("down"))],
+      ["the whole list read", () => vi.spyOn(memoryFollowStore, list).mockRejectedValue(new Error("down"))],
+      ["only the follow rows, which an unknown handle never reaches", () => {
+        const real = memoryFollowStore[list];
+        vi.spyOn(memoryFollowStore, list).mockImplementation(async (handle) => {
+          if (await memoryProfileStore.getByHandle(handle)) throw new Error("down");
+          return real.call(memoryFollowStore, handle);
+        });
+      }],
+    ])("gives the same answer as an unknown handle when %s fails", async (_case, fail) => {
+      fail();
+      expect(await read("gone_bob")).toEqual(await read("nobody_here"));
+    });
   });
 
   it("returns { following: [] } for a handle that follows nobody", async () => {

@@ -122,7 +122,9 @@ export default function OutTonightBoard({ viewerHandle }: Props) {
     return (
       <section ref={targetRef} tabIndex={-1} className="beaconCard beaconBoard" aria-labelledby="beacon-board-title">
         <p className="beaconKicker" id="beacon-board-title">Your lot tonight</p>
-        <ReadUnavailable subject="who's out tonight" onRetry={(event) => press(event, retry)} />
+        <div role="alert">
+          <ReadUnavailable subject="who's out tonight" onRetry={(event) => press(event, retry)} />
+        </div>
       </section>
     );
   }

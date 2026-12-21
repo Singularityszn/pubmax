@@ -11,9 +11,8 @@
 // a retryable 503, never an empty list.
 
 import { jsonNoStore } from "@/lib/apiResponses";
-import { followListEntries } from "@/lib/followListProjection.server";
+import { followListEntries, handleToReadFor } from "@/lib/followListProjection.server";
 import { normalizeHandle } from "@/lib/profiles";
-import { handleWithdrawnFromCaller } from "@/lib/profileOwnership";
 import { followStore } from "@/lib/followStore";
 import { assertServerEnv } from "@/lib/serverEnv";
 import { requireVerifiedSocialActor } from "@/lib/socialAccessServer";
@@ -47,11 +46,7 @@ export async function GET(
   if (!handle) return jsonNoStore({ following: [] }, { status: 200 });
 
   try {
-    // A withdrawn handle reads like an unknown one, except to its own owner.
-    if (await handleWithdrawnFromCaller(request, handle)) {
-      return jsonNoStore({ following: [] }, { status: 200 });
-    }
-    const handles = await followStore().listFollowing(handle);
+    const handles = await followStore().listFollowing(await handleToReadFor(access.actor, handle));
     const following = await followListEntries(handles);
     return jsonNoStore({ following }, { status: 200 });
   } catch {
