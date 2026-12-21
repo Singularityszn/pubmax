@@ -126,4 +126,11 @@ describe("a photo that stops before its end", () => {
     expect(photoIsCutOff(Uint8Array.from([...whole, 0, 0xff, 1]))).toBe(false);
     for (let end = 14; end < whole.length; end += 1) expect([end, photoIsCutOff(Uint8Array.from(whole.slice(0, end)))]).toEqual([end, true]);
   });
+
+  it("does not send the part that a browser still opens", async () => {
+    vi.stubGlobal("createImageBitmap", vi.fn(async () => ({ width: 4032, height: 3024, close: () => {} })));
+    const cut = new File([Uint8Array.from(jpeg.slice(0, -2))], "bill.jpg", { type: "image/jpeg" });
+    expect(await fitMomentPhoto(cut)).toEqual({ outcome: "unreadable" });
+    vi.unstubAllGlobals();
+  });
 });
