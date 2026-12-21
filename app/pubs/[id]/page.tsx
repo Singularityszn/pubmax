@@ -14,7 +14,7 @@ import DataCreditsLink from "@/components/legal/DataCreditsLink";
 import { PintPriceBadge } from "@/components/PriceBadge";
 import { LedgerLiveProvider } from "@/components/ledger/LedgerLive";
 import VenueImage from "@/components/media/VenueImage";
-import IntentLink from "@/components/nav/IntentLink";
+import PendingLink from "@/components/nav/PendingLink";
 import SiteNav from "@/components/nav/SiteNav";
 import JsonLd from "@/components/seo/JsonLd";
 import PubMapClickScript from "@/components/pubs/PubMapClickScript";
@@ -118,9 +118,9 @@ function PubPlanLink({ venue }: { venue: Venue }) {
     acceptedVenueId: venue.id, cityId: cityIdFromVenueId(venue.id) ?? "london",
   }) as Route;
   return (
-    <IntentLink className="pubPage__action pubPage__action--visit" data-pub-action="plan" href={href}>
+    <PendingLink className="pubPage__action pubPage__action--visit" data-pub-action="plan" href={href}>
       Start a crawl
-    </IntentLink>
+    </PendingLink>
   );
 }
 
@@ -590,9 +590,9 @@ async function renderPub(venue: Venue) {
             ) : null}
             <RankThisPub venueId={venue.id} venueName={venue.name} returnTo={pageUrl} />
             {shortlistArea ? (
-              <IntentLink className="pubPage__action" href={`/plan?shortlist&pub=${encodeURIComponent(venue.id)}&area=${shortlistArea.slug}`} aria-label="Shortlist this pub">
+              <PendingLink className="pubPage__action" href={`/plan?shortlist&pub=${encodeURIComponent(venue.id)}&area=${shortlistArea.slug}`} aria-label="Shortlist this pub">
                 Shortlist
-              </IntentLink>
+              </PendingLink>
             ) : null}
             {venue.website ? (
               <a className="pubPage__action" href={venue.website} target="_blank" rel="noopener noreferrer">Website</a>

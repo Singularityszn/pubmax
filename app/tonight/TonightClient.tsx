@@ -6,7 +6,7 @@ import { ArrowRight, ChevronDown, ChevronRight, Plus } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import OpenCrawlTagFilter from "@/components/social/OpenCrawlTagFilter";
 import { matchesOpenCrawlTag, OPEN_CRAWL_TAG_LABELS, type OpenCrawlTag } from "@/lib/openCrawlTags";
-import IntentLink from "@/components/nav/IntentLink";
+import PendingLink from "@/components/nav/PendingLink";
 import SiteNav from "@/components/nav/SiteNav";
 import { useAuth } from "@/components/auth/authContext";
 import { useViewerSession } from "@/components/auth/useViewerSession";
@@ -125,7 +125,7 @@ function FirstNight({ destination, signedOut }: { destination: TonightDestinatio
         <h3>Get your lot together.</h3>
         <p>{area ? `Start in ${area}.` : "Pick an area."} Choose your pubs and send one link to your mates.</p>
         <Button asChild size="large" shape="pill" className="vibesPlanCard" data-primary-action="">
-          <IntentLink href={planHref(destination)}>Plan a pub crawl <ArrowRight size={18} aria-hidden="true" /></IntentLink>
+          <PendingLink href={planHref(destination)}>Plan a pub crawl <ArrowRight size={18} aria-hidden="true" /></PendingLink>
         </Button>
         {signedOut ? <p className="vibesSignIn">Got an invite? <Link href="/login?mode=signin&from=%2Ftonight" prefetch={false}>Sign in</Link> to see your nights.</p> : null}
       </div>
@@ -198,7 +198,7 @@ function YourNights({ nights, full, past, now, mates, destination }: {
         <h2 id="vibes-nights-title"><Link href="/tonight?nights=all" prefetch={false}>Your nights <ChevronRight size={20} aria-hidden="true" /></Link></h2>
         {!showStart ? (
           <Button asChild variant={featured ? "ghost" : "primary"} className="vibesPlanCard" data-primary-action={featured ? undefined : ""}>
-            <IntentLink href={planHref(destination)}><Plus size={16} aria-hidden="true" /> Plan a pub crawl</IntentLink>
+            <PendingLink href={planHref(destination)}><Plus size={16} aria-hidden="true" /> Plan a pub crawl</PendingLink>
           </Button>
         ) : null}
         {!signedOut || full ? (
@@ -282,13 +282,13 @@ function PickedForYou({ retainedFields, picks, showFilters, groups, active, cate
             <OfferFinder key={JSON.stringify(destination)} now={now} destination={destination} />
             {visibleGroups.length ? <h3>Other offers tonight · All times</h3> : null}
           </> : null}
-          {active !== "deal" && destination && !loading && !socialFailed && localCrawls === false ? <p className="vibesEmpty">No open crawls listed near {destinationName(destination)}. <IntentLink href={planHref(destination)}>Host one here</IntentLink></p> : null}
+          {active !== "deal" && destination && !loading && !socialFailed && localCrawls === false ? <p className="vibesEmpty">No open crawls listed near {destinationName(destination)}. <PendingLink href={planHref(destination)}>Host one here</PendingLink></p> : null}
           {visibleGroups.map(([key, rows]) => <section className="vibesDayGroup" key={key} aria-label={key}><h3 className="vibesDayTitle">{key}</h3><ul className="vibesPickGrid">{rows.map((pick) => pick.listing
             ? <VibesListingRow key={pick.key} row={pick.listing} zoneIndex={zoneIndex} distance={tonightDistanceLine(pick.distanceKm)} day={listingHasStarted(pick.listing, now) ? "On now" : vibesDay(pick.at, now).label} />
             : pick.crawl ? <VibesCrawlRow key={pick.key} crawl={pick.crawl} mate={pick.mate} distance={tonightDistanceLine(pick.distanceKm)} day={vibesDay(pick.at, now).label} /> : null)}</ul></section>)}
           {active !== "deal" && !picks.length && !listingError && !socialFailed && (loading || !destination || localCrawls !== false || active || joinable || tag) ? <p className="vibesEmpty" role="status">{loading ? "Checking what’s on…" : active || joinable || tag
-            ? <>No nights match this view. Try another filter or <IntentLink href={planHref(destination)}>host your own</IntentLink>.</>
-            : <>The city’s having a quiet one tonight. <IntentLink href={planHref(destination)}>Host a night</IntentLink></>}</p> : null}
+            ? <>No nights match this view. Try another filter or <PendingLink href={planHref(destination)}>host your own</PendingLink>.</>
+            : <>The city’s having a quiet one tonight. <PendingLink href={planHref(destination)}>Host a night</PendingLink></>}</p> : null}
           {totalPicks > visibleCount ? <Button variant="ghost" onClick={() => setVisibleState((state) => ({ active, count: (state.active === active ? state.count : 12) + 12 }))}>Show more</Button> : null}
           {listingError || socialFailed ? <p className="vibesNote" role="status">{active === "deal" ? "Couldn’t check other offers." : picks.length ? "Some nights couldn’t load." : "Couldn’t check the listings just now."} <Button variant="ghost" onClick={retry}>Try again</Button></p> : null}
         </section>);
