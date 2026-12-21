@@ -75,14 +75,14 @@ export function palPlanDraftFor(raw: string | null, ask: string | null): PalPlan
 }
 
 /**
- * The words a draft gives an address that carries none. The Pal's draft always
- * comes with its own ask, and a map draft comes with its own city, so under any
- * other address the words wait and never reach the plan that is open there.
+ * The words a draft gives an address that carries none. A map draft belongs to
+ * its own city, and the Pal's draft only fills an empty planner that no city was
+ * asked for. Anywhere else the words wait, so a saved plan never takes them.
  */
-export function waitingDraftWords(raw: string | null, city: string | null): string | null {
+export function waitingDraftWords(raw: string | null, city: string | null, routeOpen: boolean): string | null {
   try {
     const draft = JSON.parse(raw ?? "null") as { query?: unknown; origin?: unknown; cityId?: unknown } | null;
-    if (typeof draft?.query !== "string" || draft.origin === "pal" || (draft.cityId && draft.cityId !== city)) return null;
+    if (typeof draft?.query !== "string" || (draft.origin === "pal" && (routeOpen || city)) || (draft.cityId && draft.cityId !== city)) return null;
     return draft.query.trim().slice(0, 500) || null;
   } catch {
     return null;

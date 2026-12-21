@@ -63,6 +63,8 @@ async function press(label: string): Promise<void> {
   });
   await settle();
 }
+const leavePalDraft = () => sessionStorage.setItem(ASK_PLAN_DRAFT_STORAGE_KEY, JSON.stringify({ query: NEW_REQUEST, stopIds: [], stopNames: [], origin: "pal" }));
+const describedNight = () => document.querySelector<HTMLTextAreaElement>("#plan-describe-first-query, #plan-concierge-query")?.value;
 const saveManchesterPlan = () => writePlanDraftEnvelope({
   title: "Night", creatorName: "Captain", startTime: START, conciergeQuery: "", cityId: "manchester",
   stops: [{ key: 1, venueId: "venue-manchester-b", venueName: "Pub B" }],
@@ -87,7 +89,7 @@ it("asks before a link sends anything, and each answer outlives a reload", async
 
   // The Pal leaves its draft in the tab too, and a plain visit never gives it to the saved plan.
   const keptEntry = window.history.state;
-  sessionStorage.setItem(ASK_PLAN_DRAFT_STORAGE_KEY, JSON.stringify({ query: NEW_REQUEST, stopIds: [], stopNames: [], origin: "pal" }));
+  leavePalDraft();
   openLink("");
   await remountComposer();
   expect(readPlanDraftEnvelope(sessionStorage)?.draft.conciergeQuery).toBe("");
@@ -185,11 +187,13 @@ it("asks before a link that only names another city replaces a saved plan", asyn
   expect(planRequestQuestion()).toBeNull();
   expect(firstStop()).toBe("Pub A");
 
+  leavePalDraft();
   await pressStartNewRequest();
   expect(window.location.search).toBe("?to=manchester-city-centre");
   await remountComposer();
   expect(planRequestQuestion()).toBeNull();
   expect(firstStop()).toBeUndefined();
+  expect(describedNight()).toBe("");
   saveManchesterPlan();
   await remountComposer();
   expect(firstStop()).toBe("Pub B");
@@ -238,7 +242,7 @@ it("keeps the words of a map question for the new request, and an area picked by
   window.history.replaceState(keptEntry, "", "/plan");
   await remountComposer();
   await pressStartNewRequest();
-  expect(document.querySelector<HTMLTextAreaElement>("#plan-describe-first-query, #plan-concierge-query")?.value).toBe(words);
+  expect(describedNight()).toBe(words);
 
   // A second question is a request of its own, not the plan that already waits for that city.
   saveManchesterPlan();

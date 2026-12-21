@@ -107,7 +107,7 @@ export function pickPlanCity(city: LinkCity): void {
 
 /** The words a map question left in the tab for the city this address asks for, or asked for before the saved plan opened. */
 export function planLinkWords(draft: string | null, city: LinkCity): string | null {
-  return describeAskFromLocation().ask ? null : waitingDraftWords(draft, city ?? readEntry()?.city ?? null);
+  return describeAskFromLocation().ask ? null : waitingDraftWords(draft, city ?? readEntry()?.city ?? null, true);
 }
 
 /** A pub the reader only accepted is not a route. */

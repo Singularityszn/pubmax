@@ -2270,6 +2270,7 @@ function PlanComposerForm({
       }
     });
   }, [canPersist, allowUrlPrefill, pathname, heldVenueId, recoveredIntake.completed, hasDurableIntakeDraft, adoptFreshAsk]);
+  const routeRecovered = Boolean(recoveredRouteDraft?.stops.length || recoveredDraft?.stops.length);
   useEffect(() => {
     // The URL ask is already in state; this effect exists to SPEND the draft,
     // which is a storage write and waits for its request to be selected.
@@ -2287,7 +2288,7 @@ function PlanComposerForm({
       // The Pal's "Open in Plan" puts its ask in the address; Ask the map
       // leaves it to prefill the field. Either way the drafted pubs ride
       // with that ask, and only with it.
-      const query = askOnScreen ?? waitingDraftWords(raw, explicitPlanCity(window.location.search));
+      const query = askOnScreen ?? waitingDraftWords(raw, explicitPlanCity(window.location.search), routeRecovered);
       if (!query) return;
       // The session copy is read once and REMOVED whichever prefill wins: a
       // URL that carries its own describe used to leave the draft behind for
@@ -2306,7 +2307,7 @@ function PlanComposerForm({
     } catch {
       /* private mode or bad JSON */
     }
-  }, [canPersist, allowUrlPrefill, hasDurableIntakeDraft, recoveredIntake.completed, adoptFreshAsk, viewerId]);
+  }, [canPersist, allowUrlPrefill, hasDurableIntakeDraft, recoveredIntake.completed, adoptFreshAsk, viewerId, routeRecovered]);
   const palHandoffAutoGenerateStartedRef = useRef(false);
   // D3: a generated route must be SEEN. The reveal is requested by the
   // generation success path and runs in an effect, because on a describe-first
