@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import { branchMenuRows } from "@/lib/harvest/branchMenuListings";
 import { directoryMenuIndex } from "@/lib/harvest/directoryListings";
 import { listingBundleDrinkFields } from "@/lib/bundleDrinkFields";
-import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
+import { addListingSiteRows } from "../scripts/build_uk_price_bundle.mjs";
+import { beerBoardServings, ownReadingDays, ownReadingKey } from "../scripts/lib/ownReadings.mjs";
+import { authoritativeBundleRows, bundleRowSupersedes, isValidUkPriceBundleRow, type UkPriceBundleRow } from "@/lib/ukPriceBundle";
 
 const id = "spooners-uk";
 const product = { drinkLabel: "Guinness", category: "beer", servingSize: "Pint" };
@@ -60,5 +62,133 @@ describe("reviewed branch menus", () => {
     for (const change of [{ category: "shot" }, { drinkLabel: "Other" }, { servingSize: "Bottle" }]) {
       expect(() => branchMenuRows({ ...index, products: [{ ...product, ...change }] }, index.sourceId)).toThrow();
     }
+  });
+
+  it("only supplements a rotating board at that pub, with distinct beer and serving pairs", () => {
+    const venueId = branch.venueId;
+    const board: UkPriceBundleRow = {
+      ...product, venueId, name: branch.venueName, standing: "listed", lane: "site-harvest",
+      publisher: "realalefinder.com", basis: null, sampleSize: null, observedAt: "2026-12-16", priceGbp: 2.19,
+      sourceUrl: "https://www.realalefinder.com/beerboard/?pub-name", drinkLabel: "Mad Squirrel Sumo",
+    };
+    const rows = branchMenuRows(pack, id);
+    const [fact] = rows;
+    function build(held: UkPriceBundleRow[], curated = new Map<string, string>()) {
+      const out: UkPriceBundleRow[] = [];
+      addListingSiteRows([
+        { listing: { sourceId: id, publisher: pack.source }, rows: [
+          ...rows,
+          { ...fact, drinkLabel: "Mad Squirrel $umo" },
+          { ...fact, drinkLabel: "Mad Squirrel - Sumo" },
+          { ...fact, drinkLabel: "Mad Squirrel $umo", servingSize: "Half pint" },
+        ] },
+      ], {
+        owners: new Map(), servedRefs: new Set(), baselineDays: ownReadingDays(held, curated),
+        beerBoards: beerBoardServings(held, curated),
+        report: { droppedRefusedHost: 0, droppedUnresolvedVenue: 0, droppedOlderThanOnRecord: 0 },
+        push: row => out.push(row),
+      });
+      return out;
+    }
+    const extras = build([board]);
+    expect(extras.map(row => [row.drinkLabel, row.servingSize, row.menuOnly])).toEqual([
+      ["Guinness", "Pint", true], ["Mad Squirrel $umo", "Half pint", true],
+    ]);
+    expect(extras.every(isValidUkPriceBundleRow)).toBe(true);
+    expect(authoritativeBundleRows(extras)).toEqual([]);
+    const regular = { ...extras[0]!, menuOnly: undefined, observedAt: "2026-10-25", priceGbp: 4.25 };
+    expect(bundleRowSupersedes(extras[0]!, regular)).toBe(false);
+    expect(bundleRowSupersedes(regular, extras[0])).toBe(true);
+    const own = { ...board, publisher: "Example pub", sourceUrl: "https://example.com/menu" };
+    for (const held of [[own], [board, own], [own, board], [{ ...board, drinkLabel: "" }]]) {
+      expect(build(held)).toEqual([]);
+    }
+    expect(build([board], new Map([[ownReadingKey(venueId, "beer"), board.observedAt]]))).toEqual([]);
+    expect(build([{ ...board, venueId: "venue-next-door" }]).every(row => !row.menuOnly)).toBe(true);
+    for (const mutation of [
+      { publisher: "Guinness Index" }, { category: "wine" }, { servingSize: "" },
+      { sourceUrl: "https://chneau.github.io/spooners/" }, { sourceUrl: own.sourceUrl },
+    ]) expect(isValidUkPriceBundleRow({ ...extras[0], ...mutation })).toBe(false);
+  });
+
+  it("distinguishes earlier Guinness Index snapshots from outlet-specific Spooners read times", () => {
+    const later = { ...branch, venueRef: 4, venueId: "venue-second", observedAt: "2026-12-01T12:30:05.895Z" };
+    const branches = [branch, later];
+    const index = {
+      ...pack, branches, sourceId: "guinness-index-uk", source: "Guinness Index",
+      sourceUrl: "https://spoons.jackburgess.co.uk/assets/index-Hn3m0HjX.js",
+    };
+    expect(branchMenuRows(index, index.sourceId).map(row => row.previousSnapshot)).toEqual([true, undefined]);
+    expect(branchMenuRows({ ...pack, branches }, id).every(row => !row.previousSnapshot)).toBe(true);
+    const [prior] = branchMenuRows(index, index.sourceId);
+    const restricted: UkPriceBundleRow = {
+      ...prior!, name: branch.venueName, lane: "listing-site", standing: "listed", menuOnly: true,
+      publisher: index.source, basis: null, sampleSize: null,
+    };
+    expect(isValidUkPriceBundleRow(restricted)).toBe(true);
+    for (const mutation of [
+      { drinkLabel: "Another beer" }, { servingSize: "Half pint" }, { publisher: "Spooners" },
+      { sourceUrl: "https://spoons.jackburgess.co.uk/other" },
+    ]) expect(isValidUkPriceBundleRow({ ...restricted, ...mutation })).toBe(false);
+  });
+});
+
+describe("a pub page featuring a few named pints", () => {
+  const venueId = "venue-uk-n11587799385";
+  const featured: UkPriceBundleRow = {
+    ...product, venueId, name: "Counting House", standing: "listed", lane: "site-harvest",
+    publisher: "belhaven.co.uk", basis: null, sampleSize: null, observedAt: "2026-12-19",
+    sourceUrl: "https://www.belhaven.co.uk/pubs/dunbartonshire/counting-house",
+    drinkLabel: "Tennents", priceGbp: 4.05,
+  };
+  const guinness = {
+    venueId, ...product, observedAt: "2026-04-11T15:22:15.762Z",
+    sourceUrl: "https://guinndex.co.uk/pub/counting-house-dumbarton", priceGbp: 4.8,
+  };
+  function read(held: UkPriceBundleRow[], curated = new Map<string, string>()) {
+    const results: UkPriceBundleRow[] = [];
+    const pint = { ...guinness, sourceUrl: "https://www.cheapestpint.uk/pub/counting-house-dumbarton" };
+    addListingSiteRows([
+      { listing: { sourceId: "guinndex-uk", publisher: "Guinndex" }, rows: [guinness] },
+      { listing: { sourceId: "cheapestpint-uk", publisher: "Cheapest Pint" }, rows: [
+        { ...pint, drinkLabel: "Carling" },
+        { ...pint, drinkLabel: "Tennent's" },
+        { ...pint, drinkLabel: "Lager" },
+        { ...pint, drinkLabel: "Carling", servingSize: "Half pint" },
+        { ...pint, drinkLabel: "Strongbow" },
+      ] },
+    ], {
+      owners: new Map(), servedRefs: new Set(), baselineDays: ownReadingDays(held, curated),
+      beerBoards: beerBoardServings(held, curated),
+      report: { droppedRefusedHost: 0, droppedUnresolvedVenue: 0, droppedOlderThanOnRecord: 0 },
+      push: row => results.push(row),
+    });
+    expect(results.filter((row) => row.drinkLabel === "Strongbow")).toMatchObject([
+      { category: "other", drinkLabel: "Strongbow" },
+    ]);
+    return results.filter((row) => row.category === "beer");
+  }
+
+  it("keeps a differently named pint in its original menu slot without changing the pin", () => {
+    const rows = read([featured]);
+    expect(rows.map(row => [row.drinkLabel, row.menuOnly])).toEqual([["Guinness", true], ["Carling", true]]);
+    expect(rows.every(isValidUkPriceBundleRow)).toBe(true);
+    expect(authoritativeBundleRows([...rows, featured])).toEqual([featured]);
+    const [stout, lager] = rows;
+    expect(isValidUkPriceBundleRow({ ...stout, sourceUrl: "https://guinndex.co.uk/" })).toBe(false);
+    expect(isValidUkPriceBundleRow({ ...lager, sourceUrl: "https://www.cheapestpint.uk/pub/" })).toBe(false);
+    expect(isValidUkPriceBundleRow({ ...lager, servingSize: "Half pint" })).toBe(false);
+    expect(isValidUkPriceBundleRow({ ...lager, drinkLabel: "Lager" })).toBe(false);
+  });
+
+  it("keeps the original precedence for full menus, another source or curated prices", () => {
+    const menu = { ...featured, sourceUrl: featured.sourceUrl + "/menu" };
+    expect(read([{ ...featured, drinkLabel: "House beer" }])).toEqual([]);
+    expect(read([{ ...featured, sourceUrl: "https://www.belhaven.co.uk/pubs/dunbartonshire/counting-house/events" }])).toEqual([]);
+    expect(read([menu])).toEqual([]);
+    expect(read([featured, menu])).toEqual([]);
+    expect(read([menu, featured])).toEqual([]);
+    expect(read([{ ...featured, publisher: "Different pub" }])).toEqual([]);
+    expect(read([featured], new Map([[ownReadingKey(venueId, "beer"), "2026-12-18"]]))).toEqual([]);
   });
 });
