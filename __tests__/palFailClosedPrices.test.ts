@@ -13,7 +13,7 @@ import { runAskTool } from "@/lib/ask/tools";
 import { palCardHasPriceAttribution } from "@/lib/palChat";
 import { palChatResultFromBody } from "@/lib/palChatClient";
 import { __resetPintDrops, addPintDrop, type PintDrop } from "@/lib/pintDrops";
-import * as pintDropStore from "@/lib/pintDropsStore";
+import * as pintDropPrices from "@/lib/publicPintDropPrices.server";
 import { rowsFromSlimPayload } from "@/lib/slimPayload";
 import type { UkPriceBundleRow } from "@/lib/ukPriceBundle";
 import * as ukPriceBundle from "@/lib/ukPriceBundle.server";
@@ -138,15 +138,15 @@ describe("Pal fail-closed price eval", () => {
   });
 
   it.each([
-    { visibility: "public", status: "visible", priceGbp: 5.95, estimates: false },
-    { visibility: "anonymous", status: "visible", priceGbp: 5.95, estimates: false },
-    { visibility: "public", status: "visible", priceGbp: null, estimates: true },
-    { visibility: "friends", status: "visible", priceGbp: 5.95, estimates: true },
-    { visibility: "legacy", status: "visible", priceGbp: 5.95, estimates: true },
-    { visibility: "public", status: "hidden", priceGbp: 5.95, estimates: true },
-  ] satisfies Array<Pick<PintDrop, "visibility" | "status" | "priceGbp"> & { estimates: boolean }>)(
-    "public price absence with $visibility, $status and £$priceGbp permits estimates=$estimates",
-    async ({ visibility, status, priceGbp, estimates }) => {
+    { visibility: "public", status: "visible", priceGbp: 5.95 },
+    { visibility: "anonymous", status: "visible", priceGbp: 5.95 },
+    { visibility: "public", status: "visible", priceGbp: null },
+    { visibility: "friends", status: "visible", priceGbp: 5.95 },
+    { visibility: "legacy", status: "visible", priceGbp: 5.95 },
+    { visibility: "public", status: "hidden", priceGbp: 5.95 },
+  ] satisfies Array<Pick<PintDrop, "visibility" | "status" | "priceGbp">>)(
+    "answers with the estimate beside one $visibility, $status log of £$priceGbp",
+    async ({ visibility, status, priceGbp }) => {
       addPintDrop({
         id: "coronet-price-regression", venueId: "venue-60y3sa", handle: "price-reader",
         drink: "Lager", measure: "pint", priceGbp, passedDownNote: "", era: "",
@@ -157,30 +157,18 @@ describe("Pal fail-closed price eval", () => {
       });
       expect(result.data).toMatchObject({
         curatedPrice: null,
-        estimate: estimates ? { estimateGbp: coronet.priceGbp, basis: coronet.basis, sampleSize: coronet.sampleSize } : null,
+        estimate: { estimateGbp: coronet.priceGbp, basis: coronet.basis, sampleSize: coronet.sampleSize },
       });
       expect(result.degraded).toBe(false);
       const body = await ask("How much is a pint at The Coronet?");
       expect(body.toolsUsed).toContain("venue_prices");
       expect(body.cards.find((card) => card.venueId === "venue-60y3sa")?.price).toBeNull();
-      if (estimates) {
-        expect(body.answer).toContain(`pint £${coronetGbp}`);
-      } else {
-        expect(body.answer).not.toContain(`£${coronetGbp}`);
-        expect(body.answer).toContain("no recorded pint price");
-        expect(body.cards.find((card) => card.venueId === "venue-60y3sa")?.note).not.toContain("No recorded pint.");
-        expect(body.cards.find((card) => card.venueId === "venue-60y3sa")?.note).not.toContain(`£${coronetGbp}`);
-        expect(result.priceEvidence).toEqual([]);
-      }
+      expect(body.answer).toContain(`pint £${coronetGbp}`);
     },
   );
 
-  it.each(["factory", "read"])("withholds estimates when the Pint Drop %s is unavailable", async (failure) => {
-    if (failure === "factory") {
-      vi.spyOn(pintDropStore, "pintDropsStore").mockImplementation(() => { throw new Error("Store unavailable"); });
-    } else {
-      vi.spyOn(pintDropStore.memoryPintDropStore, "publicPricedVenueIds").mockRejectedValue(new Error("Read failed"));
-    }
+  it("withholds estimates when the Pint Drop read is unavailable", async () => {
+    vi.spyOn(pintDropPrices, "publicPricedDropsByVenue").mockRejectedValue(new Error("Read failed"));
     const result = await runAskTool("venue_prices", { venueId: "venue-60y3sa" }, {
       cityId: "london", query: "How much is a pint at The Coronet?", now, skipModel: true,
     });

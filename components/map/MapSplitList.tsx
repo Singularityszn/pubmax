@@ -272,7 +272,7 @@ export default function MapSplitList({
   cafes = NO_CAFES,
   filteredCafes = NO_CAFES,
   ukBaseStatus = "ready",
-  dropSignals,
+  venueSignals,
   lensPrices = null,
   lensNoun = null,
   lensStatus = "ready",
@@ -307,7 +307,7 @@ export default function MapSplitList({
   filteredCafes?: readonly CoffeePilotListRow[];
   ukBaseStatus?: UkBaseStreamStatus;
   /** The UNMERGED Pint Drop signal the venue sheet reads. */
-  dropSignals: ReadonlyMap<string, VenueSignal>;
+  venueSignals: ReadonlyMap<string, VenueSignal>;
   lensPrices?: ReadonlyMap<string, MapLensPrice> | null;
   lensNoun?: string | null;
   lensStatus?: CategoryPriceIndexStatus;
@@ -401,7 +401,7 @@ export default function MapSplitList({
         cafes: shownView ? filteredCafes.filter((row) => shownView.cafeIds.has(row.id)) : settled.cafes,
         basePubs: shownView?.basePubs ?? settled.basePubs,
         restaurants: shownView?.restaurants ?? settled.restaurants,
-        dropSignals,
+        venueSignals,
         lensPrices,
         lensNoun,
         lensStatus,
@@ -413,7 +413,7 @@ export default function MapSplitList({
         drinkList,
         maxDrinkPence,
       }),
-    [drinkList, dropSignals, favoritePint, filteredCafes, lensNoun, lensPrices, lensStatus, maxDrinkPence, reader, settled, shownView, sort, venues, zoneIndex],
+    [drinkList, venueSignals, favoritePint, filteredCafes, lensNoun, lensPrices, lensStatus, maxDrinkPence, reader, settled, shownView, sort, venues, zoneIndex],
   );
 
   const liveListKey = shownView?.key ?? settledKey;
@@ -639,7 +639,7 @@ export default function MapSplitList({
                 >
                   <span className="mapSplitListRowMain">
                     <span className="mapSplitListRowName">{row.name}</span>
-                    {row.group === "venue" ? <CheaperNowMark signals={dropSignals} venueId={row.id} /> : null}
+                    {row.group === "venue" ? <CheaperNowMark signals={venueSignals} venueId={row.id} /> : null}
                     {facts.length > 0 ? (
                       <span className="mapSplitListRowFacts">{facts.join(" · ")}</span>
                     ) : null}
@@ -727,7 +727,7 @@ export default function MapSplitList({
       {sidebarFeatures ? <div className="mapSplitListFeatures">{sidebarFeatures}</div> : null}
 
       <div className="mapSplitListScroll" ref={scrollRef} onKeyDown={onRowsKeyDown}>
-        {lensPrices === null ? <CheaperNowList venues={filteredVenues} signals={dropSignals} onSelectVenue={onSelectVenue} onPrefetchVenue={onPrefetchVenue} /> : null}
+        {lensPrices === null ? <CheaperNowList venues={filteredVenues} signals={venueSignals} onSelectVenue={onSelectVenue} onPrefetchVenue={onPrefetchVenue} /> : null}
         {total === 0 ? (
           emptyState === "awaiting" || emptyState === "zoom" ? null : emptyState === "failed" ? (
             readFailed(VENUE_LIST_READ_FAILED.line)

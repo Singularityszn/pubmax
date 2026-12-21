@@ -1432,12 +1432,11 @@ function MapApplication({ model }: { model: LiveMapModel }) {
 
   // Load the venue's community Pint Drops whenever the inspected venue changes.
   const selectedId = mapSelection.selectedId;
+  const dropVenueId = selectedId ?? (mapSelection.basePubOpen ? selectedVenueId : "");
   useEffect(() => {
-    if (!selectedId) {
-      return;
-    }
-    return refreshVenueDrops(selectedId);
-  }, [selectedId, refreshVenueDrops]);
+    if (!dropVenueId) return;
+    return refreshVenueDrops(dropVenueId);
+  }, [dropVenueId, refreshVenueDrops]);
 
   const currentVenueRevealRequest = useVenueRevealPriceView(
     venueRevealRequest, selectedId, communityPrices.byVenueId,
@@ -3487,8 +3486,8 @@ function MapApplication({ model }: { model: LiveMapModel }) {
     if (basePubOpen && selectedBasePub) {
       return (
         <UnverifiedPubSheet
-          pub={selectedBasePub}
-          priceRequested={hasCategoryPriceIntent}
+          pub={selectedBasePub} priceRequested={hasCategoryPriceIntent}
+          dropPrice={pintDrops.dropTrustOf(selectedBasePub.id)} dropReadStatus={pintDrops.venueDropStatus.get(selectedBasePub.id) ?? "idle"}
           communityPrices={communityPrices}
           experienceLens={experienceLens}
           drinkLensCategory={mapDrinkLensCategory}
@@ -4101,7 +4100,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
         visible={desktopSplitListVisible}
         cityName={mapContextName} visibleVenues={mapVenueListVenues} filteredVenues={kindVisibleMapVenues}
         ukBaseModel={ukBasePubListModel} restaurantModel={londonRestaurantListModel} cafes={coffeeRowsInView ?? undefined} filteredCafes={coffeePilotLensOn ? coffeePilot.listRows : undefined} ukBaseStatus={ukBaseStatus}
-        dropSignals={dropSignals} lensPrices={activeLensPrices} lensNoun={activeLensNoun} lensStatus={listLensStatus} drinkList={usesDrinkPriceList(activeMapDrinkLane, experienceLens, activeBudgetPence)} maxDrinkPence={activeBudgetPence}
+        venueSignals={venueSignals} lensPrices={activeLensPrices} lensNoun={activeLensNoun} lensStatus={listLensStatus} drinkList={usesDrinkPriceList(activeMapDrinkLane, experienceLens, activeBudgetPence)} maxDrinkPence={activeBudgetPence}
         favoritePint={favoriteBeer?.id} zoneIndex={zoneIndex} viewportCenter={mapViewport.center} reader={userLocation}
         loaded={ukNationalBrowse || (venueDataReady && visibleVenueState?.cityId === cityId)}
         venueDataFailed={venueIndexFailed} onRetryVenueData={reloadVenueIndex} viewLanding={viewShardsLanding}

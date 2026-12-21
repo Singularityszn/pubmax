@@ -63,7 +63,7 @@ export async function readVenuePintDisplays(
     const lane = venuePriceLane(venue, contributorPrice, venueSourcedPrice(venue), venueBundlePrices(venue, index));
     if (!lane) continue;
     const estimated = lane.lane === "estimate";
-    if (estimated && (!drops || !community || community.degraded || venueDrops.length > 0 || beer)) continue;
+    if (estimated && (!drops || !community || community.degraded)) continue;
     const priceGbp = estimated
       ? priceStandingFor({ estimate: lane.estimate }).priceGbp
       : venuePriceLaneObservedGbp(lane);

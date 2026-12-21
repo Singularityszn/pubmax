@@ -38,6 +38,7 @@ import * as venueDetails from "@/lib/venueDetailIndex";
 import { venueListedPint } from "@/lib/venueListedPint";
 import { bundledReadDay } from "@/__tests__/helpers/pintDatasetClock";
 import * as drops from "@/lib/publicPintDropPrices.server";
+import { __resetCommunityPrices, submitCommunityPrice } from "@/lib/communityPriceStore";
 import { addPintDrop, __resetPintDrops, type PintDrop } from "@/lib/pintDrops";
 import { omitClosedCuratedVenues, isVerifiedClosedPub } from "@/lib/verifiedClosedPubs";
 
@@ -111,6 +112,17 @@ describe("the pint price on a pub page is the price on the map", () => {
       expect((await pubPage(ESTIMATED)).heading).toBe(before.heading);
     } finally {
       __resetPintDrops();
+    }
+  });
+
+  it("shows a signed-in drinker's report at a national pub that has only an estimate", async () => {
+    const national = "venue-uk-w391770995";
+    expect((await pubPage(national)).heading).toMatch(/^£\d+\.\d\dPint price$/);
+    await submitCommunityPrice({ venueId: national, drinkCategory: "beer", priceGbp: 4.31, actor: "profile:account-a" });
+    try {
+      expect((await pubPage(national)).heading).toContain("£4.31");
+    } finally {
+      __resetCommunityPrices();
     }
   });
 

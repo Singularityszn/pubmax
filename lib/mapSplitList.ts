@@ -326,7 +326,7 @@ export type MapSplitListInput = {
   /** The Shoreditch pilot cafes in view under the coffee lens (lib/coffeePilot.ts). */
   cafes?: readonly CoffeePilotListRow[];
   /** The UNMERGED Pint Drop signal the venue sheet reads (components/PubMap.tsx). */
-  dropSignals: ReadonlyMap<string, VenueSignal>;
+  venueSignals: ReadonlyMap<string, VenueSignal>;
   lensPrices?: ReadonlyMap<string, MapLensPrice> | null;
   lensNoun?: string | null;
   lensStatus?: CategoryPriceIndexStatus;
@@ -379,7 +379,7 @@ export function buildMapSplitListGroups(input: MapSplitListInput): MapSplitListG
     distanceOrigin,
     distanceKm: distanceFrom(origin, venue.longitude, venue.latitude),
     walkMinutes: walkFrom(reader, venue.longitude, venue.latitude),
-    price: mapSplitListPrice(venue, input.dropSignals.get(venue.id), lens, input.zoneIndex ?? null),
+    price: mapSplitListPrice(venue, input.venueSignals.get(venue.id), lens, input.zoneIndex ?? null),
     unpricedLabel: null,
     venue,
     basePub: null,
