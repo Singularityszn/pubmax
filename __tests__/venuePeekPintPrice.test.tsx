@@ -5,7 +5,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import VenuePeekPintPrice from "@/components/map/VenuePeekPintPrice";
-import { PRICE_PENDING_LINE } from "@/lib/venuePriceLane";
+import { PRICE_PENDING_LINE, venuePriceLane } from "@/lib/venuePriceLane";
 import { VenueActionFavoritePintPrice, VenueActionLensPrice } from "@/components/map/inspector/VenueActionSummary";
 import { slimVenueToPin } from "@/lib/slimPins";
 
@@ -242,6 +242,28 @@ describe("price summaries keep publishers and observation dates internal", () =>
     });
     expect(host.textContent).toBe("£5.20Pint");
     expect(host.querySelector("a")).toBeNull();
+  });
+
+  it.each([true, false])("distinguishes an assumed operator serving from a measured pint with compact=%s", async (compact) => {
+    const listed = { priceGbp: 6, sourceUrl: "https://example.com/menu", publisher: "example.com",
+      drinkLabel: "Amstel", servingSize: "pint", observedAt: NOW };
+    const update = { drinkName: "Amstel", category: "beer" as const, venueKey: "venue-1137z1c",
+      lane: "publisher" as const, priceGbp: 6, servingSize: "unknown", observedAt: NOW,
+      source: { url: listed.sourceUrl, label: listed.publisher, licence: "Menu prices" } };
+    const view = async (items: Array<typeof update>) => {
+      const venue = { cheapestPrice: 6.2, priceUpdates: { drink: items, food: [] } };
+      const lane = venuePriceLane(venue, null, null, { listed });
+      await render({ lane, bundle: { listed }, detailLoading: false, compact });
+      return host.textContent;
+    };
+    expect(await view([update])).toBe("£6.00Amstel · Pint (assumed)");
+    const stated = { ...update, servingSize: "Pint" };
+    for (const row of [
+      stated, { ...update, drinkName: "Amstel Unfiltered" }, { ...update, observedAt: "2026-10-09" },
+      { ...update, priceGbp: 5.5 }, { ...update, source: { ...update.source, url: "https://example.com/other" } },
+    ]) expect(await view([row])).toBe("£6.00Amstel · Pint");
+    expect(await view([update, stated])).toBe("£6.00Amstel · Pint");
+    expect(await view([stated, update])).toBe("£6.00Amstel · Pint");
   });
 
   it("names the drink a baseline figure buys", async () => {
