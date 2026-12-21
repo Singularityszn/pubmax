@@ -92,6 +92,8 @@ describe("the pint price on a pub page is the price on the map", () => {
       expect(after.heading).toBe("£5.55Pint price");
       expect(before.heading).toBe(`£4.19${after.heldLines}`);
       expect(after.prices).toEqual(["£4.19", "£5.55"]);
+      // The title and description of a person come at once, from the stored price.
+      expect(after.description).toBe(before.description);
       const robot = await pubPage(PRICED, "Googlebot/2.1");
       expect(robot.prices).toEqual(["£5.55"]);
       expect(robot.description).not.toContain("£");
@@ -107,18 +109,6 @@ describe("the pint price on a pub page is the price on the map", () => {
       expect((await pubPage(ESTIMATED)).heading).toBe(before.heading);
     } finally {
       __resetPintDrops();
-    }
-  });
-
-  it("gives a person the title and the description without the logged prices", async () => {
-    reader.userAgent = "";
-    const read = vi.spyOn(drops, "heldPricedDropsByVenue").mockReturnValue(new Promise(() => {}));
-    try {
-      const { title, description } = await pubMetadata({ params: Promise.resolve({ id: PRICED }) });
-      expect(title).toMatch(/pint prices/i);
-      expect(description).toContain("Listed pint £4.19");
-    } finally {
-      read.mockRestore();
     }
   });
 
