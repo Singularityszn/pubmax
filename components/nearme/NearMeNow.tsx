@@ -14,6 +14,7 @@ import { trackEvent } from "@/lib/analytics";
 import type { NearAnswerSource } from "@/lib/analyticsEvents";
 import { CITIES, DEFAULT_CITY_ID, enabledCityContainingPoint, type CityId } from "@/lib/cities";
 import { mapHrefForCity } from "@/lib/cityPreference";
+import { nearMePlace, OUTSIDE_UK_COPY, type NearMePlace } from "@/lib/nearMePlace";
 import { nearPriceTrustObservedAt } from "@/lib/nearPriceTrust";
 import { formatPrice } from "@/lib/venues";
 import { acceptNearVenue, VENUE_ACCEPTANCE_STORAGE_ERROR, type RawAcceptedArea } from "@/lib/venueAcceptance";
@@ -390,7 +391,7 @@ export default function NearMeNow({
   const [patchProfile, setPatchProfile] = useState<PatchCapabilityProfile | null>(null);
   // Located fine but nothing priced within reach: the honest "we do not cover
   // where you are yet" state, carrying the REAL nearest supported patch.
-  const [outsideCoverage, setOutsideCoverage] = useState<{ nearest: NearestPatch | null } | null>(null);
+  const [outsideCoverage, setOutsideCoverage] = useState<{ nearest: NearestPatch | null; note: string | null } | null>(null);
   const [acceptanceError, setAcceptanceError] = useState("");
   // The cheapest listed Guinness in a 15 minute walk of the answer's centre,
   // set beside the cards. Null for a centre the reader is not standing at
@@ -621,7 +622,7 @@ export default function NearMeNow({
         setPatch(null);
         setPatchProfile(null);
         setPatchReason(null);
-        setOutsideCoverage({ nearest: city ? nearestSupportedPatch(lat, lng) : null });
+        setOutsideCoverage({ nearest: city ? nearestSupportedPatch(lat, lng) : null, note: UNCOVERED_NOTE[nearMePlace({ lat, lng })] ?? null });
         setAnswerContext({ source: "location", generation });
         setState("ready");
         return;
@@ -817,7 +818,7 @@ export default function NearMeNow({
 
       {state === "ready" && outsideCoverage ? (
         <NearMeOutsideCoverage
-          nearest={outsideCoverage.nearest}
+          {...outsideCoverage}
           mapHref={resolvedMapHref}
           onPickPatch={pickPatch}
           update={update}
@@ -984,14 +985,21 @@ function NearMeFallbackStatus() {
   );
 }
 
+const UNCOVERED_NOTE: Partial<Record<NearMePlace, string>> = {
+  uncovered: "Tap Near me on the map to see the pubs we have here so far.",
+  "outside-uk": OUTSIDE_UK_COPY,
+};
+
 function NearMeOutsideCoverage({
   nearest,
+  note,
   mapHref,
   onPickPatch,
   update,
   onUpdate,
 }: {
   nearest: NearestPatch | null;
+  note: string | null;
   mapHref: string;
   onPickPatch: (patch: NightPatch) => void;
   update: NearMeUpdate;
@@ -1002,6 +1010,7 @@ function NearMeOutsideCoverage({
       <UnsupportedAreaPreview
         nearest={nearest}
         source="near-empty"
+        evidenceNote={note}
         onPickPatch={onPickPatch}
       />
       <footer className="nmnFoot nmnFootArea">
