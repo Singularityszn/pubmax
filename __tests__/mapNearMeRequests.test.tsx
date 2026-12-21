@@ -272,15 +272,15 @@ it.each(["the first read", "the next press after a failed read", "Try again in t
   const fitNearby = vi.fn();
   const listed = [{ id: "far-pub", latitude: 51.42, longitude: 0.1 } as Venue];
   const refs = { framingOwedRef: { current: false }, gestureCameraRef: { current: { active: false, endedAt: null, movementSerial: 1 } } };
-  function Camera({ requestToken = 1 }) {
-    useNearbyCameraFraming({ mapReady: true, cityId: "london", userLocation: swanley, answeredLocation: swanley, routeLength: 0, requestToken, venues: listed, fitNearby, ...refs });
+  function Camera({ press = swanley }) {
+    useNearbyCameraFraming({ mapReady: true, cityId: "london", userLocation: press, answeredLocation: press, routeLength: 0, requestToken: 1, venues: listed, fitNearby, ...refs });
     return null;
   }
   await act(async () => root.render(createElement(Camera)));
   await vi.waitFor(() => expect(fitNearby).toHaveBeenCalledOnce());
   if (answers.length) {
     expect(nearestPlace(swanley, fitNearby.mock.calls[0]![1])?.km).toBeGreaterThan(5);
-    await act(async () => from === "Try again in the sheet" ? watchAround.mock.calls[0]![2](cottonMill) : root.render(createElement(Camera, { requestToken: 2 })));
+    await act(async () => from === "Try again in the sheet" ? watchAround.mock.calls[0]![2](cottonMill) : root.render(createElement(Camera, { press: { ...swanley } })));
     await vi.waitFor(() => expect(fitNearby).toHaveBeenCalledTimes(2));
   }
   expect(nearestPlace(swanley, fitNearby.mock.lastCall![1])?.km).toBeLessThan(0.4);
