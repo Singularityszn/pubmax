@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { readOnboardingAlternative, recoverOnboardingSwitch, switchOnboardingPlan } from "@/lib/planOnboardingRecoveryStorage";
-import { PLAN_DRAFT_KEY, PLAN_INTAKE_STORAGE_KEY, PLAN_ONBOARDING_ALTERNATIVE_KEY, PLAN_DRAFT_V2_KEY, PLAN_ROUTE_DRAFT_KEY, PLAN_ROUTE_DRAFT_V2_KEY } from "@/lib/planDraftStorage";
+import { readEarlierPlans, readOnboardingAlternative, recoverOnboardingSwitch, switchOnboardingPlan } from "@/lib/planOnboardingRecoveryStorage";
+import { planEarlierKey, PLAN_DRAFT_KEY, PLAN_INTAKE_STORAGE_KEY, PLAN_ONBOARDING_ALTERNATIVE_KEY, PLAN_DRAFT_V2_KEY, PLAN_ROUTE_DRAFT_KEY, PLAN_ROUTE_DRAFT_V2_KEY } from "@/lib/planDraftStorage";
 import { PLANNING_INTENT_STORAGE_KEY } from "@/lib/planStorageKeys";
 import { bindDeviceAccountOwner, clearDeviceAccountSessionArtifacts, DEVICE_ACCOUNT_OWNER_KEY } from "@/lib/deviceAccountIdentity";
+import { writePlanDraftEnvelope } from "@/lib/planDraft";
+import { keepGuestPlanForSignIn } from "@/lib/planSignIn";
+import { noteTabSignIn } from "@/lib/guestPlanProof";
 import { transitionPlanRecovery, type OnboardingAlternative } from "@/lib/planOnboardingRecovery";
 
 function storage(): Storage {
@@ -167,5 +170,49 @@ describe("switching onboarding plans", () => {
     expect(readOnboardingAlternative(session, null)?.phase).toBe("pending");
     expect(recoverOnboardingSwitch(session, local, null, false)).toBe(false);
     expect(local.getItem(PLAN_INTAKE_STORAGE_KEY)).toBe("other tab edit");
+  });
+
+  const planOf = (session: Storage, title: string) => writePlanDraftEnvelope({ title, creatorName: "", startTime: "", conciergeQuery: title, stops: [{ key: 1, venueId: title, venueName: title }] }, "manual", session);
+  const earlier = (local: Storage, owner: string | null) => {
+    const kept = readEarlierPlans(local, owner);
+    return kept ? [kept.other, ...kept.archived.map(({ records }) => records)].map(({ session }) => JSON.parse(session[PLAN_DRAFT_V2_KEY]!).draft.title) : [];
+  };
+
+  it("keeps the earlier plans of every tab on the device, each owner's apart", () => {
+    const local = storage();
+    for (const title of ["Soho", "Camden"]) {
+      const tab = storage();
+      planOf(tab, title);
+      expect(switchOnboardingPlan(tab, local, "account-a", "a new request", true)).toBe(true);
+    }
+    expect(earlier(local, "account-a")).toEqual(["Camden", "Soho"]);
+    expect(earlier(local, "account-b")).toEqual([]);
+
+    const newTab = storage();
+    planOf(newTab, "Hackney");
+    expect(switchOnboardingPlan(newTab, local, "account-a")).toBe(true);
+    expect(newTab.getItem(PLAN_DRAFT_V2_KEY)).toContain("Camden");
+    expect(earlier(local, "account-a")).toEqual(["Hackney", "Soho"]);
+
+    bindDeviceAccountOwner("account-a", local, newTab);
+    bindDeviceAccountOwner("account-b", local, newTab);
+    expect(local.getItem(planEarlierKey("account-a"))).toBeNull();
+  });
+
+  it.each([[true, null], [false, null], [false, "account-a"]])("gives a guest's earlier plan to an account only when the guest signed in here (%s, device of %s)", (guest, deviceOwner) => {
+    const local = storage();
+    if (deviceOwner) local.setItem(DEVICE_ACCOUNT_OWNER_KEY, deviceOwner);
+    const closed = storage();
+    planOf(closed, "Soho");
+    expect(switchOnboardingPlan(closed, local, null, "a new request", true)).toBe(true);
+    const tab = storage();
+    planOf(tab, "Camden");
+    if (guest) {
+      keepGuestPlanForSignIn(local, tab);
+      noteTabSignIn(tab, `h.${btoa(JSON.stringify({ sub: "account-a" }))}.s`);
+    }
+    bindDeviceAccountOwner("account-a", local, tab);
+    expect(earlier(local, "account-a")).toEqual(guest ? ["Soho"] : []);
+    expect(local.getItem(planEarlierKey(null))).toBeNull();
   });
 });

@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { planEarlierKey } from "@/lib/planDraftStorage";
 import { PLAN_OWNER_HOLD_PREFIX } from "@/lib/planOwnerHold";
 import { priceDraftForSignIn, takePriceAfterSignIn } from "@/lib/priceSignInDraft";
 import { act, createElement, useEffect } from "react";
@@ -255,7 +256,9 @@ describe("tab-local private state across account events", () => {
 
   it("signs out of this device only, never the account's other devices", async () => {
     await act(async () => { h.session = original; h.subscriber?.("SIGNED_IN", original); });
+    localStorage.setItem(planEarlierKey("original"), "an earlier plan");
     await act(async () => { await actions.signOut(); });
+    expect(localStorage.getItem(planEarlierKey("original"))).toBeNull();
     expect(h.signOut).toHaveBeenCalledWith({ scope: "local" });
     expect(h.signOut).not.toHaveBeenCalledWith();
   });

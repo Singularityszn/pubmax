@@ -94,7 +94,7 @@ import {
 import { claimPriceDraft, clearClaimedPriceDraft } from "@/lib/priceDraftHandoff";
 import { confirmPubVisit } from "@/lib/pubVisitReturn";
 import { PINT_DROP_SIGN_IN_HANDOFF_KEY } from "@/lib/pintDropSignInKeys";
-import { clearPersistedPlanDrafts, clearPlanIntakeDraft, planEarlierKey } from "@/lib/planDraftStorage";
+import { clearPersistedPlanDrafts, clearPlanIntakeDraft } from "@/lib/planDraftStorage";
 import { PLAN_HOST_NAME_KEY } from "@/lib/planHostName";
 import {
   emitDeviceAccountSessionsChanged,
@@ -383,7 +383,6 @@ export function AuthProvider({
         if (nextUserId === null && !preservePlan) {
           clearPersistedPlanDrafts({ planDraft: browserSessionStorage(), routeDraft: browserLocalStorage() });
           clearPlanIntakeDraft(browserLocalStorage());
-          try { browserLocalStorage()?.removeItem(planEarlierKey(previousUserId)); } catch {}
         }
       }
       const deviceOwnerChanged = nextUserId

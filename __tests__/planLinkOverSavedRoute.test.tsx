@@ -46,12 +46,12 @@ import { bindDeviceAccountOwner, markGuestTab } from "@/lib/deviceAccountIdentit
 import { ASK_PLAN_DRAFT_STORAGE_KEY } from "@/lib/ask/types";
 import { noteLinkSignIn, noteTabAttempt } from "@/lib/guestPlanProof";
 import { readPlanDraftEnvelope, writePlanDraftEnvelope } from "@/lib/planDraft";
-import { PLAN_LOCAL_KEYS, PLAN_SESSION_KEYS } from "@/lib/planDraftStorage";
+import { planEarlierKey, PLAN_LOCAL_KEYS, PLAN_SESSION_KEYS } from "@/lib/planDraftStorage";
 import { giveBackOwnerPlan, setAsideOwnerPlan } from "@/lib/planOwnerHold";
 import { holdGuestPlanForLink, keepGuestPlanForSignIn } from "@/lib/planSignIn";
 import { settlePlanComposer as settle } from "./helpers/planComposerHarness";
 import { planRequestQuestion, pressStartNewRequest, startNewRequest } from "./helpers/planRequestQuestion";
-import { registerPlanSaveSuite, blockStorageWrites, editInput, editTuneControl, fetchMock, generatedProofFixture, generateFromDescription, mountComposer, openTune, pinClock, remountComposer, REQUEST_FIELDS, root, seedStaleRoute, START, T0 } from "./helpers/planRequestSaveHarness";
+import { registerPlanSaveSuite, blockStorageWrites, editInput, editTuneControl, fetchMock, generatedProofFixture, generateFromDescription, mountComposer, openTune, pinClock, rejectRouteWrites, remountComposer, REQUEST_FIELDS, root, seedStaleRoute, START, T0 } from "./helpers/planRequestSaveHarness";
 
 registerPlanSaveSuite(authSeedFixture);
 
@@ -300,7 +300,7 @@ it("keeps an open plan that holds only words when the map asks about the plan se
 
   askTheMap("A quiz tonight");
   await remountComposer();
-  expect(planRequestQuestion()?.textContent).toContain("Existing plan: Darts in Leeds");
+  expect(planRequestQuestion()?.textContent).toContain("Your requirements stay with your saved plan.Existing plan: Darts in Leeds");
   await keepExistingPlan();
   expect(describedNight()).toBe("Darts in Leeds");
   await remountComposer();
@@ -433,4 +433,42 @@ it.each(["the question", "the new route"])("clears both plans when somebody else
     expect(JSON.stringify([{ ...localStorage }, { ...sessionStorage }])).not.toMatch(/Pub [AB]/);
   }
   expect(sent()).toHaveLength(before);
+});
+
+async function setPubAAside(): Promise<void> {
+  seedStaleRoute();
+  fetchMock.mockImplementation(async (input) => new Response(JSON.stringify(
+    String(input).includes("/api/plans/generate") ? { ...generatedProofFixture(), stops: [{ venueId: "venue-b", venueName: "Pub B" }] } : [],
+  ), { status: 200, headers: { "content-type": "application/json" } }));
+  openLink(`query=${encodeURIComponent(NEW_REQUEST)}`);
+  await mountComposer();
+  await pressStartNewRequest();
+  await vi.waitFor(() => expect(firstStop()).toBe("Pub B"));
+}
+
+it("offers the previous plan in a new tab after the tab that set it aside closed, for as long as it opens", async () => {
+  const moveClock = pinClock();
+  await setPubAAside();
+  expect(document.body.textContent).toContain("Your previous plan is saved.");
+
+  sessionStorage.clear();
+  openLink("");
+  await remountComposer();
+  expect(document.body.textContent).toContain("Your previous plan is saved.");
+  await press("Restore previous plan");
+  await vi.waitFor(() => expect(firstStop()).toBe("Pub A"));
+
+  sessionStorage.clear();
+  moveClock(25 * 60 * 60_000);
+  await remountComposer();
+  expect(document.body.textContent).not.toContain("Restore previous plan");
+});
+
+it("does not call the previous plan saved when the device has no room for it", async () => {
+  pinClock();
+  rejectRouteWrites([planEarlierKey("private-test-account")]);
+  await setPubAAside();
+  expect(document.body.textContent).toContain("Your previous plan is kept only while this tab stays open.");
+  await press("Restore previous plan");
+  await vi.waitFor(() => expect(firstStop()).toBe("Pub A"));
 });

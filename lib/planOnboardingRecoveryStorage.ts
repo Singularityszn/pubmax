@@ -4,7 +4,7 @@ import { parsePlanIntakeDraft } from "@/lib/planIntake";
 import { parsePlanningIntent } from "@/lib/planningIntent";
 import { transitionPlanRecovery, type OnboardingAlternative, type PlanRecoveryRecords } from "@/lib/planOnboardingRecovery";
 import { emptyDraft } from "@/lib/planOwnerHold";
-import { parsePlanRouteDraftEnvelope } from "@/lib/planRouteDraft";
+import { parsePlanRouteDraftEnvelope, PLAN_ROUTE_DRAFT_TTL_MS } from "@/lib/planRouteDraft";
 import { PLANNING_INTENT_STORAGE_KEY } from "@/lib/planStorageKeys";
 
 const KEY = PLAN_ONBOARDING_ALTERNATIVE_KEY;
@@ -33,11 +33,13 @@ const same = (a: PlanRecoveryRecords, b: PlanRecoveryRecords) => JSON.stringify(
 export function recoveryHoldsPlan({ session, local }: PlanRecoveryRecords): boolean {
   return Object.entries({ ...session, ...local }).some(([key, value]) => value !== null && !emptyDraft(key, value));
 }
-/** Drafts end after a day, and then there is nothing left to restore. */
+/** An earlier Plan ends with its drafts, after a day, so the list on the device cannot grow without end. The first copy of a draft has no date. */
 function opens(records: PlanRecoveryRecords): boolean {
   const { session, local } = records;
-  return recoveryHoldsPlan(records) && Boolean(parsePlanRouteDraftEnvelope(local[PLAN_ROUTE_DRAFT_V2_KEY]!, local[PLAN_ROUTE_DRAFT_KEY]!)
-    || parsePlanDraftEnvelope(session[PLAN_DRAFT_V2_KEY]!, session[PLAN_DRAFT_KEY]!)
+  const draft = session[PLAN_DRAFT_V2_KEY]!;
+  const routeSavedAt = parsePlanRouteDraftEnvelope(local[PLAN_ROUTE_DRAFT_V2_KEY]!, local[PLAN_ROUTE_DRAFT_KEY]!)?.savedAt;
+  return recoveryHoldsPlan(records) && Boolean(routeSavedAt && Date.now() < Date.parse(routeSavedAt) + PLAN_ROUTE_DRAFT_TTL_MS
+    || parsePlanDraftEnvelope(draft, draft ? null : session[PLAN_DRAFT_KEY]!)
     || parsePlanIntakeDraft(local[PLAN_INTAKE_STORAGE_KEY]!) || parsePlanningIntent(session[PLANNING_INTENT_STORAGE_KEY] ?? ""));
 }
 function requestId(value: unknown): value is string | null {
