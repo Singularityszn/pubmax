@@ -209,7 +209,7 @@ function rowsFromPayload(
   return revision === expectedRevision ? rows : null;
 }
 
-function normalizedRowsFromPayload(
+export function normalizedRowsFromPayload(
   value: unknown,
   expectedRevision?: string,
   expectedPriceDatasetDigest?: string,

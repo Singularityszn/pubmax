@@ -277,6 +277,7 @@ async function runDisposableProject(shortlistProject) {
         "e2e/pal-plan-send.spec.ts",
         "e2e/plan-loop.spec.ts",
         "e2e/plan-route-map.spec.ts",
+        "e2e/map-crawl-spa-handoff.spec.ts",
         "e2e/plan-selected-drink-journey.spec.ts",
         "e2e/plan-route-result.spec.ts",
         "e2e/mobile-price-plan-guest.spec.ts",

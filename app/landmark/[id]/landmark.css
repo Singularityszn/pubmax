@@ -4,19 +4,29 @@
 }
 
 .landmarkChapterPhoto {
+  width: 100%;
+  height: clamp(240px, 44svh, 440px);
   margin: 0 0 16px;
   border-radius: var(--radius-lg);
   overflow: hidden;
   border: 1px solid var(--line);
 }
 
+figure.landmarkChapterPhoto {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+
 .landmarkChapterPhoto img {
   display: block;
   width: 100%;
-  height: auto;
+  height: 100%;
+  object-fit: cover;
 }
 
 .landmarkChapterPhoto figcaption {
+  overflow-wrap: anywhere;
   padding: 6px 10px;
   font-size: var(--text-xs);
   line-height: 1.4;
