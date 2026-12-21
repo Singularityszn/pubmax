@@ -372,11 +372,13 @@ describe.each([
     bundleRead.fail = true;
     const failed = await render(page, id);
     expect(failed).toContain("The price record did not answer just now");
+    expect(failed).not.toContain('href="#pub-drinks-title"');
     expect(failed).not.toContain("No drink prices here yet");
     bundleRead.fail = false;
     bundleRead.rows = [];
     const recovered = await render(page, id);
     expect(recovered.includes("No drink prices here yet")).toBe(emptyLine);
+    expect(recovered).not.toContain('href="#pub-drinks-title"');
     expect(recovered).not.toContain("No published drink prices recorded here yet");
     expect(recovered).not.toContain("The price record did not answer just now");
   });
@@ -414,6 +416,7 @@ describe.each([
     const document = new JSDOM(await render(page, id)).window.document;
     const drinks = [...document.querySelectorAll('section[aria-labelledby="pub-drinks-title"] li')];
     expect(drinks).toHaveLength(3);
+    expect(document.querySelector('.pubPage__answer a[href="#pub-drinks-title"]')?.textContent).toBe("Drink prices");
     expect(drinks[0]?.querySelector(".priceBadge")?.textContent).toBe("£123.45");
     expect(drinks[1]?.textContent).toContain("Fixture sour");
     expect(drinks[1]?.querySelector(".priceBadge")?.textContent).toBe("£234.56");
@@ -438,6 +441,8 @@ describe.each([
     });
     const document = new JSDOM(await render(page, venue.id)).window.document;
     const pints = document.querySelector('section[aria-labelledby="pub-pints-title"]');
+    expect(document.querySelector('.pubPage__answer a[href="#pub-pints-title"]')?.textContent).toBe("Pint prices");
+    expect(document.querySelector('a[href="#pub-drinks-title"]')).toBeNull();
     ok(pints, "The pub page must render its pint prices section");
     expect(pints.textContent).toMatch(/Fixture pale/i);
     expect(pints.textContent).toContain("£7.89");
