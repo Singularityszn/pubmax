@@ -50,8 +50,9 @@ for (const width of [390, 1440]) {
       await expect(row.locator("time")).toHaveCount(0);
       if (width <= 640) {
         const rowWidth = (await row.boundingBox())!.width;
-        const nameWidth = (await row.locator(".drinkName").boundingBox())!.width;
-        expect(nameWidth).toBeGreaterThanOrEqual(rowWidth * 0.6);
+        // The room the name has, not the width of its words, which changes with the font.
+        const nameRoom = (await row.locator(".drinkRowMain").boundingBox())!.width;
+        expect(nameRoom).toBeGreaterThanOrEqual(rowWidth * 0.6);
       }
       identities.add((await row.locator(".drinkDisclosure").getAttribute("aria-controls"))!);
     }
