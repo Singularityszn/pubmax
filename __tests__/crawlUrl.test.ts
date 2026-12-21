@@ -210,6 +210,14 @@ describe("crawlUrl", () => {
     expect(seeded.builtIds).toEqual([]);
   });
 
+  it("leaves closed pubs out of a shared crawl, and opens no crawl when every pub has closed", () => {
+    const some = seedCrawlState("?mode=build&pubs=venue-abc,venue-1fabngq,venue-def");
+    expect(some).toMatchObject({ mode: "build", builtIds: ["venue-abc", "venue-def"], closedStops: ["venue-1fabngq"] });
+    const none = seedCrawlState("?mode=build&pubs=venue-1fabngq,venue-5b95o2");
+    expect(none).toMatchObject({ mode: "suggest", builtIds: [], closedStops: ["venue-1fabngq", "venue-5b95o2"] });
+    expect(seedCrawlState("?mode=build&pubs=venue-abc,venue-def")).not.toHaveProperty("closedStops");
+  });
+
   it("seeds drink chooser links into map filters (lens only, not text query)", () => {
     const cocktail = seedCrawlState("?drink=cocktail");
     expect(cocktail.filters.requireCocktails).toBe(true);

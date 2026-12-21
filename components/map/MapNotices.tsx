@@ -31,7 +31,7 @@ export function ClosedStopsNotice({ closed, onDismiss }: { closed: ClosedStops; 
       <MapPinned className="ukPlaceArrivalIcon" size={16} aria-hidden="true" />
       <span className="ukPlaceArrivalCopy">
         <strong>{closedPubsLine(ids)}</strong>{" "}
-        {closed.crawlClosed ? "This crawl has no pubs left." : `We left ${ids.length === 1 ? "it" : "them"} out of this crawl.`}
+        {closed.crawlClosed ? "The crawl in this link has no pubs left." : `We left ${ids.length === 1 ? "it" : "them"} out of this crawl.`}
       </span>
       <button type="button" className="ukPlaceArrivalDismiss" onClick={onDismiss} aria-label="Dismiss closed pub note">
         <X size={20} aria-hidden="true" />
