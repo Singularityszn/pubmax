@@ -41,6 +41,7 @@ vi.mock("@/components/wanted/WantedPlanChips", () => ({ default: () => null }));
 vi.mock("@/components/plan/PlanRouteMiniMap", () => ({ default: () => null }));
 vi.mock("@/lib/analytics", () => ({ trackEvent: () => undefined, trackMeaningfulCoreAction: () => undefined, laneSourceFromSearch: () => null }));
 import { settlePlanComposer as settle } from "./helpers/planComposerHarness";
+import { startNewRequest } from "./helpers/planRequestQuestion";
 import { createPlanIntakeDraft, PLAN_INTAKE_STORAGE_KEY, readPlanIntakeDraftWithMetadata, skipRemainingPlanIntake, writePlanIntakeDraft } from "@/lib/planIntake";
 import { PLAN_DRAFT_KEY, PLAN_DRAFT_V2_KEY, readPlanDraftEnvelope, writePlanDraftEnvelope } from "@/lib/planDraft";
 import { rememberPlanHostName } from "@/lib/planHostName";
@@ -619,10 +620,15 @@ it.each(["empty", "anchor-conflict", "failure", "unsupported"] as const)(
         ? { outcome: "anchor-conflict", message: "Keep this pub" } : { stops: [] }), { status: outcome === "failure" ? 503 : 200, headers: { "content-type": "application/json" } });
     });
     await remountComposer();
+    await startNewRequest();
     expect(attemptedDuringRequest).toBe(outcome !== "unsupported");
-    expect(document.querySelector(".planStop__name")?.textContent).toBe("Pub A");
-    await vi.waitFor(() => expect(document.querySelector("#plan-route-stale-title")?.textContent).toContain("This route needs a refresh"));
+    expect(document.querySelector(".planStop__name")).toBeNull();
     await attemptRouteSave();
+    await act(async () => {
+      [...document.querySelectorAll("button")].find((button) => button.textContent === "Restore previous plan")!.click();
+    });
+    await settle();
+    expect(document.querySelector(".planStop__name")?.textContent).toBe("Pub A");
   },
 );
 

@@ -1,0 +1,142 @@
+// @vitest-environment jsdom
+
+(globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT?: boolean })
+  .IS_REACT_ACT_ENVIRONMENT = true;
+
+import { act, createElement, useInsertionEffect } from "react";
+import { createRoot } from "react-dom/client";
+import { expect, it, onTestFinished, vi } from "vitest";
+
+vi.mock("server-only", () => ({}));
+vi.mock("@/components/plan/usePlanActionAccount", () => ({ usePlanActionAccount: () => () => true, usePlanActionRecovery: () => false }));
+vi.mock("next/link", () => ({
+  default: ({ href, children, className }: { href: string; children: React.ReactNode; className?: string }) =>
+    createElement("a", { href, className }, children),
+}));
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/plan",
+  useRouter: () => ({
+    back: () => undefined,
+    forward: () => undefined,
+    refresh: () => undefined,
+    push: () => undefined,
+    replace: () => undefined,
+    prefetch: () => Promise.resolve(),
+  }),
+}));
+const authSeedFixture = vi.hoisted(() => ({
+  user: null as { id: string; user_metadata?: Record<string, unknown> } | null,
+  handle: null as string | null,
+  identityResolved: true,
+}));
+vi.mock("@/lib/authClient", async (original) => (await import("./helpers/planComposerHarness")).composerAuthClientMock(await original<typeof import("@/lib/authClient")>(), () => !!authSeedFixture.user));
+vi.mock("@/lib/abortableDelay", async (original) => (await import("./helpers/planComposerHarness")).composerDelayMock(await original<typeof import("@/lib/abortableDelay")>()));
+vi.mock("@/lib/authedFetch", async (original) => (await import("./helpers/planComposerHarness")).composerAuthMocks(
+  await original<typeof import("@/lib/authedFetch")>(), () => ({ signedIn: !!authSeedFixture.user, identityResolved: authSeedFixture.identityResolved }),
+));
+vi.mock("@/components/auth/AuthProvider", () => ({
+  useAuth: () => ({ ...authSeedFixture, session: null, loading: false }),
+}));
+vi.mock("@/components/plan/PlanCultureOpener", () => ({ default: () => null }));
+vi.mock("@/components/wanted/WantedPlanChips", () => ({ default: () => null }));
+vi.mock("@/components/plan/PlanRouteMiniMap", () => ({ default: () => null }));
+vi.mock("@/lib/analytics", () => ({ trackEvent: () => undefined, trackMeaningfulCoreAction: () => undefined, laneSourceFromSearch: () => null }));
+import PlanComposer from "@/components/plan/PlanComposer";
+import { readPlanDraftEnvelope } from "@/lib/planDraft";
+import { settlePlanComposer as settle } from "./helpers/planComposerHarness";
+import { planRequestQuestion, pressStartNewRequest, startNewRequest } from "./helpers/planRequestQuestion";
+import { registerPlanSaveSuite, blockStorageWrites, fetchMock, generateFromDescription, mountComposer, pinClock, remountComposer, seedStaleRoute } from "./helpers/planRequestSaveHarness";
+
+registerPlanSaveSuite(authSeedFixture);
+
+const NEW_REQUEST = "One pub in Clapham tonight";
+const openLink = (search: string) => window.history.replaceState({}, "", `/plan?${search}`);
+const sent = () => fetchMock.mock.calls.filter(([input]) => String(input).includes("/api/plans/generate"));
+const firstStop = () => document.querySelector(".planStop__name")?.textContent;
+
+async function keepExistingPlan(): Promise<void> {
+  await act(async () => {
+    [...planRequestQuestion()!.querySelectorAll("button")].find((button) => button.textContent === "Keep your existing plan")!.click();
+  });
+  await settle();
+}
+
+it("asks before a link sends anything, and each answer outlives a reload", async () => {
+  pinClock();
+  seedStaleRoute();
+  openLink(`query=${encodeURIComponent(NEW_REQUEST)}`);
+  await mountComposer();
+  expect(planRequestQuestion()?.textContent).toContain("Pub A");
+  await remountComposer();
+  expect(planRequestQuestion()).not.toBeNull();
+
+  await keepExistingPlan();
+  await vi.waitFor(() => expect(firstStop()).toBe("Pub A"));
+  await remountComposer();
+  expect(planRequestQuestion()).toBeNull();
+  expect(firstStop()).toBe("Pub A");
+  expect(sent()).toHaveLength(0);
+
+  await pressStartNewRequest();
+  expect(sent()).toHaveLength(1);
+  await remountComposer();
+  expect(planRequestQuestion()).toBeNull();
+  expect(sent()).toHaveLength(1);
+  expect(readPlanDraftEnvelope(sessionStorage)?.draft.conciergeQuery).toBe(NEW_REQUEST);
+});
+
+it("opens the saved route when the link carries the same request", async () => {
+  pinClock();
+  await generateFromDescription(NEW_REQUEST);
+  expect(sent()).toHaveLength(1);
+  openLink(`query=${encodeURIComponent(NEW_REQUEST)}`);
+  await remountComposer();
+  expect(planRequestQuestion()).toBeNull();
+  expect(firstStop()).toBe("Pub A");
+  expect(sent()).toHaveLength(1);
+});
+
+it("keeps a saved plan open when the link is for another city", async () => {
+  pinClock();
+  seedStaleRoute();
+  openLink("city=manchester&query=Cheap%20pints%20tonight");
+  await mountComposer();
+  await keepExistingPlan();
+  await vi.waitFor(() => expect(firstStop()).toBe("Pub A"));
+  await remountComposer();
+  expect(firstStop()).toBe("Pub A");
+  expect(sent()).toHaveLength(0);
+
+  await pressStartNewRequest();
+  expect(window.location.search).toContain("city=manchester");
+  expect(sent()).toHaveLength(1);
+});
+
+it("leaves the saved route alone when this browser cannot hold both plans", async () => {
+  pinClock();
+  seedStaleRoute();
+  const session = blockStorageWrites("sessionStorage");
+  openLink(`query=${encodeURIComponent(NEW_REQUEST)}`);
+  await mountComposer();
+  await startNewRequest();
+  expect(planRequestQuestion()?.querySelector("[role='alert']")?.textContent).toContain("We could not switch plans.");
+  expect(readPlanDraftEnvelope(session)?.draft.stops[0]?.venueName).toBe("Pub A");
+  expect(sent()).toHaveLength(0);
+});
+
+it("asks after a tap inside the app, where the first render still has the old address", async () => {
+  pinClock();
+  seedStaleRoute();
+  window.history.replaceState({}, "", "/map");
+  function Arrival() {
+    // The router writes the new address in this phase, after the first render.
+    useInsertionEffect(() => openLink(`query=${encodeURIComponent(NEW_REQUEST)}`), []);
+    return createElement(PlanComposer);
+  }
+  const page = createRoot(document.body.appendChild(document.createElement("div")));
+  onTestFinished(() => act(async () => page.unmount()));
+  await act(async () => page.render(createElement(Arrival)));
+  await settle();
+  expect(planRequestQuestion()).not.toBeNull();
+  expect(sent()).toHaveLength(0);
+});
