@@ -41,10 +41,11 @@ async function findCheaper(pub: Pub): Promise<CheaperNearby | "failed" | null> {
   }
 }
 
-export default function PubPageActions({ pub }: { pub: Pub }) {
+/** `shownPriceGbp` is the price that the map shows. A tap waits for it, so a share never states an older one. */
+export default function PubPageActions({ pub, shownPriceGbp }: { pub: Pub; shownPriceGbp: Promise<number | null> }) {
   const visit = useContext(PubVisitContext);
-  const [nearby, search, searching] = useActionState(async () => findCheaper(pub), undefined);
-  const [feedback, share, sharing] = useActionState(async () => sharePub(pub), null);
+  const [nearby, search, searching] = useActionState(async () => findCheaper({ ...pub, priceGbp: await shownPriceGbp }), undefined);
+  const [feedback, share, sharing] = useActionState(async () => sharePub({ ...pub, priceGbp: await shownPriceGbp }), null);
   return (
     <div className="pubPage__shortcuts">
       <div className="pubPage__choices" role="group" aria-label="Pub actions">

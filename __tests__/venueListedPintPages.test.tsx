@@ -1,6 +1,7 @@
 /** @vitest-environment jsdom */
 
 import { renderToStaticMarkup } from "react-dom/server";
+import { prerenderToNodeStream } from "react-dom/static";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@/components/pubs/PubMapClickScript", () => ({ default: () => null }));
@@ -34,7 +35,66 @@ import * as bundle from "@/lib/ukPriceBundle.server";
 import * as venueDetails from "@/lib/venueDetailIndex";
 import { venueListedPint } from "@/lib/venueListedPint";
 import { bundledReadDay } from "@/__tests__/helpers/pintDatasetClock";
+import * as drops from "@/lib/publicPintDropPrices.server";
+import { addPintDrop, __resetPintDrops } from "@/lib/pintDrops";
 import { omitClosedCuratedVenues, isVerifiedClosedPub } from "@/lib/verifiedClosedPubs";
+
+describe("the pint price on a pub page is the price on the map", () => {
+  const PRICED = "venue-19vregq";
+  const ESTIMATED = "venue-1jybl1w";
+
+  /** The heading once the logged prices have loaded, and the share description. */
+  async function pubPage(id: string) {
+    const props = { params: Promise.resolve({ id }) };
+    const { prelude } = await prerenderToNodeStream(await PubPage(props));
+    const root = document.createElement("div");
+    for await (const chunk of prelude) root.innerHTML += chunk;
+    return {
+      heading: root.querySelector(".pubPage__price")?.textContent ?? null,
+      schema: root.querySelector('script[type="application/ld+json"]')?.textContent,
+      description: (await pubMetadata(props)).description,
+    };
+  }
+
+  it("shows a newer price that two drinkers logged, and drops the older one from the description", async () => {
+    const before = await pubPage(PRICED);
+    expect(before.heading).toContain("£4.19");
+    expect(before.description).toContain("Listed pint £4.19");
+    const at = new Date(Date.now() - 60_000).toISOString();
+    for (const id of ["a", "b"]) {
+      addPintDrop({
+        id, venueId: PRICED, handle: `drinker-${id}`, drink: "Lager", priceGbp: 5.55, passedDownNote: "", era: "",
+        provenance: "contributor", status: "visible", visibility: "public", createdAt: at,
+        confirmation: { confirmationId: "pair", confirmedAt: at, basis: "second_reporter", confirmingDropId: "b" },
+      });
+    }
+    try {
+      const after = await pubPage(PRICED);
+      expect(after.heading).toBe("£5.55Pint price");
+      expect(after.description).not.toContain("£");
+    } finally {
+      __resetPintDrops();
+    }
+  });
+
+  it("shows an estimate as the price, and keeps it out of the structured data", async () => {
+    const page = await pubPage(ESTIMATED);
+    expect(page.heading).toMatch(/^£\d+\.\d\dPint price$/);
+    expect(page.schema).toContain("BarOrPub");
+    expect(page.schema).not.toMatch(/price|offer|£/i);
+    expect(page.description).not.toContain("£");
+  });
+
+  it("keeps the listed price and claims no estimate when the logged prices do not load", async () => {
+    const read = vi.spyOn(drops, "publicPricedDropsByVenue").mockRejectedValue(new Error("store down"));
+    try {
+      expect((await pubPage(PRICED)).heading).toContain("£4.19");
+      expect((await pubPage(ESTIMATED)).heading).toBeNull();
+    } finally {
+      read.mockRestore();
+    }
+  });
+});
 
 describe("pint receipts on venue pages", () => {
   it("does not call the published pint cheapest when a lower pint is displayed", async () => {

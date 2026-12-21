@@ -14,6 +14,7 @@ import { BUNDLE_DEFAULT_CATEGORY } from "@/lib/ukPriceBundle";
 import { ukPriceBundleReader } from "@/lib/ukPriceBundle.server";
 import { venueBundlePrices, venuePriceLane, venuePriceLaneObservedGbp, venueSourcedPrice } from "@/lib/venuePriceLane";
 import { loadZonePintIndex } from "@/lib/zonePintIndex.server";
+import { lookupCanonicalVenue } from "@/lib/venueIndex";
 import type { SlimVenue } from "@/lib/venuesSlim";
 import priceUpdates from "@/public/data/price_updates/latest.json";
 
@@ -63,4 +64,11 @@ export async function readVenuePintDisplays(venues: readonly SlimVenue[]): Promi
     }
   }
   return displays;
+}
+
+/** The price of one curated pub by its id. Null when the map shows none. */
+export async function readVenuePintDisplay(venueId: string): Promise<VenuePintDisplay | null> {
+  const pin = await lookupCanonicalVenue(venueId);
+  if (pin.status !== "found") return null;
+  return (await readVenuePintDisplays([pin.slimVenue])).get(pin.slimVenue.id) ?? null;
 }
