@@ -4,6 +4,7 @@
 // soft-drink subtypes into filterHints.drinkSubtypes, so "Open the map" shows
 // the pubs the list just named. This holds the committed files to each other.
 
+import { expandUkPriceBundleRows } from "@/lib/ukPriceBundleStorage";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
@@ -17,10 +18,7 @@ type BundleRow = {
 };
 
 const slim = (JSON.parse(readFileSync("public/data/venues_slim.json", "utf8")) as { rows: SlimRow[] }).rows;
-const bundle = JSON.parse(readFileSync("public/data/uk_prices/rows.json", "utf8")) as
-  | BundleRow[]
-  | { rows: BundleRow[] };
-const bundleRows = Array.isArray(bundle) ? bundle : bundle.rows;
+const bundleRows = expandUkPriceBundleRows(JSON.parse(readFileSync("public/data/uk_prices/rows.json", "utf8"))) as BundleRow[];
 const slimById = new Map(slim.map((row) => [row.id, row]));
 
 function listedSoftDrinkSubtypes(): Map<string, Set<string>> {
