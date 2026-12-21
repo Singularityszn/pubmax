@@ -303,8 +303,18 @@ it("keeps an open plan that holds only words when the map asks about the plan se
   await remountComposer();
   expect(planRequestQuestion()).toBeNull();
   expect(describedNight()).toBe("Darts in Leeds");
+
+  // A saved plan that the reader picks by name opens at once, beside the request that still waits.
+  await press("Restore saved plan 1");
+  expect(planRequestQuestion()).toBeNull();
+  expect(firstStop()).toBe("Pub A");
   await pressStartNewRequest();
   expect(describedNight()).toBe("A quiz tonight");
+  await press("Restore saved plan 1");
+  expect(planRequestQuestion()).toBeNull();
+  expect(describedNight()).toBe("Darts in Leeds");
+  await press("Restore saved plan 2");
+  expect(firstStop()).toBe("Pub B");
 });
 
 it("leaves the saved route alone when this browser cannot hold both plans", async () => {

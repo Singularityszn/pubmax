@@ -96,6 +96,12 @@ export function startPlanLink(ask: string | null): void {
   if (held.city) replacePlanCityInLocation(held.city, held.area);
 }
 
+/** A saved plan picked by name opens at once. A request that has not started goes on waiting beside it. */
+export function passPlanLink(waiting: string | null): void {
+  markPlanLink(waiting, "kept");
+  holdPlanLinkCity(waiting);
+}
+
 const cityRequest = (city: NonNullable<LinkCity>) => `A plan in ${getCity(city).displayName}`;
 
 /** The reader's own choice of city is already an answer, so a reload opens the plan it belongs to. */

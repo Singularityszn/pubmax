@@ -90,7 +90,7 @@ import {
   waitingDraftWords,
 } from "@/lib/palPlanHandoff";
 import { shouldAutoGeneratePalHandoffPlan } from "@/lib/planOccasion";
-import { describeAskFromLocation, hasSavedRoute, holdPlanLinkCity, markPlanLink, NO_URL_PREFILL, pickPlanCity, planLinkKept, planLinkOverSavedRoute, planLinkRequest, planLinkWords, startPlanLink } from "@/components/plan/planLinkRequest";
+import { describeAskFromLocation, hasSavedRoute, holdPlanLinkCity, markPlanLink, NO_URL_PREFILL, passPlanLink, pickPlanCity, planLinkKept, planLinkOverSavedRoute, planLinkRequest, planLinkWords, startPlanLink } from "@/components/plan/planLinkRequest";
 import { recordPlanNudgeTrigger } from "@/lib/identityNudge";
 import { cleanCultureOpener, type CultureOpenerDTO } from "@/lib/cultureCrawl";
 import { readLastCrew, subscribeLastCrew } from "@/lib/lastCrew";
@@ -4307,7 +4307,8 @@ export default function PlanComposer({ starter = null, areaTimeFits = null, more
       return;
     }
     if (planOwner === undefined) setUnverified({ owner });
-    startPlanLink(linkAsk);
+    if (archiveIndex === undefined) startPlanLink(linkAsk);
+    else passPlanLink(alternative?.currentRequestId === linkAsk ? null : linkAsk);
     setSwitchError("");
     setAskedByHand(false);
     setRecoveryVersion((version) => version + 1);
