@@ -49,7 +49,8 @@ import type { UkPlace } from "@/lib/ukPlaceSearch";
 import type { Venue } from "@/lib/venues";
 import { venueKindLabel } from "@/lib/venueKindFilters";
 import { useDismissOnEscape } from "@/lib/useDismissOnEscape";
-import CompactVenuePrice from "@/components/map/CompactVenuePrice";
+import { MapSearchVenueMeta } from "@/components/map/MapSearchPriceResults";
+import type { MapLensPrice } from "@/lib/mapExperienceLens";
 import { NO_RESULTS_MESSAGE, UNREAD_SEARCH_SUBJECT, useMapSearchMiss } from "@/components/map/useMapSearchMiss";
 import MapSearchStatus from "@/components/map/MapSearchStatus";
 
@@ -93,6 +94,7 @@ export type MapSearchSuggestProps = {
   onQueryChange: (query: string) => void;
   venues: Venue[];
   drinkCategory?: string;
+  drinkPrices?: ReadonlyMap<string, MapLensPrice> | null;
   /** Greater London locality gazetteer; [] for other cities / before it loads. */
   localities: Locality[];
   /**
@@ -146,6 +148,7 @@ export default function MapSearchSuggest({
   onQueryChange,
   venues,
   drinkCategory,
+  drinkPrices,
   localities,
   places = [],
   includeLocalResults = true,
@@ -509,6 +512,9 @@ export default function MapSearchSuggest({
           {locationLabel ? <span className="mapSearchSuggestBorough">{locationLabel}</span> : null}
           {qualifier ? <span className="mapSearchSuggestBorough">{qualifier}</span> : null}
         </span>
+        {venue.cityId === cityId ? (
+          <MapSearchVenueMeta price={drinkPrices?.get(venue.id)} drinkCategory={drinkCategory} />
+        ) : null}
       </div>
     );
   };
@@ -542,18 +548,7 @@ export default function MapSearchSuggest({
               ) : null}
               {qualifier ? <span className="mapSearchSuggestBorough">{qualifier}</span> : null}
             </span>
-            <span className="mapSearchSuggestMeta">
-              {pub.priceLabel ? (
-                <CompactVenuePrice
-                  priceLabel={drinkCategory && drinkCategory !== "beer" && !pub.anchor ? `${pub.priceLabel} Pint` : pub.priceLabel}
-                  anchor={pub.anchor}
-                  className="mapSearchSuggestPrice"
-                />
-              ) : null}
-              {pub.distanceLabel ? (
-                <span className="mapSearchSuggestDistance">{pub.distanceLabel}</span>
-              ) : null}
-            </span>
+            <MapSearchVenueMeta price={drinkPrices?.get(pub.id)} drinkCategory={drinkCategory} pub={pub} distance={pub.distanceLabel} />
           </div>
         );
       })}
@@ -755,11 +750,11 @@ export default function MapSearchSuggest({
                             <span className="mapSearchSuggestDescription">{pub.address}</span>
                           ) : null}
                         </span>
-                        <span className="mapSearchSuggestMeta">
-                          {"distanceLabel" in pub && pub.distanceLabel ? (
-                            <span className="mapSearchSuggestDistance">{pub.distanceLabel}</span>
-                          ) : null}
-                        </span>
+                        <MapSearchVenueMeta
+                          price={drinkPrices?.get(pub.id)}
+                          drinkCategory={drinkCategory}
+                          distance={"distanceLabel" in pub ? pub.distanceLabel : undefined}
+                        />
                       </div>
                     );
                   })}

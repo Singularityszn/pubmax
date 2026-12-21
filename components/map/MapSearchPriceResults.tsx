@@ -1,11 +1,44 @@
 "use client";
 
+import CompactVenuePrice from "@/components/map/CompactVenuePrice";
+import { listedPourDrinkLabel } from "@/lib/landingNonBeerEligibility";
+import type { MapLensPrice } from "@/lib/mapExperienceLens";
+import type { PubSuggestion } from "@/lib/mapSearchSuggest";
 import PriceBadge from "@/components/PriceBadge";
 import type { SearchPriceResult } from "@/lib/mapSearchView";
 import { priceBand, priceBandAreaForVenue } from "@/lib/priceBand";
 import { pintPriceCapFigure } from "@/lib/pintPriceCaps";
 import { venueAreaLabel } from "@/lib/venueDisplay";
 import { formatPrice } from "@/lib/venues";
+
+export function MapSearchVenueMeta({ price, drinkCategory, pub, distance }: {
+  price?: MapLensPrice;
+  drinkCategory?: string;
+  pub?: PubSuggestion;
+  distance?: string;
+}) {
+  const selected = price && price.category === drinkCategory && drinkCategory !== "beer" ? price : null;
+  if (!selected && !pub?.priceLabel && !distance) return null;
+  const label = selected?.drinkLabel
+    ? listedPourDrinkLabel({ drink: selected.drinkLabel, servingSize: selected.servingSize ?? null })
+    : selected?.categoryLabel;
+  return (
+    <span className="mapSearchSuggestMeta">
+      {selected ? (
+        <span className="mapSearchSuggestPrice">
+          <span>{formatPrice(selected.priceGbp)} {label}</span>
+        </span>
+      ) : pub?.priceLabel ? (
+        <CompactVenuePrice
+          priceLabel={drinkCategory && drinkCategory !== "beer" && !pub.anchor ? `${pub.priceLabel} Pint` : pub.priceLabel}
+          anchor={pub.anchor}
+          className="mapSearchSuggestPrice"
+        />
+      ) : null}
+      {distance ? <span className="mapSearchSuggestDistance">{distance}</span> : null}
+    </span>
+  );
+}
 
 /**
  * The answer to "guinness" or "under £5": the cheapest pubs for the drink the

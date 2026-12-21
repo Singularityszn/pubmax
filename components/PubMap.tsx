@@ -2733,7 +2733,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
       query: filters.query,
       onQueryChange: changeMapSearchQuery,
       venues: limitedCoverageSearch ? NO_SEARCH_VENUES : venues,
-      drinkCategory: filters.drinkCategory,
+      drinkCategory: filters.drinkCategory, drinkPrices: experienceLens === "all" ? drinkLensPrices : null,
       localities: limitedCoverageSearch ? NO_LOCALITIES : localities,
       places: ukPlaces,
       includeLocalResults: !limitedCoverageSearch,
