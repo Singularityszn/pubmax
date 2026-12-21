@@ -46,11 +46,10 @@ import {
 } from "@/lib/cityPreference";
 import {
   cityAwareMapPath,
-  curatedCrawlById,
   curatedCrawlMapHref,
   type CuratedCrawl,
 } from "@/lib/curatedCrawls";
-import { getRoutePack, routePackPrimaryCrawl } from "@/lib/routePacks";
+import type { DiscoverWalks } from "@/lib/openWalks";
 import NightAreaCoverage from "@/components/night/NightAreaCoverage";
 import "./discover.css";
 import "@/components/night/nightAreaCoverage.css";
@@ -122,52 +121,34 @@ function lowNoHref(cityId: CityId): Route {
   );
 }
 
-/** Map-first crawl href, or city map if the curated id is missing. */
-function crawlMapHref(crawlId: string, cityId: CityId): Route {
-  const crawl = curatedCrawlById(crawlId);
-  return crawl
-    ? curatedCrawlMapHref(crawl, cityId)
-    : cityAwareMapPath(cityId);
-}
-
-/** Map-first pack lead crawl, or city map if the pack is empty. */
-function packMapHref(packId: string, cityId: CityId): Route {
-  const pack = getRoutePack(packId);
-  if (!pack) return cityAwareMapPath(cityId);
-  const primary = routePackPrimaryCrawl(pack);
-  return primary
-    ? curatedCrawlMapHref(primary, cityId)
-    : cityAwareMapPath(cityId);
-}
-
 // Curated editorial lanes open their real crawl polylines on the map.
 // These crawls are London editorial (Soho / Barbican / packs). Always omit an
 // explicit preferredCity so venue-derived city wins — never ship Victorian Soho
 // onto `/map/manchester` just because the viewer last chose Manchester.
-function buildEditorial(): EditorialCardData[] {
+function buildEditorial(walks: DiscoverWalks): EditorialCardData[] {
   return [
-    {
+    walks.goldenDays && {
       id: "golden-days",
       eyebrow: "Golden days",
       title: "The old guard, still standing",
       dek: "Victorian gin palaces, listed snugs, and the bar Dickens leaned on.",
-      href: crawlMapHref("victorian-soho", DEFAULT_CITY_ID),
+      href: curatedCrawlMapHref(walks.goldenDays, DEFAULT_CITY_ID),
       cta: "Walk Victorian Soho",
     },
-    {
+    walks.codingPint && {
       id: "coding-pint",
       eyebrow: "Coding pint",
       title: "A quiet table and a slow pint",
       dek: "Pubs with sockets, listed Wi-Fi and quieter afternoon notes.",
-      href: crawlMapHref("barbican-coding-pint", DEFAULT_CITY_ID),
+      href: curatedCrawlMapHref(walks.codingPint, DEFAULT_CITY_ID),
       cta: "Find a working pint",
     },
-    {
+    walks.cheapCrawl && {
       id: "then-vs-now",
       eyebrow: "Then vs now",
       title: "What a pint used to cost",
       dek: "Listed pints around £4, mapped into a walk.",
-      href: packMapHref("cheap-chaos", DEFAULT_CITY_ID),
+      href: curatedCrawlMapHref(walks.cheapCrawl, DEFAULT_CITY_ID),
       cta: "Build a cheap crawl",
     },
     {
@@ -178,7 +159,7 @@ function buildEditorial(): EditorialCardData[] {
       href: "/plan",
       cta: PLAN_HEADING,
     },
-  ];
+  ].filter((card): card is EditorialCardData => card !== undefined);
 }
 
 // Guides stays outside the phone dock. This card and the desktop More menu
@@ -246,12 +227,14 @@ function heritageCrawlCards(crawls: CuratedCrawl[]): EditorialCardData[] {
 type DiscoverPageClientProps = {
   rivalry: CityRivalryEntry[];
   heritageCrawls: CuratedCrawl[];
+  walks: DiscoverWalks;
   embedded?: boolean;
 };
 
 export function DiscoverBody({
   rivalry,
   heritageCrawls,
+  walks,
   embedded = false,
 }: DiscoverPageClientProps) {
   const preferredCity = useSyncExternalStore(
@@ -280,7 +263,7 @@ export function DiscoverBody({
   }, []);
 
   // Editorial stays London-authored; drink/food chips still follow preferred city.
-  const editorial = buildEditorial();
+  const editorial = buildEditorial(walks);
   // Generated heritage routes render in the additive "Historic London" section.
   const heritageCards = heritageCrawlCards(heritageCrawls);
   const hungryMapHref = hungryHref(preferredCity);

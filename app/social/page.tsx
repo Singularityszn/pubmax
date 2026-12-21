@@ -10,6 +10,7 @@ import { curatedCrawls } from "@/lib/curatedCrawls";
 import { loadFeaturedOpenTable } from "@/lib/featuredOpenTable.server";
 import { FEATURED_OPEN_TABLE_SELECTION } from "@/lib/featuredOpenTableSelection";
 import { loadHeritageCrawls } from "@/lib/heritageCrawls";
+import { discoverWalks, openWalks } from "@/lib/openWalks";
 import { isSocialPostId, socialPostPermalink, type SocialPostView } from "@/lib/socialPostPermalink";
 import { parseSocialShellSearch, socialShellHref } from "@/lib/socialShell";
 import { isSocialFriendsLaunchEnabled, SOCIAL_FRIENDS_LAUNCH_ENV, socialSurfaceName } from "@/lib/socialLaunch";
@@ -53,7 +54,7 @@ async function publicFeed(friendsEnabled: boolean): Promise<PublicFeed> {
   return {
     publicAlternatives: prices.alternatives,
     publicPints: prices.pints,
-    publicCrawls: curatedCrawls.slice(0, 4),
+    publicCrawls: openWalks(curatedCrawls).slice(0, 4),
     featuredOpenTable: table,
   };
 }
@@ -137,6 +138,7 @@ export default async function SocialPage({
       initialState={state}
       rivalry={rivalry}
       heritageCrawls={heritageCrawls}
+      walks={state.tab === "discover" ? discoverWalks() : undefined}
       friendsLaunchEnabled={friendsLaunchEnabled}
       publicFeed={posts ? publicFeed(friendsLaunchEnabled) : undefined}
       serverSignedOut={account === "signed_out"}
