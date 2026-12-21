@@ -11,6 +11,7 @@ import { openingGround } from "@/lib/mapOpeningGround";
 import { openingPreviewDiscs, type OpeningPreviewDisc } from "@/lib/mapOpeningPreviewDiscs";
 import type { OpeningGround } from "@/lib/mapOpeningSnapshot";
 import type { Venue } from "@/lib/venues";
+import { omitClosedCuratedVenues } from "@/lib/verifiedClosedPubs";
 import type { SlimVenue } from "@/lib/venuesSlim";
 import { rowsFromSlimPayload } from "@/lib/slimPayload";
 import { openingPricedVenues, type OpeningPricedVenue } from "@/lib/mapOpeningPricedVenues";
@@ -35,7 +36,7 @@ export async function loadMapOpeningPreview(): Promise<OpeningPreviewDisc[]> {
     );
     const rows = rowsFromSlimPayload(JSON.parse(raw));
     if (!rows) return [];
-    return openingPreviewDiscs(rows as SlimVenue[]);
+    return openingPreviewDiscs(omitClosedCuratedVenues(rows as SlimVenue[]));
   } catch {
     return [];
   }
@@ -47,8 +48,9 @@ async function loadOpeningPricedVenues(): Promise<(OpeningPricedVenue & OpeningD
   try {
     const payload = JSON.parse(await readFile(join(process.cwd(), "public", "data", "venues_slim.core.json"), "utf8"));
     if (EXPECTED_MAP_DATA_REVISION && payload.revision !== EXPECTED_MAP_DATA_REVISION) return [];
-    const rows = rowsFromSlimPayload(payload) as SlimVenue[] | null;
-    if (!rows || typeof payload.d !== "string" || !payload.d) return [];
+    const shipped = rowsFromSlimPayload(payload) as SlimVenue[] | null;
+    if (!shipped || typeof payload.d !== "string" || !payload.d) return [];
+    const rows = omitClosedCuratedVenues(shipped);
     // Only open the records of the pins that fit. A rejected pin leaves its
     // place to a figure the map draws elsewhere, never to another pub's.
     const byId = new Map(rows.map((row) => [row.id, row]));

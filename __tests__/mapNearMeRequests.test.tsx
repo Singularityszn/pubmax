@@ -8,16 +8,18 @@ import { useNearbyCameraFraming } from "@/components/map/canvas/useMapCamera";
 import { useNearMeRequests, type PendingNearMeRequest } from "@/components/map/pubmap/useNearMeRequests";
 import { currentCameraRequestToken, nextCameraRequestToken } from "@/lib/cameraIntent";
 import { lastMapView, rememberMapView } from "@/lib/mapHistoryCamera";
+import { renewMapReaderLocationWatch } from "@/lib/mapReaderPosition";
 import { readMapChosenArea, writeMapChosenArea } from "@/lib/mapChosenArea";
 import type { Venue } from "@/lib/venues";
 
-vi.mock("@/lib/mapReaderPosition", () => ({ latchMapReaderLocationWatch: vi.fn() }));
+vi.mock("@/lib/mapReaderPosition", () => ({ latchMapReaderLocationWatch: vi.fn(), renewMapReaderLocationWatch: vi.fn() }));
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 let root: Root;
 let host: HTMLDivElement;
 let actions: ReturnType<typeof useNearMeRequests>;
 let pendingRequest: PendingNearMeRequest | null;
+let answered: { lat: number; lng: number } | null;
 const callbacks: { success: PositionCallback; error: PositionErrorCallback | null | undefined; options: PositionOptions | undefined }[] = [];
 const position: GeolocationPosition = {
   coords: { latitude: 51.51, longitude: -0.13, accuracy: 10, altitude: null, altitudeAccuracy: null, heading: null, speed: null, toJSON: () => ({}) },
@@ -34,7 +36,7 @@ function Probe() {
   const [loading, setLoading] = useState(false);
   const [picker, setPicker] = useState<string | null>(null);
   const requests = useNearMeRequests({
-    cityId: "london", stopCount: 3, answeredLocation: null, invalidatePrivateCamera: () => {},
+    cityId: "london", stopCount: 3, answeredLocation: answered, invalidatePrivateCamera: () => {},
     setNearbyError: setError, setNearbyLoading: setLoading, setUserLocation: setLocation,
     setNearbyRequestToken: setToken, setPendingNearMeRequest: setRequest,
     openChooseAreaRef: useRef((note?: string | null) => setPicker(note ?? null)),
@@ -50,6 +52,8 @@ beforeEach(() => {
   host = document.createElement("div");
   root = createRoot(host);
   callbacks.length = 0;
+  answered = null;
+  vi.mocked(renewMapReaderLocationWatch).mockClear();
   vi.stubGlobal("navigator", { geolocation: {
     getCurrentPosition: (success: PositionCallback, error?: PositionErrorCallback | null, options?: PositionOptions) => callbacks.push({ success, error, options }),
   } });
@@ -134,6 +138,40 @@ it.each(["tap", "arrival", "resume", "crawl"] as const)("publishes current %s lo
   expect(readMapChosenArea()).toEqual(mode === "crawl" ? area : {
     cityId: "london", label: "Near me", slug: "near-me", kind: "near-me",
   });
+});
+
+it.each(["tap", "update", "crawl"] as const)("asks the device for a new position when a %s follows an answer", (mode) => {
+  act(() => actions.runNearMe("tap"));
+  act(() => callbacks[0]!.success(position));
+  expect(renewMapReaderLocationWatch).not.toHaveBeenCalled();
+  act(() => mode === "crawl" ? actions.startNearbyCrawl() : actions.runNearMe(mode));
+  expect(renewMapReaderLocationWatch).toHaveBeenCalledTimes(1);
+  expect(callbacks[1]!.options).toEqual({ enableHighAccuracy: false, timeout: 7000, maximumAge: 0 });
+});
+
+it.each([
+  { stored: "a newer place", at: 2, latitude: 51.48, answers: true },
+  { stored: "a place from before the last answer", at: 0, latitude: 51.48, answers: false },
+  { stored: "the last answer's place", at: 2, latitude: 51.51, answers: false },
+  { stored: "nothing recent", answers: false },
+  { stored: "a newer place, but location is refused", at: 2, latitude: 51.48, code: 1, answers: false },
+])("when the device gives no new position and the browser holds $stored, it answers: $answers", ({ at, latitude, code = 3, answers }) => {
+  act(() => actions.runNearMe("tap"));
+  act(() => callbacks[0]!.success(position));
+  act(() => pendingRequest!.finish());
+  answered = { lat: 51.51, lng: -0.13 };
+  act(() => root.render(createElement(Probe)));
+  act(() => actions.runNearMe("update"));
+  act(() => callbacks[1]!.error?.({ ...error, code }));
+  expect(callbacks).toHaveLength(code === 1 ? 2 : 3);
+  if (code !== 1) {
+    expect(callbacks[2]!.options).toMatchObject({ timeout: 0, maximumAge: 60_000 });
+    act(() => latitude === undefined ? callbacks[2]!.error?.(error)
+      : callbacks[2]!.success({ ...position, coords: { ...position.coords, latitude }, timestamp: at }));
+  }
+  const state = JSON.parse(host.textContent ?? "{}");
+  expect(state.request?.location ?? null).toEqual(answers ? { lat: latitude, lng: -0.13 } : null);
+  expect(state.error === null).toBe(answers);
 });
 
 const failures = [

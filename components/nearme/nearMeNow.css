@@ -473,6 +473,14 @@
   gap: var(--space-2);
 }
 
+.nmnUpdateNote {
+  flex-basis: 100%;
+  scroll-margin-bottom: calc(var(--chrome-bottom-edge, 0px) + var(--space-2));
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--ink-soft);
+}
+
 .nmnRetry {
   display: inline-flex;
   align-items: center;
@@ -493,6 +501,11 @@
 .nmnRetryGhost {
   background: transparent;
   color: var(--ink-soft);
+}
+
+.nmnRetry[aria-disabled="true"] {
+  color: var(--muted);
+  cursor: progress;
 }
 
 .nmnRetry:active {
