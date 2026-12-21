@@ -25,7 +25,7 @@ import { publishedOrLoadedZoneIndex } from "@/lib/zones";
 import { filtersForDrinkPriceLens, filtersForExperienceLens, filterVenuesForExperienceLens, lensPricesForVenues } from "@/lib/mapExperienceLens";
 import { filterVenuesByKind, isPubVenue } from "@/lib/venueKindFilters";
 import { type ExplorePin } from "@/components/mobile/ExploreMapDock";
-import { activeLensPricesFor } from "@/lib/pubMap";
+import { activeLensPricesFor, mapPinFilters } from "@/lib/pubMap";
 import { activeLensNounFor } from "@/components/map/pubmap/mapSessionSupport";
 import type { useMapSession } from "./useMapSession";
 import type { useMapPriceInputs } from "./useMapPriceInputs";
@@ -251,6 +251,15 @@ export function useLiveMapPins(
     pubsShown: venueKindVisibility.pub,
     read: nearMeRead,
   }), [effectiveMapFilters, experienceLens, namedServingBudget, nearMeRead, nearMeVenues, noAlcoholLensPrices, priceBanded.choice, savedIds, savedOnly, venueById, venueKindVisibility.pub]);
+  // The list answers one place and one set of filters. When either changes, its pubs leave the map until it
+  // answers again. A closed sheet changes neither, so the pub the reader just picked out stays drawn.
+  const nearMeAsked = JSON.stringify([nearbyMapResult?.location, mapPinFilters(effectiveMapFilters), experienceLens, mapDrinkLensCategory,
+    activeBudgetPence, priceBanded.choice, lastOrdersIds !== null, savedOnly, venueKindVisibility.pub]);
+  const [nearMeListedFor, setNearMeListedFor] = useState(nearMeAsked);
+  if (nearMeListedFor !== nearMeAsked) {
+    setNearMeListedFor(nearMeAsked);
+    setNearMeListed([]);
+  }
   const countedNearMe = useMemo(
     () => filterVenuesByKind(filterVenuesForExperienceLens(nearMeAround, experienceLens, noAlcoholLensPrices), venueKindVisibility),
     [experienceLens, nearMeAround, noAlcoholLensPrices, venueKindVisibility],
