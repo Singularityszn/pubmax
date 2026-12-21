@@ -37,6 +37,7 @@ import { fileURLToPath } from "node:url";
 import { haversineMeters } from "../lib/geo.mjs";
 import { CONTACT_EMAIL } from "../../lib/siteContact.mjs";
 import { openDataSourceUrl } from "../../lib/harvest/sourcePolicy.ts";
+import { rankByUnits } from "../../lib/spoonsValueRank.ts";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 
@@ -226,35 +227,6 @@ export function checkRowArithmetic(row, budgetPence) {
     return `basket holds ${glasses} glasses, row states ${row.drinkCount}`;
   }
   return null;
-}
-
-/**
- * The rank order our own arithmetic produces: most units first, ties sharing a
- * rank.
- *
- * THE TIE IS ON UNITS ALONE, and that is the whole rule rather than a
- * convention borrowed from the source. The question the ranking asks is what
- * £10 buys, so two pubs that hand over the same units both answer it equally,
- * and one having 3p left over is not a better answer. Cost orders a tie for
- * display and never splits it.
- */
-export function rankByUnits(rows) {
-  const ordered = [...rows].sort(
-    (a, b) => b.milliunits - a.milliunits || a.pence - b.pence || a.id.localeCompare(b.id),
-  );
-  const out = new Map();
-  let rank = 0;
-  let seen = 0;
-  let previous = null;
-  for (const row of ordered) {
-    seen += 1;
-    if (row.milliunits !== previous) {
-      rank = seen;
-      previous = row.milliunits;
-    }
-    out.set(row.id, rank);
-  }
-  return out;
 }
 
 // ---------------------------------------------------------------------------

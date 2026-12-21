@@ -62,8 +62,3 @@ export function checkRowArithmetic(
   row: unknown,
   budgetPence: number,
 ): string | null;
-
-/** The rank order the units produce: best first, ties sharing a rank. */
-export function rankByUnits(
-  rows: readonly { id: string; milliunits: number; pence: number }[],
-): Map<string, number>;
