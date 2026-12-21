@@ -5,7 +5,7 @@ import { createRoot, hydrateRoot, type Root } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-const signedIn = vi.hoisted(() => ({ current: false, accountId: "account-a", resolved: false }));
+const signedIn = vi.hoisted(() => ({ current: false, accountId: "account-a", resolved: false, unavailable: false }));
 
 vi.mock("@/components/auth/AuthProvider", async (importOriginal) => {
   const original = await importOriginal<typeof import("@/components/auth/AuthProvider")>();
@@ -13,7 +13,7 @@ vi.mock("@/components/auth/AuthProvider", async (importOriginal) => {
     ...original,
     useAuth: () => signedIn.current
       ? { ...original.useAuth(), identityResolved: true, user: { id: signedIn.accountId } }
-      : signedIn.resolved ? { ...original.useAuth(), identityResolved: true, user: null } : original.useAuth(),
+      : { ...original.useAuth(), identityUnavailable: signedIn.unavailable, ...(signedIn.resolved ? { identityResolved: true, user: null } : {}) },
   };
 });
 
@@ -45,6 +45,7 @@ import PlanStarterRoute from "@/components/plan/PlanStarterRoute";
 import { PLAN_DRAFT_KEY, PLAN_DRAFT_V2_KEY, writePlanDraftEnvelope } from "@/lib/planDraft";
 import { PLAN_INTAKE_STORAGE_KEY, createPlanIntakeDraft, readPlanIntakeDraft, skipRemainingPlanIntake } from "@/lib/planIntake";
 import { ASK_PLAN_DRAFT_STORAGE_KEY } from "@/lib/ask/types";
+import { setProviderAuthState, setProviderIdentity } from "@/lib/authProviderRevision";
 import { bindDeviceAccountOwner } from "@/lib/deviceAccountIdentity";
 import { writePlanningIntent } from "@/lib/planningIntent";
 import { readOnboardingAlternative, switchOnboardingPlan } from "@/lib/planOnboardingRecoveryStorage";
@@ -66,6 +67,9 @@ afterEach(async () => {
   signedIn.current = false;
   signedIn.accountId = "account-a";
   signedIn.resolved = false;
+  signedIn.unavailable = false;
+  setProviderIdentity("supabase", null);
+  setProviderAuthState("supabase", "unresolved");
   vi.unstubAllGlobals();
 });
 
@@ -628,23 +632,65 @@ describe("PlanComposer's hydration remount", () => {
     expect(window.sessionStorage.getItem(ASK_PLAN_DRAFT_STORAGE_KEY)).toBeNull();
   });
 
-  it("keeps the Pal's pubs when the account answers after Plan opens", async () => {
+  function savePalRequest(owner: string | null) {
     window.localStorage.clear();
     window.sessionStorage.clear();
-    bindDeviceAccountOwner(signedIn.accountId, window.localStorage, window.sessionStorage);
+    if (owner) bindDeviceAccountOwner(owner, window.localStorage, window.sessionStorage);
     window.sessionStorage.setItem(ASK_PLAN_DRAFT_STORAGE_KEY, JSON.stringify({
       query: "Quiet in Clapham for 4", stopIds: ["venue-a", "venue-b", "venue-c"], stopNames: ["Pub A", "Pub B", "Pub C"],
       createdAt: new Date().toISOString(), origin: "pal",
     }));
+  }
+  const generated = () => vi.mocked(fetch).mock.calls.filter(([url]) => String(url).includes("/api/plans/generate"));
+
+  it("keeps the Pal's pubs when the account answers after Plan opens", async () => {
+    savePalRequest(signedIn.accountId);
     await hydrateAt("?query=Quiet%20in%20Clapham%20for%204", false);
-    const generated = () => vi.mocked(fetch).mock.calls.filter(([url]) => String(url).includes("/api/plans/generate"));
     expect(generated()).toHaveLength(0);
 
     signedIn.current = true;
+    setProviderIdentity("supabase", signedIn.accountId);
     await act(async () => root!.render(createElement(PlanComposer)));
     await vi.waitFor(() => expect(generated()).not.toHaveLength(0));
     expect(JSON.parse(String(generated()[0]![1]?.body)).anchor).toMatchObject({
       source: "pal", venueId: "venue-a", venueIds: ["venue-a", "venue-b", "venue-c"],
     });
+  });
+
+  it.each([
+    ["the account that saved the request", true, false],
+    ["the account that saved the request, with an older plan", true, true],
+    ["a guest", false, false],
+    ["a guest with an older plan", false, true],
+  ])("keeps an open Plan when a failed account check recovers for %s", async (_reader, account, olderPlan) => {
+    savePalRequest(account ? signedIn.accountId : null);
+    if (olderPlan) {
+      writePlanDraftEnvelope({
+        title: "Friday plan", creatorName: "Karan", startTime: "", conciergeQuery: "Pints in Soho", stops: [],
+      }, "manual", window.sessionStorage);
+    }
+    signedIn.unavailable = true;
+    setProviderAuthState("supabase", "unavailable");
+    await hydrateAt("?query=Quiet%20in%20Clapham%20for%204", false);
+    await vi.waitFor(() => expect(generated()).not.toHaveLength(0));
+    expect(JSON.stringify(generated())).not.toContain("venue-a");
+    const sent = generated().length;
+    const typed = host!.querySelector<HTMLInputElement>("#plan-concierge-query")!;
+    await act(async () => typeInto(typed, "Birthday for Sam"));
+
+    // A retry asks again before it answers.
+    signedIn.unavailable = false;
+    setProviderAuthState("supabase", "unresolved");
+    await act(async () => root!.render(createElement(PlanComposer)));
+    expect(typed.isConnected).toBe(true);
+
+    signedIn.current = account;
+    signedIn.resolved = !account;
+    if (account) setProviderIdentity("supabase", signedIn.accountId);
+    else setProviderAuthState("supabase", "signed-out");
+    await act(async () => root!.render(createElement(PlanComposer)));
+    expect(typed.isConnected).toBe(true);
+    expect(typed.value).toBe("Birthday for Sam");
+    expect(generated()).toHaveLength(sent);
   });
 });

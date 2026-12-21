@@ -4237,6 +4237,7 @@ export default function PlanComposer({ starter = null, areaTimeFits = null, more
   const [keptRequest, setKeptRequest] = useState<string | null>(null);
   const [switchError, setSwitchError] = useState("");
   const [startedOver, setStartedOver] = useState(false);
+  const [opened, setOpened] = useState<{ ask: string; beforeAccount: boolean } | null>(null);
   const hydrated = useSyncExternalStore(
     () => () => {},
     () => true,
@@ -4303,14 +4304,17 @@ export default function PlanComposer({ starter = null, areaTimeFits = null, more
   const ownedAsk = readTabOwnedAskPlanDraft(hydrated ? safeSessionStorage() : null, identityResolved ? user?.id ?? null : undefined);
   const incomingRequest = onboarding || Boolean(palPlanDraftFor(ownedAsk.raw, handoffAsk));
   // The composer sends the handoff ask as soon as it mounts, so it waits until the held request's owner is known.
-  const checkingOwner = Boolean(handoffAsk) && ownedAsk.held && !identityUnavailable;
+  // Once open for that ask it stays mounted: a later account answer must not replace the reader's work.
+  const openedForAsk = handoffAsk !== null && opened?.ask === handoffAsk;
+  const waitsForAccount = onboarding || (!openedForAsk && !identityUnavailable && (incomingRequest || (Boolean(handoffAsk) && ownedAsk.held)));
   const alternative = hydrated && accountGeneration === 0 && identityResolved
     ? readOnboardingAlternative(safeSessionStorage(), user?.id ?? null) : null;
   const requestId = hydrated && accountGeneration === 0 ? describeAskFromLocation().ask || null : null;
   const keepExisting = requestId !== null && keptRequest === requestId;
   const freshRequest = Boolean(alternative && requestId && requestId !== alternative.requestId);
   const hasExisting = Boolean(handoff?.heldVenueId || recoveredDraft || recoveredRouteDraft || recoveredIntake.hasDurableDraft);
-  const choosing = (incomingRequest || freshRequest) && identityResolved && (hasExisting || Boolean(alternative)) && (!alternative || freshRequest) && !keepExisting && alternative?.phase !== "deferred";
+  const choosing = (incomingRequest || freshRequest) && identityResolved && (hasExisting || Boolean(alternative)) && (!alternative || freshRequest) && !keepExisting && alternative?.phase !== "deferred"
+    && !(openedForAsk && opened.beforeAccount);
   function switchPlan(archiveIndex?: number) {
     if (!ownsAcceptance(acceptedOwner) || !switchOnboardingPlan(safeSessionStorage(), safeLocalStorage(), user?.id ?? null, requestId, archiveIndex === undefined && freshRequest, archiveIndex)) {
       setSwitchError("We could not switch plans. Check any other open Plan tab, then try again.");
@@ -4361,7 +4365,7 @@ export default function PlanComposer({ starter = null, areaTimeFits = null, more
   }, [hydrated, conflict, handoff, recoveredDraft, recoveredRouteDraft, recoveredIntake]);
   const draftBack = remount && !startedOver && !alternative && !incomingRequest && !describeAskFromLocation().ask && !describeAskFromLocation().handoffAsk
     && Boolean(recoveredRouteDraft?.stops.length || recoveredDraft?.stops.length);
-  if (hydrated && !identityResolved && (incomingRequest || checkingOwner || hasOnboardingAlternative(safeSessionStorage()))) {
+  if (hydrated && !identityResolved && (waitsForAccount || hasOnboardingAlternative(safeSessionStorage()))) {
     return <p className="planComposer" role="status">Checking your saved plan…</p>;
   }
   if (alternative?.phase === "pending") {
@@ -4390,6 +4394,7 @@ export default function PlanComposer({ starter = null, areaTimeFits = null, more
       {switchError ? <p role="alert">{switchError}</p> : null}
     </section>;
   }
+  if (handoffAsk !== null && !openedForAsk) setOpened({ ask: handoffAsk, beforeAccount: !identityResolved });
   return <>
     {(alternative || (incomingRequest && keepExisting)) ? <section className="planComposerRecovery" aria-label="Switch planning request">
       <p>{alternative?.phase === "deferred" ? "This plan is read-only while both saved plans wait for review." : requestId && alternative?.currentRequestId === requestId && !freshRequest ? "Your previous plan is saved." : "Your new request is separate from this plan."}</p>
