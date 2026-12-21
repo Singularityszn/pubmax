@@ -126,6 +126,9 @@ describe("the tea pick", () => {
     expect(link).toBe("drink=soft-drink&sub=soft-drink-tea");
     const linked = decodeCrawl(new URLSearchParams(link)).filters;
     expect(linked).toMatchObject({ drinkCategory: "soft-drink", drinkSubtype: "soft-drink-tea" });
+    const plain = decodeCrawl(new URLSearchParams("drink=tea&sel=venue-cbqtvi&max=5"));
+    expect(plain).toMatchObject({ selectedVenueId: "venue-cbqtvi", filters: { drinkCategory: "soft-drink", drinkSubtype: "soft-drink-tea", maxPrice: 5 } });
+    expect(decodeCrawl(new URLSearchParams("drink=tea&sub=soft-drink-still-water")).filters).toMatchObject({ drinkSubtype: "soft-drink-still-water" });
     expect(applyMapDrinkPick(tea, "soft-drink")).toMatchObject({ drinkCategory: "soft-drink", drinkSubtype: "" });
     expect(applyMapDrinkPick(tea, "coffee")).toMatchObject({ drinkCategory: "coffee", drinkSubtype: "" });
   });
