@@ -69,9 +69,10 @@ import {
   isPricedWrite,
   isUncheckedPrice,
   readAwardedPricePoints,
-  photoRefusal,
+  chosenPhotoRefusal,
   priceEvidenceFor,
 } from "@/lib/pintDropReceipt";
+import { attachPhotos, photoFitMessage } from "@/lib/attachPhotos";
 import { receiptShareFromSavedDrop, type ReceiptShare } from "@/lib/pintReceipt";
 import { pintTrustFor, pintTrustSignalFields, type PintTrustState } from "@/lib/pintTrust";
 import { isPintDropRating, PINT_DROP_STARS_NOT_SAVED } from "@/lib/pintDropRating";
@@ -129,13 +130,6 @@ export type DropMsg = {
   retry?: { venueId: string; send: () => Promise<void> };
 };
 
-// ONE NUMBER ON BOTH SIDES OF THE WIRE, and ONE PLACE THAT ASKS. This gate
-// said 5 MB while the platform refuses any body over 4.5 MB with a plain-text
-// 413 before a handler runs, so a 4.5 MB phone photo passed the check the
-// browser made and came back as "Could not save that drop." with nothing about
-// its size (PlanAstra, section 2.4). `photoRefusal` (lib/pintDropReceipt.ts) is
-// the browser's whole half of that rule, quoting lib/uploadBodyLimit.ts's own
-// figure, and both composers ask it rather than each keeping a copy.
 const VENUE_DROP_READ_TIMEOUT_MS = 8_000;
 const MAX_VIBE_TAGS = 4; // mirrors the server cap in lib/pintDrops.ts.
 
@@ -552,7 +546,7 @@ export function usePintDrops(
     const current = photoSlots[slot].value;
     const setSlot = photoSlots[slot].set;
     if (!file) return;
-    const refusal = photoRefusal(file);
+    const refusal = chosenPhotoRefusal(file);
     if (refusal) {
       setDropMsg({ ok: false, text: refusal });
       if (inputEl) inputEl.value = "";
@@ -710,6 +704,18 @@ export function usePintDrops(
       });
       return;
     }
+    const submittedComposerRevision = composerRevision.current;
+    const body = new FormData();
+    // The form closes below, so a photo that cannot go must say so before that.
+    try {
+      await attachPhotos(body, { pint_photo: fileOfPhoto(pintPhoto), venue_photo: fileOfPhoto(venuePhoto), receipt_photo: fileOfPhoto(receiptPhoto) });
+    } catch (error) {
+      if (submittedAccountSignal.aborted || composerRevision.current !== submittedComposerRevision) return;
+      setSubmitting(false);
+      setDropMsg({ ok: false, text: photoFitMessage(error, "Could not open that photo. Remove it, then choose another one.") });
+      return;
+    }
+    if (submittedAccountSignal.aborted || composerRevision.current !== submittedComposerRevision) return;
     // THE BILL IS OPTIONAL HERE (captain decision 9, 1 Nov 2026). A price sent
     // without one lands `unchecked`: on the pub's own sheet, dated and named,
     // and on the map only once a second drinker agrees. Nothing is refused and
@@ -803,11 +809,7 @@ export function usePintDrops(
     const submittedVisibility = visibility;
     const submittedVibeTags = [...vibeTags];
     const submittedRating = rating;
-    const submittedComposerRevision = composerRevision.current;
     const ownsComposer = () => submittedRating === null || composerRevision.current === submittedComposerRevision;
-    const submittedPintFile = fileOfPhoto(pintPhoto);
-    const submittedVenueFile = fileOfPhoto(venuePhoto);
-    const submittedReceiptFile = fileOfPhoto(receiptPhoto);
     if (submittedRating === null) clearPintDropDraft(safeSessionStorage(), venueId);
     const local = safeLocalStorage();
     if (local) {
@@ -879,7 +881,6 @@ export function usePintDrops(
     };
 
     // multipart/form-data — do NOT set Content-Type, the browser adds the boundary.
-    const body = new FormData();
     body.set("clientRequestId", clientRequestId);
     body.set("venueId", venueId);
     body.set("handle", submittedHandle);
@@ -903,9 +904,6 @@ export function usePintDrops(
       body.set("leaveByIso", trainFields.leaveByIso);
       body.set("lastTrainDecision", trainFields.lastTrainDecision);
     }
-    if (submittedPintFile) body.set("pint_photo", submittedPintFile);
-    if (submittedVenueFile) body.set("venue_photo", submittedVenueFile);
-    if (submittedReceiptFile) body.set("receipt_photo", submittedReceiptFile);
 
     let sending = false;
     // The retry closure below reuses this submission.
@@ -918,7 +916,7 @@ export function usePintDrops(
       setDropMsg(savingMsg);
       submittedAccountSignal.addEventListener("abort", disposeAbandonedSubmission, { once: true });
       try {
-        const response = await authedActionFetch("/api/pint-drops", { method: "POST", body }, { requiresIdentity: true });
+        const response = await authedActionFetch("/api/pint-drops", { method: "POST", body, signal: submittedAccountSignal }, { requiresIdentity: true });
         const data = await response.json().catch(() => null);
         const scope = { requestId: clientRequestId, accountRevision: readProviderAccountRevision() };
         const answered = transitionPintDropSubmission(

@@ -1,5 +1,7 @@
 import { X } from "lucide-react";
 
+import "@/components/map/pubmap/bandOnboardingChip.css";
+
 // G3: Place story deep-link chip. Story copy wraps in full because its closing
 // conditions can qualify the route; the showBandChip/activeBand guard stays in
 // PubMap.
