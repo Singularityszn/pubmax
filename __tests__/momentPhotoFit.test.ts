@@ -6,6 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { fitMomentPhoto, type DecodedMomentPhoto } from "@/lib/momentPhotoFit";
 import { MOMENT_FIT_LONG_EDGES, MOMENT_FIT_QUALITIES, planMomentFitAttempts } from "@/lib/momentPhotoIntake";
+import { photoIsCutOff } from "@/lib/photoIsCutOff";
 import { UPLOAD_PHOTO_MAX_BYTES } from "@/lib/uploadBodyLimit";
 
 /** The battle test's fixture: a 4032x3024 JPEG of 8,060,438 bytes. */
@@ -110,5 +111,19 @@ describe("fitMomentPhoto", () => {
     };
     const result = await fitMomentPhoto(fixture(), UPLOAD_PHOTO_MAX_BYTES, flaky);
     expect(result.outcome).toBe("fitted");
+  });
+});
+
+describe("a photo that stops before its end", () => {
+  // The JPEG has a whole small preview inside its header, as a phone writes it, and bytes after its end.
+  const preview = [0xff, 0xd8, 0xff, 0xda, 0, 2, 7, 0xff, 0xd9];
+  const jpeg = [0xff, 0xd8, 0xff, 0xe1, 0, 2 + preview.length, ...preview, 0xff, 0xda, 0, 3, 1, 9, 0xff, 0, 8, 0xff, 0xd0, 7, 6, 0xff, 0xd9];
+  const png = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 2, 0x49, 0x44, 0x41, 0x54, 5, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0x49, 0x45, 0x4e, 0x44, 1, 1, 1, 1];
+  const webp = [0x52, 0x49, 0x46, 0x46, 14, 0, 0, 0, 0x57, 0x45, 0x42, 0x50, 0x56, 0x50, 0x38, 0x20, 2, 0, 0, 0, 5, 5];
+
+  it.each([["JPEG", jpeg], ["PNG", png], ["WebP", webp]] as const)("tells a whole %s from one that is cut off at any point", (_, whole) => {
+    expect(photoIsCutOff(Uint8Array.from(whole))).toBe(false);
+    expect(photoIsCutOff(Uint8Array.from([...whole, 0, 0xff, 1]))).toBe(false);
+    for (let end = 14; end < whole.length; end += 1) expect([end, photoIsCutOff(Uint8Array.from(whole.slice(0, end)))]).toEqual([end, true]);
   });
 });
