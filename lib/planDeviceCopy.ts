@@ -100,7 +100,8 @@ export function savePlanCopy(local: CopyStorage | null, copy: PlanCopy): void {
   const held = copies.find((row) => row.plan.id === copy.plan.id);
   // Two readers of one plan can answer out of order. A check-in never goes back.
   const ahead = held?.owner === copy.owner && held.plan.routeRevision === copy.plan.routeRevision && held.actions.length > copy.actions.length;
-  writeAll(local, [...copies.filter((row) => row !== held && Date.now() < endsAt(row)), ahead ? { ...copy, actions: held.actions } : copy]);
+  const next = [...copies.filter((row) => row !== held), ahead ? { ...copy, actions: held.actions } : copy];
+  writeAll(local, next.filter((row) => Date.now() < endsAt(row)));
 }
 
 /** Night mode read a later check-in than the plan page did. */

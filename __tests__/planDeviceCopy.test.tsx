@@ -5,6 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const session = vi.hoisted(() => ({ state: "signed-out", owner: null as string | null, identityUnavailable: false, retryIdentity: vi.fn() }));
 vi.mock("next/dynamic", () => ({ default: () => () => null }));
+vi.mock("next/navigation", () => ({ usePathname: () => "/plan/3f0c1b8e-2a4d-4c6e-9b7f-1d2e3f4a5b6c" }));
 vi.mock("@/components/auth/authContext", () => ({ useAuth: () => ({ user: session.owner ? { id: session.owner } : null, accountRevision: 0, identityResolved: !session.identityUnavailable, identityUnavailable: session.identityUnavailable, retryIdentity: session.retryIdentity }) }));
 vi.mock("@/lib/authClient", async (original) => ({ ...await original<typeof import("@/lib/authClient")>(), getAccessToken: async () => "account-token" }));
 vi.mock("@/lib/authProviderRevision", async (original) => ({
@@ -13,6 +14,7 @@ vi.mock("@/lib/authProviderRevision", async (original) => ({
   providerOwnsSession: (_provider: string, owner: string | null) => session.state === "authenticated" && owner === session.owner,
 }));
 
+import DropPlanCopy from "@/components/plan/DropPlanCopy";
 import KeepPlanCopy from "@/components/plan/KeepPlanCopy";
 import PlanNightPresentation from "@/components/plan/PlanNightPresentation";
 import PlanLiveOrSaved from "@/components/plan/PlanSavedCopy";
@@ -81,6 +83,46 @@ it.each(["signs out", "is another account", "is a visitor after a guest seat"])(
   expect(host.textContent).toBe("preview");
 });
 
+it("shows no copy to a session of another account, also when that session has expired", async () => {
+  vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://project.supabase.co");
+  vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "sb_publishable_test");
+  const store = (id: string) => localStorage.setItem("sb-project-auth-token", JSON.stringify({ access_token: "expired", expires_at: 1, user: { id } }));
+  await openLive();
+  Object.assign(session, { state: "unavailable", owner: null, identityUnavailable: true });
+  store("user-b");
+  await openWithoutSignal();
+  expect(host.textContent).toBe("preview");
+  await act(async () => root.unmount());
+  root = createRoot(host);
+  store("user-a");
+  await openWithoutSignal();
+  expect(host.textContent).toContain("Saved on this device");
+  vi.unstubAllEnvs();
+});
+
+it("keeps the copy after a failed read, and drops it in an open page when the plan is deleted", async () => {
+  const state = night();
+  await openLive(state);
+  vi.stubGlobal("fetch", vi.fn(async () => Response.json(state)));
+  await show(<MemberPlanProvider planId={ID}><PlanLiveOrSaved planId={ID}>live</PlanLiveOrSaved></MemberPlanProvider>);
+  for (const [status, kept] of [[503, true], [404, false]] as const) {
+    const read = vi.fn(async () => new Response(null, { status }));
+    vi.stubGlobal("fetch", read);
+    window.dispatchEvent(new Event("focus"));
+    await vi.waitFor(() => expect(read).toHaveBeenCalled());
+    await act(async () => { await Promise.resolve(); });
+    if (kept) expect(localStorage.getItem(PLAN_COPIES_KEY)).not.toBeNull();
+    else await vi.waitFor(() => expect(localStorage.getItem(PLAN_COPIES_KEY)).toBeNull());
+  }
+});
+
+it("drops the copy on the page that says there is no such plan", async () => {
+  await openLive();
+  expect(localStorage.getItem(PLAN_COPIES_KEY)).not.toBeNull();
+  await show(<DropPlanCopy />);
+  expect(localStorage.getItem(PLAN_COPIES_KEY)).toBeNull();
+});
+
 it("gives way to the live plan when the signal is back after a start without it", async () => {
   const state = night();
   await openLive(state);
@@ -111,6 +153,9 @@ it("ends 48 hours after the night, and never takes back a check-in", () => {
     dropEndedPlanCopies(localStorage, start.getTime() + 48 * HOUR);
     expect(readPlanCopy(localStorage, ID, null)).not.toBeNull();
     dropEndedPlanCopies(localStorage, start.getTime() + 72 * HOUR);
+    expect(localStorage.getItem(PLAN_COPIES_KEY)).toBeNull();
+    vi.setSystemTime(start.getTime() + 72 * HOUR);
+    savePlanCopy(localStorage, copy);
     expect(localStorage.getItem(PLAN_COPIES_KEY)).toBeNull();
   } finally { vi.useRealTimers(); }
 });

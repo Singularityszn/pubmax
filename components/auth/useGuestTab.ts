@@ -26,9 +26,12 @@ export function useGuestTab(state: ProviderAuthState): void {
     dropExpiredLinkPlan(safeLocalStorage());
     const onStorage = (event: StorageEvent) => { if (event.key === DEVICE_ACCOUNT_OWNER_KEY) drop(); };
     const onShow = (event: PageTransitionEvent) => { if (event.persisted) drop(); };
+    const onVisible = () => { if (document.visibilityState === "visible") dropEndedPlanCopies(safeLocalStorage()); };
+    document.addEventListener("visibilitychange", onVisible);
     window.addEventListener("storage", onStorage);
     window.addEventListener("pageshow", onShow);
     return () => {
+      document.removeEventListener("visibilitychange", onVisible);
       window.removeEventListener("storage", onStorage);
       window.removeEventListener("pageshow", onShow);
     };

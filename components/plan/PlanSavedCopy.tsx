@@ -19,7 +19,8 @@ import { NO_PRICE_YET, NO_PRICES_YET, planDrinkName, planStopDrinkPence } from "
 import { planStopsAhead } from "@/lib/planStopsAhead";
 import { isPlanTerminal } from "@/lib/planTerminal";
 
-const NightCrawlMode = dynamic(() => import("@/components/plan/NightCrawlMode"));
+// The saved page does not name this file. Without it, the saved route below is the whole page.
+const NightCrawlMode = dynamic(() => import("@/components/plan/NightCrawlMode").catch(() => ({ default: () => null })));
 
 /** The live plan, or this member's own copy of it while the live plan cannot be reached. */
 export default function PlanLiveOrSaved({ planId, children }: { planId: string; children: ReactNode }) {
