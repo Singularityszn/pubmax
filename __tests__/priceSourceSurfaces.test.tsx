@@ -17,7 +17,9 @@ import LogInPublicDay from "@/components/pintdrop/LogInPublicDay";
 import { useVenueShare } from "@/components/map/inspector/useVenueShare";
 import { OgPintReceipt } from "@/lib/ogPintReceipt";
 import { buildPintReceipt, buildReceiptShareText, buildPersonalReceiptShareText } from "@/lib/pintReceipt";
-import type { Venue } from "@/lib/venues";
+import type { Filters, Venue } from "@/lib/venues";
+import { encodeDrinkLensSearch } from "@/lib/crawlUrl";
+import { venueShareLens } from "@/lib/venueShareLens";
 import { summonShareText, summonText } from "@/lib/summonMates";
 import { summonPriceSentence, type SummonPriceEvidence } from "@/lib/summonPrice";
 import { LOG_IN_PUBLIC_FEED_HREF } from "@/lib/logInPublicDrops";
@@ -151,29 +153,47 @@ describe("price views omit evidence while preserving their answer", () => {
     }
   });
 
-  it("shares the authoritative price through the venue Share action without its report date", async () => {
+  it("shares the authoritative price, or the drink lens figure the sheet shows, without its report date", async () => {
     const share = vi.fn<(payload: ShareData) => Promise<void>>(async () => undefined);
     const shareDescriptor = Object.getOwnPropertyDescriptor(navigator, "share");
     Object.defineProperty(navigator, "share", { configurable: true, value: share });
     vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
     const host = document.body.appendChild(document.createElement("div"));
     const root = createRoot(host);
+    const flatWhite = {
+      venueId: "v", category: "coffee", categoryLabel: "Coffee", priceGbp: 2.2,
+      source: "listed-menu", drinkLabel: "Flat White", servingSize: null,
+    } as const;
     function VenueShareAction() {
-      const { shareVenue } = useVenueShare(
-        { id: "v", name: "The Dog", kind: "pub", cheapestPrice: 6.5 } as Venue,
-        { priceGbp: 4.7, atMs: Date.now() - 86_400_000 },
-      );
-      return <button onClick={shareVenue}>Share</button>;
+      const logged = { priceGbp: 4.7, atMs: Date.now() - 86_400_000 };
+      const venue = { id: "v", name: "The Dog", kind: "pub", cheapestPrice: 6.5 } as Venue;
+      const { shareVenue } = useVenueShare(venue, logged);
+      const typedFilters = { drinkCategory: "coffee", drinkBrand: "", drinkSubtype: "", topShelfOnly: false } as Filters;
+      const coffee = useVenueShare(venue, logged, "", venueShareLens({
+        experienceLens: "all", drinkLensCategory: "coffee", lensPrice: flatWhite,
+        drinkLensSearch: encodeDrinkLensSearch(typedFilters, 500),
+      }));
+      return <><button onClick={shareVenue}>Share</button><button onClick={coffee.shareVenue}>Share coffee</button></>;
     }
+    const startPath = `${window.location.pathname}${window.location.search}`;
     try {
       await act(async () => root.render(<VenueShareAction />));
-      await act(async () => host.querySelector("button")!.click());
+      await act(async () => host.querySelectorAll("button")[0]!.click());
       expect(share).toHaveBeenCalledWith({
         title: "The Dog",
         text: "The Dog. £4.70 a pint. On the PUBMAXX map.",
         url: new URL("/map?sel=v", window.location.origin).toString(),
       });
+      // The address lags the typed choice and holds keys the link must not carry.
+      window.history.replaceState(null, "", "/map?drink=soft-drink&sub=soft-drink-tea&drinkMax=9.00&sel=v&q=dog");
+      await act(async () => host.querySelectorAll("button")[1]!.click());
+      expect(share).toHaveBeenLastCalledWith({
+        title: "The Dog",
+        text: "The Dog. Flat White for £2.20. On the PUBMAXX map.",
+        url: new URL("/map?sel=v&drink=coffee&drinkMax=5.00", window.location.origin).toString(),
+      });
     } finally {
+      window.history.replaceState(null, "", startPath);
       await act(async () => root.unmount());
       host.remove();
       if (shareDescriptor) Object.defineProperty(navigator, "share", shareDescriptor);
