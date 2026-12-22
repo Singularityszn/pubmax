@@ -126,21 +126,33 @@ describe("Map search current-city priority", () => {
     expect(onSelectVenue.mock.calls).toEqual([["riverside"]]);
   });
 
-  it("labels the pint price in a wine search result", async () => {
+  it("uses the selected drink for both map and index results and keeps a labelled pint as fallback", async () => {
     const venue = { ...londonVenue(), id: "priced", name: "The Riverside Arms", cheapestPrice: 5.2 };
-    vi.mocked(loadMapSearchIndex).mockResolvedValueOnce({ cities: [], venues: [] });
+    const other = { ...venue, id: "fallback", name: "Riverside Inn" };
+    vi.mocked(loadMapSearchIndex).mockResolvedValueOnce({
+      cities: [],
+      venues: [{ id: "indexed", name: "Riverside House", cityId: "london", area: "Soho" }],
+    });
+    const drink = { category: "wine", categoryLabel: "Wine", source: "listed-menu", servingSize: "125ml" } as const;
     container = document.createElement("div");
     document.body.append(container);
     await act(async () => {
       root = createRoot(container);
       root.render(createElement(MapSearchSuggest, {
         id: "map-search", mode: "overlay", cityId: "london", query: "Riverside", drinkCategory: "wine",
-        onQueryChange: () => {}, venues: [venue], localities: [], userLocation: null,
+        drinkPrices: new Map([
+          ["priced", { ...drink, venueId: "priced", priceGbp: 4.1, drinkLabel: "Merlot" }],
+          ["indexed", { ...drink, venueId: "indexed", priceGbp: 3.8, drinkLabel: "Rosé" }],
+        ]),
+        onQueryChange: () => {}, venues: [venue, other], localities: [], userLocation: null,
         mapCenter: [-0.1, 51.5], placeholder: "Search", onSelectVenue: () => {}, onFlyToArea: () => {},
       }));
       await Promise.resolve();
     });
-    expect(container.querySelector('[data-venue-id="priced"]')?.textContent).toContain("Pint");
+    const price = (id: string) => container.querySelector(`[data-venue-id="${id}"] .mapSearchSuggestPrice`)?.textContent;
+    expect(price("priced")).toBe("£4.10 Merlot, 125ml");
+    expect(price("indexed")).toBe("£3.80 Rosé, 125ml");
+    expect(price("fallback")).toBe("£5.20 Pint");
   });
   it.each(["beer", "wine"])("uses known prices before the index limit only in Pints: %s", async (drinkCategory) => {
     vi.mocked(loadMapSearchIndex).mockResolvedValueOnce({
