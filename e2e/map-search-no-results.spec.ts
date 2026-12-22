@@ -91,6 +91,22 @@ test("opening London search works without the hydrated map", async ({ page }) =>
   await expect(dialog.getByRole("link", { name: /^Manchester/ })).toHaveAttribute("href", "/map/manchester");
 });
 
+test("a pub link names the pub and its price before the app loads", async ({ page, request }) => {
+  const { results: [pub] } = await (await request.get("/api/map-search?opening=1&q=Friend%20At%20Hand")).json();
+  const id = pub.href.split("/").at(-1);
+  await page.setViewportSize(VIEWPORTS[0]);
+  await page.route(/\/_next\/static\/.*\.js(?:\?|$)/, (route) => route.abort());
+  await page.goto(`/map?sel=${id}`, { waitUntil: "domcontentloaded" });
+  const card = page.locator(".mapOpeningPub").getByRole("link");
+  await expect(card).toContainText(pub.name);
+  await expect(card).toContainText(pub.price);
+
+  await page.unroute(/\/_next\/static\/.*\.js(?:\?|$)/);
+  await page.reload();
+  await expect(page.getByRole("dialog", { name: pub.name })).toBeVisible();
+  await expect(card).toHaveCount(0);
+});
+
 for (const viewport of VIEWPORTS) {
   test(`${viewport.name} miss stays visible, announces once, stays private, and keeps keyboard recovery`, async ({ page }) => {
     test.setTimeout(120_000);

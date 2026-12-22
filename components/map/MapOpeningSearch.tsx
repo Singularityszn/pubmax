@@ -68,6 +68,7 @@ export default function MapOpeningSearch({ version, summary, venues }: Props) {
           <ul className="mapOpeningSearchResults" aria-label="Search results" suppressHydrationWarning dangerouslySetInnerHTML={{ __html: "" }} />
         </section>
       </div>
+      <div className="mapOpeningPub" suppressHydrationWarning dangerouslySetInnerHTML={{ __html: "" }} />
       <script src={`/map-opening-search.js?v=${encodeURIComponent(version)}`} async fetchPriority="high" />
     </>
   );

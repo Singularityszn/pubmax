@@ -10,7 +10,7 @@ import { isLimited } from "@/lib/pintDrops";
 import { clientIp, hashIp } from "@/lib/supabase";
 import { recordMapSearchEvent } from "@/lib/mapSearchEvents.server";
 import { searchOpeningMap } from "@/lib/mapOpeningSearch.server";
-import { answerOpeningSearch, type OpeningSearchAnswer } from "@/lib/openingSearchAnswer.server";
+import { answerOpeningSearch, openingLinkedPub, type OpeningSearchAnswer } from "@/lib/openingSearchAnswer.server";
 import { searchUkNationalPubs } from "@/lib/ukNationalPubSearch.server";
 
 export const runtime = "nodejs";
@@ -23,13 +23,18 @@ const CACHE_CONTROL = "public, s-maxage=30, stale-while-revalidate=120";
 // These answers come from files a deploy ships, and a deploy empties the edge cache.
 const SHIPPED_DATA_CACHE_CONTROL = "public, s-maxage=86400";
 
+function openingResponse({ partial, ...answer }: OpeningSearchAnswer): Response {
+  return Response.json(answer, { headers: { "cache-control": partial ? "no-store" : SHIPPED_DATA_CACHE_CONTROL } });
+}
+
 export async function GET(request: Request): Promise<Response> {
   try {
     const url = new URL(request.url);
     const raw = url.searchParams.get("q") ?? "";
     const q = raw.trim().slice(0, MAX_Q);
     const beerId = url.searchParams.get("beer");
-    if (!beerId && q.length < 2) {
+    const linkedPub = url.searchParams.get("opening") === "1" ? url.searchParams.get("sel") : null;
+    if (!beerId && !linkedPub && q.length < 2) {
       return publicApiError("Add a longer search.", "INVALID_REQUEST", 400);
     }
 
@@ -48,11 +53,14 @@ export async function GET(request: Request): Promise<Response> {
       return Response.json({ prices }, { headers: { "cache-control": SHIPPED_DATA_CACHE_CONTROL } });
     }
 
+    if (linkedPub) {
+      return openingResponse(await openingLinkedPub(linkedPub));
+    }
+
     if (url.searchParams.get("opening") === "1") {
-      const { partial, ...answer }: OpeningSearchAnswer = url.searchParams.get("pints") === "1"
+      return openingResponse(url.searchParams.get("pints") === "1"
         ? { results: await searchOpeningMap(q) }
-        : await answerOpeningSearch(q);
-      return Response.json(answer, { headers: { "cache-control": partial ? "no-store" : SHIPPED_DATA_CACHE_CONTROL } });
+        : await answerOpeningSearch(q));
     }
 
     const intent = classifyMapSearchIntent(q);
