@@ -4,6 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNo
 
 import { lazyPanel } from "@/components/map/lazyPanel";
 import { useQuestionEntry } from "@/components/map/pubmap/useQuestionEntry";
+import { nextCameraRequestToken } from "@/lib/cameraIntent";
 import type { CuratedCrawl } from "@/lib/curatedCrawls";
 
 const ConfirmDialog = lazyPanel(() => import("@/components/messages/MessageConfirmDialog"), "The question did not open. Check your signal.");
@@ -59,6 +60,8 @@ export function useReplaceRouteQuestion({ builtIds, activeCrawl, syncUrl }: {
     return asks;
   }, []);
   const leaveMap = useCallback<LeaveMap>((name, go) => {
+    // The newest door counts. A Near me that still waits for the location ends here.
+    nextCameraRequestToken();
     if (name !== null) return replaceRoute(`The ${name} map`, [], go);
     if (current.current.stops) return true;
     go();

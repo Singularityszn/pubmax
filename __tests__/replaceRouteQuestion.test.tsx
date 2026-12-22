@@ -6,8 +6,9 @@ import { expect, it, onTestFinished, vi } from "vitest";
 
 import { useReplaceRouteQuestion } from "@/components/map/pubmap/useReplaceRouteQuestion";
 import { useCrawlUrlSync } from "@/components/map/useCrawlUrl";
+import { currentCameraRequestToken, isLatestCameraRequest } from "@/lib/cameraIntent";
 import { curatedCrawls, type CuratedCrawl } from "@/lib/curatedCrawls";
-import { readEntriesAboveRoot, stampMapSurfaceHistory } from "@/lib/mapSurfaceHistory";
+import { questionEntryState, readEntriesAboveRoot, stampMapSurfaceHistory } from "@/lib/mapSurfaceHistory";
 import { initialFilters } from "@/lib/venues";
 
 const [crawl, other] = curatedCrawls;
@@ -103,6 +104,32 @@ it("a stop added just before the question, or under it, stays in the address", a
   await act(async () => button("Add stop")!.click());
   await answer(() => window.history.back());
   expect(pubs()).toBe("a,b,added-2,added-3");
+});
+
+it("a question that is gone leaves no dead Back press, after a reload and after Forward", async () => {
+  const sheet = [{ id: "venue", title: "Pub" }];
+  window.history.replaceState(stampMapSurfaceHistory(null, sheet, "a"), "");
+  window.history.pushState(questionEntryState(window.history.state), "");
+  // The map stamps the entry again when the pub of a reloaded address resolves.
+  window.history.replaceState(stampMapSurfaceHistory(window.history.state, sheet, "a", 2), "");
+  const onSheet = () => vi.waitFor(() => expect(readEntriesAboveRoot(window.history.state)).toBe(1));
+  await press(["a", "b", "c"], null, "London, open now");
+  await onSheet();
+  const landed = new Promise((resolve) => window.addEventListener("popstate", resolve, { once: true, capture: true }));
+  window.history.forward();
+  await landed;
+  await onSheet();
+  expect(question()).toBeNull();
+});
+
+it("a door to another map ends a location request that still waits, and Pubs near me does not", async () => {
+  await press(["a", "b", "c"], null, "Add stop");
+  const waiting = currentCameraRequestToken();
+  await act(async () => button("Near")!.click());
+  expect(isLatestCameraRequest(waiting)).toBe(true);
+  await answer(() => button("Keep my route")!.click());
+  await act(async () => button("Leeds")!.click());
+  expect(isLatestCameraRequest(waiting)).toBe(false);
 });
 
 it("the city that is already open keeps a route with no question, and opens again without one", async () => {

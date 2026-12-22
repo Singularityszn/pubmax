@@ -64,7 +64,8 @@ export function stampMapSurfaceHistory<S>(
 ): Record<string, unknown> {
   const base = historyStateRecord(state);
   delete base[LEGACY_SURFACE_HISTORY_KEY];
-  delete base[MAP_QUESTION_KEY];
+  // The entry of a question stays marked for as long as it lives. A new entry over it is not a question.
+  if (aboveRoot !== (readEntriesAboveRoot(state) ?? aboveRoot)) delete base[MAP_QUESTION_KEY];
   base[MAP_SURFACE_HISTORY_KEY] = {
     version: MAP_SURFACE_HISTORY_VERSION,
     stack: stack.map((entry) => ({ ...entry })),

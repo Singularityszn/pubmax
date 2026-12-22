@@ -8,23 +8,34 @@ import { isQuestionEntry, questionEntryState } from "@/lib/mapSurfaceHistory";
  */
 export function useQuestionEntry(open: boolean, close: () => void): () => void {
   const leaving = useRef(false);
+  const leave = useCallback(() => {
+    // A second press must not leave the map too.
+    if (leaving.current) return;
+    leaving.current = true;
+    window.history.back();
+  }, []);
   useEffect(() => {
-    if (!open) return;
-    leaving.current = false;
-    if (!isQuestionEntry(window.history.state)) window.history.pushState(questionEntryState(window.history.state), "");
-    // The map under the question did not move, so no other history owner may answer this Back.
+    if (open) {
+      leaving.current = false;
+      if (!isQuestionEntry(window.history.state)) window.history.pushState(questionEntryState(window.history.state), "");
+    } else if (isQuestionEntry(window.history.state)) leave();
     const onPop = (event: PopStateEvent) => {
-      event.stopImmediatePropagation();
-      close();
+      leaving.current = false;
+      if (open) {
+        // The map under the question did not move, so no other history owner may answer this Back.
+        event.stopImmediatePropagation();
+        close();
+      } else if (isQuestionEntry(event.state)) {
+        // A reload or Forward finds the entry of a question that is gone. Left there, it takes one Back press for nothing.
+        event.stopImmediatePropagation();
+        leave();
+      }
     };
     window.addEventListener("popstate", onPop, true);
     return () => window.removeEventListener("popstate", onPop, true);
-  }, [open, close]);
+  }, [open, close, leave]);
   return useCallback(() => {
-    // A second press must not leave the map too.
-    if (leaving.current) return;
-    if (!isQuestionEntry(window.history.state)) { close(); return; }
-    leaving.current = true;
-    window.history.back();
-  }, [close]);
+    if (isQuestionEntry(window.history.state)) leave();
+    else close();
+  }, [close, leave]);
 }

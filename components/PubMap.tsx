@@ -2363,7 +2363,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
       showLoadedRoute, openPlanning,
     ],
   );
-  const loadCuratedCrawl = useCallback((crawl: CuratedCrawl) => replaceRoute(crawl.name, crawl.venueIds, () => openCuratedCrawl(crawl)), [openCuratedCrawl, replaceRoute]);
+  const loadCuratedCrawl = useCallback((crawl: CuratedCrawl) => { nextCameraRequestToken(); return replaceRoute(crawl.name, crawl.venueIds, () => openCuratedCrawl(crawl)); }, [openCuratedCrawl, replaceRoute]);
 
   // Issue #15: "Start a crawl here" from a landmark card. The canvas hands us the
   // nearest pub ids (2-3, already resolved via lib/haversine); we drop them into
