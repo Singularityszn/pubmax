@@ -15,6 +15,8 @@ export type SearchPubPage = {
   pint?: { priceGbp: number; observedOn: string };
   /** The other kinds of drink on a London pub's menu, as a sentence prints them. */
   choices?: string;
+  /** Another page has this name and borough, so the title adds the postcode. */
+  sharedName?: true;
   /** The newest price read on the page. */
   lastModified?: string;
   nearby: { id: string; name: string; metres: number }[];

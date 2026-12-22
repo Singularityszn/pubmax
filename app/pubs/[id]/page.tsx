@@ -387,7 +387,7 @@ async function basePubSearchDetails(pub: UkBasePub, page: SearchPubPage) {
   const postcode = mapSearchPostcode(pub.address);
   const { pint, choices } = page;
   if (!pint) return {
-    title: `${pub.name}, ${area} | Drink prices`,
+    title: `${pub.name}, ${area}${page.sharedName ? ` ${postcode}` : ""} | Drink prices`,
     description: `See prices for ${choices} at ${pub.name} in ${area}, London. Find the pub on the map.`,
   };
   const [{ rows }, read] = await Promise.all([basePubPrices(pub.id), readForRobot(basePint(pub))]);
