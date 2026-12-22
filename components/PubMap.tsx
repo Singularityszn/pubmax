@@ -3666,7 +3666,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
         </TabsList>
         <TabsContent value="key" className="mobileLayersPanel">
           {renderClearDrink()}
-          <MapKey legend={activePriceLegend} />
+          <MapKey legend={activePriceLegend} onTips={mapSurfaceTrail.home} />
           <MapCredits provider={basemapProvider} />
           <Button asChild variant="secondary"><Link prefetch={false} href="/u/you">Your profile</Link></Button>
         </TabsContent>

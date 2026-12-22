@@ -13,6 +13,8 @@ import type {
   MapKeyEntry,
   MapPriceLegendModel,
 } from "@/lib/mapPriceLegend";
+import { Button } from "@/components/ui/button";
+import { requestFirstRunTour } from "@/lib/firstRunTourRequest";
 import { mapPriceTrustBeats } from "@/lib/mapPriceTrust";
 import { priceBandClass } from "@/lib/priceBand";
 
@@ -67,8 +69,11 @@ function EntryList({
 
 export default function MapKey({
   legend,
+  onTips,
 }: {
   legend: MapPriceLegendModel;
+  /** Leaves the open sheet before the map tips open over the map. */
+  onTips?: () => void;
 }) {
   return (
     <div className="mapKey" aria-label="Map key">
@@ -147,6 +152,15 @@ export default function MapKey({
           <summary>Routes</summary>
           <EntryList entries={legend.routeMarks} markerKind="route" />
         </details>
+      ) : null}
+
+      {onTips ? (
+        <Button type="button" variant="secondary" onClick={() => {
+          onTips();
+          requestFirstRunTour();
+        }}>
+          Map tips
+        </Button>
       ) : null}
     </div>
   );
