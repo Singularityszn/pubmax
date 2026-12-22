@@ -5,13 +5,14 @@ import { Button } from "@/components/ui/button";
 export default function CrawlOfflineNote({ gap }: { gap: CrawlOfflineGap | null }) {
   if (!gap) return null;
   const { missed, total, dataSaver, retry } = gap;
-  const stops = missed === total
-    ? "The stops on this crawl are"
+  const stops = missed === 0 ? "This plan is"
+    : missed === total ? "The stops on this crawl are"
     : `${missed} of ${total} stops ${missed === 1 ? "is" : "are"}`;
+  const it = missed === 0 || (missed === 1 && total > 1);
   return (
     <div className="nightCrawl__offline" role="status">
       <p>
-        {dataSaver ? "Data saver is on. " : ""}{stops} not saved on this device, so {missed === 1 && total > 1 ? "it" : "they"} will not open without signal.
+        {dataSaver ? "Data saver is on. " : ""}{stops} not saved on this device, so {it ? "it" : "they"} will not open without signal.
       </p>
       {retry ? <Button type="button" variant="secondary" size="sm" onClick={retry}>Try again</Button> : null}
     </div>

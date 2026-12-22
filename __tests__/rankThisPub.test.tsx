@@ -6,7 +6,7 @@
 
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 const session = vi.hoisted(() => ({
   phase: "signed-in" as "unresolved" | "signed-in" | "signed-out",
@@ -114,6 +114,9 @@ function compare(): string | null {
 function notice(): string | null {
   return host.querySelector("[role=status]")?.textContent || null;
 }
+
+// The flow is fetched when it opens. These tests are about the ranking, not the wait.
+beforeAll(() => import("@/components/social/ComparePubFlow"));
 
 beforeEach(() => {
   host = document.createElement("div");

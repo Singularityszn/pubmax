@@ -28,7 +28,7 @@ let root: Root | null = null;
 let host: HTMLDivElement;
 
 function Crawl({ ids }: { ids: string[] }) {
-  return createElement(CrawlOfflineNote, { gap: useCrawlOfflinePack(ids) });
+  return createElement(CrawlOfflineNote, { gap: useCrawlOfflinePack(ids, "plan") });
 }
 
 function render(ids: string[]) {
@@ -71,6 +71,7 @@ describe("useCrawlOfflinePack", () => {
     expect(postMessage).toHaveBeenCalledWith({
       type: CRAWL_OFFLINE_PACK_MESSAGE,
       venueIds: ["venue-a", "venue-b"],
+      planId: "plan",
     });
   });
 
@@ -83,7 +84,7 @@ describe("useCrawlOfflinePack", () => {
       container.dispatchEvent(new Event("controllerchange"));
     });
     expect(postMessage).toHaveBeenCalledTimes(1);
-    expect(postMessage).toHaveBeenCalledWith({ type: CRAWL_OFFLINE_PACK_MESSAGE, venueIds: ["venue-a"] });
+    expect(postMessage).toHaveBeenCalledWith({ type: CRAWL_OFFLINE_PACK_MESSAGE, venueIds: ["venue-a"], planId: "plan" });
     // A later controller change (a worker update) asks again, for the new worker.
     act(() => {
       container.dispatchEvent(new Event("controllerchange"));
@@ -106,9 +107,9 @@ describe("useCrawlOfflinePack", () => {
     const postMessage = vi.fn();
     container.controller = { postMessage };
     const ids = ["venue-a", "venue-b", "venue-c"];
-    const answer = (saved: string[], gone: string[] = []) => act(() => {
+    const answer = (saved: string[], gone: string[] = [], plan = true) => act(() => {
       container.dispatchEvent(new MessageEvent("message", {
-        data: { type: "pubmax:crawl-offline-pack-result", venueIds: ids, saved, gone },
+        data: { type: "pubmax:crawl-offline-pack-result", venueIds: ids, planId: "plan", saved, gone, plan },
       }));
     });
     render(ids);
@@ -128,6 +129,9 @@ describe("useCrawlOfflinePack", () => {
     expect(host.querySelector("button")).toBeNull();
     answer(["venue-a"], ["venue-b"]);
     expect(host.querySelector("button")).not.toBeNull();
+    // Every stop is here, but "back" from one of them would find no plan.
+    answer(ids, [], false);
+    expect(host.textContent).toContain("This plan is not saved on this device, so it will not open without signal.");
   });
 
   it("still sends nothing with data saver on, even after control arrives", () => {

@@ -54,7 +54,7 @@ function afterPageIsQuiet(run: () => void): () => void {
 
 /**
  * The crawl offline pack, from the crawl screen: once the stops are known and
- * the page is quiet, ask the worker to save each stop's pub page, so the crawl
+ * the page is quiet, ask the worker to save the plan's page and each stop's pub page, so the crawl
  * still reads in a basement or on the Tube. Keyed on the ids alone, so a
  * check-in or a cursor move sends nothing. Returns the stops that will not open
  * without signal, or null while the worker is still saving and when every stop
@@ -65,7 +65,7 @@ function afterPageIsQuiet(run: () => void): () => void {
  * whenever control changes (that first claim, or a worker update), without
  * waiting for the stops to change. Data saver is checked on every ask.
  */
-export function useCrawlOfflinePack(venueIds: readonly string[]): CrawlOfflineGap | null {
+export function useCrawlOfflinePack(venueIds: readonly string[], planId: string): CrawlOfflineGap | null {
   const stopIds = venueIds.join(",");
   const [answer, setAnswer] = useState<(CrawlPackAnswer & { stopIds: string; dataSaver: boolean; canRetry: boolean }) | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -81,10 +81,10 @@ export function useCrawlOfflinePack(venueIds: readonly string[]): CrawlOfflineGa
     const listen = () => {
       if (answered) return;
       window.clearTimeout(silence);
-      silence = window.setTimeout(() => settle({ saved: [], gone: [] }), canRetry ? ANSWER_WITHIN_MS : 0);
+      silence = window.setTimeout(() => settle({ saved: [], gone: [], plan: false }), canRetry ? ANSWER_WITHIN_MS : 0);
     };
     const onMessage = ({ data }: MessageEvent) => {
-      const result = crawlPackAnswer(ids, data);
+      const result = crawlPackAnswer(ids, planId, data);
       if (!result) return;
       answered = true;
       window.clearTimeout(silence);
@@ -93,7 +93,7 @@ export function useCrawlOfflinePack(venueIds: readonly string[]): CrawlOfflineGa
     // A person who pressed Try again is waiting for the saving itself.
     let quiet = attempt > 0;
     const ask = () => {
-      if (quiet && requestCrawlOfflinePack(ids)) listen();
+      if (quiet && requestCrawlOfflinePack(ids, planId)) listen();
     };
     listen();
     workers?.addEventListener("message", onMessage);
@@ -106,7 +106,7 @@ export function useCrawlOfflinePack(venueIds: readonly string[]): CrawlOfflineGa
       workers?.removeEventListener("message", onMessage);
       workers?.removeEventListener("controllerchange", ask);
     };
-  }, [stopIds, attempt]);
+  }, [stopIds, planId, attempt]);
 
   const retry = useCallback(() => {
     setAnswer(null);
@@ -114,7 +114,7 @@ export function useCrawlOfflinePack(venueIds: readonly string[]): CrawlOfflineGa
   }, []);
   if (!stopIds || answer?.stopIds !== stopIds) return null;
   const missed = venueIds.filter((id) => !answer.saved.includes(id));
-  const canHelp = answer.canRetry && missed.some((id) => !answer.gone.includes(id));
-  return missed.length === 0 ? null
+  const canHelp = answer.canRetry && (!answer.plan || missed.some((id) => !answer.gone.includes(id)));
+  return missed.length === 0 && answer.plan ? null
     : { missed: missed.length, total: venueIds.length, dataSaver: answer.dataSaver, retry: canHelp ? retry : null };
 }

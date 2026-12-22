@@ -2548,7 +2548,7 @@ html[data-text-scale="large"] .planComposer__lock[data-name-seat="true"] .planCo
    privacy preview stay exactly as they were. */
 .planPage:has(.planCard) .planDetailScreen { display: none; }
 .planPage:has(.planCard[data-tonight="pending"], .planCard[data-tonight="on"]) .nightCrawl__enter--hold { display: flex; }
-.planPage:not(:has(.planCard)) .nightCrawl__enter { display: none; }
+.planPage:not(:has(.planCard, .planSavedCopy)) .nightCrawl__enter { display: none; }
 
 .planCard {
   width: 100%;

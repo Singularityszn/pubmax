@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { seedCrawlState } from "@/lib/crawlUrl";
+import { seedCrawlState } from "@/lib/crawlSeed";
 import { defaultPoiHiddenMobile } from "@/lib/poiToggleGroups";
 import {
   MOBILE_MAP_SESSION_KEY,

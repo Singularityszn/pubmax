@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import DropPlanCopy from "@/components/plan/DropPlanCopy";
 import EmptyState from "@/components/ui/empty-state";
 import SiteNav from "@/components/nav/SiteNav";
 
@@ -20,6 +21,7 @@ export const metadata: Metadata = {
 export default function PlanNotFound(): React.JSX.Element {
   return (
     <main id="main" className="planPage planPage--composer">
+      <DropPlanCopy />
       {/* Standard site navigation — a shared plan link is many people's first
           screen; it must route onward, not dead-end on a wordmark. SiteNav
           carries the brand, so the masthead keeps just the context line. */}

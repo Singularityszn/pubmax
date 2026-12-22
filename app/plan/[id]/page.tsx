@@ -11,6 +11,7 @@ import { areaRoutePlacePhoto, type PlacePhoto as PlacePhotoData } from "@/compon
 import PlanMemberNight from "@/components/plan/PlanMemberNight";
 import { MemberPlanProvider } from "@/components/plan/useMemberPlanForShare";
 import PlanInviteOpened from "@/components/plan/PlanInviteOpened";
+import PlanLiveOrSaved from "@/components/plan/PlanSavedCopy";
 import PlanReadUnavailable from "@/components/plan/PlanReadUnavailable";
 import LastCrewInvite from "@/components/plan/LastCrewInvite";
 import SiteNav from "@/components/nav/SiteNav";
@@ -196,6 +197,8 @@ export default async function PlanPage({ params }: Props) {
           screen; it must route onward, not dead-end on a wordmark. SiteNav
           carries the brand, so the masthead keeps just the plan actions. */}
       <SiteNav />
+      {/* Without signal, a member's own copy takes the place of all of this. */}
+      <PlanLiveOrSaved planId={id}>
       {/* The launch head (docs/design/LAUNCH_SCREENS.md): kicker, the plan's
           own safe name, one lede and ONE primary. Sending the invite is the
           primary while the night is ahead; the morning after, the recap is. */}
@@ -254,6 +257,7 @@ export default async function PlanPage({ params }: Props) {
         </aside>
       </div>
       {completed ? <PlanNightReceipt planId={id} /> : null}
+      </PlanLiveOrSaved>
       </MemberPlanProvider>
     </main>
   );
