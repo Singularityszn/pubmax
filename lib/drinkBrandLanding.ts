@@ -56,13 +56,24 @@ export function comparePriceRows(left: VenuePrice, right: VenuePrice): number {
 /** A pub with the pints its own page prints. Without them, its page has only the pub's own price rows. */
 export type BeerPricedVenue = Venue & { beerPints?: readonly BeerPint[] };
 
+const ownPints = new WeakMap<Venue, readonly BeerPint[]>();
+
+/** The pints of a pub that came without them, worked out once however many beers and areas ask. */
+function ownBeerPints(venue: Venue): readonly BeerPint[] {
+  const known = ownPints.get(venue);
+  if (known) return known;
+  const pints = beerPagePints(venue);
+  ownPints.set(venue, pints);
+  return pints;
+}
+
 /** One venue's candidate row for a brand, or nothing when it has no such price. */
 export function drinkBrandCandidateForVenue(
   venue: BeerPricedVenue,
   brand: DrinkBrand,
 ): PricedLandingCandidate | null {
   if (!isPublicRankablePub(venue)) return null;
-  const pint = beerPintFor(venue.beerPints ?? beerPagePints(venue), brand);
+  const pint = beerPintFor(venue.beerPints ?? ownBeerPints(venue), brand);
   if (!pint) return null;
   const branchAddress = pricedLandingAddress(venue);
   return {
