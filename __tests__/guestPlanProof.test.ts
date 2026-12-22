@@ -231,6 +231,22 @@ describe("a guest's Plan in this tab", () => {
     },
   );
 
+  it.each([["the route this tab showed", "2026-12-21T13:00:00.000Z", true], ["another guest's save", "2026-12-21T13:05:00.000Z", false]])(
+    "keeps the route of a Plan that the guest changed, when they sign in from a page that loads fresh (the device has %s)", (_, savedAt, kept) => {
+      const route = (at: string) => JSON.stringify({ savedAt: at, createOperationKey: "create-1" });
+      const local = sweepableStorage({ [ROUTE]: route("2026-12-21T13:00:00.000Z") });
+      const session = sweepableStorage({ "pubmax:plan-draft:v2": JSON.stringify({ draft: { routeReference: null } }) });
+      showTabPlan(local, session, { [ROUTE]: local.getItem(ROUTE) });
+      const fresh = sweepableStorage(Object.fromEntries(Array.from({ length: session.length }, (__, index) => [session.key(index)!, session.getItem(session.key(index)!)!])));
+      local.setItem(ROUTE, route(savedAt));
+      markGuestTab(local, fresh);
+      keepGuestPlanForSignIn(local, fresh);
+      noteTabSignIn(fresh, token("user-a"));
+      bindDeviceAccountOwner("user-a", local, fresh);
+      expect(local.getItem(ROUTE)).toBe(kept ? route(savedAt) : null);
+    },
+  );
+
   it("still waits for the link that A asked for when a sign-in in another tab fails", () => {
     const { local, session } = guestTab(true);
     holdGuestPlanForLink(local, session, "guest-link", Date.now() + hour);

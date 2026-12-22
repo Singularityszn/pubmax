@@ -7,7 +7,7 @@ import { PLAN_HANDOFF_PARAMS } from "@/lib/mapArrivalParams";
 import { PLAN_DRAFT_V2_KEY, PLAN_LOCAL_KEYS, PLAN_ONBOARDING_ALTERNATIVE_KEY, PLAN_SESSION_KEYS } from "@/lib/planDraftStorage";
 import { emptyDraft } from "@/lib/planOwnerHold";
 import { PLANNING_INTENT_STORAGE_KEY } from "@/lib/planStorageKeys";
-import { safeStorageGet } from "@/lib/safeStorage";
+import { safeStorageGet, safeStorageRemove } from "@/lib/safeStorage";
 import {
   IDLE_PLAN_CONTINUATION,
   PLAN_CONTINUATION_MAX_AGE_MS,
@@ -65,10 +65,21 @@ function copy(storage: DraftStorage | null, keys: readonly string[]): Record<str
  *
  * They are in the page's memory, so a copy of the tab has none until it shows a
  * Plan. On another page after a reload, the tab's own draft still names its last
- * save, and only that save counts. The sign-in marker carries them to /login, and
+ * save, and only that save counts. A changed Plan names no save, so the tab also
+ * notes which saves it showed last. The sign-in marker carries them to /login, and
  * the copy for an emailed link carries them to the tab that opens it.
  */
 const shownPlans = new WeakMap<object, DeviceHalf>();
+/** Session storage: the time and the key of each save that this tab showed last. */
+const SHOWN_SAVES_KEY = "pubmax:shown-plan-saves:v1";
+
+/** Names one save. Null for a record that has no time of its own. */
+function saveName(raw: string): string | null {
+  try {
+    const saved = JSON.parse(raw);
+    return saved.savedAt ? JSON.stringify([saved.savedAt, saved.operationKey ?? saved.createOperationKey ?? saved.routeReference?.operationKey ?? null]) : null;
+  } catch { return null; }
+}
 
 export function showTabPlan(
   local: DraftStorage | null, session: DraftStorage | null, saved: Readonly<Record<string, string | null | undefined>> | null,
@@ -79,6 +90,7 @@ export function showTabPlan(
   const plan = Object.fromEntries(PLAN_LOCAL_KEYS.flatMap((key) => saved[key] == null ? [] : [[key, saved[key]]]));
   shownPlans.set(session, plan);
   try {
+    session.setItem(SHOWN_SAVES_KEY, JSON.stringify(Object.fromEntries(Object.entries(plan).map(([key, raw]) => [key, saveName(raw)]))));
     const marker = readMarker(session);
     if (marker) session.setItem(PLAN_SIGN_IN_KEY, JSON.stringify({ ...marker, plan } satisfies SignInMarker));
     const held = readLinkPlan(local);
@@ -92,15 +104,15 @@ export function showTabPlan(
   } catch { /* A full storage keeps what this tab showed before. */ }
 }
 
-/** The device's half, while it is still the save that this tab's own draft names. */
+/** The device's half, while it is still the save that this tab's own draft names, or that this tab showed last. */
 function savedByThisTab(local: DraftStorage | null, session: DraftStorage): DeviceHalf | null {
   try {
     const reference = JSON.parse(session.getItem(PLAN_DRAFT_V2_KEY) ?? "null").draft.routeReference;
-    if (!reference) return {};
-    const { savedAt, operationKey } = reference;
-    return Object.fromEntries(Object.entries(copy(local, PLAN_LOCAL_KEYS)).filter(([, raw]) => {
-      const saved = JSON.parse(raw);
-      return saved.savedAt === savedAt && (saved.operationKey ?? saved.createOperationKey ?? saved.routeReference?.operationKey) === operationKey;
+    const shown = JSON.parse(session.getItem(SHOWN_SAVES_KEY) ?? "null");
+    const named = reference && JSON.stringify([reference.savedAt, reference.operationKey]);
+    return Object.fromEntries(Object.entries(copy(local, PLAN_LOCAL_KEYS)).filter(([key, raw]) => {
+      const name = saveName(raw);
+      return name !== null && name === (named ?? shown?.[key]);
     }));
   } catch { return null; }
 }
@@ -113,8 +125,10 @@ function tabShowsPlan(session: object): boolean {
 }
 
 /** The account in this tab changed, so what it showed until now is nobody's to take. */
-export function forgetTabPlan(session: object | null): void {
-  if (session) shownPlans.delete(session);
+export function forgetTabPlan(session: Pick<Storage, "removeItem"> | null): void {
+  if (!session) return;
+  shownPlans.delete(session);
+  safeStorageRemove(session, SHOWN_SAVES_KEY);
 }
 
 function readMarker(session: Pick<Storage, "getItem"> | null): SignInMarker | null {
