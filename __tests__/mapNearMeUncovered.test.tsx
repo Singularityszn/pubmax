@@ -35,6 +35,7 @@ it.each([
   await act(async () => root.render(createElement(MapNearMe, props)));
   await shows("Try again");
   expect(host.textContent).not.toContain("London Pub");
+  expect(props.onListed).not.toHaveBeenCalled();
   const retry = Array.from(host.querySelectorAll("button")).find((button) => button.textContent?.trim() === "Try again");
   await act(async () => retry?.click());
   await shows("We don’t cover this area yet.");

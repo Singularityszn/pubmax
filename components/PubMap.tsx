@@ -2425,7 +2425,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
     setUserLocation,
     setNearbyRequestToken,
     setPendingNearMeRequest,
-    openChooseAreaRef,
+    openChooseAreaRef, openPlanning,
   });
 
   const useLocationFromArrivalCard = useCallback(
