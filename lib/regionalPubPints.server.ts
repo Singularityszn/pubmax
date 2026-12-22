@@ -90,7 +90,23 @@ export async function readRegionalPubs({
   return regions;
 }
 
-export async function loadRegionalPubPints(options: { now?: number; days?: number } = {}): Promise<RegionalPints[] | null> {
+async function regionalPubPints(options: { now?: number; days?: number }): Promise<RegionalPints[] | null> {
   const regions = await readRegionalPubs(options);
   return regions?.map(({ city, displayName, pubs }) => ({ city, displayName, pubs: pubs.map(({ pint }) => pint) })) ?? null;
+}
+
+// The prices ship with the deploy and the window counts London days, so today's
+// answer is worked out once per server. A read that failed is asked again.
+let todaysPints = { day: "", byWindow: new Map<number | undefined, readonly RegionalPints[]>() };
+
+export async function loadRegionalPubPints(options: { now?: number; days?: number } = {}): Promise<readonly RegionalPints[] | null> {
+  if (options.now !== undefined) return regionalPubPints(options);
+  const day = londonDayKey(Date.now());
+  if (todaysPints.day !== day) todaysPints = { day, byWindow: new Map() };
+  const { byWindow } = todaysPints;
+  const known = byWindow.get(options.days);
+  if (known) return known;
+  const pints = await regionalPubPints(options);
+  if (pints) byWindow.set(options.days, pints);
+  return pints;
 }
