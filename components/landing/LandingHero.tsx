@@ -57,7 +57,7 @@ export default function LandingHero({
             <>
               {pricedPubs > 1 ? (
                 <p className="lpPricedPubs">
-                  Listed pint prices at <strong>{pricedPubs.toLocaleString("en-GB")}</strong> London pubs.
+                  Listed pint prices at <strong>{pricedPubs.toLocaleString("en-GB")}</strong> London pubs, checked in the past 12 months.
                 </p>
               ) : null}
               {mapArt ? (

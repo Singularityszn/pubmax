@@ -37,7 +37,7 @@ describe("the landing hero leaves the pint choice to the visitor", () => {
       createElement(LandingHero, { pourLanes: [beer], socialFriendsLaunchEnabled: true }),
     )).window.document;
     const phone = rendered.querySelector(".lpHero")?.textContent;
-    expect(phone).toContain("Listed pint prices at 3 London pubs.");
+    expect(phone).toContain("Listed pint prices at 3 London pubs, checked in the past 12 months.");
     expect(phone).not.toMatch(/£\d/);
     const answer = rendered.querySelector(".dpBudgetAnswer");
     expect(answer?.querySelector("strong")?.textContent).toBe("2 London pubs at £5.00 or less");
