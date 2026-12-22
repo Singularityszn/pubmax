@@ -92,6 +92,8 @@ Moved from [`components/AGENTS.md`](../../components/AGENTS.md). Authoritative p
 
   On bare `/map` visits, browsers with native popovers offer a search box before React hydrates. The opening button stays until the phone toolbar appears or the larger screen finishes showing its loading screen. The panel offers priced central London pubs when available. Typing replaces them with the answer: the cheapest London pubs for a beer or a pint price, or areas, towns and pubs by name. London pubs show the pint their pin prints. A pub elsewhere in the UK answers when London has no match. A pub opens its own page, which shows several seconds before the map can, and a place opens its map.
 
+  On a phone, `/map?sel=<London pub>` names that pub and its pint in a card (`.mapOpeningPub`) from `GET /api/map-search?opening=1&sel=...` until the app opens the pub's sheet.
+
   `components/map/MapOpeningSearch.tsx` and `public/map-opening-search.js` provide this search independently of the early price controls and their kill switch. `GET /api/map-search?opening=1&q=...` returns `{ results: [{ name, area, qualifier?, price?, href }], heading? }` from `lib/openingSearchAnswer.server.ts`. `qualifier` is the street or postcode that tells same-named pubs in one area apart. With `&pints=1`, the hydrated phone search gets London pubs by name only, from `lib/mapOpeningSearch.server.ts`. Regression coverage lives in `__tests__/mapSearchRoute.test.ts` and `e2e/map-search-no-results.spec.ts`.
 
 <a id="the-opening-prices-stand-on-a-picture-of-the-opening-streets-and-only-for-the-ca"></a>

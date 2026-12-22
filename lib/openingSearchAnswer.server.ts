@@ -115,6 +115,18 @@ function townRows(query: string): OpeningSearchRow[] {
     .map((place) => ({ name: place.name, area: [place.kind === "city" || place.kind === "town" ? "Town" : "Village or suburb", place.context].filter(Boolean).join(" · "), href: ukPlaceMapUrl(place) }));
 }
 
+/** The London pub a map link names, with the pint its pin prints. Empty for any other id. */
+export async function openingLinkedPub(id: string): Promise<OpeningSearchAnswer> {
+  const [index, pins] = await Promise.all([loadOpeningIndex(), readPintPrices().catch(() => null)]);
+  const pub = index.venues.find((venue) => venue.id === id);
+  if (!pub) return { results: [] };
+  const pin = pins?.get(id);
+  return {
+    results: [{ name: pub.name, area: pub.area, href: pubHref(id), ...(pin ? { price: formatPrice(pin.priceGbp) } : {}) }],
+    ...(pins ? {} : { partial: true }),
+  };
+}
+
 /** The first page's search box: a drink, a price, an area, a town or a pub, before the app loads. */
 export async function answerOpeningSearch(query: string): Promise<OpeningSearchAnswer> {
   const { text, underGbp: cap } = readMapSearchView(query);
