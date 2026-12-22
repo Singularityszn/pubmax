@@ -50,6 +50,7 @@
 /data/generated/uk_town_pints.json
 /data/generated/social_feed_prices.json
 /data/generated/street_rounds.json
+/data/generated/uk_price_index.bin
 /coverage/
 /__tests__/
 /e2e/

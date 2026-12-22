@@ -19,6 +19,7 @@ import { MAPLIBRE_VERSION } from "./lib/maplibreVendor.mjs";
 import { staticAssetHeaderSources } from "./lib/staticAssetPrefixes.mjs";
 import { withdrawnHistoricRedirects } from "./lib/historicWithdrawnRedirects.mjs";
 import { runtimeDataPackRouteIncludes } from "./lib/venueIndexTracing.mjs";
+import { UK_PRICE_BUNDLE_FILE } from "./lib/ukPriceIndexFile.mjs";
 import { VENUE_ALIAS_FILES, flattenVenueAliasChains } from "./lib/venueAliasesFile.mjs";
 import { HTML_LIMITED_BOTS } from "./lib/htmlLimitedBots.mjs";
 import { writeMapLibreWorkerModules } from "./scripts/lib/maplibreWorkerModules.mjs";
@@ -117,7 +118,7 @@ function buildTracingIncludes() {
 
   return {
     ...runtimeDataPackIncludes,
-    "/": withRuntimeDataPacks("/", ["./public/data/venues_slim.json", "./public/data/pint_prices_app_dataset.json", "./public/data/uk_prices/rows.json"]),
+    "/": withRuntimeDataPacks("/", ["./public/data/venues_slim.json", "./public/data/pint_prices_app_dataset.json"]),
     "/api/diary": withRuntimeDataPacks("/api/diary", ["./public/data/pint_index/*.json", "./public/fonts/SpaceGrotesk*.ttf"]),
     // Every root-layout document executes the canonical pre-paint script, and
     // the map document its engine boot (components/map/MapEngineBoot.tsx).
@@ -627,6 +628,10 @@ export default function configure(phase) {
     ...(readsBuildTsconfig
       ? { typescript: { ...nextConfig.typescript, tsconfigPath: writeDistTsconfig(projectRoot, distDir, "tsconfig.build.json") } }
       : {}),
-    ...(phase === PHASE_PRODUCTION_BUILD ? { outputFileTracingIncludes: buildTracingIncludes() } : {}),
+    ...(phase === PHASE_PRODUCTION_BUILD ? {
+      outputFileTracingIncludes: buildTracingIncludes(),
+      // Functions open the price index instead. Some routes trace all of public/data.
+      outputFileTracingExcludes: { "/*": [`./${UK_PRICE_BUNDLE_FILE}`] },
+    } : {}),
   };
 }
