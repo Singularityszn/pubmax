@@ -32,10 +32,11 @@ export async function GET(request: Request): Promise<Response> {
   try {
     const url = new URL(request.url);
     const raw = url.searchParams.get("q") ?? "";
-    const q = trimTypedSearch(raw.trim().slice(0, MAX_Q));
+    const typed = raw.trim().slice(0, MAX_Q);
+    const q = trimTypedSearch(typed) || typed;
     const beerId = url.searchParams.get("beer");
     const linkedPub = url.searchParams.get("opening") === "1" ? url.searchParams.get("sel") : null;
-    if (!beerId && !linkedPub && q.length < 2) {
+    if (!beerId && !linkedPub && typed.length < 2) {
       return publicApiError("Add a longer search.", "INVALID_REQUEST", 400);
     }
 

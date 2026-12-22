@@ -7,7 +7,9 @@ export function normalizeSearchText(value: string): string {
 
 /** A typed search without the "?", "!" or "." a phone or a question leaves at its end. */
 export function trimTypedSearch(value: string): string {
-  return value.replace(/[\s?!.]+$/, "").trimStart();
+  let end = value.length;
+  while (end > 0 && /[\s?!.]/.test(value[end - 1])) end -= 1;
+  return value.slice(0, end).trimStart();
 }
 
 /** Lowercase kebab slug: every non-alphanumeric run becomes one hyphen, none at the ends. */

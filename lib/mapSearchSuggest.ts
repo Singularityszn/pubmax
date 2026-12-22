@@ -708,7 +708,7 @@ export function buildMapSearchSuggestions(input: MapSearchSuggestInput): MapSear
     isEmptyQuery || places.length === 0
       ? []
       : buildMapPlaceSuggestions({
-          query: input.query,
+          query,
           places,
           excludedNames: rankedAreas.filter((area) => area.name !== nearbyPlace?.name).map((area) => area.name),
           excludedPlace: nearbyPlace,
