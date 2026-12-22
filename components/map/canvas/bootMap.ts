@@ -61,6 +61,7 @@ export function adoptBootMap(options: maplibregl.MapOptions): { map: maplibregl.
   if (options.maxBounds) map.setMaxBounds(options.maxBounds);
   map.setPixelRatio(mapPixelRatio());
   map.cancelPendingTileRequestsWhileZooming = options.cancelPendingTileRequestsWhileZooming ?? true;
+  if (options.transformRequest) map.setTransformRequest(options.transformRequest);
   if (options.style) map.setStyle(options.style, { diff: false, transformStyle: options.transformStyle });
   // MapLibre says `load` once. A map that said it for the document's frame
   // says it again when the caller's style has drawn.
