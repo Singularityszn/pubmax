@@ -484,7 +484,7 @@ function MoreActions({ venue }: { venue: Venue }) {
   const pageUrl = `/pubs/${encodeURIComponent(venue.id)}`;
   const shortlistArea = shortlistAreaForVenue(venue);
   const actions = (
-    <div id="rank" className="pubPage__actions pubPage__actions--details">
+    <div className="pubPage__actions pubPage__actions--details">
       <SaveToListControl key={venue.id} venueId={venue.id} venueName={venue.name} venueKind={venue.kind} compact />
       <RankThisPub venueId={venue.id} venueName={venue.name} returnTo={pageUrl} />
       {shortlistArea ? (
