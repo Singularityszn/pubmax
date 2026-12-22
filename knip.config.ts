@@ -72,6 +72,8 @@ const config: KnipConfig = {
     "playwright.reliability.config.ts",
     // playwright.config.ts selects this globalSetup only for disposable email journeys.
     "e2e/preparePlanAuthCompiler.ts",
+    // verify-changed.mjs names this Vitest reporter by path.
+    "scripts/ci/coldLateImports.mjs",
     // Forked by e2e/web-first-run-journey.spec.ts for real fixture-clock HTTP.
     "scripts/e2e/canonical-price-server.ts",
     // Run by the nightly "Build the browser servers" job in e2e.yml.
