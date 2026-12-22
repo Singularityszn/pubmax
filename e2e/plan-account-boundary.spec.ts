@@ -640,6 +640,8 @@ async function guestAsksForEmailedLink(page: Page, door: 'header' | 'Lock it in'
 
 /** The last step opens the Plan with a full page load. Its scripts can arrive long after its URL. */
 async function finishNewAccount(page: Page) {
+  // The link signs in on one page and asks for the handle on the next, so each page has its own wait.
+  await expect(page).toHaveURL(/\/u\/you\?/);
   await claimPublicHandle(page);
   for (const step of ['What should we call you?', "When's your birthday?", "You're in."]) {
     await page.getByRole('dialog', { name: step, exact: true }).getByRole('button', { name: 'Skip', exact: true }).click();
