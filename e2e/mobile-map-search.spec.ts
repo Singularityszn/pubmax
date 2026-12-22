@@ -82,3 +82,17 @@ test("Explore search filters suggestions, keeps pins, and clears only the query"
   await expect.poll(async () => Number(await canvas.getAttribute("data-venue-count")))
     .toBeGreaterThanOrEqual(pinCount);
 });
+
+test("a beer search ranks all of London, not only the pubs the map has shown", async ({ page, request }) => {
+  const { prices } = await (await request.get("/api/map-search?beer=guinness")).json() as { prices: [string, number][] };
+  const lowest = Math.min(...prices.map(([, price]) => price));
+
+  await page.goto("/map");
+  await expect(page.locator(".mapLoading")).toBeHidden({ timeout: 45_000 });
+  await (await mobileMapShellControl(page, "search")).click();
+  await page.getByRole("combobox", { name: "Search pubs" }).fill("Cheapest Guinness");
+
+  const rows = page.getByRole("group", { name: "Cheapest Guinness" }).getByRole("button");
+  await expect(rows).toHaveCount(6);
+  await expect(rows.first()).toContainText(`£${lowest.toFixed(2)}`);
+});

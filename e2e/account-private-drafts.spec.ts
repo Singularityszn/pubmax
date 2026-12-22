@@ -89,8 +89,9 @@ async function setup(page: Page, width = 390, theme = width === 768 ? 'dark' : '
 async function openTab(page: Page, width: number) {
   await page.setViewportSize({ width, height: 1000 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await installAuthDoubles(page);
+  const auth = await installAuthDoubles(page);
   await installDeterministicMapBasemap(page);
+  return auth;
 }
 
 test('an unverified pub sheet offers B the mission that A dismissed without remounting the sheet', async ({ page }) => {
@@ -345,17 +346,8 @@ for (const width of [390, 1440]) {
       await provider(page, 'A');
       await expectRouteBack('route-back-open-page');
     });
-    await test.step('the visitor built a crawl by hand, and its sheet leaves the question in reach', async () => {
-      await signOutForReal(page, auth);
-      await settledPlan(page, '/plan?build=1', null);
-      await page.getByRole('searchbox', { name: 'Find a pub' }).fill('The Black Cap');
-      await page.getByRole('button', { name: 'Add The Black Cap', exact: true }).click();
-      await expect.poll(() => page.evaluate(() => sessionStorage.getItem('pubmax:plan-draft:v2'))).toContain('The Black Cap');
-      await signInAgain(page, auth, 'A');
-      await page.goto('/plan');
-      await expectRouteBack('route-back-by-hand');
-    });
     await signOutForReal(page, auth);
+    await expectNothingOfA();
     await visitorTypes('y');
     await signInAgain(page, auth, 'B');
     await settledPlan(page, '/plan', 'B');
@@ -373,6 +365,28 @@ async function planRoute(page: Page, words: string) {
   await expect(stops.first()).toBeVisible();
   await expect.poll(() => page.evaluate(() => localStorage.getItem('pubmaxx:plan-route-draft:v1'))).not.toBeNull();
   return stops.allTextContents();
+}
+
+for (const width of [390, 1440]) {
+  test(`the sheet of a crawl that was built by hand leaves the question in reach when A signs in there at ${width}px`, async ({ page }) => {
+    const auth = await setup(page, width);
+    const stops = page.locator('.planStop__name');
+    const question = page.getByRole('region', { name: 'Choose a plan', exact: true });
+    await settledPlan(page, '/plan', 'A');
+    const route = await planRoute(page, 'Three pubs in Soho');
+    await signOutForReal(page, auth);
+    await settledPlan(page, '/plan?build=1', null);
+    await page.getByRole('searchbox', { name: 'Find a pub' }).fill('The Black Cap');
+    await page.getByRole('button', { name: 'Add The Black Cap', exact: true }).click();
+    await expect.poll(() => page.evaluate(() => sessionStorage.getItem('pubmax:plan-draft:v2'))).toContain('The Black Cap');
+    await signInForPlan(page, auth);
+    await expect(question).toContainText(`Your older plan starts at ${route[0]}.`);
+    await shot(page, `by-hand-question-${width}`);
+    await question.getByRole('button', { name: 'Open the older plan', exact: true }).click();
+    await expect(question).toHaveCount(0);
+    await expect(stops).toHaveText(route);
+    await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
+  });
 }
 
 for (const planner of ['fails', 'answers'] as const) {
@@ -450,12 +464,16 @@ for (const door of ['/plan', '/today']) {
 async function signInFromAnotherTab(page: Page, auth: Awaited<ReturnType<typeof setup>>, width: number) {
   const tab = await page.context().newPage();
   await openTab(tab, width);
-  await tab.goto('/login?from=%2Fplan');
-  await signInWithPassword(tab, auth, 'A');
-  await expect(tab).toHaveURL(/\/plan$/);
-  await expectTabOwner(tab, 'A');
+  await signInForPlan(tab, auth);
   await expectTabOwner(page, 'A');
   return tab;
+}
+
+async function signInForPlan(page: Page, auth: Awaited<ReturnType<typeof setup>>) {
+  await page.goto('/login?from=%2Fplan');
+  await signInWithPassword(page, auth, 'A');
+  await expect(page).toHaveURL(/\/plan$/);
+  await expectTabOwner(page, 'A');
 }
 
 for (const [width, theme] of [[390, 'light'], [1440, 'dark']] as const) {
@@ -481,6 +499,50 @@ for (const [width, theme] of [[390, 'light'], [1440, 'dark']] as const) {
       expect(await tab.evaluate(() => JSON.stringify([{ ...localStorage }, { ...sessionStorage }]))).not.toContain('Two pubs in Camden');
     }
     await expect(page.getByText(PLAN_CLEARED, { exact: true })).toBeVisible();
+  });
+}
+
+// The visitor's tab hears of nothing while the browser has it closed. Its stored Plan is still there when it loads again.
+for (const [meanwhile, width, theme] of [['signs in, out and in again', 1440, 'light'], ['returns twice', 390, 'dark'], ['signs in after an update of the app', 1440, 'dark']] as const) {
+  test(`a visitor's Plan in a discarded tab never reaches A, who ${meanwhile} in another tab`, async ({ page }) => {
+    const auth = await setup(page, width, theme);
+    await settledPlan(page, '/plan', 'A');
+    await signOutForReal(page, auth);
+    await settledPlan(page, '/plan', null);
+    await planRoute(page, 'Two pubs in Camden');
+    if (meanwhile === 'signs in after an update of the app') {
+      // The build before the update wrote no `aside` note in the tab's record.
+      const noted = await page.evaluate(() => {
+        const key = 'pubmax:plan-owner-hold:v1';
+        const { aside, ...older } = JSON.parse(sessionStorage.getItem(key)!);
+        sessionStorage.setItem(key, JSON.stringify(older));
+        return aside;
+      });
+      expect(noted).toBeTruthy();
+    }
+    await page.goto('about:blank');
+
+    const other = await page.context().newPage();
+    const otherAuth = await openTab(other, width);
+    await signInForPlan(other, otherAuth);
+    if (meanwhile === 'returns twice') {
+      await signOutForReal(other, otherAuth);
+      await settledPlan(other, '/plan', null);
+      await planRoute(other, 'Three pubs in Soho');
+      await signInAgain(other, otherAuth, 'A');
+    } else if (meanwhile === 'signs in, out and in again') {
+      await other.getByRole('button', { name: /Account options/ }).first().click();
+      await other.locator('.authAccountMenu').getByRole('button', { name: `Sign out of @${ACCOUNTS.A.handle}`, exact: true }).click();
+      await expect(other.getByRole('button', { name: /Account options/ })).toHaveCount(0);
+      await signInAgain(other, otherAuth, 'A');
+    }
+
+    await page.goto('/plan');
+    await expectTabOwner(page, 'A');
+    await expect(page.getByText(PLAN_CLEARED, { exact: true })).toBeVisible();
+    await shot(page, `discarded-tab-${theme}-${width}`);
+    await expect(page.locator('.planStop__name')).toHaveCount(0);
+    await expect(page.getByRole('region', { name: 'Choose a plan', exact: true })).toHaveCount(0);
   });
 }
 
