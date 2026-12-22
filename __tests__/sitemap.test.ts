@@ -2,6 +2,7 @@ import { expectedClosedIds } from "@/__tests__/helpers/expectedClosures";
 import { describe, it, expect, beforeAll, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
+vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
 import { execFileSync } from "node:child_process";
 import { promises as fs } from "fs";
 import path, { join } from "path";
@@ -21,7 +22,9 @@ import { loadPintPriceLandingVenuesOrThrow } from "@/lib/pintPriceLandingDataset
 import { readCityVenueIndex } from "@/lib/venueIndex";
 import { newestRead } from "@/lib/answerFirst";
 import { landmarks } from "@/lib/landmarks";
-import { searchableLondonMenus } from "@/lib/londonMenuSearch.server";
+import { generateMetadata as pubMetadata } from "@/app/pubs/[id]/page";
+import { searchPubPages } from "@/lib/searchPubPages.server";
+import { ukBasePubsInBounds } from "@/lib/ukBaseIndex";
 import { hasOwnHistory, loadHistoricPubs } from "@/lib/historic";
 import { loadPintIndexArchive } from "@/lib/pintIndexSnapshot.server";
 import {
@@ -129,7 +132,7 @@ async function expectedCounts(): Promise<ExpectedCounts> {
     boroughs,
     landmarks: landmarks.length,
     historic,
-    venues: venues.length + regions.flatMap(({ pubs }) => pubs).length + (await searchableLondonMenus()).length,
+    venues: venues.length + regions.flatMap(({ pubs }) => pubs).length + (await searchPubPages()).size,
     editions,
     drinkBrands,
     drinkBrandAreas,
@@ -182,6 +185,21 @@ describe("sitemap()", () => {
     expect(entries.length).toBe(expected.total);
     for (const venueId of expectedClosedIds()) expect(urls).not.toContain(`${SITE}/pubs/${venueId}`);
     expect(urls).toContain(`${SITE}/pubs/venue-1mfxgww`);
+  });
+
+  it("lists a national pub exactly when its page lets search index it", async () => {
+    const listed = new Set(urls.filter((url) => url.startsWith(`${SITE}/pubs/venue-uk-`)).map((url) => url.slice(`${SITE}/pubs/`.length)));
+    expect(listed.size).toBeGreaterThan(0);
+    const priced = (await ukBasePubsInBounds({ south: -90, north: 90, west: -180, east: 180 })).filter((pub) => pub.listedPint && !pub.curatedVenueId);
+    const others = priced.filter(({ id }) => !listed.has(id)).filter((_, index) => index % 20 === 0);
+    expect(others.length).toBeGreaterThan(0);
+    for (const id of [...listed, ...others.map((pub) => pub.id)]) {
+      const { robots, alternates } = await pubMetadata({ params: Promise.resolve({ id }) });
+      if (listed.has(id)) {
+        expect(robots, id).toBeUndefined();
+        expect(alternates?.canonical).toBe(`/pubs/${id}`);
+      } else expect(robots, id).toMatchObject({ index: false });
+    }
   });
 
   it("lists the four supported station networks without tram or National Rail-only stops", () => {

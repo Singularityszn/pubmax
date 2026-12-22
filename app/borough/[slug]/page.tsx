@@ -42,7 +42,7 @@ import { listDrinkBrandPlaceLandings, type DrinkBrandPlaceLanding } from "@/lib/
 import { streetRoundFor, streetRoundPath } from "@/lib/streetRound.server";
 import { entriesForBorough, freshAreaNews, NEW_ROUND_HERE_CAP } from "@/lib/areaNews";
 import { loadAreaNews } from "@/lib/areaNews.server";
-import { searchableLondonMenus } from "@/lib/londonMenuSearch.server";
+import { searchPubPages } from "@/lib/searchPubPages.server";
 import { mapSearchPostcode, mapSearchStreet } from "@/lib/mapSearchIndex";
 
 import "@/components/listing/listing.css";
@@ -220,7 +220,7 @@ export default async function BoroughPage({ params }: PageProps) {
   const [comparison, badge, menus] = await Promise.all([
     publishedComparison(beers),
     readBadge("area", boroughSlug).catch(() => null),
-    searchableLondonMenus(name).catch(() => []),
+    searchPubPages().then((pages) => [...pages.values()].filter(({ borough }) => borough === name), () => []),
   ]);
 
   // Fresh-facts layer (Cycle 15 Lane A): dated, sourced pub news for this
@@ -327,7 +327,8 @@ export default async function BoroughPage({ params }: PageProps) {
             <RowList className="boroughRows listingRead">
               {menus.sort((a, b) => a.name.localeCompare(b.name, "en-GB")).map((menu) => {
                 const area = mapSearchPostcode(menu.address) ?? mapSearchStreet(menu.address, name);
-                const drinks = menu.choices.charAt(0).toUpperCase() + menu.choices.slice(1);
+                const choices = menu.choices ?? "pints";
+                const drinks = choices.charAt(0).toUpperCase() + choices.slice(1);
                 return (
                   <RowListItem
                     key={menu.id}

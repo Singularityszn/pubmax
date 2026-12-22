@@ -5,6 +5,7 @@ import { canonicalBorough, slugifyBorough } from "@/lib/boroughs";
 import { getCity } from "@/lib/cities";
 import { cityIdFromVenueId, isNationalBaseVenueId } from "@/lib/cityVenueIds";
 import { haversineKm } from "@/lib/haversine";
+import type { SearchPubPage } from "@/lib/searchPubPages.server";
 import { STATION_RADIUS_METRES } from "@/lib/stationPages";
 import { stations } from "@/lib/stationPageStations";
 import { stationSlug } from "@/lib/stationSearch";
@@ -27,6 +28,15 @@ export async function nearbyPubs(origin: Venue) {
   return pubs.sort((a, b) => a.metres - b.metres || a.id.localeCompare(b.id)).slice(0, 3);
 }
 
+const boroughGuide = (borough: string) => ({
+  href: `/borough/${slugifyBorough(borough)}` as Route, label: `Cheapest pints in ${borough}`,
+});
+
+/** A national pub's links go to the other national pages that search may list. */
+export function SearchPageLinks({ page }: { page: SearchPubPage }) {
+  return <NearbyPubs title="More pubs with drink prices" pubs={page.nearby} guides={page.borough ? [boroughGuide(page.borough)] : []} />;
+}
+
 /** The London guides that can list this pub: its borough, and the nearest station whose guide reaches it. */
 export function pubGuides(venue: Venue) {
   const borough = isPublicRankablePub(venue) && !cityIdFromVenueId(venue.id) ? canonicalBorough(venue) : null;
@@ -39,26 +49,27 @@ export function pubGuides(venue: Venue) {
     .filter(({ metres }) => metres <= STATION_RADIUS_METRES)
     .sort((a, b) => a.metres - b.metres)[0]?.station;
   return [
-    { href: `/borough/${slugifyBorough(borough)}` as Route, label: `Cheapest pints in ${borough}` },
+    boroughGuide(borough),
     ...(nearest ? [{ href: `/stations/${stationSlug(nearest.name)}` as Route, label: `Pubs near ${nearest.name} station` }] : []),
   ];
 }
 
-export default function NearbyPubs({ pubs, guides }: {
+export default function NearbyPubs({ pubs, guides, title = "Pubs nearby" }: {
   pubs: Awaited<ReturnType<typeof nearbyPubs>>;
   guides: ReturnType<typeof pubGuides>;
+  title?: string;
 }) {
   if (!pubs.length && !guides.length) return null;
   return (
     <section className="pubPage__section" aria-labelledby="pub-nearby-title">
-      <h2 id="pub-nearby-title">Pubs nearby</h2>
+      <h2 id="pub-nearby-title">{title}</h2>
       {pubs.length ? <p className="pubPage__note">Distances are as the crow flies.</p> : null}
       <ul className="pubPage__nearby">
         {pubs.map(({ id, name, metres }) => (
           <li key={id}>
             <Link href={`/pubs/${encodeURIComponent(id)}`} prefetch={false}>
               <span>{name}</span>
-              <span>{Math.max(1, Math.round(metres))} m</span>
+              <span>{metres < 1000 ? `${Math.max(1, Math.round(metres))} m` : `${(metres / 1000).toFixed(1)} km`}</span>
             </Link>
           </li>
         ))}

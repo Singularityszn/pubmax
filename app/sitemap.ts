@@ -9,7 +9,7 @@ import { stationListedPints } from "@/lib/stationListedPints.server";
 import { readCityVenueIndex } from "@/lib/venueIndex";
 import { newestReadDate, venueReadTime } from "@/lib/sitemapLastModified";
 import { landmarks } from "@/lib/landmarks";
-import { searchableLondonMenus } from "@/lib/londonMenuSearch.server";
+import { searchPubPages } from "@/lib/searchPubPages.server";
 import { hasOwnHistory, loadHistoricPubs } from "@/lib/historic";
 import { loadPintPriceLandingVenuesOrThrow } from "@/lib/pintPriceLandingDataset.server";
 import { loadPintIndexArchive, loadPublicPintIndexSnapshotOrThrow } from "@/lib/pintIndexSnapshot.server";
@@ -402,10 +402,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     });
   }
 
-  for (const { id, lastModified } of await searchableLondonMenus()) {
+  for (const { id, lastModified } of (await searchPubPages()).values()) {
     entries.push({
       url: `${SITE_URL}/pubs/${encodeURIComponent(id)}`,
-      lastModified,
+      lastModified: lastModified ? new Date(lastModified) : undefined,
       changeFrequency: "weekly",
       priority: 0.5,
     });
