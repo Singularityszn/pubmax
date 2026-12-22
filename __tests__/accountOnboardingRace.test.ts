@@ -177,6 +177,9 @@ describe("AccountOnboarding cold-open identity race", () => {
     expect(localStorage.getItem("pubmax_handle")).toBe("night_owl");
     // The new account meets its steps first; each can be skipped.
     expect(location.assign).not.toHaveBeenCalled();
+    // The page can open its destination under the steps, and Pal never asks for a handle.
+    navigationState.pathname = "/pal/chat";
+    await commit(() => root?.render(createElement(AccountOnboarding)));
     for (const step of ["name", "birthday", "done"]) {
       const dialog = document.querySelector(`[data-new-account-step="${step}"]`)!;
       const skip = [...dialog.querySelectorAll("button")].find((button) => button.textContent === "Skip")!;
