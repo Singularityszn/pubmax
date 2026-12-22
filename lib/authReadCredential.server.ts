@@ -121,12 +121,14 @@ export function authReadSetCookie(
  * reads as absent — the same contract authResumeCookieFromHeader keeps, and
  * for the same reason: this runs outside the verification try in
  * verifySupabaseSessionFromRequest, so a junk value must not throw. A cookie
- * whose sign-out the server has not confirmed reads as absent too.
+ * whose sign-out the server has not confirmed reads as absent too. Only a
+ * clean-up request of that sign-out may still name the account that leaves.
  */
 export function authReadCredentialFromHeader(
   cookieHeader: string | null | undefined,
+  leaving = false,
 ): string | null {
-  if (!cookieHeader || carriesSignOutMark(cookieHeader)) return null;
+  if (!cookieHeader || (!leaving && carriesSignOutMark(cookieHeader))) return null;
   for (const part of cookieHeader.split(";")) {
     const eq = part.indexOf("=");
     if (eq === -1) continue;

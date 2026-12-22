@@ -703,10 +703,10 @@ export default function PrivacyPage() {
             sign-in cookie also keeps a session renewal token and your sign-in
             email address on this device for up to 30 days, renewed while you
             use the site, so clearing browser storage does not sign you out.
-            Signing out removes it. If you sign out without signal, a second
-            cookie marks that you left, so nobody is signed back in. It says
-            nothing about you, and it goes once our server has removed the
-            first one.
+            Signing out removes it. When you sign out, a second cookie notes
+            that you left, so nobody is signed back in if you had no signal. It
+            doesn&apos;t say who you are. It goes once our server has removed the
+            first one, when someone signs in again, or after 31 days.
           </li>
           <li>
             Your analytics on or off choice stays in browser storage. No

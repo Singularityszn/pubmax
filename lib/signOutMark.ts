@@ -7,8 +7,9 @@
 // the server with every request that carries them. While it stands, the server
 // reads both sign-in cookies as absent. It names nobody.
 //
-// The page writes it. Only the server removes it, in the same answer that
-// deletes the sign-in cookies or replaces them for a new sign-in.
+// The page writes it before any request of the sign-out leaves. Two things
+// remove it: the server's answer that deletes the sign-in cookies, and the page
+// that sees the server store the cookies of a sign-in the browser still holds.
 
 const SIGN_OUT_MARK_COOKIE = "pubmax_signed_out";
 
@@ -28,6 +29,15 @@ export function signOutUnconfirmed(): boolean {
     return carriesSignOutMark(document.cookie);
   } catch {
     return false;
+  }
+}
+
+/** The cookies of a new sign-in have replaced the ones that the sign-out left. */
+export function liftSignOutMark(): void {
+  try {
+    document.cookie = SIGN_OUT_MARK_CLEAR;
+  } catch {
+    // The mark stays, and the next save lifts it.
   }
 }
 

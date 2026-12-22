@@ -457,10 +457,9 @@ describe("GET hint and DELETE clear", () => {
 });
 
 describe("a sign-out that the server has not confirmed", () => {
-  const signIn = `${AUTH_RESUME_COOKIE}=${encodeURIComponent(
+  const cookie = `${AUTH_RESUME_COOKIE}=${encodeURIComponent(
     encodeAuthResumeCookie({ refreshToken: "rt_live_token", email: "karan@example.com" }),
-  )}`;
-  const cookie = `${signIn}; pubmax_signed_out=1`;
+  )}; pubmax_signed_out=1`;
   const lifted = (response: Response) =>
     response.headers.getSetCookie().includes("pubmax_signed_out=; Path=/; SameSite=Lax; Max-Age=0");
 
@@ -477,17 +476,17 @@ describe("a sign-out that the server has not confirmed", () => {
     expect(authReadCredentialFromHeader(`${read}; pubmax_signed_out=1`)).toBeNull();
   });
 
-  it("ends with the DELETE or with a new sign-in, never with an older save", async () => {
+  it("ends with the DELETE. A save leaves that to the page, which knows of a later sign-out", async () => {
     verifyCallerAuth.mockResolvedValue({
       status: "verified",
       identity: { id: "user-1", email: "karan@example.com", createdAt: null },
     });
     const { DELETE, POST } = await import("@/app/api/auth/session/route");
-    const save = (header: string) => POST(postRequest(
-      { action: "persist", refreshToken: "rt_new_token" }, { authorization: "Bearer jwt", cookie: header },
+    const saved = await POST(postRequest(
+      { action: "persist", refreshToken: "rt_new_token" }, { authorization: "Bearer jwt", cookie },
     ));
-    expect(lifted(await save(signIn))).toBe(false);
-    expect(lifted(await save(cookie))).toBe(true);
+    expect(saved.status).toBe(200);
+    expect(lifted(saved)).toBe(false);
     expect(lifted(await DELETE(new Request("http://localhost/api/auth/session", {
       method: "DELETE", headers: { "sec-fetch-site": "same-origin", cookie },
     })))).toBe(true);

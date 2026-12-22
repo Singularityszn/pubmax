@@ -43,8 +43,6 @@ import { readNativeEmailReceipt, removeNativeEmailReceipt } from "@/lib/nativeEm
 import { nativePlatform } from "@/lib/nativePlatform";
 import { completeNativeIOSOAuth } from "@/lib/nativeIOSOAuth";
 import {
-  forgetAllAppleSignInTokens,
-  forgetAppleSignInToken,
   keepAppleSignInToken,
   markAppleSignInAttempt,
   webSignInProvider,
@@ -100,8 +98,6 @@ import { clearPersistedPlanDrafts, clearPlanIntakeDraft } from "@/lib/planDraftS
 import { PLAN_HOST_NAME_KEY } from "@/lib/planHostName";
 import {
   emitDeviceAccountSessionsChanged,
-  forgetAllDeviceAccounts,
-  forgetDeviceAccount,
   nextSignedInDeviceAccount,
   readDeviceAccounts,
   rememberDeviceAccount,
@@ -146,7 +142,8 @@ import {
   type ResumeHint,
 } from "@/lib/authSessionResumeClient";
 import { browserResumePersistence } from "@/lib/authResumePersistence";
-import { markSignOut } from "@/lib/signOutMark";
+import { dropSessionAside } from "@/lib/browserSessionStore";
+import { beginSignOut, forgetDepartedAccounts } from "@/lib/signOutDeparture";
 import { authAccountBanMessageFromError } from "@/lib/authAccountBan";
 import { subscribeToReconnectRecovery } from "@/lib/useReconnectRecovery";
 import { requestMagicLink, type MagicLinkResult } from "@/lib/passwordlessAuth";
@@ -431,7 +428,9 @@ export function AuthProvider({
     setProviderAuthState("supabase", configured ? "unresolved" : "signed-out");
   }, [configured]);
   useOwnerPlanHold(providerAuthState);
-  useUnconfirmedSignOut();
+  useUnconfirmedSignOut(useCallback(() => {
+    if (accountActionInFlight.current === 0) updateSession(null, "SIGNED_OUT");
+  }, [updateSession]));
   useEffect(() => {
     if (!session || !nativePlatform() || !planPushEnabled(session.user.id)) return;
     void import("@/lib/nativePush").then(({ refreshNativePlanPushRegistration }) => refreshNativePlanPushRegistration()).catch(() => undefined);
@@ -1591,15 +1590,16 @@ export function AuthProvider({
       accountActionInFlight.current += 1;
       const endPlanPushDeparture = beginPlanPushDeparture();
       try {
+        const signingOut = beginSignOut();
         const departing = sessionTransitions.current.currentUserId() ?? lostSessionUserId.current;
         lostSessionUserId.current = null;
         if (scope === "deleted-account") {
           if (departing) forgetDeletedAccountPlanPush(departing);
-        } else await releasePlanPush();
+        } else await releasePlanPush().catch((error: unknown) => { signingOut.refused(); throw error; });
+        forgetDepartedAccounts(departing, scope === "device");
         await releaseMessagePush().catch(() => undefined);
         await stopLiveLocationBeforeAccountDeparture();
         releaseDeviceAccountOwner(browserLocalStorage(), browserSessionStorage());
-        markSignOut();
         updateSession(null, "SIGNED_OUT");
         emitDeviceIdentityChanged();
         // A redeem response can still set a cookie after its install is cancelled.
@@ -1614,20 +1614,16 @@ export function AuthProvider({
         // account's sessions on its other devices.
         await supabase.auth.signOut({ scope: "local" });
         // Only an explicit sign-out removes the cookie. Recovery needs it after any other SIGNED_OUT.
+        dropSessionAside();
         await browserResumePersistence.clear();
-        await browserResumePersistence.clearCookie();
+        await browserResumePersistence.clearCookie(signingOut.marked);
         // The same set the account boundary clears, and the owner stamp with it.
         // Leaving the handle behind is what let the next account inherit it: the
         // session went and its name stayed.
         releaseDeviceAccountOwner(browserLocalStorage(), browserSessionStorage());
         emitDeviceIdentityChanged();
-        if (scope === "device") {
-          forgetAllDeviceAccounts(browserLocalStorage());
-          forgetAllAppleSignInTokens(browserLocalStorage());
-        } else if (departing) {
-          forgetDeviceAccount(browserLocalStorage(), departing);
-          forgetAppleSignInToken(browserLocalStorage(), departing);
-        }
+        // Again: a refresh during the clean-up can have put the account back.
+        forgetDepartedAccounts(departing, scope === "device");
         emitDeviceAccountSessionsChanged();
         setWelcomeBack(null);
         if (scope === "device" || scope === "refused-session") return;
@@ -1643,6 +1639,7 @@ export function AuthProvider({
         if (!next) return;
         await activateRememberedAccount(next.userId);
       } finally {
+        dropSessionAside();
         endPlanPushDeparture();
         accountActionInFlight.current -= 1;
       }

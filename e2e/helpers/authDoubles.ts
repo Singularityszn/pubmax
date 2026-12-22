@@ -2,7 +2,6 @@ import { createHmac } from "node:crypto";
 
 import { expect, type Locator, type Page } from "@playwright/test";
 import type { DeviceAccountRecord } from "../../lib/deviceAccountSessions";
-import { SIGN_OUT_MARK_CLEAR } from "../../lib/signOutMark";
 
 type RememberedAccount = Pick<DeviceAccountRecord, "userId" | "refreshToken" | "handle">;
 
@@ -222,7 +221,7 @@ export async function installAuthDoubles(
         // test ends. The cookies ride on the answer: a context call here can
         // outlive the test and fail the worker.
         const account = accountByBearer(request.headers().authorization);
-        const cookies = [`${RESUME_COOKIE}=${SESSION_HINT}; Path=/; SameSite=Lax`, SIGN_OUT_MARK_CLEAR];
+        const cookies = [`${RESUME_COOKIE}=${SESSION_HINT}; Path=/; SameSite=Lax`];
         if (account) cookies.push(`${READ_COOKIE}=${signedReadCredential(account)}; Path=/; HttpOnly; SameSite=Lax`);
         await route.fulfill({
           status: 200,

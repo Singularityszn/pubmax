@@ -42,7 +42,7 @@ import { isLimited } from "@/lib/pintDrops";
 import { assertServerEnv } from "@/lib/serverEnv";
 import { clientIp, hashIp } from "@/lib/supabase";
 import { isCrossSiteRequest } from "@/lib/crossSiteRequest";
-import { carriesSignOutMark, SIGN_OUT_MARK_CLEAR } from "@/lib/signOutMark";
+import { SIGN_OUT_MARK_CLEAR } from "@/lib/signOutMark";
 
 assertServerEnv();
 
@@ -187,9 +187,6 @@ async function persist(
     },
     userId,
   );
-  // These cookies replace the ones that the sign-out left behind. A save that
-  // left the page before that sign-out carries no mark, and must not lift it.
-  if (carriesSignOutMark(request.headers.get("cookie"))) headers.append("Set-Cookie", SIGN_OUT_MARK_CLEAR);
   return jsonNoStore({ ok: true }, { headers });
 }
 
