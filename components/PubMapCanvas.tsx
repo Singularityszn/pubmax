@@ -109,6 +109,7 @@ import { projectedItemIdsInViewport } from "@/lib/mapVenueList";
 import type { HoveredVenue, VenueDetailResponse, FailedHoverImage } from "@/components/map/canvas/types";
 import type { VenueSignal } from "@/lib/venueSignal";
 import { openingStyle } from "@/lib/mapEngineWarm";
+import { openingStreetRequests } from "@/lib/openingStreetTiles";
 import {
   MAP_LABEL_FONT, MAP_STYLES, FALLBACK_STYLES, STYLE_LOAD_TIMEOUT_MS, LONDON_VIEW, UK_BOUNDS,
   OSM_ATTRIBUTION, DASH_SEQ,
@@ -1691,8 +1692,8 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
       const options: maplibregl.MapOptions = {
         container,
         style: style.url, transformStyle: basemapSpriteHold.transformStyle(guardBasemapShieldFilters),
-        ...mapViewRef.current,
-        maxBounds: maxBoundsRef.current,
+        ...mapViewRef.current, maxBounds: maxBoundsRef.current,
+        transformRequest: openingStreetRequests(maplibregl),
         // Place new price symbols on the first tile frame to avoid a gap on zoom.
         fadeDuration: 0,
         // Map-level ODbL credit survives style changes in every city.
@@ -2292,6 +2293,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
     } catch {
       // A timing mark is diagnostic as well; a locked-down browser keeps going.
     }
+    let basemapDrawn = false;
     const markBasemapDrawn = () => {
       if (
         !streetsInViewDrawn({
@@ -2305,6 +2307,8 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
       map.off("render", markBasemapDrawn);
       removeOpeningStreets(map);
       markPubmaxTiming(BASEMAP_DRAWN_EVENT);
+      basemapDrawn = true;
+      deferredTransitHandler?.();
     };
     map.on("render", markBasemapDrawn);
     // The moment the venue rows are paintable: the pubs GeoJSON has been
@@ -2626,11 +2630,12 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
           }
         };
         // Prefer first full idle (basemap + pins settled). Continuous tile
-        // repaint can starve `idle` on some GPUs — fall back after 2.5s so the
-        // overlay still appears without riding the critical path.
+        // repaint can starve `idle` on some GPUs, so the drawn streets also start
+        // the overlay. The timer is for streets that never finish: on a slow
+        // link a short one put 126 KB of lines in front of them.
         deferredTransitHandler = loadDeferredTransit;
         map.on("idle", loadDeferredTransit);
-        transitFallbackTimer = window.setTimeout(loadDeferredTransit, 2500);
+        transitFallbackTimer = window.setTimeout(loadDeferredTransit, basemapDrawn ? 2500 : 10_000);
         deferredTransitFallbackTimer = transitFallbackTimer;
       }
 
