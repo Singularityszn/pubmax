@@ -109,7 +109,8 @@ export default function DrinkLanePicker({
     if (variant === "sheet") return;
     const node = sectionRef.current;
     if (!node) return;
-    const measure = () => setRoomy(node.getBoundingClientRect().width >= TAP_ROW_MIN_WIDTH);
+    // offsetWidth, because the tray opens on a scale transform.
+    const measure = () => setRoomy(node.offsetWidth >= TAP_ROW_MIN_WIDTH);
     measure();
     if (typeof ResizeObserver !== "function") return;
     const observer = new ResizeObserver(measure);

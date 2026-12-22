@@ -216,9 +216,7 @@ import {
 type MapBounds
 } from "@/lib/slimShards";
 import { useSuggestedRoute } from "@/components/map/pubmap/useSuggestedRoute";
-import {
-type CityId
-} from "@/lib/cities";
+import { getCity, type CityId } from "@/lib/cities";
 import type { ThingsToDoOpportunity } from "@/lib/citymcp/client";
 import { formatSelectionHint, isPairedPint } from "@/lib/mapSelectionHistory";
 import {
@@ -1695,7 +1693,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
     [openPlanning, selectVenue],
   );
 
-  const { replaceRoute, replaceRouteQuestion } = useReplaceRouteQuestion({ builtIds, activeCrawl });
+  const { replaceRoute, leaveMap, replaceRouteQuestion } = useReplaceRouteQuestion({ builtIds, activeCrawl, syncUrl: syncLandedCrawlContext });
   useEffect(() => {
     const request = pendingNearMeRequest;
     if (request && !request.isCurrent()) return;
@@ -2364,7 +2362,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
       showLoadedRoute, openPlanning,
     ],
   );
-  const loadCuratedCrawl = useCallback((crawl: CuratedCrawl) => replaceRoute(crawl.name, crawl.venueIds, () => openCuratedCrawl(crawl)), [openCuratedCrawl, replaceRoute]);
+  const loadCuratedCrawl = useCallback((crawl: CuratedCrawl) => { nextCameraRequestToken(); return replaceRoute(crawl.name, crawl.venueIds, () => openCuratedCrawl(crawl)); }, [openCuratedCrawl, replaceRoute]);
 
   // Issue #15: "Start a crawl here" from a landmark card. The canvas hands us the
   // nearest pub ids (2-3, already resolved via lib/haversine); we drop them into
@@ -2660,15 +2658,13 @@ function MapApplication({ model }: { model: LiveMapModel }) {
           params.set("contribute", "price");
         }
         // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-        window.location.assign(
-          `${cityMapShareUrl(targetCityId)}?${params}`,
-        );
+        leaveMap(getCity(targetCityId).displayName, () => window.location.assign(`${cityMapShareUrl(targetCityId)}?${params}`));
         return;
       }
       setSearchPickedVenueId(id);
       selectVenue(id, "overview");
     },
-    [setSearchPickedVenueId, cityId, hasCategoryPriceIntent, mapDrinkLensCategory, selectVenue, trimmedMapQuery],
+    [setSearchPickedVenueId, cityId, hasCategoryPriceIntent, leaveMap, mapDrinkLensCategory, selectVenue, trimmedMapQuery],
   );
   const selectUkBasePubFromSearch = useCallback(
     (pub: UkBasePub) => {
@@ -2695,9 +2691,9 @@ function MapApplication({ model }: { model: LiveMapModel }) {
       // Uncovered / other-city arrivals must full-load so PubMap remounts with
       // the server-resolved placeArrival (frozen at mount). Soft push would
       // leave the old arrival banner and emptied venues.
-      window.location.assign(place.href);
+      leaveMap(place.name, () => window.location.assign(place.href));
     },
-    [cityId, clearLogIntent, moveMapCameraTo, trimmedMapQuery, setFilters],
+    [cityId, clearLogIntent, leaveMap, moveMapCameraTo, trimmedMapQuery, setFilters],
   );
   const selectCityFromSearch = useCallback(
     (targetCityId: CityId) => {
@@ -2706,9 +2702,9 @@ function MapApplication({ model }: { model: LiveMapModel }) {
         changeMapSearchQuery("");
         return;
       }
-      window.location.assign(cityMapShareUrl(targetCityId));
+      leaveMap(getCity(targetCityId).displayName, () => window.location.assign(cityMapShareUrl(targetCityId)));
     },
-    [changeMapSearchQuery, cityId],
+    [changeMapSearchQuery, cityId, leaveMap],
   );
   // Prefetch the national place index once the reader is typing a place-shaped
   // query, or already on a national / uncovered surface that needs it.
@@ -2746,7 +2742,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
       priceResults: searchView.priceRows && <MapSearchPriceResults rows={searchView.priceRows} laneLabel={drinkLaneLabel(activeMapDrinkLane)} underGbp={searchView.view.underGbp} banded={activeLensPrices === null} onSelectVenue={selectVenueFromSearch} />,
       onSelectUkBasePub: selectUkBasePubFromSearch,
       onSelectPlace: selectPlaceFromSearch,
-      onSelectCity: selectCityFromSearch,
+      onSelectCity: selectCityFromSearch, leaveMap,
       onFlyToArea: selectSearchArea,
       onSubmitQuery: limitedCoverageSearch ? undefined : selectTopSearchMatch,
     } satisfies Omit<MapSearchSuggestProps, "id" | "mode" | "placeholder" | "onClose">;
@@ -2811,7 +2807,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
 
   const handleChooseAreaPick = useChooseDestination({
     cityId, completeRef: surfaceCompleteRef, close: changeMapOverlay, clearNote: setChooseAreaLocationNote,
-    nearMe: showNearbyMap, selectArea: selectSearchArea,
+    nearMe: showNearbyMap, selectArea: selectSearchArea, leaveMap,
   });
 
   const chooseAreaSheet = useMemo(
@@ -3858,7 +3854,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
         locationBusy={nearbyLoading}
         locationNote={nearbyError}
         baseLed={baseLedChrome}
-        onClose={() => changeMapOverlay("none")} onChooseArea={openChooseArea}
+        onClose={() => changeMapOverlay("none")} leaveMap={leaveMap} onChooseArea={openChooseArea}
       />
   ); }
 
