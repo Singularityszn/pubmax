@@ -64,6 +64,13 @@ function gotrueRefresh(token: string): { ok: true; token: string } | { ok: false
   return { ok: false };
 }
 
+const ACCOUNT_FILTER_PATHS = new Set(["/rest/v1/rpc/public_withdrawn_profiles", "/rest/v1/profile_handle_aliases"]);
+
+function accountFilterFixture(): Response {
+  return state.filterFails ? Response.json({ message: "unavailable" }, { status: 500 })
+    : Response.json(state.filtered.map((handle) => ({ profile_id: PROFILE_ID, handle })));
+}
+
 // Only the external Auth, PostgREST and Storage responses are fixtures. The
 // GET handlers, identity checks, stores, limiter and image reader remain real.
 const fixtureFetch: typeof fetch = async (input, init) => {
@@ -98,11 +105,7 @@ const fixtureFetch: typeof fetch = async (input, init) => {
   if (url.pathname === "/rest/v1/private_account_identities") return json([{ date_of_birth: "1990-01-01" }]);
   if (url.pathname === "/rest/v1/adult_self_assertions") return json([]);
   if (url.pathname === "/rest/v1/rpc/check_rate_limit") return json(state.limited);
-  if (url.pathname === "/rest/v1/rpc/public_withdrawn_profiles") {
-    return state.filterFails ? json({ message: "unavailable" }, 500)
-      : json(state.filtered.map((handle) => ({ profile_id: PROFILE_ID, handle })));
-  }
-  if (state.filterFails && url.pathname === "/rest/v1/profile_handle_aliases") return json({ message: "unavailable" }, 500);
+  if (ACCOUNT_FILTER_PATHS.has(url.pathname)) return accountFilterFixture();
   if (url.pathname === "/rest/v1/rpc/read_social_post_media") {
     const body = JSON.parse(String(init?.body)) as { p_viewer: string | null; p_media_id: string };
     expect(body).toEqual({ p_viewer: PROFILE_ID, p_media_id: MEDIA_ID });
