@@ -83,7 +83,7 @@ function pinPriceTag(
   priceStandings: ReadonlyMap<string, PriceStandingDecision> | null,
   labels: { lensActive: boolean; lensPriceLabel: string | null; basePriceLabel: string | null },
   signals: VenueSignal | undefined,
-): { label: string | null; standing: PriceStanding | null; estimated: boolean } {
+): { label: string | null; standing: PriceStanding | null; estimateGbp: number | null } {
   const decision = priceStandings?.get(venueId) ?? null;
   // A decided standing wins. Without one the pin still knows ONE thing for
   // itself: whether the drop lane reads `confirmed` (lib/pintTrust.ts), which
@@ -92,10 +92,10 @@ function pinPriceTag(
   // price band alone, by captain's law. A pin knows no bundle, so it never
   // stamps `listed` or `estimate` on its own.
   const standing = decision?.standing ?? pintTrustPinStanding(signals?.pintTrust);
-  if (labels.lensActive) return { label: labels.lensPriceLabel, standing, estimated: false };
-  if (labels.basePriceLabel) return { label: labels.basePriceLabel, standing, estimated: false };
+  if (labels.lensActive) return { label: labels.lensPriceLabel, standing, estimateGbp: null };
+  if (labels.basePriceLabel) return { label: labels.basePriceLabel, standing, estimateGbp: null };
   const modelled = standing === "estimate" && decision ? priceStandingFigure(decision) : null;
-  return { label: modelled, standing, estimated: modelled !== null };
+  return { label: modelled, standing, estimateGbp: modelled && decision ? decision.priceGbp : null };
 }
 
 /**
@@ -153,13 +153,13 @@ function pinDrinkKind(
 
 /** The observed figure the tag prints, or null for a model, a round or no tag. */
 function pinFigureGbp(
-  tag: { label: string | null; estimated: boolean },
+  tag: { label: string | null; estimateGbp: number | null },
   sourcedPrice: number | null,
   lensPrice: MapLensPrice | null,
   lensActive: boolean,
   spoonsValue: SpoonsValuePinLane | null,
 ): number | null {
-  if (spoonsValue || !tag.label || tag.estimated) return null;
+  if (spoonsValue || !tag.label || tag.estimateGbp !== null) return null;
   if (lensActive) return lensPrice?.category ? lensPrice.priceGbp : null;
   return sourcedPrice;
 }
@@ -192,7 +192,7 @@ function pinBucketAndTag(args: {
 }): {
   bucket: number;
   spoonsBucket: number | null;
-  tag: { label: string | null; standing: PriceStanding | null; estimated: boolean };
+  tag: { label: string | null; standing: PriceStanding | null; estimateGbp: number | null };
 } {
   const { venue, signals, price, sourcedPrice, lensPrices, priceStandings } = args;
   const area = priceBandAreaForVenue(venue.id);
@@ -207,7 +207,7 @@ function pinBucketAndTag(args: {
     return {
       bucket: venue.priceBand ?? priceBucket(price, area),
       spoonsBucket: pin.bucket,
-      tag: { label: pin.label, standing: null, estimated: false },
+      tag: { label: pin.label, standing: null, estimateGbp: null },
     };
   }
   const lensActive = lensPrices !== null;
@@ -367,7 +367,7 @@ export function pubsToGeoJSON(
           // a pub past its listing reads `estimate` and still prints its
           // recorded price. pinSortKeyExpr places these after every recorded
           // price, so a guess never takes a recorded price's room.
-          ...(tag.estimated ? { estimated: true } : {}),
+          ...(tag.estimateGbp === null ? {} : { estimated: true, estimateGbp: tag.estimateGbp }),
           // The figure a CLUSTER may call its cheapest (`minPrice` in
           // buildScene's clusterProperties). The same sayable price the pin's
           // own tag prints and nothing wider: no lens figure (a category price
