@@ -1,4 +1,4 @@
-import type { CityId } from "@/lib/cities";
+import { getCity, type CityId } from "@/lib/cities";
 import { formatDistance } from "@/lib/formatDistance";
 import { haversineKm } from "@/lib/haversine";
 import { LOCALITY_FLY_ZOOM } from "@/lib/mapSearchCamera";
@@ -8,7 +8,7 @@ import { stationLabels, stationQuery, stationSlug } from "@/lib/stationSearch";
 import { kebabSlug, normalizeSearchText } from "@/lib/textSlug";
 import { normaliseUkPlaceQuery, type UkPlace } from "@/lib/ukPlaceSearch";
 
-/** A place further than this belongs to another town, so it stays in the UK places group. */
+/** A place further than this belongs to another town. */
 const NEARBY_PLACE_KM = 25;
 
 /**
@@ -95,6 +95,7 @@ export function appendStationMatches(
 /**
  * Only London has a locality list. Elsewhere the nearest national place named
  * exactly what was typed is the area the reader means: Didsbury, not The Didsbury.
+ * Returns that place, so the UK places group can leave out it alone and keep its namesakes.
  */
 export function appendNearbyPlaceMatch(
   areaMatches: { tier: number; suggestion: AreaSuggestion }[],
@@ -106,16 +107,17 @@ export function appendNearbyPlaceMatch(
     originPoint: [number, number];
     origin: SuggestOrigin;
   },
-) {
-  if (cityId === "london" || !query || areaMatches.some((match) => match.tier === 0)) return;
+): UkPlace | null {
+  if (cityId === "london" || !query || areaMatches.some((match) => match.tier === 0)) return null;
   const typed = normaliseUkPlaceQuery(query);
+  if (typed === normaliseUkPlaceQuery(getCity(cityId).displayName)) return null;
   let nearest: { place: UkPlace; km: number } | null = null;
   for (const place of places) {
     if (place.search !== typed) continue;
     const km = distanceKmFrom(mapCenter, [place.lng, place.lat]);
     if (km <= NEARBY_PLACE_KM && (!nearest || km < nearest.km)) nearest = { place, km };
   }
-  if (!nearest) return;
+  if (!nearest) return null;
   const { name, lat, lng } = nearest.place;
   const slug = `locality:${kebabSlug(name)}`;
   const distanceKm = distanceKmFrom(originPoint, [lng, lat]);
@@ -130,4 +132,5 @@ export function appendNearbyPlaceMatch(
       coverage: null,
     },
   });
+  return nearest.place;
 }
