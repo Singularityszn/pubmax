@@ -40,6 +40,16 @@ export function pinPriceStack(
   };
 }
 
+/** The pubs with the pint price of their pin, for a row that prints a pub without its signals. */
+export function withPinPrices(venues: Venue[], signals: ReadonlyMap<string, VenueSignal>): Venue[] {
+  if (![...signals.values()].some((signal) => signal.latestContributorPrice)) return venues;
+  return venues.map((venue) => {
+    const signal = signals.get(venue.id);
+    const pint = signal?.latestContributorPrice ? pinPriceStack(venue, signal, null, null).sourcedPrice : null;
+    return pint === null || pint === venue.latestContributorPrice ? venue : { ...venue, latestContributorPrice: pint };
+  });
+}
+
 /**
  * The colour bucket a pub's pin wears on the resting pint map: 0 cheap,
  * 1 average, 2 expensive, 3 no price. The price band chips filter by it, so a

@@ -764,7 +764,7 @@ export function AuthProvider({
           if (!current()) return;
           if (result.status === "restored") {
             await installResumedSession(result.session, userId, current, baseline);
-          } else if (result.status !== "unavailable") {
+          } else if (result.status === "banned" || (result.status !== "unavailable" && !hasStoredBrowserSession(browserLocalStorage()))) {
             updateSession(null, "SIGNED_OUT");
             if (result.status === "banned") setAuthBannedNotice(true);
             if (result.status === "expired") setWelcomeBack({ maskedEmail: result.maskedEmail });
@@ -783,7 +783,8 @@ export function AuthProvider({
         if (!active || nativeSessionInstallationPending(nextSession) || ignoreStaleRecoverySessionEvent(nextSession)) return;
         if (nextSession && accountActionInFlight.current > 0 && sessionBootstrapInFlight.current) return;
         const previousUserId = sessionTransitions.current.currentUserId();
-        const recovering = event === "SIGNED_OUT" && !nextSession && !!previousUserId && accountActionInFlight.current === 0;
+        // Nobody here asked for this SIGNED_OUT, so the cookie decides whether the session has ended.
+        const undecided = event === "SIGNED_OUT" && !nextSession && accountActionInFlight.current === 0 && (!!previousUserId || readProviderAuthState("supabase") !== "signed-out");
         if (nextSession) {
           sessionRecoveryVersion.current += 1;
           lostSessionUserId.current = null;
@@ -796,9 +797,10 @@ export function AuthProvider({
         }
         // Read the shared owner before updateSession binds it in this tab.
         const priorOwner = event === "SIGNED_IN" ? deviceAccountOwner(browserLocalStorage()) : null;
-        const signedIn = updateSession(nextSession ?? null, event, recovering || (event === "SIGNED_OUT" && !!lostSessionRecovery.current && accountActionInFlight.current === 0));
-        if (recovering) {
-          recoverLostSession(previousUserId);
+        const signedIn = updateSession(nextSession ?? null, event, undecided);
+        if (undecided) {
+          if (previousUserId) recoverLostSession(previousUserId);
+          else if (!sessionRestoreInFlight.current && !hasStoredBrowserSession(browserLocalStorage())) retryBootstrap();
           return;
         }
         // INITIAL_SESSION with no local session is only the beginning of a

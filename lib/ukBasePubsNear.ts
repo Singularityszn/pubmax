@@ -1,4 +1,5 @@
 import type { CheapestPintRow } from "@/lib/cheapestPintScope";
+import { basePubPint } from "@/lib/loggedPints";
 import { boundsForRadius } from "@/lib/slimShards";
 import { createUkBaseLoader, type UkBasePub } from "@/lib/ukBasePubs";
 
@@ -8,9 +9,10 @@ export async function readBasePubsNear(lat: number, lng: number, km: number): Pr
   return read.status === "ready" ? read.pubs.filter((pub) => !pub.unnamed && pub.kind === "pub") : null;
 }
 
-/** The pub's listed pint as the cheapest list holds it. */
+/** The pub's recorded pint as the cheapest list holds it. */
 export function basePubPintRow(pub: UkBasePub): CheapestPintRow | null {
-  if (!pub.listedPint) return null;
-  const [pence, on] = pub.listedPint;
+  const pint = basePubPint(pub);
+  if (!pint) return null;
+  const [pence, on] = pint;
   return { id: pub.id, name: pub.name, area: pub.address, priceGbp: pence / 100, on, at: [pub.lat, pub.lng] };
 }

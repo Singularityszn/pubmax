@@ -36,7 +36,7 @@
 // figure that MAY be painted is painted.
 
 import { formatGbp } from "@/lib/formatGbp";
-import { cityForPoint } from "@/lib/cityBounds.mjs";
+import { CITY_BOUNDS, cityForPoint } from "@/lib/cityBounds.mjs";
 import { cityIdFromVenueId, isNationalBaseVenueId } from "@/lib/cityVenueIds";
 import thresholdsTable from "@/public/data/price_bands/thresholds.json";
 
@@ -134,6 +134,32 @@ export function priceBandThresholdsFrom(
 /** The area of a place: the city whose map box holds it, or no city. The map's key asks this for the view. */
 export function priceBandAreaAt(lat: number, lng: number): PriceBandArea {
   return { city: cityForPoint(lat, lng) };
+}
+
+/**
+ * The area at the middle of a view, and the other areas in the view whose
+ * limits differ from it. The key prints the first and names the second, so a
+ * pin across a city's edge never contradicts it in silence.
+ */
+export function priceBandAreasInView(
+  [lng, lat]: readonly [number, number],
+  view: Readonly<{ west: number; south: number; east: number; north: number }> | null,
+): [area: PriceBandArea, others: readonly PriceBandArea[]] {
+  const area = priceBandAreaAt(lat, lng);
+  if (!view) return [area, []];
+  const boxes = Object.entries(CITY_BOUNDS);
+  const insideOneCity = boxes.some(([, box]) =>
+    view.south >= box.latMin && view.north <= box.latMax && view.west >= box.lonMin && view.east <= box.lonMax);
+  const cities = boxes
+    .filter(([, box]) =>
+      view.south <= box.latMax && view.north >= box.latMin && view.west <= box.lonMax && view.east >= box.lonMin)
+    .map(([city]) => ({ city }));
+  const own = priceBandThresholdsFor(area);
+  const others = [...(insideOneCity ? [] : [{ city: null }]), ...cities].filter((other) => {
+    const limits = priceBandThresholdsFor(other);
+    return limits.cheapMaxGbp !== own.cheapMaxGbp || limits.averageMaxGbp !== own.averageMaxGbp;
+  });
+  return [area, others];
 }
 
 /**

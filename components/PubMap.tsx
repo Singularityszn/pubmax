@@ -55,7 +55,7 @@ type Venue
 import { hasPintPriceCap } from "@/lib/pintPriceCapValue";
 import {
 venueBundlePrices,
-venuePriceLane,
+venuePriceLane, venuePriceLanePintGbp,
 venueSourcedPrice,
 } from "@/lib/venuePriceLane";
 import { dropLaneInputsFor } from "@/lib/pintTrust";
@@ -176,7 +176,7 @@ import type { LocationRequestStatus } from "@/components/map/VenueGettingThere";
 import { trackEvent } from "@/lib/analytics";
 import { cityMapShareUrl } from "@/lib/cityMapHref";
 import { mapPriceLegend } from "@/lib/mapPriceLegend";
-import { priceBandAreaAt } from "@/lib/priceBand";
+import { priceBandAreasInView } from "@/lib/priceBand";
 import { useSheetDrag } from "@/components/map/useSheetDrag";
 import {
 revealForm,
@@ -692,7 +692,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
     secondaryStreamsHeld, viewShardsLanding, mapRecoverySlow, mapLoadingActive,
   } = model.viewport;
   const {
-    venues, pubVenues, venueById, zoneIndex, venueSignals, effectiveMapFilters, openNowStateById,
+    venues, searchVenues, pubVenues, venueById, zoneIndex, venueSignals, effectiveMapFilters, openNowStateById,
     nearbyMapResultForView, nearMeFilters, nearMeCount, setNearMeListed, kindVisibleMapVenues, priceBanded, canvasVenues, experienceLensPrices,
     activeLensPrices, activeLensNoun, mapVenueListVenues, mapVenueListInput, explorePin, setExplorePin,
     baseKindFilter, hiddenOverview, renderedBasePubs, ukBaseStatus, residentUkBasePubs,
@@ -1208,11 +1208,11 @@ function MapApplication({ model }: { model: LiveMapModel }) {
           renderedMapState,
           spoonsValueLane,
         }),
-        priceBandAreaAt(mapViewport.center[1], mapViewport.center[0]),
+        ...priceBandAreasInView(mapViewport.center, mapBounds),
       ),
     [
       activeLensLabel, activeLensNoun,
-      mapViewport.center,
+      mapViewport.center, mapBounds,
       drinkIndexStatus,
       experienceLens,
       renderedMapState,
@@ -2732,7 +2732,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
       cityId,
       query: filters.query,
       onQueryChange: changeMapSearchQuery,
-      venues: limitedCoverageSearch ? NO_SEARCH_VENUES : venues,
+      venues: limitedCoverageSearch ? NO_SEARCH_VENUES : searchVenues,
       drinkCategory: filters.drinkCategory,
       localities: limitedCoverageSearch ? NO_LOCALITIES : localities,
       places: ukPlaces,
@@ -3457,7 +3457,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
         walkMinutes={venueActionCardWalk(userLocation, selectedVenue, readerPosition)}
         price={
           activeLensPrices !== null && !pairedPint ? (
-            <VenueActionLensPrice venueId={selectedVenue.id} price={activeLensPrices.get(selectedVenue.id) ?? null} noun={activeLensNoun} status={drinkIndexStatus} compact={phonePrice} lane={mapDrinkLensCategory} communityRows={communityPrices.byVenueId.get(selectedVenue.id)} />
+            <VenueActionLensPrice venueId={selectedVenue.id} price={activeLensPrices.get(selectedVenue.id) ?? null} noun={activeLensNoun} status={drinkIndexStatus} compact={phonePrice} lane={mapDrinkLensCategory} communityRows={communityPrices.byVenueId.get(selectedVenue.id)} pintGbp={venuePriceLanePintGbp(peekLane)} />
           ) : favoriteBeer && !pairedPint ? (
             <VenueActionFavoritePintPrice venue={selectedVenue} beer={favoriteBeer} checking={selectedDetailStatus === "loading"} compact={phonePrice} />
           ) : (

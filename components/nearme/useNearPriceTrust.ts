@@ -42,13 +42,14 @@ function isNearPriceTrustResponse(value: unknown): value is NearPriceTrustRespon
       (item) =>
         item &&
         typeof item === "object" &&
-        Object.keys(item).length === 4 &&
+        Object.keys(item).length === (item.confirmed === undefined ? 4 : 5) &&
         ["venueId", "price", "publisher", "observedAt"].every((key) => Object.hasOwn(item, key)) &&
         typeof item.venueId === "string" &&
         typeof item.price === "number" &&
         Number.isFinite(item.price) &&
         (item.publisher === null || typeof item.publisher === "string") &&
-        (item.observedAt === null || typeof item.observedAt === "string"),
+        (item.observedAt === null || typeof item.observedAt === "string") &&
+        (item.confirmed === undefined || item.confirmed === true),
     )
   );
 }

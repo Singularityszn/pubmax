@@ -36,6 +36,7 @@ import { pintPriceSplitRange } from "@/lib/pintDropAgreement";
 import { trustChipStateFor, type PintTrustState } from "@/lib/pintTrust";
 import {
   venuePriceLaneObservedGbp,
+  venuePriceLaneIsDrinkerLog,
   venuePriceLaneUncheckedBy,
   type VenueBundlePrices,
   type VenuePriceLane,
@@ -1156,13 +1157,15 @@ export function peekPriceChip(
   if (observedGbp === null) return null;
   // The chip carries the same state the Overview chip carries, read from the
   // signal rather than re-derived: the peek holds no confirmation of its own.
-  const trust = trustChipStateFor(lane, pintTrust === "confirmed" ? "confirmed" : "none");
+  // A report below another price says nothing about that price.
+  const drinkerLog = venuePriceLaneIsDrinkerLog(lane);
+  const trust = drinkerLog ? trustChipStateFor(lane, pintTrust === "confirmed" ? "confirmed" : "none") : null;
   // An unchecked price (lib/pintDropReceipt.ts) keeps its figure and loses
   // its band: `priceGbp` is what the chip bands, so it is withheld exactly as
   // a split withholds it.
   return {
     figure: formatPrice(observedGbp),
-    priceGbp: venuePriceLaneUncheckedBy(lane) === null ? observedGbp : null,
+    priceGbp: drinkerLog && venuePriceLaneUncheckedBy(lane) !== null ? null : observedGbp,
     observed: true,
     trust,
   };

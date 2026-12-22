@@ -55,6 +55,7 @@ let redeemStarted: Promise<void>;
 let requests: string[];
 let cookie: Session | null;
 let beforeUser: (() => Promise<void>) | null;
+let refreshAnswer: (() => Response) | null;
 
 beforeEach(async () => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
@@ -64,6 +65,7 @@ beforeEach(async () => {
   Object.defineProperty(navigator, "locks", { configurable: true, value: { request: async (...args: unknown[]) => (args.at(-1) as () => unknown)() } });
   requests = [];
   beforeUser = null;
+  refreshAnswer = null;
   cookie = restored;
   let started!: () => void;
   redeemStarted = new Promise<void>((resolve) => { started = resolve; });
@@ -92,6 +94,7 @@ beforeEach(async () => {
     }
     if (url.startsWith(`${URL}/auth/v1/token`)) {
       requests.push("token exchange");
+      if (refreshAnswer) return refreshAnswer();
       return json(JSON.parse(String(init?.body)).refresh_token === original.refresh_token ? original : other);
     }
     if (url === "/api/identity/onboarding") return json({ complete: true });
@@ -254,4 +257,49 @@ it("retries the runtime resume after a remembered-account switch fails", async (
   expect(requests.filter((action) => action === "redeem")).toHaveLength(2);
   await act(async () => { redeem(json({ status: "restored", session: restored })); });
   await vi.waitFor(() => expect(container.querySelector("output")?.textContent).toBe("account-a:signed-in"));
+});
+
+// A page that opens with an expired token. The real SDK removes the session and says SIGNED_OUT before the cookie has answered.
+const STORED = "sb-session-loss-auth-token";
+const refused = () => Response.json({ code: "refresh_token_not_found", message: "Invalid Refresh Token: Refresh Token Not Found" }, { status: 400 });
+const limited = () => Response.json({ code: "over_request_rate_limit", message: "Request rate limit reached" }, { status: 429 });
+const conflict = () => Response.json({ code: "conflict", message: "Too many concurrent token refresh requests on the same session or refresh token" }, { status: 409 });
+const networkLogin = () => new Response("<html>Sign in to this network</html>", { status: 403, headers: { "content-type": "text/html" } });
+async function openWithExpiredToken(id: string) {
+  await act(async () => root.unmount());
+  // A token of its own, because the SDK remembers a failed refresh for a while.
+  localStorage.setItem(STORED, JSON.stringify({ ...original, refresh_token: id, expires_at: Math.floor(Date.now() / 1000) - 60 }));
+  root = createRoot(container);
+  await act(async () => { root.render(createElement(AuthProvider, { clerkIntegrationConfigured: false }, createElement(Probe))); });
+}
+const phase = () => container.querySelector("output")?.textContent;
+
+it.each([["refused", refused], ["limited", limited]])("waits for the cookie when the first refresh is %s", async (name, answer) => {
+  refreshAnswer = answer;
+  await openWithExpiredToken(`first-${name}`);
+  await redeemStarted;
+  expect(phase()).toBe("none:unresolved");
+  await act(async () => { redeem(json({ status: "restored", session: restored })); });
+  await vi.waitFor(() => expect(phase()).toBe("account-a:signed-in"));
+});
+
+it("ends the session when the refresh is refused and no cookie is here", async () => {
+  refreshAnswer = refused;
+  cookie = null;
+  await openWithExpiredToken("ended");
+  await vi.waitFor(() => expect(phase()).toBe("none:signed-out"));
+  expect(localStorage.getItem(STORED)).toBeNull();
+});
+
+it.each([["a limit", limited], ["two renewals at the same time", conflict], ["the page of a network", networkLogin]])("keeps the session after %s, until the person signs out", async (name, answer) => {
+  refreshAnswer = answer;
+  cookie = null;
+  await openWithExpiredToken(`kept-${name}`);
+  await vi.waitFor(() => expect(requests).toContain("token exchange"));
+  await act(async () => { await (await ensureSupabaseBrowser())!.auth.getSession(); });
+  expect(phase()).toBe("none:unresolved");
+  expect(localStorage.getItem(STORED)).toContain(`kept-${name}`);
+  await act(async () => { await actions.signOut("device"); });
+  expect(phase()).toBe("none:signed-out");
+  expect(localStorage.getItem(STORED)).toBeNull();
 });

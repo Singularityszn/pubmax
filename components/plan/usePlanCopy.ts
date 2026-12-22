@@ -48,8 +48,9 @@ async function askWhetherGone(planId: string): Promise<boolean> {
  * This member's copy of the plan, while the live plan cannot be reached. Null
  * as soon as the live plan is here, and when this person has no copy.
  * `broken`: the live page could not draw, so the copy does not wait to be sure that there is no signal.
+ * `answered`: the server spoke about this plan again after a time without signal.
  */
-export function usePlanCopy(planId: string, broken: boolean): { copy: PlanCopy | null; unreached: boolean } {
+export function usePlanCopy(planId: string, broken: boolean): { copy: PlanCopy | null; answered: boolean } {
   const { identityResolved, identityUnavailable, retryIdentity } = useAuth();
   const { reach, retry } = useMemberPlanReach();
   const raw = useSyncExternalStore(subscribe, () => heldCopy(planId), () => null);
@@ -113,5 +114,8 @@ export function usePlanCopy(planId: string, broken: boolean): { copy: PlanCopy |
     return () => { active = false; window.clearInterval(again); stop(); };
   }, [identityResolved, identityUnavailable, planId, retry, retryIdentity, wanted]);
 
-  return { copy: wanted && (unreached || broken) && reach !== "refused" ? copy : null, unreached };
+  return {
+    copy: wanted && (unreached || broken) && reach !== "refused" ? copy : null,
+    answered: unreached && reach !== "waiting" && reach !== "unreached",
+  };
 }

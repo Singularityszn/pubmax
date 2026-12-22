@@ -174,7 +174,7 @@ describe("Ledger price record", () => {
     await render();
     expect(container.textContent).toContain("No pint price is on record yet");
   });
-  it.each(["logged-once", "corroborated", "confirmed"] as const)("uses the %s report before the baseline", async (state) => {
+  it.each(["logged-once", "corroborated", "confirmed"] as const)("uses the %s report before the baseline, unless nobody confirmed it", async (state) => {
     const fresh = { ...report, priceGbp: 6, createdAt: "2026-10-23T16:00:00Z", state };
     vi.stubGlobal("fetch", vi.fn(async () => answer(fresh)));
     await act(async () => root.render(view({ priceGbp: 5, pintName: "Lager", publisher: { label: "example.com", url: "https://example.com/menu" }, observedOn: "2026-10-02" })));
@@ -182,7 +182,7 @@ describe("Ledger price record", () => {
     expect(container.textContent).toContain("£5.00");
     expect(container.querySelector("time")).toBeNull();
     expect(container.querySelector("a")?.getAttribute("href")).toBe("/p/hatton-report");
-    expect(container.querySelector("[data-current-price]")?.getAttribute("data-current-price")).toBe("6");
+    expect(container.querySelector("[data-current-price]")?.getAttribute("data-current-price")).toBe(state === "logged-once" ? "5" : "6");
   });
   it.each(["logged-once", "disputed"] as const)("keeps Small Beer's published listing above a %s report and labels both facts", async (state) => {
     const fresh: LedgerPintPrice = { ...report, dropId: "small-beer-report", priceGbp: state === "disputed" ? null : 6,
@@ -303,6 +303,6 @@ describe("Ledger price record", () => {
     await act(async () => root.render(view(baseline)));
     expect(container.textContent).toContain("£4.50 and £4.70");
     expect(container.querySelectorAll(".priceBadge")).toHaveLength(baseline ? 1 : 0);
-    expect(container.querySelector("[data-current-price]")?.getAttribute("data-current-price")).toBe("none");
+    expect(container.querySelector("[data-current-price]")?.getAttribute("data-current-price")).toBe(baseline ? "5" : "none");
   });
 });

@@ -111,15 +111,13 @@ vi.mock("@/lib/venueAliases", () => {
     canonical(id),
     ...Object.keys(aliases).filter((from) => aliases[from] === canonical(id)),
   ];
+  const resolver = { status: "ready", canonical, storedIds, retired: () => null };
   return {
     lookupCanonicalVenueId: async (id: string) => ({ status: "resolved", venueId: canonical(id) }),
     resolveCanonicalVenueId: async (id: string) => canonical(id),
     storedVenueIds: async (id: string) => storedIds(id),
-    loadVenueAliasResolver: async () => ({
-      canonical,
-      storedIds,
-      retired: () => null,
-    }),
+    loadVenueAliasResolver: async () => resolver,
+    requireVenueAliasResolver: async () => resolver,
   };
 });
 vi.mock("@/lib/venueIndex", async (importOriginal) => {

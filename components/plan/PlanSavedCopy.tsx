@@ -18,6 +18,7 @@ import { cleanSelectedDrinkPriceEvidence, selectedDrinkReportDate } from "@/lib/
 import { NO_PRICE_YET, NO_PRICES_YET, planDrinkName, planStopDrinkPence } from "@/lib/planStopDrinkPrice";
 import { planStopsAhead } from "@/lib/planStopsAhead";
 import { isPlanTerminal } from "@/lib/planTerminal";
+import { usePlanScheduledEnd } from "@/lib/usePlanScheduledEnd";
 
 // The saved page does not name this file. Without it, the saved route below is the whole page.
 const NightCrawlMode = dynamic(() => import("@/components/plan/NightCrawlMode").catch(() => ({ default: () => null })));
@@ -35,13 +36,34 @@ class LivePlan extends Component<{ children: ReactNode; onBroken: (error: Error)
  */
 export default function PlanLiveOrSaved({ planId, children }: { planId: string; children: ReactNode }) {
   const [broken, setBroken] = useState<Error | null>(null);
-  const { copy, unreached } = usePlanCopy(planId, broken !== null);
+  const { copy, answered } = usePlanCopy(planId, broken !== null);
   // A file that failed is not asked for again, so the live plan needs a new page.
-  const signalIsBack = broken !== null && copy === null && unreached;
+  const signalIsBack = broken !== null && copy === null && answered;
   useEffect(() => { if (signalIsBack) window.location.reload(); }, [signalIsBack]);
   if (copy) return <PlanSavedCopy copy={copy} />;
-  if (broken && !signalIsBack) throw broken;
-  return broken ? null : <LivePlan onBroken={setBroken}>{children}</LivePlan>;
+  if (!broken) return <LivePlan onBroken={setBroken}>{children}</LivePlan>;
+  if (signalIsBack) return null;
+  if (broken.name === "ChunkLoadError") return <PlanNotLoaded />;
+  throw broken;
+}
+
+/** A file of the live page is missing, and there is no copy to show. */
+function PlanNotLoaded() {
+  useEffect(() => {
+    const again = () => window.location.reload();
+    window.addEventListener("online", again);
+    return () => window.removeEventListener("online", again);
+  }, []);
+  return (
+    <Screen
+      className="planDetailScreen"
+      kicker="The plan"
+      title="This plan did not load"
+      titleId="plan-title"
+      lede={<span role="status">Part of the page is missing. Check your signal, then try again.</span>}
+      primary={<button type="button" onClick={() => window.location.reload()}>Try again</button>}
+    />
+  );
 }
 
 /** Check-ins and skips that this device still holds for the server. */
@@ -58,6 +80,7 @@ function PlanSavedCopy({ copy }: { copy: PlanCopy }) {
   const held = useHeldActions(copy.plan.id);
   const finished = isPlanTerminal(copy.plan.status) || Boolean(copy.ending);
   const visited = planVisitedRevealPositions(night);
+  usePlanScheduledEnd(copy.plan.startTime);
   const stops = planStopsAhead(night, copy.stops);
   const usesPints = planUsesPintPrices(copy.drink);
   const drinkName = planDrinkName(copy.drink);

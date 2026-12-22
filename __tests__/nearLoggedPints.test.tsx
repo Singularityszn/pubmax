@@ -1,5 +1,5 @@
 /** @vitest-environment jsdom */
-import { act, createElement } from "react";
+import { act, createElement, useEffect } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
@@ -8,15 +8,19 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/near",
   useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
 }));
-const index = vi.hoisted(() => ({ rows: [] as unknown[] }));
+const index = vi.hoisted(() => ({ rows: [] as unknown[], listed: [] as unknown[] }));
 vi.mock("@/lib/venuesSlim", async (original) => ({
   ...(await original<object>()),
   loadSlimVenuesForCityResult: async () => ({ rows: index.rows, status: "ready" }),
+  loadNearbyPricedVenues: async () => ({ rows: index.listed, status: "ready" }),
 }));
 
 import { GET } from "@/app/api/near-price-trust/route";
+import { useLoggedBasePints } from "@/components/map/pubmap/useLoggedBasePints";
+import { loadNearbyVenues } from "@/components/nearme/loadNearVenues";
 import NearMeNow from "@/components/nearme/NearMeNow";
 import RegionalPints from "@/components/nearme/RegionalPints";
+import type { NearPriceTrustItem } from "@/lib/nearPriceTrustEvidence";
 import { addPintDrop, __resetPintDrops } from "@/lib/pintDrops";
 import { lookupCanonicalVenue } from "@/lib/venueIndex";
 
@@ -75,6 +79,57 @@ it("shows and shares a price that two drinkers logged, as the map does", async (
   expect(answer.headers.get("cache-control")).toContain("no-store");
   expect((await answer.json()).results).toMatchObject([{ venueId: PRICED, price: 5.55 }]);
   expect(await openNear()).toBe("£5.55");
+});
+
+it("adds a logged pub to the Nearby list, whose file holds only listed prices", async () => {
+  const listed = { id: "venue-listed", name: "Listed", lat: 51.5, lng: -0.1, cheapestPrice: 4.9, cheapestPint: "London Pride" };
+  index.listed = [listed];
+  const { rows } = await loadNearbyVenues("london");
+  expect(rows[0]).toBe(listed);
+  expect(rows.slice(1)).toMatchObject([{ id: PRICED, cheapestPrice: 5.55 }]);
+});
+
+it("holds the pubs that only the UK layer has", async () => {
+  const id = "venue-uk-w350053422";
+  const createdAt = new Date(Date.now() - 60_000).toISOString();
+  const confirmation = { confirmationId: "uk", confirmedAt: createdAt, basis: "second_reporter", confirmingDropId: "uk-b" } as const;
+  for (const drop of ["uk-a", "uk-b"]) {
+    addPintDrop({
+      id: drop, venueId: id, handle: drop, drink: "Lager", priceGbp: 4.49, passedDownNote: "", era: "",
+      provenance: "contributor", status: "visible", visibility: "public", createdAt, confirmation,
+    });
+  }
+  const answer = await GET(new Request("http://localhost/api/near-price-trust?logged=1"));
+  expect((await answer.json()).results).toContainEqual(expect.objectContaining({ venueId: id, price: 4.49, confirmed: true }));
+});
+
+it("reads the logged prices of the map once, and once more after a failed read", async () => {
+  vi.useFakeTimers();
+  try {
+    const pint: NearPriceTrustItem = { venueId: "venue-uk-n1", price: 4.49, publisher: "x", observedAt: "2026-12-20T20:00:00.000Z" };
+    let reads = 0;
+    loggedAnswer = async () => ++reads === 1
+      ? new Response(null, { status: 503 })
+      : Response.json({ status: "ready", collectedAt: "2026-12-20", results: [pint] });
+    const shown: unknown[] = [];
+    function LoggedMap({ signals }: { signals: Parameters<typeof useLoggedBasePints>[1] }) {
+      const pints = useLoggedBasePints(true, signals);
+      useEffect(() => { shown.push(pints.get(pint.venueId)?.[0]?.price); }, [pints]);
+      return null;
+    }
+    const show = async (accountPint?: { priceGbp: number; at: number }) => {
+      const signals = new Map(accountPint ? [[pint.venueId, { hasPintDrops: false, latestContributorPrice: null, accountPint }]] : []);
+      await act(async () => root.render(createElement(LoggedMap, { signals })));
+      await act(async () => vi.advanceTimersByTimeAsync(5_000));
+    };
+    await show();
+    await show();
+    expect(shown).toEqual([undefined, 4.49]);
+    await show({ priceGbp: 4.2, at: Date.parse("2026-12-21T20:00:00Z") });
+    expect(shown.at(-1)).toBe(4.2);
+  } finally {
+    vi.useRealTimers();
+  }
 });
 
 it("keeps the listed price when the logged prices cannot be read", async () => {
