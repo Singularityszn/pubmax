@@ -1,4 +1,6 @@
+import { readFileSync } from "node:fs";
 import { join, sep } from "node:path";
+import { fileURLToPath } from "node:url";
 
 // The parts of MapLibre this app never asks for. Each source file here is
 // compiled as the stub beside it, so the browser does not download it.
@@ -78,17 +80,32 @@ const STUBS = {
   ...Object.fromEntries(EMPTY_SHADERS.map((name) => [`shaders/glsl/${name}.glsl.g.ts`, 'export default "";'])),
 };
 
+// The two places where MapLibre takes a received style: a new one and a diff.
+const STYLE_LOADER = "style/style.ts";
+const RECEIVED_STYLES = [
+  "options.transformStyle ? options.transformStyle(previousStyle, json) : json",
+  "options.transformStyle ? options.transformStyle(serializedStyle, nextState) : nextState",
+];
+
+function filterReceivedStyles(code) {
+  const filter = fileURLToPath(new URL("./maplibreDrawableStyle.mjs", import.meta.url));
+  return RECEIVED_STYLES.reduce((result, received) => {
+    if (result.split(received).length !== 2) throw new Error(`MapLibre's ${STYLE_LOADER} no longer has "${received}"`);
+    return result.replace(received, `drawableStyle(${received})`);
+  }, `import { drawableStyle } from ${JSON.stringify(filter)};\n${code}`);
+}
+
 /** A Rolldown plugin that compiles the stubs in place of the files above. */
 export function trimMapLibre(root) {
   const source = join(root, "src") + sep;
-  const unseen = new Set(Object.keys(STUBS));
+  const unseen = new Set([STYLE_LOADER, ...Object.keys(STUBS)]);
   return {
     name: "trim-maplibre",
     load(id) {
       if (!id.startsWith(source)) return null;
       const file = id.slice(source.length).split(sep).join("/");
-      if (!Object.hasOwn(STUBS, file)) return null;
-      unseen.delete(file);
+      if (!unseen.delete(file) && !Object.hasOwn(STUBS, file)) return null;
+      if (file === STYLE_LOADER) return { code: filterReceivedStyles(readFileSync(id, "utf8")), moduleType: "ts" };
       return { code: STUBS[file], moduleType: "js" };
     },
     // A MapLibre upgrade that moves a file must not quietly ship it again.
