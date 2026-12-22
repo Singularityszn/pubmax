@@ -411,6 +411,8 @@ edge falls inside the range, it fetches the whole history first. A failed fetch
 of either end gets three tries of at most 120 seconds each. If an end still
 cannot be fetched, the step fails with an `::error::` and scans nothing. It never
 widens the scan to the whole history, which does not finish inside the step limit.
+The weekly and manual runs read about 7,300 commits and more each week, so they alone
+get a 120-minute step limit and a 170-minute job limit. Their fetch also gets three tries.
 `__tests__/securityCiGitleaksRange.test.ts` runs the step in a shallow clone.
 A push to `main` once scanned every ref. A finding on an unmerged branch then
 turned `main` red on every push, so the colour of `main` meant nothing. The
