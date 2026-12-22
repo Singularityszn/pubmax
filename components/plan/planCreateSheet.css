@@ -15,7 +15,7 @@
 .planQuickAsk__row input { flex: 1; }
 :where(.planCreateOverlay, .planCreateSheet__columns) { --plan-create-cover-column: minmax(260px, 310px); }
 @media (min-width: 1024px) {
-  .planPage--composer .planComposer.planOwnCrawl { max-width: 960px; }
+  .planPage--composer .planComposer.planOwnCrawl { width: 100%; max-width: 960px; }
   .planCreateSheet__columns { grid-template-columns: var(--plan-create-cover-column) minmax(0, 1fr); grid-template-areas: "cover essentials" "cover save"; gap: var(--space-8); }
   .planCreateSheet__left { align-self: start; }
   .planCreateSheet__columns > .planCreateSheet__save { grid-column: 2; grid-row: 2; }
