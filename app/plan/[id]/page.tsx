@@ -2,7 +2,6 @@ import { isPlanTerminal } from "@/lib/planTerminal";
 import { readPlanShortlist } from "@/lib/planShortlistStore";
 import "@/components/plan/planShortlist.css";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 
@@ -16,7 +15,7 @@ import PlanReadUnavailable from "@/components/plan/PlanReadUnavailable";
 import LastCrewInvite from "@/components/plan/LastCrewInvite";
 import SiteNav from "@/components/nav/SiteNav";
 import CompletedPlanHead from "./CompletedPlanHead";
-import Screen from "@/components/ui/screen";
+import UpcomingPlanHead from "./UpcomingPlanHead";
 import type { PlanState } from "@/lib/plan";
 import { canonicalBundledVenueId } from "@/lib/bundledVenueAliases";
 import { buildPlanPrivacyPreview, type PlanPrivacyPreviewDTO } from "@/lib/planPrivacy";
@@ -200,19 +199,10 @@ export default async function PlanPage({ params }: Props) {
       {/* Without signal, a member's own copy takes the place of all of this. */}
       <PlanLiveOrSaved planId={id}>
       {/* The launch head (docs/design/LAUNCH_SCREENS.md): kicker, the plan's
-          own safe name, one lede and ONE primary. Sending the invite is the
-          primary while the night is ahead; the morning after, the recap is. */}
+          own safe name, one lede and ONE primary. While the night is ahead the
+          crew sends the invite; the morning after, the recap is the primary. */}
       {completed ? <CompletedPlanHead title={safeTitle} stopCount={preview.stopCount} /> : (
-        <Screen
-          as="section"
-          className="planDetailScreen"
-          kicker="The plan"
-          title={safeTitle}
-          titleId="plan-title"
-          lede={<>{preview.stopCount} {preview.stopCount === 1 ? "pub" : "pubs"} and one link.</>}
-          primary={<a href="#share">Send to the crew</a>}
-          secondary={<Link prefetch={false} href="/plan">Make another plan</Link>}
-        />
+        <UpcomingPlanHead planId={id} title={safeTitle} stopCount={preview.stopCount} hostName={preview.hostDisplayName} />
       )}
       {/* The plan as one card (PlanAstra 7.4): a member's cover, name, time,
           crew and three actions, before the route. Client-only, because only

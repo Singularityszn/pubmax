@@ -52,7 +52,7 @@ Rules the table obeys:
 | `/tonight` | Tonight in London | What's on across London tonight. (or: What's on near you tonight.) | Open the map | Find my pint |
 | `/social` | Social | Pubs and pints (Discover tab), otherwise Plans, photos and people | Post (a verified account), or the [signed-out action order](#social-action-order) | Find your lot |
 | `/plan` | See the [crawl planner guide](../../README.md#features) | See the same guide | See the same guide | See the same guide |
-| `/plan/[id]` | Your plan | (the plan's own name) | Send to the crew | Open the map |
+| `/plan/[id]` | The plan | (the plan's own name) | Send to the crew. A person outside the crew gets Plan your own night, or Join the crew when the address carries an invite | Make another plan. Open the map for a person outside the crew |
 | `/pal` | Your Pub Pal | Plan your night with Pub Pal | Meet your Pub Pal | Back to the map |
 | `/pal/chat` | Your Pub Pal | (the Pal's name) | the composer's own submit (Ask), beside the field; the head paints none | Back to your Pub Pal |
 | `/u/you` and `/u/[handle]` with a loaded profile ([other states](../../README.md#features)) | You (or the handle) | (the display name) | Edit profile (owner) or Follow (visitor) | Share |
