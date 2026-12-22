@@ -20,6 +20,7 @@ import { mergeTonightListingRows, type TonightOutAnswer } from "@/lib/tonightOut
 import { londonServiceDayBounds } from "@/lib/whatsOn";
 import type { LoadWhatsOnResult } from "@/lib/whatsOnStore";
 import type { ZonePintIndex } from "@/lib/zones";
+import { useIdleTabWarm } from "@/components/nav/useIdleTabWarm";
 import { useLiveClock } from "@/lib/useLiveClock";
 import { useListingBoundaryClock } from "@/lib/useListingBoundaryClock";
 import { vibesDay } from "@/lib/vibes";
@@ -36,7 +37,7 @@ import type { Route } from "next";
 import { rankTonightPicks, tonightPickGroup, tonightDistanceLine, TONIGHT_NEAR_KM, type TonightPick as Pick, type LocatedTonightPick } from "@/lib/tonightDestination";
 import { useVibesSocial } from "./useVibesSocial";
 import { useTonightPlaces } from "./useTonightPlaces";
-import OfferFinder from "./OfferFinder";
+import OfferFinder from "./LazyOfferFinder";
 import TonightDestinationPicker from "./TonightDestinationPicker";
 import { useVibesNights } from "./useVibesNights";
 import VibesPoster from "./VibesPoster";
@@ -48,6 +49,7 @@ import "./vibes.css";
 export type InitialVibesListings = { whatsOn: LoadWhatsOnResult | null; out: TonightOutAnswer; renderedAt: number };
 const LABELS = { deal: "Offers", crawls: "Pub crawls", quiz: "Pub quiz", music: "Live music", sport: "Sport", christmas: "Christmas", event: "Events" };
 type Category = keyof typeof LABELS;
+const warmOffers = () => { void OfferFinder.preload().catch(() => {}); };
 
 function category(row: Pick, selected: Category): boolean {
   if (selected === "christmas") return /christmas|festive|jumper/i.test(row.listing?.title ?? row.crawl?.title ?? "");
@@ -274,7 +276,7 @@ function PickedForYou({ retainedFields, picks, showFilters, groups, active, cate
             <Chip variant="category" popoverTarget="vibes-filter" aria-label={tag ? `Vibe: ${OPEN_CRAWL_TAG_LABELS[tag]}` : "Vibe"}>{tag ? "Vibe (1)" : "Vibe"} <ChevronDown size={14} aria-hidden="true" /></Chip>
             <Chip variant="category" aria-pressed={joinable} onClick={onJoinable}>Joinable</Chip>
             {categories.map((kind) => kind === "deal"
-              ? <Chip variant="category" key={kind} type="submit" name="view" value="offers" aria-pressed={active === kind}>{LABELS[kind]}</Chip>
+              ? <Chip variant="category" key={kind} type="submit" name="view" value="offers" onPointerDown={warmOffers} aria-pressed={active === kind}>{LABELS[kind]}</Chip>
               : <Chip variant="category" key={kind} aria-pressed={active === kind} onClick={() => onSelect(kind)}>{LABELS[kind]}</Chip>)}
           </form> : null}
           <div id="vibes-filter" className="vibesFilterPopover" popover="auto" role="dialog" aria-label="Vibe"><div className="vibesFilterHead"><h3>Vibe</h3><Button variant="ghost" popoverTarget="vibes-filter" popoverTargetAction="hide">Close</Button></div><OpenCrawlTagFilter value={tag} onChange={(value) => { onTag(value); document.getElementById("vibes-filter")?.hidePopover(); }} /></div>
@@ -327,6 +329,7 @@ export default function TonightClient({ city, to, initialListings, zoneIndex = n
   const publicListings = usePublicTonightListings();
   const { whatsOn, out } = publicListings;
   useEffect(() => { trackEvent("tonight_screen_view"); }, []);
+  useIdleTabWarm(true, warmOffers);
 
   const mates = useMemo(() => new Set(social?.userId === userId ? social?.mates : []), [social, userId]);
   const held = sameNightSeed(initialListings, baseNow);
