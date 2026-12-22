@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { __resetMemoryProfileWithdrawals } from "@/lib/accountPublicAccess.server";
 
 type Actors = { ALICE: string; BOB: string; CAROL: string; DAVE: string; BEARER_ALICE: string; BEARER_CAROL: string; BEARER_DAVE: string };
 type Dependencies = {
@@ -23,6 +24,15 @@ describe("listing RSVPs: the account, the mate and the count", () => {
     const alice = await GET(request(url, { bearer: ACTORS.BEARER_ALICE }));
     expect(alice.status).toBe(200);
     expect(await alice.json()).toEqual({ summaries: [{ occurrence, status: "going", goingCount: 2, matesGoing: ["bobpm"] }] });
+    truth(`update auth.users set banned_until=now()+interval '1 day' where id='${BOB}'`);
+    __resetMemoryProfileWithdrawals();
+    try {
+      const filtered = await (await GET(request(url, { bearer: ACTORS.BEARER_ALICE }))).json();
+      expect(filtered.summaries[0].matesGoing).toEqual([]);
+    } finally {
+      truth(`update auth.users set banned_until=null where id='${BOB}'`);
+      __resetMemoryProfileWithdrawals();
+    }
     for (const bearer of [ACTORS.BEARER_CAROL, ACTORS.BEARER_DAVE]) {
       const response = await GET(request(url, { bearer }));
       const body = await response.json();

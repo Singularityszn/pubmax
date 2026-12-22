@@ -1,5 +1,6 @@
 import "server-only";
 
+import { dropWithdrawnAuthors } from "@/lib/accountPublicAccess.server";
 import { projectFollowActivity } from "@/lib/followActivity.server";
 
 // Durable notifications / activity feed. ONE store interface, TWO implementations
@@ -141,7 +142,8 @@ export function filterDropLinkedNotifications(
   });
 }
 
-async function gatedInbox(dtos: NotificationDTO[], recipientHandle: string): Promise<Inbox> {
+async function gatedInbox(rows: NotificationDTO[], recipientHandle: string): Promise<Inbox> {
+  const dtos = await dropWithdrawnAuthors(rows, (row) => row.actorHandle);
   const dropIds = dtos
     .filter((n) => isDropLinkedKind(n.kind) && n.subjectRef)
     .map((n) => n.subjectRef as string);
@@ -219,7 +221,7 @@ const supabaseNotificationsStore: NotificationsStore = {
       const dtos = (data ?? [])
         .map((r) => toDTO(r as Record<string, unknown>))
         .filter((d): d is NotificationDTO => d !== null);
-      return gatedInbox(dtos, key);
+      return await gatedInbox(dtos, key);
     } catch (err) {
       console.error(
         "[notifications] list failed — returning empty inbox:",

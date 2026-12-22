@@ -2,6 +2,7 @@ import "server-only";
 
 import { createHmac, timingSafeEqual } from "node:crypto";
 
+import { dropWithdrawnAuthors } from "@/lib/accountPublicAccess.server";
 import { memorySocialPostTags, socialPostFromRow, type SocialPostActor } from "@/lib/socialPostStore";
 import {
   socialPostDTO,
@@ -145,18 +146,23 @@ export function createSocialPostConsentStore(): SocialPostConsentStore {
   return {
     async approvedTags(viewer, postIds) {
       if (postIds.length === 0) return new Map();
-      if (selectStore(true, false)) return memorySocialPostTags.approved(viewer, postIds);
+      const approved = selectStore(true, false)
+        ? [...await memorySocialPostTags.approved(viewer, postIds)]
+          .flatMap(([postId, tags]) => tags.map(({ handle }) => ({ postId, handle })))
+        : rows(await rpc("read_social_post_tags_many", {
+          p_viewer: viewer?.profileId ?? null,
+          p_post_ids: postIds,
+        })).map((item) => {
+          if (typeof item.post_id !== "string" || typeof item.handle !== "string") {
+            throw new SocialPostConsentStoreError("Social consent data is unavailable.");
+          }
+          return { postId: item.post_id, handle: item.handle };
+        });
       const result = new Map<string, SocialPostTag[]>();
-      for (const item of rows(await rpc("read_social_post_tags_many", {
-        p_viewer: viewer?.profileId ?? null,
-        p_post_ids: postIds,
-      }))) {
-        if (typeof item.post_id !== "string" || typeof item.handle !== "string") {
-          throw new SocialPostConsentStoreError("Social consent data is unavailable.");
-        }
-        const tags = result.get(item.post_id) ?? [];
-        tags.push({ handle: item.handle });
-        result.set(item.post_id, tags);
+      for (const { postId, handle } of await dropWithdrawnAuthors(approved, (tag) => tag.handle)) {
+        const tags = result.get(postId) ?? [];
+        tags.push({ handle });
+        result.set(postId, tags);
       }
       return result;
     },

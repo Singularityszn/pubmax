@@ -7,14 +7,19 @@ const state = vi.hoisted(() => ({
 
 vi.mock("@/lib/supabase", () => {
   const admin = () => ({
-    rpc: async (name: string, input: Record<string, unknown>) => {
+    rpc: (name: string, input: Record<string, unknown>) => {
+      if (name === "public_withdrawn_profiles") {
+        const page = { order: () => page, range: async () => ({ data: state.rows.get(name) ?? [], error: null }) };
+        return page;
+      }
       state.calls.push({ name, input });
-      return { data: state.rows.get(name) ?? [], error: null };
+      return Promise.resolve({ data: state.rows.get(name) ?? [], error: null });
     },
   });
-  return { requireSupabaseAdmin: admin, requireDynamicSupabaseAdmin: admin, isSupabaseConfigured: () => true };
+  return { getSupabaseAdmin: admin, requireSupabaseAdmin: admin, requireDynamicSupabaseAdmin: admin, isSupabaseConfigured: () => true };
 });
 
+import { __resetMemoryProfileWithdrawals } from "@/lib/accountPublicAccess.server";
 import { createSocialPostConsentStore } from "@/lib/socialPostConsentStore";
 
 const viewer = { accountId: "account-a", profileId: "profile-a", handle: "alice" };
@@ -22,6 +27,7 @@ const viewer = { accountId: "account-a", profileId: "profile-a", handle: "alice"
 beforeEach(() => {
   state.rows = new Map();
   state.calls = [];
+  __resetMemoryProfileWithdrawals();
 });
 
 describe("Social post consent and private read store", () => {
@@ -48,6 +54,16 @@ describe("Social post consent and private read store", () => {
       name: "read_social_post_tags_many",
       input: { p_viewer: "profile-a", p_post_ids: ["post-a", "post-b"] },
     });
+  });
+
+  it("applies the feed's account filter to tags", async () => {
+    state.rows.set("read_social_post_tags_many", [
+      { post_id: "post-a", proposal_id: "proposal-a", handle: "bob" },
+      { post_id: "post-a", proposal_id: "proposal-b", handle: "carol" },
+    ]);
+    state.rows.set("public_withdrawn_profiles", [{ profile_id: "profile-c", handle: "carol" }]);
+    expect(await createSocialPostConsentStore().approvedTags(viewer, ["post-a"]))
+      .toEqual(new Map([["post-a", [{ handle: "bob" }]]]));
   });
 
   it("reauthorises each media read and exposes no object key on denial", async () => {

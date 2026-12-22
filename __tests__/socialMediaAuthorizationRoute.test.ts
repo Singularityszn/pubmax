@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
+import { __resetMemoryProfileWithdrawals } from "@/lib/accountPublicAccess.server";
 import { GET } from "@/app/api/social/media/[mediaId]/route";
 import { GET as readStories } from "@/app/api/social/stories/route";
 import { POST as createSocialPost } from "@/app/api/social/posts/route";
@@ -22,6 +23,7 @@ const JPEG = new Uint8Array([255, 216, 255, 224, 1, 2, 3, 255, 217]);
 const state = {
   authorized: true, staffActive: true, limited: false,
   imageState: "valid" as "valid" | "missing" | "corrupt", paths: [] as string[],
+  filtered: [] as string[], filterFails: false,
 };
 
 // GoTrue's refresh-token rules (supabase.com/docs/guides/auth/sessions): a
@@ -96,7 +98,11 @@ const fixtureFetch: typeof fetch = async (input, init) => {
   if (url.pathname === "/rest/v1/private_account_identities") return json([{ date_of_birth: "1990-01-01" }]);
   if (url.pathname === "/rest/v1/adult_self_assertions") return json([]);
   if (url.pathname === "/rest/v1/rpc/check_rate_limit") return json(state.limited);
-  if (url.pathname === "/rest/v1/rpc/public_withdrawn_profiles") return json([]);
+  if (url.pathname === "/rest/v1/rpc/public_withdrawn_profiles") {
+    return state.filterFails ? json({ message: "unavailable" }, 500)
+      : json(state.filtered.map((handle) => ({ profile_id: PROFILE_ID, handle })));
+  }
+  if (state.filterFails && url.pathname === "/rest/v1/profile_handle_aliases") return json({ message: "unavailable" }, 500);
   if (url.pathname === "/rest/v1/rpc/read_social_post_media") {
     const body = JSON.parse(String(init?.body)) as { p_viewer: string | null; p_media_id: string };
     expect(body).toEqual({ p_viewer: PROFILE_ID, p_media_id: MEDIA_ID });
@@ -135,6 +141,9 @@ beforeEach(() => {
   state.limited = false;
   state.imageState = "valid";
   state.paths = [];
+  state.filtered = [];
+  state.filterFails = false;
+  __resetMemoryProfileWithdrawals();
   vi.stubEnv("SUPABASE_URL", "https://social-media.test");
   vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "fixture-key");
   vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://social-media.test");
@@ -164,6 +173,18 @@ it("serves story bytes only while the signed-in viewer still has access", async 
   const denied = await readStories(request());
   expect(denied.status).toBe(404);
   expect(await denied.json()).toEqual(await signedOut.json());
+  expect(state.paths.some((path) => path.startsWith("/storage/"))).toBe(false);
+});
+
+it("applies the feed's account filter to stories and refuses when it cannot be read", async () => {
+  const url = `https://pubmaxx.test/api/social/stories?story=${MEDIA_ID}&asset=media`;
+  const request = () => new Request(url, { headers: { Authorization: "Bearer fixture-user-token" } });
+  state.filtered = ["alice"];
+  expect((await readStories(request())).status).toBe(404);
+
+  __resetMemoryProfileWithdrawals();
+  state.filterFails = true;
+  expect((await readStories(request())).status).toBe(503);
   expect(state.paths.some((path) => path.startsWith("/storage/"))).toBe(false);
 });
 
