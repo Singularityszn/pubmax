@@ -1694,7 +1694,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
     [openPlanning, selectVenue],
   );
 
-  const { replaceRoute, leaveMap, replaceRouteQuestion } = useReplaceRouteQuestion({ builtIds, activeCrawl, syncUrl: syncLandedCrawlContext });
+  const { replaceRoute, leaveMap, planLoaded, replaceRouteQuestion } = useReplaceRouteQuestion({ builtIds, activeCrawl, syncUrl: syncLandedCrawlContext });
   useEffect(() => {
     const request = pendingNearMeRequest;
     if (request && !request.isCurrent()) return;
@@ -2759,6 +2759,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
     if (lane !== DEFAULT_DRINK_LANE) setFavoritePintState(null);
     setFilters((current) => applyDrinkLane({ ...current, query: withoutSearchDrinkWords(current.query) }, lane === "other" ? DEFAULT_DRINK_LANE : lane, { clearRefinements: true }));
     setAltStyle("pint");
+    planLoaded(ids);
     activateGeneratedPlan(generated.context.nightArea, ids, unpricedPlanDrink(generated.context));
     markPalRouteActivation();
     setActiveCrawl(null);
@@ -2768,7 +2769,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
         daypart: generated.context.daypart,
       });
     }
-  }, [setFavoritePintState, activateGeneratedPlan, changeExperienceLens, setActiveCrawl, setAltStyle, setFilters]);
+  }, [setFavoritePintState, activateGeneratedPlan, planLoaded, changeExperienceLens, setActiveCrawl, setAltStyle, setFilters]);
   const activeNightAreaSlug = nightAreaSlugOf(activeNightArea);
   const mobileShellState: MobileShellState = {
     overlay: coordinatedMobileOverlay,
@@ -3865,7 +3866,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
   function renderMapStageFooter() {
     return (
       <>
-      {supportsFairPint(cityId) ? <FairPintMapBridge position={readerPosition} venueDataReady={venueDataReady && !venueIndexFailed} standDown={mapSoftRetryActive} bounds={mapBounds ?? boundsForOpeningView(initialMapView)} center={mapViewport.center} onRoute={(area, ids, rows) => { mergeSlimVenues(rows); activateGeneratedPlan(area, ids); }} onCommit={(maxPrice) => setFilters((held) => ({ ...held, maxPrice }))} /> : showMapArrivalCard ? <MapArrivalCard onUseLocation={useLocationFromArrivalCard} onChooseArea={() => openChooseArea(null, true)} /> : null}
+      {supportsFairPint(cityId) ? <FairPintMapBridge position={readerPosition} venueDataReady={venueDataReady && !venueIndexFailed} standDown={mapSoftRetryActive} bounds={mapBounds ?? boundsForOpeningView(initialMapView)} center={mapViewport.center} onRoute={(area, ids, rows) => { mergeSlimVenues(rows); planLoaded(ids); activateGeneratedPlan(area, ids); }} onCommit={(maxPrice) => setFilters((held) => ({ ...held, maxPrice }))} /> : showMapArrivalCard ? <MapArrivalCard onUseLocation={useLocationFromArrivalCard} onChooseArea={() => openChooseArea(null, true)} /> : null}
       <ChooseAreaDesktopDialog
         open={!mobileViewport && (mapOverlay === "choose-area" || mapOverlay === "area")}
         area={mapOverlay === "area"}

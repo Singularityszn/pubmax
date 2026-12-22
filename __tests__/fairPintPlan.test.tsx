@@ -2,6 +2,7 @@
 import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
+import { MAP_ROUTE_DOOR_EVENT, type MapRouteDoor } from "@/lib/mapRouteDoor";
 import { useFairPintPlan, warmFairPintTime } from "@/components/map/fairpint/useFairPintPlan";
 import FairPintResultFallback from "@/components/map/fairpint/FairPintResultFallback";
 import type { FairPintGenerated } from "@/lib/fairPint";
@@ -47,6 +48,27 @@ it("keeps the last route but rejects a cleared first-pint time", async () => {
   await act(async () => { await hook.changeStart(""); });
   expect(hook!.start).toBe(""); expect(hook!.state.last).toBe(route); expect(hook!.state.error).not.toBe("");
   expect(fetcher).toHaveBeenCalledTimes(1);
+  act(() => root.unmount());
+});
+
+it("keeps the start time with the route when the reader keeps their route", async () => {
+  const fetcher = vi.fn().mockResolvedValue(Response.json(generated("first")));
+  vi.stubGlobal("fetch", fetcher);
+  let hook: ReturnType<typeof useFairPintPlan>;
+  function Host() { hook = useFairPintPlan("london", "camden", () => {}); return null; }
+  const root = createRoot(document.createElement("div")); act(() => root.render(createElement(Host)));
+  await act(async () => { await hook.draw(550); });
+  const { start } = hook!;
+  let door: MapRouteDoor | undefined;
+  const ask = (event: Event) => { event.preventDefault(); door = (event as CustomEvent<MapRouteDoor>).detail; };
+  window.addEventListener(MAP_ROUTE_DOOR_EVENT, ask, { once: true });
+  const later = new Date(new Date(`${start}:00Z`).getTime() + 3600000).toISOString().slice(0, 16);
+  await act(async () => { hook.editStart(later); await hook.changeStart(later); });
+  expect(hook!.start).toBe(start);
+  expect(fetcher).toHaveBeenCalledTimes(1);
+  await act(async () => door!.go());
+  expect(hook!.start).toBe(later);
+  expect(fetcher).toHaveBeenCalledTimes(2);
   act(() => root.unmount());
 });
 

@@ -2,6 +2,7 @@ import { holdFairPintDraw } from "@/lib/mapFirstVisitArrivalGate";
 import { startTransition, useEffect, useReducer, useRef, useState } from "react";
 import { fairPintRequest, transitionFairPintPlan } from "@/lib/fairPintTransitions";
 import type { FairPintGenerated } from "@/lib/fairPint";
+import { leaveMapRoute, NEW_PLAN } from "@/lib/mapRouteDoor";
 import { readApiJson, errorMessageFrom } from "@/lib/apiErrorMessage";
 import { priceEvidenceUsableForCeiling } from "@/lib/planRouteEvidence";
 let timeModule: typeof import("@/lib/planIntake") | null = null;
@@ -137,18 +138,19 @@ export function useFairPintPlan(cityId: string, area: string, onGenerated: (valu
     const timer = setTimeout(() => setRetryReady(state.retryAt), Math.max(0, state.retryAt - Date.now()));
     return () => clearTimeout(timer);
   }, [state.retryAt]);
+  const editStart = (value: string) => {
+    pending.current?.abort();
+    sequence.current++;
+    routePending.current = null;
+    releaseDrawing();
+    setStart(value);
+    if (value === state.last?.start) dispatch({ type: "restore" });
+  };
   return {
     state,
     start,
     lineReady,
-    editStart: (value: string) => {
-      pending.current?.abort();
-      sequence.current++;
-      routePending.current = null;
-      releaseDrawing();
-      setStart(value);
-      if (value === state.last?.start) dispatch({ type: "restore" });
-    },
+    editStart,
     retrying: state.retryAt > retryReady,
     draw,
     back: () => {
@@ -159,10 +161,22 @@ export function useFairPintPlan(cityId: string, area: string, onGenerated: (valu
       dispatch({ type: "back" });
     },
     changeStart: (value: string) => {
-      setStart(value);
-      return state.last
-        ? draw(state.last.pence, value, state.last.generated.inferredContext.nightArea ?? area)
-        : Promise.resolve();
+      const { last } = state;
+      if (!last) {
+        setStart(value);
+        return Promise.resolve();
+      }
+      // A kept route keeps its own start time.
+      editStart(last.start);
+      let drawn = Promise.resolve();
+      leaveMapRoute({
+        name: NEW_PLAN,
+        go: () => {
+          setStart(value);
+          drawn = draw(last.pence, value, last.generated.inferredContext.nightArea ?? area);
+        },
+      });
+      return drawn;
     },
   };
 }

@@ -9,6 +9,9 @@ function mapHoldsRoute(door: MapRouteDoor | null): boolean {
     && !window.dispatchEvent(new CustomEvent(MAP_ROUTE_DOOR_EVENT, { cancelable: true, detail: door }));
 }
 
+/** The question's name for a route that a planner makes. Making it again over its own untouched stops does not ask. */
+export const NEW_PLAN = "A new plan";
+
 /** Goes at once, unless the open map holds a route the reader made. The map then asks first. */
 export function leaveMapRoute(door: MapRouteDoor): void {
   if (!mapHoldsRoute(door)) door.go();

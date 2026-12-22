@@ -8,7 +8,7 @@ import { useReplaceRouteQuestion } from "@/components/map/pubmap/useReplaceRoute
 import { useCrawlUrlSync } from "@/components/map/useCrawlUrl";
 import { currentCameraRequestToken, isLatestCameraRequest } from "@/lib/cameraIntent";
 import { curatedCrawls, type CuratedCrawl } from "@/lib/curatedCrawls";
-import { leaveMapRoute, stayOnMapRoute } from "@/lib/mapRouteDoor";
+import { leaveMapRoute, NEW_PLAN, stayOnMapRoute } from "@/lib/mapRouteDoor";
 import { questionEntryState, readEntriesAboveRoot, stampMapSurfaceHistory } from "@/lib/mapSurfaceHistory";
 import { initialFilters } from "@/lib/venues";
 
@@ -22,7 +22,7 @@ async function press(builtIds: string[], activeCrawl: CuratedCrawl | null, first
   const onLoad = vi.fn();
   function Door() {
     const [stops, setStops] = useState(builtIds);
-    const { replaceRoute, leaveMap, replaceRouteQuestion } = useReplaceRouteQuestion({
+    const { replaceRoute, leaveMap, planLoaded, replaceRouteQuestion } = useReplaceRouteQuestion({
       builtIds: stops, activeCrawl,
       syncUrl: useCrawlUrlSync(useMemo(() => ({ mode: "build", filters: initialFilters, builtIds: stops, selectedVenueId: "" }), [stops])),
     });
@@ -33,6 +33,7 @@ async function press(builtIds: string[], activeCrawl: CuratedCrawl | null, first
       <button onClick={() => near(["n3", "n4"])}>Near, further on</button>
       <button onClick={() => leaveMap("Leeds", () => onLoad("Leeds"))}>Leeds</button>
       <button onClick={() => leaveMap(null, () => onLoad("London"))}>London, open now</button>
+      <button onClick={() => leaveMapRoute({ name: NEW_PLAN, go: () => { onLoad("Plan"); planLoaded(["p1", "p2"]); setStops(["p1", "p2"]); } })}>Plan</button>
       <button onClick={() => setStops((held) => [...held, `added-${held.length}`])}>Add stop</button>
       {replaceRouteQuestion}
     </>;
@@ -92,6 +93,19 @@ it("Back closes the question alone and keeps the route, at every door", async ()
   await act(async () => button("Walk")!.click());
   await answer(() => window.history.back());
   expect(onLoad).not.toHaveBeenCalled();
+});
+
+it("asks before a plan replaces a route the reader made, and not over its own untouched stops", async () => {
+  const onLoad = await press(["a"], null, "Plan");
+  expect(question()?.textContent).toContain("A new plan replaces your 1 stop.");
+  await answer(() => button("Replace my route")!.click());
+  await act(async () => button("Plan")!.click());
+  expect(onLoad).toHaveBeenCalledTimes(2);
+  await act(async () => button("Add stop")!.click());
+  await act(async () => button("Plan")!.click());
+  expect(question()?.textContent).toContain("A new plan replaces your 3 stops.");
+  await answer(() => button("Keep my route")!.click());
+  expect(onLoad).toHaveBeenCalledTimes(2);
 });
 
 it("a stop added just before the question, or under it, stays in the address", async () => {
