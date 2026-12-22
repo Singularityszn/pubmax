@@ -6,17 +6,28 @@
   // A pub link opens on London for several seconds before the app can show the
   // pub. This card names the pub and its pint until the app opens its sheet.
   async function showLinkedPub(id) {
+    let ended = false;
+    // Once the sheet has opened, this pub is never announced again.
+    const seen = new MutationObserver(() => { if (document.querySelector(".mapDrawer")) clear(); });
+    const limit = setTimeout(clear, 20_000);
+    function clear() {
+      seen.disconnect();
+      clearTimeout(limit);
+      ended = true;
+      document.querySelector(".mapOpeningPub")?.replaceChildren();
+    }
+    seen.observe(document.body, { childList: true });
+
     const response = await fetch(`/api/map-search?${new URLSearchParams({ opening: "1", sel: id })}`, { priority: "high" });
     const pub = response.ok ? (await response.json()).results[0] : null;
     const card = document.querySelector(".mapOpeningPub");
-    const sheet = () => document.querySelector(".mapDrawer");
-    if (!pub || !card || sheet()) return;
+    if (ended || !pub || !card) return;
     const link = document.createElement("a");
     link.href = pub.href;
     const name = document.createElement("div");
     name.textContent = pub.name;
     const area = document.createElement("span");
-    area.textContent = [pub.area, "Opening on the map…"].filter(Boolean).join(" · ");
+    area.textContent = [pub.area, "Loading the map…"].filter(Boolean).join(" · ");
     name.append(area);
     link.append(name);
     if (pub.price) {
@@ -26,19 +37,11 @@
       link.append(price);
     }
     card.replaceChildren(link);
-    const clear = () => {
-      seen.disconnect();
-      clearTimeout(limit);
-      card.replaceChildren();
-    };
-    const seen = new MutationObserver(() => { if (sheet()) clear(); });
-    seen.observe(document.body, { childList: true });
-    const limit = setTimeout(clear, 20_000);
   }
 
   if (location.search) {
     const id = new URLSearchParams(location.search).get("sel");
-    if (id && /^venue-[a-z0-9]+$/.test(id)) void showLinkedPub(id).catch(() => {});
+    if (id && /^venue-[a-z0-9]+$/.test(id) && matchMedia("(max-width: 640px)").matches) void showLinkedPub(id).catch(() => {});
     return;
   }
 
