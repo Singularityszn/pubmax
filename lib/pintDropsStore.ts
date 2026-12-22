@@ -40,7 +40,8 @@ import {
 } from "@/lib/identityHandleStore";
 import { droppingHeldPrices } from "@/lib/heldLoggedPrices";
 import { log } from "@/lib/log";
-import { loadVenueAliasResolver, storedVenueIds } from "@/lib/venueAliases";
+import { oneKeyPerAccount } from "@/lib/oneKeyPerAccount.server";
+import { requireVenueAliasResolver, storedVenueIds } from "@/lib/venueAliases";
 import { demoDropsFor, demoPintDrops, demoPintDropsForCity } from "@/lib/pintDropSeeds";
 import { forgetSignedUrls, resolveStorageUrl, resolveStorageUrlsBatch } from "@/lib/pintDropPhotoUrls.server";
 import {
@@ -740,7 +741,7 @@ function dropWithdrawnFromViewer<T extends { handle: string }>(
 
 /** Each stored id of the requested venues, mapped to the requested id it answers for. */
 async function requestedIdByStoredId(venueIds: Iterable<string>): Promise<Map<string, string>> {
-  const aliases = await loadVenueAliasResolver();
+  const aliases = await requireVenueAliasResolver();
   const requestedOf = new Map<string, string>();
   for (const venueId of venueIds) {
     for (const storedId of aliases.storedIds(venueId)) {
@@ -972,7 +973,7 @@ export const memoryPintDropStore: PintDropStore = {
         canViewOnPublicSurface(d, viewer) &&
         (!author || matchesAuthorFilter(d, author.current, viewer)),
     );
-    const published = await dropWithdrawnFromViewer(permitted, viewer);
+    const published = await oneKeyPerAccount(await dropWithdrawnFromViewer(permitted, viewer));
     return {
       drops: newestFirstCapped(published).map((d) => toDTO(withVerifiedReportCount(d))),
       complete: rows.length < MAX_PUBLIC_DROPS,
@@ -1043,10 +1044,10 @@ export const memoryPintDropStore: PintDropStore = {
     return grantPintDropReceipt(id);
   },
   async listConfirmationCandidates(venueId) {
-    return (await storedVenueIds(venueId))
+    return oneKeyPerAccount((await storedVenueIds(venueId))
       .flatMap((id) => listVisiblePintDrops(id))
       .filter((d) => d.priceGbp !== null && isPubliclyReadableDrop(d))
-      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt)));
   },
   async confirm(ids, confirmation, now = Date.now()) {
     let wrote = false;
@@ -1766,7 +1767,7 @@ const durablePintDropStore: PintDropStore = {
       .filter((d) => venueId || dropMatchesCityScope(d.venueId, cityId))
       .filter((d) => canViewOnPublicSurface(d, viewer))
       .filter((d) => !author || matchesAuthorFilter(d, author.current, viewer));
-    const published = await dropWithdrawnFromViewer(permitted, viewer);
+    const published = await oneKeyPerAccount(await dropWithdrawnFromViewer(permitted, viewer));
     const capped = newestFirstCapped(published);
     return {
       drops: await toDTOsWithBatchedPhotos(capped),
@@ -1947,7 +1948,7 @@ const durablePintDropStore: PintDropStore = {
         .limit(KEYSET_PAGE);
       return cursor === null ? query : query.gt("id", cursor);
     })).map(pintDropFromRow);
-    return rows.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    return oneKeyPerAccount(rows.sort((a, b) => b.createdAt.localeCompare(a.createdAt)));
   },
 
   /**

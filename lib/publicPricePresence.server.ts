@@ -14,22 +14,23 @@ import type { PublicPricePresence } from "@/lib/publicPricePresence";
 export async function readPublicPricePresence(venueIds: readonly string[]): Promise<Record<string, PublicPricePresence>> {
   const result = Object.fromEntries(venueIds.map((id) => [id, "unknown" as PublicPricePresence]));
   try {
-    const aliases = await loadVenueAliasResolver();
-    if (aliases.status !== "ready") return result;
+    // A log at a joined pin counts for its pub. A listed price stays with the id it was published for.
+    const [aliases, published] = await Promise.all([loadVenueAliasResolver(), loadVenueAliasResolver({ joined: false })]);
+    if (aliases.status !== "ready" || published.status !== "ready") return result;
     if (!venueIds.length) return result;
     const [logged, bundle] = await Promise.allSettled([
       readLoggedPintVenueIds(venueIds),
       ukPriceBundleRowsByVenue(),
     ]);
     await Promise.all(venueIds.map(async (id) => {
-      const keys = aliases.storedIds(id);
+      const keys = published.storedIds(id);
       if ((logged.status === "fulfilled" && logged.value.has(aliases.canonical(id)))
         || keys.some((key) => bundle.status === "fulfilled" && bundle.value.byVenue.get(key)?.some((row) => isRecordedPintPrice(row)))) {
         result[id] = "present";
         return;
       }
       try {
-        const detail = await lookupVenueDetail(aliases.canonical(id));
+        const detail = await lookupVenueDetail(published.canonical(id));
         if (detail.status !== "found" && detail.status !== "retired") return;
         if (detail.venue.cheapestPrice !== null) {
           result[id] = "present";

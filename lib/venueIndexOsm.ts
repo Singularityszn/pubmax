@@ -46,7 +46,7 @@ async function attachCityOsmIds(
     const raw = await fs.readFile(/* turbopackIgnore: true */ sourcePath, "utf8");
     const pubs = JSON.parse(raw)?.pubs;
     if (!Array.isArray(pubs)) return false;
-    const aliases = await loadVenueAliasResolver();
+    const aliases = await loadVenueAliasResolver({ joined: false });
     const londonVenues =
       cityId === "london"
         ? [...index.values()].map(({ venue }) => ({

@@ -52,7 +52,7 @@ import { storedVenueName } from "@/lib/storedVenueRef";
 import { WANT_TO_VISIT_LIST } from "@/lib/savedListPolicy";
 import { savedPubsStore } from "@/lib/savedPubsStore";
 import { requireSupabaseAdmin } from "@/lib/supabase";
-import { loadVenueAliasResolver, venueAliasesReady } from "@/lib/venueAliases";
+import { requireVenueAliasResolver } from "@/lib/venueAliases";
 import { resolveStoredVenue } from "@/lib/venueIndex";
 import { wantedStore } from "@/lib/wantedStore";
 
@@ -737,8 +737,7 @@ export function defaultPassportDeps(): PassportDeps {
     venue: venueFacts,
     async venueAliases() {
       // Unread alias files would treat a merged pub's two ids as two pubs.
-      if (!(await venueAliasesReady())) throw new Error("venue aliases unavailable");
-      return (await loadVenueAliasResolver()).canonical;
+      return (await requireVenueAliasResolver()).canonical;
     },
     async heritageDateLabel(venueId) {
       const pubs = await loadHistoricPubs();
