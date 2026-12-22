@@ -29,7 +29,7 @@ describe("area-news refresh job", () => {
   it("publishes collected facts without searching again after the candidate limit", async () => {
     const searchFn = vi.fn()
       .mockResolvedValueOnce([
-        { url: "https://news.example/current", published_at: "2026-08-27T09:00:00Z" },
+        { url: "https://catererlicensee.com/current", published_at: "2026-08-27T09:00:00Z" },
       ])
       .mockRejectedValue(new Error("provider unavailable"));
     const writeDataset = vi.fn();
@@ -39,7 +39,7 @@ describe("area-news refresh job", () => {
       maxCandidates: 1,
       searchFn,
       fetchFn: vi.fn().mockResolvedValue({
-        url: "https://news.example/current",
+        url: "https://catererlicensee.com/current",
         published_at: "2026-08-27T09:00:00Z",
         content: factContent("Current opening", "The page states this fact."),
       }),
@@ -79,7 +79,7 @@ describe("area-news refresh job", () => {
       now: NOW,
       queries: ["slow"],
       operationTimeoutMs: 1,
-      searchFn: vi.fn().mockResolvedValue([{ url: "https://news.example/slow" }]),
+      searchFn: vi.fn().mockResolvedValue([{ url: "https://catererlicensee.com/slow" }]),
       fetchFn: vi.fn((_url: string, options?: Record<string, unknown>) => {
         receivedSignal = options?.signal as AbortSignal | undefined;
         return new Promise<never>(() => {});
@@ -96,10 +96,10 @@ describe("area-news refresh job", () => {
     const searchFn = vi.fn(async (query: string) =>
       query === "first"
         ? [
-            { url: "https://news.example/old", published_at: "2026-08-20T09:00:00Z" },
-            { url: "https://news.example/new", published_at: "2026-08-27T09:00:00Z" },
+            { url: "https://catererlicensee.com/old", published_at: "2026-08-20T09:00:00Z" },
+            { url: "https://catererlicensee.com/new", published_at: "2026-08-27T09:00:00Z" },
           ]
-        : [{ url: "https://news.example/new", published_at: "2026-08-27T09:00:00Z" }],
+        : [{ url: "https://catererlicensee.com/new", published_at: "2026-08-27T09:00:00Z" }],
     );
     const fetchFn = vi.fn(async (url: string) => ({
       url,
@@ -133,8 +133,8 @@ describe("area-news refresh job", () => {
       queries: ["one"],
       knownAreas: new Set(["soho"]),
       searchFn: vi.fn().mockResolvedValue([
-        { url: "https://news.example/one", published_at: "2026-08-27T08:00:00Z" },
-        { url: "https://news.example/two", published_at: "2026-08-27T09:00:00Z" },
+        { url: "https://catererlicensee.com/one", published_at: "2026-08-27T08:00:00Z" },
+        { url: "https://catererlicensee.com/two", published_at: "2026-08-27T09:00:00Z" },
       ]),
       fetchFn: vi.fn().mockImplementation(async (url: string) => ({
         url,
@@ -146,7 +146,7 @@ describe("area-news refresh job", () => {
     });
 
     expect(snapshot.entries).toHaveLength(2);
-    expect(snapshot.entries.map((entry: { title: string }) => entry.title)).toEqual([
+    expect(snapshot.entries.map((entry: { title: string }) => entry.title).sort()).toEqual([
       "Golden Lion (Soho) First opening",
       "Golden Lion (Soho) Second opening",
     ]);
@@ -172,10 +172,10 @@ describe("area-news refresh job", () => {
       queries: ["one"],
       knownAreas: new Set(["soho"]),
       searchFn: vi.fn().mockResolvedValue([
-        { url: "https://news.example/current", published_at: "2026-08-28T08:00:00Z" },
+        { url: "https://catererlicensee.com/current", published_at: "2026-08-28T08:00:00Z" },
       ]),
       fetchFn: vi.fn().mockResolvedValue({
-        url: "https://news.example/current",
+        url: "https://catererlicensee.com/current",
         published_at: "2026-08-28T08:00:00Z",
         content: factContent("Current opening", "The page states this current fact."),
       }),
@@ -193,6 +193,36 @@ describe("area-news refresh job", () => {
       "area-news-current-machine-row",
       "old-row",
     ]);
+  });
+
+  it("asks only for pages of a registered publisher and drops a page that led elsewhere", async () => {
+    const fetchFn = vi.fn(async (url: string) => ({
+      url: url.endsWith("moved") ? "https://news.example/moved" : url,
+      published_at: "2026-08-27T09:00:00Z",
+      content: factContent("Current opening", "The page states this fact."),
+    }));
+    const snapshot = await refreshAreaNews({
+      now: NOW,
+      queries: ["one"],
+      knownAreas: new Set(["soho"]),
+      searchFn: vi.fn().mockResolvedValue([
+        { url: "https://news.example/current" },
+        { url: "https://catererlicensee.com.news.example/current" },
+        { url: "https://catererlicensee.com/wp-admin/post.php" },
+        { url: "http://catererlicensee.com/current" },
+        { url: "https://catererlicensee.com/moved" },
+        { url: "https://catererlicensee.com/current" },
+      ]),
+      fetchFn,
+      writeDataset: vi.fn(),
+      logger: vi.fn(),
+    });
+
+    expect(fetchFn.mock.calls.map(([url]) => url)).toEqual([
+      "https://catererlicensee.com/moved",
+      "https://catererlicensee.com/current",
+    ]);
+    expect(snapshot.entries.map((entry) => entry.sourceUrl)).toEqual(["https://catererlicensee.com/current"]);
   });
 
   it("fails without writing when search fails or produces no valid facts", async () => {
@@ -229,14 +259,14 @@ describe("area-news refresh job", () => {
         now: NOW,
         queries: ["one"],
         searchFn: vi.fn().mockResolvedValue([
-          { url: "https://news.example/broken", published_at: "2026-08-27T08:00:00Z" },
-          { url: "https://news.example/good", published_at: "2026-08-26T08:00:00Z" },
+          { url: "https://catererlicensee.com/broken", published_at: "2026-08-27T08:00:00Z" },
+          { url: "https://catererlicensee.com/good", published_at: "2026-08-26T08:00:00Z" },
         ]),
         fetchFn: vi
           .fn()
           .mockRejectedValueOnce(new Error("provider timeout"))
           .mockResolvedValueOnce({
-            url: "https://news.example/good",
+            url: "https://catererlicensee.com/good",
             published_at: "2026-08-26T08:00:00Z",
             content: factContent("Usable opening", "The page states this usable fact."),
           }),

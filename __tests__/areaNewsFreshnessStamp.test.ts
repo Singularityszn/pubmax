@@ -73,10 +73,10 @@ describe("area_news freshness stamp", () => {
       queries: ["one"],
       knownAreas: new Set(["soho"]),
       searchFn: vi.fn().mockResolvedValue([
-        { url: "https://news.example/current", published_at: "2026-08-28T08:00:00Z" },
+        { url: "https://catererlicensee.com/current", published_at: "2026-08-28T08:00:00Z" },
       ]),
       fetchFn: vi.fn().mockResolvedValue({
-        url: "https://news.example/current",
+        url: "https://catererlicensee.com/current",
         published_at: "2026-08-28T08:00:00Z",
         content: JSON.stringify({
           area: "soho",

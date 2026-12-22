@@ -2,6 +2,7 @@ import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
+import { isHarvestableAreaNewsUrl } from "../lib/harvest/sourcePolicy.ts";
 import {
   KNOWN_AREA_SLUGS,
   areaNewsExtractPrompt,
@@ -42,12 +43,6 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const DEFAULT_MAX_RESULTS = 8;
 const DEFAULT_MAX_CANDIDATES = 36;
 const DEFAULT_OPERATION_TIMEOUT_MS = 30_000;
-const SECONDARY_SOURCE_HOSTS = new Set([
-  "newsarchyuk.com",
-  "sylhetmirror.com",
-  "wesearch.press",
-  "worldbillionaireday.com",
-]);
 
 function dateOnly(time) {
   return new Date(time).toISOString().slice(0, 10);
@@ -193,19 +188,11 @@ async function collectCandidates({ queries, env, searchFn, logger, publishedAfte
 
     for (const result of results) {
       if (candidates.length >= maxCandidates) break;
-      let parsed;
-      try {
-        parsed = new URL(result?.url);
-        if (parsed.protocol !== "https:") throw new Error("source is not https");
-        if (SECONDARY_SOURCE_HOSTS.has(parsed.hostname.toLowerCase())) {
-          logger(`DROP ${parsed.toString()}: secondary copy of a primary source`);
-          continue;
-        }
-      } catch {
-        logger(`DROP search result without an https URL: ${String(result?.url ?? "")}`);
+      if (!isHarvestableAreaNewsUrl(result?.url)) {
+        logger(`DROP ${String(result?.url ?? "")}: not a page of a registered news publisher`);
         continue;
       }
-      const sourceUrl = parsed.toString();
+      const sourceUrl = new URL(result.url).toString();
       if (seenUrls.has(sourceUrl)) continue;
       seenUrls.add(sourceUrl);
       candidates.push({ result, sourceUrl });
@@ -228,6 +215,11 @@ async function collectFreshEntries({ candidates, env, fetchFn, logger, nowTime, 
     } catch (error) {
       fetchFailures += 1;
       logger(`FETCH FAILED ${sourceUrl}: ${errorMessage(error)}`);
+      continue;
+    }
+
+    if (page?.url && !isHarvestableAreaNewsUrl(page.url)) {
+      logger(`DROP ${sourceUrl}: it led to ${page.url}, which is not a page of a registered news publisher`);
       continue;
     }
 

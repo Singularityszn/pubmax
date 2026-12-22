@@ -1,9 +1,10 @@
 import { createHash } from "node:crypto";
 import canonicalAreaSlugs from "../../data/area_news_areas.json" with { type: "json" };
 import venueIndex from "../../public/data/venues_slim.json" with { type: "json" };
+import { isHarvestableAreaNewsUrl, openDataSourceUrl } from "../../lib/harvest/sourcePolicy.ts";
 import { matchVenue, slugifyBorough } from "./areaNewsMatch.mjs";
 
-export const KEENABLE_API_BASE = "https://api.keenable.ai";
+export const KEENABLE_SOURCE_ID = "keenable-search";
 export const KEENABLE_TITLE = "PUBMAXX area news refresh";
 
 export const KNOWN_AREA_SLUGS = new Set(canonicalAreaSlugs);
@@ -95,9 +96,8 @@ export function areaNewsExtractPrompt(year = new Date().getUTCFullYear()) {
 
 export const AREA_NEWS_EXTRACT_PROMPT = areaNewsExtractPrompt();
 
-function apiUrl(apiBase, path, key) {
-  const base = apiBase.replace(/\/$/, "");
-  return `${base}${key ? path : `${path}/public`}`;
+function apiUrl(path, key) {
+  return openDataSourceUrl(KEENABLE_SOURCE_ID, key ? path : `${path}/public`).href;
 }
 
 function apiKey(env) {
@@ -129,7 +129,6 @@ export async function searchKeenable(
   {
     env = process.env,
     fetchImpl = fetch,
-    apiBase = KEENABLE_API_BASE,
     title = KEENABLE_TITLE,
     publishedAfter,
     publishedBefore,
@@ -153,8 +152,9 @@ export async function searchKeenable(
   if (publishedBefore) body.published_before = publishedBefore;
   if (queryTime) body.query_time = queryTime;
 
-  const response = await fetchImpl(apiUrl(apiBase, "/v1/search", key), {
+  const response = await fetchImpl(apiUrl("/v1/search", key), {
     method: "POST",
+    redirect: "error",
     headers: requestHeaders(key, title),
     body: JSON.stringify(body),
     signal,
@@ -171,31 +171,25 @@ export async function fetchKeenable(
   {
     env = process.env,
     fetchImpl = fetch,
-    apiBase = KEENABLE_API_BASE,
     title = KEENABLE_TITLE,
     maxChars = 6000,
     prompt = areaNewsExtractPrompt(),
     signal,
   } = {},
 ) {
-  let parsedUrl;
-  try {
-    parsedUrl = new URL(sourceUrl);
-  } catch {
-    throw new Error("Keenable fetch requires a valid source URL.");
-  }
-  if (parsedUrl.protocol !== "https:") {
-    throw new Error("Keenable fetch requires an https source URL.");
+  if (!isHarvestableAreaNewsUrl(sourceUrl)) {
+    throw new Error(`Keenable fetch requires a page of a registered news publisher: ${sourceUrl}`);
   }
 
   const key = apiKey(env);
   const params = new URLSearchParams({
-    url: parsedUrl.toString(),
+    url: new URL(sourceUrl).toString(),
     max_chars: String(maxChars),
   });
   if (prompt) params.set("prompt", prompt);
 
-  const response = await fetchImpl(`${apiUrl(apiBase, "/v1/fetch", key)}?${params}`, {
+  const response = await fetchImpl(`${apiUrl("/v1/fetch", key)}?${params}`, {
+    redirect: "error",
     headers: key ? { "X-API-Key": key } : { "X-Keenable-Title": title },
     signal,
   });

@@ -42,10 +42,27 @@ export function allowedHarvestSources(kind: HarvestSourceKind): HarvestSource[] 
   return harvestSourcesOfKind(kind).filter(isHarvestSourceAllowed);
 }
 
-const BUILDER_READ_KINDS: ReadonlySet<HarvestSourceKind> = new Set(["open-data", "price-listing"]);
+function decodedPath(url: URL): string | null {
+  try {
+    return decodeURIComponent(url.pathname).toLowerCase();
+  } catch {
+    return null;
+  }
+}
+
+/** A robots.txt rule is a prefix, so `/spoons` also covers `/spoons-map`. */
+function disallowedPrefix(source: HarvestSource, path: string): string | undefined {
+  return (source.disallowedPaths ?? []).find((prefix) => path.startsWith(prefix.toLowerCase()));
+}
+
+const BUILDER_READ_KINDS: ReadonlySet<HarvestSourceKind> = new Set([
+  "open-data",
+  "price-listing",
+  "search-service",
+]);
 
 /**
- * The URL an open-data or price-listing builder may fetch: `pathAndQuery`
+ * The URL an open-data, price-listing or search-service builder may fetch: `pathAndQuery`
  * resolved against its registered row's own url, or a throw.
  *
  * THE TABLE OWNS THE HOST. A builder names its row and the path it wants, so
@@ -68,14 +85,11 @@ export function openDataSourceUrl(id: string, pathAndQuery: string): URL {
   if (url.protocol !== "https:" || url.host !== base.host || url.username || url.password) {
     throw new Error(`sourcePolicy: ${url.href} is not ${source.id}'s ${base.origin}`);
   }
-  let path: string;
-  try {
-    path = decodeURIComponent(url.pathname).toLowerCase();
-  } catch {
+  const path = decodedPath(url);
+  if (path === null) {
     throw new Error(`sourcePolicy: ${url.href} has a path that does not decode`);
   }
-  // A robots.txt rule is a prefix, so `/spoons` also covers `/spoons-map`.
-  const disallowed = (source.disallowedPaths ?? []).find((prefix) => path.startsWith(prefix.toLowerCase()));
+  const disallowed = disallowedPrefix(source, path);
   if (disallowed) {
     throw new Error(`sourcePolicy: ${source.id}'s robots.txt disallows ${disallowed}`);
   }
@@ -532,6 +546,7 @@ function recordedSource(url: URL): HarvestSource | undefined {
 }
 
 function permitsPage(source: HarvestSource, url: URL): boolean {
+  if (source.kind === "area-news") return false;
   if (source.kind !== "price-listing") return true;
   try {
     openDataSourceUrl(source.id, url.href);
@@ -539,6 +554,17 @@ function permitsPage(source: HarvestSource, url: URL): boolean {
   } catch {
     return false;
   }
+}
+
+/** True when a registered news publisher allows the area-news job to read this page. */
+export function isHarvestableAreaNewsUrl(value: unknown): value is string {
+  if (!isPublicHttpUrl(value)) return false;
+  const url = new URL(value.trim());
+  if (url.protocol !== "https:" || url.port) return false;
+  const source = recordedSource(url);
+  if (source?.kind !== "area-news") return false;
+  const path = decodedPath(url);
+  return path !== null && !disallowedPrefix(source, path);
 }
 
 /**

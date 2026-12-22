@@ -8,14 +8,21 @@
 
 Read `latestObservedAt` and the entries in `data/area_news.json` for the current source dates. Use step 5 below to check coverage. The [freshness contract](./rules/lib-shared-seams-stores-http-freshness-brand.md) owns the source-date budget and advisory status. A successful freshness command does not establish that this advisory feed has fresh facts.
 
+## Source permission
+
+`lib/harvest/areaNewsSources.ts` lists the search service and each news publisher that the job may read, with the evidence and the date. `lib/harvest/sourcePolicy.ts` applies the list.
+
+- **Keenable is refused.** Its terms forbid commercial use, so the job stops at its first search with `sourcePolicy refuses keenable-search` and leaves the file unchanged. Only a written permission from Keenable or a captain ruling changes that row.
+- **A publisher needs its own row.** Read its `robots.txt` and its terms first, and record both. The job drops each search result, and each page that a search result led to, when its host has no allowed row.
+
 ## Who can do this
 
-Anyone who can reach `api.keenable.ai`. `KEENABLE_API_KEY` is optional: without it the job uses Keenable's public endpoint. The agent cloud containers cannot run it, because their network policy refuses that host.
+While the source table refuses Keenable, nobody can. After that, anyone who can reach `api.keenable.ai`. `KEENABLE_API_KEY` is optional: without it the job uses Keenable's public endpoint. The agent cloud containers cannot run it, because their network policy refuses that host.
 
 ## Steps
 
 1. Start from fresh `main` on a new branch.
-2. Run `npm run refresh:area-news`. It searches the previous and current month for London pub openings, closures, refurbishments, awards and price sightings. It reads each candidate page and keeps one dated fact per page published in the last 21 days. Legacy editorial rows stay in the archive. Earlier generated rows with `area-news-` IDs remain only while they pass current fact validation and stay within the serving window. `--max-results` defaults to 8 results per query. `--max-candidates` defaults to 36 distinct accepted URLs.
+2. Run `npm run refresh:area-news`. It searches the previous and current month for London pub openings, closures, refurbishments, awards and price sightings. It drops each result that is not a page of a registered publisher. It reads each remaining page and keeps one dated fact per page published in the last 21 days. Legacy editorial rows stay in the archive. Earlier generated rows with `area-news-` IDs remain only while they pass current fact validation and stay within the serving window. `--max-results` defaults to 8 results per query. `--max-candidates` defaults to 36 distinct accepted URLs.
 
    Search stops when the producer collects `--max-candidates` distinct accepted URLs. Remaining queries cannot add candidates and are not sent.
 

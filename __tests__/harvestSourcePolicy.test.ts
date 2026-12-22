@@ -13,6 +13,7 @@ import {
   hasRecordedHarvestPermission,
   harvestRedirectLanding,
   harvestSourcesOfKind,
+  isHarvestableAreaNewsUrl,
   isHarvestableChainMenuUrl,
   isHarvestableDrinkUpdateUrl,
   isHarvestableOperatorUrl,
@@ -147,6 +148,27 @@ describe("every source is a decision with evidence", () => {
     expect(() => openDataSourceUrl("nope", "/")).toThrow(/no open-data source/);
     // Only an open-data row hands out a URL, however permitted another row is.
     expect(() => openDataSourceUrl("wetherspoon-food-drink", "/")).toThrow(/no open-data source/);
+  });
+
+  it("lets only the area-news job read a news publisher, and lets nothing ask Keenable", () => {
+    const article = "https://catererlicensee.com/new-pub-opens/";
+    expect(isHarvestableAreaNewsUrl(article)).toBe(true);
+    expect(isHarvestableOperatorUrl(article)).toBe(false);
+    expect(hasRecordedHarvestPermission(article)).toBe(false);
+    for (const refused of [
+      "https://catererlicensee.com/WP-admin/",
+      "https://catererlicensee.com/%77p-admin/",
+      "https://catererlicensee.com:8443/new-pub-opens/",
+      "https://news.catererlicensee.com/new-pub-opens/",
+      "https://www.common-social.com/post/1",
+      "https://api.keenable.ai/v1/search",
+    ]) expect(isHarvestableAreaNewsUrl(refused)).toBe(false);
+
+    expect(harvestSource("keenable-search")?.access).toMatchObject({
+      allowed: false,
+      reason: "terms-forbid-commercial-use",
+    });
+    expect(() => openDataSourceUrl("keenable-search", "/v1/search")).toThrow("sourcePolicy refuses keenable-search");
   });
 
   it("hands the Guinndex builder its own host and never a path its robots.txt disallows", () => {
