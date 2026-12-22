@@ -2,7 +2,7 @@
 import { act, createElement, useEffect, useState, type FunctionComponent } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import type { Session, User } from "@supabase/supabase-js";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import LoginPage from "@/components/auth/LoginPage";
 import SignInButton from "@/components/auth/SignInButton";
 import { AuthContext, type AuthContextValue } from "@/components/auth/authContext";
@@ -85,6 +85,11 @@ function transition(user: User | null) {
   setProviderIdentity("supabase", user?.id ?? null);
   updateAccount(user);
 }
+// The signed-in control is its own part. Hold it loaded so a render settles it.
+beforeAll(async () => {
+  await import("@/components/auth/SignedInAccountControl");
+});
+
 beforeEach(() => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   localStorage.clear(); sessionStorage.clear();

@@ -1,9 +1,10 @@
-import { createElement } from "react";
+import { createElement, createRef } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import MagicLinkForm from "@/components/auth/MagicLinkForm";
 import SignInButton from "@/components/auth/SignInButton";
+import SignedInAccountControl from "@/components/auth/SignedInAccountControl";
 import SocialSignInButtons from "@/components/auth/SocialSignInButtons";
 
 const authState = vi.hoisted(() => ({
@@ -155,6 +156,16 @@ describe("signed-out sign-in surface", () => {
   });
 });
 
+// The signed-in control as SignInButton draws it with a closed, idle menu.
+function signedInControl(compact = true) {
+  return createElement(SignedInAccountControl, {
+    compact, clientHydrated: false, menuId: "account-menu", menuOpen: false,
+    onToggleMenu: () => {}, onCloseMenu: () => {},
+    rootRef: createRef<HTMLDivElement>(), menuRef: createRef<HTMLDivElement>(), triggerRef: createRef<HTMLButtonElement>(),
+    busy: false, error: null, onSignOut: () => {},
+  });
+}
+
 describe("signed-in account surface", () => {
   it("hides Clerk controls when a publishable key exists without the server key", () => {
     vi.stubEnv("NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY", "pk_test_cmFyZS10cm91dC0yOS5jbGVyay5hY2NvdW50cy5kZXYk");
@@ -176,7 +187,7 @@ describe("signed-in account surface", () => {
       signOut: vi.fn(),
     };
 
-    const html = renderToStaticMarkup(createElement(SignInButton));
+    const html = renderToStaticMarkup(signedInControl(false));
 
     expect(html).toContain("reader@example.com");
     expect(html).not.toContain("clerkAccountSlot");
@@ -201,7 +212,7 @@ describe("signed-in account surface", () => {
       signOut: vi.fn(),
     };
 
-    const html = renderToStaticMarkup(createElement(SignInButton));
+    const html = renderToStaticMarkup(signedInControl(false));
 
     expect(html).toContain("clerkAccountSlot");
   });

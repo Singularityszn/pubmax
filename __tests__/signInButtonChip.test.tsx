@@ -6,7 +6,7 @@
 
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import SignInButton from "@/components/auth/SignInButton";
 import { clearSurfaceCache } from "@/lib/surfaceDataCache";
@@ -55,6 +55,11 @@ async function mountChip(): Promise<HTMLButtonElement> {
   if (!trigger) throw new Error("account chip did not render");
   return trigger;
 }
+
+// The signed-in control is its own part. Hold it loaded so a render settles it.
+beforeAll(async () => {
+  await import("@/components/auth/SignedInAccountControl");
+});
 
 beforeEach(() => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;

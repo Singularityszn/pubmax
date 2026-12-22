@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import SignInButton from "@/components/auth/SignInButton";
 
@@ -53,8 +53,13 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-function render(): void {
-  act(() => {
+// The signed-in control is its own part. Hold it loaded so a render settles it.
+beforeAll(async () => {
+  await import("@/components/auth/SignedInAccountControl");
+});
+
+async function render(): Promise<void> {
+  await act(async () => {
     root.render(createElement(SignInButton, { compact: true }));
   });
 }
@@ -69,7 +74,7 @@ describe("SignInButton sign-out", () => {
         authState.current = { ...base, user: null, handle: null, signOut: async () => {} };
       },
     };
-    render();
+    await render();
 
     await act(async () => {
       container.querySelector<HTMLButtonElement>(".authCompactTrigger")!.click();
@@ -82,7 +87,7 @@ describe("SignInButton sign-out", () => {
     await act(async () => {
       signOut.click();
     });
-    render();
+    await render();
 
     expect(container.querySelector(".authMenu")).toBeNull();
     expect(container.querySelector("input[type=email]")).toBeNull();
@@ -100,7 +105,7 @@ describe("SignInButton add account", () => {
       handle: "mia",
       signOut: async () => {},
     };
-    render();
+    await render();
 
     await act(async () => {
       container.querySelector<HTMLButtonElement>(".authCompactTrigger")!.click();

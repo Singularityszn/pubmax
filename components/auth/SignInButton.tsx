@@ -1,7 +1,9 @@
 "use client";
 
-// Google, Apple, Microsoft, and passwordless email sign-in, plus signed-in account controls.
-// sign-out control.
+// Google, Apple, Microsoft, and passwordless email sign-in, plus the signed-in
+// account control and sign-out. The account control's parts load only once a
+// session exists (SignedInAccountControl). Operation state stays here, so a
+// sign-out still in flight keeps the sign-in buttons busy after the swap.
 //
 // ──────────────────────────────────────────────────────────────────────────
 // OWNER MANUAL STEPS (required for any provider button to actually log anyone in):
@@ -15,37 +17,30 @@
 // so stale capability state cannot strand someone on a raw provider error.
 // ──────────────────────────────────────────────────────────────────────────
 
-import AccountErrorNotice from "@/components/auth/AccountErrorNotice";
-import type { Route } from "next";
 import { usePathname } from "next/navigation";
-import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
+import { lazy, Suspense, useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { LogIn } from "lucide-react";
 
 import { useAuth, type SignOutScope } from "@/components/auth/authContext";
-import HandleAvatar from "@/components/profile/HandleAvatar";
-import AccountMenu from "@/components/auth/AccountMenu";
-import ClerkAccountSlot from "@/components/auth/ClerkAccountSlot";
 import MagicLinkForm from "@/components/auth/MagicLinkForm";
 import { hasSocialAuthProviders, type AuthStartResult } from "@/lib/authProviderAvailability";
 import { readProviderAccountSignal, providerHasAnswered } from "@/lib/authProviderRevision";
-import { usePublicProfileCard } from "@/components/auth/usePublicProfileCard";
 import SocialSignInButtons from "@/components/auth/SocialSignInButtons";
-import { useDeviceAccounts } from "@/components/auth/useDeviceAccounts";
 import { isClerkProductSessionAvailable } from "@/lib/clerkAvailability";
 import { trackEvent } from "@/lib/analytics";
 import { prepareBrowserSignIn } from "@/lib/prepareBrowserSignIn";
-import { displayHandle, handleOnly } from "@/lib/handleDisplay";
-import { authAvatarInitials } from "@/lib/authAvatarInitials";
 import { useDismissOnEscape } from "@/lib/useDismissOnEscape";
 import SignInNavLink from "@/components/auth/SignInNavLink";
-import {
-  ARRIVAL_FROM_PARAM,
-  LOGIN_ADD_ACCOUNT_PARAM,
-} from "@/lib/arrivalWelcome";
 import {
   AUTH_MENU_FOCUSABLE_SELECTOR,
   authMenuFocusBoundary,
 } from "@/lib/authFocus";
+
+// A part that cannot load (a page opened without signal) stays on the neutral
+// placeholder below rather than replacing the page with an error.
+const SignedInAccountControl = lazy(() =>
+  import("@/components/auth/SignedInAccountControl").catch(() => ({ default: () => null })),
+);
 
 /** Phone band: full-page /login instead of the nav popover. */
 const PHONE_LOGIN_MEDIA = "(max-width: 640px)";
@@ -62,46 +57,35 @@ function readServerHydration(): boolean {
   return false;
 }
 
-/**
- * The same page, told that the arriving person already has a session and wants a
- * second account. Without the flag /login answers the signed-in card, so the
- * switcher's Add account would land somewhere with no form on it.
- */
-function addAccountLoginHref(pathname: string | null): Route {
-  const params = new URLSearchParams({ [LOGIN_ADD_ACCOUNT_PARAM]: "1" });
-  if (pathname && pathname.startsWith("/")) {
-    params.set(ARRIVAL_FROM_PARAM, pathname);
+/** The neutral control drawn while nobody can yet say who this is. */
+function pendingAccountControl(compact: boolean): React.JSX.Element {
+  if (compact) {
+    return (
+      <span
+        className="authUser authUserNav authCompactPending"
+        aria-hidden="true"
+        inert
+        data-auth-configured="true"
+        data-auth-resolved="false"
+        data-auth-empty="true"
+      >
+        <span className="authCompact">
+          <span className="authCompactTrigger">
+            <span className="authCompactIcon" />
+            <span className="authCompactLabel" />
+          </span>
+        </span>
+      </span>
+    );
   }
-  return `/login?${params.toString()}`;
-}
-
-/**
- * What the nav may call this person, from the three sources that know: the
- * public profile they authored, the identity provider that signed them in, and
- * the handle they claimed. The email is the last resort for the trigger's
- * accessible name and never the card's name, and never the letter on the chip:
- * a person who claimed a handle is not the first letter of their login.
- */
-function accountIdentity(
-  metadata: Record<string, unknown>,
-  email: string | undefined,
-  handle: string | null,
-  card: { displayName?: string; avatarUrl?: string } | null,
-): { navName: string; cardName: string; avatar: string } {
-  const providerName =
-    (typeof metadata.full_name === "string" && metadata.full_name)
-    || (typeof metadata.name === "string" && metadata.name)
-    || "";
-  return {
-    navName:
-      card?.displayName
-      || providerName
-      || (handle ? displayHandle(handle) : "")
-      || email
-      || "Signed in",
-    cardName: card?.displayName || providerName || (handle ? handleOnly(handle) : "Your account"),
-    avatar: card?.avatarUrl ?? "",
-  };
+  return (
+    <span
+      hidden
+      data-auth-configured="true"
+      data-auth-resolved="false"
+      data-auth-empty="true"
+    />
+  );
 }
 
 function authMenuCanShow({
@@ -136,7 +120,6 @@ export default function SignInButton({
   const {
     user,
     configured,
-    handle: accountHandle,
     clerkIntegrationConfigured,
     socialProviders,
     signInWithGoogle,
@@ -146,18 +129,13 @@ export default function SignInButton({
     cancelAuthAttempt,
     signOut,
     supabaseAuthState,
-    switchAccount,
   } = useAuth();
   const clientHydrated = useSyncExternalStore(
     subscribeClientHydration,
     readClientHydration,
     readServerHydration,
   );
-  // ONE live read of the remembered-account lane on the page. The card derives
-  // its list and its sign-out scope from this, so neither can drift.
-  const deviceAccounts = useDeviceAccounts();
   const pathname = usePathname();
-  const addAccountHref = addAccountLoginHref(pathname);
   const [busy, setBusy] = useState<"google" | "apple" | "microsoft" | "out" | null>(null);
   const operationRef = useRef<symbol | null>(null);
   const mountedRef = useRef(false);
@@ -276,14 +254,6 @@ export default function SignInButton({
     wasOpenRef.current = menuOpen;
   }, [menuOpen]);
 
-  // The owned avatar and public display name come from the same public profile
-  // read the profile page uses. The chip wears the face and the card names the
-  // person, so both ask on every page: a card read in the last minute is
-  // answered from this tab's own snapshot, and the hook holds the answer against
-  // the handle it is about, so a switch cannot leave the previous account's face
-  // above the new account's @handle.
-  const card = usePublicProfileCard(accountHandle);
-
   const onProviderSignIn = useCallback(async (
     provider: "google" | "apple" | "microsoft",
     start: (next?: string, priceDraft?: string) => Promise<AuthStartResult>,
@@ -360,98 +330,26 @@ export default function SignInButton({
   // A user in context is signed-in even while the rest of bootstrap finishes,
   // so a hard reload of a cached document can paint Account as soon as the
   // session is known.
+  // Until its part arrives, the control holds the same neutral placeholder as
+  // an unresolved session, so it never reads as signed out.
   if (user) {
-    const { navName: name, cardName, avatar } = accountIdentity(
-      (user.user_metadata ?? {}) as Record<string, unknown>,
-      user.email,
-      accountHandle,
-      card,
-    );
-    const avatarControl = (
-      <HandleAvatar
-        key={`${user.id}:${accountHandle ?? ""}`}
-        handle={accountHandle ?? ""}
-        avatarUrl={avatar}
-        displayName={name}
-        initials={authAvatarInitials(name)}
-        className="authAvatarFallback"
-        imageClassName="authAvatar"
-        size={28}
-        decorativeInitials
-      />
-    );
-
-    if (compact) {
-      // The card names the person, not their login. A claimed handle is the
-      // identity PUBMAXX knows them by, so it leads; the email is account
-      // plumbing and sits quietly at the foot. Without a claimed handle the
-      // links point at /u/you, which is the claim surface itself.
-      return (
-        <div
-          className="authUser authUserNav authUserNavAccount"
-          ref={rootRef}
-          data-auth-configured="true"
-          data-auth-resolved={clientHydrated ? "true" : "false"}
-        >
-          <div className="authCompact">
-            <button
-              type="button"
-              ref={triggerRef}
-              className="authCompactTrigger"
-              onClick={() => setMenuOpen((open) => !open)}
-              aria-expanded={menuOpen}
-              aria-controls={menuId}
-              aria-haspopup="true"
-              aria-label={`Account options for ${name}`}
-            >
-              <span className="authCompactIcon" aria-hidden="true">{avatarControl}</span>
-              <span className="authCompactLabel">
-                <span>Account</span>
-              </span>
-            </button>
-            <AccountErrorNotice error={error} />
-            {menuOpen ? (
-              <AccountMenu
-                id={menuId}
-                menuRef={menuRef}
-                name={cardName}
-                handle={accountHandle}
-                {...(user.email ? { email: user.email } : {})}
-                {...(avatar ? { avatarUrl: avatar } : {})}
-                signOutDisabled={busy !== null}
-                onSignOut={(scope) => void onSignOut(scope)}
-                onNavigate={() => setMenuOpen(false)}
-                activeUserId={user.id}
-                deviceAccounts={deviceAccounts}
-                onSwitchAccount={switchAccount}
-                addAccountHref={addAccountHref}
-                extraControls={clerkSessionAvailable ? <ClerkAccountSlot /> : null}
-              />
-            ) : null}
-          </div>
-        </div>
-      );
-    }
-
     return (
-      <div
-        className="authUser"
-        data-auth-configured="true"
-        data-auth-resolved={clientHydrated ? "true" : "false"}
-      >
-        {avatarControl}
-        <span className="authName">{name}</span>
-        <button
-          type="button"
-          className="authSignOut"
-          onClick={() => void onSignOut("account")}
-          disabled={busy !== null}
-        >
-          Sign out
-        </button>
-        {clerkSessionAvailable ? <ClerkAccountSlot /> : null}
-        <AccountErrorNotice error={error} />
-      </div>
+      <Suspense fallback={pendingAccountControl(compact)}>
+        <SignedInAccountControl
+          compact={compact}
+          clientHydrated={clientHydrated}
+          menuId={menuId}
+          menuOpen={menuOpen}
+          onToggleMenu={() => setMenuOpen((open) => !open)}
+          onCloseMenu={() => setMenuOpen(false)}
+          rootRef={rootRef}
+          menuRef={menuRef}
+          triggerRef={triggerRef}
+          busy={busy !== null}
+          error={error}
+          onSignOut={(scope) => void onSignOut(scope)}
+        />
+      </Suspense>
     );
   }
 
@@ -471,33 +369,7 @@ export default function SignInButton({
   // signed-in branch above did not return, so the phase is unresolved or
   // signed-out, and only the latter may speak.
   if (!providerHasAnswered(supabaseAuthState) && !clerkSessionAvailable) {
-    if (compact) {
-      return (
-        <span
-          className="authUser authUserNav authCompactPending"
-          aria-hidden="true"
-          inert
-          data-auth-configured="true"
-          data-auth-resolved="false"
-          data-auth-empty="true"
-        >
-          <span className="authCompact">
-            <span className="authCompactTrigger">
-              <span className="authCompactIcon" />
-              <span className="authCompactLabel" />
-            </span>
-          </span>
-        </span>
-      );
-    }
-    return (
-      <span
-        hidden
-        data-auth-configured="true"
-        data-auth-resolved="false"
-        data-auth-empty="true"
-      />
-    );
+    return pendingAccountControl(compact);
   }
 
   const hasSocialProviders = hasSocialAuthProviders(socialProviders);

@@ -2,12 +2,13 @@
 // email with one Sign out button beside it told a person nothing about who
 // PUBMAXX thinks they are, and offered nowhere to go.
 
-import { createElement } from "react";
+import { createElement, createRef } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import AccountMenu from "@/components/auth/AccountMenu";
 import SignInButton from "@/components/auth/SignInButton";
+import SignedInAccountControl from "@/components/auth/SignedInAccountControl";
 
 const authState = vi.hoisted(() => ({ current: {} as Record<string, unknown> }));
 
@@ -19,6 +20,16 @@ vi.mock("@/components/auth/ClerkAccountControls", () => ({
 afterEach(() => {
   authState.current = {};
 });
+
+// The signed-in control as SignInButton draws it with a closed, idle menu.
+function signedInControl(compact = true) {
+  return createElement(SignedInAccountControl, {
+    compact, clientHydrated: false, menuId: "account-menu", menuOpen: false,
+    onToggleMenu: () => {}, onCloseMenu: () => {},
+    rootRef: createRef<HTMLDivElement>(), menuRef: createRef<HTMLDivElement>(), triggerRef: createRef<HTMLButtonElement>(),
+    busy: false, error: null, onSignOut: () => {},
+  });
+}
 
 const session = {
   loading: false,
@@ -111,7 +122,7 @@ describe("nav account control", () => {
       } },
       handle: "second_account",
     };
-    const html = renderToStaticMarkup(createElement(SignInButton, { compact: true }));
+    const html = renderToStaticMarkup(signedInControl());
     expect(html).not.toContain("/photos/main-account.jpg");
     expect(html).toContain('data-initials="SA"');
   });
@@ -122,7 +133,7 @@ describe("nav account control", () => {
       user: { email: "someone@example.com", user_metadata: { full_name: "Night Owl" } },
       handle: "night_person",
     };
-    const html = renderToStaticMarkup(createElement(SignInButton, { compact: true }));
+    const html = renderToStaticMarkup(signedInControl());
 
     expect(html).toContain("Account");
     expect(html).toContain("Account options for Night Owl");
@@ -145,7 +156,7 @@ describe("nav account control", () => {
       user: { email: "alice@example.test", user_metadata: {} },
       handle: "qa_alice",
     };
-    const html = renderToStaticMarkup(createElement(SignInButton, { compact: true }));
+    const html = renderToStaticMarkup(signedInControl());
 
     // No profile card has landed yet: the claimed handle stands in, so the chip
     // reads Q for qa_alice and the label is the handle, never the email.
