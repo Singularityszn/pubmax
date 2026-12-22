@@ -47,6 +47,7 @@ import type { DeviceAccountSwitchOutcome } from "@/lib/deviceAccountSwitch";
 import { HANDLE_CLAIM_NEXT } from "@/lib/authRedirect";
 import { addLinkAwareDestination } from "@/lib/addLink";
 import {
+  loginPageDoorIntent,
   loginPageGate,
   loginPageHasSessionHint,
   loginPageTitle,
@@ -455,6 +456,7 @@ export default function LoginPage({
   from = null,
   addAccount = false,
   sessionHint = false,
+  emailFirst,
 }: {
   initialIntent?: ArrivalIntent;
   from?: string | null;
@@ -471,6 +473,8 @@ export default function LoginPage({
    * without a hint gets the email door in the first HTML.
    */
   sessionHint?: boolean;
+  /** The iOS app, where Apple's rule can remove every provider after the read. */
+  emailFirst?: boolean;
 } = {}): React.JSX.Element {
   const {
     user,
@@ -530,7 +534,9 @@ export default function LoginPage({
     return () => window.removeEventListener("pageshow", onPageShow);
   }, [cancelAuthAttempt]);
 
-  const door = DOORS[intent];
+  const returning = Boolean(welcomeBack) && !useDifferentAccount;
+  const shownIntent = loginPageDoorIntent(intent, returning);
+  const door = DOORS[shownIntent];
   /**
    * Where a completed sign-in lands. A SIGN-UP always finishes on the claim
    * surface, so an add link (/add/<handle>?auto=1) has to ride WITH it: the
@@ -657,7 +663,6 @@ export default function LoginPage({
   // they did not ask. The skeleton, card and form split lives in the framing
   // leaf.
   const sessionHinted = useLoginSessionHint(sessionHint);
-  const returning = Boolean(welcomeBack) && !useDifferentAccount;
   const { adding, showSignedIn, headSessionKnown, showSkeleton, showForm } =
     loginPageGate({
       sessionKnown: !loading,
@@ -680,7 +685,7 @@ export default function LoginPage({
     adding,
     signedIn: Boolean(user),
     returning,
-    intent,
+    intent: shownIntent,
     door,
   });
   const showWelcomeBack = shouldShowWelcomeBack({
@@ -710,7 +715,7 @@ export default function LoginPage({
     return <SignInUnavailable signedIn={Boolean(user)} from={from} />;
   }
 
-  const providersFirst = intent === "signup";
+  const providersFirst = intent === "signup" && !emailFirst;
   const providers = (
     <ProviderSlot
       resolved={socialProvidersResolved}
@@ -781,7 +786,7 @@ export default function LoginPage({
                   <MagicLinkForm
                     key={intent}
                     disabled={busy !== null}
-                    hasSocialProviders={hasSocialAuthProviders(socialProviders)}
+                    hasSocialProviders={providersFirst && hasSocialAuthProviders(socialProviders)}
                     signInWithEmail={sendLink}
                     cancelAuthAttempt={cancelAuthAttempt}
                     label={door.emailLabel}

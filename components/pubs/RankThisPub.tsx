@@ -60,7 +60,7 @@ export default function RankThisPub(props: Props) {
   const generation = useLiveAccountGeneration();
   if (signedOut) {
     return (
-      <Link className="pubPage__action" prefetch={false} href={`/login?mode=signin&from=${encodeURIComponent(`${props.returnTo}#rank`)}`}>
+      <Link id="rank" className="pubPage__action" prefetch={false} href={`/login?mode=signin&from=${encodeURIComponent(`${props.returnTo}#rank`)}`}>
         Sign in to rank it
       </Link>
     );
@@ -112,7 +112,7 @@ function RankIt({ venueId, venueName, scope, sessionPending }: Props & { scope: 
 
   return (
     <>
-      <button type="button" className="pubPage__action" onClick={open} aria-busy={state.kind === "loading"} aria-disabled={state.kind === "loading" || state.kind === "comparing"}>
+      <button id="rank" type="button" className="pubPage__action" onClick={open} aria-busy={state.kind === "loading"} aria-disabled={state.kind === "loading" || state.kind === "comparing"}>
         {placed ? `Ranked #${placed.place}` : state.kind === "failed" ? "Try ranking again" : "Rank it"}
       </button>
       <p className={`pubPage__rankingStatus ${state.kind === "failed" || state.kind === "refused" || (state.kind === "loading" && state.origin === "closed") ? "pubPage__note" : "sr-only"}`} role="status">

@@ -26,6 +26,7 @@ import { safePlanShortlistVoteReturnTo } from "@/lib/planShortlistVoteReturn";
 import { safePlanInviteRsvpReturnTo } from "@/lib/planInviteRsvpReturn";
 import { safePubSaveReturnTo } from "@/lib/pubSaveIntent";
 import { safePriceAlertReturnTo } from "@/lib/priceAlertIntent";
+import { safePubSectionReturnTo } from "@/lib/pubSectionReturn";
 import { safePubVisitReturnTo } from "@/lib/pubVisitReturn";
 
 import {
@@ -178,10 +179,12 @@ export async function handleClaimRouteAfterSignIn(
   try {
     const landed = new URL(landedUrl, "https://pubmax.invalid");
     if (planActionDefersHandleClaim(safeSessionStorage(), userId)) return null;
-    if (landed.hash) return null;
+    const section = safePubSectionReturnTo(`${landed.pathname}${landed.search}${landed.hash}`);
+    if (landed.hash && !section) return null;
     if (landed.pathname === HANDLE_CLAIM_NEXT) return null;
     const destination = `${landed.pathname}${landed.search}`;
-    returnTo = safePintDropDoorReturnTo(destination)
+    returnTo = section
+      ?? safePintDropDoorReturnTo(destination)
       ?? safePriceContributionReturnTo(destination)
       ?? safePriceAlertReturnTo(destination)
       ?? safePubVisitReturnTo(destination)
