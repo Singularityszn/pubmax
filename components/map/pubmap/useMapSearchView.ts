@@ -34,8 +34,10 @@ export function useMapSearchView({ cityId, query, matches, queryVenues, lensPric
   const searchedBeer = lensPrices ? null : view.beer;
   // In a drink lens the rows and pins are that lens's own, whatever beer is typed.
   const mode = searchAnswerMode(lensPrices ? { ...view, beer: null } : view);
-  const beer = searchedBeer ?? favoriteBeer;
-  const beerId = beer?.id ?? null;
+  const pricedBeer = searchedBeer ?? favoriteBeer;
+  const beerId = pricedBeer?.id ?? null;
+  // "stout" is not the reader's favourite, so its list keeps the plain heading.
+  const beerLabel = view.drink && !searchedBeer ? undefined : pricedBeer?.label;
   const listed = useSearchedBeerPrices(cityId === "london" ? (searchedBeer?.id ?? null) : null);
   const pricesLoading = listed.status === "loading";
   const { matches: answered, matchIds, priceRows } = useMemo(
@@ -49,6 +51,7 @@ export function useMapSearchView({ cityId, query, matches, queryVenues, lensPric
     },
     [matches, mode, lensPrices, signals, zoneIndex, beerId, listed, pricesLoading],
   );
-  const frameVenues = useMemo(() => (matchIds ? queryVenues.filter((venue) => matchIds.has(venue.id)) : queryVenues), [matchIds, queryVenues]);
-  return { view, beer, matches: answered, matchIds, priceRows, pricesLoading, frameVenues };
+  // An empty frame makes a shared link wait for the prices before it moves the map.
+  const frameVenues = useMemo(() => (pricesLoading ? [] : matchIds ? queryVenues.filter((venue) => matchIds.has(venue.id)) : queryVenues), [matchIds, pricesLoading, queryVenues]);
+  return { view, pricedBeer, beerLabel, matches: answered, matchIds, priceRows, pricesLoading, frameVenues };
 }

@@ -675,7 +675,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
     spoonsValueLens, spoonsValueLane, experienceLens, setExperienceLens, mapViewport, areaFocus,
     setAreaFocus, awaitingFirstFocus, mapBounds, settledMapBoundsCityId, poiHidden, setPoiHidden,
     venueKindVisibility, setVenueKindVisibility, setNearbyMapResult, setNearbyRequestToken,
-    nearbyLoadedPoint, setNearbyLoadedPoint, activeBandId, setActiveBandId, favoritePint,
+    nearbyLoadedPoint, setNearbyLoadedPoint, activeBandId, setActiveBandId, favoritePint, pinFavoritePint,
     setFavoritePintState, savedOnly, setSavedOnly, savedIds, setSavedIds, nearbyLoading, setNearbyLoading,
     userLocation, setUserLocation, readerPosition, showMapArrivalCard, logIntentFallbackVisible,
     setLogIntentFallbackVisible, clearLogIntent, restoreLogIntent, hasReactiveLogIntent,
@@ -1140,7 +1140,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
   const mapResultsSettled = useMemo(() => loaded && loadedCityId === cityId && !lastOrdersReading, [loaded, loadedCityId, cityId, lastOrdersReading]);
   const mapResultsFailed = useMemo(() => venueIndexFailed || lastOrdersFailed, [venueIndexFailed, lastOrdersFailed]);
   const { queryVenues, pintCapMatched, resultCount: queryResultCount } = useMapQueryResults({ canvasVenues, filteredVenues, maxPrice: effectiveMapFilters.maxPrice, venueSignals, settled: mapResultsSettled, failed: mapResultsFailed });
-  const favoriteBeer = favoriteBeerForMapPrice(favoritePint, {
+  const favoriteBeer = favoriteBeerForMapPrice(pinFavoritePint, {
     drinkLens: activeLensPrices !== null, spoonsValue: Boolean(spoonsValueLane),
   });
   const searchView = useMapSearchView({ cityId, query: filters.query, matches: filteredVenues, queryVenues, lensPrices: activeLensPrices, favoriteBeer, signals: venueSignals, zoneIndex });
@@ -2741,7 +2741,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
       userLocation,
       mapCenter: mapViewport.center,
       onSelectVenue: selectVenueFromSearch,
-      priceResults: searchView.priceRows && <MapSearchPriceResults rows={searchView.priceRows} laneLabel={drinkLaneLabel(activeMapDrinkLane)} beerLabel={searchView.beer?.label} loading={searchView.pricesLoading} underGbp={searchView.view.underGbp} banded={activeLensPrices === null} onSelectVenue={selectVenueFromSearch} />,
+      priceResults: searchView.priceRows && <MapSearchPriceResults rows={searchView.priceRows} laneLabel={drinkLaneLabel(activeMapDrinkLane)} beerLabel={searchView.beerLabel} loading={searchView.pricesLoading} underGbp={searchView.view.underGbp} banded={activeLensPrices === null} onSelectVenue={selectVenueFromSearch} />,
       onSelectUkBasePub: selectUkBasePubFromSearch,
       onSelectPlace: selectPlaceFromSearch,
       onSelectCity: selectCityFromSearch, leaveMap,
@@ -3458,8 +3458,8 @@ function MapApplication({ model }: { model: LiveMapModel }) {
         price={
           activeLensPrices !== null && !pairedPint ? (
             <VenueActionLensPrice venueId={selectedVenue.id} price={activeLensPrices.get(selectedVenue.id) ?? null} noun={activeLensNoun} status={drinkIndexStatus} compact={phonePrice} lane={mapDrinkLensCategory} communityRows={communityPrices.byVenueId.get(selectedVenue.id)} pintGbp={venuePriceLanePintGbp(peekLane)} />
-          ) : searchView.beer && !pairedPint ? (
-            <VenueActionFavoritePintPrice venue={selectedVenue} beer={searchView.beer} checking={selectedDetailStatus === "loading"} compact={phonePrice} />
+          ) : searchView.pricedBeer && !pairedPint ? (
+            <VenueActionFavoritePintPrice venue={selectedVenue} beer={searchView.pricedBeer} checking={selectedDetailStatus === "loading"} compact={phonePrice} />
           ) : (
             <VenuePeekPintPrice
               venueId={selectedVenue.id}
@@ -3478,7 +3478,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
       />
     );
     // The favourite-pint view prices one beer, and the comparison prices the cheapest pint, so it stays hidden there.
-    const cheaperNearby = pairedPint || experienceLens === "food" || (activeLensPrices === null && searchView.beer) ? null : <VenueCheaperNearby venue={selectedVenue} venues={canvasVenues} lensPrices={activeLensPrices} signals={venueSignals} zoneIndex={zoneIndex} onSelectVenue={selectVenue} />;
+    const cheaperNearby = pairedPint || experienceLens === "food" || (activeLensPrices === null && searchView.pricedBeer) ? null : <VenueCheaperNearby venue={selectedVenue} venues={canvasVenues} lensPrices={activeLensPrices} signals={venueSignals} zoneIndex={zoneIndex} onSelectVenue={selectVenue} />;
     return { actionSummary, phonePrice, cheaperNearby, detailStatus: selectedDetailStatus, retryDetail: retrySelectedVenueDetail, shareDrinkLensSearch: encodeDrinkLensSearch(filters, drinkMaxPence) };
   }
 

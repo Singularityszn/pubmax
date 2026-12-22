@@ -38,15 +38,15 @@ export async function GET(request: Request): Promise<Response> {
       });
     }
 
+    if (beerId) {
+      const prices = await listedBeerPrices(beerId);
+      if (!prices) return publicApiError("We do not know that beer.", "INVALID_REQUEST", 400);
+      return Response.json({ prices }, { headers: { "cache-control": CACHE_CONTROL } });
+    }
+
     if (url.searchParams.get("opening") === "1") {
       const preferPints = url.searchParams.get("pints") === "1";
       return Response.json({ results: await searchOpeningMap(q, preferPints) }, {
-        headers: { "cache-control": CACHE_CONTROL },
-      });
-    }
-
-    if (beerId) {
-      return Response.json({ prices: await listedBeerPrices(beerId) }, {
         headers: { "cache-control": CACHE_CONTROL },
       });
     }
