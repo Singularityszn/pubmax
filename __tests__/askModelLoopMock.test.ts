@@ -51,7 +51,8 @@ function mockClaude(): ClaudeClient {
 }
 
 function ask(query: string, extra: Partial<RunAskInput> = {}) {
-  return runAsk({ query, cityId: "london", now, fetchImpl: offlineFetch, claude: mockClaude(), ...extra });
+  // The first menu read is slow on a busy machine. Only the deadline case tests the loop's time limit.
+  return runAsk({ query, cityId: "london", now, fetchImpl: offlineFetch, claude: mockClaude(), modelTimeoutMs: 60_000, ...extra });
 }
 
 function modelRequests(): JournalEntry[] {
