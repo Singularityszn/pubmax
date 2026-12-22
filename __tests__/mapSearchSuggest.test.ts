@@ -788,10 +788,12 @@ describe("mapSearchVenuesLeadAreas — venue name matches lead areas", () => {
     })).toBe(false);
   });
 
-  it("keeps a pub named exactly what was typed above an area of the same name", () => {
-    expect(mapSearchVenuesLeadAreas({
-      query: "Clapham", pubCount: 1, exactArea: true, topVenueName: "The Clapham",
-    })).toBe(true);
+  it("puts the place above a pub of the same name, unless the reader types The", () => {
+    const leads = (query: string, topVenueName: string) =>
+      mapSearchVenuesLeadAreas({ query, pubCount: 1, exactArea: true, topVenueName });
+    expect(leads("Camden", "Camden")).toBe(false);
+    expect(leads("Victoria", "The Victoria")).toBe(false);
+    expect(leads("The Victoria", "The Victoria")).toBe(true);
   });
 });
 
