@@ -328,9 +328,11 @@
     align-content: center;
     min-height: 44px;
     padding: 6px 0;
+    border: 0;
     text-align: left;
     background: transparent;
     color: inherit;
+    font: inherit;
   }
 
   .venueActionCard .mobileVenuePeekSummary .mobileVenuePeekDrop small {

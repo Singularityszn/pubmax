@@ -1452,9 +1452,8 @@ input[type="range"] {
   min-height: 44px;
   padding: 6px 14px;
   border: 1px solid transparent;
-  /* The map's one painted primary is the Button primitive's primary in every
-     figure but its lift: the flat accent, the control radius, the control type
-     size and weight. It was a 999px pill with a gradient at 900 beside the
+  /* The map's one painted primary has the Button primitive's figures: the
+     control radius, the control type size and weight, one flat fill. It was a 999px pill with a gradient at 900 beside the
      toolbar's 14px controls at 700 (site audit 13 Sep 2026, D7). The shadow
      stays, because this control floats over the map. White on the deep tile
      green reads in both themes; dark ink on green does not reach 4.5:1. */
