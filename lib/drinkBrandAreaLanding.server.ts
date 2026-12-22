@@ -6,7 +6,7 @@ import {
   listDrinkBrandAreaLandingsForBrand,
   type DrinkBrandAreaLanding,
 } from "@/lib/drinkBrandAreaLanding";
-import { loadPintPriceLandingVenues } from "@/lib/pintPriceLandingDataset.server";
+import { loadBeerPricedVenues } from "@/lib/listedBeerPrices.server";
 import { pricedLandingJsonLd, type PricedLandingJsonLd } from "@/lib/pricedLanding";
 
 export function drinkBrandAreaLandingRoute(landing: DrinkBrandAreaLanding): string {
@@ -14,7 +14,7 @@ export function drinkBrandAreaLandingRoute(landing: DrinkBrandAreaLanding): stri
 }
 
 export async function loadDrinkBrandAreaLandings(): Promise<DrinkBrandAreaLanding[]> {
-  return listDrinkBrandAreaLandings(await loadPintPriceLandingVenues());
+  return listDrinkBrandAreaLandings(await loadBeerPricedVenues());
 }
 
 export async function loadDrinkBrandAreaLandingsForBrand(
@@ -22,7 +22,7 @@ export async function loadDrinkBrandAreaLandingsForBrand(
 ): Promise<DrinkBrandAreaLanding[]> {
   return listDrinkBrandAreaLandingsForBrand(
     brandSlug,
-    await loadPintPriceLandingVenues(),
+    await loadBeerPricedVenues(),
   );
 }
 
@@ -33,7 +33,7 @@ export async function loadDrinkBrandAreaLanding(
   return buildDrinkBrandAreaLanding(
     areaSlug,
     brandSlug,
-    await loadPintPriceLandingVenues(),
+    await loadBeerPricedVenues(),
   );
 }
 

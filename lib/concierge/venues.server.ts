@@ -116,7 +116,7 @@ function toVenue(value: unknown): ConciergeVenue | null {
 export async function loadConciergeVenues(cityId: CityId): Promise<ConciergeVenue[]> {
   const hit = judged.get(cityId);
   if (hit) return hit;
-  const rows = await loadShippedRows(cityId);
+  const rows = await loadShippedVenueRows(cityId);
   const venues: ConciergeVenue[] = [];
   for (const row of rows) {
     const venue = toVenue(row);
@@ -126,7 +126,7 @@ export async function loadConciergeVenues(cityId: CityId): Promise<ConciergeVenu
   return venues;
 }
 
-async function loadShippedRows(cityId: CityId): Promise<unknown[]> {
+export async function loadShippedVenueRows(cityId: CityId): Promise<unknown[]> {
   const hit = shipped.get(cityId);
   if (hit) return hit;
   const pending = inflight.get(cityId);

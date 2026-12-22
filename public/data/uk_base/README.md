@@ -16,7 +16,7 @@ and the `bar` kind of `data/osm/uk/uk_osm_venues_drink.json`, and then
 manifest.json                         # active { version, urlPrefix, grid, generatedFrom, shards[] }
 packs/<generation>/<lat>_<lon>.json  # immutable cell: { version, cell, pubs[] }
 places.json                           # lazy chooser search index from pub locality tags
-overview.json                         # zoomed-out counts: [lat, lng, named rows] per shard
+overview.json                         # zoomed-out counts: [lat, lng, named rows] per shard, and its lowest listed pint
 curated-reviewed-keys.json            # reviewed price keys for uniquely matched curated venues
 ```
 
@@ -122,12 +122,18 @@ the curated slim manifest keeps its required per-shard URLs and validation.
 
 `overview.json` is what the map draws below the zoom gate, where no shard is
 fetched: one point per shard with named pubs or bars, at a named member's exact
-position, with the named row count. MapLibre clusters these points into count bubbles.
+position, with the named row count. MapLibre clusters these points into bubbles.
+The `pints` array aligns with `cells`. Each entry is `0` or the lowest listed pint in
+pence, the number of pubs with a listed pint, and an area name. A priced point stands at
+its cheapest pub, so a tap lands there. The price reads the shard's `listedPints` alone,
+never an estimate, and leaves out every pub with a closure on record. The area name is
+the town in that pub's address, else the nearest place within 5 km, else the pub's name.
+A bubble with no listed pint shows its count alone.
 Unnamed pubs are excluded because their pins appear only from zoom 16.
 The total equals the manifest count minus the unnamed rows. It is generated from the
 published shards by `scripts/build_uk_base_overview.mjs` (inside
 `npm run build:uk-base`), and `scripts/validate-data.mjs` rebuilds it and fails
-when the committed file differs. A count is of named OSM places and never of prices.
+when the committed file differs.
 The overview covers the whole UK, including areas with curated clusters
 (`lib/ukBaseOverview.ts`).
 It loads only below the zoom gate, after the
@@ -138,7 +144,7 @@ It loads only below the zoom gate, after the
 `addr:village`, `addr:place`, and `addr:suburb` tags already attached to pubs
 in the committed UK Overpass snapshots. Equal names more than 30 km apart stay
 separate, and each result points at a real source pub nearest the locality
-median. The city picker, `/places`, loads the file through
+median. Its point has four decimals, which is 11 m. The city picker, `/places`, loads the file through
 `lib/useUkPlaceIndex.ts` only after someone searches, and only when no city row
 matches the query. No
 pub count or price claim is derived from it.

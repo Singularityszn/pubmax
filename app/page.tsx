@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import LandingMapArt from "@/components/landing/LandingMapArt";
 import LandingPage from "@/components/landing/LandingPage";
 import AppEntryRoute from "@/components/native/AppEntryRoute";
 import { HISTORIC_PUB_COUNT } from "@/lib/historicPubCount";
@@ -92,6 +93,7 @@ export default async function Home() {
       <AppEntryRoute />
       <LandingPage
         pourLanes={pourLanes}
+        mapArt={<LandingMapArt />}
         socialFriendsLaunchEnabled={socialFriendsLaunchEnabled}
       />
     </>

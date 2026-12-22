@@ -15,7 +15,7 @@
 .planQuickAsk__row input { flex: 1; }
 :where(.planCreateOverlay, .planCreateSheet__columns) { --plan-create-cover-column: minmax(260px, 310px); }
 @media (min-width: 1024px) {
-  .planPage--composer .planComposer.planOwnCrawl { max-width: 960px; }
+  .planPage--composer .planComposer.planOwnCrawl { width: 100%; max-width: 960px; }
   .planCreateSheet__columns { grid-template-columns: var(--plan-create-cover-column) minmax(0, 1fr); grid-template-areas: "cover essentials" "cover save"; gap: var(--space-8); }
   .planCreateSheet__left { align-self: start; }
   .planCreateSheet__columns > .planCreateSheet__save { grid-column: 2; grid-row: 2; }
@@ -32,6 +32,21 @@
 }
 .planCreateOverlay .planComposer__lock { position: static; bottom: auto; margin-top: var(--space-2); }
 .planCreateOverlay .planComposer__lock::after { display: none; }
+/* Create stays at the foot of the sheet. On a narrow or short screen, such as a phone held sideways, it steps aside for the keyboard, keyboard focus and large text. */
+.planCreateOverlay { scroll-padding-block-end: calc(8rem + env(safe-area-inset-bottom, 0px)); }
+.planCreateOverlay .planCreateSheet__save {
+  position: sticky;
+  bottom: calc(-1 * max(var(--space-6), env(safe-area-inset-bottom, 0px)));
+  z-index: 2;
+  margin-inline: calc(-1 * var(--space-4));
+  padding: var(--space-3) var(--space-4) max(env(safe-area-inset-bottom, 0px), var(--space-3));
+  border-top: 1px solid var(--line);
+  background: var(--sheet-material-solid);
+}
+@media (max-width: 640px), (max-height: 500px) {
+  html[data-text-scale="large"] .planCreateOverlay .planCreateSheet__save,
+  .planCreateOverlay:has(input:focus, textarea:focus, :focus-visible:not([tabindex="-1"])) .planCreateSheet__save { position: static; }
+}
 @media (min-width: 1024px) {
   .planCreateOverlay .planComposer { padding-bottom: 0; }
   .planCreateOverlay { inset: var(--space-3) 0; width: min(960px, calc(100% - 48px)); margin: auto; border: 1px solid var(--sheet-material-border); border-radius: var(--radius-lg); box-shadow: var(--sheet-material-shadow); }
@@ -231,21 +246,6 @@
   .planCreateSheet__save:has(.planCreateSheet__cost) {
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
     align-items: center;
-  }
-
-  .planCreateOverlay:has(.planStop) {
-    scroll-padding-block-end: calc(8rem + env(safe-area-inset-bottom, 0px));
-  }
-
-  :where(html:not([data-text-scale="large"])) .planCreateOverlay:has(.planStop):not(:has(input:focus, textarea:focus, :focus-visible:not([tabindex="-1"]))) .planCreateSheet__save {
-    position: sticky;
-    bottom: calc(-1 * max(var(--space-6), env(safe-area-inset-bottom, 0px)));
-    margin-inline: calc(-1 * var(--space-4));
-    padding-inline: var(--space-4);
-    z-index: 2;
-    padding-block: var(--space-3) max(env(safe-area-inset-bottom, 0px), var(--space-3));
-    background: var(--sheet-material-solid);
-    border-top: 1px solid var(--line);
   }
 }
 

@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 
-import { cityLandingRoute } from "@/lib/cityPintLanding";
+import { cityLandingRoute, type CityPintLanding } from "@/lib/cityPintLanding";
 import { loadCityPages } from "@/lib/cityPintLanding.server";
 import { infoPageMetadata } from "@/lib/infoPageMetadata";
 import { PLACES_PATH, parsePlacesCityParam, type PlacesCityGuide } from "@/lib/places";
+import { loadTownPages } from "@/lib/ukTownPints.server";
 
 import PlacesClient from "./PlacesClient";
 
@@ -31,12 +32,23 @@ export default async function PlacesPage({
   const params = searchParams ? await searchParams : {};
   const raw = Array.isArray(params.city) ? params.city[0] : params.city;
   const cityId = parsePlacesCityParam(raw);
-  return <PlacesClient cityId={cityId} cityGuides={cityId ? [] : await cityGuides()} />;
+  if (cityId) return <PlacesClient cityId={cityId} />;
+  const [cities, towns] = await Promise.all([cityGuides(), townGuides()]);
+  return <PlacesClient cityId={null} cityGuides={cities} townGuides={towns} />;
 }
 
-async function cityGuides(): Promise<PlacesCityGuide[]> {
+async function cityGuides() {
   const pages = await loadCityPages().catch(() => null);
-  return [...(pages?.values() ?? [])]
-    .map(({ city }) => ({ href: cityLandingRoute(city.citySlug), name: city.areaName, pricedPubs: city.totalPricedVenues }))
+  return guideRows([...(pages?.values() ?? [])].map(({ city }) => city));
+}
+
+async function townGuides() {
+  const pages = await loadTownPages().catch(() => null);
+  return guideRows([...(pages?.values() ?? [])].map(({ town }) => town));
+}
+
+function guideRows(landings: readonly CityPintLanding[]): PlacesCityGuide[] {
+  return landings
+    .map((city) => ({ href: cityLandingRoute(city.citySlug), name: city.areaName, pricedPubs: city.totalPricedVenues }))
     .sort((a, b) => a.name.localeCompare(b.name));
 }

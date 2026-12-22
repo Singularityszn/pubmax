@@ -48,6 +48,10 @@ every priced surface shares. A loader of its own would re-parse 6.7 MB on every
 page render, metadata read, OG card and sitemap request, which is the defect
 #1049 removed from `/pubs`.
 
+Beer pages, map search and near Guinness add each pub's beer prices to those venues
+through `loadBeerPricedVenues()` (`lib/listedBeerPrices.server.ts`). The build works the
+prices out once, because reading every pub's menu is slow on a new server.
+
 Failure is TWO answers, not one: `loadPintPriceLandingVenues` degrades to `[]`
 so a page 404s rather than 500ing, and `loadPintPriceLandingVenuesOrThrow` is
 the sitemap's own read, which fails loud because a truncated sitemap deindexes

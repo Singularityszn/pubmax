@@ -3,7 +3,7 @@ import "server-only";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 
-import { LONDON_BOROUGH_TILES, POUR_LANES, POUR_PREVIEW_SIZE, type PourDrinkRow, type PourLane, type PourLaneId } from "@/lib/landingPourData";
+import { LONDON_BOROUGH_TILES, POUR_LANES, pickPourPreview, type PourDrinkRow, type PourLane, type PourLaneId } from "@/lib/landingPourData";
 import { recentCheapestPintPrice } from "@/lib/cheapestPintFreshness";
 import { isBeerPintBundleRow, isBeerPintPriceRow } from "@/lib/beerPintServing";
 import { isBranchBeerMenu } from "@/lib/branchPriceSource";
@@ -118,7 +118,10 @@ function summarizeLane(lane: PourLane, rows: readonly SnapshotRow[], venues: Rea
     const bucket = Math.ceil(row.pricePence / 10) * 10;
     priceHistogram[bucket] = (priceHistogram[bucket] ?? 0) + 1;
   }
-  const sampled = new Map(sorted.slice(0, POUR_PREVIEW_SIZE).map((row) => [row.venueId, row]));
+  // Every row the panel can show at any ten-pence budget travels with its point.
+  const shown = new Map(Object.keys(priceHistogram).flatMap((budget) =>
+    pickPourPreview(sorted.filter((row) => row.pricePence <= Number(budget))).map((row) => [row.venueId, row] as const)));
+  const sampled = new Map(shown);
   const tierBuckets = new Set<number>();
   for (const row of sorted) {
     const bucket = Math.ceil(row.pricePence / 10) * 10;
@@ -138,7 +141,7 @@ function summarizeLane(lane: PourLane, rows: readonly SnapshotRow[], venues: Rea
       drink,
       pub,
       borough,
-      ...(index < POUR_PREVIEW_SIZE ? previewPoint(venues.get(venueId)) : {}),
+      ...(shown.has(venueId) ? previewPoint(venues.get(venueId)) : {}),
     })),
   };
 }

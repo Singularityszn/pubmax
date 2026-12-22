@@ -1,7 +1,8 @@
 import { ImageResponse } from "next/og";
 
 import { CardShell, OG, OG_CACHE_HEADERS, OG_SIZE, Wordmark, loadOgFonts } from "@/lib/ogBrand";
-import { EXAMPLE_PINT_LABEL, formatPintMoney, splitPintPrice } from "@/lib/pricePulseExplainer";
+import { EXAMPLE_PINT_LABEL, splitPintPrice } from "@/lib/pricePulseExplainer";
+import { formatPintMoney } from "@/lib/formatGbp";
 
 export const runtime = "nodejs";
 export const alt = "Price Pulse: where the money in a £6 pint goes · PUBMAXX";

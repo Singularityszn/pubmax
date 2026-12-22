@@ -29,6 +29,8 @@ import {
   resetMapEagerVenueIndexForTests,
 } from "@/lib/mapEagerVenueIndex.server";
 import { formatDrinkTagName } from "@/lib/drinkTagName";
+import { beerPagePints } from "@/lib/beerPagePints";
+import { loadBeerPricedVenues } from "@/lib/listedBeerPrices.server";
 import { loadPintPriceLandingVenues } from "@/lib/pintPriceLandingDataset.server";
 import { groupVenuePrices, type Venue, type VenuePrice } from "@/lib/venues";
 
@@ -236,15 +238,13 @@ describe("governed drink brand landings", () => {
     expect(model?.collectedAt).toBeNull();
   });
 
-  it("breaks equal row prices by app price id and ranked pub ties by name then id", () => {
+  it("breaks ranked pub ties by name then id", () => {
     const model = buildDrinkBrandLanding("guinness", [
         venue("alpha-b", [
           priceRow({ app_price_id: "b", pub_name: "Alpha B", price_gbp: 4 }),
         ]),
         venue("alpha-a", [
-          priceRow({ app_price_id: "a", pint_name: "Guinness Z", pub_name: "Alpha A", price_gbp: 4 }),
-          priceRow({ app_price_id: "a", pint_name: "Guinness A", pub_name: "Alpha A", price_gbp: 4 }),
-          priceRow({ app_price_id: "z", pub_name: "Alpha A", price_gbp: 4 }),
+          priceRow({ app_price_id: "a", pub_name: "Alpha A", price_gbp: 4 }),
         ]),
         venue("cheap", [priceRow({ app_price_id: "cheap", price_gbp: 3 })]),
         ...Array.from({ length: 17 }, (_, index) =>
@@ -263,11 +263,37 @@ describe("governed drink brand landings", () => {
       "alpha-a",
       "alpha-b",
     ]);
-    expect(model?.rows[1]).toMatchObject({
-      venueId: "alpha-a",
-      pintName: "Guinness A",
-      priceGbp: 4,
+  });
+
+  it("uses the newest price a pub's own page prints, not an older cheaper one", () => {
+    const brand = findDrinkBrandLandingBrand("guinness")!;
+    const pub = venue("updated", [priceRow({ price_gbp: 3.09, scraped_at_values: "2026-07-03T11:15:56.000Z" })]);
+    const beerPints = beerPagePints(pub, [{
+      venueKey: pub.id, drinkName: "Guinness", category: "beer", servingSize: "pint", priceGbp: 3.8,
+      observedAt: "2026-11-19T22:08:25.643Z", lane: "publisher",
+      source: { label: "Pub menu", url: "https://example.com/menu", licence: "Published menu price facts" },
+    }]);
+    expect(drinkBrandCandidateForVenue({ ...pub, beerPints }, brand)).toMatchObject({
+      priceGbp: 3.8, observedAt: "2026-11-19T22:08:25.643Z", publisher: { label: "Pub menu", url: "https://example.com/menu" },
     });
+
+    const listed = beerPagePints(pub, [], [{
+      venueId: pub.id, name: "Updated", category: "beer", drinkLabel: "Guinness", servingSize: "Pint", priceGbp: 4.22,
+      observedAt: "2026-12-01T12:30:05.895Z", lane: "listing-site", standing: "listed", basis: null, sampleSize: null,
+      publisher: "Order menu", sourceUrl: "https://example.com/order",
+    }]);
+    expect(drinkBrandCandidateForVenue({ ...pub, beerPints: listed }, brand)?.priceGbp).toBe(4.22);
+
+    const update = {
+      venueKey: pub.id, category: "beer", servingSize: "", priceGbp: 2.5,
+      observedAt: "2026-12-10T10:00:00.000Z", lane: "publisher",
+      source: { label: "Pub menu", url: "https://example.com/menu", licence: "Published menu price facts" },
+    } as const;
+    const unusable = beerPagePints(pub, [
+      { ...update, drinkName: "Guinness", menuOnly: true },
+      { ...update, drinkName: "Guinness Zero", servingSize: "pint" },
+    ]);
+    expect(drinkBrandCandidateForVenue({ ...pub, beerPints: unusable }, brand)).toBeNull();
   });
 
   it("caps displayed rows while keeping the full eligible pub count", () => {
@@ -510,7 +536,7 @@ describe("priced landing map arrivals", () => {
   });
 
   it("leaves no half-shouted tag on a published brand page", async () => {
-    const landings = listDrinkBrandLandings(await loadPintPriceLandingVenues());
+    const landings = listDrinkBrandLandings(await loadBeerPricedVenues());
     const tags = new Set(landings.flatMap((landing) => landing.rows.map((row) => row.pintName)));
     expect(tags.size).toBeGreaterThan(0);
 

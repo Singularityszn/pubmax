@@ -47,6 +47,8 @@ This replaces the earlier opt-in and persistent device identity contract.
   message. It carries up to 30 first-party frames: browser chunks under
   `/_next/static/` on the page origin, or server files under the app root as
   relative paths. A frame keeps file, function, line and column only.
+- A layout shift reading may name the element that moved: its tag and our own
+  class names. An id, a digit, an attribute or page text is never sent.
 - Only five bounded campaign labels enter page memory. Advertising click IDs,
   browser language and time zone are excluded. Cookieless processing removes
   addresses before GeoIP enrichment, so it supplies no country or city.

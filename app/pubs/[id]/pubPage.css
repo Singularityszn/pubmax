@@ -84,7 +84,7 @@
   visibility: hidden;
 }
 
-.pubPage__priceLabel [data-line]::before {
+:is(.pubPage__priceLabel, .pubPage__held) [data-line]::before {
   content: attr(data-line);
 }
 
@@ -670,10 +670,31 @@
   justify-content: space-between;
   gap: var(--space-3);
   min-height: var(--control-height);
+  padding-block: var(--space-1);
   color: var(--ink);
 }
 
-.pubPage__nearby a span:last-child {
-  flex-shrink: 0;
+.pubPage__nearby a > span:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* The name is the link. A line through the price or the distance makes both harder to read. */
+.pubPage__nearby a:has(small) {
+  text-decoration: none;
+}
+
+.pubPage__nearby a > span:first-child > span {
+  text-decoration: underline;
+}
+
+.pubPage__nearby small {
+  display: block;
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
   font-variant-numeric: tabular-nums;
+}
+
+.pubPage__nearby strong {
+  color: var(--ink);
 }

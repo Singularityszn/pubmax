@@ -15,6 +15,7 @@ import { areaCanonicalRoute, areaLandingRoute } from "@/lib/areaLanding";
 import { listDrinkBrandPlaceLandings } from "@/lib/drinkBrandPlaceLanding";
 import { cityDrinkLandingRoute } from "@/lib/cityPintLanding";
 import { loadCityPages } from "@/lib/cityPintLanding.server";
+import { loadTownPages } from "@/lib/ukTownPints.server";
 import { stationFromSlug, stations } from "@/lib/stationPages";
 import { stationListedPints } from "@/lib/stationListedPints.server";
 import { loadPintPriceLandingVenuesOrThrow } from "@/lib/pintPriceLandingDataset.server";
@@ -28,6 +29,7 @@ import {
   DRINK_BRAND_LANDING_CATALOG,
   buildDrinkBrandLanding,
 } from "@/lib/drinkBrandLanding";
+import { loadBeerPricedVenues } from "@/lib/listedBeerPrices.server";
 import { loadDrinkBrandLandings } from "@/lib/drinkBrandLanding.server";
 import { loadDrinkBrandAreaLandings } from "@/lib/drinkBrandAreaLanding.server";
 import { PERFORMANCE_BUDGETS } from "@/lib/performanceBudgets";
@@ -134,7 +136,7 @@ async function expectedCounts(): Promise<ExpectedCounts> {
     drinkBrands,
     drinkBrandAreas,
     drinkBrandPlaces: listDrinkBrandPlaceLandings("borough", venues).length + listDrinkBrandPlaceLandings("station", venues).length,
-    cityPages: [...(await loadCityPages()).values()].reduce((total, { drinks }) => total + 1 + drinks.length, 0),
+    cityPages: [...(await loadCityPages()).values()].reduce((total, { drinks }) => total + 1 + drinks.length, 0) + (await loadTownPages()).size,
     areas: (await loadAreaLandings()).filter((landing) => areaCanonicalRoute(landing) === areaLandingRoute(landing.areaSlug)).length,
     namedRoutes: NAMED_ROUTES.length,
   };
@@ -320,24 +322,17 @@ describe("sitemap()", () => {
     // The catalogue decides what MAY publish; PRICED_LANDING_PUBLICATION_FLOORS
     // decides what does. Both halves matter, so walk every catalogue brand and
     // check the sitemap against the loader's own verdict for it.
-    const venues = groupVenuePrices(
-      JSON.parse(
-        await fs.readFile(
-          path.join(process.cwd(), "public", "data", "pint_prices_app_dataset.json"),
-          "utf8",
-        ),
-      ) as VenuePrice[],
-    );
-    let below = 0;
+    const venues = await loadBeerPricedVenues();
+    const published: string[] = [];
     const cityDrinks = [...(await loadCityPages()).values()].flatMap(city => city.drinks);
 
     for (const brand of DRINK_BRAND_LANDING_CATALOG) {
       const url = `${SITE}/drink/${encodeURIComponent(brand.id)}`;
       if (buildDrinkBrandLanding(brand.id, venues)) {
         expect(urls, `${brand.id} publishes but is unadvertised`).toContain(url);
+        published.push(url);
         continue;
       }
-      below += 1;
       expect(urls, `${brand.id} is below the floor but advertised`).not.toContain(url);
       // London children require the London parent. Other cities publish
       // independently and must match their own route loader exactly.
@@ -347,9 +342,8 @@ describe("sitemap()", () => {
       expect(children.sort()).toEqual(cities.sort());
     }
 
-    // A catalogue that published everything would make the two halves above
-    // indistinguishable.
-    expect(below).toBeGreaterThan(0);
+    // Every beer can clear the floor, so the sitemap must hold these pages and no others.
+    expect(urls.filter((url) => new URL(url).pathname.startsWith("/drink/")).sort()).toEqual(published.sort());
   });
 
   it("advertises area-brand pages again, each under its published brand parent", () => {
