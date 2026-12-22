@@ -1,0 +1,14 @@
+[
+  {
+    "osmId": "way/157771389",
+    "name": "The Coach & Horses",
+    "address": "2 Old Compton Street, London, W1D 4TA",
+    "notVenueId": "venue-phqazo",
+    "notVenueAddress": "29 Greek Street, London, W1D 5DH",
+    "checkedOn": "2026-12-22",
+    "sources": [
+      "https://www.coachandhorsesoldcompton.co.uk/",
+      "https://www.coachandhorsessoho.pub/"
+    ]
+  }
+]

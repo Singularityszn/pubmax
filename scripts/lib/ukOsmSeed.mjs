@@ -15,6 +15,7 @@ import {
 } from "./osmPubNormalizer.mjs";
 import { haversineMeters } from "./geo.mjs";
 import { normalisePubName } from "./venueMatch.mjs";
+import { areReviewedSeparatePubs } from "../../lib/outerLondonOwnership.mjs";
 
 export { haversineMeters };
 
@@ -199,6 +200,7 @@ export function matchCurated(pub, index) {
       if (!bucket) continue;
       for (const candidate of bucket) {
         if (candidate.normalizedName !== normalized) continue;
+        if (areReviewedSeparatePubs(pub.osmId, candidate.id)) continue;
         const distanceM = haversineMeters(pub.lat, pub.lng, candidate.lat, candidate.lng);
         if (distanceM > CURATED_MATCH_RADIUS_M) continue;
         if (!best || distanceM < best.distanceM) {
@@ -257,6 +259,37 @@ export function annotateCuratedOverlap(pubs, curatedEntries) {
       matchRadiusM: CURATED_MATCH_RADIUS_M,
       sources: [...bySource.values()].sort((a, b) => a.source.localeCompare(b.source)),
       samples,
+    },
+  };
+}
+
+/**
+ * The pack and its overlap report without the refs a later review found wrong
+ * (lib/reviewedSeparatePubs.json). A full re-annotation would also re-match
+ * every other pub against today's index, so this removes those refs alone.
+ */
+export function dropReviewedSeparateRefs(pack, report) {
+  const dropped = [];
+  const pubs = pack.pubs.map((pub) => {
+    if (!pub.curatedRef || !areReviewedSeparatePubs(pub.osmId, pub.curatedRef.id)) return pub;
+    dropped.push(pub);
+    const { curatedRef: _wrong, ...rest } = pub;
+    return rest;
+  });
+  const count = (key, value) => dropped.filter((pub) => pub.curatedRef[key] === value).length;
+  const matchedTotal = report.matchedTotal - dropped.length;
+  return {
+    dropped,
+    pack: { ...pack, curatedOverlap: pack.curatedOverlap - dropped.length, pubs },
+    report: {
+      ...report,
+      matchedTotal,
+      uniqueToUk: report.ukPubs - matchedTotal,
+      byMatchType: Object.fromEntries(
+        Object.entries(report.byMatchType).map(([type, total]) => [type, total - count("matchType", type)]),
+      ),
+      sources: report.sources.map((entry) => ({ ...entry, matched: entry.matched - count("source", entry.source) })),
+      samples: report.samples.filter((sample) => !dropped.some((pub) => pub.osmId === sample.osmId)),
     },
   };
 }
