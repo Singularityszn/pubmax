@@ -38,7 +38,8 @@ describe("GET /api/map-search", () => {
     expect((await ask("Manchester")).results[0]).toMatchObject({ name: "Manchester", href: "/map/manchester" });
     // Preston, Lancashire, not the Kent village the index lists first.
     expect((await ask("Preston")).results.at(-2).href).toMatch(/lat=53\.76/);
-    expect((await ask("guinness soho")).heading).toBe("Cheapest Guinness in Piccadilly & Soho");
+    expect((await ask("best guinness in london")).heading).toBe("Cheapest Guinness in London");
+    expect((await ask("The Angel")).results.filter((row: { name: string }) => /^(the )?angel$/i.test(row.name)).length).toBeGreaterThan(1);
     expect((await ask("pubs in soho")).results[0].area).toBe("London area");
     expect((await ask("the")).heading).toBeUndefined();
     expect((await ask("New Inn Hornsea")).results[0].href).toBe("/pubs/venue-uk-n429269516");

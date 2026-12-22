@@ -85,6 +85,8 @@ test("opening London search works without the hydrated map", async ({ page }) =>
   await search.fill("Cheapest Guinness");
   await expect(dialog.getByRole("status")).toHaveText("Cheapest Guinness in London");
   await expect(dialog.getByRole("link", { name: /£\d+\.\d{2}$/ })).toHaveCount(6);
+  await search.fill("guinness soho");
+  await expect(dialog.getByRole("status")).toHaveText("Cheapest Guinness in Piccadilly & Soho");
   await search.fill("Manchester");
   await expect(dialog.getByRole("link", { name: /^Manchester/ })).toHaveAttribute("href", "/map/manchester");
 });
