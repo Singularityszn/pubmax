@@ -1082,8 +1082,8 @@ jobs:
       # --redact keeps a found value out of the job log. The allowlists and
       # their reasons are in .gitleaks.toml. A pull request, a merge group and
       # a push scan only their new commits (base..head): every older commit on
-      # main was scanned when it arrived, and reading all of history took
-      # about four minutes of each run. The step fetches the two ends at a
+      # main was scanned when it arrived, and reading all of history takes
+      # about 26 minutes. The step fetches the two ends at a
       # depth of 100. A fetch that fails gets three tries of at most 120
       # seconds each, because a connection that never opens waits 300
       # seconds before curl gives up. Both ends together still fail inside
