@@ -73,51 +73,30 @@ async function lookupPintDropsByIds(ids: readonly string[]): Promise<Map<string,
   const missing = wanted.filter((id) => !found.has(id));
   if (missing.length === 0) return found;
 
-  try {
-    const { data, error } = await admin()
-      .from(PINT_DROPS_TABLE)
-      .select("id,status,visibility,handle")
-      .in("id", missing);
-    if (error) throw new Error(error.message);
-    for (const row of data ?? []) {
-      const id = String((row as { id?: unknown }).id ?? "");
-      if (!id) continue;
-      found.set(id, {
-        id,
-        venueId: "",
-        handle: String((row as { handle?: unknown }).handle ?? ""),
-        drink: "",
-        priceGbp: null,
-        passedDownNote: "",
-        era: "",
-        provenance: "anecdote",
-        status: String((row as { status?: unknown }).status ?? "") as PintDropStatus,
-        visibility: cleanVisibility((row as { visibility?: unknown }).visibility),
-        createdAt: new Date(0).toISOString(),
-      });
-    }
-  } catch {
-    // Fail closed: treat unresolved ids as gated when Supabase lookup fails.
-    for (const id of missing) found.set(id, { ...GATED_STUB, id });
+  const { data, error } = await admin()
+    .from(PINT_DROPS_TABLE)
+    .select("id,status,visibility,handle")
+    .in("id", missing);
+  if (error) throw new Error(error.message);
+  for (const row of data ?? []) {
+    const id = String((row as { id?: unknown }).id ?? "");
+    if (!id) continue;
+    found.set(id, {
+      id,
+      venueId: "",
+      handle: String((row as { handle?: unknown }).handle ?? ""),
+      drink: "",
+      priceGbp: null,
+      passedDownNote: "",
+      era: "",
+      provenance: "anecdote",
+      status: String((row as { status?: unknown }).status ?? "") as PintDropStatus,
+      visibility: cleanVisibility((row as { visibility?: unknown }).visibility),
+      createdAt: new Date(0).toISOString(),
+    });
   }
   return found;
 }
-
-// Minimal stub used only when a Supabase lookup fails — status hidden so the
-// parent-child gate drops any notification referencing the id.
-const GATED_STUB: PintDrop = {
-  id: "",
-  venueId: "",
-  handle: "",
-  drink: "",
-  priceGbp: null,
-  passedDownNote: "",
-  era: "",
-  provenance: "anecdote",
-  status: "hidden",
-  visibility: "public",
-  createdAt: new Date(0).toISOString(),
-};
 
 function isDropNotificationPermitted(drop: PintDrop, recipientHandle: string): boolean {
   if (drop.status !== "visible") return false;
@@ -156,7 +135,9 @@ async function gatedInbox(rows: NotificationDTO[], recipientHandle: string): Pro
 
 async function dropLinkedEmitPermitted(clean: NewNotification): Promise<boolean> {
   if (!isDropLinkedKind(clean.kind) || !clean.subjectRef) return true;
-  const resolved = await lookupPintDropsByIds([clean.subjectRef]);
+  // Fail closed: an unreadable drop sends no notification, and the parent write goes on.
+  const resolved = await lookupPintDropsByIds([clean.subjectRef]).catch(() => null);
+  if (!resolved) return false;
   const drop = resolved.get(clean.subjectRef);
   if (!drop) return true;
   return isDropNotificationPermitted(drop, clean.recipientHandle);

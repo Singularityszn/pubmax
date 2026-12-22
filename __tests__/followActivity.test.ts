@@ -122,9 +122,9 @@ it.each([
   ]);
 });
 
-it.each(["profiles", "profile_handle_aliases"])("withholds follow activity when %s cannot resolve identities", async (table) => {
+it.each(["profiles", "profile_handle_aliases", "social_blocks", "follows"])("refuses the list when %s cannot be read", async (table) => {
   db.failedTable = table;
   const comment: NotificationDTO = { ...follow("sam"), id: "comment", kind: "comment" };
 
-  expect(await projectFollowActivity("viewer", [follow("sam"), comment])).toEqual([comment]);
+  await expect(projectFollowActivity("viewer", [follow("sam"), comment])).rejects.toThrow();
 });

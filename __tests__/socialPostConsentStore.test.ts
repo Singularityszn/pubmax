@@ -7,6 +7,10 @@ const state = vi.hoisted(() => ({
 
 vi.mock("@/lib/supabase", () => {
   const admin = () => ({
+    from: (name: string) => {
+      const query = { select: () => query, eq: () => query, order: async () => ({ data: state.rows.get(name) ?? [], error: null }) };
+      return query;
+    },
     rpc: (name: string, input: Record<string, unknown>) => {
       if (name === "public_withdrawn_profiles") {
         const page = { order: () => page, range: async () => ({ data: state.rows.get(name) ?? [], error: null }) };
@@ -74,15 +78,26 @@ describe("Social post consent and private read store", () => {
       .toEqual(["bob", "erin", "carol"]);
   });
 
-  it("keeps a tag inbox row and drops the author name the feed filters", async () => {
+  it("does not tag a person again after they took this post's tag off", async () => {
+    state.rows.set("social_post_tag_proposals", [
+      { state: "withdrawn", target: { handle: "bob" } },
+      { state: "withdrawn", target: { handle: "dan" } },
+      { state: "approved", target: { handle: "dan" } },
+      { state: "cancelled", target: { handle: "erin" } },
+    ]);
+    expect(await createSocialPostConsentStore().editedTagHandles(viewer, "post-a", ["bob", "dan", "erin"]))
+      .toEqual(["dan", "erin"]);
+  });
+
+  it("keeps a tag inbox row and drops the name and photo of an author the feed filters", async () => {
     state.rows.set("read_social_tag_inbox", ["bob", "carol"].map((handle) => ({ proposal_id: `proposal-${handle}`, post_id: "post",
-      media_id: null, author_handle: handle, state: "approved", visibility: "public", photo_alt_text: null,
+      media_id: "media", author_handle: handle, state: "approved", visibility: "public", photo_alt_text: "A pint",
       review_revision: 0, audience_visibility: "public", audience_revision: 0,
       audience_shown_at: null, created_at: "2026-08-05T09:00:00.000Z" })));
     state.rows.set("public_withdrawn_profiles", [{ profile_id: "profile-c", handle: "carol" }]);
     const page = await createSocialPostConsentStore().tagInbox(viewer, { lane: "approved", limit: 20 });
-    expect(page.proposals.map(({ id, authorHandle }) => [id, authorHandle]))
-      .toEqual([["proposal-bob", "bob"], ["proposal-carol", null]]);
+    expect(page.proposals.map(({ id, authorHandle, mediaId, photoAltText }) => [id, authorHandle, mediaId, photoAltText]))
+      .toEqual([["proposal-bob", "bob", "media", "A pint"], ["proposal-carol", null, null, null]]);
   });
 
   it("reauthorises each media read and exposes no object key on denial", async () => {

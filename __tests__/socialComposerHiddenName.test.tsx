@@ -220,6 +220,23 @@ describe("Social composer hidden-name switch", () => {
     expect(sent()).toMatchObject({ tagHandles: [] });
   });
 
+  it.each([
+    ["leaves out tags an older draft holds when one came back", { tagHandles: "bob" }, "bob carol", undefined],
+    ["leaves out tags an older draft holds when one was taken off", { tagHandles: "bob carol" }, "bob", undefined],
+    ["leaves out tags the author did not edit", { tagHandles: "bob carol", baseTagHandles: "bob carol" }, "bob", undefined],
+    ["applies the author's own change to the tags the post has now", { tagHandles: "bob carol erin", baseTagHandles: "bob carol dan" }, "bob dan fay", ["bob", "fay", "erin"]],
+  ])("a restored draft %s", async (_case, saved, current, expected) => {
+    const post: SocialPostDTO = { ...POST, tags: current.split(" ").map((handle) => ({ handle })) };
+    localStorage.setItem(`pubmaxx:social-composer:v1:account-a:${POST.id}`, JSON.stringify({ body: "Saved words", ...saved, baseMutationVersion: 1 }));
+    transport.authedActionJson.mockResolvedValue({ response: json({ post }), body: { post } });
+    await mount({ post });
+    await act(async () => button(host, "Edit post").click());
+    await act(async () => button(host, "Save").click());
+    const sent = JSON.parse((transport.authedActionJson.mock.lastCall as [string, { body: string }])[1].body);
+    expect(sent.body).toBe("Saved words");
+    expect(sent.tagHandles).toEqual(expected);
+  });
+
   it("shows the choice on an edit and offers no way to change it", async () => {
     await mount({ post: { ...POST, nameHidden: true, visibility: "public" } });
     await act(async () => {

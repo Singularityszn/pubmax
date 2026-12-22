@@ -251,6 +251,25 @@ describe("the feed's account filter", () => {
   });
 });
 
+describe("the Pint Drop behind a comment row", () => {
+  it.each([true, false])("refuses the inbox when it cannot be read and keeps the row when it is gone (%s)", async (fails) => {
+    const rows = [{ id: "n1", actor_handle: "sam", kind: "comment", subject_ref: "drop-1", created_at: "2026-07-07T12:00:00.000Z", read_at: null }];
+    const query = {
+      select: () => query, eq: () => query, order: () => query, limit: async () => ({ data: rows, error: null }),
+      in: async () => ({ data: fails ? null : [], error: fails ? { message: "unavailable" } : null }),
+    };
+    vi.spyOn(supabase, "isSupabaseConfigured").mockReturnValue(true);
+    vi.spyOn(supabase, "requireSupabaseAdmin").mockReturnValue(
+      { from: () => query } as unknown as ReturnType<typeof supabase.requireSupabaseAdmin>,
+    );
+    vi.spyOn(accountPublicAccess, "dropWithdrawnAuthors").mockImplementation(async (items) => [...items]);
+
+    const inbox = notificationsStore().list("ken");
+    if (fails) await expect(inbox).rejects.toThrow("unavailable");
+    else await expect(inbox).resolves.toMatchObject({ unread: 1 });
+  });
+});
+
 describe("markRead — one and all", () => {
   it("marks a single notification read, decrementing unread", async () => {
     const store = notificationsStore();

@@ -262,6 +262,15 @@ describe("With tags on a diary entry", () => {
 
   });
 
+  it("keeps the inbox row and its removal when the feed's account filter leaves the name out", async () => {
+    const store = createPintDropWithTagsStore({ ...deps(), hiddenHandles: async (handles) => new Set(handles.filter((handle) => handle === "alice")) });
+    await store.propose(ALICE, DROP, ["sam"]);
+    const [proposal] = (await store.inbox(SAM, { lane: "approved", limit: 20 })).proposals;
+    expect(proposal).toMatchObject({ dropId: DROP, taggerHandle: null });
+    await store.act(SAM, proposal!.id, "withdraw");
+    expect((await store.inbox(SAM, { lane: "approved", limit: 20 })).proposals).toEqual([]);
+  });
+
   it("removal prevents the same person from tagging again", async () => {
     const store = createPintDropWithTagsStore(deps());
     await store.proposeOnDiary(ALICE, ENTRY, ["sam"]);

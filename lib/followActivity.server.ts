@@ -69,29 +69,25 @@ export async function projectFollowActivity(
 ): Promise<NotificationDTO[]> {
   const actors = [...new Set(notifications.filter((item) => item.kind === "follow").map((item) => item.actorHandle))];
   if (actors.length === 0) return notifications;
-  try {
-    const identities = await currentActorIdentities(actors);
-    const currentActors = [...new Set([...identities.values()].map(({ handle }) => handle))];
-    const [blocked, withdrawn, edges] = await Promise.all([
-      blockedActors(viewer, currentActors),
-      withdrawnHandles(currentActors),
-      followStore().edgesWith(viewer, currentActors),
-    ]);
-    const seen = new Set<string>();
-    return notifications.flatMap((item) => {
-      if (item.kind !== "follow") return [item];
-      const identity = identities.get(item.actorHandle)!;
-      const actor = identity.handle;
-      if (blocked.has(actor) || withdrawn.has(actor)) return [];
-      const notification = { ...item, actorHandle: actor };
-      if (identity.tombstoned || seen.has(actor) || !edges.followers.has(actor)) return [notification];
-      seen.add(actor);
-      return [{
-        ...notification,
-        followRelation: resolveFollowRelation({ viewerFollowing: edges.following.has(actor), followsViewer: true }),
-      }];
-    });
-  } catch {
-    return notifications.filter((item) => item.kind !== "follow");
-  }
+  const identities = await currentActorIdentities(actors);
+  const currentActors = [...new Set([...identities.values()].map(({ handle }) => handle))];
+  const [blocked, withdrawn, edges] = await Promise.all([
+    blockedActors(viewer, currentActors),
+    withdrawnHandles(currentActors),
+    followStore().edgesWith(viewer, currentActors),
+  ]);
+  const seen = new Set<string>();
+  return notifications.flatMap((item) => {
+    if (item.kind !== "follow") return [item];
+    const identity = identities.get(item.actorHandle)!;
+    const actor = identity.handle;
+    if (blocked.has(actor) || withdrawn.has(actor)) return [];
+    const notification = { ...item, actorHandle: actor };
+    if (identity.tombstoned || seen.has(actor) || !edges.followers.has(actor)) return [notification];
+    seen.add(actor);
+    return [{
+      ...notification,
+      followRelation: resolveFollowRelation({ viewerFollowing: edges.following.has(actor), followsViewer: true }),
+    }];
+  });
 }
