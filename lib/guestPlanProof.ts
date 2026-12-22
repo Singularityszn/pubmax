@@ -21,6 +21,8 @@ type TabRecord = {
   guestOf?: string;
   /** The device's last change of account at that moment. A tab that was closed or asleep through another one holds an old Plan. */
   since?: string;
+  /** The session had really ended. After a check that only failed, the device's owner may still be the one here. */
+  ended?: boolean;
   attempt?: AskedLink & { expiresAt: number };
   /** The link that was opened here. A visitor is a tab that had not asked for a link to that address. */
   opened?: AskedLink & { visitor: boolean };
@@ -94,12 +96,17 @@ function linkNote(local: ReadableStorage | null, userId: string): Partial<AskedL
 }
 
 /** Nobody is signed in here, so from now on what this tab holds is a guest's. */
-export function noteGuestTab(session: WritableStorage | null, deviceOwner: string | null, lastChange: string | null): void {
-  if (read<TabRecord>(session, TAB_SIGN_IN_KEY).guestOf === undefined) note(session, { guestOf: deviceOwner ?? "", since: lastChange ?? "" });
+export function noteGuestTab(session: WritableStorage | null, deviceOwner: string | null, lastChange: string | null, ended = false): void {
+  const tab = read<TabRecord>(session, TAB_SIGN_IN_KEY);
+  if (tab.guestOf === undefined) note(session, { guestOf: deviceOwner ?? "", since: lastChange ?? "", ended });
+  else if (ended && !tab.ended) note(session, { ended });
 }
 
 /** This tab was noted as a guest's, and no account has taken it since. */
 export const isGuestTab = (session: ReadableStorage | null): boolean => read<TabRecord>(session, TAB_SIGN_IN_KEY).guestOf !== undefined;
+
+/** `userId` owned the device when this tab last had no account. */
+export const isGuestTabOf = (session: ReadableStorage | null, userId: string): boolean => read<TabRecord>(session, TAB_SIGN_IN_KEY).guestOf === userId;
 
 /** An account came and went on this device after this tab's guest was here. */
 export function guestTabIsFromBefore(session: ReadableStorage | null, lastChange: string | null): boolean {
@@ -226,8 +233,8 @@ export function guestPlanIsSomebodyElses(
   userId: string,
   now = Date.now(),
 ): boolean {
-  const { guestOf, attempt, signedIn, shows, planOf = shows } = read<TabRecord>(session, TAB_SIGN_IN_KEY);
-  if (guestOf === undefined || guestOf === userId) return false;
+  const { guestOf, ended, attempt, signedIn, shows, planOf = shows } = read<TabRecord>(session, TAB_SIGN_IN_KEY);
+  if (guestOf === undefined || (guestOf === userId && !ended)) return false;
   const link = linkNote(local, userId);
   if (planOf !== undefined) return !(madeBy(signedIn, userId, now) && signedIn?.address === planOf) && link?.address !== planOf;
   if (madeBy(signedIn, userId, now)) return false;

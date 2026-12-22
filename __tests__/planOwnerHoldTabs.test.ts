@@ -2,10 +2,12 @@
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { bindDeviceAccountOwner, DEVICE_ACCOUNT_OWNER_KEY, setAsideDeviceOwnerPlan, settleOwnerPlanSave } from "@/lib/deviceAccountIdentity";
+import { bindDeviceAccountOwner, DEVICE_ACCOUNT_OWNER_KEY, markGuestTab, setAsideDeviceOwnerPlan, settleOwnerPlanSave } from "@/lib/deviceAccountIdentity";
+import { noteTabSignIn } from "@/lib/guestPlanProof";
 import { composerAcceptanceStorage, readComposerAcceptanceRecords } from "@/lib/planComposerHandoff";
 import { switchOnboardingPlan } from "@/lib/planOnboardingRecoveryStorage";
 import { chooseOwnerPlan, PLAN_OWNER_HOLD_KEY, PLAN_OWNER_HOLD_TURNED_KEY, ownerPlansToChoose, readPlanOwnerHold, tabHoldsDevicePlan } from "@/lib/planOwnerHold";
+import { holdGuestPlanForTabSignIn, keepGuestPlanForSignIn, showTabPlan } from "@/lib/planSignIn";
 
 const ROUTE = "pubmax:plan-route-draft:v2";
 const DRAFT = "pubmax:plan-draft:v2";
@@ -203,6 +205,41 @@ describe("two tabs that do not hear each other at once", () => {
     for (const tab of [tabs.two, tabs.one]) { tab.do(bind); tabs.at.settle(); }
     return tabs;
   }
+
+  it.each(["one", "two"] as const)("gives the owner whose session ended only the plan of the tab they sign in from, in any order of three tabs (tab %s signs in)", (from) => {
+    const token = `h.${btoa(JSON.stringify({ sub: "user-a" }))}.s`;
+    for (const order of ["one two three", "one three two", "two one three", "two three one", "three one two", "three two one"]) for (const heard of [0, 1, 2, 4, 8, Infinity]) {
+      const { at, one, two } = ownerInTwoTabs();
+      const three = at.openTab();
+      const tabs = { one, two, three };
+      for (const tab of Object.values(tabs)) { tab.do(() => { setAsideDeviceOwnerPlan(localStorage, sessionStorage, true); markGuestTab(localStorage, sessionStorage, true); }); at.settle(); }
+      for (const [tab, pub] of [[one, "Camden"], [two, "Clapham"]] as const) {
+        tab.do(() => { save(route(pub)); sessionStorage.setItem(DRAFT, `${pub} request`); showTabPlan(localStorage, sessionStorage, { [ROUTE]: route(pub) }); });
+        at.settle();
+      }
+      tabs[from].do(() => {
+        keepGuestPlanForSignIn(localStorage, sessionStorage);
+        noteTabSignIn(sessionStorage, token);
+        holdGuestPlanForTabSignIn(localStorage, sessionStorage, token);
+      });
+      at.settle();
+      for (const name of order.split(" ")) {
+        tabs[name as keyof typeof tabs].do(bind);
+        for (const tab of Object.values(tabs)) tab.catchUp(heard);
+      }
+      at.settle();
+      const pub = from === "one" ? "Camden" : "Clapham";
+      const where = `${order}, ${heard} heard`;
+      expect(devicePlans(at), where).toEqual([route(pub), route("Soho")].sort());
+      tabs[from].do(() => {
+        expect(inFront(), where).toEqual([route(pub), `${pub} request`]);
+        expect(asked()?.waiting.records, where).toMatchObject({ [ROUTE]: route("Soho") });
+      });
+      tabs[from === "one" ? "two" : "one"].do(() => expect(sessionStorage.getItem(DRAFT), where).toBeNull());
+      // The owner's own request waits in the tab where they left it.
+      one.do(() => expect(JSON.stringify({ ...Object.fromEntries(Array.from({ length: sessionStorage.length }, (_, index) => [sessionStorage.key(index)!, sessionStorage.getItem(sessionStorage.key(index)!)])) }), where).toContain("Soho request"));
+    }
+  });
 
   it("shows the newest plan in a tab that missed the owner's departure, and keeps its older request with the older plan", () => {
     const { at, one, two } = ownerInTwoTabs();

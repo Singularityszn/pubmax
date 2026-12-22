@@ -13,6 +13,8 @@ import {
 import { beginAuthAttempt, captureAuthCallback, releaseAuthAttempt } from "@/lib/authRedirect";
 import { addressHash, noteLinkSignIn, noteTabAttempt, noteTabSignIn } from "@/lib/guestPlanProof";
 import { guestPlanFromLink, holdGuestPlanForLink, holdGuestPlanForTabSignIn, keepGuestPlanForSignIn, notePlanLinkOpened, planActionDefersHandleClaim, PLAN_LINK_SIGN_IN_KEY, preparePlanActionReturn, showTabPlan } from "@/lib/planSignIn";
+import { readLegRouteOnMap, showLegRouteOnMap } from "@/lib/legRouteOnMap";
+import { ownerPlansToChoose } from "@/lib/planOwnerHold";
 import { noteResetAsked, noteResetSignIn } from "@/lib/passwordResetProof";
 import { readOnboardingAlternative } from "@/lib/planOnboardingRecoveryStorage";
 import { keepPubImportReview, readPubImportReview } from "@/lib/pubImportReview";
@@ -345,6 +347,96 @@ describe("a guest's Plan in this tab", () => {
     expect(session.getItem("pubmax:plan-draft:v2")).toBeNull();
     // The open form resets on this count, so B never sees the visitor's stops.
     expect(readStrangerArrivals()).toBe(before + 1);
+  });
+
+  describe("made by a visitor after the owner's session ended by itself", () => {
+    const REQUEST = "pubmax:plan-draft:v2";
+    const PRICE = "pubmax_pint_drop_draft:pub-1";
+    const ASKED = "pubmax:ask-plan-draft:v1";
+    const HELD = "pubmax:pub-import-review:v1";
+    /** The owner's Plan is on the device and in their tab when the page finds that nobody is signed in. */
+    function visitorPlans(state: "ended" | "unavailable" | "unavailable, then ended" = "ended") {
+      const local = sweepableStorage({ [DEVICE_ACCOUNT_OWNER_KEY]: "user-a", [ROUTE]: "A route" });
+      const session = sweepableStorage({ "pubmax:tab-account-owner:v1": "user-a", [REQUEST]: "A request", [ASKED]: "A asked Pal" });
+      session.setItem(HELD, JSON.stringify({ at: Date.now(), owner: "user-a", review: { importId: "A list", items: [] } }));
+      if (state !== "ended") markGuestTab(local, session);
+      setAsideDeviceOwnerPlan(local, session, state === "ended");
+      visitorTypes(local, session);
+      if (state === "unavailable, then ended") setAsideDeviceOwnerPlan(local, session, true);
+      if (state !== "unavailable") markGuestTab(local, session, true);
+      return { local, session };
+    }
+    function visitorTypes(local: ReturnType<typeof sweepableStorage>, tab: ReturnType<typeof sweepableStorage>) {
+      local.setItem(ROUTE, "visitor route");
+      tab.setItem(REQUEST, "visitor request");
+      tab.setItem(PRICE, "9.99");
+      showTabPlan(local, tab, { [ROUTE]: "visitor route" });
+    }
+    const inTab = (local: ReturnType<typeof sweepableStorage>, tab: ReturnType<typeof sweepableStorage>) => [local.getItem(ROUTE), tab.getItem(REQUEST), tab.getItem(PRICE)];
+
+    it.each([["ended", true], ["ended", false], ["unavailable, then ended", true]] as const)(
+      "never reaches the owner who signs in from another tab, and the owner's own Plan comes back (session %s, that tab binds first: %s)", (state, first) => {
+        const { local, session } = visitorPlans(state);
+        const before = readStrangerArrivals();
+        otherTabBinds(local, "user-a", first);
+        showLegRouteOnMap({ legKey: "visitor>way", option: { id: "walk", kind: "walk", minutes: 6, farePence: 0, fareLevel: null, walkMetres: null, parts: [], estimate: false, fastest: true, cheapest: true } });
+        bindDeviceAccountOwner("user-a", local, session);
+        expect(readLegRouteOnMap()).toBeNull();
+        expect(inTab(local, session)).toEqual(["A route", "A request", null]);
+        expect([session.getItem(ASKED), readPubImportReview(session, "user-a")?.importId]).toEqual(["A asked Pal", "A list"]);
+        expect(JSON.stringify([local, session].map((store) => Array.from({ length: store.length }, (_, index) => store.getItem(store.key(index)!))))).not.toContain("visitor");
+        expect([session.getItem("pubmax:guest-plan-cleared:v1"), session.getItem("pubmax:guest-price-cleared:v1"), readStrangerArrivals() - before]).toEqual(["1", "1", 1]);
+      });
+
+    it("stays through a reload while nobody is signed in, and goes at the load that finds the owner's session", () => {
+      const { local, session } = visitorPlans();
+      dropPlanOfDepartedGuest(local, session, false);
+      expect(inTab(local, session)).toEqual(["visitor route", "visitor request", "9.99"]);
+      dropPlanOfDepartedGuest(local, session, false, "user-a");
+      expect([session.getItem(REQUEST), session.getItem(PRICE)]).toEqual([null, null]);
+      bindDeviceAccountOwner("user-a", local, session);
+      expect(inTab(local, session)).toEqual(["A route", "A request", null]);
+    });
+
+    it("can be the owner's own when the session check only failed, so it stays", () => {
+      const { local, session } = visitorPlans("unavailable");
+      dropPlanOfDepartedGuest(local, session, false, "user-a");
+      bindDeviceAccountOwner("user-a", local, session);
+      expect(inTab(local, session)).toEqual(["visitor route", "visitor request", "9.99"]);
+    });
+
+    it.each([true, false])("stays with the owner who signs in on that tab, whichever tab binds first (another tab: %s)", (first) => {
+      const { local, session } = visitorPlans();
+      local.setItem(ROUTE, "a second visitor's route");
+      keepGuestPlanForSignIn(local, session);
+      noteTabSignIn(session, token("user-a"));
+      holdGuestPlanForTabSignIn(local, session, token("user-a"));
+      otherTabBinds(local, "user-a", first);
+      bindDeviceAccountOwner("user-a", local, session);
+      expect(inTab(local, session)).toEqual(["visitor route", "visitor request", "9.99"]);
+      expect(ownerPlansToChoose(local as unknown as Storage, session as unknown as Storage, "user-a")?.waiting.records).toMatchObject({ [ROUTE]: "A route", [REQUEST]: "A request" });
+    });
+
+    it("is not what the owner gets in the tab that they sign in from, when that tab shows no Plan", () => {
+      const { local } = visitorPlans();
+      const tab = sweepableStorage();
+      markGuestTab(local, tab, true);
+      noteTabSignIn(tab, token("user-a"));
+      bindDeviceAccountOwner("user-a", local, tab);
+      expect(local.getItem(ROUTE)).toBe("A route");
+      expect(ownerPlansToChoose(local as unknown as Storage, tab as unknown as Storage, "user-a")).toBeNull();
+    });
+
+    it("never takes the owner's own request with it when a full browser could not set that aside", () => {
+      const local = sweepableStorage({ [DEVICE_ACCOUNT_OWNER_KEY]: "user-a", [ROUTE]: "A route" });
+      const session = sweepableStorage({ "pubmax:tab-account-owner:v1": "user-a", [REQUEST]: "A request" });
+      const full = { ...local, get length() { return local.length; }, setItem: () => { throw new DOMException("full", "QuotaExceededError"); } };
+      setAsideDeviceOwnerPlan(full, session, true);
+      markGuestTab(local, session, true);
+      session.setItem(PRICE, "9.99");
+      bindDeviceAccountOwner("user-a", local, session);
+      expect(inTab(local, session)).toEqual(["A route", "A request", null]);
+    });
   });
 
   describe("in the new tab that an emailed link opens", () => {

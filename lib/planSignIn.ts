@@ -243,6 +243,10 @@ export function takeGuestPlanForSignIn(session: DraftStorage | null, owners: rea
   } catch { return null; }
 }
 
+export function olderPlanIsOf(session: Pick<Storage, "getItem"> | null, userId: string): boolean {
+  try { return JSON.parse(session?.getItem(PLAN_ONBOARDING_ALTERNATIVE_KEY) ?? "null")?.owner === userId; } catch { return false; }
+}
+
 /** The older Plan names its owner, and only that owner can restore it. It goes with the guest's Plan, on the same proof. */
 export function giveOlderPlan(session: DraftStorage | null, userId: string, raw = safeStorageGet(session, PLAN_ONBOARDING_ALTERNATIVE_KEY)): void {
   try {
@@ -390,7 +394,7 @@ export function holdGuestPlanForTabSignIn(local: DraftStorage | null, session: D
   const takeBackBoth = held && tabOpenedLink(session, link) ? keepBothPlans(local, session, held) : leavePlanToItsGuest(local, session, held, userId, address);
   const marker = readMarker(session);
   const id = link ?? globalThis.crypto?.randomUUID?.();
-  if (!marker?.plan || marker.owner !== null || !userId || !id) return takeBackBoth;
+  if (!marker?.plan || (marker.owner !== null && marker.owner !== userId) || !userId || !id) return takeBackBoth;
   holdGuestPlanForLink(local, session, id, Date.now() + AUTH_ATTEMPT_TTL_MS, address);
   // This tab takes the copy back, and removes it, when it binds.
   const takeBackOpened = noteOpenedLink(session, { id, address });

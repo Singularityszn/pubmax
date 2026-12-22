@@ -19,7 +19,7 @@ export function useOwnerPlanHold(state: ProviderAuthState): void {
   useLayoutEffect(() => {
     const local = safeLocalStorage();
     if (state !== "signed-out" && (state !== "unresolved" || hasStoredBrowserSession(local))) return;
-    setAsideDeviceOwnerPlan(local, safeSessionStorage());
+    setAsideDeviceOwnerPlan(local, safeSessionStorage(), state === "signed-out");
   }, [state]);
   useEffect(() => {
     let heard: ReturnType<typeof setTimeout> | undefined;

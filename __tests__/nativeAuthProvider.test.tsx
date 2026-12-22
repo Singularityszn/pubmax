@@ -404,6 +404,8 @@ describe("tab-local private state across account events", () => {
     h.platform = null;
     await act(async () => { h.session = original; h.subscriber?.("SIGNED_IN", original); });
     sessionStorage.setItem(rotaKey, savedOrder);
+    // A signed-in browser still has its session cookie. Without it the page would say that the session ended.
+    h.readHint.mockResolvedValue({ status: "present", hint: { maskedEmail: null } });
     await act(async () => root.unmount());
     root = createRoot(container);
     await act(async () => { root.render(createElement(AuthProvider, { clerkIntegrationConfigured: false }, createElement(Probe))); });

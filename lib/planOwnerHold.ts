@@ -31,6 +31,8 @@ type Device = Tab & {
   waiting: string[];
   /** The owner is here again. */
   back: boolean;
+  /** Their session had really ended, so the Plan in front can be a visitor's. After a check that only failed, it can be theirs. */
+  ended?: boolean;
   /** The owner answered for the Plan in front, so the rest wait until it is done. Only an answer sets this. */
   settled: boolean;
   /** How many times the owner left. Two tabs that see the same departure give the visitor's Plan the same id. */
@@ -185,6 +187,7 @@ export function setAsideOwnerPlan(
   local: HoldStorage | null, session: HoldStorage | null, owner: string | null, ownsTab: boolean,
   /** Changes with each account that comes or goes on this device. */
   lastChange: string | null = null,
+  ended = false,
 ): void {
   if (!owner || !local) return;
   try {
@@ -192,7 +195,7 @@ export function setAsideOwnerPlan(
     const leaves = !held || held.back;
     const departures = (held?.departures ?? 0) + 1;
     const left = held?.front ?? `${lastChange}-0`;
-    const device = leaves ? { owner, front: left, left, waiting: held?.waiting ?? [], back: false, settled: held?.settled ?? false, departures } : held;
+    const device = leaves ? { owner, front: left, left, waiting: held?.waiting ?? [], back: false, settled: held?.settled ?? false, departures, ended } : { ...held, ended: held.ended || ended };
     const id = leaves ? `${lastChange}-${departures}` : held.front;
     // A tab the owner never used holds only a visitor's work.
     const tabFront = read<Tab>(session, owner)?.front ?? (ownsTab ? firstPlan(device) : id);
@@ -206,6 +209,7 @@ export function setAsideOwnerPlan(
  * The owner is signed in again. Their Plan returns when nothing is in front.
  * Otherwise both stay, and the page asks. The one in this tab is in front of
  * the question if they signed in from it, as that tab `shows` it and not as another visitor left the device.
+ * After a session that ended, a device's half that no tab proves is a visitor's, and it goes.
  * `onScreen` is the device's half that this page last read, so an open form that never read this Plan reads it now.
  */
 export function giveBackOwnerPlan(
@@ -215,8 +219,9 @@ export function giveBackOwnerPlan(
   try {
     const held = local ? read<Device>(local, owner) : null;
     // Once the owner is back, the device's half is theirs, and a tab that comes later changes nothing in it.
-    if (local && held && !held.back && shows) {
-      const values: Values = Object.fromEntries(PLAN_LOCAL_KEYS.map((key) => [key, shows[key] ?? null]));
+    const theirs = shows ?? (held?.ended ? {} : null);
+    if (local && held && !held.back && theirs) {
+      const values: Values = Object.fromEntries(PLAN_LOCAL_KEYS.map((key) => [key, theirs[key] ?? null]));
       commit([
         ...(readFrontRecord(local, held.front) ? [[local, frontRecord(held.front), JSON.stringify(values)]] as const : []),
         ...PLAN_LOCAL_KEYS.map((key) => [local, key, values[key]!] as const),
@@ -242,6 +247,20 @@ export function giveBackOwnerPlan(
     }
     if (moved || state.withheld) exchanged(owner);
   } catch { /* A failed return must never interrupt sign-in. */ }
+}
+
+/** The session of `owner` ended, and no tab has given them their Plan back yet. */
+export function ownerIsAway(local: HoldStorage | null, owner: string): boolean {
+  const device = read<Device>(local, owner);
+  return device !== null && !device.back && device.ended === true;
+}
+
+/** This tab could not set the owner's Plan aside, so its ordinary keys still hold what the owner left there. */
+export function tabKeepsOwnerPlan(local: HoldStorage | null, session: HoldStorage | null, owner: string, ownsTab: boolean): boolean {
+  const device = read<Device>(local, owner);
+  const front = read<Tab>(session, owner)?.front;
+  if (!device) return ownsTab;
+  return (front ?? (ownsTab ? firstPlan(device) : device.front)) === device.left;
 }
 
 function readFrontRecord(local: HoldStorage, id: string): Values | null {

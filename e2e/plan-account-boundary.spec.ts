@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 import { type Session, type SupabaseClient } from '@supabase/supabase-js';
 import { type Page, type Route } from '@playwright/test';
 import { test, expect } from './helpers/ownClientIp';
-import { type Stub, ACCOUNTS, AUTH_STORAGE_KEY, DEVICE_ACCOUNTS_KEY, accessJwt, installAuthDoubles, seedSignedIn, signInForPlanner, switchRememberedAccount } from './helpers/authDoubles';
+import { ACCOUNTS, AUTH_STORAGE_KEY, DEVICE_ACCOUNTS_KEY, accessJwt, installAuthDoubles, seedSignedIn, signInForPlanner, signInWithPassword, switchRememberedAccount } from './helpers/authDoubles';
 import { createPlanIntakeDraft, skipRemainingPlanIntake } from '../lib/planIntake';
 import { DEFAULT_PAL_DRAFT } from '../lib/pubPal';
 import { MAGIC_LINK_SENT_MESSAGE } from '../lib/passwordlessAuth';
@@ -114,18 +114,6 @@ async function providerEvent(page: Page, account: 'A' | 'B' | null, event?: stri
   await providerSignsIn(page, account, event);
   if (account) await signedIn(page, account);
   else await expect(page.getByRole('button', { name: /Account options/ })).toHaveCount(0);
-}
-/** The real password form on /login. Only its server answer is doubled. */
-async function signInWithPassword(page: Page, auth: Stub, account: 'A' | 'B', handle?: null) {
-  await page.route('**/api/auth/handle-password', route => route.fulfill({ json: { status: 'signed_in',
-    session: { access_token: accessJwt(ACCOUNTS[account]), refresh_token: ACCOUNTS[account].refreshToken } } }));
-  await page.getByRole('tab', { name: 'Sign in', exact: true }).click();
-  await page.getByTestId('e2e-login-toggle').click();
-  await page.getByTestId('e2e-login-handle').fill(ACCOUNTS[account].handle);
-  await page.getByTestId('e2e-login-password').fill('a-disposable-password');
-  await auth.signedInAs(account);
-  if (handle === null) auth.setServerHandle(null);
-  await page.getByTestId('e2e-login-submit').click();
 }
 /**
  * Provider sign-in starts only on the public address, so the local server answers for it.
