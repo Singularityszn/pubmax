@@ -538,6 +538,21 @@ describe("MapVenueList", () => {
     expect(html.match(/role="status"/g)).toHaveLength(1);
   });
 
+  it("lists the UK layer's priced pubs within a pint cap, and waits for that layer before it says that none match", () => {
+    const pub = { id: "base", name: "The George", lng: -3.8, lat: 51.8, address: "", curatedVenueId: "", kind: "pub" as const };
+    const base = { id: pub.id, name: pub.name, priceLabel: "£5.50", rankGbp: 5.5, pub };
+    const render = (pintCapPence: number, ukBaseStatus: "ready" | "loading" = "ready") => new JSDOM(renderToStaticMarkup(createElement(MapVenueList, {
+      model: { rows: [], total: 0, shown: 0, truncated: false, coverageNote: null, drinkList: true, pintCapPence, emptyMessage: "No pint prices in view." },
+      ukBaseModel: { rows: [base], total: 1, shown: 1, truncated: false }, ukBaseStatus, cityName: "Wales", open: true, loaded: true,
+      onOpenChange: () => {}, onSelectVenue: () => {}, onSelectUkBasePub: () => {}, onPrefetchVenue: () => {},
+    }))).window.document;
+    const within = render(600);
+    expect(within.querySelector('[data-venue-id="base"]')?.textContent).toContain("£5.50");
+    expect(within.querySelector('[role="status"]')?.textContent).toBe("1 venue");
+    expect(render(500).querySelector(".mapVenueListEmpty")?.textContent).toBe("No pint prices in view.");
+    expect(render(500, "loading").querySelector(".mapVenueListEmpty")).toBeNull();
+  });
+
   it("says the pubs did not load, never that nothing matches, when the venue read failed", () => {
     const curated: MapVenueListModel = {
       rows: [], total: 0, shown: 0, truncated: false, coverageNote: null,

@@ -3,7 +3,10 @@
 // from the network, replaces the one before and its expiry timer with it, and
 // closing the reader cancels both.
 
+import { DEFAULT_CITY_ID } from "@/lib/cities";
+import { nearestNightAreaForViewport } from "@/lib/nightAreas";
 import { SKY_READING_MAX_AGE_MS, type SkyReading } from "@/lib/sunChaser";
+import { londonWeatherCovers } from "@/lib/weatherAreaCoords";
 
 type ConditionsBody = { summary?: { skyCondition?: unknown; skyObservedAt?: unknown } | null };
 
@@ -38,8 +41,13 @@ export function createSkyReader(deps: SkyReaderDeps) {
       controller = current;
       // Until an answer lands, no cloud claim at all.
       deps.update({ sky: null });
-      const query = new URLSearchParams({ lat: lat.toFixed(3), lng: lng.toFixed(3) });
-      deps.load(`/api/tonight-conditions?${query.toString()}`, current.signal, (body) => {
+      if (!londonWeatherCovers(lat, lng)) return;
+      // The route reads the weather of the nearest night area. The browser picks
+      // that area with the same rule and sends its public centre, because the map
+      // centre can be where the reader stands.
+      const area = nearestNightAreaForViewport(DEFAULT_CITY_ID, [lng, lat]);
+      const query = area ? `?${new URLSearchParams({ lat: String(area.centre.lat), lng: String(area.centre.lng) })}` : "";
+      deps.load(`/api/tonight-conditions${query}`, current.signal, (body) => {
         if (current.signal.aborted) return;
         // A later answer replaces an earlier one, and so does its timer.
         clearExpiry();

@@ -208,7 +208,7 @@ export default function PlanAreaStep({
                   aria-pressed={stop > -1} disabled={stop === -1 && !canAdd}
                   aria-label={`${stop > -1 ? "Remove" : "Add"} ${pub.name}, ${price(pub) ?? "no price yet"}`} onClick={() => onToggle(pub)}>
                   <span>{stop > -1 ? stop + 1 : ""}</span>
-                  <em>{price(pub) && pub.listedPint ? <PintPriceBadge priceGbp={pub.listedPint.pence / 100} venueId={pub.id} label={price(pub) ?? undefined} size="compact" /> : "–"}</em>
+                  <em>{price(pub) && pub.listedPint ? <PintPriceBadge priceGbp={pub.listedPint.pence / 100} venueId={pub.id} place={pub} label={price(pub) ?? undefined} size="compact" /> : "–"}</em>
                 </button>
               );
             })}
@@ -222,7 +222,7 @@ export default function PlanAreaStep({
                     <strong>{pub.name}</strong>
                     <small>{pub.locality ?? pub.borough ?? area.name}</small>
                   </span>
-                  {price(pub) && pub.listedPint ? <PintPriceBadge priceGbp={pub.listedPint.pence / 100} venueId={pub.id} label={price(pub) ?? undefined} size="compact" /> : <span className="planArea__price">No price yet</span>}
+                  {price(pub) && pub.listedPint ? <PintPriceBadge priceGbp={pub.listedPint.pence / 100} venueId={pub.id} place={pub} label={price(pub) ?? undefined} size="compact" /> : <span className="planArea__price">No price yet</span>}
                   <Chip aria-pressed={stop > -1} disabled={stop === -1 && !canAdd} aria-label={`${stop > -1 ? "Remove" : "Add"} ${pub.name}`} onClick={() => onToggle(pub)}>
                     {stop > -1 ? `${stop + 1} · Added` : "Add"}
                   </Chip>

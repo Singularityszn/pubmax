@@ -13,6 +13,7 @@ import { lookupRetiredVenue, resolveCanonicalVenueId } from "@/lib/venueAliases"
 import { matchVenuePermalinkSlug } from "@/lib/venuePermalinkSlug";
 import { slimVenueNameFields } from "@/lib/venueDisplay";
 import { isVenueKind, type Venue, type VenueKind } from "@/lib/venues";
+import { recordedPintVenueIdsFromSlimPayload } from "@/lib/slimPayload";
 import type { SlimVenue } from "@/lib/venuesSlim";
 
 // Server-only venue-name resolution (PRD §9). Social content stores raw venue
@@ -110,7 +111,9 @@ function pintEvidence(row: SlimRow): Pick<SlimVenue, "fairPint" | "cheapestPint"
   };
 }
 
-function buildVenueIndexFromSlim(rows: SlimRow[]): Map<string, IndexedVenue> {
+function buildVenueIndexFromSlim(rows: SlimRow[], recordedPintIds?: readonly string[]): Map<string, IndexedVenue> {
+  const recorded = new Set(recordedPintIds);
+  const recordedPint = (id: string) => (recordedPintIds ? { hasRecordedPrice: recorded.has(id) } : {});
   const index = new Map<string, IndexedVenue>();
   for (const row of rows) {
     if (typeof row.id !== "string" || !row.id) continue;
@@ -143,6 +146,7 @@ function buildVenueIndexFromSlim(rows: SlimRow[]): Map<string, IndexedVenue> {
       lng,
       cheapestPrice,
       ...pintEvidence(row),
+      ...(cheapestPrice === null ? recordedPint(row.id) : {}),
       ...(typeof row.locality === "string" ? { locality: row.locality } : {}),
       ...(typeof row.zone === "number" &&
       Number.isInteger(row.zone) &&
@@ -205,7 +209,7 @@ async function readSlimIndex(
       ? (payload as { rows: unknown[] }).rows
       : null;
   if (!rows) throw new Error("Slim venue index must be an array or rows object.");
-  return buildVenueIndexFromSlim(rows as SlimRow[]);
+  return buildVenueIndexFromSlim(rows as SlimRow[], recordedPintVenueIdsFromSlimPayload(payload));
 }
 
 export async function readCityVenueIndex(

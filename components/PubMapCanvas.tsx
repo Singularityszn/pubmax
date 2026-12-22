@@ -196,6 +196,7 @@ import {
   useRouteCameraFraming,
   whenBottomSheetSettles,
 } from "@/components/map/canvas/useMapCamera";
+import { useOwnedRouteRefit } from "@/components/map/canvas/useOwnedRouteRefit";
 import { easeOutCubic, PUB_SELECT_PITCH, PUB_SELECT_PITCH_MOBILE, PUB_SELECT_DURATION_MS } from "@/components/map/canvas/easing";
 import {
   deepLinkSelectionCamera,
@@ -207,6 +208,7 @@ import {
   type UkBasePub,
   type UkBaseStreamStatus,
 } from "@/lib/ukBasePubs";
+import type { UkBaseKindFilter } from "@/lib/ukBaseKindFilter";
 import {
   useUkBaseStreaming,
   type UkBaseRestoreFailure,
@@ -394,6 +396,7 @@ type PubMapCanvasProps = {
   priceStandings?: ReadonlyMap<string, PriceStandingDecision> | null;
   ukBaseSuspended?: boolean;
   maxUkBasePrice?: number | null;
+  ukBaseKindFilter?: UkBaseKindFilter | null;
   /**
    * A non-null lane means the Spoons value lens owns the map: the pins in the
    * ranking wear a value band and print the units the best £10 round holds.
@@ -517,6 +520,8 @@ type PubMapCanvasProps = {
   poiHidden?: Record<PoiCategory, boolean>;
   onPoiHiddenChange?: (next: PoiHiddenChange) => void;
   hideLayersControl?: boolean;
+  /** The weather is London's, so the line shows only while the map does. */
+  showConditions?: boolean;
   /**
    * Hands the owner the compass reset while the camera is off the city's
    * designed attitude, and null once it is back. The phone has no Layers
@@ -671,6 +676,7 @@ function withPubMapCanvasDefaults({
   userLocation = null,
   readerPosition = null,
   hideLayersControl = false,
+  showConditions,
   onCameraResetChange,
   venueDataFailed = false,
   listOpen = false,
@@ -712,6 +718,7 @@ function withPubMapCanvasDefaults({
     userLocation,
     readerPosition,
     hideLayersControl,
+    showConditions,
     onCameraResetChange,
     venueDataFailed,
     listOpen,
@@ -812,6 +819,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
     priceStandings,
     ukBaseSuspended,
     maxUkBasePrice,
+    ukBaseKindFilter,
     spoonsValue,
     lensNoun,
     lensIndexStatus,
@@ -851,6 +859,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
     poiHidden: controlledPoiHidden,
     onPoiHiddenChange,
     hideLayersControl,
+    showConditions,
     onCameraResetChange,
     layersReaderKey,
     layersReaderPriceFilter,
@@ -1355,11 +1364,11 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
   // (layerId::prop → value). Owned here so it survives buildScene rebuilds; a
   // theme setStyle wipes the live layers, so buildScene clears + re-applies it.
   const selectionMuteStoreRef = useRef<Map<string, unknown>>(new Map());
-  const publishRenderedState = useCallback((tokens: Tokens) => {
+  const publishRenderedState = useCallback((tokens: Tokens = readTokens()) => {
     const next = deriveMapRenderedState(
       pubsDataRef.current,
       tokens,
-      activeBandColourTokenRef.current,
+      activeBandColourTokenRef.current, ukBaseDataRef.current,
     );
     // A band without its own story colour rings in river, never coral —
     // coral rings belong to selection alone (design judgement 2026-08-01).
@@ -3999,11 +4008,12 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
     mapRef,
     mapReady,
     applyToMap,
-    ukBaseDataRef,
+    ukBaseDataRef, onDataChange: publishRenderedState,
     ukBaseOverviewDataRef,
     drawableVenueIds,
     provisionalVenueIds, venueSignals, showEstimates: priceStandings != null,
     maxListedPrice: maxUkBasePrice,
+    kindFilter: ukBaseKindFilter,
     drinkCategory, favoritePint,
     spoonsValue,
     suspended: lensPrices !== null || ukBaseSuspended === true,
@@ -4013,15 +4023,10 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
     restoreHint: ukBaseRestore?.hint ?? null,
     onRestorePub: handleRestoredBasePub,
     onRestoreFailed: handleUkBaseRestoreFailed,
+    searchableRef: ukBaseResidentPubsRef,
+    onSearchableChange: onUkBaseResidentPubsChange,
+    onStatusChange: onUkBaseStatusChange,
   });
-
-  useEffect(() => {
-    ukBaseResidentPubsRef.current = ukBase.pubs;
-    onUkBaseResidentPubsChange?.(ukBase.pubs);
-  }, [onUkBaseResidentPubsChange, ukBase.pubs]);
-  useEffect(() => {
-    onUkBaseStatusChange?.(ukBase.status);
-  }, [onUkBaseStatusChange, ukBase.status]);
 
   // Project coordinates through MapLibre rather than using getBounds(): at a
   // pitch or bearing, getBounds() is the enclosing rectangle and includes
@@ -4479,7 +4484,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
 
   useNearbyCameraFraming({
     mapReady, userLocation, pubsPending: nearbyPubsPending, answeredLocation: nearbyAnsweredLocation,
-    routeLength: route.length, venues, fitNearby,
+    routeLength: route.length, venues, cityId, fitNearby,
     framingOwedRef: nearbyFramingOwedRef, requestToken: nearbyRequestToken, gestureCameraRef,
   });
 
@@ -4501,21 +4506,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
     closeRequestToken: closeVenueRequestToken, gestureCameraRef,
   });
 
-  useEffect(() => {
-    const map = mapRef.current;
-    if (!mapReady || !map) return;
-    const container = map.getContainer();
-    let width = container.clientWidth;
-    let height = container.clientHeight;
-    const refit = () => {
-      if (width === container.clientWidth && height === container.clientHeight) return;
-      width = container.clientWidth;
-      height = container.clientHeight;
-      if (!selectedIdRef.current) fitOwnedRoute();
-    };
-    map.on("resize", refit);
-    return () => { map.off("resize", refit); };
-  }, [mapReady, fitOwnedRoute]);
+  useOwnedRouteRefit({ mapRef, mapReady, selectedIdRef, fitOwnedRoute });
 
   // Cinematic fly-to on venue selection (after the route framing above).
   // `selectedPresent` closes the ?sel= deep-link race: on first load the
@@ -4984,7 +4975,7 @@ export default function PubMapCanvas(props: PubMapCanvasProps) {
       {!hideLayersControl ? (
         <MapLayersControl
           cameraActions={mapViewActions}
-          conditions={<ConditionsChip />}
+          conditions={showConditions ? <ConditionsChip /> : null}
           poiHidden={poiHidden}
           onPoiHiddenChange={setPoiHidden}
           activeBandId={activeBandId}

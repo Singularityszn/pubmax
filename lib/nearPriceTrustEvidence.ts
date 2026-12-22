@@ -15,6 +15,8 @@ export type NearPriceTrustItem = {
   publisher: string | null;
   /** When this price's own row was last read at its source, or null when it records none. */
   observedAt: string | null;
+  /** Set on a logged price that a second person confirmed. One without it is a single report. */
+  confirmed?: true;
 };
 
 export type NearPriceTrustResponse = {

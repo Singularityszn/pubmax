@@ -669,7 +669,7 @@ span.socialPostAvatar {
   z-index: 2;
   top: 0;
   display: grid;
-  grid-template-columns: 72px 1fr 72px;
+  grid-template-columns: minmax(72px, auto) 1fr minmax(72px, auto);
   align-items: center;
   background: var(--panel-raised);
 }
@@ -738,8 +738,8 @@ span.socialPostAvatar {
 }
 
 .socialComposerAudience {
-  display: grid;
-  grid-template-columns: minmax(0, 140px) minmax(0, 1fr);
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-3);
   padding-block: var(--space-4);
@@ -747,10 +747,12 @@ span.socialPostAvatar {
 }
 
 .socialComposerAudience label {
+  min-width: 140px;
   margin: 0;
 }
 
 .socialComposerAudience p {
+  flex: 1 1 8rem;
   margin: 0;
   color: var(--ink-soft);
   font-size: var(--text-sm);
@@ -791,6 +793,7 @@ span.socialPostAvatar {
 
 .socialComposer label > select {
   padding-right: 40px;
+  text-overflow: ellipsis;
 }
 
 .socialComposer :is(textarea, input, select):focus-visible {
@@ -1591,6 +1594,16 @@ span.socialPostAvatar {
   min-block-size: var(--control-height);
   max-inline-size: 100%;
   inline-size: fit-content;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  font-weight: 650;
+  text-decoration: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .socialSharedPost > a:hover {
+    color: var(--color-accent-ink);
+  }
 }
 
 .socialSharedPost .socialPostCard a {
@@ -1623,7 +1636,7 @@ span.socialPostAvatar {
 }
 
 :is(.profilePosts, .socialSharedPost) .socialPostCard {
-  padding-block-end: var(--space-4);
+  padding-block: var(--space-4);
 }
 
 :is(.profilePosts, .socialSharedPost) .socialPostCard > :not(.socialPostVideo, .socialPostVisual) {

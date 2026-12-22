@@ -150,6 +150,7 @@ export default function MapConciergeAsk({
           stopIds: proposal.stopIds,
           stopNames: proposal.stopNames,
           createdAt: new Date().toISOString(),
+          cityId,
           origin: "map",
         }, user?.id ?? null, state.access);
         if (!saved) {

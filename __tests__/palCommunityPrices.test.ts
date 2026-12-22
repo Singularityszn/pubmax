@@ -67,9 +67,10 @@ describe("palCommunityPrices", () => {
     expect(await shown({ hasRecordedPrice: false, fairPint: [1, 2, 3] })).toEqual([]);
   });
 
-  it("withholds it behind a Pint Drop the map paints, and when drops cannot be read", async () => {
+  it("states the Pint Drop the map paints in its place, and withholds both when drops cannot be read", async () => {
     drops.rows = [pintDrop("key-a"), pintDrop("key-b")];
-    expect(await shown({ hasRecordedPrice: false })).toEqual([]);
+    expect(await shown({ hasRecordedPrice: false })).toEqual([5]);
+    expect(await shown({ cheapestPrice: 6.15, priceSource: "Published menu" }, [])).toEqual([5]);
     drops.rows = [];
     drops.fails = true;
     expect(await shown({ hasRecordedPrice: false })).toEqual([]);

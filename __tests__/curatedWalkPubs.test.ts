@@ -73,7 +73,7 @@ describe("pubs on a curated walk", () => {
       ranked: [], dearest: null, cheapest: null, taxGbp: null, computedAt: "2026-11-10T00:00:00Z",
     };
     const priced = pub({ id: "priced", cheapestPrice: 5.4 });
-    const estimated = pub({ id: "estimated", longitude: -0.1299, zone: 1, publicPricePresence: "absent", hasRecordedPrice: false });
+    const estimated = pub({ id: "estimated", longitude: -0.1299, zone: 1, hasRecordedPrice: false });
     const unknown = pub({ id: "unknown", longitude: -0.1298 });
     const rows = curatedWalkPubs(walk, [priced, estimated, unknown], null, zoneIndex).byStop.get("start")!.rows;
     expect(rows.map((row) => [row.id, row.priceLabel])).toEqual([
@@ -88,7 +88,7 @@ describe("pubs on a curated walk", () => {
     };
     const dear = pub({ id: "dear", cheapestPrice: 7 });
     const cheap = pub({ id: "cheap", cheapestPrice: 5.2 });
-    const estimated = pub({ id: "estimated", zone: 1, publicPricePresence: "absent", hasRecordedPrice: false });
+    const estimated = pub({ id: "estimated", zone: 1, hasRecordedPrice: false });
     const atEnd = pub({ id: "at-end", longitude: END[0], cheapestPrice: 6.1 });
     const result = curatedWalkPubs(walk, [dear, cheap, estimated, atEnd], null, zoneIndex);
     expect(result.cheapestGbp).toBe(5.2);

@@ -84,6 +84,7 @@
   letter-spacing: 0.01em;
   color: var(--nc-coral);
 }
+.nightCrawl__saved,
 .nightCrawl__count {
   margin-top: 6px;
   font-family: var(--nc-data);
@@ -146,6 +147,13 @@
   background: var(--nc-panel);
   border: 1px solid var(--nc-line);
 }
+/* The whole row opens the stop, and a long name still ends in dots. */
+.nightCrawl__done, .nightCrawl__upcoming { position: relative; }
+.nightCrawl__done .planStopLink, .nightCrawl__upcoming .planStopLink { position: static; display: inline; text-underline-offset: 2px; }
+.nightCrawl__done .planStopLink::after, .nightCrawl__upcoming .planStopLink::after { inset: 0; border-radius: inherit; }
+/* The name is cut at its edge, so the row paints the ring of its link. */
+:is(.nightCrawl__done, .nightCrawl__upcoming):has(.planStopLink:focus-visible) { outline: 2px solid var(--nc-ink-soft); outline-offset: -2px; }
+:is(.nightCrawl__done, .nightCrawl__upcoming) .planStopLink:focus-visible { outline: none; }
 .nightCrawl__mark {
   width: 30px;
   height: 30px;
@@ -259,6 +267,10 @@
   color: var(--nc-ink);
   text-wrap: balance;
 }
+
+.nightCrawl__closed { margin: 8px 0 0; color: var(--nc-ink-soft); font-size: var(--text-sm); line-height: 1.4; }
+.nightCrawl__closed strong { color: var(--nc-ink); }
+.nightCrawl__upcomingClosed { display: block; color: var(--nc-ink-soft); font-size: var(--text-xs); font-weight: 400; }
 
 /* Crew "who is where" — real presence, glance chips. */
 .nightCrawl__crew { margin-top: 16px; }
@@ -466,6 +478,21 @@
 }
 /* Hidden by default: plan.css gives it a box only while the card says pending or on, so a browser without :has() gets 0 px. */
 .nightCrawl__enter.nightCrawl__enter--hold { display: none; visibility: hidden; }
+
+/* The stops that will not open without signal: on the plan page before the night, and under the route in night mode. */
+.nightCrawl__offline {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 14px;
+  margin: 0 auto var(--space-8);
+  max-width: 1160px;
+  font-size: var(--text-sm);
+  color: var(--color-text-soft);
+}
+.nightCrawl__offline p { flex: 1 1 14rem; min-width: 0; margin: 0; }
+.nightCrawl__stack .nightCrawl__offline { margin: 14px 2px 0; }
 
 /* The surface takes focus when it opens; the screen is the focus target, not a control. */
 .nightCrawl:focus { outline: none; }

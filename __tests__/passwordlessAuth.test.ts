@@ -1,3 +1,4 @@
+import { TAB_SIGN_IN_KEY } from "@/lib/guestPlanProof";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
@@ -606,7 +607,7 @@ describe("auth callback URL safety", () => {
       localAttemptOwned: true,
     });
     expect([...persistentValues.values()].join(" ")).not.toContain("SECRET-A");
-    expect(tabAValues.size).toBe(1);
+    expect([...tabAValues.keys()]).toEqual(["pubmax_auth_tab_attempt", TAB_SIGN_IN_KEY]);
     expect(tabBValues.size).toBe(0);
 
     // A replayed token callback is unowned and needs identity confirmation.
@@ -621,7 +622,7 @@ describe("auth callback URL safety", () => {
     releaseAuthAttempt(ATTEMPT_A, persistentStorage, tabBStorage);
     newTabCallback?.releaseCoordination();
     expect(persistentValues.size).toBe(0);
-    expect(tabAValues.size).toBe(1);
+    expect([...tabAValues.keys()]).toEqual(["pubmax_auth_tab_attempt", TAB_SIGN_IN_KEY]);
     const restarted = await beginCoordinatedAuthAttempt(
       "https://pubmaxxing.com/map#venue-b",
       undefined,
@@ -1031,7 +1032,7 @@ describe("auth callback URL safety", () => {
     releaseAuthAttempt(ATTEMPT_B, persistentStorage, tabStorage);
     captured?.releaseCoordination();
     expect(persistentValues.size).toBe(0);
-    expect(tabValues.size).toBe(0);
+    expect([...tabValues.keys()]).toEqual([TAB_SIGN_IN_KEY]);
   });
 
   it("restores the local fragment on provider error and releases both claims", async () => {
@@ -1061,7 +1062,7 @@ describe("auth callback URL safety", () => {
     releaseAuthAttempt(ATTEMPT_A, persistentStorage, tabStorage);
     callback?.releaseCoordination();
     expect(persistentValues.size).toBe(0);
-    expect(tabValues.size).toBe(0);
+    expect([...tabValues.keys()]).toEqual([TAB_SIGN_IN_KEY]);
   });
 
   it("does not let a replaced attempt's release clear the live retry", async () => {

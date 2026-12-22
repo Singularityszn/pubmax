@@ -1,14 +1,18 @@
 "use client";
 
-import { requestCurrentPosition } from "@/lib/mapLocationExposure";
+import { requestNearMePosition, type NearMeFix } from "@/lib/nearMeLocation";
+import type { NearMeUpdate } from "@/components/nearme/useNearMeLocate";
+import NearMeUpdateButton, { NearMeUpdateNote, nearMeUpdateLine } from "@/components/nearme/NearMeUpdateButton";
 import { ReadyButton } from "@/components/ui/ready-button";
 import { Chip } from "@/components/ui/chip";
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { LocateFixed, RotateCw } from "lucide-react";
+import { LocateFixed } from "lucide-react";
 
+import ReadUnavailable from "@/components/ui/read-unavailable";
 import Screen from "@/components/ui/screen";
+import { useFocusHandoff } from "@/components/ui/useFocusHandoff";
 import { samePathWithQuery } from "@/lib/appLink";
 import { trackEvent } from "@/lib/analytics";
 import {
@@ -16,7 +20,6 @@ import {
   deskAnswerHeadline,
   deskCollapsedChainsAttributes,
   deskEmptyLine,
-  deskLoadFailedLine,
   deskWidenCaption,
   deskPatchQuery,
   deskPatchReasonLine,
@@ -52,8 +55,6 @@ import "./nearDeskNow.css";
 
 type LocateState = "idle" | "requesting" | "ready";
 type PatchReason = DeskPatchReason | null;
-
-const GEO_OPTS: PositionOptions = { enableHighAccuracy: false, timeout: 7000, maximumAge: 60_000 };
 
 function deskIntroLede(): string {
   return "Somewhere to sit and work near you.";
@@ -236,13 +237,19 @@ export default function NearDeskNow({
   const autoLocateStartedRef = useRef(false);
   const lastTrackedAnswerRef = useRef(0);
 
-  const beginAnswer = useCallback(() => ++answerGenerationRef.current, []);
+  const [update, setUpdate] = useState<NearMeUpdate>(null);
+  const held = state === "ready" && answer !== null && packStatus === "ready" && patch === null;
+  const beginAnswer = useCallback((nextUpdate: NearMeUpdate = null) => {
+    setUpdate(nextUpdate);
+    return ++answerGenerationRef.current;
+  }, []);
 
   const loadPack = useCallback(async (): Promise<DeskVenueLoad> => {
     if (packRef.current) return packRef.current;
     if (!loadingRef.current) {
       loadingRef.current = loadDeskVenues().then((loaded) => {
-        packRef.current = loaded;
+        loadingRef.current = null;
+        if (loaded.status === "ready") packRef.current = loaded;
         return loaded;
       });
     }
@@ -263,6 +270,7 @@ export default function NearDeskNow({
     setPatch(nextPatch);
     setPatchReason(reason);
     setState("ready");
+    setUpdate(null);
     answerAnchorRef.current = loaded.status === "ready" ? anchor : null;
     if (lastTrackedAnswerRef.current !== generation && loaded.status === "ready") {
       lastTrackedAnswerRef.current = generation;
@@ -320,16 +328,23 @@ export default function NearDeskNow({
     pickPatch(rememberedPatch ?? CENTRAL_PATCH, reason);
   }, [pickPatch]);
 
+  const answered = useRef<NearMeFix | null>(null);
   const locate = useCallback(() => {
+    const refuse = (reason: Exclude<PatchReason, null>) => {
+      if (held) setUpdate(reason === "denied" ? "denied" : "unavailable");
+      else answerWithoutFix(reason);
+    };
     if (typeof navigator === "undefined" || !navigator.geolocation) {
-      answerWithoutFix("unavailable");
+      refuse("unavailable");
       return;
     }
-    const generation = beginAnswer();
-    setState("requesting");
-    requestCurrentPosition(
-      (position) => {
+    const generation = beginAnswer(held ? "waiting" : null);
+    if (!held) setState("requesting");
+    requestNearMePosition(
+      held ? answered.current : null,
+      (fix) => {
         if (!ownsAnswer(generation)) return;
+        answered.current = fix;
         void loadPack().then((loaded) => {
           if (!ownsAnswer(generation)) return;
           if (loaded.status === "failed") {
@@ -342,10 +357,7 @@ export default function NearDeskNow({
             }, null, null, null);
             return;
           }
-          const anchor = {
-            lat: position.coords.latitude,
-            lng: position.coords.longitude,
-          };
+          const anchor = { lat: fix.lat, lng: fix.lng };
           const ranked = rankDeskNearMe(
             anchor.lat,
             anchor.lng,
@@ -362,12 +374,10 @@ export default function NearDeskNow({
       },
       (error) => {
         if (!ownsAnswer(generation)) return;
-        const reason = error.code === error.PERMISSION_DENIED ? "denied" : "unavailable";
-        answerWithoutFix(reason);
+        refuse(error.code === error.PERMISSION_DENIED ? "denied" : "unavailable");
       },
-      GEO_OPTS,
     );
-  }, [answerWithoutFix, applyAnswer, beginAnswer, loadPack, ownsAnswer]);
+  }, [answerWithoutFix, applyAnswer, beginAnswer, held, loadPack, ownsAnswer]);
 
   const changeKindFilter = useCallback((next: DeskKindFilter) => {
     kindFilterRef.current = next;
@@ -404,6 +414,7 @@ export default function NearDeskNow({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autoLocate, bootPatch?.id]);
 
+  const { targetRef: sectionRef, press: pressRetry } = useFocusHandoff<HTMLElement>();
   const areaLabel = patch?.label ?? null;
   const headline = answer && answer.scope !== "none"
     ? deskAnswerHeadline({ scope: answer.scope, patchLabel: areaLabel, kindFilter })
@@ -412,10 +423,13 @@ export default function NearDeskNow({
 
   return (
     <section
+      ref={sectionRef}
+      tabIndex={-1}
       className="nmn"
       aria-label="Find a work spot nearby"
       {...deskCollapsedChainsAttributes(answer?.collapsedChains)}
     >
+      <p className="sr-only" role="status">{nearMeUpdateLine(update)}</p>
       {state === "idle" ? (
         /* The /near head in Desk mode: the same Screen primitive as Pint
            (docs/design/LAUNCH_SCREENS.md), with Find a work spot as its one primary. */
@@ -451,7 +465,12 @@ export default function NearDeskNow({
       ) : null}
 
       {state === "ready" && packStatus === "failed" ? (
-        <p className="ndnEmpty" role="status">{deskLoadFailedLine()}</p>
+        <div role="alert">
+          <ReadUnavailable
+            subject="work spots near here"
+            onRetry={(event) => pressRetry(event, () => (patch ? pickPatch(patch, patchReason) : locate()))}
+          />
+        </div>
       ) : null}
 
       {state === "ready" && packStatus === "ready" && answer && answer.cards.length === 0 ? (
@@ -467,9 +486,8 @@ export default function NearDeskNow({
             {patchMessage ? <p className="nmnSub">{patchMessage}</p> : null}
           </div>
           <footer className="nmnFoot">
-            <ReadyButton type="button" className="nmnRetry nmnRetryGhost" onClick={locate}>
-              <LocateFixed size={16} aria-hidden="true" /> Use my location
-            </ReadyButton>
+            <NearMeUpdateButton label="Use my location" icon={LocateFixed} update={update} onPress={locate} />
+            <NearMeUpdateNote update={update} />
           </footer>
         </div>
       ) : null}
@@ -495,9 +513,8 @@ export default function NearDeskNow({
           <DeskCardList cards={answer.cards} hoursFresh={hoursFresh} />
           <DeskDataCredit observedAt={answer.hoursObservedAt} />
           <footer className="nmnFoot">
-            <ReadyButton type="button" className="nmnRetry nmnRetryGhost" onClick={locate}>
-              <RotateCw size={16} aria-hidden="true" /> {patch ? "Use my location" : "Update location"}
-            </ReadyButton>
+            <NearMeUpdateButton label={patch ? "Use my location" : "Update location"} update={update} onPress={locate} />
+            <NearMeUpdateNote update={update} />
           </footer>
         </>
       ) : null}

@@ -214,9 +214,9 @@ describe("Pint Drop sheet refresh", () => {
 
 describe("Pint Drop native picker recovery", () => {
   it.each([
-    ["receipt-photo-btn", "blocked"], ["receipt-photo-btn", "cancelled"],
-    ["pint-photo-btn", "blocked"], ["pint-photo-btn", "cancelled"],
-    ["receipt-photo-btn", "failed"], ["pint-photo-btn", "failed"],
+    ["receipt-photo", "blocked"], ["receipt-photo", "cancelled"],
+    ["pint-photo", "blocked"], ["pint-photo", "cancelled"],
+    ["receipt-photo", "failed"], ["pint-photo", "failed"],
   ])("handles %s returning %s without submitting", async (testId, outcome) => {
     shell.native = true;
     const message = outcome === "failed" ? "Selected photo unreadable." : "Enable the camera in Settings.";
@@ -224,12 +224,12 @@ describe("Pint Drop native picker recovery", () => {
     await act(async () => root.render(createElement(VenuePriceSubmit, {
       venueId: "venue-1", venueName: "The Test Arms", communityPrices,
     })));
-    if (testId === "pint-photo-btn") await attachBill(container);
+    if (testId === "pint-photo") await attachBill(container);
     const before = container.querySelector('[role="alert"]')?.textContent ?? "";
-    await act(async () => container.querySelector<HTMLButtonElement>(`[data-testid="${testId}"]`)!.click());
-    expect(shell.pick).toHaveBeenCalledWith("pint");
+    await act(async () => container.querySelector<HTMLButtonElement>(`[data-testid="${testId}"] button`)!.click());
+    expect(shell.pick).toHaveBeenCalledWith("pint", "camera");
     expect(container.querySelector('[role="alert"]')?.textContent ?? "").toBe(outcome === "cancelled" ? before : message);
-    expect(container.querySelectorAll(".vpsubPhotoClear")).toHaveLength(testId === "pint-photo-btn" ? 1 : 0);
+    expect(container.querySelectorAll(".photoChoiceReady")).toHaveLength(testId === "pint-photo" ? 1 : 0);
     expect(submit).not.toHaveBeenCalled();
   });
 });

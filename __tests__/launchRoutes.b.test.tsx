@@ -137,7 +137,7 @@ describe("launch routes (group b) carry one primary action", () => {
 
   it("/discover carries one primary action", () => {
     const rendered = renderToStaticMarkup(
-      createElement(DiscoverPageClient, { rivalry: [], heritageCrawls: [] }),
+      createElement(DiscoverPageClient, { rivalry: [], heritageCrawls: [], walks: {} }),
     );
     expect(primaryCount(rendered)).toBe(1);
     expect(rendered).toMatch(/data-primary-action=""><a[^>]*>Open the map<\/a>/);

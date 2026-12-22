@@ -1,11 +1,12 @@
 "use client";
 
+import type { Route } from "next";
 import Link from "next/link";
 import { ArrowLeftRight, Ellipsis, X } from "lucide-react";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import PlanAddMorePubs from "@/components/plan/PlanAddMorePubs";
-import { planStopPrice } from "@/components/plan/planStopPrice";
+import { draftStopClosure, planStopPrice } from "@/components/plan/planStopPrice";
 import type { DraftStop } from "@/components/plan/PlanComposer";
 import { useStopGestures } from "@/components/plan/useStopGestures";
 import { stopZoneEstimate } from "@/components/plan/usePlanPriceAbsence";
@@ -21,8 +22,9 @@ import {
   routeStopPricePence,
   type MeasuredLegMinutes,
 } from "@/lib/planRouteView";
-import type { PlanVenueOption } from "@/lib/planVenueOptions";
+import { offeredPlanPubs, type PlanVenueOption } from "@/lib/planVenueOptions";
 import { venueMapUrl } from "@/lib/venueMapUrl";
+import { isVerifiedClosedVenue } from "@/lib/verifiedClosedPubs";
 import type { ZonePintIndex } from "@/lib/zones";
 
 /**
@@ -242,7 +244,8 @@ export default function PlanStopList({
     swipeable,
     refreshKey,
   });
-  const options = useMemo(() => ownCrawl ? [] : finderOptions(venues), [ownCrawl, venues]);
+  const offered = useMemo(() => ownCrawl ? [] : offeredPlanPubs(venues), [ownCrawl, venues]);
+  const options = useMemo(() => finderOptions(offered), [offered]);
   const venueById = useMemo(() => new Map(venues.map((venue) => [venue.id, venue])), [venues]);
   const byValue = useMemo(
     () => new Map(options.map((option) => [option.value.toLocaleLowerCase(), option.venue])),
@@ -308,6 +311,7 @@ export default function PlanStopList({
           const walk = planWalkText(leg);
           const longWalk = (leg?.minutes ?? 0) > LONG_WALK_MINUTES;
           const shownStamp = prices[index];
+          const closure = draftStopClosure(stop);
           const lifted = gestures.liftedIndex === index;
           const canDelete = removable && !removeDisabled(stop, index);
           const { shortcuts, howTo } = stopKeyHints(index, lowest, stops.length, canDelete);
@@ -355,7 +359,7 @@ export default function PlanStopList({
                       <div className="planStop__body">
                         <Link<string>
                           className="planStop__open"
-                          href={venueMapUrl(stop.venueId)}
+                          href={isVerifiedClosedVenue(stop.venueId) ? `/pubs/${encodeURIComponent(stop.venueId)}` as Route : venueMapUrl(stop.venueId)}
                           prefetch={false}
                           draggable={false}
                           aria-keyshortcuts={shortcuts || undefined}
@@ -368,7 +372,7 @@ export default function PlanStopList({
                       <div className="planStop__aside">
                         {shownStamp ? (
                           <strong className={`planStop__price ${shownStamp.bandClass}`.trim()}>{shownStamp.text}</strong>
-                        ) : <small className="planStop__unpriced">{priceStandingLabel("none")}</small>}
+                        ) : <small className="planStop__unpriced">{closure ?? priceStandingLabel("none")}</small>}
                         {ownCrawl ? <>
                           {onManualSwap ? (
                             <button className="planStop__clear" type="button" data-stop-action
@@ -474,7 +478,7 @@ export default function PlanStopList({
         <PlanAddMorePubs
           stops={stops.filter((stop, index) => isCard(stop, index))}
           venueById={venueById}
-          pubs={venues}
+          pubs={offered}
           measured={measured}
           canAdd={canAdd}
           allowPintPrices={allowPintPrices}

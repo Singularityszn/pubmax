@@ -32,7 +32,7 @@ function refusal(error: PlanLiveLocationFailure): Response {
 /** `?via=crew` is an Open Crew seat, proved by the signed-in account. Anything else is a Plan seat. */
 async function authority(request: Request, id: string, operation: PlanLiveLocationOperation): Promise<{ ok: true; authority: PlanLiveLocationAuthority | null } | { ok: false; response: Response }> {
   if (new URL(request.url).searchParams.get("via") !== "crew") {
-    const seat = await planSeatToken(request, id, undefined, { read: operation === "read" });
+    const seat = await planSeatToken(request, id, undefined, { read: operation === "read", leaving: operation === "stop" });
     if ("response" in seat) return { ok: false, response: seat.response };
     return { ok: true, authority: seat.token ? { kind: "plan", token: seat.token } : null };
   }

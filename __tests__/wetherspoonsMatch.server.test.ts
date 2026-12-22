@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 
 import {
   loadWetherspoonsDirectoryPubs,
-  matchWetherspoonsDirectoryPub,
   matchedWetherspoonsVenueIds,
   normalizeWetherspoonsMatchName,
+  wetherspoonsDirectoryMatcher,
 } from "@/lib/wetherspoonsMatch.server";
 
 describe("wetherspoons directory match", () => {
@@ -28,53 +28,41 @@ describe("wetherspoons directory match", () => {
 
   it("matches the Enfield Moon Under Water the directory names after its town", async () => {
     const pubs = await loadWetherspoonsDirectoryPubs();
-    const match = matchWetherspoonsDirectoryPub(
-      {
-        name: "The Moon Under Water",
-        lat: 51.6588,
-        lng: -0.087759,
-      },
-      pubs,
-    );
+    const match = wetherspoonsDirectoryMatcher(pubs)({
+      name: "The Moon Under Water",
+      lat: 51.6588,
+      lng: -0.087759,
+    });
     expect(match?.name).toBe("The Moon Under Water, Enfield");
   });
 
   it("matches Ice Wharf despite the venue-dataset JD Wetherspoon suffix", async () => {
     const pubs = await loadWetherspoonsDirectoryPubs();
-    const match = matchWetherspoonsDirectoryPub(
-      {
-        name: "The Ice Wharf - JD Wetherspoon",
-        lat: 51.5404,
-        lng: -0.145649,
-      },
-      pubs,
-    );
+    const match = wetherspoonsDirectoryMatcher(pubs)({
+      name: "The Ice Wharf - JD Wetherspoon",
+      lat: 51.5404,
+      lng: -0.145649,
+    });
     expect(match?.name).toBe("The Ice Wharf");
   });
 
   it("matches Hamilton Hall when the curated name has no chain suffix", async () => {
     const pubs = await loadWetherspoonsDirectoryPubs();
-    const match = matchWetherspoonsDirectoryPub(
-      {
-        name: "Hamilton Hall",
-        lat: 51.517643,
-        lng: -0.080963,
-      },
-      pubs,
-    );
+    const match = wetherspoonsDirectoryMatcher(pubs)({
+      name: "Hamilton Hall",
+      lat: 51.517643,
+      lng: -0.080963,
+    });
     expect(match?.name).toBe("Hamilton Hall");
   });
 
   it("refuses a same-name hit outside the 250 m window", async () => {
     const pubs = await loadWetherspoonsDirectoryPubs();
-    const match = matchWetherspoonsDirectoryPub(
-      {
-        name: "The Ice Wharf - JD Wetherspoon",
-        lat: 51.5,
-        lng: -0.1,
-      },
-      pubs,
-    );
+    const match = wetherspoonsDirectoryMatcher(pubs)({
+      name: "The Ice Wharf - JD Wetherspoon",
+      lat: 51.5,
+      lng: -0.1,
+    });
     expect(match).toBeNull();
   });
 

@@ -20,7 +20,7 @@ import { getVenueAccessibility } from "@/lib/venueAccessibilitySeeds";
 import { displayVenueName } from "@/lib/venueDisplay";
 import {
   loadWetherspoonsDirectoryPubs,
-  matchWetherspoonsDirectoryPub,
+  wetherspoonsDirectoryMatcher,
 } from "@/lib/wetherspoonsMatch.server";
 
 type EvidenceVenue = { id: string; name: string; area: string; lat: number; lng: number };
@@ -86,12 +86,9 @@ export function planAccessEvidenceForVenue(venue: EvidenceVenue): PlanAccessEvid
 export async function planOpeningSchedulesForVenues(
   venues: readonly EvidenceVenue[],
 ): Promise<Map<string, PlanOpeningSchedule | null>> {
-  const rows = await loadWetherspoonsDirectoryPubs();
+  const matchDirectoryPub = wetherspoonsDirectoryMatcher(await loadWetherspoonsDirectoryPubs());
   return new Map(venues.map((venue) => {
-    const match = matchWetherspoonsDirectoryPub(
-      { name: venue.name, lat: venue.lat, lng: venue.lng },
-      rows,
-    );
+    const match = matchDirectoryPub(venue);
     if (
       !match
       || typeof match.observedAt !== "string"

@@ -30,6 +30,9 @@ import type { Session, User } from "@supabase/supabase-js";
 
 import AuthAccountBannedNotice from "@/components/auth/AuthAccountBannedNotice";
 import { useOwnerPlanHold } from "@/components/auth/useOwnerPlanHold";
+import { useUnconfirmedSignOut } from "@/components/auth/useUnconfirmedSignOut";
+import { afterGuestPlanCheck, guestPlanCheckedFirst } from "@/lib/guestPlanCheck";
+import { addressHash } from "@/lib/guestPlanProof";
 import IdentityNudge from "@/components/identity/IdentityNudge";
 import { LOGIN_ADD_ACCOUNT_PARAM, markArrival, parseAddAccount, takeChosenIntent } from "@/lib/arrivalWelcome";
 import { forgetCurrentIdentityRead } from "@/lib/currentIdentityRead";
@@ -40,8 +43,6 @@ import { readNativeEmailReceipt, removeNativeEmailReceipt } from "@/lib/nativeEm
 import { nativePlatform } from "@/lib/nativePlatform";
 import { completeNativeIOSOAuth } from "@/lib/nativeIOSOAuth";
 import {
-  forgetAllAppleSignInTokens,
-  forgetAppleSignInToken,
   keepAppleSignInToken,
   markAppleSignInAttempt,
   webSignInProvider,
@@ -97,8 +98,6 @@ import { clearPersistedPlanDrafts, clearPlanIntakeDraft } from "@/lib/planDraftS
 import { PLAN_HOST_NAME_KEY } from "@/lib/planHostName";
 import {
   emitDeviceAccountSessionsChanged,
-  forgetAllDeviceAccounts,
-  forgetDeviceAccount,
   nextSignedInDeviceAccount,
   readDeviceAccounts,
   rememberDeviceAccount,
@@ -143,6 +142,8 @@ import {
   type ResumeHint,
 } from "@/lib/authSessionResumeClient";
 import { browserResumePersistence } from "@/lib/authResumePersistence";
+import { dropSessionAside } from "@/lib/browserSessionStore";
+import { beginSignOut, forgetDepartedAccounts, leaveBrowserSession } from "@/lib/signOutDeparture";
 import { authAccountBanMessageFromError } from "@/lib/authAccountBan";
 import { subscribeToReconnectRecovery } from "@/lib/useReconnectRecovery";
 import { requestMagicLink, type MagicLinkResult } from "@/lib/passwordlessAuth";
@@ -222,7 +223,7 @@ async function prepareAuthCallback(
   currentUrl: string,
   requestedNext?: string,
   replacePendingAttemptIfCurrent?: () => boolean,
-  priceDraft?: string,
+  priceDraft?: string, email?: string,
 ): Promise<CanonicalAuthAttemptStart> {
   const attempt = await beginCanonicalAuthAttempt(
     currentUrl,
@@ -232,7 +233,7 @@ async function prepareAuthCallback(
       tabStorage: browserSessionStorage(),
       cryptoProvider: globalThis.crypto,
       lockManager: browserLockManager(),
-      replacePendingAttemptIfCurrent, priceDraft,
+      replacePendingAttemptIfCurrent, priceDraft, address: await addressHash(email),
     },
     (url) => window.location.assign(url),
   );
@@ -427,6 +428,9 @@ export function AuthProvider({
     setProviderAuthState("supabase", configured ? "unresolved" : "signed-out");
   }, [configured]);
   useOwnerPlanHold(providerAuthState);
+  useUnconfirmedSignOut(useCallback(() => {
+    if (accountActionInFlight.current === 0) updateSession(null, "SIGNED_OUT");
+  }, [updateSession]));
   useEffect(() => {
     if (!session || !nativePlatform() || !planPushEnabled(session.user.id)) return;
     void import("@/lib/nativePush").then(({ refreshNativePlanPushRegistration }) => refreshNativePlanPushRegistration()).catch(() => undefined);
@@ -760,7 +764,7 @@ export function AuthProvider({
           if (!current()) return;
           if (result.status === "restored") {
             await installResumedSession(result.session, userId, current, baseline);
-          } else if (result.status !== "unavailable") {
+          } else if (result.status === "banned" || (result.status !== "unavailable" && !hasStoredBrowserSession(browserLocalStorage()))) {
             updateSession(null, "SIGNED_OUT");
             if (result.status === "banned") setAuthBannedNotice(true);
             if (result.status === "expired") setWelcomeBack({ maskedEmail: result.maskedEmail });
@@ -775,11 +779,12 @@ export function AuthProvider({
         lostSessionRecovery.current = recovery;
       };
       let returningAttempt: string | null = null;
-      const handleAuthEvent = (event: string, nextSession: Session | null) => {
+      const handleAuthEvent = guestPlanCheckedFirst((event: string, nextSession: Session | null) => {
         if (!active || nativeSessionInstallationPending(nextSession) || ignoreStaleRecoverySessionEvent(nextSession)) return;
         if (nextSession && accountActionInFlight.current > 0 && sessionBootstrapInFlight.current) return;
         const previousUserId = sessionTransitions.current.currentUserId();
-        const recovering = event === "SIGNED_OUT" && !nextSession && !!previousUserId && accountActionInFlight.current === 0;
+        // Nobody here asked for this SIGNED_OUT, so the cookie decides whether the session has ended.
+        const undecided = event === "SIGNED_OUT" && !nextSession && accountActionInFlight.current === 0 && (!!previousUserId || readProviderAuthState("supabase") !== "signed-out");
         if (nextSession) {
           sessionRecoveryVersion.current += 1;
           lostSessionUserId.current = null;
@@ -792,9 +797,10 @@ export function AuthProvider({
         }
         // Read the shared owner before updateSession binds it in this tab.
         const priorOwner = event === "SIGNED_IN" ? deviceAccountOwner(browserLocalStorage()) : null;
-        const signedIn = updateSession(nextSession ?? null, event, recovering || (event === "SIGNED_OUT" && !!lostSessionRecovery.current && accountActionInFlight.current === 0));
-        if (recovering) {
-          recoverLostSession(previousUserId);
+        const signedIn = updateSession(nextSession ?? null, event, undecided);
+        if (undecided) {
+          if (previousUserId) recoverLostSession(previousUserId);
+          else if (!sessionRestoreInFlight.current && !hasStoredBrowserSession(browserLocalStorage())) retryBootstrap();
           return;
         }
         // INITIAL_SESSION with no local session is only the beginning of a
@@ -862,7 +868,7 @@ export function AuthProvider({
         if (event === "SIGNED_OUT") {
           trackEvent("user_signed_out");
         }
-      };
+      });
       publishAuthEvent.current = handleAuthEvent;
       const registration = supabase.auth.onAuthStateChange(handleAuthEvent);
       subscription = registration.data.subscription;
@@ -943,10 +949,8 @@ export function AuthProvider({
         }
       };
 
-      const publishBootstrappedSession = (
-        bootstrapped: Awaited<ReturnType<typeof bootstrapAuthSession>>,
-        readVersion: number,
-      ) => {
+      const publishBootstrappedSession = (bootstrapped: Awaited<ReturnType<typeof bootstrapAuthSession>>, readVersion: number, checked = false): void => {
+        if (bootstrapped.status === "local" && !checked) return afterGuestPlanCheck(bootstrapped.session.user.id, () => { if (active) publishBootstrappedSession(bootstrapped, readVersion, true); });
         window.clearTimeout(loadingTimeout);
         if (readVersion !== sessionRecoveryVersion.current || accountActionInFlight.current > 0) {
           markBootstrapSettled();
@@ -1004,6 +1008,7 @@ export function AuthProvider({
                     browserDeviceAccountSwitchDeps(),
                   ),
                 (accessToken) => fetchAuthCallbackUser(accessToken, browserDeviceAccountSwitchDeps()),
+                callbackAttempt.attemptId,
               );
             }
             const prepared = await callbackSessionInFlight.current;
@@ -1551,7 +1556,7 @@ export function AuthProvider({
       }
       const attempt = await prepareAuthCallback(
         window.location.href,
-        next ?? defaultEmailAuthNext(window.location.href), undefined, priceDraft,
+        next ?? defaultEmailAuthNext(window.location.href), undefined, priceDraft, email,
       );
       if ("navigationStarted" in attempt) {
         return {
@@ -1587,11 +1592,14 @@ export function AuthProvider({
       accountActionInFlight.current += 1;
       const endPlanPushDeparture = beginPlanPushDeparture();
       try {
+        const stay = beginSignOut();
         const departing = sessionTransitions.current.currentUserId() ?? lostSessionUserId.current;
         lostSessionUserId.current = null;
         if (scope === "deleted-account") {
           if (departing) forgetDeletedAccountPlanPush(departing);
-        } else await releasePlanPush();
+        } else await releasePlanPush().catch((error: unknown) => { stay(); throw error; });
+        const marked = leaveBrowserSession();
+        forgetDepartedAccounts(departing, scope === "device");
         await releaseMessagePush().catch(() => undefined);
         await stopLiveLocationBeforeAccountDeparture();
         releaseDeviceAccountOwner(browserLocalStorage(), browserSessionStorage());
@@ -1608,25 +1616,17 @@ export function AuthProvider({
         // Local scope: signing out here ends this device's session, not the
         // account's sessions on its other devices.
         await supabase.auth.signOut({ scope: "local" });
-        // Keep the cookie through transient SDK SIGNED_OUT events for recovery.
-        // Explicit sign-out removes it before another account takes over.
-        // AWAITED, because an account sign-out may hand the device straight to the
-        // next remembered account: a DELETE still in flight would land after that
-        // account's persist and leave the device with no durable session at all.
+        // Only an explicit sign-out removes the cookie. Recovery needs it after any other SIGNED_OUT.
+        dropSessionAside();
         await browserResumePersistence.clear();
-        await browserResumePersistence.clearCookie();
+        await browserResumePersistence.clearCookie(marked);
         // The same set the account boundary clears, and the owner stamp with it.
         // Leaving the handle behind is what let the next account inherit it: the
         // session went and its name stayed.
         releaseDeviceAccountOwner(browserLocalStorage(), browserSessionStorage());
         emitDeviceIdentityChanged();
-        if (scope === "device") {
-          forgetAllDeviceAccounts(browserLocalStorage());
-          forgetAllAppleSignInTokens(browserLocalStorage());
-        } else if (departing) {
-          forgetDeviceAccount(browserLocalStorage(), departing);
-          forgetAppleSignInToken(browserLocalStorage(), departing);
-        }
+        // Again: a refresh during the clean-up can have put the account back.
+        forgetDepartedAccounts(departing, scope === "device");
         emitDeviceAccountSessionsChanged();
         setWelcomeBack(null);
         if (scope === "device" || scope === "refused-session") return;
@@ -1642,6 +1642,7 @@ export function AuthProvider({
         if (!next) return;
         await activateRememberedAccount(next.userId);
       } finally {
+        dropSessionAside();
         endPlanPushDeparture();
         accountActionInFlight.current -= 1;
       }

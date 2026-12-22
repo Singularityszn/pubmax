@@ -571,7 +571,7 @@ async function inRealTab(name: string, port: number, run: (page: Page, context: 
   const profile = `${process.cwd()}/artifacts/pal-lifecycle-chrome-profile-${name}`;
   // Playwright's own Linux launches pass --no-sandbox too: Ubuntu 24.04 blocks the sandbox's user namespaces.
   const child = spawn(executable, [...(process.platform === "linux" ? ["--no-sandbox"] : []), "--headless=new", `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, "--no-first-run", "--no-default-browser-check", "--use-mock-keychain", "--use-fake-device-for-media-stream", "about:blank"], { stdio: ["ignore", "ignore", "pipe"] });
-  const exited = new Promise<void>(resolve => child.once("exit", () => resolve())); let stderr = "";
+  const closed = new Promise<void>(resolve => child.once("close", () => resolve())); let stderr = "";
   let browser: Awaited<ReturnType<typeof chromium.connectOverCDP>> | undefined;
   try {
     await new Promise<void>((resolve, reject) => {
@@ -588,7 +588,7 @@ async function inRealTab(name: string, port: number, run: (page: Page, context: 
   } finally {
     await browser?.close();
     if (child.exitCode === null && child.signalCode === null) child.kill("SIGTERM");
-    await exited;
+    await closed; // "exit" is too early: Chrome's helpers outlive it, share its stderr and still write to the profile.
     await rm(profile, { recursive: true, force: true });
   }
 }

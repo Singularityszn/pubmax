@@ -1,7 +1,9 @@
 import { canOfferGameSeat } from "@/lib/boardGameSeat";
 import BoardGameSeat from "./BoardGameSeat";
 import type { SocialCrewPageDTO } from "@/lib/socialCrew";
+import { crawlMeetingLine } from "@/lib/crawlMeetingPlace";
 import { openCrawlPlacesLeft, openCrawlPlacesLine } from "@/lib/openCrawl";
+import { planStopsAhead } from "@/lib/planStopsAhead";
 
 /** The id the plan block carries, so "See the plan" lands on it. */
 export const CREW_PLAN_ANCHOR = "plan";
@@ -15,8 +17,9 @@ export const CREW_PLAN_ANCHOR = "plan";
 // A social plan is not readable at /plan/[id] (the plan read there is for
 // plans no crew holds), so the link is this block, never a /plan URL.
 export default function CrewPlanSection({ crew }: { crew: SocialCrewPageDTO }) {
-  const stops = crew.plan.stops.slice().sort((left, right) => left.position - right.position);
+  const stops = planStopsAhead(crew.plan, crew.plan.stops);
   const openCrawl = crew.openCrawl ?? null;
+  const meeting = stops.find((stop) => stop.venueId === openCrawl?.meetingVenueId);
   const placesLeft = openCrawl
     ? openCrawlPlacesLeft({ capacity: openCrawl.capacity, memberCount: crew.occupiedPlaces ?? crew.members.length })
     : null;
@@ -30,7 +33,7 @@ export default function CrewPlanSection({ crew }: { crew: SocialCrewPageDTO }) {
         <>
           <p className="crewPlan__line">{openCrawl.description}</p>
           <p className="crews__muted">
-            Meet at {openCrawl.meetingVenueName}.{" "}
+            {crawlMeetingLine(openCrawl.meetingVenueName, meeting?.shut)}{" "}
             {placesLeft !== null ? `${openCrawlPlacesLine(placesLeft)} of ${openCrawl.capacity}.` : null}
           </p>
         </>
@@ -40,7 +43,7 @@ export default function CrewPlanSection({ crew }: { crew: SocialCrewPageDTO }) {
           {stops.map((stop, index) => (
             <li key={`${stop.venueId}-${stop.position}`} className="crewPlan__stop">
               <span className="crewPlan__number" aria-hidden="true">{index + 1}</span>
-              <span>{stop.venueName}</span>
+              <span>{stop.venueName}{stop.closure ? <span className="crews__muted"> · {stop.closure}</span> : null}</span>
             </li>
           ))}
         </ol>

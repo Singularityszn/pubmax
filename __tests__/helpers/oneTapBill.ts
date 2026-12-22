@@ -18,12 +18,10 @@ function billFile(): File {
  * Attach the bill to the one-tap composer inside `container`.
  *
  * jsdom has no DataTransfer, so the chosen file is defined on the input and the
- * change React listens for is dispatched by hand. The FIRST `.vpsubPhotoInput`
- * is the bill's: the pint photo's picker renders only once the bill is in, and
- * it renders after it.
+ * change React listens for is dispatched by hand.
  */
 export async function attachBill(container: HTMLElement): Promise<void> {
-  const input = container.querySelector<HTMLInputElement>("input.vpsubPhotoInput");
+  const input = container.querySelector<HTMLInputElement>("[data-testid=receipt-photo] input[data-photo-source=library]");
   if (!input) throw new Error("the bill picker did not render");
   Object.defineProperty(input, "files", { value: [billFile()], configurable: true });
   await act(async () => {

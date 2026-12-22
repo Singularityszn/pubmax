@@ -20,6 +20,7 @@ import { enrichItemsWithAvatarUrls } from "@/lib/avatarResolve";
 import { boundedFormData, boundedJson, requireJsonObject } from "@/lib/boundedRequest.server";
 import { parseCityId } from "@/lib/cities";
 import { cityIdFromVenueId } from "@/lib/cityVenueIds";
+import { recordDropCommunityPrice, type DropCommunityPrice } from "@/lib/dropCommunityPrice.server";
 import { resolveViewerContextFromRequest } from "@/lib/pintDropViewer";
 import { log } from "@/lib/log";
 import { LONDON_BOROUGH_NAMES } from "@/lib/londonBoroughNames.mjs";
@@ -378,9 +379,15 @@ function scheduleDropBillCheck(
   drop: PintDropDTO,
   priceGbp: number | null,
   receipt: File | null,
+  communityPrice: DropCommunityPrice,
 ): "reading" | null {
   if (priceGbp === null || !receipt || !billReaderKeyed()) return null;
-  scheduleBillCheck({ photo: receipt, venueId: drop.venueId, priceGbp, drink: drop.drink, measure: drop.measure, measureLabel: drop.measureLabel, pintDropId: drop.id });
+  const price = communityPrice.status === "saved" ? communityPrice.price : null;
+  const ownsPrice = price?.id && price.priceGbp === priceGbp && price.submittedAt === Date.parse(drop.createdAt);
+  scheduleBillCheck({
+    photo: receipt, venueId: drop.venueId, priceGbp, drink: drop.drink, measure: drop.measure, measureLabel: drop.measureLabel, pintDropId: drop.id,
+    ...(ownsPrice ? { communityPriceId: price.id, communityPriceSubmittedAt: price.submittedAt } : {}),
+  });
   return "reading";
 }
 
@@ -399,18 +406,34 @@ async function withContributorBadge(drop: PintDropDTO) {
   return { ...drop, ...(verified.has(drop.id) ? { verifiedContributor: true as const } : {}) };
 }
 
+// The answer to a retry, which also completes a community price that failed the first time.
+async function savedDropAnswer(request: Request, logged: PintDrop, saved: PintDropDTO): Promise<Response> {
+  const [drop, communityPrice] = await Promise.all([
+    withContributorBadge(saved),
+    recordDropCommunityPrice(request, logged, saved),
+  ]);
+  return jsonNoStore(
+    { drop, ratingSaved: requestedRatingSaved(saved, logged.rating), ...communityPriceAnswer(communityPrice) },
+    { status: 200 },
+  );
+}
+
+function communityPriceAnswer(result: DropCommunityPrice) {
+  return result.status === "none" ? {} : { communityPriceSaved: result.status === "saved" };
+}
+
 // A RETRY IS ANSWERED, NOT COUNTED AGAIN. A keyed drop that already landed is
 // the same observation, so the drinker gets it back rather than a daily-cap
 // refusal or a second note. The lookup fails open: the id is still the keyed
 // one, so a missed replay cannot store a second row.
-async function keyedReplay(drop: PintDrop, photos: PintDropPhotos, mintedId: string): Promise<Response | null> {
+async function keyedReplay(request: Request, drop: PintDrop, photos: PintDropPhotos, mintedId: string): Promise<Response | null> {
   if (drop.id === mintedId) return null;
   try {
     const prior = await pintDropsStore().findCreated(drop, photos);
     if (prior === "conflict") {
       return publicApiError("That Pint Drop was already sent with other details.", "IDEMPOTENCY_CONFLICT", 409);
     }
-    return prior ? jsonNoStore({ drop: await withContributorBadge(prior), ratingSaved: requestedRatingSaved(prior, drop.rating) }, { status: 200 }) : null;
+    return prior ? await savedDropAnswer(request, drop, prior) : null;
   } catch (err) {
     log("warn", "pint_drops.replay_check_failed", {
       route: "POST /api/pint-drops",
@@ -560,31 +583,31 @@ export async function POST(request: Request): Promise<Response> {
     return publicApiError("Too many submissions, slow down.", "RATE_LIMITED", 429, { retryable: true });
   }
 
-  const replay = await keyedReplay(dropPayload, photos, canonicalDrop.id);
+  const replay = await keyedReplay(request, dropPayload, photos, canonicalDrop.id);
   if (replay) return replay;
 
   try {
     const { created, ...drop } = await pintDropsStore().create(dropPayload, photos, {
       underDailyPriceCap: true,
     });
-    if (!created) return jsonNoStore({ drop: await withContributorBadge(drop), ratingSaved: requestedRatingSaved(drop, dropPayload.rating) }, { status: 200 });
+    if (!created) return await savedDropAnswer(request, dropPayload, drop);
     signalPintDropLanded();
-    const { confirmation, confirmationOutcome } = await settleConfirmation(
-      drop,
-      dropPayload.priceGbp,
-      dropPayload.authorityKey,
-    );
+    const [{ confirmation, confirmationOutcome }, communityPrice] = await Promise.all([
+      settleConfirmation(drop, dropPayload.priceGbp, dropPayload.authorityKey),
+      recordDropCommunityPrice(request, dropPayload, drop),
+    ]);
     if (ownership.callerUserId) {
       void qualifyCheapPintForAccountId(ownership.callerUserId);
     }
     // THE BILL IS READ AFTER THE ANSWER, never before it: the drinker's 201
     // does not wait on a vision model. `billCheck: "reading"` tells the
     // composer to say so, and is said only when this deployment can read.
-    const billCheck = scheduleDropBillCheck(drop, dropPayload.priceGbp, photos.receipt);
+    const billCheck = scheduleDropBillCheck(drop, dropPayload.priceGbp, photos.receipt, communityPrice);
     return jsonNoStore(
       {
         drop: await withContributorBadge(drop),
         ratingSaved: requestedRatingSaved(drop, dropPayload.rating),
+        ...communityPriceAnswer(communityPrice),
         ...(confirmation ? { confirmation } : {}),
         ...(confirmationOutcome ? { confirmationOutcome } : {}),
         ...(billCheck ? { billCheck } : {}),
