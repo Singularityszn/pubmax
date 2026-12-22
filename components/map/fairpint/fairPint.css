@@ -167,7 +167,7 @@ body:has(#fair-pint-lock-form, .fairPintResultFallback) :is(.mappedRouteChip, .p
       );
     }
   }
-  body:has(.mapSkeleton, .mapLoading) .fairPintCard {
+  body:has(.mapSkeleton, .mapLoading) .fairPintCard:not([role="alert"]) {
     visibility: hidden;
   }
   .fairPintCard {

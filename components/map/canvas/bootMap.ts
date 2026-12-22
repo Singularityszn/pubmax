@@ -5,7 +5,7 @@ import { PHONE_MAP_QUERY } from "@/lib/phoneOpeningFrame";
 import { mapPixelRatio } from "./webgl";
 
 /** The map public/map-engine-boot.js built before the app's JavaScript arrived. */
-type MapBoot = { host: HTMLElement; map: maplibregl.Map | null; loaded: boolean; picture: HTMLImageElement; controller: AbortController; hold?: () => boolean };
+type MapBoot = { host: HTMLElement; map: maplibregl.Map | null; loaded: boolean; picture: HTMLImageElement; controller: AbortController; renderer?: string; hold?: () => boolean };
 type BootWindow = Window & { __pubmaxMapBoot?: MapBoot };
 
 const pictures = new WeakMap<maplibregl.Map, HTMLImageElement>();
@@ -16,7 +16,7 @@ export function bootPicture(map: maplibregl.Map): HTMLImageElement | undefined {
 }
 
 // Check the view the app asked for. The reader can already have moved the phone map.
-export function adoptBootMap(options: maplibregl.MapOptions): { map: maplibregl.Map; moved: boolean } | null {
+export function adoptBootMap(options: maplibregl.MapOptions): { map: maplibregl.Map; moved: boolean; renderer?: string } | null {
   const holder = window as BootWindow;
   const boot = holder.__pubmaxMapBoot;
   if (!boot) return null;
@@ -66,5 +66,5 @@ export function adoptBootMap(options: maplibregl.MapOptions): { map: maplibregl.
   // MapLibre says `load` once. A map that said it for the document's frame
   // says it again when the caller's style has drawn.
   if (loaded) map.once("idle", () => map.fire("load"));
-  return { map, moved };
+  return { map, moved, renderer: boot.renderer };
 }
