@@ -194,7 +194,7 @@ function warmMapCanvasModule(): void {
 }
 
 export type MapRoutePrefetcher = {
-  prefetch(href: Route, options?: { onInvalidate?: () => void }): void;
+  prefetch(href: Route, options?: { kind?: "full"; onInvalidate?: () => void }): void;
 };
 
 /**
@@ -208,6 +208,8 @@ export function warmNavRoute<T extends string>(
   router: MapRoutePrefetcher,
   href: Route<T>,
   seen: Set<string> = warmedRoutes,
+  // A route that renders per request prefetches only its shell unless the whole page is asked for.
+  whole = false,
 ): void {
   // A fragment never reaches the server, so it is no part of what to warm.
   // Prefetching the hash-bearing URL also keyed the router cache under an
@@ -235,6 +237,7 @@ export function warmNavRoute<T extends string>(
   try {
     // eslint-disable-next-line no-restricted-syntax -- MapRoutePrefetcher.prefetch is not generic
     router.prefetch(prefetchHref, {
+      ...(whole ? { kind: "full" as const } : {}),
       onInvalidate: () => {
         if (expiries.get(prefetchHref) !== expiry) return;
         expiries.delete(prefetchHref);

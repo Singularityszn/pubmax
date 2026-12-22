@@ -7,7 +7,8 @@ import Link, { useLinkStatus } from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import type { LucideIcon } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition, type CSSProperties } from "react";
-import { warmNavRoute } from "@/lib/mapWarmup";
+import { shouldWarmMapIntent, warmNavRoute } from "@/lib/mapWarmup";
+import { afterPinsVisible } from "@/lib/performanceMarks";
 import { cityAwareMapPath } from "@/lib/cityMapHref";
 import { readPreferredCity, subscribePreferredCity } from "@/lib/cityPreference";
 import {
@@ -182,16 +183,22 @@ function MobileTabBarContent({ pathname }: { pathname: string }) {
   );
 
   // Slow-network measurements live in docs/rules/perf-budgets-and-measured-findings.md.
-  // On /map, prefetching competes with the pins. The Explore
-  // destination also requires intent rather than an idle warm.
+  // On /map the wire belongs to the pins until they show, then only Vibes is warmed.
+  // The Explore destination requires intent rather than an idle warm.
   const onMap = navPathMatches(pathname, ["/map"]);
   const warmOtherTabs = useCallback(() => {
     if (!dock.current?.getClientRects().length) return;
     for (const tab of tabs) {
-      if (tab.key !== "map" && !isActive(pathname, tab)) warmTab(tab.href);
+      if (tab.key === "map" || isActive(pathname, tab)) continue;
+      // Vibes renders per request and reads no account, so its whole page can wait here.
+      if (tab.key === "now") warmNavRoute<string>(router, nowHref, warmedTabs, true);
+      else if (!onMap) warmTab(tab.href);
     }
-  }, [pathname, tabs, warmTab]);
+  }, [nowHref, onMap, pathname, router, tabs, warmTab]);
   useIdleTabWarm(!onMap, warmOtherTabs);
+  useEffect(() => (onMap ? afterPinsVisible(() => {
+    if (shouldWarmMapIntent(window.navigator)) warmOtherTabs();
+  }) : undefined), [onMap, warmOtherTabs]);
 
   return (
     <nav
