@@ -263,6 +263,7 @@ it("retries the runtime resume after a remembered-account switch fails", async (
 const STORED = "sb-session-loss-auth-token";
 const refused = () => Response.json({ code: "refresh_token_not_found", message: "Invalid Refresh Token: Refresh Token Not Found" }, { status: 400 });
 const limited = () => Response.json({ code: "over_request_rate_limit", message: "Request rate limit reached" }, { status: 429 });
+const conflict = () => Response.json({ code: "conflict", message: "Too many concurrent token refresh requests on the same session or refresh token" }, { status: 409 });
 const networkLogin = () => new Response("<html>Sign in to this network</html>", { status: 403, headers: { "content-type": "text/html" } });
 async function openWithExpiredToken(id: string) {
   await act(async () => root.unmount());
@@ -290,7 +291,7 @@ it("ends the session when the refresh is refused and no cookie is here", async (
   expect(localStorage.getItem(STORED)).toBeNull();
 });
 
-it.each([["a limit", limited], ["the page of a network", networkLogin]])("keeps the session after %s, until the person signs out", async (name, answer) => {
+it.each([["a limit", limited], ["two renewals at the same time", conflict], ["the page of a network", networkLogin]])("keeps the session after %s, until the person signs out", async (name, answer) => {
   refreshAnswer = answer;
   cookie = null;
   await openWithExpiredToken(`kept-${name}`);
