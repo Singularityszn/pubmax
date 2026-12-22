@@ -1,6 +1,6 @@
 import type { Route } from "next";
 
-import { safePlanComposerReturnTo, safePlanReturnTo } from "@/lib/accountClaimReturnTo";
+import { safePlanReturnTo } from "@/lib/accountClaimReturnTo";
 import type { ArrivalIntent } from "@/lib/arrivalWelcome";
 import { safePubVisitReturnTo } from "@/lib/pubVisitReturn";
 import { parseCityId } from "@/lib/cities";
@@ -10,18 +10,26 @@ import { formatSelectionHint, parseSelectionHint } from "@/lib/mapSelectionHisto
 import { PLAN_ACTION_RETURN_PARAM } from "@/lib/planSignIn";
 import { safePubSaveReturnTo } from "@/lib/pubSaveIntent";
 
+/** Planner pages that only an account can use. A guest sent back there meets the same sign-in ask. */
+const ACCOUNT_ONLY_PLAN_PARAMS = ["shortlist", "meeting"];
+
+/** The plan or draft a guest came from, without the action or share that asked for sign-in. */
+function guestPlanHref(from: string | null): Route | null {
+  const path = from?.split(/[?#]/)[0];
+  if (path !== "/plan") return safePlanReturnTo(path);
+  const url = new URL(from ?? "", "https://pubmax.invalid");
+  if (ACCOUNT_ONLY_PLAN_PARAMS.some((key) => url.searchParams.has(key))) return null;
+  url.searchParams.delete(PLAN_ACTION_RETURN_PARAM);
+  return `/plan${url.search}${url.hash === "#share" ? "" : url.hash}` as Route;
+}
+
 /** Reopen the selection without replaying the action that asked for sign-in. */
 export function guestBrowseHref(from: string | null): Route {
   const visit = safePubVisitReturnTo(from);
   if (visit) return visit.split("?")[0] as Route;
   if (from?.startsWith("/pubs/") && safePubSaveReturnTo(from)) return from.split("?")[0] as Route;
-  const planFrom = from?.split("#")[0];
-  const plan = safePlanComposerReturnTo(planFrom) ?? safePlanReturnTo(planFrom);
-  if (plan) {
-    const url = new URL(plan, "https://pubmax.invalid");
-    url.searchParams.delete(PLAN_ACTION_RETURN_PARAM);
-    return `${url.pathname}${url.search}` as Route;
-  }
+  const plan = guestPlanHref(from);
+  if (plan) return plan;
   const match = /^\/map(?:\/([a-z]+))?(?:\?([^#]*))?(?:#.*)?$/.exec(from ?? "");
   if (!match) return "/map";
   const city = match[1] ? parseCityId(match[1]) : "london";

@@ -9,7 +9,11 @@ it("Browse without signing in goes back to the plan, without the action that ask
   const id = "3f0c4b52-8f0d-4d57-9b2e-1b1a2c3d4e5f";
   expect(guestBrowseHref(`/plan?build=1&resumePlanAction=${id}#share`)).toBe("/plan?build=1");
   expect(guestBrowseHref(`/plan/${id}#share`)).toBe(`/plan/${id}`);
-  expect(guestBrowseHref("//evil.example/plan")).toBe("/map");
+  expect(guestBrowseHref(`/plan/${id}?vibe=cosy#invite=x`)).toBe(`/plan/${id}`);
+  expect(guestBrowseHref("/plan#compare-pubs")).toBe("/plan#compare-pubs");
+  for (const from of ["/plan?shortlist=1&comparison=x", "/plan?meeting=1", "//evil.example/plan", "/plan/../login"]) {
+    expect(guestBrowseHref(from)).toBe("/map");
+  }
 });
 
 describe("a pub bookmark", () => {
