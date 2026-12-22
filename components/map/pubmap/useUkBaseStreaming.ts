@@ -60,7 +60,7 @@ type Options = {
   ukBaseDataRef: React.MutableRefObject<GeoJSON.FeatureCollection>;
   /** Runs after `ukBaseDataRef` changes, so the key can name the bands it holds. */
   onDataChange?: () => void;
-  /** The count bubbles below the gate, reseeded the same way. */
+  /** The bubbles below the gate, reseeded the same way. */
   ukBaseOverviewDataRef: React.MutableRefObject<GeoJSON.FeatureCollection>;
   drawableVenueIds: ReadonlySet<string>;
   /** Visibility-only marks keyed by stable `venue-uk-*` ids. */
@@ -339,6 +339,7 @@ export function useUkBaseStreaming({
     minZoom: UK_BASE_MIN_ZOOM,
     held,
     suspended: suspended || kindFilter?.hidesOverview === true,
+    maxPintGbp: showListedPints ? maxListedPrice ?? Infinity : null,
   });
 
   const publish = useCallback(
