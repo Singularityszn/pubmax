@@ -20,6 +20,7 @@ import {
   normalizeVenueIdentityName,
   postcodeOutward,
 } from "./venueCanonicalization.mjs";
+import { areReviewedSeparatePubs } from "../../lib/reviewedSeparatePubs.mjs";
 
 /** Official zip download (redirect target from getthedata.com). */
 export const OPEN_PUBS_DOWNLOAD_URL =
@@ -342,7 +343,7 @@ export function collectOpenPubIdentityCandidates(row, index, opts = {}) {
       const bucket = index.byCell.get(`${latCell + dLat}:${lngCell + dLng}`);
       if (!bucket) continue;
       for (const candidate of bucket) {
-        if (postcodesConflict(outward, candidate.outward)) continue;
+        if (postcodesConflict(outward, candidate.outward) || areReviewedSeparatePubs(row, candidate.id)) continue;
         const distanceM = haversineMeters(row.lat, row.lng, candidate.lat, candidate.lng);
         if (distanceM > radiusM) continue;
 

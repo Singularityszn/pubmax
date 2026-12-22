@@ -136,6 +136,14 @@ describe("matchOpenPubToIdentity", () => {
     expect(match?.id).toBe("venue-16pnwmm");
   });
 
+  it("keeps a reviewed separate pub of the same name off the curated venue", () => {
+    const greekStreet = { id: "venue-phqazo", name: "The Coach & Horses", lat: 51.5133, lng: -0.130129, layer: "curated" as const };
+    const index = buildIdentityIndex([greekStreet]);
+    const row = { fsaId: 1, name: "The Coach & Horses", address: "2 Old Compton Street", postcode: "W1D 4TA", authority: "Westminster", lat: 51.513882, lng: -0.1296871 };
+    expect(matchOpenPubToIdentity(row, index)).toBeNull();
+    expect(matchOpenPubToIdentity({ ...row, postcode: "W1D 5DH" }, index)?.id).toBe("venue-phqazo");
+  });
+
   it("refuses ambiguous curated ties when refuseAmbiguous is set", () => {
     const row = {
       fsaId: 1,

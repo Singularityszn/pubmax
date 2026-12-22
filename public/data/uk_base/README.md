@@ -65,6 +65,16 @@ merge in `canonicalize:venues` uses (`nearNameOwnerIndex` in
 [`lib/outerLondonOwnership.mjs`](../../../lib/outerLondonOwnership.mjs)). Pin:
 `__tests__/ukBaseNearNameOwners.test.ts`.
 
+Two pubs can share a name on neighbouring streets.
+[`lib/reviewedSeparatePubs.json`](../../../lib/reviewedSeparatePubs.json) names
+each such pair, with the two websites that state two addresses and the day they
+were read. No name match joins a pair on that list:
+[`areReviewedSeparatePubs`](../../../lib/reviewedSeparatePubs.mjs) is the one owner
+of the rule, and each new matcher must ask it. After you add one, run
+`npm run fetch:uk-pubs -- --apply-reviewed` to drop its `curatedRef` from the
+committed seed without a refetch. Then rebuild the base, the price bundle and the
+base again, because each reads the other.
+
 The builders merge a named pub's way or relation into the nearest node with
 the same normalised name. The node must be within 50 m.
 The node keeps its name, position, address and curated owner. It inherits the

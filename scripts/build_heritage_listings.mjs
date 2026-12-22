@@ -247,6 +247,8 @@ export const VERIFIED_LISTINGS = Object.freeze({
   "venue-1xmac": 1065528, // The Grapes SW18 <- The Grapes
   "venue-698bu3": 1267004, // The Old Spades, 37 Whitehall <- The Old Shades
   "venue-68ns7y": 1078281, // Ye Old Mitre, EC1N 6SJ <- Ye Olde Mitre
+  // Listed by its address. By name it takes the listing of 29 Greek Street.
+  "venue-uk-w157771389": 1247739, // The Coach & Horses, 2 Old Compton Street
 });
 
 function verifiedMatch(venue, candidates) {
@@ -266,7 +268,7 @@ export function buildListings(venues, points, { ownedBase = [] } = {}) {
   for (const venue of [...venues, ...ownedBase]) {
     if (listings[venue.id]) continue;
     const candidates = candidatesFor(grid, venue.lat, venue.lng);
-    const match = bestMatch(venue, candidates) ?? verifiedMatch(venue, candidates);
+    const match = verifiedMatch(venue, candidates) ?? bestMatch(venue, candidates);
     if (!match) continue;
     const { listing, distanceM } = match;
     const fact = buildFactText(listing.grade, listing.name);

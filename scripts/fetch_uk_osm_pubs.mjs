@@ -12,6 +12,7 @@
 //   npm run fetch:uk-pubs -- --refresh          # refetch every chunk
 //   npm run fetch:uk-pubs -- --chunk=lat50.80_lon-0.70  # one grid cell (--list for ids)
 //   npm run fetch:uk-pubs -- --from-raw         # re-normalize, no network
+//   npm run fetch:uk-pubs -- --apply-reviewed   # drop refs in lib/reviewedSeparatePubs.json, no network
 //   npm run fetch:uk-pubs -- --list             # print the grid and exit
 //
 // The country-wide query is split into a lat/lon grid so no single request has
@@ -45,6 +46,7 @@ import {
   UK_BBOX,
   UK_TAXONOMY,
   annotateCuratedOverlap,
+  dropReviewedSeparateRefs,
   buildGrid,
   buildUkOverpassQuery,
   chunkFileName,
@@ -78,6 +80,7 @@ export { isFreshOverpassSnapshot, parseOverpassRawText };
 function parseArgs(argv) {
   const options = {
     fromRaw: false,
+    applyReviewed: false,
     refresh: false,
     list: false,
     chunk: null,
@@ -85,6 +88,7 @@ function parseArgs(argv) {
   };
   for (const arg of argv) {
     if (arg === "--from-raw") options.fromRaw = true;
+    else if (arg === "--apply-reviewed") options.applyReviewed = true;
     else if (arg === "--skip-if-present") {
       // Raw chunk skipping is already the default. Accept city-fetcher syntax
       // so existing data-pipeline commands can switch to the UK builder.
@@ -233,6 +237,19 @@ async function main() {
   if (options.list) {
     for (const chunk of grid) console.log(`${chunk.id}\t${chunk.bbox.join(",")}`);
     console.log(`${grid.length} chunks (${DEFAULT_LAT_STEP}° × ${DEFAULT_LON_STEP}°)`);
+    return;
+  }
+
+  if (options.applyReviewed) {
+    const [pack, report] = await Promise.all(
+      [DATASET_PATH, DEDUPE_REPORT_PATH].map(async (file) => JSON.parse(await readFile(file, "utf8"))),
+    );
+    const next = dropReviewedSeparateRefs(pack, report);
+    if (next.dropped.length > 0) {
+      await writeCompact(DATASET_PATH, next.pack);
+      await writePretty(DEDUPE_REPORT_PATH, next.report);
+    }
+    console.log(`separated ${next.dropped.length}: ${next.dropped.map((pub) => pub.osmId).join(", ") || "none"}`);
     return;
   }
 

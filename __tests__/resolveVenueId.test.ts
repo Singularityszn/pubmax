@@ -5,6 +5,7 @@ import {
   resolveVenueId,
 } from "@/scripts/whatson/resolveVenueId.mjs";
 import { defined } from "@/__tests__/helpers/defined";
+import { matchPubToVenue } from "@/lib/harvest/pubWebsiteAmenities";
 
 function canonicalRow(overrides: Record<string, unknown> = {}) {
   return {
@@ -125,6 +126,31 @@ describe("resolveVenueId", () => {
     const index = buildVenueResolverIndex([canonicalRow()]);
     expect(resolveVenueId({ name: "" }, index)).toBeNull();
     expect(resolveVenueId(null as unknown as { name: string }, index)).toBeNull();
+  });
+});
+
+// lib/reviewedSeparatePubs.json: one name, 71 m and one postcode district apart.
+describe("two reviewed pubs of one name", () => {
+  const GREEK_STREET = "venue-phqazo";
+  const oldCompton = { name: "The Coach & Horses", lat: 51.513882, lng: -0.1296871 };
+  const greekStreet = { name: "The Coach & Horses", lat: 51.5133, lng: -0.130129 };
+  const candidate = { ...greekStreet, venueId: GREEK_STREET, address: "29 Greek St, London W1D 5DH", postcode: "W1D" };
+  const index = { exactByKey: new Map<string, string>(), byNormalizedName: new Map([["coach and horses", [candidate]]]) };
+
+  it("keeps an amenity, hours or what's-on read of one off the other", () => {
+    const site = { website: "https://example.com/" };
+    expect(matchPubToVenue({ ...oldCompton, ...site, osmId: "way/157771389" }, [candidate])).toBeNull();
+    expect(matchPubToVenue({ ...greekStreet, ...site, osmId: "way/279533213" }, [candidate])?.venueId).toBe(GREEK_STREET);
+  });
+
+  it("keeps a listing of one off the other by its postcode, else by its point", () => {
+    const { name } = oldCompton;
+    expect(resolveVenueId({ name, postcode: "W1D 4TA" }, index)).toBeNull();
+    expect(resolveVenueId({ name, address: "2 Old Compton Street, London W1D 4TA" }, index)).toBeNull();
+    expect(resolveVenueId(oldCompton, index)).toBeNull();
+    expect(resolveVenueId({ name, postcode: "W1D" }, index)).toBeNull();
+    expect(resolveVenueId(greekStreet, index)).toBe(GREEK_STREET);
+    expect(resolveVenueId({ name, postcode: "W1D 5DH" }, index)).toBe(GREEK_STREET);
   });
 });
 

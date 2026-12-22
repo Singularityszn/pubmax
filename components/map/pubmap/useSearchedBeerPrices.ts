@@ -3,7 +3,8 @@ import { useEffect, useState } from "react";
 import { compositeActionSignal } from "@/lib/authedFetch";
 import type { ListedBeerPrice } from "@/lib/listedBeerPrices.server";
 
-const READ_TIMEOUT_MS = 4000;
+// The first beer search on a new server reads every London menu.
+const READ_TIMEOUT_MS = 8000;
 
 type Answer =
   | { status: "ready"; beerId: string; prices: ReadonlyMap<string, number> }

@@ -8087,7 +8087,7 @@
     {
       "osmId": "way/157771389",
       "name": "The Coach & Horses",
-      "venueId": "venue-phqazo",
+      "venueId": null,
       "sourceUrl": "https://www.coachandhorsesoldcompton.co.uk/",
       "verifiedAt": "2026-10-03",
       "amenities": {

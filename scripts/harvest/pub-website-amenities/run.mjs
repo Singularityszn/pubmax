@@ -8,6 +8,7 @@
 //   npm run harvest:pub-website-amenities
 //   npm run harvest:pub-website-amenities -- --limit 1
 //   npm run harvest:pub-website-amenities -- --restamp
+//   npm run harvest:pub-website-amenities -- --restamp --venue=venue-phqazo
 //   npm run harvest:pub-website-amenities -- --copy-skipped --locate --read-only
 //
 // --copy-skipped reads only the pubs the pub copy pack skipped for
@@ -34,7 +35,8 @@
 // run's pages to the committed evidence. A pub's observation stays "pending" in
 // the checkpoint, under one batch id, until the evidence file carrying that id
 // is written, so a run that stopped between the two retries from the checkpoint
-// with no fetch and no model call.
+// with no fetch and no model call. --venue keeps a restamp to that one pub's
+// dataset rows, to correct a pub without changing any other.
 //
 // A page or quote proven chain-wide stays in
 // data/amenities/london_pub_website_chain_pages.json, with every pub that has
@@ -59,10 +61,7 @@ import { fileURLToPath } from "node:url";
 import { createFirecrawlClient, createHarvestBudget, HARVEST_CLI_REQUEST_BUDGET } from "../../../lib/harvest/firecrawl.ts";
 import { fetchFollowingPermittedRedirects } from "../../../lib/harvest/redirectChain.ts";
 import { createRobotsChecker } from "../../../lib/harvest/robots.ts";
-import {
-  harvestRedirectLanding,
-  isHarvestableOperatorUrl,
-} from "../../../lib/harvest/sourcePolicy.ts";
+import { harvestRedirectLanding, isHarvestableOperatorUrl } from "../../../lib/harvest/sourcePolicy.ts";
 import {
   FLASH_LITE_SKU,
   JOB_SPEND_CAP_USD,
@@ -93,6 +92,7 @@ import {
   spendFromTokenCounts,
   stampAmenityColumns,
 } from "../../../lib/harvest/pubWebsiteAmenities.ts";
+import { withReviewedOwners } from "../../../lib/reviewedSeparatePubs.mjs";
 import { stableVenueIdFromKey, venueGroupingKey } from "../../../lib/venues.ts";
 import { ownSiteFor } from "../../lib/parallelVenueDiscovery.mjs";
 
@@ -616,13 +616,14 @@ function copySkippedPubs(dataset, anchors, londonSites, { unwritten = false } = 
  * evidence, so a rerun changes nothing and a quote the gate now refuses loses
  * its stamp.
  */
-function stampDataset(evidenceRows, chainPages) {
+function stampDataset(evidenceRows, chainPages, onlyVenueId = null) {
   const dataset = JSON.parse(readFileSync(DATASET_PATH, "utf8"));
   if (!Array.isArray(dataset)) throw new Error("expected a pint dataset array");
   const rowsByVenue = new Map();
   dataset.forEach((row, index) => {
-    dataset[index] = liftSiteStamps(row);
     const venueId = stableVenueIdFromKey(venueGroupingKey(row));
+    if (onlyVenueId && venueId !== onlyVenueId) return;
+    dataset[index] = liftSiteStamps(row);
     const bucket = rowsByVenue.get(venueId) ?? [];
     bucket.push(index);
     rowsByVenue.set(venueId, bucket);
@@ -685,16 +686,14 @@ function writeEvidence(evidence) {
 function restampFromEvidence() {
   const evidence = readEvidence();
   if (!evidence || !Array.isArray(evidence.rows)) throw new Error("no committed evidence file to restamp from");
-  const next = withStampFigures(evidence, evidence, stampDataset(evidence.rows, readChainPages()));
+  const venueId = process.argv.find((arg) => arg.startsWith("--venue="))?.slice(8) ?? null;
+  const rows = withReviewedOwners(evidence.rows);
+  const stamps = stampDataset(rows, readChainPages(), venueId);
+  // One pub's restamp is not a run over every pub, so the last run's figures stay.
+  const next = venueId ? { ...evidence, rows } : withStampFigures({ ...evidence, rows }, evidence, stamps);
   writeEvidence(next);
-  console.log(
-    JSON.stringify({
-      stampedVenues: next.stampedVenues,
-      stampedRows: next.stampedRows,
-      columnCoverageBefore: next.columnCoverageBefore,
-      columnCoverageAfter: next.columnCoverageAfter,
-    }),
-  );
+  const { stampedVenues, stampedRows, columnCoverageBefore, columnCoverageAfter } = next;
+  console.log(JSON.stringify({ stampedVenues, stampedRows, columnCoverageBefore, columnCoverageAfter }));
 }
 
 export async function main() {
@@ -1045,13 +1044,14 @@ export async function main() {
     return;
   }
 
-  const { rows: evidenceRows, skipCounts, chainPages } = mergeHarvestEvidence({
+  const { rows: mergedRows, skipCounts, chainPages } = mergeHarvestEvidence({
     previousRows: previous?.rows ?? [],
     previousSkipCounts: previous?.skipCounts,
     fresh: copySkipped ? withoutThinnerRereads(fresh, previous?.rows ?? []) : fresh,
     checkpoint: Object.fromEntries(checkpointReads(byOsmId)),
     knownChainPages,
   });
+  const evidenceRows = withReviewedOwners(mergedRows);
   reportFindings(recovered.findings, skipCounts);
   writeChainPages(chainPages);
   const evidence = withStampFigures({

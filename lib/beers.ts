@@ -15,6 +15,8 @@ export type Beer = {
   // against the normalised pint name, so include short/common spellings and
   // obvious misspellings seen in the data (e.g. "bevertown").
   aliases?: string[];
+  // Different beers whose printed names contain this beer's label or alias.
+  otherBeers?: string[];
   // Typical UK draught ABV (%). Optional — honestly unknown when absent.
   abv?: number;
 };
@@ -25,23 +27,23 @@ export type Beer = {
 export const BEERS: Beer[] = [
   { id: "guinness", label: "Guinness", abv: 4.2 },
   { id: "amstel", label: "Amstel", abv: 4.0 },
-  { id: "estrella", label: "Estrella", aliases: ["estrella damm"], abv: 4.6 },
+  { id: "estrella", label: "Estrella", aliases: ["estrella damm"], otherBeers: ["estrella galicia"], abv: 4.6 },
   { id: "peroni", label: "Peroni", abv: 5.0 },
-  { id: "neck-oil", label: "Neck Oil", aliases: ["neck oil", "beavertown", "bevertown"], abv: 4.3 },
+  { id: "neck-oil", label: "Neck Oil", aliases: ["neck oil", "beavertown", "bevertown"], otherBeers: ["beavertown gamma ray", "beavertown gammaray", "beavertown satellite"], abv: 4.3 },
   { id: "birra-moretti", label: "Birra Moretti", aliases: ["moretti"], abv: 4.6 },
   { id: "madri", label: "Madrí", aliases: ["madri"], abv: 4.6 },
   { id: "pravha", label: "Pravha", abv: 4.0 },
   { id: "carling", label: "Carling", abv: 4.0 },
   { id: "fosters", label: "Fosters", aliases: ["foster's"], abv: 4.0 },
   { id: "corona", label: "Corona", abv: 4.5 },
-  { id: "budweiser", label: "Budweiser", abv: 4.8 },
-  { id: "carlsberg", label: "Carlsberg", abv: 3.8 },
+  { id: "budweiser", label: "Budweiser", otherBeers: ["budweiser budvar"], abv: 4.8 },
+  { id: "carlsberg", label: "Carlsberg", otherBeers: ["carlsberg britvic"], abv: 3.8 },
   { id: "stella-artois", label: "Stella Artois", aliases: ["stella"], abv: 4.6 },
   { id: "san-miguel", label: "San Miguel", abv: 5.0 },
   { id: "asahi", label: "Asahi", abv: 5.2 },
   { id: "coors", label: "Coors", aliases: ["coors light"], abv: 4.0 },
   { id: "camden-hells", label: "Camden Hells", aliases: ["camden hell", "hells lager", "camden"], abv: 4.6 },
-  { id: "kronenbourg", label: "Kronenbourg", aliases: ["1664"], abv: 5.0 },
+  { id: "kronenbourg", label: "Kronenbourg", aliases: ["1664"], otherBeers: ["kronenbourg 1664 blanc", "1664 blanc"], abv: 5.0 },
   { id: "leffe-blonde", label: "Leffe Blonde", aliases: ["leffe"], abv: 6.6 },
   { id: "bud-light", label: "Bud Light", abv: 3.5 },
 ];
@@ -64,6 +66,12 @@ function normalise(value: string): string {
     .replace(/\s+/g, " ");
 }
 
+/** Normalised menu text without the beers that only share this beer's name. */
+export function withoutOtherBeers(text: string, beerId: string): string {
+  const others = BEERS.find(({ id }) => id === beerId)?.otherBeers ?? [];
+  return others.reduce((rest, name) => rest.replaceAll(name, " "), text).trim();
+}
+
 // Map a raw dataset pint name to a canonical Beer id, or null if none matches.
 // A beer matches when its normalised label OR any alias appears as a substring
 // of the normalised pint name. Longer needles win, so "bud light" resolves to
@@ -75,9 +83,10 @@ export function normalizeBeer(pintName: string): string | null {
   let bestId: string | null = null;
   let bestLen = 0;
   for (const beer of BEERS) {
+    const own = withoutOtherBeers(hay, beer.id);
     const needles = [beer.label, ...(beer.aliases ?? [])].map(normalise);
     for (const needle of needles) {
-      if (needle && hay.includes(needle) && needle.length > bestLen) {
+      if (needle && own.includes(needle) && needle.length > bestLen) {
         bestLen = needle.length;
         bestId = beer.id;
       }

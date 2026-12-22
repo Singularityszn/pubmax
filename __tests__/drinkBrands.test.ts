@@ -89,6 +89,15 @@ describe("drinkBrands", () => {
     expect(haystackMatchesBrand("Birra Moretti pint", moretti!.brand)).toBe(true);
   });
 
+  it("does not read a different beer as the brand it shares a name with", () => {
+    const neckOil = findBrand("neck-oil")!.brand;
+    expect(haystackMatchesBrand("BEAVERTOWN GAMMA RAY", neckOil)).toBe(false);
+    expect(haystackMatchesBrand("Beavertown Gamma Ray, Beavertown Neck Oil", neckOil)).toBe(true);
+    const budweiser = findBrand("budweiser")!.brand;
+    expect(haystackMatchesBrand("Budweiser Budvar", budweiser)).toBe(false);
+    expect(haystackMatchesBrand("Budweiser, Budvar", budweiser)).toBe(true);
+  });
+
   it("matches category tokens in haystacks", () => {
     expect(haystackMatchesCategory("house red wine list", "wine")).toBe(true);
     expect(haystackMatchesCategory("vodka soda", "vodka")).toBe(true);
