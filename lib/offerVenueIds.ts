@@ -1,6 +1,8 @@
 import { MAP_DATA_REVISION } from "@/lib/mapDataRevision";
 import { discardBody } from "@/lib/responseBody";
 
+const LIST_TIMEOUT_MS = 3_000;
+
 let settled: readonly string[] | null | undefined;
 let pending: Promise<readonly string[] | null> | undefined;
 
@@ -9,7 +11,9 @@ export const settledOfferVenueIds = () => settled;
 
 // scripts/build_london_map_opening.mjs writes the file. `next dev` has none.
 export function readOfferVenueIds(): Promise<readonly string[] | null> {
-  return (pending ??= fetch(`/data/offer_venue_ids.json?v=${encodeURIComponent(MAP_DATA_REVISION)}`)
+  return (pending ??= fetch(`/data/offer_venue_ids.json?v=${encodeURIComponent(MAP_DATA_REVISION)}`, {
+    signal: AbortSignal.timeout(LIST_TIMEOUT_MS),
+  })
     .then(async (response) => {
       if (!response.ok) {
         discardBody(response);
