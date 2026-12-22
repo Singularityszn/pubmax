@@ -3,6 +3,8 @@ import { messageNotificationSessionFromToken } from "@/lib/messageNotificationSe
 import { deviceAccountOwner } from "@/lib/deviceAccountIdentity";
 import { authedActionFetch } from "@/lib/authedFetch";
 import { clearDeliveredNativeMessagePush } from "@/lib/nativePush";
+import { forgetTabSignIn, noteTabSignIn, tokenAddress } from "@/lib/guestPlanProof";
+import { holdGuestPlanForTabSignIn, keepTabPlanForSignIn } from "@/lib/planSignIn";
 import { discardBody } from "@/lib/responseBody";
 import { safeLocalStorage, safeSessionStorage } from "@/lib/safeStorage";
 import type { PushPlatform } from "@/lib/pushTokenStore";
@@ -272,6 +274,38 @@ export async function withPlanPushAccount<T>(accessToken: string, install: () =>
     await preparePlanPushAccount(accessToken);
     return await install();
   } finally { endDeparture(); }
+}
+
+type InstalledSession = { ok: boolean } | { data?: { session: unknown }; error: unknown } | null;
+
+function sessionInstalled(result: InstalledSession): boolean {
+  if (!result) return false;
+  return "ok" in result ? result.ok : !result.error && Boolean(result.data?.session);
+}
+
+/**
+ * A person signing in on this tab, so the guest here is this account. Never for a session restored without them.
+ * The proof goes again when the session was not installed.
+ * `returned` is a link or a provider that came back: the tab that asked kept its Plan then, and this page may show another guest's.
+ */
+export async function withTabSignIn<T extends InstalledSession>(accessToken: string, install: () => Promise<T>, returned = false): Promise<T> {
+  return withPlanPushAccount(accessToken, async () => {
+    if (!returned) keepTabPlanForSignIn(safeLocalStorage(), safeSessionStorage());
+    const address = await tokenAddress(accessToken);
+    noteTabSignIn(safeSessionStorage(), accessToken, address);
+    const takeBackPlan = holdGuestPlanForTabSignIn(safeLocalStorage(), safeSessionStorage(), accessToken, address);
+    let installed = false;
+    try {
+      const result = await install();
+      installed = sessionInstalled(result);
+      return result;
+    } finally {
+      if (!installed) {
+        forgetTabSignIn(safeSessionStorage(), accessToken);
+        takeBackPlan();
+      }
+    }
+  });
 }
 
 export async function refreshPlanPush(token: string, platform: PushPlatform): Promise<boolean> {

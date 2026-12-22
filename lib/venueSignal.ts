@@ -20,6 +20,11 @@ export type VenueSignal = {
    * then describes the Pint Drop lane, not this figure.
    */
   communityCorroborated?: boolean;
+  /**
+   * The newest pint report of an account at a pub of the UK layer, which has
+   * no row in the map's list. It is the price only where no pint is listed.
+   */
+  accountPint?: { priceGbp: number; at: number };
   /** Display-only demo price for pin colour when cheapestPrice is null. */
   latestDemoPrice?: number | null;
   /**

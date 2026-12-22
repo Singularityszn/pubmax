@@ -2,7 +2,7 @@
 
 import { Bookmark, ChevronRight, CirclePoundSterling, Share } from "lucide-react";
 import Link from "next/link";
-import { startTransition, useActionState, useContext } from "react";
+import { startTransition, Suspense, use, useActionState, useContext, type ReactNode } from "react";
 import { PubVisitContext } from "@/components/savedpubs/PubVisitContext";
 import { Button } from "@/components/ui/button";
 import type { ListedPub } from "@/lib/cheaperListedPint";
@@ -41,10 +41,24 @@ async function findCheaper(pub: Pub): Promise<CheaperNearby | "failed" | null> {
   }
 }
 
-export default function PubPageActions({ pub }: { pub: Pub }) {
+/** Shows a button only when there is a price to beat. It never shows beside an estimate. */
+function WithPrice({ priceGbp, children }: { priceGbp: Promise<number | null>; children: ReactNode }) {
+  return use(priceGbp) === null ? null : children;
+}
+
+/** `shownPriceGbp` is the price that the map shows. A tap waits for it, so a share never states an older one. */
+export default function PubPageActions({ pub, shownPriceGbp }: { pub: Pub; shownPriceGbp: Promise<number | null> }) {
   const visit = useContext(PubVisitContext);
-  const [nearby, search, searching] = useActionState(async () => findCheaper(pub), undefined);
-  const [feedback, share, sharing] = useActionState(async () => sharePub(pub), null);
+  const [nearby, search, searching] = useActionState(async () => findCheaper({ ...pub, priceGbp: await shownPriceGbp }), undefined);
+  const [feedback, share, sharing] = useActionState(async () => sharePub({ ...pub, priceGbp: await shownPriceGbp }), null);
+  const cheaper = (
+    <Button type="button" variant="ghost" size="sm" disabled={searching} onClick={() => startTransition(search)}>
+      <span className="pubPage__choice">
+        <CirclePoundSterling aria-hidden="true" size={ICON_SIZE.control} />
+        Find cheaper nearby
+      </span>
+    </Button>
+  );
   return (
     <div className="pubPage__shortcuts">
       <div className="pubPage__choices" role="group" aria-label="Pub actions">
@@ -57,20 +71,17 @@ export default function PubPageActions({ pub }: { pub: Pub }) {
             </span>
           </Button>
         )}
-        {pub.priceGbp !== null && (
-          <Button type="button" variant="ghost" size="sm" disabled={searching} onClick={() => startTransition(search)}>
-            <span className="pubPage__choice">
-              <CirclePoundSterling aria-hidden="true" size={ICON_SIZE.control} />
-              Find cheaper nearby
-            </span>
-          </Button>
-        )}
         <Button type="button" variant="ghost" size="sm" disabled={sharing} onClick={() => startTransition(share)}>
           <span className="pubPage__choice">
             <Share aria-hidden="true" size={ICON_SIZE.control} />
             Send to mates
           </span>
         </Button>
+        {pub.priceGbp !== null ? cheaper : (
+          <Suspense fallback={null}>
+            <WithPrice priceGbp={shownPriceGbp}>{cheaper}</WithPrice>
+          </Suspense>
+        )}
       </div>
       <div role="status">
         {visit?.message && <p>{visit.message}</p>}

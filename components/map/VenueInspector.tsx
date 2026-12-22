@@ -44,6 +44,9 @@ import {
   runPriceContributionReturn,
 } from "@/lib/priceContributionIntent";
 
+import DetailLoadNotice from "./DetailLoadNotice";
+import { venueSheetLabels } from "@/lib/venueSheetLabels";
+import type { VenueDetailStatus } from "@/lib/pubMap";
 import { useInspectorTabs } from "./inspector/useInspectorTabs";
 import { usePresence } from "./inspector/usePresence";
 import { useVenueShare } from "./inspector/useVenueShare";
@@ -83,6 +86,9 @@ type VenueInspectorProps = {
   venue: Venue;
   /** Sheet notices that belong below the floating photo header. */
   sheetNotices?: ReactNode;
+  /** Where the read of the pub's full record stands. */
+  detailStatus?: VenueDetailStatus;
+  retryDetail?: () => void;
   /**
    * The action card's first row: the price, the walk and the ONE coral door,
    * read by the map (components/map/inspector/VenueActionSummary.tsx). The
@@ -216,9 +222,17 @@ function inspectorRevealPresentation(
   };
 }
 
+/** One notice for a failed read. The Menu tab prints its own, in place of the drinks. */
+function FailedDetailNotice({ venue, tab, detailStatus, retryDetail }: Pick<VenueInspectorProps, "venue" | "detailStatus" | "retryDetail"> & { tab: TabKey }) {
+  if (detailStatus !== "unavailable" || !retryDetail || tab === "menu") return null;
+  return <DetailLoadNotice label={venueSheetLabels(venue).unavailableLabel} onRetry={retryDetail} />;
+}
+
 export default function VenueInspector({
   venue,
   sheetNotices,
+  detailStatus,
+  retryDetail,
   actionSummary,
   phonePrice = false,
   cheaperNearby,
@@ -504,7 +518,10 @@ export default function VenueInspector({
     >
       <VenueInspectorHeader
         venue={venue}
-        sheetNotices={sheetNotices}
+        sheetNotices={<>
+          {sheetNotices}
+          <FailedDetailNotice venue={venue} tab={tab} detailStatus={detailStatus} retryDetail={retryDetail} />
+        </>}
         priceFall={<VenueCheaperNow venueId={venue.id} drops={drops} />}
         communityPhotoUrl={communityPhotoUrl}
         TABS={TABS}
@@ -634,6 +651,8 @@ export default function VenueInspector({
             venue={venue}
             tab={tab}
             pintDrops={drops}
+            detailStatus={detailStatus}
+            retryDetail={retryDetail}
             onAddDrink={pubVenue ? startPintDrop : undefined}
           />
         </div>

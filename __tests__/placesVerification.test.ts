@@ -6,10 +6,18 @@ import path from "node:path";
 
 import { describe, expect, it, vi } from "vitest";
 
+import { expectedClosedIds } from "@/__tests__/helpers/expectedClosures";
+
 import type { WeeklyOpeningHours } from "@/lib/busyness";
 
+import closureRows from "@/data/confirmed_pub_closures.json";
+import { currentClosureRecord } from "@/lib/closureEvidence.mjs";
 import { haversineMeters } from "@/lib/greatCircle.mjs";
 import { parseOsmOpeningHours } from "@/lib/osmOpeningHours";
+import { loadHistoricPubs } from "@/lib/historic";
+import { quietPintCandidates } from "@/lib/quietPint";
+import { offeredPlanPubs, planVenueOptions } from "@/lib/planVenueOptions";
+import { readSpoonsValue } from "@/lib/spoonsValue.server";
 import { confirmedPubClosure, isVerifiedClosedCuratedVenue, isVerifiedClosedPub, omitClosedCuratedVenues, omitVerifiedClosedPubs } from "@/lib/verifiedClosedPubs";
 import {
   PLACES_CAFE_DETAILS_FIELD_MASK,
@@ -98,6 +106,28 @@ it("excludes the long-closed Forest Gate pub without hiding its Barking namesake
   }
 });
 
+it("offers no closed pub in the plan search, the Wetherspoons ranking or a quiet pint, and marks its history closed", async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  try {
+    vi.setSystemTime(new Date("2026-12-21T12:00:00Z"));
+    const closed = expectedClosedIds();
+    const slim = JSON.parse(readFileSync(path.join(process.cwd(), "public/data/venues_slim.json"), "utf8")) as { rows: { id: string }[] };
+    expect(slim.rows.some(({ id }) => closed.has(id))).toBe(true);
+    expect(offeredPlanPubs(planVenueOptions(slim)).filter(({ id }) => closed.has(id))).toEqual([]);
+    const { pack } = await readSpoonsValue();
+    expect(pack?.rows.length).toBeGreaterThan(0);
+    expect(pack?.rows.filter(({ venueId }) => venueId && closed.has(venueId))).toEqual([]);
+    const historicPubs = await loadHistoricPubs();
+    const history = historicPubs.filter(({ venueId }) => venueId && closed.has(venueId));
+    expect(quietPintCandidates(historicPubs).length).toBeGreaterThan(0);
+    expect(quietPintCandidates(historicPubs).filter(({ venueId }) => closed.has(venueId))).toEqual([]);
+    expect(history.map(({ name }) => name)).toContain("Spotted Dog");
+    expect(history.filter(({ venueStatus }) => venueStatus !== "closed" && venueStatus !== "demolished")).toEqual([]);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
 it("expires a sourced closure across both identities and the detail notice", () => {
   vi.useFakeTimers();
   try {
@@ -112,6 +142,35 @@ it("expires a sourced closure across both identities and the detail notice", () 
   } finally {
     vi.useRealTimers();
   }
+});
+
+it("keeps a pub that cannot come back closed for good", () => {
+  const paviours = { id: "venue-1k89h7u" };
+  const denbigh = { id: "venue-t4fgwh" };
+  const montague = { id: "venue-1tbwjr1" };
+  const chalkFarm = { id: "venue-xwevxs" };
+  const all = [paviours, denbigh, montague, chalkFarm];
+  vi.useFakeTimers();
+  try {
+    vi.setSystemTime(new Date("2026-12-21T12:00:00Z"));
+    expect(omitClosedCuratedVenues(all)).toEqual([]);
+    expect(confirmedPubClosure(paviours.id)?.label).toBe("Permanently closed");
+    expect(confirmedPubClosure(montague.id)?.label).toBe("Closed long term");
+    vi.setSystemTime(new Date("2036-12-21T12:00:00Z"));
+    expect(omitClosedCuratedVenues(all)).toEqual([montague, chalkFarm]);
+    expect(confirmedPubClosure(denbigh.id)?.label).toBe("Permanently closed");
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it("has only known fields in the closure list, and only known reasons to close a pub for good", () => {
+  const fields = ["venueId", "osmRef", "name", "observedAt", "sourceUrl", "sourceName", "reopensBy", "longTerm", "goneForGood"];
+  const wrong = (closureRows as Array<Record<string, unknown>>).filter((row) =>
+    Object.keys(row).some((key) => !fields.includes(key))
+    || ("goneForGood" in row && (!currentClosureRecord({ goneForGood: row.goneForGood }) || "longTerm" in row || "reopensBy" in row)));
+  expect(wrong.map(({ name }) => name)).toEqual([]);
+  expect(currentClosureRecord({ goneForGood: "maybe" })).toBe(false);
 });
 
 const ROOT = path.resolve(__dirname, "..");

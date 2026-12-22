@@ -55,7 +55,7 @@ export default function VenuePintsTab({
   const emptyMessage = readStatus === "ready" ? undefined
     : readStatus === "unavailable" ? DROP_READ_UNAVAILABLE_LINE : PRICE_PENDING_LINE;
   const pintRows = pubPintRows(venue.prices ?? []);
-  const hasDisplayedPrice = venue.hasRecordedPrice === true || venue.publicPricePresence === "present" ||
+  const hasDisplayedPrice = venue.hasRecordedPrice === true ||
     typeof venue.latestContributorPrice === "number" || pintRows.length > 0;
   const hasUnderFivePint = isLondon && pintRows.some((row) => isUnderFivePintPrice(row.price));
   const hasDemoDrops = drops.some((drop) => drop.provenance === "demo");

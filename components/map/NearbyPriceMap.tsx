@@ -108,7 +108,7 @@ export default function NearbyPriceMap({ rows, center, onSearch, onUnavailable }
       leader.setAttribute("aria-hidden", "true");
       const link = document.createElement("a");
       const price = formatGbp(row.price);
-      link.className = `nearbyMapPin ${priceBandClass(priceBand(row.price, priceBandAreaForVenue(row.id)))}`;
+      link.className = `nearbyMapPin ${priceBandClass(priceBand(row.price, priceBandAreaForVenue(row.id, row)))}`;
       link.href = venueMapUrl(row.id);
       link.textContent = price;
       link.setAttribute("aria-label", `${row.name}, ${price}`);

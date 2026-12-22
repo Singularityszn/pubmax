@@ -4,6 +4,7 @@ import Link from "next/link";
 
 import Kicker from "@/components/ui/kicker";
 import { CONTACT_EMAIL, CONTACT_MAILTO } from "@/lib/siteContact";
+import SignInStorageNote from "@/components/legal/SignInStorageNote";
 import SiteNav from "@/components/nav/SiteNav";
 import { infoPageMetadata } from "@/lib/infoPageMetadata";
 
@@ -406,20 +407,36 @@ export default function PrivacyPage() {
             don&rsquo;t count towards points, districts or challenges.
           </li>
           <li>
-            <strong>What&rsquo;s on:</strong>{" "}sharing location on the map or
-            Tonight rounds your point to three decimal places, roughly 70 to
+            <strong>What&rsquo;s on:</strong>{" "}sharing location on the map
+            rounds your point to three decimal places, roughly 70 to
             110 metres in London, before sending it to our
             {" "}<code>/api/whats-on</code> route so it can rank listings near you.
           </li>
           <li>
-            <strong>Conditions and getting home:</strong>{" "}Tonight rounds your
-            point to three decimal places, roughly 70 to 110 metres in London,
-            before sending it to our <code>/api/tonight-conditions</code>,
-            <code>/api/last-train</code> and <code>/api/tfl-disruption</code>
-            routes. Today uses the same rounding for last-train and disruption
-            requests. These answer nearby conditions, your nearest station and
-            relevant transport disruption. The last-train route passes the
+            <strong>Getting home:</strong>{" "}Today uses the same rounding
+            before sending your point to our <code>/api/last-train</code> and
+            {" "}<code>/api/tfl-disruption</code> routes. These answer your nearest
+            station and relevant transport disruption. The last-train route passes the
             rounded point to Transport for London&rsquo;s public StopPoint API.
+          </li>
+          <li>
+            <strong>In the sun:</strong>{" "}to read the weather, the map finds the
+            public night area nearest to the middle of your map. It sends the centre
+            of that area to our <code>/api/tonight-conditions</code> route, not
+            your location or the middle of your map.
+          </li>
+          <li>
+            <strong>Photos near you:</strong>{" "}Near me on Photos rounds your
+            point and finds the 60 nearest places on your device. It sends the
+            list of those places, not the point, to our <code>/api/drink-wall</code>
+            {" "}route. The list still shows roughly where you are.
+          </li>
+          <li>
+            <strong>Photos you send:</strong>{" "}a camera can save the place
+            inside a photo file. The app removes that, and the other details
+            the camera saved, before the photo leaves your device. A video keeps
+            them until our server makes the copy for your post without them. We
+            then delete the original.
           </li>
           <li>
             <strong>Getting to a pub:</strong>{" "}sharing location for travel
@@ -457,10 +474,9 @@ export default function PrivacyPage() {
             it is closed or in the background.
           </li>
           <li>
-            <strong>Remembered areas:</strong>{" "}Tonight can turn an area choice
-            saved in your browser into that public area&rsquo;s coarse centre and
-            send the centre to <code>/api/whats-on</code>. Today rounds the same
-            kind of centre before sending it to
+            <strong>Remembered areas:</strong>{" "}Today can turn an area choice
+            saved in your browser into that public area&rsquo;s coarse centre. It
+            rounds the centre before sending it to
             {" "}<code>/api/tfl-disruption</code>. The saved choice itself isn&rsquo;t
             uploaded.
           </li>
@@ -697,14 +713,7 @@ export default function PrivacyPage() {
           browser storage:
         </p>
         <ul className="legalList">
-          <li>
-            A sign-in session, if you signed in, so you stay signed in. It lives
-            in your browser and refreshes in the background. A first-party
-            sign-in cookie also keeps a session renewal token and your sign-in
-            email address on this device for up to 30 days, renewed while you
-            use the site, so clearing browser storage does not sign you out.
-            Signing out removes it.
-          </li>
+          <SignInStorageNote />
           <li>
             Your analytics on or off choice stays in browser storage. No
             visitor identifier, analytics cookie or event outbox is stored.

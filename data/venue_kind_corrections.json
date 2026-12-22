@@ -38,5 +38,37 @@
     "reason": "The London OpenStreetMap snapshot records a steak restaurant at 10 Basinghall Street EC2V 5BQ. The venue has drink prices but no verified meal price.",
     "sourceUrl": "https://www.openstreetmap.org/node/11249260237",
     "checkedOn": "2026-12-14"
+  },
+  {
+    "name": "Raven Inn",
+    "address": "Wandsworth, Greater London",
+    "kind": "restaurant",
+    "reason": "Open as Melanzana, a trattoria, bar and deli at 140 Westbridge Road SW11 3PF. OpenStreetMap way 968232534 tags it amenity=restaurant. Issue #5377.",
+    "sourceUrl": "https://camra.org.uk/pubs/melanzana-battersea-140386",
+    "checkedOn": "2026-12-21"
+  },
+  {
+    "name": "The Two Puddings",
+    "address": "Newham, Greater London",
+    "kind": "restaurant",
+    "reason": "Open as Cococure Haus, a restaurant and nightclub at 27 Broadway E15 4BQ. OpenStreetMap node 11266512407 tags it amenity=restaurant. Issue #5377.",
+    "sourceUrl": "https://camra.org.uk/pubs/cococure-haus-stratford-155301",
+    "checkedOn": "2026-12-21"
+  },
+  {
+    "name": "Pillars of Hercules",
+    "address": "Westminster, Greater London",
+    "kind": "bar",
+    "reason": "Open as Simmons, a cocktail bar at 7 Greek Street W1D 4DF. OpenStreetMap way 279088481 tags it amenity=bar. Issue #5377.",
+    "sourceUrl": "https://camra.org.uk/pubs/simmons-greek-street-london-128655",
+    "checkedOn": "2026-12-21"
+  },
+  {
+    "name": "Black Prince, Bexley",
+    "address": "Bexley, Greater London",
+    "kind": "bar",
+    "reason": "Open as Traders, the bar of the Holiday Inn on Southwold Road DA5 1ND. Issue #5377.",
+    "sourceUrl": "https://camra.org.uk/pubs/traders-bexley-119877",
+    "checkedOn": "2026-12-21"
   }
 ]

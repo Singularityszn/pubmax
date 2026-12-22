@@ -135,6 +135,7 @@ export type SocialCrewPreviewDTO = {
   hostHandle?: string;
   stopVenueId?: string | null;
   stopVenueName?: string | null;
+  meetingPubClosure?: string;
   memberCount?: number;
   acceptsRequests?: boolean;
   canDecideInvitation?: boolean;
@@ -198,6 +199,8 @@ export type SocialCrewPublicPreviewDTO = {
   hostHandle: string;
   startsAt: string;
   meetingPoint: OutOpenPlanMeetingPoint;
+  /** Only when the meeting pub has closed. */
+  meetingPubClosure?: string;
   /** The area the meeting pub sits in or near, or null when it is in none we curate. */
   area: OpenCrawlShareArea | null;
   /** Places left, or null when capacity or active seat count is unavailable. Never a member count. */

@@ -5,6 +5,7 @@ import { formatGbp, formatPence } from "@/lib/formatGbp";
 import { buildLogNearbyCandidates, type LogNearbyCandidate } from "@/lib/mapLogIntent";
 import { haversineKm } from "@/lib/haversine";
 import type { LondonVenue } from "@/lib/londonVenueShards";
+import { basePubPint } from "@/lib/loggedPints";
 import type { UkBasePub } from "@/lib/ukBasePubs";
 import { hasPintPriceSemantics, type Venue } from "@/lib/venues";
 import {
@@ -79,6 +80,8 @@ export type MapVenueListModel = {
   drinkList?: boolean;
   nonPintLens?: boolean;
   uncappedPints?: boolean;
+  /** The reader's pint cap, while it owns the phone list. */
+  pintCapPence?: number | null;
   /** The phone list's honest empty state while a drink owns the list. */
   emptyMessage?: string;
   /**
@@ -229,7 +232,6 @@ export function mapVenueListPintFigure(
   if (!isPubVenueKind(venue.kind)) return price;
   if (price !== null || hasPintPriceCap(maxPrice)) return price;
   if (lane && lane.lane !== "estimate") return venuePriceLaneObservedGbp(lane);
-  if (signal?.pintTrust && signal.pintTrust !== "none") return null;
   return lane?.lane === "estimate" ? priceStandingFor({ estimate: lane.estimate }).priceGbp : null;
 }
 
@@ -317,7 +319,7 @@ export function buildMapVenueListModel(
             pintFigure: figure,
             priceLabel: figure !== null ? formatGbp(figure) : hasPintPriceCap(maxPrice) ? "No comparable pint price"
               : (!lane && pendingPintLabel(item, zoneIndex)) || "Price TBD",
-            priceBand: priceBand(pint, priceBandAreaForVenue(item.id)),
+            priceBand: priceBand(pint, priceBandAreaForVenue(item.id, item)),
           };
         })
       : baseRows.map((row) => {
@@ -329,7 +331,7 @@ export function buildMapVenueListModel(
               : { priceLabel: unknownLabel, anchor: null }),
             priceBand:
               lensPrice && lensPrice.category === "beer"
-                ? priceBand(lensPrice.priceGbp, priceBandAreaForVenue(row.id))
+                ? priceBand(lensPrice.priceGbp, priceBandAreaForVenue(row.id, venueById.get(row.id)))
                 : null,
           };
         });
@@ -456,7 +458,7 @@ export function buildUkBasePubListModel(
   // street says nothing a reader can act on.
   const listed = pubs.filter((pub) => !pub.unnamed);
   const rows = listed.map<UkBasePubListRow>((pub) => {
-    const pint = pub.listedPint;
+    const pint = basePubPint(pub);
     return {
       id: pub.id,
       name: pub.name,

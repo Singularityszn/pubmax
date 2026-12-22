@@ -64,14 +64,16 @@ import { venueMapUrl } from "@/lib/venueMapUrl";
 import type { PintPriceSplit } from "@/lib/pintDropAgreement";
 import {
   BILL_READING_RECEIPT_LINE,
+  PUB_PRICE_NOT_SAVED_LINE,
   UNCHECKED_RECEIPT_LINE,
   hasPositivePrice,
   isPricedWrite,
   isUncheckedPrice,
   readAwardedPricePoints,
-  photoRefusal,
+  chosenPhotoRefusal,
   priceEvidenceFor,
 } from "@/lib/pintDropReceipt";
+import { attachPhotos, photoFitMessage } from "@/lib/attachPhotos";
 import { receiptShareFromSavedDrop, type ReceiptShare } from "@/lib/pintReceipt";
 import { pintTrustFor, pintTrustSignalFields, type PintTrustState } from "@/lib/pintTrust";
 import { isPintDropRating, PINT_DROP_STARS_NOT_SAVED } from "@/lib/pintDropRating";
@@ -79,11 +81,13 @@ import type { RatingValue } from "@/lib/ratings";
 
 const PRICE_FALL_CLOCK_MS = 60_000;
 
-function submittedRatingNotSaved(
+/** What a saved drop could not save beside itself, in the drinker's words. The same send completes it. */
+function unsavedPartLine(
   rating: RatingValue | null,
-  data: { ratingSaved?: unknown; drop?: { rating?: unknown } | null },
-): boolean {
-  return rating !== null && (data.ratingSaved === false || data.drop?.rating !== rating);
+  data: { ratingSaved?: unknown; communityPriceSaved?: unknown; drop?: { rating?: unknown } | null },
+): string | null {
+  if (rating !== null && (data.ratingSaved === false || data.drop?.rating !== rating)) return PINT_DROP_STARS_NOT_SAVED;
+  return data.communityPriceSaved === false ? PUB_PRICE_NOT_SAVED_LINE : null;
 }
 
 function trackPintDropPriceOnce(priceGbp: unknown, alreadyTracked: boolean): boolean {
@@ -129,13 +133,6 @@ export type DropMsg = {
   retry?: { venueId: string; send: () => Promise<void> };
 };
 
-// ONE NUMBER ON BOTH SIDES OF THE WIRE, and ONE PLACE THAT ASKS. This gate
-// said 5 MB while the platform refuses any body over 4.5 MB with a plain-text
-// 413 before a handler runs, so a 4.5 MB phone photo passed the check the
-// browser made and came back as "Could not save that drop." with nothing about
-// its size (PlanAstra, section 2.4). `photoRefusal` (lib/pintDropReceipt.ts) is
-// the browser's whole half of that rule, quoting lib/uploadBodyLimit.ts's own
-// figure, and both composers ask it rather than each keeping a copy.
 const VENUE_DROP_READ_TIMEOUT_MS = 8_000;
 const MAX_VIBE_TAGS = 4; // mirrors the server cap in lib/pintDrops.ts.
 
@@ -309,6 +306,7 @@ export function usePintDrops(
    * offer.
    */
   priceSeed: string | null = null,
+  onPubPriceSaved: (venueId: string) => void = () => undefined,
 ) {
   const {
     user,
@@ -400,7 +398,6 @@ export function usePintDrops(
   );
   const pintInputRef = useRef<HTMLInputElement>(null);
   const venueInputRef = useRef<HTMLInputElement>(null);
-  const receiptInputRef = useRef<HTMLInputElement>(null);
   // EVERY PREVIEW URL THIS HOOK HAS MINTED AND NOT YET REVOKED. A slot's URL
   // is revoked when the slot is replaced or removed; a URL handed to an
   // optimistic row (map drop, feed spill) outlives the composer and is revoked
@@ -541,7 +538,7 @@ export function usePintDrops(
   const photoSlots = {
     pint: { value: pintPhoto, set: setPintPhoto, input: pintInputRef },
     venue: { value: venuePhoto, set: setVenuePhoto, input: venueInputRef },
-    receipt: { value: receiptPhoto, set: setReceiptPhoto, input: receiptInputRef },
+    receipt: { value: receiptPhoto, set: setReceiptPhoto, input: null },
   } as const;
 
   function revokePreview(url: string) {
@@ -553,7 +550,7 @@ export function usePintDrops(
     const current = photoSlots[slot].value;
     const setSlot = photoSlots[slot].set;
     if (!file) return;
-    const refusal = photoRefusal(file);
+    const refusal = chosenPhotoRefusal(file);
     if (refusal) {
       setDropMsg({ ok: false, text: refusal });
       if (inputEl) inputEl.value = "";
@@ -581,7 +578,7 @@ export function usePintDrops(
   function removePhoto(slot: PhotoSlotName) {
     const current = photoSlots[slot].value;
     const setSlot = photoSlots[slot].set;
-    const inputEl = photoSlots[slot].input.current;
+    const inputEl = photoSlots[slot].input?.current;
     if (current) revokePreview(current.previewUrl);
     setSlot(null);
     if (inputEl) inputEl.value = "";
@@ -618,7 +615,6 @@ export function usePintDrops(
     setVisibility(DEFAULT_VISIBILITY);
     if (pintInputRef.current) pintInputRef.current.value = "";
     if (venueInputRef.current) venueInputRef.current.value = "";
-    if (receiptInputRef.current) receiptInputRef.current.value = "";
   }, [setDropMsg]);
 
   // A different account does not inherit an unsent draft: its text, price and
@@ -712,6 +708,18 @@ export function usePintDrops(
       });
       return;
     }
+    const submittedComposerRevision = composerRevision.current;
+    const body = new FormData();
+    // The form closes below, so a photo that cannot go must say so before that.
+    try {
+      await attachPhotos(body, { pint_photo: fileOfPhoto(pintPhoto), venue_photo: fileOfPhoto(venuePhoto), receipt_photo: fileOfPhoto(receiptPhoto) });
+    } catch (error) {
+      if (submittedAccountSignal.aborted || composerRevision.current !== submittedComposerRevision) return;
+      setSubmitting(false);
+      setDropMsg({ ok: false, text: photoFitMessage(error, "Could not open that photo. Remove it, then choose another one.") });
+      return;
+    }
+    if (submittedAccountSignal.aborted || composerRevision.current !== submittedComposerRevision) return;
     // THE BILL IS OPTIONAL HERE (captain decision 9, 1 Nov 2026). A price sent
     // without one lands `unchecked`: on the pub's own sheet, dated and named,
     // and on the map only once a second drinker agrees. Nothing is refused and
@@ -805,11 +813,7 @@ export function usePintDrops(
     const submittedVisibility = visibility;
     const submittedVibeTags = [...vibeTags];
     const submittedRating = rating;
-    const submittedComposerRevision = composerRevision.current;
     const ownsComposer = () => submittedRating === null || composerRevision.current === submittedComposerRevision;
-    const submittedPintFile = fileOfPhoto(pintPhoto);
-    const submittedVenueFile = fileOfPhoto(venuePhoto);
-    const submittedReceiptFile = fileOfPhoto(receiptPhoto);
     if (submittedRating === null) clearPintDropDraft(safeSessionStorage(), venueId);
     const local = safeLocalStorage();
     if (local) {
@@ -881,7 +885,6 @@ export function usePintDrops(
     };
 
     // multipart/form-data — do NOT set Content-Type, the browser adds the boundary.
-    const body = new FormData();
     body.set("clientRequestId", clientRequestId);
     body.set("venueId", venueId);
     body.set("handle", submittedHandle);
@@ -905,9 +908,6 @@ export function usePintDrops(
       body.set("leaveByIso", trainFields.leaveByIso);
       body.set("lastTrainDecision", trainFields.lastTrainDecision);
     }
-    if (submittedPintFile) body.set("pint_photo", submittedPintFile);
-    if (submittedVenueFile) body.set("venue_photo", submittedVenueFile);
-    if (submittedReceiptFile) body.set("receipt_photo", submittedReceiptFile);
 
     let sending = false;
     // The retry closure below reuses this submission.
@@ -920,7 +920,7 @@ export function usePintDrops(
       setDropMsg(savingMsg);
       submittedAccountSignal.addEventListener("abort", disposeAbandonedSubmission, { once: true });
       try {
-        const response = await authedActionFetch("/api/pint-drops", { method: "POST", body }, { requiresIdentity: true });
+        const response = await authedActionFetch("/api/pint-drops", { method: "POST", body, signal: submittedAccountSignal }, { requiresIdentity: true });
         const data = await response.json().catch(() => null);
         const scope = { requestId: clientRequestId, accountRevision: readProviderAccountRevision() };
         const answered = transitionPintDropSubmission(
@@ -935,8 +935,9 @@ export function usePintDrops(
           return;
         }
         writeLastLoggedDrink(safeLocalStorage(), user?.id ?? null, submittedDrink);
-        const ratingNotSaved = submittedRatingNotSaved(submittedRating, data);
-        const savedPriceGbp = (data?.drop as { priceGbp?: unknown } | null | undefined)?.priceGbp;
+        const unsaved = unsavedPartLine(submittedRating, data);
+        if (data.communityPriceSaved) onPubPriceSaved(venueId);
+        const savedPriceGbp = (data.drop as { priceGbp?: unknown } | null | undefined)?.priceGbp;
         priceContributionTracked = trackPintDropPriceOnce(savedPriceGbp, priceContributionTracked);
         trackEvent("night_moment_saved", { kind: "pint_drop", visibility: submittedVisibility });
         notifyCheapPintPingQualified();
@@ -959,7 +960,7 @@ export function usePintDrops(
           ]);
           return next;
         });
-        if (!ratingNotSaved) handedOffPreviews.forEach(revokePreview);
+        if (!unsaved) handedOffPreviews.forEach(revokePreview);
         void proposeWithTagsForDrop(data.drop, submittedWithHandles);
 
         const venueLabel = options?.venueName ?? unresolvedVenueLabel(venueId);
@@ -973,7 +974,7 @@ export function usePintDrops(
           dropRef: pintDropId(data.drop),
         });
         if (submittedAccountRevision !== readProviderAccountRevision() || !ownsComposer()) return;
-        if (submittedRating !== null && !ratingNotSaved) {
+        if (submittedRating !== null && !unsaved) {
           clearPintDropDraft(safeSessionStorage(), venueId);
           resetComposer({ keepPreviews: true });
           setComposerOpen(false);
@@ -998,11 +999,11 @@ export function usePintDrops(
         const outcome = parseConfirmationOutcome(data.confirmationOutcome);
         rereadLaneOnMint(outcome, () => refreshVenueDrops(venueId));
         setDropMsg({
-          ok: !ratingNotSaved,
-          saved: ratingNotSaved ? undefined : { requestId: clientRequestId },
-          text: ratingNotSaved ? PINT_DROP_STARS_NOT_SAVED : dropReceiptText(addedToNight, outcome, submittedPrice, dropReceiptWait(data)),
+          ok: !unsaved,
+          saved: unsaved ? undefined : { requestId: clientRequestId },
+          text: unsaved ?? dropReceiptText(addedToNight, outcome, submittedPrice, dropReceiptWait(data)),
           pointsEarned: readAwardedPricePoints(data.pointsEarned),
-          retry: ratingNotSaved ? { venueId, send } : undefined,
+          retry: unsaved ? { venueId, send } : undefined,
           links,
           census: isPricedWrite(submittedPrice),
           receipt: receiptShareFromSavedDrop(data.drop, venueLabel),
@@ -1065,16 +1066,13 @@ export function usePintDrops(
     setConfirmSeed(null);
   }, [setDropMsg, setComposerOpen]);
 
+  const shownDrops = useMemo(() => withoutReportedDrops(dropsByVenueId, reportedDropIds), [dropsByVenueId, reportedDropIds]);
   const mapDropsByVenueId = useMemo(
-    () =>
-      withoutReportedDrops(
-        mapVenues
-          ? filterMapPintDropEntries(mapVenues, dropsByVenueId)
-          : dropsByVenueId,
-        reportedDropIds,
-      ),
-    [dropsByVenueId, mapVenues, reportedDropIds],
+    () => (mapVenues ? filterMapPintDropEntries(mapVenues, shownDrops) : shownDrops),
+    [mapVenues, shownDrops],
   );
+  /** The drop lane of one pub, also of a national pub, which has no row in the map's own list. */
+  const dropTrustOf = useCallback((venueId: string) => pintTrustSignalFields(pintTrustFor(shownDrops.get(venueId) ?? [])), [shownDrops]);
 
   // A "Cheaper now" claim ends with its 24-hour window, not the next drop read.
   const [priceFallClock, setPriceFallClock] = useState(0);
@@ -1164,6 +1162,7 @@ export function usePintDrops(
     cityDropStatus,
     venueDropStatus,
     venueSignals,
+    dropTrustOf,
     refreshVenueDrops,
     refreshAllDrops,
     retryCityDrops,
@@ -1195,7 +1194,7 @@ export function usePintDrops(
     receiptPhoto,
     pintInputRef,
     venueInputRef,
-    receiptInputRef,
+    setDropMsg,
     pickPhoto,
     removePhoto,
     resetComposer,

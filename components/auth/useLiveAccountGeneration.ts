@@ -5,11 +5,11 @@
 // The departure and retention contract lives in
 // docs/rules/lib-identity-accounts-and-sessions.md.
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 
 import { useAuth } from "@/components/auth/AuthProvider";
 import { useViewerSession } from "@/components/auth/useViewerSession";
-import { liveAccountDeparted } from "@/lib/deviceAccountIdentity";
+import { liveAccountDeparted, readStrangerArrivals, subscribeDeviceAccountSession } from "@/lib/deviceAccountIdentity";
 
 type LiveAccountBoundary = Readonly<{ accountId: string | null; generation: number }>;
 
@@ -29,4 +29,14 @@ export function useLiveAccountGeneration(retainedAccountId?: string | null): num
     : boundary.generation;
   setBoundary({ accountId, generation });
   return generation;
+}
+
+const noArrivals = () => 0;
+
+/** The same for a surface that holds a guest's Plan. It also changes when an account arrives that did not make the Plan. */
+export function usePlanAccountGeneration(retainedAccountId?: string | null): number {
+  const generation = useLiveAccountGeneration(retainedAccountId);
+  const arrivals = useSyncExternalStore(subscribeDeviceAccountSession, readStrangerArrivals, noArrivals);
+  const [arrivalsBefore] = useState(readStrangerArrivals);
+  return generation + Math.max(0, arrivals - arrivalsBefore);
 }

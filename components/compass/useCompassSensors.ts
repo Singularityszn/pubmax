@@ -176,7 +176,7 @@ export function useCompassSensors(): {
       return;
     }
     setLocation({ kind: "locating" });
-    const watchId = watchCurrentPosition(
+    const endWatch = watchCurrentPosition(
       (position) => {
         const { latitude, longitude, accuracy } = position.coords;
         if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return;
@@ -197,7 +197,7 @@ export function useCompassSensors(): {
       COMPASS_WATCH_OPTIONS,
       geo,
     );
-    stops.push(() => geo.clearWatch(watchId));
+    stops.push(endWatch);
   }, []);
 
   return { location, heading, sensor, start };

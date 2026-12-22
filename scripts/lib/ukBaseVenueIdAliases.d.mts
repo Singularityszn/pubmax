@@ -32,8 +32,11 @@ export function planUkBaseVenueIdAliases(
   doc: Record<string, unknown> | null;
 }>;
 
+export function venueAliasPairs(root: string, ukAliases?: Record<string, string>): Promise<Array<[string, string]>>;
+
 export function publishUkBaseWithAliases<T>(options: {
   root: string;
   doc: Record<string, unknown> | null;
+  joinedDoc?: Record<string, unknown>;
   publishShards: () => Promise<T>;
 }): Promise<T>;

@@ -1,0 +1,59 @@
+.photoChoice {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: 10px;
+}
+
+.photoChoiceWhy {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: var(--text-xs);
+  line-height: 1.4;
+}
+
+.photoChoiceActions {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* A device with no touch screen ignores the camera request, so both buttons
+   would open the same file window. */
+@media not all and (any-pointer: coarse) {
+  .photoChoiceCamera {
+    display: none;
+  }
+}
+
+.photoChoiceInput {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.photoChoiceReady {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.photoChoiceReady img {
+  display: block;
+  width: 56px;
+  height: 56px;
+  border-radius: var(--radius-sm);
+  object-fit: cover;
+}
+
+.photoChoiceReadyName {
+  flex: 1;
+  color: var(--ink);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}

@@ -45,7 +45,9 @@ export async function projectSocialVenueNames(posts: SocialPostDTO[]): Promise<S
   return posts.map((post) => {
     const venue = post.venueProjected && post.venueId ? venues.get(post.venueId) : null;
     if (venue?.status !== "found" || !isPubVenueKind(venue.venue.kind)) return { ...post, venueName: null };
-    const pintPrice = prices?.get(venue.canonicalId);
-    return { ...post, venueName: venue.venue.name, ...(pintPrice ? { pintPrice } : {}) };
+    const shown = prices?.get(venue.canonicalId);
+    if (!shown) return { ...post, venueName: venue.venue.name };
+    const { priceGbp, estimated, loggedAt } = shown;
+    return { ...post, venueName: venue.venue.name, pintPrice: { priceGbp, estimated, ...(loggedAt ? { loggedAt } : {}) } };
   });
 }

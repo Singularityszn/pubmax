@@ -215,7 +215,7 @@ describe("build scripts", () => {
     expect(social.alternatives.priceRead).toBe("ready");
   });
 
-  it("regenerates both venue packs before the search index during validation", () => {
+  it("regenerates every input of the search index before it during validation", () => {
     const root = mkdtempSync(path.join(tmpdir(), "pubmax-validation-order-"));
     tempDirs.push(root);
     mkdirSync(path.join(root, "scripts"));
@@ -223,7 +223,7 @@ describe("build scripts", () => {
     cpSync(path.join(ROOT, "scripts/prevalidate-data.mjs"), path.join(root, "scripts/prevalidate-data.mjs"));
     cpSync(path.join(ROOT, "lib/dataRevision.mjs"), path.join(root, "lib/dataRevision.mjs"));
     writeFileSync(path.join(root, "scripts/validate-data.mjs"), 'import { appendFileSync } from "node:fs"; appendFileSync("order.log", "validate\\n");');
-    const steps = ["build:slim", "build:city-slim", "build:map-search", "build:pubmaxxing-seed", "build:uk-base"];
+    const steps = ["build:places-enrichment", "build:slim", "build:city-slim", "build:map-search", "build:pubmaxxing-seed", "build:uk-base"];
     writeFileSync(path.join(root, "package.json"), JSON.stringify({ scripts: {
       "validate-data": packageJson.scripts?.["validate-data"],
       ...Object.fromEntries(steps.map((step) => [step, `node -e "require('fs').appendFileSync('order.log', '${step}\\n')"`])),

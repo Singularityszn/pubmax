@@ -9,7 +9,7 @@ import { pintDropAuthorityKey } from "@/lib/pintDropAuthority.server";
 import { isPubliclyReadableDrop, visibilityOf, type PintDrop } from "@/lib/pintDrops";
 import { normalizeHandle } from "@/lib/profiles";
 import { contributorHasRetired } from "@/lib/retiredContributor";
-import { loadVenueAliasResolver } from "@/lib/venueAliases";
+import { loadVenueAliasResolver, requireVenueAliasResolver } from "@/lib/venueAliases";
 import { resolveStoredVenue } from "@/lib/venueIndex";
 import { isPubVenueKind } from "@/lib/venueKindFilters";
 import {
@@ -126,11 +126,12 @@ export async function verifiedPublicContributionIds(drops: readonly PublicPrice[
   const handles = [...new Set(drops.map(publicPriceAuthor).filter(Boolean))];
   if (handles.length === 0) return new Set();
   try {
-    const profiles = await readContributorProfiles(handles);
+    const [profiles, aliases] = await Promise.all([readContributorProfiles(handles), requireVenueAliasResolver()]);
     const verified = await verifiedContributorAccounts(profiles);
     return new Set(drops.filter((drop) => {
       const accountId = verified.get(publicPriceAuthor(drop));
-      return accountId && drop.authorityKey === pintDropAuthorityKey(drop.venueId, accountId);
+      // The key can be the one of another id of the same pub (lib/oneKeyPerAccount.server.ts).
+      return accountId && aliases.storedIds(drop.venueId).some((id) => drop.authorityKey === pintDropAuthorityKey(id, accountId));
     }).map((drop) => drop.id));
   } catch (error) {
     log("warn", "verified_contributor.read_failed", { message: error instanceof Error ? error.message : String(error) });

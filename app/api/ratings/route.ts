@@ -115,8 +115,12 @@ export async function POST(request: Request): Promise<Response> {
       "[ratings] rate failed:",
       err instanceof Error ? err.message : err,
     );
-    return publicApiError("Ratings storage is unavailable. Try again shortly.", "STORE_UNAVAILABLE", 503, { retryable: true });
+    return ratingsUnavailable();
   }
+}
+
+function ratingsUnavailable(): Response {
+  return publicApiError("Ratings storage is unavailable. Try again shortly.", "STORE_UNAVAILABLE", 503, { retryable: true });
 }
 
 export async function GET(request: Request): Promise<Response> {
@@ -132,7 +136,11 @@ export async function GET(request: Request): Promise<Response> {
     .map((ref) => ref.trim())
     .filter((ref) => ref !== "" && ref.length <= MAX_REF_LENGTH)
     .slice(0, MAX_BATCH_REFS);
-  const summaries: Record<string, RatingSummary> =
-    refs.length > 0 ? await ratingsStore().summaryFor(kind as RatingKind, refs) : {};
-  return jsonNoStore({ summaries }, { status: 200 });
+  try {
+    const summaries: Record<string, RatingSummary> =
+      refs.length > 0 ? await ratingsStore().summaryFor(kind as RatingKind, refs) : {};
+    return jsonNoStore({ summaries }, { status: 200 });
+  } catch {
+    return ratingsUnavailable();
+  }
 }

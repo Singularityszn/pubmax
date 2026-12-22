@@ -4,7 +4,7 @@
 import type { PintCapSignals } from "@/lib/comparableVenuePint";
 import { readMapSearchView } from "@/lib/mapSearchView";
 import { anyAccessibilityFilterActive } from "@/lib/venueAccessibility";
-import { filterVenues, type Filters, type Venue } from "@/lib/venues";
+import { filterVenues, initialFilters, type Filters, type Venue } from "@/lib/venues";
 
 /**
  * Split venues into slim (no price rows yet) vs hydrated, and apply the right
@@ -73,6 +73,15 @@ export function mapFiltersNeedVenueFacts(filters: Filters): boolean {
       || filters.topShelfOnly || filters.requirePintDrops || filters.requireFood || filters.requireCocktails
       || filters.requireNonAlcoholic || filters.requireWater || filters.requireHeritage || filters.canonicalOnly
       || (filters.zone && filters.zone !== "all"));
+}
+
+/** What the search box and the crawl settings hold, which no filter control shows. */
+const NOT_A_FILTER: ReadonlySet<string> = new Set(["query", "crawlStyle", "stopCount", "routeWindow"] satisfies (keyof Filters)[]);
+
+/** True while a filter, and not only the words in the search box, can hide a venue. */
+export function mapFiltersNarrow(filters: Filters): boolean {
+  return Object.entries(filters).some(([key, value]) =>
+    !NOT_A_FILTER.has(key) && value !== initialFilters[key as keyof Filters] && value !== "all");
 }
 
 /**
