@@ -1808,7 +1808,10 @@ function validateSlimShardBodies(
       } else {
         rows = payload.rows.map((row) => expandFairPintPin(row, payload));
       }
-      if (got.hash !== undefined && (exp.core || got.hash !== payload?.hash || got.hash !== shardContentHash(payload))) {
+      // Committed packs may predate cell hashes. A rebuilt pack has one on every cell but the core.
+      if (got.hash === undefined && !exp.core && process.env.PUBMAX_VERIFY_COMMITTED_DATA !== "1") {
+        errs.add(`shard "${exp.id}": a rebuilt cell has no hash`);
+      } else if (got.hash !== undefined && (exp.core || got.hash !== payload?.hash || got.hash !== shardContentHash(payload))) {
         errs.add(`shard "${exp.id}": hash ${got.hash} does not name its body`);
       }
       const bytes = Buffer.byteLength(raw);

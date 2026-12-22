@@ -467,15 +467,11 @@ export function createSlimShardLoader(
   // request path -> in-flight/settled fetch of that shard's venues.
   const shardPromises = new Map<string, Promise<SlimShardLoadResult>>();
   // request path -> the revision a read was refused for, until it is reported.
-  const shardSkews = new Map<string, { served: unknown }>();
+  const shardSkews = new Map<string, { served: unknown; expected?: string }>();
   // Successful fetches establish coverage before their caller returns rows.
   const loadedUrls = new Set<string>();
   const deliveredShardKeys = new Set<string>();
 
-  // A cell the manifest names by content is asked for under that hash, so a
-  // deploy that leaves the cell alone leaves its address, and every cache of
-  // it, alone too. The hash covers the price snapshot, so new prices are a new
-  // address. Any other shard keeps the pack's revision key.
   let hashesFor: ShardManifest | null = null;
   let hashByUrl = new Map<string, string>();
   function cellHash(url: string): string | undefined {
@@ -752,22 +748,11 @@ export function createSlimShardLoader(
         ? { expectedPriceDatasetDigest, bypassInFlight: true, bypassEarlyWarm: options.bypassInFlight === true }
         : {};
       const expectedRevision = packRevision;
-      const shardOptions =
-        expectedHash !== undefined
-          ? {
-              ...options,
-              expectedHash,
-              ...snapshotReadOptions,
-              onRevisionSkew: (served: unknown) => shardSkews.set(requestPath, { served }),
-            }
-          : expectedRevision === undefined
-          ? { ...options, ...snapshotReadOptions }
-          : {
-              ...options,
-              expectedRevision,
-              ...snapshotReadOptions,
-              onRevisionSkew: (served: unknown) => shardSkews.set(requestPath, { served }),
-            };
+      const onRevisionSkew = (served: unknown) => shardSkews.set(requestPath, { served, expected: expectedHash });
+      const identity = expectedHash !== undefined
+        ? { expectedHash, onRevisionSkew }
+        : expectedRevision !== undefined ? { expectedRevision, onRevisionSkew } : {};
+      const shardOptions = { ...options, ...identity, ...snapshotReadOptions };
       shardSkews.delete(requestPath);
       let shared = spatialReads.get(fetch);
       if (!shared) { shared = new Map(); spatialReads.set(fetch, shared); }
@@ -818,7 +803,7 @@ export function createSlimShardLoader(
         reportMapDataRevisionSkew({
           asset: "shard",
           outcome: "refused",
-          expected: packRevision,
+          expected: skew.expected ?? packRevision,
           served: skew.served,
         });
       }

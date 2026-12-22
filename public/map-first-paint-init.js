@@ -143,7 +143,6 @@
           minLat > bounds.north ||
           maxLat < bounds.south
         ) return;
-        // A cell that names its content hash is asked for by it, like lib/slimShards.ts.
         var hashed = typeof shard.hash === "string" && /^[a-f0-9]{16}$/.test(shard.hash);
         var shardPath = hashed
           ? shard.url + "?h=" + shard.hash

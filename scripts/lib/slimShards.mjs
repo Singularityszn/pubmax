@@ -69,9 +69,13 @@ export function buildShardPayload(rows) {
   return { revision: DATA_REVISION, rows };
 }
 
-// A cell's name for what it holds: its payload without the deploy revision.
-// The client asks for a cell under this hash, so a deploy that leaves a cell's
-// rows and price snapshot alone leaves its address alone too.
+// A cell's content hash: its payload without the deploy revision. The client
+// reads a cell as ?h=<hash> and accepts only a body that carries the same hash,
+// so a deploy that leaves the cell alone leaves its address, and every cached
+// copy, valid. The payload holds `d`, the London price snapshot digest, which
+// also covers eight price source files: any price or price-code change gives
+// every cell a new address. The core has no hash; the page reads it before the
+// manifest.
 export function shardContentHash(payload) {
   const content = { ...payload };
   delete content.revision;

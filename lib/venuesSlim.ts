@@ -125,10 +125,6 @@ export type SlimVenueLoadOptions = {
   bypassEarlyWarm?: boolean;
   expectedRevision?: string;
   expectedPriceDatasetDigest?: string;
-  /**
-   * The content hash a cell must carry. It stands in for the revision: a cell
-   * from any deploy with this hash is the cell its manifest names.
-   */
   expectedHash?: string;
   /**
    * A self-contained pack (a whole index, never one shard of a manifest) whose

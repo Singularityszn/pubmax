@@ -29,8 +29,7 @@ import { verifiedVenuePoint } from "../lib/verifiedVenuePoint.mjs";
 
 import {
   CORE_FILE,
-  buildShardPayload,
-  hashedShardPayload,
+  buildShardPayload, hashedShardPayload,
   MANIFEST_FILE,
   SPATIAL_GRID,
   buildSpatialShardManifest,
@@ -1153,15 +1152,18 @@ async function main() {
 
   let spatialBytesTotal = 0;
   const shardReport = [];
-  const manifestShard = new Map(manifest.shards.map((shard) => [shard.id, shard]));
   for (const [id, { lat, lon, venues }] of cells) {
-    if (id === coreId) continue; // The core keeps its revision key: the page asks before the manifest.
+    if (id === coreId) continue;
     const payload = hashedShardPayload({ ...buildShardPayload([]), ...compactFairPintPayload(venues), d: priceDatasetDigest });
-    manifestShard.get(id).hash = payload.hash;
+    manifest.shards.find((shard) => shard.id === id).hash = payload.hash;
     const text = JSON.stringify(payload);
     spatialBytesTotal += Buffer.byteLength(text);
     await writeFile(path.join(DATA_DIR, spatialShardFile(lat, lon, SPATIAL_GRID)), text);
-    shardReport.push({ slug: id, count: venues.length, bytes: Buffer.byteLength(text) });
+    shardReport.push({
+      slug: id,
+      count: venues.length,
+      bytes: Buffer.byteLength(text),
+    });
   }
   const manifestText = JSON.stringify(manifest);
   await writeFile(path.join(DATA_DIR, MANIFEST_FILE), manifestText);

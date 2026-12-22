@@ -206,7 +206,7 @@ describe("a map whose packs disagree with the baked revision", () => {
     const refused = createSlimShardLoader("london", { bypassInFlight: true });
     expect(await refused.inBounds(OUTER)).toEqual([]);
     expect(drain()).toEqual([
-      `map shard revision skew: expected ${BAKED}, served fedcba987654, refused`,
+      `map shard revision skew: expected ${HASH.slice(0, 12)}, served fedcba987654, refused`,
     ]);
   });
 

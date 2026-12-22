@@ -558,7 +558,8 @@ const nextConfig = {
       },
       // The current UK base generation is a folder named by a hash of every
       // file in it (scripts/lib/atomicDirectoryPublish.mjs), so its packs never
-      // change. A retired generation that the rewrite above answers keeps the hour.
+      // change. Any other generation keeps the hour: those in
+      // LEGACY_UK_BASE_GENERATIONS are rewritten above to the current content.
       ...(ukBaseGeneration
         ? [cacheRule(`/data/uk_base/packs/${ukBaseGeneration}/:file*`, HASHED_STATIC_CACHE_CONTROL)]
         : []),
