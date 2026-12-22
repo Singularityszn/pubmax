@@ -25,6 +25,7 @@ import { useViewerSession } from "@/components/auth/useViewerSession";
 import { ensureSupabaseBrowser } from "@/lib/authClient";
 import { browserResumePersistence } from "@/lib/authResumePersistence";
 import { rememberDeviceAccount } from "@/lib/deviceAccountSessions";
+import { SIGN_OUT_MARK_CLEAR } from "@/lib/signOutMark";
 
 const URL = "https://session-loss.supabase.co";
 function session(id: string, version: string): Session {
@@ -57,10 +58,10 @@ let beforeUser: (() => Promise<void>) | null;
 
 beforeEach(async () => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
-  localStorage.clear(); sessionStorage.clear();
+  localStorage.clear(); sessionStorage.clear(); document.cookie = SIGN_OUT_MARK_CLEAR;
   vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", URL);
   vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "sb_publishable_test");
-  Object.defineProperty(navigator, "locks", { configurable: true, value: { request: async (_name: string, callback: () => unknown) => callback() } });
+  Object.defineProperty(navigator, "locks", { configurable: true, value: { request: async (...args: unknown[]) => (args.at(-1) as () => unknown)() } });
   requests = [];
   beforeUser = null;
   cookie = restored;
