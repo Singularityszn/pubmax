@@ -20,6 +20,8 @@
 // travels in a URL. Only the short-lived session tokens cross to the browser,
 // exactly as they already do on every existing sign-in and refresh.
 
+import { carriesSignOutMark } from "@/lib/signOutMark";
+
 export const AUTH_RESUME_COOKIE = "pubmax_session_resume";
 
 /** Durable window: 30 days, re-extended on every sign-in, refresh and redeem. */
@@ -123,11 +125,13 @@ export function decodeAuthResumeCookie(
  * caller's own browser turned a clean "not signed in" into an unhandled 500 on
  * every Social read. The sibling reader `lib/planMemberCapability.ts` already
  * guards the identical call.
+ *
+ * A cookie whose sign-out the server has not confirmed reads as absent too.
  */
 export function authResumeCookieFromHeader(
   cookieHeader: string | null | undefined,
 ): string | null {
-  if (!cookieHeader) return null;
+  if (!cookieHeader || carriesSignOutMark(cookieHeader)) return null;
   for (const part of cookieHeader.split(";")) {
     const eq = part.indexOf("=");
     if (eq === -1) continue;

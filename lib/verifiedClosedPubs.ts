@@ -96,6 +96,11 @@ export function pubClosureLabel(id: string): string | null {
   return isVerifiedClosedVenue(id) ? confirmedPubClosure(id)?.label ?? "Closed" : null;
 }
 
+/** The same label as a sentence, where "Meet at" would send a person there. */
+export function closedPubLine(name: string, label: string): string {
+  return `${name} is ${label.toLowerCase()}.`;
+}
+
 /** Names closed pubs under the label that a plan prints beside each: "Permanently closed: The Kentish Drovers." */
 export function closedPubsLine(ids: readonly string[]): string {
   const names = new Map<string, string[]>();

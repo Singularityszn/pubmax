@@ -313,6 +313,14 @@ describe.each(ROWS.filter(row => row.kind === "read"))("$route while account ver
   });
 });
 
+it("lets a sign-out that the server has not confirmed stop the location, and nothing else", async () => {
+  const current = await fixture(true, false);
+  const cookie = `${planMemberCookieName(current.planId)}=${current.guest}; ${readCredential(GUEST)}; pubmax_signed_out=1`;
+  const status = (route: string) => ROWS.find((row) => row.route === route)!.call(current, { cookie }).then((response) => response.status);
+  expect(await status("PUT live-location")).toBe(401);
+  expect(await status("DELETE live-location")).toBe(200);
+});
+
 describe("GET vibe-votes", () => {
   it("answers every caller the same public tally", async () => {
     const current = await fixture(true, false);

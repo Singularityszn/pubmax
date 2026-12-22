@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { markActivePlan, readActivePlan, setActivePlanStopIndex } from "@/lib/activePlan";
+import { setProviderAuthState, setProviderIdentity } from "@/lib/authProviderRevision";
+import { DEVICE_ACCOUNT_OWNER_KEY, releaseDeviceAccountOwner } from "@/lib/deviceAccountIdentity";
 import { PLAN_HTTP_ONLY_SESSION } from "@/lib/planSessionCapability";
 import {
   __resetPlanMutationOutboxForTests,
@@ -9,9 +11,9 @@ import {
   flushPlanMutationOutbox,
   hasPendingPlanMutation,
   listPlanMutationOutbox,
-  PLAN_MUTATION_OUTBOX_KEY,
   subscribePlanMutationOutbox,
 } from "@/lib/planMutationOutbox";
+import { PLAN_MUTATION_OUTBOX_KEY } from "@/lib/planHeldCheckIns";
 import { defined } from "@/__tests__/helpers/defined";
 
 const stop = { venueId: "venue-1", venueName: "The Bull", position: 0 };
@@ -148,6 +150,23 @@ describe("planMutationOutbox", () => {
     const results = await flushPlanMutationOutbox({ planId: "plan-1" });
     expect(results[0]?.outcome).toBe("offline");
     expect(hasPendingPlanMutation("plan-1")).toBe(true);
+  });
+
+  it("does not take the login page of a pub's Wi-Fi for the server's answer", async () => {
+    vi.useFakeTimers();
+    vi.mocked(fetch).mockResolvedValueOnce(new Response("<html>Sign in to the Wi-Fi</html>", { status: 200 }));
+    const unsubscribe = subscribePlanMutationOutbox(() => { void flushPlanMutationOutbox(); });
+    try {
+      await enqueueNightCrawlAction({ planId: "plan-1", type: "arrived", stop, expectedRouteRevision: 1, idempotencyKey: "key-1", fingerprint: "fp-1", previousCursor: 0, optimisticCursor: 1 });
+      expect((await flushPlanMutationOutbox())[0]?.outcome).toBe("offline");
+      expect(hasPendingPlanMutation("plan-1")).toBe(true);
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(fetch).toHaveBeenCalledTimes(2);
+      expect(listPlanMutationOutbox()).toEqual([]);
+    } finally {
+      unsubscribe();
+      vi.useRealTimers();
+    }
   });
 
   it.each([408, 425, 429].flatMap((status) => ["seconds", "date"].map((format) => ({ status, format }))))("automatically retries $status after Retry-After in $format form", async ({ status, format }) => {
@@ -428,6 +447,112 @@ describe("planMutationOutbox", () => {
     expect(bResults[0]?.planId).toBe("plan-b");
     expect(listPlanMutationOutbox()).toHaveLength(0);
     expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
+  describe("a tap belongs to the person who made it", () => {
+    const signIn = (user: string) => {
+      setProviderIdentity("supabase", user);
+      setProviderAuthState("supabase", "authenticated");
+      window.localStorage.setItem(DEVICE_ACCOUNT_OWNER_KEY, user);
+    };
+    const tap = () => enqueueNightCrawlAction({
+      planId: "plan-1", type: "arrived", stop, expectedRouteRevision: 1, idempotencyKey: "key-1", fingerprint: "fp-1", previousCursor: 0, optimisticCursor: 1,
+    });
+    beforeEach(() => signIn("user-a"));
+    afterEach(() => { setProviderIdentity("supabase", null); setProviderAuthState("supabase", "unresolved"); });
+
+    it("is not sent, listed or answered while another account is here, and goes out once for its own", async () => {
+      await tap();
+      signIn("user-b");
+      expect(listPlanMutationOutbox()).toEqual([]);
+      expect(await flushPlanMutationOutbox()).toEqual([]);
+      expect(fetch).not.toHaveBeenCalled();
+      signIn("user-a");
+      await Promise.all([flushPlanMutationOutbox(), flushPlanMutationOutbox()]);
+      await flushPlanMutationOutbox();
+      expect(fetch).toHaveBeenCalledTimes(1);
+    });
+
+    it("does not come back when its person signs out while it is on its way", async () => {
+      let answer: (response: Response) => void = () => undefined;
+      vi.stubGlobal("fetch", vi.fn(() => new Promise<Response>((resolve) => { answer = resolve; })));
+      await tap();
+      const flushing = flushPlanMutationOutbox();
+      await vi.waitFor(() => expect(fetch).toHaveBeenCalled());
+      releaseDeviceAccountOwner(window.localStorage);
+      setProviderIdentity("supabase", null);
+      setProviderAuthState("supabase", "signed-out");
+      answer(new Response("{}", { status: 503 }));
+      expect(await flushing).toEqual([]);
+      expect(window.localStorage.getItem(PLAN_MUTATION_OUTBOX_KEY)).toBeNull();
+    });
+
+    it.each([
+      { first: "user-a", later: "user-a", sent: 1 },
+      { first: "user-b", later: "user-b", sent: 0 },
+      { first: "user-a", later: "user-b", sent: 0 },
+      { first: null, later: "user-a", sent: 0 },
+    ])("made before the page knows who is here waits for its own person: first $first, then $later", async ({ first, later, sent }) => {
+      vi.resetModules();
+      const provider = await import("@/lib/authProviderRevision");
+      const outbox = await import("@/lib/planMutationOutbox");
+      const { planCopyOwner } = await import("@/lib/planCopyOwner");
+      const answer = (user: string | null) => {
+        provider.setProviderIdentity("supabase", user);
+        provider.setProviderAuthState("supabase", user ? "authenticated" : "signed-out");
+        if (user) window.localStorage.setItem(DEVICE_ACCOUNT_OWNER_KEY, user);
+      };
+      // The device holds a session of user-a, and the stamp that names its owner is missing.
+      window.localStorage.removeItem(DEVICE_ACCOUNT_OWNER_KEY);
+      window.localStorage.setItem("pubmax:resume-persisted:v2", JSON.stringify({ userId: "user-a" }));
+      expect(planCopyOwner()).toBeUndefined();
+      await outbox.enqueueNightCrawlAction({
+        planId: "plan-1", type: "arrived", stop, expectedRouteRevision: 1, idempotencyKey: "key-1", fingerprint: "fp-1", previousCursor: 0, optimisticCursor: 1,
+      });
+      await outbox.flushPlanMutationOutbox();
+      expect(fetch).not.toHaveBeenCalled();
+      expect(outbox.listPlanMutationOutbox()).toHaveLength(1);
+      expect(window.localStorage.getItem(PLAN_MUTATION_OUTBOX_KEY)).toBeNull();
+      const online = vi.mocked(fetch);
+      vi.stubGlobal("fetch", vi.fn(async () => { throw new TypeError("offline"); }));
+      answer(first);
+      await outbox.flushPlanMutationOutbox();
+      const stored = JSON.parse(window.localStorage.getItem(PLAN_MUTATION_OUTBOX_KEY) ?? "[]") as { owner: string }[];
+      expect(stored.map((row) => row.owner)).toEqual(first === "user-a" ? ["user-a"] : []);
+      vi.stubGlobal("fetch", online);
+      answer(later);
+      await outbox.flushPlanMutationOutbox();
+      await outbox.flushPlanMutationOutbox();
+      expect(fetch).toHaveBeenCalledTimes(sent);
+      outbox.__resetPlanMutationOutboxForTests();
+    });
+
+    it("made in a tab that another account has replaced on the device is never sent or stored", async () => {
+      window.localStorage.setItem(DEVICE_ACCOUNT_OWNER_KEY, "user-b");
+      window.localStorage.setItem("pubmax:resume-persisted:v2", JSON.stringify({ userId: "user-b" }));
+      await tap();
+      await flushPlanMutationOutbox();
+      // This tab loses its own session first, and then learns who is here.
+      setProviderAuthState("supabase", "unavailable");
+      await flushPlanMutationOutbox();
+      signIn("user-b");
+      await flushPlanMutationOutbox();
+      expect(fetch).not.toHaveBeenCalled();
+      expect(window.localStorage.getItem(PLAN_MUTATION_OUTBOX_KEY)).toBeNull();
+    });
+
+    it("still goes out from a browser that stores nothing, and never for the next account", async () => {
+      for (const next of ["user-a", "user-b"]) {
+        __resetPlanMutationOutboxForTests();
+        signIn("user-a");
+        const blocked = { getItem: () => { throw new Error("blocked"); }, setItem: () => { throw new Error("blocked"); }, removeItem: () => { throw new Error("blocked"); } };
+        vi.stubGlobal("window", Object.assign(Object.create(window), { localStorage: blocked }));
+        await tap();
+        setProviderIdentity("supabase", next);
+        expect((await flushPlanMutationOutbox()).map((row) => row.outcome)).toEqual(next === "user-a" ? ["confirmed"] : []);
+        vi.unstubAllGlobals();
+      }
+    });
   });
 
   describe("active-plan cursor rollback after a replay", () => {
