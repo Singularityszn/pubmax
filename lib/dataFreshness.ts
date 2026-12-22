@@ -15,79 +15,35 @@
 //
 // Pure formatters live in lib/dataFreshnessFormat.ts. This module re-exports
 // them for compatibility. Formatter-only callers import that leaf directly
-// to avoid loading the registry.
+// to avoid loading the data file.
 
-import freshnessRegistry from "@/data/freshness_registry.json";
-import { resolveObservedAt, type FreshnessRegistry } from "@/lib/freshness";
+import pintFreshness from "@/data/pint_dataset_freshness.json";
 
 export { formatMonthYear, formatObservedDate, formatObservedDayShort, formatSnapshotFrom, isoDate, SNAPSHOT_CAPTION_PREFIX } from "@/lib/dataFreshnessFormat";
 
 /** The bundled London pint-price dataset every borough/index page reads. */
 export const PINT_DATASET_FILE = "pint_prices_app_dataset.json";
 
-/** Registry id of the bundled pint-price dataset entry (the stamp we read). */
-const PINT_DATASET_REGISTRY_ID = "pint_prices";
-
-const registry = freshnessRegistry as unknown as FreshnessRegistry;
-
-function stalenessBudgetDays(id: string): number {
-  const hours = registry.datasets.find((dataset) => dataset.id === id)?.stalenessBudgetHours;
-  if (typeof hours !== "number" || !Number.isFinite(hours) || hours <= 0) {
-    throw new Error(
-      `data/freshness_registry.json: '${id}' is missing a positive staleness budget`,
-    );
-  }
-  return hours / 24;
-}
-
 /**
- * The bundled dataset's NEGLECT ceiling, straight off the freshness registry:
+ * The bundled dataset's NEGLECT ceiling, copied from the freshness registry:
  * how long the bundle may go un-re-collected before the release gate alarms
  * (scripts/check_freshness.mjs, run by the freshness job in CI).
  *
  * It must never decide what a drinker is told about a price: a price does not
  * age out.
  */
-export const PINT_DATASET_STALENESS_BUDGET_DAYS = stalenessBudgetDays(
-  PINT_DATASET_REGISTRY_ID,
-);
+export const PINT_DATASET_STALENESS_BUDGET_DAYS = pintFreshness.stalenessBudgetHours / 24;
 
 /**
- * Resolve the pint dataset's collection stamp from the freshness registry —
- * the single source of truth for WHEN the bundled prices were collected. The
- * registry entry (data/freshness_registry.json → `pint_prices`) carries the
- * literal stamp; this is a build-time import (webpack inlines the JSON), so
- * both server and client bundles get the same value with no disk access at
- * runtime. Fails loud at module load if the entry is missing or unparseable —
- * a broken registry is a build break, never a silently wrong "collected" date.
+ * The calendar day the bundled dataset's prices were collected. Drives every
+ * user-facing "collected" stamp and the JSON-LD dates.
  *
- * The stamp is stored date-only, anchored at NOON UTC, so no timezone
- * conversion can move the day: the raw 23:10 UTC scrape instant (recorded in
- * data/README.md) is already 4 July in Europe/London, which would make the
- * visible stamp ("4 July 2026") disagree with the JSON-LD ISO date
- * (2026-07-03). Noon UTC renders as 3 July in London (BST or GMT) and slices
- * to 2026-07-03 in ISO — one day, everywhere; a drift test pins the constant
- * to the registry value and a regression test pins the two representations
- * together. The stamp is updated by the export pipeline when the dataset is
- * re-collected (scripts/export_app_dataset_json.py --collected-at), never by
- * hand-editing this file.
+ * The freshness registry (data/freshness_registry.json, `pint_prices`) is the
+ * source of truth. The browser imports a two-value copy of that entry, because
+ * the whole registry is 34 KB. scripts/export_app_dataset_json.py
+ * --collected-at writes both files, and a drift test holds them equal.
+ *
+ * The stamp is anchored at NOON UTC, so no timezone conversion can move the
+ * day: London (BST or GMT) and the ISO date always name the same one.
  */
-function resolvePintDatasetObservedAt(): Date {
-  const entry = registry.datasets.find((d) => d.id === PINT_DATASET_REGISTRY_ID);
-  const observedAt = entry ? resolveObservedAt(entry.stamp, undefined) : null;
-  if (observedAt === null) {
-    throw new Error(
-      `data/freshness_registry.json: '${PINT_DATASET_REGISTRY_ID}' is missing a resolvable literal stamp — ` +
-        "the pint dataset's collection date cannot be sourced. This registry entry is the single source of truth.",
-    );
-  }
-  return new Date(observedAt);
-}
-
-/**
- * The calendar day the bundled dataset's prices were collected, derived at
- * build time from the freshness registry (see resolvePintDatasetObservedAt).
- * Drives every user-facing "collected" stamp and the JSON-LD dates. Keep this
- * export name stable — every consumer reads through it.
- */
-export const PINT_DATASET_OBSERVED_AT = resolvePintDatasetObservedAt();
+export const PINT_DATASET_OBSERVED_AT = new Date(pintFreshness.collectedAt);
