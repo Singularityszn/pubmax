@@ -14,6 +14,7 @@ import DataCreditsLink from "@/components/legal/DataCreditsLink";
 import { PintPriceBadge } from "@/components/PriceBadge";
 import { LedgerLiveProvider } from "@/components/ledger/LedgerLive";
 import VenueImage from "@/components/media/VenueImage";
+import PendingLink from "@/components/nav/PendingLink";
 import SiteNav from "@/components/nav/SiteNav";
 import JsonLd from "@/components/seo/JsonLd";
 import PubMapClickScript from "@/components/pubs/PubMapClickScript";
@@ -117,9 +118,9 @@ function PubPlanLink({ venue }: { venue: Venue }) {
     acceptedVenueId: venue.id, cityId: cityIdFromVenueId(venue.id) ?? "london",
   }) as Route;
   return (
-    <Link<string> className="pubPage__action pubPage__action--visit" data-pub-action="plan" href={href} prefetch={false}>
+    <PendingLink className="pubPage__action pubPage__action--visit" data-pub-action="plan" href={href}>
       Start a crawl
-    </Link>
+    </PendingLink>
   );
 }
 
@@ -161,7 +162,7 @@ async function readForRobot(read: Promise<ShownPintRead>) {
 function shownBasePint(pub: UkBasePub) {
   return withinWait(readVenuePintDisplays([{
     id: pub.id, name: pub.name, borough: "", lat: pub.lat, lng: pub.lng, kind: pub.kind,
-    cheapestPrice: pub.listedPint ? pub.listedPint[0] / 100 : null,
+    cheapestPrice: pub.listedPint ? pub.listedPint[0] / 100 : null, hasRecordedPrice: Boolean(pub.listedPint),
   }], { heldLogs: true }).then((shown) => shown.get(pub.id) ?? null));
 }
 
@@ -589,9 +590,9 @@ async function renderPub(venue: Venue) {
             ) : null}
             <RankThisPub venueId={venue.id} venueName={venue.name} returnTo={pageUrl} />
             {shortlistArea ? (
-              <Link className="pubPage__action" href={`/plan?shortlist&pub=${encodeURIComponent(venue.id)}&area=${shortlistArea.slug}`} prefetch={false} aria-label="Shortlist this pub">
+              <PendingLink className="pubPage__action" href={`/plan?shortlist&pub=${encodeURIComponent(venue.id)}&area=${shortlistArea.slug}`} aria-label="Shortlist this pub">
                 Shortlist
-              </Link>
+              </PendingLink>
             ) : null}
             {venue.website ? (
               <a className="pubPage__action" href={venue.website} target="_blank" rel="noopener noreferrer">Website</a>

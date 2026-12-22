@@ -7,6 +7,7 @@ import {
   type NightAreaSlug,
 } from "@/lib/nightAreas";
 import { latestWeatherForArea } from "@/lib/weatherSnapshots";
+import { londonWeatherCovers } from "@/lib/weatherAreaCoords";
 import { loadFreshWeatherSnapshot } from "@/lib/weatherFreshness.server";
 import { evaluateDrinkWeather } from "@/lib/drinkWeather";
 import { observationFacts } from "@/lib/weatherObservationCopy";
@@ -33,6 +34,7 @@ export async function resolveTonightConditions(
   options: ResolveConditionsOptions,
 ): Promise<TonightConditionsSummary | null> {
   const { point, now } = options;
+  if (point && !londonWeatherCovers(point[1], point[0])) return null;
   // The read Today makes: the cached reading when it is recent, else one live
   // top-up, else the cached or committed one. Two loaders gave two forecasts.
   const snapshot = options.snapshot ?? (await loadFreshWeatherSnapshot({ now })) ?? weatherSnapshot;

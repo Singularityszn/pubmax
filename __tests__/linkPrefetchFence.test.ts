@@ -135,7 +135,6 @@ const PENDING_GUARD: ReadonlyArray<{ file: string }> = [
   { file: "components/feed/PresenceStrip.tsx" },
   { file: "components/map/inspector/VenueStoryTab.tsx" },
   { file: "components/map/route/CrawlProgressSection.tsx" },
-  { file: "components/map/TonightLane.tsx" },
   { file: "components/messages/MessageVenueCard.tsx" },
   { file: "components/moment/MomentCapture.tsx" },
   { file: "components/night/MorningReentryCard.tsx" },

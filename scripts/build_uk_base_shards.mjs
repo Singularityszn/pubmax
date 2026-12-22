@@ -77,6 +77,7 @@ import {
   publishUkBaseWithAliases,
 } from "./lib/ukBaseVenueIdAliases.mjs";
 import { mergeOsmTwins } from "./lib/ukBaseOsmTwins.mjs";
+import { publishedOsmName } from "./lib/reviewedOsmNames.mjs";
 import { cityVenueIdForPub } from "../lib/cityVenueId.mjs";
 import { encodeUkBaseListedPint } from "../lib/ukBaseListedPrice.mjs";
 import { priceRowReadDay } from "../lib/priceReadDay.mjs";
@@ -166,7 +167,7 @@ function isRenderableUnnamedPub(pub) {
 function toRow(pub, curatedVenueId, kind = "pub") {
   const row = [
     compactOsmRef(pub.osmId),
-    typeof pub.name === "string" ? pub.name.trim() : "",
+    publishedOsmName(pub),
     typeof pub.address === "string" ? pub.address.trim() : "",
     round5(pub.lat),
     round5(pub.lng),
@@ -450,7 +451,7 @@ async function main() {
   // name-and-distance match the outer-London seed already uses. Without it a
   // curated cocktail bar would get a second, unpriced pin beside itself.
   for (const bar of renderableBars) {
-    const curatedVenueId = ownersByOsmId.get(String(bar.osmId)) ?? outerLondonOwnerForPub(bar, curatedVenues) ?? "";
+    const curatedVenueId = ownersByOsmId.get(String(bar.osmId)) ?? outerLondonOwnerForPub(bar, curatedVenues) ?? nearNameLondonOwner(bar) ?? "";
     if (curatedVenueId) matchedOwners += 1;
     addRow(bar, toRow(bar, curatedVenueId, "bar"));
   }

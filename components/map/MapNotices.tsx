@@ -2,6 +2,8 @@ import { createPortal } from "react-dom";
 import type { Map as LiveMap } from "maplibre-gl";
 import { LocateOff, MapPin, MapPinned, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { canonicalBundledVenueId } from "@/lib/bundledVenueAliases";
+import { closedPubsLine } from "@/lib/verifiedClosedPubs";
 import { mapSelectionNoticeCopy, type MapSelectionNotice } from "@/lib/pubMap";
 
 export function SelectionNotice({ notice, retiredName, onDismiss }: {
@@ -26,6 +28,25 @@ export function NearMeNotice({ message, onDismiss }: { message: string; onDismis
       <LocateOff className="ukPlaceArrivalIcon" size={16} aria-hidden="true" />
       <span className="ukPlaceArrivalCopy">{message}</span>
       <button type="button" className="ukPlaceArrivalDismiss" onClick={onDismiss} aria-label="Dismiss the location message">
+        <X size={20} aria-hidden="true" />
+      </button>
+    </aside>
+  );
+}
+
+export type ClosedStops = { ids: string[]; crawlClosed: boolean };
+
+/** A crawl link that names closed pubs: which ones, and what became of the crawl. */
+export function ClosedStopsNotice({ closed, onDismiss }: { closed: ClosedStops; onDismiss: () => void }) {
+  const ids = [...new Set(closed.ids.map(canonicalBundledVenueId))];
+  return (
+    <aside className="ukPlaceArrival" role="status" aria-live="polite">
+      <MapPinned className="ukPlaceArrivalIcon" size={16} aria-hidden="true" />
+      <span className="ukPlaceArrivalCopy">
+        <strong>{closedPubsLine(ids)}</strong>{" "}
+        {closed.crawlClosed ? "The crawl in this link has no pubs left." : `We left ${ids.length === 1 ? "it" : "them"} out of this crawl.`}
+      </span>
+      <button type="button" className="ukPlaceArrivalDismiss" onClick={onDismiss} aria-label="Dismiss closed pub note">
         <X size={20} aria-hidden="true" />
       </button>
     </aside>

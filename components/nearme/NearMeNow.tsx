@@ -19,7 +19,7 @@ import { nearPriceTrustObservedAt } from "@/lib/nearPriceTrust";
 import { formatPrice } from "@/lib/venues";
 import { acceptNearVenue, VENUE_ACCEPTANCE_STORAGE_ERROR, type RawAcceptedArea } from "@/lib/venueAcceptance";
 import { venueMapUrl } from "@/lib/venueMapUrl";
-import { loadSlimVenuesForCityResult } from "@/lib/venuesSlim";
+import { loadNearVenues } from "./loadNearVenues";
 import {
   boroughsWithPrices,
   cheapestGuinnessNearby,
@@ -471,7 +471,7 @@ export default function NearMeNow({
   // so the next answer reads again and no answer mistakes it for an empty area.
   const loadSlim = useCallback(async (): Promise<PricedPoint[] | null> => {
     if (slimRef.current) return slimRef.current;
-    loadingSlimRef.current ??= loadSlimVenuesForCityResult(cityId)
+    loadingSlimRef.current ??= loadNearVenues(cityId)
       .then(({ rows, status }) => (status === "ready" || rows.length > 0 ? rows : null), () => null)
       .then((rows) => {
         loadingSlimRef.current = null;

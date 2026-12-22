@@ -311,7 +311,6 @@ describe("buildMapVenueListModel — ordering (mirrors the eye)", () => {
       longitude: -0.4,
       cheapestPrice: null,
       zone: 1,
-      publicPricePresence: "absent",
       hasRecordedPrice: false,
     });
     const none = venue({
@@ -642,13 +641,12 @@ describe("buildUkBasePubListModel", () => {
 
   it("uses an estimate only while public price absence is confirmed", () => {
     const pub = { ...basePubs[0]!, estimate: { priceGbp: 4.5, basis: "locality" as const, sampleSize: 3, detail: "Nottingham", computedAt: "2026-01-01" } };
-    const withPresence = (value: "absent" | "present" | "unknown", provisional: ReadonlySet<string> | null = null) =>
-      defined(ukBasePubsWithEstimateLabels([pub], provisional, null, new Map([[pub.id, value]]))[0]);
+    const withPresence = (value: "absent" | "present" | "unknown") =>
+      defined(ukBasePubsWithEstimateLabels([pub], null, new Map([[pub.id, value]]))[0]);
     const estimated = withPresence("absent");
     expect(estimated.mapEstimateLabel).toBe("£4.50");
     for (const value of ["present", "unknown"] as const) expect(withPresence(value).mapEstimateLabel).toBeUndefined();
-    expect(withPresence("absent", new Set([pub.id])).mapEstimateLabel).toBeUndefined();
-    expect(ukBasePubsWithEstimateLabels([estimated], null, null, new Map())[0]?.mapEstimateLabel).toBeUndefined();
+    expect(ukBasePubsWithEstimateLabels([estimated], null, new Map())[0]?.mapEstimateLabel).toBeUndefined();
   });
 });
 

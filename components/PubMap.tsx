@@ -90,6 +90,7 @@ SAVED_ONLY_ARIA_LABEL,
 SAVED_ONLY_EMPTY_NOTE,
 } from "@/lib/savedOnlyFilter";
 import { useTonightLaneCue } from "@/components/map/usePersonaTonight";
+import { londonWeatherCovers } from "@/lib/weatherAreaCoords";
 import type { WhatsOnKind } from "@/lib/whatsOn";
 import { findPersonaByIdAsync, personaHighlightsPubs, loadPersonaDrinksModule } from "@/lib/personaDrinks.async";
 import type { PersonaDrink } from "@/lib/personaDrinks";
@@ -253,7 +254,7 @@ import { FairPintMapBridge, OpenFairPint } from "@/components/map/fairpint/FairP
 import { supportsFairPint } from "@/lib/fairPint";
 import { mapAmbientBannersVisible, pickMapSurfaceToast } from "@/lib/mapSurfaceChrome";
 import MapSearchEmptyState from "@/components/map/MapSearchEmptyState";
-import { MarkSpotPrompt, SelectionNotice } from "@/components/map/MapNotices";
+import { ClosedStopsNotice, MarkSpotPrompt, SelectionNotice } from "@/components/map/MapNotices";
 import { requestCurrentPosition } from "@/lib/mapLocationExposure";
 import { useMapQueryArrival, useNamedMapAreaArrival } from "@/components/map/useMapOpeningArrival";
 import PourBudgetFilterChip from "@/components/map/PourBudgetFilterChip";
@@ -826,14 +827,14 @@ function MapApplication({ model }: { model: LiveMapModel }) {
     planningOpen,
     setPlanningOpen,
     plannedNightArea, activateGeneratedPlan, unpricedPlan, selectMapDrink,
-    walkRequest, altStyle, setAltStyle,
+    walkRequest, altStyle, setAltStyle, closedStops, dismissClosedStops,
   } = useMapPlanCoordinator({
     mode: seed.mode,
     builtIds: seed.builtIds,
     routeMapped: seed.routeMapped,
     nightArea: restoredSession.nightArea,
     planningOpen: restoredSession.plannerOpen,
-    crawlId: seed.crawlId, unpricedPlan: seed.unpricedPlan, altStyle: seed.altStyle,
+    crawlId: seed.crawlId, unpricedPlan: seed.unpricedPlan, altStyle: seed.altStyle, closedStops: seed.closedStops,
   }, reactiveAcceptanceSearch, adoptWalkDrink);
   // Live landmark selection for shareable ?landmark= URLs (seeded once, then
   // updated when the user opens/dismisses a landmark card on the map).
@@ -1056,19 +1057,6 @@ function MapApplication({ model }: { model: LiveMapModel }) {
   // The planner's own exits go Back when it is the top entry, so its browser entry goes too.
   const exitPlanning = useCallback(() => surfaceLeaveRef.current("planner", closePlanning), [closePlanning]);
   const togglePlanning = useCallback(() => (planningOpen ? exitPlanning() : openPlanning()), [exitPlanning, openPlanning, planningOpen]);
-  // The ambient lane describes the MAP. With the map's own venue view in the
-  // canvas's place, a road-closure or another-city banner is a claim about
-  // something the reader cannot see, and at 1440 it landed straight over the
-  // card's sentence and first pub row.
-  // ONE BANNER AT A TIME, and while the first-visit strip is up the strip IS
-  // it (captain, 7 Sep 2026, over walk finding B9: eighteen controls, a closure
-  // banner and the card at 1440 before a pin was tapped). The closure banner
-  // is not lost, only deferred: it arrives the moment the ask is answered, and
-  // on this surface the reader's own first move answers it.
-  const ambientBannerLaneOpen =
-    ambientBannerLane
-    && !showMapArrivalCard && !(curatedWalk && planningOpen)
-    && mapAmbientBannersVisible({ canvasUnavailable: mapCanvasUnavailable });
 
   // Greater London locality gazetteer (public/data/london_localities.json) —
   // hundreds of neighbourhood names the basemap paints, so map search can fly to
@@ -1290,6 +1278,19 @@ function MapApplication({ model }: { model: LiveMapModel }) {
     // camera had drawn anything.
     viewportSettled: mapBounds !== null,
   });
+  // The ambient lane describes the MAP. With the map's own venue view in the
+  // canvas's place, a road-closure or another-city banner is a claim about
+  // something the reader cannot see, and at 1440 it landed straight over the
+  // card's sentence and first pub row.
+  // ONE BANNER AT A TIME, and while the first-visit strip is up the strip IS
+  // it (captain, 7 Sep 2026, over walk finding B9: eighteen controls, a closure
+  // banner and the card at 1440 before a pin was tapped). The closure banner
+  // is not lost, only deferred: it arrives the moment the ask is answered, and
+  // on this surface the reader's own first move answers it.
+  const ambientBannerLaneOpen =
+    ambientBannerLane && !baseLedChrome
+    && !showMapArrivalCard && !(curatedWalk && planningOpen)
+    && mapAmbientBannersVisible({ canvasUnavailable: mapCanvasUnavailable });
 
   const shouldBuildSuggestedRoute = suggestedRouteWanted({
     hasFixedWalk: Boolean(curatedWalk), hasReactiveLogIntent: hasReactiveLogIntent || hasCategoryPriceIntent,
@@ -1434,12 +1435,11 @@ function MapApplication({ model }: { model: LiveMapModel }) {
 
   // Load the venue's community Pint Drops whenever the inspected venue changes.
   const selectedId = mapSelection.selectedId;
+  const dropVenueId = selectedId ?? (mapSelection.basePubOpen ? selectedVenueId : "");
   useEffect(() => {
-    if (!selectedId) {
-      return;
-    }
-    return refreshVenueDrops(selectedId);
-  }, [selectedId, refreshVenueDrops]);
+    if (!dropVenueId) return;
+    return refreshVenueDrops(dropVenueId);
+  }, [dropVenueId, refreshVenueDrops]);
 
   const currentVenueRevealRequest = useVenueRevealPriceView(
     venueRevealRequest, selectedId, communityPrices.byVenueId,
@@ -1541,21 +1541,21 @@ function MapApplication({ model }: { model: LiveMapModel }) {
   useEarlyVenueSelection(selectVenue, dismissAmbientBanners);
   // Only a confirmed PlanningIntent write may hand the pub to Plan.
   const acceptStop1 = useCallback(() => {
-    const venue = selectedVenue;
-    if (!venue) return;
+    if (!selectedVenue) return false;
     const result = acceptMapVenue({
       cityId,
-      acceptedVenueId: venue.id,
+      acceptedVenueId: selectedVenue.id,
       search: currentSearch(),
     });
     if (!result.accepted || !result.telemetry || !result.destination) {
       setAcceptanceError(VENUE_ACCEPTANCE_STORAGE_ERROR);
-      return;
+      return false;
     }
     setAcceptanceError(null);
     trackEvent("venue_accepted", result.telemetry);
     trackEvent("planning_handoff_opened", { from: result.telemetry.source, to: "plan" });
     if (typeof window !== "undefined") window.location.assign(result.telemetry.source === "map-search" ? PLAN_MANUAL_ENTRY_HREF : result.destination);
+    return true;
   }, [selectedVenue, cityId]);
 
   const handleUkBasePubClick = useCallback(
@@ -1988,7 +1988,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
   // persona is active so the card can render. Conditions cross-link: personas
   // whose category fits tonight sort first (useTonightLaneCue reuses the
   // shared /api/tonight-conditions verdict, no duplicated weather rules).
-  const tonightLaneCue = useTonightLaneCue(isLondon);
+  const tonightLaneCue = useTonightLaneCue(isLondon && londonWeatherCovers(mapViewport.center[1], mapViewport.center[0]));
   const personaTonightCategory = tonightLaneCue.category;
 
   const selectPersona = useCallback((persona: PersonaDrink | null) => {
@@ -2985,7 +2985,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
     onRestore: restoreMapSurface,
     onReturnToMap: moveMapCameraTo,
     listViewport: mapViewport, listMap: liveMap, splitList: splitListShown(railViewport, mapCanvasErrored, mapCanvasUnavailable),
-    mappedRouteActive: routeForMap.length >= 2,
+    mappedRouteActive: routeForMap.length > 0,
     mappedRoutePending: routePending,
     selectedVenueRequestToken,
     onVenueClose: setCloseVenueRequestToken,
@@ -3489,8 +3489,8 @@ function MapApplication({ model }: { model: LiveMapModel }) {
     if (basePubOpen && selectedBasePub) {
       return (
         <UnverifiedPubSheet
-          pub={selectedBasePub}
-          priceRequested={hasCategoryPriceIntent}
+          pub={selectedBasePub} priceRequested={hasCategoryPriceIntent}
+          dropPrice={pintDrops.dropTrustOf(selectedBasePub.id)} dropReadStatus={pintDrops.venueDropStatus.get(selectedBasePub.id) ?? "idle"}
           communityPrices={communityPrices}
           experienceLens={experienceLens}
           drinkLensCategory={mapDrinkLensCategory}
@@ -3654,7 +3654,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
   function renderMobileLayersPanel() {
     const door = mobilePlanDoor();
     return (
-      <Tabs className="mobileLayersPanel" value={!isLondon && mobileLayersTab === "transit" ? "key" : mobileLayersTab} onValueChange={(value) => setMobileLayersTab(value as typeof mobileLayersTab)}>
+      <Tabs className="mobileLayersPanel" value={(!isLondon || baseLedChrome) && mobileLayersTab === "transit" ? "key" : mobileLayersTab} onValueChange={(value) => setMobileLayersTab(value as typeof mobileLayersTab)}>
         <TabsList
           className="mobileMapControlTabs"
           aria-label="Map control sections"
@@ -3665,7 +3665,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
             <TabsTrigger value="prices">Prices</TabsTrigger>
           ) : null}
           <TabsTrigger value="events">Events</TabsTrigger>
-          {isLondon ? <TabsTrigger value="transit">Transit</TabsTrigger> : null}
+          {isLondon && !baseLedChrome ? <TabsTrigger value="transit">Transit</TabsTrigger> : null}
         </TabsList>
         <TabsContent value="key" className="mobileLayersPanel">
           {renderClearDrink()}
@@ -3784,7 +3784,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
             onDismissOverlay={dismissTonightOverlay}
           />
         </TabsContent>
-        {isLondon ? <TabsContent value="transit"><MobileTflPanel status={tflStatus} /></TabsContent> : null}
+        {isLondon && !baseLedChrome ? <TabsContent value="transit"><MobileTflPanel status={tflStatus} /></TabsContent> : null}
       </Tabs>
     );
   }
@@ -4103,7 +4103,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
         visible={desktopSplitListVisible}
         cityName={mapContextName} visibleVenues={mapVenueListVenues} filteredVenues={kindVisibleMapVenues}
         ukBaseModel={ukBasePubListModel} restaurantModel={londonRestaurantListModel} cafes={coffeeRowsInView ?? undefined} filteredCafes={coffeePilotLensOn ? coffeePilot.listRows : undefined} ukBaseStatus={ukBaseStatus}
-        dropSignals={dropSignals} lensPrices={activeLensPrices} lensNoun={activeLensNoun} lensStatus={listLensStatus} drinkList={usesDrinkPriceList(activeMapDrinkLane, experienceLens, activeBudgetPence)} maxDrinkPence={activeBudgetPence}
+        venueSignals={venueSignals} lensPrices={activeLensPrices} lensNoun={activeLensNoun} lensStatus={listLensStatus} drinkList={usesDrinkPriceList(activeMapDrinkLane, experienceLens, activeBudgetPence)} maxDrinkPence={activeBudgetPence}
         favoritePint={favoriteBeer?.id} zoneIndex={zoneIndex} viewportCenter={mapViewport.center} reader={userLocation}
         loaded={ukNationalBrowse || (venueDataReady && visibleVenueState?.cityId === cityId)}
         venueDataFailed={venueIndexFailed} onRetryVenueData={reloadVenueIndex} viewLanding={viewShardsLanding}
@@ -4147,7 +4147,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
       }) === "soft-retry" ? null : shownNotice ? (
         <SelectionNotice notice={shownNotice} retiredName={retiredSelectionName}
           onDismiss={() => { setArrivalSelectionNotice(null); setSelectionNotice(null); }} />
-      ) : (pintDrops.cityDropStatus === "unavailable" || pintDrops.cityDropStatus === "retrying") ? <MapPintDropsUnavailable retrying={pintDrops.cityDropStatus === "retrying"} onRetry={pintDrops.retryCityDrops} /> : !mapAmbientBannersVisible({ canvasUnavailable: mapCanvasUnavailable }) ? null : hiddenOverview ? <UkNationalBrowseBanner key={hiddenOverview.kinds.join()} hidden={hiddenOverview} /> : ukPlaceArrival ? (
+      ) : closedStops ? <ClosedStopsNotice closed={closedStops} onDismiss={dismissClosedStops} /> : (pintDrops.cityDropStatus === "unavailable" || pintDrops.cityDropStatus === "retrying") ? <MapPintDropsUnavailable retrying={pintDrops.cityDropStatus === "retrying"} onRetry={pintDrops.retryCityDrops} /> : !mapAmbientBannersVisible({ canvasUnavailable: mapCanvasUnavailable }) ? null : hiddenOverview ? <UkNationalBrowseBanner key={hiddenOverview.kinds.join()} hidden={hiddenOverview} /> : ukPlaceArrival ? (
         <UkPlaceArrivalBanner arrival={ukPlaceArrival} />
       ) : ukNationalBrowse ? (
         <UkNationalBrowseBanner variant="national" />
@@ -4302,7 +4302,7 @@ function MapApplication({ model }: { model: LiveMapModel }) {
           view (design judgement 2026-08-01,
           finding 2.15). They used to park in the exact centre of the
           viewport, over the pins the map exists to show. */}
-      {ambientBannerLaneOpen && !baseLedChrome ? (
+      {ambientBannerLaneOpen ? (
         <CitySuggestBanner
           cityId={cityId}
           onLocationFound={(location) => {

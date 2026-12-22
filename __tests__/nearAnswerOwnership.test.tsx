@@ -29,7 +29,7 @@ vi.mock("@/lib/venuesSlim", () => ({
 }));
 vi.mock("@/lib/nearDeskVenues", () => ({ loadDeskVenues: boundary.desks }));
 vi.mock("@/lib/analytics", () => ({ trackEvent: boundary.track }));
-vi.mock("@/components/nearme/useNearPriceTrust", () => ({ useNearPriceTrust: () => undefined }));
+vi.mock("@/components/nearme/useNearPriceTrust", async (original) => ({ ...(await original<object>()), useNearPriceTrust: () => undefined }));
 
 function deferred<T>() {
   let resolve!: (value: T) => void;
@@ -511,4 +511,16 @@ it("keeps a remembered borough fallback without syncing a patch URL", async () =
   expect(readRememberedArea()).toEqual({ kind: "borough", name: "Westminster" });
   expect(boundary.replace).not.toHaveBeenCalled();
   expect(boundary.track).toHaveBeenCalledOnce();
+});
+
+it("reads the work spots again after a failed read, and keeps the reader's place on the page", async () => {
+  boundary.desks.mockResolvedValueOnce({ status: "failed", source: "osm", observedAt: null, venues: [] }).mockResolvedValueOnce(desks);
+  await act(async () => render("desk"));
+  expect(host.querySelector("[role=alert]")?.textContent).toContain("We couldn't check work spots near here.");
+  const retry = host.querySelector<HTMLButtonElement>("[role=alert] button")!;
+  retry.focus();
+  await act(async () => retry.click());
+  expect(host.querySelector("[role=alert]")).toBeNull();
+  expect(host.textContent).toContain("Test Desk");
+  expect(host.contains(document.activeElement)).toBe(true);
 });

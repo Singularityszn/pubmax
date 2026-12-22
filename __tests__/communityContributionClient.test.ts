@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { photoFitMessage } from "@/lib/attachPhotos";
 import { postCommunityContribution } from "@/lib/communityContributionClient";
 import { FUNCTION_REQUEST_BODY_LIMIT_BYTES } from "@/lib/uploadBodyLimit";
+import { jpegFile } from "@/__tests__/helpers/jpegFile";
 
 const fitMomentPhoto = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/momentPhotoFit", () => ({ fitMomentPhoto }));
@@ -48,9 +49,7 @@ describe("community contribution client", () => {
 
   it("posts a priced pint as multipart when a photo is attached", async () => {
     const request = vi.fn().mockResolvedValue(new Response("ok"));
-    const pintPhoto = new File([new Uint8Array([1, 2, 3])], "pint.jpg", {
-      type: "image/jpeg",
-    });
+    const pintPhoto = jpegFile("pint.jpg");
 
     await postCommunityContribution(
       { userId: "user-a", accessToken: "token-a" },
@@ -65,12 +64,14 @@ describe("community contribution client", () => {
     expect(form.get("venueId")).toBe("venue-1");
     expect(form.get("drinkCategory")).toBe("beer");
     expect(form.get("priceGbp")).toBe("5.8");
-    expect(form.get("pint_photo")).toBe(pintPhoto);
+    const sent = form.get("pint_photo") as File;
+    expect(sent.name).toBe("pint.jpg");
+    expect(new Uint8Array(await sent.arrayBuffer())).toEqual(new Uint8Array(await pintPhoto.arrayBuffer()));
   });
 
   describe("photos of a phone's own size", () => {
     const MB = 1024 * 1024;
-    const photo = (name: string, size: number) => new File([new Uint8Array(size)], name, { type: "image/jpeg" });
+    const photo = jpegFile;
     const post = (photos: { pintPhoto?: File; receiptPhoto?: File }, request: typeof fetch) => postCommunityContribution(
       { userId: "user-a", accessToken: "token-a" },
       { venueId: "venue-1", drinkCategory: "beer", priceGbp: 5.8 },

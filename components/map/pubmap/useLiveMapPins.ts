@@ -84,7 +84,7 @@ export function useLiveMapPins(
     };
   }, [cityId]);
 
-  const venues = usePublicPriceVenues(baseVenues, dropsByVenueId, priceUpdates, cityId, communityPrices.byVenueId);
+  const venues = usePublicPriceVenues(baseVenues, dropsByVenueId, priceUpdates, cityId);
   const pubVenues = useMemo(() => venues.filter(isPubVenue), [venues]);
   const venueById = useMemo(() => new Map(venues.map((v) => [v.id, v])), [venues]);
   // Field time-to-pins for this visit (map_load_timing, consent-gated).

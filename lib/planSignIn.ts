@@ -97,8 +97,11 @@ function savedByThisTab(local: DraftStorage | null, session: DraftStorage): Devi
   } catch { return null; }
 }
 
+/** The device's half that this page last showed or saved. */
+export const shownDeviceHalf = (session: object | null): DeviceHalf => (session && shownPlans.get(session)) ?? {};
+
 export function tabShowsPlan(session: object): boolean {
-  return Object.keys(shownPlans.get(session) ?? {}).length > 0;
+  return Object.keys(shownDeviceHalf(session)).length > 0;
 }
 
 /** The account in this tab changed, so what it showed until now is nobody's to take. */

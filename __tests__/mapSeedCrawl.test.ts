@@ -6,6 +6,7 @@ import {
   resolveSeededCuratedCrawl,
   sameCuratedCrawlHydrationSnapshot,
 } from "@/lib/mapSeedCrawl";
+import { buildMapSeed } from "@/lib/pubMap";
 
 describe("mapSeedCrawl", () => {
   it("resolves a Manchester crawl id from the city's lazy catalog", async () => {
@@ -40,6 +41,13 @@ describe("mapSeedCrawl", () => {
     expect(hydration?.crawlId).toBe("northern-quarter-first-night");
     expect(hydration?.filters.drinkCategory).toBe("");
     expect(hydration?.routeMapped).toBe(true);
+  });
+
+  it("maps a shared link that has one open pub", async () => {
+    const search = "?mode=build&pubs=venue-abc,venue-1fabngq";
+    expect(buildMapSeed(search)).toMatchObject({ builtIds: ["venue-abc"], routeMapped: true });
+    expect(await buildMapSeedWithCuratedCrawl(search)).toMatchObject({ builtIds: ["venue-abc"], routeMapped: true });
+    expect(buildMapSeed("?mode=build&pubs=venue-1fabngq").routeMapped).toBe(false);
   });
 
   it("keeps a refined Beer plan and its filter", async () => {

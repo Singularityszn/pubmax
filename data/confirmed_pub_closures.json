@@ -334,5 +334,512 @@
     "observedAt": "2026-12-21",
     "sourceUrl": "https://british-history.ac.uk/survey-london/vols29-30/pt1/pp459-471",
     "sourceName": "Survey of London"
+  },
+  {
+    "venueId": "venue-1cq0vng",
+    "name": "The Devil Tavern",
+    "goneForGood": "Demolished in 1787",
+    "observedAt": "2026-12-21",
+    "sourceUrl": "https://democracy.cityoflondon.gov.uk/documents/s53778/Appendix%20A.pdf",
+    "sourceName": "City of London Corporation"
+  },
+  {
+    "venueId": "venue-1lphgw0",
+    "name": "The Tabard",
+    "goneForGood": "Demolished in 1873",
+    "observedAt": "2026-12-21",
+    "sourceUrl": "https://historicengland.org.uk/images-books/photos/item/CC97/00563",
+    "sourceName": "Historic England"
+  },
+  {
+    "venueId": "venue-1g10bfr",
+    "name": "Bull and Mouth Inn",
+    "goneForGood": "Demolished in 1888",
+    "observedAt": "2026-12-21",
+    "sourceUrl": "https://historicengland.org.uk/images-books/photos/item/AL0038/035/01",
+    "sourceName": "Historic England"
+  },
+  {
+    "venueId": "venue-1s546l4",
+    "name": "Swan with Two Necks",
+    "goneForGood": "Demolished in 1856",
+    "observedAt": "2026-12-21",
+    "sourceUrl": "https://gutenberg.org/files/43865/43865-h/43865-h.htm",
+    "sourceName": "The Old Inns of Old England"
+  },
+  {
+    "venueId": "venue-1dd13bq",
+    "name": "Old White Horse Cellar",
+    "goneForGood": "Demolished in 1884",
+    "observedAt": "2026-12-21",
+    "sourceUrl": "https://en.wikipedia.org/wiki/Old_White_Horse_Cellar",
+    "sourceName": "Wikipedia"
+  },
+  {
+    "venueId": "venue-eco9y3",
+    "name": "London Tavern",
+    "goneForGood": "Demolished in 1876",
+    "observedAt": "2026-12-21",
+    "sourceUrl": "https://londonist.com/london/history/the-lost-london-tavern-where-it-all-happened",
+    "sourceName": "Londonist"
+  },
+  {
+    "venueId": "venue-1d7771f",
+    "name": "Upper Flask",
+    "goneForGood": "Demolished in 1921",
+    "observedAt": "2026-12-21",
+    "sourceUrl": "https://british-history.ac.uk/vch/middx/vol9/pp81-91",
+    "sourceName": "A History of the County of Middlesex"
+  },
+  {
+    "venueId": "venue-1ykl8o2",
+    "name": "Markham Arms Public House",
+    "observedAt": "2026-12-21",
+    "sourceUrl": "https://camra.org.uk/pubs/markham-arms-chelsea-129665",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-1pq0531",
+    "name": "George IV, Brixton",
+    "goneForGood": "A shop since 2013",
+    "observedAt": "2026-12-21",
+    "sourceUrl": "https://camra.org.uk/pubs/george-iv-music-bar-brixton-140539",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-fe38n8",
+    "name": "Hammersmith Fire Station",
+    "observedAt": "2026-12-21",
+    "sourceUrl": "https://camra.org.uk/pubs/old-fire-station-hammersmith-129292",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-khru7b",
+    "name": "Black Horse Public House",
+    "observedAt": "2026-12-21",
+    "sourceUrl": "https://camra.org.uk/pubs/black-horse-london-155000",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-r0iyhw",
+    "name": "Montague Arms",
+    "goneForGood": "A shop since 2016",
+    "observedAt": "2026-12-21",
+    "sourceUrl": "https://camra.org.uk/pubs/montague-arms-roehampton-140336",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-wrjvk8",
+    "name": "Fishmongers Arms",
+    "goneForGood": "Offices since 2010",
+    "observedAt": "2026-12-21",
+    "sourceUrl": "https://camra.org.uk/pubs/oraffertys-wood-green-125113",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-bxt2yo",
+    "name": "The White Horse Public House",
+    "goneForGood": "Homes since 2012",
+    "observedAt": "2026-12-21",
+    "sourceUrl": "https://camra.org.uk/pubs/white-horse-enfield-157863",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-1nr9puc",
+    "osmRef": "n312669400",
+    "name": "Seven Stars, West Kensington",
+    "goneForGood": "Homes since 2013",
+    "observedAt": "2026-12-21",
+    "sourceUrl": "https://camra.org.uk/pubs/seven-stars-west-kensington-129002",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-1inpis",
+    "name": "Hope and Anchor",
+    "longTerm": true,
+    "observedAt": "2026-12-21",
+    "sourceUrl": "https://camra.org.uk/pubs/hope-anchor-hammersmith-129303",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-6ee9vk",
+    "name": "Earl of Essex",
+    "longTerm": true,
+    "observedAt": "2026-12-21",
+    "sourceUrl": "https://camra.org.uk/pubs/earl-of-essex-manor-park-155126",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-adgnxb",
+    "name": "The Flora",
+    "longTerm": true,
+    "observedAt": "2026-12-21",
+    "sourceUrl": "https://camra.org.uk/pubs/flora-north-kensington-128879",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-18a72vf",
+    "osmRef": "w227887265",
+    "name": "The Old Jail Public House",
+    "longTerm": true,
+    "observedAt": "2026-12-21",
+    "sourceUrl": "https://camra.org.uk/pubs/old-jail-biggin-hill-128201",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-97lh6r",
+    "name": "Sun in the Sands",
+    "longTerm": true,
+    "observedAt": "2026-12-21",
+    "sourceUrl": "https://camra.org.uk/pubs/sun-in-the-sands-blackheath-158750",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-uk-n12206199223",
+    "osmRef": "n12206199223",
+    "name": "Star Inn, Bentworth",
+    "goneForGood": "Homes since 2025",
+    "observedAt": "2026-12-21",
+    "sourceUrl": "https://camra.org.uk/pubs/star-inn-bentworth-152465",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-uk-n27593150",
+    "osmRef": "n27593150",
+    "name": "The Star, Ashford",
+    "longTerm": true,
+    "observedAt": "2026-12-21",
+    "sourceUrl": "https://camra.org.uk/pubs/star-inn-ashford-113375",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-uk-w1373105665",
+    "osmRef": "w1373105665",
+    "name": "The Lifeboat, Folkestone",
+    "longTerm": true,
+    "observedAt": "2026-12-21",
+    "sourceUrl": "https://camra.org.uk/pubs/lifeboat-folkestone-113425",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-uk-w460365399",
+    "osmRef": "w460365399",
+    "name": "The Timber Batts, Bodsham",
+    "longTerm": true,
+    "observedAt": "2026-12-21",
+    "sourceUrl": "https://camra.org.uk/pubs/timber-batts-bodsham-113380",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-uk-w709379817",
+    "osmRef": "w709379817",
+    "name": "Lads of the Village, Stone",
+    "longTerm": true,
+    "observedAt": "2026-12-21",
+    "sourceUrl": "https://camra.org.uk/pubs/lads-of-the-village-stone-175082",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-uk-w131470134",
+    "osmRef": "w131470134",
+    "name": "The Chequers, Wootton",
+    "longTerm": true,
+    "observedAt": "2026-12-21",
+    "sourceUrl": "https://camra.org.uk/pubs/chequers-wootton-118571",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-uk-n1797741826",
+    "osmRef": "n1797741826",
+    "name": "The Wheatsheaf, Weedon",
+    "longTerm": true,
+    "observedAt": "2026-12-21",
+    "sourceUrl": "https://camra.org.uk/pubs/wheatsheaf-weedon-160542",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-uk-w874836884",
+    "osmRef": "w874836884",
+    "name": "Holly Bush Inn, Glasbury on Wye",
+    "longTerm": true,
+    "observedAt": "2026-12-21",
+    "sourceUrl": "https://camra.org.uk/pubs/holly-bush-inn-glasbury-on-wye-130256",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-uk-w758170510",
+    "osmRef": "w758170510",
+    "name": "The Fox, Little Wratting",
+    "observedAt": "2026-12-21",
+    "sourceUrl": "https://camra.org.uk/pubs/fox-little-wratting-125812",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-uk-w1385631558",
+    "osmRef": "w1385631558",
+    "name": "Bull's Neck, Penny Hill",
+    "longTerm": true,
+    "observedAt": "2026-12-21",
+    "sourceUrl": "https://camra.org.uk/pubs/bulls-neck-penny-hill-168101",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-uk-n245569505",
+    "osmRef": "n245569505",
+    "name": "Corner Bar, Crewe",
+    "longTerm": true,
+    "observedAt": "2026-12-21",
+    "sourceUrl": "https://camra.org.uk/pubs/corner-bar-crewe-136160",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-uk-w1426469924",
+    "osmRef": "w1426469924",
+    "name": "Anchor Inn, Friskney",
+    "longTerm": true,
+    "observedAt": "2026-12-21",
+    "sourceUrl": "https://camra.org.uk/pubs/anchor-inn-friskney-167961",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-uk-n8984201999",
+    "osmRef": "n8984201999",
+    "name": "Duke of Wellington, Midville",
+    "longTerm": true,
+    "observedAt": "2026-12-21",
+    "sourceUrl": "https://camra.org.uk/pubs/duke-of-wellington-midville-168034",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-uk-w211101123",
+    "osmRef": "w211101123",
+    "name": "White Hart, Lissington",
+    "goneForGood": "Homes since 2024",
+    "observedAt": "2026-12-21",
+    "sourceUrl": "https://camra.org.uk/pubs/white-hart-lissington-191778",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-uk-n317044395",
+    "osmRef": "n317044395",
+    "name": "Vale Inn, Bollington",
+    "longTerm": true,
+    "observedAt": "2026-12-21",
+    "sourceUrl": "https://camra.org.uk/pubs/vale-inn-bollington-173206",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-mcr-yla5us",
+    "osmRef": "n307827053",
+    "name": "Bay Horse, Clayton Bridge",
+    "goneForGood": "Homes since 2012",
+    "observedAt": "2026-12-21",
+    "sourceUrl": "https://camra.org.uk/pubs/bay-horse-clayton-bridge-137401",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-mcr-bbk7yg",
+    "osmRef": "w1298339217",
+    "name": "The Robin Hood, Stretford",
+    "longTerm": true,
+    "observedAt": "2026-12-21",
+    "sourceUrl": "https://camra.org.uk/pubs/robin-hood-stretford-130114",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-uk-w1208606400",
+    "osmRef": "w1208606400",
+    "name": "Eagle and Child, Leigh",
+    "goneForGood": "Homes since 2022",
+    "observedAt": "2026-12-21",
+    "sourceUrl": "https://camra.org.uk/pubs/bar-quaye-leigh-171180",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-uk-w579458014",
+    "osmRef": "w579458014",
+    "name": "Oscar's, Leigh",
+    "longTerm": true,
+    "observedAt": "2026-12-21",
+    "sourceUrl": "https://camra.org.uk/pubs/oscars-leigh-171078",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-uk-w296095554",
+    "osmRef": "w296095554",
+    "name": "Crown Inn, Maltby le Marsh",
+    "observedAt": "2026-12-21",
+    "sourceUrl": "https://camra.org.uk/pubs/crown-inn-maltby-le-marsh-172384",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-uk-n1313050338",
+    "osmRef": "n1313050338",
+    "name": "Swallow Inn, Swallow",
+    "longTerm": true,
+    "observedAt": "2026-12-21",
+    "sourceUrl": "https://camra.org.uk/pubs/swallow-inn-ltd-swallow-173289",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-uk-n1397781273",
+    "osmRef": "n1397781273",
+    "name": "White Hart, Grimsby",
+    "longTerm": true,
+    "observedAt": "2026-12-21",
+    "sourceUrl": "https://camra.org.uk/pubs/white-hart-grimsby-173151",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-uk-n1758511863",
+    "osmRef": "n1758511863",
+    "name": "Wellington Bar, Grimsby",
+    "longTerm": true,
+    "observedAt": "2026-12-21",
+    "sourceUrl": "https://camra.org.uk/pubs/wellington-bar-grimsby-173191",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-uk-n11589752173",
+    "osmRef": "n11589752173",
+    "name": "Smoker's Arms, Grimsby",
+    "longTerm": true,
+    "observedAt": "2026-12-21",
+    "sourceUrl": "https://camra.org.uk/pubs/smokers-arms-grimsby-173170",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-uk-w319327152",
+    "osmRef": "w319327152",
+    "name": "Old Farmhouse, Stallingborough",
+    "longTerm": true,
+    "observedAt": "2026-12-21",
+    "sourceUrl": "https://camra.org.uk/pubs/old-farmhouse-stallingborough-173284",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-uk-n1426333954",
+    "osmRef": "n1426333954",
+    "name": "Queens Head, North Kelsey Moor",
+    "longTerm": true,
+    "observedAt": "2026-12-21",
+    "sourceUrl": "https://camra.org.uk/pubs/queens-head-north-kelsey-moor-150916",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-uk-n1391308378",
+    "osmRef": "n1391308378",
+    "name": "Irlam Conservative Club",
+    "goneForGood": "Demolished in 2021",
+    "observedAt": "2026-12-21",
+    "sourceUrl": "https://camra.org.uk/pubs/irlam-conservative-club-irlam-170724",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-uk-w1374365460",
+    "osmRef": "w1374365460",
+    "name": "Jolly Sailor, Gunness",
+    "longTerm": true,
+    "observedAt": "2026-12-21",
+    "sourceUrl": "https://camra.org.uk/pubs/jolly-sailor-gunness-150884",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-uk-w869307916",
+    "osmRef": "w869307916",
+    "name": "The Beacon, Dalton",
+    "longTerm": true,
+    "observedAt": "2026-12-21",
+    "sourceUrl": "https://camra.org.uk/pubs/beacon-at-dalton-dalton-171862",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-uk-w869307912",
+    "osmRef": "w869307912",
+    "name": "Prince William, Dalton",
+    "observedAt": "2026-12-21",
+    "sourceUrl": "https://camra.org.uk/pubs/prince-william-dalton-171860",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-uk-w241085824",
+    "osmRef": "w241085824",
+    "name": "The Shorthorn, Appleton Wiske",
+    "goneForGood": "Homes since 2019",
+    "observedAt": "2026-12-21",
+    "sourceUrl": "https://camra.org.uk/pubs/shorthorn-appleton-wiske-186472",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-uk-n605267517",
+    "osmRef": "n605267517",
+    "name": "The New Dock, Briton Ferry",
+    "goneForGood": "Homes since 2013",
+    "observedAt": "2026-12-21",
+    "sourceUrl": "https://camra.org.uk/pubs/new-dock-briton-ferry-164799",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-uk-w286431124",
+    "osmRef": "w286431124",
+    "name": "Houdini's Magic Bar, Broadstairs",
+    "goneForGood": "A shop since 2024",
+    "observedAt": "2026-12-21",
+    "sourceUrl": "https://camra.org.uk/pubs/houdinis-magic-bar-broadstairs-130548",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-uk-n461058563",
+    "osmRef": "n461058563",
+    "name": "Lion, Wellington",
+    "goneForGood": "Homes since 2024",
+    "observedAt": "2026-12-21",
+    "sourceUrl": "https://camra.org.uk/pubs/lion-telford-131148",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-15iodj9",
+    "osmRef": "n13537189301",
+    "name": "Cornerstone, Kingston",
+    "longTerm": true,
+    "observedAt": "2026-12-21",
+    "sourceUrl": "https://camra.org.uk/pubs/cornerstone-kingston-179562",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-uk-w307445978",
+    "osmRef": "w307445978",
+    "name": "White Lion, Bulkington",
+    "longTerm": true,
+    "observedAt": "2026-12-21",
+    "sourceUrl": "https://coventrytelegraph.net/news/local-news/bulkington-pub-could-converted-urgently-32989788",
+    "sourceName": "Coventry Telegraph"
+  },
+  {
+    "venueId": "venue-uk-w239126455",
+    "osmRef": "w239126455",
+    "name": "Hatton Mill, Hatton",
+    "longTerm": true,
+    "observedAt": "2026-12-21",
+    "sourceUrl": "https://aspc.co.uk/search/property/420153/Hatton-Mill-Inn--Hatton-Farm-Road/Peterhead",
+    "sourceName": "ASPC"
+  },
+  {
+    "venueId": "venue-uk-w33060886",
+    "osmRef": "w33060886",
+    "name": "High Moor Restaurant, Wrightington",
+    "longTerm": true,
+    "observedAt": "2026-12-21",
+    "sourceUrl": "https://lancashiretelegraph.co.uk/news/26691155.historic-restaurant-closed-six-years-become-nine-homes",
+    "sourceName": "Lancashire Telegraph"
+  },
+  {
+    "venueId": "venue-uk-n4639541710",
+    "osmRef": "n4639541710",
+    "name": "Walkabout, Colchester",
+    "longTerm": true,
+    "observedAt": "2026-12-21",
+    "sourceUrl": "https://gazette-news.co.uk/news/26471174.walkabout-colchester-closing-weekend-nine-years",
+    "sourceName": "Colchester Gazette"
   }
 ]

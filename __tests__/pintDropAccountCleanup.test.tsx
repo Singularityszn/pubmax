@@ -37,6 +37,7 @@ import { bindDeviceAccountOwner, clearDeviceAccountSessionArtifacts, DEVICE_ACCO
 import { readLastLoggedDrink, readPintDropDraft, takePintDropSignInHandoff, writeLastLoggedDrink, writePintDropSignInHandoff } from "@/lib/pintDropDraft";
 import type { SpeechRecognitionLike } from "@/lib/pintDropSpeech";
 import { defined } from "@/__tests__/helpers/defined";
+import { jpegFile } from "@/__tests__/helpers/jpegFile";
 
 type PriceRequest = {
   signal: AbortSignal;
@@ -81,9 +82,7 @@ function Probe({ composer = false, feedback = false, venueId = "venue-1" }: { co
     : createElement("p", { role: "status" }, state.dropMsg?.text);
 }
 
-function photo(name: string, size = 8): File {
-  return new File([new Uint8Array(size)], name, { type: "image/jpeg" });
-}
+const photo = jpegFile;
 
 const revoked = () => vi.mocked(URL.revokeObjectURL).mock.calls.map(([url]) => url);
 const mapIds = () => drops.dropsByVenueId.get("venue-1")?.map((drop) => drop.id);

@@ -164,7 +164,7 @@ describe("the captain's comparable-pint contract at ranking boundaries", () => {
     expect(rows).toContainEqual(expect.objectContaining({ category: "soft-drink", drinkLabel: "Tonic, Slim Tonic, Ginger Ale / Beer", priceGbp: 2.6, servingSize: "bottle" }));
     const pub = { ...venue(venueId, 6), bundlePrices: bundlePricesForCategory(rows, "beer") };
     expect(mapSplitListPrice(pub, undefined)).toMatchObject({ figure: "£4.90", observed: true, rankGbp: 4.9 });
-    const groups = buildMapSplitListGroups({ venues: [pub, venue("pint", 5)], basePubs: [], restaurants: [], dropSignals: new Map(), viewportCenter: null, reader: null, sort: "cheapest" });
+    const groups = buildMapSplitListGroups({ venues: [pub, venue("pint", 5)], basePubs: [], restaurants: [], venueSignals: new Map(), viewportCenter: null, reader: null, sort: "cheapest" });
     expect(groups.venues.map((row) => row.id)).toEqual([venueId, "pint"]);
     expect(groups.total).toBe(2);
   });
