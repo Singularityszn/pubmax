@@ -2,8 +2,6 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
-import MapLayout from "@/app/map/layout";
-import { PubHappyHour as MapPubHappyHour } from "@/components/offers/MapOfferIndex";
 import { PubHappyHour } from "@/components/offers/PubHappyHour";
 import craftUnion from "@/data/craft_union_offers.json";
 import { specialOfferEntries } from "@/lib/branchSpecialOffers";
@@ -47,27 +45,39 @@ it("shows only branch-specific terms and never promises a time or a calendar eve
   }
 });
 
-it("opens an untimed deal on the map at a pub with no timed offer", async () => {
+it.each([
+  ["the deal list names the pub", () => Response.json(["venue-lds-4hm7zo"]), true],
+  ["the deal list cannot be read", () => new Response(null, { status: 503 }), true],
+  ["the deal list never answers", (limit?: AbortSignal | null) => limit ? Promise.reject(new DOMException("", "TimeoutError")) : new Promise<Response>(() => {}), true],
+  ["the deal list is not a list", () => Response.json({ ok: true }), true],
+  ["the deal list leaves the pub out", () => Response.json(["venue-other"]), false],
+])("shows an untimed deal on the map by the deal list: %s", async (_case, answer, shown) => {
   const id = "venue-lds-4hm7zo";
+  vi.resetModules();
+  vi.stubGlobal("fetch", vi.fn((_url: string, init?: RequestInit) => Promise.resolve(answer(init?.signal))));
+  const { PubHappyHour: MapPubHappyHour } = await import("@/components/offers/MapOfferIndex");
   vi.useFakeTimers();
   vi.setSystemTime(new Date("2026-12-19T16:00:00Z"));
   const host = document.createElement("div");
   const root = createRoot(host);
   async function open(enabled: boolean) {
     await act(async () => {
-      root.render(<MapLayout><MapPubHappyHour venueId={id} enabled={enabled} /></MapLayout>);
+      root.render(<MapPubHappyHour venueId={id} enabled={enabled} />);
       await vi.dynamicImportSettled();
     });
+    // The list has settled; now the schedules it asked for load.
+    await act(async () => { await vi.dynamicImportSettled(); });
     await act(async () => { vi.advanceTimersByTime(1); });
   }
   try {
     await open(true);
-    expect(host.textContent).toContain("Two bottled lagers for £7");
+    expect(host.textContent?.includes("Two bottled lagers for £7")).toBe(shown);
     await open(false);
     expect(host.textContent).not.toContain("Two bottled lagers");
   } finally {
     await act(async () => root.unmount());
     vi.useRealTimers();
+    vi.unstubAllGlobals();
   }
 });
 

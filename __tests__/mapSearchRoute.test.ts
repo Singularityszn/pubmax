@@ -35,12 +35,19 @@ describe("GET /api/map-search", () => {
     // Every other drink word leaves the pint prices alone.
     expect((await ask("cheapest wine")).results).toEqual([]);
 
+    const { href, price } = guinness.results[0];
+    const linked = async (sel: string) => (await GET(new Request(`http://localhost/api/map-search?${new URLSearchParams({ opening: "1", sel })}`))).json();
+    expect(price).toBeTruthy();
+    expect((await linked(href.split("/").at(-1))).results).toMatchObject([{ name: guinness.results[0].name, href }]);
+    expect((await linked("venue-unknown")).results).toEqual([]);
+
     expect((await ask("Manchester")).results[0]).toMatchObject({ name: "Manchester", href: "/map/manchester" });
     // Preston, Lancashire, not the Kent village the index lists first.
     expect((await ask("Preston")).results.at(-2).href).toMatch(/lat=53\.76/);
     expect((await ask("best guinness in london")).heading).toBe("Cheapest Guinness in London");
     expect((await ask("The Angel")).results.filter((row: { name: string }) => /^(the )?angel$/i.test(row.name)).length).toBeGreaterThan(1);
     expect((await ask("pubs in soho")).results[0].area).toBe("London area");
+    expect((await ask("cheapest guinness near me")).results[0].href).toBe("/near");
     expect((await ask("the")).heading).toBeUndefined();
     expect((await ask("New Inn Hornsea")).results[0].href).toBe("/pubs/venue-uk-n429269516");
   });

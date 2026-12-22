@@ -73,11 +73,7 @@ const journeys = [
   {
     name: "social",
     path: "/social",
-    ready: (page) => page.waitForFunction(() => {
-      const main = document.querySelector("main.socialPage");
-      return Boolean(main?.querySelector(".socialDoor .socialLondonEmpty"))
-        && !main.querySelector('[aria-busy="true"], .socialFeedError, .socialDoorSlot[role="alert"]');
-    }),
+    ready: (page) => page.locator("main.socialGate").getByRole("link", { name: "Sign in", exact: true }).waitFor({ state: "visible" }),
   },
   {
     name: "christmas-walks",

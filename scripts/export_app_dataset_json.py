@@ -26,6 +26,9 @@ DESTINATION = Path("public/data/pint_prices_app_dataset.json")
 # scrape time) whenever the prices are re-collected.
 REGISTRY = Path("data/freshness_registry.json")
 REGISTRY_PINT_ID = "pint_prices"
+# The browser's copy of that one entry. The whole registry is 34 KB and the map
+# reads two values from it, so lib/dataFreshness.ts imports this file instead.
+BROWSER_PINT_FRESHNESS = Path("data/pint_dataset_freshness.json")
 # Scopes a value rewrite to the pint_prices literal stamp only, leaving every
 # other entry (and the file's hand-authored formatting) untouched.
 _PINT_STAMP_RE = re.compile(
@@ -59,6 +62,16 @@ def read_registry_pint_stamp() -> str | None:
     return None
 
 
+def write_browser_pint_freshness(registry_text: str) -> None:
+    """Copy the pint_prices stamp and budget into the file the browser imports."""
+    entry = next(d for d in json.loads(registry_text)["datasets"] if d["id"] == REGISTRY_PINT_ID)
+    copied = {
+        "collectedAt": entry["stamp"]["value"],
+        "stalenessBudgetHours": entry["stalenessBudgetHours"],
+    }
+    BROWSER_PINT_FRESHNESS.write_text(json.dumps(copied, indent=2) + "\n", encoding="utf-8")
+
+
 def update_registry_pint_stamp(value: str) -> bool:
     """Rewrite the pint_prices literal stamp in place. Returns True if changed."""
     text = REGISTRY.read_text(encoding="utf-8")
@@ -67,6 +80,7 @@ def update_registry_pint_stamp(value: str) -> bool:
         raise RuntimeError(
             f"Expected exactly one pint_prices literal stamp in {REGISTRY}, found {count}"
         )
+    write_browser_pint_freshness(new_text)
     if new_text == text:
         return False
     REGISTRY.write_text(new_text, encoding="utf-8")

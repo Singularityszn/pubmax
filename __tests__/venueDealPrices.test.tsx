@@ -61,7 +61,7 @@ it.each([200, 503])("releases a deal report response with status %s", async (sta
 
 it.each([200, 503])("releases a deal read response with status %s", async (status) => {
   const response = new Response(JSON.stringify({ deals: [] }), { status });
-  vi.stubGlobal("fetch", vi.fn(async () => response));
+  vi.stubGlobal("fetch", vi.fn(async (url: string) => url.startsWith("/api/deal-prices") ? response : new Response(null, { status: 404 })));
   const container = document.createElement("div");
   const root = createRoot(container);
   try {
