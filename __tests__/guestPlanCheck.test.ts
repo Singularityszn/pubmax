@@ -10,7 +10,7 @@ import { bindDeviceAccountOwner, DEVICE_ACCOUNT_OWNER_KEY, markGuestTab, release
 import { GUEST_PLAN_CHECK_MS, guestPlanCheckedFirst, readGuestPlanCheck } from "@/lib/guestPlanCheck";
 import { LINK_SIGN_IN_KEY, noteLinkSignIn, noteTabAttempt, noteTabSignIn } from "@/lib/guestPlanProof";
 import { PLAN_ONBOARDING_ALTERNATIVE_KEY } from "@/lib/planDraftStorage";
-import { holdGuestPlanForLink, keepGuestPlanForSignIn, keepTabPlanForSignIn, notePlanLinkOpened, PLAN_LINK_SIGN_IN_KEY, PLAN_SIGN_IN_KEY, showTabPlan } from "@/lib/planSignIn";
+import { holdGuestPlanForLink, keepGuestPlanForSignIn, keepTabPlanForSignIn, notePlanLinkOpened, noteTabWrote, PLAN_LINK_SIGN_IN_KEY, PLAN_SIGN_IN_KEY, showTabPlan } from "@/lib/planSignIn";
 
 const PLAN = "pubmax:plan-draft:v2";
 const ROUTE = "pubmax:plan-route-draft:v2";
@@ -241,6 +241,23 @@ describe("the device's half of the Plan, with no open form to save it again", ()
     bindDeviceAccountOwner("user-a", localStorage, tab);
     expect(localStorage.getItem(ROUTE)).toBe("guest route");
   });
+
+  it.each([["stays", "guest route", false], ["is not what another guest saved", "another guest's route", false], ["is not what this tab only showed", "another guest's route", true]])(
+    "%s when the guest changed the Plan and signs in from a page that loaded fresh", (_, saved, showsIt) => {
+      const write = (tab: Tab | Storage, route: string) => { save(tab, route); noteTabWrote(tab, ROUTE, route); };
+      sessionStorage.clear();
+      sessionStorage.setItem(PLAN, JSON.stringify({ draft: { stops: [{ venueId: "a pub" }] } }));
+      write(sessionStorage, "guest route");
+      if (saved !== "guest route") write(otherTab(), saved);
+      // A page for another city reads the other guest's route and hides it.
+      if (showsIt) showTabPlan(localStorage, sessionStorage, { [ROUTE]: saved });
+      const freshPage = otherTab({ ...sessionStorage });
+      keepTabPlanForSignIn(localStorage, freshPage);
+      noteTabSignIn(freshPage, token("user-a"));
+      bindDeviceAccountOwner("user-a", localStorage, freshPage);
+      expect(localStorage.getItem(ROUTE)).toBe(saved === "guest route" ? "guest route" : null);
+    },
+  );
 
   it("gets its full time again when the guest signs in later on that page, while the device still holds it", () => {
     const route = JSON.stringify({ savedAt: 1, operationKey: "guest-save" });

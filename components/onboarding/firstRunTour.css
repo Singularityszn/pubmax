@@ -1,7 +1,7 @@
 /* First-run onboarding tour: centred card on desktop, bottom-docked on phones,
    over a dimming scrim.
    Design rubric: one coral accent (--brass) owns the CTA in both themes;
-   candle-peach --panel-raised card, --radius-lg, --shadow for lift; Space
+   --panel-raised card, --radius-lg, --shadow for lift; Space
    Grotesk (--serif) title, Inter body, sentence case. Motion animates only
    transform/opacity, never ease-in, gated behind prefers-reduced-motion;
    :hover is gated behind hover+fine pointer. */

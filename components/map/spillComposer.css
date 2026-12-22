@@ -81,7 +81,7 @@
 
 .visibilityOption.selected {
   border-color: var(--state-selected-border);
-  background: rgba(176, 129, 58, 0.14);
+  background: var(--state-selected-surface);
   color: var(--state-selected-ink);
 }
 
@@ -310,7 +310,7 @@
 
 .priceChip.selected {
   border-color: var(--state-selected-border);
-  background: rgba(176, 129, 58, 0.14);
+  background: var(--state-selected-surface);
   /* The accent as a WORD takes --brass-ink, which is light-only and points back
      at --brass in dark, so one coral survives the theme (AGENTS.md, the
      accent-ink law). Bare --brass here read 2.9:1 on the tinted chip. */
@@ -513,7 +513,7 @@
   flex-direction: column;
   gap: 6px;
   border-color: var(--brass);
-  background: rgba(176, 129, 58, 0.12);
+  background: color-mix(in srgb, var(--brass) 10%, transparent);
   color: var(--brass);
 }
 
@@ -669,7 +669,7 @@
 
 .destinationChip.selected {
   border-color: var(--state-selected-border);
-  background: rgba(176, 129, 58, 0.14);
+  background: var(--state-selected-surface);
   color: var(--state-selected-ink);
 }
 
@@ -695,7 +695,7 @@
   margin-left: 5px;
   padding: 1px 5px;
   border-radius: var(--radius-pill);
-  background: rgba(176, 129, 58, 0.16);
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
   color: var(--color-text-muted);
   font-size: 0.6rem;
   font-weight: 700;
@@ -745,7 +745,7 @@
 
 .generationChip.selected {
   border-color: var(--state-selected-border);
-  background: rgba(176, 129, 58, 0.14);
+  background: var(--state-selected-surface);
   color: var(--state-selected-ink);
 }
 

@@ -6,6 +6,7 @@ import type * as maplibregl from "maplibre-gl";
 
 import DesktopMapSidebarFeatures from "@/components/desktop/DesktopMapSidebarFeatures";
 import type MapPriceFilterChipsComponent from "@/components/map/MapPriceFilterChips";
+import { MapSplitListOpeningHead } from "@/components/map/MapSplitListOpening";
 import type MapSplitListComponent from "@/components/map/MapSplitList";
 import "@/components/desktop/desktopMapShell.css";
 
@@ -14,11 +15,15 @@ const MapPriceFilterChips = dynamic(() => import("@/components/map/MapPriceFilte
 });
 
 // The list beside the map, from 1024px only, so a phone never loads it. Its
-// empty frame holds the lane while the chunk loads, so the map stage never
+// headed frame holds the lane while the chunk loads, so the map stage never
 // opens full width and then shrinks under the reader.
 const MapSplitList = dynamic(() => import("@/components/map/MapSplitList"), {
   ssr: false,
-  loading: () => <section className="mapSplitList" aria-busy="true" aria-label="Pubs in this view" />,
+  loading: () => (
+    <section className="mapSplitList" aria-busy="true" aria-label="Pubs in this view">
+      <MapSplitListOpeningHead />
+    </section>
+  ),
 });
 
 type DesktopSplitShellProps = Omit<ComponentProps<typeof MapSplitListComponent>, "sidebarFeatures" | "map"> & {

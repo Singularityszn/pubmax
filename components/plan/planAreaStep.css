@@ -73,13 +73,13 @@
   block-size: 30px;
   border: 2px solid var(--paper);
   border-radius: 50%;
-  background: var(--color-accent);
+  background: var(--tile-deep);
   box-shadow: 0 2px 6px color-mix(in srgb, var(--ink) 25%, transparent);
-  color: var(--paper);
+  color: var(--color-on-tile);
   font-size: var(--text-xs);
   font-weight: 700;
 }
-.planArea__pin[aria-pressed="true"] > span { background: var(--ink); transform: scale(1.12); }
+.planArea__pin[aria-pressed="true"] > span { background: var(--ink); color: var(--paper); transform: scale(1.12); }
 .planArea__pin:disabled { opacity: 0.45; cursor: default; }
 .planArea__pin > em {
   position: absolute;

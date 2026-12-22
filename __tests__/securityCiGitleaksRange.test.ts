@@ -181,8 +181,8 @@ describe("the gitleaks step", () => {
     });
   });
 
-  it.each(["schedule", "workflow_dispatch"])("scans every ref on a %s run", (event) => {
-    const { opts, count } = scan({ EVENT_NAME: event, HEAD_SHA: commits.pushed });
+  it.each(["schedule", "workflow_dispatch"])("scans every ref on a %s run, after a failed fetch", (event) => {
+    const { opts, count } = scan({ EVENT_NAME: event, HEAD_SHA: commits.pushed, FAIL_SHA: "+refs/tags/*:refs/tags/*", FAIL_TRIES: "2" });
     expect(opts).toBe("--full-history --all");
     // main, other and long: every commit in the repository.
     expect(count).toBe(5 + 1 + 1 + 105);

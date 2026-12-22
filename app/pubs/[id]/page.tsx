@@ -8,7 +8,7 @@ import { cache, Suspense } from "react";
 import { PubOffers } from "@/components/offers/OfferWindow";
 import { untimedBranchOffers } from "@/lib/branchSpecialOffers";
 import { publishedOffers } from "@/lib/publishedOffers";
-import NearbyPubs, { nearbyPubs } from "./NearbyPubs";
+import NearbyPubs, { nearbyPubs, pubGuides } from "./NearbyPubs";
 
 import { displayDrinkName } from "@/components/listing/displayCase";
 import DataCreditsLink from "@/components/legal/DataCreditsLink";
@@ -593,8 +593,8 @@ async function renderPub(venue: Venue) {
             ) : null}
             <RankThisPub venueId={venue.id} venueName={venue.name} returnTo={pageUrl} />
             {shortlistArea ? (
-              <PendingLink className="pubPage__action" href={`/plan?shortlist&pub=${encodeURIComponent(venue.id)}&area=${shortlistArea.slug}`} aria-label="Shortlist this pub">
-                Shortlist
+              <PendingLink className="pubPage__action" href={`/plan?shortlist&pub=${encodeURIComponent(venue.id)}&area=${shortlistArea.slug}`}>
+                Vote with mates
               </PendingLink>
             ) : null}
             {venue.website ? (
@@ -604,7 +604,7 @@ async function renderPub(venue: Venue) {
           </div>
         </PubPageSaveReturn>
 
-        <NearbyPubs pubs={nearby} />
+        <NearbyPubs pubs={nearby} guides={pubGuides(venue)} />
         <PubPriceSections venueId={venue.id} record={record} />
         <LastOrdersBellSlot venueId={venue.id} venueName={venue.name} lat={venue.latitude} lng={venue.longitude} />
         {priceRecord}

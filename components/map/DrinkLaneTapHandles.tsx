@@ -2,8 +2,7 @@
 
 import { drinkLaneIcon } from "@/components/map/drinkLaneIcons";
 import { Dock, DockIcon, DockItem, DockLabel } from "@/components/ui/dock";
-import type { DrinkLane } from "@/lib/drinkLanes";
-import type { DrinkCategory } from "@/lib/drinks";
+import type { MapDrinkPick, MapDrinkPickOption } from "@/lib/drinkLanes";
 
 /**
  * The drink lanes as a row of bar taps, for a desktop pointer.
@@ -15,8 +14,8 @@ import type { DrinkCategory } from "@/lib/drinks";
  * the plan door and the create disc, and a drink chooser is neither.
  *
  * It keeps the picker's contract with the chips it stands in for: one group
- * named "Drink prices shown on the map", eleven `.drinkLanePickerOption`
- * buttons on one row, each named by its lane's own label and pressed when it
+ * named "Drink prices shown on the map", one `.drinkLanePickerOption`
+ * button per pick on one row, each named by its lane's own label and pressed when it
  * is the lane. DrinkLanePicker loads this file only for a fine pointer with
  * room for the row, so framer-motion never rides the map's first load.
  */
@@ -25,9 +24,9 @@ export default function DrinkLaneTapHandles({
   lane,
   onChange,
 }: {
-  lanes: readonly DrinkLane[];
-  lane: DrinkCategory;
-  onChange: (lane: DrinkCategory) => void;
+  lanes: readonly MapDrinkPickOption[];
+  lane: MapDrinkPick;
+  onChange: (lane: MapDrinkPick) => void;
 }) {
   return (
     <Dock
@@ -40,10 +39,10 @@ export default function DrinkLaneTapHandles({
       panelHeight={64}
     >
       {lanes.map((option) => {
-        const selected = option.category === lane;
-        const Icon = drinkLaneIcon(option.category);
+        const selected = option.pick === lane;
+        const Icon = drinkLaneIcon(option.pick);
         return (
-          <DockItem key={option.category} className="drinkTapItem">
+          <DockItem key={option.pick} className="drinkTapItem">
             <DockLabel visible={selected}>{option.label}</DockLabel>
             <button
               type="button"
@@ -54,7 +53,7 @@ export default function DrinkLaneTapHandles({
               }
               aria-pressed={selected}
               aria-label={option.label}
-              onClick={() => onChange(option.category)}
+              onClick={() => onChange(option.pick)}
             >
               <span className="drinkTapLever">
                 <DockIcon>

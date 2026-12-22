@@ -17,7 +17,7 @@ describe("drink subtype taxonomy", () => {
     for (const subtype of DRINK_SUBTYPES) {
       expect(isDrinkCategory(subtype.category)).toBe(true);
       expect(subtype.id.startsWith(`${subtype.category}-`)).toBe(true);
-      if (subtype.id === "soft-drink-zero-sugar-cola" || subtype.id === "soft-drink-lucia-special") {
+      if (["soft-drink-zero-sugar-cola", "soft-drink-lucia-special", "soft-drink-tea"].includes(subtype.id)) {
         expect(subtype.tokens).toEqual([]);
       } else {
         expect(subtype.tokens.length).toBeGreaterThan(0);

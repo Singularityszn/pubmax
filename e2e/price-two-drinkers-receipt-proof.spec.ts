@@ -125,19 +125,21 @@ for (const viewport of VIEWPORTS) {
     await page.goto(`/map?sel=${HATTON}`);
     const inspector = await openVenueSheet(page);
     if (viewport.width <= 640) await inspector.getByText("Price details", { exact: true }).click();
-    // The Overview's price area. The hero price at the top of the sheet repeats
-    // the price with its trust state. It says the same split and is read on its own.
+    // The Overview's price area. Two reports that disagree stand below the
+    // pub's estimate and never take its place (#5375).
     const priceArea = inspector.locator('[data-pint-trust="disputed"]:not(.venueActionCard *):not([data-venue-hero-price] *)');
     await expect(priceArea).toBeVisible({ timeout: 30_000 });
-    // Both prices as one range, and the line that may never stand here.
-    await expect(priceArea.locator(".priceBadge").first()).toHaveText("£4.50-£4.70");
-    await expect(priceArea).not.toContainText("Logged once");
+    // Both prices, a door for each, and the line that may never stand here.
+    await expect(priceArea).toContainText("Drinkers logged £4.50 and £4.70.");
     await expect(priceArea).toContainText("Which did you pay?");
-    if (viewport.width > 640) {
-      const card = inspector.locator('[data-venue-hero-price] [data-pint-trust="disputed"]');
-      await expect(card).toBeVisible();
-      await expect(card).not.toContainText("Logged once");
+    for (const price of ["£4.50", "£4.70"]) {
+      await expect(priceArea.getByRole("button", { name: `Confirm ${price} a pint at ${COMMUNITY_SHEET_FIXTURE_VENUE_NAME}`, exact: true })).toBeVisible();
     }
+    await expect(priceArea).not.toContainText("Logged once");
+    const hero = inspector.locator("[data-venue-hero-price]").first();
+    await expect(hero).toContainText(/£\d+\.\d{2}/);
+    await expect(hero).not.toContainText(/£4\.50|£4\.70|Logged once/);
+    await expect(hero.locator('[data-pint-trust="disputed"]')).toHaveCount(0);
     await priceArea.scrollIntoViewIfNeeded();
     await shoot(priceArea, `${PROOF}/split-overview-${viewport.name}.png`);
   });

@@ -26,7 +26,7 @@ export default function MapOpeningSearch({ version, summary, venues }: Props) {
           aria-label="Search pubs or areas"
         >
           <Search size={20} aria-hidden="true" />
-          Search
+          <span>Search<span className="mapOpeningSearchHint"> pubs or areas</span></span>
         </button>
         <section className="mapOpeningSearchPanel" id={SEARCH_PANEL} popover="auto" role="dialog" aria-label="Search London pubs">
           <form role="search" className="mapOpeningSearchForm">

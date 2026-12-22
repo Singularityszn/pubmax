@@ -12,17 +12,19 @@ async function mount(category: "coffee" | "alcohol-free") {
   document.body.append(target);
   const root = createRoot(target);
   mounted.push(root);
-  await act(async () => { root.render(<DrinkCoverage category={category} coverage={{ count: 0, total: 2, status: "ready", loadedPubIds: ["pub-1", "pub-2"] }} />); });
+  await act(async () => { root.render(<DrinkCoverage category={category} coverage={{ count: 0, total: 2, status: "ready", greyPubIds: ["pub-1", "pub-2"] }} />); });
   return target;
 }
-it("distinguishes coloured pins from price availability without counting an unloaded pub", async () => {
+it("counts only grey-pinned loaded pubs as more listings, so the two figures add up", async () => {
   vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify([
     { venueId: "pub-1", category: "coffee", observedAt: "2026-10-25T10:00:00Z" },
     { venueId: "pub-outside", category: "coffee", observedAt: "2026-10-25T10:00:00Z" },
+    { venueId: "pub-coloured", category: "coffee", observedAt: "2026-10-25T10:00:00Z" },
   ]))));
   const target = await mount("coffee");
-  expect(target.textContent).toContain("1 loaded pub has a coffee price");
+  expect(target.textContent).toContain("1 more loaded pub lists other coffee drinks.");
   expect(target.textContent).toContain("0 of 2 loaded pubs have coloured coffee pins");
+  expect(target.textContent).not.toContain("has a coffee price");
   expect(target.textContent).not.toContain("Latest source read");
 });
 it("reports a failed listed read without inventing zero", async () => {
@@ -42,12 +44,12 @@ it("reuses the static read while the loaded pubs and selected drink change", asy
   ])));
   vi.stubGlobal("fetch", fetch);
   const target = await mount("coffee");
-  expect(target.textContent).toContain("1 loaded pub has a coffee price");
-  await act(async () => { mounted[0]!.render(<DrinkCoverage category="alcohol-free" coverage={{ count: 0, total: 1, status: "ready", loadedPubIds: ["pub-2"] }} />); });
-  expect(target.textContent).toContain("1 loaded pub has an alcohol-free drink price");
+  expect(target.textContent).toContain("1 more loaded pub lists other coffee drinks");
+  await act(async () => { mounted[0]!.render(<DrinkCoverage category="alcohol-free" coverage={{ count: 0, total: 1, status: "ready", greyPubIds: ["pub-2"] }} />); });
+  expect(target.textContent).toContain("1 more loaded pub lists other alcohol-free drinks");
   expect(target.textContent).toContain("0 of 1 loaded pubs have coloured alcohol-free drink pins");
-  await act(async () => { mounted[0]!.render(<DrinkCoverage category="coffee" coverage={{ count: 0, total: 1, status: "ready", loadedPubIds: ["pub-2"] }} />); });
-  expect(target.textContent).toContain("0 loaded pubs have a coffee price");
+  await act(async () => { mounted[0]!.render(<DrinkCoverage category="coffee" coverage={{ count: 0, total: 1, status: "ready", greyPubIds: ["pub-2"] }} />); });
+  expect(target.textContent).not.toContain("more loaded");
   expect(fetch).toHaveBeenCalledTimes(1);
 });
 
@@ -61,6 +63,6 @@ it("keeps listed coverage across a picker remount without another request", asyn
   await mount("coffee");
   await act(async () => mounted.pop()!.unmount());
   const target = await mount("coffee");
-  expect(target.textContent).toContain("1 loaded pub has a coffee price");
+  expect(target.textContent).toContain("1 more loaded pub lists other coffee drinks");
   expect(fetch).toHaveBeenCalledTimes(1);
 });

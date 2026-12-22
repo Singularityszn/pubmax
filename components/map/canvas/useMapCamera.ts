@@ -1,7 +1,7 @@
 import type { MapRouteStop } from "@/lib/curatedWalk";
 import { MIN_ROUTE_CONTENT_PX, measureBottomSheetTop, whenBottomSheetSettles } from "./bottomSheetGeometry";
 import { projectedRouteCamera } from "./projectedRouteCamera";
-import { phoneDockHeight } from "./useOwnedRouteRefit";
+import { phoneFootHeight } from "./useOwnedRouteRefit";
 import { releaseOpeningFrame, restorePhoneOpeningPadding } from "./openingFrame";
 export { measureBottomSheetTop, whenBottomSheetSettles } from "./bottomSheetGeometry";
 import { fairPintRouteInsets } from "@/components/map/fairpint/fairPintRouteInsets";
@@ -16,6 +16,7 @@ import type { Venue } from "@/lib/venues";
 import { LONG_JUMP_CURVE, easeOutCubic } from "./easing";
 import { createCameraIntentCoordinator, nextCameraRequestToken, type CameraIntentKind, type CameraIntentOwner } from "@/lib/cameraIntent";
 import { mapArrivalBearingPlan } from "@/lib/mapArrivalBearing";
+import { drawnInSoftware } from "./webgl";
 import { cameraIntentBlocked, type GestureCameraState } from "@/lib/mapGestureGuard";
 import type { MapCameraFocus } from "@/lib/mapCameraFocus";
 import { SHEET_SNAP_ORDER, mobileSelectCameraOffset, sheetTopReserveY, sheetTranslateY } from "@/lib/sheetSnap";
@@ -337,7 +338,8 @@ function routeFitPadding(
       // full disc diameter as well as the Pal's measured berth.
       return { ...inset, bottom: Math.max(inset.bottom, container.getBoundingClientRect().bottom - bounds.top + 48) };
     }, { bottom: 0, right: 0 });
-  const phoneBottomBounds = isWalk && isPhone ? Array.from(document.querySelectorAll(".palSummon, .exploreMapDock, .mobileTabBar"))
+  const phoneBottomBounds = isPhone ? Array.from(document.querySelectorAll(isWalk ? ".palSummon, .exploreMapDock, .mobileTabBar, .mappedRouteChip" : ".mappedRouteChip"))
+    .filter((element) => getComputedStyle(element).visibility !== "hidden")
     .map((element) => element.getBoundingClientRect()).filter((rect) => rect.width > 0 && rect.height > 0) : [];
   const padding = walkPadding ?? (isPhone
     ? { ...phonePadding,
@@ -566,6 +568,7 @@ export function useMapCamera(refs: CameraRefs) {
     const plan = mapArrivalBearingPlan({
       currentBearing: map.getBearing(),
       reducedMotion: reducedRef.current,
+      softwareDrawn: drawnInSoftware(map),
       deepLinkedVenue,
     });
     if (!plan) return;
@@ -610,7 +613,7 @@ export function useMapCamera(refs: CameraRefs) {
     const request = owner === "user" ? requestToken : 0;
     const routeKey = current.map((venue) => venue.id).join(">");
     const container = mapRef.current?.getContainer();
-    const viewportKey = `${container?.clientWidth}:${container?.clientHeight}:${phoneDockHeight()}`;
+    const viewportKey = `${container?.clientWidth}:${container?.clientHeight}:${phoneFootHeight()}`;
     // One pub has no extent, so it takes a street view, not the closest zoom.
     const maxZoom = current.length === 1 ? 16 : 18;
     const scheduleFit = () => scheduleCamera(owner, kind, `${kind}:${request}:${routeKey}:${boundsKey}:${viewportKey}`, (map) => {
