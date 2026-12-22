@@ -569,6 +569,8 @@ Pick a crawl style, filter, and either accept a **Suggested Crawl** or **Build y
   A change requires the same named drink and serving, positive prices, named publishers and valid dates in order. The report must follow the earlier record and remain within the [recent-report window](lib/priceAskWindow.ts). Demo prices and anecdotes cannot establish a change. Otherwise, two displayed records show **Price comparison unavailable**, without an arrow, comparison bars, percentage or spoken change claim. A memory's era does not date its logged price, so the story shows no inflation adjustment. Source reads and reports do not confirm today's price.
 - **Offline pages** - with a registered service worker, previously cached public `/plan/<id>` previews can reopen without signal. Cached landing, Map, Tonight and offline fallback pages can also reopen.
 
+  Opening a plan on its own page saves every stop's pub page on that device, up to 12 stops. The plan page says how many stops could not be saved, and those stops do not open without signal.
+
   Opening a Map pub sheet with live detail saves a copy on this device when browser storage permits. Prefetch alone does not save a copy. If a later detail request or response body read fails, the sheet can show the saved copy with its save date. Each copied price retains its evidence internally. The save date does not confirm today's price.
 
   Storage limits can remove older copies. Photos and pubs you never opened can remain unavailable offline.

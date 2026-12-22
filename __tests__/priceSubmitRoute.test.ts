@@ -1447,13 +1447,16 @@ describe("GET /api/price-submit", () => {
     expect(limited.headers.get("Retry-After")).toBe("60");
   });
 
-  it("distinguishes complete absence, an old public price and an unknown venue in the shared read", async () => {
+  it("distinguishes complete absence, a confirmed price and an unknown venue in the shared read", async () => {
     const venueId = "venue-60y3sa";
     const query = `?scope=public-price-presence&venueId=${venueId}&venueId=venue-not-in-index`;
     const empty = await GET(get(query));
     expect(await empty.json()).toEqual({ presence: { [venueId]: "absent", "venue-not-in-index": "unknown" } });
-    addPintDrop({ id: "old-public-price", venueId, handle: "drinker", drink: "Lager", priceGbp: 5,
-      passedDownNote: "", era: "", provenance: "contributor", status: "visible", createdAt: "2020-01-01T00:00:00Z" });
+    for (const handle of ["ann", "bob"]) {
+      expect(await (await GET(get(query))).json()).toMatchObject({ presence: { [venueId]: "absent" } });
+      addPintDrop({ id: handle, venueId, handle, authorityKey: handle, drink: "Lager", priceGbp: 5, passedDownNote: "",
+        era: "", provenance: "contributor", status: "visible", createdAt: new Date(Date.now() - 60_000).toISOString() });
+    }
     const priced = await GET(get(query));
     expect(await priced.json()).toEqual({ presence: { [venueId]: "present", "venue-not-in-index": "unknown" } });
     expect(priced.headers.get("cache-control")).toContain("no-store");

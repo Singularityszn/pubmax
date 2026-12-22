@@ -118,6 +118,7 @@ const config: KnipConfig = {
     "public/sw.js",
     "public/sw-plan-cache.js",
     "public/sw-shelf.js",
+    "public/sw-crawl-pack.js",
     "public/theme-init.js",
     "public/map-engine-boot.js",
     // Bundled by scripts/build_map_opening_pubs.mjs for the document map.

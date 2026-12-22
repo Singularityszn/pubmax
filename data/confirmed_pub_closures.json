@@ -334,5 +334,164 @@
     "observedAt": "2026-12-21",
     "sourceUrl": "https://british-history.ac.uk/survey-london/vols29-30/pt1/pp459-471",
     "sourceName": "Survey of London"
+  },
+  {
+    "venueId": "venue-1cq0vng",
+    "name": "The Devil Tavern",
+    "goneForGood": "Demolished in 1787",
+    "observedAt": "2026-12-21",
+    "sourceUrl": "https://democracy.cityoflondon.gov.uk/documents/s53778/Appendix%20A.pdf",
+    "sourceName": "City of London Corporation"
+  },
+  {
+    "venueId": "venue-1lphgw0",
+    "name": "The Tabard",
+    "goneForGood": "Demolished in 1873",
+    "observedAt": "2026-12-21",
+    "sourceUrl": "https://historicengland.org.uk/images-books/photos/item/CC97/00563",
+    "sourceName": "Historic England"
+  },
+  {
+    "venueId": "venue-1g10bfr",
+    "name": "Bull and Mouth Inn",
+    "goneForGood": "Demolished in 1888",
+    "observedAt": "2026-12-21",
+    "sourceUrl": "https://historicengland.org.uk/images-books/photos/item/AL0038/035/01",
+    "sourceName": "Historic England"
+  },
+  {
+    "venueId": "venue-1s546l4",
+    "name": "Swan with Two Necks",
+    "goneForGood": "Demolished in 1856",
+    "observedAt": "2026-12-21",
+    "sourceUrl": "https://gutenberg.org/files/43865/43865-h/43865-h.htm",
+    "sourceName": "The Old Inns of Old England"
+  },
+  {
+    "venueId": "venue-1dd13bq",
+    "name": "Old White Horse Cellar",
+    "goneForGood": "Demolished in 1884",
+    "observedAt": "2026-12-21",
+    "sourceUrl": "https://en.wikipedia.org/wiki/Old_White_Horse_Cellar",
+    "sourceName": "Wikipedia"
+  },
+  {
+    "venueId": "venue-eco9y3",
+    "name": "London Tavern",
+    "goneForGood": "Demolished in 1876",
+    "observedAt": "2026-12-21",
+    "sourceUrl": "https://londonist.com/london/history/the-lost-london-tavern-where-it-all-happened",
+    "sourceName": "Londonist"
+  },
+  {
+    "venueId": "venue-1d7771f",
+    "name": "Upper Flask",
+    "goneForGood": "Demolished in 1921",
+    "observedAt": "2026-12-21",
+    "sourceUrl": "https://british-history.ac.uk/vch/middx/vol9/pp81-91",
+    "sourceName": "A History of the County of Middlesex"
+  },
+  {
+    "venueId": "venue-1ykl8o2",
+    "name": "Markham Arms Public House",
+    "observedAt": "2026-12-21",
+    "sourceUrl": "https://camra.org.uk/pubs/markham-arms-chelsea-129665",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-1pq0531",
+    "name": "George IV, Brixton",
+    "goneForGood": "A shop since 2013",
+    "observedAt": "2026-12-21",
+    "sourceUrl": "https://camra.org.uk/pubs/george-iv-music-bar-brixton-140539",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-fe38n8",
+    "name": "Hammersmith Fire Station",
+    "observedAt": "2026-12-21",
+    "sourceUrl": "https://camra.org.uk/pubs/old-fire-station-hammersmith-129292",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-khru7b",
+    "name": "Black Horse Public House",
+    "observedAt": "2026-12-21",
+    "sourceUrl": "https://camra.org.uk/pubs/black-horse-london-155000",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-r0iyhw",
+    "name": "Montague Arms",
+    "goneForGood": "A shop since 2016",
+    "observedAt": "2026-12-21",
+    "sourceUrl": "https://camra.org.uk/pubs/montague-arms-roehampton-140336",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-wrjvk8",
+    "name": "Fishmongers Arms",
+    "goneForGood": "Offices since 2010",
+    "observedAt": "2026-12-21",
+    "sourceUrl": "https://camra.org.uk/pubs/oraffertys-wood-green-125113",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-bxt2yo",
+    "name": "The White Horse Public House",
+    "goneForGood": "Homes since 2012",
+    "observedAt": "2026-12-21",
+    "sourceUrl": "https://camra.org.uk/pubs/white-horse-enfield-157863",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-1nr9puc",
+    "osmRef": "n312669400",
+    "name": "Seven Stars, West Kensington",
+    "goneForGood": "Homes since 2013",
+    "observedAt": "2026-12-21",
+    "sourceUrl": "https://camra.org.uk/pubs/seven-stars-west-kensington-129002",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-1inpis",
+    "name": "Hope and Anchor",
+    "longTerm": true,
+    "observedAt": "2026-12-21",
+    "sourceUrl": "https://camra.org.uk/pubs/hope-anchor-hammersmith-129303",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-6ee9vk",
+    "name": "Earl of Essex",
+    "longTerm": true,
+    "observedAt": "2026-12-21",
+    "sourceUrl": "https://camra.org.uk/pubs/earl-of-essex-manor-park-155126",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-adgnxb",
+    "name": "The Flora",
+    "longTerm": true,
+    "observedAt": "2026-12-21",
+    "sourceUrl": "https://camra.org.uk/pubs/flora-north-kensington-128879",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-18a72vf",
+    "osmRef": "w227887265",
+    "name": "The Old Jail Public House",
+    "longTerm": true,
+    "observedAt": "2026-12-21",
+    "sourceUrl": "https://camra.org.uk/pubs/old-jail-biggin-hill-128201",
+    "sourceName": "CAMRA"
+  },
+  {
+    "venueId": "venue-97lh6r",
+    "name": "Sun in the Sands",
+    "longTerm": true,
+    "observedAt": "2026-12-21",
+    "sourceUrl": "https://camra.org.uk/pubs/sun-in-the-sands-blackheath-158750",
+    "sourceName": "CAMRA"
   }
 ]

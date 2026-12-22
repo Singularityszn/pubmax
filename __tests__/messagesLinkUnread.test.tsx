@@ -7,7 +7,7 @@
 import { act, createElement } from "react";
 import type { ConversationDTO } from "@/lib/messages";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 const inbox = vi.hoisted(() => ({
   unread: 1,
@@ -66,6 +66,9 @@ const label = (): string | null => host.querySelector("a")?.getAttribute("aria-l
 async function settle(): Promise<void> {
   await act(async () => {});
 }
+
+// The notice is fetched when a message arrives. These tests are about which message shows it.
+beforeAll(() => import("@/components/messages/MessageArrivalNotice"));
 
 beforeEach(async () => {
   invalidateMessagesInbox();

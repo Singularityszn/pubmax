@@ -84,7 +84,7 @@ export function useLiveMapPins(
     };
   }, [cityId]);
 
-  const venues = usePublicPriceVenues(baseVenues, dropsByVenueId, priceUpdates, cityId, communityPrices.byVenueId);
+  const venues = usePublicPriceVenues(baseVenues, dropsByVenueId, priceUpdates, cityId);
   const pubVenues = useMemo(() => venues.filter(isPubVenue), [venues]);
   const venueById = useMemo(() => new Map(venues.map((v) => [v.id, v])), [venues]);
   // Field time-to-pins for this visit (map_load_timing, consent-gated).
@@ -271,7 +271,9 @@ export function useLiveMapPins(
     () => filterVenuesByKind(filterVenuesForExperienceLens(nearMeAround, experienceLens, noAlcoholLensPrices), venueKindVisibility),
     [experienceLens, nearMeAround, noAlcoholLensPrices, venueKindVisibility],
   );
-  const nearMeCount = useMapPriceBandVenues(countedNearMe, priceBanded.choice !== null, venueSignals).venues.length;
+  const nearMeBanded = useMapPriceBandVenues(countedNearMe, priceBanded.choice !== null, venueSignals).venues;
+  // Outside our cities the sheet lists local pubs that this map does not hold, so the count takes them from the sheet.
+  const nearMeCount = useMemo(() => new Set([...nearMeBanded.map((venue) => venue.id), ...nearMeListed]).size, [nearMeBanded, nearMeListed]);
   const canvasVenues = useMemo(
     () => withForcedVenue(priceBanded.venues, venueById, openedVenueId),
     [priceBanded.venues, venueById, openedVenueId],

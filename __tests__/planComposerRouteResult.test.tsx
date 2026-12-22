@@ -323,7 +323,7 @@ describe("onboarding after a kept pub", () => {
       expect(document.querySelector<HTMLInputElement>("#plan-describe-first-query")?.value).toContain("£5 per pint");
     }
     expect(readOnboardingAlternative(sessionStorage, viewer.user.id)?.archived).toHaveLength(1);
-    expect(document.body.textContent).toContain("Restore saved plan 1");
+    expect(document.body.textContent).toContain("Restore earlier plan 1");
     await act(async () => {
       [...document.querySelectorAll("button")].find((button) => button.textContent === "Restore previous plan")!.click();
     });
@@ -331,7 +331,7 @@ describe("onboarding after a kept pub", () => {
     if (side === "old") expect(readPlanningIntent()?.acceptedVenueId).toBe("garden-shed");
     else expect(document.querySelector<HTMLInputElement>("#plan-describe-first-query")?.value).toContain("Soho");
     await act(async () => {
-      [...document.querySelectorAll("button")].find((button) => button.textContent === "Restore saved plan 1")!.click();
+      [...document.querySelectorAll("button")].find((button) => button.textContent === "Restore earlier plan 1")!.click();
     });
     await settle();
     if (side === "new") {
@@ -387,7 +387,7 @@ describe("onboarding after a kept pub", () => {
     expect(readOnboardingAlternative(sessionStorage, viewer.user.id)).toMatchObject({ phase: "deferred", other: before?.other, target: before?.phase === "pending" ? before.target : null });
     expect(localStorage.getItem(PLAN_INTAKE_STORAGE_KEY)).toBe(shared);
     await act(async () => {
-      [...document.querySelectorAll("button")].find((button) => button.textContent === "Review saved plans")!.click();
+      [...document.querySelectorAll("button")].find((button) => button.textContent === "Review both plans")!.click();
     });
     await settle();
     expect(readOnboardingAlternative(sessionStorage, viewer.user.id)).toMatchObject({ phase: "pending", other: before?.other, target: before?.phase === "pending" ? before.target : null });

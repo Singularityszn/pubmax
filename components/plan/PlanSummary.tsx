@@ -722,6 +722,7 @@ function PlanSummaryMember({ planId, state, scope, onAdoptCanonical }: { planId:
       receiptTitle={state.plan.title}
       anchorVenueId={state.plan.anchorVenueId}
       onSwapStop={canBeginEditing ? swapClosedStop : undefined}
+      copyOf={{ night: currentPlanState, answer: state }}
     />
   );
   const liveLocation = <PlanLiveLocation stopOnly={finished} seat={{ planId, via: "plan", memberToken: memberToken ?? undefined }} ownerKey={ownerKey} />;
