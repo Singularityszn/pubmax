@@ -19,7 +19,6 @@
 /* Clear of the round ends of a pill. */
 .uiButton--pill > .navPendingIndicator {
   inset-inline: 28px;
-  bottom: 6px;
 }
 
 .navPendingIndicator[data-pending] {
